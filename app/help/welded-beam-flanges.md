@@ -17,7 +17,8 @@ The sizes are a place to begin, not a design. In a project to AISC you can [chec
 - An I beam, upright, and square in plan to a vertical I column. It can be level or slope up to 30°.
 - At the column's **flange**, the beam's flanges are welded straight to it.
 - At the column's **web**, two plates go between the column's flanges, in the shop, and come out past their tips; the beam's flanges are butt welded to the ends of those plates. Set {{ui:Plates between the column flanges: thickness}} and {{ui:Plates between the column flanges: past the flange tips}}; a thickness of 0 is worked out from the beam's flange.
-- At a tube or at a skewed beam it is refused, with the reason. Use [shear tabs](topic:shear-tabs) there.
+- At a **rectangular tube or box**, the flanges go to its wall or to a plate round it: see [At a tube column](topic:welded-beam-flanges#at-a-tube-column).
+- At a round tube or at a skewed beam it is refused, with the reason. Use [shear tabs](topic:shear-tabs) there.
 
 ## Add it
 
@@ -34,6 +35,15 @@ On flange plates already placed, set {{ui:Beam flanges}} to {{ui:Welded to the c
 - Backing bars are parts of the model, sent with the beam, and are in the material list. {{ui:Backing bar: past the flange, each side}} gives room to start and stop the weld. {{ui:Backing bar: fillet weld}} is for a bar that stays in place.
 - {{ui:Bottom backing bar}}: it stays, or it is taken off after welding and the root gets the {{ui:Bottom flange: reinforcing fillet}}. The bar stays in the model, because the shop still cuts it and sends it; the drawings say to take it off.
 - The beam's part drawing says how the flanges are beveled. In 3D the beam's end is shown square.
+
+## At a tube column
+
+{{ui:At a tube column}} says how the flanges of a level beam are welded:
+
+- {{ui:Straight to the tube's wall}}: the flange must fit on the flat of the wall, inside its rounded corners. The wall bends, so this holds only a small part of the beam's moment.
+- {{ui:To a plate round the tube}}: at each flange a plate with an opening is slipped over the column in the shop and welded, above and below, to the two walls beside the beam. The opening is 2 mm larger than the tube all round. The beam's flange is welded to the plate's end on site. Its thickness (0 = from the beam's flange), how far it stands out beside the tube, how far it reaches toward the beam and its weld are settings.
+
+The web is bolted to its plate on the tube. Two beams at one height each make their own plates, which then run into each other: DetailCraft says so. Plates that pass through the tube, and round tubes, are not made.
 
 ## The web
 
@@ -54,7 +64,7 @@ The holes are real cuts: they are in 3D, the drawings, the weights, IFC and the 
 Welded flanges, flange plates and [end plates](topic:end-plates) share these settings, at a column's flange:
 
 - {{ui:Column stiffeners}}: on one side of the web or both, in line with the beam's flanges or with the flange plates.
-- {{ui:Column stiffeners: where}}: at both flanges, or at the top or the bottom one only.
+- {{ui:Column stiffeners: where}}: at both flanges, or at the top or the bottom one only. An end plate with a haunch has two more choices, with the haunch's flange.
 - {{ui:Column stiffeners: length}}: 0 goes the whole way across. A shorter one starts at the flange the beam is on.
 - {{ui:Doubler plate: thickness}}: a plate flat on the column's web, on one side, on the other or on both. With {{ui:Doubler plate: past the beam, up and down}} at 0 it fits between the stiffeners; with a number it runs past the beam and the stiffeners stand on it.
 - {{ui:Doubler plate: weld along the column}}: groove welds to the column, or fillets all round.

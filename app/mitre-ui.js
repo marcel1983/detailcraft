@@ -5,10 +5,12 @@
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { MITRE_DEFAULTS, PARAM_LABELS, PARAM_HELP } from './connections.js';
+import { newOne } from './conn-kinds.js';
 import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
 import { el } from './ui-util.js';
 import { mitrePreview } from './mitre-preview.js';
+import { MITRE_MORE } from './conn-miterweld.js';
 
 export function mountMitre(ctx) {
   const { print, refresh, edit, numIn, textIn, restoreFocus, root, r1 } = ctx;
@@ -17,7 +19,7 @@ export function mountMitre(ctx) {
   /** The Mitre dialog: the numbered fields beside our own drawing of the joint, made from the parameters as they are typed. */
   function openMitre({ joints = null, conn = null }) {
     const joint = conn ? { a: conn.a, aEnd: conn.aEnd, b: conn.b, bEnd: conn.bEnd } : joints[0];
-    const params = { ...MITRE_DEFAULTS, ...(conn ? conn.params : {}) };
+    const params = { ...MITRE_DEFAULTS, ...MITRE_MORE, ...(conn ? conn.params : {}) };
     ctx.lastFocus = document.activeElement;
     const fig = svgEl('svg', { class: 'dc-mitre-svg', role: 'img', 'aria-label': tr('mitre.dlg.preview') });
     const lede = el('p', { className: 'dc-note dc-mitre-lede' });
@@ -44,12 +46,12 @@ export function mountMitre(ctx) {
       el('span', { className: 'dc-mitre-n', 'aria-hidden': 'true' }, String(n)), el('span', { className: 'dc-mitre-t' }, tr('mitre.dlg.n' + n)), el('div', { className: 'dc-mitre-f' }, ...kids));
     const pair = (k) => [lab(k), num_(k)];
     const fields = el('div', { className: 'dc-mitre-fields' },
-      row(1, ...pair('mGap')),
+      row(1, ...pair('mGap'), tick('mWeld', tr('mitre.dlg.tick.weld')), ...pair('mBevel')),
       row(2, tick('plates', tr('mitre.dlg.tick.plates')), ...pair('tp')),
       row(3, ...pair('rows'), ...pair('mPitch'), ...pair('mGauge'), tick('outRow', tr('mitre.dlg.tick.outrow'))),
       row(4, ...pair('extOuter')),
       row(5, ...pair('extInner')),
-      row(6, tick('stiffs', tr('mitre.dlg.tick.stiffs')), ...pair('stiffDist')),
+      row(6, tick('stiffs', tr('mitre.dlg.tick.stiffs')), tick('stiffWay', tr('mitre.dlg.tick.stiff-way')), ...pair('stiffDist')),
       row(7, ...pair('stiffT')),
       el('details', { className: 'dc-mitre-more' }, el('summary', {}, tr('mitre.dlg.bolts')),
         el('div', { className: 'dc-props' }, ...pair('boltD'), ...pair('hole'), lab('grade'), text_('grade'), ...pair('allowance'))),
@@ -68,7 +70,9 @@ export function mountMitre(ctx) {
     function update() {
       for (const k of ['tp', 'extOuter', 'extInner', 'mPitch', 'mGauge', 'outRow', 'mWidth']) for (const n of dlg.querySelectorAll('[data-mitre-param="' + k + '"]')) n.disabled = !params.plates;
       for (const n of dlg.querySelectorAll('[data-mitre-param="rows"]')) n.disabled = !params.plates;
-      for (const k of ['stiffDist', 'stiffT']) dlg.querySelector('[data-mitre-param="' + k + '"]').disabled = !params.stiffs;
+      const off = { mWeld: !!params.plates, mBevel: !!params.plates || !params.mWeld, stiffDist: !params.stiffs || !!params.stiffWay, stiffT: !params.stiffs, stiffWay: !params.stiffs };
+      for (const [k, v] of Object.entries(off)) dlg.querySelector('[data-mitre-param="' + k + '"]').disabled = v;
+      dlg.querySelector('[data-mitre-param="mWeld"]').parentElement.title = params.plates ? tr('mitre.dlg.tick.weld.why') : '';
       const pv = mitrePreview(ctx.model.state, joint, params, conn?.id);
       ok = pv.ok && !bad.size;
       applyBtn.disabled = !ok;
@@ -82,10 +86,10 @@ export function mountMitre(ctx) {
     applyBtn.addEventListener('click', () => {
       if (!commitBoxes(fields, 'input[type="text"]') || !ok) return;
       if (conn) {
-        const changed = Object.fromEntries(Object.entries(params).filter(([k, v]) => conn.params[k] !== v));
+        const changed = Object.fromEntries(Object.entries(params).filter(([k, v]) => (conn.params[k] ?? MITRE_MORE[k]) !== v));
         if (Object.keys(changed).length && edit(tr('app.undo.mitre-edit'), (tx) => tx.updateConnection(conn.id, changed)) !== null) print(tr('app.mitre.changed'));
       } else {
-        const cids = edit(tr('app.undo.mitre'), (tx) => joints.map((j) => tx.addConnection({ type: 'mitre', a: j.a, aEnd: j.aEnd, b: j.b, bEnd: j.bEnd, params: { ...params } })));
+        const cids = edit(tr('app.undo.mitre'), (tx) => joints.map((j) => tx.addConnection(newOne(tx.s, { type: 'mitre', a: j.a, aEnd: j.aEnd, b: j.b, bEnd: j.bEnd, params: Object.fromEntries(Object.entries(params).filter(([k, v]) => MITRE_MORE[k] !== v)) }))));
         if (cids) { ctx.sel = { kind: 'conn', id: cids[0] }; ctx.multi = []; refresh(); print(tr('app.mitre.added', { n: joints.length })); }
       }
       dlg.close();

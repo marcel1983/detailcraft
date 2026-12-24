@@ -19,10 +19,13 @@ import { copedOutline, filletLoop, pastCope, copeIn, copeDepthAt, COPE_KINDS } f
 import { slotsOf, shapeOfCut } from './part-cuts.js';
 import { ncPrepValues } from './prep.js';
 import { runOut } from './access-hole.js';
+import { isCarve, cutFault } from './block-cut.js';   // cuts of any shape
+import { carveWall } from './nc-carve.js';
+import { cutTool, partSolid } from './step-part.js';
 import { rbsBulge } from './rbs-cut.js';
 import { inPolygon, tessellate, reverseLoop } from './plate.js';
 
-const no = (key, part, more = {}) => ({ why: t('nc.why.' + key, { profile: part.profileName, ...more }) });
+const no = (key, part, more = {}) => ({ key, why: t('nc.why.' + key, { profile: part.profileName, ...more }) });
 const ENDS = ['start', 'end'];
 const DEG = 180 / Math.PI;
 
@@ -35,7 +38,7 @@ export function skewOf(part) {
 }
 
 /** The faces of a section: [{ face, w, at(y) → [u, v] on the outside, side, t, web, turned }]; web: its outline has the copes' notches; turned: y runs down. */
-function facesOf(p) {
+export function facesOf(p) {
   const d = p.d, w = p.bf;
   switch (p.kind) {
     case 'I': return [{ face: 'v', w: d, web: true, at: (y) => [0, y - d / 2] }, { face: 'o', w, side: 'top', t: p.tf, at: (y) => [w / 2 - y, d / 2] }, { face: 'u', w, side: 'bottom', t: p.tf, at: (y) => [w / 2 - y, -d / 2] }];
@@ -106,6 +109,8 @@ function plateShape(part) {
   return { contours: [{ face: 'v', pts: [[X('start', 0), 0], [X('end', 0), 0], [X('end', p.b), p.b], [X('start', p.b), p.b]], inner: [], prep }], bevels: prep.size - own.size };
 }
 
+/** The same for a part with cuts of any shape: from the steel that is left. */
+function carvedEnds(part, xs) { let lo = Math.min(...xs), hi = Math.max(...xs); for (const f of partSolid({ ...part, holes: [], preps: null, endBevels: null }).facets) for (const q of f.v) { if (q[0] < lo) lo = q[0]; if (q[0] > hi) hi = q[0]; } return [lo, hi]; }
 /** Where the steel itself starts and ends along the part: the outlines, and the section's corners behind them (the inside of an angle's toe), less what the copes took. */
 function steelEnds(part, xs) {
   const h = part.profile.depth / 2, L = part.length;
@@ -121,9 +126,28 @@ function steelEnds(part, xs) {
   return [Math.min(...xs), Math.max(...xs)];
 }
 
+/** Cuts of any shape, and slots that run into one another or into a cope: taken out of each wall as solids (nc-carve.js). */
 export function shapeOf(part, opt = {}) {
-  const p = part.profile, L = part.length, copes = (part.cuts || []).filter((c) => c.kind === 'cope'), cuts = slotsOf(part);
-  let bevels = 0, res;
+  const all = slotsOf(part), own = all.filter(isCarve);
+  if (own.length && cutFault(part)) return no('carve-two', part);
+  const res = wallsOf(part, opt, all.filter((c) => !isCarve(c)), own); if (!res.key || !['slot-meet', 'slot-cope', 'slot-end', 'access'].includes(res.key)) return res;
+  const again = wallsOf(part, opt, [], all); return again.why ? (own.length ? again : res) : { ...again, met: true };
+}
+/** The thickness of a wall, from its outline's plane inward: [z0, z1] along the outline's x × y, and which way is out. */
+function wallAt(F, p) {
+  const [a, b] = [F.at(0), F.at(1)], Y = [0, b[0] - a[0], b[1] - a[1]], Z = [0, -Y[2], Y[1]], mid = F.web && (p.kind === 'I' || p.kind === 'T'), t = F.t || (p.kind === 'C' ? p.tw : p.kind === 'I' || p.kind === 'T' ? p.tw : p.t);   // Z = x × Y
+  const o = { v: [-1, 0], h: [1, 0], o: [0, 1], u: [0, -1] }, way = p.kind === 'L' ? (F.face === 'v' ? [0, -1] : [-1, 0]) : p.kind === 'T' ? (F.face === 'v' ? [0, 1] : [-1, 0]) : p.kind === 'C' ? { v: [-1, 0], o: [0, -1], u: [0, 1] }[F.face] : o[F.face];
+  const out = Z[1] * way[0] + Z[2] * way[1] > 0 ? 1 : -1; return { O: [0, a[0], a[1]], X: [1, 0, 0], Y, out, t: mid ? [-t / 2, t / 2] : out > 0 ? [-t, 0] : [0, t] };
+}
+function carveFace(part, F, C, list) {
+  const p = part.profile, A = wallAt(F, p), r = carveWall(C, A, A.t, (S) => list.map((c) => cutTool(S, part, c))); if (r.why) return no(r.why, part);
+  const bend = p.kind === 'RHS' ? Math.max(p.ro || 0, p.t) : 0, was = (y) => C.pts.some((q) => Math.abs(q[1] - y) < 0.05), low = (q) => [q[1], F.w - q[1]].some((y) => y > 0.05 && y < bend - 0.01) && !was(q[1]);
+  if (bend && [r.pts, ...r.inner].some((l) => l.some((q, i) => low(q) && (q[2] || Math.abs(l[(i + 1) % l.length][1] - q[1]) < 0.05 || Math.abs(l[(i + l.length - 1) % l.length][1] - q[1]) < 0.05)))) return no('slot-corner', part);
+  return { ...C, ...r };
+}
+function wallsOf(part, opt, cuts, carves) {
+  const p = part.profile, L = part.length, copes = (part.cuts || []).filter((c) => c.kind === 'cope');
+  let bevels = 0, leans = 0, res;
   if (copes.length && !COPE_KINDS.includes(p.kind)) return no('cope', part);
   if (p.kind === 'PL') res = plateShape(part);
   else {
@@ -177,12 +201,13 @@ export function shapeOf(part, opt = {}) {
         const v = endPrep(part, end, p.kind === 'I' && F.face === 'u' && !!part.endBevels?.[end]?.up);
         if (v) pts.forEach((a, i) => { if (onEnd(a, pts[(i + 1) % pts.length], X(end))) { prep.set(i, v); bevels++; } });
       }
-      contours.push({ face: F.face, pts, inner: inner.map(reverseLoop), prep });
+      const made = { face: F.face, pts, inner: inner.map(reverseLoop), prep }, C = carves.length ? carveFace(part, F, made, carves) : made; if (C.why) return C;
+      if (C.lean) leans += C.lean; contours.push(C);
     }
-    res = { contours, bevels };
+    res = { contours, bevels, ...(leans ? { leans } : {}) };
   }
   if (res.why) return res;
-  const [lo, hi] = steelEnds(part, res.contours.flatMap((c) => c.pts.map((q) => q[0]))), move = (p.kind !== 'I' || opt.move) && (Math.abs(lo) > 0.005 || Math.abs(hi - L) > 0.005);
+  const [lo, hi] = carves.length ? carvedEnds(part, res.contours.flatMap((c) => c.pts.map((q) => q[0]))) : steelEnds(part, res.contours.flatMap((c) => c.pts.map((q) => q[0]))), move = (p.kind !== 'I' || opt.move) && (Math.abs(lo) > 0.005 || Math.abs(hi - L) > 0.005);
   const x0 = move ? lo : 0, slide = (l) => l.map(([x, ...q]) => [x - x0, ...q]);
   if (hi - lo < 1) return no('short', part);
   if (move) res.contours = res.contours.map((c) => ({ ...c, pts: slide(c.pts), inner: c.inner.map(slide) }));

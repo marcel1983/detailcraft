@@ -15,6 +15,7 @@ import { rotationFor, cleanOutline, fitOutline, isRectangle } from './plate.js';
 import { getProfile, plateName } from './profiles.js';
 import { ceil5 } from './connections.js';
 import { holeFault } from './bolt-limits.js';
+import { boltRow, boltLength } from './bolt-size.js';
 import { lengthOf, pointAt } from './hand-welds.js';
 import { contactOf, weldRuns, roundRuns, mostWeld, otherFace, meet, on } from './own-contact.js';
 import { bodySolids, copeFault, copedAway, boltFault, nutFault, inside, twiceRun } from './own-check.js';
@@ -125,12 +126,12 @@ function steel(c, own, J, S, ctx) {
       const lo = plies[0].lo, hi = Math.max(...plies.map((p) => p.hi)), grip = r3(hi - lo), rod = g.rod;
       for (let i = 1; i < plies.length; i++) { const gap = plies[i].lo - plies[i - 1].hi; if (gap > NEAR && plies[i].on !== plies[i - 1].on) say('own.warn.gap', { e: num(gap) }); if (gap < -0.5) stop('overlap', at, { value: -gap }); }
       if (rod) { bolts.push({ conn: c.id, d: g.d, length: r3(rod.embed + hi + rod.proj), grip, grade: g.g.grade, head: spot(s, hi + rod.proj), axis: mul(axis, -1), kind: 'ANCHORBOLT', proj: rod.proj }); if (rod.embed + lo <= 0) stop('no-size', at, { value: rod.embed }); continue; }
-      const length = g.length || ceil5(grip + g.over), down = g.g.dir === -1;
+      const length = g.length || (c.params?.boltStd === 1 && boltLength({ d: g.d, grade: g.g.grade, grip })?.length) || ceil5(grip + g.over), down = g.g.dir === -1;
       way(plies, down ? [hi - length, lo] : [hi, lo + length], hi, lo, s, at, g.d);
       if (length < grip + 1) stop('bolt-short', at, { value: length, need: grip });
       if (length > grip + 4 * g.d + 25) say('own.warn.bolt-long', { at: nameAt(own, at), l: num(length), grip: num(grip) });
-      if (length < grip + 0.8 * g.d - 0.05) say('conn.warn.bolt-length', { l: num(length), grip: num(grip) });
-      bolts.push({ conn: c.id, d: g.d, length, grip, grade: g.g.grade, head: spot(s, down ? hi : lo), axis: mul(axis, down ? -1 : 1), kind: 'BOLT', ...(g.g.shop ? { shop: true } : {}) });
+      if (length < grip + 0.8 * g.d - 0.05 && !boltRow(g.d, g.g.grade)) say('conn.warn.bolt-length', { l: num(length), grip: num(grip) });
+      bolts.push({ conn: c.id, d: g.d, length, grip, grade: g.g.grade, head: spot(s, down ? hi : lo), axis: mul(axis, down ? -1 : 1), kind: 'BOLT', ...(g.g.shop ? { shop: true } : {}), ...(g.length && c.params?.boltStd === 1 ? { typed: true } : {}) });
     }
   }
 

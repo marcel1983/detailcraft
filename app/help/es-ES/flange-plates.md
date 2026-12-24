@@ -4,7 +4,7 @@ summary: Haga rígido el extremo de una viga con una chapa en cada ala y una en 
 section: tasks
 order: 31
 keywords: unión a momento, momento, rígido, chapa de ala, chapas de ala, chapa de ala atornillada, eje débil, alma de pilar, cartela de cortante, chapa de refuerzo, conectar
-from: 87f22206
+from: 7abb9b2d
 ---
 
 Las chapas de ala llevan la flexión de la viga al pilar: una chapa se apoya en el ala superior y otra bajo el ala inferior, y una cartela de cortante sujeta el alma. Las tres se sueldan al pilar en el taller y se atornillan a la viga en obra.
@@ -77,6 +77,7 @@ El detalle de obra de una unión a momento muestra también sus soldaduras de ta
 
 ## Conviene saber
 
+- Los taladros pueden ser holgados o rasgados, y los tornillos con apriete ajustado, pretensados o de deslizamiento crítico: consulte [Taladros holgados y rasgados en las uniones](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 - Las chapas están en el conjunto del pilar. La viga solo tiene agujeros, en las dos alas y en el alma.
 - Las chapas se apoyan directamente en las alas: no hay holgura para calzos. Si el fabricante quiere una, pónganse de acuerdo y anótelo en el plano.
 - En el [análisis de pórticos](topic:frame-analysis) el extremo de la viga es rígido.

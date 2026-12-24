@@ -55,11 +55,12 @@ import { formedDrawing } from './shell-sheet.js';   // a plate rolled, conical o
 import { inShell, nearFlat } from './shell-part.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
-import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
+import { endCutNotes, trimNotes, elevationOutline, saddleNotes, bevelNotes, slotNotes } from './end-cut.js';
 import { slotsOf, slotsSeen, slotLines, slotStations, slotsInSection, notched } from './part-cuts.js';   // slots in tubes
+import { carveLook } from './carve-view.js';   // cuts of any shape
 import { unroll } from './saddle.js';   // a round tube cut to sit on another
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight, endBevelRows } from './prep-draw.js';   // FX.1153/FX.1154
-import { holeSize, slotDir, slotReach, slotRing, wallOf, ringDash } from './slot.js';
+import { holeSize, slantNotes, slotDir, slotReach, slotRing, wallOf, ringDash } from './slot.js';
 
 const SCALES = [1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200];
 const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
@@ -194,8 +195,10 @@ function drawPart(part0, info) {
   const cope = (end, side) => copes.find((c) => c.end === end && c.side === side);
   const h2 = H / 2, saddled = (end) => (p.kind === 'CHS' && part.endCuts?.[end]?.saddle ? end : null);
   const side = elevationOutline(part, H, isPlate), xs0 = side.x0, xs1 = side.x1;   // an angled end where its face crosses the web's plane
-  P(tessellate(side.loop).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
-  if (!isPlate) {
+  const carve = isPlate ? null : carveLook(part, 'front');   // cuts of any shape: its edges from the steel that is left
+  if (carve) for (const q of carve) P(q.pts.map(([x, y]) => [ex(x), ey(y)]), q.hidden ? hidden : { w: 0.4 });
+  else P(tessellate(side.loop).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
+  if (!isPlate && !carve) {
     const look = p.kind === 'RHS' || p.kind === 'CHS' ? hidden : { w: 0.3 };   // a tube's walls are behind its face
     const lines = p.kind === 'T' || isBent(p) ? inner.map((l) => [l.side, l.at, l.hidden ? hidden : { w: 0.3 }]) : [['top', h2 - wall], ['bottom', -h2 + wall]];
     for (const [side, y, own] of lines) {
@@ -224,7 +227,7 @@ function drawPart(part0, info) {
     P([[ex(h.x), ey(yA) + (h.face === 'top' ? 1.5 : -1.5)], [ex(h.x), ey(yB) + (h.face === 'top' ? -1.5 : 1.5)]], center);
   }
 
-  if (slotted) for (const q of slotLines(part, 'front')) P(q.pts.map(([x, y]) => [ex(x), ey(y)]), q.hidden ? hidden : { w: 0.35 });
+  if (slotted && !carve) for (const q of slotLines(part, 'front')) P(q.pts.map(([x, y]) => [ex(x), ey(y)]), q.hidden ? hidden : { w: 0.35 });
 
   // dimensions: the stations of the holes seen in this view along the bottom (a flange's under the flange plan), overall length below that
   const DS = dimStyle(), seenHoles = DS.holes ? faceHoles : [];   // the set's dimension style: which groups are dimensioned
@@ -292,11 +295,13 @@ function drawPart(part0, info) {
     const a = cope('start', 'top'), b = cope('end', 'top');
     const e0 = (u) => pastCope(a, L, endX(part, 'start', u, h2), wall + 1e-9), e1 = (u) => pastCope(b, L, endX(part, 'end', u, h2), wall + 1e-9);
     const plan = [[e0(-bf / 2), -bf / 2], [e1(-bf / 2), -bf / 2], [e1(bf / 2), bf / 2], [e0(bf / 2), bf / 2]];
-    P((slotted ? notched(part, 'top', plan) : plan).map(([x, u]) => [ex(x), fy(u)]), { w: 0.5, closed: true });
-    if (slotted) for (const q of slotLines(part, 'top')) P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? hidden : { w: 0.35 });
+    const carveUp = carveLook(part, 'top');
+    if (carveUp) for (const q of carveUp) P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? hidden : { w: 0.4 });
+    else P((slotted ? notched(part, 'top', plan) : plan).map(([x, u]) => [ex(x), fy(u)]), { w: 0.5, closed: true });
+    if (slotted && !carveUp) for (const q of slotLines(part, 'top')) P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? hidden : { w: 0.35 });
     if (slant) for (const u of [bf / 2, -bf / 2]) for (const [q, x] of [[e0(u), 0], [e1(u), L]]) if (Math.abs(q - x) > 0.5) dimH(Math.min(ex(q), ex(x)), Math.max(ex(q), ex(x)), u > 0 ? fy(u) + 3 : fy(u) - 4.5, u > 0 ? fy(u) + 0.5 : fy(u) - 1, Math.abs(q - x));
     P([[ex(0) - 3, fy(0)], [ex(L) + 3, fy(0)]], center);
-    for (const l of edgeLines(p, 'top')) P([[ex(e0(l.at)), fy(l.at)], [ex(e1(l.at)), fy(l.at)]], l.hidden ? hidden : { w: 0.3 });
+    if (!carveUp) for (const l of edgeLines(p, 'top')) P([[ex(e0(l.at)), fy(l.at)], [ex(e1(l.at)), fy(l.at)]], l.hidden ? hidden : { w: 0.3 });
     for (const h of flangeHoles) hole([ex(h.x), fy(h.y)], h, Math.max(0.6, h.d / 2 * Math.min(sx, sf)), Math.min(sx, sf), h.face === 'top' || p.kind === 'L' ? { w: 0.3 } : hidden);
     const seenF = DS.holes ? flangeHoles : [], us = DS.heights ? uniq([...seenF.map((h) => h.y), ...(DS.holes ? slotsUp.flatMap((q) => [q.y0, q.y1]) : [])]) : [];
     track.using(holeConns(seenF));
@@ -332,7 +337,7 @@ function drawPart(part0, info) {
       P([[CX - W / 2 * ss, CY - D / 2 * ss], [CX + W / 2 * ss, CY - D / 2 * ss], [CX + W / 2 * ss, CY + D / 2 * ss], [CX - W / 2 * ss, CY + D / 2 * ss]], { w: 0.5, closed: true });
       for (const u of uniq(faceHoles.map((h) => h.y))) P([[CX + u * ss, CY - D / 2 * ss - 2], [CX + u * ss, CY + D / 2 * ss + 2]], center);
       dimH(CX - W / 2 * ss, CX + W / 2 * ss, CY - D / 2 * ss - 8, CY - D / 2 * ss - 1, W);
-      T('t = ' + fmtLen(D), CX + W / 2 * ss + 3, CY - 1, 2.2);
+      T('t = ' + (part.tells ? sizeText(D) : fmtLen(D)), CX + W / 2 * ss + 3, CY - 1, 2.2);
       if (part.bends) {   // the side of the bent plate, seen along its bend lines
         const loop = sideLoop(part.bends, p.t, L), xs = loop.map((q) => q[0]), vs = loop.map((q) => q[1]);
         const x0 = Math.min(...xs), x1 = Math.max(...xs), v0 = Math.min(...vs), v1 = Math.max(...vs);
@@ -377,6 +382,7 @@ function drawPart(part0, info) {
   T(t('shopdwg.holes'), 30, ly, 2.8, { bold: true });
   if (!groups.size) { ly -= 4.5; T(t('shopdwg.holes.none'), 30, ly, 2.5); }
   for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = (p.kind === 'L' ? HOLES_IN_LEG[where] : p.kind === 'T' ? HOLES_IN_TEE[where] : HOLES_IN_TUBE[where]) || HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
+  for (const line of slantNotes(part, sizeText)) { ly -= 4.2; T(line, 30, ly, 2.3); }
   for (const line of coneLines(part)) { ly -= 4.2; T(line, 30, ly, 2.3); }   // FX.1154: cone holes counted
   for (const q of offNotes(part.holes.length > 0)) { ly -= 4.2; T(t(q), 30, ly, 2.3); }   // what the set's dimension style leaves out
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
@@ -387,8 +393,9 @@ function drawPart(part0, info) {
   for (const line of endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   for (const line of [...zoneNotes(part), ...slotNotes(part)].flatMap((q) => wrapped(q, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5))) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
-  const sads = ['start', 'end'].filter(saddled);
-  for (const line of saddleNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  const sads = ['start', 'end'].filter((end) => saddled(end) || (p.kind === 'CHS' && part.endCuts?.[end]?.wrap));
+  const beside = (line) => (bevelNotes(part).length || (p.kind === 'CHS' && (part.endCuts?.start?.wrap || part.endCuts?.end?.wrap)) ? wrapped(line, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5) : [line]);   // with more lines than a plain saddle cut has they come down beside the title block
+  for (const line of saddleNotes(part).flatMap(beside)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   sads.forEach((end, i) => S.inView('saddle:' + end, () => {
     const rows = unroll(part, end, 72), far = Math.max(...rows.map((r) => r.back));
     // side by side under the elevation, each as large as a standard scale lets it be
@@ -404,7 +411,8 @@ function drawPart(part0, info) {
     const cell = (r) => r.deg + '°: ' + fmtLen(r.back), tab = rows.filter((r) => r.deg % 15 === 0 && r.deg < 360);
     for (let q = 0; q < 3; q++) T(tab.slice(q * 8, q * 8 + 8).map(cell).join('    '), x0, yb - 7.5 - q * 3.6, 2.1);
   }));
-  if (sads.length) { ly -= 4.5; T(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'), 30, ly, 2.5); }
+  for (const line of bevelNotes(part)) for (const q of wrapped(line, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5)) { ly -= 4.5; T(q, 30, ly, 2.5); }
+  if (sads.length) for (const line of beside(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'))) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // how to roll or bend it, clear of the title block and, when there are many lines on a small sheet, closer together
   const corner = cornerOf(SHEET, info.office), roll = onPaper(info, () => rolledShop(part0, KIT, SHEET, corner, info.rollNote ? [info.rollNote] : [])), rollLines = part.rolled ? (roll?.page.plan ? shortNotes(part.rolled) : rollNotes(part.rolled)) : [];
   if (roll) {   // the view as rolled: here when it has room under these lines, else on the sheet that follows
@@ -627,6 +635,7 @@ function shapedDrawing(part, info, g) {
   for (const h of part.holes) { const d = holeSize(h, sizeText); groups.set(d, (groups.get(d) || 0) + 1); }
   if (!groups.size) { ny -= 4.5; T(t('shopdwg.holes.none'), nx0, ny, 2.5); }
   for (const [d, count] of groups) { ny -= 4.5; T(t('shopdwg.holes.plate', { n: count, d }), nx0, ny, 2.5); }
+  for (const line of slantNotes(part, sizeText)) { ny -= 4.2; T(line, nx0, ny, 2.3); }
   ny = holeList(part.holes.map((h) => t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + w / 2) })), { T, x: nx0, y: ny, right: SHEET.w - 12, low: 68 + 45 });
   if (info.weld) { ny -= 6; T(t('shopdwg.weld', { weld: info.weld }), nx0, ny, 2.5); }
   for (const line of info.weldLines || []) { ny -= 4.2; T(line, nx0, ny, 2.2); }
@@ -727,7 +736,7 @@ export function saddleSheets(part, info = {}) {
   const SHEET = withStrip(paperOf(info.paper), info.block, info.office?.block), x0 = 30, W = SHEET.w - 60, yb = 84, room = SHEET.h - 64 - yb, C = Math.PI * p.depth;
   for (const end of ['start', 'end']) {
     const S = part.endCuts[end]?.saddle;
-    if (!S) continue;
+    if (!S && !part.endCuts[end]?.wrap) continue;
     const rows = unroll(part, end, 360), far = Math.max(...rows.map((r) => r.back)), tall = far + TPL_BAND;
     if (tall > room) continue;   // deeper than the sheet: the part drawing's ordinates are the way
     const pages = Math.max(1, Math.ceil((C - 0.01) / W));

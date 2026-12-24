@@ -13,6 +13,7 @@
  *   boltFit(C, D)                  what no strength can make good: bolts that miss a part, are short or have no whole hole, and those no recipe counted
  *   weldRows(C, w, place, F, P, M)     a weld's lines with any force: elastic, or by the instantaneous center when it all is in its plane
  */
+import { FILL } from '../bolt-limits.js';
 import { add, sub, mul, dot, cross, norm, len } from '../geom.js';
 import { onFace, atFace, shapeOf, chord, loadAt, weldPlane } from './describe.js';
 import { boltStress } from './materials.js';
@@ -23,8 +24,9 @@ import * as E from './elements.js';
 import * as BG from './boltgroup.js';
 import * as W from './weldgroup.js';
 import { prying, tributary } from './prying.js';
+import { snugPull, pulledSlot } from './holes.js';
+import { boltRow, leastLength, bodyLeast } from '../bolt-size.js';
 
-const FILL = /\.(?:fill|shim|pack|(?:f[tb]|w[12])[ab]$)/i;   // a splice's packs too: ft + the side they are on
 export const TINY = 1;   // N: less is no force
 
 export function context(D, { method = 'LRFD', force = {} } = {}) {
@@ -71,6 +73,9 @@ const FORCE = { V: 1e-3, N: 1e-3, H: 1e-3, M: 1e-3, Mz: 1e-3, T: 1e-3 };   // kN
 export const idle = (force) => !Object.entries(FORCE).some(([k, least]) => Math.abs(force?.[k] || 0) >= least) && !Object.values(force?.braces || {}).some((v) => Math.abs(v) >= 1e-3);
 
 const NUT = 0.95;   // of the bolt's diameter: a heavy hex nut is 0.97 d to 1.03 d high, and its outer face is flush with the bolt's end at least (RCSC)
+/** How far under the head the last shear plane is; and can the thread reach it, though the check was told it does not? */
+const lastPlane = (b) => { const l = b.plies.filter((q) => !FILL.test(q.id || q.part?.id || '')), to = b.plies.indexOf(l[l.length - 1]); return (b.bolt.pack?.head || 0) + b.plies.slice(0, to).reduce((s, q) => s + q.t, 0); };
+const threadsIn = (b) => { const row = boltRow(b.d, b.grade); return !!row && b.plies.length > 1 && bodyLeast(row, b.bolt.length) < lastPlane(b) - 0.5; };
 export function boltFit(C, D) {
   const { R } = C; let worst = {};
   for (const g of D.groups) {
@@ -79,8 +84,10 @@ export function boltFit(C, D) {
     for (const b of g.bolts) {
       if (b.plies.length < 2) R.open('boltFit', 'bolts', '', 'bolt-misses');
       for (const q of b.plies) { const k = holeFault(q.part, q.h); if (k) R.open('boltFit', 'bolts', '', 'hole-' + k, { text: name(q.id) }); }
-      const grip = Math.max(b.bolt.grip || 0, b.plies.reduce((s, q) => s + q.t, 0)), need = grip + NUT * b.d; if (b.bolt.length < need - 0.5 && !(worst.need - worst.has > need - b.bolt.length)) worst = { has: b.bolt.length, grip, need };
+      // a washer and the nut of its standard where one was read (bolt-size.js)
+      const grip = Math.max(b.bolt.grip || 0, b.plies.reduce((s, q) => s + q.t, 0)), row = boltRow(b.d, b.grade), need = row ? leastLength(row, { grip: Math.max(grip - (b.bolt.pack ? b.bolt.pack.head + b.bolt.pack.nut : 0), b.bolt.grip || 0), pack: b.bolt.pack }) : grip + NUT * b.d; if (b.bolt.length < need - 0.5 && !(worst.need - worst.has > need - b.bolt.length)) worst = { has: b.bolt.length, grip, need };
     }
+    if (C.o.thread === 'X' && !idle(C.force)) { const no = g.bolts.find((b) => threadsIn(b)); if (no) R.open('boltShear', 'bolts', 'J3-1', 'threads-in', { mm: { l: no.bolt.length, s: bodyLeast(boltRow(no.d, no.grade), no.bolt.length), p: lastPlane(no) } }); }
     if (g.shared) R.open('boltBearing', 'support', 'J3.11', 'bolts-shared');
     if (C.used.size && !C.used.has(g) && g.bolts[0].plies.length > 1 && !idle(C.force)) R.open('boltShear', 'bolts', 'J3-1', 'bolts-apart');
   }
@@ -154,10 +161,11 @@ export function boltsPulled(C, g, L, r, plates = [], place = 'bolts') {
   const way = Math.sign(L.Fz) || 1, T = g.pts.map((p) => way * (L.Fz / n + bx * p[0] + by * p[1])), i = T.reduce((w, v, k) => (v > T[w] ? k : w), 0), most = T[i]; if (most < TINY) return { T, most: 0 };
   const planes = r?.planes || 1, frv = r?.v ? Math.hypot(...r.v[i]) / planes / B.area(g.d) : 0, Fnv = r?.one?.Fnv ?? st.fnv, alone = B.boltTension({ d: g.d, stress: st }), av = (C.method === 'ASD' ? 0.5 : 0.75) * Fnv;
   const s = frv > 0.3 * av && most / B.area(g.d) > 0.3 * (C.method === 'ASD' ? 0.5 : 0.75) * st.fnt ? B.boltBoth({ d: g.d, stress: st, frv, method: C.method, Fnv }) : alone;
-  C.R.add('boltTension', place, s, most, { note: 'worst-bolt' });
+  C.R.add('boltTension', place, s, most, { note: 'worst-bolt' }); snugPull(C, st, place);
   const Bc = available(C.method, s);
   for (const q of plates) {
     const mat = steel(C, q.id, q.place); if (!mat) continue;
+    if (pulledSlot(g, q.id)) { C.R.open('prying', q.place, 'M 9-26', 'pulled-slot'); continue; }
     const y = prying({ B: Bc, t: q.t, fu: mat.fu, b: q.b, a: q.a, p: tributary(q.before, q.after, q.b), d: g.d, dh: q.dh, method: C.method });
     if (y.why) { C.R.open('prying', q.place, 'M 9-26', y.why); continue; }
     C.R.add('prying', q.place, S('M 9-26 to 9-30', C.method === 'ASD' ? y.T * 2 : y.T / 0.75, ...RUPTURE, y.inputs), most, { note: 'worst-bolt' });

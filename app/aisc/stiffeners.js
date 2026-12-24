@@ -5,6 +5,7 @@
  *   stiffenersAt(C, { sup, at, lb }) → null (none in line with the force) or { list, n, t, w, deep, full, st }      the connection's own `.cs` plates whose middle is inside
  *       the length lb the force is on; w: each one's width, wf: what of it touches the flange, lw: what of it touches the web, deep: how far they go over the clear depth (0 to 1)
  *   carry(C, sup, S, { P, R, size }) → { A }      rows for the stiffeners taking R, what the column alone does not hold of P (P < 0: pushed). A: what they can add
+ *       T from another place than a column (kinds-miter.js) says what it is called (as) and how long it is (long)
  *   doublers(C, D, sup) → { t, plates, rows(V) }   the thickness they add to the web's shear (their steel counted down to the column's), and their own rows
  *
  * Taken: each stiffener takes the same share; its force goes in through its contact with the flange, clips left out, and out through its welds to the web. A force
@@ -38,7 +39,7 @@ export function fits(key, S, k) {
 }
 
 export function carry(C, sup, T, { P, R, t, wide, end }) {
-  const { st, n } = T, k = sup.prof, place = 'stiffener', web = steel(C, sup.id, 'support'); if (!st || !web) return { A: 0 };
+  const { st, n } = T, k = sup.prof, place = T.as || 'stiffener', web = steel(C, sup.id, 'support'); if (!st || !web) return { A: 0 };
   const rows = [], put = (id, s, need) => { rows.push(available(C.method, s) * R / need); C.R.add(id, place, s, need); };
   if (wide > 0) C.R.limit('stiffWidth', place, 'J10.8(a)', T.w + k.tw / 2, wide / 3, { unit: 'mm', least: true, inputs: [['b_s', T.w, 'mm'], ['t_w', k.tw, 'mm'], ['b_f', wide, 'mm']] });
   C.R.limit('stiffThick', place, 'J10.8(b)', T.t, Math.max(t / 2, T.w / 16), { unit: 'mm', least: true, inputs: [['t_f', t, 'mm'], ['b_s', T.w, 'mm']] });
@@ -48,14 +49,14 @@ export function carry(C, sup, T, { P, R, t, wide, end }) {
   if (P > 0) put('tensionRupture', EL.netTension({ A, fu: st.fu }), R);
   const onFlange = one.find((w) => /to-flange|col-stiffener/.test(w.weld.whereKey || '')), onWeb = C.D.welds.find((w) => !w.hand && (w.a === T.list[0].id || w.b === T.list[0].id) && /to-web|to-doubler|col-stiffener/.test(w.weld.whereKey || ''));
   const lines = (w, l, angle) => { const s = W.line({ length: l, w: w.size, n: 2, fexx: C.o.fexx, angle }); return { ...s, Rn: s.Rn * n, inputs: [...s.inputs, ['n', n, '']] }; };
-  if (!onFlange) C.R.open('weld', 'stiffener-flange', 'J10.8', 'not-built'); else if (onFlange.kind === 'cjp') C.say('cjp'); else { const s = lines(onFlange, T.wf, 90); rows.push(available(C.method, s)); C.R.add('weld', 'stiffener-flange', s, R); }
+  if (!onFlange) C.R.open('weld', place + '-flange', 'J10.8', 'not-built'); else if (onFlange.kind === 'cjp') C.say('cjp'); else { const s = lines(onFlange, T.wf, 90); rows.push(available(C.method, s)); C.R.add('weld', place + '-flange', s, R); }
   // and out into the web: along both sides of each stiffener, all of it at this end
-  if (!onWeb) C.R.open('weld', 'stiffener-web', 'J10.8', 'not-built'); else { const s = lines(onWeb, T.lw, 0); rows.push(available(C.method, s)); C.R.add('weld', 'stiffener-web', s, R); }
+  if (!onWeb) C.R.open('weld', place + '-web', 'J10.8', 'not-built'); else { const s = lines(onWeb, T.lw, 0); rows.push(available(C.method, s)); C.R.add('weld', place + '-web', s, R); }
   put('shearYield', EL.grossShear({ A: n * T.lw * T.t, fy: st.fy }), R); put('shearRupture', EL.netShear({ A: n * T.lw * T.t, fu: st.fu }), R);
   // pushed over the whole depth: a short column with a strip of the web (J4.4, E6.2)
   if (P < 0 && T.full) {
     if (!T.pair) C.R.open('stiffColumn', place, 'E6.2', 'stiff-one'); else {
-      const strip = (end < k.d ? 12 : 25) * k.tw, Ac = n * T.w * T.t + strip * k.tw, I = T.t * (2 * T.w + k.tw) ** 3 / 12 + (strip - T.t) * k.tw ** 3 / 12, h = k.d - 2 * k.tf;
+      const strip = (end < k.d ? 12 : 25) * k.tw, Ac = n * T.w * T.t + strip * k.tw, I = T.t * (2 * T.w + k.tw) ** 3 / 12 + (strip - T.t) * k.tw ** 3 / 12, h = T.long || k.d - 2 * k.tf;
       C.R.add('stiffColumn', place, EL.compression({ A: Ac, r: Math.sqrt(I / Ac), Lc: 0.75 * h, fy: Math.min(st.fy, web.fy) }), Math.abs(P));
     }
   }

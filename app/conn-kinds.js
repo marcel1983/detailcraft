@@ -45,7 +45,7 @@
  *   closes                true: it closes the end of a tube
  *   en                    true: the EN 1993-1-8 check knows it (joint-check.js); extraEn { param: value }: that check's settings, in the file once set
  *   movesWithEnd          true: the member's end can be moved with it there; joins: true: it goes when its two members are joined into one
- *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned, image }) → params to change in a mirror (and `extra`, whole), or null (Sets of member ids; image(id): transform.js footImage)
+ *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned, image }) → params to change in a mirror (and `extra` and `design`, whole), or null (Sets of member ids; image(id): transform.js footImage)
  *   nick(c)               another name for some of its connections (clip angles as a seat)
  *   fit(state, c, params, ctx)   fits a template's numbers to the joint (conn-templates.js)
  *   extra                 { clean(raw, c), mapIds?(extra, { member, conn }), template?(extra), like?(extra, c, to) }: lists and names a connection has beside its
@@ -58,7 +58,7 @@
  */
 import { cleanDesign, designTemplate } from './conn-design.js';
 
-export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate', 'ownend', 'ownpair', 'ownfoot']);   // own…: joints made with a connection of the user's (conn-own.js)
+export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate', 'embed', 'ownend', 'ownpair', 'ownfoot']);   // own…: joints made with a connection of the user's (conn-own.js)
 const FILE_V2 = new Set(KIND_ORDER.slice(0, 9));   // the kinds a build before file version 8 knows
 const named = (type) => KIND_ORDER.includes(type) || /^x-/.test(type);   // x-…: the tests' own
 const KINDS = new Map(), MORE = new Map();
@@ -121,8 +121,8 @@ export function kindHas(c, what) {
   const m = more.methods.find((x) => x.when(c));
   return m && m[what] !== undefined ? m[what] : more.rest[what] !== undefined ? more.rest[what] : k[what];
 }
-/** A place for a new connection with the settings its kind starts with (`starts(state, c)`: what a new one has and an old one, without the setting, has not). */
-export const newOne = (state, c) => { const s = kindAsk(c, 'starts', state, c); return s && Object.keys(s).length ? { ...c, params: { ...s, ...(c.params || {}) } } : c; };
+/** A place for a new connection with the settings its kind starts with (`starts(state, c)`: what a new one has and an old one, without the setting, has not); bolts by the table of their standard in every kind (bolt-rule.js). */
+export const newOne = (state, c) => { const s = { ...kindAsk(c, 'starts', state, c), ...(Object.hasOwn(newParams(c.type), 'boltStd') ? { boltStd: 1 } : {}) }; return s && Object.keys(s).length ? { ...c, params: { ...s, ...(c.params || {}) } } : c; };
 /** Calls it: kindAsk(c, 'endAt', state, c, id). Undefined for an unknown type. */
 export function kindAsk(c, what, ...args) { const f = kindHas(c, what); return typeof f === 'function' ? f.apply(KINDS.get(c.type), args) : f; }
 /** The types that are defined, in order. */
@@ -130,9 +130,9 @@ export const kindTypes = () => [...KIND_ORDER, ...[...KINDS.keys()].filter((t) =
 /** The kinds that offer a command of their own (the first nine have theirs in the page). */
 export const offeredKinds = () => kindTypes().map((t) => KINDS.get(t)).filter((k) => k.offer);
 /** The order of the Connect commands wherever they are listed: shear, moment, pieces in line, bracing, the column's foot, purlins. ui.inc lists the page's own ones the same way (tested). */
-const ORDER = ['endplates', 'sheartabs', 'clipangles', 'tee', 'thruplates', 'moments', 'weldflanges', 'beamplate', 'splice', 'mitre', 'bracing', 'gusset', 'slots', 'baseplate', 'tiefootings', 'purlins'];
+const ORDER = ['endplates', 'sheartabs', 'clipangles', 'tee', 'thruplates', 'moments', 'weldflanges', 'beamplate', 'splice', 'mitre', 'bracing', 'gusset', 'slots', 'baseplate', 'embed', 'tiefootings', 'purlins'];
 /** The commands' short names in that order; a kind the list does not know comes after them. */
-export function connectOrder() { const own = offeredKinds().map((k) => k.type); return [...ORDER.filter((k) => !['tee', 'beamplate', 'bracing'].includes(k) || own.includes(k)), ...own.filter((k) => !ORDER.includes(k))]; }
+export function connectOrder() { const own = offeredKinds().map((k) => k.type); return [...ORDER.filter((k) => !['tee', 'beamplate', 'bracing', 'embed'].includes(k) || own.includes(k)), ...own.filter((k) => !ORDER.includes(k))]; }
 
 /** What a connection is called in lists and titles: its type, or 'seat' for clip angles made as a seated connection. */
 export const connKind = (c) => (kindAsk(c, 'nick', c) || c?.type);

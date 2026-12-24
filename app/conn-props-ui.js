@@ -4,6 +4,7 @@
  * mountConnProps(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { studNote } from './studs.js';
 import { byName, connTitle } from './conn-names.js';
 import { t as tr, has as hasKey } from './i18n.js';
 import { effectiveBoltClass } from './joint-check.js';
@@ -11,6 +12,8 @@ import { BOLT_CLASSES } from './frame/frame-joint-en.js';
 import { jointBlock } from './joint-check-ui.js';   // 0.13 FX.745: the EN 1993-1-8 check of this connection
 import { CHECK_KEYS, GIRDER_KEYS, COLWEB_KEYS, SIGNED_KEYS, PLACE_KEYS, likeConnections, paramLabel, PARAM_CHOICES, PARAM_HELP } from './connections.js';
 import { isBeamEnd, kindHas, kindAsk, hidden, laterParams, likeFields } from './conn-kinds.js';
+import { boltLen } from './bolt-text.js';
+import { ruleText } from './bolt-rule.js';
 import { el, fillDl } from './ui-util.js';
 import { getProfile } from './profiles.js';
 import { basePlateBlock } from './conn-base-ui.js';
@@ -60,12 +63,14 @@ export function mountConnProps(ctx) {
     // one row per bolt length (a splice has flange and web bolts)
     const byLen = new Map();
     for (const b of bolts) { const k = b.length + '|' + ctx.r1(b.grip); if (!byLen.has(k)) byLen.set(k, []); byLen.get(k).push(b); }
-    for (const g of byLen.values()) rows.push([tr(kindHas(c, 'bolts') || 'app.k.bolts'), tr('app.conn.bolts', { n: g.length, d: g[0].d, length: g[0].length, grade: g[0].grade, grip: ctx.r1(g[0].grip) })]);
+    for (const g of byLen.values()) rows.push([tr(kindHas(c, 'bolts') || 'app.k.bolts'), tr('app.conn.bolts', { n: g.length, d: g[0].d, length: boltLen(g[0]), grade: g[0].grade, grip: ctx.r1(g[0].grip) })]);
     for (const s of new Set(welds.slice(0, kindAsk(c, 'weldLines', c)).map((w) => tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.conn.weld.pjp' : 'app.conn.weld.pjp-pending') : w.kind === 'cjp' ? 'app.conn.weld.cjp' : w.size ? 'app.conn.weld' : 'app.conn.weld.pending', { size: w.size, s: ctx.r1(w.groove?.depth || 0), e: ctx.r1(w.groove?.throat || 0), where: w.where.toLowerCase(), length: ctx.mm(w.length) })))) rows.push([tr('app.k.weld'), s]);
     const plate = ST.built.byId.get(c.id + '.plate') || ST.built.byId.get(c.id + '.angle1');
+    const cast = ST.built.byId.get(c.id + '.embed'); if (cast) rows.push([tr('embed.role'), cast.profileName + ' x ' + ctx.r1(cast.length) + ' — ' + (ST.marks.asmMark.get(ST.marks.asmOf.get(cast.id)) || '')], [tr('aisc.pl.studs'), studNote(ST.built.studs.get(cast.id))]);
     if (plate) rows.push([tr(plate.type === 'angle' ? 'app.k.angles' : 'app.k.plate'), plate.profileName + ' x ' + ctx.r1(plate.length) + ' — ' + (ST.marks.partMark.get(plate.id) || '')]);
     for (const [k, v] of rows) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
     if (rows.length) out.push(info);
+    for (const s of ruleText(bolts)) out.push(el('p', { className: 'dc-note', dataset: { boltNote: '' } }, s));   // where their lengths are from
     if (!own) out.push(el('p', { className: 'dc-note' }, tr('app.conn.note')));
     out.push(...bracingBlocks({ ST, edit, print, field, selectIn, partLabel, refresh: () => ctx.refresh(), kindOf: (id) => getProfile(ST.model.member(id)?.profile, ST.model.state.profiles)?.kind }, c));
     if (!own) out.push(jointBlock({ ST, edit, field, numIn, selectIn, textIn, print, download: ctx.download, fileName: ctx.safeName }, c));

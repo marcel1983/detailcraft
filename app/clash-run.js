@@ -18,6 +18,7 @@ import { CONS_DEFAULTS } from './constructability.js';
 import { ourPieces, refPieces, trianglesOf, rod } from './clash-mesh.js';
 import { between, solid } from './clash-dist.js';
 import { holeSpot } from './profiles.js';
+import { hardware } from './bolt-size.js';
 import { boxTree, inBox } from './rmod-tree.js';
 import { clashId, signOf } from './clash-book.js';
 import { isCloud } from './clash-rules.js';
@@ -67,7 +68,7 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
     const rule = list[k], A = group(rule.a), B = group(rule.b), row = { rule: rule.id, a: A.at.length, b: B.at.length, near: 0, found: 0 }; checked.push(row); yield { done: k, all: list.length, rule: rule.id }; if (!A.at.length || !B.at.length) { row.why = 'empty'; continue; }
     const start = items.length, sides = [rule.a, rule.b], steely = (g) => g === 'steel' || STEEL.has(g), legacy = rule.kind === 'touch' && oursOnly(rule.a) && oursOnly(rule.b) && ((sides.every(steely)) || (sides.some(steely) && sides.includes('footings')) ? 'steel' : sides.some(steely) && sides.includes('bolts') ? 'bolts' : '');
     if (legacy) {
-      { const inP = (p) => !phases || phases.has(p.phase || 1), bent = built.parts.filter((p) => p.bends && inP(p)).length, arcs = new Set(built.parts.filter((p) => p.curve && !p.curve.kind && inP(p)).map((p) => p.id)), n = arcs.size && state.connections.filter((c) => membersOf(c).some((id) => arcs.has(id))).length; if (bent && legacy === 'bolts') note('bent', { n: bent }); if (n) note('chord', { n }); }
+      { const inP = (p) => !phases || phases.has(p.phase || 1), arcs = new Set(built.parts.filter((p) => p.curve && !p.curve.kind && inP(p)).map((p) => p.id)), n = arcs.size && state.connections.filter((c) => membersOf(c).some((id) => arcs.has(id))).length; if (n) note('chord', { n }); }
       const L = before(rule.gap)[legacy]; row.near = L.length;
       for (const c of L) { const a = legacy === 'bolts' ? boltPieces.get(built.bolts[c.bolt]) : byPart.get(c.aPart), b = byPart.get(c.bPart); if (!a || !b || !inGroups(rule, a, b) || had.get(pairKey(a, b)) === 'twice') continue; put(rule, a, b, { d: -c.depth, at: c.at, own: c.own }); }
       row.found = items.length - start; continue;
@@ -96,9 +97,9 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
   function* wrench(rule, A, B, row) {
     const O = CONS_DEFAULTS, merged = new Map(); let slice = Date.now();
     for (let i = 0; i < A.at.length; i++) {
-      const p = A.at[i][0].get(A.at[i][1]), b = p.bolt, ax = unit(b.axis), R = O.cornersRatio * b.d / 2 + O.socketWall, grip = b.grip || 0, sides = [];
+      const p = A.at[i][0].get(A.at[i][1]), b = p.bolt, ax = unit(b.axis), H = hardware(b), nut = H ? H.nut + H.washer : O.nutRatio * b.d, R = (H ? H.corners : O.cornersRatio * b.d) / 2 + O.socketWall, under = b.pack?.head || 0, grip = (b.grip || 0) + (b.pack?.nut || 0), sides = [];
       if (b.loose) { note('wrench-loose'); continue; }   // a bolt put in by hand does not say what it holds: where its nut is, is not known
-      if (p.group !== 'anchors') sides.push(['head', add(b.head, mul(ax, -2)), mul(ax, -1)]); if (p.group === 'anchors') sides.push(['nut', add(b.head, mul(ax, -2 - O.nutRatio * b.d)), mul(ax, -1)]); else sides.push(['nut', add(b.head, mul(ax, grip + O.nutRatio * b.d + 2)), ax]);
+      if (p.group !== 'anchors') sides.push(['head', add(b.head, mul(ax, -2 - under)), mul(ax, -1)]); if (p.group === 'anchors') sides.push(['nut', add(b.head, mul(ax, -2 - nut)), mul(ax, -1)]); else sides.push(['nut', add(b.head, mul(ax, grip + nut + 2)), ax]);
       for (const [side, from, dir] of sides) {
         const make = (L) => { const t = trianglesOf(rod(from, dir, L, R, 16).faces); return solid(t.pos, t.idx); }, S = make(rule.gap), near = []; inBox(B.tree, S.lo, S.hi, (j) => { near.push(j); });
         for (const j of near) {

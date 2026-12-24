@@ -151,7 +151,8 @@ defineCheck('bracing', (C, D) => {
   if (c.params.brTo === 4) C.say('gusset-free');
   // the forces on the gusset's edges
   const f = edgeForces(info.work, P); if (f.why) { C.R.open('gussetEdges', 'gusset-edge', 'M 13', f.why.replace('brac.why.', 'brac-')); for (const g of D.groups) if (!g.ids.some((q) => c.braces.some((b) => q === b.id) || /\.b\d+\./.test(q))) C.used.add(g); return; }
-  if (info.work.corner) { C.say('ufm'); C.say('brace-joint'); if (f.beam) C.say('brace-beam-moment'); if (f.column) C.say('brace-column-moment'); }
+  if (info.work.corner) { C.say(f.method === 'outside' ? 'brace-ufm-a' : 'ufm'); C.say('brace-joint'); if (f.beam) C.say('brace-beam-moment'); if (f.column) C.say('brace-column-moment'); }
+  if (f.method === 'many') C.say('brace-added'); if (f.method === 'outside') C.say('brace-outside'); if (f.method === 'base') C.say('brace-base', { h: Math.round(f.shaft * 10) / 10, m: Math.round((f.column || 0) * 10) / 10 });
   const st = steel(C, gu.id, 'gusset'), tp = gu.prof.t, dir = { beam: 'weld-beam', column: 'weld-support', base: 'weld-base' };
   for (const r of f.rows) {
     const V = r.V * 1e3, N = r.N * 1e3, M = r.M * 1e6;
@@ -163,7 +164,7 @@ defineCheck('bracing', (C, D) => {
     if (r.edge === 'column' && c.params.brTo) { columnSide(C, D, { gu, sup, mid, t3, out, V, N, M, Lg }); continue; }
     const place = dir[r.edge], w = weldsOf(D, gu.id, e.id)[0]; if (!w) { C.R.open('weld', place, 'J2-4', 'not-built'); continue; }
     weldRows(C, { ...w, lines: [[e.from, e.to]], sides: 2, known: Math.abs(2 * Lg - w.weld.length) < 3 }, place, { F: add(mul(t3, V), mul(out, N)), P: mid, M: mul(n, M) }, out, { ductile: 1.25 }); if (st && w.size > 0) baseMetal(C, 'gusset-edge', place, w, tp, st);
-    if (r.edge === 'base') { C.R.open('plateBending', 'plate', '', 'base-gusset'); continue; }
+    if (r.edge === 'base') { if (Math.abs(N) > TINY || Math.abs(M) > 1000) C.R.open('plateBending', 'plate', '', 'base-gusset'); continue; }
     C.say('gusset-moment'); edgeOnSupport(C, { sup, sheetN: n, along: t3, wc: mid, Lg, Va: Math.abs(V), Neq: Math.sign(N || 1) * (Math.abs(N) + 4 * Math.abs(M) / Lg), tp, size: w.size, place: r.edge === 'beam' ? 'beam' : 'support' });
   }
   if (info.braces.length > 1 && !f.rows.some((r) => r.edge === 'middle')) C.R.open('gussetEdges', 'gusset-middle', 'M 13', 'brac-between');

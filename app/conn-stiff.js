@@ -7,7 +7,9 @@
  *
  *   stiffen(c, p, C, S, levels, problems, ctx) → { plates, welds }
  *     S       the column face the beam bears on (columnFace)
- *     levels  [{ z, t, b, tag }] top and bottom: the middle height, thickness and width of what pushes on the column there
+ *     levels  [{ z, t, b, tag }] top and bottom, and the flange of a haunch: the middle height, thickness and width of what pushes on the column there
+ *
+ * cstAt: 0 both beam flanges, 1 the top one, 2 the bottom one, 3 the top one and the haunch's, 4 all three. 3 and 4 are of file version 16; without a haunch they are 0.
  *
  * Sizes checked, when the project is to AISC: 360-22 J10.8 (width of a stiffener with half the web at least a third of the flange or plate;
  * thickness at least half of it, and width / 16; at least half the column's depth long). Their strength is worked out in aisc/stiffeners.js.
@@ -17,6 +19,7 @@ import { add, mul, dot, norm, frame } from './geom.js';
 import { columnFace, stiffFull, maxStiffClip, buildEndPlate, num, plName, defineParams } from './connections.js';
 import { extendKind, allParams, isBeamEnd } from './conn-kinds.js';
 import { plateStiffeners, newerPlate } from './conn-epstiff.js';
+import { turnedHaunch, turnsHaunch } from './conn-haunch.js';
 import { withSeismic } from './conn-seismic.js';
 import { enMin } from './bolt-code.js';
 import { t } from './i18n.js';
@@ -27,10 +30,15 @@ export const STIFF_MORE = { cstAt: 0, cstLen: 0, cstJoint: 0, cstClipF: 0, cstWe
 export const stiffHides = (p, k) => (['cstAt', 'cstLen', 'cstJoint', 'cstClipF', 'cstWeldF'].includes(k) && !p.cstSides) || (k === 'cstWeldF' && p.cstJoint === 1) || (k.startsWith('dbl') && k !== 'dblT' && !(p.dblT > 0));
 const aisc = () => enMin(1, 1) < 0;
 
+/** Which levels have stiffeners. */
+const AT = [['top', 'bottom'], ['top'], ['bottom'], ['top', 'haunch'], ['top', 'bottom', 'haunch']];
+const hasAt = (p, tag) => (AT[!(p.haunchD > 0) && p.cstAt > 2 ? 0 : p.cstAt || 0] || AT[0]).includes(tag);
 /** The levels at which this connection, or another on the same column, has stiffeners: [z]. */
 export function levelsFor(B, C, c, S) {
   const p = allParams(c), bp = B.profile, N = B.m[c.end], O = c.end === 'start' ? B.m.end : B.m.start, run = Math.hypot(O[0] - N[0], O[1] - N[1]), rise = run > 1 ? (O[2] - N[2]) / run : 0, tilt = Math.hypot(1, rise);
-  if (c.type === 'endplate') { const top = N[2] + B.voff * tilt + (S.off + p.tp) * rise + bp.d * tilt / 2; return [{ z: top - bp.tf / 2, t: bp.tf, b: bp.bf, tag: 'top' }, { z: top - bp.d * tilt + bp.tf / 2, t: bp.tf, b: bp.bf, tag: 'bottom' }]; }
+  if (c.type === 'endplate') { const cosA = run > 1 ? Math.max(0.1, dot([(O[0] - N[0]) / run, (O[1] - N[1]) / run, 0], S.n)) : 1, top = N[2] + B.voff * tilt + (S.off + p.tp) / cosA * rise + bp.d * tilt / 2, out = [{ z: top - bp.tf / 2, t: bp.tf, b: bp.bf, tag: 'top' }, { z: top - bp.d * tilt + bp.tf / 2, t: bp.tf, b: bp.bf, tag: 'bottom' }];
+    if (p.haunchD > 0) { const l = p.haunchL > 0 ? p.haunchL : 2 * p.haunchD, thick = p.haunchTf * Math.hypot(1, rise + p.haunchD / l); out.push({ z: top - bp.d * tilt - p.haunchD + thick / 2, t: p.haunchTf, b: p.haunchBf > 0 ? p.haunchBf : bp.bf, tag: 'haunch' }); }   // its flange where it meets the plate
+    return out; }
   const plated = !p.flangeJoin, T = plated ? p.fpT : bp.tf, b = plated ? p.fpW : bp.bf, h = plated ? bp.d / 2 + T / 2 : bp.d / 2 - T / 2, mid = N[2] + B.voff * tilt + S.off * rise;   // where each plate or flange meets the column
   return [{ z: mid + h * tilt, t: T, b, tag: 'top' }, { z: mid - h * tilt, t: T, b, tag: 'bottom' }];
 }
@@ -54,8 +62,8 @@ function twice(c, p, C, used, levels, say, ctx) {
     const O = o.end === 'start' ? B.m.end : B.m.start, N = B.m[o.end], way = [O[0] - N[0], O[1] - N[1], 0]; if (Math.hypot(...way) < 1) continue;
     const F = columnFace(C, norm(way)); if (F.onWeb) continue;
     const theirs = levelsFor(B, C, o, F);
-    if (p.cstSides && q.cstSides && used.some((a) => theirs.some((b) => (!q.cstAt || (q.cstAt === 1) === (b.tag === 'top')) && Math.abs(a.z - b.z) < (p.cstT + q.cstT) / 2 + 1))) say('stiff.warn.twice', { other: o.id });
-    if (p.dblT > 0 && q.dblT > 0 && Math.min(levels[0].z, theirs[0].z) > Math.max(levels[1].z, theirs[1].z)) say('stiff.warn.doubler-twice', { other: o.id });
+    if (p.cstSides && q.cstSides && used.some((a) => theirs.some((b) => hasAt(q, b.tag) && Math.abs(a.z - b.z) < (p.cstT + q.cstT) / 2 + 1))) say('stiff.warn.twice', { other: o.id });
+    if (p.dblT > 0 && q.dblT > 0 && Math.min(levels[0].z, theirs[0].z) > Math.max(levels.at(-1).z, theirs.at(-1).z)) say('stiff.warn.doubler-twice', { other: o.id });
   }
 }
 
@@ -66,7 +74,7 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
   if (S.onWeb) { say('conn.warn.cst-web'); return out; }
   const fc = C.frame, cv = norm([fc.v[0], fc.v[1], 0]), cu = norm([fc.u[0], fc.u[1], 0]), ax = add(C.m.start, mul(cv, C.voff)), toBeam = Math.sign(dot(S.n, cv)) || 1;
   const L = cp.d - 2 * cp.tf, z0 = Math.min(C.m.start[2], C.m.end[2]), z1 = Math.max(C.m.start[2], C.m.end[2]), at = (x, u, z) => { const q = add(ax, add(mul(cv, x), mul(cu, u))); return [q[0], q[1], z]; };
-  const tag = (q) => t('conn.cst.' + q.tag), used = levels.filter((q) => p.cstAt === 0 || !p.cstAt || (p.cstAt === 1) === (q.tag === 'top'));
+  const tag = (q) => t('conn.cst.' + q.tag), used = levels.filter((q) => hasAt(p, q.tag)), ends = [levels[0], used.at(-1)?.tag === 'haunch' ? used.at(-1) : levels[1]];   // a doubler goes from the one to the other
 
   twice(c, p, C, used, levels, say, ctx);
 
@@ -74,11 +82,11 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
   const dbl = p.dblT > 0 ? (p.dblSides === 2 ? [1, -1] : [p.dblSides === 3 ? -1 : 1]) : [], flat = Math.floor((L - 2 * (cp.r || 0)) * 10 + 1e-6) / 10;
   let through = p.dblExt > 0, made = false;
   if (dbl.length) {
-    const both = p.cstSides && !p.cstAt && !(p.cstLen > 0) && (p.cstSides >= 2 || (dbl.length === 1 && dbl[0] === 1));
+    const both = p.cstSides && used.includes(ends[0]) && used.includes(ends[1]) && !(p.cstLen > 0) && (p.cstSides >= 2 || (dbl.length === 1 && dbl[0] === 1));
     if (!through && !both) say('stiff.warn.doubler-ends');
     else if (flat < 40) say('stiff.warn.doubler-room');
     else {
-      const [hi, lo] = levels, top = through ? hi.z + hi.t / 2 + p.dblExt : hi.z - p.cstT / 2, bot = through ? lo.z - lo.t / 2 - p.dblExt : lo.z + p.cstT / 2, a = Math.max(bot, z0), b = Math.min(top, z1);
+      const [hi, lo] = ends, top = through ? hi.z + hi.t / 2 + p.dblExt : hi.z - p.cstT / 2, bot = through ? lo.z - lo.t / 2 - p.dblExt : lo.z + p.cstT / 2, a = Math.max(bot, z0), b = Math.min(top, z1);
       if (through && (a > bot + 0.1 || b < top - 0.1)) say('stiff.warn.doubler-cut');
       dbl.forEach((sg, i) => {
         const u = sg * (cp.tw + p.dblT) / 2, st = at(0, u, a), en = at(0, u, b), f = frame(st, en, 0), key = c.id + '.db' + (i + 1);
@@ -110,7 +118,7 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
     if (z - p.cstT / 2 < z0 - 1e-6 || z + p.cstT / 2 > z1 + 1e-6) { say('conn.warn.cst-off', { at: tag(q) }); return; }
     if (Math.abs(z - q.z) > 0.5) say('stiff.warn.moved', { at: tag(q), d: num(Math.abs(z - q.z)) });
     sides.forEach((sg, si) => {
-      const on = made && through && dbl.includes(sg) ? p.dblT : 0, full = Math.floor((stiffFull(cp) - on) * 10 + 1e-6) / 10;
+      const over = through || !ends.includes(q), on = made && over && dbl.includes(sg) ? p.dblT : 0, full = Math.floor((stiffFull(cp) - on) * 10 + 1e-6) / 10;
       if (!(full > 1)) { once('conn.warn.cst-small'); return; }
       let w = p.cstWidth > 0 ? Math.floor(p.cstWidth * 10 + 1e-9) / 10 : full;
       if (w > full + 1e-6) { once('conn.warn.cst-width', { from: num(w), to: num(full) }); w = full; }
@@ -131,19 +139,23 @@ export function stiffen(c, p, C, S, levels, problems, ctx = {}) {
       out.welds.push({ conn: c.id, kind: 'fillet', size: p.cstWeld, between: [on ? c.id + '.db' + (dbl.indexOf(sg) + 1) : c.column, key], length: 2 * (Ls - (part ? 1 : 2) * k), ...whereAt(on ? 'stiff.weld.to-doubler' : 'stiff.weld.to-web'), both: true },
         p.cstJoint === 1 ? { conn: c.id, kind: 'cjp', size: 0, between: [c.column, key], length: (part ? 1 : 2) * (w - kf), ...whereAt('stiff.weld.to-flange-cjp'), stiff: true }
           : { conn: c.id, kind: 'fillet', size: p.cstWeldF > 0 ? p.cstWeldF : p.cstWeld, between: [c.column, key], length: (part ? 2 : 4) * (w - kf), ...whereAt('stiff.weld.to-flange'), both: true });
-      if (made && !through && dbl.includes(sg)) out.welds.push({ conn: c.id, kind: 'fillet', size: p.dblWeld, between: [c.id + '.db' + (dbl.indexOf(sg) + 1), key], length: flat, ...whereAt('stiff.weld.doubler-stiffener') });
+      if (made && !over && dbl.includes(sg)) out.welds.push({ conn: c.id, kind: 'fillet', size: p.dblWeld, between: [c.id + '.db' + (dbl.indexOf(sg) + 1), key], length: flat, ...whereAt('stiff.weld.doubler-stiffener') });
     });
   });
   return out;
 }
 
 defineParams({
-  cstAt: { label: 'stiff.param.at', help: 'stiff.help.at', choices: [0, 1, 2] }, cstLen: { label: 'stiff.param.len', help: 'stiff.help.len' },
+  cstAt: { label: 'stiff.param.at', help: 'stiff.help.at', choices: [0, 1, 2, 3, 4] }, cstLen: { label: 'stiff.param.len', help: 'stiff.help.len' },
   cstJoint: { label: 'stiff.param.joint', help: 'stiff.help.joint', choices: [0, 1] }, cstClipF: { label: 'stiff.param.clip-f', help: 'stiff.help.clip-f' }, cstWeldF: { label: 'stiff.param.weld-f', help: 'stiff.help.weld-f' },
   dblT: { label: 'stiff.param.dbl-t', help: 'stiff.help.dbl-t' }, dblSides: { label: 'stiff.param.dbl-sides', help: 'stiff.help.dbl-sides', choices: [1, 3, 2] },
   dblExt: { label: 'stiff.param.dbl-ext', help: 'stiff.help.dbl-ext' }, dblJoint: { label: 'stiff.param.dbl-joint', help: 'stiff.help.dbl-joint', choices: [0, 1] }, dblWeld: { label: 'stiff.param.dbl-weld' },
 });
-const newer = (c) => { const p = allParams(c); return p.cstAt > 0 || p.cstLen > 0 || p.dblT > 0 || p.cstJoint > 0 || p.cstClipF > 0 || p.cstWeldF > 0 || newerPlate(c); };
+/** Stiffeners at a haunch's flange: file version 16. */
+export const usesStiffHaunch = (c) => c.type === 'endplate' && c.params?.cstAt > 2;
+/** Said when the column has stiffeners and none where the haunch pushes: true, and for who designs it. */
+const noneAtHaunch = (c, S) => { const p = allParams(c); return p.cstSides && p.haunchD > 0 && !S.onWeb && !hasAt(p, 'haunch') ? { asides: [t('stiff.note.haunch', { where: t('stiff.param.at') })] } : {}; };
+const newer = (c) => { const p = allParams(c); return p.cstAt > 0 || p.cstLen > 0 || p.dblT > 0 || p.cstJoint > 0 || p.cstClipF > 0 || p.cstWeldF > 0 || newerPlate(c) || turnsHaunch(c); };
 /** A doubler on one side of the web is on the other side of it in a mirror: a column's section keeps its own axes there (transform.js). */
 export const stiffMirrored = (c, { moved }) => { const p = allParams(c); return moved.has(c.column) && p.dblT > 0 && p.dblSides !== 2 && p.cstSides !== 1 ? { dblSides: p.dblSides === 3 ? 1 : 3 } : null; };
 extendKind('endplate', {
@@ -151,10 +163,10 @@ extendKind('endplate', {
   methods: [{
     when: newer, scans: true,
     build(c, ctx) {
-      const made = buildEndPlate({ ...c, params: { ...allParams(c), cstSides: 0 } }, ctx); if (!made.plates) return made;
+      const made = turnedHaunch(c, ctx) || buildEndPlate({ ...c, params: { ...allParams(c), cstSides: 0 } }, ctx); if (!made.plates) return made;
       const B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column), O = c.end === 'start' ? B.m.end : B.m.start, N = B.m[c.end], S = columnFace(C, norm([O[0] - N[0], O[1] - N[1], 0])), problems = [...made.problems];
       const more = stiffen(c, allParams(c), C, S, levelsFor(B, C, c, S), problems, ctx), own = plateStiffeners(c, allParams(c), ctx);
-      return withSeismic(c, ctx, { ...made, plates: [...made.plates, ...own.plates, ...more.plates], welds: [...made.welds, ...own.welds, ...more.welds], problems: [...new Set([...problems, ...own.problems])] });
+      return withSeismic(c, ctx, { ...made, ...noneAtHaunch(c, S), plates: [...made.plates, ...own.plates, ...more.plates], welds: [...made.welds, ...own.welds, ...more.welds], problems: [...new Set([...problems, ...own.problems])] });
     },
   }, {
     when: (c) => allParams(c).cstSides > 0, scans: true,   // as before, and it looks for the same stiffeners of the beam on the other side
@@ -162,7 +174,7 @@ extendKind('endplate', {
       const made = buildEndPlate(c, ctx), B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column); if (!made.plates || C?.profile.kind !== 'I') return made;
       const O = c.end === 'start' ? B.m.end : B.m.start, N = B.m[c.end], S = columnFace(C, norm([O[0] - N[0], O[1] - N[1], 0])), problems = [...made.problems], levels = S.onWeb ? [] : levelsFor(B, C, c, S);
       twice(c, allParams(c), C, levels, levels, (k, v) => problems.push(t(k, v)), ctx);
-      return { ...made, problems };
+      return { ...made, ...noneAtHaunch(c, S), problems };
     },
   }],
 });

@@ -17,6 +17,8 @@ import { add, sub, mul, dot, norm, frame, toWorld } from './geom.js';
 import { membersOf, isBeamEnd, allParams } from './conn-kinds.js';
 import { solids, straightSolid, obbOverlap, overlapOf } from './clash.js';
 import { num } from './connections.js';
+import { relength } from './bolt-rule.js';
+import { hardware } from './bolt-size.js';
 import { t } from './i18n.js';
 
 const small = (s) => (/^\p{Lu}\p{Ll}/u.test(s || '') ? s[0].toLowerCase() + s.slice(1) : s || '');   // a part's name in a sentence
@@ -29,15 +31,15 @@ export function drillDoublers({ plates, bolts, worldHoles, holeConn, problems })
     bolts.forEach((b, i) => {
       if (!b.conn || b.conn === p.conn || b.kind !== 'BOLT' || !(b.grip > 0)) return;
       const k = dot(b.axis, f.v); if (Math.abs(k) < 0.999) return;
-      const s0 = dot(sub(mid, b.head), f.v) / k, at = add(b.head, mul(b.axis, s0)), q = sub(at, f.o), x = dot(q, f.x), y = dot(q, f.u), nut = NUT * b.d;
+      const s0 = dot(sub(mid, b.head), f.v) / k, at = add(b.head, mul(b.axis, s0)), q = sub(at, f.o), x = dot(q, f.x), y = dot(q, f.u), nut = (hardware(b)?.washerOd || 2 * NUT * b.d) / 2;
       const far = Math.abs(s0 - T / 2 - b.grip) < ON, near = Math.abs(s0 + T / 2) < ON;   // the doubler lies on the last ply, or on the first
       if (!far && !near) return;
       const edge = Math.min(x, f.len - x, W / 2 - Math.abs(y)); if (edge <= -nut) return;
       if (edge < nut && !told.has(b.conn)) { told.add(b.conn); for (const [ref, other] of [[p.conn, b.conn], [b.conn, p.conn]]) problems.push({ ref, text: t(ref === p.conn ? 'stiff.warn.doubler-bolts' : 'stiff.warn.bolts-doubler', { other }) }); }
       if (edge <= 0) return;
       const own = worldHoles.find((h) => h.target === p.attachTo && Math.hypot(...sub(sub(h.world, b.head), mul(b.axis, dot(sub(h.world, b.head), b.axis)))) < ON);
-      worldHoles.push({ target: p.key, face: 'plate', world: at, d: own?.d ?? b.d + 2 }); holeConn.push(b.conn);
-      bolts[i] = { ...b, grip: b.grip + T, length: Math.ceil((b.length + T) / 5 - 1e-9) * 5, ...(near && !far ? { head: sub(b.head, mul(b.axis, T)) } : {}) };
+      worldHoles.push({ target: p.key, face: 'plate', world: at, d: own?.d0 ?? own?.d ?? b.d + 2 }); holeConn.push(b.conn);
+      bolts[i] = { ...b, grip: b.grip + T, length: Math.ceil((b.length + T) / 5 - 1e-9) * 5, ...(near && !far ? { head: sub(b.head, mul(b.axis, T)) } : {}) }; if (b.std) bolts[i].length = relength(bolts[i]);
     });
   }
 }
@@ -71,21 +73,21 @@ export function weldsHeld(state, { byId, welds }) {
 }
 
 export function partsMeet(state, { parts }) {
-  const out = [], at = new Map(), stiffened = (c) => { const p = allParams(c); return p.cstSides > 0 || p.dblT > 0; }, through = (c) => c.type === 'sheartab' && allParams(c).tubeWay === 2, moving = state.connections.filter((c) => isBeamEnd(c) && (stiffened(c) || through(c)));
+  const out = [], at = new Map(), stiffened = (c) => { const p = allParams(c); return p.cstSides > 0 || p.dblT > 0 || p.wTube === 2; }, through = (c) => c.type === 'sheartab' && allParams(c).tubeWay === 2, moving = state.connections.filter((c) => isBeamEnd(c) && (stiffened(c) || through(c)));
   if (!moving.length) return out;
   const holds = new Set(moving.map((c) => c.column)); for (const c of state.connections) for (const id of membersOf(c)) if (holds.has(id)) (at.get(id) || at.set(id, []).get(id)).push(c);
   const wanted = new Set([...at.values()].flat().map((c) => c.id)), beams = new Map(), by = new Map(), solid = new Map();
   for (const p of parts) { if (p.conn && wanted.has(p.conn)) (by.get(p.conn) || by.set(p.conn, []).get(p.conn)).push(p); if (p.member) beams.set(p.member, p); }
-  const of = (p) => { let s = solid.get(p.id); if (!s) solid.set(p.id, s = p.curve && !p.curve.kind ? [straightSolid(p)] : solids({ footings: [] }, { parts: [p] })); return s; }, mine = (p) => /\.(cs|db)\d+$/.test(p.id), done = new Set();
-  for (const c of moving) {
+  const of = (p) => { let s = solid.get(p.id); if (!s) solid.set(p.id, s = p.curve && !p.curve.kind ? [straightSolid(p)] : solids({ footings: [] }, { parts: [p] })); return s; }, mine = (p) => /\.(cs|db|rg)\d+$/.test(p.id), done = new Set();
+  for (const c of moving) {   // two plates round one tube have no edge in each other: that they stand at one height is enough
     const thru = through(c), own = (by.get(c.id) || []).filter((p) => (thru ? true : mine(p)));
     for (const o of at.get(c.column)) {
       if (o.id === c.id || o.extra?.shareWith === c.id || c.extra?.shareWith === o.id || done.has(o.id + '|' + c.id)) continue;
       if (thru && through(o)) continue;   // two plates through one tube: said by the joints themselves (connections.js crossing)
-      const beam = isBeamEnd(o) ? beams.get(o.beam) : null, theirs = [...(by.get(o.id) || []).filter((p) => thru || !mine(p)), ...(beam ? [beam] : [])]; let worst = null;
+      const beam = isBeamEnd(o) ? beams.get(o.beam) : null, theirs = [...(by.get(o.id) || []).filter((p) => thru || !mine(p) || /\.rg\d$/.test(p.id)), ...(beam ? [beam] : [])]; let worst = null;
       for (const a of own) for (const b of theirs) {
         if (/\.db\d+$/.test(a.id) && beam) continue;   // a beam's plates on a doubler: said where the doubler is made
-        for (const A of of(a)) for (const B of of(b)) { if (!obbOverlap(A.box, B.box, 1)) continue; const r = overlapOf(A, B, 1); if (r && !(worst?.d >= r.depth)) worst = { a, b, d: r.depth }; }
+        for (const A of of(a)) for (const B of of(b)) { if (!obbOverlap(A.box, B.box, 1)) continue; const r = /\.rg\d$/.test(a.id) && /\.rg\d$/.test(b.id) ? { depth: Math.min(a.profile.t, b.profile.t) } : overlapOf(A, B, 1); if (r && !(worst?.d >= r.depth)) worst = { a, b, d: r.depth }; }
       }
       if (!worst) continue; done.add(c.id + '|' + o.id);
       const d = num(Math.round(worst.d * 10) / 10), name = (p) => (p.member ? t('conn.meet.beam', { id: p.member }) : small(p.role)), v = { d, part: name(worst.a), theirs: name(worst.b) };

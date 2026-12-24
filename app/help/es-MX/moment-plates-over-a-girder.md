@@ -2,7 +2,7 @@
 title: Placas de momento sobre una viga principal
 summary: Una dos vigas en línea a través de la viga principal que está entre ellas, con una placa por encima y placas por debajo, atornilladas o soldadas en obra.
 keywords: placa de momento, viga con viga, viga continua, sobre la viga principal, cubreplaca, placa de patín, voladizo, conectar
-from: d15a65b6
+from: 4643a773
 ---
 
 Dos vigas en línea llegan a una viga principal, una por cada lado. Una placa sobre la viga principal une sus patines superiores, y unas placas por debajo unen los inferiores: así la flexión pasa de una viga a la otra.
@@ -32,6 +32,7 @@ Lo que no cabe se rechaza, con el motivo y la distancia que está mal. No se mue
 
 ## Conviene saber
 
+- Los agujeros pueden ser holgados o ranurados, y los pernos con apriete ajustado, pretensados o de deslizamiento crítico: vea [Agujeros holgados y ranurados en las conexiones](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 - Una placa atornillada que pasa sobre la viga principal o bajo ella se envía atornillada a la primera viga. La que se suelda en obra se envía suelta, con su propia marca.
 - En el [análisis de marcos](topic:frame-analysis) los dos extremos de viga son rígidos.
 - Los pernos de las placas de abajo entran desde abajo. Donde el patín inferior de la viga principal no deja lugar, entran desde arriba; donde no caben de ninguna forma, una advertencia dice a qué distancia empezarlos.

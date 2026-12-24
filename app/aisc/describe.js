@@ -10,7 +10,7 @@
  *             bolts that go through the same parts in the same order
  *     welds   [{ weld, kind, size, a, b (part ids), hand, lines: [[p, q]] (world, one per side of the plate … see weldLinesOf), sides, known (false: where it runs is not worked out) }]
  *     outline(part)  a plate's loops, arcs in steps · plain(part)  is it a plain rectangle
- *     bad     texts: everything the model itself says is wrong with the connection, a warning as much as an error, and the errors of its members; preferred: what is allowed but not advised; asides: what is for a member's own design
+ *     bad     texts: everything the model itself says is wrong with the connection, a warning as much as an error, and the errors of its members; preferred: what is allowed but not advised; far: of bad, bolts of a row farther apart than J3.6(a); asides: what is for a member's own design
  *   }
  *   shapeOf(ply | part, face)      { edges, holes } of a part's face, in the holes' own plane (bolts.js clear, elements.js blockPaths)
  *   onFace(part, face, v)          a world vector in that plane, and offFace the point → [x, y]
@@ -18,7 +18,7 @@
  *   loadAt(group | { c, n, e1, e2 }, { F, P, M }) → { Fx, Fy, Fz, Mz, Mx, My }   a force F at P and a moment M, at the middle of a group, in its own axes (n: +Fz)
  */
 import { add, sub, mul, dot, cross, norm, len, toWorld, toLocal } from '../geom.js';
-import { freeEdges, boltedHoles, onlyPreferred } from '../bolt-limits.js';
+import { freeEdges, boltedHoles, onlyPreferred, farApart } from '../bolt-limits.js';
 import { seams } from '../hand-welds.js';
 import { kindOfType } from '../conn-kinds.js';
 import { materialOf } from './materials.js';
@@ -64,7 +64,7 @@ export function describe(state, conn, built, { seen = null } = {}) {
     welds.push({ weld: w, kind: w.kind, size: w.size || 0, a: a.id, b: b.id, hand: !!w.hand, ...(seen ? once(seen, w, a.part, b.part, () => weldLinesOf(w, a.part, b.part, memberOf)) : weldLinesOf(w, a.part, b.part, memberOf)) });
   }
   const ids = kindIds(conn); for (const id of ids) put(id);
-  return { state, conn, type: conn.type, kind: kindOfType(conn.type), info: built.infos?.get?.(conn.id) || {}, params: conn.params || {}, design: conn.design || {}, built, parts, groups: [...groups.values()], welds, outline: (part) => { const o = outlineOf(part); return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, 3)); }, plain: (part) => isRectangle(outlineOf(part), part.length, part.profile.b), bad: [...new Set((built.problems || []).filter((p) => (p.ref === conn.id && !onlyPreferred(p) && !p.aside) || (p.hard && ids.includes(p.ref))).map((p) => p.text))], asides: (built.problems || []).filter((p) => p.ref === conn.id && p.aside).map((p) => p.text), preferred: (built.problems || []).filter((p) => p.ref === conn.id && onlyPreferred(p)).map((p) => p.text) };
+  return { state, conn, type: conn.type, kind: kindOfType(conn.type), info: built.infos?.get?.(conn.id) || {}, params: conn.params || {}, design: conn.design || {}, built, parts, groups: [...groups.values()], welds, outline: (part) => { const o = outlineOf(part); return [o.pts, ...(o.inner || [])].map((l) => tessellate(l, 3)); }, plain: (part) => isRectangle(outlineOf(part), part.length, part.profile.b), bad: [...new Set((built.problems || []).filter((p) => (p.ref === conn.id && !onlyPreferred(p) && !p.aside) || (p.hard && ids.includes(p.ref))).map((p) => p.text))], far: (built.problems || []).filter((p) => p.ref === conn.id && farApart(p)).map((p) => p.text), asides: (built.problems || []).filter((p) => p.ref === conn.id && p.aside).map((p) => p.text), preferred: (built.problems || []).filter((p) => p.ref === conn.id && onlyPreferred(p)).map((p) => p.text) };
 }
 function once(seen, w, a, b, find) { const of = (p) => ({ ...p, profile: p.profile.name, holes: 0 }), key = JSON.stringify([w.kind, w.length, w.both, w.path, of(a), of(b)]); if (!seen.has(key)) seen.set(key, find()); return seen.get(key); }
 const kindIds = (c) => [...(kindOfType(c.type)?.ids || []).map((k) => c[k]), ...(c.braces || []).map((b) => b.id)].filter(Boolean);
@@ -87,10 +87,11 @@ export function weldLinesOf(w, a, b, memberOf = () => null) {
 const planeAxis = (part, face) => (face === 'web' ? part.frame.v : part.frame.u);
 export const onFace = (part, face, v) => [dot(v, part.frame.x), dot(v, planeAxis(part, face))];
 export const atFace = (part, face, p) => { const l = toLocal(part.frame, p, part.voff || 0); return [l.x, face === 'web' ? l.v : l.u]; };
-/** A part's face as its holes see it. welded: lines (world) along which an edge is held by a weld, so it is not free. */
+/** A part's face as its holes see it. welded: lines (world) along which an edge is held by a weld, so it is not free. shut: where a web meets its flanges; long: the piece's length. */
 export function shapeOf(part, face, welded = []) {
+  const k = part.profile;
   const flat = welded.map((l) => l.map((p) => atFace(part, face, p))), on = (p) => flat.some(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, s = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L; return s > -2 && s < L + 2 && Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / L < 2; });
-  return { edges: freeEdges(part, face).filter(([a, b]) => !on([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])), holes: part.holes.filter((h) => h.face === face).map((h) => (h.slot ? { ...h, slot: { run: h.slot.run, angle: h.slot.a || 0 } } : h)) };
+  return { edges: freeEdges(part, face).filter(([a, b]) => !on([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])), holes: part.holes.filter((h) => h.face === face).map((h) => (h.slot ? { ...h, slot: { run: h.slot.run, angle: h.slot.a || 0 } } : h)), ...(face === 'web' && k.tf > 0 ? { shut: [1, -1].map((s) => [[-1, s * (k.d / 2 - k.tf)], [part.length + 1, s * (k.d / 2 - k.tf)]]), long: part.length } : {}) };
 }
 /** The steel of a part's face through p along u: a plate by its outline, a web or a flange by its edges (a closed edge, such as a web's at its flange, is taken where the section ends). */
 export function chord(part, face, p, u) {

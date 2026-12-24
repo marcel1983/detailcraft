@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 8704ef87
+from: 8df71146
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -32,8 +32,8 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 | Placas cónicas, roladas y torcidas, y sus plantillas | {{ui:Desde un formulario}} las hace, con costuras, boquillas, una plantilla para trazar a mano y un DXF. El plano dice qué tan exacta es la plantilla. Vea [Rolar conos, tubos y placas torcidas](topic:rolled-and-twisted-plates) |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una conexión y elija {{ui:Aplicar a similares (n)}} |
 | Numeración con series y números iniciales | {{ui:Reglas de marcas…}} en la pestaña {{ui:Lista de materiales}}: prefijo y primer número por tipo de pieza, fase, perfil, material o nombre, cifras, y qué hace iguales a dos piezas, con las marcas viejas y nuevas lado a lado antes de aplicar ([Definir sus propias reglas de marcas](topic:set-mark-rules)). No hay comando que ejecutar después de un cambio: las marcas se actualizan solas |
-| Cuadros de diálogo de pernos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición. Los pernos vienen de las conexiones, o uno por uno con {{ui:Perno individual}} |
-| Herramientas de corte, ajuste y corte por polígono | Recortes (superior o inferior, en cualquiera de los extremos) en perfiles I, canales, tes y tubos rectangulares, y extremos cortados a plomo o en ángulo. Los recortes de conexión son automáticos |
+| Herramientas de corte, ajuste y corte por polígono | Despatines, extremos cortados a plomo o en ángulo, y en toda sección recta [muescas, despatines en ángulo en planta, aberturas, cortes por un contorno y segundos cortes planos](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut). Los recortes de conexión son automáticos |
+| Cuadros de diálogo de pernos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición; en una conexión, [estándar, holgados o ranurados](topic:holes-and-copes#oversize-and-slotted-holes-in-connections) es uno de sus ajustes. Los pernos vienen de las conexiones, o uno por uno con {{ui:Perno individual}} |
 | Informes y plantillas | Informes en pestañas en la parte inferior (problemas, materiales, doblado, pesos por fase, soldaduras, lista de corte y más), y descargas CSV. Su diseño es fijo |
 | Creación de planos y lista de planos | {{ui:Plano de taller}} hace una hoja por marca de pieza y {{ui:Planos}} las plantas, elevaciones y planos de ensamble, todo a la vez a partir del modelo. Puede emitirlos con revisiones, y mover, ocultar o agregar cotas en ellos; nada más de una hoja se edita |
 | Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. {{ui:Revisar archivos NC…}} muestra cada uno tal como se lee, dice qué piezas se quedan sin archivo y por qué, y guarda las opciones de cada máquina ([Revisar cada archivo](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
@@ -74,11 +74,11 @@ Los miembros conservan sus coordenadas cuando cambia la separación de los ejes;
 
 ### Las conexiones no se diseñan
 
-Las conexiones colocan placas, agujeros, pernos y soldaduras a partir de los números que usted da, con advertencias de borde y de separación (AISC 360-22 o EN 1993-1-8, [Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)). Nada las dimensiona por usted, salvo que el {{ui:Piloto automático}} puede contar los pernos. Algunas revisiones ayudan, para que las revise un ingeniero: algunas conexiones según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)) y los perfiles I de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)).
+Las conexiones colocan placas, agujeros, pernos y soldaduras a partir de los números que usted da, con advertencias de borde y de separación (AISC 360-22 o EN 1993-1-8, [Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)). Dos cosas proponen medidas: el {{ui:Piloto automático}} cuenta los pernos, y una placa de extremo con momento se puede dimensionar con su propia revisión, que dice qué cambió. Las revisiones ayudan, para que las valide un ingeniero: conexiones según AISC 360-22 ([Revisar una conexión según AISC 360](topic:connection-checks-aisc)), algunas según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)) y los perfiles I de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)).
 
-### Los agujeros no se cortan en la vista 3D
+### Los agujeros lejanos son tapones en la vista 3D
 
-Los agujeros se ven como tapones oscuros. Son agujeros reales en los archivos NC, en los planos de taller y en el archivo IFC. Los recortes sí se cortan en la vista.
+De cerca, los agujeros y ranuras son aberturas reales cuando la vista se detiene; más lejos se ven como tapones oscuros, para que un modelo grande siga siendo rápido. Son agujeros reales en los archivos NC, en los planos de taller y en el archivo IFC. {{ui:Agujeros y ranuras como aberturas reales en 3D}}, en la configuración, los apaga.
 
 ### Los pesos son brutos salvo que pida otra cosa
 

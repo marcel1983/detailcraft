@@ -11,9 +11,11 @@ import { railJoints } from './stair-sheet-rail.js';
 import { plateText, lenText, sizeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { boltSolids, partSolid } from './solidview.js';
+import { hardware } from './bolt-size.js';
+import { boltLen } from './bolt-text.js';
 
 /** An anchor: its nut on the plate, the rod over it, and the rod with the nut at its end in the concrete. */
-const anchorSolids = (b) => [...boltSolids({ ...b, head: add(b.head, mul(b.axis, b.proj)), length: b.length - b.proj, grip: b.length - b.proj - 0.9 * b.d }), boltSolids({ ...b, length: b.proj })[1]];
+const anchorSolids = (b) => [...boltSolids({ ...b, head: add(b.head, mul(b.axis, b.proj)), length: b.length - b.proj, grip: b.length - b.proj - (hardware(b)?.nut || 0.9 * b.d) }), boltSolids({ ...b, length: b.proj })[1]];
 
 const Z = [0, 0, 1], TOP = { 'rail-base': 1, 'rail-post': 1, 'rail-arm': 1, 'rail-wall': 1, 'rail-end': 1, 'rail-cast': 1, 'foot-angle': 1, 'foot-plate': 1, base: 1, 'hanger-top': 1, cap: -1 };
 const idOf = (X, key) => (key?.[0] === '@' ? key.slice(1) : X.st.id + '.' + key);
@@ -66,7 +68,7 @@ export function jointSheets(X) {
 
 function notesOf(X, { j }, g) {
   const { ctx: { marks } } = X, out = [], by = new Map(), pl = new Map();
-  for (const b of g.bolts) { const rod = b.kind === 'ANCHORBOLT', s = rod ? t('sheet.st.anchor', { d: sizeText(b.d), length: sizeText(b.length), grade: b.grade, proj: sizeText(b.proj) }) : t('sheet.loose.bolt', { n: '#', d: sizeText(b.d), length: sizeText(b.length), grade: b.grade }); by.set(s, (by.get(s) || 0) + 1); }
+  for (const b of g.bolts) { const rod = b.kind === 'ANCHORBOLT', s = rod ? t('sheet.st.anchor', { d: sizeText(b.d), length: sizeText(b.length), grade: b.grade, proj: sizeText(b.proj) }) : t('sheet.loose.bolt', { n: '#', d: sizeText(b.d), length: boltLen(b), grade: b.grade }); by.set(s, (by.get(s) || 0) + 1); }
   for (const [s, n] of by) out.push(s.includes('#') ? s.replace('#', n) : n + ' × ' + s);
   for (const p of g.plates) { const s = marks.partMark.get(p.id) + '  ' + plateText(p.profileName) + ' x ' + lenText(p.length) + '  ' + p.material; pl.set(s, (pl.get(s) || 0) + 1); } for (const [s, n] of pl) out.push(n + ' × ' + s);
   for (const h of g.nuts) out.push(t('sheet.st.nut', { d: sizeText(h.d), l: lenText(h.thread) }));

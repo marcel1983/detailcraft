@@ -13,6 +13,8 @@
  */
 import { partSolid, boltSolids, extrude } from './solidview.js';
 import { planeTriangulate } from './ifc/geo-tri.js';
+import { inchLength } from './bolt-size.js';
+import { boltLen } from './bolt-text.js';
 import { solids } from './clash.js';
 import { rolledSoup } from './curve-mesh.js';
 import { rolledAround } from './curve-part.js';
@@ -55,7 +57,7 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
   const no = new Map();
   for (const b of built.bolts) {
     const by = b.conn || b.loose || b.stair, i = no.get(by) || 0; no.set(by, i + 1); if (!keep(b.phase) || !b.head || !b.axis) continue; const anchor = b.kind === 'ANCHORBOLT';
-    put({ key: 'bolt' + by + ':' + i, group: anchor ? 'anchors' : 'bolts', name: `${b.d} × ${Math.round(b.length)} ${b.grade || ''}`.trim(), ref: b.conn ? { kind: 'conn', id: b.conn } : b.stair ? { kind: 'stair', id: b.stair } : { kind: 'bolt', id: b.loose }, conn: b.conn || null, bolt: b }, () => joined(anchor ? [rod(b.head, b.axis, b.length, b.d / 2)] : boltSolids(b)));
+    put({ key: 'bolt' + by + ':' + i, group: anchor ? 'anchors' : 'bolts', name: `${b.d} × ${b.std && inchLength(b) ? boltLen(b) : Math.round(b.length)} ${b.grade || ''}`.trim(), ref: b.conn ? { kind: 'conn', id: b.conn } : b.stair ? { kind: 'stair', id: b.stair } : { kind: 'bolt', id: b.loose }, conn: b.conn || null, bolt: b }, () => joined(anchor ? [rod(b.head, b.axis, b.length, b.d / 2)] : boltSolids(b)));
   }
   for (const { f, bars } of built.footings || []) {
     if (!keep(f.phase)) continue; const s = S.get('footing:' + f.id), mark = marks?.footingMark?.get(f.id) || '';

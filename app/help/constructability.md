@@ -29,7 +29,7 @@ To AISC 360-22, every hole with a bolt in it is measured on the finished part, a
 | Bolts at least 2 2/3 diameters apart, center to center, and one diameter of steel between two holes or slots; under 3 diameters is a note, because 3 is preferred | J3.4 |
 | Center of a hole to any edge: Table J3.4 for inch bolts, Table J3.4M for metric ones; more for an oversized hole or a slot that runs toward the edge (Tables J3.5 and J3.5M) | J3.5 |
 | Under one diameter from an edge: said apart, because it needs the engineer of record's approval | J3.5, table note |
-| The bolt nearest an edge at most 12 times the thickness from it, 6 in. (150 mm) at most; bolts in a row between plates at most 24 times the thinner one apart, 12 in. (300 mm) at most. For plates, angles, flanges and a tee's stem | J3.6 |
+| The bolt nearest an edge at most 12 times the thickness from it, 6 in. (150 mm) at most; bolts in a row between plates at most 24 times the thinner one apart, 12 in. (300 mm) at most. For plates, angles, flanges and a tee's stem; fillers and shims are left out | J3.6 |
 
 Each line in {{ui:Problems}} gives the part, the distance found, the limit and its section; for each part, the worst place. A metric size that the table does not have takes the next larger one's distance. The shorter spacing for bare weathering steel is not checked, because the model does not say what is painted. These are distances, not strength: bearing and tearout (J3.11) and block shear (J4) are for the engineer.
 

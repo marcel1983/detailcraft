@@ -118,7 +118,7 @@ export class Kit {
   drill(key, at, axis, d) { this.drills.push({ key, at, axis, d }); }
   through(key, { at, axis, grip, d, hole, on, grade = 'A325', kind = 'BOLT', length = 0 }) {
     for (const k of on) this.drill(k, at, axis, hole);
-    this.bolt(key, { d, length: length || Math.ceil((grip + 1.2 * d + 8) / 5 - 1e-9) * 5, grade, kind, at, axis });
+    this.bolt(key, { d, length: length || Math.ceil((grip + 1.2 * d + 8) / 5 - 1e-9) * 5, grade, kind, at, axis, ...(kind === 'BOLT' && !length ? { grip } : {}) });   // grip: a new form's bolts have their standard's length (gen-make.js fitted)
   }
   /** The holes, once every end is cut: x is from where the member starts now. */
   drilled() {

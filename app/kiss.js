@@ -27,6 +27,7 @@
  *   kissMetric(built) → true when any part is not an AISC shape or a plate (the default for the Metric flag)
  * Imperial files convert DetailCraft's millimeter plates and bolts to the nearest 1/16 in (sizes only; lengths stay mm).
  */
+import { shapeOfCut } from './part-cuts.js';
 import { outlineArea } from './plate.js';
 import { assemblyGeometry } from './drawings.js';
 import { studList } from './studs.js';
@@ -108,6 +109,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
     }
     for (const [k, n] of holes) { const [dd, t, form] = k.split('|'); put('L', 'Holes', n, dd, t, form); }
     for (const c of straight(part).cuts.filter((x) => x.kind === 'cope')) put('L', 'Copes', 1, f2(Math.max(c.depth, c.depthIn || 0)), f2(c.length), clean('Cope ' + c.side + ' at ' + c.end, 40));
+    for (const c of (part.cuts || []).filter((x) => x.kind === 'block' && x.end)) { const w = shapeOfCut(c, part); put('L', 'Copes', 1, f2(w.width), f2(c.length), clean('Notch at ' + c.end, 40)); }
   };
   const weldsOf = (main) => built.welds.filter((w) => !w.field && w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));
   const dline = (dwg, rev, asm, mark, qty, part) => {

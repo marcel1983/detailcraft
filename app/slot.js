@@ -43,9 +43,14 @@ export function slotRing(c, r, half, dir, n = 8) {
   return out;
 }
 /** Its size as drawings write it after Ø: "22", or width and overall length for a slot. */
-export const holeSize = (h, round = (v) => String(v)) => (h.slot ? t('hole.slotted', { d: round(h.d), l: round(r1(h.slot.run + h.d)) }) : round(h.d));
+export const holeSize = (h, round = (v) => String(+Number(v).toFixed(4))) => (h.slot ? t('hole.slotted', { d: round(h.d), l: round(r1(h.slot.run + h.d)) }) : round(h.d));
 /** What a slot adds to a list that names a hole's form; nothing for a round hole, so what was written before stays as it was. */
 export const slotForm = (h, round = (v) => v) => [...(h.slot ? [round(h.slot.run), Math.round(h.slot.a)] : []), ...(h.wall ? ['wall' + h.wall] : [])];
+/** Slots of a connection (conn-slots.js) that run neither along the piece nor across it: at what angle, as its own drawing shows it. */
+export function slantNotes(part, size) {
+  const by = new Map(); for (const h of part.holes) if (h.sh && h.slot && Math.min(h.slot.a % 90, 90 - h.slot.a % 90) > 0.05) { const k = holeSize(h, size) + '|' + (h.slot.a > 90 ? 180 - h.slot.a : h.slot.a).toFixed(1).replace(/\.0$/, '') + '|' + (h.slot.a > 90 ? 'down' : 'up'); by.set(k, (by.get(k) || 0) + 1); }
+  return [...by].map(([k, n]) => { const [d, a, way] = k.split('|'); return t('slot.note.slant.' + way, { n, d, a }); });
+}
 /** Half of what a slot adds to the hole's reach along x on its face. */
 export const slotReach = (h) => (h.slot ? h.slot.run / 2 * Math.abs(slotDir(h)[0]) : 0);
 /** Two quarter circles one after the other as the half circle they are: a file's curve gives a half circle that way when its rounded numbers make it a hair more than half. */

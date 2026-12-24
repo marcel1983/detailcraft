@@ -8,8 +8,10 @@
  *   CHECK                      the entry of stair-more.js: { key: 'check', clean }
  *   CHECK_FIELDS               [path, least, most] of every number, for the form and for the check of a file
  *
- * Absent in a stair whose check was never asked for: such a stair is stored as before. `wind` and `seis` are there only when the person gave them.
+ * Absent in a stair whose check was never asked for: such a stair is stored as before. `wind`, `seis` and `anc` (the concrete round the anchors, anchor-rec.js) are there only when the person gave them.
  */
+import { cleanSites } from './anchor-rec.js';
+
 export const USES = Object.freeze({
   public: { q: 4.79, P: 1.33, qLand: 4.79, PLand: 1.33, gw: 0.73, gP: 0.89 },
   home: { q: 1.92, P: 1.33, qLand: 1.92, PLand: 1.33, gw: 0, gP: 0.89 },
@@ -54,6 +56,7 @@ function read(v) {
   const w = obj(c.wind), s = obj(c.seis);
   if (w) { out.wind = { exp: pick(EXPOSURES, w.exp, WIND_DEFAULTS.exp) }; for (const k of ['v', 'kzt', 'foot', 'face']) out.wind[k] = num(w[k], 'wind.' + k, WIND_DEFAULTS[k]); }
   if (s) { out.seis = {}; for (const k of Object.keys(SEIS_DEFAULTS)) out.seis[k] = num(s[k], 'seis.' + k, SEIS_DEFAULTS[k]); }
+  const a = cleanSites(c.anc); if (a) out.anc = a;   // the concrete round the anchors, only where it was given
   return out;
 }
 export const CHECK = Object.freeze({ key: 'check', clean: cleanCheck });

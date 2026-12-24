@@ -18,6 +18,9 @@ import { slotsOf, shapeOfCut } from './part-cuts.js';
 import { slotLoop } from './slot.js';
 import { tessellate, loopArea, inPolygon } from './plate.js';
 import { endPrep, settle } from './nc-shape.js';
+import { isCarve, cutFault, tubePatches } from './block-cut.js';   // cuts of any shape
+import { carveWall } from './nc-carve.js';
+import { prism } from './step-solid.js';
 
 const TAU = 2 * Math.PI, STEP = Math.PI / 60, no = (key, part, more = {}) => ({ why: t('nc.why.' + key, { profile: part.profileName, ...more }) });
 export const needsUnroll = (part) => part.profile.kind === 'CHS' && !!((part.holes || []).length || part.endCuts || slotsOf(part).length);
@@ -30,7 +33,10 @@ export function unrolled(part, { bevels = false } = {}) {
   // everything cut, as runs of [x, angle] with the angles one after the other (never a jump at the back)
   const near = (a, to) => a - TAU * Math.round((a - to) / TAU), items = [];
   const put = (type, mid, list, more = {}) => { const pts = list.map(([x, a]) => [x, near(a, mid)]), as = pts.map((q) => q[1]); items.push({ type, mid, pts, a0: Math.min(...as), a1: Math.max(...as), ...more }); };
+  const carves = slotsOf(part).filter(isCarve), sheets = []; if (carves.length && cutFault(part)) return no('carve-two', part);
+  for (const c of carves) for (const list of tubePatches(c, part)) { const as = list.map((q) => q[1]), a0 = Math.min(...as), a1 = Math.max(...as); sheets.push(list); if (c.kind !== 'plane' && a1 - a0 < TAU * 0.7) items.push({ type: 'carve', pts: [], a0, a1 }); }
   for (const c of slotsOf(part)) {
+    if (isCarve(c)) continue;
     const s = shapeOfCut(c, part), q0 = s.y - s.width / 2, q1 = s.y + s.width / 2;
     if (Math.max(Math.abs(q0), Math.abs(q1)) > R - 0.5) return no('tube-side', part);
     for (const g of s.sides) {
@@ -60,7 +66,7 @@ export function unrolled(part, { bevels = false } = {}) {
   const lines = Array.from({ length: 72 }, (_, k) => Math.PI + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * TAU / 72), seam = lines.find((a) => room(a) >= 5) ?? lines.reduce((b, a) => (room(a) > room(b) ? a : b));
   if (room(seam) < 0.5) return no('tube-full', part);
   const a0 = near(seam, -Math.PI / 2 - 1e-9), H = TAU * R, Y = (a) => { const d = (a - a0) % TAU; return (d < 0 ? d + TAU : d) * R; }, X = (end, y) => { const a = a0 + y / R; return endX(part, end, -R * Math.cos(a), R * Math.sin(a)); };
-  const laid = items.map((i) => { const y = Y((i.a0 + i.a1) / 2), m = (i.a0 + i.a1) / 2, pts = i.pts.map(([x, a]) => [x, y + (a - m) * R]), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); return { ...i, y, pts, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }; });
+  const laid = items.filter((i) => i.type !== 'carve').map((i) => { const y = Y((i.a0 + i.a1) / 2), m = (i.a0 + i.a1) / 2, pts = i.pts.map(([x, a]) => [x, y + (a - m) * R]), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]); return { ...i, y, pts, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] }; });
 
   // the two ends, from y = 0 up
   const side = (end) => {
@@ -83,9 +89,14 @@ export function unrolled(part, { bevels = false } = {}) {
   const A = side('start'), B = side('end');
   if (!A || !B) return no('slot-end', part);
   for (let i = 0; i < laid.length; i++) for (let j = 0; j < i; j++) { const a = laid[i].box, b = laid[j].box; if (a[0] < b[2] + 0.1 && a[2] > b[0] - 0.1 && a[1] < b[3] + 0.1 && a[3] > b[1] - 0.1 && !(laid[i].type === 'hole' && laid[j].type === 'hole')) return no('slot-meet', part); }
-  const pts = settle([...B, ...A.reverse()]);
-  const inner = laid.filter((i) => i.type === 'opening').map((i) => { const l = settle(i.pts); return loopArea(l) > 0 ? l.reverse() : l; });
+  let pts = settle([...B, ...A.reverse()]);
+  let inner = laid.filter((i) => i.type === 'opening').map((i) => { const l = settle(i.pts); return loopArea(l) > 0 ? l.reverse() : l; });
   if (inner.some((l) => !l.every((q) => inPolygon(q, pts)))) return no('slot-meet', part);
+  if (sheets.length) {   // cuts of any shape, taken out of the unrolled wall
+    const W = carveWall({ pts, inner }, { O: [0, 0, 0], X: [1, 0, 0], Y: [0, 1, 0], out: 1 }, [-p.t, 0], (S) => sheets.flatMap((l) => [-1, 0, 1].map((k) => l.map(([x, a]) => [x, (a - a0) * R + k * H])).filter((q) => q.some((w) => w[1] > 0) && q.some((w) => w[1] < H)).map((q) => prism(S, [q], { O: [0, 0, 0], X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] }, -p.t - 5, 5))));
+    if (W.why) return no(W.why, part); pts = W.pts; inner = W.inner;
+    if (laid.some((i) => i.type === 'hole' && Array.from({ length: 12 }, (_, k) => [(k % 2 ? 1 : -1) * i.run / 2 + i.x + i.d / 2 * Math.cos(k), i.y + i.d / 2 * Math.sin(k)]).some((q) => !inPolygon(q, pts) || inner.some((l) => inPolygon(q, l))))) return no('hole-out', part);
+  }
   if (laid.some((i) => i.type === 'hole' && !inPolygon([i.x, i.y], pts))) return no('hole-out', part);
   const prep = new Map();
   if (bevels) for (const end of ['start', 'end']) {
@@ -93,12 +104,12 @@ export function unrolled(part, { bevels = false } = {}) {
     if (v) pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]; if (Math.abs(a[0] - X(end, a[1])) < 0.02 && Math.abs(b[0] - X(end, b[1])) < 0.02 && Math.abs(a[1] - b[1]) > 0.02) prep.set(i, v); });
   }
   // the smallest x is 0 (p. 7): the corner of the tube's box, where a slanted end starts, has no steel
-  const xs = pts.map((q) => q[0]), lo = Math.min(...xs), hi = Math.max(...xs), x0 = part.endCuts && Math.abs(lo) > 0.005 ? lo : 0, slide = (l) => l.map(([x, ...q]) => [x - x0, ...q]);
+  const xs = pts.map((q) => q[0]), lo = Math.min(...xs), hi = Math.max(...xs), x0 = (part.endCuts || sheets.length) && Math.abs(lo) > 0.005 ? lo : 0, slide = (l) => l.map(([x, ...q]) => [x - x0, ...q]);
   if (hi - lo < 1) return no('short', part);
   return {
     contours: [{ face: 'v', pts: slide(pts), inner: inner.map(slide), prep }],
     holes: laid.filter((i) => i.type === 'hole').map((i) => ['v', i.x - i.run / 2 - x0, i.y, i.d, ...(i.run ? [i.run, 0, 0] : [])]),
-    x0, length: part.endCuts ? hi - lo : L, around: H, seam: Math.round((((90 - a0 * 180 / Math.PI) % 360) + 360) % 360), openings, bevels: prep.size ? 1 : 0,
+    x0, length: part.endCuts || sheets.length ? hi - lo : L, around: H, seam: Math.round((((90 - a0 * 180 / Math.PI) % 360) + 360) % 360), openings, bevels: prep.size ? 1 : 0,
     yAt: (u, v) => Y(Math.atan2(v, -u)),
   };
 }
