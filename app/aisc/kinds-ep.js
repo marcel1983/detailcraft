@@ -12,6 +12,7 @@
 import { S, E, IN, YIELD, SHEAR, RUPTURE, available } from './strength.js';
 import { TINY, steel, boltSteel, boltsInPlane, slipRow, weldSizes, add, sub, mul, dot, cross, norm, len } from './joints.js';
 import { toWorld } from '../geom.js';
+import { onFace } from './describe.js';
 import { defineCheck, checkOf, endOfMember, forceOf, uses, groupOf, holesOf, weldsOf, faceOf, kOf, toEnd, concentrated, panel, beside, beamWeb, webForces } from './kinds.js';
 import { stiffenersAt, carry, fits } from './stiffeners.js';
 import { kindOf, plateYp, columnYc, teeOf, pryRow, snug, gammaR, outside, FLUSH } from './ep-moment.js';
@@ -19,7 +20,10 @@ import { pretension } from './bolts.js';
 import * as FF from './flange-forces.js';
 import * as EL from './elements.js';
 import * as W from './weldgroup.js';
+import { holeKind } from './bolts.js';
 
+/** What the holes of a part take out along the line u of a row (the Manual's d'): a slot across takes its length. odd: they are not the standard holes of the guide's tests. */
+const opening = (g, part, face, u) => { const hs = holesOf(g, part.id), d = onFace(part, face, u), L = Math.hypot(...d) || 1, odd = hs.some((h) => holeKind(g.d, h) !== 'std'); return { odd, d: Math.max(...hs.map((h) => { const a = (h.slot?.a || 0) * Math.PI / 180, run = h.slot?.run > 0 ? h.slot.run * Math.abs(Math.cos(a) * d[0] + Math.sin(a) * d[1]) / L : 0; return h.d + run + (odd ? IN / 16 : 0); })) }; };
 const WEB_RUN = 6 * IN, near = (a, b, e = 0.6) => Math.abs(a - b) <= e;
 
 /** The plate, the member's end on it and the rows of bolts, from the middle of the member toward the flange sg of its v axis. A text says why it is of no kind. */
@@ -64,22 +68,23 @@ export function platePull(C, D, side) {
   R.limit('epGauge', 'bolts', 'DG39 4-1', q.g, k.bf, { unit: 'mm', inputs: [['g', q.g, 'mm'], ['b_{bf}', k.bf, 'mm']] });
 
   // the plate, by its yield lines (5-5), and the column's flange (3-42, 3-43)
-  const dims = [['b_p', q.bp, 'mm'], ['g', q.g, 'mm'], ['p_{fi}', q.pfi, 'mm'], ...(q.pfo ? [['p_{fo}', q.pfo, 'mm']] : []), ...(q.pb ? [['p_b', q.pb, 'mm']] : []), ...(q.kind.endsWith('s') ? [['d_e', q.de, 'mm']] : []), ...q.h.map((x, i) => ['h_' + (i + 1), x, 'mm'])], hs = holesOf(g, pl.id), dh = Math.max(...hs.map((h) => h.d));
+  const dims = [['b_p', q.bp, 'mm'], ['g', q.g, 'mm'], ['p_{fi}', q.pfi, 'mm'], ...(q.pfo ? [['p_{fo}', q.pfo, 'mm']] : []), ...(q.pb ? [['p_b', q.pb, 'mm']] : []), ...(q.kind.endsWith('s') ? [['d_e', q.de, 'mm']] : []), ...q.h.map((x, i) => ['h_' + (i + 1), x, 'mm'])], hole = opening(g, pl.part, 'plate', m.u), holeC = sup && opening(g, sup.part, faceOf(g, sup.id), m.u), odd = hole.odd || !!holeC?.odd;
   let thick = false; const tee = [];
   if (st) {
     const Yp = plateYp(q.kind, q), s = S('DG39 5-5', gammaR(q.kind) * st.fy * tp * tp * Yp, ...YIELD, [['F_{yp}', st.fy, 'MPa'], ['t_p', tp, 'mm'], ['Y_p', Yp, 'mm'], ['\\gamma_r', gammaR(q.kind), ''], ...dims, ...(N > TINY ? i2 : [])]);
-    R.add('epPlate', 'plate', s, Meq, { unit: 'Nmm' }); thick = available(C.method, s) >= 1.1 * Meq; if (!thick) tee.push({ place: 'plate', t: tp, fy: st.fy, of: (i) => teeOf(q.kind, i, { ...q, tw: k.tw }) });
+    R.add('epPlate', 'plate', s, Meq, { unit: 'Nmm' }); thick = !odd && available(C.method, s) >= 1.1 * Meq; if (!thick) tee.push({ place: 'plate', t: tp, fy: st.fy, dh: hole.d, of: (i) => teeOf(q.kind, i, { ...q, tw: k.tw }) });
   }
-  const col = sup && columnFlange(C, D, { q, sup, g, T, L }); if (sup && !col) thick = false; if (col) { thick &&= col.thick; if (!col.thick) tee.push(col.tee); }
+  const col = sup && columnFlange(C, D, { q, sup, g, T, L }); if (sup && !col) thick = false; if (col) { thick &&= col.thick; if (!col.thick || odd) tee.push({ ...col.tee, dh: holeC.d }); }
+  if (odd) R.open('boltHoles', 'plate', 'DG39 5-5', 'ep-holes');   // the lines the plate bends along go past standard holes in the guide: with others the prying is always counted, with the real openings
 
   // the bolts: with a thick plate and flange the full tension of each (3-20), else what the prying of the worse of the two leaves (3-28)
   if (bs && (st || col)) {
-    const Tb0 = pretension(bs.group, g.d), part = C.o.slip ? 1 : snug(bs.group, g.d) || 1, Tb = (Tb0 || 0) * part, Pt = bs.fnt * Math.PI * g.d * g.d / 4; C.say(part === 1 ? 'ep-pretension' : 'ep-snug', part === 1 ? {} : { p: Math.round(part * 1000) / 10 });
+    const Tb0 = pretension(bs.group, g.d), least = snug(bs.group, g.d), part = C.tight ? (C.tight === 1 ? least : 1) : C.o.slip ? 1 : least || 1, Tb = (Tb0 || 0) * part, Pt = bs.fnt * Math.PI * g.d * g.d / 4; C.say(part === 1 ? 'ep-pretension' : 'ep-snug', part === 1 ? {} : { p: Math.round(part * 1000) / 10 }); if (C.tight === 1 && !least) R.open('boltTension', 'bolts', 'J3.2', bs.group === '120' ? 'ep-snug-size' : 'snug-pull');
     if (thick) R.add('epBolts', 'bolts', S('DG39 3-20', Pt * 2 * q.h.reduce((s, h) => s + h, 0), ...RUPTURE, [['F_{nt}', bs.fnt, 'MPa'], ['d_b', g.d, 'mm'], ['P_t', Pt, 'N'], ...q.h.map((x, i) => ['h_' + (i + 1), x, 'mm'])]), Meq, { unit: 'Nmm', note: 'ep-thick' });
     else if (!Tb0) R.open('epBolts', 'bolts', 'DG39 3-27', 'pretension');
     else {
       let Mq = 0, over = null; const P = [];
-      q.h.forEach((h, i) => { let least = Pt; for (const x of tee) { const o = x.of(i); if (!o) { least = Math.min(least, Tb); continue; } const r = pryRow({ ...o, t: x.t, fy: x.fy, d: g.d, fnt: bs.fnt, dh, Tb }); if (!r) { least = 0; continue; } least = Math.min(least, r.Pq); if (!over || r.over > over.r.over) over = { r, x }; } P.push(least); Mq += 2 * least * h; });
+      q.h.forEach((h, i) => { let least = Pt; for (const x of tee) { const o = x.of(i); if (!o) { least = Math.min(least, Tb); continue; } const r = pryRow({ ...o, t: x.t, fy: x.fy, d: g.d, fnt: bs.fnt, dh: x.dh, Tb }); if (!r) { least = 0; continue; } least = Math.min(least, r.Pq); if (!over || r.over > over.r.over) over = { r, x }; } P.push(least); Mq += 2 * least * h; });
       if (over) R.limit('epPryShear', over.x.place === 'plate' ? 'plate' : 'support-flange', 'DG39 3-23', over.r.F / (over.r.wn * over.x.t), over.x.fy / Math.sqrt(3), { unit: 'MPa', inputs: [["F'", over.r.F, 'N'], ["w'", over.r.wn, 'mm'], ['t', over.x.t, 'mm']] });
       R.add('epBolts', 'bolts', S('DG39 3-28', Mq, ...RUPTURE, [['P_t', Pt, 'N'], ['T_b', Tb, 'N'], ...P.map((x, i) => ['P_{q' + (i + 1) + '}', x, 'N']), ...q.h.map((x, i) => ['h_' + (i + 1), x, 'mm'])]), Meq, { unit: 'Nmm', note: 'ep-thin' });
     }
@@ -87,7 +92,7 @@ export function platePull(C, D, side) {
   // the part over the flange, where no stiffener holds it: the share of the rows that are there
   const nOut = q.h.length ? q.rows.filter(([y]) => y > q.d / 2).length : 0, nIn = q.rows.length - nOut;
   if (st && nOut && !q.kind.endsWith('s')) {
-    const share = T * nOut / q.rows.length, An = tp * (q.bp - 2 * (dh + IN / 16)); R.add('shearYield', 'plate-ext', EL.grossShear({ A: q.bp * tp, fy: st.fy }), share); R.add('shearRupture', 'plate-ext', EL.netShear({ A: An, fu: st.fu }), share);
+    const share = T * nOut / q.rows.length, An = tp * (q.bp - 2 * (hole.d + (hole.odd ? 0 : IN / 16))); R.add('shearYield', 'plate-ext', EL.grossShear({ A: q.bp * tp, fy: st.fy }), share); R.add('shearRupture', 'plate-ext', EL.netShear({ A: An, fu: st.fu }), share);
   }
   // the bolts at the pushed side take the shear
   const slide = sub(F, mul(q.n, N));

@@ -58,7 +58,7 @@ export function baseHost(C, D) {
     else pull = () => xs.map(() => 0);
 
     // the shear
-    const byRods = anc.shear === 'rods', welded = p.washerWeld > 0 || anc.tight === true;
+    const byRods = anc.shear === 'rods', slots = p.shbL > p.hole, welded = p.washerWeld > 0 || (anc.tight === true && !slots);   // a rod slides in a slot, whatever was said, until its washer is welded
     if (shear > FEW) {
       if (!anc.shear) R.open('anchorShear', 'anchors', '', 'base-shear');
       else if (anc.shear === 'embed') R.open('anchorShear', 'anchors', 'DG1 4.3.4', 'aci-embedded');
@@ -66,6 +66,9 @@ export function baseHost(C, D) {
       else if (anc.shear === 'lug') lugIt();
       else if (!welded) C.say('aci-front'); else if (!(p.washerWeld > 0)) C.say('aci-tight');
     }
+    if (slots) { C.say('aci-slots', { mm: { l: (p.shbL - p.hole) / 2 } }); if (byRods && shear > FEW && anc.tight && !welded) R.open('anchorShear', 'anchors', '', 'aci-slots-tight'); }
+    const wide = dg1Row(p.rodD)?.hole, held = (byRods && shear > FEW) || P < -FEW || M > 1000;   // J9: a hole much wider than its rod needs a washer that bridges it
+    if (held && !p.washers && Math.max(p.hole, p.shbL || 0) > p.rodD + 8) R.open('boltHoles', 'anchors', 'J9', 'rod-washer'); else if (held && !slots && wide && p.hole > wide + 1) R.open('boltHoles', 'anchors', 'J9', 'rod-wide', { mm: { h: p.hole, d: wide } });
     if (byRods && shear > FEW) rodSteel();
     if (!concrete || h.why || a.why) return;
     const base = { ...common(anc, h), ...a, stiff: false, grout: (p.grout || 0) > 0, gone: !byRods, barN: anc.barN && full(anc.barN, ['bar', 'legs', 'at', 'top', 'deep', 'fy']), barV: anc.barV && full(anc.barV, ['bar', 'legs', 'long', 'fy']), comp };
