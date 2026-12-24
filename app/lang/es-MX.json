@@ -8276,7 +8276,7 @@
   "block.note.end": "{end}: corte con el contorno {pts}, {where}. A lo largo de la pieza desde su inicio, luego hacia arriba desde el borde inferior.",
   "block.note.shape": "Abertura con el contorno {pts}, {where}. A lo largo de la pieza desde su inicio, luego hacia arriba desde el borde inferior.",
   "block.note.plane": "{end}: segundo corte plano, {web}° en el plano del alma y {flange}° en el plano de los patines, {reach} a lo largo de la pieza en su punto más largo.",
-  "block.note.bore": "Agujero ⌀{d} para un ramal: su centro a {x} del inicio, en el lado a {at}° del lado lejano hacia arriba, taladrado a {angle}° de la pieza.{off}",
+  "block.note.bore": "Agujero ⌀{d} para un ramal: su centro a {x} del inicio, por fuera del tubo, a {at}° del lado lejano hacia arriba, taladrado a {angle}° de la pieza.{off}",
   "block.nc.plain": "{profile} tiene cortes de forma libre, y las opciones de esta máquina dejan fuera esas piezas.",
   "block.warn.off": "{profile}: un corte no quita nada de la pieza. Revise su lugar o quítelo.",
   "block.warn.end": "{profile}: los cortes no dejan nada de la sección en algún punto de la pieza. Mejor acorte la pieza, o haga los cortes más pequeños.",
@@ -8572,7 +8572,7 @@
   "sheet.field.site": "Obra: {weld}.",
   "page.tool.weldflanges": "Soldar patines de viga",
   "stiff.param.at": "Rigidizadores de columna: dónde",
-  "stiff.help.at": "En línea con los dos patines de la viga o con uno solo.",
+  "stiff.help.at": "En línea con los dos patines de la viga o con uno solo. Con cartela, también en línea con el patín de la cartela donde llega a la placa: ahí empuja la cartela a la columna.",
   "app.conn.choice.cstat.0": "En los dos patines de la viga",
   "app.conn.choice.cstat.1": "Solo en el patín superior",
   "app.conn.choice.cstat.2": "Solo en el patín inferior",
@@ -16511,5 +16511,12 @@
   "aisc.why.threads-in": "La revisión supone la rosca fuera del plano de corte, pero en un perno de {l} el vástago liso puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elija rosca en el plano de corte, o un perno más largo.",
   "bolt.warn.short-pack": "Los pernos son cortos: {l}. Para {grip} mm de acero, {pack} mm de rondanas sobre las ranuras, la rondana normal y la tuerca hacen falta al menos {need} mm. Serviría {would}.",
   "aisc.note.aci-lug-share": "lo que toma junto a la llave un ancla soldada a la placa",
-  "aisc.as.embed-coef": "El coeficiente mayor para pernos soldados a una placa gruesa (0.66, ACI 318 17.7.2.2.2) solo cuenta para la fila más lejana al borde, con pernos separados 65 mm o más y sin esquina a menos de 1.5 veces su profundidad. En lo demás es 0.60: no se conoce el refuerzo que se pide en una esquina."
+  "aisc.as.embed-coef": "El coeficiente mayor para pernos soldados a una placa gruesa (0.66, ACI 318 17.7.2.2.2) solo cuenta para la fila más lejana al borde, con pernos separados 65 mm o más y sin esquina a menos de 1.5 veces su profundidad. En lo demás es 0.60: no se conoce el refuerzo que se pide en una esquina.",
+  "block.note.bore-wall": "Agujero ⌀{d} para un ramal, en una sola pared ({side}): su centro a {x} del inicio, por fuera de esa pared, taladrado a {angle}° de la pieza.{off}",
+  "block.note.bore-off": "Su centro queda a {off} de la línea de centro, hacia este lado: {side}.",
+  "conn.cst.haunch": "patín de la cartela",
+  "app.conn.choice.cstat.3": "En el patín superior y el de la cartela",
+  "app.conn.choice.cstat.4": "En los dos patines de la viga y el de la cartela",
+  "stiff.note.haunch": "La columna no tiene rigidizador en línea con el patín de la cartela, donde la cartela la empuja. Ponga {where} en una opción con el patín de la cartela, o haga revisar la columna ahí.",
+  "file.older.stiff-haunch": "{n} placas de extremo tienen rigidizadores de columna en el patín de la cartela. La versión 0.10 no puede hacerlos. Cámbielas primero, o guarde el archivo para esta versión."
 }

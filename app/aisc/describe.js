@@ -87,10 +87,11 @@ export function weldLinesOf(w, a, b, memberOf = () => null) {
 const planeAxis = (part, face) => (face === 'web' ? part.frame.v : part.frame.u);
 export const onFace = (part, face, v) => [dot(v, part.frame.x), dot(v, planeAxis(part, face))];
 export const atFace = (part, face, p) => { const l = toLocal(part.frame, p, part.voff || 0); return [l.x, face === 'web' ? l.v : l.u]; };
-/** A part's face as its holes see it. welded: lines (world) along which an edge is held by a weld, so it is not free. */
+/** A part's face as its holes see it. welded: lines (world) along which an edge is held by a weld, so it is not free. shut: where a web meets its flanges; long: the piece's length. */
 export function shapeOf(part, face, welded = []) {
+  const k = part.profile;
   const flat = welded.map((l) => l.map((p) => atFace(part, face, p))), on = (p) => flat.some(([a, b]) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, s = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L; return s > -2 && s < L + 2 && Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / L < 2; });
-  return { edges: freeEdges(part, face).filter(([a, b]) => !on([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])), holes: part.holes.filter((h) => h.face === face).map((h) => (h.slot ? { ...h, slot: { run: h.slot.run, angle: h.slot.a || 0 } } : h)) };
+  return { edges: freeEdges(part, face).filter(([a, b]) => !on([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])), holes: part.holes.filter((h) => h.face === face).map((h) => (h.slot ? { ...h, slot: { run: h.slot.run, angle: h.slot.a || 0 } } : h)), ...(face === 'web' && k.tf > 0 ? { shut: [1, -1].map((s) => [[-1, s * (k.d / 2 - k.tf)], [part.length + 1, s * (k.d / 2 - k.tf)]]), long: part.length } : {}) };
 }
 /** The steel of a part's face through p along u: a plate by its outline, a web or a flange by its edges (a closed edge, such as a web's at its flange, is taken where the section ends). */
 export function chord(part, face, p, u) {

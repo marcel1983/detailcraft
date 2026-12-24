@@ -9,7 +9,7 @@
  *   across(shape, holes, u) → what a force along u meets on a plate of any outline: bolt lines, the rows, the net width behind them (staggered as well)
  *   blockPaths(shape, holes, u, { t, fy, fu, nonuniform }) → [S & { path }] every block shear path that takes all the bolts out (J4-5), the weakest first
  *   coped({ d, tw, bf, tf, top: { c, dc }, bottom, fy }) → S            the web of a coped beam in bending (Manual Eqs. 9-10 to 9-22)
- *   shape: { edges: [[a, b]] } free edges only, in the holes' own plane; holes: [{ x, y, d, slot? }]
+ *   shape: { edges: [[a, b]], shut?, long? } free edges only, in the holes' own plane (shut, long: describe.js shapeOf); holes: [{ x, y, d, slot? }]
  */
 import { S, E, IN, RUPTURE, YIELD, SHEAR } from './strength.js';
 
@@ -65,8 +65,10 @@ export function across(shape, holes, u) {
   for (const l of lines) {
     l.q.sort((a, b) => a.s - b.s); const back = l.q[0], front = l.q[l.q.length - 1], e = toEdge(shape.edges, [front.h.x, front.h.y], d);
     // the width a hole takes out along u: a slot in that direction takes its length
-    l.gross = e === null ? null : front.s - back.s + e; l.back = back; l.front = front;
+    l.gross = e === null ? null : front.s - back.s + e; l.back = back; l.front = front; l.open = e !== null && shape.long > 0 && front.h.x + d[0] * e > 1 && front.h.x + d[0] * e < shape.long - 1;
   }
+  // a line of bolts ends in a cope or an access hole and another one meets the flange beside it: the web tears along the flange to that opening. Counted up to the flange, and the tear along it for nothing
+  if (shape.shut && lines.some((l) => l.open)) for (const l of lines) if (l.gross === null) { const e = toEdge(shape.shut, [l.front.h.x, l.front.h.y], d); if (e !== null) l.gross = l.front.s - l.back.s + e; }
   const back = Math.min(...lines.map((l) => l.back.s));
   const a = lines[0].back.h, b = lines[lines.length - 1].back.h, left = toEdge(shape.edges, [a.x, a.y], n.map((v) => -v)), right = toEdge(shape.edges, [b.x, b.y], n);
   return { lines, d, n, back, left, right, width: lines[lines.length - 1].w - lines[0].w };

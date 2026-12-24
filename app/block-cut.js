@@ -42,6 +42,7 @@ export const carves = (m) => m.cuts?.length > 0 && m.cuts.some((c) => isCarve(c)
 export const CARVE_KINDS = Object.freeze(ALL);
 
 const halfAlong = (p, a) => (p.kind === 'CHS' ? p.D / 2 : Math.abs(a[0]) * p.width / 2 + Math.abs(a[1]) * p.depth / 2);
+const axisOf = (deg) => [Math.cos(deg * D), Math.sin(deg * D)];
 const reachOf = (p) => Math.hypot(p.width, p.depth);
 
 export const loopOf = (pts) => filletLoop(pts, pts.map((q) => q[2] || 0));
@@ -212,12 +213,12 @@ defineCut('block', {
     return { ...rest, look: n.plane, ...(n.turn ? { turn: n.turn } : {}), side: c.side && n.rs < 0 ? (c.side === '+' ? '-' : '+') : c.side, pts, ...(c.end ? { end: swap(c.end, rev) } : { x: rev ? r3(L - c.x) : c.x }) };
   },
   form(c, near) { const pts = first(c.pts.map((q) => [near(q[0]), near(q[1]), ...(q[2] ? [near(q[2])] : [])])); return [c.end || near(c.x), c.look, near(c.turn || 0, 0.1), c.side, near(c.depth || 0), pts.map((q) => q.join(':')).join(' ')]; },
-  note(c, part) {
+  note(c, part, before = 0) {
     const S = outlineOn(c, part), b = boxOf(S.pts), at = (q) => '(' + lenText(q[0]) + ', ' + lenText(q[1] + S.half) + (q[2] ? ', R' + lenText(q[2]) : '') + ')';   // heights from the section's lower edge, as a sheet reads them
     const where = t('block.look.' + (c.turn ? 'turned' : c.look), { a: num(c.turn || 0) }) + (c.side ? ', ' + t(c.depth > 0 ? 'block.side.deep' : 'block.side.half', { side: t('block.side.' + (c.look === 'u' ? 'u' : 'v') + c.side), depth: lenText(c.depth || 0) }) : '');
     const n = S.pts.length, end = c.end ? t('shopdwg.end.' + c.end) : '';
     if (n === 4 && S.pts.every((q, i) => { const s = S.pts[(i + 1) % 4]; return Math.abs(q[0] - s[0]) < 0.01 || Math.abs(q[1] - s[1]) < 0.01; })) {
-      const r = Math.max(...S.pts.map((q) => q[2] || 0)), size = { length: lenText(b[2] - b[0]), width: lenText(b[3] - b[1]), r: r ? ' R' + lenText(r) : '', where, end, x: lenText(b[0]), y: lenText(b[1] + S.half) };
+      const r = Math.max(...S.pts.map((q) => q[2] || 0)), size = { length: lenText(b[2] - b[0]), width: lenText(b[3] - b[1]), r: r ? ' R' + lenText(r) : '', where, end, x: lenText(before + b[0]), y: lenText(b[1] + S.half) };
       return t(c.end ? 'block.note.notch' : 'block.note.opening', size);
     }
     return t(c.end ? 'block.note.end' : 'block.note.shape', { end, where, pts: first(S.pts).map(at).join(' ') });
@@ -251,7 +252,12 @@ defineCut('bore', {
     return { ...c, at: r3(((at % 360) + 360) % 360), offset: offset + 0, x: rev ? r3(L - c.x) : c.x, angle: rev ? r3(180 - c.angle) : c.angle };
   },
   form: (c, near) => [near(c.d), near(c.x), near(c.at, 0.1), near(c.angle, 0.1), near(c.offset)],
-  note: (c) => t('block.note.bore', { d: num(c.d), x: lenText(c.x), at: num(c.at), angle: num(c.angle), off: Math.abs(c.offset) > 0.05 ? ' ' + t('slot.off', { off: lenText(Math.abs(c.offset)) }) : '' }),
+  /** x is where the branch's axis meets the tube's: a shop marks the hole on the outside of the wall, where a leaning branch has its middle elsewhere. */
+  note(c, part, before = 0) {
+    const p = part.profile, flat = p.kind === 'RHS', h = flat ? halfAlong(p, axisOf(c.at)) : Math.sqrt(Math.max(0, (p.D / 2) ** 2 - c.offset ** 2)), at = (deg) => t('block.side.' + ['u+', 'v+', 'u-', 'v-'][Math.round(deg / 90) % 4]);
+    const off = Math.abs(c.offset) > 0.05 ? ' ' + (flat ? t('block.note.bore-off', { off: lenText(Math.abs(c.offset)), side: at(c.at + (c.offset > 0 ? 90 : 270)) }) : t('slot.off', { off: lenText(Math.abs(c.offset)) })) : '', say = { d: num(c.d), x: lenText(before + c.x + h / Math.tan(c.angle * D)), angle: num(c.angle), off };
+    return flat ? t('block.note.bore-wall', { ...say, side: at(c.at) }) : t('block.note.bore', { ...say, at: num(c.at) });
+  },
 });
 
 const area = (l) => l.reduce((s, p, i) => { const q = l[(i + 1) % l.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;

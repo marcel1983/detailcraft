@@ -65,8 +65,8 @@ export function proposeColumn(state, conn, start = {}) {
   const stiffen = () => {
     if (!best.fails.some(ofStiff)) return;
     const clip = seis ? { cstClip: up5(r0 + 38), cstClipF: up5(r0) } : { cstClip: Math.max(20, up5(r0)) }, keep = params;
-    for (const t of PLATES[F].filter((v) => v >= 9 && v <= 41)) {
-      const list = WELDS[F].filter((v) => v <= t + 0.1), go = (w) => { const x = { ...keep, cstSides: 2, cstAt: 0, cstLen: 0, cstWidth: 0, cstT: t, ...clip, cstWeld: w, cstJoint: seis ? 1 : 0, cstWeldF: 0 }, r = run({ ...start, ...x }); if (better(r)) take(x, r); return !!r && r.bad <= base.bad && !r.fails.some(ofStiff) && (take(x, r), true); };
+    for (const at of p0.haunchD > 0 ? [0, 4] : [0]) for (const t of PLATES[F].filter((v) => v >= 9 && v <= 41)) {   // 4: at the haunch's flange too
+      const list = WELDS[F].filter((v) => v <= t + 0.1), go = (w) => { const x = { ...keep, cstSides: 2, cstAt: at, cstLen: 0, cstWidth: 0, cstT: t, ...clip, cstWeld: w, cstJoint: seis ? 1 : 0, cstWeldF: 0 }, r = run({ ...start, ...x }); if (better(r)) take(x, r); return !!r && r.bad <= base.bad && !r.fails.some(ofStiff) && (take(x, r), true); };
       if (!go(list.at(-1))) continue; for (const w of list.slice(0, -1)) if (go(w)) break; return;   // with the greatest weld this thickness will do: then the least weld
     }
   };

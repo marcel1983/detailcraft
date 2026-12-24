@@ -13,6 +13,7 @@
  *   boltFit(C, D)                  what no strength can make good: bolts that miss a part, are short or have no whole hole, and those no recipe counted
  *   weldRows(C, w, place, F, P, M)     a weld's lines with any force: elastic, or by the instantaneous center when it all is in its plane
  */
+import { FILL } from '../bolt-limits.js';
 import { add, sub, mul, dot, cross, norm, len } from '../geom.js';
 import { onFace, atFace, shapeOf, chord, loadAt, weldPlane } from './describe.js';
 import { boltStress } from './materials.js';
@@ -26,7 +27,6 @@ import { prying, tributary } from './prying.js';
 import { snugPull, pulledSlot } from './holes.js';
 import { boltRow, leastLength, bodyLeast } from '../bolt-size.js';
 
-const FILL = /\.(?:fill|shim|pack|(?:f[tb]|w[12])[ab]$)/i;   // a splice's packs too: ft + the side they are on
 export const TINY = 1;   // N: less is no force
 
 export function context(D, { method = 'LRFD', force = {} } = {}) {

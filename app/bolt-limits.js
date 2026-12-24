@@ -128,6 +128,8 @@ function between(a, b) {
   return Math.min(toEdge(A[0], B).e, toEdge(A[1], B).e, toEdge(B[0], A).e, toEdge(B[1], A).e) - (a.d + b.d) / 2;
 }
 
+/** The id of a connection's filler or pack; a splice's too: ft, fb, w1 or w2 and the side it is on. */
+export const FILL = /\.(?:fill|shim|pack|(?:f[tb]|w[12])[ab]$)/i;
 const CELL = 100, REACH = 30;   // a bolt is looked for within REACH of its line: more than any clearance, less than two bolts' spacing would confuse
 const r1 = (v) => String(Math.round(v * 10) / 10 + 0);
 
@@ -184,7 +186,7 @@ export function boltLimits(state, built) {
     });
   }
   const thin = new Map();   // the thinnest part each bolt goes through, and which parts
-  const ends = new Map(), filler = (q) => { const e = ends.get(q.bolt); return q.part.loose && q.part.profile.kind === 'PL' && q.along > e[0] + 0.1 && q.along < e[1] - 0.1; };   // a plate put between what a bolt joins is not one of the parts J3.6 holds together
+  const ends = new Map(), filler = (q) => { const e = ends.get(q.bolt); return (q.part.loose || (q.part.conn && FILL.test(q.part.id))) && q.part.profile.kind === 'PL' && q.along > e[0] + 0.1 && q.along < e[1] - 0.1; };   // a plate put between what a bolt joins is not one of the parts J3.6 holds together
   for (const q of holes) { const e = ends.get(q.bolt); if (!e) ends.set(q.bolt, [q.along, q.along]); else { e[0] = Math.min(e[0], q.along); e[1] = Math.max(e[1], q.along); } }
   for (const q of holes) if (!filler(q)) { const had = thin.get(q.bolt) || { t: Infinity, in: new Set() }; had.t = Math.min(had.t, q.t); had.in.add(q.part.id); thin.set(q.bolt, had); }
   const faces = byFace(holes);

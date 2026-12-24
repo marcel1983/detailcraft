@@ -53,8 +53,8 @@ export const cleanPartCut = (c) => (isPartCut(c) ? KINDS.get(c.kind).clean(c) : 
 export const onSection = (c, profile) => isPartCut(c) && KINDS.get(c.kind).on.includes(profile.kind) && (!c.turn || profile.kind === 'CHS') && (KINDS.get(c.kind).fits?.(c, profile) ?? true);
 export const shapeOfCut = (c, part) => KINDS.get(c.kind).shape(c, part);
 export const turnPartCut = (c, how) => { const { id, conn } = c, t = KINDS.get(c.kind).turned(c, how); return { ...(id ? { id } : {}), ...cleanPartCut(t), ...(conn ? { conn } : {}) }; };
-/** A kind's own words for the drawings and for what the NC file cannot have, or null: the slots' (end-cut.js, nc1.js). */
-export const cutNote = (c, part) => KINDS.get(c.kind).note?.(c, part) ?? null;
+/** A kind's own words for the drawings and for what the NC file cannot have, or null: the slots' (end-cut.js, nc1.js). before: how far ahead of the part's start the drawing counts from. */
+export const cutNote = (c, part, before = 0) => KINDS.get(c.kind).note?.(c, part, before) ?? null;
 export const cutRefusal = (c) => KINDS.get(c.kind).refusal || null;
 export const cutForm = (c, near) => KINDS.get(c.kind).form(c, near);
 

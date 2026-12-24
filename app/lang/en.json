@@ -8404,7 +8404,7 @@
   "block.note.end": "{end}: cut by the outline {pts}, {where}. Along the piece from its start, then up from the lower edge.",
   "block.note.shape": "Opening with the outline {pts}, {where}. Along the piece from its start, then up from the lower edge.",
   "block.note.plane": "{end}: a second flat cut, {web}° in the web's plane and {flange}° in the flanges' plane, {reach} along the piece at its longest.",
-  "block.note.bore": "Hole ⌀{d} for a branch: its middle {x} from the start, on the side {at}° from the far side toward the top, drilled at {angle}° to the piece.{off}",
+  "block.note.bore": "Hole ⌀{d} for a branch: its middle {x} from the start, on the outside of the tube, {at}° from the far side toward the top, drilled at {angle}° to the piece.{off}",
   "block.nc.plain": "{profile} has cuts of any shape, and this machine's choices leave those pieces out.",
   "block.warn.off": "{profile}: a cut takes nothing off the piece. Check its place, or remove it.",
   "block.warn.end": "{profile}: the cuts leave nothing of the section somewhere along the piece. Shorten the piece instead, or make the cuts smaller.",
@@ -8700,7 +8700,7 @@
   "sheet.field.site": "Site: {weld}.",
   "page.tool.weldflanges": "Weld beam flanges",
   "stiff.param.at": "Column stiffeners: where",
-  "stiff.help.at": "In line with both beam flanges or with one of them.",
+  "stiff.help.at": "In line with both beam flanges or with one of them. With a haunch, also in line with the haunch's flange where it meets the plate: that is where the haunch pushes on the column.",
   "app.conn.choice.cstat.0": "At both beam flanges",
   "app.conn.choice.cstat.1": "At the top flange only",
   "app.conn.choice.cstat.2": "At the bottom flange only",
@@ -16639,5 +16639,12 @@
   "aisc.why.threads-in": "The check was told the threads are out of the shear plane, but in a bolt {l} long the plain shank may end {s} under the head and the last shear plane is at {p}. Choose threads in the shear plane, or a longer bolt.",
   "bolt.warn.short-pack": "The bolts are too short: {l}. For {grip} mm of steel, {pack} mm of washers over the slots, the usual washer and the nut they need at least {need} mm. {would} would do.",
   "aisc.note.aci-lug-share": "what a rod welded to the plate takes beside the lug",
-  "aisc.as.embed-coef": "The higher coefficient for studs welded to a thick plate (0.66, ACI 318 17.7.2.2.2) counts only for the row farthest from the edge, with studs 65 mm apart or more and no corner within 1.5 times their depth. Elsewhere it is 0.60: the reinforcement asked for at a corner is not known."
+  "aisc.as.embed-coef": "The higher coefficient for studs welded to a thick plate (0.66, ACI 318 17.7.2.2.2) counts only for the row farthest from the edge, with studs 65 mm apart or more and no corner within 1.5 times their depth. Elsewhere it is 0.60: the reinforcement asked for at a corner is not known.",
+  "block.note.bore-wall": "Hole ⌀{d} for a branch, through one wall ({side}): its middle {x} from the start, on the outside of that wall, drilled at {angle}° to the piece.{off}",
+  "block.note.bore-off": "Its middle is {off} off the center line, toward this side: {side}.",
+  "conn.cst.haunch": "haunch flange",
+  "app.conn.choice.cstat.3": "At the top flange and the haunch's flange",
+  "app.conn.choice.cstat.4": "At both beam flanges and the haunch's flange",
+  "stiff.note.haunch": "The column has no stiffener in line with the haunch's flange, where the haunch pushes on it. Set {where} to a choice with the haunch's flange, or have the column checked there.",
+  "file.older.stiff-haunch": "{n} end plates have column stiffeners at the haunch's flange. Version 0.10 cannot make them. Change them first, or save the file for this version."
 }

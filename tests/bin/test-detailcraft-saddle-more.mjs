@@ -12,6 +12,7 @@ const APP = process.env.DETAILCRAFT_APP || path.join(ROOT, 'public_html/assets/a
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href);
 (await load('i18n.js')).init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
 const [M, B, F, Sd, G, Mk, Sh, I, In, SP, Net, EC, P, Rb, W] = await Promise.all(['model.js', 'build.js', 'saddle-fit.js', 'saddle.js', 'geom.js', 'marks.js', 'shop.js', 'ifc.js', 'ifc-import.js', 'step-part.js', 'net-weight.js', 'end-cut.js', 'profiles.js', 'rebar.js', 'ifc/api.js'].map(load));
+const Pc = await load('part-cuts.js');
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + name + (extra !== '' ? ': ' + extra : '')); } };
 const near = (a, b, tol, name) => ok(Math.abs(a - b) <= tol, name, a + ' is not ' + b);
@@ -53,6 +54,13 @@ for (const [name, dir, o] of [['square', [0, 0, 1], {}], ['at 45 degrees', [1, 0
   const m2 = await In.importIfc(W, api, new TextEncoder().encode(text)), rep = m2.report, br = m2.state.members.find((x) => x.profile === 'HSS4.000x0.250'), mn = m2.state.members.find((x) => x.profile === 'HSS8.625x0.322');
   ok(br?.cuts.some((c) => c.kind === 'saddle' && c.bevel) && mn?.cuts.some((c) => c.kind === 'bore'), name + ': both come back', JSON.stringify([br?.cuts, mn?.cuts, rep?.skipped])); if (!br?.cuts.length) continue;
   const b3 = B.build(m2.state), p3 = b3.byId.get(br.id); near(vol(p3), vol(pb), vol(pb) * 2e-3, name + ': the same steel'); near(p3.length, pb.length, 0.3, name + ': the same length');
+}
+// the note gives the middle of the hole where it is marked, on the outside of the wall, as the sheet's own dimensions do
+for (const [name, main, dir, o, side] of [['rectangular', 'HSS8x8x3/8', [1, 0, 2.66], {}, 'top'], ['rectangular, off the middle', 'HSS8x8x3/8', [-1, 0, 2], { off: 20 }, 'top'], ['round', 'HSS8.625x0.322', [1, 0, 2.66], {}, '90°'], ['square to it', 'HSS8x8x3/8', [0, 0, 1], {}, 'top']]) {
+  const s = scene(main, 'HSS4.000x0.250', dir, o), b0 = B.build(s.m.state), q = F.boreUnder(b0.byId.get(s.b), b0.byId.get(s.a), 'start'); ok(q.cut, name + ': a hole', JSON.stringify(q)); s.m.change('h', (tx) => tx.addCut(s.a, q.cut));
+  const on = B.build(s.m.state).byId.get(s.a), sh = Pc.shapeOfCut(on.cuts[0], on), xs = sh.outer.map((v) => v[0]), mid = (Math.min(...xs) + Math.max(...xs)) / 2, note = Pc.cutNote(on.cuts[0], on), said = Number(/middle ([\d.]+)/.exec(note)?.[1]);
+  near(Number(/middle ([\d.]+)/.exec(EC.slotNotes(on, 25)[0])?.[1]) - said, 25, 1, name + ': counted from where the drawing counts');
+  near(said, mid, 0.51, name + ': the middle as drawn: ' + note); ok(note.includes(side), name + ': and the wall', note); if (o.off) ok(/20 off the center line, toward this side: (near|far) side/.test(note), name + ': and to which side', note);
 }
 console.log((fail ? 'FAIL ' : 'ok ') + pass + ' checks' + (fail ? ', ' + fail + ' failed' : ''));
 process.exit(fail ? 1 : 0);

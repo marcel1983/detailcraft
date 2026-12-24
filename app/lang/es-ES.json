@@ -8283,7 +8283,7 @@
   "block.note.end": "{end}: corte con el contorno {pts}, {where}. A lo largo de la pieza desde su inicio, luego hacia arriba desde el borde inferior.",
   "block.note.shape": "Abertura con el contorno {pts}, {where}. A lo largo de la pieza desde su inicio, luego hacia arriba desde el borde inferior.",
   "block.note.plane": "{end}: segundo corte plano, {web}° en el plano del alma y {flange}° en el plano de las alas, {reach} a lo largo de la pieza en su punto más largo.",
-  "block.note.bore": "Agujero ⌀{d} para un ramal: su centro a {x} del inicio, en el lado a {at}° del lado lejano hacia arriba, taladrado a {angle}° de la pieza.{off}",
+  "block.note.bore": "Agujero ⌀{d} para un ramal: su centro a {x} del inicio, por fuera del tubo, a {at}° del lado lejano hacia arriba, taladrado a {angle}° de la pieza.{off}",
   "block.nc.plain": "{profile} tiene cortes de forma libre, y las opciones de esta máquina dejan fuera esas piezas.",
   "block.warn.off": "{profile}: un corte no quita nada de la pieza. Revise su lugar o quítelo.",
   "block.warn.end": "{profile}: los cortes no dejan nada de la sección en algún punto de la pieza. Mejor acorte la pieza, o haga los cortes más pequeños.",
@@ -8579,7 +8579,7 @@
   "sheet.field.site": "Obra: {weld}.",
   "page.tool.weldflanges": "Soldar alas de viga",
   "stiff.param.at": "Rigidizadores de pilar: dónde",
-  "stiff.help.at": "En línea con las dos alas de la viga o con una sola.",
+  "stiff.help.at": "En línea con las dos alas de la viga o con una sola. Con cartela, también en línea con el ala de la cartela donde llega a la chapa: ahí empuja la cartela al pilar.",
   "app.conn.choice.cstat.0": "En las dos alas de la viga",
   "app.conn.choice.cstat.1": "Solo en el ala superior",
   "app.conn.choice.cstat.2": "Solo en el ala inferior",
@@ -16518,5 +16518,12 @@
   "aisc.why.threads-in": "La comprobación supone la rosca fuera del plano de corte, pero en un tornillo de {l} la caña lisa puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elija rosca en el plano de corte, o un tornillo más largo.",
   "bolt.warn.short-pack": "Los tornillos son cortos: {l}. Para {grip} mm de acero, {pack} mm de arandelas sobre las ranuras, la arandela normal y la tuerca hacen falta al menos {need} mm. Serviría {would}.",
   "aisc.note.aci-lug-share": "lo que toma junto a la llave un perno soldado a la placa",
-  "aisc.as.embed-coef": "El coeficiente mayor para pernos soldados a una placa gruesa (0,66, ACI 318 17.7.2.2.2) solo cuenta para la fila más alejada del borde, con pernos separados 65 mm o más y sin esquina a menos de 1,5 veces su profundidad. En lo demás es 0,60: no se conoce la armadura que se pide en una esquina."
+  "aisc.as.embed-coef": "El coeficiente mayor para pernos soldados a una placa gruesa (0,66, ACI 318 17.7.2.2.2) solo cuenta para la fila más alejada del borde, con pernos separados 65 mm o más y sin esquina a menos de 1,5 veces su profundidad. En lo demás es 0,60: no se conoce la armadura que se pide en una esquina.",
+  "block.note.bore-wall": "Agujero ⌀{d} para un ramal, en una sola pared ({side}): su centro a {x} del inicio, por fuera de esa pared, taladrado a {angle}° de la pieza.{off}",
+  "block.note.bore-off": "Su centro queda a {off} de la línea de centro, hacia este lado: {side}.",
+  "conn.cst.haunch": "ala de la cartela",
+  "app.conn.choice.cstat.3": "En el ala superior y la de la cartela",
+  "app.conn.choice.cstat.4": "En las dos alas de la viga y la de la cartela",
+  "stiff.note.haunch": "El pilar no tiene rigidizador en línea con el ala de la cartela, donde la cartela lo empuja. Ponga {where} en una opción con el ala de la cartela, o haga revisar el pilar ahí.",
+  "file.older.stiff-haunch": "{n} chapas de testa tienen rigidizadores de pilar en el ala de la cartela. La versión 0.10 no puede hacerlos. Cámbielas primero, o guarde el archivo para esta versión."
 }

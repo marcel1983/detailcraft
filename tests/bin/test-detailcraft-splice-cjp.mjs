@@ -51,6 +51,13 @@ for (const [along, a, b, rot] of ways.filter((q) => q[1] !== q[2])) { const x = 
 no(pieces('C10x20', 'C10x20', {}, { rotB: 180 }), /turned the same way/, 'toes to the other side'); no(pieces('C10x20', 'C10x30', {}), /same size and thickness/, 'two channels');
 // ---- what the check says ----
 { const C = await load('aisc/check.js'); for (const [p, q] of [['HSS8X8X3/8', { spWay: 3, barT: 5 }], ['C10x20', {}], ['W14x90', { spWay: 3, spWeb: 1 }]]) { const x = pieces(p, p, q), r = C.checkJoint(x.m.state, x.m.state.connections.at(-1), x.build(), { N: 100 }); same(r.summary.status, 'not-checked', p + ': not checked'); ok(r.rows.some((w) => w.why === 'cjp-all'), p + ': and why'); } }
+// two sizes checked: a thin filler is no part that J3.6 holds together, each web is torn at its own thickness from its near end, and the lesser depth takes the moment
+{ const C = await load('aisc/check.js'); for (const [p, q, o] of [['W16x50', 'W16x36', { spWay: 3, spStep: 1 }], ['W16x50', 'W16x36', {}], ['W16x36', 'W16x50', {}], ['W16x50', 'W16x50', { spWay: 3 }]]) {
+  const x = pieces(p, q, o, { along: 'beam' }), b = x.build(), name = [p, q, o.spWay ? 'welded' : 'bolted'].join(' '), r = C.checkJoint(x.m.state, x.m.state.connections.at(-1), b, { V: 60, M: 90 }), get = (id, pl) => r.rows.find((w) => w.id === id && w.place === pl), v = (w, k) => w.inputs.find((i) => i[0] === k)[1];
+  same(said(b, x.c[0]).filter((s) => /J3\.6/.test(s)), [], name + ': nothing of a filler’s edges and spacing'); ok(!r.rows.some((w) => w.why === 'problem'), name + ': no problem keeps it from being checked'); if (!o.spStep) same(r.summary.status, 'ok', name + ': checked');
+  const least = Math.min(...[x.a, x.b].map((id) => { const k = b.byId.get(id).profile; return (k.d - 3 * (22 + 25.4 / 16)) * k.tw; })); near(v(get('shearRupture', 'beam-web'), 'A_{nv}'), least, 1, name + ': the thinner web');
+  if (o.spWay) { const w = get('blockShear', 'beam-web'), tw = Math.min(...[x.a, x.b].map((id) => b.byId.get(id).profile.tw)); near(v(w, 'A_{nt}'), (75 + 40 - 1.5 * (22 + 25.4 / 16)) * tw, 1, name + ': torn out at its near end'); ok(w.available < 600e3, name + ': the web’s block shear', w.available); }
+} }
 await X.rounds('two sizes', () => pieces('W14x90', 'W14x120', { spWay: 3, spStep: 1 }));
 await X.rounds('two sizes, the web too', () => ({ ...pieces('W14x90', 'W14x120', { spWay: 3, spStep: 1, spWeb: 1 }, { along: 'beam' }), other: { barT: 8 } }));
 await X.rounds('tubes on a ring', () => ({ ...pieces('HSS8X8X3/8', 'HSS8X8X3/8', { spWay: 3, barT: 5 }), other: { barT: 4 } }));
