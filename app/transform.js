@@ -428,8 +428,8 @@ export function manyPatchable(state, ids) {
   gather('plateW', (m) => m.type === 'plate' && !m.outline && !m.shell, (m) => plateDim(m, 'b'));   // a shaped plate's width is its outline's
   gather('material', () => true, (m) => m.material);
   gather('finish', () => true, (m) => m.finish || '');
-  gather('position', (m) => m.type !== 'plate', (m) => m.position);
-  gather('rotation', () => true, (m) => m.rotation);
+  gather('position', (m) => m.type !== 'plate' && !m.curve?.kind, (m) => m.position);
+  gather('rotation', (m) => m.curve?.kind !== 'helix', (m) => m.rotation);
   gather('camber', (m) => m.type === 'beam' && !m.curve, (m) => m.camber || 0);   // a rolled beam has none (studs.js)
   gather('studs', (m) => m.type === 'beam' && !m.curve, (m) => (m.studs ? JSON.stringify(m.studs) : ''));
   return out;
@@ -450,8 +450,8 @@ export function applyToMany(tx, state, ids, field, value) {
       if (!(t > 0 && w > 0)) throw new Error('bad-plate');
       patch = { profile: plateName(t, w) };
     } else if (field === 'material' || field === 'finish') patch = { [field]: value };
-    else if (field === 'position' && m.type !== 'plate') patch = { position: value };
-    else if (field === 'rotation') patch = { rotation: Number(value) };
+    else if (field === 'position' && m.type !== 'plate' && !m.curve?.kind) patch = { position: value };
+    else if (field === 'rotation' && m.curve?.kind !== 'helix') patch = { rotation: Number(value) };
     else if ((field === 'camber' || field === 'studs') && m.type === 'beam' && !m.curve) patch = { [field]: value || null };
     if (!patch) { skipped++; continue; }
     if (m.gen && field !== 'camber' && field !== 'studs' && field !== 'finish') tx.detachMember(m.id);   // it no longer is as its rack or platform makes it (the panel asks first)

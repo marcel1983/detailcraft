@@ -18,7 +18,7 @@ import { filletLoop, copeIn } from './cope.js';
 import { slotsOf, shapeOfCut } from './part-cuts.js';
 import { slotLoop } from './slot.js';
 import { coneDepth, partPreps } from './prep.js';
-import { bendPoint, turnAt as rollTurn, onCut } from './curve.js';
+import { bendPoint, turnAt as rollTurn, onCut, axesAt, stations } from './curve.js';
 import { formed, turnAt as foldTurn } from './bend.js';
 import { add3 as add, scale3 as mul, cross3 as cross } from './geom-vec.js';
 import { shellFacets } from './shell-solid.js';   // a plate rolled, conical or twisted
@@ -48,6 +48,7 @@ const F0 = { O: [0, 0, 0], X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
 const X = [1, 0, 0], U = [0, 1, 0], V = [0, 0, 1];
 /** The part's axes at x: itself for a straight one; turned with the steel for a rolled member or a bent plate. at(x, u, v) and dir(x, u, v). */
 function axes(part) {
+  if (part.curve?.kind) return (x) => ({ x, ...axesAt(part.curve, x) });
   if (part.curve) return (x) => { const c = part.curve, o = bendPoint(c, 0, 0, x), a = rollTurn(c, x), s = Math.sin(a), k = Math.cos(a), weak = c.axis === 'weak';
     // rolled about v (weak): x toward ∓u; about u (strong): x toward ∓v
     const ex = weak ? [k, s, 0] : [k, 0, -s], eu = weak ? [-s, k, 0] : U, ev = weak ? V : cross(ex, eu);
@@ -108,7 +109,8 @@ function foldLoop(B, t, L) {
  * cone, a fillet a torus. The facets are only where the corners are: step-brep.js puts the true surfaces back.
  */
 function rolled(S, part, loops) {
-  const c = part.curve, L = part.length, k = c.rise >= 0 ? 1 : -1, weak = c.axis === 'weak', out = [], a = weak ? V : U;
+  const c = part.curve; if (c.kind) return rolledFlat(S, part, loops);
+  const L = part.length, k = c.rise >= 0 ? 1 : -1, weak = c.axis === 'weak', out = [], a = weak ? V : U;
   const place = (w) => (weak ? [c.x0, -(c.R - Math.abs(c.rise)) * k, w] : [c.x0, w, -(c.R - Math.abs(c.rise)) * k]);   // on the axis, at w along it
   const rad = (q) => c.R + k * (weak ? q[0] : q[1]), along = (q) => (weak ? q[1] : q[0]);
   const a0 = Math.asin(Math.max(-1, Math.min(1, -c.x0 / c.R))), a1 = Math.asin(Math.max(-1, Math.min(1, (L - c.x0) / c.R))), n = Math.min(400, Math.max(2, Math.ceil((a1 - a0) / (2 * Math.acos(1 - 0.25 / (Math.abs(c.R) + part.profile.depth))))));
@@ -135,6 +137,18 @@ function rolled(S, part, loops) {
     if (part.endCuts?.[near0 ? 'start' : 'end']) flat(S, v, out);
     else { const x = near0 ? 0 : L, A = axes(part)(x), m = mul(A.ex, near0 ? -1 : 1); out.push({ v, ...S.plane(m, A.o[0] * m[0] + A.o[1] * m[1] + A.o[2] * m[2]), n: m, d: A.o[0] * m[0] + A.o[1] * m[1] + A.o[2] * m[2] }); }
   }
+  return out;
+}
+
+/** A member of several runs or a helix: its section carried along the line in pieces of plane faces, within 0.25 mm of the bends. */
+function rolledFlat(S, part, loops) {
+  const c = part.curve, L = part.length, out = [], fine = stations(c, 0, L), pt = (x, [u, v]) => { const [U2, V2, X2] = bendPoint(c, u, v, part.endCuts ? onCut(part, x, u, v) : x); return [X2, U2, V2]; };
+  const xs = fine.flatMap((x, i) => (i && part.curve.kind && fine.length < 200 ? [(fine[i - 1] + x) / 2, x] : [x]));
+  for (const [i, l] of loops.entries()) {
+    const w = walk(l), ring = ((areaOf(w) > 0) === (i === 0) ? w : walk(back(l))).map((q) => q.p);
+    for (let j = 0; j + 1 < xs.length; j++) for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; flat(S, [pt(xs[j], p), pt(xs[j], q), pt(xs[j + 1], q), pt(xs[j + 1], p)], out); }
+  }
+  for (const f of prism(new Surfaces(), loops, { O: [0, 0, 0], X: U, Y: V, Z: X }, 0, 1)) for (const e of [0, 1]) if (f.v.every((q) => q[0] === e)) flat(S, f.v.map((q) => pt(e ? L : 0, [q[1], q[2]])), out);
   return out;
 }
 

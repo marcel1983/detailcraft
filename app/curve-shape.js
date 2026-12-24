@@ -12,7 +12,7 @@
  *   stretch(curve, chord, a, b) → the curve of the stretch from a to b along the line (null: straight); an arc of curve.js gives one again
  *   turnedOver(curve, S, { swap, flip }) → seen on another section: S [[a, b], [c, d]] takes a direction (u, v) of the old one to the new; swap: started
  *                                from its other end; flip: a mirror image (a helix climbs the other way round)
- *   placeAt(curve, P, T, V, chord) → { start, end, rotation } of the member whose line starts at P going T, its section's v along V there
+ *   placeAt(curve, P, T, V, chord, from) → { start, end, rotation } of the member whose line is at P going T, its section's v along V, at the distance from (0) along it
  *   lineOfMember(m)            → { L, F, at(s), nearest(p), bounds(w, d) } in the world, for any member (a straight one is a line of one run), or null when it has no length
  */
 import { lineOf, at, nearest, reach, overlaps } from './curve-line.js';
@@ -178,10 +178,10 @@ export function rotationTo(start, end, want) {
   const f = frame(start, end, 0), a = Math.atan2(-dot(want, f.u), dot(want, f.v)) / D2R;
   return tidy(((tidy(a) % 360) + 360) % 360) % 360;
 }
-export function placeAt(c, P, T, V, chord = 0) {
-  const L = lineOf(c, chord), q = at(L, 0), U = [V[1] * T[2] - V[2] * T[1], V[2] * T[0] - V[0] * T[2], V[0] * T[1] - V[1] * T[0]];   // u = v × x
+export function placeAt(c, P, T, V, chord = 0, from = 0) {
+  const L = lineOf(c, chord), q = at(L, from), U = [V[1] * T[2] - V[2] * T[1], V[2] * T[0] - V[0] * T[2], V[0] * T[1] - V[1] * T[0]];   // u = v × x
   const way = (i) => add(add(mul(T, q.t[i]), mul(U, q.u[i])), mul(V, q.v[i]));   // where the chord's axis i went
-  const start = P.map(tidy), end = add(P, mul(way(0), L.chord)).map(tidy);
+  const O = from ? sub(P, add(add(mul(way(0), q.p[0]), mul(way(1), q.p[1])), mul(way(2), q.p[2]))) : P, start = O.map(tidy), end = add(O, mul(way(0), L.chord)).map(tidy);
   return { start, end, rotation: rotationTo(start, end, way(2)) };
 }
 /** World points and directions of a line in the chord's axes. */

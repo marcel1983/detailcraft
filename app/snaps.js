@@ -16,7 +16,8 @@
  */
 import { add, sub, mul, dot, len, toWorld } from './geom.js';
 import { worldLoops } from './plate.js';
-import { rolledPoint } from './curve.js';
+import { rolledPoint, stations } from './curve.js';
+import { lineOfMember } from './curve-shape.js';
 import { onPlane } from './work-plane.js';
 import { shellCenter, shellLines } from './shell-part.js';   // a plate rolled, conical or twisted
 import { worldMesh } from './shell-mesh.js';
@@ -28,6 +29,7 @@ const RANK = { along: 0, grid: 0, end: 1, cross: 2, perp: 3, mid: 3, corner: 5 }
 /** The corners of a part's steel along its two ends, and its edges, as [a, b] in the world. Nothing for a round, rolled or bent one. */
 function edgesOf(part) {
   if (part.shell) return shellLines(part).filter((l) => /^[01]/.test(l.tag)).map((l) => [l.line[0], l.line[l.line.length - 1]].map(([x, u, v]) => toWorld(part.shellFrame, x, u, v)));   // the straight edges at its seams
+  if (part.curve?.kind && part.profile.kind !== 'CHS') { const w = part.profile.width / 2, d = part.profile.depth / 2, c = [[-w, -d], [w, -d], [w, d], [-w, d]]; return [0, part.length].flatMap((x) => { const q = c.map(([u, v]) => rolledPoint(part, x, u, v)); return q.map((a, i) => [a, q[(i + 1) % 4]]); }); }   // the outlines of its two ends
   if (part.curve || part.bends || part.profile.kind === 'CHS') return [];
   const f = part.frame, vo = part.voff || 0, w = part.profile.width / 2, d = part.profile.depth / 2;
   if (part.outline) {
@@ -51,11 +53,14 @@ export function sourcesOf(state, built, { hidden = new Set() } = {}) {
     const m = p.member && drawn.get(p.member); if (!m) continue;
     drawn.delete(m.id);
     if (m.type === 'plate' && m.attach) continue;
+    if (m.curve?.kind) { const W = lineOfMember(m), xs = stations({ ...m.curve, a: 0, dev: W.dev }, 0, W.dev); lines.push({ id: m.id, a: m.start, b: m.end, mid: W.at(W.dev / 2).p, bent: true, pts: xs.map((s) => W.at(s).p), W }); continue; }
     lines.push({ id: m.id, a: m.start, b: m.end, mid: p.curve ? rolledPoint(p, p.length / 2, 0, 0) : mul(add(m.start, m.end), 0.5), bent: !!p.curve });
   }
   return { lines, solids };
 }
 
+/** How far along a rolled member's line the pointer is, on the piece `l` of it (sourcesOf pts). */
+const spotOn = (l) => cut(l.W.nearest(add(l.a, mul(sub(l.b, l.a), l.k))).s, 0, l.W.dev);
 const cut = (v, a, b) => Math.max(a, Math.min(b, v));
 /** Where the pointer is along a line on the screen: { d: px from it, k: 0 to 1 }. */
 function beside(A, B, x, y) { const dx = B.x - A.x, dy = B.y - A.y, l = dx * dx + dy * dy, k = l > 1e-9 ? cut(((x - A.x) * dx + (y - A.y) * dy) / l, 0, 1) : 0; return { d: Math.hypot(A.x + dx * k - x, A.y + dy * k - y), k }; }
@@ -90,21 +95,26 @@ export function catchPoint(src, { x, y, project, pxPerMm, radius = 18, on = {}, 
     if (is('end')) { offer('end', l.a, { id: l.id }); offer('end', l.b, { id: l.id }); }
     if (is('mid')) offer('mid', l.mid, { id: l.id });
     if (!l.bent) look(l.a, l.b, { id: l.id });
+    else if (l.W) {   // rolled to several runs or a helix: the piece of its line that is nearest to the pointer; the place itself is worked out on the line
+      const near = []; for (let i = 1; i < l.pts.length; i++) look(l.pts[i - 1], l.pts[i], { id: l.id, W: l.W }, near);
+      if (near.length) under.push(near.reduce((m, q) => (q.d < m.d ? q : m)));
+    }
   }
   for (const l of lines) look(l.a, l.b, { key: l.key });
   under.sort((p, q) => p.d - q.d); under.length = Math.min(under.length, NEAR);
   // on the plane a line is where it falls on it
   const flat = plane ? under.map((l) => ({ ...l, a: onPlane(plane, l.a), b: onPlane(plane, l.b) })) : under, runs = flat.map((l) => len(sub(l.b, l.a)) > 1);
-  if (along > 0) for (const l of under) if (l.id) { const L = len(sub(l.b, l.a)); if (along <= L) { const far = l.k > 0.5, p = add(far ? l.b : l.a, mul(sub(far ? l.a : l.b, far ? l.b : l.a), along / L)), q = put(p), off = plane ? len(sub(p, q)) : 0; if (seen(p)) found.push({ score: l.d - radius, d: l.d, kind: 'along', p: q, id: l.id, ...(off > 0.5 ? { off } : {}) }); } }
+  if (along > 0) for (const l of under) if (l.id) { const L = l.W ? l.W.dev : len(sub(l.b, l.a)); if (along <= L) { const far = l.W ? spotOn(l) > L / 2 : l.k > 0.5, p = l.W ? l.W.at(far ? L - along : along).p : add(far ? l.b : l.a, mul(sub(far ? l.a : l.b, far ? l.b : l.a), along / L)), q = put(p), off = plane ? len(sub(p, q)) : 0; if (seen(p)) found.push({ score: l.d - radius, d: l.d, kind: 'along', p: q, id: l.id, ...(off > 0.5 ? { off } : {}) }); } }
   if (is('cross')) {
     for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) {
       if (!runs[i] || !runs[j] || (flat[i].key && flat[j].key)) continue;   // two grid lines: that is a crossing of the grid
-      const p = meet(flat[i].a, flat[i].b, flat[j].a, flat[j].b); if (p) offer('cross', p, { of: [flat[i].id || flat[i].key, flat[j].id || flat[j].key] });
+      const p = meet(flat[i].a, flat[i].b, flat[j].a, flat[j].b), W = !plane && (flat[i].W || flat[j].W); if (p) offer('cross', W ? W.at(W.nearest(p).s).p : p, { of: [flat[i].id || flat[i].key, flat[j].id || flat[j].key] });
     }
     if (plane) for (const l of under) if (l.id) { const a = dot(sub(l.a, plane.o), plane.n), b = dot(sub(l.b, plane.o), plane.n); if (a * b < 0) offer('cross', add(l.a, mul(sub(l.b, l.a), a / (a - b))), { id: l.id, through: true }); }
   }
   if (is('perp') && base) flat.forEach((l, i) => {
     if (!runs[i]) return;
+    if (l.W) { const s = l.W.nearest(base).s; if (s >= 0 && s <= l.W.dev && len(sub(l.W.at(s).p, base)) > 1) offer('perp', l.W.at(s).p, { id: l.id }); return; }
     const d = sub(l.b, l.a), k = dot(sub(base, l.a), d) / dot(d, d), p = add(l.a, mul(d, k));
     if (k >= 0 && k <= 1 && len(sub(p, base)) > 1) offer('perp', p, { id: l.id });
   });
@@ -122,7 +132,8 @@ export function catchPoint(src, { x, y, project, pxPerMm, radius = 18, on = {}, 
   if (hit) { const { score, d, node, ...rest } = hit; return node ? { ...node, ...rest, p: rest.p } : rest; }
   // no point: a place on a line, where the pointer is, in steps from the nearer end
   const evened = (l) => { const L = len(sub(l.b, l.a)); if (!(step > 0) || L < step) return l.k; const d = Math.round(Math.min(l.k, 1 - l.k) * L / step) * step / L; return l.k > 0.5 ? 1 - d : d; };
-  const spot = (kind, l) => { const p = add(l.a, mul(sub(l.b, l.a), evened(l))); if (!seen(p)) return; const q = put(p), off = plane ? len(sub(p, q)) : 0; found.push({ score: l.d + (kind === 'edge' ? 2 : 0), kind, p: q, ...(l.id ? { id: l.id } : { of: [l.key] }), ...(off > 0.5 ? { off } : {}) }); };
+  const onW = (l) => { const s = spotOn(l), D = l.W.dev, d = step > 0 && D >= step ? Math.round(Math.min(s, D - s) / step) * step : Math.min(s, D - s); return l.W.at(s > D / 2 ? D - d : d).p; };   // in steps along the line itself
+  const spot = (kind, l) => { const p = l.W ? onW(l) : add(l.a, mul(sub(l.b, l.a), evened(l))); if (!seen(p)) return; const q = put(p), off = plane ? len(sub(p, q)) : 0; found.push({ score: l.d + (kind === 'edge' ? 2 : 0), kind, p: q, ...(l.id ? { id: l.id } : { of: [l.key] }), ...(off > 0.5 ? { off } : {}) }); };
   if (is('line')) for (const l of under) if (l.d <= radius * 0.6) spot('line', l);
   if (is('edge')) for (const l of edges) spot('edge', l);
   const at = best(found); if (!at) return null;

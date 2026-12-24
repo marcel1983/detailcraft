@@ -39,7 +39,7 @@ import { cleanScheme, PART_PREFIX, ASM_PREFIX } from './numbering.js';
 import { ruleSet } from './mark-rules.js';
 import { markByRules } from './marks-by-rule.js';
 import { tubeForm } from './tube-form.js';
-import { straight, arcBetween } from './curve.js';
+import { straight, arcBetween, runsOf, dirAt } from './curve.js';
 import { isPartCut, slotsOf, turnPartCut, cutForm } from './part-cuts.js';   // slots in tubes
 import { formed, turnAt } from './bend.js';   // a plate bent on a press brake
 import { shellForm } from './shell-part.js';   // a plate rolled, conical or twisted
@@ -94,7 +94,8 @@ function turnPoint(p, v, L) {
 }
 /** A rolled part's bend seen after turning it over: its axis, radius and developed length, and the side the arc goes to (curve.js: + is toward +v, or +u about the weak axis). */
 function turnRoll(p, v, tol) {
-  const [, fu, fv] = FLIPS[v], c = p.curve;
+  const [rev, fu, fv] = FLIPS[v], c = p.curve;
+  if (c.kind) { const l = runsOf(p).map((q) => [r(q.b - q.a, tol), ...(q.R ? [q.axis, r(q.R, tol), q.side * ((q.axis === 'weak' ? fu : fv) ? -1 : 1), ...(q.twist ? [r(q.twist * p.length * 180 / Math.PI, 0.1)] : [])] : [])]); return rev ? l.reverse() : l; }   // the twist's way is the same however it is turned: the left hand and the right are two pieces
   return [c.axis, r(c.R, tol), r(c.dev, tol), (c.rise < 0) !== (c.axis === 'weak' ? fu : fv) ? -1 : 1];
 }
 
@@ -110,7 +111,7 @@ function turnCamber(p, v) {
 }
 
 /** A place x along a rolled part's chord, along its center line; past its ends as far past them (the arc has nothing there to measure on). */
-const alongRolled = (p, x) => (x <= 0 ? x : x >= p.length ? x - p.length + p.curve.dev : arcBetween(p.curve, 0, x));
+const alongRolled = (p, x) => (p.curve.kind ? x : x <= 0 ? x : x >= p.length ? x - p.length + p.curve.dev : arcBetween(p.curve, 0, x));
 
 /** Where a welded-on part sits: the middle of its line, or a shaped plate's centroid. */
 function centerOf(p) {
@@ -175,7 +176,7 @@ function partSig(p, v, tol) {
   const holes = q.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol)), ...coneForm(h)]).sort(cmpArr);
   const slots = slotsOf(q).map((c) => { const [rev, fu, fv] = FLIPS[v]; return cutForm(turnPartCut(c, { L, rev, fu, fv }), (n, step = tol) => r(n, step)); }).sort(cmpArr);
   const cuts = q.cuts.filter((c) => !isPartCut(c)).map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
-  const ends = endTrims(q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
+  const ends = endTrims(p.curve?.kind ? p : q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
   return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(p.protect ? [{ pz: zoneForm(p, v, tol) }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p)]);
 }
 /** A piece that is painted or galvanized is not a bare one (a member's `finish`); nothing where none is said (older marks unchanged). */
@@ -311,7 +312,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
     if (had && had.tol === tol) return had.best;
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.protect ? [{ pz: p.protect }] : []), ...(p.outline ? [p.outline] : []), ...(p.shell ? [{ shell: p.shell.rec, h: p.shell.H }] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.protect ? [{ pz: p.protect }] : []), ...(p.outline ? [p.outline] : []), ...(p.shell ? [{ shell: p.shell.rec, h: p.shell.H }] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve?.kind ? [{ roll: p.curve }] : p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;
@@ -355,8 +356,8 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     for (const turn of turns) {
       const o = turn({ x: 0, u: 0, v: 0 }), spots = new Map([[p.id, 'main']]);
       const at = subs.map((s, i) => {
-        const F = lies[i], c = toLocal(M, centerOf(s), p.voff), tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c);
-        const dir = (d) => { const w = [0, 1, 2].map((k) => F.x[k] * d[0] + F.u[k] * d[1] + F.v[k] * d[2]), q = turn({ x: dot(w, M.x), u: dot(w, M.u), v: dot(w, M.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
+        const F = lies[i], c = toLocal(M, centerOf(s), p.voff), W = p.curve?.kind ? dirAt(p, c.x) : M, tp = turn(p.curve ? { ...c, x: alongRolled(p, c.x) } : c);
+        const dir = (d) => { const w = [0, 1, 2].map((k) => F.x[k] * d[0] + F.u[k] * d[1] + F.v[k] * d[2]), q = turn({ x: dot(w, W.x), u: dot(w, W.u), v: dot(w, W.v) }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
         const spot = [name(s.id), r(tp.x, tol), r(tp.u, tol), r(tp.v, tol), poseOf(s, tol, formOfPart(s), dir)];
         const up = upOfTube(s);
         if (up) spot.push(dir(up).map((n) => r(n, 0.01)).join());

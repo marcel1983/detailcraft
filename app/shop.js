@@ -410,7 +410,22 @@ function drawPart(part0, info) {
 export const partLook = (part, across) => ({ o: toWorld(part.frame, 0, 0, 0, part.voff), R: mul(part.frame.x, 1), U: mul(part.frame[across], 1), space: 'part', ids: [part.id], part: (id) => (id === part.id ? part : null) });
 /** What the shop needs to roll a part (curve.js rollData): the radius and the axis, which side of the elevation is the outside of the bend, then the chord and rise it is checked by. */
 export function rollNotes(r) {
+  if (r.kind) return curvedNotes(r);
   return [t('shopdwg.roll', { r: fmtLen(r.R), axis: t('shopdwg.roll.' + r.axis) }), t('shopdwg.roll.' + r.axis + (r.side < 0 ? '.minus' : '.plus')), t('shopdwg.roll.check', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) })];
+}
+
+/** The same of several runs, each by its place along the bar as cut; and of a helix, by its figures in plan and the bend and twist they come to. */
+function curvedNotes(r) {
+  const deg = (v) => String(Math.round(v * 100) / 100), face = (q) => t('shopdwg.roll.' + q.axis + (q.side < 0 ? '.minus' : '.plus')), H = r.helix, out = [];
+  if (H) out.push(t('shopdwg.roll.helix', { r: fmtLen(H.R), turn: deg(Math.abs(H.turn)), h: fmtLen(Math.abs(H.H)), way: t(H.turn > 0 ? 'curve.way.ccw' : 'curve.way.cw'), climb: deg(H.climb) }), t('shopdwg.roll.helix-bend', { r: fmtLen(r.runs[0].R), axis: t('shopdwg.roll.' + r.axis), twist: deg(Math.abs(H.twist)), hand: t(H.right ? 'curve.hand.right' : 'curve.hand.left') }), face(r));
+  else {
+    out.push(t('shopdwg.roll.runs', { n: r.runs.length }));
+    r.runs.forEach((q, i) => out.push(t(q.R ? 'shopdwg.roll.run-arc' : 'shopdwg.roll.run-line', { i: i + 1, from: fmtLen(q.a), to: fmtLen(q.b), r: q.R ? fmtLen(q.R) : '', a: deg(q.angle * 180 / Math.PI), axis: q.R ? t('shopdwg.roll.' + q.axis) : '' }) + (q.R ? ' ' + face(q) : '')));
+  }
+  out.push(t('shopdwg.roll.ends', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) }));
+  if (r.trim) out.push(t('shopdwg.roll.trim', { ends: r.trim.map((e) => t('app.word.' + e)).join(', ') }));
+  if (H) out.push(t('curve.said.confirm'));
+  return out;
 }
 
 /** A bent plate's bends (bend.js layout): where, which way and how far, and the inside radius; seen as drawn, from the face shown. */

@@ -44,7 +44,7 @@ import { drillDoublers, weldsHeld, partsMeet } from './conn-meet.js';   // joint
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve, dirAt } from './curve.js';   // a member rolled to an arc
-import { isCurved, tangentDrafts, curvedCut, partFrame } from './curve-build.js';   // … to several runs, or a helix
+import { isCurved, tangentDrafts, bentJoint, curvedCut, partFrame } from './curve-build.js';   // … to several runs, or a helix
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
 import { sharedAll } from './erect-share.js';
 import { ownsOf } from './own-state.js';   // connections of the user's
@@ -210,7 +210,7 @@ export function build(state, opts = {}) {
       ck = c.id + '#' + cv + '#' + membersOf(c).map((id) => cache.mver.get(id) ?? '-').join(',') + (kindHas(c, 'byOwn') ? '#' + (over.get(c.extra?.own) ?? '-') : '');
       r = cache.conns.get(ck);
     }
-    if (!r) r = generate(c, drafts.curved ? tangentDrafts(state, c, drafts) : drafts, state.connections, state.profiles, connCode(state, c), owns);
+    if (!r) { const seenAs = drafts.curved ? tangentDrafts(state, c, drafts) : drafts; r = generate(c, seenAs, state.connections, state.profiles, connCode(state, c), owns); if (seenAs !== drafts) r = bentJoint(r, seenAs); }
     if (ck) { seen.set(ck, r); if (!cache.rsn.has(r)) cache.rsn.set(r, ++cache.n); }
     for (const text of r.problems || []) problems.push({ ref: c.id, text, hard: !r.plates });
     for (const text of r.asides || []) problems.push({ ref: c.id, text, aside: true });   // true, and for somebody else: a member's own design

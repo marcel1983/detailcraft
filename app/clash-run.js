@@ -60,7 +60,7 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
     const rule = list[k], A = group(rule.a), B = group(rule.b), row = { rule: rule.id, a: A.at.length, b: B.at.length, near: 0, found: 0 }; checked.push(row); yield { done: k, all: list.length, rule: rule.id }; if (!A.at.length || !B.at.length) { row.why = 'empty'; continue; }
     const start = items.length, sides = [rule.a, rule.b], steely = (g) => g === 'steel' || STEEL.has(g), legacy = rule.kind === 'touch' && oursOnly(rule.a) && oursOnly(rule.b) && ((sides.every(steely)) || (sides.some(steely) && sides.includes('footings')) ? 'steel' : sides.some(steely) && sides.includes('bolts') ? 'bolts' : '');
     if (legacy) {
-      { const n = built.parts.filter((p) => p.curve || p.bends).length; if (n) note('curved', { n }); }
+      { const n = built.parts.filter((p) => (p.curve && !p.curve.kind) || p.bends).length; if (n) note('curved', { n }); }
       const L = before(rule.gap)[legacy]; row.near = L.length;
       for (const c of L) { const a = legacy === 'bolts' ? boltPieces.get(built.bolts[c.bolt]) : byPart.get(c.aPart), b = byPart.get(c.bPart); if (!a || !b || !inGroups(rule, a, b) || had.get(pairKey(a, b)) === 'twice') continue; put(rule, a, b, { d: -c.depth, at: c.at, own: c.own }); }
       row.found = items.length - start; continue;

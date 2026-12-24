@@ -34,6 +34,7 @@ import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
 import { membersOf, kindHas } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { pointInRing } from './geom2d.js';   // shared helpers (0.11 PERF.74)
+import { rolledClash } from './curve-clash.js';   // a member rolled to several runs or a helix
 import { shellClash } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 
@@ -47,6 +48,10 @@ export function solids(state, built, phases) {
     const c = add(p.frame.o, add(mul(p.frame.x, p.length / 2), mul(p.frame.v, p.voff)));
     if (p.shell) {   // shell.js: its pieces between two rulings, all with the part's id
       for (const q of shellClash(p)) out.push({ ref: { kind: 'member', id: p.member }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: null, member: p.member, stair: null, plant: null, ...q });
+      continue;
+    }
+    if (p.curve?.kind) {   // likewise: straight pieces that follow its line
+      for (const q of rolledClash(p)) out.push({ ref: { kind: 'member', id: p.member }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: null, member: p.member, stair: null, plant: null, ...q });
       continue;
     }
     if (p.outline) {   // FX.852: a shaped plate as a prism of its outline through its thickness: (u, v, x) → (x, u, v) stays right-handed

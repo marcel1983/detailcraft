@@ -15,7 +15,7 @@
  *       own x, u, v (a rolled one as cut, before rolling). pts: its trace in the elevation, [x, v]; plan: on a flange, [x, u]; c: the trace's middle, [x, u, v]
  */
 import { toLocal, endX, dot } from './geom.js';
-import { straight } from './curve.js';
+import { straight, dirAt } from './curve.js';
 import { partSolid } from './solidview.js';
 import { worldLoops } from './plate.js';
 import { weldForm, turnsOnto } from './marks.js';
@@ -77,7 +77,7 @@ const TOL = 2;   // mm: a gap left for the weld
 
 export function weldSpotOn(part, other, w = {}) {
   const c = part.curve, bar = straight(part), L = bar.length, P = part.profile, h2 = P.depth / 2, w2 = P.width / 2;
-  const at = (q) => { const l = toLocal(part.frame, q, part.voff || 0); return c && !part.rolled ? unrolled(c, l) : [l.x, l.u, l.v]; };
+  const at = (q) => { const l = toLocal(part.frame, q, part.voff || 0); return c && !c.kind && !part.rolled ? unrolled(c, l) : [l.x, l.u, l.v]; };
   if (w.hand) { const { hand, ...rest } = w, s = weldSpotOn(part, other, rest), q = at(handTip(w)); return s && { ...s, c: q, tip: [q[0], q[2]], ...(s.plan ? { planTip: [q[0], q[1]] } : {}) }; }   // its own place, not the middle of the other part
   const edges = partSolid(other).edges.map((e) => [at(e.a), at(e.b)]), all = edges.flat();
   if (!all.length) return null;
@@ -90,7 +90,7 @@ export function weldSpotOn(part, other, w = {}) {
     const cut = hull(on.map((q) => keep.map((k) => q[k])));
     return cut.length > 2 ? cut : hull(all.map((q) => keep.map((k) => q[k])));
   };
-  const flat = (axis) => other.profile.kind === 'PL' && !other.bends && Math.abs(dot(other.frame.v, part.frame[axis])) > 0.99, mid = (l, i) => { const r = range(l, i); return (r[0] + r[1]) / 2; };
+  const lie = c?.kind ? dirAt(part, toLocal(part.frame, toWorld(other.frame, other.length / 2, 0, 0, other.voff || 0), part.voff || 0).x) : part.frame, flat = (axis) => other.profile.kind === 'PL' && !other.bends && Math.abs(dot(other.frame.v, lie[axis])) > 0.99, mid = (l, i) => { const r = range(l, i); return (r[0] + r[1]) / 2; };
   if (end) {
     const pts = foot(0, null, [0, 2], false), v = w.zone ? w.zone * Math.min(h2, w.zone > 0 ? V[1] : -V[0]) : w.zone === 0 ? 0 : Math.min(V[1], h2);
     return { on: 'end', end, side: '', pts, c: [end < 0 ? 0 : L, (Math.max(U[0], -w2) + Math.min(U[1], w2)) / 2, (Math.max(V[0], -h2) + Math.min(V[1], h2)) / 2], tip: [endX(bar, end < 0 ? 'start' : 'end', 0, v), v] };

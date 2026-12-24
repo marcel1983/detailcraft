@@ -32,6 +32,7 @@ import { build } from './build.js';
 import { add, sub, mul, dot, cross, norm, len, dist, toLocal, toWorld, cutFace } from './geom.js';
 import { pointInRing } from './geom2d.js';
 import { slotDir } from './slot.js';
+import { dirAt } from './curve.js';
 
 const END = 600;   // mm: what happens this near a member's end is about its end (at most a quarter of its length)
 const MOST = 300;  // mm: an end cut back by more than this is another design, not a clash settled
@@ -42,6 +43,7 @@ const endZone = (p) => Math.min(END, p.length / 4);
 /** The line of every hole of a part, in the world. */
 function holeLines(p) {
   const d = p.profile.depth;
+  if (p.curve?.kind) return p.holes.map((h) => { const D = dirAt(p, h.x), web = h.face === 'web', v = web || h.face === 'plate' ? 0 : (h.face === 'top' ? 1 : -1) * d / 2, [c, s] = h.slot ? slotDir(h) : [0, 0]; return { d: h.d, side: Math.sign(v), ...(h.slot ? { half: h.slot.run / 2, along: add(mul(D.x, c), mul(web ? D.v : D.u, s)) } : {}), c: toWorld(p.frame, h.x, web ? 0 : h.y, web ? h.y : v, p.voff), n: web ? D.u : D.v }; });
   const f = p.frame;
   return p.holes.map((h) => ({ d: h.d, side: p.curve ? 0 : h.face === 'top' ? 1 : h.face === 'bottom' ? -1 : 0, ...(h.slot ? (([c, s]) => ({ half: h.slot.run / 2, along: add(mul(f.x, c), mul(h.face === 'web' ? f.v : f.u, s)) }))(slotDir(h)) : {}), ...(h.face === 'plate' ? { c: toWorld(p.frame, h.x, h.y, 0, p.voff), n: p.frame.v } : h.face === 'web' ? { c: toWorld(p.frame, h.x, 0, h.y, p.voff), n: p.frame.u } : { c: toWorld(p.frame, h.x, h.y, (h.face === 'top' ? 1 : -1) * d / 2, p.voff), n: p.frame.v }) }));
 }

@@ -34,6 +34,8 @@ import { add, sub, mul, dot, len, frame, toWorld, toLocal, endX, voffFor } from 
 import { arcOf, inPolygon, outlineOf, rectOutline, tessellate } from './plate.js';
 import { followPreps } from './prep-follow.js';
 import { getProfile } from './profiles.js';
+import { lineOfMember } from './curve-shape.js';
+import { partFrame } from './curve-build.js';   // a member rolled to runs or a helix
 import { shellGap, shellLines, otherFace, closesOnItself } from './shell-part.js';   // a plate rolled, conical or twisted
 import { shellOf } from './shell.js';
 import { slotsOf, slotEdges, slotDepth } from './part-cuts.js';   // slots in tubes
@@ -415,6 +417,7 @@ export function followWeld(at, was, now, profiles) {
 /** A member's part as its line gives it, without what connections cut back: enough to find a weld's place on it. */
 export function bare(m, profiles) {
   const profile = getProfile(m.profile, profiles), f = frame(m.start, m.end, m.rotation);
+  if (profile && m.curve?.kind) { const dev = lineOfMember(m).dev; return { id: m.id, member: m.id, profile, voff: voffFor(m.position, profile.depth), length: dev, ...partFrame({ m, frame: f }, 0, dev, m.start) }; }
   return profile && { id: m.id, member: m.id, profile, frame: f, voff: voffFor(m.position, profile.depth), length: f.len, ...(m.outline ? { outline: m.outline } : {}), ...(m.curve ? { curve: m.curve } : {}), ...(m.bends ? { bends: { list: m.bends } } : {}), ...(m.shell ? { shell: shellOf(m.shell, f.len, profile.t), shellFrame: f } : {}) };
 }
 /** The line of a stored weld in the model, or null when it has no place now. byId: the parts of a build, as far as they are there. */

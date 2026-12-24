@@ -12,7 +12,7 @@
  *           (what is welded on is compared in those coordinates, marks.js)
  * Round the tube, an angle is counted from the section's +u toward its +v.
  */
-import { arcBetween } from './curve.js';
+import { arcBetween, runsOf } from './curve.js';
 import { slotsOf, shapeOfCut } from './part-cuts.js';
 
 const R2D = 180 / Math.PI, D2R = Math.PI / 180;
@@ -43,7 +43,9 @@ function features(p, tol) {
     const s = shapeOfCut(c, p), one = s.sides.length === 1, k = one ? s.sides[0] : 1, deg = Math.atan2(k * s.r[1], k * s.r[0]) * R2D, y = s.y * k * Math.sign(s.r[0] * s.q[1] - s.r[1] * s.q[0]), x = s.open ? 0 : (s.x0 + s.x1) / 2;
     out.push({ deg, half: !one, text: (a, rev, over) => ['slot', one ? 1 : 2, a, s.open ? (rev ? other(s.open) : s.open) : len(rev ? L - x : x), len(rev !== !!over ? -y : y), len(s.x1 - s.x0), near(s.width, 0.1), s.round ? 1 : 0] });
   }
-  if (p.curve) out.push({ deg: (p.curve.axis === 'weak' ? 0 : 90) + (p.curve.rise < 0 ? 180 : 0), half: false, text: (a) => ['roll', a, len(p.curve.R), len(p.curve.dev)] });
+  if (p.curve?.kind) {   // each bend: which way its outside is, where it starts and ends along the tube, and the twist's way (a helix of a tube has a hand too)
+    for (const q of runsOf(p)) if (q.R) out.push({ deg: (q.axis === 'weak' ? 0 : 90) + (q.side < 0 ? 180 : 0), half: false, text: (a, rev) => ['roll', a, len(q.R), len(rev ? dev - q.b : q.a), len(q.b - q.a), ...(q.twist ? [near(q.twist * dev * R2D, 0.1)] : [])] });
+  } else if (p.curve) out.push({ deg: (p.curve.axis === 'weak' ? 0 : 90) + (p.curve.rise < 0 ? 180 : 0), half: false, text: (a) => ['roll', a, len(p.curve.R), len(p.curve.dev)] });
   return out;
 }
 

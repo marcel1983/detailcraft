@@ -7,6 +7,7 @@
  *   tangentDrafts(state, c, drafts)  → the drafts for connection c (the same Map when none of them is curved)
  *   endFrame(m, end)                 → { o, x, u, v } at an end: o the end point, x the way the member runs (start to end). With m.curve.chordCut there, square
  *                                      to the line between the ends
+ *   bentJoint(result, drafts)        → a generator's result, with a warning where a member bends within the connection
  *   curvedCut(d, asked)              → { a, b, endCuts, told } where the part starts and ends along the line, its cut ends (geom.js endX), and what to say
  *   offTangent(m, end, l)            → how far the piece leaves that straight member within l of the end (mm)
  * The one arc of curve.js is not here: its connections see its chord, as they always have.
@@ -15,6 +16,7 @@ import { lineOf, at, pointOn } from './curve-line.js';
 import { lineOfMember, rotationTo } from './curve-shape.js';
 import { frame, add, mul, sub, dot, norm, cross, len, cutFace } from './geom.js';
 import { kindHas, kindAsk, membersOf } from './conn-kinds.js';
+import { t } from './i18n.js';
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';
 
 export const isCurved = (m) => !!m?.curve?.kind;
@@ -31,7 +33,7 @@ function touching(d, end, s) {
   const W = lineOfMember(d.m), q = end ? endFrame(d.m, end) : (({ p, x, u, v }) => ({ o: p, x, u, v }))(W.at(s)), l = W.dev, x0 = end === 'start' ? 0 : end === 'end' ? l : s;
   const start = add(q.o, mul(q.x, -x0)), stop = add(q.o, mul(q.x, l - x0));
   const { curve, ...m } = d.m;
-  return { ...d, m: { ...m, start: end === 'start' ? d.m.start : start, end: end === 'end' ? d.m.end : stop, rotation: rotationTo(start, stop, q.v), position: 'middle' }, frame: { o: start, x: q.x, u: q.u, v: q.v, len: l }, voff: 0, real: d };
+  return { ...d, m: { ...m, start: end === 'start' ? d.m.start : start, end: end === 'end' ? d.m.end : stop, rotation: rotationTo(start, stop, q.v), position: 'middle' }, frame: { o: start, x: q.x, u: q.u, v: q.v, len: l }, voff: 0, touch: { W, s: x0, o: q.o, x: q.x } };
 }
 /** Where two members' lines come nearest, along the first: its own nearest places to points of the other, closed in on. */
 function meetAt(W, O) {
@@ -60,6 +62,18 @@ export function tangentDrafts(state, c, drafts) {
   return out;
 }
 
+/** What a connection made (build.js generate) on members that bend within it: the same, and said where one leaves the straight line the pieces were made for by more than MUCH. */
+const MUCH = 2;
+export function bentJoint(r, drafts) {
+  const told = [];
+  for (const [id, d] of drafts) {
+    if (!d.touch) continue; const { W, s, o, x } = d.touch;
+    const pts = [...(r.holes || []).filter((h) => h.target === id).map((h) => h.world), ...(r.plates || []).filter((p) => p.attachTo === id && p.start).flatMap((p) => [p.start, p.end])]; let most = 0;
+    for (const p of pts) { const l = dot(sub(p, o), x), at = Math.max(0, Math.min(W.dev, s + l)), q = sub(W.at(at).p, o), k = dot(q, x); most = Math.max(most, Math.sqrt(Math.max(0, dot(q, q) - k * k))); }
+    if (most > MUCH) told.push(t('curve.warn.bent-joint', { name: d.m.name || id, d: String(Math.round(most)) }));
+  }
+  return told.length ? { ...r, problems: [...(r.problems || []), ...told] } : r;
+}
 export function offTangent(m, end, l) {
   const W = lineOfMember(m), E = endFrame(m, end), q = W.at(end === 'start' ? Math.min(l, W.dev) : Math.max(0, W.dev - l)).p, d = sub(q, E.o);
   return Math.sqrt(Math.max(0, dot(d, d) - dot(d, E.x) ** 2));

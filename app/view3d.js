@@ -44,7 +44,7 @@
 import { copeDepthAt, copeSloped } from './cope.js';
 import { slotsOf, shellOf, sideTriangles } from './part-cuts.js';   // slots in tubes
 import { tessellate as tessellateOutline } from './plate.js';
-import { bendPoint, turnAt, stations, onCut } from './curve.js';   // a member rolled to an arc
+import { bendPoint, turnAt, stations, onCut, axesAt } from './curve.js';   // a member rolled to an arc
 import { formed as formedAt, turnAt as foldAt, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -1601,6 +1601,10 @@ function bendGeometry(g, p) {
 /** A hole plug's local matrix on a rolled part: its center on the arc, turned with the section. */
 export function bentLocal(c, center, local) {
   const [u, v, x] = bendPoint(c, ...center);
+  if (c.kind) {   // several runs, a helix: turned about more than one axis
+    const { ex, eu, ev } = axesAt(c, center[2]), M = new THREE.Matrix4().set(eu[1], ev[1], ex[1], 0, eu[2], ev[2], ex[2], 0, eu[0], ev[0], ex[0], 0, 0, 0, 0, 1);
+    return new THREE.Matrix4().makeTranslation(u, v, x).multiply(M).multiply(new THREE.Matrix4().makeTranslation(-center[0], -center[1], -center[2])).multiply(local);
+  }
   const a = turnAt(c, center[2]);
   const turn = c.axis === 'weak' ? new THREE.Matrix4().makeRotationY(a) : new THREE.Matrix4().makeRotationX(a);
   return new THREE.Matrix4().makeTranslation(u, v, x).multiply(turn).multiply(new THREE.Matrix4().makeTranslation(-center[0], -center[1], -center[2])).multiply(local);
