@@ -51,7 +51,7 @@ export function checkCases(state, conn, built, cases, { method = null, version =
   const how = method || conn.design?.method || 'LRFD', D = describe(state, conn, built, { seen });
   if (!cases?.length) cases = kindAsk(conn, 'cases', conn) || [];
   const seis = seismicCheck(state, conn, built, D);   // a prequalified connection's own rows, which need no case
-  if (!cases?.length) { const C = context(D, { method: how }); C.R.open('joint', 'joint', '', 'no-case'); const rows = [...C.R.rows, ...(seis?.rows || [])]; return { method: how, cases: [], worst: null, rows, summary: summary(rows), assume: seis?.assume || [], ...(seis ? { seis: true } : {}) }; }
+  if (!cases?.length) { const C = context(D, { method: how }); C.R.open('joint', 'joint', '', seis ? 'no-case-seis' : 'no-case'); const rows = [...C.R.rows, ...(seis?.rows || [])]; return { method: how, cases: [], worst: null, rows, summary: summary(rows), assume: seis?.assume || [], ...(seis ? { seis: true } : {}) }; }
   const took = cases.filter((c) => c.src), old = took.length > 0 && ((h) => took.some((c) => c.src.h !== h))(frameNow(state, version)), other = took.find((c) => c.src.m !== how);
   const all = cases.map((c) => ({ name: c.name || '', ...checkJoint(state, conn, built, c, { method: how, D }) })), rows = [], at = new Map(), assume = new Map();
   { const R = context(D, { method: how }).R; if (old) R.open('forces', 'joint', '', 'forces-old'); if (other) R.open('forces', 'joint', '', 'forces-method', { from: other.src.m, to: how }); rows.push(...R.rows); }

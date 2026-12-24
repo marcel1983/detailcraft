@@ -8705,6 +8705,7 @@
   "aisc.why.not-built": "A part of the connection was not built.",
   "aisc.why.no-force": "There is no force on the connection.",
   "aisc.why.no-case": "There is no load case. Type one, or take the forces of the solved frame.",
+  "aisc.why.no-case-seis": "The rules of the prequalified connection need no load case and are checked. The everyday loads are not: type a case for them, or take the forces of the solved frame.",
   "aisc.why.kind": "This kind of connection is not coded.",
   "aisc.why.problem": "The model has a problem here: {text}",
   "aisc.why.hand-weld": "A weld put in by hand on these parts is not in the check.",

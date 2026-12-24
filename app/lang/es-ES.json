@@ -8607,6 +8607,7 @@
   "aisc.why.not-built": "Una pieza de la unión no se construyó.",
   "aisc.why.no-force": "No hay fuerza en la unión.",
   "aisc.why.no-case": "No hay caso de carga. Escriba uno o tome las fuerzas del pórtico resuelto.",
+  "aisc.why.no-case-seis": "Las reglas de la unión precalificada no necesitan caso de carga y están revisadas. Las cargas normales no: escriba un caso para ellas, o tome las fuerzas del pórtico resuelto.",
   "aisc.why.kind": "Este tipo de unión no está programado.",
   "aisc.why.problem": "El modelo tiene un problema aquí: {text}",
   "aisc.why.hand-weld": "Una soldadura puesta a mano en estas piezas no entra en la comprobación.",

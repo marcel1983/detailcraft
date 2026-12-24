@@ -32,7 +32,7 @@ export function checkSheet(sheet, items, { gap = 0, edge = 0 } = {}) {
   P.forEach((p, i) => {
     const plain = !sheet.out && Math.min(p.b.x0, p.b.y0, sheet.L - p.b.x1, sheet.W - p.b.y1);
     if (sheet.out ? !inPolygon(p.in, rim) || p.o.some((q) => !inPolygon(q, rim) && Math.min(...rim.map((a, k) => pointSeg(q, a, rim[(k + 1) % rim.length]))) > SLIP) : plain < -SLIP) { out.push({ k: 'out', i }); return; }
-    const d = sheet.out ? apart(p.o, rim, edge + 1) : plain; if (d < edge - SLIP) out.push({ k: 'edge', i, d }); for (const g of gone) { if (inPolygon(p.in, g) || inPolygon(g[0], p.o)) { out.push({ k: 'out', i }); break; } const s = apart(p.o, g, edge + 1); if (s < edge - SLIP) { out.push({ k: s <= 0 ? 'out' : 'edge', i, d: s }); break; } }
+    const d = sheet.out ? apart(p.o, rim, edge + 1) : plain; if (d < edge - SLIP) out.push({ k: 'edge', i, d }); for (const g of gone) { const round = p.i.find((l) => inPolygon(g[0], l)); if (inPolygon(p.in, g) || (!round && inPolygon(g[0], p.o))) { out.push({ k: 'out', i }); break; } const s = Math.min(apart(p.o, g, edge + 1), round ? apart(round, g, edge + 1) : Infinity); if (s < edge - SLIP) { out.push({ k: s <= 0 ? 'out' : 'edge', i, d: s }); break; } }
   });
   for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
     const a = P[i], b = P[j]; if (a.b.x0 > b.b.x1 + gap || b.b.x0 > a.b.x1 + gap || a.b.y0 > b.b.y1 + gap || b.b.y0 > a.b.y1 + gap) continue;

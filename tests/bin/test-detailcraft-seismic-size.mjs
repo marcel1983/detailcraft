@@ -47,6 +47,8 @@ for (const [n, beam, col] of [[1, 'W18x50', 'W14x176'], [2, 'W21x62', 'W14x176']
 // 358-22 5.5(2): an intermediate frame's bolted web
 { const J = sized(RBS, { frame: 'imf', more: { slip: 'A' } }); J.set({ wWeb: 0, tp: 12, weld: 5, tabH: 0 }); ok(J.over.includes('preqMin dim-tab-col-weld') && Math.abs(row(J, 'preqMin', 'dim-tab-col-weld').available - 7.5) < 1e-6, 'fillets of 5 on a 12 mm plate: ' + J.over); J.set({ weld: 8 }); ok(row(J, 'preqMin', 'dim-tab-col-weld')?.status === 'ok', '8 mm is enough'); ok(row(J, 'preqCount', 'has-tab-holes')?.status === 'ok', 'round holes');
   J.set({ hole: 24, boltD: 20 }); ok(J.over.includes('preqCount has-tab-holes'), 'oversized holes are not allowed: ' + J.over); }
+// the highest ratio shown is one of a strength or a size, not a "yes, it is there"
+{ const J = sized(RBS, { beam: 'W24x76', col: 'W14x193' }), g = J.r.summary.governing, best = Math.max(...J.r.rows.filter((q) => q.status !== 'not-checked' && q.id !== 'preqCount').map((q) => q.ratio)); ok(g.id !== 'preqCount' && g.ratio === best, 'the governing row: ' + g.id + ' ' + g.ratio); const K = joint({ ...RBS, wWeb: 0 }); ok(K.r.rows.some((q) => q.id === 'preqCount' && q.status === 'fail'), 'something missing is still over'); }
 // the words
 for (const l of ['en', 'es-MX', 'es-ES']) { I18.init({ strings: lang(l) }); ok(/0\.15 S/.test(I18.t('aisc.why.seis-vg')), l + ': the snow factor of 2.4.4'); const J = joint(EP(1), { beam: 'W18x50', slab: true }), T = J.r.rows.map((q) => lsText(q, I18.t) + placeText(q, I18.t) + (q.why ? whyText(q, I18.t) : '')).join('\n'); ok(!/aisc\.|undefined|\{/.test(T), l + ': every text is there'); }
 console.log(`seismic-size: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

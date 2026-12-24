@@ -28,12 +28,16 @@ const areaOf = (s) => Math.abs(loopArea(s.o)) - (s.i || []).reduce((n, l) => n +
 export const sheetArea = (q) => (q.out ? Math.abs(loopArea(q.out)) - (q.open || []).reduce((n, l) => n + Math.abs(loopArea(l)), 0) : q.L * q.W);
 
 export function layOut(job, { progress = () => {}, stop = () => false, now = () => Date.now() } = {}) {
-  const { set, shapes, groups } = job, t0 = now(), end = t0 + 1000 * (set.seconds || 60), sheets = [], left = [], info = []; let slow = false;
+  const { set, shapes, groups } = job, t0 = now(), end = t0 + 1000 * (set.seconds || 60), sheets = [], left = [], info = [], runs = []; let slow = false;
   const share = groups.map((g) => g.parts.reduce((n, p) => n + p.n, 0)), all = share.reduce((a, b) => a + b, 0) || 1;
   groups.forEach((g, gi) => {
     // the time left is shared by the groups still to do, by how many pieces they have
     const rest = share.slice(gi).reduce((a, b) => a + b, 0) || 1, until = now() + Math.max(300, (end - now()) * share[gi] / rest);
-    const r = oneGroup({ shapes, set, ...g }, { budget: EFFORT[set.effort] || EFFORT[2], late: () => now() > until, stop, tell: (part, best) => progress({ part: (share.slice(0, gi).reduce((a, b) => a + b, 0) + share[gi] * part) / all, group: gi, sheets: best }) });
+    const go = (till, tell) => oneGroup({ shapes, set, ...g }, { budget: EFFORT[set.effort] || EFFORT[2], late: () => now() > till, stop, tell }), t1 = now(); runs.push({ r: go(until, (part, best) => progress({ part: (share.slice(0, gi).reduce((a, b) => a + b, 0) + share[gi] * part) / all, group: gi, sheets: best })), go, took: now() - t1 });
+  });
+  // a group whose share of the time was too short is done again with what the others left over, while that is clearly more than it had
+  for (const q of runs) if (q.r.slow && !stop() && end - now() > 1.3 * q.took + 50) q.r = q.go(end, () => {});
+  runs.forEach(({ r }, gi) => {
     slow ||= r.slow; for (const s of r.sheets) sheets.push({ g: gi, ...s }); for (const q of r.left) left.push({ g: gi, ...q }); info.push({ g: gi, ...r.info });
   });
   return { sheets, left, info, slow };
