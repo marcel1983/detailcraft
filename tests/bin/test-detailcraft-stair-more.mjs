@@ -23,6 +23,13 @@ console.log('the stored form');
   eq(clean2({ gen: 2, tread: { t: 'x' } }).error, 'tread.t', 'the field is named'); eq(rec({ dir: -90 }).dir, 270, 'a turn is kept from 0 to 360');
 }
 
+console.log('a landing of flat bars');
+{ // bars on edge butt square at the corners: none reaches into another
+  const G = make({ storeys: [{ rise: 3200 }], land: { beam: 'PL12x250' } }).G, box = (k) => { const p = G.parts.find((q) => q.key === 'l1beam' + k), x = Math.abs(p.end[0] - p.start[0]) > 1; return [0, 1].map((i) => { const a = Math.min(p.start[i], p.end[i]), b = Math.max(p.start[i], p.end[i]), w = (i === 0) === x ? 0 : 6; return [a - w, b + w]; }); };
+  const over = (a, b) => [0, 1].map((i) => Math.min(a[i][1], b[i][1]) - Math.max(a[i][0], b[i][0])); for (const [a, b] of [['N', 'R'], ['N', 'L'], ['F', 'R'], ['F', 'L']]) { const o = over(box(a), box(b)); near(Math.min(...o), 0, 0.01, `beams ${a} and ${b} touch`); }
+  ok(G.parts.filter((p) => /^l1beam/.test(p.key)).every((p) => !p.planes), 'no slanted cut through a bar');
+}
+
 console.log('the shape');
 { // 3000 mm at 178 at most: 17 risers of 176.5
   const { G } = make({ storeys: [{ rise: 3000 }], going: 280, width: 1200, gap: 200, depth: 1300 }); eq(codes(G), [], 'no problem'); eq([G.stats.risers, G.stats.flights, G.stats.landings], [17, 2, 1], '17 risers in 2 flights'); near(G.storeys[0].riser, 3000 / 17, 1e-9, 'all alike');

@@ -5,7 +5,7 @@
  *   makeLanding(kit, G, l, Z)    l = a landing of stair-path.js solve2. Adds the parts, and to l: main (the piece the landing hangs on in the shop), steelTop (the top of its deck),
  *                                beamTop, beamBottom, corners ([{ key 'A'..'D', p: [a, b] }]), hold (how it is held: rec.hold with rec.lands over it), through (its flights' stringers carry it)
  *
- * The frame is a ring of four beams mitered at the corners, the toes of channels inward: N (near, where the stair arrives), F (far), L (v1 side), R (v0 side). Where the
+ * The frame is a ring of four beams mitered at the corners (flat bars butt square), the toes of channels inward: N (near, where the stair arrives), F (far), L (v1 side), R (v0 side). Where the
  * stringers run through (rec.bend 'run'), only the far beam is made, the toes away; between two flights in one line two cross pieces close the frame.
  * Keys: <landing>beamN, F, L, R, stiff<i>, cover<i>, edge<side> (the bars round a concrete pan), post<corner>, post<corner>base, brace<face>1/2, rod<corner>, arm<i>, strut<i>.
  */
@@ -28,12 +28,14 @@ export function makeLanding(kit, G, l, Z) {
   if (through && !line && Z.sd > bd + 0.5) kit.say('run-beam', { land: l.n });
 
   // ---- the frame ----
-  const c = bw / 2, ring = { R: [[c, l.v0 + c], [D - c, l.v0 + c]], F: [[D - c, l.v0 + c], [D - c, l.v1 - c]], L: [[D - c, l.v1 - c], [c, l.v1 - c]], N: [[c, l.v1 - c], [c, l.v0 + c]] }, wayOf = { R: [1, 0], F: [0, 1], L: [-1, 0], N: [0, -1] }, order = ['R', 'F', 'L', 'N'];
+  const c = bw / 2, flat = pb.kind === 'PL', ring = { R: [[c, l.v0 + c], [D - c, l.v0 + c]], F: [[D - c, l.v0 + c], [D - c, l.v1 - c]], L: [[D - c, l.v1 - c], [c, l.v1 - c]], N: [[c, l.v1 - c], [c, l.v0 + c]] }, wayOf = { R: [1, 0], F: [0, 1], L: [-1, 0], N: [0, -1] }, order = ['R', 'F', 'L', 'N'];
+  /** Flat bars on edge meet square, the side ones between the near and the far one: a bar is not cut on a slant through its thickness. */
+  const square = (k) => { const [[u0, v0], [u1, v1]] = ring[k], a = Math.sign(u1 - u0) * c, b = Math.sign(v1 - v0) * c, s = k === 'R' || k === 'L' ? 1 : -1; return [[u0 + a * s, v0 + b * s], [u1 - a * s, v1 - b * s]]; };
   if (!through) {
     l.main = l.id + 'beamN';
     for (const [i, k] of ['N', 'R', 'F', 'L'].entries()) {
-      const [a, b] = ring[k], w = wayOf[k], j = order.indexOf(k), nx = wayOf[order[(j + 1) % 4]], pv = wayOf[order[(j + 3) % 4]];
-      l.beams[k] = kit.beam({ key: l.id + 'beam' + k, group, role: ROLE[k], sec: La.beam, a: at(...a), b: at(...b), za: zb, toes: 'left', planes: { start: kit.plane(dir(-w[0] - pv[0], -w[1] - pv[1]), at(...a), zb), end: kit.plane(dir(w[0] + nx[0], w[1] + nx[1]), at(...b), zb) }, attachTo: i ? l.main : null });
+      const [a, b] = flat ? square(k) : ring[k], w = wayOf[k], j = order.indexOf(k), nx = wayOf[order[(j + 1) % 4]], pv = wayOf[order[(j + 3) % 4]];
+      l.beams[k] = kit.beam({ key: l.id + 'beam' + k, group, role: ROLE[k], sec: La.beam, a: at(...a), b: at(...b), za: zb, toes: 'left', planes: flat ? undefined : { start: kit.plane(dir(-w[0] - pv[0], -w[1] - pv[1]), at(...a), zb), end: kit.plane(dir(w[0] + nx[0], w[1] + nx[1]), at(...b), zb) }, attachTo: i ? l.main : null });
     }
     for (const [a, b] of [['R', 'F'], ['F', 'L'], ['L', 'N'], ['N', 'R']]) kit.weld({ between: [l.beams[a], l.beams[b]], size: filletOf(pb, pb), length: bd + 2 * bw, where: 'landing frame corner' });   // i18n-ignore
   } else if (!line) {
