@@ -11,7 +11,7 @@
  *   withSeismic(c, ctx, made) → what the generator made, with `protect` [{ member, end, len, at }] (at: a point of the column's face) and `dc` on the demand critical welds
  *   zoneFaults(state, built) → [{ ref, text }] what is welded, bolted or drilled in a protected zone and is not the connection's own (AISC 341-22 D1.3)
  *   withoutSeismic(state)   the state as an older build can read it
- *   usesSeismic(c)     does it have a setting of this part: such a model is written as a newer file (model.js VERSION_MOMENT)
+ *   usesSeismic(c)     does it have a setting of this part: such a model is written as a newer file (model.js VERSION_SCOPE)
  */
 import { add, sub, mul, dot, norm, toWorld } from './geom.js';
 import { allParams, extendKind } from './conn-kinds.js';

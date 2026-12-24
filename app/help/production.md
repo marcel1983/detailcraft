@@ -86,4 +86,5 @@ Columns may be in any order, and a table with one row for each stage (mark, stag
 - The stages are not in the IFC or NC files, and do not change a drawing's model reference.
 - In a [TeamWork session](topic:work-live), everybody sees what each one marks.
 - A model with stages, lots or loads is saved in file format 12, which an earlier DetailCraft cannot open. A copy saved with {{ui:Save for 0.10}} goes without them.
+- Plates can be marked as cut by sheet: [Lay plates out on sheets for cutting](topic:plate-nesting#when-a-sheet-is-cut).
 - What goes on each truck: [Load trucks and make shipping lists](topic:truck-loads).

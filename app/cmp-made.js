@@ -53,7 +53,9 @@ export function disagree(shared, a, b) {
   return both.filter((id) => JSON.stringify(sort(aLast.get(id))) !== JSON.stringify(sort(bLast.get(id)))).map((id) => ({ id, m: a.findLast((e) => e.ids.includes(id) || e.to?.includes(id)).m, mine: st(mine, id), theirs: st(theirs, id), ends: { mine: st(aLast, id), theirs: st(bLast, id) } }));
 }
 export function renamed(T, as) {
-  const ids = (l) => [...new Set(l.map(as))], out = { ...T }; if (!usesProduction(T)) return T;
+  const ids = (l) => [...new Set(l.map(as))], out = { ...T };
+  if (T.plateNests) out.plateNests = T.plateNests.map((n) => ({ ...n, sheets: n.sheets.map((s) => ({ ...s, items: s.items.map((q) => ({ ...q, id: as(q.id) })) })), out: n.out.map((q) => ({ ...q, ids: ids(q.ids) })) }));
+  if (!usesProduction(T)) return out;
   if (T.prodLog) out.prodLog = T.prodLog.map((e) => (e.to ? { ...e, ids: e.ids.map(as), to: e.to.map(as) } : { ...e, ids: ids(e.ids) }));
   for (const k of ['lots', 'bundles']) if (T[k]) out[k] = T[k].map((x) => ({ ...x, ids: ids(x.ids) }));
   if (T.loads) out.loads = T.loads.map((l) => ({ ...l, items: l.items.map((q) => ({ ...q, id: as(q.id) })), ...(l.snap ? { snap: { ...l.snap, rows: l.snap.rows.map((r) => ({ ...r, id: as(r.id), ...(r.of ? { of: r.of.map((q) => ({ ...q, id: as(q.id) })) } : {}) })) } } : {}), ...(l.got?.miss ? { got: { ...l.got, miss: ids(l.got.miss) } } : {}) }));
@@ -68,4 +70,4 @@ export function sayRecord(list, x, state) {
   if (list !== 'prodLog') return t('cmp.l.' + list) + ' ' + (x?.name || '');
   const st = stagesOf(state), names = (x?.st || []).map((id) => st.find((s) => s.id === id)).filter(Boolean).map(stageName).join(', '); return [t('cmp.l.prodLog'), x?.m, x?.ids.length > 1 ? '× ' + x.ids.length : '', '·', t('cmp.made.k.' + (x?.k || 'on'), { stages: names }), x?.d || ''].filter(Boolean).join(' ');
 }
-export const isProd = (list) => PROD_LISTS.includes(list);
+export const isProd = (list) => PROD_LISTS.includes(list) || list === 'plateNests';

@@ -52,6 +52,7 @@ $__groupMore = [
         ['weldlist', Lang::t('weld.menu'), Lang::t('weld.menu.title')],   // MW.659: the Welds tab (weld-ui.js)
         ['report', Lang::t('tool.report'), Lang::t('tool.report.title')],
         ['production', Lang::t('prod.menu'), Lang::t('prod.menu.title')],   // prod-ui.js
+        ['pnest', Lang::t('pnest.menu'), Lang::t('pnest.menu.title')],   // pnest-ui.js
         ['loads', Lang::t('prod.menu.loads'), Lang::t('prod.menu.loads.title')],   // loads-ui.js
         ['xlsx', Lang::t('xlsx.menu'), Lang::t('xlsx.menu.title')],   // every list in one workbook (lists-xlsx.js)
         ['kiss', Lang::t('tool.kiss'), Lang::t('tool.kiss.title')],
@@ -296,6 +297,7 @@ $__tools = [
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="phases" tabindex="-1"><?= Lang::e('rep.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="welds" tabindex="-1"><?= Lang::e('weld.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="nest" tabindex="-1"><?= Lang::e('nest.tab') ?></button>
+      <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="pnest" tabindex="-1"><?= Lang::e('pnest.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="clashes" tabindex="-1"><?= Lang::e('clash.tab') ?> <span data-count-clashes></span></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="analysis" tabindex="-1"><?= Lang::e('frame.ui.tab') ?></button>
       <button type="button" role="tab" class="dc-tab" aria-selected="false" aria-controls="dc-rep" data-tab="erection" tabindex="-1"><?= Lang::e('erect.tab') ?></button>

@@ -2,7 +2,7 @@
 title: Seguir la producción
 summary: Marque qué está cortado, soldado, pintado, embarcado y montado, pieza por pieza, véalo en color, haga lotes para el taller y lea la tabla que el taller llena.
 keywords: producción, estado, etapa, avance, cortado, armado, soldado, pintado, inspeccionado, embarcado, recibido, montado, seguimiento, historial, lote, orden de trabajo, tabla para el taller, csv, hoja de cálculo, etiqueta, código qr, escanear
-from: b27ff5b3
+from: 870ec6d6
 ---
 
 La pestaña {{ui:Producción}} guarda lo que se le ha hecho a cada pieza. Una pieza es un ensamble en obra: una viga con sus placas, o una pieza suelta. Ábrala con {{ui:Producción…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -85,4 +85,5 @@ Las columnas pueden ir en cualquier orden, y también se lee una tabla con una f
 - Las etapas no van en los archivos IFC ni CNC, y no cambian la referencia del modelo de un plano.
 - En una [sesión TeamWork](topic:work-live), todos ven lo que marca cada uno.
 - Un modelo con etapas, lotes o cargas se guarda en el formato de archivo 12, que un DetailCraft anterior no puede abrir. Una copia guardada con {{ui:Guardar para 0.10}} va sin ellos.
+- Las placas se pueden marcar como cortadas por lámina: [Acomodar placas en láminas para corte](topic:plate-nesting).
 - Qué va en cada camión: [Cargar camiones y hacer listas de embarque](topic:truck-loads).

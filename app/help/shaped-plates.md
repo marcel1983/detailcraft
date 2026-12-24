@@ -41,7 +41,7 @@ Select the parts ({{key:Shift}}+click), set {{ui:Fillet weld (mm)}} and choose {
 - {{ui:Shop drawing}}: the true shape with its corners numbered, dimensions, a point table with radii, and the hole positions.
 - {{ui:NC files}}: the DSTV file carries the true contour, arcs by their radius, and cutouts as inner contours.
 - {{ui:Output}} › {{ui:More}} › {{ui:Cutting files (DXF)}}: one DXF per plate mark at full size, millimeters, with layers OUTLINE, CUTOUTS and HOLES. What an outline cannot show (a weld preparation, a countersink, an end beveled through the thickness) is a text note on a layer PREP.
-- The {{ui:Cut list}} tab lists the plates under {{ui:Plates to cut}}. Plates are not nested into sheets.
+- The {{ui:Cut list}} tab lists the plates under {{ui:Plates to cut}}. {{ui:Plate nesting…}} lays them out on your sheets ([Lay plates out on sheets for cutting](topic:plate-nesting)).
 
 Check NC and DXF files in your cutting program before you cut.
 
