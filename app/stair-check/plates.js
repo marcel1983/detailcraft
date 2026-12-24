@@ -55,9 +55,9 @@ export function checkPlates(cx) {
       else if (!thin && Z.two) T.look(who, (Q) => {
         const bent = part.bends?.length ? X.bentPlate(treadSegs(part, tr.kind), t, mat) : null, s1 = bent ? bent.mn(true) : flatBar(d, t, mat.fy), I = bent ? bent.I : d * t ** 3 / 12;
         Q.add('bend', 'tread', s1, q.M, { unit: 'Nmm', vars: { load: q.by } });
-        Q.limit('sag', 'live', 'DG34 Table 3-6', 5 * set.q / 1000 * d * span ** 4 / (384 * E * I), span / set.dTread, { unit: 'mm', inputs: [['L', span, 'mm'], ['L/', set.dTread, ''], ['I', I, '']] });
+        const spread = 5 * set.q / 1000 * d * span ** 4 / (384 * E * I), single = set.P * 1000 * span ** 3 / (48 * E * I); Q.limit('sag', 'live', 'DG34 Table 3-6', Math.max(spread, single), span / set.dTread, { unit: 'mm', vars: { load: single > spread ? 'point' : 'spread' }, inputs: [['L', span, 'mm'], ['L/', set.dTread, ''], ['I', I, '']] });
       }, { fix: 'tread.t', part: s.key });
-      if (!bentOf(part)) assume.add('tread-flat'); assume.add('tread-simple');
+      if (!bentOf(part)) assume.add('tread-flat'); assume.add('tread-simple'); assume.add('sag-point');
     }
     if (held === 'stub') { stub(f, s, part, who, load, d); return; }
     // ---- its joints ----

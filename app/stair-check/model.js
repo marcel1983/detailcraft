@@ -70,7 +70,7 @@ export function stairFrame(rec, G, { profileOf, set }) {
     for (const side of Z.two ? ['L', 'R'] : ['C']) {
       const mine = f.pieces.filter((q) => q.side === side).sort((a, b) => a.from - b.from); if (!mine.length) continue;
       mine.forEach((q, i) => {
-        const o = pieceOf.get(q.key), get = (end) => ends.get(q.key + ':' + end), lo = i === 0 ? get('lo') : null, hi = i === mine.length - 1 ? get('hi') : null;
+        const o = pieceOf.get(q.key), get = (end) => ends.get(q.key + ':' + end) || [...ends.values()].find((r) => r.part === q.key && r.key.endsWith(':' + end)), lo = i === 0 ? get('lo') : null, hi = i === mine.length - 1 ? get('hi') : null;
         const reach = (r, a, sg) => { const b = byKey.get(r.to); if (!b) return a; const p = o.P(a); return a + sg * Math.abs((b.a[0] - p[0]) * hx + (b.a[1] - p[1]) * hy); };
         if (lo && byKey.has(lo.to)) o.from = reach(lo, q.from, -1); if (hi && byKey.has(hi.to)) o.to = reach(hi, q.to, 1);
         const L = line(q.key, 'stringer', o.P(o.from), o.P(o.to), { part: part.get(q.key), name: { what: 'stringer', n: f.n, side }, flight: f, piece: q, first: i === 0, relI: lo ? PIN : FREE, relJ: hi ? PIN : FREE, side });
@@ -220,6 +220,6 @@ export function stairFrame(rec, G, { profileOf, set }) {
     supports: [...supports].map(([n, fix]) => ({ node: n, fix })),
     cases: Object.entries(cases).map(([id, loads]) => ({ id, name: id, kind: id === 'D' ? 'dead' : 'other', selfWeight: id === 'D' ? 1 : 0, loads })), combos: [],
   };
-  return { model, members, chains, holds, treads: treadLines, posOf, loads: said, wind, why, weight: { D: totalOf(cases.D, members) + members.filter((m) => m.material === 'st').reduce((a, m) => a + secs.get(m.section).A * RHO * G_ACC * m.len, 0), L: totalOf([...cases.LF, ...cases.LL], members) } };
+  return { model, members, chains, holds, treads: treadLines, posOf, inv, loads: said, wind, why, weight: { D: totalOf(cases.D, members) + members.filter((m) => m.material === 'st').reduce((a, m) => a + secs.get(m.section).A * RHO * G_ACC * m.len, 0), L: totalOf([...cases.LF, ...cases.LL], members) } };
 }
 const totalOf = (loads, members) => { const len = new Map(members.map((m) => [m.id, m.len])); return loads.reduce((a, q) => a + (q.type === 'udl' ? Math.abs(q.w) * len.get(q.member) : 0), 0); };

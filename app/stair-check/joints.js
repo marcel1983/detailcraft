@@ -10,7 +10,7 @@
 import { S as strength, YIELD } from '../aisc/strength.js';
 import { elastic, elasticLimit, line as weldLine } from '../aisc/weldgroup.js';
 import { boltStress } from '../aisc/materials.js';
-import { grossShear, netShear, grossTension, netTension } from '../aisc/elements.js';
+import { grossShear, netShear, grossTension, netTension, netBending } from '../aisc/elements.js';
 import { basePlate } from '../aisc/base.js';
 import * as B from '../aisc/bolts.js';
 import * as X from './section.js';
@@ -67,12 +67,12 @@ export function checkJoints(cx) {
   }
   // ---- the ends of the flights ----
   for (const c of F.chains.filter((q) => q.kind === 'stringer')) for (const [e, tag] of [[0, 'lo'], [1, 'hi']]) {
-    const l = c.lines[e ? c.lines.length - 1 : 0], piece = l.piece.key, room = G.rooms.find((r) => r.kind === 'end' && r.key === piece + ':' + tag), own = (G.joints || []).filter((q) => q.stringer === piece || q.on === piece || q.key.startsWith(piece)), j = made.get(piece + tag) || (e === 0 ? own.find((q) => /^foot/.test(q.kind)) : null);
+    const l = c.lines[e ? c.lines.length - 1 : 0], piece = l.piece.key, room = G.rooms.find((r) => r.kind === 'end' && (r.key === piece + ':' + tag || (r.part === piece && r.key.endsWith(':' + tag)))), own = (G.joints || []).filter((q) => q.stringer === piece || q.on === piece || q.key.startsWith(piece)), j = made.get(piece + tag) || own.find((q) => q.key.endsWith(tag)) || (e === 0 ? own.find((q) => /^foot/.test(q.kind)) : null);
     if (!room && !j) continue; const place = room?.to === 'floor' ? 'foot' : e ? 'head' : 'low';
     if (!j) { (place === 'foot' ? K : J).look(c.name, (Q) => Q.open('fix', place, 'DG34 6', 'no-joint')); continue; }
     ending(c, e, j, room);
   }
-  for (const j of G.joints || []) if (/splice/.test(j.kind) || !['tab', 'plate', 'edge', 'foot-angle', 'foot-plate', 'base', 'cap', 'gusset', 'cross', 'hanger', 'hanger-top', 'wall'].includes(j.kind)) J.look({ what: 'joint', n: 0, side: j.kind }, (Q) => Q.open('fix', 'other', '', 'joint-kind'));
+  for (const j of G.joints || []) if (j.kind === 'splice') splice(j); else if (!['weld', 'tab', 'plate', 'edge', 'foot-angle', 'foot-plate', 'base', 'cap', 'gusset', 'cross', 'hanger', 'hanger-top', 'wall'].includes(j.kind)) J.look({ what: 'joint', n: 0, side: j.kind }, (Q) => Q.open('fix', 'other', '', 'joint-kind'));
   for (const j of (G.joints || []).filter((q) => q.kind === 'cap')) { const c = chainOf.get(j.on); if (c) capped(c, j); }
   if (set.seis) K.look({ what: 'stair' }, (Q) => Q.open('fix', 'building', 'A7 Table 13.5-1', 'seis-fix'));
   if (G.supports.some((s) => s.kind === 'structure')) K.look({ what: 'stair' }, (Q) => Q.open('fix', 'structure', '', 'building'));
@@ -119,6 +119,7 @@ export function checkJoints(cx) {
     }, { fix: 'hold.braceSec' }); assume.add('gusset');
   }
   function ending(c, e, j, room) {
+    if (j.kind === 'weld') { const w = G.welds.find((q) => q.between.includes(j.stringer) && q.between.includes(j.to)), p = profileOf(c.part.profileName); if (w && p) endWeld(c.name, c, e, p, w, 'endFix', 'stringer'); else J.look(c.name, (Q) => Q.open('weld', 'endFix', '', 'no-joint')); return; }
     const r = resultant(c, e), S = c.part, t = j.t, d = j.d, n = j.bolts || 0, fl = parts.get(j.parts?.[0] || j.key), pf = fl && profileOf(fl.profileName), mf = pf && steelOf(pf, fl.material), ms = steelOf(profileOf(S.profileName), rec.material), what = j.kind;
     const conc = what === 'edge' || /^foot/.test(what) || j.to === 'edge' || j.to === 'floor' || j.to === 'conc' || (what === 'plate' && !parts.has(j.to) && !String(j.to).startsWith('@'));
     const FM = conc ? K : J, own = room ? sol.reactions.find((q) => q.hold.key === room.key) : null;
@@ -138,6 +139,20 @@ export function checkJoints(cx) {
       Q.open('block', 'endPlate', 'J4-5', 'block'); if (String(j.to).startsWith('@')) Q.open('fix', 'building', '', 'building');
     }, { part: c.key });
     assume.add('end-pin');
+  }
+  /** Plates bolted to the web where a long flight is cut: the bolts on one side of the cut with the bending, the shear and the pull there. */
+  function splice(j) {
+    const c = F.chains.find((q) => q.kind === 'stringer' && q.lines.some((l) => l.key === j.stringer || j.stringer.startsWith(l.key))), pl = parts.get(j.parts[0]), pp = pl && profileOf(pl.profileName), mp = pp && steelOf(pp, pl.material), ms = steelOf(Z.p, rec.material); if (!c || !mp || !ms) return void J.look({ what: 'joint', n: 0, side: j.kind }, (Q) => Q.open('fix', 'splice', '', 'joint-kind'));
+    const p = F.inv(j.p); let s0 = 0, best = null; for (const l of c.lines) { const d = l.b.map((v, i) => v - l.a[i]), t = Math.min(1, Math.max(0, d.reduce((a, v, i) => a + v * (p[i] - l.a[i]), 0) / (l.len * l.len))), off = Math.hypot(...d.map((v, i) => l.a[i] + v * t - p[i])); if (!best || off < best.off) best = { off, s: s0 + t * l.len }; s0 += l.len; }
+    const xs = pl.holes || [], mid = xs.reduce((a, h) => a + h.x, 0) / Math.max(1, xs.length), half = xs.filter((h) => h.x > mid), n = half.length, cx0 = half.reduce((a, h) => a + h.x, 0) / n, cy0 = half.reduce((a, h) => a + h.y, 0) / n, I = half.reduce((a, h) => a + (h.x - cx0) ** 2 + (h.y - cy0) ** 2, 0), bs = boltStress('A325', { d: j.d, thread: 'N' });
+    if (!n || !I || !bs.ok) return void J.look(c.name, (Q) => Q.open('fix', 'splice', '', 'joint-kind'));
+    let w = { v: 0 }; stationsFor(c).forEach((st, i) => { const q = st.reduce((a, b) => (Math.abs(b.s - best.s) < Math.abs(a.s - best.s) ? b : a)), V = Math.abs(q.Vz), M = Math.abs(q.My) + V * (cx0 - mid), N = Math.abs(q.N); for (const h of half) { const v = Math.hypot(N / n + M * Math.abs(h.y - cy0) / I, V / n + M * Math.abs(h.x - cx0) / I); if (v > w.v) w = { v, M: Math.abs(q.My), V, N, set: sets[i].id }; } });
+    const H = j.H || pp.b, t = pp.t, rows = new Set(half.map((h) => Math.round(h.y))).size, note = { set: w.set, n };
+    J.look(c.name, (Q) => {
+      Q.add('bolt', 'splice', B.boltShear({ d: j.d, stress: { ...bs, fnv: bs.fnvN } }), w.v, { vars: note }); Q.add('bearing', 'splice', B.bearing({ d: j.d, t: Math.min(t, Z.tw), fu: Math.min(mp.fu, ms.fu) }), w.v, { vars: note });
+      const g = flatBar(t, H, mp.fy), Zn = t * H * H / 4 - half.filter((h) => Math.round(h.x) === Math.round(half[0].x)).reduce((a, h) => a + (j.d + 4) * t * Math.abs(h.y - cy0), 0); Q.add('bend', 'splice', g, w.M || 0, { unit: 'Nmm', vars: note }); Q.add('bend', 'spliceNet', netBending({ Znet: Zn, fu: mp.fu }), w.M || 0, { unit: 'Nmm', vars: note });
+      Q.add('shear', 'splice', grossShear({ A: H * t, fy: mp.fy }), w.V || 0, { vars: note }); Q.add('shear', 'spliceNet', netShear({ A: (H - rows * (j.d + 4)) * t, fu: mp.fu }), w.V || 0, { vars: note }); Q.open('block', 'splice', 'J4-5', 'block'); Q.open('bend', 'spliceWeb', 'F13', 'web-holes');
+    });
   }
   function hostWeb(k) { const q = parts.get(k), p = q && profileOf(q.profileName); return p ? p.tw || p.t : 0; }
 }
