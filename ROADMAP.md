@@ -11,7 +11,7 @@ Actualizado: 23 de diciembre de 2026.
 | 3 | Conexiones y revisión AISC 360 | Integrado |
 | 4 | Conexiones paramétricas propias | Integrado |
 | 5 | Trabajos grandes y especializados | Integrado |
-| 6, parte 1 | Perfiles curvos | Terminado, por integrar |
+| 6, parte 1 | Perfiles curvos | Integrado |
 | 6, lo demás | Asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
 | Después | Asistente para tanques metálicos | Pendiente |
 
@@ -62,9 +62,7 @@ Actualizado: 23 de diciembre de 2026.
 - Placas cilíndricas, cónicas, helicoidales y torcidas, con su plantilla plana ([ayuda](app/help/rolled-and-twisted-plates.md)).
 - Falta probar con equipo real: los DXF en un programa de corte, los NC en una máquina y nubes grandes en una tarjeta gráfica.
 
-## Terminado, por integrar
-
-**Grupo 6, parte 1. Perfiles curvos** (rama `aud3-g6q`)
+**Grupo 6, parte 1. Perfiles curvos**
 - Una sola pieza con varios tramos, rectos y arcos de distinto radio, en el eje fuerte o el débil, para curvas en S o con puntas rectas ([ayuda](app/help/place-members.md)).
 - Perfiles helicoidales (tubo, canal, viga y otros) por radio, altura y giro, con los datos para rolarlos y el aviso de que el taller de rolado debe confirmar si puede hacerlos.
 - La pieza ya rolada en los planos de taller y de ensamble, con radio, cuerda, flecha y medidas desde un hilo para comprobar la curva; radio, cuerda y flecha acotados en plantas y elevaciones ([ayuda](app/help/drawings.md)).
