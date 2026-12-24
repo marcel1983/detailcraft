@@ -36,7 +36,7 @@ export class Copies {
     try {
       const users = path.join(this.dir, 'users.json');
       if (fs.existsSync(users)) writeSafe(path.join(part, 'users.json'), fs.readFileSync(users));
-      for (const p of this.projects.list()) { try { const c = await this.projects.copyTo(p.id, path.join(part, 'projects', p.id), prev ? path.join(this.to, prev.name, 'projects', p.id) : null); bytes += c.bytes; written += c.written; for (const v of c.lost) lost.push({ project: p.name, at: v.at, label: v.label }); } catch (e) { missing.push(p.name); this.say('copy: project ' + p.id + ': ' + (e.stack || e)); if (['ENOSPC', 'EDQUOT'].includes(e.code)) throw Object.assign(e, { code: 'space' }); } }
+      for (const p of this.projects.list()) { try { const c = await this.projects.copyTo(p.id, path.join(part, 'projects', p.id), prev ? path.join(this.to, prev.name, 'projects', p.id) : null); bytes += c.bytes; written += c.written; for (const v of c.lost) lost.push({ project: p.name, at: v.at, label: v.label }); } catch (e) { missing.push(p.name); this.say('copy: project ' + p.id + ': ' + (e.stack || e)); if (['ENOSPC', 'EDQUOT', 'space'].includes(e.code)) throw Object.assign(e, { code: 'space' }); } }
       writeJson(path.join(part, 'copy.json'), { at: d.toISOString(), why, bytes, written, projects: this.projects.list().length - missing.length, missing, ...(lost.length ? { lost: lost.slice(0, 200) } : {}) });
       fs.renameSync(part, path.join(this.to, name)); syncDir(this.to);
     } catch (e) { fs.rmSync(part, { recursive: true, force: true }); throw e; }
