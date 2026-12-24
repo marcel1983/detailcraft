@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: b2c12091
+from: 10f59238
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -21,6 +21,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 | Miembros curvos en la revisión de choques contra otro acero, el análisis y los archivos IFC y USD; conexiones a escuadra con los extremos de un miembro curvo | Rolar un miembro en {{ui:Propiedades}}: se dibuja en arco y se fabrica por su longitud desarrollada ([Curvar un miembro](topic:place-members#curve-a-member-rolled)); revise sus extremos a mano |
 | La cantidad de pernos de cortante que necesita una viga compuesta, su resistencia y la losa que va encima; pernos en una viga rolada, en una viga soldada a otra como parte de ella y en la revisión de choques | Escriba la cantidad que da el ingeniero en {{ui:Pernos de cortante}} ([Poner pernos de cortante en una viga](topic:place-members#put-shear-studs-on-a-beam)). Sus tamaños y separaciones se revisan con AISC 360-22; el recubrimiento, los bordes de la losa y el límite de separación de 8 espesores de losa, no |
 | Placas dobladas en la revisión de choques contra otro acero; doblar una placa con contorno propio; dobleces a lo largo | Doblar una placa rectangular a lo ancho en {{ui:Propiedades}} ([Doblar una placa](topic:plates-and-profiles#bend-a-plate)) |
+| Postes de muchos lados planos, tapas abombadas y esferas; refuerzo alrededor de las aberturas de una envolvente; placas formadas leídas de un archivo IFC | Cilindros, conos, piezas de rectángulo a redondo y placas helicoidales y torcidas, con sus plantillas ([Rolar conos, tubos y placas torcidas](topic:rolled-and-twisted-plates)) |
 | La pestaña de montaje y los archivos NC, IFC y KISS en pies y pulgadas; ejes, niveles y perfiles personalizados escritos en pies y pulgadas | Los planos, la lista de materiales, el reporte de peso por fase, la lista de soldaduras, la lista de corte y la lista de placas pueden ir en pies y pulgadas, con pesos en libras ([Planos de disposición general y de ensamble](topic:drawings)); casi todas las demás longitudes se pueden escribir en pies y pulgadas, y se convierten a milímetros ([Seleccionar con ventana, desplazar, girar, simetría y cambiar varios](topic:select-and-change)) |
 | Editar o quitar un perfil personalizado que algo en el modelo usa | Dé antes otro perfil a esos miembros, o agregue el corregido con un nombre nuevo ([Editar o quitar un perfil personalizado](topic:plates-and-profiles#edit-or-remove-a-custom-profile)) |
 

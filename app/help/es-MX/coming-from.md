@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: a737eb7c
+from: 66ecdc2e
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -28,6 +28,7 @@ Si sus manos conocen la cinta de Tekla Structures, elija el estilo de menú {{ui
 | Catálogo de materiales | Ocho grados en una lista: A992, A36, A572 Gr 50, A500 Gr C, A500 Gr B, S235, S275, S355 |
 | Aplicar un componente de conexión y su cuadro de diálogo | Seleccione la viga y elija {{ui:Placas de extremo}}. Los ajustes aparecen en el panel {{ui:Propiedades}}. Hay nueve: placas de extremo, placas de cortante, ángulos de alma, placas de patín, placas de larguero, empalmes, placas de nudo, ingletes y placas base |
 | Componentes que hacen una armadura, un marco rígido con su techo o una escalera de caracol | {{ui:Desde un formulario}} los hace como acero común, y su formulario se puede abrir de nuevo para cambiarlos. Vea [Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario](topic:forms) |
+| Placas cónicas, roladas y torcidas, y sus plantillas | {{ui:Desde un formulario}} las hace, con costuras, boquillas, una plantilla para trazar a mano y un DXF. El plano dice qué tan exacta es la plantilla. Vea [Rolar conos, tubos y placas torcidas](topic:rolled-and-twisted-plates) |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una conexión y elija {{ui:Aplicar a similares (n)}} |
 | Numeración con series y números iniciales | {{ui:Reglas de marcas…}} en la pestaña {{ui:Lista de materiales}}: prefijo y primer número por tipo de pieza, fase, perfil, material o nombre, cifras, y qué hace iguales a dos piezas, con las marcas viejas y nuevas lado a lado antes de aplicar ([Definir sus propias reglas de marcas](topic:set-mark-rules)). No hay comando que ejecutar después de un cambio: las marcas se actualizan solas |
 | Cuadros de diálogo de pernos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición. Los pernos vienen de las conexiones, o uno por uno con {{ui:Perno individual}} |

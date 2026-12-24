@@ -6,13 +6,13 @@ order: 39
 keywords: form, generator, truss, pratt, howe, warren, fan, bowstring, joist, portal frame, rigid frame, shed, warehouse, haunch, knee, ridge, purlin, girt, sag rod, fly brace, eave strut, bracing, door, spiral stair, helical stair, center post, sleeve, tread template, camber, work point, tapered
 ---
 
-{{ui:From a form}} in the {{ui:Place}} group makes a whole piece of structure from a few numbers: a truss, a row of portal frames with their roof, or a spiral stair. A picture shows the steel before it is made. What it makes is **ordinary steel**: it is numbered, drawn, listed and sent to files like steel you placed by hand.
+{{ui:From a form}} in the {{ui:Place}} group makes a whole piece of structure from a few numbers: a truss, a row of portal frames with their roof, or a spiral stair. It also makes [rolled, conical and twisted plates](topic:rolled-and-twisted-plates). A picture shows the steel before it is made. What it makes is **ordinary steel**: it is numbered, drawn, listed and sent to files like steel you placed by hand.
 
 **No strength is checked here.** The sections, plates, bolts and welds in the form are yours or the engineer's. The values it opens with are only a place to start.
 
 ## Make one
 
-1. Press {{ui:From a form}} and one of the three {{ui:New truss}}, {{ui:New portal frames}} or {{ui:New spiral stair}} buttons.
+1. Press {{ui:From a form}} and one of the buttons, such as {{ui:New truss}}, {{ui:New portal frames}} or {{ui:New spiral stair}}.
 2. Say where it goes. A truss can go from one grid crossing to another ({{ui:From crossing}}, {{ui:To crossing}}). Portal frames can stand on a grid you have, turned ones too ({{ui:On a grid}}), or make one ({{ui:Make a grid on its lines}}): if nothing uses the grid the model began with, the new lines take its place.
 3. Change the values. Lists of lengths are typed as `1500 4x1800 1500`. Lengths can be typed in feet and inches too.
 4. Look at the picture and at the lines under it. A line in red must be put right first. The others tell you what to look at. When pieces would run into each other, a line says which.
@@ -65,7 +65,7 @@ If a grid under portal frames changes, the frames stay. The form says that the g
 
 - A center post, a sleeve for each tread or treads welded to the post, treads of plate, pan or a frame for bought grating, a landing with its guard, handrail and balusters, and an outside stringer if you want one.
 - With no number of risers it takes the fewest the chosen rule allows. Riser, tread depth at the walking line, clear width, headroom, rail height and the gap between balusters are held against the rule you choose. When a limit was not read in the code itself, the form says so: check it before you rely on it.
-- The model has the rails and the outside stringer as short straight pieces. Their sheets show each in one piece: a rail to be rolled, with its radius, slope and length; the stringer cut in one plate and bent at the marked lines.
+- The model has the rails and the outside stringer as short straight pieces. Their sheets show each in one piece: a rail to be rolled, with its radius, slope and length; the stringer cut in one plate and bent at the marked lines. With plate treads the stringer can be [rolled to the curve](topic:rolled-and-twisted-plates#the-rolled-stringer-of-a-spiral-stair) instead.
 
 ## Its sheet
 
@@ -77,4 +77,4 @@ Each form has a **setting-out sheet** at the end of the drawing set. It says whi
 - Haunches, tapered members, truss joints and the bracing plates have no connection check. Where a joint is one of the program's own connections, such as an end plate, its checks work as usual.
 - The plates that join a truss to its columns and its bearing plates have no strength check either.
 - The nuts of sag rods are in the lists but are not drawn.
-- {{ui:Save for 0.10}} leaves the forms out. Their steel is in the copy as ordinary steel.
+- {{ui:Save for 0.10}} leaves the forms out. Their steel is in the copy as ordinary steel. With rolled or twisted plates no copy is made.
