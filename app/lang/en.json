@@ -15903,5 +15903,11 @@
   "aisc.why.two-long": "Long slots in two plies of the same bolts: AISC 360-22 J3.3(f) allows them in one.",
   "aisc.why.rod-slots": "Slots for the anchor rods with shear, pull or moment: how the plate washers bend over them and pass the shear is not checked.",
   "aisc.why.seis-holes": "A prequalified connection with holes that are not standard: the conditions for them are not checked.",
-  "aisc.why.seis-snug": "The bolts of a prequalified connection are pretensioned or slip critical, not snug tight."
+  "aisc.why.seis-snug": "The bolts of a prequalified connection are pretensioned or slip critical, not snug tight.",
+  "slot.note.over": "Oversize holes {size} in {mark}",
+  "slot.note.short": "Short slots {size} in {mark}",
+  "slot.note.long": "Long slots {size} in {mark}",
+  "slot.note.rounds": "One more hardened washer over the slot or the oversize hole",
+  "slot.note.thick": "Hardened washers 5/16 in. (8 mm) thick over the slots or the oversize holes",
+  "slot.note.plate": "Plate washers cover the slots; the usual washer goes under the nut"
 }

@@ -22,6 +22,7 @@ import { slotsOf } from './part-cuts.js';
 import { weldForm } from './marks.js';
 import { seismicOf } from './conn-seismic.js';
 import { TWIN } from './double-angle.js';
+import { slotKey } from './slot-notes.js';
 import { bracingViews, nearJoint } from './bracing-detail.js';   // braces on one gusset
 
 const Z = [0, 0, 1];
@@ -129,7 +130,7 @@ export function fieldTypes(state, built, marks) {
     const loc = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
     const key = c.type === 'bolted' ? alike(seen, c, o) : JSON.stringify([c.type + (c.extra?.own ? ' ' + c.extra.own : ''), ...under.map((p) => [p.profileName, ...worldCorners(p).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]), parts.map((p) => [p.profileName, ...[p.frame.x, p.frame.u].map((v) => [R, U, N].map((e) => round(Math.abs(dot(v, e)), 0.02))), loc(p.frame.o).map((v, i) => (Math.abs(dot(p.frame.x, [R, U, N][i])) > 0.02 ? 0 : round(v)))]),
       plates.map((p) => [p.profileName, p.material, ...(isBar(p) ? [p.start, p.end] : worldCorners(p)).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]),
-      bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), [...fieldWelds, ...shopWelds].map((w) => (w.kind === 'cjp' || w.kind === 'pjp' ? [w.kind, w.groove || 0] : w.size)), ...(fieldWelds.concat(shopWelds).some((w) => w.hand) ? [fieldWelds.concat(shopWelds).filter((w) => w.hand).map((w) => [JSON.stringify(weldForm(w)), ...loc(handTip(w)).map((v) => round(v, 5))].join()).sort()] : [])]);
+      bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), [...fieldWelds, ...shopWelds].map((w) => (w.kind === 'cjp' || w.kind === 'pjp' ? [w.kind, w.groove || 0] : w.size)), ...slotKey(c), ...(fieldWelds.concat(shopWelds).some((w) => w.hand) ? [fieldWelds.concat(shopWelds).filter((w) => w.hand).map((w) => [JSON.stringify(weldForm(w)), ...loc(handTip(w)).map((v) => round(v, 5))].join()).sort()] : [])]);
     const ab = parts.map((p) => marks.asmMark.get(marks.asmOf.get(p.id)) || marks.partMark.get(p.id) || ''), place = ab.join('|');
     if (!by.has(key)) by.set(key, { type: connKind(c), as, conn: c, count: 0, at: new Map(), o, main, parts, plates, bolts, fieldWelds, shopWelds, loc, ...(under.length ? { under } : {}) });
     const g = by.get(key);

@@ -15805,5 +15805,11 @@
   "aisc.why.two-long": "Rasgados largos en dos partes unidas por los mismos tornillos: AISC 360-22 J3.3(f) los permite en una.",
   "aisc.why.rod-slots": "Rasgados para los pernos de anclaje con cortante, tracción o momento: no se comprueba cómo flectan las arandelas de placa sobre ellos ni cómo pasan el cortante.",
   "aisc.why.seis-holes": "Una unión precalificada con taladros que no son estándar: las condiciones para ellos no se comprueban.",
-  "aisc.why.seis-snug": "Los tornillos de una unión precalificada van pretensados o de deslizamiento crítico, no con apriete ajustado."
+  "aisc.why.seis-snug": "Los tornillos de una unión precalificada van pretensados o de deslizamiento crítico, no con apriete ajustado.",
+  "slot.note.over": "Taladros holgados {size} en {mark}",
+  "slot.note.short": "Rasgados cortos {size} en {mark}",
+  "slot.note.long": "Rasgados largos {size} en {mark}",
+  "slot.note.rounds": "Una arandela endurecida más sobre el rasgado o el taladro holgado",
+  "slot.note.thick": "Arandelas endurecidas de 5/16 pulg (8 mm) sobre los rasgados o los taladros holgados",
+  "slot.note.plate": "Las arandelas de placa cubren los rasgados; la arandela usual va bajo la tuerca"
 }

@@ -17,6 +17,7 @@
  *       not on which end of a member was drawn first
  *   turnedAngles(c, now, before, after, go)  → the angles to change after a mirror or a turn, or null
  *   tightOf(c) → 0 … 3; slipCritical(c)
+ *   slotSettings(c) → text     what it has of them, to tell two joints apart
  *   usesSlots(c), cleanSlots(type, params)     a model with any of these settings is written as file version 16 (model.js VERSION_SLOTS)
  */
 import { add, sub, mul, dot, cross, norm, len } from './geom.js';
@@ -38,6 +39,8 @@ const CHOICES = { shTight: [0, 1, 2, 3], shbDir: [0, 1, 2], ...Object.fromEntrie
 const OWN = Object.fromEntries([...new Set([...Object.keys(GROUPS), ...TIGHT])].map((type) => [type, { ...Object.assign({}, ...(GROUPS[type] || []).map(settings)), ...(TIGHT.includes(type) ? { shTight: 0 } : {}) }]));
 
 export const usesSlots = (c) => Object.keys(OWN[c?.type] || {}).some((k) => c.params?.[k] !== undefined);
+/** The settings a connection has of these, as one text. */
+export const slotSettings = (c) => JSON.stringify(Object.keys(OWN[c?.type] || {}).filter((k) => c.params?.[k] !== undefined).map((k) => [k, c.params[k]]));
 /** Settings that make no sense go (an untrusted file, or an edit): in place. */
 export function cleanSlots(type, params) {
   for (const k of Object.keys(OWN[type] || {})) {
@@ -111,7 +114,8 @@ export function withSlots(c, made, ctx) {
   const holes = [...made.holes], axes = slotAxes(c, (id) => ctx.parts.get(id)), tight = tightOf(c), critical = slipCritical(c), group = (b) => { const s = boltStress(b.grade, { d: b.d }); return s.ok ? s.group : null; };
   const bolts = [];
   if (tight && tight < 3 && c.design?.slip) say('slot.warn.slip-snug');
-  for (const b of made.bolts) {
+  for (const b0 of made.bolts) {
+    const b = tight && b0.kind === 'BOLT' ? { ...b0, tight } : b0;
     if (tight >= 2 && b.kind === 'BOLT' && !pretension(group(b), b.d)) say('slot.warn.no-pretension', { grade: b.grade, d: num(b.d) });
     const at = b.kind === 'BOLT' ? through(b, made.holes) : [], G = at.length ? groupOf(c, p, at.map((q) => q.h.target), b, ctx, axes) : null, kind = G ? KINDS[p[G.g + 'Kind'] || 0] : null;
     bolts.push(b.kind === 'BOLT' && (b.length === p.boltL || b.length === p.fpL) ? { ...b, typed: true } : b);   // a length somebody gave is not changed
