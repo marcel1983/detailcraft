@@ -23,7 +23,7 @@ import { filterMembers, combine, MODES } from './select-filter.js';
 export function mountEdit(ctx) {
   const { ST, print, edit, setTool, setSelection, selected, field, numIn, selectIn, ROW_START, mm, root, restoreFocus, hiddenPhases, typeName, phaseName } = ctx;
   const forms = {
-    trim: { to: 'click:face', end: 'near', gap: 0, fit: false },
+    trim: { conn: 'stop', to: 'click:face', end: 'near', gap: 0, fit: false },
     split: { how: 'start', x: 1000, n: 2, gap: 0, p: [0, 0, 0] },
     holes: { face: 'auto', from: 'start', x: 100, y: null, cols: 2, rows: 2, pitch: 80, gauge: 80, d: 22, l: 0, a: 0 },
     filter: { match: 'all', types: [], profile: '', material: '', phase: '', mark: '', min: '', max: '', locked: '', connected: '', camber: '', studs: '', mode: 'replace' },
@@ -59,10 +59,10 @@ export function mountEdit(ctx) {
   // ---- what the forms do ----
   function trim(ids, target) {
     const f = forms.trim;
-    const r = run(tr('edit.undo.trim'), ids, (tx) => trimMembers(tx, ids, target, { end: f.end, gap: f.gap, fit: f.fit }));
+    const r = run(tr('edit.undo.trim'), ids, (tx) => trimMembers(tx, ids, target, { end: f.end, gap: f.gap, fit: f.fit, conn: f.conn }));
     if (!r) return;
     setSelection(refs(ids));
-    print(tr('edit.done.trim', { n: r.done.length }) + (r.holes ? ' ' + tr('edit.done.trim.holes', { n: r.holes }) : '') + (r.loads ? ' ' + tr('edit.done.trim.loads', { n: r.loads }) : '') + beams(r, 'trim') + more(r));
+    print(tr('edit.done.trim', { n: r.done.length }) + (r.holes ? ' ' + tr('edit.done.trim.holes', { n: r.holes }) : '') + (r.loads ? ' ' + tr('edit.done.trim.loads', { n: r.loads }) : '') + (r.kept.length ? ' ' + tr('edit.done.trim.kept', { n: r.kept.length, id: r.kept[0] }) : '') + (r.dropped.length ? ' ' + tr('edit.done.trim.dropped', { n: r.dropped.length, list: r.dropped.join(', ') }) : '') + (r.preps ? ' ' + tr('edit.done.trim.preps', { n: r.preps }) : '') + beams(r, 'trim') + more(r));
   }
   function split(ids, how) {
     const r = run(tr('edit.undo.split'), ids, (tx) => splitMembers(tx, ids, how, { gap: forms.split.gap }));
@@ -111,7 +111,7 @@ export function mountEdit(ctx) {
     return form('editTrim', tr('edit.trim.sub'), [
       ...wide(tr('edit.trim.to'), selectIn(list, o.to, (v) => { o.to = v; show(fitEls, !v.endsWith(':line')); }, { id: 'dc-ed-to' })),
       ...field(tr('edit.trim.end'), selectIn([['near', tr('edit.trim.end.near')], ['start', tr('edit.trim.end.start')], ['end', tr('edit.trim.end.end')]], o.end, (v) => { o.end = v; }, { id: 'dc-ed-end' })),
-      ...field(tr('edit.trim.gap'), num(o, 'gap', 'gap', { min: 0, max: MAX_GAP })), ...fitEls, el('p', { className: 'dc-note span' }, tr('edit.trim.conn')), go(tr('edit.trim.go'))], () => {
+      ...field(tr('edit.trim.gap'), num(o, 'gap', 'gap', { min: 0, max: MAX_GAP })), ...fitEls, ...field(tr('edit.trim.with'), selectIn(['stop', 'keep', 'take'].map((v) => [v, tr('edit.trim.with.' + v)]), o.conn, (v) => { o.conn = v; }, { id: 'dc-ed-conn' })), el('p', { className: 'dc-note span' }, tr('edit.trim.conn')), go(tr('edit.trim.go'))], () => {
       const at = o.to.endsWith(':line') ? 'line' : 'face';
       if (o.to.startsWith('click:')) return awaitMember(ids, (id) => trim(ids, { kind: 'member', id, at }));
       return trim(ids, o.to.startsWith('last:') ? { kind: 'member', id: last, at } : planeTarget(o.to));

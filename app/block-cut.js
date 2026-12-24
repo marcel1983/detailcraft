@@ -37,7 +37,7 @@ const KINDS = ['block', 'plane', 'bore'], ALL = ['I', 'C', 'L', 'T', 'RHS', 'CHS
 export const isCarve = (c) => !!c && KINDS.includes(c.kind);
 export const carved = (part) => !!part.cuts && part.cuts.length > 0 && part.cuts.some(isCarve);
 /** Does a member of the model have what only file version 16 holds? */
-export const carves = (m) => (m.cuts?.length > 0 && m.cuts.some((c) => isCarve(c) || c.wrap || c.bevel)) || !!(m.outline && m.bends);
+export const carves = (m) => m.cuts?.length > 0 && m.cuts.some((c) => isCarve(c) || c.wrap || c.bevel);
 /** The sections these cuts are made in. */
 export const CARVE_KINDS = Object.freeze(ALL);
 

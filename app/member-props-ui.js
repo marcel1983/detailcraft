@@ -24,6 +24,7 @@ import { curveNote, openCurve } from './curve-ui.js';   // rolled members
 import { CAMBER_MAX, STUD_DEFAULTS, STUD_KINDS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, parseZones, zonesText } from './studs.js';   // camber and shear studs
 import { readNum } from './numtext.js';
 import { commitBoxes } from './num-box.js';
+import { foldAlong } from './edit-members.js';
 import { isCarve } from './block-cut.js';
 import { attachCarve } from './carve-ui.js';   // notches, openings and other cuts
 
@@ -289,6 +290,7 @@ export function mountMemberProps(ctx) {
       set([...bends, { at: f.at, angle: f.way === 'down' ? -Math.abs(f.angle) : Math.abs(f.angle), r: f.r }], tr('app.undo.add-bend'));
     });
     box.append(list, el('p', { className: 'dc-note' }, tr('app.bends.note')), form);
+    if (!bends.length) box.append(el('p', { className: 'dc-note' }, tr('app.bends.along.note')), el('div', { className: ROW_START }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { foldAlong: '' }, onclick: () => edit(tr('app.undo.bend-along'), (tx) => foldAlong(tx, m.id)) }, tr('app.bends.along'))));
     return [box];
   }
 
