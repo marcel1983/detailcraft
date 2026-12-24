@@ -81,7 +81,8 @@ export function mountStairDlg(ctx) {
     const figs = { plan: svg('svg', { class: 'dc-plant-svg dc-sc-svg', role: 'img', 'aria-label': tr('stair.sc.pic.plan') }), elev: svg('svg', { class: 'dc-plant-svg dc-sc-svg', role: 'img', 'aria-label': tr('stair.sc.pic.elev') }) }, picks = el('div', { className: 'dc-actions' });
     const btnOk = btn(had ? 'stair.sc.btn.apply' : 'stair.sc.btn.make', { scApply: '' }, () => commit(), 'btn-plot'), btnPut = btn('stair.sc.btn.put', { scPut: '' }, () => { if (!ready()) return; opts.scRec = structuredClone(last.rec); dlg.close(); setTool('stair'); renderProps(); print(tr('stair.sc.put.say')); });
     const change = (r, redraw = true) => { rec = r; sure = false; if (redraw) fill(); soon(); }, set = (p, v) => { if (v === at(rec, p)) return; let r = withAt(rec, p, v); if (['z', 'storeys'].includes(p)) { const { lv: _l, ...q } = r; r = q; } change(r); };
-    const wrong = (p, i, text, why) => { bad.set(p, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); }, numOf = (k, name, v, put, o = {}) => numSaid(wrong, k, name, v, (q) => { const had = bad.delete(k); put(q); if (had) soon(); }, o);
+    bad.delete = (k) => { const had = Map.prototype.delete.call(bad, k); if (had) soon(); return had; };   // put right, even with the value it had before: look again
+    const wrong = (p, i, text, why) => { bad.set(p, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); }, numOf = (k, name, v, put, o = {}) => numSaid(wrong, k, name, v, (q) => { bad.delete(k); put(q); }, o);
 
     function input(p, type, o) {
       const v = at(rec, p);
