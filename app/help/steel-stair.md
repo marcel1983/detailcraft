@@ -54,7 +54,7 @@ For an L or U stair, a stair of several storeys, landings on posts, hangers or b
 6. **Treads.** Flat or bent checkered plate, a pan with concrete, or grating; welded, on carrier angles, or with bolted end plates; open or closed risers. A new stair starts with bent plate: a flat plate as wide as a stair bends too much, unless it is thick.
 7. **Landings.** The deck, the beams and stiffeners under it, and what holds them: posts with base plates and bracing, hanger rods, brackets on a wall, or steel of the building that you tick in a list of what is near. Each landing can be held in its own way.
 8. **Joints and what is sent.** What fixes the stair and how it is divided for the truck; see below.
-9. **Opening in the floor.** Give its size and slab thickness, or press {{ui:Smallest opening it goes through}}. The window says on which side the stair does not fit, and by how much.
+9. **Opening in the floor.** Give its size and slab thickness, or press {{ui:Smallest opening it goes through}}. The window says on which side the stair does not fit, and by how much. One opening serves every storey, so with storeys of different height it can be longer than one of them needs; the window also says when the opening cuts away the floor under the foot of the next flight.
 10. **Railing.** Press {{ui:Add a railing}} for guards and handrails on each side, on the landings and round the opening. See [Railings](topic:railings).
 
 The window also says how much steel and concrete there is and the least **headroom**, measured from the nosings and landings straight up to the steel of the model, the stair's own flights included, and to the slab's edge round the opening. What is not steel (walls, ducts, ceilings, reference models) is not checked.
@@ -76,7 +76,7 @@ All of it is ordinary steel, with its holes, bolts, anchors and welds, so it goe
 
 ### Its drawings
 
-In {{ui:Drawings}} the stair has its own sheets, numbered ST-…, besides the assembly and part sheets: a plan of each storey with its setting out from the grids, sections with risers, levels and headroom, the anchors in the floor, a detail of each kind of joint, the order to put it up with marks, weights and bolts, the treads, and a cut list with weights.
+Each stair has a name of its own (ST-1, ST-2…; a railing by itself is RL-1…) that stays when you change it. In {{ui:Drawings}} it has its own sheets, numbered with that name, besides the assembly and part sheets: a plan of each storey with its setting out from the grids, sections with risers, levels and headroom, the anchors in the floor with a sheet for each level, a detail of each kind of joint, the order to put it up with marks, weights and bolts, the treads, and a cut list with weights. When a landing or a flight has more notes or parts than its assembly sheet has room for, they go on sheets of their own (A-ST3 N, A-ST3 L), with the place of each piece.
 
 What it does not do yet:
 

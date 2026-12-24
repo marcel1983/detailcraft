@@ -15,7 +15,7 @@ It is an **aid until an engineer has reviewed it**. The structural engineer of r
 ## Check a stair
 
 1. Select the stair and press {{ui:Check strength…}}, or press it in the window of the stair while you are changing it.
-2. Choose the method (LRFD or ASD) and the use of the stair. The use puts in the usual loads, and you can change every one of them.
+2. Choose the method (LRFD or ASD) and the use of the stair. The use puts in the usual loads, and you can change every one of them. A stair that follows an OSHA rule set starts with workplace loads, and the window warns when the use and the rule set do not go together.
 3. For a stair outdoors, open {{ui:Wind (open stair)}} and give the wind speed of the place. For an earthquake, open {{ui:Earthquake}} and give the figures of the building. The structural engineer has them.
 4. Read the answer at the top, then the sketch with the highest ratio of each member. A ratio over 1 is not enough.
 5. Open a group, such as the treads, to see each limit state with its equation, what is needed and what there is.
@@ -32,13 +32,14 @@ When something is over 1, press {{ui:Propose larger sizes}}. The window lists ea
 - **Members.** Bending, shear, push, pull, torsion, lateral buckling with what the treads really hold, the bend where a stringer turns level, and deflection.
 - **Treads and decks.** Plate, bent plate, carrier angles, bolted ends, stiffeners and their welds.
 - **Joints and bases.** Welds, bolts, tabs, end plates, splices, gussets, base plates and the steel of the anchors, where the stair has them.
-- **Railings.** Rails, posts, bars, and the weld or plate at the foot of each post and the stiffener under it, where the stair has them.
+- **Railings.** Top, middle and bottom rails, posts, bars, each across its weaker side when it is pushed that way, and the weld or plate at the foot of each post and the stiffener under it, where the stair has them.
 - **Vibration.** The frequency and the acceleration of a flight when one person walks down, with AISC Design Guide 11.
 
 ## What reads not checked
 
 - The concrete round the anchors, by ACI 318 chapter 17.
 - Thin pans (cold-formed steel), and the concrete that fills them. The concrete counts as weight only.
+- A flat tread plate that reaches out past the bearer of a single middle stringer.
 - Grating, glass, cables and other bought products: use the maker's tables.
 - What keeps a hung landing from swinging, when nothing of the stair does. The check takes it as held there and gives you the force.
 - The pull of cables on the end posts, and the web of a channel under a post that stands where two members meet.

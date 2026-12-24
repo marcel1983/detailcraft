@@ -59,7 +59,9 @@ What a rule set does not limit reads **Not checked**, never a pass. The strength
 ## Drawings and lists
 
 - Each shop piece is an assembly with a mark of its own (HR1, HR2…). Pieces that are alike share it; a left and a right one do not.
-- Its sheet shows it opened out flat, with the posts, the spacing of the balusters in each bay, heights, slope and bends, and the **templates** of the coped ends to wrap round the tube.
+- Its sheet shows it opened out flat, with the posts, the spacing of the balusters in each bay, heights, slope and bends, and the **templates** of the coped ends to wrap round the tube. It also lists the welds made at the site with their sizes.
+- A piece that turns a corner has a second sheet (A-HR2 P) that shows it **from above**, with the coordinates of every corner and bend and which way it turns.
+- Plans numbered R1, R2… show **where the railing stands**, one for each storey: every post with its distances, the wall brackets, and the site welds. The details of its fixings are on the joint sheets.
 - The part sheets have each tube with its cuts, full-size templates and the table of its bends. NC files, the bill of materials and the weights include them. In IFC a piece is a railing (IfcRailing).
 - Glass, mesh, cables and elbows are **bought**: they are listed, with no part drawing and no NC file. The number of clips for the panels is told, not drawn.
 - Cables pull on the end and corner posts before anyone leans on them. The program gives that force and does not check the posts.

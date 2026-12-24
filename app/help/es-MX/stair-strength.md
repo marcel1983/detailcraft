@@ -2,7 +2,7 @@
 title: Revisar la resistencia de una escalera
 summary: Calcule las cargas, fuerzas y resistencia de una escalera de acero con sus descansos según AISC 360-22 y la Guía de Diseño 34 del AISC, vea qué no alcanza, use tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: resistencia de escalera, revisión de escalera, cálculo de escalera, zanca, flecha del peldaño, viga de descanso, carga en barandal, pasamanos, vibración, carga viva, LRFD, ASD, AISC 360, Guía de Diseño 34, ASCE 7, viento, sismo, informe, ingeniero
-from: 26992898
+from: 5aee2659
 ---
 
 Una [escalera con giros, descansos y niveles](topic:steel-stair#stairs-with-turns-landings-and-storeys) se puede revisar con las cargas que usted da. DetailCraft arma un marco con sus zancas, descansos, postes, tensores, ménsulas y contravientos, con los apoyos propios de la escalera, y revisa cada pieza y conexión.
@@ -14,7 +14,7 @@ Es una **ayuda hasta que un ingeniero la revise**. El ingeniero estructural resp
 ## Revisar una escalera
 
 1. Seleccione la escalera y presione {{ui:Revisar resistencia…}}, o presiónelo en la ventana de la escalera mientras la cambia.
-2. Elija el método (LRFD o ASD) y el uso de la escalera. El uso pone las cargas usuales, y usted puede cambiar cualquiera.
+2. Elija el método (LRFD o ASD) y el uso de la escalera. El uso pone las cargas usuales, y usted puede cambiar cualquiera. Una escalera con reglas OSHA empieza con cargas de lugar de trabajo, y la ventana avisa cuando el uso y las reglas no van juntos.
 3. Si la escalera está a la intemperie, abra {{ui:Viento (escalera a la intemperie)}} y escriba la velocidad del viento del lugar. Para sismo, abra {{ui:Sismo}} y escriba los datos del edificio. Los tiene el ingeniero estructural.
 4. Lea la respuesta de arriba y luego el croquis con la razón más alta de cada pieza. Una razón mayor que 1 no alcanza.
 5. Abra un grupo, por ejemplo los peldaños, para ver cada estado límite con su ecuación, lo que se necesita y lo que hay.
@@ -31,13 +31,14 @@ Cuando algo pasa de 1, presione {{ui:Proponer tamaños mayores}}. La ventana enu
 - **Piezas largas.** Flexión, cortante, compresión, tensión, torsión, pandeo lateral con lo que de verdad sujetan los peldaños, el quiebre donde la zanca pasa a nivel, y la flecha.
 - **Peldaños y pisos.** Placa, placa doblada, ángulos de apoyo, extremos atornillados, atiesadores y sus soldaduras.
 - **Conexiones y bases.** Soldaduras, pernos, placas de cortante, placas de extremo, empalmes, placas de unión, placas base y el acero de las anclas, donde la escalera las tiene.
-- **Barandales.** Pasamanos, postes, balaustres, y la soldadura o placa al pie de cada poste y el atiesador bajo él, donde la escalera los tiene.
+- **Barandales.** Tubos superiores, intermedios e inferiores, postes, balaustres, cada uno por su lado más débil cuando se empuja hacia él, y la soldadura o placa al pie de cada poste y el atiesador bajo él, donde la escalera los tiene.
 - **Vibración.** La frecuencia y la aceleración de un tramo cuando baja una persona, con la Guía de Diseño 11 del AISC.
 
 ## Lo que dice sin revisar
 
 - El concreto alrededor de las anclas, según ACI 318 capítulo 17.
 - Las charolas delgadas (acero formado en frío) y el concreto que las llena. El concreto cuenta solo como peso.
+- Una placa plana de peldaño que sale del soporte de una sola zanca central.
 - Rejilla, vidrio, cables y otros productos comprados: use las tablas del fabricante.
 - Lo que impide que un descanso colgado se balancee, cuando nada de la escalera lo hace. La revisión lo supone sujeto ahí y le da la fuerza.
 - El tiro de los cables en los postes de los extremos, y el alma de un canal bajo un poste que está donde se unen dos piezas.

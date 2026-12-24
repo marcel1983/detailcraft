@@ -2,7 +2,7 @@
 title: Barandales
 summary: Barandales y pasamanos en una escalera, o solos a lo largo del borde de una losa, una línea o vigas: qué va entre los postes, esquinas y dobleces, cómo se fijan los postes, la revisión frente a las reglas y los planos de taller con las plantillas de los tubos.
 keywords: barandal, baranda, pasamanos, balaustre, poste, rodapié, malla, vidrio, cable, codo, tubo doblado, boca de pescado, plantilla, inglete, ménsula, placa base, ancla, placa lateral, camisa, empalme, agujeros para galvanizar, esfera, prolongación, retorno
-from: 0bc9b51a
+from: ea4714bf
 ---
 
 DetailCraft hace el barandal de una escalera con giros, descansos y niveles, y también barandales solos. Cada tubo queda cortado como se hace en el taller: con boca de pescado en el poste, a inglete o doblado. El programa mide el acero terminado frente al conjunto de reglas que usted elige.
@@ -58,7 +58,9 @@ Lo que las reglas no limitan dice **Sin revisar**, nunca que cumple. La resisten
 ## Planos y listas
 
 - Cada pieza de taller es un ensamble con su marca (HR1, HR2…). Las piezas iguales la comparten; una izquierda y una derecha no.
-- Su plano la muestra desarrollada, con los postes, la separación de los balaustres en cada claro, alturas, pendiente y dobleces, y las **plantillas** de las bocas de pescado para enrollar en el tubo.
+- Su plano la muestra desarrollada, con los postes, la separación de los balaustres en cada claro, alturas, pendiente y dobleces, y las **plantillas** de las bocas de pescado para enrollar en el tubo. También trae las soldaduras que se hacen en obra, con su tamaño.
+- Una pieza que da vuelta en una esquina tiene una segunda hoja (A-HR2 P) que la muestra **desde arriba**, con las coordenadas de cada esquina y doblez y hacia dónde gira.
+- Las plantas R1, R2… muestran **dónde va el barandal**, una por entrepiso: cada poste con sus distancias, las ménsulas de pared y las soldaduras de obra. Los detalles de sus fijaciones están en las hojas de conexiones.
 - Los planos de pieza traen cada tubo con sus cortes, plantillas a tamaño real y la tabla de sus dobleces. Los archivos NC, la lista de materiales y los pesos los incluyen. En IFC cada pieza es un barandal (IfcRailing).
 - El vidrio, la malla, los cables y los codos son **comprados**: están en las listas, sin plano de pieza ni archivo NC. El número de sujetadores de los paneles se dice, no se dibuja.
 - Los cables tiran de los postes extremos y de esquina antes de que alguien se apoye. El programa da esa fuerza y no revisa los postes.

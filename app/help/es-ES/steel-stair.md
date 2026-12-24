@@ -1,8 +1,8 @@
 ---
 title: Generador de escaleras de acero
-summary: Una escalera de acero a partir de la altura entre plantas, la longitud y el ancho: el desnivel y la huella según un conjunto de normas que elija, descansillos, barandillas y balaustres, planos de taller y una lista de corte con pesos.
+summary: Una escalera de acero a partir de la altura entre plantas, la longitud y el ancho: el desnivel y la huella según un conjunto de normas que elija, descansillos, barandillas y balaustres, planos de taller y una lista de corte con pesos. Cuando un descansillo o un tramo tiene más notas o piezas de las que caben en su hoja de conjunto, van en hojas aparte (A-ST3 N, A-ST3 L), con la posición de cada pieza.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, chapa estriada, rejilla, bandeja plegada, descansillo, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller, escalera en l, escalera en u, media vuelta, cuarto de vuelta, descansillo sobre postes, tensores, altura libre, hueco, bandeja con hormigón
-from: a3672e7a
+from: fc531e63
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos pocos datos: las zancas, los peldaños, descansillos cuando el tramo es demasiado alto, pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (véase Escaleras), con un interruptor más.
@@ -53,7 +53,7 @@ Para una escalera en L o en U, de varios niveles, con descansillos sobre postes,
 6. **Peldaños.** Chapa estriada plana o doblada, bandeja con hormigón o rejilla; soldados, sobre ángulos de apoyo o con placas extremas atornilladas; contrahuellas abiertas o cerradas. Una escalera nueva empieza con chapa doblada: una chapa plana del ancho de una escalera flecta demasiado, salvo que sea gruesa.
 7. **Descansillos.** El piso, las vigas y rigidizadores debajo, y su apoyo: postes con placas base y arriostramiento, tensores, ménsulas en un muro, o acero del edificio que usted marca en una lista del que está cerca. Cada descansillo puede tener su propio apoyo.
 8. **Uniones y piezas de envío.** Lo que fija la escalera y cómo se divide para el camión; vea abajo.
-9. **Hueco en el piso.** Escriba su tamaño y el espesor de la losa, o pulse {{ui:Hueco mínimo por el que pasa}}. La ventana dice por qué lado no cabe la escalera, y por cuánto.
+9. **Hueco en el piso.** Escriba su tamaño y el espesor de la losa, o pulse {{ui:Hueco mínimo por el que pasa}}. La ventana dice por qué lado no cabe la escalera, y por cuánto. Un mismo hueco sirve para todos los niveles, así que con alturas distintas puede ser más largo de lo que alguno necesita; la ventana también dice cuando el hueco quita el piso bajo el pie del tramo siguiente.
 10. **Barandilla.** Pulse {{ui:Añadir barandilla}} para poner barandillas y pasamanos a cada lado, en los descansillos y alrededor del hueco. Véase [Barandillas](topic:railings).
 
 La ventana también dice cuánto acero y hormigón hay y la menor **altura libre**, medida desde las narices y los descansillos en vertical hasta el acero del modelo, incluidos los tramos de la propia escalera, y hasta el borde de la losa alrededor del hueco. Lo que no es acero (muros, conductos, falsos techos, modelos de referencia) no se revisa.
@@ -75,7 +75,7 @@ Todo es acero común, con sus agujeros, tornillos, anclajes y soldaduras, así q
 
 ### Sus planos
 
-En {{ui:Planos}} la escalera tiene sus propias hojas, con número ST-…, además de las de conjunto y de pieza: una planta de cada nivel con su trazo desde los ejes, secciones con contrahuellas, niveles y altura libre, los anclajes en el piso, un detalle de cada tipo de unión, el orden de montaje con marcas, pesos y tornillos, los peldaños, y una lista de corte con pesos.
+Cada escalera tiene un nombre propio (ST-1, ST-2…; una barandilla sola es RL-1…) que se conserva al cambiarla. En {{ui:Planos}} tiene sus propias hojas, numeradas con ese nombre, además de las de conjunto y de pieza: una planta de cada nivel con su trazo desde los ejes, secciones con contrahuellas, niveles y altura libre, los anclajes en el piso con una hoja por nivel, un detalle de cada tipo de unión, el orden de montaje con marcas, pesos y tornillos, los peldaños, y una lista de corte con pesos.
 
 Lo que todavía no hace:
 
