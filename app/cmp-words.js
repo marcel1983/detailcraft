@@ -51,7 +51,7 @@ export function mountWords(R, A, B) {
     }
   }
   function changes(r) {
-    const out = []; let other = 0; for (const c of r.changes) { if (c.k !== 'field') { out.push(change(c, r)); continue; } const f = c.f.replace(/^rec\./, ''), key = FIELD[r.list]?.[c.f] || ANY[c.f] || (r.list === 'gens' && has(`gen.f.${rec(r).kind}.${f}`) ? `gen.f.${rec(r).kind}.${f}` : ''), v = (x) => (typeof x === 'number' && !PLAIN.has(c.f) && FIELD[r.list]?.[c.f] ? mm(x) : typeof x === 'object' && x ? '…' : val(x)); if (key && (typeof c.a !== 'object' || c.a === null) && (typeof c.b !== 'object' || c.b === null)) out.push(pair(t(key).replace(/\s*\((mm|ft-in)\)\s*$/, '').trim(), v(c.a), v(c.b))); else other++; }
+    const out = []; let other = 0; for (const c of r.changes) { if (c.k !== 'field') { out.push(change(c, r)); continue; } const f = c.f.replace(/^rec\./, ''), top = r.list === 'stairs' && c.f.startsWith('joints.heads.'), key = top ? 'stair.sc.f.joints.head' : FIELD[r.list]?.[c.f] || ANY[c.f] || (r.list === 'gens' && has(`gen.f.${rec(r).kind}.${f}`) ? `gen.f.${rec(r).kind}.${f}` : ''), v = (x) => (typeof x === 'number' && !PLAIN.has(c.f) && FIELD[r.list]?.[c.f] ? mm(x) : typeof x === 'object' && x ? '…' : r.list === 'stairs' && has(`stair.sc.c.${c.f}.${x}`) ? t(`stair.sc.c.${c.f}.${x}`) : val(x)); if (key && (typeof c.a !== 'object' || c.a === null) && (typeof c.b !== 'object' || c.b === null)) out.push(pair(t(key).replace(/\s*\((mm|ft-in)\)\s*$/, '').trim(), top ? val(c.a && (A.marks.asmMark.get(c.a) || '?')) : v(c.a), top ? val(c.b && (B.marks.asmMark.get(c.b) || '?')) : v(c.b))); else other++; }
     if (other) out.push(t('cmp.others', { n: other })); return out;
   }
   function title(r) {

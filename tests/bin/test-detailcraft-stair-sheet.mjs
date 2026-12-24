@@ -68,5 +68,14 @@ console.log('IFC, NC, STEP, parts, the older copy');
     ok(/^AK/m.test(nc.rows.find((r) => /stringer/i.test(r.part.id)).text) , n + ': the stringer with its cut ends'); ok(writeStep(b, k, { bolts: true }).data?.length > 1000, n + ': STEP'); eq((shopSet(b, k, {}).refused || []).length, 0, n + ': a sheet for every part');
   }
 }
+console.log('clash check, compared, loads');
+{
+  const { runNow } = await load('clash-run.js'), Cr = await load('clash-rules.js'), rules = Cr.DEFAULT_RULES || Cr.rulesOf({}), Di = await load('cmp-diff.js'), { mountWords } = await load('cmp-words.js'), { reissue } = await load('cmp-shop.js'), look = (s) => { const b = build(s); return { state: s, built: b, marks: markParts(b) }; };
+  for (const n of ['posts', 'sliding', 'hangers', 'brackets']) { const { m, b, k } = made(n), r = runNow({ state: m.state, built: b, marks: k, rules }); eq((r.items || []).map((c) => c.rule + ' ' + c.a.key + ' ' + c.b.key).slice(0, 4), [], n + ': an anchor or a bolt in its hole is no clash'); }
+  const { m, b } = made('posts'), off = structuredClone(m.state), rod = b.bolts.find((q) => q.kind === 'ANCHORBOLT'); off.members = [...off.members]; const x = new Md.Model(); x.load(m.toJSON()); x.change('b', (tx) => tx.addMember({ type: 'beam', profile: 'W10x22', material: 'A992', position: 'middle', start: [rod.head[0] - 400, rod.head[1], rod.head[2]], end: [rod.head[0] + 400, rod.head[1], rod.head[2]] }));
+  { const q = look(x.state), r = runNow({ state: x.state, built: q.built, marks: q.marks, rules }); ok(r.items.some((c) => c.rule === 'anchors-steel'), 'a beam put on an anchor is one'); }
+  const was = structuredClone(m.state), sid = m.state.stairs[0].id; m.change('j', (tx) => tx.updateStair(sid, { joints: { ...m.stair(sid).joints, end: 'plate', bolt: 20 } })); const A = look(was), B = look(m.state), R = Di.compareModels(A, B), said = R.rows.filter((r) => r.list === 'stairs').flatMap((r) => mountWords(R, A, B).changes(r)).join(' | ');
+  ok(/Bolted end plate/i.test(said) && /16 → 20/.test(said), 'compared: the choices by their names', said); const again = reissue(R, A, B); ok(['bolts', 'welds', 'parts'].every((k) => again.lists.includes(k)), 'the lists to send again', again.lists.join()); ok(again.sheets.some((s) => s.kind === 'stair'), 'and its sheets');
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
