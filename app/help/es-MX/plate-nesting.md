@@ -2,7 +2,7 @@
 title: Acomodar placas en láminas para corte
 summary: Ponga las placas planas del trabajo en sus láminas por su forma verdadera, muévalas a mano, conserve los retazos y obtenga dibujo, DXF y lista de corte de cada lámina.
 keywords: anidado de placas, anidado, acomodo, lámina, placa, corte, plasma, oxicorte, láser, chorro de agua, dxf, ancho de corte, entrada de corte, retazo, sobrante, chatarra, existencias, cartabón, atiesador, grabar, marca, lista de corte, sentido de laminación
-from: e2ec44e3
+from: 5fad3dd5
 ---
 
 La pestaña {{ui:Anidado de placas}} toma las placas planas del modelo (placas, cartabones, atiesadores, placas de extremo y placas dobladas ya desplegadas), las separa por espesor y acero y las acomoda en las láminas que usted tiene o puede comprar. Ábrala con {{ui:Anidado de placas…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -46,7 +46,7 @@ Haga clic en una placa de la lámina para elegirla; {{key:Shift}} agrega más. A
 
 ## Entregarlo al taller
 
-- {{ui:Dibujos (PDF)}}: una primera hoja con las listas y luego una hoja por lámina, con las placas numeradas en el orden de corte, sus marcas, una tabla y los retazos.
+- {{ui:Dibujos (PDF)}}: una primera hoja con las listas y luego una hoja por lámina, con las placas numeradas en el orden de corte, sus marcas, una tabla y los retazos. Cada retazo tiene su tamaño y sus esquinas, medidas desde la esquina inferior izquierda de la lámina.
 - {{ui:DXF de esta lámina}} y {{ui:DXF de todas las láminas}}: a tamaño real, en milímetros. Capas:
 
 | Capa | Qué lleva |

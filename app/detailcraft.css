@@ -113,6 +113,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .dc-stage.is-placing .dc-canvas { cursor: crosshair; }
 .dc-viewbar { position: absolute; z-index: 3; top: .6rem; right: .6rem; display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 1.2rem); }
+.dc-viewbar .btn-line:not([aria-checked="true"]):not(:hover) { background: var(--sheet-2); }   /* readable over a scan or a full model */
 .dc-seg { display: inline-flex; gap: .25rem; }
 .dc-vsel { width: auto; max-width: 11rem; background: var(--sheet-2); }
 .dc-hint {

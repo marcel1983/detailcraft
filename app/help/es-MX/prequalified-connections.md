@@ -2,7 +2,7 @@
 title: Conexiones a momento precalificadas para pórticos sísmicos
 summary: Haga las conexiones de viga reducida, placa de extremo extendida, placas de patín atornilladas y patines soldados de AISC 358-22, marque la zona protegida y las soldaduras de demanda crítica, y revíselas renglón por renglón.
 keywords: precalificada, sismo, sísmico, AISC 358, AISC 341, pórtico especial, SMF, IMF, sección de viga reducida, RBS, corte en radio, placa de extremo, 4E, 4ES, 8ES, BFP, WUF-W, zona protegida, demanda crítica, zona de panel, columna fuerte
-from: fe0db2f9
+from: f096ea94
 ---
 
 Algunos pórticos a momento deben doblarse en un sismo sin romperse en las uniones. AISC 358-22 tiene conexiones ya ensayadas para eso, cada una con sus límites. DetailCraft hace seis de ellas, las marca en los planos y las compara con esa norma y con AISC 341-22, renglón por renglón.
@@ -48,6 +48,8 @@ Cada renglón tiene su sección o ecuación. No necesitan un caso de carga, porq
 
 - **Zona protegida:** el largo en el extremo de la viga donde no se puede soldar, perforar ni fijar nada. Está marcada en el detalle de obra, en el ensamble de la viga y en su plano de pieza, con una nota.
 - **DC** en la cola de un símbolo de soldadura es una soldadura de demanda crítica. También lo dicen las notas y la lista de soldaduras.
+- **Soldaduras:** el detalle de obra tiene un símbolo para cada soldadura de la junta. El plano de ensamble tiene un símbolo para cada soldadura de taller; las iguales comparten uno, con la marca de la placa y cuántas son. Si una no tiene lugar libre, una nota dice cuántas faltan: están en las notas.
+- **Alma de la viga soldada a la columna:** su bisel, y el lado hacia el que abre, están escritos en el plano de pieza, en el de ensamble y en las notas del archivo NC. Córtelo a mano o con una máquina que haga biseles.
 - {{ui:Problemas}} avisa de agujeros, conectores o piezas soldadas suyas dentro de la zona protegida.
 - El corte en radio es un corte real, en 3D, los pesos, el IFC y el plano de pieza con su radio. Va en el [archivo NC](topic:nc-export) si está activada la opción de ranuras y agujeros de acceso.
 

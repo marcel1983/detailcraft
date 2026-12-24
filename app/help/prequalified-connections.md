@@ -49,6 +49,8 @@ Each row has its section or equation. These rows need no load case, because the 
 
 - **Protected zone:** the length at the beam's end where nothing may be welded, drilled or attached. It is marked on the site detail, the beam's assembly and its part drawing, with a note.
 - **DC** in the tail of a weld symbol is a demand critical weld. The notes and the weld list say it too.
+- **Welds:** the site detail shows a symbol for each weld of the joint. The assembly drawing shows a symbol for each shop weld; those that are alike share one, with the mark of the plate and how many there are. If one has no clear place, a note says how many are left out: they are in the notes.
+- **A beam's web welded to the column:** its bevel, and the side it opens to, are written on the part drawing, the assembly drawing and the notes of the NC file. Cut it by hand or with a machine that bevels.
 - {{ui:Problems}} warns of holes, studs or welded pieces of yours inside the protected zone.
 - The radius cut is a real cut, in 3D, the weights, IFC and the part drawing with its radius. It goes in the [NC file](topic:nc-export) with the choice for slots and access holes on.
 

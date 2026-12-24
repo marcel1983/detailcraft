@@ -2,7 +2,7 @@
 title: Rolar conos, tubos y placas torcidas
 summary: Haga cilindros, conos, piezas de rectángulo a redondo y placas helicoidales o torcidas desde un formulario, con sus plantillas, costuras, boquillas, planos y archivos de corte.
 keywords: cono, cónico, cilindro, envolvente, reducción, concéntrica, excéntrica, cuadrado a redondo, rectángulo a redondo, transición, tolva, tubo cónico, columna cónica, anillo, tanque, chimenea, placa rolada, rolado, placa torcida, placa alabeada, helicoidal, zanca, rampa, plantilla, desarrollo, trazo, triangulación, fibra neutra, costura, boquilla, dxf
-from: 1c5ef760
+from: fda43937
 ---
 
 Algunas placas se cortan planas y después se rolan, se doblan o se tuercen. DetailCraft modela la **forma final**, para el ajuste, las soldaduras, el peso y los choques, y le da al taller la **plantilla plana** para cortar, con las líneas para formarla.
@@ -46,7 +46,7 @@ Escriba ángulo, altura, perfil y saliente, una tras otra con punto y coma. `90 
 
 ## Lo que recibe el taller
 
-- **Plano de pieza**: la plantilla vista por fuera, sus líneas de rolado con número, una tabla con los dos extremos de cada línea para trazarla a mano, los radios y el ángulo para trazar con compás cuando es parte de un cono recto, los biseles y la forma final vista por dos lados.
+- **Plano de pieza**: la plantilla vista por fuera, sus líneas de rolado con número, una tabla con los dos extremos de cada línea para trazarla a mano, los radios y el ángulo para trazar con compás cuando es parte de un cono recto, los biseles y la forma final vista por dos lados. Un cilindro o cono de una sola placa lleva también la soldadura de su propia costura, con su símbolo.
 - **Plano de ensamble**: vistas de frente, de lado y desde arriba, costuras, boquillas por ángulo y altura, y símbolos de soldadura.
 - **Archivo de corte (DXF)**: el contorno y las aberturas para cortar; las líneas de rolado van en su propia capa, FORMING, que no se debe cortar.
 - **[Anidado de placas](topic:plate-nesting)**: las plantillas planas van en sus láminas con las demás placas, con sus líneas de rolado.

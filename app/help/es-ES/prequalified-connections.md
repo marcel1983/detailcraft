@@ -2,7 +2,7 @@
 title: Uniones a momento precalificadas para pórticos sísmicos
 summary: Haga las uniones de viga reducida, chapa de testa extendida, chapas de ala atornilladas y alas soldadas de AISC 358-22, marque la zona protegida y las soldaduras de demanda crítica, y compruébelas línea a línea.
 keywords: precalificada, sismo, sísmico, AISC 358, AISC 341, pórtico especial, SMF, IMF, sección de viga reducida, RBS, corte en radio, chapa de testa, 4E, 4ES, 8ES, BFP, WUF-W, zona protegida, demanda crítica, zona de panel, pilar fuerte
-from: fe0db2f9
+from: f096ea94
 ---
 
 Algunos pórticos a momento deben doblarse en un sismo sin romperse en los nudos. AISC 358-22 tiene uniones ya ensayadas para eso, cada una con sus límites. DetailCraft hace seis de ellas, las marca en los planos y las compara con esa norma y con AISC 341-22, línea a línea.
@@ -48,6 +48,8 @@ Cada fila tiene su sección o ecuación. No necesitan un caso de carga, porque l
 
 - **Zona protegida:** el largo en el extremo de la viga donde no se puede soldar, perforar ni fijar nada. Está marcada en el detalle de obra, en el conjunto de la viga y en su plano de pieza, con una nota.
 - **DC** en la cola de un símbolo de soldadura es una soldadura de demanda crítica. También lo dicen las notas y la lista de soldaduras.
+- **Soldaduras:** el detalle de obra tiene un símbolo para cada soldadura de la unión. El plano de conjunto tiene un símbolo para cada soldadura de taller; las iguales comparten uno, con la marca de la chapa y cuántas son. Si una no tiene sitio libre, una nota dice cuántas faltan: están en las notas.
+- **Alma de la viga soldada al pilar:** su bisel, y el lado hacia el que abre, están escritos en el plano de pieza, en el de conjunto y en las notas del archivo NC. Córtelo a mano o con una máquina que haga biseles.
 - {{ui:Problemas}} avisa de agujeros, conectores o piezas soldadas suyas dentro de la zona protegida.
 - El corte en radio es un corte real, en 3D, los pesos, el IFC y el plano de pieza con su radio. Va en el [archivo NC](topic:nc-export) si está activada la opción de ranuras y agujeros de acceso.
 

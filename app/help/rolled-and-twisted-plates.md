@@ -47,7 +47,7 @@ Type angle, height, section and projection, one after the other with a semicolon
 
 ## What the shop gets
 
-- **Part drawing**: the flat pattern seen from outside, its rolling lines with numbers, a table with the two ends of each line to lay it out by hand, the radii and angle for a compass when it is part of a right cone, the bevels, and the formed shape from two sides.
+- **Part drawing**: the flat pattern seen from outside, its rolling lines with numbers, a table with the two ends of each line to lay it out by hand, the radii and angle for a compass when it is part of a right cone, the bevels, and the formed shape from two sides. A cylinder or cone from one plate also has the weld of its own seam, with its symbol.
 - **Assembly drawing**: front, side and top views, seams, nozzles by angle and height, and weld symbols.
 - **Cutting file (DXF)**: the outline and openings to cut; the rolling lines are on a layer of their own, FORMING, which must not be cut.
 - **[Plate nesting](topic:plate-nesting)**: the flat patterns go on your sheets with the other plates, with their rolling lines.

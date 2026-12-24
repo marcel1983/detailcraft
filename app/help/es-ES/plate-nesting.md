@@ -2,7 +2,7 @@
 title: Colocar piezas en chapas para corte
 summary: Ponga las piezas planas del trabajo en sus chapas por su forma verdadera, muévalas a mano, conserve los restos y obtenga plano, DXF y lista de corte de cada chapa.
 keywords: anidado de chapas, anidado, chapa, pieza, corte, plasma, oxicorte, láser, chorro de agua, dxf, anchura de corte, entrada de corte, resto, retal, chatarra, existencias, cartela, rigidizador, grabar, marca, lista de corte, sentido de laminación
-from: e2ec44e3
+from: 5fad3dd5
 ---
 
 La pestaña {{ui:Anidado de chapas}} toma las piezas planas del modelo (chapas, cartelas, rigidizadores, chapas de testa y chapas plegadas ya desarrolladas), las separa por espesor y acero y las coloca en las chapas que tiene o puede comprar. Ábrala con {{ui:Anidado de chapas…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -46,7 +46,7 @@ Haga clic en una pieza de la chapa para elegirla; {{key:Shift}} añade más. Arr
 
 ## Entregarlo al taller
 
-- {{ui:Dibujos (PDF)}}: una primera hoja con las listas y luego una hoja por chapa, con las piezas numeradas en el orden de corte, sus marcas, una tabla y los restos.
+- {{ui:Dibujos (PDF)}}: una primera hoja con las listas y luego una hoja por chapa, con las piezas numeradas en el orden de corte, sus marcas, una tabla y los restos. Cada resto tiene su tamaño y sus esquinas, medidas desde la esquina inferior izquierda de la chapa.
 - {{ui:DXF de esta chapa}} y {{ui:DXF de todas las chapas}}: a tamaño real, en milímetros. Capas:
 
 | Capa | Qué lleva |

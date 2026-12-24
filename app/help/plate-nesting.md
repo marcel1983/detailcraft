@@ -47,7 +47,7 @@ Click a plate on the sheet to pick it; {{key:Shift}} adds more. Drag it, move it
 
 ## Give it to the shop
 
-- {{ui:Drawings (PDF)}}: a first page with the lists, then one page for each sheet, with the plates numbered in the order of cutting, their marks, a table and the remnants.
+- {{ui:Drawings (PDF)}}: a first page with the lists, then one page for each sheet, with the plates numbered in the order of cutting, their marks, a table and the remnants. Each remnant has its size and its corners, measured from the sheet's lower left corner.
 - {{ui:DXF of this sheet}} and {{ui:DXF of all sheets}}: full size, in millimeters. Layers:
 
 | Layer | What is on it |
