@@ -462,7 +462,7 @@ async function start(root) {
   // ---- settings (Settings › DetailCraft, settings.inc; conveniences for this viewer, kept in this browser) ----
   const SET_KEY = 'detailcraft.settings';
   const DIM_BOXES = new Map([['dcDimGroup', 'group'], ['dcDimHoles', 'holes'], ['dcDimEdges', 'edges'], ['dcDimHeights', 'heights'], ['dcDimOverall', 'overall']]);
-  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
+  const SET_DEFAULTS = { steel: 'us', hss: 'C', offset: [6000, 0, 0], conns: true, bolts: true, cuts3d: true, bars3d: 'show', corner: 'cube', paper: DEFAULT_PAPER, block: 'corner', cadLayers: 'dc', asmDims: 'all', approval: false, places: false, sections: false, below: false, layout: 'standard', dims: { ...DIM_DEFAULTS }, kiss: 'auto', barNames: 'imperial', shapeCodes: 'dc', dragSel: 'rect', nest: { stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 } };
   const STEEL = {
     us: { beam: ['W16x26', 'A992'], column: ['W12x50', 'A992'], brace: ['HSS6x6x1/4', 'A500 Gr C'], plate: 'A36' },
     eu: { beam: ['IPE300', 'S355'], column: ['HEB200', 'S355'], brace: ['HEA160', 'S355'], plate: 'S355' },
@@ -479,6 +479,7 @@ async function start(root) {
         if (Array.isArray(v.offset) && v.offset.length === 3 && v.offset.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 1e6)) out.offset = v.offset.slice();
         if (typeof v.conns === 'boolean') out.conns = v.conns;
         if (typeof v.bolts === 'boolean') out.bolts = v.bolts;
+        if (typeof v.cuts3d === 'boolean') out.cuts3d = v.cuts3d;
         if (['show', 'soft', 'hide'].includes(v.bars3d)) out.bars3d = v.bars3d;   // FX.1116
         if (['cube', 'axes', 'none'].includes(v.corner)) out.corner = v.corner;
         if (isPaperKey(v.paper)) out.paper = v.paper;
@@ -530,6 +531,7 @@ async function start(root) {
     const c = q('dcConns'), b = q('dcBolts');
     if (c) c.checked = ST.settings.conns;
     if (b) b.checked = ST.settings.bolts;
+    { const h = q('dcCuts3d'); if (h) h.checked = ST.settings.cuts3d; }
     settingsDlg.querySelectorAll('input[name="dcBars3d"]').forEach((r) => { r.checked = r.value === ST.settings.bars3d; });
     settingsDlg.querySelectorAll('input[name="dcCorner"]').forEach((r) => { r.checked = r.value === ST.settings.corner; });
     settingsDlg.querySelectorAll('input[name="dcKiss"]').forEach((r) => { r.checked = r.value === ST.settings.kiss; });
@@ -589,6 +591,7 @@ async function start(root) {
     persistSettings();
     if (k === 'steel' || k === 'hss') { applySteel(); if (ST.tool !== 'select') renderProps(); }
     if (k === 'bolts') applyBolts();
+    if (k === 'cuts3d') ST.view?.trueCuts.turn(ST.settings.cuts3d);
     if (k === 'corner') syncCorner();
     syncSettingsForm();
     if (k === 'dims') renderReport();   // the open list is in the drawings' units and weights
@@ -616,6 +619,7 @@ async function start(root) {
     ST.settings = readSettings();
     if (ST.settings.steel !== prev.steel || ST.settings.hss !== prev.hss) { applySteel(); if (ST.tool !== 'select') renderProps(); }
     if (ST.settings.bolts !== prev.bolts || ST.settings.bars3d !== prev.bars3d) applyBolts();
+    ST.view?.trueCuts.turn(ST.settings.cuts3d);
     if (ST.settings.corner !== prev.corner) syncCorner();
     syncSettingsForm();
     listsFollow(prev);
@@ -657,6 +661,7 @@ async function start(root) {
       else if (t.name === 'dcDimUnits') askSetting('dims', cleanDims({ ...ST.inForce.dims, units: t.value }));
       else if (DIM_BOXES.has(t.name)) askSetting('dims', cleanDims({ ...ST.inForce.dims, [DIM_BOXES.get(t.name)]: t.checked }));
       else if (t.name === 'dcBars3d') { setSetting('bars3d', ['show', 'soft', 'hide'].includes(t.value) ? t.value : 'show', tr('app.set.bars3d.' + t.value)); applyBolts(); }
+      else if (t.name === 'dcCuts3d') setSetting('cuts3d', t.checked, tr(t.checked ? 'app.set.cuts3d.on' : 'app.set.cuts3d.off'));
       else if (t.name === 'dcBolts') setSetting('bolts', t.checked, tr(t.checked ? 'app.set.bolts.on' : 'app.set.bolts.off'));
     });
     // project templates (project-template.js): settings for this browser and the numbering of the open model, in one go
@@ -696,7 +701,7 @@ async function start(root) {
     if (e.key === CLIP_KEY || e.key === null) renderBar();
   });
   applySteel();
-  if (ST.view) { ST.view.showBolts = ST.settings.bolts; ST.view.lasso = ST.settings.dragSel === 'lasso'; }
+  if (ST.view) { ST.view.showBolts = ST.settings.bolts; ST.view.trueCuts.on = ST.settings.cuts3d; ST.view.lasso = ST.settings.dragSel === 'lasso'; }
   syncSettingsForm();
 
   // ---- model → parts → marks; then redraw ----
@@ -1396,7 +1401,7 @@ async function start(root) {
   });
 
   const { xfBlock, runXf, whatText } = mountXf({
-    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs), startMove: (copy) => { ST.moveCopy = copy; setTool('move'); },
+    print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs), awaitMember: (ids, fn) => editUi.awaitMember(ids, fn), marks: () => ST.marks, startMove: (copy) => { ST.moveCopy = copy; setTool('move'); },
     get model() { return ST.model; },
     get settings() { return ST.settings; },
   });

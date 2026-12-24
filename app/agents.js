@@ -555,9 +555,10 @@ export function detailTools(app) {
         ids: IDS, to: { ...TARGET, description: 'The target: exactly one of member, level, grid or plane.' },
         end: { description: 'Which end moves: near (default, the end nearest the target), start or end.', type: 'string', enum: ['near', 'start', 'end'] },
         gap: { description: 'Left short of the target, along the member (mm).', type: 'number', minimum: 0, maximum: MAX_GAP },
+        conn: { description: 'A connection on the end that moves: stop (default: the member is left and listed under skipped), keep (it stays when it can still be made there) or take (it is removed).', type: 'string', enum: ['stop', 'keep', 'take'] },
         fit: { description: 'Cut the end along the face, level, grid line or plane instead of square. No effect with at: line.', type: 'boolean' },
       }, ['ids', 'to']),
-      run: (a) => { known(a.ids); const r = step('trim members', (tx) => trimMembers(tx, a.ids, target(a.to), a)); return { members: r.done.map((id) => describeRef({ kind: 'member', id })), holesRemoved: r.holes, loadsRemoved: r.loads, ...beamNotes(r), skipped: r.skipped }; },
+      run: (a) => { known(a.ids); const r = step('trim members', (tx) => trimMembers(tx, a.ids, target(a.to), a)); return { members: r.done.map((id) => describeRef({ kind: 'member', id })), holesRemoved: r.holes, loadsRemoved: r.loads, connectionsKept: r.kept, connectionsRemoved: r.dropped, ...beamNotes(r), skipped: r.skipped }; },
     },
     {
       name: 'member_split', group: 'edit', rollbackPreview: true, title: 'Split members',

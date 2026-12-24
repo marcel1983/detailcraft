@@ -18,11 +18,12 @@
  *   prisms(c, part) → [{ x0, x1, r, q, r0, r1, at(x) → [q0, q1], stops? }]   what is taken away: from x0 to x1 along the part, the points
  *             of the section with r0 ≤ p·r ≤ r1 and q0 ≤ p·q ≤ q1; `stops`: places between, where at(x) is not straight
  *   shape(c, part) → { r, q, sides, x0, x1, y, width, round, open }   how it is drawn and dimensioned: seen along r, on the walls `sides` (1: +r, −1: −r)
- *   turned(c, { L, rev, fu, fv })   the same cut on the part turned over
+ *   turned(c, { L, rev, fu, fv, swap? })   the same cut on the part turned over (swap: u and v traded, an equal angle's mirror image)
  *   form(c, near)   what tells it from another in a part mark
  *   local(c, part)  the part's own cut from what a connection gives, for a kind that localCut's plates do not fit; note(c, part) its words on a
  *             drawing; refusal the text that says why there is no NC file; shape's `pts`: an outline of its own, [x, y] with y rising, `full`
  *             the place along the part to which it has its whole height
+ * An outline of any shape (block-cut.js) says in shape() what it takes as a true solid (`solid`), and is drawn from the steel itself (carve-view.js).
  * All consumers ask here and none names a kind.
  *
  *   isPartCut(c), isEndCut(c), slotsOf(part) → those of the part
@@ -49,7 +50,7 @@ const NONE = [];
 /** The cuts of this file's kinds in a part (or a member): none for nearly every part, so the callers stay as they were. */
 export const slotsOf = (part) => (part.cuts && part.cuts.length && part.cuts.some(isPartCut) ? part.cuts.filter(isPartCut) : NONE);
 export const cleanPartCut = (c) => (isPartCut(c) ? KINDS.get(c.kind).clean(c) : null);
-export const onSection = (c, profile) => isPartCut(c) && KINDS.get(c.kind).on.includes(profile.kind) && (!c.turn || profile.kind === 'CHS');
+export const onSection = (c, profile) => isPartCut(c) && KINDS.get(c.kind).on.includes(profile.kind) && (!c.turn || profile.kind === 'CHS') && (KINDS.get(c.kind).fits?.(c, profile) ?? true);
 export const shapeOfCut = (c, part) => KINDS.get(c.kind).shape(c, part);
 export const turnPartCut = (c, how) => { const { id, conn } = c, t = KINDS.get(c.kind).turned(c, how); return { ...(id ? { id } : {}), ...cleanPartCut(t), ...(conn ? { conn } : {}) }; };
 /** A kind's own words for the drawings and for what the NC file cannot have, or null: the slots' (end-cut.js, nc1.js). */
@@ -58,12 +59,12 @@ export const cutRefusal = (c) => KINDS.get(c.kind).refusal || null;
 export const cutForm = (c, near) => KINDS.get(c.kind).form(c, near);
 
 /** The section directions of a cut: r the way the plate reaches across the tube, q across the plate. */
-function axes(plane, turn = 0) {
+export function axes(plane, turn = 0) {
   const c = Math.cos(turn * D2R), s = Math.sin(turn * D2R);
   return plane === 'u' ? { r: [c, s], q: [-s, c] } : { r: [-s, c], q: [c, s] };
 }
 /** The plane, turn and signs for a reach r and an across q given as directions: the same line, written one way only. */
-function named(r, q) {
+export function named(r, q) {
   let a = Math.atan2(r[1], r[0]) / D2R;
   if (a < -0.0005) a += 180;
   if (a > 179.9995) a -= 180;
@@ -177,7 +178,7 @@ function cutBox(loops, B, keep) {
     else { if (s0 >= 0) pieces.push([p, h0]); if (s1 >= 0) pieces.push([h1, p2]); }
   });
   // the box's own sides, where they run in the steel
-  const c = [back(lim[0][0], lim[1][0]), back(lim[0][1], lim[1][0]), back(lim[0][1], lim[1][1]), back(lim[0][0], lim[1][1])];
+  const c = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([i, k]) => Object.assign(back(lim[0][i], lim[1][k]), { corner: { q: k, r: lim[0][i] } }));
   for (let s = 0; s < 4; s++) {
     const p = c[s], e = c[(s + 1) % 4], d = [e[0] - p[0], e[1] - p[1]], pts = [p, ...hits[s].sort((a, b) => (a[0] - b[0]) * d[0] + (a[1] - b[1]) * d[1]), e];
     for (let i = 1; i < pts.length; i++) {
@@ -190,7 +191,7 @@ function cutBox(loops, B, keep) {
   while (from.size) {
     const loop = [];
     let at = from.values().next().value;
-    while (at && from.has(at[0])) { from.delete(at[0]); loop.push(at[2] || at[0].on ? Object.assign([...at[0]], { on: at[0].on, cut: !!at[2] }) : at[0]); at = from.get(at[1]); }
+    while (at && from.has(at[0])) { from.delete(at[0]); loop.push(at[2] || at[0].on ? Object.assign([...at[0]], { on: at[0].on, corner: at[0].corner, cut: !!at[2] }) : at[0]); at = from.get(at[1]); }
     if (loop.length > 2) out.push(loop);
   }
   return out;
@@ -220,6 +221,12 @@ function regionAt(part, prisms, x, skip = null) {
 export function sectionAt(part, x) { return grouped(regionAt(part, allPrisms(part), Math.max(1e-6, Math.min(part.length - 1e-6, x)))); }
 
 const moves = (P) => P.slides || !!P.stops?.length;   // its sides are not at one place along it
+/** Where the bottom of a cut that goes in a depth only meets the section's edges. */
+function depthMeets(profile, P) {
+  const out = [], R = width(profile);
+  for (const k of [P.r0, P.r1]) if (Math.abs(k) < R - 1e-6) for (const l of profile.loops) l.forEach((a, i) => { const b = l[(i + 1) % l.length], ra = a[0] * P.r[0] + a[1] * P.r[1] - k, rb = b[0] * P.r[0] + b[1] * P.r[1] - k; if ((ra > 0) !== (rb > 0)) { const t = ra / (ra - rb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } });
+  return out;
+}
 /** The part between two places where its section changes: the region at the middle, and each of its points where it is at another x. */
 function slabs(part, prisms) {
   const xs = new Set([0, part.length]);
@@ -229,15 +236,21 @@ function slabs(part, prisms) {
       const seen = [P.x0, ...(P.stops || []), P.x1].sort((a, b) => a - b);
       for (let i = 1; i < seen.length; i++) {
         const A = P.at(seen[i - 1]), B = P.at(seen[i]);
-        for (const l of part.profile.loops) for (const p of l) { const y = p[0] * P.q[0] + p[1] * P.q[1]; for (const k of [0, 1]) { const t = (y - A[k]) / (B[k] - A[k]); if (t > 1e-3 && t < 0.999) xs.add(seen[i - 1] + (seen[i] - seen[i - 1]) * t); } }
+        const met = P.slides ? depthMeets(part.profile, P) : NONE;
+        for (const l of met.length ? [...part.profile.loops, met] : part.profile.loops) for (const p of l) { const y = p[0] * P.q[0] + p[1] * P.q[1]; for (const k of [0, 1]) { const t = (y - A[k]) / (B[k] - A[k]); if (t > 1e-3 && t < 0.999) xs.add(seen[i - 1] + (seen[i] - seen[i - 1]) * t); } }
       }
     }
   }
+  for (const P of prisms) if (P.slides && part.cuts.length > 1 && prisms.some((o) => o !== P && o.x0 < P.x1 - 0.01 && o.x1 > P.x0 + 0.01)) for (let k = 1; k < 8; k++) xs.add(P.x0 + (P.x1 - P.x0) * k / 8);   // two that meet while one goes at an angle: followed in short steps
   const at = [...xs].sort((a, b) => a - b).filter((x, i, l) => i === 0 || i === l.length - 1 || (x - l[i - 1] > 0.005 && part.length - x > 0.005));
   return at.slice(1).map((x1, i) => {
     const x0 = at[i], mid = (x0 + x1) / 2, on = prisms.filter((P) => mid > P.x0 && mid < P.x1), loops = regionAt(part, prisms, mid);
     // straight between two stops: a point the slot's side makes on an edge slides along that edge
     const slid = (x) => (on.some(moves) ? loops.map((l) => l.map((p) => {
+      if (p.corner) {   // a corner of the box in the steel goes with the box's side
+        const P = on.find((o) => moves(o) && Math.abs(o.at(mid)[p.corner.q] - (p[0] * o.q[0] + p[1] * o.q[1])) < 1e-3 && Math.abs(p.corner.r - (p[0] * o.r[0] + p[1] * o.r[1])) < 1e-3 && Math.min(Math.abs(o.r0 - p.corner.r), Math.abs(o.r1 - p.corner.r)) < 1e-3); if (!P) return p;
+        const y = P.at(Math.max(P.x0, Math.min(P.x1, x)))[p.corner.q]; return Object.assign([P.r[0] * p.corner.r + P.q[0] * y, P.r[1] * p.corner.r + P.q[1] * y], { cut: p.cut });
+      }
       if (!p.on) return p;
       const P = on.find((o) => { const y = p[0] * o.q[0] + p[1] * o.q[1], b = o.at(mid); return Math.abs(b[p.on.q] - y) < 1e-3 && moves(o) && Math.abs((p.on.b[0] - p.on.a[0]) * o.q[0] + (p.on.b[1] - p.on.a[1]) * o.q[1]) > 1e-9; });   // the edge it slides on goes that way
       if (!P) return p;
@@ -339,12 +352,13 @@ export function slotEdges(part) {
   if (p.kind !== 'RHS' && p.kind !== 'CHS') return out;
   for (const c of slotsOf(part)) {
     const s = shapeOfCut(c, part), l = outlineOfCut(s), n = l.length, R = p.depth / 2;
+    if (s.solid && !(Math.abs(s.r[0]) > 0.999 || Math.abs(s.r[1]) > 0.999 || p.kind === 'CHS')) continue;   // a flat cut at two angles: its edges lie in no wall straight on
     for (const g of s.sides) {
       const at = ([x, y]) => {
         const k = g * (p.kind === 'CHS' ? Math.sqrt(Math.max(0, R * R - y * y)) : (Math.abs(s.r[0]) > 0.7 ? p.width : p.depth) / 2), u = s.r[0] * k + s.q[0] * y, v = s.r[1] * k + s.q[1] * y;
         return [Math.max(endX(part, 'start', u, v), Math.min(endX(part, 'end', u, v), x)), u, v];
       };
-      const runs = s.open ? [[l[0], l[1]], l.slice(1, -1), [l[n - 2], l[n - 1]]] : l.map((a, i) => [a, l[(i + 1) % n]]);
+      const runs = s.solid ? rimOf(s, part, p.kind === 'CHS' ? R - 0.5 : Infinity) : s.open ? [[l[0], l[1]], l.slice(1, -1), [l[n - 2], l[n - 1]]] : l.map((a, i) => [a, l[(i + 1) % n]]);
       for (const run of runs) {   // across a round tube the end follows the wall
         const pts = p.kind === 'CHS' && run.length === 2 && Math.abs(run[0][1] - run[1][1]) > 2 ? [0, 0.25, 0.5, 0.75, 1].map((k) => [run[0][0] + (run[1][0] - run[0][0]) * k, run[0][1] + (run[1][1] - run[0][1]) * k]) : run;
         out.push(pts.map(at));
@@ -354,6 +368,8 @@ export function slotEdges(part) {
   return out;
 }
 
+/** The edges of an outline of its own (block-cut.js) that lie on the steel: not the part's open end, nor past `most` across. */
+const rimOf = (s, part, most = Infinity) => s.pts.map((a, i) => [a, s.pts[(i + 1) % s.pts.length]]).filter(([a, b]) => !(s.open && [a, b].every((q) => (s.open === 'start' ? q[0] < 0.01 : q[0] > part.length - 0.01))) && ![a, b].some((q) => Math.abs(q[1]) > most));
 /** A cut's outline as it is seen along r: [[x, y]], y along q; open at the part's end. */
 export function outlineOfCut(s, n = 8) {
   if (s.pts) return s.pts;
@@ -371,9 +387,17 @@ export function edgesOnFace(part, face) {
   if (!F) return out;
   for (const c of slotsOf(part)) {
     const s = shapeOfCut(c, part), k = s.r[0] * F.n[0] + s.r[1] * F.n[1];
-    if (Math.abs(k) < 0.7) continue;   // in another wall
+    if (Math.abs(k) < 0.7) {   // in another wall; an outline of its own that takes this one from its edge: a line across it
+      const g = s.solid ? s.q[0] * F.n[0] + s.q[1] * F.n[1] : 0, w = face === 'web' ? part.profile.depth / 2 : part.profile.width / 2, sg = s.r[0] * F.y[0] + s.r[1] * F.y[1];
+      if (Math.abs(g) > 0.999) for (const v of face === 'web' && part.profile.kind === 'RHS' ? [1, -1] : face === 'web' ? [0] : [1]) {
+        const y = v * g * (face === 'web' ? part.profile.width : part.profile.depth) * 0.499, lim = [Math.max(-w, sg > 0 ? s.solid.r0 : -s.solid.r1), Math.min(w, sg > 0 ? s.solid.r1 : -s.solid.r0)];
+        for (const [a, b] of rimOf(s, part)) if ((a[1] > y) !== (b[1] > y)) { const x = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); out.push([[[x, lim[0]], [x, lim[1]]], face === 'web' && v ? v : 0]); }
+      }
+      continue;
+    }
     if (face !== 'web' && !s.sides.includes(k > 0 ? 1 : -1)) continue;
     const g = s.q[0] * F.y[0] + s.q[1] * F.y[1], l = outlineOfCut(s, 3).map(([x, y]) => [x, y * Math.sign(g)]), wall = face === 'web' && s.sides.length === 1 ? s.sides[0] * Math.sign(k) : 0;
+    if (s.solid) { for (const e of rimOf(s, part)) out.push([e.map(([x, y]) => [x, y * Math.sign(g)]), wall]); continue; }
     for (let i = 0; i + 1 < l.length + (s.open ? 0 : 1); i++) out.push([[l[i], l[(i + 1) % l.length]], wall]);
   }
   return out;
@@ -411,10 +435,15 @@ export function slotPlanes(part) {
 const VIEW = { front: { n: [-1, 0], up: [0, 1] }, top: { n: [0, 1], up: [1, 0] }, bottom: { n: [0, -1], up: [1, 0] } };
 /** Does the view look straight at the slot? */
 const straightAt = (s, V) => Math.abs(s.r[0] * V.n[0] + s.r[1] * V.n[1]) > 0.9999;
+/** The heights of an outline's corners (block-cut.js) two by two, as the rows of places take them. */
+function rowsOf(s, V) {
+  const k = Math.sign(s.q[0] * V.up[0] + s.q[1] * V.up[1]), ys = [...new Set((s.corners.length ? s.corners : [[0, s.y - s.width / 2], [0, s.y + s.width / 2]]).map((q) => r3(q[1] * k)))].sort((a, b) => a - b), near = s.sides.includes(s.r[0] * V.n[0] + s.r[1] * V.n[1] > 0 ? 1 : -1);
+  return ys.slice(1).map((y, i) => ({ row: { x0: s.x0, x1: s.x1, y0: ys[i], y1: y, open: s.open, near, both: s.sides.length === 2, shape: s } }));
+}
 /** The slots a view shows in their true shape: [{ x0, x1, y0, y1, open, near }], y up the sheet; near: the wall at the eye is cut. */
 export function slotsSeen(part, view) {
   const V = VIEW[view];
-  return slotsOf(part).map((c) => shapeOfCut(c, part)).filter((s) => straightAt(s, V)).map((s) => { const y = s.y * Math.sign(s.q[0] * V.up[0] + s.q[1] * V.up[1]); return { x0: s.x0, x1: s.x1, y0: y - s.width / 2, y1: y + s.width / 2, open: s.open, near: s.sides.includes(s.r[0] * V.n[0] + s.r[1] * V.n[1] > 0 ? 1 : -1), both: s.sides.length === 2, shape: { ...s, y } }; });
+  return slotsOf(part).map((c) => shapeOfCut(c, part)).filter((s) => straightAt(s, V)).flatMap((s) => (s.solid ? rowsOf(s, V) : [s])).map((s) => { if (s.row) return s.row; const y = s.y * Math.sign(s.q[0] * V.up[0] + s.q[1] * V.up[1]); return { x0: s.x0, x1: s.x1, y0: y - s.width / 2, y1: y + s.width / 2, open: s.open, near: s.sides.includes(s.r[0] * V.n[0] + s.r[1] * V.n[1] > 0 ? 1 : -1), both: s.sides.length === 2, shape: { ...s, y } }; });
 }
 /** A flange's outline with a cut in its tip (rbs-cut.js): its points come between the two ends of the edge it is in. */
 function nicked(loop, { shape }) {
@@ -428,6 +457,7 @@ function nicked(loop, { shape }) {
 export function notched(part, view, loop) {
   let l = loop;
   for (const q of slotsSeen(part, view)) {
+    if (q.shape.solid) continue;   // drawn from the steel (carve-view.js)
     if (q.shape.tip) { if (q.near) l = nicked(l, q); continue; }
     if (!q.open || !q.both) continue;
     const start = q.open === 'start', far = part.length + 1e4, tip = start ? q.x1 : q.x0, r = q.shape.pts ? Math.abs(tip - q.shape.full) : Math.min(q.shape.round, q.x1 - q.x0), to = start ? tip - r : tip + r;
@@ -444,12 +474,12 @@ export function notched(part, view, loop) {
 /** The lines of the slots in a view, but for those notched() has cut in its outline: [{ pts: [[x, y]], hidden }]. */
 export function slotLines(part, view) {
   const V = VIEW[view], p = part.profile, out = [], half = view === 'front' ? p.depth / 2 : p.width / 2, H = view === 'front' ? p.width / 2 : p.depth / 2;
-  for (const q of slotsSeen(part, view)) if (!q.shape.tip && (!q.open || !q.both)) { const l = outlineOfCut(q.shape); out.push({ pts: q.open ? l : [...l, l[0]], hidden: !q.near }); }
+  for (const q of slotsSeen(part, view)) if (!q.shape.tip && !q.shape.solid && (!q.open || !q.both)) { const l = outlineOfCut(q.shape); out.push({ pts: q.open ? l : [...l, l[0]], hidden: !q.near }); }
   for (const c of slotsOf(part)) {
     const s = shapeOfCut(c, part);
     if (straightAt(s, V)) continue;
     const up = (u, v) => u * V.up[0] + v * V.up[1], near = (u, v) => u * V.n[0] + v * V.n[1];
-    if (s.pts) continue;   // in the web, seen on edge
+    if (s.pts || s.solid) continue;   // in the web, seen on edge
     if (p.kind !== 'CHS') {   // in the walls seen on edge: across their thickness where the slot stops
       for (const g of s.sides) { const y = g * Math.sign(up(...s.r)); for (const x of s.open === 'start' ? [s.x1] : s.open === 'end' ? [s.x0] : [s.x0, s.x1]) out.push({ pts: [[x, y * half], [x, y * (half - p.t)]], hidden: true }); }
       continue;
@@ -467,5 +497,5 @@ export function slotLines(part, view) {
 export function slotsInSection(part) { return prismsOf(part).flatMap((P) => cutBox(regionOf(part.profile), box(P, P.stops?.length ? (P.at(P.x0)[1] - P.at(P.x0)[0] > P.at(P.x1)[1] - P.at(P.x1)[0] ? P.x0 : P.x1) : P.x0), true)); }
 /** Where the slots stop along the part, for a view's row of places; all of them for the front view but those another view shows straight on. */
 export function slotStations(part, view) {
-  return slotsOf(part).map((c) => shapeOfCut(c, part)).filter((s) => straightAt(s, VIEW[view]) || (view === 'front' && !straightAt(s, VIEW.top))).flatMap((s) => (s.open === 'start' ? [s.x1] : s.open === 'end' ? [s.x0] : [s.x0, s.x1]));
+  return slotsOf(part).map((c) => shapeOfCut(c, part)).filter((s) => straightAt(s, VIEW[view]) || (view === 'front' && !straightAt(s, VIEW.top))).flatMap((s) => (s.corners?.length ? s.corners.map((q) => q[0]).filter((x) => x > 0.01 && x < part.length - 0.01) : s.open === 'start' ? [s.x1] : s.open === 'end' ? [s.x0] : [s.x0, s.x1]));
 }

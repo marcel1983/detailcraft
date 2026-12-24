@@ -85,12 +85,12 @@ export function builtupOf(state, memberId) {
   return { web, top, bottom, x, up, P: sub(bottom.start, mul(up, tf / 2)), spec: { ...web.builtup, L: r3(dist(bottom.start, bottom.end)), weld: bottom.weld || 0 } };
 }
 
-/** Makes the three plates again from new sizes, on the same line, keeping their ids, names, holes and phase. */
+/** Makes the three plates again from new sizes, on the same line (from o.P on it when given), keeping their ids, names, holes and phase. */
 export function updateBuiltup(tx, state, memberId, o) {
   const b = builtupOf(state, memberId);
   if (!b) throw new Error(t('builtup.err.gone'));
   const s = checked({ ...b.spec, ...o });
-  const g = builtupPlates(b.P, b.x, b.up, s);
+  const g = builtupPlates(o.P || b.P, b.x, b.up, s);
   const material = o.material || b.web.material;
   const ids = { web: b.web.id, bottom: b.bottom.id, top: b.top.id };
   for (const [role, id] of Object.entries(ids)) {

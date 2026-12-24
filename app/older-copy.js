@@ -27,12 +27,14 @@ import { newerFile } from './conn-slots.js';
 import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
 import { withoutAnchors } from './anchor/uses.js';
+import { carves } from './block-cut.js';
 import { withoutCurved } from './curve-check/settings.js';
 
 export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
   { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
   { const n = model.state.stairs?.filter((x) => x.gen > 1).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair
+  { const n = model.state.members.filter(carves).length; if (n) return { why: t('file.older.carved', { n }) }; }   // without its cuts it would be another piece
   const conns = [...model.state.connections, ...(model.state.connTemplates || [])];
   { const n = conns.filter(newerFile).length; if (n) return { why: t('file.older.slots', { n }) }; }   // with standard holes they would be other pieces
   { const n = conns.filter(usesMiterWeld).length; if (n) return { why: t('file.older.miters', { n }) }; }   // without its weld it would be another joint

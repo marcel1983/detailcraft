@@ -51,6 +51,8 @@ import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tu
 import { partCurve, dirAt } from './curve.js';   // a member rolled to an arc
 import { isCurved, tangentDrafts, bentJoint, curvedCut, partFrame } from './curve-build.js';   // … to several runs, or a helix
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
+import { carved, isCarve, cutFault } from './block-cut.js';   // cuts of any shape
+import { piecesOf } from './step-part.js';
 import { sharedAll } from './erect-share.js';
 import { ownsOf } from './own-state.js';   // connections of the user's
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
@@ -284,7 +286,7 @@ export function build(state, opts = {}) {
       for (const key of K.told) { const c = d.m.cuts.find((q) => q.kind === 'saddle'); problems.push({ ref: id, text: t(key, c && { d: String(Math.round(d.profile.depth)), on: String(Math.round(c.d)) }) }); }
       const made = memberPart(id, d, { ...partFrame(d, K.a, K.b, K.start), start: K.start, end: K.end, endCuts: K.endCuts, drafts });
       if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = toLocal(made.frame, z.at).x; return [end, Math.round((end === 'start' ? x + z.len : made.length - x + z.len) * 10) / 10]; }));
-      for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) problems.push({ ref: c.ref || id, text: t('build.warn.slot-rolled', { profile: d.profile.name }) });
+      for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) problems.push({ ref: c.ref || id, text: t(isCarve(c) ? 'block.warn.section' : 'build.warn.slot-rolled', { profile: d.profile.name }) });
       finish(made);
       if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });
       continue;
@@ -304,6 +306,7 @@ export function build(state, opts = {}) {
       }
       if (own && end === 'start') a += own.back || 0; else if (own) b -= own.back || 0;
       if (own) faces[end] = cutFace({ ...own, back: 0 }, d.frame, d.profile.width, d.profile.depth, end === 'start' ? a : b);   // its longest point is where the part ends
+      if (own?.wrap && faces[end] && d.profile.kind === 'CHS') faces[end].wrap = true;
       if (!pl) continue;
       const nx = dot(pl.n, d.frame.x);
       if (end === 'start' ? nx > -0.1 : nx < 0.1) { problems.push({ ref: id, text: t('build.err.cut-plane'), hard: true }); continue; }
@@ -321,7 +324,7 @@ export function build(state, opts = {}) {
     }
     const o = add(d.frame.o, mul(d.frame.x, a));
     const f = { ...d.frame, o, len: b - a };
-    const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
+    const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.wrap ? { wrap: true } : {}), ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
     const endCuts = faces.start || faces.end ? { start: face(faces.start), end: face(faces.end) } : null;
     const made = memberPart(id, d, { frame: f, start: o, end: add(o, mul(f.x, f.len)), endCuts, drafts });
     if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = dot(sub(z.at, f.o), f.x); return [end, Math.round((end === 'start' ? x + z.len : f.len - x + z.len) * 10) / 10]; }));   // how far it reaches along the part, from that end of it
@@ -333,8 +336,9 @@ export function build(state, opts = {}) {
     // slots in the part's walls (part-cuts.js): typed on it, or made by a connection, which gives them in the model's coordinates
     for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) {
       const own = made.curve ? null : c.ref ? localCut(c, made) : onSection(c, d.profile) ? { ...c } : null;
-      if (own) made.cuts.push(c.ref ? { ...own, conn: true } : own); else problems.push({ ref: c.ref || id, text: t(made.curve ? 'build.warn.slot-rolled' : 'build.warn.slot-section', { profile: d.profile.name }) });
+      if (own) made.cuts.push(c.ref ? { ...own, conn: true } : own); else problems.push({ ref: c.ref || id, text: t(isCarve(c) ? 'block.warn.section' : made.curve ? 'build.warn.slot-rolled' : 'build.warn.slot-section', { profile: d.profile.name }) });
     }
+    if (carved(made)) { const bad = cutFault(made, piecesOf); if (bad) problems.push({ ref: id, text: t('block.warn.' + bad, { profile: d.profile.name }) }); }   // cuts of any shape
     finish(made);
     if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });   // told: what was said about it, said again while it is kept
   }

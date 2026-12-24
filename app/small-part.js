@@ -26,6 +26,7 @@ import { netWeight } from './net-weight.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { endCutNotes, elevationOutline, slotNotes } from './end-cut.js';
 import { slotsOf, slotsSeen, slotLines, slotStations, slotsInSection, notched } from './part-cuts.js';   // slots in tubes
+import { carveLook } from './carve-view.js';   // cuts of any shape
 import { edgeMarks, coneMarks, coneLines, endBevelRows } from './prep-draw.js';
 import { partPreps, partCones, prepText, coneText, prepMark, coneMark } from './prep.js';
 import { holeSize, slotDir, slotReach, slotRing, wallOf } from './slot.js';
@@ -53,7 +54,7 @@ export function special(part) {
   if (part.curve || part.rolled) return 'rolled';
   if (part.camber) return 'camber';
   if (part.protect) return 'zone';
-  if (part.endCuts?.start?.saddle || part.endCuts?.end?.saddle) return 'saddle';
+  if (part.endCuts?.start?.saddle || part.endCuts?.end?.saddle || part.endCuts?.start?.wrap || part.endCuts?.end?.wrap) return 'saddle';
   return part.outline && corners(part.outline) > MAX_CORNERS ? 'corners' : null;
 }
 /** A cell's views have the name of the piece its record names. */
@@ -115,17 +116,18 @@ function face(S, part, info, n, x0, y0) {
   S.view(V, ex, ey, box, partLook(part, flat ? 'u' : 'v'));
   S.toView(V); S.track.using(part.conn ? [part.conn] : null);
   const copes = part.cuts.filter((c) => c.kind === 'cope'), cope = (end, sd) => copes.find((c) => c.end === end && c.side === sd);
-  const out = o ? null : elevationOutline(part, H, flat);
+  const out = o ? null : elevationOutline(part, H, flat), carve = flat ? null : carveLook(part, 'front');
   if (o) for (const l of [o.pts, ...(o.inner || [])]) S.P(tessellate(l, 3).map(([x, y]) => [ex(x), ey(y)]), EDGE);
+  else if (carve) for (const q of carve) S.P(q.pts.map(([x, y]) => [ex(x), ey(y)]), q.hidden ? HIDDEN : { w: 0.4 });
   else S.P(tessellate(out.loop).map(([x, y]) => [ex(x), ey(y)]), EDGE);
-  if (!flat) {
+  if (!flat) { if (!carve) {
     const look = p.kind === 'RHS' || p.kind === 'CHS' ? HIDDEN : { w: 0.3 };   // a tube's walls are behind its face
     for (const [sd, y, own] of p.kind === 'T' || isBent(p) ? edgeLines(p, 'front').map((l) => [l.side, l.at, l.hidden ? HIDDEN : { w: 0.3 }]) : [['top', h2 - wall], ['bottom', -h2 + wall]]) {
       if (p.kind === 'L' && sd === 'top') continue;   // an angle's leg along v is the face itself
       const a = pastCope(cope('start', sd), L, out.x0(y), wall + 1e-9), b = pastCope(cope('end', sd), L, out.x1(y), wall + 1e-9);
       if (b > a) S.P([[ex(a), ey(y)], [ex(b), ey(y)]], own || look);
     }
-  } else for (const end of ['start', 'end']) {   // an end beveled through the thickness: the edge of the face that is cut back
+  } } else for (const end of ['start', 'end']) {   // an end beveled through the thickness: the edge of the face that is cut back
     const c = part.endCuts?.[end]; if (!c || Math.abs(c.kv) * p.t < 0.5) continue;
     const v = (end === 'start') === c.kv > 0 ? p.t / 2 : -p.t / 2;
     S.P([-h2, h2].map((u) => [ex(endX(part, end, u, v)), ey(u)]), v > 0 ? { w: 0.3 } : HIDDEN);
@@ -142,7 +144,7 @@ function face(S, part, info, n, x0, y0) {
     S.P([[ex(h.x), ey(yA) + up * 1.5], [ex(h.x), ey(yB) - up * 1.5]], CENTER);
   }
   const slotted = !flat && slotsOf(part).length > 0;   // slots in a tube (part-cuts.js)
-  if (slotted) for (const q of slotLines(part, 'front')) S.P(q.pts.map(([x, yy]) => [ex(x), ey(yy)]), q.hidden ? HIDDEN : { w: 0.35 });
+  if (slotted && !carve) for (const q of slotLines(part, 'front')) S.P(q.pts.map(([x, yy]) => [ex(x), ey(yy)]), q.hidden ? HIDDEN : { w: 0.35 });
   if (o) numbered(S, o, ex, ey);
   // a cope's size over or under it, kept inside the ends so that no extension line runs through it
   copes.forEach((c, i) => {
@@ -231,11 +233,13 @@ function leg(S, part, info, n, x0, yTop) {
   S.T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : p.kind === 'T' ? 'shopdwg.view.tee-flange' : 'shopdwg.view.top-flange', { scale: ratio(n) }), x0, yTop - 2.6, 2.2, { bold: true });
   const e0 = (u) => pastCope(cope('start'), L, endX(part, 'start', u, h2), wall + 1e-9), e1 = (u) => pastCope(cope('end'), L, endX(part, 'end', u, h2), wall + 1e-9);
   const plan = [[e0(-b2), -b2], [e1(-b2), -b2], [e1(b2), b2], [e0(b2), b2]], slots = slotsSeen(part, 'top');
-  S.P((slots.length ? notched(part, 'top', plan) : plan).map(([x, u]) => [ex(x), fy(u)]), EDGE);
-  if (slotsOf(part).length) for (const q of slotLines(part, 'top')) S.P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? HIDDEN : { w: 0.35 });
+  const carve = carveLook(part, 'top');
+  if (carve) for (const q of carve) S.P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? HIDDEN : { w: 0.4 });
+  else S.P((slots.length ? notched(part, 'top', plan) : plan).map(([x, u]) => [ex(x), fy(u)]), EDGE);
+  if (!carve && slotsOf(part).length) for (const q of slotLines(part, 'top')) S.P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? HIDDEN : { w: 0.35 });
   if (slant) for (const u of [b2, -b2]) for (const [q, x, sd] of [[e0(u), 0, -1], [e1(u), L, 1]]) if (Math.abs(q - x) > 0.5) S.dimH(Math.min(ex(q), ex(x)), Math.max(ex(q), ex(x)), u > 0 ? fy(u) + 3 : fy(u) - 4.5, u > 0 ? fy(u) + 0.5 : fy(u) - 1, Math.abs(q - x), V, sd);
   S.P([[ex(0) - 3, fy(0)], [ex(L) + 3, fy(0)]], CENTER);
-  for (const l of edgeLines(p, 'top')) S.P([[ex(e0(l.at)), fy(l.at)], [ex(e1(l.at)), fy(l.at)]], l.hidden ? HIDDEN : { w: 0.3 });
+  if (!carve) for (const l of edgeLines(p, 'top')) S.P([[ex(e0(l.at)), fy(l.at)], [ex(e1(l.at)), fy(l.at)]], l.hidden ? HIDDEN : { w: 0.3 });
   for (const h of holes) hole(S, [ex(h.x), fy(h.y)], h, s, h.face === 'top' || p.kind === 'L' ? { w: 0.3 } : HIDDEN);
   const seen = DS.holes ? holes : [], us = DS.heights ? uniq([...seen.map((h) => h.y), ...(DS.holes ? slots.flatMap((q) => [q.y0, q.y1]) : [])]) : [];
   S.track.using(conns(part, seen, 'y'));

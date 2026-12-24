@@ -4,13 +4,14 @@
  *
  *   newerConn(c) → boolean         a connection or a template: slotted holes, bolt tightening, the newer end plates and splices (conn-slots.js), what is said of the
  *                                  concrete round its anchors, an embedded plate (anchor/uses.js), welded miters, beam flanges on a tube, turned haunches
- *   usesSixteen(state) → boolean   those of a model, and its stairs: model.js writes version 16 only then, so that every other model saves the same file as before
+ *   usesSixteen(state) → boolean   those of a model, its stairs, and members with a cut of any shape (block-cut.js): model.js writes version 16 only then, so that every other model saves the same file as before
  */
 import { newerFile } from './conn-slots.js';
 import { usesMiterWeld } from './conn-miterweld.js';
 import { usesTubeFlange } from './conn-tubeflange.js';
 import { usesHaunchTurn } from './conn-haunch.js';
+import { carves } from './block-cut.js';
 import { usesAnchors, castConn } from './anchor/uses.js';
 
 export const newerConn = (c) => newerFile(c) || castConn(c) || usesMiterWeld(c) || usesTubeFlange(c) || usesHaunchTurn(c);
-export const usesSixteen = (s) => (s.connections || []).some(newerConn) || (s.connTemplates || []).some(newerConn) || usesAnchors(s);
+export const usesSixteen = (s) => (s.connections || []).some(newerConn) || (s.connTemplates || []).some(newerConn) || (s.members || []).some(carves) || usesAnchors(s);

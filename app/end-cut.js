@@ -49,12 +49,17 @@ export function slotNotes(part, before = 0) {
   }).filter(Boolean);
 }
 
-/** A round tube's saddle cuts in words, one line for each end that has one. */
+/** A round tube's saddle cuts in words, one line for each end that has one; and the flat ones made to sit on a rectangular tube. */
 export function saddleNotes(part) {
-  return ['start', 'end'].filter((end) => part.profile.kind === 'CHS' && part.endCuts?.[end]?.saddle?.cut).map((end) => {
-    const c = part.endCuts[end].saddle.cut, back = Math.max(...unroll(part, end, 72).map((r) => r.back));
-    return t('shopdwg.saddle.note', { end: t('shopdwg.end.' + end), d: num1(c.d), angle: num(c.angle), offset: fmtLen(Math.abs(c.offset)), gap: fmtLen(c.gap), back: fmtLen(back) });
+  return ['start', 'end'].filter((end) => part.profile.kind === 'CHS' && (part.endCuts?.[end]?.saddle?.cut || part.endCuts?.[end]?.wrap)).map((end) => {
+    const c = part.endCuts[end].saddle?.cut, back = Math.max(...unroll(part, end, 72).map((r) => r.back)), at = t('shopdwg.end.' + end);
+    return !c ? t('shopdwg.saddle.flat', { end: at, back: fmtLen(back) }) : t('shopdwg.saddle.note', { end: at, d: num1(c.d), angle: num(c.angle), offset: fmtLen(Math.abs(c.offset)), gap: fmtLen(c.gap), back: fmtLen(back) });
   });
+}
+/** What the cut is through the wall, every 45 degrees round the tube, for the ends that ask for it. */
+export function bevelNotes(part) {
+  return ['start', 'end'].filter((end) => part.profile.kind === 'CHS' && (part.endCuts?.[end]?.saddle?.cut?.bevel || part.endCuts?.[end]?.wrap)).map((end) => t('shopdwg.saddle.bevel', { end: t('shopdwg.end.' + end),
+    list: unroll(part, end, 8).slice(0, 8).map((r) => r.deg + '°: ' + Math.round(r.walls) + '° / ' + (Math.abs(r.lean) < 0.5 ? '0' : (r.lean > 0 ? '+' : '−') + Math.round(Math.abs(r.lean))) + '°').join('; ') }));
 }
 const num1 = (v) => (dimStyle().units === 'ftin' ? fmtLen(v) : num(v));
 

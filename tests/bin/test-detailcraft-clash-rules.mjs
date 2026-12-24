@@ -89,5 +89,11 @@ const S = sampleModel(), M = full(S), slab = refer('rm-5', 'slab.obj', ['Slab', 
   m.change('c', (tx) => tx.updateMember(id, { curve: { rise: 400, axis: 'strong' } })); eq(say(), [], 'a rolled beam is checked where its steel is: nothing to say');
   m.change('c', (tx) => tx.addConnection({ type: 'endplate', beam: id, end: 'end', column: tx.addMember({ type: 'column', profile: 'W10x49', start: [6000, 0, 0], end: [6000, 0, 6000] }) })); eq(say(), [{ key: 'chord', fills: { n: 1 } }], 'its connection is made to its chord: said');
 }
+{ // a bent plate against other steel, and a bolt in its folded leg: by the shape it is bent to
+  const Bd = await load('build.js'), Fx = await load('clash-fix.js'), Cl = await load('clash.js'), Be = await load('bend.js'), make = (z, hole) => { const m = new Md.Model(); let p; m.change('a', (tx) => { p = tx.addMember({ type: 'plate', profile: 'PL10x100', position: 'middle', start: [0, 0, 0], end: [400, 0, 0], bends: [{ at: 200, angle: 90, r: 15 }] }); if (hole) tx.addHole(p, { face: 'plate', x: 350, y: 0, d: 22 }); });
+    const b = Bd.build(m.state).byId.get(p), up = Math.sign(Be.formed(b.bends, 0, 350)[0]); m.change('b', (tx) => { tx.addMember({ type: 'beam', profile: 'HSS2x2x1/4', position: 'middle', start: [100, -500, z * up], end: [100, 500, z * up] }); tx.addBolt({ d: 20, grade: 'A325', head: [Be.formed(b.bends, 0, 350)[1] - 20, 0, Be.formed(b.bends, 0, 350)[0]], axis: [1, 0, 0], length: 50, grip: 10, parts: [p] }); }); return m; };
+  const seen = (m) => { const b = Bd.build(m.state); return [Cl.clashCheck(m.state, b).clashes.length, Fx.boltClashes(m.state, b).length]; };
+  eq(seen(make(100, true)), [0, 0], 'a bar inside the bend, clear of both legs, and a bolt in its hole'); eq(seen(make(20, true))[0], 1, 'a bar through the flat leg is found'); eq(seen(make(100, false))[1], 1, 'a bolt where there is no hole is found');
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

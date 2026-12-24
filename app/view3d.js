@@ -57,6 +57,7 @@ import { tessellate } from './rc/bars.js';
 import { meshWires, MESH_OUTLINE_ABOVE } from './rc/mesh.js';   // MW.407
 import { lassoMode, nextMode, thin } from './lasso-core.js';
 import { snapOffset } from './transform.js';
+import { TrueView } from './true-view.js';   // holes as real cuts, for the parts that are near
 import { drawMoreGrids, drawWorkPlane, drawElevationMarks, planeCuts, shownSpan } from './view3d-planes.js';   // the further grids, the work plane, elevations of any plane
 import { snapIn, fromPlane, toPlane } from './work-plane.js';
 import { onMouse, panButton } from './input-mouse.js';   // 0.5 IP.3: the menu style's wheel and buttons (input-detailcraft.js)
@@ -121,6 +122,7 @@ export class View3D {
     this.barsMode = 'show';   // FX.1116: 'show' (the layer color), 'soft' (quiet gray, see-through) or 'hide' reinforcement bars and mesh in 3D
     this.hiddenPhases = new Set();
     try { if (localStorage.getItem('detailcraft.nobatch') === '1') this.batchParts = false; } catch (e) { /* no storage: batched */ }   // a switch for telling a drawing problem from a batching one (0.10 PERF.36)
+    this.trueCuts = new TrueView(this);
     this.hoverNode = null;
     this.pickables = [];
     this.pictureSrc = null;
@@ -264,7 +266,7 @@ export class View3D {
 
   render() {
     if (this._raf) return;
-    this._raf = requestAnimationFrame(() => { this._raf = 0; this.boltLod(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); this.onRender?.(); });
+    this._raf = requestAnimationFrame(() => { this._raf = 0; this.boltLod(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); this.onRender?.(); this.trueCuts.settle(); });
   }
   renderNow() { this.boltLod(); this.modelLayer?.detail(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); }
   /** Heads, nuts and washers are drawn only while a 20 mm bolt is over BOLT_DETAIL_PX pixels across where the view looks: from far off
@@ -286,6 +288,7 @@ export class View3D {
 
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
+    this.trueCuts.pause();
     if (this.updateParts(state, built, marks)) { this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
@@ -744,10 +747,7 @@ export class View3D {
   /** The geometry of a part with its edge lines (local, 35 degrees) and box, made once per profile, length and cuts (PERF.36). Shared: never edited by a caller. */
   partEntry(p) {
     if (!this.geoCache) this.geoCache = new Map();
-    const pr = p.profile, loops = pr.loops;
-    // the profile is told apart by its name and its measured shape (a model's own profile may share a catalog name): width, depth, area and the outline's size
-    const key = pr.name + '|' + pr.width + '|' + pr.depth + '|' + pr.area + '|' + loops.length + '|' + loops.reduce((n, l) => n + l.length, 0) + '|' + Math.round(p.length * 1000)
-      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.shell ? '|s' + JSON.stringify([p.shell.rec, p.shell.H]) : p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '') + (p.bends ? '|f' + JSON.stringify(p.bends.list) : '');
+    const key = this.partKey(p);
     let ent = this.geoCache.get(key);
     if (!ent) {
       if (this.geoCache.size > 6000) this.geoCache.clear();
@@ -759,6 +759,13 @@ export class View3D {
       this.geoCache.set(key, ent);
     }
     return ent;
+  }
+  /** What tells one part's geometry from another's, its holes left out. */
+  partKey(p) {
+    const pr = p.profile, loops = pr.loops;
+    // the profile is told apart by its name and its measured shape (a model's own profile may share a catalog name): width, depth, area and the outline's size
+    return pr.name + '|' + pr.width + '|' + pr.depth + '|' + pr.area + '|' + loops.length + '|' + loops.reduce((n, l) => n + l.length, 0) + '|' + Math.round(p.length * 1000)
+      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.shell ? '|s' + JSON.stringify([p.shell.rec, p.shell.H]) : p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '') + (p.bends ? '|f' + JSON.stringify(p.bends.list) : '');
   }
 
   /**
@@ -886,6 +893,7 @@ export class View3D {
 
   setSelection(refs) { this.selection = refs || []; this.applySelection(); if (this.endGrips || this.lapGrips) this.drawOverlay(); else this.render(); }   // the end grips follow the selection
   applySelection() {
+    if (!this.trueCuts.held) this.trueCuts.pause();
     const key = (r) => r && r.kind + ':' + r.id;
     const sel = new Set(this.selection.map(key));
     if (this.recByKey) {   // batched parts: the picked ones leave their batch and are drawn, and picked, as meshes of their own
@@ -898,7 +906,7 @@ export class View3D {
         r.bm.setVisibleAt(r.iid, false); this.batchHidden.push(r);
         const m = new THREE.Mesh(r.make ? r.make() : partGeometry(r.p), this.mats.pick);
         m.applyMatrix4(r.basis);
-        m.userData.ref = r.ref; m.userData.mat = r.matKey;
+        m.userData.ref = r.ref; m.userData.mat = r.matKey; m.userData.rec = r;
         this.root.add(m); this.pickables.push(m); this.selMeshes.push(m);
       }
     }
@@ -908,6 +916,7 @@ export class View3D {
       if (m.userData.mat === 'picture') { m.userData.outline.material = on ? this.mats.pickLine : this.mats.gridFaint; continue; }   // the picture stays itself; its outline shows it is picked
       m.material = on ? (m.userData.mat === 'concrete' ? this.mats.pickGlass : this.mats.pick) : this.mats[m.userData.mat];
     }
+    this.trueCuts.resume();
   }
 
   /** Plan: look down on a level (things more than 1.5 m above it are cut away). Elevation: look north at a lettered grid line (its depth each side kept: 1 m unless the model says otherwise). */
@@ -1476,7 +1485,7 @@ export class View3D {
     });
   }
 
-  snapshot() { this.renderNow(); return this.canvas.toDataURL('image/png'); }
+  snapshot() { this.trueCuts.finish(); this.renderNow(); return this.canvas.toDataURL('image/png'); }
 }
 
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
