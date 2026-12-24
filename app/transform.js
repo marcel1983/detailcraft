@@ -41,6 +41,7 @@ import { genMoves, moveGen, printsOf } from './gen-make.js';   // the forms of t
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';
 import { solve as stairSolve } from './steelstair/steelstair.js';
 import { mirror2 } from './steelstair/stair-rec.js';
+import { mirror3, outline3 } from './steelstair/rail-own.js';
 import { outline2 } from './steelstair/stair-make.js';
 import { lineOfMember, turnedOver, placeAt } from './curve-shape.js';   // a member rolled to runs or a helix
 import { mirrorShell } from './shell-part.js';   // a plate rolled, conical or twisted
@@ -318,7 +319,7 @@ export function transformRefs(tx, state, refs, xf) {
     if (turn !== null) dir = norm360(dir + turn);
     else if (xf.kind === 'mirror') dir = norm360(2 * xf.phi - dir);
     const rails = xf.det < 0 ? { left: 'right', right: 'left' }[x.rails] : null;
-    tx.updateStair(x.id, { x: p[0], y: p[1], z: p[2], dir, ...(rails ? { rails } : {}), ...(xf.det < 0 && x.gen === 2 ? mirror2(x) : {}) });
+    tx.updateStair(x.id, { x: p[0], y: p[1], z: p[2], dir, ...(rails ? { rails } : {}), ...(xf.det < 0 && x.gen > 1 ? (x.gen === 3 ? mirror3 : mirror2)(x) : {}) });
     ns++;
   }
   if (imaged.length) {
@@ -359,6 +360,7 @@ export function ghostLines(state, refs, base) {
 }
 /** A stair as lines: its plan rectangle at the foot (width × run) and the climb up its middle. */
 export function stairOutline(x) {
+  if (x.gen === 3) return outline3(x).lines;
   if (x.gen === 2) return outline2(x, (n) => getProfile(n, [])).lines;
   const a = (Number(x.dir) || 0) * R, c = Math.cos(a), s = Math.sin(a);
   const run = x.gen ? Math.max(0, stairSolve(x).run) || 0 : (Math.max(2, Math.ceil(x.rise / x.maxRiser - 1e-9)) - 1) * x.going;

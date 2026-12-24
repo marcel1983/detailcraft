@@ -6,9 +6,9 @@
  *           from t0 to t1, measured from a, and is level before and after), z (the level when slope is null) }
  *   runsOfLegs(legs, same)   → [[leg …]]    legs that go on from one another, and same(p, q) is true
  *   linesOf(run, o)          → [strip]      o = { inset(leg) (toward the walking surface), turn, kink, r, d (the rail's size), jumps (a drop is bridged by a plumb piece), first, last (more line before the first leg's
- *                              start and after the last one's end; negative: less), ring (it ends where it begins), say(code, fills) }
+ *                              start and after the last one's end; negative: less), ring (it ends where it begins), near (a slope that ends nearer than this to a corner post goes on to it), least ({ <leg>: how far a short side stands in at least }), say(code, fills) }
  *   strip = { V: [{ p: [x, y, z], S, kind ('end' | 'post' | 'corner' | 'kink'), leg, turn (degrees), t (how far the bend reaches along both sides), r, style }], len, legAt(S) → { leg, t }, at(S) → { p, dir, head, n, bend },
- *             cut(Sa, Sb) → the vertices of that stretch, near(p) → S, start, end ('end' | 'post': what it ends on), kinks, corners }
+ *             cut(Sa, Sb) → the vertices of that stretch, near(p) → S, start, end ('end' | 'post': what it ends on), kinks, corners, raise (how much higher than asked its level part is) }; the list has `into` ({ <leg>: how far a short side stands in }) for the handrail
  *   S is measured in plan along the corners' own points; z is the walking surface (or the nosing line): the rails are lifted from it.
  *   fillet(V, i)             → { t } the reach of a bend at a vertex, by its style
  */
@@ -39,10 +39,12 @@ export function linesOf(run, o) {
   // ---- the corners ----
   const D = (th, style, r) => (style === 'miter' || style === 'post' ? o.d / 2 * Math.tan(th / 2) + 2 : r * Math.tan(th / 2));
   const kinksOf = (s) => {   // where the surface starts or stops climbing along this straight
-    const out = []; for (const q of s.legs) if (q.l.slope && Math.abs(q.l.slope.z1 - q.l.slope.z0) > 0.5) { const { t0, z0, t1, z1 } = q.l.slope; out.push([q.at + t0, z0, 'up'], [q.at + t1, z1, 'level']); }
+    const out = []; for (const q of s.legs) if (q.l.slope && Math.abs(q.l.slope.z1 - q.l.slope.z0) > 0.5) { const { t0, z0, t1, z1 } = q.l.slope; out.push([q.at + t0, z0, 'up', (z1 - z0) / (t1 - t0)], [q.at + t1, z1, 'level', (z1 - z0) / (t1 - t0)]); }
+    if (out.length && s.up0) { const k = out[0]; out[0] = [k[0] + s.up0 / k[3], k[1] + s.up0, k[2], k[3]]; }
+    if (out.length && s.up1) { const e = out.length - 1, k = out[e]; out[e] = [k[0] + s.up1 / k[3], k[1] + s.up1, k[2], k[3]]; }
     return out;
   };
-  const zAt = (s, x) => { const k = kinksOf(s); if (!k.length) return s.legs[0].l.z; for (let i = 0; i < k.length; i += 2) { const [t0, z0] = k[i], [t1, z1] = k[i + 1]; if (x <= t0) return z0; if (x < t1) return z0 + (z1 - z0) * (x - t0) / (t1 - t0); } return k[k.length - 1][1]; };
+  const zAt = (s, x) => { const k = kinksOf(s); if (!k.length) return s.legs[0].l.z + (s.up0 || 0); for (let i = 0; i < k.length; i += 2) { const [t0, z0] = k[i], [t1, z1] = k[i + 1]; if (x <= t0) return z0; if (x < t1) return z0 + (z1 - z0) * (x - t0) / (t1 - t0); } return k[k.length - 1][1]; };
   const meet = (p, q) => {   // where two offset lines cross
     const d = p.h[0] * q.h[1] - p.h[1] * q.h[0], w = sub(q.o, p.o); if (Math.abs(d) < 1e-6) return null;
     return { x: (w[0] * q.h[1] - w[1] * q.h[0]) / d, y: (w[0] * p.h[1] - w[1] * p.h[0]) / d };
@@ -55,13 +57,21 @@ export function linesOf(run, o) {
     const p = straights[i - 1], s = straights[i], q = straights[i + 1]; if (dot(p.h, q.h) > -0.99) continue;
     const L = s.hi - s.lo, r = o.turn === 'miter' ? 0 : Math.min(o.r, L / 2 - 0.01), t = D(Math.PI / 2, o.turn, r); if (o.turn !== 'miter' && r < o.d) continue;
     const kink = (m) => D(Math.atan2(m[1] ?? 0, 1), o.kink, r), k0 = kinksOf(p).pop(), k1 = kinksOf(q)[0], slopeOf = (st) => { const l = st.legs.find((x) => x.l.slope)?.l.slope; return l ? [0, (l.z1 - l.z0) / (l.t1 - l.t0)] : [0, 0]; };
-    const lack = Math.max(k0 ? t + kink(slopeOf(p)) + 2 - (p.hi - k0[0]) : 0, k1 ? t + kink(slopeOf(q)) + 2 - (k1[0] - q.lo) : 0);
+    let lack = Math.max(k0 ? t + kink(slopeOf(p)) + 2 - (p.hi - k0[0]) : 0, k1 ? t + kink(slopeOf(q)) + 2 - (k1[0] - q.lo) : 0);
+    lack = Math.max(lack, o.least?.[s.legs[0].l.key] || 0);
     if (lack > 0 && lack < 600) { s.o = sub(s.o, mul(s.n, lack)); s.into = lack; }
     if (r && r < o.r - 0.02) s.r = r;
   }
   lay(); if (end) { const m = meet(last, straights[0]); last.hi = m.x; straights[0].lo = m.y; }
   for (const c of corners) c.r = Math.min(c.r, straights[c.i].r ?? Infinity, straights[c.i + 1].r ?? Infinity);
   for (const s of straights) if (s.into > 30) say('rail-into', { v: Math.round(s.into), at: s.legs[0].l.key });
+  // a flight that levels out within a hand's width of a corner post: its rail goes straight on to the post, and what goes on from there starts as much higher, up to the next slope
+  if (o.turn === 'post' && o.near) for (let i = 0; i + 1 < straights.length; i++) {
+    const p = straights[i], k = kinksOf(p).pop(); if (!k || k[3] <= 0) continue; const by = p.hi - k[0]; if (by < 0.6 || by > o.near) continue;
+    let j = i + 1, ok = true; while (j < straights.length && !kinksOf(straights[j]).length) j++;
+    if (straights[j]) { const q = kinksOf(straights[j]); if (q[0][3] <= 0 || q[0][0] + by * k[3] / q[0][3] > q[1][0] - 100) ok = false; } if (!ok) continue;
+    const up = by * k[3]; p.up1 = up; for (let n = i + 1; n <= j && n < straights.length; n++) straights[n].up0 = up;
+  }
   // which corners can be gone round
   for (const c of corners) {
     const p = straights[c.i], q = straights[c.i + 1], za = zAt(p, p.hi), zb = zAt(q, q.lo); c.drop = zb - za; c.z = za; c.zb = zb;
@@ -86,15 +96,16 @@ export function linesOf(run, o) {
     else if (c1.jump) { put(s, s.hi, c1.z, 'corner', { ...flat, th: Math.PI / 2, jump: 1 }); V.push({ ...V[V.length - 1], p: [...plan(V[V.length - 1].p), c1.zb], jump: 2, h: straights[i + 1].h, n: straights[i + 1].n }); }
     else put(s, s.hi, c1.z, 'corner', flat);
   });
+  strips.into = Object.fromEntries(straights.filter((s) => s.into).map((s) => [s.legs[0].l.key, s.into]));
   return strips;
 
   function strip(V0, L, start, end) {
     const verts = V0.map((v) => ({ ...v, t: v.th ? D(v.th, v.style, v.r) : 0 })), total = verts[verts.length - 1].S;
     // a bend with no room between its neighbors is mitered
-    for (let i = 1; i + 1 < verts.length; i++) { const v = verts[i]; if (v.kind !== 'kink' || v.style === 'miter') continue; const a = len(sub(v.p, verts[i - 1].p)) - verts[i - 1].t, b = len(sub(verts[i + 1].p, v.p)) - verts[i + 1].t; if (v.t > a - 0.5 || v.t > b - 0.5) { v.style = 'miter'; v.r = 0; v.t = D(v.th, 'miter'); say('rail-kink', {}); } }
+    for (let i = 1; i + 1 < verts.length; i++) { const v = verts[i]; if (v.kind !== 'kink' || v.style === 'miter') continue; const a = len(sub(v.p, verts[i - 1].p)) - verts[i - 1].t - (verts[i - 1].kind === 'post' ? o.d / 2 + 15 : 0), b = len(sub(verts[i + 1].p, v.p)) - verts[i + 1].t - (verts[i + 1].kind === 'post' ? o.d / 2 + 15 : 0); if (v.t > a - 0.5 || v.t > b - 0.5) { v.style = 'miter'; v.r = 0; v.t = D(v.th, 'miter'); say('rail-kink', {}); } }
     const seg = (S1) => { for (let i = 0; i + 2 < verts.length; i++) if (S1 < verts[i + 1].S - 1e-9 && verts[i + 1].S > verts[i].S) return i; for (let i = verts.length - 2; i > 0; i--) if (verts[i + 1].S > verts[i].S) return i; return 0; };
     const st = {
-      V: verts, len: total, start, end, legs: L, kinks: verts.filter((v) => v.kind === 'kink'), corners: verts.filter((v) => v.kind === 'corner' && v.jump !== 2),
+      V: verts, len: total, start, end, raise: Math.max(0, ...L.map((q) => q.s.up0 || 0)), legs: L, kinks: verts.filter((v) => v.kind === 'kink'), corners: verts.filter((v) => v.kind === 'corner' && v.jump !== 2),
       legAt: (x) => { let q = L[0]; for (const l of L) if (x >= l.S0 - 0.01) q = l; return { leg: q.leg, t: x - q.S0 }; },
       at(x) {
         for (const v of verts) if (v.kind === 'corner' && !v.jump && v.r && Math.abs(x - v.S) < v.t) {   // on the bend of a level corner

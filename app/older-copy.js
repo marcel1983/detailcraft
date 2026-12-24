@@ -26,7 +26,7 @@ import { withoutCurved } from './curve-check/settings.js';
 export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
   { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
-  { const n = model.state.stairs?.filter((x) => x.gen === 2).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair
+  { const n = model.state.stairs?.filter((x) => x.gen > 1).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair
   let out = model;
   const plain = withoutRules(model.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;

@@ -37,28 +37,36 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
     const wide = Math.min(...run.map((l) => l.wide || Infinity)), h = R.h || ru.guard || 1067, base = run[0].solid;
     const inset = R.inset >= 0 && (base || R.fix === 'top') ? R.inset : base ? (R.slab === 'base' ? R.base.b / 2 + 25 : 100) : R.fix === 'face' ? -post.w / 2 : R.fix === 'plate' ? -(post.w / 2 + R.plate.t) : (Number.isFinite(wide) ? wide / 2 : post.w / 2);
     let turn = R.turn, kink = R.kink; const flat = run.some((l) => PANELS.includes(l.opt.infill) || l.opt.infill === 'cable');
+    const headOf = (l) => unit(sub(l.b, l.a)), bends = run.slice(1).filter((l, i) => dot(headOf(l), headOf(run[i])) < 0.999), outer = run.slice(1).some((l, i) => dot(run[i].out, headOf(l)) < -0.02);
+    if (!base && turn === 'post' && bends.length && (R.fix === 'plate' || (R.fix === 'face' && outer))) {   // outside the steel there is nothing at a corner to fix a post to
+      if (flat) { kit.say('rail-corner-panel', { at: run[0].key }, true); return; }
+      kit.say('rail-corner-out', {}); turn = 'miter';
+    }
     if (flat && turn !== 'post' && run.length > 1) { kit.say('rail-panel-turn', {}); turn = 'post'; }
     if (!top.round) { if (turn === 'elbow') { kit.say('rail-elbow-square', {}); turn = 'miter'; } if (kink === 'elbow') { kit.say('rail-elbow-square', {}); kink = 'miter'; } }
     if (!ru.guard && !R.h) kit.say('rail-no-rule', { v: h });
     if (!base && R.fix !== 'top') { const bad = run.find((l) => !l.flat); if (bad) { kit.say('rail-open-face', { at: bad.key }, true); return; } }
     if (!base && R.fix === 'plate' && run.some((l) => l.tube)) { kit.say('rail-blind-bolt', {}, true); return; }
     if (!base && R.fix === 'top' && Number.isFinite(wide) && post.w > wide + 0.5) kit.say('rail-narrow', { v: r2(post.w), on: r2(wide) });
-    const strips = linesOf(run, { inset: () => inset, turn, kink, r: R.r, d: Math.max(top.d, top.w), ring, say: kit.say });
+    const strips = linesOf(run, { inset: () => inset, turn, kink, r: R.r, d: Math.max(top.d, top.w), near: post.w / 2 + 50, ring, say: kit.say });
     if (!strips.length) { kit.say('rail-no-line', { at: run[0].key }, true); return; }
+    if (!base && strips.length > 1 && (R.fix === 'plate' || (R.fix === 'face' && outer))) { kit.say('rail-corner-plate', { at: strips[1].legAt(0).leg.key }, true); return; }
     let carry = null, first0 = null;
     if (ring && strips[0].start === 'post') {   // it ends where it begins: the first corner's post is there before the first rail, and is the last one's too
       const st = strips[0], q = st.at(0), leg = st.legAt(0).leg, turn = Math.atan2(q.head[1], q.head[0]), P = { S: 0, p: q.p.slice(0, 2), turn, key: key(leg, 'post'), g: { name: group(), main: 'r' + leg.key + 'top1', top: [] } }, F = footOf(st, 0, P.p, leg), zr = q.p[2] + h + 5;
       if (F) { P.z0 = stand(P, F, zr, null, leg, P.g, q).z0; P.z1 = zr; T.cap({ key: key(leg, 'cap'), group: P.g.name, sec: R.post, p: [...P.p, zr], n: [0, 0, 1], attach: P.key }); carry = first0 = P; }
     }
     strips.forEach((st, i) => { carry = strip(st, strips[i + 1], carry, i === strips.length - 1 ? first0 : null); });
-    if (ring && R.hand === 'front') kit.say('rail-ring-hand', {}); else if (R.hand === 'front') hand(run, inset, post.w / 2, false, R);
+    if (ring && R.hand === 'front') kit.say('rail-ring-hand', {}); else if (R.hand === 'front') hand(run, inset, post.w / 2, false, R, strips.into);
 
     function strip(st, next, first, closing) {
       const lift = h - top.d / 2, face = post.d / 2, em = Math.max(face + 12, 30), infillAt = (S) => st.legAt(S).leg.opt.infill, any = (k) => st.legs.some((q) => q.leg.opt.infill === k), cosOf = (S) => Math.hypot(st.at(S).dir[0], st.at(S).dir[1]);
       if (first && st.end === 'post' && st.len < post.w + 25) { kit.say('rail-post-clash', { v: Math.round(st.len), at: st.legAt(0).leg.key }, true); }
       // ---- where the posts stand ----
-      const S0 = first ? 0 : em, S1 = st.end === 'post' ? st.len : Math.max(S0 + 1, st.len - em), fixed = [S0];
-      const walls = st.corners.map((c) => [c.S - c.t - face - 40, c.S + c.t + face + 40]);
+      // a bolted side plate needs the steel behind all of it: at the end of a flight the post stands further in
+      const seat = (S, way) => { if (base || R.fix !== 'plate') return S; for (let x = S, n = 0; n < 60 && x > 0 && x < st.len; n++, x += 10 * way) { const q = st.legAt(x); if (!q.leg.holds || q.leg.holds(q.t, R.plate.w / 2, R.plate.h / 2)) return x; } return S; };
+      const S0 = first ? 0 : seat(em, 1), S1 = st.end === 'post' ? st.len : Math.max(S0 + 1, seat(st.len - em, -1)), fixed = [S0];
+      const clear = !base && R.fix === 'plate' ? R.plate.w / 2 - inset + 15 : face + 40, walls = st.corners.map((c) => [c.S - c.t - clear, c.S + c.t + clear]);
       walls.forEach(([a, b], i) => { const before = i ? walls[i - 1][1] : S0, after = i + 1 < walls.length ? walls[i + 1][0] : S1; if (a - before > 60) fixed.push(a); if (after - b > 60 || (i + 1 < walls.length && walls[i + 1][0] - b > 300)) fixed.push(b); });
       for (const k of st.kinks) if (infillAt(k.S - 1) === 'cable' || infillAt(k.S + 1) === 'cable') fixed.push(k.S);   // a cable is straight from post to post
       fixed.push(S1); fixed.sort((a, b) => a - b);
@@ -69,6 +77,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
       }
       if (at.length > 1 && at[at.length - 1] - at[at.length - 2] < 40 && at.length > 2) at.splice(at.length - 2, 1);
       const stations = at.map((S, i) => { if ((i === 0 && first) || (i === at.length - 1 && st.end === 'post')) return S; const k = st.kinks.find((q) => Math.abs(S - q.S) < q.t + face + 10); if (!k) return S; const by = k.t + face + 10, up = S >= k.S ? k.S + by : k.S - by, other = S >= k.S ? k.S - by : k.S + by; return up > 0 && up < st.len - 1 ? up : other; });
+      if (!base && R.fix === 'plate') stations.forEach((S, i) => { const ok = (x) => { const q = st.legAt(x); return x > 20 && x < st.len - 20 && st.clear(x, face + 10) && (!q.leg.holds || q.leg.holds(q.t, R.plate.w / 2, R.plate.h / 2)); }; for (let d = 0; d <= 400; d += 10) { const x = [S - d, S + d].find(ok); if (x !== undefined) { stations[i] = x; return; } } kit.say('rail-no-foot', { at: st.legAt(S).leg.key }, true); });
       // ---- where it is cut into shop pieces ----
       const cuts = []; { let from = 0; const cand = []; for (let i = 0; i + 1 < stations.length; i++) { const x = stations[i] + face + SPLICE; if (x < stations[i + 1] - face - 60 && st.clear(x, 60) && !cand.includes(x)) cand.push(x); } for (;;) { const rest = lengthOf(st, from, st.len); if (rest <= R.piece + 1) break; const ok = cand.filter((x) => x > from + 300 && lengthOf(st, from, x) <= R.piece + 1), x = ok[ok.length - 1]; if (!x) { kit.say('rail-piece', { v: Math.round(rest), max: R.piece }); break; } cuts.push(x); from = x; } }
       // ---- bars: where they stand between two posts, and the cuts moved between two of them ----
@@ -110,8 +119,8 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
         return P;
       });
       // ---- between the posts ----
-      const hasSlope = st.legs.filter((q) => q.leg.over !== undefined), over = Math.max(-1e9, ...hasSlope.map((q) => q.leg.over)), steep = Math.min(1, ...st.legs.filter((q) => q.leg.slope).map((q) => { const s = q.leg.slope; return (s.t1 - s.t0) / Math.hypot(s.t1 - s.t0, s.z1 - s.z0); }));
-      const low = Math.max(R.foot, over > -1e8 ? over + 15 : 0), lowC = Math.max(R.foot + mid.d / 2, over > -1e8 ? over + 15 + mid.d / 2 / steep : 0), panels = [], cables = [], lifts = new Set([lift]);
+      const hasSlope = st.legs.filter((q) => q.leg.over !== undefined), over = Math.max(-1e9, ...hasSlope.map((q) => q.leg.over)), lift0 = st.kinks.length || over > -1e8 ? 0 : st.raise, steep = Math.min(1, ...st.legs.filter((q) => q.leg.slope).map((q) => { const s = q.leg.slope; return (s.t1 - s.t0) / Math.hypot(s.t1 - s.t0, s.z1 - s.z0); }));
+      const low = Math.max(R.foot, over > -1e8 ? over + 15 : 0) - lift0, lowC = Math.max(R.foot + mid.d / 2, over > -1e8 ? over + 15 + mid.d / 2 / steep : 0) - lift0, panels = [], cables = [], lifts = new Set([lift]);
       bays.forEach((bay, i) => {
         const a = posts[i], b = posts[i + 1], O = bay.opt, heights = bay.infill === 'bars' ? [lowC] : bay.infill === 'rails' ? middles(O.midN) : []; if (!a.key || !b.key) return;
         const parts = bay.cut ? [[bay.a, bay.cut], [bay.cut, bay.b]] : [[bay.a, bay.b]];
@@ -128,7 +137,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
           kit.weld({ between: [topAt(g, S, st), B], size: filletOf(bay.size.p, top.p), length: round(bay.size), allRound: true, where: 'baluster to rail' }); if (on) kit.weld({ between: [on[pick(st, S, bay, on)], B], size: filletOf(bay.size.p, mid.p), length: round(bay.size), allRound: true, where: 'baluster to bottom rail' });   // i18n-ignore
         }
         if (PANELS.includes(bay.infill)) panel(bay, a, b, O);
-        if (bay.infill === 'cable') for (let z = Math.max(R.foot, over > -1e8 ? over + 15 : 0), top0 = h - top.d - 20; z < top0 + 1e-6; z += O.cable.pitch) {
+        if (bay.infill === 'cable') for (let z = Math.max(Math.min(R.foot, O.cable.pitch), over > -1e8 ? over + 20 : 0) - lift0, top0 = h - top.d - 20; z < top0 + 1e-6; z += O.cable.pitch) {
           const g = of(bay.a + 1), leg = st.legAt(bay.a + 1).leg, A = add(st.at(bay.a).p, [0, 0, z]), B = add(st.at(bay.b).p, [0, 0, z]), k = kit.add({ key: key(leg, 'cable'), type: 'stringer', markAs: 'hr', group: g.name, role: ROLE.cable, profileName: 'ROD ' + Math.max(5, O.cable.d), material: R.cable.mat || kit.rec.material, start: A, end: B, attachTo: g.main, bought: true, label: 'Cable ' + O.cable.d });   // i18n-ignore
           if (k) { cables.push([[bay.a, A[2]], [bay.b, B[2]], O.cable.d]); (out.cable ||= { n: 0, kn: O.cable.kn, m: 0 }).m += len(sub(B, A)) / 1000; if (i === 0) out.cable.n = Math.max(out.cable.n, cables.length); for (const P of [a, b]) hole(P, z + st.at(P.S).p[2], O.cable.d + 2 + Math.abs(B[2] - A[2]) / len(sub(B, A)) * post.d); }
         }
@@ -139,8 +148,8 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
       const end = posts[posts.length - 1]; return st.end === 'post' ? { ...end, g: end.g } : null;
 
       function middles(n0) {   // the clear spaces alike, from the walking surface to the top rail
-        const clear = h - top.d, most = ru.opening ? ru.opening - 1.6 : null, n = n0 || (most ? Math.max(1, Math.ceil((clear - most) / (most + mid.d) - 1e-9)) : 1), g = (clear - n * mid.d) / (n + 1);
-        if (g < 10) { kit.say('rail-too-many', { n }); return []; } return Array.from({ length: n }, (_, i) => r2(g * (i + 1) + mid.d * (i + 0.5)));
+        const clear = h + lift0 - top.d, most = ru.opening ? ru.opening - 1.6 : null, n = n0 || (most ? Math.max(1, Math.ceil((clear - most) / (most + mid.d) - 1e-9)) : 1), g = (clear - n * mid.d) / (n + 1);
+        if (g < 10) { kit.say('rail-too-many', { n }); return []; } return Array.from({ length: n }, (_, i) => r2(g * (i + 1) + mid.d * (i + 0.5) - lift0));
       }
       function capAt(k, p, n, sec, g, leg) { T.cap({ key: key(leg, 'cap'), group: g.name, sec, p, n, attach: k }); }
       function splice(before, g, p, dir, sec, s) {
@@ -157,11 +166,11 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
       }
       function hole(P, z, d) { const q = kit.part(P.key); if (!q || !(P.z0 !== undefined)) return; const x = z - q.start[2]; for (const f of ['top', 'bottom']) q.holes.push({ face: post.kind === 'PL' ? 'plate' : f, x: r2(x), y: 0, d: r2(Math.min(d, post.w * 0.8)) }); if (post.kind === 'PL') q.holes.pop(); }
       function toes(st, posts, of) {
-        const off = post.w / 2 + R.toeT / 2;
+        const off = post.w / 2 + R.toeT / 2, toeGap = base && R.slab === 'base' ? R.base.t + 2 : 6; if (toeGap > 6.4) kit.say('rail-toe-gap', { v: toeGap });
         for (let i = 0; i + 1 < st.V.length; i++) {
           const p = st.V[i], q = st.V[i + 1]; if (Math.abs(p.p[2] - q.p[2]) > 0.5 || q.S - p.S < 80) continue; const m = (p.S + q.S) / 2, { leg } = st.legAt(m), O = leg.opt; if (!(O.toe > 0) || leg.kind === 'flight') continue;
           const v = st.at(m), n = [...v.n, 0], g = of(m), hd = [...v.head, 0], trim = (w, sgn) => (w.kind === 'end' ? 0 : off * sgn * Math.sign(1)), corner = (w, before) => { if (w.kind === 'end' || w.kind === 'kink') return 0; const o2 = before ? st.V[i - 1] : st.V[i + 2], strip2 = before ? 'start' : 'end'; if (!o2 && st[strip2] !== 'post') return 0; return off; };
-          const A = add(add(p.p, mul(n, -off)), mul(hd, corner(p, true))), B = sub(add(q.p, mul(n, -off)), mul(hd, corner(q, false))), z = leg.z !== undefined && !leg.slope ? leg.z : p.p[2], k = T.sheet({ key: key(leg, 'toe'), group: g.name, role: ROLE.toe, at: [...mul(add(A, B), 0.5).slice(0, 2), z + 6 + O.toe / 2], x: hd, up: [0, 0, 1], n, t: O.toeT, shape: box(len(sub(B, A).slice(0, 2)), O.toe), attach: g.main }); void trim;
+          const A = add(add(p.p, mul(n, -off)), mul(hd, corner(p, true))), B = sub(add(q.p, mul(n, -off)), mul(hd, corner(q, false))), z = leg.z !== undefined && !leg.slope ? leg.z : p.p[2], k = T.sheet({ key: key(leg, 'toe'), group: g.name, role: ROLE.toe, at: [...mul(add(A, B), 0.5).slice(0, 2), z + toeGap + O.toe / 2], x: hd, up: [0, 0, 1], n, t: O.toeT, shape: box(len(sub(B, A).slice(0, 2)), O.toe), attach: g.main }); void trim;
           if (k) for (const P of posts) if (P.key && P.S > p.S - 1 && P.S < q.S + 1) kit.weld({ between: [P.key, k], size: filletOf(post.p, { t: O.toeT }), length: 2 * O.toe, where: 'toe plate to post' });   // i18n-ignore
         }
       }
@@ -214,14 +223,14 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
 
   // ================ a handrail: on the wall, or in front of the guard ================
   function wall(run) { hand(run, 0, 0, true, run[0].opt); }
-  function hand(run, inset0, postHalf, onWall, R) {
+  function hand(run, inset0, postHalf, onWall, R, least = null) {
     const s = T.size(R.handSec); if (!s) return; if (!['CHS', 'RHS'].includes(s.kind)) { kit.say('rail-section', { name: R.handSec }, true); return; }
-    const hr = ru.handrail, h = R.handH || (hr ? Math.round((hr.min + hr.max) / 2) : 900), off = postHalf + R.handGap + s.w / 2, inset = onWall ? R.handGap + s.w / 2 - R.wall : inset0 + off, style = R.kink === 'elbow' && !s.round ? 'miter' : R.kink, turn = R.turn === 'post' ? style : R.turn === 'elbow' && !s.round ? 'miter' : R.turn;
+    const hr = ru.handrail, h = R.handH || (hr ? Math.round((hr.min + hr.max) / 2) : 900), wide = Math.max(0, ...run.map((l) => (Number.isFinite(l.wide) ? l.wide : 0))), off = Math.max(postHalf + R.handGap + s.w / 2, !onWall && inset0 < 0 ? wide - inset0 + s.w / 2 + 5 : 0), inset = onWall ? R.handGap + s.w / 2 - R.wall : inset0 + off, style = R.kink === 'elbow' && !s.round ? 'miter' : R.kink, turn = R.turn === 'post' ? style : R.turn === 'elbow' && !s.round ? 'miter' : R.turn;
     if (!hr && !R.handH) kit.say('rail-no-hand-rule', { v: h });
     const probe = linesOf(run, { inset: () => inset, turn: 'post', kink: 'miter', r: 0, d: 1 }); if (!probe.length) return;
     const l0 = run[0], l1 = run[run.length - 1], up = probe[probe.length - 1].kinks.filter((k) => k.way === 'level').pop(), level = up ? probe[probe.length - 1].len - up.S : Infinity;   // how far it is level past the last riser
     const lastRise = l1.slope && l1.slope.t1 >= len(sub(l1.b, l1.a)) - 1, first = l0.floor && ru.below === 'going' && l0.slope ? Math.max(0, -l0.slope.t0) : 0, last = ru.above && (lastRise || Number.isFinite(level)) ? Math.max(0, ru.above - (lastRise ? 0 : level)) : 0;
-    const strips = linesOf(run, { inset: () => inset, turn, kink: style, r: R.r, d: Math.max(s.d, s.w), jumps: true, first, last, say: kit.say }), lift = h - s.d / 2;
+    const strips = linesOf(run, { inset: () => inset, turn, kink: style, r: R.r, d: Math.max(s.d, s.w), jumps: true, first, last, least, say: kit.say }), lift = h - s.d / 2;
     strips.forEach((st) => {
       const pts = st.cut(0, st.len).map((v) => ({ ...v, p: [v.p[0], v.p[1], v.p[2] + lift] })), leg = st.legAt(1).leg, g = { name: group() }, th = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(a, b)))), ends = { start: null, end: null }, bend = (a, b) => { const q = th(a, b), t = style === 'miter' ? s.d / 2 * Math.tan(q / 2) + 2 : R.r * Math.tan(q / 2); return { th: q, style, r: style === 'miter' ? 0 : R.r, t }; };
       out.groups.push({ group: g.name, main: null, of: leg.key, kind: 'hand', S: [0, st.len] }); const slot = out.groups[out.groups.length - 1];
@@ -258,15 +267,15 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
           let S = em + (st.len - 2 * em) * i / n; const bad = st.V.find((v) => (v.kind === 'kink' || v.kind === 'corner') && Math.abs(S - v.S) < v.t + 40); if (bad) S = S >= bad.S ? bad.S + bad.t + 40 : bad.S - bad.t - 40; if (S < 20 || S > st.len - 20) continue;
           const q = { ...st.at(S), S }, nn = [...(q.n || leg.out), 0], reach = R.handGap + s.w / 2, legK = st.legAt(S).leg, z = q.p[2] + lift - s.d / 2 - 60, face = add([q.p[0], q.p[1], z], mul(nn, reach)), hd = [...q.head, 0], k = key(legK, 'wall');
           if (st.corners.some((c) => c.jump) && holds.length > 200) break;
-          T.sheet({ key: k, group: g.name, role: ROLE.wallPlate, at: sub(face, mul(nn, 3)), x: hd, up: [0, 0, 1], n: mul(nn, -1), t: 6, shape: box(60, 110), holes: [[0, -38], [0, 38]].map(([x, y]) => ({ x, y, d: 11 })), attach: null });
-          for (const y of [-38, 38]) kit.bolt({ d: 10, length: 80, grip: 6, grade: 'F1554-36', kind: 'ANCHORBOLT', head: add(sub(face, mul(nn, 6)), [0, 0, y]), axis: nn });
+          T.sheet({ key: k, group: g.name, role: ROLE.wallPlate, at: sub(face, mul(nn, 3)), x: hd, up: [0, 0, 1], n: mul(nn, -1), t: 6, shape: box(60, 110), holes: [[0, -35], [0, 35]].map(([x, y]) => ({ x, y, d: 11 })), attach: null });
+          for (const y of [-35, 35]) kit.bolt({ d: 10, length: 80, grip: 6, grade: 'F1554-36', kind: 'ANCHORBOLT', head: add(sub(face, mul(nn, 6)), [0, 0, y]), axis: nn });
           const pk = kit.part(k); if (!arm(sub(face, mul(nn, 6)), q, { plane: { n: nn, p: sub(face, mul(nn, 6)) } }, k, legK) && pk) pk.idle = true; else if (pk) { const b = on([q.p[0], q.p[1], q.p[2] + lift]), main = b && keyOver(b); if (main) pk.attachTo = main; }
         }
       } else for (const r of out.runs) if (r.legs.some((l) => run.includes(l))) r.posts.forEach((S, i) => {
         const w = r.strip.at(S), b = st.near(w.p.slice(0, 2)), P = r.strip.legAt(S).leg; if (!b || Math.abs(b.d - off) > 2) return; const q = { ...st.at(b.S), S: b.S }, pk = r.postKeys?.[i]; if (!pk) return; const z = q.p[2] + lift - s.d / 2 - 45;
         if (!holds.some((x) => Math.abs(x - b.S) < 60)) arm([w.p[0], w.p[1], z], q, { post: { p: [w.p[0], w.p[1], z], size: T.size(R.post), turn: Math.atan2(w.head[1], w.head[0]) } }, pk, P);
       });
-      out.hands.push({ strip: st, h, size: s, off, wall: onWall, gap: R.handGap, holds: holds.sort((a, b) => a - b), legs: st.legs.map((q) => q.leg), first, last, into: onWall ? Math.max(0, R.handGap + s.w - R.wall - (l0.edgeIn || 0)) : Math.max(0, inset + s.w / 2 - (l0.edgeIn || 0)) });
+      out.hands.push({ strip: st, h, size: s, off, wall: onWall, gap: onWall ? R.handGap : off - postHalf - s.w / 2, holds: holds.sort((a, b) => a - b), legs: st.legs.map((q) => q.leg), first, last, into: onWall ? Math.max(0, R.handGap + s.w - R.wall - (l0.edgeIn || 0)) : Math.max(0, inset + s.w / 2 - (l0.edgeIn || 0)) });
     });
   }
 }

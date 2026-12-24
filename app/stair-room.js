@@ -71,7 +71,7 @@ export function roomOf(rec, G, { id = null, parts = [], levels = [], profiles = 
   const top = z1 + (need || 2032) + 500, CELL = 600, grid = new Map(), secs = new Map(), prof = (n) => { if (!secs.has(n)) secs.set(n, getProfile(n, profiles)); return secs.get(n); };
   const put = (b, what) => { const [X, Y, Z] = reach(b); if (X[1] < x0 || X[0] > x1 || Y[1] < y0 || Y[0] > y1 || Z[1] < z0 || Z[0] > top) return; const e = { b, what }; for (let i = Math.floor(Math.max(X[0], x0) / CELL); i <= Math.floor(Math.min(X[1], x1) / CELL); i++) for (let j = Math.floor(Math.max(Y[0], y0) / CELL); j <= Math.floor(Math.min(Y[1], y1) / CELL); j++) { const k = i + ',' + j; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(e); } };
   const plumb = (p) => Math.hypot(p.end[0] - p.start[0], p.end[1] - p.start[1]) < 0.02 * Math.abs(p.end[2] - p.start[2]);
-  for (const p of G.parts) { if (p.type === 'column' && plumb(p)) continue; const q = prof(p.profileName); if (q) for (const b of boxes(p, q.kind === 'PL' ? q.b : q.width, q.kind === 'PL' ? q.t : q.depth)) put(b, null); }
+  for (const p of G.parts) { if (p.markAs || (p.type === 'column' && plumb(p))) continue; const q = prof(p.profileName); if (q) for (const b of boxes(p, q.kind === 'PL' ? q.b : q.width, q.kind === 'PL' ? q.t : q.depth)) put(b, null); }
   let rolled = false;
   for (const p of parts) {
     if ((id && p.stair === id) || !p.profile || !p.start) continue;

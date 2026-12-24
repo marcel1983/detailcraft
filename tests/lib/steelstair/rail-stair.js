@@ -32,10 +32,13 @@ function make(rec, G, kit) {
         leg.slope = { t0: lo - g, z0: rec.z + f.z0, t1: lo + E, z1: rec.z + f.z1 }; leg.floor = !f.below; leg.over = f.topV ?? 0; leg.steps = { t: lo, g, n: f.risers, z0: rec.z + f.z0, r: f.riser }; leg.wide = Z.sw; leg.flat = Z.kind === 'PL' || Z.kind === 'RHS' || (Z.kind === 'C' && rec.toes === 'in'); leg.tube = Z.kind === 'RHS';
         leg.foot = (t) => { const x = t - lo, q = f.pieces.find((p) => p.side === e.side && x >= p.from - 0.5 && x <= p.to + 0.5) || f.pieces.filter((p) => p.side === e.side).sort((p, r) => Math.min(Math.abs(p.from - x), Math.abs(p.to - x)) - Math.min(Math.abs(r.from - x), Math.abs(r.to - x)))[0]; if (!q || x < q.from - 60 || x > q.to + 60) return null; const c = Math.abs(q.da), k = q.dz / q.da; return { z: rec.z + q.z0 + (x - q.a0) * k + Z.sd / 2 / c, key: q.key, deep: Z.sd / c, slope: Math.abs(k) > 1e-6 ? k : 0 }; };
         leg.top = (t) => leg.foot(t)?.z;
+        const own = f.pieces.filter((p) => p.side === e.side), zf = f.below ? -Infinity : rec.z + f.z0;
+        leg.holds = (t, w, h2) => { const m = leg.foot(t); if (!m) return false; const zc = m.z - m.deep / 2; return [-w, w].every((d) => { const x = t - lo + d, q = own.find((p) => x >= p.from && x <= p.to), k = q && leg.foot(t + d); return k && zc + h2 <= k.z + 1 && zc - h2 >= Math.max(k.z - k.deep, zf) - 1; }); };   // a plate w and h2 to each side of the stringer's middle is on it
       } else {
         const l = G.landings.find((q) => q.id === e.of), p = kit.prof(rec.land.beam), isRun = l.through && e.beam !== l.beams.F && e.side !== 'near', deep = isRun ? Z.sd : p ? (p.kind === 'PL' ? p.b : p.depth) : 200, plate = rec.land.deck === 'plate' && !(l.through && l.turn === 'on');
         leg.z = rec.z + l.z; leg.wide = isRun ? Z.sw : p ? (p.kind === 'PL' ? p.t : p.width) : 60; leg.flat = isRun ? Z.kind === 'PL' || Z.kind === 'RHS' || (Z.kind === 'C' && rec.toes === 'in') : p?.kind === 'PL' || p?.kind === 'RHS' || (p?.kind === 'C' && !l.through); leg.tube = isRun ? Z.kind === 'RHS' : p?.kind === 'RHS';
         if (l.through && l.turn === 'on') leg.over0 = rec.up;
+        leg.holds = (t, w) => t - w >= 0 && t + w <= len(sub(b, a));
         leg.foot = (t) => { const at = add(a, mul(unit(sub(b, a)), t)), key = e.beam && kit.part(e.beam) ? e.beam : runs(l, at); if (!key) return null; const top = opt.fix === 'top' && plate && deckUnder(l, at, out); return { z: rec.z + (top ? l.steelTop : l.beamTop), key: top || key, deep, slope: 0 }; };
       }
       legs.push(leg);

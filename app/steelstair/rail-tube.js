@@ -6,7 +6,7 @@
  *   rail({ key(n), group, role, sec, pts: [{ p, th, style, r, t }], ends: { start, end }, attach, main })   a rail through pts; each bend by its style: 'bent' one piece, 'miter' two pieces joined on the
  *        halving plane, 'elbow' a bought elbow between two pieces. ends: { post: { p, size, turn } } copes or cuts it on a post, { plane: { n, p } } cuts it, none: square
  *   upright({ …, at: [x, y], z0, z1, heading, head: { p, dir, size } (the rail over it), foot: { n, p } })    a post or a bar; its top fits the rail over it, its foot the plane it stands on
- *   sheet({ …, at, x (unit, along), up (unit), n, t, shape (outline: x along, y up from the middle), more })    a flat piece: a panel, a plate, a cap
+ *   sheet({ …, at, x (unit, along), up (unit), n, t, shape (outline: x along, y up from the middle; two points: a disc between them), more })    a flat piece: a panel, a plate, a cap
  * Fields of a part that rail-build.js reads: `saddles` { start, end: { o, x, d } } (round ends that sit on a round tube: a point and the way of its middle line, its size); `line` { pts, r: [] } (bent in one piece);
  * `shape` (a plate's outline), `density` (kg/m3, a bought panel that is not steel).
  */
@@ -62,10 +62,10 @@ export function tools(kit) {
       if (s.round && head.size.round && s.d <= head.size.d + 0.01 && s.p.family !== 'custom') saddles.end = { o: head.p, x: head.dir, d: head.size.d };
       else { const up = unit(sub([0, 0, 1], mul(head.dir, head.dir[2]))); planes.end = { n: up, p: sub(head.p, mul(up, head.size.d / 2)) }; }
     }
-    return kit.add({ key, type, markAs: 'hr', group, role, profileName: sec, material: kit.mat(s.p), start: A, end: B, rotation: (heading * 180 / Math.PI + 360) % 360, attachTo: attach, holes, ...(Object.keys(planes).length ? { planes } : {}), ...(Object.keys(saddles).length ? { saddles } : {}), ...more });
+    return kit.add({ key, type, markAs: 'hr', group, role, profileName: sec, material: kit.mat(s.p), start: A, end: B, rotation: (heading * 180 / Math.PI + (s.kind === 'PL' && s.w === s.d ? 90 : 0) + 720) % 360, attachTo: attach, holes, ...(Object.keys(planes).length ? { planes } : {}), ...(Object.keys(saddles).length ? { saddles } : {}), ...more });
   }
   function sheet({ key, group, role, at, x, up, n, t, shape, attach = null, holes = [], more = {} }) {
-    const xs = shape.map((q) => q[0]), ys = shape.map((q) => q[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), my = (y0 + y1) / 2, x0 = Math.min(...xs), L = Math.max(...xs) - x0, w = Math.round((y1 - y0) * 1000) / 1000, S0 = add(add(at, mul(x, x0)), mul(up, my)), E0 = add(S0, mul(x, L)), f = frameOf(S0, E0, turnTo(S0, E0, n)), sg = Math.sign(dot(f.u, up)) || 1;
+    const xs = shape.map((q) => q[0]), ys = shape.map((q) => q[1]), disc = shape.length === 2, y0 = disc ? shape[0][0] : Math.min(...ys), y1 = disc ? shape[1][0] : Math.max(...ys), my = (y0 + y1) / 2, x0 = Math.min(...xs), L = Math.max(...xs) - x0, w = Math.round((y1 - y0) * 1000) / 1000, S0 = add(add(at, mul(x, x0)), mul(up, my)), E0 = add(S0, mul(x, L)), f = frameOf(S0, E0, turnTo(S0, E0, n)), sg = Math.sign(dot(f.u, up)) || 1;
     return kit.add({ key, type: 'plate', markAs: 'p', group, role, profileName: 'PL' + t + 'x' + w, material: kit.rec.material, start: S0, end: E0, rotation: turnTo(S0, E0, n), attachTo: attach, shape: shape.map(([a, b, c]) => [a - x0, (b - my) * sg, ...(c ? [c * sg] : [])]), holes: holes.map((h) => ({ face: 'plate', x: h.x - x0, y: (h.y - my) * sg, d: h.d })), ...more });
   }
   /** What closes the end of a tube: a disc or a square as thick as t, at p, facing n. */

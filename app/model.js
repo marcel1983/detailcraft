@@ -455,7 +455,7 @@ export class Model {
     if (usesNests(out) || out.pointClouds?.length || out.clashRules?.some((r) => isCloud(r.a) || isCloud(r.b))) out.version = VERSION_SCOPE;
     if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll) || this.state.welds?.some((w) => w.groove?.vee)) out.version = VERSION_SCOPE;
     if (this.state.members.some((m) => m.curve?.kind) || usesRollSet(this.state) || out.analysis?.curved) out.version = VERSION_CURVED;
-    if (this.state.stairs?.some((x) => x.gen === 2)) out.version = VERSION_STAIR;   // the highest last
+    if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1126,7 +1126,7 @@ class Tx {
 
   addStair(x) {
     const id = this.nextId('s');
-    const r = cleanStair(x.gen === 2 ? x : { ...STAIR_DEFAULTS, ...x, tread: { ...STAIR_DEFAULTS.tread, ...(x.tread || {}) } });
+    const r = cleanStair(x.gen > 1 ? x : { ...STAIR_DEFAULTS, ...x, tread: { ...STAIR_DEFAULTS.tread, ...(x.tread || {}) } });
     if (!r.ok) throw new Error(t('stair.err.field', { name: r.error }));
     const phase = cleanPhase(x.phase) || 1;
     this.ensurePhase(phase);
@@ -1139,7 +1139,7 @@ class Tx {
     const i = (this._s.stairs || []).findIndex((x) => x.id === id);
     if (i < 0) throw new Error(t('stair.err.gone'));
     const x = this._s.stairs[i];
-    const r = cleanStair(x.gen === 2 || patch.gen === 2 ? stairPatch(x, patch) : { ...x, ...patch, tread: { ...x.tread, ...(patch.tread || {}) } });
+    const r = cleanStair(x.gen > 1 || patch.gen > 1 ? stairPatch(x, patch) : { ...x, ...patch, tread: { ...x.tread, ...(patch.tread || {}) } });
     if (!r.ok) throw new Error(t('stair.err.field', { name: r.error }));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : x.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));

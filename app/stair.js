@@ -25,6 +25,7 @@
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
 import { clean2 } from './steelstair/stair-rec.js';
+import { clean3, build3 } from './steelstair/rail-own.js';   // a railing by itself (gen: 3)
 import { build2 } from './steelstair/stair-make.js';   // stairs with turns, landings and storeys (gen: 2)
 import { rodSection } from './rod-section.js';
 import { clean as genClean, build as genBuild } from './steelstair/steelstair.js';   // 0.10 SU.1814c: the steel stair generator (lib/steelstair)
@@ -46,6 +47,7 @@ const word = (kind, s) => { const k = `stair.sc.${kind}.${slug(s)}`, w = t(k); r
 export function cleanStair(s) {
   if (!s || typeof s !== 'object') return { ok: false, error: 'stair' };
   if (s.gen === 2) return clean2(s);
+  if (s.gen === 3) return clean3(s);
   if (s.gen) { const g = genClean(s); return g ? { ok: true, stair: g } : { ok: false, error: 'stair' }; }   // a generator stair (gen: 1) is checked by the generator
   const d = STAIR_DEFAULTS;
   const out = {
@@ -67,9 +69,9 @@ export function cleanStair(s) {
  * profileOf(name) → the stringer's profile (profiles.js getProfile, passed in so this module needs no catalog).
  */
 export function stairGeometry(s, profileOf) {
-  if (s.gen === 2) {
-    const g = build2(s, { profileOf: (n) => profileOf(n) || rodSection(n) }), st = g.storeys[0] || {};
-    return { n: g.stats.risers, riser: st.riser || 0, treads: g.stats.treadCount, going: g.going, run: g.stats.run, pitch: g.pitch, blondel: 2 * (st.riser || 0) + g.going, parts: g.parts.map((p) => ({ ...p, role: word('role', p.role) })), welds: g.welds.map((w) => (w.where ? { ...w, where: word('weld', w.where) } : w)), gen: g,
+  if (s.gen > 1) {
+    const g = (s.gen === 3 ? build3 : build2)(s, { profileOf: (n) => profileOf(n) || rodSection(n) }), st = g.storeys[0] || {};
+    return { n: g.stats.risers, riser: st.riser || 0, treads: g.stats.treadCount, going: g.going || 0, run: g.stats.run, pitch: g.pitch || 0, blondel: 2 * (st.riser || 0) + (g.going || 0), parts: g.parts.map((p) => ({ ...p, role: word('role', p.role) })), welds: g.welds.map((w) => (w.where ? { ...w, where: word('weld', w.where) } : w)), gen: g,
       problems: g.problems.map(sayProblem) };
   }
   if (s.gen) {   // 0.10 SU.1814c: flights, landings, treads, rails and balusters from lib/steelstair; the same shape of answer

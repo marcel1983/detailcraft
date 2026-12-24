@@ -28,6 +28,7 @@ import { ownerOf, renameWelds } from './hand-welds.js';
 import { membersOf, kindAsk, mapExtra } from './conn-kinds.js';
 import { carryOwns, bringOwns } from './own-carry.js';   // the connections of the user's its joints are made with
 import { stairOutline } from './transform.js';
+import { sections3 } from './steelstair/rail-own.js';
 import { sectionsOf2 } from './steelstair/stair-rec.js';
 import { mapPicked } from './stair-model.js';
 import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
@@ -51,7 +52,7 @@ export function copyClip(state, refs, { connections = true } = {}) {
   const conns = connections ? state.connections.filter((c) => inSet(c) && !(c.extra?.own && !carryOwns(state, [c]).length)) : [];   // one made with a connection of the user's that is gone has nothing to go with
   const leftOut = state.connections.filter((c) => touches(c) && !conns.includes(c)).length;
   const has = new Set([...members, ...conns, ...stairs].map((x) => x.id)), welds = (state.welds || []).filter((w) => w.on.every((id) => has.has(ownerOf(id))));   // a weld put in by hand goes along when both its parts do
-  const used = new Set([...members.map((m) => m.profile.toUpperCase()), ...stairs.flatMap((x) => ['stringer', 'railSection', 'postSection2', 'balusterBar', 'postSection', 'crossSection'].map((k) => String(x[k] || '').toUpperCase())), ...stairs.filter((x) => x.gen === 2).flatMap((x) => sectionsOf2(x).map((n) => n.toUpperCase()))]);
+  const used = new Set([...members.map((m) => m.profile.toUpperCase()), ...stairs.flatMap((x) => ['stringer', 'railSection', 'postSection2', 'balusterBar', 'postSection', 'crossSection'].map((k) => String(x[k] || '').toUpperCase())), ...stairs.filter((x) => x.gen > 1).flatMap((x) => (x.gen === 3 ? sections3 : sectionsOf2)(x).map((n) => n.toUpperCase()))]);
   const owns = carryOwns(state, conns); for (const d of owns) for (const p of d.pieces) if (p.profile) used.add(p.profile.toUpperCase());
   const profiles = state.profiles.filter((p) => used.has(p.name.toUpperCase()));
   const gens = connections ? clipGens(state, mIds) : [], bolts = connections ? boltsWith(state, mIds) : [];   // the bolts put in one by one count as connections
