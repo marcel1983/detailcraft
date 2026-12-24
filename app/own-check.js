@@ -13,7 +13,7 @@
  */
 import { add, sub, mul, dot, len } from './geom.js';
 import { copeDepthAt } from './cope.js';
-import { solids, obbOverlap, overlapOf, depthIn } from './clash.js';
+import { solids, straightSolid, obbOverlap, overlapOf, depthIn } from './clash.js';
 
 const IN = 1;   // mm: less than this in one another is touching
 /** The boxes a section is made of: flanges, web, the walls of a tube. Round the fillets too, so nothing that meets the section is missed. */
@@ -27,7 +27,7 @@ function boxesOf(B, S) {
 }
 export function bodySolids(bodies) {
   const out = new Map(), parts = [...bodies].map(([key, B]) => ({ ...B, key, voff: B.voff || 0, cuts: B.cuts || [] }));
-  solids({ footings: [] }, { parts }).forEach((S, i) => out.set(parts[i].key, { S, boxes: parts[i].curve || parts[i].bends || parts[i].shell ? [S.box] : boxesOf(parts[i], S) }));
+  for (const p of parts) { const S = p.curve ? straightSolid(p) : solids({ footings: [] }, { parts: [p] })[0]; if (S) out.set(p.key, { S, boxes: p.curve || p.bends || p.shell ? [S.box] : boxesOf(p, S) }); }   // a rolled member as its joints take it: straight there
   return out;
 }
 

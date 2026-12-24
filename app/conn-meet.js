@@ -15,7 +15,7 @@
  */
 import { add, sub, mul, dot, norm, frame, toWorld } from './geom.js';
 import { membersOf, isBeamEnd, allParams } from './conn-kinds.js';
-import { solids, obbOverlap, overlapOf } from './clash.js';
+import { solids, straightSolid, obbOverlap, overlapOf } from './clash.js';
 import { num } from './connections.js';
 import { t } from './i18n.js';
 
@@ -47,7 +47,7 @@ export function pastEnd(c, S, P, B) {
   if (S.curve) return { over: 0, all: 0 };
   const dir = c.end === 'start' ? B.frame.x : mul(B.frame.x, -1); let pts;
   if (P === B) { const e = c.end === 'start' ? 0 : P.length, h = P.profile.depth / 2; pts = [h, -h].map((v) => toWorld(P.frame, e, 0, v, P.voff || 0)); }
-  else { const { box } = solids({ footings: [] }, { parts: [P] })[0], n = box.ax.map((a) => dot(a, dir)), k = n.reduce((m, v, i) => (Math.abs(v) > Math.abs(n[m]) + 1e-9 ? i : m), 0); pts = cornersOf(box, k, -Math.sign(n[k])); }
+  else { const { box } = P.curve ? straightSolid(P) : solids({ footings: [] }, { parts: [P] })[0], n = box.ax.map((a) => dot(a, dir)), k = n.reduce((m, v, i) => (Math.abs(v) > Math.abs(n[m]) + 1e-9 ? i : m), 0); pts = cornersOf(box, k, -Math.sign(n[k])); }
   const xs = pts.map((q) => dot(sub(q, S.frame.o), S.frame.x)), lo = Math.min(...xs), hi = Math.max(...xs);
   return { over: Math.max(0, -lo, hi - S.length), all: hi - lo };
 }
@@ -76,7 +76,7 @@ export function partsMeet(state, { parts }) {
   const holds = new Set(moving.map((c) => c.column)); for (const c of state.connections) for (const id of membersOf(c)) if (holds.has(id)) (at.get(id) || at.set(id, []).get(id)).push(c);
   const wanted = new Set([...at.values()].flat().map((c) => c.id)), beams = new Map(), by = new Map(), solid = new Map();
   for (const p of parts) { if (p.conn && wanted.has(p.conn)) (by.get(p.conn) || by.set(p.conn, []).get(p.conn)).push(p); if (p.member) beams.set(p.member, p); }
-  const of = (p) => { let s = solid.get(p.id); if (!s) solid.set(p.id, s = solids({ footings: [] }, { parts: [p] })[0]); return s; }, mine = (p) => /\.(cs|db)\d+$/.test(p.id), done = new Set();
+  const of = (p) => { let s = solid.get(p.id); if (!s) solid.set(p.id, s = p.curve && !p.curve.kind ? [straightSolid(p)] : solids({ footings: [] }, { parts: [p] })); return s; }, mine = (p) => /\.(cs|db)\d+$/.test(p.id), done = new Set();
   for (const c of moving) {
     const thru = through(c), own = (by.get(c.id) || []).filter((p) => (thru ? true : mine(p)));
     for (const o of at.get(c.column)) {
@@ -85,7 +85,7 @@ export function partsMeet(state, { parts }) {
       const beam = isBeamEnd(o) ? beams.get(o.beam) : null, theirs = [...(by.get(o.id) || []).filter((p) => thru || !mine(p)), ...(beam ? [beam] : [])]; let worst = null;
       for (const a of own) for (const b of theirs) {
         if (/\.db\d+$/.test(a.id) && beam) continue;   // a beam's plates on a doubler: said where the doubler is made
-        const A = of(a), B = of(b); if (!obbOverlap(A.box, B.box, 1)) continue; const r = overlapOf(A, B, 1); if (r && !(worst?.d >= r.depth)) worst = { a, b, d: r.depth };
+        for (const A of of(a)) for (const B of of(b)) { if (!obbOverlap(A.box, B.box, 1)) continue; const r = overlapOf(A, B, 1); if (r && !(worst?.d >= r.depth)) worst = { a, b, d: r.depth }; }
       }
       if (!worst) continue; done.add(c.id + '|' + o.id);
       const d = num(Math.round(worst.d * 10) / 10), name = (p) => (p.member ? t('conn.meet.beam', { id: p.member }) : small(p.role)), v = { d, part: name(worst.a), theirs: name(worst.b) };

@@ -14,6 +14,7 @@
 import { partSolid, boltSolids, extrude } from './solidview.js';
 import { planeTriangulate } from './ifc/geo-tri.js';
 import { solids } from './clash.js';
+import { rolledSoup } from './curve-mesh.js';
 import { rcBuild, barOf } from './rc-detail.js';
 import { bodyOf } from './rc/elements.js';
 import { tessellate } from './rc/bars.js';
@@ -44,10 +45,11 @@ const boxFaces = ({ o, ex, ey, ez, size: [a, b, c], openings }) => { const at = 
 export function ourPieces(state, built, { phases = null, marks = null } = {}) {
   const list = [], base = guidSeed(state), keep = (ph) => !phases || phases.has(ph || 1);
   const put = (o, make, box = null) => { let m = null, s = null; const mesh = () => m || (m = make()); const p = { mark: '', sort: '', conn: null, host: null, part: null, ...o, box: box || boxOf(mesh().pos), get guid() { return guidFor(base + o.key); }, solid: () => s || (s = solid(mesh().pos, mesh().idx)), mesh, get size() { const b = boxOf(mesh().pos); return [...b.hi.map((v, k) => v - b.lo[k]), volume(mesh())]; }, forget() { m = s = null; } }; list.push(p); };
-  const S = new Map(solids(state, built, phases).map((s) => [s.id, s]));
+  const all = solids(state, built, phases), S = new Map(all.map((s) => [s.id, s])), rolled = new Map();   // a rolled member: the box round its pieces
+  for (const s of all) if (s.open) { const b = obb(s.box), had = rolled.get(s.id); if (!had) rolled.set(s.id, b); else for (let k = 0; k < 3; k++) { had.lo[k] = Math.min(had.lo[k], b.lo[k]); had.hi[k] = Math.max(had.hi[k], b.hi[k]); } }
   for (const p of built.parts) {
     const s = S.get(p.id); if (!s) continue; const group = p.stair || p.plant ? 'stairs' : p.member && p.profile.kind !== 'PL' ? 'members' : 'plates', mark = marks?.partMark.get(p.id) || '', asm = marks?.asmMark?.get(marks.asmOf?.get(p.id)) || mark;
-    put({ key: 'part' + p.id, group, name: p.profileName || '', mark, sort: asm, ref: s.ref, part: p.id, conn: p.conn || null, stair: p.stair || p.plant || null, member: p.member || null, lug: s.lug, ...(p.bends || p.shell ? { formed: p.profile.t } : {}) }, () => trianglesOf(partSolid(p).faces), p.curve || p.bends || p.shell ? null : obb(s.box));
+    put({ key: 'part' + p.id, group, name: p.profileName || '', mark, sort: asm, ref: s.ref, part: p.id, conn: p.conn || null, stair: p.stair || p.plant || null, member: p.member || null, lug: s.lug, ...(p.bends || p.shell ? { formed: p.profile.t } : {}) }, () => (p.curve ? rolledSoup(p, { sew: false }) : trianglesOf(partSolid(p).faces)), p.curve ? rolled.get(p.id) || null : p.bends || p.shell ? null : obb(s.box));
   }
   const no = new Map();
   for (const b of built.bolts) {
