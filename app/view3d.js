@@ -47,6 +47,7 @@ import { tessellate as tessellateOutline } from './plate.js';
 import { bendPoint, turnAt, stations, onCut, axesAt } from './curve.js';   // a member rolled to an arc
 import { formed as formedAt, turnAt as foldAt, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 import * as THREE from 'three';
+import { sameWay } from './curve-line.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { clipLoopV, endX } from './geom.js';
 import { nodes as gridNodes } from './model.js';
@@ -1590,10 +1591,22 @@ export function foldedLocal(L, center, local) {
   return new THREE.Matrix4().makeTranslation(center[0], v, x).multiply(new THREE.Matrix4().makeRotationX(-foldAt(L, center[2]))).multiply(new THREE.Matrix4().makeTranslation(-center[0], -center[1], -center[2])).multiply(local);
 }
 
+/** A twisted wall is not flat: each piece of it (two triangles a b d, b c d of the extrusion) is halved the way that keeps a web as thick as it is. */
+function evenHalves(pos) {
+  const at = (i) => [pos.getX(i), pos.getY(i), pos.getZ(i)], same = (i, j) => pos.getX(i) === pos.getX(j) && pos.getY(i) === pos.getY(j) && pos.getZ(i) === pos.getZ(j);
+  for (let i = 0; i + 5 < pos.count;) {
+    if (!same(i + 1, i + 3) || !same(i + 2, i + 5)) { i += 3; continue; }
+    const [a, b, c, d] = [i, i + 1, i + 4, i + 2].map(at);
+    if (sameWay(a, b, c, d)) [a, b, c, a, c, d].forEach((q, k) => pos.setXYZ(i + k, ...q));
+    i += 6;
+  }
+}
+
 /** A rolled part (curve.js): every vertex of the straight solid moved onto the arc. */
 function bendGeometry(g, p) {
   const pos = g.attributes.position;
   for (let i = 0; i < pos.count; i++) { const u = pos.getX(i), v = pos.getY(i); pos.setXYZ(i, ...bendPoint(p.curve, u, v, onCut(p, pos.getZ(i), u, v))); }   // rings past an end cut at an angle stop at it
+  if (p.curve.kind === 'helix') evenHalves(pos);
   pos.needsUpdate = true;
   g.computeVertexNormals();
 }

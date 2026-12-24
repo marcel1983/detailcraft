@@ -2,9 +2,9 @@
 /**
  * curve-clash.js — a member of several runs or a helix as the clash check takes it (clash.js solids): straight pieces, end to end, that follow its line. No DOM.
  *
- *   rolledClash(part, err = 0.5) → [{ frame, L, loops, voff, cuts, box, depth, lug }]     no fiber of the steel is further than err (mm) from its piece
+ *   rolledClash(part, err = 0.5) → [{ frame, L, loops, voff, cuts, box, depth, lug, ends? }]     no fiber of the steel is further than err (mm) from its piece
  *
- * A straight run is one piece. The piece at an end is at least as long as the copes there, which it keeps. An end trimmed at a slope is taken square, at its longest.
+ * A straight run is one piece. The piece at an end is at least as long as the copes there, which it keeps. An end trimmed on a plane is cut on it.
  */
 import { axesAt } from './curve.js';
 import { lineOf, stations as onLine } from './curve-line.js';
@@ -20,6 +20,11 @@ export function rolledClash(p, err = 0.5) {
     // the outer fibers of a bend are longer than the line: each piece is made so much longer that no gap is left between two
     const more = (e) => (e ? out * Math.tan(Math.acos(Math.min(1, dot(x, e))) / 2) : 0), g0 = more(dirs[i - 1]), g1 = more(dirs[i + 1]), o = sub(P[i], mul(x, g0)), T = len(sub(P[i + 1], P[i])) + g0 + g1;
     const cuts = copes.filter((q) => (q.end === 'start' ? i === 0 : i === dirs.length - 1));
-    return { frame: { o, x, u, v }, L: T, loops: p.profile.loops, voff: p.voff || 0, cuts, depth: d, lug: false, box: { c: add(o, add(mul(x, T / 2), mul(v, p.voff || 0))), ax: [x, u, v], h: [T / 2, w / 2, d / 2] } };
+    const E = p.endCuts, cutBy = (e) => {   // the plane an end is trimmed on, in this piece's own axes
+      const q = E?.[e]?.plane; if (!q) return null; const n = way(q.n), k = dot(n, x); if (Math.abs(k) < 0.05) return null;
+      const P0 = sub(add(p.frame.o, way(q.p)), o); return { x0: dot(n, P0) / k, ku: -dot(n, u) / k, kv: -dot(n, v) / k };
+    };
+    const ends = E && (i === 0 || i === dirs.length - 1) ? { start: i === 0 ? cutBy('start') : null, end: i === dirs.length - 1 ? cutBy('end') : null } : null;
+    return { ...(ends && (ends.start || ends.end) ? { ends: { endCuts: ends, length: T } } : {}), frame: { o, x, u, v }, L: T, loops: p.profile.loops, voff: p.voff || 0, cuts, depth: d, lug: false, box: { c: add(o, add(mul(x, T / 2), mul(v, p.voff || 0))), ax: [x, u, v], h: [T / 2, w / 2, d / 2] } };
   });
 }

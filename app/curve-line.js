@@ -29,6 +29,8 @@
  *   radii(L)              → [{ a, b, R, k, out, axis, twist, angle }] what a bender rolls, run by run (a helix: one). R null: straight
  * For a part of it (build.js: part.curve = the curve with { a, dev }: from a on, dev long), in the chord's axes from the part's start, x along the line:
  *   bentTo(c, x, u, v) → [x, u, v] there · bentFrom(c, q) → { x, u, v } back · planeX(c, face, u, v) → the x where the fiber (u, v) meets face.plane { p, n }
+ *   sameWay(a, b, c, d)   → true when a twisted piece of a wall, corners a b on one ring and d c on the next, is to be halved from a to c, false from b to d: so the
+ *                           two faces of a web are both halved to the same side and it keeps its thickness
  *   overlaps(L, w, d)     → null, or { a, b } two places where the steel of a w × d box would be in itself
  */
 
@@ -239,6 +241,11 @@ export function stations(L, a = 0, b = L.dev, { err = 0.5, out = 0, least = 2 } 
 }
 
 export const radii = (L) => L.segs.map((g) => ({ a: g.s0, b: g.s1, R: g.k ? 1 / g.k : null, k: g.k, axis: g.axis || null, side: g.side || 0, twist: g.tau || 0, angle: g.kind === 'line' ? 0 : (g.s1 - g.s0) * g.k }));
+
+export function sameWay(a, b, c, d) {
+  const n = cross(sub(c, a), sub(d, b)), e = sub(add(a, c), add(b, d)), k = Math.abs(n[0]) > 0.4 * len(n) ? n[0] : Math.abs(n[1]) > 0.4 * len(n) ? n[1] : n[2];
+  return dot(e, n) * (k < 0 ? -1 : 1) >= 0;
+}
 
 export function overlaps(L, w, d) {
   const size = Math.max(w, d), step = Math.max(size / 4, L.dev / 600), n = Math.max(2, Math.ceil(L.dev / step)), Q = Array.from({ length: n + 1 }, (_, i) => ({ s: L.dev * i / n, ...at(L, L.dev * i / n) })), h = L.dev / n;

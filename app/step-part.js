@@ -18,9 +18,10 @@ import { filletLoop, copeIn } from './cope.js';
 import { slotsOf, shapeOfCut } from './part-cuts.js';
 import { slotLoop } from './slot.js';
 import { coneDepth, partPreps } from './prep.js';
-import { bendPoint, turnAt as rollTurn, onCut, axesAt, stations } from './curve.js';
+import { bendPoint, turnAt as rollTurn, onCut, axesAt } from './curve.js';
+import { lineOf, at as lineAt, stations as lineStations, sameWay } from './curve-line.js';
 import { formed, turnAt as foldTurn } from './bend.js';
-import { add3 as add, scale3 as mul, cross3 as cross } from './geom-vec.js';
+import { add3 as add, sub3 as sub, dot3 as dot, scale3 as mul, cross3 as cross } from './geom-vec.js';
 import { shellFacets } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 const circle = (x, y, r) => [[x + r, y, 1], [x - r, y, 1]];
@@ -109,7 +110,7 @@ function foldLoop(B, t, L) {
  * cone, a fillet a torus. The facets are only where the corners are: step-brep.js puts the true surfaces back.
  */
 function rolled(S, part, loops) {
-  const c = part.curve; if (c.kind) return rolledFlat(S, part, loops);
+  const c = part.curve; if (c.kind) return rolledRuns(S, part, loops);
   const L = part.length, k = c.rise >= 0 ? 1 : -1, weak = c.axis === 'weak', out = [], a = weak ? V : U;
   const place = (w) => (weak ? [c.x0, -(c.R - Math.abs(c.rise)) * k, w] : [c.x0, w, -(c.R - Math.abs(c.rise)) * k]);   // on the axis, at w along it
   const rad = (q) => c.R + k * (weak ? q[0] : q[1]), along = (q) => (weak ? q[1] : q[0]);
@@ -140,15 +141,41 @@ function rolled(S, part, loops) {
   return out;
 }
 
-/** A member of several runs or a helix: its section carried along the line in pieces of plane faces, within 0.25 mm of the bends. */
-function rolledFlat(S, part, loops) {
-  const c = part.curve, L = part.length, out = [], fine = stations(c, 0, L), pt = (x, [u, v]) => { const [U2, V2, X2] = bendPoint(c, u, v, part.endCuts ? onCut(part, x, u, v) : x); return [X2, U2, V2]; };
-  const xs = fine.flatMap((x, i) => (i && part.curve.kind && fine.length < 200 ? [(fine[i - 1] + x) / 2, x] : [x]));
-  for (const [i, l] of loops.entries()) {
-    const w = walk(l), ring = ((areaOf(w) > 0) === (i === 0) ? w : walk(back(l))).map((q) => q.p);
-    for (let j = 0; j + 1 < xs.length; j++) for (let k = 0; k < ring.length; k++) { const p = ring[k], q = ring[(k + 1) % ring.length]; flat(S, [pt(xs[j], p), pt(xs[j], q), pt(xs[j + 1], q), pt(xs[j + 1], p)], out); }
+/**
+ * A member of several runs or a helix. A straight run has planes and cylinders, a bend the same surfaces as rolled() gives one arc; a helix is made of flat
+ * triangles within 0.25 mm of it (its true faces are no cylinder, cone or torus): partBrep says so with flat: true.
+ */
+function rolledRuns(S, part, loops) {
+  const c = part.curve, L = part.length, Q = lineOf(c), O = lineAt(Q, c.a).p, out = [], full = part.endCuts || {};
+  const pt = (x, [u, v]) => { const [U2, V2, X2] = bendPoint(c, u, v, part.endCuts ? onCut(part, x, u, v) : x); return [X2, U2, V2]; };
+  const ws = loops.map((l, i) => { const w = walk(l, S.fine); return (areaOf(w) > 0) === (i === 0) ? w : walk(back(l), S.fine); }), R = part.profile.width + part.profile.depth;
+  const xs = lineStations(Q, c.a, c.a + L, { err: 0.25, out: R / 2 }).map((s) => s - c.a);
+  const mid = (j) => c.a + (xs[j] + xs[j + 1]) / 2, segs = Q.segs.map((g) => ({ g, faces: new Map() }));
+  for (const [li, w] of ws.entries()) for (let j = 0; j + 1 < xs.length; j++) {
+    const sg = segs.find((e, i) => mid(j) < e.g.s1 || i === segs.length - 1), g = sg.g, straightRun = g.kind === 'line', weak = g.axis === 'weak';
+    const near = (full.start && xs[j] < 2 * R) || (full.end && xs[j + 1] > L - 2 * R);
+    for (let i = 0; i < w.length; i++) {
+      const p = w[i].p, q = w[(i + 1) % w.length].p, arc = w[i].arc, v = [pt(xs[j], p), pt(xs[j], q), pt(xs[j + 1], q), pt(xs[j + 1], p)], halves = () => (g.kind !== 'helix' || sameWay(...v) ? [[v[0], v[1], v[2]], [v[0], v[2], v[3]]] : [[v[0], v[1], v[3]], [v[1], v[2], v[3]]]);
+      if (g.kind === 'helix') { for (const f of halves()) flat(S, f, out); continue; }
+      const k = arc ? arc : li + ':' + i; let s = sg.faces.get(k);
+      if (s === undefined) {
+        const place = (a, b) => add(sub(g.F.p, O), add(mul(g.F.u, a), mul(g.F.v, b)));
+        if (straightRun) s = arc ? S.add({ k: 'cyl', o: place(...arc.c), a: g.F.t, r: arc.r }) : null;
+        else {
+          const a = weak ? g.F.v : g.F.u, C = sub(g.C, O), rad = (e) => g.R + g.side * (weak ? e[0] : e[1]), along = (e) => (weak ? e[1] : e[0]), on = (h) => add(C, mul(a, h)), dr = rad(q) - rad(p), dw = along(q) - along(p);
+          s = arc ? S.add({ k: 'torus', o: on(along(arc.c)), a, R: rad(arc.c), r: arc.r }) : Math.abs(dw) < 1e-9 ? null : S.add(Math.abs(dr) < 1e-9 ? { k: 'cyl', o: on(along(p)), a, r: rad(p) } : { k: 'cone', o: on(along(p)), a, r: rad(p), t: dr / dw });
+        }
+        sg.faces.set(k, s);
+      }
+      if (s === null) { flat(S, v, out); continue; }
+      for (const f of near && !straightRun ? halves() : [v]) { const h = planeOf(f); if (h.area > 1e-9) out.push(facet(f, s, dot(off(S.list[s], mul(f.reduce(add), 1 / f.length)).n, h.n) < 0)); }
+    }
   }
-  for (const f of prism(new Surfaces(), loops, { O: [0, 0, 0], X: U, Y: V, Z: X }, 0, 1)) for (const e of [0, 1]) if (f.v.every((q) => q[0] === e)) flat(S, f.v.map((q) => pt(e ? L : 0, [q[1], q[2]])), out);
+  for (const f of prism(new Surfaces(S.fine), loops, { O: [0, 0, 0], X: U, Y: V, Z: X }, 0, 1)) for (const e of [0, 1]) if (f.v.every((q) => q[0] === e)) {
+    const v = f.v.map((q) => pt(e ? L : 0, [q[1], q[2]])), P = full[e ? 'end' : 'start']?.plane, A = axes(part)(e ? L : 0), m = P ? mul(P.n, dot(P.n, A.ex) * (e ? 1 : -1) < 0 ? -1 : 1) : mul(A.ex, e ? 1 : -1);
+    if (full[e ? 'end' : 'start'] && !P) { flat(S, v, out); continue; }
+    const d = dot(P ? P.p : A.o, m); out.push({ v, ...S.plane(m, d), n: m, d });
+  }
   return out;
 }
 
@@ -251,7 +278,7 @@ export function closed({ S, facets }) {
  */
 export function partBrep(part) {
   const saddle = !!(part.endCuts?.start?.saddle || part.endCuts?.end?.saddle), tries = [[0, 1], ...(saddle ? [[0.02, 1], [0.05, 1], [0.05, 1.7]] : []), [0, 1.37], [0, 1.83], [0, 0.71]];
-  let first = null;
+  let first = null; if (part.curve?.kind === 'helix') { first = partSolid(part); return { ...closed(first), flat: true, notes: first.notes }; }
   for (const [nudge, fine] of tries) {
     const made = partSolid(part, nudge, fine);
     first ||= made;
