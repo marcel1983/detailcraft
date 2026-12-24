@@ -476,7 +476,7 @@ export class Model {
 
   /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut, left }. Throws a plain message. */
   load(text) {
-    const { state, warnings, idsText, pictureSrcs, issueCopies, refFiles, cut, left } = readModel(text);   // cut: the file held more than this app opens; left: [{ what, n, max }] of what is counted in FILE_MAX
+    const { state, warnings, idsText, pictureSrcs, issueCopies, refFiles, cut, left } = readModel(text);   // cut: the file held more than this app opens; left: [{ what, n, max }], what a list of FILE_MAX or 'other'
     this.state = state;
     dropBlocks(this);   // 0.11 DC.27: the opener takes a new block (takeIdBlock)
     this.idsTexts = idsTextStore();
@@ -1759,6 +1759,7 @@ export function readModel(text) {
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
   if (twice) warnings.push(t('model.warn.twice', { n: twice }));
   const left = Object.entries(FILE_MAX).filter(([k, max]) => Array.isArray(j[k]) && j[k].length > max).map(([k, max]) => ({ what: k, n: j[k].length - max, max }));
+  const rest = over - left.reduce((n, x) => n + x.n, 0); if (rest > 0) left.push({ what: 'other', n: rest });   // levels, sizes, holes of one member …
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
   return { state: s, warnings, cut: over > 0, left, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refTexts };
 }

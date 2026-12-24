@@ -2011,7 +2011,8 @@ async function start(root) {
       if (typeof text !== 'string') throw new Error('This copy is empty.');   // i18n-ignore: shown by the shell's dialog for a damaged copy
       if (!(await confirmDiscard())) throw new Error('Kept the open model.');  // i18n-ignore: the copy stays, the shell says why
       const m = new Model();
-      const { warnings } = m.load(text);
+      const { warnings, left } = m.load(text);
+      if (left.length && !(await openCut({ name: m.state.name }, left))) throw new Error('Kept the open model.');  // i18n-ignore: the copy stays, whole
       m.takeIdBlock();                      // 0.11 DC.27
       m.savedVersion = -1;                  // recovered work is not saved to a file yet
       setModel(m);

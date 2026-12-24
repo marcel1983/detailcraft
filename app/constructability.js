@@ -78,14 +78,14 @@ export function constructability(state, built, opts = {}) {
   for (;;) { const r = run.next(); if (r.done) return r.value; }
 }
 
-const STRETCH = 400, KEPT = 20000;   // answers kept that the last run did not ask for (an undo asks for them again)
+const STRETCH = 400, AT_ONCE = 80, KEPT = 20000;   // answers kept that the last run did not ask for (an undo asks for them again)
 export function* constructSteps(state, built, optsIn = {}) {
   const o = { ...CONS_DEFAULTS, ...optsIn };
   const on = new Set(o.rules);
   const out = [], source = { kind: 'engine', name: 'detailcraft.constructability' };
   // the steel, a stretch of parts at a time, and a grid of boxes for each stretch: the list is solidsHeld()'s, and `within` gives its order
   const S = [], held = [], grids = [], bare = { ...state, footings: [] };
-  for (let i = 0; i < built.parts.length; i += STRETCH) { for (const q of solidsHeld(bare, { parts: built.parts.slice(i, i + STRETCH) }, null)) (q.only ? held : S).push(q); yield; }
+  for (let i = 0; i < built.parts.length; i += AT_ONCE) { for (const q of solidsHeld(bare, { parts: built.parts.slice(i, i + AT_ONCE) }, null)) (q.only ? held : S).push(q); yield; }
   for (const q of held) S.push(q);
   for (let i = 0; i < S.length; i += STRETCH) { grids.push(solidIndex(S.slice(i, i + STRETCH))); yield; }
   const index = { within: (lo, hi, reach) => (grids.length === 1 ? grids[0].within(lo, hi, reach) : grids.flatMap((g) => g.within(lo, hi, reach))) };   // 0.10 FX.144: a sample point meets only the few solids whose box holds it

@@ -7238,6 +7238,8 @@
   "file.over.title": "This file is larger than the app opens",
   "file.over.text": "{file} holds more than this app opens. {what} Open it without them? The file itself stays as it is: Save will ask for a new file. To have it whole, open it where it was made and split it in two, by phase or by area.",
   "file.over.open": "Open without them",
+  "file.over.compare": "{file} holds more than this app opens. What is left out would look deleted, so it is not compared or joined. Split it in two where it was made and use each part.",
+  "file.over.other": {"one": "1 other thing would be left out (a level, a section size, a hole or the like, over what one file may have).", "other": "{n} other things would be left out (levels, section sizes, holes and the like, over what one file may have)."},
   "file.over.not": "{file} was not opened. The model here is as it was.",
   "file.older.many": "No copy can be made for 0.10: this model has {n} connections, and 0.10 opens {max} at most and would leave out the rest. Split the model in two and save a copy of each.",
   "file.over.members": {"one": "1 member over the {max} it opens would be left out, with the connections on it.", "other": "{n} members over the {max} it opens would be left out, with the connections on them."},
