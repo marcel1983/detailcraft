@@ -4,7 +4,7 @@ summary: Corte el extremo de un elemento a plomo, o en ángulo en el plano del a
 section: tasks
 order: 46
 keywords: boca de pez, tubo contra tubo, plantilla de tubo, corte de extremo, corte a plomo, corte en bisel, corte sesgado, corte en ángulo, corte compuesto, inglete, corte de sierra, viga con pendiente, par, corte
-from: b477caf0
+from: 7fb5a27d
 ---
 
 Un extremo está a escuadra salvo que usted o una conexión indiquen otra cosa.
@@ -49,7 +49,7 @@ El corte sigue el exterior del tubo que se corta, y el archivo IFC lleva esa for
 
 ## Un tubo redondo sobre un tubo rectangular
 
-Elija {{ui:Plano, sobre la pared de un tubo rectangular}} para el extremo. El corte se ajusta a la pared a la que llega el tubo, a escuadra o inclinado hasta 75°, y lleva su plantilla y su hoja a tamaño real como una boca de pez. El tubo tiene que asentar en la parte plana de la pared: uno que quedaría en el aire sobre la esquina redondeada se rechaza. {{ui:Ajustar al tubo que encuentra}} lo ajusta de nuevo después de mover un tubo.
+Elija {{ui:Plano, sobre la pared de un tubo rectangular}} para el extremo. El corte se ajusta a la pared a la que llega el tubo, a escuadra o inclinado hasta 75°, y lleva su plantilla, su nota de bisel y su hoja a tamaño real como una boca de pez. El tubo tiene que asentar en la parte plana de la pared: uno que quedaría en el aire sobre la esquina redondeada se rechaza. {{ui:Ajustar al tubo que encuentra}} lo ajusta de nuevo después de mover un tubo.
 
 ## Dónde aparece
 

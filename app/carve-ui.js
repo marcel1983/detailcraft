@@ -33,8 +33,9 @@ export function attachCarve(ctx) {
       el('button', { type: 'button', className: 'shell-x', title: tr('block.remove'), 'aria-label': tr('block.remove'), onclick: () => { if (edit(tr('block.undo.remove'), (tx) => tx.removeCut(m.id, c.id)) !== null) print(tr('block.removed')); } }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));
     if (!own.length) list.append(el('li', { className: 'dc-muted' }, tr('block.none')));
     const H = prof.depth, W = prof.width, r5 = (v) => Math.max(5, Math.round(v / 5) * 5);
-    const f = kept.get(m.id) || { form: 'notch', end: 'start', look: 'u', edge: 'high', length: 100, depth: r5(H * 0.2), depthIn: 0, r: 0, side: '', deep: 0, long: r5(W), short: 0, along: 50, across: r5(W * 0.3), x: Math.round(part.length / 2), y: Math.round(H / 2), width: r5(H * 0.3), web: 30, flange: 0, reach: 50, text: '0,0; 60,0; 40,30; 0,30' };
-    kept.set(m.id, f); if (kept.size > 50) kept.delete(kept.keys().next().value);
+    const key = m.id + '|' + m.profile + '|' + Math.round(part.length), f = kept.get(key) || {   // another length or section: numbers of its own
+      form: 'notch', end: 'start', look: 'u', edge: 'high', length: 100, depth: r5(H * 0.2), depthIn: 0, r: 0, side: '', deep: 0, long: r5(W), short: 0, along: 50, across: r5(W * 0.3), x: Math.round(part.length / 2), y: Math.round(H / 2), width: r5(H * 0.3), web: 30, flange: 0, reach: 50, text: '0,0; 60,0; 40,30; 0,30' };
+    kept.set(key, f); if (kept.size > 50) kept.delete(kept.keys().next().value);
     const form = el('form', { className: 'dc-props' }), pic = el('div', { className: 'dc-note', dataset: { carvePicture: '' } }), say = el('p', { className: 'dc-note', role: 'status', dataset: { carveSays: '' } });
     const asked = () => {
       const look = f.form === 'skewed' ? 'v' : f.look, pts = f.form === 'outline' ? readPoints(f.text) : null; if (f.form === 'outline' && !pts) return { error: 'pts' };

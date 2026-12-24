@@ -48,7 +48,7 @@ The cut follows the outside of the tube that is cut, and the IFC file has that s
 
 ## A round tube on a rectangular tube
 
-Choose {{ui:Flat, on the wall of a rectangular tube}} for the end. The cut is fitted to the wall the tube is drawn to, square or at any slant up to 75°, and has its template and full-size sheet like a saddle. The tube has to sit on the flat of the wall: one that would hang over the rounded corner is refused. {{ui:Fit to the tube it meets}} fits it again after a tube is moved.
+Choose {{ui:Flat, on the wall of a rectangular tube}} for the end. The cut is fitted to the wall the tube is drawn to, square or at any slant up to 75°, and has its template, its bevel note and its full-size sheet like a saddle. The tube has to sit on the flat of the wall: one that would hang over the rounded corner is refused. {{ui:Fit to the tube it meets}} fits it again after a tube is moved.
 
 ## Where it shows
 
