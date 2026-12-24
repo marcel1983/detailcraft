@@ -19,6 +19,7 @@
  *   S  straight                         A
  *   L  one 90° bend                     A (main leg) + B (hook leg), out-to-out
  *   U  two 90° bends, same side         A (middle) + B + C (legs), out-to-out
+ *   T, T90 a closed tie, X a crosstie   A + B outside, C the hook tail; X: A outside, B and C the tails (foot-more.js, in pedestals)
  * In a schedule they print as DetailCraft's S / L / U, ACI 315 types or BS 8666 shape codes (shapeCode):
  *   BS 8666:2020  S → 00 (L = A), L → 11 (L = A + B − 0.5r − d), U → 21 (A, B, C with B the middle: L = A + B + C − r − 2d)
  *   ACI 315-99 Fig. 10  U with standard hooks both ends → Type 2 (A, B, G); a straight bar and a one-hook bar have no type
@@ -27,6 +28,10 @@
  * BS 8666 formula above (what a bending schedule to that standard gives the bender).
  */
 import { t } from './i18n.js';
+import { cleanMore } from './foot-rec.js';   // what else a footing can have: pedestals, a top mat, laps, starters of further columns
+import { cutRun, lapOf, upperMat, pedestalBars } from './foot-more.js';
+import { moreProblems } from './foot-check.js';
+import { segments, tessellate } from './rc/bars.js';
 
 // ASTM A615 Table 1: [designation, nominal diameter in, nominal weight lb/ft, nominal area in²]
 const A615 = [
@@ -99,6 +104,9 @@ export function cleanFooting(f) {
   if ([st.nx, st.ny, st.sx, st.sy, st.projection].some((v) => v === null)) return { ok: false, error: t('rebar.err.starters') };
   st.nx = Math.round(st.nx); st.ny = Math.round(st.ny);
   out.mat = mat; out.starters = st;
+  const more = cleanMore(f, BARS);
+  if (!more.ok) return more;
+  Object.assign(out, more.out);
   const footing = out;
   const problems = footingProblems(footing);
   const hard = problems.find((p) => p.hard);
@@ -110,6 +118,9 @@ export function cleanFooting(f) {
 const startersAt = (s) => Array.from({ length: s.nx * s.ny }, (_, k) => [(Math.floor(k / s.ny) - (s.nx - 1) / 2) * s.sx, (k % s.ny - (s.ny - 1) / 2) * s.sy]);
 /** The way a starter's hook points, [along L, along B]: outward along L, or along B when the bar is further out that way. */
 const starterWay = (lx, ly) => (Math.abs(lx) >= Math.abs(ly) ? [lx >= 0 ? 1 : -1, 0] : [0, ly >= 0 ? 1 : -1]);
+
+/** How far a place in a footing is past its side the way a hook points (less than 0: inside). */
+export const pastSide = (f, x, y, [a, b]) => (a ? a * x - f.L / 2 : b * y - f.B / 2);
 
 /** Cover, fit and spacing checks: [{ text, hard }] (hard = cannot be built at all). */
 export function footingProblems(f) {
@@ -124,18 +135,18 @@ export function footingProblems(f) {
   if (f.mat.hooks) {
     for (const [b, room] of [[bx, f.H - 2 * c], [by, f.H - 2 * c - bx.db]]) if (hookLeg(b) > room + 1e-6) out.push({ text: t('rebar.warn.hooks', { bar: b.name, need: r1(hookLeg(b)), room: r1(room) }) });
   }
-  if (f.starters.on) {
-    const s = f.starters, sb = BARS.get(s.bar);
+  for (const s of [...(f.starters.on ? [f.starters] : []), ...(f.more || [])]) {
+    const sb = BARS.get(s.bar), x = s.x || 0, y = s.y || 0;
     const ex = (s.nx - 1) * s.sx / 2 + sb.db / 2, ey = (s.ny - 1) * s.sy / 2 + sb.db / 2;
-    if (ex > f.L / 2 - c || ey > f.B / 2 - c) out.push({ hard: true, text: t('rebar.warn.starters-fit', { cover: c }) });
+    if (Math.abs(x) + ex > f.L / 2 - c || Math.abs(y) + ey > f.B / 2 - c) out.push({ hard: true, text: t('rebar.warn.starters-fit', { cover: c }) });
     // each hook the way it points: how far its end is past the footing's side (− inside)
-    const past = Math.max(...startersAt(s).map(([lx, ly]) => (starterWay(lx, ly)[0] ? Math.abs(lx) - f.L / 2 : Math.abs(ly) - f.B / 2) + hookLeg(sb) - sb.db / 2));
+    const past = Math.max(...startersAt(s).map(([lx, ly]) => pastSide(f, x + lx, y + ly, starterWay(lx, ly)) + hookLeg(sb) - sb.db / 2));
     if (s.hook && past > 1e-6) out.push({ text: t('rebar.warn.starter-hooks-out', { over: r1(past) }) });
     else if (s.hook && past + c > 1e-6) out.push({ text: t('rebar.warn.starter-hooks') });
     if (s.nx > 1 && s.sx - sb.db < minClear(sb)) out.push({ text: t('rebar.warn.starter-clear') });
     if (s.ny > 1 && s.sy - sb.db < minClear(sb)) out.push({ text: t('rebar.warn.starter-clear') });
   }
-  return out;
+  return [...out, ...moreProblems(f)];
 }
 const r1 = (v) => Number(v.toFixed(1));
 
@@ -189,7 +200,7 @@ export function centerlineLength(segs) {
 }
 
 /**
- * Every bar in a footing: [{ role, bar, shape, dims, count, length, sets: [{ origin:[x,y,z], sDir, tDir }] }]
+ * Every bar in a footing (and, after those, what foot-more.js adds: a set may then be { pts } with the group's bend radius `rc`): [{ role, bar, shape, dims, count, length, sets: [{ origin:[x,y,z], sDir, tDir }] }]
  * Each set places the 2D centerline: world = origin + s·sDir + t·tDir.
  */
 export function footingBars(f) {
@@ -199,11 +210,25 @@ export function footingBars(f) {
   const bottom = f.top - f.H, c = f.mat.cover;
   const bx = BARS.get(f.mat.barX), by = BARS.get(f.mat.barY);
   // bottom layer: bars along local X (outermost), then bars along local Y on top of them
+  const lapped = ({ b, along, run, across, s, z, down, role, key, leg, beside = null }) => {   // a mat's bars in pieces of the stock length, and the top mat's
+    const A = run - 2 * c, lay = layout(across - 2 * c - b.db, s), lap = f.lap ? lapOf(f, b.name, { clear: lay.spacing - b.db, top: !!down && f.H - c > 300 }) : null, way = along === 'x' ? ex : ey, tDir = down ? [0, 0, -1] : ez, groups = new Map();
+    for (let i = 0; i < lay.n; i++) {
+      const at0 = -across / 2 + c + b.db / 2 + i * lay.spacing, off = beside ? beside(at0, i, lay.n) : at0;
+      cutRun(f, b, A, leg, i, lay.n, lap).pieces.forEach((pc, k, all) => {
+        const o = off + (k % 2 ? (i === lay.n - 1 ? -b.db : b.db) : 0), run0 = -run / 2 + c, one = all.length === 1, back = !one && pc.first && leg > 0, len = pc.e - pc.s;   // a first piece is drawn from its lap back to its hook
+        const shape = !leg ? 'S' : one ? 'U' : pc.first || pc.last ? 'L' : 'S', dims = shape === 'U' ? { A: len, B: leg, C: leg } : shape === 'L' ? { A: len, B: leg } : { A: len }, u = run0 + (back ? pc.e : pc.s), id = shape + Math.round(len);
+        const g = groups.get(id) || groups.set(id, { role, bar: b.name, shape, dims, count: 0, spacing: lay.spacing, length: cutLength(shape, dims, b), sets: [], key }).get(id);
+        g.count++; g.sets.push({ origin: along === 'x' ? P(u, o, z) : P(o, u, z), sDir: back ? way.map((v) => -v) : way, tDir });
+      });
+    }
+    out.push(...groups.values());
+  };
   const layer = (b, along, across, runLen, acrossLen, s, zBottom, role) => {
     const A = runLen - 2 * c;
     const hooks = f.mat.hooks;
     const room = f.H - 2 * c - (zBottom - (bottom + c));
     const B = hooks ? Math.min(hookLeg(b), room) : 0;
+    if (f.lap) return lapped({ b, along, run: runLen, across: acrossLen, s, z: zBottom, role, key: along === 'x' ? 'bx' : 'by', leg: B });
     const shape = hooks ? 'U' : 'S';
     const dims = hooks ? { A, B, C: B } : { A };
     const lay = layout(acrossLen - 2 * c - b.db, s);
@@ -217,8 +242,8 @@ export function footingBars(f) {
   };
   layer(bx, 'x', 'y', f.L, f.B, f.mat.sX, bottom + c, t('rebar.role.bottom-long'));
   layer(by, 'y', 'x', f.B, f.L, f.mat.sY, bottom + c + bx.db, t('rebar.role.bottom-short'));
-  if (f.starters.on) {
-    const s = f.starters, b = BARS.get(s.bar);
+  const starters = (s, x = 0, y = 0) => {
+    const b = BARS.get(s.bar);
     const z0 = bottom + c + bx.db + by.db;                 // sitting on the mat
     const A = f.top + s.projection - z0;                  // out-to-out, vertical
     const shape = s.hook ? 'L' : 'S';
@@ -228,16 +253,29 @@ export function footingBars(f) {
       const [wx, wy] = starterWay(lx, ly), hd = ex.map((v, k) => v * wx + ey[k] * wy);
       // L shape: main leg along s (here: down from the top), hook at s = A turning toward t = hook direction.
       // The bar's centerline is drawn from its top (s = 0) down to the bend; the bar axis sits at (lx, ly).
-      const top = P(lx, ly, z0 + A);
+      const top = P(x + lx, y + ly, z0 + A);
       sets.push({ origin: [top[0] - hd[0] * b.db / 2, top[1] - hd[1] * b.db / 2, top[2]], sDir: [0, 0, -1], tDir: hd });
     }
     out.push({ role: t('rebar.role.starters'), bar: s.bar, shape, dims, count: s.nx * s.ny, length: cutLength(shape, dims, b), sets });
-  }
+  };
+  if (f.starters.on) starters(f.starters);
+  const K = { frame: { ex, ey, ez }, P, put: (g) => out.push(g), layer: lapped };
+  if (f.upper) upperMat(f, K);
+  for (const s of f.more || []) starters(s, s.x, s.y);
+  if (f.peds) pedestalBars(f, K);
   return out;
+}
+
+/** A placed bar as its lines and arcs in the world: [{ k: 'L', a, b } | { k: 'A', a, m, b }]. */
+export function barSegs(group, set) {
+  if (set.pts) return segments(set.pts, group.rc);
+  const W = ([s, t]) => [0, 1, 2].map((k) => set.origin[k] + set.sDir[k] * s + set.tDir[k] * t);
+  return centerline2d(group.shape, group.dims, BARS.get(group.bar)).map((g) => (g.k === 'L' ? { k: 'L', a: W(g.a), b: W(g.b) } : { k: 'A', a: W(g.a), m: W(g.m), b: W(g.b) }));
 }
 
 /** World polyline (with arcs tessellated, `seg` per bend) of one placed bar. */
 export function barPolyline(group, set, seg = 6) {
+  if (set.pts) return tessellate(set.pts, group.rc, seg);
   const b = BARS.get(group.bar);
   const segs = centerline2d(group.shape, group.dims, b);
   const W = ([s, t]) => [set.origin[0] + set.sDir[0] * s + set.tDir[0] * t, set.origin[1] + set.sDir[1] * s + set.tDir[1] * t, set.origin[2] + set.sDir[2] * s + set.tDir[2] * t];
@@ -254,7 +292,7 @@ export function barPolyline(group, set, seg = 6) {
 }
 
 /** Concrete volume (m³). */
-export const footingVolume = (f, pockets = []) => (f.L * f.B * f.H - pockets.reduce((s, P) => s + P.long * P.wide * Math.min(f.H, P.top - P.bottom), 0)) * 1e-9;   // pockets: base-footing.js
+export const footingVolume = (f, pockets = []) => (f.L * f.B * f.H + (f.peds || []).reduce((s, p) => s + p.w * p.d * p.h, 0) - pockets.reduce((s, P) => s + P.long * P.wide * Math.min(P.top - f.top + f.H, P.top - P.bottom), 0)) * 1e-9;   // pockets: base-footing.js
 
 /**
  * Bar marks across all footings: identical bars (size, shape, dims to the mm) share a mark "<size>F<n>".

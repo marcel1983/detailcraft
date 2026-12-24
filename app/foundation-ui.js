@@ -11,6 +11,7 @@ import { t, has } from './i18n.js';
 import { readNum } from './numtext.js';
 import { frame } from './geom.js';
 import { SOIL_DEFAULTS, checkFooting, toFootingAxes, columnOnFooting, worstSet, flexibleMat, pileGroup, retainingWall } from './foundation.js';
+import { topOf } from './foot-rec.js';
 
 const SET_KEYS = ['P', 'Vx', 'Vy', 'Mx', 'My'];
 const base = (id) => id.replace(/-[xy]$/, '');
@@ -89,7 +90,7 @@ export function mountFoundation(app) {
         const n = nodes.get(sp.node);
         if (!n) continue;
         const dx = n.x - f.x, dy = n.y - f.y, lx = c * dx + s * dy, ly = -s * dx + c * dy;
-        if (Math.abs(lx) > f.L / 2 + 1 || Math.abs(ly) > f.B / 2 + 1 || n.z < f.top - f.H - 1 || n.z > f.top + f.H) continue;
+        if (Math.abs(lx) > f.L / 2 + 1 || Math.abs(ly) > f.B / 2 + 1 || n.z < f.top - f.H - 1 || n.z > Math.max(f.top + f.H, topOf(f) + 1)) continue;
         const k = idx.get(sp.node), at = (key) => { const R = res.sol.results[key]; return R ? toFootingAxes(Array.from(R.reactions.subarray(6 * k, 6 * k + 6)), f.rotation || 0) : null; };
         const at2 = (q) => Math.hypot(q[0] - n.x, q[1] - n.y) < 2, cols = model().state.members.filter((m) => m.type === 'column' && at2(m.start));
         const col = cols.find((m) => [m.start, m.end].some((q) => at2(q) && Math.abs(q[2] - n.z) < 2)) || cols[0];   // of the columns one above another, the one that stands here

@@ -43,6 +43,8 @@ import { STEEL_DENSITY } from './profiles.js';
 import { cleanSlot, holeSize } from './slot.js';
 import { underCode, connCode } from './bolt-code.js';
 import { tieFootings } from './base-footing.js';
+import { stockProblems } from './foot-check.js';
+import { STOCK } from './foot-rec.js';
 import { drillDoublers, weldsHeld, partsMeet } from './conn-meet.js';   // joints that meet at one place, and welds past the end of what holds them
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
 import { thruFit } from './conn-webplate.js';   // bolts through a tube
@@ -501,6 +503,7 @@ export function build(state, opts = {}) {
     return { f, bars: r.bars, problems: r.problems };   // the bars of a footing are a function of the footing (kept under its text)
   });
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
+  problems.push(...stockProblems(footings, state.rc?.settings?.stock || STOCK));
   for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
   problems.push(...boltFaults(bolts), ...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }), ...washersFit(state, { parts }), ...thruFit(state, { bolts, parts }));

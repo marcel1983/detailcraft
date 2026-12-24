@@ -19,6 +19,7 @@ import { rolledPoint, stations } from './curve.js';
 import { formed, breaks } from './bend.js';
 import { toWorld } from './geom.js';
 import { worldMesh } from './shell-mesh.js';   // a plate rolled, conical or twisted
+import { spotOf } from './foot-rec.js';   // the pedestals of a footing
 
 const corner = (o, x, u, v, a, b, c) => [0, 1, 2].map((i) => o[i] + x[i] * a + u[i] * b + v[i] * c);
 const EDGES = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
@@ -54,8 +55,9 @@ export function selectionItems(state, built, hiddenPhases = null) {
     if (!shown(f.phase)) continue;
     const a = (Number(f.rotation) || 0) * Math.PI / 180;
     const x = [Math.cos(a), Math.sin(a), 0], u = [-Math.sin(a), Math.cos(a), 0];
+    const boxes = (f.peds || []).map((p) => { const [px, py] = spotOf(f, p.x, p.y); return boxSegs([px, py, 0], x, u, [0, 0, 1], [-p.w / 2, p.w / 2], [-p.d / 2, p.d / 2], [f.top, f.top + p.h]); });
     const top = f.starters?.on ? f.top + (Number(f.starters.projection) || 0) : f.top;
-    push({ kind: 'footing', id: f.id }, boxSegs([f.x, f.y, 0], x, u, [0, 0, 1], [-f.L / 2, f.L / 2], [-f.B / 2, f.B / 2], [f.top - f.H, top]));
+    push({ kind: 'footing', id: f.id }, boxSegs([f.x, f.y, 0], x, u, [0, 0, 1], [-f.L / 2, f.L / 2], [-f.B / 2, f.B / 2], [f.top - f.H, top]).concat(...boxes));
   }
   return items;
 }

@@ -67,6 +67,8 @@ import { filterMembers, combine, MODES } from './select-filter.js';
 import { boltClashes, reviewClashes, fixOf } from './clash-fix.js';
 import { HAND_TYPES, HAND_SIDES, seams, cutLine } from './hand-welds.js';   // welds put in by hand
 
+const FOOT_MORE = { lap: { type: ['object', 'null'] }, upper: { type: ['object', 'null'] }, more: { type: ['array', 'null'], maxItems: 12 }, peds: { type: ['array', 'null'], maxItems: 12 }, fy: { type: 'number', minimum: 200, maximum: 700 } };
+
 const LIMIT = 1000;
 const r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
 const obj = (properties, required = []) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -615,12 +617,12 @@ export function detailTools(app) {
     },
     {
       name: 'footing_add', group: 'edit', rollbackPreview: true, title: 'Add a footing',
-      description: 'Adds a reinforced-concrete pad footing, as the Place footing command does: x, y of its middle and top (z of its top face) in mm, L (along x), B, H, rotation (degrees), concrete (text), mat { barX, sX, barY, sY, cover, hooks } and starters { on, bar, nx, ny, sx, sy, projection, hook }. Bars are ASTM A615 names (#3 … #11). The app refuses a footing its bars cannot fit. One undo step.',
+      description: 'Adds a reinforced-concrete pad footing, as the Place footing command does: x, y of its middle and top (z of its top face) in mm, L (along x), B, H, rotation (degrees), concrete (text), mat { barX, sX, barY, sY, cover, hooks } and starters { on, bar, nx, ny, sx, sy, projection, hook }. Bars are ASTM A615 names (#3 … #11). The app refuses a footing its bars cannot fit. Also, all optional and never needed for a plain pad: lap { stock, len } (the mats\' bars cut to the stock length and lapped; len 0 = worked out), upper { barX, sX, barY, sY } (top mat), more [{ x, y, bar, nx, ny, sx, sy, projection, hook }] (starters of further columns, from the footing\'s middle in its own axes), peds [{ x, y, w, d, h, cover, long { bar, nw, nd, join: one|lap, lap }, ties { bar, hook: 90|135, s, top, low, cross } }] (pedestals; every field needed) and fy (MPa). One undo step.',
       inputSchema: obj({
         x: { type: 'number' }, y: { type: 'number' }, top: { type: 'number' },
         L: { type: 'number', minimum: 300, maximum: 50000 }, B: { type: 'number', minimum: 300, maximum: 50000 }, H: { type: 'number', minimum: 150, maximum: 10000 },
         rotation: { type: 'number' }, concrete: { type: 'string', maxLength: 30 },
-        mat: { type: 'object' }, starters: { type: 'object' }, phase: { type: 'integer', minimum: 1 },
+        mat: { type: 'object' }, starters: { type: 'object' }, ...FOOT_MORE, phase: { type: 'integer', minimum: 1 },
       }, ['x', 'y', 'top', 'L', 'B', 'H']),
       run: (a) => {
         const id = step('add footing', (tx) => tx.addFooting(a));
@@ -629,11 +631,11 @@ export function detailTools(app) {
     },
     {
       name: 'footing_set', group: 'edit', rollbackPreview: true, title: 'Change a footing',
-      description: 'Changes one footing (fields as footing_add; mat and starters are merged). One undo step.',
+      description: 'Changes one footing (fields as footing_add; mat and starters are merged; lap, upper, more and peds are replaced whole, null takes one away). One undo step.',
       inputSchema: obj({
         id: { type: 'string', maxLength: 80 },
         x: { type: 'number' }, y: { type: 'number' }, top: { type: 'number' }, L: { type: 'number' }, B: { type: 'number' }, H: { type: 'number' },
-        rotation: { type: 'number' }, concrete: { type: 'string', maxLength: 30 }, mat: { type: 'object' }, starters: { type: 'object' }, phase: { type: 'integer', minimum: 1 },
+        rotation: { type: 'number' }, concrete: { type: 'string', maxLength: 30 }, mat: { type: 'object' }, starters: { type: 'object' }, ...FOOT_MORE, phase: { type: 'integer', minimum: 1 },
       }, ['id']),
       run: (a) => {
         const { id, ...patch } = a;

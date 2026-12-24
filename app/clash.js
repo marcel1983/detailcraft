@@ -38,6 +38,7 @@ import { pointInRing } from './geom2d.js';   // shared helpers (0.11 PERF.74)
 import { rolledClash } from './curve-clash.js';   // a rolled member
 import { rolledPoint, dirAt } from './curve.js';
 import { shellClash } from './shell-solid.js';   // a plate rolled, conical or twisted
+import { pedSeat } from './foot-rec.js';
 
 
 /** What a part belongs to. */
@@ -84,6 +85,8 @@ export function solids(state, built, phases) {
     // the footing as a "part" along its length: section B × H (u across, v up)
     out.push({ ref: { kind: 'footing', id: f.id }, id: 'footing:' + f.id, kind: 'concrete', phase: f.phase || 1, frame: { o, x, u, v }, L: f.L, loops: [loop], voff: 0, cuts: [], depth: f.H,
       box: { c: [f.x, f.y, f.top - f.H / 2], ax: [x, u, v], h: [f.L / 2, f.B / 2, f.H / 2] } });
+    (f.peds || []).forEach((p, i) => { const s = pedSeat(f, i), z = f.top + p.h / 2;   // a pedestal is a piece of its footing
+      out.push({ ...out[out.length - 1], id: 'footing:' + f.id, frame: { o: add([s.x, s.y, z], mul(x, -p.w / 2)), x, u, v }, L: p.w, loops: [[[-p.d / 2, -p.h / 2], [p.d / 2, -p.h / 2], [p.d / 2, p.h / 2], [-p.d / 2, p.h / 2]]], depth: p.h, box: { c: [s.x, s.y, z], ax: [x, u, v], h: [p.w / 2, p.d / 2, p.h / 2] } }); });
   }
   return out;
 }
@@ -412,7 +415,7 @@ export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
   const S = solidsHeld(state, built, phases);
   const skip = intended(state, built);
   const noted = slotNotes(built), held = new Map(state.connections.map((c) => [c.id, new Set(membersOf(c))]));
-  const clashes = [], shells = new Set(built.parts.filter((p) => p.shell || p.curve).map((p) => p.id)), deepest = new Map();
+  const clashes = [], shells = new Set([...built.parts.filter((p) => p.shell || p.curve).map((p) => p.id), ...state.footings.filter((f) => f.peds).map((f) => 'footing:' + f.id)]), deepest = new Map();
   let pairs = 0;
   for (const [i, j] of solidIndex(S, { margin: tol + 1 }).pairs()) {
     const A = S[i], B = S[j];

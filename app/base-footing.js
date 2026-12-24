@@ -11,6 +11,8 @@
  *   pocketForms(footings) → Map   the pockets as a footing's mark is told by them (marks.js markFootings pits)
  *   freeTies(state, ids) → [{ conn, footing }]   base plates with no footing yet and exactly one that can be theirs
  *
+ * What a plate stands on is the pedestal under its column (foot-rec.js seatAt), else the footing itself: its top, its sides and its cover are looked at.
+ *
  * A footing is never made or moved here: what is off is said, and a button of the panel or a command does it.
  * Checked: the footing's top against the grout, the plate and the pocket inside it, how deep the rods go against its height and cover, how near
  * its sides they are, and rods, pocket and plate against its bars. How the concrete holds the rods is not checked.
@@ -20,6 +22,8 @@ import { footOf, plateSize } from './conn-base.js';
 import { allParams } from './conn-kinds.js';
 import { num } from './connections.js';
 import { barPolyline, BARS } from './rebar.js';
+import { seatAt, spotOf } from './foot-rec.js';
+import { rodProblems } from './foot-check.js';
 import { t } from './i18n.js';
 
 const axesOf = (f) => { const r = (f.rotation || 0) * Math.PI / 180; return [[Math.cos(r), Math.sin(r)], [-Math.sin(r), Math.cos(r)]]; };
@@ -56,11 +60,14 @@ function hitsBox(B, p, q, r) {
 
 export function footingsUnder(state, c, voff = 0) {
   const F = footOf(state, c, voff);
-  return F ? state.footings.filter((f) => within(f, F.p[0], F.p[1]) >= 0).sort((a, b) => Math.abs(a.top - F.p[2]) - Math.abs(b.top - F.p[2])) : [];
+  const up = (f) => Math.abs(seatAt(f, F.p[0], F.p[1]).top - F.p[2]);
+  return F ? state.footings.filter((f) => within(f, F.p[0], F.p[1]) >= 0).sort((a, b) => up(a) - up(b)) : [];
 }
 export function settled(state, c, voff = 0) {
   const F = footOf(state, c, voff), f = state.footings.find((x) => x.id === c.extra?.footing); if (!F || !f) return null;
-  const to = { x: Math.round(F.p[0] * 1000) / 1000, y: Math.round(F.p[1] * 1000) / 1000, top: Math.round((F.p[2] - (c.params.grout || 0)) * 1000) / 1000 };
+  // with pedestals, the one under the column or, when none is, the nearest comes under it; the footing goes with it
+  const s = seatAt(f, F.p[0], F.p[1]), far = (p) => { const q = spotOf(f, p.x, p.y); return Math.hypot(q[0] - F.p[0], q[1] - F.p[1]); }, ped = s.ped || (f.peds || []).reduce((a, p) => (!a || far(p) < far(a) ? p : a), null), q = ped ? spotOf({ ...f, x: 0, y: 0 }, ped.x, ped.y) : [0, 0];
+  const to = { x: Math.round((F.p[0] - q[0]) * 1000) / 1000, y: Math.round((F.p[1] - q[1]) * 1000) / 1000, top: Math.round((F.p[2] - (c.params.grout || 0) - (ped ? ped.h : 0)) * 1000) / 1000 };
   return Math.abs(to.x - f.x) < 0.01 && Math.abs(to.y - f.y) < 0.01 && Math.abs(to.top - f.top) < 0.01 ? null : to;
 }
 export function standsAt(state, c, footing, voff = 0) {
@@ -86,15 +93,16 @@ export function tieFootings(state, { byId, bolts, footings }) {
     if (!plate || !C) continue;
     const row = footings.find((x) => x.f.id === c.extra?.footing);
     if (!row) { if (pocket) say('base.foot.pocket-none'); continue; }
-    const f = row.f, F = footOf(state, c, C.voff), S = plateSize(p), bottom = f.top - f.H, cover = f.mat.cover;
+    const f = row.f, F = footOf(state, c, C.voff), S = plateSize(p), bottom = f.top - f.H, G = seatAt(f, F.p[0], F.p[1]), cover = G.cover;
     const at = (x, y) => add(F.p, add(mul(F.v, x), mul(F.u, y)));
-    const gap = F.p[2] - (p.grout || 0) - f.top;
+    const gap = F.p[2] - (p.grout || 0) - G.top;
     if (within(f, F.p[0], F.p[1]) < 0) { say('base.foot.beside'); continue; }
     const was = c.extra.footingAt, is = was && standsAt(state, c, f.id, C.voff), off = was ? Math.hypot(is.x - was.x, is.y - was.y) : 0;
     if (off > 0.5) say('base.foot.apart', { d: num(off) });
-    if (Math.abs(gap) > 0.5) say(gap > 0 ? 'base.foot.low' : 'base.foot.high', { d: num(Math.abs(gap)), g: num(p.grout || 0) });
+    if (Math.abs(gap) > 0.5) say(gap > 0 ? (G.ped ? 'base.foot.ped-low' : 'base.foot.low') : G.ped ? 'base.foot.ped-high' : 'base.foot.high', { d: num(Math.abs(gap)), g: num(p.grout || 0) });
     const rim = S.round ? Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12) * S.length / 2, Math.sin(i * Math.PI / 12) * S.length / 2]) : [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [a * S.length / 2, b * S.width / 2]);
-    if (rim.some(([x, y]) => { const q = at(x, y); return within(f, q[0], q[1]) < -0.01; })) say('base.foot.plate-out');
+    if (rim.some(([x, y]) => { const q = at(x, y); return within(G, q[0], q[1]) < -0.01; })) say(G.ped ? 'base.foot.ped-plate-out' : 'base.foot.plate-out');
+    if (f.peds && !G.ped) say('base.foot.ped-none');
 
     // the bars as lines, with what they are called
     const lines = row.bars.flatMap((g) => { const r = BARS.get(g.bar).db / 2; return g.sets.flatMap((s) => { const pts = barPolyline(g, s, 3); return pts.slice(1).map((q, i) => ({ a: pts[i], b: q, r, role: g.role, bar: s })); }); });
@@ -104,12 +112,13 @@ export function tieFootings(state, { byId, bolts, footings }) {
     let deep = Infinity;
     for (const b of rods) {
       const tip = add(b.head, mul(b.axis, b.length)); deep = Math.min(deep, tip[2] - bottom);
-      const e = within(f, b.head[0], b.head[1]) - b.d / 2; if (e < cover) sides.push(e);
-      const from = [b.head[0], b.head[1], Math.min(b.head[2], f.top)];
+      const e = within(G, b.head[0], b.head[1]) - b.d / 2; if (e < cover) sides.push(e);
+      const from = [b.head[0], b.head[1], Math.min(b.head[2], G.top)];
       for (const l of lines) if (segGap(from, tip, l.a, l.b) < b.d / 2 + l.r - 0.01) (hits.get(l.role) || hits.set(l.role, new Set()).get(l.role)).add(b);
     }
-    if (deep < cover - 0.01) say(deep < 0 ? 'base.foot.rod-through' : 'base.foot.rod-deep', { d: num(Math.abs(deep)), cover: num(cover) });
-    if (sides.length) say('base.foot.rod-side', { n: sides.length, e: num(Math.max(0, Math.min(...sides))), cover: num(cover) });
+    if (deep < f.mat.cover - 0.01) say(deep < 0 ? 'base.foot.rod-through' : 'base.foot.rod-deep', { d: num(Math.abs(deep)), cover: num(f.mat.cover) });
+    if (sides.length) say(G.ped ? 'base.foot.ped-rod-side' : 'base.foot.rod-side', { n: sides.length, e: num(Math.max(0, Math.min(...sides))), cover: num(cover) });
+    for (const text of rodProblems(G, f, rods.map((b) => ({ x: b.head[0], y: b.head[1], d: b.d })))) out.push({ ref: c.id, text });
     for (const [role, set] of hits) say('base.foot.rod-bar', { n: set.size, role });
 
     // starter bars standing up into the plate
@@ -122,13 +131,13 @@ export function tieFootings(state, { byId, bolts, footings }) {
       else {
         const long = p.lugW + 2 * p.lugPocket, wide = p.lugT + 2 * p.lugPocket, h = lugDeep + p.lugPocket, way = p.lugTurn === 1 ? F.u : F.v;
         if (h > 0) {
-          const P = { conn: c.id, at: [F.p[0], F.p[1]], way: [way[0], way[1]], long, wide, top: f.top, bottom: f.top - h };
+          const P = { conn: c.id, at: [F.p[0], F.p[1]], way: [way[0], way[1]], long, wide, top: G.top, bottom: G.top - h };
           (row.pockets = row.pockets || []).push(P);
-          const B = { mid: [P.at[0], P.at[1], f.top - h / 2], way: P.way, half: [long / 2, wide / 2, h / 2] };
-          if (f.H - h < cover) say('base.foot.pocket-deep', { d: num(h), h: num(f.H) });
-          if (pocketCorners(P).some((q) => within(f, q[0], q[1]) < cover)) say('base.foot.pocket-side', { cover: num(cover) });
+          const B = { mid: [P.at[0], P.at[1], G.top - h / 2], way: P.way, half: [long / 2, wide / 2, h / 2] };
+          if (G.depth - h < f.mat.cover) say('base.foot.pocket-deep', { d: num(h), h: num(G.depth) });
+          if (pocketCorners(P).some((q) => within(G, q[0], q[1]) < cover)) say(G.ped ? 'base.foot.ped-pocket-side' : 'base.foot.pocket-side', { cover: num(cover) });
           for (const g of count((l) => hitsBox(B, l.a, l.b, l.r))) say('base.foot.pocket-bar', g);
-          const near = rods.filter((b) => hitsBox(B, [b.head[0], b.head[1], f.top], add(b.head, mul(b.axis, b.length)), b.d / 2)).length;
+          const near = rods.filter((b) => hitsBox(B, [b.head[0], b.head[1], G.top], add(b.head, mul(b.axis, b.length)), b.d / 2)).length;
           if (near) say('base.foot.pocket-rod', { n: near });
         }
       }

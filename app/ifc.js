@@ -38,7 +38,7 @@ import { runLines, lengthOf } from './hand-welds.js';
 import { copeDepthAt, copeSloped } from './cope.js';
 import { add, mul, sub, cross, norm, dot, toWorld } from './geom.js';
 import { hardware, inchLength } from './bolt-size.js';
-import { centerline2d, BARS } from './rebar.js';
+import { barSegs, BARS } from './rebar.js';
 import { barOf as rcBarOf } from './rc-detail.js';   // 0.9 RC.1
 import { segments as rcSegments } from './rc/bars.js';
 import { t } from './i18n.js';
@@ -413,7 +413,8 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const lp = place(st, [f.x, f.y, f.top - f.H], [0, 0, 1], [Math.cos(rot), Math.sin(rot), 0]);
     const rect = w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(f.L) + ',' + R(f.B) + ')');
     const fmark = marks.footingMark?.get(f.id) || f.id;
-    const fid = w.add('IFCFOOTING(' + S(seed('footing' + f.id)) + ',$,' + S('Footing ' + fmark) + ',$,' + S(f.concrete) + ',' + lp + ',' + shape([extrude(rect, f.H)]) + ',' + S(fmark) + ',.PAD_FOOTING.)');
+    const peds = (f.peds || []).map((p) => extrude(w.add('IFCRECTANGLEPROFILEDEF(.AREA.,$,' + pos2(p.x, p.y) + ',' + R(p.w) + ',' + R(p.d) + ')'), p.h, f.H));   // its pedestals, on its top
+    const fid = w.add('IFCFOOTING(' + S(seed('footing' + f.id)) + ',$,' + S('Footing ' + fmark) + ',$,' + S(f.concrete) + ',' + lp + ',' + shape([extrude(rect, f.H), ...peds]) + ',' + S(fmark) + ',.PAD_FOOTING.)');
     st.contents.push(fid);
     if (!materials.has('Concrete ' + f.concrete)) materials.set('Concrete ' + f.concrete, []);
     materials.get('Concrete ' + f.concrete).push(fid);
@@ -425,15 +426,14 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const markList = schedule?.byFooting.get(f.id) || [];          // same order as footingBars
     ft.bars.forEach((g, gi) => {
       const b = BARS.get(g.bar);
-      const segs = centerline2d(g.shape, g.dims, b);
       g.sets.forEach((set, si) => {
-        const Wp = ([s, t]) => add(add(set.origin, mul(set.sDir, s)), mul(set.tDir, t));
-        const pts = [Wp(segs[0].a)];
+        const segs = barSegs(g, set);
+        const pts = [segs[0].a];
         const idx = [];
         for (const sg of segs) {
           const i0 = pts.length;
-          if (sg.k === 'L') { pts.push(Wp(sg.b)); idx.push('IFCLINEINDEX((' + i0 + ',' + (i0 + 1) + '))'); }
-          else { pts.push(Wp(sg.m), Wp(sg.b)); idx.push('IFCARCINDEX((' + i0 + ',' + (i0 + 1) + ',' + (i0 + 2) + '))'); }
+          if (sg.k === 'L') { pts.push(sg.b); idx.push('IFCLINEINDEX((' + i0 + ',' + (i0 + 1) + '))'); }
+          else { pts.push(sg.m, sg.b); idx.push('IFCARCINDEX((' + i0 + ',' + (i0 + 1) + ',' + (i0 + 2) + '))'); }
         }
         const rel = pts.map((p) => [p[0], p[1], p[2] - st.lv.z]);
         const list = w.add('IFCCARTESIANPOINTLIST3D((' + rel.map((p) => '(' + p.map(R).join(',') + ')').join(',') + '))');
