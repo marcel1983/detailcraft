@@ -25,9 +25,9 @@ import { stiffenersAt, fits, carry, doublers } from './stiffeners.js';
 import * as GU from './gusset.js';
 
 const CHECKS = new Map(), WAYS = new Map();
-/** when(c): for the connections of the kind that are made this way only (a method of extendKind); the kind's own check is for the rest. */
+/** when(c): for the connections of the kind that are made this way only (a method of extendKind); the kind's own check is for the rest. The last one that fits counts, and may call the one before it. */
 export function defineCheck(type, fn, when = null) {
-  if (when) { (WAYS.get(type) || WAYS.set(type, []).get(type)).push({ fn, when }); return; }
+  if (when) { (WAYS.get(type) || WAYS.set(type, []).get(type)).unshift({ fn, when }); return; }
   if (CHECKS.has(type)) throw new Error('aisc: "' + type + '" has two checks'); CHECKS.set(type, fn);
 }
 export const checkOf = (type, conn = null) => (conn && WAYS.get(type)?.find((w) => w.when(conn))?.fn) || CHECKS.get(type) || null;

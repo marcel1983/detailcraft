@@ -17,6 +17,7 @@ import { context, boltFit, idle } from './joints.js';
 import { checkOf } from './kinds.js';
 import './kinds-more.js';
 import './kinds-welded.js';
+import './kinds-ep.js';
 import { seismicCheck } from './seismic.js';
 import { summary } from './strength.js';
 import { membersOf, kindAsk } from '../conn-kinds.js';

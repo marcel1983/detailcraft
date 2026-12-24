@@ -7,6 +7,7 @@
  *   edgeMore(d, hole, slot) → C2 of Table J3.5 / J3.5M
  *   boltedHoles(built, wanted) → every hole with the bolt that goes through it
  *   freeEdges(part, face) → [[a, b]]     the free edges a hole on that face can be near, in the hole's own x, y
+ *   farApart(problem) → it says that two bolts of a row are farther apart than J3.6(a) lets them
  *   onlyPreferred(problem) → it says what the Specification's User Note prefers (3 d), not what it asks for
  *   holeFault(part, h) → null | 'off' (its middle is not on the steel) | 'cut' (an edge cuts it) | 'round' (it runs into a fillet, a flange or the round corner of a tube)
  *
@@ -65,6 +66,9 @@ export function edgeMore(d, hole, slot = 0) {
 const PREFERRED = new WeakSet();
 /** Is this problem of boltLimits only what a User Note prefers, and not a limit? */
 export const onlyPreferred = (p) => PREFERRED.has(p);
+const FAR = new WeakSet();
+/** Is it that two bolts of a row are far apart (J3.6(a))? An end plate's groups at the two flanges are, and its strength check says so in its own way. */
+export const farApart = (p) => FAR.has(p);
 const EDGES = new WeakMap();   // a part build() keeps from one edit to the next keeps its edges
 export function freeEdges(part, face) {
   if (!EDGES.has(part)) EDGES.set(part, {});
@@ -226,5 +230,5 @@ export function boltLimits(state, built) {
       }
     }
   }
-  return [...worst.values()].map((w) => { const p = { ref: w.ref, text: t(w.key, w.fills) }; if (w.key === 'conn.warn.aisc-space3') PREFERRED.add(p); return p; });
+  return [...worst.values()].map((w) => { const p = { ref: w.ref, text: t(w.key, w.fills) }; if (w.key === 'conn.warn.aisc-space3') PREFERRED.add(p); if (w.key === 'conn.warn.aisc-space-max') FAR.add(p); return p; });
 }
