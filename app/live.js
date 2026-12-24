@@ -9,8 +9,8 @@
  *
  * The model is DetailCraft's state (members, connections, footings, stairs, bolts, profiles, issues, grids, levels,
  * phases…). Every edit is one model.change() with a copy before it; the ops are the difference, through the state core:
- * members, connections, footings, stairs, bolts and issues merge per item and field; profiles per name; grids, levels and
- * phases as values (the later one wins). A connection names the members it joins (reads), so one made on a member someone
+ * members, connections, footings, stairs, bolts, issues, concrete elements and loose bars merge per item and field; profiles, grid
+ * lines and levels per name (state-lists.js); phases as a value (the later one wins). A connection names the members it joins (reads), so one made on a member someone
  * deleted is refused. Built geometry, marks and the schedule are never sent: every window works them out. Ids: each
  * person's new objects number from their own range (client c: c × 1e6 + n); `seq` is personal.
  */
@@ -33,31 +33,35 @@ import { cleanTopic, MAX_TOPICS } from './bcf-rec.js';
 import { PROD_KEYS, PROD_LISTS } from './prod-rec.js';
 import { cleanVersion, MAX_VERSIONS } from './ver-rec.js';
 import { SHEET_KEYS } from './sheet-state.js';
+import { INNER, withRc, tidyRc, inOrder, listAt } from './state-lists.js';
 import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 12;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the settings and the check data of the prequalified moment connections, the radius cut (conn-seismic.js, rbs-cut.js), plates laid on sheets (pnest-rec.js), the point clouds (pc-rec.js), plates rolled, conical or twisted (shell.js); 10: members rolled to several runs or to a helix (curve-shape.js); 11: stairs with turns, landings and storeys (steelstair/stair-rec.js); 12: slotted holes and bolt tightening, anchors in concrete, joints and cuts of file version 16 (sixteen.js)
+export const SCHEMA = 14;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the settings and the check data of the prequalified moment connections, the radius cut (conn-seismic.js, rbs-cut.js), plates laid on sheets (pnest-rec.js), the point clouds (pc-rec.js), plates rolled, conical or twisted (shell.js); 10: members rolled to several runs or to a helix (curve-shape.js); 11: stairs with turns, landings and storeys (steelstair/stair-rec.js); 12: slotted holes and bolt tightening, anchors in concrete, joints and cuts of file version 16 (sixteen.js); 14: concrete elements, loose bars, grid lines and levels sent one by one (state-lists.js)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
 const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, 'plateNests', ...SHEET_KEYS];
-const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {} });
+const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {}, rc: withRc(s) });
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
-  if (!s.sheetSetup && ops.some((op) => op.path?.[0] === 'sheetSetup' && op.path.length > 1)) s.sheetSetup = {};
+  const on = (k, n = 1) => ops.some((op) => op.path?.[0] === k && op.path.length >= n);
+  if (!s.sheetSetup && on('sheetSetup', 2)) s.sheetSetup = {};
+  if (!s.rc && on('rc', 2)) s.rc = withRc(s);
   CORE.apply(s, ops);
+  if (on('rc')) tidyRc(s); if (on('grids') || on('levels')) inOrder(s);
   for (const k of OPTIONAL) if (Array.isArray(s[k]) && !s[k].length) delete s[k];
   if (s.sheetSetup && !Object.keys(s.sheetSetup).some((k) => k !== 'v')) delete s.sheetSetup; else if (s.sheetSetup) s.sheetSetup.v = 1;
   return s;
 }
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
-const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'plateNests', 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
+const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'rc', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'plateNests', 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', 'plateNests/*/sheets': 'id', ...SHEETS },
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', 'plateNests/*/sheets': 'id', ...INNER, ...SHEETS },
   personal: ['seq', 'copyOf'],
-  depth: 2,
+  depth: 2, deeper: ['rc/settings'],
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
   refs: (op) => { const out = new Set(); const walk = (v) => { if (typeof v === 'string' && /^m\d+$/.test(v)) out.add('e:members/#' + v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') parts(v).forEach(walk); }; if (!OUTLIVES.has(op.path[0])) walk(op.v);
     if (op.path[0] === 'connections') { const own = op.v?.extra?.own || op.v?.own; if (typeof own === 'string') out.add('e:ownConns/#' + own); }
@@ -93,14 +97,22 @@ function kept(a, b) {
 /** The state as the file reader gives it back, and what it would not keep as it is (names like `members/m3`, `grids`). Throws when it cannot be read at all. */
 function readBack(s) {
   const out = readModel({ ...s, format: FORMAT, version: VERSION_LAST }).state, bad = new Set();
+  const byName = (k, l, got, f) => {
+    if (!Array.isArray(l)) { bad.add(k); return; }
+    const by = new Map((got || []).map((x) => [x[f], x])), seen = new Set();
+    for (const x of l) { const id = x?.[f]; if (seen.has(id) || !kept(x, by.get(id)) || !by.has(id)) bad.add(k + '/' + id); seen.add(id); }
+  };
   for (const k of Object.keys(s)) {
     if (['format', 'version', 'seq', 'copyOf', 'pictures', 'backgrounds', 'refModels', 'pointClouds', 'topics', 'versions', 'ids'].includes(k)) continue;
+    const inner = Object.keys(INNER).filter((l) => l.split('/')[0] === k);
+    if (inner.length) {   // each element, bar, line and level by itself, then what is beside them
+      for (const l of inner) { const v = l.split('/').reduce((o, q) => o?.[q], s); if (v !== undefined || l !== 'rc/meshTypes') byName(l, v, listAt(out, l), INNER[l]); }
+      const beside = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).filter(([q]) => !Object.hasOwn(INNER, k + '/' + q))) : o);
+      if (k !== 'levels' && !kept(beside(s[k]), beside(out[k]))) bad.add(k); continue;
+    }
     const f = BY_ID[k];
     if (!f) { if (!kept(s[k], out[k])) bad.add(k); continue; }
-    if (s[k] === undefined) continue;
-    if (!Array.isArray(s[k])) { bad.add(k); continue; }
-    const by = new Map((out[k] || []).map((x) => [x[f], x])), seen = new Set();
-    for (const x of s[k]) { const id = x?.[f]; if (seen.has(id) || !kept(x, by.get(id)) || !by.has(id)) bad.add(k + '/' + id); seen.add(id); }
+    if (s[k] !== undefined) byName(k, s[k], out[k], f);
   }
   // these two come without their text here (it is in the Model, by hash)
   if (s.pictures !== undefined && !(Array.isArray(s.pictures) && s.pictures.every((p) => p && typeof p.id === 'string' && kept(p, { id: p.id, ...cleanPicture(p) })))) bad.add('pictures');
@@ -144,6 +156,14 @@ function readBack(s) {
 /** What turns state `a` into `b`, and ops put on a state (central-join.js: a copy brought back to the shop's server). */
 export const stepsBetween = (a, b) => CORE.diff(whole(a), whole(b));
 export const putSteps = (state, ops) => applyTo(state, ops.filter(pathOk));
+/** An edit that a window from before number 14 kept in the browser says a whole list of concrete, grid lines or levels: the same edit with a step for each thing it changed, so that what others did meanwhile stays. */
+export function newerEdit(p) {
+  const whole1 = (op) => op.o === 'put' && op.path && ['rc', 'grids', 'levels'].includes(op.path[0]) && op.path.length <= 2 && !op.path.some((q) => q[0] === '#') && (op.path.length === 1 || Object.hasOwn(INNER, op.path.join('/')) || op.path[1] === 'settings');
+  if (!p.ops.some(whole1)) return p;
+  const said = (ops) => { const s = {}; for (const op of ops || []) if (whole1(op) && !op.x) { if (op.path.length === 1) s[op.path[0]] = op.v; else (s[op.path[0]] ||= {})[op.path[1]] = op.v; } return whole(s); };
+  const a = said(p.inverse), b = said(p.ops), keep = (l) => (l || []).filter((op) => !whole1(op)), ops = [...keep(p.ops), ...CORE.diff(a, b)], inverse = [...keep(p.inverse), ...CORE.diff(b, a)], keys = new Set(p.ops.filter(whole1).map((op) => 'meta:' + op.path.join('/')));
+  return { ...p, ops, inverse, touched: [...(p.touched || []).filter((q) => !keys.has(q.k)), ...CORE.touched(CORE.diff(a, b))] };
+}
 
 export function createLive(getModel) {
   let client = null, g = 0, queued = false, bound = null;

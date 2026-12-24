@@ -1,23 +1,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /** project.js — one project (server/web/): its versions and who changed what, the people and what each may do, and a copy that was worked on elsewhere brought back: what goes in, what clashes. */
 import { S, el, put, t, has, api, btn, field, table, dialog, status, tell, when, size, download } from './parts.js';
+import { thing, FIELD, TRUCK, plainly, value } from '/assets/apps/detailcraft/dev/central-words.js';
+export { thing };
 
 const RIGHTS = ['detail', 'issue', 'status', 'unlock', 'manage'];
-/** What a thing of the model is called: 'Beam b3 (W16X31), A/1–2'. */
-export const thing = (w) => {
-  const k = 'central.thing.' + w.list, kind = w.list === 'members' && has('app.type.' + w.type) ? t('app.type.' + w.type) : t(has(k) ? k : 'central.thing.other'), key = w.word && ['sheet.field.' + w.word, 'app.props.' + w.word].find(has), many = w.n && ['prodLog', 'lots', 'bundles', 'loads'].includes(w.list) ? t('central.things.n', { n: w.n }) : '';
-  const name = w.name || w.title || '', from = w.list === 'members' ? '' : w.profile || (key ? '' : w.kind) || w.text || '', known = w.mark || name || key || w.place;
-  return [[key ? t(key) : kind, name && String(name).toLowerCase().startsWith(kind.toLowerCase() + ' ') ? String(name).slice(kind.length + 1) : name || from, w.mark, w.list === 'members' && w.profile ? `(${w.profile})` : '', known || from || !w.id ? '' : `(${w.id})`].filter(Boolean).join(' '), w.place, many, w.stages?.map((s) => s.name || (has('prod.stage.' + s.id) ? t('prod.stage.' + s.id) : s.id)).join(', ')].filter(Boolean).join(', ');
-};
-const TRUCK = ['L', 'W', 'H', 'kg', 'over', 'gap', 'wood', 'offA', 'offL', 'kind'];   // of a load: said as one thing
-const FIELD = (f, list) => (f ? t(list === 'loads' && TRUCK.includes(f) ? 'central.field.truck' : has('central.field.' + f) ? 'central.field.' + f : 'central.field.other', { field: f }) : '');
-const plainly = (v, f) => (typeof v === 'string' && f === 'position' && has('app.pos.' + v) ? t('app.pos.' + v) : value(v === null || v === undefined ? null : JSON.stringify(v)));
 const fields = (l, list) => [...new Set(l.map((f) => { const name = FIELD(f.field, list); return 'to' in f && !(list === 'loads' && TRUCK.includes(f.field)) ? t('central.did.set', { field: name, from: plainly(f.from, f.field), to: plainly(f.to, f.field) }) : name; }))].join('; ');
 /** One thing an edit did, in the reader's language. */
 const did = (d) => (d.how === 'set' ? (d.fields.length ? t('central.did.of', { what: thing(d.what), did: fields(d.fields, d.what.list) }) : thing(d.what)) : t('central.did.' + d.how, { what: thing(d.what) }));
 const didList = (l, n) => [...l.map((d) => el('div', {}, did(d))), n > l.length ? el('div', { className: 'note' }, t('central.did.more', { n: n - l.length })) : null];
-/** A value as people read it. */
-const value = (s) => { if (s === null) return t('central.join.empty'); let v; try { v = JSON.parse(s); } catch { return s + '…'; } return typeof v === 'string' ? v || t('central.join.empty') : typeof v === 'number' ? v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 3 }) : typeof v === 'boolean' ? t(v ? 'central.yes' : 'central.no') : Array.isArray(v) && v.every((x) => typeof x === 'number') ? v.map((x) => +x.toFixed(2)).join('; ') : s; };
 const NAMES = new Map();   // the names the shop gave its stages
 /** Stages of the shop, and what an entry of its log says. */
 const stages = (s) => { let l; try { l = JSON.parse(s); } catch { return s + '…'; } return Array.isArray(l) && l.length ? l.map((x) => NAMES.get(x) || (has('prod.stage.' + x) ? t('prod.stage.' + x) : x)).join(', ') + '.' : t('cmp.made.nothing') + '.'; };

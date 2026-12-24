@@ -15,27 +15,28 @@
  *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in
  */
 import { stepsBetween } from './live.js';
+import { fieldOf, split } from './state-lists.js';
 import { disagree } from './cmp-made.js';
 import { crossed, leftOn, without, marksOn, freeName, named, mayName } from './load-twice.js';
 
 const same = (a, b) => (a === undefined || b === undefined ? a === b : JSON.stringify(sorted(a)) === JSON.stringify(sorted(b)));
 const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x);
-const idOf = (list, x) => (list === 'profiles' ? x?.name : x?.id);
 /** What is at a path ('#<id>' is the item of a list), or undefined. */
 export function valueAt(state, path) {
   let v = state;
   for (let i = 0; i < path.length; i++) {
     if (v === undefined || v === null) return undefined;
-    v = path[i][0] === '#' ? (Array.isArray(v) ? v.find((x) => String(idOf(path[i - 1], x)) === path[i].slice(1)) : undefined) : Object.hasOwn(Object(v), path[i]) ? v[path[i]] : undefined;
+    const f = path[i][0] === '#' ? fieldOf(path.slice(0, i)) : '';
+    v = f ? (Array.isArray(v) ? v.find((x) => String(x?.[f]) === path[i].slice(1)) : undefined) : Object.hasOwn(Object(v), path[i]) ? v[path[i]] : undefined;
   }
   return v;
 }
-const whatIs = (path, x) => { const id = path.find((s) => s[0] === '#')?.slice(1) || ''; return { list: path[0], id, ...(x && typeof x === 'object' ? Object.fromEntries(['type', 'profile', 'name', 'kind', 'title', 'sheet', 'text'].filter((k) => typeof x[k] === 'string' && x[k]).map((k) => [k, x[k].slice(0, 60)])) : {}) }; };
+const whatIs = (path, x) => { const { list, id } = split(path); return { list, id, ...(x && typeof x === 'object' ? Object.fromEntries(['type', 'profile', 'name', 'kind', 'title', 'sheet', 'text', 'label'].filter((k) => typeof x[k] === 'string' && x[k]).map((k) => [k, x[k].slice(0, 60)])) : {}) }; };
 
 export function joinPlan(base, mine, theirs) {
   const groups = new Map(), clashes = new Map(), names = [], trucks = new Map();
   let alike = 0;
-  const into = (path, id, op) => { const own = path[1]?.[0] === '#' ? path[1] : path.length === 1 && id !== undefined ? '#' + id : '', key = path[0] + '/' + own; (groups.get(key) || groups.set(key, { key, ops: [] }).get(key)).ops.push(op); };
+  const into = (path, id, op) => { const q = split(path, id), key = q.list + '/' + (q.id && '#' + q.id); (groups.get(key) || groups.set(key, { key, ops: [] }).get(key)).ops.push(op); };
   const clash = (c) => { if (!clashes.has(c.id)) clashes.set(c.id, c); };
   const had = new Set((base.prodLog || []).map((e) => e.id)), logOf = (s) => (s.prodLog || []).filter((e) => !had.has(e.id)), inT = new Set((theirs.prodLog || []).map((e) => e.id)), inM = new Set((mine.prodLog || []).map((e) => e.id));
   const unsure = new Map(disagree(base.prodLog || [], logOf(mine).filter((e) => !inT.has(e.id)), logOf(theirs).filter((e) => !inM.has(e.id))).map((p) => [p.id, p]));
@@ -67,15 +68,15 @@ export function joinPlan(base, mine, theirs) {
     if (same(t, m)) { alike++; continue; }
     if (op.o === 'add' && t !== undefined) { clash({ id: 'twice:' + at.join('/'), why: 'twice', what: whatIs(at, m), field: '', mine: null, theirs: null, ops: null }); continue; }
     if (op.o === 'del' && !same(t, b)) { clash({ id: 'changed:' + at.join('/'), why: 'changed', what: whatIs(at, b), field: '', mine: null, theirs: null, ops: [op] }); continue; }
-    if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const item = at[1]?.[0] === '#' ? valueAt(theirs, at.slice(0, 2)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: at.slice(at[1]?.[0] === '#' ? 2 : 1).join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
+    if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const q = split(at), item = q.id ? valueAt(theirs, at.slice(0, at.length - q.rest.length)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: q.rest.join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
     into(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined, op);
   }
   return { groups: [...groups.values()], clashes: [...clashes.values()], same: alike, names };
 }
 
-const FIRST = ['phases', 'profiles', 'grids', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds'];
+const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds'];
 /** What others stand on goes in first, and out last. */
-const rank = (g) => { const i = FIRST.indexOf(g.key.split('/')[0]), at = i < 0 ? FIRST.length : i; return g.ops.some((o) => o.o === 'del' && o.path.length === 1) ? 1000 - at : at; };
+const rank = (g) => { const i = FIRST.indexOf(g.key.replace(/\/(#.*)?$/, '')), at = i < 0 ? FIRST.length : i; return g.ops.some((o) => o.o === 'del' && o.path.length === 1) ? 1000 - at : at; };
 
 export function settle(groups, check, { limit = 600 } = {}) {
   const taken = [], refused = [];

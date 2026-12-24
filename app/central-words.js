@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * central-words.js — the names and values of the shop's server (server/naming.mjs) in the reader's language, for its pages (server/web/) and for a window that works on it (central.js).
+ *
+ *   thing(what) → 'Beam b3 (W16X31), A/1–2' · FIELD(field, list) · plainly(value, field) · value(json)
+ */
+import { t, has } from './i18n.js';
+
+/** What a thing of the model is called: 'Beam b3 (W16X31), A/1–2'. */
+export const thing = (w) => {
+  const k = 'central.thing.' + w.list, kind = w.list === 'members' && has('app.type.' + w.type) ? t('app.type.' + w.type) : t(has(k) ? k : 'central.thing.other'), key = w.word && [...(w.list === 'rc/elements' ? ['rc.kind.' + w.word] : []), 'sheet.field.' + w.word, 'app.props.' + w.word].find(has), many = w.n && ['prodLog', 'lots', 'bundles', 'loads'].includes(w.list) ? t('central.things.n', { n: w.n }) : '';
+  const name = w.name || w.title || '', from = w.list === 'members' ? '' : w.profile || (key ? '' : w.kind) || w.text || '', known = w.mark || name || key || w.place;
+  return [[key ? t(key) : kind, name && String(name).toLowerCase().startsWith(kind.toLowerCase() + ' ') ? String(name).slice(kind.length + 1) : name || from, w.mark, w.list === 'members' && w.profile ? `(${w.profile})` : '', known || from || !w.id ? '' : `(${w.id})`].filter(Boolean).join(' '), w.place, many, w.stages?.map((s) => s.name || (has('prod.stage.' + s.id) ? t('prod.stage.' + s.id) : s.id)).join(', ')].filter(Boolean).join(', ');
+};
+export const TRUCK = ['L', 'W', 'H', 'kg', 'over', 'gap', 'wood', 'offA', 'offL', 'kind'];   // of a load: said as one thing
+/** What a setting of it is called, and its value. */
+export const FIELD = (f, list) => (f ? t(list === 'loads' && TRUCK.includes(f) ? 'central.field.truck' : has('central.field.' + f) ? 'central.field.' + f : 'central.field.other', { field: f }) : '');
+export const plainly = (v, f) => (typeof v === 'string' && f === 'position' && has('app.pos.' + v) ? t('app.pos.' + v) : value(v === null || v === undefined ? null : JSON.stringify(v)));
+/** A value as people read it. */
+export const value = (s) => { if (s === null) return t('central.join.empty'); let v; try { v = JSON.parse(s); } catch { return s + '…'; } return typeof v === 'string' ? v || t('central.join.empty') : typeof v === 'number' ? v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 3 }) : typeof v === 'boolean' ? t(v ? 'central.yes' : 'central.no') : Array.isArray(v) && v.every((x) => typeof x === 'number') ? v.map((x) => +x.toFixed(2)).join('; ') : s; };

@@ -14,6 +14,8 @@
  *
  * `done` in the welcome: his edits that are in the snapshot already, so his page need not send them again.
  *
+ * Two who set the same thing at the same moment: the later one counts, and the other is told by whom and what it is now (`warn` { dc: 'over', … }); an edit says up to which one its window had seen.
+ *
  * Someone who was away (more than AWAY, or whose page was closed) sends what he did meanwhile when he is back: a setting that somebody else changed in that time is not written over, unlike among
  * people who work at the same moment, where the later one wins.
  */
@@ -24,6 +26,7 @@ import { createLive } from '../app/live.js';
 import { rightsNeeded, phaseWhy, lockWhy } from '../app/central-rights.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
 import { prodWhy } from '../app/load-twice.js';
+import { INNER, fieldOf, listAt, split } from '../app/state-lists.js';
 import { planWhole } from '../app/ver-back.js';
 import { named } from './store.mjs';
 import { Names, describe, between } from './naming.mjs';
@@ -50,18 +53,21 @@ export function plain(v, budget = { n: LIMITS.nodes }, depth = 0) {
 /** The ops of an edit, each of a shape the session knows; throws. */
 function cleanOps(list) {
   if (!Array.isArray(list) || !list.length || list.length > LIMITS.ops) throw new Error('ops');
-  const ops = plain(list), path = (p) => Array.isArray(p) && p.length > 0 && p.length <= 12 && p.every((s) => typeof s === 'string' && s && s.length <= 400) && p[0][0] !== '#' && !CLOSED.has(p[0]) && !(p.length > 2 && p.at(-2)[0] === '#' && p.at(-1) === (p[0] === 'profiles' ? 'name' : 'id'));
+  const ops = plain(list), path = (p) => Array.isArray(p) && p.length > 0 && p.length <= 12 && p.every((s) => typeof s === 'string' && s && s.length <= 400) && p[0][0] !== '#' && !CLOSED.has(p[0]) && !(p.length > 2 && p.at(-2)[0] === '#' && p.at(-1) === fieldOf(p.slice(0, -2)));
   for (const op of ops) {
     if (!op || typeof op !== 'object' || Array.isArray(op)) throw new Error('op');
     if (op.o === 'g') { if (op.texts !== undefined && !(Array.isArray(op.texts) && op.texts.every((x) => typeof x === 'string'))) throw new Error('op'); continue; }
     if (!['add', 'del', 'put', 'ord'].includes(op.o) || !path(op.path)) throw new Error('op');
     if ((op.o === 'add' || op.o === 'del') && (typeof op.id !== 'string' || !op.id || op.id.length > 400)) throw new Error('op');
-    if (op.o === 'add' && (!op.v || typeof op.v !== 'object' || Array.isArray(op.v) || String(op.path[0] === 'profiles' ? op.v.name : op.v.id) !== op.id)) throw new Error('op');
+    if (op.o === 'add' && (!op.v || typeof op.v !== 'object' || Array.isArray(op.v) || String(op.v[fieldOf(op.path)]) !== op.id)) throw new Error('op');
     if (op.o === 'ord' && !Array.isArray(op.v)) throw new Error('op');
   }
   if (!ops.some((o) => o.o !== 'g')) throw new Error('ops');
   return ops;
 }
+/** One step for a whole list of concrete, grid lines or levels would take what others have just put in it: only where two lines have one name is there no other way to say it. */
+const wholeList = (op, st) => { const k = op.path.join('/'); if (k === 'rc' || k === 'grids') return true; if (!Object.hasOwn(INNER, k)) return false; const twice = (l) => { const n = (Array.isArray(l) ? l : []).map((x) => x?.[INNER[k]]); return new Set(n).size !== n.length; }; return !twice(op.v) && !twice(listAt(st, k)); };
+const sameValue = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 const keyOf = (path, id) => 'e:' + (id === undefined ? path : [...path, '#' + id]).join('/');
 
 /** The model as its file gives it back: how a copy of it reads too, so only what a person changed differs. */
@@ -153,6 +159,7 @@ export class Room {
     else this._snapshot(conn);
     this._tell(conn);
     this.all({ t: 'peer', b: { c: seat.c, name: who.name, role: this._role(who), via: '', state: 'in' } }, conn);
+    for (const b of this.told?.get(who.id) || []) this.send(conn, { t: 'warn', b }); this.told?.delete(who.id);
     const need = this.live.lacking(); if (need.length) this.send(conn, { t: 'warn', b: { dc: 'need', hashes: need.slice(0, 500) } });
   }
   _tell(conn) { const { who } = this.conns.get(conn); this.send(conn, { t: 'warn', b: { dc: 'rights', rights: who.rights, phases: who.phases, name: who.name } }); }
@@ -201,12 +208,37 @@ export class Room {
     try { ops = cleanOps(m.b?.ops); touched = Array.isArray(m.b.touched) ? m.b.touched.slice(0, 400000) : []; } catch { return this._no(conn, x, n, { code: 'invalid' }); }
     const why = this._decide(x, ops, touched, n);
     if (why) return this._no(conn, x, n, why);
+    const over = this._over(x, ops, m.b.seen);
     const why2 = this.commit({ c: x.c, n, u: x.who.id, by: x.who.name, label: say(m.b.label, 200), ops });
     if (why2) return this._no(conn, x, n, why2);
+    if (over) this._tellOver(over, x.who.name);
     const need = ops.some((o) => ['issues', 'pictures', 'backgrounds', 'refModels', 'topics', 'versions', 'ids'].includes(o.path?.[0])) ? this.live.lacking() : [];
     if (need.length) this.send(conn, { t: 'warn', b: { dc: 'need', hashes: need.slice(0, 500) } });
   }
   _no(conn, x, n, w) { x.refused.set(n, w); if (x.refused.size > 5000) x.refused.delete(x.refused.keys().next().value); this._refuse(conn, n, w); }
+
+  /** What this edit writes over that others wrote, and its maker had not seen (`seen`: the last edit his window showed): Map user → Map key → { op, to }. The later one counts, and who loses is told. */
+  _over(x, ops, seen) {
+    if (!Number.isSafeInteger(seen) || seen >= this.q || !this.log.length) return null;
+    const wrote = new Map();
+    for (let i = this.log.length - 1; i >= 0 && this.log[i].q > seen; i--) { const e = this.log[i]; if (e.c === x.c || !e.c || e.u === x.who.id) continue; for (const op of e.ops) if (op.path && op.o !== 'ord') { const k = op.o === 'add' || op.o === 'del' ? keyOf(op.path, op.id) : keyOf(op.path); if (!wrote.has(k)) wrote.set(k, { u: e.u, o: op.o }); } }
+    if (!wrote.size) return null;
+    const out = new Map(), note = (u, k, v) => { let m = out.get(u); if (!m) out.set(u, m = new Map()); if (!m.has(k)) m.set(k, v); };
+    for (const op of ops) {
+      if (op.o === 'del') { const k = keyOf(op.path, op.id); for (const [w, v] of wrote) if (w.startsWith(k + '/')) note(v.u, k, { op, x: valueAt(this.model.state, [...op.path, '#' + op.id]) }); continue; }
+      if (op.o !== 'put') continue;
+      const k = keyOf(op.path), w = wrote.get(k); if (w?.o === 'put' && !sameValue(valueAt(this.model.state, op.path), op.x ? undefined : op.v)) note(w.u, k, { op });
+    }
+    return out.size ? out : null;
+  }
+  _tellOver(over, by) {
+    const t0 = Date.now(), N = this.slowNames ? new Names(this.model.state, { marks: false }) : this._names(); if (Date.now() - t0 > 700) this.slowNames = true;   // a large model: from now on by profile and place
+    for (const [u, m] of over) {
+      const list = [...m.values()].slice(0, 20).map(({ op, x }) => { const at = split(op.path, op.o === 'del' ? op.id : undefined), what = N.of(at.list, at.id, x || valueAt(this.model.state, [...at.list.split('/'), '#' + at.id])), field = at.rest.filter((s) => s[0] !== '#').join('.'), to = op.x ? null : op.v; return op.o === 'del' ? { what: at.rest.length ? N.of(at.list, at.id) : what, how: at.rest.length ? 'set' : 'del', ...(at.rest.length ? { field } : {}) } : { what, how: 'set', field, ...(to === null || typeof to !== 'object' || (Array.isArray(to) && to.length < 7 && to.every((v) => typeof v === 'number')) ? { to: typeof to === 'string' ? to.slice(0, 80) : to } : {}) }; });
+      const b = { dc: 'over', by, n: m.size, list }, to = [...this.conns].filter(([, y]) => y.who.id === u);
+      if (to.length) for (const [conn] of to) this.send(conn, { t: 'warn', b }); else { this.told ||= new Map(); this.told.set(u, [...this.told.get(u) || [], b].slice(-50)); }   // the line is cut just now: when he is back
+    }
+  }
 
   /** The numbers of this person's edits that are in the model, as far back as the journals go. */
   _done(seat) { if (!seat.done) { seat.done = new Set(); for (const b of this.store.logs()) for (const e of this.store.editsOf(b)) if (e.c === seat.c) seat.done.add(e.n); } return seat.done; }
@@ -218,6 +250,7 @@ export class Room {
       const base = new Map(); for (const t of touched) if (t && typeof t === 'object' && t.m === 'p' && Number.isSafeInteger(t.r)) base.set(t.k + '\0' + (t.f || ''), t.r);
       for (const op of ops) {
         if (op.o === 'g') continue;
+        if (op.o === 'put' && wholeList(op, st)) return { code: 'invalid' };
         const inside = op.path.findIndex((s, i) => s[0] === '#' && !made.has(keyOf(op.path.slice(0, i + 1))) && !has(op.path.slice(0, i + 1)));
         if (inside >= 0) return { code: 'deleted', by: this.gone.get(keyOf(op.path.slice(0, inside + 1)))?.by };
         const k = keyOf(op.path, op.id);
@@ -356,9 +389,10 @@ export class Room {
   look(id, take, who) {
     const r = this._work(id, take, who);
     if (!r) return null;
-    const N = this._names(), state = this.model.state, thing = (list, id) => N.of(list, id, [state, r.P.mine.state, r.P.base].map((x) => valueAt(x, [list, '#' + id])).find(Boolean)), name = (key) => { const k = key.replace(/^clash:\w+:/, ''), i = k.indexOf('/'); return thing(k.slice(0, i), k.slice(i + 1).split('/')[0].slice(1)); };
-    const what = (c) => { const w = { ...c.what, ...(c.what.id ? thing(c.what.list, c.what.id) : {}) }; return c.what.n ? { ...w, n: c.what.n } : w; }, two = (c, a, b) => between(valueAt(a, [c.what.list, '#' + c.what.id]), valueAt(b, [c.what.list, '#' + c.what.id]));
-    const other = (c) => (c.why === 'gone' ? { did: two(c, r.P.base, r.P.mine.state) } : c.why === 'changed' ? { did: two(c, r.P.base, state) } : c.why === 'twice' ? { was: N.of(c.what.list, c.what.id, valueAt(r.P.mine.state, [c.what.list, '#' + c.what.id])) } : {}), into = describe(r.s.ops, state, N, { most: 300 });
+    const N = this._names(), state = this.model.state, own = (list, id) => [...list.split('/'), '#' + id], thing = (list, id) => N.of(list, id, [state, r.P.mine.state, r.P.base].map((x) => valueAt(x, own(list, id))).find(Boolean));
+    const what = (c) => { const w = { ...c.what, ...(c.what.id ? thing(c.what.list, c.what.id) : {}) }; return c.what.n ? { ...w, n: c.what.n } : w; }, two = (c, a, b) => between(valueAt(a, own(c.what.list, c.what.id)), valueAt(b, own(c.what.list, c.what.id)));
+    const byId = new Map(r.plan.clashes.map((c) => ['clash:' + c.id, c])), name = (key) => { const c = byId.get(key), i = key.indexOf('/#'); return c ? what(c) : i < 0 ? thing(key.replace(/\/$/, ''), '') : thing(key.slice(0, i), key.slice(i + 2)); };
+    const other = (c) => (c.why === 'gone' ? { did: two(c, r.P.base, r.P.mine.state) } : c.why === 'changed' ? { did: two(c, r.P.base, state) } : c.why === 'twice' ? { was: N.of(c.what.list, c.what.id, valueAt(r.P.mine.state, own(c.what.list, c.what.id))) } : {}), into = describe(r.s.ops, state, N, { most: 300 });
     const short = (v) => (v === null || v === undefined ? null : JSON.stringify(v).slice(0, 200));
     return { q: this.q, things: r.s.taken.length, into: into.list, intoN: into.n, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: what(c), ...other(c), field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: !!c.ops, take: take[c.id] === 'mine' ? 'mine' : 'theirs' })), more: Math.max(0, r.plan.clashes.length - 2000), names: r.plan.names, refused: r.s.refused.slice(0, 2000).map((g) => ({ ...(typeof g.why === 'string' ? { code: g.why } : { ...g.why, piece: g.why.what || '' }), what: name(g.key) })) };
   }
