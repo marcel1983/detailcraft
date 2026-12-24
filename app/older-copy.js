@@ -21,6 +21,7 @@ import { withoutRules } from './mark-plan.js';
 
 export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
+  { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
   let out = model;
   const plain = withoutRules(model.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;

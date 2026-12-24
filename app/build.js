@@ -43,7 +43,8 @@ import { tieFootings } from './base-footing.js';
 import { drillDoublers, weldsHeld, partsMeet } from './conn-meet.js';   // joints that meet at one place, and welds past the end of what holds them
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
-import { partCurve } from './curve.js';   // a member rolled to an arc
+import { partCurve, dirAt } from './curve.js';   // a member rolled to an arc
+import { isCurved, tangentDrafts, curvedCut, partFrame } from './curve-build.js';   // … to several runs, or a helix
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
 import { sharedAll } from './erect-share.js';
 import { ownsOf } from './own-state.js';   // connections of the user's
@@ -89,6 +90,20 @@ function anglesMade(id, d, faces, a, b, problems, drafts) {
       attachTo: i ? id : m.attach && drafts.has(m.attach) ? m.attach : null, ...(i ? { loose: true } : {}), ...(m.asmAs && !i ? { asmAs: m.asmAs } : {}), ...(m.noLift ? { noLift: true } : {}), ...(m.finish ? { finish: m.finish } : {}),
     };
   });
+}
+
+/** The part a member is cut to, from its draft: what is the same for a straight one and for one of several runs or a helix (`curve`). */
+function memberPart(id, d, { frame: f, start, end, endCuts, drafts, curve = null }) {
+  return {
+    id, member: id, conn: null, type: d.m.type, role: ROLE[d.m.type] && t(ROLE[d.m.type]), ifc: IFC_CLASS[d.m.type], name: d.m.name,
+    profile: d.profile, profileName: d.profile.name, material: d.m.material, frame: f, voff: d.voff, length: f.len,
+    start, end, position: d.m.position, rotation: d.m.rotation, phase: d.m.phase || 1,
+    holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}), ...(h.slot ? { slot: h.slot } : {}), ...(h.wall ? { wall: h.wall } : {}) })), cuts: [...d.m.cuts.filter((c) => c.kind === 'cope').map((c) => ({ ...c })), ...d.cuts.filter((c) => !isPartCut(c))],
+    setback: { ...d.setback }, endCuts, attachTo: d.m.attach && drafts.has(d.m.attach) ? d.m.attach : null,
+    ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.finish ? { finish: d.m.finish } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
+    ...(d.bevels.start || d.bevels.end ? { endBevels: { ...d.bevels } } : {}),
+    ...(curve ? { curve } : {}),
+  };
 }
 
 const mm1 = (v) => String(Math.round(v * 10) / 10);
@@ -178,6 +193,7 @@ export function build(state, opts = {}) {
     const cids = new Set(state.connections.map((c) => c.id));
     for (const id of [...cache.cver.keys()]) if (!cids.has(id)) { cache.cver.delete(id); cache.ctext.delete(id); }
   }
+  if (state.members.some(isCurved)) drafts.curved = true;
   const plates = [], worldHoles = [], holeConn = [], bolts = [], welds = [], infos = new Map();
   // 0.11 PERF.36: what drilled each part, as one short token per generator result (a kept result keeps its serial, so its holes are the same holes):
   // a part's key compares these instead of the JSON of every hole in every part on every edit. A result that is never kept (a gusset) gives its holes' text.
@@ -194,7 +210,7 @@ export function build(state, opts = {}) {
       ck = c.id + '#' + cv + '#' + membersOf(c).map((id) => cache.mver.get(id) ?? '-').join(',') + (kindHas(c, 'byOwn') ? '#' + (over.get(c.extra?.own) ?? '-') : '');
       r = cache.conns.get(ck);
     }
-    if (!r) r = generate(c, drafts, state.connections, state.profiles, connCode(state, c), owns);
+    if (!r) r = generate(c, drafts.curved ? tangentDrafts(state, c, drafts) : drafts, state.connections, state.profiles, connCode(state, c), owns);
     if (ck) { seen.set(ck, r); if (!cache.rsn.has(r)) cache.rsn.set(r, ++cache.n); }
     for (const text of r.problems || []) problems.push({ ref: c.id, text, hard: !r.plates });
     for (const text of r.asides || []) problems.push({ ref: c.id, text, aside: true });   // true, and for somebody else: a member's own design
@@ -255,6 +271,18 @@ export function build(state, opts = {}) {
     const faces = {};
     let a = d.setback.start, b = L0 - d.setback.end;
     const w2 = d.profile.width / 2, h2 = d.profile.depth / 2, box = [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]];
+    if (isCurved(d.m)) {   // curve-build.js: it is measured along its own line
+      const ask = (end) => { const q = d.m.cuts.find((c) => isEndCut(c) && c.end === end); if (d.plated[end] && q && q.kind !== 'plumb') problems.push({ ref: id, text: t('build.warn.cut-plated') }); return { by: d.setback[end], plane: d.plane[end], cut: d.plane[end] || d.plated[end] ? null : q || null }; };
+      const K = curvedCut(d, { start: ask('start'), end: ask('end') });
+      if (K.error) { problems.push({ ref: id, text: t(K.error), hard: true }); continue; }
+      for (const key of K.told) { const c = d.m.cuts.find((q) => q.kind === 'saddle'); problems.push({ ref: id, text: t(key, c && { d: String(Math.round(d.profile.depth)), on: String(Math.round(c.d)) }) }); }
+      const made = memberPart(id, d, { ...partFrame(d, K.a, K.b, K.start), start: K.start, end: K.end, endCuts: K.endCuts, drafts });
+      if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = toLocal(made.frame, z.at).x; return [end, Math.round((end === 'start' ? x + z.len : made.length - x + z.len) * 10) / 10]; }));
+      for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) problems.push({ ref: c.ref || id, text: t('build.warn.slot-rolled', { profile: d.profile.name }) });
+      finish(made);
+      if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });
+      continue;
+    }
     for (const end of ['start', 'end']) {
       const pl = d.plane[end], asked = d.m.cuts.find((c) => isEndCut(c) && c.end === end), cutHere = !pl && !d.plated[end] && asked;
       if (d.plated[end] && asked && asked.kind !== 'plumb') problems.push({ ref: id, text: t('build.warn.cut-plated') });
@@ -289,15 +317,7 @@ export function build(state, opts = {}) {
     const f = { ...d.frame, o, len: b - a };
     const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
     const endCuts = faces.start || faces.end ? { start: face(faces.start), end: face(faces.end) } : null;
-    const made = {
-      id, member: id, conn: null, type: d.m.type, role: ROLE[d.m.type] && t(ROLE[d.m.type]), ifc: IFC_CLASS[d.m.type], name: d.m.name,
-      profile: d.profile, profileName: d.profile.name, material: d.m.material, frame: f, voff: d.voff, length: f.len,
-      start: o, end: add(o, mul(f.x, f.len)), position: d.m.position, rotation: d.m.rotation, phase: d.m.phase || 1,
-      holes: d.m.holes.map((h) => ({ face: h.face, x: h.x, y: h.y, d: h.d, id: h.id, ...(h.cone ? { cone: h.cone } : {}), ...(h.slot ? { slot: h.slot } : {}), ...(h.wall ? { wall: h.wall } : {}) })), cuts: [...d.m.cuts.filter((c) => c.kind === 'cope').map((c) => ({ ...c })), ...d.cuts.filter((c) => !isPartCut(c))],
-      setback: { ...d.setback }, endCuts, attachTo: d.m.attach && drafts.has(d.m.attach) ? d.m.attach : null,
-      ...(d.m.outline ? { outline: d.m.outline } : {}), ...(d.m.preps ? { preps: d.m.preps } : {}), ...(d.m.asmAs ? { asmAs: d.m.asmAs } : {}), ...(d.m.noLift ? { noLift: true } : {}), ...(d.m.finish ? { finish: d.m.finish } : {}), ...(d.m.role ? { builtRole: d.m.role } : {}),
-      ...(d.bevels.start || d.bevels.end ? { endBevels: { ...d.bevels } } : {}),
-    };
+    const made = memberPart(id, d, { frame: f, start: o, end: add(o, mul(f.x, f.len)), endCuts, drafts });
     if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = dot(sub(z.at, f.o), f.x); return [end, Math.round((end === 'start' ? x + z.len : f.len - x + z.len) * 10) / 10]; }));   // how far it reaches along the part, from that end of it
     const cv = d.m.curve && partCurve(d.m.curve, L0, a, f.len);   // curve.js: drawn on the arc, made from its developed length
     if (cv) made.curve = cv;
@@ -404,7 +424,8 @@ export function build(state, opts = {}) {
     if (!part || !fresh.has(part)) continue;
     const l = toLocal(part.frame, h.world, part.voff);
     const y0 = h.face === 'web' ? l.v : l.u;
-    const slot = h.slot ? cleanSlot({ run: h.slot.run, a: Math.atan2(dot(h.slot.dir, h.face === 'web' ? part.frame.v : part.frame.u), dot(h.slot.dir, part.frame.x)) * 180 / Math.PI }) : null;   // a connection says the way it runs in the model
+    const D = part.curve?.kind ? dirAt(part, l.x) : part.frame;
+    const slot = h.slot ? cleanSlot({ run: h.slot.run, a: Math.atan2(dot(h.slot.dir, h.face === 'web' ? D.v : D.u), dot(h.slot.dir, D.x)) * 180 / Math.PI }) : null;   // a connection says the way it runs in the model
     const twin = part.holes.find((x) => x.conn && x.conn !== holeConn[k] && x.face === h.face && Math.abs(x.x - l.x) < SAME && Math.abs(x.y - y0) < SAME && !x.wall && !h.wall);
     if (twin) {   // the joint on the other side drilled it already (shareBolts): one hole; of two sizes the smaller, which can still be opened up, and it is said
       const a = holeSize(twin, mm1), b = holeSize({ d: h.d, slot }, mm1);
@@ -415,7 +436,7 @@ export function build(state, opts = {}) {
       }
       continue;
     }
-    part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(h.wall ? { wall: dot(h.wall, part.frame.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
+    part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(h.wall ? { wall: dot(h.wall, D.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
   }
   const codes = new Map(state.connections.map((c) => [c.id, connCode(state, c)])), least = (h) => (codes.get(h.conn) === 'aisc' ? 0.5 : 1.2) * h.d;   // under AISC here only a hole the cut goes through: bolt-limits.js measures the rest
   const heldAt = new Map(state.connections.filter(isBeamEnd).map((c) => [c.id, c.column])), told = new Set();

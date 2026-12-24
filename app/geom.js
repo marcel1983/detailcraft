@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { saddleX } from './saddle.js';
+import { bentTo, bentFrom, planeX } from './curve-line.js';   // a part rolled to runs or a helix: its frame has `bent`, and x runs along its line
 /**
  * geom.js — 3D vectors and member frames. No DOM. Millimeters, z up.
  *
@@ -47,11 +48,13 @@ export function voffFor(position, depth) {
 
 /** World point of local (x along, u, v) in a frame with a v offset (section coordinates centered). */
 export function toWorld(f, x, u, v, voff = 0) {
+  if (f.bent) { const q = bentTo(f.bent, x, u, v + voff); return add(add(add(f.o, mul(f.x, q[0])), mul(f.u, q[1])), mul(f.v, q[2])); }
   return add(add(add(f.o, mul(f.x, x)), mul(f.u, u)), mul(f.v, v + voff));
 }
 /** Local {x, u, v} (section-centered) of a world point. */
 export function toLocal(f, p, voff = 0) {
   const d = sub(p, f.o);
+  if (f.bent) { const q = bentFrom(f.bent, [dot(d, f.x), dot(d, f.u), dot(d, f.v)]); return { x: q.x, u: q.u, v: q.v - voff }; }
   return { x: dot(d, f.x), u: dot(d, f.u), v: dot(d, f.v) - voff };
 }
 
@@ -63,6 +66,7 @@ export function endX(part, end, u = 0, v = 0) {
   const c = part.endCuts && part.endCuts[end];
   if (!c) return end === 'start' ? 0 : part.length;
   if (c.saddle) return saddleX(c.saddle, u, v);   // a round tube cut to sit on another (saddle.js): not a plane
+  if (c.plane) return planeX(part.curve, c, u, v);   // a rolled part trimmed to a plane once it is rolled
   return c.x0 + c.ku * u + c.kv * v;
 }
 

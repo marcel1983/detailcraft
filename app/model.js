@@ -20,7 +20,8 @@
  *               preps: [{ id, edge, type, angle, land, gap, side }], optional, on a plate: its edges prepared for welding (prep.js)
  *               locked: true, optional: may not be changed until it is unlocked (lock.js)
  *               curve { rise, axis: strong|weak }, optional: rolled to an arc over its line (curve.js; the file is then written as
- *               version 5, so an older build refuses it rather than drawing it straight)
+ *               version 5, so an older build refuses it rather than drawing it straight) · or { kind: 'runs', runs } | { kind: 'helix', R, turn, H, axis, side }: several
+ *               straight and curved runs, or a helix, from start to end (curve-line.js; version 14)
  *               camber mm, optional, on a beam that is not rolled: bent up at mid-length before it is loaded; a shop note, the model stays straight ·
  *               studs { d, length, rows, gage, mode, … }, optional, on a beam: shear studs on its top flange (both: studs.js; the file is then version 6, so an older build refuses it rather than leave them out)
  *               finish text, optional: how the surface is finished (galvanized, primed …); two pieces with other finishes have other marks (version 10)
@@ -139,6 +140,7 @@ import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from '.
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
 import { cleanSlot } from './slot.js';
 import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an arc
+import { shapeFault } from './curve-shape.js';   // … to several runs, or a helix
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
 import { shellMember, MAX_SHELLS } from './shell-part.js';   // a plate rolled, conical or twisted
 import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
@@ -169,7 +171,8 @@ export const VERSION_LARGE = 10;       // written only when the model has someth
 export const VERSION_TRADES = 11;      // written only when the model has another trade's 3D model beside it (rmod-rec.js), clash rules of its own (clash-rules.js), clashes that were reviewed (clash-book.js), an issue exchanged with others (bcf-rec.js) or a generator's form (gen-kinds.js): an older build would lose them. It says it cannot read the file
 export const VERSION_JOB = 12;         // written only when the model has something of its production: stages, what was marked done, lots, bundles or truck loads (prod-rec.js), or versions kept with a name (ver-rec.js): an older build would lose them. It says it cannot read the file
 export const VERSION_SCOPE = 13;       // written only when the model has something of these: a setting of the prequalified moment connections or a radius cut (conn-seismic.js usesSeismic), plates laid on sheets (pnest-rec.js), a point cloud beside it or a clash rule about one (pc-rec.js), or a rolled, conical or twisted plate or a form that makes them (shell.js). An older build would lose them. It says it cannot read the file
-export const VERSION_LAST = VERSION_SCOPE;   // the newest this build reads
+export const VERSION_CURVED = 14;      // written only when a member is rolled to several runs or to a helix (curve-shape.js): an older build would draw it straight, so it says it cannot read the file
+export const VERSION_LAST = VERSION_CURVED;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -447,7 +450,8 @@ export class Model {
     if (usesProduction(out) || out.versions?.length) out.version = VERSION_JOB;
     if (this.state.connections.some(usesSeismic) || this.state.connTemplates?.some(usesSeismic) || this.state.members.some((m) => m.cuts?.some((c) => c.kind === 'rbs'))) out.version = VERSION_SCOPE;
     if (usesNests(out) || out.pointClouds?.length || out.clashRules?.some((r) => isCloud(r.a) || isCloud(r.b))) out.version = VERSION_SCOPE;
-    if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll) || this.state.welds?.some((w) => w.groove?.vee)) out.version = VERSION_SCOPE;   // the highest last
+    if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll) || this.state.welds?.some((w) => w.groove?.vee)) out.version = VERSION_SCOPE;
+    if (this.state.members.some((m) => m.curve?.kind)) out.version = VERSION_CURVED;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -838,7 +842,7 @@ class Tx {
     if (patch.rotation !== undefined) next.rotation = Number(patch.rotation);
     if (patch.finish !== undefined) next.finish = cleanText(patch.finish ?? '', FINISH_LEN) || undefined;
     if (patch.noLift !== undefined) next.noLift = patch.noLift === true ? true : undefined;   // FX.1099
-    if (patch.curve !== undefined) next.curve = cleanCurve(patch.curve) || undefined;   // curve.js
+    if (patch.curve !== undefined) { next.curve = cleanCurve(patch.curve) || undefined; if (!next.curve && patch.curve?.kind) throw new Error(t('curve.err.figures')); }   // curve.js
     if (patch.camber !== undefined) {   // studs.js; 0 or nothing: none
       next.camber = cleanCamber(patch.camber) || undefined;
       if (!next.camber && patch.camber !== null && Number(patch.camber) !== 0) throw new Error(t('camber.err.value', { max: CAMBER_MAX }));
@@ -1302,7 +1306,7 @@ function checkMember(m, custom) {
   if (m.shell) { const pl = getProfile(m.profile, custom); if (m.type !== 'plate' || pl.kind !== 'PL') throw new Error(t('shell.err.plate')); shellMember(m, pl.t); }
   if (m.outline) shapeMember(m, custom);
   if (m.curve && (m.type === 'plate' || m.outline)) delete m.curve;
-  if (m.curve && !riseFits(Math.hypot(dx, dy, dz), m.curve.rise)) throw new Error(t('model.err.curve-rise'));
+  if (m.curve) { const why = curveFault(m, Math.hypot(dx, dy, dz), custom); if (why) throw new Error(why); }
   if ((m.camber || m.studs) && m.type !== 'beam') { delete m.camber; delete m.studs; }
   if (m.curve && m.camber) throw new Error(t('camber.err.rolled'));   // a rolled beam has its shape already
   if (m.curve && m.studs) throw new Error(t('studs.err.rolled'));
@@ -1311,6 +1315,13 @@ function checkMember(m, custom) {
     if (m.type !== 'plate' || pl.kind !== 'PL') delete m.bends;
     else { const why = m.outline ? 'outline' : checkBends(m.bends, Math.hypot(dx, dy, dz), pl.t); if (why) throw new Error(t('bend.err.' + why)); }
   }
+}
+/** Why this member cannot have its curve, in words, or null. */
+function curveFault(m, chord, custom) {
+  if (!m.curve.kind) return riseFits(chord, m.curve.rise) ? null : t('model.err.curve-rise');
+  if (m.position !== 'middle') return t('curve.err.position');
+  const f = shapeFault(m.curve, chord, getProfile(m.profile, custom));
+  return f ? t('curve.err.' + f.key, f.fills) : null;
 }
 /** FX.852: the optional shaped-plate and assembly fields of an untrusted member. */
 function shapeFields(mem, src, custom) {
@@ -1326,7 +1337,8 @@ function shapeFields(mem, src, custom) {
   const b = src.builtup && cleanBuiltup(src.builtup);
   if (b && b.ok) mem.builtup = b.spec;
   const cv = mem.type !== 'plate' && cleanCurve(src.curve);   // rolled to an arc (curve.js); one that does not fit its chord is let go
-  if (cv && riseFits(Math.hypot(...[0, 1, 2].map((i) => mem.end[i] - mem.start[i])), cv.rise)) mem.curve = cv;
+  if (cv && (cv.kind || riseFits(Math.hypot(...[0, 1, 2].map((i) => mem.end[i] - mem.start[i])), cv.rise))) mem.curve = cv;   // of the others checkMember says why
+  else if (src.curve?.kind && mem.type !== 'plate') throw new Error(t('curve.err.figures'));
   if (mem.type === 'beam' && !mem.curve) {   // studs.js; one that does not read is let go
     const cb = src.camber && cleanCamber(src.camber), st = cleanStuds(src.studs);
     if (cb) mem.camber = cb;
@@ -1555,7 +1567,7 @@ export function readModel(text) {
     ids.add(v);
     return v;
   };
-  let dropped = 0, unbent = 0, shells = 0;
+  let dropped = 0, unbent = 0, shells = 0, uncurved = 0;
   for (const m of first(j.members, FILE_MAX.members)) {
     try {
       if (m?.shell && ++shells > MAX_SHELLS) throw new Error('shells');
@@ -1571,7 +1583,10 @@ export function readModel(text) {
       if (preps.length) mem.preps = preps;
       if (m.panel) mem.panel = cleanText(m.panel, 40);
       if (typeof m.gen === 'string' && plantIds.has(m.gen.split(':')[0])) mem.gen = cleanText(m.gen, 60);   // 0.13 FX.745
-      shapeFields(mem, m, s.profiles);   // FX.852
+      try { shapeFields(mem, m, s.profiles); if (mem.curve?.kind && curveFault(mem, Math.hypot(...[0, 1, 2].map((i) => mem.end[i] - mem.start[i])), s.profiles)) throw new Error('curve'); } catch (e) {   // FX.852
+        if (!m.curve?.kind) throw e;
+        delete mem.curve; shapeFields(mem, { ...m, curve: undefined }, s.profiles); uncurved++;   // straight between its ends, and said
+      }
       if (m.locked === true) mem.locked = true;   // lock.js; a copy pasted from it (addMember) is not locked
       checkMember(mem, s.profiles);
       s.members.push(mem);
@@ -1579,6 +1594,7 @@ export function readModel(text) {
     } catch { dropped++; }
   }
   if (dropped) warnings.push(t('model.warn.members', { n: dropped }));
+  if (uncurved) warnings.push(t('model.warn.curves', { n: uncurved }));
   if (unbent) warnings.push(t('model.warn.bends', { n: unbent }));
   const memberIds = new Set(s.members.map((m) => m.id));
   // FX.852: an assembly link must name a member of this file that is not itself welded to another
