@@ -21,12 +21,14 @@ import { withoutRollSet } from './roll-set.js';
 import { withoutSeismic } from './conn-seismic.js';
 import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
+import { carves } from './block-cut.js';
 import { withoutCurved } from './curve-check/settings.js';
 
 export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
   { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
   { const n = model.state.stairs?.filter((x) => x.gen > 1).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair
+  { const n = model.state.members.filter(carves).length; if (n) return { why: t('file.older.carved', { n }) }; }   // without its cuts it would be another piece
   let out = model;
   const plain = withoutRules(model.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;

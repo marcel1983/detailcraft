@@ -57,6 +57,7 @@ import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { slotsOf, slotsSeen, slotLines, slotStations, slotsInSection, notched } from './part-cuts.js';   // slots in tubes
+import { carveLook } from './carve-view.js';   // cuts of any shape
 import { unroll } from './saddle.js';   // a round tube cut to sit on another
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight, endBevelRows } from './prep-draw.js';   // FX.1153/FX.1154
 import { holeSize, slotDir, slotReach, slotRing, wallOf, ringDash } from './slot.js';
@@ -194,8 +195,10 @@ function drawPart(part0, info) {
   const cope = (end, side) => copes.find((c) => c.end === end && c.side === side);
   const h2 = H / 2, saddled = (end) => (p.kind === 'CHS' && part.endCuts?.[end]?.saddle ? end : null);
   const side = elevationOutline(part, H, isPlate), xs0 = side.x0, xs1 = side.x1;   // an angled end where its face crosses the web's plane
-  P(tessellate(side.loop).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
-  if (!isPlate) {
+  const carve = isPlate ? null : carveLook(part, 'front');   // cuts of any shape: its edges from the steel that is left
+  if (carve) for (const q of carve) P(q.pts.map(([x, y]) => [ex(x), ey(y)]), q.hidden ? hidden : { w: 0.4 });
+  else P(tessellate(side.loop).map(([x, y]) => [ex(x), ey(y)]), { w: 0.5, closed: true });
+  if (!isPlate && !carve) {
     const look = p.kind === 'RHS' || p.kind === 'CHS' ? hidden : { w: 0.3 };   // a tube's walls are behind its face
     const lines = p.kind === 'T' || isBent(p) ? inner.map((l) => [l.side, l.at, l.hidden ? hidden : { w: 0.3 }]) : [['top', h2 - wall], ['bottom', -h2 + wall]];
     for (const [side, y, own] of lines) {
@@ -224,7 +227,7 @@ function drawPart(part0, info) {
     P([[ex(h.x), ey(yA) + (h.face === 'top' ? 1.5 : -1.5)], [ex(h.x), ey(yB) + (h.face === 'top' ? -1.5 : 1.5)]], center);
   }
 
-  if (slotted) for (const q of slotLines(part, 'front')) P(q.pts.map(([x, y]) => [ex(x), ey(y)]), q.hidden ? hidden : { w: 0.35 });
+  if (slotted && !carve) for (const q of slotLines(part, 'front')) P(q.pts.map(([x, y]) => [ex(x), ey(y)]), q.hidden ? hidden : { w: 0.35 });
 
   // dimensions: the stations of the holes seen in this view along the bottom (a flange's under the flange plan), overall length below that
   const DS = dimStyle(), seenHoles = DS.holes ? faceHoles : [];   // the set's dimension style: which groups are dimensioned
@@ -292,11 +295,13 @@ function drawPart(part0, info) {
     const a = cope('start', 'top'), b = cope('end', 'top');
     const e0 = (u) => pastCope(a, L, endX(part, 'start', u, h2), wall + 1e-9), e1 = (u) => pastCope(b, L, endX(part, 'end', u, h2), wall + 1e-9);
     const plan = [[e0(-bf / 2), -bf / 2], [e1(-bf / 2), -bf / 2], [e1(bf / 2), bf / 2], [e0(bf / 2), bf / 2]];
-    P((slotted ? notched(part, 'top', plan) : plan).map(([x, u]) => [ex(x), fy(u)]), { w: 0.5, closed: true });
-    if (slotted) for (const q of slotLines(part, 'top')) P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? hidden : { w: 0.35 });
+    const carveUp = carveLook(part, 'top');
+    if (carveUp) for (const q of carveUp) P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? hidden : { w: 0.4 });
+    else P((slotted ? notched(part, 'top', plan) : plan).map(([x, u]) => [ex(x), fy(u)]), { w: 0.5, closed: true });
+    if (slotted && !carveUp) for (const q of slotLines(part, 'top')) P(q.pts.map(([x, u]) => [ex(x), fy(u)]), q.hidden ? hidden : { w: 0.35 });
     if (slant) for (const u of [bf / 2, -bf / 2]) for (const [q, x] of [[e0(u), 0], [e1(u), L]]) if (Math.abs(q - x) > 0.5) dimH(Math.min(ex(q), ex(x)), Math.max(ex(q), ex(x)), u > 0 ? fy(u) + 3 : fy(u) - 4.5, u > 0 ? fy(u) + 0.5 : fy(u) - 1, Math.abs(q - x));
     P([[ex(0) - 3, fy(0)], [ex(L) + 3, fy(0)]], center);
-    for (const l of edgeLines(p, 'top')) P([[ex(e0(l.at)), fy(l.at)], [ex(e1(l.at)), fy(l.at)]], l.hidden ? hidden : { w: 0.3 });
+    if (!carveUp) for (const l of edgeLines(p, 'top')) P([[ex(e0(l.at)), fy(l.at)], [ex(e1(l.at)), fy(l.at)]], l.hidden ? hidden : { w: 0.3 });
     for (const h of flangeHoles) hole([ex(h.x), fy(h.y)], h, Math.max(0.6, h.d / 2 * Math.min(sx, sf)), Math.min(sx, sf), h.face === 'top' || p.kind === 'L' ? { w: 0.3 } : hidden);
     const seenF = DS.holes ? flangeHoles : [], us = DS.heights ? uniq([...seenF.map((h) => h.y), ...(DS.holes ? slotsUp.flatMap((q) => [q.y0, q.y1]) : [])]) : [];
     track.using(holeConns(seenF));

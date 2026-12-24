@@ -26,7 +26,7 @@ import { slotDir, slotRing } from './slot.js';
 import { rolledPoint, stations as arcStations } from './curve.js';   // a member rolled to an arc
 import { formed, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 import { copeDepthAt, copeSloped } from './cope.js';
-import { slotsOf, shellOf } from './part-cuts.js';   // slots in tubes
+import { slotsOf, shellOf, shapeOfCut } from './part-cuts.js';   // slots in tubes
 import { shellView } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 const face = (loops) => {
@@ -77,8 +77,9 @@ export function partSolid(part) {
 
 /** A tube with slots (part-cuts.js). */
 function slottedSolid(part) {
-  const S = shellOf(part), w = (q) => toWorld(part.frame, q[0], q[1], q[2], part.voff || 0), dir = (n, x) => norm(add(mul(part.frame.x, x), add(mul(part.frame.u, n[0]), mul(part.frame.v, n[1]))));
-  const sides = S.sides.map((s) => { const l = [...s.lo, ...[...s.hi].reverse()].map(w), n = dir(s.n, 0); return { loops: [l], n, d: dot(n, l[0]) }; });
+  const own = slotsOf(part).some((c) => shapeOfCut(c, part).solid), S = shellOf(part), w = (q) => toWorld(part.frame, q[0], q[1], q[2], part.voff || 0), dir = (n, x) => norm(add(mul(part.frame.x, x), add(mul(part.frame.u, n[0]), mul(part.frame.v, n[1]))));
+  const sides = S.sides.map((s) => { const l = [...s.lo, ...[...s.hi].reverse()].map(w), n = dir(s.n, 0); if (own && s.cut) return face([l]);   // a cut's own face leans as it was cut
+     return { loops: [l], n, d: dot(n, l[0]) }; });
   const caps = S.caps.map((c) => face(c.loops.map((l) => l.map(w)))), of = (i) => (i < 0 ? caps[-1 - i] : sides[i]);
   return { faces: [...sides, ...caps], edges: S.edges.map((e) => ({ a: w(e.a), b: w(e.b), f: e.side.map(of), sharp: e.sharp, hole: false })), ends: caps, part };   // every piece of its ends: its farthest points are among them
 }

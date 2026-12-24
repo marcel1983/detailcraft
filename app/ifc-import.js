@@ -64,6 +64,7 @@ import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline 
 import { curveReader } from './ifc-outline.js';
 import { slotOfLoop } from './slot.js';
 import { accessFromLoop } from './access-hole.js';
+import { carveFrom } from './carve-ifc.js';   // cuts of any shape
 import { rbsFromLoop } from './rbs-cut.js';
 import { localCut } from './part-cuts.js';   // slots in tubes
 import { cleanBuiltup } from './builtup.js';
@@ -436,7 +437,7 @@ function convert(W, api, mid, fallbackName) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
     const props = {};
-    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'Finish' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath' || k === 'RolledShape' || k === 'Profile' || k === 'Cope') props[k] = val(p.NominalValue); }
+    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'Finish' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath' || k === 'RolledShape' || k === 'Profile' || k === 'Cope' || k === 'CutShape') props[k] = val(p.NominalValue); }
     for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
   }
   const members = [], customs = new Map();
@@ -726,6 +727,7 @@ function convert(W, api, mid, fallbackName) {
         if (!c) { skip(cls, t('ifcimp.why.opening-rolled')); continue; }
         try { tx.addCut(mid2, c); got(cls); } catch (err) { skip(cls, err.message); } continue;
       }
+      if (!m.curve && ownProps.get(oid)?.CutShape) { const c = carveFrom(ownProps.get(oid).CutShape, e, pr, f, voff); if (c) { try { tx.addCut(mid2, c); got(cls); } catch (err) { skip(cls, err.message); } continue; } }
       const hole = !m.curve && e.loop && (accessFromLoop(e, pr, f, voff) || rbsFromLoop(e, pr, f, voff));   // a weld access hole (access-hole.js)
       if (hole) { try { tx.addCut(mid2, hole); got(cls); } catch (err) { skip(cls, err.message); } continue; }
       if (e.why) { skip(cls, e.why); continue; }

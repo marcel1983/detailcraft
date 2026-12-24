@@ -79,6 +79,7 @@ import { drawBracing, bracingChains, bracingWeldTip, bracingNotes } from './brac
 import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { boltedHoles } from './bolt-limits.js';
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
+import { carveLook } from './carve-view.js';   // cuts of any shape
 import { partSolid, viewOf } from './solidview.js';
 import { drawRolled, rolledOf } from './roll-view.js';   // a rolled piece as it comes from the rolls
 import { ROLLED, onPage, pageOf, roomOf } from './roll-sheet.js';
@@ -1674,21 +1675,23 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
   const h2 = p.depth / 2;
   const side = elevationOutline(main, p.depth), xs0 = side.x0, xs1 = side.x1;   // an angled end where its face crosses the web's plane (end-cut.js)
   const out = tessellate(side.loop);
+  const carve = carveLook(main, 'front'), carveUp = carveLook(main, 'top'), carveDown = carve && BELOW ? carveLook(main, 'bottom') : null;   // cuts of any shape: its edges from the steel that is left
   if (face) for (const loop of faceLoops) S.P(loop.map(([x, v]) => [X(x), Yf(v)]), { ...STYLE.thick, closed: true });
+  else if (carve) for (const q of carve) S.P(q.pts.map(([x, v]) => [X(x), Yf(v)]), q.hidden ? STYLE.hidden : STYLE.outline);
   else S.P(out.map(([x, v]) => [X(x), Yf(v)]), { ...STYLE.thick, closed: true });
   S.region('part:' + main.id, out.map(([x, v]) => [X(x), Yf(v)]));
   const inner = p.kind === 'I' || p.kind === 'C' ? p.tf : p.kind === 'RHS' || p.kind === 'CHS' ? p.t : 0;
-  if (inner) for (const side of ['top', 'bottom']) {
+  if (inner && !carve) for (const side of ['top', 'bottom']) {
     const v = side === 'top' ? h2 - inner : -h2 + inner;
     const a = cope('start', side), b = cope('end', side);
     const x0 = pastCope(a, L, xs0(v), inner + 1e-9), x1 = pastCope(b, L, xs1(v), inner + 1e-9);
     if (x1 > x0) S.P([[X(x0), Yf(v)], [X(x1), Yf(v)]], p.kind === 'I' || p.kind === 'C' ? STYLE.outline : STYLE.hidden);
   }
-  for (const l of edgeLines(p, 'front')) {
+  if (!carve) for (const l of edgeLines(p, 'front')) {
     const x0 = pastCope(cope('start', l.side), L, xs0(l.at), p.tf + 1e-9), x1 = pastCope(cope('end', l.side), L, xs1(l.at), p.tf + 1e-9);
     if (x1 > x0) S.P([[X(x0), Yf(l.at)], [X(x1), Yf(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
   }
-  if (slotsOf(main).length) for (const q of slotLines(main, 'front')) S.P(q.pts.map(([x, v]) => [X(x), Yf(v)]), q.hidden ? STYLE.hidden : STYLE.outline);
+  if (!carve && slotsOf(main).length) for (const q of slotLines(main, 'front')) S.P(q.pts.map(([x, v]) => [X(x), Yf(v)]), q.hidden ? STYLE.hidden : STYLE.outline);
   S.P([[X(ex[0]) - 3, Yf(0)], [X(ex[1]) + 3, Yf(0)]], STYLE.center);
   if (ST) {   // the studs on the flange, a head and a shank each; too thin at this scale for two lines: one
     for (const x of studX) studSide(S, ST.spec, (d) => X(x + d), (h) => Yf(ST.side * (h2 + h)), nx);
@@ -1818,10 +1821,11 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
   // ---- top view (from above the main part's v): flange holes, plate widths ----
   // the top flange's outline (a mitre's ends where its cut face crosses the top of the section)
   const topOut = [[endX(main, 'start', -p.width / 2, h2), -p.width / 2], [endX(main, 'end', -p.width / 2, h2), -p.width / 2], [endX(main, 'end', p.width / 2, h2), p.width / 2], [endX(main, 'start', p.width / 2, h2), p.width / 2]];
-  S.P((slotsOf(main).length ? notched(main, 'top', topOut) : topOut).map(([x, u]) => [X(x), Yt(u)]), { ...STYLE.thick, closed: true });
-  if (slotsOf(main).length) for (const q of slotLines(main, 'top')) S.P(q.pts.map(([x, u]) => [X(x), Yt(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
-  if (p.kind === 'I') for (const sg of [-1, 1]) S.P([[X(endX(main, 'start', sg * p.tw / 2, h2)), Yt(sg * p.tw / 2)], [X(endX(main, 'end', sg * p.tw / 2, h2)), Yt(sg * p.tw / 2)]], STYLE.hidden);
-  for (const l of edgeLines(p, 'top')) S.P([[X(endX(main, 'start', l.at, h2)), Yt(l.at)], [X(endX(main, 'end', l.at, h2)), Yt(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
+  if (carveUp) for (const q of carveUp) S.P(q.pts.map(([x, u]) => [X(x), Yt(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
+  else S.P((slotsOf(main).length ? notched(main, 'top', topOut) : topOut).map(([x, u]) => [X(x), Yt(u)]), { ...STYLE.thick, closed: true });
+  if (!carveUp && slotsOf(main).length) for (const q of slotLines(main, 'top')) S.P(q.pts.map(([x, u]) => [X(x), Yt(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
+  if (p.kind === 'I' && !carveUp) for (const sg of [-1, 1]) S.P([[X(endX(main, 'start', sg * p.tw / 2, h2)), Yt(sg * p.tw / 2)], [X(endX(main, 'end', sg * p.tw / 2, h2)), Yt(sg * p.tw / 2)]], STYLE.hidden);
+  if (!carveUp) for (const l of edgeLines(p, 'top')) S.P([[X(endX(main, 'start', l.at, h2)), Yt(l.at)], [X(endX(main, 'end', l.at, h2)), Yt(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
   S.region('part:' + main.id, [[X(0), Yt(-p.width / 2)], [X(L), Yt(p.width / 2)]]);
   const topOcc = flangeUnder === null ? [] : [[[X(0), Yt(-p.width / 2)], [X(L), Yt(-p.width / 2)], [X(L), Yt(p.width / 2)], [X(0), Yt(p.width / 2)]]];
   const underFlange = (b) => flangeUnder !== null && Math.max(...b.pts.map((q) => q[2])) <= flangeUnder + 0.01;
@@ -1848,14 +1852,15 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
     S.track.frame('bottom', (x) => X(x), (w) => Yu(-w), [X(ex[0]), Yu(eu[1]), X(ex[1]), Yu(eu[0])]);
     S.toView('bottom');
     S.view('bottom', X, (w) => Yu(-w), [X(ex[0]), Yu(eu[1]), X(ex[1]), Yu(eu[0])], asmLook(G, [1, 0, 0], [0, -1, 0]));
-    if (!slotsOf(main).length) S.P(under, { ...STYLE.thick, closed: true });
+    if (carveDown) for (const q of carveDown) S.P(q.pts.map(([x, u]) => [X(x), Yu(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
+    else if (!slotsOf(main).length) S.P(under, { ...STYLE.thick, closed: true });
     else {
       const own = notched(main, 'bottom', [['start', -1], ['end', -1], ['end', 1], ['start', 1]].map(([end, sg]) => [endX(main, end, sg * p.width / 2, -h2), sg * p.width / 2]));
       S.P(own.map(([x, u]) => [X(x), Yu(u)]), { ...STYLE.thick, closed: true });
       for (const q of slotLines(main, 'bottom')) S.P(q.pts.map(([x, u]) => [X(x), Yu(u)]), q.hidden ? STYLE.hidden : STYLE.outline);
     }
-    if (p.kind === 'I') for (const sg of [-1, 1]) S.P([[X(endX(main, 'start', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)], [X(endX(main, 'end', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)]], STYLE.hidden);
-    for (const l of edgeLines(p, 'bottom')) S.P([[X(endX(main, 'start', l.at, -h2)), Yu(l.at)], [X(endX(main, 'end', l.at, -h2)), Yu(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
+    if (p.kind === 'I' && !carveDown) for (const sg of [-1, 1]) S.P([[X(endX(main, 'start', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)], [X(endX(main, 'end', sg * p.tw / 2, -h2)), Yu(sg * p.tw / 2)]], STYLE.hidden);
+    if (!carveDown) for (const l of edgeLines(p, 'bottom')) S.P([[X(endX(main, 'start', l.at, -h2)), Yu(l.at)], [X(endX(main, 'end', l.at, -h2)), Yu(l.at)]], l.hidden ? STYLE.hidden : STYLE.outline);
     const occ = upper === null ? [] : [under];
     for (const b of boxes) { for (const q of outlinesOf(b, 0, 1, X, Yu)) drawHidden(S, q, STYLE.outline, true, upper !== null && Math.min(...b.pts.map((r) => r[2])) >= upper - 0.01 ? occ : [], STYLE.hidden); S.region('part:' + b.part.id, projBox(b, 0, 1, X, Yu)); }
     drawHoles(S, holes.filter((h) => Math.abs(h.a[2]) < 0.99 || h.c[2] < 0 || h.part !== main), 0, 1, 2, X, Yu, 1 / nu);

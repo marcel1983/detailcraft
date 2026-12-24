@@ -24,9 +24,12 @@ import { curveNote, openCurve } from './curve-ui.js';   // rolled members
 import { CAMBER_MAX, STUD_DEFAULTS, STUD_KINDS, STUD_MODES, STUD_SIZES, STUD_SLABS, STUD_WHERE, parseZones, zonesText } from './studs.js';   // camber and shear studs
 import { readNum } from './numtext.js';
 import { commitBoxes } from './num-box.js';
+import { isCarve } from './block-cut.js';
+import { attachCarve } from './carve-ui.js';   // notches, openings and other cuts
 
 export function mountMemberProps(ctx) {
   const { ST, print, edit, deleteSelection, addEndPlates, addShearTabs, addClipAngles, addBasePlate, phaseField, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, ROW_START, xfBlock } = ctx;
+  const carveBox = attachCarve(ctx);
 
   function memberProps(m) {
     const part = ST.built.byId.get(m.id);
@@ -94,7 +97,7 @@ export function mountMemberProps(ctx) {
       for (const [k, v] of rows) if (v) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
       out.push(info);
     }
-    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...(m.shell ? shellBlock(m, part, tr, ST.built) : [...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...slotList(m, part)]), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
+    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...(m.shell ? shellBlock(m, part, tr, ST.built) : [...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...carveBox(m, part), ...slotList(m, part)]), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
     const acts = el('div', { className: 'dc-actions' });
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addEndPlates }, tr('app.btn.endplates')));
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addShearTabs }, tr('app.btn.sheartabs')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addClipAngles }, tr('app.btn.clipangles')));
@@ -192,7 +195,7 @@ export function mountMemberProps(ctx) {
   }
   /** The slots typed on a tube (from an IFC file, say): each in words, with a button to take it out. Those a connection makes are changed there. */
   function slotList(m, part) {
-    const typed = m.cuts.filter(isPartCut); if (!typed.length || !part) return [];
+    const typed = m.cuts.filter((c) => isPartCut(c) && !isCarve(c)); if (!typed.length || !part) return [];
     const list = el('ul', { className: 'dc-list' });
     for (const c of typed) list.append(el('li', {}, el('span', {}, slotNotes({ ...part, cuts: [c] })[0] || ''),
       el('button', { type: 'button', className: 'shell-x', title: tr('app.cut-slots.remove'), 'aria-label': tr('app.cut-slots.remove'), onclick: () => { if (edit(tr('app.undo.remove-slot'), (tx) => tx.removeCut(m.id, c.id)) !== null) print(tr('app.cut-slots.removed')); } }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))));

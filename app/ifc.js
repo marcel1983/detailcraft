@@ -45,6 +45,7 @@ import { arcOf } from './plate.js';
 import { stepString as S } from './ifc/step.js';   // 0.11 PERF.73: one copy of the string token
 import { slotDir, slotLoop } from './slot.js';
 import { isPartCut, shapeOfCut } from './part-cuts.js';   // slots in tubes
+import { isCarve } from './block-cut.js';   // cuts of any shape
 import { holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
 import { studPoint, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
@@ -267,6 +268,18 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       voids.push([id, op, 'hole' + part.id + ':' + i]);
     });
     part.cuts.forEach((c, i) => {
+      if (isCarve(c)) {   // a cut of any shape: its outline along the way it goes in, or the cylinder of a round hole; its sizes in words of our own beside it
+        const s = shapeOfCut(c, part); let olp, prof, deep;
+        if (s.bore) { const { P, A, R: r } = s.bore, D = [A[1], A[2], A[0]]; deep = Math.hypot(p.width, p.depth) / Math.max(0.3, Math.hypot(A[1], A[2])); olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([P[1], P[2] + part.voff, P[0]]) + ',' + w.dir(D) + ',' + w.dir(anyPerp(D)) + ')') + ')'); prof = w.add('IFCCIRCLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(r) + ')'); }
+        else {
+          const { loop, r0, r1 } = s.solid, sg = Math.sign(s.r[0] * s.q[1] - s.r[1] * s.q[0]); deep = r1 - r0;
+          olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([s.r[0] * r0, s.r[1] * r0 + part.voff, 0]) + ',' + w.dir([s.r[0], s.r[1], 0]) + ',' + w.dir([0, 0, 1]) + ')') + ')');   // the outline's x along the part
+          const l = sg > 0 ? loop.map(([x, y, b]) => [x, -y, ...(b ? [-b] : [])]) : loop; prof = w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(l) + ')');
+        }
+        const op = w.add('IFCOPENINGELEMENT(' + S(seed('cut' + part.id + ':' + i)) + ",$,'Cut',$,$," + olp + ',' + shape([extrude(prof, deep)]) + ',$,.OPENING.)');   // i18n-ignore (IFC element name, a data format)
+        const { id: _i, conn: _c, ...said } = c; voids.push([id, op, 'cut' + part.id + ':' + i]); psets.push([op, [['CutShape', 'IFCTEXT', JSON.stringify(said)]]]);
+        return;
+      }
       if (isPartCut(c)) {   // a slot in a tube: seen along the plate that goes in it, through one wall or both
         const s = shapeOfCut(c, part), R0 = Math.hypot(p.width, p.depth) / 2 + 1, one = s.sides.length === 1, from = one && s.sides[0] > 0 ? 0 : -R0, deep = one ? R0 : 2 * R0;
         const over = s.open ? s.width + 1 : 0, x0 = s.open === 'start' ? s.x0 - over : s.x0, x1 = s.open === 'end' ? s.x1 + over : s.x1, long = x1 - x0;   // past the end, so nothing is left there

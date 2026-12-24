@@ -49,6 +49,8 @@ import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tu
 import { partCurve, dirAt } from './curve.js';   // a member rolled to an arc
 import { isCurved, tangentDrafts, bentJoint, curvedCut, partFrame } from './curve-build.js';   // … to several runs, or a helix
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
+import { carved, isCarve, cutFault } from './block-cut.js';   // cuts of any shape
+import { piecesOf } from './step-part.js';
 import { sharedAll } from './erect-share.js';
 import { ownsOf } from './own-state.js';   // connections of the user's
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
@@ -281,7 +283,7 @@ export function build(state, opts = {}) {
       for (const key of K.told) { const c = d.m.cuts.find((q) => q.kind === 'saddle'); problems.push({ ref: id, text: t(key, c && { d: String(Math.round(d.profile.depth)), on: String(Math.round(c.d)) }) }); }
       const made = memberPart(id, d, { ...partFrame(d, K.a, K.b, K.start), start: K.start, end: K.end, endCuts: K.endCuts, drafts });
       if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = toLocal(made.frame, z.at).x; return [end, Math.round((end === 'start' ? x + z.len : made.length - x + z.len) * 10) / 10]; }));
-      for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) problems.push({ ref: c.ref || id, text: t('build.warn.slot-rolled', { profile: d.profile.name }) });
+      for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) problems.push({ ref: c.ref || id, text: t(isCarve(c) ? 'block.warn.section' : 'build.warn.slot-rolled', { profile: d.profile.name }) });
       finish(made);
       if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });
       continue;
@@ -330,8 +332,9 @@ export function build(state, opts = {}) {
     // slots in the part's walls (part-cuts.js): typed on it, or made by a connection, which gives them in the model's coordinates
     for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) {
       const own = made.curve ? null : c.ref ? localCut(c, made) : onSection(c, d.profile) ? { ...c } : null;
-      if (own) made.cuts.push(c.ref ? { ...own, conn: true } : own); else problems.push({ ref: c.ref || id, text: t(made.curve ? 'build.warn.slot-rolled' : 'build.warn.slot-section', { profile: d.profile.name }) });
+      if (own) made.cuts.push(c.ref ? { ...own, conn: true } : own); else problems.push({ ref: c.ref || id, text: t(isCarve(c) ? 'block.warn.section' : made.curve ? 'build.warn.slot-rolled' : 'build.warn.slot-section', { profile: d.profile.name }) });
     }
+    if (carved(made)) { const bad = cutFault(made, piecesOf); if (bad) problems.push({ ref: id, text: t('block.warn.' + bad, { profile: d.profile.name }) }); }   // cuts of any shape
     finish(made);
     if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });   // told: what was said about it, said again while it is kept
   }
