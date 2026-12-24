@@ -2,13 +2,13 @@
 title: Agregar placas base y varillas de anclaje
 summary: Coloque una placa base soldada con cuatro varillas de anclaje bajo una columna, defina sus medidas y cópiela a cada columna similar.
 keywords: placa base, baseplate, varillas de anclaje, pernos de anclaje, pernos de sujeción, base de columna, pernos de cimentación, similares
-from: cd56e2aa
+from: b9dbed7e
 ---
 
 Una conexión de placa base coloca una placa bajo la columna, acorta la columna en el espesor de la placa, la suelda a ella y agrega cuatro varillas de anclaje que atraviesan los agujeros de la placa.
 
 :::warning
-Las medidas son valores iniciales, no un diseño. DetailCraft no verifica el aplastamiento, la resistencia de las varillas ni la profundidad de empotramiento.
+Las medidas son valores iniciales, no un diseño. El aplastamiento, la placa y las varillas se [revisan cuando usted lo pide](topic:connection-checks-aisc), y también [el concreto alrededor de las anclas](topic:anchors-in-concrete).
 :::
 
 ## Agregar una placa base
@@ -88,6 +88,8 @@ El plano de anclas las traza donde realmente están. Cuando una placa base tiene
 
 {{ui:Nivelación}} agrega una tuerca de nivelación y su rondana bajo la placa en cada ancla, o una placa de nivelación delgada y suelta. Las dos necesitan espacio en el mortero, y una advertencia dice cuándo falta. La placa de nivelación se coloca y se rellena antes de que llegue la columna: es una pieza aparte, con su marca y su plano, y no sale en el plano de ensamble de la columna.
 
+Los agujeros de la placa para las anclas pueden ser ranuras: escriba su longitud en {{ui:Ranuras para las anclas, longitud total (0: redondos)}} y active las rondanas de placa. Vea [Agujeros holgados y ranurados en las conexiones](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
+
 ## Copiarla a columnas similares
 
 1. Seleccione la placa base.
@@ -105,4 +107,4 @@ Para revisar una contra la otra, únalas: elija la zapata en {{ui:Se apoya en}} 
 - las anclas, el hueco o la placa chocan con las varillas de la zapata;
 - la columna o la zapata se movió sin la otra desde que las unió. Coloque la zapata bajo la columna, o elija {{ui:Dejar la zapata donde está}}.
 
-No se revisa cómo sujeta el concreto a las anclas. Las varillas que cruzan el hueco se indican, no se cortan. Las plantas y elevaciones muestran el hueco en su zapata; la planta da su tamaño, su profundidad y el nivel de su fondo. Las zapatas con huecos distintos tienen marcas distintas, y el volumen de concreto de la zapata descuenta el hueco.
+Cómo sujeta el concreto a las anclas se revisa [cuando usted lo pide](topic:anchors-in-concrete). Las varillas que cruzan el hueco se indican, no se cortan. Las plantas y elevaciones muestran el hueco en su zapata; la planta da su tamaño, su profundidad y el nivel de su fondo. Las zapatas con huecos distintos tienen marcas distintas, y el volumen de concreto de la zapata descuenta el hueco.

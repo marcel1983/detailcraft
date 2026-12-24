@@ -57,11 +57,13 @@ import { tessellate } from './rc/bars.js';
 import { meshWires, MESH_OUTLINE_ABOVE } from './rc/mesh.js';   // MW.407
 import { lassoMode, nextMode, thin } from './lasso-core.js';
 import { snapOffset } from './transform.js';
+import { TrueView } from './true-view.js';   // holes as real cuts, for the parts that are near
 import { drawMoreGrids, drawWorkPlane, drawElevationMarks, planeCuts, shownSpan } from './view3d-planes.js';   // the further grids, the work plane, elevations of any plane
 import { snapIn, fromPlane, toPlane } from './work-plane.js';
 import { onMouse, panButton } from './input-mouse.js';   // 0.5 IP.3: the menu style's wheel and buttons (input-detailcraft.js)
 import { slotDir } from './slot.js';
 import { holeSpot } from './profiles.js';
+import { hardware } from './bolt-size.js';   // the true sizes of a bolt made by the rule
 import { studPoint, STUD_HEADS } from './studs.js';
 import { shellShaded } from './shell-solid.js';   // a plate rolled, conical or twisted
 
@@ -121,6 +123,7 @@ export class View3D {
     this.barsMode = 'show';   // FX.1116: 'show' (the layer color), 'soft' (quiet gray, see-through) or 'hide' reinforcement bars and mesh in 3D
     this.hiddenPhases = new Set();
     try { if (localStorage.getItem('detailcraft.nobatch') === '1') this.batchParts = false; } catch (e) { /* no storage: batched */ }   // a switch for telling a drawing problem from a batching one (0.10 PERF.36)
+    this.trueCuts = new TrueView(this);
     this.hoverNode = null;
     this.pickables = [];
     this.pictureSrc = null;
@@ -264,7 +267,7 @@ export class View3D {
 
   render() {
     if (this._raf) return;
-    this._raf = requestAnimationFrame(() => { this._raf = 0; this.boltLod(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); this.onRender?.(); });
+    this._raf = requestAnimationFrame(() => { this._raf = 0; this.boltLod(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); this.onRender?.(); this.trueCuts.settle(); });
   }
   renderNow() { this.boltLod(); this.modelLayer?.detail(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); }
   /** Heads, nuts and washers are drawn only while a 20 mm bolt is over BOLT_DETAIL_PX pixels across where the view looks: from far off
@@ -286,6 +289,7 @@ export class View3D {
 
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
+    this.trueCuts.pause();
     if (this.updateParts(state, built, marks)) { this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
@@ -524,7 +528,7 @@ export class View3D {
 
   /**
    * The heads, nuts and washers of the bolts, in two instanced meshes (one hexagon for every head and nut, one disc for every washer):
-   * two more draw calls however many bolts there are. Sizes follow the diameter d: a hexagon 1.6 d across flats, a head 0.65 d and a
+   * two more draw calls however many bolts there are. Those of a bolt whose length is its standard's are that standard's (bolt-size.js); of the others they follow the diameter d: a hexagon 1.6 d across flats, a head 0.65 d and a
    * nut 0.9 d high, a washer 2 d across and 0.18 d thick. A bolt has its head outside at `head`, and its washer and nut past the grip;
    * an anchor rod (no head) has them on the base plate, `proj` below its top. A loose bolt with no grip has its head only.
    * Over BOLT_DETAIL_MAX bolts they are left out and the bolts stay plain cylinders. `old`: the meshes this replaces.
@@ -532,22 +536,23 @@ export class View3D {
   boltHardware(bolts, old = null) {
     for (const m of old || []) { this.root.remove(m); const i = this.pickables.indexOf(m); if (i >= 0) this.pickables.splice(i, 1); m.geometry.dispose(); m.dispose(); }
     if (!bolts.length || bolts.length > BOLT_DETAIL_MAX) return [];
-    const Y = new THREE.Vector3(0, 1, 0), hexes = [], discs = [];   // [bolt, at, toward, height / d]
+    const Y = new THREE.Vector3(0, 1, 0), hexes = [], discs = [];   // [bolt, at, toward, height, size across over that of the shape]
     for (const b of bolts) {
-      const a = v3(b.axis), back = a.clone().negate(), at = (s) => v3(b.head).addScaledVector(a, s);
+      const a = v3(b.axis), back = a.clone().negate(), at = (s) => v3(b.head).addScaledVector(a, s), H = hardware(b), hex = H ? H.across / 1.6 : b.d, disc = H?.washerOd ? H.washerOd / 2 : b.d, T = H ? H.washer : WASHER_T * b.d, N = H ? H.nut : NUT_H * b.d;
       if (b.kind === 'ANCHORBOLT') {
         if (!(b.proj > 0)) continue;
-        discs.push([b, at(b.proj), back, WASHER_T]); hexes.push([b, at(b.proj - WASHER_T * b.d), back, NUT_H]);
-        if (b.level > 0) { discs.push([b, at(b.level), a, WASHER_T]); hexes.push([b, at(b.level + WASHER_T * b.d), a, NUT_H]); }   // the leveling nut under the plate
+        const w = H && b.plateWasher ? 0 : T; if (w) discs.push([b, at(b.proj), back, w, disc]); hexes.push([b, at(b.proj - w), back, N, hex]);   // under a plate washer there is no round one
+        if (b.level > 0) { if (T) discs.push([b, at(b.level), a, T, disc]); hexes.push([b, at(b.level + T), a, N, hex]); }   // the leveling nut under the plate
       } else {
-        hexes.push([b, at(0), back, HEAD_H]);
-        if (b.grip > 0) { discs.push([b, at(b.grip), a, WASHER_T]); hexes.push([b, at(b.grip + WASHER_T * b.d), a, NUT_H]); }
+        const under = b.pack?.head || 0, far = b.grip + (b.pack?.nut || 0);   // washers over slots (conn-slots.js)
+        hexes.push([b, at(-under), back, H ? H.head : HEAD_H * b.d, hex]);
+        if (b.grip > 0) { discs.push([b, at(far), a, T, disc]); hexes.push([b, at(far + T), a, N, hex]); }
       }
     }
     const make = (geo, list) => {
       if (!list.length) { geo.dispose(); return null; }
       const im = new THREE.InstancedMesh(geo, this.mats.bolt, list.length), q = new THREE.Quaternion(), M = new THREE.Matrix4(), sc = new THREE.Vector3();
-      list.forEach(([b, p, dir, h], i) => { q.setFromUnitVectors(Y, dir); im.setMatrixAt(i, M.compose(p, q, sc.set(b.d, h * b.d, b.d))); });
+      list.forEach(([, p, dir, h, r], i) => { q.setFromUnitVectors(Y, dir); im.setMatrixAt(i, M.compose(p, q, sc.set(r, h, r))); });
       im.userData.bolts = list.map((x) => x[0]); im.userData.ref = null; im.userData.mat = 'bolt';
       im.visible = this.showBolts;
       this.pickables.push(im); this.root.add(im);
@@ -743,10 +748,7 @@ export class View3D {
   /** The geometry of a part with its edge lines (local, 35 degrees) and box, made once per profile, length and cuts (PERF.36). Shared: never edited by a caller. */
   partEntry(p) {
     if (!this.geoCache) this.geoCache = new Map();
-    const pr = p.profile, loops = pr.loops;
-    // the profile is told apart by its name and its measured shape (a model's own profile may share a catalog name): width, depth, area and the outline's size
-    const key = pr.name + '|' + pr.width + '|' + pr.depth + '|' + pr.area + '|' + loops.length + '|' + loops.reduce((n, l) => n + l.length, 0) + '|' + Math.round(p.length * 1000)
-      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.shell ? '|s' + JSON.stringify([p.shell.rec, p.shell.H]) : p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '') + (p.bends ? '|f' + JSON.stringify(p.bends.list) : '');
+    const key = this.partKey(p);
     let ent = this.geoCache.get(key);
     if (!ent) {
       if (this.geoCache.size > 6000) this.geoCache.clear();
@@ -758,6 +760,13 @@ export class View3D {
       this.geoCache.set(key, ent);
     }
     return ent;
+  }
+  /** What tells one part's geometry from another's, its holes left out. */
+  partKey(p) {
+    const pr = p.profile, loops = pr.loops;
+    // the profile is told apart by its name and its measured shape (a model's own profile may share a catalog name): width, depth, area and the outline's size
+    return pr.name + '|' + pr.width + '|' + pr.depth + '|' + pr.area + '|' + loops.length + '|' + loops.reduce((n, l) => n + l.length, 0) + '|' + Math.round(p.length * 1000)
+      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.shell ? '|s' + JSON.stringify([p.shell.rec, p.shell.H]) : p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '') + (p.bends ? '|f' + JSON.stringify(p.bends.list) : '');
   }
 
   /**
@@ -885,6 +894,7 @@ export class View3D {
 
   setSelection(refs) { this.selection = refs || []; this.applySelection(); if (this.endGrips || this.lapGrips) this.drawOverlay(); else this.render(); }   // the end grips follow the selection
   applySelection() {
+    if (!this.trueCuts.held) this.trueCuts.pause();
     const key = (r) => r && r.kind + ':' + r.id;
     const sel = new Set(this.selection.map(key));
     if (this.recByKey) {   // batched parts: the picked ones leave their batch and are drawn, and picked, as meshes of their own
@@ -897,7 +907,7 @@ export class View3D {
         r.bm.setVisibleAt(r.iid, false); this.batchHidden.push(r);
         const m = new THREE.Mesh(r.make ? r.make() : partGeometry(r.p), this.mats.pick);
         m.applyMatrix4(r.basis);
-        m.userData.ref = r.ref; m.userData.mat = r.matKey;
+        m.userData.ref = r.ref; m.userData.mat = r.matKey; m.userData.rec = r;
         this.root.add(m); this.pickables.push(m); this.selMeshes.push(m);
       }
     }
@@ -907,6 +917,7 @@ export class View3D {
       if (m.userData.mat === 'picture') { m.userData.outline.material = on ? this.mats.pickLine : this.mats.gridFaint; continue; }   // the picture stays itself; its outline shows it is picked
       m.material = on ? (m.userData.mat === 'concrete' ? this.mats.pickGlass : this.mats.pick) : this.mats[m.userData.mat];
     }
+    this.trueCuts.resume();
   }
 
   /** Plan: look down on a level (things more than 1.5 m above it are cut away). Elevation: look north at a lettered grid line (its depth each side kept: 1 m unless the model says otherwise). */
@@ -1475,7 +1486,7 @@ export class View3D {
     });
   }
 
-  snapshot() { this.renderNow(); return this.canvas.toDataURL('image/png'); }
+  snapshot() { this.trueCuts.finish(); this.renderNow(); return this.canvas.toDataURL('image/png'); }
 }
 
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -1494,11 +1505,11 @@ function seated(r, n) {
 /** Over this many bolts shown, heads, nuts and washers are left out (plain cylinders, as before): the extra triangles would be felt. */
 export const BOLT_DETAIL_MAX = 25000;
 const BOLT_DETAIL_PX = 1.5;
-const BOLT_NUMS = 11;
-/** A bolt's numbers that place it and its nut (head, axis, diameter, length, grip, projection, leveling nut), BOLT_NUMS a bolt: an update sets again only the bolts whose numbers moved (0.11 PERF.36). */
+const BOLT_NUMS = 15;
+/** A bolt's numbers that place it and its nut (head, axis, diameter, length, grip, projection, leveling nut, washers over slots, true sizes), BOLT_NUMS a bolt: an update sets again only the bolts whose numbers moved (0.11 PERF.36). */
 function boltNumbers(bolts) {
   const out = new Float64Array(bolts.length * BOLT_NUMS);
-  bolts.forEach((b, i) => { const k = i * BOLT_NUMS; out[k] = b.head[0]; out[k + 1] = b.head[1]; out[k + 2] = b.head[2]; out[k + 3] = b.axis[0]; out[k + 4] = b.axis[1]; out[k + 5] = b.axis[2]; out[k + 6] = b.d; out[k + 7] = b.length; out[k + 8] = b.grip || 0; out[k + 9] = b.proj || 0; out[k + 10] = b.level || 0; });
+  bolts.forEach((b, i) => { const k = i * BOLT_NUMS; out[k] = b.head[0]; out[k + 1] = b.head[1]; out[k + 2] = b.head[2]; out[k + 3] = b.axis[0]; out[k + 4] = b.axis[1]; out[k + 5] = b.axis[2]; out[k + 6] = b.d; out[k + 7] = b.length; out[k + 8] = b.grip || 0; out[k + 9] = b.proj || 0; out[k + 10] = b.level || 0; out[k + 11] = b.pack?.head || 0; out[k + 12] = b.pack?.nut || 0; const H = hardware(b); if (H) { out[k + 13] = H.across; out[k + 14] = H.nut; } });
   return out;
 }
 

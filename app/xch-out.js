@@ -17,7 +17,7 @@ const plus = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const turnIn = (a, b, deg) => { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r); return [0, 1, 2].map((i) => a[i] * c + b[i] * s); };
 
 export function outItems(built, marks, { ids = null, sheets = true } = {}) {
-  const items = [], left = { rolled: [], bent: [], cuts: [], access: [], bevel: [], camber: [], sheets: [] }; let holes = 0;
+  const items = [], left = { rolled: [], bent: [], cuts: [], access: [], bevel: [], camber: [], sheets: [], studs: [] }; let holes = 0;
   for (const p of built.parts) {
     if (ids && !ids.has(p.id)) continue;
     const f = p.frame, flat = p.profile.kind === 'PL', mark = marks.partMark.get(p.id) || p.name || p.id;
@@ -28,6 +28,7 @@ export function outItems(built, marks, { ids = null, sheets = true } = {}) {
     if ((p.cuts || []).some((c) => c.kind !== 'access') || p.endCuts?.start || p.endCuts?.end) left.cuts.push(mark);
     if (p.preps?.length || p.endBevels?.start || p.endBevels?.end) left.bevel.push(mark);
     if (p.camber) left.camber.push(mark);
+    if (p.embed) left.studs.push(mark);   // a plate cast into concrete goes, its studs do not
     const at = (x, u, v) => toWorld(f, x, u, v, p.voff || 0), asm = marks.asmOf.get(p.id) || p.attachTo || p.id;
     const one = { ref: p.id, part: p, type: p.type, role: p.role || p.type, mark, asm, main: asm === p.id, asmMark: marks.asmMark.get(asm) || mark, section: p.profileName, grade: p.material || '', length: p.length, x: f.x, up: f.v, across: f.u };
     one.holes = (p.holes || []).map((h) => {

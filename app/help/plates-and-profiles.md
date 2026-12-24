@@ -28,6 +28,7 @@ A rectangular plate can be bent on a press brake, across its full width. Select 
 - The plate's line is the flat plate as it is cut: its length is the flat length, measured at mid-thickness. The first leg stays on the line; each bend turns what comes after it.
 - {{ui:Up}} is toward the plate's top face, the face its shop drawing shows.
 - Each bend takes (inside radius + half the thickness) × its angle of flat plate. A bend that does not fit between the ends and the next bend is refused. A plate takes up to 8 bends.
+- A bend runs across the plate. For one that runs along it, such as an angle or a channel made of plate, choose {{ui:Bend along its length instead}} before the first bend: the plate's length becomes its width, up to 5000 mm, and nothing moves in the model.
 - The 3D view, plans, elevations and the IFC and USD files show the plate bent; its shop drawing shows it flat with each bend line named (B1, B2 …), their places along it, a note for each bend and a side view with its outside sizes. The NC file is the flat plate, its bends in a note. The assembly drawing of the plate itself shows it flat, as cut, and says so; its 3D view shows it bent. Welded or bolted to another member, it is drawn bent on that member's assembly drawing.
 - Clash and constructability checks, the {{ui:Erection}} plan and spot welds read from a file see the plate flat. Plates with an outline of their own cannot be bent yet.
 

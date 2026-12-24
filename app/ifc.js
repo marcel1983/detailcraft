@@ -37,6 +37,7 @@ import { placeRows } from './site-places.js';
 import { runLines, lengthOf } from './hand-welds.js';
 import { copeDepthAt, copeSloped } from './cope.js';
 import { add, mul, sub, cross, norm, dot, toWorld } from './geom.js';
+import { hardware, inchLength } from './bolt-size.js';
 import { centerline2d, BARS } from './rebar.js';
 import { barOf as rcBarOf } from './rc-detail.js';   // 0.9 RC.1
 import { segments as rcSegments } from './rc/bars.js';
@@ -45,6 +46,8 @@ import { arcOf } from './plate.js';
 import { stepString as S } from './ifc/step.js';   // 0.11 PERF.73: one copy of the string token
 import { slotDir, slotLoop } from './slot.js';
 import { isPartCut, shapeOfCut } from './part-cuts.js';   // slots in tubes
+import { isCarve } from './block-cut.js';   // cuts of any shape
+import { saddleBody } from './carve-ifc.js';
 import { holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
 import { studPoint, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
@@ -266,7 +269,24 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       const op = w.add('IFCOPENINGELEMENT(' + S(seed('hole' + part.id + ':' + i)) + ",$,'Hole',$,$," + olp + ',' + shape([extrude(circ, depth)]) + ',$,.OPENING.)');
       voids.push([id, op, 'hole' + part.id + ':' + i]);
     });
+    for (const end of rolled ? [] : ['start', 'end']) if (part.endCuts?.[end]?.saddle?.cut) {   // a saddle cut: the other tube's round and all that is past it, taken off the end the planes above leave square
+      const B = saddleBody(part, end), olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([B.O[1], B.O[2] + part.voff, B.O[0]]) + ',' + w.dir([B.Z[1], B.Z[2], B.Z[0]]) + ',' + w.dir([B.X[1], B.X[2], B.X[0]]) + ')') + ')');
+      const op = w.add('IFCOPENINGELEMENT(' + S(seed('saddle' + part.id + ':' + end)) + ",$,'Saddle',$,$," + olp + ',' + shape([extrude(w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(B.loop) + ')'), B.depth)]) + ',$,.OPENING.)');   // i18n-ignore (IFC element name, a data format)
+      voids.push([id, op, 'saddle' + part.id + ':' + end]); psets.push([op, [['CutShape', 'IFCTEXT', JSON.stringify(B.said)]]]);
+    }
     part.cuts.forEach((c, i) => {
+      if (isCarve(c)) {   // a cut of any shape: its outline along the way it goes in, or the cylinder of a round hole; its sizes in words of our own beside it
+        const s = shapeOfCut(c, part); let olp, prof, deep;
+        if (s.bore) { const { P, A, R: r } = s.bore, D = [A[1], A[2], A[0]]; deep = Math.hypot(p.width, p.depth) / Math.max(0.3, Math.hypot(A[1], A[2])); olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([P[1], P[2] + part.voff, P[0]]) + ',' + w.dir(D) + ',' + w.dir(anyPerp(D)) + ')') + ')'); prof = w.add('IFCCIRCLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(r) + ')'); }
+        else {
+          const { loop, r0, r1 } = s.solid, sg = Math.sign(s.r[0] * s.q[1] - s.r[1] * s.q[0]); deep = r1 - r0;
+          olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([s.r[0] * r0, s.r[1] * r0 + part.voff, 0]) + ',' + w.dir([s.r[0], s.r[1], 0]) + ',' + w.dir([0, 0, 1]) + ')') + ')');   // the outline's x along the part
+          const l = sg > 0 ? loop.map(([x, y, b]) => [x, -y, ...(b ? [-b] : [])]) : loop; prof = w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(l) + ')');
+        }
+        const op = w.add('IFCOPENINGELEMENT(' + S(seed('cut' + part.id + ':' + i)) + ",$,'Cut',$,$," + olp + ',' + shape([extrude(prof, deep)]) + ',$,.OPENING.)');   // i18n-ignore (IFC element name, a data format)
+        const { id: _i, conn: _c, ...said } = c; voids.push([id, op, 'cut' + part.id + ':' + i]); psets.push([op, [['CutShape', 'IFCTEXT', JSON.stringify(said)]]]);
+        return;
+      }
       if (isPartCut(c)) {   // a slot in a tube: seen along the plate that goes in it, through one wall or both
         const s = shapeOfCut(c, part), R0 = Math.hypot(p.width, p.depth) / 2 + 1, one = s.sides.length === 1, from = one && s.sides[0] > 0 ? 0 : -R0, deep = one ? R0 : 2 * R0;
         const over = s.open ? s.width + 1 : 0, x0 = s.open === 'start' ? s.x0 - over : s.x0, x1 = s.open === 'end' ? s.x1 + over : s.x1, long = x1 - x0;   // past the end, so nothing is left there
@@ -366,15 +386,23 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   stairs?.write({ w, S, R, seed, storeyFor, place });
 
   // fasteners
-  const boltNo = new Map();   // numbered within its own connection or stair, so a change to another one leaves its id as it was
+  /** Its shank; with its head, washer and nut when their sizes are its standard's (bolt-size.js). The shank is first: what a reader takes the bolt from. */
+  const boltItems = (b, lift) => {
+    const disc = (d) => w.add('IFCCIRCLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(d / 2) + ')'), H = hardware(b); if (!H) return [extrude(disc(b.d), b.length)];
+    const rod = b.kind === 'ANCHORBOLT', out = lift + (b.pack?.nut || 0), k = [b.kind, b.d, b.length, b.grade, rod ? b.proj : b.grip, out, rod && b.level > 0 ? b.level : 0, b.plateWasher ? 1 : 0].join('|'); if (kept.has(k)) return kept.get(k);
+    const hex = w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(Array.from({ length: 6 }, (_, i) => [H.corners / 2 * Math.cos(i * Math.PI / 3), H.corners / 2 * Math.sin(i * Math.PI / 3)])) + ')'), wash = H.washer ? disc(H.washerOd) : null, items = [extrude(disc(b.d), b.length)];
+    if (!rod) { items.push(extrude(hex, H.head, -H.head)); if (b.grip > 0) items.push(extrude(wash, H.washer, b.grip + out), extrude(hex, H.nut, b.grip + out + H.washer)); }
+    else if (b.proj > 0) { const t = wash && !b.plateWasher ? H.washer : 0; if (t) items.push(extrude(wash, t, b.proj - t)); items.push(extrude(hex, H.nut, b.proj - t - H.nut)); if (b.level > 0) { if (wash) items.push(extrude(wash, H.washer, b.level)); items.push(extrude(hex, H.nut, b.level + H.washer)); } }
+    kept.set(k, items); return items;
+  };
+  const boltNo = new Map(), kept = new Map();   // kept: the solids of the bolts that are the same, written once   // numbered within its own connection or stair, so a change to another one leaves its id as it was
   built.bolts.forEach((b) => {
     const by = b.conn || b.loose || b.stair, i = boltNo.get(by) || 0;
     boltNo.set(by, i + 1);
     const st = storeyFor(Math.min(b.head[2], b.head[2] + b.axis[2] * b.length));
-    const lp = place(st, b.head, b.axis, anyPerp(b.axis));
-    const circ = w.add('IFCCIRCLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(b.d / 2) + ')');
-    const label = (b.kind === 'ANCHORBOLT' ? 'Anchor rod ' : 'Bolt ') + b.d + ' x ' + b.length + ' ' + b.grade;   // i18n-ignore (IFC element name, a data format)
-    const id = w.add('IFCMECHANICALFASTENER(' + S(seed('bolt' + by + ':' + i)) + ',$,' + S(label) + ',$,' + S(b.grade) + ',' + lp + ',' + shape([extrude(circ, b.length)]) + ',$,' + R(b.d) + ',' + R(b.length) + ',' + E(b.kind) + ')');
+    const lift = b.pack?.head || 0, lp = place(st, lift ? b.head.map((v, k) => v - b.axis[k] * lift) : b.head, b.axis, anyPerp(b.axis));   // washers over a slot lift its head off the steel
+    const label = (b.kind === 'ANCHORBOLT' ? 'Anchor rod ' : 'Bolt ') + b.d + ' x ' + b.length + (b.std && b.kind === 'BOLT' && inchLength(b) ? ' (' + inchLength(b) + ')' : '') + ' ' + b.grade;   // i18n-ignore (IFC element name, a data format)
+    const id = w.add('IFCMECHANICALFASTENER(' + S(seed('bolt' + by + ':' + i)) + ',$,' + S(label) + ',$,' + S(b.grade) + ',' + lp + ',' + shape(boltItems(b, lift)) + ',$,' + R(b.d) + ',' + R(b.length) + ',' + E(b.kind) + ')');
     st.contents.push(id);
   });
 

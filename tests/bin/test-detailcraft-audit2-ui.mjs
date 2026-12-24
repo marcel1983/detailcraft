@@ -192,9 +192,9 @@ await part('locked member', async () => {
   btns(); const x = btns().find((n) => n.attrs['aria-label'] === 'Remove hole' || /remove.*hole/i.test(n.attrs['aria-label'] || ''));
   x?.click(); ok(!m.member(id).holes.length && said.length === 1, 'deleting a hole is told: ' + said);
 });
-await part('3D view', () => {   // view3d.js needs three and a canvas: its two small rules, run from the same code
+await part('3D view', async () => {   // view3d.js needs three and a canvas: its two small rules, run from the same code
   const src = fs.readFileSync(path.join(APP, 'view3d.js'), 'utf8');
-  const nums = new Function((/const BOLT_NUMS = .*\n/.exec(src)?.[0] || '') + /function boltNumbers\(bolts\) \{[\s\S]*?\n\}/.exec(src)[0] + ' return boltNumbers;')();
+  const { hardware } = await import(pathToFileURL(path.join(APP, 'bolt-size.js')).href), nums = new Function('hardware', (/const BOLT_NUMS = .*\n/.exec(src)?.[0] || '') + /function boltNumbers\(bolts\) \{[\s\S]*?\n\}/.exec(src)[0] + ' return boltNumbers;')(hardware);
   const bolt = { head: [0, 0, 0], axis: [0, 0, 1], d: 20, length: 90, grip: 30 };
   ok(String([...nums([bolt])]) !== String([...nums([{ ...bolt, grip: 45 }])]), 'a nut that moved along its bolt is drawn again');
   const sync = new Function('return function ' + /syncLevelLabels\(\) \{[\s\S]*?\n  \}/.exec(src)[0])();

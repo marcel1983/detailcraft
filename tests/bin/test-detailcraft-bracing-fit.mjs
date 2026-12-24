@@ -107,7 +107,7 @@ ok(says(node('corner', 'L4x4x1/4', { params: { brJoin: 1, brWeld: 8, grade: '8.8
 
 // ---- round sizes, bolts and holes ----
 for (const [l, p, o] of [['mid', '2L4x4x3/8x1/2', {}], ['mid', 'L4x4x3/8', { two: false }], ['mid', 'HSS4x4x1/4', {}], ['column', 'HSS4x4x1/4', { theta: 38 }], ['corner', 'HSS4x4x1/4', { theta: 38 }]]) { const n = node(l, p, o), r = [n.plate.profile.b, n.plate.length].map((v) => v / 5); ok(r.every((v) => Math.abs(v - Math.round(v)) < 0.01), `${l} ${p}: a plate of round sizes`, n.plate.profileName + ' x ' + n.plate.length); }
-ok(says(node('corner', 'L4x4x3/8', { params: { boltD: 30 } }), /30 mm and their holes 22 mm/), 'a bolt wider than its hole'); ok(says(node('corner', 'L4x4x3/8', { params: { boltL: 20 } }), /20 mm long and hold 21\.5 mm/), 'a bolt shorter than its grip'); ok(!node('corner', 'L4x4x3/8', { params: { boltL: 50 } }).say.length, 'and one that is long enough');
+ok(says(node('corner', 'L4x4x3/8', { params: { boltD: 30 } }), /30 mm and their holes 22 mm/), 'a bolt wider than its hole'); ok(says(node('corner', 'L4x4x3/8', { params: { boltL: 20 } }), /too short: 20 mm.*21\.5 mm of steel/), 'a bolt shorter than its grip'); ok(!node('corner', 'L4x4x3/8', { params: { boltL: 50 } }).say.length, 'and one that is long enough');
 
 // ---- every hole of a plate is on its drawing ----
 for (const [p, o] of [['W8x31', {}], ['W14x90', { params: { bolts: 8, brWebT: 10 } }]]) {

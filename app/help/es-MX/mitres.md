@@ -2,10 +2,10 @@
 title: Uniones a inglete
 summary: Una dos piezas de perfil en I que se encuentran en un ángulo, con ambos extremos cortados en el plano que divide el ángulo en dos, con placas de extremo, pernos y rigidizadores si los quiere.
 keywords: inglete, ingletes, unión a inglete, rodilla, acartelamiento, pórtico, cumbrera, esquina, corte en ángulo, corte oblicuo, placa de extremo, placa de extremo atornillada, rigidizador, conectar
-from: 16f8e166
+from: 0c0d1ff8
 ---
 
-Un inglete une dos miembros de perfil en I cuyos extremos se encuentran en un ángulo, como la rodilla de un pórtico, una cumbrera o dos vigas que giran una esquina en planta. DetailCraft corta ambos extremos en el plano que divide en dos el ángulo entre ellos, de modo que las dos caras cortadas coinciden. Si lo quiere, agrega una placa de extremo a cada extremo cortado, une las dos placas con pernos y coloca un par de rigidizadores de alma en cada miembro.
+Un inglete une dos miembros de perfil en I cuyos extremos se encuentran en un ángulo, como la rodilla de un pórtico, una cumbrera o dos vigas que giran una esquina en planta. DetailCraft corta ambos extremos en el plano que divide en dos el ángulo entre ellos, de modo que las dos caras cortadas coinciden. Si lo quiere, agrega una placa de extremo a cada extremo cortado y une las dos placas con pernos, o suelda las dos piezas entre sí, y coloca un par de rigidizadores de alma en cada miembro.
 
 ## Dónde funciona
 
@@ -37,6 +37,14 @@ Para cambiar un inglete después, selecciónelo (haga clic en una de sus placas)
 
 Bajo {{ui:Pernos}}: diámetro del perno, agujero, grado y margen de longitud (20, 22, A325, 30), igual que en las placas de extremo. Bajo {{ui:Placas y soldaduras}}: ancho de placa (0 = el ancho del patín), tamaño de soldadura de filete (8) y material de la placa (A36).
 
+## Soldar las dos piezas entre sí
+
+Desmarque las placas de extremo y ponga {{ui:Las dos piezas}} en {{ui:Soldadas con penetración completa}}. Los patines y el alma llevan entonces soldadura de ranura. La pieza menos vertical lleva el bisel ({{ui:Ángulo de bisel}}), por fuera de sus patines y en un lado de su alma; la otra se corta sin bisel; la raíz se sanea por atrás y se suelda. La holgura de la junta es la abertura de raíz. El plano de taller de la pieza biselada lo dice, y el plano de ensamble lleva los símbolos de soldadura. No hay placa de respaldo: la junta necesita acceso por los dos lados, así que conviene hacerla en el taller.
+
+## Rigidizadores en línea con la otra pieza
+
+Ponga {{ui:Posición de los rigidizadores}} en {{ui:En línea con el patín interior de la otra pieza}} para continuar cada patín interior a través de la otra pieza, hasta su patín exterior. Con los dos patines exteriores enmarcan el panel del alma en la esquina. Donde ese rigidizador llega a los patines en ángulo queda una holgura; si pasa de 5 mm se advierte, y el taller tiene que biselar ese extremo.
+
 ## Qué obtiene
 
 - **Los cortes.** El extremo de cada miembro se corta en su plano. Su longitud en listas, planos y archivos NC es la **longitud total**, desde su extremo cuadrado hasta el punto más alejado del corte.
@@ -50,4 +58,4 @@ Bajo {{ui:Pernos}}: diámetro del perno, agujero, grado y margen de longitud (20
 
 - El inglete permanece activo. Mueva o cambie el tamaño de cualquiera de los miembros y el corte, las placas y los pernos lo siguen. Elimine cualquiera de los miembros y el inglete desaparece, y el extremo del otro miembro vuelve a ser cuadrado.
 - Las advertencias usan los mismos mínimos de EN 1993-1-8 que las otras conexiones (distancia al extremo y al borde 1.2 × el agujero, paso 2.2 × el agujero, gramil 2.4 × el agujero), además de filas de pernos demasiado cerca de un patín, placas más angostas que los patines y rigidizadores sin espacio.
-- Los valores son puntos de partida, no un diseño. DetailCraft no verifica la resistencia de la conexión, y no crea cartelas, ni inglete soldado a tope, ni rigidizadores alineados con los patines del otro miembro.
+- Los valores son puntos de partida, no un diseño. En un proyecto con AISC puede [revisar el inglete](topic:connection-checks-aisc) con sus fuerzas, y pedir que se propongan medidas para sus placas de extremo; el ingeniero tiene que revisarlas. Una cartela es parte de una [placa de extremo](topic:end-plates), no de un inglete.

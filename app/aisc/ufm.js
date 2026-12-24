@@ -36,6 +36,12 @@
  *   free: what acts on each body, [{ id, x, y, fx, fy, m }] from the crossing of the beam's and the column's axes, x to the right, y up, m anticlockwise,
  *   in the drawing's own directions. residual(list) → { fx, fy, m } about that crossing: zero for each of them.
  *
+ *   baseForces({ H, V, e, ec, beta })
+ *     A gusset at a column and its base plate: AISC Design Guide 29, 4.3, Fig. 4-22. H, V: the brace's force away from the column and up. e: from the top of the base plate up to where
+ *     the brace's line crosses the column's axis. ec: from that axis to the column's face. beta: from the top of the base plate to the middle of the gusset-to-column connection.
+ *     All of V goes to the column; a couple of two forces along H does the rest, so no edge has a moment and nothing pulls the base plate's top.
+ *   → { ok: true, Hc, Hb, V }: Hc square to the column (over 0 pulls the gusset away), Hb along the base plate
+ *
  *   chevron({ P1, P2, theta1, theta2, e, L1, L2, h, above })
  *     Two braces and one gusset at a beam: AISC Design Guide 29, pp. 22, 23, Figs. 4-5 to 4-7.
  *     Brace 1 on the left. theta from the vertical. e: from the work point to the gusset's edge at the beam. L1, L2: from under the work point to the gusset's left
@@ -188,6 +194,12 @@ export function cornerForces(o = {}) {
     beam: { moment: beamM }, column: { moment: colM }, ...(weldLength !== undefined ? { weldLength } : {}), eqs, notes,
     free: Object.fromEntries(Object.entries(free).map(([k, list]) => [k, turned(list, side, up)])),
   };
+}
+
+export function baseForces({ H, V, e, ec, beta } = {}) {
+  for (const [k, v] of [['H', H], ['V', V], ['e', e]]) if (!fin(v)) return no('input', k);
+  if (!(fin(ec) && ec >= 0)) return no('input', 'ec'); if (!(fin(beta) && beta > 0)) return no('lengths', 'beta');
+  const Hc = (H * e + V * ec) / beta; return { ok: true, Hc, Hb: H - Hc, V };
 }
 
 export function chevron({ P1, P2, theta1, theta2, e, L1, L2, h, above = false } = {}) {

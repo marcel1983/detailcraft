@@ -7,10 +7,12 @@
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
-import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, transformRefs, plantMoves } from './transform.js';
+import { moveXf, selectionCenter, rotateXf, rotateAxisXf, mirrorXf, mirrorPlaneXf, transformRefs, plantMoves } from './transform.js';
 import { pointAt } from './model.js';
 import { copyClip, readClip, pasteInto } from './clipboard.js';
 import { straightLines, gridsOf } from './grids.js';
+import { planeAt, throughPoints } from './work-plane.js';
+import { gridXfs, pathOf, pathXfs } from './array-more.js';   // copies in two directions, or along a member
 import { arrayXfs, arrayInto, ARRAY_MAX_PARTS } from './array.js';
 
 /** Before n members leave the rack or platform that made them (moved, turned, stretched or changed without the rest of it): asked. */
@@ -20,7 +22,7 @@ export const askDetach = (n) => !n || window.confirm(tr('plant.detach.ask-many',
 const crossing = (s, gy, gx) => s.levels.reduce((p, l) => p || pointAt(s, gy, gx, l.name), null);
 
 export function mountXf(ctx) {
-  const { print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm } = ctx;
+  const { print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, awaitMember } = ctx;
 
   /** "Move, rotate, mirror" for the selection's members and footings (connections follow). */
   function xfBlock(refs) {
@@ -85,19 +87,25 @@ export function mountXf(ctx) {
       try { xf = rotateAxisXf(a, b, adeg); } catch (err) { print(tr(err.message === 'bad-axis' ? 'xf.bad.axis' : 'xf.bad.angle')); return; }
       runXf(own, xf, keep.checked, { kind: 'axis', deg: adeg, about: tr('xf.axis.' + axis + '.short') });
     });
-    // mirror in a grid line
+    // mirror in a grid line, a level, a work plane with a name, or any plane through three points
     const linesO = straightLines(s).sort((a, b) => (!a.grid && !b.grid ? (a.axis === b.axis ? 0 : a.axis === 'y' ? -1 : 1) : 0)).map((l) => [l.key, tr('xf.mirror.grid', { label: l.say })]);
+    linesO.push(...(s.workPlanes || []).map((p) => [p.id, tr('xf.mirror.plane', { name: p.name })]), ...s.levels.map((l, i) => ['z:' + i, tr('xf.mirror.level', { name: l.name })]), ['pts', tr('xf.mirror.pts')]);
     const parts = [ro, ax];
-    if (linesO.length) {
+    {
       let line = linesO[0][0];
+      const M3 = [[0, 0, 0], [1000, 0, 0], [0, 1000, 1000]], ptsM = M3.flatMap((p, i) => [el('span', { className: 'k' }, tr('xf.mirror.pt', { n: i + 1 })), xyz(p, 'dc-xfmir' + (i + 1), 'xf.mirror.pt.axis')]);
+      for (const e of ptsM) e.style.display = line === 'pts' ? '' : 'none';
       const mi = el('form', { className: 'dc-props', dataset: { xfMirror: '' } },
         el('span', { className: 'span dc-sub2' }, tr('xf.mirror.sub')),
-        ...field(tr('xf.mirror.line'), selectIn(linesO, line, (v) => { line = v; }, { id: 'dc-xfline' })),
+        ...field(tr('xf.mirror.line'), selectIn(linesO, line, (v) => { line = v; for (const e of ptsM) e.style.display = v === 'pts' ? '' : 'none'; }, { id: 'dc-xfline' })), ...ptsM,
         el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('xf.mirror.go'))));
       mi.addEventListener('submit', (e) => {
         e.preventDefault();
         const l = straightLines(s).find((q) => q.key === line);
-        if (!l) return;
+        if (!l) {
+          const P = line === 'pts' ? throughPoints(...M3) : planeAt(s, line); if (!P) { print(tr('xf.bad.plane')); return; }
+          runXf(own, mirrorPlaneXf(P.o, P.n), keep.checked, { kind: 'mirror3', line: line === 'pts' ? tr('xf.mirror.pts.short') : (linesO.find((q) => q[0] === line) || ['', ''])[1] }); return;
+        }
         runXf(own, mirrorXf(l.o, [l.o[0] + l.d[0], l.o[1] + l.d[1]]), keep.checked, { kind: 'mirror', line: l.say });
       });
       parts.push(mi);
@@ -113,23 +121,28 @@ export function mountXf(ctx) {
     let n = 3, kind = 'line', deg = 30, about = '';
     const d = [6000, 0, 0];
     const xyz = el('div', { className: 'dc-xyz' }, ...[0, 1, 2].map((k) => { const i = numIn(d[k], (v) => { d[k] = v; }, { id: 'dc-xfarr' + k }); i.setAttribute('aria-label', tr('xf.array.axis', { axis: 'xyz'[k] })); return i; }));
-    const lineEls = [el('span', { className: 'k' }, tr('xf.array.step')), xyz];
+    let n2 = 2, step = 0, turnOn = true; const d2 = [0, 6000, 0];
+    const xyz2 = el('div', { className: 'dc-xyz' }, ...[0, 1, 2].map((k) => { const i = numIn(d2[k], (v) => { d2[k] = v; }, { id: 'dc-xfarrb' + k }); i.setAttribute('aria-label', tr('xf.array.axis2', { axis: 'xyz'[k] })); return i; }));
+    const lineEls = [el('span', { className: 'k' }, tr('xf.array.step')), xyz], gridEls = [...field(tr('xf.array.count2'), numIn(n2, (v) => { n2 = v; }, { id: 'dc-xfarrn2' })), el('span', { className: 'k' }, tr('xf.array.step2')), xyz2];
+    const turnBox = el('input', { type: 'checkbox', className: 'dc-check', id: 'dc-xfarrwith', checked: true }); turnBox.addEventListener('change', () => { turnOn = turnBox.checked; });
+    const pathEls = [...field(tr('xf.array.path.step'), numIn(step, (v) => { step = v; }, { id: 'dc-xfarrpath' })), ...field(tr('xf.array.path.turn'), turnBox), el('p', { className: 'dc-note span' }, tr('xf.array.path.note'))];
     const turnEls = [...field(tr('xf.array.angle'), numIn(deg, (v) => { deg = v; }, { id: 'dc-xfarrdeg' })),
       ...field(tr('xf.rotate.about'), selectIn(nodesO, about, (v) => { about = v; }, { id: 'dc-xfarrabout' }))];
-    for (const e of turnEls) e.style.display = 'none';
-    const kindSel = selectIn([['line', tr('xf.array.line')], ['turn', tr('xf.array.turn')]], kind, (v) => {
+    for (const e of [...turnEls, ...gridEls, ...pathEls]) e.style.display = 'none';
+    const kindSel = selectIn([['line', tr('xf.array.line')], ['grid', tr('xf.array.grid')], ['turn', tr('xf.array.turn')], ['path', tr('xf.array.path')]], kind, (v) => {
       kind = v;
-      for (const e of lineEls) e.style.display = v === 'line' ? '' : 'none';
+      for (const [els, on] of [[lineEls, v === 'line' || v === 'grid'], [gridEls, v === 'grid'], [pathEls, v === 'path']]) for (const e of els) e.style.display = on ? '' : 'none';
       for (const e of turnEls) e.style.display = v === 'turn' ? '' : 'none';
     }, { id: 'dc-xfarrkind' });
     const f = el('form', { className: 'dc-props', dataset: { xfArray: '' } },
       el('span', { className: 'span dc-sub2' }, tr('xf.array.sub')),
       ...field(tr('xf.array.count'), numIn(n, (v) => { n = v; }, { id: 'dc-xfarrn' })),
-      ...field(tr('xf.array.kind'), kindSel), ...lineEls, ...turnEls,
+      ...field(tr('xf.array.kind'), kindSel), ...lineEls, ...gridEls, ...turnEls, ...pathEls,
       el('div', { className: ROW_START }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr('xf.array.go'))));
     f.addEventListener('submit', (e) => {
       e.preventDefault();
       if (!commitBoxes(f)) return;
+      if (kind === 'path') { awaitMember(own.filter((q) => q.kind === 'member').map((q) => q.id), (id) => along(id)); return; }
       let step;
       if (kind === 'turn') {
         let c;
@@ -139,8 +152,17 @@ export function mountXf(ctx) {
         step = { center: c, deg };
       } else step = { d: d.slice() };
       let xfs;
-      try { xfs = arrayXfs(n, step); } catch (err) { print(tr('xf.array.bad.' + (err.message === 'bad-count' ? 'count' : kind === 'turn' ? 'angle' : 'step'))); return; }
-      const c = copyClip(s, own, { connections: ctx.settings.conns });
+      try { xfs = kind === 'grid' ? gridXfs(n, d, n2, d2) : arrayXfs(n, step); } catch (err) { print(tr('xf.array.bad.' + (err.message === 'bad-count' ? 'count' : err.message === 'same-way' ? 'same' : kind === 'turn' ? 'angle' : 'step'))); return; }
+      put(xfs, (what) => tr('xf.done.array.' + kind, { n: xfs.length, what, x: mm(d[0]), y: mm(d[1]), z: mm(d[2]), deg: String(deg), about: about || tr('xf.rotate.middle.short'), rows: n2 + 1, each: n + 1 }));
+    });
+    /** Along the member clicked: from the place on it nearest the middle of what is selected. */
+    function along(id) {
+      const st = ctx.model.state, m = st.members.find((q) => q.id === id), from = selectionCenter(st, own); if (!m || !from) return; let xfs;
+      try { xfs = pathXfs(pathOf(m), from, { n, step, turn: turnOn }); } catch (err) { print(tr('xf.array.bad.' + (err.message === 'bad-count' ? 'count' : err.message === 'path-short' ? 'path' : 'step'), { n: err.most ?? 0 })); return; }
+      put(xfs, (what) => tr('xf.done.array.path', { n: xfs.length, what, name: [ctx.marks?.()?.partMark.get(id) || m.name || id, m.profile].join(' ') }));
+    }
+    function put(xfs, said) {
+      const c = copyClip(ctx.model.state, own, { connections: ctx.settings.conns });
       if (!c) { print(tr('xf.none')); return; }
       const clip = readClip(c.clip);
       const things = clip.members.length + clip.footings.length + (clip.stairs || []).length;
@@ -149,8 +171,8 @@ export function mountXf(ctx) {
       if (!r) return;
       setSelection(r.refs);
       const what = whatText(r.members / xfs.length, r.footings / xfs.length);
-      print(tr('xf.done.array.' + kind, { n: xfs.length, what, x: mm(d[0]), y: mm(d[1]), z: mm(d[2]), deg: String(deg), about: about || tr('xf.rotate.middle.short') }) + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'));
-    });
+      print(said(what) + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'));
+    }
     return f;
   }
 

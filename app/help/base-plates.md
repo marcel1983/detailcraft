@@ -9,7 +9,7 @@ keywords: base plate, baseplate, anchor rods, anchor bolts, holding down bolts, 
 A base plate connection puts a plate under the column, cuts the column short by the plate thickness, welds the two together, and adds four anchor rods through holes in the plate.
 
 :::warning
-The sizes are starting values, not a design. DetailCraft does not check bearing, rod strength or embedment.
+The sizes are starting values, not a design. Bearing, the plate and the rods are [checked when you ask for it](topic:connection-checks-aisc), and so is [the concrete round the rods](topic:anchors-in-concrete).
 :::
 
 ## Add a base plate
@@ -89,6 +89,8 @@ The anchor bolt plan sets the rods out from where they really are. When a base p
 
 {{ui:Leveling}} adds a leveling nut and washer under the plate on each rod, or a thin loose setting plate. Both need room in the grout, and a warning says when there is not enough. The setting plate is set and grouted before the column comes: it is a piece of its own, with its own mark and drawing, and is not on the column's assembly drawing.
 
+The plate's holes for the rods can be slots: type their length in {{ui:Slots for the rods, overall length (0: round)}}, and turn the plate washers on. See [Oversize and slotted holes in connections](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
+
 ## Copy it to similar columns
 
 1. Select the base plate.
@@ -106,4 +108,4 @@ To check one against the other, tie them: choose the footing under {{ui:Stands o
 - rods, pocket or plate meet the footing's bars;
 - the column or the footing has moved without the other since you tied them. Set the footing under the column, or choose {{ui:Keep the footing where it is}}.
 
-How the concrete holds the rods is not checked. Bars that cross the pocket are reported, not cut. Plans and elevations show the pocket in its footing; the plan gives its size, its depth and the level of its bottom. Footings with different pockets have different marks, and the footing's concrete volume leaves the pocket out.
+How the concrete holds the rods is checked [when you ask for it](topic:anchors-in-concrete). Bars that cross the pocket are reported, not cut. Plans and elevations show the pocket in its footing; the plan gives its size, its depth and the level of its bottom. Footings with different pockets have different marks, and the footing's concrete volume leaves the pocket out.

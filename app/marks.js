@@ -30,6 +30,7 @@ import { canonicalPlate, centroid } from './plate.js';
 import { claimKept, printOf, footingForm } from './kept-marks.js';
 import { t } from './i18n.js';
 import { withUnits, withDims, dimStyle, weightCols, lenText, sizeText, plateText, weightText, headText } from './dim-style.js';
+import { boltLen } from './bolt-text.js';
 import { netWeight, netAssemblies } from './net-weight.js';
 import { fastenerRows, fastenerGaps } from './fasteners.js';
 import { looseNuts } from './gen-shop.js';
@@ -464,7 +465,7 @@ export function boltList(bolts) {
   const m = new Map();
   for (const b of bolts) {
     const k = [b.kind, b.d, b.length, b.grade].join('|');
-    if (!m.has(k)) m.set(k, { kind: b.kind, d: b.d, length: b.length, grade: b.grade, count: 0 });
+    if (!m.has(k)) m.set(k, { kind: b.kind, d: b.d, length: b.length, grade: b.grade, ...(b.std ? { std: 1 } : {}), count: 0 });
     m.get(k).count++;
   }
   return [...m.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.d - b.d || a.length - b.length);
@@ -480,7 +481,7 @@ export const studRowsOf = (studs) => studs.map((s) => [t('studs.list.' + s.where
 export function fastenerTable(bolts, words, studs = [], nuts = []) {
   const { cols, bolt, rod } = words;
   return [cols.map((k) => headText(t(k))),
-    ...fastenerRows(bolts).map((b) => [t(b.item === 'rod' ? rod : b.item === 'bolt' ? bolt : 'fast.' + b.item), sizeText(b.d), b.length === null ? '' : sizeText(b.length), b.grade, String(b.count), b.kg === null ? '' : weightText(b.kg, 2)]), ...nuts.map((q) => [t('fast.' + (q.of || 'sag') + '.' + q.item), sizeText(q.d), '', '', String(q.count), '']), ...studRowsOf(studs)];
+    ...fastenerRows(bolts).map((b) => [t(b.item === 'rod' ? rod : b.item === 'bolt' ? bolt : 'fast.' + b.item), sizeText(b.d), b.length === null ? '' : boltLen(b), b.grade, String(b.count), b.kg === null ? '' : weightText(b.kg, 2)]), ...nuts.map((q) => [t('fast.' + (q.of || 'sag') + '.' + q.item), sizeText(q.d), '', '', String(q.count), '']), ...studRowsOf(studs)];
 }
 /** The sentences under a bolt list: where the weights come from, and what has none. */
 export function fastenerNotes(bolts, studs = []) {

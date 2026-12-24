@@ -28,7 +28,7 @@ for (const rec of [TRUSS, { ...TRUSS, joint: 'gusset', top: 'W8x31', bottom: 'W8
   m.undo(); ok(J(m) === was, what + ': one step back leaves nothing'); m.redo(); ok(J(m) === made, what + ': and forward again');
   ok(lossOf(m, r.id).join() === '0,0', what + ': nothing changed by hand');
   const s1 = noSeq(m.state), q = put(m, m.gen(r.id).rec, { id: r.id, keep: true }); ok(q.added === 0 && q.removed === 0 && noSeq(m.state) === s1, what + ': made again it is the same, numbers and all');
-  const file = m.toJSON(), back = readModel(JSON.parse(file)); ok(JSON.parse(file).version === VERSION_TRADES && !back.warnings.length, what + ': the file says its version'); ok(noSeq(new Model(back.state).state) === s1, what + ': and comes back the same');
+  const file = m.toJSON(), back = readModel(JSON.parse(file)); ok(JSON.parse(file).version === (m.state.connections.some((c) => c.params.boltStd) || Object.keys(m.state.gens[0].made.b).length ? 16 : VERSION_TRADES) && !back.warnings.length, what + ': the file says its version'); ok(noSeq(new Model(back.state).state) === s1, what + ': and comes back the same');
   ok(lossOf(new Model(back.state), r.id).join() === '0,0', what + ': with nothing changed in between');
   m.change('d', (tx) => dropGen(tx, r.id)); ok(!m.state.members.length && !m.state.connections.length && !m.state.welds?.length && !m.state.bolts?.length && !m.state.gens, what + ': deleted with its steel, nothing is left');
 }

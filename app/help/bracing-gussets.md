@@ -75,11 +75,15 @@ Type each brace's {{ui:Force, kN (tension +)}} under {{ui:Each brace}}. The pane
 - At a corner, by the Uniform Force Method of the AISC Manual, Part 13. Special case 1 is used when the brace passes through the gusset's corner, special case 2 when you type {{ui:Force moved from the beam to the column, kN}}, and special case 3 when the gusset is not held at the column.
 - At a chevron, by statics, as in AISC Design Guide 29.
 - Two braces that meet off the center line of their beam or column, as at a beam drawn at its top of steel, bend that member. A message gives each brace's distance and moment; it is for the member's own design and does not stop the strength check.
-- Special case 4 (bolts outside the column's flanges) is not offered.
+- When a tab holds the gusset with its bolts outside the column's flanges, at the column's web, the distance to those bolts counts as the column's half depth (AISC Design Guide 29, special case 4 and Appendix A). The bolts take no moment.
+- Two braces in one corner: the method is used for each by itself, and the forces are added.
+- On a base plate, the column takes all the upright part of the force and a pair of level forces keeps the balance (Design Guide 29, 4.3). The strength check gives the shear and the moment this puts on the column's foot.
 
-Where the method does not apply, such as two braces in one corner or a gusset on a base plate, the panel says so and shows no figures. The figures are an aid for the engineer. The [strength check](topic:connection-checks-aisc) has load cases of its own, which start from these forces; when the two differ, both panels say so.
+Where the method does not apply, such as a sloped beam or a brace whose line passes neither through the work point nor through the gusset's corner, the panel says so and shows no figures. The figures are an aid for the engineer. The [strength check](topic:connection-checks-aisc) has load cases of its own, which start from these forces; when the two differ, both panels say so.
 
 A gusset made at a column's foot before the column had its base plate stands on the column alone, and a message says so. To weld it to the base plate too, delete it and use {{ui:Bracing gusset}} again.
+
+The holes can be oversize or slotted, and the bolts snug tight, pretensioned or slip critical: see [Oversize and slotted holes in connections](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 
 ## Drawings
 

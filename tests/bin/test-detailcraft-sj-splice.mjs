@@ -39,7 +39,7 @@ for (const [p1, p2] of [['HSS8X8X3/8', 'HSS8X8X3/8'], ['HSS8X8X3/8', 'HSS8X8X1/4
   const w = (p, re, name) => { const x = pieces('W14x90', 'W14x90', { spWay: 1, ...p }); ok(said(x.build(), x.c[0]).some((s) => re.test(s)), name, said(x.build(), x.c[0]).join()); };
   w({ spDepth: 40 }, /flange's thickness/, 'a bevel deeper than the flange'); w({ spDepth: 6, spThroat: 9 }, /effective throat/, 'a throat over its bevel'); w({ spBevel: 5 }, /Bevel angles/, 'a bevel too steep');
   const y = pieces('W14x90', 'W14x90', { spWay: 1 }), k = Object.assign(X.Mk.markParts(y.build()), { footingMark: new Map() }), f = X.Drw.drawingSet(y.m.state, y.build(), k, {}).sheets.find((q) => q.kind === 'field'); ok(/PENDING/.test(JSON.stringify(f.items)) && /Welded splice/.test(JSON.stringify(f.items)), 'a weld without its size is PENDING on the site detail');
-  same(Object.keys(pieces('W14x90', 'W14x90').m.state.connections[0].params).filter((q) => q.startsWith('sp')), [], 'a new splice of two equal I-shapes is as before'); ok(JSON.parse(pieces('W14x90', 'W14x90').m.toJSON()).version < M.VERSION_CONN, 'and so is its file');
+  same(Object.keys(pieces('W14x90', 'W14x90').m.state.connections[0].params).filter((q) => q.startsWith('sp')), [], 'a new splice of two equal I-shapes is as before'); ok(JSON.parse(pieces('W14x90', 'W14x90', { boltStd: 0 }).m.toJSON()).version < M.VERSION_CONN, 'and so is its file');
 }
 
 // ---- the flanges welded through ----
@@ -52,7 +52,7 @@ for (const [along, a, b, rot] of ways) for (const [p1, p2, more] of [['W14x90', 
   for (const q of bars) for (const k of ['a', 'b']) ok(X.H.gapTo(r.byId.get(x[k]), G.toWorld(q.frame, q.length / 2, 0, 0, 0)) < q.profile.t / 2 + q.profile.b / 2 + 0.01, name + ': the bar reaches both pieces');
 }
 { const w = (a, b, p, re, name) => { const x = pieces(a, b, { spWay: 3, ...p }); ok(said(x.build(), x.c[0]).some((s) => re.test(s)), name, said(x.build(), x.c[0]).join()); };
-  w('HSS8X8X3/8', 'HSS8X8X3/8', {}, /two I-shapes/, 'not at tubes'); w('W14x90', 'W14x90', { holeH: 12 }, /J1.6/, 'a low access hole'); w('W14x90', 'W14x90', { holeH: 40, webH: 285 }, /between the access holes/, 'web plates in the way of the holes'); w('W14x90', 'W14x90', { spRoot: 3 }, /usual pairs/, 'a root too narrow'); w('W12x26', 'W12x26', { holeH: 140 }, /do not fit/, 'holes that meet'); }
+  w('HSS8X8X3/8', 'HSS8X8X3/8', {}, /cannot be bent/, 'a tube with a bar too thick for its corners'); w('W14x90', 'W14x90', { holeH: 12 }, /J1.6/, 'a low access hole'); w('W14x90', 'W14x90', { holeH: 40, webH: 285 }, /between the access holes/, 'web plates in the way of the holes'); w('W14x90', 'W14x90', { spRoot: 3 }, /usual pairs/, 'a root too narrow'); w('W12x26', 'W12x26', { holeH: 140 }, /do not fit/, 'holes that meet'); }
 
 // ---- end plates ----
 const EP = [['W14x90', 'W14x90', {}, 8], ['W14x90', 'W14x90', { spExt: 80, spRows: 4 }, 8], ['W14x90', 'W12x65', {}, 8], ['W24x76', 'W16x57', { spRows: 4 }, 8], ['HSS8X8X3/8', 'HSS8X8X3/8', {}, 4], ['HSS8X8X3/8', 'HSS6X6X3/8', { spRows: 3 }, 6], ['HSS6X4X1/4', 'HSS6X4X1/4', {}, 4], ['HSS8.625X0.322', 'HSS8.625X0.322', {}, 6], ['HSS8.625X0.322', 'HSS6.625X0.280', { spRows: 4 }, 8]];

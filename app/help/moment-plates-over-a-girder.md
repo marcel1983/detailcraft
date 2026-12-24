@@ -33,6 +33,7 @@ What does not fit is refused, with the reason and the distance that is wrong. No
 
 ## Good to know
 
+- The holes can be oversize or slotted, and the bolts snug tight, pretensioned or slip critical: see [Oversize and slotted holes in connections](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 - A bolted plate over or under the girder is sent bolted to the first beam. One that is welded on site is sent loose, with a mark of its own.
 - In the [frame analysis](topic:frame-analysis) both beam ends are rigid.
 - The bolts of the plates below go in from underneath. Where the girder's bottom flange leaves no room for that, they go in from above; where neither way fits, a warning says how far out to start them.

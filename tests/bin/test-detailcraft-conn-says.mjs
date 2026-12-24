@@ -24,7 +24,7 @@ for (const pos of ['top', 'middle']) for (const theta of [1, 0.6]) {
 // ---- the ways of a joint that a tube has not are not offered, and what does nothing in the way chosen is not shown ----
 {
   const x = (c, kind) => ({ c, profile: () => ({ kind }) }), not = (type, k, n, kind) => !!L.kindAsk({ type, a: 'a', column: 'c', params: {} }, 'notFor', k, n, x({ a: 'a', column: 'c' }, kind));
-  for (const kind of ['RHS', 'CHS', 'I']) { same([0, 1, 3, 2].map((n) => not('splice', 'spWay', n, kind)), kind === 'I' ? [false, false, false, false] : [true, false, true, false], 'splice ways, ' + kind); for (const [type, k] of [['sheartab', 'tubeWay'], ['clipangle', 'colJoin'], ['tee', 'colJoin']]) same([0, 1, 2].map((n) => not(type, k, n, kind)), [kind !== 'I', false, false], type + ', ' + kind); }
+  for (const kind of ['RHS', 'CHS', 'I']) { same([0, 1, 3, 2].map((n) => not('splice', 'spWay', n, kind)), kind === 'I' ? [false, false, false, false] : [true, false, false, false], 'splice ways, ' + kind); for (const [type, k] of [['sheartab', 'tubeWay'], ['clipangle', 'colJoin'], ['tee', 'colJoin']]) same([0, 1, 2].map((n) => not(type, k, n, kind)), [kind !== 'I', false, false], type + ', ' + kind); }
   const c = { type: 'splice', a: 'a', b: 'b', params: { spWay: 2 } }, p = L.allParams(c), hid = (k, way) => L.hidden(c, { ...p, spWay: way }, k, x(c, 'I'));
   same(['barT', 'barW', 'barExt', 'barWeld', 'holeH', 'holeL', 'holeR', 'holeSlope'].map((k) => [hid(k, 2), hid(k, 3)]), Array(8).fill([true, false]), 'backing bars and access holes only where flanges are welded through'); same(['spT', 'spRows'].map((k) => hid(k, 2)), [false, false], 'end plates keep theirs');
 }

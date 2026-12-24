@@ -9,7 +9,7 @@ keywords: end plate, endplate, moment connection, bolted connection, joint, bolt
 An end plate connection welds a plate to the beam end and bolts it to the column flange or web. DetailCraft places the plate, cuts the beam back, drills matching holes in the plate and the column flange, adds the bolts and the weld, and checks edge distances and spacing.
 
 :::warning
-DetailCraft does not design connections. The settings are starting values for you to change; nothing checks strength here. The edge and spacing warnings use the minimums of the project's code, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)).
+DetailCraft does not design connections. The settings are starting values for you to change; their strength is worked out in the [strength check](topic:connection-checks-aisc), once it has the forces. The edge and spacing warnings use the minimums of the project's code, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)).
 :::
 
 ## What it can connect
@@ -18,7 +18,7 @@ DetailCraft does not design connections. The settings are starting values for yo
 - Into the **flange** or the **web** of a **vertical** I-shape column. A beam at an angle in plan also works: the plate and its bolts are centered where the beam lands on the column.
 - The beam end must sit on the column's line, between the column's bottom and top.
 
-A beam that slopes and also meets the column at an angle in plan, and sections other than I-shapes, are refused with a reason: use [shear tabs](topic:shear-tabs) for those; for a simple bolted joint to a square beam, see [Clip angles](topic:clip-angles). On a web the plate and the beam flanges must fit between the column flanges; DetailCraft warns when they do not.
+A beam may slope and also meet the column at an angle in plan. The plate stands plumb and flat on the column, the beam's end is cut to it both ways, and the flanges are welded with fillets, not groove welds. A square or rectangular tube column takes [a plate on the beam's web](topic:end-plates#to-a-tube-column). Beams that are not I-shapes are refused with a reason: use [shear tabs](topic:shear-tabs) for those; for a simple bolted joint to a square beam, see [Clip angles](topic:clip-angles). On a web the plate and the beam flanges must fit between the column flanges; DetailCraft warns when they do not.
 
 :::tip
 At rotation 0 a column's flanges face along the numbered grid direction (x). A beam running from A to B meets the web, and gets an end plate on the web.
@@ -54,7 +54,8 @@ Click the end plate (or one of its bolts) to select the connection. Under {{ui:P
 | Gauge | 100 | Horizontal spacing between the two bolts of a row |
 | Space between the two halves of the rows | 0 | 0 spaces the rows evenly. Typed, an even number of rows goes in two halves, for example round the two flanges of a moment end plate |
 | Bolt length | 0 | A length to use as typed, for example 89; 0 works it out |
-| Bolt length allowance | 30 | Added to the grip for the nut, washer and thread; see below |
+| Bolt length | By the bolt's standard | From the table of its standard, or grip and allowance as older connections have it ([Bolt lengths](topic:bolt-lengths)) |
+| Bolt length allowance | 30 | Added to the grip for the nut, washer and thread, where grip and allowance is chosen or the bolt has no table |
 | Fillet weld size | 8 | All around the beam end |
 | Plate material | A36 | Text |
 
@@ -70,7 +71,7 @@ Below the settings you see what the connection makes:
 
 - The beam is cut back by half the column depth (on a web: half the web thickness) plus the plate thickness, so the plate sits on the face.
 - The plate height is the beam depth plus the two extensions.
-- Bolt length = grip (plate thickness + column flange or web thickness) + allowance, rounded up to the next 5 mm.
+- Bolt length = grip (plate thickness + column flange or web thickness) + the washers + what the nut and the thread need, up to the next length sold ([Bolt lengths](topic:bolt-lengths)).
 - The weld length shown is the perimeter of the beam section.
 
 ### Warnings
@@ -90,9 +91,18 @@ Set {{ui:The end plate goes}} to {{ui:On the web alone}} for a joint that carrie
 
 - It works at a column's flange or web, and at **another beam's web** (a girder). There it is the only way, and {{ui:End plates}} starts with it, with a thin plate and as many rows as fit.
 - At a girder, a flange that would run into the girder's is coped.
-- The beam is level and square to its support. The plate must fit between the beam's fillets, or it is refused with the length there is.
-- The EN connection check does not cover it.
+- The beam may slope up to 30° and meet its support up to 30° off square, or both. No cope is made on a sloped beam: when its flange would run into a girder's, choose the longer plate. The plate must fit between the beam's fillets, or it is refused with the length there is.
+- The EN connection check does not cover it, and the AISC check leaves a joint at an angle not checked.
 - Two beams on the two sides of one web share their bolts, as [clip angles](topic:clip-angles#good-to-know) do.
+
+### To a tube column
+
+At a square or rectangular tube, {{ui:End plates}} makes a plate on the beam's web with bolts **right through the tube**, for a level beam square to its wall.
+
+- The holes are in both walls, and each bolt is as long as the tube and both walls need. The nut and its washer are on the far side.
+- Tighten these bolts snug only: the walls cannot take the bolts' pretension. DetailCraft warns when another tightening is chosen.
+- Bolts of a beam on the next side of the tube cannot cross these: a warning names the bolts that meet. Move one of the two up or down.
+- Blind bolts are not made here. The strength check says not checked for a tube.
 
 ## Groove welds at the beam flanges
 
@@ -112,7 +122,10 @@ By default the beam is welded to the plate with fillets all round. {{ui:Flanges:
 - A triangular **web** ({{ui:Haunch web thickness}}) in the beam's web plane, between the beam's bottom flange, the plate and the haunch's flange.
 - The plate reaches down to the haunch's foot (or further, with {{ui:Extension below beam}}). The bolt rows are spread over the whole plate as before: give them the rows and pitch the haunched joint needs.
 - The haunch is in the beam's assembly, welded with fillets of the joint's {{ui:Fillet weld size}}: the web to the beam, the flange and the plate, both sides; the flange to the plate and to the beam's flange.
-- It is made on a level beam that meets the column square; elsewhere a warning says it was left out. A haunch deeper than it is long is warned of.
+- It is made on a level beam that meets the column square. On a beam that slopes, or meets the column at an angle in plan, set {{ui:Haunch on a sloped or skewed beam}} to {{ui:Make it}}: its flange is then cut at the plate's angle. Otherwise a warning says it was left out. A haunch deeper than it is long is warned of.
+- The [strength check](topic:connection-checks-aisc) covers a haunch under the pushed flange. Under the pulled flange it reads "not checked".
+- A haunch pushes on the column where its flange meets the plate. To put column stiffeners there, set {{ui:Column stiffeners: where}} to {{ui:At the top flange and the haunch's flange}} or {{ui:At both beam flanges and the haunch's flange}}.
+- A plate that leans both ways, or leans and has slots or a haunch, is drawn once more square to itself with its true sizes. A plate that only slopes, or only stands at an angle in plan, has its true sizes on its part drawing.
 
 ## Stiffeners in the column, in line with the beam flanges
 

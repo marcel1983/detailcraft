@@ -7,6 +7,7 @@
  *   edgeMore(d, hole, slot) → C2 of Table J3.5 / J3.5M
  *   boltedHoles(built, wanted) → every hole with the bolt that goes through it
  *   freeEdges(part, face) → [[a, b]]     the free edges a hole on that face can be near, in the hole's own x, y
+ *   farApart(problem) → it says that two bolts of a row are farther apart than J3.6(a) lets them
  *   onlyPreferred(problem) → it says what the Specification's User Note prefers (3 d), not what it asks for
  *   holeFault(part, h) → null | 'off' (its middle is not on the steel) | 'cut' (an edge cuts it) | 'round' (it runs into a fillet, a flange or the round corner of a tube)
  *
@@ -65,6 +66,9 @@ export function edgeMore(d, hole, slot = 0) {
 const PREFERRED = new WeakSet();
 /** Is this problem of boltLimits only what a User Note prefers, and not a limit? */
 export const onlyPreferred = (p) => PREFERRED.has(p);
+const FAR = new WeakSet();
+/** Is it that two bolts of a row are far apart (J3.6(a))? An end plate's groups at the two flanges are, and its strength check says so in its own way. */
+export const farApart = (p) => FAR.has(p);
 const EDGES = new WeakMap();   // a part build() keeps from one edit to the next keeps its edges
 export function freeEdges(part, face) {
   if (!EDGES.has(part)) EDGES.set(part, {});
@@ -124,6 +128,8 @@ function between(a, b) {
   return Math.min(toEdge(A[0], B).e, toEdge(A[1], B).e, toEdge(B[0], A).e, toEdge(B[1], A).e) - (a.d + b.d) / 2;
 }
 
+/** The id of a connection's filler or pack; a splice's too: ft, fb, w1 or w2 and the side it is on. */
+export const FILL = /\.(?:fill|shim|pack|(?:f[tb]|w[12])[ab]$)/i;
 const CELL = 100, REACH = 30;   // a bolt is looked for within REACH of its line: more than any clearance, less than two bolts' spacing would confuse
 const r1 = (v) => String(Math.round(v * 10) / 10 + 0);
 
@@ -138,7 +144,7 @@ export function boltedHoles(built, wanted) {
   const out = [];
   if (!cells.size) return out;
   for (const part of built.parts) {
-    if (!part.holes.length) continue;
+    if (!part.holes.length || part.washer) continue;   // a plate washer (conn-slots.js) is not one of the plies
     for (const h of part.holes) {
       const s = holeSpot(part.profile, h), f = part.frame, [bv, bx] = part.bends ? formed(part.bends, s.v, h.x) : [s.v, h.x], at = toWorld(f, bx, s.u, bv, part.voff);
       let best = null, off = Infinity, deep = 0;
@@ -180,7 +186,7 @@ export function boltLimits(state, built) {
     });
   }
   const thin = new Map();   // the thinnest part each bolt goes through, and which parts
-  const ends = new Map(), filler = (q) => { const e = ends.get(q.bolt); return q.part.loose && q.part.profile.kind === 'PL' && q.along > e[0] + 0.1 && q.along < e[1] - 0.1; };   // a plate put between what a bolt joins is not one of the parts J3.6 holds together
+  const ends = new Map(), filler = (q) => { const e = ends.get(q.bolt); return (q.part.loose || (q.part.conn && FILL.test(q.part.id))) && q.part.profile.kind === 'PL' && q.along > e[0] + 0.1 && q.along < e[1] - 0.1; };   // a plate put between what a bolt joins is not one of the parts J3.6 holds together
   for (const q of holes) { const e = ends.get(q.bolt); if (!e) ends.set(q.bolt, [q.along, q.along]); else { e[0] = Math.min(e[0], q.along); e[1] = Math.max(e[1], q.along); } }
   for (const q of holes) if (!filler(q)) { const had = thin.get(q.bolt) || { t: Infinity, in: new Set() }; had.t = Math.min(had.t, q.t); had.in.add(q.part.id); thin.set(q.bolt, had); }
   const faces = byFace(holes);
@@ -226,5 +232,5 @@ export function boltLimits(state, built) {
       }
     }
   }
-  return [...worst.values()].map((w) => { const p = { ref: w.ref, text: t(w.key, w.fills) }; if (w.key === 'conn.warn.aisc-space3') PREFERRED.add(p); return p; });
+  return [...worst.values()].map((w) => { const p = { ref: w.ref, text: t(w.key, w.fills) }; if (w.key === 'conn.warn.aisc-space3') PREFERRED.add(p); if (w.key === 'conn.warn.aisc-space-max') FAR.add(p); return p; });
 }

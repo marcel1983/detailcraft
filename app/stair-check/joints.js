@@ -15,6 +15,7 @@ import { basePlate } from '../aisc/base.js';
 import * as B from '../aisc/bolts.js';
 import * as X from './section.js';
 import { flatBar, ring } from './plates.js';
+import { anchorsOf, concrete, pulled } from './concrete.js';
 
 export const conventionalE = (a, n) => (n <= 5 ? a / 2 : a);
 export function endSegs(p, w) {
@@ -36,6 +37,8 @@ export function checkJoints(cx) {
     J.look(who, (Q) => Q.add('weld', place, { ...lim, inputs: [...lim.inputs, ['w', w.size, 'mm'], ['l', worst.g.length, 'mm'], ...Object.entries(worst.f).filter(([, v]) => Math.abs(v) > 1).map(([k, v]) => [k.replace('F', 'P'), v, k[0] === 'F' ? 'N' : 'Nmm'])] }, worst.g.most, { unit: 'MPa', vars: { set: worst.set } }), { fix, part: c.key });
   }
   const resultant = (c, s) => { let v = { V: 0, N: 0, H: 0, set: null }; stationsFor(c).forEach((st, i) => { const q = s === 0 ? st[0] : s === 1 ? st[st.length - 1] : st.reduce((a, b) => (Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a)), V = Math.hypot(q.N, q.Vz, q.Vy); if (V > v.V) v = { V, N: q.N, H: Math.abs(q.Vy), M: Math.abs(q.My), set: sets[i].id }; }); return v; };
+
+  const lengthOf = (q) => Math.hypot(...q.end.map((v, i) => v - q.start[i])), dot3 = (q, u) => q.end.reduce((a, v, i) => a + (v - q.start[i]) * u[i], 0) / lengthOf(q);
 
   // ---- the landings' frames ----
   for (const c of F.chains.filter((q) => q.kind === 'beam')) {
@@ -59,7 +62,7 @@ export function checkJoints(cx) {
     const low = made.get(c.key + 'low'), up = made.get(c.key + 'up'), r = resultant(c, 1);
     if (!low) J.look(c.name, (Q) => Q.open('fix', 'rodLow', '', 'no-joint')); else J.look(c.name, (Q) => Q.open('bend', 'washer', 'DG34 6.3', 'washer'));
     if (!up) J.look(c.name, (Q) => Q.open('fix', 'rodUp', '', 'no-joint'));
-    else { const w = G.welds.find((q) => q.between.includes(c.key) && q.between.includes(up.key)); if (w) J.look(c.name, (Q) => Q.add('weld', 'rodUp', weldLine({ length: w.length, w: w.size, fexx: set.fexx }), r.V)); if (up.bolts) anchors(c.name, up, reactionOf(c.key), 'up'); K.look(c.name, (Q) => Q.open('bend', 'hangerPlate', '', 'hanger-plate')); }
+    else { const w = G.welds.find((q) => q.between.includes(c.key) && q.between.includes(up.key)); if (w) J.look(c.name, (Q) => Q.add('weld', 'rodUp', weldLine({ length: w.length, w: w.size, fexx: set.fexx }), r.V)); if (up.bolts) anchors(c.name, up, reactionOf(c.key), 'up', parts.get(up.parts?.[0] || up.key), up.face); K.look(c.name, (Q) => Q.open('bend', 'hangerPlate', '', 'hanger-plate')); }
   }
   // ---- braces ----
   for (const c of F.chains.filter((q) => q.kind === 'brace')) {
@@ -79,14 +82,17 @@ export function checkJoints(cx) {
 
   function reactionOf(key) { return sol.reactions.find((r) => r.hold.key === key) || null; }
   /** Anchors in steel; the concrete round them is not worked out. way: 'down' stands on it, 'up' hangs from it, 'side' is on a wall or an edge. */
-  function anchors(who, j, r, way) {
+  function anchors(who, j, r, way, part = null, along = null) {
     if (!r) return; const n = j.bolts, d = j.d, level = Math.hypot(r.x, r.y), plumb = Math.max(Math.abs(r.up), Math.abs(r.down)), T = way === 'down' ? Math.max(0, -r.down) : way === 'up' ? plumb : level, V = way === 'side' ? plumb : level, bs = boltStress(set.anchor, { d, thread: 'N' });
     K.look(who, (Q) => {
       if (!bs.ok) Q.open('anchor', 'steel', 'J3-1', 'bolt', { d }); else {
         const st = { ...bs, fnv: bs.fnvN }; if (V > 1) Q.add('anchor', 'shear', B.boltShear({ d, stress: st }), V / n, { vars: { n } });
         if (T > 1) Q.add('anchor', 'tension', B.boltBoth({ d, stress: st, frv: V / n / B.area(d), method: set.method, Fnv: st.fnv }), T / n, { vars: { n } });
       }
-      Q.open('anchor', 'concrete', 'ACI 318 17', 'breakout'); assume.add('anchors-share');
+      const at = anchorsOf(G, part, n, along), [A, C] = at?.axes || [], comp = (u) => (u ? Math.abs(u[0]) * r.x + Math.abs(u[1]) * r.y : 0), pf = at && profileOf(part.profileName);
+      if (at && pf?.kind === 'PL') at.plate = Math.abs(dot3(part, A)) > 0.7 ? [part.length ?? lengthOf(part), pf.b] : [pf.b, part.length ?? lengthOf(part)];
+      concrete(Q, cx, { at, N: Array(n).fill(T / n), V: way === 'side' ? [comp(A), plumb] : [comp(A), comp(C)], fix: { embed: rec.joints ? 'joints.embed' : null, size: rec.joints ? 'joints.anchor' : null } });
+      if (Math.max(r.mx, r.my) > 1e5) Q.open('anchor', 'concrete', 'ACI 318 17', 'anc-moment'); assume.add('anchors-share');
     });
   }
   function base(c, p) {
@@ -96,12 +102,17 @@ export function checkJoints(cx) {
       if (!mat) return void Q.open('grade', 'steel', '', 'grade', { grade: bp.material });
       const N = bp.length, Bw = q.b, P = Math.max(0, r.up), g = basePlate({ P, M: 0, N, B: Bw, d: p.depth, bf: p.width, hss: p.kind === 'CHS' ? 'round' : p.kind === 'RHS' ? 'rect' : null, f: 0, fc: set.fc, A2: N * Bw, method: set.method });
       Q.add('bearing', 'concrete', g.bearing, P); Q.add('bend', 'plate', flatBar(Bw, q.t, mat.fy), g.mpl * Bw, { unit: 'Nmm', vars: { fix: 'hold.baseT' } });
-      if (r.down < -1) Q.open('bend', 'plateUp', 'DG1 4.3', 'uplift');
+      if (r.down < -1) { const at = anchorsOf(G, bp, (bp.holes || []).length); if (at && /^(CHS|RHS)$/.test(p.kind) && !p.solid) { const k = p.kind === 'CHS' ? 0.8 : 0.95; pulled(Q, 'plateUp', { at, one: -r.down / at.pts.length, size: [N, Bw], hold: [k * p.depth, k * p.width].map((_, __, l) => Math.min(...l)), t: q.t, fy: mat.fy, fix: 'hold.baseT' }); } else Q.open('bend', 'plateUp', 'DG1 4.3', 'uplift'); }
     });
-    const n = (bp.holes || []).length; if (n) anchors(c.name, { bolts: n, d: j?.d || c.land?.hold?.anchor || (bp.holes[0].d - 6) }, r, 'down'); else K.look(c.name, (Q) => Q.open('anchor', 'steel', '', 'no-joint'));
+    const n = (bp.holes || []).length; if (n) anchors(c.name, { bolts: n, d: j?.d || c.land?.hold?.anchor || (bp.holes[0].d - 6) }, r, 'down', bp); else K.look(c.name, (Q) => Q.open('anchor', 'steel', '', 'no-joint'));
   }
   function wall(c, j) {
-    const r = reactionOf(c.key), p = profileOf(c.part.profileName), w = G.welds.find((q) => q.between.includes(c.key) && q.between.includes(j.key)); if (!r) return; if (w && p) endWeld(c.name, c, 0, p, w, 'wall', 'hold.bracket'); anchors(c.name, j, r, 'side'); K.look(c.name, (Q) => Q.open('bend', 'wallPlate', '', 'wall-plate'));
+    const r = reactionOf(c.key), p = profileOf(c.part.profileName), w = G.welds.find((q) => q.between.includes(c.key) && q.between.includes(j.key)); if (!r) return; if (w && p) endWeld(c.name, c, 0, p, w, 'wall', 'hold.bracket'); const wp = parts.get(j.parts?.[0] || j.key), pw = wp && profileOf(wp.profileName), mw = pw && steelOf(pw, wp.material), at = wp && anchorsOf(G, wp, j.bolts); anchors(c.name, j, r, 'side', wp);
+    // pushed or pulled by the level force; an open section holds the plate at the far side of its outline, a brace of any slope by its least measure
+    K.look(c.name, (Q) => {
+      if (!at || !mw || !p) return void Q.open('bend', 'wallPlate', '', 'wall-plate'); const level = Math.hypot(r.x, r.y), one = level / at.pts.length, up = Math.abs(dot3(wp, [0, 0, 1])) > 0.7, L = lengthOf(wp), wide = p.width ?? p.bf ?? p.t, deep = p.depth ?? p.b, strut = c.kind === 'strut', open = !/^(CHS|RHS)$/.test(p.kind) || p.solid;
+      pulled(Q, 'wallPlate', { at, one, size: up ? [pw.b, L] : [L, pw.b], hold: strut ? (open ? [-1, -1].map((s) => s * Math.max(wide, deep)) : [Math.min(wide, deep), Math.min(wide, deep)]) : [open ? -wide : wide, deep], t: pw.t, fy: mw.fy, push: level, fc: set.fc, fix: rec.joints ? 'joints.wallT' : null });
+    });
   }
   function capped(c, j) {
     const p = profileOf(c.part.profileName), w = G.welds.find((q) => q.where === 'post to cap plate' && q.between.includes(c.key)); if (w && p) endWeld(c.name, c, 1, p, w, 'postTop', 'hold.post');
@@ -124,7 +135,7 @@ export function checkJoints(cx) {
     const conc = what === 'edge' || /^foot/.test(what) || j.to === 'edge' || j.to === 'floor' || j.to === 'conc' || (what === 'plate' && !parts.has(j.to) && !String(j.to).startsWith('@'));
     const FM = conc ? K : J, own = room ? sol.reactions.find((q) => q.hold.key === room.key) : null;
     if (conc) {
-      anchors(c.name, { bolts: n, d }, own, /^foot/.test(what) ? 'down' : 'side'); const w = G.welds.find((q) => q.between.includes(j.key)); FM.look(c.name, (Q) => { if (w) Q.add('weld', 'endFix', weldLine({ length: w.length, w: w.size, fexx: set.fexx }), r.V); Q.open('bend', what === 'foot-angle' ? 'footAngle' : 'footPlate', '', 'foot-plate'); }); return;
+      anchors(c.name, { bolts: n, d }, own, /^foot/.test(what) ? 'down' : 'side', fl, j.dir); const w = G.welds.find((q) => q.between.includes(j.key)); FM.look(c.name, (Q) => { if (w) Q.add('weld', 'endFix', weldLine({ length: w.length, w: w.size, fexx: set.fexx }), r.V); Q.open('bend', what === 'foot-angle' ? 'footAngle' : 'footPlate', '', 'foot-plate'); }); return;
     }
     FM.look(c.name, (Q) => {
       const bs = boltStress('A325', { d, thread: 'N' }); if (!bs.ok || !mf || !n) return void Q.open('bolt', 'end', 'J3-1', 'bolt', { d });

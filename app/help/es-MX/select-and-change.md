@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 1b1872f6
+from: 4b9c02b6
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -79,10 +79,10 @@ Seleccione miembros y zapatas (también sirve uno solo) y luego use **Desplazar,
 - **Desplazar:** escriba x, y y z en milímetros y elija {{ui:Desplazar}}. O elija {{ui:Precisar dos puntos}} (o presione {{key:M}}): haga clic en el punto de origen y luego en el de destino, o [escríbalo](topic:work-planes). Un contorno discontinuo sigue al puntero.
 - **Girar en planta:** escriba el ángulo (en sentido antihorario, visto desde arriba) y elija alrededor de qué girar: el centro de la selección o una intersección de rejilla. Las columnas giran con el marco.
 - **Girar alrededor de una línea (levantar, abatir):** para girar acero alrededor de una línea que no es vertical. Escriba el ángulo y elija la línea: a lo largo de x o de y por el centro de la selección en su nivel más bajo, o {{ui:Por dos puntos}} que usted escribe en milímetros. El ángulo sigue la regla de la mano derecha alrededor de la línea (del primer punto al segundo; a lo largo de +x o +y). Un marco dibujado de pie se puede acostar con 90 o -90, y una armadura dibujada acostada se puede levantar. Las secciones giran con sus miembros. Las zapatas y escaleras no pueden inclinarse: se quedan donde están y la barra de estado dice cuántas. Las conexiones siguen a sus miembros, pero la mayoría necesita una columna vertical o una viga a nivel: [Problemas](topic:troubleshooting) dice cuáles ya no ajustan.
-- **Simetría:** elija una línea de rejilla. La imagen reflejada es el mismo perfil volteado al otro lado: un perfil I conserva sus patines, un canal se orienta hacia el otro lado (su parte superior e inferior se intercambian), y los agujeros y recortes van con la pieza.
+- **Simetría:** elija una línea de rejilla, un [plano de trabajo](topic:work-planes) con nombre, un nivel, o {{ui:Un plano por tres puntos}} que usted escribe. En un plano que no es vertical solo el acero se refleja; las zapatas y escaleras se quedan donde están, y la barra de estado dice cuántas. La imagen reflejada es el mismo perfil volteado al otro lado: un perfil I conserva sus patines, un canal se orienta hacia el otro lado (su parte superior e inferior se intercambian), y los agujeros y recortes van con la pieza.
 - Marque **Conservar el original (crear una copia)** para dejar la selección donde está y desplazar, girar o aplicar simetría a una copia. Sus conexiones la acompañan cuando {{ui:Copiar placas de extremo y placas base con sus miembros}} esté activado en [configuración de DetailCraft](topic:settings).
 
-Girar en planta gira alrededor de una línea vertical, y la simetría se aplica en un plano vertical; así, los niveles siguen nivelados y las zapatas siguen verticales.
+Girar en planta gira alrededor de una línea vertical, y la simetría respecto a una línea de rejilla se aplica en un plano vertical; así, los niveles siguen nivelados y las zapatas siguen verticales.
 
 ## Hacer una matriz de la selección
 
@@ -92,6 +92,8 @@ Girar en planta gira alrededor de una línea vertical, y la simetría se aplica 
 2. Elija cómo se distribuyen:
    - **En línea:** escriba el paso en x, y y z en milímetros. Cada copia queda un paso más allá de la anterior, así que 4 copias a un paso de 6000 en y llenan las cuatro crujías siguientes.
    - **Girando en planta:** escriba el ángulo entre copias y elija alrededor de qué giran: el centro de la selección o una intersección de rejilla. Todas las copias juntas deben girar menos de una vuelta completa; 3 copias a 90° hacen cuatro en anillo con el original.
+   - **En dos direcciones:** escriba el paso de la primera fila, {{ui:Filas más}} y el paso de fila a fila. 2 copias y 1 fila más hacen un campo de 3 por 2 con el original.
+   - **A lo largo de un miembro:** escriba la separación, o 0 para repartirlas parejo hasta su extremo, y marque {{ui:Girar en planta con él}} para girar cada copia como gira el miembro. Elija {{ui:Hacer copias}} y haga clic en el miembro que se va a seguir, recto o rolado. Las copias quedan a plomo.
 3. Elija {{ui:Hacer copias}}.
 
 Las copias quedan seleccionadas, y {{key:Ctrl}}+{{key:Z}} las quita todas en un solo paso. Sus conexiones las acompañan cuando {{ui:Copiar placas de extremo y placas base con sus miembros}} está activado en [configuración de DetailCraft](topic:settings), y las copias de las mismas piezas reciben las mismas marcas.
@@ -111,7 +113,7 @@ Un extremo de cada miembro seleccionado se mueve a lo largo de la línea del pro
 
 Para agregar una placa de extremo, una placa de cortante u otra conexión en ese extremo, recorte hasta la línea de centro, no hasta la cara. La conexión busca la línea del otro miembro, y ella misma corta la viga en la cara.
 
-Los agujeros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una conexión no se mueve: elimine primero la conexión y agréguela de nuevo después. Una placa base sigue el pie de su columna. Un despatín o un corte de extremo va con el extremo en que está.
+Los agujeros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Para un extremo con una conexión, elija en {{ui:Una conexión en ese extremo}}: {{ui:Detenerse y avisarme}} (como viene), {{ui:Conservarla, si todavía queda bien}} o {{ui:Quitarla}}. Una conexión se conserva solo donde todavía se puede construir después de recortar; si no, nada cambia y la barra de estado dice por qué. Una placa base sigue el pie de su columna. Un despatín o un corte de extremo va con el extremo en que está.
 
 ### Dividir
 
@@ -131,7 +133,7 @@ Seleccione miembros que estén uno a continuación del otro en una misma línea,
 
 ### Cuando algo no se puede hacer
 
-Con varios miembros seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los miembros bloqueados, doblados y armados y las placas con contorno propio no se recortan, dividen ni unen. Un miembro rolado sí, a lo largo de su propia línea, cuando tiene varios tramos o es una hélice o sus extremos siguen la curva; el que se roló solo por su flecha no, hasta que marque {{ui:Los extremos, agujeros y conexiones siguen la curva}} en {{ui:Curva…}}. Las piezas roladas se unen donde una sigue suavemente a la otra, y dos hélices cuando son partes de una sola. Cada comando es un solo paso de deshacer. Para un patrón de agujeros en muchos miembros, vea [Agregar agujeros y despatines](topic:holes-and-copes#add-an-array-of-holes).
+Con varios miembros seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los miembros bloqueados y las placas formadas no se recortan, dividen ni unen. Las vigas de canto variable y las placas dobladas sí, a escuadra de su línea, y no se cortan por un doblez. Una placa con contorno propio se corta por la línea, a cualquier ángulo; se puede acortar pero no alargar, y dos de esas placas se unen donde comparten un borde recto entero. Un miembro rolado sí, a lo largo de su propia línea, cuando tiene varios tramos o es una hélice o sus extremos siguen la curva; el que se roló solo por su flecha no, hasta que marque {{ui:Los extremos, agujeros y conexiones siguen la curva}} en {{ui:Curva…}}. Las piezas roladas se unen donde una sigue suavemente a la otra, y dos hélices cuando son partes de una sola. Cada comando es un solo paso de deshacer. Para un patrón de agujeros en muchos miembros, vea [Agregar agujeros y despatines](topic:holes-and-copes#add-an-array-of-holes).
 
 ## Bloquear piezas y ensambles
 

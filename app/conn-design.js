@@ -1,15 +1,17 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * conn-design.js — what a person gives for the strength check of a connection (`c.design`), read as strictly as a file. No DOM, no import.
+ * conn-design.js — what a person gives for the strength check of a connection (`c.design`), read as strictly as a file. No DOM.
  *
  *   { method: 'LRFD'|'ASD', cases: [{ name, V, N, M, H, Mz, T, braces: { <brace id>: N }, src }], thread: 'N'|'X', slip: { class: 'A'|'B', ns }, fexx, deform, weldMethod: 'elastic'|'ic', boltMethod: 'ic'|'elastic', fc, a2, pr,
- *     seis: { frame: 'smf'|'imf', lc, vg, lb, slab } }
+ *     seis: { frame: 'smf'|'imf', lc, vg, lb, slab }, anc: { … } the concrete round its anchors (anchor/rec.js) }
  *
  * Every field may be missing: the check then says what it takes. Forces in kN and kN·m, N under 0 in compression; fexx and fc (the concrete under a base plate) in MPa, a2 (the
  * concrete's area that spreads the load, AISC 360-22 J8) in mm²; pr, the greatest axial force in the column at a moment connection, in kN. src { h, m }: a case taken from a solved
  * frame says which frame (aisc/stale.js) and which method's combinations; a typed one has none. A connection
  * without any of them has no `design`, and a model without any is written as before.
  */
+import { cleanAnc, ancTemplate } from './anchor/rec.js';
+
 const MAX_CASES = 50, MOST = 1e6;
 const text = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 const num = (v) => { const n = v === null || v === '' || typeof v === 'object' ? NaN : Number(v); return Number.isFinite(n) && Math.abs(n) <= MOST ? n + 0 : null; };
@@ -39,6 +41,7 @@ export function cleanDesign(raw) {
   if (a2 > 0 && a2 <= 1e9) out.a2 = a2;
   const pr = num(raw.pr); if (pr !== null && pr >= 0) out.pr = pr;
   const seis = cleanSeis(raw.seis); if (seis) out.seis = seis;
+  const anc = cleanAnc(raw.anc); if (anc) out.anc = anc;
   return Object.keys(out).length ? out : null;
 }
 /** What the check of a prequalified moment connection asks (aisc/seismic.js): the frame, the clear span and the greatest space between lateral braces (mm), the shear of the loads between the hinges (kN), is there a slab with studs. */
@@ -51,4 +54,4 @@ function cleanSeis(raw) {
   return Object.keys(out).length ? out : null;
 }
 /** What a template keeps of it: how it is checked, not the forces of one joint. */
-export function designTemplate(design) { const { cases, seis, ...rest } = design, frame = seis?.frame ? { seis: { frame: seis.frame } } : {}, out = { ...rest, ...frame }; return Object.keys(out).length ? out : null; }
+export function designTemplate(design) { const { cases, seis, anc, ...rest } = design, frame = seis?.frame ? { seis: { frame: seis.frame } } : {}, out = { ...rest, ...frame, ...(anc ? { anc: ancTemplate(anc) } : {}) }; return Object.keys(out).length ? out : null; }

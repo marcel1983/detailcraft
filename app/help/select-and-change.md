@@ -87,10 +87,10 @@ Select members and footings (a single one works too), then use **Move, rotate, m
 - **Move:** type x, y and z in millimeters and choose {{ui:Move}}. Or choose {{ui:Pick two points}} (or press {{key:M}}): click the point to move from, then the one to move to, or [type it](topic:work-planes). A dashed outline follows the pointer.
 - **Rotate in plan:** type the angle (counter-clockwise, seen from above) and choose what to turn about: the selection's middle, or a grid intersection. Columns turn with the frame.
 - **Rotate about a line (tip up, lay down):** to turn steel about a line that is not vertical. Type the angle and choose the line: along x or along y through the selection's middle at its lowest level, or {{ui:Through two points}} that you type in millimeters. The angle follows the right-hand rule about the line (from the first point to the second; along +x or +y). A frame drawn standing can be laid flat with 90 or -90, and a truss drawn flat can be stood up. Sections turn with their members. Footings and stairs cannot lean, so they stay where they are and the status bar says how many. Connections follow their members, but most need a vertical column or a level beam: [Problems](topic:troubleshooting) says which no longer fit.
-- **Mirror:** choose a grid line. The mirror image is the same profile turned the other way: an I-shape keeps its flanges, a channel faces the other way (its top and bottom swap), and holes and copes go with the part.
+- **Mirror:** choose a grid line, a [work plane](topic:work-planes) that has a name, a level, or {{ui:A plane through three points}} that you type. In a plane that is not upright only steel is mirrored; footings and stairs stay where they are, and the status bar says how many. The mirror image is the same profile turned the other way: an I-shape keeps its flanges, a channel faces the other way (its top and bottom swap), and holes and copes go with the part.
 - Tick **Keep the original (make a copy)** to leave the selection where it is and move, rotate or mirror a copy. Its connections come along when {{ui:Copy end plates and base plates with their members}} is on in [DetailCraft settings](topic:settings).
 
-Rotating in plan turns about a vertical line and mirroring is in a vertical plane, so levels stay level and footings stay upright.
+Rotating in plan turns about a vertical line, and a grid line's mirror is upright, so levels stay level and footings stay upright.
 
 ## Array a selection
 
@@ -100,6 +100,8 @@ Rotating in plan turns about a vertical line and mirroring is in a vertical plan
 2. Choose how they are spread:
    - **In a line:** type the step in x, y and z in millimeters. Each copy is one step on from the one before, so 4 copies at a step of 6000 in y fill the next four bays.
    - **Turning in plan:** type the angle between copies and choose what they turn about: the selection's middle or a grid intersection. All the copies together must turn less than a full circle; 3 copies at 90° make four in a ring with the original.
+   - **In two directions:** type the step of the first row, {{ui:More rows}} and the step from row to row. 2 copies and 1 more row make a field of 3 by 2 with the original.
+   - **Along a member:** type the spacing, or 0 to spread them evenly to its end, and tick {{ui:Turn in plan with it}} to turn each copy as the member turns. Choose {{ui:Make copies}} and click the member to follow, straight or rolled. Copies stay upright.
 3. Choose {{ui:Make copies}}.
 
 The copies are selected afterwards, and {{key:Ctrl}}+{{key:Z}} takes them all back in one step. Their connections come along when {{ui:Copy end plates and base plates with their members}} is on in [DetailCraft settings](topic:settings), and copies of the same parts get the same part marks.
@@ -119,7 +121,7 @@ One end of each selected member moves along the member's own line to where it me
 
 To add an end plate, a shear tab or another connection at that end, trim to the centerline, not to the face. The connection looks for the other member's line, and cuts the beam to the face itself.
 
-Holes and loads on steel that is cut off go with it, and the status bar counts them. An end with a connection on it does not move: delete the connection first and add it again after. A base plate follows the foot of its column. A cope or an end cut goes with the end it is on.
+Holes and loads on steel that is cut off go with it, and the status bar counts them. For an end with a connection on it, choose under {{ui:A connection on that end}}: {{ui:Stop and tell me}} (as it starts), {{ui:Keep it, if it still fits}}, or {{ui:Take it off}}. A connection is kept only where it can still be built after the trim; if not, nothing changes and the status bar says why. A base plate follows the foot of its column. A cope or an end cut goes with the end it is on.
 
 ### Split
 
@@ -139,7 +141,7 @@ Select members that lie end to end in one line, at most 50 mm apart, with the sa
 
 ### When something cannot be done
 
-With several members selected, those that cannot be changed are left as they are, and the status bar gives the reason. Locked, bent and built-up members and plates with their own outline are not trimmed, split or joined. A rolled member is, along its own line, when it has several runs or a helix or its ends follow the curve; one rolled only by its rise is not, until you tick {{ui:Ends, holes and connections follow the curve}} in {{ui:Curve…}}. Rolled pieces join where one goes on smoothly from the other, and two helices when they are parts of one. Each command is one undo step. For a pattern of holes on many members, see [Add holes and copes](topic:holes-and-copes#add-an-array-of-holes).
+With several members selected, those that cannot be changed are left as they are, and the status bar gives the reason. Locked members and formed plates are not trimmed, split or joined. Tapered beams and bent plates are, square to their line, and a bend that the cut would run through stops it. A plate with its own outline is cut along the line, at any angle; it can be cut back but not made longer, and two such plates join where they share one whole straight edge. A rolled member is, along its own line, when it has several runs or a helix or its ends follow the curve; one rolled only by its rise is not, until you tick {{ui:Ends, holes and connections follow the curve}} in {{ui:Curve…}}. Rolled pieces join where one goes on smoothly from the other, and two helices when they are parts of one. Each command is one undo step. For a pattern of holes on many members, see [Add holes and copes](topic:holes-and-copes#add-an-array-of-holes).
 
 ## Lock parts and assemblies
 

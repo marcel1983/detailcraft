@@ -2,7 +2,7 @@
 title: Comprobar la resistencia de una escalera
 summary: Calcule las cargas, fuerzas y resistencia de una escalera de acero con sus descansillos según AISC 360-22 y la Guía de Diseño 34 del AISC, vea qué no alcanza, use tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: resistencia de escalera, comprobación de escalera, cálculo de escalera, zanca, flecha del peldaño, viga de descansillo, carga en barandilla, pasamanos, vibración, sobrecarga, LRFD, ASD, AISC 360, Guía de Diseño 34, ASCE 7, viento, sismo, informe, ingeniero
-from: 5aee2659
+from: 346b46ec
 ---
 
 Una [escalera con giros, descansillos y niveles](topic:steel-stair#stairs-with-turns-landings-and-storeys) se puede comprobar con las cargas que usted da. DetailCraft forma un pórtico con sus zancas, descansillos, postes, tensores, ménsulas y riostras, con los apoyos propios de la escalera, y comprueba cada pieza y unión.
@@ -36,7 +36,7 @@ Cuando algo pasa de 1, pulse {{ui:Proponer tamaños mayores}}. La ventana enumer
 
 ## Lo que dice sin comprobar
 
-- El hormigón alrededor de los anclajes, según ACI 318 capítulo 17.
+- El hormigón alrededor de los anclajes, según ACI 318 capítulo 17, mientras no se dé: abra {{ui:Anclajes en el hormigón}}, pulse el botón de cada lugar (piso, muro, bajo una losa, barandilla) y dé el espesor y los bordes. Véase [Comprobar los anclajes en el hormigón](topic:anchors-in-concrete).
 - Las bandejas delgadas (acero conformado en frío) y el hormigón que las llena. El hormigón cuenta solo como peso.
 - Una chapa plana de peldaño que sale del soporte de una sola zanca central.
 - Rejilla, vidrio, cables y otros productos comprados: use las tablas del fabricante.
@@ -44,7 +44,7 @@ Cuando algo pasa de 1, pulse {{ui:Proponer tamaños mayores}}. La ventana enumer
 - El tiro de los cables en los postes de los extremos, y el alma de un perfil U bajo un poste que está donde se unen dos piezas.
 - El efecto de palanca en tornillos y el bloque de cortante de las placas, y la flexión de tapas, arandelas, placas de muro y ángulos del pie.
 - El quiebre de una zanca de tubo, y el giro que un poste de barandilla le da a la zanca.
-- Las fuerzas de sismo mayores para anclajes y para soldaduras al edificio.
+- Las fuerzas de sismo mayores para soldaduras al edificio, y para anclajes si no se elige un camino de ACI 318 17.10.
 - Toda unión que la escalera aún no tiene, y una escalera sin barandilla.
 
 No se incluyen nieve, lluvia ni cargas de otras partes del edificio. Tampoco la resistencia del edificio bajo la escalera: el informe enumera las fuerzas que la escalera le pasa.

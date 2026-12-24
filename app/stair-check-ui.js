@@ -3,7 +3,7 @@
  * stair-check-ui.js — the window of a stair's strength check (stair-check/): what the user says of loads and limits, the answer with its sketch and rows, larger sizes for what fails, and the
  * report as PDF and CSV. A calculation aid: it says that an engineer has to review it. Nothing is stored by looking: a value the user changes, or the sizes taken, go to `save`.
  *
- *   mountStairCheck({ ST, print, field, numIn, selectIn, root, restoreFocus, download, safeName, profileOf, renderProps })
+ *   mountStairCheck({ ST, print, field, numIn, textIn, selectIn, root, restoreFocus, download, safeName, profileOf, renderProps })
  *     → { openCheck({ rec, name, save(rec) → false when it was not taken }), stateText(rec) → what the last check of this very stair said, or null }
  */
 import { t as tr } from './i18n.js';
@@ -19,6 +19,8 @@ import { propose } from './stair-check/propose.js';
 import { sketchOf } from './stair-check/sketch.js';
 import { unitSet, refText, needText, availText, ratioText, inputsText } from './aisc/report.js';
 import * as R from './stair-check/report.js';
+import { ancFields, ancPicture } from './aisc-anchor-ui.js';
+import { SITES } from './anchor/rec.js';
 
 const RANGE = new Map(CHECK_FIELDS.map(([k, a, b]) => [k, [a, b]])), NEXT = () => new Promise((done) => { setTimeout(done, 0); });
 /** The form: [group, open, [[path, kind of figure | 'mm' | 'pick' | 'tick']]]. */
@@ -33,7 +35,7 @@ const FORM = [
 const at = (o, p) => p.split('.').reduce((q, k) => q?.[k], o);
 const withAt = (o, p, v) => { const [k, ...rest] = p.split('.'); return { ...o, [k]: rest.length ? withAt(o[k] || {}, rest.join('.'), v) : v }; };
 
-export function mountStairCheck({ ST, print, field, numIn, selectIn, root, restoreFocus, download, safeName, profileOf, renderProps }) {
+export function mountStairCheck({ ST, print, field, numIn, textIn, selectIn, root, restoreFocus, download, safeName, profileOf, renderProps }) {
   const svg = (tag, a = {}) => { const q = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(a)) q.setAttribute(k, String(v)); return q; };
   const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, tr(key)), li = (cls, text) => el('li', { className: cls }, text);
   const names = (w) => { const f = CATALOG.get(String(w).toUpperCase())?.family, own = ST.model.state.profiles.some((p) => p.name === w); return own || !f ? [] : [...CATALOG.values()].filter((p) => p.family === f && !isLegacyName(p.name)).map((p) => p.name); };
@@ -64,7 +66,16 @@ export function mountStairCheck({ ST, print, field, numIn, selectIn, root, resto
         if (!opt || set[g]) for (const [path, kind] of list) { const i = input(path, kind), u = kind === 'pick' || kind === 'tick' || kind === '' ? '' : kind === 'mm' ? '' : R.qUnit(kind, us); i.dataset.sccField = path; p.append(...field(tr('stair.chk.f.' + path) + (u ? ` (${u})` : ''), i)); }
         const odd = g !== 'load' ? '' : useOf(rec.rule) === 'work' && ['public', 'home'].includes(set.use) ? 'work' : useOf(rec.rule) !== 'work' && set.use === 'work' ? 'other' : '';
         d.append(p, ...(odd ? [el('p', { className: 'dc-note is-warn', dataset: { sccOdd: odd } }, tr('stair.chk.odd.' + odd))] : []), el('p', { className: 'dc-note' }, tr('stair.chk.hint.' + g))); d.addEventListener('toggle', () => folds.set(g, d.open)); return d;
-      })); if (key) form.querySelector(`[data-scc-field="${key}"]`)?.focus();
+      }), concrete()); if (key) form.querySelector(`[data-scc-field="${key}"]`)?.focus();
+    }
+    /** The concrete round the anchors, for each kind of place: started with a tick. */
+    function concrete() {
+      const d = el('details', { className: 'dc-fold', open: folds.get('anc') ?? !!set.anc, dataset: { sccGroup: 'anc' } }, el('summary', {}, tr('anc.title')), el('p', { className: 'dc-note' }, tr('stair.chk.hint.anc'))); d.addEventListener('toggle', () => folds.set('anc', d.open));
+      for (const k of SITES) {
+        const put = (v) => { const { anc, ...r } = set, a = { ...(anc || {}) }; if (v) a[k] = v; else delete a[k]; folds.set('anc', true); take(Object.keys(a).length ? { ...r, anc: a } : r); fill(); };
+        d.append(set.anc?.[k] ? ancFields({ anc: set.anc[k], put, field, numIn, textIn, selectIn, set: us, t: tr, base: false, site: k }) : el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { sccSite: k }, onclick: () => put({}) }, tr('anc.site.add', { place: tr('anc.site.' + k) }))));
+      }
+      return d;
     }
     const soon = () => { clearTimeout(timer); ask.replaceChildren(); dlg.setAttribute('aria-busy', 'true'); for (const b of [bPdf, bCsv, bFix]) b.disabled = true; timer = setTimeout(run, 150); };
     function run() {
@@ -76,9 +87,9 @@ export function mountStairCheck({ ST, print, field, numIn, selectIn, root, resto
       const ok = !!res?.ok; bPdf.disabled = bCsv.disabled = !ok; bFix.disabled = !ok || !res.summary.over;
       if (!ok) { out.replaceChildren(el('p', { className: 'dc-note dc-joint-verdict is-fail', dataset: { sccVerdict: 'none' } }, R.failText(res.why, tr))); return; }
       const s = res.summary, hot = s.over ? 'fail' : s.status;
-      out.replaceChildren(el('p', { className: 'dc-note dc-joint-verdict ' + (hot === 'ok' ? 'is-pass' : hot === 'fail' ? 'is-hard is-fail' : 'is-open'), dataset: { sccVerdict: hot } }, R.verdict(res, tr)), picture(), families(), openList(), fold('loads', kv(R.loadRows(rec, res, tr, us))), fold('react', reactions()), fold('assume', el('ul', { className: 'dc-msgs' }, ...res.assume.map((k) => li('', tr('stair.chk.as.' + k))))), fold('confirm', el('ul', { className: 'dc-msgs' }, ...res.confirm.map((k) => li('', tr('stair.chk.cf.' + k)))), true));
+      out.replaceChildren(el('p', { className: 'dc-note dc-joint-verdict ' + (hot === 'ok' ? 'is-pass' : hot === 'fail' ? 'is-hard is-fail' : 'is-open'), dataset: { sccVerdict: hot } }, R.verdict(res, tr)), picture(), ...SITES.map((k) => { const p = res.anchors?.[k] && ancPicture(res.anchors[k], { t: tr, set: us }); return p ? fold('anc-' + k, p) : ''; }), families(), openList(), fold('loads', kv(R.loadRows(rec, res, tr, us))), fold('react', reactions()), fold('assume', el('ul', { className: 'dc-msgs' }, ...res.assume.map((k) => li('', tr('stair.chk.as.' + k))))), fold('confirm', el('ul', { className: 'dc-msgs' }, ...res.confirm.map((k) => li('', tr('stair.chk.cf.' + k)))), true));
     }
-    const fold = (k, node, open = false) => { const d = el('details', { className: 'dc-fold', open: folds.get('o-' + k) ?? open, dataset: { sccFold: k } }, el('summary', {}, tr('stair.chk.o.' + k)), node); d.addEventListener('toggle', () => folds.set('o-' + k, d.open)); return d; };
+    const fold = (k, node, open = false) => { const d = el('details', { className: 'dc-fold', open: folds.get('o-' + k) ?? open, dataset: { sccFold: k } }, el('summary', {}, k.startsWith('anc-') ? tr('anc.pic') + ': ' + tr('anc.site.' + k.slice(4)) : tr('stair.chk.o.' + k)), node); d.addEventListener('toggle', () => folds.set('o-' + k, d.open)); return d; };
     const kv = (rows) => { const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v)); return dl; };
     function picture() {
       const k = sketchOf(res, (w) => R.shortWho(w, tr)), pad = Math.max(k.w, k.h) * 0.06, size = Math.max(k.w, k.h * 1.6) / 46, fig = svg('svg', { class: 'dc-plant-svg dc-scc-svg', role: 'img', 'aria-label': tr('stair.chk.rep.sketch'), viewBox: [-pad, -pad, k.w + 2 * pad, k.h + 2 * pad].map((v) => Math.round(v)).join(' ') }), Y = (y) => Math.round(k.h - y);
@@ -105,7 +116,7 @@ export function mountStairCheck({ ST, print, field, numIn, selectIn, root, resto
       try {
         const P = await propose(base, { profileOf, build, names, tick: NEXT }); if (!dlg.isConnected || rec !== from) return;
         const text = (v) => (typeof v === 'number' ? v + ' mm' : v), label = (c) => { const g = c.path.split('.')[0], k = g === 'rail' ? 'stair.rl.f.' + c.path.slice(5) : 'stair.sc.f.' + c.path, w = tr(k); return `${tr('stair.chk.prop.g.' + g)}, ${w === k ? c.path : w.replace(/ \(.*\)$/, '')}${c.land ? ` (${c.land})` : ''}`; };
-        const rows = P.changes.map((c) => li('', tr('stair.chk.prop.row', { what: label(c), from: text(c.from), to: text(c.to), why: `${tr('stair.chk.fam.' + c.family)}, ${tr('stair.chk.ls.' + c.id)}` }))), left = P.left.map((r) => li('is-hard', `${R.whatText(r, tr)} (${R.whoText(r.who, tr)}): ${ratioText(r.ratio)}`)), probs = P.problems.map(sayProblem).map((p) => li(p.hard ? 'is-hard' : 'is-warn', tr(p.text, p.fills)));
+        const rows = P.changes.map((c) => li('', tr('stair.chk.prop.row', { what: label(c), from: text(c.from), to: text(c.to), why: `${tr('stair.chk.fam.' + c.family)}, ${R.lsText(c, tr)}` }))), left = P.left.map((r) => li('is-hard', `${R.whatText(r, tr)} (${R.whoText(r.who, tr)}): ${ratioText(r.ratio)}`)), probs = P.problems.map(sayProblem).map((p) => li(p.hard ? 'is-hard' : 'is-warn', tr(p.text, p.fills)));
         const kg = tr('stair.chk.prop.kg', { a: Math.round(P.kg[0]), b: Math.round(P.kg[1]) }), acts = [];
         if (rows.length) acts.push(btn('stair.chk.prop.take', { sccTake: '' }, () => { if (save(P.rec, { sizes: true }) === false) return; rec = P.rec; set = P.rec.check; ask.replaceChildren(); fill(); run(); print(tr('stair.chk.prop.done', { n: P.changes.length })); }, 'btn-plot')); acts.push(btn('gen.ask.cancel', { sccLeave: '' }, () => { ask.replaceChildren(); draw(); }));
         ask.replaceChildren(el('div', { className: 'dc-block dc-gen-ask', role: 'group', 'aria-label': tr('stair.chk.prop.title') }, el('p', { className: 'dc-sub' }, tr(rows.length ? 'stair.chk.prop.title' : 'stair.chk.prop.none')), ...(rows.length ? [el('ul', { className: 'dc-msgs', dataset: { sccChanges: String(rows.length) } }, ...rows), el('p', { className: 'dc-note' }, kg)] : []),

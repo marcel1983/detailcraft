@@ -37,7 +37,7 @@ When something is over 1, press {{ui:Propose larger sizes}}. The window lists ea
 
 ## What reads not checked
 
-- The concrete round the anchors, by ACI 318 chapter 17.
+- The concrete round the anchors, by ACI 318 chapter 17, until you give it: open {{ui:Anchors in the concrete}}, press the button of each place (floor, wall, under a slab, railing) and give the thickness and the edges. See [Check the anchors in the concrete](topic:anchors-in-concrete).
 - Thin pans (cold-formed steel), and the concrete that fills them. The concrete counts as weight only.
 - A flat tread plate that reaches out past the bearer of a single middle stringer.
 - Grating, glass, cables and other bought products: use the maker's tables.
@@ -45,7 +45,7 @@ When something is over 1, press {{ui:Propose larger sizes}}. The window lists ea
 - The pull of cables on the end posts, and the web of a channel under a post that stands where two members meet.
 - Prying of bolts and block shear of tabs, and the bending of cap plates, washers, wall plates and angles at the foot.
 - The bend of a tube stringer, and the twist that a railing post gives to a stringer.
-- The larger earthquake forces for anchors and for welds to the building.
+- The larger earthquake forces for welds to the building, and for anchors unless you choose a way of ACI 318 17.10.
 - Any joint the stair does not have yet, and a stair without a railing.
 
 Snow, rain and loads from other parts of the building are not included. Neither is the strength of the building under the stair: the report lists the forces the stair puts on it.

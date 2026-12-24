@@ -2,7 +2,7 @@
 title: Comprobaciones de constructibilidad
 summary: Problemas de lo que un detallista detecta a simple vista: un tornillo al que una llave no llega, tornillos demasiado juntos para la llave de vaso, soldaduras en ángulo fuera de sus límites de tamaño, soldaduras a las que un soplete no llega y tubos que retienen agua.
 keywords: constructibilidad, llave, llave de vaso, acceso a tornillos, apriete, tamaño de soldadura, soldadura en ángulo, soldadura mínima, soldadura máxima, agua, orificio de ventilación, orificio de drenaje, galvanizado, sección hueca, problemas
-from: 256b04b7
+from: 6218b103
 ---
 
 DetailCraft busca cinco tipos de problema que ninguna comprobación de resistencia encuentra, y los enumera en el panel {{ui:Problemas}}. Son avisos y notas que revisar, no errores: el modelo se construye igualmente.
@@ -28,7 +28,7 @@ Con AISC 360-22, cada agujero con tornillo se mide en la pieza terminada, despu�
 | Tornillos a 2 2/3 diámetros o más entre centros, y un diámetro de acero entre dos agujeros o ranuras; menos de 3 diámetros es una nota, porque se prefieren 3 | J3.4 |
 | Del centro de un agujero a cualquier borde: tabla J3.4 para tornillos en pulgadas, tabla J3.4M para métricos; más para un agujero agrandado o una ranura que va hacia el borde (tablas J3.5 y J3.5M) | J3.5 |
 | A menos de un diámetro de un borde: se dice aparte, porque requiere la aprobación del proyectista responsable | J3.5, nota de la tabla |
-| El tornillo más cercano a un borde, a no más de 12 veces el espesor, 6 pulg. (150 mm) como máximo; los tornillos de una fila entre chapas, a no más de 24 veces la más delgada, 12 pulg. (300 mm) como máximo. Para chapas, ángulos, alas y el alma de una T | J3.6 |
+| El tornillo más cercano a un borde, a no más de 12 veces el espesor, 6 pulg. (150 mm) como máximo; los tornillos de una fila entre chapas, a no más de 24 veces la más delgada, 12 pulg. (300 mm) como máximo. Para chapas, ángulos, alas y el alma de una T; los forros y calces no cuentan | J3.6 |
 
 Cada línea de {{ui:Problemas}} da la pieza, la distancia encontrada, el límite y su sección; de cada pieza, el peor lugar. Una medida métrica que no está en la tabla toma la distancia de la siguiente mayor. La separación más corta para acero autopatinable sin pintar no se comprueba, porque el modelo no dice qué va pintado. Son distancias, no resistencia: el aplastamiento y desgarre (J3.11) y el bloque de cortante (J4) son del ingeniero.
 
