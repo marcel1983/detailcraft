@@ -1048,10 +1048,17 @@ async function start(root) {
     print(next.length === 1 ? describeRef(next[0]) : tr('app.sel.many', { n: next.length }));
   }
   const refKey = (r) => r.kind + ':' + r.id;
+  /** The boxes a window is tried on, kept until the next build or until other phases are shown. */
+  let windowItems = null;
+  function itemsNow() {
+    const key = [...hiddenPhases].sort().join();
+    if (windowItems?.built !== ST.built || windowItems.key !== key) windowItems = { built: ST.built, key, list: selectionItems(ST.model.state, ST.built, hiddenPhases) };
+    return windowItems.list;
+  }
   /** A selection window let go in the view: what it takes (winsel.js), added with Shift. */
   function windowPicked(w) {
     if (ST.tool !== 'select' || !ST.view || !ST.built) return;
-    const got = windowSelect(selectionItems(ST.model.state, ST.built, hiddenPhases), (p) => ST.view.project(p), w.path, w.mode, ST.view.cutPlanes());
+    const got = windowSelect(itemsNow(), (p) => ST.view.project(p), w.path, w.mode, ST.view.cutPlanes());
     const kind = w.mode === 'fence' ? 'fence' : w.mode === 'crossing' ? 'crossing' : 'window';
     if (!got.length) { if (!w.add) setSelection([]); print(tr('sel.' + kind + '.none')); return; }
     const next = w.add ? [...selected(), ...got] : got;

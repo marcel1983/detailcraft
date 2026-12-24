@@ -1448,7 +1448,6 @@ function seated(r, n) {
 }
 /** Over this many bolts shown, heads, nuts and washers are left out (plain cylinders, as before): the extra triangles would be felt. */
 export const BOLT_DETAIL_MAX = 25000;
-const BOLT_DETAIL_PX = 1.5;
 const BOLT_NUMS = 15;
 /** A bolt's numbers that place it and its nut (head, axis, diameter, length, grip, projection, leveling nut, washers over slots, true sizes), BOLT_NUMS a bolt: an update sets again only the bolts whose numbers moved (0.11 PERF.36). */
 /** Where a bolt's shank stands, as the matrix of a bar of diameter 1 along +y from 0 to 1. */
