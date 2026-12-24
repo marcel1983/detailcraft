@@ -2,7 +2,7 @@
 title: Colocar piezas en chapas para corte
 summary: Pon las piezas planas del trabajo en tus chapas por su forma verdadera, muévelas a mano, conserva los restos y obtén plano, DXF y lista de corte de cada chapa.
 keywords: anidado de chapas, anidado, chapa, pieza, corte, plasma, oxicorte, láser, chorro de agua, dxf, anchura de corte, entrada de corte, resto, retal, chatarra, existencias, cartela, rigidizador, grabar, marca, lista de corte, sentido de laminación
-from: c0e6ec19
+from: 4703bea6
 ---
 
 La pestaña {{ui:Anidado de chapas}} toma las piezas planas del modelo (chapas, cartelas, rigidizadores, chapas de testa y chapas plegadas ya desarrolladas), las separa por espesor y acero y las coloca en las chapas que tienes o puedes comprar. Ábrela con {{ui:Anidado de chapas…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -69,7 +69,7 @@ Una chapa con piezas que chocan no recibe DXF, y su dibujo dice que no se debe c
 
 ## Cuando una chapa se corta
 
-{{ui:Marcar como cortada…}} guarda la fecha y la persona, saca la chapa de las existencias y mete sus restos. También dice qué conjuntos ya tienen todo su acero cortado y les pone la etapa en [Producción](topic:production). Un conjunto con otro acero, como una viga con sus chapas de testa, solo se lista, salvo que indiques que el otro acero también está cortado. {{ui:No está cortada…}} lo revierte. Si en su lugar usas deshacer, las existencias no cambian hasta que pulses {{ui:Poner al día las existencias}}.
+{{ui:Marcar como cortada…}} guarda la fecha y la persona, saca la chapa de las existencias y mete sus restos. También dice qué conjuntos ya tienen todo su acero cortado y les pone la etapa en [Producción](topic:production). Un conjunto con otro acero, como una viga con sus chapas de testa, solo se lista, salvo que indiques que el otro acero también está cortado. {{ui:No está cortada}} lo revierte. Si en su lugar usas deshacer, las existencias no cambian hasta que pulses {{ui:Poner al día las existencias}}.
 
 ## Cuando el modelo cambia
 

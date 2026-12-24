@@ -2,7 +2,7 @@
 title: Acomodar placas en láminas para corte
 summary: Ponga las placas planas del trabajo en sus láminas por su forma verdadera, muévalas a mano, conserve los retazos y obtenga dibujo, DXF y lista de corte de cada lámina.
 keywords: anidado de placas, anidado, acomodo, lámina, placa, corte, plasma, oxicorte, láser, chorro de agua, dxf, ancho de corte, entrada de corte, retazo, sobrante, chatarra, existencias, cartabón, atiesador, grabar, marca, lista de corte, sentido de laminación
-from: c0e6ec19
+from: 4703bea6
 ---
 
 La pestaña {{ui:Anidado de placas}} toma las placas planas del modelo (placas, cartabones, atiesadores, placas de extremo y placas dobladas ya desplegadas), las separa por espesor y acero y las acomoda en las láminas que usted tiene o puede comprar. Ábrala con {{ui:Anidado de placas…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -69,7 +69,7 @@ Una lámina con placas que chocan no recibe DXF, y su dibujo dice que no se debe
 
 ## Cuando una lámina se corta
 
-{{ui:Marcar como cortada…}} guarda la fecha y la persona, saca la lámina de las existencias y mete sus retazos. También dice qué conjuntos ya tienen todo su acero cortado y les pone la etapa en [Producción](topic:production). Un conjunto con otro acero, como una viga con sus placas de extremo, solo se lista, salvo que indique que el otro acero también está cortado. {{ui:No está cortada…}} lo regresa. Si en su lugar usa deshacer, las existencias no cambian hasta que pulse {{ui:Poner al día las existencias}}.
+{{ui:Marcar como cortada…}} guarda la fecha y la persona, saca la lámina de las existencias y mete sus retazos. También dice qué conjuntos ya tienen todo su acero cortado y les pone la etapa en [Producción](topic:production). Un conjunto con otro acero, como una viga con sus placas de extremo, solo se lista, salvo que indique que el otro acero también está cortado. {{ui:No está cortada}} lo regresa. Si en su lugar usa deshacer, las existencias no cambian hasta que pulse {{ui:Poner al día las existencias}}.
 
 ## Cuando el modelo cambia
 

@@ -70,7 +70,7 @@ A sheet with plates that run into each other gets no DXF, and its drawing says t
 
 ## When a sheet is cut
 
-{{ui:Mark as cut…}} keeps the date and the person, takes the sheet from the plate stock and puts its remnants in. It also tells which assemblies now have all their steel cut, and gives those the stage in [Production](topic:production). An assembly with other steel, such as a beam with its end plates, is only listed, unless you say that the other steel is cut too. {{ui:Not cut after all…}} takes it back. If you undo it instead, the plate stock is not changed until you press {{ui:Bring the stock up to date}}.
+{{ui:Mark as cut…}} keeps the date and the person, takes the sheet from the plate stock and puts its remnants in. It also tells which assemblies now have all their steel cut, and gives those the stage in [Production](topic:production). An assembly with other steel, such as a beam with its end plates, is only listed, unless you say that the other steel is cut too. {{ui:Not cut after all}} takes it back. If you undo it instead, the plate stock is not changed until you press {{ui:Bring the stock up to date}}.
 
 ## When the model changes
 
