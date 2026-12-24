@@ -414,7 +414,7 @@ function drawPart(part0, info) {
     else if (roll.page.plan) rollLines.push(t('roll.on', { sheet: onPage(info.mark || '') })); else rollLines.push(t('roll.small'), ...(info.rollNote ? [info.rollNote] : []));
   }
   const room = SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34, linesOf = (roll1) => [...roll1, ...(part.camber ? [camberNote(part), ...(part.camber.axis === 'u' ? [t('camber.flat')] : [])] : []), ...bendNotes(bendList)].flatMap((q) => wrapped(q, room / 1.05 / (roll ? 1.2 : 1), 2.5)); let formLines = linesOf(rollLines);
-  if (roll?.page.plan && formLines.length * 3.6 > ly - 14) formLines = linesOf([rollLines[0], ...trimNote(part.rolled), ...(part.rolled.helix ? [t('curve.said.confirm')] : []), roll.here ? t('roll.in-table') : rollLines.at(-1)]);   // a small sheet: the rest is with the view as rolled;   // 1.05: bold; those of the rolls are larger
+  if (roll?.page.plan) for (const trims of [trimNote(part.rolled), trimNote(part.rolled).length ? [t('shopdwg.roll.trim.in-table')] : []]) if (formLines.length * 3.6 > ly - 14) formLines = linesOf([rollLines[0], ...trims, ...(part.rolled.helix ? [t('curve.said.confirm')] : []), roll.here ? t('roll.in-table') : rollLines.at(-1)]);   // a small sheet: the rest is with the view as rolled;   // 1.05: bold; those of the rolls are larger
   const pitch = Math.max(3, Math.min(roll ? 5 : 4.5, (ly - (roll ? 13 : 12)) / (formLines.length || 1))), fh = roll && pitch > 4.2 ? 3 : 2.5;
   for (const line of formLines) { ly -= pitch; T(line, 30, ly, fh, { bold: true }); }
 

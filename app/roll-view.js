@@ -239,7 +239,7 @@ function one(S, R, v, i, { n, X, Y, top, left }) {
       if (!seen(r)) return;
       radiusMark(S, kit, part.id + ':R' + (k + 1), M(a.p), paper(mul(r.axis === 'weak' ? a.u : a.v, r.side)), many ? t('roll.run-arc', { i: k + 1, r: L(r.R), a: deg(r.angle) }) : t('roll.arc', { r: L(r.R), a: deg(r.angle) }), { must: true, h: 2.6 });
     });
-    for (const [s, k] of [[D.net[0], 'start'], [D.net[1], 'end']]) { const a = placeAlong(part, s), d = paper(mul(a.x, k === 'end' ? 1 : -1)), p = M(a.p); S.mark('mark', part.id + ':' + k, p, () => S.labelFree(t('roll.' + k), spots([p[0] + d[0] * 1.5, p[1] + d[1] * 1.5], d, 2.4), 2.4, [p])); }
+    for (const [s, k] of [[D.net[0], 'start'], [D.net[1], 'end']]) { const a = placeAlong(part, s), d = paper(mul(a.x, k === 'end' ? 1 : -1)), p = M(a.p); S.mark('mark', part.id + ':' + k, p, () => S.labelFree(t('roll.' + k), [d, [-d[1], d[0]], [d[1], -d[0]]].flatMap((e) => spots([p[0] + e[0] * 1.5, p[1] + e[1] * 1.5], e, 2.4)), 2.4, [p])); }
     marksOf(S, R, i, M);
   });
 }

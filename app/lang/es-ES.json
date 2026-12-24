@@ -14165,6 +14165,7 @@
   "shopdwg.roll.helix-bend": "En la barra: curvar a R = {r}, {axis}, y torcer {twist}° en toda su longitud, {hand}",
   "shopdwg.roll.ends": "De extremo a extremo {chord}, como máximo {rise} fuera de esa línea; cortar a la longitud desarrollada {dev} antes de curvar",
   "shopdwg.roll.trim": "Recortar después de curvar. La barra se dibuja y se corta ahí a escuadra, en su punto más largo; marque cada corte en ella antes de curvarla:",
+  "shopdwg.roll.trim.in-table": "Recortar después de curvar: el ángulo de cada corte y lo que se quita en cada esquina están en la tabla de la vista de la pieza curvada. Marque cada corte en la barra antes de curvarla",
   "nc1.roll.run": "{from}-{to} R{r} {a}D {axis}",
   "nc1.roll.face-out": "CARA {face} FUERA",
   "nc1.roll.face-in": "CARA {face} DENTRO",

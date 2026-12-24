@@ -14263,6 +14263,7 @@
   "shopdwg.roll.helix-bend": "On the bar: bend to R = {r}, {axis}, and twist {twist}° over its whole length, {hand}",
   "shopdwg.roll.ends": "End to end {chord}, at most {rise} off that line; cut to the developed length {dev} before rolling",
   "shopdwg.roll.trim": "Trim after rolling. The bar is drawn and cut square there, at its longest; mark each cut on it before it is rolled:",
+  "shopdwg.roll.trim.in-table": "Trim after rolling: the angle of each cut and what comes off at each corner are in the table of the view as rolled. Mark each cut on the bar before it is rolled",
   "nc1.roll.run": "{from}-{to} R{r} {a}D {axis}",
   "nc1.roll.face-out": "FACE {face} OUT",
   "nc1.roll.face-in": "FACE {face} IN",

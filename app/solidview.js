@@ -306,12 +306,13 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, far = -Infini
     lines.push(...own); cut.push(...ownCut);
     if (s.part) { const size = ([p, q]) => Math.hypot(q[0] - p[0], q[1] - p[1]), top = [...own, ...ownCut].reduce((m, l) => (!m || size(l) > size(m) ? l : m), null); if (top) tips.push({ part: s.part, p: [(top[0][0] + top[1][0]) / 2, (top[0][1] + top[1][1]) / 2] }); }
     if (!s.part || s.plate) continue;
-    const ext = [Math.min(...fs.map((f) => f.x0)), Math.max(...fs.map((f) => f.x1)), Math.min(...fs.map((f) => f.y0)), Math.max(...fs.map((f) => f.y1))];
+    const least = (l, w) => l.reduce((m, v) => Math.min(m, w(v)), Infinity), most = (l, w) => l.reduce((m, v) => Math.max(m, w(v)), -Infinity);   // not spread: a long helix has more faces than a call takes
+    const ext = [least(fs, (f) => f.x0), most(fs, (f) => f.x1), least(fs, (f) => f.y0), most(fs, (f) => f.y1)];
     [0, 1, 2, 3].forEach((i) => {
       if (i % 2 ? ext[i] < win[i] + 1 : ext[i] > win[i] - 1) return;
       const k = i < 2 ? 0 : 1, on = [...own, ...ownCut].flat().filter((p) => Math.abs(p[k] - win[i]) < 0.5).map((p) => p[1 - k]);
       if (on.length < 2) return;
-      const lo = Math.min(...on), hi = Math.max(...on);
+      const lo = least(on, Number), hi = most(on, Number);
       if (hi - lo > 8) breaks.push(k ? [[lo, win[i]], [hi, win[i]]] : [[win[i], lo], [win[i], hi]]);
     });
   }
