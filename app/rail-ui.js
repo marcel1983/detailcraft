@@ -22,7 +22,7 @@ export function railFields(kit, w) {
   const bar = (path, now, take) => { const i = textIn(now, (q) => { const v = q.trim(), p = v && kit.profileOf(v); if (!p || !['PL', 'CHS', 'RHS'].includes(p.kind)) { kit.wrong(path, i, q, tr('stair.rl.bad.bar', { text: q })); return; } bad.delete(path); take(p.name); }, { max: 30 }); return i; };
   function input(p, type, o) {
     const v = at(rail, p);
-    if (type === 'n') return numIn(v, (q) => { bad.delete(F(p)); set(p, q); }, { min: o.min, max: o.max });
+    if (type === 'n') return kit.numOf(F(p), tr('stair.rl.f.' + p), v, (q) => set(p, q), { min: o.min, max: o.max });
     if (type === 'm') return selectIn([[PIPE, PIPE], ...kit.materialOptions().filter(([q]) => q !== PIPE)], v, (q) => set(p, q));
     if (type === 't') return bar(F(p), v, (q) => set(p, q));
     if (type === 's') { const L = kit.sectionOptions(o.kinds, 115); if (o.more?.[0] === '') L.unshift({ group: '', items: [['', tr('stair.rl.c.hand.none').split(':')[0]]] }); else if (o.more) L.unshift({ group: tr('stair.rl.flat'), items: o.more.map((q) => [q, q]) }); if (!L.some((g) => g.items.some(([q]) => q === v))) L.unshift({ group: tr('stair.sc.other'), items: [[v, v]] }); return selectIn(L, v, (q) => set(p, q, p === 'top' ? withAt(rail, 'mat', steelOf(rail, q)) : rail)); }

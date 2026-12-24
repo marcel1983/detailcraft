@@ -7,7 +7,7 @@
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
-import { commitBoxes } from './num-box.js';
+import { commitBoxes, numSaid } from './num-box.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
 import { gridsOf } from './grids.js';
 import { build } from './build.js';
@@ -48,17 +48,17 @@ export function mountRailDlg(kit) {
     dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); restoreFocus(); }); root.append(dlg);
     const fields = el('div', { className: 'dc-plant-fields' }), msgs = el('ul', { className: 'dc-msgs', dataset: { scMsgs: '' }, 'aria-live': 'polite' }), out = el('div', { className: 'dc-plant-out' }), asking = el('div', { dataset: { scAsk: '' } }), fig = svg('svg', { class: 'dc-plant-svg dc-sc-svg', role: 'img', 'aria-label': tr('stair.rl.own.pic') }), plan = svg('svg', { class: 'dc-plant-svg dc-sc-svg', role: 'img', 'aria-label': tr('stair.sc.pic.plan') });
     const btnOk = btn(had ? 'stair.rl.own.apply' : 'stair.rl.own.make', { scApply: '' }, () => commit(), 'btn-plot');
-    const change = (r) => { rec = r; sure = false; fill(); soon(); }, set = (p, v) => { if (rec[p] !== v) change({ ...rec, [p]: v }); }, wrong = (p, i, text, why) => { bad.set(p, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); };
+    const change = (r) => { rec = r; sure = false; fill(); soon(); }, set = (p, v) => { if (rec[p] !== v) change({ ...rec, [p]: v }); }, wrong = (p, i, text, why) => { bad.set(p, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); }, numOf = (k, name, v, put, o = {}) => numSaid(wrong, k, name, v, (q) => { const had = bad.delete(k); put(q); if (had) soon(); }, o);
     const props = (...kids) => { const p = el('div', { className: 'dc-props' }); p.append(...kids); return p; }, named = (i, k) => { i.dataset.scField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } return i; };
     const fold = (key, open, title, ...kids) => { const d = el('details', { className: 'dc-fold', open: opened.get(key) ?? !!open, dataset: { scGroup: key } }, el('summary', {}, title), ...kids); d.addEventListener('toggle', () => opened.set(key, d.open)); return d; };
 
     function lineBlock() {
-      const steel = rec.stand === 'steel', num = (k) => [...field(tr('stair.rl.own.f.' + k), named(numIn(rec[k], (v) => set(k, v)), k))], P = rec.pts, cell = (i, k, c) => { const q = numIn(P[i][k], (v) => { const l = P.map((p) => p.slice()); l[i][k] = v; if (JSON.stringify(l) === JSON.stringify(P)) return; const { on: _o, ...r } = rec; change({ ...(k < 2 ? r : rec), pts: l }); }); q.setAttribute('aria-label', `${tr('stair.rl.own.col.' + c)} ${i + 1}`); q.size = 7; return el('td', {}, named(q, c + i)); };
+      const steel = rec.stand === 'steel', num = (k) => [...field(tr('stair.rl.own.f.' + k), named(numOf(k, tr('stair.rl.own.f.' + k), rec[k], (v) => set(k, v)), k))], P = rec.pts, cell = (i, k, c) => { const q = numOf(c + i, `${tr('stair.rl.own.col.' + c)} ${i + 1}`, P[i][k], (v) => { const l = P.map((p) => p.slice()); l[i][k] = v; if (JSON.stringify(l) === JSON.stringify(P)) return; const { on: _o, ...r } = rec; change({ ...(k < 2 ? r : rec), pts: l }); }); q.setAttribute('aria-label', `${tr('stair.rl.own.col.' + c)} ${i + 1}`); q.size = 7; return el('td', {}, named(q, c + i)); };
       const drop = (i) => { const l = P.slice(); l.splice(i, 1); const { on: _o, rail: { at: _a, ...rail }, ...r } = rec; change({ ...r, rail, pts: l }); }, add = () => { const a = P[P.length - 2], b = P[P.length - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, { on: _o, ...r } = rec; change({ ...r, pts: [...P, [r1(b[0] + (b[0] - a[0]) / L * 3000), r1(b[1] + (b[1] - a[1]) / L * 3000), b[2]]] }); };
       return fold('line', true, tr('stair.rl.own.g.line'), props(
         ...field(tr('stair.rl.own.f.stand'), named(selectIn(['slab', 'steel'].map((k) => [k, tr('stair.rl.own.stand.' + k)]), rec.stand, (v) => { const { on: _o, ...r } = rec; change({ ...r, stand: v, ...(v === 'slab' ? { under: 0 } : {}) }); }), 'stand')),
         ...field(tr('stair.rl.own.f.side'), named(selectIn(['L', 'R'].map((k) => [k, tr('stair.rl.own.side.' + k)]), rec.side, (v) => set('side', v)), 'side')),
-        ...(steel ? field(tr('stair.rl.own.f.under'), named(numIn(rec.under, (v) => change({ ...rec, z: r1(rec.z + v - rec.under), under: v }), { min: 0, max: 1000 }), 'under')) : []), ...num('x'), ...num('y'), ...num('z'), ...num('dir'),
+        ...(steel ? field(tr('stair.rl.own.f.under'), named(numOf('under', tr('stair.rl.own.f.under'), rec.under, (v) => change({ ...rec, z: r1(rec.z + v - rec.under), under: v }), { min: 0, max: 1000 }), 'under')) : []), ...num('x'), ...num('y'), ...num('z'), ...num('dir'),
         ...field(tr('app.f.material'), named(selectIn(materialOptions(), rec.material, (v) => set('material', v)), 'material')),
         ...field(tr('stair.sc.f.rule'), named(selectIn(Object.values(RULES).map((r) => [r.id, r.name]), rec.rule, (v) => { const was = railDefaults(rec.rule), now = railDefaults(v), rail = { ...rec.rail }; for (const k of ['h', 'gap', 'toe']) if (rail[k] === was[k]) rail[k] = now[k]; change({ ...rec, rule: v, rail }); }), 'rule'))),
       el('div', { className: 'dc-scroll' }, el('table', { className: 'dc-table dc-sc-storeys' }, el('thead', {}, el('tr', {}, ...['no', 'a', 'b', 'z'].map((k) => el('th', {}, tr('stair.rl.own.col.' + k))), el('th', {}))), el('tbody', {}, ...P.map((_, i) => el('tr', { dataset: { rlPt: String(i + 1) } }, el('th', { scope: 'row' }, String(i + 1)), cell(i, 0, 'a'), cell(i, 1, 'b'), cell(i, 2, 'z'), el('td', {}, ...(P.length > 2 ? [el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-label': tr('stair.rl.own.pt.dropn', { n: i + 1 }), onclick: () => drop(i) }, tr('stair.rl.own.pt.drop'))] : []))))))),
@@ -67,7 +67,7 @@ export function mountRailDlg(kit) {
     }
     function fill() {
       const key = document.activeElement?.dataset?.scField, G = last?.G, list = G ? stretchesOf(G) : [];
-      fields.replaceChildren(lineBlock(), ...railFields({ fold, props, field, named, numIn, selectIn, textIn, sectionOptions, materialOptions, profileOf, wrong, bad, btn }, { rail: rec.rail, own: true, list, slab: rec.stand === 'slab', steel: rec.stand === 'steel', put: (rail) => change({ ...rec, rail }) }));
+      fields.replaceChildren(lineBlock(), ...railFields({ fold, props, field, named, numIn, numOf, selectIn, textIn, sectionOptions, materialOptions, profileOf, wrong, bad, btn }, { rail: rec.rail, own: true, list, slab: rec.stand === 'slab', steel: rec.stand === 'steel', put: (rail) => change({ ...rec, rail }) }));
       if (key) fields.querySelector(`[data-sc-field="${key}"]`)?.focus();
     }
     const soon = () => { clearTimeout(timer); asking.replaceChildren(); btnOk.disabled = true; timer = setTimeout(look, WAIT); };

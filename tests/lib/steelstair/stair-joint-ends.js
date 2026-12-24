@@ -56,10 +56,10 @@ export function flightEnds(kit, X, G, J, Z, f, steelAt) {
         kind = 'tab'; const id = J.heads?.[f.id], p0 = P(a1, sg * W2, line(q).z(a1)), m = id ? steel(id, p0) : null;
         if (!id) { kit.say('head-pick', name); return; } if (!m) { kit.say('head-gone', name, true); return; }
         const pr = m.profile, u = m.frame.u, x = m.frame.x, c = sub(add(m.frame.o, mul(m.frame.v, m.voff || 0)), p0), along = dot(ahead, x); if (Math.abs(along) > 0.03 || Math.abs(x[2]) > 0.02) { kit.say('head-skew', name, true); return; }
-        const t = dot(sub(p0, m.start), x), len = Math.hypot(...sub(m.end, m.start)); if (t < 0 || t > len || !['I', 'C', 'RHS'].includes(pr.kind)) { kit.say('head-far', { ...name, v: Math.round(Math.max(-t, t - len, 0)) }, true); return; }
+        const t = dot(sub(p0, m.start), x), len = Math.hypot(...sub(m.end, m.start)); if (!['I', 'C', 'RHS'].includes(pr.kind)) { kit.say('head-kind', name, true); return; } if (t < 0 || t > len) { kit.say('head-end', { ...name, v: Math.round(Math.max(-t, t - len)) }, true); return; }
         const mid = pr.kind === 'C' ? add(c, mul(u, -(pr.bf - pr.tw) / 2)) : c, thick = pr.kind === 'RHS' ? pr.width : pr.tw, way = dot(mid, ahead) * s; far = way - thick / 2; const edge = dot(c, ahead) * s - pr.width / 2, zc = dot(add(m.frame.o, mul(m.frame.v, m.voff || 0)), UP) - rec.z;
         host = { key: '@' + m.id, main: '@' + m.id, top: zc + pr.depth / 2, bot: zc - pr.depth / 2, tf: (pr.tf ?? pr.t) + (pr.r || 0), t: thick, web: thick, member: id };
-        if (far < 0 || far > 400) { kit.say('head-far', { ...name, v: Math.round(Math.abs(far)) }, true); return; }
+        if (far < 0 || far > 400) { kit.say(far < 0 ? 'head-in' : 'head-far', { ...name, v: Math.round(Math.abs(far)) }, true); return; }
         const ln = line(q); if (edge < 5 && Math.min(ln.z(a1) + ln.h, host.top) - Math.max(ln.z(a1) - ln.h, host.bot) > 0 && pr.kind !== 'RHS') { kit.say('head-hit', { ...name, v: r1(5 - edge) }, true); return; }
       }
     }

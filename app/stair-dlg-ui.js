@@ -11,7 +11,7 @@ import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { getProfile, catalogGroups } from './profiles.js';
 import { rodProfile } from './rod-section.js';
-import { commitBoxes } from './num-box.js';
+import { commitBoxes, numSaid } from './num-box.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
 import { nodes } from './model.js';
 import { gridsOf } from './grids.js';
@@ -81,17 +81,17 @@ export function mountStairDlg(ctx) {
     const figs = { plan: svg('svg', { class: 'dc-plant-svg dc-sc-svg', role: 'img', 'aria-label': tr('stair.sc.pic.plan') }), elev: svg('svg', { class: 'dc-plant-svg dc-sc-svg', role: 'img', 'aria-label': tr('stair.sc.pic.elev') }) }, picks = el('div', { className: 'dc-actions' });
     const btnOk = btn(had ? 'stair.sc.btn.apply' : 'stair.sc.btn.make', { scApply: '' }, () => commit(), 'btn-plot'), btnPut = btn('stair.sc.btn.put', { scPut: '' }, () => { if (!ready()) return; opts.scRec = structuredClone(last.rec); dlg.close(); setTool('stair'); renderProps(); print(tr('stair.sc.put.say')); });
     const change = (r, redraw = true) => { rec = r; sure = false; if (redraw) fill(); soon(); }, set = (p, v) => { if (v === at(rec, p)) return; let r = withAt(rec, p, v); if (['z', 'storeys'].includes(p)) { const { lv: _l, ...q } = r; r = q; } change(r); };
-    const wrong = (p, i, text, why) => { bad.set(p, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); };
+    const wrong = (p, i, text, why) => { bad.set(p, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); }, numOf = (k, name, v, put, o = {}) => numSaid(wrong, k, name, v, (q) => { const had = bad.delete(k); put(q); if (had) soon(); }, o);
 
     function input(p, type, o) {
       const v = at(rec, p);
       if (type === 'rule') return selectIn(Object.values(RULES).map((r) => [r.id, r.name]), v, (q) => { const d = defaults2(q), was = defaults2(rec.rule); let r = { ...rec, rule: q }; if (rec.width === was.width || (moreRule(q).width && rec.width < moreRule(q).width)) r.width = d.width; if (rec.tread.riser === was.tread.riser && rec.tread.kind !== 'grating') r = withAt(r, 'tread.riser', d.tread.riser); change(r); });
-      if (type === 'n') return numIn(v, (q) => { bad.delete(p); set(p, q); }, { min: o.min, max: o.max });
+      if (type === 'n') return numOf(p, tr('stair.sc.f.' + p), v, (q) => set(p, q), { min: o.min, max: o.max });
       if (type === 'm') return selectIn(materialOptions(), v, (q) => set(p, q));
       if (type === 's') { const L = sectionOptions(o.kinds); if (!L.some((g) => g.items.some(([n]) => n === v))) L.unshift({ group: tr('stair.sc.other'), items: [[v, v]] }); return selectIn(L, v, (q) => set(p, q)); }
       if (type === 'rod') { const i = textIn(v, (q) => { const w = /^\d/.test(q.trim()) ? 'ROD ' + q.trim() : q.trim(), r = profileOf(w); if (!r) { wrong(p, i, q, tr('stair.sc.bad.rod', { text: q })); return; } bad.delete(p); set(p, r.name); }, { max: 30 }); return i; }
       return selectIn(o.list.filter((q) => p !== 'tread.carry' || q !== 'weld' || rec.tread.kind !== 'grating').map((q) => [q, tr(`stair.sc.c.${p}.${q}`)]), String(v), (q) => { let r = withAt(rec, p, ['hand', 'sides'].includes(p) ? Number(q) : q);
-        if (p === 'tread.kind') { if (q === 'grating') r = { ...r, tread: { ...r.tread, riser: 'open', carry: r.tread.carry === 'weld' ? 'bolt' : r.tread.carry } }; if (q === 'pan' && r.tread.t > 4) r = withAt(r, 'tread.t', 3); if ((q === 'plate' || q === 'folded') && r.tread.t < 5) r = withAt(r, 'tread.t', 6); r = withAt(r, 'land.deck', q === 'grating' ? 'grating' : q === 'pan' ? 'pan' : 'plate'); }
+        if (p === 'tread.kind') { if (q === 'grating') r = { ...r, tread: { ...r.tread, riser: 'open', carry: r.tread.carry === 'weld' ? 'bolt' : r.tread.carry } }; if (q === 'pan' && r.tread.t > 4) r = withAt(r, 'tread.t', 4); if ((q === 'plate' || q === 'folded') && r.tread.t < 5) r = withAt(r, 'tread.t', 6); r = withAt(r, 'land.deck', q === 'grating' ? 'grating' : q === 'pan' ? 'pan' : 'plate'); }
         if (p === 'sides' && q === '1' && !['RHS', 'I'].includes(profileOf(r.stringer)?.kind)) r = { ...r, stringer: 'HSS12x6x3/8', ...(['pan', 'grating'].includes(r.tread.kind) ? { tread: { ...r.tread, kind: 'plate', t: 8 }, land: { ...r.land, deck: 'plate' } } : {}) };
         change(r); });
     }
@@ -104,17 +104,17 @@ export function mountStairDlg(ctx) {
       const lift = (a, b) => { const A = lv.find((l) => l.name === a), B = lv.find((l) => l.name === b); if (!A || !B || B.z - A.z < 300) { print(tr('stair.sc.bad.levels')); fill(); return; } const zs = lv.filter((l) => l.z >= A.z && l.z <= B.z).map((l) => l.z), storeys = zs.slice(1).map((z, i) => ({ ...(rec.storeys[i] || {}), rise: z - zs[i] })); if (storeys.length > MAX_STOREYS || storeys.some((q) => q.rise < 300)) { print(tr('stair.sc.bad.levels')); fill(); return; } for (const [i, q] of storeys.entries()) if (rec.storeys[i] && rec.storeys[i].rise !== q.rise) delete q.risers; change({ ...rec, z: A.z, storeys, lv: true }); };
       const blank = ['', tr('stair.sc.typed')], names = lv.map((l) => [l.name, `${l.name} (${high(l.z)})`]);
       return fold('place', true, props(...(all.size ? field(tr('stair.sc.f.node'), named(selectIn([blank, ...[...all.keys()].map((k) => [k, k])], now, (v) => { const p = all.get(v); if (p) change({ ...rec, x: p[0], y: p[1] }); }), 'node')) : []),
-        ...field(tr('stair.sc.f.x'), named(numIn(rec.x, (v) => set('x', v)), 'x')), ...field(tr('stair.sc.f.y'), named(numIn(rec.y, (v) => set('y', v)), 'y')), ...field(tr('stair.sc.f.dir'), named(numIn(rec.dir, (v) => set('dir', v)), 'dir')),
+        ...field(tr('stair.sc.f.x'), named(numOf('x', tr('stair.sc.f.x'), rec.x, (v) => set('x', v)), 'x')), ...field(tr('stair.sc.f.y'), named(numOf('y', tr('stair.sc.f.y'), rec.y, (v) => set('y', v)), 'y')), ...field(tr('stair.sc.f.dir'), named(numOf('dir', tr('stair.sc.f.dir'), rec.dir, (v) => set('dir', v)), 'dir')),
         ...(lv.length > 1 ? [...field(tr('stair.sc.f.from'), named(selectIn([blank, ...names], find(rec.z), (v) => v && lift(v, find(top) && lv.find((l) => l.name === find(top)).z > lv.find((l) => l.name === v).z ? find(top) : lv.find((l) => l.z > lv.find((q) => q.name === v).z)?.name)), 'from')), ...field(tr('stair.sc.f.to'), named(selectIn([blank, ...names], find(top), (v) => v && lift(find(rec.z), v)), 'to'))] : []),
         ...field(tr('stair.sc.f.z'), named(numIn(rec.z, (v) => set('z', v)), 'z'))));
     }
     function storeysBlock() {
       const G = last?.G, one = (i, fn) => { const l = rec.storeys.slice(); if (!l[i]) return; const was = l[i]; l[i] = fn(was); if (JSON.stringify(l) === JSON.stringify(rec.storeys)) return; const r = { ...rec, storeys: l }; if (l[i].rise !== was.rise) delete r.lv; change(r); }, less = (q, k) => { const { [k]: _x, ...r } = q; return r; };
       const cell = (c, k) => el('td', {}, named(c, k)), rows = rec.storeys.map((q, i) => { const got = G?.storeys[i]?.risers?.join('+') || '', r = textIn(q.risers ? q.risers.join('+') : '', (v) => { const l = risersText(v); if (!l) { wrong('risers' + i, r, v, tr('stair.sc.bad.risers', { text: v })); return; } bad.delete('risers' + i); one(i, (q) => (l.length ? { ...less(q, 'flights'), risers: l } : less(q, 'risers'))); }, { max: 60 }); r.placeholder = got; r.setAttribute('aria-label', tr('stair.sc.col.risers') + ' ' + (i + 1)); r.size = 8;
-        const rise = numIn(q.rise, (v) => one(i, (q) => ({ ...q, rise: v })), { min: 300, max: 20000 }), shape = selectIn([['', tr('stair.sc.same')], ...SHAPES.map((k) => [k, tr('stair.sc.c.shape.' + k)])], q.shape || '', (v) => one(i, (q) => (v ? { ...q, shape: v } : less(q, 'shape')))), hand = selectIn([['', tr('stair.sc.same')], ['1', tr('stair.sc.c.hand.1')], ['-1', tr('stair.sc.c.hand.-1')]], q.hand ? String(q.hand) : '', (v) => one(i, (q) => (v ? { ...q, hand: Number(v) } : less(q, 'hand'))));
+        const rise = numOf('rise' + i, tr('stair.sc.col.rise'), q.rise, (v) => one(i, (q) => ({ ...q, rise: v })), { min: 300, max: 20000 }), shape = selectIn([['', tr('stair.sc.same')], ...SHAPES.map((k) => [k, tr('stair.sc.c.shape.' + k)])], q.shape || '', (v) => one(i, (q) => (v ? { ...q, shape: v } : less(q, 'shape')))), hand = selectIn([['', tr('stair.sc.same')], ['1', tr('stair.sc.c.hand.1')], ['-1', tr('stair.sc.c.hand.-1')]], q.hand ? String(q.hand) : '', (v) => one(i, (q) => (v ? { ...q, hand: Number(v) } : less(q, 'hand'))));
         rise.setAttribute('aria-label', tr('stair.sc.col.rise') + ' ' + (i + 1)); shape.setAttribute('aria-label', tr('stair.sc.col.shape') + ' ' + (i + 1)); hand.setAttribute('aria-label', tr('stair.sc.col.hand') + ' ' + (i + 1));
         return el('tr', { dataset: { scStorey: String(i + 1) } }, el('th', { scope: 'row' }, String(i + 1)), cell(rise, 'rise' + i), cell(r, 'risers' + i), ...(rec.storeys.length > 1 ? [cell(shape, 'shape' + i), cell(hand, 'hand' + i)] : [])); });
-      const many = numIn(rec.storeys.length, (v) => { const n = Math.round(v), l = rec.storeys.slice(0, n); if (n === rec.storeys.length) return; while (l.length < n) l.push({ ...l[l.length - 1] }); const r = { ...rec, storeys: l }; delete r.lv; change(r); }, { min: 1, max: MAX_STOREYS });
+      const many = numOf('count', tr('stair.sc.f.count'), rec.storeys.length, (v) => { const n = Math.round(v), l = rec.storeys.slice(0, n); if (n === rec.storeys.length) return; while (l.length < n) l.push({ ...l[l.length - 1] }); const r = { ...rec, storeys: l }; delete r.lv; change(r); }, { min: 1, max: MAX_STOREYS });
       return fold('storeys', true, props(...field(tr('stair.sc.f.count'), named(many, 'count'))), el('div', { className: 'dc-scroll' }, el('table', { className: 'dc-table dc-sc-storeys' }, el('thead', {}, el('tr', {}, ...['no', 'rise', 'risers', ...(rec.storeys.length > 1 ? ['shape', 'hand'] : [])].map((k) => el('th', {}, tr('stair.sc.col.' + k))))), el('tbody', {}, ...rows))), el('p', { className: 'dc-note' }, tr('stair.sc.hint.storeys')));
     }
     /** What holds one landing, where it is not as the others. */
@@ -166,7 +166,7 @@ export function mountStairDlg(ctx) {
     function railGroup() {
       if (!rec.rail) return [fold('rail-rail', true, tr('stair.rl.g.rail'), el('p', { className: 'dc-note' }, tr('stair.rl.none')), el('div', { className: 'dc-actions' }, btn('stair.rl.add', { rlAdd: '' }, () => { opened.set('rail-rail', true); change({ ...rec, rail: railDefaults(rec.rule) }); })))];
       const G = last?.G, list = G ? stretchesOf(G) : [], hole = !!rec.opening && !rec.opening.shaft;
-      return railFields({ fold, props, field, named, numIn, selectIn, textIn, sectionOptions, materialOptions, profileOf, wrong, bad, btn }, { rail: rec.rail, list, opening: hole, slab: hole && list.some((q) => q.of[0] === 'o' && railAt(rec.rail, q.key, null).kind === 'guard'), steel: true, put: (rail) => change({ ...rec, rail }), drop: btn('stair.rl.drop', { rlDrop: '' }, () => { const { rail: _r, ...r } = rec; for (const k of [...bad.keys()]) if (k.startsWith('rail')) bad.delete(k); change(r); }) });
+      return railFields({ fold, props, field, named, numIn, numOf, selectIn, textIn, sectionOptions, materialOptions, profileOf, wrong, bad, btn }, { rail: rec.rail, list, opening: hole, slab: hole && list.some((q) => q.of[0] === 'o' && railAt(rec.rail, q.key, null).kind === 'guard'), steel: true, put: (rail) => change({ ...rec, rail }), drop: btn('stair.rl.drop', { rlDrop: '' }, () => { const { rail: _r, ...r } = rec; for (const k of [...bad.keys()]) if (k.startsWith('rail')) bad.delete(k); change(r); }) });
     }
     function fill() {
       const key = document.activeElement?.dataset?.scField, [shape, ...rest] = STAIR_FORM;
