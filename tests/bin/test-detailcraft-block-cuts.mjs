@@ -131,6 +131,11 @@ const big = model((tx) => { tx.addProfile(LIP[0]); names.forEach((n, i) => { con
   for (const p of built.parts) { const d = Shop.shopDrawing(p, { mark: 'b1', count: 1 }), s = texts(d); ok(s.some((q) => /notch 100/.test(q)) && s.some((q) => /Opening 80/.test(q)) && s.some((q) => /cut by the outline/.test(q)), p.profileName + ': the drawing says its cuts', s.join(' ; ').slice(0, 300)); ok(['100', '660'].every((v) => s.includes(v)), p.profileName + ': and their places', s.join(' ; ').slice(0, 300)); ok(d.items.every((q) => (q.pts || [[q.x ?? 0, q.y ?? 0]]).flat().every(Number.isFinite)), p.profileName + ': no number missing'); }
   const usd = String(Usd.steelUsd(built, marks, {}).data); ok(usd.length > 5000 && !/NaN/.test(usd), 'and in USD'); void End; void Tr; void Drw; void Solid;
 }
+{   // a file that has no place for a cut is not written without it
+  const { ncWhy } = await load('nc-file.js'), Z = P.cleanCustom({ name: 'Z200', kind: 'Z', d: 200, bf: 70, c: 20, t: 2, ri: 3, lipA: 50 }).profile, F = P.cleanCustom({ name: 'FB12x150', kind: 'FLAT', b: 150, t: 12 }).profile, all = [...LIP, Z, F], why = (prof, cut) => { const m = new M.Model(); let id; m.change('a', (tx) => { for (const q of all) tx.addProfile(q); id = tx.addMember({ type: 'beam', profile: prof, start: [0, 0, 0], end: [1800, 0, 0], position: 'middle' }); if (cut) tx.addCut(id, cut); }); return ncWhy(B.build(m.state).byId.get(id)); };
+  for (const prof of ['LC200', 'Z200']) { const prf = P.getProfile(prof, all); ok(!why(prof), prof + ': plain, it has a file'); ok(/notches or openings/.test(why(prof, K.blockOf({ form: 'notch', end: 'end', look: 'u', edge: 'high', length: 90, depth: 30, r: 0 }, prf).cut)), prof + ' with a notch: refused, and why'); ok(/cope/.test(why(prof, { kind: 'cope', end: 'end', side: 'top', length: 80, depth: 30 })), prof + ' with a cope: refused'); }
+  ok(!why('FB12x150') && /cope/.test(why('FB12x150', { kind: 'cope', end: 'end', side: 'top', length: 80, depth: 30 })), 'a flat bar with a cope: refused');
+}
 same(refused, ['RHS, a flat cut at two angles'], 'refused for a cut that stops inside a wall');
 console.log((fail ? 'FAIL ' : 'ok ') + pass + ' checks' + (fail ? ', ' + fail + ' failed' : ''));
 process.exit(fail ? 1 : 0);

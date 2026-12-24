@@ -393,7 +393,8 @@ function drawPart(part0, info) {
   for (const line of [...zoneNotes(part), ...slotNotes(part)].flatMap((q) => wrapped(q, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5))) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
   const sads = ['start', 'end'].filter((end) => saddled(end) || (p.kind === 'CHS' && part.endCuts?.[end]?.wrap));
-  for (const line of saddleNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  const beside = (line) => (bevelNotes(part).length || (p.kind === 'CHS' && (part.endCuts?.start?.wrap || part.endCuts?.end?.wrap)) ? wrapped(line, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5) : [line]);   // with more lines than a plain saddle cut has they come down beside the title block
+  for (const line of saddleNotes(part).flatMap(beside)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   sads.forEach((end, i) => S.inView('saddle:' + end, () => {
     const rows = unroll(part, end, 72), far = Math.max(...rows.map((r) => r.back));
     // side by side under the elevation, each as large as a standard scale lets it be
@@ -409,7 +410,7 @@ function drawPart(part0, info) {
     for (let q = 0; q < 3; q++) T(tab.slice(q * 8, q * 8 + 8).map(cell).join('    '), x0, yb - 7.5 - q * 3.6, 2.1);
   }));
   for (const line of bevelNotes(part)) for (const q of wrapped(line, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5)) { ly -= 4.5; T(q, 30, ly, 2.5); }
-  if (sads.length) { ly -= 4.5; T(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'), 30, ly, 2.5); }
+  if (sads.length) for (const line of beside(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'))) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // how to roll or bend it, clear of the title block and, when there are many lines on a small sheet, closer together
   const corner = cornerOf(SHEET, info.office), roll = onPaper(info, () => rolledShop(part0, KIT, SHEET, corner, info.rollNote ? [info.rollNote] : [])), rollLines = part.rolled ? (roll?.page.plan ? shortNotes(part.rolled) : rollNotes(part.rolled)) : [];
   if (roll) {   // the view as rolled: here when it has room under these lines, else on the sheet that follows

@@ -40,6 +40,8 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
   const k = part0.profile.kind, base = ncRefusal(part0), cuts = slotsOf(part0), cold = isBent(part0.profile), left = [];
   if (part0.bought) return { why: base };
   if (cold && (part0.holes || []).some((h) => missesSteel(part0.profile, h))) return { why: t('nc.refusal.hole-face', { profile: part0.profileName }) };
+  if ((cold || k === 'PL') && (part0.cuts || []).some((c) => c.kind === 'cope')) return { why: t('nc.why.cope', { profile: part0.profileName }) };   // it would be left out of the file
+  if (cold && cuts.length) return { why: t('nc.why.cold-cuts', { profile: part0.profileName }) };   // its file has a section and two end planes, no outline of a wall
   if (cold && !opt.sections) return { why: t('nc.why.sections-off', { profile: part0.profileName }) };
   if (!cold && base && ncRefusal({ ...part0, cuts: [], endCuts: null, ...(k === 'CHS' ? { holes: [] } : {}) })) return { why: base };   // not for its cuts
   if (k === 'CHS' && (part0.holes || []).some((h) => missesSteel(part0.profile, h))) return { why: t('nc.refusal.hole-face', { profile: part0.profileName }) };
