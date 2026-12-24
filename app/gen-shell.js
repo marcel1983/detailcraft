@@ -81,7 +81,7 @@ export function buildShell(rec, { profileOf }) {
     const V = shellOf(shell, Math.hypot(...b.map((v, i) => v - a[i])), rec.t); if (V.bad) { const o = ['op-off', 'op-edge', 'op-near'].includes(V.bad.code) && nozOf.get(shell.ops?.[V.bad.n - 1]); if (o) K.say('nozzle-seam', { n: o }, true); else shape(sayShell(V.bad)); return null; }
     all.push(V); return K.bar(key, { type: 'plate', profile: plateName(rec.t, V.w), material: rec.material, a, b, ...(u ? { u } : {}), shell, name: 'gen.name.shell', ...more });
   };
-  const groove = rec.joint === 'cjp' ? { type: 'cjp', groove: { ...(rec.bev > 0 && rec.t > rec.face ? { angle: 2 * rec.bev } : {}), ...(rec.gap ? { root: rec.gap } : {}) } } : null, out = rec.bside === 'out' ? '+' : '-', tol = Math.min(5, rec.gap + 1.5), stats = { shape: rec.shape, courses: 1, plates: 1, off: 0 };
+  const groove = rec.joint === 'cjp' ? { type: 'cjp', groove: { ...(rec.bev > 0 && rec.t > rec.face ? { angle: 2 * rec.bev, vee: true } : {}), ...(rec.gap ? { root: rec.gap } : {}) } } : null, out = rec.bside === 'out' ? '+' : '-', tol = Math.min(5, rec.gap + 1.5), stats = { shape: rec.shape, courses: 1, plates: 1, off: 0 };
   if (roundShape(rec)) {
     if (rec.shape === 'rect' && Math.min(rec.a, rec.b) < 2 * rec.rc) K.say('corner', { r: mm(rec.rc) }, true);
     if (rec.shape === 'rect' && (Math.abs(rec.seam / 90 - Math.round(rec.seam / 90)) > 1e-6 || ![0, 1, 2, 4].includes(rec.plates))) K.say('seam-flat', {}, true);

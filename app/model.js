@@ -440,7 +440,7 @@ export class Model {
     if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;
     if (out.refModels?.length || out.clashRules?.length || out.clashBook?.length || out.topics?.length || this.state.gens?.length) out.version = VERSION_TRADES;
     if (usesProduction(out) || out.versions?.length) out.version = VERSION_JOB;
-    if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll)) out.version = VERSION_SHELL;   // the highest last
+    if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll) || this.state.welds?.some((w) => w.groove?.vee)) out.version = VERSION_SHELL;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

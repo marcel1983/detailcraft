@@ -119,7 +119,7 @@ function surfaceOf(rec, H, t) {
     const at = (s) => { const [c, q] = cs(lo + (hi - lo) * s), z = sg > 0 ? H * s : H * (1 - s), P = (r, dz = 0) => [r * c, r * q, z + dz], T = (r) => [-r * q * da, r * c * da, sg * H]; return up ? { A: P(rec.r0, Math.max(0, (rec.low || 0) - z)), B: P(rec.r0, rec.h), N: [c, q, 0] } : { A: P(rec.r1), B: P(rec.r0), TA: T(rec.r1), TB: T(rec.r0) }; };
     const rulings = list(n, at), hard = ends(n), k = up && rec.low ? (sg > 0 ? rec.low / H : 1 - rec.low / H) : 0;   // where the level cut ends the plate has a corner: a ruling is moved there
     if (k > 0 && k < 1) { const i = Math.max(1, Math.min(n - 1, Math.round(k * n))); rulings[i] = at(k); hard.add(i); }
-    return { rulings, hard, flat: up, at };
+    return { rulings, hard, flat: up, at, kinks: k > 0 && k < 1 ? [k] : [] };
   }
   const A0 = mul(rec.e0, -1), A1 = [-rec.e1[0], -rec.e1[1], H - rec.e1[2]], B0 = rec.e0, B1 = [rec.e1[0], rec.e1[1], H + rec.e1[2]], TA = sub(A1, A0), TB = sub(B1, B0);
   const at = (s) => ({ A: lerp(A0, A1, s), B: lerp(B0, B1, s), TA, TB });
@@ -354,7 +354,7 @@ function measure(V, F, shift, lie) {
       const DA = der((q) => q.A, sh), DB = der((q) => q.B, sh), c1 = sh(c), W = sub(c1.B, c1.A); eA += w * len(DA); eB += w * len(DB); FS.forEach((f, j) => { area += w * WS[j] * len(cross(lerp(DA, DB, f), W)); });
       const EA = der((q) => q.A, (r) => r), EB = der((q) => q.B, (r) => r), U = sub(c.B, c.A); FS.forEach((f, j) => { const a3 = w * WS[j] * len(cross(lerp(EA, EB, f), U)); mass += a3; M = add(M, mul(lerp(c.A, c.B, f), a3)); }); } };
   if (rec.kind === 'cone') { const flat = sided(rec), st = [rec.from]; for (let k = Math.ceil(rec.from / 90 + 1e-9); 90 * k < rec.to - 1e-9; k++) st.push(90 * k); st.push(rec.to); st.forEach((d, i) => { if (flat) piece((e) => F.at({ deg: d, e }), i ? 0 : 0.5, i < st.length - 1 ? 1 : 0.5, 2); if (i < st.length - 1) { const q = st[i + 1]; piece((x) => F.at({ deg: d + (q - d) * x, ...(flat ? { k: ((Math.floor((d + q) / 180) % 4) + 4) % 4 } : {}) }), 0, 1, 2 * Math.max(8, Math.ceil((q - d) / 1.7))); } }); }
-  else piece(F.at, 0, 1, 2 * Math.min(1200, Math.max(60, Math.ceil(n / 7))));
+  else [0, ...(F.kinks || []), 1].forEach((k, i, l) => { if (i) piece(F.at, l[i - 1], k, 2 * Math.min(1200, Math.max(60, Math.ceil(n * (k - l[i - 1]) / 7)))); });
   const whole = R.reduce((s, q, i) => (i ? [s[0] + len2(lie[i][0], lie[i - 1][0]), s[1] + len2(lie[i][1], lie[i - 1][1])] : s), [0, 0]), Aflat = Math.abs(loopArea([...lie.map((q) => q[0]), ...lie.map((q) => q[1]).reverse()]));
   V.lens = { a: eA, b: eB }; V.area3 = area; V.areaFlat = Aflat; V.c = mul(M, 1 / mass); V.areaMid = mass;
   V.area = Math.abs(loopArea(V.ring)) - V.ops.reduce((s, o) => s + Math.abs(loopArea(o.loop)), 0);

@@ -12909,6 +12909,7 @@
   "shell.err.op-big": "El tubo de la abertura {n} es demasiado grande para este lugar, o cae en una esquina doblada. Use uno menor o muévalo.",
   "file.older.shell": "La versión 0.10 no puede leer placas curvadas, cónicas o torcidas, y este modelo tiene {n}. Planas serían otras piezas, así que no se guardó la copia. Quítelas primero en una copia del modelo.",
   "cmp.is.shell": "Cambió la forma de la placa formada",
+  "hweld.f.vee": "Los dos bordes biselados, la mitad del ángulo cada uno (V)",
   "sheet.formed-on": "{mark} es una placa formada (curvada o torcida): aquí se dibuja por su contorno, como queda; su plano de taller la da desarrollada",
   "shell.is.round": "R {r} al centro de la placa ({i} interior, {o} exterior, a escuadra con ella)",
   "shell.is.rect": "{a} x {b} con esquinas R {r}, todo al centro de la placa",

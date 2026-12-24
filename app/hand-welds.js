@@ -14,7 +14,7 @@
  *     size      a fillet's leg, a plug's diameter (or a slot's width); sizeFar: the far side's leg when it is another
  *     sides     'near' (absent) | 'far' | 'both' | 'stagger': near is the face the weld was put on
  *     len, pitch   intermittent: `len` of weld every `pitch`. Of a plug: a slot's length (absent: round) and the spacing (absent: one, in the middle of the line)
- *     field     made on site; allRound; groove: { angle, root?, depth?, throat?, bar?, double? } as connections.js; tail: words for the symbol's tail
+ *     field     made on site; allRound; groove: { angle, root?, depth?, throat?, bar?, double?, vee? } as connections.js, vee: both edges beveled, half of the angle each; tail: words for the symbol's tail
  *
  * Its length is worked out from the parts at every build, so it follows a plate that is moved or made longer. When the edge is gone, or it no longer reaches, or the two parts
  * no longer touch there, the weld stays in the list as a problem and no metal is counted: it is never put somewhere else.
@@ -81,6 +81,7 @@ function cleanGroove(g, both) {
   if (depth) out.depth = depth;
   if (throat) out.throat = throat;
   if (both) out.double = true; else if (g.bar === true) out.bar = true;
+  if (angle && g.vee === true) out.vee = true;
   return Object.keys(out).length ? out : null;
 }
 export function cleanHandWeld(raw) {
@@ -348,7 +349,7 @@ export function runLines(place) {
 
 /** The metal of one, mm³: each side by its own size and length, so nothing is counted twice. */
 export function handMetal(w) {
-  const g = w.groove, tan = g?.angle > 0 ? Math.tan(g.angle * Math.PI / 180) : 0, [a, b] = w.sideLengths, L = a + b;
+  const g = w.groove, tan = g?.angle > 0 ? (g.vee ? 2 * Math.tan(g.angle * Math.PI / 360) : Math.tan(g.angle * Math.PI / 180)) : 0, [a, b] = w.sideLengths, L = a + b;
   if (w.kind === 'fillet') return ((w.size || 0) ** 2 * a + (w.sizeFar || w.size || 0) ** 2 * b) / 2;
   if (w.kind === 'plug') { const d = w.size || 0, deep = g?.depth || w.thick; return w.count * deep * (Math.PI * d * d / 4 + Math.max(0, (w.len || d) - d) * d); }
   if (w.kind === 'pjp') return tan && g.depth > 0 ? L * (g.double ? 2 : 1) * ((g.root || 0) * g.depth + g.depth * g.depth * tan / 2) : 0;

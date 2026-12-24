@@ -640,6 +640,8 @@ export function weldSpot(part, other, w = null) {
 }
 /** A plate's welds as AWS symbols on its own drawing (info.welds: [{ w, other, mark }]): the arrow where each weld is made, the part it is welded to in the tail. As many as stay readable; returns how many are left out, for a note. */
 const WELD_SYMBOLS = 8;
+/** The look of a weld on the face away from the reader: what was on the arrow's side is on the other. */
+const turnedOver = (look) => (look.hand ? { ...look, hand: { ...look.hand, arrow: look.hand.other || null, other: look.hand.arrow || null } } : look);
 function weldMarks(sheet, part, info, ex, ey) {
   const S = { ...sheet, taken: [], open: (box) => !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) }, seen = new Set();
   let left = 0;
@@ -649,7 +651,7 @@ function weldMarks(sheet, part, info, ex, ey) {
     if (seen.size >= WELD_SYMBOLS) { left++; continue; }
     seen.add(key);
     const tip = [ex(at.x), ey(at.y)];
-    S.mark('weld', weldId(w), tip, () => drawWeldSymbol(S, tip, w.size, { ...weldLook(w), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1, reach: 6 }));
+    S.mark('weld', weldId(w), tip, () => drawWeldSymbol(S, tip, w.size, { ...(part.shell && at.v < -part.shell.t / 4 ? turnedOver(weldLook(w)) : weldLook(w)), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1, reach: 6 }));
   }
   return left;
 }

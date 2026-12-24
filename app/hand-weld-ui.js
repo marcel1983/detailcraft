@@ -161,6 +161,7 @@ export function mountHandWeldUi(ctx) {
     else if (o.type === 'plug') out.push(...n('hole', 'size', o.size, (v) => set({ size: v })), ...n('slot', 'len', o.len, (v) => set({ len: v })), ...n('spacing', 'pitch', o.pitch, (v) => set({ pitch: v })));
     else {
       out.push(...n('angle', 'angle', g.angle, (v) => G({ angle: v }), { max: 90 }), ...n('root', 'root', g.root, (v) => G({ root: v })));
+      if (g.vee) out.push(tick('dc-hw-vee', tr('hweld.f.vee'), true, (v) => { const { vee, ...q } = g; set({ groove: v ? { ...q, vee: true } : q }); }));   // from a form (gen-shell.js)
       if (o.type !== 'cjp') out.push(...n('depth', 'depth', g.depth, (v) => G({ depth: v })), ...n('throat', 'throat', g.throat, (v) => G({ throat: v })));
       if (o.type === 'cjp' && side !== 'both') out.push(tick('dc-hw-bar', tr('hweld.f.bar'), !!g.bar, (v) => G({ bar: v })));
     }

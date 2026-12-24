@@ -13007,6 +13007,7 @@
   "shell.err.op-big": "The pipe of opening {n} is too large for this place, or it falls on a bent corner. Use a smaller one or move it.",
   "file.older.shell": "Version 0.10 cannot read rolled, conical or twisted plates, and this model has {n}. Flat they would be other pieces, so no copy was saved. Take them out of a copy of the model first.",
   "cmp.is.shell": "The shape of the formed plate changed",
+  "hweld.f.vee": "Both edges beveled, half the angle each (V)",
   "sheet.formed-on": "{mark} is formed (rolled or twisted): drawn here by its outline as it stands; its shop drawing gives it flat",
   "shell.is.round": "R {r} to the middle of the plate ({i} inside, {o} outside, square to it)",
   "shell.is.rect": "{a} x {b} with corners R {r}, all to the middle of the plate",
