@@ -76,6 +76,6 @@ function make(rec, G, kit) {
 /** The checks, as rows and, where one fails or was not worked out, as something to say. Also for a railing by itself. */
 export function wrap(kit, G, ru) {
   const q = G.railing; if (!q) return; q.rule = ru; q.checks = checkRailing(q, ru);
-  for (const c of q.checks) if (c.ok === false) kit.say('rail-' + c.key, { at: c.at, v: c.have, min: c.min === null ? null : Math.round(c.min), max: c.max === null ? null : Math.floor(c.max), ...(c.up !== undefined ? { up: c.up } : {}) });
+  for (const c of q.checks) if (c.ok === false) kit.say(`rail-${c.key}`, { at: c.at, v: c.have, min: c.min === null ? null : Math.round(c.min), max: c.max === null ? null : Math.floor(c.max), ...(c.up !== undefined ? { up: c.up } : {}) });
   if (q.cable) kit.say('rail-cable', { n: q.cable.n, kn: Math.round(q.cable.n * q.cable.kn * 10) / 10 });
 }
