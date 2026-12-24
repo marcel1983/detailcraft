@@ -16039,7 +16039,6 @@
   "embed.sheet.holes": "{n} agujeros Ø{d} para la formaleta",
   "embed.sheet.count": "{n} pzas.",
   "frame.note.cast": {"one": "1 extremo de viga está sujeto por una placa en el concreto, que se toma como apoyo que no se mueve.", "other": "{n} extremos de viga están sujetos por placas en el concreto, que se toman como apoyos que no se mueven."},
-  "frame.note.embed": {"one": "1 extremo de viga está en una placa embebida.", "other": "{n} extremos de viga están en placas embebidas."},
   "embed.weld.tab": "Ambos lados de la placa de cortante a la placa embebida",
   "aisc.note.aci-edge-xp-w": "al borde derecho",
   "aisc.note.aci-both-xp-w": "al borde derecho, con el cortante a lo largo de él",
