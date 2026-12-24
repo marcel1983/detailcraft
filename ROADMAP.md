@@ -59,7 +59,7 @@ Actualizado: 23 de diciembre de 2026.
 **Grupo 5, parte 4**
 - Conexiones de momento soldadas directamente y precalificadas (AISC 358).
 - Acomodo de placas para corte.
-- Nubes de puntos.
+- Nubes de puntos: hecho (LAS, LAZ, PLY, E57 y texto; ver [la ayuda](app/help/point-clouds.md)).
 - Placas cónicas y torcidas.
 
 **Al terminar el grupo 5**
