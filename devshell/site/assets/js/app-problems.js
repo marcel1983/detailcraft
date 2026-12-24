@@ -447,7 +447,7 @@ if (cfg && cfg.app && !window.ccProblems) {
       mraf = 0;
       if (!layer) return;
       if (prefs.markers === false) { for (const b of pool) b.hidden = true; return; }
-      const R = layer.getBoundingClientRect(), MAX = 300, of = mk.version?.();
+      const R = layer.getBoundingClientRect(), MAX = 90, of = mk.version?.();
       if (!pins || of === undefined || of !== pinsOf) { pins = findPins(); pinsOf = of; }
       const to = mk.frame?.() || mk.toScreen, seen = [];
       for (const q of pins) {

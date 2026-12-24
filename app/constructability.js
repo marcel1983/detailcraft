@@ -78,17 +78,17 @@ export function constructability(state, built, opts = {}) {
   for (;;) { const r = run.next(); if (r.done) return r.value; }
 }
 
-const STRETCH = 400, AT_ONCE = 80, KEPT = 20000;   // answers kept that the last run did not ask for (an undo asks for them again)
+const AT_ONCE = 80, KEPT = 20000;   // answers kept that the last run did not ask for (an undo asks for them again)
 export function* constructSteps(state, built, optsIn = {}) {
   const o = { ...CONS_DEFAULTS, ...optsIn };
   const on = new Set(o.rules);
   const out = [], source = { kind: 'engine', name: 'detailcraft.constructability' };
-  // the steel, a stretch of parts at a time, and a grid of boxes for each stretch: the list is solidsHeld()'s, and `within` gives its order
-  const S = [], held = [], grids = [], bare = { ...state, footings: [] };
+  // the steel and the grid of its boxes, a stretch at a time: the list is solidsHeld()'s, and `within` gives its order
+  const S = [], held = [], bare = { ...state, footings: [] };
   for (let i = 0; i < built.parts.length; i += AT_ONCE) { for (const q of solidsHeld(bare, { parts: built.parts.slice(i, i + AT_ONCE) }, null)) (q.only ? held : S).push(q); yield; }
   for (const q of held) S.push(q);
-  for (let i = 0; i < S.length; i += STRETCH) { grids.push(solidIndex(S.slice(i, i + STRETCH))); yield; }
-  const index = { within: (lo, hi, reach) => (grids.length === 1 ? grids[0].within(lo, hi, reach) : grids.flatMap((g) => g.within(lo, hi, reach))) };   // 0.10 FX.144: a sample point meets only the few solids whose box holds it
+  const index = solidIndex(S, { first: 0 });   // 0.10 FX.144: a sample point meets only the few solids whose box holds it
+  for (let i = 0; i < S.length; i += AT_ONCE) { index.grow(AT_ONCE); yield; }
   const byPartId = new Map();   // the first solid of an id, as S.find gave it
   for (const q of S) if (!byPartId.has(q.id)) byPartId.set(q.id, q);
   // The answers of joints and welds, by what each hangs on (cons-print.js): equal joints are worked out once, and with `optsIn.cache` (a Map the caller keeps) an edit
@@ -187,7 +187,7 @@ export function* constructSteps(state, built, optsIn = {}) {
 
   /** The bolts of one joint: the parts a socket meets on each side, and the two bolts that are too close. */
   function jointAnswer(conn, list) {
-    const org = list[0].head, rods = [];
+    const org = list[0].head, rods = [], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     let reach = 0, sig = 'j';
     for (const b of list) {
       const ax = unit(b.axis), H = hardware(b), corners = H ? H.corners : o.cornersRatio * b.d, Rs = corners / 2 + o.socketWall, nutT = H ? H.nut + H.washer : o.nutRatio * b.d;
@@ -196,13 +196,15 @@ export function* constructSteps(state, built, optsIn = {}) {
         { side: 'nut', from: add(b.head, mul(ax, b.grip + (b.pack?.nut || 0) + nutT + 2)), dir: ax },
       ] : [];
       for (const sd of sides) {
-        // only the steel the socket's cylinder can be in, in the list's order
-        const here = index.within(...boxOfRod(sd.from, sd.dir, o.socketLength), Rs + 3).filter((q) => !((q.only || q.but) && !seesOf(q, conn)) && rodMeets(q, sd.from, sd.dir, o.socketLength, Rs));   // a joint of a member rolled to one arc: with the bar it is made to
-        rods.push({ ...sd, Rs, here });
+        rods.push({ ...sd, Rs, here: [] });
+        const b3 = boxOfRod(sd.from, sd.dir, o.socketLength); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], b3[0][i] - Rs); hi[i] = Math.max(hi[i], b3[1][i] + Rs); }
         reach = Math.max(reach, Math.hypot(...sub(sd.from, org)) + o.socketLength + Rs + 5);
       }
       sig += '|' + [...b.head.map((v, i) => Math.round((v - org[i]) * 100)), ...ax.map((v) => Math.round(v * 1e6)), ...[b.d, b.grip, b.pack?.head || 0, b.pack?.nut || 0, H ? H.corners : 0, nutT].map((v) => Math.round(v * 100))].join();
     }
+    // only the steel each socket's cylinder can be in, in the list's order; a joint of a member rolled to one arc: with the bar it is made to
+    const about = rods.length ? index.within(lo, hi, 3).filter((q) => !((q.only || q.but) && !seesOf(q, conn))) : [];
+    for (const w of rods) w.here = about.filter((q) => rodMeets(q, w.from, w.dir, o.socketLength, w.Rs));
     const near = [...new Set(rods.flatMap((q) => q.here))], no = new Map(near.map((q, i) => [q, i]));
     const key = sig + near.map((q, i) => '|' + prints.solid(q, org, org, reach) + same(near, i)).join('') + rods.map((q) => '|' + q.here.map((s) => no.get(s))).join('');
     let a = joints.get(key);
