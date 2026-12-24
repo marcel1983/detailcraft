@@ -139,14 +139,14 @@ export function makeLanding(kit, G, l, Z) {
   }
   function brackets() {
     const B = kit.prof(H.bracket); if (!B) return; const side = H.side, gap = rec.opening?.edge ?? 13, bdp = B.depth;
-    // x: from the wall in under the landing; y: along the wall
+    // x: from the wall in under the landing, to the beam on its other side (it has to carry both); y: along the wall
     const V = l.v1 - l.v0, [reach, wide, Q] = side === 'far' ? [D, V, (x, y) => [D + gap - x, l.v0 + y]] : side === 'left' ? [V, D, (x, y) => [y, l.v1 + gap - x]] : [V, D, (x, y) => [y, l.v0 - gap + x]];
     if ((l.turn === 'on' && side === 'far') || (l.turn === 'quarter' && ((side === 'left') === (l.s > 0)) && side !== 'far')) { kit.say('bracket-side', { land: l.n }, true); return; }
-    const n = Math.max(2, Math.ceil(wide / 1500) + 1), z = l.deepest - bdp / 2, arm = gap + reach * 0.8, dirIn = (() => { const a = Q(0, 0), b = Q(1, 0); return dir(b[0] - a[0], b[1] - a[1]); })();
+    const n = Math.max(2, Math.ceil(wide / 1500) + 1), z = l.deepest - bdp / 2, arm = gap + reach - 5, dirIn = (() => { const a = Q(0, 0), b = Q(1, 0); return dir(b[0] - a[0], b[1] - a[1]); })();
     for (let i = 0; i < n; i++) {
-      const y = 100 + (wide - 200) * i / (n - 1), drop = Math.max(400, arm * 0.8), ak = kit.beam({ key: l.id + 'arm' + (i + 1), group, role: ROLE.arm, sec: H.bracket, a: at(...Q(0, y)), b: at(...Q(arm, y)), za: z, attachTo: l.main }), zu = z - bdp / 2, x1 = arm - bdp;
+      const y = 100 + (wide - 200) * i / (n - 1), drop = Math.max(300, Math.min(arm * 0.8, z - bdp / 2 - 50)), ak = kit.beam({ key: l.id + 'arm' + (i + 1), group, role: ROLE.arm, sec: H.bracket, a: at(...Q(0, y)), b: at(...Q(arm, y)), za: z, attachTo: l.main }), zu = z - bdp / 2, x1 = arm - bdp;
       const sk = kit.beam({ key: l.id + 'strut' + (i + 1), group, role: ROLE.strut, sec: H.bracket, a: at(...Q(0, y)), b: at(...Q(x1, y)), za: zu - drop, zb: zu, planes: { start: kit.plane(dirIn.map((v) => -v), at(...Q(0, y)), zu - drop), end: kit.plane([0, 0, 1], at(...Q(x1, y)), zu) }, attachTo: l.main });
-      kit.weld({ between: [ak, sk], size: filletOf(B, B), length: roundOf(B), allRound: true, where: 'bracket strut to arm' }); kit.weld({ between: [ak, side === 'far' ? l.beams.F : l.beams.N], size: filletOf(B, pb), length: 2 * bw, where: 'landing beam to bracket' });   // i18n-ignore
+      kit.weld({ between: [ak, sk], size: filletOf(B, B), length: roundOf(B), allRound: true, where: 'bracket strut to arm' }); for (const k of side === 'far' ? ['F', 'N'] : ['L', 'R']) kit.weld({ between: [ak, l.beams[k]], size: filletOf(B, pb), length: 2 * bw, where: 'landing beam to bracket' });   // i18n-ignore
       for (const [k, zz, part] of [['top', z, ak], ['foot', zu - drop, sk]]) G.supports.push({ key: l.id + 'bracket' + (i + 1) + k, land: l.id, kind: 'wall', p: kit.W(at(...Q(0, y)), zz), beam: part, on: null });
     }
   }

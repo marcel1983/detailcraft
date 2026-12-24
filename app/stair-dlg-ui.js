@@ -10,7 +10,7 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { getProfile, catalogGroups } from './profiles.js';
-import { rodSection } from './rod-section.js';
+import { rodProfile } from './rod-section.js';
 import { commitBoxes } from './num-box.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
 import { nodes } from './model.js';
@@ -32,7 +32,7 @@ export function risersText(text) { const w = String(text).trim(); if (!w) return
 
 export function mountStairDlg(ctx) {
   const { ST, opts, print, edit, field, numIn, textIn, selectIn, materialOptions, root, restoreFocus, setTool, setSelection, renderProps } = ctx;
-  const S = () => ST.model.state, profileOf = (n) => getProfile(n, S().profiles) || rodSection(n);
+  const S = () => ST.model.state, profileOf = (n) => getProfile(n, S().profiles) || rodProfile(n);
   const svg = (tag, a = {}) => { const q = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(a)) q.setAttribute(k, String(v)); return q; };
   const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, tr(key));
   const high = (z) => (z < 0 ? '−' : '+') + lenText(Math.abs(z));   // a level, with its sign
