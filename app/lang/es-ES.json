@@ -15616,7 +15616,7 @@
   "stair.sc.prob.rail-post-hit": "{at}: un poste de la barandilla choca con una placa, un tornillo o un poste de la escalera y no hay sitio libre cerca. Mueva los postes (su separación) o fíjelos de otra manera.",
   "stair.sc.prob.rail-stiff-room": "Bajo {n} postes de la barandilla no cabe el rigidizador del alma delgada: ahí hay una unión u otra pieza. Pida al ingeniero que revise esos puntos.",
   "stair.sc.prob.rail-through-post": "{at}: los tubos de la barandilla atraviesan un poste del descansillo {land}. Sostenga ese descansillo de otra manera, o quite ahí la barandilla y termínela en el poste.",
-  "stair.sc.prob.rail-through-rod": "{at}: los tubos de la barandilla atraviesan un tirante del descansillo {land}. Meta más adentro la barandilla (sobre el acero, a una distancia del borde), o sostenga ese descansillo de otra manera.",
+  "stair.sc.prob.rail-through-rod": "{at}: los tubos de la barandilla atraviesan un tensor del descansillo {land}. Meta más adentro la barandilla (sobre el acero, a una distancia del borde), o sostenga ese descansillo de otra manera.",
   "stair.sc.prob.rail-through-brace": "{at}: los tubos de la barandilla atraviesan un arriostramiento del descansillo {land}. Quite ese arriostramiento, o la barandilla en ese lugar.",
   "stair.rl.f.weld": "Soldadura al pie del poste (0: según el espesor)",
   "stair.rl.f.stiff": "Rigidizador bajo el poste",
@@ -15633,5 +15633,9 @@
   "stair.chk.why.one-way": "Los agujeros rasgados de arriba dejan deslizar la escalera solo a lo largo de la subida; no se calcula lo que pasa en el otro sentido.",
   "stair.rl.f.wide": "Pieza de taller más ancha (0: sin límite)",
   "stair.sc.prob.rail-wide": "{at}: una pieza de la barandilla es más ancha que los {max} mm pedidos y no tiene dónde empalmarse. Puede no caber en el camión.",
-  "stair.rl.ck.loads.at": "Cargas en tubos, postes y anclajes: véase «Comprobar resistencia»"
+  "stair.rl.ck.loads.at": "Cargas en tubos, postes y anclajes: véase «Comprobar resistencia»",
+  "stair.chk.ls.sway": "Vaivén lateral",
+  "stair.chk.pl.hung": "descansillo colgado",
+  "stair.chk.at.sway": "Descansillo, sujeto para que no se balancee",
+  "stair.chk.why.sway": "Nada de la escalera impide que este descansillo se balancee en sus tensores. La comprobación lo supone sujeto ahí: arrióstrelo o sujételo al edificio. La fuerza que está en «Fuerzas sobre el edificio» sale solo de las cargas que usted dio: sin viento ni sismo es muy pequeña, y decide su ingeniero."
 }

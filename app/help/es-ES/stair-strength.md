@@ -2,7 +2,7 @@
 title: Comprobar la resistencia de una escalera
 summary: Calcule las cargas, fuerzas y resistencia de una escalera de acero con sus descansillos según AISC 360-22 y la Guía de Diseño 34 del AISC, vea qué no alcanza, use tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: resistencia de escalera, comprobación de escalera, cálculo de escalera, zanca, flecha del peldaño, viga de descansillo, carga en barandilla, pasamanos, vibración, sobrecarga, LRFD, ASD, AISC 360, Guía de Diseño 34, ASCE 7, viento, sismo, informe, ingeniero
-from: 114809b3
+from: 26992898
 ---
 
 Una [escalera con giros, descansillos y niveles](topic:steel-stair#stairs-with-turns-landings-and-storeys) se puede comprobar con las cargas que usted da. DetailCraft forma un pórtico con sus zancas, descansillos, postes, tensores, ménsulas y riostras, con los apoyos propios de la escalera, y comprueba cada pieza y unión.
@@ -39,6 +39,7 @@ Cuando algo pasa de 1, pulse {{ui:Proponer tamaños mayores}}. La ventana enumer
 - El hormigón alrededor de los anclajes, según ACI 318 capítulo 17.
 - Las bandejas delgadas (acero conformado en frío) y el hormigón que las llena. El hormigón cuenta solo como peso.
 - Rejilla, vidrio, cables y otros productos comprados: use las tablas del fabricante.
+- Lo que impide que un descansillo colgado se balancee, cuando nada de la escalera lo hace. La comprobación lo supone sujeto ahí y le da la fuerza.
 - El tiro de los cables en los postes de los extremos, y el alma de un perfil U bajo un poste que está donde se unen dos piezas.
 - El efecto de palanca en tornillos y el bloque de cortante de las placas, y la flexión de tapas, arandelas, placas de muro y ángulos del pie.
 - El quiebre de una zanca de tubo, y el giro que un poste de barandilla le da a la zanca.

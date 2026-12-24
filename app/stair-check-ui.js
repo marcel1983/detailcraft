@@ -38,7 +38,8 @@ export function mountStairCheck({ ST, print, field, numIn, selectIn, root, resto
   const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, tr(key)), li = (cls, text) => el('li', { className: cls }, text);
   const names = (w) => { const f = CATALOG.get(String(w).toUpperCase())?.family, own = ST.model.state.profiles.some((p) => p.name === w); return own || !f ? [] : [...CATALOG.values()].filter((p) => p.family === f && !isLegacyName(p.name)).map((p) => p.name); };
   const build = (r) => build2(r, { profileOf, steel: steelOf(ST.built?.parts) }), said = new Map(), sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v),
-    keyOf = ({ id: _i, phase: _p, x: _x, y: _y, z: _z, dir: _d, lv: _l, ...r }) => JSON.stringify(sorted(r));
+    // a stair joined to steel of the building is another one when it, or that steel, moves
+    keyOf = ({ id: _i, phase: _p, x, y, z, dir, lv: _l, ...r }) => { const ids = [...new Set([...Object.values(r.joints?.heads || {}), ...(r.joints?.up || []), ...(r.hold?.on || [])])]; return JSON.stringify(sorted(ids.length ? { ...r, at: [x, y, z, dir], steel: ST.model.state.members.filter((m) => ids.includes(m.id)) } : r)); };
   const stateText = (rec) => { const s = said.get(keyOf(rec)); return s ? tr('stair.chk.st.' + s.status) + (s.worst === null ? '' : ` (${ratioText(s.worst)})`) : null; };
 
   function openCheck({ rec: given, name = '', save }) {

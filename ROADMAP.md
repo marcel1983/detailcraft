@@ -88,8 +88,8 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
   - Leer una hélice del archivo IFC de otro programa, y abrir los IFC con miembros rolados en otros programas.
 - **Asistente de escaleras: lo que queda.**
   - Que un ingeniero valide la revisión de resistencia, y que un taller y un montador confirmen las medidas, las uniones y los planos con una escalera real.
-  - Revisar lo que hoy sale como «no revisado»: el concreto alrededor de las anclas (ACI 318, capítulo 17), la torsión que un poste da a la zanca, el bloque de cortante de las placas, la flexión de tapas, ángulos y placas de pie, las charolas delgadas, los soportes del pasamanos y el tiro de los cables.
-  - Barandales que terminen en los postes de un descanso o rodeen sus tirantes; barandales de barra plana, en escaleras curvas y en las de una sola zanca central.
+  - Revisar lo que hoy sale como «no revisado»: el concreto alrededor de las anclas (ACI 318, capítulo 17), la torsión que un poste da a la zanca, el bloque de cortante de las placas, la flexión de tapas, ángulos y placas de pie, las charolas delgadas, los soportes del pasamanos, el tiro de los cables y lo que evita que un descanso colgado se balancee.
+  - Barandales que terminen en los postes de un descanso o rodeen sus tensores; barandales de barra plana, en escaleras curvas y en las de una sola zanca central.
   - Ángulos de conexión, asientos y placas embebidas; zapatas bajo los postes; la unión de un descanso con el acero del edificio.
   - Dividir para el transporte los descansos, los tubos y los tramos con contrahuella cerrada.
 - **Conexiones:** agujeros ranurados en placas de extremo, empalmes, cartelas, placas de momento y placas base; anclaje en el concreto; revisión de placas de extremo a momento y de ingletes; placas de extremo en vigas inclinadas y esviadas a la vez.

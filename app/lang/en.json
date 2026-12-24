@@ -15731,5 +15731,9 @@
   "stair.chk.why.one-way": "The slots at the top let the stair slide along its climb only; what it does across is not worked out.",
   "stair.rl.f.wide": "Widest shop piece (0: no limit)",
   "stair.sc.prob.rail-wide": "{at}: a railing piece is wider than the {max} mm asked and has no place for a splice. It may not lie on a truck.",
-  "stair.rl.ck.loads.at": "Loads on rails, posts and anchors: see “Check strength”"
+  "stair.rl.ck.loads.at": "Loads on rails, posts and anchors: see “Check strength”",
+  "stair.chk.ls.sway": "Sway",
+  "stair.chk.pl.hung": "hung landing",
+  "stair.chk.at.sway": "Landing, held from swinging",
+  "stair.chk.why.sway": "Nothing of the stair keeps this landing from swinging sideways on its rods. The check holds it there: brace it or tie it to the building. The force under “Forces on the building” is only from the loads you gave: without wind or earthquake it is very small, and your engineer decides."
 }

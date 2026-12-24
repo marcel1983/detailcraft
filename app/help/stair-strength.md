@@ -40,6 +40,7 @@ When something is over 1, press {{ui:Propose larger sizes}}. The window lists ea
 - The concrete round the anchors, by ACI 318 chapter 17.
 - Thin pans (cold-formed steel), and the concrete that fills them. The concrete counts as weight only.
 - Grating, glass, cables and other bought products: use the maker's tables.
+- What keeps a hung landing from swinging, when nothing of the stair does. The check takes it as held there and gives you the force.
 - The pull of cables on the end posts, and the web of a channel under a post that stands where two members meet.
 - Prying of bolts and block shear of tabs, and the bending of cap plates, washers, wall plates and angles at the foot.
 - The bend of a tube stringer, and the twist that a railing post gives to a stringer.

@@ -9,6 +9,7 @@
  */
 import { solveFrame, diagram } from '../frame/frame-solve.js';
 import { cleanFrame, STEEL } from '../frame/frame-model.js';
+import { swings } from './sway.js';
 import { combosOf, comboText, seismicOf } from './loads.js';
 
 const ALPHA = 1.6;
@@ -29,6 +30,7 @@ export function setsOf(set, central, weight) {
 const wayOf = (w) => { const [x, y] = w.map(([, v]) => v); return Math.abs(x) >= Math.abs(y) ? (x > 0 ? '+x' : '-x') : y > 0 ? '+y' : '-y'; };
 
 export function solveStair(F, set, { central = false } = {}) {
+  const loose = swings(F.model); if (loose) return { ok: false, code: loose.code, node: F.model.nodes.find((n) => n.id === loose.node) || null, dof: loose.dof };
   const sets = setsOf(set, central, F.weight), al = set.method === 'ASD' ? ALPHA : 1;
   const soft = { ...F.model, materials: F.model.materials.map((m) => ({ ...m, E: STEEL.E * 0.8, G: STEEL.G * 0.8 })), combos: sets.map((q) => ({ id: q.id, name: q.id, factors: q.factors.map(([k, f]) => ({ case: k, f: f * al })) })) };
   const got = cleanFrame(soft), sol = solveFrame(got.model, { sets: sets.map((q) => ({ id: q.id, kind: 'combo' })), secondOrder: { segments: 1 } });

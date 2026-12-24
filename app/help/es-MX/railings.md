@@ -67,6 +67,6 @@ Lo que las reglas no limitan dice **Sin revisar**, nunca que cumple. La resisten
 
 - Tubos de barra plana o secciones abiertas, tubos redondos sobre postes cuadrados, y paneles o cables alrededor de una esquina doblada.
 - Placas laterales en el borde de una losa, ni pernos a las vigas que usted selecciona: ahí los postes van soldados encima.
-- Tubos que terminen en los postes de un descanso o que rodeen sus tirantes. Cuando atraviesan uno, Problemas dice dónde y qué hacer.
+- Tubos que terminen en los postes de un descanso o que rodeen sus tensores. Cuando atraviesan uno, Problemas dice dónde y qué hacer.
 - Barandal en los tramos de una escalera con una sola zanca central, en escaleras de caracol o curvas, ni pasamanos delante de un barandal que da la vuelta completa.
 - Un modelo con un barandal así no se puede guardar para 0.10.

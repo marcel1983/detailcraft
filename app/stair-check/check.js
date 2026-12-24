@@ -11,6 +11,7 @@ import { summary } from '../aisc/strength.js';
 import { materialOf } from '../aisc/materials.js';
 import { stairFrame } from './model.js';
 import { solveStair } from './solve.js';
+import { holdSway } from './sway.js';
 import { families } from './family.js';
 import { checkMembers } from './members.js';
 import { checkPlates } from './plates.js';
@@ -28,9 +29,10 @@ export function steelOf(p, name) {
 }
 export function checkStair(rec, G, { profileOf, set = rec.check }) {
   const F = stairFrame(rec, G, { profileOf, set }); if (F.why.length) return { ok: false, why: F.why[0] };
-  let sol; try { sol = solveStair(F, set, { central: rec.sides === 1 }); } catch (e) { return { ok: false, why: { code: 'solve', text: String(e?.message || e).slice(0, 200) } }; }
+  let sol; try { holdSway(F); sol = solveStair(F, set, { central: rec.sides === 1 }); } catch (e) { return { ok: false, why: { code: 'solve', text: String(e?.message || e).slice(0, 200) } }; }
   if (!sol.ok) return { ok: false, why: { code: sol.code === 'unstable' || sol.code === 'mechanism' || sol.code === 'singular' ? 'loose' : 'solve', text: sol.code, node: sol.node, dof: sol.dof }, F };
   const fam = families(set.method), assume = new Set(['ends', 'loads']), confirm = new Set(['engineer', 'loads', 'building', 'breakout']), cx = { rec, G, set, F, sol, fam, profileOf, steelOf, assume, confirm };
+  for (const h of F.holds) if (h.kind === 'sway') fam.of('hangers').look(h.name, (Q) => Q.open('sway', 'hung', '', 'sway'), { fix: 'hold.kind' });
   checkMembers(cx); checkPlates(cx); checkJoints(cx); checkGuards(cx); checkWalk(cx);
   const free = rec.joints?.free; if (free === 'foot') fam.of('bases').look({ what: 'stair' }, (Q) => Q.open('drift', 'slip', 'A7 13.5.10', 'free-foot'));
   if (set.seis) { const d = driftOf(set.seis), slip = slipOf(rec, set); if (free === 'head') fam.of('bases').look({ what: 'stair' }, (Q) => Q.open('drift', 'slip', 'A7 13.5.10', 'one-way')); fam.of('bases').look({ what: 'stair' }, (Q) => { if (!(d.dpi > 0)) Q.open('drift', 'slip', 'A7 13.5.10', 'no-drift'); else if (!(slip > 0)) Q.open('drift', 'slip', 'A7 13.5.10', 'no-slip'); else Q.limit('drift', 'slip', 'A7 13.5.10', slip, d.slot, { least: true, unit: 'mm', inputs: [['D_pI', d.dpi, 'mm']] }); }); }

@@ -24,11 +24,11 @@ export function checkWalk(cx) {
     if (slope < 0.8 * long.len) { FM.look(who, (Q) => Q.open('walk', 'flight', 'DG11 4.3', 'walk-shape')); continue; }
     const S = mat && X.sectionFor(p, mat); if (!S?.kind) continue; const l = F.loads.flights.find((q) => q.n === f.n), n = G.Z.two ? 2 : 1, plan = long.plan || long.len * Math.cos(f.angle * Math.PI / 180), W = (l.dead / 1000 * rec.width + 2 * set.guardD) * plan + n * (p.mass || S.A * 7.85e-3) * G_ACC / 1000 * long.len, L = long.len, cos = plan / L, I = n * S.x.I, fz = frequency({ I, W, L });
     FM.look(who, (Q) => {
-      const inp = [['I_t', I, ''], ['W_s', W, 'N'], ['L_s', L, 'mm']];
+      const inp = [['I_t', I, 'mm4'], ['W_s', W, 'N'], ['L_s', L, 'mm']];
       Q.limit('walk', 'plumb', 'DG11 4-7', fz, 5, { least: true, unit: 'Hz', inputs: inp });
       for (const way of set.rapid ? ['normal', 'rapid'] : ['normal']) { const q = accel({ f: fz, W, cos, beta: set.beta, way }); Q.limit('walk', way === 'rapid' ? way : 'walking', 'DG11 4-8', q.a * 100, q.limit * 100, { unit: '%g', vars: { fix: '' }, inputs: [['f_n', fz, 'Hz'], ['\\beta', set.beta, ''], ['R', q.R, ''], ['\\gamma', q.gamma, ''], ['W_s', W, 'N']] }); }
       const Iy = S.y.I, fy = frequency({ I: n * Iy, W, L }), tied = n === 2 && cx.brace?.has(f.n);
-      if (tied) assume.add('walk-side'); else Q.limit('walk', 'side', 'DG11 4-7', fy, 2.5, { least: true, unit: 'Hz', inputs: [['I_t', n * Iy, ''], ['W_s', W, 'N'], ['L_s', L, 'mm']] });
+      if (tied) assume.add('walk-side'); else Q.limit('walk', 'side', 'DG11 4-7', fy, 2.5, { least: true, unit: 'Hz', inputs: [['I_t', n * Iy, 'mm4'], ['W_s', W, 'N'], ['L_s', L, 'mm']] });
     }, { fix: 'stringer' });
     assume.add('walk'); if (!set.rapid) assume.add('walk-normal');
   }

@@ -2,7 +2,7 @@
 title: Revisar la resistencia de una escalera
 summary: Calcule las cargas, fuerzas y resistencia de una escalera de acero con sus descansos según AISC 360-22 y la Guía de Diseño 34 del AISC, vea qué no alcanza, use tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: resistencia de escalera, revisión de escalera, cálculo de escalera, zanca, flecha del peldaño, viga de descanso, carga en barandal, pasamanos, vibración, carga viva, LRFD, ASD, AISC 360, Guía de Diseño 34, ASCE 7, viento, sismo, informe, ingeniero
-from: 114809b3
+from: 26992898
 ---
 
 Una [escalera con giros, descansos y niveles](topic:steel-stair#stairs-with-turns-landings-and-storeys) se puede revisar con las cargas que usted da. DetailCraft arma un marco con sus zancas, descansos, postes, tensores, ménsulas y contravientos, con los apoyos propios de la escalera, y revisa cada pieza y conexión.
@@ -39,6 +39,7 @@ Cuando algo pasa de 1, presione {{ui:Proponer tamaños mayores}}. La ventana enu
 - El concreto alrededor de las anclas, según ACI 318 capítulo 17.
 - Las charolas delgadas (acero formado en frío) y el concreto que las llena. El concreto cuenta solo como peso.
 - Rejilla, vidrio, cables y otros productos comprados: use las tablas del fabricante.
+- Lo que impide que un descanso colgado se balancee, cuando nada de la escalera lo hace. La revisión lo supone sujeto ahí y le da la fuerza.
 - El tiro de los cables en los postes de los extremos, y el alma de un canal bajo un poste que está donde se unen dos piezas.
 - El efecto de palanca en pernos y el bloque de cortante de las placas, y la flexión de tapas, rondanas, placas de muro y ángulos del pie.
 - El quiebre de una zanca de tubo, y el giro que un poste de barandal le da a la zanca.
