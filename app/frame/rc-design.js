@@ -33,6 +33,7 @@
  *
  *   cleanRc(x) → rc · checkRcFrame(model, sol, rc, { n }) → { ok, code, edition, members, max, counts, clauses, combos }
  */
+import { goesOn } from './frame-arc.js';
 import { diagram } from './frame-solve.js';
 import { layersFor } from './rc-section.js';
 import * as ACI from './rc-aci318.js';
@@ -134,7 +135,8 @@ export function checkRcFrame(model, sol, rcIn, { n = 24 } = {}) {
   model.members.forEach((m, k) => {
     const sec = rc.sections[m.section];
     const base = { id: m.id, ref: m.from?.ref || '', section: model.sections.find((s) => s.id === m.section)?.name || m.section, status: 'ok', util: 0, set: '', check: null, sets: [], partial: [] };
-    if (!sec) { members.push({ ...base, status: 'not-checked', why: 'no-rc-section', util: null }); return; }
+    if (!sec) { members.push({ ...base, status: 'not-checked', why: 'no-rc-section', util: null, ...(goesOn(model.members, k) ? { more: true } : {}) }); return; }
+    if (m.bent) { members.push({ ...base, status: 'not-checked', why: 'curved', util: null, ...(goesOn(model.members, k) ? { more: true } : {}) }); return; }   // these formulas are of straight members
     if (!setups.has(m.section)) setups.set(m.section, sectionSetup(sec, rc));
     const S = setups.get(m.section);
     const ax = prep.mem[k].ax, L = ax.L;
@@ -227,6 +229,6 @@ export function checkRcFrame(model, sol, rcIn, { n = 24 } = {}) {
   });
   const checked = members.filter((m) => m.util !== null);
   return { ok: true, code: 'aci318', edition: ACI.EDITION, design: rc, members, max: checked.reduce((a, m) => Math.max(a, m.util), 0),
-    counts: { checked: checked.length, failed: checked.filter((m) => m.status === 'fail').length, partial: checked.filter((m) => m.status === 'partial').length, notChecked: members.length - checked.length },
+    counts: { checked: checked.length, failed: checked.filter((m) => m.status === 'fail').length, partial: checked.filter((m) => m.status === 'partial').length, notChecked: members.filter((m) => m.util === null && !m.more).length },
     clauses: [...clauses].sort(), combos: strength.length };
 }

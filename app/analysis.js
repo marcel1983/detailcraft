@@ -22,6 +22,7 @@
  *
  * Building the analytical model (`frameOf`):
  *   - beams, columns and braces, on their work lines (start → end); plates, stairs, footings, bolts are not in it;
+ *   - a rolled member (curve.js, curve-shape.js) is a row of short straight elements on its true line, and its results are read on that line (frame-curve.js);
  *   - a member is split wherever another member's end, or a node load, lies on it (within 2 mm); points within 1 mm are
  *     one node;
  *   - sections from the profile's own outline (frame-model.js polySection, exact for the drawn shape) and torsionJ;
@@ -36,6 +37,7 @@
  *   ANALYSIS_DEFAULTS(t) → a starting analysis (Dead with self weight, Live, Dead + Live)
  *   cleanAnalysis(a)    → untrusted → clean (model.js readModel calls it)
  *   frameOf(state, analysis) → { model, parts: Map(memberId → [{ k, s0, s1 }]), skipped: [{ id, why }], notes: [{ key, n }], lost, warnings }
+ *     bent = Map(rolled member → { W (curve-shape.js lineOfMember), place, reach (frame-curve.js) }); parts of one have s0, s1 along its true line
  *     lost = the loads and supports with no place in the frame, and the bases to look at: [{ kind, level, case?, i?, support?, member?, a?, L?, at? }];
  *     frame-panel.js words them (frame.lost.<kind>) in the results, the report and the problem list; warnings also has the beam and brace ends that touch nothing
  *   analyse(state, analysis) → { frame, sol } (sol from solveFrame; sol.ok false = sol.error)
@@ -51,6 +53,8 @@ import { solveFrame } from './frame/frame-solve.js';
 import { hollowRecord } from './frame/frame-members.js';
 import { defaultAnalysis, cleanAnalysis, footOf } from './frame/frame-panel.js';
 import { diaphragmsOf, cleanConcrete, concreteMaterial, stiffnessFactor } from './frame/frame-concrete.js';
+import { lineOfMember } from './curve-shape.js';
+import { curvedPieces, jointsOn, loadPlace, loadReach } from './frame-curve.js';
 import { t } from './i18n.js';
 
 export const SPLIT_TOL = 2;        // mm: a point this close to a member's line splits it
@@ -154,8 +158,9 @@ export function frameOf(state, analysis) {
   const drawnIds = new Set(drawn.map((d) => d.m.id));
   for (const e of A.ends) if (drawnIds.has(e.member)) { endKind.set(e.member + ':' + e.end, e.kind); counts.own++; }
   // split every drawn member at the points on it
-  const members = [], parts = new Map();
+  const members = [], parts = new Map(), bent = new Map(), inner = [];      // inner: the nodes inside curved members, no one else's
   for (const { m, p } of drawn) {
+    if (m.curve) { curved(m, p); continue; }
     const d = sub(m.end, m.start), L = Math.hypot(...d), ux = d.map((v) => v / L);
     const cuts = [0, L];
     for (const q of points) {
@@ -190,8 +195,31 @@ export function frameOf(state, analysis) {
     }
     parts.set(m.id, list);
   }
+  /** A rolled member: short straight elements with their nodes on its true line (frame-curve.js), a joint wherever another member, a load or a support is on it. */
+  function curved(m, p) {
+    const W = lineOfMember(m), cuts = [0];
+    for (const s of jointsOn(W, [...points, ...A.supports.map((q) => q.at)], SPLIT_TOL).sort((a, b) => a - b)) if (s - cuts[cuts.length - 1] > MERGE_TOL) cuts.push(s);
+    if (W.dev - cuts[cuts.length - 1] <= MERGE_TOL) cuts.pop();
+    cuts.push(W.dev);
+    const cc = isConc(p), f = cc ? stiffnessFactor(conc.mat, m.type === 'column') : 1;
+    if (cc) { nConc++; if (f !== 1) nCracked++; }
+    const sec = secOf(p, f), mat = cc ? concOf() : matOf(m.material), C = curvedPieces(W, cuts, { roll: sec.roll || 0 }), joint = new Set(cuts), list = [];
+    const ids = C.nodes.map((n, i) => {
+      if (joint.has(n.s)) return nodeAt(i === 0 ? m.start : i === C.nodes.length - 1 ? m.end : n.p);
+      const own = { id: 'm' + m.id + '-' + i, p: n.p, inner: true }; inner.push(own); return own;       // its own, whatever else passes there
+    });
+    const pinS = endKind.get(m.id + ':start') === 'pinned', pinE = endKind.get(m.id + ':end') === 'pinned';
+    C.pieces.forEach((q, k) => {
+      const rel = { i: [...RELEASES.rigid], j: [...RELEASES.rigid] };
+      if (k === 0 && pinS) rel.i = [...(m.type === 'brace' && pinE ? RELEASES.truss : RELEASES.pinned)];
+      if (k === C.pieces.length - 1 && pinE) rel.j = [...RELEASES.pinned];
+      members.push({ id: m.id + '.' + (k + 1), i: ids[q.i].id, j: ids[q.j].id, section: sec.id, material: mat.id, roll: q.roll, rel, bent: q.bent, ...(q.arc ? { arc: q.arc } : {}), from: { app: 'detailcraft', ref: m.name || m.id, part: m.id } });
+      list.push({ k: members.length - 1, s0: q.s0, s1: q.s1 });
+    });
+    parts.set(m.id, list); bent.set(m.id, { W, place: loadPlace(m, W), reach: loadReach(m, W) });
+  }
   // supports: the foot of each column that has a base plate, or that no member at that node goes below
-  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const byId = new Map([...nodes, ...inner].map((n) => [n.id, n]));
   const lowest = new Map();         // node id → the lowest z of any member end meeting there
   for (const mb of members) {
     const a = byId.get(mb.i).p[2], b = byId.get(mb.j).p[2];
@@ -255,13 +283,14 @@ export function frameOf(state, analysis) {
   const ends = [['loose-end', loose], ['free-end', freeEnds]].filter(([, list]) => list.length).map(([code, list]) => ({ code, id: names(list) }));
   // loads (a total force over several members becomes a line load on each, then goes the way of any line load)
   const lengthOf = (id) => parts.get(id)?.at(-1)?.s1 ?? 0;
+  const reachOf = (id) => bent.get(id)?.reach ?? lengthOf(id), placeOf = (id) => bent.get(id)?.place || ((x) => x);     // where along it a load is put (frame-curve.js)
   const totals = totalsOf(A.cases, lengthOf, (id) => state.members.find((m) => m.id === id)?.name || id);
   for (const c of A.cases) for (const [i, l] of c.loads.entries()) {
     const at = { level: 'error', case: c.id, name: c.name, i };
     if (l.type === 'node') { if (!nodes.some((x) => dist(x.p, l.at) <= MERGE_TOL)) lost.push({ kind: 'node', ...at, at: l.at }); continue; }
     if (l.type === 'total') { if (!l.members.some((id) => lengthOf(id) > 0)) lost.push({ kind: 'total', ...at }); continue; }
     if (l.type !== 'udl' && l.type !== 'point') continue;
-    const L = lengthOf(l.member);
+    const L = reachOf(l.member);
     if (!L) lost.push({ kind: 'member', ...at, member: l.member });
     else if (l.type === 'point' ? l.a > L + END_TOL : (l.a ?? 0) > L - END_TOL) lost.push({ kind: 'beyond', ...at, member: l.member, a: l.a, L });
     else if (l.type === 'udl' && l.b > L + END_TOL) lost.push({ kind: 'part', ...at, member: l.member, a: l.b, L });
@@ -277,13 +306,13 @@ export function frameOf(state, analysis) {
       const list = parts.get(l.member);
       if (!list || !list.length) continue;
       if (l.type === 'point') {
-        if (l.a > lengthOf(l.member) + END_TOL) continue;
-        const pc = list.find((q) => l.a >= q.s0 - 1e-9 && l.a <= q.s1 + 1e-9) || list[list.length - 1];
-        loads.push({ type: 'point', member: members[pc.k].id, dir: l.dir, P: l.P, a: Math.min(pc.s1 - pc.s0, Math.max(0, l.a - pc.s0)) });
+        if (l.a > reachOf(l.member) + END_TOL) continue;
+        const at = placeOf(l.member)(l.a), pc = list.find((q) => at >= q.s0 - 1e-9 && at <= q.s1 + 1e-9) || list[list.length - 1];
+        loads.push({ type: 'point', member: members[pc.k].id, dir: l.dir, P: l.P, a: Math.min(pc.s1 - pc.s0, Math.max(0, at - pc.s0)) });
         continue;
       }
       const L = list[list.length - 1].s1;
-      const a = l.a ?? 0, b = l.b ?? L, w2 = l.w2 ?? l.w;
+      const place = placeOf(l.member), a = l.a === undefined ? 0 : place(l.a), b = l.b === undefined ? L : bent.has(l.member) && l.b >= reachOf(l.member) ? Math.max(L, l.b) : place(l.b), w2 = l.w2 ?? l.w;
       const wAt = (s) => (b > a ? l.w + (w2 - l.w) * (s - a) / (b - a) : l.w);
       for (const q of list) {
         const s0 = Math.max(a, q.s0), s1 = Math.min(b, q.s1);
@@ -295,7 +324,7 @@ export function frameOf(state, analysis) {
   });
   const raw = {
     format: FORMAT, version: VERSION, name: state.name || '',
-    nodes: nodes.map((n) => ({ id: n.id, x: n.p[0], y: n.p[1], z: n.p[2] })),
+    nodes: [...nodes, ...inner].map((n) => ({ id: n.id, x: n.p[0], y: n.p[1], z: n.p[2] })),
     materials: [...materials.values()].map(({ id, name, E, G, rho }) => ({ id, name, E, G, rho })),
     sections: [...sections.values()].map(({ id, name, A: Ar, Iy, Iz, J, shape }) => ({ id, name, A: Ar, Iy, Iz, J, ...(shape ? { shape } : {}) })),
     members, supports: [...supports].map(([node, fix]) => ({ node, fix, ...(springs.has(node) ? { k: springs.get(node) } : {}) })), cases, combos: A.combos,
@@ -309,18 +338,22 @@ export function frameOf(state, analysis) {
   if (counts.own) notes.push({ key: 'frame.note.own-ends', n: counts.own });
   if (nOwn) notes.push({ key: 'frame.note.own-supports', n: nOwn });
   if (nShared) notes.push({ key: 'frame.note.bases-shared', n: nShared });
+  if (bent.size) notes.push({ key: 'frame.note.curved', n: bent.size });
   notes.push({ key: 'frame.note.worklines', n: drawn.length }, { key: nConc < drawn.length || !nConc ? 'frame.note.steel' : 'frame.note.concrete', n: 0 });
   if (nConc) notes.push({ key: nCracked ? 'frame.note.concrete-cracked' : 'frame.note.concrete-gross', n: nConc });
   if (skipped.length) notes.push({ key: 'frame.note.skipped', n: skipped.length });
   notes.push(...totalNotes(totals));
-  return { model, parts, nodes, skipped, notes, warnings: [...ends, ...warnings], totals, lost };
+  return { model, parts, bent, nodes: [...nodes, ...inner], skipped, notes, warnings: [...ends, ...warnings], totals, lost };
 }
 
-/** The length (mm) a drawn member has in the analysis, or null when it is not part of it (frameOf's own rules). */
-export function analysedLength(state, id) {
+/** The length (mm) a drawn member has in the analysis (a rolled one: along its line), or null when it is not part of it (frameOf's own rules). With `reach`: how far
+ *  along it a load is placed; only a member rolled to one arc has another one, its chord. */
+export function analysedLength(state, id, reach = false) {
   const m = state.members.find((x) => x.id === id);
   if (!m || !MEMBER_KINDS.includes(m.type) || m.panel || dist(m.start, m.end) < 1) return null;
-  return getProfile(m.profile, state.profiles || [])?.loops ? dist(m.start, m.end) : null;
+  if (!getProfile(m.profile, state.profiles || [])?.loops) return null;
+  if (!m.curve) return dist(m.start, m.end);
+  const W = lineOfMember(m); return reach ? loadReach(m, W) : W.dev;
 }
 
 /** The sections the drawn members use, with their properties (the Concrete block sets up a rectangle from A and Iy). */

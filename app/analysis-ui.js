@@ -66,6 +66,7 @@ export function mountAnalysis(app) {
       return m ? { label: m.name || id, type: m.type, profile: m.profile, start: m.start, end: m.end } : null;
     },
     memberLength: (id) => analysedLength(model().state, id),
+    memberReach: (id) => analysedLength(model().state, id, true),
     select: (id) => app.select({ kind: 'member', id }),
     print: app.print,
     download: app.download,

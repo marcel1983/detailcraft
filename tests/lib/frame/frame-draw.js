@@ -36,6 +36,7 @@ export function resultGeometry(sol, key, { mode = 'deflected', scale = 0, n = 16
   for (const p of prep.P) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p[a]); hi[a] = Math.max(hi[a], p[a]); }
   const size = Math.max(1, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]));
   const at = (o, ex, x) => [o[0] + ex[0] * x, o[1] + ex[1] * x, o[2] + ex[2] * x];
+  const axes = (e, d, r) => (d.axes ? { ex: d.axes[r][0], ey: d.axes[r][1], ez: d.axes[r][2] } : e.ax);   // on a curved member: those of the place (frame-arc.js)
   if (mode === 'deflected') {
     let umax = 0;
     for (const d of diags) for (let k = 0; k < d.x.length; k++) umax = Math.max(umax, Math.hypot(d.dx[k], d.dy[k], d.dz[k]));
@@ -43,9 +44,9 @@ export function resultGeometry(sol, key, { mode = 'deflected', scale = 0, n = 16
     if (plated) for (let k = 0; k < prep.P.length; k++) umax = Math.max(umax, Math.hypot(R.u[6 * k], R.u[6 * k + 1], R.u[6 * k + 2]));
     const s = scale > 0 ? scale : umax > 0 ? 0.015 * size / umax : 1;
     prep.mem.forEach((e, k) => {
-      const d = diags[k], o = prep.P[e.i], { ex, ey, ez } = e.ax;
+      const d = diags[k], o = prep.P[e.i];
       for (let q = 0; q < d.x.length - 1; q++) for (const r of [q, q + 1]) {
-        const u = [d.dx[r], d.dy[r], d.dz[r]], b = at(o, ex, d.x[r]);
+        const { ex, ey, ez } = axes(e, d, r), u = [d.dx[r], d.dy[r], d.dz[r]], b = d.base ? d.base[r] : at(o, ex, d.x[r]);
         out.lines.push(...[0, 1, 2].map((a) => b[a] + s * (ex[a] * u[0] + ey[a] * u[1] + ez[a] * u[2])));
         out.lineColors.push(...DEFL);
       }
@@ -57,23 +58,29 @@ export function resultGeometry(sol, key, { mode = 'deflected', scale = 0, n = 16
   let vmax = 0;
   for (const d of diags) for (const v of d[mode]) vmax = Math.max(vmax, Math.abs(v));
   const s = scale > 0 ? scale : vmax > 0 ? 0.08 * size / vmax : 0;
+  // the pieces of a curved member are read as one: no line across the diagram where two of them meet, one label a stretch
+  const mm = prep.model.members, bent = (k) => mm[k].bent, stretch = (k) => (mm[k].from?.part || '') + '|' + mm[k].bent, most = new Map();
+  mm.forEach((m, k) => { if (m.bent) { const v = Math.max(...diags[k][mode].map(Math.abs)), had = most.get(stretch(k)); if (!had || v > had.v) most.set(stretch(k), { v, k }); } });
+  const inner = (k, r) => { const o = r ? k + 1 : k - 1; return !!bent(k) && !!mm[o]?.bent && stretch(o) === stretch(k); };
   prep.mem.forEach((e, k) => {
-    const d = diags[k], o = prep.P[e.i], { ex, ey, ez } = e.ax;
+    const d = diags[k], o = prep.P[e.i], base = (r) => (d.base ? d.base[r] : at(o, e.ax.ex, d.x[r]));
     // the side a positive value is drawn on
-    const dir = mode === 'My' ? ez.map((v) => -v) : mode === 'Mz' ? ey.map((v) => -v) : mode === 'Vy' ? ey : ez;
-    const tip = (r) => { const b = at(o, ex, d.x[r]), h = d[mode][r] * s; return [b[0] + dir[0] * h, b[1] + dir[1] * h, b[2] + dir[2] * h]; };
+    const side = (r) => { const { ey, ez } = axes(e, d, r); return mode === 'My' ? ez.map((v) => -v) : mode === 'Mz' ? ey.map((v) => -v) : mode === 'Vy' ? ey : ez; };
+    const tip = (r) => { const b = base(r), dir = side(r), h = d[mode][r] * s; return [b[0] + dir[0] * h, b[1] + dir[1] * h, b[2] + dir[2] * h]; };
     const col = (r) => RAMP(vmax > 0 ? Math.abs(d[mode][r]) / vmax : 0);
     for (let q = 0; q < d.x.length - 1; q++) {
-      const b0 = at(o, ex, d.x[q]), b1 = at(o, ex, d.x[q + 1]), t0 = tip(q), t1 = tip(q + 1), c0 = col(q), c1 = col(q + 1);
+      const b0 = base(q), b1 = base(q + 1), t0 = tip(q), t1 = tip(q + 1), c0 = col(q), c1 = col(q + 1);
       out.tris.push(...b0, ...t0, ...b1, ...t0, ...t1, ...b1);
       out.triColors.push(...c0, ...c0, ...c1, ...c0, ...c1, ...c1);
       out.lines.push(...t0, ...t1);
       out.lineColors.push(...c0, ...c1);
     }
     // the ends of the diagram, closing it on the member
-    for (const r of [0, d.x.length - 1]) { out.lines.push(...at(o, ex, d.x[r]), ...tip(r)); out.lineColors.push(...col(r), ...col(r)); }
+    for (const r of [0, d.x.length - 1]) { if (inner(k, r)) continue; out.lines.push(...base(r), ...tip(r)); out.lineColors.push(...col(r), ...col(r)); }
+    if (bent(k) && k !== most.get(stretch(k)).k) return;           // of a stretch of a curved member only the largest value is written
     let best = 0;
     d[mode].forEach((v, r) => { if (Math.abs(v) > Math.abs(d[mode][best])) best = r; });
+    const dir = side(best);
     if (vmax > 0 && Math.abs(d[mode][best]) >= 0.02 * vmax) {
       const p = tip(best), push = 0.012 * size * Math.sign(d[mode][best] || 1);
       out.labels.push({ p: [p[0] + dir[0] * push, p[1] + dir[1] * push, p[2] + dir[2] * push], value: d[mode][best], unit: mode === 'N' || mode === 'Vy' || mode === 'Vz' ? 'kN' : 'kNm' });

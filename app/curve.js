@@ -16,7 +16,7 @@
  * drawn (3D, plans and elevations) and taken off where it is made: straight(part) is the part as cut, before rolling
  * (its length the developed length, its holes and copes measured along the center line) for the shop drawing, the NC
  * file and the cut list.
- * Known limits, said in the help: clash checks, the frame analysis and the IFC and USD files see the chord; end connections stay square to the chord.
+ * Known limits, said in the help: clash checks and the IFC and USD files see the chord (the frame analysis follows the arc: frame-curve.js); end connections stay square to the chord.
  *
  * A member of several runs or a helix (curve.kind; curve-line.js, curve-shape.js) gives a part whose x runs ALONG its line: part.length is the developed
  * length, part.curve the stored curve with { a, dev } (where along the member's line the part starts, and its length), and part.frame.bent the same, so

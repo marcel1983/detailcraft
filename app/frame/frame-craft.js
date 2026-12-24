@@ -12,7 +12,8 @@
  *                          distributed load along −Z
  *   toCraftScript(model, { title, note }) → the .craft text (title and note are the app's own words, one line each)
  */
-import { G_ACC } from './frame-model.js';
+import { chordLoad } from './frame-arc.js';
+import { G_ACC, memberAxes } from './frame-model.js';
 
 const DIRS = { x: 1, y: 2, z: 3, X: 4, Y: 5, Z: 6 };
 
@@ -30,10 +31,11 @@ export function frameArrays(model) {
     const nodeLoads = model.nodes.map(() => [0, 0, 0, 0, 0, 0]);
     const memberLoads = [];
     if (c.selfWeight) model.members.forEach((m, k) => {
-      const w = -c.selfWeight * mats.get(m.material).rho * 1e-9 * secs.get(m.section).A * G_ACC;
+      const w = -(m.arc ? m.arc.ds / memberAxes(model, m).L : 1) * c.selfWeight * mats.get(m.material).rho * 1e-9 * secs.get(m.section).A * G_ACC;
       if (w) memberLoads.push([k + 1, 6, 1, w, w, 0, 0]);
     });
-    for (const l of c.loads) {
+    for (const own of c.loads) {
+      const of = own.member && model.members[mIdx.get(own.member) - 1], l = of?.arc ? chordLoad(own, of.arc, memberAxes(model, of).L) : own;      // a curved member's: this file has straight elements only
       if (l.type === 'node') { const k = nIdx.get(l.node) - 1; nodeLoads[k] = nodeLoads[k].map((v, d) => v + l.F[d]); continue; }
       const e = mIdx.get(l.member);
       if (l.type === 'point') memberLoads.push([e, DIRS[l.dir], 2, l.P, 0, l.a, 0]);

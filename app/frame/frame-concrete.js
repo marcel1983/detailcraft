@@ -317,7 +317,7 @@ export function concreteTables({ rc, elf: E, drift, concrete, slab, prestress, l
       [tr('frame.des.counts'), tr('frame.des.counts-text', { n: rc.counts.checked, partial: rc.counts.partial, bad: rc.counts.failed, skip: rc.counts.notChecked, combos: rc.combos })],
     ] });
     T.push({ title: tr('frame.rc.summary'), head: [tr('frame.rep.member'), tr('frame.rep.part'), tr('frame.rep.section'), tr('frame.des.util'), tr('frame.des.state'), tr('frame.des.governs'), tr('frame.des.set')], numeric: [3],
-      rows: rc.members.map((m) => [m.id, m.ref, m.section, pc(m.util), tr('frame.des.st.' + m.status),
+      rows: rc.members.filter((m) => !m.more).map((m) => [m.id, m.ref, m.section, pc(m.util), tr('frame.des.st.' + m.status),
         m.status === 'not-checked' ? tr('frame.rc.why.' + m.why) : tr('frame.rc.check.' + m.check.id) + ' · ' + m.check.clause + (m.partial?.length ? ' · ' + tr('frame.des.partial', { why: tr('frame.rc.why.' + m.partial[0]) }) : ''),
         m.set ? (m.sets.find((s) => s.set === m.set)?.name || '') : '']) });
     const slender = rc.members.filter((m) => m.mag && (m.mag.y || m.mag.z));
