@@ -34,6 +34,9 @@ for (const o of [{}, { yaw: 30 }, { rot: 90, col: 'HSS12x8x1/2' }, { rot: 0, col
 }
 for (const o of [{}, { yaw: 45 }, { params: { rows: 4 } }]) { const n = make({ wTube: 1, ...o }), hit = meets(n); ok(n.part('plate') && !hit.length && !n.part('rg1'), 'straight to the wall ' + JSON.stringify(o), [n.say, hit]); }
 { const n = make({ other: true }); ok(n.say.some((s) => /meets|is .* in /i.test(s)) || n.say.length, 'two plates round the tube at one height are told', n.say); }
+{ const way = (o) => { const n = make(o), q = (k) => n.b.byId.get(n.ids[k]); return T.tubeWay(q('column'), q('b'), 'start'); };   // the flat: 304.8 - 2 x 25.4 (or less) mm, and 203.2 - 2 x 25.4 on the short wall
+  ok(way({}) === 1 && way({ beam: 'W14x90' }) === 2 && way({ col: 'HSS8x8x1/2' }) === 2, 'the button offers the wall to a flange that fits on it, else the plate', [way({}), way({ beam: 'W14x90' }), way({ col: 'HSS8x8x1/2' })]);
+  for (const o of [{}, { beam: 'W14x90', col: 'HSS12x12x1/2' }, { col: 'HSS12x8x1/2' }, { col: 'HSS12x8x1/2', rot: 90 }]) { const n = make({ ...o, wTube: way(o) }); ok(n.part('plate'), 'and what is offered is built ' + JSON.stringify(o), n.say); } }
 // ---- what is refused
 const why = (o, re, name) => { const n = make(o); ok(!n.part('plate') && n.say.some((s) => re.test(s)), name, n.say); };
 why({ wTube: 0 }, /Choose under/, 'an old joint at a tube stays refused, and says what to choose'); why({ rise: 500 }, /only to a level beam/, 'a sloped beam'); why({ wTube: 1, col: 'HSS6x6x1/2' }, /flat of the tube/, 'a flange wider than the flat'); why({ col: 'HSS10.750x0.500' }, /rectangular tube/, 'a round tube'); why({ params: { rgExt: 10 } }, /at least 40 mm/, 'a plate that does not reach'); why({ params: { wWeb: 1 } }, /bolted/, 'a welded web'); why({ position: 'top', rot: 90 }, /middle/, 'a tube beside its line');

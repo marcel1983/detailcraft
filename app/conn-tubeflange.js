@@ -23,6 +23,8 @@ export const tubeHides = (p, k, info) => Object.hasOwn(TUBE_FLANGE, k) && ((info
 export const usesTubeFlange = (c) => c.type === 'moment' && Object.keys(TUBE_FLANGE).some((k) => c.params?.[k] !== undefined);
 /** The two sizes of a tube seen by a beam: B across it, H along it, ro the outside radius of its corners. */
 export function tubeSides(cp, frameC, away) { const onSide = Math.abs(dot(away, frameC.u)) > Math.abs(dot(away, frameC.v)); return { B: onSide ? cp.depth : cp.width, H: onSide ? cp.width : cp.depth, ro: cp.ro || 2 * cp.t }; }
+/** How the flanges of a beam are first offered at a tube: 1 to its wall when they are not wider than its flat, 2 to a plate round it. C, B: the column and the beam as built, end: the beam's. */
+export const tubeWay = (C, B, end) => { const x = B.frame.x, q = tubeSides(C.profile, C.frame, end === 'end' ? x.map((v) => -v) : x); return B.profile.bf > q.B - 2 * q.ro ? 2 : 1; };
 
 export function ringPlates(c, p, { S, cp, C, bp, at, say, V, inner }) {
   const { B, H, ro } = tubeSides(cp, C.frame, S.n), T = p.rgT || ceil5(bp.tf + 3), hb = B / 2 + RING_PLAY, wide = hb + p.rgSide, back = H + 2 * RING_PLAY + p.rgSide, w = Math.min(bp.bf / 2, wide), plates = [], welds = [], keys = [], flat = H - 2 * ro;
