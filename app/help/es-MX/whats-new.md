@@ -4,12 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 193d91ec
+from: 56d28869
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **DWG y DXF como los espera una oficina de ingeniería.** Un archivo con el modelo a tamaño real y cada hoja como presentación, con cotas que miden, bloques y capas con los nombres de su oficina; o las plantas y elevaciones en un dibujo en su lugar real, para que otras oficinas lo pongan debajo del suyo. Los archivos de antes siguen iguales. Vea [DWG o DXF para otra oficina](topic:drawings#download-for-an-office).
 - **Escaleras con giros, descansos y niveles.** Escaleras en L y en U de tantos niveles como necesite, descansos sobre postes, tensores, ménsulas o el acero del edificio, peldaños de placa, rejilla o charola con concreto, vistas en planta y elevación antes de crearlas y que se abren de nuevo para cambiarlas. La altura libre y el hueco en el piso se revisan contra el modelo; sus conexiones se hacen con agujeros, tornillos y anclas, y tiene sus propias hojas: planta, secciones, anclas, conexiones, montaje y lista de corte. Vea [Escaleras con giros, descansos y niveles](topic:steel-stair).
 - **Barandales como se hacen en el taller.** Barandales y pasamanos en esas escaleras, o solos en el borde de una losa o sobre vigas: balaustres, tubos, paneles o cables, esquinas con poste, doblez, inglete o codo, medidos frente al conjunto de reglas, con sus propios planos y las plantillas de las bocas de pescado. Vea [Barandales](topic:railings).
 - **Resistencia de una escalera.** Dé las cargas y vea cada zanca, peldaño, descanso, poste, conexión y barandal revisado según AISC 360-22 con la Guía de Diseño 34 del AISC, con flecha y vibración, tamaños mayores para lo que no alcanza y un informe para el ingeniero. Lo que no se calcula dice sin revisar. Vea [Revisar la resistencia de una escalera](topic:stair-strength).

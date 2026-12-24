@@ -1,8 +1,8 @@
 ---
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
-keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: 75ff4e76
+keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
+from: 2f505d43
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -265,3 +265,23 @@ DXF R12 no tiene grosores de línea ni rellenos: las capas conservan sus nombres
 :::
 
 Imprima al 100 % (sin "ajustar a la página") en papel del mismo tamaño si quiere que las escalas indicadas se mantengan.
+
+### DWG o DXF para otra oficina {#download-for-an-office}
+
+{{ui:DWG o DXF para otra oficina…}}, junto a esos botones y en la ventana de los planos de pieza, escribe el archivo con el que trabaja una oficina de ingeniería o de dibujo. Abre una ventana con estas opciones:
+
+- {{ui:Hojas como presentaciones, el modelo a tamaño real}}: cada vista está una vez en el espacio modelo a su tamaño real, con sus cotas, marcas y soldaduras, y cada hoja es una presentación que la muestra por una ventana gráfica a la escala de su título. El cajetín, las listas y las notas están en la presentación. Todas las hojas van en un archivo, o cada una en el suyo.
+- {{ui:Plantas y elevaciones, como fondo}}: un dibujo con cada planta en su nivel y cada elevación de pie en su plano, en las coordenadas del modelo, para que otra oficina lo ponga debajo del suyo. No lleva cotas, notas ni cajetines. Cada vista tiene su propia capa, como DC-VIEW-GA-01: congélela para quitar esa vista; apagarla no basta. {{ui:Sin elevaciones; plantas planas a la altura 0}} escribe solo las plantas, para programas que trabajan en plano.
+- **DWG** 2018 a 2004, o **DXF** 2000. El espacio modelo está en milímetros o pulgadas a tamaño real; las presentaciones van en la misma unidad y se imprimen a 1:1.
+- **Capas**: {{ui:Capas: nombres, colores, líneas}} tiene una para cada clase de cosa (acero cortado, acero visto, líneas ocultas, agujeros y pernos, ejes, cotas, marcas, símbolos de soldadura, cajetín y demás). Dé a cada una el nombre, color, tipo de línea y grosor de su oficina, y diga si se imprime. {{ui:Guardar capas en un archivo}} las lleva a un colega. Los primeros nombres tienen la forma del U.S. National CAD Standard; no se compararon con su texto, así que revíselos contra la norma de su oficina.
+- **Estilos de impresión** por color (CTB) o por nombre (STB). El archivo solo nombra el CTB o STB: debe estar en la computadora que imprime.
+
+Las cotas son objetos de cota que miden la longitud real. Cada vista tiene su estilo de cota (DC-DIM-20 para 1:20), cuya escala hace que la cifra se imprima con la altura que tiene en el PDF: ponga con ese estilo sus propias cotas en esa vista. Los agujeros tienen su diámetro real. El cajetín, las marcas, los pernos y agujeros, los símbolos de soldadura y los globos de ejes son bloques; los textos del cajetín, las marcas y los globos son atributos, así que puede editarlos o extraerlos.
+
+Algunas cosas quedan sobre el papel, como en la hoja, y no están en el modelo: las vistas 3D, las tablas de una pieza curvada y las vistas dibujadas a una escala a lo largo de la pieza y a otra a lo ancho. La ventana nombra las hojas que las tienen. {{ui:Dibujar de nuevo esas hojas a una sola escala, solo para este archivo}} las pone también en el modelo; esas hojas se ven entonces distintas del PDF y no son la copia emitida. Las tres vistas apiladas de {{ui:Ajustes}} hacen lo mismo para todo el juego.
+
+Un logo es una imagen en su propio archivo junto al dibujo. Las copias de {{ui:Como se emitió}} solo tienen los formatos de papel de arriba.
+
+:::note
+Lo que se comprobó: el DWG en sus cinco versiones se abrió en Open CAD Studio 2026.49, y el DXF en la biblioteca ezdxf 1.4.5, sin errores, y cada línea, círculo y texto se comparó con la hoja. No se ha abierto en AutoCAD, BricsCAD ni otros programas: pruebe un archivo con la otra oficina antes de depender de él. LibreOffice Draw muestra solo el modelo, con letras de tamaño equivocado: no lo use para estos archivos.
+:::
