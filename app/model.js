@@ -463,7 +463,6 @@ export class Model {
     if (this.state.members.some((m) => m.curve?.kind) || usesRollSet(this.state) || out.analysis?.curved) out.version = VERSION_CURVED;
     if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;
     if (usesSixteen(this.state)) out.version = VERSION_JOINTS;
-    if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;
     if (usesFormats(out)) out.version = VERSION_REPORTS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
