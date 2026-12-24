@@ -204,11 +204,11 @@ export function cadModel(sheets, set0, { title = '' } = {}) {
     for (const [view, items] of views) {
       const { n, natural } = scales.get(view), b = boxOfItems(items); if (!b) continue;
       const own = natural || [b.x0, b.y0];   // what is 0,0 of the view on the paper
-      row.push({ view, items, n, b, own, box: { x0: (b.x0 - own[0]) * n, x1: (b.x1 - own[0]) * n, y0: (b.y0 - own[1]) * n, y1: (b.y1 - own[1]) * n } });
+      row.push({ view, items, n, b, own, box: { x0: (b.x0 - MARGIN - own[0]) * n, x1: (b.x1 + MARGIN - own[0]) * n, y0: (b.y0 - MARGIN - own[1]) * n, y1: (b.y1 + MARGIN - own[1]) * n } });
     }
-    const tall = Math.max(0, ...row.map((q) => q.box.y1 - q.box.y0)); let x = null, base = null;
+    const gap = GAP * step, tall = Math.max(0, ...row.map((q) => q.box.y1 - q.box.y0)); let x = null, base = null;   // the boxes have the margin of their viewports: no viewport shows a thing of its neighbors
     for (const q of row) {
-      const gap = GAP * step + 2 * MARGIN * q.n; let dx = 0, dy = 0;
+      let dx = 0, dy = 0;
       if (x !== null) dx = Math.ceil((x + gap - q.box.x0) / step) * step;
       if (base === null && floor !== null) base = floor - gap - tall;
       if (base !== null) dy = Math.floor((base - q.box.y0) / step) * step; else base = q.box.y0;
