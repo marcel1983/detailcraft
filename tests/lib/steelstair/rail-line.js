@@ -8,7 +8,7 @@
  *   linesOf(run, o)          → [strip]      o = { inset(leg) (toward the walking surface), turn, kink, r, d (the rail's size), jumps (a drop is bridged by a plumb piece), first, last (more line before the first leg's
  *                              start and after the last one's end; negative: less), ring (it ends where it begins), near (a slope that ends nearer than this to a corner post goes on to it), least ({ <leg>: how far a short side stands in at least }), say(code, fills) }
  *   strip = { V: [{ p: [x, y, z], S, kind ('end' | 'post' | 'corner' | 'kink'), leg, turn (degrees), t (how far the bend reaches along both sides), r, style }], len, legAt(S) → { leg, t }, at(S) → { p, dir, head, n, bend },
- *             cut(Sa, Sb) → the vertices of that stretch, near(p) → S, start, end ('end' | 'post': what it ends on), kinks, corners, raise (how much higher than asked its level part is) }; the list has `into` ({ <leg>: how far a short side stands in }) for the handrail
+ *             cut(Sa, Sb) → the vertices of that stretch, near(p[, z]) → S, start, end ('end' | 'post': what it ends on), kinks, corners, raise (how much higher than asked its level part is) }; the list has `into` ({ <leg>: how far a short side stands in }) for the handrail
  *   S is measured in plan along the corners' own points; z is the walking surface (or the nosing line): the rails are lifted from it.
  *   fillet(V, i)             → { t } the reach of a bend at a vertex, by its style
  */
@@ -127,7 +127,9 @@ export function linesOf(run, o) {
         return { p, dir, head, n: (Math.abs(x - a.S) < 1e-6 ? a : b).n && nOf(head, a, b), bend: false };
       },
       cut(Sa, Sb) { const P = st.at(Sa), Q = st.at(Sb), mid = verts.filter((v) => v.kind !== 'end' && v.kind !== 'post' && v.S > Sa + 0.01 && v.S < Sb - 0.01); return [{ p: P.p, kind: 'end' }, ...mid, { p: Q.p, kind: 'end' }]; },
-      near(p) { let best = null; for (let i = 0; i + 1 < verts.length; i++) { const a = plan(verts[i].p), b = plan(verts[i + 1].p), w = sub(b, a), l = len(w); if (l < 0.01) continue; const f = Math.max(0, Math.min(1, dot(sub(p, a), w) / l / l)), d = len(sub(p, add(a, mul(w, f)))); if (!best || d < best.d - 1e-6) best = { d, S: verts[i].S + f * l }; } return best; },
+      near(p, z) { let best = null, all = []; for (let i = 0; i + 1 < verts.length; i++) { const a = plan(verts[i].p), b = plan(verts[i + 1].p), w = sub(b, a), l = len(w); if (l < 0.01) continue; const f = Math.max(0, Math.min(1, dot(sub(p, a), w) / l / l)), d = len(sub(p, add(a, mul(w, f)))); const o = { d, S: verts[i].S + f * l, dz: Math.abs(verts[i].p[2] + (verts[i + 1].p[2] - verts[i].p[2]) * f - (z ?? 0)) }; all.push(o); if (!best || d < best.d - 1e-6) best = o; }
+        if (z !== undefined && best) { const close = all.filter((o) => o.d < best.d + 60), low = Math.min(...close.map((o) => o.dz)); if (best.dz > low + 1000) best = close.filter((o) => o.dz <= low + 1000).reduce((a, b) => (b.d < a.d - 1e-6 ? b : a)); }   // z: the same line one storey up stands over itself
+        return best; },
       clear: (x, by) => verts.every((v) => !(v.kind === 'kink' || v.kind === 'corner') || Math.abs(x - v.S) >= v.t + by - 1e-6),
     };
     return st;

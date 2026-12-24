@@ -82,6 +82,7 @@ import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js'
 import { partSolid, viewOf } from './solidview.js';
 import { drawRolled, rolledOf } from './roll-view.js';   // a rolled piece as it comes from the rolls
 import { ROLLED, onPage, pageOf, roomOf } from './roll-sheet.js';
+import { notesNo, listNo, asmNotesSheet, asmListSheet } from './asm-more-sheet.js';
 import { curveDims, seenArcs } from './curve-dims.js';
 import { freeRoom } from './freeroom.js';
 import { worldCorners, worldLoops, tessellate } from './plate.js';   // FX.852
@@ -1919,7 +1920,8 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
   if (!cuts.length) endViews();
 
   // ---- part list, loose bolts, welds ----
-  const { y: listLow, right: listRight } = partList(S, G, marks, row, 22, band, W - 165 - 6 - 22);   // the notes and the title block start at W − 165 and W − 170
+  const newStair = !!built.stairRooms?.has(main.stair), listRoom = W - 165 - 6 - 22, listTry = newStair && partList(sheetBuilder(), G, marks, row, 22, band, listRoom), listOff = listTry && listTry.y < 14;   // a stair's landing of many pieces: the list on a sheet of its own
+  const { y: listLow, right: listRight } = listOff ? { y: band - 5, right: listTry.right } : partList(S, G, marks, row, 22, band, listRoom);   // the notes and the title block start at W − 165 and W − 170
   let y = listLow;
   const bl = looseLines(G);
   if (bl.length) {
@@ -1946,7 +1948,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
   const pitch = Math.min(4.4, Math.max(2.3, (band - 55) / each));
   // still too many for a small sheet: all of them wherever the sheet has room, rather than over the title block
   const deep = 5 + 3 * notes.length, room = band - pitch * each < 53 && freeRoom(sheetBoxes(S), { x0: 13, y0: 13, x1: W - 13, y1: Hs - 30 }, (w, h) => (w >= colW && h >= deep + 3 ? 1e6 - w * h : 0));
-  const noted = S.items.length;
+  const noted = S.items.length, moved = newStair && !room && band - pitch * each < 53 ? notes.splice(0, notes.length, t('sheet.asm.more.see', { mark: notesNo(asmMark) })) : null;   // a stair's landing: they go on a sheet of their own
   if (room) { S.T(t('sheet.notes'), room.x0 + 2, room.y1 - 4, 2.6, { bold: true }); notes.forEach((n, i) => S.T(n, room.x0 + 2, room.y1 - 5 - 3 * (i + 1), 2.1)); }
   else S.T(t('sheet.notes'), x0, band + 2, 2.6, { bold: true });
   if (!room) notes.forEach((n, i) => S.T(n, x0 + Math.floor(i / each) * colW, band - pitch * (i % each + 1), 2.1));
@@ -1965,6 +1967,9 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
   }
   if (ASM_3D && G.subs.length) view3d(S, G);
   const own = { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: nx !== nv ? ratio(nx) + ' / ' + ratio(nv) : ratio(nx), S, sortKey: i, asm: G };
+  if (newStair && next && atLeast < 100 && sheetBoxes(S, false).some((b) => b.x0 < 6 || b.y0 < 6 || b.x1 > W - 6 || b.y1 > Hs - 6)) return assemblySheet(built, marks, row, i, next, apart);   // off the paper: smaller
+  if (listOff) S.T(t('sheet.asm.more.list', { mark: listNo(asmMark) }), 22, band - 3, 2.6);
+  if (moved || listOff) return [own, ...(moved ? [asmNotesSheet(FORM_KIT, { boxes, low: [0, eu[0], ev[0]], marks, mark: asmMark, notes: moved })] : []), ...(listOff ? [asmListSheet({ ...FORM_KIT, partList }, G, marks, row)] : [])];
   return away && roll.page.plan ? [own, rolledSheet(roll, asmMark, i)] : own;
 }
 
