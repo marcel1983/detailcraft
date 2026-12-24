@@ -67,12 +67,12 @@ const rebar = (els, loose = []) => Rd.rcBuild({ rc: Rd.cleanRc({ elements: els, 
 {
   const rb = rebar([column('#3'), { ...column('#4'), id: 'd', x: 5000 }]), rows = rb.schedule.rows.filter((r) => r.shape === 'T');
   ok(rows.length === 2 && rows.every((r) => r.count === 15), '15 ties each, two marks'); near(rows[0].totalWeight, 15 * 1.4258 * 0.5595, 0.05, 'their weight');   // 0.376 lb/ft = 0.5595 kg/m
-  const said = Ti.tieNotes(rb); ok(said.length === 1 && said[0].includes('#3 67 mm, #4 90 mm'), 'what each size was short of', said.join('|'));
-  ok(Ti.tieNotes(rb, (n) => R.barLabel(n, 'metric'))[0].includes('#10 67 mm, #13 90 mm'), 'sizes named as the lists name them');
-  ok(Ti.tieNotes(rb, (n) => n, 'd')[0].includes(': #4 90 mm less'), 'one element: its own ties alone');
+  const said = Ti.tieNotes(rb); ok(said.length === 1 && said[0].includes('67 mm (#3), 90 mm (#4)'), 'what each size was short of', said.join('|'));
+  ok(Ti.tieNotes(rb, (n) => R.barLabel(n, 'metric'))[0].includes('67 mm (#10), 90 mm (#13)'), 'sizes named as the lists name them');
+  ok(Ti.tieNotes(rb, (n) => n, 'd')[0].includes(': 90 mm (#4) less'), 'one element: its own ties alone');
   ok(!Ti.tieNotes(rebar([column('#3', 90)])).length && !Ti.tieNotes(rebar([])).length && !Ti.tieNotes(null).length, 'nothing to tell without 135° ties');
   // the sheets: the note on every page of the list, whole, clear of the title block and inside the frame; the section shows the hook in the corner
-  const words = JSON.parse(fs.readFileSync(path.join(APP, 'lang/es-MX.json'), 'utf8')), long = [words['rc.tie.was'].replace('{list}', '#3 67 mm, #4 90 mm, #5 112 mm'), words['rc.tie.file'].other.replace('{n}', 120).replace('{mm}', 112)];
+  const words = JSON.parse(fs.readFileSync(path.join(APP, 'lang/es-MX.json'), 'utf8')), long = [words['rc.tie.was'].replace('{list}', '67 mm (#3), 90 mm (#4), 112 mm (#5)'), words['rc.tie.file'].other.replace('{n}', 120).replace('{mm}', 112)];
   for (const [w, h, k] of [[297, 210, 1], [210, 297, 1], [420, 297, 1], [841, 594, 1.6]]) {
     const o = { w: (key) => key, barLabel: (n) => n, shapeCode: (x) => x, scheduleDims: (s, d) => d, paper: { w, h, k, key: 'x' }, textWidth: (s, z) => s.length * z * 0.56, listNotes: long, bar: (n) => R.BARS.get(n) };
     const many = Array.from({ length: 60 }, () => rows[0]), pages = Sh.bendingSheets(many, o), m = w + ' x ' + h;

@@ -15,7 +15,7 @@ export function tieNotes(rb, barLabel = (n) => n, only = null) {
     if (only && el.id !== only) continue;
     for (const g of res.groups) if (g.shape === 'T') short.set(g.bar, Math.max(1, Math.round(earlierShort(g.rc))));
   }
-  if (short.size) out.push(t('rc.tie.was', { list: [...short].map(([bar, mm]) => barLabel(bar) + ' ' + mm + ' mm').join(', ') }));   // i18n-ignore: a size and its millimetres
+  if (short.size) out.push(t('rc.tie.was', { list: [...short].map(([bar, mm]) => mm + ' mm (' + barLabel(bar) + ')').join(', ') }));   // i18n-ignore: a size and its millimetres
   if (only) return out;
   let n = 0, most = 0;
   for (const g of rb?.loose || []) for (const pts of g.polys) { const lack = hookMissing(g.shape, pts, g.rc); if (lack) { n++; most = Math.max(most, lack); } }
