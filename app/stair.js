@@ -63,12 +63,23 @@ export function cleanStair(s) {
   return { ok: true, stair: out };
 }
 
+/** The parts of the model as the joints of a stair ask for them: of a member's straight parts, the one nearest to a point. */
+export const steelOf = (parts) => (id, p) => {
+  let best = null, least = Infinity;
+  for (const q of parts || []) {
+    if (q.member !== id || !q.profile || !q.frame || q.curve || q.profile.kind === 'PL') continue; const f = q.frame, r = p.map((v, i) => v - f.o[i]), a = Math.max(0, Math.min(q.length, r[0] * f.x[0] + r[1] * f.x[1] + r[2] * f.x[2])), d = Math.hypot(...r.map((v, i) => v - f.x[i] * a));
+    if (d < least) { least = d; best = q; }
+  }
+  return best;
+};
+
 /**
+ * steel(member id, point) → the model's part a joint of a stair (gen: 2) goes to: steelOf(parts) below.
  * profileOf(name) → the stringer's profile (profiles.js getProfile, passed in so this module needs no catalog).
  */
-export function stairGeometry(s, profileOf) {
+export function stairGeometry(s, profileOf, steel = null) {
   if (s.gen === 2) {
-    const g = build2(s, { profileOf: (n) => profileOf(n) || rodSection(n) }), st = g.storeys[0] || {};
+    const g = build2(s, { profileOf: (n) => profileOf(n) || rodSection(n), steel }), st = g.storeys[0] || {};
     return { n: g.stats.risers, riser: st.riser || 0, treads: g.stats.treadCount, going: g.going, run: g.stats.run, pitch: g.pitch, blondel: 2 * (st.riser || 0) + g.going, parts: g.parts.map((p) => ({ ...p, role: word('role', p.role) })), welds: g.welds.map((w) => (w.where ? { ...w, where: word('weld', w.where) } : w)), gen: g,
       problems: g.problems.map(sayProblem) };
   }

@@ -2,7 +2,7 @@
 /**
  * stair-make.js: a stair with turns, landings and storeys (gen: 2) as parts, and what the railings, the joints, the drawings and the check hook on to. Host-free. Millimetres.
  *
- *   build2(rec, { profileOf }) → G, or { error }
+ *   build2(rec, { profileOf, steel }) → G, or { error }     steel(member id, point) → the model's part of that member near the point (stair-joint-ends.js), when joints go to it
  *     parts, welds, bolts, problems   as steelstair.js build(): `hard` problems leave something unmade
  *     rec, going, pitch, k, half, storeys, flights, landings (stair-path.js solve2, with what stair-steps.js and stair-landing.js added), top
  *     steps   [{ flight, n, j, front, back, top, level, key }]     along the climb from the flight's first nosing; level = a level piece at a landing, not a step
@@ -21,9 +21,9 @@ import { makeFlight } from './stair-steps.js';
 import { makeLanding } from './stair-landing.js';
 import { MORE } from './stair-more.js';
 
-export function build2(rec, { profileOf = () => null } = {}) {
+export function build2(rec, { profileOf = () => null, steel = null } = {}) {
   const Z = sizesOf(rec, profileOf), so = solve2(rec, Z);
-  const G = { rec, gen: 2, ...so, parts: [], welds: [], bolts: [], steps: [], fill: [], clips: 0, lines: { stringers: [], nosings: [], landings: [] }, edges: [], supports: [], rooms: [], Z };
+  const G = { rec, gen: 2, ...so, parts: [], welds: [], bolts: [], steps: [], fill: [], clips: 0, lines: { stringers: [], nosings: [], landings: [] }, edges: [], supports: [], rooms: [], Z, steel };
   if (!Z.p) G.problems.push({ code: 'stringer', fills: { name: rec.stringer }, hard: true });
   else if (!['C', 'PL', 'RHS', 'I'].includes(Z.kind)) G.problems.push({ code: 'stringer-kind', fills: { name: rec.stringer }, hard: true });
   else if (!Z.two && !['RHS', 'I'].includes(Z.kind)) G.problems.push({ code: 'central-section', fills: { name: rec.stringer }, hard: true });

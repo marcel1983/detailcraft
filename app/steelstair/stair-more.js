@@ -9,5 +9,9 @@
  *     make?(rec, G, kit) }      adds to G.parts, G.welds, G.bolts, G.problems; runs after the steel of the stair is there, in the order of this list.
  *                               G = what stair-make.js returns (lines, edges, supports, rooms …), kit = its tools (stair-kit.js)
  */
+import { cleanJoints } from './stair-joint-rec.js';
+import { makeJoints } from './stair-joint.js';
+
 export const MORE = [
+  { key: 'joints', clean: cleanJoints, make: makeJoints },   // the last one: it splits long flights with all that is on them
 ];
