@@ -368,6 +368,7 @@ $__tools = [
       </div>
       <div class="dc-dlg-foot dlg-foot-cc">
         <span class="dc-note" data-shop-note></span>
+        <button type="button" class="btn-line btn-sm-dc" data-cad-open title="<?= Lang::e('cad.button.title') ?>"><?= Lang::e('cad.button') ?></button>
         <button type="button" class="btn-plot btn-sm-dc" data-shop-pdf><i class="bi bi-download" aria-hidden="true"></i> <?= Lang::e('page.dlg.shop.pdf') ?></button>
         <button type="button" class="btn-plot btn-sm-dc" data-shop-all><i class="bi bi-files" aria-hidden="true"></i><span></span></button>
       </div>
@@ -439,6 +440,7 @@ $__tools = [
           <option value="dc"><?= Lang::e('dwg.layers.dc') ?></option>
           <option value="ncs"><?= Lang::e('dwg.layers.ncs') ?></option>
         </select>
+        <button type="button" class="btn-line btn-sm-dc" data-cad-open title="<?= Lang::e('cad.button.title') ?>"><?= Lang::e('cad.button') ?></button>
         <button type="button" class="btn-line btn-sm-dc" data-dwg-one><i class="bi bi-download" aria-hidden="true"></i> <span data-dwg-one-label><?= Lang::e('page.dlg.drawings.one') ?></span></button>
         <button type="button" class="btn-plot btn-sm-dc" data-dwg-all><i class="bi bi-download" aria-hidden="true"></i> <span data-dwg-all-label><?= Lang::e('page.dlg.drawings.all') ?></span></button>
       </div>

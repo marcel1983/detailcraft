@@ -15,6 +15,7 @@ import { sheetStatus, planIssue } from './issues.js';
 import { el } from './ui-util.js';
 import { sheetDxf, sheetModel, pictures, scansBehind, logoFiles, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
+import { mountCad } from './cad-ui.js';
 import { hasSolid } from './export-ui.js';
 import { shopSet, shopWeldText } from './shop.js';
 import { keptFrom } from './kept-marks.js';
@@ -172,6 +173,7 @@ export function mountDrawings(ctx) {
   ui.dwgFormat.addEventListener('change', syncFormat);
   syncFormat();
   let dwgWriter = null;
+  const writer = async () => { try { return dwgWriter ||= await import('./dwg/write.js'); } catch { return null; } };
   async function cadFiles(sheets, f = ui.dwgFormat.value, nameOf = (sh) => sh.number) {
     const layers = ctx.settings.cadLayers;
     const name = (sh) => safeName() + ' ' + nameOf(sh) + (f === 'dxf' ? '.dxf' : '.dwg');
@@ -180,10 +182,7 @@ export function mountDrawings(ctx) {
       const files = sheets.map((sh) => { const r = sheetDxf(sh, { title: sh.title, layers }); for (const n of r.notes) left.set(n.key, (left.get(n.key) || 0) + n.n); return { name: name(sh), data: latin1(r.text) }; });
       return { files: distinctNames(files).files, notes: [...left].map(([key, n]) => tr(key, { n })) };
     }
-    if (!dwgWriter) {
-      try { dwgWriter = await import('./dwg/write.js'); }
-      catch { print(tr('dwg.nowriter')); return null; }
-    }
+    if (!(await writer())) { print(tr('dwg.nowriter')); return null; }
     const version = f.slice(4), n = sheets.reduce((a, sh) => a + pictures(sh), 0), scans = sheets.reduce((a, sh) => a + scansBehind(sh), 0), notes = [...(n ? [tr('dxf.note.images', { n })] : []), ...(scans ? [tr('pc.sheet.cad', { n: scans })] : [])], logos = logoFiles(sheets);
     const files = sheets.map((sh) => { const r = dwgWriter.writeDwg(sheetModel(sh, { title: sh.title, layers, logos }), { version }); notes.push(...r.report.notes); return { name: name(sh), data: r.bytes }; });
     // a DWG keeps only a link to its pictures: the logo goes in the zip beside the drawings
@@ -316,6 +315,12 @@ export function mountDrawings(ctx) {
   const shopAdj = tools(ui.shopCanvas, ui.shop, 'shop', () => shopList, () => { fillShop(null, Number(ui.shopSheet.value) || 0); });
 
   // ---- the sheets as they were issued (issued-ui.js) ----
+  // ---- DWG and DXF for an office (cad-ui.js) ----
+  const cad = mountCad({ root: ui.dwg.parentElement, print, download, safeName, projectName: () => ctx.model.state.name, writer, sources: {
+    dwg: { sheets: () => ctx.dwgSet?.sheets, at: () => Number(ui.dwgSheet.value) || 0, remake: () => makeDrawings().sheets },
+    shop: { sheets: () => shopSheets, at: () => Number(ui.shopSheet.value) || 0, remake: () => makeShop().sheets } } });
+  for (const [dlg, kind] of [[ui.dwg, 'dwg'], [ui.shop, 'shop']]) dlg.querySelector('[data-cad-open]')?.addEventListener('click', () => cad.open(kind));
+
   const revOf = (sh) => tr('issued.file', { number: sh.number, rev: sh.rev });
   const issued = mountIssued({
     model: () => ctx.model, edit, print, root: ui.dwg.parentElement, formats: [...ui.dwgFormat.options], draw: drawList,
