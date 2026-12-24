@@ -16,6 +16,7 @@ import { describe } from './describe.js';
 import { context, boltFit, idle } from './joints.js';
 import { checkOf } from './kinds.js';
 import './kinds-more.js';
+import './kinds-welded.js';
 import { summary } from './strength.js';
 import { membersOf, kindAsk } from '../conn-kinds.js';
 import { frameNow, textHash } from './stale.js';

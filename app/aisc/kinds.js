@@ -21,6 +21,7 @@ import * as W from './weldgroup.js';
 import * as H from './hss.js';
 import * as BP from './base.js';
 import * as FF from './flange-forces.js';
+import { stiffenersAt, fits, carry, doublers } from './stiffeners.js';
 import * as GU from './gusset.js';
 
 const CHECKS = new Map(), WAYS = new Map();
@@ -49,14 +50,20 @@ export const kOf = (k) => k.tf + (k.r || 0);
 export const toEnd = (part, q) => { const x = dot(sub(q, toWorld(part.frame, 0, 0, 0, part.voff || 0)), part.frame.x); return Math.min(x, part.length - x); };
 
 /** What a load through its web, in its plane, does to a beam or a column of I section: yielding, crippling, and the flange's bending when it is pulled. P > 0 pulls. */
-export function webForces(C, id, place, { P, lb, at, wide = 0, pair = false }) {
+export function webForces(C, id, place, { P, lb, at, wide = 0, pair = false, thick: thickOn = lb }) {
   const m = C.D.parts.get(id), k = m.prof, st = steel(C, id, place); if (!st || Math.abs(P) < TINY) return;
   const end = toEnd(m.part, at), o = { fyw: st.fy, fyf: st.fy, tw: k.tw, tf: k.tf, d: k.d, bf: k.bf, k: kOf(k), lb, end };
-  // the connection's own stiffeners take what is over: how much, and what they and their welds hold, is not coded, so that is told and not failed
-  const stiff = [...C.D.parts.keys()].some((q) => q.startsWith(C.D.conn.id + '.cs') || q.startsWith(C.D.conn.id + '.db')), put = (key, s) => { if (s) { if (stiff && Math.abs(P) > available(C.method, s)) C.R.open(key, place, s.eq, 'stiffened'); else C.R.add(key, place, s, Math.abs(P)); } };
-  if (P > 0 && wide) put('flangeBending', FF.localBending({ ...o, b: wide }));
-  put('webYielding', FF.webYielding(o));
-  if (P < 0) { put('webCrippling', FF.webCrippling(o)); if (pair) put('webBuckling', FF.webBuckling({ ...o, h: k.d - 2 * kOf(k) })); }
+  const all = []; if (P > 0 && wide) all.push(['flangeBending', FF.localBending({ ...o, b: wide })]); all.push(['webYielding', FF.webYielding(o)]);
+  if (P < 0) { all.push(['webCrippling', FF.webCrippling(o)]); if (pair) all.push(['webBuckling', FF.webBuckling({ ...o, h: k.d - 2 * kOf(k) })]); }
+  // the connection's own stiffeners at this level take what is over (J10, J10.8): what the column alone does not hold, for the states they are the right kind for
+  const need = Math.abs(P), have = (s) => available(C.method, s), T = stiffenersAt(C, { sup: m, at, lb }), over = all.filter(([, s]) => s && need > have(s)), good = T ? over.filter(([key]) => fits(key, T, k)) : [];
+  const add = good.length ? carry(C, m, T, { P, R: need - Math.min(...good.map(([, s]) => have(s))), t: thickOn, wide, end }).A : 0, doubled = [...C.D.parts.keys()].some((q) => q.startsWith(C.D.conn.id + '.db'));
+  for (const [key, s] of all) {
+    if (!s) continue; const helped = good.some(([q]) => q === key), more = C.method === 'ASD' ? add * s.omega : add / s.phi;
+    if (helped) C.R.add(key, place, { ...s, eq: s.eq + ', J10.8', Rn: s.Rn + more, inputs: [...s.inputs, ['R_{st}', more, 'N']] }, need, { note: 'stiffeners-add' });
+    else if (need > have(s) && doubled && !T && key !== 'flangeBending') C.R.open(key, place, s.eq, 'doubler-web');
+    else C.R.add(key, place, s, need, T && need > have(s) ? { note: 'stiffeners-not' } : {});
+  }
 }
 /** A flange or a web that bolts pull: prying by the distance from its web. */
 export function pulledFlange(g, id, D) {
@@ -396,7 +403,7 @@ defineCheck('moment', (C, D) => {
     if (!wc) continue;
     const y = Math.abs(atFace(sup.part, 'web', wc)[1]), onFlange = sup.prof.kind === 'I' && y > sup.prof.d / 2 - 1.5 * sup.prof.tf;
     if (!onFlange) { C.R.open('support', 'support', 'J10', 'support-web'); continue; }
-    webForces(C, c.column, 'support', { P: Fp, lb: pl.prof.t + (w.kind === 'fillet' ? 2 * w.size : 0), at: wc, wide: pl.prof.b, pair: true });
+    webForces(C, c.column, 'support', { P: Fp, lb: pl.prof.t + (w.kind === 'fillet' ? 2 * w.size : 0), at: wc, wide: pl.prof.b, pair: true, thick: pl.prof.t });
   }
   panel(C, D, { sup, m, most });
   shearTab(C, D, { concentric: true });
@@ -405,12 +412,12 @@ defineCheck('moment', (C, D) => {
 export function panel(C, D, { sup, m, most }) {
   const c = D.conn, st = steel(C, c.column, 'support'), q = sup.prof;
   if (st && q.kind === 'I' && D.info.face !== 'web' && most > TINY) {
-    const Py = st.fy * q.area, zone = (Pr) => FF.panelZone({ fy: st.fy, dc: q.d, tw: q.tw, Py, Pr, method: C.method }), over = (s) => most > available(C.method, s), dbl = !!C.own('db1'), most1 = zone(C.method === 'ASD' ? Py / 1.6 : Py), none = zone(0);
-    if (dbl && over(C.o.pr !== null ? zone(C.o.pr) : most1)) C.R.open('panelZone', 'support', 'J10-9', 'doubler');   // enough without it, or not counted
-    else if (C.o.pr !== null) C.R.add('panelZone', 'support', zone(C.o.pr), most);
+    const db = doublers(C, D, sup), Py = st.fy * q.area, zone = (Pr) => { const z = FF.panelZone({ fy: st.fy, dc: q.d, tw: q.tw + (db?.t || 0), Py, Pr, method: C.method }); return db?.t ? { ...z, eq: z.eq + ', J10.9', inputs: [...z.inputs, ['t_{db}', db.t, 'mm']] } : z; }, over = (s) => most > available(C.method, s), most1 = zone(C.method === 'ASD' ? Py / 1.6 : Py), none = zone(0);
+    if (C.o.pr !== null) C.R.add('panelZone', 'support', zone(C.o.pr), most);
     else if (over(none)) C.R.add('panelZone', 'support', none, most);
     else if (!over(most1)) { C.say('panel-full'); C.R.add('panelZone', 'support', most1, most); }   // it holds even with the column at its yield
     else { C.R.add('panelZone', 'support', none, most); C.R.open('panelZone', 'support', 'J10-10', 'panel-axial'); }
+    db?.rows(most);
     if (beside(D, c, m, sup)) C.R.open('panelZone', 'support', 'J10-9', 'panel-other');
   }
 }

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * aisc/kinds-more.js — what is checked, to ANSI/AISC 360-22 and the 16th edition Manual, in the kinds and ways of making them that came after those of kinds.js: a tee, a welded
- * splice and one with end plates, beam flanges welded to the column, moment plates over a girder, and a gusset with one brace or several. No DOM. N, mm.
+ * splice and one with end plates, moment plates over a girder, and a gusset with one brace or several. No DOM. N, mm.
  * As there: a row for what is worked out, C.R.open for what is not, C.say for what is taken.
  */
 import { toWorld } from '../geom.js';
@@ -97,24 +97,6 @@ defineCheck('splice', (C, D) => {
     weldRows(C, { ...w, known: true, sides: 1, lines }, 'weld-member', { F: add(mul(m.away, pull), mul(side, sg)), P: at, M: mul(cross(a.up, a.away), C.F.M * sg) }, m.away); memberPull(C, m, N, { all: true });
   }
 }, way('spWay', 2));
-
-// ---------------------------------------------------------------------------------------------------------------- beam flanges welded to the column
-
-defineCheck('moment', (C, D) => {
-  const c = D.conn, p = D.params, m = endOfMember(D, c.beam, c.end), sup = D.parts.get(c.column); if (!m || !sup) return C.R.open('joint', 'joint', '', 'not-built'); uses(C, ['V', 'N', 'M']); C.say('fr-welded');
-  const k = m.prof, st = steel(C, c.beam, 'beam-flange'), web = steel(C, c.beam, 'beam-web'), Af = k.bf * k.tf, flanges = weldsOf(D, c.beam, c.column).filter((w) => w.kind === 'cjp' && !w.hand); let most = 0;
-  if (flanges.length !== 2) C.R.open('weld', 'weld-flange', 'J2-4', 'not-built'); else C.say('cjp');
-  for (const sg of [1, -1]) {
-    const F = sg * C.F.M / (k.d - k.tf) + C.F.N / 2; if (Math.abs(F) < TINY) continue; most = Math.max(most, Math.abs(F));
-    if (st) { C.R.add('tensionYield', 'beam-flange', EL.grossTension({ A: Af, fy: st.fy }), Math.abs(F)); if (F > 0) C.R.add('tensionRupture', 'beam-flange', EL.netTension({ A: Af, fu: st.fu }), F); }
-    const f = sup.part.frame, z = add(m.on(m.away === m.f.x ? 0 : m.p.part.length), mul(m.up, sg * (k.d - k.tf) / 2)), at = add(toWorld(f, dot(sub(z, f.o), f.x), 0, 0, sup.part.voff || 0), mul(m.away, sup.prof.d / 2));
-    webForces(C, c.column, 'support', { P: F, lb: k.tf, at, wide: k.bf, pair: true });
-  }
-  panel(C, D, { sup, m, most });
-  // what the two access holes leave of the web carries the shear
-  const holes = (m.p.part.cuts || []).filter((q) => q.kind === 'access' && q.end === c.end), hw = k.d - 2 * k.tf - holes.reduce((s, q) => s + q.h, 0); if (holes.length !== 2) C.R.open('shearYield', 'beam-web', 'J4-3', 'not-built'); else if (web && Math.abs(C.F.V) > TINY) C.R.add('shearYield', 'beam-web', EL.grossShear({ A: hw * k.tw, fy: web.fy }), Math.abs(C.F.V));
-  if (Math.abs(C.F.V) > TINY || !(most > 0)) shearTab(C, D, { concentric: true }); else for (const g of D.groups) C.used.add(g);
-}, way('flangeJoin', 1));
 
 // ---------------------------------------------------------------------------------------------------------------- moment plates over a girder
 
