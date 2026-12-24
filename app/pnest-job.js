@@ -66,7 +66,7 @@ export function jobFor(ctx, { from, not = [], set: raw, stock, keep = null, alon
 const fitsOne = (s, own, set) => { const F = makeFiller({ shapes: [s], angles: [anglesOf(s, set.turn, s.along)], gap: gapOf(set), edge: edgeOf(set), holes: false }); return own.some((q) => F.fits(0, q, set.turn === 'any' && !s.along ? Array.from({ length: 90 }, (_, i) => i * 2) : undefined)); };
 
 /** The names of the remnants of a sheet, and their outlines. */
-export function leftOf(nest, sheet, no) { return restOf(sheet, sheet.items.map((q) => placed(nest.shapes[q.k], q)), { clear: Math.max(nest.set.kerf, 1), min: nest.set.min, steps: nest.set.steps }).slice(0, 5).map((r, i) => ({ name: nest.name + '-' + no + 'R' + (i + 1), o: r.out })); }
+export function leftOf(nest, sheet, no) { return restOf(sheet, sheet.items.map((q) => placed(nest.shapes[q.k], q)), { clear: Math.max(nest.set.kerf, 1), min: nest.set.min, steps: nest.set.steps }).slice(0, 5).map((r, i) => ({ name: nest.name + '-' + String(no).padStart(2, '0') + '-R' + (i + 1), o: r.out })); }
 export function nestFrom(ctx, J, r, { id, name, date = '' }) {
   const bad = checkAll(J.job, r); if (bad.length) throw new Error(t('pnest.err.check', { what: t('pnest.fault.' + bad[0].k, { a: '', b: '', d: '' }).replace(/\s+/g, ' ').trim(), n: bad.length }));
   const give = J.ids.map((l) => [...l]), sheets = [...J.stay]; let next = Math.max(0, ...J.stay.map((s) => +s.id.slice(3)), ...J.job.groups.flatMap((g) => g.held.map((h) => +h.sheet.id.slice(3))));

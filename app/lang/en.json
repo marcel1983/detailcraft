@@ -13244,5 +13244,6 @@
   "cmp.l.plateNests": "Plate nesting",
   "central.thing.plateNests": "Plate nesting",
   "central.field.sheets": "its sheets",
-  "central.field.shapes": "its plates"
+  "central.field.shapes": "its plates",
+  "pnest.spliced": "Laid out in spliced pieces: {list}. The joint and its weld are not in the model; the engineer decides on them."
 }

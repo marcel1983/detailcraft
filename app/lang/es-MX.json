@@ -13139,5 +13139,6 @@
   "cmp.l.plateNests": "Anidado de placas",
   "central.thing.plateNests": "Anidado de placas",
   "central.field.sheets": "sus láminas",
-  "central.field.shapes": "sus placas"
+  "central.field.shapes": "sus placas",
+  "pnest.spliced": "Acomodadas en tramos empalmados: {list}. La junta y su soldadura no están en el modelo; las decide el ingeniero."
 }

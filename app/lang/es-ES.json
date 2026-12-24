@@ -13146,5 +13146,6 @@
   "cmp.l.plateNests": "Anidado de chapas",
   "central.thing.plateNests": "Anidado de chapas",
   "central.field.sheets": "sus chapas",
-  "central.field.shapes": "sus piezas"
+  "central.field.shapes": "sus piezas",
+  "pnest.spliced": "Colocadas en tramos empalmados: {list}. La junta y su soldadura no están en el modelo; las decide el ingeniero."
 }

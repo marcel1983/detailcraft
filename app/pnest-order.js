@@ -6,12 +6,17 @@
  *                            marks: [{ i, text, x, y, a, h }], noLead: how many cuts had no clear place for a lead-in, noMark: [item numbers whose mark had no room], length: mm cut }
  *     Of each piece the holes first, then its openings, its outline last; a piece that lies in an opening of another is cut before any of that other one, whose waste would carry it away.
  *     Outlines run clockwise and openings counter-clockwise: the piece is always to the right of the cut. The lines are the true edges: the machine sets off its own kerf.
+ *   bendLines(shape) → where an unfolded plate is bent
  *   markSpot(shape, text, h) → { x, y, a, h } the middle of a clear place for the text on the piece, or null
  */
 import { arcOf, inPolygon, loopArea, loopBox, loopLength, reverseLoop } from './plate.js';
 import { placed, holeLoop, turnLoop } from './pnest-geo.js';
 import { edges, apart } from './pnest-check.js';
 
+/** The bend lines of an unfolded plate, from edge to edge: [[[x, y], [x, y]]] on the shape. */
+export function bendLines(shape) {
+  const o = shape.b ? edges(shape.o) : []; return (shape.b || []).flatMap((x) => { const ys = o.flatMap((a, i) => { const b = o[(i + 1) % o.length]; return (a[0] <= x) !== (b[0] <= x) ? [a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])] : []; }).sort((p, q) => p - q), out = []; for (let k = 0; k + 1 < ys.length; k += 2) out.push([[x, ys[k]], [x, ys[k + 1]]]); return out; });
+}
 export const markOf = (s) => s.m + (s.sp ? ' (' + s.sp[0] + '/' + s.sp[1] + ')' : '');
 const LETTER = 0.95;   // how wide a letter is of its height, with some room: every machine has its own letters
 const SPOTS = new WeakMap();

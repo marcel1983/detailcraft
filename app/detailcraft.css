@@ -712,6 +712,7 @@ fieldset.dc-prod-form > legend { font-size: .8125rem; font-weight: 700; padding:
 .dc-pnest-sheet path { vector-effect: non-scaling-stroke; } .dc-pnest-sheet text { fill: var(--ink); pointer-events: none; }
 .dc-pnest-sheet .plate { fill: var(--sheet-2); stroke: var(--ink); stroke-width: 1.5; } .dc-pnest-sheet .rest { fill: var(--layer-green, #1f7a3d); fill-opacity: .12; stroke: var(--layer-green, #1f7a3d); stroke-dasharray: 7 4; stroke-width: 1.5; }
 .dc-pnest-sheet .it > path { fill: var(--layer-blue, #1e48c8); fill-opacity: .16; stroke: var(--ink); stroke-width: 1; } .dc-pnest-sheet .it[role] { cursor: move; } .dc-pnest-sheet .it.fix > path { fill-opacity: .34; }
+.dc-pnest-sheet .it > path.bend { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 8 3 2 3; }
 .dc-pnest-sheet .it.old > path { stroke: #c0157a; stroke-width: 2.5; stroke-dasharray: 5 3; } .dc-pnest-sheet .it.near > path { fill: #d98a00; fill-opacity: .35; stroke: #a86400; stroke-width: 2; } .dc-pnest-sheet .it.bad > path { fill: var(--layer-red, #b3122e); fill-opacity: .4; stroke: var(--layer-red, #b3122e); stroke-width: 2.5; }
 .dc-pnest-sheet .it.on > path, .dc-pnest-sheet .it:focus > path { stroke: var(--layer-blue, #1e48c8); stroke-width: 3; } .dc-pnest-sheet .it:focus { outline: none; }
 .dc-pnest-rest { width: 3.2rem; height: 1.8rem; vertical-align: middle; } .dc-pnest-rest path { fill: var(--sheet-2); stroke: currentColor; vector-effect: non-scaling-stroke; }
