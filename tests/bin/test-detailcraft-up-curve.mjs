@@ -100,8 +100,8 @@ const drill = (tx, id) => { tx.addHole(id, { face: 'web', x: 1600, y: 0, d: 22 }
   }
   ok(say(up, 'C10x20')[1].includes('FACE u OUTSIDE') && say(up, 'L4x4x1/4')[1].includes('FACE v INSIDE') && say(back, 'L4x4x1/4')[1].includes('FACE u OUTSIDE'), 'a channel and an angle by their own faces'); ok(!/FACE/.test(say(up, 'HSS4.000x0.250')[1]), 'a round tube has none');
   for (const l of ['en', 'es-MX', 'es-ES']) for (const paper of ['A4', 'A3']) {
-    I18n.init({ strings: { ...words('en'), ...words(l) } }); const s = Sh.shopDrawing(one(back).p, { mark: 'b1', paper }), bold = s.items.filter((i) => i.k === 'text' && i.bold && i.x === 30 && i.h === 2.5);
-    ok(bold.length >= 3 && bold.every((i) => 30 + textWidth(i.s, 2.5, true) < s.w - 190 && i.y > 12), l + ' ' + paper + ': the notes are clear of the title block'); ok(Nc.writeNc1(one(back).p, { mark: 'b1' }).split('\r\n').slice(22, 26).every((x) => !x.includes('?') && x.trim().length <= 50), l + ': the NC text lines fit');
+    I18n.init({ strings: { ...words('en'), ...words(l) } }); const s = Sh.shopDrawing(one(back).p, { mark: 'b1', paper }), bold = s.items.filter((i) => i.k === 'text' && i.bold && i.x === 30 && (i.h === 2.5 || i.h === 3) && i.y < 100);
+    ok(bold.length >= 3 && bold.every((i) => 30 + textWidth(i.s, i.h, true) < s.w - 190 && i.y > 12), l + ' ' + paper + ': the notes are clear of the title block'); ok(Nc.writeNc1(one(back).p, { mark: 'b1' }).split('\r\n').slice(22, 26).every((x) => !x.includes('?') && x.trim().length <= 50), l + ': the NC text lines fit');
   }
   I18n.init({ strings: words('en') });
 }
@@ -142,7 +142,7 @@ console.log('drawings');
   // its label stands by the crown of the arc: within the width it is drawn with and the labels' own steps, not 1000 away on the line between its ends
   const sheet = set.sheets.find((q) => q.id === 'elevation:y:A'), n = Number(/1:(\d+)/.exec(sheet.scale)[1]), label = sheet.items.find((i) => i.k === 'text' && i.s === k.partMark.get(p.id) + ' W16x26' || i.k === 'text' && i.s === k.asmMark.get(p.id) + ' W16x26');
   const arc = sheet.items.find((i) => i.k === 'path' && i.closed && i.pts.length > 12), top = Math.max(...arc.pts.map((q) => q[1])); ok(label && Math.abs(label.y - top) < pr.d / n + 8 && 1000 / n > 8, 'its label is by the arc: ' + label?.y + ' at ' + top);
-  ok(set.sheets.some((s) => texts(s).some((q) => q.includes('is rolled to R 5000: drawn straight here'))), 'the assembly drawing says it is rolled');
+  ok(set.sheets.some((s) => texts(s).some((q) => q.includes('is rolled (R 5000): these views show it as cut'))) && !set.sheets.some((s) => texts(s).some((q) => q.includes('the 3D view shows it'))), 'the assembly drawing says it is rolled, and where it is drawn so');
 }
 {
   const { b, k, p } = one(up, (tx, id) => { tx.addHole(id, { face: 'web', x: 1600, y: 0, d: 22 }); tx.addMember({ type: 'plate', profile: 'PL10x100', start: [1600, 60, 2900], end: [1600, 60, 3100], attach: id }); }), G = D.assemblyGeometry(b, k, p.id), xs = G.boxes[0].pts.map((q) => q[0]);

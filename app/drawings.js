@@ -735,7 +735,7 @@ function gaContent(state, built, marks, view) {
     prims.push({ kind: 'loop', pts: hull(corners.map(P)), style: STYLE.footing, footing: f, tag: view.kind === 'plan' ? [marks.footingMark?.get(f.id) || '', ...(ft.pockets || []).map(pocketText)].filter(Boolean).join('  ') : '' });
     for (const Q of ft.pockets || []) prims.push({ kind: 'loop', pts: hull([Q.bottom, Q.top].flatMap((z) => pocketCorners(Q).map(([x, y]) => P([x, y, z])))), style: STYLE.footing, footing: f });   // where a shear lug goes in
   }
-  for (const pr of prims) if (pr.tag && pr.along && pr.part?.curve) pr.roll = seenArcs(pr.part, P);   // its radius, chord and rise (curve-dims.js)
+  for (const pr of prims) if (pr.tag && pr.part?.curve) { pr.roll = seenArcs(pr.part, P); if (pr.roll && !pr.along) pr.roll.true = false; }   // its radius, chord and rise (curve-dims.js)
   if (view.kind === 'plan') for (const pr of prims) if (pr.tag && pr.part) pr.more = planWords(built, pr.part);   // studs and camber beside the mark
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const pr of prims) for (const [x, y] of pr.pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

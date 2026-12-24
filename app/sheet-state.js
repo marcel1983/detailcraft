@@ -15,7 +15,7 @@
  *   state.userViews   [{ id 'v4', kind: section|detail|saved, name, src: { sheet, own?, view }, on, onOwn?, line?, dir?, depth?, c?, r?, shape?, frame?, scale?, auto?, off?, at? }]
  *                     on: the sheet it is drawn on (null: a sheet of its own).
  *   state.partSheets  [{ id 'y3', number, parts: [part id, '' for a cell left empty], forms?: { part id: print of its form }, moved?: [part id], movedRev?: { part id: revision }, paper?, cols? }]
- *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, approval?, places?, nest?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds? }
+ *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, approval?, places?, nest?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds?, rollNote? }
  *                     the project's own; it wins over the settings of the browser (drawOptions).
  *
  *   ANCHOR = { t:'part', part, mark, p:[x,u,v], from:'start'|'end', asm:[..], sig? } | { t:'view', view, m:[a,b] } | { t:'grid', x, y, z } | { t:'paper', at:[x,y] }
