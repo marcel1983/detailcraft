@@ -39,7 +39,7 @@
 import { frame, add, sub, mul, dot, norm, len, cross } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { lineOfMember, seenAt, seenBy } from './curve-shape.js';   // what a joint sees of a member of several runs or a helix
-import { defineKind, extendKind, allParams, DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind, takenBeamEnds, rowOf, kindHas, kindAsk } from './conn-kinds.js';   // what depends on a connection's type
+import { defineKind, extendKind, allParams, DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind, takenBeamEnds, rowOf, kindHas, kindAsk, setting } from './conn-kinds.js';   // what depends on a connection's type
 import { ANGLE_RANGE, GAP_MAX } from './prep.js';
 import { reverseLoop, outlineOf, tessellate } from './plate.js';
 import { t } from './i18n.js';
@@ -331,8 +331,13 @@ function segDist(P, a, b) {
   const k = L2 > 0 ? Math.max(0, Math.min(1, dot(sub(P, a), ab) / L2)) : 0;
   return len(sub(P, add(a, mul(ab, k))));
 }
+/** Does the segment a–b pass within TOL of P? Its box tells for nearly every member of a large model. */
+function nearSeg(P, a, b) {
+  for (let k = 0; k < 3; k++) if (P[k] < Math.min(a[k], b[k]) - 2 * TOL || P[k] > Math.max(a[k], b[k]) + 2 * TOL) return false;
+  return segDist(P, a, b) <= TOL;
+}
 /** The members (other than `skip`) whose reference line passes within 1 mm of P. */
-const membersAt = (members, P, skip) => members.filter((m) => m.id !== skip && (m.curve?.kind ? lineOfMember(m).nearest(P).d : segDist(P, m.start, m.end)) <= TOL);
+const membersAt = (members, P, skip) => members.filter((m) => m.id !== skip && (m.curve?.kind ? lineOfMember(m).nearest(P).d <= TOL : nearSeg(P, m.start, m.end)));
 /**
  * Brace ends that land on another member: [{ brace, end, support, others }] — the support is a column there if there is
  * one, else the first member; others are the rest meeting at that point (a beam at a beam-column joint).
@@ -1578,7 +1583,8 @@ export function buildGusset(conn, ctx) {
   // a plate in the tube goes nearer the joint than the tube does: its own corners are what must clear, and the tube stops behind its bolts
   const ahead = tb ? tb.ahead : 0;
   if (tb) { const w = tb.w / 2, q = (x) => mul(d, x * ahead).map((v) => -v); corners.push(add(mul(across, w), q(1)), add(mul(across, -w), q(1))); }
-  const others = [...ctx.parts.values()].filter((x) => x.m.id !== B.m.id && segDist(N, x.m.start, x.m.end) <= TOL);
+  const others = [];
+  for (const x of ctx.parts.values()) if (x.m.id !== B.m.id && nearSeg(N, x.m.start, x.m.end)) others.push(x);
   let setback = 0;
   const need = (n, off) => { const dn = dot(d, n); if (dn < 0.05) return Infinity; return Math.max(0, ...corners.map((c) => (off + p.braceGap - dot(c, n)) / dn)); };
   for (const X of others) {
@@ -1687,7 +1693,7 @@ export function buildGusset(conn, ctx) {
     const ring = [[a0, w0], [a1, w0], [a1, w0 + wide], [a0, w0 + wide]].map(([a, w]) => [a * da + w * dw, a * qa + w * qw - mid]);
     const deep = Math.max(setback + p.lap, ...clipHalf(clipHalf(ring, (q) => half - q[1]), (q) => half + q[1]).map((q) => q[0]));
     slots = tubeSlots(conn, B, { tip: add(N, add(mul(d, deep), mul(nP, o))), d, n: nP, t: tg });
-    if (allParams(conn).slotCut === 1) {   // the gusset's corners go farther into the tube than the lap: the weld is as long as the steel that touches, on both sides of the plate at both walls (an old gusset keeps the length it had)
+    if (setting(conn, 'slotCut') === 1) {   // the gusset's corners go farther into the tube than the lap: the weld is as long as the steel that touches, on both sides of the plate at both walls (an old gusset keeps the length it had)
       const wall = bp.kind === 'CHS' ? Math.sqrt(Math.max(0, half * half - tg * tg / 4)) : half, reach = (q) => { let m = -Infinity; ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if ((a[1] - q) * (b[1] - q) <= 0 && Math.abs(a[1] - b[1]) > 1e-9) m = Math.max(m, a[0] + (b[0] - a[0]) * (q - a[1]) / (b[1] - a[1])); }); return m; };
       welds[0].length = 2 * [-wall, wall].reduce((s, q) => s + Math.max(0, reach(q) - setback), 0);
     }
@@ -1971,5 +1977,5 @@ extendKind('gusset', { params: { slotCut: 0, slotGap: 3, slotEnd: 0 }, hides: (p
 function tubeBrace(state, c) { const m = state.members.find((x) => x.id === c.brace), p = m && getProfile(m.profile, state.profiles); return p?.kind === 'RHS' || p?.kind === 'CHS' ? p : null; }
 /** The connections whose tube is not cut for its plate yet (its slot is a note): among `refs` (ids of connections or members), or all. */
 export function uncutSlots(state, refs = null) {
-  return state.connections.filter((c) => c.type === 'gusset' && (!refs || refs.has(c.id) || membersOf(c).some((id) => refs.has(id))) && tubeBrace(state, c) && allParams(c).slotCut !== 1);
+  return state.connections.filter((c) => c.type === 'gusset' && (!refs || refs.has(c.id) || membersOf(c).some((id) => refs.has(id))) && tubeBrace(state, c) && setting(c, 'slotCut') !== 1);
 }

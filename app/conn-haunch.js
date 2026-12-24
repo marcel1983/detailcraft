@@ -10,13 +10,13 @@
  */
 import { add, sub, mul, dot, norm, frame } from './geom.js';
 import { buildEndPlate, columnFace, plName, num, defineParams } from './connections.js';
-import { extendKind, allParams } from './conn-kinds.js';
+import { extendKind, allParams, setting } from './conn-kinds.js';
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
 
 const Z = [0, 0, 1], FIT = 5;   // the most a fillet may bridge, mm
 export const HAUNCH_TURN = { hnTurn: 0 };
-export const turnsHaunch = (c) => { const p = allParams(c); return p.hnTurn === 1 && p.haunchD > 0; };
+export const turnsHaunch = (c) => setting(c, 'hnTurn') === 1 && setting(c, 'haunchD') > 0;
 /** Does the connection have what file version 16 brought to a haunch? */
 export const usesHaunchTurn = (c) => c.type === 'endplate' && c.params?.hnTurn !== undefined;
 

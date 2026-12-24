@@ -167,6 +167,8 @@ export const laterParams = (type) => ({ ...KINDS.get(type)?.extraEn, ...MORE.get
 export const newParams = (type) => MORE.get(type)?.params || {};
 /** A connection's settings with every one a generator may read. */
 export const allParams = (c) => ({ ...newParams(c.type), ...c.params });
+/** One of those settings, read where it is: what every build asks of every connection (its `when`s) without a copy of them all. */
+export const setting = (c, k) => (c.params && Object.hasOwn(c.params, k) ? c.params[k] : MORE.get(c.type)?.params[k]);
 /** Does this setting say nothing now? */
 export function hidden(c, p, k, x) {
   const kind = KINDS.get(c.type); if (!kind) return false;
