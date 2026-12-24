@@ -20,7 +20,7 @@ import { materialOf } from '../aisc/materials.js';
 import { footOf } from '../conn-base.js';
 import { dg1Row } from '../connections.js';
 import { allParams } from '../conn-kinds.js';
-import { hostOf, anchorOf, common, turned } from './host.js';
+import { hostOf, anchorOf, common, turned, full } from './host.js';
 import { anchorRows, sizeRows, worse } from './group.js';
 import { factors } from './code.js';
 import { lugRows } from './lug.js';
@@ -123,5 +123,4 @@ export function baseHost(C, D) {
     }
   }
 }
-const full = (o, keys) => (keys.every((k) => o[k] !== undefined) ? o : null);
 

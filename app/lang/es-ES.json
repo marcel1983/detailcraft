@@ -16016,5 +16016,18 @@
   "embed.warn.hole-edge": "Los taladros para el encofrado están a {e} mm del borde: deje {min} mm o más.",
   "embed.err.hole-stud": "Un taladro para el encofrado choca con un perno conectador: mueva los taladros o los pernos.",
   "embed.err.hole-tab": "Un taladro para el encofrado choca con lo soldado en la placa: mueva los taladros, o ponga 0 para no tener.",
-  "embed.added": {"one": "Placa embebida añadida en {n} sitio.", "other": "Placas embebidas añadidas en {n} sitios."}
+  "embed.added": {"one": "Placa embebida añadida en {n} sitio.", "other": "Placas embebidas añadidas en {n} sitios."},
+  "embed.err.reach": "El hormigón está {d} mm demasiado lejos del extremo de la línea de la viga: alargue la viga hasta la cara del hormigón.",
+  "aisc.pl.studs": "pernos conectadores",
+  "aisc.pl.embed": "placa embebida",
+  "aisc.pl.weld-embed": "soldadura a la placa embebida",
+  "aisc.note.worst-stud": "el perno conectador más cargado",
+  "aisc.why.embed-push": "La placa empuja contra el hormigón, y no se calcula su presión sobre el hormigón.",
+  "aisc.why.embed-forces": "Ningún perno conectador queda del lado traccionado, así que no se puede tomar el momento: use más filas o columnas de pernos.",
+  "aisc.as.embed-press": "Donde los pernos conectadores no toman un momento solo con tracción, se toma que la chapa presiona en el borde de lo soldado en ella. La chapa es rígida: sin efecto palanca.",
+  "aisc.as.embed-studs": "Los pernos conectadores son tipo B de AWS D1.1 (Fu 448 MPa, Fy 350 MPa), soldados y ensayados como pide ese código. Su profundidad en el hormigón va del reverso de la chapa a la cabeza.",
+  "aisc.as.embed-no-edge": "Donde no se indicó la distancia a un borde del hormigón, el borde se toma como lejano.",
+  "aisc.as.embed-arm": "Los pernos conectadores toman el cortante con su brazo hasta el centro de los tornillos.",
+  "aisc.as.embed-member": "La pieza misma, y cómo sus alas y alma pasan el momento a la soldadura, se revisan aparte.",
+  "anc.f.fc.wall": "f′c del hormigón ({u})"
 }

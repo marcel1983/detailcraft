@@ -16009,5 +16009,18 @@
   "embed.warn.hole-edge": "Los agujeros para la formaleta están a {e} mm del borde: deje {min} mm o más.",
   "embed.err.hole-stud": "Un agujero para la formaleta choca con un perno de cabeza: mueva los agujeros o los pernos.",
   "embed.err.hole-tab": "Un agujero para la formaleta choca con lo soldado en la placa: mueva los agujeros, o ponga 0 para no tener.",
-  "embed.added": {"one": "Placa embebida agregada en {n} lugar.", "other": "Placas embebidas agregadas en {n} lugares."}
+  "embed.added": {"one": "Placa embebida agregada en {n} lugar.", "other": "Placas embebidas agregadas en {n} lugares."},
+  "embed.err.reach": "El concreto está {d} mm demasiado lejos del extremo de la línea de la viga: alargue la viga hasta la cara del concreto.",
+  "aisc.pl.studs": "pernos de cabeza",
+  "aisc.pl.embed": "placa embebida",
+  "aisc.pl.weld-embed": "soldadura a la placa embebida",
+  "aisc.note.worst-stud": "el perno de cabeza más cargado",
+  "aisc.why.embed-push": "La placa empuja contra el concreto, y no se calcula su presión sobre el concreto.",
+  "aisc.why.embed-forces": "Ningún perno de cabeza queda del lado que se jala, así que no se puede tomar el momento: use más filas o columnas de pernos.",
+  "aisc.as.embed-press": "Donde los pernos de cabeza no toman un momento solo con tensión, se toma que la placa presiona en el borde de lo soldado en ella. La placa es rígida: sin efecto de palanca.",
+  "aisc.as.embed-studs": "Los pernos de cabeza son tipo B de AWS D1.1 (Fu 448 MPa, Fy 350 MPa), soldados y probados como pide ese código. Su profundidad en el concreto va del reverso de la placa a la cabeza.",
+  "aisc.as.embed-no-edge": "Donde no se indicó la distancia a un borde del concreto, el borde se toma como lejano.",
+  "aisc.as.embed-arm": "Los pernos de cabeza toman el cortante con su brazo hasta el centro de los pernos de la viga.",
+  "aisc.as.embed-member": "La pieza misma, y cómo sus patines y alma pasan el momento a la soldadura, se revisan aparte.",
+  "anc.f.fc.wall": "f′c del concreto ({u})"
 }

@@ -209,6 +209,7 @@ export function sideEdge(D, q, axis) { const sh = shapeOf(q.part, q.face, held(D
 
 /** What a tab does to the steel it is welded to. R: the moment it brings to a tube's wall. */
 export function tabSupport(C, D, { sup, plate, w, m, F, P, V, N, R }) {
+  if (D.type === 'embed') return;   // a plate cast into concrete has its own rows (kinds-embed.js)
   if (D.params.pad > 0) C.R.open('support', 'support', 'J10', 'pad');
   const k = sup.prof, st = steel(C, sup.id, 'support'); if (!st) return;
   const l = w.lines.reduce((s, [p, q]) => s + len(sub(q, p)), 0), tp = plate.prof.t, c = lineMiddle(w.lines);

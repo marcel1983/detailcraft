@@ -78,7 +78,7 @@ export function reportTables({ state, conn, built, marks = null, res, t: say, se
   if (d.fc) item.push([t('aisc.f.fc', { u: unitName('MPa', set) }), show(d.fc, 'MPa', set)]);
   if (d.pr !== undefined) item.push([t('aisc.f.pr', { u: typedName('force', set) }), String(Math.round(toShown(d.pr, 'force', set) * 100) / 100)]);
   item.push(...seismicItems(conn, t, { show, unitName, toShown, typedName, set }));
-  if (d.anc) item.push(...ancItems(d.anc, t, { show, unitName, toShown, typedName, set }));
+  if (d.anc) item.push(...ancItems(d.anc, t, { show, unitName, toShown, typedName, set, ...(conn.type === 'embed' ? { base: false, wall: true } : {}) }));
   if (d.a2) item.push([t('aisc.f.a2', { u: unitName('mm2', set) }), show(d.a2, 'mm2', set)]);
   item.push([t('aisc.col.req') + ', ' + t('aisc.col.avail'), t('aisc.rep.units', { f: unitName('N', set), m: unitName('Nmm', set), s: unitName('MPa', set), l: unitName('mm', set) })]);
   put('aisc.rep.hash', modelHash(state, conn)); put('aisc.rep.date', date);

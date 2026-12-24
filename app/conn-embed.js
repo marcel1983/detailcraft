@@ -24,7 +24,7 @@ import { whereAt } from './sheet-lang.js';
 const TAB = ['tp', 'width', 'boltD', 'hole', 'grade', 'rows', 'pitch', 'edge', 'ev', 'gap', 'eh', 'allowance', 'weld', 'plateGrade', 'flip', 'boltL', 'slot'];
 export const EMBED_DEFAULTS = Object.freeze({
   emJoin: 0, emT: 16, emW: 200, emL: 300, emGrade: 'A36', emD: 19, emLen: 150, emRows: 2, emPitch: 200, emCols: 2, emGage: 120, emUp: 0, emOff: 0, emHole: 14, emHoleE: 20, emWeld: 8,
-  ...Object.fromEntries(TAB.map((k) => [k, SHEARTAB_DEFAULTS[k]])),
+  ...Object.fromEntries(TAB.map((k) => [k, SHEARTAB_DEFAULTS[k]])), weld: 7,   // five eighths of the tab's thickness
 });
 const Z = [0, 0, 1], whole = (v, hi) => Math.max(1, Math.min(hi, Math.round(v) || 1));
 
@@ -54,10 +54,10 @@ export function buildEmbed(conn, ctx) {
   let on = [];   // what is welded on the outside: where it touches the plate, in the plate's own x and u
   if (tab) {
     // the tab stands on the plate as on the wall of a tube: the same generator, with a wall that is this plate
-    const wall = { m: { id: key, type: 'column', material: '', start: add(N0, mul(Z, -1e5)), end: add(N0, mul(Z, 1e5)) }, voff: 0, frame: { o: add(N0, mul(Z, -1e5)), x: Z, v: n, u: [n[1], -n[0], 0], len: 2e5 }, profile: { kind: 'RHS', depth: 2 * face, width: p.emW, h: 1e4, b: p.emW, t: T, ro: 0 } };
-    const made = buildShearTab({ ...conn, type: 'sheartab', column: key, params: { ...SHEARTAB_DEFAULTS, ...Object.fromEntries(TAB.map((k) => [k, p[k]])), tubeWay: 1 }, extra: undefined }, { parts: new Map([[conn.beam, B], [key, wall]]), conns: [] });
+    const P0 = add(N0, mul(n, face)), wall = { m: { id: key, type: 'column', material: '', start: add(P0, mul(Z, -1e5)), end: add(P0, mul(Z, 1e5)) }, voff: 0, frame: { o: add(P0, mul(Z, -1e5)), x: Z, v: n, u: [n[1], -n[0], 0], len: 2e5 }, profile: { kind: 'RHS', depth: 0, width: p.emW, h: 1e4, b: p.emW, t: T, ro: 0 } };
+    const made = buildShearTab({ ...conn, type: 'sheartab', column: key, params: { ...SHEARTAB_DEFAULTS, ...Object.fromEntries(TAB.map((k) => [k, p[k]])), tubeWay: 1 }, extra: undefined }, { parts: new Map([[conn.beam, { ...B, m: { ...B.m, [conn.end]: P0 } }], [key, wall]]), conns: [] });
     if (!made.plates) return made;
-    problems.push(...made.problems); for (const k of ['setbacks', 'holes', 'bolts', 'welds']) out[k].push(...made[k]);
+    for (const q of made.setbacks) q.by += face; problems.push(...made.problems); for (const k of ['setbacks', 'holes', 'bolts', 'welds']) out[k].push(...made[k]);
     const q = made.plates[0]; out.plates.push(q); const a = sub(q.start, c0), u = dot(a, f.u), h = p.tp / 2 + p.weld; on = [[dot(a, f.x), dot(sub(q.end, c0), f.x), u - h, u + h]];
   } else {
     const s = B.profile, v = B.voff * B.frame.v[2] + N0[2] - c0[2], up = Math.abs(B.frame.v[2]) > 0.7, H = (up ? s.depth : s.width) / 2, W = (up ? s.width : s.depth) / 2;
@@ -65,6 +65,7 @@ export function buildEmbed(conn, ctx) {
     out.welds.push({ conn: conn.id, kind: 'fillet', size: p.emWeld, between: [conn.beam, key], length: s.perimeter, ...whereAt('embed.weld'), allRound: true, field: true });
     on = [[v - H - p.emWeld, v + H + p.emWeld, -W - p.emWeld, W + p.emWeld]];
   }
+  if (out.setbacks.some((q) => q.by < -0.05)) say('embed.err.reach', { d: num(-Math.min(...out.setbacks.map((q) => q.by))) });   // no beam goes past the end of its line
   if (p.emHole > 0) for (const x of [p.emHoleE, p.emL - p.emHoleE]) for (const u of [-1, 1]) out.holes.push({ target: key, world: add(c0, add(mul(f.x, x), mul(f.u, u * (p.emW / 2 - p.emHoleE)))), face: 'plate', d: p.emHole });
   // what can be seen to be wrong
   const xs = places.map((q) => q.x), us = places.map((q) => q.u), edge = Math.min(Math.min(...xs), p.emL - Math.max(...xs), p.emW / 2 - Math.max(...us)), head = STUD_HEADS[d];

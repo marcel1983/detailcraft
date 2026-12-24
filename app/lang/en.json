@@ -16114,5 +16114,18 @@
   "embed.warn.hole-edge": "The holes for the forms are {e} mm from the edge: leave {min} mm or more.",
   "embed.err.hole-stud": "A hole for the forms meets a stud: move the holes or the studs.",
   "embed.err.hole-tab": "A hole for the forms meets what is welded on the plate: move the holes, or put 0 for none.",
-  "embed.added": {"one": "Embedded plate added at {n} place.", "other": "Embedded plates added at {n} places."}
+  "embed.added": {"one": "Embedded plate added at {n} place.", "other": "Embedded plates added at {n} places."},
+  "embed.err.reach": "The concrete is {d} mm too far from the end of the beam’s line: make the beam longer, to the face of the concrete.",
+  "aisc.pl.studs": "headed studs",
+  "aisc.pl.embed": "embedded plate",
+  "aisc.pl.weld-embed": "weld to the embedded plate",
+  "aisc.note.worst-stud": "the stud with the most",
+  "aisc.why.embed-push": "The plate is pushed into the concrete, and its pressure on the concrete is not worked out.",
+  "aisc.why.embed-forces": "No stud is on the side that is pulled, so the moment cannot be held: use more rows or columns of studs.",
+  "aisc.as.embed-press": "Where the studs cannot hold a moment by pulls alone, the plate is taken to press at the edge of what is welded on it. The plate is stiff enough for no prying.",
+  "aisc.as.embed-studs": "The studs are type B of AWS D1.1 (Fu 448 MPa, Fy 350 MPa), welded and tested as that code asks. Their depth in the concrete is from the back of the plate to the head.",
+  "aisc.as.embed-no-edge": "Where no distance to an edge of the concrete was given, the edge is taken as far away.",
+  "aisc.as.embed-arm": "The studs take the shear with its arm to the middle of the bolts.",
+  "aisc.as.embed-member": "The member itself, and how its flanges and web pass the moment to the weld, are another check.",
+  "anc.f.fc.wall": "f′c of the concrete ({u})"
 }

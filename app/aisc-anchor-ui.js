@@ -34,7 +34,7 @@ export function ancFields({ anc, put: save, field, numIn, textIn, selectIn, set,
   sub('concrete'); g = grid();
   if (site) { for (const x of ['ex', 'ey', 'ha', 'cover']) g.append(...box(x, 'len', anc[x], (v) => put({ [x]: v }))); }
   if (!typedOnly && !site) g.append(...pick('from', ['foot', 'typed'], anc.from || 'foot', (from) => put({ from })));
-  if (!site) g.append(...box('fc', 'stress', anc.fc, (fc) => put({ fc })));
+  if (!site) g.append(...box(typedOnly ? 'fc.wall' : 'fc', 'stress', anc.fc, (fc) => put({ fc })));
   if (!site && (typedOnly || anc.from === 'typed')) { for (const s of SIDES) g.append(...box('edge.' + s + (typedOnly ? '.wall' : ''), 'len', anc.edges?.[s], (v) => put({ edges: { ...anc.edges, [s]: v } }))); g.append(...box('ha', 'len', anc.ha, (ha) => put({ ha })), ...box('cover', 'len', anc.cover, (cover) => put({ cover }))); }
   g.append(...pick('cracked', ['yes', 'no'], anc.un ? 'no' : 'yes', (v) => put({ un: v === 'no' })), ...field(t('anc.f.lam'), selectIn([['1', t('anc.f.lam.1')], ['0.85', t('anc.f.lam.85')], ['0.75', t('anc.f.lam.75')]], String(anc.lam || 1), (v) => put({ lam: Number(v) }))));
   g.append(...yes('supN'), ...yes('supV'), ...pick('bar', ['0', '1', '2'], String(anc.bar || 0), (v) => put({ bar: Number(v) }))); if (anc.ed === '25') g.append(...yes('red'));
@@ -67,14 +67,15 @@ export function ancPicture(a, { t, set }) {
 }
 export const rodHead = (t) => ['n', 'x', 'y', 't', 'v'].map((k) => t('anc.rod.' + k));
 
+const sizeWord = (k, v) => (k === 'emRows' || k === 'emCols' ? String(v) : lenText(v));
 let last = null;   // the last proposal, for its connection: said as long as the connection stays as it was left
 export function ancButtons({ conn, res, state, edit, print, t }) {
   const out = [], go = () => {
-    const r = proposeAnchors(state, conn); if (r.why) return print(t('anc.size.' + r.why)); const at = allParams(conn), list = Object.entries(r.params).map(([k, v]) => paramLabel(conn.type, k) + ' ' + lenText(at[k]) + ' → ' + lenText(v)), names = [...new Set(r.left.map((q) => lsText(q, t) + ', ' + placeText(q, t) + ' (' + ratioText(q.ratio) + ')'))].join('; '), end = names ? t('anc.size.left', { list: names }) : t('anc.size.ok');
+    const r = proposeAnchors(state, conn); if (r.why) return print(t('anc.size.' + r.why)); const at = allParams(conn), list = Object.entries(r.params).map(([k, v]) => paramLabel(conn.type, k) + ' ' + sizeWord(k, at[k]) + ' → ' + sizeWord(k, v)), names = [...new Set(r.left.map((q) => lsText(q, t) + ', ' + placeText(q, t) + ' (' + ratioText(q.ratio) + ')'))].join('; '), end = names ? t('anc.size.left', { list: names }) : t('anc.size.ok');
     if (!list.length) return print(t('anc.size.same') + ' ' + end); const said = t('anc.size.done', { list: list.join('; ') }) + ' ' + end, was = last; last = { id: conn.id, params: { ...at, ...r.params }, said };
     if (edit(t('anc.size.undo'), (tx) => tx.updateConnection(conn.id, r.params)) === null) last = was; else print(said);
   };
-  if (conn.type === 'baseplate' && conn.design?.anc && asksAnchors(res)) out.push(el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-anc-size': '', title: t('anc.size.title'), onclick: go }, t('anc.size')));
+  if (['baseplate', 'embed'].includes(conn.type) && conn.design?.anc && asksAnchors(res)) out.push(el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-anc-size': '', title: t('anc.size.title'), onclick: go }, t('anc.size')));
   if (last?.id === conn.id && sameThing(last.params, allParams(conn))) out.push(el('p', { className: 'dc-note', 'data-anc-sized': '' }, last.said));
   return out;
 }

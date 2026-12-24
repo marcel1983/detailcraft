@@ -48,7 +48,7 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
   const typed = (key, kind, v, put) => field(t(key, { u: R.typedName(kind, set) }), numIn(Math.round(R.toShown(v || 0, kind, set) * 1000) / 1000, (x) => save(put(x > 0 ? R.fromShown(x, kind, set) : null)), { min: 0 }));
   box.append(el('p', { className: 'dc-sub' }, t('aisc.title')), el('p', { className: 'dc-note', 'data-aisc-aid': '' }, t('aisc.aid') + ' ' + t('aisc.scope')));
 
-  const grid = el('div', { className: 'dc-props' }), base = conn.type === 'baseplate';
+  const grid = el('div', { className: 'dc-props' }), base = conn.type === 'baseplate', cast = conn.type === 'embed';
   grid.append(...pick('aisc.f.method', ['LRFD', 'ASD'].map((k) => [k, t('aisc.f.method.' + k)]), d.method, 'LRFD', (method) => ({ method })), ...pick('aisc.f.thread', ['N', 'X'].map((k) => [k, t('aisc.f.thread.' + k)]), d.thread, 'N', (thread) => ({ thread })));
   if (!base) grid.append(...field(t('aisc.f.slip'), selectIn(['no', 'A', 'B'].map((k) => [k, t('aisc.f.slip.' + k)]), d.slip?.class || 'no', (v) => save({ slip: v === 'no' ? null : { class: v, ns: d.slip?.ns || 1 } }))),
     ...pick('aisc.f.deform', ['1', '0'].map((k) => [k, t('aisc.f.deform.' + k)]), d.deform === undefined ? undefined : d.deform ? '1' : '0', '1', (v) => ({ deform: v === '1' })), ...pick('aisc.f.bolt', ['ic', 'elastic'].map((k) => [k, t('aisc.f.m.' + k)]), d.boltMethod, 'ic', (boltMethod) => ({ boltMethod })));
@@ -56,7 +56,7 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
   if (base) grid.append(...typed('aisc.f.fc', 'stress', d.fc, (fc) => ({ fc })), ...typed('aisc.f.a2', 'area', d.a2, (a2) => ({ a2 })));
   if (conn.type === 'moment' || seismicOf(conn)) grid.append(...field(t('aisc.f.pr', { u: R.typedName('force', set) }), numIn(d.pr === undefined ? NaN : Math.round(R.toShown(d.pr, 'force', set) * 1000) / 1000, (x) => save({ pr: Number.isFinite(x) ? R.fromShown(x, 'force', set) : undefined }), { min: 0, empty: true })));
   box.append(grid); { const seis = seismicFields({ conn, d, built: ST.built, state, set, field, numIn, selectIn, save, t }); if (seis) box.append(seis); }
-  if (base) box.append(d.anc ? ancFields({ anc: d.anc, put: (anc) => save({ anc }), field, numIn, textIn, selectIn, set, t }) : ancStart({ onclick: () => save({ anc: conn.extra?.footing ? {} : { from: 'typed' } }), t }));
+  if (base || cast) box.append(d.anc ? ancFields({ base, typedOnly: cast, anc: d.anc, put: (anc) => save({ anc }), field, numIn, textIn, selectIn, set, t }) : ancStart({ onclick: () => save({ anc: base && conn.extra?.footing ? {} : { from: 'typed' } }), t }));
 
   // the load cases
   const braces = conn.braces || [], pull = (c, id) => c?.braces?.[id] ?? (braces.length === 1 ? c?.N : undefined) ?? conn.extra?.braces?.[id]?.P ?? 0;   // a gusset: a force for each brace

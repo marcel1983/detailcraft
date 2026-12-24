@@ -7,6 +7,7 @@
  *       edges  from the middle of the column's foot along the concrete's own axes (area.js); turn: degrees from the plate's x (the column's depth) to the concrete's
  *              x, counter-clockwise from above; none: the typed sides left empty, taken as no edge near
  *       k      how much the plate can grow in the same shape inside the concrete, 1 down for 2 out (AISC 360-22 J8: A2 = k² A1), when the two are square to each other
+ *   typedHost(anc, fcSaid, cover) → the same, as typed, for a wall or a beam
  *   anchorOf(anc, { d, embed, grade }) → { kind, hef, wide, below, Ase, Abrg, eh, fya, fu, ductile, post } | { why }     the rod as it is cast in
  *   common(anc, host) → the fields group.js takes that are the same for every load
  *   turned(pt, turn) → a point or a force from the plate's axes to the concrete's
@@ -21,13 +22,17 @@ import { SIDES } from './rec.js';
 export function mpaOf(text) { const s = String(text || ''); let m = /(\d+(?:\.\d+)?)\s*psi/i.exec(s); if (m) return Number(m[1]) * 0.00689476; m = /C\s*(\d+)\s*\/\s*\d+/i.exec(s) || /(\d+(?:\.\d+)?)\s*MPa/i.exec(s); return m ? Number(m[1]) : null; }
 export const turned = ([x, y], deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c + y * s, -x * s + y * c]; };
 
+/** The concrete as typed: a wall, a beam, the side of a footing. */
+export function typedHost(anc, fcSaid = null, cover = 75) {
+  const edges = Object.fromEntries(SIDES.map((k) => [k, anc.edges?.[k] ?? Infinity])), none = SIDES.filter((k) => !Number.isFinite(edges[k])), fc = anc.fc || fcSaid;
+  if (!fc) return { why: 'aci-fc' }; if (!anc.ha) return { why: 'aci-depth' };
+  return { from: 'typed', fc, edges, ha: anc.ha, cover: anc.cover || cover, saidCover: !!anc.cover, turn: 0, none };
+}
+/** What a person has said, when nothing of it is missing. */
+export const full = (o, keys) => (keys.every((k) => o[k] !== undefined) ? o : null);
 export function hostOf(state, conn, anc, voff = 0, fcSaid = null) {
   const p = allParams(conn), F = footOf(state, conn, voff), S = plateSize(p);
-  if (anc.from === 'typed') {
-    const e = Object.fromEntries(SIDES.map((k) => [k, anc.edges?.[k] ?? Infinity])), none = SIDES.filter((k) => !Number.isFinite(e[k])), fc = anc.fc || fcSaid;
-    if (!fc) return { why: 'aci-fc' }; if (!anc.ha) return { why: 'aci-depth' };
-    return { from: 'typed', fc, edges: e, ha: anc.ha, cover: anc.cover || 75, saidCover: !!anc.cover, turn: 0, none, k: grow(e, anc.ha, S) };
-  }
+  if (anc.from === 'typed') { const h = typedHost(anc, fcSaid); return h.why ? h : { ...h, k: grow(h.edges, h.ha, S) }; }
   const f = state.footings.find((x) => x.id === conn.extra?.footing); if (!f) return { why: 'aci-no-foot' }; if (!F) return { why: 'aci-no-foot' };
   if (Math.abs(F.p[2] - (p.grout || 0) - f.top) > 0.5) return { why: 'aci-foot-off' };
   const r = (f.rotation || 0) * Math.PI / 180, a = [Math.cos(r), Math.sin(r)], d = [F.p[0] - f.x, F.p[1] - f.y], X = d[0] * a[0] + d[1] * a[1], Y = -d[0] * a[1] + d[1] * a[0], fc = anc.fc || fcSaid || mpaOf(f.concrete);
