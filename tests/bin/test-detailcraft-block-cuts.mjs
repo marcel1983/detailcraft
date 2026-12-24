@@ -126,6 +126,12 @@ const big = model((tx) => { tx.addProfile(LIP[0]); names.forEach((n, i) => { con
   // the words beside an opening that is another one are not believed
   const lie = text.replace(/'\{"kind":"block","look":"u","side":"-"[^']*'/g, (q) => q.replace('"x":700', '"x":500')); ok(lie !== text, 'changed'); const r3 = await IfcIn.importIfc(W, api, new TextEncoder().encode(lie)); ok(r3.state.members.every((m) => !m.cuts.some((c) => c.kind === 'block' && c.x === 500)), 'words that do not fit the opening are not believed');
 }
+{   // what the lists and the other formats say of them
+  const built = B.build(big.state), marks = Mk.markParts(built), [Kiss, Xo, Sp, Cm] = await Promise.all(['kiss.js', 'xch-out.js', 'nest-splice.js', 'cmp-merge.js'].map(load)); void Cm;
+  const k = Kiss.kissFile(big.state, built, marks, {}), text = typeof k === 'string' ? k : k.text; ok((text.match(/^L,Copes,.*Notch at start/gm) || []).length >= 1 && !/NaN|undefined/.test(text), 'KISS has a labor line for an end notch', text.slice(0, 300));
+  same(Xo.outItems(built, marks, {}).left.cuts.length > 0, true, 'SDNF and CIS/2 say which go without them');
+  const p = built.parts[0], z = Sp.spliceZones(built, [p.id], 20); for (const s of Q.slotsOf(p).map((c) => Q.shapeOfCut(c, p))) ok(z.every(([a, b]) => b <= s.x0 - 19.9 || a >= s.x1 + 19.9), 'no shop splice at a cut');
+}
 {   // drawings
   const built = B.build(big.state), marks = Mk.markParts(built), texts = (d) => d.items.filter((q) => q.k === 'text').map((q) => q.s);
   for (const p of built.parts) { const d = Shop.shopDrawing(p, { mark: 'b1', count: 1 }), s = texts(d); ok(s.some((q) => /notch 100/.test(q)) && s.some((q) => /Opening 80/.test(q)) && s.some((q) => /cut by the outline/.test(q)), p.profileName + ': the drawing says its cuts', s.join(' ; ').slice(0, 300)); ok(['100', '660'].every((v) => s.includes(v)), p.profileName + ': and their places', s.join(' ; ').slice(0, 300)); ok(d.items.every((q) => (q.pts || [[q.x ?? 0, q.y ?? 0]]).flat().every(Number.isFinite)), p.profileName + ': no number missing'); }

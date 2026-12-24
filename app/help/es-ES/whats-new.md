@@ -4,12 +4,14 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 193d91ec
+from: e7efc1a6
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Corte cualquier sección recta como en el taller.** Muescas, cortes de ala en ángulo en planta, aberturas, cortes por un contorno y segundos cortes planos en perfiles en I, en U, en T, angulares, tubos y C y Z conformadas en frío, correctos en los planos, los pesos y los archivos, y en el archivo NC donde el formato puede decirlos. Los taladros cercanos son aberturas reales en la vista 3D, y un tubo redondo puede asentar en uno rectangular, con su plantilla. Véase [Añadir una muesca, una abertura u otro corte](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut).
+- **Recorte, divida, una, copie y refleje más.** Las vigas de canto variable, las chapas plegadas y las chapas con contorno propio se recortan, dividen y unen; la unión de un extremo recortado se puede conservar; las copias van en dos direcciones o a lo largo de una barra, y la simetría en cualquier plano. Véase [Recortar, dividir y unir elementos](topic:select-and-change#trim-split-and-join-members).
 - **Escaleras con giros, descansillos y niveles.** Escaleras en L y en U de tantos niveles como necesite, descansillos sobre postes, tensores, ménsulas o el acero del edificio, peldaños de chapa, rejilla o bandeja con hormigón, vistas en planta y alzado antes de crearlas y que se abren de nuevo para cambiarlas. La altura libre y el hueco en el forjado se comprueban con el modelo; sus uniones se hacen con agujeros, tornillos y anclajes, y tiene sus propias hojas: planta, secciones, anclajes, uniones, montaje y lista de corte. Véase [Escaleras con giros, descansillos y niveles](topic:steel-stair).
 - **Barandillas como se hacen en el taller.** Barandillas y pasamanos en esas escaleras, o solas en el borde de una losa o sobre vigas: balaustres, tubos, paneles o cables, esquinas con poste, curva, inglete o codo, medidas con el conjunto de normas, con sus propios planos y las plantillas de las bocas de pescado. Véase [Barandillas](topic:railings).
 - **Resistencia de una escalera.** Dé las cargas y vea cada zanca, peldaño, descansillo, poste, unión y barandilla comprobados según AISC 360-22 con la Guía de Diseño 34 del AISC, con flecha y vibración, tamaños mayores para lo que no alcanza y un informe para el ingeniero. Lo que no se calcula dice sin comprobar. Véase [Comprobar la resistencia de una escalera](topic:stair-strength).

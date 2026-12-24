@@ -11046,7 +11046,7 @@
   "xch.cis2.stays": "Arandelas, barras de anclaje, soldaduras a tope, hormigón, armaduras y ejes.",
   "xch.left.rolled": {"one": "{n} pieza curvada queda fuera: el archivo solo tiene rectas ({list}).", "other": "{n} piezas curvadas quedan fuera: el archivo solo tiene rectas ({list})."},
   "xch.left.bent": {"one": "{n} chapa doblada queda fuera ({list}).", "other": "{n} chapas dobladas quedan fuera ({list})."},
-  "xch.left.cuts": {"one": "{n} pieza va sin sus rebajes y cortes en ángulo: hágalos en el otro programa ({list}).", "other": "{n} piezas van sin sus rebajes y cortes en ángulo: hágalos en el otro programa ({list})."},
+  "xch.left.cuts": {"one": "{n} pieza va sin sus rebajes, muescas, aberturas y cortes en ángulo: hágalos en el otro programa ({list}).", "other": "{n} piezas van sin sus rebajes, muescas, aberturas y cortes en ángulo: hágalos en el otro programa ({list})."},
   "xch.left.access": {"one": "{n} pieza va sin sus taladros de acceso para soldar ({list}).", "other": "{n} piezas van sin sus taladros de acceso para soldar ({list})."},
   "xch.left.bevel": {"one": "{n} pieza va sin su preparación de bordes ({list}).", "other": "{n} piezas van sin su preparación de bordes ({list})."},
   "xch.left.camber": {"one": "{n} pieza va recta, sin su contraflecha ({list}).", "other": "{n} piezas van rectas, sin su contraflecha ({list})."},

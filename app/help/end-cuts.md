@@ -41,7 +41,14 @@ The numbers are kept on the member, so the cut stays when the other tube is move
 - The part's length is from long point to long point.
 - Warnings: a tube wider than the one it sits on, and a wall that passes beside the other tube because the two are too far apart.
 
-The cut follows the outside of the tube that is cut; the bevel for the weld through the wall is the welder's. The other tube is not cut. The [NC file](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections) has the tube unrolled with the curve of the cut, and the IFC file has that end square at its long point.
+The cut follows the outside of the tube that is cut, and the IFC file has that shape. Two more choices are under the cut:
+
+- {{ui:Cut the hole in that tube}} makes a round hole in the wall of the other tube, under this one. It is a cut of the other tube: it stays there if this tube moves, and is taken off in that tube's own list.
+- {{ui:Give the bevel round the cut}} adds a note to the drawing with, every 45° round the tube, the angle between the two walls and how the cut leans through the wall. The [NC file](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections) has the tube unrolled with the curve of the cut and no bevel.
+
+## A round tube on a rectangular tube
+
+Choose {{ui:Flat, on the wall of a rectangular tube}} for the end. The cut is fitted to the wall the tube is drawn to, square or at any slant up to 75°, and has its template and full-size sheet like a saddle. The tube has to sit on the flat of the wall: one that would hang over the rounded corner is refused. {{ui:Fit to the tube it meets}} fits it again after a tube is moved.
 
 ## Where it shows
 

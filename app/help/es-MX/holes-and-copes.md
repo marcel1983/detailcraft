@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: 40dc22b8
+from: 7289aa96
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -25,7 +25,7 @@ Los agujeros hechos por conexiones (placas de extremo, placas base) se agregan p
 4. Para un agujero alargado, escriba su largo total en {{ui:Largo de la ranura (mm, 0 = redondo)}} y elija hacia dónde {{ui:La ranura va}}: {{ui:A lo largo de la pieza}} o {{ui:Atravesada}}. El diámetro es entonces su ancho, y x e y son su centro. Un largo que no supera el diámetro deja el agujero redondo.
 5. Elija {{ui:Agregar agujero}}.
 
-La barra de estado dice "Agujero agregado. x se mide desde el inicio de corte; y desde el centro de la sección (alma: hacia arriba, patín/placa: a lo ancho)." El agujero aparece en la lista, y en la vista como un tapón oscuro a través de la cara.
+La barra de estado dice "Agujero agregado. x se mide desde el inicio de corte; y desde el centro de la sección (alma: hacia arriba, patín/placa: a lo ancho)." El agujero aparece en la lista, y en la vista como una abertura en la cara (de lejos, un tapón oscuro).
 
 Un tubo redondo con agujeros va a NC [desarrollado](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections), cada agujero en su lugar alrededor del tubo. Con un agujero que pasa del costado del tubo no hay archivo NC: acérquelo al centro.
 
@@ -34,7 +34,7 @@ Una ranura se escribe como ancho x largo total, por ejemplo Ø22x55. Se dibuja y
 Para quitar un agujero, elija la × junto a él en la lista.
 
 :::note
-En la vista 3D los agujeros se dibujan como tapones oscuros, no cortados a través del acero. Son agujeros reales en los archivos NC, en los planos de taller y en la exportación IFC.
+En la vista 3D, los agujeros y ranuras de las piezas cercanas son aberturas reales cuando la vista se detiene, y los pernos se ven en ellas. Más lejos, mientras la vista gira, y en placas formadas, son tapones oscuros, para que un modelo grande siga siendo rápido. {{ui:Agujeros y ranuras como aberturas reales en 3D}}, en [la configuración](topic:settings), los vuelve a todos tapones. De las dos maneras son agujeros reales en los archivos NC, en los planos de taller y en la exportación IFC.
 :::
 
 Un agujero cuya x está más allá de cualquiera de los extremos de la pieza aparece en la pestaña {{ui:Problemas}} como "un agujero está fuera del extremo de la pieza".
@@ -53,7 +53,7 @@ Son agujeros comunes: cada uno está en la lista de su miembro y ahí se puede q
 
 ## Agregar un despatín
 
-Los despatines son para secciones I, canales, tes y tubos rectangulares: cortan el patín superior o inferior (y esa altura del alma) en un extremo, para que el miembro libre a otro. En un tubo el corte se lleva su pared superior o inferior y esa altura de las dos paredes laterales. Los ángulos, los tubos redondos y las C y Z formadas en frío no llevan despatín.
+Los despatines son para secciones I, canales, tes y tubos rectangulares: cortan el patín superior o inferior (y esa altura del alma) en un extremo, para que el miembro libre a otro. En un tubo el corte se lleva su pared superior o inferior y esa altura de las dos paredes laterales. Los ángulos, los tubos redondos y las C y Z formadas en frío se cortan con [una muesca](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut).
 
 1. Seleccione una sección I, un canal o un tubo rectangular.
 2. En el cuadro {{ui:Despatines}}, elija el extremo ({{ui:Inicio}} o {{ui:Final}}) y el {{ui:Lado}} ({{ui:Superior}} o {{ui:Inferior}}).
@@ -73,3 +73,16 @@ Un despatín con corte inclinado se dibuja y se corta inclinado en todas partes:
 ## Cómo los agujeros y despatines afectan las marcas
 
 Dos piezas reciben la misma marca de pieza solo si sus agujeros y despatines coinciden dentro de 1 mm, teniendo en cuenta que la pieza esté volteada. Agregar un agujero a una viga de un grupo le da una marca nueva. Vea [Reglas de marcas](topic:mark-rules).
+
+## Agregar una muesca, una abertura u otro corte
+
+Para cualquier sección recta que no sea placa: perfiles I, canales, tes, ángulos, tubos rectangulares y redondos, C y Z formadas en frío. Seleccione el miembro; en {{ui:Muescas, aberturas y otros cortes}} del panel {{ui:Propiedades}}, elija el tipo de corte:
+
+- {{ui:Muesca o despatín en un extremo}}: un rectángulo en un borde, a escuadra o con radio en su esquina. Con dos profundidades, su fondo queda inclinado.
+- {{ui:Despatín en ángulo en planta}}: un patín o un ala cortados al sesgo, con una longitud en cada borde.
+- {{ui:Esquina cortada}}, {{ui:Abertura}} (con esquinas redondeadas si quiere) y {{ui:Contorno por puntos}}: cualquier figura cerrada de hasta 40 puntos, vista de lado o desde arriba.
+- {{ui:Segundo corte plano en un extremo}}: un plano a dos ángulos, además del corte propio del extremo.
+
+Diga cómo se ve, y si atraviesa toda la sección o se lleva solo un lado de ella, hasta la profundidad que escriba. La figura pequeña muestra cómo quedará la pieza antes de agregar el corte. La lista de arriba quita un corte.
+
+Un corte es real en todas partes: en la vista 3D, la revisión de choques, los pesos, el plano de taller con una nota para cada uno, los archivos IFC, STEP y USD y las marcas. El [archivo NC](topic:nc-export#what-is-not-written) lo lleva donde el formato puede decirlo; si no, la pieza se queda sin archivo, con el motivo. Un corte que no se lleva nada, o que deja la pieza en dos, aparece en [Problemas](topic:troubleshooting). Las revisiones de resistencia no conocen estos cortes: revise usted la sección que queda.
