@@ -9,7 +9,7 @@
  *   ancButtons({ conn, res, state, edit, print, t }) → [node]
  */
 import { el } from './ui-util.js';
-import { cleanAnc, SIDES } from './anchor/rec.js';
+import { cleanAnc, cleanSites, SIDES } from './anchor/rec.js';
 import { ancWord } from './anchor/words.js';
 import { anchorSketch, rodRows } from './anchor/sketch.js';
 import { proposeAnchors, asksAnchors } from './anchor/propose.js';
@@ -24,32 +24,33 @@ const svg = (tag, a = {}) => { const q = document.createElementNS('http://www.w3
 const LEN = { us: 25.4, si: 1 }, tidy = (v) => Math.round(v * 1000) / 1000;
 export const ancStart = ({ onclick, t }) => el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-anc-start': '', title: t('anc.start.title'), onclick }, t('anc.start')));
 
-export function ancFields({ anc, put: save, field, numIn, textIn, selectIn, set, t, base = true, typedOnly = false, shear = base }) {
-  const put = (patch) => save(cleanAnc({ ...anc, ...patch })), k = LEN[set] || 1, u = unitName('mm', set), stress = typedName('stress', set), force = typedName('force', set);
+export function ancFields({ anc, put: save, field, numIn, textIn, selectIn, set, t, base = true, typedOnly = false, shear = base, site = null }) {
+  const clean = site ? (v) => cleanSites({ floor: v }).floor : cleanAnc, put = (patch) => save(clean({ ...anc, ...patch })), k = LEN[set] || 1, u = unitName('mm', set), stress = typedName('stress', set), force = typedName('force', set);
   const shown = (v, kind) => (v === undefined ? NaN : kind === 'len' ? tidy(v / k) : kind === 'num' ? v : tidy(toShown(v, kind, set))), read = (x, kind) => (!Number.isFinite(x) ? undefined : kind === 'len' ? x * k : kind === 'num' ? x : fromShown(x, kind, set)), unit = (kind) => (kind === 'len' ? u : kind === 'stress' ? stress : kind === 'force' ? force : '');
   const box = (key, kind, v, go) => field(t('anc.f.' + key, { u: unit(kind) }), numIn(shown(v, kind), (x) => go(read(x, kind)), { min: 0, empty: true })), pick = (key, list, v, go) => field(t('anc.f.' + key), selectIn(list.map((x) => [x, ancWord(t, key, x)]), v, go)), yes = (key) => pick(key, ['no', 'yes'], anc[key] ? 'yes' : 'no', (v) => put({ [key]: v === 'yes' }));
-  const root = el('fieldset', { className: 'dc-aisc-case', 'data-anc': '' }, el('legend', {}, t('anc.title'))), grid = () => root.appendChild(el('div', { className: 'dc-props' })), sub = (key) => root.append(el('p', { className: 'dc-sub' }, t('anc.sub.' + key)));
+  const root = el('fieldset', { className: 'dc-aisc-case', 'data-anc': site || '' }, el('legend', {}, t(site ? 'anc.site.' + site : 'anc.title'))), grid = () => root.appendChild(el('div', { className: 'dc-props' })), sub = (key) => root.append(el('p', { className: 'dc-sub' }, t('anc.sub.' + key)));
   root.append(el('p', { className: 'dc-note' }, t('anc.note')));
   let g = grid(); g.append(...pick('ed', ['19', '25'], anc.ed || '19', (ed) => put({ ed })));
   sub('concrete'); g = grid();
-  if (!typedOnly) g.append(...pick('from', ['foot', 'typed'], anc.from || 'foot', (from) => put({ from })));
-  g.append(...box('fc', 'stress', anc.fc, (fc) => put({ fc })));
-  if (typedOnly || anc.from === 'typed') { for (const s of SIDES) g.append(...box('edge.' + s + (typedOnly ? '.wall' : ''), 'len', anc.edges?.[s], (v) => put({ edges: { ...anc.edges, [s]: v } }))); g.append(...box('ha', 'len', anc.ha, (ha) => put({ ha })), ...box('cover', 'len', anc.cover, (cover) => put({ cover }))); }
+  if (site) { for (const x of ['ex', 'ey', 'ha', 'cover']) g.append(...box(x, 'len', anc[x], (v) => put({ [x]: v }))); }
+  if (!typedOnly && !site) g.append(...pick('from', ['foot', 'typed'], anc.from || 'foot', (from) => put({ from })));
+  if (!site) g.append(...box('fc', 'stress', anc.fc, (fc) => put({ fc })));
+  if (!site && (typedOnly || anc.from === 'typed')) { for (const s of SIDES) g.append(...box('edge.' + s + (typedOnly ? '.wall' : ''), 'len', anc.edges?.[s], (v) => put({ edges: { ...anc.edges, [s]: v } }))); g.append(...box('ha', 'len', anc.ha, (ha) => put({ ha })), ...box('cover', 'len', anc.cover, (cover) => put({ cover }))); }
   g.append(...pick('cracked', ['yes', 'no'], anc.un ? 'no' : 'yes', (v) => put({ un: v === 'no' })), ...field(t('anc.f.lam'), selectIn([['1', t('anc.f.lam.1')], ['0.85', t('anc.f.lam.85')], ['0.75', t('anc.f.lam.75')]], String(anc.lam || 1), (v) => put({ lam: Number(v) }))));
   g.append(...yes('supN'), ...yes('supV'), ...pick('bar', ['0', '1', '2'], String(anc.bar || 0), (v) => put({ bar: Number(v) }))); if (anc.ed === '25') g.append(...yes('red'));
-  if (base) {
+  if (base || site) {
     sub('rods'); g = grid(); g.append(...pick('end', ['nut', 'hook', 'post'], anc.end || 'nut', (v) => put({ end: v })));
     if (anc.end === 'hook') g.append(...box('eh', 'len', anc.eh, (eh) => put({ eh })));
     if (!anc.end) g.append(...box('wash-side', 'len', anc.wash?.side, (side) => put({ wash: side ? { t: anc.wash?.t || 10, side } : null })), ...(anc.wash ? box('wash-t', 'len', anc.wash.t, (x) => put({ wash: { ...anc.wash, t: x } })) : []));
-    if (anc.end !== 'post') g.append(...box('tip', 'len', anc.tip, (tip) => put({ tip }))); g.append(...yes('torq'));
+    if (anc.end !== 'post' && base) g.append(...box('tip', 'len', anc.tip, (tip) => put({ tip }))); if (base) g.append(...yes('torq'));
     if (anc.end === 'post') { root.append(el('p', { className: 'dc-note' }, t('anc.post.note'))); g = grid(); const P = anc.post || {}, pp = (x) => put({ post: { ...P, ...x } }); g.append(...field(t('anc.f.p-name'), textIn(P.name || '', (name) => pp({ name }), { max: 60 })), ...field(t('anc.f.p-cat'), selectIn(['', '1', '2', '3'].map((x) => [x, x || t('anc.f.unsaid')]), String(P.cat || ''), (v) => pp({ cat: Number(v) || undefined })))); for (const [key, kind] of [['np', 'force'], ['nsa', 'force'], ['vsa', 'force'], ['kc', 'num'], ['cac', 'len'], ['smin', 'len'], ['camin', 'len'], ['hmin', 'len']]) g.append(...box('p-' + key, kind, P[key], (v) => pp({ [key]: v }))); }
   }
   if (shear) { sub('shear'); g = grid(); g.append(...pick('shear', ['none', 'friction', 'lug', 'rods', 'embed'], anc.shear || 'none', (v) => put({ shear: v }))); if (anc.shear === 'rods') g.append(...yes('tight')); }
-  sub('bars'); g = grid(); const bar = (key, list) => { const b = anc[key]; g.append(...pick(key, ['no', 'yes'], b ? 'yes' : 'no', (v) => put({ [key]: v === 'yes' ? { bar: '#5', legs: 4, fy: 420 } : null }))); if (!b) return; const pb = (x) => put({ [key]: { ...b, ...x } }); g.append(...field(t('anc.f.bar-size'), selectIn([...BAR_SETS.astm, ...BAR_SETS.bs].map((x) => [x, x]), b.bar || '#5', (v) => pb({ bar: v })))); for (const [f, kind] of list) g.append(...box('bar-' + f, kind, b[f], (v) => pb({ [f]: v }))); };
-  bar('barN', [['legs', 'num'], ['at', 'len'], ['top', 'len'], ['deep', 'len'], ['fy', 'stress']]); if (base ? anc.shear === 'rods' : true) bar('barV', [['legs', 'num'], ['long', 'len'], ['fy', 'stress']]);
+  if (!site) { sub('bars'); g = grid(); } const bar = (key, list) => { const b = anc[key]; g.append(...pick(key, ['no', 'yes'], b ? 'yes' : 'no', (v) => put({ [key]: v === 'yes' ? { bar: '#5', legs: 4, fy: 420 } : null }))); if (!b) return; const pb = (x) => put({ [key]: { ...b, ...x } }); g.append(...field(t('anc.f.bar-size'), selectIn([...BAR_SETS.astm, ...BAR_SETS.bs].map((x) => [x, x]), b.bar || '#5', (v) => pb({ bar: v })))); for (const [f, kind] of list) g.append(...box('bar-' + f, kind, b[f], (v) => pb({ [f]: v }))); };
+  if (!site) bar('barN', [['legs', 'num'], ['at', 'len'], ['top', 'len'], ['deep', 'len'], ['fy', 'stress']]); if (base ? anc.shear === 'rods' : !site) bar('barV', [['legs', 'num'], ['long', 'len'], ['fy', 'stress']]);
   sub('seis'); g = grid(); g.append(...pick('seis', ['no', 'yes'], anc.seis ? 'yes' : 'no', (v) => put({ seis: v === 'yes' ? {} : null })));
   if (anc.seis) { const ps = (x) => put({ seis: { ...anc.seis, ...x } }); g.append(...pick('seis-n', ['none', 'a', 'b', 'c', 'd'], anc.seis.N || 'none', (N) => ps({ N })), ...pick('seis-v', ['none', 'a', 'b', 'c'], anc.seis.V || 'none', (V) => ps({ V }))); if (anc.seis.N === 'a') g.append(...box('stretch', 'len', anc.seis.stretch, (stretch) => ps({ stretch }))); }
-  root.append(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-anc-stop': '', onclick: () => save(null) }, t('anc.stop'))));
+  root.append(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-anc-stop': '', onclick: () => save(null) }, t(site ? 'anc.site.stop' : 'anc.stop'))));
   return root;
 }
 
