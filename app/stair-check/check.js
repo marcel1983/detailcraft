@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * stair-check/check.js — the whole strength check of a steel stair. No DOM. N, mm, MPa.
+ *
+ *   checkStair(rec, G, { profileOf, set })     G = build2(rec, …), set = rec.check (steelstair/stair-check-rec.js)
+ *     → { ok: true, families: [{ key, rows, summary, parts }], summary, assume: [key], confirm: [key], frame, sol, sets, reactions, wind, seis, drift }
+ *       or { ok: false, why: { code, … } } when the stair has no frame that stands
+ *   A family keeps, of the rows of one limit state in one place, the one with the greatest ratio (family.js). `summary.ok` is true only with every row checked.
+ */
+import { summary } from '../aisc/strength.js';
+import { materialOf } from '../aisc/materials.js';
+import { stairFrame } from './model.js';
+import { solveStair } from './solve.js';
+import { families } from './family.js';
+import { checkMembers } from './members.js';
+import { checkPlates } from './plates.js';
+import { checkJoints } from './joints.js';
+import { checkGuards } from './guard.js';
+import { checkWalk } from './walk.js';
+import { seismicOf, driftOf } from './loads.js';
+
+export const FAMILIES = Object.freeze(['stringers', 'treads', 'treadJoints', 'beams', 'stiffeners', 'decks', 'posts', 'braces', 'hangers', 'brackets', 'joints', 'bases', 'guards', 'walk']);
+/** The steel of a part: yield and tensile strength by its own standard, or null (then nothing of it is checked). */
+export function steelOf(p, name) {
+  if (!p) return null; const product = p.kind === 'PL' ? 'plate' : p.kind === 'RHS' ? 'hss-rect' : p.kind === 'CHS' ? (p.solid || /^ROD/.test(p.name || '') ? 'rod' : /^PIPE/i.test(p.name || '') ? 'pipe' : 'hss-round') : 'shape', thickness = p.tf || p.t;
+  for (const q of product === 'rod' ? ['rod', 'bar', 'shape'] : product === 'hss-round' ? ['hss-round', 'pipe'] : product === 'pipe' ? ['pipe', 'hss-round'] : product === 'plate' ? ['plate', 'bar'] : [product]) { const m = materialOf(name, { product: q, thickness, diameter: p.width }); if (m?.ok) return { fy: m.fy, fu: m.fu, name: m.name, source: m.source }; }
+  return null;
+}
+export function checkStair(rec, G, { profileOf, set = rec.check }) {
+  const F = stairFrame(rec, G, { profileOf, set }); if (F.why.length) return { ok: false, why: F.why[0] };
+  let sol; try { sol = solveStair(F, set, { central: rec.sides === 1 }); } catch (e) { return { ok: false, why: { code: 'solve', text: String(e?.message || e).slice(0, 200) } }; }
+  if (!sol.ok) return { ok: false, why: { code: sol.code === 'unstable' || sol.code === 'mechanism' || sol.code === 'singular' ? 'loose' : 'solve', text: sol.code, node: sol.node, dof: sol.dof }, F };
+  const fam = families(set.method), assume = new Set(['ends', 'loads']), confirm = new Set(['engineer', 'loads', 'building', 'breakout']), cx = { rec, G, set, F, sol, fam, profileOf, steelOf, assume, confirm };
+  checkMembers(cx); checkPlates(cx); checkJoints(cx); checkGuards(cx); checkWalk(cx);
+  if (!set.wind) assume.add('no-wind'); if (!set.seis) assume.add('no-seis'); else confirm.add('seis');
+  if (rec.tread.kind === 'pan' || rec.land.deck === 'pan') confirm.add('fill'); if (rec.tread.kind === 'grating' || rec.land.deck === 'grating') confirm.add('maker'); confirm.add('weld'); 
+  const list = fam.all().sort((a, b) => FAMILIES.indexOf(a.key) - FAMILIES.indexOf(b.key)), rows = list.flatMap((f) => f.rows);
+  return { ok: true, families: list, rows, summary: summary(rows), assume: [...assume], confirm: [...confirm], frame: F, sol, sets: sol.sets, reactions: sol.reactions, amp: sol.amp, wind: F.wind, seis: set.seis ? seismicOf(set.seis) : null, drift: set.seis ? driftOf(set.seis) : null, set };
+}

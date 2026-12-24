@@ -75,10 +75,26 @@ export function bend(S, about, { Lb = 0 } = {}) {
   const s = (Lb / S.rts) ** 2, F = PI * PI * E / s * Math.sqrt(1 + 0.078 * a * s); return st('F2-3', Math.min(Mp, F * q.S), [...more, ['F_{cr}', F, 'MPa']]);
 }
 
-const fromFe = (S, Fe, inputs, eq = '') => { const short = S.fy / Fe <= 2.25, F = short ? 0.658 ** (S.fy / Fe) * S.fy : 0.877 * Fe; return st((eq ? eq + ', ' : '') + (short ? 'E3-2' : 'E3-3'), F * S.A, [...inputs, ['F_e', Fe, 'MPa'], ['F_y', S.fy, 'MPa'], ['F_n', F, 'MPa'], ['A_g', S.A, 'mm2']]); };
+/** The walls of a section that may buckle by themselves before the whole does (E7): [[width, thickness, λr, c1, c2, how many]]. */
+function walls(S) {
+  const k = root(S.fy);
+  if (S.kind === 'RHS') return [[S.ht * S.t, S.t, 1.40 * k, 0.2, 1.38, 2], [S.bt * S.t, S.t, 1.40 * k, 0.2, 1.38, 2]];
+  if (S.kind === 'I') return [[S.bf / 2, S.tf, 0.56 * k, 0.22, 1.49, 4], [S.htw * S.tw, S.tw, 1.49 * k, 0.18, 1.31, 1]];
+  if (S.kind === 'C') return [[S.bf, S.tf, 0.56 * k, 0.22, 1.49, 2], [S.hw, S.tw, 1.49 * k, 0.18, 1.31, 1]];
+  return null;
+}
+/** The area that still works when the section is pressed to Fn: E7-2, E7-3, E7-5. */
+export function effectiveArea(S, Fn) {
+  let A = S.A; for (const [b, t, lr, c1, c2, n] of walls(S) || []) { const l = b / t; if (l <= lr * Math.sqrt(S.fy / Fn)) continue; const q = Math.sqrt((c2 * lr / l) ** 2 * S.fy / Fn); A -= n * t * (b - Math.min(b, b * (1 - c1 * q) * q)); }
+  return A;
+}
+const fromFe = (S, Fe, inputs, eq = '') => {
+  const short = S.fy / Fe <= 2.25, F = short ? 0.658 ** (S.fy / Fe) * S.fy : 0.877 * Fe, Ae = effectiveArea(S, F), cut = Ae < S.A - 1e-6;
+  return st([cut ? 'E7-1' : '', eq, short ? 'E3-2' : 'E3-3'].filter(Boolean).join(', '), F * Ae, [...inputs, ['F_e', Fe, 'MPa'], ['F_y', S.fy, 'MPa'], ['F_n', F, 'MPa'], ['A_g', S.A, 'mm2'], ...(cut ? [['A_e', Ae, 'mm2']] : [])]);
+};
 /** Lx, Ly: between places held in the plane of the depth and square to it; Lz: between places held against twist. */
 export function compress(S, { Lx, Ly = Lx, Lz = Ly }) {
-  if (S.why?.comp) return null;
+  if (S.why?.comp && !walls(S)) return null;
   const fe = (L, r) => PI * PI * E / (Math.max(L, 1) / r) ** 2, a = fe(Lx, S.x.r), b = fe(Ly, S.y.r), out = [fromFe(S, Math.min(a, b), [['L_c/r', a < b ? Lx / S.x.r : Ly / S.y.r, '']])];
   if (S.kind === 'C') { const ro2 = S.xo ** 2 + (S.x.I + S.y.I) / S.A, H = 1 - S.xo ** 2 / ro2, z = (PI * PI * E * S.Cw / Math.max(Lz, 1) ** 2 + G * S.J) / (S.A * ro2); out.push(fromFe(S, (a + z) / (2 * H) * (1 - Math.sqrt(1 - 4 * a * z * H / (a + z) ** 2)), [['F_{ez}', z, 'MPa'], ['H', H, '']], 'E4-3')); }
   else if (S.kind === 'I') out.push(fromFe(S, CK.twistFe(S, Math.max(Lz, 1)), [], 'E4-2'));
