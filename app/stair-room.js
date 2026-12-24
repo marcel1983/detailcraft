@@ -7,7 +7,7 @@
  *     G = steelstair/stair-make.js build2(rec); parts = the parts of the model as built (part.stair === id is this stair, left out: its own steel comes from G)
  *   nearSteel(rec, G, land, parts, far)    → [{ id (a member), part, v }] the steel within `far` of a landing's frame, the nearest first, 10 at most: what it may be held by
  *   nearHead(points, parts, far)             → the same for points of the stair: the top of a flight, the tops of the hangers (its joints: steelstair/stair-joint-rec.js)
- *   openingFor(rec, G)                     → the smallest opening the stair's steel goes through at its upper floor, with the edge gap kept
+ *   openingFor(rec, G)                     → the smallest opening the stair's steel goes through, one for all its floors, with the edge gap kept
  *
  * Headroom is measured plumb, from the line of the nosings and from the landings up to the steel over them: every part as the box round its section, a bent plate as the boxes
  * round its flat pieces. It is taken at three places across the width. A post or a hanger that stands on the way is no headroom. What the model does not hold as steel (slabs,
@@ -96,6 +96,7 @@ export function roomOf(rec, G, { id = null, parts = [], levels = [], profiles = 
       const bottom = st.s1 - op.slab; if (!op.slab) break;
       for (const [p, n, j] of pts) { const q = inv(p), h = bottom - q[2]; if (h > 30 && q[2] < bottom && !inside(q)) seen(h, n, j, 'slab'); }
       const over = overhang(rec, G, st.s1 - op.slab, st.s1, op.edge, op); if (over.length) { out.opening = 'bad'; for (const o of over) problems.push({ code: 'opening-' + o.side, fills: { v: r1(o.v), at: G.storeys.length > 1 ? st.n : null } }); }
+      if (!op.shaft) for (const [code, v] of [['opening-short', shortOf(G, st, op)], ['foot-over', footOver(rec, G, st, op, inv)]]) if (v > (code === 'foot-over' ? 0.5 : 25)) { out.opening = 'bad'; problems.push({ code, fills: { v: r1(v), n: st.n } }); }
     }
     if (op.shaft) { const over = overhang(rec, G, -Infinity, Infinity, op.edge, op); if (over.length && out.opening === 'ok') { out.opening = 'bad'; for (const o of over) problems.push({ code: 'shaft-' + o.side, fills: { v: r1(o.v) } }); } }
   }
@@ -124,6 +125,7 @@ export function roomOf(rec, G, { id = null, parts = [], levels = [], profiles = 
 function plans(rec, G, zA, zB) {
   const out = [], sd = G.Z?.sd || 250;
   for (const f of G.flights) {
+    if (!f.below && f.s0 > zB - 1) continue;   // it stands on this floor: nothing of it is lower
     const E = (f.risers - 1) * G.going, at = (z) => (z - f.z0 - f.riser) / f.k, a = Math.max(-f.lo - (f.below ? 0 : G.going), at(zA) - 60 / f.k - 1), b = Math.min(E + f.hi, at(zB) + (sd + 60) / f.k * 1.2); if (!(b > a) || f.z0 > zB + 1 || f.z1 < zA - 1) continue;
     const q = [[a, G.half], [a, -G.half], [b, G.half], [b, -G.half]].map(([u, v]) => lane(f, u, v)), ends = !f.above && b > E + f.hi - 1; out.push({ box: boxOf(q), meets: ends ? f.q : null });
   }
@@ -137,11 +139,27 @@ function overhang(rec, G, zA, zB, edge, op) {
   for (const { box: [a0, c0, a1, c1], meets, floor } of plans(rec, G, zA, zB)) { const e = (q) => (meets === q || floor ? 0 : edge); take('foot', op.a + e(2) - a0); take('end', a1 - (op.a + op.l - e(0))); take('right', op.c + e(3) - c0); take('left', c1 - (op.c + op.w - e(1))); }
   return Object.entries(out).filter(([, v]) => v > 0.5).map(([side, v]) => ({ side, v }));
 }
+/** How far the last flight of a storey ends short of the floor's edge it is to be fixed to, or 0. */
+function shortOf(G, st, op) {
+  const f = G.flights.find((q) => q.storey === st.n && !q.above); if (!f) return 0; const p = lane(f, (f.risers - 1) * G.going + f.hi, 0);
+  return [op.a + op.l - p[0], op.c + op.w - p[1], p[0] - op.a, p[1] - op.c][f.q];
+}
+/** How far in over the opening the foot of the flight that starts on this floor stands: its anchors, or where its stringers end when it has none. */
+function footOver(rec, G, st, op, inv) {
+  let most = 0; for (const f of G.flights) {
+    if (f.below || Math.abs(f.s0 - st.s1) > 1) continue; const from = Math.min(...f.pieces.map((q) => q.from)), at = G.bolts.filter((b) => b.kind === 'ANCHORBOLT' && b.axis[2] < -0.9).map((b) => inv(b.head)).filter((q) => Math.abs(q[2] - st.s1) < 150 && [0, 1].every((i) => Math.abs(q[i] - f.foot[i]) < G.half + 400));
+    for (const [a, c] of at.length ? at : [lane(f, from, G.half), lane(f, from, -G.half)]) most = Math.max(most, Math.min(a - op.a, op.a + op.l - a, c - op.c, op.c + op.w - c));
+  }
+  return most;
+}
 export function openingFor(rec, G, { slab = 150, edge = 13, shaft = false } = {}) {
-  const last = G.storeys[G.storeys.length - 1], list = plans(rec, G, shaft ? -Infinity : last.s1 - slab, shaft ? Infinity : last.s1); if (!list.length) return null;
-  let a0 = Infinity, c0 = Infinity, a1 = -Infinity, c1 = -Infinity; for (const { box: b, meets, floor } of list) { const e = (q) => (meets === q || floor ? 0 : edge); a0 = Math.min(a0, b[0] - e(2)); c0 = Math.min(c0, b[1] - e(3)); a1 = Math.max(a1, b[2] + e(0)); c1 = Math.max(c1, b[3] + e(1)); }
-  // … and as much further toward the foot as the headroom under the slab's edge asks for
-  const need = rec.headroom || moreRule(rec.rule).headroom || 0; if (!shaft && need) for (const f of G.flights.filter((q) => q.storey === last.n)) for (let j = 1; j <= f.risers; j++) if (last.s1 - slab - (f.z0 + j * f.riser) < need && f.z0 + j * f.riser < last.s1) { const w = rec.width / 2, q = boxOf([lane(f, (j - 1) * G.going, w), lane(f, (j - 1) * G.going, -w)]); a0 = Math.min(a0, q[0]); c0 = Math.min(c0, q[1]); a1 = Math.max(a1, q[2]); c1 = Math.max(c1, q[3]); }
-  if (!shaft && need) for (const l of G.landings) if (l.z < last.s1 - 1 && last.s1 - slab - l.z < need) { const q = boxOf([[0, l.v0], [l.D, l.v0], [0, l.v1], [l.D, l.v1]].map(([u, v]) => spot(l, u, v))); a0 = Math.min(a0, q[0] - edge); c0 = Math.min(c0, q[1] - edge); a1 = Math.max(a1, q[2] + edge); c1 = Math.max(c1, q[3] + edge); }
+  let a0 = Infinity, c0 = Infinity, a1 = -Infinity, c1 = -Infinity; const need = rec.headroom || moreRule(rec.rule).headroom || 0, take = (q, by = 0) => { a0 = Math.min(a0, q[0] - by); c0 = Math.min(c0, q[1] - by); a1 = Math.max(a1, q[2] + by); c1 = Math.max(c1, q[3] + by); };
+  for (const st of shaft ? [G.storeys[G.storeys.length - 1]] : G.storeys) {   // every floor has the same opening
+    for (const { box: b, meets, floor } of plans(rec, G, shaft ? -Infinity : st.s1 - slab, shaft ? Infinity : st.s1)) { const e = (q) => (meets === q || floor ? 0 : edge); take([b[0] - e(2), b[1] - e(3), b[2] + e(0), b[3] + e(1)]); }
+    // … and as much further toward the foot as the headroom under the slab's edge asks for
+    if (shaft || !need) continue; for (const f of G.flights.filter((q) => q.storey === st.n)) for (let j = 1; j <= f.risers; j++) if (st.s1 - slab - (f.z0 + j * f.riser) < need && f.z0 + j * f.riser < st.s1) { const w = rec.width / 2; take(boxOf([lane(f, (j - 1) * G.going, w), lane(f, (j - 1) * G.going, -w)])); }
+    for (const l of G.landings) if (l.z < st.s1 - 1 && l.z > st.s1 - slab - need) take(boxOf([[0, l.v0], [l.D, l.v0], [0, l.v1], [l.D, l.v1]].map(([u, v]) => spot(l, u, v))), edge);
+  }
+  if (!Number.isFinite(a0)) return null;
   const up = (v) => Math.ceil(v * 10 - 1e-6) / 10, dn = (v) => Math.floor(v * 10 + 1e-6) / 10; return { a: dn(a0), c: dn(c0), l: up(a1 - dn(a0)), w: up(c1 - dn(c0)), slab, edge, shaft };
 }

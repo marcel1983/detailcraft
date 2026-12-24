@@ -47,7 +47,8 @@ export function tools(kit) {
       if (v.style === 'bent') { list.push(v); continue; }
       if (v.style === 'elbow') {
         const A = sub(v.p, mul(d0, v.t)), B = add(v.p, mul(d1, v.t));
-        list.push({ p: A }); emit(list, a, {}); emit([{ p: A }, v, { p: B }], {}, {}, { role: elbow, bought: true, label: `Elbow ${Math.round(v.th * 1800 / Math.PI) / 10} ${sec} R${Math.round(v.r)}` });   // i18n-ignore
+        list.push({ p: A }); if (len(sub(A, list[list.length - 2].p)) > 1 || !keys.length) emit(list, a, {}); else keys.push(keys[keys.length - 1]);   // an elbow right after an elbow
+        emit([{ p: A }, v, { p: B }], {}, {}, { role: elbow, bought: true, label: `Elbow ${Math.round(v.th * 1800 / Math.PI) / 10} ${sec} R${Math.round(v.r)}` });   // i18n-ignore
         list = [{ p: B }]; a = {}; continue;
       }
       const h = unit(add(d0, d1)); list.push({ p: v.p }); emit(list, a, { plane: { n: h, p: v.p } }); list = [{ p: v.p }]; a = { plane: { n: mul(h, -1), p: v.p } };

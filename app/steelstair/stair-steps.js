@@ -106,10 +106,12 @@ export function makeFlight(kit, G, f, Z) {
     if (closed && next && !(tr.kind === 'pan') && !(tr.kind === 'folded' && next.j <= f.risers - 1)) riserPlate(f.id + 'riser' + next.j, Math.min(back, next.a + tr.nosing), top, next.z - (next.j === f.risers && !strip1 ? 0 : deep), f.main);
     hold(key, j, front, back, under);
   };
+  const between = [];   // over one stringer in the middle a riser plate is held by the treads it stands between
   const riserPlate = (key, a, z0, z1) => {
     if (z1 - z0 < 15) return; const wide = wideAt(key === f.id + 'riser' + f.risers ? f.risers : -1);
     kit.add({ key, group, type: 'plate', role: ROLE.riser, profileName: 'PL' + tr.t + 'x' + r1(wide), material: mat, start: P(a - tr.t / 2, 0, z0), end: P(a - tr.t / 2, 0, z1), rotation: kit.deg(f.q), attachTo: f.main });
     if (two) for (const [sk] of sides) kit.weld({ between: [covering(sk, a).key, key], size: sw, length: z1 - z0, where: 'riser to stringer' });   // i18n-ignore
+    else between.push([key, Number(/\d+$/.exec(key)[0]), wide]);
   };
   /** A pan: its bottom under the concrete, turned up behind into the next riser (one sheet), or into lips where the risers are open. */
   function panSheet(o, j, front, back, top, next) {
@@ -186,6 +188,7 @@ export function makeFlight(kit, G, f, Z) {
   else if (closed && tr.kind !== 'folded') { const z0 = below ? f.z0 - below.fin : f.s0; riserPlate(f.id + 'riser1', tr.nosing || tr.t, z0, top(1) - (tr.kind === 'pan' ? 0 : deep)); }   // it stands on the floor
   for (let j = 1; j < f.risers; j++) step(j, (j - 1) * g, Math.min(j * g + tr.nosing, end), top(j), nose(j + 1));
   if (strip1) step(f.risers, E, E + f.hi - (above ? 2 : rec.fit), zEnd, null);
+  for (const [key, j, wide] of between) for (const [n, on] of [[j - 1, 'riser to tread'], [j, 'riser to tread']]) if (kit.part(f.id + 'tread' + n) && (n < j || n < f.risers || strip1)) kit.weld({ between: [f.id + 'tread' + n, key], size: filletOf(tp, tp), length: wide, where: on });   // i18n-ignore
   for (const [k, code] of [['deep', 'deep-tread'], ['hole', 'hole-edge2']]) if (tight[k].size) kit.say(code, { flight: f.n, n: tight[k].size, tread: Math.max(1, Math.min(...tight[k])) });
   // a folded tread's own riser is under its own nosing; the last one, up to the landing, is a plate (step)
 }

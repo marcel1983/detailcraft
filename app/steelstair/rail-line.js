@@ -37,10 +37,12 @@ export function linesOf(run, o) {
   for (const s of straights) { const e = s.legs[s.legs.length - 1]; s.long = e.at + len(sub(e.l.b, e.l.a)); s.lo = 0; s.hi = s.long; }
   straights[0].lo -= o.first || 0; straights[straights.length - 1].hi += o.last || 0;
   // ---- the corners ----
+  const LEAST = { elbow: 40, miter: 15 }, straight = (style) => LEAST[style] || 1;   // what is kept straight between two of its bends, for a piece one can hold and weld
   const D = (th, style, r) => (style === 'miter' || style === 'post' ? o.d / 2 * Math.tan(th / 2) + 2 : r * Math.tan(th / 2));
   const kinksOf = (s) => {   // where the surface starts or stops climbing along this straight
     const out = []; for (const q of s.legs) if (q.l.slope && Math.abs(q.l.slope.z1 - q.l.slope.z0) > 0.5) { const { t0, z0, t1, z1 } = q.l.slope; out.push([q.at + t0, z0, 'up', (z1 - z0) / (t1 - t0)], [q.at + t1, z1, 'level', (z1 - z0) / (t1 - t0)]); }
     if (out.length && s.up0) { const k = out[0]; out[0] = [k[0] + s.up0 / k[3], k[1] + s.up0, k[2], k[3]]; }
+    if (out.length && s.tilt) { const k = out[0], e = out[1]; out[0] = [s.lo, k[1], k[2], (e[1] - k[1]) / (e[0] - s.lo)]; e[3] = out[0][3]; }
     if (out.length && s.up1) { const e = out.length - 1, k = out[e]; out[e] = [k[0] + s.up1 / k[3], k[1] + s.up1, k[2], k[3]]; }
     return out;
   };
@@ -55,9 +57,9 @@ export function linesOf(run, o) {
   const last = straights[straights.length - 1], end = o.ring && straights.length > 1 ? meet(last, straights[0]) : null;   // a line that ends where it begins: one post stands at that corner
   if (o.turn !== 'post') for (let i = 1; i + 1 < straights.length; i++) {   // the short side of a well between two flights: the line stands into the landing as far as its bends ask
     const p = straights[i - 1], s = straights[i], q = straights[i + 1]; if (dot(p.h, q.h) > -0.99) continue;
-    const L = s.hi - s.lo, r = o.turn === 'miter' ? 0 : Math.min(o.r, L / 2 - 0.01), t = D(Math.PI / 2, o.turn, r); if (o.turn !== 'miter' && r < o.d) continue;
-    const kink = (m) => D(Math.atan2(m[1] ?? 0, 1), o.kink, r), k0 = kinksOf(p).pop(), k1 = kinksOf(q)[0], slopeOf = (st) => { const l = st.legs.find((x) => x.l.slope)?.l.slope; return l ? [0, (l.z1 - l.z0) / (l.t1 - l.t0)] : [0, 0]; };
-    let lack = Math.max(k0 ? t + kink(slopeOf(p)) + 2 - (p.hi - k0[0]) : 0, k1 ? t + kink(slopeOf(q)) + 2 - (k1[0] - q.lo) : 0);
+    const L = s.hi - s.lo, r = o.turn === 'miter' ? 0 : o.turn === 'elbow' && L / 2 - o.r < LEAST.elbow / 2 ? L / 2 - 0.01 : Math.min(o.r, L / 2 - 0.01), t = D(Math.PI / 2, o.turn, r); if (o.turn !== 'miter' && r < o.d) continue;
+    const kink = (m) => D(Math.atan2(m[1] ?? 0, 1), o.kink, o.r), k0 = kinksOf(p).pop(), k1 = kinksOf(q)[0], slopeOf = (st) => { const l = st.legs.find((x) => x.l.slope)?.l.slope; return l ? [0, (l.z1 - l.z0) / (l.t1 - l.t0)] : [0, 0]; };
+    let lack = Math.max(k0 ? t + kink(slopeOf(p)) + 1 + straight(o.turn) - (p.hi - k0[0]) : 0, k1 ? t + kink(slopeOf(q)) + 1 + straight(o.turn) - (k1[0] - q.lo) : 0);
     lack = Math.max(lack, o.least?.[s.legs[0].l.key] || 0);
     if (lack > 0 && lack < 600) { s.o = sub(s.o, mul(s.n, lack)); s.into = lack; }
     if (r && r < o.r - 0.02) s.r = r;
@@ -65,22 +67,26 @@ export function linesOf(run, o) {
   lay(); if (end) { const m = meet(last, straights[0]); last.hi = m.x; straights[0].lo = m.y; }
   for (const c of corners) c.r = Math.min(c.r, straights[c.i].r ?? Infinity, straights[c.i + 1].r ?? Infinity);
   for (const s of straights) if (s.into > 30) say('rail-into', { v: Math.round(s.into), at: s.legs[0].l.key });
+  // which corners can be gone round
+  for (const c of corners) {
+    const p = straights[c.i], q = straights[c.i + 1], za = zAt(p, p.hi), zb = zAt(q, q.lo); c.drop = zb - za; c.z = za; c.zb = zb;
+    if (c.style === 'post') continue;
+    const t = D(c.th, c.style, c.r), room = (s, end) => { const x = end ? s.hi : s.lo, all = [end ? s.lo : s.hi, ...kinksOf(s).map((k) => k[0])].map((k) => (end ? x - k : k - x)).filter((v) => v > -1e-6); return Math.min(...all); };
+    const a = room(p, true), b = room(q, false), sloped = (s, x) => Math.abs(zAt(s, x + 1) - zAt(s, x - 1)) > 0.01 && kinksOf(s).some((k, i, l) => i % 2 === 0 && x > k[0] + 0.5 && x < l[i + 1][0] - 0.5);
+    if (Math.abs(c.drop) > 1) { if (o.jumps && Math.abs(c.drop) >= (c.style === 'miter' ? 2 * o.d : 2 * c.r + 2) && !sloped(p, p.hi)) { c.jump = true; continue; } c.style = 'post'; continue; }
+    if (sloped(p, p.hi) || sloped(q, q.lo) || a < t + straight(c.style) || b < t + straight(c.style)) { c.style = 'post'; say('rail-turn-tight', { v: Math.round(t), have: Math.round(Math.max(0, Math.min(a, b))), at: q.legs[0].l.key }); }
+  }
   // a flight that levels out within a hand's width of a corner post: its rail goes straight on to the post, and what goes on from there starts as much higher, up to the next slope
-  if (o.turn === 'post' && o.near) for (let i = 0; i + 1 < straights.length; i++) {
-    const p = straights[i], k = kinksOf(p).pop(); if (!k || k[3] <= 0) continue; const by = p.hi - k[0]; if (by < 0.6 || by > o.near) continue;
+  if (o.near) for (let i = 0; i + 1 < straights.length; i++) {
+    if (corners[i].style !== 'post') continue; const p = straights[i], k = kinksOf(p).pop(); if (!k || k[3] <= 0) continue; const by = p.hi - k[0]; if (by < 0.6 || by > o.near) continue;
     let j = i + 1, ok = true; while (j < straights.length && !kinksOf(straights[j]).length) j++;
     if (straights[j]) { const q = kinksOf(straights[j]); if (q[0][3] <= 0 || q[0][0] + by * k[3] / q[0][3] > q[1][0] - 100) ok = false; } if (!ok) continue;
     const up = by * k[3]; p.up1 = up; for (let n = i + 1; n <= j && n < straights.length; n++) straights[n].up0 = up;
   }
-  // which corners can be gone round
-  for (const c of corners) {
-    const p = straights[c.i], q = straights[c.i + 1], za = zAt(p, p.hi), zb = zAt(q, q.lo); c.drop = zb - za; c.z = za; c.zb = zb;
-    if (c.style === 'post') { if (Math.abs(c.drop) > 1) say('rail-drop', { v: Math.round(Math.abs(c.drop)), at: q.legs[0].l.key }); continue; }
-    const t = D(c.th, c.style, c.r), room = (s, end) => { const x = end ? s.hi : s.lo, all = [end ? s.lo : s.hi, ...kinksOf(s).map((k) => k[0])].map((k) => (end ? x - k : k - x)).filter((v) => v > -1e-6); return Math.min(...all); };
-    const a = room(p, true), b = room(q, false), sloped = (s, x) => Math.abs(zAt(s, x + 1) - zAt(s, x - 1)) > 0.01 && kinksOf(s).some((k, i, l) => i % 2 === 0 && x > k[0] + 0.5 && x < l[i + 1][0] - 0.5);
-    if (Math.abs(c.drop) > 1) { if (o.jumps && Math.abs(c.drop) >= (c.style === 'miter' ? 2 * o.d : 2 * c.r + 2) && !sloped(p, p.hi)) { c.jump = true; continue; } c.style = 'post'; say('rail-drop', { v: Math.round(Math.abs(c.drop)), at: q.legs[0].l.key }); continue; }
-    if (sloped(p, p.hi) || sloped(q, q.lo) || a < t + 1 || b < t + 1) { c.style = 'post'; say('rail-turn-tight', { v: Math.round(t), have: Math.round(Math.max(0, Math.min(a, b))), at: q.legs[0].l.key }); }
-  }
+  for (const c of corners) if (c.style === 'post') { const p = straights[c.i], q = straights[c.i + 1]; c.z = zAt(p, p.hi); c.zb = zAt(q, q.lo); c.drop = c.zb - c.z; if (Math.abs(c.drop) > 1) say('rail-drop', { v: Math.round(Math.abs(c.drop)), at: q.legs[0].l.key }); }
+    else if (!c.jump) { c.z = zAt(straights[c.i], straights[c.i].hi); c.zb = zAt(straights[c.i + 1], straights[c.i + 1].lo); }
+  // a flight that begins to climb a finger's width after a corner post: its rail climbs from the post on, a trifle flatter, not after a stub no one can weld
+  straights.forEach((s, i) => { if (!(i ? corners[i - 1].style === 'post' : end)) return; const k = kinksOf(s)[0]; if (k && k[3] > 0 && k[0] - s.lo > 0.5 && k[0] - s.lo < o.d / 2 + (o.near || 74) - 50) s.tilt = true; });
   // ---- the strips ----
   const strips = []; let V = [], S = 0, legs = [], from = end ? 'post' : 'end';
   const put = (s, x, z, kind, more = {}) => { const p = [...add(s.o, mul(s.h, x)), z], w = V[V.length - 1]; if (w) S += len(sub(plan(p), plan(w.p))); V.push({ p, S, kind, h: s.h, n: s.n, ...more }); };
@@ -89,7 +95,7 @@ export function linesOf(run, o) {
     const c0 = corners[i - 1], c1 = corners[i], S0 = V.length ? S : 0;
     if (!V.length) put(s, s.lo, zAt(s, s.lo), c0 ? 'post' : 'end');
     for (const q of s.legs) legs.push({ leg: q.l, S0: S0 + q.at - s.lo, x0: q.at, s });   // t along the leg = S - S0
-    for (const [x, z, way] of kinksOf(s)) if (x > s.lo + 0.5 && x < s.hi - 0.5) { const sl = s.legs.find((q) => q.l.slope && x >= q.at + q.l.slope.t0 - 1 && x <= q.at + q.l.slope.t1 + 1).l.slope, th = Math.atan((sl.z1 - sl.z0) / (sl.t1 - sl.t0)); put(s, x, z, 'kink', { th: Math.abs(th), way, style: o.kink, r: o.kink === 'miter' ? 0 : o.r }); }
+    for (const [x, z, way] of kinksOf(s)) if (x > s.lo + 0.5 && x < s.hi - 0.5) { const sl = s.legs.find((q) => q.l.slope && x >= q.at + q.l.slope.t0 - 1 && x <= q.at + q.l.slope.t1 + 1).l.slope, th = Math.atan((s.tilt && sl === s.legs.find((q) => q.l.slope).l.slope ? kinksOf(s)[0][3] : (sl.z1 - sl.z0) / (sl.t1 - sl.t0))); put(s, x, z, 'kink', { th: Math.abs(th), way, style: o.kink, r: o.kink === 'miter' ? 0 : o.r }); }
     if (!c1) { put(s, s.hi, zAt(s, s.hi), end ? 'post' : 'end'); close(end ? 'post' : 'end'); return; }
     const flat = { th: c1.th, style: c1.style, r: c1.style === 'miter' ? 0 : c1.r };
     if (c1.style === 'post') { put(s, s.hi, c1.z, 'post'); close('post'); }
@@ -102,7 +108,7 @@ export function linesOf(run, o) {
   function strip(V0, L, start, end) {
     const verts = V0.map((v) => ({ ...v, t: v.th ? D(v.th, v.style, v.r) : 0 })), total = verts[verts.length - 1].S;
     // a bend with no room between its neighbors is mitered
-    for (let i = 1; i + 1 < verts.length; i++) { const v = verts[i]; if (v.kind !== 'kink' || v.style === 'miter') continue; const a = len(sub(v.p, verts[i - 1].p)) - verts[i - 1].t - (verts[i - 1].kind === 'post' ? o.d / 2 + 15 : 0), b = len(sub(verts[i + 1].p, v.p)) - verts[i + 1].t - (verts[i + 1].kind === 'post' ? o.d / 2 + 15 : 0); if (v.t > a - 0.5 || v.t > b - 0.5) { v.style = 'miter'; v.r = 0; v.t = D(v.th, 'miter'); say('rail-kink', {}); } }
+    for (let i = 1; i + 1 < verts.length; i++) { const v = verts[i]; if (v.kind !== 'kink' || v.style === 'miter') continue; const a = len(sub(v.p, verts[i - 1].p)) - verts[i - 1].t - (verts[i - 1].kind === 'post' ? o.d / 2 + 15 : 0), b = len(sub(verts[i + 1].p, v.p)) - verts[i + 1].t - (verts[i + 1].kind === 'post' ? o.d / 2 + 15 : 0); const room = v.style === 'elbow' ? LEAST.elbow : 0.5; if (v.t > a - room || v.t > b - room) { v.style = 'miter'; v.r = 0; v.t = D(v.th, 'miter'); say('rail-kink', {}); } }
     const seg = (S1) => { for (let i = 0; i + 2 < verts.length; i++) if (S1 < verts[i + 1].S - 1e-9 && verts[i + 1].S > verts[i].S) return i; for (let i = verts.length - 2; i > 0; i--) if (verts[i + 1].S > verts[i].S) return i; return 0; };
     const st = {
       V: verts, len: total, start, end, raise: Math.max(0, ...L.map((q) => q.s.up0 || 0)), legs: L, kinks: verts.filter((v) => v.kind === 'kink'), corners: verts.filter((v) => v.kind === 'corner' && v.jump !== 2),

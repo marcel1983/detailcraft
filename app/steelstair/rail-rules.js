@@ -5,14 +5,14 @@
  *   railRule(id) → { guard (height), handrail { min, max } | null, asHand { min, max } | null (a top rail that is the handrail too), opening, high { from, opening } | null (the larger opening above a height),
  *                    triangle | null (between riser, tread and bottom rail, where nothing closes it), round { min, max } | null, other { round: [min, max], side: [min, max] } | null (perimeter and widest side
  *                    of a handrail that is not round), above | null (how far it goes on level past the top riser), below | null ('going': one tread on past the bottom riser), clear | null (room for the hand), into | null
- *                    (how far it may stand into the least width), both (a handrail at each side), toe | null, cite }
+ *                    (how far it may stand into the least width), both (a handrail at each side), toe | null, toeGap | null (how far over the floor a toe plate may stand), cite }
  *   null = the rule set says nothing about it here; nothing is then checked, and it is said so.
  * `checked`: 'primary' = read in the regulation's own text, 'secondary' = read in a guide that quotes it, 'unverified' = not read.
  */
 import { rule } from './steelstair.js';
 
 const INCH = 25.4;
-const NONE = Object.freeze({ high: null, triangle: null, round: null, other: null, above: null, below: null, clear: null, into: null, both: false, toe: null, cite: Object.freeze([]) });
+const NONE = Object.freeze({ high: null, triangle: null, round: null, other: null, above: null, below: null, clear: null, into: null, both: false, toe: null, toeGap: null, cite: Object.freeze([]) });
 const MORE_RAIL = Object.freeze({
   'us-ibc-2021': Object.freeze({
     high: { from: 36 * INCH, opening: 4.375 * INCH }, triangle: 6 * INCH, round: { min: 1.25 * INCH, max: 2 * INCH }, other: { round: [4 * INCH, 6.25 * INCH], side: [1 * INCH, 2.25 * INCH] },
@@ -29,12 +29,14 @@ const MORE_RAIL = Object.freeze({
     ]),
   }),
   'us-osha-1910': Object.freeze({
-    high: null, triangle: null, round: null, other: null, above: null, below: null, clear: 2.25 * INCH, into: null, both: false, toe: 3.5 * INCH,
+    high: null, triangle: null, round: null, other: null, above: null, below: null, clear: 2.25 * INCH, into: null, both: false, toe: 3.5 * INCH, toeGap: 0.25 * INCH,
     cite: Object.freeze([
       // i18n-ignore: citation, as written
       { ref: '29 CFR 1910.29(f)(2) and (f)(6)', says: '2-1/4 in between a handrail and any other object; the ends of rails do not stick out so as to be a hazard', checked: 'secondary', note: 'AISC Design Guide 34, Table 3-8' },
       // i18n-ignore: citation, as written
       { ref: '29 CFR 1910.29(k)(1)(ii)', says: 'toeboard 3-1/2 in high at least, where one is needed', checked: 'primary', note: 'read at osha.gov 2026-12-02 for the platforms of this program; whether one is needed is for the person to say' },
+      // i18n-ignore: citation, as written
+      { ref: '29 CFR 1910.29(k)(1)(iii)', says: 'a toeboard not more than 0.25 in clear of the surface', checked: 'primary', note: 'same page' },
     ]),
   }),
 });

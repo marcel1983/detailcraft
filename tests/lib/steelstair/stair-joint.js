@@ -49,7 +49,7 @@ export function makeJoints(rec, G, kit) {
     }
     /** A plate on a post, bolted up into the bottom flanges at the landing's corner; or, for a post that stands back from the corner, into the one flange over it. */
     function cap(c, key, S, pp, u, v, du, dv) {
-      const T = J.capT, g = pb.tw + (pb.bf - pb.tw) / 2, off = X.clr, su = c.far ? -1 : 1, sv = v < (l.v0 + l.v1) / 2 ? 1 : -1, uE = c.far ? l.D : 0, vE = sv > 0 ? l.v0 : l.v1, atCorner = Math.abs(Math.abs(u - uE) - Math.abs(c.u - uE)) < 1, end = c.far ? l.beams.F : l.beams.N, side = sv > 0 ? l.beams.R : l.beams.L, z = l.beamBottom, ck = key + 'cap';
+      const T = J.capT, g = pb.tw + (pb.bf - pb.tw) / 2, off = X.clr, su = c.far ? -1 : 1, sv = v < (l.v0 + l.v1) / 2 ? 1 : -1, uE = c.far ? l.D : 0, vE = sv > 0 ? l.v0 : l.v1, atCorner = Math.abs(Math.abs(u - uE) - Math.abs(c.u - uE)) < 1 && (c.far || c.u - du < pb.bf) || (!c.far && u - du - off - X.e < pb.bf), end = c.far ? l.beams.F : l.beams.N, side = sv > 0 ? l.beams.R : l.beams.L, z = l.beamBottom, ck = key + 'cap';
       const pts = atCorner ? [[uE + su * g, v + sv * (dv + off), end], [u + su * (du + off), vE + sv * g, side]] : [[u - du - off, vE + sv * g, side], [u + du + off, vE + sv * g, side]];
       const u0 = atCorner ? uE : u - du - off - X.e, u1 = atCorner ? u + su * (du + off + X.e) : u + du + off + X.e, v1 = atCorner ? v + sv * (dv + off + X.e) : v + sv * Math.max(dv, 0), [ua, ub] = [Math.min(u0, u1), Math.max(u0, u1)], [va, vb] = [Math.min(vE, v1), Math.max(vE, v1)];
       S.end = add(S.end, [0, 0, -T]); S.length -= T; S.attachTo = null;
@@ -57,7 +57,7 @@ export function makeJoints(rec, G, kit) {
       X.flat(ck, ROLE.cap, P((ua + ub) / 2, (va + vb) / 2, z - T / 2), U, UP, ub - ua, vb - va, T, { group, attachTo: key });
       X.weld([key, ck], filletOf(pp, { t: T }), roundOf(pp), 'post to cap plate', { allRound: true });   // i18n-ignore
       for (const [a, b, beam] of pts) { X.drill(ck, P(a, b, z - T / 2), 'plate', J.bolt + 2); X.drill(beam, P(a, b, z), 'bottom', J.bolt + 2); X.bolt(P(a, b, z - T), UP, T + pb.tf); }
-      X.put({ key: ck, kind: 'cap', land: l.id, on: key, to: end, parts: [ck], p: P(u, v, z), face: mul(U, c.far ? 1 : -1), dir: UP, bolts: 2, d: J.bolt, t: T, weld: filletOf(pp, { t: T }), L: ub - ua, H: vb - va });
+      X.put({ key: ck, kind: 'cap', land: l.id, on: key, to: atCorner ? end : side, parts: [ck], p: P(u, v, z), face: mul(U, c.far ? 1 : -1), dir: UP, bolts: 2, d: J.bolt, t: T, weld: filletOf(pp, { t: T }), L: ub - ua, H: vb - va });
     }
 
     function braces() {

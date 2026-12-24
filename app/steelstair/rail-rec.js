@@ -28,7 +28,7 @@ export function railDefaults(rule = 'us-ibc-2021') {
   const osha = rule === 'us-osha-1910';
   return {
     L: 'guard', R: 'guard', hole: 'none', h: 0, infill: osha ? 'rails' : 'bars', top: 'Pipe1-1/2STD', mid: 'Pipe1-1/4STD', midN: 0, foot: 90, bar: 'PL16x16', gap: 0, post: 'Pipe1-1/2XS', mat: 'A53 Gr B', every: 1200, inset: -1,
-    turn: 'post', kink: 'miter', r: 100, hand: 'front', handSec: 'Pipe1-1/4STD', handH: 0, handGap: osha ? 60 : 50, wall: 13, ends: 'return', fix: 'top', lap: 150, weld: 6, stiff: 'auto', stiffT: 10, plate: { t: 10, w: 140, h: 120, d: 12 }, slab: 'base', base: { t: 10, b: 120, d: 12 }, embed: 150, sleeve: '',
+    turn: 'post', kink: 'miter', r: 100, hand: 'front', handSec: 'Pipe1-1/4STD', handH: 0, handGap: osha ? 60 : 50, wall: 13, ends: 'return', fix: 'top', lap: 150, weld: 6, stiff: 'auto', stiffT: 12, plate: { t: 10, w: 140, h: 120, d: 12 }, slab: 'base', base: { t: 10, b: 120, d: 12 }, embed: 150, sleeve: '',
     panel: { t: 3, gap: 20, wire: 5, pitch: 50 }, cable: { d: 5, pitch: 75, kn: 1 }, toe: 0, toeT: 6, piece: 6000, wide: 2400, vent: 'none', ventD: 12,
   };
 }

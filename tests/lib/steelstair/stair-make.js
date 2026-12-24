@@ -85,9 +85,10 @@ function hooks(kit, G, Z) {
       const s = l.s, inn = s > 0 ? 'L' : 'R', far = s > 0 ? 'R' : 'L', wide = l.v1 - l.v0 > 2 * G.half + 1, vEnd = wide ? s * (two + W2) : s * W2, S = s > 0 ? B.L : B.R, O = s > 0 ? B.R : B.L;
       if (wide) add(inn, 'near', [0, s * W2], [0, l.before ? s * (two - W2) : vEnd], [-1, 0], l.through ? null : B.N);
       add(far, 'outer', [0, -s * W2], [D, -s * W2], [0, -s], O);
-      if (l.kind === 'top') G.edges.push({ key: l.id + 'far', chain: far, of: l.id, kind: 'landing', side: 'far', pts: [Q(D, -s * W2), Q(D, vEnd)], out: kit.vec(out(1, 0)), beam: B.F, open: false });   // the floor it leads to is beyond one of its sides: which one is for the person to say
-      else add(far, 'far', [D, -s * W2], [D, vEnd], [1, 0], B.F);
-      add(far, 'side', [D, vEnd], [0, vEnd], [0, s], S);
+      if (l.kind === 'top') {   // the floor it leads to is beyond one of its sides: which one is for the person to say. Its side goes on from the near edge, as one line
+        G.edges.push({ key: l.id + 'far', chain: far, of: l.id, kind: 'landing', side: 'far', pts: [Q(D, -s * W2), Q(D, vEnd)], out: kit.vec(out(1, 0)), beam: B.F, open: false });
+        add(inn, 'side', [0, vEnd], [D, vEnd], [0, s], S);
+      } else { add(far, 'far', [D, -s * W2], [D, vEnd], [1, 0], B.F); add(far, 'side', [D, vEnd], [0, vEnd], [0, s], S); }
     }
     G.lines.landings.push({ land: l.id, a: Q(0, (l.v0 + l.v1) / 2), b: Q(D, (l.v0 + l.v1) / 2) });
   }

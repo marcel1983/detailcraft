@@ -56,7 +56,7 @@ export function makeLanding(kit, G, l, Z) {
     const key = l.id + 'cover' + (++nc), w = u1 - u0, role = grate ? ROLE.grating : pans ? ROLE.pan : ROLE.cover, z = grate ? top - deck.plate / 2 : under + deck.plate / 2, long = v1 - v0 >= w || w > 4900;
     kit.add({ key, group, type: 'plate', role, profileName: 'PL' + deck.plate + 'x' + r1(long ? w : v1 - v0), material: rec.material, ...(long ? { start: P((u0 + u1) / 2, v1, z), end: P((u0 + u1) / 2, v0, z) } : { start: P(u0, (v0 + v1) / 2, z), end: P(u1, (v0 + v1) / 2, z) }), attachTo: hang, ...(grate ? { bought: true, label: `Grating ${tr.barDepth}x${tr.barT}/${tr.barPitch} x ${r1(long ? w : v1 - v0)}` } : {}) });   // i18n-ignore
     if (grate) G.clips += 4;
-    else for (const q of on) kit.weld({ between: [q, key], size: filletOf(S || pb, { t: deck.plate }), length: Math.max(w, v1 - v0), where: 'deck to landing steel' });   // i18n-ignore
+    else for (const [q, l1] of on) kit.weld({ between: [q, key], size: filletOf(S || pb, { t: deck.plate }), length: r1(l1), where: 'deck to landing steel' });   // i18n-ignore
     if (pans) G.fill.push({ of: l.id, step: 0, m3: w * (v1 - v0) * La.fill * 1e-9, kgm3: tr.density });
     return key;
   };
@@ -70,7 +70,8 @@ export function makeLanding(kit, G, l, Z) {
     for (let i = 1; i < want; i++) { const x = (across ? l.v0 : 0) + whole * i / want, q = (across && l.s < 0 ? S0.slice().reverse() : S0).reduce((a, b) => (a === null || Math.abs(b - x) < Math.abs(a - x) - 0.01 ? b : a), null); if (q !== null && !cuts.includes(q)) cuts.push(q); }   // of two as near, the one of the other hand's mirror image
     cuts.sort((a, b) => a - b);
     const lim = [across ? l.v0 : 0, ...cuts, across ? l.v1 : D];
-    for (let i = 0; i + 1 < lim.length; i++) { const on = [...Object.values(l.beams), ...keys.filter((k, j) => k && S0[j] >= lim[i] - 1 && S0[j] <= lim[i + 1] + 1)]; if (across) plateAt(0, D, lim[i], lim[i + 1], l.main, on); else plateAt(lim[i], lim[i + 1], l.v0, l.v1, l.main, on); }
+    for (let i = 0; i + 1 < lim.length; i++) { const first1 = i === 0, last1 = i + 2 === lim.length, own = lim[i + 1] - lim[i], full = across ? D : V, B = l.beams;   // a piece lies on the two beams it goes between, on the one at its own end, and on the stiffeners under it
+      const on = [...(across ? [[B.N, own], [B.F, own], ...(first1 ? [[B.R, full]] : []), ...(last1 ? [[B.L, full]] : [])] : [[B.R, own], [B.L, own], ...(first1 ? [[B.N, full]] : []), ...(last1 ? [[B.F, full]] : [])]), ...keys.filter((k, j) => k && S0[j] >= lim[i] - 1 && S0[j] <= lim[i + 1] + 1).map((k) => [k, full])]; if (across) plateAt(0, D, lim[i], lim[i + 1], l.main, on); else plateAt(lim[i], lim[i + 1], l.v0, l.v1, l.main, on); }
     bars([['N', tb, l.v0, tb, l.v1, l.main], ['F', D - tb, l.v0, D - tb, l.v1, l.main], ['R', La.t, l.v0 + tb, D - La.t, l.v0 + tb, l.main], ['L', La.t, l.v1 - tb, D - La.t, l.v1 - tb, l.main]]);
   } else if (!line) {
     // each flight brings its own half: the pieces across its two stringers and the deck on them
@@ -78,7 +79,7 @@ export function makeLanding(kit, G, l, Z) {
     const lo = (v) => (Math.abs(v) < 1 ? [l.s > 0 ? l.v0 : mid, l.s > 0 ? mid : l.v1] : [l.s > 0 ? mid : l.v0, l.s > 0 ? l.v1 : mid]);
     for (const [f, v] of lanes) {
       const suf = f === first ? 'b' : 'a', sides = [f.id + 'stringerL' + suf, f.id + 'stringerR' + suf], ks = at1.map((u) => stiff([u, v - W2], [u, v + W2], f.main, sides)), [a, b] = lo(v);
-      const key = plateAt(0, D, a, b, f.main, [...sides, ...ks.filter(Boolean)]); kit.weld({ between: [l.beams.F, key], size: filletOf(pb, { t: deck.plate }), length: b - a, where: 'deck to landing steel' });   // i18n-ignore
+      const key = plateAt(0, D, a, b, f.main, [...sides.map((k) => [k, D]), ...ks.filter(Boolean).map((k) => [k, 2 * W2])]); kit.weld({ between: [l.beams.F, key], size: filletOf(pb, { t: deck.plate }), length: b - a, where: 'deck to landing steel' });   // i18n-ignore
       bars([['N' + f.id, tb, a, tb, b, f.main], ['F' + f.id, D - tb, a, D - tb, b, f.main], ['S' + f.id, La.t, (Math.abs(a - mid) < 1 ? b - tb : a + tb), D - La.t, (Math.abs(a - mid) < 1 ? b - tb : a + tb), f.main]]);
     }
     if (rec.gap > 150 && second) for (const u of at1) stiff([u, l.s * G.half], [u, l.s * (G.half + rec.gap)], first.main, [first.id + 'stringer' + (l.s > 0 ? 'L' : 'R') + 'b', second.id + 'stringer' + (l.s > 0 ? 'L' : 'R') + 'a']);
@@ -86,7 +87,7 @@ export function makeLanding(kit, G, l, Z) {
     // one line: the deck lies between the stringers, as the steps do
     const wi = W2 + Z.inner, sides = [l.beams.L, l.beams.R], us = [swd / 2, ...spaced(0, D, swd), D - swd / 2], ks = us.map((u) => stiff([u, -wi], [u, wi], l.main, sides));
     const n = Math.ceil(D / La.panel - 1e-9), inner = us.slice(1, -1), cuts = []; for (let i = 1; i < n; i++) { const q = inner.reduce((a, b) => (a === null || Math.abs(b - D * i / n) < Math.abs(a - D * i / n) ? b : a), null); if (q !== null && !cuts.includes(q)) cuts.push(q); }
-    const lim = [0, ...cuts.sort((a, b) => a - b), D]; for (let i = 0; i + 1 < lim.length; i++) plateAt(lim[i], lim[i + 1], -wi, wi, l.main, [...sides, ...ks.filter((k, j) => k && us[j] >= lim[i] - 1 && us[j] <= lim[i + 1] + 1)]);
+    const lim = [0, ...cuts.sort((a, b) => a - b), D]; for (let i = 0; i + 1 < lim.length; i++) plateAt(lim[i], lim[i + 1], -wi, wi, l.main, [...sides.map((k) => [k, lim[i + 1] - lim[i]]), ...ks.filter((k, j) => k && us[j] >= lim[i] - 1 && us[j] <= lim[i + 1] + 1).map((k) => [k, 2 * wi])]);
     bars([['N', tb, -wi, tb, wi, l.main], ['F', D - tb, -wi, D - tb, wi, l.main]]);
   }
 
@@ -95,10 +96,12 @@ export function makeLanding(kit, G, l, Z) {
   l.corners = [['A', e + (l.back || 0), l.v0 + e], ['B', D - e, l.v0 + e], ['C', D - e, l.v1 - e], ['D', e + (l.back || 0), l.v1 - e]].map(([key, u, v]) => ({ key, u: line && (key === 'A' || key === 'D') ? u + Z.sd / 2 * Math.tan(Math.atan(first.k) / 2) + 5 : u, v, far: key === 'B' || key === 'C' }));
   for (const q of l.corners) q.p = at(q.u, q.v);
   const used = l.corners.filter((q) => !through || q.far || line);   // where stringers run through, the flights carry the near side
+  /** The beam over a corner: the far one, or the near one; a post that stands back from the near one (`back`) is under the landing's side, where the flights' stringers do not take its place. */
+  const beamAt = (q) => (q.far && !line ? l.beams.F : line || through ? (q.v > (l.v0 + l.v1) / 2 ? l.beams.L : l.beams.R) : q.u > pw / 2 + bw - 1 ? (q.v > (l.v0 + l.v1) / 2 ? l.beams.L : l.beams.R) : l.beams.N);
   ({ posts, hangers: rods, brackets })[H.kind]?.();
   if (H.kind === 'none') kit.say('land-free', { land: l.n });
   if (H.kind === 'structure' && !H.on.length) kit.say('land-pick', { land: l.n });
-  if (H.kind === 'structure') for (const q of used) G.supports.push({ key: l.id + q.key, land: l.id, kind: 'structure', p: P(q.u, q.v, l.beamBottom), beam: l.beams[q.far && !line ? 'F' : q.v > 0 ? 'L' : 'R'], on: H.on });
+  if (H.kind === 'structure') for (const q of used) G.supports.push({ key: l.id + q.key, land: l.id, kind: 'structure', p: P(q.u, q.v, l.beamBottom), beam: beamAt(q), on: H.on });
 
   function posts() {
     if (!pp) return; const legs = {};
@@ -110,7 +113,7 @@ export function makeLanding(kit, G, l, Z) {
       const cross = crossed(q.p, z0 + 1, z1, pw / 2, hit); if (cross) kit.say('post-through', { land: l.n, what: cross });
       if (!hit && G.landings.some((o) => o !== l && o.corners && o.z < l.z - 100 && near(o, q.p))) kit.say('post-over', { land: l.n });
       kit.post({ key, group, role: ROLE.post, sec: H.post, at: own.p, z0: z0 + bt, z1, q: l.q, attachTo: l.main });
-      const beam = l.beams[q.far && !line ? 'F' : line ? (q.v > 0 ? 'L' : 'R') : 'N']; kit.weld({ between: [beam, key], size: filletOf(pb, pp), length: roundOf(pp), allRound: true, where: 'landing post to beam' });   // i18n-ignore
+      const beam = beamAt(own); kit.weld({ between: [beam, key], size: filletOf(pb, pp), length: roundOf(pp), allRound: true, where: 'landing post to beam' });   // i18n-ignore
       if (H.base) {
         const B = hit ? pw : Math.ceil((pw + 100) / 10) * 10, b = Math.max(25, 1.5 * H.anchor), hd = H.anchor + 2, bk = key + 'base';
         kit.add({ key: bk, group, type: 'plate', role: ROLE.base, profileName: 'PL' + bt + 'x' + B, material: rec.material, start: P(own.u, q.v + B / 2, z0 + bt / 2), end: P(own.u, q.v - B / 2, z0 + bt / 2), attachTo: key, holes: hit ? [] : [[b, b], [b, B - b], [B - b, b], [B - b, B - b]].map(([x, y]) => ({ face: 'plate', x, y: y - B / 2, d: hd })) });   // on a landing it is as wide as the post, and welded there
@@ -136,7 +139,7 @@ export function makeLanding(kit, G, l, Z) {
     for (const q of used) {
       const cross = crossed(q.p, top + 1, z1, pw / 2); if (cross) kit.say('post-through', { land: l.n, what: cross });
       const key = kit.post({ key: l.id + 'rod' + q.key, group, role: ROLE.rod, sec: H.hanger, at: q.p, z0, z1, q: l.q, attachTo: l.main });
-      G.supports.push({ key, land: l.id, kind: 'hanger', p: P(q.u, q.v, z1), beam: l.beams[q.far && !line ? 'F' : line ? (q.v > 0 ? 'L' : 'R') : 'N'], on: null });
+      G.supports.push({ key, land: l.id, kind: 'hanger', p: P(q.u, q.v, z1), beam: beamAt(q), on: null });
     }
   }
   function brackets() {

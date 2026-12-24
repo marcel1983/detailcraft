@@ -54,7 +54,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
     const strips = linesOf(run, { inset: () => inset, turn, kink, r: R.r, d: Math.max(top.d, top.w), near: post.w / 2 + 50, ring, say: kit.say });
     if (!strips.length) { kit.say('rail-no-line', { at: run[0].key }, true); return; }
     if (!base && strips.length > 1 && (R.fix === 'plate' || (R.fix === 'face' && outer))) { kit.say('rail-corner-plate', { at: strips[1].legAt(0).leg.key }, true); return; }
-    let carry = null, first0 = null;
+    let carry = null, first0 = null, toe0 = null, toeEnd = null; const toeWeld = (a, b, O) => { if (a && b) kit.weld({ between: [a, b], size: filletOf({ t: O.toeT }, { t: O.toeT }), length: O.toe, where: 'toe plate to toe plate' }); };   // i18n-ignore
     if (ring && strips[0].start === 'post') {   // it ends where it begins: the first corner's post is there before the first rail, and is the last one's too
       const st = strips[0], q = st.at(0), leg = st.legAt(0).leg, turn = Math.atan2(q.head[1], q.head[0]), P = { S: 0, p: q.p.slice(0, 2), turn, key: key(leg, 'post'), g: { name: group(), main: 'r' + leg.key + 'top1', top: [] } }, F = footOf(st, 0, P.p, leg), zr = q.p[2] + h + 5;
       if (F) { P.z0 = stand(P, F, zr, null, leg, P.g, q).z0; P.z1 = zr; T.cap({ key: key(leg, 'cap'), group: P.g.name, sec: R.post, p: [...P.p, zr], n: [0, 0, 1], attach: P.key }); carry = first0 = P; }
@@ -72,6 +72,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
       const clear = !base && R.fix === 'plate' ? R.plate.w / 2 - inset + 15 : Math.max(face + 40, base && R.slab === 'base' ? R.base.b + 5 : 0), walls = st.corners.map((c) => [c.S - c.t - clear, c.S + c.t + clear]);
       walls.forEach(([a, b], i) => { const before = i ? walls[i - 1][1] : S0, after = i + 1 < walls.length ? walls[i + 1][0] : S1; if (a - before > 60) fixed.push(a); if (after - b > 60 || (i + 1 < walls.length && walls[i + 1][0] - b > 300)) fixed.push(b); });
       for (const k of st.kinks) if (infillAt(k.S - 1) === 'cable' || infillAt(k.S + 1) === 'cable') fixed.push(k.S);   // a cable is straight from post to post
+      for (const q of st.legs) if (q.leg.opt.toe > 0 && q.leg.kind === 'landing') for (const [e, w] of [[q.S0, 1], [q.S0 + len(sub(q.leg.b, q.leg.a)), -1]]) { const x = Array.from({ length: 25 }, (_, i) => e + w * (60 + 10 * i)).find((v) => st.clear(v, face + 40)); if (x > S0 + 150 && x < S1 - 150) fixed.push(x); }   // a post at each end of a toe plate that ends where a flight begins
       fixed.push(S1); fixed.sort((a, b) => a - b);
       const at = [fixed[0]];
       for (let i = 1; i < fixed.length; i++) {
@@ -79,8 +80,13 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
         for (let k = 1; k <= n; k++) at.push(a + (b - a) * k / n);
       }
       if (at.length > 1 && at[at.length - 1] - at[at.length - 2] < 40 && at.length > 2) at.splice(at.length - 2, 1);
-      const stations = at.map((S, i) => { if ((i === 0 && first) || (i === at.length - 1 && st.end === 'post')) return S; const k = st.kinks.find((q) => Math.abs(S - q.S) < q.t + face + 10); if (!k) return S; const by = k.t + face + 10, up = S >= k.S ? k.S + by : k.S - by, other = S >= k.S ? k.S - by : k.S + by; return up > 0 && up < st.len - 1 ? up : other; });
+      const stations = at.map((S, i) => { if ((i === 0 && first) || (i === at.length - 1 && st.end === 'post')) return S; const k = st.kinks.find((q) => Math.abs(S - q.S) < q.t + face + 30); if (!k) return S; const by = k.t + face + (infillAt(k.S - 1) === 'cable' || infillAt(k.S + 1) === 'cable' ? 10 : 30); if (Math.abs(S - k.S) >= by) return S; const up = S >= k.S ? k.S + by : k.S - by, other = S >= k.S ? k.S - by : k.S + by; const ok = (x) => x > 0 && x < st.len - 1 && st.clear(x, face); return ok(up) ? up : ok(other) || !(up > 0 && up < st.len - 1) ? other : up; });
       if (!base && R.fix === 'plate') stations.forEach((S, i) => { const ok = (x) => { const q = st.legAt(x); return x > 20 && x < st.len - 20 && st.clear(x, face + 10) && (!q.leg.holds || q.leg.holds(q.t, R.plate.w / 2, R.plate.h / 2)); }; for (let d = 0; d <= 400; d += 10) { const x = [S - d, S + d].find(ok); if (x !== undefined) { stations[i] = x; return; } } kit.say('rail-no-foot', { at: st.legAt(S).leg.key }, true); });
+      if (!base) stations.forEach((S, i) => {   // on steel, and wholly on one piece of it: not over the gap at a stringer's end
+        const last = i === stations.length - 1; if ((i === 0 && first) || (last && (st.end === 'post' || closing)) || stands(st, S) === 2) return; let least = stands(st, S) ? S : null;
+        for (let d = 5; d <= 300; d += 5) for (const x of [S + d, S - d]) { if (x < 20 || x > st.len - 20 || (i > 0 && x - stations[i - 1] < 60) || (!last && stations[i + 1] - x < 60) || !st.clear(x, face + 10)) continue; const q = stands(st, x); if (q === 2) { stations[i] = x; return; } if (q && least === null) least = x; }
+        if (least !== null) stations[i] = least;
+      });
       if (!base && o.free?.any) stations.forEach((S, i) => {   // clear of the stair's joints and of what holds its landings
         const last = i === stations.length - 1, corner = last && st.end === 'post'; if (i === 0 && first) return;
         if (!taken(st, S)) return; if (!corner) for (let d = 10; d <= 400; d += 10) { const x = [S + d, S - d].find((v) => v > 20 && v < st.len - 20 && (i === 0 || v - stations[i - 1] > 150) && (last || stations[i + 1] - v > 150) && st.clear(v, face + 10) && (R.fix !== 'plate' || !st.legAt(v).leg.holds || st.legAt(v).leg.holds(st.legAt(v).t, R.plate.w / 2, R.plate.h / 2)) && !taken(st, v)); if (x !== undefined) { stations[i] = x; return; } }
@@ -118,7 +124,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
         if (first && i === 0) return { ...first, S: 0 };
         if (closing && i === stations.length - 1) { const g = of(S); if (g.top.length) kit.weld({ between: [closing.key, g.top[g.top.length - 1]], size: filletOf(post.p, top.p), length: round(top), allRound: true, where: 'rail to corner post' }); return { ...closing, S }; }   // i18n-ignore
         const q = st.at(S), leg = st.legAt(S).leg, corner = i === stations.length - 1 && st.end === 'post', g = of(S), turn = Math.atan2(q.head[1], q.head[0]), P = { S, p: q.p.slice(0, 2), turn, key: key(leg, 'post'), g };
-        const F = footOf(st, S, P.p, leg), headZ = q.p[2] + lift; if (!F) { kit.say('rail-no-foot', { at: leg.key }, true); return P; }
+        const F = footOf(st, S, P.p, leg), headZ = q.p[2] + lift; if (!F) { kit.say('rail-no-foot', { at: leg.key }, true); return { ...P, key: null }; }
         const zr = corner && next ? Math.max(headZ, next.V[0].p[2] + lift) + top.d / 2 + 5 : headZ;
         const made = stand(P, F, zr, corner ? null : { p: [...P.p, headZ], dir: q.dir, size: top }, leg, g, q);
         P.z0 = made.z0; P.z1 = zr;
@@ -174,19 +180,27 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
         if (k) { out.clips += 4; panels.push({ k, pts: [...xs.map((S) => [S, zAt(S) + low]), ...xs.slice().reverse().map((S) => [S, zAt(S) + topZ])], mesh: kind === 'mesh' ? O.panel.pitch - O.panel.wire : 0 }); }
       }
       function hole(P, z, d) { const q = kit.part(P.key); if (!q || !(P.z0 !== undefined)) return; const x = z - q.start[2]; for (const f of ['top', 'bottom']) q.holes.push({ face: post.kind === 'PL' ? 'plate' : f, x: r2(x), y: 0, d: r2(Math.min(d, post.w * 0.8)) }); if (post.kind === 'PL') q.holes.pop(); }
+      /** Toe plates: always on the side one walks on, as long as the landing's edge; on past it a flight's stringer stands up in their place. Of two that meet at a corner one butts the other and is welded to it. */
       function toes(st, posts, of, low) {
-        const off = post.w / 2 + R.toeT / 2, toeGap = base && R.slab === 'base' ? R.base.t + 2 : 6; if (toeGap > 6.4) kit.say('rail-toe-gap', { v: toeGap });
-        for (let i = 0; i + 1 < st.V.length; i++) {
-          const p = st.V[i], q = st.V[i + 1]; if (Math.abs(p.p[2] - q.p[2]) > 0.5 || q.S - p.S < 80) continue; const m = (p.S + q.S) / 2, { leg } = st.legAt(m), O = leg.opt; if (!(O.toe > 0) || leg.kind === 'flight') continue;
-          const hx = (q.p[0] - p.p[0]) / (q.S - p.S), hy = (q.p[1] - p.p[1]) / (q.S - p.S), sd = -hy * p.n[0] + hx * p.n[1] < 0 ? -1 : 1, n = [-hy * sd, hx * sd, 0], g = of(m), hd = [hx, hy, 0], corner = (w, before) => {   // where the line turns to the side of the plate it stops at the next one, where it turns away it goes on round the corner; of two that meet one butts the other
-            const edge = !(before ? st.V[i - 1] : st.V[i + 2]); if ((w.kind === 'end' && !(ring && edge)) || w.kind === 'kink') return 0; let o2 = before ? st.V[i - 1] : st.V[i + 2], own = o2 && st.legAt(before ? w.S - 1 : w.S + 1).leg;
-            if (!o2) { if (st[before ? 'start' : 'end'] !== 'post' && !ring) return 0; const at = strips.indexOf(st) + (before ? -1 : 1), nb = strips[ring ? (at + strips.length) % strips.length : at]; if (!nb) return off; o2 = nb.V[before ? nb.V.length - 2 : 1]; own = nb.legAt(before ? nb.len - 1 : 1).leg; }
-            const d = before ? [w.p[0] - o2.p[0], w.p[1] - o2.p[1]] : [o2.p[0] - w.p[0], o2.p[1] - w.p[1]], to = (d[0] * n[0] + d[1] * n[1]) * (before ? 1 : -1) > 0, meets = own.opt.toe > 0 && own.kind !== 'flight' && Math.abs(o2.p[2] - w.p[2]) < 0.5;
+        const off = post.w / 2 + R.toeT / 2, toeGap = base && R.slab === 'base' ? R.base.t + 2 : 6; if (toeGap > 6.4 && !ru.toeGap) kit.say('rail-toe-gap', { v: toeGap });
+        const own = st.legs.filter((q) => q.leg.opt.toe > 0 && q.leg.kind !== 'flight').map((q) => ({ leg: q.leg, a: q.S0, b: q.S0 + len(sub(q.leg.b, q.leg.a)) })), spans = [];
+        for (let i = 0; i + 1 < st.V.length; i++) { const p = st.V[i], q = st.V[i + 1]; if (Math.abs(p.p[2] - q.p[2]) > 0.5 || q.S - p.S < 1) continue;
+          for (const w of own) { const h = unit(sub(q.p.slice(0, 2), p.p.slice(0, 2))); if (Math.abs(dot(h, w.leg.out)) > 0.05) continue; const past = (v, S) => v && Math.abs(v.S - S) < 1 && ['corner', 'post'].includes(v.kind), a = past(p, w.a) || p.S > w.a || (p.kind !== 'kink' && p.S > w.a - 150) ? p.S : w.a, b = past(q, w.b) || q.S < w.b || (q.kind !== 'kink' && q.S < w.b + 150) ? q.S : w.b; if (b - a >= 80) spans.push({ i, p, q, a, b, leg: w.leg }); } }
+        for (const { i, p, q, a, b, leg } of spans) {
+          const m = (a + b) / 2, O = leg.opt, hx = (q.p[0] - p.p[0]) / (q.S - p.S), hy = (q.p[1] - p.p[1]) / (q.S - p.S), sd = -hy * leg.out[0] + hx * leg.out[1] < 0 ? -1 : 1, n = [-hy * sd, hx * sd, 0], g = of(m), hd = [hx, hy, 0];
+          const corner = (w, before) => {   // how much shorter it is there: it stops at the next one, or against the post
+            const edge = !(before ? st.V[i - 1] : st.V[i + 2]); if ((w.kind === 'end' && !(ring && edge)) || w.kind === 'kink') return [0, false]; let o2 = before ? st.V[i - 1] : st.V[i + 2], to = o2 && st.legAt(before ? w.S - 1 : w.S + 1).leg;
+            if (!o2) { if (st[before ? 'start' : 'end'] !== 'post' && !ring) return [0, false]; const at = strips.indexOf(st) + (before ? -1 : 1), nb = strips[ring ? (at + strips.length) % strips.length : at]; if (!nb) return [off, false]; o2 = nb.V[before ? nb.V.length - 2 : 1]; to = nb.legAt(before ? nb.len - 1 : 1).leg; }
+            const d = before ? [w.p[0] - o2.p[0], w.p[1] - o2.p[1]] : [o2.p[0] - w.p[0], o2.p[1] - w.p[1]], inward = (d[0] * n[0] + d[1] * n[1]) * (before ? 1 : -1) > 0, meets = to.opt.toe > 0 && to.kind !== 'flight' && Math.abs(o2.p[2] - w.p[2]) < 0.5;
             if (meets && (before ? st.V[i - 1] : st.V[i + 2]) && ['bent', 'elbow'].includes(R.turn) && low.d && toeGap + O.toe > low.low) kit.say('rail-toe-bend', { v: O.toe, max: Math.floor(low.low - toeGap) });
-            return !meets ? (to ? off : 0) : (to ? off : -off) + (before ? O.toeT / 2 : -O.toeT / 2);
+            return meets ? [(inward ? off : -off) + (before ? O.toeT / 2 : -O.toeT / 2), true] : [inward ? off : 0, false];
           };
-          const A = add(add(p.p, mul(n, -off)), mul(hd, corner(p, true))), B = sub(add(q.p, mul(n, -off)), mul(hd, corner(q, false))), z = leg.z !== undefined && !leg.slope ? leg.z : p.p[2], k = T.sheet({ key: key(leg, 'toe'), group: g.name, role: ROLE.toe, at: [...mul(add(A, B), 0.5).slice(0, 2), z + toeGap + O.toe / 2], x: hd, up: [0, 0, 1], n, t: O.toeT, shape: box(len(sub(B, A).slice(0, 2)), O.toe), attach: g.main });
-          if (k) for (const P of posts) if (P.key && P.S > p.S - 1 && P.S < q.S + 1) kit.weld({ between: [P.key, k], size: filletOf(post.p, { t: O.toeT }), length: 2 * O.toe, where: 'toe plate to post' });   // i18n-ignore
+          const [ea, ma] = a > p.S + 0.5 ? [2, false] : corner(p, true), [eb, mb] = b < q.S - 0.5 ? [2, false] : corner(q, false), at = (S) => [p.p[0] + hx * (S - p.S), p.p[1] + hy * (S - p.S), p.p[2]], A = add(add(at(a), mul(n, -off)), mul(hd, ea)), B = add(add(at(b), mul(n, -off)), mul(hd, -eb)), z = leg.z !== undefined && !leg.slope ? leg.z : p.p[2];
+          const holds = posts.filter((P) => P.key && P.S >= a + ea - 1 && P.S <= b - eb + 1); if (!holds.length && !(ma && mb)) { kit.say('rail-toe-free', { at: leg.key }); toeEnd = null; continue; }   // nothing there to weld it to
+          const k = T.sheet({ key: key(leg, 'toe'), group: g.name, role: ROLE.toe, at: [...mul(add(A, B), 0.5).slice(0, 2), z + toeGap + O.toe / 2], x: hd, up: [0, 0, 1], n, t: O.toeT, shape: box(len(sub(B, A).slice(0, 2)), O.toe), attach: g.main });
+          if (!k) continue; (out.toes ||= []).push({ at: leg.key, gap: toeGap, h: O.toe });
+          for (const P of holds) kit.weld({ between: [P.key, k], size: filletOf(post.p, { t: O.toeT }), length: 2 * O.toe, where: 'toe plate to post' });   // i18n-ignore
+          if (ma && toeEnd) toeWeld(toeEnd, k, O); else if (ma) toe0 = k; toeEnd = mb ? k : null; if (toeEnd && ring && closing) toeWeld(toeEnd, toe0, O);
         }
       }
     }
@@ -197,6 +211,11 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
       const { t } = st.legAt(S), own = leg.foot(t); if (own) return own; for (const q of st.legs) if (q.leg !== leg) { const f = q.leg.foot(S - q.S0); if (f) return f; }
       for (const l of legs) if (l !== leg) { const d = unit(sub(l.b, l.a)), w = sub(p, l.a), t2 = dot(w, d), off = Math.abs(dot(w, l.out)); if (off < 150 && t2 > -150 && t2 < len(sub(l.b, l.a)) + 150) { const f = l.foot(Math.max(0, Math.min(len(sub(l.b, l.a)), t2))); if (f) return f; } }
       return null;
+    }
+    /** 2: a post here stands wholly on one piece of steel; 1: only its middle does; 0: nothing is under it. */
+    function stands(st, S) {
+      const foot = (x) => footOf(st, x, st.at(x).p.slice(0, 2), st.legAt(x).leg), F = foot(S); if (!F) return 0; if (R.fix !== 'top') return 2;
+      return [-1, 1].every((i) => { const x = S + i * post.d / 2, E = x < 0 || x > st.len ? F : foot(x); return E && Math.abs(E.z - F.z - i * F.slope * post.d / 2) < 3; }) ? 2 : 1;
     }
     /** A post, with its side plate, would stand in a joint's plate or bolt, in a post, brace or rod of a landing, or over the place where two pieces of a stringer meet. */
     function taken(st, S) {

@@ -4,7 +4,7 @@
  *
  *   checkRailing(railing, ru) → [{ key, at (a stretch), have, min, max, ok (true | false | null: the rule set gives no figure, or it was not worked out), more }]
  *   largestBall(run, a, b, o) → { d, S, z } the largest circle that fits between a and b along the run, from the surface up to o.to, in the plumb plane of the railing opened out flat
- * keys: height, opening, opening-high, triangle, hand-height, hand-size, hand-clear, hand-into, hand-above, hand-below, hand-posts. Loads are not checked here.
+ * keys: height, opening, opening-high, triangle, hand-height, hand-size, hand-clear, hand-into, hand-above, hand-below, hand-posts, toe (its height), toe-gap (under it). Loads are not checked here.
  */
 import { surface } from './rail-line.js';
 
@@ -54,10 +54,11 @@ export function checkRailing(G, ru) {
     if (low.d >= 0) row('opening', low.at, low.d, { max: ru.opening === null ? null : ru.opening - 0.1 }, { up: Math.round(low.z) });
     if (high.d >= 0) row('opening-high', high.at, high.d, { max: ru.high.opening - 0.1 }, { up: Math.round(high.z) });
   }
+  for (const q of new Map((G.toes || []).map((t) => [t.at, t])).values()) { row('toe', q.at, q.h, { min: ru.toe }); row('toe-gap', q.at, q.gap, { max: ru.toeGap }); }
   for (const h of G.hands) {
     const at = h.legs[0].key, s = h.size, r = ru.handrail; row('hand-height', at, h.h, r || {});
     if (s.round) row('hand-size', at, s.d, ru.round || {}); else if (ru.other) { const round = 2 * (s.w + s.d), side = Math.max(s.w, s.d); row('hand-size', at, side, { min: ru.other.side[0], max: ru.other.side[1] }); row('hand-round', at, round, { min: ru.other.round[0], max: ru.other.round[1] }); } else row('hand-size', at, s.d);
-    row('hand-clear', at, h.gap, { min: ru.clear }); if (h.into > 0 && h.legs[0].kind !== 'own') row('hand-into', at, h.into, { max: ru.into });
+    row('hand-clear', at, h.gap, { min: ru.clear }); if (h.into > 0 && !['own', 'slab'].includes(h.legs[0].kind)) row('hand-into', at, h.into, { max: ru.into });
     const span = h.holds.length > 1 ? Math.max(...h.holds.slice(1).map((v, i) => v - h.holds[i]), h.holds[0], h.strip.len - h.holds[h.holds.length - 1]) : h.strip.len; row('hand-posts', at, span);
   }
   return out;
