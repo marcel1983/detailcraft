@@ -12,8 +12,10 @@
 import { RAIL } from './rail-stair.js';
 import { cleanJoints } from './stair-joint-rec.js';
 import { makeJoints } from './stair-joint.js';
+import { CHECK } from './stair-check-rec.js';
 
 export const MORE = [
   RAIL,   // guards, handrails, toe plates (rail-stair.js)
+  CHECK,   // what is said for the strength check: it makes no steel
   { key: 'joints', clean: cleanJoints, make: makeJoints },   // the last one: it splits long flights with all that is on them
 ];

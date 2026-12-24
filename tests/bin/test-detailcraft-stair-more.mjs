@@ -8,7 +8,7 @@
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), APP = path.join(ROOT, 'public_html/assets/apps/detailcraft/dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href);
-const { clean2, defaults2, mirror2, sectionsOf2 } = await load('steelstair/stair-rec.js'), { build2, outline2 } = await load('steelstair/stair-make.js'), { getProfile } = await load('profiles.js');
+const { clean2, defaults2, mirror2, sectionsOf2 } = await load('steelstair/stair-rec.js'), { build2, outline2 } = await load('steelstair/stair-make.js'), { getProfile } = await load('profiles.js'), { rodProfile } = await load('rod-section.js');
 let pass = 0, fail = 0; const ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + m + (x !== '' ? ' — ' + x : '')); } }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, JSON.stringify(a) + ' not ' + JSON.stringify(b)), near = (a, b, t, m) => ok(Math.abs(a - b) <= t, m, a + ' not ' + b);
 const ctx = { profileOf: (n) => getProfile(n, []) }, rec = (o = {}) => { const d = defaults2(o.rule); const r = clean2({ ...d, ...o, ...Object.fromEntries(['tread', 'land', 'hold', 'fin'].map((k) => [k, { ...d[k], ...o[k] }])) }); if (!r.ok) throw Error(r.error); return r.stair; }, make = (o) => { const r = rec(o); return { r, G: build2(r, ctx) }; }, codes = (G) => [...new Set(G.problems.map((p) => p.code))];
 
@@ -71,6 +71,12 @@ console.log('every choice: parts that are sound, keys once');
 { // concrete is a weight apart from the steel
   const { r, G } = make({ tread: { kind: 'pan', fill: 50 }, land: { deck: 'pan', fill: 60 } }), v = G.stats, run = 18; ok(G.fill.length >= run - 3, 'each pan is told'); ok(v.fillM3 > 0.1 && v.fillM3 < 2, 'the concrete in cubic meters', v.fillM3); near(v.fillKg, v.fillM3 * r.tread.density, 1, 'and its weight');
   ok(outline2(r, ctx.profileOf).lines.length > 3, 'an outline for the picture of a move');
+}
+{ // brackets carry both beams they pass under, and their struts end over the ground
+  for (const [side, two] of [['far', ['F', 'N']], ['right', ['L', 'R']]]) { const { G } = make({ hold: { kind: 'brackets', side } }), l = G.landings[0], w = G.welds.filter((q) => q.where === 'landing beam to bracket').map((q) => q.between[1]); eq([...new Set(w)].sort(), two.map((k) => l.beams[k]).sort(), side + ': an arm is welded to the beam at the wall and to the one across'); ok(G.supports.filter((q) => q.kind === 'wall').every((q) => q.p[2] > 0), side + ': no foot in the ground'); }
+}
+{ // a hanger's bar worked out before it is a section of the model: it has a width, so the rods stand where they belong
+  const { r } = make({ hold: { kind: 'hangers' } }), G = build2(r, { profileOf: (n) => getProfile(n, []) || rodProfile(n) }), rods = G.parts.filter((p) => /rod[A-D]$/.test(p.key)); eq(rods.length, 4, 'four rods'); ok(rodProfile('ROD 20').width === 20 && rodProfile('ROD 20').area > 300 && rodProfile('C10x15.3') === null, 'the bar as a section'); ok(G.supports.every((q) => q.p.every(Number.isFinite)), 'their places are known');
 }
 { // ten storeys: 30 times, each well under a frame's time
   const r = rec({ storeys: Array(10).fill({ rise: 3500 }) }); let G; build2(r, ctx); const t = performance.now(); for (let i = 0; i < 30; i++) G = build2(r, ctx); const ms = (performance.now() - t) / 30; ok(G.parts.length > 300, 'ten storeys of parts'); ok(ms < 80, 'fast enough', ms.toFixed(1) + ' ms');

@@ -2,7 +2,7 @@
 title: Barandales
 summary: Barandales y pasamanos en una escalera, o solos a lo largo del borde de una losa, una línea o vigas: qué va entre los postes, esquinas y dobleces, cómo se fijan los postes, la revisión frente a las reglas y los planos de taller con las plantillas de los tubos.
 keywords: barandal, baranda, pasamanos, balaustre, poste, rodapié, malla, vidrio, cable, codo, tubo doblado, boca de pescado, plantilla, inglete, ménsula, placa base, ancla, placa lateral, camisa, empalme, agujeros para galvanizar, esfera, prolongación, retorno
-from: e04d11be
+from: 6f3ed1bb
 ---
 
 DetailCraft hace el barandal de una escalera con giros, descansos y niveles, y también barandales solos. Cada tubo queda cortado como se hace en el taller: con boca de pescado en el poste, a inglete o doblado. El programa mide el acero terminado frente al conjunto de reglas que usted elige.
@@ -51,7 +51,7 @@ La ventana muestra lo que tiene el acero, lo que piden las reglas y de dónde sa
 - la bola más grande que pasa: entre balaustres, tubos y paneles, junto a los postes y en el triángulo de contrahuella, huella y tubo más bajo;
 - la medida del pasamanos para asirlo, el espacio para la mano y cuánto entra en el ancho de la escalera.
 
-Lo que las reglas no limitan dice **No revisado**, nunca que cumple. **Las cargas no se revisan**: la resistencia de postes, tubos, soldaduras, pernos y anclas le toca a un ingeniero.
+Lo que las reglas no limitan dice **Sin revisar**, nunca que cumple. La resistencia de postes, tubos, balaustres, soldaduras y pernos en una escalera se revisa aparte, cuando usted lo pide: vea [Revisar la resistencia de una escalera](topic:stair-strength). La resistencia de un barandal solo **no se revisa**: le toca a un ingeniero.
 
 ## Planos y listas
 

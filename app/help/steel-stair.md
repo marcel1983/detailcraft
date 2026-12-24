@@ -53,10 +53,9 @@ For an L or U stair, a stair of several storeys, landings on posts, hangers or b
 5. **Stringers.** A channel with its toes out or in, a flat bar, a tube or a wide flange; one on each side, or a tube or wide flange in the middle. At a landing they stop at its beam, or bend and run on level (straight on and in a U) with a mitered or a plumb full penetration weld.
 6. **Treads.** Flat or bent checkered plate, a pan with concrete, or grating; welded, on carrier angles, or with bolted end plates; open or closed risers.
 7. **Landings.** The deck, the beams and stiffeners under it, and what holds them: posts with base plates and bracing, hanger rods, brackets on a wall, or steel of the building that you tick in a list of what is near. Each landing can be held in its own way.
-8. **Opening in the floor.** Give its size and slab thickness, or press {{ui:Smallest opening it goes through}}. The window says on which side the stair does not fit, and by how much.
-9. **Railing.** Press {{ui:Add a railing}} for guards and handrails on each side, on the landings and round the opening. See [Railings](topic:railings).
 8. **Joints and what is sent.** What fixes the stair and how it is divided for the truck; see below.
 9. **Opening in the floor.** Give its size and slab thickness, or press {{ui:Smallest opening it goes through}}. The window says on which side the stair does not fit, and by how much.
+10. **Railing.** Press {{ui:Add a railing}} for guards and handrails on each side, on the landings and round the opening. See [Railings](topic:railings).
 
 The window also says how much steel and concrete there is and the least **headroom**, measured from the nosings and landings straight up to the steel of the model, the stair's own flights included, and to the slab's edge round the opening. What is not steel (walls, ducts, ceilings, reference models) is not checked.
 
@@ -73,7 +72,7 @@ A new stair comes with its joints; a stair made before joints existed keeps none
 - **End free to slide.** For the storey drift, the foot or the top gets slots or large holes for the slide you type to each side. A top can slide only when it is bolted to a floor beam.
 - **What is sent.** Give the longest, the widest and the heaviest piece. A flight over the limit is cut and bolted together, or you are told when it cannot be cut.
 
-All of it is ordinary steel, with its holes, bolts, anchors and welds, so it goes to the lists, NC files, IFC, STEP and the clash check. The sizes are starting values for your engineer to confirm: the strength of the joints is not checked. A joint that does not fit is not made, and Problems says why. Nothing is left loose without a warning.
+All of it is ordinary steel, with its holes, bolts, anchors and welds, so it goes to the lists, NC files, IFC, STEP and the clash check. The sizes are starting values for your engineer to confirm: their strength is checked when you ask for it (see [Check the strength of a stair](topic:stair-strength)). A joint that does not fit is not made, and Problems says why. Nothing is left loose without a warning.
 
 ### Its drawings
 
@@ -81,8 +80,7 @@ In {{ui:Drawings}} the stair has its own sheets, numbered ST-…, besides the as
 
 What it does not do yet:
 
-- It does not design the joints, and strength is not checked: it says "Not checked".
-- It makes no railings. Strength is not checked: it says "Not checked".
+- Its strength is checked only when you ask for it, and some things always read not checked: see [Check the strength of a stair](topic:stair-strength).
 - It makes no clip angles, seats, bent plates or plates cast in the concrete with studs, and no footings under the posts. The joint of a landing with steel of the building is yours to place: Problems says so.
 - Landings, tubes, middle stringers and flights with closed risers are not cut into shorter pieces. A tube is not bolted to a tube.
 - It makes no winders and no curved flights. For those, see [spiral stairs from a form](topic:forms).
@@ -91,6 +89,6 @@ What it does not do yet:
 
 ## Good to know
 
-- This is a starting point, not a design. Nothing is checked for strength or deflection; the rule set only limits the shape.
+- This is a starting point, not a design. The rule set only limits the shape. Strength and deflection are checked only in a stair with turns, landings and storeys, and only when you ask: see [Check the strength of a stair](topic:stair-strength).
 - Stringer ends are cut level at the floor and plumb at its edge, unless you choose square ends; the joint to the floor is not detailed, except in stairs with turns, landings and storeys.
 - Placing the stair as one element in BimCraft is not wired yet.

@@ -52,7 +52,7 @@ The window lists what the steel has, what the rule set asks and where the number
 - the largest ball that passes: between balusters, rails and panels, at the posts, and in the triangle of riser, tread and lowest rail;
 - the size of the handrail to grip, the room for the hand, and how far it stands into the stair's width.
 
-What a rule set does not limit reads **Not checked**, never a pass. **Loads are not checked**: the strength of posts, rails, welds, bolts and anchors is for an engineer.
+What a rule set does not limit reads **Not checked**, never a pass. The strength of posts, rails, bars, welds and bolts on a stair is checked apart, when you ask for it: see [Check the strength of a stair](topic:stair-strength). A railing by itself is **not checked** for strength: that is for an engineer.
 
 ## Drawings and lists
 

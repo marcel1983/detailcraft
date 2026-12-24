@@ -2,7 +2,7 @@
 title: Barandillas
 summary: Barandillas y pasamanos en una escalera, o solas a lo largo del borde de una losa, una línea o vigas: qué va entre los postes, esquinas y dobleces, cómo se fijan los postes, la revisión frente a las normas y los planos de taller con las plantillas de los tubos.
 keywords: barandilla, baranda, pasamanos, balaustre, poste, rodapié, malla, vidrio, cable, codo, tubo doblado, boca de pescado, plantilla, inglete, ménsula, placa base, ancla, placa lateral, camisa, empalme, agujeros para galvanizar, esfera, prolongación, retorno
-from: e04d11be
+from: 6f3ed1bb
 ---
 
 DetailCraft hace la barandilla de una escalera con giros, descansillos y niveles, y también barandillas solas. Cada tubo queda cortado como se hace en el taller: con boca de pescado en el poste, a inglete o doblado. El programa mide el acero terminado frente al conjunto de normas que usted elige.
@@ -51,7 +51,7 @@ La ventana muestra lo que tiene el acero, lo que piden las normas y de dónde sa
 - la bola más grande que pasa: entre balaustres, tubos y paneles, junto a los postes y en el triángulo de contrahuella, huella y tubo más bajo;
 - la medida del pasamanos para asirlo, el espacio para la mano y cuánto entra en el ancho de la escalera.
 
-Lo que las normas no limitan dice **No revisado**, nunca que cumple. **Las cargas no se revisan**: la resistencia de postes, tubos, soldaduras, tornillos y anclajes corresponde a un ingeniero.
+Lo que las normas no limitan dice **Sin comprobar**, nunca que cumple. La resistencia de postes, tubos, balaustres, soldaduras y tornillos en una escalera se comprueba aparte, cuando se pide: véase [Comprobar la resistencia de una escalera](topic:stair-strength). La resistencia de una barandilla sola **no se comprueba**: corresponde a un ingeniero.
 
 ## Planos y listas
 

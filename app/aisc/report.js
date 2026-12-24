@@ -22,8 +22,8 @@ import { reportCsv } from '../frame/frame-report.js';
 
 /* i18n-ignore-start: units and symbols */
 const LBF = 4.4482216152605, IN = 25.4;
-const SI = { N: ['kN', 1e3, 1], Nmm: ['kN·m', 1e6, 2], 'Nmm/mm': ['kN·mm/mm', 1e3, 2], MPa: ['MPa', 1, 1], mm: ['mm', 1, 1], mm2: ['mm²', 1, 0], mm3: ['mm³', 1, 0], 'kg/m': ['kg/m', 1, 0], '°': ['°', 1, 1] };
-const US = { N: ['kip', LBF * 1e3, 1], Nmm: ['kip·in', LBF * 1e3 * IN, 1], 'Nmm/mm': ['kip·in/in', LBF * 1e3, 3], MPa: ['ksi', LBF * 1e3 / IN / IN, 1], mm: ['in.', IN, 3], mm2: ['in²', IN * IN, 2], mm3: ['in³', IN ** 3, 2], 'kg/m': ['lb/ft', 1.48816394, 0], '°': ['°', 1, 1] };
+const SI = { N: ['kN', 1e3, 1], Nmm: ['kN·m', 1e6, 2], 'Nmm/mm': ['kN·mm/mm', 1e3, 2], MPa: ['MPa', 1, 1], mm: ['mm', 1, 1], mm2: ['mm²', 1, 0], mm3: ['mm³', 1, 0], 'kg/m': ['kg/m', 1, 0], '°': ['°', 1, 1], Hz: ['Hz', 1, 1], '%g': ['%g', 1, 2] };
+const US = { N: ['kip', LBF * 1e3, 1], Nmm: ['kip·in', LBF * 1e3 * IN, 1], 'Nmm/mm': ['kip·in/in', LBF * 1e3, 3], MPa: ['ksi', LBF * 1e3 / IN / IN, 1], mm: ['in.', IN, 3], mm2: ['in²', IN * IN, 2], mm3: ['in³', IN ** 3, 2], 'kg/m': ['lb/ft', 1.48816394, 0], '°': ['°', 1, 1], Hz: ['Hz', 1, 1], '%g': ['%g', 1, 2] };
 const TYPED = { force: ['N', 1e3], moment: ['Nmm', 1e6], stress: ['MPa', 1], area: ['mm2', 1] };
 /* i18n-ignore-end */
 export const unitSet = (dims) => (dims?.units === 'ftin' ? 'us' : 'si');
