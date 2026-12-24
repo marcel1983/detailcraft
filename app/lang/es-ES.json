@@ -13357,6 +13357,7 @@
   "pnest.sheet.more": "Chapa de corte {name}, continuación",
   "pnest.sheet.note": "Las piezas van numeradas en el orden en que se cortan. Las medidas son los bordes verdaderos, sin la anchura de corte. A trazos: resto que se conserva.",
   "pnest.sheet.clash": "No cortar: hay piezas demasiado cerca entre sí o del borde.",
+  "pnest.sheet.rest": "Resto {name}, {size} mm. Sus esquinas, x, y desde la esquina inferior izquierda de la chapa: {pts}",
   "pnest.t.sheets": "Chapas",
   "pnest.t.weight": "Peso",
   "pnest.t.buy": "Chapas por comprar",

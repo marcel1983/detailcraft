@@ -13455,6 +13455,7 @@
   "pnest.sheet.more": "Cutting sheet {name}, continued",
   "pnest.sheet.note": "The plates are numbered in the order they are cut. Sizes are the true edges, without the kerf. Dashed: remnant to keep.",
   "pnest.sheet.clash": "Not to be cut: plates too near each other or to the edge.",
+  "pnest.sheet.rest": "Remnant {name}, {size} mm. Its corners, x, y from the sheet's lower left corner: {pts}",
   "pnest.t.sheets": "Sheets",
   "pnest.t.weight": "Weight",
   "pnest.t.buy": "Sheets to buy",

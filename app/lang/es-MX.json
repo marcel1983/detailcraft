@@ -13350,6 +13350,7 @@
   "pnest.sheet.more": "Lámina de corte {name}, continuación",
   "pnest.sheet.note": "Las placas van numeradas en el orden en que se cortan. Las medidas son las orillas verdaderas, sin el ancho de corte. A trazos: retazo que se conserva.",
   "pnest.sheet.clash": "No cortar: hay placas demasiado cerca entre sí o de la orilla.",
+  "pnest.sheet.rest": "Retazo {name}, {size} mm. Sus esquinas, x, y desde la esquina inferior izquierda de la lámina: {pts}",
   "pnest.t.sheets": "Láminas",
   "pnest.t.weight": "Peso",
   "pnest.t.buy": "Láminas por comprar",
