@@ -10917,6 +10917,7 @@
   "xch.step.done": {"one": "{file}: {n} pieza escrita.", "other": "{file}: {n} piezas escritas."},
   "xch.step.rep": "Piezas: {n}. Ensambles: {asm}. Sólidos distintos: {shapes}; las piezas iguales se escriben una vez y se colocan varias.",
   "xch.step.rep.bolts": {"one": "{n} perno con su tuerca y arandelas.", "other": "{n} pernos con sus tuercas y arandelas."},
+  "xch.step.rep.studs": {"one": "{n} perno de cabeza de una placa embebida.", "other": "{n} pernos de cabeza de placas embebidas."},
   "xch.step.rep.flat": {"one": "{n} pieza fue con caras planas donde es redonda: {list}.", "other": "{n} piezas fueron con caras planas donde son redondas: {list}."},
   "xch.step.rep.failed": {"one": "{n} pieza NO está en el archivo, porque no se pudo hacer de ella un sólido cerrado: {list}.", "other": "{n} piezas NO están en el archivo, porque no se pudo hacer de ellas un sólido cerrado: {list}."},
   "xch.step.rep.rolled": {"one": "{n} pieza rolada (curva), con caras curvas verdaderas.", "other": "{n} piezas roladas (curvas), con caras curvas verdaderas."},

@@ -10,8 +10,9 @@
  * assemblies made of the same pieces in the same places. A piece whose true faces could not be made goes in flat facets (report.flat); one that is not a
  * closed solid is left out (report.failed): a file never holds an open one.
  */
+import { STUD_HEADS, studPoint } from './studs.js';
 import { formatString as str, formatReal } from './ifc/step.js';
-import { partBrep, boltSolid, closed, placeOf, sameKey } from './step-part.js';
+import { partBrep, boltSolid, studSolid, closed, placeOf, sameKey } from './step-part.js';
 import { hardwareOf } from './fasteners.js';
 import { sub3 as sub, dot3 as dot, cross3 as cross } from './geom-vec.js';
 import { t } from './i18n.js';
@@ -128,11 +129,17 @@ export function* stepSteps(built, marks, { ids = null, bolts = false, name = 'mo
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push({ p, s, key, mark });
   }
-  const top = [], same = new Map();
+  const top = [], same = new Map(), studShapes = new Map();
+  const oneStud = (p, q, a, F, loc) => {
+    const { d, length } = q.spec, key = 'STUD ' + d + 'x' + Math.round(length * 10) / 10, at = studPoint(p, q, a), Z = at.up;
+    if (!studShapes.has(key)) studShapes.set(key, shape(closed(studSolid(q.spec, STUD_HEADS[d])), key, key, '', 'bolt')); report.studs = (report.studs || 0) + 1;
+    return { of: studShapes.get(key), O: loc(sub(at.foot, F.O)), X: loc(across(Z)), Z: loc(Z), label: 'stud', key };
+  };
   for (const [g, l] of groups) {
     const main = built.byId.get(g) || l[0].p, F = placeOf(main), Y = cross(F.Z, F.X), id = marks.asmMark.get(g) || marks.partMark.get(main.id) || main.name || g;
     const loc = (v) => [dot(v, F.X), dot(v, Y), dot(v, F.Z)], r = (v) => Math.round(v * 1e3) / 1e3 + 0;
     const kids = l.map((o) => { const q = placeOf(o.p); return { of: o.s, O: loc(sub(q.O, F.O)), X: loc(q.X), Z: loc(q.Z), label: o.mark, key: o.key }; });
+    for (const { p } of l) if (p.embed && built.studs?.has(p.id)) { const q = built.studs.get(p.id); for (const a of q.at) kids.push(oneStud(p, q, a, F, loc)); }   // the studs of a plate cast into concrete are of its assembly
     const key = id + '§' + kids.map((k) => k.key + JSON.stringify([k.O.map(r), k.X.map((v) => r(v * 100)), k.Z.map((v) => r(v * 100))])).sort().join('§');
     if (!same.has(key)) same.set(key, assembly(id, id, main.profileName || '', kids));
     top.push({ of: same.get(key), ...F, label: id });

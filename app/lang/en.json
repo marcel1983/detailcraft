@@ -11022,6 +11022,7 @@
   "xch.step.done": {"one": "{file}: {n} piece written.", "other": "{file}: {n} pieces written."},
   "xch.step.rep": "Pieces: {n}. Assemblies: {asm}. Different solids: {shapes}; equal pieces are written once and placed many times.",
   "xch.step.rep.bolts": {"one": "{n} bolt with its nut and washers.", "other": "{n} bolts with their nuts and washers."},
+  "xch.step.rep.studs": {"one": "{n} stud of an embedded plate.", "other": "{n} studs of embedded plates."},
   "xch.step.rep.flat": {"one": "{n} piece went with flat facets where it is round: {list}.", "other": "{n} pieces went with flat facets where they are round: {list}."},
   "xch.step.rep.failed": {"one": "{n} piece is NOT in the file, because no closed solid could be made of it: {list}.", "other": "{n} pieces are NOT in the file, because no closed solid could be made of them: {list}."},
   "xch.step.rep.rolled": {"one": "{n} rolled (curved) member, with true curved faces.", "other": "{n} rolled (curved) members, with true curved faces."},

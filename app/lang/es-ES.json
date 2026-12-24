@@ -10924,6 +10924,7 @@
   "xch.step.done": {"one": "{file}: {n} pieza escrita.", "other": "{file}: {n} piezas escritas."},
   "xch.step.rep": "Piezas: {n}. Conjuntos: {asm}. Sólidos distintos: {shapes}; las piezas iguales se escriben una vez y se colocan varias.",
   "xch.step.rep.bolts": {"one": "{n} tornillo con su tuerca y arandelas.", "other": "{n} tornillos con sus tuercas y arandelas."},
+  "xch.step.rep.studs": {"one": "{n} perno conectador de una placa embebida.", "other": "{n} pernos conectadores de placas embebidas."},
   "xch.step.rep.flat": {"one": "{n} pieza fue con caras planas donde es redonda: {list}.", "other": "{n} piezas fueron con caras planas donde son redondas: {list}."},
   "xch.step.rep.failed": {"one": "{n} pieza NO está en el archivo, porque no se pudo hacer de ella un sólido cerrado: {list}.", "other": "{n} piezas NO están en el archivo, porque no se pudo hacer de ellas un sólido cerrado: {list}."},
   "xch.step.rep.rolled": {"one": "{n} pieza curvada, con caras curvas verdaderas.", "other": "{n} piezas curvadas, con caras curvas verdaderas."},
