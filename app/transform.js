@@ -44,6 +44,7 @@ import { mirror2 } from './steelstair/stair-rec.js';
 import { mirror3, outline3 } from './steelstair/rail-own.js';
 import { outline2 } from './steelstair/stair-make.js';
 import { lineOfMember, turnedOver, placeAt } from './curve-shape.js';   // a member rolled to runs or a helix
+import { turnedAngles } from './conn-slots.js';   // slots typed by angle
 import { mirrorShell } from './shell-part.js';   // a plate rolled, conical or twisted
 
 const R = Math.PI / 180;
@@ -277,6 +278,8 @@ export function transformRefs(tx, state, refs, xf) {
     const mine = state.welds.filter((w) => goes(ownerOf(w.at.part)));
     if (mine.length) { let was = made; try { was ||= build(state).byId; } catch { /* the lines of the members say it */ } for (const w of mine) { const path = lineIn(w, state, was); if (path) imaged.push([w, path.map((p) => applyPt(xf, p)), was?.get(w.at.part) ? applyPt(xf, middleOf(was.get(w.at.part))) : null]); } }
   }
+  // slots typed by angle: the frames of the pieces their angles are measured from, before they move (conn-slots.js)
+  const angled = state.connections.filter((c) => ['shDir', 'shfDir', 'shwDir', 'shbDir'].some((k) => c.params[k] === 2)), seen = (list) => { const by = new Map(list.map((m) => [m.id, m])); return (id) => { const m = by.get(id); return m && { m, frame: frame(m.start, m.end, m.rotation) }; }; }, before = angled.length ? seen(state.members.map((m) => ({ ...m }))) : null, axesOf = new Map(angled.map((c) => [c.id, structuredClone(c)]));
   const depths = new Map(xf.det < 0 ? state.members.filter((m) => memberIds.has(m.id)).map((m) => [m.id, frame(m.start, m.end, m.rotation).v]) : []);   // where each one's depth pointed
   for (const m of state.members) {
     if (!memberIds.has(m.id)) continue;
@@ -293,6 +296,7 @@ export function transformRefs(tx, state, refs, xf) {
   }
   // what a mirror puts on the other side of a connection (conn-kinds.js mirrored)
   if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned, image: (id) => footImage(depths.get(id), tx.s.members.find((q) => q.id === id), xf) }); if (p) { const { extra, ...params } = p; tx.updateConnection(c.id, params); if (extra) tx.setConnFields(c.id, { extra }); } }
+  for (const c of angled) if (membersOf(c).every((id) => memberIds.has(id))) { const p = turnedAngles(axesOf.get(c.id), tx.s.connections.find((q) => q.id === c.id), before, seen(tx.s.members), (v) => applyDir(xf, v)); if (p) tx.updateConnection(c.id, p); }
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
   if (bolts.length) { const by = new Set(bolts); for (const b of tx.s.bolts) if (by.has(b.id)) { b.head = cleanPt(applyPt(xf, b.head)); b.axis = applyDir(xf, b.axis).map((v) => Math.round(v * 1e6) / 1e6 + 0); } }
   let unbolted = 0;

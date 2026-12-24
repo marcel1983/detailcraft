@@ -13,7 +13,7 @@
 import { formatString as str, formatReal } from './ifc/step.js';
 import { partBrep, boltSolid, closed, placeOf, sameKey } from './step-part.js';
 import { hardwareOf } from './fasteners.js';
-import { sub3 as sub, dot3 as dot, cross3 as cross } from './geom-vec.js';
+import { add3 as add, sub3 as sub, scale3 as mul, dot3 as dot, cross3 as cross } from './geom-vec.js';
 import { t } from './i18n.js';
 
 const R = (v) => { const x = Math.round(v * 1e9) / 1e9; return formatReal(x === 0 ? 0 : x); };
@@ -142,13 +142,13 @@ export function* stepSteps(built, marks, { ids = null, bolts = false, name = 'mo
     const kinds = new Map(), kids = [];
     for (const b of built.bolts) {
       if (bolts !== true && !bolts.has(b)) continue;   // a Set: only those
-      const hw = hardwareOf(b), rod = b.kind === 'ANCHORBOLT', key = [b.kind, b.d, b.length, b.grade, rod ? b.proj : b.grip, hw.nuts].join('|');
+      const hw = hardwareOf(b), rod = b.kind === 'ANCHORBOLT', key = [b.kind, b.d, b.length, b.grade, rod ? b.proj : b.grip, hw.nuts, ...(b.pack ? [b.pack.head, b.pack.nut] : [])].join('|');
       if (!kinds.has(key)) {
         const nut = hw.nuts ? b.d : 0, id = (rod ? 'ROD ' : 'BOLT ') + Math.round(b.d * 100) / 100 + 'x' + Math.round(b.length * 10) / 10;
-        kinds.set(key, shape(closed(boltSolid(b, { head: rod ? 0 : 0.625 * b.d, nut, across: 1.5 * b.d + 3.2, length: b.length, nutAt: rod ? Math.min(0, -(b.proj || 0) + nut) : -(b.grip || 0) })), id, id + ' ' + b.grade, b.grade || '', 'bolt'));
+        kinds.set(key, shape(closed(boltSolid(b, { head: rod ? 0 : 0.625 * b.d, nut, across: 1.5 * b.d + 3.2, length: b.length, nutAt: rod ? Math.min(0, -(b.proj || 0) + nut) : -(b.grip || 0) - (b.pack?.head || 0) - (b.pack?.nut || 0) })), id, id + ' ' + b.grade, b.grade || '', 'bolt'));
       }
       const Z = b.axis.map((v) => -v);
-      kids.push({ of: kinds.get(key), O: b.head, Z, X: across(Z), label: 'bolt' });
+      kids.push({ of: kinds.get(key), O: b.pack?.head ? add(b.head, mul(Z, b.pack.head)) : b.head, Z, X: across(Z), label: 'bolt' });
       report.bolts++;
     }
     if (kids.length) top.push({ of: assembly('BOLTS', t('step.tree.bolts'), '', kids), O: [0, 0, 0], X: [1, 0, 0], Z: [0, 0, 1], label: 'BOLTS' });

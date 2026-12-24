@@ -540,8 +540,9 @@ export class View3D {
         discs.push([b, at(b.proj), back, WASHER_T]); hexes.push([b, at(b.proj - WASHER_T * b.d), back, NUT_H]);
         if (b.level > 0) { discs.push([b, at(b.level), a, WASHER_T]); hexes.push([b, at(b.level + WASHER_T * b.d), a, NUT_H]); }   // the leveling nut under the plate
       } else {
-        hexes.push([b, at(0), back, HEAD_H]);
-        if (b.grip > 0) { discs.push([b, at(b.grip), a, WASHER_T]); hexes.push([b, at(b.grip + WASHER_T * b.d), a, NUT_H]); }
+        const under = b.pack?.head || 0, far = b.grip + (b.pack?.nut || 0);   // washers over slots (conn-slots.js)
+        hexes.push([b, at(-under), back, HEAD_H]);
+        if (b.grip > 0) { discs.push([b, at(far), a, WASHER_T]); hexes.push([b, at(far + WASHER_T * b.d), a, NUT_H]); }
       }
     }
     const make = (geo, list) => {
@@ -1494,11 +1495,11 @@ function seated(r, n) {
 /** Over this many bolts shown, heads, nuts and washers are left out (plain cylinders, as before): the extra triangles would be felt. */
 export const BOLT_DETAIL_MAX = 25000;
 const BOLT_DETAIL_PX = 1.5;
-const BOLT_NUMS = 11;
+const BOLT_NUMS = 13;
 /** A bolt's numbers that place it and its nut (head, axis, diameter, length, grip, projection, leveling nut), BOLT_NUMS a bolt: an update sets again only the bolts whose numbers moved (0.11 PERF.36). */
 function boltNumbers(bolts) {
   const out = new Float64Array(bolts.length * BOLT_NUMS);
-  bolts.forEach((b, i) => { const k = i * BOLT_NUMS; out[k] = b.head[0]; out[k + 1] = b.head[1]; out[k + 2] = b.head[2]; out[k + 3] = b.axis[0]; out[k + 4] = b.axis[1]; out[k + 5] = b.axis[2]; out[k + 6] = b.d; out[k + 7] = b.length; out[k + 8] = b.grip || 0; out[k + 9] = b.proj || 0; out[k + 10] = b.level || 0; });
+  bolts.forEach((b, i) => { const k = i * BOLT_NUMS; out[k] = b.head[0]; out[k + 1] = b.head[1]; out[k + 2] = b.head[2]; out[k + 3] = b.axis[0]; out[k + 4] = b.axis[1]; out[k + 5] = b.axis[2]; out[k + 6] = b.d; out[k + 7] = b.length; out[k + 8] = b.grip || 0; out[k + 9] = b.proj || 0; out[k + 10] = b.level || 0; out[k + 11] = b.pack?.head || 0; out[k + 12] = b.pack?.nut || 0; });
   return out;
 }
 

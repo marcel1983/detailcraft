@@ -138,7 +138,7 @@ export function boltedHoles(built, wanted) {
   const out = [];
   if (!cells.size) return out;
   for (const part of built.parts) {
-    if (!part.holes.length) continue;
+    if (!part.holes.length || part.washer) continue;   // a plate washer (conn-slots.js) is not one of the plies
     for (const h of part.holes) {
       const s = holeSpot(part.profile, h), f = part.frame, [bv, bx] = part.bends ? formed(part.bends, s.v, h.x) : [s.v, h.x], at = toWorld(f, bx, s.u, bv, part.voff);
       let best = null, off = Infinity, deep = 0;

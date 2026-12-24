@@ -13,6 +13,7 @@
  */
 import { SIGNED_KEYS, maxStiffClip, stiffFull, findJoints } from './connections.js';
 import { usesSeismic } from './conn-seismic.js';
+import { usesSlots, cleanSlots } from './conn-slots.js';
 import { DEFAULTS_OF, kindHas, newParams, cleanFields, templateFields, needsConnVersion } from './conn-kinds.js';
 import './conn-all.js';
 import { getProfile } from './profiles.js';
@@ -41,7 +42,7 @@ export function cleanTemplate(x) {
     const to = typeof d === 'number' ? Number(v) : text(v, 30);
     if (typeof d === 'number' ? Number.isFinite(to) && to >= (SIGNED_KEYS.has(k) ? -10000 : 0) && to <= 10000 && to !== d : to !== d) params[k] = typeof d === 'number' ? r3(to) : to;
   }
-  const c = { type: x.type, params };
+  const c = { type: x.type, params: cleanSlots(x.type, params) };
   return { name, ...c, ...templateFields({ ...c, ...cleanFields(c, x) }) };
 }
 /** The template a connection makes: every parameter of its type, and what it has beside them that is not of this joint alone (no ids, no forces). */
@@ -54,15 +55,15 @@ export function withTemplate(list, tpl) {
   return out.slice(0, MAX_TEMPLATES);
 }
 
-/** The file: { format, version, templates: [{ name, type, params, extra?, design? }] }. Version 2 or 3 only when a build before it would lose something. */
+/** The file: { format, version, templates: [{ name, type, params, extra?, design? }] }. Version 2, 3 or 4 only when a build before it would lose something. */
 const listText = (list, version) => JSON.stringify({ format: TEMPLATE_FORMAT, version, templates: list.map(({ name, type, params, extra, design }) => ({ name, type, params, ...(extra ? { extra } : {}), ...(design ? { design } : {}) })) }, null, 1);
-export const templateFileText = (list) => listText(list, list.some(usesSeismic) ? 3 : list.some(needsConnVersion) ? 2 : 1);
+export const templateFileText = (list) => listText(list, list.some(usesSlots) ? 4 : list.some(usesSeismic) ? 3 : list.some(needsConnVersion) ? 2 : 1);
 /** Reads a file (untrusted): { list, dropped }; throws a plain Error when it is not a template file. */
 export function readTemplateFile(src, fail = (code) => new Error(code)) {
   let j;
   try { j = JSON.parse(src); } catch { throw fail('json'); }
   if (!j || j.format !== TEMPLATE_FORMAT || !Array.isArray(j.templates)) throw fail('format');
-  if (!(Number(j.version) <= 3)) throw fail('version');
+  if (!(Number(j.version) <= 4)) throw fail('version');
   const list = [];
   let dropped = 0;
   for (const x of j.templates.slice(0, MAX_TEMPLATES)) { const c = cleanTemplate(x); if (c) { list.splice(0, list.length, ...withTemplate(list, c)); } else dropped++; }
