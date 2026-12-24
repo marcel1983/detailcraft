@@ -4,6 +4,7 @@
  * mountConnProps(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { studNote } from './studs.js';
 import { byName, connTitle } from './conn-names.js';
 import { t as tr, has as hasKey } from './i18n.js';
 import { effectiveBoltClass } from './joint-check.js';
@@ -63,6 +64,7 @@ export function mountConnProps(ctx) {
     for (const g of byLen.values()) rows.push([tr(kindHas(c, 'bolts') || 'app.k.bolts'), tr('app.conn.bolts', { n: g.length, d: g[0].d, length: g[0].length, grade: g[0].grade, grip: ctx.r1(g[0].grip) })]);
     for (const s of new Set(welds.slice(0, kindAsk(c, 'weldLines', c)).map((w) => tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.conn.weld.pjp' : 'app.conn.weld.pjp-pending') : w.kind === 'cjp' ? 'app.conn.weld.cjp' : w.size ? 'app.conn.weld' : 'app.conn.weld.pending', { size: w.size, s: ctx.r1(w.groove?.depth || 0), e: ctx.r1(w.groove?.throat || 0), where: w.where.toLowerCase(), length: ctx.mm(w.length) })))) rows.push([tr('app.k.weld'), s]);
     const plate = ST.built.byId.get(c.id + '.plate') || ST.built.byId.get(c.id + '.angle1');
+    const cast = ST.built.byId.get(c.id + '.embed'); if (cast) rows.push([tr('embed.role'), cast.profileName + ' x ' + ctx.r1(cast.length) + ' — ' + (ST.marks.asmMark.get(ST.marks.asmOf.get(cast.id)) || '')], [tr('aisc.pl.studs'), studNote(ST.built.studs.get(cast.id))]);
     if (plate) rows.push([tr(plate.type === 'angle' ? 'app.k.angles' : 'app.k.plate'), plate.profileName + ' x ' + ctx.r1(plate.length) + ' — ' + (ST.marks.partMark.get(plate.id) || '')]);
     for (const [k, v] of rows) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
     if (rows.length) out.push(info);

@@ -8,7 +8,7 @@ from: 109fad1f
 Una conexión de placa base coloca una placa bajo la columna, acorta la columna en el espesor de la placa, la suelda a ella y agrega cuatro varillas de anclaje que atraviesan los agujeros de la placa.
 
 :::warning
-Las medidas son valores iniciales, no un diseño. DetailCraft no verifica el aplastamiento, la resistencia de las varillas ni la profundidad de empotramiento.
+Las medidas son valores iniciales, no un diseño. El aplastamiento, la placa y las varillas se [revisan cuando usted lo pide](topic:connection-checks-aisc), y también [el concreto alrededor de las anclas](topic:anchors-in-concrete).
 :::
 
 ## Agregar una placa base
@@ -107,4 +107,4 @@ Para revisar una contra la otra, únalas: elija la zapata en {{ui:Se apoya en}} 
 - las anclas, el hueco o la placa chocan con las varillas de la zapata;
 - la columna o la zapata se movió sin la otra desde que las unió. Coloque la zapata bajo la columna, o elija {{ui:Dejar la zapata donde está}}.
 
-No se revisa cómo sujeta el concreto a las anclas. Las varillas que cruzan el hueco se indican, no se cortan. Las plantas y elevaciones muestran el hueco en su zapata; la planta da su tamaño, su profundidad y el nivel de su fondo. Las zapatas con huecos distintos tienen marcas distintas, y el volumen de concreto de la zapata descuenta el hueco.
+Cómo sujeta el concreto a las anclas se revisa [cuando usted lo pide](topic:anchors-in-concrete). Las varillas que cruzan el hueco se indican, no se cortan. Las plantas y elevaciones muestran el hueco en su zapata; la planta da su tamaño, su profundidad y el nivel de su fondo. Las zapatas con huecos distintos tienen marcas distintas, y el volumen de concreto de la zapata descuenta el hueco.

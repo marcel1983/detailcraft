@@ -236,6 +236,9 @@ export function buildStuds(specs, parts) {
   return { studs, problems };
 }
 
+/** The studs of plates cast into concrete (conn-embed.js), beside the beams' in the same map, so every list, sheet and file has them. */
+export function embedStuds(parts, studs) { for (const p of parts) if (p.embed) studs.set(p.id, { spec: p.embed.spec, member: null, conn: p.conn, phase: p.phase || 1, side: p.embed.side, at: p.embed.at, off: 0, hits: {}, weight: studWeight(p.embed.spec) }); }
+
 /** Where a stud stands in the model: { foot, up (away from the flange) }. */
 export function studPoint(part, q, a) {
   return { foot: toWorld(part.frame, a.x, a.u, q.side * part.profile.depth / 2, part.voff || 0), up: part.frame.v.map((v) => v * q.side) };
@@ -258,7 +261,7 @@ export function studList(built, keep = () => true) {
 /** "24 studs Ø19 x 125 in 2 rows 100 apart, shop welded" */
 export function studNote(q) {
   const s = q.spec;
-  return t('studs.note' + (s.rows > 1 ? '.rows' : ''), { n: q.at.length, d: sizeText(s.d), length: lenText(s.length), rows: s.rows, gage: lenText(s.gage), where: t('studs.where.' + s.where) });
+  return t((q.conn ? 'embed.note.studs' : 'studs.note') + (s.rows > 1 ? '.rows' : ''), { n: q.at.length, d: sizeText(s.d), length: lenText(s.length), rows: s.rows, gage: lenText(s.gage), where: t('studs.where.' + s.where) });
 }
 /** A camber on a sheet or in a list: to the 0.1 mm the marks tell apart (marks.js), so two marks never read the same; to 1/16 in with the other lengths in feet and inches. */
 export const camberText = (c) => (dimStyle().units === 'ftin' ? lenText(c) : String(Math.round(c * 10) / 10));

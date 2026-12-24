@@ -53,12 +53,13 @@ A shear tab's weld must be at least five eighths of its plate, so that the plate
 | Splice | flange and web plates and their bolts, the beam's flange with holes; partial penetration welds of the flanges or of a tube; flanges welded through and the web between their access holes; the bolts and welds of end plates |
 | Gusset | bolts or the weld of a slotted tube, the brace's net section with shear lag, block shear, Whitmore's width, buckling, the weld to the support |
 | Bracing gusset | each brace's end by the way it is held (bolts, welds, a slotted tube, claw angles), the gusset ahead of it, the forces on the gusset's edges with the uniform force method or by statics, the welds and plates at those edges, and the beam and the column there |
-| Base plate | bearing on the concrete, bending of the plate and tension of the rods with Design Guide 1, in rows, on a circle or anywhere even about the column, the column's weld |
+| Base plate | bearing on the concrete, bending of the plate and tension of the rods with Design Guide 1, in rows, on a circle or anywhere even about the column, also with uplift and with rods between the flanges, the column's weld; [the concrete round the rods and how the shear goes down](topic:anchors-in-concrete) when you give the concrete |
+| [Embedded plate](topic:embedded-plates) | the shear tab or the weld, the plate between its studs, and the studs in the concrete when you give it |
 | Purlin cleat | its bolts and its weld |
 
 ## What is not checked
 
-- The concrete around the anchor rods (ACI 318), and how the shear reaches the foundation.
+- The concrete around the anchor rods and how the shear reaches the foundation, until you [say what the concrete is](topic:anchors-in-concrete).
 - What a gusset adds to the connection between the beam and the column. The panel shows those forces: add them to that connection's own load cases.
 - Two braces in one corner, a brace's force at a base plate, and a pull on a plate through a tube.
 - The bending of a splice's end plates that are pulled apart, and a round base plate.

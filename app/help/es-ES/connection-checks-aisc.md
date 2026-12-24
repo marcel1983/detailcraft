@@ -52,12 +52,13 @@ La soldadura de una cartela de cortante debe medir al menos cinco octavos de la 
 | Empalme | chapas de ala y de alma y sus tornillos, el ala de la viga con agujeros; soldaduras de penetración parcial de las alas o de un tubo; alas con penetración completa y el alma entre sus agujeros de acceso; los tornillos y soldaduras de chapas de testa |
 | Cartela | tornillos o la soldadura de un tubo ranurado, la sección neta de la diagonal con rezago de cortante, bloque de cortante, ancho de Whitmore, pandeo, la soldadura al apoyo |
 | Cartela de arriostramiento | el extremo de cada diagonal según cómo se sujeta (tornillos, soldaduras, un tubo ranurado, angulares de garra), la cartela delante de él, las fuerzas en los bordes de la cartela con el método de la fuerza uniforme o por estática, las soldaduras y chapas de esos bordes, y la viga y el pilar ahí |
-| Placa base | aplastamiento del hormigón, flexión de la placa y tracción de las barras de anclaje con Design Guide 1, en filas, en círculo o repartidas por igual alrededor del pilar, la soldadura del pilar |
+| Placa base | aplastamiento del hormigón, flexión de la placa y tracción de las barras de anclaje con Design Guide 1, en filas, en círculo o repartidas por igual alrededor del pilar, también con levantamiento y con barras entre las alas, la soldadura del pilar; [el hormigón alrededor de los anclajes y cómo baja el cortante](topic:anchors-in-concrete) cuando se da el hormigón |
+| [Placa embebida](topic:embedded-plates) | la chapa de cortante o la soldadura, la placa entre sus pernos, y los pernos conectadores en el hormigón cuando se da |
 | Chapa de correa | sus tornillos y su soldadura |
 
 ## Qué no se comprueba
 
-- El hormigón alrededor de las barras de anclaje (ACI 318), ni cómo llega el cortante a la cimentación.
+- El hormigón alrededor de las barras de anclaje y cómo llega el cortante a la cimentación, hasta que se [diga cómo es el hormigón](topic:anchors-in-concrete).
 - Lo que una cartela añade a la unión entre la viga y el pilar. El panel muestra esas fuerzas: súmelas en los casos de carga de esa unión.
 - Dos diagonales en una esquina, la fuerza de una diagonal en una placa base, y un tiro en una placa que atraviesa un tubo.
 - La flexión de las chapas de testa de un empalme que se separan al tirar, y una placa base redonda.

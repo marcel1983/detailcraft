@@ -57,7 +57,7 @@ import { layout as bendLayout } from './bend.js';   // a plate bent on a press b
 import { shapePart, sayShell } from './shell-part.js';   // a plate rolled, conical or twisted
 import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
 import { twoAngles, TWIN } from './double-angle.js';   // a double angle is two parts
-import { buildStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
+import { buildStuds, embedStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
 import { formShop } from './gen-shop.js';   // what the shop has to know of a form's pieces
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
@@ -355,7 +355,7 @@ export function build(state, opts = {}) {
     const madeP = {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
       profile, profileName: profile.name, material: p.material, frame: f, voff: 0, length: f.len, start: p.start, end: p.end,
-      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.washer ? { washer: true } : {}), ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
+      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.washer ? { washer: true } : {}), ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}), ...(p.embed ? { embed: p.embed } : {}),   // embed: the studs of a plate cast in; 0.14 MW.502: a clipped stiffener
       phase: drafts.get(p.phaseOf || p.attachTo)?.m.phase || 1,
     };
     finish(madeP);
@@ -485,7 +485,7 @@ export function build(state, opts = {}) {
   }
   // last, on the parts as they came out: the studs miss what is on the flange (or it is said)
   const st = buildStuds(state.members.filter((m) => m.studs && byId.has(m.id)).map((m) => [byId.get(m.id), m.studs]), parts);
-  problems.push(...st.problems);
+  problems.push(...st.problems); embedStuds(parts, st.studs);
   const footSeen = cache ? new Map() : null;
   const footings = state.footings.map((f) => {
     if (!cache) return { f, bars: footingBars(f), problems: footingProblems(f) };

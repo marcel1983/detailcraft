@@ -13,7 +13,8 @@
  */
 import { SIGNED_KEYS, maxStiffClip, stiffFull, findJoints } from './connections.js';
 import { usesSeismic } from './conn-seismic.js';
-import { newerFile, cleanSlots } from './conn-slots.js';
+import { cleanSlots } from './conn-slots.js';
+import { newerConn } from './sixteen.js';
 import { DEFAULTS_OF, kindHas, newParams, cleanFields, templateFields, needsConnVersion } from './conn-kinds.js';
 import './conn-all.js';
 import { getProfile } from './profiles.js';
@@ -57,7 +58,7 @@ export function withTemplate(list, tpl) {
 
 /** The file: { format, version, templates: [{ name, type, params, extra?, design? }] }. Version 2, 3 or 4 only when a build before it would lose something. */
 const listText = (list, version) => JSON.stringify({ format: TEMPLATE_FORMAT, version, templates: list.map(({ name, type, params, extra, design }) => ({ name, type, params, ...(extra ? { extra } : {}), ...(design ? { design } : {}) })) }, null, 1);
-export const templateFileText = (list) => listText(list, list.some(newerFile) ? 4 : list.some(usesSeismic) ? 3 : list.some(needsConnVersion) ? 2 : 1);
+export const templateFileText = (list) => listText(list, list.some(newerConn) ? 4 : list.some(usesSeismic) ? 3 : list.some(needsConnVersion) ? 2 : 1);
 /** Reads a file (untrusted): { list, dropped }; throws a plain Error when it is not a template file. */
 export function readTemplateFile(src, fail = (code) => new Error(code)) {
   let j;

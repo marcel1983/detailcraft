@@ -38,13 +38,13 @@ export function basePlate({ P, M, N, B, d, bf, tf = 0, hss, f, fc, A2, method })
     const Y = N - 2 * e, fp = P / (B * Y), a = strip(m, fp, Y), b = side(fp);
     return { ...out, small: true, Y, e, ecrit, fp, l: a >= b ? m : n, mpl: Math.max(a, b) };
   }
-  return large({ e, up: 0 });
+  return large({ e, up: null });
   function large({ e, up }) {
     if (!(f > 0)) return { ...out, e, ecrit, why: 'base-no-anchors' };
     // about the anchors: P (e + f) = q Y (f + N/2 − Y/2)
-    const need = up ? M - up * f : P * (e + f), g = f + N / 2, disc = g * g - 2 * need / q;
+    const need = up !== null ? M - up * f : P * (e + f), g = f + N / 2, disc = g * g - 2 * need / q;
     if (disc < 0) return { ...out, e, ecrit, why: 'base-size' };
-    const Y = g - Math.sqrt(disc), T = q * Y - (up ? -up : P), l = Math.max(0, x), comp = Math.max(strip(m, fmax, Y), side(fmax)), ten = T * l / B;
+    const Y = g - Math.sqrt(disc), T = q * Y - (up !== null ? -up : P), l = Math.max(0, x), comp = Math.max(strip(m, fmax, Y), side(fmax)), ten = T * l / B;
     return { ...out, small: false, Y, T, e, ecrit, fp: fmax, l: ten > comp ? l : Math.max(m, n), mpl: Math.max(comp, ten), x, tension: ten, compression: comp };
   }
 }

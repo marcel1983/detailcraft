@@ -21,7 +21,7 @@ export function mountConnTemplates(ctx) {
     const c = ST.model.connection(id);
     if (!c) return id;
     const part = (mid) => { const m = ST.model.member(mid); return m ? m.profile + ' ' + (ST.marks.partMark.get(mid) || '') : '?'; };
-    return isBeamEnd(c) ? part(c.beam) + ' / ' + part(c.column) : c.column ? part(c.column) : id;
+    return isBeamEnd(c) ? part(c.beam) + (c.column ? ' / ' + part(c.column) : '') : c.column ? part(c.column) : id;
   };
 
   function use(tpl, ids) {

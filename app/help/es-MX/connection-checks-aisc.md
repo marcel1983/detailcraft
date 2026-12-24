@@ -52,12 +52,13 @@ La soldadura de una placa de cortante debe medir al menos cinco octavos de la pl
 | Empalme | placas de patín y de alma y sus pernos, el patín de la viga con agujeros; soldaduras de penetración parcial de los patines o de un tubo; patines con penetración completa y el alma entre sus agujeros de acceso; los pernos y soldaduras de placas de extremo |
 | Placa de unión | pernos o la soldadura de un tubo ranurado, la sección neta del arriostramiento con rezago de cortante, bloque de cortante, ancho de Whitmore, pandeo, la soldadura al apoyo |
 | Placa de unión de contravientos | el extremo de cada contraviento según cómo se sujeta (pernos, soldaduras, un tubo ranurado, ángulos de garra), la placa delante de él, las fuerzas en los bordes de la placa con el método de la fuerza uniforme o por estática, las soldaduras y placas de esos bordes, y la viga y la columna ahí |
-| Placa base | aplastamiento del concreto, flexión de la placa y tracción de las anclas con Design Guide 1, en filas, en círculo o repartidas por igual alrededor de la columna, la soldadura de la columna |
+| Placa base | aplastamiento del concreto, flexión de la placa y tracción de las anclas con Design Guide 1, en filas, en círculo o repartidas por igual alrededor de la columna, también con levantamiento y con anclas entre los patines, la soldadura de la columna; [el concreto alrededor de las anclas y cómo baja el cortante](topic:anchors-in-concrete) cuando usted da el concreto |
+| [Placa embebida](topic:embedded-plates) | la placa de cortante o la soldadura, la placa entre sus pernos, y los pernos de cabeza en el concreto cuando usted lo da |
 | Placa de larguero | sus pernos y su soldadura |
 
 ## Qué no se revisa
 
-- El concreto alrededor de las anclas (ACI 318), ni cómo llega el cortante al cimiento.
+- El concreto alrededor de las anclas y cómo llega el cortante al cimiento, hasta que usted [diga cómo es el concreto](topic:anchors-in-concrete).
 - Lo que una placa de unión añade a la conexión entre la viga y la columna. El panel muestra esas fuerzas: súmelas en los casos de carga de esa conexión.
 - Dos contravientos en una esquina, la fuerza de un contraviento en una placa base, y un tiro en una placa que cruza un tubo.
 - La flexión de las placas de extremo de un empalme que se separan al tirar, y una placa base redonda.

@@ -18,7 +18,7 @@
  *   turnedAngles(c, now, before, after, go)  → the angles to change after a mirror or a turn, or null
  *   tightOf(c) → 0 … 3; slipCritical(c)
  *   slotSettings(c) → text     what it has of them, to tell two joints apart
- *   usesSlots(c), cleanSlots(type, params); newerFile(c)     a model with any of these settings (and those of NEWER) is written as file version 16 (model.js VERSION_SLOTS)
+ *   usesSlots(c), cleanSlots(type, params); newerFile(c)     a model with any of these settings (and those of NEWER) is written as file version 16 (sixteen.js)
  */
 import { add, sub, mul, dot, cross, norm, len } from './geom.js';
 import { extendKind, allParams, mainOf } from './conn-kinds.js';

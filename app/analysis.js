@@ -31,6 +31,7 @@
  *   - supports at the foot of every column that nothing continues below and that does not stand on a beam (one that is carried further
  *     on by something lower, or has a support of its own): `bases` fixed = all six held, pinned = the
  *     three translations and the twist about the column (a base plate's rods resist that) held;
+ *   - a beam end on a plate cast into concrete (conn-embed.js) is a support too, all six held; pinned with its shear tab, rigid when the member is welded on;
  *   - end releases: a beam end with a shear tab is pinned (both bending moments free), with an end plate rigid; a beam
  *     end with no connection follows `beamEnds`; braces follow `braces` at both ends; `ends` overrides any of them.
  *
@@ -149,7 +150,7 @@ export function frameOf(state, analysis) {
   for (const c of state.connections || []) {
     if (!holdsEnd(c)) continue;
     const k = c.beam + ':' + c.end;
-    endKind.set(k, kindHas(c, 'analysis')); counts.joints.set(c.type, (counts.joints.get(c.type) || 0) + 1);
+    endKind.set(k, c.type === 'embed' && c.params?.emJoin === 1 ? 'rigid' : kindHas(c, 'analysis')); counts.joints.set(c.type, (counts.joints.get(c.type) || 0) + 1);
   }
   for (const c of state.connections || []) if (!isBeamEnd(c) && kindHas(c, 'analysis') === 'rigid') for (const [id, end] of endsOf(c)) endKind.set(id + ':' + end, 'rigid');   // plates on the flanges, beside the web's own connection
   for (const { m } of drawn) for (const end of ['start', 'end']) {
@@ -264,6 +265,9 @@ export function frameOf(state, analysis) {
     supports.set(n.id, baseFix); nBases++;
     if (level.has(n.id) && !stands) nShared++;
   }
+  // a beam held by a plate cast into concrete: the concrete holds that end in place, and only a weld to it holds it from turning (endKind)
+  let nCast = 0;
+  for (const c of state.connections || []) if (c.type === 'embed') { const q = drawn.find((d) => d.m.id === c.beam), n = q && nodes.find((x) => dist(x.p, q.m[c.end]) <= MERGE_TOL); if (n && !supports.has(n.id)) { supports.set(n.id, [true, true, true, true, true, true]); nCast++; } }
   let nOwn = 0;
   for (const [i, s] of A.supports.entries()) {
     const n = nodes.find((x) => dist(x.p, s.at) <= MERGE_TOL);
@@ -338,6 +342,7 @@ export function frameOf(state, analysis) {
   if (counts.free) notes.push({ key: A.beamEnds === 'pinned' ? 'frame.note.free-pinned' : 'frame.note.free-rigid', n: counts.free });
   if (counts.brace) notes.push({ key: A.braces === 'pinned' ? 'frame.note.braces-pinned' : 'frame.note.braces-rigid', n: counts.brace / 2 });
   if (counts.own) notes.push({ key: 'frame.note.own-ends', n: counts.own });
+  if (nCast) notes.push({ key: 'frame.note.cast', n: nCast });
   if (nOwn) notes.push({ key: 'frame.note.own-supports', n: nOwn });
   if (nShared) notes.push({ key: 'frame.note.bases-shared', n: nShared });
   if (bent.size) notes.push({ key: 'frame.note.curved', n: bent.size });

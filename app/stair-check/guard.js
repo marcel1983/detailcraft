@@ -15,6 +15,7 @@ import { boltStress } from '../aisc/materials.js';
 import * as B from '../aisc/bolts.js';
 import * as X from './section.js';
 import { flatBar } from './plates.js';
+import { anchorsOf, concrete } from './concrete.js';
 import { endSegs } from './joints.js';
 import { hostOf } from '../steelstair/rail-stiff.js';
 
@@ -82,7 +83,9 @@ export function checkGuards(cx) {
         const e = Math.max(1.5 * d, 20), lever = (base ? bo.b : bo.h) - 2 * e, T = M / (2 * lever * (base ? 0.9 : 1)) + (side ? F / 4 : 0), bs = boltStress(base ? set.anchor : 'A325', { d, thread: 'N' });
         if (!bs.ok) Q.open('bolt', 'postFoot', 'J3-1', 'bolt', { d }); else { const st = { ...bs, fnv: bs.fnvN }; Q.add(base ? 'anchor' : 'bolt', 'postFoot', B.boltTension({ d, stress: st }), T); if (base) Q.add('anchor', 'shear', B.boltShear({ d, stress: st }), F / 4); }
         const arm = base ? Math.max(0, bo.b / 2 - e - o.H / 2) : Math.max(0, bo.w / 2 - e - o.B / 2); Q.add('bend', 'postPlate', flatBar(base ? Bw : bo.h / 2, pp.t, mp.fy), base ? 2 * T * arm : T * arm, { unit: 'Nmm', vars: { fix: base ? 'rail.base.t' : 'rail.plate.t' } });
-        if (base) { Q.open('anchor', 'concrete', 'ACI 318 17', 'breakout'); return; }
+        if (base) {   // two anchors hold the moment, whichever way the railing is pushed; all four take the shear
+          const at = anchorsOf(G, pl, 4); if (at) at.plate = [bo.b, bo.b]; const hi = at && Math.max(...at.pts.map((q) => q[1])); concrete(Q, cx, { at, rail: true, N: at ? at.pts.map((q) => (hi - q[1] < 1 ? T : 0)) : [], V: [0, F], both: true }); return;
+        }
       }
       const top = (rec.rail?.fix || 'top') === 'top', under = top && own && w === own ? hostOf(G, key) || { key: own.between.find((k) => k !== key), over: 0 } : null, host = under ? parts.get(under.key) : null, ph = host && profileOf(host.profileName), mh = ph && steelOf(ph, host.material), H = mh && X.sectionFor(ph, mh);
       const sf = G.railing.stiff?.[key], ps = sf?.key && parts.get(sf.key), ms = ps && steelOf(profileOf(ps.profileName), ps.material);

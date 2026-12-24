@@ -42,6 +42,7 @@
  * An attached plate wholly behind the main part's web or top flange is drawn dashed; other outlines overlap. Bolts are not drawn: they are listed,
  * and their holes drawn.
  */
+import { embedSheets } from './embed-sheet.js';
 import { textWidth } from './pdf.js';
 import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX, frame } from './geom.js';
 import { getProfile, holeSpot, edgeLines } from './profiles.js';
@@ -72,6 +73,7 @@ import { t, locale } from './i18n.js';
 import { weldPending } from './connections.js';
 import { kindHas, allParams } from './conn-kinds.js';
 import { rodPlaces, plateSize, fourRods, footOf } from './conn-base.js';
+import { planWords as anchorWords } from './anchor/plan.js';
 import { footGroup } from './own-foot.js';
 import { pocketCorners } from './base-footing.js';
 import { fieldTypes } from './field-details.js';
@@ -1700,7 +1702,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
   // web (front) or top flange (top) is drawn dashed where the main part covers it
   const k0 = p.kind;
   const webFar = k0 === 'I' || k0 === 'T' || k0 === 'Z' ? p.tw / 2 : k0 === 'C' || k0 === 'LC' ? -p.width / 2 + p.tw : k0 === 'RHS' || k0 === 'CHS' ? -p.width / 2 + p.t : k0 === 'L' ? -p.width / 2 + p.t : null;
-  const flangeUnder = ['I', 'C', 'T', 'LC', 'Z'].includes(k0) ? p.depth / 2 - p.tf : k0 === 'RHS' || k0 === 'CHS' ? p.depth / 2 - p.t : null;
+  const flangeUnder = main.embed ? -p.depth / 2 : ['I', 'C', 'T', 'LC', 'Z'].includes(k0) ? p.depth / 2 - p.tf : k0 === 'RHS' || k0 === 'CHS' ? p.depth / 2 - p.t : null;
   const frontOcc = webFar === null ? [] : [out.map(([x, v]) => [X(x), Yf(v)])];
   const behindWeb = (b) => webFar !== null && Math.min(...b.pts.map((q) => q[1])) >= webFar - 0.01;
   const places = [];   // where the plates' marks go: { x, y, marks, ids }
@@ -2155,6 +2157,7 @@ function flangeMark(S, g, r, w, v, turn = false) {
   const beam = g.parts.find((p) => w.between.includes(p.id) && p.type === 'beam'), plate = g.plates.find((p) => w.between.includes(p.id)); if (!beam) return;
   let at;
   if (w.zone) { const f = beam.frame, d = beam.profile.d / 2, up = w.zone * Math.sign(f.v[2] || 1), x = len(sub(beam.start, g.o)) < len(sub(beam.end, g.o)) ? 'start' : 'end', q = w.open && dot(w.open, f.v) * up < 0 ? d - beam.profile.tf : d; at = toWorld(f, endX(beam, x, 0, up * q), 0, up * q, beam.voff || 0); }
+  else if (g.as === 'embed') { const x = len(sub(beam.start, g.o)) < len(sub(beam.end, g.o)) ? 'start' : 'end', d = beam.profile.d / 2; at = toWorld(beam.frame, endX(beam, x, 0, d), 0, d, beam.voff || 0); }   // all round the member: where its upper flange meets the plate
   else if (plate) { const far = worldCorners(plate).map((c) => [c, dot(sub(c, g.o), v.R) * Math.sign(dot(sub(mul(add(beam.start, beam.end), 0.5), g.o), v.R))]).sort((a, b) => b[1] - a[1] || b[0][2] - a[0][2]); at = far[0][0]; } else return;
   const q = r.loc(at), tip = [r.X(q[0]), r.Y(q[1])], low = q[1] < (v.win[2] + v.win[3]) / 2, dir = w.zone ? 1 : q[0] < 0 ? -1 : 1;
   S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, groove: !!w.groove?.angle, turn, dir, reach: 7, below: low }));
@@ -2199,7 +2202,7 @@ export function fieldSheets(state, built, marks) {
       for (const [q, n] of bolts) { const [d, length, grade, tight] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+length), grade }) + (+tight ? '  ' + tightWord(+tight) : '')); }
       const holes = slotWords(g.conn, built, marks, sizeText); notes.push(...holes);
       notes.push(...fieldZoneNote(g));
-      const flanges = g.as === 'moment' || g.as === 'beamplate';   // the site welds of flanges say what they are and where
+      const flanges = g.as === 'moment' || g.as === 'beamplate' || g.as === 'embed';   // the site welds of flanges say what they are and where
       if (flanges) for (const s of new Set(g.fieldWelds.filter((w) => !w.hand).map((w) => t('sheet.field.site', { weld: weldWords(w, marks) })))) notes.push(s);
       else if (!isLarge(g)) for (const size of new Set(g.fieldWelds.filter((w) => !w.hand && !w.tip).map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size: wsz(size) }));
       for (const s of new Set(g.fieldWelds.filter((w) => w.hand).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
@@ -2331,7 +2334,7 @@ export function anchorSheet(state, built, marks, i) {
     const rods = built.bolts.filter((b) => b.conn === c.id && b.kind === 'ANCHORBOLT');
     if (!plate || !col || !rods.length) continue;
     const p = c.params, all = allParams(c), S0 = plateSize(all), pit = built.footings.flatMap((f) => f.pockets || []).find((Q) => Q.conn === c.id), pocket = pit ? all.lugPocket : 0;
-    groups.push({ c, plate, col, rods, all, S: S0, at: rodPlaces(c), more: !fourRods(c) || S0.round || !!c.extra?.holes || pocket > 0 || all.level > 0 || all.washerWeld > 0, pit, lug: all.lugD > 0 ? [all.lugW + 2 * pocket, all.lugT + 2 * pocket, all.lugTurn, pocket ? pit.top - pit.bottom : 0] : [], p, top: Math.max(...rods.map((r) => r.head[2])) - p.projection });
+    groups.push({ c, plate, col, rods, all, S: S0, at: rodPlaces(c), more: !fourRods(c) || S0.round || !!c.extra?.holes || pocket > 0 || all.level > 0 || all.washerWeld > 0 || !!c.design?.anc, pit, said: anchorWords(state, c, col.voff, t, lenText), lug: all.lugD > 0 ? [all.lugW + 2 * pocket, all.lugT + 2 * pocket, all.lugTurn, pocket ? pit.top - pit.bottom : 0] : [], p, top: Math.max(...rods.map((r) => r.head[2])) - p.projection });
   }
   for (const c of state.connections) { const g = footGroup(state, built, c); if (g) groups.push(g); }   // made with a connection of the user's
   if (!groups.length) return null;
@@ -2339,14 +2342,14 @@ export function anchorSheet(state, built, marks, i) {
   const rodKey = (g) => [g.p.rodD, g.rods[0].length, g.p.projection, g.p.embed, g.p.grade].join('|');
   // rods where they are: other than two and two at sx, sy, or on a plate with more to it, by their own places
   const evenly = (v) => (state.moreGrids ? Math.round(v * 1000) / 1000 : v);   // on a turned line two equal plates can differ in the last digits
-  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.map((v) => Math.round(v * 10) / 10).join(), [g.all.rodPattern === 3 ? [g.all.rodCircle, g.all.rodTurn] : 0, g.all.level, g.all.level === 2 ? g.all.levelT : 0, g.all.washerWeld].join()] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, evenly(g.plate.length), g.rods.length, g.p.hole]).join('|');
+  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.map((v) => Math.round(v * 10) / 10).join(), [g.all.rodPattern === 3 ? [g.all.rodCircle, g.all.rodTurn] : 0, g.all.level, g.all.level === 2 ? g.all.levelT : 0, g.all.washerWeld].join(), ...(g.said?.length ? [g.said.join('|')] : [])] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, evenly(g.plate.length), g.rods.length, g.p.hole]).join('|');
   /** What a pattern's figure does not say by itself, a line each. */
   const wordsOf = (g) => {
     const a = g.all, held = built.bolts.some((b) => b.conn === g.c.id && b.level > 0), set = built.byId.get(g.c.id + '.set'), weld = built.welds.find((w) => w.conn === g.c.id && w.whereKey === 'base.weld.washer'), holes = g.c.extra?.holes;
     return [...(a.rodPattern === 3 ? [t('base.sheet.circle', { n: g.rods.length, d: lenText(a.rodCircle), a: fmt1(a.rodTurn) })] : []),
       ...(holes ? [t('base.sheet.holes', { n: holes.length, d: [...new Set(holes.map((h) => lenText(h.d)))].join(', ') })] : []),
       ...(g.pit ? [t('base.sheet.pocket', { w: lenText(g.lug[0]), t: lenText(g.lug[1]), d: lenText(g.lug[3]) })] : g.lug.length && g.more ? [t('base.sheet.lug', { w: lenText(g.lug[0]), t: lenText(g.lug[1]), d: lenText(a.lugD) })] : []),
-      ...(held ? [t('base.sheet.level')] : []), ...(set ? [t('base.sheet.set', { mark: marks.partMark.get(set.id) || '', size: plateText(set.profileName) + ' x ' + lenText(set.length) })] : []), ...(weld ? [t('base.sheet.washer-weld', { size: wsz(weld.size) })] : [])];
+      ...(held ? [t('base.sheet.level')] : []), ...(set ? [t('base.sheet.set', { mark: marks.partMark.get(set.id) || '', size: plateText(set.profileName) + ' x ' + lenText(set.length) })] : []), ...(weld ? [t('base.sheet.washer-weld', { size: wsz(weld.size) })] : []), ...(g.said || [])];
   };
   /** Which way x of a pattern with its own places points on the plan, where it is not to the right. */
   const turnedTo = (g) => { const v = footOf(state, g.c).v, a = Math.round((Math.atan2(v[1], v[0]) * 180 / Math.PI + 360) * 10) / 10 % 360; return g.more && a ? '  ' + t('base.sheet.x-at', { a: String(a) }) : ''; };
@@ -2756,6 +2759,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   ];
   raw.push(...views(''));
   raw.push(...make('anchor', { kind: 'anchor' }, () => anchorSheet(state, built, marks, raw.length)));
+  raw.push(...make('embeds', { kind: 'anchor' }, () => embedSheets(KIT, state, built, marks, raw.length)));
   raw.push(...make('field:1', { kind: 'field' }, () => fieldSheets(state, built, marks)));   // all the pages as the first one: how many there are depends on it
   const nGa = raw.length;
   if (approval) raw.push(...views('approval:', { approval: true }).map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) })));

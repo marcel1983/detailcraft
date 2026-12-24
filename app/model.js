@@ -159,7 +159,8 @@ import { readVersions } from './ver-rec.js';   // versions kept with a name
 import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
 import { cleanCopyOf } from './central-rights.js';   // a copy taken from the shop's server
 import { usesSeismic } from './conn-seismic.js';
-import { newerFile, cleanSlots } from './conn-slots.js';
+import { cleanSlots } from './conn-slots.js';
+import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 
 export const FORMAT = 'detailcraft';
@@ -176,8 +177,8 @@ export const VERSION_JOB = 12;         // written only when the model has someth
 export const VERSION_SCOPE = 13;       // written only when the model has something of these: a setting of the prequalified moment connections or a radius cut (conn-seismic.js usesSeismic), plates laid on sheets (pnest-rec.js), a point cloud beside it or a clash rule about one (pc-rec.js), or a rolled, conical or twisted plate or a form that makes them (shell.js). An older build would lose them. It says it cannot read the file
 export const VERSION_CURVED = 14;      // written only when a member is rolled to several runs or to a helix (curve-shape.js), the project says how rolled pieces are drawn (roll-set.js), or something is said for the check of rolled members (curve-check/settings.js): an older build would draw it straight or lose that, so it says it cannot read the file
 export const VERSION_STAIR = 15;       // written only when a stair has turns, landings and storeys (steelstair/stair-rec.js, gen: 2): an older build would leave it out. It says it cannot read the file
-export const VERSION_SLOTS = 16;       // written only when a connection or a template has oversize or slotted holes, or says how its bolts are tightened (conn-slots.js newerFile), or is one of the newer end plates and splices: an older build would drill standard holes. It says it cannot read the file
-export const VERSION_LAST = VERSION_SLOTS;   // the newest this build reads
+export const VERSION_JOINTS = 16;      // written only when a model has something newer than the stairs above (sixteen.js): slotted holes and bolt tightening, newer end plates and splices, concrete round anchors or an embedded plate, welded miters, flanges on a tube, turned haunches, cuts of any shape. An older build would lose it or make another piece. It says it cannot read the file
+export const VERSION_LAST = VERSION_JOINTS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -458,7 +459,7 @@ export class Model {
     if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll) || this.state.welds?.some((w) => w.groove?.vee)) out.version = VERSION_SCOPE;
     if (this.state.members.some((m) => m.curve?.kind) || usesRollSet(this.state) || out.analysis?.curved) out.version = VERSION_CURVED;
     if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;
-    if (this.state.connections.some(newerFile) || this.state.connTemplates?.some(newerFile)) out.version = VERSION_SLOTS;   // the highest last
+    if (usesSixteen(this.state)) out.version = VERSION_JOINTS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

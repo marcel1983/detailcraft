@@ -4,6 +4,7 @@
  * the origin at its start in the middle of the section. No DOM. Millimeters.
  *
  *   partSolid(part) → { S, facets, notes: ['rolled' | 'edge' | 'bevel' | 'camber' | 'formed'] }      sectionLoops(profile) → loops [u, v, bulge], arcs as arcs
+ *   studSolid(spec, head) → the same      a headed stud, its foot at 0
  *   boltSolid(b, detail) → { S, facets }   along z: the head's underside at 0, the grip below it
  *   closed(made) → { brep, flat }    the true faces (step-brep.js); flat: only flat ones could be made. Throws when it is not a solid
  *   partBrep(part) → the two in one, with the notes
@@ -274,6 +275,9 @@ export function boltSolid(b, { head, nut, across, length, nutAt }) {
   if (nut > 0) f = unite(f, hex(nutAt - nut, nutAt, across));
   return { S, facets: f };
 }
+
+/** A headed stud, its foot at z = 0 and its head up. */
+export function studSolid({ d, length }, { D, T }) { const S = new Surfaces(); return { S, facets: unite(prism(S, [circle(0, 0, d / 2)], F0, 0, length - T / 2), prism(S, [circle(0, 0, D / 2)], F0, length - T, length)) }; }
 
 export function closed({ S, facets }) {
   try { return { brep: brep(S, facets), flat: false }; } catch (e) {

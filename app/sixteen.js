@@ -1,0 +1,13 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * sixteen.js — does a model hold something that a build before file version 16 does not know? One place for all of it. No DOM.
+ *
+ *   newerConn(c) → boolean         a connection or a template: slotted holes, bolt tightening, the newer end plates and splices (conn-slots.js), what is said of the
+ *                                  concrete round its anchors, an embedded plate (anchor/uses.js)
+ *   usesSixteen(state) → boolean   those of a model, and its stairs: model.js writes version 16 only then, so that every other model saves the same file as before
+ */
+import { newerFile } from './conn-slots.js';
+import { usesAnchors, castConn } from './anchor/uses.js';
+
+export const newerConn = (c) => newerFile(c) || castConn(c);
+export const usesSixteen = (s) => (s.connections || []).some(newerConn) || (s.connTemplates || []).some(newerConn) || usesAnchors(s);
