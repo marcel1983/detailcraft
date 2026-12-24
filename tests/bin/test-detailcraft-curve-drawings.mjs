@@ -168,6 +168,13 @@ console.log('what the project says of them');
   const evil = Md.readModel(JSON.stringify({ ...file, sheetSetup: { rollNote: '<img src=x onerror=1>'.repeat(5000), dims: { offsets: 1e9, curves: {} } } })); ok((evil.state.sheetSetup?.rollNote || '').length <= 200 && !Rs.usesRollSet({ sheetSetup: { dims: evil.state.sheetSetup?.dims } }), 'a file cannot bring in more than 200 letters or a count that is not one');
 }
 
+{
+  // two people in one session: one writes the tolerance, the other asks for seven points; both stay, on every side
+  const L = await load('live.js'), m = model((tx) => arc(tx, 'W12x26', 400, 'strong')).m, base = JSON.parse(m.toJSON()), st = () => Md.readModel(base).state, one = st(), two = st(), mine = (s, x) => Ss.cleanSetup({ ...s.sheetSetup, ...x });
+  const a1 = { ...one, sheetSetup: mine(one, { rollNote: 'Within 6 mm of the curve' }) }, b1 = { ...two, sheetSetup: mine(two, { dims: { offsets: 7 } }) }, A = L.stepsBetween(one, a1), B = L.stepsBetween(two, b1); ok(A.length && B.length, 'the steps of each');
+  const x = structuredClone(a1), y = structuredClone(b1); L.putSteps(x, structuredClone(B)); L.putSteps(y, structuredClone(A)); eq(Ss.cleanSetup(x.sheetSetup), Ss.cleanSetup(y.sheetSetup), 'live: both sides the same'); ok(x.sheetSetup.rollNote && x.sheetSetup.dims.offsets === 7, 'live: neither is lost');
+}
+
 console.log('a set that was issued; the files');
 {
   const plain = model((tx) => { tx.addMember({ type: 'beam', profile: 'W12x26', position: 'middle', start: [0, 0, 4000], end: [6000, 0, 4000] }); }).m; ok(!setOf(plain).some((s) => s.id.endsWith(':r1') || s.items.some((i) => /^rolled/.test(i.vw || ''))), 'a model without one has none of this');

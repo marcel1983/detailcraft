@@ -7652,7 +7652,7 @@
   "drule.ask.more": "and {n} more",
   "drule.ask.only": "“Only sheets not issued” leaves the issued ones as they are: each keeps the settings it has now as its own.",
   "drule.ask.only.lost": "Dimensions left out then: {n}.",
-  "drule.ask.stay": "Except in one thing: the title block, the table of places and the shop splices belong to the whole set, so {n} of these sheets still change.",
+  "drule.ask.stay": "Except in one thing: the title block, the table of places, the shop splices and the rolling tolerance belong to the whole set, so {n} of these sheets still change.",
   "drule.ask.back": "Go back",
   "drule.ask.all": "Change all sheets",
   "drule.ask.unissued": "Only sheets not issued",
