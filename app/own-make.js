@@ -48,6 +48,7 @@ function steel(c, own, J, S, ctx) {
     if (back[r] >= P.frame.len - 1) stop('no-room', 'ends.' + r, { have: P.frame.len - back[r] });
   }
   for (const [r, P] of Object.entries(J.roles)) {
+    if (P.m.shell) stop('formed', 'ends.' + r);   // shell.js: no straight member to put a connection on
     const m = J.mains[r], b = back[r] || 0, start = m?.end === 'start' ? b : 0;
     bodies.set(r, { id: idOf[r], profile: P.profile, frame: { ...P.frame, o: add(P.frame.o, mul(P.frame.x, start)) }, voff: P.voff, length: P.frame.len - b, ...(P.m.outline ? { outline: P.m.outline } : {}), ...(P.m.curve ? { curve: P.m.curve } : {}), ...(P.m.bends ? { bends: { list: P.m.bends } } : {}) });
   }

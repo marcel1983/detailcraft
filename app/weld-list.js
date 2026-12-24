@@ -23,6 +23,7 @@ import { weldMetal } from './fasteners.js';
 import { handTip, weldName } from './hand-welds.js';
 import { t } from './i18n.js';
 import { dimStyle, withUnits, lenText, headText, weightText, weightUnit } from './dim-style.js';
+import { shellCenter } from './shell-part.js';
 
 export const CLASSES = ['EXC1', 'EXC2', 'EXC3', 'EXC4'];
 export const MAX_SPOTS = 20000;
@@ -89,6 +90,7 @@ export function effective(state, ref) {
 const BY_NUMBER = new Intl.Collator('en', { numeric: true });   // one for all: a model may hold thousands of welds
 /** The middle of a part: of a shaped plate its centroid, else halfway along it at the middle of its section. */
 export function partMiddle(p) {
+  if (p.shell) return shellCenter(p);
   if (p.outline) { const c = centroid(p.outline); return toWorld(p.frame, c[0], c[1], 0, p.voff); }
   if (p.curve) return rolledPoint(p, p.length / 2, 0, 0);
   if (p.bends) { const [v, x] = formed(p.bends, 0, p.length / 2); return toWorld(p.frame, x, 0, v, p.voff); }

@@ -49,7 +49,7 @@ const HOLES_OF = { RHS: { 'web-1': 'shopdwg.holes.wall-near', web1: 'shopdwg.hol
 export const smallKind = (part) => (part.profile.kind === 'PL' ? 'plate' : part.profile.kind === 'L' ? 'angle' : 'other');
 const corners = (o) => [o.pts, ...(o.inner || [])].reduce((n, l) => n + l.length, 0);
 export function special(part) {
-  if (part.bends) return 'bent';
+  if (part.bends || part.shell) return 'bent';
   if (part.curve || part.rolled) return 'rolled';
   if (part.camber) return 'camber';
   if (part.endCuts?.start?.saddle || part.endCuts?.end?.saddle) return 'saddle';

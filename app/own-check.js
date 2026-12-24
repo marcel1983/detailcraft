@@ -27,7 +27,7 @@ function boxesOf(B, S) {
 }
 export function bodySolids(bodies) {
   const out = new Map(), parts = [...bodies].map(([key, B]) => ({ ...B, key, voff: B.voff || 0, cuts: B.cuts || [] }));
-  solids({ footings: [] }, { parts }).forEach((S, i) => out.set(parts[i].key, { S, boxes: parts[i].curve || parts[i].bends ? [S.box] : boxesOf(parts[i], S) }));
+  solids({ footings: [] }, { parts }).forEach((S, i) => out.set(parts[i].key, { S, boxes: parts[i].curve || parts[i].bends || parts[i].shell ? [S.box] : boxesOf(parts[i], S) }));
   return out;
 }
 

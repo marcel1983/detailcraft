@@ -63,7 +63,7 @@ function sides(profile) {
 }
 const apart = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], k = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2))); return Math.hypot(a[0] + d[0] * k - p[0], a[1] + d[1] * k - p[1]); };
 export function facePlane(part, p) {
-  if (part.curve || part.bends) return { why: 'bent' };
+  if (part.curve || part.bends || part.shell) return { why: 'bent' };
   const f = part.frame, q = toLocal(f, p, part.voff || 0), uv = [q.u, q.v], out = (n) => add(mul(f.u, n[0]), mul(f.v, n[1]));
   let best = null;
   const offer = (d, n, on) => { if (!best || d < best.d - 0.01) best = { d, n, on }; };

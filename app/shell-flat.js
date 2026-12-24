@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: Apache-2.0 */
+import { t } from './i18n.js';
 /**
  * shell-flat.js — what it takes to lay out the flat pattern of a formed plate (shell.js) by hand. No DOM. Millimeters, measured from the lower left corner of the
  * pattern's box, the outside of the plate up.
@@ -7,6 +8,7 @@
  *               deg: at which angle round the axis; at: how far along the middle of the pattern
  *        fan    of a part of a right cone not cut by a plane: where its arcs have their center, their radii, the angle between its seams and the two chords
  *   flatPoint(V, [x, y]) → from the lower left corner
+ *   formedWords(part, key) → what a cutting file says of it, short lines in capitals: the outside, the radius or the turn, its bevels, and that an approximate pattern is one
  */
 const lerp = (a, b, k) => a + (b - a) * k, dist = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
 export const flatPoint = (V, p) => [p[0], p[1] + V.w / 2];
@@ -36,4 +38,10 @@ function fanOf(V) {
   const [p0, p1] = [V.flat(0, 0), V.flat(0, 1)], [q0, q1] = [V.flat(V.n, 0), V.flat(V.n, 1)], d = [p1[0] - p0[0], p1[1] - p0[1]], e = [q1[0] - q0[0], q1[1] - q0[1]], den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-9) return null;
   const k = ((q0[0] - p0[0]) * e[1] - (q0[1] - p0[1]) * e[0]) / den, c = [p0[0] + d[0] * k, p0[1] + d[1] * k], w = Math.atan2(den, d[0] * e[0] + d[1] * e[1]) * 180 / Math.PI, { s0, s1 } = V.edges, whole = V.lens.a / dist(c, p0) * 180 / Math.PI;
   return { apex: [c[0], c[1] + V.w / 2], R0: dist(c, p0), R1: dist(c, p1), angle: Math.abs(Math.abs(w) - whole) < 1 ? Math.abs(w) : whole, c0: dist(V.flat(s0.sA, 0), V.flat(s1.sA, 0)), c1: dist(V.flat(s0.sB, 1), V.flat(s1.sB, 1)) };
+}
+
+export function formedWords(part, key) {
+  const V = part.shell, b = [['seam', V.rec.bev], ['start', V.rec.bev0], ['end', V.rec.bev1]].filter(([, q]) => q), same = new Map(), r = (v) => String(Math.round(v * 10) / 10);
+  for (const [k, q] of b) { const id = JSON.stringify(q); if (!same.has(id)) same.set(id, { q, at: [] }); same.get(id).at.push(t('shell.nc.' + k)); }
+  return [t(key + (V.rec.kind === 'cone' || V.flatWays ? '.roll' : '.twist'), { r: V.roll?.R ? r(V.roll.R) : '-' }), ...[...same.values()].map(({ q, at }) => t('shell.nc.bevel', { a: r(q.a), f: r(q.face), at: at.join('+'), side: t('shell.nc.' + q.side) })), ...(V.err === null ? [t('shell.nc.approx', { e: String(Math.round(V.strain.max * 1e4) / 100), m: r(V.strain.mm) })] : [])];
 }

@@ -22,7 +22,7 @@ export function outItems(built, marks, { ids = null, sheets = true } = {}) {
     if (ids && !ids.has(p.id)) continue;
     const f = p.frame, flat = p.profile.kind === 'PL', mark = marks.partMark.get(p.id) || p.name || p.id;
     if (p.curve) { left.rolled.push(mark); continue; }
-    if (p.bends) { left.bent.push(mark); continue; }
+    if (p.bends || p.shell) { left.bent.push(mark); continue; }
     if (flat && !sheets && p.conn) { left.sheets.push(mark); continue; }
     if ((p.cuts || []).some((c) => c.kind === 'access')) left.access.push(mark);
     if ((p.cuts || []).some((c) => c.kind !== 'access') || p.endCuts?.start || p.endCuts?.end) left.cuts.push(mark);

@@ -19,7 +19,7 @@ import { frame, dot } from './geom.js';
 
 export const SHELL_SHAPES = ['cylinder', 'cone', 'ecc', 'rect', 'twist', 'helix', 'ramp', 'warp'], SHELL_SIDES = ['in', 'out', 'mid'], SHELL_ONE = ['one', 'courses', 'plates'];
 export const SHELL_DEFAULTS = Object.freeze({
-  kind: 'shell', origin: [0, 0, 0], angle: 0, shape: 'cone', t: 10, material: 'A36', side: 'in', d0: 1200, d1: 800, a: 1200, b: 900, rc: 50, h: 1000, ex: 200, ey: 0, w: 300, w1: 300, turn: 90, R: 1200, lie: 'x',
+  kind: 'shell', origin: [0, 0, 0], angle: 0, shape: 'cone', t: 10, material: 'A36', side: 'in', d0: 1200, d1: 800, a: 1200, b: 900, rc: 50, h: 1000, ex: 200, ey: 0, w: 300, w1: 300, turn: 45, R: 1200, lie: 'x',
   sl: 6000, sw: 2400, courses: 0, plates: 0, seam: 0, stag: true, joint: 'cjp', gap: 2, bev: 30, face: 2, bside: 'out', one: 'one', k: 0.5, c0: 0, c0d: 0, c1: 0, c1d: 0, noz: '', nw: 6, nmat: 'A53 Gr B', lim: LIMIT,
 });
 const D = SHELL_DEFAULTS, RAD = Math.PI / 180, TRIM = 20, MOST = { courses: 40, plates: 24 };
@@ -76,9 +76,9 @@ function choose(rec, S) {
 }
 
 export function buildShell(rec, { profileOf }) {
-  const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), all = [], stop = () => K.problems.some((p) => p.hard), shape = (why) => K.say('shape', { why }, true);
+  const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), all = [], nozOf = new Map(), stop = () => K.problems.some((p) => p.hard), shape = (why) => K.say('shape', { why }, true);
   const one = (key, shell, a, b, u, more = {}) => {
-    const V = shellOf(shell, Math.hypot(...b.map((v, i) => v - a[i])), rec.t); if (V.bad) { shape(sayShell(V.bad)); return null; }
+    const V = shellOf(shell, Math.hypot(...b.map((v, i) => v - a[i])), rec.t); if (V.bad) { const o = ['op-off', 'op-edge', 'op-near'].includes(V.bad.code) && nozOf.get(shell.ops?.[V.bad.n - 1]); if (o) K.say('nozzle-seam', { n: o }, true); else shape(sayShell(V.bad)); return null; }
     all.push(V); return K.bar(key, { type: 'plate', profile: plateName(rec.t, V.w), material: rec.material, a, b, ...(u ? { u } : {}), shell, name: 'gen.name.shell', ...more });
   };
   const groove = rec.joint === 'cjp' ? { type: 'cjp', groove: { ...(rec.bev > 0 && rec.t > rec.face ? { angle: 2 * rec.bev } : {}), ...(rec.gap ? { root: rec.gap } : {}) } } : null, out = rec.bside === 'out' ? '+' : '-', tol = Math.min(5, rec.gap + 1.5), stats = { shape: rec.shape, courses: 1, plates: 1, off: 0 };
@@ -93,7 +93,7 @@ export function buildShell(rec, { profileOf }) {
     const pipes = noz.map((q, i) => {
       const p = K.sec(q.sec); if (!p) return null; if (p.kind !== 'CHS') { K.say('nozzle-pipe', { name: q.sec }, true); return null; }
       const c = rows.findIndex((r) => q.z >= r[0].z0 && q.z <= r[0].z1), row = rows[c]; if (!row) { K.say('nozzle-joint', { n: i + 1 }, true); return null; }
-      const cell = row.findIndex((r) => { const a = (((q.at - r.shell.from) % 360) + 360) % 360; return a <= r.shell.to - r.shell.from; }), g = row[Math.max(0, cell)]; (g.shell.ops ||= []).push({ at: q.at, z: r3(q.z - g.z0), d: p.D + 2, aim: 'level' }); return { q, i, p, c, cell, op: g.shell.ops.length - 1 };
+      const cell = row.findIndex((r) => { const a = (((q.at - r.shell.from) % 360) + 360) % 360; return a <= r.shell.to - r.shell.from; }), g = row[Math.max(0, cell)]; const op = { at: q.at, z: r3(q.z - g.z0), d: p.D + 2, aim: 'level' }; nozOf.set(op, i + 1); (g.shell.ops ||= []).push(op); return { q, i, p, c, cell, op: g.shell.ops.length - 1 };
     });
     if (stop()) return K.done(stats);
     const holds = (c, i) => (c === 0 && i === 0 ? null : rec.one === 'one' ? key(0, 0) : rec.one === 'courses' && i ? key(c, 0) : null);
@@ -121,7 +121,7 @@ export function buildShell(rec, { profileOf }) {
     let n = rec.plates || 1; if (!rec.plates) for (; n < 24; n++) { const V = shellOf(base(n, 0), rec.h / n, rec.t); if (V.bad || fits(V, rec)) break; }
     const V = shellOf(base(n, 0), rec.h / n, rec.t); if (!V.bad && !fits(V, rec)) K.say('stock', { l: mm(V.L), w: mm(V.w), sl: mm(rec.sl), sw: mm(rec.sw), trim: TRIM / 2 }, true); if (stop()) return K.done(stats);
     for (let i = 0; i < n; i++) if (!one('P' + (i + 1), base(n, i), [0, 0, rec.h * i / n], [0, 0, rec.h * (i + 1) / n], [1, 0, 0], { name: up ? 'gen.name.helix' : 'gen.name.ramp', ...(i && rec.one !== 'plates' ? { attach: 'P1' } : {}) })) break;
-    if (groove) for (let i = 1; i < n; i++) K.weld('S' + i, 'P' + i, 'P' + (i + 1), { type: 'cjp', edge: '1' + out, tol: 2, most: 1, ...(rec.one === 'plates' ? { field: true } : {}) });
+    if (groove) for (let i = 1; i < n; i++) K.weld('S' + i, 'P' + i, 'P' + (i + 1), { type: 'cjp', edge: (rec.turn > 0 ? '1' : '0') + out, tol: 2, most: 1, ...(rec.one === 'plates' ? { field: true } : {}) });
     stats.plates = n;
   }
   if (stop() || !all.length) return K.done(stats);

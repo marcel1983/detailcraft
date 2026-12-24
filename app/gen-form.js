@@ -42,7 +42,7 @@ export const FORMS = Object.freeze({
     { group: 'treads', open: true, fields: [c('tread', TREADS), n('t', 3, 40), n('over', 0, 100), n('bar', 0, 150), n('barT', 3, 30), n('weld', 2, 20)] },
     { group: 'landing', fields: [c('landing', LANDINGS), n('la', 30, 180, (r) => r.landing === 'sector'), c('exit', EXITS, (r) => r.landing !== 'none'), n('guard', 0, 1500, (r) => r.landing !== 'none')] },
     { group: 'rail', open: true, fields: [s('bal', { blank: true }), n('per', 1, 6, (r) => !!r.bal), n('inset', 15, 200, (r) => !!r.bal), s('rail', { blank: true }), n('hr', 500, 1300, (r) => !!r.rail)] },
-    { group: 'stringer', fields: [b('stringer'), ...[n('st', 4, 40), n('sd', 80, 900), n('su', 0, 300)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.stringer }])] },
+    { group: 'stringer', fields: [b('stringer'), b('sroll', (r) => r.stringer), ...[n('st', 4, 40), n('sd', 80, 900), n('su', 0, 300)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.stringer }])] },
   ],
   shell: [
     { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360)] },

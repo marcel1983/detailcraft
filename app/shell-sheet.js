@@ -29,7 +29,7 @@ export function shapeWords(V) {
     out.push(r.to - r.from > 359.99 ? t('shell.is.full', { a: deg(r.from % 360) }) : t('shell.is.part', { a: deg(r.from), b: deg(r.to), n: deg(r.to - r.from) }));
     for (const [k, c] of [['0', r.cut0], ['1', r.cut1]]) if (c) out.push(t('shell.is.cut' + k, { a: deg(c.tilt), d: deg(c.dir) }));
   } else if (r.kind === 'twist') out.push(t('shell.is.twist', { w: one(r.w), h: one(H), a: deg(Math.abs(r.turn)), way: t(r.turn > 0 ? 'shell.way.right' : 'shell.way.left') }));
-  else if (r.kind === 'helix') out.push(t(r.h ? 'shell.is.helix' : 'shell.is.ramp', { r: one(r.r0), R: one(r.r1), h: one(r.h || 0), H: one(H), a: deg(Math.abs(r.to - r.from)), way: t(r.to > r.from ? 'shell.way.up-left' : 'shell.way.up-right') }));
+  else if (r.kind === 'helix') { out.push(t(r.h ? 'shell.is.helix' : 'shell.is.ramp', { r: one(r.r0), R: one(r.r1), h: one(r.h || 0), H: one(H), a: deg(Math.abs(r.to - r.from)), way: t(r.to > r.from ? 'shell.way.up-left' : 'shell.way.up-right') })); if (r.low) out.push(t('shell.is.low', { h: one(r.low) })); }
   else out.push(t('shell.is.warp', { a: one(2 * Math.hypot(...r.e0)), b: one(2 * Math.hypot(...r.e1)), h: one(H) }));
   return out;
 }

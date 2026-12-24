@@ -74,6 +74,7 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
   }
   if (part.endBevels) { if (S?.bevels) has.bevels = S.bevels; if (!S?.bevels || ['start', 'end'].some((e) => part.endBevels[e] && (!(part.endBevels[e].angle > 0) || part.endCuts?.[e]))) left.push('bevels'); }
   if (part.bends) { if (opt.bends) { (more.blocks ||= []).push({ type: 'KA', lines: bendRows(part, S?.x0 || 0) }); has.bends = part.bends.bends.length; } else left.push('bends'); }
+  if (part.shell) left.push('formed');
   if ((part.holes || []).some((h) => h.cone)) left.push('cones');
   if (part.rolled) left.push('rolled');
   if ((part.cuts || []).some((c) => c.kind === 'cope' && Math.max(c.depth, copeIn(c)) < (k === 'RHS' ? part.profile.t : part.profile.tf || 0))) left.push('shallow');   // it takes part of the flange's thickness only

@@ -14,8 +14,9 @@
  *                diameter d that points at the axis, 'square' for one square to the plate
  *       bev      bevels: bev on the seam edges, bev0 and bev1 on the start and end edges { a (degrees), face (root face), side 'out' | 'in' | 'both' }
  *   { kind: 'twist', w, turn, lim? }                  a strip w wide that turns `turn` degrees about its middle line
- *   { kind: 'helix', r0, r1, h, from, to, lim? }      a band round the axis from angle `from` to `to` while it climbs H: r0 = r1 upright and h high (up
+ *   { kind: 'helix', r0, r1, h, from, to, low?, lim? }    a band round the axis from angle `from` to `to` while it climbs H: r0 = r1 upright and h high (up
  *                                                     from the line), else flat from radius r0 to r1 (h left out)
+ *                                                     low: an upright one is cut level so far above the start of the line, where it would hang lower
  *   { kind: 'warp', e0, e1, lim? }                    between two straight edges: start ± e0 and end ± e1 ([u, v, z] each)
  *       lim      how much the steel may be stretched to form it, % (1 when left out, up to 5)
  *
@@ -61,8 +62,8 @@ export function cleanShell(raw) {
   if (raw.kind === 'twist') { const w = num(raw.w, 5, 6000), turn = num(raw.turn, -3600, 3600); return w === null || !turn ? null : { kind: 'twist', w: r3(w), turn: r4(turn), ...withLim }; }
   if (raw.kind === 'helix') {
     const r0 = num(raw.r0, 10, MAX_R), r1 = num(raw.r1, 10, MAX_R), from = num(raw.from, -3600, 3600), to = num(raw.to, -3600, 3600); if ([r0, r1, from, to].includes(null) || Math.abs(to - from) < 1 || Math.abs(to - from) > 1440) return null;
-    const up = Math.abs(r0 - r1) < 1e-3, h = num(raw.h, 5, 6000); if (up && h === null) return null;
-    return { kind: 'helix', r0: r3(Math.min(r0, r1)), r1: r3(Math.max(r0, r1)), ...(up ? { h: r3(h) } : {}), from: r4(from), to: r4(to), ...withLim };
+    const up = Math.abs(r0 - r1) < 1e-3, h = num(raw.h, 5, 6000), low = num(raw.low, 0.5, 6000); if (up && h === null) return null;
+    return { kind: 'helix', r0: r3(Math.min(r0, r1)), r1: r3(Math.max(r0, r1)), ...(up ? { h: r3(h) } : {}), from: r4(from), to: r4(to), ...(up && low !== null && low < h - 4 ? { low: r3(low) } : {}), ...withLim };
   }
   if (raw.kind === 'warp') { const e0 = vec(raw.e0), e1 = vec(raw.e1); return e0 && e1 && len(e0) >= 2.5 && len(e1) >= 2.5 ? { kind: 'warp', e0, e1, ...withLim } : null; }
   return null;
@@ -115,8 +116,10 @@ function surfaceOf(rec, H, t) {
   }
   if (rec.kind === 'helix') {
     const lo = Math.min(rec.from, rec.to), hi = Math.max(rec.from, rec.to), sg = Math.sign(rec.to - rec.from), da = (hi - lo) * RAD, up = rec.h !== undefined, n = 2 * Math.ceil((hi - lo) / FINE / 2);
-    const at = (s) => { const [c, q] = cs(lo + (hi - lo) * s), z = sg > 0 ? H * s : H * (1 - s), P = (r, dz = 0) => [r * c, r * q, z + dz], T = (r) => [-r * q * da, r * c * da, sg * H]; return up ? { A: P(rec.r0), B: P(rec.r0, rec.h), N: [c, q, 0] } : { A: P(rec.r1), B: P(rec.r0), TA: T(rec.r1), TB: T(rec.r0) }; };
-    return { rulings: list(n, at), hard: ends(n), flat: up, at };
+    const at = (s) => { const [c, q] = cs(lo + (hi - lo) * s), z = sg > 0 ? H * s : H * (1 - s), P = (r, dz = 0) => [r * c, r * q, z + dz], T = (r) => [-r * q * da, r * c * da, sg * H]; return up ? { A: P(rec.r0, Math.max(0, (rec.low || 0) - z)), B: P(rec.r0, rec.h), N: [c, q, 0] } : { A: P(rec.r1), B: P(rec.r0), TA: T(rec.r1), TB: T(rec.r0) }; };
+    const rulings = list(n, at), hard = ends(n), k = up && rec.low ? (sg > 0 ? rec.low / H : 1 - rec.low / H) : 0;   // where the level cut ends the plate has a corner: a ruling is moved there
+    if (k > 0 && k < 1) { const i = Math.max(1, Math.min(n - 1, Math.round(k * n))); rulings[i] = at(k); hard.add(i); }
+    return { rulings, hard, flat: up, at };
   }
   const A0 = mul(rec.e0, -1), A1 = [-rec.e1[0], -rec.e1[1], H - rec.e1[2]], B0 = rec.e0, B1 = [rec.e1[0], rec.e1[1], H + rec.e1[2]], TA = sub(A1, A0), TB = sub(B1, B0);
   const at = (s) => ({ A: lerp(A0, A1, s), B: lerp(B0, B1, s), TA, TB });
@@ -225,7 +228,7 @@ function make(rec, H, t) {
   const s0 = trim(0), s1 = trim(1); if (!(s1.sA - s0.sA > 1) || !(s1.sB - s0.sB > 1)) return bad('gap');
   const run = (a, b) => { const out = [a]; for (let i = Math.floor(a + 1e-9) + 1; i < b - 1e-9; i++) out.push(i); out.push(b); return out; };
   // the corners of the shape (ends of the flat sides) end a stretch, so that lines stay lines
-  const stretch = (a, b, f) => { const xs = run(a, b), cuts = [0]; xs.forEach((s, i) => { if (i && i < xs.length - 1 && F.hard.has(s) && sided2(rec)) cuts.push(i); }); cuts.push(xs.length - 1); return cuts.slice(1).flatMap((e, j) => fitArcs(xs.slice(cuts[j], e + 1).map((s) => V.flat(s, f)))); };
+  const stretch = (a, b, f) => { const xs = run(a, b), cuts = [0]; xs.forEach((s, i) => { if (i && i < xs.length - 1 && F.hard.has(s) && (sided2(rec) || rec.low)) cuts.push(i); }); cuts.push(xs.length - 1); return cuts.slice(1).flatMap((e, j) => fitArcs(xs.slice(cuts[j], e + 1).map((s) => V.flat(s, f)))); };
   const A = stretch(s0.sA, s1.sA, 0), Bup = stretch(s0.sB, s1.sB, 1), endB = V.flat(s1.sB, 1), B = Bup.map((p, i) => [i, p]).reverse().map(([i, p]) => { const q = Bup[i + 1] || endB; return p[2] ? [q[0], q[1], -p[2]] : [q[0], q[1]]; });
   const loop = [...A, V.flat(s1.sA, 0), ...B, V.flat(s0.sB, 1)], tags = [...A.map(() => 'A'), '1', ...B.map(() => 'B'), '0'];
   for (let i = 0; i < loop.length && loop.length > 4;) { const q = loop[(i + 1) % loop.length]; if (Math.hypot(q[0] - loop[i][0], q[1] - loop[i][1]) < 0.01) { loop.splice(i, 1); tags.splice(i, 1); } else i++; }   // where the lines of a flat side meet in one point

@@ -18,6 +18,8 @@ import { add, sub, mul, dot, len, toWorld } from './geom.js';
 import { worldLoops } from './plate.js';
 import { rolledPoint } from './curve.js';
 import { onPlane } from './work-plane.js';
+import { shellCenter, shellLines } from './shell-part.js';   // a plate rolled, conical or twisted
+import { worldMesh } from './shell-mesh.js';
 
 export const SNAP_KINDS = ['grid', 'end', 'mid', 'cross', 'perp', 'corner', 'edge', 'line'];
 const NEAR = 24, MEET = 5;   // so many pieces under the pointer are looked at; two lines this near (mm) meet
@@ -25,6 +27,7 @@ const RANK = { along: 0, grid: 0, end: 1, cross: 2, perp: 3, mid: 3, corner: 5 }
 
 /** The corners of a part's steel along its two ends, and its edges, as [a, b] in the world. Nothing for a round, rolled or bent one. */
 function edgesOf(part) {
+  if (part.shell) return shellLines(part).filter((l) => /^[01]/.test(l.tag)).map((l) => [l.line[0], l.line[l.line.length - 1]].map(([x, u, v]) => toWorld(part.shellFrame, x, u, v)));   // the straight edges at its seams
   if (part.curve || part.bends || part.profile.kind === 'CHS') return [];
   const f = part.frame, vo = part.voff || 0, w = part.profile.width / 2, d = part.profile.depth / 2;
   if (part.outline) {
@@ -42,6 +45,7 @@ export function sourcesOf(state, built, { hidden = new Set() } = {}) {
   const lines = [], solids = [], drawn = new Map(state.members.map((m) => [m.id, m]));
   for (const p of built?.parts || []) {
     if (hidden.has(p.phase || 1)) continue;
+    if (p.shell) { const c = shellCenter(p), m = worldMesh(p); solids.push({ part: p, c, r: Math.max(...m.P.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2]))) + 1, e: null }); const d = p.member && drawn.get(p.member); if (d && !d.attach) { drawn.delete(d.id); lines.push({ id: d.id, a: d.start, b: d.end, mid: mul(add(d.start, d.end), 0.5), bent: false }); } continue; }
     const a = toWorld(p.frame, 0, 0, 0, p.voff || 0), b = toWorld(p.frame, p.length, 0, 0, p.voff || 0), c = mul(add(a, b), 0.5);
     solids.push({ part: p, c, r: p.curve || p.outline || p.bends ? p.length + p.profile.width : Math.hypot(p.length, p.profile.width, p.profile.depth) / 2 + 1, e: null });
     const m = p.member && drawn.get(p.member); if (!m) continue;
