@@ -6,6 +6,7 @@
  *   loadSheets(ctx, load, info) → [sheet]        ctx as load-list.js; info { paper, block, office, dims, date, model }; 'load' sheets first, then 'list'
  *   listRows(ctx, load) → [[title, rows, numeric columns]]        remainingRows(rem) → { rows, numeric }
  *   layersOf(laid) → what lies in each layer, from the bed up
+ *   cut(text, width, height) · lines(text, width, height) · grid(S, x, y, cols, rows) → the y under it: also for pnest-sheet.js
  *   boxesSeen(laid, 'top' | 'side' | 'back') → what each view shows of each box; loads-ui.js draws the same on the screen
  */
 import { t } from './i18n.js';
@@ -16,8 +17,8 @@ import { word } from './prod-rec.js';
 import { placed, listOf, sayBad } from './load-list.js';
 
 const THIN = { w: 0.18 }, HID = { w: 0.13, dash: [1.2, 1] }, LIMIT = { w: 0.18, dash: [5, 1.5] }, kg = (v) => weightText(v, 1) + ' ' + weightUnit(), len = (v) => lenText(Math.round(v));
-const cut = (s, w, h) => { s = String(s ?? ''); if (textWidth(s, h) <= w) return s; while (s.length > 1 && textWidth(s + '…', h) > w) s = s.slice(0, -1); return s + '…'; };
-const lines = (text, w, h) => { const out = []; for (const p of String(text).split('\n')) { let l = ''; for (const q of p.split(' ')) { if (l && textWidth(l + ' ' + q, h) > w) { out.push(l); l = q; } else l = l ? l + ' ' + q : q; } out.push(cut(l, w, h)); } return out; };
+export const cut = (s, w, h) => { s = String(s ?? ''); if (textWidth(s, h) <= w) return s; while (s.length > 1 && textWidth(s + '…', h) > w) s = s.slice(0, -1); return s + '…'; };
+export const lines = (text, w, h) => { const out = []; for (const p of String(text).split('\n')) { let l = ''; for (const q of p.split(' ')) { if (l && textWidth(l + ' ' + q, h) > w) { out.push(l); l = q; } else l = l ? l + ' ' + q : q; } out.push(cut(l, w, h)); } return out; };
 export const boltName = (b) => (b.item === 'bolt' ? t('prod.bolt.bolt', { d: sizeText(b.d), l: sizeText(b.l) }) : b.item === 'rod' ? t('prod.bolt.rod', { d: sizeText(b.d), l: sizeText(b.l) }) : t('prod.bolt.' + b.item, { d: sizeText(b.d) }));
 
 /** The parts of a side of a box that others hide: [[from, to]], along k from a to b. */
@@ -61,7 +62,7 @@ function drawViews(S, now, load, { x, y, n, gap }) {
   return { floor: floor - 11, told };
 }
 
-function grid(S, x, y, cols, rows, { h = 2.3, step = 4.6, bold = null } = {}) {   // cols: [{ head, w, right? }]
+export function grid(S, x, y, cols, rows, { h = 2.3, step = 4.6, bold = null } = {}) {   // cols: [{ head, w, right? }]
   let X = x; for (const c of cols) { S.T(cut(c.head, c.w - 1, h * 0.92), c.right ? X + c.w - 1 : X, y, h * 0.92, { bold: true, align: c.right ? 'right' : 'left' }); X += c.w; } S.P([[x, y - 1.5], [X, y - 1.5]], { w: 0.25 });
   rows.forEach((r, i) => { let X1 = x; const Y = y - (i + 1) * step; r.forEach((v, k) => { const c = cols[k]; if (v === null) S.rect(X1 + c.w - 4.4, Y - 0.6, X1 + c.w - 1.4, Y + 2.4, THIN); else S.T(cut(v, c.w - 1.5, h), c.right ? X1 + c.w - 1 : X1, Y, h, { align: c.right ? 'right' : 'left', bold: !!bold?.has(i) }); X1 += c.w; }); S.P([[x, Y - 1.3], [X, Y - 1.3]], { w: 0.09 }); });
   return y - rows.length * step;

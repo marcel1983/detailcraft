@@ -58,6 +58,8 @@ export function mountReportPanel(ctx) {
       out.push(...ST.supply.panel());
     } else if (ST.reportTab === 'backgrounds') {
       out.push(...ST.refUi.panel());
+    } else if (ST.reportTab === 'clouds') {
+      out.push(...ST.pcUi.panel());
     } else if (ST.reportTab === 'refmodels') {
       out.push(...ST.rmUi.panel());
     } else if (ST.reportTab === 'compare') {
@@ -66,6 +68,8 @@ export function mountReportPanel(ctx) {
       out.push(...ST.bcfUi.panel());
     } else if (ST.reportTab === 'prod') {
       out.push(...ST.prodUi.panel());
+    } else if (ST.reportTab === 'pnest') {
+      out.push(...ST.nestUi.panel());
     } else if (ST.reportTab === 'framing') {
       out.push(...ST.framing.panel());
     } else if (ST.reportTab === 'foundation') {

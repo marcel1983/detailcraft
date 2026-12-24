@@ -2,7 +2,7 @@
 title: Enviar archivos NC al taller
 summary: Exporte los archivos NC DSTV de cada marca de pieza (secciones I, canales, ángulos, tes, HSS, placas), comprimidos en un ZIP, y revíselos antes de que lleguen a una máquina.
 keywords: nc, nc1, dstv, cnc, máquina, línea de vigas, línea de taladrado, corte de placas, exportar, fabricación, zip
-from: 99ebc079
+from: 9753008b
 ---
 
 DetailCraft escribe un archivo NC DSTV (`.nc1`) por cada marca de pieza, para secciones I, canales, ángulos, tes, HSS rectangulares y redondas, y placas, y los agrupa en un ZIP. Las líneas de vigas y las máquinas de placas leen estos archivos para aserrar, taladrar y cortar.
@@ -49,7 +49,7 @@ En {{ui:Salida}} › {{ui:Más}} elija {{ui:Revisar archivos NC…}}. Se abre en
 ## Qué contiene cada archivo
 
 - **Encabezado (ST):** el nombre del modelo como pedido, la marca de pieza como dibujo y pieza, la fase de la pieza, el grado del acero, la cantidad, el perfil y sus dimensiones, la masa por metro y la superficie de pintura por metro. Los cortes de sierra son a escuadra, salvo en los extremos de un perfil I cortados en ángulo: ahí el encabezado lleva los ángulos del corte.
-- **Contornos exteriores (AK):** el contorno del alma con los recortes ya retirados, y el contorno de cada patín acortado donde un recorte lo elimina. Una placa con contorno propio lleva su contorno real, y sus huecos como contornos interiores (IK). Las ranuras de un tubo rectangular son muescas y aberturas de las paredes que cortan, un agujero de acceso para soldar es parte del contorno del alma, y un extremo cortado en ángulo está en los contornos de cualquier sección.
+- **Contornos exteriores (AK):** el contorno del alma con los recortes ya retirados, y el contorno de cada patín acortado donde un recorte lo elimina. Una placa con contorno propio lleva su contorno real, y sus huecos como contornos interiores (IK). Las ranuras de un tubo rectangular son muescas y aberturas de las paredes que cortan, un agujero de acceso para soldar es parte del contorno del alma, un corte en radio es un arco en los contornos de los dos patines (con la opción de ranuras y agujeros de acceso activada), y un extremo cortado en ángulo está en los contornos de cualquier sección.
 - **Tubos redondos con perforaciones, ranuras o extremos con forma:** el exterior del tubo desarrollado, tan ancho como su perímetro, con la curva de cada extremo y abertura. Una línea del encabezado dice en qué punto de la vuelta se abre.
 - **C y Z formadas en frío:** una sección especial (código SO) con su forma dibujada en el archivo (PR), sus perforaciones y un plano por cada extremo cortado en ángulo (SC).
 - **Perforaciones (BO):** cada perforación con su cara, posición y diámetro, incluidas las hechas por las conexiones. Una perforación alargada lleva el recorrido y la dirección de la ranura.

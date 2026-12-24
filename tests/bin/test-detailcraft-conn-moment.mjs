@@ -53,7 +53,7 @@ for (const [what, params, o] of [
 // refused and warned
 {
   const err = (p, re, o, what) => { const { m, out } = model(joint({ ...W, ...p }, o)); const b = L.build(m.state); ok(!b.parts.some((x) => x.conn === out.j) && b.problems.some((x) => x.hard && re.test(x.text)), what, problems(b).join(' / ')); };
-  err({}, /column's web/, { turn: 90 }, 'at a column\'s web'); err({}, /I|column/, { col: 'HSS10X10X1/2' }, 'at a tube'); err({ holeH: 215 }, /do not fit/, {}, 'holes as high as the beam'); err({ holeH: 25, holeR: 30 }, /radius/, {}, 'a radius over the height'); err({}, /30°/, { rise: 0.7 }, 'too steep');
+  err({}, /column's web/, { turn: 90, rise: 0.1 }, 'at a column\'s web, on a slope'); err({}, /I|column/, { col: 'HSS10X10X1/2' }, 'at a tube'); err({ holeH: 215 }, /do not fit/, {}, 'holes as high as the beam'); err({ holeH: 25, holeR: 30 }, /radius/, {}, 'a radius over the height'); err({}, /30°/, { rise: 0.7 }, 'too steep');
   const warn = (p, re, o, what) => says(model(joint({ ...W, ...p }, o)).m, re, what);
   warn({ holeH: 15, barT: 8 }, /J1\.6 asks for 19/, {}, 'a low hole'); warn({ holeL: 30 }, /keep it to AISC/, {}, 'a short one'); warn({ holeR: 5 }, /radius is 5/, {}, 'a sharp one'); warn({ barT: 25, holeH: 25 }, /does not go through/, {}, 'a bar too thick'); warn({ barW: 80 }, /straight for/, {}, 'a bar too wide');
   warn({ rows: 5, pitch: 80 }, /between the access holes/, {}, 'the web plate too high'); warn({}, /wider than the column/, { beam: 'W18x106', col: 'W8x31' }, 'a beam wider than its column'); warn({ cstSides: 2, cstT: 5, cstWeld: 5, cstClip: 25 }, /J10\.8/, {}, 'thin stiffeners'); warn({ cstSides: 2, cstLen: 100, cstT: 16, cstClip: 25 }, /half the column/, {}, 'short stiffeners');

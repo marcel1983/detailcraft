@@ -62,6 +62,7 @@ import { onMouse, panButton } from './input-mouse.js';   // 0.5 IP.3: the menu s
 import { slotDir } from './slot.js';
 import { holeSpot } from './profiles.js';
 import { studPoint, STUD_HEADS } from './studs.js';
+import { shellShaded } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 /** Where a hole's dark plugs go along it: one for a round hole, a row of them for a slot. */
 function slotPlugs(h) {
@@ -107,6 +108,7 @@ export class View3D {
     this.cranes = [];     // FX.1098: the Erection tab's cranes [{ name, at: [x, y], hookHeight (mm, 0 = none), reach (mm, the chart's last radius) }], drawn in the overlay
     this.handWelds = null;   // hand-weld-ui.js marks()
     this.partPick = null;    // { click({ ref, point }, { x, y }), move({ x, y } | null) } while a tool picks parts instead of grid nodes
+    this.cloudLayer = null;  // pc-view.js: laser scans, the same way
     this.modelLayer = null;  // rmod-view.js: other trades' 3D models, the same way
     this.cmpLayer = null;    // cmp-view.js: a version of the model from before, against this one
     this.refLayer = null;    // ref-view.js: the drawings laid under the model, a group of their own beside the scene
@@ -261,9 +263,9 @@ export class View3D {
 
   render() {
     if (this._raf) return;
-    this._raf = requestAnimationFrame(() => { this._raf = 0; this.boltLod(); this.renderer.render(this.scene, this.camera); this.onRender?.(); });
+    this._raf = requestAnimationFrame(() => { this._raf = 0; this.boltLod(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); this.onRender?.(); });
   }
-  renderNow() { this.boltLod(); this.modelLayer?.detail(); this.renderer.render(this.scene, this.camera); }
+  renderNow() { this.boltLod(); this.modelLayer?.detail(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); }
   /** Heads, nuts and washers are drawn only while a 20 mm bolt is over BOLT_DETAIL_PX pixels across where the view looks: from far off
    *  the bolts are the plain cylinders they were, so moving about a whole model costs what it did. */
   boltLod() {
@@ -283,7 +285,7 @@ export class View3D {
 
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
-    if (this.updateParts(state, built, marks)) { this.refLayer?.sync(); this.modelLayer?.sync(); return; }
+    if (this.updateParts(state, built, marks)) { this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
     this.clearGroup(this.root);
@@ -514,7 +516,7 @@ export class View3D {
     }
     this.applySelection();
     this.applyClipping();
-    this.refLayer?.sync(); this.modelLayer?.sync();
+    this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync();
     if (!this.fitted && !this.box.isEmpty()) { this.fit(); this.fitted = true; }
     this.render();
   }
@@ -743,7 +745,7 @@ export class View3D {
     const pr = p.profile, loops = pr.loops;
     // the profile is told apart by its name and its measured shape (a model's own profile may share a catalog name): width, depth, area and the outline's size
     const key = pr.name + '|' + pr.width + '|' + pr.depth + '|' + pr.area + '|' + loops.length + '|' + loops.reduce((n, l) => n + l.length, 0) + '|' + Math.round(p.length * 1000)
-      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '') + (p.bends ? '|f' + JSON.stringify(p.bends.list) : '');
+      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.shell ? '|s' + JSON.stringify([p.shell.rec, p.shell.H]) : p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '') + (p.bends ? '|f' + JSON.stringify(p.bends.list) : '');
     let ent = this.geoCache.get(key);
     if (!ent) {
       if (this.geoCache.size > 6000) this.geoCache.clear();
@@ -928,7 +930,7 @@ export class View3D {
     for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'refSnap', 'wpSheet', 'wpLine'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
     for (const m of this.picMats || []) { m.clippingPlanes = planes; m.needsUpdate = true; }
     drawElevationMarks(this);
-    this.refLayer?.clip(planes); this.modelLayer?.clip(planes); this.cmpLayer?.clip(planes);
+    this.refLayer?.clip(planes); this.modelLayer?.clip(planes); this.cloudLayer?.clip(planes); this.cmpLayer?.clip(planes);
     this.render();
   }
 
@@ -949,7 +951,7 @@ export class View3D {
 
   fit() {
     if (this.box.isEmpty()) this.box.set(new THREE.Vector3(-5000, -5000, 0), new THREE.Vector3(5000, 5000, 3000));
-    const b = this.box.clone(); this.refLayer?.grow(b); this.modelLayer?.grow(b); this.cmpLayer?.grow(b); b.min.multiplyScalar(MM); b.max.multiplyScalar(MM);
+    const b = this.box.clone(); this.refLayer?.grow(b); this.modelLayer?.grow(b); this.cloudLayer?.grow(b); this.cmpLayer?.grow(b); b.min.multiplyScalar(MM); b.max.multiplyScalar(MM);
     const c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
     if (this.mode === '3d') {
       const radius = Math.max(size.length() / 2, 1);
@@ -1045,7 +1047,7 @@ export class View3D {
     return this.refSnap(px, py, best, bd, touch);
   }
   /** A point of a background (ref-view.js) when it is nearer to the pointer than the grid node found. */
-  refSnap(px, py, best, bd, touch) { const s = this.nearerRef(this.refLayer?.snap(px, py, touch ? 26 : undefined), this.modelLayer?.snap(px, py, touch ? 26 : undefined)); return s && (!best || s.d < bd - 3) ? s : best; }
+  refSnap(px, py, best, bd, touch) { const s = this.nearerRef(this.refLayer?.snap(px, py, touch ? 26 : undefined), this.modelLayer?.snap(px, py, touch ? 26 : undefined)) || (best ? null : this.cloudLayer?.snap(px, py, touch ? 26 : undefined)); return s && (!best || s.d < bd - 3) ? s : best; }
 
   /** Of a point of a background and one of a reference model (rmod-view.js), the one nearer to the pointer; a corner before a place along an edge. */
   nearerRef(a, b) { if (!a || !b) return a || b || null; const on = (s) => (s.kind === 'on' ? 6 : 0); return b.d + on(b) < a.d + on(a) ? b : a; }
@@ -1510,7 +1512,12 @@ function transformed(src, m) {
   return out;
 }
 
+/** A rolled, conical or twisted plate (shell.js): its pieces, shaded smooth where the plate runs on. */
+function formedGeometry(p) {
+  const { pos, nor } = shellShaded(p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
+}
 export function partGeometry(p) {
+  if (p.shell) return formedGeometry(p);   // shell.js
   if (p.outline) return shapedGeometry(p);   // FX.852
   if (slotsOf(p).length) return slottedGeometry(p);
   const pr = p.profile, L = p.length;

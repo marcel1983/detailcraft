@@ -2,16 +2,16 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 2bf11632
+from: 46afd4e8
 ---
 
-{{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo o una escalera de caracol. Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
+{{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
 
 **Aquí no se revisa la resistencia.** Los perfiles, placas, pernos y soldaduras del formulario son los suyos o los del ingeniero. Los valores con que abre son solo un punto de partida.
 
 ## Hacer una
 
-1. Elija {{ui:Desde un formulario}} y uno de los tres botones {{ui:Nueva armadura}}, {{ui:Nuevos marcos rígidos}} o {{ui:Nueva escalera de caracol}}.
+1. Elija {{ui:Desde un formulario}} y uno de los botones, como {{ui:Nueva armadura}}, {{ui:Nuevos marcos rígidos}} o {{ui:Nueva escalera de caracol}}.
 2. Diga dónde va. Una armadura puede ir de un cruce de ejes a otro ({{ui:Desde el cruce}}, {{ui:Hasta el cruce}}). Los marcos pueden ir sobre una rejilla que ya tenga, también girada ({{ui:En una rejilla}}), o hacer una ({{ui:Hacer una rejilla en sus ejes}}): si nada usa la rejilla con la que empezó el modelo, los ejes nuevos toman su lugar.
 3. Cambie los valores. Las listas de medidas se escriben como `1500 4x1800 1500`. También puede escribir pies y pulgadas.
 4. Vea la imagen y las líneas de abajo. Una línea en rojo se debe corregir primero. Las demás dicen qué revisar. Cuando unas piezas chocarían con otras, una línea dice cuáles.
@@ -64,7 +64,7 @@ Si cambia la rejilla de unos marcos, los marcos se quedan donde están. El formu
 
 - Un poste central, una camisa por peldaño o peldaños soldados al poste, peldaños de placa, de charola o un marco para rejilla comprada, un descanso con su barandal, pasamanos y balaustres, y una zanca exterior si la quiere.
 - Si no da el número de contrahuellas, toma el menor que permite la regla elegida. La contrahuella, la huella en la línea de paso, el ancho libre, la altura libre, la altura del pasamanos y el espacio entre balaustres se comparan con la regla que usted elige. Cuando un límite no se leyó en la norma misma, el formulario lo dice: verifíquelo antes de confiar en él.
-- El modelo tiene los pasamanos y la zanca exterior en tramos rectos cortos. Sus planos muestran cada uno de una pieza: el pasamanos para rolar, con su radio, pendiente y longitud; la zanca cortada en una sola placa y doblada en las líneas marcadas.
+- El modelo tiene los pasamanos y la zanca exterior en tramos rectos cortos. Sus planos muestran cada uno de una pieza: el pasamanos para rolar, con su radio, pendiente y longitud; la zanca cortada en una sola placa y doblada en las líneas marcadas. Con peldaños de placa, la zanca puede ir [rolada a la curva](topic:rolled-and-twisted-plates#the-rolled-stringer-of-a-spiral-stair).
 
 ## Su hoja
 
@@ -76,4 +76,4 @@ Cada formulario tiene una **hoja de trazo** al final del juego de planos. Dice p
 - Las cartelas, los miembros de sección variable, los nudos de armadura y las placas del contraventeo no tienen revisión de conexión. Donde la unión es una de las conexiones del programa, como una placa de extremo, sus revisiones funcionan como siempre.
 - Las placas que unen una armadura con sus columnas y sus placas de apoyo tampoco tienen revisión de resistencia.
 - Las tuercas de los contraflambeos están en las listas, pero no se dibujan.
-- {{ui:Guardar para 0.10}} deja fuera los formularios. Su acero va en la copia como acero común.
+- {{ui:Guardar para 0.10}} deja fuera los formularios. Su acero va en la copia como acero común. Con placas roladas o torcidas no se hace copia.

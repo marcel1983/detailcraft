@@ -137,7 +137,7 @@ export function plateCutTable(built, marks, dims = null) {
     const p = built.byId.get(r.ids[0]);
     const a = (p.outline ? outlineArea(p.outline) : p.length * p.profile.b) / 1e6;
     count += r.count; area += a * r.count; weight += p.weight * r.count;
-    return [r.mark, sizeText(p.profile.t), p.material, lenText(p.length), lenText(p.profile.b), t(p.outline ? 'nest.plate.shaped' : 'nest.plate.rect'), String(r.count), areaText(a, 4), weightText(p.weight, 2), weightText(p.weight * r.count, 2)];
+    return [r.mark, sizeText(p.profile.t), p.material, lenText(p.length), lenText(p.profile.b), t(p.shell ? 'nest.plate.formed' : p.outline ? 'nest.plate.shaped' : 'nest.plate.rect'), String(r.count), areaText(a, 4), weightText(p.weight, 2), weightText(p.weight * r.count, 2)];
   });
   return [['mark', 'thickness', 'material', 'length', 'width', 'shape', 'count', 'area', 'each', 'total'].map((k) => headText(t('nest.plate.' + k))), ...out,
     [t('nest.total'), '', '', '', '', '', String(count), areaText(area, 4), '', weightText(weight, 2)]];

@@ -10,8 +10,8 @@ Actualizado: 23 de diciembre de 2026.
 | 2 | Planos | Integrado |
 | 3 | Conexiones y revisión AISC 360 | Integrado |
 | 4 | Conexiones paramétricas propias | Integrado |
-| 5 | Trabajos grandes y especializados | En curso: partes 1 a 3 de 4 integradas |
-| 6 | Asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
+| 5 | Trabajos grandes y especializados | Integrado |
+| 6 | Vigas curvas, asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
 | Después | Asistente para tanques metálicos | Pendiente |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
@@ -54,13 +54,14 @@ Actualizado: 23 de diciembre de 2026.
 - Versiones del modelo, comparación con lo que ya estaba hecho en el taller, y unión de las copias de dos personas.
 - Modelo central en una computadora del taller, con usuarios, permisos por proyecto y por fase, historial y copias para trabajar sin conexión.
 
-## Pendiente
-
 **Grupo 5, parte 4**
-- Conexiones de momento soldadas directamente y precalificadas (AISC 358).
-- Acomodo de placas para corte.
-- Nubes de puntos.
-- Placas cónicas y torcidas.
+- Conexiones de momento soldadas directamente y precalificadas (AISC 358), con placas de continuidad, placas de refuerzo del alma y revisión sísmica ([ayuda](app/help/prequalified-connections.md)).
+- Acomodo de placas en láminas para corte, con existencias, retazos, dibujo, DXF y listas de cada lámina ([ayuda](app/help/plate-nesting.md)).
+- Nubes de puntos LAS, LAZ, PLY, E57 y texto: medir, revisar choques y comparar lo montado con el modelo ([ayuda](app/help/point-clouds.md)).
+- Placas cilíndricas, cónicas, helicoidales y torcidas, con su plantilla plana ([ayuda](app/help/rolled-and-twisted-plates.md)).
+- Falta probar con equipo real: los DXF en un programa de corte, los NC en una máquina y nubes grandes en una tarjeta gráfica.
+
+## Pendiente
 
 **Al terminar el grupo 5**
 - Proponer los grupos 1 a 5 al proyecto original, en PR separados.

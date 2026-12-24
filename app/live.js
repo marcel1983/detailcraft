@@ -28,6 +28,7 @@ import { cleanPicture } from './picture.js';
 import { cleanBackground, packedText, MAX_BACKGROUNDS } from './ref-rec.js';
 import { namedFiles } from './ref-state.js';
 import { cleanRefModel, MAX_REFMODELS } from './rmod-rec.js';
+import { cleanCloud, MAX_CLOUDS } from './pc-rec.js';
 import { cleanTopic, MAX_TOPICS } from './bcf-rec.js';
 import { PROD_KEYS, PROD_LISTS } from './prod-rec.js';
 import { cleanVersion, MAX_VERSIONS } from './ver-rec.js';
@@ -36,11 +37,11 @@ import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 8;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js)
+export const SCHEMA = 9;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the settings and the check data of the prequalified moment connections, the radius cut (conn-seismic.js, rbs-cut.js), plates laid on sheets (pnest-rec.js), the point clouds (pc-rec.js), plates rolled, conical or twisted (shell.js)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
-const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, ...SHEET_KEYS];
+const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, 'plateNests', ...SHEET_KEYS];
 const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {} });
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
@@ -52,9 +53,9 @@ function applyTo(s, ops) {
 }
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
-const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
+const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'plateNests', 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', ...SHEETS },
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', 'plateNests/*/sheets': 'id', ...SHEETS },
   personal: ['seq', 'copyOf'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)
@@ -78,7 +79,7 @@ export const ISSUE_ROOM = 400 * 1024;
 // ---- what arrives is read as strictly as a file (untrusted: anyone let in as an editor can send it) ----
 const NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 const pathOk = (op) => op.o === 'g' || (Array.isArray(op.path) && op.path.length > 0 && op.path.every((s) => typeof s === 'string' && s !== '' && !NAMES.has(s)));
-const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', gens: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', clashRules: 'id', clashBook: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', ...SHEETS };
+const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', gens: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', clashRules: 'id', clashBook: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', ...SHEETS };
 const plainText = (v) => v === undefined || v === null || v === '';
 /** Does the value `b` read from a file say what `a` says? A field the reader adds (a default) does not count. */
 function kept(a, b) {
@@ -93,7 +94,7 @@ function kept(a, b) {
 function readBack(s) {
   const out = readModel({ ...s, format: FORMAT, version: VERSION_LAST }).state, bad = new Set();
   for (const k of Object.keys(s)) {
-    if (['format', 'version', 'seq', 'copyOf', 'pictures', 'backgrounds', 'refModels', 'topics', 'versions', 'ids'].includes(k)) continue;
+    if (['format', 'version', 'seq', 'copyOf', 'pictures', 'backgrounds', 'refModels', 'pointClouds', 'topics', 'versions', 'ids'].includes(k)) continue;
     const f = BY_ID[k];
     if (!f) { if (!kept(s[k], out[k])) bad.add(k); continue; }
     if (s[k] === undefined) continue;
@@ -117,6 +118,12 @@ function readBack(s) {
     if (list !== s.refModels || list.length > MAX_REFMODELS) bad.add('refModels');
     for (const p of list.slice(0, MAX_REFMODELS)) { const c = cleanRefModel(p); if (!c || !/^rm-\d{1,9}$/.test(p.id) || seen.has(p.id) || !kept(p, { id: p.id, ...c })) bad.add('refModels/' + p?.id); else out.refModels.push({ id: p.id, ...c }); seen.add(p?.id); }
     if (!out.refModels.length) delete out.refModels;
+  }
+  if (s.pointClouds !== undefined) {   // and the laser scans
+    const list = Array.isArray(s.pointClouds) ? s.pointClouds : [], seen = new Set(); out.pointClouds = [];
+    if (list !== s.pointClouds || list.length > MAX_CLOUDS) bad.add('pointClouds');
+    for (const p of list.slice(0, MAX_CLOUDS)) { const c = cleanCloud(p); if (!c || !/^pc-\d{1,9}$/.test(p.id) || seen.has(p.id) || !kept(p, { id: p.id, ...c })) bad.add('pointClouds/' + p?.id); else out.pointClouds.push({ id: p.id, ...c }); seen.add(p?.id); }
+    if (!out.pointClouds.length) delete out.pointClouds;
   }
   if (s.topics !== undefined) {   // and the issues
     const list = Array.isArray(s.topics) ? s.topics : [], seen = new Set(); out.topics = [];

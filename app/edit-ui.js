@@ -155,7 +155,7 @@ export function mountEdit(ctx) {
   }
   function editBlock(list) {
     const ids = list.filter((r) => r.kind === 'member').map((r) => r.id);
-    if (!ids.length) return [];
+    if (!ids.length || (ids.length === 1 && ST.model.state.members.find((m) => m.id === ids[0])?.shell)) return [];   // a plate rolled, conical or twisted: its form has its sizes
     return [el('div', { className: 'dc-block', dataset: { editMembers: '' } }, el('p', { className: 'dc-sub' }, tr('edit.title')), trimForm(ids), splitForm(ids),
       ...(ids.length > 1 ? [form('editJoin', tr('edit.join.sub'), [el('p', { className: 'dc-note span' }, tr('edit.join.how')), go(tr('edit.join.go'))], join)] : []),
       holesForm(ids), el('p', { className: 'dc-note' }, tr('edit.note')))];

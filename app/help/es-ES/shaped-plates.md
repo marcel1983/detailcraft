@@ -2,7 +2,7 @@
 title: Chapas de cualquier forma
 summary: Dibuje una chapa por su contorno, con arcos, taladros y recortes, cambie sus esquinas después y envíela al taller.
 keywords: chapa, contorno, forma, chapa de forma libre, polígono, trapecio, cartela, arco, radio, recorte, esquina, puntos, chapa por contorno, dxf, archivo de corte, nc
-from: a1e970eb
+from: d2297729
 ---
 
 Una chapa puede ser cualquier contorno cerrado: bordes rectos y arcos, taladros redondos y recortes. Su peso se toma de la forma real, y dos chapas reciben la misma marca de pieza solo cuando son la misma pieza.
@@ -40,7 +40,7 @@ Seleccione las piezas ({{key:Shift}}+clic), fije la {{ui:Soldadura en ángulo (m
 - {{ui:Plano de taller}}: la forma real con sus esquinas numeradas, cotas, una tabla de puntos con radios y las posiciones de los taladros.
 - {{ui:Archivos NC}}: el archivo DSTV lleva el contorno real, los arcos por su radio y los recortes como contornos interiores.
 - {{ui:Salida}} › {{ui:Más}} › {{ui:Archivos de corte (DXF)}}: un DXF por marca de chapa a tamaño real, en milímetros, con las capas OUTLINE, CUTOUTS y HOLES. Lo que un contorno no puede mostrar (una preparación para soldar, un avellanado, un extremo biselado en el espesor) va como nota de texto en una capa PREP.
-- La pestaña {{ui:Lista de corte}} lista las chapas en {{ui:Chapas por cortar}}. Las chapas no se anidan en hojas.
+- La pestaña {{ui:Lista de corte}} lista las chapas en {{ui:Chapas por cortar}}. {{ui:Anidado de chapas…}} las coloca en sus chapas ([Colocar piezas en chapas para corte](topic:plate-nesting)).
 
 Compruebe los archivos NC y DXF en su programa de corte antes de cortar.
 

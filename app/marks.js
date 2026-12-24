@@ -42,6 +42,7 @@ import { tubeForm } from './tube-form.js';
 import { straight, arcBetween } from './curve.js';
 import { isPartCut, slotsOf, turnPartCut, cutForm } from './part-cuts.js';   // slots in tubes
 import { formed, turnAt } from './bend.js';   // a plate bent on a press brake
+import { shellForm } from './shell-part.js';   // a plate rolled, conical or twisted
 import { shopStuds, studList, camberText } from './studs.js';
 
 const TYPE_ORDER = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4, hr: 5, ld: 6, angle: 7 };
@@ -160,6 +161,7 @@ function turnPreps(p, v) {
 const SHAPE = new WeakMap();
 function shapeOf(p, tol) {
   let c = SHAPE.get(p);
+  if (p.shell) return shellForm(p, tol);
   if (!c || c.tol !== tol) { c = { tol, ...canonicalPlate(p.outline, p.holes, tol, prepsOf(p)) }; SHAPE.set(p, c); }
   return c;
 }
@@ -168,20 +170,22 @@ const isTubeForm = (p) => p.profile.kind === 'CHS' && !!(p.curve || p.endCuts?.s
 /** The part's own signature in variant v. */
 function partSig(p, v, tol) {
   if (isTubeForm(p)) return JSON.stringify([p.type, 'tube', p.profileName.toUpperCase(), p.material.toUpperCase(), r(p.curve ? p.curve.dev : p.length, tol), tubeForm(p, tol).sig, ...(mt(p) !== p.type ? [mt(p)] : []), ...finishForm(p)]);
-  if (p.outline) return JSON.stringify(['plate', 'outline', r(p.profile.t, 0.1), p.material.toUpperCase(), shapeOf(p, tol).sig, ...finishForm(p)]);
+  if (p.outline) return JSON.stringify(['plate', p.shell ? 'formed' : 'outline', r(p.profile.t, 0.1), p.material.toUpperCase(), shapeOf(p, tol).sig, ...finishForm(p)]);
   const q = straight(p), L = q.length;   // a rolled part as it is cut and drilled: two with one developed length can have their arcs' middles at different places
   const holes = q.holes.map((h) => turnHole(h, v, L)).map((h) => [h.face, r(h.x, tol), r(h.y, tol), r(h.d, 0.1), ...slotForm(h, (v) => r(v, tol)), ...coneForm(h)]).sort(cmpArr);
   const slots = slotsOf(q).map((c) => { const [rev, fu, fv] = FLIPS[v]; return cutForm(turnPartCut(c, { L, rev, fu, fv }), (n, step = tol) => r(n, step)); }).sort(cmpArr);
   const cuts = q.cuts.filter((c) => !isPartCut(c)).map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
   const ends = endTrims(q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p)]);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(p.protect ? [{ pz: zoneForm(p, v, tol) }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p)]);
 }
 /** A piece that is painted or galvanized is not a bare one (a member's `finish`); nothing where none is said (older marks unchanged). */
 const finishForm = (p) => (p.finish ? [{ finish: p.finish.toUpperCase().replace(/\s+/g, ' ') }] : []);
+/** A beam with a protected zone (conn-seismic.js) is not one without: its sheet says where nothing may be welded. */
+const zoneForm = (p, v, tol) => { const e = ['start', 'end'].map((k) => r(p.protect[k] || 0, tol)); return FLIPS[v][0] ? e.reverse() : e; };
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
 function endBevelForm(p, v) {
   if (!p.endBevels) return null;
-  const [rev, , fv] = FLIPS[v], f = (g) => (g ? [g.kind, r(g.angle || 0, 0.1), r(g.depth || 0, 0.1), g.double ? 2 : 1, ...(g.up ? [fv ? 'down' : 'up'] : [])] : 0);
+  const [rev, fu, fv] = FLIPS[v], f = (g) => (g ? [g.kind, r(g.angle || 0, 0.1), r(g.depth || 0, 0.1), g.double ? 2 : 1, ...(g.up ? [fv ? 'down' : 'up'] : []), ...(g.web ? ['web', fu ? -g.web : g.web] : [])] : 0);
   const e = [f(p.endBevels.start), f(p.endBevels.end)];
   return rev ? e.reverse() : e;
 }
@@ -272,8 +276,8 @@ function poseOf(p, tol, own, dir) {
 /** What a sheet says of a weld: kind, size, both sides, all round, its groove and a tube's slot. Not its length or class, which no sheet shows. */
 export function weldForm(w) {
   const g = w.groove;
-  return [w.kind, r(w.size || 0, 0.01), w.both ? 1 : 0, w.allRound ? 1 : 0, g ? [r(g.angle || 0, 1), r(g.root || 0, 1), r(g.depth || 0, 0.1), r(g.throat || 0, 0.1), g.double ? 2 : g.bar ? 1 : 0] : 0, ...(w.slot ? [[r(w.slot.t, 0.1), r(w.slot.lap, 1)]] : []),
-    ...(w.hand ? [{ hand: [w.sides === 'far' ? 'near' : w.sides, r(w.sizeFar || 0, 0.01), r(w.len || 0, 0.1), r(w.pitch || 0, 0.1), w.field ? 1 : 0, g?.bar ? 1 : 0, w.tail || ''] }] : [])];   // put in by hand: what its symbol says besides
+  return [w.kind, r(w.size || 0, 0.01), w.both ? 1 : 0, w.allRound ? 1 : 0, g ? [r(g.angle || 0, 1), r(g.root || 0, 1), r(g.depth || 0, 0.1), r(g.throat || 0, 0.1), g.double ? 2 : g.bar ? 1 : 0] : 0, ...(w.slot ? [[r(w.slot.t, 0.1), r(w.slot.lap, 1)]] : []), ...(w.dc ? ['dc'] : []),
+    ...(w.hand ? [{ hand: [w.sides === 'far' ? 'near' : w.sides, r(w.sizeFar || 0, 0.01), r(w.len || 0, 0.1), r(w.pitch || 0, 0.1), w.field ? 1 : 0, g?.bar ? 1 : 0, w.tail || '', ...(g?.vee ? ['v'] : [])] }] : [])];   // put in by hand: what its symbol says besides
 }
 
 /** Where a weld put in by hand lies in its assembly: the ends and the middle of its line on each side that has one, whichever end it was drawn from. */
@@ -307,7 +311,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
     if (had && had.tol === tol) return had.best;
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.outline ? [p.outline] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.protect ? [{ pz: p.protect }] : []), ...(p.outline ? [p.outline] : []), ...(p.shell ? [{ shell: p.shell.rec, h: p.shell.H }] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;

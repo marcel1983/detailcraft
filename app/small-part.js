@@ -3,7 +3,7 @@
  * small-part.js — a small part drawn whole in one cell of a sheet with several (part-sheets.js). No DOM. Paper mm, y up.
  *
  *   smallKind(part) → 'plate' | 'angle' | 'other', what sheetSetup.pack.kinds names
- *   special(part) → why a part is never put in a cell: 'bent' | 'rolled' | 'camber' | 'saddle' | 'corners' (an outline of more than MAX_CORNERS), or null
+ *   special(part) → why a part is never put in a cell: 'bent' | 'rolled' | 'camber' | 'zone' (a protected zone) | 'saddle' | 'corners' (an outline of more than MAX_CORNERS), or null
  *   fitCell(part, info, { w, h }, o) → { n, draw(S, x0, y0) } the largest scale at which everything fits in a cell of that size, and what draws it with the
  *       cell's lower left corner at x0, y0; or { why }: 'room' it is larger than the cell at every scale tried · 'dims' it goes in, but its figures or
  *       symbols would run over each other · 'welds' it has more weld symbols than stay readable
@@ -49,9 +49,10 @@ const HOLES_OF = { RHS: { 'web-1': 'shopdwg.holes.wall-near', web1: 'shopdwg.hol
 export const smallKind = (part) => (part.profile.kind === 'PL' ? 'plate' : part.profile.kind === 'L' ? 'angle' : 'other');
 const corners = (o) => [o.pts, ...(o.inner || [])].reduce((n, l) => n + l.length, 0);
 export function special(part) {
-  if (part.bends) return 'bent';
+  if (part.bends || part.shell) return 'bent';
   if (part.curve || part.rolled) return 'rolled';
   if (part.camber) return 'camber';
+  if (part.protect) return 'zone';
   if (part.endCuts?.start?.saddle || part.endCuts?.end?.saddle) return 'saddle';
   return part.outline && corners(part.outline) > MAX_CORNERS ? 'corners' : null;
 }

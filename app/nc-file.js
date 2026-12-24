@@ -33,6 +33,9 @@ function bevelNotes(part) {
   return ['start', 'end'].filter((e) => part.endBevels?.[e]).map((e) => { const g = part.endBevels[e]; return t(g.angle ? 'nc1.bevel' : 'nc1.bevel.none', { end: t('nc1.end.' + e), angle: deg(g.angle || 0), way: t(g.double ? 'nc1.bevel.double' : g.up ? 'nc1.bevel.up' : 'nc1.bevel.out') }); });
 }
 
+/** The web's own bevel (a web welded to its column): only in words, it is not on the contours. */
+const webNotes = (part) => ['start', 'end'].filter((e) => part.endBevels?.[e]?.web).map((e) => { const g = part.endBevels[e]; return t(g.angle ? 'nc1.bevel.web' : 'nc1.bevel.web-wps', { end: t('nc1.end.' + e), angle: deg(g.angle || 0), side: t(g.web < 0 ? 'nc1.side.near' : 'nc1.side.far') }); });
+
 export function ncFile(part0, info, opt = NC_DEFAULTS) {
   const k = part0.profile.kind, base = ncRefusal(part0), cuts = slotsOf(part0), cold = isBent(part0.profile), left = [];
   if (part0.bought) return { why: base };
@@ -69,11 +72,14 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
     if (part.endCuts && Object.values(part.endCuts).some((c) => c?.saddle)) has.saddle = true;
     if (Math.abs(S.length - part.length) > 0.05) has.shorter = part.length - S.length;
     if (cuts.some((c) => c.kind === 'access')) has.access = cuts.filter((c) => c.kind === 'access').length;
-    if (cuts.some((c) => c.kind !== 'access')) has.slots = cuts.filter((c) => c.kind !== 'access').length;
+    if (cuts.some((c) => c.kind === 'rbs')) has.rbs = new Set(cuts.filter((c) => c.kind === 'rbs').map((c) => c.end)).size;
+    if (cuts.some((c) => c.kind !== 'access' && c.kind !== 'rbs')) has.slots = cuts.filter((c) => c.kind !== 'access' && c.kind !== 'rbs').length;
     if (base && !S.bevels) more.notes.push(...bevelNotes(part));   // a file that was not there before says it at least in words
+    more.notes.push(...webNotes(part));
   }
-  if (part.endBevels) { if (S?.bevels) has.bevels = S.bevels; if (!S?.bevels || ['start', 'end'].some((e) => part.endBevels[e] && (!(part.endBevels[e].angle > 0) || part.endCuts?.[e]))) left.push('bevels'); }
+  if (part.endBevels) { if (S?.bevels) has.bevels = S.bevels; if (!S?.bevels || ['start', 'end'].some((e) => part.endBevels[e] && (!(part.endBevels[e].angle > 0) || part.endCuts?.[e] || part.endBevels[e].web))) left.push('bevels'); }
   if (part.bends) { if (opt.bends) { (more.blocks ||= []).push({ type: 'KA', lines: bendRows(part, S?.x0 || 0) }); has.bends = part.bends.bends.length; } else left.push('bends'); }
+  if (part.shell) left.push('formed');
   if ((part.holes || []).some((h) => h.cone)) left.push('cones');
   if (part.rolled) left.push('rolled');
   if ((part.cuts || []).some((c) => c.kind === 'cope' && Math.max(c.depth, copeIn(c)) < (k === 'RHS' ? part.profile.t : part.profile.tf || 0))) left.push('shallow');   // it takes part of the flange's thickness only

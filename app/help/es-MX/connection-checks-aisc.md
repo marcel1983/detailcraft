@@ -2,7 +2,7 @@
 title: Revisar una conexión según AISC 360-22
 summary: Dé a una conexión sus fuerzas, o tómelas del pórtico resuelto, y vea cada estado límite de sus pernos, placas, soldaduras y apoyo según AISC 360-22, lo que queda sin revisar y por qué, y un informe para entregar al ingeniero.
 keywords: revisión de conexión, AISC 360-22, LRFD, ASD, cortante de pernos, aplastamiento, desgarro, bloque de cortante, deslizamiento crítico, efecto de palanca, grupo de soldadura, Whitmore, pandeo, placa base, Design Guide 1, estado límite, razón, informe, ingeniero
-from: 3478d737
+from: 4e5aeb8c
 ---
 
 :::warning
@@ -34,6 +34,8 @@ Solo cuando se cumple todo esto. Si no, una línea en {{ui:Sin revisar}} dice qu
 
 Una columna con una conexión de momento por placas de patín puede pedir su fuerza axial, Pr, porque debilita la zona de panel. Dé la mayor, de cualquier combinación.
 
+Cuando el alma o el patín de la columna pasa de 1 en una conexión a momento, {{ui:Proponer placas para la columna}} prueba rigidizadores y una placa de refuerzo hasta que la columna resiste, y enumera lo que cambió.
+
 La soldadura de una placa de cortante debe medir al menos cinco octavos de la placa, para que la placa fluya antes de que se rompa la soldadura. Si no llega, la línea dice qué soldadura o qué placa serviría.
 
 ## Qué se revisa
@@ -44,7 +46,8 @@ La soldadura de una placa de cortante debe medir al menos cinco octavos de la pl
 | Perfil T | los pernos o la soldadura del alma, el alma con su brazo, los pernos del patín con efecto de palanca o sus soldaduras, y que el extremo de la viga pueda girar |
 | Ángulos de alma y asientos | lo mismo para los ángulos, los pernos del apoyo con efecto de palanca, el lado del asiento y el alma de la viga sobre él |
 | Placa de extremo | cortante, y tracción con efecto de palanca |
-| Placas de patín, o patines de la viga soldados a la columna | la fuerza del patín en pernos, placas, soldaduras y patín de la viga; el patín, el alma y la zona de panel de la columna |
+| Placas de patín, o patines de la viga soldados a la columna | la fuerza del patín en pernos, placas, soldaduras y patín de la viga; los pernos o la soldadura del alma; el patín, el alma y la zona de panel de la columna, con lo que añaden sus rigidizadores y placas de refuerzo (J10.8, J10.9) |
+| [Conexiones precalificadas](topic:prequalified-connections) | además de lo anterior, los límites y los pasos de diseño de AISC 358-22 y 341-22, a partir de la resistencia de la propia viga |
 | Placas de momento sobre viga principal | las placas y sus pernos o soldaduras, con el mismo momento en las dos vigas |
 | Empalme | placas de patín y de alma y sus pernos, el patín de la viga con agujeros; soldaduras de penetración parcial de los patines o de un tubo; patines con penetración completa y el alma entre sus agujeros de acceso; los pernos y soldaduras de placas de extremo |
 | Placa de unión | pernos o la soldadura de un tubo ranurado, la sección neta del arriostramiento con rezago de cortante, bloque de cortante, ancho de Whitmore, pandeo, la soldadura al apoyo |
@@ -58,9 +61,9 @@ La soldadura de una placa de cortante debe medir al menos cinco octavos de la pl
 - Lo que una placa de unión añade a la conexión entre la viga y la columna. El panel muestra esas fuerzas: súmelas en los casos de carga de esa conexión.
 - Dos contravientos en una esquina, la fuerza de un contraviento en una placa base, y un tiro en una placa que cruza un tubo.
 - La flexión de las placas de extremo de un empalme que se separan al tirar, y una placa base redonda.
-- Una placa de extremo. Se muestran todos sus estados límite, pero la placa llega a los dos patines y sujeta el extremo de la viga: con el cortante viene un momento, y eso no está programado.
+- Una placa de extremo que no sea de las precalificadas. Se muestran todos sus estados límite, pero la placa llega a los dos patines y sujeta el extremo de la viga: con el cortante viene un momento, y eso no está programado.
 - La zona de panel cuando llegan a la columna vigas con momento por los dos lados, y el alma del apoyo cuando dos conexiones comparten sus pernos.
-- Las cartelas de viga, los rigidizadores, las placas de refuerzo del alma (el alma se revisa sin ellas), las juntas a inglete y los largueros laminados en frío.
+- Las cartelas de viga, los rigidizadores a un solo lado del alma de la columna, las juntas a inglete y los largueros laminados en frío.
 - Una placa o soldadura que el programa no puede ubicar con exactitud, como una placa de cortante que sigue la pendiente de la viga. Ponga {{ui:Placa de alma en viga con pendiente}} a plomo para que se revise su soldadura.
 - Un acero o grado de perno que no conoce. Nunca lo cambia por otro.
 - Los miembros mismos. Use {{ui:Análisis}} › {{ui:Revisiones de diseño}}.

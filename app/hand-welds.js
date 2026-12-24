@@ -4,7 +4,7 @@
  *
  *   { id 'y<n>', no, on: [part id, part id], at, type, size?, sizeFar?, sides?, len?, pitch?, field?, allRound?, groove?, tail? }
  *     no        the number people know it by, 1, 2 …: given when it is put in and kept (weldName)
- *     on        the two parts it joins, by the ids build.js gives them ('m3', 'j7.plate', 's2.tread4')
+ *     on        the two parts it joins, by the ids build.js gives them ('m3', 'j7.plate', 's2.tread4'); the same one twice: the seam of a plate rolled until it closes on itself (shell.js)
  *     at        where it is, on one of the two:
  *                 { kind: 'edge', part, loop, edge, from, to, v, of, dir }   an edge of a plate's outline (loop 0 the outer one, 1… the cutouts; edge -1 all of the loop), from
  *                     `from` to `to` mm along it (to null: to its end; from below 0: the edge was cut back past where the weld starts, a problem); v 1 or -1: the face of the arrow side; of, dir: how many edges the loop had and which way this one ran
@@ -14,7 +14,7 @@
  *     size      a fillet's leg, a plug's diameter (or a slot's width); sizeFar: the far side's leg when it is another
  *     sides     'near' (absent) | 'far' | 'both' | 'stagger': near is the face the weld was put on
  *     len, pitch   intermittent: `len` of weld every `pitch`. Of a plug: a slot's length (absent: round) and the spacing (absent: one, in the middle of the line)
- *     field     made on site; allRound; groove: { angle, root?, depth?, throat?, bar?, double? } as connections.js; tail: words for the symbol's tail
+ *     field     made on site; allRound; groove: { angle, root?, depth?, throat?, bar?, double?, vee? } as connections.js, vee: both edges beveled, half of the angle each; tail: words for the symbol's tail
  *
  * Its length is worked out from the parts at every build, so it follows a plate that is moved or made longer. When the edge is gone, or it no longer reaches, or the two parts
  * no longer touch there, the weld stays in the list as a problem and no metal is counted: it is never put somewhere else.
@@ -34,6 +34,8 @@ import { add, sub, mul, dot, len, frame, toWorld, toLocal, endX, voffFor } from 
 import { arcOf, inPolygon, outlineOf, rectOutline, tessellate } from './plate.js';
 import { followPreps } from './prep-follow.js';
 import { getProfile } from './profiles.js';
+import { shellGap, shellLines, otherFace, closesOnItself } from './shell-part.js';   // a plate rolled, conical or twisted
+import { shellOf } from './shell.js';
 import { slotsOf, slotEdges, slotDepth } from './part-cuts.js';   // slots in tubes
 import { t } from './i18n.js';
 
@@ -79,14 +81,15 @@ function cleanGroove(g, both) {
   if (depth) out.depth = depth;
   if (throat) out.throat = throat;
   if (both) out.double = true; else if (g.bar === true) out.bar = true;
+  if (angle && g.vee === true) out.vee = true;
   return Object.keys(out).length ? out : null;
 }
 export function cleanHandWeld(raw) {
   if (!raw || typeof raw !== 'object' || !HAND_TYPES.includes(raw.type) || !Array.isArray(raw.on) || raw.on.length !== 2) return null;
   const on = raw.on.map(String);
-  if (on.some((id) => id.length > 80 || !PART_RE.test(id)) || on[0] === on[1]) return null;
+  if (on.some((id) => id.length > 80 || !PART_RE.test(id))) return null;
   const at = cleanAt(raw.at, on);
-  if (!at) return null;
+  if (!at || (on[0] === on[1] && at.kind !== 'line')) return null;   // with itself: only the seam of a plate that is rolled until it closes
   const type = raw.type, out = { on, at, type }, two = type === 'fillet' || type === 'flare';
   let sides = HAND_SIDES.includes(raw.sides) ? raw.sides : 'near';
   if (sides === 'stagger' && !two) sides = 'both';
@@ -157,25 +160,27 @@ function offPolys(polys, x, y) {
   return d;
 }
 /** How far a point is from the steel of a part (0 in it); null for a part rolled or bent, whose shape is not looked at here. */
-export function gapTo(p, world) {
+export function gapTo(p, world, near = Infinity) {   // near: how far is of interest (a formed plate: farther is said as Infinity)
   if (formed(p)) return null;
+  if (p.shell) return shellGap(p, world, near);
   const l = toLocal(p.frame, world, p.voff || 0), polys = polysOf(p);
   if (isPlate(p)) return Math.hypot(offPolys(polys, l.x, l.u), Math.max(0, Math.abs(l.v) - p.profile.t / 2));
   const gap = Math.hypot(offPolys(polys, l.u, l.v), Math.max(0, endX(p, 'start', l.u, l.v) - l.x, l.x - endX(p, 'end', l.u, l.v)));
   return slotsOf(p).length ? Math.max(gap, slotDepth(p, l.x, l.u, l.v)) : gap;   // in a slot there is no steel
 }
 /** Where the x of a line is measured from: how far the start of the part is from the start of its member's line. */
-const startOff = (part, member) => (member ? dot(sub(part.frame.o, member.start), part.frame.x) : 0);
-const world = (p, q) => toWorld(p.frame, q[0], q[1], q[2], p.voff || 0);
+const startOff = (part, member) => (member && !part.shell ? dot(sub(part.frame.o, member.start), part.frame.x) : 0);
+const world = (p, q) => (p.shell ? toWorld(p.shellFrame, q[0], q[1], q[2]) : toWorld(p.frame, q[0], q[1], q[2], p.voff || 0));   // a formed plate's lines are in the frame of its member
 
 export function placeOf(part, at, member = null) {
   if (at.kind === 'line') {
     const off = startOff(part, member), pts = at.pts.map((q) => [q[0] - off, q[1], q[2]]);
     if (!formed(part)) { const near = pts.map((q) => world(part, q)); if (near.some((p) => gapTo(part, p) > TOUCH)) return { lost: 'line' }; }
+    if (part.shell) return { near: pts.map((q) => world(part, q)), far: otherFace(part, pts)?.map((q) => world(part, q)) || null, length: lengthOf(pts) };
     const h = isPlate(part) ? part.profile.t / 2 : 0, flat = h > 0 && pts.every((q) => Math.abs(Math.abs(q[2]) - h) < 0.5 && Math.sign(q[2]) === Math.sign(pts[0][2]));
     return { near: pts.map((q) => world(part, q)), far: flat ? pts.map((q) => world(part, [q[0], q[1], -q[2]])) : null, length: lengthOf(pts) };
   }
-  if (at.lost || !isPlate(part) || formed(part)) return { lost: 'edge' };
+  if (at.lost || !isPlate(part) || formed(part) || part.shell) return { lost: 'edge' };
   const o = outlineOf(part), loop = [o.pts, ...(o.inner || [])][at.loop];
   if (!loop || (at.of && at.of !== loop.length) || at.edge >= loop.length) return { lost: 'edge' };
   if (at.edge >= 0 && at.dir) { const d = dirOf(loop, at.edge); if (d[0] * at.dir[0] + d[1] * at.dir[1] < SAME_EDGE) return { lost: 'edge' }; }
@@ -189,7 +194,7 @@ export function placeOf(part, at, member = null) {
 export function touching(line, part, tol, own = null) {
   const L = lengthOf(line);
   if (L < 1) return [];
-  const n = Math.max(4, Math.min(400, Math.ceil(L / 4))), on = (d) => { const g = gapTo(part, pointAt(line, d)); return g !== null && g <= tol && (!own || gapTo(own, pointAt(line, d)) < 0.5); }, out = [];
+  const n = Math.max(4, Math.min(400, Math.ceil(L / 4))), on = (d) => { const g = gapTo(part, pointAt(line, d), 2 * tol + 1); return g !== null && g <= tol && (!own || gapTo(own, pointAt(line, d)) < 0.5); }, out = [];
   const edge = (a, b) => { const was = on(a); for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (on(m) === was) a = m; else b = m; } return (a + b) / 2; };   // where it comes on or goes off
   let from = null, was = false;
   for (let i = 0; i <= n; i++) {
@@ -206,6 +211,7 @@ export function touching(line, part, tol, own = null) {
 function linesOf(p) {
   const out = [];
   if (formed(p)) return out;
+  if (p.shell) return shellLines(p);
   if (isPlate(p)) {
     const o = outlineOf(p), h = p.profile.t / 2;
     [o.pts, ...(o.inner || [])].forEach((loop, li) => {
@@ -235,11 +241,11 @@ export function seams(a, b, { tol = 3, memberOf = () => null, only = null } = {}
     const off = startOff(p, memberOf(p.member || p.id)), mine = [];   // the second angle of a pair is of the same member (buildHandWelds asks the same way)
     for (const c of linesOf(p)) {
       const path = c.line.map((x) => world(p, x)), L = lengthOf(path), runs = touching(path, q, tol, slotsOf(p).length ? p : null);
-      if (c.whole) { if (runs.length === 1 && runs[0][1] - runs[0][0] > L - 0.5) mine.push({ at: c.at ? { ...c.at, from: 0, to: null } : { kind: 'line', part: p.id, pts: c.line.map((x) => [r3(x[0] + off), r3(x[1]), r3(x[2])]) }, path, length: L, whole: true }); continue; }
+      if (c.whole) { if (runs.length === 1 && runs[0][1] - runs[0][0] > L - 0.5) mine.push({ at: c.at ? { ...c.at, from: 0, to: null } : { kind: 'line', part: p.id, pts: c.line.map((x) => [r3(x[0] + off), r3(x[1]), r3(x[2])]) }, path, length: L, whole: true, ...(c.tag ? { tag: c.tag } : {}) }); continue; }
       for (const [s, e] of runs) {
         if (e - s < Math.max(10, 3 * tol)) continue;   // an edge that only ends there
         const from = s < 1 ? 0 : r3(s), to = e > L - 1 ? null : r3(e), cut = cutLine(c.line, from, to ?? L);
-        mine.push({ at: c.at ? { ...c.at, from, to } : { kind: 'line', part: p.id, pts: cut.map((x) => [r3(x[0] + off), r3(x[1]), r3(x[2])]) }, path: cut.map((x) => world(p, x)), length: (to ?? L) - from });
+        mine.push({ at: c.at ? { ...c.at, from, to } : { kind: 'line', part: p.id, pts: cut.map((x) => [r3(x[0] + off), r3(x[1]), r3(x[2])]) }, path: cut.map((x) => world(p, x)), length: (to ?? L) - from, ...(c.tag ? { tag: c.tag } : {}) });
       }
     }
     // an edge that touches on both faces is one place: the weld's sides say which
@@ -250,7 +256,7 @@ export function seams(a, b, { tol = 3, memberOf = () => null, only = null } = {}
 }
 
 export function seat(part, path, member = null, tol = 1) {
-  if (isPlate(part) && !formed(part)) {
+  if (isPlate(part) && !formed(part) && !part.shell) {
     const L = lengthOf(path), tries = [0, L / 2, L].map((d) => pointAt(path, d));
     const o = outlineOf(part), h = part.profile.t / 2, closed = len(sub(path[0], path[path.length - 1])) < tol;
     for (const [li, loop] of [o.pts, ...(o.inner || [])].entries()) {
@@ -266,7 +272,7 @@ export function seat(part, path, member = null, tol = 1) {
     }
   }
   const off = startOff(part, member);
-  return { kind: 'line', part: part.id, pts: path.map((p) => { const q = toLocal(part.frame, p, part.voff || 0); return [r3(q.x + off), r3(q.u), r3(q.v)]; }) };
+  return { kind: 'line', part: part.id, pts: path.map((p) => { const q = toLocal(part.shellFrame || part.frame, p, part.voff || 0); return [r3(q.x + off), r3(q.u), r3(q.v)]; }) };
 }
 /** How far along a line in its plane a point is, or null when it is farther than tol from it. */
 function alongLine(line, p, tol) {
@@ -291,6 +297,13 @@ export function stretches(w, L, far = false) {
 /** The middles of plug or slot welds along a line L long. */
 export const plugsAt = (w, L) => (w.pitch > 0 ? Array.from({ length: Math.floor(L / w.pitch + 1e-6) + 1 }, (_, i) => i * w.pitch) : [L / 2]);
 
+/** Is a line (world) on the seam where a plate rolled all the way round closes on itself? Both of its edges are then beside it. */
+export function onOwnSeam(part, line) {
+  if (!closesOnItself(part)) return false;
+  const L = lengthOf(line), sides = ['0', '1'].map((e) => shellLines(part).filter((c) => c.tag[0] === e).map((c) => c.line.map((q) => world(part, q))));
+  const off = (path, p) => { let d = Infinity; for (let i = 0; i + 1 < path.length; i++) { const a = path[i], b = sub(path[i + 1], a), k = Math.max(0, Math.min(1, dot(sub(p, a), b) / (dot(b, b) || 1))); d = Math.min(d, len(sub(p, add(a, mul(b, k))))); } return d; };
+  return [0.02, 0.5, 0.98].every((k) => { const p = pointAt(line, L * k); return sides.every((l) => Math.min(...l.map((path) => off(path, p))) <= TOUCH + (part.shell.rec.gap || 0)); });
+}
 export function buildHandWelds(state, built) {
   const problems = [], welds = [], places = new Map(), list = state.welds || [];
   if (!list.length) return { welds, problems, places };
@@ -303,6 +316,7 @@ export function buildHandWelds(state, built) {
     if (gone) { say('part', true, { part: gone }); keep({}); continue; }
     const on = parts[w.on.indexOf(w.at.part)], other = parts[1 - w.on.indexOf(w.at.part)], P = placeOf(on, w.at, on.member ? heads.get(on.member) : null);
     if (P.lost) { say(P.lost, true, P.length ? { l: String(Math.round(P.length)) } : {}); keep({}); continue; }
+    if (on === other && !onOwnSeam(on, P.near)) { say('self', true, { part: on.id }); keep({ near: P.near, far: P.far }); continue; }
     const L = P.length, F = P.far || P.near, spots = [0.02, 0.5, 0.98].map((k) => { const g = [P.near, F].map((line) => gapTo(other, pointAt(line, L * k))); return g.includes(null) ? 0 : Math.min(...g); }), off = spots.filter((g) => g > TOUCH).length;
     if (off === spots.length) { say('apart', true, { gap: String(Math.round(Math.min(...spots))) }); keep({ near: P.near, far: P.far }); continue; }
     if (off) say('part-way', false);
@@ -343,7 +357,7 @@ export function runLines(place) {
 
 /** The metal of one, mm³: each side by its own size and length, so nothing is counted twice. */
 export function handMetal(w) {
-  const g = w.groove, tan = g?.angle > 0 ? Math.tan(g.angle * Math.PI / 180) : 0, [a, b] = w.sideLengths, L = a + b;
+  const g = w.groove, tan = g?.angle > 0 ? (g.vee ? 2 * Math.tan(g.angle * Math.PI / 360) : Math.tan(g.angle * Math.PI / 180)) : 0, [a, b] = w.sideLengths, L = a + b;
   if (w.kind === 'fillet') return ((w.size || 0) ** 2 * a + (w.sizeFar || w.size || 0) ** 2 * b) / 2;
   if (w.kind === 'plug') { const d = w.size || 0, deep = g?.depth || w.thick; return w.count * deep * (Math.PI * d * d / 4 + Math.max(0, (w.len || d) - d) * d); }
   if (w.kind === 'pjp') return tan && g.depth > 0 ? L * (g.double ? 2 : 1) * ((g.root || 0) * g.depth + g.depth * g.depth * tan / 2) : 0;
@@ -370,6 +384,7 @@ export function followWeld(at, was, now, profiles) {
   const straight = dot(f0.x, f1.x) > 0.9999 && dot(f0.u, f1.u) > 0.9999, shift = startShift(f0, f1, s, e, was, now);
   const t0 = getProfile(was.profile, profiles), t1 = getProfile(now.profile, profiles);
   if (at.kind === 'line') {
+    if (was.shell || now.shell) return null;
     const onFace = t0?.kind === 'PL' && t1?.kind === 'PL' && t0.t !== t1.t && at.pts.every((q) => Math.abs(Math.abs(q[2]) - t0.t / 2) < 0.5);   // it stays on the face
     const [dx, du] = outline && straight && s ? [f1.x, f1.u].map((d) => dot(sub(now.start, was.start), d)) : [shift, 0];
     return onFace || dx || du ? { ...at, pts: at.pts.map((q) => [r3(q[0] - dx), r3(q[1] - du), onFace ? r3(Math.sign(q[2]) * t1.t / 2) : q[2]]) } : null;
@@ -400,7 +415,7 @@ export function followWeld(at, was, now, profiles) {
 /** A member's part as its line gives it, without what connections cut back: enough to find a weld's place on it. */
 export function bare(m, profiles) {
   const profile = getProfile(m.profile, profiles), f = frame(m.start, m.end, m.rotation);
-  return profile && { id: m.id, member: m.id, profile, frame: f, voff: voffFor(m.position, profile.depth), length: f.len, ...(m.outline ? { outline: m.outline } : {}), ...(m.curve ? { curve: m.curve } : {}), ...(m.bends ? { bends: { list: m.bends } } : {}) };
+  return profile && { id: m.id, member: m.id, profile, frame: f, voff: voffFor(m.position, profile.depth), length: f.len, ...(m.outline ? { outline: m.outline } : {}), ...(m.curve ? { curve: m.curve } : {}), ...(m.bends ? { bends: { list: m.bends } } : {}), ...(m.shell ? { shell: shellOf(m.shell, f.len, profile.t), shellFrame: f } : {}) };
 }
 /** The line of a stored weld in the model, or null when it has no place now. byId: the parts of a build, as far as they are there. */
 export function lineIn(w, state, byId = null) {

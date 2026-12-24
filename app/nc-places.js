@@ -23,7 +23,7 @@ function flats(part) {
   if (p.kind === 'C') { const y = (u, v) => p.d / 2 - v, z = (u) => u + p.bf / 2; return [F('v', [1, 0], p.tw - p.bf / 2, y, p.d), F('h', [-1, 0], p.bf / 2, y, p.d), F('o', [0, -1], p.d / 2, z, p.bf), F('u', [0, 1], p.d / 2, z, p.bf)]; }
   if (p.kind === 'T') { const y = (u) => p.bf / 2 - u, z = (u, v) => p.d / 2 - v; return [F('h', [0, 1], p.d / 2, y, p.bf), F('v', [0, -1], p.tf - p.d / 2, y, p.bf), F('u', [1, 0], p.tw / 2, z, p.d), F('o', [-1, 0], p.tw / 2, z, p.d)]; }
   if (p.kind === 'L') { const h = p.h ?? p.b, y = (u) => u + p.b / 2, z = (u, v) => v + h / 2; return [F('v', [0, 1], p.t - h / 2, y, p.b), F('h', [0, -1], h / 2, y, p.b), F('u', [-1, 0], p.b / 2, z, h), F('o', [1, 0], p.t - p.b / 2, z, h)]; }
-  if (p.kind === 'PL' && !part.bends) { const y = (u) => u + p.b / 2; return [F('v', [0, 1], p.t / 2, y, p.b), F('h', [0, -1], p.t / 2, y, p.b)]; }
+  if (p.kind === 'PL' && !part.bends && !part.shell) { const y = (u) => u + p.b / 2; return [F('v', [0, 1], p.t / 2, y, p.b), F('h', [0, -1], p.t / 2, y, p.b)]; }
   return [];
 }
 /** The points of a piece in the model, one list for each flat of it: a plate's as nc1.js takes them, a section's two ends (its outline, then the same at the far end). */

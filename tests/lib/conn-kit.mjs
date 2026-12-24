@@ -30,7 +30,7 @@ export async function connKit(name) {
     ok(!c.length, what + ': no steel in the same place', c.slice(0, 4).join('; '));
     const at = b.bolts.filter((x) => rods || x.kind !== 'ANCHORBOLT').flatMap((x) => S.blocked(x, b.parts, 0, x.kind === 'ANCHORBOLT' ? x.length : x.grip || x.length).map((id) => id + ' at ' + x.head.map(Math.round)));
     ok(!at.length, what + ': the bolts go through open holes', at.slice(0, 4).join('; '));
-    if (welds) { const off = b.welds.filter((w) => !S.touch(b.byId.get(w.between[0]), b.byId.get(w.between[1]), 1.5 + (w.groove?.root || 0))).map((w) => w.between.join('|')); ok(!off.length, what + ': the welds touch both their parts', off.slice(0, 5).join('; ')); }
+    if (welds) { const off = b.welds.filter((w) => !S.touch(b.byId.get(w.between[0]), b.byId.get(w.between[1]), 1.5 + (w.groove?.root || w.across || 0))).map((w) => w.between.join('|')); ok(!off.length, what + ': the welds touch both their parts', off.slice(0, 5).join('; ')); }
     return b;
   }
   /** What a built model is made of, however it lies: each connection part's section and length, its holes, the bolts, the welds. */
@@ -49,12 +49,12 @@ export async function connKit(name) {
     return base;
   }
   /** Saved and read, undone and redone. */
-  function kept(m, what) {
+  function kept(m, what, version = 8) {
     const text = m.toJSON(), back = new L.Model(), r = back.load(text);
     const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);   // a file has the settings in its own order
     same(sorted([back.state.members, back.state.connections, back.state.footings]), sorted(JSON.parse(JSON.stringify([m.state.members, m.state.connections, m.state.footings]))), what + ': the same from its file'); ok(!r?.warnings?.length, what + ': read without a warning', r?.warnings);
     const again = new L.Model(); again.load(back.toJSON()); same(again.state.connections, back.state.connections, what + ': saved the same again');
-    same(JSON.parse(text).version, 8, what + ': an older build says it cannot read it');
+    same(JSON.parse(text).version, version, what + ': an older build says it cannot read it');
   }
   let api = null;
   /** Out to IFC and back: the same parts by section and length; returns [the text, the model read]. */

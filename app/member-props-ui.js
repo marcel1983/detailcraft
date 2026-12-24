@@ -13,6 +13,7 @@ import { t as tr } from './i18n.js';
 import { getProfile, plateName, holeFaces } from './profiles.js';
 import { nodeName } from './model.js';
 import { shopRefusal } from './shop.js';
+import { shellBlock } from './shell-ui.js';   // a plate rolled, conical or twisted
 import { holeSize } from './slot.js';
 import { COPE_R_MAX, COPE_KINDS } from './cope.js';
 import { isEndCut, isPartCut } from './part-cuts.js';
@@ -54,7 +55,7 @@ export function mountMemberProps(ctx) {
     if (m.type === 'plate') {
       const pr = getProfile(m.profile, ST.model.state.profiles);
       p.append(...field(tr('app.f.thickness'), numIn(pr?.t ?? 20, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(v, pr?.b ?? 200) }), { min: 0.1 })));
-      if (!m.outline) p.append(...field(tr('app.f.width'), numIn(pr?.b ?? 200, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(pr?.t ?? 20, v) }), { min: 1 })));   // FX.852: a shaped plate's size is its outline's
+      if (!m.outline && !m.shell) p.append(...field(tr('app.f.width'), numIn(pr?.b ?? 200, (v) => upd(tr('app.undo.plate-size'), { profile: plateName(pr?.t ?? 20, v) }), { min: 1 })));   // FX.852: a shaped plate's size is its outline's
     } else p.append(...field(tr('app.f.profile'), selectIn(profileOptions(), m.profile, (v) => upd(tr('app.undo.profile'), { profile: v }))), ...doubleFields({ field, numIn, selectIn }, m.profile, ST.model.state.profiles, (v) => upd(tr('app.undo.profile'), { profile: v })));
     p.append(...field(tr('app.f.material'), selectIn(materialOptions(), m.material, (v) => upd(tr('app.undo.material'), { material: v }))));
     { const f = textIn(m.finish || '', (v) => upd(tr('mrule.undo.finish'), { finish: v }), { id: 'dc-finish' }); f.maxLength = 40; f.title = tr('mrule.f.finish.help'); p.append(...field(tr('mrule.f.finish'), f)); }
@@ -95,7 +96,7 @@ export function mountMemberProps(ctx) {
       for (const [k, v] of rows) if (v) info.append(el('dt', { className: 'k' }, k), el('dd', { className: 'v' }, v));
       out.push(info);
     }
-    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...slotList(m, part), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
+    out.push(...(ST.welds?.assemblyBlocks([m.id]) || []), ...ctx.plateUi.assemblyProps(m), ...(m.shell ? shellBlock(m, part, tr, ST.built) : [...ctx.plateUi.outlineProps(m), ...holeEditor(m, part), ...(ST.prep?.memberBlocks(m, part) || []), ...endEditor(m, part), ...copeEditor(m), ...slotList(m, part)]), ...studEditor(m, upd), ...bendEditor(m, upd), ...xfBlock([{ kind: 'member', id: m.id }]));
     const acts = el('div', { className: 'dc-actions' });
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addEndPlates }, tr('app.btn.endplates')));
     if (m.type === 'beam') acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addShearTabs }, tr('app.btn.sheartabs')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: addClipAngles }, tr('app.btn.clipangles')));
@@ -273,7 +274,7 @@ export function mountMemberProps(ctx) {
   /** A rectangular plate's bends on a press brake (bend.js): each one across the width, at a place along the flat plate. */
   function bendEditor(m, upd) {
     const prof = getProfile(m.profile, ST.model.state.profiles);
-    if (m.type !== 'plate' || m.outline || !prof || prof.kind !== 'PL') return [];
+    if (m.type !== 'plate' || m.outline || m.shell || !prof || prof.kind !== 'PL') return [];
     const box = el('div', { className: 'dc-block', dataset: { bends: '' } }, el('p', { className: 'dc-sub' }, tr('app.bends.title')));
     const list = el('ul', { className: 'dc-list' }), bends = m.bends || [];
     const set = (next, label) => upd(label, { bends: next });

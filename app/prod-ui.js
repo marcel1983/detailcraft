@@ -3,7 +3,7 @@
  * prod-ui.js — the Production tab: where each piece is in the shop and on site, the pieces to look at again after a change, the stages, and the model in the color of its stage. Its other views are lots-ui.js,
  * loads-ui.js and prod-files-ui.js. The engine is prod-state.js.
  *
- *   mountProduction(ctx) → { panel(), problems(), paint(view) before the model is drawn, opened(), show(view) }
+ *   mountProduction(ctx) → { panel(), problems(), paint(view) before the model is drawn, opened(), show(view), kit: the `h` below, for pnest-ui.js }
  *     ctx: { ST, root, stage (the 3D view's element), print, edit, ask, renderReport, redraw(), setTool, setSelection, selected(), refForPart, download, safeName, restoreFocus, author(), pickFile(types) → { name, bytes }, dims(),
  *            sheetInfo() → { paper, block, office, dims, date, model }, drawings() → sheets, shopDrawings() → sheets, listSheets(part) , nc(part) → { files, notes } }
  *   A view gets `h`: { ...ctx, now() → what prod-state.js and load-list.js ask for, btn, field, input, select, table, dialog, picked() → [piece], find(pieces), len, kg, last(k, v) → what was typed last }
@@ -36,7 +36,7 @@ export function mountProduction(ctx) {
   }
   const again = () => { if (ST.reportTab === 'prod') ctx.renderReport(); };
   const btn = (label, onclick, o = {}) => el('button', { type: 'button', className: o.link ? 'dc-linkbtn' : (o.main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc', disabled: !!o.off, title: o.title || '', ...(o.label ? { 'aria-label': o.label } : {}), ...(o.on === undefined ? {} : { 'aria-pressed': String(o.on) }), dataset: o.data || {}, onclick }, label);
-  const field = (label, input) => { input.id ||= 'dc-pr-' + (++uid); return el('div', { className: 'dc-prod-f' }, el('label', { className: 'dc-note', htmlFor: input.id }, label), input); };
+  const field = (label, input) => { input.id ||= 'dc-pr-' + (++uid); return el('div', { className: 'dc-prod-f' }, el('label', { className: 'dc-note', for: input.id }, label), input); };
   const input = (value, on, o = {}) => { const q = el('input', { type: o.type || 'text', className: 'dc-input', value: value ?? '', ...(o.size ? { size: o.size } : {}), ...(o.max ? { maxLength: o.max } : {}), ...(o.label ? { 'aria-label': o.label } : {}), ...(o.hint ? { placeholder: o.hint } : {}), disabled: !!o.off, dataset: o.data || {} }); q.addEventListener('change', () => on(o.type === 'checkbox' ? q.checked : q.value, q)); if (o.type === 'checkbox') { q.className = ''; q.checked = !!value; } return q; };
   const select = (options, value, on, o = {}) => { const q = el('select', { className: 'dc-select', ...(o.label ? { 'aria-label': o.label } : {}), disabled: !!o.off, dataset: o.data || {}, onchange: () => on(q.value) }, ...options.map(([v, l]) => el('option', { value: String(v), selected: String(v) === String(value) }, l))); return q; };
   const check = (label, value, on, o = {}) => el('label', { className: 'dc-prod-check' }, input(value, on, { ...o, type: 'checkbox' }), ' ', label);
@@ -159,5 +159,5 @@ export function mountProduction(ctx) {
     if (S().lots?.length) { const L = lotsOf(S(), n.pieces); if (L.none.length) add('no-lot', 'note', 'no-lot', { list: some(L.none) }, L.none); if (L.twice.length) add('two-lots', 'warning', 'two-lots', { list: some(L.twice.map((q) => q.p)) }, L.twice.map((q) => q.p)); }
     for (const l of S().loads || []) if (l.snap ? l.snap.rows.length : l.items.length) { const p = placed(n, l); if (p.bad.length) add('load:' + l.id, p.bad.every((b) => ['no-kg'].includes(b.k)) ? 'note' : 'warning', 'load', { name: l.name, what: sayBad(p.bad[0], p.laid, len) + (p.bad.length > 1 ? ' (+' + (p.bad.length - 1) + ')' : '') }, []); } return out;
   }
-  return { panel, problems, paint, opened() { kept = null; ticked.clear(); only = null; at = ''; paintOn = false; Object.assign(filter, { phase: '', lot: '', stage: '', text: '' }); loads.opened(); files.opened(); lots.opened(); }, show(v) { view = v || view; ST.reportTab = 'prod'; ctx.renderReport(); } };
+  return { panel, problems, paint, kit: h, opened() { kept = null; ticked.clear(); only = null; at = ''; paintOn = false; Object.assign(filter, { phase: '', lot: '', stage: '', text: '' }); loads.opened(); files.opened(); lots.opened(); }, show(v) { view = v || view; ST.reportTab = 'prod'; ctx.renderReport(); } };
 }

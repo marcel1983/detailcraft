@@ -35,6 +35,8 @@ Only when every one of these holds. Otherwise a line under {{ui:Not checked}} sa
 
 A column with a flange-plate moment connection may ask for its axial force, Pr, because it weakens the panel zone. Give the greatest one, from any combination.
 
+When the column's web or flange is over 1 at a moment connection, {{ui:Propose column plates}} tries stiffeners and a doubler until the column holds, and lists what it changed.
+
 A shear tab's weld must be at least five eighths of its plate, so that the plate yields before the weld breaks. When it is not, the line says which weld or which plate would do.
 
 ## What is checked
@@ -45,7 +47,8 @@ A shear tab's weld must be at least five eighths of its plate, so that the plate
 | Tee | the bolts or the weld of the stem, the stem with its lever, the flange's bolts with prying or its welds, and that the beam's end can turn |
 | Clip angles and seats | the same for the angles, the bolts on the support with prying, the seat's leg and the beam's web on it |
 | End plate | shear, and tension with prying |
-| Flange plates, or beam flanges welded to the column | the flange force through bolts, plates, welds and the beam's flange; the column's flange, web and panel zone |
+| Flange plates, or beam flanges welded to the column | the flange force through bolts, plates, welds and the beam's flange; the web's bolts or weld; the column's flange, web and panel zone, with what its stiffeners and doublers add (J10.8, J10.9) |
+| [Prequalified connections](topic:prequalified-connections) | besides the above, the limits and design steps of AISC 358-22 and 341-22, from the beam's own strength |
 | Moment plates over a girder | the plates and their bolts or welds, for the same moment in both beams |
 | Splice | flange and web plates and their bolts, the beam's flange with holes; partial penetration welds of the flanges or of a tube; flanges welded through and the web between their access holes; the bolts and welds of end plates |
 | Gusset | bolts or the weld of a slotted tube, the brace's net section with shear lag, block shear, Whitmore's width, buckling, the weld to the support |
@@ -59,9 +62,9 @@ A shear tab's weld must be at least five eighths of its plate, so that the plate
 - What a gusset adds to the connection between the beam and the column. The panel shows those forces: add them to that connection's own load cases.
 - Two braces in one corner, a brace's force at a base plate, and a pull on a plate through a tube.
 - The bending of a splice's end plates that are pulled apart, and a round base plate.
-- An end plate. All its limit states are shown, but the plate reaches both flanges and holds the beam's end, so a moment comes with the shear, and that is not coded.
+- An end plate that is not a prequalified one. All its limit states are shown, but the plate reaches both flanges and holds the beam's end, so a moment comes with the shear, and that is not coded.
 - The panel zone when beams with moments meet the column from both sides, and the support's web when two connections share its bolts.
-- Haunches, stiffeners, web doublers (the web is checked without them), mitered joints and cold-formed purlins.
+- Haunches, stiffeners on one side of the column's web only, mitered joints and cold-formed purlins.
 - A plate or weld the program cannot place exactly, such as a tab that follows a sloped beam. Set {{ui:Web plate at a sloped beam}} to plumb to have its weld checked.
 - A steel or bolt grade it does not know. It is never replaced by another.
 - The members themselves. Use {{ui:Analysis}} › {{ui:Design checks}}.

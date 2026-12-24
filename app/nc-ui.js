@@ -59,6 +59,7 @@ export function checkList(view, row = null, say = (v) => String(r2(v))) {
   if (has.unrolled) add('unrolled', { deg: has.seam });
   if (has.slots) add('slots', { n: has.slots });
   if (has.access) add('access', { n: has.access });
+  if (has.rbs) add('rbs', { n: has.rbs });
   if (has.shorter) add('shorter', { d: say(has.shorter) });
   if (view.cuts.length) add('cuts', { n: view.cuts.length });
   if (c.bevels) add('bevels', { n: c.bevels });

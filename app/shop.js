@@ -36,18 +36,21 @@ import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText
 import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog, cloudBase } from './issues.js';
-import { issuedElsewhere, issuedHash, plainHashes, roleOf } from './sheet-lang.js';
-import { endX, toLocal, toWorld, mul } from './geom.js';
+import { issuedElsewhere, issuedHash, plainHashes, roleOf, whereOf } from './sheet-lang.js';
+import { endX, toLocal, toWorld, mul, dot } from './geom.js';
 import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
 import { fullPages } from './user-views.js';
 import { finishSheet } from './sheet-finish.js';
 import { packPlan, packSheets } from './part-sheets.js';
+import { drawZones, zoneNotes } from './sheet-protect.js';
 import { shopWelds, drawMemberWelds } from './member-welds.js';
 import { drawTitle } from './title-layout.js';
 import { weldForm } from './marks.js';
 import { handTip } from './hand-welds.js';
 import { partLines } from './mark-notes.js';
 import { drawWeldSymbol, weldLook, weldWords, weldId, wrapped, sheetBuilder, KIT } from './drawings.js';   // the AWS symbol the assembly sheets draw
+import { formedDrawing } from './shell-sheet.js';   // a plate rolled, conical or twisted
+import { inShell, nearFlat } from './shell-part.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
@@ -169,6 +172,7 @@ function drawPart(part0, info) {
   ny = sheetScale('depth', ny, (n) => H / n <= roomH);
   const sx = 1 / nx, sy = 1 / ny;
   const ex = (x) => X0 + x * sx, ey = (y) => Y0 + (y + H / 2) * sy;
+  if (part.shell) { const r = formedDrawing(part, info, { S, SHEET, k, track, P, T, dimH, dimV, thin, center, welds: (ex, ey) => weldMarks(S, part, info, ex, ey) }); return { ...r, title: (ctx, id) => titleBlock(part, { ...info, scale: ratio(r.n) }, { S, SHEET, k, items, dims, track, P, T, C, thin, ctx, id }) }; }   // shell.js
   // a shaped plate (FX.852) is drawn at one scale, to its true outline
   if (part.outline) {
     const n = sheetScale('views', Math.max(pickScale(L, Math.max(120, SHEET.w - 150 - 55 * k)), pickScale(H, roomH)));
@@ -300,6 +304,7 @@ function drawPart(part0, info) {
     track.using(own);
   }
   S.toView(null);
+  drawZones(S, part, { X: ex, Y: ey, h2: H / 2 });
   if (!isPlate) moreWelds = drawMemberWelds(S, part, { ex, ey, fy: flange, info });
 
   // section
@@ -367,7 +372,7 @@ function drawPart(part0, info) {
   if (isPlate && prepBlockHeight(part)) prepBlock({ part, mark: info.mark, T, P, x: 110, y: Math.min(Math.min(72, Y0 - 103 * k) + 30, 68 + prepBlockHeight(part)), minY: 14 });   // FX.1153 + FX.1154
   for (const line of endBevelRows(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }   // the flanges a groove weld has beveled
   for (const line of endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
-  for (const line of slotNotes(part).flatMap((q) => wrapped(q, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5))) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  for (const line of [...zoneNotes(part), ...slotNotes(part)].flatMap((q) => wrapped(q, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5))) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
   const sads = ['start', 'end'].filter(saddled);
   for (const line of saddleNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
@@ -614,18 +619,30 @@ const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.roun
  * stiffener, a gusset: welded along that edge). { x, y, face }.
  */
 export function weldSpot(part, other, w = null) {
+  if (w?.hand && part.shell) return nearFlat(part.shell, inShell(part, handTip(w)));   // on its pattern
   if (w?.hand) { const q = toLocal(part.frame, handTip(w), part.voff || 0); return { x: q.x, y: q.u, face: false }; }   // put in by hand: where it was put
   const L = part.length, w2 = part.profile.b / 2, f = other.frame, vo = other.voff || 0, ext = 60;
   const at = (t) => { const q = toLocal(part.frame, [0, 1, 2].map((i) => f.o[i] + f.x[i] * t + f.v[i] * vo), part.voff || 0); return [q.x, q.u, q.v]; };
   const a = at(-ext), b = at(other.length + ext);
   if (a[2] * b[2] < 0) {   // the line goes through the plate's plane: on its face when it does so inside the plate
     const k = a[2] / (a[2] - b[2]), x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k;
-    if (x > 0 && x < L && y > -w2 && y < w2) return { x, y, face: true };
+    if (x > 0 && x < L && y > -w2 && y < w2) {
+      if (!(w?.zone && other.profile?.d && (w.dc || w.whereKey === 'endplate.weld.reinf'))) return { x, y, face: true };
+      const h = w.zone * (other.profile.d / 2 - (w.dc ? 0 : other.profile.tf || 0)), v = [0, 1].map((i) => dot(f.v, i ? part.frame.u : part.frame.x) * h); return { x: x + v[0], y: y + v[1], face: true };   // a flange's own weld on the end plate
+    }
   }
   const pts = part.outline ? part.outline.pts.map(([x, y]) => [x, y]) : [[0, -w2], [L, -w2], [L, w2], [0, w2]];
   // a doubler lies all along the column's line: which of its edges a weld is on is known by the weld
-  const way = { 'stiff.weld.doubler-side': 0, 'stiff.weld.doubler-end': 1 }[w?.whereKey], on = (p, q) => way === undefined || (Math.abs((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) > 0.7 * Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(b[0] - a[0], b[1] - a[1])) === (way === 0);
+  const way = { 'stiff.weld.doubler-side': 0, 'stiff.weld.doubler-end': 1, 'endplate.weld.stiff-flange': 0, 'endplate.weld.stiff-plate': 0 }[w?.whereKey], on = (p, q) => way === undefined || (Math.abs((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) > 0.7 * Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(b[0] - a[0], b[1] - a[1])) === (way === 0);
   const d = [0, 1, 2].map((i) => b[i] - a[i]), dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+  if (w?.whereKey === 'stiff.weld.to-flange-cjp') {   // a stiffener's end, at the flange
+    const e = pts.map((p, i) => [p, pts[(i + 1) % pts.length]]).filter(([p, q]) => Math.abs(p[0]) < 1 && Math.abs(q[0]) < 1)[0]; if (e) return { x: 0, y: (e[0][1] + e[1][1]) / 2, face: false };
+  }
+  if (w?.whereKey === 'moment.weld.tab-side' || w?.whereKey === 'moment.weld.tab-web') {   // the plate on a beam's web: the edge farthest from the column, towards the middle of the beam
+    const c = [L / 2, 0], g = [(a[0] + b[0]) / 2 - c[0], (a[1] + b[1]) / 2 - c[1]], n = Math.hypot(...g) || 1, along = (p) => ((p[0] - c[0]) * g[0] + (p[1] - c[1]) * g[1]) / n;
+    const e = pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; return { x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, far: Math.min(along(p), along(q)) }; }).reduce((p, q) => (q.far > p.far + 1e-6 ? q : p));
+    return { x: e.x, y: e.y, face: false };
+  }
   let best = null;
   pts.forEach((p, i) => {
     const q = pts[(i + 1) % pts.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0];
@@ -636,8 +653,12 @@ export function weldSpot(part, other, w = null) {
 }
 /** A plate's welds as AWS symbols on its own drawing (info.welds: [{ w, other, mark }]): the arrow where each weld is made, the part it is welded to in the tail. As many as stay readable; returns how many are left out, for a note. */
 const WELD_SYMBOLS = 8;
+/** The look of a weld on the face away from the reader: what was on the arrow's side is on the other. */
+const turnedOver = (look) => (look.hand ? { ...look, hand: { ...look.hand, arrow: look.hand.other || null, other: look.hand.arrow || null } } : look);
 function weldMarks(sheet, part, info, ex, ey) {
-  const S = { ...sheet, taken: [], open: (box) => !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) }, seen = new Set();
+  const crowded = (info.welds || []).some(({ w }) => w.dc || /^(endplate\.weld\.|moment\.weld\.tab|stiff\.weld\.to-flange-cjp)/.test(w.whereKey || ''));   // a plate of a prequalified connection has many welds: off its holes and inside the frame
+  const holes = crowded ? sheet.items.filter((q) => q.k === 'circle').map((q) => ({ x0: q.c[0] - q.r - 0.8, x1: q.c[0] + q.r + 0.8, y0: q.c[1] - q.r - 0.8, y1: q.c[1] + q.r + 0.8 })) : [];
+  const S = { ...sheet, taken: holes, open: (box) => (!crowded || box.x0 > 12) && !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) }, seen = new Set();
   let left = 0;
   for (const { w, other, mark } of info.welds || []) {
     const at = other && weldSpot(part, other, w), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size, ...(w.hand ? [w.hand] : [])].join();
@@ -645,7 +666,7 @@ function weldMarks(sheet, part, info, ex, ey) {
     if (seen.size >= WELD_SYMBOLS) { left++; continue; }
     seen.add(key);
     const tip = [ex(at.x), ey(at.y)];
-    S.mark('weld', weldId(w), tip, () => drawWeldSymbol(S, tip, w.size, { ...weldLook(w), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1, reach: 6 }));
+    S.mark('weld', weldId(w), tip, () => drawWeldSymbol(S, tip, w.size, { ...(part.shell && at.v < -part.shell.t / 4 ? turnedOver(weldLook(w)) : weldLook(w)), tail: mark || '', dir: at.x > part.length / 2 ? 1 : -1, reach: 6 }));
   }
   return left;
 }
@@ -729,6 +750,11 @@ export function weldLines(ways, marks, plate, w, most, here = null) {
     out.push(...l);
   }
   return out;
+}
+/** The first weld of a part in words, for the notes of its drawing. That of a plate with itself has no words for its place: then no comma hangs after its kind. */
+export function shopWeldText(w) {
+  const text = t(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: whereOf(w).toLowerCase() });
+  return whereOf(w) || w.between[0] !== w.between[1] ? text : text.replace(/[,\s]+$/, '');
 }
 /** The one line about a part's weld that info.weld gives, for when all its pieces are welded alike; likewise. */
 export function weldLine(info, part, welds, here = null) {

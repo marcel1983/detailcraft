@@ -3,7 +3,7 @@
  * step-part.js — a built part (build.js) or a bolt as a solid with true surfaces, in the part's own axes: x along it, y across (u), z up its section (v),
  * the origin at its start in the middle of the section. No DOM. Millimeters.
  *
- *   partSolid(part) → { S, facets, notes: ['rolled' | 'edge' | 'bevel' | 'camber'] }      sectionLoops(profile) → loops [u, v, bulge], arcs as arcs
+ *   partSolid(part) → { S, facets, notes: ['rolled' | 'edge' | 'bevel' | 'camber' | 'formed'] }      sectionLoops(profile) → loops [u, v, bulge], arcs as arcs
  *   boltSolid(b, detail) → { S, facets }   along z: the head's underside at 0, the grip below it
  *   closed(made) → { brep, flat }    the true faces (step-brep.js); flat: only flat ones could be made. Throws when it is not a solid
  *   partBrep(part) → the two in one, with the notes
@@ -21,6 +21,7 @@ import { coneDepth, partPreps } from './prep.js';
 import { bendPoint, turnAt as rollTurn, onCut } from './curve.js';
 import { formed, turnAt as foldTurn } from './bend.js';
 import { add3 as add, scale3 as mul, cross3 as cross } from './geom-vec.js';
+import { shellFacets } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 const circle = (x, y, r) => [[x + r, y, 1], [x - r, y, 1]];
 
@@ -59,6 +60,7 @@ const at = (A, x, u, v) => add(A.o, add(mul(A.ex, x - A.x), add(mul(A.eu, u), mu
 export function partSolid(part, nudge = 0, fine = 1) {
   const S = new Surfaces(fine), p = part.profile, L = part.length, R = Math.hypot(p.width, p.depth), notes = [], place = axes(part), far = 50 + 4 * R;
   let body;
+  if (part.shell) { const made = shellFacets(S, part); return { S, facets: made.facets, notes: made.notes }; }
   if (part.outline) body = prism(S, [part.outline.pts, ...(part.outline.inner || [])], F0, -p.t / 2, p.t / 2);
   else if (part.bends) body = prism(S, [foldLoop(part.bends, p.t, L)], { O: [0, 0, 0], X, Y: V, Z: [0, -1, 0] }, -p.b / 2, p.b / 2);
   else {
@@ -149,7 +151,9 @@ function slotTool(S, part, c, place, far) {
   const s = shapeOfCut(c, part), L = part.length, mid = Math.max(0, Math.min(L, (s.x0 + s.x1) / 2)), A = place(mid), R = Math.hypot(part.profile.width, part.profile.depth);
   const dir = (q) => add(mul(A.eu, q[0]), mul(A.ev, q[1])), Y = dir(s.q), Z = cross(A.ex, Y), same = Z[0] * dir(s.r)[0] + Z[1] * dir(s.r)[1] + Z[2] * dir(s.r)[2] > 0;
   let loop, z0 = -R, z1 = R;
-  if (s.pts) {   // an outline of its own (an access hole), its arc as an arc
+  if (s.loop) {   // a radius cut in a flange's tip (rbs-cut.js): in its own flange only, with its arc
+    const v = part.profile.d / 2 - part.profile.tf - (part.profile.r || 0) / 2, up = (s.sides[0] > 0) === same; loop = s.loop; z0 = up ? v : -R; z1 = up ? R : -v;
+  } else if (s.pts) {   // an outline of its own (an access hole), its arc as an arc
     const w = part.profile.tw / 2 + (part.profile.r || 0) + 0.5; z0 = -w; z1 = w;
     loop = own(c, s, L, far);
   } else {
@@ -164,6 +168,7 @@ function own(c, s, L, far) {
   if (!(c.r > 0) || !(c.slope > 0)) return s.pts;
   const st = c.end === 'start', x = (d) => (st ? d : L - d), up = c.flange === 'top', v0 = (up ? 1 : -1) * (s.pts.reduce((m, q) => Math.max(m, Math.abs(q[1])), 0)), v = (h) => (up ? v0 - h : v0 + h);
   const an = c.slope * Math.PI / 180, full = st ? s.full : L - s.full, e = [full + c.r * Math.sin(an), c.h - c.r * (1 - Math.cos(an))], turn = (st === up ? 1 : -1) * Math.tan(an / 4);
+  if (c.meet > 0) { const g = Math.PI - an, a = c.length - c.r, to = [a + c.r * Math.sin(an), c.h - c.r - c.r * Math.cos(an)]; return [[x(-far), v(c.h)], [x(a), v(c.h), Math.sign(turn) * Math.tan(g / 4)], [x(to[0]), v(to[1])], [x(c.meet), v(0)], [x(-far), v(0)]]; }
   // from outside the end along the straight part, round the arc, down to the flange
   return [[x(-far), v(c.h)], [x(full), v(c.h), turn], [x(e[0]), v(e[1])], [x(c.length), v(0)], [x(-far), v(0)]];
 }
@@ -246,5 +251,5 @@ export const placeOf = (part) => ({ O: add(part.frame.o, mul(part.frame.v, part.
 const r4 = (v) => Math.round(v * 1e4) / 1e4 + 0;
 export function sameKey(part) {
   const p = part.profile, num = (o) => (Array.isArray(o) ? o.map(num) : typeof o === 'number' ? r4(o) : o && typeof o === 'object' ? Object.keys(o).filter((k) => k !== 'id' && k !== 'conn' && k !== 'ref' && k !== 'cut').sort().map((k) => [k, num(o[k])]) : o ?? null);
-  return JSON.stringify(num([p.name, p.kind, p.width, p.depth, p.t, p.area, part.length, (part.holes || []).map(({ face, x, y, d, slot, cone, wall }) => [face, x, y, d, slot, cone, wall]), part.cuts || [], part.endCuts, part.outline, part.bends?.list, part.curve, part.preps, part.camber?.c]));
+  return JSON.stringify(num([p.name, p.kind, p.width, p.depth, p.t, p.area, part.length, (part.holes || []).map(({ face, x, y, d, slot, cone, wall }) => [face, x, y, d, slot, cone, wall]), part.cuts || [], part.endCuts, part.outline, part.bends?.list, part.curve, ...(part.shell ? [[part.shell.rec, part.shell.H]] : []), part.preps, part.camber?.c]));
 }

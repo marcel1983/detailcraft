@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 14346e9e
+from: 448c44c0
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -127,9 +127,13 @@ Una chapa de testa sobre un ala del pilar puede añadir rigidizadores dentro del
 
 Un rigidizador mide tanto como la distancia libre entre las alas del pilar. Pertenece al conjunto del pilar, así que figura en la lista de piezas, las soldaduras, los planos, el plano de taller del pilar, los archivos IFC y NC y la comprobación de interferencias. Un número que no encaja se cambia al más cercano que sí encaja y se lista en la pestaña {{ui:Problemas}}: un ancho más allá de la punta del ala se recorta hasta ella, un recorte menor que el acuerdo del pilar se sube hasta el acuerdo, y un recorte mayor que la mitad del ancho o que un cuarto de la longitud se recorta.
 
-Los rigidizadores son para una viga que llega al ala de un pilar. En una unión al alma de un pilar no se añade ninguno, y la pestaña {{ui:Problemas}} lo indica. Si dos vigas llegan al pilar a la misma altura, active los rigidizadores en una sola de las dos uniones. DetailCraft no comprueba la resistencia del pilar rigidizado.
+Los rigidizadores son para una viga que llega al ala de un pilar. En una unión al alma de un pilar no se añade ninguno, y la pestaña {{ui:Problemas}} lo indica. Si dos vigas llegan al pilar a la misma altura, active los rigidizadores en una sola de las dos uniones.
 
 Los rigidizadores en una sola ala, los más cortos y las placas de refuerzo en el alma del pilar están en [Rigidizadores y placas de refuerzo en el pilar](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column).
+
+## Rigidizadores sobre la chapa
+
+{{ui:Rigidizadores de la chapa: espesor}} mayor que 0 pone una chapa triangular encima y debajo de la viga, en línea con su alma, sobre una chapa que sobresale de las dos alas. Su longitud, su soldadura y su espesor son ajustes. Se hace en vigas a nivel, a escuadra con el pilar y sin acartelamiento. Las chapas de testa con cuatro y ocho tornillos en cada ala que están ensayadas para sismo están en [Uniones a momento precalificadas](topic:prequalified-connections); ahí también se comprueba el pilar que hay detrás.
 
 ## Guardar los ajustes de una unión como plantilla
 

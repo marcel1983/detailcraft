@@ -14,6 +14,9 @@
 import { Kit, r3, mm, txt, num, pick, place, norm, sub, len } from './gen-kit.js';
 import { frame } from './geom.js';
 import { saddleFit } from './saddle.js';
+import { shellOf } from './shell.js';   // a stringer rolled to the curve
+import { sayShell } from './shell-part.js';
+import { plateName } from './profiles.js';
 import { SPIRAL_RULES } from './gen-spiral-rules.js';
 
 export const TREADS = ['plate', 'pan', 'grating'], LANDINGS = ['sector', 'square', 'none'], EXITS = ['back', 'outer', 'end'];
@@ -22,13 +25,13 @@ export const SPIRAL_DEFAULTS = Object.freeze({
   sleeve: 'Pipe5STD', tread: 'plate', t: 8, over: 25, bar: 40, barT: 6, weld: 5, landing: 'sector', la: 90, exit: 'back', guard: 1070,
   bal: 'HSS1.660x0.140', per: 4, inset: 30, rail: 'HSS1.900x0.145', hr: 910, stringer: false, st: 8, sd: 320, su: 40, base: true, bt: 20, bl: 300, rod: 16, sx: 220, embed: 300,
 });
-const D = SPIRAL_DEFAULTS;
+const D = SPIRAL_DEFAULTS, BAND = 5700;   // about the longest piece of a rolled stringer, from a 6000 sheet: they meet between two treads
 export function cleanSpiral(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const f = (k, lo, hi) => num(raw[k], lo, hi, D[k]), w = (k, lo, hi) => Math.round(f(k, lo, hi)), b = (k) => (raw[k] === undefined ? D[k] : raw[k] === true), s = (k, n) => txt(raw[k], typeof raw[k] === 'string' && ['sleeve', 'bal', 'rail'].includes(k) ? '' : D[k], n);
   return { kind: 'spiral', ...place(raw), rule: pick(raw.rule, [...Object.keys(SPIRAL_RULES), 'none'], D.rule), rise: f('rise', 300, 20000), n: w('n', 0, 120), step: f('step', 10, 60), hand: raw.hand === -1 ? -1 : 1, R: f('R', 400, 3000), post: s('post'), above: f('above', 0, 2000), material: s('material', 30),
     sleeve: s('sleeve'), tread: pick(raw.tread, TREADS, D.tread), t: f('t', 3, 40), over: f('over', 0, 100), bar: f('bar', 0, 150), barT: f('barT', 3, 30), weld: f('weld', 2, 20), landing: pick(raw.landing, LANDINGS, D.landing), la: f('la', 30, 180), exit: pick(raw.exit, EXITS, D.exit), guard: f('guard', 0, 1500),
-    bal: s('bal'), per: w('per', 1, 6), inset: f('inset', 15, 200), rail: s('rail'), hr: f('hr', 500, 1300), stringer: b('stringer'), st: f('st', 4, 40), sd: f('sd', 80, 900), su: f('su', 0, 300), base: b('base'), bt: f('bt', 6, 80), bl: f('bl', 100, 1000), rod: f('rod', 8, 40), sx: f('sx', 50, 950), embed: f('embed', 50, 2000) };
+    bal: s('bal'), per: w('per', 1, 6), inset: f('inset', 15, 200), rail: s('rail'), hr: f('hr', 500, 1300), stringer: b('stringer'), ...(raw.sroll === true ? { sroll: true } : {}), st: f('st', 4, 40), sd: f('sd', 80, 900), su: f('su', 0, 300), base: b('base'), bt: f('bt', 6, 80), bl: f('bl', 100, 1000), rod: f('rod', 8, 40), sx: f('sx', 50, 950), embed: f('embed', 50, 2000) };
 }
 
 /** Risers: as asked, or the fewest the rule lets be. */
@@ -43,9 +46,10 @@ export function buildSpiral(rec, { profileOf }) {
   if (post && !sl) K.say('one-piece', {});
   if (rail && !bal) K.say('rail-alone', {}, true);
   const snug = !(rail && bal?.kind === 'CHS' && bal.D > 0.95 * rail.D); if (!snug) K.say('bal-size', { b: bal.name, r: rail.name });   // as thick as the rail: its edge runs out to nothing at the sides
+  const rolled = rec.stringer && !!rec.sroll; if (rolled && rec.tread !== 'plate') K.say('sroll-tread', {}, true);   // pans and gratings end straight: they would touch it at two points
   if (n < 2) K.say('few-risers', {}, true);
   if (K.problems.some((p) => p.hard)) return K.done();
-  const ri = (sl || post).D / 2, R = rec.R, straight = rec.stringer || rec.tread !== 'plate', bar = rec.tread === 'plate' ? rec.bar : Math.max(rec.bar, 20), inR = rec.inset + (bal?.width || 0) / 2 + (rec.tread !== 'plate' ? rec.barT : 0), Rb = straight ? (R * Math.cos(T / 2) - inR) / Math.cos(T / rec.per / 2) / Math.cos(rec.per % 2 ? 0 : T / rec.per / 2) : R - inR, zt = (i) => r3(i * r), ang = (i) => s * (i - 1) * T;
+  const ri = (sl || post).D / 2, R = rec.R, straight = (rec.stringer && !rolled) || rec.tread !== 'plate', bar = rec.tread === 'plate' ? rec.bar : Math.max(rec.bar, 20), inR = rec.inset + (bal?.width || 0) / 2 + (rec.tread !== 'plate' ? rec.barT : 0), Rb = straight ? (R * Math.cos(T / 2) - inR) / Math.cos(T / rec.per / 2) / Math.cos(rec.per % 2 ? 0 : T / rec.per / 2) : R - inR, zt = (i) => r3(i * r), ang = (i) => s * (i - 1) * T;
   const at = (rad, a, z = 0) => [rad * Math.cos(a), rad * Math.sin(a), z];
   if (R - ri < 300) K.say('narrow', { w: mm(R - ri) }, true);
   if (rec.stringer && (rec.sd < r + rec.su + rec.t + 20 || rec.su > r + rec.sd)) K.say('stringer-deep', { min: mm(Math.ceil((r + rec.su + rec.t + 20) / 5) * 5) }, true);
@@ -113,7 +117,13 @@ export function buildSpiral(rec, { profileOf }) {
 
   // ---- outside stringer ----
   const chord = 2 * R * Math.sin(T / 2);
-  if (rec.stringer) for (let i = 1; i <= n - 1; i++) {
+  let bands = null;
+  if (rolled) {   // shell.js: helical bands on the ends of the treads, each no longer than a sheet
+    const Rm = R + rec.st / 2, H = (n - 1) * r, lo = zt(1) + rec.su - rec.sd, m = Math.max(1, Math.ceil(Math.hypot(Rm * (n - 1) * T, H) / BAND)), cut = Array.from({ length: m + 1 }, (_, j) => Math.round((n - 1) * j / m)), rows = cut.slice(0, m).map((q, j) => { const z0 = lo + q * r, low = 5 - z0; return { z0, H: (cut[j + 1] - q) * r, rec: { kind: 'helix', r0: Rm, r1: Rm, h: rec.sd, from: s * q * rec.step, to: s * cut[j + 1] * rec.step, ...(low >= 0.5 ? { low } : {}) } }; }); bands = [];
+    for (const [j, q] of rows.entries()) { const V = shellOf(q.rec, q.H, rec.st); if (V.bad) { K.say('shape', { why: sayShell(V.bad) }, true); break; } bands.push(V); K.bar('O' + (j + 1), { type: 'plate', profile: plateName(rec.st, V.w), material: 'A36', a: [0, 0, q.z0], b: [0, 0, q.z0 + q.H], u: [1, 0, 0], shell: q.rec, name: 'gen.name.ostringer', ...(j ? { attach: 'O1' } : {}) }); if (j) K.weld('O' + (j + 1) + 'j', 'O' + j, 'O' + (j + 1), { type: 'cjp', edge: s > 0 ? '1+' : '0+', tol: 2, most: 1 }); }
+    if (bands.length === m) for (let i = 1; i <= n - 1; i++) K.weld('O' + i + 't', 'T' + i, 'O' + cut.findIndex((q) => q >= i), { size: rec.weld, most: 2, tol: 1, field: true });
+    if (K.problems.some((p) => p.hard)) return K.done();
+  } else if (rec.stringer) for (let i = 1; i <= n - 1; i++) {
     const a = at(R, ang(i)), b = at(R, ang(i + 1)), out = norm(at(1, ang(i) + s * T / 2)), z = zt(i), hi = z + rec.su, lo = hi - rec.sd, w = Math.tan(T / 2) * rec.st, d = norm(sub(b, a)), g = 1, P = (p, k, h) => [p[0] + out[0] * rec.st / 2 + d[0] * k, p[1] + out[1] * rec.st / 2 + d[1] * k, h], zb = Math.max(lo, 5), k = 'O' + i;
     const loop = lo < 5 ? [P(a, g, 5), ...(lo + r > 5 ? [P(a, g + (5 - lo) / r * (chord - 2 * g), 5)] : []), P(b, -g, Math.max(5, lo + r)), P(b, -g, hi + r), P(a, g, hi)] : [P(a, g, zb), P(b, -g, lo + r), P(b, -g, hi + r), P(a, g, hi)];
     K.plate(k, { loop, n: out, t: rec.st, material: 'A36', name: 'gen.name.ostringer', ...(i > 1 ? { attach: 'O1' } : {}) });
@@ -165,5 +175,6 @@ export function buildSpiral(rec, { profileOf }) {
   return K.done({ n, riser: r3(r), turn: r3((n - 1) * rec.step), going, walk: r3(walk), width: wide, head: head === Infinity ? null : r3(head), gap,
     tread: { count: n - 1, kind: rec.tread, ri: r3(ri), R, step: rec.step, over: ov, straight, t: rec.t, bar, barT: rec.barT, Rb: r3(Rb * Math.cos(perA / 2)), balAt: bal ? Array.from({ length: rec.per }, (_, j) => r3((j + 0.5) * rec.step / rec.per)) : [], balD: bal ? bal.width : 0, chord: r3(chord), hand: s },
     railRoll: rail ? { R: r3(Rb / Math.cos(pitch) ** 2), plan: r3(Rb), pitch: r3(pitch * 180 / Math.PI), length: r3((n - 1) * T * Rb / Math.cos(pitch)) } : null,
-    stringer: rec.stringer ? { length: r3(dev), rise: r3((n - 1) * r), depth: rec.sd, chord: r3(chord), riser: r3(r), count: n - 1, R: r3(R + rec.st / 2), angle: r3(Math.atan2(r, chord) * 180 / Math.PI), low: r3(zt(1) + rec.su - rec.sd) } : null });
+    ...(bands ? { band: { n: bands.length, L: r3(Math.max(...bands.map((V) => V.L))), w: r3(Math.max(...bands.map((V) => V.w))), err: Math.max(...bands.map((V) => V.err)), R: r3(R + rec.st / 2) } } : {}),
+    stringer: rec.stringer && !rolled ? { length: r3(dev), rise: r3((n - 1) * r), depth: rec.sd, chord: r3(chord), riser: r3(r), count: n - 1, R: r3(R + rec.st / 2), angle: r3(Math.atan2(r, chord) * 180 / Math.PI), low: r3(zt(1) + rec.su - rec.sd) } : null });
 }

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * build-help.php — compile this app's help in a clone (docs/DEVSHELL.md): app/help/*.md + the shared topics in
- * devshell/site/assets/help/common → app/help/help.js, and app/help/<locale>/ → help.<locale>.js. The same compiler
+ * devshell/site/assets/help/common → app/help/help.js and help.en*.js, and app/help/<locale>/ → help.<locale>.js. The same compiler
  * and lint as getcadcraft.com (devshell/site/core/classes/Help.php). PHP 8.1+.
  *
  *   php devshell/build-help.php [--check]
@@ -24,6 +24,7 @@ foreach ($r['warnings'] as $w) echo "  warning  $w\n";
 foreach ($r['errors'] as $e) echo "  error    $e\n";
 if ($r['errors']) { echo count($r['errors']) . " error(s), nothing written.\n"; exit(1); }
 if (!$check) file_put_contents("$dir/help.js", Help::moduleText($r['data']));
+if (!$check) Help::writeLean($dir, $r['data'], 'en');   // help.en.js and its parts: what the help panel reads in English
 echo ($check ? 'ok' : 'wrote app/help/help.js') . ' (' . count($r['data']['topics']) . " topics)\n";
 
 $failed = false;

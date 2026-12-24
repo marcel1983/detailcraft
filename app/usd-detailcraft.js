@@ -20,6 +20,7 @@ import { UsdBuilder, V } from './usd/index.js';
 import { earcut } from './usd/earcut.js';
 import { toWorld, clipLoopV, endX } from './geom.js';
 import { cutLength } from './report.js';
+import { worldMesh, trianglesOf as meshTriangles } from './shell-mesh.js';   // a plate rolled, conical or twisted
 
 const M = (p) => [p[0] / 1000, p[1] / 1000, p[2] / 1000];
 
@@ -75,6 +76,7 @@ function slottedMesh(p) {
 
 /** A part's solid: its section loops extruded from x = 0 to its length, split where copes start, in metres. */
 function partMesh(p) {
+  if (p.shell) { const m = worldMesh(p); return { points: Float32Array.from(m.P.flatMap(M)), ...((l) => ({ counts: l.map(() => 3), indices: l.flat() }))(m.faces.flatMap((f) => meshTriangles(f, m.P))) }; }   // shell.js
   // FX.852: a shaped plate is its outline extruded through the thickness (the same frame turn as clash.js)
   if (p.outline) p = { ...p, outline: null, cuts: [], endCuts: null, length: p.profile.t, voff: 0, profile: { ...p.profile, loops: [p.outline.pts, ...(p.outline.inner || [])].map((l) => tessellate(l)) },
     frame: { o: [0, 1, 2].map((i) => p.frame.o[i] + p.frame.v[i] * ((p.voff || 0) - p.profile.t / 2)), x: p.frame.v, u: p.frame.x, v: p.frame.u } };

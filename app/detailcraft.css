@@ -113,6 +113,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .dc-stage.is-placing .dc-canvas { cursor: crosshair; }
 .dc-viewbar { position: absolute; z-index: 3; top: .6rem; right: .6rem; display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 1.2rem); }
+.dc-viewbar .btn-line:not([aria-checked="true"]):not(:hover) { background: var(--sheet-2); }   /* readable over a scan or a full model */
 .dc-seg { display: inline-flex; gap: .25rem; }
 .dc-vsel { width: auto; max-width: 11rem; background: var(--sheet-2); }
 .dc-hint {
@@ -338,6 +339,8 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen-svg .dc-gen-column { stroke: var(--layer-blue); }
 .dc-gen-svg .dc-gen-brace { stroke: var(--layer-ochre); }
 .dc-gen-svg .dc-gen-plate { stroke: var(--layer-green); }
+.dc-gen-svg .dc-gen-shell { stroke: none; }
+.dc-gen-svg .dc-gen-shelledge { fill: none; stroke: var(--layer-green); }
 .dc-gen-svg text { fill: var(--ink); }
 /* the button that makes it stays in sight */
 .dc-gen .dc-plant-body { padding-bottom: 0; }
@@ -620,6 +623,16 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-rm-body { overflow: auto; }
 .dc-rm-side { display: inline-flex; align-items: center; gap: .4rem; }
 .dc-rm-side input[type="color"], .dc-bg-row input[type="color"] { width: 1.9rem; height: 1.4rem; padding: 0; border: var(--pen-1) solid var(--grid); background: none; }
+/* laser scans (pc-ui.js) */
+.dc-pc-two { display: flex; gap: .4rem; }
+.dc-pc-two > .dc-input { min-width: 0; }
+.dc-pc-sheets { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .15rem 1rem; max-height: 14rem; overflow: auto; }
+.dc-pc-legend { display: flex; flex-wrap: wrap; gap: .25rem .9rem; margin: .4rem 0; }
+.dc-pc-legend > span { display: inline-flex; align-items: center; gap: .3rem; }
+.dc-pc-legend i { width: .9rem; height: .9rem; border: var(--pen-1) solid var(--grid); }
+.dc-pc-dev td:nth-child(n+3):not(:nth-child(5)) { text-align: right; white-space: nowrap; }
+.dc-pc-dev td:nth-child(5) { white-space: nowrap; }
+.dc-pc-dlg progress { flex: 1; min-width: 10rem; }
 .dc-rm-piece { border: var(--pen-1) solid var(--grid); padding: .5rem .75rem; margin: .5rem 0; max-height: 26rem; overflow: auto; }
 .dc-rm-piece td { overflow-wrap: anywhere; }
 .dc-rm-found { max-height: 14rem; overflow: auto; }
@@ -708,6 +721,14 @@ fieldset.dc-prod-form > legend { font-size: .8125rem; font-weight: 700; padding:
 .dc-prod-truck .it > rect { fill: var(--layer-blue, #1e48c8); fill-opacity: .16; stroke: var(--ink); stroke-width: 1; } .dc-prod-truck .it { cursor: move; } .dc-prod-truck .it.flat { cursor: pointer; }
 .dc-prod-truck .it.bad > rect { fill: var(--layer-red, #b3122e); fill-opacity: .25; stroke: var(--layer-red, #b3122e); } .dc-prod-truck .it.on > rect, .dc-prod-truck .it:focus > rect { stroke: var(--layer-blue, #1e48c8); stroke-width: 3; } .dc-prod-truck .it:focus { outline: none; }
 .dc-prod-truck .cg circle { fill: none; } .dc-prod-truck .cg * { stroke: var(--layer-red, #b3122e); stroke-width: 1.8; }
+.dc-pnest-sheet { display: block; width: 100%; max-width: 76rem; height: auto; touch-action: none; background: var(--sheet); }
+.dc-pnest-sheet path { vector-effect: non-scaling-stroke; } .dc-pnest-sheet text { fill: var(--ink); pointer-events: none; }
+.dc-pnest-sheet .plate { fill: var(--sheet-2); stroke: var(--ink); stroke-width: 1.5; } .dc-pnest-sheet .rest { fill: var(--layer-green, #1f7a3d); fill-opacity: .12; stroke: var(--layer-green, #1f7a3d); stroke-dasharray: 7 4; stroke-width: 1.5; }
+.dc-pnest-sheet .it > path { fill: var(--layer-blue, #1e48c8); fill-opacity: .16; stroke: var(--ink); stroke-width: 1; } .dc-pnest-sheet .it[role] { cursor: move; } .dc-pnest-sheet .it.fix > path { fill-opacity: .34; }
+.dc-pnest-sheet .it > path.bend { fill: none; stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 8 3 2 3; }
+.dc-pnest-sheet .it.old > path { stroke: #c0157a; stroke-width: 2.5; stroke-dasharray: 5 3; } .dc-pnest-sheet .it.near > path { fill: #d98a00; fill-opacity: .35; stroke: #a86400; stroke-width: 2; } .dc-pnest-sheet .it.bad > path { fill: var(--layer-red, #b3122e); fill-opacity: .4; stroke: var(--layer-red, #b3122e); stroke-width: 2.5; }
+.dc-pnest-sheet .it.on > path, .dc-pnest-sheet .it:focus > path { stroke: var(--layer-blue, #1e48c8); stroke-width: 3; } .dc-pnest-sheet .it:focus { outline: none; }
+.dc-pnest-rest { width: 3.2rem; height: 1.8rem; vertical-align: middle; } .dc-pnest-rest path { fill: var(--sheet-2); stroke: currentColor; vector-effect: non-scaling-stroke; }
 @media print { .dc-prod-legend { display: none; } }
 
 /* Versions of the model and what is not the same in them (cmp-ui.js, ver-ui.js, cmp-merge-ui.js) */

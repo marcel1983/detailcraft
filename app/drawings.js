@@ -90,6 +90,8 @@ import { holeSize, slotDir, slotForm, slotRing, ringDash } from './slot.js';
 import { groove, jointSize, drawJoint } from './splice-joint.js';   // the shop splice of a member
 import { VIEWS, viewRows, viewColumns, groupsOf, labelsOf, rowReach, rowBoth, colChain, acrossFigures, acrossText } from './stacked-rows.js';   // drawingSet's layout 'stacked'
 import { weldForm } from './marks.js';
+import { drawZones, zoneNotes, fieldZone, fieldZoneNote } from './sheet-protect.js';
+import { isLarge, detailWelds, figures, isSeismicAssembly, assemblyWelds } from './seismic-detail.js';   // the site detail of a prequalified connection
 import { drawWeld, weldFrom } from './weld-symbol.js';   // the symbols of welds put in by hand
 import { handTip } from './hand-welds.js';
 import { nodesOf, sectionsOf, planSections } from './node-sections.js';   // drawingSet's `sections`
@@ -100,9 +102,13 @@ import { formed, sideLoop, turnAt } from './bend.js';   // a plate bent on a pre
 import { idNumbers } from './history/ids.js';
 import { saysOf } from './mark-notes.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
+import { usesNests } from './pnest-rec.js';
 import { genSheet, hasGenSheet } from './gen-sheet.js';
 import { oneSheet } from './gen-one-sheet.js';   // a rail the shop makes in one
 import { formLines, asmLine } from './gen-shop.js';
+import { shellSheet } from './shell-asm.js';   // a plate rolled, conical or twisted
+import { shellPrims } from './shell-prims.js';
+import { worldMesh } from './shell-mesh.js';
 import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
@@ -110,7 +116,7 @@ export const SHEET = { w: 420, h: 297, key: 'A3', k: 1, strip: 0 };   // strip: 
 export const SCALES = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000];
 /** The largest standard scale (smallest denominator) at which `size` model mm fits in `room` paper mm. */
 export const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
-const ratio = (n) => '1:' + n;
+export const ratio = (n) => '1:' + n;
 const fmt = (v) => String(Math.round(v));
 const wsz = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(v));   // a weld's size as given in mm, or in inches
 const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));   // a groove's S and E: to a tenth (6.35 → 6.4)
@@ -292,8 +298,9 @@ export function sheetBuilder() {
  * left to the shop): a bevel groove, CJP in the tail. pjp = { angle, root, depth, throat }: a bevel groove with S(E) on its left (AWS A2.4),
  * PENDING in the tail until all are given. The assembly and site sheets use it through S.weldSymbol, the part drawings (shop.js) directly.
  */
-export function drawWeldSymbol(S, tip, size, { allAround = false, both = false, tail = '', cjp = null, pjp = null, hand = null, reach = 5, lift = 0, below = false, dir: want = 1 } = {}) {
-    if (hand) return drawHandSymbol(S, tip, size, { hand, tail, groove: !!(cjp?.angle || pjp?.angle), reach, lift, below, dir: want });
+export function drawWeldSymbol(S, tip, size, { allAround = false, both = false, tail: more = '', dc = false, cjp = null, pjp = null, hand = null, turn = false, reach = 5, lift = 0, below = false, dir: want = 1 } = {}) {
+    const tail = [dc && !hand ? 'DC' : '', more].filter(Boolean).join(' ');   // a demand critical weld (AISC 341)
+    if (hand) return drawHandSymbol(S, tip, size, { hand, turn, tail, groove: !!(cjp?.angle || pjp?.angle), reach, lift, below, dir: want });
     // no size yet: no fillet is drawn, the tail says it is pending
     const unset = pjp && !(pjp.angle && pjp.depth && pjp.throat);   // a PJP not given yet: its symbol, and PENDING
     const g = (cjp && cjp.angle ? cjp : null) || (pjp && pjp.angle ? pjp : null), root = g && (cjp || g.root > 0) ? String(lenText(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;
@@ -339,11 +346,11 @@ export function drawWeldSymbol(S, tip, size, { allAround = false, both = false, 
 }
 
 /** The symbol of a weld put in by hand (hand-welds.js): it may say more than those above (a pitch, two sizes, a plug, site work), so weld-symbol.js draws it, in the first of the same places that is free. */
-function drawHandSymbol(S, tip, size, { hand, tail, groove, reach, lift, below, dir: want }) {
-  const weld = tail ? { ...hand, tail: [hand.tail, tail].filter(Boolean).join(' ') } : hand, none = { P() {}, C() {}, T() {} }, at = ([d, u]) => ({ knee: [tip[0] + d * reach, tip[1] + u], dir: d, h: 2 });
+function drawHandSymbol(S, tip, size, { hand, turn, tail, groove, reach, lift, below, dir: want }) {
+  const weld = tail ? { ...hand, tail: [hand.tail, tail].filter(Boolean).join(' ') } : hand, none = { P() {}, C() {}, T() {} }, at = ([d, u, far = reach]) => ({ knee: [tip[0] + d * far, tip[1] + u], dir: d, h: 2 });
   const box = (way) => { const b = drawWeld(none, at(way), weld), up = Math.abs(way[1]) > 0; return { x0: b.x0 - 0.5, x1: b.x1 + 0.5, y0: b.y0 - (up ? 0.4 : 0), y1: b.y1 + 0.4 }; };
   const ups = [...(groove ? [] : [6]), 9.5, 13, 16.5, 20, 23.5, 27, 30.5].map((u) => u + lift), ways = (below ? [...ups.map((u) => -u), ...ups] : ups).flatMap((u) => [[want, u], [-want, u]]);
-  const way = ways.find((q) => S.open(box(q))) || ways[0];
+  const way = ways.find((q) => S.open(box(q))) || (turn && [...[14, 22, 30, 38, 46].flatMap((far) => ways.map(([d, u]) => [d, u, far])), ...ways.map(([d, u]) => [d, -u])].find((q) => S.open(box(q)))) || ways[0];   // turn: with no room over it, farther out or under it
   drawWeld(S, { tips: [tip], ...at(way) }, weld);
   S.taken.push(box(way));
   S.welds.push({ x: tip[0], y: tip[1], size, allAround: !!weld.around, hand: true, ...(weld.tail ? { note: weld.tail } : {}) });
@@ -356,11 +363,12 @@ function weldTail(S, [x, y], dir, text) {
 }
 
 /** A weld in words for the notes: its size and place, or that it is still to be decided. */
-export const weldWords = (w, marks) => (w.hand ? handWords(w, marks) : (w.run ? (s) => s + ': ' + t(w.run.end > 0 ? 'beamplate.weld.run-end' : 'beamplate.weld.run', { lap: lenText(w.run.lap), end: lenText(w.run.end), l: lenText(w.length) }) : (s) => s)(t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : w.groove?.double ? 'sheet.weld.pjp.double' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
+export const weldWords = (w, marks) => (w.dc ? t('sheet.weld.dc', { weld: plainWords(w, marks) }) : plainWords(w, marks));
+const plainWords = (w, marks) => (w.hand ? handWords(w, marks) : (w.run ? (s) => s + ': ' + t(w.run.end > 0 ? 'beamplate.weld.run-end' : 'beamplate.weld.run', { lap: lenText(w.run.lap), end: lenText(w.run.end), l: lenText(w.length) }) : (s) => s)(t(w.kind === 'pjp' ? (weldPending(w) ? 'sheet.weld.pjp.pending' : w.groove?.double ? 'sheet.weld.pjp.double' : 'sheet.weld.pjp') : w.kind === 'cjp' ? 'sheet.weld.cjp' : w.size ? 'sheet.weld' : 'sheet.weld.pending', {
   ...(w.kind === 'pjp' ? { s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0), angle: fmt(w.groove?.angle || 0), root: w.groove?.root > 0 ? t('sheet.weld.pjp.root', { root: fmt1(w.groove.root) }) : '' } : {}), size: wsz(w.size), where: whereOf(w).toLowerCase(), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' '),
   ...(w.kind === 'cjp' ? { how: t('sheet.weld.cjp.' + (!w.groove ? 'wps' : w.groove.double ? 'double' : w.groove.bar ? 'bar' : 'gouge'), w.groove ? { angle: fmt(w.groove.angle), root: lenText(w.groove.root) } : {}) } : {}) })));
 /** One put in by hand: its kind and size, the parts, its sides, its pitch, and that it is made on site. */
-const handWords = (w, marks) => [t('hweld.words', { kind: handName(w), between: w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' ') }), ...(w.sides === 'both' || w.sides === 'stagger' ? [t('hweld.words.' + w.sides)] : []), ...(w.pitch ? [t(w.kind === 'plug' ? 'hweld.words.spacing' : 'hweld.words.pitch', { len: lenText(w.len || 0), pitch: lenText(w.pitch) })] : []), ...(w.allRound ? [t('hweld.words.round')] : []), ...(w.field ? [t('hweld.words.field')] : []), ...(w.tail ? [w.tail] : [])].join(', ');
+const handWords = (w, marks) => [t('hweld.words', { kind: handName(w), between: w.between[0] === w.between[1] ? t('hweld.words.self', { mark: marks.partMark.get(w.between[0]) }) : w.between.map((id) => marks.partMark.get(id)).join(' ' + t('sheet.weld.to') + ' ') }), ...(w.sides === 'both' || w.sides === 'stagger' ? [t('hweld.words.' + w.sides)] : []), ...(w.pitch ? [t(w.kind === 'plug' ? 'hweld.words.spacing' : 'hweld.words.pitch', { len: lenText(w.len || 0), pitch: lenText(w.pitch) })] : []), ...(w.allRound ? [t('hweld.words.round')] : []), ...(w.field ? [t('hweld.words.field')] : []), ...(w.tail ? [w.tail] : [])].join(', ');
 const handName = (w) => t('hweld.kind.' + w.kind + (w.size || w.kind === 'cjp' ? '' : '.unset'), { size: w.size ? wsz(w.size) + (w.sizeFar ? ' / ' + wsz(w.sizeFar) : '') : '', s: fmt1(w.groove?.depth || 0), e: fmt1(w.groove?.throat || 0) });
 /** A text in lines no wider than w mm at height h, broken between words; the lines after the first are set in. */
 export function wrapped(text, w, h) {
@@ -369,7 +377,7 @@ export function wrapped(text, w, h) {
   return out;
 }
 /** What the symbol of a weld needs to know about it. */
-export const weldLook = (w) => ({ allAround: !!w.allRound, both: !!w.both, ...(w.hand ? { hand: weldFrom(w) } : {}), ...(w.kind === 'cjp' ? { cjp: w.groove || {} } : w.kind === 'pjp' ? { pjp: w.groove || {} } : {}) });
+export const weldLook = (w) => ({ ...(w.dc ? { dc: true } : {}), allAround: !!w.allRound, both: !!w.both, ...(w.hand ? { hand: weldFrom(w) } : {}), ...(w.kind === 'cjp' ? { cjp: w.groove || {} } : w.kind === 'pjp' ? { pjp: w.groove || {} } : {}) });
 
 /** Paper box of a text item (axis-aligned around its turned outline), padded 0.4 mm. */
 function textBox(s, x, y, h, o = {}) {
@@ -557,6 +565,7 @@ function drawHidden(S, pts, style, closed, occluders, hidden) {
 
 /** Corners of a part's section box swept from t0 to t1 along it (world). */
 function boxCorners(part, t0 = 0, t1 = part.length) {
+  if (part.shell) return worldMesh(part).P;   // shell.js
   if (part.outline && t0 < 1e-3 && t1 > part.length - 1e-3) return worldCorners(part);   // FX.852: the plate's own corners
   const w = part.profile.width / 2, d = part.profile.depth / 2, out = [];
   // a plane-cut end (mitre) puts each corner on its cut face
@@ -657,6 +666,7 @@ function gaContent(state, built, marks, view) {
   const P = (p) => [dot(p, view.R), dot(p, view.U)];
   const depthOf = (pts) => { const d = pts.map((p) => dot(p, view.N)); return [Math.min(...d), Math.max(...d)]; };   // toward the viewer
   for (const part of built.parts) {
+    if (part.shell) { prims.push(...shellPrims(built, part, view, P, marks.asmOf.get(part.id) === part.id ? marks.byRule?.posOf(part.id) || marks.asmMark.get(part.id) || '' : '', STYLE)); continue; }   // shell.js
     if (view.other?.(part.start, part.end)) continue;
     const x = part.frame.x, par = Math.abs(dot(x, view.N));
     const isMain = marks.asmOf.get(part.id) === part.id;
@@ -1313,10 +1323,12 @@ function shopNotes(G, marks, stacked = false) {   // stacked: the view of the we
   const own = sheetNow().welds, byHand = (w) => !!own?.has(weldId(w));   // a symbol changed on this sheet only: the notes send to it, not to the model's weld
   for (const [weld, n] of count(G.welds.filter((w) => !byHand(w)).map((w) => weldWords(w, marks))))
     notes.push(t('sheet.weld.note', { weld, n }));
-  for (const what of new Set(G.welds.filter(byHand).map((w) => w.between.map((id) => marks.partMark.get(id)).join(' + ')))) notes.push(t('sheet.weld.here', { marks: what }));
+  for (const what of new Set(G.welds.filter(byHand).map((w) => [...new Set(w.between)].map((id) => marks.partMark.get(id)).join(' + ')))) notes.push(t('sheet.weld.here', { marks: what }));
   for (const note of new Set(G.welds.filter((w) => w.slot && !slotsOf([main, ...G.subs].find((q) => q.id === w.between[0]) || {}).some((c) => c.end)).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q), ...slotNotes(q, q === main ? before : 0)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
-  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : q === main ? 'sheet.bent' : 'sheet.bent-on', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show the main part as cut, the 3D view formed
+  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends || x.shell).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.shell ? 'sheet.formed-on' : q.curve ? 'sheet.rolled' : q === main ? 'sheet.bent' : 'sheet.bent-on', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show the main part as cut, the 3D view formed
+  notes.push(...zoneNotes(main));
+  if (G.welds.some((w) => w.dc)) notes.push(t('sheet.weld.dc.key'));
   if (main.camber) notes.push(camberNote(main), ...(main.camber.axis === 'u' ? [t('camber.flat')] : []));
   for (const [mark, q] of new Map(G.subs.filter((x) => x.camber).map((x) => [marks.partMark.get(x.id), x]))) notes.push(mark + ': ' + camberNote(q));
   if (G.studs) notes.push(studNote(G.studs));
@@ -1427,6 +1439,7 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joint
   S.P([[X(xa) - 3, Y(0)], [X(xb) + 3, Y(0)]], STYLE.center);
   drawHoles(S, holes.filter((h) => h.part !== main || Math.abs(h.a[v.zk]) < 0.01 || v.id === 'F' || h.c[2] * v.zs > 0).map((h) => ({ ...h, c: [h.c[0], v.w(h.c), v.z(h.c)], a: [h.a[0], v.w(h.a), v.z(h.a)], ...(h.run ? { along: [h.along[0], v.w(h.along), v.z(h.along)] } : {}) })), 0, 1, 2, X, Y, 1 / n);
   for (const h of holes) if (Math.abs(h.a[v.zk]) > 0.99) { const r = h.d / 2 / n + 0.5, c = [X(h.c[0]), Y(v.w(h.c))]; S.taken.push({ x0: c[0] - r, x1: c[0] + r, y0: c[1] - r, y1: c[1] + r }); }
+  if (v.id === 'F') drawZones(S, main, { X, Y, h2 });
   // the rows, from the nearest out; an extension line starts at the steel it measures
   const from = (d) => (x) => { let w = d > 0 ? h2 : -h2; for (const { b } of flats) { const l = b.pts.map((q) => q[0]); if (x > Math.min(...l) - 1 && x < Math.max(...l) + 1) for (const q of b.pts) w = d > 0 ? Math.max(w, v.w(q)) : Math.min(w, v.w(q)); } return Y(w); };
   let y = Y(hi) + NEAR;
@@ -1676,17 +1689,21 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     }
   }
   // a plate inside the member's outline has its mark above the member, not over its lines; a welded one leaves the arrow's side free
+  const dense = !cuts.length && !face && isSeismicAssembly(G, built);   // its welds find their places once the dimensions stand
+  if (dense) for (let k = places.length - 1; k > 0; k--) if (places.some((q, m) => m < k && Math.abs(q.x - places[k].x) < 1 && places[k].marks.every((s) => q.marks.includes(s)))) places.splice(k, 1);   // the same plate under it: marked once
   const welded = new Set(G.welds.flatMap((w) => w.between)), xMidPaper = (X(ex[0]) + X(ex[1])) / 2;
   const opens = (ids) => { const w = G.welds.find((x) => x.groove && x.open && ids.some((id) => x.between.includes(id))); return w ? dot(w.open, main.frame.x) : 0; };   // a bevel groove's arrow comes from the side it opens to
-  for (const q of places.sort((a, b) => a.x - b.x)) S.mark('mark', q.ids[0], [q.x, q.y], () => S.marksAt(q.marks, { x: q.x, top: q.y, y: !face && q.y < Yf(h2) + 0.1 && q.y > Yf(-h2) ? Yf(h2) : q.y, side: !q.ids.some((id) => welded.has(id)) ? 0 : (Math.abs(opens(q.ids)) > 0.7 ? opens(q.ids) > 0 : q.x <= xMidPaper) ? -1 : 1 }));
+  const markPlates = () => { for (const q of places.sort((a, b) => a.x - b.x)) S.mark('mark', q.ids[0], [q.x, q.y], () => S.marksAt(q.marks, { x: q.x, top: q.y, y: !face && q.y < Yf(h2) + 0.1 && q.y > Yf(-h2) ? Yf(h2) : q.y, side: !q.ids.some((id) => welded.has(id)) ? 0 : (Math.abs(opens(q.ids)) > 0.7 ? opens(q.ids) > 0 : q.x <= xMidPaper) ? -1 : 1 })); };
+  if (!dense) markPlates();
   // a face-on main plate carries its mark inside its face (above it sits the flange's)
   if (face) { const a = main.outline ? corners.filter((q) => q[0] < 0.5).map((q) => q[1]) : [-h2, h2]; const at = [X(L * 0.7), Yf((Math.min(...a) + (a.length ? Math.max(...a) : h2)) / 2)]; S.mark('mark', main.id, at, () => S.label(mainMark, ...at, 2.6, { align: 'center', bold: true })); }
-  else { const at = { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }; S.mark('mark', main.id, [at.x, at.top], () => S.marksAt([mainMark], at, 2.6, { bold: true })); }
+  else if (!dense) { const at = { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }; S.mark('mark', main.id, [at.x, at.top], () => S.marksAt([mainMark], at, 2.6, { bold: true })); }
   drawHoles(S, holes, 0, 2, 1, X, Yf, 1 / nv);
+  drawZones(S, main, { X, Y: Yf, h2 });
   // weld symbols: at each welded part's joint with the main part (the top corner where they meet), one per part
   const said = new Set();
   const inCut = (w) => cuts.some((c) => c.boxes.some((q) => w.between.includes(q.part.id)));
-  for (const w of cuts.length ? G.welds.filter((x) => x.hand && !inCut(x)) : [...G.welds.filter((x) => x.open), ...G.welds.filter((x) => !x.open)]) {   // with sections, the symbols are there; a groove's symbol is the larger: it finds its place first
+  for (const w of dense ? [] : cuts.length ? G.welds.filter((x) => x.hand && !inCut(x)) : [...G.welds.filter((x) => x.open), ...G.welds.filter((x) => !x.open)]) {   // with sections, the symbols are there; a groove's symbol is the larger: it finds its place first
     const b = boxes.find((bx) => w.between.includes(bx.part.id));
     if (!b) continue;
     if (w.stair || w.plant) {   // a rail's posts, a ladder's rungs: one symbol for those that are alike; the notes count them
@@ -1758,6 +1775,10 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
   // over the marks and weld symbols that stand where it goes
   const yTitle = Yf(ev[1]) + 4 + 5 * Math.min(k, 1), over = S.taken.filter((b) => b.x0 < X0 + textWidth(fTitle, 2.8, true) + 3 && b.y1 > yTitle - 2).map((b) => b.y1 + 2.5);
   S.T(fTitle, X0, Math.max(yTitle, Math.min(Math.max(yTitle, ...over), Hs - 31 * Math.min(k, 1))), 2.8, { bold: true });
+  const fHead = S.items[S.items.length - 1], unseen = dense ? assemblyWelds(KIT, S, G, { X, Y: Yf, h2, tf: p.tf || 0, L, marks, view: 'front', x1: X(ex[1]) + 40, y1: Hs - 28, title: fHead }) : 0;
+  if (dense) { S.taken.push(textBox(fTitle, X0, fHead.y, 2.8, { bold: true })); 
+    for (const q of places) { const w = textWidth(q.marks.join(', '), 2.2) / 2, y = q.y > Yf(-h2) + 0.1 && q.y < Yf(h2) + 0.1 ? Yf(h2) : q.y; S.mark('mark', q.ids[0], [q.x, q.y], () => S.labelFree(q.marks.join(', '), [[q.x, y + 1.5, { align: 'center' }], [q.x - w - 1, y + 1.5, { align: 'center' }], [q.x + w + 1, y + 1.5, { align: 'center' }]], 2.2, [[q.x, q.y - 0.6]])); }
+    const at = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].map((f) => X(L * f)); S.mark('mark', main.id, [at[0], Yf(h2)], () => S.labelFree(mainMark, at.map((x) => [x, Yf(h2) + 2, { align: 'center', bold: true }]), 2.6, [[at[0], Yf(h2)]])); }
 
   S.toView('top');
   // ---- top view (from above the main part's v): flange holes, plate widths ----
@@ -1877,6 +1898,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     S.says('loose', bl, from);
   }
   const notes = shopNotes(G, marks);
+  if (unseen) notes.push(t('sheet.field.no-room', { n: unseen }));
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
   else if (LOCATE) { if (holes.some((h) => h.part !== main) && DS.holes) notes.push(t('sheet.dims-locate')); if (leans.size) notes.push(t('sheet.dims-lean')); }
   else if (tight && across.some((h) => h.part !== main) && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
@@ -2055,8 +2077,9 @@ function detailView(S, g, v, cx, cy, n, marks, main, id, infos) {
     const laps = lone ? lapEnds(g, near, loc) : [];   // where the weld to each beam starts
     const xs = uniq([...at.map((q) => q[0]), ...laps, ...(side.length ? [Math.min(...side.map((q) => q[0])), Math.max(...side.map((q) => q[0]))] : [])], 1), ys = uniq([...at.map((q) => q[1]), ...(edge.length ? [Math.min(...edge.map((q) => q[1])), Math.max(...edge.map((q) => q[1]))] : [])], 1);
     const rows = new Set(at.map((q) => Math.round(q[0]))).size * new Set(at.map((q) => Math.round(q[1]))).size <= 2 * at.length;   // bolts along a slope: their pitch is on the part drawings
-    if (rows && xs.length > 1) { S.chainH(xs, X, low - 4, low - 1, -5, 'field'); low -= xs.length > 2 ? 9 : 4; }
-    if (rows && ys.length > 1) { S.chainV(ys, Y, left - 4, left - 1, -5, 'field'); left -= ys.length > 2 ? 9 : 4; }
+    if (rows && isLarge(g)) { if (xs.length > 1) low = figures(S, 'h', xs, X, low); if (ys.length > 1) left = figures(S, 'v', ys, Y, left); }
+    else if (rows && xs.length > 1) { S.chainH(xs, X, low - 4, low - 1, -5, 'field'); low -= xs.length > 2 ? 9 : 4; }
+    if (rows && !isLarge(g) && ys.length > 1) { S.chainV(ys, Y, left - 4, left - 1, -5, 'field'); left -= ys.length > 2 ? 9 : 4; }
   }
   if (main && g.as === 'beamplate' && !g.bolts.some((b) => b.conn === g.conn.id)) {   // the plates under the beams: their laps
     const under = g.plates.filter((p) => p.conn === g.conn.id && !p.id.endsWith('.top')), q = under.flatMap((p) => worldCorners(p).map((c) => loc(c)[0]));
@@ -2083,13 +2106,13 @@ function detailView(S, g, v, cx, cy, n, marks, main, id, infos) {
 
 const M2 = (r, q) => [r.X(q[0]), r.Y(q[1])];
 /** The symbol of a flange's site weld: at the beam's end for one to the column (its bevel side), at the plate's end for one to a plate; none for a backing bar's, which the notes have. */
-function flangeMark(S, g, r, w, v) {
+function flangeMark(S, g, r, w, v, turn = false) {
   const beam = g.parts.find((p) => w.between.includes(p.id) && p.type === 'beam'), plate = g.plates.find((p) => w.between.includes(p.id)); if (!beam) return;
   let at;
   if (w.zone) { const f = beam.frame, d = beam.profile.d / 2, up = w.zone * Math.sign(f.v[2] || 1), x = len(sub(beam.start, g.o)) < len(sub(beam.end, g.o)) ? 'start' : 'end', q = w.open && dot(w.open, f.v) * up < 0 ? d - beam.profile.tf : d; at = toWorld(f, endX(beam, x, 0, up * q), 0, up * q, beam.voff || 0); }
   else if (plate) { const far = worldCorners(plate).map((c) => [c, dot(sub(c, g.o), v.R) * Math.sign(dot(sub(mul(add(beam.start, beam.end), 0.5), g.o), v.R))]).sort((a, b) => b[1] - a[1] || b[0][2] - a[0][2]); at = far[0][0]; } else return;
   const q = r.loc(at), tip = [r.X(q[0]), r.Y(q[1])], low = q[1] < (v.win[2] + v.win[3]) / 2, dir = w.zone ? 1 : q[0] < 0 ? -1 : 1;
-  S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, groove: !!w.groove?.angle, dir, reach: 7, below: low }));
+  S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, groove: !!w.groove?.angle, turn, dir, reach: 7, below: low }));
 }
 
 /** The symbol of a weld put in by hand on a view of a site detail, its line away from the middle of the view. */
@@ -2099,13 +2122,13 @@ function handMark(S, r, w, v) {
 }
 
 /** The symbols of site welds whose generator says where they are (`tip`, a point on the line): one for those that are alike and lie behind each other (or have the same `typ`), marked typical. */
-function tipMarks(S, r, list, v) {
+function tipMarks(S, r, list, v, turn = false) {
   const by = new Map();
   for (const w of list) { const q = r.loc(w.tip), k = w.typ || [Math.round(r.X(q[0])), Math.round(r.Y(q[1])), w.kind, w.size].join('|'); (by.get(k) || by.set(k, []).get(k)).push([w, q]); }
   for (const l of by.values()) {
     if (l[0][0].typ) l.sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]);   // welds alike of one joint: one symbol, on the right or on top
     const [w, q] = l[0], tip = [r.X(q[0]), r.Y(q[1])], up = q[1] >= (v.win[2] + v.win[3]) / 2;
-    S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, dir: w.dir || (q[0] < (v.win[0] + v.win[1]) / 2 ? -1 : 1), reach: 7, below: !up, lift: Math.max(w.typ ? 5 : 0, Math.min(22, (up ? r.Y(v.win[3]) - tip[1] : tip[1] - r.Y(v.win[2])) - 7)), ...(l.length > 1 ? { tail: t('sheet.weld.typ') } : {}) }));
+    S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, turn, dir: w.dir || (q[0] < (v.win[0] + v.win[1]) / 2 ? -1 : 1), reach: 7, below: !up, lift: Math.max(w.typ ? 5 : 0, Math.min(22, (up ? r.Y(v.win[3]) - tip[1] : tip[1] - r.Y(v.win[2])) - 7)), ...(l.length > 1 ? { tail: t('sheet.weld.typ') } : {}) }));
   }
 }
 
@@ -2113,12 +2136,12 @@ function tipMarks(S, r, list, v) {
 export function fieldSheets(state, built, marks) {
   const types = fieldTypes(state, built, marks);
   if (!types.length) return [];
-  const aw = AREA.x1 - AREA.x0, ah = AREA.y1 - AREA.y0, COLS = Math.max(1, Math.floor(aw / 180)), ROWS = Math.max(1, Math.floor(ah / (ah > 300 ? 120 : 100))), per = COLS * ROWS;
+  const aw = AREA.x1 - AREA.x0, ah = AREA.y1 - AREA.y0, COLS = Math.max(1, Math.floor(aw / 180)), ROWS = Math.max(1, Math.floor(ah / (ah > 300 ? 120 : 100)));
   // braces on one gusset are a detail with much in it: they come last, two to an A3 sheet
-  const many = types.filter((g) => g.as !== 'bracing'), big = types.slice(many.length), wideCols = Math.max(1, Math.floor(aw / 190)), wideRows = Math.max(1, Math.floor(ah / 190)), first = Math.ceil(many.length / per), out = [];
-  const pages = first + Math.ceil(big.length / (wideCols * wideRows));
+  const many = types.filter((g) => g.as !== 'bracing' && !isLarge(g)), one = types.filter(isLarge), big = types.filter((g) => g.as === 'bracing'), wideCols = Math.max(1, Math.floor(aw / 190)), wideRows = Math.max(1, Math.floor(ah / 190)), out = [];
+  const plan = [[many, COLS, ROWS], [one, Math.max(1, Math.floor(aw / 380)), wideRows], [big, wideCols, wideRows]].flatMap(([l, c, r], i) => Array.from({ length: Math.ceil(l.length / (c * r)) }, (_, k) => ({ large: i > 0, cols: c, rows: r, from: [0, many.length, many.length + one.length][i] + k * c * r, mine: l.slice(k * c * r, (k + 1) * c * r) }))), pages = plan.length;
   for (let k = 0; k < pages; k++) {
-    const large = k >= first, cols = large ? wideCols : COLS, rows = large ? wideRows : ROWS, cw = aw / cols, ch = ah / rows, from = large ? many.length + (k - first) * cols * rows : k * per, mine = large ? types.slice(from, from + cols * rows) : many.slice(from, from + per);
+    const { large, cols, rows, from, mine } = plan[k], cw = aw / cols, ch = ah / rows;
     const S = sheetBuilder(), scales = new Set(), title = t('sheet.field.title') + (pages > 1 ? ' ' + (k + 1) + ' / ' + pages : '');
     frameOfSheet(S);
     S.T(title, AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
@@ -2129,9 +2152,10 @@ export function fieldSheets(state, built, marks) {
       const bolts = new Map();
       for (const b of g.bolts) if (!b.shop) { const q = [b.d, b.length, b.grade].join('|'); bolts.set(q, (bolts.get(q) || 0) + 1); }
       for (const [q, n] of bolts) { const [d, length, grade] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+length), grade })); }
+      notes.push(...fieldZoneNote(g));
       const flanges = g.as === 'moment' || g.as === 'beamplate';   // the site welds of flanges say what they are and where
       if (flanges) for (const s of new Set(g.fieldWelds.filter((w) => !w.hand).map((w) => t('sheet.field.site', { weld: weldWords(w, marks) })))) notes.push(s);
-      else for (const size of new Set(g.fieldWelds.filter((w) => !w.hand && !w.tip).map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size: wsz(size) }));
+      else if (!isLarge(g)) for (const size of new Set(g.fieldWelds.filter((w) => !w.hand && !w.tip).map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size: wsz(size) }));
       for (const s of new Set(g.fieldWelds.filter((w) => w.hand).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
       for (const s of new Set(g.fieldWelds.filter((w) => w.tip).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
       for (const s of new Set(g.shopWelds.map((w) => t('sheet.field.shop', { weld: weldWords(w, marks) })))) notes.push(s);
@@ -2145,7 +2169,7 @@ export function fieldSheets(state, built, marks) {
       for (const [m, n] of pl) notes.push(n + ' × ' + m);
       const stack = g.as === 'bracing' && views.length > 1 && g.conn.layout !== 'mid', sum = (l) => l.reduce((a, b) => a + b, 0);   // a section seen from over it goes under the view
       const wide = (stack ? (l) => Math.max(...l) : sum)(views.map((v) => v.win[1] - v.win[0])), high = (stack ? sum : (l) => Math.max(...l))(views.map((v) => v.win[3] - v.win[2])), between = stack ? 30 : 0;
-      const most = large ? 11 : g.type === 'flangeweld' ? 10 : g.shopWelds.length ? 7 : 5, foot = 3.4 * Math.min(most, notes.length) + 5, n = sheetScale('views', SCALES.find((q) => wide / q <= cw - 10 - 18 * (stack ? 2 : views.length) && high / q <= ch - 26 - foot - between) || SCALES[SCALES.length - 1]);
+      const full = isLarge(g), round = full ? [60, 44] : [0, 0], most = full ? 24 : large ? 11 : g.type === 'flangeweld' ? 10 : g.shopWelds.length ? 7 : 5, foot = 3.4 * Math.min(most, notes.length) + 5, n = sheetScale('views', (full ? [...SCALES, 15].sort((a, b) => a - b) : SCALES).find((q) => wide / q <= cw - 10 - round[0] - 18 * (stack ? 2 : views.length) && high / q <= ch - 26 - round[1] - foot - between) || SCALES[SCALES.length - 1]);
       scales.add(n);
       const name = 'D' + (from + i + 1), where = g.places.map((p) => (p.b === undefined ? p.a : p.a + '–' + p.b) + (p.n > 1 ? ' ×' + p.n : ''));
       let list = '', shown = 0;
@@ -2168,10 +2192,11 @@ export function fieldSheets(state, built, marks) {
         const w = ((stack ? views[0] : v).win[1] - (stack ? views[0] : v).win[0]) / n, at = stack ? down - tall(v) / 2 : cy, r = detailView(S, g, v, x + w / 2 + (stack ? shift(v) : 0), at, n, marks, j === 0, vw, built.infos);
         if (j && v.cut) S.T(t('sheet.field.section'), x + w / 2, at + (v.win[3] - v.win[2]) / 2 / n + 2, 2.1, { align: 'center', bold: true });
         else if (j) S.T(t(v.N[2] > 0.9999 ? 'sheet.view.top' : 'sheet.view.normal'), x + w / 2, cy + (v.win[3] - v.win[2]) / 2 / n + 2, 2.1, { align: 'center', bold: true });
-        if (!j) tipMarks(S, r, g.fieldWelds.filter((w) => w.tip), v);
-        if (!j) for (const wd of g.fieldWelds.filter((w) => !w.tip)) {   // the arrow on the plate's edge where the brace runs over it
+        if (!j && full) { const out0 = detailWelds(KIT, S, g, r, v, { view: vw, x0: x0 + 3, x1: x + w + free + 24, y0: y1 - ch + 4 + foot, y1: y1 - 11 }); if (out0) notes.push(t('sheet.field.no-room', { n: out0 })); }
+        if (!j && !full) tipMarks(S, r, g.fieldWelds.filter((w) => w.tip), v, fieldZoneNote(g).length > 0);
+        if (!j && !full) for (const wd of g.fieldWelds.filter((w) => !w.tip)) {   // the arrow on the plate's edge where the brace runs over it
           if (wd.hand) { handMark(S, r, wd, v); continue; }
-          if (flanges) { flangeMark(S, g, r, wd, v); continue; }
+          if (flanges) { flangeMark(S, g, r, wd, v, fieldZoneNote(g).length > 0); continue; }
           if (g.as === 'bracing') {
             const at = bracingWeldTip(wd, g, r, built.infos.get(g.conn.id)); if (!at) continue;
             const tip = [r.X(at.tip[0]), r.Y(at.tip[1])]; S.mark('weld', weldId(wd), tip, () => {
@@ -2187,7 +2212,7 @@ export function fieldSheets(state, built, marks) {
           const tip = [r.X(q[0] + along[0] + sg * nrm[0] * side), r.Y(q[1] + along[1] + sg * nrm[1] * side)];
           S.mark('weld', weldId(wd), tip, () => fieldWeld(S, tip, wd.size, nrm[0] * sg <= 0 ? -1 : 1));
         }
-        if (!j) {   // the shop welds that hold a moment connection: at the top flange plate (typical of the two) and at the plate on the web
+        if (!j && !full) {   // the shop welds that hold a moment connection: at the top flange plate (typical of the two) and at the plate on the web
           const face = (p) => worldCorners(p).map(r.loc).filter((q, _, all) => Math.abs(dot(p.frame.v, v.U)) < 0.9 || q[0] < Math.min(...all.map((c) => c[0])) + p.profile.t).reduce((m, q) => [Math.min(m[0], q[0]), Math.max(m[1], q[1]), Math.min(m[2], q[1])], [Infinity, -Infinity, Infinity]);
           // at a column's web the symbols stay clear of the line of its flange tips
           const col = g.parts.find((p) => p.type === 'column' && Math.abs(dot(p.frame.u, v.R)) > 0.7), tips = (ex, d) => (col ? Math.abs(r.X(r.loc(col.frame.o)[0] + d * col.profile.bf / 2) - r.X(ex)) : 0);
@@ -2206,6 +2231,7 @@ export function fieldSheets(state, built, marks) {
             S.mark('weld', weldId(wd), tip, () => { if (flat) S.weldSymbol(tip, wd.size, { ...weldLook(wd), tail: t('sheet.weld.typ'), lift: Math.min(15, Math.max(0, r.Y(Math.max(...worldCorners(p).map((q) => r.loc(q)[1]))) - r.Y(hi))), reach: Math.max(5, tips(ex, 1) + 1), dir: 1 }); else S.weldSymbol(tip, wd.size, { ...weldLook(wd), reach: wd.size ? Math.max(5, tips(ex, -1) - 4.7, clear(ex)) : 5, dir: -1 }); });
           }
         }
+        if (!j) fieldZone(S, r, v, g);
         down -= tall(v) + between;
         x += w + (j ? 0 : names);
       });
@@ -2448,7 +2474,8 @@ export function modelRef(state) {
   // which copy is kept of an issued sheet is not the model: a copy says the ref of the model it was made from
   const s = state.issues?.some((x) => x.id || x.copy) ? { ...state, issues: state.issues.map(({ id, copy, ...x }) => x) } : state;
   if (usesProduction(s)) return modelRef(withoutProduction(s));   // nor what the shop has done and how it is shipped
-  if (s.backgrounds || s.refModels || s.clashRules || s.clashBook || s.topics || s.versions || s.copyOf) return modelRef({ ...s, copyOf: undefined, backgrounds: undefined, refModels: undefined, clashRules: undefined, clashBook: undefined, topics: undefined, versions: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
+  if (usesNests(s)) return modelRef({ ...s, plateNests: undefined });   // nor how its plates are cut from sheets
+  if (s.backgrounds || s.refModels || s.pointClouds || s.clashRules || s.clashBook || s.topics || s.versions || s.copyOf) return modelRef({ ...s, copyOf: undefined, backgrounds: undefined, refModels: undefined, pointClouds: undefined, clashRules: undefined, clashBook: undefined, topics: undefined, versions: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
   const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });
   return crc32(new TextEncoder().encode(text)).toString(16).toUpperCase().padStart(8, '0');
@@ -2499,8 +2526,10 @@ export function partPrints(built, marks, connections = []) {
     if (p.curve) body.push({ curve: [p.curve.axis, r(p.curve.R), r(p.curve.dev), Math.sign(p.curve.rise)] });
     if (p.endCuts) body.push({ ends: [end(p.endCuts.start), end(p.endCuts.end)] });
     if (p.outline) body.push({ outline: [p.outline.pts, ...(p.outline.inner || [])].map((l) => l.map((q) => [r(q[0]), r(q[1]), Math.round((q[2] || 0) * 1e4)])) });
+    if (p.shell) body.push({ shell: [p.shell.rec, r(p.shell.H)] });
     if (p.bends) body.push({ bends: p.bends.bends.map((b) => [r(b.at), r(b.angle), r(b.r)]) });
     if (p.camber) body.push({ camber: [p.camber.c, p.camber.axis, p.camber.s] });
+    if (p.protect) body.push({ protect: ['start', 'end'].map((e) => r(p.protect[e] || 0)) });
     if (p.finish) body.push({ finish: p.finish });
     const st = built.studs?.get(p.id), shop = st?.spec.where === 'shop' ? [{ studs: [st.spec.d, r(st.spec.length), st.side, st.at.map((a) => [r(a.x), r(a.u)])] }] : [], count = st ? [{ studs: st.at.length }] : [];   // a sheet of the shop shows each; the plan says how many
     const work = [...shop, ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.endBevels ? [{ bevels: p.endBevels }] : []), ...(p.holes.some((h) => h.cone) ? [{ cones: p.holes.map((h) => h.cone || 0) }] : [])];
@@ -2682,7 +2711,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   raw.push(...make('field:1', { kind: 'field' }, () => fieldSheets(state, built, marks)));   // all the pages as the first one: how many there are depends on it
   const nGa = raw.length;
   if (approval) raw.push(...views('approval:', { approval: true }).map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) })));
-  for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => oneSheet({ ...FORM_KIT, partList, assemblyGeometry }, { state, built, marks }, a) || (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
+  for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => (built.byId.get(a.ids[0])?.shell && shellSheet({ ...FORM_KIT, partList, assemblyGeometry, weldWords, weldLook, weldId, wrapped }, { state, built, marks }, a)) || oneSheet({ ...FORM_KIT, partList, assemblyGeometry }, { state, built, marks }, a) || (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
   for (const st of state.stairs || []) if (st.gen && built.byId.has(st.id + '.f1stringerL')) raw.push(...make('stair:' + st.id, { kind: 'stair' }, () => stairSheet(state, built, marks, st, raw.length)));   // 0.10 SU.1814c
   for (const g of state.gens || []) if (hasGenSheet(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make('gen:' + g.id, { kind: 'gen' }, () => genSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // a spiral stair's tread, a truss's work points, a roof's purlins
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place

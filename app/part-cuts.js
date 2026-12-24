@@ -53,7 +53,7 @@ export const onSection = (c, profile) => isPartCut(c) && KINDS.get(c.kind).on.in
 export const shapeOfCut = (c, part) => KINDS.get(c.kind).shape(c, part);
 export const turnPartCut = (c, how) => { const { id, conn } = c, t = KINDS.get(c.kind).turned(c, how); return { ...(id ? { id } : {}), ...cleanPartCut(t), ...(conn ? { conn } : {}) }; };
 /** A kind's own words for the drawings and for what the NC file cannot have, or null: the slots' (end-cut.js, nc1.js). */
-export const cutNote = (c, part) => KINDS.get(c.kind).note?.(c, part) || null;
+export const cutNote = (c, part) => KINDS.get(c.kind).note?.(c, part) ?? null;
 export const cutRefusal = (c) => KINDS.get(c.kind).refusal || null;
 export const cutForm = (c, near) => KINDS.get(c.kind).form(c, near);
 
@@ -239,7 +239,7 @@ function slabs(part, prisms) {
     // straight between two stops: a point the slot's side makes on an edge slides along that edge
     const slid = (x) => (on.some(moves) ? loops.map((l) => l.map((p) => {
       if (!p.on) return p;
-      const P = on.find((o) => { const y = p[0] * o.q[0] + p[1] * o.q[1], b = o.at(mid); return Math.abs(b[p.on.q] - y) < 1e-3 && moves(o); });
+      const P = on.find((o) => { const y = p[0] * o.q[0] + p[1] * o.q[1], b = o.at(mid); return Math.abs(b[p.on.q] - y) < 1e-3 && moves(o) && Math.abs((p.on.b[0] - p.on.a[0]) * o.q[0] + (p.on.b[1] - p.on.a[1]) * o.q[1]) > 1e-9; });   // the edge it slides on goes that way
       if (!P) return p;
       const y = P.at(Math.max(P.x0, Math.min(P.x1, x)))[p.on.q], a = p.on.a, b = p.on.b, ya = a[0] * P.q[0] + a[1] * P.q[1], yb = b[0] * P.q[0] + b[1] * P.q[1], t = Math.max(0, Math.min(1, (y - ya) / (yb - ya)));
       return Object.assign([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], { cut: p.cut });
@@ -416,10 +416,19 @@ export function slotsSeen(part, view) {
   const V = VIEW[view];
   return slotsOf(part).map((c) => shapeOfCut(c, part)).filter((s) => straightAt(s, V)).map((s) => { const y = s.y * Math.sign(s.q[0] * V.up[0] + s.q[1] * V.up[1]); return { x0: s.x0, x1: s.x1, y0: y - s.width / 2, y1: y + s.width / 2, open: s.open, near: s.sides.includes(s.r[0] * V.n[0] + s.r[1] * V.n[1] > 0 ? 1 : -1), both: s.sides.length === 2, shape: { ...s, y } }; });
 }
+/** A flange's outline with a cut in its tip (rbs-cut.js): its points come between the two ends of the edge it is in. */
+function nicked(loop, { shape }) {
+  const y = shape.tip * Math.sign(shape.q[0]) * Math.abs(shape.arc[0][1]), n = loop.length;
+  const i = loop.findIndex((a, k) => { const b = loop[(k + 1) % n]; return Math.abs(a[1] - y) < 0.05 && Math.abs(b[1] - y) < 0.05 && Math.min(a[0], b[0]) < shape.x0 + 0.05 && Math.max(a[0], b[0]) > shape.x1 - 0.05; });
+  if (i < 0) return loop;
+  const arc = loop[i][0] < loop[(i + 1) % n][0] ? shape.arc : [...shape.arc].reverse();
+  return [...loop.slice(0, i + 1), ...arc, ...loop.slice(i + 1)];
+}
 /** The outline of a part seen in a view ([[x, y]], straight sides), with the slots open at an end cut into it. */
 export function notched(part, view, loop) {
   let l = loop;
   for (const q of slotsSeen(part, view)) {
+    if (q.shape.tip) { if (q.near) l = nicked(l, q); continue; }
     if (!q.open || !q.both) continue;
     const start = q.open === 'start', far = part.length + 1e4, tip = start ? q.x1 : q.x0, r = q.shape.pts ? Math.abs(tip - q.shape.full) : Math.min(q.shape.round, q.x1 - q.x0), to = start ? tip - r : tip + r;
     if (area2(l) < 0) l = [...l].reverse();
@@ -435,7 +444,7 @@ export function notched(part, view, loop) {
 /** The lines of the slots in a view, but for those notched() has cut in its outline: [{ pts: [[x, y]], hidden }]. */
 export function slotLines(part, view) {
   const V = VIEW[view], p = part.profile, out = [], half = view === 'front' ? p.depth / 2 : p.width / 2, H = view === 'front' ? p.width / 2 : p.depth / 2;
-  for (const q of slotsSeen(part, view)) if (!q.open || !q.both) { const l = outlineOfCut(q.shape); out.push({ pts: q.open ? l : [...l, l[0]], hidden: !q.near }); }
+  for (const q of slotsSeen(part, view)) if (!q.shape.tip && (!q.open || !q.both)) { const l = outlineOfCut(q.shape); out.push({ pts: q.open ? l : [...l, l[0]], hidden: !q.near }); }
   for (const c of slotsOf(part)) {
     const s = shapeOfCut(c, part);
     if (straightAt(s, V)) continue;

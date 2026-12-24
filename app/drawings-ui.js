@@ -13,10 +13,10 @@ import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey } from './paper.js';
 import { crowd } from './sheet-crowd.js';
 import { sheetStatus, planIssue } from './issues.js';
 import { el } from './ui-util.js';
-import { sheetDxf, sheetModel, pictures, logoFiles, LAYER_SETS } from './dwgout.js';
+import { sheetDxf, sheetModel, pictures, scansBehind, logoFiles, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
 import { hasSolid } from './export-ui.js';
-import { shopSet } from './shop.js';
+import { shopSet, shopWeldText } from './shop.js';
 import { keptFrom } from './kept-marks.js';
 import { issuedState } from './model.js';
 import { makeCopies, copiesOf, batchesOf, COPIES_ROOM } from './issue-copies.js';
@@ -26,7 +26,6 @@ import { mountTools } from './sheet-tools.js';
 import { askIssue } from './notes-ui.js';
 import { sheetSteps, undoKey } from './sheet-undo.js';
 import { drawOptions } from './sheet-state.js';
-import { whereOf } from './sheet-lang.js';
 import { mountRules } from './dim-rules-ui.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
@@ -178,7 +177,7 @@ export function mountDrawings(ctx) {
       try { dwgWriter = await import('./dwg/write.js'); }
       catch { print(tr('dwg.nowriter')); return null; }
     }
-    const version = f.slice(4), n = sheets.reduce((a, sh) => a + pictures(sh), 0), notes = n ? [tr('dxf.note.images', { n })] : [], logos = logoFiles(sheets);
+    const version = f.slice(4), n = sheets.reduce((a, sh) => a + pictures(sh), 0), scans = sheets.reduce((a, sh) => a + scansBehind(sh), 0), notes = [...(n ? [tr('dxf.note.images', { n })] : []), ...(scans ? [tr('pc.sheet.cad', { n: scans })] : [])], logos = logoFiles(sheets);
     const files = sheets.map((sh) => { const r = dwgWriter.writeDwg(sheetModel(sh, { title: sh.title, layers, logos }), { version }); notes.push(...r.report.notes); return { name: name(sh), data: r.bytes }; });
     // a DWG keeps only a link to its pictures: the logo goes in the zip beside the drawings
     if (logos.size) { files.push(...logos.values()); notes.push(tr('tb.dwg.logo', { file: [...logos.values()].map((q) => q.name).join(', ') })); }
@@ -223,7 +222,7 @@ export function mountDrawings(ctx) {
   /** What the part drawings are made with. ctx.shopInfo: part-sheets-ui.js tries the small parts with the same. */
   function shopInfo(state = ctx.model.state, set = ctx.settings) {
     const date = localDay();
-    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id) && !skip?.(x)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: whereOf(w).toLowerCase() }) : ''; };
+    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id) && !skip?.(x)); return w ? shopWeldText(w) : ''; };
     const o = opts(state, set);
     return { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld };
   }

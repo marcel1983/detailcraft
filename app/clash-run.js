@@ -4,6 +4,7 @@
  *
  *   clashRun({ state, built, marks, phases, rules, models }) → a generator: yields { done, all, rule } now and then (the page shows it and may stop), returns
  *     { items, checked: [{ rule, a, b, near, found, why? }], notes: [{ key, fills }], ran: { rules: Set, seen(key) }, ms, cut }
+ *     clouds: [{ r, flat }] the point clouds that are read and shown (pc-check.js)
  *     models: [{ r, flat }] the reference models that are read and shown; phases: Set of phase numbers, or null for all
  *   item = { id, rule, kind, a, b (pieces of clash-mesh.js), d (mm: + the distance, − how deep), at, pa, pb, sig, n? (bolts), free? (mm of room), open?, own? }
  *   runNow(o) → the same, at one go
@@ -18,13 +19,16 @@ import { ourPieces, refPieces, trianglesOf, rod } from './clash-mesh.js';
 import { between, solid } from './clash-dist.js';
 import { boxTree, inBox } from './rmod-tree.js';
 import { clashId, signOf } from './clash-book.js';
+import { isCloud } from './clash-rules.js';
+import { laidCloud } from './pc-geo.js';
+import { runCloud, boxLimit } from './pc-check.js';
 
 export const MAX_ITEMS = 20000;
 const STEEL = new Set(['members', 'plates', 'stairs']), CAST = new Set(['footings', 'concrete']);
 const add = (a, b) => a.map((v, i) => v + b[i]), mul = (a, k) => a.map((v) => v * k), unit = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
 
 export function runNow(o) { const g = clashRun(o); for (;;) { const r = g.next(); if (r.done) return r.value; } }
-export function* clashRun({ state, built, marks = null, phases = null, rules, models = [] }) {
+export function* clashRun({ state, built, marks = null, phases = null, rules, models = [], clouds = [] }) {
   const t0 = Date.now(), ours = ourPieces(state, built, { phases, marks }), sets = [ours, ...models.map(({ r, flat }) => refPieces(r, flat))], items = [], checked = [], notes = [], had = new Map(), opened = new Set(), torn = new Set(), byKey = new Map(ours.list.map((p) => [p.key, p])), byPart = new Map(ours.list.filter((p) => p.part).map((p) => [p.part, p]));
   const note = (key, fills = {}) => { if (!notes.some((n) => n.key === key && JSON.stringify(n.fills) === JSON.stringify(fills))) notes.push({ key, fills }); };
   const on = rules.filter((r) => !r.off), order = ['twice', 'touch', 'clear', 'wrench'], list = [...on].sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind)), pick = new Map(), old = new Map(); let cut = false, meant = null;
@@ -47,7 +51,12 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
   const before = (tol) => { let q = old.get(tol); if (!q) old.set(tol, q = { steel: clashCheck(state, built, { tol, phases }).clashes, bolts: boltClashes(state, built, { tol, phases }) }); return q; };
   const boltPieces = new Map(ours.list.filter((p) => p.bolt).map((p) => [p.bolt, p]));
 
+  const scans = clouds.map(({ r, flat }) => ({ r, C: laidCloud(r, flat), limit: boxLimit(r) }));
   for (let k = 0; k < list.length; k++) {
+    if (isCloud(list[k].a) || isCloud(list[k].b)) {
+      const rule = list[k], g = isCloud(rule.a) ? rule.a : rule.b, A = group(g === rule.a ? rule.b : rule.a), C = scans.filter((c) => g === 'cloud' || g === 'cloud:' + c.r.id), row = { rule: rule.id, a: A.at.length, b: C.length, near: 0, found: 0 }, start = items.length; checked.push(row); yield { done: k, all: list.length, rule: rule.id }; if (!A.at.length || !C.length) { row.why = 'empty'; continue; }
+      yield* runCloud(rule, A, C, { put, note, row, skip: (a, b) => cut || (rule.kind === 'clear' && had.get(pairKey(a, b)) === 'touch'), tell: (f) => ({ done: k + f, all: list.length, rule: rule.id }) }); row.found = items.length - start; continue;
+    }
     const rule = list[k], A = group(rule.a), B = group(rule.b), row = { rule: rule.id, a: A.at.length, b: B.at.length, near: 0, found: 0 }; checked.push(row); yield { done: k, all: list.length, rule: rule.id }; if (!A.at.length || !B.at.length) { row.why = 'empty'; continue; }
     const start = items.length, sides = [rule.a, rule.b], steely = (g) => g === 'steel' || STEEL.has(g), legacy = rule.kind === 'touch' && oursOnly(rule.a) && oursOnly(rule.b) && ((sides.every(steely)) || (sides.some(steely) && sides.includes('footings')) ? 'steel' : sides.some(steely) && sides.includes('bolts') ? 'bolts' : '');
     if (legacy) {
@@ -101,11 +110,12 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
   { const has = ['steel', 'bolts', 'anchors', 'footings', 'concrete', 'rebar', 'ref'].filter((g) => group(g).at.length), cast = has.some((g) => CAST.has(g)), covers = (g, x) => g === x, left = [];   // what is there and no rule in use compares
     if (cast && has.includes('anchors')) note('anchors'); if (cast && has.includes('rebar')) note('bars');
     has.forEach((x, i) => { for (const y of has.slice(i)) { if ([x, y].some((g) => CAST.has(g)) && [x, y].some((g) => g === 'anchors' || g === 'rebar')) continue; if (!on.some((r) => (r.kind === 'touch' || r.kind === 'clear') && ((covers(r.a, x) && covers(r.b, y)) || (covers(r.a, y) && covers(r.b, x))))) left.push([x, y]); } });
+    if (scans.length && has.includes('steel') && !on.some((r) => isCloud(r.a) || isCloud(r.b))) left.push(['steel', 'cloud']);
     if (left.length) note('pairs', { pairs: left }); }
   if (phases) note('phases'); if (opened.size) note('open', { n: opened.size }); if (torn.size) note('torn', { n: torn.size }); if (cut) note('cut', { max: MAX_ITEMS }); if (built.studs?.size) note('studs'); if (built.welds?.length) note('welds');
   const all = new Set(ours.list.map((p) => p.key)), refs = new Map(models.map(({ r, flat }) => [r.id, { keys: null, flat, r }]));
   /** Whether a piece was looked at, or is no longer in the model. */
-  const seen = (key) => { if (cut) return false; const m = /^ref:([^:]+):([\s\S]*)$/.exec(key); if (!m) return all.has(key) || !phases; const q = refs.get(m[1]); if (!q) return !(state.refModels || []).some((x) => x.id === m[1]); if (!q.keys) q.keys = new Map(q.flat.keys.map((x, i) => [x, i])); if (!q.keys.has(m[2])) return true; const s = sets[1 + models.findIndex((x) => x.r.id === m[1])]; if (!s.off) return true; q.live ||= new Set(Array.from({ length: s.n }, (_, i) => s.get(i).key)); return q.live.has(key); };
+  const seen = (key) => { if (cut) return false; if (key.startsWith('cloud:')) return clouds.some((c) => 'cloud:' + c.r.id === key) || !(state.pointClouds || []).some((c) => 'cloud:' + c.id === key); const m = /^ref:([^:]+):([\s\S]*)$/.exec(key); if (!m) return all.has(key) || !phases; const q = refs.get(m[1]); if (!q) return !(state.refModels || []).some((x) => x.id === m[1]); if (!q.keys) q.keys = new Map(q.flat.keys.map((x, i) => [x, i])); if (!q.keys.has(m[2])) return true; const s = sets[1 + models.findIndex((x) => x.r.id === m[1])]; if (!s.off) return true; q.live ||= new Set(Array.from({ length: s.n }, (_, i) => s.get(i).key)); return q.live.has(key); };
   items.sort((p, q) => list.findIndex((r) => r.id === p.rule) - list.findIndex((r) => r.id === q.rule) || p.d - q.d);
   return { items, checked, notes, ran: { rules: new Set(on.map((r) => r.id)), seen }, ms: Date.now() - t0, cut };
 }
