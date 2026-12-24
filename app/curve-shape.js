@@ -14,6 +14,8 @@
  *                                from its other end; flip: a mirror image (a helix climbs the other way round)
  *   placeAt(curve, P, T, V, chord, from) → { start, end, rotation } of the member whose line is at P going T, its section's v along V, at the distance from (0) along it
  *   lineOfMember(m)            → { L, F, at(s), nearest(p), bounds(w, d) } in the world, for any member (a straight one is a line of one run), or null when it has no length
+ *   seenAt(m, end) / seenBy(m, p) → what a joint sees of a member of several runs or a helix: a straight copy that touches it at that end, or where it is nearest p. Any other
+ *                                member is given back as it is
  */
 import { lineOf, at, nearest, reach, overlaps } from './curve-line.js';
 import { frame, toWorld, add, mul, dot, sub } from './geom.js';
@@ -198,3 +200,11 @@ export function lineOfMember(m) {
     bounds: (w = 0, d = 0, voff = 0) => { const o = toWorld(F, 0, 0, voff), r = [0, 1, 2].map((i) => reach(L, [F.x[i], F.u[i], F.v[i]], w, d)); return { min: r.map((q, i) => q[0] + o[i]), max: r.map((q, i) => q[1] + o[i]) }; },
   };
 }
+function touching(m, W, s) {
+  const q = W.at(s), { curve, ...rest } = m, start = add(q.p, mul(q.x, -s)), end = add(q.p, mul(q.x, W.dev - s));
+  if (s <= 0) start.splice(0, 3, ...m.start); if (s >= W.dev) end.splice(0, 3, ...m.end);
+  const near = (v) => (Math.abs(v - Math.round(v)) < 1e-5 ? Math.round(v) : v);
+  return { ...rest, start: start.map(near), end: end.map(near), rotation: rotationTo(start, end, q.v) };
+}
+export function seenAt(m, end) { if (!m.curve?.kind) return m; const W = lineOfMember(m); return touching(m, W, end === 'start' ? 0 : W.dev); }
+export function seenBy(m, p) { if (!m.curve?.kind) return m; const W = lineOfMember(m); return touching(m, W, Math.max(0, Math.min(W.dev, W.nearest(p).s))); }

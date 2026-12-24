@@ -26,9 +26,9 @@ const D2R = Math.PI / 180;
 
 export function formOf(m) {
   const c = m.curve || null, W = lineOfMember(m), chord = W?.F.len || 0;
-  const arc = { by: ['chord', 'rise'], chord: r3(chord), axis: 'weak', side: 1, follow: true }, helix = { R: 2000, by: ['turn', 'H'], turn: 90, H: 1500, way: 1, down: false, axis: 'weak', side: 1 };
+  const arc = { by: ['chord'], chord: r3(chord), axis: 'weak', side: 1, follow: true }, helix = { R: 2000, by: ['turn', 'H'], turn: 90, H: 1500, way: 1, down: false, axis: 'weak', side: 1 };
   const f = { kind: 'straight', arc, runs: [{ L: r3(chord / 4) }, { R: r3(chord / 2), by: 'a', v: 45, axis: 'weak', side: 1 }, { L: r3(chord / 4) }], helix: { ...helix, ...fix(helixFrom({ R: 2000, turn: 90, H: 1500 })) }, cut: c?.chordCut || '', keep: 'start' };
-  if (c && !c.kind) { f.kind = 'arc'; Object.assign(arc, fix(arcFrom({ chord, rise: Math.abs(c.rise) })), { axis: c.axis, side: c.rise < 0 ? -1 : 1, follow: false }); }
+  if (c && !c.kind) { f.kind = 'arc'; Object.assign(arc, fix(arcFrom({ chord, rise: Math.abs(c.rise) })), { by: ['chord', 'rise'], axis: c.axis, side: c.rise < 0 ? -1 : 1, follow: false }); }
   if (c?.kind === 'runs') {
     f.runs = c.runs.map((r) => (r.R ? { R: r3(r.R), by: 'a', v: Math.round(r.a * 1e6) / 1e6, axis: r.axis, side: r.side } : { L: r3(r.L) })); f.kind = 'runs';
     if (c.runs.length === 1) { const r = c.runs[0]; f.kind = 'arc'; Object.assign(arc, fix(arcFrom({ R: r.R, a: r.a })), { by: ['R', 'chord'], axis: r.axis, side: r.side }); if (r.a >= 180) arc.by = ['R', 'a']; }

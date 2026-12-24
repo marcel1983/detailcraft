@@ -51,7 +51,8 @@ export function openCurve(ctx, ids) {
   const body = el('div', { className: 'dc-curve' }), profileOf = (m) => getProfile(m.profile, ST.model.state.profiles), partOf = (m) => ST.built.byId.get(m.id);
   const set = (f) => { form = f; focus = document.activeElement?.id || null; draw(); };
   const patch = (o) => set({ ...form, ...o }), put = (group, o) => patch({ [group]: { ...form[group], ...o } });
-  const num = (id, v, on, o = {}) => numIn(Number.isFinite(v) ? v : NaN, on, { id: 'dc-curve-' + id, empty: true, ...o });
+  // sending the form gives every box its own figure again: one that is as it was is not typed
+  const num = (id, v, on, o = {}) => numIn(Number.isFinite(v) ? v : NaN, (w) => { if (Number.isFinite(w) ? Math.abs(w - v) >= 6e-4 || !Number.isFinite(v) : Number.isFinite(v)) on(w); }, { id: 'dc-curve-' + id, empty: true, ...o });
   const axes = [['weak', tr('app.curve.weak')], ['strong', tr('app.curve.strong')]], sideOpts = (axis) => [['1', tr('curve.side.' + axis + '.plus')], ['-1', tr('curve.side.' + axis + '.minus')]];
   const sel = (id, opts, v, on) => selectIn(opts, String(v), on, { id: 'dc-curve-' + id });
   const figures = (group, keys) => keys.flatMap((k) => { const g = form[group], i = num(group + '-' + k, g[k], (v) => set(typed(form, group, k, v))); i.classList.toggle('is-worked', !(k === 'R' && group === 'helix') && !g.by.includes(k)); return field(tr('curve.f.' + k), i); });
@@ -75,8 +76,8 @@ export function openCurve(ctx, ids) {
         el('div', { className: 'span dc-curve-runs' }, rows), el('div', { className: 'span dc-row start' }, btn(tr('curve.run.add-line'), () => patch({ runs: [...R, { L: 1000 }] }), { curveAdd: 'line' }), btn(tr('curve.run.add-bend'), () => patch({ runs: [...R, { ...bend }] }), { curveAdd: 'bend' })),
         ...field(tr('curve.f.keep'), sel('keep', [['start', tr('curve.keep.start')], ...R.flatMap((r, i) => (r.L !== undefined ? [[String(i), tr('curve.keep.both', { n: i + 1 })]] : []))], form.keep, (v) => patch({ keep: v })))];
     },
-    helix: () => { const g = form.helix; return [el('p', { className: 'span dc-note' }, tr('curve.helix.two')), ...figures('helix', ['R', 'turn', 'H', 'climb', 'pitch']), ...field(tr('curve.f.way'), sel('way', [['1', tr('curve.way.ccw')], ['-1', tr('curve.way.cw')]], g.way, (v) => put('helix', { way: Number(v) }))), ...check('down', tr('curve.f.down'), g.down, (v) => put('helix', { down: v })),
-      ...field(tr('curve.f.section'), sel('section', [['weak1', tr('curve.section.weak.plus')], ['weak-1', tr('curve.section.weak.minus')], ['strong1', tr('curve.section.strong.plus')], ['strong-1', tr('curve.section.strong.minus')]], g.axis + g.side, (v) => put('helix', { axis: v.startsWith('weak') ? 'weak' : 'strong', side: v.endsWith('-1') ? -1 : 1 }))), el('p', { className: 'span dc-note' }, tr('curve.helix.note'))]; },
+    helix: () => { const g = form.helix, toes = ['C', 'LC'].includes(profileOf(first).kind); return [el('p', { className: 'span dc-note' }, tr('curve.helix.two')), ...figures('helix', ['R', 'turn', 'H', 'climb', 'pitch']), ...field(tr('curve.f.way'), sel('way', [['1', tr('curve.way.ccw')], ['-1', tr('curve.way.cw')]], g.way, (v) => put('helix', { way: Number(v) }))), ...check('down', tr('curve.f.down'), g.down, (v) => put('helix', { down: v })),
+      ...field(tr('curve.f.section'), sel('section', [['weak1', tr(toes ? 'curve.section.toes.out' : 'curve.section.weak.plus')], ['weak-1', tr(toes ? 'curve.section.toes.in' : 'curve.section.weak.minus')], ['strong1', tr('curve.section.strong.plus')], ['strong-1', tr('curve.section.strong.minus')]], g.axis + g.side, (v) => put('helix', { axis: v.startsWith('weak') ? 'weak' : 'strong', side: v.endsWith('-1') ? -1 : 1 }))), el('p', { className: 'span dc-note' }, tr('curve.helix.note'))]; },
   };
   const named = (x, label) => { x.setAttribute('aria-label', label); x.title = label; return x; };
   const typedRun = (r) => { const f = typed({ arc: { R: r.R, by: ['R'] } }, 'arc', r.by, r.v).arc; return Number.isFinite(f.dev) ? f : null; };

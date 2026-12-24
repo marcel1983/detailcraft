@@ -14067,8 +14067,8 @@
   "curve.cut.start": "La línea entre extremos, al inicio",
   "curve.cut.end": "La línea entre extremos, al final",
   "curve.cut.both": "La línea entre extremos, en los dos",
-  "curve.side.weak.plus": "El lado +u",
-  "curve.side.weak.minus": "El lado -u",
+  "curve.side.weak.plus": "El lado izquierdo, visto desde su inicio",
+  "curve.side.weak.minus": "El lado derecho, visto desde su inicio",
   "curve.side.strong.plus": "La parte de arriba de la sección",
   "curve.side.strong.minus": "La parte de abajo de la sección",
   "curve.arc.two": "Escriba dos datos cualesquiera; los demás se calculan. Cuentan los dos últimos escritos.",
@@ -14088,8 +14088,8 @@
   "curve.keep.both": "Los dos se quedan; el tramo recto {n} toma lo que falta",
   "curve.helix.two": "Escriba el radio al centro de la sección, en planta, y dos de los otros datos; cuentan los dos últimos escritos.",
   "curve.helix.note": "Su eje es vertical y su inicio se queda; en planta sale por donde va ahora el elemento. La sección va siempre a escuadra con la pieza, y su lado hacia el eje queda a nivel.",
-  "curve.section.weak.plus": "Alma vertical, lado +u hacia afuera (una zanca)",
-  "curve.section.weak.minus": "Alma vertical, lado -u hacia afuera (una zanca)",
+  "curve.section.weak.plus": "Alma vertical, su lado izquierdo hacia afuera",
+  "curve.section.weak.minus": "Alma vertical, su lado derecho hacia afuera",
   "curve.section.strong.plus": "Alma acostada, parte de arriba hacia afuera",
   "curve.section.strong.minus": "Alma acostada, parte de abajo hacia afuera",
   "curve.way.ccw": "contra el reloj",
@@ -14108,5 +14108,7 @@
   "curve.said.run-line": "{l} recto",
   "curve.ask": "Curva cerrada: R {r} mm es {ratio} veces el peralte que se dobla, una deformación de {strain} % en la fibra exterior, {alpha} veces la de fluencia. Por encima de 12 veces, la guía de diseño 33 del AISC (sección 3.2) pide un rolador con experiencia. Pregunte al suyo antes de pedir: solo él puede decir si se puede hacer.",
   "curve.ask.fy": "Fluencia usada: {fy} MPa.",
-  "curve.ask.fy-assumed": "Aquí no se conoce la fluencia de este acero, así que se supuso {fy} MPa."
+  "curve.ask.fy-assumed": "Aquí no se conoce la fluencia de este acero, así que se supuso {fy} MPa.",
+  "curve.section.toes.out": "Alma vertical, patines hacia afuera",
+  "curve.section.toes.in": "Alma vertical, patines hacia adentro"
 }

@@ -70,7 +70,7 @@ export function bentJoint(r, drafts) {
     if (!d.touch) continue; const { W, s, o, x } = d.touch;
     const pts = [...(r.holes || []).filter((h) => h.target === id).map((h) => h.world), ...(r.plates || []).filter((p) => p.attachTo === id && p.start).flatMap((p) => [p.start, p.end])]; let most = 0;
     for (const p of pts) { const l = dot(sub(p, o), x), at = Math.max(0, Math.min(W.dev, s + l)), q = sub(W.at(at).p, o), k = dot(q, x); most = Math.max(most, Math.sqrt(Math.max(0, dot(q, q) - k * k))); }
-    if (most > MUCH) told.push(t('curve.warn.bent-joint', { name: d.m.name || id, d: String(Math.round(most)) }));
+    if (most > MUCH) told.push(t('curve.warn.bent-joint', { name: d.m.name || d.m.profile, d: String(Math.round(most)) }));
   }
   return told.length ? { ...r, problems: [...(r.problems || []), ...told] } : r;
 }

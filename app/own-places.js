@@ -8,6 +8,7 @@
  *   whyNot(state, own, place)            null, or the reason it does not go there, in words: what the generator says, or that the place has a connection
  *   triedAt(state, own, place, extra)    the generator's answer for a joint that is not in the model yet
  */
+import { seenAt } from './curve-shape.js';
 import { findJoints, findGirderJoints, findSplices, isVertical } from './connections.js';
 import { takenBeamEnds, kindAsk } from './conn-kinds.js';
 import { draftsOf } from './own-drafts.js';
@@ -23,7 +24,7 @@ export function allPlaces(state, place, ids = null) {
   if (place === 'column') return findJoints(state).filter((j) => has(j.beam) || (ids && ids.includes(j.column))).map(({ beam, end, column, face }) => ({ beam, end, column, face }));
   if (place === 'girder') return findGirderJoints(state).filter((j) => has(j.beam) || (ids && ids.includes(j.column))).map(({ beam, end, column }) => ({ beam, end, column }));
   if (place === 'pair') { const seen = new Set(); return findSplices(state).filter((j) => (!ids || (ids.length > 1 ? ids.includes(j.a) && ids.includes(j.b) : ids.includes(j.a) || ids.includes(j.b))) && !seen.has(placeKey(j)) && seen.add(placeKey(j))).map(({ a, aEnd, b, bEnd }) => ({ a, aEnd, b, bEnd })); }
-  return state.members.filter((m) => m.type === 'column' && isVertical(m) && has(m.id)).map((m) => ({ column: m.id, end: (m.start[2] <= m.end[2]) === (place === 'foot') ? 'start' : 'end' }));
+  return state.members.filter((m) => m.type === 'column' && isVertical(seenAt(m, m.start[2] <= m.end[2] ? 'start' : 'end')) && has(m.id)).map((m) => ({ column: m.id, end: (m.start[2] <= m.end[2]) === (place === 'foot') ? 'start' : 'end' }));
 }
 const taking = (state, own, j) => {
   const c = { type: placeType(own.place), params: {}, ...j, extra: { own: own.id, ...(own.adds ? { adds: 1 } : {}) } }, mine = kindAsk(c, 'takes', c) || [], taken = new Set(state.connections.flatMap((x) => kindAsk(x, 'takes', x) || []));

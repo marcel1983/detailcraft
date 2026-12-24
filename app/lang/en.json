@@ -14172,8 +14172,8 @@
   "curve.cut.start": "The line between the ends, at the start",
   "curve.cut.end": "The line between the ends, at the end",
   "curve.cut.both": "The line between the ends, at both",
-  "curve.side.weak.plus": "The +u side",
-  "curve.side.weak.minus": "The -u side",
+  "curve.side.weak.plus": "The left side, looking from its start",
+  "curve.side.weak.minus": "The right side, looking from its start",
   "curve.side.strong.plus": "The top of the section",
   "curve.side.strong.minus": "The bottom of the section",
   "curve.arc.two": "Type any two; the others are worked out. The two typed last count.",
@@ -14193,8 +14193,8 @@
   "curve.keep.both": "Both stay; straight run {n} takes what is left",
   "curve.helix.two": "Type the radius to the middle of the section, in plan, and two of the others; the two typed last count.",
   "curve.helix.note": "Its axis is plumb and its start stays, leaving in plan the way the member goes now. The section is square to the piece everywhere, and its side toward the axis stays level.",
-  "curve.section.weak.plus": "Web plumb, +u side out (a stringer)",
-  "curve.section.weak.minus": "Web plumb, -u side out (a stringer)",
+  "curve.section.weak.plus": "Web plumb, its left side out",
+  "curve.section.weak.minus": "Web plumb, its right side out",
   "curve.section.strong.plus": "Web flat, top of the section out",
   "curve.section.strong.minus": "Web flat, bottom of the section out",
   "curve.way.ccw": "counter-clockwise",
@@ -14213,5 +14213,7 @@
   "curve.said.run-line": "{l} straight",
   "curve.ask": "Tight bend: R {r} mm is {ratio} times the depth being bent, a strain of {strain} % at the outer fiber, {alpha} times the strain at yield. Above 12 times, AISC Design Guide 33 (section 3.2) calls for an experienced bender. Ask yours before you order: only the bender can say if it can be made.",
   "curve.ask.fy": "Yield taken: {fy} MPa.",
-  "curve.ask.fy-assumed": "The yield of this steel is not known here, so {fy} MPa was assumed."
+  "curve.ask.fy-assumed": "The yield of this steel is not known here, so {fy} MPa was assumed.",
+  "curve.section.toes.out": "Web plumb, toes out",
+  "curve.section.toes.in": "Web plumb, toes in"
 }
