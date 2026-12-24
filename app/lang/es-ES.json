@@ -16321,7 +16321,7 @@
   "aisc.as.embed-member": "La pieza misma, y cómo sus alas y alma pasan el momento a la soldadura, se revisan aparte.",
   "anc.f.fc.wall": "f′c del hormigón ({u})",
   "embed.sheet.title": "Placas embebidas",
-  "embed.sheet.sub": "Cada placa vista de frente al hormigón, y de lado. La cara de la placa queda al ras del hormigón.",
+  "embed.sheet.sub": "Cada placa vista de frente al hormigón, con su parte de arriba hacia arriba de la hoja, y de lado. La cara de la placa queda al ras del hormigón.",
   "embed.sheet.list": "Dónde van",
   "embed.sheet.mark": "Marca",
   "embed.sheet.place": "Lugar",

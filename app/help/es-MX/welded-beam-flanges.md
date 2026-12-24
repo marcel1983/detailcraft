@@ -2,7 +2,7 @@
 title: Patines de viga soldados, rigidizadores y placas de refuerzo en la columna
 summary: Suelde en obra los propios patines de una viga a la columna, con agujeros de acceso y barras de respaldo, y ponga rigidizadores y placas de refuerzo en la columna.
 keywords: conexión a momento, patín soldado, CJP, agujero de acceso, barra de respaldo, placa del alma, placa de continuidad, rigidizador de columna, placa de refuerzo del alma, zona de panel
-from: c566785d
+from: 296e25d5
 ---
 
 Aquí los propios patines de la viga se sueldan con ranura a la columna en obra, y una placa en el alma, soldada a la columna en el taller, lleva los pernos. El alma se recorta junto a cada patín para que pasen la soldadura y su barra de respaldo.
@@ -63,7 +63,7 @@ Los agujeros son cortes reales: están en 3D, los planos, los pesos, el IFC y la
 Los patines soldados, las placas de patín y las [placas de extremo](topic:end-plates) comparten estos ajustes, en el patín de una columna:
 
 - {{ui:Rigidizadores de columna}}: a un lado del alma o a los dos, en línea con los patines de la viga o con las placas de patín.
-- {{ui:Rigidizadores de columna: dónde}}: en los dos patines, o solo en el superior o en el inferior.
+- {{ui:Rigidizadores de columna: dónde}}: en los dos patines, o solo en el superior o en el inferior. Una placa de extremo con cartela tiene dos opciones más, con el patín de la cartela.
 - {{ui:Rigidizadores de columna: largo}}: 0 cruza toda la columna. Uno más corto empieza en el patín donde llega la viga.
 - {{ui:Placa de refuerzo del alma: espesor}}: una placa sobre el alma de la columna, a un lado, al otro o a los dos. Con {{ui:Placa de refuerzo: saliente arriba y abajo de la viga}} en 0 cabe entre los rigidizadores; con un número sobresale de la viga y los rigidizadores se apoyan en ella.
 - {{ui:Placa de refuerzo: soldadura a lo largo de la columna}}: con ranura a la columna, o con filetes todo alrededor.

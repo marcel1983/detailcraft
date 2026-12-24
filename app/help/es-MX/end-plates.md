@@ -2,13 +2,13 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: db459adc
+from: e00edd60
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
 
 :::warning
-DetailCraft no diseña conexiones. La configuración son valores iniciales para que usted los cambie; nada revisa la resistencia. Las advertencias de borde y separación usan los mínimos de la norma del proyecto, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
+DetailCraft no diseña conexiones. La configuración son valores iniciales para que usted los cambie; la resistencia se calcula en la [revisión de resistencia](topic:connection-checks-aisc), cuando tiene las fuerzas. Las advertencias de borde y separación usan los mínimos de la norma del proyecto, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
 :::
 
 ## Qué puede conectar
@@ -123,6 +123,8 @@ Con {{ui:Peralte de la cartela en la placa}} mayor que 0 se agrega una cartela b
 - La cartela va en el conjunto de la viga, soldada con filetes del {{ui:Tamaño de soldadura de filete}} de la conexión: el alma a la viga, al patín y a la placa, por ambos lados; el patín a la placa y al patín de la viga.
 - Se hace en una viga horizontal que llega a escuadra a la columna. En una viga con pendiente, o que llega a la columna en ángulo en planta, ponga {{ui:Cartela en una viga inclinada o en ángulo}} en {{ui:Hacerla}}: su patín se corta entonces con el ángulo de la placa. Si no, una advertencia dice que se omitió. Una cartela con más peralte que longitud se advierte.
 - La [revisión de resistencia](topic:connection-checks-aisc) cubre una cartela bajo el patín empujado. Bajo el patín jalado dice "no revisado".
+- Una cartela empuja la columna donde su patín llega a la placa. Para poner ahí rigidizadores de columna, ponga {{ui:Rigidizadores de columna: dónde}} en {{ui:En el patín superior y el de la cartela}} o {{ui:En los dos patines de la viga y el de la cartela}}.
+- Una placa inclinada en los dos sentidos, o inclinada y con ranuras o cartela, se dibuja otra vez vista de frente, con sus medidas reales. Una placa solo en pendiente, o solo en ángulo en planta, tiene sus medidas reales en su plano de pieza.
 
 ## Rigidizadores en la columna, alineados con los patines de la viga
 

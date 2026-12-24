@@ -64,7 +64,7 @@ The holes are real cuts: they are in 3D, the drawings, the weights, IFC and the 
 Welded flanges, flange plates and [end plates](topic:end-plates) share these settings, at a column's flange:
 
 - {{ui:Column stiffeners}}: on one side of the web or both, in line with the beam's flanges or with the flange plates.
-- {{ui:Column stiffeners: where}}: at both flanges, or at the top or the bottom one only.
+- {{ui:Column stiffeners: where}}: at both flanges, or at the top or the bottom one only. An end plate with a haunch has two more choices, with the haunch's flange.
 - {{ui:Column stiffeners: length}}: 0 goes the whole way across. A shorter one starts at the flange the beam is on.
 - {{ui:Doubler plate: thickness}}: a plate flat on the column's web, on one side, on the other or on both. With {{ui:Doubler plate: past the beam, up and down}} at 0 it fits between the stiffeners; with a number it runs past the beam and the stiffeners stand on it.
 - {{ui:Doubler plate: weld along the column}}: groove welds to the column, or fillets all round.

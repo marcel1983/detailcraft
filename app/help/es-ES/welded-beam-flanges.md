@@ -2,7 +2,7 @@
 title: Alas de viga soldadas, rigidizadores y placas de refuerzo en el pilar
 summary: Suelde en obra las propias alas de una viga al pilar, con agujeros de acceso y pletinas de respaldo, y ponga rigidizadores y placas de refuerzo en el pilar.
 keywords: unión de momento, ala soldado, CJP, agujero de acceso, pletina de respaldo, placa del alma, placa de continuidad, rigidizador de pilar, placa de refuerzo del alma, zona de panel
-from: c566785d
+from: 296e25d5
 ---
 
 Aquí las propias alas de la viga se sueldan con ranura al pilar en obra, y una placa en el alma, soldada al pilar en el taller, lleva los tornillos. El alma se recorta junto a cada ala para que pasen la soldadura y su pletina de respaldo.
@@ -63,7 +63,7 @@ Los agujeros son cortes reales: están en 3D, los planos, los pesos, el IFC y la
 Las alas soldadas, las chapas de ala y las [chapas de testa](topic:end-plates) comparten estos ajustes, en el ala de un pilar:
 
 - {{ui:Rigidizadores del pilar}}: a un lado del alma o a los dos, en línea con las alas de la viga o con las chapas de ala.
-- {{ui:Rigidizadores de pilar: dónde}}: en las dos alas, o solo en la superior o en la inferior.
+- {{ui:Rigidizadores de pilar: dónde}}: en las dos alas, o solo en la superior o en la inferior. Una chapa de testa con cartela tiene dos opciones más, con el ala de la cartela.
 - {{ui:Rigidizadores de pilar: largo}}: 0 cruza todo el pilar. Uno más corto empieza en el ala donde llega la viga.
 - {{ui:Placa de refuerzo del alma: espesor}}: una placa sobre el alma del pilar, a un lado, al otro o a los dos. Con {{ui:Placa de refuerzo: saliente arriba y abajo de la viga}} en 0 cabe entre los rigidizadores; con un número sobresale de la viga y los rigidizadores se apoyan en ella.
 - {{ui:Placa de refuerzo: soldadura a lo largo del pilar}}: con ranura al pilar, o con soldaduras en ángulo todo alrededor.

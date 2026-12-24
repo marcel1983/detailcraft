@@ -97,7 +97,7 @@ function throughFlanges(conn, p, { A, B, J, bEnd, out, made, problems, root, bev
   }
   const webStep = Math.abs(a.tw - b.tw) / 2, webMost = Math.floor((root + Math.min(a.tw, b.tw) * Math.tan(bevel * Math.PI / 180)) / 2.5 * 10) / 10;
   if (solid && webStep > (stepped ? webMost : EVEN) + 1e-6) return no(stepped ? 'sj.err.sp-step-face' : 'sj.err.sp-web-step', { e: num(Math.round(webStep * 10) / 10), most: num(webMost) });
-  const plates = made.plates.map((q) => (stepped && /\.w[12][ab]$/.test(q.key) ? { ...q, tells: t('sj.place.filler', { profile: (/a$/.test(q.key) ? a : b).name }) } : q)), welds = [], wide = Math.min(a.bf, b.bf), least = Math.min(a.d, b.d) / 2;
+  const plates = made.plates.map((q) => (stepped && /\.w[12][ab]$/.test(q.key) ? { ...q, tells: { k: 'sj.place.filler', profile: (/a$/.test(q.key) ? a : b).name } } : q)), welds = [], wide = Math.min(a.bf, b.bf), least = Math.min(a.d, b.d) / 2;
   for (const sg of [1, -1]) {
     const open = mul(V, upward ? 1 : sg), key = conn.id + (sg > 0 ? '.bar1' : '.bar2'), under = upward && sg < 0;   // under: the bar is outside, below the lower flange
     welds.push({ conn: conn.id, kind: 'cjp', size: 0, between: [bev.member, bev.member === conn.a ? conn.b : conn.a], length: wide, ...whereAt('sj.weld.sp-flange'), typ: 'sp-flange', open, zone: sg, groove: { angle: bevel, root, bar: true, ...(stepped && faces[sg > 0 ? 0 : 1].face > EVEN ? { step: Math.round(faces[sg > 0 ? 0 : 1].face * 10) / 10 } : {}) }, tip: add(mid, mul(V, sg * least + A.voff)) });
@@ -106,7 +106,7 @@ function throughFlanges(conn, p, { A, B, J, bEnd, out, made, problems, root, bev
     const back = stepped ? faces[sg > 0 ? 0 : 1].back : 0;
     if (back > EVEN) {   // the piece whose flange is farther from the bar: under it the one with the smaller outside, inside the one with the larger opening
       const aShort = under ? a.d < b.d : a.d / 2 - a.tf > b.d / 2 - b.tf;
-      plates.push({ tells: t('sj.place.shim', { profile: (aShort ? a : b).name, flange: t('conn.cst.' + (sg > 0 ? 'top' : 'bottom')), side: t(under ? 'sj.place.under' : 'sj.place.inside') }), ...shimFor({ key: conn.id + (sg > 0 ? '.shim1' : '.shim2'), mid, out, s: aShort ? -1 : 1, V, U, off: (under ? -(Math.min(a.d, b.d) / 2 + back / 2) : sg * (inner + back / 2)) + A.voff, thick: back, root, barW: p.barW, l, material: p.plateGrade || 'A36', attachTo: aShort ? conn.a : conn.b }) });
+      plates.push({ tells: { k: 'sj.place.shim', profile: (aShort ? a : b).name, flange: 'conn.cst.' + (sg > 0 ? 'top' : 'bottom'), side: under ? 'sj.place.under' : 'sj.place.inside' }, ...shimFor({ key: conn.id + (sg > 0 ? '.shim1' : '.shim2'), mid, out, s: aShort ? -1 : 1, V, U, off: (under ? -(Math.min(a.d, b.d) / 2 + back / 2) : sg * (inner + back / 2)) + A.voff, thick: back, root, barW: p.barW, l, material: p.plateGrade || 'A36', attachTo: aShort ? conn.a : conn.b }) });
     }
     if (p.barWeld > 0) welds.push({ conn: conn.id, kind: 'fillet', size: p.barWeld, between: [onA ? conn.b : conn.a, key], length: 2 * l, ...whereAt('sj.weld.sp-bar') });
   }

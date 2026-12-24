@@ -1317,6 +1317,8 @@ function studSide(S, s, at, up, n) {
   S.rect(at(-h.D / 2), up(neck), at(h.D / 2), up(s.length), STYLE.outline);
 }
 
+/** Where a filler or a shim goes (conn-splice.js), said when the sheet is drawn: an issued sheet then stands in every language. */
+const goesWhere = (q) => t(q.k, { profile: q.profile, flange: q.flange ? t(q.flange) : '', side: q.side ? t(q.side) : '' });
 /** The bolts and rods that ship with an assembly, a line for each size. */
 function looseLines(G) {
   const by = new Map();
@@ -1356,7 +1358,7 @@ function shopNotes(G, marks, stacked = false, rollOn = '') {   // stacked: the v
   if (G.welds.some((w) => w.dc)) notes.push(t('sheet.weld.dc.key'));
   if (main.camber) notes.push(camberNote(main), ...(main.camber.axis === 'u' ? [t('camber.flat')] : []));
   for (const [mark, q] of new Map(G.subs.filter((x) => x.camber).map((x) => [marks.partMark.get(x.id), x]))) notes.push(mark + ': ' + camberNote(q));
-  for (const s of new Set(G.subs.filter((q) => q.tells).map((q) => marks.partMark.get(q.id) + ': ' + q.tells))) notes.push(s);   // where a filler or a shim goes
+  for (const s of new Set(G.subs.filter((q) => q.tells).map((q) => marks.partMark.get(q.id) + ': ' + goesWhere(q.tells)))) notes.push(s);   // where a filler or a shim goes
   if (G.studs) notes.push(studNote(G.studs), ...(G.studs.conn ? [t('embed.note.up')] : []));
   if (G.fieldStuds) notes.push(t('studs.sheet.field'));
   // a flange plate of a sloped beam is not square to the column
@@ -2227,7 +2229,7 @@ export function fieldSheets(state, built, marks) {
       if (on) notes.push(t('sj.field.on', { mark: marks.partMark.get(on) || '' }));
       for (const p of g.plates) if (p.id !== on) { const m = marks.partMark.get(p.id) + '  ' + plateText(p.profileName) + ' x ' + lenText(p.length) + '  ' + p.material; pl.set(m, (pl.get(m) || 0) + 1); }
       for (const [m, n] of pl) notes.push(n + ' × ' + m);
-      for (const s of new Set(g.plates.filter((p) => p.tells).map((p) => marks.partMark.get(p.id) + ': ' + p.tells))) notes.push(s);
+      for (const s of new Set(g.plates.filter((p) => p.tells).map((p) => marks.partMark.get(p.id) + ': ' + goesWhere(p.tells)))) notes.push(s);
       const stack = g.as === 'bracing' && views.length > 1 && g.conn.layout !== 'mid', sum = (l) => l.reduce((a, b) => a + b, 0);   // a section seen from over it goes under the view
       const wide = (stack ? (l) => Math.max(...l) : sum)(views.map((v) => v.win[1] - v.win[0])), high = (stack ? sum : (l) => Math.max(...l))(views.map((v) => v.win[3] - v.win[2])), between = stack ? 30 : 0;
       const full = isLarge(g), round = full ? [60, 44] : [0, 0], most = holes.length + (g.plates.some((p) => /\.shim\d$/.test(p.id)) ? 3 : 0) + g.fieldWelds.filter((w) => w.groove?.step).length + (full ? 24 : large ? 11 : g.type === 'flangeweld' ? 10 : g.shopWelds.length ? 7 : 5), foot = 3.4 * Math.min(most, notes.length) + 5, n = sheetScale('views', (full ? [...SCALES, 15].sort((a, b) => a - b) : SCALES).find((q) => wide / q <= cw - 10 - round[0] - 18 * (stack ? 2 : views.length) && high / q <= ch - 26 - round[1] - foot - between) || SCALES[SCALES.length - 1]);

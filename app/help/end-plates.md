@@ -9,7 +9,7 @@ keywords: end plate, endplate, moment connection, bolted connection, joint, bolt
 An end plate connection welds a plate to the beam end and bolts it to the column flange or web. DetailCraft places the plate, cuts the beam back, drills matching holes in the plate and the column flange, adds the bolts and the weld, and checks edge distances and spacing.
 
 :::warning
-DetailCraft does not design connections. The settings are starting values for you to change; nothing checks strength here. The edge and spacing warnings use the minimums of the project's code, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)).
+DetailCraft does not design connections. The settings are starting values for you to change; their strength is worked out in the [strength check](topic:connection-checks-aisc), once it has the forces. The edge and spacing warnings use the minimums of the project's code, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)).
 :::
 
 ## What it can connect
@@ -124,6 +124,8 @@ By default the beam is welded to the plate with fillets all round. {{ui:Flanges:
 - The haunch is in the beam's assembly, welded with fillets of the joint's {{ui:Fillet weld size}}: the web to the beam, the flange and the plate, both sides; the flange to the plate and to the beam's flange.
 - It is made on a level beam that meets the column square. On a beam that slopes, or meets the column at an angle in plan, set {{ui:Haunch on a sloped or skewed beam}} to {{ui:Make it}}: its flange is then cut at the plate's angle. Otherwise a warning says it was left out. A haunch deeper than it is long is warned of.
 - The [strength check](topic:connection-checks-aisc) covers a haunch under the pushed flange. Under the pulled flange it reads "not checked".
+- A haunch pushes on the column where its flange meets the plate. To put column stiffeners there, set {{ui:Column stiffeners: where}} to {{ui:At the top flange and the haunch's flange}} or {{ui:At both beam flanges and the haunch's flange}}.
+- A plate that leans both ways, or leans and has slots or a haunch, is drawn once more square to itself with its true sizes. A plate that only slopes, or only stands at an angle in plan, has its true sizes on its part drawing.
 
 ## Stiffeners in the column, in line with the beam flanges
 

@@ -2,13 +2,13 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: db459adc
+from: e00edd60
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
 
 :::warning
-DetailCraft no calcula uniones. Los ajustes son valores de partida para que los cambie; nada comprueba la resistencia. Los avisos de borde y separación usan los mínimos de la norma del proyecto, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
+DetailCraft no calcula uniones. Los ajustes son valores de partida para que los cambie; la resistencia se calcula en la [comprobación de resistencia](topic:connection-checks-aisc), cuando tiene las fuerzas. Los avisos de borde y separación usan los mínimos de la norma del proyecto, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
 :::
 
 ## Qué puede unir
@@ -123,6 +123,8 @@ Con {{ui:Canto de la cartela en la chapa}} mayor que 0 se añade una cartela baj
 - La cartela va en el conjunto de la viga, soldada con cordones en ángulo del {{ui:Tamaño de la soldadura en ángulo}} de la unión: el alma a la viga, al ala y a la chapa, por ambos lados; el ala a la chapa y al ala de la viga.
 - Se hace en una viga horizontal que llega a escuadra al pilar. En una viga con pendiente, o que llega al pilar en ángulo en planta, ponga {{ui:Cartela en una viga inclinada o en ángulo}} en {{ui:Hacerla}}: su ala se corta entonces con el ángulo de la chapa. Si no, un aviso dice que se omitió. Una cartela con más canto que longitud se avisa.
 - La [comprobación de resistencia](topic:connection-checks-aisc) cubre una cartela bajo el ala empujada. Bajo el ala traccionada dice "no comprobado".
+- Una cartela empuja el pilar donde su ala llega a la chapa. Para poner ahí rigidizadores de pilar, ponga {{ui:Rigidizadores de pilar: dónde}} en {{ui:En el ala superior y la de la cartela}} o {{ui:En las dos alas de la viga y la de la cartela}}.
+- Una chapa inclinada en los dos sentidos, o inclinada y con taladros rasgados o cartela, se dibuja otra vez vista de frente, con sus medidas reales. Una chapa solo en pendiente, o solo en ángulo en planta, tiene sus medidas reales en su plano de pieza.
 
 ## Rigidizadores en el pilar, alineados con las alas de la viga
 

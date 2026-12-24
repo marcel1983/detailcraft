@@ -16314,7 +16314,7 @@
   "aisc.as.embed-member": "La pieza misma, y cómo sus patines y alma pasan el momento a la soldadura, se revisan aparte.",
   "anc.f.fc.wall": "f′c del concreto ({u})",
   "embed.sheet.title": "Placas embebidas",
-  "embed.sheet.sub": "Cada placa vista de frente al concreto, y de lado. La cara de la placa queda al ras del concreto.",
+  "embed.sheet.sub": "Cada placa vista de frente al concreto, con su parte de arriba hacia arriba de la hoja, y de lado. La cara de la placa queda al ras del concreto.",
   "embed.sheet.list": "Dónde van",
   "embed.sheet.mark": "Marca",
   "embed.sheet.place": "Lugar",
