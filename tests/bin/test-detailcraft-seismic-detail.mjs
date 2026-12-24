@@ -12,7 +12,7 @@ const APP = path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)),
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href), lang = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8'));
 (await load('i18n.js')).init({ strings: lang('en') });
 const { Model, starterState } = await load('model.js'), { build } = await load('build.js'); await load('conn-all.js');
-const M = await load('marks.js'), D = await load('drawings.js'), Sh = await load('shop.js'), Nf = await load('nc-file.js'), Nm = await load('nc-machine.js'), { sizeSeismic } = await load('conn-size.js');
+const M = await load('marks.js'), D = await load('drawings.js'), Sh = await load('shop.js'), Nf = await load('nc-file.js'), Nm = await load('nc-machine.js'), { sizeSeismic } = await load('conn-size.js'), { toWorld } = await load('geom.js');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m); } };
 const KINDS = [
@@ -42,6 +42,13 @@ for (const [name, type, params, least] of KINDS) {
   const part = b.byId.get(bid), shop = Sh.shopSet(b, mk, { state: m.state }).sheets.find((s) => s.mark === mk.partMark.get(bid)), asm = set.find((s) => s.kind === 'assembly' && s.title.includes(mk.asmMark.get(bid)));
   const says = (s) => words(s).some((q) => /Web at x = .*bevel/.test(q)), web = !!b.welds.find((w) => w.whereKey === 'moment.weld.web');
   if (shop && asm) ok(says(shop) === web && says(asm) === web, name + ': the bevel of the web on the beam\'s drawings: ' + [web, says(shop), says(asm)]);
+  for (const w of b.welds.filter((q) => ['moment.weld.tab-side', 'moment.weld.tab-web', 'conn.weld.tab', 'endplate.weld.stiff-flange', 'endplate.weld.stiff-plate', 'endplate.weld.reinf'].includes(q.whereKey))) {   // on a plate's own drawing the arrow is at the edge it is about
+    const pl = w.between.map((id) => b.byId.get(id)).find((q) => q?.type === 'plate' && !(w.whereKey === 'endplate.weld.stiff-plate' && /plate$/.test(q.id) && q.profile.b > 200)), other = b.byId.get(w.between.find((id) => id !== pl.id)), at = Sh.weldSpot(pl, other, w), p = toWorld(pl.frame, at.x, at.y, 0, pl.voff || 0);
+    if (/tab-(side|web)/.test(w.whereKey)) ok(p[0] > 197 + 80, name + ': the site fillet at the far edge of the web plate: ' + p[0].toFixed(0));
+    if (w.whereKey === 'conn.weld.tab') ok(p[0] < 197 + 12, name + ': the shop fillet at the column: ' + p[0].toFixed(0));
+    if (w.whereKey === 'endplate.weld.stiff-flange') ok(Math.min(Math.abs(p[2] - 3000), Math.abs(p[2] - 2393)) < 3, name + ': the stiffener at the flange: ' + p[2].toFixed(0));
+    if (w.whereKey === 'endplate.weld.reinf') ok(Math.min(Math.abs(p[2] - 2983), Math.abs(p[2] - 2410)) < 3, name + ': inside the flange, not at the middle: ' + p[2].toFixed(0));
+  }
   if (web) { const N = Nf.ncFile(part, { order: '1', mark: 'B1', count: 1 }, { ...Nm.NC_DEFAULTS, cuts: true }); ok(JSON.stringify(N).toLowerCase().includes('web'), name + ': and with the NC file'); }
 }
 for (const l of ['es-MX', 'es-ES']) { const k = lang(l); ok(['sheet.field.no-room', 'moment.bevel.web', 'moment.bevel.web-wps', 'nc1.bevel.web'].every((q) => k[q]), l + ' has the texts'); }

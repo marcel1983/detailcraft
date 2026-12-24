@@ -37,7 +37,7 @@ import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog, cloudBase } from './issues.js';
 import { issuedElsewhere, issuedHash, plainHashes, roleOf, whereOf } from './sheet-lang.js';
-import { endX, toLocal, toWorld, mul } from './geom.js';
+import { endX, toLocal, toWorld, mul, dot } from './geom.js';
 import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
 import { fullPages } from './user-views.js';
 import { finishSheet } from './sheet-finish.js';
@@ -626,12 +626,23 @@ export function weldSpot(part, other, w = null) {
   const a = at(-ext), b = at(other.length + ext);
   if (a[2] * b[2] < 0) {   // the line goes through the plate's plane: on its face when it does so inside the plate
     const k = a[2] / (a[2] - b[2]), x = a[0] + (b[0] - a[0]) * k, y = a[1] + (b[1] - a[1]) * k;
-    if (x > 0 && x < L && y > -w2 && y < w2) return { x, y, face: true };
+    if (x > 0 && x < L && y > -w2 && y < w2) {
+      if (!(w?.zone && other.profile?.d && (w.dc || w.whereKey === 'endplate.weld.reinf'))) return { x, y, face: true };
+      const h = w.zone * (other.profile.d / 2 - (w.dc ? 0 : other.profile.tf || 0)), v = [0, 1].map((i) => dot(f.v, i ? part.frame.u : part.frame.x) * h); return { x: x + v[0], y: y + v[1], face: true };   // a flange's own weld on the end plate
+    }
   }
   const pts = part.outline ? part.outline.pts.map(([x, y]) => [x, y]) : [[0, -w2], [L, -w2], [L, w2], [0, w2]];
   // a doubler lies all along the column's line: which of its edges a weld is on is known by the weld
-  const way = { 'stiff.weld.doubler-side': 0, 'stiff.weld.doubler-end': 1 }[w?.whereKey], on = (p, q) => way === undefined || (Math.abs((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) > 0.7 * Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(b[0] - a[0], b[1] - a[1])) === (way === 0);
+  const way = { 'stiff.weld.doubler-side': 0, 'stiff.weld.doubler-end': 1, 'endplate.weld.stiff-flange': 0, 'endplate.weld.stiff-plate': 0 }[w?.whereKey], on = (p, q) => way === undefined || (Math.abs((q[0] - p[0]) * (b[0] - a[0]) + (q[1] - p[1]) * (b[1] - a[1])) > 0.7 * Math.hypot(q[0] - p[0], q[1] - p[1]) * Math.hypot(b[0] - a[0], b[1] - a[1])) === (way === 0);
   const d = [0, 1, 2].map((i) => b[i] - a[i]), dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+  if (w?.whereKey === 'stiff.weld.to-flange-cjp') {   // a stiffener's end, at the flange
+    const e = pts.map((p, i) => [p, pts[(i + 1) % pts.length]]).filter(([p, q]) => Math.abs(p[0]) < 1 && Math.abs(q[0]) < 1)[0]; if (e) return { x: 0, y: (e[0][1] + e[1][1]) / 2, face: false };
+  }
+  if (w?.whereKey === 'moment.weld.tab-side' || w?.whereKey === 'moment.weld.tab-web') {   // the plate on a beam's web: the edge farthest from the column, towards the middle of the beam
+    const c = [L / 2, 0], g = [(a[0] + b[0]) / 2 - c[0], (a[1] + b[1]) / 2 - c[1]], n = Math.hypot(...g) || 1, along = (p) => ((p[0] - c[0]) * g[0] + (p[1] - c[1]) * g[1]) / n;
+    const e = pts.map((p, i) => { const q = pts[(i + 1) % pts.length]; return { x: (p[0] + q[0]) / 2, y: (p[1] + q[1]) / 2, far: Math.min(along(p), along(q)) }; }).reduce((p, q) => (q.far > p.far + 1e-6 ? q : p));
+    return { x: e.x, y: e.y, face: false };
+  }
   let best = null;
   pts.forEach((p, i) => {
     const q = pts[(i + 1) % pts.length], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0];
@@ -645,7 +656,9 @@ const WELD_SYMBOLS = 8;
 /** The look of a weld on the face away from the reader: what was on the arrow's side is on the other. */
 const turnedOver = (look) => (look.hand ? { ...look, hand: { ...look.hand, arrow: look.hand.other || null, other: look.hand.arrow || null } } : look);
 function weldMarks(sheet, part, info, ex, ey) {
-  const S = { ...sheet, taken: [], open: (box) => !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) }, seen = new Set();
+  const crowded = (info.welds || []).some(({ w }) => w.dc || /^(endplate\.weld\.|moment\.weld\.tab|stiff\.weld\.to-flange-cjp)/.test(w.whereKey || ''));   // a plate of a prequalified connection has many welds: off its holes and inside the frame
+  const holes = crowded ? sheet.items.filter((q) => q.k === 'circle').map((q) => ({ x0: q.c[0] - q.r - 0.8, x1: q.c[0] + q.r + 0.8, y0: q.c[1] - q.r - 0.8, y1: q.c[1] + q.r + 0.8 })) : [];
+  const S = { ...sheet, taken: holes, open: (box) => (!crowded || box.x0 > 12) && !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) }, seen = new Set();
   let left = 0;
   for (const { w, other, mark } of info.welds || []) {
     const at = other && weldSpot(part, other, w), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size, ...(w.hand ? [w.hand] : [])].join();
