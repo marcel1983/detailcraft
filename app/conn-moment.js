@@ -110,7 +110,7 @@ function buildWelded(c, ctx) {
   if (!seated && bp.bf > cp.bf + 1e-6) say('moment.warn.flange-wide', { b: num(bp.bf), c: num(cp.bf) });
   const high = (Math.max(1, Math.round(p.rows)) - 1) * p.pitch / 2 + p.edge + Math.abs(p.ev + (p.lift || 0)), room = inner - H.h - p.width * Math.abs(lean) / cos / 2;
   if (high > room + 0.05 && p.wWeb !== 1) say('moment.warn.tab-hole', { l: num(2 * high), room: num(2 * Math.max(0, room)) });
-  return { ...tab, plates, welds, cuts: [...(tab.cuts || []), ...cuts], bevels: [{ member: c.beam, end: c.end, groove: { kind: 'cjp', angle: G.bevel, depth: 0, to: 'column', ...(p.wBottom !== 1 ? { up: true } : {}) } }],
+  return { ...tab, plates, welds, cuts: [...(tab.cuts || []), ...cuts], bevels: [{ member: c.beam, end: c.end, groove: { kind: 'cjp', angle: G.bevel, depth: 0, to: 'column', ...(p.wBottom !== 1 ? { up: true } : {}), ...(p.wWeb === 1 && !seated ? { web: p.flip ? 1 : -1 } : {}) } }],   // web: its bevel opens to this side of the beam (its own u), away from the plate that backs it
     setbacks: level ? [{ member: c.beam, end: c.end, by: stand + G.root }] : [], ...(level ? {} : { planes: [{ member: c.beam, end: c.end, n: mul(n, -1), p: add(N, mul(n, S.off + G.root)) }] }),
     problems: [...new Set(problems)] };
 }

@@ -123,7 +123,7 @@ export function fieldTypes(state, built, marks) {
     if (parts.some((p) => !p) || (!bolts.length && !plates.length && !c.welds && !bare.length)) continue;
     // a weld between two assemblies is made on site
     const fieldWelds = c.welds || built.welds.filter((w) => w.conn === c.id && (w.field || new Set(w.between.map((id) => marks.asmOf.get(id))).size > 1));
-    const shopWelds = as === 'moment' || as === 'beamplate' ? built.welds.filter((w) => w.conn === c.id && !fieldWelds.includes(w) && !w.whereKey?.startsWith('stiff.')) : [];   // a moment connection hangs on them: they are shown with it
+    const shopWelds = as === 'moment' || as === 'beamplate' || seismicOf(c) ? built.welds.filter((w) => w.conn === c.id && !fieldWelds.includes(w) && !w.whereKey?.startsWith('stiff.')) : [];   // a moment connection hangs on them: they are shown with it
     if (!bolts.length && !fieldWelds.length) continue;
     const o = middle(bolts, plates, bare.length ? bare : c.welds), main = mainView(c, parts, plates, bolts, o, built.infos?.get(c.id)), { R, U, N } = main;
     const loc = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
@@ -189,5 +189,5 @@ function finish(g, built) {
   const atWeb = col && Math.abs(dot(col.frame.u, R)) > 0.7, behind = atWeb && isBeamEnd(conn) && bolts.length && bolts.every((b) => dot(sub(b.head, col.frame.o), R) > col.profile.bf / 2 + b.d / 2) ? col.id : null;
   const inTube = info ? info.braces.filter((b) => b.mode === 'slot').map((b) => b.id) : as === 'gusset' && conn.params.tube === 1 ? [...plates, parts[1]].map((p) => p.id) : as === 'gusset' && slotsOf(parts[1]).some((c) => c.conn) ? parts[1].id : conn.extra?.own && parts[0] && plates.some((p) => Math.abs(dot(p.frame.v, N)) > 0.9 && dot(sub(p.frame.o, parts[0].frame.o), N) < -1) ? parts[0].id : null;   // of the user's own: a plate on the far side of the web   // the plate in a tube: where it goes on behind the gusset and in the tube; a gusset in the tube's slot: how far it goes in
   const front = !behind && (faced || atWeb) ? Math.max(...joint.map((p) => dot(sub(p, o), N))) + 10 : Infinity;
-  return { ...g, solids, places: [...g.at].map(([k, n]) => { const [a, ...b] = k.split('|'); return { a, b: info ? b.join('–') : b[0], n }; }).sort((a, b) => b.n - a.n), main: { ...main, near: front, behind: inTube?.length ? inTube : behind, win: win(main) }, side: side && { ...side, win: win(side) } };
+  return { ...g, solids, places: [...g.at].map(([k, n]) => { const [a, ...b] = k.split('|'); return { a, b: info ? b.join('–') : b[0], n }; }).sort((a, b) => b.n - a.n), main: { ...main, near: front, behind: inTube?.length ? inTube : behind || (seismicOf(conn) && as === 'moment' && plates.some((p) => p.id === conn.id + '.plate' && dot(sub(p.frame.o, parts.find((q) => q.id === conn.beam).frame.o), N) < 0) ? conn.beam : null), win: win(main) }, side: side && { ...side, win: win(side) } };
 }

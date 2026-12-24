@@ -10,6 +10,7 @@
  *       are drawn: ex(x), ey(v) the elevation, fy(u) the flange's plan (null when the sheet has none), info.welds what shopWelds gave. Draws where each part
  *       is welded on (its trace, dashed, with its mark: N/S near side, F/S far side, B/S both), the weld symbols, those alike once as TYP. (placedSymbols), and
  *       at the top of the sheet the note that they are made at the assembly. Always 0 here: its own note says what is left out
+ *   placedSymbols(S, kit, list, room, most) → those of the list that got their symbol, each in a clear place (also for seismic-detail.js)
  *   weldSpotOn(part, other, w) → { on: 'web' | 'top' | 'bottom' | 'end', end: -1 | 0 | 1, side: 'N' | 'F' | '', pts, plan?, c, tip }: where `other` meets a member, in the member's
  *       own x, u, v (a rolled one as cut, before rolling). pts: its trace in the elevation, [x, v]; plan: on a flange, [x, u]; c: the trace's middle, [x, u, v]
  */
@@ -116,10 +117,10 @@ const ROW = 3.75, ROWS = 10, REACH = [6, 10, 15, 21, 28, 36], AWAY = 18;
  * `low` too) where neither it nor its leader touches a word, a dimension or another symbol. When not all of them find one, the view's title steps up, AWAY mm at most;
  * one that still has no place is not drawn, and the note at the top counts it: a symbol nobody can read is worse than the name of the drawing that has it.
  */
-function placedSymbols(S, kit, all, room) {
+export function placedSymbols(S, kit, all, room, most = SYMBOLS) {
   const done = [];
-  for (const view of ['part', 'flange']) {
-    const mine = all.filter((q) => q.view === view).slice(0, SYMBOLS - done.length); if (!mine.length) continue;
+  for (const view of ['part', 'flange', ...new Set(all.map((q) => q.view).filter((v) => v !== 'part' && v !== 'flange'))]) {
+    const mine = all.filter((q) => q.view === view).slice(0, most - done.length); if (!mine.length) continue;
     // from the middle outwards, each half's lines towards the middle; else, where many stand close together, the first k to the left and the rest to the right, the outermost lowest: then no leader has another symbol in its way
     const l = [...mine].sort((a, b) => a.tip[0] - b.tip[0]), orders = [[...l.filter((q) => q.dir > 0).reverse(), ...l.filter((q) => q.dir < 0)], ...l.map((_, k) => [...l.slice(0, k).map((q) => ({ ...q, dir: -1, from: q })), ...l.slice(k).reverse().map((q) => ({ ...q, dir: 1, from: q }))])];
     const title = S.items.find((it) => it.k === 'text' && it.bold && it.vw === view), others = S.items.filter((it) => it !== title), still = { words: others.filter((it) => it.k === 'text').map(wordBox), holes: others.filter((it) => !it.dim && !it.mk && (it.k === 'circle' || (it.k === 'path' && it.closed && it.pts.length > 8))).map(itemBox).filter((b) => b.x1 - b.x0 < 25), lines: others.filter((it, i) => i && it.k !== 'text').flatMap((it) => strokes(it).map((s) => ({ s, dim: !!it.dim }))) };
@@ -146,7 +147,7 @@ function fitted(list, still, room, kit) {
     for (const at of ways) if (still.holes.some((b) => through(q.tip, [q.tip[0] + at.dir * at.reach, q.tip[1] + at.up], pad(b, 0.4)))) at.cost += 60;   // an arrow through a hole reads as pointing at it: only when there is nothing else
     for (const at of ways.sort((a, b) => a.cost - b.cost)) {
       const knee = [q.tip[0] + at.dir * at.reach, q.tip[1] + at.up], [w, h] = q.size ||= sizeOf(q, kit), box = { x0: at.dir > 0 ? knee[0] : knee[0] - w, x1: at.dir > 0 ? knee[0] + w : knee[0], y0: knee[1] - h[0], y1: knee[1] + h[1] }, wide = pad(box, 0.7);
-      if (box.x0 < room.x0 || box.x1 > room.x1 || box.y1 > room.y1) continue;
+      if (box.x0 < room.x0 || box.x1 > room.x1 || box.y1 > room.y1 || box.y0 < (room.y0 ?? -Infinity)) continue;
       if (still.words.some((b) => meet(b, wide) || through(q.tip, knee, pad(b, 0.5))) || still.lines.some(({ s, dim }) => through(...s, wide) || (dim && cross(q.tip, knee, ...s)))) continue;
       if (out.some((o) => meet(o.at.box, wide) || through(q.tip, knee, pad(o.at.box, 0.7)) || through(o.q.tip, o.at.knee, wide) || cross(q.tip, knee, o.q.tip, o.at.knee))) continue;
       out.push({ q, at: { ...at, box, knee } }); break;

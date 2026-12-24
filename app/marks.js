@@ -185,7 +185,7 @@ const zoneForm = (p, v, tol) => { const e = ['start', 'end'].map((k) => r(p.prot
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
 function endBevelForm(p, v) {
   if (!p.endBevels) return null;
-  const [rev, , fv] = FLIPS[v], f = (g) => (g ? [g.kind, r(g.angle || 0, 0.1), r(g.depth || 0, 0.1), g.double ? 2 : 1, ...(g.up ? [fv ? 'down' : 'up'] : [])] : 0);
+  const [rev, fu, fv] = FLIPS[v], f = (g) => (g ? [g.kind, r(g.angle || 0, 0.1), r(g.depth || 0, 0.1), g.double ? 2 : 1, ...(g.up ? [fv ? 'down' : 'up'] : []), ...(g.web ? ['web', fu ? -g.web : g.web] : [])] : 0);
   const e = [f(p.endBevels.start), f(p.endBevels.end)];
   return rev ? e.reverse() : e;
 }
