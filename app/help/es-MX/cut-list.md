@@ -2,7 +2,7 @@
 title: Lista de corte
 summary: Acomode las vigas, columnas, contravientos y zancas en longitudes comerciales de barra con el espesor del corte de sierra, con empalmes de taller si los quiere, y vea cuántas barras comprar y el desperdicio.
 keywords: lista de corte, anidado, longitud comercial, barra, espesor de corte, sierra, sobrante, recorte, desperdicio, combinar, compra, varios, empalme, empalme de taller
-from: cf20e925
+from: 511b933b
 ---
 
 La pestaña {{ui:Lista de corte}}, debajo de la vista, calcula cómo cortar las piezas lineales del modelo a partir de barras comerciales: cuántas barras de cada longitud comprar para cada perfil y material, qué va en cada barra y el desperdicio.
@@ -21,7 +21,7 @@ Estos valores se guardan en este navegador, como las demás [configuraciones](to
 
 ## Cómo acomoda
 
-- Cada viga, columna, contraviento, zanca de escalera y ángulo de alma, por marca de pieza y cantidad; las placas se cortan de lámina y no se acomodan; se listan en {{ui:Placas por cortar}} con su área y peso reales (vea [Placas de cualquier forma](topic:shaped-plates)).
+- Cada viga, columna, contraviento, zanca de escalera y ángulo de alma, por marca de pieza y cantidad; las placas se cortan de lámina, así que no van aquí; se listan en {{ui:Placas por cortar}} con su área y peso reales (vea [Placas de cualquier forma](topic:shaped-plates)).
 - Cada perfil y material por separado.
 - Primero las piezas más largas, cada una en la primera barra donde quepa; una barra nueva empieza con la longitud comercial más larga. Después, cada barra se compra con la longitud comercial más corta que aún alcance para sus cortes.
 - Cada corte ocupa el espesor de sierra (ninguno después de un corte que termina exactamente en el extremo de la barra); cada barra pierde el recorte de extremo.
@@ -51,4 +51,4 @@ La lista dice dónde va un empalme, no cómo se hace. Diseñe la soldadura y hag
 
 {{ui:Descargar CSV}} guarda las tablas como `<name> cut list.csv`. {{ui:Excel, todas las listas}} las guarda con todas las demás listas en un libro.
 
-DetailCraft no acomoda placas en láminas, y no mezcla perfiles ni materiales en una barra.
+En una barra no se mezclan perfiles ni materiales. Para acomodar placas en láminas, vea [Acomodar placas en láminas para corte](topic:plate-nesting).
