@@ -17,10 +17,12 @@ const ROLE = { L: 'Stringer, left', R: 'Stringer, right', splice: 'Stringer spli
 export function shipStair(kit, X, G, J, Z) {
   const rec = kit.rec, kgOf = (p) => { const s = kit.prof(p.profileName); return s ? (s.mass ?? 0) * p.length / 1000 : 0; };
   const rootOf = (p) => { let q = p, n = 0; while (q?.attachTo && q.attachTo[0] !== '@' && n++ < 50) q = kit.part(q.attachTo); return q?.key; };
+  /** The corners of a part's section where its two ends are cut. */
+  const cornersOf = (p) => { const s = seat(p), w = kit.prof(p.profileName), v = [s.u[1] * -s.x[2] + s.u[2] * s.x[1], s.u[2] * -s.x[0] + s.u[0] * s.x[2], s.u[0] * -s.x[1] + s.u[1] * s.x[0]]; if (!w) return [p.start, p.end]; return ['start', 'end'].flatMap((e) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => { const q = add(add(p[e], mul(s.u, i * w.width / 2)), mul(v, j * w.depth / 2)), c = p.planes?.[e], k = c ? dot(c.n, s.x) : 0; return Math.abs(k) > 1e-6 ? add(q, mul(s.x, dot(c.n, sub(c.p, q)) / k)) : q; })); };
   /** The pieces as they are sent: weight, and their size along and across their main part. */
   function pieces() {
     const by = new Map(); for (const p of G.parts) { if (p.attachTo?.[0] === '@') continue; const k = rootOf(p), m = by.get(k) || by.set(k, []).get(k); m.push(p); }
-    return [...by].map(([key, list]) => { const main = kit.part(key), f = seat(main), kg = list.reduce((a, p) => a + kgOf(p), 0), ext = [f.x, f.u, f.v].map((a) => { const q = list.flatMap((p) => [p.start, p.end].map((e) => dot(sub(e, f.o), a))); return Math.max(...q) - Math.min(...q); }); return { key, list, kg, ext, n: list.length }; });
+    return [...by].map(([key, list]) => { const main = kit.part(key), f = seat(main), kg = list.reduce((a, p) => a + kgOf(p), 0), ext = [f.x, f.u, f.v].map((a) => { const q = list.flatMap(cornersOf).map((e) => dot(sub(e, f.o), a)); return Math.max(...q) - Math.min(...q); }); return { key, list, kg, ext, n: list.length }; });
   }
   const flightOf = (key) => G.flights.find((f) => f.main === key || f.pieces.some((q) => q.key === key)), landOf = (key) => G.landings.find((l) => l.main === key && !l.through);
   for (const s of pieces()) {

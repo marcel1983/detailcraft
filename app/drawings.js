@@ -108,6 +108,7 @@ import { saysOf } from './mark-notes.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { usesNests } from './pnest-rec.js';
 import { genSheet, hasGenSheet } from './gen-sheet.js';
+import { stairSheets } from './stair-sheet.js';   // a stair with turns, landings and storeys
 import { oneSheet } from './gen-one-sheet.js';   // a rail the shop makes in one
 import { formLines, asmLine } from './gen-shop.js';
 import { shellSheet } from './shell-asm.js';   // a plate rolled, conical or twisted
@@ -209,13 +210,13 @@ export function sheetBuilder() {
       dims.push({ dir: 'h', value: Math.round(value), view });
       track.end();
     },
-    dimV(y1, y2, x, from, value, view, out = 0, avoid = null) {
+    dimV(y1, y2, x, from, value, view, out = 0, avoid = null, label = lenText(value)) {
       track.begin(view, 'v', from, 'd' + sigOf([value]));
       const sg = x < from ? -1 : 1, id = S.dimId(), dim = [id];
       S.P([[from, y1], [x + sg * 1.5, y1]], { ...STYLE.thin, dim }); S.P([[from, y2], [x + sg * 1.5, y2]], { ...STYLE.thin, dim });
       S.P([[x, y1], [x, y2]], { ...STYLE.thin, dim, dimRec: dimRec(id, 'v', from, value, y2 - y1) });
       for (const y of [y1, y2]) S.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim });
-      const H = dimStyle().h, label = lenText(value), tw = textWidth(label, H), fits = Math.abs(y2 - y1) >= tw + 1;
+      const H = dimStyle().h, tw = textWidth(label, H), fits = Math.abs(y2 - y1) >= tw + 1;
       const ty = fits || !out ? (y1 + y2) / 2 : out < 0 ? Math.min(y1, y2) - tw / 2 - 1.2 : Math.max(y1, y2) + tw / 2 + 1.2;
       let tx = x - far(0.8);
       const o = { align: 'center', rot: Math.PI / 2, dim };
@@ -2725,7 +2726,7 @@ function sheetTitle(S, tb, log, hash, ptb = null, k = 0) {
 }
 /** What a module of its own draws a sheet or a view with (ctx.kit, sheet-context.js). SHEET and area() are the sheet being drawn; withSheet changes it. */
 export const KIT = Object.freeze({
-  SHEET, SCALES, STYLE, VIEW_DIR, area: () => AREA, withSheet, sheetBuilder, frameOfSheet, fit, pickScale, sheetBoxes, textBox, linesAt, wrapped, holeGeom, gaContent, gaView, drawPrims, drawHidden, drawHoles, gridBubble,
+  SHEET, SCALES, STYLE, ratio, VIEW_DIR, area: () => AREA, withSheet, sheetBuilder, frameOfSheet, fit, pickScale, sheetBoxes, textBox, linesAt, wrapped, holeGeom, gaContent, gaView, drawPrims, drawHidden, drawHoles, gridBubble,
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 
@@ -2750,6 +2751,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   if (approval) raw.push(...views('approval:', { approval: true }).map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) })));
   for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => (built.byId.get(a.ids[0])?.shell && shellSheet({ ...FORM_KIT, partList, assemblyGeometry, weldWords, weldLook, weldId, wrapped }, { state, built, marks }, a)) || oneSheet({ ...FORM_KIT, partList, assemblyGeometry }, { state, built, marks }, a) || (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
   for (const st of state.stairs || []) if (st.gen === 1 && built.byId.has(st.id + '.f1stringerL')) raw.push(...make('stair:' + st.id, { kind: 'stair' }, () => stairSheet(state, built, marks, st, raw.length)));   // 0.10 SU.1814c
+  for (const st of state.stairs || []) if (st.gen === 2) raw.push(...make('stair:' + st.id, { kind: 'stair' }, () => stairSheets(KIT, ctx, st)));   // plan, sections, joints, erection, treads, cut list
   for (const g of state.gens || []) if (hasGenSheet(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make('gen:' + g.id, { kind: 'gen' }, () => genSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // a spiral stair's tread, a truss's work points, a roof's purlins
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
   const printSets = partPrints(built, marks, state.connections);

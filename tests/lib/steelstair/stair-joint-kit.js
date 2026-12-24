@@ -39,7 +39,8 @@ export function rowsIn(lo, hi, bands, { n = 2, pitch = 75, least = 45, ev = 25, 
 export function jointKit(kit, G, J) {
   const d = J.bolt, e = ceil5(1.5 * d), clr = ceil5(1.1 * d + 6), pmin = ceil5(2.67 * d), proj = ceil5(1.6 * J.anchor + 5), mat = kit.rec.material;
   const make = (o) => kit.add({ type: 'plate', material: mat, ...o });
-  const flat = (key, role, c, x, n, L, w, t, more = {}) => make({ key, role, profileName: 'PL' + near(t) + 'x' + near(w), start: sub(c, mul(x, L / 2)), end: add(c, mul(x, L / 2)), rotation: turn(x, cross(n, x)), ...more });
+  const whole = (v) => Math.floor(v + 0.02);   // plates are cut to whole millimeters
+  const flat = (key, role, c, x, n, L, w, t, more = {}) => make({ key, role, profileName: 'PL' + near(t) + 'x' + whole(w), start: sub(c, mul(x, whole(L) / 2)), end: add(c, mul(x, whole(L) / 2)), rotation: turn(x, cross(n, x)), ...more });
   function angle(key, role, name, heel, across, up, L, more = {}) {
     const p = kit.prof(name); if (!p) return null; const h = p.h ?? p.b, tall = h < p.b, [B, H] = tall ? [across, up] : [up, across], x = cross(B, H), c = add(heel, add(mul(B, p.b / 2), mul(H, h / 2)));   // the longer leg lies across
     return make({ key, role, type: 'angle', profileName: name, material: kit.mat(p), start: sub(c, mul(x, L / 2)), end: add(c, mul(x, L / 2)), rotation: turn(x, B), ...more });
@@ -49,7 +50,7 @@ export function jointKit(kit, G, J) {
     part.holes.push({ face, x: near(dot(q, f.x)), y: near(dot(q, y)), d: near(dia), ...(slot && slot.run > 0.5 ? { slot: { run: near(slot.run), a: near(((Math.atan2(dot(slot.dir, y), dot(slot.dir, f.x)) / R) % 180 + 180) % 180) % 180 } } : {}), ...more });
   }
   const bolt = (p, axis, grip) => kit.bolt({ d, length: ceil5(grip + 2 * d), grip: near(grip), grade: 'A325', head: p, axis });
-  const anchor = (p, axis, grip, over = 0, embed = J.embed) => kit.bolt({ d: J.anchor, length: near(embed + grip + over + proj), grip: near(grip + over), grade: 'F1554 Gr 36', head: sub(p, mul(axis, over + proj)), axis, kind: 'ANCHORBOLT', proj, ...(over ? { plateWasher: true } : {}) });
+  const anchor = (p, axis, grip, over = 0, embed = J.embed) => kit.bolt({ d: J.anchor, length: ceil5(embed + grip + over + proj), grip: near(grip + over), grade: 'F1554 Gr 36', head: sub(p, mul(axis, over + proj)), axis, kind: 'ANCHORBOLT', proj, ...(over ? { plateWasher: true } : {}) });
   function recut(key, end, by) {
     if (Math.abs(by) < 1e-6) return; const p = kit.part(key), f = seat(p), s = end === 'start' ? 1 : -1, mv = mul(f.x, by * s); p[end] = add(p[end], mv);
     if (p.planes?.[end]) p.planes = { ...p.planes, [end]: { n: p.planes[end].n, p: add(p.planes[end].p, mv) } };
