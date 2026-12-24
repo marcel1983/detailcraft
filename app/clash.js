@@ -34,6 +34,7 @@ import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
 import { membersOf, kindHas } from './conn-kinds.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 import { pointInRing } from './geom2d.js';   // shared helpers (0.11 PERF.74)
+import { shellClash } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 
 /** A solid to check: { ref, id, kind, phase, frame {o, x, u, v}, L, loops (section, centered), voff, cuts, box (obb) }. */
@@ -44,6 +45,10 @@ export function solids(state, built, phases) {
     if (!keep(p.phase)) continue;
     const w = p.profile.width, d = p.profile.depth;
     const c = add(p.frame.o, add(mul(p.frame.x, p.length / 2), mul(p.frame.v, p.voff)));
+    if (p.shell) {   // shell.js: its pieces between two rulings, all with the part's id
+      for (const q of shellClash(p)) out.push({ ref: { kind: 'member', id: p.member }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: null, member: p.member, stair: null, plant: null, ...q });
+      continue;
+    }
     if (p.outline) {   // FX.852: a shaped plate as a prism of its outline through its thickness: (u, v, x) → (x, u, v) stays right-handed
       const o = add(p.frame.o, mul(p.frame.v, p.voff - d / 2));
       out.push({ ref: p.member ? { kind: 'member', id: p.member } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: null, plant: p.plant || null,
@@ -371,11 +376,12 @@ export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
   const S = solids(state, built, phases);
   const skip = intended(state, built);
   const noted = slotNotes(built), held = new Map(state.connections.map((c) => [c.id, new Set(membersOf(c))]));
-  const clashes = [];
+  const clashes = [], shells = new Set(built.parts.filter((p) => p.shell).map((p) => p.id)), deepest = new Map();
   let pairs = 0;
   for (const [i, j] of solidIndex(S, { margin: tol + 1 }).pairs()) {
     const A = S[i], B = S[j];
     if (A.kind === 'concrete' && B.kind === 'concrete') continue;
+    if (A.id === B.id) continue;                                 // two pieces of one formed plate
     if (skip.has(A.id + '|' + B.id) && !(A.conn || B.conn)) continue;   // two members a connection joins, or welded together
     if (noted.has(A.id + '|' + B.id)) continue;
     if (A.stair && A.stair === B.stair) continue;                // the stringers and treads of one stair (welded together)
@@ -386,7 +392,9 @@ export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
     pairs++;
     const best = overlapOf(A, B, tol);
     const own = best && (A.conn && A.conn === B.conn ? A.conn : A.conn && held.get(A.conn)?.has(B.id) ? A.conn : B.conn && held.get(B.conn)?.has(A.id) ? B.conn : null);
+    if (best && (shells.has(A.id) || shells.has(B.id))) { const k = [A.id, B.id].sort().join('|'), had = deepest.get(k); if (had) { if (best.depth > had.depth) { had.depth = Math.round(best.depth * 10) / 10; had.at = best.at.map((v) => Math.round(v * 10) / 10); } continue; } }   // once for a pair, at its deepest
     if (best) clashes.push({ a: A.ref, b: B.ref, aPart: A.id, bPart: B.id, depth: Math.round(best.depth * 10) / 10, at: best.at.map((v) => Math.round(v * 10) / 10), kind: A.kind === 'concrete' || B.kind === 'concrete' ? 'concrete' : 'steel', ...(own ? { own } : {}) });
+    if (best && (shells.has(A.id) || shells.has(B.id))) deepest.set([A.id, B.id].sort().join('|'), clashes[clashes.length - 1]);
   }
   clashes.sort((a, b) => b.depth - a.depth);
   return { clashes, pairs, checked: S.length, ms: Date.now() - t0 };

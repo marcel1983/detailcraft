@@ -62,6 +62,7 @@ import { onMouse, panButton } from './input-mouse.js';   // 0.5 IP.3: the menu s
 import { slotDir } from './slot.js';
 import { holeSpot } from './profiles.js';
 import { studPoint, STUD_HEADS } from './studs.js';
+import { shellShaded } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 /** Where a hole's dark plugs go along it: one for a round hole, a row of them for a slot. */
 function slotPlugs(h) {
@@ -744,7 +745,7 @@ export class View3D {
     const pr = p.profile, loops = pr.loops;
     // the profile is told apart by its name and its measured shape (a model's own profile may share a catalog name): width, depth, area and the outline's size
     const key = pr.name + '|' + pr.width + '|' + pr.depth + '|' + pr.area + '|' + loops.length + '|' + loops.reduce((n, l) => n + l.length, 0) + '|' + Math.round(p.length * 1000)
-      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '') + (p.bends ? '|f' + JSON.stringify(p.bends.list) : '');
+      + '|' + (p.cuts.length ? JSON.stringify(p.cuts) : '') + '|' + (p.endCuts ? JSON.stringify(p.endCuts) : '') + (p.shell ? '|s' + JSON.stringify([p.shell.rec, p.shell.H]) : p.outline ? '|' + JSON.stringify(p.outline) : '') + (p.curve ? '|c' + JSON.stringify(p.curve) : '') + (p.bends ? '|f' + JSON.stringify(p.bends.list) : '');
     let ent = this.geoCache.get(key);
     if (!ent) {
       if (this.geoCache.size > 6000) this.geoCache.clear();
@@ -1511,7 +1512,12 @@ function transformed(src, m) {
   return out;
 }
 
+/** A rolled, conical or twisted plate (shell.js): its pieces, shaded smooth where the plate runs on. */
+function formedGeometry(p) {
+  const { pos, nor } = shellShaded(p), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); return g;
+}
 export function partGeometry(p) {
+  if (p.shell) return formedGeometry(p);   // shell.js
   if (p.outline) return shapedGeometry(p);   // FX.852
   if (slotsOf(p).length) return slottedGeometry(p);
   const pr = p.profile, L = p.length;

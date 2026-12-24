@@ -12,6 +12,7 @@
  *     top      (x, y) → the id of the part one sees there, '' for a bolt, null for nothing
  *     tips     [{ part, p }] for each part that shows: the middle of its longest line, for a mark's leader
  *     behind   id of a part that hides what is wanted (a column's near flange), or a list of them: the edges it covers, its own among them, go in `hidden`
+ *     only     id of the one part whose lines are wanted; the others only hide them
  *     step     how far apart an edge is tried for something in front of it, mm (a whole member at 1:50 needs no 5 mm)
  *     lines    the edges that can be seen, [x, y] in the view; breaks: where the window cuts a member short
  *
@@ -26,6 +27,7 @@ import { rolledPoint, stations as arcStations } from './curve.js';   // a member
 import { formed, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 import { copeDepthAt, copeSloped } from './cope.js';
 import { slotsOf, shellOf } from './part-cuts.js';   // slots in tubes
+import { shellView } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 const face = (loops) => {
   const l = loops[0];
@@ -59,6 +61,7 @@ function prism(c, axis, h, r, n, info) {
 
 /** A part as a solid: a plate with its outline and holes, a member with its section, its cut ends and its copes. */
 export function partSolid(part) {
+  if (part.shell) return shellView(part);
   if (part.curve || part.bends) return formedSolid(part);
   if (part.profile.kind === 'PL') {
     const t = part.profile.t / 2;
@@ -210,7 +213,7 @@ function facesAt(faces, win) {
   return (x, y) => cells[at(y, win[2], ky) * n + at(x, win[0], kx)];
 }
 
-export function viewOf(solids, { o, R, U, N, win, near = Infinity, far = -Infinity, step = 5, behind = null, spots = [] }) {
+export function viewOf(solids, { o, R, U, N, win, near = Infinity, far = -Infinity, step = 5, behind = null, spots = [], only = null }) {
   const P = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
   const lines = [], cut = [], breaks = [], under = [], tips = [];
   const list = solids.map((s) => {
@@ -270,6 +273,7 @@ export function viewOf(solids, { o, R, U, N, win, near = Infinity, far = -Infini
     if (from !== null) out.push([at(a, b, from), at(a, b, s1)]);
   };
   for (const { s, faces } of list) {
+    if (only && s.part?.id !== only) continue;
     const own = [], ownCut = [];
     for (const e of s.edges) {
       const [f, g] = e.f.map((q) => faces.get(q).n[2]);

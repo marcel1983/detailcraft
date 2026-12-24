@@ -9,6 +9,7 @@
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
  * sheets are kept beside the state (model.js), so the copy is given the same ones.
  */
+import { t } from './i18n.js';
 import { Model } from './model.js';
 import { isOwn } from './conn-own.js';
 import { withoutOwn } from './own-older.js';
@@ -19,6 +20,7 @@ import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
 
 export function olderModel(model, { built, marks }) {
+  if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
   let out = model;
   const plain = withoutRules(model.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;

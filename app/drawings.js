@@ -105,6 +105,9 @@ import { usesNests } from './pnest-rec.js';
 import { genSheet, hasGenSheet } from './gen-sheet.js';
 import { oneSheet } from './gen-one-sheet.js';   // a rail the shop makes in one
 import { formLines, asmLine } from './gen-shop.js';
+import { shellSheet } from './shell-asm.js';   // a plate rolled, conical or twisted
+import { shellPrims } from './shell-prims.js';
+import { worldMesh } from './shell-mesh.js';
 import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
@@ -112,7 +115,7 @@ export const SHEET = { w: 420, h: 297, key: 'A3', k: 1, strip: 0 };   // strip: 
 export const SCALES = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000];
 /** The largest standard scale (smallest denominator) at which `size` model mm fits in `room` paper mm. */
 export const pickScale = (size, room) => SCALES.find((n) => size / n <= room) || SCALES[SCALES.length - 1];
-const ratio = (n) => '1:' + n;
+export const ratio = (n) => '1:' + n;
 const fmt = (v) => String(Math.round(v));
 const wsz = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(v));   // a weld's size as given in mm, or in inches
 const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.round(v * 10) / 10));   // a groove's S and E: to a tenth (6.35 → 6.4)
@@ -561,6 +564,7 @@ function drawHidden(S, pts, style, closed, occluders, hidden) {
 
 /** Corners of a part's section box swept from t0 to t1 along it (world). */
 function boxCorners(part, t0 = 0, t1 = part.length) {
+  if (part.shell) return worldMesh(part).P;   // shell.js
   if (part.outline && t0 < 1e-3 && t1 > part.length - 1e-3) return worldCorners(part);   // FX.852: the plate's own corners
   const w = part.profile.width / 2, d = part.profile.depth / 2, out = [];
   // a plane-cut end (mitre) puts each corner on its cut face
@@ -661,6 +665,7 @@ function gaContent(state, built, marks, view) {
   const P = (p) => [dot(p, view.R), dot(p, view.U)];
   const depthOf = (pts) => { const d = pts.map((p) => dot(p, view.N)); return [Math.min(...d), Math.max(...d)]; };   // toward the viewer
   for (const part of built.parts) {
+    if (part.shell) { prims.push(...shellPrims(built, part, view, P, marks.asmOf.get(part.id) === part.id ? marks.byRule?.posOf(part.id) || marks.asmMark.get(part.id) || '' : '', STYLE)); continue; }   // shell.js
     if (view.other?.(part.start, part.end)) continue;
     const x = part.frame.x, par = Math.abs(dot(x, view.N));
     const isMain = marks.asmOf.get(part.id) === part.id;
@@ -1320,7 +1325,7 @@ function shopNotes(G, marks, stacked = false) {   // stacked: the view of the we
   for (const what of new Set(G.welds.filter(byHand).map((w) => w.between.map((id) => marks.partMark.get(id)).join(' + ')))) notes.push(t('sheet.weld.here', { marks: what }));
   for (const note of new Set(G.welds.filter((w) => w.slot && !slotsOf([main, ...G.subs].find((q) => q.id === w.between[0]) || {}).some((c) => c.end)).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q), ...slotNotes(q, q === main ? before : 0)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
-  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.curve ? 'sheet.rolled' : q === main ? 'sheet.bent' : 'sheet.bent-on', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show the main part as cut, the 3D view formed
+  for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends || x.shell).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.shell ? 'sheet.formed-on' : q.curve ? 'sheet.rolled' : q === main ? 'sheet.bent' : 'sheet.bent-on', { mark: marks.partMark.get(q.id), r: lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0 }));   // curve.js / bend.js: the views show the main part as cut, the 3D view formed
   notes.push(...zoneNotes(main));
   if (G.welds.some((w) => w.dc)) notes.push(t('sheet.weld.dc.key'));
   if (main.camber) notes.push(camberNote(main), ...(main.camber.axis === 'u' ? [t('camber.flat')] : []));
@@ -2510,6 +2515,7 @@ export function partPrints(built, marks, connections = []) {
     if (p.curve) body.push({ curve: [p.curve.axis, r(p.curve.R), r(p.curve.dev), Math.sign(p.curve.rise)] });
     if (p.endCuts) body.push({ ends: [end(p.endCuts.start), end(p.endCuts.end)] });
     if (p.outline) body.push({ outline: [p.outline.pts, ...(p.outline.inner || [])].map((l) => l.map((q) => [r(q[0]), r(q[1]), Math.round((q[2] || 0) * 1e4)])) });
+    if (p.shell) body.push({ shell: [p.shell.rec, r(p.shell.H)] });
     if (p.bends) body.push({ bends: p.bends.bends.map((b) => [r(b.at), r(b.angle), r(b.r)]) });
     if (p.camber) body.push({ camber: [p.camber.c, p.camber.axis, p.camber.s] });
     if (p.protect) body.push({ protect: ['start', 'end'].map((e) => r(p.protect[e] || 0)) });
@@ -2694,7 +2700,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   raw.push(...make('field:1', { kind: 'field' }, () => fieldSheets(state, built, marks)));   // all the pages as the first one: how many there are depends on it
   const nGa = raw.length;
   if (approval) raw.push(...views('approval:', { approval: true }).map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) })));
-  for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => oneSheet({ ...FORM_KIT, partList, assemblyGeometry }, { state, built, marks }, a) || (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
+  for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => (built.byId.get(a.ids[0])?.shell && shellSheet({ ...FORM_KIT, partList, assemblyGeometry, weldWords, weldLook, weldId, wrapped }, { state, built, marks }, a)) || oneSheet({ ...FORM_KIT, partList, assemblyGeometry }, { state, built, marks }, a) || (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
   for (const st of state.stairs || []) if (st.gen && built.byId.has(st.id + '.f1stringerL')) raw.push(...make('stair:' + st.id, { kind: 'stair' }, () => stairSheet(state, built, marks, st, raw.length)));   // 0.10 SU.1814c
   for (const g of state.gens || []) if (hasGenSheet(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make('gen:' + g.id, { kind: 'gen' }, () => genSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // a spiral stair's tread, a truss's work points, a roof's purlins
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place

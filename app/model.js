@@ -25,6 +25,7 @@
  *               studs { d, length, rows, gage, mode, … }, optional, on a beam: shear studs on its top flange (both: studs.js; the file is then version 6, so an older build refuses it rather than leave them out)
  *               finish text, optional: how the surface is finished (galvanized, primed …); two pieces with other finishes have other marks (version 10)
  *               bends [{ at, angle, r? }], optional, on a rectangular plate: bent on a press brake across its width (bend.js; version 5 too)
+ *               shell { kind, … }, optional, on a plate: rolled, conical or twisted (shell.js); its section follows from its pattern, it has no holes, cuts or outline of its own; written as version 13
  *               FX.852, all optional: outline { pts, inner? } (a plate of any shape, plate.js; the file is then written as version 3,
  *               so an older build refuses it rather than cutting a rectangle) · attach (the id of the member this one is welded to: one
  *               assembly) · weld (that fillet's size, mm) · asmAs beam|column (the assembly mark family of a built-up main part) ·
@@ -139,6 +140,7 @@ import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, 
 import { cleanSlot } from './slot.js';
 import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an arc
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
+import { shellMember, MAX_SHELLS } from './shell-part.js';   // a plate rolled, conical or twisted
 import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
 import { readBackgrounds, namedFiles } from './ref-state.js';   // drawings laid under the model
@@ -166,7 +168,7 @@ export const VERSION_OWN = 9;          // written only when the model has a conn
 export const VERSION_LARGE = 10;       // written only when the model has something of these: a further grid, a grid that does not stand on every level, a named work plane, or a note held on one (grids.js usesGrids); mark rules, a kept mark as only they give it, or a member with a finish (mark-rules.js usesRules); a drawing under the model as a background (ref-rec.js). An older build would lose them. It says it cannot read the file
 export const VERSION_TRADES = 11;      // written only when the model has another trade's 3D model beside it (rmod-rec.js), clash rules of its own (clash-rules.js), clashes that were reviewed (clash-book.js), an issue exchanged with others (bcf-rec.js) or a generator's form (gen-kinds.js): an older build would lose them. It says it cannot read the file
 export const VERSION_JOB = 12;         // written only when the model has something of its production: stages, what was marked done, lots, bundles or truck loads (prod-rec.js), or versions kept with a name (ver-rec.js): an older build would lose them. It says it cannot read the file
-export const VERSION_SCOPE = 13;       // written only when the model has something of these: a setting of the prequalified moment connections or a radius cut (conn-seismic.js usesSeismic), plates laid on sheets (pnest-rec.js), or a point cloud beside it or a clash rule about one (pc-rec.js). An older build would lose them. It says it cannot read the file
+export const VERSION_SCOPE = 13;       // written only when the model has something of these: a setting of the prequalified moment connections or a radius cut (conn-seismic.js usesSeismic), plates laid on sheets (pnest-rec.js), a point cloud beside it or a clash rule about one (pc-rec.js), or a rolled, conical or twisted plate or a form that makes them (shell.js). An older build would lose them. It says it cannot read the file
 export const VERSION_LAST = VERSION_SCOPE;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
@@ -444,7 +446,8 @@ export class Model {
     if (out.refModels?.length || out.clashRules?.length || out.clashBook?.length || out.topics?.length || this.state.gens?.length) out.version = VERSION_TRADES;
     if (usesProduction(out) || out.versions?.length) out.version = VERSION_JOB;
     if (this.state.connections.some(usesSeismic) || this.state.connTemplates?.some(usesSeismic) || this.state.members.some((m) => m.cuts?.some((c) => c.kind === 'rbs'))) out.version = VERSION_SCOPE;
-    if (usesNests(out) || out.pointClouds?.length || out.clashRules?.some((r) => isCloud(r.a) || isCloud(r.b))) out.version = VERSION_SCOPE;   // the highest last
+    if (usesNests(out) || out.pointClouds?.length || out.clashRules?.some((r) => isCloud(r.a) || isCloud(r.b))) out.version = VERSION_SCOPE;
+    if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll) || this.state.welds?.some((w) => w.groove?.vee)) out.version = VERSION_SCOPE;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -815,6 +818,7 @@ class Tx {
     shapeFields(mem, m, this._s.profiles);   // FX.852
     if (mem.attach && !this._mem(mem.attach)) delete mem.attach;
     checkMember(mem, this._s.profiles);
+    if (mem.shell && this._s.members.filter((q) => q.shell).length >= MAX_SHELLS) throw new Error(t('shell.err.many', { max: MAX_SHELLS }));
     this.ensurePhase(mem.phase);
     this._s.members.push(mem);
     this._memPushed(mem);
@@ -843,6 +847,7 @@ class Tx {
       next.studs = cleanStuds(patch.studs) || undefined;
       if (!next.studs && patch.studs) throw new Error(t('studs.err.values'));
     }
+    if (patch.shell !== undefined && !patch.shell) next.shell = undefined;
     if (patch.bends !== undefined) {   // bend.js
       const b = cleanBends(patch.bends);
       if (b.length !== (patch.bends || []).length) throw new Error(t('bend.err.values', { max: MAX_BENDS }));
@@ -855,7 +860,7 @@ class Tx {
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
     if (this._s.welds?.length) this._followWelds({ ...m }, next);
     Object.assign(m, next);
-    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs', 'finish']) if (next[k] === undefined || next[k] === null) delete m[k];
+    for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs', 'finish', 'shell']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
     this.keys.add('e:members:' + id);
     if (reshaped && m.role) this.dropBuiltup(m.attach || m.id);
@@ -922,6 +927,7 @@ class Tx {
   addHole(memberId, h) {
     const m = this._mem(memberId);
     if (!m) throw new Error(t('model.err.member-gone'));
+    if (m.shell) throw new Error(t('shell.err.own'));
     const hole = cleanHole(h);
     if (!hole) throw new Error(t('model.err.hole'));
     hole.id = this.nextId('h');
@@ -937,6 +943,7 @@ class Tx {
   addPrep(memberId, g) {
     const m = this._mem(memberId);
     if (!m) throw new Error(t('model.err.member-gone'));
+    if (m.shell) throw new Error(t('shell.err.own'));
     const prof = getProfile(m.profile, this._s.profiles);
     if (m.type !== 'plate' || prof?.kind !== 'PL') throw new Error(t('prep.err.not-plate'));
     const rec = cleanPrep(g);
@@ -976,6 +983,7 @@ class Tx {
   addCut(memberId, c) {
     const m = this._mem(memberId);
     if (!m) throw new Error(t('model.err.member-gone'));
+    if (m.shell) throw new Error(t('shell.err.own'));
     const cut = cleanCut(c);
     if (!cut) throw new Error(t('model.err.cope'));
     if (isEndCut(cut)) m.cuts = m.cuts.filter((x) => !isEndCut(x) || x.end !== cut.end);   // one to an end
@@ -1291,6 +1299,7 @@ function checkMember(m, custom) {
   m.rotation = ((m.rotation % 360) + 360) % 360;
   const dx = m.end[0] - m.start[0], dy = m.end[1] - m.start[1], dz = m.end[2] - m.start[2];
   if (Math.hypot(dx, dy, dz) < 1) throw new Error(t('model.err.same-points'));
+  if (m.shell) { const pl = getProfile(m.profile, custom); if (m.type !== 'plate' || pl.kind !== 'PL') throw new Error(t('shell.err.plate')); shellMember(m, pl.t); }
   if (m.outline) shapeMember(m, custom);
   if (m.curve && (m.type === 'plate' || m.outline)) delete m.curve;
   if (m.curve && !riseFits(Math.hypot(dx, dy, dz), m.curve.rise)) throw new Error(t('model.err.curve-rise'));
@@ -1305,7 +1314,8 @@ function checkMember(m, custom) {
 }
 /** FX.852: the optional shaped-plate and assembly fields of an untrusted member. */
 function shapeFields(mem, src, custom) {
-  if (src.outline && mem.type === 'plate') mem.outline = src.outline;
+  if (src.shell && mem.type === 'plate') mem.shell = src.shell;   // shell.js; checked and cleaned in checkMember, where one that cannot be made is refused
+  else if (src.outline && mem.type === 'plate') mem.outline = src.outline;
   if (typeof src.attach === 'string' && /^[a-z]\d+$/.test(src.attach) && src.attach !== mem.id) mem.attach = src.attach;
   const w = Number(src.weld);
   if (w > 0 && w <= 100) mem.weld = w;
@@ -1545,9 +1555,10 @@ export function readModel(text) {
     ids.add(v);
     return v;
   };
-  let dropped = 0, unbent = 0;
+  let dropped = 0, unbent = 0, shells = 0;
   for (const m of first(j.members, FILE_MAX.members)) {
     try {
+      if (m?.shell && ++shells > MAX_SHELLS) throw new Error('shells');
       const mem = {
         id: uid(m.id, 'm'), type: MEMBER_TYPES.includes(m.type) ? m.type : 'beam', profile: cleanText(m.profile, 40), material: cleanText(m.material, 30) || 'A992',
         start: vec(m.start), end: vec(m.end), rotation: Number(m.rotation) || 0, position: ['top', 'middle', 'bottom'].includes(m.position) ? m.position : 'middle',

@@ -20,7 +20,7 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 /** How far two members are from being one: under 10 at the same ends, under 20 on one line, under 30 close by. [cost, how, turned]. */
 export function memberCost(a, b) {
   const d0 = far(a.start, b.start), d1 = far(a.end, b.end), r0 = far(a.start, b.end), r1 = far(a.end, b.start), turned = r0 + r1 < d0 + d1 - 1e-6, e0 = turned ? r0 : d0, e1 = turned ? r1 : d1, kind = a.type !== b.type;
-  const unlike = (a.profile !== b.profile ? 4 : 0) + (kind ? 2 : 0) + (a.material !== b.material ? 1 : 0) + ((a.rotation || 0) !== (b.rotation || 0) ? 0.7 : 0) + (a.position !== b.position ? 0.5 : 0) + (a.name !== b.name ? 0.4 : 0) + (turned ? 0.3 : 0) + (same(a.outline, b.outline) ? 0 : 0.6) + (a.holes?.length !== b.holes?.length ? 0.1 : 0);
+  const unlike = (a.profile !== b.profile ? 4 : 0) + (kind ? 2 : 0) + (a.material !== b.material ? 1 : 0) + ((a.rotation || 0) !== (b.rotation || 0) ? 0.7 : 0) + (a.position !== b.position ? 0.5 : 0) + (a.name !== b.name ? 0.4 : 0) + (turned ? 0.3 : 0) + (same(a.outline, b.outline) && same(a.shell, b.shell) ? 0 : 0.6) + (a.holes?.length !== b.holes?.length ? 0.1 : 0);
   if (e0 <= TOL && e1 <= TOL) return [unlike, 'place', turned];
   if (kind) return [Infinity, '', false];
   const va = sub(a.end, a.start), vb = sub(b.end, b.start), La = len(va), Lb = len(vb); if (La < 1e-6 || Lb < 1e-6) return [Infinity, '', false];
@@ -30,7 +30,7 @@ export function memberCost(a, b) {
     if (off <= TOL && lap > 0.5) return [10 + unlike / 2 + Math.min(4, (e0 + e1) / 5000), 'line', turned];
     if (off <= 300 && lap > 0.5 && a.profile !== b.profile && Math.abs(La - Lb) < 0.2 * La) return [25 + off / 100, 'near', turned];
   }
-  if (a.profile === b.profile && Math.abs(La - Lb) <= 1 && cos > 0.9994 && gap <= NEAR && same(a.outline, b.outline)) return [20 + 4 * gap / NEAR + unlike / 10, 'near', turned];
+  if (a.profile === b.profile && Math.abs(La - Lb) <= 1 && cos > 0.9994 && gap <= NEAR && same(a.outline, b.outline) && same(a.shell, b.shell)) return [20 + 4 * gap / NEAR + unlike / 10, 'near', turned];
   if (end && a.profile === b.profile && cos > 0.7) return [28 + Math.max(e0, e1) / 1e5 + unlike / 10, 'near', turned];
   return [Infinity, '', false];
 }

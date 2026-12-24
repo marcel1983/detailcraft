@@ -23,7 +23,7 @@ import { gridsOf } from './grids.js';
 import { SPIRAL_RULES } from './gen-spiral-rules.js';
 import { nodes } from './model.js';
 
-const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', spiral: 'iso' }, WAIT = 350;
+const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', spiral: 'iso', shell: 'iso' }, WAIT = 350;
 /** '20\' 4x25\'' or '4x6000' as millimeters; null when a word of it is no length. Lengths with blanks in them are typed without. */
 export function lengthsText(text) {
   const out = [];
@@ -57,7 +57,7 @@ export function mountGen(ctx) {
 
     function list() {
       clearTimeout(timer);
-      const sum = (g) => (g.kind === 'truss' ? tr('gen.sum.truss', { l: lenText(g.rec.span) }) : g.kind === 'portal' ? tr('gen.sum.portal', { spans: g.rec.spans, bays: g.rec.bays }) : tr('gen.sum.spiral', { h: lenText(g.rec.rise), d: lenText(2 * g.rec.R) }));
+      const sum = (g) => (g.kind === 'truss' ? tr('gen.sum.truss', { l: lenText(g.rec.span) }) : g.kind === 'portal' ? tr('gen.sum.portal', { spans: g.rec.spans, bays: g.rec.bays }) : g.kind === 'shell' ? tr('gen.sum.shell', { shape: tr('gen.c.shell.shape.' + g.rec.shape), h: lenText(g.rec.h), t: lenText(g.rec.t) }) : tr('gen.sum.spiral', { h: lenText(g.rec.rise), d: lenText(2 * g.rec.R) }));
       const act = (label, fn, done) => { if (edit(tr(label), fn) !== null) { print(done); list(); } };
       const rows = gens().map((g) => el('li', { dataset: { genRow: g.id } }, el('span', {}, `${g.id} ${kindWord(g.kind)}: ${sum(g)}`),
         btn('gen.btn.edit', { genOpen: g.id }, () => form(g.id, g.kind)),
@@ -158,7 +158,12 @@ export function mountGen(ctx) {
         const rows = [['gen.out.members', String(T.model.state.members.filter((q) => q.gen?.startsWith(m.id + ':')).length)], ['gen.out.conns', String(T.conns)], ['gen.out.welds', String((T.model.state.welds || []).length)], ['gen.out.kg', tr('plant.out.kg.v', { kg: Math.round(T.parts.reduce((a, p) => a + p.weight, 0)) })]];
         if (kind === 'truss') { rows.push(['gen.out.height', lenText(st.height)]); if (st.ordinates.length) rows.push(['gen.out.camber', st.ordinates.map(([x, h]) => `${lenText(x)}: ${lenText(h)}`).join('; ')]); }
         if (kind === 'portal') rows.push(['gen.out.ridge', lenText(st.ridge)], ['gen.out.clear', lenText(st.clear)]);
-        if (kind === 'spiral') { rows.push(['gen.out.risers', tr('gen.out.risers.v', { n: st.n, r: lenText(st.riser) })], ['gen.out.turn', tr('gen.out.deg', { a: String(st.turn) })], ['gen.out.going', tr('gen.out.going.v', { g: lenText(st.going), r: lenText(st.walk) })], ['gen.out.width', lenText(st.width)]); if (st.head) rows.push(['gen.out.head', lenText(st.head)]); if (st.railRoll) rows.push(['gen.out.roll', tr('gen.out.roll.v', { r: lenText(st.railRoll.R), p: lenText(st.railRoll.plan), a: String(Math.round(st.railRoll.pitch * 10) / 10), l: lenText(st.railRoll.length) })]); if (st.stringer) rows.push(['gen.out.unfold', tr('gen.out.unfold.v', { l: lenText(st.stringer.length), h: lenText(st.stringer.rise), d: lenText(st.stringer.depth) })]); }
+        if (kind === 'spiral') { rows.push(['gen.out.risers', tr('gen.out.risers.v', { n: st.n, r: lenText(st.riser) })], ['gen.out.turn', tr('gen.out.deg', { a: String(st.turn) })], ['gen.out.going', tr('gen.out.going.v', { g: lenText(st.going), r: lenText(st.walk) })], ['gen.out.width', lenText(st.width)]); if (st.band) rows.push(['gen.out.largest', `${lenText(st.band.L)} x ${lenText(st.band.w)} (${st.band.n})`]); if (st.head) rows.push(['gen.out.head', lenText(st.head)]); if (st.railRoll) rows.push(['gen.out.roll', tr('gen.out.roll.v', { r: lenText(st.railRoll.R), p: lenText(st.railRoll.plan), a: String(Math.round(st.railRoll.pitch * 10) / 10), l: lenText(st.railRoll.length) })]); if (st.stringer) rows.push(['gen.out.unfold', tr('gen.out.unfold.v', { l: lenText(st.stringer.length), h: lenText(st.stringer.rise), d: lenText(st.stringer.depth) })]); }
+        if (kind === 'shell') {   // shell.js: how it is divided, and what its flat pattern is worth
+          if (st.courses * st.plates > 1) rows.push(['gen.out.division', tr('gen.out.division.v', { c: st.courses, p: st.plates })]);
+          rows.push(['gen.out.largest', `${lenText(st.L)} x ${lenText(st.w)}`], st.err === null ? ['gen.out.stretch', `${Math.round(st.max * 1e4) / 100} %, ${Math.round(st.mm * 10) / 10} mm`] : ['gen.out.err', `${Math.max(0.001, Math.round(st.err * 1000) / 1000)} mm`]);
+          if (st.R) rows.push(['gen.out.radius', `${lenText(st.R)} (${Math.round(st.eps * 1e4) / 100} %)`]);
+        }
         const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v', dataset: { genOut: k.slice(8) } }, v));
         const q = kind === 'spiral' && SPIRAL_RULES[r.rule], c = q?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, tr('gen.cite.spiral', { ref: c.ref, w: lenText(q.width), r: lenText(q.riser), h: lenText(q.head), g: lenText(q.going), at: lenText(q.at) }) + ` (${tr('plant.checked.' + c.checked)})`)] : []));
         for (const d of doorsAt(T.model.state, r, m)) msgs.append(line('', tr(d.from && d.to ? 'gen.door.at' : 'gen.door.bay', { wall: tr('gen.wall.' + d.wall), bay: d.bay, from: d.from, to: d.to })));
@@ -213,4 +218,4 @@ export function mountGen(ctx) {
   }
   return { openGen };
 }
-const HINTS = new Set(['truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer']);
+const HINTS = new Set(['truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles']);

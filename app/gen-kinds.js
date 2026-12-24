@@ -3,7 +3,7 @@
  * gen-kinds.js — the generators of this app and what is stored of them (state.gens). No DOM.
  *
  *   state.gens: [{ id 'z<n>', kind, rec, phase, made: { m, c, w, b, h }, detached?: [keys], loose?: { key: member id } }]     absent until there is one
- *     rec       the form as it was filled in: gen-truss.js, gen-portal.js, gen-spiral.js clean and build it
+ *     rec       the form as it was filled in: gen-truss.js, gen-portal.js, gen-spiral.js, gen-shell.js clean and build it
  *     made      what each piece became, with a short print of how it was made, so that a change by hand is seen (gen-make.js):
  *               m { key: print }   members (they carry the tag gen '<id>:<key>')      c, w, b { key: [id, print] }   connections, welds, bolts
  *               h { key: [member id, hole id] }   holes in what the piece stands on
@@ -16,11 +16,13 @@
 import { TRUSS_DEFAULTS, cleanTruss, buildTruss } from './gen-truss.js';
 import { PORTAL_DEFAULTS, cleanPortal, buildPortal } from './gen-portal.js';
 import { SPIRAL_DEFAULTS, cleanSpiral, buildSpiral } from './gen-spiral.js';
+import { SHELL_DEFAULTS, cleanShellForm, buildShell } from './gen-shell.js';
 
 export const GEN_KINDS = Object.freeze({
   truss: { defaults: TRUSS_DEFAULTS, clean: cleanTruss, build: buildTruss },
   portal: { defaults: PORTAL_DEFAULTS, clean: cleanPortal, build: buildPortal },
   spiral: { defaults: SPIRAL_DEFAULTS, clean: cleanSpiral, build: buildSpiral },
+  shell: { defaults: SHELL_DEFAULTS, clean: cleanShellForm, build: buildShell },   // file version 13
 });
 export const MAX_GENS = 500, GEN_ID = /^z\d+$/;
 const KEY = /^[A-Za-z0-9_.-]{1,40}$/, ID = /^[a-z]\d{1,16}$/, PRINT = /^[0-9a-z]{1,16}$/, MOST = 5000;

@@ -115,7 +115,7 @@ function measure(state, built, { place, conn, move }, { parts, bolts, conn: made
   const keyOf = new Map(order.map((p, i) => [p.id, 'p' + (i + 1)])), who = (id) => roleOf.get(id) || keyOf.get(id);
   let nPlate = 0, nPiece = 0;
   const pieces = order.map((p) => {
-    if (p.curve || p.bends) no('bent', { part: called(p) });
+    if (p.curve || p.bends || p.shell) no('bent', { part: called(p) });
     if (p.pair) no('double', { part: called(p) });
     if (p.preps?.length) no('preps', { part: called(p) });
     if (p.endCuts || p.cuts.length) no('cut', { part: called(p) });

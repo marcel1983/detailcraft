@@ -121,6 +121,7 @@ function refusal(m, prof, locked) {
   if (m.builtup || m.role) return no('builtup');
   if (m.outline) return no('outline');
   if (m.bends) return no('bent');
+  if (m.shell) return no('formed');
   return null;
 }
 /**
@@ -704,6 +705,7 @@ export function addHoleArray(tx, ids, pattern) {
     const m = tx.s.members.find((x) => x.id === id), prof = m && getProfile(m.profile, tx.s.profiles);
     if (!m) throw new Error(t('model.err.member-gone'));
     if (locked.has(id)) throw no('locked');
+    if (m.shell) throw no('formed');
     const faces = holeFaces(prof), face = p.face === 'auto' ? faces[0] : p.face;
     if (!face || !faces.includes(face)) throw no('holes-face');
     const part = built.byId.get(id), L = part?.length ?? len(sub(m.end, m.start)), room = faceRoom(prof, face), loops = m.outline ? [m.outline.pts, ...(m.outline.inner || [])].map((l) => tessellate(l)) : null;

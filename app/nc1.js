@@ -75,6 +75,7 @@ import { turnsOnto } from './marks.js';
 import { sideLoop, formed } from './bend.js';
 import { slotsOf, cutRefusal } from './part-cuts.js';
 import { straight, arcBetween } from './curve.js';   // a rolled part: the file is the straight bar the saw cuts, with a note to roll it
+import { formedWords } from './shell-flat.js';   // a plate rolled, conical or twisted
 
 const f2 = (v) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 const pad = (s, n = 12) => String(s).padStart(n);
@@ -105,6 +106,7 @@ function bendLines(bends, room) {
 const CODE = { I: 'I', C: 'U', L: 'L', RHS: 'M', CHS: 'RO', PL: 'B', T: 'T' };
 export function ncRefusal(part) {
   if (part.bought) return t('nc.refusal.bought', { profile: part.profileName });   // grating is bought to size: the plate it is drawn as is not a piece to cut
+  if (part.shell && part.shell.err === null) return t('nc.refusal.formed', { profile: part.profileName });   // its pattern is approximate: not for a machine nobody asks
   const k = part.profile.kind;
   if (k === 'LC' || k === 'Z') return t('nc.refusal.bent', { profile: part.profileName });
   const KIND = { L: 'nc.kind.l', CHS: 'nc.kind.chs' };
@@ -159,7 +161,7 @@ export function writeNc1(part0, info) {
   for (const a of skew) lines.push(pad((Math.abs(a) < 0.000005 ? 0 : a).toFixed(5)));
   // the four free text lines of ST: edge preparations and countersinks as plain text (FX.1153/FX.1154), else '-'
   const prepNotes = ncNoteLines(part, info.mark), rollNote = part.rolled ? [t('nc1.roll', { r: Math.round(part.rolled.R), axis: t('nc1.roll.' + part.rolled.axis) }), ...(more.roll || rollSide(k, part.rolled))] : [];
-  const notes = [...rollNote, ...(part.bends ? bendLines(part.bends.bends, Math.max(1, 4 - rollNote.length - prepNotes.length)) : []), ...prepNotes, ...(more.notes || [])];   // bend.js: the flat plate, its bends said in notes
+  const notes = [...rollNote, ...(part.bends ? bendLines(part.bends.bends, Math.max(1, 4 - rollNote.length - prepNotes.length)) : []), ...(part.shell ? formedWords(part, 'nc1.formed') : []), ...prepNotes, ...(more.notes || [])];   // bend.js: the flat plate, its bends said in notes
   for (let i = 0; i < 4; i++) field(notes[i] ? txt(notes[i]) : '-');
   const prepV = isPlate ? ncPrepValues(part) : new Map();   // FX.1153: welding preparation values after the radius (standard p. 14)
 
@@ -344,6 +346,7 @@ export function matesOf(built) {
 }
 /** A plate's corners in the world, one list for each flat of it: a bent plate (bend.js) is its side seen along the bends, and its legs. The first half of a list is one face, the second the other. */
 export function solidsOf(q) {
+  if (q.shell) return [];   // shell.js: no flat of it lies on another piece
   if (!q.bends) return [worldCorners(q)];
   const w = q.profile.b / 2, t = q.profile.t / 2, on = (x, u, v) => toWorld(q.frame, x, u, v, q.voff || 0), s = [0, ...q.bends.bends.flatMap((b) => [b.s0, b.s1]), q.length];
   const leg = (a, b) => [-t, t].flatMap((v) => [[a, -w], [b, -w], [b, w], [a, w]].map(([x, u]) => { const [fv, fx] = formed(q.bends, v, x); return on(fx, u, fv); }));

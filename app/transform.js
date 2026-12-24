@@ -40,6 +40,7 @@ import { isGenTag } from './gen-kinds.js';
 import { genMoves, moveGen, printsOf } from './gen-make.js';   // the forms of the generators follow their steel
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';
 import { solve as stairSolve } from './steelstair/steelstair.js';
+import { mirrorShell } from './shell-part.js';   // a plate rolled, conical or twisted
 
 const R = Math.PI / 180;
 const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -274,6 +275,7 @@ export function transformRefs(tx, state, refs, xf) {
     const out = transformMember(m, xf, prof?.kind, isUnequal(prof), made?.get(m.id)?.length);
     if (out.note === 'angle-offset' && prof) angleShift(m, prof, out, xf);
     tx.updateMember(m.id, { start: out.start, end: out.end, rotation: out.rotation, position: out.position, holes: out.holes, cuts: out.cuts, ...(out.curve ? { curve: out.curve } : {}),
+      ...(xf.det < 0 && m.shell ? { shell: mirrorShell(m.shell) } : {}),   // shell.js: the other hand
       ...(xf.det < 0 && m.outline ? { outline: mirrorOutline(m.outline), rigid: true } : {}),
       ...(xf.det < 0 && m.preps?.length && !['C', 'L'].includes(prof?.kind) ? { preps: mirrorPreps(m.preps, m.outline?.pts?.length || 4, !!m.outline) } : {}) });   // FX.1153: the edges follow the mirrored outline   // FX.852: the outline turns over with its holes
     if (out.turned) for (const c of state.connections) if (kindHas(c, 'turns') && endsOf(c).some(([id]) => id === m.id)) tx.swapConnectionEnd(c.id, m.id);   // its gusset stays on the same physical end
@@ -417,7 +419,7 @@ export function manyPatchable(state, ids) {
   const plateDim = (m, k) => getProfile(m.profile, state.profiles)?.[k];
   gather('profile', (m) => m.type !== 'plate', (m) => m.profile);
   gather('plateT', (m) => m.type === 'plate', (m) => plateDim(m, 't'));
-  gather('plateW', (m) => m.type === 'plate' && !m.outline, (m) => plateDim(m, 'b'));   // a shaped plate's width is its outline's
+  gather('plateW', (m) => m.type === 'plate' && !m.outline && !m.shell, (m) => plateDim(m, 'b'));   // a shaped plate's width is its outline's
   gather('material', () => true, (m) => m.material);
   gather('finish', () => true, (m) => m.finish || '');
   gather('position', (m) => m.type !== 'plate', (m) => m.position);
@@ -436,7 +438,7 @@ export function applyToMany(tx, state, ids, field, value) {
     if (!set.has(m.id)) continue;
     let patch = null;
     if (field === 'profile' && m.type !== 'plate') patch = { profile: value };
-    else if ((field === 'plateT' || field === 'plateW') && m.type === 'plate' && !(field === 'plateW' && m.outline)) {
+    else if ((field === 'plateT' || field === 'plateW') && m.type === 'plate' && !(field === 'plateW' && (m.outline || m.shell))) {
       const p = getProfile(m.profile, state.profiles);
       const t = field === 'plateT' ? Number(value) : p?.t ?? 20, w = field === 'plateW' ? Number(value) : p?.b ?? 200;
       if (!(t > 0 && w > 0)) throw new Error('bad-plate');

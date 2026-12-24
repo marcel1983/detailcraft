@@ -37,7 +37,7 @@ export function formLines(built, parts) {
   return ds.map((d) => t('sheet.sag', { l: lenText(sagThread(d)), d: sizeText(d), n: PER_END }));
 }
 export function asmLine(built, id) {
-  const g = built?.forms?.of.get(id); return g && g.kind !== 'portal' ? t('sheet.gen.see', { no: sheetNo(g) }) : '';
+  const g = built?.forms?.of.get(id); return g && PRE[g.kind] && g.kind !== 'portal' ? t('sheet.gen.see', { no: sheetNo(g) }) : '';
 }
 export function looseNuts(built, phase = null) {
   const n = new Map(); for (const [id, d] of built?.forms?.rods || []) { const p = built.byId.get(id); if (p && (phase === null || phase(p))) n.set(d, (n.get(d) || 0) + 2 * PER_END); }

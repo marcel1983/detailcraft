@@ -187,7 +187,7 @@ export function mountPlateUi(ctx) {
   // ---- a selected plate's points ----
   function outlineProps(m) {
     const prof = getProfile(m.profile, ST.model.state.profiles);
-    if (m.type !== 'plate' || !prof || prof.kind !== 'PL') return [];
+    if (m.type !== 'plate' || !prof || prof.kind !== 'PL' || m.shell) return [];
     const w = prof.b, o = m.outline || rectOutline(dist(m.start, m.end), w);
     const loops = [o.pts, ...(o.inner || [])];
     const save = (next, label = 'plate.undo.points') => {

@@ -12,6 +12,8 @@ import { tagOf } from './gen-kinds.js';
 import { startingGrid } from './gen-grid.js';
 import { tessellate } from './plate.js';
 import { toWorld, dot, cross, endX } from './geom.js';
+import { seenLines } from './shell-prims.js';   // a plate rolled, conical or twisted
+import { worldMesh } from './shell-mesh.js';
 
 export function trial(state, { id = null, rec, phase = 1, keep = true, tr, profileOf }) {
   const alone = rec.bear === 'none' && rec.ends !== 'auto' || (rec.kind !== 'truss'), own = new Set(state.members.filter((m) => id && m.gen && tagOf(m.gen)[0] === id).map((m) => m.id)), some = (l) => (l || []).filter((q) => !alone || (q.on ? q.on.every((p) => own.has(p.split('.')[0])) : membersOf(q).every((p) => own.has(p))));
@@ -30,6 +32,12 @@ export function picture(parts, view, angle = 0) {
   const flat = (w) => [dot(w, R), -dot(w, U)], shapes = [];
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of parts) {
+    if (p.shell) {   // shell.js: its faces toward the reader, and its lines over them
+      const m = worldMesh(p), pts = m.P.map(flat); for (const q of pts) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+      for (const f of m.faces) if (dot(f.n, F) < 0) shapes.push({ pts: f.v.map((i) => pts[i]), kind: 'shell', far: f.v.reduce((s, i) => s + dot(m.P[i], F), 0) / f.v.length });
+      const seen = seenLines(p, { R, U, N: F.map((v) => -v) }, parts); for (const l of [...seen.lines, ...(seen.full ? [[...seen.hull, seen.hull[0]]] : [])]) shapes.push({ pts: [...l, ...[...l].reverse()].map(([x, y]) => [x, -y]), kind: 'shelledge', far: -Infinity });
+      continue;
+    }
     const at = (x, u, v) => toWorld(p.frame, x, u, v, p.voff || 0), f = p.frame, plate = p.profile.kind === 'PL', t = p.profile.depth / 2; let pts;
     if (plate && p.outline && Math.abs(dot(f.v, F)) > 0.2) pts = tessellate(p.outline.pts).map(([x, u]) => flat(at(x, u, 0)));
     else { const ring = p.outline ? tessellate(p.outline.pts).flatMap(([x, u]) => [[x, u, -t], [x, u, t]]) : (() => { const w = p.profile.width / 2, d = p.profile.depth / 2; return [[-w, -d], [w, -d], [w, d], [-w, d]].flatMap(([u, v]) => [[endX(p, 'start', u, v), u, v], [endX(p, 'end', u, v), u, v]]); })(); pts = hull(ring.map((q) => flat(at(...q)))); }

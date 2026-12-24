@@ -2,16 +2,16 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 2bf11632
+from: 46afd4e8
 ---
 
-{{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta o una escalera de caracol. Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
+{{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
 
 **Aquí no se comprueba la resistencia.** Los perfiles, placas, tornillos y soldaduras del formulario son los suyos o los del ingeniero. Los valores con que abre son solo un punto de partida.
 
 ## Crear una
 
-1. Elija {{ui:Desde un formulario}} y uno de los tres botones {{ui:Nueva celosía}}, {{ui:Nuevos pórticos}} o {{ui:Nueva escalera de caracol}}.
+1. Elija {{ui:Desde un formulario}} y uno de los botones, como {{ui:Nueva celosía}}, {{ui:Nuevos pórticos}} o {{ui:Nueva escalera de caracol}}.
 2. Diga dónde va. Una celosía puede ir de un cruce de ejes a otro ({{ui:Desde el cruce}}, {{ui:Hasta el cruce}}). Los pórticos pueden ir sobre una rejilla que ya tenga, también girada ({{ui:Sobre una rejilla}}), o crear una ({{ui:Crear una rejilla en sus ejes}}): si nada usa la rejilla con la que empezó el modelo, los ejes nuevos ocupan su lugar.
 3. Cambie los valores. Las listas de medidas se escriben como `1500 4x1800 1500`. También puede escribir pies y pulgadas.
 4. Vea la imagen y las líneas de abajo. Una línea en rojo se debe corregir primero. Las demás dicen qué mirar. Cuando unas piezas chocarían con otras, una línea dice cuáles.
@@ -64,7 +64,7 @@ Si cambia la rejilla de unos pórticos, los pórticos se quedan donde están. El
 
 - Un poste central, un casquillo por peldaño o peldaños soldados al poste, peldaños de placa, de bandeja o un bastidor para rejilla comprada, una meseta con su barandilla, pasamanos y balaustres, y una zanca exterior si la quiere.
 - Si no da el número de contrahuellas, toma el menor que permite la regla elegida. La contrahuella, la huella en la línea de paso, el ancho libre, la altura libre, la altura del pasamanos y el espacio entre balaustres se comparan con la regla que usted elige. Cuando un límite no se leyó en la norma misma, el formulario lo dice: verifíquelo antes de confiar en él.
-- El modelo tiene los pasamanos y la zanca exterior en tramos rectos cortos. Sus planos muestran cada uno de una pieza: el pasamanos para curvar, con su radio, pendiente y longitud; la zanca cortada en una sola chapa y plegada en las líneas marcadas.
+- El modelo tiene los pasamanos y la zanca exterior en tramos rectos cortos. Sus planos muestran cada uno de una pieza: el pasamanos para curvar, con su radio, pendiente y longitud; la zanca cortada en una sola chapa y plegada en las líneas marcadas. Con peldaños de placa, la zanca puede ir [curvada en rodillos](topic:rolled-and-twisted-plates#the-rolled-stringer-of-a-spiral-stair).
 
 ## Su hoja
 
@@ -76,4 +76,4 @@ Cada formulario tiene una **hoja de replanteo** al final del conjunto de planos.
 - Las cartelas, las barras de sección variable, los nudos de celosía y las placas del arriostramiento no tienen comprobación de unión. Donde la unión es una de las uniones del programa, como una chapa de testa, sus comprobaciones funcionan como siempre.
 - Las chapas que unen una celosía con sus pilares y sus placas de apoyo tampoco tienen comprobación de resistencia.
 - Las tuercas de las tirantillas están en las listas, pero no se dibujan.
-- {{ui:Guardar para 0.10}} deja fuera los formularios. Su estructura va en la copia como estructura normal.
+- {{ui:Guardar para 0.10}} deja fuera los formularios. Su estructura va en la copia como estructura normal. Con placas curvadas o torcidas no se hace copia.

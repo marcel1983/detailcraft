@@ -46,6 +46,7 @@ import { gridFor } from './site-places.js';
 import { gridLocal } from './grids.js';
 import { cellParts, cellBoxes } from './part-sheets.js';
 import { t } from './i18n.js';
+import { worldMesh } from './shell-mesh.js';   // a plate rolled, conical or twisted
 
 export const CLOSE = 300;
 const LONE = 3000;   // mm a cut on a plan or elevation may be longer than the piece it holds on to is wide and still be about it
@@ -127,6 +128,7 @@ export function homeless(rec, ctx) {
 function reachOf(p, ctx) {
   return once(memo(ctx).box, p, () => {
     if (p.curve && !p.rolled || p.bends) return { pts: solidOf(p, ctx).ends.flatMap((f) => f.loops[0]) };
+    if (p.shell) return { pts: worldMesh(p).P };
     if (p.outline) return { pts: worldCorners(p) };
     const w = p.profile.width / 2, d = p.profile.depth / 2, at = (x) => [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => toWorld(p.frame, x, u, v, p.voff));
     return { a: at(0), b: at(p.length) };

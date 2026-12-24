@@ -46,6 +46,8 @@ import { isPartCut, shapeOfCut } from './part-cuts.js';   // slots in tubes
 import { holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
 import { studPoint, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
+import { shellSoup } from './shell-solid.js';   // a plate rolled, conical or twisted
+import { worldMesh } from './shell-mesh.js';
 
 const B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
 
@@ -194,6 +196,11 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const pos = w.add('IFCAXIS2PLACEMENT3D(' + w.pt([-part.profile.b / 2, part.voff, 0]) + ',' + DX + ',' + DZ + ')');
     return w.add('IFCEXTRUDEDAREASOLID(' + profile + ',' + pos + ',' + DZ + ',' + R(part.profile.b) + ')');
   };
+  /** A formed plate (shell.js) in plane pieces, in the part's placement (X = u, Y = v, Z = x). */
+  const shellBody = (part) => {
+    const m = shellSoup(part), list = w.add('IFCCARTESIANPOINTLIST3D((' + m.P.map((p) => '(' + p.map(R).join(',') + ')').join(',') + '))');
+    return w.add('IFCTRIANGULATEDFACESET(' + list + ',$,.T.,(' + m.tris.map((q) => '(' + q.map((i) => i + 1).join(',') + ')').join(',') + '),$)');
+  };
   const memberRec = new Map((state.members || []).map((m) => [m.id, m]));
 
   const voids = [], voidsRc = [];
@@ -203,10 +210,10 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   const PRED = { IfcBeam: '.BEAM.', IfcColumn: '.COLUMN.', IfcMember: '.BRACE.', IfcPlate: '.SHEET.' };
   for (const part of built.parts) {
     writing = marks.partMark.get(part.id) || part.id;
-    const st = storeyFor(Math.min(part.start[2], part.end[2]));   // lowest point of the part's reference line
+    const st = storeyFor(part.shell ? Math.min(...worldMesh(part).P.map((p) => p[2])) + part.profile.t : Math.min(part.start[2], part.end[2]));   // lowest point of the part's reference line
     const f = part.frame;
     const lp = place(st, f.o, f.x, f.u);
-    let solid = part.outline ? outlineSolid(part) : part.bends ? bentSolid(part) : extrude(profileDef(part.profile, part.voff), part.length);
+    let solid = part.shell ? shellBody(part) : part.outline ? outlineSolid(part) : part.bends ? bentSolid(part) : extrude(profileDef(part.profile, part.voff), part.length);
     // mitre ends: clip the extrusion by each cut plane (local X = u, Y = v + voff, Z = x; the face is x = x0 + ku·u + kv·v)
     for (const end of ['start', 'end']) {
       const c = part.endCuts && part.endCuts[end];
@@ -217,7 +224,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     }
     const mark = marks.partMark.get(part.id) || '';
     const nm = part.name ? part.name : part.role;
-    const id = w.add(part.ifc.toUpperCase() + '(' + S(seed('part' + part.id)) + ',$,' + S(nm) + ',$,' + S(part.profileName) + ',' + lp + ',' + shape([solid], part.endCuts ? 'Clipping' : 'SweptSolid') + ',' + S(mark) + ',' + PRED[part.ifc] + ')');
+    const id = w.add(part.ifc.toUpperCase() + '(' + S(seed('part' + part.id)) + ',$,' + S(nm) + ',$,' + S(part.profileName) + ',' + lp + ',' + shape([solid], part.endCuts ? 'Clipping' : part.shell ? 'Tessellation' : 'SweptSolid') + ',' + S(mark) + ',' + PRED[part.ifc] + ')');
     elementOf.set(part.id, { id, st, lp });
     if (!materials.has(part.material)) materials.set(part.material, []);
     materials.get(part.material).push(id);
@@ -230,6 +237,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       props.push(['WeldKind', 'IFCLABEL', wd?.kind || 'fillet'], ['WeldedTo', 'IFCLABEL', marks.partMark.get(rec.attach) || '']);   // FX.1152: readable for other software; the import reads WeldSize
       if (wd?.length > 0) props.push(['WeldLength', 'IFCLENGTHMEASURE', wd.length]);
     }
+    if (part.shell) psets[psets.length - 1][1].push(['FormedPlate', 'IFCLABEL', part.shell.rec.kind], ['FlatLength', 'IFCLENGTHMEASURE', part.shell.L], ['FlatWidth', 'IFCLENGTHMEASURE', part.shell.w], ['AxisHeight', 'IFCLENGTHMEASURE', part.shell.H], ['FacetTolerance', 'IFCLENGTHMEASURE', 0.25]);   // shell.js
     if (part.camber) psets[psets.length - 1][1].push(['Camber', 'IFCLENGTHMEASURE', part.camber.c]);
     if (built.studs?.has(part.id)) psets[psets.length - 1][1].push(['ShearStudCount', 'IFCINTEGER', built.studs.get(part.id).at.length], ['ShearStuds', 'IFCTEXT', JSON.stringify({ id: part.id, ...built.studs.get(part.id).spec })]);
     if (rec?.role) psets[psets.length - 1][1].push(['BuiltUp', 'IFCTEXT', JSON.stringify({ role: rec.role, ...(rec.builtup || {}) })]);

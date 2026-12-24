@@ -12,6 +12,7 @@
  * part.stair: the stair a stringer or tread belongs to (0.4 D23; ids "<stair>.stringerL", "<stair>.tread3" …; type
  * 'stringer' or 'plate'; the treads and the right stringer are attached to the left one, so a stair is one assembly).
  * A member of two angles back to back ('2L…', double-angle.js) is two parts: <member> and <member>.2, each an angle with its own frame; the second is attached to the first.
+ * part.shell, part.shellFrame: a rolled, conical or twisted plate (shell.js): its outline is its flat pattern, its frame the plane that touches it in the middle.
  * part.outline: a shaped plate's outline (plate.js; FX.852): its weight is that face × thickness, not the box.
  * part.attachTo also comes from a member's own `attach` (a built-up member, an imported assembly); `weld` makes a fillet.
  * part.phase: the member's phase; a plate's is its main member's (0.4 D13). bolt.phase: its connection's (the main
@@ -47,6 +48,7 @@ import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // 
 import { sharedAll } from './erect-share.js';
 import { ownsOf } from './own-state.js';   // connections of the user's
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
+import { shapePart, sayShell } from './shell-part.js';   // a plate rolled, conical or twisted
 import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
 import { twoAngles, TWIN } from './double-angle.js';   // a double angle is two parts
 import { buildStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
@@ -299,6 +301,7 @@ export function build(state, opts = {}) {
     if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = dot(sub(z.at, f.o), f.x); return [end, Math.round((end === 'start' ? x + z.len : f.len - x + z.len) * 10) / 10]; }));   // how far it reaches along the part, from that end of it
     const cv = d.m.curve && partCurve(d.m.curve, L0, a, f.len);   // curve.js: drawn on the arc, made from its developed length
     if (cv) made.curve = cv;
+    if (d.m.shell) { const bad = shapePart(made, d.m.shell, d.frame); if (bad) { problems.push({ ref: id, text: sayShell(bad), hard: true }); continue; } }   // shell.js: made flat, drawn formed
     if (d.m.camber && !cv) made.camber = { c: d.m.camber, ...upOf(f) };   // studs.js: a note, the part stays straight
     if (d.m.bends && d.profile.kind === 'PL') made.bends = { list: d.m.bends.map((q) => ({ ...q })), ...bendLayout(d.m.bends, d.profile.t, a) };   // bend.js: made flat, drawn bent
     // slots in the part's walls (part-cuts.js): typed on it, or made by a connection, which gives them in the model's coordinates
