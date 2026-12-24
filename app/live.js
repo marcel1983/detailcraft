@@ -94,7 +94,7 @@ function kept(a, b) {
 function readBack(s) {
   const out = readModel({ ...s, format: FORMAT, version: VERSION_LAST }).state, bad = new Set();
   for (const k of Object.keys(s)) {
-    if (['format', 'version', 'seq', 'copyOf', 'pictures', 'backgrounds', 'refModels', 'topics', 'versions', 'ids'].includes(k)) continue;
+    if (['format', 'version', 'seq', 'copyOf', 'pictures', 'backgrounds', 'refModels', 'pointClouds', 'topics', 'versions', 'ids'].includes(k)) continue;
     const f = BY_ID[k];
     if (!f) { if (!kept(s[k], out[k])) bad.add(k); continue; }
     if (s[k] === undefined) continue;
@@ -118,6 +118,12 @@ function readBack(s) {
     if (list !== s.refModels || list.length > MAX_REFMODELS) bad.add('refModels');
     for (const p of list.slice(0, MAX_REFMODELS)) { const c = cleanRefModel(p); if (!c || !/^rm-\d{1,9}$/.test(p.id) || seen.has(p.id) || !kept(p, { id: p.id, ...c })) bad.add('refModels/' + p?.id); else out.refModels.push({ id: p.id, ...c }); seen.add(p?.id); }
     if (!out.refModels.length) delete out.refModels;
+  }
+  if (s.pointClouds !== undefined) {   // and the laser scans
+    const list = Array.isArray(s.pointClouds) ? s.pointClouds : [], seen = new Set(); out.pointClouds = [];
+    if (list !== s.pointClouds || list.length > MAX_CLOUDS) bad.add('pointClouds');
+    for (const p of list.slice(0, MAX_CLOUDS)) { const c = cleanCloud(p); if (!c || !/^pc-\d{1,9}$/.test(p.id) || seen.has(p.id) || !kept(p, { id: p.id, ...c })) bad.add('pointClouds/' + p?.id); else out.pointClouds.push({ id: p.id, ...c }); seen.add(p?.id); }
+    if (!out.pointClouds.length) delete out.pointClouds;
   }
   if (s.topics !== undefined) {   // and the issues
     const list = Array.isArray(s.topics) ? s.topics : [], seen = new Set(); out.topics = [];

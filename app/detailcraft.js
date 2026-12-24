@@ -95,6 +95,7 @@ import { mountDetailIssues } from './issues-detail.js';   // 0.10 BK.48 (bk-r3-s
 import { mountSupply } from './supply-ui.js';   // 0.8 round 3, EG.51: the Supply tab (supplier stock and lead times against the cut list's bars)
 import { mountRefUi } from './ref-ui.js';   // the drawings laid under the model
 import { modelKind } from './rmod-read.js';
+import { mountPcUi, CLOUD_EXT } from './pc-ui.js';
 import { mountRmodUi } from './rmod-ui.js';   // other trades' 3D models beside the steel
 import { mountCompare } from './cmp-ui.js';   // versions kept with a name, comparison of two versions, merge of two copies
 import { mountClashFollow } from './clash-follow-ui.js';   // the clash rules, and what is kept of the clashes
@@ -248,7 +249,7 @@ async function start(root) {
   ST.consTimer = 0;
   ST.consCache = new Map();
   ST.supply = null;
-  ST.refUi = null; ST.rmUi = null; ST.clashFollow = null;
+  ST.refUi = null; ST.rmUi = null; ST.pcUi = null; ST.clashFollow = null;
   ST.supplySet = null;
   ST.framing = null;
   ST.frmSet = null;
@@ -735,7 +736,7 @@ async function start(root) {
     ST.idsUi?.changed();   // 0.7.1 71.25: re-check the IFC export against the IDS
     renderReport();
     renderBar();
-    ui.hint.hidden = ST.model.state.members.length > 0 || !!ST.model.state.backgrounds?.length || !!ST.model.state.refModels?.length || ST.model.state.footings.length > 0 || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length;
+    ui.hint.hidden = ST.model.state.members.length > 0 || !!ST.model.state.backgrounds?.length || !!ST.model.state.refModels?.length || !!ST.model.state.pointClouds?.length || ST.model.state.footings.length > 0 || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length;
   }
   ST.model.on(refresh);
   ST.model.on(() => refreshAutosave());
@@ -768,7 +769,7 @@ async function start(root) {
     ST.model.on(() => refreshAutosave());
     ST.model.on(addonModelChanged); addonModelChanged();
     ST.model.on(sessionLoaded);
-    ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened(); ST.refUi?.opened(); ST.rmUi?.opened(); ST.clashFollow?.forget(); ST.prodUi?.opened(); ST.compareUi?.forget();
+    ST.sel = null; ST.multi = []; ST.pending = null; ST.clashRes = null; ST.analysis?.fileOpened(); ST.refUi?.opened(); ST.rmUi?.opened(); ST.pcUi?.opened(); ST.clashFollow?.forget(); ST.prodUi?.opened(); ST.compareUi?.forget();
     ST.shellMount?.modelChanged();
     hiddenPhases.clear(); ST.curPhase = ST.model.state.phases?.[0]?.n || 1; planesUi.reset(); gridsUi.reset(); snapUi.reset();
     ST.saveTarget = null;
@@ -835,6 +836,7 @@ async function start(root) {
       case 'paste-in-place': return startPaste(true);
       case 'duplicate': return duplicate();
       case 'background': return void ST.refUi?.pick();   // a drawing laid under the model (ref-ui.js)
+      case 'cloud': return void ST.pcUi?.pick();   // a laser scan beside the steel (pc-ui.js)
       case 'refmodel': return void ST.rmUi?.pick();   // another trade's 3D model beside the steel (rmod-ui.js)
       case 'my-objects': return ST.myObjects?.open();   // 0.12 PO.3
       case 'move': return setTool('move');   // the M key's command (Edit › More), so menu styles can place and remap it
@@ -948,7 +950,7 @@ async function start(root) {
     if (t !== 'select') ST.sel = null, ST.multi = [], ST.view?.setSelection(ST.moveRefs || []);
     handUi.toolStarted(t, was);
     planesUi.toolStarted(t); snapUi.toolStarted(t); if (ST.view) ST.view.updateHover();
-    ST.refUi?.toolStarted(t); ST.rmUi?.toolStarted(t);
+    ST.refUi?.toolStarted(t); ST.rmUi?.toolStarted(t); ST.pcUi?.toolStarted(t);
     renderBar();
     renderProps();
     if (t === 'move') { print(tr('xf.move.from')); return; }
@@ -956,7 +958,7 @@ async function start(root) {
     if (t === 'select') { print(tr('tool.select.how')); return; }
     if (t === 'handweld') { print(handUi.say()); return; }
     if (t === 'wpick' || t === 'wface') return;   // work-plane-ui.js says it
-    if (t === 'background' || t === 'refmodel') return;   // ref-ui.js, rmod-ui.js say what they wait for
+    if (t === 'background' || t === 'refmodel' || t === 'cloud') return;   // ref-ui.js, rmod-ui.js say what they wait for
     const how = ['beam', 'brace', 'plate', 'column', 'footing', 'stair', 'select', 'paste', 'shape', 'taper', 'bolt', 'weld'].includes(t) ? tr('app.tool.how.' + t) : '';
     print(how || '');
   }
@@ -988,7 +990,7 @@ async function start(root) {
     if (mode === 'elevation' && !ui.vgrid.value && ui.vgrid.options.length) ui.vgrid.selectedIndex = 0;
     const E = planesUi.elevationOf(ui.vgrid.value);   // a lettered line, or any other plane (work-plane-ui.js)
     if (mode === 'plan' && level) ui.vlevel.value = level.name;
-    ST.view?.setMode(mode, { level, grid: E?.grid || null, plane: E?.plane || null, depth: E ? E.depth : elevDepthOf(ST.model.state, null) });   // DC.132: the elevation's own depth
+    ST.view?.setMode(mode, { level, grid: E?.grid || null, plane: E?.plane || null, depth: E ? E.depth : elevDepthOf(ST.model.state, null), key: mode === 'elevation' ? planesUi.keyOf(ui.vgrid.value) : '' });   // DC.132: the elevation's own depth
     ST.workspace?.refresh();
   }
   ui.vlevel.addEventListener('change', () => setView('plan'));
@@ -1496,6 +1498,7 @@ async function start(root) {
   window.detailcraftIssues = mountDetailIssues({ root, t: tr, model: () => ST.model, download: (data, name, type) => download(name, data, type) });   // 0.10 BK.48; tests
   ST.supply = mountSupply({ getModel: () => ST.model, edit, print, nest: nestResult, built: () => ST.built, rerender: renderReport, setProblems: (list) => ST.supplySet?.(list) });
   ST.refUi = mountRefUi({ ST, planesUi, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), setSelection, download, safeName, numIn, name: (id) => ST.marks?.partMark.get(id) || id, selects: { level: ui.vlevel, grid: ui.vgrid } });
+  ST.pcUi = mountPcUi({ ST, root, print, edit, ask, restoreFocus, fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), download, safeName, numIn, selected, planesUi, author: whoAmI });
   ST.rmUi = mountRmodUi({ ST, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), download, safeName, numIn });
   ST.bcfUi = mountBcf({ ST, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, setSelection, selected, refForPart, renderReport, download, safeName });   // the Coordination tab
   ST.framing = mountFraming({ getModel: () => ST.model, edit, print, download, safeName, rerender: renderReport, setProblems: (list) => ST.frmSet?.(list) });
@@ -1615,7 +1618,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -1691,6 +1694,7 @@ async function start(root) {
     if (/\.ifc$/i.test(file.name)) return openIfc(file);
     { const imp = window.ccAddons?.importerFor?.(file.name); if (imp) return openFromAddon(file, imp); }   // 0.12: an add-on that reads this kind of file (api.files.importer) is asked before the app refuses it, as BimCraft does
     if (/\.(sdn|sdnf|sdf)$/i.test(file.name) || (/\.(stp|step|p21)$/i.test(file.name) && await steelStep(file))) return exchange('in', file);
+    if (CLOUD_EXT.test(file.name) && ST.pcUi) return ST.pcUi.open([file]);   // a laser scan goes beside the steel
     if (/\.(step|stp|p21|obj|stl)$/i.test(file.name) && ST.rmUi) return ST.rmUi.open([file]);   // solids of another trade go beside the steel; the model stays
     if (/\.(bcf|bcfzip)$/i.test(file.name)) return ST.bcfUi.read(file);
     if (/\.(dxf|dwg|pdf)$/i.test(file.name) && ST.refUi) return ST.refUi.open([file]);   // a drawing goes under the model; the model stays
@@ -1701,7 +1705,7 @@ async function start(root) {
     try { text = await file.text(); } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); return; }
     const m = new Model();
     try { const { warnings, cut } = m.load(text); m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
-      setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '') + (ST.refUi?.waiting() || '') + (ST.rmUi?.waiting() || '')); }
+      setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '') + (ST.refUi?.waiting() || '') + (ST.rmUi?.waiting() || '') + (ST.pcUi?.waiting() || '')); }
     catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }
   root.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) { e.preventDefault(); ui.drop.hidden = false; } });
@@ -1921,6 +1925,7 @@ async function start(root) {
       if (ST.tool === 'handweld' && handUi.back()) return;
       if (ST.tool === 'background' && ST.refUi?.back()) return;
       if (ST.tool === 'refmodel' && ST.rmUi?.back()) return;
+      if (ST.tool === 'cloud' && ST.pcUi?.back()) return;
       if (ST.pending) { ST.pending = null; if (ST.view) { ST.view.rubberFrom = null; ST.view.drawOverlay(); } print(tr('app.place.cancelled')); }
       else if (ST.tool === 'paste') { setTool('select'); print(tr('app.paste.cancelled')); }
       else if (ST.tool !== 'select') setTool('select');

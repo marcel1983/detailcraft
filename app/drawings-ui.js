@@ -13,7 +13,7 @@ import { PAPER_KEYS, paperLabel, DEFAULT_PAPER, isPaperKey } from './paper.js';
 import { crowd } from './sheet-crowd.js';
 import { sheetStatus, planIssue } from './issues.js';
 import { el } from './ui-util.js';
-import { sheetDxf, sheetModel, pictures, logoFiles, LAYER_SETS } from './dwgout.js';
+import { sheetDxf, sheetModel, pictures, scansBehind, logoFiles, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
 import { hasSolid } from './export-ui.js';
 import { shopSet } from './shop.js';
@@ -178,7 +178,7 @@ export function mountDrawings(ctx) {
       try { dwgWriter = await import('./dwg/write.js'); }
       catch { print(tr('dwg.nowriter')); return null; }
     }
-    const version = f.slice(4), n = sheets.reduce((a, sh) => a + pictures(sh), 0), notes = n ? [tr('dxf.note.images', { n })] : [], logos = logoFiles(sheets);
+    const version = f.slice(4), n = sheets.reduce((a, sh) => a + pictures(sh), 0), scans = sheets.reduce((a, sh) => a + scansBehind(sh), 0), notes = [...(n ? [tr('dxf.note.images', { n })] : []), ...(scans ? [tr('pc.sheet.cad', { n: scans })] : [])], logos = logoFiles(sheets);
     const files = sheets.map((sh) => { const r = dwgWriter.writeDwg(sheetModel(sh, { title: sh.title, layers, logos }), { version }); notes.push(...r.report.notes); return { name: name(sh), data: r.bytes }; });
     // a DWG keeps only a link to its pictures: the logo goes in the zip beside the drawings
     if (logos.size) { files.push(...logos.values()); notes.push(tr('tb.dwg.logo', { file: [...logos.values()].map((q) => q.name).join(', ') })); }

@@ -27,8 +27,10 @@
 import { jpegBytes, fitText } from './title-block.js';
 
 /** A picture that is not here (no data) as its outline. */
-const framed = (sheet) => (sheet.items.some((it) => it.k === 'image' && !it.data) ? { ...sheet, items: sheet.items.map((it) => (it.k === 'image' && !it.data ? { k: 'path', pts: [[it.x, it.y], [it.x + it.w, it.y], [it.x + it.w, it.y + it.h], [it.x, it.y + it.h]], w: 0.18, dash: null, closed: true, fill: false } : it)) } : sheet);
-export const pictures = (sheet) => sheet.items.filter((it) => it.k === 'image' && !it.data).length;
+const framed = (sheet) => bare(sheet.items.some((it) => it.cloud) ? { ...sheet, items: sheet.items.filter((it) => !it.cloud) } : sheet), bare = (sheet) => (sheet.items.some((it) => it.k === 'image' && !it.data) ? { ...sheet, items: sheet.items.map((it) => (it.k === 'image' && !it.data ? { k: 'path', pts: [[it.x, it.y], [it.x + it.w, it.y], [it.x + it.w, it.y + it.h], [it.x, it.y + it.h]], w: 0.18, dash: null, closed: true, fill: false } : it)) } : sheet);
+export const pictures = (sheet) => sheet.items.filter((it) => it.k === 'image' && !it.data && !it.cloud).length;
+/** Laser scans behind the sheet: a light picture for the eye, left out of a CAD file and said in its notes. */
+export const scansBehind = (sheet) => sheet.items.filter((it) => it.cloud).length;
 
 const CAP = 0.718;                    // Helvetica / Arial capital height per unit of font size
 const KNOWN = [                      // pens drawings.js and shop.js use → layer and linetype names
@@ -106,7 +108,7 @@ export const logoFile = (sheets) => logoFiles(sheets).values().next().value || n
 /** All of them, when sheets issued at different times have another logo each: Map(the picture → { name, data }); its names go to sheetModel as `logos`. */
 export function logoFiles(sheets) {
   const out = new Map();
-  for (const s of sheets) for (const it of s.items) if (it.k === 'image' && it.data && !out.has(it.data)) { const data = jpegBytes(it.data); if (data) out.set(it.data, { name: out.size ? 'logo-' + (out.size + 1) + '.jpg' : LOGO_FILE, data }); }
+  for (const s of sheets) for (const it of s.items) if (it.k === 'image' && it.data && !it.cloud && !out.has(it.data)) { const data = jpegBytes(it.data); if (data) out.set(it.data, { name: out.size ? 'logo-' + (out.size + 1) + '.jpg' : LOGO_FILE, data }); }
   return out;
 }
 const LOGO_FILE = 'logo.jpg';
@@ -258,6 +260,7 @@ export function sheetDxf(sheet0, { title = '', layers: set = 'dc' } = {}) {
   g(0, 'EOF');
   if (fills) notes.push({ key: 'dxf.note.fills', n: fills });
   if (pictures(sheet0)) notes.push({ key: 'dxf.note.images', n: pictures(sheet0) });
+  if (scansBehind(sheet0)) notes.push({ key: 'pc.sheet.cad', n: scansBehind(sheet0) });
   return { text: out.join('\r\n') + '\r\n', counts, notes, layers: layers.map((l) => l.name), title };
   /** One item as entities; top = on the sheet (counted), else inside a dimension's block. */
   function item(it, top) {
