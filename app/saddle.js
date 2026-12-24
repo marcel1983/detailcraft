@@ -13,6 +13,7 @@
  *     shift   where the axes cross, along the member from its end point, over 0 into the member (0: at the end point, the usual
  *             case of a member drawn to the other tube's center line)
  *     gap     left between the cut and the other tube's wall, for the weld
+ *     bevel   true: the drawing says, round the tube, at what angle the two walls meet and how the cut leans through the wall
  * In a member's own coordinates (x along it, u and v across, from the section's middle) the other tube is a cylinder of radius
  * R = d/2 + gap about a line through P along A; the cut end is where each line of the tube's wall meets that cylinder:
  *   saddleFace(cut, xE)      → { R, A, P, s }   xE: the end point's x; s: 1 at the start, −1 at the end (into the member)
@@ -22,6 +23,9 @@
  *                              null when the two are nearly parallel
  *   unroll(part, end, n)     → the template: n + 1 rows { deg, arc, back } round the outside of the tube, from the top (+v) by the
  *                              near side of the elevation (−u): arc along the circumference, back from the part's end to the cut
+ *                              { …, walls, lean } too: the angle between the outsides of the two tubes there (180 where they run on into each other), and
+ *                              the cut's lean through the wall from square, over 0 where the inside is cut back more. An end cut flat (on a rectangular
+ *                              tube, saddle-fit.js) unrolls the same way
  *   cleanSaddle(c)           → the cut with every number checked, or null
  */
 export const SADDLE_MIN_ANGLE = 20;
@@ -33,7 +37,7 @@ export function cleanSaddle(c) {
   if (!c || c.kind !== 'saddle' || !['start', 'end'].includes(c.end)) return null;
   const d = num(c.d), angle = num(c.angle, 90), turn = ((num(c.turn) % 180) + 180) % 180, offset = num(c.offset), shift = num(c.shift), gap = num(c.gap);
   if (!(d >= 10 && d <= 5000) || !(angle >= SADDLE_MIN_ANGLE && angle <= 180 - SADDLE_MIN_ANGLE) || Math.abs(offset) > 2500 || Math.abs(shift) > 5000 || !(gap >= 0 && gap <= 50)) return null;
-  return { kind: 'saddle', end: c.end, d: r3(d), angle: r3(angle), turn: r3(turn), offset: r3(offset), shift: r3(shift), gap: r3(gap) };
+  return { kind: 'saddle', end: c.end, d: r3(d), angle: r3(angle), turn: r3(turn), offset: r3(offset), shift: r3(shift), gap: r3(gap), ...(c.bevel === true ? { bevel: true } : {}) };
 }
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -73,12 +77,13 @@ export function saddleFit(a, b) {
 }
 
 export function unroll(part, end, n = 24) {
-  const r = part.profile.depth / 2, L = part.length, c = part.endCuts?.[end], S = c && c.saddle;
-  if (!S) return [];
-  const rows = [];
+  const r = part.profile.depth / 2, t = part.profile.t, L = part.length, c = part.endCuts?.[end], S = c?.saddle, sg = end === 'start' ? 1 : -1;
+  if (!S && !c?.wrap) return [];
+  const rows = [], cutAt = (u, v) => (S ? saddleX(S, u, v) : c.x0 + c.ku * u + c.kv * v), flat = S ? null : unit([sg, -sg * c.ku, -sg * c.kv]);
   for (let i = 0; i <= n; i++) {
-    const f = 2 * Math.PI * i / n, x = saddleX(S, -r * Math.sin(f), r * Math.cos(f));
-    rows.push({ deg: 360 * i / n, arc: r * f, back: Math.max(0, end === 'start' ? x : L - x) });
+    const f = 2 * Math.PI * i / n, u = -Math.sin(f), v = Math.cos(f), x = cutAt(r * u, r * v), inner = cutAt((r - t) * u, (r - t) * v); let nrm = flat;
+    if (S) { const w = [x - S.P[0], r * u - S.P[1], r * v - S.P[2]], k = dot(w, S.A); nrm = w.map((q, j) => (q - k * S.A[j]) / S.R); }
+    rows.push({ deg: 360 * i / n, arc: r * f, back: Math.max(0, end === 'start' ? x : L - x), walls: Math.acos(Math.max(-1, Math.min(1, -(u * nrm[1] + v * nrm[2])))) * R2D, lean: Math.atan(sg * (inner - x) / t) * R2D });
   }
   return rows;
 }

@@ -46,6 +46,7 @@ import { stepString as S } from './ifc/step.js';   // 0.11 PERF.73: one copy of 
 import { slotDir, slotLoop } from './slot.js';
 import { isPartCut, shapeOfCut } from './part-cuts.js';   // slots in tubes
 import { isCarve } from './block-cut.js';   // cuts of any shape
+import { saddleBody } from './carve-ifc.js';
 import { holeSpot, isBent, CUSTOM_KINDS } from './profiles.js';
 import { studPoint, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
 import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
@@ -267,6 +268,11 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       const op = w.add('IFCOPENINGELEMENT(' + S(seed('hole' + part.id + ':' + i)) + ",$,'Hole',$,$," + olp + ',' + shape([extrude(circ, depth)]) + ',$,.OPENING.)');
       voids.push([id, op, 'hole' + part.id + ':' + i]);
     });
+    for (const end of rolled ? [] : ['start', 'end']) if (part.endCuts?.[end]?.saddle?.cut) {   // a saddle cut: the other tube's round and all that is past it, taken off the end the planes above leave square
+      const B = saddleBody(part, end), olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([B.O[1], B.O[2] + part.voff, B.O[0]]) + ',' + w.dir([B.Z[1], B.Z[2], B.Z[0]]) + ',' + w.dir([B.X[1], B.X[2], B.X[0]]) + ')') + ')');
+      const op = w.add('IFCOPENINGELEMENT(' + S(seed('saddle' + part.id + ':' + end)) + ",$,'Saddle',$,$," + olp + ',' + shape([extrude(w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(B.loop) + ')'), B.depth)]) + ',$,.OPENING.)');   // i18n-ignore (IFC element name, a data format)
+      voids.push([id, op, 'saddle' + part.id + ':' + end]); psets.push([op, [['CutShape', 'IFCTEXT', JSON.stringify(B.said)]]]);
+    }
     part.cuts.forEach((c, i) => {
       if (isCarve(c)) {   // a cut of any shape: its outline along the way it goes in, or the cylinder of a round hole; its sizes in words of our own beside it
         const s = shapeOfCut(c, part); let olp, prof, deep;

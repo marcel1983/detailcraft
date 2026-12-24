@@ -1516,7 +1516,7 @@ function cleanCut(c) {
     const back = Number(c.back ?? 0), web = Number(c.web ?? 0), flange = Number(c.flange ?? 0);
     if (!(back >= 0 && back < 5000)) return null;
     if (c.kind === 'plumb') return { kind: 'plumb', end: c.end, back };
-    return Math.abs(web) <= 75 && Math.abs(flange) <= 75 && (web || flange) ? { kind: 'skew', end: c.end, web, flange, back } : null;
+    return Math.abs(web) <= 75 && Math.abs(flange) <= 75 && (web || flange || c.wrap === true) ? { kind: 'skew', end: c.end, web, flange, back, ...(c.wrap === true ? { wrap: true } : {}) } : null;   // wrap: with its template (saddle-fit.js)
   }
   if (!c || c.kind !== 'cope' || !['start', 'end'].includes(c.end) || !['top', 'bottom'].includes(c.side)) return null;
   const length = Number(c.length), depth = Number(c.depth);

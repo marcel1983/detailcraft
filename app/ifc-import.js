@@ -596,7 +596,7 @@ function convert(W, api, mid, fallbackName) {
     }
     const loop = c === 'IfcArbitraryClosedProfileDef' ? readCurve(ref(pd.OuterCurve))?.loop : null, slot = loop ? slotOfLoop(loop) : null;
     if (slot) return { O: mul(apply(Ms, [...slot.c, 0]), toMm), ext, depth, prof: { kind: 'slot', r: slot.r * toMm, run: slot.run * toMm, dir: norm(applyDir(Ms, [...slot.dir, 0])) } };
-    return { why: t('ifcimp.why.opening-shape', { cls: c }), ...(loop ? { ext, loop: loop.map((q) => mul(apply(Ms, [q[0], q[1], 0]), toMm)) } : {}) };   // loop: what it is all the same, for a cut that has a shape of its own
+    return { why: t('ifcimp.why.opening-shape', { cls: c }), ...(loop ? { ext, depth, loop: loop.map((q) => mul(apply(Ms, [q[0], q[1], 0]), toMm)) } : {}) };   // loop: what it is all the same, for a cut that has a shape of its own
   };
 
   /** An opening as a slot of a tube: a rectangle along the tube through one wall or two, or a slot open at the tube's end; null when it is not one. */

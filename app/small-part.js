@@ -54,7 +54,7 @@ export function special(part) {
   if (part.curve || part.rolled) return 'rolled';
   if (part.camber) return 'camber';
   if (part.protect) return 'zone';
-  if (part.endCuts?.start?.saddle || part.endCuts?.end?.saddle) return 'saddle';
+  if (part.endCuts?.start?.saddle || part.endCuts?.end?.saddle || part.endCuts?.start?.wrap || part.endCuts?.end?.wrap) return 'saddle';
   return part.outline && corners(part.outline) > MAX_CORNERS ? 'corners' : null;
 }
 /** A cell's views have the name of the piece its record names. */

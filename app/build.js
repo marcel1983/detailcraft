@@ -303,6 +303,7 @@ export function build(state, opts = {}) {
       }
       if (own && end === 'start') a += own.back || 0; else if (own) b -= own.back || 0;
       if (own) faces[end] = cutFace({ ...own, back: 0 }, d.frame, d.profile.width, d.profile.depth, end === 'start' ? a : b);   // its longest point is where the part ends
+      if (own?.wrap && faces[end] && d.profile.kind === 'CHS') faces[end].wrap = true;
       if (!pl) continue;
       const nx = dot(pl.n, d.frame.x);
       if (end === 'start' ? nx > -0.1 : nx < 0.1) { problems.push({ ref: id, text: t('build.err.cut-plane'), hard: true }); continue; }
@@ -320,7 +321,7 @@ export function build(state, opts = {}) {
     }
     const o = add(d.frame.o, mul(d.frame.x, a));
     const f = { ...d.frame, o, len: b - a };
-    const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
+    const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.wrap ? { wrap: true } : {}), ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
     const endCuts = faces.start || faces.end ? { start: face(faces.start), end: face(faces.end) } : null;
     const made = memberPart(id, d, { frame: f, start: o, end: add(o, mul(f.x, f.len)), endCuts, drafts });
     if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = dot(sub(z.at, f.o), f.x); return [end, Math.round((end === 'start' ? x + z.len : f.len - x + z.len) * 10) / 10]; }));   // how far it reaches along the part, from that end of it

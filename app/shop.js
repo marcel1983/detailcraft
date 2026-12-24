@@ -55,7 +55,7 @@ import { formedDrawing } from './shell-sheet.js';   // a plate rolled, conical o
 import { inShell, nearFlat } from './shell-part.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
-import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
+import { endCutNotes, trimNotes, elevationOutline, saddleNotes, bevelNotes, slotNotes } from './end-cut.js';
 import { slotsOf, slotsSeen, slotLines, slotStations, slotsInSection, notched } from './part-cuts.js';   // slots in tubes
 import { carveLook } from './carve-view.js';   // cuts of any shape
 import { unroll } from './saddle.js';   // a round tube cut to sit on another
@@ -392,7 +392,7 @@ function drawPart(part0, info) {
   for (const line of endCutNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   for (const line of [...zoneNotes(part), ...slotNotes(part)].flatMap((q) => wrapped(q, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5))) { ly -= 4.5; T(line, 30, ly, 2.5); }
   // a saddle cut (saddle.js): what it sits on, and its template, the cut unrolled round the outside of the tube with its ordinates
-  const sads = ['start', 'end'].filter(saddled);
+  const sads = ['start', 'end'].filter((end) => saddled(end) || (p.kind === 'CHS' && part.endCuts?.[end]?.wrap));
   for (const line of saddleNotes(part)) { ly -= 4.5; T(line, 30, ly, 2.5); }
   sads.forEach((end, i) => S.inView('saddle:' + end, () => {
     const rows = unroll(part, end, 72), far = Math.max(...rows.map((r) => r.back));
@@ -408,6 +408,7 @@ function drawPart(part0, info) {
     const cell = (r) => r.deg + '°: ' + fmtLen(r.back), tab = rows.filter((r) => r.deg % 15 === 0 && r.deg < 360);
     for (let q = 0; q < 3; q++) T(tab.slice(q * 8, q * 8 + 8).map(cell).join('    '), x0, yb - 7.5 - q * 3.6, 2.1);
   }));
+  for (const line of bevelNotes(part)) for (const q of wrapped(line, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5)) { ly -= 4.5; T(q, 30, ly, 2.5); }
   if (sads.length) { ly -= 4.5; T(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'), 30, ly, 2.5); }
   // how to roll or bend it, clear of the title block and, when there are many lines on a small sheet, closer together
   const corner = cornerOf(SHEET, info.office), roll = onPaper(info, () => rolledShop(part0, KIT, SHEET, corner, info.rollNote ? [info.rollNote] : [])), rollLines = part.rolled ? (roll?.page.plan ? shortNotes(part.rolled) : rollNotes(part.rolled)) : [];
@@ -731,7 +732,7 @@ export function saddleSheets(part, info = {}) {
   const SHEET = withStrip(paperOf(info.paper), info.block, info.office?.block), x0 = 30, W = SHEET.w - 60, yb = 84, room = SHEET.h - 64 - yb, C = Math.PI * p.depth;
   for (const end of ['start', 'end']) {
     const S = part.endCuts[end]?.saddle;
-    if (!S) continue;
+    if (!S && !part.endCuts[end]?.wrap) continue;
     const rows = unroll(part, end, 360), far = Math.max(...rows.map((r) => r.back)), tall = far + TPL_BAND;
     if (tall > room) continue;   // deeper than the sheet: the part drawing's ordinates are the way
     const pages = Math.max(1, Math.ceil((C - 0.01) / W));
