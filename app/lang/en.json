@@ -15728,5 +15728,7 @@
   "stair.chk.why.guard-met": "The post stands where two members meet: how their joint holds the web there is not worked out.",
   "stair.chk.why.cable-pull": "The pull of the cables on the end posts and corners is not worked out: ask the cable maker for it.",
   "stair.chk.why.free-foot": "The forces are worked out with the foot held and the top free along the climb; the joints made have the foot free. Give the engineer both.",
-  "stair.chk.why.one-way": "The slots at the top let the stair slide along its climb only; what it does across is not worked out."
+  "stair.chk.why.one-way": "The slots at the top let the stair slide along its climb only; what it does across is not worked out.",
+  "stair.rl.f.wide": "Widest shop piece (0: no limit)",
+  "stair.sc.prob.rail-wide": "{at}: a railing piece is wider than the {max} mm asked and has no place for a splice. It may not lie on a truck."
 }

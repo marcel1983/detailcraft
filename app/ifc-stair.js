@@ -6,7 +6,7 @@
  *   groupOf(key)            → 'f1' (a flight), 'l2' (a landing) or 'more': what a part of a stair is of, by its key
  */
 import { getProfile } from './profiles.js';
-import { stairGeometry } from './stair.js';
+import { stairGeometry, steelOf } from './stair.js';
 
 export const groupOf = (key) => /^[fl]\d+/.exec(key)?.[0] || 'more';
 const KIND = { straight: '.STRAIGHT_RUN_STAIR.', half: '.HALF_TURN_STAIR.', quarter: '.QUARTER_TURN_STAIR.' };
@@ -18,7 +18,7 @@ export function stairsOut(state, built) {
     take(id, entity) { const p = built.byId.get(id), q = by.get(p?.stair); if (!q) return false; const g = groupOf(id.slice(q.st.id.length + 1)); (q.groups.get(g) || q.groups.set(g, []).get(g)).push(entity); return true; },
     write({ w, S, R, seed, storeyFor, place }) {
       for (const { st, groups } of by.values()) {
-        if (!groups.size) continue; const G = stairGeometry(st, (n) => getProfile(n, state.profiles)).gen, at = storeyFor(st.z), lp = place(at, [st.x, st.y, st.z], [0, 0, 1], [1, 0, 0]), name = st.name || st.id, kids = [];
+        if (!groups.size) continue; const G = stairGeometry(st, (n) => getProfile(n, state.profiles), steelOf(built.parts)).gen, at = storeyFor(st.z), lp = place(at, [st.x, st.y, st.z], [0, 0, 1], [1, 0, 0]), name = st.name || st.id, kids = [];
         for (const [g, ids] of groups) {
           const id = 'stair' + st.id + ':' + g, f = G.flights.find((x) => x.id === g), l = G.landings.find((x) => x.id === g); if (!f && !l) { kids.push(...ids); continue; }
           const head = S(seed(id)) + ',$,' + S(name + ' ' + (f ? 'flight ' + f.n : 'landing ' + l.n)) + ',$,$,' + lp + ',$,' + S(name + '-' + g);   // i18n-ignore (IFC element names, a data format)

@@ -4,6 +4,7 @@
  *
  *   box(c, axes, half) → a box: its middle, three unit axes, half its size along each          boxOf(part, prof) → the box round a straight part
  *   touch(A, B, room)  → true when two boxes are nearer than `room` (separating axes)
+ *   stepRoom(kit, G, f)  → (a, z, r) → true when a circle there, in the flight's own plan and height, is clear of its treads, their carriers and riser plates
  *   inTheWay(G, prof)  → { any, hit(box, skip) → true when a joint's part, a bolt, a post, a brace or a rod is there }
  *   throughRails(kit, G)  tells which rails run through a post, a brace or a rod of a landing
  */
@@ -18,6 +19,14 @@ export function touch(A, B, room = 0) {
   const d = sub(B.c, A.c); if (Math.hypot(...d) > A.r + B.r + room) return false;
   const apart = (n) => { const l = Math.hypot(...n); if (l < 1e-6) return false; const k = mul(n, 1 / l), reach = (q) => q.ax.reduce((a, x, i) => a + Math.abs(dot(x, k)) * q.h[i], 0); return Math.abs(dot(d, k)) > reach(A) + reach(B) + room; };
   return ![...A.ax, ...B.ax, ...A.ax.flatMap((a) => B.ax.map((b) => cross(a, b)))].some(apart);
+}
+export function stepRoom(kit, G, f) {
+  const { rec } = kit, t = rec.tread, g = G.going, deep = t.kind === 'pan' ? t.fill + t.t : t.kind === 'grating' ? t.barDepth : t.t, A = t.carry === 'angle' ? kit.prof(t.angle) : null, under = deep + (A ? A.depth : t.carry === 'bolt' ? t.endH : 0), boxes = [];
+  for (const w of G.steps) {
+    if (w.flight !== f.id) continue; boxes.push([w.front, w.back, w.top - under, w.top]); if (t.kind === 'folded') boxes.push([w.front, w.front + t.t + 8, w.top - t.fold, w.top]);
+    if (t.riser === 'closed' && w.j < f.risers) { const n = w.j * g, r1 = Math.min(w.back, n + t.nosing); boxes.push([t.kind === 'plate' ? r1 - t.t - 2 : Math.min(n, r1) - 2, r1 + 1, w.top - deep, w.top + f.riser]); }
+  }
+  return (a, z, r) => !boxes.some(([p, q, z0, z1]) => a > p - r && a < q + r && z > z0 - r && z < z1 + r);
 }
 /** The shank, the head and the nut of a bolt or an anchor, as one box. */
 function boltBox(b) {

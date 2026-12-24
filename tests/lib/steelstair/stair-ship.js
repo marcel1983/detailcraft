@@ -7,6 +7,7 @@
  * A flight is cut square to its stringers in the opening between two treads, both stringers at the same place, with a plate bolted to each web: 2 mm + 2 mm of gap. The parts beyond the
  * cut go with the upper piece: <flight>stringerL2 (R2), L3 …; holes, welds and joints on that part of the stringer go with it. It runs last, after everything else is on the stringers.
  */
+import { stepRoom } from './rail-free.js';
 import { lane } from './stair-path.js';
 import { r1 } from './stair-kit.js';
 import { seat, add, sub, mul, dot, ceil5 } from './stair-joint-kit.js';
@@ -38,8 +39,8 @@ export function shipStair(kit, X, G, J, Z) {
   function cutUp(f, n) {
     const q0 = f.pieces.find((q) => q.key === f.id + 'stringerL'), S = kit.part(q0.key), s = seat(S), g = G.going, cuts = [], e = X.e, p2 = ceil5(3 * J.bolt), xs = [-(GAP / 2 + e + p2), -(GAP / 2 + e), GAP / 2 + e, GAP / 2 + e + p2], flat = Z.kind === 'PL', yMax = Z.sd / 2 - (flat ? 10 : Z.tf + 12) - e, sets = [...(yMax > 1.4 * p2 ? [[-yMax, 0, yMax]] : []), [-yMax, yMax], [-0.7 * yMax, 0.7 * yMax]].filter((l) => l[l.length - 1] * 2 >= X.pmin);
     if (!sets.length) return false;
-    const t = rec.tread, deep = t.kind === 'pan' ? t.fill + t.t : t.kind === 'grating' ? t.barDepth : t.t, A = t.carry === 'angle' ? kit.prof(t.angle) : null, under = deep + (A ? A.depth : t.carry === 'bolt' ? t.endH : 0), boxes = G.steps.filter((w) => w.flight === f.id).map((w) => [w.front, w.back, w.top - under, w.top, t.kind === 'folded' ? w.front : null]);
-    const at = (x, y) => [q0.a0 + x * q0.da - y * q0.dz, q0.z0 + x * q0.dz + y * q0.da], clear = (a, z, r) => !boxes.some(([p, q, z0, z1, fr]) => (a > p - r && a < q + r && z > z0 - r && z < z1 + r) || (fr !== null && a > fr - r && a < fr + t.t + 8 + r && z > z1 - t.fold - r && z < z1 + r));
+    const clear = stepRoom(kit, G, f);
+    const at = (x, y) => [q0.a0 + x * q0.da - y * q0.dz, q0.z0 + x * q0.dz + y * q0.da];
     // the bolts already in the stringers, and the posts of a railing and the plates under them: no cut there
     const rails = ['L', 'R'].flatMap((k) => { const K = kit.part(f.id + 'stringer' + k), z = K && seat(K); if (!z) return []; const at0 = (p) => dot(sub(p, z.o), z.x), posts = G.welds.filter((w) => w.between[0] === K.key && w.where === 'rail post to stair').map((w) => { const p = kit.part(w.between[1]), h = kit.prof(p.profileName).depth / 2 + 12; return [at0(p.start) - h, at0(p.start) + h, w.both === true]; });   // i18n-ignore
       return [...posts, ...K.holes.map((h) => [h.x - h.d / 2 - 10, h.x + h.d / 2 + 10, true]), ...G.parts.filter((p) => p.key.startsWith(K.key + 'rs')).map((p) => { const x = at0(p.start); return [x - 15, x + 15, true]; })]; });

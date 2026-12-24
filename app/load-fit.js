@@ -28,7 +28,7 @@ function middle(p, pts) {
 }
 export function outlineOf(piece, built) {
   let by = KEPT.get(built); if (!by) KEPT.set(built, by = new Map()); if (by.has(piece.id)) return by.get(piece.id);
-  const main = built.byId.get(piece.id), F = main.frame, ax = [F.x, F.u, F.v], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], sum = [0, 0, 0]; let kg = 0;
+  const main = built.byId.get(piece.id), F = (main.markAs === 'hr' ? piece.parts.map((id) => built.byId.get(id)).reduce((a, p) => (p.length > a.length + 1 ? p : a), main) : main).frame,   /* a railing lies along its longest tube, not along the short end it may start with */ ax = [F.x, F.u, F.v], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], sum = [0, 0, 0]; let kg = 0;
   const see = (p) => { const d = sub(p, F.o); for (let k = 0; k < 3; k++) { const v = dot(d, ax[k]); if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } };
   const add = (p, w) => { const d = sub(p, F.o); for (let k = 0; k < 3; k++) sum[k] += w * dot(d, ax[k]); kg += w; };
   for (const id of piece.parts) { const p = built.byId.get(id); const all = partSolid(p).faces.flatMap((f) => f.loops.flat()); all.forEach(see); if (all.length) add(middle(p, all), p.weight); }

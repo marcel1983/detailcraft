@@ -10,7 +10,7 @@
  *     infill, top, mid, midN (0: as many as the rule asks), foot (clear under the lowest rail, bars or panel, over a level surface), bar, gap (clear between bars, at most; 0: the rule's),
  *     post, every (posts at most this far apart), inset (-1: over the middle of what it stands on), turn (at a corner), kink (from slope to level), r (center line of a bend), hand, handSec, handH, handGap (clear to the guard or the wall),
  *     wall (from the outer face of the stair to the wall), ends, fix (on steel), lap (a post on the face: how far it goes down), weld (the fillet at a post's foot; 0: by the thickness of what it joins), stiff, stiffT (a plate under a post on a channel with a thin web: rail-stiff.js), plate { t, w, h, d }, slab (on concrete), base { t, b, d }, embed, sleeve,
- *     panel { t, gap, wire, pitch }, cable { d, pitch, kn }, toe (0: none), toeT, piece (longest shop piece), vent, ventD, at: { <stretch>: { kind and any of AT } } }
+ *     panel { t, gap, wire, pitch }, cable { d, pitch, kn }, toe (0: none), toeT, piece (longest shop piece), wide (widest one, so that it lies on a truck; 0: no limit), vent, ventD, at: { <stretch>: { kind and any of AT } } }
  */
 export const KINDS = Object.freeze(['guard', 'wall', 'none']);
 export const INFILLS = Object.freeze(['bars', 'rails', 'plate', 'mesh', 'glass', 'cable', 'none']);
@@ -18,7 +18,7 @@ export const TURNS = Object.freeze(['post', 'bent', 'miter', 'elbow']);
 export const PANELS = Object.freeze(['plate', 'mesh', 'glass']);
 export const EDGE = /^((S\d{1,2})?[fl]\d{1,2}|T\d{1,2})(L|R|left|right|inner|outer|near|far|side)$|^o\d{1,2}[NFLR]$|^e\d{1,3}$/;
 const LISTS = { L: KINDS, R: KINDS, hole: ['none', 'guard'], infill: INFILLS, turn: TURNS, kink: ['miter', 'bent', 'elbow'], hand: ['none', 'front'], ends: ['return', 'cap'], fix: ['top', 'face', 'plate'], stiff: ['auto', 'none'], slab: ['base', 'sleeve'], vent: ['none', 'tell', 'draw'] };
-const NUMS = { h: [0, 1600], midN: [0, 12], foot: [0, 300], gap: [0, 600], every: [300, 3000], inset: [-1, 400], r: [20, 500], handH: [0, 1200], handGap: [0, 200], wall: [0, 500], lap: [40, 600], weld: [0, 16], stiffT: [5, 25], embed: [50, 600], toe: [0, 400], toeT: [3, 20], piece: [1200, 12000], ventD: [6, 25] };
+const NUMS = { h: [0, 1600], midN: [0, 12], foot: [0, 300], gap: [0, 600], every: [300, 3000], inset: [-1, 400], r: [20, 500], handH: [0, 1200], handGap: [0, 200], wall: [0, 500], lap: [40, 600], weld: [0, 16], stiffT: [5, 25], embed: [50, 600], toe: [0, 400], toeT: [3, 20], piece: [1200, 12000], wide: [0, 12000], ventD: [6, 25] };
 const NAMES = ['top', 'mid', 'bar', 'post', 'handSec', 'sleeve', 'mat'];
 const GROUPS = { plate: { t: [5, 30], w: [40, 300], h: [80, 500], d: [8, 30] }, base: { t: [5, 40], b: [60, 400], d: [6, 30] }, panel: { t: [1, 30], gap: [5, 80], wire: [2, 10], pitch: [10, 150] }, cable: { d: [2, 12], pitch: [30, 300], kn: [0, 20] } };
 /** What one stretch may have otherwise. */
@@ -29,7 +29,7 @@ export function railDefaults(rule = 'us-ibc-2021') {
   return {
     L: 'guard', R: 'guard', hole: 'none', h: 0, infill: osha ? 'rails' : 'bars', top: 'Pipe1-1/2STD', mid: 'Pipe1-1/4STD', midN: 0, foot: 90, bar: 'PL16x16', gap: 0, post: 'Pipe1-1/2XS', mat: 'A53 Gr B', every: 1200, inset: -1,
     turn: 'post', kink: 'miter', r: 100, hand: 'front', handSec: 'Pipe1-1/4STD', handH: 0, handGap: osha ? 60 : 50, wall: 13, ends: 'return', fix: 'top', lap: 150, weld: 6, stiff: 'auto', stiffT: 10, plate: { t: 10, w: 140, h: 120, d: 12 }, slab: 'base', base: { t: 10, b: 120, d: 12 }, embed: 150, sleeve: '',
-    panel: { t: 3, gap: 20, wire: 5, pitch: 50 }, cable: { d: 5, pitch: 75, kn: 1 }, toe: 0, toeT: 6, piece: 6000, vent: 'none', ventD: 12,
+    panel: { t: 3, gap: 20, wire: 5, pitch: 50 }, cable: { d: 5, pitch: 75, kn: 1 }, toe: 0, toeT: 6, piece: 6000, wide: 2400, vent: 'none', ventD: 12,
   };
 }
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});

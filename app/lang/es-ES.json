@@ -15630,5 +15630,7 @@
   "stair.chk.why.guard-met": "El poste está donde se unen dos piezas: no se calcula cómo esa unión sujeta el alma ahí.",
   "stair.chk.why.cable-pull": "No se calcula el tiro de los cables en los postes de los extremos y esquinas: pídalo al fabricante del cable.",
   "stair.chk.why.free-foot": "Las fuerzas se calculan con el pie fijo y la parte alta libre a lo largo de la subida; las uniones hechas dejan libre el pie. Dé ambas cosas al ingeniero.",
-  "stair.chk.why.one-way": "Los agujeros rasgados de arriba dejan deslizar la escalera solo a lo largo de la subida; no se calcula lo que pasa en el otro sentido."
+  "stair.chk.why.one-way": "Los agujeros rasgados de arriba dejan deslizar la escalera solo a lo largo de la subida; no se calcula lo que pasa en el otro sentido.",
+  "stair.rl.f.wide": "Pieza de taller más ancha (0: sin límite)",
+  "stair.sc.prob.rail-wide": "{at}: una pieza de la barandilla es más ancha que los {max} mm pedidos y no tiene dónde empalmarse. Puede no caber en el camión."
 }

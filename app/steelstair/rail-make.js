@@ -87,7 +87,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
         kit.say('rail-post-hit', { at: st.legAt(S).leg.key });
       });
       // ---- where it is cut into shop pieces ----
-      const cuts = []; { let from = 0; const cand = []; for (let i = 0; i + 1 < stations.length; i++) { const x = stations[i] + face + SPLICE; if (x < stations[i + 1] - face - 60 && st.clear(x, 60) && !cand.includes(x)) cand.push(x); } for (;;) { const rest = lengthOf(st, from, st.len); if (rest <= R.piece + 1) break; const ok = cand.filter((x) => x > from + 300 && lengthOf(st, from, x) <= R.piece + 1), x = ok[ok.length - 1]; if (!x) { kit.say('rail-piece', { v: Math.round(rest), max: R.piece }); break; } cuts.push(x); from = x; } }
+      const cuts = []; { let from = 0; const cand = []; for (let i = 0; i + 1 < stations.length; i++) { const x = stations[i] + face + SPLICE; if (x < stations[i + 1] - face - 60 && st.clear(x, 60) && !cand.includes(x)) cand.push(x); } for (;;) { const rest = lengthOf(st, from, st.len); const fits = (a, b) => !R.wide || wideOf([0, h].flatMap((z) => st.cut(a, b).map((v) => add(v.p, [0, 0, z])))) <= R.wide + 1; if (rest <= R.piece + 1 && fits(from, st.len)) break; const ok = cand.filter((x) => x > from + 300 && lengthOf(st, from, x) <= R.piece + 1 && fits(from, x)), x = ok[ok.length - 1]; if (!x) { if (rest > R.piece + 1) kit.say('rail-piece', { v: Math.round(rest), max: R.piece }); else kit.say('rail-wide', { at: st.legAt(from + 1).leg.key, max: R.wide }); break; } cuts.push(x); from = x; } }
       // ---- bars: where they stand between two posts, and the cuts moved between two of them ----
       const gapMax = R.gap || Math.min(ru.opening ? ru.opening - 1.6 : 100, 100), bays = [], bars = [];
       for (let i = 0; i + 1 < stations.length; i++) {
@@ -267,7 +267,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
       }
       // cut into lengths a shop can send: on straight stretches
       const total = pts.slice(1).reduce((a, v, i) => a + len(sub(v.p, pts[i].p)), 0), pieces = [], want = Math.ceil(total / R.piece - 1e-6); let list = [pts[0]], done = 0, k = 1;
-      for (let i = 1; i < pts.length; i++) { const a = list[list.length - 1], l = len(sub(pts[i].p, a.p)), d = unit(sub(pts[i].p, a.p)); let from = 0; while (k < want && done + l - from + from > 0 && total * k / want <= done + l) { let x = total * k / want - done; x = Math.max((a.t || 0) + 80, Math.min(l - (pts[i].t || 0) - 80, x)); if (x < (a.t || 0) + 60 || l < 200) { k++; continue; } const p = { p: add(a.p, mul(d, x)), kind: 'end' }; if (len(sub(p.p, list[list.length - 1].p)) < 60) { k++; continue; } list.push(p); pieces.push(list); list = [{ ...p }]; k++; from = x; } list.push(pts[i]); done += l; } pieces.push(list);
+      for (let i = 1; i < pts.length; i++) { const a = list[list.length - 1], l = len(sub(pts[i].p, a.p)), d = unit(sub(pts[i].p, a.p)); let from = 0; while (k < want && done + l - from + from > 0 && total * k / want <= done + l) { let x = total * k / want - done; x = Math.max((a.t || 0) + 80, Math.min(l - (pts[i].t || 0) - 80, x)); if (x < (a.t || 0) + 60 || l < 200) { k++; continue; } const p = { p: add(a.p, mul(d, x)), kind: 'end' }; if (len(sub(p.p, list[list.length - 1].p)) < 60) { k++; continue; } list.push(p); pieces.push(list); list = [{ ...p }]; k++; from = x; } list.push(pts[i]); done += l; } pieces.push(list); if (R.wide) pieces.splice(0, pieces.length, ...pieces.flatMap((q) => narrow(q, R.wide)));
       let before = null;
       pieces.forEach((q, i) => {
         const nm = i ? group() : g.name; if (i) out.groups.push({ group: nm, main: null, of: leg.key, kind: 'hand', S: [0, 0] }); const at = out.groups[out.groups.length - 1], keys = T.rail({ key: () => key(leg, 'hand'), group: nm, role: ROLE.hand, sec: R.handSec, pts: q, ends, elbow: 'Handrail elbow' }); (i ? at : slot).main = keys[0] || null;   // i18n-ignore
@@ -305,4 +305,18 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
 const box = (l, w) => [[-l / 2, -w / 2], [l / 2, -w / 2], [l / 2, w / 2], [-l / 2, w / 2]].map((p) => p.map(r2));
 const round = (s) => (s.round ? Math.PI * s.d : 2 * (s.w + s.d));
 /** The length of the rail between two places of a strip, along the slope. */
+/** How wide a piece through these points is when it lies along its longest stretch: the second of the three sides of its box, with 60 for the tube and what stands out. */
+export function wideOf(P) {
+  let x = null, most = 1; for (let i = 1; i < P.length; i++) { const d = sub(P[i], P[i - 1]), l = len(d); if (l > most && Math.hypot(d[0], d[1]) > 0.1 * l) { most = l; x = unit(d); } } if (!x) return 0; const u = unit([-x[1], x[0], 0]), v = [-x[2] * u[1], x[2] * u[0], x[0] * u[1] - x[1] * u[0]];
+  return [x, u, v].map((a) => { const q = P.map((p) => dot(p, a)); return Math.max(...q) - Math.min(...q); }).sort((p, q) => q - p)[1] + 60;
+}
+/** A handrail too wide to be sent, cut on its straight stretches. */
+function narrow(pts, most) {
+  if (wideOf(pts.map((v) => v.p)) <= most + 1) return [pts]; let best = null;
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], l = len(sub(b.p, a.p)), lo = (a.t || 0) + 80, hi = l - (b.t || 0) - 80; if (hi <= lo) continue;
+    for (const x of [lo, (lo + hi) / 2, hi]) { const p = { p: add(a.p, mul(unit(sub(b.p, a.p)), x)), kind: 'end' }, q = [...pts.slice(0, i + 1), p]; if (i === 0 && x < 300) continue; if (wideOf(q.map((v) => v.p)) <= most + 1) best = [q, [{ ...p }, ...pts.slice(i + 1)]]; }
+  }
+  return best && len(sub(best[1][1].p, best[1][0].p)) > 60 ? [best[0], ...narrow(best[1], most)] : [pts];
+}
 export const lengthOf = (st, a, b) => { const v = st.cut(a, b); return v.slice(1).reduce((s, q, i) => s + len(sub(q.p, v[i].p)), 0); };

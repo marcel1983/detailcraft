@@ -10,7 +10,7 @@ import { railRule } from './rail-rules.js';
 import { makeRailing, freshRailing } from './rail-make.js';
 import { checkRailing } from './rail-check.js';
 import { sub, add, mul, dot, len, unit } from './rail-line.js';
-import { inTheWay, throughRails } from './rail-free.js';
+import { inTheWay, throughRails, stepRoom } from './rail-free.js';
 import { postStiffeners } from './rail-stiff.js';
 
 const xy = (p) => [p[0], p[1]];
@@ -36,7 +36,8 @@ function make(rec, G, kit) {
           return { z: rec.z + q.z0 + (x - q.a0) * k + Z.sd / 2 / c, key: q.key, deep: Z.sd / c, slope: Math.abs(k) > 1e-6 ? k : 0 }; };
         leg.top = (t) => leg.foot(t)?.z;
         const own = f.pieces.filter((p) => p.side === e.side), zf = f.below ? -Infinity : rec.z + f.z0;
-        leg.holds = (t, w, h2) => { const m = leg.foot(t); if (!m) return false; const zc = m.z - m.deep / 2; return [-w, w].every((d) => { const x = t - lo + d, q = own.find((p) => x >= p.from && x <= p.to), k = q && leg.foot(t + d); return k && zc + h2 <= k.z + 1 && zc - h2 >= Math.max(k.z - k.deep, zf) - 1; }); };   // a plate w and h2 to each side of the stringer's middle is on it
+        const B = rail.plate, eb = Math.max(1.5 * B.d, 20), room = opt.fix === 'plate' ? stepRoom(kit, G, f) : null;
+        leg.holds = (t, w, h2) => { const m = leg.foot(t); if (!m) return false; const zc = m.z - m.deep / 2; return [-w, w].every((d) => { const x = t - lo + d, q = own.find((p) => x >= p.from && x <= p.to), k = q && leg.foot(t + d); return k && zc + h2 <= k.z + 1 && zc - h2 >= Math.max(k.z - k.deep, zf) - 1; }) && [-1, 1].every((i) => [-1, 1].every((j) => room(t - lo + i * (B.w / 2 - eb), zc - rec.z + j * (B.h / 2 - eb), 0.9 * B.d + 2))); };   // a plate w and h2 to each side of the stringer's middle is on it, its bolts clear of the treads
       } else {
         const l = G.landings.find((q) => q.id === e.of), p = kit.prof(rec.land.beam), isRun = l.through && e.beam !== l.beams.F && e.side !== 'near', deep = isRun ? Z.sd : p ? (p.kind === 'PL' ? p.b : p.depth) : 200, plate = rec.land.deck === 'plate' && !(l.through && l.turn === 'on');
         leg.z = rec.z + l.z; leg.wide = isRun ? Z.sw : p ? (p.kind === 'PL' ? p.t : p.width) : 60; leg.flat = isRun ? Z.kind === 'PL' || Z.kind === 'RHS' || (Z.kind === 'C' && rec.toes === 'in') : p?.kind === 'PL' || p?.kind === 'RHS' || (p?.kind === 'C' && !l.through); leg.tube = isRun ? Z.kind === 'RHS' : p?.kind === 'RHS';

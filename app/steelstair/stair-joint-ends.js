@@ -17,7 +17,8 @@ const TIP = 3;   // what is kept free beside a flange
 // i18n-ignore: part roles and weld notes: written into marks, cut list, NC, IFC and matched by name
 const ROLE = { foot: 'Foot angle', base: 'Foot plate', washer: 'Plate washer', tab: 'Stringer tab', end: 'Stringer end plate' };
 
-export function flightEnds(kit, X, G, J, Z, f, steel) {
+export function flightEnds(kit, X, G, J, Z, f, steelAt) {
+  const steel = steelAt || (() => null);   // without the model there is nothing to go to: told
   const { rec } = kit, W2 = rec.width / 2, half = W2 + Z.sw, [hx, hy] = kit.H(f.q), ahead = kit.vec([hx, hy, 0]), left = kit.vec([-hy, hx, 0]), P = (a, w, z) => kit.W(lane(f, a, w), z), g = G.going;
   const sides = Z.two ? [['L', 1], ['R', -1]] : [['C', 0]], outside = Z.two && ((Z.kind === 'C' && rec.toes === 'out') || Z.kind === 'I'), flanged = Z.kind === 'C' || Z.kind === 'I';
   const below = G.landings.find((l) => l.id === f.below) || null, above = G.landings.find((l) => l.id === f.above) || null, fl = f.n;

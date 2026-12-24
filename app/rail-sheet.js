@@ -10,7 +10,7 @@ import { t } from './i18n.js';
 import { lenText, sizeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { wrap, steps } from './gen-sheet-more.js';
-import { stairGeometry } from './stair.js';
+import { stairGeometry, steelOf } from './stair.js';
 import { getProfile } from './profiles.js';
 import { endX, toWorld, dot } from './geom.js';
 import { rolledPoint, dirAt } from './curve.js';
@@ -19,7 +19,7 @@ import { unroll } from './saddle.js';
 
 const LINE = { w: 0.35 }, THIN = { w: 0.18 }, HID = { w: 0.15, dash: [1.6, 1] }, deg = (a) => String(Math.round(a * 10) / 10) + '°', r1 = (v) => Math.round(v * 10) / 10;
 const made = new WeakMap();
-const railOf = (st, state) => { if (!made.has(st)) made.set(st, stairGeometry(st, (n) => getProfile(n, state.profiles)).gen?.railing || null); return made.get(st); };
+const railOf = (st, state, parts) => { let by = made.get(parts); if (!by) made.set(parts, by = new Map()); if (!by.has(st)) by.set(st, stairGeometry(st, (n) => getProfile(n, state.profiles), steelOf(parts)).gen?.railing || null); return by.get(st); };
 const hull = (P) => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = (l) => { const h = []; for (const q of l) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], q) <= 1e-9) h.pop(); h.push(q); } h.pop(); return h; }; return [...half(p), ...half(p.reverse())]; };
 
 /** Where a point is along the line, also past its two ends. */
@@ -54,7 +54,7 @@ function templates(all, marks) {
 
 export function railSheet(kit, { state, built, marks }, row) {
   const p0 = built.byId.get(row.ids[0]); if (!p0?.stair || p0.markAs !== 'hr') return null;
-  const rec = (state.stairs || []).find((x) => x.id === p0.stair), rail = rec?.gen > 1 && railOf(rec, state), key = p0.id.slice(p0.stair.length + 1), g = rail && rail.groups.find((q) => q.main === key); if (!g) return null;
+  const rec = (state.stairs || []).find((x) => x.id === p0.stair), rail = rec?.gen > 1 && railOf(rec, state, built.parts), key = p0.id.slice(p0.stair.length + 1), g = rail && rail.groups.find((q) => q.main === key); if (!g) return null;
   const hand = g.kind === 'hand', run = hand ? rail.hands.find((h) => h.legs.some((l) => l.key === g.of)) : rail.runs[g.strip]; if (!run) return null;
   const st = run.strip, all = built.parts.filter((p) => marks.asmOf.get(p.id) === p0.id), { SHEET, ratio, pickScale, partList } = kit, W = SHEET.w, H = SHEET.h, S = kit.sheetBuilder(), id = 'assembly:' + row.mark, title = t('sheet.asm.title', { mark: row.mark }), A = { main: p0, subs: all.filter((p) => p !== p0) };
   kit.frameOfSheet(S); const name = (p) => p.id.slice(p0.stair.length + 1), is = (p, what) => new RegExp(what + '\\d+$').test(name(p)), openS = st.legs[0].leg.side === 'R';
