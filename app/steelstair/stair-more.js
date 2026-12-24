@@ -9,5 +9,8 @@
  *     make?(rec, G, kit) }      adds to G.parts, G.welds, G.bolts, G.problems; runs after the steel of the stair is there, in the order of this list.
  *                               G = what stair-make.js returns (lines, edges, supports, rooms …), kit = its tools (stair-kit.js)
  */
+import { CHECK } from './stair-check-rec.js';
+
 export const MORE = [
+  CHECK,   // what is said for the strength check: it makes no steel
 ];
