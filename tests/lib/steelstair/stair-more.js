@@ -9,5 +9,8 @@
  *     make?(rec, G, kit) }      adds to G.parts, G.welds, G.bolts, G.problems; runs after the steel of the stair is there, in the order of this list.
  *                               G = what stair-make.js returns (lines, edges, supports, rooms …), kit = its tools (stair-kit.js)
  */
+import { RAIL } from './rail-stair.js';
+
 export const MORE = [
+  RAIL,   // guards, handrails, toe plates (rail-stair.js)
 ];

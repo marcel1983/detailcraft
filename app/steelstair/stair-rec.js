@@ -12,6 +12,7 @@
 import { RULES, DEFAULT_RULE, rule } from './steelstair.js';
 import { moreRule } from './stair-rules.js';
 import { MORE } from './stair-more.js';
+import { railSections } from './rail-rec.js';
 
 export const SHAPES = Object.freeze(['straight', 'quarter', 'half']);
 export const NEXT = Object.freeze(['stack', 'on', 'quarter', 'half']);
@@ -131,4 +132,4 @@ export function mirror2(rec) {
   return out;
 }
 
-export const sectionsOf2 = (rec) => [...new Set([rec.stringer, rec.tread?.angle, rec.tread?.stub, rec.land?.beam, rec.land?.stiff, ...[rec.hold, ...Object.values(rec.lands || {})].flatMap((h) => [h?.post, h?.braceSec, h?.hanger, h?.bracket])].filter(Boolean).map(String))];
+export const sectionsOf2 = (rec) => [...new Set([rec.stringer, rec.tread?.angle, rec.tread?.stub, rec.land?.beam, rec.land?.stiff, ...[rec.hold, ...Object.values(rec.lands || {})].flatMap((h) => [h?.post, h?.braceSec, h?.hanger, h?.bracket]), ...railSections(rec.rail)].filter(Boolean).map(String))];
