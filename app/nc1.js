@@ -82,10 +82,10 @@ const pad = (s, n = 12) => String(s).padStart(n);
 const txt = (s) => String(s ?? '').replace(/[^\x20-\x7e]/g, '?').slice(0, 50) || '-';
 
 /** Several runs or a helix in the four free lines there are: the first three bends, and how many more the shop drawing has. */
-function rollRuns(kind, r) {
-  const deg = (v) => String(Math.round(Math.abs(v) * 10) / 10), bends = r.runs.filter((q) => q.R), say = (q) => t('nc1.roll.run', { r: Math.round(q.R), a: deg(q.angle * 180 / Math.PI), from: Math.round(q.a), to: Math.round(q.b), axis: t('nc1.roll.' + q.axis) }) + (rollFace(kind, q) ? ' ' + t(rollFace(kind, q)[1] ? 'nc1.roll.face-out' : 'nc1.roll.face-in', { face: rollFace(kind, q)[0] }) : '');
-  if (r.helix) return [t('nc1.roll.helix', { r: Math.round(r.helix.R), turn: deg(r.helix.turn), h: Math.round(Math.abs(r.helix.H)) }), t('nc1.roll.twist', { twist: deg(r.helix.twist), hand: t(r.helix.right ? 'nc1.roll.right' : 'nc1.roll.left') }), say(bends[0])];
-  return bends.length > 3 ? [...bends.slice(0, 2).map(say), t('nc1.roll.more', { n: bends.length - 2 })] : bends.map(say);
+function rollRuns(kind, r, side) {
+  const deg = (v) => String(Math.round(Math.abs(v) * 10) / 10), bends = r.runs.filter((q) => q.R), say = (q) => t('nc1.roll.run', { r: Math.round(q.R), a: deg(q.angle * 180 / Math.PI), from: Math.round(q.a), to: Math.round(q.b), axis: t('nc1.roll.' + q.axis) }) + (side ? ' ' + side(q) : rollFace(kind, q) ? ' ' + t(rollFace(kind, q)[1] ? 'nc1.roll.face-out' : 'nc1.roll.face-in', { face: rollFace(kind, q)[0] }) : '');
+  const list = r.helix ? [t('nc1.roll.helix', { r: Math.round(r.helix.R), turn: deg(r.helix.turn), h: Math.round(Math.abs(r.helix.H)) }), t('nc1.roll.twist', { twist: deg(r.helix.twist), hand: t(r.helix.right ? 'nc1.roll.right' : 'nc1.roll.left') }), say(bends[0])] : bends.length > 3 ? [...bends.slice(0, 2).map(say), t('nc1.roll.more', { n: bends.length - 2 })] : bends.map(say);
+  return r.trim ? [...list.slice(0, 3), t('nc1.roll.trim', { ends: r.trim.map((e) => t(e === 'start' ? 'nc1.roll.start' : 'nc1.roll.end')).join(', ') })] : list;
 }
 /** Which side of the bar is the outside of the bend, by the letter the file gives that face. A round tube has none. */
 function rollFace(kind, r) {
@@ -167,7 +167,7 @@ export function writeNc1(part0, info) {
   const skew = more.skew ? more.skew : ec ? [ang(ec.start, true), ang(ec.end, true), ang(ec.start, false), ang(ec.end, false)] : [0, 0, 0, 0];
   for (const a of skew) lines.push(pad((Math.abs(a) < 0.000005 ? 0 : a).toFixed(5)));
   // the four free text lines of ST: edge preparations and countersinks as plain text (FX.1153/FX.1154), else '-'
-  const prepNotes = ncNoteLines(part, info.mark), rollNote = part.rolled?.kind ? rollRuns(k, part.rolled) : part.rolled ? [t('nc1.roll', { r: Math.round(part.rolled.R), axis: t('nc1.roll.' + part.rolled.axis) }), ...(more.roll || rollSide(k, part.rolled))] : [];
+  const prepNotes = ncNoteLines(part, info.mark), rollNote = part.rolled?.kind ? rollRuns(k, part.rolled, more.face) : part.rolled ? [t('nc1.roll', { r: Math.round(part.rolled.R), axis: t('nc1.roll.' + part.rolled.axis) }), ...(more.roll || rollSide(k, part.rolled))] : [];
   const notes = [...rollNote, ...(part.bends ? bendLines(part.bends.bends, Math.max(1, 4 - rollNote.length - prepNotes.length)) : []), ...(part.shell ? formedWords(part, 'nc1.formed') : []), ...prepNotes, ...(more.notes || [])];   // bend.js: the flat plate, its bends said in notes
   for (let i = 0; i < 4; i++) field(notes[i] ? txt(notes[i]) : '-');
   const prepV = isPlate ? ncPrepValues(part) : new Map();   // FX.1153: welding preparation values after the radius (standard p. 14)

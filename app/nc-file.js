@@ -49,7 +49,7 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
   if (part.rolled && (cuts.length || Object.values(part.endCuts || {}).some((c) => c?.saddle))) return { why: t('nc.why.rolled-cuts', { profile: part0.profileName }) };
 
   let S = null;
-  if (cold) { S = sectionFile(part); if (part.rolled) more.roll = [t(part.rolled.side > 0 ? 'nc1.roll.out' : 'nc1.roll.in', { face: part.rolled.axis === 'weak' ? 'v' : 'u' })]; }
+  if (cold) { S = sectionFile(part); if (part.rolled) more.face = (q) => t(q.side > 0 ? 'nc1.roll.face-out' : 'nc1.roll.face-in', { face: q.axis === 'weak' ? 'v' : 'u' }); if (part.rolled) more.roll = [t(part.rolled.side > 0 ? 'nc1.roll.out' : 'nc1.roll.in', { face: part.rolled.axis === 'weak' ? 'v' : 'u' })]; }
   else if (round) S = unrolled(part, { bevels });
   else if (base || bevels) S = shapeOf(part, { bevels, move: !!base });
   if (S?.why) return S;
@@ -60,7 +60,7 @@ export function ncFile(part0, info, opt = NC_DEFAULTS) {
     if (round) {
       more.sign = { H: S.around, flat: 1, L: S.length, at: [0.5, 0.25, 0.75, 0.4, 0.6] };
       more.notes.push(t('nc1.unrolled', { deg: S.seam }));
-      if (part.rolled) { const s = part.rolled.side; more.roll = [t('nc1.roll.at', { y: Math.round(part.rolled.axis === 'weak' ? S.yAt(s, 0) : S.yAt(0, s)) })]; }
+      if (part.rolled) { const s = part.rolled.side; more.face = (q) => t('nc1.roll.y', { y: Math.round(q.axis === 'weak' ? S.yAt(q.side, 0) : S.yAt(0, q.side)) }); more.roll = [t('nc1.roll.at', { y: Math.round(part.rolled.axis === 'weak' ? S.yAt(s, 0) : S.yAt(0, s)) })]; }
       has.unrolled = true; has.seam = S.seam; has.openings = S.openings;
     }
     if (cold) {

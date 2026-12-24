@@ -5,7 +5,8 @@
  *   formOf(m, part)       → the form filled in with what the member has: { kind: 'straight' | 'arc' | 'runs' | 'helix', arc, runs, helix, cut, keep }
  *     arc    { R, chord, rise, a, dev, by: [two of them, the last typed last], axis, side, follow }     follow: its ends, holes and connections go along the curve
  *     runs   [{ L } | { R, by: 'a' | 'dev' | 'chord' | 'rise', v, axis, side }]
- *     helix  { R, turn, H, climb, pitch, by: [two], way: 1 (counter-clockwise from above, start to end) | -1, down, axis, side }
+ *     helix  { R, turn, H, climb, pitch, by: [two], way: 1 (counter-clockwise from above, start to end) | -1, down, sec }     sec, how the section stands: 'up' its web plumb and its
+ *            top up, 'down' the same turned over, 'top' its web flat and its top away from the axis, 'bottom' the other way (standOf, secOf ↔ axis and side)
  *     cut    '' | 'start' | 'end' | 'both': these ends square to the line between the ends · keep: 'start' (the end goes where the runs take it) | the number of the straight run
  *            that takes what is left, so that both ends stay
  *   typed(form, group, key, value)  → the form with a figure typed: of figures that depend on each other the two typed last count
@@ -24,16 +25,20 @@ const r3 = (v) => Math.round(v * 1000) / 1000 + 0, fix = (o) => Object.fromEntri
 const ARC = ['R', 'chord', 'rise', 'a', 'dev'], HELIX = ['turn', 'H', 'climb', 'pitch'];
 const D2R = Math.PI / 180;
 
+/** Seen along the piece with its top up, +u is on the left; turning to the left, the axis is there too. */
+export const standOf = (sec, way) => (sec === 'top' || sec === 'bottom' ? { axis: 'strong', side: sec === 'top' ? 1 : -1 } : { axis: 'weak', side: sec === 'up' ? -way : way });
+export const secOf = (c) => (c.axis === 'strong' ? (c.side > 0 ? 'top' : 'bottom') : c.side === (c.turn < 0 ? 1 : -1) ? 'up' : 'down');
+
 export function formOf(m) {
   const c = m.curve || null, W = lineOfMember(m), chord = W?.F.len || 0;
-  const arc = { by: ['chord'], chord: r3(chord), axis: 'weak', side: 1, follow: true }, helix = { R: 2000, by: ['turn', 'H'], turn: 90, H: 1500, way: 1, down: false, axis: 'weak', side: 1 };
+  const arc = { by: ['chord'], chord: r3(chord), axis: 'weak', side: 1, follow: true }, helix = { R: 2000, by: ['turn', 'H'], turn: 90, H: 1500, way: 1, down: false, sec: 'up' };
   const f = { kind: 'straight', arc, runs: [{ L: r3(chord / 4) }, { R: r3(chord / 2), by: 'a', v: 45, axis: 'weak', side: 1 }, { L: r3(chord / 4) }], helix: { ...helix, ...fix(helixFrom({ R: 2000, turn: 90, H: 1500 })) }, cut: c?.chordCut || '', keep: 'start' };
   if (c && !c.kind) { f.kind = 'arc'; Object.assign(arc, fix(arcFrom({ chord, rise: Math.abs(c.rise) })), { by: ['chord', 'rise'], axis: c.axis, side: c.rise < 0 ? -1 : 1, follow: false }); }
   if (c?.kind === 'runs') {
     f.runs = c.runs.map((r) => (r.R ? { R: r3(r.R), by: 'a', v: Math.round(r.a * 1e6) / 1e6, axis: r.axis, side: r.side } : { L: r3(r.L) })); f.kind = 'runs';
     if (c.runs.length === 1) { const r = c.runs[0]; f.kind = 'arc'; Object.assign(arc, fix(arcFrom({ R: r.R, a: r.a })), { by: ['R', 'chord'], axis: r.axis, side: r.side }); if (r.a >= 180) arc.by = ['R', 'a']; }
   }
-  if (c?.kind === 'helix') { f.kind = 'helix'; f.helix = { ...fix(helixFrom({ R: c.R, turn: Math.abs(c.turn), H: Math.abs(c.H) })), by: ['turn', 'H'], way: c.turn < 0 ? -1 : 1, down: c.H < 0, axis: c.axis, side: c.side }; }
+  if (c?.kind === 'helix') { f.kind = 'helix'; f.helix = { ...fix(helixFrom({ R: c.R, turn: Math.abs(c.turn), H: Math.abs(c.H) })), by: ['turn', 'H'], way: c.turn < 0 ? -1 : 1, down: c.H < 0, sec: secOf(c) }; }
   return f;
 }
 
@@ -93,7 +98,7 @@ export function solve(form, m, { profile, part = null, profiles = null } = {}) {
     const q = lineOfMember(base).at(0); return done(curve, placeAt(curve, q.p, q.x, q.v));   // it goes on in the direction it leaves its start
   }
   const g = form.helix, q = helixFrom({ R: g.R, ...Object.fromEntries(g.by.map((k) => [k, g[k]])) }); if (q.error) return bad(q.error);
-  const curve = cleanCurve({ kind: 'helix', R: q.R, turn: q.turn * g.way, H: q.H * (g.down ? -1 : 1), axis: g.axis, side: g.side }); if (!curve) return bad('figures');
+  const curve = cleanCurve({ kind: 'helix', R: q.R, turn: q.turn * g.way, H: q.H * (g.down ? -1 : 1), ...standOf(g.sec, g.way) }); if (!curve) return bad('figures');
   return done(curve, helixAt(curve, base.start, lineOfMember(base).at(0).x));
 }
 
