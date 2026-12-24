@@ -23,7 +23,7 @@ const q = (v, k, set) => [qShow(v, k, set), qUnit(k, set)].filter(Boolean).join(
 
 export const whoText = (w, t) => { const side = w.side === undefined ? '' : /^(L|R|C|N|F)$/.test(w.side) && ['stringer', 'beam', 'brace'].includes(w.what) ? t('stair.chk.side.' + w.what + '.' + w.side) : String(w.side); return t('stair.chk.who.' + w.what, { n: w.n ?? '', side }); };
 /** 'Post C2', 'Stringer 1 left' for the drawing. */
-export const shortWho = (w, t) => t('stair.chk.short.' + w.what, { n: w.n ?? '', side: w.side === undefined ? '' : ['stringer', 'beam'].includes(w.what) ? t('stair.chk.sideshort.' + w.side) : String(w.side) });
+export const shortWho = (w, t) => t('stair.chk.short.' + w.what, { n: w.n ?? '', side: w.side === undefined ? '' : ['stringer', 'beam', 'brace'].includes(w.what) ? t('stair.chk.sideshort.' + w.side) : String(w.side) });
 export const lsText = (r, t) => t('stair.chk.ls.' + r.id);
 export const placeText = (r, t) => t('stair.chk.pl.' + r.place);
 export const whatText = (r, t) => lsText(r, t) + ', ' + placeText(r, t);

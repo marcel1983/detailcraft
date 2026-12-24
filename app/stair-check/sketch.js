@@ -22,6 +22,12 @@ export function paperSketch(sk, { w, h }) {
   const k = Math.min((w - 30) / Math.max(1, sk.w), (h - 14) / Math.max(1, sk.h)), f = ([x, y]) => [15 + x * k, 8 + y * k], lines = [], texts = [], used = [];
   for (const l of sk.lines) lines.push([...f(l.p), ...f(l.q), l.ratio > 1 ? 0.9 : l.c === 'stringer' || l.c === 'beam' ? 0.5 : 0.3]);
   for (const m of sk.marks) { const [x, y] = f(m.p), up = ['hanger', 'floor-edge'].includes(m.kind) ? 1 : -1; lines.push([x, y, x - 1.6, y + up * 2.6, 0.25], [x, y, x + 1.6, y + up * 2.6, 0.25], [x - 1.6, y + up * 2.6, x + 1.6, y + up * 2.6, 0.25]); }
-  for (const t of sk.texts) { let [x, y] = f(t.p); y += 1; x += 1; while (used.some(([a, b, l]) => Math.abs(b - y) < 2.6 && a < x + t.s.length * 1.3 && x < a + l)) y += 2.6; used.push([x, y, t.s.length * 1.3]); texts.push([x, y, t.s + (t.r === null ? '' : ' ' + (Number.isFinite(t.r) ? t.r.toFixed(2) : '>99'))]); }
+  // a name goes beside its member, or to the nearest free place over, under or to the right of it
+  const WIDE = 1.3, LINE = 2.7, free = (x, y, l) => !used.some(([a, b, m]) => Math.abs(b - y) < LINE - 0.05 && a < x + l && x < a + m);
+  for (const t of sk.texts) {
+    const s = t.s + (t.r === null ? '' : ' ' + (Number.isFinite(t.r) ? t.r.toFixed(2) : '>99')), l = s.length * WIDE + 1, [x0, y0] = f(t.p).map((v) => v + 1); let at = null;
+    for (let n = 0; n < 12 && !at; n++) for (const [i, j] of [[0, n], [0, -n], [n * 3, 0], [n * 3, 1], [n * 3, -1]]) { const x = x0 + i, y = Math.max(1, y0 + j * LINE); if (!at && free(x, y, l)) at = [x, y]; }
+    const [x, y] = at || [x0, y0]; used.push([x, y, l]); texts.push([x, y, s]);
+  }
   return { height: h, lines, texts };
 }
