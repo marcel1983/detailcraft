@@ -28,6 +28,7 @@ import { cleanPicture } from './picture.js';
 import { cleanBackground, packedText, MAX_BACKGROUNDS } from './ref-rec.js';
 import { namedFiles } from './ref-state.js';
 import { cleanRefModel, MAX_REFMODELS } from './rmod-rec.js';
+import { cleanCloud, MAX_CLOUDS } from './pc-rec.js';
 import { cleanTopic, MAX_TOPICS } from './bcf-rec.js';
 import { PROD_KEYS, PROD_LISTS } from './prod-rec.js';
 import { cleanVersion, MAX_VERSIONS } from './ver-rec.js';
@@ -36,11 +37,11 @@ import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 8;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js)
+export const SCHEMA = 9;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the point clouds (pc-rec.js)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
-const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, ...SHEET_KEYS];
+const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, ...SHEET_KEYS];
 const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {} });
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
@@ -52,9 +53,9 @@ function applyTo(s, ops) {
 }
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
-const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
+const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', ...SHEETS },
+  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', ...SHEETS },
   personal: ['seq', 'copyOf'],
   depth: 2,
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)

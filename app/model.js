@@ -70,6 +70,7 @@
  *           in model.pictureSrcs by hash (outside the undo snapshots, as the IDS text) and written into the file as src by toJSON()
  *   backgrounds: [{ id 'u<n>', name, kind, mark, hash, plane, … }]   (ref-rec.js) drawings somebody else made, laid under the model; optional, file version 10. A file kept in
  *           the model is once in model.refFiles by hash (outside the undo snapshots) and in the file as refFiles: [text] by toJSON()
+ *   pointClouds: [{ id 'pc-<n>', name, kind, mark, count, most, k, up, b, p, q, show, … }]   (pc-rec.js) laser scans beside the steel: only what they are and where they lie, never their points
  *   refModels: [{ id 'rm-<n>', name, kind, mark, hash, k, up, b, p, q, … }]   (rmod-rec.js) other trades' 3D models beside the steel; clashRules: [{ id, kind, a, b, gap }] (clash-rules.js);
  *           clashBook: [{ id, rule, a, b, state, … }] (clash-book.js); each optional, file version 11. A model's file is in refFiles like a background's
  *   prodStages, prodLog, lots, bundles, loads: what was done of each piece, the shop's lots and the truck loads (prod-rec.js); optional, file version 12
@@ -140,8 +141,9 @@ import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a p
 import { cleanCamber, cleanStuds, CAMBER_MAX } from './studs.js';   // a beam's camber and its shear studs
 
 import { readBackgrounds, namedFiles } from './ref-state.js';   // drawings laid under the model
+import { readClouds } from './pc-state.js';
 import { readRefModels } from './rmod-state.js';   // other trades' 3D models beside the steel
-import { cleanRules as cleanClashRules } from './clash-rules.js';
+import { cleanRules as cleanClashRules, isCloud } from './clash-rules.js';
 import { cleanBook } from './clash-book.js';
 import { PROD_KEYS, readProduction, usesProduction } from './prod-rec.js';   // the production: stages, lots, truck loads
 import { readRefFiles, fileHash } from './ref-rec.js';
@@ -161,7 +163,8 @@ export const VERSION_OWN = 9;          // written only when the model has a conn
 export const VERSION_LARGE = 10;       // written only when the model has something of these: a further grid, a grid that does not stand on every level, a named work plane, or a note held on one (grids.js usesGrids); mark rules, a kept mark as only they give it, or a member with a finish (mark-rules.js usesRules); a drawing under the model as a background (ref-rec.js). An older build would lose them. It says it cannot read the file
 export const VERSION_TRADES = 11;      // written only when the model has another trade's 3D model beside it (rmod-rec.js), clash rules of its own (clash-rules.js), clashes that were reviewed (clash-book.js), an issue exchanged with others (bcf-rec.js) or a generator's form (gen-kinds.js): an older build would lose them. It says it cannot read the file
 export const VERSION_JOB = 12;         // written only when the model has something of its production: stages, what was marked done, lots, bundles or truck loads (prod-rec.js), or versions kept with a name (ver-rec.js): an older build would lose them. It says it cannot read the file
-export const VERSION_LAST = VERSION_JOB;   // the newest this build reads
+export const VERSION_CLOUDS = 13;      // written only when the model has a point cloud beside it, or a clash rule about one (pc-rec.js): an older build would lose them. It says it cannot read the file
+export const VERSION_LAST = VERSION_CLOUDS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -185,7 +188,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -432,11 +435,12 @@ export class Model {
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
     if (usesOwn(this.state)) out.version = VERSION_OWN;
-    if (!refs) for (const k of ['backgrounds', 'refModels', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_KEYS]) delete out[k];
+    if (!refs) for (const k of ['backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_KEYS]) delete out[k];
     if (out.backgrounds?.length || out.refModels?.length || out.topics?.length || out.versions?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
     if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;
     if (out.refModels?.length || out.clashRules?.length || out.clashBook?.length || out.topics?.length || this.state.gens?.length) out.version = VERSION_TRADES;
     if (usesProduction(out) || out.versions?.length) out.version = VERSION_JOB;   // the highest last
+    if (out.pointClouds?.length || out.clashRules?.some((r) => isCloud(r.a) || isCloud(r.b))) out.version = VERSION_CLOUDS;
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1688,6 +1692,7 @@ export function readModel(text) {
   if (others.list.length) s.refModels = others.list;
   if (others.dropped) warnings.push(t('rm.warn.dropped', { n: others.dropped }));
   if (others.lost) warnings.push(t('rm.warn.lost', { n: others.lost }));
+  { const c = readClouds(j); if (c.list.length) s.pointClouds = c.list; if (c.dropped) warnings.push(t('pc.warn.dropped', { n: c.dropped })); }
   if (j.clashRules) { const r = cleanClashRules(j.clashRules); if (r.list.length) s.clashRules = r.list; if (r.dropped) warnings.push(t('clash.warn.rules', { n: r.dropped })); }
   if (j.clashBook) { const b = cleanBook(j.clashBook); if (b.list.length) s.clashBook = b.list; if (b.dropped) warnings.push(t('clash.warn.book', { n: b.dropped })); }
   readProduction(j, s, warnings);

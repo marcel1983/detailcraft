@@ -37,7 +37,7 @@ const letter = (i) => (i < 26 ? '' : String.fromCharCode(64 + Math.floor(i / 26)
 export function startingGrid(s, own = () => false) {
   const is = (l, labels, at) => l.length === at.length && l.every((g, i) => g.label === labels[i] && g.at === at[i] && g.depth === undefined);
   const some = (v) => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.values(v).some(some) : false);
-  return is(s.grids.x, ['1', '2', '3'], [0, 6000, 12000]) && is(s.grids.y, ['A', 'B'], [0, 6000]) && !s.gridLevels && s.members.every(own) && !['footings', 'stairs', 'plant', 'moreGrids', 'workPlanes', 'annots', 'userViews', 'backgrounds', 'refModels', 'issues', 'rc'].some((k) => some(s[k]));
+  return is(s.grids.x, ['1', '2', '3'], [0, 6000, 12000]) && is(s.grids.y, ['A', 'B'], [0, 6000]) && !s.gridLevels && s.members.every(own) && !['footings', 'stairs', 'plant', 'moreGrids', 'workPlanes', 'annots', 'userViews', 'backgrounds', 'refModels', 'pointClouds', 'issues', 'rc'].some((k) => some(s[k]));
 }
 export function makeGrid(tx, rec, lines, { free = false } = {}) {
   const [ox, oy] = rec.origin, q = Math.round(rec.angle / 90) % 4;
