@@ -19,7 +19,7 @@ export const PANELS = Object.freeze(['plate', 'mesh', 'glass']);
 export const EDGE = /^((S\d{1,2})?[fl]\d{1,2}|T\d{1,2})(L|R|left|right|inner|outer|near|far|side)$|^o\d{1,2}[NFLR]$|^e\d{1,3}$/;
 const LISTS = { L: KINDS, R: KINDS, hole: ['none', 'guard'], infill: INFILLS, turn: TURNS, kink: ['miter', 'bent', 'elbow'], hand: ['none', 'front'], ends: ['return', 'cap'], fix: ['top', 'face', 'plate'], slab: ['base', 'sleeve'], vent: ['none', 'tell', 'draw'] };
 const NUMS = { h: [0, 1600], midN: [0, 12], foot: [0, 300], gap: [0, 600], every: [300, 3000], inset: [-1, 400], r: [20, 500], handH: [0, 1200], handGap: [0, 200], wall: [0, 500], lap: [40, 600], embed: [50, 600], toe: [0, 400], toeT: [3, 20], piece: [1200, 12000], ventD: [6, 25] };
-const NAMES = ['top', 'mid', 'bar', 'post', 'handSec', 'sleeve'];
+const NAMES = ['top', 'mid', 'bar', 'post', 'handSec', 'sleeve', 'mat'];
 const GROUPS = { plate: { t: [5, 30], w: [40, 300], h: [80, 500], d: [8, 30] }, base: { t: [5, 40], b: [60, 400], d: [6, 30] }, panel: { t: [1, 30], gap: [5, 80], wire: [2, 10], pitch: [10, 150] }, cable: { d: [2, 12], pitch: [30, 300], kn: [0, 20] } };
 /** What one stretch may have otherwise. */
 export const AT = Object.freeze(['infill', 'midN', 'bar', 'gap', 'every', 'fix', 'slab', 'toe']);
@@ -27,7 +27,7 @@ export const AT = Object.freeze(['infill', 'midN', 'bar', 'gap', 'every', 'fix',
 export function railDefaults(rule = 'us-ibc-2021') {
   const osha = rule === 'us-osha-1910';
   return {
-    L: 'guard', R: 'guard', hole: 'none', h: 0, infill: osha ? 'rails' : 'bars', top: 'Pipe1-1/2STD', mid: 'Pipe1-1/4STD', midN: 0, foot: 90, bar: 'PL12x12', gap: 0, post: 'Pipe1-1/2STD', every: 1200, inset: -1,
+    L: 'guard', R: 'guard', hole: 'none', h: 0, infill: osha ? 'rails' : 'bars', top: 'Pipe1-1/2STD', mid: 'Pipe1-1/4STD', midN: 0, foot: 90, bar: 'PL12x12', gap: 0, post: 'Pipe1-1/2STD', mat: 'A53 Gr B', every: 1200, inset: -1,
     turn: 'post', kink: 'miter', r: 100, hand: 'front', handSec: 'Pipe1-1/4STD', handH: 0, handGap: osha ? 60 : 50, wall: 13, ends: 'return', fix: 'top', lap: 150, plate: { t: 10, w: 140, h: 120, d: 12 }, slab: 'base', base: { t: 10, b: 120, d: 12 }, embed: 150, sleeve: '',
     panel: { t: 3, gap: 20, wire: 5, pitch: 50 }, cable: { d: 5, pitch: 75, kn: 1 }, toe: 0, toeT: 6, piece: 6000, vent: 'none', ventD: 12,
   };

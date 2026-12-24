@@ -37,7 +37,7 @@ export function openPart(p, st) {
   const byV = Math.abs(seen(p.frame.v)[0] * N[0] + seen(p.frame.v)[1] * N[1]) >= Math.abs(seen(p.frame.u)[0] * N[0] + seen(p.frame.u)[1] * N[1]), hw = (byV ? p.profile.depth : p.profile.width) / 2, uv = (k) => (byV ? [0, k * hw] : [k * hw, 0]);
   const side = (k) => { const [u, v] = uv(k), a = endX(p, 'start', u, v), b = endX(p, 'end', u, v), n = p.curve ? Math.max(8, Math.ceil(p.length / 25)) : 1; return Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n); };
   const edge = (k) => side(k).map((x) => {   // off its middle line square to it, in the opened-out view: at a corner the two sides are as long as the middle
-    const c = at(pt(x, 0, 0)), qh = st.at(Math.max(0, Math.min(st.len, c[0]))).head, d = p.curve ? dirAt(p, x) : p.frame.x, s0 = d[0] * qh[0] + d[1] * qh[1], l = Math.hypot(s0, d[2]) || 1; if (!p.curve) { const [u, v] = uv(k), w = at(pt(x, u, v)); return w; } return [c[0] - k * hw * d[2] / l, c[1] + k * hw * s0 / l];
+    const c = at(pt(x, 0, 0)), qh = st.at(Math.max(0, Math.min(st.len, c[0]))).head, d = p.curve ? dirAt(p, x).x : p.frame.x, s0 = d[0] * qh[0] + d[1] * qh[1], l = Math.hypot(s0, d[2]) || 1; if (!p.curve) { const [u, v] = uv(k), w = at(pt(x, u, v)); return w; } return [c[0] - k * hw * d[2] / l, c[1] + k * hw * s0 / l];
   });
   return [[...edge(1), ...edge(-1).reverse()]];
 }
@@ -46,7 +46,7 @@ export function openPart(p, st) {
 function templates(all, marks) {
   const out = [];
   for (const p of all) for (const end of ['start', 'end']) if (p.endCuts?.[end]?.saddle && p.profile.kind === 'CHS') {
-    const rows = unroll(p, end, 24), key = p.profileName + '|' + rows.map((r) => Math.round(r.back * 2)).join(), had = out.find((q) => q.key === key), who = `${marks.partMark.get(p.id)} ${t('sheet.rail.' + end)}`;
+    const rows = unroll(p, end, 48), key = p.profileName + '|' + rows.map((r) => Math.round(r.back * 2)).join(), had = out.find((q) => q.key === key), who = `${marks.partMark.get(p.id)} ${t('sheet.rail.' + end)}`;
     if (had) { if (!had.who.includes(who)) had.who.push(who); had.n++; } else out.push({ key, rows, who: [who], n: 1, d: p.profile.depth, on: p.endCuts[end].saddle.cut?.d ?? 2 * p.endCuts[end].saddle.R });
   }
   return out;
@@ -69,36 +69,40 @@ export function railSheet(kit, { state, built, marks }, row) {
   // where the walking surface or the nosing line is
   const from = Math.max(0, x0), to = Math.min(st.len, x1), ground = st.cut(from, Math.max(from + 1, to)).map((v) => [X(along(st, v.p)), Y(v.p[2])]); if (ground.length > 1 && ground.every((q) => q[1] > 28)) { S.P(ground, { w: 0.13, dash: [4, 1, 0.6, 1] }); }
   // marks
-  const mk = (p) => marks.partMark.get(p.id), said = new Set();
+  const mid = { d: 40 }, mk = (p) => marks.partMark.get(p.id), said = new Set();
   for (const [p, l] of loops) { const c = l[0], cx = c.reduce((s, q) => s + q[0], 0) / c.length, cy = c.reduce((s, q) => s + q[1], 0) / c.length; if (is(p, 'bar') || is(p, 'cable') || is(p, 'cap') || is(p, 'splice')) { const k = mk(p); if (said.has(k)) continue; said.add(k); }
-    if (is(p, 'post')) S.T(mk(p), X(cx) + (p.profile.width / 2) / n + 0.8, Y(z0 + 0) < 0 ? 0 : Y(Math.min(...c.map((q) => q[1]))) + 4, 2, { rot: Math.PI / 2 });
-    else if (is(p, 'splice') || is(p, 'cap') || is(p, 'arm')) S.T(mk(p), X(cx) + 1.5, Y(cy) + (is(p, 'arm') ? -4 : 4), 1.8); else if (is(p, 'bar')) S.T(mk(p), X(cx) + 0.8, Y(cy), 2, { rot: Math.PI / 2 });
-    else { const u = p.curve ? p.length * 0.3 : p.length / 2, w = p.curve ? rolledPoint(p, u, 0, 0) : toWorld(p.frame, u, 0, 0, 0), q = p.outline ? [cx, cy] : [along(st, w), w[2]]; S.T(mk(p), X(q[0]), Y(q[1]) + (p.outline ? -1 : (p.profile.depth / 2) / n + 1), 2.2, { align: 'center', bold: true }); } }
+    if (is(p, 'post')) { const low = Y(Math.min(...c.map((q) => q[1]))); S.T(mk(p), X(cx) + (p.profile.width / 2) / n + 2.9, low + 6 + mid.d / n, 2, { rot: Math.PI / 2 }); }
+    else if (is(p, 'splice') || is(p, 'cap') || is(p, 'arm')) S.T(mk(p), X(cx) + 1.5, Y(cy) + (is(p, 'arm') ? -4 : 4), 1.8); else if (is(p, 'bar')) S.T(mk(p), X(cx) + 2.9, Y(cy), 2, { rot: Math.PI / 2 });
+    else { const u = p.curve ? p.length * 0.3 : p.length / 2, w = p.curve ? rolledPoint(p, u, 0, 0) : toWorld(p.frame, u, 0, 0, 0), q = p.outline ? [cx, cy] : [along(st, w), w[2]]; const up = !p.outline && Math.abs((p.curve ? dirAt(p, u).x : p.frame.x)[2]) > 0.9; if (up) S.T(mk(p), X(q[0]) + (p.profile.depth / 2) / n + 3, Y(q[1]), 2.2, { rot: Math.PI / 2, align: 'center', bold: true }); else S.T(mk(p), X(q[0]), Y(q[1]) + (p.outline ? -1 : (p.profile.depth / 2) / n + 1), 2.2, { align: 'center', bold: true }); } }
   // posts from the end
-  const posts = loops.filter(([p]) => is(p, 'post')).map(([p]) => along(st, toWorld(p.frame, p.length / 2, 0, 0, 0))).sort((a, b) => a - b), rnd = (v) => Math.round(v * 2) / 2, bottom = Y(z0) - 9;
-  const vals = [x0, ...(hand ? run.holds.filter((v) => v > x0 && v < x1) : posts), x1].map(rnd).filter((v, i, l) => !i || v - l[i - 1] > 4); S.chainH(vals, X, bottom, Y(z0) - 1, 7, 'open');
+  const own = loops.filter(([p]) => !is(p, 'splice')).flatMap(([, l]) => l.flat()).map((q) => q[0]), xa = Math.min(...own), xb = Math.max(...own);   // from end to end of the rails, without what sticks out to be slid into the next piece
+  const posts = loops.filter(([p]) => is(p, 'post')).map(([p]) => along(st, toWorld(p.frame, p.length / 2, 0, 0, 0))).sort((a, b) => a - b), rnd = (v) => Math.round(v * 2) / 2, bottom = Y(z0) - 12;
+  if (!hand) loops.filter(([p]) => is(p, 'post')).map(([p, l]) => [along(st, toWorld(p.frame, p.length / 2, 0, 0, 0)), Math.min(...l[0].map((q) => q[1]))]).sort((a, b) => a[0] - b[0]).forEach(([v, z], i) => S.T(String(i + 1), X(v) - 1.6, Y(z) - 3.4, 2.4, { align: 'center', bold: true }));   // the posts' numbers, for the notes
+  const vals = [xa, ...(hand ? run.holds.filter((v) => v > xa && v < xb) : posts), xb].map(rnd).filter((v, i, l) => !i || v - l[i - 1] > 4); S.chainH(vals, X, bottom + 3, Y(z0) - 1, -7, 'open');
   // heights: at the first post, plumb, from the nosing line or the walking surface to the top of the rail
   const S1 = (hand ? vals[1] : posts.find((v) => v > 1 && v < st.len - 1)) ?? (x0 + x1) / 2, zs = st.at(Math.max(0, Math.min(st.len, S1))).p[2]; S.dimV(Y(zs), Y(zs + run.h), X(x0) - 9, X(S1), Math.round(run.h), 'open', 1);
   S.toView(null);
   // ---- what is to be known ----
   const slopes = [...new Set(st.V.slice(1).map((v, i) => [st.V[i], v]).filter(([a, b]) => b.S - a.S > 5 && b.S > x0 && a.S < x1).map(([a, b]) => r1(Math.atan2(b.p[2] - a.p[2], b.S - a.S) * 180 / Math.PI)))].filter((v) => v), bays = [];
-  if (!hand) for (let i = 0; i + 1 < posts.length; i++) { const bars = run.bars.filter((b) => b.S > posts[i] && b.S < posts[i + 1]).map((b) => b.S - posts[i]); if (bars.length) { const say = steps(bars.map((v) => Math.round(v * 10) / 10)), had = bays.find((b) => b.say === say); if (had) had.at.push(i + 1); else bays.push({ say, at: [i + 1] }); } }
-  const bent = all.filter((p) => p.curve), field = built.welds.filter((w) => w.between.some((q) => marks.asmOf.get(q) === p0.id) && w.between.some((q) => marks.asmOf.get(q) !== p0.id)).length;
-  const notes = [t('sheet.rail.how'), ...(slopes.length ? [t('sheet.rail.slope', { a: slopes.map(deg).join(', ') })] : []), ...bays.map((b) => t('sheet.rail.bars', { at: b.at.map((i) => i + '–' + (i + 1)).join(', '), list: b.say })),
-    ...(bent.length ? [t('sheet.rail.bent', { list: [...new Set(bent.map((p) => mk(p) + ': ' + bendsOf(p)))].join('; ') })] : []), ...(all.some((p) => is(p, 'splice')) ? [t('sheet.rail.splice')] : []), ...(field ? [t('sheet.rail.field')] : []),
+  if (!hand) for (let i = -1; i < posts.length; i++) { const a = i < 0 ? xa : posts[i], e = i + 1 < posts.length ? posts[i + 1] : xb, bars = run.bars.filter((b) => b.S > a && b.S < e).map((b) => b.S - a); if (bars.length) { if (i < 0 || i + 1 === posts.length) { bays.push({ say: steps(bars.map((v) => r1(v))), edge: i < 0 ? 'start' : 'end', at: i < 0 ? 1 : posts.length }); continue; } const say = steps(bars.map((v) => Math.round(v * 10) / 10)), had = bays.find((b) => b.say === say && !b.edge); if (had) had.at.push(i + 1); else bays.push({ say, at: [i + 1] }); } }
+  const bent = all.filter((p) => p.curve && !p.bought), alone = rec.gen === 3, field = built.welds.filter((w) => w.between.some((q) => marks.asmOf.get(q) === p0.id) && w.between.some((q) => marks.asmOf.get(q) !== p0.id)).length;
+  const notes = [t(hand ? 'sheet.rail.how.hand' : 'sheet.rail.how'), ...(slopes.length ? [t('sheet.rail.slope', { a: slopes.map(deg).join(', ') })] : []), ...bays.map((b) => b.edge ? t('sheet.rail.bars.' + b.edge, { at: b.at, list: b.say }) : t('sheet.rail.bars', { at: b.at.map((i) => i + '–' + (i + 1)).join(', '), list: b.say })),
+    ...(bent.length ? [t('sheet.rail.bent', { list: [...new Set(bent.map((p) => mk(p) + ': ' + bendsOf(p)))].join('; ') })] : []), ...(all.some((p) => is(p, 'splice')) ? [t('sheet.rail.splice')] : []), ...(field ? [t(hand ? 'sheet.rail.field.hand' : alone ? 'sheet.rail.field.steel' : 'sheet.rail.field')] : []),
     ...(all.some((p) => p.bought) ? [t('sheet.rail.bought', { list: [...new Set(all.filter((p) => p.bought).map((p) => p.profileName))].join(', ') })] : []), ...(rec.rail.vent === 'tell' ? [t('sheet.rail.vent', { d: sizeText(rec.rail.ventD) })] : rec.rail.vent === 'draw' ? [t('sheet.rail.vent-drawn')] : []), ...(marks.assemblies.some((a) => a !== row && a.ids.some((q) => q.startsWith(p0.stair + '.r'))) ? [t('sheet.rail.hand-of')] : [])];
   const nx = Math.max(list.left, W * 0.56), i0 = S.items.length; let y = list.y - 8; S.T(t('sheet.notes'), nx, y, 2.6, { bold: true }); y -= 4.6;
   for (const q of notes) { for (const l of wrap(q, Math.floor((W - 16 - nx) / 1.35))) { S.T(l, nx, y, 2.1); y -= 3.6; } y -= 1; }
   S.says('notes', notes, i0);
   // ---- the tubes' templates, in true size where they fit ----
   if (T.length) {
-    const top = bottom - 22, low = 24, wide = (list.y - 8 - y > 0 && y < top + 4 ? nx - 8 : W - 16) - 22, shown = []; let x = 22; const one = (q) => ({ L: Math.PI * q.d, h: Math.max(...q.rows.map((r) => r.back)) }), tall = Math.max(...T.map((q) => one(q).h)); let k = 1; while ((tall / k > top - low - 14 || Math.min(...T.map((q) => one(q).L)) / k > wide) && k < 10) k = k === 1 ? 2 : k === 2 ? 5 : 10;
-    for (const q of T) { const { L } = one(q); if (x + L / k > 22 + wide) continue; shown.push([q, x]); x += L / k + 14; }
+    const top = bottom - 16, one = (q) => ({ L: Math.PI * q.d, h: Math.max(...q.rows.map((r) => r.back)) }), tall = Math.max(...T.map((q) => one(q).h)), free = (list.y - 8 - y > 0 && y < top + 4 ? nx - 8 : W - 16) - 22, blockX = kit.TB.w ? W - 10 - kit.TB.w - 6 : W - 16;
+    /** As large as they go in a room, and which of them: beside the title block, or over it. */
+    const lay = (wide, low) => { const least = Math.min(...T.map((q) => one(q).L)); let k = 1; while ((tall / k > top - low - 24 || least / k > wide) && k < 10) k = k === 1 ? 2 : k === 2 ? 5 : 10; const shown = [], rows = Math.max(1, Math.floor((top - 5 - low) / (tall / k + 19))); let x = 22, row = 0; for (const q of T) { const w = Math.max(one(q).L / k, 40) + 14; if (one(q).L / k > wide) continue; if (x + one(q).L / k > 22 + wide) { if (row + 1 >= rows) continue; row++; x = 22; } shown.push([q, x, row]); x += w; } return { k, shown }; };
+    const beside = lay(Math.min(free, blockX - 22), 18), over = lay(free, kit.TB.h + 16), { k, shown } = kit.TB.w && (beside.k < over.k || (beside.k === over.k && beside.shown.length >= over.shown.length)) ? beside : over;
     const i1 = S.items.length; S.T(t('sheet.rail.templates', { s: ratio(k) }), 22, top, 2.8, { bold: true }); S.toView('template');
-    for (const [q, at] of shown) {
-      const { L, h } = one(q), y0 = top - 10 - tall / k, P = q.rows.map((r) => [at + r.arc / k, y0 + (tall - r.back) / k]); S.P([[at, y0 - 4], ...P, [at + L / k, y0 - 4]], LINE); S.P([[at, y0 - 4], [at + L / k, y0 - 4]], HID); for (let i = 0; i <= 4; i++) S.P([[at + L * i / 4 / k, y0 - 4], [at + L * i / 4 / k, y0 - 5.5]], THIN);
+    for (const [q, at, row] of shown) {
+      const { L, h } = one(q), up = top - row * (tall / k + 19), y0 = up - 10 - tall / k, P = q.rows.map((r) => [at + r.arc / k, y0 + (tall - r.back) / k]); S.P([[at, y0 - 4], ...P, [at + L / k, y0 - 4]], LINE); S.P([[at, y0 - 4], [at + L / k, y0 - 4]], HID); for (let i = 0; i <= 4; i++) S.P([[at + L * i / 4 / k, y0 - 4], [at + L * i / 4 / k, y0 - 5.5]], THIN);
       ['sheet.rail.t.top', 'sheet.rail.t.side', 'sheet.rail.t.under', 'sheet.rail.t.side', 'sheet.rail.t.top'].forEach((w, i) => S.T(t(w), at + L * i / 4 / k, y0 - 8.2, 1.7, { align: 'center' }));
-      S.T(t('sheet.rail.t.of', { list: q.who.slice(0, 4).join(', ') + (q.who.length > 4 ? ' …' : '') }), at, top - 5, 2); S.T(t('sheet.rail.t.size', { d: sizeText(r1(q.d)), on: sizeText(r1(q.on)), l: lenText(r1(L)), h: lenText(r1(h)) }), at, y0 - 11.6, 1.9);
+      S.T(t('sheet.rail.t.of', { list: q.who.slice(0, 4).join(', ') + (q.who.length > 4 ? ' …' : '') }), at, up - 5, 2); S.T(t('sheet.rail.t.size', { d: sizeText(r1(q.d)), on: sizeText(r1(q.on)), l: lenText(r1(L)), h: lenText(r1(h)) }), at, y0 - 11.6, 1.9);
     }
     S.toView(null); if (shown.length < T.length) S.T(t('sheet.rail.templates.more', { n: T.length - shown.length }), 22, 19, 2.1); S.says('templates', T.map((q) => q.key), i1);
   }

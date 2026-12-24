@@ -20,6 +20,7 @@ const SPLICE = 150, r2 = (v) => Math.round(v * 100) / 100;
 export const freshRailing = () => ({ runs: [], groups: [], hands: [], clips: 0, vents: 0, cable: null });
 
 export function makeRailing(kit, G, legs, ru, o = {}) {
+  const tubes = legs[0]?.opt.mat || kit.rec.tubeMaterial; const plain = kit.rec.material; kit = { ...kit, mat: (p) => (p && (p.kind === 'RHS' || p.kind === 'CHS') && !/^ROD/i.test(p.name) ? tubes : plain) };
   const T = tools(kit), out = (G.railing ||= freshRailing()), count = new Map();
   const key = (leg, what) => { const k = 'r' + leg.key + what, n = (count.get(k) || 0) + 1; count.set(k, n); return k + n; }, group = () => 'rail-' + (out.groups.length + 1);
   const mount = (l) => (l.solid ? 'slab' + l.opt.slab : l.opt.fix), solid = legs.filter((l) => l.opt.kind !== 'none');
@@ -139,7 +140,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
         if (PANELS.includes(bay.infill)) panel(bay, a, b, O);
         if (bay.infill === 'cable') for (let z = Math.max(Math.min(R.foot, O.cable.pitch), over > -1e8 ? over + 20 : 0) - lift0, top0 = h - top.d - 20; z < top0 + 1e-6; z += O.cable.pitch) {
           const g = of(bay.a + 1), leg = st.legAt(bay.a + 1).leg, zl = (S) => st.at(S).p[2], ext = over > -1e8 && bay.b - bay.a > 60 ? [zl(bay.b - 1) - (zl(bay.b - 1) - zl(bay.b - 2)) * (bay.b - 1 - bay.a) - zl(bay.a), zl(bay.a + 1) + (zl(bay.a + 2) - zl(bay.a + 1)) * (bay.b - bay.a - 1) - zl(bay.b)] : [0, 0], zAt = ext.map((e) => (e > 0.5 && e < 80 ? Math.max(z, over + 20 - lift0 + e) : z)),   // a stringer runs on past the kink, over the level
-            A = add(st.at(bay.a).p, [0, 0, zAt[0]]), B = add(st.at(bay.b).p, [0, 0, zAt[1]]), k = kit.add({ key: key(leg, 'cable'), type: 'stringer', markAs: 'hr', group: g.name, role: ROLE.cable, profileName: 'ROD ' + Math.max(5, O.cable.d), material: R.cable.mat || kit.rec.material, start: A, end: B, attachTo: g.main, bought: true, label: 'Cable ' + O.cable.d });   // i18n-ignore
+            A = add(st.at(bay.a).p, [0, 0, zAt[0]]), B = add(st.at(bay.b).p, [0, 0, zAt[1]]), k = kit.add({ key: key(leg, 'cable'), type: 'stringer', markAs: 'hr', group: g.name, role: ROLE.cable, profileName: 'ROD ' + Math.max(5, O.cable.d), material: '–', start: A, end: B, attachTo: g.main, bought: true, label: 'Cable ' + O.cable.d });   // i18n-ignore
           if (k) { cables.push([[bay.a, A[2]], [bay.b, B[2]], O.cable.d]); (out.cable ||= { n: 0, kn: O.cable.kn, m: 0 }).m += len(sub(B, A)) / 1000; if (i === 0) out.cable.n = Math.max(out.cable.n, cables.length); for (const [j, P] of [a, b].entries()) hole(P, zAt[j] + st.at(P.S).p[2], O.cable.d + 2 + Math.abs(B[2] - A[2]) / len(sub(B, A)) * post.d); }
         }
       });

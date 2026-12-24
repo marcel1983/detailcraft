@@ -2730,7 +2730,7 @@ export const KIT = Object.freeze({
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 
-const FORM_KIT = { sheetBuilder, frameOfSheet, SHEET, ratio, pickScale };
+const FORM_KIT = { sheetBuilder, frameOfSheet, SHEET, TB, ratio, pickScale };
 function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom = null, plain = null) {
   const ref = modelRef(state), ctx = { state, built, marks, recs: recordsOf(state, marks), kit: KIT, noRoom, plain };
   const raw = [];

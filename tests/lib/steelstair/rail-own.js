@@ -6,7 +6,7 @@
  *   build3(rec, { profileOf }) → { rec, gen: 3, parts, welds, bolts, problems, railing, feet: [{ key, p, size, length }] (posts to be welded to steel that is not the railing's own), stats }
  *   outline3(rec)            → { lines, box }        sections3(rec)
  *
- *   rec = { gen: 3, rule, x, y, z, dir, material, tubeMaterial, pts: [[a, b, z] …] (in its own axes: the edge one can fall from, or the middle of the beams; z = the walking surface), side ('L' | 'R': where one can
+ *   rec = { gen: 3, rule, x, y, z, dir, material (of the plates and bars), pts: [[a, b, z] …] (in its own axes: the edge one can fall from, or the middle of the beams; z = the walking surface), side ('L' | 'R': where one can
  *     fall, going along the points), stand ('slab' | 'steel'), under (from the walking surface down to what the posts stand on: a grating on beams), on: [ids of the model's members it stands on], phase, rail }
  *   A line that ends where it begins goes round as one railing. A stretch between two points of different height climbs evenly.
  */
@@ -19,14 +19,14 @@ import { makeKit } from './stair-kit.js';
 
 const text = (v, d) => (typeof v === 'string' && v.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 40)) || d, fin = (v, lo, hi) => { const n = typeof v === 'number' || (typeof v === 'string' && v !== '') ? Number(v) : NaN; return Number.isFinite(n) && n >= lo && n <= hi ? n + 0 : null; };
 export function defaults3(rule = DEFAULT_RULE) {
-  return { gen: 3, rule, x: 0, y: 0, z: 0, dir: 0, material: 'A36', tubeMaterial: 'A53 Gr B', pts: [[0, 0, 0], [6000, 0, 0]], side: 'L', stand: 'slab', under: 0, rail: { ...railDefaults(rule), hand: 'none' } };
+  return { gen: 3, rule, x: 0, y: 0, z: 0, dir: 0, material: 'A36', pts: [[0, 0, 0], [6000, 0, 0]], side: 'L', stand: 'slab', under: 0, rail: { ...railDefaults(rule), hand: 'none' } };
 }
 export function clean3(rec) {
   if (!rec || typeof rec !== 'object') return { ok: false, error: 'stair' };
   const rule = typeof rec.rule === 'string' && Object.hasOwn(RULES, rec.rule) ? rec.rule : DEFAULT_RULE, d = defaults3(rule), out = { gen: 3, rule };
   for (const k of ['x', 'y', 'z']) { const n = fin(rec[k] ?? 0, -1e7, 1e7); if (n === null) return { ok: false, error: k }; out[k] = n; }
   const dir = fin(rec.dir ?? 0, -1e5, 1e5); if (dir === null) return { ok: false, error: 'dir' }; out.dir = ((dir % 360) + 360) % 360;
-  out.material = text(rec.material, d.material); out.tubeMaterial = text(rec.tubeMaterial, d.tubeMaterial);
+  out.material = text(rec.material, d.material);
   if (!Array.isArray(rec.pts) || rec.pts.length < 2 || rec.pts.length > 60) return { ok: false, error: 'pts' };
   out.pts = [];
   for (const p of rec.pts) { if (!Array.isArray(p)) return { ok: false, error: 'pts' }; const q = [fin(p[0], -1e6, 1e6), fin(p[1], -1e6, 1e6), fin(p[2] ?? 0, -1e6, 1e6)]; if (q.includes(null)) return { ok: false, error: 'pts' }; const w = out.pts[out.pts.length - 1]; if (w && Math.hypot(q[0] - w[0], q[1] - w[1]) < 50) return { ok: false, error: 'pts' }; out.pts.push(q); }

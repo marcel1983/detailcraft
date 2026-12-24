@@ -140,7 +140,7 @@ export function mountStairDlg(ctx) {
     function railGroup() {
       if (!rec.rail) return [fold('rail-rail', true, tr('stair.rl.g.rail'), el('p', { className: 'dc-note' }, tr('stair.rl.none')), el('div', { className: 'dc-actions' }, btn('stair.rl.add', { rlAdd: '' }, () => { opened.set('rail-rail', true); change({ ...rec, rail: railDefaults(rec.rule) }); })))];
       const G = last?.G, list = G ? stretchesOf(G) : [], hole = !!rec.opening && !rec.opening.shaft;
-      return railFields({ fold, props, field, named, numIn, selectIn, textIn, sectionOptions, profileOf, wrong, bad, btn }, { rail: rec.rail, list, opening: hole, slab: hole && list.some((q) => q.of[0] === 'o' && railAt(rec.rail, q.key, null).kind === 'guard'), steel: true, put: (rail) => change({ ...rec, rail }), drop: btn('stair.rl.drop', { rlDrop: '' }, () => { const { rail: _r, ...r } = rec; for (const k of [...bad.keys()]) if (k.startsWith('rail')) bad.delete(k); change(r); }) });
+      return railFields({ fold, props, field, named, numIn, selectIn, textIn, sectionOptions, materialOptions, profileOf, wrong, bad, btn }, { rail: rec.rail, list, opening: hole, slab: hole && list.some((q) => q.of[0] === 'o' && railAt(rec.rail, q.key, null).kind === 'guard'), steel: true, put: (rail) => change({ ...rec, rail }), drop: btn('stair.rl.drop', { rlDrop: '' }, () => { const { rail: _r, ...r } = rec; for (const k of [...bad.keys()]) if (k.startsWith('rail')) bad.delete(k); change(r); }) });
     }
     function fill() {
       const key = document.activeElement?.dataset?.scField, [shape, ...rest] = STAIR_FORM;

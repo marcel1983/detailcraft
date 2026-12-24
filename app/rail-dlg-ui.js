@@ -59,7 +59,7 @@ export function mountRailDlg(kit) {
         ...field(tr('stair.rl.own.f.stand'), named(selectIn(['slab', 'steel'].map((k) => [k, tr('stair.rl.own.stand.' + k)]), rec.stand, (v) => { const { on: _o, ...r } = rec; change({ ...r, stand: v, ...(v === 'slab' ? { under: 0 } : {}) }); }), 'stand')),
         ...field(tr('stair.rl.own.f.side'), named(selectIn(['L', 'R'].map((k) => [k, tr('stair.rl.own.side.' + k)]), rec.side, (v) => set('side', v)), 'side')),
         ...(steel ? field(tr('stair.rl.own.f.under'), named(numIn(rec.under, (v) => change({ ...rec, z: r1(rec.z + v - rec.under), under: v }), { min: 0, max: 1000 }), 'under')) : []), ...num('x'), ...num('y'), ...num('z'), ...num('dir'),
-        ...field(tr('app.f.material'), named(selectIn(materialOptions(), rec.material, (v) => set('material', v)), 'material')), ...field(tr('stair.sc.f.tubeMaterial'), named(selectIn(materialOptions(), rec.tubeMaterial, (v) => set('tubeMaterial', v)), 'tubeMaterial')),
+        ...field(tr('app.f.material'), named(selectIn(materialOptions(), rec.material, (v) => set('material', v)), 'material')),
         ...field(tr('stair.sc.f.rule'), named(selectIn(Object.values(RULES).map((r) => [r.id, r.name]), rec.rule, (v) => { const was = railDefaults(rec.rule), now = railDefaults(v), rail = { ...rec.rail }; for (const k of ['h', 'gap', 'toe']) if (rail[k] === was[k]) rail[k] = now[k]; change({ ...rec, rule: v, rail }); }), 'rule'))),
       el('div', { className: 'dc-scroll' }, el('table', { className: 'dc-table dc-sc-storeys' }, el('thead', {}, el('tr', {}, ...['no', 'a', 'b', 'z'].map((k) => el('th', {}, tr('stair.rl.own.col.' + k))), el('th', {}))), el('tbody', {}, ...P.map((_, i) => el('tr', { dataset: { rlPt: String(i + 1) } }, el('th', { scope: 'row' }, String(i + 1)), cell(i, 0, 'a'), cell(i, 1, 'b'), cell(i, 2, 'z'), el('td', {}, ...(P.length > 2 ? [el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-label': tr('stair.rl.own.pt.dropn', { n: i + 1 }), onclick: () => drop(i) }, tr('stair.rl.own.pt.drop'))] : []))))))),
       el('div', { className: 'dc-actions' }, ...(P.length < 60 ? [btn('stair.rl.own.pt.add', { rlAddPt: '' }, add)] : []), ...(picked.length ? [btn('stair.rl.own.beams', { rlBeams: '' }, () => { const q = fromBeams(picked, rec.under); if (!q) { print(tr('stair.rl.own.beams.bad')); msgs.prepend(line('is-hard', tr('stair.rl.own.beams.bad'))); return; } const { at: _a, ...rail } = rec.rail; change({ ...rec, ...q, rail }); })] : [])),
@@ -67,7 +67,7 @@ export function mountRailDlg(kit) {
     }
     function fill() {
       const key = document.activeElement?.dataset?.scField, G = last?.G, list = G ? stretchesOf(G) : [];
-      fields.replaceChildren(lineBlock(), ...railFields({ fold, props, field, named, numIn, selectIn, textIn, sectionOptions, profileOf, wrong, bad, btn }, { rail: rec.rail, own: true, list, slab: rec.stand === 'slab', steel: rec.stand === 'steel', put: (rail) => change({ ...rec, rail }) }));
+      fields.replaceChildren(lineBlock(), ...railFields({ fold, props, field, named, numIn, selectIn, textIn, sectionOptions, materialOptions, profileOf, wrong, bad, btn }, { rail: rec.rail, own: true, list, slab: rec.stand === 'slab', steel: rec.stand === 'steel', put: (rail) => change({ ...rec, rail }) }));
       if (key) fields.querySelector(`[data-sc-field="${key}"]`)?.focus();
     }
     const soon = () => { clearTimeout(timer); asking.replaceChildren(); btnOk.disabled = true; timer = setTimeout(look, WAIT); };

@@ -2,7 +2,7 @@
 /**
  * rail-form.js: the fields of a railing (steelstair/rail-rec.js), as a table, for the window of a stair and for that of a railing by itself; the railing of an older stair in it; what a stretch is called. No DOM.
  *
- *   RAIL_FORM = [{ group, fields: [[path, type, { min, max, list, kinds, more, when(rail, w) }]] }]     type: n a number, c one of a list, s a section of the kinds given (`more`: flat bars beside them), t a section typed
+ *   RAIL_FORM = [{ group, fields: [[path, type, { min, max, list, kinds, more, when(rail, w) }]] }]     type: n a number, c one of a list, m a material, s a section of the kinds given (`more`: flat bars beside them), t a section typed
  *     w = { own (a railing by itself), slab, steel (what it can stand on), opening, wall (a stretch has its handrail on the wall) }. A label is stair.rl.f.<path>, a group's stair.rl.g.<group>, a choice's stair.rl.c.<path>.<value>
  *   railFormKeys()          every key of the language file it uses
  *   railOfOlder(x)          → { rail, told: [code] } the railing of a generator's stair (gen: 1) in this form, or null when it has none
@@ -18,7 +18,7 @@ const FLATS = ['PL12x50', 'PL12x65', 'PL16x50', 'PL16x75'];
 export const RAIL_FORM = Object.freeze([
   { group: 'rail', fields: [c('L', KINDS, (r, w) => !w.own), c('R', KINDS, (r, w) => !w.own), c('hole', ['none', 'guard'], (r, w) => w.opening), n('h', 0, 1600, guard), c('infill', INFILLS, guard), s('top', ['CHS', 'RHS'], null, guard), s('mid', ['CHS', 'RHS'], null, is('bars', 'rails')), n('midN', 0, 12, is('rails')), n('foot', 0, 300, is('bars', 'plate', 'mesh', 'glass', 'cable')),
     ['bar', 't', { when: is('bars') }], n('gap', 0, 600, is('bars')), n('panel.t', 1, 30, is('plate', 'glass')), n('panel.wire', 2, 10, is('mesh')), n('panel.pitch', 10, 150, is('mesh')), n('panel.gap', 5, 80, is('plate', 'mesh', 'glass')), n('cable.d', 5, 12, is('cable')), n('cable.pitch', 30, 300, is('cable')), n('cable.kn', 0, 20, is('cable')),
-    s('post', ['CHS', 'RHS'], FLATS, guard), n('every', 300, 3000), c('turn', TURNS), c('kink', ['miter', 'bent', 'elbow']), n('r', 20, 500, round)] },
+    s('post', ['CHS', 'RHS'], FLATS, guard), ['mat', 'm', { when: (r, w) => guard(r, w) || w.wall }], n('every', 300, 3000), c('turn', TURNS), c('kink', ['miter', 'bent', 'elbow']), n('r', 20, 500, round)] },
   { group: 'hand', fields: [c('hand', ['none', 'front'], guard), s('handSec', ['CHS', 'RHS'], null, hand), n('handH', 0, 1200, hand), n('handGap', 0, 200, hand), n('wall', 0, 500, (r, w) => w.wall), c('ends', ['return', 'cap'], hand)] },
   { group: 'fix', fields: [c('fix', ['top', 'face', 'plate'], (r, w) => guard(r, w) && !w.own), n('inset', -1, 400, (r, w) => guard(r, w) && (w.own || r.fix === 'top')), n('lap', 40, 600, (r, w) => guard(r, w) && !w.own && r.fix === 'face'), ...[['t', 5, 30], ['w', 40, 300], ['h', 80, 500], ['d', 8, 30]].map(([k, a, b]) => n('plate.' + k, a, b, (r, w) => guard(r, w) && !w.own && r.fix === 'plate')),
     c('slab', ['base', 'sleeve'], slab), ...[['t', 5, 40], ['b', 60, 400], ['d', 6, 30]].map(([k, a, b]) => n('base.' + k, a, b, (r, w) => slab(r, w) && r.slab === 'base')), n('embed', 50, 600, (r, w) => slab(r, w) && r.slab === 'sleeve'), s('sleeve', ['CHS', 'RHS'], [''], (r, w) => slab(r, w) && r.slab === 'sleeve')] },
@@ -43,7 +43,7 @@ export const wallAsked = (rail, list) => list.some((q) => railAt(rail, q.key, q.
 export function railOfOlder(x, profileOf = () => null) {
   if (!x.gen || !x.rails || x.rails === 'none') return null;
   const d = railDefaults(x.rule), told = ['rails-in'], tube = (k) => ['CHS', 'RHS'].includes(profileOf(k)?.kind), post = String(x.postSection2 || ''), flat = /^PL(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/i.exec(post), rail = { ...d, L: x.rails === 'right' ? 'none' : 'guard', R: x.rails === 'left' ? 'none' : 'guard', h: x.railTop > 300 && x.railTop <= 1600 ? x.railTop : 0, every: Math.max(300, Math.min(3000, x.postSpacing || d.every)), infill: x.infill === 'balusters' ? 'bars' : 'none', hand: 'none', turn: 'post' };
-  if (tube(x.railSection)) { rail.top = x.railSection; const sq = profileOf(x.railSection).kind === 'RHS'; if (sq) rail.mid = x.railSection; if (sq && !flat && !tube(post)) rail.post = x.railSection; if (!sq && !flat && !tube(post)) rail.post = x.railSection; } else told.push('rails-section');
+  if (tube(x.railSection)) { if (!/^pipe/i.test(x.railSection)) rail.mat = 'A500 Gr C';  rail.top = x.railSection; const sq = profileOf(x.railSection).kind === 'RHS'; if (sq) rail.mid = x.railSection; if (sq && !flat && !tube(post)) rail.post = x.railSection; if (!sq && !flat && !tube(post)) rail.post = x.railSection; } else told.push('rails-section');
   if (flat || tube(post)) rail.post = post;
   if (x.infill === 'balusters') { if (profileOf(x.balusterBar)) rail.bar = x.balusterBar; rail.gap = x.balusterGap >= 20 && x.balusterGap <= 600 ? x.balusterGap : 0; }
   return { rail, told };

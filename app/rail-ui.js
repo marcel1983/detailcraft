@@ -14,15 +14,18 @@ import { RAIL_FORM, stretchWord, wallAsked } from './rail-form.js';
 import { at, withAt } from './stair-form.js';
 import { INFILLS, KINDS, railAt } from './steelstair/rail-rec.js';
 
-const F = (p) => 'rail.' + p;
+const F = (p) => 'rail.' + p, PIPE = 'A53 Gr B', TUBE = 'A500 Gr C';
+/** Pipe and structural tube come in steels of their own: the usual one goes with the section, another that was chosen stays. */
+const steelOf = (rail, top) => { const was = /^pipe/i.test(rail.top), now = /^pipe/i.test(top); return was !== now && rail.mat === (was ? PIPE : TUBE) ? (now ? PIPE : TUBE) : rail.mat; };
 export function railFields(kit, w) {
-  const { rail, list, put } = w, { fold, props, field, named, numIn, selectIn, textIn, bad } = kit, has = { own: !!w.own, opening: !!w.opening, slab: !!w.slab, steel: !!w.steel, wall: wallAsked(rail, list) }, fit = (r, v) => (v === 'glass' && r.panel.t < 8 ? withAt(r, 'panel.t', 12) : v === 'plate' && r.panel.t > 8 ? withAt(r, 'panel.t', 3) : r), set = (p, v) => { if (v !== at(rail, p)) put(p === 'infill' ? fit(withAt(rail, p, v), v) : withAt(rail, p, v)); };   // glass is thicker than a plate
+  const { rail, list, put } = w, { fold, props, field, named, numIn, selectIn, textIn, bad } = kit, has = { own: !!w.own, opening: !!w.opening, slab: !!w.slab, steel: !!w.steel, wall: wallAsked(rail, list) }, fit = (r, v) => (v === 'glass' && r.panel.t < 8 ? withAt(r, 'panel.t', 12) : v === 'plate' && r.panel.t > 8 ? withAt(r, 'panel.t', 3) : r), set = (p, v, r = rail) => { if (v !== at(rail, p)) put(p === 'infill' ? fit(withAt(r, p, v), v) : withAt(r, p, v)); };   // glass is thicker than a plate
   const bar = (path, now, take) => { const i = textIn(now, (q) => { const v = q.trim(), p = v && kit.profileOf(v); if (!p || !['PL', 'CHS', 'RHS'].includes(p.kind)) { kit.wrong(path, i, q, tr('stair.rl.bad.bar', { text: q })); return; } bad.delete(path); take(p.name); }, { max: 30 }); return i; };
   function input(p, type, o) {
     const v = at(rail, p);
     if (type === 'n') return numIn(v, (q) => { bad.delete(F(p)); set(p, q); }, { min: o.min, max: o.max });
+    if (type === 'm') return selectIn([[PIPE, PIPE], ...kit.materialOptions().filter(([q]) => q !== PIPE)], v, (q) => set(p, q));
     if (type === 't') return bar(F(p), v, (q) => set(p, q));
-    if (type === 's') { const L = kit.sectionOptions(o.kinds); if (o.more?.[0] === '') L.unshift({ group: '', items: [['', tr('stair.rl.c.hand.none').split(':')[0]]] }); else if (o.more) L.unshift({ group: tr('stair.rl.flat'), items: o.more.map((q) => [q, q]) }); if (!L.some((g) => g.items.some(([q]) => q === v))) L.unshift({ group: tr('stair.sc.other'), items: [[v, v]] }); return selectIn(L, v, (q) => set(p, q)); }
+    if (type === 's') { const L = kit.sectionOptions(o.kinds); if (o.more?.[0] === '') L.unshift({ group: '', items: [['', tr('stair.rl.c.hand.none').split(':')[0]]] }); else if (o.more) L.unshift({ group: tr('stair.rl.flat'), items: o.more.map((q) => [q, q]) }); if (!L.some((g) => g.items.some(([q]) => q === v))) L.unshift({ group: tr('stair.sc.other'), items: [[v, v]] }); return selectIn(L, v, (q) => set(p, q, p === 'top' ? withAt(rail, 'mat', steelOf(rail, q)) : rail)); }
     return selectIn(o.list.map((q) => [q, tr(`stair.rl.c.${p}.${q}`)]), v, (q) => set(p, q));
   }
   const out = RAIL_FORM.map((g) => {
