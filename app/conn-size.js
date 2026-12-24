@@ -23,30 +23,34 @@ import { holeSizes, backHole } from './conn-moment.js';
 import { edgeMin } from './bolt-code.js';
 import { slotsOf } from './part-cuts.js';
 
-const IN = 25.4, up5 = (v) => Math.ceil(v / 5 - 1e-9) * 5, first = (list, v) => list.find((x) => x >= v - 1e-3);
-const PLATES = { mm: [6, 8, 10, 12, 14, 16, 20, 22, 25, 28, 32, 36, 40, 45, 50, 55, 60], in: [4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40].map((n) => n * IN / 16) };
-const BOLTS = { mm: [20, 22, 24, 27, 30, 36], in: [12, 14, 16, 18, 20, 24].map((n) => n * IN / 16) }, WELDS = { mm: [5, 6, 8, 10, 12, 14, 16, 18, 20], in: [3, 4, 5, 6, 7, 8, 9, 10, 12].map((n) => n * IN / 16) };
+const IN = 25.4;
+export const up5 = (v) => Math.ceil(v / 5 - 1e-9) * 5, first = (list, v) => list.find((x) => x >= v - 1e-3);
+export const PLATES = { mm: [6, 8, 10, 12, 14, 16, 20, 22, 25, 28, 32, 36, 40, 45, 50, 55, 60], in: [4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40].map((n) => n * IN / 16) };
+export const BOLTS = { mm: [20, 22, 24, 27, 30, 36], in: [12, 14, 16, 18, 20, 24].map((n) => n * IN / 16) }, WELDS = { mm: [5, 6, 8, 10, 12, 14, 16, 18, 20], in: [3, 4, 5, 6, 7, 8, 9, 10, 12].map((n) => n * IN / 16) };
 /** Inches where what is there is in inches: a bolt or a plate that is a whole number of sixteenths and not of millimetres. */
-const family = (p) => ([p.boltD, p.fpD, p.tp, p.fpT, p.cstT].some((v) => v > 0 && Math.abs(v - Math.round(v)) > 0.04 && Math.abs(v * 16 / IN - Math.round(v * 16 / IN)) < 0.02) ? 'in' : 'mm');
+export const family = (p) => ([p.boltD, p.fpD, p.tp, p.fpT, p.spT, p.cstT].some((v) => v > 0 && Math.abs(v - Math.round(v)) > 0.04 && Math.abs(v * 16 / IN - Math.round(v * 16 / IN)) < 0.02) ? 'in' : 'mm');
 
 /** The joint alone: its members, the other connections on its column and at the beam's other end, and theirs. */
 function around(state, conn) {
   const near = state.connections.filter((o) => o.id === conn.id || (o.column && o.column === conn.column) || (o.beam && o.beam === conn.beam)), ids = new Set(near.flatMap(membersOf));
   return { ...state, connections: near, members: state.members.filter((m) => ids.has(m.id)), plates: [], welds: (state.welds || []).filter((w) => w.on.every((id) => ids.has(id) || near.some((o) => id.startsWith(o.id + '.')))) };
 }
-function trials(state, conn) {
+/** (params, last) → what the build and the check say with them; null after 400 trials (last: once more all the same). */
+export function trials(state, conn) {
   const small = around(state, conn), seen = new Map(); let n = 0;
-  return (params) => {
-    if (++n > 400) return null; const c = { ...conn, params: { ...conn.params, ...params } }, s = { ...small, connections: small.connections.map((o) => (o.id === conn.id ? c : o)) }, built = build(s), r = checkCases(s, c, built, c.design?.cases || [], { seen });
-    return { c, built, rows: r.rows, fails: r.rows.filter((q) => q.status === 'fail'), bad: built.problems.filter((q) => q.ref === conn.id && !q.aside).length };
+  return (params, last = false) => {
+    if (++n > 400 && !last) return null; const c = { ...conn, params: { ...conn.params, ...params } }, s = { ...small, connections: small.connections.map((o) => (o.id === conn.id ? c : o)) }, built = build(s), r = checkCases(s, c, built, c.design?.cases || [], { seen });
+    return { c, built, r, rows: r.rows, fails: r.rows.filter((q) => q.status === 'fail'), bad: built.problems.filter((q) => q.ref === conn.id && !q.aside).length };
   };
 }
-const FORCES = new Set(['flangeBending', 'webYielding', 'webCrippling', 'webBuckling', 'colFlangeThick', 'colFlangeThin', 'stiffWidth', 'stiffThick', 'stiffColumn', 'stiffSlender']);
+const FORCES = new Set(['flangeBending', 'epColFlange', 'webYielding', 'webCrippling', 'webBuckling', 'colFlangeThick', 'colFlangeThin', 'stiffWidth', 'stiffThick', 'stiffColumn', 'stiffSlender']);
 const ofStiff = (q) => (FORCES.has(q.id) && q.place !== 'plate-stiffener') || /^(stiffener|cont-|dim-cont|has-cont)/.test(q.place), ofPanel = (q) => q.id === 'panelZone' || q.id === 'panelThin' || q.id === 'doublerThin' || /^(doubler|weld-doubler|dim-doubler)/.test(q.place);
 /** Limits of the beam, the column and the span: no size of the pieces changes them. */
 const GIVEN = /^dim-(nominal|weight|tbf|span|column|bbf|d|slab-depth|slab-studs)$/;
 /** What a bolt needs past its grip: the nut, a washer and the thread past it, for its diameter: not under the lengths RCSC gives to add to a grip, with one flat washer. */
-const pastGrip = (d) => up5(1.2 * d + 5);
+export const pastGrip = (d) => up5(1.2 * d + 5);
+/** Is this row about the column's own plates? */
+export const ofColumn = (q) => ofStiff(q) || ofPanel(q);
 const mine = (r) => r.fails.filter((q) => ofStiff(q) || ofPanel(q));
 
 /** Does the check ask for plates in the column, or for others than it has? */
