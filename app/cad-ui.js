@@ -36,7 +36,7 @@ export function mountCad({ root, print, download, safeName, projectName, sources
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch { say(tr('cad.err.keep')); } };
   const say = (s) => { ui.say.textContent = s; }, list = (l) => l.slice(0, NAMED).join(', ') + (l.length > NAMED ? ' ' + tr('cad.more', { n: l.length - NAMED }) : '');
   const row = (label, input, id) => { input.id = 'dc-cad-' + id; input.dataset.cad = id; return el('div', { className: 'dc-tb-row' }, el('label', { htmlFor: input.id }, label), input); };
-  const pick = (id, label, options, get, put) => { const s = el('select', { className: 'dc-select', onchange: () => { put(s.value); keep(); sync(); } }, ...options.map(([v, w]) => el('option', { value: v }, w))); ui[id] = { box: row(label, s, id), get, s }; return ui[id].box; };
+  const pick = (id, label, options, get, put) => { const s = el('select', { className: 'dc-select', onchange: () => { put(s.value); say(''); keep(); sync(); } }, ...options.map(([v, w]) => el('option', { value: v }, w))); ui[id] = { box: row(label, s, id), get, s }; return ui[id].box; };
   const button = (id, onclick, main = false) => el('button', { type: 'button', className: (main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc', dataset: { cad: id }, onclick }, tr('cad.' + id));
 
   function build() {

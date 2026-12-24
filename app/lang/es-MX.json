@@ -369,7 +369,7 @@
   "cad.save": "Guardar el archivo",
   "cad.busy": "Escribiendo el archivo…",
   "cad.back.file": "fondo",
-  "cad.done.sheets": {"one": "Guardado: 1 hoja como presentación, {views} vistas a tamaño real.", "other": "Guardado: {n} hojas como presentaciones, {views} vistas a tamaño real."},
+  "cad.done.sheets": {"one": "Guardado: 1 hoja como presentación. Vistas a tamaño real: {views}.", "other": "Guardado: {n} hojas como presentaciones. Vistas a tamaño real: {views}."},
   "cad.done.back": {"one": "Guardado: 1 vista en su lugar del edificio.", "other": "Guardado: {n} vistas en su lugar del edificio."},
   "cad.note.redrawn": "Dibujadas de nuevo a una sola escala, no como se emitieron: {list}.",
   "cad.note.two": "Con vistas a dos escalas, dejadas sobre el papel: {list}.",

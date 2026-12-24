@@ -499,7 +499,7 @@
   "cad.save": "Save the file",
   "cad.busy": "Writing the file…",
   "cad.back.file": "background",
-  "cad.done.sheets": {"one": "Saved: 1 sheet as a layout, {views} views at true size.", "other": "Saved: {n} sheets as layouts, {views} views at true size."},
+  "cad.done.sheets": {"one": "Saved: 1 sheet as a layout. Views at true size: {views}.", "other": "Saved: {n} sheets as layouts. Views at true size: {views}."},
   "cad.done.back": {"one": "Saved: 1 view in its place in the building.", "other": "Saved: {n} views in their places in the building."},
   "cad.note.redrawn": "Drawn again at one scale, not as issued: {list}.",
   "cad.note.two": "With views at two scales, left on the paper: {list}.",
