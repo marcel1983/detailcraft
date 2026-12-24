@@ -1357,7 +1357,7 @@ function shopNotes(G, marks, stacked = false, rollOn = '') {   // stacked: the v
   if (main.camber) notes.push(camberNote(main), ...(main.camber.axis === 'u' ? [t('camber.flat')] : []));
   for (const [mark, q] of new Map(G.subs.filter((x) => x.camber).map((x) => [marks.partMark.get(x.id), x]))) notes.push(mark + ': ' + camberNote(q));
   for (const s of new Set(G.subs.filter((q) => q.tells).map((q) => marks.partMark.get(q.id) + ': ' + q.tells))) notes.push(s);   // where a filler or a shim goes
-  if (G.studs) notes.push(studNote(G.studs));
+  if (G.studs) notes.push(studNote(G.studs), ...(G.studs.conn ? [t('embed.note.up')] : []));
   if (G.fieldStuds) notes.push(t('studs.sheet.field'));
   // a flange plate of a sloped beam is not square to the column
   for (const note of new Set(G.subs.filter((q) => q.conn && q.profile.kind === 'PL').map((q) => [q, Math.acos(Math.min(1, Math.abs(dot(q.frame.v, main.frame.x)))) * 180 / Math.PI]).filter(([, a]) => a > (main.rolled || main.curve ? 0.5 : 0.06) && a < 45).map(([q, a]) => t('sheet.tilt', { mark: marks.partMark.get(q.id), angle: String(Math.round(a * 10) / 10), rise: fmt(Math.tan(a * Math.PI / 180) * 1000) })))) notes.push(note);

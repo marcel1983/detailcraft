@@ -39,10 +39,10 @@ export function attachCarve(ctx) {
     const form = el('form', { className: 'dc-props' }), pic = el('div', { className: 'dc-note', dataset: { carvePicture: '' } }), say = el('p', { className: 'dc-note', role: 'status', dataset: { carveSays: '' } });
     const asked = () => {
       const look = f.form === 'skewed' ? 'v' : f.look, pts = f.form === 'outline' ? readPoints(f.text) : null; if (f.form === 'outline' && !pts) return { error: 'pts' };
-      return blockOf({ ...f, look, end: f.end || undefined, pts }, prof);
+      const q = blockOf({ ...f, look, end: f.end || undefined, pts }, prof), xs = (q.cut?.pts || []).map((r) => r[0] + (q.cut.x || 0)); return xs.length && (f.form === 'opening' ? xs.every((x) => x <= 0) || xs.every((x) => x >= part.length) : f.end && Math.max(...xs) > part.length + 0.5) ? { error: 'long' } : q;
     };
     const tried = () => { const q = asked(); if (q.error) return q; if (!onSection(q.cut, prof)) return { error: 'outline' }; const p2 = { ...part, cuts: [...part.cuts, q.cut] }; let bad; try { bad = cutFault(p2, piecesOf); } catch { bad = 'two'; } return bad ? { warn: bad } : { ...q, part: p2 }; };
-    const text = (q) => (q.error ? tr('block.err.' + q.error) : tr('block.warn.' + q.warn, { profile: m.profile }));
+    const text = (q) => (q.error ? tr('block.err.' + q.error, { l: Math.round(part.length) }) : tr('block.warn.' + q.warn, { profile: m.profile }));
     const picture = () => { const q = tried(); pic.replaceChildren(); say.textContent = q.part ? tr('block.preview') : text(q); if (q.part) pic.append(drawn(q.part, f)); };
     const make = () => {
       form.replaceChildren();

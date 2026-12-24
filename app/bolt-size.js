@@ -68,7 +68,9 @@ const packOf = (b) => (b.pack ? b.pack.head + b.pack.nut : 0);
 export const leastLength = (r, b) => b.grip + packOf(b) + r.washer + r.nut;
 const threadOf = (r, L) => (r.std === 'H' ? 2 * r.d + (L > 6 * IN + NEAR ? 0.5 : 0.25) * IN : r.thread);
 const runOf = (r) => (r.std === 'H' ? 5 * r.pitch : r.run);
-export function bodyLeast(r, L) { const body = L - threadOf(r, L) - runOf(r); return body <= (r.d > IN + NEAR ? 3.5 : 2.5) * r.pitch ? 0 : body; }
+/** M36: B18.2.6M-2012 Table 1 has 56 mm of thread, and its Table 2 a shank that is 5 mm shorter than that gives to 100 mm of length and 10 mm shorter over it. The shorter shank is taken, for what is cut in shear; the nut keeps the 56 mm, which asks for the greater grip. */
+const lessBody = (r, L) => (r.std === 'M' && r.d === 36 ? (L > 100 + NEAR ? 10 : 5) : 0);
+export function bodyLeast(r, L) { const body = L - threadOf(r, L) - runOf(r) - lessBody(r, L); return body <= (r.std !== 'M' && r.d > IN + NEAR ? 3.5 : 2.5) * r.pitch ? 0 : body; }   // metric: par. 2.1.12, 2.5 pitches in every size
 export const gripMost = (r, L) => (bodyLeast(r, L) ? L - threadOf(r, L) : 0);
 
 export function boltFault(b) {

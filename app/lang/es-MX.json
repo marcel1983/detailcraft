@@ -1687,7 +1687,7 @@
   "sheet.cone": "{mark} en {part}: {text}",
   "app.k.plate": "Placa",
   "app.k.angles": "Ángulo",
-  "app.conn.note": "Valores iniciales para editar: DetailCraft coloca la placa, los agujeros y los pernos, pero no revisa la resistencia. Las advertencias de bordes y separaciones usan los mínimos de la tabla 3.3 de EN 1993-1-8.",
+  "app.conn.note": "Valores iniciales para editar. Aquí se colocan las placas, los agujeros y los pernos, y se avisa de bordes y separaciones demasiado pequeños; la resistencia se calcula en Revisión de resistencia, cuando tiene las fuerzas.",
   "app.conn.similar": "Aplicar a similares ({n})",
   "app.conn.like": "Mismos ajustes para todas las iguales ({n})",
   "app.conn.like.title": "Pone las medidas de esta conexión en todas las del mismo tipo entre los mismos perfiles. Cada placa queda en su lado",
@@ -16529,5 +16529,13 @@
   "sj.place.under": "debajo de",
   "sj.place.inside": "por dentro de",
   "sj.place.filler": "relleno, en el alma de la {profile}, entre ella y la placa de empalme",
-  "aisc.size.left.end-haunch": "Aún no cumplen: {list}. Use más filas de pernos, una cartela más alta o más larga, o una sección más peraltada o más pesada."
+  "aisc.size.left.end-haunch": "Aún no cumplen: {list}. Use más filas de pernos, una cartela más alta o más larga, o una sección más peraltada o más pesada.",
+  "mitre.dlg.tick.weld.why": "Ahora las placas de extremo unen las dos piezas. Quite su marca para soldar una pieza con la otra.",
+  "embed.note.studs.up": "{n} pernos de cabeza Ø{d} x {length} uno sobre otro, a {pitch}. La altura es después de soldar.",
+  "embed.note.studs.side": "{n} pernos de cabeza Ø{d} x {length} uno al lado de otro, a {gage}. La altura es después de soldar.",
+  "embed.note.studs.up.side": "{n} pernos de cabeza Ø{d} x {length}: {rows} filas una sobre otra, a {pitch}, de {cols} uno al lado de otro, a {gage}. La altura es después de soldar.",
+  "embed.note.up": "El extremo izquierdo de la vista frontal es el borde inferior de la placa en el concreto.",
+  "block.err.long": "La pieza mide {l} mm de largo: este corte es más largo, o empieza fuera de ella.",
+  "model.err.param-range": "\"{name}\" debe estar entre {from} y {to}.",
+  "base.warn.rod-hole": "Los agujeros ({h} mm) son menores que las anclas ({d} mm): no entran."
 }

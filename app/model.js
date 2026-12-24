@@ -159,7 +159,7 @@ import { readVersions } from './ver-rec.js';   // versions kept with a name
 import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
 import { cleanCopyOf } from './central-rights.js';   // a copy taken from the shop's server
 import { usesSeismic } from './conn-seismic.js';
-import { cleanSlots } from './conn-slots.js';
+import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 
@@ -1031,9 +1031,10 @@ class Tx {
     for (const [k, v] of Object.entries(params)) {
       if (!Object.hasOwn(next, k) && Object.hasOwn(later, k)) next[k] = later[k];   // 0.13 FX.745: an EN check parameter is written only once it is set
       if (!Object.hasOwn(next, k)) continue;   // own names only: 'constructor' or 'toString' from an assistant is not a parameter
-      if (typeof next[k] === 'number') { const n = Number(v); if (!Number.isFinite(n) || n < (SIGNED_KEYS.has(k) ? -10000 : 0) || n > 10000) throw new Error(t('model.err.param-mm', { name: k })); next[k] = n; }
+      if (typeof next[k] === 'number') { const n = Number(v); if (!Number.isFinite(n) || n < (SIGNED_KEYS.has(k) ? -10000 : 0) || n > 10000) throw new Error(Number.isFinite(n) ? t('model.err.param-range', { name: paramLabel(c.type, k), from: SIGNED_KEYS.has(k) ? -10000 : 0, to: 10000 }) : t('model.err.param-mm', { name: paramLabel(c.type, k) })); next[k] = n; }
       else next[k] = cleanText(v, 30);
     }
+    for (const k of Object.keys(params)) { const most = slotMost(c.type, k); if (most && next[k] > most) throw new Error(t('model.err.param-range', { name: paramLabel(c.type, k), from: 0, to: most })); }
     cleanSlots(c.type, next);
     for (const k of Object.keys(fresh)) if (next[k] === fresh[k]) delete next[k];   // back to what it is without it
     const had = zeroSizes(c.type, c.params), zero = zeroSizes(c.type, next).find((k) => !had.includes(k));   // one that came with a file does not stop the others from being changed

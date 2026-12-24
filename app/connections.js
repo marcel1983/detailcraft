@@ -1267,7 +1267,7 @@ export function buildBasePlate(conn, ctx, more = null) {
     holes.push({ target: plate.key, world: [pt[0], pt[1], zc], face: 'plate', d: p.hole });
     bolts.push({ conn: conn.id, d: p.rodD, length: rodLen, grip: p.tp, grade: p.grade, head: [pt[0], pt[1], Bn[2] + p.tp + p.projection], axis: [0, 0, -1], kind: 'ANCHORBOLT', proj: p.projection });   // proj: the rod's top above the plate (view3d.js: its washer and nut)
   }
-  const problems = [];
+  const problems = p.hole < p.rodD - 0.05 ? [t('base.warn.rod-hole', { h: num(p.hole), d: num(p.rodD) })] : [];
   const cp = C.profile, d0 = p.hole;
   const grooved = p.fJoint === 1 || p.fJoint === 2;
   if (grooved && cp.kind !== 'I') problems.push(t('conn.warn.f-joint-i'));

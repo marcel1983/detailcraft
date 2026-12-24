@@ -261,6 +261,10 @@ export function studList(built, keep = () => true) {
 /** "24 studs Ø19 x 125 in 2 rows 100 apart, shop welded" */
 export function studNote(q) {
   const s = q.spec;
+  if (q.conn) {   // cast in: rows one above another, and side by side
+    const step = (k) => { const v = [...new Set(q.at.map((a) => Math.round(a[k] * 10) / 10))].sort((a, b) => a - b); return { n: v.length, by: v.length > 1 ? v[1] - v[0] : 0 }; }, up = step('x'), side = step('u'), kind = (up.n > 1 ? '.up' : '') + (side.n > 1 ? '.side' : '');
+    if (kind) return t('embed.note.studs' + kind, { n: q.at.length, d: sizeText(s.d), length: lenText(s.length), rows: up.n, pitch: lenText(up.by), cols: side.n, gage: lenText(side.by) });
+  }
   return t((q.conn ? 'embed.note.studs' : 'studs.note') + (s.rows > 1 ? '.rows' : ''), { n: q.at.length, d: sizeText(s.d), length: lenText(s.length), rows: s.rows, gage: lenText(s.gage), where: t('studs.where.' + s.where) });
 }
 /** A camber on a sheet or in a list: to the 0.1 mm the marks tell apart (marks.js), so two marks never read the same; to 1/16 in with the other lengths in feet and inches. */

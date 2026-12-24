@@ -32,6 +32,9 @@ assert.deepEqual([boltFault(b({ length: 2.25 * IN })).how, Math.round(boltFault(
 assert.equal(boltFault(b({ length: 2.5 * IN })), null);
 // 3/4 x 4: the thread is 1 3/8, so it holds 2 5/8 at the least; the shank is a quarter less
 const r = boltRow(3 / 4 * IN, 'A325'); near(gripMost(r, 4 * IN), 2.625 * IN, 0.01, 'LG'); near(bodyLeast(r, 4 * IN), 2.375 * IN, 0.01, 'LB'); assert.equal(bodyLeast(r, 1.75 * IN), 0, 'threaded all along');
+// metric, the figures of B18.2.6M-2012 Table 2: the least shank of some sizes, and M36 whose table is shorter than its thread length says; the grip keeps the thread's 56
+for (const [d, L, body] of [[20, 100, 56.5], [24, 60, 10], [27, 65, 12], [30, 70, 10.5], [30, 120, 60.5], [36, 85, 12], [36, 100, 27], [36, 110, 32], [36, 200, 122]]) near(bodyLeast(boltRow(d, 'A325M'), L), body, 0.01, `M${d} x ${L}: shank`);
+near(gripMost(boltRow(36, 'A325M'), 150), 94, 0.01, 'M36: grip');
 const run = boltFault({ kind: 'BOLT', d: 3 / 4 * IN, grade: 'A325', grip: IN, length: 4 * IN }); assert.equal(run.how, 'runs'); near(run.length, 2.25 * IN, 0.01, 'the one that would do');
 assert.equal(boltFault({ kind: 'BOLT', d: 3 / 4 * IN, grade: 'A325', grip: 0, length: 20 }), null, 'a loose bolt says nothing of its grip');
 

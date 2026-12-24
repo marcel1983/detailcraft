@@ -72,6 +72,7 @@ export function mountMitre(ctx) {
       for (const n of dlg.querySelectorAll('[data-mitre-param="rows"]')) n.disabled = !params.plates;
       const off = { mWeld: !!params.plates, mBevel: !!params.plates || !params.mWeld, stiffDist: !params.stiffs || !!params.stiffWay, stiffT: !params.stiffs, stiffWay: !params.stiffs };
       for (const [k, v] of Object.entries(off)) dlg.querySelector('[data-mitre-param="' + k + '"]').disabled = v;
+      dlg.querySelector('[data-mitre-param="mWeld"]').parentElement.title = params.plates ? tr('mitre.dlg.tick.weld.why') : '';
       const pv = mitrePreview(ctx.model.state, joint, params, conn?.id);
       ok = pv.ok && !bad.size;
       applyBtn.disabled = !ok;

@@ -46,6 +46,8 @@ export const newerFile = (c) => usesSlots(c) || Object.keys(NEWER[c?.type] || {}
 export const usesSlots = (c) => Object.keys(OWN[c?.type] || {}).some((k) => c.params?.[k] !== undefined);
 /** The settings a connection has of these, as one text. */
 export const slotSettings = (c) => JSON.stringify(Object.keys(OWN[c?.type] || {}).filter((k) => c.params?.[k] !== undefined).map((k) => [k, c.params[k]]));
+/** The most a setting of these may be: an angle in degrees, or the length of a slot; null for the choices and for what is not one of them. */
+export const slotMost = (type, k) => (OWN[type]?.[k] === undefined || CHOICES[k] ? null : /Ang$/.test(k) ? 180 : 500);
 /** Settings that make no sense go (an untrusted file, or an edit): in place. */
 export function cleanSlots(type, params) {
   if (params.boltStd !== undefined && params.boltStd !== 1) delete params.boltStd;   // bolt-rule.js
