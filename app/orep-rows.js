@@ -5,14 +5,14 @@
  *   rowsOf(list, ctx) → { rows, notes }
  *     ctx = { state, built, marks, schedule, nest, cmp, codes, naming }     nest: nest.js nestBars' result; cmp: the comparison open in the Compare tab, or null
  *     rows: one object per piece (a bolt, a weld, a cut …) with the fields of orep-fields.js: millimeters, kilograms, m²; null = not known. In the order the usual lists have.
- *           r.$in = { field: true }: empty on purpose, not a value nobody knows
+ *           r.$in = { field: true }: empty on purpose, not a value nobody knows     r.$also = { field: text }: the same thing by its name in the other units, for a filter
  *     notes: what whoever reads the list has to know: a text, or { s, f }: only when the format uses the field f, or { s, all }: only when it leaves nothing out
  * Every figure is taken from where the usual lists take it (marks.js, fasteners.js, weld-list.js, nest.js, rebar.js, cmp-out.js), never worked out a second way.
  */
 import { t } from './i18n.js';
-import { plateText, lenText } from './dim-style.js';
+import { plateText, lenText, withUnits } from './dim-style.js';
 import { netWeight, netAssemblies } from './net-weight.js';
-import { paintArea, phaseTitle } from './report.js';
+import { paintArea } from './report.js';
 import { fastenerRows, fastenerGaps } from './fasteners.js';
 import { looseNuts } from './gen-shop.js';
 import { weldRows, weldSource } from './weld-list.js';
@@ -26,15 +26,19 @@ import { boltHomes } from './prod-part.js';
 import { connTitle } from './conn-names.js';
 import { stairName } from './stair-model.js';
 import { changeRows } from './cmp-out.js';
+import { stateCode } from './cmp-words.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null), yn = (v) => (v ? 'y' : 'n');
+
+/** A plate by its name in the units the list is not in, so that a filter typed in millimeters holds in a list in feet and inches, and the other way round. */
+function otherName(name) { const now = plateText(name), l = ['mm', 'ftin'].map((units) => withUnits({ units, weights: 'gross' }, () => plateText(name))).filter((s) => s !== now); return l.length ? { $also: { profile: l[0] } } : {}; }
 
 /** What is known of a piece besides its shape: where it goes, with what it travels, how far it is. */
 function pieceInfo({ state, built, marks }) {
   const pieces = piecesOf(state, built, marks), home = new Map(pieces.flatMap((p) => p.parts.map((id) => [id, p]))), of = new Map(pieces.map((p) => [p.id, p]));
   const lots = lotsOf(state, pieces).of, loads = onLoads(state), bundles = new Map(); for (const b of state.bundles || []) for (const id of b.ids) bundles.set(id, b.name);
-  const revs = revsOf(state), stages = stagesOf(state), prog = progress(state, pieces, revs, marks), phases = new Map((state.phases || []).map((p) => [p.n, p])), stairs = new Map((state.stairs || []).map((s) => [s.id, s]));
-  const names = (l) => (l || []).map((x) => x.name).join(', '), seen = new Map(), phase = (n) => phaseTitle(phases.get(n || 1) || { n: n || 1, name: '' });
+  const revs = revsOf(state), stages = stagesOf(state), prog = progress(state, pieces, revs, marks), stairs = new Map((state.stairs || []).map((s) => [s.id, s]));
+  const names = (l) => (l || []).map((x) => x.name).join(', '), seen = new Map(), phase = (n) => String(n || 1);   // by its number: fieldsOf says its name
   const none = { lot: '', truck: '', place: '', bundle: '', stage: '', again: 'n' };
   /** The facts of a piece, by its id. */
   const facts = (id) => {
@@ -51,11 +55,11 @@ const sharedNotes = (I) => (I.twice ? [{ f: 'lot', s: t('orep.note.lots', { n: I
 function parts(ctx) {
   const { built, marks } = ctx, I = pieceInfo(ctx), rows = [];
   for (const m of marks.parts) {
-    const net = netWeight(built.byId.get(m.ids[0]));
+    const net = netWeight(built.byId.get(m.ids[0])), also = otherName(m.profile);
     for (const id of m.ids) {
       const p = built.byId.get(id), home = I.home.get(id);
       rows.push({ mark: m.mark, type: m.type, profile: plateText(m.profile), material: m.material, steel: p.material, finish: p.finish || '', length: m.length, count: 1, run: m.length, each: m.unitWeight, weight: m.unitWeight, neach: net, net, paint: paintArea(p), camber: num(p.camber?.c),
-        asm: home?.mark || '', main: yn(home?.id === id), bought: yn(p.bought), stair: I.stair(p.stair), phase: I.phase(p.phase), draw: m.mark, rev: I.rev(m.mark), ...I.facts(home?.id) });
+        asm: home?.mark || '', main: yn(home?.id === id), bought: yn(p.bought), stair: I.stair(p.stair), phase: I.phase(p.phase), draw: m.mark, rev: I.rev(m.mark), ...I.facts(home?.id), ...also });
     }
   }
   return { rows, notes: sharedNotes(I) };
@@ -67,7 +71,7 @@ function asm(ctx) {
     for (const id of a.ids) {
       const p = of.get(id), q = built.byId.get(id), all = p?.parts || [id];
       rows.push({ mark: a.mark, pos: p?.pos || a.mark, mainpart: a.main, members, type: q.type, profile: plateText(q.profileName), length: p?.length ?? q.length, nparts: all.length, count: 1, each: a.weight, weight: a.weight, neach: net, net, paint: all.reduce((s, k) => s + paintArea(built.byId.get(k)), 0),
-        stair: I.stair(q.stair), phase: I.phase(q.phase), draw: 'A-' + a.mark, rev: I.rev('A-' + a.mark), ...I.facts(id) });
+        stair: I.stair(q.stair), phase: I.phase(q.phase), draw: 'A-' + a.mark, rev: I.rev('A-' + a.mark), ...I.facts(id), ...otherName(q.profileName) });
     }
   }
   return { rows, notes: sharedNotes(I) };
@@ -138,7 +142,7 @@ function rebar({ schedule, codes = 'dc', naming = 'imperial' }) {
 function changes({ cmp }) {
   if (!cmp?.R) return { rows: [], notes: [t('orep.note.compare')] };
   const list = cmp.R.rows.filter((r) => !r.only);
-  return { rows: changeRows(cmp, list).map((c, i) => ({ group: c[0], state: c[1], piece: c[2], place: c[3], change: String(c[4]).replace(/\n/g, '; '), effect: c[5], diff: list[i].weight ? list[i].kg : null, how: c[7], made: c[8] || '', count: 1, ...(list[i].weight ? {} : { $in: { diff: true } }) })), notes: [t('orep.note.versions', { from: cmp.from, to: cmp.to })] };
+  return { rows: changeRows(cmp, list).map((c, i) => ({ group: c[0], state: stateCode(list[i]), piece: c[2], place: c[3], change: String(c[4]).replace(/\n/g, '; '), effect: c[5], diff: list[i].weight ? list[i].kg : null, how: list[i].how || '', made: c[8] || '', count: 1, ...(list[i].weight ? {} : { $in: { diff: true } }) })), notes: [t('orep.note.versions', { from: cmp.from, to: cmp.to })] };
 }
 
 const FROM = { parts, asm, bolts, welds, plates, stock, bars, cuts, rebar, changes };

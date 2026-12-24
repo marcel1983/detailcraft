@@ -2,9 +2,10 @@
 /**
  * orep-pages.js — own report formats: the table (orep-table.js makeTable) laid out on pages, for the PDF and for the preview, which are the same pages. No DOM.
  *
- *   pagesOf(T, fmt, { paper, logo, values }) → { pages: [display lists for pdf.js toPdf and sheet-canvas.js], warns, size: [w, h] }
+ *   pagesOf(T, fmt, { paper, logo, values }) → { pages: [display lists for pdf.js toPdf and sheet-canvas.js], warns, size: [w, h], cut }
  *     paper: the drawings' sheet, for a format that does not say its own (Letter beside inch sheets, else A4)       logo: { data, w, h } of the office or null
  *     values: what the {fields} of the heading and the foot stand for (FIELDS); page and pages are filled in here
+ *     cut: true when the list is longer than MOST pages, or has more than MOST_TEXTS on them: the pages stop there, it is said, and no PDF is made of them
  *   FIELDS, fillLines(text, values) → the lines, without those whose fields are all empty
  *
  * Every page has the heading, the column headings and the group it is in. A text with no room is carried to the next line, never cut; when a column is narrower than a word of it, that is said.
@@ -22,7 +23,8 @@ export function fillLines(text, values) {
 }
 export function pageSize(fmt, paper = '') { const [a, b] = SIZES[fmt.page?.size] || (/^(ANSI|ARCH)/i.test(paper) ? SIZES.letter : SIZES.A4); return fmt.page?.up ? [a, b] : [b, a]; }
 
-const M = 12, GAP = 2.4;
+const M = 12, GAP = 2.4, STOP = Symbol('stop');
+export const MOST = 1000, MOST_TEXTS = 600000;
 export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
   const [W, H] = pageSize(fmt, paper), h = fmt.page?.h || TEXT, line = h * 1.45, box = !!fmt.page?.box, room = W - 2 * M, warns = [], pages = [], head = headOf(fmt), foot = footOf(fmt), write = T.cols.some((c) => c.f === 'tick' || c.f === 'blank'), least = write ? Math.max(6.5, line + 2) : line + 1;
   const V = { ...values, title: T.title }, memo = new Map(), wide = (s, bold) => { const k = (bold ? '*' : '') + s; let w = memo.get(k); if (w === undefined) memo.set(k, w = textWidth(s, h, bold)); return w; };
@@ -45,11 +47,14 @@ export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
   let pg, y; const mark = logo && head.logo && logo.w > 0 && logo.h > 0 ? (() => { const k = Math.min(45 / logo.w, 15 / logo.h); return { w: logo.w * k, h: logo.h * k }; })() : null;
   const text = (s, x, yy, o = {}) => pg.items.push({ k: 'text', x, y: yy, s: String(s), h, align: 'left', rot: 0, bold: false, ...o }), rule = (a, b, w) => pg.items.push({ k: 'path', pts: [a, b], closed: false, w, dash: null, fill: false }), flat = (yy, w, x1 = right) => rule([M, yy], [x1, yy], w);
   const L = fillLines(head.left, V).flatMap((s, i) => wrap(s, room / 2 - (mark ? mark.w + 4 : 0), i ? 2.6 : 3.2).map((q) => [q, i ? 2.6 : 3.2, !i])), R = fillLines(head.right, V).flatMap((s) => wrap(s, room / 2 - 4, 2.6)), title = wrap(T.title, room, 4.2), top = Math.max(mark ? mark.h : 0, L.reduce((a, [, z]) => a + z * 1.45, 0), R.length * 3.8);
-  const headLines = T.cols.map((c, i) => wrap(c.head, ws[i] - GAP + 0.01, h)), headH = Math.max(...headLines.map((l) => l.length)) * line + 1.6, bottom = M + 6;
+  const headLines = T.cols.map((c, i) => wrap(c.head, ws[i] - GAP + 0.01, h)), tallest = Math.max(2, Math.floor((H - 2 * M - 14 - top - title.length * 5) * 0.4 / line));
+  if (headLines.some((l) => l.length > tallest)) { warns.push(t('orep.warn.heads', { names: T.cols.filter((c, i) => headLines[i].length > tallest).map((c) => (c.head.length > 30 ? c.head.slice(0, 29) + '…' : c.head)).slice(0, 4).join(', ') })); headLines.forEach((l, i) => { if (l.length > tallest) headLines[i] = [...l.slice(0, tallest - 1), '…']; }); }   // a heading that leaves no room for the list
+  const headH = Math.max(...headLines.map((l) => l.length)) * line + 1.6, bottom = M + 6;
   const put = (s, i, yy, bold) => { const c = T.cols[i]; text(s, c.al === 'r' ? xs[i] + ws[i] - GAP / 2 : c.al === 'c' ? xs[i] + ws[i] / 2 : xs[i] + GAP / 2, yy, { bold, align: { r: 'right', c: 'center' }[c.al] || 'left' }); };
   const walls = (a, b, all = true) => { if (!box) return; for (const x of all ? [...xs, right] : [M, right]) rule([x, a], [x, b], 0.13); };
-  let now = [];   // the groups the page is in
+  let now = [], texts = 0;   // the groups the page is in; how much is on the pages before
   function page() {
+    texts += pg?.items.length || 0; if (pages.length >= MOST || texts > MOST_TEXTS) throw STOP;
     pg = { w: W, h: H, items: [] }; pages.push(pg); let yy = H - M + 2;
     if (mark) pg.items.push({ k: 'image', x: M, y: yy - mark.h, w: mark.w, h: mark.h, data: logo.data, pw: logo.w, ph: logo.h, alt: '' });
     { let a = yy; for (const [s, z, bold] of L) { a -= z * 1.2; text(s, M + (mark ? mark.w + 4 : 0), a, { h: z, bold }); a -= z * 0.25; } a = yy; for (const s of R) { a -= 3.1; text(s, W - M, a, { h: 2.6, align: 'right' }); a -= 0.7; } }
@@ -81,20 +86,23 @@ export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
     const a = y; l.forEach((s, j) => text(s, xs[at] + GAP / 2, a - (j + 1) * line + h * 0.3 - (l.length === 1 && tall > line + 1.5 ? (tall - line) / 2 : 0), { bold: true }));
     cells.forEach((q, i) => q.forEach((s) => put(s, i, a - line + h * 0.3 - (l.length === 1 && tall > line + 1.5 ? (tall - line) / 2 : 0), true))); y -= tall; walls(a, y, false); flat(y, it.k === 'total' ? 0.35 : 0.18);
   }
-  start();
-  T.items.forEach((it, i) => {
-    if (it.k === 'group') {
-      now = now.slice(0, it.level); let deep = i; while (T.items[deep]?.k === 'group') deep++;   // not left alone at the foot of a page
-      if (it.page || y - (deep - i) * line * 1.5 - 2 * least < bottom) start(); groupLine(it, false); now.push(it); return;
-    }
-    if (it.k === 'row') row(it.cells.map((s, c) => (s ? wrap(s, ws[c] - GAP + 0.01, h) : [])), { ticks: true }); else closing(it);
-  });
-  // ---- after the table
-  now = []; const plain = (s, z, bold) => { for (const q of wrap(s, room, z)) { if (y - z * 1.5 < bottom) page(); y -= z * 1.45; text(q, M, y, { h: z, bold }); } };
-  if (!T.items.length) { y -= 2; plain(t('orep.none'), h, false); }
-  if (fmt.note) { y -= 3; for (const s of fmt.note.split('\n')) plain(s, h, false); }
-  if (T.notes.length) { y -= 3; for (const s of T.notes) plain(s, Math.min(h, 2.2), false); }
-  if (fmt.sign?.length) { const each = (room - 8) / 2; fmt.sign.forEach((s, i) => { if (i % 2 === 0) { if (y - 16 < bottom) page(); y -= 14; } const x = M + (i % 2) * (each + 8), l = wrap(s, each * 0.5, h), w = Math.max(...l.map((q) => textWidth(q, h))) + 2; l.forEach((q, j) => text(q, x, y + (l.length - 1 - j) * line)); rule([x + w, y - 0.6], [x + each, y - 0.6], 0.18); }); }
+  let cut = false; try { fill(); } catch (e) { if (e !== STOP) throw e; cut = true; warns.push(t('orep.warn.pages', { n: pages.length })); }
+  function fill() {
+    start();
+    T.items.forEach((it, i) => {
+      if (it.k === 'group') {
+        now = now.slice(0, it.level); let deep = i; while (T.items[deep]?.k === 'group') deep++;   // not left alone at the foot of a page
+        if (it.page || y - (deep - i) * line * 1.5 - 2 * least < bottom) start(); groupLine(it, false); now.push(it); return;
+      }
+      if (it.k === 'row') row(it.cells.map((s, c) => (s ? wrap(s, ws[c] - GAP + 0.01, h) : [])), { ticks: true }); else closing(it);
+    });
+    // ---- after the table
+    now = []; const plain = (s, z, bold) => { for (const q of wrap(s, room, z)) { if (y - z * 1.5 < bottom) page(); y -= z * 1.45; text(q, M, y, { h: z, bold }); } };
+    if (!T.items.length) { y -= 2; plain(t('orep.none'), h, false); }
+    if (fmt.note) { y -= 3; for (const s of fmt.note.split('\n')) plain(s, h, false); }
+    if (T.notes.length) { y -= 3; for (const s of T.notes) plain(s, Math.min(h, 2.2), false); }
+    if (fmt.sign?.length) { const each = (room - 8) / 2; fmt.sign.forEach((s, i) => { if (i % 2 === 0) { if (y - 16 < bottom) page(); y -= 14; } const x = M + (i % 2) * (each + 8), l = wrap(s, each * 0.5, h), w = Math.max(...l.map((q) => textWidth(q, h))) + 2; l.forEach((q, j) => text(q, x, y + (l.length - 1 - j) * line)); rule([x + w, y - 0.6], [x + each, y - 0.6], 0.18); }); }
+  }
   pages.forEach((p, i) => { pg = p; const v = { ...V, page: i + 1, pages: pages.length }; rule([M, M + 1], [W - M, M + 1], 0.13); fillLines(foot.left, v).slice(0, 1).forEach((s) => text(s, M, M - 3, { h: 2.2 })); fillLines(foot.right, v).slice(0, 1).forEach((s) => text(s, W - M, M - 3, { h: 2.2, align: 'right' })); });
-  return { pages, warns, size: [W, H] };
+  return { pages, warns, size: [W, H], cut };
 }

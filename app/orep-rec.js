@@ -5,7 +5,7 @@
  *   format = { id: 'rf-<n>', name, list (orep-fields.js LISTS), title?, lang?: 'en' | 'es-MX' | 'es-ES' (absent: the language of the page), units?: { len?, kg?, area? } (absent: as the drawings),
  *              cols: [{ id: 'c<n>', f, label?, w?, al?, u?, d?, sum?, nu?, x? }]     f: a field's key, 'no', 'tick', 'blank', or '=' for a computed one: x (orep-formula.js). w: width, mm (absent: by itself). al: l | c | r. u, d: a unit and
  *                      decimals of its own. sum: true or false, a total when it is not what the field does by itself. nu: true, no unit in the heading
- *              where?: [{ f, op, v }], any?: true (one of them is enough), group?: [{ f, page?, desc? }], sort?: [{ c: column id, desc? }],
+ *              where?: [{ f, op, v, lang? }] (lang: the language v was typed in, for a text the program writes), any?: true (one of them is enough), group?: [{ f, page?, desc? }], sort?: [{ c: column id, desc? }],
  *              each?: true (a line for every piece: lines alike are not put together), totals?: false, subs?: false (no subtotals of the groups),
  *              page?: { size?, up?, h?, box? }, head?: { logo?: false, left?, right? }, foot?: { left?, right? } (texts with {fields}, at most five lines), note?, sign?: [text] }
  *   What is as usual is left out, so two formats that say the same are the same text.
@@ -28,10 +28,10 @@ export const TEXTS = Object.freeze([1.8, 2.2, 2.6, 3, 3.5]), TEXT = 2.2;
 export const OPS = Object.freeze({ text: ['is', 'not', 'has', 'hasnt', 'starts', 'empty', 'full'], enum: ['is', 'not', 'empty', 'full'], num: ['eq', 'ne', 'gt', 'ge', 'lt', 'le', 'empty', 'full'] });
 export const NO_VALUE = Object.freeze(['empty', 'full']);
 export const opsFor = (f) => (isNumber(f) ? OPS.num : f.type === 'enum' ? OPS.enum : STAGE.test(f.key) ? NO_VALUE : OPS.text);
-const ID = /^rf-\d{1,16}$/, COL = /^c\d{1,6}$/, HEAD = Object.freeze({ left: '{company}', right: '{project}\n{projectNo}\n{client}\n{date}' }), FOOT = Object.freeze({ left: '{model}', right: '{page} / {pages}' });
+const LOCALE = /^[a-z]{2,3}(-[A-Za-z]{2,8})?$/, ID = /^rf-\d{1,16}$/, COL = /^c\d{1,6}$/, HEAD = Object.freeze({ left: '{company}', right: '{project}\n{projectNo}\n{client}\n{date}' }), FOOT = Object.freeze({ left: '{model}', right: '{page} / {pages}' });
 export const headOf = (fmt) => ({ logo: true, ...HEAD, ...fmt.head }), footOf = (fmt) => ({ ...FOOT, ...fmt.foot });
 
-const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), arr = (x) => (Array.isArray(x) ? x : []);
+const isText = (x) => typeof x === 'string', obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {}), arr = (x) => (Array.isArray(x) ? x : []);
 const lines = (v, n = REP_MAX.lines) => (typeof v === 'string' ? v.slice(0, 1200).split(/\r\n?|\n/).slice(0, n).map((s) => word(s, 200)).join('\n').replace(/\n+$/, '') : '');
 /** Computed columns may be about any number of the list that is a field of it. */
 export function checkFormula(list, x) {
@@ -40,7 +40,7 @@ export function checkFormula(list, x) {
 }
 
 export function cleanCol(list, x) {
-  const q = obj(x), f = q.f === '=' ? { type: 'num' } : EXTRA.includes(q.f) ? extraField(q.f) : knownField(list, q.f); if (!f || !COL.test(q.id)) return null;
+  const q = obj(x), f = q.f === '=' ? { type: 'num' } : EXTRA.includes(q.f) ? extraField(q.f) : knownField(list, q.f); if (!f || !isText(q.id) || !COL.test(q.id)) return null;
   if (q.f === '=' && !checkFormula(list, q.x).ok) return null;
   const label = word(q.label, 80), num = isNumber(f) && q.f !== 'no', out = { id: q.id, f: q.f };
   if (label) out.label = label; if (typeof q.w === 'number' && q.w >= 5 && q.w <= 300) out.w = Math.round(q.w * 10) / 10; if (['l', 'c', 'r'].includes(q.al)) out.al = q.al;
@@ -51,18 +51,18 @@ export function cleanCol(list, x) {
 export function cleanWhere(list, x) {
   const q = obj(x), f = knownField(list, q.f); if (!f || !opsFor(f).includes(q.op)) return null; if (NO_VALUE.includes(q.op)) return { f: q.f, op: q.op };
   if (isNumber(f)) return typeof q.v === 'number' && Number.isFinite(q.v) && Math.abs(q.v) < 1e12 ? { f: q.f, op: q.op, v: q.v } : null;
-  const v = word(q.v, 300); return v ? { f: q.f, op: q.op, v } : null;
+  const v = word(q.v, 300); return v ? { f: q.f, op: q.op, v, ...(f.words && isText(q.lang) && LOCALE.test(q.lang) ? { lang: q.lang } : {}) } : null;
 }
 
 export function cleanFormat(x) {
-  const q = obj(x), name = word(q.name, 80); if (!ID.test(q.id) || !name || !LISTS.includes(q.list) || !Array.isArray(q.cols)) return null;
+  const q = obj(x), name = word(q.name, 80); if (!isText(q.id) || !ID.test(q.id) || !name || !LISTS.includes(q.list) || !Array.isArray(q.cols)) return null;
   let left = 0; const many = (l, max, fn) => { const a = arr(l), out = a.slice(0, max).map(fn).filter(Boolean); left += a.length - out.length; return out; }, seen = new Set(), once = (k, v) => (seen.has(k) ? null : (seen.add(k), v));
   const cols = many(q.cols, REP_MAX.cols, (c) => { const o = cleanCol(q.list, c); return o && once(o.id, o); }); if (!cols.length) return null;
   const field = (k) => { const f = knownField(q.list, k); return f && !f.add && !f.after ? f : null; }, of = new Map(cols.map((c) => [c.id, c]));
   const where = many(q.where, REP_MAX.where, (w) => cleanWhere(q.list, w)), group = many(q.group, REP_MAX.group, (g) => (field(g?.f) ? once('g' + g.f, { f: g.f, ...(g.page === true ? { page: true } : {}), ...(g.desc === true ? { desc: true } : {}) }) : null));
   const sort = many(q.sort, REP_MAX.sort, (s) => (of.has(s?.c) && !EXTRA.includes(of.get(s.c).f) ? once('s' + s.c, { c: s.c, ...(s.desc === true ? { desc: true } : {}) }) : null));
   const u = obj(q.units), units = Object.fromEntries(Object.keys(UNITS).filter((k) => UNITS[k].includes(u[k])).map((k) => [k, u[k]])), p = obj(q.page), h = obj(q.head), f = obj(q.foot);
-  const page = { ...(Object.hasOwn(SIZES, p.size) ? { size: p.size } : {}), ...(p.up === true ? { up: true } : {}), ...(TEXTS.includes(p.h) && p.h !== TEXT ? { h: p.h } : {}), ...(p.box === true ? { box: true } : {}) };
+  const page = { ...(isText(p.size) && Object.hasOwn(SIZES, p.size) ? { size: p.size } : {}), ...(p.up === true ? { up: true } : {}), ...(TEXTS.includes(p.h) && p.h !== TEXT ? { h: p.h } : {}), ...(p.box === true ? { box: true } : {}) };
   const own = (o, usual, keys) => Object.fromEntries(keys.filter((k) => typeof o[k] === 'string' && lines(o[k]) !== usual[k]).map((k) => [k, lines(o[k])]));
   const head = { ...(h.logo === false ? { logo: false } : {}), ...own(h, HEAD, ['left', 'right']) }, foot = own(f, FOOT, ['left', 'right']), note = lines(q.note, 8), sign = many(q.sign, REP_MAX.sign, (s) => word(s, 80) || null), title = word(q.title, 120), has = (o) => Object.keys(o).length > 0;
   return { left, fmt: { id: q.id, name, list: q.list, ...(title ? { title } : {}), ...(LANGS.includes(q.lang) ? { lang: q.lang } : {}), ...(has(units) ? { units } : {}), cols, ...(where.length ? { where } : {}), ...(q.any === true && where.length > 1 ? { any: true } : {}), ...(group.length ? { group } : {}), ...(sort.length ? { sort } : {}),

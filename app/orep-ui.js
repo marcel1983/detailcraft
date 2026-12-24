@@ -70,7 +70,7 @@ export function mountReports(ctx) {
   function paint() {
     const n = made.pages.length, go = (d) => { page = Math.max(0, Math.min(n - 1, page + d)); paint(); (right.querySelector(`[data-orep="${d > 0 ? 'next' : 'prev'}"]:not([disabled])`) || right.querySelector('[data-orep="prev"]:not([disabled]), [data-orep="next"]:not([disabled])'))?.focus(); };
     canvas.setAttribute('aria-label', tr('orep.page.of', { n: page + 1, all: n, title: made.T.title }));
-    const T = made.T, head = el('div', { className: 'dc-orep-bar' }, btn('pdf', pdf, { main: true, off: !T.count }), btn('xlsx', xlsx, { off: !T.count }), btn('csv', csv, { off: !T.count }), el('span', { className: 'dc-orep-gap' }),
+    const T = made.T, head = el('div', { className: 'dc-orep-bar' }, btn('pdf', pdf, { main: true, off: !T.count || made.cut }), btn('xlsx', xlsx, { off: !T.count }), btn('csv', csv, { off: !T.count }), el('span', { className: 'dc-orep-gap' }),
       btn('prev', () => go(-1), { off: page === 0 }), el('span', { className: 'dc-note', dataset: { orepAt: '' } }, tr('orep.page', { n: page + 1, all: n })), btn('next', () => go(1), { off: page >= n - 1 }));
     const box = right.querySelector('.dc-orep-paper') || el('div', { className: 'dc-orep-paper', tabIndex: 0, role: 'region', 'aria-label': tr('orep.preview') }, canvas);
     right.replaceChildren(head, made.warns.length ? el('ul', { className: 'dc-msgs', dataset: { orepWarns: '' } }, ...made.warns.map((s) => el('li', {}, s))) : '', el('p', { className: 'dc-note', dataset: { orepCount: '' } }, tr('orep.count', { n: T.count })), box); draw();
@@ -79,7 +79,7 @@ export function mountReports(ctx) {
   // ---- the files
   const nameFor = (f) => ctx.safeName() + ' ' + f.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim(), saved = (file) => { tell(tr('orep.saved', { file })); print(tr('orep.saved', { file })); };
   async function fresh() { clearTimeout(later); await refresh(); return made; }
-  async function pdf() { const R = await fresh(); if (!R) return; const f = nameFor(R.fmt) + '.pdf', { bytes, missing } = await ctx.toPdf(R.pages, { title: R.T.title }); if (await ctx.download(f, new Blob([bytes], { type: 'application/pdf' }))) { saved(f); if (missing) tell(tr('orep.saved', { file: f }) + ' ' + tr('orep.missing', { n: missing })); } }
+  async function pdf() { const R = await fresh(); if (!R) return; if (R.cut) { tell(tr('orep.warn.pages', { n: R.pages.length })); return; } const f = nameFor(R.fmt) + '.pdf', { bytes, missing } = await ctx.toPdf(R.pages, { title: R.T.title }); if (await ctx.download(f, new Blob([bytes], { type: 'application/pdf' }))) { saved(f); if (missing) tell(tr('orep.saved', { file: f }) + ' ' + tr('orep.missing', { n: missing })); } }
   const NUMBER = { letter: 1, tabloid: 3, legal: 5, A3: 8, A4: 9 };
   async function xlsx() {
     const R = await fresh(); if (!R) return; const f = nameFor(R.fmt) + '.xlsx', [W, H] = pageSize(R.fmt, ST.inForce.paper), size = R.fmt.page?.size || Object.keys(SIZES).find((k) => SIZES[k].includes(W) && SIZES[k].includes(H));
@@ -89,8 +89,8 @@ export function mountReports(ctx) {
   async function csv() { const R = await fresh(); if (!R) return; const f = nameFor(R.fmt) + '.csv'; if (await ctx.download(f, '\ufeff' + tableCsv(R.T), 'text/csv')) saved(f); }
   async function toShare(fmt) { const f = fmt.name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').trim() + '.report.json'; if (await ctx.download(f, JSON.stringify(toFile([fmt]), null, 1), 'application/json')) saved(f); }
   async function readIn() {
-    let file; try { file = (await ctx.fileHost().openFile({ types: [{ description: tr('orep.file.type'), extensions: ['.json'] }] }))?.[0]; } catch (e) { tell(tr('file.open.failed', { error: e.message || String(e) })); return; } if (!file) return;
-    const r = file.size > REP_MAX.bytes ? { error: 'orep.file.big' } : fromFile(await file.text()); if (r.error) { tell(tr(r.error)); return; }
+    tell(''); let file; try { file = (await ctx.fileHost().openFile({ types: [{ description: tr('orep.file.type'), extensions: ['.json'] }] }))?.[0]; } catch (e) { tell(tr('file.open.failed', { error: e.message || String(e) })); return; } if (!file) return;
+    let r; try { r = file.size > REP_MAX.bytes ? { error: 'orep.file.big' } : fromFile(await file.text()); } catch (e) { console.error(e); r = { error: 'orep.file.bad' }; } if (r.error) { tell(tr(r.error)); return; }
     const list = mine(); if (list.length + r.list.length > REP_MAX.formats) { tell(tr('orep.many', { max: REP_MAX.formats })); return; } let last = null;
     for (const f of r.list) { last = { ...f, id: freeId(list), name: freeName(list, f.name) }; list.push(last); } if (!keep(list)) return;
     at = { src: 'mine', id: last.id }; page = 0; show(); tell(tr('orep.read', { n: r.list.length }) + (r.dropped + r.left ? ' ' + tr('orep.read.left', { n: r.dropped + r.left }) : ''));

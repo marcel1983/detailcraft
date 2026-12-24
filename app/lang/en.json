@@ -10820,6 +10820,18 @@
   "orep.fx.name": "There is no number called “{text}” in this list.",
   "orep.fx.deep": "Too many brackets inside each other.",
   "orep.fx.args": "“{text}” has too few or too many numbers in its brackets.",
+  "orep.warn.words": "The filter on “{name}” was typed while the list was in another language ({lang}). Look over its words: here they may find nothing.",
+  "orep.warn.heads": "The heading is too long for the width of the column, so it is cut short: {names}. Make it shorter or the column wider.",
+  "orep.warn.pages": "The list is too long for a PDF: only its first {n} pages are shown here. Save it in Excel or CSV, which have all of it, or use filters, fewer columns or a smaller text.",
+  "orep.e.or": "or also …",
+  "orep.e.amount": "The filter on “{name}” has no value that can be read, so it does not count. Write decimals with a point and no comma for thousands: 6000 or 6000.5.",
+  "orep.e.whole": "Type a whole number from {lo} to {hi}.",
+  "orep.e.list.more": {
+    "one": "{n} column that says what each line is was added.",
+    "other": "{n} columns that say what each line is were added."
+  },
+  "orep.save.column": "In the column “{name}”, “{what}” has a number that cannot be used. Correct it or leave the box empty.",
+  "orep.save.filter": "The value of the filter on “{name}” cannot be used. Correct it, leave it empty or take the filter out.",
   "orep.e.list": "What it lists",
   "orep.e.lang": "Language of the list",
   "orep.e.lang.note": "Headings and words of the list. Names you type yourself stay as you type them.",

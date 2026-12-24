@@ -1548,9 +1548,10 @@ export function olderCopy(text) {
   return JSON.stringify(obj, null, 1);
 }
 /** Reads a saved model (untrusted). { state, warnings } or throws a plain message. */
+const NOT_DATA = /"(toString|valueOf)"\s*:/;   // never written by the program; in a value that should be a text or a number they would stop the reading of the whole file
 export function readModel(text) {
   let j;
-  try { j = typeof text === 'string' ? JSON.parse(text) : text; } catch { throw new Error(t('model.err.not-json')); }
+  try { j = typeof text !== 'string' ? text : NOT_DATA.test(text) ? JSON.parse(text, (k, v) => (k === 'toString' || k === 'valueOf' ? undefined : v)) : JSON.parse(text); } catch { throw new Error(t('model.err.not-json')); }
   if (!j || j.format !== FORMAT) throw new Error(t('model.err.not-model'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('model.err.no-version'));
   if (j.version > VERSION_LAST) throw new Error(t('model.err.newer', { version: j.version }));

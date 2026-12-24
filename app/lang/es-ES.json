@@ -10699,6 +10699,18 @@
   "orep.fx.name": "No hay ningún número llamado “{text}” en esta lista.",
   "orep.fx.deep": "Demasiados paréntesis uno dentro de otro.",
   "orep.fx.args": "“{text}” tiene pocos o demasiados números en sus paréntesis.",
+  "orep.warn.words": "El filtro de “{name}” se escribió cuando la lista estaba en otro idioma ({lang}). Revise sus palabras: aquí quizá no encuentren nada.",
+  "orep.warn.heads": "El encabezado es demasiado largo para el ancho de la columna y sale recortado: {names}. Acórtelo o dé más ancho a la columna.",
+  "orep.warn.pages": "La lista es demasiado larga para un PDF: aquí solo se ven sus primeras {n} páginas. Guárdela en Excel o CSV, que la llevan completa, o use filtros, menos columnas o un texto menor.",
+  "orep.e.or": "o también…",
+  "orep.e.amount": "El filtro de “{name}” no tiene un valor que se pueda leer y no cuenta. Escriba los decimales con punto y los miles sin coma: 6000 o 6000.5.",
+  "orep.e.whole": "Escriba un número entero de {lo} a {hi}.",
+  "orep.e.list.more": {
+    "one": "Se añadió {n} columna que dice qué es cada línea.",
+    "other": "Se añadieron {n} columnas que dicen qué es cada línea."
+  },
+  "orep.save.column": "En la columna “{name}”, “{what}” tiene un número que no se puede usar. Corríjalo o deje la casilla vacía.",
+  "orep.save.filter": "El valor del filtro de “{name}” no se puede usar. Corríjalo, déjelo vacío o quite el filtro.",
   "orep.e.list": "Qué lista",
   "orep.e.lang": "Idioma de la lista",
   "orep.e.lang.note": "Encabezados y palabras de la lista. Los nombres que usted escribe quedan como los escribe.",

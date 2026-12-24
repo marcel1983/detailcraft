@@ -6,20 +6,21 @@
  * mountReportEditor(ctx) → { on(), draft(), open(src, format, fresh), show(), leave() → Promise<may it close>, back() }
  *   ctx: { ST, ask, tell(text), soon() (the preview again, in a moment), box() (where it goes), rows(format) (the pieces), titles() (the Title blocks window), save(src, format) → kept?, done() }
  */
-import { t as tr } from './i18n.js';
+import { t as tr, locale } from './i18n.js';
 import { el } from './ui-util.js';
 import { lengthMm } from './numtext.js';
 import { fieldLabel, PROJECT_FIELDS } from './title-block.js';
 import { LISTS, EXTRA, UNITS, fieldsOf, fieldName, extraField, isNumber, unitsOf, unitsFor, unitWord, unitFor, inUnit, show as say } from './orep-fields.js';
+import { word } from './prod-rec.js';
 import { typed, shown } from './orep-formula.js';
-import { REP_MAX, LANGS, SIZES, TEXTS, TEXT, NO_VALUE, opsFor, checkFormula, nextCol, newFormat, headOf, footOf } from './orep-rec.js';
+import { REP_MAX, LANGS, SIZES, TEXTS, TEXT, NO_VALUE, opsFor, checkFormula, cleanWhere, nextCol, newFormat, headOf, footOf } from './orep-rec.js';
 
 export function mountReportEditor(ctx) {
   const { ST } = ctx; let F = null, src = 'mine', saved = '', fresh = false, open1 = 'cols', more = '', away = false; const st = () => ST.model.state;
   const name = (k) => fieldName(F.list, k, st()), fields = () => fieldsOf(F.list, st()), units = () => unitsOf(F, ST.inForce.dims);
   /** Puts a value in the draft, or takes it out when it is as usual; `shape`: the panel is drawn again too. */
   function set(o, k, v, shape = false) { if (v === undefined || v === '' || v === false || (Array.isArray(v) && !v.length)) delete o[k]; else o[k] = v; changed(shape); }
-  function changed(shape = false) { if (shape) show(); ctx.soon(); }
+  function changed(shape = false) { ctx.tell(''); if (shape) show(); ctx.soon(); }   // a message is about what was before the change
   const sub = (k, key, v, shape) => { const o = { ...F[k] }; if (v === undefined || v === '' || v === false) delete o[key]; else o[key] = v; if (Object.keys(o).length) F[k] = o; else delete F[k]; changed(shape); };
 
   // ---- the parts of the form
@@ -31,9 +32,16 @@ export function mountReportEditor(ctx) {
   const btn = (k, label, run, o = {}) => el('button', { type: 'button', className: (o.main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc', dataset: { k }, disabled: !!o.off, 'aria-label': o.name || null, title: o.name || '', 'aria-expanded': o.open === undefined ? null : String(o.open), onclick: run }, label);
   const icon = (k, i, label, run, off = false) => el('button', { type: 'button', className: 'dc-orep-i', dataset: { k }, disabled: off, 'aria-label': label, title: label, onclick: run }, el('i', { className: 'bi bi-' + i, 'aria-hidden': 'true' }));
   const sorted = (keys) => keys.map((k) => [k, name(k)]).sort((a, b) => a[1].localeCompare(b[1]));
-  const number = (v, lo, hi, whole = false) => { const s = String(v).trim().replace(',', '.'); if (!s) return undefined; const n = Number(s); return Number.isFinite(n) && n >= lo && n <= hi && (!whole || Number.isInteger(n)) ? n : null; };
-  /** A number typed in a box: a bad one is marked and does not count. */
-  const figure = (k, v, lo, hi, run, o = {}) => { const i = text(k, v, (s) => { const n = number(s, lo, hi, o.whole); i.toggleAttribute('aria-invalid', n === null); if (n === null) { i.setAttribute('aria-invalid', 'true'); ctx.tell(tr('orep.e.number', { lo, hi })); } else { ctx.tell(''); run(n); } }, o); i.inputMode = 'decimal'; return i; };
+  /** What is typed → a number, undefined for an empty box, null for what is none: with a comma too, as 6,000 is six thousand to one and six to another. */
+  const number = (v, lo, hi, whole = false) => { const s = String(v).trim().replace(/^[−–]/, '-'); if (!s) return undefined; const n = /^-?(\d+(\.\d*)?|\.\d+)$/.test(s) ? Number(s) : NaN; return n >= lo && n <= hi && (!whole || Number.isInteger(n)) ? n : null; };
+  /** A number of a column typed in a box: a bad one is marked, told and not saved (c.wrong keeps it as typed). */
+  const figure = (k, c, key, lo, hi, o = {}) => {
+    const why = () => ctx.tell(tr(o.whole ? 'orep.e.whole' : 'orep.e.number', { lo, hi })), i = text(k, c.wrong?.[key] ?? c[key], (s) => {
+      const n = number(s, lo, hi, o.whole), rest = { ...c.wrong }; delete rest[key]; if (n === null) rest[key] = s; if (Object.keys(rest).length) c.wrong = rest; else delete c.wrong;
+      if (n === null) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); set(c, key, n ?? undefined); if (n === null) why();
+    }, o);
+    if (c.wrong?.[key] !== undefined) i.setAttribute('aria-invalid', 'true'); i.inputMode = 'decimal'; return i;
+  };
 
   // ---- the sections
   function whatPart() {
@@ -42,9 +50,16 @@ export function mountReportEditor(ctx) {
   }
   function toList(list) {
     if (list === F.list) return; const base = newFormat(list, F.name, F.id), old = F, has = fieldsOf(list, st()), ok = (k) => has.has(k), keep = old.cols.filter((c) => EXTRA.includes(c.f) || (c.f !== '=' && ok(c.f)));
-    F = { ...old, list, cols: keep.some((c) => !EXTRA.includes(c.f)) ? keep : base.cols }; const left = new Set(F.cols.map((c) => c.id));
-    for (const [k, fn] of [['where', (w) => ok(w.f) && opsFor(has.get(w.f)).includes(w.op)], ['group', (g) => ok(g.f)], ['sort', (s) => left.has(s.c) && F.cols.some((c) => c.id === s.c && old.cols.includes(c))]]) if (F[k]) { F[k] = F[k].filter(fn); if (!F[k].length) delete F[k]; }
-    if ((F.where?.length || 0) < 2) delete F.any; const n = old.cols.length - keep.length; changed(true); ctx.tell(n ? tr('orep.e.list.left', { n }) : '');
+    // the count of bolts is not added to that of their nuts: what a list does with a sum by itself comes with the list
+    const was = newFormat(old.list).cols, cols = keep.map((c) => { const q = base.cols.find((x) => x.f === c.f), p = was.find((x) => x.f === c.f), o = { ...c }; if (p && o.sum === p.sum) delete o.sum; if (q?.sum !== undefined && o.sum === undefined) o.sum = q.sum; return o; });
+    F = { ...old, list, cols }; let more1 = 0;
+    if (!cols.some((c) => c.f === base.cols[0].f)) {   // nothing says what a line is: the list's own columns, the ones that were there in their place
+      const used = new Set(); F.cols = [...cols];
+      const lead = base.cols.map((q) => { const c = cols.find((x) => x.f === q.f); if (c) { used.add(c); return c; } more1++; const o = { ...q, id: nextCol(F) }; F.cols.push(o); return o; }); F.cols = [...lead, ...cols.filter((c) => !used.has(c))].slice(0, REP_MAX.cols);
+    }
+    const left = new Set(F.cols.map((c) => c.id));
+    for (const [k, fn] of [['where', (w) => ok(w.f) && opsFor(has.get(w.f)).includes(w.op)], ['group', (g) => ok(g.f)], ['sort', (s) => left.has(s.c) && keep.some((c) => c.id === s.c)]]) if (F[k]) { F[k] = F[k].filter(fn); if (!F[k].length) delete F[k]; }
+    if ((F.where?.length || 0) < 2) delete F.any; const n = old.cols.length - keep.length; changed(true); ctx.tell([n ? tr('orep.e.list.left', { n }) : '', more1 ? tr('orep.e.list.more', { n: more1 }) : ''].filter(Boolean).join(' '));
   }
   function colsPart() {
     const cards = F.cols.map((c, i) => {
@@ -56,14 +71,14 @@ export function mountReportEditor(ctx) {
         calc ? formula(c) : c.label ? el('p', { className: 'dc-note dc-orep-of' }, what) : '', on ? moreOf(c, f, num, calc) : '');
     });
     const opts = [['', tr('orep.e.pick')], ...sorted([...fields().keys()]), ...EXTRA.map((k) => [k, tr('orep.f.' + k)]), ['=', tr('orep.f.calc') + ' …']], pick = choose('add', '', opts, (v) => { add.disabled = !v; }, { label: tr('orep.e.add') });
-    const add = btn('add-go', tr('orep.e.add'), () => { const v = pick.value; if (!v) return; const c = { id: nextCol(F), f: v, ...(v === '=' ? { x: firstSum(), d: 1 } : {}), ...(v === 'tick' ? { w: 17 } : {}) }; F.cols.push(c); if (v === '=') more = c.id; changed(true); ctx.box().querySelector(`[data-k="label-${c.id}"]`)?.focus(); }, { off: true });
+    const add = btn('add-go', tr('orep.e.add'), () => { const v = pick.value; if (!v) return; const c = { id: nextCol(F), f: v, ...(newFormat(F.list).cols.some((q) => q.f === v && q.sum === false) ? { sum: false } : {}), ...(v === '=' ? { x: firstSum(), d: 1 } : {}), ...(v === 'tick' ? { w: 17 } : {}) }; F.cols.push(c); if (v === '=') more = c.id; changed(true); ctx.box().querySelector(`[data-k="label-${c.id}"]`)?.focus(); }, { off: true });
     return [el('ol', { className: 'dc-orep-cols' }, ...cards), F.cols.length < REP_MAX.cols ? el('div', { className: 'dc-orep-row' }, pick, add) : '', check('each', F.each, tr('orep.e.each'), (v) => set(F, 'each', v)), el('p', { className: 'dc-note' }, tr('orep.e.each.note'))];
   }
   const firstSum = () => '{' + ([...fields().values()].find((f) => f.key === 'weight') || [...fields().values()].find((f) => f.add) || { key: 'count' }).key + '} * 1.05';
   function moreOf(c, f, num, calc) {
-    const u = unitsFor(f.type), wide = figure('w-' + c.id, c.w, 5, 300, (n) => set(c, 'w', n), { hint: tr('orep.e.auto') });
+    const u = unitsFor(f.type), wide = figure('w-' + c.id, c, 'w', 5, 300, { hint: tr('orep.e.auto') });
     return el('div', { className: 'dc-orep-more' }, field(tr('orep.e.width'), wide), field(tr('orep.e.align'), choose('al-' + c.id, c.al || '', [['', tr('orep.e.auto')], ...['l', 'c', 'r'].map((k) => [k, tr('orep.al.' + k)])], (v) => set(c, 'al', v))),
-      u.length ? field(tr('orep.e.unit'), choose('u-' + c.id, c.u || '', [['', tr('orep.e.unit.same', { unit: unitWord(units()[f.type]) })], ...u.map((x) => [x, tr('orep.u.' + x)])], (v) => set(c, 'u', v))) : '', num ? field(tr('orep.e.dec'), figure('d-' + c.id, c.d, 0, 6, (n) => set(c, 'd', n), { whole: true, hint: tr('orep.e.auto') })) : '',
+      u.length ? field(tr('orep.e.unit'), choose('u-' + c.id, c.u || '', [['', tr('orep.e.unit.same', { unit: unitWord(units()[f.type]) })], ...u.map((x) => [x, tr('orep.u.' + x)])], (v) => set(c, 'u', v))) : '', num ? field(tr('orep.e.dec'), figure('d-' + c.id, c, 'd', 0, 6, { whole: true, hint: tr('orep.e.auto') })) : '',
       num && (f.add || calc) ? check('sum-' + c.id, c.sum ?? !!f.add, tr('orep.e.sum'), (v) => { if (v === !!f.add) delete c.sum; else c.sum = v; changed(); }) : '', u.length ? check('nu-' + c.id, !c.nu, tr('orep.e.unit.head'), (v) => set(c, 'nu', !v)) : '');
   }
   function formula(c) {
@@ -76,18 +91,34 @@ export function mountReportEditor(ctx) {
     return el('div', { className: 'dc-orep-fx' }, field(tr('orep.e.formula'), box), put, bad, el('p', { className: 'dc-note' }, tr('orep.e.formula.note', { len: unitWord(U.len === 'ftin' ? 'in' : U.len), run: unitWord(U.run), kg: unitWord(U.kg), area: unitWord(U.area) })));
   }
   function wherePart() {
-    const list = F.where || [], put = (l, shape = true) => { if (l.length) F.where = l; else delete F.where; if (l.length < 2) delete F.any; changed(shape); };
-    const rows = list.map((w, i) => {
-      const f = fields().get(w.f) || { key: w.f, type: 'text' }, swap = (q, shape = true) => put(list.map((x, j) => (j === i ? q : x)), shape), ops = opsFor(f), usual = (g) => { const op = opsFor(g)[0]; return NO_VALUE.includes(op) ? { op } : { op, v: isNumber(g) ? 0 : g.type === 'enum' ? g.opts[0] || '' : '' }; };
-      const value = NO_VALUE.includes(w.op) ? '' : f.type === 'enum' ? choose('wv-' + i, w.v, f.opts.map((o) => [o, f.say(o)]), (v) => swap({ ...w, v }, false), { label: tr('orep.e.value') }) : isNumber(f) ? amount(w, f, i, (v) => swap({ ...list[i], ...w, v }, false)) : words(w, f, i, (v) => { w.v = v; ctx.soon(); });
-      return el('li', { className: 'dc-orep-where' }, choose('wf-' + i, w.f, sorted([...fields().keys()]), (k) => swap({ f: k, ...usual(fields().get(k)) }), { label: tr('orep.e.field') }), choose('wo-' + i, w.op, ops.map((o) => [o, tr('orep.op.' + o)]), (op) => swap(NO_VALUE.includes(op) ? { f: w.f, op } : { f: w.f, op, v: w.v ?? usual(f).v }), { label: tr('orep.e.op') }), value, icon('wx-' + i, 'x-lg', tr('orep.e.filter.drop', { name: name(w.f) }), () => put(list.filter((_, j) => j !== i))));
+    // every box works on its own filter and on F.where as they are when it is used, never on what they were when the form was drawn
+    const now = () => F.where || [], put = (l) => { if (l.length) F.where = l; else delete F.where; if (l.length < 2) delete F.any; changed(true); };
+    const usual = (g) => { const op = opsFor(g)[0]; return NO_VALUE.includes(op) ? { op } : { op, v: isNumber(g) ? 0 : g.type === 'enum' ? g.opts[0] || '' : '' }; };
+    const become = (w, q) => { for (const k of Object.keys(w)) delete w[k]; Object.assign(w, q); };
+    const rows = now().map((w, i) => {
+      const f = fields().get(w.f) || { key: w.f, type: 'text' }, turn = (q) => { become(w, q); changed(true); };
+      const value = NO_VALUE.includes(w.op) ? '' : f.type === 'enum' ? codes(w, f, i) : isNumber(f) ? amount(w, f, i) : words(w, f, i, (v) => { w.v = v; if (f.words) w.lang = F.lang || locale(); changed(); });
+      return el('li', { className: 'dc-orep-where' }, choose('wf-' + i, w.f, sorted([...fields().keys()]), (k) => turn({ f: k, ...usual(fields().get(k)) }), { label: tr('orep.e.field') }), choose('wo-' + i, w.op, opsFor(f).map((o) => [o, tr('orep.op.' + o)]), (op) => turn(NO_VALUE.includes(op) ? { f: w.f, op } : { ...w, op, v: w.v ?? usual(f).v }), { label: tr('orep.e.op') }), value, icon('wx-' + i, 'x-lg', tr('orep.e.filter.drop', { name: name(w.f) }), () => put(now().filter((x) => x !== w))));
     });
-    const first = fields().has('profile') ? 'profile' : [...fields().keys()][0];
-    return [el('p', { className: 'dc-note' }, tr(list.length ? 'orep.e.filter.some' : 'orep.e.filter.none')), el('ul', { className: 'dc-orep-wheres' }, ...rows), list.length > 1 ? field(tr('orep.e.any'), choose('any', F.any ? '1' : '', [['', tr('orep.e.any.all')], ['1', tr('orep.e.any.one')]], (v) => set(F, 'any', v ? true : undefined))) : '', list.length < REP_MAX.where ? btn('where-add', tr('orep.e.filter.add'), () => put([...list, { f: first, op: 'has', v: '' }])) : ''];
+    const first = fields().has('profile') ? 'profile' : [...fields().keys()][0], n = rows.length;
+    return [el('p', { className: 'dc-note' }, tr(n ? 'orep.e.filter.some' : 'orep.e.filter.none')), el('ul', { className: 'dc-orep-wheres' }, ...rows), n > 1 ? field(tr('orep.e.any'), choose('any', F.any ? '1' : '', [['', tr('orep.e.any.all')], ['1', tr('orep.e.any.one')]], (v) => set(F, 'any', v ? true : undefined))) : '', n < REP_MAX.where ? btn('where-add', tr('orep.e.filter.add'), () => put([...now(), { f: first, ...usual(fields().get(first)), ...(first === 'profile' ? { op: 'has' } : {}) }])) : ''];
   }
-  /** A length, a weight … as typed in the format's units; kept in millimeters and kilograms. */
-  function amount(w, f, i, run) {
-    const u = unitFor(f, null, units()), feet = u === 'ftin', box = text('wv-' + i, feet ? say(w.v, f, u, null) : String(Math.round(inUnit(w.v, u) * 1e6) / 1e6), (s) => { const plain = number(s, -1e12, 1e12), mm = feet && plain === null ? lengthMm(s.trim()) : null, v = plain !== null && plain !== undefined ? plain / inUnit(1, u) : mm; const bad = v === null || v === undefined; if (bad) box.setAttribute('aria-invalid', 'true'); else { box.removeAttribute('aria-invalid'); run(v); } }, { label: tr('orep.e.value') });
+  /** A choice of the list's own words (a type, a phase): one of them, or any of several. */
+  function codes(w, f, i) {
+    const picked = String(w.v ?? '').split(';').filter(Boolean), all = [...f.opts, ...picked.filter((v) => !f.opts.includes(v))], opts = (but) => all.filter((o) => !picked.includes(o) || o === but).map((o) => [o, f.say(o)]);
+    const at = (j, v) => { const l = [...picked]; l[j] = v; w.v = l.filter(Boolean).join(';'); changed(true); };
+    const out = (picked.length ? picked : ['']).map((v, j) => choose('wv-' + i + (j ? '-' + j : ''), v, [...(j || !v ? [['', j ? tr('orep.e.none') : '']] : []), ...opts(v)], (q) => at(j, q), { label: tr(j ? 'orep.e.or' : 'orep.e.value') }));
+    if (picked.length && picked.length < all.length) out.push(choose('wv-' + i + '-' + picked.length, '', [['', tr('orep.e.or')], ...opts()], (q) => at(picked.length, q), { label: tr('orep.e.or') }));
+    return el('span', { className: 'dc-orep-amount' }, ...out);
+  }
+  /** A length, a weight … as typed in the format's units; kept in millimeters and kilograms. An empty box is no filter; what cannot be read is marked, told and not saved. */
+  function amount(w, f, i) {
+    const u = unitFor(f, null, units()), length = unitsFor(f.type).includes('mm'), had = w.bad ?? (typeof w.v !== 'number' ? '' : u === 'ftin' ? say(w.v, f, u, null) : String(Math.round(inUnit(w.v, u) * 1e6) / 1e6));
+    const box = text('wv-' + i, had, (s) => {
+      const plain = number(s, -1e11, 1e11), v = plain === undefined ? '' : plain !== null ? plain / inUnit(1, u) : length ? lengthMm(s.trim()) : null;
+      if (v === null) { w.v = ''; w.bad = s; box.setAttribute('aria-invalid', 'true'); changed(); ctx.tell(tr('orep.e.amount', { name: name(w.f) })); } else { w.v = v; delete w.bad; box.removeAttribute('aria-invalid'); changed(); }
+    }, { label: tr('orep.e.value') });
+    if (w.bad !== undefined) box.setAttribute('aria-invalid', 'true');
     return el('span', { className: 'dc-orep-amount' }, box, u ? ' ' + unitWord(u) : '');
   }
   function words(w, f, i, run) {
@@ -115,17 +146,20 @@ export function mountReportEditor(ctx) {
     const box = ctx.box(), focus = box.contains(document.activeElement) ? document.activeElement.dataset.k : null, top = box.querySelector('.dc-orep-form')?.scrollTop || 0, n = { cols: F.cols.length, where: F.where?.length || 0, order: (F.group?.length || 0) + (F.sort?.length || 0) };
     const part = (k) => el('details', { className: 'dc-orep-part', open: open1 === k, dataset: { part: k } }, el('summary', { dataset: { k: 'part-' + k }, onclick: (e) => { e.preventDefault(); open1 = open1 === k ? '' : k; show(); } }, tr('orep.part.' + k) + (n[k] ? ' (' + n[k] + ')' : '')), ...(open1 === k ? PARTS[k]() : []));
     box.replaceChildren(el('div', { className: 'dc-orep-acts' }, btn('save', tr('orep.b.save'), save, { main: true }), btn('cancel', tr('app.ask.cancel'), async () => { if (await leave()) ctx.done(); }), el('span', { className: 'dc-note' }, tr('orep.e.where.' + src))),
-      el('div', { className: 'dc-orep-form' }, field(tr('orep.e.name'), text('name', F.name, (v) => { F.name = v; })), ...Object.keys(PARTS).map(part)));
+      el('div', { className: 'dc-orep-form' }, field(tr('orep.e.name'), text('name', F.name, (v) => { F.name = v; ctx.tell(''); })), ...Object.keys(PARTS).map(part)));
     box.querySelector('.dc-orep-form').scrollTop = top; if (focus) (box.querySelector(`[data-k="${CSS.escape(focus)}"]:not([disabled])`) || box.querySelector('.dc-orep-part[open] summary'))?.focus();
   }
 
   // ---- in and out
   const open = (where, fmt, isNew = false) => { F = structuredClone(fmt); src = where; saved = JSON.stringify(F); fresh = isNew; more = ''; open1 = 'cols'; ctx.tell(''); show(); ctx.box().querySelector('[data-k="name"]')?.focus(); ctx.soon(); };
   /** The draft as it can be shown and kept: without a filter that has no value yet. */
-  const draft = () => { const q = structuredClone(F); for (const c of q.cols) delete c.bad; if (q.where) { q.where = q.where.filter((w) => NO_VALUE.includes(w.op) || w.v !== ''); if (!q.where.length) delete q.where; if ((q.where?.length || 0) < 2) delete q.any; } return q; };
+  const noValue = (w) => !NO_VALUE.includes(w.op) && typeof w.v !== 'number' && !word(w.v, 300), draft = () => { const q = structuredClone(F); for (const c of q.cols) { delete c.bad; delete c.wrong; } if (q.where) { q.where = q.where.filter((w) => !noValue(w)); for (const w of q.where) delete w.bad; if (!q.where.length) delete q.where; if ((q.where?.length || 0) < 2) delete q.any; } return q; };
   function save() {
     const name1 = F.name.trim(), bad = F.cols.find((c) => c.bad !== undefined); if (!name1) { ctx.tell(tr('orep.save.name')); ctx.box().querySelector('[data-k="name"]')?.focus(); return; }
     if (bad) { open1 = 'cols'; show(); ctx.box().querySelector(`[data-k="x-${bad.id}"]`)?.focus(); ctx.tell(tr('orep.save.formula')); return; }
+    const at = (part, k, text1, col) => { open1 = part; if (col) more = col; show(); ctx.box().querySelector(`[data-k="${k}"]`)?.focus(); ctx.tell(text1); };
+    const col = F.cols.find((c) => c.wrong); if (col) { const k = Object.keys(col.wrong)[0]; at('cols', k + '-' + col.id, tr('orep.save.column', { name: col.label || (col.f === '=' ? tr('orep.f.calc') : name(col.f)), what: tr(k === 'w' ? 'orep.e.width' : 'orep.e.dec') }), col.id); return; }
+    const k = (F.where || []).findIndex((w) => w.bad !== undefined || (!noValue(w) && !cleanWhere(F.list, w))); if (k >= 0) { at('where', 'wv-' + k, tr('orep.save.filter', { name: name(F.where[k].f) })); return; }
     if (ctx.save(src, draft())) { F = null; ctx.done(); }
   }
   async function leave() {
