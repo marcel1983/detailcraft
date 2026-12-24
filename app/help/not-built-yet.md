@@ -31,7 +31,8 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 | Not yet | Instead, today |
 |---|---|
 | Winders, and landings of a spiral stair joined to the floor | Straight flights ([Stairs](topic:stairs)) and spiral stairs ([from a form](topic:forms)). The [steel stair generator](topic:steel-stair) adds landings, handrails with balusters, and grating or folded-pan treads, and L and U stairs of several storeys |
-| Railings and designed joints on a stair with turns, landings and storeys | Railings come with the stair generator’s straight stair; draw the others as members, and place the connections of the landings yourself |
+| Designed joints on a stair with turns, landings and storeys, and the strength of its railing | The joints are welds and bolts of a usual size; place the connections of the landings yourself |
+| Railings of flat bar or open sections, on spiral stairs, and on a stair with a single middle stringer | [Railings](topic:railings) of pipe and tube on straight flights, landings, slab edges and beams; draw the others as members |
 | Stringer end cuts against the floors on the plain stair | Its stringers are cut square: cut them in your shop software |
 
 ## Connections

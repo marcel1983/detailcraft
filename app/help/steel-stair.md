@@ -54,14 +54,15 @@ For an L or U stair, a stair of several storeys, landings on posts, hangers or b
 6. **Treads.** Flat or bent checkered plate, a pan with concrete, or grating; welded, on carrier angles, or with bolted end plates; open or closed risers.
 7. **Landings.** The deck, the beams and stiffeners under it, and what holds them: posts with base plates and bracing, hanger rods, brackets on a wall, or steel of the building that you tick in a list of what is near. Each landing can be held in its own way.
 8. **Opening in the floor.** Give its size and slab thickness, or press {{ui:Smallest opening it goes through}}. The window says on which side the stair does not fit, and by how much.
+9. **Railing.** Press {{ui:Add a railing}} for guards and handrails on each side, on the landings and round the opening. See [Railings](topic:railings).
 
 The window also says how much steel and concrete there is and the least **headroom**, measured from the nosings and landings straight up to the steel of the model, the stair's own flights included, and to the slab's edge round the opening. What is not steel (walls, ducts, ceilings, reference models) is not checked.
 
-To change it, select the stair and press {{ui:Change this stair…}}. Parts that stay keep their names, with the welds, marks, dimensions and notes you added to them. If a part goes that has something of yours on it, the window counts what is lost and asks first. A stair made before opens in the same form with {{ui:Open in the form with turns and storeys…}}: it changes only when you press the button, and its railing goes.
+To change it, select the stair and press {{ui:Change this stair…}}. Parts that stay keep their names, with the welds, marks, dimensions and notes you added to them. If a part goes that has something of yours on it, the window counts what is lost and asks first. A stair made before opens in the same form with {{ui:Open in the form with turns and storeys…}}: it changes only when you press the button, and its railing comes along.
 
 What it does not do yet:
 
-- It makes no railings and does not design the joints. Strength is not checked either: it says "Not checked".
+- It does not design the joints, and strength is not checked: it says "Not checked".
 - It makes no winders and no curved flights. For those, see [spiral stairs from a form](topic:forms).
 - A level stringer run does not go round a quarter turn, and grating or pan treads do not go on a single middle stringer.
 - A model with such a stair cannot be saved for 0.10, and an older version says that it cannot read the file.

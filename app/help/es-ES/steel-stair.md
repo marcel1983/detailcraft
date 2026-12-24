@@ -2,7 +2,7 @@
 title: Generador de escaleras de acero
 summary: Una escalera de acero a partir de la altura entre plantas, la longitud y el ancho: el desnivel y la huella según un conjunto de normas que elija, descansillos, barandillas y balaustres, planos de taller y una lista de corte con pesos.
 keywords: escalera de acero, generador de escaleras, zanca, peldaño, chapa estriada, rejilla, bandeja plegada, descansillo, pasamanos, balaustres, desnivel, huella, osha, ibc, approved document k, lista de corte, pesos, plano de taller, escalera en l, escalera en u, media vuelta, cuarto de vuelta, descansillo sobre postes, tensores, altura libre, hueco, bandeja con hormigón
-from: 20931a88
+from: c974e9e1
 ---
 
 El generador de escaleras crea una escalera de acero completa a partir de unos pocos datos: las zancas, los peldaños, descansillos cuando el tramo es demasiado alto, pasamanos con postes y balaustres, los agujeros de fijación en las zancas, una lista de corte con pesos y los planos de taller. Parte de la herramienta {{ui:Escalera}}, como la escalera sencilla (véase Escaleras), con un interruptor más.
@@ -53,14 +53,15 @@ Para una escalera en L o en U, de varios niveles, con descansillos sobre postes,
 6. **Peldaños.** Chapa estriada plana o doblada, bandeja con hormigón o rejilla; soldados, sobre ángulos de apoyo o con placas extremas atornilladas; contrahuellas abiertas o cerradas.
 7. **Descansillos.** El piso, las vigas y rigidizadores debajo, y su apoyo: postes con placas base y arriostramiento, tensores, ménsulas en un muro, o acero del edificio que usted marca en una lista del que está cerca. Cada descansillo puede tener su propio apoyo.
 8. **Hueco en el piso.** Escriba su tamaño y el espesor de la losa, o pulse {{ui:Hueco mínimo por el que pasa}}. La ventana dice por qué lado no cabe la escalera, y por cuánto.
+9. **Barandilla.** Pulse {{ui:Añadir barandilla}} para poner barandillas y pasamanos a cada lado, en los descansillos y alrededor del hueco. Véase [Barandillas](topic:railings).
 
 La ventana también dice cuánto acero y hormigón hay y la menor **altura libre**, medida desde las narices y los descansillos en vertical hasta el acero del modelo, incluidos los tramos de la propia escalera, y hasta el borde de la losa alrededor del hueco. Lo que no es acero (muros, conductos, falsos techos, modelos de referencia) no se revisa.
 
-Para cambiarla, seleccione la escalera y pulse {{ui:Cambiar esta escalera…}}. Las piezas que se quedan conservan su nombre, con las soldaduras, marcas, cotas y notas que usted les agregó. Si se quita una pieza que tiene algo suyo, la ventana cuenta lo que se pierde y pregunta antes. Una escalera hecha antes se abre en la misma forma con {{ui:Abrir en la forma con giros y niveles…}}: cambia solo al pulsar el botón, y su barandilla se quita.
+Para cambiarla, seleccione la escalera y pulse {{ui:Cambiar esta escalera…}}. Las piezas que se quedan conservan su nombre, con las soldaduras, marcas, cotas y notas que usted les agregó. Si se quita una pieza que tiene algo suyo, la ventana cuenta lo que se pierde y pregunta antes. Una escalera hecha antes se abre en la misma forma con {{ui:Abrir en la forma con giros y niveles…}}: cambia solo al pulsar el botón, y su barandilla viene con ella.
 
 Lo que todavía no hace:
 
-- No hace barandillas ni diseña las conexiones. Tampoco revisa la resistencia: dice «No revisado».
+- No diseña las uniones ni comprueba la resistencia: dice «No revisado».
 - No hace escalones en abanico ni tramos curvos. Para esos, vea [escaleras de caracol desde un formulario](topic:forms).
 - La zanca a nivel no da un cuarto de vuelta, y los peldaños de rejilla o de bandeja no van sobre una sola zanca central.
 - Un modelo con una escalera así no se puede guardar para 0.10, y una versión anterior dice que no puede leer el archivo.
