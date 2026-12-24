@@ -45,16 +45,16 @@ export function jointSheets(X) {
   const { kit, ctx: { marks } } = X, kinds = jointKinds(X); if (!kinds.length) return [];
   const A = kit.area(), aw = A.x1 - A.x0, ah = A.y1 - A.y0, cols = Math.max(1, Math.floor(aw / 180)), rows = Math.max(1, Math.floor(ah / (ah > 300 ? 120 : 100))), per = cols * rows, cw = aw / cols, ch = ah / rows, out = [], pages = Math.ceil(kinds.length / per), infos = new Map();
   for (let k = 0; k < pages; k++) {
-    const S = kit.sheetBuilder(), scales = new Set(), title = X.title('joints') + (pages > 1 ? ' ' + (k + 1) + ' / ' + pages : ''); kit.frameOfSheet(S); S.T(title, A.x0 + 2, A.y1 + 8, 3.5, { bold: true }); S.T(t('sheet.st.joints.sub'), A.x0 + 2, A.y1 + 3.5, 2);
+    const S = kit.sheetBuilder(), scales = new Set(), title = X.title('joints') + (pages > 1 ? ' ' + (k + 1) + ' / ' + pages : ''); kit.frameOfSheet(S); S.T(title, A.x0 + 2, A.y1 + 8, 3.5, { bold: true }); S.T(t('sheet.st.joints.sub') + ' ' + t('sheet.st.note.check'), A.x0 + 2, A.y1 + 3.5, 2);
     kinds.slice(k * per, (k + 1) * per).forEach((q, i) => {
-      const { j } = q, { g, v1, v2 } = detailOf(X, j), x0 = A.x0 + (i % cols) * cw, y1 = A.y1 - 2 - Math.floor(i / cols) * ch, notes = notesOf(X, q, g), foot = 3.4 * Math.min(6, notes.length) + 5, wide = [v1, v2].reduce((a, v) => a + v.win[1] - v.win[0], 0), high = Math.max(...[v1, v2].map((v) => v.win[3] - v.win[2]));
+      const { j } = q, { g, v1, v2 } = detailOf(X, j), x0 = A.x0 + (i % cols) * cw, y1 = A.y1 - 2 - Math.floor(i / cols) * ch, notes = notesOf(X, q, g), foot = 3.4 * notes.length + 5, wide = [v1, v2].reduce((a, v) => a + v.win[1] - v.win[0], 0), high = Math.max(...[v1, v2].map((v) => v.win[3] - v.win[2]));
       const n = sheetScale('views', kit.SCALES.find((s) => wide / s <= cw - 10 - 2 * 20 && high / s <= ch - 27 - foot) || kit.SCALES[kit.SCALES.length - 1]); scales.add(n); const name = 'J' + (k * per + i + 1);
       S.C([x0 + 6, y1 - 4.5], 4, { w: 0.35 }); S.T(name, x0 + 6, y1 - 5.4, 2.6, { bold: true, align: 'center' }); S.T(t('sheet.st.kind.' + j.kind) + '  ' + kit.ratio(n), x0 + 12, y1 - 4, 3, { bold: true });
       let list = ''; for (const w of q.at) { const next = list + (list ? ', ' : '') + w; if (list && kit.textBox(next, 0, 0, 2.1, {}).x1 > cw - 40) { list += ' …'; break; } list = next; } S.T(t('sheet.field.places', { n: q.n }) + ': ' + list, x0 + 12, y1 - 8, 2.1);
       const free = Math.max(0, (cw - 8 - wide / n - 40) / 3), cy = y1 - 14 - (ch - 27 - foot) / 2; let x = x0 + 4;
       [v1, v2].forEach((v, m) => { x += free + 18; const w = (v.win[1] - v.win[0]) / n, vw = 'field:' + name + ':' + m; S.toView(vw); kit.detailView(S, g, v, x + w / 2, cy, n, marks, m === 0, vw, infos);
         if (m) S.T(t(v.N[2] > 0.99 ? 'sheet.view.top' : v.N[2] < -0.99 ? 'sheet.st.view.below' : 'sheet.st.view.side'), x + w / 2, cy + (v.win[3] - v.win[2]) / 2 / n + 2, 2.1, { align: 'center', bold: true }); x += w; });
-      S.toView(null); let y = y1 - ch + 4 + foot - 5; for (const s of notes.slice(0, 6)) { S.T(s, x0 + 4, y, 2.1); y -= 3.4; }
+      S.toView(null); let y = y1 - ch + 4 + foot - 5; for (const s of notes) { S.T(s, x0 + 4, y, 2.1); y -= 3.4; }
     });
     out.push(X.sheet('J' + (k + 1), title, S, scales.size === 1 ? kit.ratio([...scales][0]) : t('sheet.field.scales')));
   }
