@@ -118,6 +118,17 @@ const { m, id } = sample(), all = setOf(m), by = new Map(all.map((s) => [s.id, s
   speak('en'); ok(n > 200 && !bad.length, 'every size, side and language: ' + n + ' sheets; ' + bad.length + ' ' + [...new Set(bad)].slice(0, 12).join(' | '));
 }
 
+{
+  // each is issued on its own, and nothing is written on its table of revisions
+  const { m: q } = sample(), Iss = await load('issues.js'), sheets = () => setOf(q, { issues: q.state.issues }), roll = sheets().filter((s) => s.id.endsWith(':r1')), one = roll.find((s) => s.id.startsWith('shop:')), base = one.id.replace(':r1', '');
+  const issue = (ids, force) => { const s = sheets(); q.change('i', (tx) => tx.addIssues(Iss.planIssue(s, q.state.issues, ids(s), { date: '2026-12-21', note: 'Issued for fabrication', force }))); };
+  issue(() => [one.id]); let now = sheets(), a = now.find((s) => s.id === one.id), b = now.find((s) => s.id === base); ok(a.rev === 'A' && !b.rev && /A/.test(texts(a).filter((i) => !i.vw).map((i) => i.s).join(' ')), 'issued alone it is rev A, its part drawing is not issued'); ok(a.hash === one.hash, 'and it is the same drawing');
+  for (let i = 0; i < 4; i++) issue((s) => s.filter((x) => /^(shop|assembly):/.test(x.id)).map((x) => x.id), true); now = sheets();
+  const box = (i) => { const w = textWidth(i.s, i.h, i.bold), x = i.align === 'center' ? i.x - w / 2 : i.align === 'right' ? i.x - w : i.x; return i.rot ? null : [x, i.y, x + w, i.y + 0.7 * i.h]; }, bad = [];
+  for (const s of now.filter((x) => x.items.some((i) => /^rolled/.test(i.vw || '')))) { const w = texts(s).map((i) => [box(i), i]).filter((x) => x[0]); for (const [c, i] of w) if (/^rolled/.test(i.vw || '')) for (const [d, j] of w) if (i !== j && c[0] < d[2] - 0.3 && c[2] > d[0] + 0.3 && c[1] < d[3] - 0.3 && c[3] > d[1] + 0.3) bad.push(s.id + ': ' + i.s + ' on ' + j.s); }
+  ok(now.filter((s) => s.id.endsWith(':r1')).every((s) => s.rev && s.rev !== 'A') && !bad.length, 'issued five times, no word is on the table of revisions: ' + bad.slice(0, 6).join(' | '));
+}
+
 console.log('plans and elevations');
 {
   const val = (s, vw) => s.dims.map((d) => d.value), plan = all.find((s) => s.id.startsWith('plan:')), t0 = says(plan);

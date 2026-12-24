@@ -29,6 +29,13 @@ import { drawOptions } from './sheet-state.js';
 import { mountRules } from './dim-rules-ui.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
+import { ROLLED } from './roll-sheet.js';
+
+/** Where the sheet shown at `at` is in the set made anew: a rolled piece's own sheet (roll-sheet.js) can come or go with the size of the paper. */
+function sameSheet(was, now, at) {
+  const id = was?.[at]?.id, find = (q) => now.findIndex((s) => s.id === q); if (!id) return at;
+  const k = find(id); return k >= 0 ? k : id.endsWith(ROLLED) && find(id.slice(0, -ROLLED.length)) >= 0 ? find(id.slice(0, -ROLLED.length)) : at;
+}
 
 export function mountDrawings(ctx) {
   const { ui, print, fillPaper, setSetting, askSetting, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm } = ctx;
@@ -86,7 +93,7 @@ export function mountDrawings(ctx) {
   }
   /** (Re)makes the set on the chosen sheet size (or takes the one just made) and fills the dialog; keeps the sheet shown. */
   function fillDrawings(at, set = makeDrawings()) {
-    ctx.dwgSet = set;
+    at = sameSheet(ctx.dwgSet?.sheets, set.sheets, at); ctx.dwgSet = set;
     if (!ctx.dwgSet.sheets.length) { print(tr('app.dwg.empty')); return false; }
     const st = sheetStatus(ctx.dwgSet.sheets, ctx.model.state.issues);
     const tag = (sh) => { const x = st.get(sh.id); return !x.issued ? '' : x.changed ? ' ' + tr('issue.tag.changed', { rev: x.rev }) : ' ' + tr('issue.tag.rev', { rev: x.rev }); };
@@ -233,10 +240,10 @@ export function mountDrawings(ctx) {
   /** (Re)makes them (or takes those just made). Opens on the part's own mark, else on sheet `at`. */
   function fillShop(partId, at, set = makeShop()) {
     if (!set.sheets.length) { print(tr('app.dwg.empty')); return false; }
-    shopSheets = set.sheets; shopPlain = set.plain;
+    at = sameSheet(shopSheets, set.sheets, at); shopSheets = set.sheets; shopPlain = set.plain;
     const own = partId ? shopSheets.findIndex((s) => s.ids?.includes(partId)) : -1;
     const st = sheetStatus(shopSheets, ctx.model.state.issues), tag = (s) => { const x = st.get(s.id); return !x.issued ? '' : x.changed ? ' ' + tr('issue.tag.changed', { rev: x.rev }) : ' ' + tr('issue.tag.rev', { rev: x.rev }); };
-    ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, !onePart(s) ? s.number + ' — ' + s.title + (s.covers ? tag(s) : '') : s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : '') + tag(s))));
+    ui.shopSheet.replaceChildren(...shopSheets.map((s, i) => el('option', { value: String(i) }, !onePart(s) ? s.number + ' — ' + s.title + (s.covers || s.template?.rolled ? tag(s) : '') : s.mark + ' — ' + s.profileName + ' x ' + mm(s.length) + (s.count > 1 ? ' (' + s.count + ')' : '') + tag(s))));
     ui.shopSheet.value = String(own >= 0 ? own : Math.min(at, shopSheets.length - 1));
     ui.shopAll.lastChild.textContent = ' ' + tr('shop.all', { n: shopSheets.length });
     fillPaper(ui.shopPaper, false, opts().paper);

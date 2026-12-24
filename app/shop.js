@@ -841,8 +841,9 @@ function makeShopSet(built, marks, info, plain = null) {
     // a round tube's saddle cuts: their full-size templates follow its drawing
     const tpls = saddleSheets(part, { dims, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, rev })
       .map((q, n) => ({ ...q, id: id + ':t' + (n + 1), ...issuedHash(q.hash, id + ':t' + (n + 1), info.issues, plain), number: q.name, title: t('shopdwg.tpl.title', { mark: r.mark, end: t('shopdwg.end.' + q.template.end) }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length }));
-    const { paper: pg, ...rest } = o, page = rolledPage(drawn, { ...info, ...rest, paper: pg ?? info.paper, dims, rev, mark: r.mark, asmMark: asmsOf(marks, r), count: r.count }, roll, ctx, id);
-    const as = page && { ...page, template: { rolled: true }, number: onPage(r.mark), title: t('roll.sheet.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length };
+    const { paper: pg, ...rest } = o, log1 = sheetLog(info.issues, id + ROLLED), rev1 = log1.length ? log1[log1.length - 1].rev : '';   // it is issued on its own
+    const page = rolledPage(drawn, { ...info, ...rest, paper: pg ?? info.paper, dims, rev: rev1, log: log1, mark: r.mark, asmMark: asmsOf(marks, r), count: r.count }, roll, ctx, id);
+    const as = page && { ...page, template: { rolled: true }, number: onPage(r.mark), title: t('roll.sheet.title', { mark: r.mark }), rev: rev1, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length };
     return [own, ...(as ? [as] : []), ...tpls];
   }).flat();
   return { sheets: packSheets(sheets, ctx), refused };

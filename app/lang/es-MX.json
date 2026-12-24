@@ -14202,7 +14202,7 @@
   "roll.on": "Vista de la pieza rolada, radios y distancias para revisarla: plano {sheet}",
   "roll.small": "Este papel es muy chico para la vista de la pieza rolada: elija uno más grande para este plano",
   "roll.sheet.title": "Pieza {mark}, como queda rolada",
-  "roll.sheet.asm": "Conjunto {mark}, como queda rolado",
+  "roll.sheet.asm": "Ensamble {mark}, como queda rolado",
   "roll.dev": "longitud desarrollada {l}",
   "roll.where.here": "en este plano",
   "roll.where.sheet": "en el plano {sheet}",

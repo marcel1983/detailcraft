@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: 7db0a77f
+from: 559e9a66
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -92,7 +92,7 @@ Bajo cada hoja, en la ventana {{ui:Planos}} y en la de planos de taller, {{ui:Co
 
 - **Esta hoja**: los ajustes valen solo para ella. **Usar en las vigas** (o las columnas, las placas…), en la barra, los convierte después en la regla de su tipo y los quita de la hoja.
 - **Un tipo de pieza**: vigas, columnas, contravientos, placas, ángulos, tubos o escaleras. La regla vale para los planos de pieza y para los de ensamble cuya pieza principal es de ese tipo.
-- **Un tipo de hoja**: plantas, elevaciones, plantas de anclajes o conexiones de campo. Tienen menos ajustes: las plantas y elevaciones, la altura de las cifras y las unidades.
+- **Un tipo de hoja**: plantas, elevaciones, plantas de anclajes o conexiones de campo. Tienen menos ajustes: las plantas y elevaciones, la altura de las cifras, las unidades y si se acotan los [miembros rolados](topic:drawings#rolled-members-on-the-drawings).
 - **Todo el proyecto**.
 
 En una hoja con varias piezas chicas, cada una sigue la regla de su tipo, y lo que fije en {{ui:Esta hoja}} vale para todas. Las hojas de secciones y detalles (D-01 en adelante) siguen los ajustes del proyecto, con la altura de las cifras y las unidades.
@@ -120,6 +120,20 @@ Haga clic en una cota: un recuadro muestra lo elegido y la barra lo nombra. Lueg
 - **Ir a su conexión**: una cota de los agujeros o las placas de una conexión tiene, bajo la hoja, un botón por cada conexión que mide. Cierra la ventana, selecciona esa conexión y marca en sus propiedades los parámetros cuyo valor es una de las cifras de la cota (el 75 de una fila de agujeros: el paso). Cámbielo ahí y abra la ventana otra vez: la hoja se genera del modelo tal como está. Cuando ningún parámetro tiene esa cifra, la cota sale de dónde están las piezas, y el mensaje lo dice.
 
 Cada cambio se puede deshacer y se guarda en el archivo del modelo, así que vuelve cada vez que se genera el conjunto, en PDF, DWG y DXF. Una cota se reconoce por lo que mide, y una agregada por sus dos puntos. Si el modelo cambia eso (un punto que ya no está, un agujero más en una fila, otro largo), la cota se dibuja como sale (una agregada no se dibuja) y {{ui:Sin sujetar}}, en la barra, muestra el ajuste para quitarlo; un ajuste nunca pasa a otra cota. La cifra siempre es la del modelo: no se puede escribir otra.
+
+## Miembros rolados en los planos
+
+El plano de pieza y el de ensamble muestran un [miembro rolado](topic:place-members#curve-a-member-rolled) dos veces: recto, como lo corta la sierra, y **como queda rolado**, a una sola escala verdadera. Si no cabe en la hoja, la vista de la pieza rolada va en una hoja propia detrás de ella: b7 R después de b7, A-B7 R después de A-B7. Se emite, se mueve, se oculta y sale en PDF, DWG y DXF como las demás.
+
+- **La vista** tiene el inicio y el fin, desde dónde se ve, dónde queda el lado exterior de la curva, los puntos de tangencia (T, con su distancia a lo largo de la pieza), cada radio y ángulo, la cuerda y la flecha. Una pieza curvada en dos planos, o una hélice, lleva una elevación y una planta.
+- **La tabla de tramos** da cada tramo por su largo, dónde empieza y termina a lo largo de la pieza, su radio al centro, al interior y al exterior, su ángulo, cuerda y flecha. En una hélice: los radios en planta, giro, mano, altura por vuelta completa, pendiente, longitud desarrollada, radio de curvado en la barra y torsión. Quien la rola tiene que confirmar una hélice.
+- **Para revisarla en el piso del taller**, tienda un hilo entre las dos esquinas de la cara interior y mida del hilo a esa cara en los puntos numerados; la tabla tiene cada distancia. Donde un hilo no sirve, el título de la tabla dice desde dónde medir: el eje de la pieza si va en dos planos, el centro en planta si es una hélice.
+- **El ensamble** muestra lo que la pieza lleva soldado donde está de verdad, con su lugar a lo largo de la pieza, en la línea y fuera de ella. Cada tipo de unión lleva su símbolo de soldadura una vez.
+- **Las plantas y elevaciones** acotan la cuerda, la flecha y el radio donde el arco se ve en su forma verdadera. Donde no, o si queda muy chico en la hoja, el radio, la flecha y la longitud desarrollada van después de la marca.
+
+En {{ui:Reglas de cotas…}}, {{ui:Puntos para revisar un miembro rolado}} fija cuántos puntos; según su largo quedan a unos 750 mm. Con {{ui:Radio, cuerda y flecha de miembros rolados}} en no, esas cifras de una planta o una elevación quedan escritas después de la marca. En {{ui:Todo el proyecto}}, {{ui:Tolerancia de rolado}} lleva sus propias palabras, impresas en cada vista de una pieza rolada; la aplicación no da ninguna tolerancia ni la revisa. Un modelo que guarda uno de estos tres ajustes solo se abre en esta versión y las siguientes.
+
+**Hojas que ya emitió.** Las hojas de pieza, de ensamble, de planta y de elevación con un miembro rolado en arco aparecen como modificadas, porque ahora llevan estas cifras y vistas. Las que no tienen ninguno no cambian.
 
 ## Cortar una sección, ampliar un detalle o agregar una vista
 

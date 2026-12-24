@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: 56aee3ae
+from: 119609c4
 ---
 
 Las piezas se colocan con clics: un pilar en un punto, una viga o una diagonal entre dos. Los puntos son intersecciones de rejilla, o extremos, puntos medios y otros sitios del acero, o puntos escritos: consulte [Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes). Configure antes las [rejillas y niveles](topic:grids-and-levels).
@@ -83,7 +83,7 @@ Para mover una pieza seleccionada también puede arrastrarla, o pulsar {{key:M}}
 2. En el panel {{ui:Propiedades}}, escriba {{ui:Curva: flecha (0 = recto)}}: cuánto se separa el centro del elemento de la línea recta entre sus extremos, en mm. Una flecha positiva lo curva hacia la parte superior de su sección; una negativa, hacia la inferior.
 3. Elija {{ui:Curvado sobre}}: {{ui:Eje fuerte (en el plano del alma)}} o {{ui:Eje débil (en el plano de las alas)}}.
 
-El elemento se dibuja en arco en 3D, en plantas y en alzados. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los taladros y cortes medidos igual, y una nota da el radio y el eje al que se curva, qué lado del dibujo queda por fuera de la curva, y la cuerda y la flecha para comprobarlo. La lista de corte, el peso, la superficie de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el curvado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad de la longitud del elemento.
+El elemento se dibuja en arco en 3D, en plantas y en alzados. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los taladros y cortes medidos igual, y luego [como queda curvado](topic:drawings#rolled-members-on-the-drawings), con el radio, la cuerda, la flecha y distancias desde un hilo para comprobarlo. La lista de corte, el peso, la superficie de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el curvado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad de la longitud del elemento.
 
 La comprobación de colisiones, la de constructibilidad, el análisis y los archivos IFC y USD siguen viendo recto, sobre la línea entre sus extremos, el elemento hecho con esta casilla. Sus taladros y cortes se colocan sobre esa línea, y las uniones en sus extremos quedan a escuadra con ella: compruébelas a mano. La sección siguiente ofrece otra manera.
 
@@ -107,7 +107,7 @@ Con {{ui:Varios tramos}}, una {{ui:Hélice}}, o un arco con {{ui:Los extremos, a
 
 Los angulares dobles, las chapas y las vigas con contraflecha o conectores de perno no se curvan así. Una curva que chocaría consigo misma, o cuyo lado interior no tendría longitud, se rechaza, y el mensaje dice qué cambiar.
 
-**Qué recibe el taller.** La barra como se corta, recta, con cada lugar medido a lo largo de ella; cada tramo por dónde empieza y termina en la barra, con su radio, ángulo, eje y lado de fuera; en una hélice, el radio al que se curva la barra, la torsión en toda su longitud y su mano. Las piezas izquierda y derecha llevan marcas distintas. La lista, el peso y el archivo NC usan la longitud a lo largo de la pieza.
+**Qué recibe el taller.** La barra como se corta, recta, con cada lugar medido a lo largo de ella; cada tramo por dónde empieza y termina en la barra, con su radio, ángulo, eje y lado de fuera; en una hélice, el radio al que se curva la barra, la torsión en toda su longitud y su mano. Las piezas izquierda y derecha llevan marcas distintas. Los planos de pieza y de conjunto la muestran también [como queda curvada](topic:drawings#rolled-members-on-the-drawings), con lo que hay que medir para comprobar la curva. La lista, el peso y el archivo NC usan la longitud a lo largo de la pieza.
 
 **Pregunte a quien la curva.** Una curva se señala como cerrada cuando la deformación en su fibra exterior pasa de 12 veces la del límite elástico (AISC Design Guide 33, sección 3.2). Es una razón para preguntar, no un límite: solo quien la curva puede decir qué hace la máquina con ese perfil, cuánta longitud extra necesita en los extremos y si una hélice se puede hacer. La aplicación no lo comprueba.
 

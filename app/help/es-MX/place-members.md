@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: 56aee3ae
+from: 119609c4
 ---
 
 Los miembros se colocan con clics: una columna en un punto, una viga o un contraviento entre dos. Los puntos son intersecciones de ejes, o extremos, puntos medios y otros lugares del acero, o puntos escritos: vea [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes). Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -83,7 +83,7 @@ Para mover un miembro seleccionado también puede arrastrarlo, o presionar {{key
 2. En el panel {{ui:Propiedades}}, escriba {{ui:Curva: flecha (0 = recto)}}: cuánto se separa el centro del miembro de la línea recta entre sus extremos, en mm. Una flecha positiva lo curva hacia la parte superior de su sección; una negativa, hacia la inferior.
 3. Elija {{ui:Rolado sobre}}: {{ui:Eje fuerte (en el plano del alma)}} o {{ui:Eje débil (en el plano de los patines)}}.
 
-El miembro se dibuja en arco en 3D, en plantas y en elevaciones. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los agujeros y despatines medidos igual, y una nota da el radio y el eje al que se rola, qué lado del dibujo queda por fuera de la curva, y la cuerda y la flecha para revisarlo. La lista de corte, el peso, el área de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el rolado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad del largo del miembro.
+El miembro se dibuja en arco en 3D, en plantas y en elevaciones. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los agujeros y despatines medidos igual, y luego [como queda rolado](topic:drawings#rolled-members-on-the-drawings), con el radio, la cuerda, la flecha y distancias desde un hilo para revisarlo. La lista de corte, el peso, el área de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el rolado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad del largo del miembro.
 
 La revisión de choques, la de constructibilidad, el análisis y los archivos IFC y USD siguen viendo recto, sobre la línea entre sus extremos, el miembro hecho con esta casilla. Sus agujeros y despatines se colocan sobre esa línea, y las conexiones en sus extremos quedan a escuadra con ella: revíselas a mano. La sección siguiente ofrece otra manera.
 
@@ -107,7 +107,7 @@ Con {{ui:Varios tramos}}, una {{ui:Hélice}}, o un arco con {{ui:Los extremos, a
 
 Los ángulos dobles, las placas y las vigas con contraflecha o pernos de cortante no se rolan así. Una curva que chocaría consigo misma, o cuyo lado interior no tendría largo, se rechaza, y el mensaje dice qué cambiar.
 
-**Qué recibe el taller.** La barra como se corta, recta, con cada lugar medido a lo largo de ella; cada tramo por dónde empieza y termina en la barra, con su radio, ángulo, eje y lado de afuera; en una hélice, el radio al que se curva la barra, la torsión en todo su largo y su mano. Las piezas izquierda y derecha llevan marcas distintas. La lista, el peso y el archivo NC usan el largo a lo largo de la pieza.
+**Qué recibe el taller.** La barra como se corta, recta, con cada lugar medido a lo largo de ella; cada tramo por dónde empieza y termina en la barra, con su radio, ángulo, eje y lado de afuera; en una hélice, el radio al que se curva la barra, la torsión en todo su largo y su mano. Las piezas izquierda y derecha llevan marcas distintas. Los planos de pieza y de ensamble la muestran también [como queda rolada](topic:drawings#rolled-members-on-the-drawings), con lo que hay que medir para revisar la curva. La lista, el peso y el archivo NC usan el largo a lo largo de la pieza.
 
 **Pregunte a quien la rola.** Una curva se señala como cerrada cuando la deformación en su fibra exterior pasa de 12 veces la de fluencia (AISC Design Guide 33, sección 3.2). Es una razón para preguntar, no un límite: solo quien la rola puede decir qué hace la máquina con ese perfil, cuánto largo extra necesita en los extremos y si una hélice se puede hacer. La aplicación no lo revisa.
 
