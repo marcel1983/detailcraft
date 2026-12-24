@@ -72,7 +72,7 @@ The scan does not know what its points belong to. If the modeled steel already s
 | {{ui:Rest}} | What is left after that move: the piece is turned, bent or of another size |
 | {{ui:Seen}} | How much of its length was scanned |
 
-A piece that was not seen reads {{ui:not checked}}, never right. {{ui:Workbook (XLSX)}} and {{ui:Report (PDF)}} save the list. This compares with a scan; it does not judge erection tolerances: the surveyor and the engineer do.
+A piece that was not seen, or that has points on less than a fifth of its length, reads {{ui:not checked}}, never right and never beyond: a few points at its foot may be of the floor. {{ui:Workbook (XLSX)}} and {{ui:Report (PDF)}} save the list. This compares with a scan; it does not judge erection tolerances: the surveyor and the engineer do.
 
 ## Put it behind a drawing
 

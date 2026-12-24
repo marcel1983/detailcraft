@@ -13729,7 +13729,7 @@
   "pc.dev.no-steel": "There is no steel to compare.",
   "pc.dev.stale": "The model or the scan changed: press Compare again.",
   "pc.dev.done": "Compared {n} pieces: {out} beyond the allowed difference, {ok} within it, {no} not seen well enough and so not checked.",
-  "pc.dev.sum": "Pieces: {n}. Within {tol} mm: {ok}. Beyond it: {out}. Seen on less than half their length: {part}. Not checked, not seen: {no}.",
+  "pc.dev.sum": "Pieces: {n}. Within {tol} mm: {ok}. Beyond it: {out}. Seen on less than half their length: {part}. Not checked, not seen or on less than a fifth of their length: {no}.",
   "pc.dev.colors": "Color the points by the difference",
   "pc.dev.legend": "Colors: green within {tol} mm, to red outside the modeled steel, to blue inside it",
   "pc.dev.far": "farther than {d} mm from steel",

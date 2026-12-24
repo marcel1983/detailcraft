@@ -2,7 +2,7 @@
 /**
  * pc-dev-out.js — the steel as it stands (pc-dev.js) as a workbook and as a report on paper. No DOM. What was not measured is written on both as not checked.
  *
- *   verdict(row, tol) → 'ok' | 'out' | 'part' (within, but less than half its length has points: not checked for the rest) | 'no' (not seen: not checked)
+ *   verdict(row, tol) → 'ok' | 'out' | 'part' (within, but less than half its length has points: not checked for the rest) | 'no' (not seen, or on less than LEAST_SEEN of its length: not checked)
  *   whereIs(row, state) → 'A/2, 0.1 m from it, z 2000'        moved(row) → 'X +4 Y –2 Z ?' (? = its seen faces do not tell)        notes(res) → [sentence]
  *   devSheets(res, rows, { tol, day, name, state }) → sheets of writeXlsx       devPages(res, rows, { tol, day, name, state, pic, paper }) → pages of toPdf
  */
@@ -12,7 +12,9 @@ import { textWidth } from './pdf.js';
 import { colorOf, DEV_STOPS } from './pc-dev.js';
 
 const f1 = (v) => (Number.isFinite(v) ? (Math.round(v * 10) / 10 + 0).toFixed(1) : '\u2013'), r1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 + 0 : ''), sign = (v) => (Number.isFinite(v) ? (v >= 0.05 ? '+' : v <= -0.05 ? '\u2013' : '') + Math.abs(v).toFixed(1) : '?');
-export const verdict = (x, tol) => (!Number.isFinite(x.p95) ? 'no' : x.p95 > tol ? 'out' : x.seen < 0.5 ? 'part' : 'ok');
+/** With points on less of its length than this a piece is not checked: they may be of the floor, or of what stands beside it. */
+export const LEAST_SEEN = 0.2;
+export const verdict = (x, tol) => (!Number.isFinite(x.p95) || x.seen < LEAST_SEEN ? 'no' : x.p95 > tol ? 'out' : x.seen < 0.5 ? 'part' : 'ok');
 /** Where the piece is: its nearest grid crossing. */
 export const whereIs = (x, state) => nearOf(state, x.piece.box.lo.map((v, i) => (v + x.piece.box.hi[i]) / 2));
 export const moved = (x) => (x.move ? ['X', 'Y', 'Z'].map((c, a) => c + ' ' + sign(x.move[a])).join('  ') : '\u2013');

@@ -13631,7 +13631,7 @@
   "pc.dev.no-steel": "No hay acero que comparar.",
   "pc.dev.stale": "El modelo o el escaneo cambió: pulse Comparar de nuevo.",
   "pc.dev.done": "Piezas comparadas: {n}. Fuera de la diferencia permitida: {out}; dentro: {ok}; no se vieron lo suficiente y por eso no se comprobaron: {no}.",
-  "pc.dev.sum": "Piezas: {n}. Dentro de {tol} mm: {ok}. Fuera: {out}. Vistas en menos de la mitad de su largo: {part}. Sin comprobar, no vistas: {no}.",
+  "pc.dev.sum": "Piezas: {n}. Dentro de {tol} mm: {ok}. Fuera: {out}. Vistas en menos de la mitad de su longitud: {part}. Sin comprobar, no vistas o en menos de una quinta parte de su longitud: {no}.",
   "pc.dev.colors": "Colorear los puntos por la diferencia",
   "pc.dev.legend": "Colores: verde dentro de {tol} mm, hacia rojo por fuera del acero modelado, hacia azul por dentro",
   "pc.dev.far": "a más de {d} mm del acero",

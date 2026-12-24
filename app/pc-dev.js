@@ -7,13 +7,13 @@
  *     row = { piece, n (points taken for it), mean, p95, most (absolute, mm; NaN when not seen), out, in (the largest outside and inside), at (where the largest is), seen (0 … 1: how much of its length has points),
  *       move: [x, y, z] | null (how far it stands from where it is modeled; NaN in a direction its seen faces do not tell), rest (what is left after that move, 95 %) }
  *   colorOf(d, tol) → [r, g, b] 0 to 255; DEV_STOPS: the steps of the legend
- * A point is of the piece it is nearest to; one past the edge of a face (the floor around a base plate) is of none. Two pieces side by side, or one that stands farther off than `reach`, are not told apart: said by who shows it.
+ * A point is of the piece it is nearest to; one past the edge of a face (the floor around a base plate) is of none, nor is one off the faces within FOOT mm of a long piece's end (the floor at a column's foot). Two pieces side by side, or one that stands farther off than `reach`, are not told apart: said by who shows it.
  */
 import { insideOf, onTri } from './clash-dist.js';
 import { nearestTo } from './rmod-tree.js';
 import { eigen3 } from './pc-fit.js';
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], MOST = 6000, SLOTS = 20, RIM = 3;
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], MOST = 6000, SLOTS = 20, RIM = 3, FOOT = 10, LONG = 300;
 /** The nearest point of the faces and which way that face looks. */
 function face(S, p, far) {
   let q = null, tri = -1; const P = (i) => { const k = 3 * S.idx[i]; return [S.pos[k], S.pos[k + 1], S.pos[k + 2]]; };
@@ -43,9 +43,13 @@ export function* devRun({ pieces, clouds, reach = 50, least = 30 }) {
   clouds.forEach((_, c) => { const w = whose[c]; for (let i = 0; i < w.length; i++) if (w[i] === -2) far[c][i] = NaN; });   // nearest to that piece, so no other's, but not of its face either
   const lists = pieces.map(() => []); clouds.forEach((_, c) => { const w = whose[c]; for (let i = 0; i < w.length; i++) if (w[i] >= 0) lists[w[i]].push(c, i); });
   const rows = []; for (let k = 0; k < pieces.length; k++) {
-    if (Date.now() - slice > 40) { yield 0.7 + 0.3 * k / pieces.length; slice = Date.now(); } const L = lists[k], n = L.length / 2, S = solids[k], piece = pieces[k], size = S.hi.map((v, a) => v - S.lo[a]), row = { piece, n, mean: NaN, p95: NaN, most: NaN, out: 0, in: 0, at: null, seen: 0, move: null, rest: NaN }; rows.push(row); if (!n) continue;
+    if (Date.now() - slice > 40) { yield 0.7 + 0.3 * k / pieces.length; slice = Date.now(); } let L = lists[k], n = L.length / 2; const S = solids[k], piece = pieces[k], size = S.hi.map((v, a) => v - S.lo[a]), row = { piece, n, mean: NaN, p95: NaN, most: NaN, out: 0, in: 0, at: null, seen: 0, move: null, rest: NaN }; rows.push(row); if (!n) continue;
     // along the piece: its long way, from its own points and not from the box, as it may slope
     let a = null; { let c = [0, 0, 0], N = S.pos.length / 3; for (let i = 0; i < S.pos.length; i++) c[i % 3] += S.pos[i] / N; const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]]; for (let i = 0; i < N; i++) { const d = [0, 1, 2].map((j) => S.pos[3 * i + j] - c[j]); for (let p = 0; p < 3; p++) for (let q = 0; q < 3; q++) m[p][q] += d[p] * d[q]; } a = eigen3(m)[2].u; } let lo = Infinity, hi = -Infinity; for (let i = 0; i < S.pos.length; i += 3) { const v = S.pos[i] * a[0] + S.pos[i + 1] * a[1] + S.pos[i + 2] * a[2]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    if (hi - lo > LONG) {   // off the faces and level with an end of the piece: the floor at a column's foot, the steel a beam comes to; not told apart, so not taken for it
+      const keep = []; for (let i = 0; i < L.length; i += 2) { const c = L[i], j = L[i + 1], v = dot(clouds[c].C.at(j), a); if (Math.abs(far[c][j]) > RIM && (v - lo < FOOT || hi - v < FOOT)) far[c][j] = NaN; else keep.push(c, j); }
+      L = keep; n = row.n = L.length / 2; if (!n) continue;
+    }
     const slots = new Uint32Array(SLOTS), d = [], some = [], step = Math.max(1, Math.floor(n / MOST)); let sum = 0, top = -1; for (let i = 0; i < n; i++) { const c = L[2 * i], j = L[2 * i + 1], v = far[c][j], e = Math.abs(v), keep = i % step === 0; d.push(e); sum += v; if (v > row.out) row.out = v; if (-v > row.in) row.in = -v; if (e > top) { top = e; row.at = [c, j]; } if (keep || n < 200) { const p = clouds[c].C.at(j); if (keep) some.push(p); slots[Math.max(0, Math.min(SLOTS - 1, Math.floor((dot(p, a) - lo) / (hi - lo || 1) * SLOTS)))]++; } }
     row.at = clouds[row.at[0]].C.at(row.at[1]); row.seen = slots.reduce((s, v) => s + (v > 0 ? 1 : 0), 0) / SLOTS; row.size = size; if (n < least) continue; const q = Float64Array.from(d).sort(); row.mean = sum / n; row.p95 = q[Math.min(n - 1, Math.floor(0.95 * n))]; row.most = top; const m = settle(S, some.length > 1500 ? some.filter((_, i) => i % Math.ceil(some.length / 1500) === 0) : some, reach); if (m) { row.move = m.move; row.rest = m.rest; }
   }

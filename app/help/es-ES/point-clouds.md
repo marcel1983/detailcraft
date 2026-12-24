@@ -2,7 +2,7 @@
 title: Mostrar un escaneo láser (nube de puntos) junto al acero
 summary: Abra un escaneo LAS, LAZ, PLY, E57 o de texto, colóquelo, mida y enganche a él, saque planos, líneas de rejilla y tubos, compruebe el acero contra él y vea cuánto se aparta el acero construido del modelo.
 keywords: nube de puntos, escaneo láser, escáner, levantamiento, como construido, edificio existente, las, laz, ply, e57, xyz, pts, csv, medir, enganchar, interferencia, plano, tubo, desviación, tolerancia, reforma, nivel, suelo
-from: c361c0d7
+from: 56d47102
 ---
 
 Una nube de puntos es lo que mide un escáner láser: millones de puntos sobre lo que hay en la obra. DetailCraft la muestra junto a su acero, para que modele encima y compruebe contra ella. Un escaneo es solo una referencia: nunca es acero, no tiene marcas y no está en ninguna lista ni modelo exportado.
@@ -71,7 +71,7 @@ El escaneo no sabe a qué pertenecen sus puntos. Si el acero modelado ya está m
 | {{ui:Resto}} | Lo que queda después de ese movimiento: la pieza está girada, curvada o es de otra medida |
 | {{ui:Vista}} | Cuánto de su largo se escaneó |
 
-Una pieza que no se vio dice {{ui:sin comprobar}}, nunca correcta. {{ui:Libro de cálculo (XLSX)}} e {{ui:Informe (PDF)}} guardan la lista. Esto compara con un escaneo; no juzga tolerancias de montaje: eso lo hacen el topógrafo y el ingeniero.
+Una pieza que no se vio, o con puntos en menos de una quinta parte de su largo, dice {{ui:sin comprobar}}, nunca correcta ni fuera: unos pocos puntos en su pie pueden ser del suelo. {{ui:Libro de cálculo (XLSX)}} e {{ui:Informe (PDF)}} guardan la lista. Esto compara con un escaneo; no juzga tolerancias de montaje: eso lo hacen el topógrafo y el ingeniero.
 
 ## Ponerlo detrás de un dibujo
 
