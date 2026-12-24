@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 448c44c0
+from: 354376ac
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -111,7 +111,8 @@ Con {{ui:Canto de la cartela en la chapa}} mayor que 0 se añade una cartela baj
 - Un **alma** triangular ({{ui:Espesor del alma de la cartela}}) en el plano del alma de la viga, entre el ala inferior de la viga, la chapa y el ala de la cartela.
 - La chapa baja hasta el pie de la cartela (o más, con {{ui:Prolongación bajo la viga}}). Las filas de tornillos se reparten en toda la chapa como antes: dele las filas y el paso que pide la unión con cartela.
 - La cartela va en el conjunto de la viga, soldada con cordones en ángulo del {{ui:Tamaño de la soldadura en ángulo}} de la unión: el alma a la viga, al ala y a la chapa, por ambos lados; el ala a la chapa y al ala de la viga.
-- Se hace en una viga horizontal que llega a escuadra al pilar; en otro caso un aviso dice que se omitió. Una cartela con más canto que longitud se avisa.
+- Se hace en una viga horizontal que llega a escuadra al pilar. En una viga con pendiente, o que llega al pilar en ángulo en planta, ponga {{ui:Cartela en una viga inclinada o en ángulo}} en {{ui:Hacerla}}: su ala se corta entonces con el ángulo de la chapa. Si no, un aviso dice que se omitió. Una cartela con más canto que longitud se avisa.
+- La [comprobación de resistencia](topic:connection-checks-aisc) cubre una cartela bajo el ala empujada. Bajo el ala traccionada dice "no comprobado".
 
 ## Rigidizadores en el pilar, alineados con las alas de la viga
 

@@ -2,7 +2,7 @@
 title: Cartelas de arriostramiento
 summary: Una sola cartela para las diagonales que llegan a una viga y un pilar, a una viga (V invertida), a un pilar o a una placa base, trazada desde un punto de trabajo, con las fuerzas en sus bordes.
 keywords: arriostramiento, diagonal, cartela, gusset, cruz, v invertida, chevron, placa base, punto de trabajo, PT, angular doble, 2L, angulares espalda con espalda, te, perfil U, angulares de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
-from: ea337299
+from: 574508ca
 ---
 
 Una cartela de arriostramiento es una sola chapa para todas las diagonales que llegan a un nudo. DetailCraft traza la cartela desde el punto de trabajo, recorta cada diagonal hasta librar las otras barras, y une la cartela a la viga, al pilar o a la placa base. La [cartela](topic:brace-gussets) anterior sujeta una diagonal a una barra; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
@@ -74,9 +74,11 @@ Escriba la {{ui:Fuerza, kN (tracción +)}} de cada una en {{ui:Cada diagonal}}. 
 - En una esquina, por el método de la fuerza uniforme del Manual AISC, Parte 13. El caso especial 1 se usa cuando la diagonal pasa por la esquina de la cartela, el 2 cuando escribe {{ui:Fuerza que se pasa de la viga al pilar, kN}}, y el 3 cuando la cartela no se une al pilar.
 - En una V invertida, por estática, como en la Guía de Diseño 29 del AISC.
 - Dos diagonales que se cruzan fuera del eje de su viga o pilar, como en una viga dibujada por su cara superior, flexionan esa barra. Un mensaje da la distancia y el momento de cada una; es para el diseño de la propia barra y no detiene la comprobación de resistencia.
-- El caso especial 4 (tornillos fuera de las alas del pilar) no se ofrece.
+- Cuando una cartela de cortante sujeta la cartela con sus tornillos fuera de las alas del pilar, en el alma de este, la distancia hasta esos tornillos cuenta como medio canto del pilar (AISC Design Guide 29, caso especial 4 y Apéndice A). Los tornillos no toman momento.
+- Dos diagonales en una esquina: el método se usa para cada una por separado, y las fuerzas se suman.
+- Sobre una placa base, el pilar toma toda la parte vertical de la fuerza y un par de fuerzas horizontales mantiene el equilibrio (Design Guide 29, 4.3). La comprobación de resistencia da el cortante y el momento que esto pone en el pie del pilar.
 
-Donde el método no se aplica, como dos diagonales en una esquina o una cartela sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero. La [comprobación de resistencia](topic:connection-checks-aisc) tiene sus propios casos de carga, que parten de estas fuerzas; cuando son distintas, los dos paneles lo dicen.
+Donde el método no se aplica, como una viga con pendiente o una diagonal cuya línea no pasa por el punto de trabajo ni por la esquina de la cartela, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero. La [comprobación de resistencia](topic:connection-checks-aisc) tiene sus propios casos de carga, que parten de estas fuerzas; cuando son distintas, los dos paneles lo dicen.
 
 Una cartela hecha al pie de un pilar antes de que tuviera su placa base queda solo sobre el pilar, y un mensaje lo dice. Para soldarla también a la placa base, bórrela y use otra vez {{ui:Cartela de arriostramiento}}.
 

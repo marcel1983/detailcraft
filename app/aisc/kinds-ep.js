@@ -170,13 +170,13 @@ function plateStiffener(C, D, { q, m, pl }) {
 
 /** A haunch under the pushed flange: its flange takes the whole force from its tip to the plate, and leans on the beam's web at the tip. */
 function haunch(C, D, { q, m, pl, push }) {
-  const { R } = C, f = q.hf, st = steel(C, f.id, 'haunch-flange'), x = f.part.frame.x, c = Math.abs(dot(x, q.n)), P = push / c, up = push * Math.sqrt(Math.max(0, 1 - c * c)) / c, A = f.prof.b * f.prof.t, web = C.own('hweb'); if (!st) return;
+  const { R } = C, f = q.hf, st = steel(C, f.id, 'haunch-flange'), x = f.part.frame.x, c = Math.abs(dot(x, q.n)), P = push / c, sin = Math.sqrt(Math.max(0, 1 - dot(x, m.away) ** 2)), up = P * sin, A = f.prof.b * f.prof.t, web = C.own('hweb'); if (!st) return;
   R.add('compression', 'haunch-flange', S('J4-6', st.fy * A, ...YIELD, [['F_y', st.fy, 'MPa'], ['A_g', A, 'mm2']]), P);
   R.limit('haunchSlender', 'haunch-flange', 'Table B4.1a', f.prof.b / 2 / f.prof.t, 0.56 * Math.sqrt(E / st.fy), { inputs: [['b', f.prof.b / 2, 'mm'], ['t', f.prof.t, 'mm']] });
   for (const [id, place] of [[pl.id, 'weld-haunch-plate'], [m.p.id, 'weld-haunch-tip']]) { const w = weldsOf(D, id, f.id).find((y) => !y.hand && y.kind === 'fillet'); if (!w || !(w.size > 0)) R.open('weld', place, 'J2-4', 'not-built'); else R.add('weld', place, W.line({ length: Math.min(f.prof.b, m.prof.bf), w: w.size, n: 2, fexx: C.o.fexx, angle: 90 }), P); }
   if (web) { const hs = steel(C, web.id, 'haunch-web'), by = steel(C, m.p.id, 'beam-web'); if (hs && by) R.limit('haunchWeb', 'haunch-web', 'DG39 3-36', web.prof.t, m.prof.tw * by.fy / hs.fy, { unit: 'mm', least: true, inputs: [['t_{bw}', m.prof.tw, 'mm']] }); }
   // at the tip
-  const ends = [0, f.part.length].map((s) => toWorld(f.part.frame, s, 0, 0, f.part.voff || 0)), tip = ends.sort((a, b) => dot(sub(b, a), m.away))[0]; webForces(C, m.p.id, 'haunch-tip', { P: -up, lb: f.prof.t / Math.max(0.1, Math.sqrt(1 - c * c)), at: tip });
+  const ends = [0, f.part.length].map((s) => toWorld(f.part.frame, s, 0, 0, f.part.voff || 0)), tip = ends.sort((a, b) => dot(sub(b, a), m.away))[0]; webForces(C, m.p.id, 'haunch-tip', { P: -up, lb: f.prof.t / Math.max(0.1, sin), at: tip });
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the kinds

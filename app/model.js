@@ -160,6 +160,8 @@ import { readTopics } from './bcf-rec.js';   // issues exchanged with other prog
 import { cleanCopyOf } from './central-rights.js';   // a copy taken from the shop's server
 import { usesSeismic } from './conn-seismic.js';
 import { usesMiterWeld } from './conn-miterweld.js';
+import { usesTubeFlange } from './conn-tubeflange.js';
+import { usesHaunchTurn } from './conn-haunch.js';
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 
 export const FORMAT = 'detailcraft';
@@ -458,7 +460,7 @@ export class Model {
     if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll) || this.state.welds?.some((w) => w.groove?.vee)) out.version = VERSION_SCOPE;
     if (this.state.members.some((m) => m.curve?.kind) || usesRollSet(this.state) || out.analysis?.curved) out.version = VERSION_CURVED;
     if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;
-    if ([...this.state.connections, ...(this.state.connTemplates || [])].some(usesMiterWeld)) out.version = VERSION_JOINTS;   // the highest last
+    if ([...this.state.connections, ...(this.state.connTemplates || [])].some((c) => usesMiterWeld(c) || usesTubeFlange(c) || usesHaunchTurn(c))) out.version = VERSION_JOINTS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

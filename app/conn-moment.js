@@ -24,6 +24,7 @@ import { whereAt } from './sheet-lang.js';
 import { backSlope } from './access-hole.js';
 import './rbs-cut.js';
 import { WEB_JOIN, webHides, joinWeb, flangeSeats } from './conn-weldweb.js';
+import { TUBE_FLANGE, tubeHides, ringPlates } from './conn-tubeflange.js';
 import { withSeismic } from './conn-seismic.js';
 
 const WELDED = { wBottom: 0, wBevel: 45, wRoot: 6, wBack: 1, barT: 10, barW: 25, barExt: 25, barWeld: 0, holeH: 0, holeL: 0, holeR: 10, holeSlope: 30 }, LATER = { holeWay: 0 };
@@ -56,7 +57,9 @@ export function holeLeast(H, bp, thick, say) {
 function buildWelded(c, ctx) {
   const B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column), p = allParams(c), no = (k, v) => ({ problems: [t(k, v)] });
   if (!B || !C) return no('conn.err.part-missing');
-  if (B.profile.kind !== 'I' || C.profile.kind !== 'I' || C.m.type === 'beam') return no('conn.err.wf-kind');
+  const tube = C.profile.kind === 'RHS' && C.m.type !== 'beam', ring = tube && p.wTube === 2;
+  if (tube && B.profile.kind === 'I' && !p.wTube) return no('moment.err.tube-way');
+  if (B.profile.kind !== 'I' || !(C.profile.kind === 'I' || tube) || C.m.type === 'beam') return no('conn.err.wf-kind');
   const N = B.m[c.end], O = c.end === 'start' ? B.m.end : B.m.start, dir = norm(sub(O, N)), S = supportFace({ ...c, params: {} }, B, C, dir);
   if (S.error) return no(S.error);
   const bp = B.profile, cp = C.profile, U = B.frame.u, V = B.frame.v, n = S.n, cos = dot(dir, n);
@@ -64,23 +67,27 @@ function buildWelded(c, ctx) {
   const q = { ...p, wJoint: 1, wDepth: 0, wThroat: 0, wDouble: 0 }, G = grooveOf(q, 'w', bp.tf), H = (p.holeWay === 1 ? backHole : holeSizes)({ ...p, wBevel: G.bevel }, bp), bar = G.bevel > 0 && p.wBack === 1, inner = bp.d / 2 - bp.tf;
   if (2 * inner - 2 * H.h < 20) return no('moment.err.hole-room', { h: num(H.h), d: num(2 * inner) });
 
-  const seated = S.onWeb, tips = cp.bf / 2, stand = seated ? tips + p.cwExt : S.off, W = seated ? tips - S.off + p.width + p.cwExt : p.width;   // stand: from the column's line to what the flanges are welded to
+  if (tube && Math.abs(dir[2]) > 1e-6) return no('moment.err.tube-level');
+  if (tube && Math.abs(S.mid) > 0.5 || ring && !(p.rgExt >= 40 && p.rgSide >= 30)) return no(Math.abs(S.mid) > 0.5 ? 'moment.err.tube-off' : 'moment.err.ring-size');
+  if (tube && !ring && bp.bf > S.flat + 0.05) return no('moment.err.tube-flat', { b: num(bp.bf), flat: num(S.flat) });
+  const seated = S.onWeb, tips = cp.bf / 2, stand = seated ? tips + p.cwExt : ring ? S.off + p.rgExt : S.off, W = seated ? tips - S.off + p.width + p.cwExt : p.width;   // stand: from the column's line to what the flanges are welded to
   if (seated && (Math.abs(dir[2]) > 1e-6 || Math.abs(S.mid) > 0.5)) return no('moment.err.web-level');
   if (seated && !(p.cwExt >= 10)) return no('moment.err.seat-ext');
 
   // the plate on the web, as with flange plates; the beam stops at the root opening. Its end is cut plumb when it slopes
   const level = Math.abs(dir[2]) < 1e-6, plumbed = level ? ctx : { ...ctx, parts: new Map([...ctx.parts, [c.beam, { ...B, m: { ...B.m, cuts: [...(B.m.cuts || []), { kind: 'plumb', end: c.end }] } }]]) };
-  const tab = buildShearTab({ ...c, params: { ...p, pad: 0, plumb: 1, ...(seated ? { out: 1, gap: G.root + p.cwExt, eh: p.eh + p.cwExt, width: p.width + p.cwExt } : { gap: G.root, out: 0, baseH: 0 }) } }, plumbed);
+  const tab = buildShearTab({ ...c, ...(tube ? { type: 'sheartab' } : {}), params: { ...p, pad: 0, plumb: 1, ...(seated ? { out: 1, gap: G.root + p.cwExt, eh: p.eh + p.cwExt, width: p.width + p.cwExt } : { gap: G.root, out: 0, baseH: 0 }), ...(tube ? { tubeWay: 1, tabExt: ring ? p.rgExt : 0 } : {}) } }, plumbed);
   if (!tab.plates) return tab;
+  if (tube && p.wWeb) return no('moment.err.tube-web');
   const problems = [...tab.problems], say = (k, v) => problems.push(t(k, v)), plates = [...tab.plates], welds = [...tab.welds];
   if (p.wWeb) { const j = joinWeb(c, p, { tab, W, G, hole: H, inner, dir, U, V, sd: p.flip ? -1 : 1, level, gap: stand - S.off + G.root, onWeb: seated, say }); plates.splice(0, plates.length, ...j.plates); welds.splice(0, welds.length, ...j.welds); }
   const at = (s, u, v) => add(N, add(mul(dir, s), add(mul(U, u), mul(V, v + B.voff)))), lean = dot(V, n);
   grooveProblems(q, 'w', G, bp.tf, problems);
-  const seats = seated ? flangeSeats(c, p, { S, cp, bp, at, stand, say, V, inner }) : null; if (seats) { plates.push(...seats.plates); welds.push(...seats.welds); }
+  const seats = seated ? flangeSeats(c, p, { S, cp, bp, at, stand, say, V, inner }) : ring ? ringPlates(c, p, { S, cp, C, bp, at, say, V, inner }) : null; if (seats) { plates.push(...seats.plates); welds.push(...seats.welds); }
 
   for (const sg of [1, -1]) {
     const up = sg > 0 || p.wBottom !== 1, open = mul(V, up ? 1 : -1), key = c.id + (sg > 0 ? '.bar1' : '.bar2');   // the way its bevel opens
-    const w = { conn: c.id, kind: 'cjp', size: 0, between: [c.beam, seats ? seats.keys[sg > 0 ? 0 : 1] : c.column], length: bp.bf, ...whereAt((seats ? 'moment.weld.seat-' : 'moment.weld.') + (sg > 0 ? 'top' : 'bottom')), open, zone: sg };
+    const w = { conn: c.id, kind: 'cjp', size: 0, between: [c.beam, seats ? seats.keys[sg > 0 ? 0 : 1] : c.column], length: bp.bf, ...whereAt((seats ? (ring ? 'moment.weld.ring-' : 'moment.weld.seat-') : 'moment.weld.') + (sg > 0 ? 'top' : 'bottom')), open, zone: sg };
     if (G.groove) w.groove = { ...G.groove };
     welds.push(w);
     if (!bar) continue;
@@ -106,8 +113,8 @@ function buildWelded(c, ctx) {
   if (bar && p.barT > H.h - 1) say('moment.warn.bar-high', { t: num(p.barT), h: num(H.h) });
   if (bar && p.barW > G.root + H.run + 1e-6) say('moment.warn.bar-long', { w: num(p.barW), l: num(G.root + H.run) });
   if (bar && p.barW < G.root + bp.tf / 2) say('moment.warn.bar-short', { w: num(p.barW) });
-  if (H.meet) { if (H.slope > 25.05 || H.run < 3 * bp.tf - 0.05 || H.h - H.r < H.up - 0.05 || H.r < RADIUS_LEAST) say('moment.warn.hole-back'); } else holeLeast(H, bp, Math.max(bp.tf, cp.tf), say);
-  if (!seated && bp.bf > cp.bf + 1e-6) say('moment.warn.flange-wide', { b: num(bp.bf), c: num(cp.bf) });
+  if (H.meet) { if (H.slope > 25.05 || H.run < 3 * bp.tf - 0.05 || H.h - H.r < H.up - 0.05 || H.r < RADIUS_LEAST) say('moment.warn.hole-back'); } else holeLeast(H, bp, Math.max(bp.tf, tube ? cp.t : cp.tf), say);
+  if (!seated && !tube && bp.bf > cp.bf + 1e-6) say('moment.warn.flange-wide', { b: num(bp.bf), c: num(cp.bf) });
   const high = (Math.max(1, Math.round(p.rows)) - 1) * p.pitch / 2 + p.edge + Math.abs(p.ev + (p.lift || 0)), room = inner - H.h - p.width * Math.abs(lean) / cos / 2;
   if (high > room + 0.05 && p.wWeb !== 1) say('moment.warn.tab-hole', { l: num(2 * high), room: num(2 * Math.max(0, room)) });
   return { ...tab, plates, welds, cuts: [...(tab.cuts || []), ...cuts], bevels: [{ member: c.beam, end: c.end, groove: { kind: 'cjp', angle: G.bevel, depth: 0, to: 'column', ...(p.wBottom !== 1 ? { up: true } : {}), ...(p.wWeb === 1 && !seated ? { web: p.flip ? 1 : -1 } : {}) } }],   // web: its bevel opens to this side of the beam (its own u), away from the plate that backs it
@@ -136,8 +143,8 @@ defineParams({
 const welded = (p) => p.flangeJoin === 1;
 extendKind('moment', {
   mirrored: stiffMirrored,
-  params: { flangeJoin: 0, ...WELDED, ...LATER, cstSides: 0, cstT: 12, cstWidth: 0, cstClip: 20, cstWeld: 6, ...STIFF_MORE, ...WEB_JOIN, rbsC: 0, rbsA: 0, rbsB: 0 },
-  hides: (p, k, x) => stiffHides(p, k) || (k.startsWith('cst') && k !== 'cstSides' && !p.cstSides) || (welded(p) ? k.startsWith('fp') || (PLATED.has(k) && !((k === 'baseH' || k === 'baseW') && x?.info?.face === 'web')) || webHides(p, k, x?.info?.face === 'web') || ((k === 'rbsA' || k === 'rbsB') && !(p.rbsC > 0)) || (k === 'holeSlope' && p.holeWay === 1) : Object.hasOwn(WELDED, k) || Object.hasOwn(LATER, k) || Object.hasOwn(WEB_JOIN, k) || k.startsWith('rbs')) ||
+  params: { flangeJoin: 0, ...WELDED, ...LATER, ...TUBE_FLANGE, cstSides: 0, cstT: 12, cstWidth: 0, cstClip: 20, cstWeld: 6, ...STIFF_MORE, ...WEB_JOIN, rbsC: 0, rbsA: 0, rbsB: 0 },
+  hides: (p, k, x) => (Object.hasOwn(TUBE_FLANGE, k) && !welded(p)) || tubeHides(p, k, x?.info) || (welded(p) && x?.info?.tube && (/^(cst|dbl|wWeb$|rbs|preq$)/.test(k))) || stiffHides(p, k) || (k.startsWith('cst') && k !== 'cstSides' && !p.cstSides) || (welded(p) ? k.startsWith('fp') || (PLATED.has(k) && !((k === 'baseH' || k === 'baseW') && x?.info?.face === 'web')) || webHides(p, k, x?.info?.face === 'web') || ((k === 'rbsA' || k === 'rbsB') && !(p.rbsC > 0)) || (k === 'holeSlope' && p.holeWay === 1) : Object.hasOwn(WELDED, k) || Object.hasOwn(LATER, k) || Object.hasOwn(WEB_JOIN, k) || k.startsWith('rbs')) ||
     (welded(p) && ((k === 'wRoot' || k === 'wBack') && !(p.wBevel > 0) || k.startsWith('bar') && !(p.wBevel > 0 && p.wBack === 1))),
   methods: [
     { when: (c) => c.params?.flangeJoin === 1, build: (c, ctx) => withSeismic(c, ctx, stiffened(buildWelded, c, ctx)), scans: true, plated: true, weldsEnd: () => true, weldLines: () => 3, nick: () => 'flangeweld' },

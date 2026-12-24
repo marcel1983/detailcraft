@@ -19,6 +19,8 @@ import { usesNests } from './pnest-rec.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { withoutRollSet } from './roll-set.js';
 import { usesMiterWeld } from './conn-miterweld.js';
+import { usesTubeFlange } from './conn-tubeflange.js';
+import { usesHaunchTurn } from './conn-haunch.js';
 import { withoutSeismic } from './conn-seismic.js';
 import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
@@ -29,6 +31,8 @@ export function olderModel(model, { built, marks }) {
   { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
   { const n = model.state.stairs?.filter((x) => x.gen > 1).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair
   { const n = model.state.connections.filter(usesMiterWeld).length; if (n) return { why: t('file.older.miters', { n }) }; }   // without its weld it would be another joint
+  { const n = model.state.connections.filter(usesTubeFlange).length; if (n) return { why: t('file.older.tubes', { n }) }; }
+  { const n = model.state.connections.filter(usesHaunchTurn).length; if (n) return { why: t('file.older.haunches', { n }) }; }
   let out = model;
   const plain = withoutRules(model.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;

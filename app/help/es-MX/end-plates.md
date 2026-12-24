@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 448c44c0
+from: 354376ac
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -111,7 +111,8 @@ Con {{ui:Peralte de la cartela en la placa}} mayor que 0 se agrega una cartela b
 - Un **alma** triangular ({{ui:Espesor del alma de la cartela}}) en el plano del alma de la viga, entre el patín inferior de la viga, la placa y el patín de la cartela.
 - La placa baja hasta el pie de la cartela (o más, con {{ui:Extensión bajo la viga}}). Las filas de pernos se reparten en toda la placa como antes: dele las filas y el paso que pide la unión con cartela.
 - La cartela va en el conjunto de la viga, soldada con filetes del {{ui:Tamaño de soldadura de filete}} de la conexión: el alma a la viga, al patín y a la placa, por ambos lados; el patín a la placa y al patín de la viga.
-- Se hace en una viga horizontal que llega a escuadra a la columna; en otro caso una advertencia dice que se omitió. Una cartela con más peralte que longitud se advierte.
+- Se hace en una viga horizontal que llega a escuadra a la columna. En una viga con pendiente, o que llega a la columna en ángulo en planta, ponga {{ui:Cartela en una viga inclinada o en ángulo}} en {{ui:Hacerla}}: su patín se corta entonces con el ángulo de la placa. Si no, una advertencia dice que se omitió. Una cartela con más peralte que longitud se advierte.
+- La [revisión de resistencia](topic:connection-checks-aisc) cubre una cartela bajo el patín empujado. Bajo el patín jalado dice "no revisado".
 
 ## Rigidizadores en la columna, alineados con los patines de la viga
 
