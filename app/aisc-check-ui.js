@@ -97,7 +97,7 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
   const opts = () => ({ state, conn, built: ST.built, marks: ST.marks, res, t: say, set, date: localDay(), name: ctx.fileName?.() || '' }), name = () => [ctx.fileName?.(), conn.id, t('aisc.file')].filter(Boolean).join('-');
   const pdf = async () => { const q = R.strengthPdf(opts()); if ((await ctx.download(name() + '.pdf', q.bytes, 'application/pdf')) === false) return; print(q.missing ? t('aisc.missing', { n: q.missing }) : t('aisc.done.pdf')); };
   const csv = async () => { if ((await ctx.download(name() + '.csv', '﻿' + R.strengthCsv(opts()), 'text/csv')) !== false) print(t('aisc.done.csv')); };
-  const acts = el('div', { className: 'dc-actions' }), sizes = sizeButtons({ conn, res, state, edit, print, t }); if (sizes.length) box.append(el('div', { className: 'dc-actions' }, ...sizes));
+  const acts = el('div', { className: 'dc-actions' }), sizes = sizeButtons({ conn, res, state, edit, print, t, set }); if (sizes.length) box.append(el('div', { className: 'dc-actions' }, ...sizes));
   if (asked) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-pdf': '', onclick: pdf }, t('aisc.pdf')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-csv': '', onclick: csv }, t('aisc.csv')));
   if (useEn) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-joint-use-en': '', title: t('aisc.use-en.title'), onclick: useEn }, t('aisc.use-en')));
   if (acts.childNodes.length) box.append(acts);

@@ -66,7 +66,17 @@ function limits(C, d) {
     if (ec) { const s = slim(cy.fy, ec); R.limit('ductFlange', 'column', '341 Table D1.1b', k.bf / 2 / k.tf, (smf ? 0.3 : 0.38) * s, { inputs: inF(k, cy.fy, ec) }); if (C.o.pr === null) R.open('ductWeb', 'column', '341 Table D1.1b', 'seis-pr'); else { const Ca = C.o.pr / (ec.ry * cy.fy * k.area); R.limit('ductWeb', 'column', '341 Table D1.1b', h(k), web(Ca, s), { inputs: inW(k, cy.fy, ec, Ca) }); } }
     if (eb && d.bp) { const l = (smf ? 0.086 : 0.17) * d.bp.ry * E / (eb.ry * by.fy); if (seis.lb > 0) R.limit('seisBrace', 'beam', smf ? '341 D1.2b' : '341 D1.2a', seis.lb, l, { unit: 'mm', inputs: [['r_y', d.bp.ry, 'mm'], ['F_y', by.fy, 'MPa'], ['R_y', eb.ry, '']] }); else R.open('seisBrace', 'beam', smf ? '341 D1.2b' : '341 D1.2a', 'seis-lb', { mm: { l } }); }
   }
+  slabRows(C, d, { L, W1, smf });
   if (seis.slab === true && kind !== 'rbs' || seis.slab === true && W1 && W1.nominal <= 36 && W1.lb <= 302 && W2 && W2.nominal <= 36) C.say('seis-slab'); else R.open('seisBraceNear', 'beam', L.at + '.1(7)', 'seis-brace');
+}
+/** A concrete slab beside an end plate (358-22 6.2) or, in a special frame, beside flange plates (7.2): how deep the beam, where the studs begin, and what the model cannot say. */
+function slabRows(C, { kind, seis, m }, { W1, smf }) {
+  const R = C.R, ep = kind !== 'bfp' && kind !== 'rbs' && kind !== 'wufw'; if (!ep && !(kind === 'bfp' && smf)) return;
+  if (ep && W1) { if (seis.slab === true) least(C, 'slab-depth', '358 6.2(1)', W1.nominal, 24, ''); else if (seis.slab === undefined && W1.nominal < 24) R.open('preqMin', 'dim-slab-depth', '358 6.2(1)', 'seis-slab-ep'); }
+  if (seis.slab !== true) return;
+  const studs = ep ? C.D.built?.studs?.get(m.p.part.id)?.at : null, face = m.away === m.f.x ? 0 : m.p.part.length, past = 1.5 * m.prof.d;
+  if (studs?.length) least(C, 'slab-studs', '358 6.2(2)', Math.min(...studs.map((q) => Math.abs(q.x - face))) + C.D.conn.params.tp, past);
+  R.open('seisSlabGap', 'joint', ep ? '358 6.2(3), 2.3.4' : '358 7.2, 2.3.4', ep ? 'seis-slab-gap-ep' : 'seis-slab-gap', { mm: { l: past } });
 }
 /** How much a radius cut takes off each tip at the ends of its middle two thirds. */
 function endOfThirds({ rbsB: b, rbsC: c }) { if (!(c > 0)) return 0; const Rr = (4 * c * c + b * b) / (8 * c); return Math.sqrt(Rr * Rr - (b / 3) ** 2) - (Rr - c); }

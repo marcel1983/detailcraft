@@ -18,7 +18,7 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m);
 const SEIS = { method: 'LRFD', thread: 'X', fexx: 482.633, pr: 500, seis: { frame: 'smf', lc: 7600, vg: 60, lb: 1500, slab: true } };
 function joint(type, params, { beam = 'W18x50', col = 'W14x193', design = SEIS, rise = 0 } = {}) {
   const m = new Model(starterState()); let id;
-  m.change('m', (tx) => { const c = tx.addMember({ type: 'column', profile: col, material: 'A992', start: [0, 0, 0], end: [0, 0, 6000] }), b = tx.addMember({ type: 'beam', profile: beam, material: 'A992', start: [0, 0, 3000], end: [8000, 0, 3000 + rise] }); id = tx.addConnection({ type, beam: b, end: 'start', column: c, params }); if (design) tx.setConnFields(id, { design }); });
+  m.change('m', (tx) => { const c = tx.addMember({ type: 'column', profile: col, material: 'A992', start: [0, 0, 0], end: [0, 0, 6000] }), b = tx.addMember({ type: 'beam', profile: beam, material: 'A992', start: [0, 0, 3000], end: [8000, 0, 3000 + rise] }); id = tx.addConnection({ type, beam: b, end: 'start', column: c, params }); if (design) tx.setConnFields(id, { design: type === 'endplate' && design.seis ? { ...design, seis: { ...design.seis, slab: false } } : design }); });   // 358-22 6.2: no slab over an end plate on a beam this low
   return { m, id, conn: () => m.state.connections[0] };
 }
 const over = (J) => { const b = build(J.m.state); return X.checkCases(J.m.state, J.conn(), b, J.conn().design?.cases || []).rows.filter((q) => q.status === 'fail').map((q) => q.id + ' ' + q.place); }, problems = (J) => build(J.m.state).problems.map((q) => q.text);

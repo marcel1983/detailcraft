@@ -203,6 +203,8 @@ function make(rec, H, t) {
   const no = refuse(rec, H, t); if (no) return { bad: no, rec, H, t };
   const F = surfaceOf(rec, H, t), R = F.rulings, n = R.length - 1, bad = (code, more = {}) => ({ bad: { code, ...more }, rec, H, t });
   if (rec.kind === 'cone') for (const g of R) { if (!(g.fB - g.fA > 1e-6) || g.fA > 1 - 1e-6 || g.fB < 1e-6 || len(sub(g.B, g.A)) < 1) return bad('cuts'); if (Math.min(...g.r) < t / 2 || Math.min(g.fA, 1 - g.fB) < -3) return bad('cut-far'); }
+  // a flat side narrows along its lines: a sloped cut may not go on past the place where they meet, there the plate would fold over itself
+  if (sided2(rec) && (rec.cut0 || rec.cut1)) { const side = (s, k) => (isRound(s) ? 0 : (k % 2 ? s.a : s.b) - 2 * s.r); for (const g of R) if (g.q.e !== null && g.q.e !== undefined) { const k = Math.round(g.q.deg / 90) & 1, w0 = side(rec.s0, k), w1 = side(rec.s1, k); if (Math.max(w0, w1) > 1e-6 && Math.min(...[g.fA, g.fB].map((f) => w0 + (w1 - w0) * f)) < -0.01) return bad('cut-point'); } }
   if (rec.kind !== 'cone' && !F.flat) for (const g of R) for (const f of [0, 0.5, 1]) { const T = lerp(g.TA, g.TB, f), W = sub(g.B, g.A); if (len(cross(T, W)) < 0.2 * len(T) * len(W) || !(len(T) > 0)) return bad('folded'); }
   const shift = rec.k ? (0.5 - rec.k) * t : 0, raw = layFlat(R, F.flat, shift);
   // how it lies: the middle ruling upright, or the band along x
@@ -258,6 +260,7 @@ function make(rec, H, t) {
   if (V.strain.max > (rec.lim ?? LIMIT) / 100 + 1e-9 && !F.flat) return { ...V, bad: { code: 'stretch', is: V.strain.max * 100, lim: rec.lim ?? LIMIT } };
   if (V.roll.R < t / 2 + 1e-9) return { ...V, bad: { code: 'tight', r: V.roll.R } };
   if (V.L > 1e5 || V.w > 1e5) return bad('big');
+  if (F.flat && !(Math.abs(V.areaErr) < 2e-3)) return bad('unsure', { is: Math.abs(V.areaErr) * 100, lim: 0.2 });   // the pattern and the formed plate, worked out apart, have to be the same
   V.bad = null; const out = { rec, H, t }; for (const [k, v] of Object.entries(V)) if (!(k in out)) Object.defineProperty(out, k, { value: v, writable: true });   // only what it is made from is compared, copied or written
   return Object.defineProperty(out, 'mesh', { value: null, writable: true });
 }

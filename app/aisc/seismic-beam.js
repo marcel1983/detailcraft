@@ -35,7 +35,7 @@ export function weldedRows(C, d) {
   }
   const web = on.find((w) => w.weld.zone === 0), hw = b.d - 2 * b.tf - holes.reduce((s, q) => s + q.h, 0), st = steel(C, c.beam, 'beam-web'), tab = C.own('plate'), bolted = !wuf && !web && seis.frame !== 'smf';
   if (bolted) {   // 5.5(2): intermediate frames only
-    if (seis.frame === 'imf') count(C, 'slip', '358 5.5(2)', !!C.o.slip); else C.R.open('preqCount', 'has-web-weld', '358 5.5', 'seis-frame'); return tabRows(C, d);
+    if (seis.frame === 'imf') count(C, 'slip', '358 5.5(2)', !!C.o.slip); else C.R.open('preqCount', 'has-web-weld', '358 5.5', 'seis-frame'); boltedTab(C, tab); return tabRows(C, d);
   }
   for (const g of D.groups) C.used.add(g); count(C, 'web-weld', wuf ? '358 8.5(5)' : '358 5.5(1)', !!web);
   if (st && holes.length === 2) { C.R.add('shearYield', 'beam-web', EL.grossShear({ A: hw * b.tw, fy: st.fy }), d.Vu); C.R.add('shearRupture', 'beam-web', EL.netShear({ A: hw * b.tw, fu: st.fu }), d.Vu); }
@@ -49,6 +49,14 @@ export function weldedRows(C, d) {
   if (!ts) return; if (!e) return C.R.open('weld', 'weld-support', '358 8.5(2)', 'seis-ry', { grade: tab.part.material || '' });
   if (onCol?.kind === 'cjp') return; if (onCol?.kind !== 'fillet') return C.R.open('weld', 'weld-support', '358 8.5(2)', onCol ? 'weld-kind' : 'not-built');
   const s = W.line({ length: H, w: onCol.size, n: 2, fexx: C.o.fexx }); C.R.add('weld', 'weld-support', { ...s, eq: '358 8.5(2), J2-4' }, 0.6 * e.ry * ts.fy * H * tp);
+}
+
+/** 358-22 5.5(2): the weld and the holes of a web plate that holds an intermediate frame's beam with bolts. */
+function boltedTab(C, tab) {
+  const { D } = C, eq = '358 5.5(2)'; if (!tab) return count(C, 'tab', eq, false);
+  const w = weldsOf(D, tab.id, D.conn.column).find((q) => !q.hand); if (w?.kind === 'fillet') least(C, 'tab-col-weld', eq, w.size, 0.625 * tab.prof.t); else if (w?.kind === 'cjp') C.say('cjp'); else C.R.open('weld', 'weld-support', eq, w ? 'weld-kind' : 'not-built');
+  const g = groupOf(D, tab.id, D.conn.beam)[0]; if (!g) return; const kinds = [tab.id, D.conn.beam].map((id) => [...new Set(holesOf(g, id).map((h) => BO.holeKind(g.d, h)))]);
+  count(C, 'tab-holes', eq, kinds.flat().every((k) => k === 'std' || k === 'short') && !kinds.every((l) => l.includes('short')));
 }
 
 /** The web's plate and its bolts under the shear at the hinge, at the column's face: the rows of a shear tab beside flanges that take the moment. */

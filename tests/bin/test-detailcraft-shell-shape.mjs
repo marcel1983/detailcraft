@@ -94,4 +94,14 @@ for (const k of Object.keys(SHELLS)) {
   for (const k of Object.keys(SHELLS)) { const r = cleanShell(SHELLS[k].shell); ok(JSON.stringify(cleanShell(r)) === JSON.stringify(r), k + ': cleaned twice it is the same'); }
   const t0 = Date.now(); for (let i = 0; i < 20; i++) make({ kind: 'cone', s0: { r: 15000 }, s1: { r: 14000 + i } }, 60000, 200); ok(Date.now() - t0 < 6000, 'the largest there is does not take long: ' + (Date.now() - t0));
 }
+// ---- a sloped cut at the round end of a rectangle to round piece: past the point of a flat side it is refused, short of it the pattern is as large as the formed plate ----
+{
+  const s0 = { a: 806, b: 606, r: 53 }, s1 = { r: 253 }, cone = (o) => make({ kind: 'cone', s0, s1, from: 0, to: 180, ...o }, 600, 6);
+  for (const tilt of [1, 2, 5, 10]) ok(cone({ cut1: { tilt, dir: 90 } }).bad?.code === 'cut-point', `cut ${tilt} degrees, rising over a flat side: refused`);
+  const down = cone({ cut1: { tilt: 10, dir: 270 } }); ok(!down.bad, 'the half where the cut goes down can be made'); near(down.area / down.area3, 1, 2e-5, 'and its pattern is right');
+  ok(cone({ s0: s1, s1: s0, cut0: { tilt: 5, dir: 270 } }).bad?.code === 'cut-point', 'the same with the round end at the start'); const base = cone({ cut0: { tilt: 5, dir: 45 } }); ok(!base.bad, 'the rectangle can be cut to a slope'); near(base.area / base.area3, 1, 2e-5, 'with a right pattern');
+  let made = 0, seed = 7; const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
+  for (let i = 0; i < 60; i++) { const v = make({ kind: 'cone', s0: { a: rnd(300, 1200), b: rnd(300, 1200), r: rnd(20, 140) }, s1: i % 3 ? { r: rnd(60, 500) } : { a: rnd(300, 900), b: rnd(300, 900), r: rnd(20, 140) }, off: [rnd(-150, 150), rnd(-150, 150)], from: 90 * (i % 4), to: 90 * (i % 4) + 180, cut0: { tilt: rnd(-12, 12), dir: rnd(0, 360) }, cut1: { tilt: rnd(-25, 25), dir: rnd(0, 360) } }, rnd(400, 1500), 6); if (v.bad) { ok(['cut-point', 'cuts', 'cut-far'].includes(v.bad.code), 'refused for a reason: ' + v.bad.code); continue; } made++; near(v.area / v.area3, 1, 1e-4, 'cut both ways, pattern and plate'); ok(v.err < 0.1, 'told error ' + v.err); }
+  ok(made > 8, 'some of them can be made: ' + made);
+}
 console.log(`shell-shape: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
