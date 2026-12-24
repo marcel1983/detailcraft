@@ -8,7 +8,7 @@ import { t } from './i18n.js';
 import { lenText, spread as far } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { viewOf, partSolid } from './solidview.js';
-import { joined } from './shell-prims.js';
+import { joined, twistEnds } from './shell-prims.js';
 import { shapeWords } from './shell-sheet.js';
 import { sub, dot, mul, toLocal } from './geom.js';
 import { handTip } from './hand-welds.js';
@@ -30,7 +30,9 @@ export function shellSheet(kit, { built, marks }, row) {
   for (const k of ['top', 'front', 'side']) {
     const b = box[k], m = M(k), L = LOOKS[k], got = seen[k] = viewOf(solids, { o: f.o, spots: G.welds.filter((w) => w.hand).map((w) => ({ p: handTip(w), w })), ...L, win: [b.x0 - 1, b.x1 + 1, b.y0 - 1, b.y1 + 1], step: Math.max(5, n) });
     S.T(t('shell.asm.' + k) + ' ' + ratio(n), at[k].x, at[k].y + b.h / n + (k === 'top' ? 5 : 12), 2.8, { bold: true }); S.toView(k);
-    for (const l of joined(got.lines)) S.P(l.map(m), LINE);
+    const ends = k === 'side' && main.shell.rec.kind === 'twist' && !G.subs.length ? twistEnds(main, L) : null, o = ends && [dot(f.o, L.R), dot(f.o, L.U)], off = ([x, y]) => m([x - o[0], y - o[1]]);
+    for (const l of ends ? [] : joined(got.lines)) S.P(l.map(m), LINE);
+    if (ends) { for (const l of ends.lines) S.P(l.map(off), LINE); for (const l of ends.dashed) S.P(l.map(off), { w: 0.18, dash: [1.5, 1] }); const q = ends.label, [x, y] = off(q.p); S.T(String(Math.round(q.deg * 100) / 100) + '°', x + q.out[0] * 5, y + q.out[1] * 4 - 0.8, 2.2, { align: 'center' }); }
     for (const [i, p] of parts.entries()) S.region('part:' + p.id, solids[i].faces.flatMap((q) => q.loops[0]).map(to(k)));
     S.taken.push({ x0: at[k].x, x1: at[k].x + 60, y0: at[k].y + b.h / n + (k === 'top' ? 4 : 11), y1: at[k].y + b.h / n + (k === 'top' ? 9 : 16) });
     S.toView(null);
@@ -42,13 +44,21 @@ export function shellSheet(kit, { built, marks }, row) {
     const joints = near(round.flatMap((p) => { const a = along(p.shellFrame.o), l = p.shell.H; return [a, a + l]; }).filter((z) => z > F.y0 + 6 && z < F.y1 - 6), 6);
     S.chainV([F.y0, ...joints, F.y1], (z) => ey(z), at.front.x - far(8), at.front.x - 1, -far(7), 'front');
     // below, the size over the lower edge; above, how the upper edge stands over it
-    const across = (z) => { const l = pts.filter((p) => Math.abs(along(p) - z) < Math.max(0.5, main.shell.t)).map((p) => dot(sub(p, f.o), f.u)); return l.length > 2 && Math.max(...l) - Math.min(...l) > 4 * main.shell.t ? [Math.min(...l), Math.max(...l)] : null; }, lo = across(F.y0), hi = across(F.y1);
+    const across = (z, way = f.u) => { const l = pts.filter((p) => Math.abs(along(p) - z) < Math.max(0.5, main.shell.t)).map((p) => dot(sub(p, f.o), way)); return l.length > 2 && Math.max(...l) - Math.min(...l) > 4 * main.shell.t ? [Math.min(...l), Math.max(...l)] : null; }, lo = across(F.y0), hi = across(F.y1);
     if (lo) S.dimH(ex(lo[0]), ex(lo[1]), ey(F.y0) - far(8), ey(F.y0) - 1, lo[1] - lo[0], 'front');
     if (hi && lo && (Math.abs(hi[0] - lo[0]) > 1 || Math.abs(hi[1] - lo[1]) > 1)) { const xs = near([...lo, ...hi], 1); xs.slice(1).forEach((x, i) => S.dimH(ex(xs[i]), ex(x), ey(F.y1) + far(6), ey(F.y1) + 1, x - xs[i], 'front')); }
+    // from the side the same, where it is another shape there: a rectangle's other side, a top that stands off to it
+    const lo2 = across(F.y0, f.v), hi2 = across(F.y1, f.v), other = (p, q) => !!p !== !!q || (p && q && p.some((v, i) => Math.abs(v - q[i]) > 1));
+    if (other(lo, lo2) || other(hi, hi2)) {
+      const sx = (x) => at.side.x + (x - box.side.x0) / n; S.toView('side'); if (lo2) S.dimH(sx(lo2[0]), sx(lo2[1]), ey(F.y0) - far(8), ey(F.y0) - 1, lo2[1] - lo2[0], 'side');
+      if (hi2 && lo2 && other(hi2, lo2)) { const xs = near([...lo2, ...hi2], 1); xs.slice(1).forEach((x, i) => S.dimH(sx(xs[i]), sx(x), ey(F.y1) + far(6), ey(F.y1) + 1, x - xs[i], 'side')); } S.toView('front');
+    }
   } else { S.dimH(ex(F.x0), ex(F.x1), ey(F.y0) - far(8), ey(F.y0) - 1, F.w, 'front'); S.dimV(ey(F.y0), ey(F.y1), ex(F.x0) - far(8), ex(F.x0) - 1, F.h, 'front'); }
   S.taken.push({ x0: at.front.x - far(17) - 4, x1: at.front.x - far(8) + 2, y0: ey(F.y0), y1: ey(F.y1) });   // the figures there
   if (main.shell.rec.kind === 'helix') { const b = box.top, m = M('top'), [x0, y0] = m([b.x0, b.y0]), [x1, y1] = m([b.x1, b.y1]); S.toView('top'); S.dimV(y0, y1, x1 + far(8), x1 + 1, b.h, 'top'); S.dimH(x0, x1, y0 - far(6), y0 - 1, b.w, 'top'); }
   S.toView(null);
+  // how far its top stands off the center of its foot, over all its courses
+  const topEnd = round.map((p) => { const o = p.shell.rec.off || [0, 0], F0 = p.shellFrame; return toLocal(f, [0, 1, 2].map((i) => F0.o[i] + F0.x[i] * p.shell.H + F0.u[i] * o[0] + F0.v[i] * o[1])); }).reduce((b, q) => (!b || q.x > b.x ? q : b), null), offBy = !lies && topEnd && (Math.abs(topEnd.u) > 0.5 || Math.abs(topEnd.v) > 0.5) ? topEnd : null;
   // ---- round the axis: the seams and the other pieces ----
   const ring = [], others = G.subs.filter((p) => !p.shell), c = to('top');
   if (!lies) {
@@ -67,12 +77,12 @@ export function shellSheet(kit, { built, marks }, row) {
   const kinds = new Map(); for (const w of G.welds) { const k = JSON.stringify([w.kind, w.size, weldWords(w, marks)]), l = kinds.get(k); if (l) l.push(w); else kinds.set(k, [w]); }
   // one symbol for all the joints alike, where the first of them can be seen
   const alike = new Map(); for (const w of G.welds) { if (!w.hand) continue; const l = w.path, d = Math.abs(along(l[0]) - along(l[l.length - 1])), k = JSON.stringify([w.kind, w.size, w.groove, w.field, w.sides, !!w.allRound, d > 1]); (alike.get(k) || alike.set(k, []).get(k)).push(w); }
-  for (const l of [...alike.values()].slice(0, 12)) { const k = ['front', 'side', 'top'].find((v) => seen[v].seen.some((q) => l.includes(q.w))) || 'front', here = seen[k].seen.filter((q) => l.includes(q.w)), w = (here[Math.floor(here.length / 2)] || { w: l[0] }).w, q = to(k)(handTip(w)); S.toView(k); S.mark('weld', weldId(w), q, () => S.weldSymbol(q, w.size, { ...weldLook(w), dir: q[0] > at[k].x + box[k].w / n / 2 ? 1 : -1 })); }
+  for (const l of [...alike.values()].slice(0, 12)) { const k = ['front', 'side', 'top'].find((v) => seen[v].seen.some((q) => l.includes(q.w))) || ['front', 'side', 'top'].find((v) => seen[v].tips.some((q) => q.part.id !== main.id && l.some((w) => w.between.includes(q.part.id)))) || 'front', here = seen[k].seen.filter((q) => l.includes(q.w)), w = (here[Math.floor(here.length / 2)] || { w: l[0] }).w, q = to(k)(handTip(w)); S.toView(k); S.mark('weld', weldId(w), q, () => S.weldSymbol(q, w.size, { ...weldLook(w), dir: q[0] > at[k].x + box[k].w / n / 2 ? 1 : -1 })); }
   S.toView(null);
   // ---- in words ----
   let y = list.y - 8; const most = W - 16 - nx, put = (text, h = 2.2, o = {}) => { for (const l of wrapped(text, most, h)) { S.T(l, nx, y, h, o); y -= h * 1.65; } }, from = S.items.length;
   if (others.length) { put(t('shell.asm.places'), 2.6, { bold: true }); const heads = [t('shell.tab.mark'), t('shell.tab.deg'), t('shell.tab.high'), t('shell.tab.from-axis')], x = [0, 22, 40, 66]; heads.forEach((h, i) => S.T(h, nx + x[i], y, 2, { bold: true })); y -= 3.8; for (const p of others.slice(0, 24)) { place(p).forEach((v, i) => S.T(v, nx + x[i], y, 2.2)); y -= 3.6; } if (others.length > 24) put(t('shell.tab.more', { n: others.length - 24 })); y -= 3; }
-  const notes = [marks.partMark.get(main.id) + ': ' + shapeWords(main.shell)[0], t('shell.asm.flat'), ...[...kinds.values()].map((l) => t('sheet.weld.note', { weld: weldWords(l[0], marks), n: l.length })), ...(alike.size && G.welds.length > alike.size ? [t('shell.asm.typ')] : []), ...(ring.length ? [t('shell.asm.zero')] : [])];
+  const notes = [marks.partMark.get(main.id) + ': ' + shapeWords(main.shell)[0], ...(offBy ? [t('shell.asm.off', { x: lenText(Math.round(offBy.u * 10) / 10 + 0), y: lenText(Math.round(offBy.v * 10) / 10 + 0) })] : []), t('shell.asm.flat'), ...[...kinds.values()].map((l) => t('sheet.weld.note', { weld: weldWords(l[0], marks), n: l.length })), ...(alike.size && G.welds.length > alike.size ? [t('shell.asm.typ')] : []), ...(ring.length ? [t('shell.asm.zero')] : [])];
   put(t('sheet.notes'), 2.6, { bold: true }); for (const q of notes) { put(q, 2.1); y -= 0.8; } S.says('notes', notes, from);
   return { id: 'assembly:' + row.mark, kind: 'assembly', title, scale: ratio(n), S, sortKey: 0, asm: G };
 }

@@ -140,7 +140,7 @@ export function weldRows(state, built, marks) {
     if (!on) continue;
     const q = effective(state, { conn: w.conn || null, asm: asmOf(on.id) });
     const [x, y, z] = w.hand ? handTip(w) : partMiddle(on);
-    welds.push({ mark: markOf(on.id), parts: w.between.map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: w.length, class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: weldMetal(w, built)?.kg ?? '', ...(w.dc ? { dc: true } : {}), ...(w.hand ? { hand: w.hand, id: names.get(w.hand) || w.hand, line: w.lineLength, sides: w.sides, size2: w.sizeFar || '', len: w.len || '', pitch: w.pitch || '', field: w.field ? 'field' : 'shop' } : any ? { field: asmOf(w.between[0]) === asmOf(w.between[1]) ? 'shop' : 'field' } : {}) });   // one between two assemblies is made on site, as the site details say (field-details.js)
+    welds.push({ mark: markOf(on.id), parts: [...new Set(w.between)].map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: w.length, class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: weldMetal(w, built)?.kg ?? '', ...(w.dc ? { dc: true } : {}), ...(w.hand ? { hand: w.hand, id: names.get(w.hand) || w.hand, line: w.lineLength, sides: w.sides, size2: w.sizeFar || '', len: w.len || '', pitch: w.pitch || '', field: w.field ? 'field' : 'shop' } : any ? { field: asmOf(w.between[0]) === asmOf(w.between[1]) ? 'shop' : 'field' } : {}) });   // one between two assemblies is made on site, as the site details say (field-details.js)
   }
   const spots = [];
   for (const s of state.spotWelds || []) {

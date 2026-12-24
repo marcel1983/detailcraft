@@ -8,6 +8,7 @@
  *   shellForm(part, tol) → { sig, maps }     the same for the same piece of steel, however it lies; its mirror image is another one
  *   mirrorShell(rec)            the record of the mirror image, u turned over
  *   shellGap(part, w, near) → how far w is from the steel (0 in it), mm      shellCenter(part) → its center of gravity in the model
+ *   closesOnItself(part)        one plate all the way round: its own two edges meet in a seam
  *   shellLines(part) → the lines a weld can follow      nearFlat(V, [u, v, z]) → { x, y, v }: where on the pattern a point is
  */
 import { t as say } from './i18n.js';
@@ -39,6 +40,8 @@ export function shapePart(made, rec, f) {
 }
 export const formedAt = (part, x, u, v = 0) => { const p = part.shell.at(x, u, v); return toWorld(part.shellFrame, p[2], p[0], p[1]); };
 export const shellCenter = (part) => toWorld(part.shellFrame, part.shell.c[2], part.shell.c[0], part.shell.c[1]);
+/** Is it one plate rolled or folded all the way round, so that its own two edges meet? */
+export const closesOnItself = (part) => { const r = part?.shell?.rec; return r?.kind === 'cone' && r.to - r.from > 359.99; };
 /** The way out of the plate at a point of its pattern, in the model. */
 export function formedNormal(part, x, u) { const q = part.shell.find(x, u), n = part.shell.normal(q.s, q.f), f = part.shellFrame; return add(add(mul(f.u, n[0]), mul(f.v, n[1])), mul(f.x, n[2])); }
 

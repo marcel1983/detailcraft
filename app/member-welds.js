@@ -27,7 +27,7 @@ import { t } from './i18n.js';
 export const memberWeldsOn = (state) => state?.sheetSetup?.memberWelds === true;
 
 export function shopWelds(part, { weldsOf, byId, marks, state }) {
-  const joins = (p) => (weldsOf.get(p.id) || []).map((w) => { const o = w.between.find((x) => x !== p.id); return { w, other: byId.get(o), mark: marks.partMark.get(o) || '' }; });
+  const joins = (p) => (weldsOf.get(p.id) || []).map((w) => { const o = w.between.find((x) => x !== p.id); return { w, other: byId.get(o ?? p.id), mark: marks.partMark.get(o) || '' }; });
   if (part.profile.kind === 'PL') return joins(part);
   if (!memberWeldsOn(state)) return [];
   // made at the assembly: both parts belong to it

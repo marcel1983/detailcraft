@@ -36,7 +36,7 @@ import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText
 import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog, cloudBase } from './issues.js';
-import { issuedElsewhere, issuedHash, plainHashes, roleOf } from './sheet-lang.js';
+import { issuedElsewhere, issuedHash, plainHashes, roleOf, whereOf } from './sheet-lang.js';
 import { endX, toLocal, toWorld, mul } from './geom.js';
 import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
 import { fullPages } from './user-views.js';
@@ -737,6 +737,11 @@ export function weldLines(ways, marks, plate, w, most, here = null) {
     out.push(...l);
   }
   return out;
+}
+/** The first weld of a part in words, for the notes of its drawing. That of a plate with itself has no words for its place: then no comma hangs after its kind. */
+export function shopWeldText(w) {
+  const text = t(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: whereOf(w).toLowerCase() });
+  return whereOf(w) || w.between[0] !== w.between[1] ? text : text.replace(/[,\s]+$/, '');
 }
 /** The one line about a part's weld that info.weld gives, for when all its pieces are welded alike; likewise. */
 export function weldLine(info, part, welds, here = null) {

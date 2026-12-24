@@ -4,7 +4,7 @@
  *
  *   { id 'y<n>', no, on: [part id, part id], at, type, size?, sizeFar?, sides?, len?, pitch?, field?, allRound?, groove?, tail? }
  *     no        the number people know it by, 1, 2 …: given when it is put in and kept (weldName)
- *     on        the two parts it joins, by the ids build.js gives them ('m3', 'j7.plate', 's2.tread4')
+ *     on        the two parts it joins, by the ids build.js gives them ('m3', 'j7.plate', 's2.tread4'); the same one twice: the seam of a plate rolled until it closes on itself (shell.js)
  *     at        where it is, on one of the two:
  *                 { kind: 'edge', part, loop, edge, from, to, v, of, dir }   an edge of a plate's outline (loop 0 the outer one, 1… the cutouts; edge -1 all of the loop), from
  *                     `from` to `to` mm along it (to null: to its end; from below 0: the edge was cut back past where the weld starts, a problem); v 1 or -1: the face of the arrow side; of, dir: how many edges the loop had and which way this one ran
@@ -34,7 +34,7 @@ import { add, sub, mul, dot, len, frame, toWorld, toLocal, endX, voffFor } from 
 import { arcOf, inPolygon, outlineOf, rectOutline, tessellate } from './plate.js';
 import { followPreps } from './prep-follow.js';
 import { getProfile } from './profiles.js';
-import { shellGap, shellLines, otherFace } from './shell-part.js';   // a plate rolled, conical or twisted
+import { shellGap, shellLines, otherFace, closesOnItself } from './shell-part.js';   // a plate rolled, conical or twisted
 import { shellOf } from './shell.js';
 import { slotsOf, slotEdges, slotDepth } from './part-cuts.js';   // slots in tubes
 import { t } from './i18n.js';
@@ -87,9 +87,9 @@ function cleanGroove(g, both) {
 export function cleanHandWeld(raw) {
   if (!raw || typeof raw !== 'object' || !HAND_TYPES.includes(raw.type) || !Array.isArray(raw.on) || raw.on.length !== 2) return null;
   const on = raw.on.map(String);
-  if (on.some((id) => id.length > 80 || !PART_RE.test(id)) || on[0] === on[1]) return null;
+  if (on.some((id) => id.length > 80 || !PART_RE.test(id))) return null;
   const at = cleanAt(raw.at, on);
-  if (!at) return null;
+  if (!at || (on[0] === on[1] && at.kind !== 'line')) return null;   // with itself: only the seam of a plate that is rolled until it closes
   const type = raw.type, out = { on, at, type }, two = type === 'fillet' || type === 'flare';
   let sides = HAND_SIDES.includes(raw.sides) ? raw.sides : 'near';
   if (sides === 'stagger' && !two) sides = 'both';
@@ -297,6 +297,13 @@ export function stretches(w, L, far = false) {
 /** The middles of plug or slot welds along a line L long. */
 export const plugsAt = (w, L) => (w.pitch > 0 ? Array.from({ length: Math.floor(L / w.pitch + 1e-6) + 1 }, (_, i) => i * w.pitch) : [L / 2]);
 
+/** Is a line (world) on the seam where a plate rolled all the way round closes on itself? Both of its edges are then beside it. */
+export function onOwnSeam(part, line) {
+  if (!closesOnItself(part)) return false;
+  const L = lengthOf(line), sides = ['0', '1'].map((e) => shellLines(part).filter((c) => c.tag[0] === e).map((c) => c.line.map((q) => world(part, q))));
+  const off = (path, p) => { let d = Infinity; for (let i = 0; i + 1 < path.length; i++) { const a = path[i], b = sub(path[i + 1], a), k = Math.max(0, Math.min(1, dot(sub(p, a), b) / (dot(b, b) || 1))); d = Math.min(d, len(sub(p, add(a, mul(b, k))))); } return d; };
+  return [0.02, 0.5, 0.98].every((k) => { const p = pointAt(line, L * k); return sides.every((l) => Math.min(...l.map((path) => off(path, p))) <= TOUCH + (part.shell.rec.gap || 0)); });
+}
 export function buildHandWelds(state, built) {
   const problems = [], welds = [], places = new Map(), list = state.welds || [];
   if (!list.length) return { welds, problems, places };
@@ -309,6 +316,7 @@ export function buildHandWelds(state, built) {
     if (gone) { say('part', true, { part: gone }); keep({}); continue; }
     const on = parts[w.on.indexOf(w.at.part)], other = parts[1 - w.on.indexOf(w.at.part)], P = placeOf(on, w.at, on.member ? heads.get(on.member) : null);
     if (P.lost) { say(P.lost, true, P.length ? { l: String(Math.round(P.length)) } : {}); keep({}); continue; }
+    if (on === other && !onOwnSeam(on, P.near)) { say('self', true, { part: on.id }); keep({ near: P.near, far: P.far }); continue; }
     const L = P.length, F = P.far || P.near, spots = [0.02, 0.5, 0.98].map((k) => { const g = [P.near, F].map((line) => gapTo(other, pointAt(line, L * k))); return g.includes(null) ? 0 : Math.min(...g); }), off = spots.filter((g) => g > TOUCH).length;
     if (off === spots.length) { say('apart', true, { gap: String(Math.round(Math.min(...spots))) }); keep({ near: P.near, far: P.far }); continue; }
     if (off) say('part-way', false);

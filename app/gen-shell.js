@@ -99,7 +99,7 @@ export function buildShell(rec, { profileOf }) {
     const holds = (c, i) => (c === 0 && i === 0 ? null : rec.one === 'one' ? key(0, 0) : rec.one === 'courses' && i ? key(c, 0) : null);
     rows.forEach((row, c) => row.forEach((p, i) => { const hold = holds(c, i); one(key(c, i), p.shell, [...p.a, p.z0], [...p.a, p.z1], [1, 0, 0], hold ? { attach: hold } : {}); })); if (stop()) return K.done(stats);
     if (groove) rows.forEach((row, c) => {
-      row.forEach((_, i) => { if (row.length > 1) K.weld(`S${c + 1}.${i + 1}`, key(c, i), key(c, (i + 1) % row.length), { ...groove, edge: '1' + out, tol, most: 1, ...(rec.one === 'plates' ? { field: true } : {}) }); });
+      row.forEach((_, i) => { if (row.length > 1 || row[0].shell.to - row[0].shell.from > 359.99) K.weld(`S${c + 1}.${i + 1}`, key(c, i), key(c, (i + 1) % row.length), { ...groove, edge: '1' + out, tol, most: 1, ...(rec.one === 'plates' ? { field: true } : {}) }); });
       if (c) row.forEach((_, i) => rows[c - 1].forEach((_, j) => K.weld(`J${c}.${i + 1}.${j + 1}`, key(c, i), key(c - 1, j), { ...groove, edge: 'A' + out, tol, most: 3, maybe: true, ...(rec.one !== 'one' ? { field: true } : {}) })));
     });
     if (rec.joint === 'cjp' && rec.bev === 0 && rec.t > 6) K.say('square', { t: mm(rec.t) });

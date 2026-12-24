@@ -16,7 +16,7 @@ import { el } from './ui-util.js';
 import { sheetDxf, sheetModel, pictures, scansBehind, logoFiles, LAYER_SETS } from './dwgout.js';
 import { zip } from './zip.js';
 import { hasSolid } from './export-ui.js';
-import { shopSet } from './shop.js';
+import { shopSet, shopWeldText } from './shop.js';
 import { keptFrom } from './kept-marks.js';
 import { issuedState } from './model.js';
 import { makeCopies, copiesOf, batchesOf, COPIES_ROOM } from './issue-copies.js';
@@ -26,7 +26,6 @@ import { mountTools } from './sheet-tools.js';
 import { askIssue } from './notes-ui.js';
 import { sheetSteps, undoKey } from './sheet-undo.js';
 import { drawOptions } from './sheet-state.js';
-import { whereOf } from './sheet-lang.js';
 import { mountRules } from './dim-rules-ui.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
@@ -223,7 +222,7 @@ export function mountDrawings(ctx) {
   /** What the part drawings are made with. ctx.shopInfo: part-sheets-ui.js tries the small parts with the same. */
   function shopInfo(state = ctx.model.state, set = ctx.settings) {
     const date = localDay();
-    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id) && !skip?.(x)); return w ? tr(w.kind === 'pjp' ? (w.size && w.groove?.depth && w.groove?.angle ? 'app.shop.weld.pjp' : 'app.shop.weld.pjp-pending') : w.kind === 'cjp' ? 'app.shop.weld.cjp' : w.size ? 'app.shop.weld' : 'app.shop.weld.pending', { size: w.size, s: Math.round((w.groove?.depth || 0) * 10) / 10, e: Math.round((w.groove?.throat || 0) * 10) / 10, where: whereOf(w).toLowerCase() }) : ''; };
+    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id) && !skip?.(x)); return w ? shopWeldText(w) : ''; };
     const o = opts(state, set);
     return { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld };
   }
