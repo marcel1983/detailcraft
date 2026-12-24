@@ -228,6 +228,7 @@ function make(rec, H, t) {
   const stretch = (a, b, f) => { const xs = run(a, b), cuts = [0]; xs.forEach((s, i) => { if (i && i < xs.length - 1 && F.hard.has(s) && sided2(rec)) cuts.push(i); }); cuts.push(xs.length - 1); return cuts.slice(1).flatMap((e, j) => fitArcs(xs.slice(cuts[j], e + 1).map((s) => V.flat(s, f)))); };
   const A = stretch(s0.sA, s1.sA, 0), Bup = stretch(s0.sB, s1.sB, 1), endB = V.flat(s1.sB, 1), B = Bup.map((p, i) => [i, p]).reverse().map(([i, p]) => { const q = Bup[i + 1] || endB; return p[2] ? [q[0], q[1], -p[2]] : [q[0], q[1]]; });
   const loop = [...A, V.flat(s1.sA, 0), ...B, V.flat(s0.sB, 1)], tags = [...A.map(() => 'A'), '1', ...B.map(() => 'B'), '0'];
+  for (let i = 0; i < loop.length && loop.length > 4;) { const q = loop[(i + 1) % loop.length]; if (Math.hypot(q[0] - loop[i][0], q[1] - loop[i][1]) < 0.01) { loop.splice(i, 1); tags.splice(i, 1); } else i++; }   // where the lines of a flat side meet in one point
   // straight stretches that go on in one line are one
   for (let i = 0; i < loop.length && loop.length > 4;) { const p = loop[(i + loop.length - 1) % loop.length], q = loop[i], r = loop[(i + 1) % loop.length], j = (i + loop.length - 1) % loop.length; if (tags[j] === tags[i] && !p[2] && !q[2] && Math.abs((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) < 0.002 * Math.hypot(r[0] - p[0], r[1] - p[1])) { loop.splice(i, 1); tags.splice(i, 1); } else i++; }
   const fit0 = fitOutline({ pts: loop }), move = (l) => l.map(([x, y]) => [x - fit0.dx, y - fit0.dy]); lie = lie.map(move);

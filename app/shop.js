@@ -48,6 +48,8 @@ import { weldForm } from './marks.js';
 import { handTip } from './hand-welds.js';
 import { partLines } from './mark-notes.js';
 import { drawWeldSymbol, weldLook, weldWords, weldId, wrapped, sheetBuilder, KIT } from './drawings.js';   // the AWS symbol the assembly sheets draw
+import { formedDrawing } from './shell-sheet.js';   // a plate rolled, conical or twisted
+import { inShell, nearFlat } from './shell-part.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { endCutNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
@@ -169,6 +171,7 @@ function drawPart(part0, info) {
   ny = sheetScale('depth', ny, (n) => H / n <= roomH);
   const sx = 1 / nx, sy = 1 / ny;
   const ex = (x) => X0 + x * sx, ey = (y) => Y0 + (y + H / 2) * sy;
+  if (part.shell) { const r = formedDrawing(part, info, { S, SHEET, k, track, P, T, dimH, dimV, thin, center, welds: (ex, ey) => weldMarks(S, part, info, ex, ey) }); return { ...r, title: (ctx, id) => titleBlock(part, { ...info, scale: ratio(r.n) }, { S, SHEET, k, items, dims, track, P, T, C, thin, ctx, id }) }; }   // shell.js
   // a shaped plate (FX.852) is drawn at one scale, to its true outline
   if (part.outline) {
     const n = sheetScale('views', Math.max(pickScale(L, Math.max(120, SHEET.w - 150 - 55 * k)), pickScale(H, roomH)));
@@ -614,6 +617,7 @@ const fmt1 = (v) => (dimStyle().units === 'ftin' ? lenText(v) : String(Math.roun
  * stiffener, a gusset: welded along that edge). { x, y, face }.
  */
 export function weldSpot(part, other, w = null) {
+  if (w?.hand && part.shell) return nearFlat(part.shell, inShell(part, handTip(w)));   // on its pattern
   if (w?.hand) { const q = toLocal(part.frame, handTip(w), part.voff || 0); return { x: q.x, y: q.u, face: false }; }   // put in by hand: where it was put
   const L = part.length, w2 = part.profile.b / 2, f = other.frame, vo = other.voff || 0, ext = 60;
   const at = (t) => { const q = toLocal(part.frame, [0, 1, 2].map((i) => f.o[i] + f.x[i] * t + f.v[i] * vo), part.voff || 0); return [q.x, q.u, q.v]; };
