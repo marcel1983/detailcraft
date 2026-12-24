@@ -109,6 +109,7 @@ import { usesProduction, withoutProduction } from './prod-rec.js';
 import { usesNests } from './pnest-rec.js';
 import { genSheet, hasGenSheet } from './gen-sheet.js';
 import { railSheet } from './rail-sheet.js';   // a railing's shop piece
+import { stairSheets } from './stair-sheet.js';   // a stair with turns, landings and storeys
 import { oneSheet } from './gen-one-sheet.js';   // a rail the shop makes in one
 import { formLines, asmLine } from './gen-shop.js';
 import { shellSheet } from './shell-asm.js';   // a plate rolled, conical or twisted
@@ -210,13 +211,13 @@ export function sheetBuilder() {
       dims.push({ dir: 'h', value: Math.round(value), view });
       track.end();
     },
-    dimV(y1, y2, x, from, value, view, out = 0, avoid = null) {
+    dimV(y1, y2, x, from, value, view, out = 0, avoid = null, label = lenText(value)) {
       track.begin(view, 'v', from, 'd' + sigOf([value]));
       const sg = x < from ? -1 : 1, id = S.dimId(), dim = [id];
       S.P([[from, y1], [x + sg * 1.5, y1]], { ...STYLE.thin, dim }); S.P([[from, y2], [x + sg * 1.5, y2]], { ...STYLE.thin, dim });
       S.P([[x, y1], [x, y2]], { ...STYLE.thin, dim, dimRec: dimRec(id, 'v', from, value, y2 - y1) });
       for (const y of [y1, y2]) S.P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35, dim });
-      const H = dimStyle().h, label = lenText(value), tw = textWidth(label, H), fits = Math.abs(y2 - y1) >= tw + 1;
+      const H = dimStyle().h, tw = textWidth(label, H), fits = Math.abs(y2 - y1) >= tw + 1;
       const ty = fits || !out ? (y1 + y2) / 2 : out < 0 ? Math.min(y1, y2) - tw / 2 - 1.2 : Math.max(y1, y2) + tw / 2 + 1.2;
       let tx = x - far(0.8);
       const o = { align: 'center', rot: Math.PI / 2, dim };
@@ -2099,9 +2100,9 @@ function detailView(S, g, v, cx, cy, n, marks, main, id, infos) {
   }
   // bolts seen end on: their center lines, and the rows with the edges of the plate they go through
   const front = (g.as === 'moment' || g.as === 'beamplate') && !main;   // the flange plate one looks at, not the one under it
-  const on = g.bolts.filter((b) => (front ? -dot(b.axis, v.N) : Math.abs(dot(b.axis, v.N))) > 0.99 && !(front && g.as === 'beamplate' && dot(sub(b.head, g.o), v.N) < 0)), faced = g.plates.filter((p) => Math.abs(dot(p.frame.v, v.N)) > 0.99 && (!front || dot(sub(p.start, g.o), v.N) > 0));
+  const on = g.bolts.filter((b) => (front ? -dot(b.axis, v.N) : Math.abs(dot(b.axis, v.N))) > 0.99 && !(front && g.as === 'beamplate' && dot(sub(b.head, g.o), v.N) < 0)), faced = g.plates.filter((p) => (Math.abs(dot(p.frame.v, v.N)) > 0.99 || (g.as === 'stair' && p.profile.kind === 'L')) && (!front || dot(sub(p.start, g.o), v.N) > 0));
   for (const b of on) { const [x, y] = M(loc(b.head)), r = Math.max(1.4, b.d / n + 0.6); S.P([[x - r, y], [x + r, y]], STYLE.center); S.P([[x, y - r], [x, y + r]], STYLE.center); }
-  let low = Y(v.win[2]), left = X(v.win[0]);
+  const ends = g.cornersOf || worldCorners; let low = Y(v.win[2]), left = X(v.win[0]);
   if (g.as === 'bracing' && main) {   // the gusset's sides from the work point, under the view and at its left
     const [xs, ys] = bracingChains({ ...g, cornersOf: worldCorners }, v, { loc }, infos.get(g.conn.id));
     if (xs.length > 1) { const y = low; S.chainH(xs, X, low - 4, low - 1, -5, 'field'); low -= xs.length > 2 ? 9 : 4; S.taken.push({ x0: X(xs[0]) - 2, x1: X(xs[xs.length - 1]) + 2, y0: low - 2, y1: y - 0.5 }); }
@@ -2109,8 +2110,8 @@ function detailView(S, g, v, cx, cy, n, marks, main, id, infos) {
   }
   const lone = g.as === 'beamplate' && !main && !on.length;   // no bolts to show: how the plate lies on the two beams and the girder
   if ((on.length && g.as !== 'gusset' && !(g.as === 'bracing' && main)) || lone) {
-    const at = lone ? [[loc(g.parts[0].start)[0], loc(g.plates[0].start)[1]]] : on.map((b) => loc(b.head)), near = lone ? faced : faced.filter((p) => { const q = worldCorners(p).map(loc); return at.some(([x, y]) => x > Math.min(...q.map((c) => c[0])) && x < Math.max(...q.map((c) => c[0])) && y > Math.min(...q.map((c) => c[1])) && y < Math.max(...q.map((c) => c[1]))); });
-    const edge = near.flatMap((p) => worldCorners(p).map(loc)), side = near.some((p) => p.bends) ? [] : edge;   // a bent plate's far edges are not in this plane: its part drawing has them
+    const at = lone ? [[loc(g.parts[0].start)[0], loc(g.plates[0].start)[1]]] : on.map((b) => loc(b.head)), near = lone ? faced : faced.filter((p) => { const q = ends(p).map(loc); return at.some(([x, y]) => x > Math.min(...q.map((c) => c[0])) && x < Math.max(...q.map((c) => c[0])) && y > Math.min(...q.map((c) => c[1])) && y < Math.max(...q.map((c) => c[1]))); });
+    const edge = near.flatMap((p) => ends(p).map(loc)), side = near.some((p) => p.bends) ? [] : edge;   // a bent plate's far edges are not in this plane: its part drawing has them
     const laps = lone ? lapEnds(g, near, loc) : [];   // where the weld to each beam starts
     const xs = uniq([...at.map((q) => q[0]), ...laps, ...(side.length ? [Math.min(...side.map((q) => q[0])), Math.max(...side.map((q) => q[0]))] : [])], 1), ys = uniq([...at.map((q) => q[1]), ...(edge.length ? [Math.min(...edge.map((q) => q[1])), Math.max(...edge.map((q) => q[1]))] : [])], 1);
     const rows = new Set(at.map((q) => Math.round(q[0]))).size * new Set(at.map((q) => Math.round(q[1]))).size <= 2 * at.length;   // bolts along a slope: their pitch is on the part drawings
@@ -2726,7 +2727,7 @@ function sheetTitle(S, tb, log, hash, ptb = null, k = 0) {
 }
 /** What a module of its own draws a sheet or a view with (ctx.kit, sheet-context.js). SHEET and area() are the sheet being drawn; withSheet changes it. */
 export const KIT = Object.freeze({
-  SHEET, SCALES, STYLE, VIEW_DIR, area: () => AREA, withSheet, sheetBuilder, frameOfSheet, fit, pickScale, sheetBoxes, textBox, linesAt, wrapped, holeGeom, gaContent, gaView, drawPrims, drawHidden, drawHoles, gridBubble,
+  SHEET, SCALES, STYLE, ratio, VIEW_DIR, area: () => AREA, withSheet, sheetBuilder, frameOfSheet, fit, pickScale, sheetBoxes, textBox, linesAt, wrapped, holeGeom, gaContent, gaView, drawPrims, drawHidden, drawHoles, gridBubble,
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 
@@ -2751,6 +2752,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   if (approval) raw.push(...views('approval:', { approval: true }).map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) })));
   for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => (built.byId.get(a.ids[0])?.shell && shellSheet({ ...FORM_KIT, partList, assemblyGeometry, weldWords, weldLook, weldId, wrapped }, { state, built, marks }, a)) || oneSheet({ ...FORM_KIT, partList, assemblyGeometry }, { state, built, marks }, a) || railSheet({ ...FORM_KIT, partList }, { state, built, marks }, a) || (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
   for (const st of state.stairs || []) if (st.gen === 1 && built.byId.has(st.id + '.f1stringerL')) raw.push(...make('stair:' + st.id, { kind: 'stair' }, () => stairSheet(state, built, marks, st, raw.length)));   // 0.10 SU.1814c
+  for (const st of state.stairs || []) if (st.gen === 2) raw.push(...make('stair:' + st.id, { kind: 'stair' }, () => stairSheets(KIT, ctx, st)));   // plan, sections, joints, erection, treads, cut list
   for (const g of state.gens || []) if (hasGenSheet(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make('gen:' + g.id, { kind: 'gen' }, () => genSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // a spiral stair's tread, a truss's work points, a roof's purlins
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
   const printSets = partPrints(built, marks, state.connections);

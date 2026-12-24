@@ -54,14 +54,36 @@ Para una escalera en L o en U, de varios niveles, con descansillos sobre postes,
 7. **Descansillos.** El piso, las vigas y rigidizadores debajo, y su apoyo: postes con placas base y arriostramiento, tensores, ménsulas en un muro, o acero del edificio que usted marca en una lista del que está cerca. Cada descansillo puede tener su propio apoyo.
 8. **Hueco en el piso.** Escriba su tamaño y el espesor de la losa, o pulse {{ui:Hueco mínimo por el que pasa}}. La ventana dice por qué lado no cabe la escalera, y por cuánto.
 9. **Barandilla.** Pulse {{ui:Añadir barandilla}} para poner barandillas y pasamanos a cada lado, en los descansillos y alrededor del hueco. Véase [Barandillas](topic:railings).
+8. **Conexiones y piezas de envío.** Lo que fija la escalera y cómo se divide para el camión; vea abajo.
+9. **Hueco en el piso.** Escriba su tamaño y el espesor de la losa, o pulse {{ui:Hueco mínimo por el que pasa}}. La ventana dice por qué lado no cabe la escalera, y por cuánto.
 
 La ventana también dice cuánto acero y hormigón hay y la menor **altura libre**, medida desde las narices y los descansillos en vertical hasta el acero del modelo, incluidos los tramos de la propia escalera, y hasta el borde de la losa alrededor del hueco. Lo que no es acero (muros, conductos, falsos techos, modelos de referencia) no se revisa.
 
 Para cambiarla, seleccione la escalera y pulse {{ui:Cambiar esta escalera…}}. Las piezas que se quedan conservan su nombre, con las soldaduras, marcas, cotas y notas que usted les agregó. Si se quita una pieza que tiene algo suyo, la ventana cuenta lo que se pierde y pregunta antes. Una escalera hecha antes se abre en la misma forma con {{ui:Abrir en la forma con giros y niveles…}}: cambia solo al pulsar el botón, y su barandilla viene con ella.
 
+### Conexiones y piezas de envío
+
+Una escalera nueva trae sus conexiones; una hecha antes de que existieran no lleva ninguna hasta que pulse {{ui:Hacer las conexiones}}. {{ui:Quitar las conexiones}} las retira.
+
+- **Arranque en la losa.** Un angular o una placa base con anclajes.
+- **Zanca a viga del descansillo.** Una placa atornillada al alma, una chapa frontal atornillada, o soldada en obra. Las vigas del descansillo también se unen con tornillos.
+- **Llegada de la escalera.** Atornillada a una viga del piso que usted elige en una lista de las que están cerca, o anclada al borde de hormigón.
+- **Postes, arriostramientos, tensores y ménsulas.** Placas base y de tope, cartelas, barras con tuercas y placas, soldadas al acero de arriba o ancladas a la losa de arriba, y placas de muro con anclajes.
+- **Extremo libre para deslizar.** Para la deriva de entrepiso, el arranque o la llegada lleva agujeros alargados o grandes para el deslizamiento a cada lado que usted escriba. La llegada solo puede deslizar si va atornillada a una viga del piso.
+- **Piezas de envío.** Indique la pieza más larga, la más ancha y la más pesada. Un tramo que pasa del límite se corta y se une con tornillos, o se le avisa cuando no se puede cortar.
+
+Todo es acero común, con sus agujeros, tornillos, anclajes y soldaduras, así que va a las listas, los archivos NC, IFC, STEP y la revisión de interferencias. Los tamaños son valores iniciales que su ingeniero debe confirmar: la resistencia de las conexiones no se revisa. Una conexión que no cabe no se hace, y Problemas dice por qué. Nada queda suelto sin un aviso.
+
+### Sus planos
+
+En {{ui:Planos}} la escalera tiene sus propias hojas, con número ST-…, además de las de conjunto y de pieza: una planta de cada nivel con su trazo desde los ejes, secciones con contrahuellas, niveles y altura libre, los anclajes en el piso, un detalle de cada tipo de conexión, el orden de montaje con marcas, pesos y tornillos, los peldaños, y una lista de corte con pesos.
+
 Lo que todavía no hace:
 
 - No diseña las uniones ni comprueba la resistencia: dice «No revisado».
+- No hace barandillas. No revisa la resistencia: dice «No revisado».
+- No hace angulares de conexión, asientos, placas dobladas ni placas embebidas en el hormigón con pernos de cortante, ni zapatas bajo los postes. La conexión de un descansillo con acero del edificio la coloca usted: Problemas lo avisa.
+- Los descansillos, los tubos, las zancas centrales y los tramos con contrahuellas cerradas no se cortan en piezas más cortas. Un tubo no se atornilla a otro tubo.
 - No hace escalones en abanico ni tramos curvos. Para esos, vea [escaleras de caracol desde un formulario](topic:forms).
 - La zanca a nivel no da un cuarto de vuelta, y los peldaños de rejilla o de bandeja no van sobre una sola zanca central.
 - Un modelo con una escalera así no se puede guardar para 0.10, y una versión anterior dice que no puede leer el archivo.
@@ -69,5 +91,5 @@ Lo que todavía no hace:
 ## Conviene saber
 
 - Es un punto de partida, no un diseño. Nada se comprueba a resistencia ni a flecha; el conjunto de normas solo limita la forma.
-- Los extremos de las zancas se cortan a nivel en el forjado y a plomo en su borde, salvo que elija extremos a escuadra; la unión con el forjado no se detalla.
+- Los extremos de las zancas se cortan a nivel en el forjado y a plomo en su borde, salvo que elija extremos a escuadra; la unión con el forjado no se detalla, salvo en las escaleras con giros, descansillos y niveles.
 - Colocar la escalera como un único elemento en BimCraft todavía no está conectado.

@@ -32,6 +32,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 | Peldaños compensados y la meseta de una escalera de caracol unida al forjado | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) añade descansillos, pasamanos con barrotes y peldaños de rejilla o de bandeja plegada, y escaleras en L y en U de varios niveles |
 | Uniones calculadas en una escalera con giros, descansillos y niveles, y la resistencia de su barandilla | Las uniones son soldaduras y tornillos de medida usual; coloque usted las uniones de los descansillos |
 | Barandillas de barra plana o secciones abiertas, en escaleras de caracol y en una escalera con una sola zanca central | [Barandillas](topic:railings) de tubo en tramos rectos, descansillos, bordes de losa y vigas; dibuje las demás como elementos |
+| Barandillas en una escalera con giros, descansillos y niveles, y la revisión de la resistencia de sus conexiones | La escalera recta del generador trae barandillas; dibuje las demás como elementos. Sus [conexiones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar |
 | Cortes de extremo de zancas contra los forjados en la escalera simple | Sus zancas se cortan a escuadra: córtelas en el software de su taller |
 
 ## Conexiones

@@ -17,6 +17,7 @@ import { boltClashes } from './clash-fix.js';
 import { CONS_DEFAULTS } from './constructability.js';
 import { ourPieces, refPieces, trianglesOf, rod } from './clash-mesh.js';
 import { between, solid } from './clash-dist.js';
+import { holeSpot } from './profiles.js';
 import { boxTree, inBox } from './rmod-tree.js';
 import { clashId, signOf } from './clash-book.js';
 import { isCloud } from './clash-rules.js';
@@ -26,8 +27,13 @@ import { runCloud, boxLimit } from './pc-check.js';
 
 export const MAX_ITEMS = 20000;
 const STEEL = new Set(['members', 'plates', 'stairs']), CAST = new Set(['footings', 'concrete']);
-const add = (a, b) => a.map((v, i) => v + b[i]), mul = (a, k) => a.map((v) => v * k), unit = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
+const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], mul = (a, k) => a.map((v) => v * k), unit = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
 
+/** An anchor or a bolt of a stair in a hole of this part: it is meant to be there. */
+function inHole(b, p) {
+  if (!p) return false; const x = unit(b.axis), f = p.frame, r = b.d / 2;
+  return p.holes.some((h) => { const s = holeSpot(p.profile, h), c = add(add(add(f.o, mul(f.x, h.x)), mul(f.u, s.u)), mul(f.v, s.v + (p.voff || 0))), v = sub(c, b.head), a = dot(v, x), off = Math.hypot(...sub(v, mul(x, a))); return a > -5 && a < b.length + 5 && off <= h.d / 2 - r + (h.slot ? h.slot.run / 2 : 0) + 0.5; });
+}
 export function runNow(o) { const g = clashRun(o); for (;;) { const r = g.next(); if (r.done) return r.value; } }
 export function* clashRun({ state, built, marks = null, phases = null, rules, models = [], clouds = [] }) {
   const t0 = Date.now(), ours = ourPieces(state, built, { phases, marks }), sets = [ours, ...models.map(({ r, flat }) => refPieces(r, flat))], items = [], checked = [], notes = [], had = new Map(), opened = new Set(), torn = new Set(), byKey = new Map(ours.list.map((p) => [p.key, p])), byPart = new Map(ours.list.filter((p) => p.part).map((p) => [p.part, p]));
@@ -43,7 +49,7 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
     if (G.includes('anchors') && G.some((g) => CAST.has(g))) { note('anchors'); return true; } if (G.includes('rebar') && G.some((g) => CAST.has(g))) { note('bars'); return true; } if (a.group === 'rebar' && b.group === 'rebar' && a.host === b.host) { note('bars'); return true; }
     if ((a.lug && CAST.has(b.group)) || (b.lug && CAST.has(a.group))) { note('lug'); return true; } if (a.conn && a.conn === b.conn) return true;
     if (STEEL.has(a.group) && STEEL.has(b.group)) { meant ||= intended(state, built); return meant.has(a.part + '|' + b.part) || (a.stair && a.stair === b.stair); }
-    if (G.some((g) => g === 'bolts' || g === 'anchors') && G.some((g) => STEEL.has(g))) { const [f, s] = STEEL.has(a.group) ? [b, a] : [a, b]; if (f.conn && s.part) { meant ||= intended(state, built); const c = state.connections.find((q) => q.id === f.conn); if (c && s.member && JSON.stringify(c).includes('"' + s.member + '"')) return true; } return kind === 'clear' && !!f.bolt?.stair; }
+    if (G.some((g) => g === 'bolts' || g === 'anchors') && G.some((g) => STEEL.has(g))) { const [f, s] = STEEL.has(a.group) ? [b, a] : [a, b]; if (f.conn && s.part) { meant ||= intended(state, built); const c = state.connections.find((q) => q.id === f.conn); if (c && s.member && JSON.stringify(c).includes('"' + s.member + '"')) return true; } if (f.bolt?.stair && f.bolt.stair === s.stair && inHole(f.bolt, built.byId.get(s.part))) return true; return kind === 'clear' && !!f.bolt?.stair; }
     return false;
   }
   const inGroups = (rule, a, b) => { const is = (p, g) => (p.group === 'ref' ? false : g === p.group || (g === 'steel' && STEEL.has(p.group))); return (is(a, rule.a) && is(b, rule.b)) || (is(a, rule.b) && is(b, rule.a)); };

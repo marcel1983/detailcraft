@@ -12,6 +12,7 @@
  */
 import { SHAPES, NEXT, TREADS2, CARRY, DECKS, defaults2 } from './steelstair/stair-rec.js';
 import { railOfOlder } from './rail-form.js';
+import { FOOT, END, HEAD, POST, HANG, WALL, FREE } from './steelstair/stair-joint-rec.js';
 import { solve as solveOld } from './steelstair/steelstair.js';
 
 const n = (path, min, max, when) => [path, 'n', { min, max, when }], c = (path, list, when) => [path, 'c', { list, when }], b = (path, when) => [path, 'b', { when }], s = (path, kinds, when) => [path, 's', { kinds, when }];
@@ -26,6 +27,9 @@ export const STAIR_FORM = Object.freeze([
   { group: 'land', fields: [c('land.deck', DECKS), n('land.t', 3, 40, (r) => r.land.deck !== 'grating'), n('land.fill', 20, 200, (r) => r.land.deck === 'pan'), s('land.beam', ['C', 'PL', 'RHS']), s('land.stiff', ['L', 'PL', 'C']), n('land.stiffAt', 150, 2500), n('land.panel', 300, 6000)] },
   { group: 'hold', fields: [c('hold.kind', ['posts', 'hangers', 'brackets', 'structure', 'none']), s('hold.post', ['RHS', 'CHS', 'I'], held('posts')), b('hold.base', held('posts')), n('hold.baseT', 6, 60, (r) => held('posts')(r) && r.hold.base), n('hold.anchor', 8, 40, (r) => held('posts')(r) && r.hold.base), c('hold.brace', ['none', 'back', 'sides', 'all'], held('posts')), s('hold.braceSec', ['L', 'RHS'], (r) => held('posts')(r) && r.hold.brace !== 'none'),
     ['hold.hanger', 'rod', { when: held('hangers') }], n('hold.drop', -3000, 6000, held('hangers')), s('hold.bracket', ['RHS'], held('brackets')), c('hold.side', ['far', 'left', 'right'], held('brackets'))] },
+  { group: 'joints', open: true, fields: [c('joints.foot', FOOT), s('joints.footSec', ['L'], (r) => r.joints.foot === 'angle'), n('joints.footT', 6, 60, (r) => r.joints.foot === 'plate' || r.joints.free === 'foot' || r.sides === 1), c('joints.end', END), n('joints.endT', 5, 40), n('joints.rows', 2, 6), n('joints.bolt', 10, 30), c('joints.head', HEAD), n('joints.faceH', 80, 3000, (r) => r.joints.head === 'conc'),
+    c('joints.post', POST, held('posts')), n('joints.capT', 6, 50, held('posts', 'hangers')), n('joints.gusT', 5, 30, (r) => held('posts')(r) && r.hold.brace !== 'none'), c('joints.hang', HANG, held('hangers')), c('joints.wall', WALL, held('brackets')), n('joints.wallT', 6, 60, held('brackets')), n('joints.anchor', 8, 40), n('joints.embed', 40, 1500),
+    c('joints.free', FREE), n('joints.drift', 0, 200, (r) => r.joints.free !== 'none'), n('joints.shipL', 0, 40000), n('joints.shipW', 0, 10000), n('joints.shipKg', 0, 200000), b('joints.split')].map(([p, t, o]) => [p, t, { ...o, when: (r) => !!r.joints && (!o.when || o.when(r)) }]) },
   { group: 'opening', fields: [n('opening.a', -1e5, 1e5), n('opening.c', -1e5, 1e5), n('opening.l', 300, 1e5), n('opening.w', 300, 1e5), n('opening.slab', 0, 2000), n('opening.edge', 0, 500), b('opening.shaft')].map(([p, t, o]) => [p, t, { ...o, when: (r) => !!r.opening }]) },
 ]);
 export const at = (rec, path) => path.split('.').reduce((o, k) => o?.[k], rec);

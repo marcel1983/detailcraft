@@ -6,6 +6,7 @@
  *   roomOf(rec, G, { id, parts, levels })  → { problems: [{ code, fills }], head: { v, need, flight, tread, under } | null, headRule (mm or null), opening: 'none' | 'ok' | 'bad', levels: 'typed' | 'ok' | 'off', carried: [{ land, v }] }
  *     G = steelstair/stair-make.js build2(rec); parts = the parts of the model as built (part.stair === id is this stair, left out: its own steel comes from G)
  *   nearSteel(rec, G, land, parts, far)    → [{ id (a member), part, v }] the steel within `far` of a landing's frame, the nearest first, 10 at most: what it may be held by
+ *   nearHead(points, parts, far)             → the same for points of the stair: the top of a flight, the tops of the hangers (its joints: steelstair/stair-joint-rec.js)
  *   openingFor(rec, G)                     → the smallest opening the stair's steel goes through at its upper floor, with the edge gap kept
  *
  * Headroom is measured plumb, from the line of the nosings and from the landings up to the steel over them: every part as the box round its section, a bent plate as the boxes
@@ -48,8 +49,12 @@ const away = (b, p) => { const d = sub(p, b.o), o = (v, a, z) => Math.max(a - v,
 const boxesOf = (p) => (p.profile.kind === 'PL' ? boxes(p, p.profile.b, p.profile.t) : boxes(p, p.profile.width, p.profile.depth));
 
 export function nearSteel(rec, G, land, parts, far = 1500) {
-  const c = Math.cos(rec.dir * Math.PI / 180), s = Math.sin(rec.dir * Math.PI / 180), W = (p, z) => [rec.x + c * p[0] - s * p[1], rec.y + s * p[0] + c * p[1], rec.z + z], pts = [], best = new Map();
+  const c = Math.cos(rec.dir * Math.PI / 180), s = Math.sin(rec.dir * Math.PI / 180), W = (p, z) => [rec.x + c * p[0] - s * p[1], rec.y + s * p[0] + c * p[1], rec.z + z], pts = [];
   for (const i of [0, 0.25, 0.5, 0.75, 1]) for (const [u, v] of [[land.D * i, land.v0], [land.D * i, land.v1], [0, land.v0 + (land.v1 - land.v0) * i], [land.D, land.v0 + (land.v1 - land.v0) * i]]) for (const z of [land.beamTop, land.beamBottom]) pts.push(W(spot(land, u, v), z));
+  return nearHead(pts, parts, far);
+}
+export function nearHead(pts, parts, far = 1500) {
+  const best = new Map();
   const lim = [0, 1, 2].map((k) => [Math.min(...pts.map((p) => p[k])) - far - 600, Math.max(...pts.map((p) => p[k])) + far + 600]);
   for (const p of parts) {
     if (!p.member || !p.profile || p.profile.kind === 'PL' || p.curve || [0, 1, 2].some((k) => Math.max(p.start[k], p.end[k]) < lim[k][0] || Math.min(p.start[k], p.end[k]) > lim[k][1])) continue;

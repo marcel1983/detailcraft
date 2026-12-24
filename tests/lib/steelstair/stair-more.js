@@ -10,7 +10,10 @@
  *                               G = what stair-make.js returns (lines, edges, supports, rooms …), kit = its tools (stair-kit.js)
  */
 import { RAIL } from './rail-stair.js';
+import { cleanJoints } from './stair-joint-rec.js';
+import { makeJoints } from './stair-joint.js';
 
 export const MORE = [
   RAIL,   // guards, handrails, toe plates (rail-stair.js)
+  { key: 'joints', clean: cleanJoints, make: makeJoints },   // the last one: it splits long flights with all that is on them
 ];

@@ -13,6 +13,7 @@ import { RULES, DEFAULT_RULE, rule } from './steelstair.js';
 import { moreRule } from './stair-rules.js';
 import { MORE } from './stair-more.js';
 import { railSections } from './rail-rec.js';
+import { defaultJoints, jointSections } from './stair-joint-rec.js';
 
 export const SHAPES = Object.freeze(['straight', 'quarter', 'half']);
 export const NEXT = Object.freeze(['stack', 'on', 'quarter', 'half']);
@@ -66,7 +67,7 @@ const numIn = (group) => (v, lo, hi, d, name) => {
 
 export function clean2(rec) {
   if (!rec || typeof rec !== 'object') return { ok: false, error: 'stair' };
-  try { return { ok: true, stair: read(rec) }; } catch (e) { if (e instanceof Bad) return { ok: false, error: e.message }; throw e; }
+  try { return { ok: true, stair: read(rec) }; } catch (e) { if (e instanceof Bad) return { ok: false, error: e.message }; if (typeof e?.field === 'string') return { ok: false, error: e.field }; throw e; }
 }
 
 function read(rec) {
@@ -132,4 +133,4 @@ export function mirror2(rec) {
   return out;
 }
 
-export const sectionsOf2 = (rec) => [...new Set([rec.stringer, rec.tread?.angle, rec.tread?.stub, rec.land?.beam, rec.land?.stiff, ...[rec.hold, ...Object.values(rec.lands || {})].flatMap((h) => [h?.post, h?.braceSec, h?.hanger, h?.bracket]), ...railSections(rec.rail)].filter(Boolean).map(String))];
+export const sectionsOf2 = (rec) => [...new Set([rec.stringer, rec.tread?.angle, rec.tread?.stub, rec.land?.beam, rec.land?.stiff, ...jointSections(rec), ...[rec.hold, ...Object.values(rec.lands || {})].flatMap((h) => [h?.post, h?.braceSec, h?.hanger, h?.bracket]), ...railSections(rec.rail)].filter(Boolean).map(String))];

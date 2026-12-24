@@ -32,6 +32,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 | Escalones en abanico y el descanso de una escalera de caracol unido al piso | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) agrega descansos, pasamanos con balaustres y peldaños de rejilla o de charola doblada, y escaleras en L y en U de varios niveles |
 | Conexiones diseñadas en una escalera con giros, descansos y niveles, y la resistencia de su barandal | Las uniones son soldaduras y pernos de medida usual; coloque usted las conexiones de los descansos |
 | Barandales de barra plana o secciones abiertas, en escaleras de caracol y en una escalera con una sola zanca central | [Barandales](topic:railings) de tubo en tramos rectos, descansos, bordes de losa y vigas; dibuje los demás como miembros |
+| Barandales en una escalera con giros, descansos y niveles, y la revisión de la resistencia de sus conexiones | La escalera recta del generador trae barandales; dibuje los demás como miembros. Sus [conexiones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar |
 | Cortes en el extremo de las zancas contra los pisos en la escalera simple | Sus zancas se cortan a escuadra: córtelas en el software de su taller |
 
 ## Conexiones
