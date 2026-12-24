@@ -4,7 +4,7 @@ summary: Sujete un larguero de tubo, canal o Z sobre la viga que cruza con una p
 section: tasks
 order: 32
 keywords: larguero, placa de larguero, correa, larguero de cubierta, viga de cubierta, par, cubierta, pendiente, vigueta, hss, tubo, canal, perfil C, placa, conectar
-from: 651b1ff4
+from: 3bb6c9ec
 ---
 
 Una placa de larguero es una placa pequeña que se apoya en la parte superior de una viga, soldada a ella en el taller. En obra el larguero se tiende sobre la viga y se atornilla a la placa por su costado. DetailCraft encuentra dónde descansa un larguero sobre una viga, coloca la placa, taladra ambas y agrega los pernos y la soldadura.
@@ -12,7 +12,7 @@ Una placa de larguero es una placa pequeña que se apoya en la parte superior de
 ## Dónde funciona
 
 - El **larguero** es una viga de sección de tubo rectangular, canal o Z, laminada o formada en frío. Pasa sobre el soporte, o termina en él.
-- El **soporte** es una viga de sección en I, canal o tubo rectangular, a nivel o inclinada.
+- El **soporte** es una viga de sección en I, canal o tubo rectangular, a nivel, inclinada o [rolada en curva](topic:place-members#roll-a-member-in-several-runs-to-a-helix-or-with-ends-that-follow-the-curve). En un arco cada larguero está a escuadra con la curva en el lugar donde descansa, así que cada uno lleva su propia rotación. Un arco hecho solo con {{ui:Curva: flecha (0 = recto)}} se toma como la línea recta entre sus extremos: marque antes {{ui:Los extremos, agujeros y conexiones siguen la curva}} en su ventana {{ui:Curva…}}.
 - El larguero descansa en la parte superior del soporte y está a escuadra con su pendiente. Si no lo está, la conexión se rechaza y el mensaje da la {{ui:Rotación (°)}} que hay que escribir para el larguero.
 
 ## Agregar placas de larguero

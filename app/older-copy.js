@@ -5,6 +5,7 @@
  *   olderModel(model, { built, marks }) → { why } when no copy can be made, or { model, marks, own, bare }: the model to write (this one itself
  *                                         when nothing had to be taken out), and what each step says: marks (mark-plan.js), own (own-older.js), bare (grids-older.js), forms: how many forms of the generators
  *                                         stayed behind (their steel goes along as steel placed by hand), seismic: how many connections and beams lost what file version 13 has (conn-seismic.js),
+ *                                         curved: true when what was said for the check of rolled members stayed behind (curve-check/settings.js),
  *                                         rolls: true when the settings of the drawings of rolled members stayed behind (roll-set.js)
  *
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
@@ -38,5 +39,5 @@ export function olderModel(model, { built, marks }) {
   const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, curved: !!rolled };
 }

@@ -163,7 +163,7 @@ function offPolys(polys, x, y) {
 }
 /** How far a point is from the steel of a part (0 in it); null for a part rolled or bent, whose shape is not looked at here. */
 export function gapTo(p, world, near = Infinity) {   // near: how far is of interest (a formed plate: farther is said as Infinity)
-  if (formed(p)) return null;
+  if (formed(p) && !p.curve?.kind) return null;   // rolled to several runs or a helix: toLocal follows it
   if (p.shell) return shellGap(p, world, near);
   const l = toLocal(p.frame, world, p.voff || 0), polys = polysOf(p);
   if (isPlate(p)) return Math.hypot(offPolys(polys, l.x, l.u), Math.max(0, Math.abs(l.v) - p.profile.t / 2));

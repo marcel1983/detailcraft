@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: c226320a
+from: 8fc711ac
 ---
 
 Los miembros se colocan con clics: una columna en un punto, una viga o un contraviento entre dos. Los puntos son intersecciones de ejes, o extremos, puntos medios y otros lugares del acero, o puntos escritos: vea [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes). Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -101,7 +101,7 @@ Con {{ui:Varios tramos}}, una {{ui:Hélice}}, o un arco con {{ui:Los extremos, a
 
 - Los agujeros, despatines y cortes de extremo se miden **a lo largo de la pieza** desde su inicio, como los mide el taller en la barra.
 - Sus extremos se cortan a escuadra con la pieza, o con la línea entre los extremos, según elija en {{ui:Extremos a escuadra con}}. En ese caso la barra es más larga y se recorta después de rolarla.
-- Las conexiones, empalmes y placas base toman la dirección que la pieza tiene de verdad donde están. Las placas y los ángulos son planos: cuando la pieza se aparta de ellos más de 2 mm dentro de la conexión, la lista de problemas lo dice y cuánto. Dele ahí un tramo recto, o que el taller la ajuste.
+- Las conexiones, empalmes, placas base y [placas de larguero](topic:purlin-cleats) toman la dirección que la pieza tiene de verdad donde están. Las placas y los ángulos son planos: cuando la pieza se aparta de ellos más de 2 mm dentro de la conexión, la lista de problemas lo dice y cuánto. Dele ahí un tramo recto, o que el taller la ajuste.
 - Se puede recortar, extender, dividir y unir a lo largo de su propia línea ([Recortar, dividir y unir miembros](topic:select-and-change#trim-split-and-join-members)).
 - La revisión de choques, los archivos IFC, USD y STEP, los camiones, las izadas y los escaneos lo toman donde está de verdad, y el [análisis](topic:rolled-member-check) también.
 

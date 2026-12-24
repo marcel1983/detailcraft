@@ -14347,6 +14347,7 @@
   "roll.ga.rise": "FLECHA {h}",
   "roll.ga.helix": "HÉLICE R {r}, GIRO {turn}°, H {h}, L {l}",
   "roll.older": "Lo que el proyecto dice de los planos de miembros rolados se queda fuera.",
+  "curve.chk.older": "Lo que se indicó para la revisión de miembros rolados (apoyos, método) se queda fuera.",
   "drule.curves": "Radio, cuerda y flecha de miembros rolados",
   "drule.offsets": "Puntos para revisar un miembro rolado",
   "drule.offsets.auto": "Según su largo",

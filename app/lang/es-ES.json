@@ -14354,6 +14354,7 @@
   "roll.ga.rise": "FLECHA {h}",
   "roll.ga.helix": "HÉLICE R {r}, GIRO {turn}°, H {h}, L {l}",
   "roll.older": "Lo que el proyecto dice de los planos de elementos curvados se queda fuera.",
+  "curve.chk.older": "Lo que se indicó para la comprobación de elementos curvados (apoyos, método) se queda fuera.",
   "drule.curves": "Radio, cuerda y flecha de elementos curvados",
   "drule.offsets": "Puntos para comprobar un elemento curvado",
   "drule.offsets.auto": "Según su longitud",

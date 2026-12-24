@@ -14452,6 +14452,7 @@
   "roll.ga.rise": "RISE {h}",
   "roll.ga.helix": "HELIX R {r}, TURN {turn}°, H {h}, L {l}",
   "roll.older": "What the project says of the drawings of rolled members stays out of it.",
+  "curve.chk.older": "What was said for the check of rolled members (supports, method) stays out of it.",
   "drule.curves": "Radius, chord and rise of rolled members",
   "drule.offsets": "Points to check a rolled member",
   "drule.offsets.auto": "By its length",

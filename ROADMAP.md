@@ -11,7 +11,8 @@ Actualizado: 23 de diciembre de 2026.
 | 3 | Conexiones y revisión AISC 360 | Integrado |
 | 4 | Conexiones paramétricas propias | Integrado |
 | 5 | Trabajos grandes y especializados | Integrado |
-| 6 | Vigas curvas, asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
+| 6, parte 1 | Perfiles curvos | Terminado, por integrar |
+| 6, lo demás | Asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
 | Después | Asistente para tanques metálicos | Pendiente |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
@@ -61,23 +62,32 @@ Actualizado: 23 de diciembre de 2026.
 - Placas cilíndricas, cónicas, helicoidales y torcidas, con su plantilla plana ([ayuda](app/help/rolled-and-twisted-plates.md)).
 - Falta probar con equipo real: los DXF en un programa de corte, los NC en una máquina y nubes grandes en una tarjeta gráfica.
 
+## Terminado, por integrar
+
+**Grupo 6, parte 1. Perfiles curvos** (rama `aud3-g6q`)
+- Una sola pieza con varios tramos, rectos y arcos de distinto radio, en el eje fuerte o el débil, para curvas en S o con puntas rectas ([ayuda](app/help/place-members.md)).
+- Perfiles helicoidales (tubo, canal, viga y otros) por radio, altura y giro, con los datos para rolarlos y el aviso de que el taller de rolado debe confirmar si puede hacerlos.
+- La pieza ya rolada en los planos de taller y de ensamble, con radio, cuerda, flecha y medidas desde un hilo para comprobar la curva; radio, cuerda y flecha acotados en plantas y elevaciones ([ayuda](app/help/drawings.md)).
+- Conexiones, placas base, empalmes y placas de larguero que siguen la curva.
+- Forma curva real en la revisión de choques, en los archivos IFC (de ida y de vuelta) y USD, y en el análisis.
+- Revisión de resistencia de perfiles I y tubos rolados según AISC 360-22 y la Guía de Diseño 33 ([ayuda](app/help/rolled-member-check.md)). Falta que la valide un ingeniero.
+
 ## Pendiente
 
 **Al terminar el grupo 5**
 - Proponer los grupos 1 a 5 al proyecto original, en PR separados.
 - Otra auditoría del código completo.
 
-**Grupo 6. Vigas curvas, asistente de escaleras y faltantes de la ayuda del programa**
+**Grupo 6. Asistente de escaleras y faltantes de la ayuda del programa**
 
-Además de las vigas curvas y del asistente de escaleras, sale de la página [What is not built yet](app/help/not-built-yet.md): lo que sigue ahí y no está en los grupos anteriores.
+Además del asistente de escaleras, sale de la página [What is not built yet](app/help/not-built-yet.md): lo que sigue ahí y no está en los grupos anteriores.
 
-- **Vigas curvas (primero):** hoy cada pieza admite un solo arco, y los planos de taller la dibujan recta con una nota de rolado.
-  - Vista de la pieza ya rolada en los planos de taller y de ensamble, con radio, cuerda, flecha y medidas para comprobar la curva.
-  - Radio y flecha acotados en plantas y elevaciones.
-  - Forma curva real en la revisión de choques, en los archivos IFC y USD y en el análisis.
-  - Una sola pieza con varios tramos, rectos y arcos de distinto radio, para curvas en S o con puntas rectas.
-  - Perfiles helicoidales (tubo, canal o viga) por radio, altura y giro, con los datos para rolarlos y un aviso de que el taller de rolado debe confirmar si puede hacerlos.
-- **Asistente de escaleras (segundo):**
+- **Perfiles curvos: lo que queda.**
+  - Que un ingeniero valide la revisión de resistencia de miembros rolados, y que un taller de rolado confirme los datos y las medidas de los planos con piezas reales.
+  - Revisar el pandeo de hélices, los arcos de varios tramos y los canales, ángulos y tes rolados; hoy salen como «no revisado».
+  - Pernos de cortante en vigas roladas, ángulos dobles rolados y miembros rolados que cambian de tamaño a lo largo.
+  - Leer una hélice del archivo IFC de otro programa, y abrir los IFC con miembros rolados en otros programas.
+- **Asistente de escaleras (sigue ahora):**
   - Forma: tramos en L y en U, con descansos intermedios; hoy solo hace tramos en línea recta.
   - Barandales: pasamanos, larguero intermedio, balaustres, zócalo y sus uniones a la zanca, para elegir por tipo.
   - Descansos: vigas, apoyos y arriostres, sobre postes o sujetos a la estructura.

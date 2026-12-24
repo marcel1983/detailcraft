@@ -102,7 +102,7 @@ With {{ui:Several runs}}, a {{ui:Helix}}, or an arc with {{ui:Ends, holes and co
 
 - Holes, copes, end cuts are measured **along the piece** from its start, as the shop measures them on the bar.
 - Its ends are cut square to the piece, or to the line between the ends, as you choose in {{ui:Ends cut square to}}. The bar is then longer, to be trimmed after rolling.
-- Connections, splices and base plates fit the direction the piece really has where they are. Plates and angles are flat, so when the piece curves more than 2 mm away from them within the connection, the problems list says so and by how much: give it a straight run there, or have the shop fit it.
+- Connections, splices, base plates and [purlin cleats](topic:purlin-cleats) fit the direction the piece really has where they are. Plates and angles are flat, so when the piece curves more than 2 mm away from them within the connection, the problems list says so and by how much: give it a straight run there, or have the shop fit it.
 - It can be trimmed, extended, split and joined along its own line ([Trim, split and join members](topic:select-and-change#trim-split-and-join-members)).
 - The clash check, the IFC, USD and STEP files, trucks, lifts and scans take it where it really is, and so does the [analysis](topic:rolled-member-check).
 
