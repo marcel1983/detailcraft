@@ -47,6 +47,9 @@ export function rightsNeeded(ops) {
   return out;
 }
 
+/** The phases of one thing of a state, for a list a person filters by phase; [] when it has none. */
+export const phasesIn = (state, list, x) => (FREE.has(list) || !PIECES.has(list) || !x ? [] : [...new Set(phasesOf(state, list, x))].sort((a, b) => a - b));
+
 let index = null;   // Map: list → Map of its things by id, while phaseWhy looks at one edit (it can name many thousand pieces)
 function byId(state, list, id) {
   const l = listAt(state, list); if (!l) return null;

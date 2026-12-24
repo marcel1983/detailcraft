@@ -5,9 +5,9 @@
  * `base` is the model as it was when the copy was taken, `mine` the copy as it is now, `theirs` the project as it is now. What only the copy changed goes in; what only the project changed stays;
  * where both changed the same setting to something else, or one changed what the other deleted, a person decides.
  *
- *   joinPlan(base, mine, theirs) → { groups: [{ key, ops }], clashes: [{ id, why, what, field, mine, theirs, ops }], same, names: [{ list, was, now }] }
+ *   joinPlan(base, mine, theirs) → { groups: [{ key, ops }], clashes: [{ id, why, what, field, mine, theirs, ops }], same, names: [{ list, id, was, now }] }
  *        a group: what the copy did to one thing. why: 'both' the same setting · 'gone' the project deleted it · 'changed' the copy deleted it and the project changed it · 'twice' two new things
- *        with one id · 'status' the copy and the project both said something of the same pieces in the shop, and it matters who said it last (cmp-made.js): the copy's word for those pieces goes in,
+ *        with one name (a kept mark, a level, a drawing's settings, a joint of the same pieces; what has only the same number was given another one before: cmp-renumber.js) · 'status' the copy and the project both said something of the same pieces in the shop, and it matters who said it last (cmp-made.js): the copy's word for those pieces goes in,
  *        and counts last, or is left out; its other pieces go in anyway. ops: what puts the copy's side in, or null when that cannot be done. what: { list, id, type, profile, name }. same: how many things both did alike
  *        'truck' the same pieces left on a load of the copy and on another one of the project: they go off the list of one of the two. names: loads, lots and bundles of the copy whose name the project has
  *        already: they get another one, and so do nestings of plates that have no sheet cut
@@ -34,7 +34,7 @@ export function valueAt(state, path) {
 const whatIs = (path, x) => { const { list, id } = split(path); return { list, id, ...(x && typeof x === 'object' ? Object.fromEntries(['type', 'profile', 'name', 'kind', 'title', 'sheet', 'text', 'label'].filter((k) => typeof x[k] === 'string' && x[k]).map((k) => [k, x[k].slice(0, 60)])) : {}) }; };
 
 export function joinPlan(base, mine, theirs) {
-  const groups = new Map(), clashes = new Map(), names = [], trucks = new Map();
+  const nos = new Set((theirs.welds || []).map((w) => w.no)); const groups = new Map(), clashes = new Map(), names = [], trucks = new Map();
   let alike = 0;
   const into = (path, id, op) => { const q = split(path, id), key = q.list + '/' + (q.id && '#' + q.id); (groups.get(key) || groups.set(key, { key, ops: [] }).get(key)).ops.push(op); };
   const clash = (c) => { if (!clashes.has(c.id)) clashes.set(c.id, c); };
@@ -44,7 +44,7 @@ export function joinPlan(base, mine, theirs) {
   const had0 = new Map((base.loads || []).map((l) => [l.id, leftOn(l)]));
   for (const q of crossed(mine, theirs)) { const ids = q.ids.filter((id) => !had0.get(q.m.id)?.has(id) && !had0.get(q.t.id)?.has(id)); if (ids.length) (trucks.get(q.m.id) || trucks.set(q.m.id, { load: q.m, on: [] }).get(q.m.id)).on.push({ load: q.t, ids }); }
   for (const x of trucks.values()) x.rest = without(x.load, x.on.flatMap((o) => o.ids));
-  const inBase = (l, id) => (base[l] || []).find((x) => x.id === id), taken = (l, id) => (theirs[l] || []).filter((x) => x.id !== id).map((x) => x.name), fresh = (list, id, name) => { const has = new Set(taken(list, id).map((s) => s.toLowerCase())); if (!has.has(String(name).toLowerCase())) return name; const now = freeName(name, [...has]); names.push({ list, was: name, now }); return now; };
+  const inBase = (l, id) => (base[l] || []).find((x) => x.id === id), taken = (l, id) => (theirs[l] || []).filter((x) => x.id !== id).map((x) => x.name), fresh = (list, id, name) => { const has = new Set(taken(list, id).map((s) => s.toLowerCase())); if (!has.has(String(name).toLowerCase())) return name; const now = freeName(name, [...has]); names.push({ list, id, was: name, now }); return now; };
   for (let op of stepsBetween(base, mine)) {
     if (['lots', 'bundles', 'loads', 'plateNests'].includes(op.path[0])) {
       if (op.o === 'add' && op.path.length === 1 && !inBase(op.path[0], op.id) && !valueAt(theirs, [op.path[0], '#' + op.id])) op = { ...op, v: mayName(op.path[0], op.v) ? named(op.path[0], op.v, fresh(op.path[0], op.id, op.v.name)) : op.v }; else if (op.o === 'put' && op.path.length === 3 && op.path[2] === 'name') op = { ...op, v: fresh(op.path[0], op.path[1].slice(1), op.v) };
@@ -66,7 +66,11 @@ export function joinPlan(base, mine, theirs) {
     if (cut >= 0) { const p = at.slice(0, cut + 1), x = valueAt(mine, p); clash({ id: 'gone:' + p.join('/'), why: 'gone', what: whatIs(p, x), field: '', mine: null, theirs: null, ops: [{ o: 'add', path: p.slice(0, -1), id: p.at(-1).slice(1), v: x }] }); continue; }
     const t = valueAt(theirs, at), b = valueAt(base, at), m = valueAt(mine, at);
     if (same(t, m)) { alike++; continue; }
-    if (op.o === 'add' && t !== undefined) { clash({ id: 'twice:' + at.join('/'), why: 'twice', what: whatIs(at, m), field: '', mine: null, theirs: null, ops: null }); continue; }
+    if (op.o === 'add' && t !== undefined) {
+      if (at[0] === 'keptMarks' && t.s === m.s) { const ids = [...new Set([...t.ids, ...m.ids])], o = [...new Set([...(t.o || []), ...(m.o || [])])]; into(at, undefined, { o: 'put', path: [...at, 'ids'], v: ids }); if (o.length > (t.o || []).length) into(at, undefined, { o: 'put', path: [...at, 'o'], v: o }); continue; }   // the same form under the same mark, kept in both: of the pieces of both
+      clash({ id: 'twice:' + at.join('/'), why: 'twice', what: whatIs(at, m), field: '', mine: null, theirs: null, ops: [{ o: 'del', path: op.path, id: op.id }, op] }); continue;
+    }
+    if (op.o === 'add' && at[0] === 'welds' && at.length === 2 && op.v.no) { if (nos.has(op.v.no)) { const no = 1 + Math.max(...nos); names.push({ list: 'welds', id: op.id, was: String(op.v.no), now: String(no) }); op = { ...op, v: { ...op.v, no } }; } nos.add(op.v.no); }
     if (op.o === 'del' && !same(t, b)) { clash({ id: 'changed:' + at.join('/'), why: 'changed', what: whatIs(at, b), field: '', mine: null, theirs: null, ops: [op] }); continue; }
     if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const q = split(at), item = q.id ? valueAt(theirs, at.slice(0, at.length - q.rest.length)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: q.rest.join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
     into(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined, op);

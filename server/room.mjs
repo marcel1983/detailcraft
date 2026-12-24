@@ -23,8 +23,11 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { Model, readModel } from '../app/model.js';
 import { createLive } from '../app/live.js';
-import { rightsNeeded, phaseWhy, lockWhy } from '../app/central-rights.js';
+import { rightsNeeded, phaseWhy, lockWhy, phasesIn } from '../app/central-rights.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
+import { sameNumbers, renumber, numbersOf } from '../app/cmp-renumber.js';
+import { build } from '../app/build.js';
+import { knownCopy } from './known-copy.mjs';
 import { prodWhy } from '../app/load-twice.js';
 import { INNER, fieldOf, listAt, split } from '../app/state-lists.js';
 import { planWhole } from '../app/ver-back.js';
@@ -346,6 +349,7 @@ export class Room {
   takeCopy(who, project) {
     this.roll('copy', who, { label: '', kept: true });
     const m = new Model(); m.load(this.model.toJSON()); m.state.copyOf = { project, q: this.q };
+    m.state.seq = Math.max(++this.lastC * 1e6 + 1, ...[...numbersOf(m.state)].map((id) => { const n = Number(/\d+$/.exec(id)[0]); return n < 1e15 && Math.floor(n / 1e6) === this.lastC ? n + 1 : 0; })); this._seatsSoon();   // a range of its own for whoever numbers by the file's counter
     return m.toJSON();
   }
   /** The model as it was after edit q. What happened in the meantime stays as it is, as with a version brought back in the app (ver-rec.js STAY): what the shop has done, the loads, the drawings
@@ -358,7 +362,7 @@ export class Room {
     else { const m = readBack(this.model); m.state = planWhole(m.state, old.state); text = m.toJSON(); }
     this.roll('auto', who, { label: '' });
     const e = { q: this.q + 1, c: 0, n: 0, u: who.id, by: who.name, at: new Date(this.now()).toISOString(), whole: text };
-    this.store.add(e);
+    this.store.add(e); try { this.store.addJoin({ q: e.q, back: q, ops: [] }); } catch { /* the disk is full */ }
     this.model.load(text); delete this.model.state.copyOf; this.live = createLive(() => this.model);
     this.q = e.q; this.log = []; this.writes.clear(); this.gone.clear(); this.known = this.q; this._snap = null; this.plans.clear();
     this._tryRoll('back', who, { label: String(q) });
@@ -372,19 +376,38 @@ export class Room {
     if (at === null) return { need: 'version', other: !!got.state.copyOf };
     const base = this.modelAt(at);
     if (!base) return { need: 'version', old: true };
-    const mine = new Model(); mine.load(text); delete mine.state.copyOf;
-    const id = crypto.randomBytes(8).toString('hex'), b = readBack(base).state; delete b.copyOf;
+    const m = new Model(); m.load(text); delete m.state.copyOf;
+    const id = crypto.randomBytes(8).toString('hex'), b0 = readBack(base).state; delete b0.copyOf;
+    const joins = this.store.joins(at), seen = new Set(joins.map((j) => j.q)); const since = this.store.since(at) || [], whole = since.findLast((e) => e.whole !== undefined)?.q || 0; for (const e of since) if (e.c === 0 && e.q > whole && Array.isArray(e.ops) && !seen.has(e.q)) joins.push({ q: e.q, u: e.u, ops: e.ops });   // joined before there was a note of it
+    const k = knownCopy(b0, m.state, joins.sort((x, y) => x.q - y.q), who.id); m.state = k.mine;
     if (this.plans.size > 3) this.plans.delete(this.plans.keys().next().value);
-    this.plans.set(id, { who: who.id, base: b, mine, at: this.now() });
+    this.plans.set(id, { who: who.id, from: at, base: k.base, raw: m, mine: m, at: this.now(), ids: new Map() });
     return { id, ...this.look(id, {}, who) };
   }
-  /** What the plan would do now. take: { clash id: 'mine' }. */
+  /** What the plan would do now. take: { clash id: 'mine' | 'theirs' | 'both' }. New things of the copy with the number of another new thing here get a number of their own, the same one each time it is asked. */
   _work(id, take, who) {
     const P = this.plans.get(id);
     if (!P || P.who !== who.id || this.now() - P.at > 3600e3) return null;
-    const plan = joinPlan(P.base, P.mine.state, readBack(this.model).state), mine = plan.clashes.filter((c) => take[c.id] === 'mine' && c.ops), groups = [...plan.groups, ...mine.map((c) => ({ key: 'clash:' + c.id, ops: c.ops }))];
+    if (P.now?.q !== this.q) P.now = { q: this.q, state: readBack(this.model).state };
+    const theirs = P.now.state, two = P.now.two ||= sameNumbers(P.base, P.raw.state, theirs), unsure = two.unsure.filter((u) => u.list !== 'connections' && !u.list.includes('/#')), way = (u) => (['mine', 'theirs'].includes(take['number:' + u.id]) ? take['number:' + u.id] : 'both');
+    const give = [...two.other, ...unsure.filter((u) => way(u) === 'both')].flatMap((u) => [u.id, ...(u.parts || [])]), key = give.join();
+    if (P.key !== key) {
+      const has = give.length ? new Set([...numbersOf(theirs), ...numbersOf(P.raw.state), ...P.ids.values()]) : null; if (give.length && !P.next) { P.next = ++this.lastC * 1e6; this._seatsSoon(); }
+      for (const n of give) while (!P.ids.has(n)) { const now = /^[a-z]+-?/.exec(n)[0] + ++P.next; if (!has.has(now)) P.ids.set(n, now); }
+      const m = new Model(); m.load(P.raw.toJSON()); m.state = give.length ? renumber(P.raw.state, new Map(give.map((n) => [n, P.ids.get(n)])), { build }) : P.raw.state; for (const s of ['idsTexts', 'pictureSrcs', 'refFiles', 'issueCopies']) m[s] = P.raw[s];
+      P.mine = m; P.key = key; P.map = give.map((n) => [n, P.ids.get(n)]);
+    }
+    const plan = joinPlan(P.base, P.mine.state, theirs), asked = new Set(unsure.map((u) => 'twice:' + u.list + '/#' + u.id));
+    plan.clashes = [...unsure.map((u) => { const path = u.list.split('/'); return { id: 'number:' + u.id, why: 'number', what: { list: u.list, id: u.id }, field: '', mine: null, theirs: null, x: u.x, y: u.y, ops: [{ o: 'del', path, id: u.id }, { o: 'add', path, id: u.id, v: u.x }], can: ['theirs', 'mine', 'both'], take: way(u) }; }), ...plan.clashes.filter((c) => !asked.has(c.id))];
+    const mine = plan.clashes.filter((c) => take[c.id] === 'mine' && c.ops), groups = [...plan.groups, ...mine.map((c) => ({ key: 'clash:' + c.id, ops: c.ops }))];
     const s = settle(groups, (ops) => { try { return this._decide(null, plain(ops), [], 0, who); } catch { return { code: 'invalid' }; } });
-    return { P, plan, s };
+    return { P, plan, s, numbers: two.other };
+  }
+  /** Who changed what since the copy was taken, as far as the journals say: for the list of what both changed. */
+  _since(P) {
+    if (P.who2?.q === this.q) return P.who2;
+    const item = new Map(), field = new Map(); for (const e of this.store.since(P.from) || this.log.filter((x) => x.q > P.from)) for (const op of e.ops || []) if (op.path) { const at = split(op.path, op.id), k = at.list + '/#' + at.id; item.set(k, e.by); field.set(op.path.join('/'), e.by); }
+    return (P.who2 = { q: this.q, item, field });
   }
   look(id, take, who) {
     const r = this._work(id, take, who);
@@ -392,9 +415,11 @@ export class Room {
     const N = this._names(), state = this.model.state, own = (list, id) => [...list.split('/'), '#' + id], thing = (list, id) => N.of(list, id, [state, r.P.mine.state, r.P.base].map((x) => valueAt(x, own(list, id))).find(Boolean));
     const what = (c) => { const w = { ...c.what, ...(c.what.id ? thing(c.what.list, c.what.id) : {}) }; return c.what.n ? { ...w, n: c.what.n } : w; }, two = (c, a, b) => between(valueAt(a, own(c.what.list, c.what.id)), valueAt(b, own(c.what.list, c.what.id)));
     const byId = new Map(r.plan.clashes.map((c) => ['clash:' + c.id, c])), name = (key) => { const c = byId.get(key), i = key.indexOf('/#'); return c ? what(c) : i < 0 ? thing(key.replace(/\/$/, ''), '') : thing(key.slice(0, i), key.slice(i + 2)); };
-    const other = (c) => (c.why === 'gone' ? { did: two(c, r.P.base, r.P.mine.state) } : c.why === 'changed' ? { did: two(c, r.P.base, state) } : c.why === 'twice' ? { was: N.of(c.what.list, c.what.id, valueAt(r.P.mine.state, own(c.what.list, c.what.id))) } : {}), into = describe(r.s.ops, state, N, { most: 300 });
+    const other = (c) => (c.why === 'gone' ? { did: two(c, r.P.base, r.P.mine.state) } : c.why === 'changed' ? { did: two(c, r.P.base, state) } : c.why === 'twice' ? { was: N.of(c.what.list, c.what.id, valueAt(r.P.mine.state, own(c.what.list, c.what.id))), did: two(c, state, r.P.mine.state) } : c.why === 'number' ? { was: N.of(c.what.list, c.what.id, c.x), did: between(c.y, c.x) } : {}), into = describe(r.s.ops, state, N, { most: 300 });
+    const S = this._since(r.P), by = (c) => S.field.get(c.id.slice(c.id.indexOf(':') + 1)) || S.item.get(c.what.list + '/#' + c.what.id) || '', phase = (c) => (c.what.id ? phasesIn(state, c.what.list, valueAt(state, own(c.what.list, c.what.id)) || valueAt(r.P.base, own(c.what.list, c.what.id))) : []);
     const short = (v) => (v === null || v === undefined ? null : JSON.stringify(v).slice(0, 200));
-    return { q: this.q, things: r.s.taken.length, into: into.list, intoN: into.n, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: what(c), ...other(c), field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: !!c.ops, take: take[c.id] === 'mine' ? 'mine' : 'theirs' })), more: Math.max(0, r.plan.clashes.length - 2000), names: r.plan.names, refused: r.s.refused.slice(0, 2000).map((g) => ({ ...(typeof g.why === 'string' ? { code: g.why } : { ...g.why, piece: g.why.what || '' }), what: name(g.key) })) };
+    const numbers = r.numbers.map((u) => { const now = r.P.ids.get(u.id), at = u.list.replace(/#([a-z]+-?\d+)/, (w, id) => '#' + (r.P.ids.get(id) || id)).split('/'); return at.length > 2 ? thing(at[0], at[1].slice(1)) : N.of(u.list, now, valueAt(r.P.mine.state, [...at, '#' + now])); });
+    return { q: this.q, things: r.s.taken.length, into: into.list, intoN: into.n, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: what(c), by: by(c), phase: phase(c), ...other(c), field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: c.can || ['theirs', ...(c.ops ? ['mine'] : [])], take: c.take || (take[c.id] === 'mine' ? 'mine' : 'theirs') })), more: Math.max(0, r.plan.clashes.length - 2000), names: r.plan.names, numbers: numbers.slice(0, 40), numbersN: numbers.length, phases: (this.model.state.phases || []).map((p) => [p.n, p.name]), refused: r.s.refused.slice(0, 2000).map((g) => ({ ...(typeof g.why === 'string' ? { code: g.why } : { ...g.why, piece: g.why.what || '' }), what: name(g.key) })) };
   }
   /** Joins it. q: the state the person looked at; when somebody changed something since, the plan is shown again instead. */
   join3(id, take, q, who, label = '') {
@@ -404,6 +429,7 @@ export class Room {
     if (!r.s.ops.length) { this.plans.delete(id); return { done: true, things: 0 }; }
     this.roll('auto', who);
     const why = this.commit({ c: 0, n: 0, u: who.id, by: who.name, label: say(label, 200), ops: plain(r.s.ops) });
+    if (!why) try { const map = new Map(r.P.map); this.store.addJoin({ q: this.q, from: r.P.from, u: who.id, map: [...map], names: r.plan.names, ops: r.s.ops }); } catch { /* the disk is full: the journal says what went in, without the numbers */ }
     if (why) return { failed: why.code };
     this.live.give(this.live.lacking().map((h) => { const t = createLive(() => r.P.mine).textOf(h); try { if (t) this.store.keepText(h, t); } catch { /* the next model file has it */ } return t; }).filter(Boolean));
     this._tryRoll('joined', who);

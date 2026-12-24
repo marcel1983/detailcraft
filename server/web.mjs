@@ -47,7 +47,7 @@ const asJson = (b) => { let v; try { v = JSON.parse(b.toString('utf8')); } catch
 const withFile = (b) => { const i = b.indexOf(10); if (i < 0 || i > SMALL) throw no('body'); return { ...asJson(b.subarray(0, i)), text: b.toString('utf8', i + 1) }; };
 const text = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 const edit = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
-const choices = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 20000)) if (v[k] === 'mine') o[k] = 'mine'; return o; };
+const choices = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 20000)) if (['mine', 'theirs', 'both'].includes(v[k])) o[k] = v[k]; return o; };
 
 export function makeWeb({ config, dir, users, projects, copies, say = () => {}, started = Date.now() }) {
   const secure = !!config.cert, scheme = secure ? 'https' : 'http', conns = new Map(), apiPace = new Pace(400, 10e3), wsPace = new Pace(60, 10e3);

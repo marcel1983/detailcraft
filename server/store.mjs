@@ -7,6 +7,8 @@
  *                         given, [{ label, by, byId, at }]
  *   l-<q>.log             the edits after it: { q, c, n, u, by, label, ops, at }; { q, whole, … } when the project went back to an earlier version: the whole file
  *   texts/<hash>          pictures, drawings and sheets that are too large for an edit, until the next model file has them
+ *   j-<q>.json            what a copy that was joined with edit q brought: { q, from (the version it was made from), u, map: [[number in the copy, number here]], names, ops }; { q, back } the project went back. So the same copy, brought
+ *                         back once more, is known (known-copy.mjs). It goes with the version the copy was made from
  *   seats.json            who has had which number in the session (ids are numbered by it, so one is never given twice)
  *
  *   const st = new Store(dir);  Store.make(dir, text, by)   a new project
@@ -16,12 +18,12 @@
  *        What is there already keeps who made it and its name: a second name is added to it. An earlier file stays when it has a name, or when it is one of the last COPIES a copy was taken from
  *   st.letGo(q) → was it there     it need not stay any longer: it goes with time, as the others do
  *   st.versions() · st.editsOf(q) · st.since(q) → the edits after q, or null when some are gone · st.fileAt(q) → { text, edits } to build the model as it was after edit q, or null
- *   st.keepText(hash, text) · st.text(hash) · st.texts() · st.dropTexts() · st.seats() · st.saveSeats(s)
+ *   st.keepText(hash, text) · st.text(hash) · st.texts() · st.dropTexts() · st.addJoin(j) · st.joins(from) · st.seats() · st.saveSeats(s)
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { sum, writeSafe, writeJson, readJson, makeDir, Journal, readJournal, modelFiles, stemOf, logOf } from './disk.mjs';
+import { sum, writeSafe, writeJson, readJson, makeDir, Journal, line, readJournal, modelFiles, stemOf, logOf } from './disk.mjs';
 
 export const COPIES = 300, NAMES = 20;
 const fail = (code) => Object.assign(new Error(code), { code });
@@ -126,6 +128,8 @@ export class Store {
       fs.rmSync(logOf(this.dir, v.q), { force: true });
       n--; bytes -= v.disk;
     }
+    const has = new Set(modelFiles(this.dir).map((f) => f.q)), first = Math.min(...has);
+    for (const n of fs.readdirSync(this.dir)) if (/^j-\d{12}\.json$/.test(n)) { const j = readJournal(this.at(n)).list[0]; if (j && j.back === undefined && !has.has(j.from) && j.from < first) fs.rmSync(this.at(n), { force: true }); }
   }
   versions() {
     const size = (f) => { try { return fs.statSync(f).size; } catch { return 0; } };
@@ -148,6 +152,13 @@ export class Store {
       return edits.length === q - f.q ? { text, q: f.q, edits } : null;
     }
     return null;
+  }
+
+  addJoin(j) { writeSafe(this.at('j-' + String(j.q).padStart(12, '0') + '.json'), line(j)); }
+  /** What was joined of copies made from version `from` (without it, of all), the first first; not what went when the project was put back to a version from before it. */
+  joins(from) {
+    const all = fs.readdirSync(this.dir).filter((n) => /^j-\d{12}\.json$/.test(n)).sort().map((n) => readJournal(this.at(n)).list[0]).filter((j) => j && Array.isArray(j.ops));
+    let x = Infinity; const out = []; for (const j of all.reverse()) { if (j.q > x) continue; if (Number.isSafeInteger(j.back)) x = j.back; else if (from === undefined || j.from === from) out.unshift(j); } return out;
   }
 
   keepText(hash, text) { if (!HASH.test(hash)) return; makeDir(this.at('texts')); writeSafe(this.at('texts', hash), text); }
