@@ -16637,5 +16637,7 @@
   "bolt.older": "Bolt lengths by the standard were written as plain lengths; {n} bolts have another length in the copy.",
   "bolt.warn.rod": "The anchor rods stand {p} out of the plate and their nut is {nut} high: it does not go on whole. Give them more projection.",
   "aisc.why.threads-in": "The check was told the threads are out of the shear plane, but in a bolt {l} long the plain shank may end {s} under the head and the last shear plane is at {p}. Choose threads in the shear plane, or a longer bolt.",
-  "bolt.warn.short-pack": "The bolts are too short: {l}. For {grip} mm of steel, {pack} mm of washers over the slots, the usual washer and the nut they need at least {need} mm. {would} would do."
+  "bolt.warn.short-pack": "The bolts are too short: {l}. For {grip} mm of steel, {pack} mm of washers over the slots, the usual washer and the nut they need at least {need} mm. {would} would do.",
+  "aisc.note.aci-lug-share": "what a rod welded to the plate takes beside the lug",
+  "aisc.as.embed-coef": "The higher coefficient for studs welded to a thick plate (0.66, ACI 318 17.7.2.2.2) counts only for the row farthest from the edge, with studs 65 mm apart or more and no corner within 1.5 times their depth. Elsewhere it is 0.60: the reinforcement asked for at a corner is not known."
 }

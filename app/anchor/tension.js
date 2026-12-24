@@ -9,7 +9,7 @@
  *   blowouts(q, idx) → [{ S, N, edge }]   17.6.4: headed anchors deeper than 2.5 times their distance to an edge, one row for each edge they are near
  *
  * q is what group.js makes ready: { ed, a (the anchor: { kind, d, Ase, Abrg, eh, futa, ductile, … }), rods [{ x, y, N, v: [vx, vy] }], hef, fc, lambda, cracked, edges, supN,
- * supV, redundant, seis, comp: { z, ratio } | null, post }.
+ * supV, redundant, seis, comp: { z, ratio } | null, post }. S.nominal: before φ and before what an earthquake takes off, with ψa, which 318-25 has in the nominal strength itself.
  */
 import { S } from '../aisc/strength.js';
 import { cite, factors } from './code.js';
@@ -38,19 +38,19 @@ export function breakoutN(q, idx, { by = 'N' } = {}) {
   const pcm = q.ed === '25' && by === 'N' && q.comp && q.comp.ratio > 0.8 && ca >= 1.5 * q.hef && 2 - q.comp.z / r > 1 ? 2 - q.comp.z / r : 1;
   const Rn = f.psi * ANc / Aco * pec * ped * pc * cp * pcm * Nb, n = by === 'N' ? 1 : q.hef < 65 ? 1 : 2;
   const inputs = [...(n > 1 || by !== 'N' ? [['k_{cp}', n, '']] : []), ...psiA(f), ['h_{ef}', q.hef, 'mm'], ...(h < q.hef ? [["h'_{ef}", h, 'mm']] : []), ['A_{Nc}', ANc, 'mm2'], ['A_{Nco}', Aco, 'mm2'], ['\\psi_{ec,N}', pec, ''], ['c_{a,min}', Number.isFinite(ca) ? ca : null, 'mm'], ['\\psi_{ed,N}', ped, ''], ['\\psi_{c,N}', pc, ''], ['\\psi_{cp,N}', cp, ''], ...(pcm > 1 ? [['\\psi_{cm,N}', pcm, '']] : []), ['N_b', Nb, 'N']].filter((i) => i[1] !== null);
-  return S(cite(q.ed, by === 'N' ? (pts.length > 1 ? '17.6.2.1b' : '17.6.2.1a') : pts.length > 1 ? '17.7.3.1b' : '17.7.3.1a'), n * Rn, f.phi, null, inputs, { box: { boxes, idx, h, r }, load: W, Ncb: Rn, nominal: Rn / f.psi });
+  return S(cite(q.ed, by === 'N' ? (pts.length > 1 ? '17.6.2.1b' : '17.6.2.1a') : pts.length > 1 ? '17.7.3.1b' : '17.7.3.1a'), n * Rn, f.phi, null, inputs, { box: { boxes, idx, h, r }, load: W, Ncb: Rn, nominal: Rn });
 }
 /** The anchors that act together in tension (17.5.1.3.1): nearer than 3 hef. */
 export const groupsN = (q, on) => apart(on.map((i) => q.rods[i]), 3 * q.hef).map((g) => g.map((k) => on[k]));
 
 export function pullout(q) {
   const f = phiN(q, 'pull'), a = q.a, pcp = q.cracked || q.seis ? 1 : 1.4;
-  if (q.post) return q.post.np ? S(cite(q.ed, '17.6.3.2.1'), f.psi * q.post.np, f.phi, null, [...psiA(f), ['N_p', q.post.np, 'N']], { nominal: q.post.np }) : { why: 'aci-report' };
+  if (q.post) return q.post.np ? S(cite(q.ed, '17.6.3.2.1'), f.psi * q.post.np, f.phi, null, [...psiA(f), ['N_p', q.post.np, 'N']], { nominal: f.psi * q.post.np }) : { why: 'aci-report' };
   if (a.kind === 'hook') {
     if (a.eh < 3 * a.d - 0.01) return { why: 'aci-hook' };
-    const eh = Math.min(a.eh, 4.5 * a.d), Np = 0.9 * q.fc * eh * a.d; return S(cite(q.ed, '17.6.3.2.2b'), f.psi * pcp * Np, f.phi, null, [...psiA(f), ['e_h', eh, 'mm'], ['d_a', a.d, 'mm'], ["f'_c", q.fc, 'MPa'], ['\\psi_{c,P}', pcp, '']], { nominal: pcp * Np });
+    const eh = Math.min(a.eh, 4.5 * a.d), Np = 0.9 * q.fc * eh * a.d; return S(cite(q.ed, '17.6.3.2.2b'), f.psi * pcp * Np, f.phi, null, [...psiA(f), ['e_h', eh, 'mm'], ['d_a', a.d, 'mm'], ["f'_c", q.fc, 'MPa'], ['\\psi_{c,P}', pcp, '']], { nominal: f.psi * pcp * Np });
   }
-  const Np = 8 * a.Abrg * q.fc; return S(cite(q.ed, '17.6.3.2.2a'), f.psi * pcp * Np, f.phi, null, [...psiA(f), ['A_{brg}', a.Abrg, 'mm2'], ["f'_c", q.fc, 'MPa'], ['\\psi_{c,P}', pcp, '']], { nominal: pcp * Np });
+  const Np = 8 * a.Abrg * q.fc; return S(cite(q.ed, '17.6.3.2.2a'), f.psi * pcp * Np, f.phi, null, [...psiA(f), ['A_{brg}', a.Abrg, 'mm2'], ["f'_c", q.fc, 'MPa'], ['\\psi_{c,P}', pcp, '']], { nominal: f.psi * pcp * Np });
 }
 
 const ACROSS = { xp: ['yp', 'ym'], xm: ['yp', 'ym'], yp: ['xp', 'xm'], ym: ['xp', 'xm'] };
@@ -64,8 +64,8 @@ export function blowouts(q, idx) {
     for (const i of l.slice(1)) { const g = sets.at(-1), last = q.rods[g.at(-1)]; if (q.rods[i][t] - last[t] < 6 * Math.min(c1(q.rods[i]), c1(last)) - 0.01) g.push(i); else sets.push([i]); }
     const single = (i) => { const p = q.rods[i], ca1 = c1(p), Nsb = 13 * ca1 * Math.sqrt(q.a.Abrg) * q.lambdaN * root(q.fc), ca2 = Math.min(q.edges[ACROSS[edge][0]] - p[t], q.edges[ACROSS[edge][1]] + p[t]), k2 = ca2 < 3 * ca1 ? (1 + Math.max(1, Math.min(3, ca2 / ca1))) / 4 : 1; return { ca1, Nsb, k2, ca2 }; };
     const worst = near.map((i) => ({ i, ...single(i) })).sort((a, b) => q.rods[b.i].N / (b.Nsb * b.k2) - q.rods[a.i].N / (a.Nsb * a.k2))[0];
-    out.push({ edge, N: q.rods[worst.i].N, s: S(cite(q.ed, '17.6.4.1'), f.psi * worst.Nsb * worst.k2, f.phi, null, [...psiA(f), ['c_{a1}', worst.ca1, 'mm'], ['A_{brg}', q.a.Abrg, 'mm2'], ...(worst.k2 < 1 ? [['c_{a2}', worst.ca2, 'mm']] : [])], { nominal: worst.Nsb * worst.k2 }) });
-    for (const g of sets) if (g.length > 1) { const one = g.map(single).sort((a, b) => a.Nsb - b.Nsb)[0], s = q.rods[g.at(-1)][t] - q.rods[g[0]][t], few = new Set(g.map((i) => Math.round(q.rods[i][t]))).size, Rn = Math.min((1 + s / (6 * one.ca1)) * one.Nsb, few * one.Nsb); out.push({ edge, N: sum(g.map((i) => q.rods[i].N)), s: S(cite(q.ed, '17.6.4.2'), f.psi * Rn, f.phi, null, [...psiA(f), ['c_{a1}', one.ca1, 'mm'], ['s', s, 'mm'], ['A_{brg}', q.a.Abrg, 'mm2'], ['N_{sb}', one.Nsb, 'N']], { nominal: Rn }) }); }
+    out.push({ edge, N: q.rods[worst.i].N, s: S(cite(q.ed, '17.6.4.1'), f.psi * worst.Nsb * worst.k2, f.phi, null, [...psiA(f), ['c_{a1}', worst.ca1, 'mm'], ['A_{brg}', q.a.Abrg, 'mm2'], ...(worst.k2 < 1 ? [['c_{a2}', worst.ca2, 'mm']] : [])], { nominal: f.psi * worst.Nsb * worst.k2 }) });
+    for (const g of sets) if (g.length > 1) { const one = g.map(single).sort((a, b) => a.Nsb - b.Nsb)[0], s = q.rods[g.at(-1)][t] - q.rods[g[0]][t], few = new Set(g.map((i) => Math.round(q.rods[i][t]))).size, Rn = Math.min((1 + s / (6 * one.ca1)) * one.Nsb, few * one.Nsb); out.push({ edge, N: sum(g.map((i) => q.rods[i].N)), s: S(cite(q.ed, '17.6.4.2'), f.psi * Rn, f.phi, null, [...psiA(f), ['c_{a1}', one.ca1, 'mm'], ['s', s, 'mm'], ['A_{brg}', q.a.Abrg, 'mm2'], ['N_{sb}', one.Nsb, 'N']], { nominal: f.psi * Rn }) }); }
   }
   return out;
 }

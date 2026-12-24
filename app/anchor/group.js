@@ -11,6 +11,7 @@
  *        rods [{ x, y, N, v: [vx, vy] }]       pull (0 or more) and shear of each, on the concrete's own axes
  *        fc, lambda, cracked, supN, supV, edgeBar 0|1|2, redundant, edges { xp, xm, yp, ym }, ha, cover, wide (the head's width), below (what goes under hef)
  *        grout, stiff (welded to a stiff plate, 17.7.1.1 and 17.7.2.2.1), torqued, comp { z, ratio }, gone (shear not by the anchors: no shear rows)
+ *        share (with gone: what each rod welded to the plate takes of a lug's shear, 17.11.1.1.3: its steel is checked with that and its pull together)
  *        seis { N: 'a'|'b'|'c'|'d', V: 'a'|'b'|'c', stretch } | null, barN, barV (rebar.js) | null
  *        post { cat, kc, cac, np, nsa, vsa, smin, camin, hmin } | null      by the maker's report only }
  *
@@ -24,7 +25,7 @@ import { steelV, edgeRows } from './shear.js';
 import { barsN, barsV } from './rebar.js';
 
 const FEW = 1;   // N: less is no force
-const mostOf = (l, f) => l.reduce((w, x) => (!w || f(x) > f(w) ? x : w), null);
+const mostOf = (l, f) => l.reduce((w, x) => (w === null || f(x) > f(w) ? x : w), null);   // w can be the anchor numbered 0
 
 export function ready(i) {
   const post = i.kind === 'post' ? i.post || {} : null, futa = futaOf(i.fu, i.fya), lam = i.lambda || 1;
@@ -98,6 +99,15 @@ export function anchorRows(R, inp) {
     } else {
       const n = of(Nc), v = of(Vc), a = ratio.aciSteelN || 0, b = ratio.aciSteelV || 0;
       if (!missing) { R.limit('aciBoth', 'concrete', c('17.8.3'), n ** (5 / 3) + v ** (5 / 3), 1, { inputs: [['N_{ua}/\\phi N_{n,c}', n, ''], ['V_{ua}/\\phi V_{n,c}', v, '']] }); R.limit('aciBothS', 'anchors', c('17.8.4'), a * a + b * b, 1, { inputs: [['N_{ua}/\\phi N_{sa}', a, ''], ['V_{ua}/\\phi V_{sa}', b, '']] }); }
+    }
+  }
+  if (pull.length && inp.gone && inp.share > FEW) {   // rods welded to a plate with a lug move with it (17.11.1.1.3): their steel alone, the concrete is the lug's
+    const sv = sizes ? steelV(q) : null, hole = [...open].some((k) => k !== 'aciSeisN'); if (!sv) not('aciSteelV', 'anchors', '17.7.1', 'aci-size'); else put('aciSteelV', 'anchors', sv, inp.share, { note: 'aci-lug-share' });
+    if (hole || !sv) R.open('aciBoth', 'anchors', c('17.8'), 'aci-both');
+    else {
+      const v = ratio.aciSteelV, n = ed === '19' ? Math.max(0, ...['aciBreakN', 'aciBarN', 'aciPull', 'aciBlow', 'aciSteelN'].map((k) => ratio[k] || 0)) : ratio.aciSteelN;
+      if (ed !== '19') R.limit('aciBothS', 'anchors', c('17.8.4'), n * n + v * v, 1, { inputs: [['N_{ua}/\\phi N_{sa}', n, ''], ['V_{ua}/\\phi V_{sa}', v, '']] });
+      else { const in2 = [['N_{ua}/\\phi N_n', n, ''], ['V_{ua}/\\phi V_n', v, '']]; if (Math.min(n, v) <= 0.2) R.limit('aciBoth', 'anchors', c('17.8.1'), Math.max(n, v), 1, { inputs: in2 }); else R.limit('aciBoth', 'anchors', c('17.8.3'), n + v, 1.2, { inputs: in2 }); }
     }
   }
   out.ratios = ratio; return out;

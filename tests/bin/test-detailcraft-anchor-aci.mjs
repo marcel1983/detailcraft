@@ -63,4 +63,15 @@ ok(editionOf('ACI 318-25 17.6.2.1a') === 'ACI 318-25' && editionOf('ACI 318 17.6
   const p = run({ kind: 'post', post: {} }); ok(summary(p).status !== 'ok' && get(p, 'aciReport').why === 'aci-report' && !get(p, 'aciSteelN'), 'a post-installed anchor without its report has no strength');
   const q = ready({ ...inp, rods: inp.rods.map((r) => ({ ...r, v: [1000, 1000] })) }), e = edgeRows(q); ok(e.length === 4 && e.every((x) => x.ratio > 0), 'every edge is looked at'); ok(e.find((x) => x.edge === 'xp').both && !e.find((x) => x.edge === 'xm').both, 'towards and along the same edge');
 }
+{ // the anchor with the most, wherever it stands in the list: the first one too
+  const r = (N, V) => four(12, 12).map((p, i) => ({ ...p, N: N[i], v: [V[i], 0] })), at = (N, V) => { const R = rowMaker('LRFD'); anchorRows(R, base(1, 12, 4000, { rods: r(N, V) })); return Object.fromEntries(R.rows.map((q) => [q.id, q.required])); }, a = at([9000, 8000, 100, 50], [5000, 4000, 300, 20]), b = at([50, 100, 8000, 9000], [20, 300, 4000, 5000]);
+  ok(a.aciSteelN === 9000 && a.aciPull === 9000 && a.aciSteelV === 5000, 'the first anchor has the most: ' + [a.aciSteelN, a.aciPull, a.aciSteelV]); ok(b.aciSteelN === 9000 && b.aciSteelV === 5000, 'or the last');
+}
+{ // 0.66 of 17.7.2.2.2: the row farthest from the edge, 65 mm between anchors, no corner within 1.5 hef; 318-25 has ψa in its nominal strengths and in the lug's breakout
+  const at = (o, rods = four(8, 8, 0, [1000, 0]), idx = [0, 3]) => { const g = (stiff) => edgeBreak(ready(base(0.5, 5, 4000, { kind: 'stud', stiff, edges: { ...INF, xp: 12 * IN }, rods, ...o })), idx, 'xp').inputs.find((i) => i[0] === 'V_b')[1]; return g(true) / g(false); };
+  near(at({}), 1.1, 1e-9, 'the far row, far from corners'); near(at({}, undefined, [1, 2]), 1, 1e-9, 'not the near row'); near(at({ edges: { ...INF, xp: 12 * IN, yp: 11 * IN } }), 1, 1e-9, 'not near a corner'); near(at({}, four(8, 2, 0, [1000, 0])), 1, 1e-9, 'nor with anchors nearer than 65 mm');
+  const q = (ed) => ready(base(1, 20, 4000, { ed, edges: { ...INF, xp: 4 * IN }, rods: four(4, 4, 1000) })), all = (ed) => [breakoutN(q(ed), [0, 1, 2, 3]).nominal, pullout(q(ed)).nominal, blowouts(q(ed), [1])[0].s.nominal], [a, b] = [all('19'), all('25')]; a.forEach((v, i) => near(b[i], 0.95 * v, 1e-9, 'ψa is in the nominal strength ' + i));
+  const lug = (ed, o = {}) => { const R = rowMaker('LRFD'); lugRows(R, { ed, V: 100000, dir: [1, 0], w: 200, t: 25, deep: 90, grout: 40, fy: 345, fu: 450, weld: 8, fexx: 483, tp: 40, fyp: 345, fc: 28, lambda: 1, cracked: true, edges: { ...INF, xp: 300 }, ha: 600, hef: 400, csl: 100, anchors: 4, pulled: false, P: 0, pull: 0, ...o }); return R.rows.find((r) => r.id === 'lugBreak').available; };
+  near(lug('25') / lug('19'), 0.95, 1e-9, 'and in the lug’s breakout'); near(lug('25', { supV: true }), lug('19'), 1e-9, 'not with supplementary reinforcement'); near(lug('19', { deep: 190 }), lug('19'), 1e-9, 'a lug deeper than what presses gains no area');
+}
 console.log(fails ? fails + ' of ' + n + ' failed' : 'test-detailcraft-anchor-aci: ' + n + ' checks ok'); process.exit(fails ? 1 : 0);

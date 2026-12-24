@@ -1611,7 +1611,7 @@ export function buildGusset(conn, ctx) {
     if (p.tubeEnd < enMin(1.2, p.hole)) problems.push(t('conn.warn.gu-plate-edge', { e: num(p.tubeEnd), min: num(1.2 * p.hole) }));   // the gusset ends between the last bolts and the tube
   } else if (mode === 'bolt') {
     const n = Math.max(1, Math.round(p.bolts));
-    const away = Math.sign(o - dot(at(0, hole.u, hole.v), nP)) || 1;     // from the brace toward the gusset
+    const away = Math.sign(o - dot(sub(at(0, hole.u, hole.v), N), nP)) || 1;     // from the brace toward the gusset
     const grip = legT + tg, bl = ceil5(grip + p.allowance);
     for (let k = 0; k < n; k++) {
       const sK = setback + p.braceEdge + k * p.bracePitch;

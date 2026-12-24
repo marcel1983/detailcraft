@@ -7,7 +7,7 @@
  *   cite(ed, section) → eq            'ACI 318 17.6.2.1' or 'ACI 318-25 17.6.2.1' (aisc/strength.js editionOf names the document)
  *   factors(ed, a) → { phi, psi }     a { mode, ductile, post, cat, supN, supV, redundant }: φ, and what 318-25 multiplies the concrete's nominal strength by (ψa)
  *       318-19 Table 17.5.3 · 318-25 Table 21.2.1 and Table 17.5.4.1
- *   mode 'steelN' | 'steelV' | 'breakN' | 'pull' | 'blow' | 'breakV' | 'pry' | 'bar' | 'lug'
+ *   mode 'steelN' | 'steelV' | 'breakN' | 'pull' | 'blow' | 'breakV' | 'pry' | 'bar' | 'lug' | 'lugBreak'
  *   threadArea(d) → { A, n | P } | null      Ase,N by the thread: π/4 (d − 0.9743/n)² in inches (UNC), π/4 (d − 0.9382 P)² (ISO coarse)
  *   nutArea(d) → Abrg                 a heavy hex nut or head: across flats 1.5 d + 1/8 in.; the hexagon less the rod
  *   washerArea(d, side, t) → Abrg     a square plate washer on it: no more than its own thickness beyond the nut counts (17.6.2.1.3)
@@ -22,7 +22,8 @@ export function factors(ed, { mode, ductile = true, post = false, cat = 1, supN 
   if (mode === 'steelN') return out(ductile ? 0.75 : 0.65);
   if (mode === 'steelV') return out(ductile ? 0.65 : 0.6);
   if (mode === 'bar') return out(new25 ? 0.9 : 0.75);
-  if (mode === 'lug') return out(0.65);   // bearing on the lug, 17.11.1.1.6 of both; its breakout is 'breakV'
+  if (mode === 'lug') return out(0.65);   // bearing on the lug, 17.11.1.1.4 of both
+  if (mode === 'lugBreak') return out(0.65, new25 && !supV ? 0.95 : 1);   // 17.11.1.1.6; by Eq. (17.7.2.1a), which has ψa in 318-25
   if (!new25) {
     if (mode === 'pull') return out(post ? [0.65, 0.55, 0.45][k] : 0.7);
     if (mode === 'pry') return out(0.7);

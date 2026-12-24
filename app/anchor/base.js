@@ -51,7 +51,7 @@ export function baseHost(C, D) {
     if (!concrete) R.open('anchorConcrete', 'anchors', '', 'aci-asd'); else if (h.why || a.why) R.open('anchorConcrete', 'anchors', '', h.why || a.why);
     C.anchor = !h.why && !a.why ? { host: { edges: h.edges, ha: h.ha, from: h.from }, a: { d: a.d, hef: a.hef, kind: a.kind, wide: a.wide }, turn: h.turn, plate: { N, B, round: p.bpRound === 1 }, base: true } : null;
     // each rod's pull, moment one way; the other way it is the mirror's
-    let pull = null, comp = null; const xs = pts.map(([x]) => x), f = Math.max(...xs), row = (s) => xs.filter((x) => Math.abs(x - s * f) < 1).length;
+    let pull = null, comp = null, share = 0; const xs = pts.map(([x]) => x), f = Math.max(...xs), row = (s) => xs.filter((x) => Math.abs(x - s * f) < 1).length;
     if (!r || r.why || (r.T > FEW && uneven)) { if (P < -FEW || M > 1000) R.open('anchorConcrete', 'anchors', '', 'aci-forces'); }
     else if (r.up) { const I = xs.reduce((q, x) => q + x * x, 0); pull = (s) => xs.map((x) => Math.max(0, -P / n + (M > 1000 && I > 0 ? s * M * x / I : 0))); }
     else if (r.T > FEW) { pull = (s) => xs.map((x) => (Math.abs(x - s * f) < 1 ? r.T / row(s) : 0)); comp = { z: f + N / 2 - r.Y / 2, ratio: (r.T + Math.max(0, P)) / r.T }; }
@@ -71,7 +71,7 @@ export function baseHost(C, D) {
     if (held && !p.washers && Math.max(p.hole, p.shbL || 0) > p.rodD + 8) R.open('boltHoles', 'anchors', 'J9', 'rod-washer'); else if (held && !slots && wide && p.hole > wide + 1) R.open('boltHoles', 'anchors', 'J9', 'rod-wide', { mm: { h: p.hole, d: wide } });
     if (byRods && shear > FEW) rodSteel();
     if (!concrete || h.why || a.why) return;
-    const base = { ...common(anc, h), ...a, stiff: false, grout: (p.grout || 0) > 0, gone: !byRods, barN: anc.barN && full(anc.barN, ['bar', 'legs', 'at', 'top', 'deep', 'fy']), barV: anc.barV && full(anc.barV, ['bar', 'legs', 'long', 'fy']), comp };
+    const base = { ...common(anc, h), ...a, stiff: false, grout: (p.grout || 0) > 0, gone: !byRods, share, barN: anc.barN && full(anc.barN, ['bar', 'legs', 'at', 'top', 'deep', 'fy']), barV: anc.barV && full(anc.barV, ['bar', 'legs', 'long', 'fy']), comp };
     if (anc.barN && !base.barN || anc.barV && !base.barV) R.open('aciBarN', 'concrete', 'ACI 318 17.5.2.1', 'aci-bar-said');
     say();
     const at = pts.map((q) => turned(q, h.turn));
@@ -111,6 +111,7 @@ export function baseHost(C, D) {
       if (Math.abs(Math.sin(2 * h.turn * Math.PI / 180)) > 1e-4) { R.open('lugBreak', 'concrete', 'ACI 318 17.11', 'lug-turned'); return; }
       let rows = null; for (const s of [1, -1]) {
         const R1 = rowMaker('LRFD'); const got = lugRows(R1, { ...common(anc, h), V: v, dir: turned([dir[0] * s, dir[1] * s], h.turn), w: wide, t: p.lugT, deep: p.lugD, grout: p.grout || 0, fy: mat.fy, fu: mat.fu, weld: p.weld, fexx: C.o.fexx, tp, fyp: fy, hef: a.hef, csl: out, anchors: n, pulled: up || way === 'H', P: Math.max(0, P), pull: Math.max(0, -P), nNsa: a.Ase * Math.min(a.fu, 860) * (pull ? pull(1).filter((x) => x > FEW).length : 0), Abp: N * B, lever: 0 });
+        if (p.washers && p.washerWeld > 0 && got.A) share = Math.abs(v) * 2 * g.d ** 2 / (got.A + n * 2 * g.d ** 2);   // rods welded to the plate take their part (17.11.1.1.3 and its commentary)
         rows = rows ? worse(rows, R1.rows) : R1.rows; if (got.box) C.anchor.lug = { w: wide, t: p.lugT, dir, edge: got.box.edge, run: got.box.run };
       }
       R.rows.push(...rows);

@@ -120,7 +120,7 @@ function throughFlanges(conn, p, { A, B, J, bEnd, out, made, problems, root, bev
   if (p.barW / 2 > root / 2 + run) say('moment.warn.bar-long', { w: num(p.barW), l: num(root + run) });
   for (const [H, k] of [[Ha, a], [Hb, b]]) holeLeast({ ...H, h, r: p.holeR }, k, Math.max(a.tf, b.tf), say);
   if ((bevel < 45 && root < 10 - 0.1) || root < CJP_ROOT - 0.1) say('sj.warn.sp-root', { a: num(bevel), r: num(root) });
-  const high = Math.max(0, ...made.plates.filter((x) => !/fill/.test(x.key)).flatMap((x) => { const pr = getProfile(x.profileName), f = frame(x.start, x.end, x.rotation), y = Math.abs(dot(f.x, V)) > 0.7 ? len(sub(x.end, x.start)) : pr.b; return y / 2 + Math.abs(dot(sub(mul(add(x.start, x.end), 0.5), mid), V) - A.voff); }));
+  const high = Math.max(0, ...made.plates.filter((x) => !/fill/.test(x.key)).flatMap((x) => { const pr = getProfile(x.profileName), f = frame(x.start, x.end, x.rotation), y = Math.abs(dot(f.x, V)) > 0.7 ? len(sub(x.end, x.start)) : pr ? pr.b : 0; return y / 2 + Math.abs(dot(sub(mul(add(x.start, x.end), 0.5), mid), V) - A.voff); }));
   if (high > room + 0.05) say('moment.warn.tab-hole', { l: num(2 * high), room: num(2 * room) });
   return { ...made, plates, welds, cuts, bevels: [{ ...bev, groove: { kind: 'cjp', angle: bevel, depth: 0, butt: true, ...(upward ? { up: true } : {}), ...(solid ? { web: 1 } : {}) } }], problems: [...new Set(problems)] };
 }

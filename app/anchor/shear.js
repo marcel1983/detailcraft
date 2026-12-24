@@ -11,6 +11,8 @@
  * farthest all of it (cases 1 and 2 of Figure R17.7.2.1b). When plain large holes leave the shear to the front row alone, only that row has any: case 3.
  * A shear at an angle: towards and along the same edge are put together as the root of the sum of the squares of their two ratios. The code gives the two
  * strengths and no rule for both at once; this is never less than either alone.
+ * q.stiff (welded to a plate thick enough): 0.66 in place of 0.60, and only where the rest of 17.7.2.2.2 holds: anchors 65 mm apart or more, the row farthest from the edge, and
+ * no corner nearer than 1.5 hef, since the reinforcement asked for there is not known.
  */
 import { S } from '../aisc/strength.js';
 import { cite, factors } from './code.js';
@@ -23,12 +25,14 @@ export function steelV(q) {
 }
 
 export const EDGES = { xp: ['x', 1, 'y'], xm: ['x', -1, 'y'], yp: ['y', 1, 'x'], ym: ['y', -1, 'x'] };
+const nearest = (l) => Math.min(Infinity, ...l.flatMap((p, i) => l.slice(0, i).map((o) => Math.hypot(p.x - o.x, p.y - o.y))));
+const thick = (q, pts, k, sg, side) => !!q.stiff && side > 1.5 * q.hef && nearest(q.rods) >= 65 - 0.01 && Math.min(...q.rods.map((p) => sg * p[k])) > sg * pts[0][k] - 1;
 export function edgeBreak(q, idx, edge, { par = false, V = null } = {}) {
   const [k, sg, t] = EDGES[edge], pts = idx.map((i) => q.rods[i]), c0 = q.edges[edge] - sg * pts[0][k]; if (!Number.isFinite(c0)) return null;
   const ts = pts.map((p) => p[t]), hi = q.edges[t + 'p'], lo = -q.edges[t + 'm'], a = Math.max(0, Math.min(hi - Math.max(...ts), Math.min(...ts) - lo)), far = Math.max(hi - Math.max(...ts), Math.min(...ts) - lo);
   let c1 = Math.max(0, c0); const thin = q.ha < 1.5 * c1 && far < 1.5 * c1; if (thin) c1 = Math.min(c1, Math.max(far / 1.5, q.ha / 1.5, gaps(ts) / 3));   // 17.7.2.1.2
   const f = factors(q.ed, { mode: 'breakV', supV: q.supV, post: !!q.post }), r = 1.5 * c1, AVco = 4.5 * c1 * c1, AVc = Math.min(runs(ts, r, lo, hi) * Math.min(q.ha, r), pts.length * AVco);
-  const le = Math.min(q.hef, 8 * q.a.d), sq = Math.sqrt(q.fc) * q.lambdaV * c1 ** 1.5, first = (q.stiff ? 0.66 : 0.6) * (le / q.a.d) ** 0.2 * Math.sqrt(q.a.d) * sq, Vb = Math.min(first, 3.7 * sq);
+  const le = Math.min(q.hef, 8 * q.a.d), sq = Math.sqrt(q.fc) * q.lambdaV * c1 ** 1.5, first = (thick(q, pts, k, sg, a) ? 0.66 : 0.6) * (le / q.a.d) ** 0.2 * Math.sqrt(q.a.d) * sq, Vb = Math.min(first, 3.7 * sq);
   const w = pts.map((p) => Math.abs(V ? V(p) : 1)), W = w.reduce((x, y) => x + y, 0), ecc = W > 0 ? Math.abs(ts.reduce((s, x, i) => s + x * w[i], 0) / W - ts.reduce((s, x) => s + x, 0) / ts.length) : 0;
   const pec = 1 / (1 + ecc / r), ped = par || a >= r ? 1 : 0.7 + 0.3 * a / r, pc = q.seis || q.cracked ? [1, 1.2, 1.4][q.edgeBar || 0] : 1.4, ph = q.ha < r ? Math.sqrt(r / q.ha) : 1;
   const Rn = c1 > 0 ? (par ? 2 : 1) * f.psi * AVc / AVco * pec * ped * pc * ph * Vb : 0;

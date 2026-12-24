@@ -16509,5 +16509,7 @@
   "bolt.older": "Los largos de perno según la norma se escribieron como largos fijos; {n} pernos tienen otro largo en la copia.",
   "bolt.warn.rod": "Las anclas sobresalen {p} de la placa y su tuerca mide {nut} de alto: no entra completa. Dé más proyección a las anclas.",
   "aisc.why.threads-in": "La revisión supone la rosca fuera del plano de corte, pero en un perno de {l} el vástago liso puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elija rosca en el plano de corte, o un perno más largo.",
-  "bolt.warn.short-pack": "Los pernos son cortos: {l}. Para {grip} mm de acero, {pack} mm de rondanas sobre las ranuras, la rondana normal y la tuerca hacen falta al menos {need} mm. Serviría {would}."
+  "bolt.warn.short-pack": "Los pernos son cortos: {l}. Para {grip} mm de acero, {pack} mm de rondanas sobre las ranuras, la rondana normal y la tuerca hacen falta al menos {need} mm. Serviría {would}.",
+  "aisc.note.aci-lug-share": "lo que toma junto a la llave un ancla soldada a la placa",
+  "aisc.as.embed-coef": "El coeficiente mayor para pernos soldados a una placa gruesa (0.66, ACI 318 17.7.2.2.2) solo cuenta para la fila más lejana al borde, con pernos separados 65 mm o más y sin esquina a menos de 1.5 veces su profundidad. En lo demás es 0.60: no se conoce el refuerzo que se pide en una esquina."
 }

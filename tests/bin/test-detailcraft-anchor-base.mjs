@@ -67,4 +67,12 @@ function base({ profile = 'W10x49', params = {}, anc = {}, foot = {}, at = [0, 0
   const q = base({ params: { embed: 200, rodD: 19.05, hole: 33.3 }, cases: [{ N: 260 }] }); ok(P.asksAnchors(q.res), 'it asks for sizes'); const r = P.proposeAnchors(q.m.state, q.c); ok(r.ok && r.params.embed > 200 && !('sx' in r.params), 'deeper and thicker: ' + JSON.stringify(r)); const s = q.m.state, c2 = { ...q.c, params: { ...q.c.params, ...r.params } }, st = { ...s, connections: [c2] }; ok(!X.checkCases(st, c2, L.build(st), c2.design.cases).rows.some((x) => x.status === 'fail'), 'and then nothing is over');
   const no = P.proposeAnchors(...((z) => [z.m.state, z.c])(base({ cases: [{ N: 3000 }] }))); ok(!no.ok && no.left.length, 'what cannot be done is said'); same(P.proposeAnchors(...((z) => [z.m.state, z.c])(base({ cases: [{ N: 30 }] }))).why, 'none', 'nothing to do');
 }
+{ // washers welded to a plate with a lug: the rods move with it, and their share of the shear goes with their pull (17.11.1.1.3)
+  const at = (ed, washerWeld = 8, N = 360, V = 250) => base({ tie: false, params: { length: 480, width: 420, tp: 50, sx: 370, sy: 320, washers: 1, washerWeld, grout: 25, lugD: 150, lugT: 44, lugW: 200, lugTurn: 1, embed: 600, weld: 16 }, anc: { ed, from: 'typed', fc: 35, ha: 1500, edges: {}, shear: 'lug' }, cases: [{ V, N }] }), a = at('19'), b = at('25');
+  near(a.row('aciSteelV')?.required, 250000 * 2 * 25.4 ** 2 / (88 * 200 + 8 * 25.4 ** 2), 1, 'a rod’s part of the shear'); same([a.row('aciSteelV').note, a.row('aciBoth').status, b.row('aciBothS').status, !!b.row('aciBoth')], ['aci-lug-share', 'fail', 'fail', false], 'with the pull it is over, in both editions'); near(a.row('aciBoth').ratio * 1.2, 1.26, 0.02, 'by hand'); near(b.row('aciBothS').ratio, 1.02, 0.01, 'by hand, 318-25');
+  same([at('19', 0), at('19', 8, -100)].map((q) => ['aciSteelV', 'aciBoth'].some((k) => q.row(k))), [false, false], 'not with loose washers, nor with nothing pulled');
+}
+{ // yielding of the rod against an earthquake: the concrete's nominal strength of 318-25 has ψa
+  const at = (ed) => base({ tie: false, params: { length: 480, width: 480, tp: 38, sx: 380, sy: 320, rodD: 19.05, hole: 33, washers: 1, embed: 250 }, anc: { ed, from: 'typed', fc: 28, ha: 900, edges: {}, shear: 'rods', seis: { N: 'a', V: 'c', stretch: 200 } }, cases: [{ N: 60 }] }).row('aciSeisN').ratio; near(at('25') / at('19'), 1 / 0.95, 1e-6, 'ψa in what the concrete holds'); ok(at('25') > 1 && at('19') < 1, 'and here it decides', at('25') + ' ' + at('19'));
+}
 K.done();
