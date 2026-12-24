@@ -69,6 +69,7 @@ Actualizado: 24 de diciembre de 2026.
 - La pieza ya rolada en los planos de taller y de ensamble, con radio, cuerda, flecha y medidas desde un hilo para comprobar la curva; radio, cuerda y flecha acotados en plantas y elevaciones ([ayuda](app/help/drawings.md)).
 - Conexiones, placas base, empalmes y placas de larguero que siguen la curva.
 - Forma curva real en la revisión de choques, en los archivos IFC (de ida y de vuelta) y USD, y en el análisis.
+- Revisión de anclas en concreto según ACI 318-19 y 318-25, capítulo 17, en placas base, escaleras y barandales, y placas embebidas con pernos de cabeza para el extremo de una viga ([ayuda](app/help/anchors-in-concrete.md)). Falta que la valide un ingeniero.
 - Revisión de resistencia de perfiles I y tubos rolados según AISC 360-22 y la Guía de Diseño 33 ([ayuda](app/help/rolled-member-check.md)). Falta que la valide un ingeniero.
 
 **Grupo 6, parte 2. Asistente de escaleras**
@@ -94,7 +95,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
   - Leer una hélice del archivo IFC de otro programa, y abrir los IFC con miembros rolados en otros programas.
 - **Asistente de escaleras: lo que queda.**
   - Que un ingeniero valide la revisión de resistencia, y que un taller y un montador confirmen las medidas, las uniones y los planos con una escalera real.
-  - Revisar lo que hoy sale como «no revisado»: el concreto alrededor de las anclas (ACI 318, capítulo 17), la torsión que un poste da a la zanca, el bloque de cortante de las placas, la flexión de tapas, ángulos y placas de pie, las charolas delgadas, los soportes del pasamanos, el tiro de los cables y lo que evita que un descanso colgado se balancee.
+  - Revisar lo que hoy sale como «no revisado»: la torsión que un poste da a la zanca, el bloque de cortante de las placas, la flexión de tapas, ángulos y placas de pie, las charolas delgadas, los soportes del pasamanos, el tiro de los cables y lo que evita que un descanso colgado se balancee.
   - Barandales que terminen en los postes de un descanso o rodeen sus tensores; barandales de barra plana, en escaleras curvas y en las de una sola zanca central.
   - Ángulos de conexión, asientos y placas embebidas; zapatas bajo los postes; la unión de un descanso con el acero del edificio.
   - Dividir para el transporte los descansos, los tubos y los tramos con contrahuella cerrada.
@@ -112,7 +113,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 ## Por confirmar antes de confiar en ello
 
 - Las revisiones AISC 360 son una ayuda: debe validarlas un ingeniero.
-- No se revisa el anclaje en el concreto (ACI 318).
+- La revisión de anclas en concreto (ACI 318, capítulo 17) es una ayuda: debe validarla un ingeniero.
 - Los archivos NC nuevos no se han probado en una máquina real. Corte primero una pieza de prueba de cada tipo.
 - Los planos en DWG no se han abierto todavía en un programa CAD, ni los archivos BCF, SDNF, CIS/2 y STEP en otro programa.
 - La edición en vivo y el servidor del taller no se han probado con dos computadoras reales; el servidor tampoco en Windows ni macOS.

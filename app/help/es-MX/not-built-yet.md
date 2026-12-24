@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 9217b046
+from: 74b2d661
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -32,7 +32,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 | Escalones en abanico y el descanso de una escalera de caracol unido al piso | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) agrega descansos, pasamanos con balaustres y peldaños de rejilla o de charola doblada, y escaleras en L y en U de varios niveles |
 | Barandales de barra plana o secciones abiertas, en escaleras de caracol, en una escalera con una sola zanca central, y tubos que terminen en los postes o rodeen los tensores de un descanso | [Barandales](topic:railings) de tubo en tramos rectos, descansos, bordes de losa y vigas; dibuje los demás como miembros |
 | En una escalera con giros, descansos y niveles: ángulos de conexión, asientos, placas embebidas en el concreto, zapatas bajo sus postes y la conexión de un descanso con el acero del edificio | Sus demás [conexiones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar; estas las coloca usted |
-| En la revisión de resistencia de una escalera: el concreto alrededor de las anclas, las charolas delgadas, el efecto de palanca y el bloque de cortante, el quiebre de una zanca de tubo, los productos comprados como rejilla y vidrio | La revisión dice «sin revisar» con el motivo y enumera las fuerzas para el ingeniero ([Revisar la resistencia de una escalera](topic:stair-strength)) |
+| En la revisión de resistencia de una escalera: las charolas delgadas, el efecto de palanca y el bloque de cortante, el quiebre de una zanca de tubo, los productos comprados como rejilla y vidrio | La revisión dice «sin revisar» con el motivo y enumera las fuerzas para el ingeniero ([Revisar la resistencia de una escalera](topic:stair-strength)) |
 | Cortes en el extremo de las zancas contra los pisos en la escalera simple | Sus zancas se cortan a escuadra: córtelas en el software de su taller |
 
 ## Conexiones
@@ -43,7 +43,7 @@ DetailCraft construye estas conexiones:
 - **Momento:** [placas de patín](topic:flange-plates) con una placa de cortante desde una viga a escuadra y a nivel hasta una columna; [patines de viga soldados a una columna](topic:welded-beam-flanges), en su patín o en su alma, con agujeros de acceso; seis [conexiones precalificadas](topic:prequalified-connections) de AISC 358-22; [placas de momento](topic:moment-plates-over-a-girder) que unen dos vigas sobre una viga principal.
 - **Piezas en línea o en esquina:** [empalmes](topic:splices) entre dos perfiles I o dos tubos, con pernos, soldados o con placas de extremo; un [inglete](topic:mitres) entre dos perfiles I, solo cortado o con placas de extremo y pernos.
 - **Contravientos:** [una sola placa para los contravientos de un nudo](topic:bracing-gussets); una [placa para un solo contraviento](topic:brace-gussets).
-- **Pie de columna y techo:** [placas base](topic:base-plates) con cualquier arreglo de anclas, rigidizadores, agujeros para mortero y una llave de cortante en su hueco; [placas de larguero](topic:purlin-cleats).
+- **Pie de columna y techo:** [placas base](topic:base-plates) con cualquier arreglo de anclas, rigidizadores, agujeros para mortero y una llave de cortante en su hueco; [placas embebidas en concreto](topic:embedded-plates) con pernos de cabeza en el extremo de una viga; [placas de larguero](topic:purlin-cleats).
 - **Propias:** un nudo que modela una vez y [guarda como conexión propia](topic:my-connections), con sus números.
 
 | Todavía no | En su lugar, hoy |
@@ -55,7 +55,9 @@ DetailCraft construye estas conexiones:
 | Patines de viga soldados a un tubo, a un cajón o a una columna armada; conexiones precalificadas de AISC 358 aparte de la sección reducida, las placas de extremo extendidas, la de placas de patín atornilladas y la soldada, y cualquiera de ellas en una viga con pendiente o sesgada o en el alma de una columna | Vea [Patines de viga soldados](topic:welded-beam-flanges) y [Conexiones a momento precalificadas](topic:prequalified-connections). A un tubo llegan las [placas de cortante](topic:shear-tabs) |
 | Cartelas en vigas inclinadas o sesgadas; ingletes soldados con soldadura a tope; rigidizadores en un inglete alineados con los patines del otro miembro | Una cartela en una [placa de extremo](topic:end-plates) horizontal y a escuadra; un [inglete](topic:mitres) con placas de extremo y rigidizadores de alma, o un corte de inglete simple; agregue otras placas a mano como piezas sueltas |
 | La separación máxima de pernos para acero intemperizable sin pintar | Separación mínima y distancias al borde según AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)) |
-| Revisiones de resistencia de ingletes y de placas de extremo que resisten momento y no son de las precalificadas, de empalmes según EN, y de anclas en concreto | Una ayuda de cálculo para las demás conexiones según AISC 360-22 ([Revisar una conexión según AISC 360-22](topic:connection-checks-aisc)), y para placas de cortante, placas de extremo a cortante, placas base y placas de unión según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)), para que la revise un ingeniero |
+| Revisiones de resistencia de ingletes y de placas de extremo que resisten momento y no son de las precalificadas, y de empalmes según EN | Una ayuda de cálculo para las demás conexiones según AISC 360-22 ([Revisar una conexión según AISC 360-22](topic:connection-checks-aisc)), y para placas de cortante, placas de extremo a cortante, placas base y placas de unión según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)), para que la revise un ingeniero |
+| Varillas corrugadas en una placa embebida, y una en una viga inclinada o en ángulo o con dos piezas en ella | [Placas embebidas](topic:embedded-plates) con pernos de cabeza en el extremo de una viga a nivel y a escuadra |
+| Revisión de anclas adhesivas, de una columna metida en el concreto que toma el cortante, de una placa base con momento en los dos sentidos a la vez, y de la zapata o el muro que sostiene las anclas | [Anclas coladas, pernos de cabeza, y anclas mecánicas con los datos del fabricante](topic:anchors-in-concrete), según ACI 318 capítulo 17; el ingeniero hace lo demás |
 | Agujeros ranurados en placas extremas, empalmes, cartelas de contraviento, placas de momento y placas base | Las placas de cortante, los ángulos de alma, las conexiones asentadas y las placas de larguero los tienen como ajuste. En las demás agréguelos a mano a miembros y placas sueltas: vea [Agujeros y despatines](topic:holes-and-copes) |
 
 ## Análisis

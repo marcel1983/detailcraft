@@ -2,13 +2,13 @@
 title: Añadir placas de base y barras de anclaje
 summary: Coloque una placa de base soldada con cuatro barras de anclaje bajo un pilar, defina sus dimensiones y cópiela a cada pilar similar.
 keywords: placa de base, placa base, barras de anclaje, pernos de anclaje, pernos de sujeción, base de pilar, pernos de cimentación, similar
-from: cd56e2aa
+from: 5bba786e
 ---
 
 Una unión con placa de base coloca una placa bajo el pilar, acorta el pilar en el espesor de la placa, suelda ambos entre sí y añade cuatro barras de anclaje que atraviesan orificios de la placa.
 
 :::warning
-Las dimensiones son valores de partida, no un diseño. DetailCraft no comprueba la resistencia al aplastamiento, la resistencia de las barras ni el empotramiento.
+Las dimensiones son valores de partida, no un diseño. El aplastamiento, la placa y las barras se [comprueban cuando se pide](topic:connection-checks-aisc), y también [el hormigón alrededor de los anclajes](topic:anchors-in-concrete).
 :::
 
 ## Añadir una placa de base
@@ -105,4 +105,4 @@ Para comprobar una contra la otra, únalas: elija la zapata en {{ui:Se apoya en}
 - las barras de anclaje, el hueco o la placa chocan con la armadura de la zapata;
 - el pilar o la zapata se ha movido sin el otro desde que los unió. Coloque la zapata bajo el pilar, o elija {{ui:Dejar la zapata donde está}}.
 
-No se comprueba cómo sujeta el hormigón a las barras. La armadura que cruza el hueco se indica, no se corta. Las plantas y los alzados muestran el hueco en su zapata; la planta da su tamaño, su profundidad y la cota de su fondo. Las zapatas con huecos distintos tienen marcas distintas, y el volumen de hormigón de la zapata descuenta el hueco.
+Cómo sujeta el hormigón a las barras se comprueba [cuando se pide](topic:anchors-in-concrete). La armadura que cruza el hueco se indica, no se corta. Las plantas y los alzados muestran el hueco en su zapata; la planta da su tamaño, su profundidad y la cota de su fondo. Las zapatas con huecos distintos tienen marcas distintas, y el volumen de hormigón de la zapata descuenta el hueco.
