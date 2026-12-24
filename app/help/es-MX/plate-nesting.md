@@ -2,7 +2,7 @@
 title: Acomodar placas en láminas para corte
 summary: Ponga las placas planas del trabajo en sus láminas por su forma verdadera, muévalas a mano, conserve los retazos y obtenga dibujo, DXF y lista de corte de cada lámina.
 keywords: anidado de placas, anidado, acomodo, lámina, placa, corte, plasma, oxicorte, láser, chorro de agua, dxf, ancho de corte, entrada de corte, retazo, sobrante, chatarra, existencias, cartabón, atiesador, grabar, marca, lista de corte, sentido de laminación
-from: b892cb23
+from: c0e6ec19
 ---
 
 La pestaña {{ui:Anidado de placas}} toma las placas planas del modelo (placas, cartabones, atiesadores, placas de extremo y placas dobladas ya desplegadas), las separa por espesor y acero y las acomoda en las láminas que usted tiene o puede comprar. Ábrala con {{ui:Anidado de placas…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -12,7 +12,7 @@ La pestaña {{ui:Anidado de placas}} toma las placas planas del modelo (placas, 
 Elija {{ui:Existencias de lámina}} y luego {{ui:Agregar una lámina…}}. Dé el espesor, el acero, el largo y el ancho, cuántas {{ui:Hay}} y si {{ui:Se puede comprar}}. El precio es opcional. El sentido de laminación va a lo largo.
 
 - Para una pieza que quedó de otro trabajo marque {{ui:Es un retazo (se usa antes que las láminas enteras)}}. Si no es un rectángulo, escriba su contorno esquina por esquina, por ejemplo `0,0 1500,0 1500,600 700,600 700,1200 0,1200`.
-- Las existencias son de su taller, para todos los trabajos. Se guardan en este navegador. {{ui:Guardar en un archivo…}} y {{ui:Abrir de un archivo…}} las llevan a otra computadora.
+- Las existencias son de su taller, para todos los trabajos. Se guardan en este navegador. {{ui:Guardar en un archivo}} y {{ui:Abrir de un archivo…}} las llevan a otra computadora.
 - Las láminas que usa otro anidado de este trabajo y que aún no se cortan aparecen en {{ui:Apartadas}}. Otros trabajos no saben de ellas hasta que se cortan.
 
 ## Acomodar

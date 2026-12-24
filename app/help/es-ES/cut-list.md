@@ -21,7 +21,7 @@ Estos valores se guardan en este navegador, como los demás [ajustes](topic:sett
 
 ## Cómo optimiza
 
-- Cada viga, pilar, riostra, zanca de escalera y ángulo de alma, por marca de pieza y número; las placas se cortan de chapa y no se optimizan; se listan en {{ui:Chapas por cortar}} con su área y peso reales (véase [Chapas de cualquier forma](topic:shaped-plates)).
+- Cada viga, pilar, riostra, zanca de escalera y ángulo de alma, por marca de pieza y número; las placas se cortan de chapa, así que no van aquí; se listan en {{ui:Chapas por cortar}} con su área y peso reales (véase [Chapas de cualquier forma](topic:shaped-plates)).
 - Cada perfil y material por separado.
 - Las piezas más largas primero, cada una en la primera barra donde quepa; una barra nueva empieza con la longitud comercial más larga. Después, cada barra se compra con la longitud comercial más corta que aún admite sus cortes.
 - Cada corte consume el ancho de corte (ninguno después de un corte que termina exactamente en el extremo de la barra); cada barra pierde el recorte de extremo.

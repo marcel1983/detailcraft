@@ -13,7 +13,7 @@ The {{ui:Plate nesting}} tab takes the flat plates of the model (plates, gussets
 Choose {{ui:Plate stock}}, then {{ui:Add a sheet…}}. Give the thickness, the steel, the length and width, how many are {{ui:On hand}}, and whether it {{ui:Can be bought}}. The price is optional. The rolling direction runs along the length.
 
 - For a piece left from earlier work tick {{ui:It is a remnant (used before whole sheets)}}. When it is not a rectangle, type its outline corner by corner, for example `0,0 1500,0 1500,600 700,600 700,1200 0,1200`.
-- The stock is your shop's, for all jobs. It is kept in this browser. {{ui:Save to a file…}} and {{ui:Open from a file…}} take it to another computer.
+- The stock is your shop's, for all jobs. It is kept in this browser. {{ui:Save to a file}} and {{ui:Open from a file…}} take it to another computer.
 - Sheets that another nesting of this job uses, and that are not cut yet, are shown as {{ui:Reserved}}. Other jobs do not know of them until they are cut.
 
 ## Lay out

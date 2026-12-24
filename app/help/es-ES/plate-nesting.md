@@ -2,7 +2,7 @@
 title: Colocar piezas en chapas para corte
 summary: Pon las piezas planas del trabajo en tus chapas por su forma verdadera, muévelas a mano, conserva los restos y obtén plano, DXF y lista de corte de cada chapa.
 keywords: anidado de chapas, anidado, chapa, pieza, corte, plasma, oxicorte, láser, chorro de agua, dxf, anchura de corte, entrada de corte, resto, retal, chatarra, existencias, cartela, rigidizador, grabar, marca, lista de corte, sentido de laminación
-from: b892cb23
+from: c0e6ec19
 ---
 
 La pestaña {{ui:Anidado de chapas}} toma las piezas planas del modelo (chapas, cartelas, rigidizadores, chapas de testa y chapas plegadas ya desarrolladas), las separa por espesor y acero y las coloca en las chapas que tienes o puedes comprar. Ábrela con {{ui:Anidado de chapas…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -12,7 +12,7 @@ La pestaña {{ui:Anidado de chapas}} toma las piezas planas del modelo (chapas, 
 Elige {{ui:Existencias de chapa}} y luego {{ui:Añadir una chapa…}}. Da el espesor, el acero, la longitud y la anchura, cuántas {{ui:Hay}} y si {{ui:Se puede comprar}}. El precio es opcional. El sentido de laminación va a lo largo.
 
 - Para una pieza que quedó de otro trabajo marca {{ui:Es un resto (se usa antes que las chapas enteras)}}. Si no es un rectángulo, escribe su contorno esquina por esquina, por ejemplo `0,0 1500,0 1500,600 700,600 700,1200 0,1200`.
-- Las existencias son de tu taller, para todos los trabajos. Se guardan en este navegador. {{ui:Guardar en un archivo…}} y {{ui:Abrir de un archivo…}} las llevan a otro ordenador.
+- Las existencias son de tu taller, para todos los trabajos. Se guardan en este navegador. {{ui:Guardar en un archivo}} y {{ui:Abrir de un archivo…}} las llevan a otro ordenador.
 - Las chapas que usa otro anidado de este trabajo y que aún no se han cortado aparecen en {{ui:Apartadas}}. Otros trabajos no saben de ellas hasta que se cortan.
 
 ## Colocar
