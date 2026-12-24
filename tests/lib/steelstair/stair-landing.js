@@ -65,7 +65,7 @@ export function makeLanding(kit, G, l, Z) {
     const V = l.v1 - l.v0, across = V >= D, S0 = across ? spaced(l.v0, l.v1, bw + swd) : spaced(0, D, bw + swd), whole = across ? V : D, cuts = [];
     const keys = S0.map((x) => (across ? stiff([bw, x], [D - bw, x], l.main, [l.beams.N, l.beams.F]) : stiff([x, l.v0 + bw], [x, l.v1 - bw], l.main, [l.beams.R, l.beams.L])));
     const want = Math.ceil(whole / La.panel - 1e-9);   // a joint of the deck stands on a stiffener
-    for (let i = 1; i < want; i++) { const x = (across ? l.v0 : 0) + whole * i / want, q = S0.reduce((a, b) => (a === null || Math.abs(b - x) < Math.abs(a - x) ? b : a), null); if (q !== null && !cuts.includes(q)) cuts.push(q); }
+    for (let i = 1; i < want; i++) { const x = (across ? l.v0 : 0) + whole * i / want, q = (across && l.s < 0 ? S0.slice().reverse() : S0).reduce((a, b) => (a === null || Math.abs(b - x) < Math.abs(a - x) - 0.01 ? b : a), null); if (q !== null && !cuts.includes(q)) cuts.push(q); }   // of two as near, the one of the other hand's mirror image
     cuts.sort((a, b) => a - b);
     const lim = [across ? l.v0 : 0, ...cuts, across ? l.v1 : D];
     for (let i = 0; i + 1 < lim.length; i++) { const on = [...Object.values(l.beams), ...keys.filter((k, j) => k && S0[j] >= lim[i] - 1 && S0[j] <= lim[i + 1] + 1)]; if (across) plateAt(0, D, lim[i], lim[i + 1], l.main, on); else plateAt(lim[i], lim[i + 1], l.v0, l.v1, l.main, on); }

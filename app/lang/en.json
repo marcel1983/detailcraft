@@ -14693,7 +14693,7 @@
   "stair.sc.out.head": "Headroom",
   "stair.sc.out.head.v": "{v} at the least, {need} wanted",
   "stair.sc.out.head.free": "{v} at the least; not checked: this rule set has no figure, type the one wanted",
-  "stair.sc.out.head.none": "No steel of the model over it. What is not steel is not checked",
+  "stair.sc.out.head.none": "No steel of the model low over it. What is not steel is not checked",
   "stair.sc.out.opening": "Opening",
   "stair.sc.out.opening.none": "Not checked: none given",
   "stair.sc.out.opening.ok": "The stair goes through",
