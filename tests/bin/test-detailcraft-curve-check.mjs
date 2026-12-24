@@ -12,9 +12,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), APP = path.join(ROOT, 'public_html/assets/apps/detailcraft/dev');
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href);
 const I18n = await load('i18n.js'); I18n.init({ strings: JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')) });
-const X = await load('curve-check/section.js'), Ar = await load('curve-check/arch.js'), { checkCurved } = await load('curve-check/check.js'), Set_ = await load('curve-check/settings.js'), FF = await load('curve-check/from-frame.js');
+const X = await load('curve-check/section.js'), Ar = await load('curve-check/arch.js'), CC = await load('curve-check/check.js'), Set_ = await load('curve-check/settings.js'), FF = await load('curve-check/from-frame.js');
 const Md = await load('model.js'), A = await load('analysis.js'), Sp = await load('curve-shape.js'), { olderModel } = await load('older-copy.js');
 
+// every kind of row and every reason that comes up below has to have its text
+const seen = new Set(), checkCurved = (q) => { const r = CC.checkCurved(q); for (const x of r.rows) { seen.add('ls.' + x.id.toLowerCase()); if (x.status === 'not-checked') seen.add('why.' + x.why); } for (const k of r.assume) seen.add('as.' + k); return r; };
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m); } };
 const near = (a, b, m, rel = 1e-3) => ok(Math.abs(a - b) <= rel * Math.abs(b), m + ': ' + a + ', not ' + b);
@@ -134,6 +136,11 @@ console.log('in a model');
   // the thrust at the feet: horizontal and vertical by balance, and the line there leans 50 degrees
   const w = 1.4 * 10, V = w * W.dev / 2; ok(row(two, 'archIn').required > V * Math.sin(50 * Math.PI / 180), 'the axial force has the vertical part of the reaction in it');
   const three = go({ ...said, method: 'ASD' }).k; ok(three.method === 'ASD' && three.members[0].res.rows.every((q) => q.status === 'not-checked' || q.vars.case === 'ASD D'), 'ASD reads the ASD combinations');
+  // the report and its words
+  const Rep = await load('curve-check/report.js'), missing = new Set(), t = (k, v) => { const w = I18n.t(k, v); if (!w || w === k) missing.add(k); return w; }, o = { ...one.k, t, date: '2026-01-01', name: 'x' };
+  for (const set of ['si', 'us']) { const csv = Rep.rolledCsv({ ...o, set }), pdf = Rep.rolledPdf({ ...o, set }); ok(csv.includes('AISC Design Guide 33') && /not checked/i.test(csv) && !/NaN|undefined|Infinity/.test(csv), set + ': the table'); ok(pdf.bytes.length > 2000 && !pdf.missing, set + ': the sheets, every letter there'); }
+  for (const l of ['en', 'es-MX', 'es-ES']) { const T = JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8')), no = [...seen].filter((k) => !T['curve.chk.' + k]); ok(seen.size > 30 && !no.length, l + ': a text for each of ' + seen.size + ': ' + no); }
+  ok(!missing.size, 'no text missing: ' + [...missing]);
   // a load that sags it opens or closes: the sign of closing is that of the side the center is on
   const near0 = one.r.frame.bent.get(id), ln = FF.lineOf(near0.W).runs[0]; ok(ln.side === -1 && up.out[1] === 1 && Math.abs(ln.R - 9000) < 1e-6, 'the center is under it');
   // saved, opened and copied for 0.10
