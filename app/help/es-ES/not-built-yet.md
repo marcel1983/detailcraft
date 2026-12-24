@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 080a8573
+from: e254d717
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -104,6 +104,7 @@ DetailCraft construye estas uniones:
 | Sitios de piezas soldadas marcados en tubos redondos y perfiles conformados en frío en los archivos NC | Se escriben la marca de pieza (SI) y las chapas soldadas a un perfil I (KO), y toda pieza soldada en toda cara plana cuando usted [lo elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes) |
 | Agujeros de tornillos, tornillos, conectores de perno, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y de lista de materiales; consulte [Exportar el modelo de acero a USD](topic:usd) |
 | Traer conexiones, cimentaciones, agujeros rectangulares, chapas plegadas y agujeros en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, pilares, piezas, placas, rejillas, niveles, agujeros redondos y alargados, recortes, tornillos y barras de armadura, y su informe enumera lo que dejó fuera |
+| Longitudes de tornillos según la tabla de la norma para 8.8, 10.9 y otros tornillos métricos de ISO y EN | Llevan el agarre y la holgura que usted dé; escriba una longitud donde la conozca ([Longitud de los tornillos](topic:bolt-lengths)) |
 | Pesos de tornillos métricos, barras de anclaje y calidades que no sean A325 y A490; tuercas y arandelas en tornillos colocados sueltos | La lista de tornillos los cuenta y dice cuántos no tienen peso ([Marcas y lista de materiales](topic:marks-and-bom)) |
 | Conectores de perno de un archivo IFC de otro programa como conectores de su viga | Entran como tornillos sueltos, cada uno en su sitio. Los de un archivo IFC escrito por DetailCraft vuelven a su viga |
 | Diseños de informe personalizados | Los archivos CSV y un libro de Excel con todas las listas, que se abren en cualquier hoja de cálculo ([Abrir, guardar y exportar archivos](topic:files#exports)) |

@@ -84,7 +84,8 @@ export function boltFit(C, D) {
     for (const b of g.bolts) {
       if (b.plies.length < 2) R.open('boltFit', 'bolts', '', 'bolt-misses');
       for (const q of b.plies) { const k = holeFault(q.part, q.h); if (k) R.open('boltFit', 'bolts', '', 'hole-' + k, { text: name(q.id) }); }
-      const grip = Math.max(b.bolt.grip || 0, b.plies.reduce((s, q) => s + q.t, 0)), row = boltRow(b.d, b.grade), need = row ? leastLength(row, { grip: Math.max(grip - (b.bolt.pack ? b.bolt.pack.head + b.bolt.pack.nut : 0), b.bolt.grip || 0), pack: b.bolt.pack }) : grip + NUT * b.d;   // bolt-size.js: a washer and the nut of its standard if (b.bolt.length < need - 0.5 && !(worst.need - worst.has > need - b.bolt.length)) worst = { has: b.bolt.length, grip, need };
+      // a washer and the nut of its standard where one was read (bolt-size.js)
+      const grip = Math.max(b.bolt.grip || 0, b.plies.reduce((s, q) => s + q.t, 0)), row = boltRow(b.d, b.grade), need = row ? leastLength(row, { grip: Math.max(grip - (b.bolt.pack ? b.bolt.pack.head + b.bolt.pack.nut : 0), b.bolt.grip || 0), pack: b.bolt.pack }) : grip + NUT * b.d; if (b.bolt.length < need - 0.5 && !(worst.need - worst.has > need - b.bolt.length)) worst = { has: b.bolt.length, grip, need };
     }
     if (C.o.thread === 'X' && !idle(C.force)) { const no = g.bolts.find((b) => threadsIn(b)); if (no) R.open('boltShear', 'bolts', 'J3-1', 'threads-in', { mm: { l: no.bolt.length, s: bodyLeast(boltRow(no.d, no.grade), no.bolt.length), p: lastPlane(no) } }); }
     if (g.shared) R.open('boltBearing', 'support', 'J3.11', 'bolts-shared');

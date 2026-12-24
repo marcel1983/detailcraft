@@ -114,6 +114,11 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
   - Ranuras más largas que las de la tabla de AISC o en las dos piezas, y las medidas de agujeros de EN 1090.
   - Placas embebidas con barras corrugadas, con dos vigas, o para vigas inclinadas o esviadas.
   - Revisar lo que hoy sale como «no revisado»: pernos que atraviesan un tubo, placas de extremo en ángulo, la flexión de la placa alrededor de ranuras, el alma, los tubos y canales empalmados con penetración completa, la cartela entre dos arriostres, la placa base bajo una cartela, los anclajes adhesivos, la placa base con momento en las dos direcciones y las muescas cerca de una conexión.
+- **Largo de los pernos: lo que queda.**
+  - Tablas propias para pernos 8.8, 10.9 y demás de ISO 4014, ISO 4017 y EN 14399, y para F3148; hoy llevan agarre más holgura y el programa lo dice.
+  - Que un proveedor confirme los largos que vende: más allá de 6 pulg puede haber solo cada 1/2 pulg, y los métricos y A307 están calculados con las medidas de la norma, no leídos de una tabla.
+  - Que un ingeniero valide el aviso de rosca en el plano de corte.
+  - Largo por norma en los pernos puestos uno por uno, cuando el modelo sepa qué aprietan.
 - **Modelado: lo que queda.** Muescas en miembros rolados y ángulos dobles; dobleces en una placa con contorno propio o en dos direcciones; archivos NC de un tubo rolado con cortes y de perfiles C y Z con muescas; alargar una placa con contorno propio; pasar una conexión a otra pieza al recortar.
 - **Planos y archivos:** DWG con el modelo a escala real y las láminas como presentaciones; reportes con formato propio; los archivos NC que todavía se rechazan.
 - **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.

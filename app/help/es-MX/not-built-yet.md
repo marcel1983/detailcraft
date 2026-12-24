@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 080a8573
+from: e254d717
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -104,6 +104,7 @@ DetailCraft construye estas conexiones:
 | Lugares de piezas soldadas marcados en tubos redondos y secciones formadas en frío en los archivos NC | Se escriben la marca de pieza (SI) y las placas soldadas a un perfil I (KO), y toda pieza soldada en toda cara plana cuando usted [lo elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes) |
 | Perforaciones para pernos, pernos, pernos de cortante, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |
 | Traer conexiones, cimentaciones, perforaciones rectangulares, placas dobladas y perforaciones en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, columnas, miembros, placas, ejes, niveles, perforaciones redondas y alargadas, recortes, pernos y varillas de refuerzo, y su informe enumera lo que dejó fuera |
+| Largos de pernos según la tabla de la norma para 8.8, 10.9 y otros pernos métricos de ISO y EN | Llevan el agarre y la holgura que usted dé; escriba un largo donde lo conozca ([Largo de los pernos](topic:bolt-lengths)) |
 | Pesos de pernos métricos, anclas y grados que no sean A325 y A490; tuercas y rondanas en pernos colocados sueltos | La lista de pernos los cuenta y dice cuántos no tienen peso ([Marcas y lista de materiales](topic:marks-and-bom)) |
 | Pernos de cortante de un archivo IFC de otro programa como pernos de su viga | Entran como pernos sueltos, cada uno en su lugar. Los de un archivo IFC escrito por DetailCraft vuelven a su viga |
 | Diseños personalizados de informes | Los archivos CSV y un libro de Excel con todas las listas, que se abren en cualquier hoja de cálculo ([Abrir, guardar y exportar archivos](topic:files#exports)) |

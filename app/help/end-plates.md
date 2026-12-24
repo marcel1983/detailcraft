@@ -54,7 +54,8 @@ Click the end plate (or one of its bolts) to select the connection. Under {{ui:P
 | Gauge | 100 | Horizontal spacing between the two bolts of a row |
 | Space between the two halves of the rows | 0 | 0 spaces the rows evenly. Typed, an even number of rows goes in two halves, for example round the two flanges of a moment end plate |
 | Bolt length | 0 | A length to use as typed, for example 89; 0 works it out |
-| Bolt length allowance | 30 | Added to the grip for the nut, washer and thread; see below |
+| Bolt length | By the bolt's standard | From the table of its standard, or grip and allowance as older connections have it ([Bolt lengths](topic:bolt-lengths)) |
+| Bolt length allowance | 30 | Added to the grip for the nut, washer and thread, where grip and allowance is chosen or the bolt has no table |
 | Fillet weld size | 8 | All around the beam end |
 | Plate material | A36 | Text |
 
@@ -70,7 +71,7 @@ Below the settings you see what the connection makes:
 
 - The beam is cut back by half the column depth (on a web: half the web thickness) plus the plate thickness, so the plate sits on the face.
 - The plate height is the beam depth plus the two extensions.
-- Bolt length = grip (plate thickness + column flange or web thickness) + allowance, rounded up to the next 5 mm.
+- Bolt length = grip (plate thickness + column flange or web thickness) + the washers + what the nut and the thread need, up to the next length sold ([Bolt lengths](topic:bolt-lengths)).
 - The weld length shown is the perimeter of the beam section.
 
 ### Warnings

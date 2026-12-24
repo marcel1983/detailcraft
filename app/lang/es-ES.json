@@ -16494,9 +16494,9 @@
   "bolt.note.typed": "Longitud de los tornillos: como se escribió.",
   "bolt.note.old": "Longitud de los tornillos: agarre más holgura, hasta 5 mm, como se hizo esta unión. Longitudes según la norma: Conectar, Longitudes de tornillos según la norma.",
   "bolt.note.none": "Tornillos {grade} de {d} mm: el programa no tiene una tabla de sus medidas. Su longitud es el agarre más la holgura, hasta 5 mm; su tuerca y su rosca no se comprueban con una norma.",
-  "bolt.menu": "Longitud de los tornillos según la norma…",
+  "bolt.menu": "Longitudes de tornillos según la norma…",
   "bolt.menu.title": "Da a los tornillos de las uniones ya hechas la longitud de su propia norma; antes se ve cada cambio",
-  "input.cmd.connect.boltlengths": "Longitud de los tornillos según la norma",
+  "input.cmd.connect.boltlengths": "Longitudes de tornillos según la norma",
   "bolt.dlg.what": "Las uniones, escaleras y formularios de antes conservan la longitud que tenían sus tornillos. Aquí toman la de su norma: el espesor apretado, las arandelas que hay de verdad y la tuerca, hasta la siguiente longitud que se vende.",
   "bolt.dlg.count": "Tornillos que cambian: {n}",
   "bolt.dlg.same": "Ningún tornillo cambia de longitud ahora. De aquí en adelante siguen la regla.",
@@ -16514,6 +16514,6 @@
   "bolt.dlg.apply": "Cambiar las longitudes",
   "bolt.dlg.done": "Tornillos con longitud nueva: {n}. Con deshacer se revierte.",
   "bolt.older": "Las longitudes de tornillo según la norma se escribieron como longitudes fijas; {n} tornillos tienen otra longitud en la copia.",
-  "bolt.warn.rod": "Los pernos de anclaje sobresalen {p} de la placa y su tuerca mide {nut} de alto: no entra completa. Dales más saliente.",
-  "aisc.why.threads-in": "La comprobación supone la rosca fuera del plano de corte, pero en un tornillo de {l} la caña lisa puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elige rosca en el plano de corte, o un tornillo más largo."
+  "bolt.warn.rod": "Los pernos de anclaje sobresalen {p} de la placa y su tuerca mide {nut} de alto: no entra completa. Dé más saliente a los pernos.",
+  "aisc.why.threads-in": "La comprobación supone la rosca fuera del plano de corte, pero en un tornillo de {l} el vástago liso puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elija rosca en el plano de corte, o un tornillo más largo."
 }

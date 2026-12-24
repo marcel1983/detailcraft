@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 3624c795
+from: db459adc
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -53,7 +53,8 @@ Haga clic en la placa de extremo (o en uno de sus pernos) para seleccionar la co
 | Gramil | 100 | Separación horizontal entre los dos pernos de una fila |
 | Espacio entre las dos mitades de las filas | 0 | 0 reparte las filas por igual. Si se escribe, un número par de filas se va en dos mitades, por ejemplo alrededor de los dos patines de una placa de extremo a momento |
 | Longitud del perno | 0 | Una longitud que se usa tal como se escribe, por ejemplo 89; 0 la calcula |
-| Holgura de longitud del perno | 30 | Se suma al agarre para la tuerca, la arandela y la rosca; vea abajo |
+| Largo de los pernos | Según la norma del perno | Según la tabla de su norma, o agarre más holgura como en las conexiones anteriores ([Largo de los pernos](topic:bolt-lengths)) |
+| Holgura de longitud del perno | 30 | Se suma al agarre para la tuerca, la rondana y la rosca, cuando se elige agarre más holgura o el perno no tiene tabla |
 | Tamaño de soldadura de filete | 8 | En todo el perímetro del extremo de la viga |
 | Material de la placa | A36 | Texto |
 
@@ -69,7 +70,7 @@ Debajo de la configuración ve lo que genera la conexión:
 
 - La viga se recorta la mitad de la profundidad de la columna (en un alma: la mitad del espesor del alma) más el espesor de la placa, para que la placa quede sobre la cara.
 - La altura de la placa es la altura de la viga más las dos extensiones.
-- Longitud del perno = agarre (espesor de la placa + espesor del ala o alma de la columna) + holgura, redondeado al siguiente múltiplo de 5 mm.
+- Longitud del perno = agarre (espesor de la placa + espesor del ala o alma de la columna) + las rondanas + lo que piden la tuerca y la rosca, hasta el siguiente largo que se vende ([Largo de los pernos](topic:bolt-lengths)).
 - La longitud de soldadura mostrada es el perímetro de la sección de la viga.
 
 ### Advertencias

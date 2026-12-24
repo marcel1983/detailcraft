@@ -2,7 +2,7 @@
 title: Placas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a una columna o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, viga principal, viga secundaria, relleno, placa prolongada, rigidizador, recorte, placa de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviaje, oblicua, con pendiente, inclinada, viga en ángulo, atornillada, conectar
-from: 0f911243
+from: 5ca33ef6
 ---
 
 Una placa de cortante (placa simple, placa de aleta) es una placa soldada a la columna en taller; en obra, el alma de la viga se atornilla a ella con una hilera vertical de pernos. DetailCraft coloca la placa, recorta la viga para que quede libre de la columna, perfora los agujeros en la placa y en el alma de la viga, agrega los pernos y la soldadura, y advierte sobre las distancias a los bordes y el ajuste.
@@ -37,7 +37,7 @@ Seleccione una placa (haga clic en ella o en un perno) para ver y cambiar su con
 | Placa sobre el alma de la viga | Un lado | O el otro lado |
 | Placa elevada sobre sus pernos | 0 | Cuando los pernos no están en el centro de la placa; por debajo de 0 la baja |
 | Longitud del perno | 0 | Una longitud que se usa tal como se escribe, por ejemplo 38; 0 la calcula |
-| Holgura de longitud del perno | 30 | Se suma al agarre (placa + alma de la viga), redondeada hacia arriba a 5 mm |
+| Holgura de longitud del perno | 30 | Se suma al agarre (placa + alma de la viga), solo donde {{ui:Largo de los pernos}} es {{ui:Agarre más holgura}} o el perno no tiene tabla ([Largo de los pernos](topic:bolt-lengths)) |
 | Tamaño de la soldadura de filete | 6 | De ambos lados de la placa a la columna |
 
 ## En una viga principal

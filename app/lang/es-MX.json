@@ -16487,10 +16487,10 @@
   "bolt.note.typed": "Largo de los pernos: como se escribió.",
   "bolt.note.old": "Largo de los pernos: agarre más holgura, hasta 5 mm, como se hizo esta conexión. Largos según la norma: Conectar, Largos de pernos según la norma.",
   "bolt.note.none": "Pernos {grade} de {d} mm: el programa no tiene una tabla de sus medidas. Su largo es el agarre más la holgura, hasta 5 mm; su tuerca y su rosca no se revisan contra una norma.",
-  "bolt.menu": "Largo de los pernos según la norma…",
+  "bolt.menu": "Largos de pernos según la norma…",
   "bolt.menu.title": "Da a los pernos de las conexiones ya hechas el largo de su propia norma; antes se ve cada cambio",
-  "input.cmd.connect.boltlengths": "Largo de los pernos según la norma",
-  "bolt.dlg.what": "Las conexiones, escaleras y formularios de antes conservan el largo que tenían sus pernos. Aquí toman el de su norma: el agarre, las arandelas que hay de verdad y la tuerca, hasta el siguiente largo que se vende.",
+  "input.cmd.connect.boltlengths": "Largos de pernos según la norma",
+  "bolt.dlg.what": "Las conexiones, escaleras y formularios de antes conservan el largo que tenían sus pernos. Aquí toman el de su norma: el agarre, las rondanas que hay de verdad y la tuerca, hasta el siguiente largo que se vende.",
   "bolt.dlg.count": "Pernos que cambian: {n}",
   "bolt.dlg.same": "Ningún perno cambia de largo ahora. De aquí en adelante siguen la regla.",
   "bolt.dlg.nothing": "No hay nada que cambiar: todas las conexiones siguen ya la regla, o sus pernos no tienen norma aquí.",
@@ -16507,6 +16507,6 @@
   "bolt.dlg.apply": "Cambiar los largos",
   "bolt.dlg.done": "Pernos con largo nuevo: {n}. Con deshacer se revierte.",
   "bolt.older": "Los largos de perno según la norma se escribieron como largos fijos; {n} pernos tienen otro largo en la copia.",
-  "bolt.warn.rod": "Las anclas sobresalen {p} de la placa y su tuerca mide {nut} de alto: no entra completa. Dales más proyección.",
-  "aisc.why.threads-in": "La revisión supone la rosca fuera del plano de corte, pero en un perno de {l} el vástago liso puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elige rosca en el plano de corte, o un perno más largo."
+  "bolt.warn.rod": "Las anclas sobresalen {p} de la placa y su tuerca mide {nut} de alto: no entra completa. Dé más proyección a las anclas.",
+  "aisc.why.threads-in": "La revisión supone la rosca fuera del plano de corte, pero en un perno de {l} el vástago liso puede terminar a {s} de la cabeza y el último plano de corte está a {p}. Elija rosca en el plano de corte, o un perno más largo."
 }

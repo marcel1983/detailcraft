@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 3624c795
+from: db459adc
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -53,7 +53,8 @@ Haga clic en la chapa de testa (o en uno de sus tornillos) para seleccionar la u
 | Gramil | 100 | Separación horizontal entre los dos tornillos de una fila |
 | Espacio entre las dos mitades de las filas | 0 | 0 reparte las filas por igual. Si se escribe, un número par de filas se va en dos mitades, por ejemplo alrededor de las dos alas de una chapa de testa a momento |
 | Longitud del tornillo | 0 | Una longitud que se usa tal como se escribe, por ejemplo 89; 0 la calcula |
-| Holgura de longitud del tornillo | 30 | Se suma al agarre para la tuerca, la arandela y la rosca; véase abajo |
+| Longitud de los tornillos | Según la norma del tornillo | Según la tabla de su norma, o agarre más holgura como en las uniones anteriores ([Longitud de los tornillos](topic:bolt-lengths)) |
+| Holgura de longitud del tornillo | 30 | Se suma al agarre para la tuerca, la arandela y la rosca, cuando se elige agarre más holgura o el tornillo no tiene tabla |
 | Tamaño del cordón de filete | 8 | En todo el contorno del extremo de la viga |
 | Material de la placa | A36 | Texto |
 
@@ -69,7 +70,7 @@ Bajo los ajustes ve lo que hace la unión:
 
 - La viga se corta hacia atrás la mitad del canto del pilar (en un alma: la mitad del espesor del alma) más el espesor de la placa, de modo que la placa se apoye en la cara.
 - La altura de la placa es el canto de la viga más las dos prolongaciones.
-- Longitud del tornillo = agarre (espesor de placa + espesor del ala o alma del pilar) + holgura, redondeada al múltiplo de 5 mm superior.
+- Longitud del tornillo = agarre (espesor de placa + espesor del ala o alma del pilar) + las arandelas + lo que piden la tuerca y la rosca, hasta la siguiente longitud que se vende ([Longitud de los tornillos](topic:bolt-lengths)).
 - La longitud de soldadura mostrada es el perímetro de la sección de la viga.
 
 ### Avisos
