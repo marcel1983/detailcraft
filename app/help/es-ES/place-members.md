@@ -2,7 +2,7 @@
 title: Colocar pilares, vigas y diagonales
 summary: Elija un perfil, un material y una posición, y después haga clic en las intersecciones de la rejilla o escriba sus coordenadas para colocar piezas de acero.
 keywords: pilar, viga, diagonal, pieza, colocar, perfil, material, giro, posición, desplazamiento, insertar, añadir por rejilla
-from: 56aee3ae
+from: 8185b56d
 ---
 
 Las piezas se colocan con clics: un pilar en un punto, una viga o una diagonal entre dos. Los puntos son intersecciones de rejilla, o extremos, puntos medios y otros sitios del acero, o puntos escritos: consulte [Dibujar fuera de la rejilla y en un plano de trabajo](topic:work-planes). Configure antes las [rejillas y niveles](topic:grids-and-levels).
@@ -85,7 +85,7 @@ Para mover una pieza seleccionada también puede arrastrarla, o pulsar {{key:M}}
 
 El elemento se dibuja en arco en 3D, en plantas y en alzados. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los taladros y cortes medidos igual, y una nota da el radio y el eje al que se curva, qué lado del dibujo queda por fuera de la curva, y la cuerda y la flecha para comprobarlo. La lista de corte, el peso, la superficie de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el curvado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad de la longitud del elemento.
 
-La comprobación de colisiones, la de constructibilidad, el análisis y los archivos IFC y USD siguen viendo recto, sobre la línea entre sus extremos, el elemento hecho con esta casilla. Sus taladros y cortes se colocan sobre esa línea, y las uniones en sus extremos quedan a escuadra con ella: compruébelas a mano. La sección siguiente ofrece otra manera.
+El [análisis](topic:rolled-member-check) sigue el arco. La comprobación de colisiones, la de constructibilidad y los archivos IFC y USD siguen viendo recto, sobre la línea entre sus extremos, el elemento hecho con esta casilla. Sus taladros y cortes se colocan sobre esa línea, y las uniones en sus extremos quedan a escuadra con ella: compruébelas a mano. La sección siguiente ofrece otra manera.
 
 ## Curvar un elemento en varios tramos, en hélice, o con extremos que siguen la curva
 
@@ -103,7 +103,7 @@ Con {{ui:Varios tramos}}, una {{ui:Hélice}}, o un arco con {{ui:Los extremos, a
 - Sus extremos se cortan a escuadra con la pieza, o con la línea entre los extremos, según elija en {{ui:Extremos a escuadra con}}. En ese caso la barra es más larga y se recorta después de curvarla.
 - Las uniones, empalmes y placas base toman la dirección que la pieza tiene de verdad donde están. Las chapas y los angulares son planos: cuando la pieza se aparta de ellos más de 2 mm dentro de la unión, la lista de problemas lo dice y cuánto. Dele ahí un tramo recto, o que el taller la ajuste.
 - Se puede recortar, extender, dividir y unir a lo largo de su propia línea ([Recortar, dividir y unir elementos](topic:select-and-change#trim-split-and-join-members)).
-- La comprobación de colisiones lo ve donde está de verdad. El análisis y los archivos IFC y USD siguen viéndolo recto, sobre la línea entre sus extremos.
+- La comprobación de colisiones lo ve donde está de verdad. El [análisis](topic:rolled-member-check) también. Los archivos IFC y USD siguen viéndolo recto, sobre la línea entre sus extremos.
 
 Los angulares dobles, las chapas y las vigas con contraflecha o conectores de perno no se curvan así. Una curva que chocaría consigo misma, o cuyo lado interior no tendría longitud, se rechaza, y el mensaje dice qué cambiar.
 

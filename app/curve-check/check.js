@@ -85,8 +85,8 @@ export function checkCurved(q) {
       if (K.why) archWhy = K.why === 'rise' ? 'arch-rise' : 'arch-snap';
       else { const c = X.curveOf(S, g.axis, g.R), Pe = PI * PI * S.E * c.ki * S[i].I / (K.K * geo.Ld) ** 2; arch = { i, Pe, Pn: X.compressionE(S, Pe / S.A, [['K_i', K.K, ''], ['L_d', geo.Ld, 'mm'], ['r_i', S[i].r, 'mm'], ['H/L_s', geo.rise, ''], ...(c.ki < 1 ? [['k_i', c.ki, '']] : [])]) }; assume.add('arch'); }
     }
-    if (archWhy) R.open('archIn', 'member', 'DG33 6.4.1', archWhy);
-    if (spanWhy) R.open('archOut', 'member', 'DG33 6.4.2', spanWhy); else for (const sp of spans) if (sp.why && cases.some((c) => c.st.some((p) => p.N < 0 && p.s >= sp.a - 1e-6 && p.s <= sp.b + 1e-6))) R.open('archOut', 'span', 'DG33 6.4.2', sp.why, place(sp));
+    if (archWhy) R.open('archIn', 'member', 'DG33 6.3.1', archWhy);
+    if (spanWhy) R.open('archOut', 'member', 'DG33 6.3.2', spanWhy); else for (const sp of spans) if (sp.why && cases.some((c) => c.st.some((p) => p.N < 0 && p.s >= sp.a - 1e-6 && p.s <= sp.b + 1e-6))) R.open('archOut', 'span', 'DG33 6.3.2', sp.why, place(sp));
   }
 
   // ---- bending: which strengths need the places it is held ----

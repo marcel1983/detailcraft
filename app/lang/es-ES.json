@@ -7131,7 +7131,7 @@
   "curve.chk.loads.half": "Un arco suele estar peor con carga en una sola mitad. Haga un caso de carga para cada mitad, y viento donde corresponda.",
   "curve.chk.loads.twist": "Una carga que actúa al lado del elemento lo torsiona (peldaños a un lado de una zanca, el borde de una losa). Dibuje el brazo del que cuelga y cargue el brazo: una carga puesta en el propio elemento no lo torsiona por su distancia.",
   "curve.chk.loads.supports": "Un arco empuja hacia fuera. Diga abajo en qué se apoyan sus pies. Un pie que cede lo cambia todo: aquí se toman inmóviles.",
-  "curve.chk.loads.combos": "Haga las combinaciones: las LRFD en Comprobaciones de diseño o en Cargas, las ASD en Cargas. La comprobación lee solo las de su método.",
+  "curve.chk.loads.combos": "Haga las combinaciones: las LRFD en Comprobaciones de cálculo, las LRFD o ASD con Crear combinaciones ASCE 7. La comprobación lee solo las de su método.",
   "curve.chk.full": "Los esfuerzos tienen los efectos del Capítulo C de AISC 360-22 (segundo orden, rigidez reducida, desplome)",
   "curve.chk.full.short": "Efectos del Capítulo C de AISC 360-22 en los esfuerzos",
   "curve.chk.yes": "Sí, según el usuario",

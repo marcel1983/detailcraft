@@ -4,7 +4,7 @@
  * "In the plane" is the plane of the bend; "out of it" is across that plane. S = section.js sectionOf, o = the axis a member bends about when it moves out of the plane ('x' or 'y').
  *
  *   archOf(R, angle)                    → { H, Ls, Ld, rise } of an arc between its two feet; rise = H / Ls
- *   inPlane(arch, feet, r)              → { K } the length factor of a whole arch, 'pinned' | 'fixed'; or { why: 'rise' | 'snap' } when the guide's values do not hold      6.4.1
+ *   inPlane(arch, feet, r)              → { K } the length factor of a whole arch, 'pinned' | 'fixed'; or { why: 'rise' | 'snap' } when the guide's values do not hold      6.3.1
  *   outFactor(S, o, Ldb, th)            → { Co, Ko }                                                    between places that hold it out of the plane and against twist      6-6, 6-7
  *   ltbIn(S, Ldb, R, closing)           → Cb of an I bent in the plane of its web by a moment that closes (inner flange pressed) or opens the bend                         6-12a, 6-13
  *   ltbOut(th)                          → Cb of a beam curved in plan                                                                                                     7-24

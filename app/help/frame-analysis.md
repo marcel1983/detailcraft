@@ -45,6 +45,7 @@ The analysis starts with three: **Dead** (the members' own weight, from their dr
 
 - Beams, columns and braces, each on its work line (the line you drew), with the section's real properties worked out from its outline. Plates, stairs, footings and bolts are not part of the frame.
 - A member is split where another member's end lands on it, so a beam framing into a column at mid-height joins the column there.
+- A rolled member is analyzed **along its true curve**, with its loads and weight on its true length. See [Check rolled members](topic:rolled-member-check).
 - **Column bases**: fixed (the start) or pinned (held in place and against twisting, free to turn). A base plate always makes a support. A column that stands on a beam gets no support of its own, unless it has a base plate; the results say so.
 - **What is left out is said first**, above the results and in the report: a load or a support of your own whose point or member is gone, a load past the end of its member, and an end that touches nothing (it is analyzed as a cantilever).
 - **Beam ends**: an end plate is rigid, a shear tab is pinned. {{ui:Beam ends with no connection}} sets the rest. **Braces** are pinned at both ends.

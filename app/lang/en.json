@@ -7229,7 +7229,7 @@
   "curve.chk.loads.half": "An arch is often worst with load on one half only. Make a load case for each half, and wind where it applies.",
   "curve.chk.loads.twist": "A load that acts beside the member twists it (treads on one side of a stringer, a slab edge). Draw the arm it hangs on and load the arm: a load put on the member itself does not twist it by its distance.",
   "curve.chk.loads.supports": "An arch pushes outward. Say below what its feet stand on. A foot that gives way changes everything: this holds them still.",
-  "curve.chk.loads.combos": "Make the combinations: LRFD ones in Design checks or Loads, ASD ones in Loads. The check reads only those of its method.",
+  "curve.chk.loads.combos": "Make the combinations: LRFD ones in Design checks, LRFD or ASD ones with Make ASCE 7 combinations. The check reads only those of its method.",
   "curve.chk.full": "The forces have the effects of AISC 360-22 Chapter C (second order, reduced stiffness, out of plumb)",
   "curve.chk.full.short": "Effects of AISC 360-22 Chapter C in the forces",
   "curve.chk.yes": "Yes, as the user says",
