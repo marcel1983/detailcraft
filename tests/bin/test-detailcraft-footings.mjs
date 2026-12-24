@@ -31,6 +31,9 @@ const of = (f, key) => R.footingBars(f).filter((g) => g.key === key), texts = (f
   near(cross[0].length, 387.3 - 63.5 + 1.25 * Math.PI * 31.75 + 152.4, 0.5, 'a crosstie'); same(cross.map((g) => g.count), [zs.length, zs.length], 'one each way at each tie');
   for (const g of cross) for (const q of g.sets) { const line = B.tessellate(q.pts, g.rc, 24), straight = B.segments(q.pts, g.rc).filter((x) => x.k === 'L').flatMap((x) => [x.a, x.b, x.a.map((v, i) => (v + x.b[i]) / 2)]), k = g.key === 'pw' ? 1 : 0; near(Math.max(...line.map((v) => v[k])) - Math.min(...line.map((v) => v[k])), 387.3, 0.2, 'as wide as the ties'); const bar = g.key === 'pw' ? [0, 177.775] : [177.775, 0]; ok(straight.every((v) => Math.hypot(v[0] - bar[0], v[1] - bar[1]) > (19.05 + 12.7) / 2 - 0.1), 'round the bar it holds, not through it'); }
   ok(cross[0].sets[0].pts[2][1] * cross[0].sets[1].pts[2][1] < 0, 'turned end for end from one to the next');
+  { // the bars nearest the corners: the tails of their crossties turn toward the middle, clear of the cover
+    const p = PED({ w: 760, d: 430, h: 1250, long: { bar: '#6', nw: 6, nd: 6, join: 'one', lap: 0 } }), g = foot({ starters: { on: false }, peds: [p] }); ok([...of(g, 'pw'), ...of(g, 'pd')].every((q) => q.sets.every((z) => R.barPolyline(q, z).every((v) => Math.abs(v[0]) <= 330.1 && Math.abs(v[1]) <= 165.1))), 'no crosstie in the cover');
+  }
   near(R.footingVolume(f), 2 * 2 * 0.6 + 0.5 * 0.5 * 0.6, 1e-9, 'its volume'); ok(/0\.91 % .*10\.6\.1\.1/.test(texts(f)), 'eight #6 are too little steel: ' + texts(f));
 }
 { // starters and a lap: #6 of 420 MPa in 28 MPa: ld = 420 / (2.1 √28) · 19.05 = 720 (Table 25.4.2.3), class B 1.3 times: 936 → 950
