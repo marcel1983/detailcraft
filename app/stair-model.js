@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: Apache-2.0 *   mainKey(st)             → the part a stair is known by in lists and marks: its first stringer
+ *   riseOf(st)              → from its foot to its top
+ */
+/**
+ * stair-model.js: what model.js does for a stair with turns, landings and storeys (gen: 2, steelstair/stair-rec.js) beside keeping it. No DOM.
+ *
+ *   stairPatch(x, patch)    → the whole record a change makes: the groups (tread, land, hold, fin) are changed field by field, the lists are taken whole; opening: null or lands: null takes it away
+ *   stairRods(state, st)      the round bars its hangers are made of, put into the model's own sections (rod-section.js) when they are not there
+ *   dropPicked(state, gone)   the members its landings are held by, taken off the stairs where gone(id); true when there was one
+ *   mapPicked(st, map)      → the stair with those members under their new ids (a pasted stair); one that did not come along is left out
+ */
+import { rodSection } from './rod-section.js';
+
+const GROUPS = ['fin', 'tread', 'land', 'hold'];
+export function stairPatch(x, patch) {
+  const out = x.gen === 2 ? { ...x, ...patch } : { ...patch, gen: 2 };
+  if (x.gen === 2) for (const k of GROUPS) if (patch[k]) out[k] = { ...x[k], ...patch[k] };
+  for (const k of ['opening', 'lands']) if (out[k] === null) delete out[k];
+  return out;
+}
+export function stairRods(state, st) {
+  if (st.gen !== 2) return;
+  for (const h of [st.hold, ...Object.values(st.lands || {}).map((q) => ({ ...st.hold, ...q }))]) {
+    const p = h.kind === 'hangers' ? rodSection(h.hanger) : null;
+    if (p && !state.profiles.some((q) => q.name.toUpperCase() === p.name.toUpperCase())) state.profiles.push(p);
+  }
+}
+const eachHold = (st, fn) => ({ ...st, hold: fn(st.hold), ...(st.lands ? { lands: Object.fromEntries(Object.entries(st.lands).map(([k, h]) => [k, fn(h)])) } : {}) });
+export function dropPicked(state, gone) {
+  let n = 0;
+  for (const [i, st] of (state.stairs || []).entries()) if (st.gen === 2 && [st.hold, ...Object.values(st.lands || {})].some((h) => h.on?.some(gone))) { n++; state.stairs[i] = eachHold(st, (h) => (h.on ? { ...h, on: h.on.filter((id) => !gone(id)) } : h)); }
+  return n > 0;
+}
+export const mapPicked = (st, map) => (st.gen === 2 ? eachHold(st, (h) => (h.on ? { ...h, on: h.on.map(map).filter(Boolean) } : h)) : st);
+export const mainKey = (st) => (st?.gen === 2 ? st.sides === 1 ? 'f1stringerC' : 'f1stringerL' : st?.gen ? 'f1stringerL' : 'stringerL');
+export const riseOf = (st) => (st.gen === 2 ? st.storeys.reduce((a, q) => a + q.rise, 0) : st.rise);
