@@ -23,6 +23,8 @@ const sub = (a, b) => a.map((v, i) => v - b[i]), dist = (a, b) => Math.hypot(...
 
 /** The weight of a part, N. */
 export function weightOf(part, profileOf) { const p = profileOf(part.profileName); return p ? (p.mass || (p.area || 0) * 7.85e-3) * part.length / 1000 * G_ACC : 0; }
+/** What the railings made weigh, N per mm of them; 0 without one. */
+export function railWeight(G, profileOf) { const L = (G.railing?.runs || []).reduce((a, r) => a + (r.strip?.len || 0), 0); return L ? G.parts.filter((p) => String(p.group).startsWith('rail-')).reduce((a, p) => a + weightOf(p, profileOf), 0) / L : 0; }
 /** What a tread is held by: 'weld', 'angle', 'bolt', 'stub', or 'grating' (which joins nothing). */
 export function treadHeld(G, key) {
   const p = G.parts.find((q) => q.key === key); if (!p || p.bought) return 'grating';
@@ -148,7 +150,7 @@ export function stairFrame(rec, G, { profileOf, set }) {
   // ---- loads ----
   const uD = new Map(), add = (m, w) => uD.set(m, (uD.get(m) || 0) + w), put = (k, m, dir, w, a, b) => { if (Math.abs(w) > 1e-12) cases[k].push({ type: 'udl', member: m.id, dir, w, ...(a === undefined ? {} : { a, b }) }); };
   const sum = (test) => G.parts.filter(test).reduce((a, p) => a + weightOf(p, profileOf), 0), finW = (t) => t * set.finDens * G_ACC * 1e-9;   // N/mm2 of a finish t thick
-  const gd = set.guardD, W = rec.width, said = { flights: [], landings: [] }, fillOf = (id) => G.fill.filter((q) => q.of === id).reduce((a, q) => a + q.m3 * q.kgm3 * G_ACC, 0);
+  const gd = Math.max(set.guardD, railWeight(G, profileOf)), W = rec.width, said = { flights: [], landings: [], guard: gd }, fillOf = (id) => G.fill.filter((q) => q.of === id).reduce((a, q) => a + q.m3 * q.kgm3 * G_ACC, 0);
   for (const f of G.flights) {
     const E = (f.risers - 1) * G.going, run = E + f.lo + f.hi || G.going, mine = lines.filter((l) => l.flight === f && l.ms), n = Z.two ? 2 : 1;
     const steel = sum((p) => p.group === f.group && !pieceOf.has(p.key)), dead = (steel + fillOf(f.id)) / run + (finW(rec.fin.tread) + set.add / 1000) * W, live = set.q / 1000 * W;   // N per mm of plan, the whole width

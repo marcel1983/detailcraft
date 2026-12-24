@@ -5,6 +5,7 @@
  *   velocity({ v, exp, kzt }, zm)      → { kz, q (kPa) }            26.10-1, Table 26.10-1's formula and 26.11-1; zm: m over the ground, not under 4.6
  *   windOf(wind, zm, solid)            → { kz, q, cf, p (kPa on the solid area) }     open frame in one plane: Kd 0.85, G 0.85, Cf of flat-sided members by Fig. 29.4-2, not under 0.77 kPa (29.7)
  *   seismicOf(seis)                    → { hf, fp (share of the weight), raw, most, least, ev }       13.3-1 to 13.3-3, 13.3-6 as given, 12.4-4a
+ *   slipOf(rec, set)                   → the slide each way of the joint left free, mm
  *   driftOf(seis)                      → { dpi, slot, free }                 13.3-8 and 13.5.10: what a sliding joint must allow, kept in (a) and without a stop (b)
  *   combosOf(method, { wind, seis, sds })   → [{ id, ref, f: { D, L, N, W, E }, name }]       2.3.1, 2.3.6, 2.6.1 / 2.4.1, 2.4.5, 2.6.2. No snow, rain or roof load: a stair indoors, or said by the engineer
  * N the notional load of 1.4 (0.01 of the weight), E the level earthquake force. The variants (which way, which part is loaded) are made in solve.js.
@@ -25,6 +26,8 @@ export function seismicOf(s) {
   const raw = 0.4 * s.sds * s.ip * hf / rmu * s.car / s.rpo, most = 1.6 * s.sds * s.ip, least = 0.3 * s.sds * s.ip;
   return { hf, rmu, raw, most, least, fp: Math.min(most, Math.max(least, raw)), eq: raw > most ? '13.3-2' : raw < least ? '13.3-3' : '13.3-1', ev: 0.2 * s.sds };
 }
+/** What the joint made lets it slide each way (`rec.joints`), or what the person said. */
+export const slipOf = (rec, set) => (rec.joints && rec.joints.free !== 'none' ? rec.joints.drift : set.seis?.slip || 0);
 export function driftOf(s) { const dpi = s.dp * s.ie; return { dpi, slot: Math.max(dpi, 13), free: Math.max(1.5 * dpi, 25) }; }
 
 export function combosOf(method, { wind, seis }) {

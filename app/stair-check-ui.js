@@ -11,7 +11,7 @@ import { el } from './ui-util.js';
 import { numBox, commitBoxes } from './num-box.js';
 import { localDay } from './numtext.js';
 import { CATALOG, isLegacyName } from './profiles.js';
-import { sayProblem } from './stair.js';
+import { sayProblem, steelOf } from './stair.js';
 import { build2 } from './steelstair/stair-make.js';
 import { checkDefaults, cleanCheck, CHECK_FIELDS, USES, WIND_DEFAULTS, SEIS_DEFAULTS, ANCHORS, EXPOSURES } from './steelstair/stair-check-rec.js';
 import { checkStair } from './stair-check/check.js';
@@ -37,7 +37,7 @@ export function mountStairCheck({ ST, print, field, numIn, selectIn, root, resto
   const svg = (tag, a = {}) => { const q = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(a)) q.setAttribute(k, String(v)); return q; };
   const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, tr(key)), li = (cls, text) => el('li', { className: cls }, text);
   const names = (w) => { const f = CATALOG.get(String(w).toUpperCase())?.family, own = ST.model.state.profiles.some((p) => p.name === w); return own || !f ? [] : [...CATALOG.values()].filter((p) => p.family === f && !isLegacyName(p.name)).map((p) => p.name); };
-  const build = (r) => build2(r, { profileOf }), said = new Map(), sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v),
+  const build = (r) => build2(r, { profileOf, steel: steelOf(ST.built?.parts) }), said = new Map(), sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v),
     keyOf = ({ id: _i, phase: _p, x: _x, y: _y, z: _z, dir: _d, lv: _l, ...r }) => JSON.stringify(sorted(r));
   const stateText = (rec) => { const s = said.get(keyOf(rec)); return s ? tr('stair.chk.st.' + s.status) + (s.worst === null ? '' : ` (${ratioText(s.worst)})`) : null; };
 

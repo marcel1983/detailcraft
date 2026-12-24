@@ -43,14 +43,14 @@ export function loadRows(rec, res, t, set) {
   const c = res.set, k = (s) => t('stair.chk.f.' + s), rows = [[k('method'), t('aisc.f.method.' + c.method)], [k('use'), t('stair.chk.use.' + c.use)], [k('q'), q(c.q, 'kPa', set)], [k('P'), q(c.P, 'kN', set)], [k('qLand'), q(c.qLand, 'kPa', set)], [k('PLand'), q(c.PLand, 'kN', set)]];
   for (const f of res.frame.loads.flights) rows.push([t('stair.chk.dead.flight', { n: f.n }), q(f.dead, 'kPa', set)]);
   for (const l of res.frame.loads.landings) rows.push([t('stair.chk.dead.landing', { n: l.n }), q(l.dead, 'kPa', set)]);
-  rows.push([k('guardD'), q(c.guardD, 'kN/m', set)], [t('stair.chk.f.guard'), [q(c.guard.P, 'kN', set), q(c.guard.w, 'kN/m', set), q(c.guard.inf, 'kN', set)].join('; ')], [t('stair.chk.weight'), show(res.frame.weight.D, 'N', set) + ' ' + unitName('N', set)], [t('stair.chk.amp'), res.amp.toFixed(3)]);
+  rows.push([k('guardD'), q(res.frame.loads.guard, 'kN/m', set)], [t('stair.chk.f.guard'), [q(c.guard.P, 'kN', set), q(c.guard.w, 'kN/m', set), q(c.guard.inf, 'kN', set)].join('; ')], [t('stair.chk.weight'), show(res.frame.weight.D, 'N', set) + ' ' + unitName('N', set)], [t('stair.chk.amp'), res.amp.toFixed(3)]);
   if (res.wind) rows.push([t('stair.chk.wind.p'), t('stair.chk.wind.v', { v: q(c.wind.v, 'm/s', set), e: c.wind.exp, kz: res.wind.kz.toFixed(3), q: q(res.wind.q, 'kPa', set), cf: res.wind.cf, p: q(res.wind.p, 'kPa', set) })]);
   if (res.seis) rows.push([t('stair.chk.seis.p'), t('stair.chk.seis.v', { sds: c.seis.sds, f: res.seis.fp.toFixed(3), eq: res.seis.eq, ev: res.seis.ev.toFixed(3) })]);
   if (res.drift && res.drift.dpi > 0) rows.push([t('stair.chk.drift.p'), driftText(res, t, set)]);
   return rows;
 }
 const mm = (v, set) => show(v, 'mm', set) + ' ' + unitName('mm', set);
-export const driftText = (res, t, set) => { const d = res.drift, s = res.set.seis.slip; return t('stair.chk.drift.v', { d: mm(d.dpi, set), slot: mm(d.slot, set), free: mm(d.free, set) }) + ' ' + (s > 0 ? t(s + 1e-9 >= d.slot ? 'stair.chk.drift.ok' : 'stair.chk.drift.bad', { v: mm(s, set) }) : t('stair.chk.drift.none')); };
+export const driftText = (res, t, set) => { const d = res.drift, s = d.slip; return t('stair.chk.drift.v', { d: mm(d.dpi, set), slot: mm(d.slot, set), free: mm(d.free, set) }) + ' ' + (s > 0 ? t(s + 1e-9 >= d.slot ? 'stair.chk.drift.ok' : 'stair.chk.drift.bad', { v: mm(s, set) }) : t('stair.chk.drift.none')); };
 export const famTitle = (f, t) => t('stair.chk.fam.' + f.key);
 
 export function stairTables({ rec, res, t, set = 'si', date = '', name = '', forCsv = false }) {

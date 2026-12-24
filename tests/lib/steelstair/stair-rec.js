@@ -116,7 +116,7 @@ function read(rec) {
     const no = numIn('opening');
     out.opening = { a: no(op.a, -1e5, 1e5, 0, 'a'), c: no(op.c, -1e5, 1e5, 0, 'c'), l: no(op.l, 300, 1e5, 4000, 'l'), w: no(op.w, 300, 1e5, 2500, 'w'), slab: no(op.slab, 0, 2000, 150, 'slab'), edge: no(op.edge, 0, 500, 13, 'edge'), shaft: !!op.shaft };
   }
-  for (const m of MORE) if (rec[m.key] !== undefined) { const v = m.clean(rec[m.key], out); if (v !== undefined) out[m.key] = v; }
+  for (const m of MORE) if (m.clean && rec[m.key] !== undefined) { const v = m.clean(rec[m.key], out); if (v !== undefined) out[m.key] = v; }
   return out;
 }
 

@@ -3,6 +3,7 @@
  * stair-joint.js: the joints of a stair (the group `joints`, stair-joint-rec.js): ends of the flights (stair-joint-ends.js), and here what a landing stands on, hangs from or is braced
  * with: caps and anchors of posts, gussets of their braces, ends of hangers, wall plates of brackets; then the pieces too long to send (stair-ship.js). Host-free. Millimetres.
  *
+ *   shipJoints(rec, G, kit)     the `make` of its second line there, after the railing
  *   makeJoints(rec, G, kit)     the `make` of the line in stair-more.js. G.joints = [{ key, kind, flight | land, side, stringer | on, to, parts, p, face, dir, bolts, d, t, weld, L, H }]
  *     kind 'tab' | 'plate' | 'edge' | 'foot-angle' | 'foot-plate' | 'base' | 'cap' | 'gusset' | 'cross' | 'hanger' | 'hanger-top' | 'wall';   p: a point of it in the model, face: the way
  *     one looks at it from (outward), dir: from the piece that is held toward what holds it
@@ -17,6 +18,9 @@ import { shipStair } from './stair-ship.js';
 // i18n-ignore: part roles and weld notes: written into marks, cut list, NC, IFC and matched by name
 const ROLE = { cap: 'Post cap plate', gusset: 'Brace gusset', fill: 'Brace filler', low: 'Hanger washer plate', up: 'Hanger top plate', wall: 'Wall plate' };
 
+/** The pieces as they are sent, and the split of those too long: when everything else is on the stair. */
+export const shipJoints = (rec, G, kit) => shipStair(kit, jointKit(kit, G, rec.joints), G, rec.joints, G.Z);
+
 export function makeJoints(rec, G, kit) {
   const J = rec.joints, X = jointKit(kit, G, J), Z = G.Z; G.joints = []; G.hard = [];
   if (J.free !== 'none' && J.drift < 13) kit.say('drift-min', { v: r1(J.drift) });
@@ -24,7 +28,6 @@ export function makeJoints(rec, G, kit) {
   if (J.free === 'head') kit.say(J.end === 'tab' && J.head === 'steel' ? 'free-along' : 'free-head');
   for (const f of G.flights) flightEnds(kit, X, G, J, Z, f, G.steel);
   for (const l of G.landings) if (l.beams && l.corners) landing(l);
-  shipStair(kit, X, G, J, Z);
 
   function landing(l) {
     const [hx, hy] = kit.H(l.q), U = kit.vec([hx, hy, 0]), V = kit.vec([-hy, hx, 0]), P = (u, v, z) => kit.W(spot(l, u, v), z), uvOf = (p) => { const o = sub(p, P(0, 0, 0)); return [dot(o, U), dot(o, V)]; }, pb = kit.prof(rec.land.beam), H = l.hold, group = l.group;

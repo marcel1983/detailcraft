@@ -13,6 +13,7 @@ import { runsOfLegs, linesOf, sub, add, mul, dot, len, unit } from './rail-line.
 import { tools, frameOf } from './rail-tube.js';
 import { PANELS } from './rail-rec.js';
 import { filletOf } from './stair-kit.js';
+import { box as blockOf } from './rail-free.js';
 
 // i18n-ignore: part roles: written into marks, cut list, NC, IFC and matched by name
 const ROLE = { top: 'Top rail', mid: 'Middle rail', low: 'Bottom rail', post: 'Rail post', bar: 'Baluster', cap: 'Rail end cap', plate: 'Rail infill plate', mesh: 'Rail mesh panel', glass: 'Rail glass panel', cable: 'Rail cable', toe: 'Toe plate', hand: 'Handrail', arm: 'Handrail bracket', wallPlate: 'Handrail wall plate', base: 'Rail base plate', side: 'Rail side plate', sleeve: 'Rail post sleeve', splice: 'Rail splice sleeve' };
@@ -37,6 +38,7 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
     if (post.round && mid.d > post.d + 0.1) kit.say('rail-cope', { d: r2(mid.d), on: r2(post.d) });
     const wide = Math.min(...run.map((l) => l.wide || Infinity)), h = R.h || ru.guard || 1067, base = run[0].solid;
     const inset = R.inset >= 0 && (base || R.fix === 'top') ? R.inset : base ? (R.slab === 'base' ? R.base.b / 2 + 25 : 100) : R.fix === 'face' ? -post.w / 2 : R.fix === 'plate' ? -(post.w / 2 + R.plate.t) : (Number.isFinite(wide) ? wide / 2 : post.w / 2);
+    const footWeld = (on) => Math.max(filletOf(post.p, on), R.weld || 0);
     let turn = R.turn, kink = R.kink; const flat = run.some((l) => PANELS.includes(l.opt.infill) || l.opt.infill === 'cable');
     const headOf = (l) => unit(sub(l.b, l.a)), bends = run.slice(1).filter((l, i) => dot(headOf(l), headOf(run[i])) < 0.999), outer = run.slice(1).some((l, i) => dot(run[i].out, headOf(l)) < -0.02);
     if (!base && turn === 'post' && bends.length && (R.fix === 'plate' || (R.fix === 'face' && outer))) {   // outside the steel there is nothing at a corner to fix a post to
@@ -79,6 +81,11 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
       if (at.length > 1 && at[at.length - 1] - at[at.length - 2] < 40 && at.length > 2) at.splice(at.length - 2, 1);
       const stations = at.map((S, i) => { if ((i === 0 && first) || (i === at.length - 1 && st.end === 'post')) return S; const k = st.kinks.find((q) => Math.abs(S - q.S) < q.t + face + 10); if (!k) return S; const by = k.t + face + 10, up = S >= k.S ? k.S + by : k.S - by, other = S >= k.S ? k.S - by : k.S + by; return up > 0 && up < st.len - 1 ? up : other; });
       if (!base && R.fix === 'plate') stations.forEach((S, i) => { const ok = (x) => { const q = st.legAt(x); return x > 20 && x < st.len - 20 && st.clear(x, face + 10) && (!q.leg.holds || q.leg.holds(q.t, R.plate.w / 2, R.plate.h / 2)); }; for (let d = 0; d <= 400; d += 10) { const x = [S - d, S + d].find(ok); if (x !== undefined) { stations[i] = x; return; } } kit.say('rail-no-foot', { at: st.legAt(S).leg.key }, true); });
+      if (!base && o.free?.any) stations.forEach((S, i) => {   // clear of the stair's joints and of what holds its landings
+        const last = i === stations.length - 1, corner = last && st.end === 'post'; if (i === 0 && first) return;
+        if (!taken(st, S)) return; if (!corner) for (let d = 10; d <= 400; d += 10) { const x = [S + d, S - d].find((v) => v > 20 && v < st.len - 20 && (i === 0 || v - stations[i - 1] > 150) && (last || stations[i + 1] - v > 150) && st.clear(v, face + 10) && (R.fix !== 'plate' || !st.legAt(v).leg.holds || st.legAt(v).leg.holds(st.legAt(v).t, R.plate.w / 2, R.plate.h / 2)) && !taken(st, v)); if (x !== undefined) { stations[i] = x; return; } }
+        kit.say('rail-post-hit', { at: st.legAt(S).leg.key });
+      });
       // ---- where it is cut into shop pieces ----
       const cuts = []; { let from = 0; const cand = []; for (let i = 0; i + 1 < stations.length; i++) { const x = stations[i] + face + SPLICE; if (x < stations[i + 1] - face - 60 && st.clear(x, 60) && !cand.includes(x)) cand.push(x); } for (;;) { const rest = lengthOf(st, from, st.len); if (rest <= R.piece + 1) break; const ok = cand.filter((x) => x > from + 300 && lengthOf(st, from, x) <= R.piece + 1), x = ok[ok.length - 1]; if (!x) { kit.say('rail-piece', { v: Math.round(rest), max: R.piece }); break; } cuts.push(x); from = x; } }
       // ---- bars: where they stand between two posts, and the cuts moved between two of them ----
@@ -191,6 +198,14 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
       for (const l of legs) if (l !== leg) { const d = unit(sub(l.b, l.a)), w = sub(p, l.a), t2 = dot(w, d), off = Math.abs(dot(w, l.out)); if (off < 150 && t2 > -150 && t2 < len(sub(l.b, l.a)) + 150) { const f = l.foot(Math.max(0, Math.min(len(sub(l.b, l.a)), t2))); if (f) return f; } }
       return null;
     }
+    /** A post, with its side plate, would stand in a joint's plate or bolt, in a post, brace or rod of a landing, or over the place where two pieces of a stringer meet. */
+    function taken(st, S) {
+      const q = st.at(S), at = st.legAt(S), F = footOf(st, S, q.p.slice(0, 2), at.leg); if (!F?.key) return false;
+      if (R.fix === 'top' && at.leg.kind === 'flight') { const w = post.d / 2 + 2, [a, b] = [at.leg.foot(at.t - w), at.leg.foot(at.t + w)]; if (a && b && Math.abs(a.slope - b.slope) > 0.02) return true; }
+      const hd = [...q.head, 0], n = [...(q.n || at.leg.out), 0], ax = [hd, n, [0, 0, 1]], B = R.plate, zc = F.z - F.deep / 2, z0 = R.fix === 'top' ? F.z + 1 : R.fix === 'face' ? F.z - Math.min(R.lap, F.deep - 10) : zc - B.h / 2, z1 = q.p[2] + h;
+      if (o.free.hit(blockOf([q.p[0], q.p[1], (z0 + z1) / 2], ax, [post.d / 2, post.w / 2, (z1 - z0) / 2]), F.key)) return true;
+      return R.fix === 'plate' && o.free.hit(blockOf(add([q.p[0], q.p[1], zc], mul(n, -(post.w / 2 + B.t / 2))), ax, [B.w / 2, B.t / 2, B.h / 2]), F.key);
+    }
     /** A post on what it stands on: welded on top, on the face, on a side plate with bolts, on a base plate, in the concrete. */
     function stand(P, F, z1, head, leg, g, q) {
       const n = [...(q.n || leg.out), 0], hd = [...q.head, 0], put = (z0, foot, more = {}) => T.upright({ key: P.key, group: g.name, role: ROLE.post, sec: R.post, at: P.p, z0, z1, heading: P.turn, head, foot, attach: g.main, more });
@@ -201,22 +216,22 @@ export function makeRailing(kit, G, legs, ru, o = {}) {
           const B = R.base, e = Math.max(1.5 * B.d, 20), k = key(leg, 'base'), c = B.b / 2 - e; z0 = F.z + B.t; put(z0); const holes = [[-c, -c], [c, -c], [c, c], [-c, c]];
           if (Math.hypot(c, c) - Math.hypot(post.w, post.d) / 2 < 1.2 * B.d && c - Math.min(post.w, post.d) / 2 < B.d) kit.say('rail-base-small', { v: B.b });
           T.sheet({ key: k, group: g.name, role: ROLE.base, at: [...P.p, F.z + B.t / 2], x: hd, up: [-hd[1], hd[0], 0], n: [0, 0, 1], t: B.t, shape: box(B.b, B.b), holes: holes.map(([x, y]) => ({ x, y, d: B.d + 2 })), attach: P.key });
-          kit.weld({ between: [P.key, k], size: filletOf(post.p, { t: B.t }), length: round(post), allRound: true, where: 'post to base plate' });   // i18n-ignore
+          kit.weld({ between: [P.key, k], size: footWeld({ t: B.t }), length: round(post), allRound: true, where: 'post to base plate' });   // i18n-ignore
           for (const [x, y] of holes) kit.bolt({ d: B.d, length: Math.ceil((B.t + 8 * B.d) / 10) * 10, grip: B.t, grade: 'F1554-36', kind: 'ANCHORBOLT', head: add([...P.p, F.z + B.t], [hd[0] * x - hd[1] * y, hd[1] * x + hd[0] * y, 0]), axis: [0, 0, -1] });
         }
       } else if (R.fix === 'top') {
         put(z0, F.slope ? { n: [q.head[0] * F.slope / Math.hypot(1, F.slope), q.head[1] * F.slope / Math.hypot(1, F.slope), -1 / Math.hypot(1, F.slope)], p: [...P.p, z0] } : null);
-        if (F.key) kit.weld({ between: [F.key, P.key], size: filletOf(post.p, kit.prof(kit.part(F.key)?.profileName || '') || post.p), length: round(post), allRound: true, where: 'rail post to stair' });   // i18n-ignore
-        else (G.feet ||= []).push({ key: P.key, p: [...P.p, z0], size: filletOf(post.p, post.p), length: round(post) });
+        if (F.key) kit.weld({ between: [F.key, P.key], size: footWeld(kit.prof(kit.part(F.key)?.profileName || '') || post.p), length: round(post), allRound: true, where: 'rail post to stair' });   // i18n-ignore
+        else (G.feet ||= []).push({ key: P.key, p: [...P.p, z0], size: footWeld(post.p), length: round(post) });
       } else if (R.fix === 'face') {
         const lap = Math.min(R.lap, F.deep - 10); if (lap < R.lap - 0.5) kit.say('rail-lap', { v: Math.round(lap) }); z0 = F.z - lap; put(z0);
-        if (F.key) kit.weld({ between: [F.key, P.key], size: filletOf(post.p, kit.prof(kit.part(F.key)?.profileName || '') || post.p), length: 2 * lap, both: true, where: 'rail post to stair' });   // i18n-ignore
+        if (F.key) kit.weld({ between: [F.key, P.key], size: footWeld(kit.prof(kit.part(F.key)?.profileName || '') || post.p), length: 2 * lap, both: true, where: 'rail post to stair' });   // i18n-ignore
       } else {
         const B = R.plate, zc = F.z - F.deep / 2, e = Math.max(1.5 * B.d, 20), k = key(leg, 'side'), xs = B.w / 2 - e, ys = B.h / 2 - e, holes = [[-xs, -ys], [xs, -ys], [xs, ys], [-xs, ys]], on = kit.part(F.key), pr = on && kit.prof(on.profileName); z0 = zc - B.h / 2; put(z0);
         if (xs - post.d / 2 < B.d + 4) kit.say('rail-plate-narrow', { v: B.w });
         const face = add([...P.p, zc], mul(n, -(post.w / 2 + B.t / 2)));
         T.sheet({ key: k, group: g.name, role: ROLE.side, at: face, x: hd, up: [0, 0, 1], n, t: B.t, shape: box(B.w, B.h), holes: holes.map(([x, y]) => ({ x, y, d: B.d + 2 })), attach: P.key });
-        kit.weld({ between: [P.key, k], size: filletOf(post.p, { t: B.t }), length: 2 * B.h, both: true, where: 'side plate to post' });   // i18n-ignore
+        kit.weld({ between: [P.key, k], size: footWeld({ t: B.t }), length: 2 * B.h, both: true, where: 'side plate to post' });   // i18n-ignore
         if (on && pr) {
           const f = frameOf(on.start, on.end, on.rotation), tw = pr.kind === 'PL' ? pr.t : pr.tw || 6, half = (pr.kind === 'PL' ? pr.b : pr.depth) / 2 - (pr.kind === 'PL' ? 0 : pr.tf || 0), grip = tw + B.t;
           for (const [x, y] of holes) { const w = add(add(face, mul(hd, x)), [0, 0, y]), l = sub(w, f.o), y1 = dot(l, pr.kind === 'PL' ? f.u : f.v), x1 = dot(l, f.x); if (half - Math.abs(y1) < 1.25 * B.d) kit.say('rail-plate-out', { at: leg.key }); on.holes.push({ face: pr.kind === 'PL' ? 'plate' : 'web', x: Math.round(x1 * 1000) / 1000, y: Math.round(y1 * 1000) / 1000, d: B.d + 2 }); kit.bolt({ d: B.d, length: Math.ceil((grip + 2 * B.d) / 5) * 5, grip, grade: 'A325', head: add(w, mul(n, B.t / 2)), axis: mul(n, -1) }); }

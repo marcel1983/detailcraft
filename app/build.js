@@ -381,7 +381,7 @@ export function build(state, opts = {}) {
           const nx = dot(pl.n, f.x);
           if (e === 'start' ? nx > -0.1 : nx < 0.1) { problems.push({ ref: st.id, text: t('build.err.cut-plane'), hard: true }); bad = true; continue; }
           const F = { c: dot(pl.n, sub(pl.p, f.o)) / nx, ku: -dot(pl.n, f.u) / nx, kv: -dot(pl.n, f.v) / nx };
-          const xs = box.map(([u, v]) => F.c + F.ku * u + F.kv * v);
+          const xs = q.markAs && profile.kind === 'CHS' ? [-1, 1].map((k) => F.c + k * w2 * Math.hypot(F.ku, F.kv)) : box.map(([u, v]) => F.c + F.ku * u + F.kv * v);   // a round tube of a railing is as long whichever way it is turned
           if (e === 'start') a = Math.min(...xs); else b = Math.max(...xs);
           faces[e] = F;
         }

@@ -36,6 +36,8 @@ const WAIT = 200, NEAR = 1500;
 /** '10+9' or '10 9' as risers of each flight; [] when left empty; null when it is none. */
 export function risersText(text) { const w = String(text).trim(); if (!w) return []; const l = w.split(/[\s,;+]+/).map(Number); return l.length <= 12 && l.every((n) => Number.isInteger(n) && n >= 2 && n <= 60) ? l : null; }
 
+/** A flat plate as wide as a stair is too limber for a tread: a new stair starts with folded ones. */
+const folded = (r) => ({ ...r, tread: { ...r.tread, kind: 'folded' } });
 export function mountStairDlg(ctx) {
   const { ST, opts, print, edit, field, numIn, textIn, selectIn, materialOptions, root, restoreFocus, setTool, setSelection, renderProps } = ctx;
   const S = () => ST.model.state, profileOf = (n) => getProfile(n, S().profiles) || rodProfile(n);
@@ -67,7 +69,7 @@ export function mountStairDlg(ctx) {
     const had = id ? ST.model.stair(id) : null; if (id && !had) return null; if (had?.gen === 3) return own.openRail({ id });
     ST.lastFocus = document.activeElement;
     let told = [], rec;
-    if (!had) { const lv = S().levels.slice().sort((a, b) => a.z - b.z); rec = given || { ...defaults2(), joints: defaultJoints(), z: lv[0]?.z ?? 0, ...(lv[1] ? { storeys: [{ rise: Math.min(20000, Math.max(300, lv[1].z - lv[0].z)) }], lv: true } : {}) }; if (!given) { const g = gridsOf(S())[0]; rec.x = g?.x?.[0]?.at ?? 0; rec.y = g?.y?.[0]?.at ?? 0; } }
+    if (!had) { const lv = S().levels.slice().sort((a, b) => a.z - b.z); rec = given || { ...folded(defaults2()), joints: defaultJoints(), z: lv[0]?.z ?? 0, ...(lv[1] ? { storeys: [{ rise: Math.min(20000, Math.max(300, lv[1].z - lv[0].z)) }], lv: true } : {}) }; if (!given) { const g = gridsOf(S())[0]; rec.x = g?.x?.[0]?.at ?? 0; rec.y = g?.y?.[0]?.at ?? 0; } }
     else if (had.gen === 2) { const { id: _i, phase: _p, ...q } = had; rec = structuredClone(q); }
     else ({ rec, told } = fromOlder(had, profileOf));
     const bad = new Map(), opened = new Map(); let storey = 1, side = 'front', last = null, sure = false, timer = 0;

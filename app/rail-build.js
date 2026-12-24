@@ -57,7 +57,7 @@ export function railPart(q, profile) {
     const pl = q.planes?.[end], cut = pl ? null : cutAt({ ...f, o: end === 'start' ? q.start : q.end }, end);
     if (pl) {
       const nx = dot(pl.n, f.x); if (end === 'start' ? nx > -0.1 : nx < 0.1) return { error: 'build.err.cut-plane' };
-      const F = { c: dot(pl.n, sub(pl.p, f.o)) / nx, ku: -dot(pl.n, f.u) / nx, kv: -dot(pl.n, f.v) / nx }, xs = box.map(([u, v]) => F.c + F.ku * u + F.kv * v); if (end === 'start') a = Math.min(...xs); else b = Math.max(...xs); faces[end] = F;
+      const F = { c: dot(pl.n, sub(pl.p, f.o)) / nx, ku: -dot(pl.n, f.u) / nx, kv: -dot(pl.n, f.v) / nx }, xs = profile.kind === 'CHS' ? [-1, 1].map((k) => F.c + k * w * Math.hypot(F.ku, F.kv)) : box.map(([u, v]) => F.c + F.ku * u + F.kv * v); if (end === 'start') a = Math.min(...xs); else b = Math.max(...xs); faces[end] = F;
     } else if (cut) {
       const S = saddleFace(cut, end === 'start' ? 0 : f.len), xs = profile.loops.flatMap((l) => l.map(([u, v]) => saddleX(S, u, v)));
       if (cut.d < profile.depth - 0.1 || profile.loops[0].some(([u, v]) => saddleMisses(S, u, v))) told.push('stair.sc.prob.rail-cope-wide');

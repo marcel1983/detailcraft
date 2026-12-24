@@ -22,7 +22,7 @@ console.log('built, marked, saved');
 const [m, id] = withStair({ storeys: [{ rise: 3400 }, { rise: 3400 }], floors: true });
 {
   const L = look(m), b = L.built; ok(b.parts.length > 80, 'its parts are there'); eq(text(m), [], 'no problem'); ok(L.marks.asmMark.get(id + '.' + mainKey(m.stair(id))), 'the stair has a mark'); ok(b.welds.length > 100 || b.parts.length, 'and welds');
-  ok(b.parts.every((p) => p.weight > 0 && L.marks.partMark.get(p.id)), 'every part has a weight and a mark'); const ifc = writeIfc(m.state, b, L.marks, null, { now: new Date(0) }); ok(!/NaN|undefined/.test(typeof ifc === 'string' ? ifc : JSON.stringify(ifc)), 'IFC without holes in the numbers');
+  ok(b.parts.every((p) => p.weight > 0 && L.marks.partMark.get(p.id)), 'every part has a weight and a mark'); const ifc = writeIfc(m.state, b, L.marks, null, { now: new Date(0) }); ok(!/[(,.]-?(NaN|undefined|Infinity)/.test(ifc), 'IFC without holes in the numbers');
   const f = JSON.parse(m.toJSON()); eq(f.version, 15, 'file 15'); const q = new Md.Model(); eq(q.load(m.toJSON()).warnings || [], [], 'opens without a word'); eq(geom(build(q.state)), geom(b), 'and is the same steel'); eq(q.toJSON(), m.toJSON(), 'saved again it is the same file');
   m.undo(); eq([m.state.stairs.length, JSON.parse(m.toJSON()).version < 15], [0, true], 'undone: gone, and the older file again'); m.redo(); eq(m.state.stairs.length, 1, 'redone');
   const o = olderModel(m, L); ok(/turns, landings and storeys/.test(o.why || ''), 'a copy for 0.10 is refused, with the reason', o.why);

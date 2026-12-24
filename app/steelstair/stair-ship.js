@@ -40,7 +40,10 @@ export function shipStair(kit, X, G, J, Z) {
     if (!sets.length) return false;
     const t = rec.tread, deep = t.kind === 'pan' ? t.fill + t.t : t.kind === 'grating' ? t.barDepth : t.t, A = t.carry === 'angle' ? kit.prof(t.angle) : null, under = deep + (A ? A.depth : t.carry === 'bolt' ? t.endH : 0), boxes = G.steps.filter((w) => w.flight === f.id).map((w) => [w.front, w.back, w.top - under, w.top, t.kind === 'folded' ? w.front : null]);
     const at = (x, y) => [q0.a0 + x * q0.da - y * q0.dz, q0.z0 + x * q0.dz + y * q0.da], clear = (a, z, r) => !boxes.some(([p, q, z0, z1, fr]) => (a > p - r && a < q + r && z > z0 - r && z < z1 + r) || (fr !== null && a > fr - r && a < fr + t.t + 8 + r && z > z1 - t.fold - r && z < z1 + r));
-    const good = (x, ys) => xs[0] + x > 60 && x + xs[3] < s.L - 60 && xs.every((dx) => ys.every((y) => clear(...at(x + dx, y), X.r))) && [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].every((k) => clear(...at(x, k * Z.sd / 2), GAP));
+    // the bolts already in the stringers, and the posts of a railing and the plates under them: no cut there
+    const rails = ['L', 'R'].flatMap((k) => { const K = kit.part(f.id + 'stringer' + k), z = K && seat(K); if (!z) return []; const at0 = (p) => dot(sub(p, z.o), z.x), posts = G.welds.filter((w) => w.between[0] === K.key && w.where === 'rail post to stair').map((w) => { const p = kit.part(w.between[1]), h = kit.prof(p.profileName).depth / 2 + 12; return [at0(p.start) - h, at0(p.start) + h, w.both === true]; });   // i18n-ignore
+      return [...posts, ...K.holes.map((h) => [h.x - h.d / 2 - 10, h.x + h.d / 2 + 10, true]), ...G.parts.filter((p) => p.key.startsWith(K.key + 'rs')).map((p) => { const x = at0(p.start); return [x - 15, x + 15, true]; })]; });
+    const good = (x, ys) => !rails.some(([p, q, wide]) => (wide ? x + xs[3] + e > p && x + xs[0] - e < q : x + GAP > p && x - GAP < q)) && xs[0] + x > 60 && x + xs[3] < s.L - 60 && xs.every((dx) => ys.every((y) => clear(...at(x + dx, y), X.r))) && [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].every((k) => clear(...at(x, k * Z.sd / 2), GAP));
     let ys = null; for (const l of sets) { cuts.length = 0; if (find(l)) { ys = l; break; } } if (!ys) return false;
     function find(ys) { for (let i = 1; i < n; i++) { let best = null; const want = s.L * i / n; for (let dx = 0; dx <= 1.2 * g && best === null; dx += 5) for (const x of [want + dx, want - dx]) if (best === null && good(x, ys)) best = x; if (best === null || cuts.some((c) => Math.abs(c - best) < 400)) return false; cuts.push(best); } return true; }
     cuts.sort((a, b) => b - a);
@@ -49,7 +52,7 @@ export function shipStair(kit, X, G, J, Z) {
   }
   function cutAt(f, x, no, ys, xs) {
     const sd = Z.sd, outer = rec.toes === 'out' && Z.kind === 'C', W2 = rec.width / 2, face = Z.kind === 'I' ? W2 + Z.sw / 2 + Z.tw / 2 : outer ? W2 + Z.tw : W2 + Z.sw, [hx, hy] = kit.H(f.q), left = kit.vec([-hy, hx, 0]), T = J.endT, main = f.main, mine = main === f.id + 'stringerL';
-    const plane = seat(kit.part(f.id + 'stringerL')), beyond = (p) => dot(sub(p, plane.o), plane.x) > x, midOf = (p) => (p.bends ? p.start : mul(add(p.start, p.end), 0.5)), upMain = f.id + 'stringerL' + no, was = G.parts.slice();
+    const plane = seat(kit.part(f.id + 'stringerL')), beyond = (p) => dot(sub(p, plane.o), plane.x) > x, midOf = (p) => (p.bends || /post\d+$/.test(p.key) ? p.start : mul(add(p.start, p.end), 0.5)), upMain = f.id + 'stringerL' + no, was = G.parts.slice();
     for (const [sk, sg] of [['L', 1], ['R', -1]]) {
       const k = f.id + 'stringer' + sk, S = kit.part(k), s = seat(S), nk = k + no, piece = f.pieces.find((q) => q.key === k), cutP = add(s.o, mul(s.x, x)), holes = S.holes, planes = S.planes || {};
       const up = { key: nk, group: S.group, type: S.type, role: ROLE[sk], profileName: S.profileName, material: S.material, start: add(cutP, mul(s.x, GAP / 2)), end: S.end, rotation: S.rotation, planes: { end: planes.end }, attachTo: sk === 'L' ? null : upMain, holes: holes.filter((h) => h.x > x).map((h) => ({ ...h, x: Math.round((h.x - x - GAP / 2) * 100) / 100 })) };

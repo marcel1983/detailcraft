@@ -10,6 +10,8 @@ import { railRule } from './rail-rules.js';
 import { makeRailing, freshRailing } from './rail-make.js';
 import { checkRailing } from './rail-check.js';
 import { sub, add, mul, dot, len, unit } from './rail-line.js';
+import { inTheWay, throughRails } from './rail-free.js';
+import { postStiffeners } from './rail-stiff.js';
 
 const xy = (p) => [p[0], p[1]];
 export const RAIL = { key: 'rail', clean: cleanRail, mirror: mirrorRail, make };
@@ -21,7 +23,7 @@ export function stretchesOf(G) {
 }
 
 function make(rec, G, kit) {
-  const rail = rec.rail, ru = railRule(rec.rule), g = G.going, Z = G.Z; G.railing = freshRailing(); let central = false;
+  const rail = rec.rail, ru = railRule(rec.rule), g = G.going, Z = G.Z, free = inTheWay(G, kit.prof); G.railing = freshRailing(); let central = false;
   for (const chain of ['L', 'R']) {
     const legs = [];
     for (const e of G.edges.filter((q) => q.chain === chain)) {
@@ -30,7 +32,8 @@ function make(rec, G, kit) {
         const f = G.flights.find((q) => q.id === e.of), lo = f.lo > 1 ? f.lo : 0, E = (f.risers - 1) * g, h = G.half * (e.side === 'L' ? 1 : -1); void h;
         if (!Z.two && opt.kind === 'guard') { central = true; opt.kind = 'none'; }
         leg.slope = { t0: lo - g, z0: rec.z + f.z0, t1: lo + E, z1: rec.z + f.z1 }; leg.floor = !f.below; leg.over = f.topV ?? 0; leg.steps = { t: lo, g, n: f.risers, z0: rec.z + f.z0, r: f.riser }; leg.wide = Z.sw; leg.flat = Z.kind === 'PL' || Z.kind === 'RHS' || (Z.kind === 'C' && rec.toes === 'in'); leg.tube = Z.kind === 'RHS';
-        leg.foot = (t) => { const x = t - lo, q = f.pieces.find((p) => p.side === e.side && x >= p.from - 0.5 && x <= p.to + 0.5) || f.pieces.filter((p) => p.side === e.side).sort((p, r) => Math.min(Math.abs(p.from - x), Math.abs(p.to - x)) - Math.min(Math.abs(r.from - x), Math.abs(r.to - x)))[0]; if (!q || x < q.from - 60 || x > q.to + 60) return null; const c = Math.abs(q.da), k = q.dz / q.da; return { z: rec.z + q.z0 + (x - q.a0) * k + Z.sd / 2 / c, key: q.key, deep: Z.sd / c, slope: Math.abs(k) > 1e-6 ? k : 0 }; };
+        leg.foot = (t) => { const x = t - lo, q = f.pieces.find((p) => p.side === e.side && x >= p.from - 0.5 && x <= p.to + 0.5) || f.pieces.filter((p) => p.side === e.side).sort((p, r) => Math.min(Math.abs(p.from - x), Math.abs(p.to - x)) - Math.min(Math.abs(r.from - x), Math.abs(r.to - x)))[0]; if (!q || x < q.from - 60 || x > q.to + 60) return null; const c = Math.abs(q.da), k = q.dz / q.da; const l = opt.fix === 'top' && rec.land.deck === 'plate' && Math.abs(k) < 1e-6 && G.landings.find((v) => (v.id === f.above || v.id === f.below) && v.through && v.turn !== 'on'), at = l && add(a, mul(unit(sub(b, a)), t)), on = l && deckUnder(l, at, out); if (on) return { z: rec.z + l.steelTop, key: on, deep: Z.sd, slope: 0 };   // the deck reaches over the level piece
+          return { z: rec.z + q.z0 + (x - q.a0) * k + Z.sd / 2 / c, key: q.key, deep: Z.sd / c, slope: Math.abs(k) > 1e-6 ? k : 0 }; };
         leg.top = (t) => leg.foot(t)?.z;
         const own = f.pieces.filter((p) => p.side === e.side), zf = f.below ? -Infinity : rec.z + f.z0;
         leg.holds = (t, w, h2) => { const m = leg.foot(t); if (!m) return false; const zc = m.z - m.deep / 2; return [-w, w].every((d) => { const x = t - lo + d, q = own.find((p) => x >= p.from && x <= p.to), k = q && leg.foot(t + d); return k && zc + h2 <= k.z + 1 && zc - h2 >= Math.max(k.z - k.deep, zf) - 1; }); };   // a plate w and h2 to each side of the stringer's middle is on it
@@ -43,11 +46,11 @@ function make(rec, G, kit) {
       }
       legs.push(leg);
     }
-    makeRailing(kit, G, legs, ru);
+    makeRailing(kit, G, legs, ru, { free });
   }
   if (central) kit.say('rail-central', {}, true);
   if (rec.opening && !rec.opening.shaft) for (const s of G.storeys) round(s);
-  wrap(kit, G, ru);
+  postStiffeners(kit, G, rail); throughRails(kit, G); wrap(kit, G, ru);
 
   /** Where the stringers of the flights run through a landing: the one under this place. */
   function runs(l, at) { for (const q of G.lines.stringers) { const p = kit.part(q.key), d = sub(xy(p.end), xy(p.start)), L = len(d), t = dot(sub(at, xy(p.start)), d) / L; if ([l.after, l.before].includes(q.flight) && t > -80 && t < L + 80 && Math.abs((at[0] - p.start[0]) * d[1] - (at[1] - p.start[1]) * d[0]) / L < Z.sw + 5) return q.key; } return null; }
