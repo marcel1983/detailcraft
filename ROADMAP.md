@@ -10,8 +10,8 @@ Actualizado: 23 de diciembre de 2026.
 | 2 | Planos | Integrado |
 | 3 | Conexiones y revisión AISC 360 | Integrado |
 | 4 | Conexiones paramétricas propias | Integrado |
-| 5 | Trabajos grandes y especializados | En curso: partes 1 a 3 de 4 integradas |
-| 6 | Asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
+| 5 | Trabajos grandes y especializados | Integrado |
+| 6 | Vigas curvas, asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
 | Después | Asistente para tanques metálicos | Pendiente |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
