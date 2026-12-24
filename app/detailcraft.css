@@ -362,6 +362,18 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-sc-svg text { fill: var(--ink); }
 .dc-sc-svg .dc-sc-t-bad { fill: var(--layer-red); }
 .dc-sc-svg .dc-sc-halo { paint-order: stroke; stroke: var(--sheet); stroke-width: .35em; }
+.dc-scc-svg { aspect-ratio: 16 / 10; }
+.dc-plant-svg.dc-scc-svg line { stroke-width: 1.6px; }
+.dc-plant-svg.dc-scc-svg .dc-scc-stringer { stroke: var(--ink); stroke-width: 2.4px; }
+.dc-plant-svg.dc-scc-svg .dc-scc-beam { stroke: var(--layer-blue); stroke-width: 2px; }
+.dc-plant-svg.dc-scc-svg .dc-scc-brace { stroke: var(--layer-ochre); stroke-width: 1px; }
+.dc-plant-svg.dc-scc-svg .is-over { stroke: var(--layer-red); stroke-width: 3.4px; }
+.dc-scc-svg .dc-scc-hold { fill: none; stroke: var(--layer-green); stroke-width: 1px; }
+.dc-scc-svg text { fill: var(--ink); }
+.dc-scc-svg .dc-sc-t-bad { fill: var(--layer-red); }
+.dc-scc-svg .dc-sc-halo { paint-order: stroke; stroke: var(--sheet); stroke-width: .35em; }
+.dc-scc .dc-plant-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+@media (max-width: 52rem) { .dc-scc .dc-plant-cols { grid-template-columns: minmax(0, 1fr); } }
 .dc-sc-storeys .dc-input, .dc-sc-storeys .dc-select { min-width: 4.5rem; width: 100%; }
 /* the button that makes it stays in sight */
 .dc-gen .dc-plant-body { padding-bottom: 0; }

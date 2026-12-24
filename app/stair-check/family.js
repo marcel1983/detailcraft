@@ -17,7 +17,7 @@ export function families(method) {
       look(who, fn, { fix = null, part = null } = {}) {
         const R = rowMaker(method); fn(R); if (part) f.parts.set(part, Math.max(f.parts.get(part) || 0, ...R.rows.map((r) => (r.status === 'not-checked' ? 0 : r.ratio))));
         for (const r of R.rows) {
-          const k = [r.id, r.place, r.status === 'not-checked' ? r.why : ''].join('|'), was = f.kept.get(k), row = { ...r, who, fix: r.vars?.fix || fix, count: (was?.count || 0) + 1, family: key };
+          const k = [r.id, r.place, r.status === 'not-checked' ? r.why : ''].join('|'), was = f.kept.get(k), row = { ...r, who, fix: r.vars?.fix !== undefined ? r.vars.fix || null : fix, count: (was?.count || 0) + 1, family: key };
           if (!was || (r.ratio || 0) > (was.ratio || 0)) f.kept.set(k, row); else was.count = row.count;
         }
       },

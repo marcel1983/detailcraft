@@ -5,6 +5,7 @@
  * library, no compression (text only: a few kB a page). Helvetica and Helvetica-Bold in WinAnsiEncoding; a character
  * outside Windows-1252 prints "?" and is counted (`missing`). DOM-free, imports nothing.
  *
+ *   A table with `sketch: { height, lines: [[x0, y0, x1, y1, width]], texts: [[x, y, text]] }` (mm from the lower left corner of a band as wide as the table) has that drawing under its title.
  *   reportPdf(tables, { title, sub, paper: 'a4' | 'letter', page: (n, of) => text, continued }) → { bytes, pages, missing }
  *
  * Widths are Helvetica's (the AFM table BimCraft's model-pdf.js uses: Adobe's Core 14 metrics, ASCII 32–126; other
@@ -88,7 +89,13 @@ export function reportPdf(tables, { title = '', sub = '', paper = 'a4', page = (
       rule(left, Math.min(right, x), y - 1.3);
       y -= line;
     };
-    if (y - 3 * line < bottom) newPage();
+    if (y - 3 * line < bottom || (tb.sketch && y - tb.sketch.height - 3 * line < bottom)) newPage();
+    if (tb.sketch) {
+      const g = tb.sketch, y0 = y - line - g.height; text(tb.title, left, y, { sz: 3.2, bold: true });
+      for (const [a, b, c, d, w] of g.lines) ops.push(`${n(w * K)} w ${n((left + a) * K)} ${n((y0 + b) * K)} m ${n((left + c) * K)} ${n((y0 + d) * K)} l S`);   // i18n-ignore: PDF operators
+      for (const [a, b, s] of g.texts) { ops.push(`1 1 1 rg ${n((left + a - 0.3) * K)} ${n((y0 + b - 0.6) * K)} ${n((textWidth(s, 2.2) + 0.6) * K)} ${n(2.6 * K)} re f 0 0 0 rg`); text(s, left + a, y0 + b, { sz: 2.2 }); }   // i18n-ignore: PDF operators
+      y = y0 - line; if (!tb.rows.length) continue;
+    }
     head(false);
     for (const r of tb.rows) {
       const cells = Array.from({ length: cols }, (_, i) => (num.has(i) ? [String(r[i] ?? '')] : wrap(r[i] ?? '', widths[i] - 3.5, false)));

@@ -33,7 +33,7 @@ export function checkJoints(cx) {
   /** The worst weld stress of all the combinations at one end of a chain. */
   function endWeld(who, c, end, p, w, place, fix, pullOnly = false) {
     let worst = null; stationsFor(c).forEach((st, i) => { const q = st[end ? st.length - 1 : 0], f = { Fx: q.Vy, Fy: q.Vz, Fz: pullOnly ? Math.max(0, q.N) : q.N, Mx: q.My, My: q.Mz, Mz: q.T }, g = elastic(endSegs(p, w.size), f); if (g && (!worst || g.most > worst.g.most)) worst = { g, f, set: sets[i].id }; }); if (!worst) return;
-    J.look(who, (Q) => Q.add('weld', place, { ...lim, inputs: [...lim.inputs, ['w', w.size, 'mm'], ['l', worst.g.length, 'mm'], ...Object.entries(worst.f).filter(([, v]) => Math.abs(v) > 1).map(([k, v]) => [k, v, k[0] === 'F' ? 'N' : 'Nmm'])] }, worst.g.most, { unit: 'MPa', vars: { set: worst.set } }), { fix, part: c.key });
+    J.look(who, (Q) => Q.add('weld', place, { ...lim, inputs: [...lim.inputs, ['w', w.size, 'mm'], ['l', worst.g.length, 'mm'], ...Object.entries(worst.f).filter(([, v]) => Math.abs(v) > 1).map(([k, v]) => [k.replace('F', 'P'), v, k[0] === 'F' ? 'N' : 'Nmm'])] }, worst.g.most, { unit: 'MPa', vars: { set: worst.set } }), { fix, part: c.key });
   }
   const resultant = (c, s) => { let v = { V: 0, N: 0, H: 0, set: null }; stationsFor(c).forEach((st, i) => { const q = s === 0 ? st[0] : s === 1 ? st[st.length - 1] : st.reduce((a, b) => (Math.abs(b.s - s) < Math.abs(a.s - s) ? b : a)), V = Math.hypot(q.N, q.Vz, q.Vy); if (V > v.V) v = { V, N: q.N, H: Math.abs(q.Vy), M: Math.abs(q.My), set: sets[i].id }; }); return v; };
 
@@ -98,7 +98,7 @@ export function checkJoints(cx) {
       Q.add('bearing', 'concrete', g.bearing, P); Q.add('bend', 'plate', flatBar(Bw, q.t, mat.fy), g.mpl * Bw, { unit: 'Nmm', vars: { fix: 'hold.baseT' } });
       if (r.down < -1) Q.open('bend', 'plateUp', 'DG1 4.3', 'uplift');
     });
-    const n = (bp.holes || []).length; if (n) anchors(c.name, { bolts: n, d: j?.d || rec.land.hold?.anchor || (bp.holes[0].d - 6) }, r, 'down'); else K.look(c.name, (Q) => Q.open('anchor', 'steel', '', 'no-joint'));
+    const n = (bp.holes || []).length; if (n) anchors(c.name, { bolts: n, d: j?.d || c.land?.hold?.anchor || (bp.holes[0].d - 6) }, r, 'down'); else K.look(c.name, (Q) => Q.open('anchor', 'steel', '', 'no-joint'));
   }
   function wall(c, j) {
     const r = reactionOf(c.key), p = profileOf(c.part.profileName), w = G.welds.find((q) => q.between.includes(c.key) && q.between.includes(j.key)); if (!r) return; if (w && p) endWeld(c.name, c, 0, p, w, 'wall', 'hold.bracket'); anchors(c.name, j, r, 'side'); K.look(c.name, (Q) => Q.open('bend', 'wallPlate', '', 'wall-plate'));

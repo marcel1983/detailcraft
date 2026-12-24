@@ -19,7 +19,7 @@ export const ANCHORS = Object.freeze(['F1554 Gr 36', 'F1554 Gr 55', 'F1554 Gr 10
 export function checkDefaults(use = 'public') {
   const u = USES[use] || USES.public;
   return { method: 'LRFD', use: USES[use] ? use : 'public', q: u.q, P: u.P, qLand: u.qLand, PLand: u.PLand, add: 0, addLand: 0, finDens: 2300, guardD: 0.29, guard: { P: u.gP, w: u.gw, inf: 0.22 },
-    top: 'slide', fc: 21, anchor: 'F1554 Gr 36', fexx: 482.6, dLive: 360, dTotal: 240, dTread: 360, beta: 0.01 };
+    top: 'slide', fc: 21, anchor: 'F1554 Gr 36', fexx: 482.6, dLive: 360, dTotal: 240, dTread: 360, beta: 0.01, rapid: false };
 }
 export const WIND_DEFAULTS = Object.freeze({ v: 40, exp: 'C', kzt: 1, foot: 0, face: 0.3 });
 export const SEIS_DEFAULTS = Object.freeze({ sds: 1, ip: 1.5, rmu: 1.3, car: 1, rpo: 1.5, z: 0, h: 0, dp: 0, ie: 1, slip: 0 });
@@ -48,6 +48,7 @@ function read(v) {
   out.guard = { P: num(g.P, 'guard.P', d.guard.P), w: num(g.w, 'guard.w', d.guard.w), inf: num(g.inf, 'guard.inf', d.guard.inf) };
   out.top = pick(TOPS, c.top, d.top); out.anchor = pick(ANCHORS, c.anchor, d.anchor);
   for (const k of ['fc', 'fexx', 'dLive', 'dTotal', 'dTread', 'beta']) out[k] = num(c[k], k, d[k]);
+  out.rapid = c.rapid === true;
   const w = obj(c.wind), s = obj(c.seis);
   if (w) { out.wind = { exp: pick(EXPOSURES, w.exp, WIND_DEFAULTS.exp) }; for (const k of ['v', 'kzt', 'foot', 'face']) out.wind[k] = num(w[k], 'wind.' + k, WIND_DEFAULTS[k]); }
   if (s) { out.seis = {}; for (const k of Object.keys(SEIS_DEFAULTS)) out.seis[k] = num(s[k], 'seis.' + k, SEIS_DEFAULTS[k]); }

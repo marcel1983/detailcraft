@@ -26,10 +26,10 @@ export function checkWalk(cx) {
     FM.look(who, (Q) => {
       const inp = [['I_t', I, ''], ['W_s', W, 'N'], ['L_s', L, 'mm']];
       Q.limit('walk', 'plumb', 'DG11 4-7', fz, 5, { least: true, unit: 'Hz', inputs: inp });
-      for (const way of ['normal', 'rapid']) { const q = accel({ f: fz, W, cos, beta: set.beta, way }); Q.limit('walk', way, 'DG11 4-8', q.a * 100, q.limit * 100, { unit: '%g', inputs: [['f_n', fz, 'Hz'], ['\\beta', set.beta, ''], ['R', q.R, ''], ['\\gamma', q.gamma, ''], ['W_s', W, 'N']] }); }
+      for (const way of set.rapid ? ['normal', 'rapid'] : ['normal']) { const q = accel({ f: fz, W, cos, beta: set.beta, way }); Q.limit('walk', way === 'rapid' ? way : 'walking', 'DG11 4-8', q.a * 100, q.limit * 100, { unit: '%g', vars: { fix: '' }, inputs: [['f_n', fz, 'Hz'], ['\\beta', set.beta, ''], ['R', q.R, ''], ['\\gamma', q.gamma, ''], ['W_s', W, 'N']] }); }
       const Iy = S.y.I, fy = frequency({ I: n * Iy, W, L }), tied = n === 2 && cx.brace?.has(f.n);
       if (tied) assume.add('walk-side'); else Q.limit('walk', 'side', 'DG11 4-7', fy, 2.5, { least: true, unit: 'Hz', inputs: [['I_t', n * Iy, ''], ['W_s', W, 'N'], ['L_s', L, 'mm']] });
     }, { fix: 'stringer' });
-    assume.add('walk');
+    assume.add('walk'); if (!set.rapid) assume.add('walk-normal');
   }
 }

@@ -32,8 +32,9 @@ export function checkStair(rec, G, { profileOf, set = rec.check }) {
   if (!sol.ok) return { ok: false, why: { code: sol.code === 'unstable' || sol.code === 'mechanism' || sol.code === 'singular' ? 'loose' : 'solve', text: sol.code, node: sol.node, dof: sol.dof }, F };
   const fam = families(set.method), assume = new Set(['ends', 'loads']), confirm = new Set(['engineer', 'loads', 'building', 'breakout']), cx = { rec, G, set, F, sol, fam, profileOf, steelOf, assume, confirm };
   checkMembers(cx); checkPlates(cx); checkJoints(cx); checkGuards(cx); checkWalk(cx);
+  if (set.seis) { const d = driftOf(set.seis); fam.of('bases').look({ what: 'stair' }, (Q) => { if (!(d.dpi > 0)) Q.open('drift', 'slip', 'A7 13.5.10', 'no-drift'); else if (!(set.seis.slip > 0)) Q.open('drift', 'slip', 'A7 13.5.10', 'no-slip'); else Q.limit('drift', 'slip', 'A7 13.5.10', set.seis.slip, d.slot, { least: true, unit: 'mm', inputs: [['D_pI', d.dpi, 'mm']] }); }); }
   if (!set.wind) assume.add('no-wind'); if (!set.seis) assume.add('no-seis'); else confirm.add('seis');
-  if (rec.tread.kind === 'pan' || rec.land.deck === 'pan') confirm.add('fill'); if (rec.tread.kind === 'grating' || rec.land.deck === 'grating') confirm.add('maker'); confirm.add('weld'); 
+  if (rec.tread.kind === 'pan' || rec.land.deck === 'pan') confirm.add('fill'); if (rec.tread.kind === 'grating' || rec.land.deck === 'grating') confirm.add('maker'); confirm.add('weld');
   const list = fam.all().sort((a, b) => FAMILIES.indexOf(a.key) - FAMILIES.indexOf(b.key)), rows = list.flatMap((f) => f.rows);
   return { ok: true, families: list, rows, summary: summary(rows), assume: [...assume], confirm: [...confirm], frame: F, sol, sets: sol.sets, reactions: sol.reactions, amp: sol.amp, wind: F.wind, seis: set.seis ? seismicOf(set.seis) : null, drift: set.seis ? driftOf(set.seis) : null, set };
 }

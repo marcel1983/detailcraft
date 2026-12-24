@@ -25,6 +25,7 @@ import { STAIR_FORM, at, withAt, lossesOf, fromOlder } from './stair-form.js';
 import { stairPicture } from './stair-picture.js';
 import { stairRods, mainKey } from './stair-model.js';
 import { build } from './build.js';
+import { mountStairCheck } from './stair-check-ui.js';   // strength
 
 const WAIT = 200, NEAR = 1500;
 /** '10+9' or '10 9' as risers of each flight; [] when left empty; null when it is none. */
@@ -36,6 +37,7 @@ export function mountStairDlg(ctx) {
   const svg = (tag, a = {}) => { const q = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(a)) q.setAttribute(k, String(v)); return q; };
   const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, tr(key));
   const high = (z) => (z < 0 ? '−' : '+') + lenText(Math.abs(z));   // a level, with its sign
+  const strength = mountStairCheck({ ...ctx, profileOf }), markOf = (x) => ST.marks?.asmMark?.get(x.id + '.' + mainKey(x)) || x.id;
   /** The steel of a stair as the bill of materials will have it: the stair alone, built. */
   const kgOf = (r) => { const s = { profiles: S().profiles.slice(), members: [], connections: [], footings: [], bolts: [], levels: [], stairs: [{ id: 's0', phase: 1, ...r }] }; stairRods(s, r); return build(s).parts.reduce((a, p) => a + (p.weight || 0), 0); };
   const sectionOptions = (kinds) => catalogGroups(S().profiles).map((g) => ({ group: g.label, items: g.names.filter((n) => kinds.includes(profileOf(n)?.kind)).map((n) => [n, n]) })).filter((g) => g.items.length);
@@ -46,7 +48,7 @@ export function mountStairDlg(ctx) {
     return [['risers', tr('stair.sc.out.risers.v', { n: st.risers, r: H.map(lenText).join(', ') })], ['going', lenText(G.going)], ['pitch', `${Math.round(G.pitch * 10) / 10}°`], ['flights', tr('stair.sc.out.flights.v', { f: st.flights, l: st.landings })], ['size', `${lenText(st.size.l)} × ${lenText(st.size.w)}`],
       ['kg', `${weightText(kgOf(r))} ${weightUnit()}`], ...(fill ? [['fill', tr('stair.sc.out.fill.v', { m3: st.fillM3, kg: `${weightText(fill)} ${weightUnit()}` })]] : []), ...(G.clips ? [['clips', String(G.clips)]] : []),
       ['head', room.head && Number.isFinite(room.head.v) ? tr(room.headRule ? 'stair.sc.out.head.v' : 'stair.sc.out.head.free', { v: lenText(room.head.v), need: room.headRule ? lenText(Math.round(room.headRule * 10) / 10) : '' }) : tr('stair.sc.out.head.none')],
-      ['opening', tr('stair.sc.out.opening.' + room.opening)], ['levels', tr('stair.sc.out.levels.' + room.levels)], ['strength', tr('stair.sc.out.unchecked')], ['joints', tr('stair.sc.out.unchecked')], ['rails', tr('stair.sc.out.none-yet')]];
+      ['opening', tr('stair.sc.out.opening.' + room.opening)], ['levels', tr('stair.sc.out.levels.' + room.levels)], ['strength', strength.stateText(r) || tr('stair.sc.out.unchecked')], ['joints', tr('stair.sc.out.unchecked')], ['rails', tr('stair.sc.out.none-yet')]];
   }
   const outList = (rows) => { const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr('stair.sc.out.' + k)), el('dd', { className: 'v', dataset: { scOut: k } }, v)); return dl; };
   function ruleNote(id) {
@@ -181,7 +183,7 @@ export function mountStairDlg(ctx) {
     }
 
     body.replaceChildren(el('div', { className: 'dc-plant-cols' }, el('div', { className: 'dc-plant-left' }, fields), el('div', { className: 'dc-plant-right' }, msgs, picks, el('figure', { className: 'dc-plant-fig' }, el('figcaption', { className: 'dc-note' }, tr('stair.sc.pic.plan')), figs.plan), el('figure', { className: 'dc-plant-fig' }, el('figcaption', { className: 'dc-note' }, tr('stair.sc.pic.elev')), figs.elev), out)),
-      el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, el('span', { className: 'dc-note' }, tr('stair.sc.foot')), ...(had ? [] : [btnPut]), btnOk)));
+      el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, el('span', { className: 'dc-note' }, tr('stair.sc.foot')), btn('stair.chk.btn.open', { scStrength: '' }, () => { if (ready()) strength.openCheck({ rec: last.rec, name: had ? markOf(had) : '', save: (r) => { rec = r; sure = false; fill(); look(); return !!last; } }); }), ...(had ? [] : [btnPut]), btnOk)));
     look(); fill(); draw();
     dlg.showModal(); return dlg;
   }
@@ -190,7 +192,8 @@ export function mountStairDlg(ctx) {
     const st = tr('stair.sc.btn.open'), open = el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { scOpen: x.id }, onclick: () => openStair({ id: x.id }) }, st);
     if (x.gen !== 2) return [el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { scOpen: x.id }, onclick: () => openStair({ id: x.id }) }, tr('stair.sc.btn.turn')))];
     const G = build2(x, { profileOf }), room = ST.built?.stairRooms?.get(x.id) || roomOf(x, G, { id: x.id, parts: ST.built?.parts || [], levels: S().levels, profiles: S().profiles }), probs = (ST.built?.problems || []).filter((q) => q.ref === x.id);
-    return [el('div', { className: 'dc-actions' }, open), outList(outRows(x, G, room)), ...(probs.length ? [el('ul', { className: 'dc-msgs' }, ...probs.map((q) => line(q.hard ? 'is-hard' : 'is-warn', q.text)))] : []), ruleNote(x.rule)];
+    const check = btn('stair.chk.btn.open', { scStrength: x.id }, () => { const { id: _i, phase: _p, ...rec } = x; strength.openCheck({ rec, name: markOf(x), save: (r) => edit(tr('app.undo.stair'), (tx) => { tx.updateStair(x.id, { ...r, opening: r.opening || null, lands: r.lands || null }); return x.id; }) !== null }); });
+    return [el('div', { className: 'dc-actions' }, open, check), outList(outRows(x, G, room)), ...(probs.length ? [el('ul', { className: 'dc-msgs' }, ...probs.map((q) => line(q.hard ? 'is-hard' : 'is-warn', q.text)))] : []), ruleNote(x.rule)];
   }
   function startBlock() {
     const go = el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { scNew: '' }, onclick: () => openStair({ rec: opts.scRec ? structuredClone(opts.scRec) : null }) }, tr('stair.sc.btn.new'));
