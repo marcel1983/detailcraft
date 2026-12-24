@@ -32,7 +32,7 @@ export function shopIds(state, marks) {
   return new Set([...marks.parts.map((r) => 'shop:' + r.mark), ...(state.partSheets || []).map((r) => 'parts:' + r.id)]);
 }
 export function strays({ state, marks, built, ids, shop }) {
-  const cx = { state, marks, built, kit: KIT }, approval = [...ids].some((id) => id.startsWith('approval:')), at = (id) => ids.has(id) || (shop && ids.has(id.replace(/:t\d+$/, '')));
+  const cx = { state, marks, built, kit: KIT }, approval = [...ids].some((id) => id.startsWith('approval:')), at = (id) => ids.has(id) || (shop && ids.has(id.replace(/:[tr]\d+$/, '')));
   const out = Object.fromEntries(LISTS.map((k) => [k, (state[k] || []).filter((x) => { const id = sheetOf(x, marks); return isShop(id) === !!shop && !at(id) && (approval || !id.startsWith('approval:')); })]));
   out.userViews = (state.userViews || []).filter((v) => v.on && isShop(v.on) === !!shop && (homeless(v, cx) || !(ids.has(sheetOf(onOf(v), marks)) || /^(views|approval):/.test(v.on))));
   return out;

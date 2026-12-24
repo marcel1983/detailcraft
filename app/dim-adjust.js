@@ -3,10 +3,11 @@
  * dim-adjust.js — dimensions moved or hidden on a sheet, kept in the model file (state.dimEdits) so they come back each time
  * the set is made. No DOM.
  *
- *   tracker(items, dims) → { begin(view, dir, from, sig), end(), using(conns), groups }
+ *   tracker(items, dims) → { begin(view, dir, from, sig, n?), end(), using(conns), groups }
  *       a sheet builder calls begin before it draws a dimension, a chain or a row of them and end after; nested calls join the
  *       outer group. dir 'h' (the line runs across, it moves up or down) or 'v' (it moves left or right); from = where its
- *       extension lines start (paper y for 'h', x for 'v'); sig = what it measures (its value, or its stations), in model mm
+ *       extension lines start (paper y for 'h', x for 'v'); 'a' (curve-dims.js) runs along any line and moves along its normal n,
+ *       from the distance of its start along n; sig = what it measures (its value, or its stations), in model mm
  *   applyEdits(sheet, groups, edits, frames, frame) → { items, dims, adjust }   the sheet with its edits ({ key, hide?, shift? }) applied;
  *       adjust = { groups: [{ key, dir, label, box, shift, hidden, vw?, edit? }], lost: [keys of edits with nothing left to apply to] };
  *       vw: the view its items are tagged with (drawings.js sheetBuilder), edit: the id of the record that moved it
@@ -49,9 +50,9 @@ export function tracker(items, dims) {
     },
     /** A view of the sheet: its model coordinates on the paper, for the dimensions added between its points. */
     frame(view, X, Y, box) { frames.push(frame(view, X, Y, box)); },
-    begin(view, dir, from, sig) {
+    begin(view, dir, from, sig, n = null) {
       if (open) { depth++; join(open); return; }
-      open = { view: String(view || ''), dir, from, sig: String(sig), i0: items.length, d0: dims.length, conns: [], by: [] };
+      open = { view: String(view || ''), dir, from, sig: String(sig), ...(n ? { n } : {}), i0: items.length, d0: dims.length, conns: [], by: [] };
       join(open);
     },
     end() {
@@ -184,7 +185,8 @@ function boxOf(list) {
 }
 
 /** A copy of an item moved by `d` across a dimension of direction `dir`; extension lines keep their start at `from`. */
-function moved(it, dir, from, d) {
+function moved(it, dir, from, d, n = null) {
+  if (dir === 'a') { const go = ([x, y]) => [x + n[0] * d, y + n[1] * d]; if (it.k !== 'path') { if (it.k === 'circle') return { ...it, c: go(it.c) }; const [x, y] = go([it.x, it.y]); return { ...it, x, y }; } return { ...it, pts: it.pts.map((p) => (Math.abs(p[0] * n[0] + p[1] * n[1] - from) < 0.01 ? p : go(p))) }; }
   const k = dir === 'h' ? 1 : 0;
   if (it.k === 'text' || it.k === 'image') return dir === 'h' ? { ...it, y: it.y + d } : { ...it, x: it.x + d };
   if (it.k === 'circle') { const c = [...it.c]; c[k] += d; return { ...it, c }; }
@@ -194,6 +196,7 @@ function moved(it, dir, from, d) {
 const tags = (vw, e) => ({ ...(vw ? { vw } : {}), ...(e?.id ? { edit: e.id } : {}) });
 /** How far a dimension has to go back across itself to be inside the sheet's frame: 0 when it is. */
 const back = (box, dir, f) => { const [a, b] = dir === 'h' ? ['y0', 'y1'] : ['x0', 'x1']; return !f ? 0 : box[a] < f[a] + 1 ? f[a] + 1 - box[a] : box[b] > f[b] - 1 ? f[b] - 1 - box[b] : 0; };
+const inside = (b, f) => !f || (b.x0 >= f.x0 + 1 && b.x1 <= f.x1 - 1 && b.y0 >= f.y0 + 1 && b.y1 <= f.y1 - 1);
 export function applyEdits(sheet, groups, edits = [], frames = [], frame = null) {
   const snaps = snapsOf(sheet.items, groups, frames), adds = edits.filter((e) => e.add);
   edits = edits.filter((e) => !e.add);
@@ -205,14 +208,15 @@ export function applyEdits(sheet, groups, edits = [], frames = [], frame = null)
     g.shift = e?.shift || 0; g.hidden = !!e?.hide;
     if (g.hidden) { for (let i = g.i0; i < g.i1; i++) drop.add(i); for (let i = g.d0; i < g.d1; i++) dropDims.add(i); }
     else if (g.shift) {
-      const own = items.slice(g.i0, g.i1), at = (d) => own.map((it) => moved(it, g.dir, g.from, d)), out = back(boxOf(own), g.dir, frame) ? 0 : back(boxOf(at(g.shift)), g.dir, frame);
+      const own = items.slice(g.i0, g.i1), at = (d) => own.map((it) => moved(it, g.dir, g.from, d, g.n)), out = g.dir === 'a' ? 0 : back(boxOf(own), g.dir, frame) ? 0 : back(boxOf(at(g.shift)), g.dir, frame);
+      if (g.dir === 'a' && inside(boxOf(own), frame)) while (Math.abs(g.shift) > 0.5 && !inside(boxOf(at(g.shift)), frame)) g.shift -= Math.sign(g.shift) * 0.5;
       if (out) g.shift = Math.sign(g.shift) * Math.max(0, Math.abs(g.shift) - Math.abs(out));   // no farther than the frame
       at(g.shift).forEach((it, i) => { items[g.i0 + i] = it; });
     }
   }
   const keys = new Set(keyed.map((g) => g.key));
   const adjust = {
-    groups: keyed.map((g) => { const texts = items.slice(g.i0, g.i1).filter((i) => i.k === 'text').map((i) => i.s), box = boxOf(items.slice(g.i0, g.i1)); return { key: g.key, dir: g.dir, shift: g.shift, hidden: g.hidden, box, label: texts.slice(0, 6).join(' '), figs: figures([...texts, ...gaps(g.sig)]), conns: g.conns || [], by: g.by || [], ...stationsOf(g, frames, box), ...tags(sheet.items[g.i0]?.vw, by.get(g.key)) }; }),
+    groups: keyed.map((g) => { const texts = items.slice(g.i0, g.i1).filter((i) => i.k === 'text').map((i) => i.s), box = boxOf(items.slice(g.i0, g.i1)); return { key: g.key, dir: g.dir, ...(g.n ? { n: g.n } : {}), shift: g.shift, hidden: g.hidden, box, label: texts.slice(0, 6).join(' '), figs: figures([...texts, ...gaps(g.sig)]), conns: g.conns || [], by: g.by || [], ...stationsOf(g, frames, box), ...tags(sheet.items[g.i0]?.vw, by.get(g.key)) }; }),
     lost: edits.filter((e) => !keys.has(e.key)).map((e) => e.key),
     snaps: snaps.map((s) => ({ view: s.view, p: s.p, m: s.m, kind: s.kind })),
   };

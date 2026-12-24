@@ -38,6 +38,7 @@ For an I-shape:
 - **Hole list:** each group of holes, for example "8 x Ø22 in the top flange".
 - **Weld**, when the part has plates welded to it.
 - **Camber**, on a [beam that has it](topic:place-members#camber-a-beam): the note in capitals, and a small sketch when the sheet has room. The views show the beam straight.
+- **View as rolled**, for a rolled member: its true shape with radius, chord, rise and distances to check it, on the sheet or on one of its own ([Rolled members on the drawings](topic:drawings#rolled-members-on-the-drawings)). The elevation shows the bar straight, as cut.
 - **Title block:** part mark, assembly mark, profile, material, length, quantity, weight each and total, model name and date. A part used in several assemblies names each with how many go to it, for example "B1 ×6, B2 ×2"; where they do not all fit, it says how many more there are.
 
 For a channel, angle or hollow section the sheet is the same, looking at the web or the side: a tube's walls are hidden (dashed) lines, the section gives the wall thickness.

@@ -26,6 +26,8 @@ import { straight } from './curve.js';   // a rolled part is drawn as cut, befor
 import { sideLoop } from './bend.js';   // a bent plate is drawn flat, with its bend lines and its side
 import { camberNote, drawCamber } from './studs.js';
 import { freeRoom } from './freeroom.js';
+import { drawRolled } from './roll-view.js';
+import { ROLLED, onPage, rolledShop, roomOf } from './roll-sheet.js';   // a rolled part, also as it comes from the rolls
 import { paperOf, withStrip, paperName, DEFAULT_PAPER } from './paper.js';
 import { sideBlock } from './sideblock.js';
 import { drawBlock, autoValues, fieldsOf, blockScales, clearScale } from './title-block.js';
@@ -79,7 +81,7 @@ export function shopRefusal(part) {
 export function shopDrawing(part, info = {}) {
   if (info.dims) return withDims(info.dims, () => shopDrawing(part, { ...info, dims: null }));   // the set's dimension style (dim-style.js)
   const id = info.id || 'shop:' + (info.mark || ''), ctx = info.ctx || contextOf(info, id), said = [];
-  const r = onSheet({ scale: info.scale, said }, () => drawPart(part, info));
+  const r = onSheet({ scale: info.scale, said }, () => drawPart(part, { ...info, rollNote: ctx.state?.sheetSetup?.rollNote || '' }));
   if (r.refused) return r;
   return KIT.withSheet({ paper: info.paper || DEFAULT_PAPER, block: info.block || 'corner', office: info.office || null }, () => finished({ id, kind: 'shop', own: part.id, ...r, said }, ctx));   // what the hooks draw is on this sheet
 }
@@ -105,6 +107,9 @@ function contextOf(info, id = null) {
   const ctx = { state: info.state || null, built: info.built || null, marks: info.marks || null, recs, kit: KIT, info, finish: (r) => finished(r, ctx) };
   return ctx;
 }
+/** The room the title block takes: beside a rolled view and its tables. */
+const cornerOf = (SHEET, office) => (SHEET.strip ? (office?.block ? { w: 196, h: 30 } : null) : { w: 200, h: 66 });
+const onPaper = (info, fn) => KIT.withSheet({ paper: info.paper || DEFAULT_PAPER, block: info.block || 'corner', office: info.office || null }, fn);
 function drawPart(part0, info) {
   const part = straight(part0);   // curve.js: a rolled part by its developed length, with a note to roll it
   const refused = shopRefusal(part);
@@ -392,9 +397,18 @@ function drawPart(part0, info) {
   }));
   if (sads.length) { ly -= 4.5; T(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'), 30, ly, 2.5); }
   // how to roll or bend it, clear of the title block and, when there are many lines on a small sheet, closer together
-  const room = SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34, formLines = [...(part.rolled ? rollNotes(part.rolled) : []), ...(part.camber ? [camberNote(part), ...(part.camber.axis === 'u' ? [t('camber.flat')] : [])] : []), ...bendNotes(bendList)].flatMap((q) => wrapped(q, room / 1.05, 2.5));   // 1.05: bold
-  const pitch = Math.max(3, Math.min(4.5, (ly - 12) / (formLines.length || 1)));
-  for (const line of formLines) { ly -= pitch; T(line, 30, ly, 2.5, { bold: true }); }
+  const corner = cornerOf(SHEET, info.office), roll = onPaper(info, () => rolledShop(part0, KIT, SHEET, corner, info.rollNote ? [info.rollNote] : [])), rollLines = part.rolled ? (roll?.page.plan ? shortNotes(part.rolled) : rollNotes(part.rolled)) : [];
+  if (roll) {   // the view as rolled: here when it has room under these lines, else on the sheet that follows
+    const low = ly - 5 * rollLines.length - 8, boxes = onPaper(info, () => KIT.sheetBoxes(S, false));
+    boxes.push({ x0: 20, x1: X0 + L / nx + 30, y0: Math.min(under, Y0) - 8, y1: Y0 + roomH }, { x0: 0, x1: 260, y0: low, y1: ly }); if (corner) boxes.push({ x0: SHEET.w - corner.w, x1: SHEET.w, y0: 0, y1: corner.h });
+    roll.here = onPaper(info, () => roomOf(roll.R, boxes, { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 32 }, roll.page));
+    if (roll.here) onPaper(info, () => drawRolled(S, roll.R, roll.here.box, roll.here.plan));
+    else if (roll.page.plan) rollLines.push(t('roll.on', { sheet: onPage(info.mark || '') })); else rollLines.push(t('roll.small'), ...(info.rollNote ? [info.rollNote] : []));
+  }
+  const room = SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34, linesOf = (roll1) => [...roll1, ...(part.camber ? [camberNote(part), ...(part.camber.axis === 'u' ? [t('camber.flat')] : [])] : []), ...bendNotes(bendList)].flatMap((q) => wrapped(q, room / 1.05 / (roll ? 1.2 : 1), 2.5)); let formLines = linesOf(rollLines);
+  if (roll?.page.plan && formLines.length * 3.6 > ly - 14) formLines = linesOf([rollLines[0], ...trimNote(part.rolled), ...(part.rolled.helix ? [t('curve.said.confirm')] : []), roll.here ? t('roll.in-table') : rollLines.at(-1)]);   // a small sheet: the rest is with the view as rolled;   // 1.05: bold; those of the rolls are larger
+  const pitch = Math.max(3, Math.min(roll ? 5 : 4.5, (ly - (roll ? 13 : 12)) / (formLines.length || 1))), fh = roll && pitch > 4.2 ? 3 : 2.5;
+  for (const line of formLines) { ly -= pitch; T(line, 30, ly, fh, { bold: true }); }
 
   if (part.camber) {   // a small sketch of it where the sheet has room (studs.js); the note above says the same
     const boxes = items.map((q) => { const w = q.k === 'text' ? textWidth(q.s, q.h, q.bold) : 0, x = q.k === 'text' ? q.x - (q.align === 'center' ? w / 2 : q.align === 'right' ? w : 0) : 0, c = q.k === 'image' ? [[q.x, q.y], [q.x + q.w, q.y + q.h]] : q.k === 'circle' ? [[q.c[0] - q.r, q.c[1] - q.r], [q.c[0] + q.r, q.c[1] + q.r]] : q.k === 'path' ? q.pts : q.rot ? [[q.x - 3, q.y - w / 2], [q.x + 1, q.y + w]] : [[x, q.y - 1], [x + w, q.y + q.h]]; return { x0: Math.min(...c.map((p) => p[0])), x1: Math.max(...c.map((p) => p[0])), y0: Math.min(...c.map((p) => p[1])), y1: Math.max(...c.map((p) => p[1])) }; }).filter((b) => b.x1 - b.x0 < SHEET.w - 25 || b.y1 - b.y0 < SHEET.h - 25);
@@ -403,7 +417,7 @@ function drawPart(part0, info) {
     const room = freeRoom(boxes, { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 30 }, (w, h) => (w >= 62 && h >= 18 ? 1e4 - w * h : 0));
     if (room) S.inView('camber', () => drawCamber({ P, T }, (room.x0 + room.x1) / 2 - 25, (room.y0 + room.y1) / 2 - 2, 50, part));
   }
-  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, S, scale: { length: nx, depth: ny }, title: (ctx, id) => titleBlock(part, { ...info, scale: nx === ny ? ratio(nx) : t('tb.shown') }, { SHEET, P, T, C, S, thin, ctx, id }) };
+  return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, S, ...(roll ? { roll } : {}), scale: { length: nx, depth: ny }, title: (ctx, id) => titleBlock(part, { ...info, scale: nx === ny ? ratio(nx) : t('tb.shown') }, { SHEET, P, T, C, S, thin, ctx, id }) };
 }
 
 /** How the elevation (across 'v'), or the face of a plate and the flange plan (across 'u'), look at the part (drawings.js S.view). */
@@ -414,6 +428,8 @@ export function rollNotes(r) {
   if (r.kind && (r.helix || r.runs.length > 1)) return curvedNotes(r);
   return [t('shopdwg.roll', { r: fmtLen(r.R), axis: t('shopdwg.roll.' + r.axis) }), t('shopdwg.roll.' + r.axis + (r.side < 0 ? '.minus' : '.plus')), t('shopdwg.roll.check', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) }), ...trimNote(r)];
 }
+/** The same when the view as rolled has the figures of each run in its table. */
+const shortNotes = (r) => (r.kind && !r.helix && r.runs.length > 1 ? [t('shopdwg.roll.runs', { n: r.runs.length }), t('roll.in-table'), t('shopdwg.roll.ends', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) }), ...trimNote(r)] : rollNotes(r));
 const trimNote = (r) => (r.trim ? [t('shopdwg.roll.trim', { ends: r.trim.map((e) => t('app.word.' + e)).join(', ') })] : []);
 
 /** The same of several runs, each by its place along the bar as cut; and of a helix, by its figures in plan and the bend and twist they come to. */
@@ -741,6 +757,20 @@ export function saddleSheets(part, info = {}) {
   return out;
 }
 
+/** A part as it comes from the rolls, on the sheet after its drawing (roll-sheet.js), or null: it is on the drawing itself, or this paper is too small. */
+function rolledPage(part, info, roll, ctx, id) {
+  if (!roll || roll.here || !roll.page.plan) return null;
+  const go = () => {
+    const SHEET = withStrip(paperOf(info.paper), info.block, info.office?.block), S = sheetBuilder(), { items, dims, track, P, T, C } = S, name = onPage(info.mark || ''), n = roll.page.plan.n;
+    P([[10, 10], [SHEET.w - 10, 10], [SHEET.w - 10, SHEET.h - 10], [10, SHEET.h - 10]], { w: 0.5, closed: true });
+    drawRolled(S, roll.R, roll.page.box, roll.page.plan);
+    const title = (cx, sid) => titleBlock(part, { ...info, mark: name, sheet: null, scale: ratio(n) }, { S, SHEET, k: SHEET.k, items, dims, track, P, T, C, thin: { w: 0.18 }, ctx: cx, id: sid });
+    return finished({ id: id + ROLLED, kind: 'shop', own: part.id, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, S, scale: { length: n, depth: n }, title }, ctx);
+  };
+  part = straight(part);   // its length in the title block is the one it is cut to
+  return withDims(info.dims || dimStyle(), () => onPaper(info, go));
+}
+
 /**
  * A part's welds are its assembly's, not its mark's: pieces with one mark can be welded differently. The ways they are, the first being the drawn
  * piece's: [{ asm: their assembly marks, welds }]; one way = nothing to add to the sheet.
@@ -806,12 +836,15 @@ function makeShopSet(built, marks, info, plain = null) {
     const ways = weldWays(weldsOf, marks, r), welds = shopWelds(part, { weldsOf, byId, marks, ways, state: ctx.state }), lines = withDims(dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(paper), info.block, info.office?.block).w - 206), paperOf(paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3, o.welds));
     const said = withDims(dims, () => partLines(ctx, r, part)).flatMap((q) => wrapped(q, 105, 2.3));   // the finish, what is mixed, where it goes (mark-notes.js)
     if (lines.length) for (const q of welds) q.mark = (q.mark + ' (' + ways[0].asm + ')').trim();   // a plate's welds, for their symbols
-    const sheet = shopDrawing(marks.byRule?.asRow(part) ?? part, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: asmsOf(marks, r), count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: lines.length ? '' : weldLine(info, part, weldsOf.get(part.id), o.welds), weldLines: said.length ? [...lines, ...said] : lines, sheet: i + 1, sheets: pack?.total || good.length });
+    const drawn = marks.byRule?.asRow(part) ?? part, { roll, ...sheet } = shopDrawing(drawn, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: asmsOf(marks, r), count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: lines.length ? '' : weldLine(info, part, weldsOf.get(part.id), o.welds), weldLines: said.length ? [...lines, ...said] : lines, sheet: i + 1, sheets: pack?.total || good.length });
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
     // a round tube's saddle cuts: their full-size templates follow its drawing
     const tpls = saddleSheets(part, { dims, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, rev })
       .map((q, n) => ({ ...q, id: id + ':t' + (n + 1), ...issuedHash(q.hash, id + ':t' + (n + 1), info.issues, plain), number: q.name, title: t('shopdwg.tpl.title', { mark: r.mark, end: t('shopdwg.end.' + q.template.end) }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length }));
-    return [own, ...tpls];
+    const { paper: pg, ...rest } = o, log1 = sheetLog(info.issues, id + ROLLED), rev1 = log1.length ? log1[log1.length - 1].rev : '';   // it is issued on its own
+    const page = rolledPage(drawn, { ...info, ...rest, paper: pg ?? info.paper, dims, rev: rev1, log: log1, mark: r.mark, asmMark: asmsOf(marks, r), count: r.count }, roll, ctx, id);
+    const as = page && { ...page, template: { rolled: true }, number: onPage(r.mark), title: t('roll.sheet.title', { mark: r.mark }), rev: rev1, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length };
+    return [own, ...(as ? [as] : []), ...tpls];
   }).flat();
   return { sheets: packSheets(sheets, ctx), refused };
 }

@@ -17,6 +17,9 @@
  *     units    'mm' millimeters, as always; 'ftin' feet and inches to the nearest 1/16 in. (under a foot in inches: 5 5/8", else 1'-3 1/2"),
  *              plate sizes as PL3/8"x5 5/8"; the model stays in millimeters
  *     weights  'gross' (as always), 'both' or 'net': which weights the lists and the drawings' part list show (net-weight.js)
+ *   CURVE_DEFAULTS   { curves: true, offsets: 0 }, for rolled members alone, and in a set only when they are something else, so what was stored before they were is the same:
+ *     curves   the radius, chord and rise of an arc on plans and elevations; false: only in words after its mark
+ *     offsets  how many points its view as rolled is checked at (OFFSETS; 0: worked out from its length)
  *   lenText(mm) → a length as the sheets write it in the units in use; plateText(name) → a part's profile as written there;
  *   weightText(kg, dec) → a weight: kilograms, or pounds in feet and inches; headText(s) → a column heading with its unit put in step
  *     ("(mm)" → "(ft-in)", "(m)" → "(ft)", "kg" → "lb"); withUnits(dims, fn) → fn run under a style's units alone (the lists)
@@ -30,6 +33,10 @@
  * The figures always come from the model: nothing here changes a value, only which ones are shown and how.
  */
 export const DIM_DEFAULTS = Object.freeze({ style: 'auto', group: true, h: 2.2, holes: true, edges: true, heights: true, overall: true, ord: 'start', minGap: 0, units: 'mm', weights: 'gross' });
+export const CURVE_DEFAULTS = Object.freeze({ curves: true, offsets: 0 });
+export const OFFSETS = [0, 5, 7, 9, 11, 13, 17, 21];
+/** Those of a set that a file or a rule says itself, the usual ones too: they undo what comes from below. */
+export const saidCurves = (o) => ({ ...(typeof o?.curves === 'boolean' ? { curves: o.curves } : {}), ...(OFFSETS.includes(o?.offsets) ? { offsets: o.offsets } : {}) });
 export const DIM_UNITS = ['mm', 'ftin'];
 export const DIM_WEIGHTS = ['gross', 'both', 'net'];
 export const DIM_STYLES = ['auto', 'chain', 'running', 'both'];
@@ -47,6 +54,7 @@ export function cleanDims(o) {
   if (typeof q.minGap === 'number' && q.minGap >= 0 && q.minGap <= 50) out.minGap = Math.round(q.minGap * 100) / 100;
   if (DIM_UNITS.includes(q.units)) out.units = q.units;
   if (DIM_WEIGHTS.includes(q.weights)) out.weights = q.weights;
+  for (const [k, v] of Object.entries(saidCurves(q))) if (v !== CURVE_DEFAULTS[k]) out[k] = v;
   return out;
 }
 

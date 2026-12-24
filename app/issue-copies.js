@@ -42,14 +42,14 @@ function encode(sheet, more) {
   const point = (x, y) => { const a = q(x), b = q(y); nums.push(a - px, b - py); px = a; py = b; };
   const dim = (id) => { const m = /^d(\d{1,9})$/.exec(id); nums.push(m ? +m[1] : -1 - str(id)); };   // a dimension's name (dwgout.js)
   for (const it of sheet.items) {
-    const tail = [it.dim?.length || 0, it.dimRec ? (Array.isArray(it.dimRec.from) ? 2 : 1) : 0], w = Math.round((it.w ?? 0.25) * 1e4) / 1e4, dash = it.dash?.length ? it.dash : 0;
+    const tail = [it.dim?.length || 0, it.dimRec && it.dimRec.dir !== 'a' ? (Array.isArray(it.dimRec.from) ? 2 : 1) : 0], w = Math.round((it.w ?? 0.25) * 1e4) / 1e4, dash = it.dash?.length ? it.dash : 0;
     if (it.k === 'path') { nums.push(index(styles, styleAt, ['p', w, dash, it.closed ? 1 : 0, it.fill ? 1 : 0, it.pts.length, ...tail])); for (const p of it.pts) point(p[0], p[1]); }
     else if (it.k === 'circle') { nums.push(index(styles, styleAt, ['c', w, dash, it.fill ? 1 : 0, ...tail]), q(it.r)); point(it.c[0], it.c[1]); }
     else if (it.k === 'text') { nums.push(index(styles, styleAt, ['t', num(it.h), it.align || 'left', it.bold ? 1 : 0, Math.round(num(it.rot || 0) * 1e7) / 1e7, ...tail]), str(it.s)); point(it.x, it.y); }
     else if (it.k === 'image') { const h = pictureHash(it); pics.add(h); nums.push(index(styles, styleAt, ['i', num(it.pw), num(it.ph), String(it.alt || '').slice(0, 200), ...tail]), str(h), q(it.w), q(it.h)); point(it.x, it.y); }
     else continue;
     for (const id of it.dim || []) dim(id);
-    if (it.dimRec) { const r = it.dimRec; dim(r.id); nums.push(r.dir === 'v' ? 1 : 0, Math.round(num(r.lfac) * 1000), ...[].concat(r.from).slice(0, 2).map(q)); }
+    if (it.dimRec && it.dimRec.dir !== 'a') { const r = it.dimRec; dim(r.id); nums.push(r.dir === 'v' ? 1 : 0, Math.round(num(r.lfac) * 1000), ...[].concat(r.from).slice(0, 2).map(q)); }
   }
   const head = { id: sheet.id, kind: sheet.kind || '', number: sheet.number || '', title: sheet.title || '', scale: typeof sheet.scale === 'string' ? sheet.scale : '', rev: sheet.rev || '', date: '', paper: sheet.paper || '', ...more, w: num(sheet.w), h: num(sheet.h) };
   return { json: JSON.stringify([head, styles, strings, nums]), pics: [...pics].filter((h) => /^cc53-[0-9a-f]{14}$/.test(h)) };
