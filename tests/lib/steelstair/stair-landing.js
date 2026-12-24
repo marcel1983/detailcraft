@@ -23,8 +23,9 @@ export function makeLanding(kit, G, l, Z) {
   const top = l.z - l.fin, under = top - deck.t, zb = under - bd / 2, two = Z.two, W2 = rec.width / 2;
   const through = rec.bend === 'run' && two && l.turn && l.turn !== 'quarter', line = through && l.turn === 'on';
   const first = G.flights.find((f) => f.id === l.after), second = G.flights.find((f) => f.id === l.before);
-  Object.assign(l, { group, steelTop: top, beamTop: line ? l.z + rec.up : under, beamBottom: line ? l.z + rec.up - Z.sd : under - bd, through, hold: landOf(rec, l.id), beams: {} });
+  Object.assign(l, { group, steelTop: top, beamTop: line ? l.z + rec.up : under, beamBottom: line ? l.z + rec.up - Z.sd : under - bd, deepest: line ? l.z + rec.up - Z.sd : under - (through ? Math.max(bd, Z.sd) : bd), through, hold: landOf(rec, l.id), beams: {} });
   if (!pb) return;
+  if (through && !line && Z.sd > bd + 0.5) kit.say('run-beam', { land: l.n });
 
   // ---- the frame ----
   const c = bw / 2, ring = { R: [[c, l.v0 + c], [D - c, l.v0 + c]], F: [[D - c, l.v0 + c], [D - c, l.v1 - c]], L: [[D - c, l.v1 - c], [c, l.v1 - c]], N: [[c, l.v1 - c], [c, l.v0 + c]] }, wayOf = { R: [1, 0], F: [0, 1], L: [-1, 0], N: [0, -1] }, order = ['R', 'F', 'L', 'N'];
@@ -74,7 +75,7 @@ export function makeLanding(kit, G, l, Z) {
     const lanes = [[first, 0], ...(second ? [[second, l.s * (2 * G.half + rec.gap)]] : [])], mid = l.s * (G.half + rec.gap / 2), at1 = [swd / 2 + 5, ...spaced(0, D - bw, 0), D - bw - swd / 2 - 5].sort((a, b) => a - b);
     const lo = (v) => (Math.abs(v) < 1 ? [l.s > 0 ? l.v0 : mid, l.s > 0 ? mid : l.v1] : [l.s > 0 ? mid : l.v0, l.s > 0 ? l.v1 : mid]);
     for (const [f, v] of lanes) {
-      const suf = f === first ? 'b' : 'a', sides = [f.id + 'stringerL' + suf, f.id + 'stringerR' + suf], ks = at1.map((u) => stiff([u, v - W2 - Z.inner], [u, v + W2 + Z.inner], f.main, sides)), [a, b] = lo(v);
+      const suf = f === first ? 'b' : 'a', sides = [f.id + 'stringerL' + suf, f.id + 'stringerR' + suf], ks = at1.map((u) => stiff([u, v - W2], [u, v + W2], f.main, sides)), [a, b] = lo(v);
       const key = plateAt(0, D, a, b, f.main, [...sides, ...ks.filter(Boolean)]); kit.weld({ between: [l.beams.F, key], size: filletOf(pb, { t: deck.plate }), length: b - a, where: 'deck to landing steel' });   // i18n-ignore
       bars([['N' + f.id, tb, a, tb, b, f.main], ['F' + f.id, D - tb, a, D - tb, b, f.main], ['S' + f.id, La.t, (Math.abs(a - mid) < 1 ? b - tb : a + tb), D - La.t, (Math.abs(a - mid) < 1 ? b - tb : a + tb), f.main]]);
     }
@@ -88,8 +89,9 @@ export function makeLanding(kit, G, l, Z) {
   }
 
   // ---- what holds it ----
-  const H = l.hold, pp = H.kind === 'posts' ? kit.prof(H.post) : H.kind === 'hangers' ? kit.prof(H.hanger) : null, pw = pp ? pp.width : bw, e = Math.max(pw, bw) / 2;
-  l.corners = [['A', e, l.v0 + e], ['B', D - e, l.v0 + e], ['C', D - e, l.v1 - e], ['D', e, l.v1 - e]].map(([key, u, v]) => ({ key, u, v, p: at(u, v), far: key === 'B' || key === 'C' }));
+  const H = l.hold, pp = H.kind === 'posts' ? kit.prof(H.post) : H.kind === 'hangers' ? kit.prof(H.hanger) : null, pw = pp ? pp.width : bw, e = Math.max(pw, bw) / 2 + (La.deck === 'pan' ? La.t : 0);
+  l.corners = [['A', e + (l.back || 0), l.v0 + e], ['B', D - e, l.v0 + e], ['C', D - e, l.v1 - e], ['D', e + (l.back || 0), l.v1 - e]].map(([key, u, v]) => ({ key, u: line && (key === 'A' || key === 'D') ? u + Z.sd / 2 * Math.tan(Math.atan(first.k) / 2) + 5 : u, v, far: key === 'B' || key === 'C' }));
+  for (const q of l.corners) q.p = at(q.u, q.v);
   const used = l.corners.filter((q) => !through || q.far || line);   // where stringers run through, the flights carry the near side
   ({ posts, hangers: rods, brackets })[H.kind]?.();
   if (H.kind === 'none') kit.say('land-free', { land: l.n });
@@ -101,18 +103,18 @@ export function makeLanding(kit, G, l, Z) {
     for (const q of used) {
       // down to the landing under it when one of its corners is there, or to the ground
       const lower = G.landings.filter((o) => o !== l && o.corners && o.z < l.z - 100).sort((a, b) => b.z - a.z), hit = lower.find((o) => o.corners.some((w) => Math.hypot(w.p[0] - q.p[0], w.p[1] - q.p[1]) < 5));
-      const z0 = hit ? hit.steelTop - (rec.land.deck === 'pan' ? rec.land.fill : 0) : 0, bt = H.base ? H.baseT : 0, key = l.id + 'post' + q.key, z1 = l.beamBottom;
+      const base0 = (o) => (o.through && o.turn === 'on' ? o.beamTop : o.steelTop - (rec.land.deck === 'pan' ? rec.land.fill : 0)), own = hit ? q : clearOfFoot(q, H.base ? Math.ceil((pw + 100) / 20) * 10 : pw / 2), z0 = hit ? base0(hit) : 0, bt = H.base ? H.baseT : 0, key = l.id + 'post' + q.key, z1 = l.beamBottom;
       if (z1 - z0 - bt < 100) { kit.say('post-short', { land: l.n }); continue; }
-      const cross = crossed(q.p, z0 + 1, z1, pw / 2); if (cross) kit.say('post-through', { land: l.n, what: cross });
+      const cross = crossed(q.p, z0 + 1, z1, pw / 2, hit); if (cross) kit.say('post-through', { land: l.n, what: cross });
       if (!hit && G.landings.some((o) => o !== l && o.corners && o.z < l.z - 100 && near(o, q.p))) kit.say('post-over', { land: l.n });
-      kit.post({ key, group, role: ROLE.post, sec: H.post, at: q.p, z0: z0 + bt, z1, q: l.q, attachTo: l.main });
+      kit.post({ key, group, role: ROLE.post, sec: H.post, at: own.p, z0: z0 + bt, z1, q: l.q, attachTo: l.main });
       const beam = l.beams[q.far && !line ? 'F' : line ? (q.v > 0 ? 'L' : 'R') : 'N']; kit.weld({ between: [beam, key], size: filletOf(pb, pp), length: roundOf(pp), allRound: true, where: 'landing post to beam' });   // i18n-ignore
       if (H.base) {
-        const B = Math.ceil((pw + 100) / 10) * 10, b = Math.max(25, 1.5 * H.anchor), hd = H.anchor + 2, bk = key + 'base';
-        kit.add({ key: bk, group, type: 'plate', role: ROLE.base, profileName: 'PL' + bt + 'x' + B, material: rec.material, start: P(q.u, q.v + B / 2, z0 + bt / 2), end: P(q.u, q.v - B / 2, z0 + bt / 2), attachTo: key, holes: [[b, b], [b, B - b], [B - b, b], [B - b, B - b]].map(([x, y]) => ({ face: 'plate', x, y: y - B / 2, d: hd })) });
+        const B = hit ? pw : Math.ceil((pw + 100) / 10) * 10, b = Math.max(25, 1.5 * H.anchor), hd = H.anchor + 2, bk = key + 'base';
+        kit.add({ key: bk, group, type: 'plate', role: ROLE.base, profileName: 'PL' + bt + 'x' + B, material: rec.material, start: P(own.u, q.v + B / 2, z0 + bt / 2), end: P(own.u, q.v - B / 2, z0 + bt / 2), attachTo: key, holes: hit ? [] : [[b, b], [b, B - b], [B - b, b], [B - b, B - b]].map(([x, y]) => ({ face: 'plate', x, y: y - B / 2, d: hd })) });   // on a landing it is as wide as the post, and welded there
         kit.weld({ between: [key, bk], size: filletOf(pp, { t: bt }), length: roundOf(pp), allRound: true, where: 'post to base plate' });   // i18n-ignore
       }
-      legs[q.key] = { q, z0: z0 + bt, z1 }; G.supports.push({ key, land: l.id, kind: hit ? 'post-on-landing' : 'post', p: P(q.u, q.v, z0), beam, on: hit ? hit.id : null });
+      legs[q.key] = { q: own, z0: z0 + bt, z1 }; G.supports.push({ key, land: l.id, kind: hit ? 'post-on-landing' : 'post', p: P(own.u, q.v, z0), beam, on: hit ? hit.id : null });
     }
     const X = kit.prof(H.brace === 'none' ? H.post : H.braceSec); if (H.brace === 'none' || !X) return;
     for (const [face, i, j] of [...(H.brace !== 'sides' ? [['B', 'B', 'C']] : []), ...(H.brace !== 'back' ? [['R', 'A', 'B'], ['L', 'D', 'C']] : [])]) {
@@ -125,12 +127,13 @@ export function makeLanding(kit, G, l, Z) {
     }
   }
   function rods() {
+    const z0 = line ? l.beamTop : top;
     if (!pp) return; const st = G.storeys[l.kind === 'floor' ? l.storey : l.storey - 1] || null, z1 = (st ? st.s1 : top + G.storeys[l.storey - 1].H) - H.drop;
     if (!st) kit.say('hang-top', { land: l.n, v: r1(z1 - top) });
     if (z1 - top < 200) { kit.say('hang-short', { land: l.n }, true); return; }
     for (const q of used) {
-      const cross = crossed(q.p, top + 1, z1, pw / 2, l); if (cross) kit.say('post-through', { land: l.n, what: cross });
-      const key = kit.post({ key: l.id + 'rod' + q.key, group, role: ROLE.rod, sec: H.hanger, at: q.p, z0: top, z1, q: l.q, attachTo: l.main });
+      const cross = crossed(q.p, top + 1, z1, pw / 2); if (cross) kit.say('post-through', { land: l.n, what: cross });
+      const key = kit.post({ key: l.id + 'rod' + q.key, group, role: ROLE.rod, sec: H.hanger, at: q.p, z0, z1, q: l.q, attachTo: l.main });
       G.supports.push({ key, land: l.id, kind: 'hanger', p: P(q.u, q.v, z1), beam: l.beams[q.far && !line ? 'F' : line ? (q.v > 0 ? 'L' : 'R') : 'N'], on: null });
     }
   }
@@ -138,8 +141,8 @@ export function makeLanding(kit, G, l, Z) {
     const B = kit.prof(H.bracket); if (!B) return; const side = H.side, gap = rec.opening?.edge ?? 13, bdp = B.depth;
     // x: from the wall in under the landing; y: along the wall
     const V = l.v1 - l.v0, [reach, wide, Q] = side === 'far' ? [D, V, (x, y) => [D + gap - x, l.v0 + y]] : side === 'left' ? [V, D, (x, y) => [y, l.v1 + gap - x]] : [V, D, (x, y) => [y, l.v0 - gap + x]];
-    if (l.turn === 'quarter' && ((side === 'left') === (l.s > 0)) && side !== 'far') { kit.say('bracket-side', { land: l.n }, true); return; }
-    const n = Math.max(2, Math.ceil(wide / 1500) + 1), z = l.beamBottom - bdp / 2, arm = gap + reach * 0.8, dirIn = (() => { const a = Q(0, 0), b = Q(1, 0); return dir(b[0] - a[0], b[1] - a[1]); })();
+    if ((l.turn === 'on' && side === 'far') || (l.turn === 'quarter' && ((side === 'left') === (l.s > 0)) && side !== 'far')) { kit.say('bracket-side', { land: l.n }, true); return; }
+    const n = Math.max(2, Math.ceil(wide / 1500) + 1), z = l.deepest - bdp / 2, arm = gap + reach * 0.8, dirIn = (() => { const a = Q(0, 0), b = Q(1, 0); return dir(b[0] - a[0], b[1] - a[1]); })();
     for (let i = 0; i < n; i++) {
       const y = 100 + (wide - 200) * i / (n - 1), drop = Math.max(400, arm * 0.8), ak = kit.beam({ key: l.id + 'arm' + (i + 1), group, role: ROLE.arm, sec: H.bracket, a: at(...Q(0, y)), b: at(...Q(arm, y)), za: z, attachTo: l.main }), zu = z - bdp / 2, x1 = arm - bdp;
       const sk = kit.beam({ key: l.id + 'strut' + (i + 1), group, role: ROLE.strut, sec: H.bracket, a: at(...Q(0, y)), b: at(...Q(x1, y)), za: zu - drop, zb: zu, planes: { start: kit.plane(dirIn.map((v) => -v), at(...Q(0, y)), zu - drop), end: kit.plane([0, 0, 1], at(...Q(x1, y)), zu) }, attachTo: l.main });
@@ -147,13 +150,21 @@ export function makeLanding(kit, G, l, Z) {
       for (const [k, zz, part] of [['top', z, ak], ['foot', zu - drop, sk]]) G.supports.push({ key: l.id + 'bracket' + (i + 1) + k, land: l.id, kind: 'wall', p: kit.W(at(...Q(0, y)), zz), beam: part, on: null });
     }
   }
+  /** A post that comes down on the ground beside the foot of a flight stands back from it, still under the landing's side. */
+  function clearOfFoot(q, r) {
+    for (const f of G.flights) {
+      if (f.below) continue; const [x, y] = kit.H(f.q), d = [q.p[0] - f.foot[0], q.p[1] - f.foot[1]], a = d[0] * x + d[1] * y, b = -d[0] * y + d[1] * x, least = -(f.z0 - f.s0 + f.riser + f.topV) / f.k - r - 10; if (Math.abs(b) > G.half + r || a <= least || a > G.going) continue;
+      const along = hx * x + hy * y; if (Math.abs(along) < 0.5) continue; const u = q.u - (a - least) * Math.sign(along); if (u > e - 1 && u < D - e + 1) return { ...q, u, p: at(u, q.v) };
+    }
+    return q;
+  }
   /** What of the stair a plumb line at p between two heights would run through: a flight's number, or null. */
   function crossed(p, z0, z1, by, skip) {
     for (const f of G.flights) {
       const [x, y] = kit.H(f.q), d = [p[0] - f.foot[0], p[1] - f.foot[1]], a = d[0] * x + d[1] * y, b = -d[0] * y + d[1] * x, E = (f.risers - 1) * G.going;
-      if (Math.abs(b) > G.half + by || a < -f.lo - by || a > E + f.hi + by || (skip && (f.above === skip.id || f.below === skip.id) && (a < -f.lo + by + 1 || a > E + f.hi - by - 1))) continue;
-      if ((f.above === l.id && a > E + f.hi - by - 1) || (f.below === l.id && a < -f.lo + by + 1)) continue;
-      const z = f.z0 + (a + G.going) * f.riser / G.going; if (z > z0 - 200 && z - 300 < z1) return f.n;
+      if (Math.abs(b) > G.half + by || a < -f.lo - by || a > E + f.hi + by) continue;
+      const at = [l.id, skip?.id]; if ((at.includes(f.above) && a > E + f.hi - by - 1) || (at.includes(f.below) && a < -f.lo + by + 1)) continue;   // it ends there
+      const z = f.z0 + Math.min(Math.max(a + G.going, 0), f.risers * G.going) * f.riser / G.going; if (z + 50 > z0 && z - Z.sd - 50 < z1) return f.n;
     }
     return null;
   }

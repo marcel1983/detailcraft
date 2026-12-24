@@ -129,6 +129,8 @@ import { mountTitleBlocks } from './title-block-ui.js';
 import { memberSplices } from './splice-nc.js';
 // 0.15 PERF.51: ifc-import-ui.js (and ifc-import.js, 47 KB) is read on the first IFC file opened, not at start
 import { mountFootingStair } from './footing-stair-ui.js';
+import { mountStairDlg } from './stair-dlg-ui.js';   // stairs with turns, landings and storeys
+import { mainKey, riseOf } from './stair-model.js';
 import { mountClash } from './clash-ui.js';
 import { mountReportPanel } from './report-panel-ui.js';
 import { mountConnProps } from './conn-props-ui.js';
@@ -189,7 +191,7 @@ async function start(root) {
   const PROPS_BY_KIND = {
     member: (body) => { const m = ST.model.member(ST.sel.id); ui.propsH.textContent = typeName(m.type) + (ST.marks.partMark.get(m.id) ? ' ' + ST.marks.partMark.get(m.id) : ''); body.push(...memberProps(m)); },
     conn: (body) => { const c = ST.model.connection(ST.sel.id); ui.propsH.textContent = ST.model.state.ownConns?.find((d) => d.id === c.extra?.own)?.name || tr('app.props.' + connKind(c)); body.push(...connProps(c)); },
-    stair: (body) => { const x = ST.model.stair(ST.sel.id); ui.propsH.textContent = tr('app.props.stair', { mark: (ST.marks.asmMark.get(x.id + '.stringerL') || ST.marks.asmMark.get(x.id + '.f1stringerL') || '') }); body.push(...stairProps(x), ...(ST.welds?.assemblyBlocks(ST.built.parts.filter((p) => p.stair === x.id).map((p) => p.id)) || [])); },
+    stair: (body) => { const x = ST.model.stair(ST.sel.id); ui.propsH.textContent = tr('app.props.stair', { mark: (ST.marks.asmMark.get(x.id + '.' + mainKey(x)) || '') }); body.push(...stairProps(x), ...(ST.welds?.assemblyBlocks(ST.built.parts.filter((p) => p.stair === x.id).map((p) => p.id)) || [])); },
     picture: (body) => { const p = ST.model.picture(ST.sel.id); ui.propsH.textContent = tr('pic.props'); body.push(...pictureProps(p)); },
     footing: (body) => { const f = ST.model.footing(ST.sel.id); ui.propsH.textContent = tr('app.props.footing', { mark: ST.marks.footingMark.get(f.id) || '' }); body.push(...footingProps(f)); },
     rc: (body) => { const x = ST.model.state.rc.elements.find((q) => q.id === ST.sel.id); ui.propsH.textContent = ST.rcb.labels.get(x.id) || tr('rc.kind.' + x.kind); body.push(...ST.rcUi.props(x)); },
@@ -277,7 +279,7 @@ async function start(root) {
     plate: { t: 20, w: 200, material: 'A36', position: 'middle', rotation: 0 },
     footing: { L: FOOTING_DEFAULTS.L, B: FOOTING_DEFAULTS.B, H: FOOTING_DEFAULTS.H, concrete: FOOTING_DEFAULTS.concrete, mat: { ...FOOTING_DEFAULTS.mat }, starters: { ...FOOTING_DEFAULTS.starters } },
     stair: { ...STAIR_DEFAULTS, tread: { ...STAIR_DEFAULTS.tread }, rise: 0 },      // rise 0 = up to the next level (D23)
-    steelStair: { ...genDefaults(), tread: { ...genDefaults().tread }, rise: 0 }, useGen: false,   // 0.10 SU.1814c: the generator's settings, and whether the Stair tool places one
+    steelStair: { ...genDefaults(), tread: { ...genDefaults().tread }, rise: 0 }, useGen: false, scRec: null,   // 0.10 SU.1814c: the generator's settings, and whether the Stair tool places one
   };
 
   // ---- the 3D view (WebGL may be missing: everything else still works) ----
@@ -1090,7 +1092,7 @@ async function start(root) {
   function describeRef(r) {
     if (r.kind === 'member') { const m = ST.model.member(r.id); const mk = ST.marks.partMark.get(r.id); return mk ? tr('app.ref.member.marked', { type: typeName(m.type), profile: m.profile, part: mk, asm: ST.marks.asmMark.get(r.id) || '' }) : tr('app.ref.member', { type: typeName(m.type), profile: m.profile }); }
     if (r.kind === 'conn') { const c = ST.model.connection(r.id); return tr('app.ref.' + connKind(c), { id: c.id }); }
-    if (r.kind === 'stair') { const x = ST.model.stair(r.id); return tr('app.ref.stair', { mark: (ST.marks.asmMark.get(r.id + '.stringerL') || ST.marks.asmMark.get(r.id + '.f1stringerL') || ''), rise: mm(x.rise), width: mm(x.width) }); }
+    if (r.kind === 'stair') { const x = ST.model.stair(r.id); return tr('app.ref.stair', { mark: (ST.marks.asmMark.get(r.id + '.' + mainKey(x)) || ''), rise: mm(riseOf(x)), width: mm(x.width) }); }
     if (r.kind === 'picture') { const p = ST.model.picture(r.id), [w, h] = pictureSizeMm(p); return tr('pic.ref', { name: p.name || tr('pic.unnamed'), w: mm(w), h: mm(h) }); }
     if (r.kind === 'rc') { const x = ST.model.state.rc.elements.find((q) => q.id === r.id), it = ST.rcb?.byId.get(r.id); return tr('rc.ref', { name: ST.rcb?.labels.get(r.id) || r.id, n: it ? it.res.groups.reduce((a, g) => a + g.count, 0) : 0, fails: it ? it.checks.filter((c) => c.status === 'fail').length : 0, kind: tr('rc.kind.' + x.kind) }); }
     if (r.kind === 'rcbar') { const b = ST.model.state.rc.loose.find((q) => q.id === r.id); return tr('rc.ref.loose', { bar: barLabel(b.bar, ST.settings.barNames), mark: b.mark || '—', host: b.host?.name || b.host?.cls || tr('rc.loose.nohost') }); }
@@ -1431,7 +1433,9 @@ async function start(root) {
     get mm() { return mm; }, get refresh() { return refresh; },
   });
 
+  const stairDlg = mountStairDlg({ ST, opts, print, edit, field, numIn, textIn, selectIn, materialOptions, root, restoreFocus, setTool, renderProps: () => renderProps() });
   const { footingProps, footingForm, stairForm, stairProps } = mountFootingStair({
+    stairDlg,
     opts, print, edit, deleteSelection, phaseField, renderProps, field, numIn, textIn, selectIn, materialOptions, addByGridForm, xfBlock, check, deepAssign, download, mm, r1,
     get built() { return ST.built; },
     get schedule() { return ST.schedule; },

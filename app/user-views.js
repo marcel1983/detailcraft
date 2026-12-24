@@ -94,7 +94,7 @@ function baseOf(sheetId, ctx, view = '') {
       if (!g) return null;
       return { ...world, band: axis === 'y' ? [-g.at - d, -g.at + d] : [g.at - d, g.at + d], title: t('sheet.elev.title', { grid: g.label }) };   // along N, toward the eye
     }
-    if (kind === 'stair' && !built.byId.has(name + '.f1stringerL')) return null;
+    if (kind === 'stair' && !['f1stringerL', 'f1stringerC'].some((k) => built.byId.has(name + '.' + k))) return null;
     if (kind === 'anchor') return { ...world, title: t('dwg.anchor.title') };
     if (kind === 'field') return { ...world, title: t('sheet.field.title') };
     return world;
@@ -699,7 +699,7 @@ export function sheetNumber(id, ctx) {
   if (pageOf(id)) return pageNumber(pageOf(id));
   if (kind === 'assembly') return 'A-' + name;
   if (kind === 'shop') return name;
-  if (kind === 'stair') return 'ST-' + (ctx.marks.asmMark.get(name + '.f1stringerL') || name);
+  if (kind === 'stair') return 'ST-' + (ctx.marks.asmMark.get(name + '.f1stringerL') || ctx.marks.asmMark.get(name + '.f1stringerC') || name);
   if (kind === 'parts') return (ctx.state.partSheets || []).find((y) => y.id === name)?.number || '';
   return '';
 }

@@ -13,7 +13,7 @@ import { genForm, genResults } from './stair-ui.js';
 import { stairGeometry } from './stair.js';
 
 export function mountFootingStair(ctx) {
-  const { opts, print, edit, deleteSelection, phaseField, renderProps, field, numIn, textIn, selectIn, materialOptions, addByGridForm, xfBlock, check, deepAssign, download, mm, r1 } = ctx;
+  const { opts, print, edit, deleteSelection, phaseField, renderProps, field, numIn, textIn, selectIn, materialOptions, addByGridForm, xfBlock, check, deepAssign, download, mm, r1, stairDlg } = ctx;
 
   function footingProps(f) {
     const out = [el('div', { className: 'dc-props' }, ...phaseField([{ kind: 'footing', id: f.id }], f.phase || 1)), ...footingForm(f, (patch) => edit(tr('app.undo.footing'), (tx) => tx.updateFooting(f.id, patch)), false)];
@@ -89,10 +89,11 @@ export function mountFootingStair(ctx) {
   const stairUi = () => ({ el, tr, mm, r1, field, numIn, selectIn, check, fillDl, getProfile, profiles: () => ctx.model.state.profiles, materialOptions, catalogGroups, download: (n, d, ty) => download(n, d, ty), safeName: () => ctx.safeName() });
   function stairForm(x, set, placing) {
     if (placing) {   // 0.10 SU.1814c: the generator is a switch in the tool's options; a selected generator stair shows its own fields
+      const big = stairDlg.startBlock(); if (opts.scRec) return big;
       const tick = el('label', { className: 'dc-tick', dataset: { stairGen: '' } }, check(opts.useGen, (v) => { opts.useGen = v; renderProps(); }), ' ' + tr('app.stair.gen.tick'));
-      if (opts.useGen) return [tick, ...genForm(stairUi(), opts.steelStair, (patch) => { deepAssign(opts.steelStair, patch); renderProps(); }, true)];
+      if (opts.useGen) return [...big, tick, ...genForm(stairUi(), opts.steelStair, (patch) => { deepAssign(opts.steelStair, patch); renderProps(); }, true)];
       const rest = stairFormLegacy(x, set, placing);
-      return [tick, ...rest];
+      return [...big, tick, ...rest];
     }
     return x.gen ? genForm(stairUi(), x, set, false) : stairFormLegacy(x, set, placing);
   }
@@ -114,6 +115,8 @@ export function mountFootingStair(ctx) {
     return out;
   }
   function stairProps(x) {
+    const block = stairDlg.stairBlock(x), end = () => [...xfBlock([{ kind: 'stair', id: x.id }]), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')))];
+    if (x.gen === 2) return [el('div', { className: 'dc-props' }, ...phaseField([{ kind: 'stair', id: x.id }], x.phase || 1)), ...block, ...end()];
     const out = [el('div', { className: 'dc-props' }, ...phaseField([{ kind: 'stair', id: x.id }], x.phase || 1)), ...stairForm(x, (patch) => edit(tr('app.undo.stair'), (tx) => tx.updateStair(x.id, patch)), false)];
     const probs = ctx.built.problems.filter((q) => q.ref === x.id);
     if (x.gen) out.push(...genResults(stairUi(), x, probs));
@@ -128,9 +131,7 @@ export function mountFootingStair(ctx) {
       if (probs.length) out.push(el('ul', { className: 'dc-msgs' }, ...probs.map((q) => el('li', { className: q.hard ? 'is-hard' : '' }, q.text))));
       out.push(el('p', { className: 'dc-note' }, tr('app.stair.props-note')));
     }
-    out.push(...xfBlock([{ kind: 'stair', id: x.id }]));
-    const acts = el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
-    out.push(acts);
+    out.push(...block, ...end());
     return out;
   }
 

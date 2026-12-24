@@ -24,14 +24,24 @@
 
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
+import { clean2 } from './steelstair/stair-rec.js';
+import { build2 } from './steelstair/stair-make.js';   // stairs with turns, landings and storeys (gen: 2)
+import { rodSection } from './rod-section.js';
 import { clean as genClean, build as genBuild } from './steelstair/steelstair.js';   // 0.10 SU.1814c: the steel stair generator (lib/steelstair)
 
 export const STAIR_DEFAULTS = Object.freeze({ dir: 0, rise: 3000, going: 280, width: 1000, maxRiser: 178, stringer: 'C10x15.3', tread: { t: 6, nosing: 25 }, material: 'A36' });
 const R = Math.PI / 180;
 const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
 
+/** What a stair with turns, landings and storeys, or stair-room.js, has to say, as a text and its fills. */
+export function sayProblem(p) {
+  const f = p.fills, key = 'stair.sc.prob.' + p.code + ('min' in f && f.max === null ? '.from' : f.min === null ? '.to' : '');   // a rule with one limit only
+  return { code: p.code, text: key, fills: { ...f, ...('at' in f && typeof f.at !== 'string' ? { where: f.at ? t('stair.sc.where', { n: f.at }) : '' } : {}), ...('under' in f ? { under: ['stair', 'slab'].includes(f.under) ? t('stair.sc.under.' + f.under) : f.under } : {}) }, ...(p.hard ? { hard: true } : {}) };
+}
+
 export function cleanStair(s) {
   if (!s || typeof s !== 'object') return { ok: false, error: 'stair' };
+  if (s.gen === 2) return clean2(s);
   if (s.gen) { const g = genClean(s); return g ? { ok: true, stair: g } : { ok: false, error: 'stair' }; }   // a generator stair (gen: 1) is checked by the generator
   const d = STAIR_DEFAULTS;
   const out = {
@@ -53,6 +63,11 @@ export function cleanStair(s) {
  * profileOf(name) → the stringer's profile (profiles.js getProfile, passed in so this module needs no catalog).
  */
 export function stairGeometry(s, profileOf) {
+  if (s.gen === 2) {
+    const g = build2(s, { profileOf: (n) => profileOf(n) || rodSection(n) }), st = g.storeys[0] || {};
+    return { n: g.stats.risers, riser: st.riser || 0, treads: g.stats.treadCount, going: g.going, run: g.stats.run, pitch: g.pitch, blondel: 2 * (st.riser || 0) + g.going, parts: g.parts, welds: g.welds, gen: g,
+      problems: g.problems.map(sayProblem) };
+  }
   if (s.gen) {   // 0.10 SU.1814c: flights, landings, treads, rails and balusters from lib/steelstair; the same shape of answer
     const g = genBuild(s, { profileOf });
     return { n: g.n, riser: g.riser, treads: g.stats.treadCount, going: g.going, run: g.run, pitch: g.pitch, blondel: g.blondel, parts: g.parts, welds: g.welds, gen: g,

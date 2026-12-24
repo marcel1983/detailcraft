@@ -76,7 +76,7 @@ export function solve2(rec, { sw, sd }) {
   /** Where the middle of a stringer bends, from the nosing at the end of the slope: over the last one, and (a going further) under the first one. */
   const kink = (s, at, fin) => { const kk = s.riser / g, c = Math.cos(Math.atan(kk)), y = at === 'under' ? -(fin + deckT) : rec.up; return rec.joint === 'butt' ? (y - rec.up / c) / kk : (y - sd / 2 + (sd / 2 - rec.up) / c) / kk; };
   // a central stringer lies under the treads: it meets a landing's beam best right under the first nosing …
-  const autoLo = (s, turn, fin) => (rec.lo >= 0 ? rec.lo : !two ? 0 : run && turn !== 'quarter' ? Math.max(g, Math.ceil((g - kink(s, turn === 'on' ? 'over' : 'under', fin) + 5) / 10) * 10) : g);
+  const autoLo = (s, turn, fin) => (rec.lo >= 0 ? rec.lo : !two ? 0 : run && turn !== 'quarter' ? Math.max(g, Math.ceil((g - kink(s, turn === 'on' ? 'over' : 'under', fin) + (rec.joint === 'miter' ? sd / 2 * Math.tan(Math.atan(s.riser / g) / 2) : 0) + 5) / 10) * 10) : g);
   // … and a going past the last one, where it has climbed up to it
   const autoHi = (s, turn, fin) => Math.max(rec.hi, !two ? (rec.hi ? 0 : g) : 0, run && turn !== 'quarter' ? Math.max(0, Math.ceil((kink(s, turn === 'on' ? 'over' : 'under', fin) + 5) / 10) * 10) : 0);
   const deep = (turn, hi, lo) => {
@@ -99,7 +99,7 @@ export function solve2(rec, { sw, sd }) {
       // the turn after this flight, and the storey's own foot when the next one stands over it
       let turn = last ? (next || rec.top ? rec.next : null) : s.shape === 'straight' ? 'on' : s.shape, target = null;
       const steel = last ? (next ? rec.floors : rec.top) : true, fin = last ? s.fin : rec.fin.landing; let hand = s.hand;
-      if (last && !next) turn = null;
+      if (last && !next) { if (steel && rec.floors && rec.next === 'stack' && s.shape === 'half') target = firsts[si]; turn = null; }   // the landing at the top stands over the ones below it
       if (last && next && turn === 'stack') {
         target = firsts[si];
         if (rec.floors) {   // a landing of the stair's own between the storeys: it has to join the two
@@ -111,7 +111,7 @@ export function solve2(rec, { sw, sd }) {
       if (!steel && !next) { f.hi = rec.hi; return; }
       const [hx, hy] = DIRS[q], lx = -hy, ly = hx, kind = last ? (next ? 'floor' : 'top') : 'mid', t = turn === 'stack' ? null : turn;
       let hi = steel ? autoHi(s, t, fin) : rec.hi, l1 = steel ? autoLo(next || s, t, fin) : 0;
-      if (target && t === 'half') {   // the next storey keeps its foot over the first one's: the shorter side gets the longer level piece
+      if (target && (t === 'half' || !next)) {   // the next storey keeps its foot over the first one's: the shorter side gets the longer level piece
         const u = (target.foot[0] - E[0]) * hx + (target.foot[1] - E[1]) * hy;
         if (u > hi - l1) hi = u + l1; else l1 = hi - u;
         if (Math.max(hi, l1 - g) > 1.5 * g + 1e-6) say('drift', { at: s.n, v: r1(Math.max(hi, l1 - g)) });
@@ -130,6 +130,12 @@ export function solve2(rec, { sw, sd }) {
       on = steel ? L.id : null; lo = steel ? l1 : 0;
     });
   });
+  // storeys of different heights over each other: their landings between the floors end at the same line, and what holds them stands in one line too (`back`: how far a landing begins before the shortest one)
+  if (rec.next === 'stack' && S.length > 1 && !rec.depth) for (const l of landings) {
+    if (l.kind !== 'mid' || l.turn !== 'half') continue;
+    const same = landings.filter((o) => o.kind === 'mid' && o.turn === 'half' && o.q === l.q && Math.abs((o.o[0] - l.o[0]) * DIRS[l.q][1] - (o.o[1] - l.o[1]) * DIRS[l.q][0]) < 1), along = (o) => (o.o[0] - l.o[0]) * DIRS[l.q][0] + (o.o[1] - l.o[1]) * DIRS[l.q][1], far = Math.max(...same.map((o) => along(o) + (o.D0 ?? o.D))), near = Math.max(...same.map(along));
+    l.D0 = l.D; if (far - l.D <= 3 * g + 1e-6) { l.D = l.walk = far; } if (near > 0.5 && near < l.D / 2) l.back = near;
+  }
   for (const l of landings) l.before = flights.find((f) => f.below === l.id)?.id || null;
   return { ...out, k, pitch: Math.atan(k) / R, top: S[S.length - 1].z1, deckT };
 }

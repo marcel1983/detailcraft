@@ -30,7 +30,8 @@ import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from
 import { weldPending, zeroSizes, paramLabel } from './connections.js';
 import { isBeamEnd, mainOf, membersOf, kindOfType, kindHas, kindAsk, allParams, hidden } from './conn-kinds.js';   // each kind's generator
 import { footingBars, footingProblems } from './rebar.js';
-import { stairGeometry } from './stair.js';
+import { stairGeometry, sayProblem } from './stair.js';
+import { roomOf } from './stair-room.js';   // a stair with turns, landings and storeys: headroom, opening, levels
 import { overFile } from './model.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
 import { t } from './i18n.js';
@@ -356,9 +357,11 @@ export function build(state, opts = {}) {
     if (plk !== null) { if (!plSeen.has(p.r)) plSeen.set(p.r, []); plSeen.get(p.r)[p.i] = { plk, part: madeP }; }
   }
   for (const b of state.bolts || []) bolts.push({ conn: null, loose: b.id, d: b.d, length: b.length, grip: 0, grade: b.grade, head: b.head, axis: b.axis, kind: b.kind, phase: b.phase || 1 });
+  let rooms = null;
   for (const st of state.stairs || []) {
     const g = stairGeometry(st, (name) => getProfile(name, state.profiles));
-    for (const pr of g.problems) problems.push({ ref: st.id, text: t(pr.text, pr.fills), hard: pr.code === 'stringer' || pr.code === 'run' });
+    for (const pr of g.problems) problems.push({ ref: st.id, text: t(pr.text, pr.fills), hard: !!pr.hard || pr.code === 'stringer' || pr.code === 'run' });
+    if (st.gen === 2) (rooms ||= []).push([st, g.gen]);
     if (g.problems.some((pr) => pr.code === 'stringer')) continue;
     for (const q of g.parts) {
       const profile = getProfile(q.profileName, state.profiles);
@@ -384,8 +387,13 @@ export function build(state, opts = {}) {
           f = { ...f, o: start, len: b - a };
         }
       }
+      let outline = null;
+      if (st.gen === 2 && endCuts && profile.kind === 'PL') {   // a flat bar on edge with its ends cut is a shaped plate (plate.js): the view, the cutting file and the weight have its true shape
+        const w2 = profile.width / 2, at = (c, u, x) => Math.max(0, Math.min(f.len, c ? c.x0 + c.ku * u : x));
+        outline = { pts: [[at(endCuts.start, -w2, 0), -w2], [at(endCuts.end, -w2, f.len), -w2], [at(endCuts.end, w2, f.len), w2], [at(endCuts.start, w2, 0), w2]].map(([x, y]) => [Math.round(x * 1000) / 1000, y]) }; endCuts = null;
+      }
       finish({
-        endCuts,
+        endCuts, ...(outline ? { outline } : {}),
         id: st.id + '.' + q.key, member: null, conn: null, stair: st.id, type: q.type, role: q.role, ifc: q.type === 'stringer' ? 'IfcMember' : q.type === 'column' ? 'IfcColumn' : 'IfcPlate', name: q.role,
         profile, profileName: q.label || profile.name, material: q.material, frame: f, voff: 0, length: f.len, start, end, ...(q.bought ? { bought: true } : {}),   // label, bought: grating, drawn as a plate of its weight and called what it is
         ...(q.bends ? { bends: { list: q.bends, ...bendLayout(q.bends, profile.t, 0) } } : {}),
@@ -394,7 +402,7 @@ export function build(state, opts = {}) {
       });
     }
     for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: 'BOLT', phase: st.phase || 1 });
-    for (const w of g.welds) if (w.between.every((k) => byId.has(st.id + '.' + k))) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.whereKey ? { whereKey: w.whereKey } : {}), ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
+    for (const w of g.welds) if (w.between.every((k) => byId.has(st.id + '.' + k))) welds.push({ stair: st.id, kind: w.kind || 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.whereKey ? { whereKey: w.whereKey } : {}), ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
   if (state.plant && state.plant.length) {
@@ -480,6 +488,8 @@ export function build(state, opts = {}) {
   problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
+  let stairRooms = null;
+  if (rooms) { stairRooms = new Map(); for (const [st, G] of rooms) { const r = roomOf(st, G, { id: st.id, parts, levels: state.levels, profiles: state.profiles }); stairRooms.set(st.id, r); for (const p of r.problems) { const q = sayProblem(p); problems.push({ ref: st.id, text: t(q.text, q.fills), hard: false }); } } }
   const forms = formShop(state);
-  return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos, ...(hand ? { handWelds: hand.places } : {}), ...(forms ? { forms } : {}) };
+  return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos, ...(hand ? { handWelds: hand.places } : {}), ...(forms ? { forms } : {}), ...(stairRooms ? { stairRooms } : {}) };
 }

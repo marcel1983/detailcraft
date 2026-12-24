@@ -30,7 +30,7 @@ export function defaults2(ruleId = DEFAULT_RULE) {
     shape: 'half', hand: 1, width: mo.width ? Math.max(700, Math.ceil(mo.width / 10) * 10) : 1000, gap: 100, storeys: [{ rise: 3000 }], next: 'stack', floors: false, top: false,
     going: 0, depth: 0, lo: -1, hi: 0, headroom: 0, fin: { floor: 0, tread: 0, landing: 0 },
     sides: 2, stringer: 'C10x15.3', toes: 'out', bend: 'beam', joint: 'miter', up: 50, fit: 10,
-    tread: { kind: 'plate', t: 6, nosing: mo.closed ? 25 : 20, fold: 40, riser: mo.closed ? 'closed' : 'open', carry: 'weld', angle: 'L1-1/2x1-1/2x3/16', bolt: 12, endH: 65, fill: 50, density: 2400, barDepth: 30, barT: 5, barPitch: 30, stub: 'HSS3x3x1/4' },
+    tread: { kind: 'plate', t: 6, nosing: mo.closed ? 25 : 20, fold: 40, riser: mo.closed ? 'closed' : 'open', carry: 'weld', angle: 'L2x2x3/16', bolt: 12, endH: 65, fill: 50, density: 2400, barDepth: 30, barT: 5, barPitch: 30, stub: 'HSS3x3x1/4' },
     land: { deck: 'plate', t: 6, beam: 'C10x15.3', stiff: 'L3x3x1/4', stiffAt: 600, fill: 60, panel: 2400 },
     hold: { kind: 'posts', post: 'HSS4x4x1/4', base: true, baseT: 12, anchor: 16, brace: 'none', braceSec: 'L2x2x1/4', hanger: 'ROD 20', drop: 300, bracket: 'HSS3x3x1/4', side: 'far', on: [] },
   };

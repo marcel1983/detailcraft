@@ -342,6 +342,24 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen-svg .dc-gen-shell { stroke: none; }
 .dc-gen-svg .dc-gen-shelledge { fill: none; stroke: var(--layer-green); }
 .dc-gen-svg text { fill: var(--ink); }
+/* the window of a stair with turns, landings and storeys (stair-dlg-ui.js) */
+.dc-sc-svg polygon, .dc-sc-svg polyline { fill: none; stroke: var(--ink); stroke-width: .8px; stroke-linejoin: round; }
+.dc-sc-svg .dc-sc-steel { fill: var(--sheet); stroke: var(--ink); }
+.dc-sc-svg .dc-sc-land { fill: color-mix(in srgb, var(--layer-blue) 10%, var(--sheet)); stroke: var(--layer-blue); }
+.dc-sc-svg .dc-sc-under { stroke: var(--layer-blue); stroke-dasharray: 4 3; }
+.dc-sc-svg .dc-sc-post, .dc-sc-svg .dc-sc-small { fill: var(--sheet); stroke: var(--layer-blue); }
+.dc-sc-svg .dc-sc-tread, .dc-sc-svg .dc-sc-plate { stroke: var(--layer-green); }
+.dc-sc-svg .dc-sc-open { stroke: var(--layer-red); stroke-dasharray: 8 4; }
+.dc-sc-svg .dc-sc-floor { stroke: var(--ink); stroke-width: 1.4px; }
+.dc-sc-svg .dc-sc-slab { fill: color-mix(in srgb, var(--ink) 12%, var(--sheet)); }
+.dc-sc-svg .dc-sc-way { stroke: var(--layer-ochre); stroke-width: 1.2px; }
+.dc-sc-svg .dc-sc-ext { stroke: var(--line); stroke-width: .5px; }
+.dc-sc-svg .dc-sc-head { stroke: var(--layer-green); stroke-dasharray: 3 2; }
+.dc-sc-svg .dc-sc-bad { stroke: var(--layer-red); stroke-width: 1.6px; }
+.dc-sc-svg text { fill: var(--ink); }
+.dc-sc-svg .dc-sc-t-bad { fill: var(--layer-red); }
+.dc-sc-svg .dc-sc-halo { paint-order: stroke; stroke: var(--sheet); stroke-width: .35em; }
+.dc-sc-storeys .dc-input, .dc-sc-storeys .dc-select { min-width: 4.5rem; width: 100%; }
 /* the button that makes it stays in sight */
 .dc-gen .dc-plant-body { padding-bottom: 0; }
 .dc-gen-foot { position: sticky; bottom: 0; max-height: 60vh; overflow: auto; background: var(--paper, var(--sheet)); border-top: var(--pen-1) solid var(--line); margin-top: .5rem; z-index: 1; }

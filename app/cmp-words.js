@@ -8,13 +8,16 @@
 import { t, has } from './i18n.js';
 import { connTitle, kindWords } from './conn-names.js';
 import { paramLabel, PARAM_CHOICES } from './connections.js';
+import { STAIR_FORM } from './stair-form.js';
 import { placeOf } from './site-places.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
 
 const foot = (k) => 'app.foot.' + k, stair = (k) => 'app.stair.' + k;
+/** The fields of a stair with turns, landings and storeys go by the names of its form; the older kinds keep theirs. */
+const stairNames = () => Object.fromEntries([...STAIR_FORM.flatMap((g) => g.fields.map(([p]) => p)).filter((p) => !['width', 'stringer', 'material', 'going', 'tread.t', 'tread.nosing'].includes(p)).map((p) => [p, 'stair.sc.f.' + p]), ['storeys', 'stair.sc.g.storeys'], ['lands', 'stair.sc.g.lands'], ['opening', 'stair.sc.g.opening'], ['hold.on', 'stair.sc.col.on']]);
 const FIELD = {
   footings: { x: foot('cx'), y: foot('cy'), top: foot('top'), L: foot('l'), B: foot('b'), H: foot('h'), rotation: 'app.f.rotation', concrete: foot('concrete'), 'mat.barX': foot('long'), 'mat.barY': foot('short'), 'mat.sX': 'cmp.f.sx', 'mat.sY': 'cmp.f.sy', 'mat.cover': foot('cover'), 'mat.hooks': foot('hooks'), 'starters.on': foot('starters'), 'starters.bar': 'cmp.f.starter', 'starters.nx': foot('nx'), 'starters.ny': foot('ny'), 'starters.sx': foot('sx'), 'starters.sy': foot('sy'), 'starters.projection': foot('projection'), 'starters.hook': foot('hook') },
-  stairs: { x: foot('cx'), y: foot('cy'), z: stair('z'), dir: stair('dir'), rise: stair('rise'), going: stair('going'), width: stair('width'), maxRiser: stair('max-riser'), stringer: stair('stringer'), material: 'app.f.material', 'tread.t': stair('tread-t'), 'tread.nosing': stair('nosing') },
+  stairs: { x: foot('cx'), y: foot('cy'), z: stair('z'), dir: stair('dir'), rise: stair('rise'), going: stair('going'), width: stair('width'), maxRiser: stair('max-riser'), stringer: stair('stringer'), material: 'app.f.material', 'tread.t': stair('tread-t'), 'tread.nosing': stair('nosing'), ...stairNames() },
   bolts: { d: 'cmp.f.d', length: 'cmp.k.cut', grade: 'cmp.f.grade' }, welds: { size: 'cmp.f.size', type: 'cmp.f.type', sizeFar: 'cmp.f.far', len: 'cmp.f.len', pitch: 'cmp.f.pitch', sides: 'cmp.f.sides' }, levels: { z: 'cmp.f.z', name: 'app.f.name' }, grids: { at: 'cmp.f.at', label: 'app.f.name', depth: 'cmp.f.depth' }, phases: { name: 'app.f.name' },
 };
 const ANY = { phase: 'cmp.k.phase', name: 'app.f.name', label: 'app.f.name', hidden: 'cmp.f.hidden' }, PLAIN = new Set(['rotation', 'dir', 'starters.nx', 'starters.ny', 'n']);
