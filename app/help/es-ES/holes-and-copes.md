@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: a84ba2c1
+from: c196b237
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -101,4 +101,4 @@ Para cualquier sección recta que no sea chapa: perfiles en I, en U, en T, angul
 
 Diga cómo se ve, y si atraviesa toda la sección o se lleva solo un lado de ella, hasta la profundidad que escriba. La figura pequeña muestra cómo quedará la pieza antes de añadir el corte. La lista de arriba quita un corte.
 
-Un corte es real en todas partes: en la vista 3D, la comprobación de colisiones, los pesos, el plano de taller con una nota para cada uno, los archivos IFC, STEP y USD y las marcas. El [archivo NC](topic:nc-export#what-is-not-written) lo lleva donde el formato puede decirlo; si no, la pieza se queda sin archivo, con el motivo. Un corte que no se lleva nada, o que deja la pieza en dos, aparece en [Problemas](topic:troubleshooting). Las comprobaciones de resistencia no conocen estos cortes: compruebe usted la sección que queda.
+Un corte es real en todas partes: en la vista 3D, la comprobación de colisiones, los pesos, el plano de taller con una nota para cada uno, los archivos IFC, STEP y USD y las marcas. El [archivo NC](topic:nc-export#what-is-not-written) lo lleva donde el formato puede decirlo; si no, la pieza se queda sin archivo, con el motivo. Un corte que no se lleva nada, o que deja la pieza en dos, aparece en [Problemas](topic:troubleshooting). Las comprobaciones de resistencia no conocen estos cortes: compruebe usted la sección que queda. La comprobación de una unión dice «no comprobado» cuando uno de ellos está cerca.

@@ -2,7 +2,7 @@
 title: Comprobar una unión según AISC 360-22
 summary: Dé a una unión sus fuerzas, o tómelas del pórtico resuelto, y vea cada estado límite de sus tornillos, placas, soldaduras y apoyo según AISC 360-22, lo que queda sin comprobar y por qué, y un informe para entregar al ingeniero.
 keywords: comprobación de unión, AISC 360-22, LRFD, ASD, cortante de tornillos, aplastamiento, desgarro, bloque de cortante, deslizamiento crítico, efecto de palanca, grupo de soldadura, Whitmore, pandeo, placa base, Design Guide 1, estado límite, relación, informe, ingeniero
-from: 755a170a
+from: 1a4c3d67
 ---
 
 :::warning
@@ -72,6 +72,8 @@ La soldadura de una cartela de cortante debe medir al menos cinco octavos de la 
 - Una cartela bajo el ala traccionada, los rigidizadores a un solo lado del alma del pilar, los paneles de alma esbeltos en un inglete, y las correas conformadas en frío.
 - Una placa o soldadura que el programa no puede ubicar con exactitud, como una cartela de cortante que sigue la pendiente de la viga. Ponga {{ui:Chapa de alma en viga con pendiente}} a plomo para que se compruebe su soldadura.
 - Si el ingeniero aprobó los taladros holgados, los rasgados largos o los rasgados en la dirección de la fuerza, como pide J3.3. Dígalo en las notas del proyecto.
+- Cómo flecta una chapa de testa con momento, o el ala del pilar, alrededor de rasgados o taladros holgados. Los tornillos, el efecto palanca y las secciones netas se calculan con los taladros reales, pero las chapas de Design Guide 39 tenían taladros estándar.
+- Lo que quita una [muesca, una abertura u otro corte](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut) cerca de la unión. Cuando hay uno, la respuesta nunca es «todo dentro de 1».
 - Un acero o grado de tornillo que no conoce. Nunca lo cambia por otro.
 - Un tubo con tornillos que lo atraviesan, una chapa de testa en ángulo, un empalme de penetración completa en un tubo, un perfil en U o el alma, lo que el escalón de dos alas causa en la más delgada, y los rasgados que no son los de la tabla de AISC.
 - Las propias barras. Use {{ui:Análisis}} › {{ui:Comprobaciones de cálculo}}.

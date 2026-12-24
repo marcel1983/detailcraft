@@ -2,7 +2,7 @@
 title: Revisar una conexión según AISC 360-22
 summary: Dé a una conexión sus fuerzas, o tómelas del pórtico resuelto, y vea cada estado límite de sus pernos, placas, soldaduras y apoyo según AISC 360-22, lo que queda sin revisar y por qué, y un informe para entregar al ingeniero.
 keywords: revisión de conexión, AISC 360-22, LRFD, ASD, cortante de pernos, aplastamiento, desgarro, bloque de cortante, deslizamiento crítico, efecto de palanca, grupo de soldadura, Whitmore, pandeo, placa base, Design Guide 1, estado límite, razón, informe, ingeniero
-from: 755a170a
+from: 1a4c3d67
 ---
 
 :::warning
@@ -72,6 +72,8 @@ La soldadura de una placa de cortante debe medir al menos cinco octavos de la pl
 - Una cartela bajo el patín jalado, los rigidizadores a un solo lado del alma de la columna, los paneles de alma esbeltos en un inglete, y los largueros laminados en frío.
 - Una placa o soldadura que el programa no puede ubicar con exactitud, como una placa de cortante que sigue la pendiente de la viga. Ponga {{ui:Placa de alma en viga con pendiente}} a plomo para que se revise su soldadura.
 - Si el ingeniero aprobó los agujeros holgados, las ranuras largas o las ranuras en la dirección de la fuerza, como pide J3.3. Dígalo en las notas del proyecto.
+- Cómo se flexiona una placa de extremo con momento, o el patín de la columna, alrededor de ranuras o agujeros holgados. Los pernos, el efecto palanca y las secciones netas se calculan con los agujeros reales, pero las placas de Design Guide 39 tenían agujeros estándar.
+- Lo que quita una [muesca, una abertura u otro corte](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut) cerca de la conexión. Cuando hay uno, la respuesta nunca es «todo dentro de 1».
 - Un acero o grado de perno que no conoce. Nunca lo cambia por otro.
 - Un tubo con pernos que lo atraviesan, una placa de extremo en ángulo, un empalme de penetración completa en un tubo, un canal o el alma, lo que el escalón de dos patines le causa al más delgado, y las ranuras que no son las de la tabla de AISC.
 - Los miembros mismos. Use {{ui:Análisis}} › {{ui:Revisiones de diseño}}.

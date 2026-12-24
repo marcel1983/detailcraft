@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: a84ba2c1
+from: c196b237
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -101,4 +101,4 @@ Para cualquier sección recta que no sea placa: perfiles I, canales, tes, ángul
 
 Diga cómo se ve, y si atraviesa toda la sección o se lleva solo un lado de ella, hasta la profundidad que escriba. La figura pequeña muestra cómo quedará la pieza antes de agregar el corte. La lista de arriba quita un corte.
 
-Un corte es real en todas partes: en la vista 3D, la revisión de choques, los pesos, el plano de taller con una nota para cada uno, los archivos IFC, STEP y USD y las marcas. El [archivo NC](topic:nc-export#what-is-not-written) lo lleva donde el formato puede decirlo; si no, la pieza se queda sin archivo, con el motivo. Un corte que no se lleva nada, o que deja la pieza en dos, aparece en [Problemas](topic:troubleshooting). Las revisiones de resistencia no conocen estos cortes: revise usted la sección que queda.
+Un corte es real en todas partes: en la vista 3D, la revisión de choques, los pesos, el plano de taller con una nota para cada uno, los archivos IFC, STEP y USD y las marcas. El [archivo NC](topic:nc-export#what-is-not-written) lo lleva donde el formato puede decirlo; si no, la pieza se queda sin archivo, con el motivo. Un corte que no se lleva nada, o que deja la pieza en dos, aparece en [Problemas](topic:troubleshooting). Las revisiones de resistencia no conocen estos cortes: revise usted la sección que queda. La revisión de una conexión dice «no revisado» cuando uno de ellos está cerca.

@@ -30,9 +30,11 @@ The sketch shows the edges of the concrete, what breaks out in tension and towar
 |---|---|---|
 | Friction under the plate | 0.4 times what presses down in the same case | Not counted against an earthquake, nor when nothing presses down |
 | The shear lug | The concrete it presses on, the piece it breaks out, the lug, its weld and the plate | At least four rods; the lug only holds shear square to its broad face |
-| The anchor rods | Steel, breakout to each edge, pryout, the rod's bending through the grout, and tension with shear | Holes are large. Only the row that leads takes the shear, unless the plate washers are welded or you say that no rod can slide |
+| The anchor rods | Steel, breakout to each edge, pryout, the rod's bending through the grout, and tension with shear | Holes are large. Only the row that leads takes the shear, unless the plate washers are welded or, with round holes, you say that no rod can slide |
 
 A column cast into the concrete that takes the shear with its own faces is not checked.
+
+When the plate has [slots for the rods](topic:base-plates), a rod slides in its slot until its washer is welded, whatever you said, and the rods may end up out of the middle: measure the edges again once they are cast. How the washers bend over slots or very wide holes reads not checked, unless the shear goes down by friction or a lug and nothing pulls.
 
 ## Anchor reinforcement
 

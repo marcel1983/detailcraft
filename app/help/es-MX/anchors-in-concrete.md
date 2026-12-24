@@ -2,7 +2,7 @@
 title: Revisar las anclas en el concreto
 summary: Revise el concreto alrededor de anclas y pernos de cabeza según ACI 318 capítulo 17, indique cómo baja el cortante, use refuerzo de anclaje, tome tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: ancla, varilla de anclaje, perno de anclaje, ACI 318, capítulo 17, desprendimiento, extracción, desprendimiento lateral, palanca, distancia al borde, empotramiento, levantamiento, llave de cortante, fricción, refuerzo de anclaje, horquilla, posinstalada, sismo, perno de cabeza, Design Guide 1
-from: 53313367
+from: fa52927e
 ---
 
 Unas anclas con resistencia de sobra todavía pueden arrancar un pedazo del concreto. Esta revisión mira ese pedazo: bajo las placas base, en las [placas embebidas](topic:embedded-plates) y en los pies, postes, placas de muro y barandales de una [escalera](topic:stair-strength).
@@ -29,9 +29,11 @@ El dibujo muestra los bordes del concreto, lo que se desprende en tensión y hac
 |---|---|---|
 | Fricción bajo la placa | 0.4 veces lo que presiona hacia abajo en el mismo caso | No se cuenta contra un sismo, ni cuando nada presiona hacia abajo |
 | La llave de cortante | El concreto que presiona, el pedazo que desprende, la llave, su soldadura y la placa | Al menos cuatro anclas; la llave solo sostiene el cortante perpendicular a su cara ancha |
-| Las anclas | Acero, desprendimiento hacia cada borde, palanca, la flexión del ancla a través del mortero, y tensión con cortante | Los agujeros son grandes. Solo la fila que va adelante toma el cortante, salvo que las rondanas de placa estén soldadas o usted diga que ningún ancla puede deslizar |
+| Las anclas | Acero, desprendimiento hacia cada borde, palanca, la flexión del ancla a través del mortero, y tensión con cortante | Los agujeros son grandes. Solo la fila que va adelante toma el cortante, salvo que las rondanas de placa estén soldadas o, con agujeros redondos, usted diga que ningún ancla puede deslizar |
 
 No se revisa una columna metida en el concreto que toma el cortante con sus propias caras.
+
+Cuando la placa tiene [ranuras para las anclas](topic:base-plates), un ancla desliza en su ranura hasta que se suelda su rondana, sin importar lo que usted haya dicho, y las anclas pueden quedar fuera del centro: mida otra vez los bordes cuando estén coladas. Cómo se flexionan las rondanas sobre ranuras o agujeros muy anchos sale sin revisar, salvo que el cortante baje por fricción o por una llave y nada jale.
 
 ## Refuerzo de anclaje
 

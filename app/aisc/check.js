@@ -24,6 +24,7 @@ import './kinds-tube.js';
 import { seismicCheck } from './seismic.js';
 import { summary } from './strength.js';
 import { tightened, holeRules } from './holes.js';
+import { cutsNear } from './cut-near.js';
 import { membersOf, kindAsk } from '../conn-kinds.js';
 import { frameNow, textHash } from './stale.js';
 
@@ -43,6 +44,7 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
     fn(C, d); boltFit(C, d); holeRules(C, d);
     // welds put in by hand on the connection's plates are not in the recipes
     if (d.welds.some((w) => w.hand)) C.R.open('weld', 'weld-hand', 'J2-4', 'hand-weld');
+    for (const q of cutsNear(d)) C.R.open('joint', 'joint', '', 'cut-near', { text: q.name });
     if ([...d.parts.values()].some((p) => p.formed)) C.R.open('joint', 'joint', '', 'formed');
     for (const k of ['Mz', 'T']) if (Math.abs(force?.[k] || 0) > 1e-3) C.R.open('force' + k, 'joint', '', 'force-' + k.toLowerCase());   // no kind takes them
     if (!idle(force) && !C.R.rows.some((r) => r.status === 'not-checked' || (r.Rn !== null && r.required > 0))) C.R.open('joint', 'joint', '', 'not-coded');   // sizes alone answer no force

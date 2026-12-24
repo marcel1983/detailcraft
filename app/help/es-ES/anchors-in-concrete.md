@@ -2,7 +2,7 @@
 title: Comprobar los anclajes en el hormigón
 summary: Compruebe el hormigón alrededor de anclajes y pernos conectadores según ACI 318 capítulo 17, indique cómo baja el cortante, use armadura de anclaje, tome tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: anclaje, barra de anclaje, perno de anclaje, ACI 318, capítulo 17, desprendimiento, extracción, desprendimiento lateral, palanca, distancia al borde, empotramiento, levantamiento, tope de cortante, rozamiento, armadura de anclaje, horquilla, post-instalado, sismo, perno conectador, Design Guide 1
-from: 53313367
+from: fa52927e
 ---
 
 Unos anclajes con resistencia de sobra todavía pueden arrancar un pedazo del hormigón. Esta comprobación mira ese pedazo: bajo las placas base, en las [placas embebidas](topic:embedded-plates) y en los pies, postes, placas de muro y barandillas de una [escalera](topic:stair-strength).
@@ -29,9 +29,11 @@ El dibujo muestra los bordes del hormigón, lo que se desprende a tracción y ha
 |---|---|---|
 | Rozamiento bajo la placa | 0.4 veces lo que presiona hacia abajo en el mismo caso | No se cuenta contra un sismo, ni cuando nada presiona hacia abajo |
 | El tope de cortante | El hormigón que presiona, el pedazo que desprende, el tope, su soldadura y la placa | Al menos cuatro anclajes; el tope solo sostiene el cortante perpendicular a su cara ancha |
-| Los anclajes | Acero, desprendimiento hacia cada borde, palanca, la flexión del anclaje a través del mortero, y tracción con cortante | Los taladros son grandes. Solo la fila que va adelante toma el cortante, salvo que las arandelas de placa estén soldadas o usted diga que ningún anclaje puede deslizar |
+| Los anclajes | Acero, desprendimiento hacia cada borde, palanca, la flexión del anclaje a través del mortero, y tracción con cortante | Los taladros son grandes. Solo la fila que va adelante toma el cortante, salvo que las arandelas de placa estén soldadas o, con taladros redondos, usted diga que ningún anclaje puede deslizar |
 
 No se comprueba un pilar metido en el hormigón que toma el cortante con sus propias caras.
+
+Cuando la placa tiene [rasgados para los anclajes](topic:base-plates), un anclaje desliza en su rasgado hasta que se suelda su arandela, diga usted lo que diga, y los anclajes pueden quedar fuera del centro: mida otra vez los bordes cuando estén hormigonados. Cómo flectan las arandelas sobre rasgados o taladros muy anchos sale sin comprobar, salvo que el cortante baje por fricción o por una llave y nada tire.
 
 ## Armadura de anclaje
 

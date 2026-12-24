@@ -17,6 +17,7 @@ import { getProfile } from './profiles.js';
 import { findJoints } from './connections.js';
 import { kindHas, endsOf, endAt, allParams } from './conn-kinds.js';
 import { usesSlots } from './conn-slots.js';
+import { cutsNearIn } from './aisc/cut-near.js';
 import { plateSize, fourRods } from './conn-base.js';
 import { checkConnection, boltClass, boltStressArea } from './frame/frame-joint-en.js';
 import { connCode } from './bolt-code.js';
@@ -65,6 +66,7 @@ export function jointDesc(state, conn, built = null) {
   if (!isEN(p.plateGrade)) return need('plateGrade');
   const common = { boltClass: bc, d: conn.type === 'baseplate' ? p.rodD : p.boltD, d0: p.hole };
   if (usesSlots(conn)) return geom('slots');   // round, standard holes and bearing joints only
+  if (built?.byId && cutsNearIn(built, conn).length) return geom('cut');
   if (conn.type === 'sheartab') {
     const B = byId(conn.beam), bp = sec(state, B), g = gradeOf(state, B);
     if (!bp || bp.kind !== 'I') return geom('beamSection');

@@ -3,8 +3,9 @@
 /**
  * test-detailcraft-joints-together.mjs — the joints and the cuts of file version 16, built apart, together: one made-up frame that uses each at least once (tests/lib/joint-frame.mjs), drawn, listed, nested,
  * loaded on trucks, checked for clashes and strength, compared, merged, shared, saved, opened, issued, written and read back, mirrored and refused as a copy for 0.10, with the same pieces and the same weight
- * everywhere. Then what needs two of them: slots under a moment end plate's bolts, slots and wide holes over anchors in concrete, and real openings in the 3D view for each. DOM-free.
- *   node bin/test-detailcraft-joints-together.mjs [frame|plate|rods|view]
+ * everywhere. Then what needs two of them: slots under a moment end plate's bolts, slots and wide holes over anchors in concrete, and real openings in the 3D view for each; cuts near a joint, which no check counts;
+ * and the new ways to copy, mirror and trim on the new joints. DOM-free.
+ *   node bin/test-detailcraft-joints-together.mjs [frame|moves|plate|rods|view]
  */
 import path from 'node:path';
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ const VENDOR = pathToFileURL(path.join(ROOT, 'public_html/assets/vendor')).href;
 const I18n = await load('i18n.js'), speak = (l) => I18n.init({ strings: { ...strings('en'), ...(l === 'en' ? {} : strings(l)) } }); speak('en'); await load('conn-all.js');
 const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), R = await load('mark-rules.js'), D = await load('drawings.js'), Sh = await load('shop.js'), Ru = await load('clash-rules.js'), { runNow } = await load('clash-run.js'), X = await load('aisc/check.js'), Tr = await load('transform.js'), Net = await load('net-weight.js');
 const { ncSet } = await load('nc-set.js'), { writeStep } = await load('step-write.js'), { readRefModel } = await load('rmod-read.js'), { outItems } = await load('xch-out.js'), { writeSdnf, readSdnf } = await load('sdnf.js'), { writeCis2 } = await load('cis2-write.js'), { readCis2 } = await load('cis2-read.js'), { writeIfc } = await load('ifc.js'), { kissFile, readKiss } = await load('kiss.js'), { listSheets } = await load('lists-xlsx.js'), { steelUsd } = await load('usd-detailcraft.js'), { readNc1 } = await load('nc1.js');
-const Rb = await load('rebar.js'), Ns = await load('nest.js'), J = await load('pnest-job.js'), { layOut } = await load('pnest-run.js'), St = await load('prod-state.js'), Rec = await load('prod-rec.js'), Pt = await load('prod-part.js'), Ld = await load('load-list.js'), Fit = await load('load-fit.js'), Is = await load('issues.js'), Km = await load('kept-marks.js'), { olderModel } = await load('older-copy.js'), Live = await load('live.js'), Me = await load('cmp-merge.js'), Di = await load('cmp-diff.js'), Wo = await load('cmp-words.js');
+const Bc = await load('block-cut.js'), Rb = await load('rebar.js'), Ns = await load('nest.js'), J = await load('pnest-job.js'), { layOut } = await load('pnest-run.js'), St = await load('prod-state.js'), Rec = await load('prod-rec.js'), Pt = await load('prod-part.js'), Ld = await load('load-list.js'), Fit = await load('load-fit.js'), Is = await load('issues.js'), Km = await load('kept-marks.js'), { olderModel } = await load('older-copy.js'), Live = await load('live.js'), Me = await load('cmp-merge.js'), Di = await load('cmp-diff.js'), Wo = await load('cmp-words.js');
 const Su = await load('studs.js'); const { jointFrame } = await import('../lib/joint-frame.mjs');
 let pass = 0, fail = 0; const ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + m + (x !== '' ? ' — ' + x : '')); } }, shape = (v) => JSON.stringify(v) ?? 'undefined', eq = (a, b, m) => ok(shape(a) === shape(b), m, shape(a).slice(0, 700) + ' not ' + shape(b).slice(0, 400)), near = (a, b, t, m) => ok(Math.abs(a - b) <= t, m, a + ' not ' + b);
 const only = process.argv[2], want = (k) => !only || only === k, go = (m, fn) => { let r; m.change('x', (tx) => { r = fn(tx); }); return r; }, enc = (s) => new TextEncoder().encode(s), open = (t) => { const q = new Md.Model(); q.load(t); return q; };
@@ -63,12 +64,33 @@ if (want('frame')) {
   { const o = olderModel(m, L); ok(o.why && !/^\w+\.\w/.test(o.why.text ?? o.why), 'no copy for 0.10, and it says why', shape(o.why)); }
 }
 
+if (want('moves')) {
+  console.log('copied, mirrored, turned, trimmed');
+  const Cb = await load('clipboard.js'), E = await load('edit-members.js'), said = (l) => l.built.problems.map((p) => p.text), own = (l) => tons(l.built.parts.filter((p) => !p.stair)), steel = m.state.members.map((x) => ({ kind: 'member', id: x.id })), short = (l, c) => rowsOf(l, c).map((r) => [r.id, r.place, r.status, Math.round((r.ratio || 0) * 1000)]);
+  { const q = open(json), clip = Cb.readClip(JSON.parse(JSON.stringify(Cb.copyClip(q.state, steel)))); go(q, (tx) => Cb.pasteInto(tx, clip.clip || clip, [0, -60000, 0])); const l = look(q); near(own(l), 2 * own(L), 0.02, 'a copy of all the steel weighs the same again'); eq(l.built.problems.length, 2 * said(L).length - said(L).filter((x) => /railing/.test(x)).length, 'and has nothing to say'); eq(q.state.connections.length, 2 * m.state.connections.length, 'with every joint'); }
+  // upside down and on its side: the joints that hold no concrete; slots typed by angle go with them
+  const some = ['c1', 'b1', 'c2', 'cring', 'bring', 's1', 's2', 'v1', 'v2', 't1', 't2', 'm1', 'm2', 'k1', 'k2', 'k3'].map((k) => ({ kind: 'member', id: id[k] })), joints = ['slotEp', 'ring', 'long'];
+  const base = open(json); go(base, (tx) => { tx.updateConnection(id.slotEp, { shDir: 2, shAng: 30 }); }); const B = look(base), mine = new Set(some.map((r) => r.id)), of = (l) => tons(l.built.parts.filter((p) => mine.has(p.member) || (p.conn && joints.includes(Object.keys(id).find((k) => id[k] === p.conn)))));
+  for (const [n, xf] of [['mirrored in a level plane', Tr.mirrorPlaneXf([0, 0, 1500], [0, 0, 1])], ['in a sloped one', Tr.mirrorPlaneXf([0, 0, 0], [0.6, 0, 0.8])], ['turned about a level line', Tr.rotateAxisXf([0, 0, 0], [1, 0, 0], 180)]]) {
+    const q = open(base.toJSON()); go(q, (tx) => Tr.transformRefs(tx, tx.s, some, xf)); const l = look(q); near(of(l), of(B), 0.02, n + ': the same weight'); eq(said(l).filter((x) => !said(B).includes(x)), [], n + ': nothing new to say'); for (const k of joints) eq(short(l, q.connection(id[k])), short(B, base.connection(id[k])), n + ': ' + k + ' has the same answer');
+  }
+  // an end with one of the new joints: stop says so, keep keeps it or says why not, take takes it off; one undo step
+  for (const [k, end, to] of [['b5', 'start', { kind: 'plane', p: [9100, 0, 0], n: [1, 0, 0] }], ['b1', 'start', { kind: 'plane', p: [100, 0, 0], n: [1, 0, 0] }], ['bring', 'start', { kind: 'plane', p: [300, 0, 0], n: [1, 0, 0] }], ['s2', 'start', { kind: 'plane', p: [3050, 0, 0], n: [1, 0, 0] }]]) for (const conn of ['stop', 'keep', 'take']) {
+    const q = open(json); let why = null; try { go(q, (tx) => E.trimMembers(tx, [id[k]], to, { end, conn })); } catch (e) { why = e.message; }
+    if (conn === 'take') { ok(!why && q.state.connections.length < m.state.connections.length, k + ': taken off', why); q.undo(); eq(q.toJSON() === json, true, k + ': undone'); }
+    else { ok(why ? why.length > 10 && !/^\w+\.\w/.test(why) : conn === 'keep', k + ' ' + conn + ': kept, or it says why not', why); if (why) eq(q.toJSON() === json, true, k + ' ' + conn + ': nothing changed'); else eq(said(look(q)).filter((x) => !said(L).includes(x)), [], k + ' kept: nothing new to say'); }
+  }
+}
+
 if (want('plate')) {
   console.log('slots under a moment');
   const c = m.connection(id.slotEp), at = (p, d = {}) => { const q = open(json); go(q, (tx) => { tx.updateConnection(id.slotEp, p); tx.setConnFields(id.slotEp, { design: { ...c.design, ...d } }); }); const l = look(q), r = X.checkCases(q.state, q.connection(id.slotEp), l.built, c.design.cases); return { r, row: (k, pl) => r.rows.find((x) => x.id === k && (!pl || x.place === pl)), why: r.rows.filter((x) => x.status === 'not-checked').map((x) => x.why), say: r.assume.map(([k]) => k), pry: r.rows.find((x) => x.id === 'epPryShear')?.inputs.find((i) => i[0] === "w'")?.[1] }; };
   const std = at({ shKind: 0 }), short = at({}), long = at({ shKind: 3 }), over = at({ shKind: 1, shTight: 3 }, { slip: { class: 'A', ns: 1 } }), up = at({ shKind: 2, shDir: 0 }), col = at({ shKind: 3, shIn: 1 });
   ok(!std.why.includes('ep-holes'), 'standard holes are the guide\'s'); for (const [n, q] of Object.entries({ short, long, over, up, col })) { ok(q.why.includes('ep-holes'), n + ': the bending round them is not checked, and it is said', q.why.join()); ok(q.r.summary.status !== 'ok', n + ': never a pass', q.r.summary.status); ok(q.row('epBolts')?.eq === 'DG39 3-28', n + ': the prying is counted', q.row('epBolts')?.eq); }
   ok(long.pry < short.pry - 20 && short.pry < up.pry, 'a slot across takes its length of the plate, one up only its width', [long.pry, short.pry, up.pry].join()); ok(std.say.includes('ep-pretension') && !std.say.includes('ep-snug'), 'bolts said to be pretensioned count so');
+  // a cut near a joint: no check counts what it takes, so it is never a pass
+  { const cut = (x) => { const q = open(json); go(q, (tx) => { tx.updateConnection(id.slotEp, { shKind: 0 }); const b = Bc.blockOf({ form: 'opening', look: 'u', x, y: 200, length: 150, width: 120, r: 15 }, L.built.byId.get(id.b1).profile); tx.addCut(id.b1, b.cut); }); const l = look(q); return rowsOf(l, q.connection(id.slotEp)).filter((r) => r.why === 'cut-near').length; }; eq([cut(300), cut(3000)], [1, 0], 'an opening by the plate is told, one far off is not');
+    const Jc = await load('joint-check.js'), S5 = { plateGrade: 'S355', boltClass: '8.8' }; const e = (x) => { const z = open(json); let c; go(z, (tx) => { const col = tx.addMember({ type: 'column', profile: 'W14x90', material: 'S355', start: [0, -9000, 0], end: [0, -9000, 5000] }), b = tx.addMember({ type: 'beam', profile: 'W16x40', material: 'S355', start: [0, -9000, 3000], end: [5000, -9000, 3000], position: 'middle' }); c = tx.addConnection({ type: 'sheartab', beam: b, end: 'start', column: col, params: { ...S5, forceV: 50 } }); const k = Bc.blockOf({ form: 'opening', look: 'u', x, y: 200, length: 150, width: 120, r: 15 }, L.built.byId.get(id.b3).profile); tx.addCut(b, k.cut); }); return Jc.jointDesc(z.state, z.connection(c), build(z.state)); }; eq([e(400).why, e(3000).why], ['cut', undefined], 'nor is it to EN 1993'); }
   const snug = at({ shKind: 0, shTight: 1 }), none = at({ shKind: 0, shTight: 0 }), a490 = at({ shKind: 0, shTight: 1, grade: 'A490' }); ok(snug.say.includes('ep-snug') && none.say.includes('ep-snug') && !none.why.includes('snug-pull'), 'snug tight, said or not'); ok(a490.why.includes('snug-pull'), 'Group 150 snug tight in tension is not let through');
 }
 

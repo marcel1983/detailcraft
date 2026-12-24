@@ -73,6 +73,8 @@ A shear tab's weld must be at least five eighths of its plate, so that the plate
 - A haunch under the pulled flange, stiffeners on one side of the column's web only, slender web panels at a miter, and cold-formed purlins.
 - A plate or weld the program cannot place exactly, such as a tab that follows a sloped beam. Set {{ui:Web plate at a sloped beam}} to plumb to have its weld checked.
 - Whether the engineer approved oversize holes, long slots, or slots along the force, as J3.3 asks. Say it in the project's notes.
+- How a moment end plate or the column's flange bends round slots or oversize holes. The bolts, the prying and the net sections are worked out with the real holes, but the plates behind Design Guide 39 had standard ones.
+- What a [notch, an opening or another cut](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut) close to the connection takes away. When there is one, the answer is never "all within 1".
 - A steel or bolt grade it does not know. It is never replaced by another.
 - A tube with bolts through it, an end plate at an angle, a splice of a tube, a channel or a web welded through, what the step of two flanges brings on the thinner one, and slots that are not those of the AISC table.
 - The members themselves. Use {{ui:Analysis}} › {{ui:Design checks}}.
