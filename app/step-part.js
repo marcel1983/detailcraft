@@ -166,6 +166,7 @@ function own(c, s, L, far) {
   if (!(c.r > 0) || !(c.slope > 0)) return s.pts;
   const st = c.end === 'start', x = (d) => (st ? d : L - d), up = c.flange === 'top', v0 = (up ? 1 : -1) * (s.pts.reduce((m, q) => Math.max(m, Math.abs(q[1])), 0)), v = (h) => (up ? v0 - h : v0 + h);
   const an = c.slope * Math.PI / 180, full = st ? s.full : L - s.full, e = [full + c.r * Math.sin(an), c.h - c.r * (1 - Math.cos(an))], turn = (st === up ? 1 : -1) * Math.tan(an / 4);
+  if (c.meet > 0) { const g = Math.PI - an, a = c.length - c.r, to = [a + c.r * Math.sin(an), c.h - c.r - c.r * Math.cos(an)]; return [[x(-far), v(c.h)], [x(a), v(c.h), Math.sign(turn) * Math.tan(g / 4)], [x(to[0]), v(to[1])], [x(c.meet), v(0)], [x(-far), v(0)]]; }
   // from outside the end along the straight part, round the arc, down to the flange
   return [[x(-far), v(c.h)], [x(full), v(c.h), turn], [x(e[0]), v(e[1])], [x(c.length), v(0)], [x(-far), v(0)]];
 }

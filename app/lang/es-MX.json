@@ -12987,5 +12987,12 @@
   "aisc.why.stiff-one": "Rigidizadores de un solo lado del alma: la fuerza queda fuera de su centro, y eso no se calcula.",
   "aisc.as.erection-bolts": "Los pernos del alma solo sostienen la viga mientras se suelda.",
   "aisc.as.web-weld-turn": "El cortante está en la columna: la soldadura entre la placa y el alma de la viga toma también su giro.",
-  "aisc.as.seat-flanges": "En el alma de una columna, las placas pasan las fuerzas de los patines de la viga solo a los patines de la columna."
+  "aisc.as.seat-flanges": "En el alma de una columna, las placas pasan las fuerzas de los patines de la viga solo a los patines de la columna.",
+  "moment.param.hole-way": "Agujero de acceso: forma",
+  "moment.help.hole-way": "El usual sale al patín alejándose de la columna. El de AWS D1.8 regresa hacia la columna bajo el patín: AISC 358 lo pide con el alma soldada, sin corte en radio.",
+  "app.conn.choice.holeway.0": "Usual (AISC 360 J1.6)",
+  "app.conn.choice.holeway.1": "Sísmico (AWS D1.8, figura 6.2)",
+  "moment.err.hole-back": "El agujero de acceso no cierra con estas medidas: su largo recto debe pasar del punto donde llega al patín, al menos dos veces su altura sobre el radio. Ponga altura y largo en 0 para que se calculen.",
+  "moment.warn.hole-back": "El agujero de acceso queda fuera de AWS D1.8 figura 6.2: 20 mm al centro del radio (más con un patín de más de 25 mm), radio de 10 mm, largo de tres espesores del patín y 25° como máximo.",
+  "moment.cut.access-back": "Agujero de acceso para soldar al {end}, patín {flange}, forma AWS D1.8: {h} de altura, recto {a}, R{r} hasta {l}, regresa a {slope}° al patín, a {meet} del extremo."
 }

@@ -12994,5 +12994,12 @@
   "aisc.why.stiff-one": "Rigidizadores a un solo lado del alma: la fuerza queda fuera de su centro, y eso no se calcula.",
   "aisc.as.erection-bolts": "Los tornillos del alma solo sostienen la viga mientras se suelda.",
   "aisc.as.web-weld-turn": "El cortante está en el pilar: la soldadura entre la chapa y el alma de la viga toma también su giro.",
-  "aisc.as.seat-flanges": "En el alma de un pilar, las chapas pasan las fuerzas de las alas de la viga solo a las alas del pilar."
+  "aisc.as.seat-flanges": "En el alma de un pilar, las chapas pasan las fuerzas de las alas de la viga solo a las alas del pilar.",
+  "moment.param.hole-way": "Agujero de acceso: forma",
+  "moment.help.hole-way": "El usual sale al ala alejándose del pilar. El de AWS D1.8 vuelve hacia el pilar bajo el ala: AISC 358 lo pide con el alma soldada, sin corte en radio.",
+  "app.conn.choice.holeway.0": "Usual (AISC 360 J1.6)",
+  "app.conn.choice.holeway.1": "Sísmico (AWS D1.8, figura 6.2)",
+  "moment.err.hole-back": "El agujero de acceso no cierra con estas medidas: su longitud recta debe pasar del punto donde llega al ala, al menos dos veces su altura sobre el radio. Ponga altura y longitud en 0 para que se calculen.",
+  "moment.warn.hole-back": "El agujero de acceso queda fuera de AWS D1.8 figura 6.2: 20 mm al centro del radio (más con un ala de más de 25 mm), radio de 10 mm, longitud de tres espesores del ala y 25° como máximo.",
+  "moment.cut.access-back": "Agujero de acceso para soldar al {end}, ala {flange}, forma AWS D1.8: {h} de altura, recto {a}, R{r} hasta {l}, vuelve a {slope}° al ala, a {meet} del extremo."
 }

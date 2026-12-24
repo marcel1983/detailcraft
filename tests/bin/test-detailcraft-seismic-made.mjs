@@ -14,10 +14,10 @@ const joint = (params = {}, { type = 'moment', col = 'W14x90', beam = 'W18x50', 
   const b = tx.addMember({ type: 'beam', profile: beam, start: end === 'start' ? at : far, end: end === 'start' ? far : at, position }), j = tx.addConnection({ type, beam: b, end, column: c, params });
   return { c, b, j };
 };
-const W = { weld: 8, flangeJoin: 1 }, WUF = { ...W, wWeb: 1, tp: 12, width: 140, rows: 3, pitch: 75, eh: 60, tabH: 385, tabSlope: 30, wwSize: 10, barOff: 1, barWeld: 8, holeSlope: 25 }, RBS = { ...WUF, rbsC: 40, rbsA: 110, rbsB: 340 };
+const W = { weld: 8, flangeJoin: 1 }, WUF = { ...W, wWeb: 1, tp: 12, width: 140, rows: 3, pitch: 75, eh: 60, tabH: 385, tabSlope: 30, wwSize: 10, barOff: 1, barWeld: 8, holeWay: 1 }, RBS = { ...WUF, rbsC: 40, rbsA: 110, rbsB: 340 };
 const EP = { width: 200, gauge: 110, tp: 25, rows: 4, mid: 290, pitch: 110, extTop: 95, extBottom: 95, fJoint: 1, fBevel: 45, boltD: 24, hole: 27, weld: 8 };
 for (const [what, params, o] of [
-  ['web welded, plate as backing', WUF], ['web filleted', { ...W, wWeb: 2, tp: 10, tabH: 300 }], ['sloped beam, web filleted', { ...W, wWeb: 2, width: 130, eh: 85 }, { rise: 0.2 }], ['radius cuts', RBS], ['radius cuts at the far end', RBS, { end: 'end' }],
+  ['web welded, plate as backing', WUF], ['web filleted', { ...W, wWeb: 2, tp: 10, tabH: 300 }], ['sloped beam, web filleted', { ...W, wWeb: 2, width: 130, eh: 85 }, { rise: 0.2 }], ['web welded, plain holes', { ...WUF, holeWay: 0, holeSlope: 25, tabH: 385 }], ['radius cuts', RBS], ['radius cuts at the far end', RBS, { end: 'end' }],
   ['at the column\'s web', { ...W, cwExt: 76.07 }, { turn: 90, beam: 'W16x36' }], ['at the web, plate filleted', { ...W, wWeb: 2, tabH: 280, barOff: 1, wBottom: 0, cwT: 20, cwExt: 101.07 }, { turn: 90, beam: 'W16x36' }], ['at the web, bottom from below', { ...W, wBottom: 1, cwExt: 76.07 }, { turn: 90, beam: 'W16x36' }],
   ['continuity plates, groove welds, two clips', { ...W, cstSides: 2, cstT: 16, cstClip: 40, cstClipF: 25, cstJoint: 1, cstWeld: 10 }], ['their own fillet at the flanges', { ...W, cstSides: 2, cstT: 16, cstClip: 25, cstWeld: 8, cstWeldF: 12 }],
   ['stiffened end plate', { ...EP, epsT: 12, epsJoint: 1, epReinf: 8 }, { type: 'endplate' }], ['eight rows', { ...EP, tp: 30, rows: 8, mid: 230, pitch: 75, pFlange: 120, extTop: 170, extBottom: 170, epsT: 12, epsL: 300 }, { type: 'endplate', beam: 'W21x62' }],
@@ -43,6 +43,13 @@ for (const [what, params, o] of [
   ok(/radius cut/.test(L.ncRefusal(beam)) || /access/.test(L.ncRefusal(beam)), 'off: refused in words'); same(L.slotNotes(beam).filter((x) => /Reduced section/.test(x)).length, 1, 'said once on its drawing');
   const mk = (p1, p2) => { const { m: q } = model((tx) => { joint(p1)(tx); const c = tx.addMember({ type: 'column', profile: 'W14x90', start: [0, 9000, 0], end: [0, 9000, 6000] }), bb = tx.addMember({ type: 'beam', profile: 'W18x50', start: [6000, 9000, 3000], end: [0, 9000, 3000], position: 'middle' }); tx.addConnection({ type: 'moment', beam: bb, end: 'end', column: c, params: p2 }); }), k = L.markParts(L.build(q.state)); return new Set(q.state.members.filter((x) => x.type === 'beam').map((x) => k.partMark.get(x.id))).size; };
   same([mk(RBS, RBS), mk(RBS, { ...RBS, rbsC: 35 }), mk(RBS, { ...RBS, preq: 1 })], [1, 2, 2], 'marks: alike share, another cut or a protected zone does not');
+}
+{   // the access hole of AWS D1.8: W18x50, tf 14.48, bevel 45°. Meets the flange 14.48 + 14.48 = 28.96 from its end; its radius of 10 has its middle 20 off the flange, 28.96 + (20 cos 25° - 10) / sin 25° = 48.2, so 50
+  const { m, out } = model(joint(WUF)), b = L.build(m.state), beam = b.byId.get(out.b), a = L.slotsOf(beam).find((c) => c.kind === 'access'); same([a.h, a.r, a.length], [30, 10, 60], 'its height, radius and length'); near(a.meet, 28.956, 0.01, 'where it meets the flange'); ok(a.slope < 25 && a.slope > 20, 'its slope', a.slope);
+  near((a.h - a.r) * Math.cos(a.slope * Math.PI / 180) - (50 - a.meet) * Math.sin(a.slope * Math.PI / 180), 10, 0.01, 'the line back touches the radius'); const s = L.slotNotes(beam).find((x) => /D1.8/.test(x)); ok(/30 .*50.*R10/.test(s), 'on its drawing', s);
+  // its outline: the straight sides, and the sector of the round end
+  const th = a.slope * Math.PI / 180, poly = [[0, 0], [a.meet, 0], [50 + 10 * Math.sin(th), 20 - 10 * Math.cos(th)], [50, 20], [50, 30], [0, 30]], sh = Math.abs(poly.reduce((q, p, i) => { const n = poly[(i + 1) % 6]; return q + (p[0] * n[1] - n[0] * p[1]) / 2; }, 0)) + 100 * (Math.PI - th) / 2;
+  const got = L.removedVolume({ ...beam, cuts: [a] }) / beam.profile.tw; ok(Math.abs(got - sh) < 0.12 * sh, 'as much as its outline has', got + ' for ' + sh);
 }
 {   // refusals
   const err = (p, re, o, what) => { const { m, out } = model(joint({ ...W, ...p }, o)), b = L.build(m.state); ok(!b.parts.some((x) => x.conn === out.j) && b.problems.some((x) => x.hard && re.test(x.text)), what, problems(b).join(' / ')); };

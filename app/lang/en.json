@@ -13092,5 +13092,12 @@
   "aisc.why.stiff-one": "Stiffeners on one side of the web only: the force on them is off its middle, and that is not worked out.",
   "aisc.as.erection-bolts": "The bolts in the web only hold the beam while it is welded.",
   "aisc.as.web-weld-turn": "The shear is at the column: the weld between the plate and the beam's web also takes its turning.",
-  "aisc.as.seat-flanges": "At a column's web, the plates pass the beam's flange forces to the column's flanges only."
+  "aisc.as.seat-flanges": "At a column's web, the plates pass the beam's flange forces to the column's flanges only.",
+  "moment.param.hole-way": "Access hole: shape",
+  "moment.help.hole-way": "The usual one runs out on the flange away from the column. The one of AWS D1.8 comes back toward the column under the flange: AISC 358 asks for it with a welded web, without a radius cut.",
+  "app.conn.choice.holeway.0": "Usual (AISC 360 J1.6)",
+  "app.conn.choice.holeway.1": "Seismic (AWS D1.8, figure 6.2)",
+  "moment.err.hole-back": "The access hole does not close with these sizes: its straight length has to go past where it meets the flange, by at least twice its height over the radius. Set height and length to 0 to have them worked out.",
+  "moment.warn.hole-back": "The access hole is outside AWS D1.8 figure 6.2: 20 mm to the middle of the radius (more for a flange over 25 mm), a radius of 10 mm, three flange thicknesses long and 25° at most.",
+  "moment.cut.access-back": "Weld access hole at the {end}, {flange} flange, AWS D1.8 shape: {h} high, straight for {a}, R{r} round to {l}, back at {slope}° to the flange, {meet} from the end."
 }

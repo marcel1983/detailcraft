@@ -79,7 +79,7 @@ extendKind('moment', { params: { preq: 0 }, notFor: (k, n, x) => k === 'preq' &&
 extendKind('endplate', { params: { epreq: 0 } });
 
 /** The settings a build before file version 13 does not know, by kind. */
-const NEWER = { moment: ['preq', 'wWeb', 'wwSize', 'tabH', 'tabSlope', 'barOff', 'wReinf', 'cwT', 'cwExt', 'cwWeld', 'rbsA', 'rbsB', 'rbsC', 'cstJoint', 'cstClipF', 'cstWeldF'], endplate: ['epreq', 'epsT', 'epsL', 'epsJoint', 'epsWeld', 'epReinf', 'pFlange', 'cstJoint', 'cstClipF', 'cstWeldF'] };
+const NEWER = { moment: ['preq', 'holeWay', 'wWeb', 'wwSize', 'tabH', 'tabSlope', 'barOff', 'wReinf', 'cwT', 'cwExt', 'cwWeld', 'rbsA', 'rbsB', 'rbsC', 'cstJoint', 'cstClipF', 'cstWeldF'], endplate: ['epreq', 'epsT', 'epsL', 'epsJoint', 'epsWeld', 'epReinf', 'pFlange', 'cstJoint', 'cstClipF', 'cstWeldF'] };
 export const usesSeismic = (c) => !!c.design?.seis || (NEWER[c.type] || []).some((k) => c.params?.[k] !== undefined);
 /** What a build before file version 13 gets (older-copy.js): { state, n } without those settings, radius cuts and check data; n how many connections, templates and beams had some. Null when none has. */
 export function withoutSeismic(state) {

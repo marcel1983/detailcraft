@@ -65,8 +65,8 @@ function notch(s, y0, y1, X) {
 /** An access hole on the web, y up from the flange's outside `edge` (dir 1: the bottom flange, −1: the top one). */
 function accessNotch(c, part, X) {
   const p = part.profile, L = part.length, top = c.flange === 'top', start = c.end === 'start', y = (h) => (top ? p.d - p.tf - h : p.tf + h), x = (d) => (start ? d : L - d);
-  const corner = c.length - runOut(c) + c.r * Math.tan(c.slope / DEG / 2), pts = [[X(y(0)), y(0), 0], [x(c.length), y(0), 0], [x(corner), y(c.h), c.r], [X(y(c.h)), y(c.h), 0]];
-  const into = (q) => (start ? x(corner - c.r * Math.tan(c.slope / DEG / 2)) - X(q) : X(q) - x(corner - c.r * Math.tan(c.slope / DEG / 2)));
+  const back = c.meet > 0, flat = back ? c.length - c.r : c.length - runOut(c), corner = back ? c.meet + c.h / Math.tan(c.slope / DEG) : flat + c.r * Math.tan(c.slope / DEG / 2), pts = [[X(y(0)), y(0), 0], [x(back ? c.meet : c.length), y(0), 0], [x(corner), y(c.h), c.r], [X(y(c.h)), y(c.h), 0]];
+  const into = (q) => (start ? x(flat) - X(q) : X(q) - x(flat));
   if (into(y(0)) < 0.5 || into(y(c.h)) < 0.5) return null;
   return top ? pts.reverse() : pts;
 }
