@@ -41,9 +41,9 @@ export async function jointFrame(load) {
     // a round tube on a rectangular one
     id.r1 = beam([9000, 9000, 1000], [12000, 9000, 1000], 'HSS8x6x1/4', HS); id.r2 = tx.addMember({ type: 'brace', profile: 'HSS3.500x0.250', ...HS, start: [10500, 9000, 1000], end: [11300, 9000, 2200], position: 'middle' });
     // a stair on the ground with its concrete
-    id.stair = tx.addStair({ ...Rec.defaults2(), x: 16000, y: 0, storeys: [{ rise: 3400 }], hold: { ...Rec.defaults2().hold, kind: 'posts' }, joints: { ...Jn.defaultJoints(), head: 'conc' }, rail: Rr.railDefaults(), check: { ...Ck.checkDefaults(), anc: { floor: { ha: 250, ex: 300, ey: 150 }, over: { ha: 250, ex: 300, ey: 150 } } } });
+    id.stair = tx.addStair({ ...Rec.defaults2(), x: 16000, y: 0, storeys: [{ rise: 3400 }], hold: { ...Rec.defaults2().hold, kind: 'posts' }, joints: { ...Jn.defaultJoints(), head: 'conc' }, rail: Rr.railDefaults(), check: { ...Ck.checkDefaults(), anc: { floor: { ha: 250, ex: 300, ey: 150 }, wall: { ha: 250, ex: 300, ey: 90 }, over: { ha: 250, ex: 300, ey: 150 } } } });
   });
-  for (const row of Br.findBraceNodes(m.state)) id.gusset = m.change('the gusset', (tx) => tx.addConnection(K.newOne(tx.s, { ...row, params: { brTo: 0 } })));
-  { const f = Sf.tubeAt(m.state, m.member(id.r2), 'start', ['RHS']); if (!f?.cut) throw new Error('no saddle ' + JSON.stringify(f)); m.change('the tube', (tx) => { tx.addCut(id.r2, f.cut); }); }
+  for (const row of Br.findBraceNodes(m.state)) if (row.column === id.c4) id.gusset = m.change('the gusset', (tx) => tx.addConnection(K.newOne(tx.s, { ...row, params: { brTo: 0 } })));
+  { const f = Sf.tubeAt(m.state, m.member(id.r2), 'start', ['RHS']); if (!f?.cut) throw new Error('no saddle ' + JSON.stringify(f)); m.change('the tube', (tx) => { tx.addCut(id.r2, f.cut); }); const B = (await load('build.js')).build(m.state).byId, h = Sf.boreUnder(B.get(id.r2), B.get(id.r1), 'start'); if (!h.cut) throw new Error('no hole ' + JSON.stringify(h)); m.change('the hole under it', (tx) => { tx.addCut(id.r1, h.cut); }); }
   void Pr; return { m, id };
 }

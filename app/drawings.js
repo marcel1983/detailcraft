@@ -77,7 +77,7 @@ import { planWords as anchorWords } from './anchor/plan.js';
 import { footGroup } from './own-foot.js';
 import { pocketCorners } from './base-footing.js';
 import { fieldTypes } from './field-details.js';
-import { slotWords, tightWord } from './slot-notes.js';
+import { slotWords, rodSlots, slotKey, tightWord } from './slot-notes.js';
 import { drawBracing, bracingChains, bracingWeldTip, bracingNotes } from './bracing-detail.js';   // braces on one gusset
 import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { boltedHoles } from './bolt-limits.js';
@@ -2180,7 +2180,7 @@ function tipMarks(S, r, list, v, turn = false) {
   for (const w of list) { const q = r.loc(w.tip), k = w.typ || [Math.round(r.X(q[0])), Math.round(r.Y(q[1])), w.kind, w.size].join('|'); (by.get(k) || by.set(k, []).get(k)).push([w, q]); }
   for (const l of by.values()) {
     if (l[0][0].typ) l.sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]);   // welds alike of one joint: one symbol, on the right or on top
-    const [w, q] = l[0], tip = [r.X(q[0]), r.Y(q[1])], up = q[1] >= (v.win[2] + v.win[3]) / 2;
+    const [w, q] = l[0], tip = [r.X(q[0]), r.Y(q[1])], up = w.whereKey !== 'sj.weld.sp-web' && q[1] >= (v.win[2] + v.win[3]) / 2;   // a splice's web: under the view, over it are the flanges' symbol and the name
     S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, turn, dir: w.dir || (q[0] < (v.win[0] + v.win[1]) / 2 ? -1 : 1), reach: 7, below: !up, lift: Math.max(w.typ ? 5 : 0, Math.min(22, (up ? r.Y(v.win[3]) - tip[1] : tip[1] - r.Y(v.win[2])) - (w.whereKey === 'mitre.weld.web' ? 0 : 7))), ...(l.length > 1 ? { tail: t('sheet.weld.typ') } : {}) }));
   }
 }
@@ -2347,7 +2347,7 @@ export function anchorSheet(state, built, marks, i) {
   const rodKey = (g) => [g.p.rodD, g.rods[0].length, g.p.projection, g.p.embed, g.p.grade].join('|');
   // rods where they are: other than two and two at sx, sy, or on a plate with more to it, by their own places
   const evenly = (v) => (state.moreGrids ? Math.round(v * 1000) / 1000 : v);   // on a turned line two equal plates can differ in the last digits
-  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.map((v) => Math.round(v * 10) / 10).join(), [g.all.rodPattern === 3 ? [g.all.rodCircle, g.all.rodTurn] : 0, g.all.level, g.all.level === 2 ? g.all.levelT : 0, g.all.washerWeld].join(), ...(g.said?.length ? [g.said.join('|')] : [])] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, evenly(g.plate.length), g.rods.length, g.p.hole]).join('|');
+  const patKey = (g) => (g.more ? [g.at.map((q) => q.join()).sort().join(' '), g.S.round ? 'round' : '', JSON.stringify(g.c.extra?.holes || []), g.lug.map((v) => Math.round(v * 10) / 10).join(), [g.all.rodPattern === 3 ? [g.all.rodCircle, g.all.rodTurn] : 0, g.all.level, g.all.level === 2 ? g.all.levelT : 0, g.all.washerWeld].join(), ...(g.said?.length ? [g.said.join('|')] : [])] : [g.p.sx, g.p.sy]).concat([g.plate.profileName, evenly(g.plate.length), g.rods.length, g.p.hole, ...slotKey(g.c)]).join('|');
   /** What a pattern's figure does not say by itself, a line each. */
   const wordsOf = (g) => {
     const a = g.all, held = built.bolts.some((b) => b.conn === g.c.id && b.level > 0), set = built.byId.get(g.c.id + '.set'), weld = built.welds.find((w) => w.conn === g.c.id && w.whereKey === 'base.weld.washer'), holes = g.c.extra?.holes;
@@ -2440,7 +2440,9 @@ export function anchorSheet(state, built, marks, i) {
       S.chainV(uniq([o[1], ...hs.map((h) => h[1])]), (v) => D([0, v])[1], cx + half + 6, D([Math.max(...px), 0])[0] + 1, 5, 'anchor');
     }
     S.T(pm + '  ' + ratio(n), tx0, ty, 2.6, { bold: true });
-    S.T(t('dwg.anchor.typical', { n: g.rods.length, mark: rodMark.get(rodKey(g)), hole: lenText(g.p.hole) }), tx0 + 22, ty, 2.1);
+    const long = rodSlots(g.all, lenText);
+    if (long) for (const h of g.plate.holes) if (h.slot) { const [c, s] = slotDir(h), f = g.plate.frame, at = toWorld(f, h.x, h.y, 0, g.plate.voff), way = add(mul(f.x, c), mul(f.u, s)), a = D(sq(at)), b = D(sq(add(at, way))), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; S.P(slotRing(a, h.d / 2 / n, h.slot.run / 2 / n, [(b[0] - a[0]) / l, (b[1] - a[1]) / l]), { ...STYLE.thin, closed: true }); }
+    S.T(t(long ? 'dwg.anchor.typical-slots' : 'dwg.anchor.typical', { n: g.rods.length, mark: rodMark.get(rodKey(g)), hole: long || lenText(g.p.hole) }), tx0 + 22, ty, 2.1);
     says.forEach((l, i) => S.T(l, tx0, ty - 3.4 - 3 * i, 2.1));
   };
   const small = groups.some((g) => detH - (g.more ? 3 * Math.max(0, wordsOf(g).flatMap((l) => wrapped(l, detW, 2.1)).length - 1) + (g.c.extra?.holes ? 20 : 0) : 0) < 30), more = small && groups.some((g) => g.more);   // no room for them: patterns the tables do not say all of go on a sheet of their own
