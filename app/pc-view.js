@@ -2,7 +2,8 @@
 /**
  * pc-view.js — the point clouds in the 3D view (view3d.js): a group beside the scene of the steel. The points of a cloud are one list in the memory of the graphics card, drawn in blocks that lie
  * together. For each picture there is a number of points to spend: a block gets of it by how large it is on the screen, and as the points of a block are in a mixed order its first ones are an even
- * sample of it. While the view is turned the number follows how fast the pictures come.
+ * sample of it. While the view is turned the number follows how fast the pictures come, and on a slow computer the picture at rest
+ * has no more than it draws in about half a second.
  *
  *   new CloudLayer(view, store); view.cloudLayer = it
  *     sync(), clip(planes), modes(), grow(box), detail(), focus(id)
@@ -21,7 +22,7 @@ import { onPlane, levelPlane } from './work-plane.js';
 const MM = 0.001, V = THREE.Vector3;
 export class CloudLayer {
   constructor(view, store) {
-    this.v = view; this.store = store; this.root = new THREE.Group(); this.root.scale.setScalar(MM); this.over = new THREE.Group(); this.root.add(this.over); view.scene.add(this.root); this.items = new Map(); this.planes = []; this.dev = null; this.most = 4e6; this.move = 1.5e6; this.moving = false; this.last = 0; this.drawn = 0;
+    this.v = view; this.store = store; this.root = new THREE.Group(); this.root.scale.setScalar(MM); this.over = new THREE.Group(); this.root.add(this.over); view.scene.add(this.root); this.items = new Map(); this.planes = []; this.dev = null; this.most = 4e6; this.move = 1.5e6; this.rest = Infinity; this.moving = false; this.last = 0; this.drawn = 0;
     let quiet = 0, down = false; const rest = () => { clearTimeout(quiet); quiet = setTimeout(() => { this.moving = false; this.last = 0; if (this.items.size) view.render(); }, 250); }, busy = () => { if (this.items.size) { this.moving = true; rest(); } };
     view.canvas.addEventListener('pointerdown', () => { down = true; }, true); view.canvas.addEventListener('wheel', busy, { passive: true, capture: true }); view.canvas.addEventListener('pointermove', () => { if (down) busy(); }, true); for (const e of ['pointerup', 'pointercancel']) globalThis.addEventListener?.(e, () => { down = false; }, true);
   }
@@ -51,10 +52,10 @@ export class CloudLayer {
   }
   /** Before each picture: how many points of each block. */
   detail() {
-    if (!this.items.size) return; const c = this.v.camera, flat = c.isOrthographicCamera, H = this.v.canvas.clientHeight || 600, F = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)), k = flat ? H * c.zoom / (c.top - c.bottom) : H / (2 * Math.tan(c.fov * Math.PI / 360)), B = new THREE.Box3(), list = []; let sum = 0;
-    if (this.moving) { const now = performance.now(), dt = now - this.last; if (this.last && dt < 1000) this.move = Math.max(150000, Math.min(this.most, this.move * (dt > 70 ? 0.7 : dt > 45 ? 0.9 : dt < 22 ? 1.15 : 1))); this.last = now; }
+    if (!this.items.size) return; const c = this.v.camera; c.updateMatrixWorld(); const flat = c.isOrthographicCamera, H = this.v.canvas.clientHeight || 600, F = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)), k = flat ? H * c.zoom / (c.top - c.bottom) : H / (2 * Math.tan(c.fov * Math.PI / 360)), B = new THREE.Box3(), list = []; let sum = 0;
+    if (this.moving) { const now = performance.now(), dt = now - this.last; if (this.last && dt < 3000) { this.rest = dt > 45 ? Math.max(300000, 600 * this.drawn / dt) : dt < 22 ? Infinity : this.rest; this.move = Math.max(100000, Math.min(this.most, this.move * (dt > 45 ? Math.max(0.25, 40 / dt) : dt < 22 ? 1.15 : 1))); } this.last = now; }
     for (const it of this.items.values()) if (it.g.visible) { const X = it.C.boxes; it.blocks.forEach((p, q) => { const lo = X.subarray(6 * q, 6 * q + 3), hi = X.subarray(6 * q + 3, 6 * q + 6); B.min.set(lo[0] * MM, lo[1] * MM, lo[2] * MM); B.max.set(hi[0] * MM, hi[1] * MM, hi[2] * MM); p.visible = F.intersectsBox(B) && !it.limit?.miss(lo, hi); if (!p.visible) return; const d = flat ? 1 : Math.max(0.3, B.distanceToPoint(c.position)), s = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) * MM * k / d, n = it.flat.start[q + 1] - it.flat.start[q], w = Math.min(s * s, 4e6); list.push({ p, n, w, s: it.flat.start[q] }); sum += w; }); }
-    let left = this.moving ? this.move : this.most; const whole = list.reduce((s, x) => s + x.n, 0); this.drawn = 0; list.sort((a, b) => a.n / a.w - b.n / b.w);   // a block that gets more than it has leaves the rest to the others
+    let left = this.moving ? this.move : Math.min(this.most, this.rest); const whole = list.reduce((s, x) => s + x.n, 0); this.drawn = 0; list.sort((a, b) => a.n / a.w - b.n / b.w);   // a block that gets more than it has leaves the rest to the others
     for (const x of list) { const m = whole <= left ? x.n : Math.min(x.n, Math.ceil(left * x.w / sum)); left -= m; sum -= x.w; x.p.geometry.setDrawRange(x.s, m); this.drawn += m; if (m >= x.n) continue; }
   }
   grow(box) { for (const r of this.list()) { const it = this.live(r); if (!it) continue; const L = r.box && !r.boxOff ? r.box : null, m = it.flat.main; if (L) { box.expandByPoint(new V(L[0], L[1], L[2])); box.expandByPoint(new V(L[3], L[4], L[5])); continue; } const o = it.flat.origin, C = it.C; for (let c = 0; c < 8; c++) box.expandByPoint(new V(...[0, 1, 2].map((a) => { let v = C.org[a]; for (let j = 0; j < 3; j++) v += C.M[a][j] * (m[c >> j & 1 ? j + 3 : j] - o[j]); return v; }))); } }

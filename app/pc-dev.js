@@ -7,19 +7,21 @@
  *     row = { piece, n (points taken for it), mean, p95, most (absolute, mm; NaN when not seen), out, in (the largest outside and inside), at (where the largest is), seen (0 … 1: how much of its length has points),
  *       move: [x, y, z] | null (how far it stands from where it is modeled; NaN in a direction its seen faces do not tell), rest (what is left after that move, 95 %) }
  *   colorOf(d, tol) → [r, g, b] 0 to 255; DEV_STOPS: the steps of the legend
- * A point is of the piece it is nearest to. Two pieces side by side, or one that stands farther off than `reach`, are not told apart: said by who shows it.
+ * A point is of the piece it is nearest to; one past the edge of a face (the floor around a base plate) is of none. Two pieces side by side, or one that stands farther off than `reach`, are not told apart: said by who shows it.
  */
 import { insideOf, onTri } from './clash-dist.js';
 import { nearestTo } from './rmod-tree.js';
 import { eigen3 } from './pc-fit.js';
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], MOST = 6000, SLOTS = 20;
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], MOST = 6000, SLOTS = 20, RIM = 3;
 /** The nearest point of the faces and which way that face looks. */
 function face(S, p, far) {
   let q = null, tri = -1; const P = (i) => { const k = 3 * S.idx[i]; return [S.pos[k], S.pos[k + 1], S.pos[k + 2]]; };
   const d = nearestTo(S.tree, p, (t, f) => { const w = onTri(p, P(3 * t), P(3 * t + 1), P(3 * t + 2)), e = Math.hypot(p[0] - w[0], p[1] - w[1], p[2] - w[2]); if (e < f) { q = w; tri = t; return e; } return f; }, far); if (!q) return null;
   const a = P(3 * tri), b = P(3 * tri + 1), c = P(3 * tri + 2), u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; return { d, p: q, n: n.map((v) => v / l) };
 }
+/** The point is past the edge of the face it is nearest to: the floor around a base plate, a wall beside a beam. A step along the face, one way or another, then takes it farther off. */
+function beyond(S, p, f) { const n = p.map((v, i) => (v - f.p[i]) / f.d), a = Math.abs(n[2]) < 0.9 ? [n[1], -n[0], 0] : [0, n[2], -n[1]], l = Math.hypot(...a), u = a.map((v) => v / l), w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], more = 0.3 * (Math.hypot(f.d, 2) - f.d); for (const t of [u, w]) for (const s of [2, -2]) if (!(nearestTo(S.tree, p.map((v, i) => v + s * t[i]), (k, far) => { const P = (i) => { const j = 3 * S.idx[i]; return [S.pos[j], S.pos[j + 1], S.pos[j + 2]]; }, q = p.map((v, i) => v + s * t[i]), c = onTri(q, P(3 * k), P(3 * k + 1), P(3 * k + 2)); return Math.min(far, Math.hypot(q[0] - c[0], q[1] - c[1], q[2] - c[2])); }, f.d + 3) <= f.d + more)) return true; return false; }
 /** The move that brings the faces onto the points: least squares across the faces, in turns, as the nearest face changes with it. */
 function settle(S, pts, reach) {
   let m = [0, 0, 0], tell = null, use = pts; for (let k = 0; k < 25; k++) {
@@ -35,9 +37,10 @@ export function* devRun({ pieces, clouds, reach = 50, least = 30 }) {
   for (let k = 0; k < pieces.length; k++) {
     const S = solids[k], lo = S.lo.map((v) => v - reach), hi = S.hi.map((v) => v + reach); for (const [c, { C, limit }] of clouds.entries()) {
       const near = []; C.forBox(lo, hi, (x, y, z, i) => { if (!limit || limit.in(x, y, z)) near.push(x, y, z, i); });
-      for (let j = 0; j < near.length; j += 4) { if ((j & 255) === 0 && Date.now() - slice > 40) { yield 0.7 * (k + j / near.length) / pieces.length; slice = Date.now(); } const i = near[j + 3], p = [near[j], near[j + 1], near[j + 2]], had = Math.abs(far[c][i]), f = face(S, p, had < reach ? had : reach); if (!f) continue; const s = S.closed && insideOf(S, p) ? -1 : 1; far[c][i] = s * f.d; whose[c][i] = k; }
+      for (let j = 0; j < near.length; j += 4) { if ((j & 255) === 0 && Date.now() - slice > 40) { yield 0.7 * (k + j / near.length) / pieces.length; slice = Date.now(); } const i = near[j + 3], p = [near[j], near[j + 1], near[j + 2]], had = Math.abs(far[c][i]), f = face(S, p, had < reach ? had : reach); if (!f) continue; const s = S.closed && insideOf(S, p) ? -1 : 1; far[c][i] = s * f.d; whose[c][i] = f.d > RIM && beyond(S, p, f) ? -2 : k; }
     } if (Date.now() - slice > 40) { yield 0.7 * k / pieces.length; slice = Date.now(); }
   }
+  clouds.forEach((_, c) => { const w = whose[c]; for (let i = 0; i < w.length; i++) if (w[i] === -2) far[c][i] = NaN; });   // nearest to that piece, so no other's, but not of its face either
   const lists = pieces.map(() => []); clouds.forEach((_, c) => { const w = whose[c]; for (let i = 0; i < w.length; i++) if (w[i] >= 0) lists[w[i]].push(c, i); });
   const rows = []; for (let k = 0; k < pieces.length; k++) {
     if (Date.now() - slice > 40) { yield 0.7 + 0.3 * k / pieces.length; slice = Date.now(); } const L = lists[k], n = L.length / 2, S = solids[k], piece = pieces[k], size = S.hi.map((v, a) => v - S.lo[a]), row = { piece, n, mean: NaN, p95: NaN, most: NaN, out: 0, in: 0, at: null, seen: 0, move: null, rest: NaN }; rows.push(row); if (!n) continue;

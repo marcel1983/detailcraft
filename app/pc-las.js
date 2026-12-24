@@ -22,7 +22,7 @@ export function wktUnit(s) {
 }
 export async function lasHead(src) {
   const b = await src.read(0, Math.min(src.size, 375)); if (b.length < 227 || text(b.subarray(0, 4)) !== 'LASF') throw new PcError('las'); const v = new DataView(b.buffer, b.byteOffset, b.length), minor = b[25];
-  if (b[24] !== 1 || minor > 4) throw new PcError('las-version', { version: b[24] + '.' + minor }); const size = v.getUint16(94, true), at = v.getUint32(96, true), nv = v.getUint32(100, true), f = b[104], laz = (f & 0xc0) !== 0, format = f & 0x3f, len = v.getUint16(105, true), notes = [];
+  if (!b[24]) throw new PcError('las'); if (b[24] !== 1 || minor > 4) throw new PcError('las-version', { version: b[24] + '.' + minor }); const size = v.getUint16(94, true), at = v.getUint32(96, true), nv = v.getUint32(100, true), f = b[104], laz = (f & 0xc0) !== 0, format = f & 0x3f, len = v.getUint16(105, true), notes = [];
   if (format > 10 || len < LEN[format] || size < 227 || at < size || at > src.size) throw new PcError('las'); if (format === 4 || format === 5 || format === 9 || format === 10) notes.push({ key: 'waves', n: 1 });
   const scale = [131, 139, 147].map((o) => f64(v, o)), off = [155, 163, 171].map((o) => f64(v, o)), hi = [179, 195, 211].map((o) => f64(v, o)), lo = [187, 203, 219].map((o) => f64(v, o)); if (![...scale, ...off].every(Number.isFinite) || scale.some((s) => !(Math.abs(s) > 1e-12 && Math.abs(s) < 1e6))) throw new PcError('las');
   let count = v.getUint32(107, true); if (minor >= 4 && size >= 375 && b.length >= 375) count = u64(v, 247) || count;

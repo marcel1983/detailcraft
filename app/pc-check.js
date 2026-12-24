@@ -55,7 +55,7 @@ export function* runCloud(rule, A, list, { put, skip, note, row, tell }) {
     const [s, si] = A.at[i], o = 6 * i, e = rule.kind === 'clear' ? rule.gap : 0; let piece = null;
     for (const { r, C, limit } of list) {
       if (A.B[o] - e > C.box[3] || A.B[o + 1] - e > C.box[4] || A.B[o + 2] - e > C.box[5] || A.B[o + 3] + e < C.box[0] || A.B[o + 4] + e < C.box[1] || A.B[o + 5] + e < C.box[2]) continue; piece ||= s.get(si); const b = cloudPiece(r); if (skip(piece, b)) continue; row.near++;
-      const g = hitsOf(piece, C, { kind: rule.kind, gap: rule.gap, limit }); let x; for (;;) { x = g.next(); if (x.done) break; yield tell((i + x.value) / A.at.length); } if (x.value) put(rule, piece, b, x.value); if (Date.now() - slice > 40) { yield tell(i / A.at.length); slice = Date.now(); }
+      const g = hitsOf(piece, C, { kind: rule.kind, gap: rule.gap, limit }); let x; for (;;) { x = g.next(); if (x.done) break; yield tell((i + x.value) / A.at.length); } if (x.value) { put(rule, piece, b, x.value); note('cloud-self', { name: r.name }); } if (Date.now() - slice > 40) { yield tell(i / A.at.length); slice = Date.now(); }
     }
   }
 }

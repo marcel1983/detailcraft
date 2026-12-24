@@ -1498,7 +1498,7 @@ async function start(root) {
   window.detailcraftIssues = mountDetailIssues({ root, t: tr, model: () => ST.model, download: (data, name, type) => download(name, data, type) });   // 0.10 BK.48; tests
   ST.supply = mountSupply({ getModel: () => ST.model, edit, print, nest: nestResult, built: () => ST.built, rerender: renderReport, setProblems: (list) => ST.supplySet?.(list) });
   ST.refUi = mountRefUi({ ST, planesUi, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), setSelection, download, safeName, numIn, name: (id) => ST.marks?.partMark.get(id) || id, selects: { level: ui.vlevel, grid: ui.vgrid } });
-  ST.pcUi = mountPcUi({ ST, root, print, edit, ask, restoreFocus, fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), download, safeName, numIn, selected, planesUi, author: whoAmI });
+  ST.pcUi = mountPcUi({ ST, root, print, edit, ask, restoreFocus, fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), download, safeName, numIn, selected, planesUi });
   ST.rmUi = mountRmodUi({ ST, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, renderReport, renderProps: () => renderProps(), download, safeName, numIn });
   ST.bcfUi = mountBcf({ ST, root, print, edit, ask, restoreFocus, bytesOf: (f) => bytesOf(f), fileHost: () => fileHost, setTool, setView, setSelection, selected, refForPart, renderReport, download, safeName });   // the Coordination tab
   ST.framing = mountFraming({ getModel: () => ST.model, edit, print, download, safeName, rerender: renderReport, setProblems: (list) => ST.frmSet?.(list) });

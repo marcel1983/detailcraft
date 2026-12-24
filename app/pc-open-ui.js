@@ -73,7 +73,7 @@ export function openCloudDialog(ctx, file, name) {
     function read() {
       go.disabled = true; bar.hidden = stop.hidden = false; bar.value = 0; say(tr('pc.reading')); for (const x of form.querySelectorAll('select,input')) x.disabled = true;
       job = loadCloud(file, { name, how: head.text ? cleanHow(how) : null, most }, (t) => { bar.value = t.part; say(tr('pc.reading.at', { p: Math.floor(100 * t.part), n: num(t.n) })); });
-      job.done.then((f) => { if (over) return; flat = f; k = f.unitMm || 0; const e = endsOf(f, k || 1000, up); if (others.length) where = 'like:' + others[0].id; else if (Math.max(...e.map(Math.abs)) > 5e5) where = 'middle'; say(''); }, (e) => { if (!over) say(pcWords(e), e.key !== 'stopped'); }).finally(() => { job = null; if (over) return; bar.hidden = stop.hidden = true; const keep = [msg.textContent, msg.classList.contains('is-bad')]; draw(); say(...keep); });
+      job.done.then((f) => { if (over) return; flat = f; k = f.unitMm || 0; const e = endsOf(f, k || 1000, up); const by = k ? others.find((r) => Math.max(...place3({ ...r, k, up, b: sameBase(r, { k, up }) }).at(f.main.slice(0, 3)).map(Math.abs)) < 1e6) : null; if (by) where = 'like:' + by.id; else if (Math.max(...e.map(Math.abs)) > 5e5) where = 'middle'; say(''); }, (e) => { if (!over) say(pcWords(e), e.key !== 'stopped'); }).finally(() => { job = null; if (over) return; bar.hidden = stop.hidden = true; const keep = [msg.textContent, msg.classList.contains('is-bad')]; draw(); say(...keep); });
     }
     go.addEventListener('click', () => {
       if (!flat) { read(); return; } if (!(k > 0)) return; const at = spot(); if (Math.max(...at.p.map(Math.abs)) > 0.9 * FAR) { say(tr('rm.err.far'), true); return; }

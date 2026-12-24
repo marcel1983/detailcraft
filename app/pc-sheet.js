@@ -15,7 +15,7 @@ import { crc32 } from './zip.js';
 import { t } from './i18n.js';
 import { elevationsOf } from './elevations.js';
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], LIGHT = 0.5, DPMM = 6, made = new Map();
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], LIGHT = 0.45, DPMM = 6, made = new Map();
 let source = null; export const setSheetPoints = (s) => { source = s; made.clear(); };
 const own = (id) => String(id).replace(/^approval:/, '');
 
@@ -28,7 +28,7 @@ export const sheetsFor = (state) => [...[...state.levels].sort((a, b) => a.z - b
 
 export function paper(C, r, V, box, P, dpmm = DPMM) {
   const w = Math.max(1, Math.round((box.x1 - box.x0) * dpmm)), h = Math.max(1, Math.round((box.y1 - box.y0) * dpmm)), rgba = new Uint8ClampedArray(4 * w * h).fill(255), deep = new Float32Array(w * h).fill(-Infinity), L = limitOf(r, P), col = paint(r, C), { R, U } = V, N = [R[1] * U[2] - R[2] * U[1], R[2] * U[0] - R[0] * U[2], R[0] * U[1] - R[1] * U[0]];
-  const kx = V.bx * dpmm, ky = V.by * dpmm, x0 = (V.ax - box.x0) * dpmm, y0 = (box.y1 - V.ay) * dpmm, size = Math.max(1, Math.min(4, Math.round(C.spacing * Math.abs(V.bx) * dpmm))) || 1; let n = 0;   // as wide as the points are apart, so that a wall reads as a wall
+  const kx = V.bx * dpmm, ky = V.by * dpmm, x0 = (V.ax - box.x0) * dpmm, y0 = (box.y1 - V.ay) * dpmm, size = Math.max(1, Math.min(4, Math.ceil(1.4 * C.spacing * Math.abs(V.bx) * dpmm))) || 1; let n = 0;   // as wide as the points are apart, so that a wall reads as a wall
   const lo = [-Infinity, -Infinity, -Infinity], hi = [Infinity, Infinity, Infinity], B = C.boxes, flat = C.flat, M = C.M;
   for (let q = 0; q < C.blocks; q++) {
     if (L?.miss(B.subarray(6 * q, 6 * q + 3), B.subarray(6 * q + 3, 6 * q + 6))) continue; const X = C.org[3 * q], Y = C.org[3 * q + 1], Z = C.org[3 * q + 2];

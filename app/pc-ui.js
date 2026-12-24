@@ -3,7 +3,7 @@
  * pc-ui.js — the Point clouds tab: laser scans shown beside the steel; what can be done with each, and the clicks that place them, measure to them and pick a place on them.
  *
  *   mountPcUi(ctx) → { panel(), pick(), open(files), opened(), waiting() → text, toolStarted(tool), back() → bool, say(), asking() → { plane, not } | null, ready() → { yes: [{ r, flat }], no: [{ name, why }] }, store, layer }
- *     ctx: { ST, root, print, edit, ask, restoreFocus, fileHost(), setTool, setView, renderReport, renderProps, download, safeName, numIn, selected(), planesUi, author }
+ *     ctx: { ST, root, print, edit, ask, restoreFocus, fileHost(), setTool, setView, renderReport, renderProps, download, safeName, numIn, selected(), planesUi }
  * One tool ('cloud') does every kind of click: what it waits for is `job`. What is taken from a picked place is in pc-fit-ui.js, steel as built in pc-dev-ui.js, the background of the sheets in pc-sheet.js.
  */
 import { el } from './ui-util.js';
@@ -70,7 +70,7 @@ export function mountPcUi(ctx) {
 
   // ---- the tool ----
   function begin(kind, id = '', more = {}) { const r = rec(id); if (!ST.view || (id && !r)) return; if (['one', 'two', 'three'].includes(kind) && r.locked) { print(tr('pc.err.locked', { name: name(r) })); return; } if (r && !shownIn(r, nowView().key)) { const off = (r.off || []).filter((x) => x !== nowView().key); if (!change('pc.undo.show', r, { hidden: undefined, off: off.length ? off : undefined })) return; } layer.show(null); ctx.setTool('cloud'); job = { kind, id, pts: [], ...more }; ctx.renderProps(); print(say()); }
-  function toolStarted(t) { job = null; if (ST.view && t === 'cloud') ST.view.partPick = { click, move }; else if (ST.view?.partPick?.click === click) ST.view.partPick = null; }
+  function toolStarted(t) { job = null; if (ST.view && t === 'cloud') ST.view.partPick = { click, move }; else if (ST.view?.partPick?.click === click) ST.view.partPick = null; if (t !== 'cloud') layer?.show(null); }
   const say = () => (job ? tr('pc.say.' + (job.kind === 'points' ? 'point' : job.kind === 'steel' || job.kind === 'fit' ? job.kind : STEPS[job.kind][job.pts.length]), { name: name(rec(job.id)), i: Math.floor(job.pts.length / 2) + 1, n: STEPS[job.kind].length / 2 }) + (job.kind === 'points' ? ' ' + tr('rm.say.measure.' + (job.pts.length + 1)) : '') : '');
   function back() { if (!job) return false; if (job.pts.length) { job.pts.pop(); cursor(); ctx.renderProps(); print(say()); return true; } ctx.setTool('select'); layer?.show(null); print(tr('rm.say.cancel')); return true; }
   const cursor = (p = null) => { const l = [...(job?.pts || []), ...(p ? [p] : [])]; layer.show(l.length ? { link: l } : null); };
