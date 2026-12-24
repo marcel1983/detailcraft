@@ -24,10 +24,12 @@
  *   axesAt(c, x)     → { o, ex, eu, ev } the middle of the section at part x and the ways along the line, u and v there, each [x, u, v] in the part's frame
  *   dirAt(part, x)   → { x, u, v } the same directions in the world      along(part, x) → how far along the bar as cut the place x is
  *   runsOf(part)     → [{ a, b, R, axis, side, angle, twist }] what the bender rolls of the part, by its own length; R null: straight
+ *   netRuns(part)    → the same between the cuts of its two ends (roll-trim.js netOf): what is left of the piece, by its place along the bar as cut. A helix: whole, as it is rolled
  */
 
 import { toWorld, endX, add, mul } from './geom.js';
 import { cleanShape } from './curve-shape.js';
+import { netOf, trimsOf } from './roll-trim.js';
 import { lineOf, at, bentTo, stations as lineStations, radii } from './curve-line.js';
 
 export const CURVE_AXES = ['strong', 'weak'];
@@ -144,7 +146,7 @@ export function rollData(part) {
   const c = part.curve;
   if (!c) return null;
   if (c.kind) return rollOf(part);
-  const a = angleAt(c, 0), b = angleAt(c, part.length), chord = 2 * c.R * Math.sin((b - a) / 2);
+  const net = netOf(part), a = angleAt(c, net[0]), b = angleAt(c, net[1]), chord = 2 * c.R * Math.sin((b - a) / 2);
   return { R: Math.round(c.R), chord: Math.round(chord), rise: Math.round(c.R * (1 - Math.cos((b - a) / 2))), dev: Math.round(c.dev), axis: c.axis, side: c.rise < 0 ? -1 : 1 };
 }
 
@@ -171,13 +173,24 @@ export function runsOf(part) {
   if (!c.kind) return [{ a: 0, b: c.dev, R: c.R, axis: c.axis, side: c.rise < 0 ? -1 : 1, angle: c.dev / c.R, twist: 0 }];
   return radii(lineOf(c)).map((g) => ({ ...g, a: Math.max(0, g.a - c.a), b: Math.min(part.length, g.b - c.a) })).filter((g) => g.b - g.a > 0.01).map(({ k, ...g }) => ({ ...g, angle: (g.b - g.a) * k }));
 }
-/** rollData for these: R the tightest radius, chord between the part's ends, rise the most its line is off that chord; the runs, and a helix's figures as it is measured in plan. */
+export function netRuns(part) {
+  const c = part.curve, list = runsOf(part); if (!part.endCuts) return list;
+  const [a, b] = netOf(part), s0 = c.kind ? a : arcBetween(c, 0, a), s1 = c.kind ? b : arcBetween(c, 0, b);
+  if (c.kind === 'helix') return list;
+  const out = list.map((g) => ({ ...g, a: Math.max(g.a, s0), b: Math.min(g.b, s1) })).filter((g) => g.b - g.a > 0.01).map((g) => (g.R ? { ...g, angle: (g.b - g.a) / g.R } : g));
+  // past the ends of its member it goes on straight
+  const line = (from, to) => ({ a: from, b: to, R: null, axis: null, side: 0, angle: 0, twist: 0 }), one = (k) => out.at(k);
+  if (out.length && one(0).a - s0 > 0.5) { if (one(0).R) out.unshift(line(s0, one(0).a)); else out[0] = { ...one(0), a: s0 }; }
+  if (out.length && s1 - one(-1).b > 0.5) { if (one(-1).R) out.push(line(one(-1).b, s1)); else out[out.length - 1] = { ...one(-1), b: s1 }; }
+  return out;
+}
+/** rollData for these: R the tightest radius, chord between the part's ends as trimmed, rise the most its line is off that chord; trims: roll-trim.js; the runs, and a helix's figures as it is measured in plan. */
 function rollOf(part) {
-  const c = part.curve, L = lineOf(c), runs = runsOf(part), A = at(L, c.a).p, B = at(L, c.a + part.length).p, d = B.map((v, i) => v - A[i]), l = Math.hypot(...d) || 1;
-  let rise = 0; for (const s of lineStations(L, c.a, c.a + part.length, { err: 0.05 })) { const q = at(L, s).p.map((v, i) => v - A[i]), k = (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / l; rise = Math.max(rise, Math.sqrt(Math.max(0, q[0] ** 2 + q[1] ** 2 + q[2] ** 2 - k * k))); }
-  const bent = runs.filter((r) => r.R), worst = bent.reduce((m, r) => (!m || r.R < m.R ? r : m), null), E = part.endCuts || {}, trim = ['start', 'end'].filter((e) => E[e]?.plane);
+  const c = part.curve, L = lineOf(c), runs = netRuns(part), whole = c.kind === 'helix' && runs.length, [s0, s1] = whole ? [runs[0].a, runs[0].b] : netOf(part), A = at(L, c.a + s0).p, B = at(L, c.a + s1).p, d = B.map((v, i) => v - A[i]), l = Math.hypot(...d) || 1;
+  let rise = 0; for (const s of lineStations(L, c.a + s0, c.a + s1, { err: 0.05 })) { const q = at(L, s).p.map((v, i) => v - A[i]), k = (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / l; rise = Math.max(rise, Math.sqrt(Math.max(0, q[0] ** 2 + q[1] ** 2 + q[2] ** 2 - k * k))); }
+  const bent = runs.filter((r) => r.R), worst = bent.reduce((m, r) => (!m || r.R < m.R ? r : m), null), trims = trimsOf(part), k = whole ? (s1 - s0) / L.dev : 1;
   return {
-    kind: c.kind, R: worst ? Math.round(worst.R) : null, chord: Math.round(l), rise: Math.round(rise), dev: Math.round(part.length), axis: worst?.axis || null, side: worst?.side || 1, runs, ...(trim.length ? { trim } : {}),
-    ...(c.kind === 'helix' ? { helix: { R: c.R, turn: c.turn * part.length / L.dev, H: c.H * part.length / L.dev, climb: Math.atan2(Math.abs(c.H), c.R * Math.abs(c.turn) * Math.PI / 180) * 180 / Math.PI, right: c.turn * c.H >= 0, twist: runs[0].twist * part.length * 180 / Math.PI } } : {}),
+    kind: c.kind, R: worst ? Math.round(worst.R) : null, chord: Math.round(l), rise: Math.round(rise), dev: Math.round(part.length), axis: worst?.axis || null, side: worst?.side || 1, runs, ...(trims.length ? { trims } : {}),
+    ...(c.kind === 'helix' ? { helix: { R: c.R, turn: c.turn * k, H: c.H * k, climb: Math.atan2(Math.abs(c.H), c.R * Math.abs(c.turn) * Math.PI / 180) * 180 / Math.PI, right: c.turn * c.H >= 0, twist: runs[0].twist * (s1 - s0) * 180 / Math.PI } } : {}),
   };
 }

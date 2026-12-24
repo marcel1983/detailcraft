@@ -20,7 +20,7 @@ export function pageOf(R, SHEET, corner) {
   return { box, plan: planRolled(R, box.x1 - box.x0, box.y1 - box.y0, { least: 0, foot: foot && foot.w > 60 ? foot : foot && { w: 1, h: corner.h } }) };
 }
 export function roomOf(R, boxes, area, page) {
-  const most = page.plan ? page.plan.n * WORSE : Infinity, at = (w, h) => (w < 90 || h < 60 ? null : planRolled(R, w - 4, h - 4, { letters: [2.8, 2.5, 2.2] })), room = freeRoom(boxes, area, (w, h) => { const q = at(w, h); return q && q.n <= most ? 1e6 / q.n + 1e3 / (w * h) : 0; });
+  const most = page.plan ? page.plan.n * WORSE : Infinity, at = (w, h) => (w < 90 || h < 60 ? null : planRolled(R, w - 4, h - 4, { letters: [2.8, 2.5, 2.2], column: false })), room = freeRoom(boxes, area, (w, h) => { const q = at(w, h); return q && q.n <= most ? 1e6 / q.n + 1e3 / (w * h) : 0; });
   return room && { box: { x0: room.x0 + 2, y0: room.y0 + 2, x1: room.x1 - 2, y1: room.y1 - 2 }, plan: at(room.x1 - room.x0, room.y1 - room.y0) };
 }
 export function rolledShop(part, kit, SHEET, corner, notes = []) {

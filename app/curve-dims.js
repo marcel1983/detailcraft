@@ -75,7 +75,7 @@ export function curveWords(D) {
 
 export function seenArcs(part, P) {
   const D = rollFigures(part); if (!D) return null;
-  const ps = (s) => P(placeAlong(part, s).p), a = ps(0), b = ps(D.dev), c = Math.hypot(b[0] - a[0], b[1] - a[1]), tol = (v) => 0.5 + 0.002 * v;
+  const ps = (s) => P(placeAlong(part, s).p), a = ps(D.net[0]), b = ps(D.net[1]), c = Math.hypot(b[0] - a[0], b[1] - a[1]), tol = (v) => 0.5 + 0.002 * v;
   let ok = D.kind === 'flat' && Math.abs(c - D.chord) < tol(D.chord), top = null, rise = 0;
   const arcs = D.runs.filter((r) => r.R).map((r) => {
     const [p, m, q] = [r.a, (r.a + r.b) / 2, r.b].map(ps), e = Math.hypot(q[0] - p[0], q[1] - p[1]), mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], h = Math.hypot(m[0] - mid[0], m[1] - mid[1]);
@@ -84,8 +84,8 @@ export function seenArcs(part, P) {
   });
   if (ok && c > 1) {   // where the line is farthest from its chord
     const d = [(b[0] - a[0]) / c, (b[1] - a[1]) / c], n = [-d[1], d[0]];
-    for (let i = 0; i <= 240; i++) { const p = ps(D.dev * i / 240), v = [p[0] - a[0], p[1] - a[1]], y = dot2(v, n); if (Math.abs(y) > Math.abs(rise) + 1e-6) { rise = y; top = { p, foot: at(a, d, dot2(v, d)) }; } }
-    if (D.runs.length === 1) { const m = ps(D.dev / 2); top = { p: m, foot: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; rise = Math.sign(rise) * D.rise; }
+    for (let i = 0; i <= 240; i++) { const p = ps(D.net[0] + (D.net[1] - D.net[0]) * i / 240), v = [p[0] - a[0], p[1] - a[1]], y = dot2(v, n); if (Math.abs(y) > Math.abs(rise) + 1e-6) { rise = y; top = { p, foot: at(a, d, dot2(v, d)) }; } }
+    if (D.runs.length === 1) { const m = ps((D.net[0] + D.net[1]) / 2); top = { p: m, foot: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; rise = Math.sign(rise) * D.rise; }
   }
   return { true: ok, a, b, chord: D.chord, rise, dev: D.dev, top, arcs, words: curveWords(D), key: [D.kind, Math.round(D.chord), Math.round(D.rise), D.runs.map((r) => Math.round(r.R || 0) + ':' + Math.round(r.L)).join()].join('|') };
 }
@@ -115,8 +115,9 @@ export function curveDims(S, kit, prims, M, s) {
     seen.add(lies);
     if (tall >= LEAST_RISE && q.top) {   // the rise stands on the chord, drawn as a line of its own
       const f = M(q.top.foot), p = M(q.top.p), label = lenText(Math.abs(q.rise)), H = dimStyle().h, w = textWidth(label, H), room = [0, 6, -6, 12, -12, 18, -18, 24, -24].filter((k) => Math.abs(k) < l.l / 2.5).flatMap((k) => [1, -1].map((side) => ({ k, side })));
-      const cost = ({ k, side }) => { const m = at([(f[0] + p[0]) / 2, (f[1] + p[1]) / 2], l.d, k), x = m[0] + side * (1.2 + w / 2), y = m[1] - H * 0.36; return (S.open({ x0: x - w / 2 - 0.6, x1: x + w / 2 + 0.6, y0: y - 0.6, y1: y + H }) ? 0 : 5) + (kit.linesAt(S, label, x, y, H, { align: 'center' }, 0.4) ? 1 : 0); }, spot = room.reduce((m, x) => (cost(x) < cost(m) ? x : m), room[0]);
-      const d = alongDim(S, view, f, p, { off: spot.k * (out > 0 ? -1 : 1), value: Math.abs(q.rise), label, side: spot.side });
+      const clear = Math.min(half / 2, tall / 4), way = [(p[0] - f[0]) / tall, (p[1] - f[1]) / tall];   // the figure in the middle of what is open under the steel, not of the whole line
+      const cost = ({ k, side }) => { const m = at(at([(f[0] + p[0]) / 2, (f[1] + p[1]) / 2], way, -clear), l.d, k), x = m[0] + side * (1.2 + w / 2), y = m[1] - H * 0.36, up = tall >= w + 1; if (up) { const c = at(m, l.d, -far(0.8) - H / 2), r = Math.max(H, w) / 2; return (S.open({ x0: c[0] - (Math.abs(way[0]) > 0.7 ? r : H / 2), x1: c[0] + (Math.abs(way[0]) > 0.7 ? r : H / 2), y0: c[1] - (Math.abs(way[0]) > 0.7 ? H / 2 : r), y1: c[1] + (Math.abs(way[0]) > 0.7 ? H / 2 : r) }) ? 0 : 5) + (side < 0 ? 0.1 : 0) + (kit.linesAt(S, label, m[0] - far(0.8) * Math.sin(upright(way)), m[1] + far(0.8) * Math.cos(upright(way)), H, { align: 'center', rot: upright(way) }, 0.3) ? 1 : 0); } return (S.open({ x0: x - w / 2 - 0.6, x1: x + w / 2 + 0.6, y0: y - 0.6, y1: y + H }) ? 0 : 5) + (kit.linesAt(S, label, x, y, H, { align: 'center' }, 0.4) ? 1 : 0); }, spot = room.reduce((m, x) => (cost(x) < cost(m) ? x : m), room[0]);
+      const d = alongDim(S, view, f, p, { off: spot.k * (out > 0 ? -1 : 1), value: Math.abs(q.rise), label, side: spot.side, shift: -clear });
       S.P([a, b], { w: 0.13, dash: [4, 1, 0.6, 1] });
       S.taken.push({ x0: d.text[0] - 3, x1: d.text[0] + 3, y0: d.text[1] - 3, y1: d.text[1] + 3 });
     }

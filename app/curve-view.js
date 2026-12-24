@@ -3,7 +3,10 @@
  * curve-view.js — a member of several runs or a helix (curve-line.js) on the drawings. No DOM.
  *
  *   curvedPrims(part, view, P, tag, STYLE)   → its lines for a plan or an elevation, as drawings.js gaContent gives those of the others (view, P: its own)
- *   bandOf(part, xs, P)                      → { center, loop, width, corners }: its center line at the places xs, the outline of its outer edges, its width as seen (view mm)
+ *   bandOf(part, xs, P)                      → { center, loops, width, corners }: its center line at the places xs, its outline (curve-outline.js: the outer one first, then what is
+ *                                              open within it), its width as seen (view mm)
+ *   besideArc(arc, loops, w)                 → [[x, y, { align, rot }] …] places for a word w wide along a curved line (paper mm): over it and under it, clear of all of the member's
+ *                                              own outline as far as the word reaches
  *   laidStraight(asBuilt, main, subs, welds) → { subs, welds }: what is welded on, each moved as one body to where it is on the bar as cut (`main`, curve.js straight), for the shop's
  *                                              views of the assembly. The parts keep their ids; the model's own are not changed
  *
@@ -13,6 +16,7 @@
  */
 import { rolledPoint, stations, dirAt } from './curve.js';
 import { lineOf, reach } from './curve-line.js';
+import { seenOutline } from './curve-outline.js';
 import { toWorld, toLocal, add, sub, mul, dot } from './geom.js';
 
 const FLANGED = { I: [1, -1], C: [1, -1], T: [1] };
@@ -27,7 +31,7 @@ export function bandOf(part, xs, P) {
     const c = box.map(([u, v]) => rolledPoint(part, x, u, v)), q = c.map(P), k = q.map((p) => p[0] * n[0] + p[1] * n[1]), top = Math.max(...k), low = Math.min(...k);
     hi.push(q[k.indexOf(top)]); lo.push(q[k.indexOf(low)]); corners.push(...c); width = Math.max(width, top - low);
   });
-  return { center, loop: [...hi, ...lo.reverse()], width, corners };
+  return { center, get loops() { return seenOutline(part, xs, P) || [[...hi, ...lo.reverse()]]; }, width, corners };
 }
 
 /** Where the line is within the band: [[x0, x1] …] along the part, to 0.1 mm. */
@@ -52,7 +56,7 @@ export function curvedPrims(part, view, P, tag, STYLE) {
   const outline = (xs, named) => {
     const band = bandOf(part, xs, P), depth = depthOf(band.corners);
     if (band.width / view.scaleHint < 0.8) prims.push({ kind: 'line', pts: band.center, style: STYLE.thick, part, tag: named ? tag : '', ...say(band), depth });
-    else prims.push({ kind: 'loop', pts: band.loop, style: STYLE.outline, part, tag: named ? tag : '', ...say(band), depth });
+    else band.loops.forEach((pts, i) => prims.push(i ? { kind: 'line', pts: [...pts, pts[0]], style: STYLE.outline, owner: part.id, depth } : { kind: 'loop', pts, style: STYLE.outline, part, tag: named ? tag : '', ...say(band), depth }));
     if (band.width / view.scaleHint >= 0.8 && FLANGED[part.profile.kind] && xs.every((x) => Math.abs(dot(dirAt(part, x).v, view.N)) < 0.05))
       for (const sg of FLANGED[part.profile.kind]) prims.push({ kind: 'line', pts: xs.map((x) => P(rolledPoint(part, x, 0, sg * (part.profile.depth / 2 - part.profile.tf)))), style: STYLE.thin, owner: part.id, depth });
   };
@@ -69,6 +73,21 @@ export function curvedPrims(part, view, P, tag, STYLE) {
   if (inside > part.length / 2 || (level && inside > 0 && parts.length === 1 && parts[0][1] - parts[0][0] >= part.length - 0.2)) outline(all(), true);
   else through.forEach(cutAt);
   return prims;
+}
+
+export function besideArc(arc, loops, w) {
+  const ink = loops.flatMap((l) => l.flatMap((a, i) => { const b = l[(i + 1) % l.length], n = Math.min(400, Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])))); return Array.from({ length: n }, (_, k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); }));
+  const far = [0]; for (let i = 1; i < arc.length; i++) far.push(far[i - 1] + Math.hypot(arc[i][0] - arc[i - 1][0], arc[i][1] - arc[i - 1][1]));
+  const L = far.at(-1), at = (s) => { const k = Math.max(1, far.findIndex((v) => v >= s - 1e-9)), a = arc[k - 1], b = arc[k] || a, f = far[k] > far[k - 1] ? (s - far[k - 1]) / (far[k] - far[k - 1]) : 0; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; };
+  if (!(L > 1)) return [];
+  const out = [];
+  for (const k of [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9]) {
+    const p = at(L * k), a = at(Math.max(0, L * k - w / 2)), b = at(Math.min(L, L * k + w / 2)); let g = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    if (g > Math.PI / 2 + 1e-6) g -= Math.PI; else if (g <= -Math.PI / 2 + 1e-6) g += Math.PI;
+    const c = Math.cos(g), s = Math.sin(g), hs = ink.map((q) => [(q[0] - p[0]) * c + (q[1] - p[1]) * s, (q[1] - p[1]) * c - (q[0] - p[0]) * s]).filter((q) => Math.abs(q[0]) < w / 2 + 1 && Math.abs(q[1]) < 25).map((q) => q[1]), top = Math.max(0, ...hs), low = Math.min(0, ...hs);
+    for (const off of [top + 1.2, low - 3.4, top + 4.2, low - 6.4]) out.push([p[0] - s * off, p[1] + c * off, { align: 'center', rot: g }]);
+  }
+  return out;
 }
 
 export function laidStraight(asBuilt, main, subs, welds) {

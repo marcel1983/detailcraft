@@ -76,7 +76,7 @@ import { footGroup } from './own-foot.js';
 import { pocketCorners } from './base-footing.js';
 import { fieldTypes } from './field-details.js';
 import { drawBracing, bracingChains, bracingWeldTip, bracingNotes } from './bracing-detail.js';   // braces on one gusset
-import { endCutNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
+import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { boltedHoles } from './bolt-limits.js';
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
 import { partSolid, viewOf } from './solidview.js';
@@ -101,7 +101,7 @@ import { nodesOf, sectionsOf, planSections } from './node-sections.js';   // dra
 import { placeRows } from './site-places.js';   // drawingSet's `places`
 import { oneHole, leanStations } from './plate-locate.js';   // asmDims 'locate'
 import { rolledPoint, stations, straight, arcBetween, dirAt, runsOf } from './curve.js';   // a member rolled to an arc
-import { bandOf, curvedPrims, laidStraight } from './curve-view.js';   // … to several runs, or a helix
+import { bandOf, besideArc, curvedPrims, laidStraight } from './curve-view.js';   // … to several runs, or a helix
 import { formed, sideLoop, turnAt } from './bend.js';   // a plate bent on a press brake
 import { idNumbers } from './history/ids.js';
 import { saysOf } from './mark-notes.js';
@@ -832,6 +832,7 @@ function drawPrims(S, prims, M, s) {
         const q = at(along);
         cands.push([q[0] + nx * side, q[1] + ny * side, { align: 'center', rot: ang }]);
       }
+      if (pr.arc) cands.splice(0, cands.length, ...besideArc(pr.arc.map(M), prims.flatMap((q, i) => (q.part === pr.part ? [mapped[i]] : [])), textWidth(text, 2.2)));   // along the line where it bends, clear of all of its steel
       // a leader points at the part where no other part runs, so braces that cross are told apart
       const ats = [0, 0.25, -0.25, 0.4, -0.4].map(at);
       const alone = ats.filter((q) => !prims.some((o, i) => o.part && o.part !== pr.part && boxes[i][0] < q[0] + 1 && boxes[i][2] > q[0] - 1 && boxes[i][1] < q[1] + 1 && boxes[i][3] > q[1] - 1 && mapped[i].some((p, j) => j + 1 < mapped[i].length + (o.kind === 'loop' ? 1 : 0) && crossesBox(p, mapped[i][(j + 1) % mapped[i].length], { x0: q[0] - 1, x1: q[0] + 1, y0: q[1] - 1, y1: q[1] + 1 }))));
@@ -991,7 +992,7 @@ export function assemblyGeometry(built, marks, mainId) {
   const boxes = subs.map((p) => {
     const b = { part: p, pts: boxCorners(p).map((q) => on(p, loc(q))), mark: marks.partMark.get(p.id), center: on(p, middle(p)), n: dir(p.frame.v) };
     if (p.curve && !p.rolled) {   // welded on as it was rolled: its band, not the box round its two ends
-      const at = stations(p.curve, 0, p.length); b.curved = (i, j) => bandOf(p, at, (w) => { const q = on(p, loc(w)); return [q[i], q[j]]; }).loop;
+      const at = stations(p.curve, 0, p.length); b.curved = (i, j) => bandOf(p, at, (w) => { const q = on(p, loc(w)); return [q[i], q[j]]; }).loops;
       if (!p.curve.kind) b.pts = at.flatMap((x) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => on(p, loc(rolledPoint(p, x, u * p.profile.width / 2, v * p.profile.depth / 2)))));
     }
     if (p.bends) { const at = (q) => on(p, loc(q)); b.legs = bentLegs(p).map((l) => l.map(at)); b.side = sideLoop(p.bends, p.profile.t, p.length).map(([x, v]) => at(toWorld(p.frame, x, 0, v, p.voff))); b.pts = b.legs.flat(); b.wide = dir(p.frame.u); }
@@ -1046,7 +1047,7 @@ const faceSection = (t, lo, hi) => ({ kind: 'PL', width: t, depth: hi - lo, t, l
 /** What a view shows of an attached part, i and j being the view's two axes: its outline; of a bent plate its true side, or each leg and each bend. */
 function outlinesOf(b, i, j, Fi, Fj) {
   const to = (l) => l.map((q) => [Fi(q[i]), Fj(q[j])]);
-  if (b.curved) return [b.curved(i, j).map(([p, q]) => [Fi(p), Fj(q)])];
+  if (b.curved) return b.curved(i, j).map((l) => l.map(([p, q]) => [Fi(p), Fj(q)]));
   return !b.legs ? [hull(to(b.pts))] : Math.abs(b.wide[3 - i - j]) > 0.98 ? [to(b.side)] : b.legs.map((l) => hull(to(l).map((q) => q.map((v) => Math.round(v * 1e6) / 1e6))));   // rounded: corners one behind the other are one corner to hull()
 }
 /**
@@ -1339,7 +1340,7 @@ function shopNotes(G, marks, stacked = false, rollOn = '') {   // stacked: the v
     notes.push(t('sheet.weld.note', { weld, n }));
   for (const what of new Set(G.welds.filter(byHand).map((w) => [...new Set(w.between)].map((id) => marks.partMark.get(id)).join(' + ')))) notes.push(t('sheet.weld.here', { marks: what }));
   for (const note of new Set(G.welds.filter((w) => w.slot && !slotsOf([main, ...G.subs].find((q) => q.id === w.between[0]) || {}).some((c) => c.end)).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
-  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...saddleNotes(q), ...slotNotes(q, q === main ? before : 0)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
+  for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...trimNotes(q), ...saddleNotes(q), ...slotNotes(q, q === main ? before : 0)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
   for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends || x.shell).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.shell ? 'sheet.formed-on' : q.curve ? (q === main ? 'roll.asm.main' : 'roll.asm.sub') : q === main ? 'sheet.bent' : 'sheet.bent-on', { mark: marks.partMark.get(q.id), r: q.curve?.kind ? radiiText(q) : lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0, where: rollOn }));   // curve.js / bend.js: the views show the main part as cut, the 3D view formed
   notes.push(...zoneNotes(main));
   if (G.welds.some((w) => w.dc)) notes.push(t('sheet.weld.dc.key'));

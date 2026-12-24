@@ -55,7 +55,7 @@ import { formedDrawing } from './shell-sheet.js';   // a plate rolled, conical o
 import { inShell, nearFlat } from './shell-part.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
-import { endCutNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
+import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { slotsOf, slotsSeen, slotLines, slotStations, slotsInSection, notched } from './part-cuts.js';   // slots in tubes
 import { unroll } from './saddle.js';   // a round tube cut to sit on another
 import { edgeMarks, coneMarks, coneLines, prepBlock, prepBlockHeight, endBevelRows } from './prep-draw.js';   // FX.1153/FX.1154
@@ -235,7 +235,7 @@ function drawPart(part0, info) {
   const low = stations.length > 2 ? rowH(draw('h'), { vals: stations, at: ex, line: ey(-h2) - far(8), from: ey(-h2) - 1, ord: 'always', ...endsX }) : ey(-h2) - far(5);
   track.using(own);
   if (rows) { track.using(own); rowH(draw('h'), { vals: uniq([0, ...rows[1], L]), at: ex, line: ey(h2) + far(8), from: ey(h2) + 1, ord: 'never', ...endsX }); }
-  if (DS.overall) dimH(ex(0), ex(L), Math.min(low - far(3.5), ey(-h2) - far(part.endCuts ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
+  if (DS.overall) dimH(ex(0), ex(L), Math.min(low - far(3.5), ey(-h2) - far(part.endCuts || part.rolled?.trims ? 13 : 9)), stations.length > 2 ? low - 0.5 : ey(-h2) - 1, L);   // its extension lines start under the row, not through it
   // face hole heights on the right, from the underside
   const ys = DS.heights ? uniq([...seenHoles.map((h) => h.y), ...(slotted && DS.holes ? slotsSeen(part, 'front').flatMap((q) => [q.y0, q.y1]) : [])]) : [];
   let right = ex(L) + far(18), after = ex(L) + 1;
@@ -265,6 +265,14 @@ function drawPart(part0, info) {
   for (const [end, x] of [['start', xs0], ['end', xs1]]) if (part.endCuts?.[end]) for (const v of [h2, -h2]) {
     const x0 = end === 'start' ? 0 : L, off = Math.abs(x(v) - x0); if (off < 0.5) continue;
     const y = v > 0 ? ey(h2) + 5 : ey(-h2) - 4.5; dimH(Math.min(ex(x0), ex(x(v))), Math.max(ex(x0), ex(x(v))), y, v > 0 ? ey(h2) + 1 : ey(-h2) - 1, off);
+  }
+  // an end trimmed once the bar is rolled: where the cut goes, on the bar
+  const near = ['C', 'LC', 'L'].includes(p.kind);
+  for (const q of part.rolled?.trims || []) {
+    const s = q.end === 'start', x = (d) => ex(s ? d : L - d), [top, mid, low] = near ? [q.back.tf, q.back.f, q.back.bf] : [q.back.t, q.mid, q.back.b];
+    if (isPlate) continue;   // seen on its face: in the notes
+    P([[x(top), ey(h2)], [x(mid), ey(0)], [x(low), ey(-h2)]], { w: 0.35, dash: [4, 1, 0.6, 1] });
+    for (const [d, v] of [[top, h2], [low, -h2]]) if (d >= 0.5) dimH(Math.min(x(0), x(d)), Math.max(x(0), x(d)), v > 0 ? ey(h2) + 5 : ey(-h2) - 4.5, v > 0 ? ey(h2) + 1 : ey(-h2) - 1, d);
   }
   const slant = !isPlate && ['start', 'end'].some((e) => Math.abs(part.endCuts?.[e]?.ku || 0) > 1e-3);   // seen from above only
 
@@ -430,7 +438,7 @@ export function rollNotes(r) {
 }
 /** The same when the view as rolled has the figures of each run in its table. */
 const shortNotes = (r) => (r.kind && !r.helix && r.runs.length > 1 ? [t('shopdwg.roll.runs', { n: r.runs.length }), t('roll.in-table'), t('shopdwg.roll.ends', { chord: fmtLen(r.chord), rise: fmtLen(r.rise), dev: fmtLen(r.dev) }), ...trimNote(r)] : rollNotes(r));
-const trimNote = (r) => (r.trim ? [t('shopdwg.roll.trim', { ends: r.trim.map((e) => t('app.word.' + e)).join(', ') })] : []);
+const trimNote = (r) => trimNotes({ rolled: r });
 
 /** The same of several runs, each by its place along the bar as cut; and of a helix, by its figures in plan and the bend and twist they come to. */
 function curvedNotes(r) {

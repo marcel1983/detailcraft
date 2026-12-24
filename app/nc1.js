@@ -85,7 +85,7 @@ const txt = (s) => String(s ?? '').replace(/[^\x20-\x7e]/g, '?').slice(0, 50) ||
 function rollRuns(kind, r, side) {
   const deg = (v) => String(Math.round(Math.abs(v) * 10) / 10), bends = r.runs.filter((q) => q.R), say = (q) => t('nc1.roll.run', { r: Math.round(q.R), a: deg(q.angle * 180 / Math.PI), from: Math.round(q.a), to: Math.round(q.b), axis: t('nc1.roll.' + q.axis) }) + (side ? ' ' + side(q) : rollFace(kind, q) ? ' ' + t(rollFace(kind, q)[1] ? 'nc1.roll.face-out' : 'nc1.roll.face-in', { face: rollFace(kind, q)[0] }) : '');
   const list = r.helix ? [t('nc1.roll.helix', { r: Math.round(r.helix.R), turn: deg(r.helix.turn), h: Math.round(Math.abs(r.helix.H)) }), t('nc1.roll.twist', { twist: deg(r.helix.twist), hand: t(r.helix.right ? 'nc1.roll.right' : 'nc1.roll.left') }), say(bends[0])] : bends.length > 3 ? [...bends.slice(0, 2).map(say), t('nc1.roll.more', { n: bends.length - 2 })] : bends.map(say);
-  return r.trim ? [...list.slice(0, 3), t('nc1.roll.trim', { ends: r.trim.map((e) => t(e === 'start' ? 'nc1.roll.start' : 'nc1.roll.end')).join(', ') })] : list;
+  return r.trims ? [...list.slice(0, 3), t('nc1.roll.trim', { ends: r.trims.map((q) => t(q.end === 'start' ? 'nc1.roll.start' : 'nc1.roll.end') + ' ' + deg(Math.atan(Math.hypot(q.web, q.flange)) * 180 / Math.PI) + 'D').join(', ') })] : list;
 }
 /** Which side of the bar is the outside of the bend, by the letter the file gives that face. A round tube has none. */
 function rollFace(kind, r) {

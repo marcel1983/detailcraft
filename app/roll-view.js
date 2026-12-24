@@ -8,8 +8,9 @@
  *       kit     drawings.js KIT
  *       notes   lines written with it (the bender has to confirm; the project's own words on tolerance) · texts under its tables
  *   planRolled(R, w, h, { least, foot, letters }) → { n, … } how it goes in a room that size: 1:n; null when it does not, or smaller on the paper than `least` mm
- *       letters: the heights its tables may have
- *       foot: { w, h } the bottom left of that room, beside a title block that takes the rest of its width: tables go there, the views over it
+ *       letters: the heights its tables may have · column: false: not with its tables in a column at the right
+ *       foot: { w, h } the bottom left of that room, beside a title block that takes the rest of its width: tables go there, the views over it; or, when the piece comes out
+ *       much larger, the views on the left down the whole height and the tables in a column beside them
  *   drawRolled(S, R, box, plan)    draws it in { x0, y0, x1, y1 }
  *   joined(lines) → lines that go on from one another, as polylines
  */
@@ -32,13 +33,19 @@ export function rolledOf({ part, subs = [], welds = [], offsets = 0, notes = [] 
   const solids = [part, ...subs.map((q) => q.part)].map(partSolid), ends = solids.map((s) => s.ends.flatMap((q) => q.loops[0]));
   const places = subs.map((q, i) => ({ ...q, ...touch(part, D, ends[i + 1]) })).sort((a, b) => a.s - b.s);
   const views = D.views.map((v) => {
-    const P = (p) => { const q = sub(p, v.o); return [dot(q, v.R), dot(q, v.U), dot(q, v.N)]; }, pts = [...ends.flat(), ...D.check.rows.map((r) => r.p)].map(P), rg = (k) => [Math.min(...pts.map((q) => q[k])), Math.max(...pts.map((q) => q[k]))];
-    return { ...v, P, x: rg(0), y: rg(1) };
+    const P = (p) => { const q = sub(p, v.o); return [dot(q, v.R), dot(q, v.U), dot(q, v.N)]; }, all = [...ends.flat(), ...D.check.rows.map((r) => r.p)], [x, y] = spans(all.map(P));
+    return { ...v, P, x, y };
   });
-  const own = ends[0].map(views[0].P), over = (k) => Math.max(...own.map((q) => q[k])) - Math.min(...own.map((q) => q[k]));
+  const own = spans(ends[0].map(views[0].P)), over = (k) => own[k][1] - own[k][0];
   return { part, D, kit, solids, ends, places, views, welds, notes: [...(D.helix ? [t('curve.said.confirm')] : []), ...notes], size: [over(0), over(1)] };
 }
 
+/** How far points reach each way: [[x0, x1], [y0, y1]]. A long helix has far too many of them for one call of Math.min. */
+function spans(pts) {
+  const out = [[Infinity, -Infinity], [Infinity, -Infinity]];
+  for (const q of pts) for (const r of [0, 1]) { if (q[r] < out[r][0]) out[r][0] = q[r]; if (q[r] > out[r][1]) out[r][1] = q[r]; }
+  return out;
+}
 /** Where a piece touches the member: the middle of its corners nearest to the steel. */
 function touch(part, D, pts) {
   const w = part.profile.width / 2, h = part.profile.depth / 2, cl = (v, m) => Math.max(-m, Math.min(m, v));
@@ -83,7 +90,7 @@ function wordy(lines, w, H, wrapped) {
 function made(R, H, w) {
   const { D, part } = R, L = lenText, out = [], C = D.check, col = (k) => t('roll.col.' + k);
   if (D.helix) {
-    const h = D.helix, rows = [['helix.r', L(h.R)], ['helix.faces', L(h.inner) + ' / ' + L(h.outer)], ['helix.turn', deg(Math.abs(h.turn), 2) + ' ' + t(h.turn > 0 ? 'curve.way.ccw' : 'curve.way.cw')], ['helix.hand', t(h.right ? 'curve.hand.right' : 'curve.hand.left')], ['helix.h', L(Math.abs(h.H))], ['helix.pitch', L(h.pitch)], ['helix.climb', deg(h.climb, 2)], ['helix.dev', L(D.dev)], ['helix.plan', L(h.plan)], ['helix.bar', L(h.bar)], ['helix.out', outside(D.runs[0])], ['helix.twist', t('roll.helix.twist-of', { perm: deg(h.perM, 2), all: deg(h.twist, 1) })]].map(([k, v]) => [t('roll.' + k), v]);
+    const h = D.helix, rows = [['helix.r', L(h.R)], ['helix.faces', L(h.inner) + ' / ' + L(h.outer)], ['helix.turn', deg(Math.abs(h.turn), 2) + ' ' + t(h.turn > 0 ? 'curve.way.ccw' : 'curve.way.cw')], ['helix.hand', t(h.right ? 'curve.hand.right' : 'curve.hand.left')], ['helix.h', L(Math.abs(h.H))], ['helix.pitch', L(h.pitch)], ['helix.climb', deg(h.climb, 2)], ['helix.dev', L(D.net[1] - D.net[0])], ['helix.plan', L(h.plan)], ['helix.bar', L(h.bar)], ['helix.out', outside(D.runs[0])], ['helix.twist', t('roll.helix.twist-of', { perm: deg(h.perM, 2), all: deg(h.twist, 1) })]].map(([k, v]) => [t('roll.' + k), v]);
     const half = Math.ceil(rows.length / 2), wide = grid(t('roll.t.helix'), [[col('what'), col('value'), '', col('what'), col('value')], ...rows.slice(0, half).map((r, i) => [...r, '', ...(rows[half + i] || ['', ''])])], H, { left: [0, 1, 2, 3, 4] });
     out.push(wide.w <= w ? wide : grid(t('roll.t.helix'), [[col('what'), col('value')], ...rows], H, { left: [0, 1] }));
   } else {
@@ -91,10 +98,11 @@ function made(R, H, w) {
     const row = (r, i) => [...(many ? [String(i + 1)] : []), L(r.L), ...(many ? [L(r.a), L(r.b)] : []), ...(r.R ? [L(r.R), L(r.inner), L(r.outer), deg(r.angle, 2), L(r.chord), L(r.rise)] : [t('roll.straight'), dash, dash, dash, dash, dash]), ...(D.kind === 'space' ? [r.R ? t('roll.plane.' + r.axis) : dash] : []), r.R ? outside(r) : dash];
     const n = head.length - 1; out.push(grid(many ? t('roll.t.runs') : t('roll.t.arc'), [head, ...D.runs.map(row)], H, { left: D.kind === 'space' ? [n - 1, n] : [n] }));
   }
+  if (D.trims.length) out.push(trimTable(D, H, w));
   const words = C.mode === 'turn' ? 'turn' : (C.face !== 'in' ? 'center' : C.both ? 'side' : 'in') + (C.mode === 'along' ? '.along' : ''), rows = C.rows, ax = D.kind === 'space';
   const lines = C.mode === 'turn' ? [['no', (r) => String(r.n)], ['turn', (r) => deg(r.turn)], ['along', (r) => L(r.s)], ['x', (r) => L(r.x)], ['y', (r) => L(r.y)], ['height', (r) => L(r.z)]]
     : [['no', (r) => String(r.n)], ...(C.mode === 'along' ? [['along', (r) => L(r.s)]] : []), [C.mode === 'along' ? 'x' : 'string', (r) => L(r.x)], [ax ? 'off-elev' : C.mode === 'along' ? 'y' : 'off', (r) => L(r.y)], ...(ax ? [['off-plan', (r) => L(r.z)]] : [])];
-  const table = lines.map(([k, f]) => [col(k), ...rows.map(f)]), from = C.from.some((v) => v > 0.5) ? ' ' + t('roll.check.from', { a: L(C.from[0]), b: L(C.from[1]) }) : '', note = [C.mode === 'string' ? t(C.face === 'in' ? 'roll.check.len' : 'roll.check.line', { l: L(C.len) }) + from : '', !C.both && !ax ? '' : ax ? t('roll.check.up') : t('roll.check.both', { face: t('roll.out.' + D.axis + (D.side < 0 ? '.plus' : '.minus')), plus: t('roll.out.' + D.axis + (D.side < 0 ? '.minus' : '.plus')) })].filter(Boolean).join('  ');
+  const table = lines.map(([k, f]) => [col(k), ...rows.map(f)]), from = C.from.some((v) => v > 0.5) ? ' ' + t('roll.check.from', { a: L(C.from[0]), b: L(C.from[1]) }) : '', note = [C.mode === 'string' ? t(C.face === 'in' ? 'roll.check.len' : 'roll.check.line', { l: L(C.len) }) + from : '', C.before ? t('roll.check.before', { l: L(C.before.len), h: L(C.before.off) }) : '', C.mode === 'along' ? (C.shut ? '' : t('roll.check.along', { n: rows.length, l: L(C.len) })) : C.mode === 'turn' ? t('roll.check.turn') + (D.trims.length ? ' ' + t('roll.check.untrimmed') : '') : '', !C.both && !ax ? '' : ax ? t('roll.check.up') : t('roll.check.both', { face: t('roll.out.' + D.axis + (D.side < 0 ? '.plus' : '.minus')), plus: t('roll.out.' + D.axis + (D.side < 0 ? '.minus' : '.plus')) })].filter(Boolean).join('  ');
   const title = t('roll.t.check.' + words); out.push(pick(band(title, table, H, note), grid(title, rows.length ? table[0].map((_, c) => table.map((r) => r[c])) : table, H, { left: [], note }), w));
   if (R.places.length) {
     const show = R.places.slice(0, MOST_ROWS), at = (q) => (C.mode === 'turn' ? null : offLine(C, q.p)), cells = show.map((q) => { const o = at(q); return [q.mark, L(q.s), ...(o ? [L(o.x), L(o.y), ...(ax ? [L(o.z)] : [])] : [])]; });
@@ -104,6 +112,13 @@ function made(R, H, w) {
   }
   if (R.notes.length) out.push(wordy(R.notes, w, H, R.kit.wrapped));
   return out;
+}
+/** Where the ends are cut once the piece is rolled: the angles, and how far short of the bar's square end each corner of the section is. */
+function trimTable(D, H, w) {
+  const L = lenText, flat = D.trims[0].plate, four = D.trims.some((q) => Math.abs(flat ? q.web : q.flange) > 1e-3), cols = flat ? (four ? ['tb', 'tf', 'bb', 'bf'] : ['k', 'f']) : four ? ['tf', 'tb', 'bf', 'bb'] : ['t', 'b'], ang = (k) => deg(Math.atan(Math.abs(k)) * 180 / Math.PI, 1);
+  const rows = [['end', 'web', 'flange', ...cols, 'mid'].map((k) => t('roll.trim.' + (flat ? 'plate.' : '') + k)), ...D.trims.map((q) => [t('roll.' + q.end), ...(flat ? [ang(q.flange), ang(q.web)] : [ang(q.web), ang(q.flange)]), ...cols.map((k) => L(q.back[k])), L(q.mid)])], to = [...new Set(D.trims.map((q) => q.to))];
+  const note = to.length === 1 && to[0] ? t('roll.trim.to.' + to[0]) : '';
+  return pick(grid(t('roll.t.trim'), rows, H, { left: [0], note }), band(t('roll.t.trim'), rows[0].map((_, c) => rows.map((r) => r[c])), H, note), w);
 }
 /** The tables side by side from the left, in as many lines as they need. */
 function flow(list, w) {
@@ -122,7 +137,7 @@ function around(R, i) {
   if (i) return { l: 10 + busy, r: 10 + busy, t: 13, b: 9 };
   return up ? { l: 12 + busy, r: 12 + busy, t: 23 + busy, b: folds ? 14 : 21 + cross } : { l: 12 + busy, r: 12 + busy, t: folds ? 22 : 29 + cross, b: 14 + busy };
 }
-export function planRolled(R, w, h, { least = 45, foot = null, letters = [2.8, 2.5, 2.2, 1.9] } = {}) {
+export function planRolled(R, w, h, { least = 45, foot = null, letters = [2.8, 2.5, 2.2, 1.9], column = true } = {}) {
   let best = null;
   const size = R.views.map((v, i) => ({ m: around(R, i), w: v.x[1] - v.x[0], h: v.y[1] - v.y[0] })), one = (q, n) => [q.w / n + q.m.l + q.m.r, q.h / n + q.m.t + q.m.b], up = h - (foot?.h || 0);
   for (const H of letters) {
@@ -135,6 +150,15 @@ export function planRolled(R, w, h, { least = 45, foot = null, letters = [2.8, 2
     const go = (n) => { const b = size.map((q) => one(q, n)); if (b.length === 1) return b[0][0] <= w && b[0][1] <= vh ? 'one' : null; return b[0][0] + b[1][0] <= w && Math.max(b[0][1], b[1][1]) <= vh ? 'beside' : Math.max(b[0][0], b[1][0]) <= w && b[0][1] + b[1][1] <= vh ? 'over' : null; };
     const n = SCALES.find(go); if (!n || Math.max(...size.map((q) => Math.max(q.w, q.h))) / n < least) continue;
     if (!best || n < best.n * 0.65) best = { n, H, T, F, foot, way: go(n), size };   // smaller words only for a much larger view
+  }
+  // a tall piece on a wide sheet: the tables in a column at the right, the views down the whole height at the left (or over the title block)
+  const heads = R.views.map((v) => Math.max(...headOf(R, v, 100).map(([s, q, bold]) => textWidth(s, q, bold))) + 4);
+  if (column) for (const H of letters) for (const part of [0.42, 0.52, 0.62, 0.72]) {
+    const tw = Math.floor(w * part), vw = w - tw - 8, list = tables(R, H, tw), T = flow(list, tw); if (!T || T.h > up - 14) continue;
+    const vh = foot && vw > foot.w ? up : h, b = (n) => size.map((q) => one(q, n));
+    const go = (n) => { const q = b(n); if (q.length === 1) return q[0][0] <= vw && q[0][1] <= vh ? 'one' : null; return q[0][0] + q[1][0] <= vw && Math.max(q[0][1], q[1][1]) <= vh && heads[0] <= q[0][0] && heads[1] <= q[1][0] ? 'beside' : Math.max(q[0][0], q[1][0], heads[1]) <= vw && q[0][1] + q[1][1] <= vh ? 'over' : null; };
+    const n = SCALES.find(go); if (!n || Math.max(...size.map((q) => Math.max(q.w, q.h))) / n < least) continue;
+    if (!best || n < best.n * 0.65) best = { n, H, T, F: null, foot, way: go(n), size, side: { x: w - tw, w: vw, low: h - vh } };
   }
   return best;
 }
@@ -159,7 +183,7 @@ export function joined(lines) {
 }
 
 export function drawRolled(S, R, box, plan) {
-  const { n, T, F, foot, way, size } = plan, walls = [[-1e4, -1e4, box.x0, 1e4], [box.x1, -1e4, 1e4, 1e4], [-1e4, box.y1, 1e4, 1e4], [-1e4, -1e4, 1e4, box.y0 + (foot?.h || 0) + (T.at.length ? T.h : 0)]].map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1 })), w = box.x1 - box.x0, tops = R.views.map((_, i) => { const q = size[i], bw = q.w / n + q.m.l + q.m.r, bh = q.h / n + q.m.t + q.m.b; return { bw, bh }; });
+  const { n, T, F, foot, way, size, side } = plan, right = side ? box.x0 + side.w + 2 : box.x1, walls = [[-1e4, -1e4, box.x0, 1e4], [right, -1e4, 1e4, side ? box.y1 - 12 : 1e4], [box.x1, -1e4, 1e4, 1e4], [-1e4, box.y1, 1e4, 1e4], [-1e4, -1e4, 1e4, side ? box.y0 + side.low : box.y0 + (foot?.h || 0) + (T.at.length ? T.h : 0)]].map(([x0, y0, x1, y1]) => ({ x0, y0, x1, y1 })), w = side ? side.w : box.x1 - box.x0, tops = R.views.map((_, i) => { const q = size[i], bw = q.w / n + q.m.l + q.m.r, bh = q.h / n + q.m.t + q.m.b; return { bw, bh }; });
   const gap = way === 'beside' ? (w - tops[0].bw - tops[1].bw) / 2 : 0;
   S.taken.push(...walls);   // its words stay in its room
   R.views.forEach((v, i) => {
@@ -168,14 +192,26 @@ export function drawRolled(S, R, box, plan) {
   });
   for (const w0 of walls) S.taken.splice(S.taken.indexOf(w0), 1);
   const from = S.items.length;
-  S.inView('rolled:tables', () => { for (const q of T.at) q.b.draw(S, box.x0 + q.x, box.y0 + (foot?.h || 0) + T.h - q.y); for (const q of F?.at || []) q.b.draw(S, box.x0 + q.x, box.y0 + F.h - q.y); });
+  S.inView('rolled:tables', () => { for (const q of T.at) q.b.draw(S, box.x0 + (side ? side.x : 0) + q.x, side ? box.y1 - 12 - q.y : box.y0 + (foot?.h || 0) + T.h - q.y); for (const q of F?.at || []) q.b.draw(S, box.x0 + q.x, box.y0 + F.h - q.y); });
   for (const it of S.items.slice(from)) if (it.k === 'text') S.taken.push(R.kit.textBox(it.s, it.x, it.y, it.h, it));
 }
 
+/** A view's heading: [text, height, bold] of each line. */
+function headOf(R, v, n) {
+  const { D } = R;
+  return [[t('roll.v.' + v.key) + '  1:' + n, 3.2, true], [t(D.helix && v.key === 'elevation' ? 'roll.seen.axis' : 'roll.seen.' + v.key) + (D.kind === 'flat' && D.runs.filter((r) => r.R).length === 1 ? '  ' + t('shopdwg.roll.side.' + D.axis + (D.side < 0 ? '.minus' : '.plus')) + '.' : ''), 2.4, false]];
+}
+/** Which way a word stands off the line at a place, d or against it: up the view's own way where that says something, else (a leg that stands up) away from the middle of the piece. */
+function away(R, M, p, d, up) {
+  if (Math.abs(d[0] * up[0] + d[1] * up[1]) > 0.35) return d[0] * up[0] + d[1] * up[1] < 0 ? -1 : 1;
+  const { D, part } = R, c = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => M(placeAlong(part, D.net[0] + (D.net[1] - D.net[0]) * i / 8).p)).reduce((s, q) => [s[0] + q[0] / 9, s[1] + q[1] / 9], [0, 0]), k = (p[0] - c[0]) * d[0] + (p[1] - c[1]) * d[1];
+  return Math.abs(k) > 0.5 ? Math.sign(k) : d[1] < 0 ? -1 : 1;
+}
 /** One view: the steel, its holes, its lines, and what it is dimensioned by. */
 function one(S, R, v, i, { n, X, Y, top, left }) {
   const { D, part, kit } = R, C = D.check, M = (p) => { const q = v.P(p); return [X(q[0]), Y(q[1])]; }, id = v.id, pad = 50, L = lenText;
   S.inView(id, () => {
+    headOf(R, v, n).forEach(([s, h, bold], k) => { const y = top - (k ? 8.6 : 4.5); S.T(s, left, y, h, bold ? { bold } : {}); S.taken.push(kit.textBox(s, left, y, h, { bold })); });   // first: nothing else is written there
     const b = [X(v.x[0]), Y(v.y[0]), X(v.x[1]), Y(v.y[1])];
     S.track.frame(id, X, Y, b);
     S.view(id, X, Y, b, { o: v.o, R: v.R, U: v.U, space: 'world', ids: [part, ...R.places.map((q) => q.part)].map((p) => p.id), part: (k) => (k === part.id ? part : R.places.find((q) => q.part.id === k)?.part || null) });
@@ -184,30 +220,31 @@ function one(S, R, v, i, { n, X, Y, top, left }) {
     if (R.places.length) { S.region('part:' + part.id, [[b[0], b[1]], [b[2], b[3]]]); for (const q of R.places) S.region('part:' + q.part.id, partSolid(q.part).ends.flatMap((e) => e.loops[0]).map(M)); }
     holes(S, R, v, X, Y, n);
     // the center line, and where one run meets the next
-    const xs = stations(part.curve, 0, part.length), bare = { ...part, endCuts: null };
+    const xs = stations(part.curve, ...(part.curve.kind ? D.net : [0, part.length])), bare = { ...part, endCuts: null };
     S.P(xs.map((x) => M(rolledPoint(bare, x, 0, 0))), CENTER);
     const paper = (d) => { const q = [dot(d, v.R), dot(d, v.U)], l = Math.hypot(...q); return l > 1e-6 ? [q[0] / l, q[1] / l] : [0, 1]; };
     const flat = D.kind === 'flat', seen = (r) => !D.helix && r.R && (flat || (r.axis === 'strong') === (v.key === 'elevation'));   // the plane it bends in is the one shown, or near it
-    if (C.mode !== 'turn') checkLines(S, R, v, i, M, id); else helixLines(S, R, v, M, id, X, Y);
+    if (C.mode !== 'turn') checkLines(S, R, v, i, M, id); else helixLines(S, R, v, M, id, X, Y, top);
+    const tight = D.runs.length > 5 && D.dev / n / D.runs.length < 14;   // many short runs: the bends keep their words, the rest is in the table by its number
     D.joints.forEach((s, k) => {
-      const a = placeAlong(part, s), axis = D.axis || (v.key === 'elevation' ? 'strong' : 'weak'), d = paper(axis === 'weak' ? a.u : a.v), p = M(a.p), h = (axis === 'weak' ? part.profile.width : part.profile.depth) / 2 / n + 2, sg = dot(a[axis === 'weak' ? 'u' : 'v'], C.Y || v.U) < 0 ? -1 : 1;
+      const a = placeAlong(part, s), axis = D.axis || (v.key === 'elevation' ? 'strong' : 'weak'), d = paper(axis === 'weak' ? a.u : a.v), p = M(a.p), h = (axis === 'weak' ? part.profile.width : part.profile.depth) / 2 / n + 2, up = C.Y || v.U, sg = away(R, M, p, d, [dot(up, v.R), dot(up, v.U)]);
       S.P([[p[0] - d[0] * h, p[1] - d[1] * h], [p[0] + d[0] * h, p[1] + d[1] * h]], { w: 0.25 });
-      if (i && !flat) return;
+      if ((i && !flat) || tight) return;
       const tip = [p[0] + sg * d[0] * h, p[1] + sg * d[1] * h]; S.mark('mark', part.id + ':T' + (k + 1), tip, () => S.labelFree(t('roll.tangent', { s: L(s) }), spots(tip, sg < 0 ? [-d[0], -d[1]] : d, 2.4), 2.4, [tip]));
     });
     D.runs.forEach((r, k) => {
       const a = placeAlong(part, (r.a + r.b) / 2), many = D.runs.length > 1;
       if (D.helix) return;
-      if (!r.R) { if (i) return; const d = paper(D.axis === 'weak' ? a.u : a.v), p = M(a.p), sg = d[1] < 0 ? -1 : 1, h = (D.axis === 'weak' ? part.profile.width : part.profile.depth) / 2 / n + 2.5, q = [p[0] + sg * d[0] * h, p[1] + sg * d[1] * h]; S.mark('mark', part.id + ':R' + (k + 1), p, () => S.labelFree(t('roll.run-straight', { i: k + 1, l: L(r.L) }), spots(q, [sg * d[0], sg * d[1]], 2.4), 2.4, [p])); return; }
+      if (!r.R) { if (i || tight) return; const d = paper(D.axis === 'weak' ? a.u : a.v), p = M(a.p), sg = away(R, M, p, d, [0, 1]), h = (D.axis === 'weak' ? part.profile.width : part.profile.depth) / 2 / n + 2.5, q = [p[0] + sg * d[0] * h, p[1] + sg * d[1] * h]; S.mark('mark', part.id + ':R' + (k + 1), p, () => S.labelFree(t('roll.run-straight', { i: k + 1, l: L(r.L) }), [...upTheLeg(q, sg * d[0], paper(a.x), r.L / n, textWidth(t('roll.run-straight', { i: k + 1, l: L(r.L) }), 2.4)), ...spots(q, [sg * d[0], sg * d[1]], 2.4)], 2.4, [p])); return; }
       if (!seen(r)) return;
       radiusMark(S, kit, part.id + ':R' + (k + 1), M(a.p), paper(mul(r.axis === 'weak' ? a.u : a.v, r.side)), many ? t('roll.run-arc', { i: k + 1, r: L(r.R), a: deg(r.angle) }) : t('roll.arc', { r: L(r.R), a: deg(r.angle) }), { must: true, h: 2.6 });
     });
-    for (const [s, k] of [[0, 'start'], [D.dev, 'end']]) { const a = placeAlong(part, s), d = paper(mul(a.x, s ? 1 : -1)), p = M(a.p); S.mark('mark', part.id + ':' + k, p, () => S.labelFree(t('roll.' + k), spots([p[0] + d[0] * 1.5, p[1] + d[1] * 1.5], d, 2.4), 2.4, [p])); }
+    for (const [s, k] of [[D.net[0], 'start'], [D.net[1], 'end']]) { const a = placeAlong(part, s), d = paper(mul(a.x, k === 'end' ? 1 : -1)), p = M(a.p); S.mark('mark', part.id + ':' + k, p, () => S.labelFree(t('roll.' + k), spots([p[0] + d[0] * 1.5, p[1] + d[1] * 1.5], d, 2.4), 2.4, [p])); }
     marksOf(S, R, i, M);
-    S.T(t('roll.v.' + v.key) + '  1:' + n, left, top - 4.5, 3.2, { bold: true });
-    S.T(t(D.helix && i ? 'roll.seen.axis' : 'roll.seen.' + v.key) + (flat && D.runs.filter((r) => r.R).length === 1 ? '  ' + t('shopdwg.roll.side.' + D.axis + (D.side < 0 ? '.minus' : '.plus')) + '.' : ''), left, top - 8.6, 2.4);
   });
 }
+/** A word w long along a leg that stands up in the view and is longer than it, beside it at q, on the side `out` (−: left): so a narrow piece keeps its scale and its words. */
+const upTheLeg = (q, out, x, l, w) => (Math.abs(x[1]) < 0.94 || l < w + 2 ? [] : [0, 4, -4].map((k) => [q[0] + (out < 0 ? 0.6 : 1.4), q[1] + k, { align: 'center', rot: Math.PI / 2 }]));
 /** Places for a word at a point, going out along d. */
 const spots = (p, d, h) => [1, 3, 6, 9, 13].flatMap((r) => [0, 0.5, -0.5].map((a) => { const c = Math.cos(a), s = Math.sin(a), e = [d[0] * c - d[1] * s, d[0] * s + d[1] * c], q = [p[0] + e[0] * r, p[1] + e[1] * r]; return [q[0], q[1] - (e[1] < -0.5 ? 0.9 * h : e[1] > 0.5 ? 0 : 0.36 * h), { align: e[0] > 0.5 ? 'left' : e[0] < -0.5 ? 'right' : 'center' }]; }));
 
@@ -225,10 +262,10 @@ function checkLines(S, R, v, i, M, id) {
     number(S, R, r.n, [q, ...(folds ? [] : [[-sg, 0], [sg, -2.6], [sg, 2.6], [-sg, 3], [sg, -5], [sg, 5]].map(([z, m]) => [foot[0] + d[0] * (tip + m) + up[0] * z * 1.8, foot[1] + d[1] * (tip + m) + up[1] * z * 1.8 + (up[1] * z < 0 ? -1.8 : 0)]))]);
   }
   if (shut || i) return;
-  const left = [-d[1], d[0]], inn = up[0] * left[0] + up[1] * left[1] > 0 ? -1 : 1, mid = C.rows[(C.rows.length - 1) / 2], past = Math.max(0, ...R.ends.flat().map((q) => { const z = M(q); return inn * ((z[0] - a[0]) * left[0] + (z[1] - a[1]) * left[1]); }));   // how far the steel reaches past that line, on the dimensions' side
+  const left = [-d[1], d[0]], inn = up[0] * left[0] + up[1] * left[1] > 0 ? -1 : 1, mid = C.rows.reduce((m, r) => (r.y > m.y + 1e-6 ? r : m)), past = Math.max(0, ...R.ends.flat().map((q) => { const z = M(q); return inn * ((z[0] - a[0]) * left[0] + (z[1] - a[1]) * left[1]); }));   // how far the steel reaches past that line, on the dimensions' side
   if (!folds) { const label = t(C.face === 'in' ? 'roll.dim.string' : 'roll.dim.chord', { l: L(C.len) }); keep(alongDim(S, id, a, b, { off: inn * (past + 7.5), value: C.len, label, from: inn * 1 }), label); }
   if (C.face === 'in') {   // the chord of the center line, farther out
-    const p = M(placeAlong(part, 0).p), q = M(placeAlong(part, D.dev).p), down = (z) => (z[0] - a[0]) * left[0] + (z[1] - a[1]) * left[1], far = inn < 0 ? Math.min(down(p), down(q)) : Math.max(down(p), down(q));
+    const p = M(placeAlong(part, D.net[0]).p), q = M(placeAlong(part, D.net[1]).p), down = (z) => (z[0] - a[0]) * left[0] + (z[1] - a[1]) * left[1], far = inn < 0 ? Math.min(down(p), down(q)) : Math.max(down(p), down(q));
     const label = t('roll.dim.chord', { l: L(D.chord) });
     keep(alongDim(S, id, p, q, { off: (past + (folds ? 8 : 14.5)) * inn - far * (Math.abs(q[1] - p[1]) < 0.05 ? 1 : 0), value: D.chord, label, from: inn }), label);
   }
@@ -239,17 +276,20 @@ function number(S, R, n, places) {
   const s = String(n), box = ([x, y]) => ({ x0: x - 1.6, x1: x + 1.6, y0: y - 0.6, y1: y + 2.4 }), q = places.find((p) => S.open(box(p)) && !R.kit.linesAt(S, s, p[0], p[1], 2.2, { align: 'center' }, 0.3)) || places[0];
   S.T(s, q[0], q[1], 2.2, { align: 'center' }); S.taken.push(box(q));
 }
+/** From p toward c, 10 mm at most and not over y = most. */
+const at0 = (p, c, most) => { const d = [c[0] - p[0], c[1] - p[1]], l = Math.hypot(...d) || 1, k = Math.min(10, d[1] > 1e-6 ? Math.max(0, (most - p[1]) * l / d[1]) : 10) / l; return [p[0] + d[0] * k, p[1] + d[1] * k]; };
 /** A helix: its axis, the radius in plan, the numbered points and, seen from the side, its height. */
-function helixLines(S, R, v, M, id, X, Y) {
+function helixLines(S, R, v, M, id, X, Y, top) {
   const { D, part, kit } = R, C = D.check, H = D.helix, c = M(C.center), L = lenText, plan = v.key === 'plan', rows = C.rows;
-  if (plan) { for (const [e, f] of [[4, 0], [0, 4]]) S.P([[c[0] - e, c[1] - f], [c[0] + e, c[1] + f]], CENTER); for (const r of [rows[0], rows.at(-1)]) S.P([c, M(r.p)], CENTER); }
+  const seen = c[1] <= top - 14.5 && c[1] >= Y(v.y[0]) - 4;   // else its axis is off the view: only the beginning of each radius is drawn
+  if (plan) { if (seen) for (const [e, f] of [[4, 0], [0, 4]]) S.P([[c[0] - e, c[1] - f], [c[0] + e, c[1] + f]], CENTER); for (const r of [rows[0], rows.at(-1)]) { const p = M(r.p); S.P([seen ? c : at0(p, c, top - 10.5), p], CENTER); } }
   for (const r of rows) {
     const p = M(r.p), d = [p[0] - c[0], p[1] - c[1]], l = Math.hypot(...d) || 1, full = r.n > 1 && r.turn >= 360 - 1e-6, e = [d[0] / l, d[1] / l];
     S.C(p, 0.45, { w: 0.18, fill: true });
     number(S, R, r.n, plan ? [0, 2.4, -2.4, 4.5, -4.5].flatMap((k) => [4, 6.5, -6, 9].map((z) => { const m = z < 0 ? z : z + (full ? 4 : 0); return [p[0] - e[0] * m - e[1] * k, p[1] - e[1] * m + e[0] * k - 0.8]; }))
       : [3, 5, 8, 11].flatMap((k) => [[1, -1], [-1, 1], [1, 1], [-1, -1], [1, 0], [-1, 0]].map(([x, y]) => [p[0] + x * k, p[1] + y * k * 0.9 - 0.8])));
   }
-  if (plan) { const a = placeAlong(part, D.dev * 0.5), p = M(a.p), d = [p[0] - c[0], p[1] - c[1]], l = Math.hypot(...d) || 1; radiusMark(S, kit, part.id + ':R1', p, [d[0] / l, d[1] / l], t('roll.arc-plan', { r: L(H.R), a: deg(Math.abs(H.turn)) }), { must: true, h: 2.6 }); return; }
+  if (plan) { const a = placeAlong(part, (D.net[0] + D.net[1]) / 2), p = M(a.p), d = [p[0] - c[0], p[1] - c[1]], l = Math.hypot(...d) || 1; radiusMark(S, kit, part.id + ':R1', p, [d[0] / l, d[1] / l], t('roll.arc-plan', { r: L(H.R), a: deg(Math.abs(H.turn)) }), { must: true, h: 2.6 }); return; }
   const p = M(rows[0].p), q = M(rows.at(-1).p), x1 = X(v.x[1]) + 7, sg = q[1] > p[1] ? -1 : 1, x0 = X(v.x[1]) + 1, clear = part.profile.width / 2 / Math.abs(1 / (X(1) - X(0))) + 4;
   if (Math.abs(q[1] - p[1]) > 3) alongDim(S, id, [x0, p[1]], [x0, q[1]], { off: sg * (x1 - x0), value: Math.abs(H.H), from: [p, q].map((e) => sg * Math.min(0, e[0] + clear - x0)) });
   S.P([[c[0], Y(v.y[0]) - 2], [c[0], Y(v.y[1]) + 2]], CENTER);
