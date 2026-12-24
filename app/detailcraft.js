@@ -1796,7 +1796,7 @@ async function start(root) {
     }
     const res = nestResult(), T = cutListTables(res, ST.inForce.dims);
     const out = [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.title', { bars: res.totals.bars, waste: (res.totals.waste * 100).toFixed(1) })),
-      el('button', { type: 'button', className: 'dc-linkbtn', dataset: { nestCsv: '' }, onclick: exportNest }, tr('app.rep.csv')), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { listsXlsx: '' }, title: tr('xlsx.hint'), onclick: exportXlsx }, tr('xlsx.link'))), form];
+      el('button', { type: 'button', className: 'dc-linkbtn', dataset: { nestCsv: '' }, onclick: exportNest }, tr('app.rep.csv')), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { listsXlsx: '' }, title: tr('xlsx.hint'), onclick: exportXlsx }, tr('xlsx.link')), el('button', { type: 'button', className: 'dc-linkbtn', dataset: { ownReportsOpen: '' }, title: tr('orep.menu.title'), onclick: () => ST.ownReports.open() }, tr('orep.link'))), form];
     const plates = plateCutTable(ST.built, ST.marks, ST.inForce.dims);   // FX.852
     const plateBlock = plates.length ? [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('nest.plates'))), table(plates, [1, 3, 4, 6, 7, 8, 9]), el('p', { className: 'dc-note' }, tr('nest.plates.note'))] : [];
     if (!res.groups.length) { out.push(el('p', { className: 'dc-note' }, tr('nest.none')), ...plateBlock); return out; }

@@ -24,7 +24,7 @@ const KEY = 'detailcraft.reports', XLSX = 'application/vnd.openxmlformats-office
 
 export function mountReports(ctx) {
   const { ST, print, ask } = ctx;
-  let dlg = null, left, right, say, was = null, at = { src: 'start', id: 'rf-0' }, page = 0, made = null, rows = null, turn = 0, later = 0;
+  let dlg = null, left, right, say, was = null, at = { src: 'start', id: 'rf-0' }, page = 0, made = null, rows = null, cut = null, turn = 0, later = 0;
   const M = () => ST.model.state;
   // ---- where the formats are
   function mine() { try { const j = JSON.parse(localStorage.getItem(KEY) || 'null'); return cleanFormats(j?.reports).list; } catch { return []; } }
@@ -45,7 +45,9 @@ export function mountReports(ctx) {
   }
 
   // ---- the list
-  const context = () => ({ state: M(), built: ST.built, marks: ST.marks, schedule: ST.schedule, nest: ctx.nest(), dims: ST.inForce.dims, cmp: ST.compareUi?.last() || null, codes: ST.settings.shapeCodes, naming: ST.settings.barNames });
+  /** The bars and their cuts are worked out only for a list that needs them, and once: in a large job with splices they take long. */
+  const nest = () => { const k = JSON.stringify(ST.inForce.nest); if (!cut || cut.built !== ST.built || cut.k !== k) cut = { built: ST.built, k, got: ctx.nest() }; return cut.got; };
+  const context = () => ({ state: M(), built: ST.built, marks: ST.marks, schedule: ST.schedule, get nest() { return nest(); }, dims: ST.inForce.dims, cmp: ST.compareUi?.last() || null, codes: ST.settings.shapeCodes, naming: ST.settings.barNames });
   /** The pieces of a list are gathered once and used again while only the format changes. */
   function piecesFor(fmt, c) {
     const k = [fmt.list, rowUnits(fmt, c.dims), hasWords(fmt.lang) ? fmt.lang || '' : '', ST.model.version].join('|'); if (rows?.k !== k || rows.built !== c.built || rows.cmp !== c.cmp) rows = { k, built: c.built, cmp: c.cmp, got: gather(fmt, c) }; return rows.got;
@@ -121,7 +123,7 @@ export function mountReports(ctx) {
   function shell() {
     if (dlg) return; left = el('div', { className: 'dc-orep-left' }); right = el('div', { className: 'dc-orep-right' }); say = el('p', { className: 'dc-note dc-orep-say', role: 'status' });
     dlg = el('dialog', { className: 'dc-dialog dc-orep', 'aria-labelledby': 'dc-orep-h', dataset: { ownReports: '' } }, el('div', { className: 'dc-dlg' }, el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-orep-h' }, tr('orep.title')), el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('page.dlg.close'), onclick: close }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))), el('div', { className: 'dc-orep-body' }, left, right), say));
-    dlg.addEventListener('cancel', (e) => { if (e.target !== dlg) return; e.preventDefault(); void close(); }); dlg.addEventListener('close', (e) => { if (e.target === dlg) { rows = null; was?.focus?.(); } });
+    dlg.addEventListener('cancel', (e) => { if (e.target !== dlg) return; e.preventDefault(); void close(); }); dlg.addEventListener('close', (e) => { if (e.target === dlg) { rows = cut = null; was?.focus?.(); } });
     dlg.addEventListener('focusin', () => { if (editor.back()) soon(); }); new ResizeObserver(() => draw()).observe(right); document.body.append(dlg);
   }
   function open() { shell(); was = document.activeElement; tell(''); rows = null; if (!dlg.open) dlg.showModal(); if (!listOf(at.src).some((f) => f.id === at.id)) at = { src: 'start', id: 'rf-0' }; show(); requestAnimationFrame(draw); }
