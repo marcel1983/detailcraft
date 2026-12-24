@@ -9,12 +9,13 @@ import { t, has } from './i18n.js';
 import { connTitle, kindWords } from './conn-names.js';
 import { paramLabel, PARAM_CHOICES } from './connections.js';
 import { STAIR_FORM } from './stair-form.js';
+import { RAIL_FORM } from './rail-form.js';
 import { placeOf } from './site-places.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
 
 const foot = (k) => 'app.foot.' + k, stair = (k) => 'app.stair.' + k;
 /** The fields of a stair with turns, landings and storeys go by the names of its form; the older kinds keep theirs. */
-const stairNames = () => Object.fromEntries([...STAIR_FORM.flatMap((g) => g.fields.map(([p]) => p)).filter((p) => !['width', 'stringer', 'material', 'going', 'tread.t', 'tread.nosing'].includes(p)).map((p) => [p, 'stair.sc.f.' + p]), ['storeys', 'stair.sc.g.storeys'], ['lands', 'stair.sc.g.lands'], ['opening', 'stair.sc.g.opening'], ['hold.on', 'stair.sc.col.on']]);
+const stairNames = () => Object.fromEntries([...STAIR_FORM.flatMap((g) => g.fields.map(([p]) => p)).filter((p) => !['width', 'stringer', 'material', 'going', 'tread.t', 'tread.nosing'].includes(p)).map((p) => [p, 'stair.sc.f.' + p]), ['storeys', 'stair.sc.g.storeys'], ['lands', 'stair.sc.g.lands'], ['opening', 'stair.sc.g.opening'], ['hold.on', 'stair.sc.col.on'], ...RAIL_FORM.flatMap((g) => g.fields.map(([p]) => ['rail.' + p, 'stair.rl.f.' + p])), ['rail', 'stair.rl.g.rail'], ['rail.at', 'stair.rl.g.at'], ['pts', 'stair.rl.own.g.line'], ['side', 'stair.rl.own.f.side'], ['stand', 'stair.rl.own.f.stand'], ['under', 'stair.rl.own.f.under'], ['on', 'stair.sc.col.on'], ['tubeMaterial', 'stair.sc.f.tubeMaterial']]);
 const FIELD = {
   footings: { x: foot('cx'), y: foot('cy'), top: foot('top'), L: foot('l'), B: foot('b'), H: foot('h'), rotation: 'app.f.rotation', concrete: foot('concrete'), 'mat.barX': foot('long'), 'mat.barY': foot('short'), 'mat.sX': 'cmp.f.sx', 'mat.sY': 'cmp.f.sy', 'mat.cover': foot('cover'), 'mat.hooks': foot('hooks'), 'starters.on': foot('starters'), 'starters.bar': 'cmp.f.starter', 'starters.nx': foot('nx'), 'starters.ny': foot('ny'), 'starters.sx': foot('sx'), 'starters.sy': foot('sy'), 'starters.projection': foot('projection'), 'starters.hook': foot('hook') },
   stairs: { x: foot('cx'), y: foot('cy'), z: stair('z'), dir: stair('dir'), rise: stair('rise'), going: stair('going'), width: stair('width'), maxRiser: stair('max-riser'), stringer: stair('stringer'), material: 'app.f.material', 'tread.t': stair('tread-t'), 'tread.nosing': stair('nosing'), ...stairNames() },

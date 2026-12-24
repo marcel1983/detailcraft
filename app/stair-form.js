@@ -11,6 +11,7 @@
  *   fromOlder(rec, profileOf)             → { rec, told: [code] }     a plain or a generator's stair as one of these; told: what is not the same
  */
 import { SHAPES, NEXT, TREADS2, CARRY, DECKS, defaults2 } from './steelstair/stair-rec.js';
+import { railOfOlder } from './rail-form.js';
 import { solve as solveOld } from './steelstair/steelstair.js';
 
 const n = (path, min, max, when) => [path, 'n', { min, max, when }], c = (path, list, when) => [path, 'c', { list, when }], b = (path, when) => [path, 'b', { when }], s = (path, kinds, when) => [path, 's', { kinds, when }];
@@ -52,7 +53,7 @@ export function fromOlder(x, profileOf = () => null) {
     const bolted = x.fix === 'bolt' || (x.fix !== 'weld' && x.treadType !== 'chequer'); if (bolted) rec.toes = 'out';   // as steelstair.js fixes them
     rec.tread = { ...d.tread, kind: x.treadType === 'grating' ? 'grating' : x.treadType === 'folded' ? 'folded' : 'plate', t: x.tread.t, nosing: x.tread.nosing, fold: x.tread.fold || 40, riser: 'open', carry: bolted ? 'bolt' : 'weld', bolt: x.tread.bolt || 12, barDepth: x.tread.barDepth || 30, barT: x.tread.barT || 5, barPitch: x.tread.barPitch || 30 };
     rec.hold = { ...d.hold, kind: x.landingPosts ? 'posts' : 'none', base: !!x.postBase, baseT: x.baseT || 12, anchor: x.anchor || 16, ...(x.postSection && profileOf(x.postSection) ? { post: x.postSection } : {}) };
-    if (x.rails !== 'none') told.push('rails');
+    const rail = railOfOlder(x, profileOf); if (rail) { rec.rail = rail.rail; told.push(...rail.told); }
     if (q.flights.length > 1) told.push('landings');
   } else {
     const count = Math.max(2, Math.ceil(x.rise / x.maxRiser - 1e-9));

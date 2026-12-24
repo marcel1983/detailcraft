@@ -108,6 +108,7 @@ import { saysOf } from './mark-notes.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { usesNests } from './pnest-rec.js';
 import { genSheet, hasGenSheet } from './gen-sheet.js';
+import { railSheet } from './rail-sheet.js';   // a railing's shop piece
 import { oneSheet } from './gen-one-sheet.js';   // a rail the shop makes in one
 import { formLines, asmLine } from './gen-shop.js';
 import { shellSheet } from './shell-asm.js';   // a plate rolled, conical or twisted
@@ -2748,7 +2749,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   raw.push(...make('field:1', { kind: 'field' }, () => fieldSheets(state, built, marks)));   // all the pages as the first one: how many there are depends on it
   const nGa = raw.length;
   if (approval) raw.push(...views('approval:', { approval: true }).map((s) => ({ ...s, id: 'approval:' + s.id, kind: 'approval', title: t('sheet.approval.title', { sheet: s.title }) })));
-  for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => (built.byId.get(a.ids[0])?.shell && shellSheet({ ...FORM_KIT, partList, assemblyGeometry, weldWords, weldLook, weldId, wrapped }, { state, built, marks }, a)) || oneSheet({ ...FORM_KIT, partList, assemblyGeometry }, { state, built, marks }, a) || (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
+  for (const a of marks.assemblies) raw.push(...make('assembly:' + a.mark, { kind: 'assembly', part: built.byId.get(a.ids[0]) }, () => (built.byId.get(a.ids[0])?.shell && shellSheet({ ...FORM_KIT, partList, assemblyGeometry, weldWords, weldLook, weldId, wrapped }, { state, built, marks }, a)) || oneSheet({ ...FORM_KIT, partList, assemblyGeometry }, { state, built, marks }, a) || railSheet({ ...FORM_KIT, partList }, { state, built, marks }, a) || (STACKED && stackedSheet(built, marks, a)) || assemblySheet(built, marks, a)));
   for (const st of state.stairs || []) if (st.gen === 1 && built.byId.has(st.id + '.f1stringerL')) raw.push(...make('stair:' + st.id, { kind: 'stair' }, () => stairSheet(state, built, marks, st, raw.length)));   // 0.10 SU.1814c
   for (const g of state.gens || []) if (hasGenSheet(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make('gen:' + g.id, { kind: 'gen' }, () => genSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // a spiral stair's tread, a truss's work points, a roof's purlins
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place

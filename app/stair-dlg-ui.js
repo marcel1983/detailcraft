@@ -25,6 +25,10 @@ import { STAIR_FORM, at, withAt, lossesOf, fromOlder } from './stair-form.js';
 import { stairPicture } from './stair-picture.js';
 import { stairRods, mainKey } from './stair-model.js';
 import { build } from './build.js';
+import { railFields, railRows, railChecks } from './rail-ui.js';
+import { mountRailDlg } from './rail-dlg-ui.js';   // a railing by itself
+import { railDefaults, railAt } from './steelstair/rail-rec.js';
+import { stretchesOf } from './steelstair/rail-stair.js';
 
 const WAIT = 200, NEAR = 1500;
 /** '10+9' or '10 9' as risers of each flight; [] when left empty; null when it is none. */
@@ -46,7 +50,7 @@ export function mountStairDlg(ctx) {
     return [['risers', tr('stair.sc.out.risers.v', { n: st.risers, r: H.map(lenText).join(', ') })], ['going', lenText(G.going)], ['pitch', `${Math.round(G.pitch * 10) / 10}°`], ['flights', tr('stair.sc.out.flights.v', { f: st.flights, l: st.landings })], ['size', `${lenText(st.size.l)} × ${lenText(st.size.w)}`],
       ['kg', `${weightText(kgOf(r))} ${weightUnit()}`], ...(fill ? [['fill', tr('stair.sc.out.fill.v', { m3: st.fillM3, kg: `${weightText(fill)} ${weightUnit()}` })]] : []), ...(G.clips ? [['clips', String(G.clips)]] : []),
       ['head', room.head && Number.isFinite(room.head.v) ? tr(room.headRule ? 'stair.sc.out.head.v' : 'stair.sc.out.head.free', { v: lenText(room.head.v), need: room.headRule ? lenText(Math.round(room.headRule * 10) / 10) : '' }) : tr('stair.sc.out.head.none')],
-      ['opening', tr('stair.sc.out.opening.' + room.opening)], ['levels', tr('stair.sc.out.levels.' + room.levels)], ['strength', tr('stair.sc.out.unchecked')], ['joints', tr('stair.sc.out.unchecked')], ['rails', tr('stair.sc.out.none-yet')]];
+      ['opening', tr('stair.sc.out.opening.' + room.opening)], ['levels', tr('stair.sc.out.levels.' + room.levels)], ['strength', tr('stair.sc.out.unchecked')], ['joints', tr('stair.sc.out.unchecked')], ['rails', railRows(G)]];
   }
   const outList = (rows) => { const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr('stair.sc.out.' + k)), el('dd', { className: 'v', dataset: { scOut: k } }, v)); return dl; };
   function ruleNote(id) {
@@ -55,7 +59,7 @@ export function mountStairDlg(ctx) {
   }
 
   function openStair({ id = null, rec: given = null } = {}) {
-    const had = id ? ST.model.stair(id) : null; if (id && !had) return null;
+    const had = id ? ST.model.stair(id) : null; if (id && !had) return null; if (had?.gen === 3) return own.openRail({ id });
     ST.lastFocus = document.activeElement;
     let told = [], rec;
     if (!had) { const lv = S().levels.slice().sort((a, b) => a.z - b.z); rec = given || { ...defaults2(), z: lv[0]?.z ?? 0, ...(lv[1] ? { storeys: [{ rise: Math.min(20000, Math.max(300, lv[1].z - lv[0].z)) }], lv: true } : {}) }; if (!given) { const g = gridsOf(S())[0]; rec.x = g?.x?.[0]?.at ?? 0; rec.y = g?.y?.[0]?.at ?? 0; } }
@@ -84,7 +88,7 @@ export function mountStairDlg(ctx) {
         if (p === 'sides' && q === '1' && !['RHS', 'I'].includes(profileOf(r.stringer)?.kind)) r = { ...r, stringer: 'HSS12x6x3/8', ...(['pan', 'grating'].includes(r.tread.kind) ? { tread: { ...r.tread, kind: 'plate', t: 8 }, land: { ...r.land, deck: 'plate' } } : {}) };
         change(r); });
     }
-    function fold(key, open, ...kids) { const d = el('details', { className: 'dc-fold', open: opened.get(key) ?? !!open, dataset: { scGroup: key } }, el('summary', {}, tr('stair.sc.g.' + key)), ...kids); d.addEventListener('toggle', () => opened.set(key, d.open)); return d; }
+    function fold(key, open, ...kids) { const d = el('details', { className: 'dc-fold', open: opened.get(key) ?? !!open, dataset: { scGroup: key } }, el('summary', {}, typeof kids[0] === 'string' ? kids.shift() : tr('stair.sc.g.' + key)), ...kids); d.addEventListener('toggle', () => opened.set(key, d.open)); return d; }
     const props = (...kids) => { const p = el('div', { className: 'dc-props' }); p.append(...kids); return p; }, named = (i, k) => { i.dataset.scField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } return i; };
 
     function place() {
@@ -132,9 +136,15 @@ export function mountStairDlg(ctx) {
       const hint = ['fin', 'stringer', 'hold', 'opening', 'tread'].includes(g.group) ? [el('p', { className: 'dc-note' }, tr('stair.sc.hint.' + g.group))] : [];
       return fold(g.group, g.open, p, ...extra, ...hint);
     }
+    /** The railing: a button until there is one, then its fields. */
+    function railGroup() {
+      if (!rec.rail) return [fold('rail-rail', true, tr('stair.rl.g.rail'), el('p', { className: 'dc-note' }, tr('stair.rl.none')), el('div', { className: 'dc-actions' }, btn('stair.rl.add', { rlAdd: '' }, () => { opened.set('rail-rail', true); change({ ...rec, rail: railDefaults(rec.rule) }); })))];
+      const G = last?.G, list = G ? stretchesOf(G) : [], hole = !!rec.opening && !rec.opening.shaft;
+      return railFields({ fold, props, field, named, numIn, selectIn, textIn, sectionOptions, profileOf, wrong, bad, btn }, { rail: rec.rail, list, opening: hole, slab: hole && list.some((q) => q.of[0] === 'o' && railAt(rec.rail, q.key, null).kind === 'guard'), steel: true, put: (rail) => change({ ...rec, rail }), drop: btn('stair.rl.drop', { rlDrop: '' }, () => { const { rail: _r, ...r } = rec; for (const k of [...bad.keys()]) if (k.startsWith('rail')) bad.delete(k); change(r); }) });
+    }
     function fill() {
       const key = document.activeElement?.dataset?.scField, [shape, ...rest] = STAIR_FORM;
-      fields.replaceChildren(place(), group(shape), storeysBlock(), ...rest.flatMap((g) => (g.group === 'opening' ? [...landsBlock(), group(g)] : [group(g)])));
+      fields.replaceChildren(place(), group(shape), storeysBlock(), ...rest.flatMap((g) => (g.group === 'opening' ? [...landsBlock(), group(g), ...railGroup()] : [group(g)])));
       if (key) fields.querySelector(`[data-sc-field="${key}"]`)?.focus();
     }
 
@@ -147,8 +157,8 @@ export function mountStairDlg(ctx) {
       last = { rec: r, G, room }; btnOk.disabled = btnPut.disabled = !G.parts.length;
       const word = (p) => tr(p.text, p.fills), seen = new Map(); for (const p of probs) { const w = word(p); if (!seen.has(w)) seen.set(w, !!p.hard); }
       const all = [...seen].sort((a, b) => b[1] - a[1]); msgs.replaceChildren(...told.map((k) => line('is-warn', tr('stair.sc.from.' + k))), ...(all.length ? all.slice(0, 14).map(([w, h]) => line(h ? 'is-hard' : 'is-warn', w)) : [line('is-ok', tr('stair.sc.ok'))]), ...(all.length > 14 ? [line('', tr('stair.sc.more', { n: all.length - 14 }))] : []));
-      out.replaceChildren(outList(outRows(r, G, room)), ruleNote(r.rule));
-      const shape = (g) => g && JSON.stringify([g.landings.map((l) => [l.id, l.z]), g.storeys.map((x) => x.risers)]); if (shape(before) !== shape(G)) fill();
+      out.replaceChildren(outList(outRows(r, G, room)), ...railChecks(G), ruleNote(r.rule));
+      const shape = (g) => g && JSON.stringify([g.landings.map((l) => [l.id, l.z]), g.storeys.map((x) => x.risers), rec.rail ? stretchesOf(g).map((x) => x.key) : 0]); if (shape(before) !== shape(G)) fill();
       draw();
     }
     const nameOf = (path) => { const k = 'stair.sc.f.' + path, w = tr(k); return w === k ? tr('stair.sc.col.' + path) : w; };
@@ -174,7 +184,7 @@ export function mountStairDlg(ctx) {
           asking.replaceChildren(el('div', { className: 'dc-block dc-gen-ask', role: 'alertdialog', 'aria-label': tr('stair.sc.loss.title') }, el('p', { className: 'dc-sub' }, tr('stair.sc.loss.title')), el('ul', { className: 'dc-msgs' }, ...rows), el('p', { className: 'dc-note' }, tr('stair.sc.loss.note')), el('div', { className: 'dc-actions' }, btn('stair.sc.loss.go', { scGo: '' }, () => { sure = true; commit(); }, 'btn-plot'), btn('gen.ask.cancel', { scCancel: '' }, () => asking.replaceChildren()))));
           asking.querySelector('button')?.focus(); return; }
       }
-      const r = structuredClone(last.rec), done = edit(tr(had ? 'app.undo.stair' : 'app.undo.place.stair'), (tx) => { if (!had) return tx.addStair({ ...r, phase: ST.curPhase }); tx.updateStair(id, { ...r, opening: r.opening || null, lands: r.lands || null, ...(r.lv ? {} : { lv: false }) }); return id; });
+      const r = structuredClone(last.rec), done = edit(tr(had ? 'app.undo.stair' : 'app.undo.place.stair'), (tx) => { if (!had) return tx.addStair({ ...r, phase: ST.curPhase }); tx.updateStair(id, { ...r, opening: r.opening || null, lands: r.lands || null, rail: r.rail || null, ...(r.lv ? {} : { lv: false }) }); return id; });
       if (done === null) return;
       dlg.close(); if (!had) { opts.scRec = null; setTool('select'); setSelection([{ kind: 'stair', id: done }]); }
       print(tr(had ? 'stair.sc.done.edit' : 'stair.sc.done', { id: done, n: last.G.stats.risers, r: lenText(Math.round(last.G.storeys[0].riser * 10) / 10), f: last.G.stats.flights, l: last.G.stats.landings }));
@@ -186,16 +196,19 @@ export function mountStairDlg(ctx) {
     dlg.showModal(); return dlg;
   }
 
+  const own = mountRailDlg({ ...ctx, profileOf, sectionOptions, btn, outList, svg, ruleNote, kgOf });
   function stairBlock(x) {
+    if (x.gen === 3) return own.railBlock(x);
     const st = tr('stair.sc.btn.open'), open = el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { scOpen: x.id }, onclick: () => openStair({ id: x.id }) }, st);
     if (x.gen !== 2) return [el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { scOpen: x.id }, onclick: () => openStair({ id: x.id }) }, tr('stair.sc.btn.turn')))];
     const G = build2(x, { profileOf }), room = ST.built?.stairRooms?.get(x.id) || roomOf(x, G, { id: x.id, parts: ST.built?.parts || [], levels: S().levels, profiles: S().profiles }), probs = (ST.built?.problems || []).filter((q) => q.ref === x.id);
-    return [el('div', { className: 'dc-actions' }, open), outList(outRows(x, G, room)), ...(probs.length ? [el('ul', { className: 'dc-msgs' }, ...probs.map((q) => line(q.hard ? 'is-hard' : 'is-warn', q.text)))] : []), ruleNote(x.rule)];
+    return [el('div', { className: 'dc-actions' }, open), outList(outRows(x, G, room)), ...railChecks(G), ...(probs.length ? [el('ul', { className: 'dc-msgs' }, ...probs.map((q) => line(q.hard ? 'is-hard' : 'is-warn', q.text)))] : []), ruleNote(x.rule)];
   }
   function startBlock() {
     const go = el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { scNew: '' }, onclick: () => openStair({ rec: opts.scRec ? structuredClone(opts.scRec) : null }) }, tr('stair.sc.btn.new'));
-    if (!opts.scRec) return [el('div', { className: 'dc-actions' }, go), el('p', { className: 'dc-note' }, tr('stair.sc.new.note'))];
+    const alone = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rlNew: '' }, onclick: () => own.openRail({}) }, tr('stair.rl.own.new'));
+    if (!opts.scRec) return [el('div', { className: 'dc-actions' }, go, alone), el('p', { className: 'dc-note' }, tr('stair.sc.new.note')), el('p', { className: 'dc-note' }, tr('stair.rl.own.note'))];
     return [el('p', { className: 'dc-note', dataset: { scWaiting: '' } }, tr('stair.sc.put.say')), el('div', { className: 'dc-actions' }, go, btn('stair.sc.put.stop', { scStop: '' }, () => { opts.scRec = null; renderProps(); }))];
   }
-  return { openStair, stairBlock, startBlock };
+  return { openStair, stairBlock, startBlock, beamsBlock: own.beamsBlock };
 }

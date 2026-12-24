@@ -108,6 +108,9 @@ function siteProps(state, built, marks, part) {
 
 const anyPerp = (a) => norm(Math.abs(a[2]) < 0.9 ? cross([0, 0, 1], a) : cross([1, 0, 0], a));
 
+/** What a railing's assembly is called in IFC, by its main piece; null: it is none. */
+const railKind = (p) => { const q = p?.stair && p.markAs === 'hr' && /\.r\w*?(top|hand)\d+$/.exec(p.id); return q ? (q[1] === 'hand' ? 'HANDRAIL' : 'GUARDRAIL') : null; };
+
 export function writeIfc(state, built, marks, schedule, { name = state.name || 'DetailCraft model', now = new Date() } = {}) {
   const w = new Step();
   const base = guidSeed(state), seed = (k) => guidFor(base + k);
@@ -341,8 +344,9 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       const subs = built.parts.filter((p) => marks.asmOf.get(p.id) === mainId && p.id !== mainId);
       const main = elementOf.get(mainId);
       const pegs = [...(shopStudIds.get(mainId) || []), ...(shopWelds.get(mainId) || [])];
-      if (!subs.length && !pegs.length) { main.st.contents.push(main.id); continue; }
-      const asm = w.add('IFCELEMENTASSEMBLY(' + S(seed('asm' + mainId)) + ',$,' + S(a.mark) + ",$,'Assembly'," + w.add('IFCLOCALPLACEMENT(' + main.st.lp + ',' + WCS + ')') + ',$,' + S(a.mark) + ',.FACTORY.,.NOTDEFINED.)');
+      const rail = railKind(built.byId.get(mainId));   // a railing of a stair, or by itself: an IfcRailing made of its pieces
+      if (!rail && !subs.length && !pegs.length) { main.st.contents.push(main.id); continue; }
+      const asm = rail ? w.add('IFCRAILING(' + S(seed('asm' + mainId)) + ',$,' + S(a.mark) + ',$,$,' + w.add('IFCLOCALPLACEMENT(' + main.st.lp + ',' + WCS + ')') + ',$,' + S(a.mark) + ',.' + rail + '.)') : w.add('IFCELEMENTASSEMBLY(' + S(seed('asm' + mainId)) + ',$,' + S(a.mark) + ",$,'Assembly'," + w.add('IFCLOCALPLACEMENT(' + main.st.lp + ',' + WCS + ')') + ',$,' + S(a.mark) + ',.FACTORY.,.NOTDEFINED.)');
       w.add('IFCRELAGGREGATES(' + S(seed('rel-asm' + mainId)) + ',$,$,$,' + asm + ',(' + [main.id, ...subs.map((s) => elementOf.get(s.id).id), ...pegs].join(',') + '))');
       main.st.contents.push(asm);
       // FX.1152: a built-up beam says so on its assembly, with the depths at both ends (the import reads the plates' own sets)

@@ -23,6 +23,7 @@
  */
 
 import { t } from './i18n.js';
+import { stretchWord } from './rail-form.js';
 import { whereAt } from './sheet-lang.js';
 import { clean2 } from './steelstair/stair-rec.js';
 import { clean3, build3 } from './steelstair/rail-own.js';   // a railing by itself (gen: 3)
@@ -37,7 +38,7 @@ const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n
 /** What a stair with turns, landings and storeys, or stair-room.js, has to say, as a text and its fills. */
 export function sayProblem(p) {
   const f = p.fills, key = 'stair.sc.prob.' + p.code + ('min' in f && f.max === null ? '.from' : f.min === null ? '.to' : '');   // a rule with one limit only
-  return { code: p.code, text: key, fills: { ...f, ...('at' in f && typeof f.at !== 'string' ? { where: f.at ? t('stair.sc.where', { n: f.at }) : '' } : {}), ...('under' in f ? { under: ['stair', 'slab'].includes(f.under) ? t('stair.sc.under.' + f.under) : f.under } : {}) }, ...(p.hard ? { hard: true } : {}) };
+  return { code: p.code, text: key, fills: { ...f, ...('at' in f && typeof f.at !== 'string' ? { where: f.at ? t('stair.sc.where', { n: f.at }) : '' } : 'at' in f ? { at: stretchWord(f.at) } : {}), ...('under' in f ? { under: ['stair', 'slab'].includes(f.under) ? t('stair.sc.under.' + f.under) : f.under } : {}) }, ...(p.hard ? { hard: true } : {}) };
 }
 
 /** What the engine calls a part or a weld, in the language in use: its English words are the key. */

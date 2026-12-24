@@ -116,7 +116,7 @@ export function mountFootingStair(ctx) {
   }
   function stairProps(x) {
     const block = stairDlg.stairBlock(x), end = () => [...xfBlock([{ kind: 'stair', id: x.id }]), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')))];
-    if (x.gen === 2) return [el('div', { className: 'dc-props' }, ...phaseField([{ kind: 'stair', id: x.id }], x.phase || 1)), ...block, ...end()];
+    if (x.gen > 1) return [el('div', { className: 'dc-props' }, ...phaseField([{ kind: 'stair', id: x.id }], x.phase || 1)), ...block, ...end()];
     const out = [el('div', { className: 'dc-props' }, ...phaseField([{ kind: 'stair', id: x.id }], x.phase || 1)), ...stairForm(x, (patch) => edit(tr('app.undo.stair'), (tx) => tx.updateStair(x.id, patch)), false)];
     const probs = ctx.built.problems.filter((q) => q.ref === x.id);
     if (x.gen) out.push(...genResults(stairUi(), x, probs));
