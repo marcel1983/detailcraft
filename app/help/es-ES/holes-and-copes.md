@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: 8a6d5151
+from: 69485392
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -79,7 +79,7 @@ Las chapas de testa, los empalmes, las cartelas de una diagonal y de un nudo, la
 3. Elija qué pieza los lleva en {{ui:Esos taladros van en}}. La otra pieza conserva taladros estándar.
 4. Para los rasgados elija {{ui:Dirección de los rasgados}}: {{ui:A lo largo}}, {{ui:A través}} o {{ui:En ángulo}}.
 
-- Los taladros holgados, y los rasgados que van en la dirección de la fuerza, necesitan tornillos de deslizamiento crítico (J3.3): DetailCraft avisa cuando no los ha elegido, y nunca cambia lo que usted eligió.
+- Los taladros holgados, y los rasgados que van en la dirección de la fuerza, necesitan tornillos de deslizamiento crítico (J3.3): DetailCraft avisa cuando no los ha elegido, y nunca cambia lo que usted eligió. En una chapa de alma la dirección de la fuerza sale de sus cargas, así que ahí lo dice la comprobación de resistencia.
 - **Arandelas:** donde la norma pide una sobre el taladro, se añade. Un rasgado largo en una pieza exterior lleva una arandela de chapa suelta por tornillo, con su propia marca, y los tornillos se hacen más largos.
 - **Placas de base:** {{ui:Rasgados para los pernos de anclaje, longitud total (0: redondos)}} necesita las arandelas de chapa activadas, con ancho suficiente para cubrir los rasgados.
 - La [comprobación de resistencia](topic:connection-checks-aisc) tiene en cuenta los taladros en aplastamiento, desgarro, deslizamiento, sección neta y desgarro en bloque. Lo que no calcula dice no comprobado.

@@ -91,7 +91,7 @@ const TWIN = '.2';
 function groupOf(c, p, ids, bolt, ctx, axes) {
   const own = (id) => id.startsWith(c.id + '.'), has = (re) => ids.some((id) => own(id) && re.test(id.slice(c.id.length + 1)));
   switch (c.type) {
-    case 'endplate': return { g: 'sh', plate: own, piece: (id) => id === c.column, ax: axes.sh };
+    case 'endplate': return { g: 'sh', plate: own, piece: (id) => id === c.column, ax: axes.sh, force: true };   // the shear goes down the plate
     case 'moment': return has(/^(top|bottom)$/) ? { g: 'shf', plate: own, piece: (id) => id === c.beam, ax: axes.shf, force: true } : { g: 'shw', plate: own, piece: (id) => id === c.beam, ax: axes.shw };
     case 'beamplate': return { g: 'shf', plate: own, piece: (id) => id === c.a || id === c.b, ax: axes.shf, force: true };
     case 'splice': {

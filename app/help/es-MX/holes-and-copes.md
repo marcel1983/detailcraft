@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: 8a6d5151
+from: 69485392
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -79,7 +79,7 @@ Las placas de extremo, los empalmes, las placas de unión de un contraviento y d
 3. Elija qué pieza los lleva en {{ui:Esos agujeros van en}}. La otra pieza conserva agujeros estándar.
 4. Para las ranuras elija {{ui:Dirección de las ranuras}}: {{ui:A lo largo}}, {{ui:A través}} o {{ui:En ángulo}}.
 
-- Los agujeros holgados, y las ranuras que van en la dirección de la fuerza, necesitan pernos de deslizamiento crítico (J3.3): DetailCraft avisa cuando no los eligió, y nunca cambia lo que usted eligió.
+- Los agujeros holgados, y las ranuras que van en la dirección de la fuerza, necesitan pernos de deslizamiento crítico (J3.3): DetailCraft avisa cuando no los eligió, y nunca cambia lo que usted eligió. En una placa de alma la dirección de la fuerza sale de sus cargas, así que ahí lo dice la revisión de resistencia.
 - **Rondanas:** donde la norma pide una sobre el agujero, se agrega. Una ranura larga en una pieza exterior lleva una rondana de placa suelta por perno, con su propia marca, y los pernos se hacen más largos.
 - **Placas base:** {{ui:Ranuras para las anclas, longitud total (0: redondos)}} necesita las rondanas de placa activadas, con ancho suficiente para cubrir las ranuras.
 - La [revisión de resistencia](topic:connection-checks-aisc) toma en cuenta los agujeros en aplastamiento, desgarre, deslizamiento, sección neta y bloque de cortante. Lo que no calcula dice no revisado.

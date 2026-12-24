@@ -53,7 +53,7 @@ for (const [name, make, g] of KINDS) {
 // ---- what the Specification does not allow ----
 { const w = (make, p, re, name) => { const x = make({ ...IN34(p.shfKind ? 'shf' : 'sh', make), ...p }); const l = said(x.build(), x.c[0]); ok(re ? l.some((s) => re.test(s)) : !l.some((s) => /J3\.3/.test(s)), name, l.join(' | ')); }, of = (n) => KINDS.find((k) => k[0] === n)[1];
   w(of('gusset'), { shKind: 1 }, /J3\.3\(d\)/, 'oversize needs slip critical'); w(of('gusset'), { shKind: 1, shTight: 2 }, /J3\.3\(d\)/, 'pretensioned is not enough'); w(of('gusset'), { shKind: 2 }, /J3\.3\(e\)/, 'a slot along the brace'); w(of('gusset'), { shKind: 2, shDir: 1 }, null, 'a slot across it is fine'); w(of('gusset'), { shKind: 2, shDir: 2, shAng: 85 }, null, 'nearly across too'); w(of('gusset'), { shKind: 2, shDir: 2, shAng: 60 }, /J3\.3\(e\)/, 'at 60 degrees not');
-  w(of('splice flanges'), { shfKind: 3 }, /J3\.3\(e\)/, 'a long slot along a flange plate'); w(of('end plate'), { shKind: 3 }, null, 'an end plate: the force is not known, the check tells');
+  w(of('splice flanges'), { shfKind: 3 }, /J3\.3\(e\)/, 'a long slot along a flange plate'); w(of('end plate'), { shKind: 3 }, /J3\.3\(e\)/, 'a long slot up an end plate, where the shear goes');
   w(of('gusset'), { shTight: 3, grade: 'A307' }, /no pretension/, 'A307 bolts have no pretension'); w(of('gusset'), { shKind: 2, shDir: 1, boltD: 9 }, /has no oversize or slotted/, 'a bolt that is not in the table'); w(of('end plate'), { shTight: 3, shKind: 3, boltL: 50 }, /too short for the nut/, 'a typed length that does not take the washers'); }
 // ---- washers: RCSC Table 6.1 ----
 { const row = (p) => { const x = brace({ boltD: 19.05, hole: 20.6375, ...S3, bracePitch: 120, ...p }), b = x.build(); return b.bolts[0]; };

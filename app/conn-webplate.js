@@ -247,7 +247,7 @@ extendKind('endplate', {
       const from = q.epThru || 0; if (thru) q.epThru = 1; else delete q.epThru; return { params: q, changes: [{ key: 'epThru', from, to: thru, why: thru ? 'ep.why.tube' : 'ep.why.no-tube' }], skip: null };
     }
     if (!s.epWay) return null;   // over the whole end: fitEndPlate (conn-templates.js)
-    return { params: { ...q, ...s }, changes: Object.keys(s).map((key) => ({ key, from: q[key] ?? 0, to: s[key], why: s.epThru ? 'ep.why.tube' : 'sj.why.girder' })), skip: null };
+    return { params: { ...q, ...s }, changes: Object.keys(s).filter((key) => !s.epThru || (q[key] ?? 0) !== s[key]).map((key) => ({ key, from: q[key] ?? 0, to: s[key], why: s.epThru ? 'ep.why.tube' : 'sj.why.girder' })), skip: null };
   },
   hides: (p, k) => (p.epWay === 1 ? !WEB_USES.has(k) : k === 'edge' || k === 'ev' || k === 'epThru'),
 });

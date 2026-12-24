@@ -80,7 +80,7 @@ End plates, splices, the gussets of one brace and of a node, flange plates, mome
 3. Choose which piece has them in {{ui:Those holes are in}}. The other piece keeps standard holes.
 4. For slots, choose {{ui:Slots run}}: {{ui:Along}}, {{ui:Across}} or {{ui:At an angle}}.
 
-- Oversize holes, and slots that run the way the force goes, need slip critical bolts (J3.3): DetailCraft warns when you have not chosen them, and never changes your choice.
+- Oversize holes, and slots that run the way the force goes, need slip critical bolts (J3.3): DetailCraft warns when you have not chosen them, and never changes your choice. At a web plate the way of the force comes from its loads, so there the strength check says it.
 - **Washers:** where the code asks for one over the hole, it is added. A long slot in an outside piece gets a loose plate washer for each bolt, with its own mark, and the bolts are made longer.
 - **Base plates:** {{ui:Slots for the rods, overall length (0: round)}} needs the plate washers turned on, wide enough to cover the slots.
 - The [strength check](topic:connection-checks-aisc) takes the holes into account in bearing, tearout, slip, the net section and block shear. What it does not work out reads not checked.
