@@ -29,7 +29,7 @@ The formats are at the left and the list is at the right, as it will be printed,
 
 - {{ui:What it lists, language, units}}: parts, assemblies, bolts, welds, plates, bars to buy, bars, cuts, concrete bars or changes; the language of the headings; millimeters or feet and inches, kilograms or pounds.
 - {{ui:Columns}}: add, take out and move them. Type another heading over the usual one. The button with the sliders gives the width, the side, the unit, the decimals and whether it is added up. There are columns to tick, to write in and to number the lines.
-- {{ui:Which lines: filters}}: such as profile contains W12; W16, or length more than 6000. A filter without a value does not count.
+- {{ui:Which lines: filters}}: such as profile contains W12; W16, or length more than 6000. A filter without a value does not count. Numbers are compared as the list shows them, in its unit and with its decimals. Type 6000 or 6000.5, with no comma for thousands. With a type, a phase or an article you can choose several.
 - {{ui:Groups, order and totals}}: up to three groups, such as phase, lot, truck, joint or drawing, each with its subtotal and on a new page if you want.
 - {{ui:Page, heading, notes and signatures}}: paper, size of the text, logo, heading, foot, a note and up to four lines to sign. {{ui:Logo and project data…}} opens [Title blocks](topic:drawings#use-your-offices-title-block), where the logo and the project's data are kept.
 
@@ -50,7 +50,7 @@ There are + − * /, brackets, `round`, `roundup`, `min` and `max`. Write decima
 - {{ui:Put in the model}}: everyone who opens the model has it, also on the [shop's server](topic:shop-server), where adding or changing one needs the right to detail. Older versions of the program cannot open a model that has formats in it.
 - {{ui:Save as a file}} and {{ui:Read a file}}: to give it to somebody else. What the program cannot use in a file is left out, and it says how much.
 
-A list with many columns may not fit the paper. The program says how many millimeters it needs: take a column out, or choose larger paper or smaller text.
+A list with many columns may not fit the paper. The program says how many millimeters it needs: take a column out, or choose larger paper or smaller text. A list of more than 1000 pages is not saved as PDF: save it in Excel or CSV, or use filters.
 
 ## See also
 

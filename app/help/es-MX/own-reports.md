@@ -2,7 +2,7 @@
 title: Listas con su propio formato
 summary: Haga una lista de materiales, de compra, de taller, de embarque, de pernos o de soldaduras con sus columnas, su orden, sus totales y su hoja, véala con el modelo abierto y guárdela en PDF, hoja de cálculo o CSV.
 keywords: reporte, reportes, reporte propio, reporte a la medida, informe, plantilla, lista, columnas, filtro, grupo, subtotal, total, ordenar, fórmula, columna calculada, lista de compra, lista de taller, casillas, lista de embarque, lista de pernos, lista de soldaduras, inspector, resumen de pesos, libras, pies, hoja de cálculo, pdf, csv, logotipo, firma
-from: 4a73eff2
+from: 1a5f3b71
 ---
 
 {{ui:Reportes propios}} hace la lista como la quiere su taller. Elija {{ui:Reportes propios…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}, o {{ui:Reportes propios}} junto a {{ui:Excel, todas las listas}} en las pestañas de las listas.
@@ -28,7 +28,7 @@ Los formatos están a la izquierda y la lista a la derecha, como va a salir impr
 
 - {{ui:Qué lista, idioma, unidades}}: piezas, ensambles, pernos, soldaduras, placas, barras por comprar, barras, cortes, varillas de concreto o cambios; el idioma de los encabezados; milímetros o pies y pulgadas, kilogramos o libras.
 - {{ui:Columnas}}: agréguelas, quítelas y muévalas. Escriba otro encabezado sobre el usual. El botón de los controles da el ancho, el lado, la unidad, los decimales y si se suma. Hay columnas para marcar, para escribir y para numerar las líneas.
-- {{ui:Qué líneas: filtros}}: por ejemplo perfil contiene W12; W16, o largo más de 6000. Un filtro sin valor no cuenta.
+- {{ui:Qué líneas: filtros}}: por ejemplo perfil contiene W12; W16, o largo más de 6000. Un filtro sin valor no cuenta. Los números se comparan como los muestra la lista, en su unidad y con sus decimales. Escriba 6000 o 6000.5, sin coma en los miles. En un tipo, una fase o un artículo puede elegir varios.
 - {{ui:Grupos, orden y totales}}: hasta tres grupos, como fase, lote, camión, unión o plano, cada uno con su subtotal y en hoja nueva si quiere.
 - {{ui:Hoja, encabezado, notas y firmas}}: papel, alto del texto, logotipo, encabezado, pie, una nota y hasta cuatro líneas para firmar. {{ui:Logotipo y datos del proyecto…}} abre los [cajetines](topic:drawings#use-your-offices-title-block), donde se guardan el logotipo y los datos del proyecto.
 
@@ -49,7 +49,7 @@ Hay + − * /, paréntesis, `round` (redondear), `roundup` (hacia arriba), `min`
 - {{ui:Poner en el modelo}}: lo tiene todo el que abra el modelo, también en el [servidor del taller](topic:shop-server), donde agregar o cambiar uno necesita el derecho a detallar. Las versiones anteriores del programa no abren un modelo que tenga formatos.
 - {{ui:Guardar como archivo}} y {{ui:Leer un archivo}}: para dárselo a otra persona. Lo que el programa no puede usar de un archivo se deja fuera, y dice cuánto fue.
 
-Una lista con muchas columnas puede no caber en la hoja. El programa dice cuántos milímetros necesita: quite una columna, o elija un papel más grande o un texto más pequeño.
+Una lista con muchas columnas puede no caber en la hoja. El programa dice cuántos milímetros necesita: quite una columna, o elija un papel más grande o un texto más pequeño. Una lista de más de 1000 páginas no se guarda en PDF: guárdela en Excel o CSV, o use filtros.
 
 ## Vea también
 

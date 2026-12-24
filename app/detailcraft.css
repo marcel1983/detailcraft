@@ -888,8 +888,9 @@ html.cc-phone .dc-stage .cc-live-people { top: 3.5rem !important; left: auto !im
 .dc-orep-where > .dc-select { min-width: 0; width: 100%; }
 .dc-orep-where > :nth-child(3):not(.dc-orep-i) { grid-column: 1 / 3; grid-row: 2; }
 .dc-orep-where > .dc-orep-i { grid-column: 3; grid-row: 1; }
-.dc-orep-amount { display: flex; align-items: center; gap: .3rem; }
-.dc-orep-amount > .dc-input { flex: 1; min-width: 0; width: 100%; }
+.dc-orep-amount { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+.dc-orep-amount > .dc-input { flex: 1; min-width: 0; width: 60%; }
+.dc-orep-amount > .dc-select { flex: 1 1 8rem; min-width: 0; }
 .dc-orep-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .1rem .6rem; margin: .3rem 0; font-size: .875rem; }
 .dc-orep-fields dd { margin: 0; }
 @media (max-width: 60rem) {
