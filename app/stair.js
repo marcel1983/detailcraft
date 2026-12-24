@@ -39,6 +39,10 @@ export function sayProblem(p) {
   return { code: p.code, text: key, fills: { ...f, ...('at' in f && typeof f.at !== 'string' ? { where: f.at ? t('stair.sc.where', { n: f.at }) : '' } : {}), ...('under' in f ? { under: ['stair', 'slab'].includes(f.under) ? t('stair.sc.under.' + f.under) : f.under } : {}) }, ...(p.hard ? { hard: true } : {}) };
 }
 
+/** What the engine calls a part or a weld, in the language in use: its English words are the key. */
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z]+/g, '-');
+const word = (kind, s) => { const k = `stair.sc.${kind}.${slug(s)}`, w = t(k); return w === k ? s : w; };
+
 export function cleanStair(s) {
   if (!s || typeof s !== 'object') return { ok: false, error: 'stair' };
   if (s.gen === 2) return clean2(s);
@@ -65,7 +69,7 @@ export function cleanStair(s) {
 export function stairGeometry(s, profileOf) {
   if (s.gen === 2) {
     const g = build2(s, { profileOf: (n) => profileOf(n) || rodSection(n) }), st = g.storeys[0] || {};
-    return { n: g.stats.risers, riser: st.riser || 0, treads: g.stats.treadCount, going: g.going, run: g.stats.run, pitch: g.pitch, blondel: 2 * (st.riser || 0) + g.going, parts: g.parts, welds: g.welds, gen: g,
+    return { n: g.stats.risers, riser: st.riser || 0, treads: g.stats.treadCount, going: g.going, run: g.stats.run, pitch: g.pitch, blondel: 2 * (st.riser || 0) + g.going, parts: g.parts.map((p) => ({ ...p, role: word('role', p.role) })), welds: g.welds.map((w) => (w.where ? { ...w, where: word('weld', w.where) } : w)), gen: g,
       problems: g.problems.map(sayProblem) };
   }
   if (s.gen) {   // 0.10 SU.1814c: flights, landings, treads, rails and balusters from lib/steelstair; the same shape of answer

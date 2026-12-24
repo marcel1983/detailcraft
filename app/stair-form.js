@@ -49,7 +49,8 @@ export function fromOlder(x, profileOf = () => null) {
   if (x.gen) {
     const q = solveOld(x), risers = q.flights.map((f) => f.risers).filter((v) => v > 0);
     Object.assign(rec, { storeys: [{ rise: x.rise, ...(risers.length && risers.every((v) => v >= 2) ? { risers } : {}) }], going: Math.min(700, Math.round(q.going * 1000) / 1000), depth: x.landingDepth || 0 });
-    rec.tread = { ...d.tread, kind: x.treadType === 'grating' ? 'grating' : x.treadType === 'folded' ? 'folded' : 'plate', t: x.tread.t, nosing: x.tread.nosing, fold: x.tread.fold || 40, riser: 'open', carry: x.fix === 'bolt' || (x.fix !== 'weld' && x.treadType === 'grating') ? 'bolt' : 'weld', bolt: x.tread.bolt || 12, barDepth: x.tread.barDepth || 30, barT: x.tread.barT || 5, barPitch: x.tread.barPitch || 30 };
+    const bolted = x.fix === 'bolt' || (x.fix !== 'weld' && x.treadType !== 'chequer'); if (bolted) rec.toes = 'out';   // as steelstair.js fixes them
+    rec.tread = { ...d.tread, kind: x.treadType === 'grating' ? 'grating' : x.treadType === 'folded' ? 'folded' : 'plate', t: x.tread.t, nosing: x.tread.nosing, fold: x.tread.fold || 40, riser: 'open', carry: bolted ? 'bolt' : 'weld', bolt: x.tread.bolt || 12, barDepth: x.tread.barDepth || 30, barT: x.tread.barT || 5, barPitch: x.tread.barPitch || 30 };
     rec.hold = { ...d.hold, kind: x.landingPosts ? 'posts' : 'none', base: !!x.postBase, baseT: x.baseT || 12, anchor: x.anchor || 16, ...(x.postSection && profileOf(x.postSection) ? { post: x.postSection } : {}) };
     if (x.rails !== 'none') told.push('rails');
     if (q.flights.length > 1) told.push('landings');

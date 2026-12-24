@@ -186,7 +186,7 @@ export function makeFlight(kit, G, f, Z) {
   else if (closed && tr.kind !== 'folded') { const z0 = below ? f.z0 - below.fin : f.s0; riserPlate(f.id + 'riser1', tr.nosing || tr.t, z0, top(1) - (tr.kind === 'pan' ? 0 : deep)); }   // it stands on the floor
   for (let j = 1; j < f.risers; j++) step(j, (j - 1) * g, Math.min(j * g + tr.nosing, end), top(j), nose(j + 1));
   if (strip1) step(f.risers, E, E + f.hi - (above ? 2 : rec.fit), zEnd, null);
-  for (const [k, code] of [['deep', 'deep-tread'], ['hole', 'hole-edge2']]) if (tight[k].size) kit.say(code, { flight: f.n, n: tight[k].size, tread: Math.min(...tight[k]) });
+  for (const [k, code] of [['deep', 'deep-tread'], ['hole', 'hole-edge2']]) if (tight[k].size) kit.say(code, { flight: f.n, n: tight[k].size, tread: Math.max(1, Math.min(...tight[k])) });
   // a folded tread's own riser is under its own nosing; the last one, up to the landing, is a plate (step)
 }
 
