@@ -45,7 +45,7 @@
  *   closes                true: it closes the end of a tube
  *   en                    true: the EN 1993-1-8 check knows it (joint-check.js); extraEn { param: value }: that check's settings, in the file once set
  *   movesWithEnd          true: the member's end can be moved with it there; joins: true: it goes when its two members are joined into one
- *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned, image }) → params to change in a mirror (and `extra`, whole), or null (Sets of member ids; image(id): transform.js footImage)
+ *   turns                 true: it stays on the same steel when its member is turned end for end; mirrored(c, { moved, turned, image }) → params to change in a mirror (and `extra` and `design`, whole), or null (Sets of member ids; image(id): transform.js footImage)
  *   nick(c)               another name for some of its connections (clip angles as a seat)
  *   fit(state, c, params, ctx)   fits a template's numbers to the joint (conn-templates.js)
  *   extra                 { clean(raw, c), mapIds?(extra, { member, conn }), template?(extra), like?(extra, c, to) }: lists and names a connection has beside its

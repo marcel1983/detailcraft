@@ -292,7 +292,7 @@ export function transformRefs(tx, state, refs, xf) {
     n++;
   }
   // what a mirror puts on the other side of a connection (conn-kinds.js mirrored)
-  if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned, image: (id) => footImage(depths.get(id), tx.s.members.find((q) => q.id === id), xf) }); if (p) { const { extra, ...params } = p; tx.updateConnection(c.id, params); if (extra) tx.setConnFields(c.id, { extra }); } }
+  if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned, image: (id) => footImage(depths.get(id), tx.s.members.find((q) => q.id === id), xf) }); if (p) { const { extra, design, ...params } = p; tx.updateConnection(c.id, params); if (extra || design) tx.setConnFields(c.id, { ...(extra ? { extra } : {}), ...(design ? { design } : {}) }); } }
   for (const p of whole) loose.push(...movePlant(tx, p, xf, turn).map((m) => m.id));
   if (bolts.length) { const by = new Set(bolts); for (const b of tx.s.bolts) if (by.has(b.id)) { b.head = cleanPt(applyPt(xf, b.head)); b.axis = applyDir(xf, b.axis).map((v) => Math.round(v * 1e6) / 1e6 + 0); } }
   let unbolted = 0;

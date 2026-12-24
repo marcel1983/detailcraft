@@ -14,6 +14,7 @@
  * The plate stands by itself (attachTo null): the shop makes it with its studs and its tab as one piece, which goes to who pours the concrete. The studs are in built.studs under
  * the plate's id, as a floor beam's are under the beam's, so every list and every file has them (studs.js, embedStuds).
  */
+import { mirrorDesign } from './anchor/rec.js';
 import { t } from './i18n.js';
 import { add, sub, mul, dot, len, norm, frame } from './geom.js';
 import { STUD_HEADS, STUD_SIZES } from './studs.js';
@@ -102,6 +103,7 @@ beamEnd('embed', {
   free: (state, ids) => freeEmbeds(state, ids).map((j) => ({ type: 'embed', ...j })),
   similar(state, c) { const of = (id) => state.members.find((m) => m.id === id)?.profile.toUpperCase(), k = of(c.beam); return this.free(state, null).filter((j) => of(j.beam) === k); },
   hides: (p, k) => (p.emJoin === 1 ? TAB.includes(k) : k === 'emWeld') || (k === 'emHoleE' && !(p.emHole > 0)) || (k === 'emPitch' && !(p.emRows > 1)) || (k === 'emGage' && !(p.emCols > 1)),
+  mirrored: (c, { moved }) => { const design = moved.has(c.beam) && mirrorDesign(c.design, [[-1, 0], [0, 1]]); return design ? { design } : null; },   // left and right as one looks at the concrete
   rows: (c) => [['app.k.beam', { member: c.beam }], ['app.k.end', { end: c.end }]],
   texts: { undo: 'embed.undo', none: 'embed.none', added: 'embed.added' },
   offer: { icon: 'bi-layout-sidebar-inset', words: ['EMBED', 'EP'], help: 'a steel plate cast into a concrete wall, beam or footing at a free end of a level beam, with headed studs, and a shear tab on it (or the member welded to it).' },

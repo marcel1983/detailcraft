@@ -15,6 +15,7 @@
  * What the numbers rest on: AISC Design Guide 1, 3rd ed.: grout holes for a plate over 24 in. (600 mm) or with a lug (Section 2.4 and 5), one leveling
  * nut with its washer under the plate on each rod, a setting plate drilled 1/16 in. over the rods. No strength is worked out here.
  */
+import { mirrorDesign } from './anchor/rec.js';
 import { add, mul, norm, frame } from './geom.js';
 import { buildBasePlate, dg1Row, isVertical, webFaceAt, num, plName, defineParams, memberOf } from './connections.js';
 import { extendKind, allParams } from './conn-kinds.js';
@@ -255,6 +256,7 @@ extendKind('baseplate', {
     const M = image(c.column), out = {}, e = c.extra, go = (q) => ({ ...q, x: r3(M[0][0] * q.x + M[0][1] * q.y), y: r3(M[1][0] * q.x + M[1][1] * q.y) });
     if (c.params.rodPattern === 3) { const a = (c.params.rodTurn || 0) * Math.PI / 180, q = go({ x: 1000 * Math.cos(a), y: 1000 * Math.sin(a) }), turn = Math.round((Math.atan2(q.y, q.x) * 180 / Math.PI + 360) * 100) / 100 % 360; if (turn !== (c.params.rodTurn || 0)) out.rodTurn = turn; }
     if (e?.rods || e?.holes || e?.footingAt) out.extra = { ...e, ...(e.footingAt ? { footingAt: go(e.footingAt) } : {}), ...(e.rods ? { rods: e.rods.map(go) } : {}), ...(e.holes ? { holes: e.holes.map(go) } : {}) };
+    const design = mirrorDesign(c.design, M); if (design) out.design = design;   // the typed edges of the concrete
     if (Math.abs(M[0][1]) > 0.5) {   // an equal angle: its two legs change places, and with them length and width
       const p = allParams(c), swap = (a, b) => { if (p[a] !== p[b]) { out[a] = p[b]; out[b] = p[a]; } };
       if (p.bpRound !== 1) swap('length', 'width');
