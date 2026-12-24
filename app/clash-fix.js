@@ -98,8 +98,9 @@ export function boltClashes(state, built, { tol = 1, phases = null, whole = null
   built.bolts.forEach((b, i) => {
     if (b.kind === 'ANCHORBOLT' || (phases && !phases.has(b.phase || 1))) return;
     const z = norm(b.axis), e1 = norm(cross(z, Math.abs(z[2]) > 0.9 ? [0, 1, 0] : [0, 0, 1])), e2 = cross(z, e1), ring = (x, r) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => add(add(b.head, mul(z, x)), add(mul(e1, r * Math.cos(k * Math.PI / 4)), mul(e2, r * Math.sin(k * Math.PI / 4)))));
-    const shank = []; for (let x = 1; x < b.length; x += 4) shank.push(...ring(x, b.d / 2), add(b.head, mul(z, x)));
-    const hold = b.loose ? steelOn(all, b, z, ring) : { from: 0, to: b.grip };
+    const under = b.pack?.head || 0, past = b.pack?.nut || 0;   // washers over slots (conn-slots.js) lift the head and the nut off the steel
+    const shank = []; for (let x = 1 - under; x < b.length - under; x += 4) shank.push(...ring(x, b.d / 2), add(b.head, mul(z, x)));
+    const hold = b.loose ? steelOn(all, b, z, ring) : { from: -under, to: b.grip + past };
     const caps = hold ? [...ring(hold.from - 0.31 * b.d, 0.8 * b.d), ...(hold.to > 0 ? ring(hold.to + 0.45 * b.d, 0.8 * b.d) : [])] : [];
     const worst = new Map(), own = new Set();
     const see = (pts, how) => { for (const w of pts) for (const q of index.near(w)) { if ((q.only || q.but) && !seesOf(q, b.conn)) continue; const hole = fits(q, b, how === 'hole' ? w : null); if (how === 'hole' ? hole : !hole) { if (how === 'hole') { own.add(q.id); const over = (b.d - hole) / 2; if (over > 0.05 && !worst.has(q.id) && depthIn(q, w) > 0) worst.set(q.id, { depth: over, at: w, how: 'small' }); } if (how === 'hole') continue; } const d = depthIn(q, w); if (d > tol && d > (worst.get(q.id)?.depth || 0)) worst.set(q.id, { depth: d, at: w, how }); } };

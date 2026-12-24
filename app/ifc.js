@@ -390,7 +390,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const by = b.conn || b.loose || b.stair, i = boltNo.get(by) || 0;
     boltNo.set(by, i + 1);
     const st = storeyFor(Math.min(b.head[2], b.head[2] + b.axis[2] * b.length));
-    const lp = place(st, b.head, b.axis, anyPerp(b.axis));
+    const lift = b.pack?.head || 0, lp = place(st, lift ? b.head.map((v, k) => v - b.axis[k] * lift) : b.head, b.axis, anyPerp(b.axis));   // washers over a slot lift its head off the steel
     const circ = w.add('IFCCIRCLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(b.d / 2) + ')');
     const label = (b.kind === 'ANCHORBOLT' ? 'Anchor rod ' : 'Bolt ') + b.d + ' x ' + b.length + ' ' + b.grade;   // i18n-ignore (IFC element name, a data format)
     const id = w.add('IFCMECHANICALFASTENER(' + S(seed('bolt' + by + ':' + i)) + ',$,' + S(label) + ',$,' + S(b.grade) + ',' + lp + ',' + shape([extrude(circ, b.length)]) + ',$,' + R(b.d) + ',' + R(b.length) + ',' + E(b.kind) + ')');

@@ -89,9 +89,9 @@ export function constructability(state, built, optsIn = {}) {
     const near2 = new Set();
     let sig = '';
     for (const b of list) {
-      const ax = unit(b.axis), tip = add(b.head, mul(ax, b.grip)), reach = o.socketLength + (o.cornersRatio / 2 + o.nutRatio) * b.d + o.socketWall + 4;
+      const ax = unit(b.axis), tip = add(b.head, mul(ax, b.grip)), reach = o.socketLength + (o.cornersRatio / 2 + o.nutRatio) * b.d + o.socketWall + 4 + Math.max(b.pack?.head || 0, b.pack?.nut || 0);
       for (const q of index.within([Math.min(b.head[0], tip[0]), Math.min(b.head[1], tip[1]), Math.min(b.head[2], tip[2])], [Math.max(b.head[0], tip[0]), Math.max(b.head[1], tip[1]), Math.max(b.head[2], tip[2])], reach)) near2.add(q);
-      sig += [...b.head, ...b.axis, b.d, b.grip].map((v) => Math.round(v * 100)).join(',') + ';';
+      sig += [...b.head, ...b.axis, b.d, b.grip, ...(b.pack ? [b.pack.head, b.pack.nut] : [])].map((v) => Math.round(v * 100)).join(',') + ';';
     }
     return sig + '|' + [...near2].map(sigOf).join(';');
   };
@@ -120,8 +120,8 @@ export function constructability(state, built, optsIn = {}) {
         const corners = o.cornersRatio * d, Rs = corners / 2 + o.socketWall;
         const nutT = o.nutRatio * d;
         const sides = [
-          { side: 'head', from: add(b.head, mul(ax, -2)), dir: mul(ax, -1) },
-          { side: 'nut', from: add(b.head, mul(ax, b.grip + nutT + 2)), dir: ax },
+          { side: 'head', from: add(b.head, mul(ax, -2 - (b.pack?.head || 0))), dir: mul(ax, -1) },
+          { side: 'nut', from: add(b.head, mul(ax, b.grip + (b.pack?.nut || 0) + nutT + 2)), dir: ax },
         ];
         if (on.has('access')) for (const sd of sides) {
           const [u, v] = perp(sd.dir);
