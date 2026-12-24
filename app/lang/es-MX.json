@@ -16040,6 +16040,7 @@
   "embed.sheet.studs": "{n} pernos de cabeza Ø{d} x {length}",
   "embed.sheet.holes": "{n} agujeros Ø{d} para la formaleta",
   "embed.sheet.count": "{n} pzas.",
+  "frame.note.embed": {"one": "1 extremo de viga está en una placa embebida: articulado con placa de cortante, rígido si va soldado.", "other": "{n} extremos de viga están en placas embebidas: articulados con placa de cortante, rígidos si van soldados."},
   "frame.note.cast": {"one": "1 extremo de viga está sujeto por una placa en el concreto, que se toma como apoyo que no se mueve.", "other": "{n} extremos de viga están sujetos por placas en el concreto, que se toman como apoyos que no se mueven."},
   "embed.weld.tab": "Ambos lados de la placa de cortante a la placa embebida",
   "aisc.note.aci-edge-xp-w": "al borde derecho",

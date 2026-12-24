@@ -16145,6 +16145,7 @@
   "embed.sheet.studs": "{n} headed studs Ø{d} x {length}",
   "embed.sheet.holes": "{n} holes Ø{d} for the forms",
   "embed.sheet.count": "{n} off",
+  "frame.note.embed": {"one": "1 beam end is on an embedded plate: pinned with a shear tab, rigid when welded.", "other": "{n} beam ends are on embedded plates: pinned with a shear tab, rigid when welded."},
   "frame.note.cast": {"one": "1 beam end is held by a plate in the concrete, which is taken as a support that does not move.", "other": "{n} beam ends are held by plates in the concrete, which are taken as supports that do not move."},
   "embed.weld.tab": "Both sides of the tab to the embedded plate",
   "aisc.note.aci-edge-xp-w": "to the right edge",
