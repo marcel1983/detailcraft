@@ -19,12 +19,13 @@ import './kinds-more.js';
 import './kinds-welded.js';
 import { seismicCheck } from './seismic.js';
 import { summary } from './strength.js';
+import { tightened, holeRules } from './holes.js';
 import { membersOf, kindAsk } from '../conn-kinds.js';
 import { frameNow, textHash } from './stale.js';
 
 export function checkJoint(state, conn, built, force, { method = null, D = null } = {}) {
   force ||= {};
-  const how = method || conn.design?.method || 'LRFD', d = D || describe(state, conn, built), C = context(d, { method: how, force }), fn = checkOf(conn.type, conn);
+  const how = method || conn.design?.method || 'LRFD', d = D || describe(state, conn, built), C = context(d, { method: how, force }), fn = checkOf(conn.type, conn); tightened(C);
   for (const text of d.bad) C.R.open('joint', 'joint', '', 'problem', { text });
   if (d.asides.length) C.say('aside', { text: d.asides.join(' ') });
   // a gusset welded to the same beam and column, or to the same base plate: part of its braces' force goes through this joint, and nobody has typed it here
@@ -35,7 +36,7 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
   if (!fn) C.R.open('joint', 'joint', '', 'kind');
   else if (!d.parts.size || ![...d.parts.values()].some((p) => p.own) && !d.welds.some((w) => !w.hand)) C.R.open('joint', 'joint', '', 'not-built');
   else {
-    fn(C, d); boltFit(C, d);
+    fn(C, d); boltFit(C, d); holeRules(C, d);
     // welds put in by hand on the connection's plates are not in the recipes
     if (d.welds.some((w) => w.hand)) C.R.open('weld', 'weld-hand', 'J2-4', 'hand-weld');
     if ([...d.parts.values()].some((p) => p.formed)) C.R.open('joint', 'joint', '', 'formed');

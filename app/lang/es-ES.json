@@ -5841,7 +5841,7 @@
   "frame.joint.geo.slope": "la viga tiene pendiente",
   "frame.joint.geo.rows": "sus filas de tornillos están en dos grupos",
   "frame.joint.geo.girder": "une una viga con otra viga",
-  "frame.joint.geo.slots": "sus taladros son rasgados",
+  "frame.joint.geo.slots": "sus taladros son rasgados u holgados, o se indicó el apriete de sus tornillos",
   "frame.joint.geo.beamsection": "la viga no es un perfil en doble T",
   "frame.joint.geo.columnsection": "el pilar no es un perfil en doble T",
   "frame.joint.geo.bracesection": "la diagonal no tiene perfil",
@@ -15797,5 +15797,13 @@
   "app.conn.choice.shwdir.2": "En ángulo",
   "app.conn.choice.shbdir.0": "A lo largo",
   "app.conn.choice.shbdir.1": "A través",
-  "app.conn.choice.shbdir.2": "En ángulo"
+  "app.conn.choice.shbdir.2": "En ángulo",
+  "aisc.why.slip-snug": "Las superficies tienen clase de deslizamiento, pero se indicó que los tornillos no son de deslizamiento crítico. Elija Deslizamiento crítico, o quite la clase.",
+  "aisc.why.slip-class": "Los tornillos son de deslizamiento crítico: elija la clase de las superficies, A o B, en esta comprobación.",
+  "aisc.why.snug-pull": "Los tornillos con apriete ajustado en tracción solo se permiten en el Grupo 120, donde la carga no los afloja ni los fatiga (J3.2).",
+  "aisc.why.pulled-slot": "Rasgados bajo tornillos en tracción: el efecto palanca en la chapa solo se comprueba con taladros redondos.",
+  "aisc.why.two-long": "Rasgados largos en dos partes unidas por los mismos tornillos: AISC 360-22 J3.3(f) los permite en una.",
+  "aisc.why.rod-slots": "Rasgados para los pernos de anclaje con cortante, tracción o momento: no se comprueba cómo flectan las arandelas de placa sobre ellos ni cómo pasan el cortante.",
+  "aisc.why.seis-holes": "Una unión precalificada con taladros que no son estándar: las condiciones para ellos no se comprueban.",
+  "aisc.why.seis-snug": "Los tornillos de una unión precalificada van pretensados o de deslizamiento crítico, no con apriete ajustado."
 }

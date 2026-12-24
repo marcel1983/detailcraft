@@ -6020,7 +6020,7 @@
   "frame.joint.geo.slope": "the beam slopes",
   "frame.joint.geo.rows": "its bolt rows are in two groups",
   "frame.joint.geo.girder": "it joins a beam to another beam",
-  "frame.joint.geo.slots": "its holes are slotted",
+  "frame.joint.geo.slots": "its holes are slotted or oversize, or how its bolts are tightened is set",
   "frame.joint.geo.beamsection": "the beam is not an I-shape",
   "frame.joint.geo.columnsection": "the column is not an I-shape",
   "frame.joint.geo.bracesection": "the brace has no section",
@@ -15895,5 +15895,13 @@
   "app.conn.choice.shwdir.2": "At an angle",
   "app.conn.choice.shbdir.0": "Along",
   "app.conn.choice.shbdir.1": "Across",
-  "app.conn.choice.shbdir.2": "At an angle"
+  "app.conn.choice.shbdir.2": "At an angle",
+  "aisc.why.slip-snug": "The surfaces have a slip class, but the bolts are said not to be slip critical. Choose Slip critical, or take the class out.",
+  "aisc.why.slip-class": "The bolts are slip critical: choose the class of the surfaces, A or B, in this check.",
+  "aisc.why.snug-pull": "Snug tight bolts in tension are only allowed in Group 120, where the load does not loosen or tire them (J3.2).",
+  "aisc.why.pulled-slot": "Slots under bolts that are pulled: prying of the plate is only checked with round holes.",
+  "aisc.why.two-long": "Long slots in two plies of the same bolts: AISC 360-22 J3.3(f) allows them in one.",
+  "aisc.why.rod-slots": "Slots for the anchor rods with shear, pull or moment: how the plate washers bend over them and pass the shear is not checked.",
+  "aisc.why.seis-holes": "A prequalified connection with holes that are not standard: the conditions for them are not checked.",
+  "aisc.why.seis-snug": "The bolts of a prequalified connection are pretensioned or slip critical, not snug tight."
 }

@@ -23,6 +23,7 @@ import * as E from './elements.js';
 import * as BG from './boltgroup.js';
 import * as W from './weldgroup.js';
 import { prying, tributary } from './prying.js';
+import { snugPull, pulledSlot } from './holes.js';
 
 const FILL = /\.(?:fill|shim|pack|(?:f[tb]|w[12])[ab]$)/i;   // a splice's packs too: ft + the side they are on
 export const TINY = 1;   // N: less is no force
@@ -154,10 +155,11 @@ export function boltsPulled(C, g, L, r, plates = [], place = 'bolts') {
   const way = Math.sign(L.Fz) || 1, T = g.pts.map((p) => way * (L.Fz / n + bx * p[0] + by * p[1])), i = T.reduce((w, v, k) => (v > T[w] ? k : w), 0), most = T[i]; if (most < TINY) return { T, most: 0 };
   const planes = r?.planes || 1, frv = r?.v ? Math.hypot(...r.v[i]) / planes / B.area(g.d) : 0, Fnv = r?.one?.Fnv ?? st.fnv, alone = B.boltTension({ d: g.d, stress: st }), av = (C.method === 'ASD' ? 0.5 : 0.75) * Fnv;
   const s = frv > 0.3 * av && most / B.area(g.d) > 0.3 * (C.method === 'ASD' ? 0.5 : 0.75) * st.fnt ? B.boltBoth({ d: g.d, stress: st, frv, method: C.method, Fnv }) : alone;
-  C.R.add('boltTension', place, s, most, { note: 'worst-bolt' });
+  C.R.add('boltTension', place, s, most, { note: 'worst-bolt' }); snugPull(C, st, place);
   const Bc = available(C.method, s);
   for (const q of plates) {
     const mat = steel(C, q.id, q.place); if (!mat) continue;
+    if (pulledSlot(g, q.id)) { C.R.open('prying', q.place, 'M 9-26', 'pulled-slot'); continue; }
     const y = prying({ B: Bc, t: q.t, fu: mat.fu, b: q.b, a: q.a, p: tributary(q.before, q.after, q.b), d: g.d, dh: q.dh, method: C.method });
     if (y.why) { C.R.open('prying', q.place, 'M 9-26', y.why); continue; }
     C.R.add('prying', q.place, S('M 9-26 to 9-30', C.method === 'ASD' ? y.T * 2 : y.T / 0.75, ...RUPTURE, y.inputs), most, { note: 'worst-bolt' });

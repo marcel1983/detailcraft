@@ -17,6 +17,7 @@ import { seismicOf } from '../conn-seismic.js';
 import { LIMITS, wide, expected, demand } from './seismic-data.js';
 import { kOf } from './kinds.js';
 import { DUCTILE, most, least, count } from './seismic-rows.js';
+import { tightened, holeRulesSeismic } from './holes.js';
 import { weldedRows, plateRows } from './seismic-beam.js';
 import { endPlateRows } from './seismic-ep.js';
 import { columnRows } from './seismic-column.js';
@@ -24,7 +25,7 @@ import { columnRows } from './seismic-column.js';
 export function seismicCheck(state, conn, built, D = null) {
   const kind = seismicOf(conn); if (!kind) return null; D ||= describe(state, conn, built);
   const C = context(D, { method: 'LRFD' }), d = demand(state, conn, built, D), R = C.R; for (const k of ['method', 'thread', 'fexx', 'deform']) C.assume.delete(k);
-  C.say('seis-how'); C.say('seis-shop'); for (const text of D.bad) R.open('joint', 'joint', '', 'problem', { text });
+  tightened(C); C.say('seis-how'); C.say('seis-shop'); for (const text of D.bad) R.open('joint', 'joint', '', 'problem', { text });
   if (d.why === 'not-built' || ![...D.parts.values()].some((p) => p.own)) R.open('joint', 'joint', '', 'not-built');
   else {
     limits(C, d); if (d.why) R.open('seisForces', 'joint', '358 2.4', d.why, { grade: d.m.p.part.material || '' });
@@ -36,7 +37,7 @@ export function seismicCheck(state, conn, built, D = null) {
       if (D.welds.some((w) => w.hand)) R.open('weld', 'weld-hand', 'J2-4', 'hand-weld');
     }
   }
-  boltFit(C, D);
+  boltFit(C, D); holeRulesSeismic(C, D);
   return { rows: worstOf(R.rows).map((r) => ({ ...r, seis: true })), assume: [...C.assume] };
 }
 

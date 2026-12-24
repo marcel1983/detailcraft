@@ -5834,7 +5834,7 @@
   "frame.joint.geo.slope": "la viga tiene pendiente",
   "frame.joint.geo.rows": "sus filas de pernos están en dos grupos",
   "frame.joint.geo.girder": "une una viga con otra viga",
-  "frame.joint.geo.slots": "sus agujeros son ranurados",
+  "frame.joint.geo.slots": "sus agujeros son ranurados u holgados, o se indicó el apriete de sus pernos",
   "frame.joint.geo.beamsection": "la viga no es un perfil I",
   "frame.joint.geo.columnsection": "la columna no es un perfil I",
   "frame.joint.geo.bracesection": "el arriostramiento no tiene sección",
@@ -15790,5 +15790,13 @@
   "app.conn.choice.shwdir.2": "En ángulo",
   "app.conn.choice.shbdir.0": "A lo largo",
   "app.conn.choice.shbdir.1": "A través",
-  "app.conn.choice.shbdir.2": "En ángulo"
+  "app.conn.choice.shbdir.2": "En ángulo",
+  "aisc.why.slip-snug": "Las superficies tienen clase de deslizamiento, pero se indicó que los pernos no son de deslizamiento crítico. Elija Deslizamiento crítico, o quite la clase.",
+  "aisc.why.slip-class": "Los pernos son de deslizamiento crítico: elija la clase de las superficies, A o B, en esta revisión.",
+  "aisc.why.snug-pull": "Los pernos con apriete ajustado en tensión solo se permiten en el Grupo 120, donde la carga no los afloja ni los fatiga (J3.2).",
+  "aisc.why.pulled-slot": "Ranuras bajo pernos en tensión: el efecto de palanca en la placa solo se revisa con agujeros redondos.",
+  "aisc.why.two-long": "Ranuras largas en dos partes unidas por los mismos pernos: AISC 360-22 J3.3(f) las permite en una.",
+  "aisc.why.rod-slots": "Ranuras para las anclas con cortante, tensión o momento: no se revisa cómo se flexionan las rondanas de placa sobre ellas ni cómo pasan el cortante.",
+  "aisc.why.seis-holes": "Una conexión precalificada con agujeros que no son estándar: las condiciones para ellos no se revisan.",
+  "aisc.why.seis-snug": "Los pernos de una conexión precalificada van pretensados o de deslizamiento crítico, no con apriete ajustado."
 }
