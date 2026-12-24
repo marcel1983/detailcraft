@@ -43,6 +43,8 @@ import { underCode, connCode } from './bolt-code.js';
 import { tieFootings } from './base-footing.js';
 import { drillDoublers, weldsHeld, partsMeet } from './conn-meet.js';   // joints that meet at one place, and welds past the end of what holds them
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
+import { thruFit } from './conn-webplate.js';   // bolts through a tube
+import { withSlots, washersOver, washersFit } from './conn-slots.js';   // oversize and slotted holes, and the washers over them
 import { rodSection } from './rod-section.js';
 import { railPart, railHoles, railFeet } from './rail-build.js';   // a railing's tubes: coped ends, bends
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
@@ -71,7 +73,7 @@ function boltFit(c, bolts = []) {
 /** A connection's generator result with the section of each plate it makes (`sections`). A size at 0 is told; one that leaves a plate nothing to be made of: not built. */
 function generate(c, parts, conns, profiles, code, owns) {
   if (!kindOfType(c.type)) return { problems: [t('build.err.connection')] };
-  const r = underCode(code, () => kindAsk(c, 'build', c, { parts, conns, owns, profiles }));
+  const ctx = { parts, conns, owns, profiles }, r = underCode(code, () => withSlots(c, kindAsk(c, 'build', c, ctx), ctx));
   if (!r.plates) return r;
   const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: paramLabel(c.type, k) }));
   const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
@@ -120,7 +122,7 @@ const HOLES_TOLD = new WeakMap();   // a part → the holes two joints want in t
  * goes in is not for the program to say, so it is a problem too (the lists have the first joint's until it is solved).
  */
 function shareBolts(bolts, problems) {
-  const CELL = 300, cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();   // 300: more than two plates and the thickest web
+  const CELL = Math.max(300, ...bolts.filter((b) => b.thru).map((b) => b.grip + 60)), cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();   // 300: more than two plates and the thickest web
   bolts.forEach((b, i) => { if (b.conn && !b.shop && b.kind === 'BOLT') { const k = key(b.head).join(); (cells.get(k) || cells.set(k, []).get(k)).push(i); } });
   for (const [i, b] of bolts.entries()) {
     if (!b.conn || b.shop || b.kind !== 'BOLT' || gone.has(i)) continue;
@@ -245,6 +247,7 @@ export function build(state, opts = {}) {
 
   drillDoublers({ plates, bolts, worldHoles, holeConn, problems });
   shareBolts(bolts, problems);
+  washersOver({ plates, bolts, worldHoles, holeConn, problems, conns: new Map(state.connections.map((c) => [c.id, c])), sectionOf: (name) => getProfile(name, state.profiles) });
   for (const { a, b } of sharedAll(state, bolts)) {   // what gives one bolts of its own: half a row up and one row more, or, where the group cannot be moved, two rows
     const c = state.connections.find((q) => q.id === a), p = allParams(c), moves = 'ev' in p && p.pitch > 0 && !hidden(c, p, 'ev', { c });
     problems.push({ ref: a, text: moves ? t('sj.warn.erect', { other: b, label: paramLabel(c.type, 'ev'), e: String(Math.round(p.pitch * 5) / 10) }) : t('sj.warn.erect-whole', { other: b }) });
@@ -352,7 +355,7 @@ export function build(state, opts = {}) {
     const madeP = {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
       profile, profileName: profile.name, material: p.material, frame: f, voff: 0, length: f.len, start: p.start, end: p.end,
-      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
+      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.washer ? { washer: true } : {}), ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
       phase: drafts.get(p.phaseOf || p.attachTo)?.m.phase || 1,
     };
     finish(madeP);
@@ -494,7 +497,7 @@ export function build(state, opts = {}) {
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
   for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
-  problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }));
+  problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }), ...washersFit(state, { parts }), ...thruFit(state, { bolts, parts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
   let stairRooms = null;

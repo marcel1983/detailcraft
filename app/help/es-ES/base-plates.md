@@ -2,7 +2,7 @@
 title: Añadir placas de base y barras de anclaje
 summary: Coloque una placa de base soldada con cuatro barras de anclaje bajo un pilar, defina sus dimensiones y cópiela a cada pilar similar.
 keywords: placa de base, placa base, barras de anclaje, pernos de anclaje, pernos de sujeción, base de pilar, pernos de cimentación, similar
-from: cd56e2aa
+from: 109fad1f
 ---
 
 Una unión con placa de base coloca una placa bajo el pilar, acorta el pilar en el espesor de la placa, suelda ambos entre sí y añade cuatro barras de anclaje que atraviesan orificios de la placa.
@@ -87,6 +87,8 @@ El plano de anclajes las traza donde realmente están. Cuando una placa de base 
 ## Nivelación
 
 {{ui:Nivelación}} añade una tuerca de nivelación y su arandela bajo la placa en cada barra, o una placa de nivelación delgada y suelta. Las dos necesitan espacio en el mortero, y un aviso indica cuándo falta. La placa de nivelación se coloca y se rellena antes de que llegue el pilar: es una pieza aparte, con su marca y su plano, y no sale en el plano de conjunto del pilar.
+
+Los taladros de la placa para los pernos de anclaje pueden ser rasgados: escriba su longitud en {{ui:Rasgados para los pernos de anclaje, longitud total (0: redondos)}} y active las arandelas de chapa. Consulte [Taladros holgados y rasgados en las uniones](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 
 ## Copiarla a pilares similares
 

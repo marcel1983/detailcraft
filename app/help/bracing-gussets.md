@@ -81,6 +81,8 @@ Where the method does not apply, such as two braces in one corner or a gusset on
 
 A gusset made at a column's foot before the column had its base plate stands on the column alone, and a message says so. To weld it to the base plate too, delete it and use {{ui:Bracing gusset}} again.
 
+The holes can be oversize or slotted, and the bolts snug tight, pretensioned or slip critical: see [Oversize and slotted holes in connections](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
+
 ## Drawings
 
 The site detail shows the gusset with its work point (WP), the center lines, each brace's distance from the work point to its end, its slope triangle (out of 1000, or of 12 inches when the drawings are in feet and inches), the sizes, the field bolts and welds, and a section. The gusset is on the assembly drawing of the member it is welded to in the shop, and has its own shop drawing and NC file.

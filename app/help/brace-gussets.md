@@ -56,6 +56,7 @@ A rectangular tube needs a wall square to the gusset: turned otherwise, it is no
 
 ## Good to know
 
+- The holes can be oversize or slotted, and the bolts snug tight, pretensioned or slip critical: see [Oversize and slotted holes in connections](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 - The gusset belongs to the support's assembly (shop-welded). The brace ships with its holes drilled, and goes to its own NC file.
 - The [clash check](topic:clash-check) leaves a brace and its own gusset alone.
 - This gusset is not welded to a beam it touches. For one plate on both beam and column, for the braces of a chevron, or for a layout from a work point, use a [bracing gusset](topic:bracing-gussets); a button in the panel converts this one.

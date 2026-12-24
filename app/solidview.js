@@ -162,7 +162,8 @@ function copedSolid(part, copes) {
 /** A bolt through its grip: head, shank and nut (a hexagon 1.6 d across its flats), drawn at their usual size, not a standard's. */
 export function boltSolids(b) {
   const z = norm(b.axis), r = 0.8 * b.d / Math.cos(Math.PI / 6), info = { bolt: b };
-  return [prism(b.head, mul(z, -1), 0.62 * b.d, r, 6, info), prism(b.head, z, b.length, b.d / 2, 16, info), prism(add(b.head, mul(z, b.grip)), z, 0.9 * b.d, r, 6, info)];
+  const from = b.pack?.head ? add(b.head, mul(z, -b.pack.head)) : b.head;
+  return [prism(from, mul(z, -1), 0.62 * b.d, r, 6, info), prism(from, z, b.length, b.d / 2, 16, info), prism(add(b.head, mul(z, b.grip + (b.pack?.nut || 0))), z, 0.9 * b.d, r, 6, info)];
 }
 
 const inside = (x, y, loops) => {

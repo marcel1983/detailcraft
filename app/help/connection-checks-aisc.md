@@ -66,7 +66,9 @@ A shear tab's weld must be at least five eighths of its plate, so that the plate
 - The panel zone when beams with moments meet the column from both sides, and the support's web when two connections share its bolts.
 - Haunches, stiffeners on one side of the column's web only, mitered joints and cold-formed purlins.
 - A plate or weld the program cannot place exactly, such as a tab that follows a sloped beam. Set {{ui:Web plate at a sloped beam}} to plumb to have its weld checked.
+- Whether the engineer approved oversize holes, long slots, or slots along the force, as J3.3 asks. Say it in the project's notes.
 - A steel or bolt grade it does not know. It is never replaced by another.
+- A tube with bolts through it, an end plate at an angle, a splice of a tube, a channel or a web welded through, what the step of two flanges brings on the thinner one, and slots that are not those of the AISC table.
 - The members themselves. Use {{ui:Analysis}} › {{ui:Design checks}}.
 
 ## The report

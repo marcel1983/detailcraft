@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 8704ef87
+from: 4b9de684
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -32,7 +32,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 | Placas cónicas, curvadas y torcidas, y sus plantillas | {{ui:Desde un formulario}} las crea, con costuras, boquillas, una plantilla para trazar a mano y un DXF. El plano dice lo exacta que es la plantilla. Véase [Curvar conos, tubos y placas torcidas](topic:rolled-and-twisted-plates) |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una unión y elija {{ui:Aplicar a similares (n)}} |
 | Numerar con series y números de inicio | {{ui:Reglas de marcas…}} en la pestaña {{ui:Lista de materiales}}: prefijo y primer número por tipo de pieza, fase, perfil, material o nombre, cifras, y qué hace iguales a dos piezas, con las marcas viejas y nuevas lado a lado antes de aplicar ([Definir sus propias reglas de marcas](topic:set-mark-rules)). No hay comando que ejecutar tras un cambio: las marcas se actualizan solas |
-| Cuadros de tornillos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición. Los tornillos proceden de las uniones, o uno a uno con {{ui:Tornillo individual}} |
+| Cuadros de tornillos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición; en una unión, [estándar, holgados o rasgados](topic:holes-and-copes#oversize-and-slotted-holes-in-connections) es uno de sus ajustes. Los tornillos proceden de las uniones, o uno a uno con {{ui:Tornillo individual}} |
 | Herramientas de corte, ajuste y corte poligonal | Entallas (superiores o inferiores, en cualquier extremo) en perfiles en I, perfiles en U y tubos rectangulares, y extremos cortados a plomo o en ángulo. Los recortes de unión son automáticos |
 | Informes y plantillas | Informes en pestañas en la parte inferior (problemas, materiales, doblado, pesos por fase, soldaduras, lista de corte y más), y descargas en CSV. Su diseño es fijo |
 | Creación de planos y lista de planos | {{ui:Plano de taller}} hace una hoja por marca de pieza y {{ui:Planos}} las plantas, alzados y planos de conjunto, todo a la vez a partir del modelo. Puede emitirlos con revisiones, y mover, ocultar o añadir cotas en ellos; nada más de una hoja se edita |

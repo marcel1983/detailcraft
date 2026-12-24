@@ -36,7 +36,7 @@ export function drillDoublers({ plates, bolts, worldHoles, holeConn, problems })
       if (edge < nut && !told.has(b.conn)) { told.add(b.conn); for (const [ref, other] of [[p.conn, b.conn], [b.conn, p.conn]]) problems.push({ ref, text: t(ref === p.conn ? 'stiff.warn.doubler-bolts' : 'stiff.warn.bolts-doubler', { other }) }); }
       if (edge <= 0) return;
       const own = worldHoles.find((h) => h.target === p.attachTo && Math.hypot(...sub(sub(h.world, b.head), mul(b.axis, dot(sub(h.world, b.head), b.axis)))) < ON);
-      worldHoles.push({ target: p.key, face: 'plate', world: at, d: own?.d ?? b.d + 2 }); holeConn.push(b.conn);
+      worldHoles.push({ target: p.key, face: 'plate', world: at, d: own?.d0 ?? own?.d ?? b.d + 2 }); holeConn.push(b.conn);
       bolts[i] = { ...b, grip: b.grip + T, length: Math.ceil((b.length + T) / 5 - 1e-9) * 5, ...(near && !far ? { head: sub(b.head, mul(b.axis, T)) } : {}) };
     });
   }

@@ -2,7 +2,7 @@
 title: Cartelas de arriostramiento
 summary: Una sola cartela para las diagonales que llegan a una viga y un pilar, a una viga (V invertida), a un pilar o a una placa base, trazada desde un punto de trabajo, con las fuerzas en sus bordes.
 keywords: arriostramiento, diagonal, cartela, gusset, cruz, v invertida, chevron, placa base, punto de trabajo, PT, angular doble, 2L, angulares espalda con espalda, te, perfil U, angulares de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
-from: ea337299
+from: 49e70c3d
 ---
 
 Una cartela de arriostramiento es una sola chapa para todas las diagonales que llegan a un nudo. DetailCraft traza la cartela desde el punto de trabajo, recorta cada diagonal hasta librar las otras barras, y une la cartela a la viga, al pilar o a la placa base. La [cartela](topic:brace-gussets) anterior sujeta una diagonal a una barra; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
@@ -79,6 +79,8 @@ Escriba la {{ui:Fuerza, kN (tracción +)}} de cada una en {{ui:Cada diagonal}}. 
 Donde el método no se aplica, como dos diagonales en una esquina o una cartela sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero. La [comprobación de resistencia](topic:connection-checks-aisc) tiene sus propios casos de carga, que parten de estas fuerzas; cuando son distintas, los dos paneles lo dicen.
 
 Una cartela hecha al pie de un pilar antes de que tuviera su placa base queda solo sobre el pilar, y un mensaje lo dice. Para soldarla también a la placa base, bórrela y use otra vez {{ui:Cartela de arriostramiento}}.
+
+Los taladros pueden ser holgados o rasgados, y los tornillos con apriete ajustado, pretensados o de deslizamiento crítico: consulte [Taladros holgados y rasgados en las uniones](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 
 ## Planos
 

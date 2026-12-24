@@ -358,6 +358,8 @@ defineCheck('endplate', (C, D) => {
   const c = D.conn, p = D.params, m = endOfMember(D, c.beam, c.end), sup = D.parts.get(c.column), pl = C.own('plate');
   if (!m || !sup || !pl) return C.R.open('joint', 'joint', '', 'not-built'); if (m.prof.kind !== 'I') return C.R.open('joint', 'joint', '', 'shape');
   if (p.haunchD > 0) C.R.open('joint', 'joint', '', 'haunch');
+  if (sup.prof.kind !== 'I') return C.R.open('joint', 'joint', 'J3.11b', 'thru-bolts');
+  if (D.info?.skew > 0.1 && (D.info.slope > 0.06 || p.epWay === 1) || (p.epWay === 1 && D.info?.slope > 0.06)) C.R.open('weld', 'weld-beam', 'J2.2', 'ep-angle');
   uses(C, ['V', 'N']);   // a moment is told as not checked: the bolts and the plate of a moment end plate are not coded
   const g = groupOf(D, pl.id, c.column)[0]; if (!g) return C.R.open('boltShear', 'bolts', 'J3-1', 'no-bolts');
   const V = Math.abs(C.F.V), N = C.F.N, down = mul(m.up, -C.F.V), hs = holesOf(g, pl.id), P = m.on(m.s(g.c)), st = steel(C, pl.id, 'plate'), tw = m.prof.tw, moment = Math.abs(C.F.M) > 1000;
@@ -454,6 +456,8 @@ const inertia = (k) => (k.bf * k.d ** 3 - (k.bf - k.tw) * (k.d - 2 * k.tf) ** 3)
 
 defineCheck('splice', (C, D) => {
   if (D.params.spWay === 1 && ['RHS', 'CHS'].includes(D.parts.get(D.conn.a)?.prof.kind)) return weldedTube(C, D);
+  if (D.params.spWay === 3 && (D.parts.get(D.conn.a)?.prof.kind !== 'I' || D.params.spWeb === 1)) return C.R.open('weld', 'weld-member', 'J2.4', 'cjp-all');
+  if (D.params.spWay === 3 && D.params.spStep === 1) C.R.open('weld', 'weld-flange', 'J2.4', 'sp-step');
   const through = D.params.spWay === 3, flanges = D.params.spWay === 1 || through ? D.welds.filter((w) => w.kind === (through ? 'cjp' : 'pjp') && !w.hand) : [], c = D.conn, a = endOfMember(D, c.a, c.aEnd), bEnd = a && D.parts.get(c.b), ft = C.own('ft'), fb = C.own('fb'), w1 = C.own('w1'), w2 = C.own('w2'); if (!a || !bEnd || !(w1 || ft)) return C.R.open('joint', 'joint', '', 'not-built'); if (a.prof.kind !== 'I') return C.R.open('joint', 'joint', '', 'shape');
   uses(C, ['V', 'N', 'M']); const k = a.prof, Af = k.bf * k.tf, d = k.d; C.say(ft || flanges.length ? 'splice-share' : 'splice-web');
   const joint = lineOfSplice(D, a, bEnd), nf = (ft && fb) || flanges.length === 2 ? C.F.N * Af / k.area : 0, nw = C.F.N - 2 * nf;

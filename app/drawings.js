@@ -75,6 +75,7 @@ import { rodPlaces, plateSize, fourRods, footOf } from './conn-base.js';
 import { footGroup } from './own-foot.js';
 import { pocketCorners } from './base-footing.js';
 import { fieldTypes } from './field-details.js';
+import { slotWords, tightWord } from './slot-notes.js';
 import { drawBracing, bracingChains, bracingWeldTip, bracingNotes } from './bracing-detail.js';   // braces on one gusset
 import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { boltedHoles } from './bolt-limits.js';
@@ -1314,8 +1315,8 @@ function studSide(S, s, at, up, n) {
 /** The bolts and rods that ship with an assembly, a line for each size. */
 function looseLines(G) {
   const by = new Map();
-  for (const b of G.bolts) { const k = [b.kind, b.d, b.length, b.grade, b.shop ? 1 : 0, b.level > 0 ? 1 : 0].join('|'); by.set(k, (by.get(k) || 0) + 1); }
-  return [...by].map(([k, n]) => { const [kind, d, len, grade, shop, level] = k.split('|'); return t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+len), grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : '') + (level === '1' ? '  ' + t('base.sheet.level-loose') : ''); });
+  for (const b of G.bolts) { const k = [b.kind, b.d, b.length, b.grade, b.shop ? 1 : 0, b.level > 0 ? 1 : 0, b.tight || 0].join('|'); by.set(k, (by.get(k) || 0) + 1); }
+  return [...by].map(([k, n]) => { const [kind, d, len, grade, shop, level, tight] = k.split('|'); return t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+len), grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : '') + (level === '1' ? '  ' + t('base.sheet.level-loose') : '') + (+tight ? '  ' + tightWord(+tight) : ''); });
 }
 
 /** How the members of a part mark are spliced: [] when they are not. */
@@ -2194,14 +2195,16 @@ export function fieldSheets(state, built, marks) {
       const x0 = AREA.x0 + (i % cols) * cw, y1 = AREA.y1 - 2 - Math.floor(i / cols) * ch, views = [g.main, g.side].filter(Boolean);
       const notes = [];
       const bolts = new Map();
-      for (const b of g.bolts) if (!b.shop) { const q = [b.d, b.length, b.grade].join('|'); bolts.set(q, (bolts.get(q) || 0) + 1); }
-      for (const [q, n] of bolts) { const [d, length, grade] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+length), grade })); }
+      for (const b of g.bolts) if (!b.shop) { const q = [b.d, b.length, b.grade, b.tight || 0].join('|'); bolts.set(q, (bolts.get(q) || 0) + 1); }
+      for (const [q, n] of bolts) { const [d, length, grade, tight] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+length), grade }) + (+tight ? '  ' + tightWord(+tight) : '')); }
+      const holes = slotWords(g.conn, built, marks, sizeText); notes.push(...holes);
       notes.push(...fieldZoneNote(g));
       const flanges = g.as === 'moment' || g.as === 'beamplate';   // the site welds of flanges say what they are and where
       if (flanges) for (const s of new Set(g.fieldWelds.filter((w) => !w.hand).map((w) => t('sheet.field.site', { weld: weldWords(w, marks) })))) notes.push(s);
       else if (!isLarge(g)) for (const size of new Set(g.fieldWelds.filter((w) => !w.hand && !w.tip).map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size: wsz(size) }));
       for (const s of new Set(g.fieldWelds.filter((w) => w.hand).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
       for (const s of new Set(g.fieldWelds.filter((w) => w.tip).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
+      for (const s of new Set(g.fieldWelds.filter((w) => w.groove?.step).map((w) => t('sheet.weld.step', { s: lenText(w.groove.step), where: whereOf(w).toLowerCase() })))) notes.push(s);
       for (const s of new Set(g.shopWelds.map((w) => t('sheet.field.shop', { weld: weldWords(w, marks) })))) notes.push(s);
       if (g.as === 'bracing') notes.push(...bracingNotes(built.infos.get(g.conn.id), sizeText, (id) => marks.partMark.get(id) || ''));
       const slope = built.infos.get(g.conn.id)?.slope;
@@ -2213,7 +2216,7 @@ export function fieldSheets(state, built, marks) {
       for (const [m, n] of pl) notes.push(n + ' × ' + m);
       const stack = g.as === 'bracing' && views.length > 1 && g.conn.layout !== 'mid', sum = (l) => l.reduce((a, b) => a + b, 0);   // a section seen from over it goes under the view
       const wide = (stack ? (l) => Math.max(...l) : sum)(views.map((v) => v.win[1] - v.win[0])), high = (stack ? sum : (l) => Math.max(...l))(views.map((v) => v.win[3] - v.win[2])), between = stack ? 30 : 0;
-      const full = isLarge(g), round = full ? [60, 44] : [0, 0], most = full ? 24 : large ? 11 : g.type === 'flangeweld' ? 10 : g.shopWelds.length ? 7 : 5, foot = 3.4 * Math.min(most, notes.length) + 5, n = sheetScale('views', (full ? [...SCALES, 15].sort((a, b) => a - b) : SCALES).find((q) => wide / q <= cw - 10 - round[0] - 18 * (stack ? 2 : views.length) && high / q <= ch - 26 - round[1] - foot - between) || SCALES[SCALES.length - 1]);
+      const full = isLarge(g), round = full ? [60, 44] : [0, 0], most = holes.length + (g.plates.some((p) => /\.shim\d$/.test(p.id)) ? 3 : 0) + g.fieldWelds.filter((w) => w.groove?.step).length + (full ? 24 : large ? 11 : g.type === 'flangeweld' ? 10 : g.shopWelds.length ? 7 : 5), foot = 3.4 * Math.min(most, notes.length) + 5, n = sheetScale('views', (full ? [...SCALES, 15].sort((a, b) => a - b) : SCALES).find((q) => wide / q <= cw - 10 - round[0] - 18 * (stack ? 2 : views.length) && high / q <= ch - 26 - round[1] - foot - between) || SCALES[SCALES.length - 1]);
       scales.add(n);
       const name = 'D' + (from + i + 1), where = g.places.map((p) => (p.b === undefined ? p.a : p.a + '–' + p.b) + (p.n > 1 ? ' ×' + p.n : ''));
       let list = '', shown = 0;

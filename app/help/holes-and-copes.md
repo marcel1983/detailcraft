@@ -71,6 +71,22 @@ The radius is drawn on the shop and assembly drawings, written in the cope's not
 
 A cope cut at an angle is drawn and cut on its slope everywhere: the shop and assembly drawings, the NC file's web outline, the 3D view, the clash check and the IFC file. Its note gives both depths ("cope 300 x 40 at the end, 150 at the corner"), and the angle counts in the part mark.
 
+## Oversize and slotted holes in connections
+
+End plates, splices, the gussets of one brace and of a node, flange plates, moment plates over a girder, the web tabs of moment joints and base plates have their holes as a setting, under {{ui:Plate, bolts and weld (mm)}}:
+
+1. Select the connection and choose {{ui:Bolt tightening}}: {{ui:Snug tight}}, {{ui:Pretensioned}} or {{ui:Slip critical}}.
+2. Choose {{ui:Holes}}: {{ui:Standard}}, {{ui:Oversize}}, {{ui:Short slots}} or {{ui:Long slots}}. The sizes are those of AISC 360-22 Table J3.3. Where a connection has bolts at the flanges and at the web, each has its own setting.
+3. Choose which piece has them in {{ui:Those holes are in}}. The other piece keeps standard holes.
+4. For slots, choose {{ui:Slots run}}: {{ui:Along}}, {{ui:Across}} or {{ui:At an angle}}.
+
+- Oversize holes, and slots that run the way the force goes, need slip critical bolts (J3.3): DetailCraft warns when you have not chosen them, and never changes your choice. At a web plate the way of the force comes from its loads, so there the strength check says it.
+- **Washers:** where the code asks for one over the hole, it is added. A long slot in an outside piece gets a loose plate washer for each bolt, with its own mark, and the bolts are made longer.
+- **Base plates:** {{ui:Slots for the rods, overall length (0: round)}} needs the plate washers turned on, wide enough to cover the slots.
+- The [strength check](topic:connection-checks-aisc) takes the holes into account in bearing, tearout, slip, the net section and block shear. What it does not work out reads not checked.
+- The kind of hole, the tightening and the washers are on the assembly drawing or the site detail and in the lists; each slot is on the plate's own drawing and in the NC, DXF, IFC, STEP and KISS files.
+- A model that uses these settings is saved in a newer file version, and is refused by {{ui:Save for 0.10}} with the reason.
+
 ## How holes and copes affect marks
 
 Two parts get the same part mark only if their holes and copes match within 1 mm, allowing for the part being turned over. Adding a hole to one beam of a group gives it a new mark. See [Mark rules](topic:mark-rules).

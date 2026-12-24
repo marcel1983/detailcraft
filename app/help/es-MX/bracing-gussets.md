@@ -2,7 +2,7 @@
 title: Placas de unión de contravientos
 summary: Una sola placa para los contravientos que llegan a una viga y una columna, a una viga (chevrón), a una columna o a una placa base, trazada desde un punto de trabajo, con las fuerzas en sus bordes.
 keywords: contravientos, contraventeo, placa de unión, gusset, chevrón, v invertida, placa base, punto de trabajo, PT, ángulo doble, 2L, ángulos espalda con espalda, te, canal, ángulos de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
-from: ea337299
+from: 49e70c3d
 ---
 
 Una placa de unión de contravientos es una sola placa para todos los contravientos que llegan a un nudo. DetailCraft traza la placa desde el punto de trabajo, recorta cada contraviento hasta librar los otros miembros, y une la placa a la viga, a la columna o a la placa base. La [placa de unión](topic:brace-gussets) anterior sujeta un contraviento a un miembro; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
@@ -79,6 +79,8 @@ Escriba la {{ui:Fuerza, kN (tensión +)}} de cada uno en {{ui:Cada contraviento}
 Donde el método no aplica, como dos contravientos en una esquina o una placa sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero. La [revisión de resistencia](topic:connection-checks-aisc) tiene sus propios casos de carga, que parten de estas fuerzas; cuando son distintas, los dos paneles lo dicen.
 
 Una placa hecha al pie de una columna antes de que tuviera su placa base queda solo sobre la columna, y un mensaje lo dice. Para soldarla también a la placa base, bórrela y use otra vez {{ui:Placa de unión de contravientos}}.
+
+Los agujeros pueden ser holgados o ranurados, y los pernos con apriete ajustado, pretensados o de deslizamiento crítico: vea [Agujeros holgados y ranurados en las conexiones](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 
 ## Planos
 

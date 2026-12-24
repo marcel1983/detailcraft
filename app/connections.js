@@ -574,16 +574,16 @@ export function buildEndPlate(conn, ctx) {
   const dv = dot(away, C.frame.v);
   const cosA = dot(beamAway, away);
   if (cosA < 0.5) return { problems: [t('conn.err.st-too-skewed')] };
-  if (!level && cosA < 0.9999) return { problems: [t('conn.err.ep-both-ways')] };
   const square = cosA > 0.9999;
+  if (!level && !square && (p.fJoint === 1 || p.fJoint === 2)) return { problems: [t('conn.err.ep-both-groove')] };
   const problems = [];
   const bp = B.profile, cp = C.profile;
   // a sloped beam is cut plumb on the plate: its depth there is its depth over the cosine, and its top is where its line meets the plate
-  const tilt = Math.hypot(1, rise), D = bp.d * tilt, tfV = bp.tf * tilt, beamTop = N[2] + B.voff * tilt + (faceOff + p.tp) * rise + D / 2;
+  const tilt = Math.hypot(1, rise), D = bp.d * tilt, tfV = bp.tf * tilt, across0 = square || level ? 0 : beamAway[0] * away[1] - beamAway[1] * away[0], lean = square || level ? 0 : rise * across0, tip = Math.abs(lean) * bp.bf / 2 / cosA, beamTop = N[2] + B.voff * tilt + (faceOff + p.tp) * rise / (level || square ? 1 : cosA) + D / 2;   // lean: sloped and at an angle in plan, the flanges run at a slant on the plate, `tip` up at one edge and down at the other
   const hD = p.haunchD > 0 && square && level ? p.haunchD : 0, extB = hD ? Math.max(p.extBottom, hD) : p.extBottom;   // a haunch: on a level, square joint
   if (p.haunchD > 0 && !hD) problems.push(t('conn.warn.haunch-level'));
-  const hp = D + p.extTop + extB;
-  const zBot = beamTop - D - extB, zTop = beamTop + p.extTop;
+  const hp = D + p.extTop + extB + 2 * tip;
+  const zBot = beamTop - D - extB - tip, zTop = beamTop + p.extTop + tip;
   const w = norm([away[1], -away[0], 0]);                 // across the joint, horizontal (= the plate's u)
   // a beam at an angle reaches the plate beside the column's line: the plate and its bolts are centered where it lands
   const M = square ? N : add(N, mul(w, (faceOff + p.tp) * dot(beamAway, w) / cosA)), lat = dot(sub(M, N), S.across) - S.mid;   // lat: from the middle of the column's face
@@ -634,8 +634,8 @@ export function buildEndPlate(conn, ctx) {
     else if (Math.abs(lat) + p.width / 2 > cp.bf / 2 + 1e-6) problems.push(t('conn.warn.plate-off-flange', { e: num(Math.abs(lat) + p.width / 2 - cp.bf / 2) }));
   }
   const hFoot = beamTop - D - hD, hTop = hD ? hFoot + p.haunchTf * Math.hypot(1, hD / (p.haunchL > 0 ? p.haunchL : 2 * hD)) : 0;   // the haunch's flange at the plate
-  for (let i = 0; i < rows; i++) {
-    const z = zc + high(i);
+  for (let i = 0; i < rows; i++) for (const sd of lean ? [1, -1] : [0]) {
+    const z = zc + high(i) - sd * lean * p.gauge / 2;   // from the flanges' lines as they are at this bolt
     const inBeam = z > beamTop - D && z < beamTop, clear = d0 / 2 + p.weld;
     if (!inBeam && Math.max(z - beamTop, beamTop - D - z) < clear) problems.push(t('conn.warn.row-near-flange', { row: i + 1 }));
     if (hD && z + clear > hFoot && z - clear < hTop) problems.push(t('conn.warn.row-near-haunch', { row: i + 1 }));
@@ -647,7 +647,7 @@ export function buildEndPlate(conn, ctx) {
     : [{ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, plate.key], length: bp.perimeter, ...whereAt('conn.weld.beam-end'), allRound: true }];
   if (p.cstSides) {
     if (onWeb) problems.push(t('conn.warn.cst-web'));
-    else { const cs = columnStiffeners(conn, p, { ...B, profile: { ...bp, d: D } }, C, beamTop, problems); plates.push(...cs.plates); welds.push(...cs.welds); }
+    else { if (tip > tfV / 2) problems.push(t('conn.warn.cst-lean', { e: num(2 * tip) })); const cs = columnStiffeners(conn, p, { ...B, profile: { ...bp, d: D } }, C, beamTop, problems); plates.push(...cs.plates); welds.push(...cs.welds); }
   }
   if (hD) { const h = haunch(conn, p, bp, hD, plate.key, (s, u, v) => [N[0] + away[0] * s + w[0] * u, N[1] + away[1] * s + w[1] * u, beamTop - D / 2 + v], faceOff + p.tp, w, problems); plates.push(...h.plates); welds.push(...h.welds); }
   if (!square) {
