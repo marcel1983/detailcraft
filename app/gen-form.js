@@ -11,6 +11,7 @@ import { SHAPES, WEBS } from './gen-truss.js';
 import { ROOFS, PURLIN_RUNS, GIRT_WALLS } from './gen-portal.js';
 import { TREADS, LANDINGS, EXITS } from './gen-spiral.js';
 import { SPIRAL_RULES } from './gen-spiral-rules.js';
+import { SHELL_SHAPES, SHELL_SIDES, SHELL_ONE, roundShape as round } from './gen-shell.js';
 
 const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}];
 const rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
@@ -42,6 +43,16 @@ export const FORMS = Object.freeze({
     { group: 'landing', fields: [c('landing', LANDINGS), n('la', 30, 180, (r) => r.landing === 'sector'), c('exit', EXITS, (r) => r.landing !== 'none'), n('guard', 0, 1500, (r) => r.landing !== 'none')] },
     { group: 'rail', open: true, fields: [s('bal', { blank: true }), n('per', 1, 6, (r) => !!r.bal), n('inset', 15, 200, (r) => !!r.bal), s('rail', { blank: true }), n('hr', 500, 1300, (r) => !!r.rail)] },
     { group: 'stringer', fields: [b('stringer'), ...[n('st', 4, 40), n('sd', 80, 900), n('su', 0, 300)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.stringer }])] },
+  ],
+  shell: [
+    { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360)] },
+    { group: 'form', open: true, fields: [c('shape', SHELL_SHAPES), c('side', SHELL_SIDES, (r) => round(r) || r.shape === 'helix'), n('d0', 20, 30000, (r) => round(r) && r.shape !== 'rect'), n('a', 20, 30000, (r) => r.shape === 'rect'), n('b', 20, 30000, (r) => r.shape === 'rect'), n('rc', 1, 5000, (r) => r.shape === 'rect'), n('d1', 20, 30000, (r) => round(r) && r.shape !== 'cylinder'),
+      n('R', 20, 15000, (r) => r.shape === 'helix' || r.shape === 'ramp'), n('w', 5, 6000, (r) => !round(r)), n('w1', 5, 6000, (r) => r.shape === 'warp'), n('h', 5, 60000), n('turn', -1440, 1440, (r) => !round(r)), n('ex', -15000, 15000, (r) => ['ecc', 'rect', 'warp'].includes(r.shape)), n('ey', -15000, 15000, (r) => ['ecc', 'rect', 'warp'].includes(r.shape)), c('lie', ['x', 'z'], (r) => r.shape === 'twist')] },
+    { group: 'plate', open: true, fields: [n('t', 1, 200), m('material'), n('k', 0.3, 0.5, round), n('lim', 0.05, 5, (r) => !round(r))] },
+    { group: 'divide', open: true, fields: [...[n('sl', 500, 30000), n('sw', 300, 6000)].map(([k, t, o]) => [k, t, { ...o, when: (r) => round(r) || r.shape === 'helix' || r.shape === 'ramp' }]), n('courses', 0, 40, round), n('plates', 0, 24, (r) => !['twist', 'warp'].includes(r.shape)), n('seam', -360, 360, round), b('stag', round), c('one', SHELL_ONE, (r) => !['twist', 'warp'].includes(r.shape))] },
+    { group: 'seams', fields: [c('joint', ['cjp', 'none'], (r) => !['twist', 'warp'].includes(r.shape)), n('gap', 0, 4, round), ...[n('bev', 0, 60), n('face', 0, 200), c('bside', ['out', 'in'])].map(([k, t, o]) => [k, t, { ...o, when: (r) => round(r) && r.joint === 'cjp' }])] },
+    { group: 'endcuts', fields: [n('c0', -75, 75), n('c0d', -360, 360, (r) => r.c0 !== 0), n('c1', -75, 75), n('c1d', -360, 360, (r) => r.c1 !== 0)].map(([k, t, o]) => [k, t, { ...o, when: (r) => round(r) && (!o.when || o.when(r)) }]) },
+    { group: 'nozzles', fields: [x('noz', round), n('nw', 2, 30, (r) => round(r) && !!r.noz), ['nmat', 'm', { when: (r) => round(r) && !!r.noz }]] },
   ],
 });
 /** Every key of the language file these forms use (tests ask for them all). */

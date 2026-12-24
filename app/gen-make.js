@@ -141,7 +141,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
         for (const at of placesOf(p, q, w, memberOf, found)) {
           const key = w.key + (n ? '.' + (n + 1) : ''); n++;
           if (stays('w', key)) continue;
-          try { made.w[key] = tx.addWeld({ on: [p.id, q.id], at, type: w.type || 'fillet', ...((w.type || 'fillet') === 'fillet' ? { size: w.size || 5 } : {}), ...(w.field ? { field: true } : {}) }); } catch (e) { out.notes.push(e.message); }
+          try { made.w[key] = tx.addWeld({ on: [p.id, q.id], at, type: w.type || 'fillet', ...((w.type || 'fillet') === 'fillet' ? { size: w.size || 5 } : {}), ...(w.groove ? { groove: w.groove } : {}), ...(w.sides ? { sides: w.sides } : {}), ...(w.field ? { field: true } : {}) }); } catch (e) { out.notes.push(e.message); }
         }
       }
       if (!n && !w.maybe && !stays('w', w.key)) missed++;
@@ -193,8 +193,8 @@ function placesOf(p, q, w, memberOf, found = new Map()) {
   if (w.like && found.has(w.like)) return back(found.get(w.like));   // the same joint, turned: the same seams
   const f = p.frame, local = (g) => [[dot(sub(g.o, f.o), f.x), dot(sub(g.o, f.o), f.u), dot(sub(g.o, f.o), f.v)], ...['x', 'u', 'v'].map((k) => ['x', 'u', 'v'].map((l) => dot(g[k], f[l])))].flat().map((v) => Math.round(v * 1000) / 1000 + 0);
   const look = (x) => { const { id, member, name, frame: g, mark, phase, start, end, weight, attachTo, rotation, type, role, ifc, material, conn, shellFrame, ...rest } = x, m = memberOf(member || id); return [rest, m && [m.outline || 0, m.position, m.curve || 0, m.bends || 0]]; }, near = (k, v) => (k === 'id' ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v);
-  const key = JSON.stringify([look(p), look(q), local(q.frame), w.whole ? 1 : 0, w.most || 0, w.tol || 0], near), had = PAIRS.get(key);
-  const list = had || (() => { const got = seams(p, q, { memberOf, tol: w.tol || 2 }), whole = w.whole ? got.find((s) => s.whole) : null; return (whole ? [whole] : apart(got, w.most || (w.whole ? 6 : 2))).map((s) => ({ ...s.at, part: names.indexOf(s.at.part) })); })();
+  const key = JSON.stringify([look(p), look(q), local(q.frame), w.whole ? 1 : 0, w.most || 0, w.tol || 0, ...(w.edge ? [w.edge] : [])], near), had = PAIRS.get(key);
+  const list = had || (() => { const got = seams(p, q, { memberOf, tol: w.tol || 2, ...(w.edge ? { only: p } : {}) }).filter((s) => !w.edge || s.tag === w.edge), whole = w.whole ? got.find((s) => s.whole) : null; return (whole ? [whole] : apart(got, w.most || (w.whole ? 6 : 2))).map((s) => ({ ...s.at, part: names.indexOf(s.at.part) })); })();
   if (!had) { if (PAIRS.size > 2000) PAIRS.clear(); PAIRS.set(key, list); }
   if (list.length && !found.has(w.key)) found.set(w.key, list);
   return back(list);

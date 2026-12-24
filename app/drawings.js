@@ -557,6 +557,7 @@ function drawHidden(S, pts, style, closed, occluders, hidden) {
 
 /** Corners of a part's section box swept from t0 to t1 along it (world). */
 function boxCorners(part, t0 = 0, t1 = part.length) {
+  if (part.shell) return worldMesh(part).P;   // shell.js
   if (part.outline && t0 < 1e-3 && t1 > part.length - 1e-3) return worldCorners(part);   // FX.852: the plate's own corners
   const w = part.profile.width / 2, d = part.profile.depth / 2, out = [];
   // a plane-cut end (mitre) puts each corner on its cut face
@@ -657,6 +658,7 @@ function gaContent(state, built, marks, view) {
   const P = (p) => [dot(p, view.R), dot(p, view.U)];
   const depthOf = (pts) => { const d = pts.map((p) => dot(p, view.N)); return [Math.min(...d), Math.max(...d)]; };   // toward the viewer
   for (const part of built.parts) {
+    if (part.shell) { prims.push(...shellPrims(built, part, view, P, marks.asmOf.get(part.id) === part.id ? marks.byRule?.posOf(part.id) || marks.asmMark.get(part.id) || '' : '', STYLE)); continue; }   // shell.js
     if (view.other?.(part.start, part.end)) continue;
     const x = part.frame.x, par = Math.abs(dot(x, view.N));
     const isMain = marks.asmOf.get(part.id) === part.id;
@@ -2499,6 +2501,7 @@ export function partPrints(built, marks, connections = []) {
     if (p.curve) body.push({ curve: [p.curve.axis, r(p.curve.R), r(p.curve.dev), Math.sign(p.curve.rise)] });
     if (p.endCuts) body.push({ ends: [end(p.endCuts.start), end(p.endCuts.end)] });
     if (p.outline) body.push({ outline: [p.outline.pts, ...(p.outline.inner || [])].map((l) => l.map((q) => [r(q[0]), r(q[1]), Math.round((q[2] || 0) * 1e4)])) });
+    if (p.shell) body.push({ shell: [p.shell.rec, r(p.shell.H)] });
     if (p.bends) body.push({ bends: p.bends.bends.map((b) => [r(b.at), r(b.angle), r(b.r)]) });
     if (p.camber) body.push({ camber: [p.camber.c, p.camber.axis, p.camber.s] });
     if (p.finish) body.push({ finish: p.finish });

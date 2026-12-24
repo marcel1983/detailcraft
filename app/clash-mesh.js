@@ -46,7 +46,7 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
   const S = new Map(solids(state, built, phases).map((s) => [s.id, s]));
   for (const p of built.parts) {
     const s = S.get(p.id); if (!s) continue; const group = p.stair || p.plant ? 'stairs' : p.member && p.profile.kind !== 'PL' ? 'members' : 'plates', mark = marks?.partMark.get(p.id) || '', asm = marks?.asmMark?.get(marks.asmOf?.get(p.id)) || mark;
-    put({ key: 'part' + p.id, group, name: p.profileName || '', mark, sort: asm, ref: s.ref, part: p.id, conn: p.conn || null, stair: p.stair || p.plant || null, member: p.member || null, lug: s.lug }, () => trianglesOf(partSolid(p).faces), p.curve || p.bends ? null : obb(s.box));
+    put({ key: 'part' + p.id, group, name: p.profileName || '', mark, sort: asm, ref: s.ref, part: p.id, conn: p.conn || null, stair: p.stair || p.plant || null, member: p.member || null, lug: s.lug }, () => trianglesOf(partSolid(p).faces), p.curve || p.bends || p.shell ? null : obb(s.box));
   }
   const no = new Map();
   for (const b of built.bolts) {

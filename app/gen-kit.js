@@ -21,6 +21,7 @@
 import { add, sub, mul, dot, cross, norm, len, frame, toWorld, faceCut } from './geom.js';
 import { plateFromWorld, rotationFor } from './plate.js';
 import { plateName } from './profiles.js';
+import { shellOf } from './shell.js';
 
 export const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 export const mm = (v) => String(Math.round(v * 10) / 10);
@@ -136,6 +137,7 @@ export class Kit {
     let kg = 0;
     for (const m of this.members) {
       const p = this.profileOf(m.profile); if (!p) continue;
+      if (m.shell) { kg += shellOf(m.shell, len(sub(m.end, m.start)), p.t).area * p.t * 7.85e-6; continue; }
       const pts = m.outline?.pts; kg += pts ? Math.abs(pts.reduce((s, q, i) => { const r = pts[(i + 1) % pts.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2 * p.t * 7.85e-6 : p.mass * len(sub(m.end, m.start)) / 1000;
     }
     return { members: this.members, conns: this.conns, welds: this.welds, bolts: this.bolts, unders: this.unders, problems: this.problems, ...(this.notes.length ? { notes: this.notes } : {}), stats: { ...stats, kg: Math.round(kg), members: this.members.length } };

@@ -3,7 +3,7 @@
  * step-part.js — a built part (build.js) or a bolt as a solid with true surfaces, in the part's own axes: x along it, y across (u), z up its section (v),
  * the origin at its start in the middle of the section. No DOM. Millimeters.
  *
- *   partSolid(part) → { S, facets, notes: ['rolled' | 'edge' | 'bevel' | 'camber'] }      sectionLoops(profile) → loops [u, v, bulge], arcs as arcs
+ *   partSolid(part) → { S, facets, notes: ['rolled' | 'edge' | 'bevel' | 'camber' | 'formed'] }      sectionLoops(profile) → loops [u, v, bulge], arcs as arcs
  *   boltSolid(b, detail) → { S, facets }   along z: the head's underside at 0, the grip below it
  *   closed(made) → { brep, flat }    the true faces (step-brep.js); flat: only flat ones could be made. Throws when it is not a solid
  *   partBrep(part) → the two in one, with the notes
@@ -21,6 +21,7 @@ import { coneDepth, partPreps } from './prep.js';
 import { bendPoint, turnAt as rollTurn, onCut } from './curve.js';
 import { formed, turnAt as foldTurn } from './bend.js';
 import { add3 as add, scale3 as mul, cross3 as cross } from './geom-vec.js';
+import { shellFacets } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 const circle = (x, y, r) => [[x + r, y, 1], [x - r, y, 1]];
 
@@ -59,6 +60,7 @@ const at = (A, x, u, v) => add(A.o, add(mul(A.ex, x - A.x), add(mul(A.eu, u), mu
 export function partSolid(part, nudge = 0, fine = 1) {
   const S = new Surfaces(fine), p = part.profile, L = part.length, R = Math.hypot(p.width, p.depth), notes = [], place = axes(part), far = 50 + 4 * R;
   let body;
+  if (part.shell) { const made = shellFacets(S, part); return { S, facets: made.facets, notes: made.notes }; }
   if (part.outline) body = prism(S, [part.outline.pts, ...(part.outline.inner || [])], F0, -p.t / 2, p.t / 2);
   else if (part.bends) body = prism(S, [foldLoop(part.bends, p.t, L)], { O: [0, 0, 0], X, Y: V, Z: [0, -1, 0] }, -p.b / 2, p.b / 2);
   else {
@@ -246,5 +248,5 @@ export const placeOf = (part) => ({ O: add(part.frame.o, mul(part.frame.v, part.
 const r4 = (v) => Math.round(v * 1e4) / 1e4 + 0;
 export function sameKey(part) {
   const p = part.profile, num = (o) => (Array.isArray(o) ? o.map(num) : typeof o === 'number' ? r4(o) : o && typeof o === 'object' ? Object.keys(o).filter((k) => k !== 'id' && k !== 'conn' && k !== 'ref' && k !== 'cut').sort().map((k) => [k, num(o[k])]) : o ?? null);
-  return JSON.stringify(num([p.name, p.kind, p.width, p.depth, p.t, p.area, part.length, (part.holes || []).map(({ face, x, y, d, slot, cone, wall }) => [face, x, y, d, slot, cone, wall]), part.cuts || [], part.endCuts, part.outline, part.bends?.list, part.curve, part.preps, part.camber?.c]));
+  return JSON.stringify(num([p.name, p.kind, p.width, p.depth, p.t, p.area, part.length, (part.holes || []).map(({ face, x, y, d, slot, cone, wall }) => [face, x, y, d, slot, cone, wall]), part.cuts || [], part.endCuts, part.outline, part.bends?.list, part.curve, ...(part.shell ? [[part.shell.rec, part.shell.H]] : []), part.preps, part.camber?.c]));
 }
