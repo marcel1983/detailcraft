@@ -108,7 +108,7 @@ export function mountRailDlg(kit) {
         const keys = (ST.built?.parts || []).filter((p) => p.stair === id).map((p) => p.id.slice(id.length + 1)), l = lossesOf(S(), id, keys, last.G.parts.map((p) => p.key));
         if (l.n) { asking.replaceChildren(el('div', { className: 'dc-block dc-gen-ask', role: 'alertdialog', 'aria-label': tr('stair.sc.loss.title') }, el('p', { className: 'dc-sub' }, tr('stair.sc.loss.title')), el('ul', { className: 'dc-msgs' }, ...['welds', 'marks', 'dims', 'notes'].filter((k) => l[k]).map((k) => line('is-warn', tr('stair.sc.loss.' + k, { n: l[k] })))), el('p', { className: 'dc-note' }, tr('stair.sc.loss.note')), el('div', { className: 'dc-actions' }, btn('stair.sc.loss.go', { scGo: '' }, () => { sure = true; commit(); }, 'btn-plot'), btn('gen.ask.cancel', { scCancel: '' }, () => asking.replaceChildren())))); asking.querySelector('button')?.focus(); return; }
       }
-      const r = structuredClone(last.rec), done = edit(tr(had ? 'stair.rl.own.apply' : 'stair.rl.own.make'), (tx) => { if (!had) return tx.addStair({ ...r, phase: ST.curPhase }); tx.updateStair(id, { ...r, on: r.on || null }); return id; }); if (done === null) return;
+      const r = structuredClone(last.rec), done = edit(tr(had ? 'stair.rl.own.apply' : 'stair.rl.own.make'), (tx) => { if (!had) return tx.addStair({ ...r, boltStd: true, phase: ST.curPhase }); tx.updateStair(id, { ...r, on: r.on || null }); return id; }); if (done === null) return;
       const G = last.G; dlg.close(); if (!had) { setTool('select'); setSelection([{ kind: 'stair', id: done }]); }
       print(tr(had ? 'stair.rl.own.done.edit' : 'stair.rl.own.done', { id: idOf({ ...r, id: done }), n: G.stats.posts, m: lenText(Math.round(G.stats.run)) }));
     }

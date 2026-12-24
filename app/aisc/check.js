@@ -17,14 +17,20 @@ import { context, boltFit, idle } from './joints.js';
 import { checkOf } from './kinds.js';
 import './kinds-more.js';
 import './kinds-welded.js';
+import './kinds-embed.js';
+import './kinds-ep.js';
+import './kinds-miter.js';
+import './kinds-tube.js';
 import { seismicCheck } from './seismic.js';
 import { summary } from './strength.js';
+import { tightened, holeRules } from './holes.js';
+import { cutsNear } from './cut-near.js';
 import { membersOf, kindAsk } from '../conn-kinds.js';
 import { frameNow, textHash } from './stale.js';
 
 export function checkJoint(state, conn, built, force, { method = null, D = null } = {}) {
   force ||= {};
-  const how = method || conn.design?.method || 'LRFD', d = D || describe(state, conn, built), C = context(d, { method: how, force }), fn = checkOf(conn.type, conn);
+  const how = method || conn.design?.method || 'LRFD', d = D || describe(state, conn, built), C = context(d, { method: how, force }), fn = checkOf(conn.type, conn); tightened(C);
   for (const text of d.bad) C.R.open('joint', 'joint', '', 'problem', { text });
   if (d.asides.length) C.say('aside', { text: d.asides.join(' ') });
   // a gusset welded to the same beam and column, or to the same base plate: part of its braces' force goes through this joint, and nobody has typed it here
@@ -35,16 +41,17 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
   if (!fn) C.R.open('joint', 'joint', '', 'kind');
   else if (!d.parts.size || ![...d.parts.values()].some((p) => p.own) && !d.welds.some((w) => !w.hand)) C.R.open('joint', 'joint', '', 'not-built');
   else {
-    fn(C, d); boltFit(C, d);
+    fn(C, d); boltFit(C, d); holeRules(C, d);
     // welds put in by hand on the connection's plates are not in the recipes
     if (d.welds.some((w) => w.hand)) C.R.open('weld', 'weld-hand', 'J2-4', 'hand-weld');
+    for (const q of cutsNear(d)) C.R.open('joint', 'joint', '', 'cut-near', { text: q.name });
     if ([...d.parts.values()].some((p) => p.formed)) C.R.open('joint', 'joint', '', 'formed');
     for (const k of ['Mz', 'T']) if (Math.abs(force?.[k] || 0) > 1e-3) C.R.open('force' + k, 'joint', '', 'force-' + k.toLowerCase());   // no kind takes them
     if (!idle(force) && !C.R.rows.some((r) => r.status === 'not-checked' || (r.Rn !== null && r.required > 0))) C.R.open('joint', 'joint', '', 'not-coded');   // sizes alone answer no force
   }
   // the same limit state at the same place from two groups (the two sides of a splice): the worse one
   const rows = [], at = new Map(); for (const r of C.R.rows) { const k = r.status === 'not-checked' ? null : r.id + '|' + r.place; if (k && at.has(k)) { const i = at.get(k); if (r.ratio > rows[i].ratio) rows[i] = r; } else { if (k) at.set(k, rows.length); rows.push(r); } }
-  return { rows, summary: summary(rows), assume: [...C.assume], method: how, force, kind: conn.type };
+  return { rows, summary: summary(rows), assume: [...C.assume], method: how, force, kind: conn.type, ...(C.anchor ? { anchor: C.anchor } : {}) };
 }
 
 export function checkCases(state, conn, built, cases, { method = null, version = null, seen = null } = {}) {
@@ -60,7 +67,8 @@ export function checkCases(state, conn, built, cases, { method = null, version =
     for (const row of r.rows) { const k = row.id + '|' + row.place + '|' + (row.status === 'not-checked' ? row.why + (row.vars.text || '') : ''), had = at.get(k), one = { ...row, case: i, caseName: r.name }; if (had === undefined) { at.set(k, rows.length); rows.push(one); } else if (row.ratio > rows[had].ratio) rows[had] = one; }
   }
   if (seis) { for (const [k, v] of seis.assume) if (!assume.has(k)) assume.set(k, v); rows.push(...seis.rows.filter((q) => q.status !== 'not-checked' || !at.has(q.id + '|' + q.place + '|' + q.why + (q.vars.text || '')))); }
-  const s = summary(rows); return { ...(seis ? { seis: true } : {}), method: how, cases: all, worst: s.governing ? s.governing.case : null, rows, summary: s, assume: [...assume] };
+  const s = summary(rows), an = all.reduce((w, r) => (r.anchor && (!w || (r.anchor.top || 0) > (w.top || 0)) ? { ...r.anchor, caseName: r.name } : w), null);   // the sketch of the case the concrete likes least
+  return { ...(an ? { anchor: an } : {}), ...(seis ? { seis: true } : {}), method: how, cases: all, worst: s.governing ? s.governing.case : null, rows, summary: s, assume: [...assume] };
 }
 
 /** Of the connection, its members and their sections, the holes and cuts they have; and of the whole frame, when the forces are from one. */

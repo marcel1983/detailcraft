@@ -182,5 +182,11 @@ const onPlate = (o = {}, params = {}) => {
   const angle = joint('L4x4x3/8', { tube: 1 }), plain = joint('L4x4x3/8', {}); ok(JSON.stringify(angle.b.parts) === JSON.stringify(plain.b.parts), 'an angle does not read them');
   ok(!Cn.gussetHides(c.params, 'tube', 'RHS', false) && Cn.gussetHides(c.params, 'tubeT', 'RHS', false) && Cn.gussetHides(c.params, 'tube', 'L', false) && !Cn.gussetHides({ tube: 1 }, 'tubeT', 'CHS', false) && Cn.gussetHides({ tube: 1 }, 'tp', 'CHS', true) && !Cn.gussetHides(c.params, 'bolts', 'L', false), 'the panel shows what the brace can use');
 }
+// the joint is the same wherever it stands: at an angle's leg the bolts start at the far face of the leg, on this side of the origin and on the other
+for (const [profile, params] of [['L4x4x3/8', {}], ['HSS6x6x1/4', { tube: 1, tubeWeld: 6 }]]) {
+  const heads = (off) => { const m = new Md.Model(Md.starterState('Example')); let j; m.change('make', (tx) => { const c = tx.addMember({ type: 'column', profile: 'W12x65', start: [0, off, 0], end: [0, off, 5000] }), r = tx.addMember({ type: 'brace', profile, start: [0, off, 500], end: [4000, off, 3500] }); j = tx.addConnection({ type: 'gusset', brace: r, end: 'start', support: c, params }); });
+    const b = build(m.state); ok(b.bolts.length > 0 && through(b, j), `${profile} at ${off}: every bolt through both plies`); return JSON.stringify(b.bolts.map((q) => [q.head[0], q.head[1] - off, q.head[2], ...q.axis].map((v) => Math.round(v * 100) / 100 + 0))); };
+  const at0 = heads(0); for (const off of [-20000, 20000, 7]) ok(heads(off) === at0, `${profile}: the same bolts ${off} from the origin`);
+}
 console.log(`${pass} ok, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -17,6 +17,7 @@ import { cleanDesign } from './conn-design.js';
 import { checkCases } from './aisc/check.js';
 import { seismicFields } from './aisc-seismic-ui.js';
 import { sizeButtons } from './conn-size-ui.js';
+import { ancFields, ancStart, ancPicture, ancButtons } from './aisc-anchor-ui.js';
 import { solvedCases, worstCases } from './aisc/solved.js';
 import * as R from './aisc/report.js';
 
@@ -47,14 +48,15 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
   const typed = (key, kind, v, put) => field(t(key, { u: R.typedName(kind, set) }), numIn(Math.round(R.toShown(v || 0, kind, set) * 1000) / 1000, (x) => save(put(x > 0 ? R.fromShown(x, kind, set) : null)), { min: 0 }));
   box.append(el('p', { className: 'dc-sub' }, t('aisc.title')), el('p', { className: 'dc-note', 'data-aisc-aid': '' }, t('aisc.aid') + ' ' + t('aisc.scope')));
 
-  const grid = el('div', { className: 'dc-props' }), base = conn.type === 'baseplate';
+  const grid = el('div', { className: 'dc-props' }), base = conn.type === 'baseplate', cast = conn.type === 'embed';
   grid.append(...pick('aisc.f.method', ['LRFD', 'ASD'].map((k) => [k, t('aisc.f.method.' + k)]), d.method, 'LRFD', (method) => ({ method })), ...pick('aisc.f.thread', ['N', 'X'].map((k) => [k, t('aisc.f.thread.' + k)]), d.thread, 'N', (thread) => ({ thread })));
   if (!base) grid.append(...field(t('aisc.f.slip'), selectIn(['no', 'A', 'B'].map((k) => [k, t('aisc.f.slip.' + k)]), d.slip?.class || 'no', (v) => save({ slip: v === 'no' ? null : { class: v, ns: d.slip?.ns || 1 } }))),
     ...pick('aisc.f.deform', ['1', '0'].map((k) => [k, t('aisc.f.deform.' + k)]), d.deform === undefined ? undefined : d.deform ? '1' : '0', '1', (v) => ({ deform: v === '1' })), ...pick('aisc.f.bolt', ['ic', 'elastic'].map((k) => [k, t('aisc.f.m.' + k)]), d.boltMethod, 'ic', (boltMethod) => ({ boltMethod })));
   grid.append(...pick('aisc.f.weld', ['elastic', 'ic'].map((k) => [k, t('aisc.f.m.' + k)]), d.weldMethod, 'elastic', (weldMethod) => ({ weldMethod })), ...typed('aisc.f.fexx', 'stress', d.fexx || 482.63, (fexx) => ({ fexx })));
   if (base) grid.append(...typed('aisc.f.fc', 'stress', d.fc, (fc) => ({ fc })), ...typed('aisc.f.a2', 'area', d.a2, (a2) => ({ a2 })));
-  if (conn.type === 'moment' || seismicOf(conn)) grid.append(...field(t('aisc.f.pr', { u: R.typedName('force', set) }), numIn(d.pr === undefined ? NaN : Math.round(R.toShown(d.pr, 'force', set) * 1000) / 1000, (x) => save({ pr: Number.isFinite(x) ? R.fromShown(x, 'force', set) : undefined }), { min: 0, empty: true })));
+  if (conn.type === 'moment' || conn.type === 'endplate' || seismicOf(conn)) grid.append(...field(t('aisc.f.pr', { u: R.typedName('force', set) }), numIn(d.pr === undefined ? NaN : Math.round(R.toShown(d.pr, 'force', set) * 1000) / 1000, (x) => save({ pr: Number.isFinite(x) ? R.fromShown(x, 'force', set) : undefined }), { min: 0, empty: true })));
   box.append(grid); { const seis = seismicFields({ conn, d, built: ST.built, state, set, field, numIn, selectIn, save, t }); if (seis) box.append(seis); }
+  if (base || cast) box.append(d.anc ? ancFields({ base, typedOnly: cast, anc: d.anc, put: (anc) => save({ anc }), field, numIn, textIn, selectIn, set, t }) : ancStart({ onclick: () => save({ anc: base && conn.extra?.footing ? {} : { from: 'typed' } }), t }));
 
   // the load cases
   const braces = conn.braces || [], pull = (c, id) => c?.braces?.[id] ?? (braces.length === 1 ? c?.N : undefined) ?? conn.extra?.braces?.[id]?.P ?? 0;   // a gusset: a force for each brace
@@ -90,6 +92,7 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
   box.append(el('p', { className: 'dc-note dc-joint-verdict ' + (s.status === 'ok' ? 'is-pass' : s.status === 'fail' ? 'is-hard is-fail' : 'is-open'), 'data-aisc-state': s.status, 'data-aisc-open': s.open },
     [t('aisc.st.' + s.status) + '.', g ? t('aisc.sum.worst', { r: R.ratioText(s.worst), ls: R.lsText(g, t), place: R.placeText(g, t) }) : t('aisc.sum.none'), g && many && g.caseName ? t('aisc.sum.case', { name: g.caseName }) : '', s.open ? t('aisc.all.open', { n: s.open }) + '.' : ''].filter(Boolean).join(' ')));
   if (s.done) box.append(el('div', { className: 'dc-joint-scroll', 'data-joint-scroll': '' }, rowsTable(res, set, many, t)));
+  { const pic = res.anchor && ancPicture(res.anchor, { t, set }); if (pic) box.append(pic); }
   if (open.length) box.append(el('p', { className: 'dc-sub' }, t('aisc.open.title')), el('ul', { className: 'dc-msgs', 'data-aisc-opens': '' }, ...open.map((r) => el('li', { 'data-aisc-why': r.why }, R.lsText(r, t) + ', ' + R.placeText(r, t) + ': ' + R.whyText(r, t, set) + (many && r.why === 'no-force' ? ' (' + r.caseName + ')' : '')))));
   if (res.cases.length && !cases.length) box.append(el('p', { className: 'dc-note', 'data-aisc-own': '' }, t('aisc.case.own')));
   if (res.assume.length && asked) box.append(el('details', { className: 'dc-aisc-assume' }, el('summary', {}, t('aisc.assume.title') + ' (' + res.assume.length + ')'), el('ul', { className: 'dc-msgs' }, ...res.assume.map((a) => el('li', {}, R.assumeText(a, t, set))))));
@@ -97,7 +100,7 @@ export function aiscBlock(ctx, conn, { publish = null, useEn = null } = {}) {
   const opts = () => ({ state, conn, built: ST.built, marks: ST.marks, res, t: say, set, date: localDay(), name: ctx.fileName?.() || '' }), name = () => [ctx.fileName?.(), conn.id, t('aisc.file')].filter(Boolean).join('-');
   const pdf = async () => { const q = R.strengthPdf(opts()); if ((await ctx.download(name() + '.pdf', q.bytes, 'application/pdf')) === false) return; print(q.missing ? t('aisc.missing', { n: q.missing }) : t('aisc.done.pdf')); };
   const csv = async () => { if ((await ctx.download(name() + '.csv', '﻿' + R.strengthCsv(opts()), 'text/csv')) !== false) print(t('aisc.done.csv')); };
-  const acts = el('div', { className: 'dc-actions' }), sizes = sizeButtons({ conn, res, state, edit, print, t, set }); if (sizes.length) box.append(el('div', { className: 'dc-actions' }, ...sizes));
+  const acts = el('div', { className: 'dc-actions' }), sizes = [...sizeButtons({ conn, res, state, edit, print, t, set }), ...ancButtons({ conn, res, state, edit, print, t })]; if (sizes.length) box.append(el('div', { className: 'dc-actions' }, ...sizes));
   if (asked) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-pdf': '', onclick: pdf }, t('aisc.pdf')), el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-aisc-csv': '', onclick: csv }, t('aisc.csv')));
   if (useEn) acts.append(el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'data-joint-use-en': '', title: t('aisc.use-en.title'), onclick: useEn }, t('aisc.use-en')));
   if (acts.childNodes.length) box.append(acts);

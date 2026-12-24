@@ -41,6 +41,7 @@ export function cleanGen(raw) {
   if (det.length) out.detached = det;
   const loose = rows(raw.loose, (v) => typeof v === 'string' && /^m\d{1,16}$/.test(v)); if (Object.keys(loose).length) out.loose = loose;
   const own = [...new Set((Array.isArray(raw.sections) ? raw.sections : []).slice(0, 20).filter((k) => typeof k === 'string' && /^ROD \d{1,3}(\.\d)?$/.test(k)))]; if (own.length) out.sections = own;
+  if (raw.boltStd === true) out.boltStd = true;   // its bolts have the lengths of their standard (bolt-rule.js); one made before says nothing
   return out;
 }
 /** 'z3:t1.D4' → ['z3', 't1.D4']; a rack's tag too. */

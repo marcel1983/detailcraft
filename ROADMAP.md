@@ -13,7 +13,8 @@ Actualizado: 24 de diciembre de 2026.
 | 5 | Trabajos grandes y especializados | Integrado |
 | 6, parte 1 | Perfiles curvos | Integrado |
 | 6, parte 2 | Asistente de escaleras | Integrado |
-| 6, lo demás | Faltantes de la ayuda del programa: conexiones, refuerzo, análisis y otros | Pendiente |
+| 6, parte 3 | Conexiones y modelado que faltaban | Integrado |
+| 6, lo demás | Faltantes de la ayuda del programa: refuerzo, análisis, archivos y otros | Pendiente |
 | Después | Asistente para tanques metálicos | Pendiente |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
@@ -81,6 +82,15 @@ Actualizado: 24 de diciembre de 2026.
 - Uniones del arranque, la llegada, los descansos y los postes, con sus anclas, y planos de taller, de anclas y de montaje.
 - Revisión estructural según AISC 360-22 y la Guía de Diseño 34, con reporte. Falta que la valide un ingeniero.
 
+**Grupo 6, parte 3. Conexiones y modelado**
+- Agujeros holgados y ranurados según AISC 360-22 en placas de extremo, empalmes, cartelas, placas de momento y placas base, con el apriete de los pernos, sus rondanas y su revisión ([ayuda](app/help/holes-and-copes.md)).
+- Placas de extremo en vigas inclinadas y esviadas a la vez, y con pernos que atraviesan un tubo cuadrado o rectangular ([ayuda](app/help/end-plates.md)); empalmes de dos tamaños, y de almas, tubos y canales con penetración completa ([ayuda](app/help/splices.md)).
+- Revisión de placas de extremo con momento según la Guía de Diseño 39, con propuesta de tamaños; ingletes con placas o soldados; patines soldados a columnas de tubo; cartabones en vigas inclinadas y esviadas; cartelas con dos arriostres en una esquina ([ayuda](app/help/connection-checks-aisc.md)).
+- Revisión de anclas en concreto según ACI 318-19 y 318-25, capítulo 17, en placas base, escaleras y barandales, y placas embebidas con pernos de cabeza para el extremo de una viga ([ayuda](app/help/anchors-in-concrete.md)).
+- Agujeros, ranuras y cortes como aberturas reales en la vista 3D; muescas, aberturas y otros cortes en todos los perfiles rectos ([ayuda](app/help/holes-and-copes.md)); tubo redondo sobre tubo rectangular.
+- Placas dobladas en la revisión de choques; recortar, dividir y unir vigas de peralte variable y placas; copias en dos direcciones y a lo largo de una pieza, y simetría en cualquier plano ([ayuda](app/help/select-and-change.md)).
+- Falta que un ingeniero valide estas revisiones, y probar los archivos NC con muescas en una máquina.
+
 ## Pendiente
 
 **Al terminar el grupo 5**
@@ -98,12 +108,22 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
   - Leer una hélice del archivo IFC de otro programa, y abrir los IFC con miembros rolados en otros programas.
 - **Asistente de escaleras: lo que queda.**
   - Que un ingeniero valide la revisión de resistencia, y que un taller y un montador confirmen las medidas, las uniones y los planos con una escalera real.
-  - Revisar lo que hoy sale como «no revisado»: el concreto alrededor de las anclas (ACI 318, capítulo 17), la torsión que un poste da a la zanca, el bloque de cortante de las placas, la flexión de tapas, ángulos y placas de pie, las charolas delgadas, los soportes del pasamanos, el tiro de los cables y lo que evita que un descanso colgado se balancee.
+  - Revisar lo que hoy sale como «no revisado»: la torsión que un poste da a la zanca, el bloque de cortante de las placas, la flexión de tapas, ángulos y placas de pie, las charolas delgadas, los soportes del pasamanos, el tiro de los cables y lo que evita que un descanso colgado se balancee.
   - Barandales que terminen en los postes de un descanso o rodeen sus tensores; barandales de barra plana, en escaleras curvas y en las de una sola zanca central.
   - Ángulos de conexión, asientos y placas embebidas; zapatas bajo los postes; la unión de un descanso con el acero del edificio.
   - Dividir para el transporte los descansos, los tubos y los tramos con contrahuella cerrada.
-- **Conexiones:** agujeros ranurados en placas de extremo, empalmes, cartelas, placas de momento y placas base; anclaje en el concreto; revisión de placas de extremo a momento y de ingletes; placas de extremo en vigas inclinadas y esviadas a la vez.
-- **Modelado:** agujeros como cortes reales en la vista 3D; destajes en ángulos, tubos redondos y perfiles C y Z; placas dobladas en la revisión de choques.
+- **Conexiones: lo que queda.**
+  - Pernos ciegos; placas de extremo en tubos redondos, o en tubos con vigas inclinadas o esviadas; placas de momento que atraviesan un tubo, y una placa alrededor del tubo para dos vigas.
+  - Placas dobladas a más de 45° o en vigas inclinadas; placas de relleno de espesor variable; tubos y canales de dos tamaños con penetración completa; cartabones en ingletes y empalmes; placas de respaldo en ingletes soldados.
+  - Ranuras más largas que las de la tabla de AISC o en las dos piezas, y las medidas de agujeros de EN 1090.
+  - Placas embebidas con barras corrugadas, con dos vigas, o para vigas inclinadas o esviadas.
+  - Revisar lo que hoy sale como «no revisado»: pernos que atraviesan un tubo, placas de extremo en ángulo, la flexión de la placa alrededor de ranuras, el alma, los tubos y canales empalmados con penetración completa, la cartela entre dos arriostres, la placa base bajo una cartela, los anclajes adhesivos, la placa base con momento en las dos direcciones y las muescas cerca de una conexión.
+- **Largo de los pernos: lo que queda.**
+  - Tablas propias para pernos 8.8, 10.9 y demás de ISO 4014, ISO 4017 y EN 14399, y para F3148; hoy llevan agarre más holgura y el programa lo dice.
+  - Que un proveedor confirme los largos que vende: más allá de 6 pulg puede haber solo cada 1/2 pulg, y los métricos y A307 están calculados con las medidas de la norma, no leídos de una tabla.
+  - Que un ingeniero valide el aviso de rosca en el plano de corte.
+  - Largo por norma en los pernos puestos uno por uno, cuando el modelo sepa qué aprietan.
+- **Modelado: lo que queda.** Muescas en miembros rolados y ángulos dobles; dobleces en una placa con contorno propio o en dos direcciones; archivos NC de un tubo rolado con cortes y de perfiles C y Z con muescas; alargar una placa con contorno propio; pasar una conexión a otra pieza al recortar.
 - **Planos y archivos:** DWG con el modelo a escala real y las láminas como presentaciones; los archivos NC que todavía se rechazan.
 - **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
 - **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
@@ -116,7 +136,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 ## Por confirmar antes de confiar en ello
 
 - Las revisiones AISC 360 son una ayuda: debe validarlas un ingeniero.
-- No se revisa el anclaje en el concreto (ACI 318).
+- La revisión de anclas en concreto (ACI 318, capítulo 17) es una ayuda: debe validarla un ingeniero.
 - Los archivos NC nuevos no se han probado en una máquina real. Corte primero una pieza de prueba de cada tipo.
 - Los planos en DWG no se han abierto todavía en un programa CAD, ni los archivos BCF, SDNF, CIS/2 y STEP en otro programa.
 - La edición en vivo y el servidor del taller no se han probado con dos computadoras reales; el servidor tampoco en Windows ni macOS.

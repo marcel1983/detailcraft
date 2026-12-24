@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, mover, girar, reflejar y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para moverlas, mueva, gire o refleje la selección (o una copia de ella), o cambie el perfil, material, posición o giro de muchos elementos a la vez.
 keywords: lazo, valla, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, cruce, selección por recuadro, arrastre para seleccionar, seleccionar varios, mover, girar, reflejar, simetría, copiar, cambiar varios, varios elementos, perfil, material, posición, giro, varía, eje, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 1b1872f6
+from: 4b9c02b6
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una pulsación de {{key:Mod+Z}} lo deshace todo.
@@ -79,10 +79,10 @@ Seleccione elementos y zapatas (incluso uno solo), y use **Mover, girar, simetr�
 - **Mover:** escriba x, y y z en milímetros y elija {{ui:Mover}}. O elija {{ui:Elegir dos puntos}} (o pulse {{key:M}}): haga clic en el punto desde el que mover y después en el de destino, o [escríbalo](topic:work-planes). Un contorno de trazos sigue al puntero.
 - **Girar en planta:** escriba el ángulo (en sentido antihorario, visto desde arriba) y elija alrededor de qué girar: el centro de la selección, o una intersección de ejes. Los pilares giran con el marco.
 - **Girar alrededor de una línea (levantar, abatir):** para girar acero alrededor de una línea que no es vertical. Escriba el ángulo y elija la línea: a lo largo de x o de y por el centro de la selección en su nivel más bajo, o {{ui:Por dos puntos}} que usted escribe en milímetros. El ángulo sigue la regla de la mano derecha alrededor de la línea (del primer punto al segundo; a lo largo de +x o +y). Un pórtico dibujado de pie se puede tumbar con 90 o -90, y una cercha dibujada tumbada se puede levantar. Las secciones giran con sus elementos. Las zapatas y escaleras no pueden inclinarse: se quedan donde están y la barra de estado indica cuántas. Las uniones siguen a sus elementos, pero la mayoría necesita un pilar vertical o una viga a nivel: [Problemas](topic:troubleshooting) indica cuáles ya no encajan.
-- **Simetría:** elija un eje. La imagen especular es el mismo perfil girado al otro lado: un perfil en I conserva sus alas, un perfil en U mira al otro lado (su parte superior e inferior se intercambian), y los agujeros y rebajes van con la pieza.
+- **Simetría:** elija un eje, un [plano de trabajo](topic:work-planes) con nombre, un nivel, o {{ui:Un plano por tres puntos}} que usted escribe. En un plano que no es vertical solo el acero se refleja; las zapatas y escaleras se quedan donde están, y la barra de estado dice cuántas. La imagen especular es el mismo perfil girado al otro lado: un perfil en I conserva sus alas, un perfil en U mira al otro lado (su parte superior e inferior se intercambian), y los agujeros y rebajes van con la pieza.
 - Marque **Conservar el original (crear una copia)** para dejar la selección en su sitio y mover, girar o reflejar una copia. Sus uniones la acompañan cuando {{ui:Copiar chapas de testa y placas de base con sus elementos}} esté activado en la configuración de [DetailCraft](topic:settings).
 
-Girar en planta se hace alrededor de una línea vertical y la simetría es en un plano vertical, así que los niveles siguen nivelados y las zapatas siguen verticales.
+Girar en planta se hace alrededor de una línea vertical, y la simetría respecto a un eje es en un plano vertical, así que los niveles siguen nivelados y las zapatas siguen verticales.
 
 ## Crear una matriz de la selección
 
@@ -92,6 +92,8 @@ Girar en planta se hace alrededor de una línea vertical y la simetría es en un
 2. Elija cómo se distribuyen:
    - **En línea:** escriba el paso en x, y y z en milímetros. Cada copia queda un paso más allá de la anterior, así que 4 copias a un paso de 6000 en y llenan los cuatro vanos siguientes.
    - **Girando en planta:** escriba el ángulo entre copias y elija alrededor de qué giran: el centro de la selección o una intersección de ejes. Todas las copias juntas deben girar menos de una vuelta completa; 3 copias a 90° hacen cuatro en anillo con el original.
+   - **En dos direcciones:** escriba el paso de la primera fila, {{ui:Filas más}} y el paso de fila a fila. 2 copias y 1 fila más hacen un campo de 3 por 2 con el original.
+   - **A lo largo de una barra:** escriba la separación, o 0 para repartirlas por igual hasta su extremo, y marque {{ui:Girar en planta con él}} para girar cada copia como gira la barra. Elija {{ui:Hacer copias}} y haga clic en la barra que se va a seguir, recta o curvada. Las copias quedan a plomo.
 3. Elija {{ui:Hacer copias}}.
 
 Las copias quedan seleccionadas, y {{key:Ctrl}}+{{key:Z}} las quita todas en un solo paso. Sus uniones las acompañan cuando {{ui:Copiar chapas de testa y placas de base con sus elementos}} está activado en la configuración de [DetailCraft](topic:settings), y las copias de las mismas piezas reciben las mismas marcas.
@@ -111,7 +113,7 @@ Un extremo de cada elemento seleccionado se mueve a lo largo de la línea del pr
 
 Para añadir una chapa de testa, una chapa de cortante u otra unión en ese extremo, recorte hasta la línea de centro, no hasta la cara. La unión busca la línea del otro elemento, y ella misma corta la viga en la cara.
 
-Los taladros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Un extremo con una unión no se mueve: elimine primero la unión y añádala de nuevo después. Una placa de base sigue el pie de su pilar. Un recorte o un corte de extremo va con el extremo en que está.
+Los taladros y las cargas del acero que se corta se van con él, y la barra de estado los cuenta. Para un extremo con una unión, elija en {{ui:Una unión en ese extremo}}: {{ui:Detenerse y avisarme}} (como viene), {{ui:Conservarla, si aún queda bien}} o {{ui:Quitarla}}. Una unión se conserva solo donde aún se puede construir después de recortar; si no, nada cambia y la barra de estado dice por qué. Una placa de base sigue el pie de su pilar. Un recorte o un corte de extremo va con el extremo en que está.
 
 ### Dividir
 
@@ -131,7 +133,7 @@ Seleccione elementos que estén uno a continuación del otro en una misma línea
 
 ### Cuando algo no se puede hacer
 
-Con varios elementos seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los elementos bloqueados, plegados y armados y las chapas con contorno propio no se recortan, dividen ni unen. Un elemento curvado sí, a lo largo de su propia línea, cuando tiene varios tramos o es una hélice o sus extremos siguen la curva; el que se curvó solo por su flecha no, hasta que marque {{ui:Los extremos, agujeros y conexiones siguen la curva}} en {{ui:Curva…}}. Las piezas curvadas se unen donde una sigue suavemente a la otra, y dos hélices cuando son partes de una sola. Cada orden es un solo paso de deshacer. Para un patrón de taladros en muchos elementos, consulte [Añadir taladros y cortes](topic:holes-and-copes#add-an-array-of-holes).
+Con varios elementos seleccionados, los que no se pueden cambiar quedan como están, y la barra de estado da la razón. Los elementos bloqueados y las chapas conformadas no se recortan, dividen ni unen. Las vigas de canto variable y las chapas plegadas sí, a escuadra de su línea, y no se cortan por un plegado. Una chapa con contorno propio se corta por la línea, a cualquier ángulo; se puede acortar pero no alargar, y dos de esas chapas se unen donde comparten un borde recto entero. Un elemento curvado sí, a lo largo de su propia línea, cuando tiene varios tramos o es una hélice o sus extremos siguen la curva; el que se curvó solo por su flecha no, hasta que marque {{ui:Los extremos, agujeros y conexiones siguen la curva}} en {{ui:Curva…}}. Las piezas curvadas se unen donde una sigue suavemente a la otra, y dos hélices cuando son partes de una sola. Cada orden es un solo paso de deshacer. Para un patrón de taladros en muchos elementos, consulte [Añadir taladros y cortes](topic:holes-and-copes#add-an-array-of-holes).
 
 ## Bloquear piezas y conjuntos
 

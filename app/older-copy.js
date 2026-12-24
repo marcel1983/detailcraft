@@ -6,6 +6,8 @@
  *                                         when nothing had to be taken out), and what each step says: marks (mark-plan.js), own (own-older.js), bare (grids-older.js), forms: how many forms of the generators
  *                                         stayed behind (their steel goes along as steel placed by hand), seismic: how many connections and beams lost what file version 13 has (conn-seismic.js),
  *                                         curved: true when what was said for the check of rolled members stayed behind (curve-check/settings.js),
+ *                                         anchors: of how many plates and stairs what was said of the concrete stayed behind (anchor/uses.js),
+ *                                         bolts: how many come out in the copy with another length than here (bolt-change.js withoutRule),
  *                                         rolls: true when the settings of the drawings of rolled members stayed behind (roll-set.js)
  *
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
@@ -19,19 +21,37 @@ import { usesNests } from './pnest-rec.js';
 import { usesFormats } from './orep-rec.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { withoutRollSet } from './roll-set.js';
+import { usesMiterWeld } from './conn-miterweld.js';
+import { usesTubeFlange } from './conn-tubeflange.js';
+import { usesHaunchTurn } from './conn-haunch.js';
+import { usesStiffHaunch } from './conn-stiff.js';
 import { withoutSeismic } from './conn-seismic.js';
+import { newerFile } from './conn-slots.js';
 import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
+import { withoutAnchors } from './anchor/uses.js';
+import { carves } from './block-cut.js';
 import { withoutCurved } from './curve-check/settings.js';
+import { withoutRule } from './bolt-change.js';
+import { build } from './build.js';
 
 export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
   { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
   { const n = model.state.stairs?.filter((x) => x.gen > 1).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair
-  let out = model;
-  const plain = withoutRules(model.state, built, marks); if (plain) out = new Model(plain.state);
+  { const n = model.state.members.filter(carves).length; if (n) return { why: t('file.older.carved', { n }) }; }   // without its cuts it would be another piece
+  const conns = [...model.state.connections, ...(model.state.connTemplates || [])];
+  { const n = conns.filter(newerFile).length; if (n) return { why: t('file.older.slots', { n }) }; }   // with standard holes they would be other pieces
+  { const n = conns.filter(usesMiterWeld).length; if (n) return { why: t('file.older.miters', { n }) }; }   // without its weld it would be another joint
+  { const n = conns.filter(usesTubeFlange).length; if (n) return { why: t('file.older.tubes', { n }) }; }
+  { const n = conns.filter(usesHaunchTurn).length; if (n) return { why: t('file.older.haunches', { n }) }; }
+  { const n = conns.filter(usesStiffHaunch).length; if (n) return { why: t('file.older.stiff-haunch', { n }) }; }
+  const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
+  let out = cast ? new Model(cast.state) : model;
+  const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;
   if (out.state.ownConns?.length || out.state.connections.some((c) => isOwn(c))) { own = withoutOwn(out.state); if (own.why) return { why: own.why }; out = own.model; }
+  const lengths = withoutRule(out.state, out === model ? built : build(out.state)); if (lengths) out = new Model(lengths.state);   // the lengths of the bolts written as numbers it reads (bolt-rule.js)
   let forms = 0;
   if (out.state.gens?.length) { forms = out.state.gens.length; const { gens, ...rest } = out.state, ids = new Set(gens.map((g) => g.id)); out = new Model({ ...rest, members: rest.members.map((m) => { if (!m.gen || !ids.has(m.gen.split(':')[0])) return m; const { gen, ...q } = m; return q; }) }); }
   if (usesProduction(out.state)) out = new Model(withoutProduction(out.state));   // what was marked done, the lots and the loads: said by detailcraft.js saveOlder
@@ -42,5 +62,5 @@ export function olderModel(model, { built, marks }) {
   const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, curved: !!rolled };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, curved: !!rolled, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0 };
 }

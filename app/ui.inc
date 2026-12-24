@@ -41,6 +41,7 @@ $__groupMore = [
         ['tiefootings', Lang::t('page.tool.tiefootings'), Lang::t('page.tool.tiefootings.title')],
         ['purlins', Lang::t('page.tool.purlins'), Lang::t('page.tool.purlins.title')],
         ['similar', Lang::t('page.tool.similar'), Lang::t('page.tool.similar.title')],
+        ['boltlengths', Lang::t('bolt.menu'), Lang::t('bolt.menu.title')],   // bolt-change-ui.js
         ['ownlist', Lang::t('page.tool.ownlist'), Lang::t('page.tool.ownlist.title')],   // the user's own connections (own-ui.js)
         ['ownsave', Lang::t('page.tool.ownsave'), Lang::t('page.tool.ownsave.title')],
         ['ownapart', Lang::t('page.tool.ownapart'), Lang::t('page.tool.ownapart.title')],

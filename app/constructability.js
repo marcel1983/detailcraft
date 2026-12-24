@@ -29,6 +29,7 @@
  */
 import { solidsHeld, seesOf, depthIn, solidIndex } from './clash.js';
 import { mainOf, endAt, kindHas } from './conn-kinds.js';
+import { hardware } from './bolt-size.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
 export const CONS_DEFAULTS = Object.freeze({ socketLength: 60, socketWall: 4, nutRatio: 0.8, headRatio: 0.65, cornersRatio: 1.96, torchRadius: 10, torchReach: 30, rules: ['access', 'bolts', 'weld', 'weldaccess', 'water'] });
@@ -89,9 +90,9 @@ export function constructability(state, built, optsIn = {}) {
     const near2 = new Set();
     let sig = '';
     for (const b of list) {
-      const ax = unit(b.axis), tip = add(b.head, mul(ax, b.grip)), reach = o.socketLength + (o.cornersRatio / 2 + o.nutRatio) * b.d + o.socketWall + 4;
+      const ax = unit(b.axis), tip = add(b.head, mul(ax, b.grip)), reach = o.socketLength + (o.cornersRatio / 2 + o.nutRatio) * b.d + o.socketWall + 4 + Math.max(b.pack?.head || 0, b.pack?.nut || 0);
       for (const q of index.within([Math.min(b.head[0], tip[0]), Math.min(b.head[1], tip[1]), Math.min(b.head[2], tip[2])], [Math.max(b.head[0], tip[0]), Math.max(b.head[1], tip[1]), Math.max(b.head[2], tip[2])], reach)) near2.add(q);
-      sig += [...b.head, ...b.axis, b.d, b.grip].map((v) => Math.round(v * 100)).join(',') + ';';
+      sig += [...b.head, ...b.axis, b.d, b.grip, ...(b.pack ? [b.pack.head, b.pack.nut] : []), ...(hardware(b) ? [hardware(b).across] : [])].map((v) => Math.round(v * 100)).join(',') + ';';
     }
     return sig + '|' + [...near2].map(sigOf).join(';');
   };
@@ -117,11 +118,11 @@ export function constructability(state, built, optsIn = {}) {
       const hits = new Map();   // side|part → { n, free }
       for (const b of list) {
         const ax = unit(b.axis), d = b.d;
-        const corners = o.cornersRatio * d, Rs = corners / 2 + o.socketWall;
-        const nutT = o.nutRatio * d;
+        const H = hardware(b), corners = H ? H.corners : o.cornersRatio * d, Rs = corners / 2 + o.socketWall;
+        const nutT = H ? H.nut + H.washer : o.nutRatio * d;
         const sides = [
-          { side: 'head', from: add(b.head, mul(ax, -2)), dir: mul(ax, -1) },
-          { side: 'nut', from: add(b.head, mul(ax, b.grip + nutT + 2)), dir: ax },
+          { side: 'head', from: add(b.head, mul(ax, -2 - (b.pack?.head || 0))), dir: mul(ax, -1) },
+          { side: 'nut', from: add(b.head, mul(ax, b.grip + (b.pack?.nut || 0) + nutT + 2)), dir: ax },
         ];
         if (on.has('access')) for (const sd of sides) {
           const [u, v] = perp(sd.dir);
@@ -162,7 +163,7 @@ export function constructability(state, built, optsIn = {}) {
           if (Math.abs(dot(A, C)) < 0.999) continue;
           const sameSide = dot(A, C) > 0;
           const dv = sub(c.head, a.head), along = dot(dv, A), lat = Math.hypot(...sub(dv, mul(A, along)));
-          const need = Math.max(a.d, c.d) * o.cornersRatio / 2 + o.socketWall + Math.min(a.d, c.d) * o.cornersRatio / 2;
+          const wide = (q) => hardware(q)?.corners || q.d * o.cornersRatio, need = wide(a) / 2 + o.socketWall + wide(c) / 2;
           const headH = o.headRatio * Math.max(a.d, c.d);
           if (sameSide && Math.abs(along) <= headH + 1 && lat < need - 1e-6 && (!worst || lat < worst.lat)) worst = { lat, need, d: Math.max(a.d, c.d) };
           if (!sameSide && Math.abs(along - b2grip(a)) <= headH + 1 && lat < need - 1e-6 && (!worst || lat < worst.lat)) worst = { lat, need, d: Math.max(a.d, c.d) };

@@ -12,6 +12,7 @@
 import { t } from './i18n.js';
 import { KIT, SHEET } from './drawings.js';
 import { lenText, sizeText, weightText, weightUnit, headText } from './dim-style.js';
+import { rowLen } from './bolt-text.js';
 import { textWidth } from './pdf.js';
 import { word } from './prod-rec.js';
 import { placed, listOf, sayBad } from './load-list.js';
@@ -19,7 +20,7 @@ import { placed, listOf, sayBad } from './load-list.js';
 const THIN = { w: 0.18 }, HID = { w: 0.13, dash: [1.2, 1] }, LIMIT = { w: 0.18, dash: [5, 1.5] }, kg = (v) => weightText(v, 1) + ' ' + weightUnit(), len = (v) => lenText(Math.round(v));
 export const cut = (s, w, h) => { s = String(s ?? ''); if (textWidth(s, h) <= w) return s; while (s.length > 1 && textWidth(s + '…', h) > w) s = s.slice(0, -1); return s + '…'; };
 export const lines = (text, w, h) => { const out = []; for (const p of String(text).split('\n')) { let l = ''; for (const q of p.split(' ')) { if (l && textWidth(l + ' ' + q, h) > w) { out.push(l); l = q; } else l = l ? l + ' ' + q : q; } out.push(cut(l, w, h)); } return out; };
-export const boltName = (b) => (b.item === 'bolt' ? t('prod.bolt.bolt', { d: sizeText(b.d), l: sizeText(b.l) }) : b.item === 'rod' ? t('prod.bolt.rod', { d: sizeText(b.d), l: sizeText(b.l) }) : t('prod.bolt.' + b.item, { d: sizeText(b.d) }));
+export const boltName = (b) => (b.item === 'bolt' ? t('prod.bolt.bolt', { d: sizeText(b.d), l: rowLen(b) }) : b.item === 'rod' ? t('prod.bolt.rod', { d: sizeText(b.d), l: sizeText(b.l) }) : t('prod.bolt.' + b.item, { d: sizeText(b.d) }));
 
 /** The parts of a side of a box that others hide: [[from, to]], along k from a to b. */
 function seen(a, b, hides) { let runs = [[a, b]]; for (const [p, q] of hides) runs = runs.flatMap(([s, e]) => (q <= s || p >= e ? [[s, e]] : [[s, Math.min(e, p)], [Math.max(s, q), e]].filter(([m, n]) => n - m > 1e-6))); return runs; }

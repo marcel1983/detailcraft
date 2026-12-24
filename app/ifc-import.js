@@ -64,6 +64,7 @@ import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline 
 import { curveReader } from './ifc-outline.js';
 import { slotOfLoop } from './slot.js';
 import { accessFromLoop } from './access-hole.js';
+import { carveFrom } from './carve-ifc.js';   // cuts of any shape
 import { rbsFromLoop } from './rbs-cut.js';
 import { localCut } from './part-cuts.js';   // slots in tubes
 import { cleanBuiltup } from './builtup.js';
@@ -436,7 +437,7 @@ function convert(W, api, mid, fallbackName) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || String(val(ps.Name) || '') !== 'DetailCraft') continue;
     const props = {};
-    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'Finish' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath' || k === 'RolledShape' || k === 'Profile' || k === 'Cope') props[k] = val(p.NominalValue); }
+    for (const x of ps.HasProperties || []) { const p = line(ref(x)); const k = String(val(p?.Name) || ''); if (k === 'WeldSize' || k === 'BuiltUp' || k === 'Phase' || k === 'SectionSizes' || k === 'Camber' || k === 'Finish' || k === 'ShearStuds' || k === 'WeldDefinition' || k === 'WeldPath' || k === 'RolledShape' || k === 'Profile' || k === 'Cope' || k === 'CutShape') props[k] = val(p.NominalValue); }
     for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
   }
   const members = [], customs = new Map();
@@ -595,7 +596,7 @@ function convert(W, api, mid, fallbackName) {
     }
     const loop = c === 'IfcArbitraryClosedProfileDef' ? readCurve(ref(pd.OuterCurve))?.loop : null, slot = loop ? slotOfLoop(loop) : null;
     if (slot) return { O: mul(apply(Ms, [...slot.c, 0]), toMm), ext, depth, prof: { kind: 'slot', r: slot.r * toMm, run: slot.run * toMm, dir: norm(applyDir(Ms, [...slot.dir, 0])) } };
-    return { why: t('ifcimp.why.opening-shape', { cls: c }), ...(loop ? { ext, loop: loop.map((q) => mul(apply(Ms, [q[0], q[1], 0]), toMm)) } : {}) };   // loop: what it is all the same, for a cut that has a shape of its own
+    return { why: t('ifcimp.why.opening-shape', { cls: c }), ...(loop ? { ext, depth, loop: loop.map((q) => mul(apply(Ms, [q[0], q[1], 0]), toMm)) } : {}) };   // loop: what it is all the same, for a cut that has a shape of its own
   };
 
   /** An opening as a slot of a tube: a rectangle along the tube through one wall or two, or a slot open at the tube's end; null when it is not one. */
@@ -726,6 +727,7 @@ function convert(W, api, mid, fallbackName) {
         if (!c) { skip(cls, t('ifcimp.why.opening-rolled')); continue; }
         try { tx.addCut(mid2, c); got(cls); } catch (err) { skip(cls, err.message); } continue;
       }
+      if (!m.curve && ownProps.get(oid)?.CutShape) { const c = carveFrom(ownProps.get(oid).CutShape, e, pr, f, voff); if (c) { try { tx.addCut(mid2, c); got(cls); } catch (err) { skip(cls, err.message); } continue; } }
       const hole = !m.curve && e.loop && (accessFromLoop(e, pr, f, voff) || rbsFromLoop(e, pr, f, voff));   // a weld access hole (access-hole.js)
       if (hole) { try { tx.addCut(mid2, hole); got(cls); } catch (err) { skip(cls, err.message); } continue; }
       if (e.why) { skip(cls, e.why); continue; }

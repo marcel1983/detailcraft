@@ -2,13 +2,13 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 448c44c0
+from: e00edd60
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
 
 :::warning
-DetailCraft no calcula uniones. Los ajustes son valores de partida para que los cambie; nada comprueba la resistencia. Los avisos de borde y separación usan los mínimos de la norma del proyecto, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
+DetailCraft no calcula uniones. Los ajustes son valores de partida para que los cambie; la resistencia se calcula en la [comprobación de resistencia](topic:connection-checks-aisc), cuando tiene las fuerzas. Los avisos de borde y separación usan los mínimos de la norma del proyecto, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
 :::
 
 ## Qué puede unir
@@ -17,7 +17,7 @@ DetailCraft no calcula uniones. Los ajustes son valores de partida para que los 
 - Al **ala** o al **alma** de un pilar de perfil doble T **vertical**. También sirve una viga en ángulo en planta: la chapa y sus tornillos se centran donde la viga llega al pilar.
 - El extremo de la viga debe situarse sobre la línea del pilar, entre la base y la cabeza del pilar.
 
-Una viga que tiene pendiente y además llega al pilar con un ángulo en planta, y las secciones que no son doble T, se rechazan con un motivo: use [cartelas de cortante](topic:shear-tabs) para esos casos; para una unión atornillada simple a una viga a escuadra, véase [Ángulos de alma](topic:clip-angles). En un alma, la placa y las alas de la viga deben caber entre las alas del pilar; DetailCraft avisa cuando no caben.
+Una viga puede tener pendiente y además llegar al pilar en ángulo en planta. La chapa queda a plomo y plana sobre el pilar, el extremo de la viga se corta contra ella en los dos sentidos, y las alas se sueldan en ángulo, no a tope. Un pilar de tubo cuadrado o rectangular recibe [una chapa en el alma de la viga](topic:end-plates#to-a-tube-column). Las vigas que no son doble T se rechazan con un motivo: use [cartelas de cortante](topic:shear-tabs) para esos casos; para una unión atornillada simple a una viga a escuadra, véase [Ángulos de alma](topic:clip-angles). En un alma, la placa y las alas de la viga deben caber entre las alas del pilar; DetailCraft avisa cuando no caben.
 
 :::tip
 Con rotación 0, las alas de un pilar miran en la dirección numerada de la rejilla (x). Una viga que va de A a B llega al alma y recibe una chapa de testa en el alma.
@@ -53,7 +53,8 @@ Haga clic en la chapa de testa (o en uno de sus tornillos) para seleccionar la u
 | Gramil | 100 | Separación horizontal entre los dos tornillos de una fila |
 | Espacio entre las dos mitades de las filas | 0 | 0 reparte las filas por igual. Si se escribe, un número par de filas se va en dos mitades, por ejemplo alrededor de las dos alas de una chapa de testa a momento |
 | Longitud del tornillo | 0 | Una longitud que se usa tal como se escribe, por ejemplo 89; 0 la calcula |
-| Holgura de longitud del tornillo | 30 | Se suma al agarre para la tuerca, la arandela y la rosca; véase abajo |
+| Longitud de los tornillos | Según la norma del tornillo | Según la tabla de su norma, o agarre más holgura como en las uniones anteriores ([Longitud de los tornillos](topic:bolt-lengths)) |
+| Holgura de longitud del tornillo | 30 | Se suma al agarre para la tuerca, la arandela y la rosca, cuando se elige agarre más holgura o el tornillo no tiene tabla |
 | Tamaño del cordón de filete | 8 | En todo el contorno del extremo de la viga |
 | Material de la placa | A36 | Texto |
 
@@ -69,7 +70,7 @@ Bajo los ajustes ve lo que hace la unión:
 
 - La viga se corta hacia atrás la mitad del canto del pilar (en un alma: la mitad del espesor del alma) más el espesor de la placa, de modo que la placa se apoye en la cara.
 - La altura de la placa es el canto de la viga más las dos prolongaciones.
-- Longitud del tornillo = agarre (espesor de placa + espesor del ala o alma del pilar) + holgura, redondeada al múltiplo de 5 mm superior.
+- Longitud del tornillo = agarre (espesor de placa + espesor del ala o alma del pilar) + las arandelas + lo que piden la tuerca y la rosca, hasta la siguiente longitud que se vende ([Longitud de los tornillos](topic:bolt-lengths)).
 - La longitud de soldadura mostrada es el perímetro de la sección de la viga.
 
 ### Avisos
@@ -89,9 +90,18 @@ Ponga {{ui:La chapa de testa va}} en {{ui:Solo en el alma}} para una unión que 
 
 - Funciona en el ala o en el alma de un pilar, y en el **alma de otra viga** (la jácena). Ahí es la única forma, y {{ui:Chapas de testa}} empieza con ella, con una chapa delgada y las filas que caben.
 - En una jácena, el ala que chocaría con la de ella se recorta.
-- La viga va a nivel y a escuadra con su apoyo. La chapa debe caber entre los acuerdos de la viga; si no, se rechaza y se dice el largo que hay.
-- La comprobación EN de uniones no la cubre.
+- La viga puede tener hasta 30° de pendiente y llegar a su apoyo hasta 30° fuera de escuadra, o ambas cosas. En una viga con pendiente no se hace recorte: si su ala choca con la de la jácena, elija la chapa más larga. La chapa debe caber entre los acuerdos de la viga; si no, se rechaza y se dice el largo que hay.
+- La comprobación EN de uniones no la cubre, y la de AISC deja sin comprobar una unión en ángulo.
 - Dos vigas a los dos lados de un alma comparten sus tornillos, como los [ángulos de alma](topic:clip-angles#good-to-know).
+
+### A un pilar de tubo
+
+En un tubo cuadrado o rectangular, {{ui:Chapas de testa}} hace una chapa en el alma de la viga con tornillos que **atraviesan el tubo**, para una viga a nivel y a escuadra con su pared.
+
+- Los taladros van en las dos paredes, y cada tornillo tiene la longitud que piden el tubo y las dos paredes. La tuerca y su arandela quedan al otro lado.
+- Apriete estos tornillos solo hasta ajustar: las paredes no soportan el pretensado. DetailCraft avisa cuando se elige otro apriete.
+- Los tornillos de una viga en el lado contiguo del tubo no pueden cruzar estos: un aviso nombra los que se encuentran. Suba o baje una de las dos.
+- Aquí no se hacen tornillos ciegos. La comprobación de resistencia dice no comprobado para un tubo.
 
 ## Soldaduras a tope en las alas de la viga
 
@@ -111,7 +121,10 @@ Con {{ui:Canto de la cartela en la chapa}} mayor que 0 se añade una cartela baj
 - Un **alma** triangular ({{ui:Espesor del alma de la cartela}}) en el plano del alma de la viga, entre el ala inferior de la viga, la chapa y el ala de la cartela.
 - La chapa baja hasta el pie de la cartela (o más, con {{ui:Prolongación bajo la viga}}). Las filas de tornillos se reparten en toda la chapa como antes: dele las filas y el paso que pide la unión con cartela.
 - La cartela va en el conjunto de la viga, soldada con cordones en ángulo del {{ui:Tamaño de la soldadura en ángulo}} de la unión: el alma a la viga, al ala y a la chapa, por ambos lados; el ala a la chapa y al ala de la viga.
-- Se hace en una viga horizontal que llega a escuadra al pilar; en otro caso un aviso dice que se omitió. Una cartela con más canto que longitud se avisa.
+- Se hace en una viga horizontal que llega a escuadra al pilar. En una viga con pendiente, o que llega al pilar en ángulo en planta, ponga {{ui:Cartela en una viga inclinada o en ángulo}} en {{ui:Hacerla}}: su ala se corta entonces con el ángulo de la chapa. Si no, un aviso dice que se omitió. Una cartela con más canto que longitud se avisa.
+- La [comprobación de resistencia](topic:connection-checks-aisc) cubre una cartela bajo el ala empujada. Bajo el ala traccionada dice "no comprobado".
+- Una cartela empuja el pilar donde su ala llega a la chapa. Para poner ahí rigidizadores de pilar, ponga {{ui:Rigidizadores de pilar: dónde}} en {{ui:En el ala superior y la de la cartela}} o {{ui:En las dos alas de la viga y la de la cartela}}.
+- Una chapa inclinada en los dos sentidos, o inclinada y con taladros rasgados o cartela, se dibuja otra vez vista de frente, con sus medidas reales. Una chapa solo en pendiente, o solo en ángulo en planta, tiene sus medidas reales en su plano de pieza.
 
 ## Rigidizadores en el pilar, alineados con las alas de la viga
 

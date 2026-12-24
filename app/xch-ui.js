@@ -27,7 +27,7 @@ export const xchRow = (label, input, note) => { input.id ||= 'dc-xch-' + (++seri
 export const some = (list, n = 12) => { const c = new Map(); for (const m of list) c.set(m, (c.get(m) || 0) + 1); const l = [...c].map(([m, k]) => m + (k > 1 ? ' ×' + k : '')); return l.slice(0, n).join(', ') + (l.length > n ? ', …' : ''); };
 
 export function mountXchOut(ctx) {
-  const { ST, print } = ctx, LEFT = ['rolled', 'bent', 'cuts', 'access', 'bevel', 'camber', 'sheets'], EXT = { step: '.stp', sdnf: '.sdn', cis2: '.stp' };
+  const { ST, print } = ctx, LEFT = ['rolled', 'bent', 'cuts', 'access', 'bevel', 'camber', 'sheets', 'studs'], EXT = { step: '.stp', sdnf: '.sdn', cis2: '.stp' };
   let last = 'step', busy = false;
 
   function open(format = last) {
@@ -75,7 +75,7 @@ export function mountXchOut(ctx) {
     if (!r.data) { print(tr('xch.step.none')); return; }
     const file = ctx.safeName() + '.stp', R = r.report; if (!(await ctx.download(file, new Blob([r.data], { type: 'application/step' })))) return;
     print(tr('xch.step.done', { file, n: R.parts }));
-    report(file, [tr('xch.step.rep', { n: R.parts, asm: R.assemblies, shapes: R.shapes }), R.bolts ? tr('xch.step.rep.bolts', { n: R.bolts }) : null, R.flat.length ? tr('xch.step.rep.flat', { n: R.flat.length, list: marksOf(R.flat) }) : null, R.failed.length ? tr('xch.step.rep.failed', { n: R.failed.length, list: marksOf(R.failed) }) : null, R.rolled.length ? tr('xch.step.rep.rolled', { n: R.rolled.length }) : null, ...['edge', 'camber', 'formed'].filter((k) => R.notes.has(k)).map((k) => tr('xch.step.note.' + k)), tr('xch.step.stays')]);
+    report(file, [tr('xch.step.rep', { n: R.parts, asm: R.assemblies, shapes: R.shapes }), R.bolts ? tr('xch.step.rep.bolts', { n: R.bolts }) : null, R.studs ? tr('xch.step.rep.studs', { n: R.studs }) : null, R.flat.length ? tr('xch.step.rep.flat', { n: R.flat.length, list: marksOf(R.flat) }) : null, R.failed.length ? tr('xch.step.rep.failed', { n: R.failed.length, list: marksOf(R.failed) }) : null, R.rolled.length ? tr('xch.step.rep.rolled', { n: R.rolled.length }) : null, ...['edge', 'camber', 'formed'].filter((k) => R.notes.has(k)).map((k) => tr('xch.step.note.' + k)), tr('xch.step.stays')]);
   }
   async function sendList(k, got, names) {
     const name = ST.model.state.name || 'model', as = (s) => (Object.hasOwn(names, s) ? names[s] : s), file = ctx.safeName() + (k === 'cis2' ? ' (CIS2)' : '') + EXT[k]; let data, R;   // i18n-ignore: a file name

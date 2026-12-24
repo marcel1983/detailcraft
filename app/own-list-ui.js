@@ -6,6 +6,7 @@
  *   mountOwnList(ctx) → { open(id to put at joints | null) }
  *   ctx: { ST, print, edit, ask, root, restoreFocus, setSelection, selected, download, fileHost, storage, joint(conn), openEditor(o), saveMarked() }
  */
+import { newOne } from './conn-kinds.js';
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { placeType, sameOwn } from './own-def.js';
@@ -79,7 +80,7 @@ export function mountOwnList(ctx) {
         if (g.list.length > 300) box.append(el('p', { className: 'dc-note' }, tr('own.plan.more', { n: g.list.length - 300 }))); out.push(box);
       }
       foot.replaceChildren(btn(tr('own.put.back'), () => { page = null; say(''); draw(); }, { data: { ownBackList: '' } }), el('span', { className: 'dc-own-gap' }), btn(tr('own.put.do', { n }), () => {
-        const rows = can.filter((p) => !off.has(key(p.place))).map((p) => ({ type: placeType(own.place), ...p.place, extra: { own: own.id, ...(side ? { side } : {}) } })), made = change(tr('own.undo.put', { name: own.name }), (tx) => rows.map((r) => tx.addConnection(r))); if (!made) return;
+        const rows = can.filter((p) => !off.has(key(p.place))).map((p) => ({ type: placeType(own.place), ...p.place, extra: { own: own.id, ...(side ? { side } : {}) } })), made = change(tr('own.undo.put', { name: own.name }), (tx) => rows.map((r) => tx.addConnection(newOne(tx.s, r)))); if (!made) return;
         dlg.close(); ctx.setSelection(made.map((id) => ({ kind: 'conn', id }))); const bad = made.filter((id) => ST.built.problems.some((p) => p.ref === id && p.hard)).length; print(tr('own.put.done', { name: own.name, n: made.length }) + (bad ? ' ' + tr('own.put.bad', { n: bad }) : ''));
       }, { main: true, off: !n, data: { ownDo: '' } }));
       return out;

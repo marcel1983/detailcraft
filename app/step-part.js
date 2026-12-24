@@ -4,6 +4,7 @@
  * the origin at its start in the middle of the section. No DOM. Millimeters.
  *
  *   partSolid(part) → { S, facets, notes: ['rolled' | 'edge' | 'bevel' | 'camber' | 'formed'] }      sectionLoops(profile) → loops [u, v, bulge], arcs as arcs
+ *   studSolid(spec, head) → the same      a headed stud, its foot at 0
  *   boltSolid(b, detail) → { S, facets }   along z: the head's underside at 0, the grip below it
  *   closed(made) → { brep, flat }    the true faces (step-brep.js); flat: only flat ones could be made. Throws when it is not a solid
  *   partBrep(part) → the two in one, with the notes
@@ -24,6 +25,7 @@ import { formed, turnAt as foldTurn } from './bend.js';
 import { add3 as add, sub3 as sub, dot3 as dot, scale3 as mul, cross3 as cross } from './geom-vec.js';
 import { shellFacets } from './shell-solid.js';   // a plate rolled, conical or twisted
 
+const norm3 = (a) => mul(a, 1 / Math.hypot(...a));
 const circle = (x, y, r) => [[x + r, y, 1], [x - r, y, 1]];
 
 /** The section with its arcs: the outline is asked for twice, and a corner that only the finer one has is on an arc between its neighbors. */
@@ -200,10 +202,16 @@ function saddleTool(S, part, e, far, nudge) {
   return prism(S, [[[r, 0, 1], [-r, 0], [-r, -big], [r, -big]]], { O: P, X: x, Y: y, Z: A }, -big, big);
 }
 
+/** What a cut of part-cuts.js takes away, in the part's own [x, u, v]. */
+export const cutTool = (S, part, c) => slotTool(S, part, c, axes(part), 50 + 4 * Math.hypot(part.profile.width, part.profile.depth));
 function slotTool(S, part, c, place, far) {
   const s = shapeOfCut(c, part), L = part.length, mid = Math.max(0, Math.min(L, (s.x0 + s.x1) / 2)), A = place(mid), R = Math.hypot(part.profile.width, part.profile.depth);
   const dir = (q) => add(mul(A.eu, q[0]), mul(A.ev, q[1])), Y = dir(s.q), Z = cross(A.ex, Y), same = Z[0] * dir(s.r)[0] + Z[1] * dir(s.r)[1] + Z[2] * dir(s.r)[2] > 0;
   let loop, z0 = -R, z1 = R;
+  if (s.bore) {   // a round one along a line of its own (block-cut.js): from the middle of the tube out
+    const { P, A: D, R: r } = s.bore, y = norm3(cross(Math.abs(D[0]) > 0.9 ? V : X, D)); return prism(S, [circle(0, 0, r)], { O: P, X: cross(y, D), Y: y, Z: D }, 0, far + R / Math.max(0.3, Math.abs(Math.sin(Math.acos(D[0])))));
+  }
+  if (s.solid) return prism(S, [shift(s.solid.loop, A.x)], { O: A.o, X: A.ex, Y, Z }, ...(same ? [s.solid.r0, s.solid.r1] : [-s.solid.r1, -s.solid.r0]).map((z) => (Math.abs(z) > R - 1 ? 2 * z : z)));
   if (s.loop) {   // a radius cut in a flange's tip (rbs-cut.js): in its own flange only, with its arc
     const v = part.profile.d / 2 - part.profile.tf - (part.profile.r || 0) / 2, up = (s.sides[0] > 0) === same; loop = s.loop; z0 = up ? v : -R; z1 = up ? R : -v;
   } else if (s.pts) {   // an outline of its own (an access hole), its arc as an arc
@@ -267,13 +275,17 @@ function prepTool(S, part, g) {
 }
 
 /** A bolt, its head's underside at z = 0 and the grip below: head and nut as hexagons, the shank round. */
-export function boltSolid(b, { head, nut, across, length, nutAt }) {
+export function boltSolid(b, { head, nut, across, length, nutAt, washer = 0, washerOd = 0 }) {
   const S = new Surfaces(), r = b.d / 2, hex = (z0, z1, w) => prism(S, [Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i, q = w / Math.sqrt(3); return [q * Math.cos(a), q * Math.sin(a)]; })], F0, z0, z1);
   let f = prism(S, [circle(0, 0, r)], F0, -length, head / 2);
   if (head > 0) f = unite(f, hex(0, head, across));
-  if (nut > 0) f = unite(f, hex(nutAt - nut, nutAt, across));
+  if (washer > 0) f = unite(f, prism(S, [circle(0, 0, washerOd / 2)], F0, nutAt, nutAt + washer));   // between the steel and the nut, which reaches into it here so that they are one solid
+  if (nut > 0) f = unite(f, hex(nutAt - nut, nutAt + washer / 2, across));
   return { S, facets: f };
 }
+
+/** A headed stud, its foot at z = 0 and its head up. */
+export function studSolid({ d, length }, { D, T }) { const S = new Surfaces(); return { S, facets: unite(prism(S, [circle(0, 0, d / 2)], F0, 0, length - T / 2), prism(S, [circle(0, 0, D / 2)], F0, length - T, length)) }; }
 
 export function closed({ S, facets }) {
   try { return { brep: brep(S, facets), flat: false }; } catch (e) {
@@ -309,4 +321,12 @@ const r4 = (v) => Math.round(v * 1e4) / 1e4 + 0;
 export function sameKey(part) {
   const p = part.profile, num = (o) => (Array.isArray(o) ? o.map(num) : typeof o === 'number' ? r4(o) : o && typeof o === 'object' ? Object.keys(o).filter((k) => k !== 'id' && k !== 'conn' && k !== 'ref' && k !== 'cut').sort().map((k) => [k, num(o[k])]) : o ?? null);
   return JSON.stringify(num([p.name, p.kind, p.width, p.depth, p.t, p.area, part.length, (part.holes || []).map(({ face, x, y, d, slot, cone, wall }) => [face, x, y, d, slot, cone, wall]), part.cuts || [], part.endCuts, part.outline, part.bends?.list, part.curve, ...(part.shell ? [[part.shell.rec, part.shell.H]] : []), part.preps, part.camber?.c]));
+}
+
+/** How many pieces a part's cuts leave (block-cut.js cutFault). Asked again for the same part, it is not worked out again. */
+const PIECES = new Map();
+export function piecesOf(part) {
+  const bare = { ...part, holes: [], preps: null }, key = sameKey(bare); if (PIECES.has(key)) return PIECES.get(key);
+  let n; try { n = partBrep(bare).brep.solids.length; } catch { n = 1; }   // what cannot be worked out is said by the file that needs it
+  if (PIECES.size > 4000) PIECES.clear(); PIECES.set(key, n); return n;
 }

@@ -40,6 +40,7 @@ function levelSheet(X, floor, rods, no) {
   });
   const x = A0.x1 - side, rows = groups.map((g, i) => [String(i + 1), marks.partMark.get(g.p.id) || '', spotText(state, [...g.c, floor]), g.on.length + ' × Ø' + sizeText(g.on[0].d) + ' x ' + sizeText(g.on[0].length), lenText(Math.round(g.on[0].length - g.on[0].proj - g.on[0].grip)), sizeText(g.on[0].proj)]), from = S.items.length;
   S.T(t('sheet.st.anchors.list'), x, kit.SHEET.h - 34, 2.8, { bold: true }); let y = listOf(S, x, kit.SHEET.h - 39, [['', t('sheet.parts.col.part'), t('sheet.st.anchors.mid'), t('sheet.st.anchors.rods'), t('sheet.st.anchors.in'), t('sheet.st.anchors.over')], ...rows], { right: [4, 5], room: side }) - 4; S.says('anchors', rows, from);
-  for (const s of [t('sheet.st.anchors.grade', { g: rods[0].grade }), t('sheet.st.anchors.note'), t('sheet.st.anchors.check')]) for (const l of wrapTo(s, side, 2.1)) { S.T(l, x, y, 2.1); y -= 3.5; }
+  const said = st.check?.anc?.floor;   // the concrete the strength check was given: what has to be so on site
+  for (const s of [t('sheet.st.anchors.grade', { g: rods[0].grade }), t('sheet.st.anchors.note'), said?.ha ? t('sheet.st.anchors.given', { ha: lenText(said.ha) }) + (said.ex && said.ey ? ' ' + t('sheet.st.anchors.edges', { a: lenText(said.ex), b: lenText(said.ey) }) : '') + ' ' + t('sheet.st.anchors.confirm') : t('sheet.st.anchors.check')]) for (const l of wrapTo(s, side, 2.1)) { S.T(l, x, y, 2.1); y -= 3.5; }
   return X.sheet(no, title, S, kit.ratio(k));
 }

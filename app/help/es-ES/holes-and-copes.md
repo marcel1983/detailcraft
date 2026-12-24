@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: 40dc22b8
+from: c196b237
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -25,7 +25,7 @@ Los taladros hechos por las uniones (placas de testa, placas de base) se añaden
 4. Para un taladro alargado, escriba su longitud total en {{ui:Longitud de la ranura (mm, 0 = redondo)}} y elija hacia dónde {{ui:La ranura va}}: {{ui:A lo largo de la pieza}} o {{ui:Atravesada}}. El diámetro es entonces su ancho, y x e y son su centro. Una longitud que no supera el diámetro deja el taladro redondo.
 5. Elija {{ui:Añadir taladro}}.
 
-La barra de estado indica "Taladro añadido. x se mide desde el inicio de corte; y desde el centro de la sección (alma: hacia arriba, ala/placa: a lo ancho)." El taladro aparece en la lista, y en la vista como un tapón oscuro a través de la cara.
+La barra de estado indica "Taladro añadido. x se mide desde el inicio de corte; y desde el centro de la sección (alma: hacia arriba, ala/placa: a lo ancho)." El taladro aparece en la lista, y en la vista como una abertura en la cara (de lejos, un tapón oscuro).
 
 Un tubo redondo con taladros va a NC [desarrollado](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections), cada taladro en su sitio alrededor del tubo. Con un taladro que pasa del costado del tubo no hay archivo NC: acérquelo al centro.
 
@@ -34,7 +34,7 @@ Una ranura se escribe como ancho x longitud total, por ejemplo Ø22x55. Se dibuj
 Para eliminar un taladro, elija la × junto a él en la lista.
 
 :::note
-En la vista 3D los taladros se dibujan como tapones oscuros, no como cortes en el acero. Son taladros reales en los archivos NC, en los planos de taller y en la exportación IFC.
+En la vista 3D, los taladros y ranuras de las piezas cercanas son aberturas reales cuando la vista se detiene, y los tornillos se ven en ellas. Más lejos, mientras la vista gira, y en chapas conformadas, son tapones oscuros, para que un modelo grande siga siendo rápido. {{ui:Agujeros y ranuras como aberturas reales en 3D}}, en [los ajustes](topic:settings), los convierte a todos en tapones. De las dos maneras son taladros reales en los archivos NC, en los planos de taller y en la exportación IFC.
 :::
 
 Un taladro cuya x esté más allá de cualquier extremo de la pieza aparece en la pestaña {{ui:Problemas}} como "un taladro está fuera del extremo de la pieza".
@@ -53,7 +53,7 @@ Son taladros normales: cada uno está en la lista de su elemento y allí se pued
 
 ## Añadir un corte
 
-Los cortes son para perfiles en I, en U, en T y tubos rectangulares: recortan el ala superior o inferior (y esa profundidad de alma) en un extremo, para que la barra libre a otra. En un tubo el corte se lleva su pared superior o inferior y esa profundidad de las dos paredes laterales. Los angulares, los tubos redondos y las C y Z conformadas en frío no llevan corte.
+Los cortes son para perfiles en I, en U, en T y tubos rectangulares: recortan el ala superior o inferior (y esa profundidad de alma) en un extremo, para que la barra libre a otra. En un tubo el corte se lleva su pared superior o inferior y esa profundidad de las dos paredes laterales. Los angulares, los tubos redondos y las C y Z conformadas en frío se cortan con [una muesca](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut).
 
 1. Seleccione un perfil en I, un perfil en U o un tubo rectangular.
 2. En el cuadro {{ui:Cortes}}, elija {{ui:Final}} ({{ui:Inicio}} o {{ui:Final}}) y {{ui:Lado}} ({{ui:Superior}} o {{ui:Inferior}}).
@@ -70,6 +70,35 @@ El radio se dibuja en los planos de taller y de conjunto, se escribe en la nota 
 
 Un corte inclinado se dibuja y se corta inclinado en todas partes: los planos de taller y de conjunto, el contorno del alma en el archivo NC, la vista 3D, la comprobación de interferencias y el archivo IFC. Su nota da las dos profundidades («recorte 300 x 40 en el extremo, 150 en la esquina») y la inclinación cuenta en la marca de la pieza.
 
+## Taladros holgados y rasgados en las uniones
+
+Las chapas de testa, los empalmes, las cartelas de una diagonal y de un nudo, las chapas de ala, las placas de momento sobre una jácena, las chapas de alma de las uniones a momento y las placas de base tienen sus taladros como ajuste, en {{ui:Placa, tornillos y soldadura (mm)}}:
+
+1. Seleccione la unión y elija {{ui:Apriete de los tornillos}}: {{ui:Apriete ajustado}}, {{ui:Pretensados}} o {{ui:Deslizamiento crítico}}.
+2. Elija {{ui:Taladros}}: {{ui:Estándar}}, {{ui:Holgados}}, {{ui:Rasgados cortos}} o {{ui:Rasgados largos}}. Los tamaños son los de AISC 360-22, Tabla J3.3. Si la unión tiene tornillos en las alas y en el alma, cada grupo tiene su ajuste.
+3. Elija qué pieza los lleva en {{ui:Esos taladros van en}}. La otra pieza conserva taladros estándar.
+4. Para los rasgados elija {{ui:Dirección de los rasgados}}: {{ui:A lo largo}}, {{ui:A través}} o {{ui:En ángulo}}.
+
+- Los taladros holgados, y los rasgados que van en la dirección de la fuerza, necesitan tornillos de deslizamiento crítico (J3.3): DetailCraft avisa cuando no los ha elegido, y nunca cambia lo que usted eligió. En una chapa de alma la dirección de la fuerza sale de sus cargas, así que ahí lo dice la comprobación de resistencia.
+- **Arandelas:** donde la norma pide una sobre el taladro, se añade. Un rasgado largo en una pieza exterior lleva una arandela de chapa suelta por tornillo, con su propia marca, y los tornillos se hacen más largos.
+- **Placas de base:** {{ui:Rasgados para los pernos de anclaje, longitud total (0: redondos)}} necesita las arandelas de chapa activadas, con ancho suficiente para cubrir los rasgados.
+- La [comprobación de resistencia](topic:connection-checks-aisc) tiene en cuenta los taladros en aplastamiento, desgarro, deslizamiento, sección neta y desgarro en bloque. Lo que no calcula dice no comprobado.
+- El tipo de taladro, el apriete y las arandelas van en el plano de conjunto o en el detalle de obra y en las listas; cada rasgado está en el plano de su chapa y en los archivos NC, DXF, IFC, STEP y KISS.
+- Un modelo que usa estos ajustes se guarda en una versión de archivo más nueva, y {{ui:Guardar para 0.10}} lo rechaza y dice por qué.
+
 ## Cómo afectan los taladros y los cortes a las marcas
 
 Dos piezas solo reciben la misma marca de pieza si sus taladros y cortes coinciden dentro de 1 mm, teniendo en cuenta que la pieza esté volteada. Añadir un taladro a una viga de un grupo le da una marca nueva. Véase [Reglas de marcas](topic:mark-rules).
+
+## Añadir una muesca, una abertura u otro corte
+
+Para cualquier sección recta que no sea chapa: perfiles en I, en U, en T, angulares, tubos rectangulares y redondos, C y Z conformadas en frío. Seleccione el elemento; en {{ui:Muescas, aberturas y otros cortes}} del panel {{ui:Propiedades}}, elija el tipo de corte:
+
+- {{ui:Muesca o corte de ala en un extremo}}: un rectángulo en un borde, a escuadra o con radio en su esquina. Con dos profundidades, su fondo queda inclinado.
+- {{ui:Corte de ala en ángulo en planta}}: un ala cortada al sesgo, con una longitud en cada borde.
+- {{ui:Esquina cortada}}, {{ui:Abertura}} (con esquinas redondeadas si quiere) y {{ui:Contorno por puntos}}: cualquier figura cerrada de hasta 40 puntos, vista de lado o desde arriba.
+- {{ui:Segundo corte plano en un extremo}}: un plano a dos ángulos, además del corte propio del extremo.
+
+Diga cómo se ve, y si atraviesa toda la sección o se lleva solo un lado de ella, hasta la profundidad que escriba. La figura pequeña muestra cómo quedará la pieza antes de añadir el corte. La lista de arriba quita un corte.
+
+Un corte es real en todas partes: en la vista 3D, la comprobación de colisiones, los pesos, el plano de taller con una nota para cada uno, los archivos IFC, STEP y USD y las marcas. El [archivo NC](topic:nc-export#what-is-not-written) lo lleva donde el formato puede decirlo; si no, la pieza se queda sin archivo, con el motivo. Un corte que no se lleva nada, o que deja la pieza en dos, aparece en [Problemas](topic:troubleshooting). Las comprobaciones de resistencia no conocen estos cortes: compruebe usted la sección que queda. La comprobación de una unión dice «no comprobado» cuando uno de ellos está cerca.

@@ -4,7 +4,7 @@ summary: Corte el extremo de un miembro a plomo, o en ángulo en el plano del al
 section: tasks
 order: 46
 keywords: boca de pescado, tubo contra tubo, plantilla de tubo, corte de extremo, corte a plomo, corte en bisel, corte sesgado, corte en ángulo, corte compuesto, inglete, corte de sierra, viga inclinada, par, despatín
-from: 7f1fd0a3
+from: 7fb5a27d
 ---
 
 Un extremo está a escuadra salvo que usted o una conexión indiquen otra cosa.
@@ -42,7 +42,14 @@ Los números se guardan en el miembro, así que el corte se conserva si el otro 
 - La longitud de la pieza va de punta larga a punta larga.
 - Advertencias: un tubo más ancho que el tubo en el que asienta, y una pared que pasa al lado del otro tubo porque los dos están muy separados.
 
-El corte sigue el exterior del tubo que se corta; el bisel para soldar a través de la pared lo hace el soldador. El otro tubo no se corta. El [archivo NC](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections) lleva el tubo desarrollado con la curva del corte, y el archivo IFC lleva ese extremo a escuadra en su punta larga.
+El corte sigue el exterior del tubo que se corta, y el archivo IFC lleva esa forma. Debajo del corte hay dos opciones más:
+
+- {{ui:Cortar el agujero en ese tubo}} hace un agujero redondo en la pared del otro tubo, debajo de este. Es un corte del otro tubo: se queda ahí si este tubo se mueve, y se quita en la lista de ese tubo.
+- {{ui:Dar el bisel alrededor del corte}} agrega al plano una nota que da, cada 45° alrededor del tubo, el ángulo entre las dos paredes y la inclinación del corte a través de la pared. El [archivo NC](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections) lleva el tubo desenrollado con la curva del corte y sin bisel.
+
+## Un tubo redondo sobre un tubo rectangular
+
+Elija {{ui:Plano, sobre la pared de un tubo rectangular}} para el extremo. El corte se ajusta a la pared a la que llega el tubo, a escuadra o inclinado hasta 75°, y lleva su plantilla, su nota de bisel y su hoja a tamaño real como una boca de pescado. El tubo tiene que asentar en la parte plana de la pared: uno que quedaría en el aire sobre la esquina redondeada se rechaza. {{ui:Ajustar al tubo que encuentra}} lo ajusta de nuevo después de mover un tubo.
 
 ## Dónde aparece
 

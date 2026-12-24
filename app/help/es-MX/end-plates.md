@@ -2,13 +2,13 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 448c44c0
+from: e00edd60
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
 
 :::warning
-DetailCraft no diseña conexiones. La configuración son valores iniciales para que usted los cambie; nada revisa la resistencia. Las advertencias de borde y separación usan los mínimos de la norma del proyecto, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
+DetailCraft no diseña conexiones. La configuración son valores iniciales para que usted los cambie; la resistencia se calcula en la [revisión de resistencia](topic:connection-checks-aisc), cuando tiene las fuerzas. Las advertencias de borde y separación usan los mínimos de la norma del proyecto, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)).
 :::
 
 ## Qué puede conectar
@@ -17,7 +17,7 @@ DetailCraft no diseña conexiones. La configuración son valores iniciales para 
 - Hacia el **ala** o el **alma** de una columna en I **vertical**. También sirve una viga en ángulo en planta: la placa y sus pernos se centran donde la viga llega a la columna.
 - El extremo de la viga debe estar sobre la línea de la columna, entre la base y la parte superior de la columna.
 
-Una viga que tiene pendiente y además llega a la columna con un ángulo en planta, y las secciones que no son en I, se rechazan con un motivo: para esos casos use [placas de cortante](topic:shear-tabs); para una unión atornillada simple a una viga a escuadra, vea [Ángulos de alma](topic:clip-angles). En un alma, la placa y los patines de la viga deben caber entre los patines de la columna; DetailCraft advierte cuando no caben.
+Una viga puede tener pendiente y además llegar a la columna en ángulo en planta. La placa queda a plomo y plana sobre la columna, el extremo de la viga se corta contra ella en los dos sentidos, y los patines se sueldan con filete, no con ranura. Una columna de tubo cuadrado o rectangular recibe [una placa en el alma de la viga](topic:end-plates#to-a-tube-column). Las vigas que no son en I se rechazan con un motivo: para esos casos use [placas de cortante](topic:shear-tabs); para una unión atornillada simple a una viga a escuadra, vea [Ángulos de alma](topic:clip-angles). En un alma, la placa y los patines de la viga deben caber entre los patines de la columna; DetailCraft advierte cuando no caben.
 
 :::tip
 Con rotación 0, las alas de una columna miran en la dirección de los ejes numerados (x). Una viga que va de A a B llega al alma y recibe una placa de extremo en el alma.
@@ -53,7 +53,8 @@ Haga clic en la placa de extremo (o en uno de sus pernos) para seleccionar la co
 | Gramil | 100 | Separación horizontal entre los dos pernos de una fila |
 | Espacio entre las dos mitades de las filas | 0 | 0 reparte las filas por igual. Si se escribe, un número par de filas se va en dos mitades, por ejemplo alrededor de los dos patines de una placa de extremo a momento |
 | Longitud del perno | 0 | Una longitud que se usa tal como se escribe, por ejemplo 89; 0 la calcula |
-| Holgura de longitud del perno | 30 | Se suma al agarre para la tuerca, la arandela y la rosca; vea abajo |
+| Largo de los pernos | Según la norma del perno | Según la tabla de su norma, o agarre más holgura como en las conexiones anteriores ([Largo de los pernos](topic:bolt-lengths)) |
+| Holgura de longitud del perno | 30 | Se suma al agarre para la tuerca, la rondana y la rosca, cuando se elige agarre más holgura o el perno no tiene tabla |
 | Tamaño de soldadura de filete | 8 | En todo el perímetro del extremo de la viga |
 | Material de la placa | A36 | Texto |
 
@@ -69,7 +70,7 @@ Debajo de la configuración ve lo que genera la conexión:
 
 - La viga se recorta la mitad de la profundidad de la columna (en un alma: la mitad del espesor del alma) más el espesor de la placa, para que la placa quede sobre la cara.
 - La altura de la placa es la altura de la viga más las dos extensiones.
-- Longitud del perno = agarre (espesor de la placa + espesor del ala o alma de la columna) + holgura, redondeado al siguiente múltiplo de 5 mm.
+- Longitud del perno = agarre (espesor de la placa + espesor del ala o alma de la columna) + las rondanas + lo que piden la tuerca y la rosca, hasta el siguiente largo que se vende ([Largo de los pernos](topic:bolt-lengths)).
 - La longitud de soldadura mostrada es el perímetro de la sección de la viga.
 
 ### Advertencias
@@ -89,9 +90,18 @@ Ponga {{ui:La placa de extremo va}} en {{ui:Solo en el alma}} para una unión qu
 
 - Funciona en el patín o en el alma de una columna, y en el **alma de otra viga** (la principal). Ahí es la única forma, y {{ui:Placas de extremo}} empieza con ella, con una placa delgada y las filas que caben.
 - En una viga principal, el patín que chocaría con el de ella se recorta.
-- La viga va a nivel y a escuadra con su apoyo. La placa debe caber entre los filetes de la viga; si no, se rechaza y se dice el largo que hay.
-- La revisión EN de conexiones no la cubre.
+- La viga puede tener hasta 30° de pendiente y llegar a su apoyo hasta 30° fuera de escuadra, o ambas cosas. En una viga con pendiente no se hace despatín: si su patín choca con el de la viga principal, elija la placa más larga. La placa debe caber entre los filetes de la viga; si no, se rechaza y se dice el largo que hay.
+- La revisión EN de conexiones no la cubre, y la de AISC deja sin revisar una unión en ángulo.
 - Dos vigas a los dos lados de un alma comparten sus pernos, como los [ángulos de alma](topic:clip-angles#good-to-know).
+
+### A una columna de tubo
+
+En un tubo cuadrado o rectangular, {{ui:Placas de extremo}} hace una placa en el alma de la viga con pernos que **atraviesan el tubo**, para una viga a nivel y a escuadra con su pared.
+
+- Los agujeros van en las dos paredes, y cada perno tiene el largo que piden el tubo y las dos paredes. La tuerca y su rondana quedan del otro lado.
+- Apriete estos pernos solo hasta ajustar: las paredes no soportan la pretensión. DetailCraft avisa cuando se elige otro apriete.
+- Los pernos de una viga en el lado contiguo del tubo no pueden cruzar estos: un aviso nombra los que se encuentran. Suba o baje una de las dos.
+- Aquí no se hacen pernos ciegos. La revisión de resistencia dice no revisado para un tubo.
 
 ## Soldaduras de ranura en los patines de la viga
 
@@ -111,7 +121,10 @@ Con {{ui:Peralte de la cartela en la placa}} mayor que 0 se agrega una cartela b
 - Un **alma** triangular ({{ui:Espesor del alma de la cartela}}) en el plano del alma de la viga, entre el patín inferior de la viga, la placa y el patín de la cartela.
 - La placa baja hasta el pie de la cartela (o más, con {{ui:Extensión bajo la viga}}). Las filas de pernos se reparten en toda la placa como antes: dele las filas y el paso que pide la unión con cartela.
 - La cartela va en el conjunto de la viga, soldada con filetes del {{ui:Tamaño de soldadura de filete}} de la conexión: el alma a la viga, al patín y a la placa, por ambos lados; el patín a la placa y al patín de la viga.
-- Se hace en una viga horizontal que llega a escuadra a la columna; en otro caso una advertencia dice que se omitió. Una cartela con más peralte que longitud se advierte.
+- Se hace en una viga horizontal que llega a escuadra a la columna. En una viga con pendiente, o que llega a la columna en ángulo en planta, ponga {{ui:Cartela en una viga inclinada o en ángulo}} en {{ui:Hacerla}}: su patín se corta entonces con el ángulo de la placa. Si no, una advertencia dice que se omitió. Una cartela con más peralte que longitud se advierte.
+- La [revisión de resistencia](topic:connection-checks-aisc) cubre una cartela bajo el patín empujado. Bajo el patín jalado dice "no revisado".
+- Una cartela empuja la columna donde su patín llega a la placa. Para poner ahí rigidizadores de columna, ponga {{ui:Rigidizadores de columna: dónde}} en {{ui:En el patín superior y el de la cartela}} o {{ui:En los dos patines de la viga y el de la cartela}}.
+- Una placa inclinada en los dos sentidos, o inclinada y con ranuras o cartela, se dibuja otra vez vista de frente, con sus medidas reales. Una placa solo en pendiente, o solo en ángulo en planta, tiene sus medidas reales en su plano de pieza.
 
 ## Rigidizadores en la columna, alineados con los patines de la viga
 

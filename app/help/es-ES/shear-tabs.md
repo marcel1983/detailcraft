@@ -2,7 +2,7 @@
 title: Cartelas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a un pilar o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, jácena, viga secundaria, viga de relleno, cartela prolongada, rigidizador, recorte, cartela de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviada, oblicua, inclinada, con pendiente, viga con ángulo, atornillada, conectar
-from: 0f911243
+from: 5ca33ef6
 ---
 
 Una cartela de cortante (placa simple, placa de aleta) es una placa soldada al pilar en taller; en obra, el alma de la viga se atornilla a ella con una fila vertical de tornillos. DetailCraft coloca la cartela, recorta la viga para dejarla libre del pilar, taladra los agujeros en la cartela y en el alma de la viga, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -37,7 +37,7 @@ Seleccione una cartela (púlsela, o un tornillo) para ver y cambiar sus ajustes.
 | Placa sobre el alma de la viga | Un lado | O el otro lado |
 | Placa elevada sobre sus tornillos | 0 | Cuando los tornillos no están en el centro de la placa; por debajo de 0 la baja |
 | Longitud del tornillo | 0 | Una longitud que se usa tal como se escribe, por ejemplo 38; 0 la calcula |
-| Holgura de longitud del tornillo | 30 | Se añade al agarre (cartela + alma de la viga), redondeado hacia arriba a 5 mm |
+| Holgura de longitud del tornillo | 30 | Se añade al agarre (cartela + alma de la viga), solo donde {{ui:Longitud de los tornillos}} es {{ui:Agarre más holgura}} o el tornillo no tiene tabla ([Longitud de los tornillos](topic:bolt-lengths)) |
 | Tamaño del cordón de soldadura en ángulo | 6 | En ambos lados de la cartela hasta el pilar |
 
 ## En una jácena

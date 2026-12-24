@@ -4,7 +4,7 @@ summary: Haga rígido el extremo de una viga con una placa en cada patín y una 
 section: tasks
 order: 31
 keywords: conexión a momento, momento, rígido, placa de patín, placas de patín, placa de patín atornillada, eje débil, alma de columna, placa de cortante, placa de refuerzo, conectar
-from: 87f22206
+from: 7abb9b2d
 ---
 
 Las placas de patín llevan la flexión de la viga a la columna: una placa se apoya en el patín superior y otra bajo el patín inferior, y una placa de cortante sujeta el alma. Las tres se sueldan a la columna en el taller y se atornillan a la viga en obra.
@@ -77,6 +77,7 @@ El detalle de obra de una conexión a momento muestra también sus soldaduras de
 
 ## Conviene saber
 
+- Los agujeros pueden ser holgados o ranurados, y los pernos con apriete ajustado, pretensados o de deslizamiento crítico: vea [Agujeros holgados y ranurados en las conexiones](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 - Las placas están en el ensamblaje de la columna. La viga solo tiene agujeros, en ambos patines y en el alma.
 - Las placas se apoyan directamente en los patines: no hay holgura para suplementos. Si el fabricante quiere uno, pónganse de acuerdo y anótelo en el plano.
 - En el [análisis de marcos](topic:frame-analysis) el extremo de la viga es rígido.

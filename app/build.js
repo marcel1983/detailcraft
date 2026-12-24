@@ -33,6 +33,8 @@ import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry, sayProblem, steelOf } from './stair.js';
 import { roomOf } from './stair-room.js';   // a stair with turns, landings and storeys: headroom, opening, levels
 import { overFile } from './model.js';
+import { ruled, relength, ruledStair, boltFaults } from './bolt-rule.js';   // lengths by the bolt's standard, and bolts too short
+import { boltRow } from './bolt-size.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
@@ -43,27 +45,31 @@ import { underCode, connCode } from './bolt-code.js';
 import { tieFootings } from './base-footing.js';
 import { drillDoublers, weldsHeld, partsMeet } from './conn-meet.js';   // joints that meet at one place, and welds past the end of what holds them
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
+import { thruFit } from './conn-webplate.js';   // bolts through a tube
+import { withSlots, washersOver, washersFit } from './conn-slots.js';   // oversize and slotted holes, and the washers over them
 import { rodSection } from './rod-section.js';
 import { railPart, railHoles, railFeet } from './rail-build.js';   // a railing's tubes: coped ends, bends
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve, dirAt } from './curve.js';   // a member rolled to an arc
 import { isCurved, tangentDrafts, bentJoint, curvedCut, partFrame } from './curve-build.js';   // … to several runs, or a helix
 import { isPartCut, isEndCut, localCut, onSection } from './part-cuts.js';   // slots in tubes
+import { carved, isCarve, cutFault } from './block-cut.js';   // cuts of any shape
+import { piecesOf } from './step-part.js';
 import { sharedAll } from './erect-share.js';
 import { ownsOf } from './own-state.js';   // connections of the user's
 import { layout as bendLayout } from './bend.js';   // a plate bent on a press brake
 import { shapePart, sayShell } from './shell-part.js';   // a plate rolled, conical or twisted
 import { buildHandWelds } from './hand-welds.js';   // welds put in by hand
 import { twoAngles, TWIN } from './double-angle.js';   // a double angle is two parts
-import { buildStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
+import { buildStuds, embedStuds, upOf } from './studs.js';   // camber and shear studs of composite beams
 import { formShop } from './gen-shop.js';   // what the shop has to know of a form's pieces
 
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
 const ROLE = { beam: 'build.role.beam', column: 'build.role.column', brace: 'build.role.brace', plate: 'build.role.plate' };
 
-/** A connection's bolts against their holes and against what they hold: a bolt wider than its hole, or too short for its nut (about 0.8 d thick at the least). */
+/** A connection's bolts against their holes and against what they hold: a bolt wider than its hole, or too short for its nut (about 0.8 d thick at the least; those bolt-size.js knows are looked at last, boltFaults). */
 function boltFit(c, bolts = []) {
-  const { boltD: d, hole } = c.params, mine = bolts.filter((b) => b.kind === 'BOLT' && b.grip > 0), out = [], short = mine.filter((b) => b.length < b.grip + 0.8 * b.d - 0.05).sort((a, b) => a.length - a.grip - b.length + b.grip)[0];
+  const { boltD: d, hole } = c.params, mine = bolts.filter((b) => b.kind === 'BOLT' && b.grip > 0), out = [], short = mine.filter((b) => !boltRow(b.d, b.grade) && b.length < b.grip + 0.8 * b.d - 0.05).sort((a, b) => a.length - a.grip - b.length + b.grip)[0];
   if (hole > 0 && d > hole + 0.05 && mine.some((b) => b.d === d)) out.push(t('conn.warn.bolt-hole', { d: mm1(d), hole: mm1(hole) }));
   if (short) out.push(t('conn.warn.bolt-length', { l: mm1(short.length), grip: mm1(short.grip) }));
   return out;
@@ -71,7 +77,7 @@ function boltFit(c, bolts = []) {
 /** A connection's generator result with the section of each plate it makes (`sections`). A size at 0 is told; one that leaves a plate nothing to be made of: not built. */
 function generate(c, parts, conns, profiles, code, owns) {
   if (!kindOfType(c.type)) return { problems: [t('build.err.connection')] };
-  const r = underCode(code, () => kindAsk(c, 'build', c, { parts, conns, owns, profiles }));
+  const ctx = { parts, conns, owns, profiles }, r = underCode(code, () => ruled(c, (q) => withSlots(q, kindAsk(q, 'build', q, ctx), ctx)));
   if (!r.plates) return r;
   const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: paramLabel(c.type, k) }));
   const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
@@ -120,7 +126,7 @@ const HOLES_TOLD = new WeakMap();   // a part → the holes two joints want in t
  * goes in is not for the program to say, so it is a problem too (the lists have the first joint's until it is solved).
  */
 function shareBolts(bolts, problems) {
-  const CELL = 300, cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();   // 300: more than two plates and the thickest web
+  const CELL = Math.max(300, ...bolts.filter((b) => b.thru).map((b) => b.grip + 60)), cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();   // 300: more than two plates and the thickest web
   bolts.forEach((b, i) => { if (b.conn && !b.shop && b.kind === 'BOLT') { const k = key(b.head).join(); (cells.get(k) || cells.set(k, []).get(k)).push(i); } });
   for (const [i, b] of bolts.entries()) {
     if (!b.conn || b.shop || b.kind !== 'BOLT' || gone.has(i)) continue;
@@ -132,7 +138,7 @@ function shareBolts(bolts, problems) {
       if (s < 0 || s > b.length + q.length) continue;   // back to back, not into each other
       const met = s < b.grip + q.grip + SAME;   // steel all the way: not the two flanges of a small column, where long bolts meet in the air between
       if (met && off <= SAME && Math.abs(b.d - q.d) < 0.05) {
-        bolts[i] = { ...b, grip: s, length: Math.max(b.length, Math.ceil((s + b.length - b.grip) / 5 - 1e-9) * 5), also: q.conn };
+        bolts[i] = { ...b, grip: s, length: Math.max(b.length, Math.ceil((s + b.length - b.grip) / 5 - 1e-9) * 5), also: q.conn }; if (b.std) bolts[i].length = relength(bolts[i]);
         gone.add(j);
         const pair = 'grade' + b.conn + '|' + q.conn;
         if (b.grade !== q.grade && !told.has(pair)) { told.add(pair); problems.push({ ref: b.conn, text: t('build.warn.bolts-grades', { a: b.grade, b: q.grade, other: q.conn }) }); }
@@ -245,6 +251,7 @@ export function build(state, opts = {}) {
 
   drillDoublers({ plates, bolts, worldHoles, holeConn, problems });
   shareBolts(bolts, problems);
+  washersOver({ plates, bolts, worldHoles, holeConn, problems, conns: new Map(state.connections.map((c) => [c.id, c])), sectionOf: (name) => getProfile(name, state.profiles) });
   for (const { a, b } of sharedAll(state, bolts)) {   // what gives one bolts of its own: half a row up and one row more, or, where the group cannot be moved, two rows
     const c = state.connections.find((q) => q.id === a), p = allParams(c), moves = 'ev' in p && p.pitch > 0 && !hidden(c, p, 'ev', { c });
     problems.push({ ref: a, text: moves ? t('sj.warn.erect', { other: b, label: paramLabel(c.type, 'ev'), e: String(Math.round(p.pitch * 5) / 10) }) : t('sj.warn.erect-whole', { other: b }) });
@@ -281,7 +288,7 @@ export function build(state, opts = {}) {
       for (const key of K.told) { const c = d.m.cuts.find((q) => q.kind === 'saddle'); problems.push({ ref: id, text: t(key, c && { d: String(Math.round(d.profile.depth)), on: String(Math.round(c.d)) }) }); }
       const made = memberPart(id, d, { ...partFrame(d, K.a, K.b, K.start), start: K.start, end: K.end, endCuts: K.endCuts, drafts });
       if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = toLocal(made.frame, z.at).x; return [end, Math.round((end === 'start' ? x + z.len : made.length - x + z.len) * 10) / 10]; }));
-      for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) problems.push({ ref: c.ref || id, text: t('build.warn.slot-rolled', { profile: d.profile.name }) });
+      for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) problems.push({ ref: c.ref || id, text: t(isCarve(c) ? 'block.warn.section' : 'build.warn.slot-rolled', { profile: d.profile.name }) });
       finish(made);
       if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });
       continue;
@@ -301,6 +308,7 @@ export function build(state, opts = {}) {
       }
       if (own && end === 'start') a += own.back || 0; else if (own) b -= own.back || 0;
       if (own) faces[end] = cutFace({ ...own, back: 0 }, d.frame, d.profile.width, d.profile.depth, end === 'start' ? a : b);   // its longest point is where the part ends
+      if (own?.wrap && faces[end] && d.profile.kind === 'CHS') faces[end].wrap = true;
       if (!pl) continue;
       const nx = dot(pl.n, d.frame.x);
       if (end === 'start' ? nx > -0.1 : nx < 0.1) { problems.push({ ref: id, text: t('build.err.cut-plane'), hard: true }); continue; }
@@ -318,7 +326,7 @@ export function build(state, opts = {}) {
     }
     const o = add(d.frame.o, mul(d.frame.x, a));
     const f = { ...d.frame, o, len: b - a };
-    const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
+    const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.wrap ? { wrap: true } : {}), ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
     const endCuts = faces.start || faces.end ? { start: face(faces.start), end: face(faces.end) } : null;
     const made = memberPart(id, d, { frame: f, start: o, end: add(o, mul(f.x, f.len)), endCuts, drafts });
     if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = dot(sub(z.at, f.o), f.x); return [end, Math.round((end === 'start' ? x + z.len : f.len - x + z.len) * 10) / 10]; }));   // how far it reaches along the part, from that end of it
@@ -330,8 +338,9 @@ export function build(state, opts = {}) {
     // slots in the part's walls (part-cuts.js): typed on it, or made by a connection, which gives them in the model's coordinates
     for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) {
       const own = made.curve ? null : c.ref ? localCut(c, made) : onSection(c, d.profile) ? { ...c } : null;
-      if (own) made.cuts.push(c.ref ? { ...own, conn: true } : own); else problems.push({ ref: c.ref || id, text: t(made.curve ? 'build.warn.slot-rolled' : 'build.warn.slot-section', { profile: d.profile.name }) });
+      if (own) made.cuts.push(c.ref ? { ...own, conn: true } : own); else problems.push({ ref: c.ref || id, text: t(isCarve(c) ? 'block.warn.section' : made.curve ? 'build.warn.slot-rolled' : 'build.warn.slot-section', { profile: d.profile.name }) });
     }
+    if (carved(made)) { const bad = cutFault(made, piecesOf); if (bad) problems.push({ ref: id, text: t('block.warn.' + bad, { profile: d.profile.name }) }); }   // cuts of any shape
     finish(made);
     if (cache) seenParts.set(id, { pk, part: made, told: problems.slice(told0) });   // told: what was said about it, said again while it is kept
   }
@@ -352,7 +361,7 @@ export function build(state, opts = {}) {
     const madeP = {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
       profile, profileName: profile.name, material: p.material, frame: f, voff: 0, length: f.len, start: p.start, end: p.end,
-      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}),   // 0.14 MW.502: a clipped stiffener
+      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.washer ? { washer: true } : {}), ...(p.tells ? { tells: p.tells } : {}), ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}), ...(p.embed ? { embed: p.embed } : {}),   // embed: the studs of a plate cast in; 0.14 MW.502: a clipped stiffener
       phase: drafts.get(p.phaseOf || p.attachTo)?.m.phase || 1,
     };
     finish(madeP);
@@ -410,7 +419,7 @@ export function build(state, opts = {}) {
       const F = railFeet(g.gen.feet, st, drafts); if (F.lost) problems.push({ ref: st.id, text: t('stair.sc.prob.rail-foot-off', { n: F.lost }) });
       for (const q of F.on) if (byId.has(q.on) && byId.has(st.id + '.' + q.key)) welds.push({ stair: st.id, kind: 'fillet', size: q.size, between: [q.on, st.id + '.' + q.key], length: q.length, where: t('stair.sc.weld.rail-post-to-steel'), allRound: true });
     }
-    for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: b.kind || 'BOLT', phase: st.phase || 1 });
+    bolts.push(...ruledStair(st, (g.gen?.bolts || []).map((b) => ({ conn: null, stair: st.id, ...b, kind: b.kind || 'BOLT', phase: st.phase || 1 }))));
     for (const w of g.welds) if (w.between.every((k) => byId.has(idOf(k)))) welds.push({ stair: st.id, kind: w.kind || 'fillet', size: w.size, between: w.between.map(idOf), length: w.length, where: w.where, ...(w.whereKey ? { whereKey: w.whereKey } : {}), ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
@@ -453,7 +462,7 @@ export function build(state, opts = {}) {
       }
       continue;
     }
-    part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(h.wall ? { wall: dot(h.wall, D.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
+    part.holes.push({ face: h.face, x: even7(l.x), y: even7(y0), d: h.d, conn: holeConn[k], ...(slot ? { slot } : {}), ...(slot && h.sh ? { sh: h.sh } : {}), ...(h.wall ? { wall: dot(h.wall, D.u) < 0 ? -1 : 1 } : {}) });   // wall: a tube drilled on one side only
   }
   const codes = new Map(state.connections.map((c) => [c.id, connCode(state, c)])), least = (h) => (codes.get(h.conn) === 'aisc' ? 0.5 : 1.2) * h.d;   // under AISC here only a hole the cut goes through: bolt-limits.js measures the rest
   const heldAt = new Map(state.connections.filter(isBeamEnd).map((c) => [c.id, c.column])), told = new Set();
@@ -482,7 +491,7 @@ export function build(state, opts = {}) {
   }
   // last, on the parts as they came out: the studs miss what is on the flange (or it is said)
   const st = buildStuds(state.members.filter((m) => m.studs && byId.has(m.id)).map((m) => [byId.get(m.id), m.studs]), parts);
-  problems.push(...st.problems);
+  problems.push(...st.problems); embedStuds(parts, st.studs);
   const footSeen = cache ? new Map() : null;
   const footings = state.footings.map((f) => {
     if (!cache) return { f, bars: footingBars(f), problems: footingProblems(f) };
@@ -494,7 +503,7 @@ export function build(state, opts = {}) {
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
   for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
-  problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }));
+  problems.push(...boltFaults(bolts), ...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }), ...washersFit(state, { parts }), ...thruFit(state, { bolts, parts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
   let stairRooms = null;

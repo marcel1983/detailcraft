@@ -33,8 +33,8 @@ If your hands know the ribbon of Tekla Structures, pick the {{ui:Steel ribbon}} 
 | Conical, rolled and twisted plates, and their flat patterns | {{ui:From a form}} makes them, with seams, nozzles, a pattern to lay out by hand and a DXF. The sheet says how exact the pattern is. See [Roll cones, tubes and twisted plates](topic:rolled-and-twisted-plates) |
 | Auto-connection, or copying a joint to similar joints | Select a connection, choose {{ui:Apply to similar (n)}} |
 | Numbering with series and start numbers | {{ui:Mark rules…}} in the {{ui:Bill of materials}} tab: prefix and first number by kind of piece, phase, profile, material or name, digits, and what makes two pieces equal, with the old and new marks side by side before you apply ([Set your own mark rules](topic:set-mark-rules)). There is no command to run after a change: marks update by themselves |
-| Bolt and hole dialogs | Holes and slotted holes are typed in by face and position. Bolts come from connections, or one by one with {{ui:Single bolt}} |
-| Cut, fit and polygon cut tools | Copes (top or bottom, at either end) on I-shapes, channels, tees and rectangular tubes, and ends cut plumb or at an angle. Connection cut-backs are automatic |
+| Cut, fit and polygon cut tools | Copes, ends cut plumb or at an angle, and on every straight section [notches, copes at an angle in plan, openings, cuts by an outline and second flat cuts](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut). Connection cut-backs are automatic |
+| Bolt and hole dialogs | Holes and slotted holes are typed in by face and position; in a connection, [standard, oversize or slotted](topic:holes-and-copes#oversize-and-slotted-holes-in-connections) is one of its settings. Bolts come from connections, or one by one with {{ui:Single bolt}} |
 | Reports and templates | Reports in tabs at the bottom (problems, materials, bending, weights by phase, welds, cut list and more), and CSV downloads. {{ui:Own reports…}} makes lists with your own columns, groups, totals and page ([Lists in your own format](topic:own-reports)) |
 | Drawing creation and the drawing list | {{ui:Shop drawing}} makes a sheet per part mark and {{ui:Drawings}} the plans, elevations and assembly drawings, all at once from the model. You can issue them with revisions, and move, hide or add dimensions on them; nothing else on a sheet is edited |
 | NC file export | {{ui:NC files}}: one DSTV file per part mark, zipped. {{ui:Check NC files…}} shows each one as it is read back, says which parts get none and why, and keeps the choices of each machine ([Check each file](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
@@ -75,11 +75,11 @@ Members keep their coordinates when you change the grid spacing; nothing moves w
 
 ### Connections are not designed
 
-The connections place plates, holes, bolts and welds from the numbers you give, with edge and spacing warnings (AISC 360-22 or EN 1993-1-8, [Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)). Nothing sizes them for you, except that the {{ui:Autopilot}} can count the bolts. Some checks help, for an engineer to review: some connections to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)) and steel I-shapes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)).
+The connections place plates, holes, bolts and welds from the numbers you give, with edge and spacing warnings (AISC 360-22 or EN 1993-1-8, [Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)). Two things propose sizes: the {{ui:Autopilot}} counts the bolts, and an end plate that carries a moment can be sized by its own check, which lists what it changed. The checks help, for an engineer to review: connections to AISC 360-22 ([Check a connection to AISC 360](topic:connection-checks-aisc)), some to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)) and steel I-shapes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)).
 
-### Holes are not cut in the 3D view
+### Far holes are plugs in the 3D view
 
-Holes show as dark plugs. They are true holes in the NC files, the shop drawings and the IFC file. Copes are cut in the view.
+Near the eye, holes and slots are real openings once the view stands still; farther away they show as dark plugs, which keeps a large model quick. They are true holes in the NC files, the shop drawings and the IFC file. {{ui:Holes and slots as real openings in 3D}} in the settings turns them off.
 
 ### Weights are gross unless you ask
 

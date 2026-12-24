@@ -6,7 +6,7 @@ order: 35
 keywords: mitre, miter, mitre joint, knee, haunch, portal frame, ridge, corner, angle cut, skew cut, end plate, bolted end plate, stiffener, connect, miter joint
 ---
 
-A miter joins two I-shape members whose ends meet at an angle, such as the knee of a portal frame, a ridge, or two beams turning a corner in plan. DetailCraft cuts both ends on the plane that halves the angle between them, so the two cut faces match. If you want, it adds an end plate to each cut end, bolts the two plates together, and puts a pair of web stiffeners in each member.
+A miter joins two I-shape members whose ends meet at an angle, such as the knee of a portal frame, a ridge, or two beams turning a corner in plan. DetailCraft cuts both ends on the plane that halves the angle between them, so the two cut faces match. If you want, it adds an end plate to each cut end and bolts the two plates together, or welds the two pieces to each other, and puts a pair of web stiffeners in each member.
 
 ## Where it works
 
@@ -38,6 +38,14 @@ To change a miter later, select it (click one of its plates) and choose {{ui:Mit
 
 Under {{ui:Bolts}}: bolt diameter, hole, grade and length allowance (20, 22, A325, 30), as for end plates. Under {{ui:Plates and welds}}: plate width (0 = the flange width), fillet weld size (8) and plate material (A36).
 
+## Weld the two pieces to each other
+
+Untick the end plates and set {{ui:The two pieces}} to {{ui:Welded through (complete penetration)}}. The flanges and the web are then groove welded. The less upright piece gets the bevel ({{ui:Bevel angle}}), on the outside of its flanges and on one side of its web; the other is cut plain; the back is gouged and welded. The gap at the joint is the root opening. The shop drawing of the beveled piece says so, and the assembly drawing has the weld symbols. There is no backing bar: the joint needs access from both sides, so it is best made in the shop.
+
+## Stiffeners in line with the other piece
+
+Set {{ui:Stiffeners stand}} to {{ui:In line with the other piece's inside flange}} to carry each inside flange on through the other piece, up to its outside flange. With the two outside flanges they frame the web panel at the corner. Where such a stiffener meets the flanges at an angle, a gap opens under it; over 5 mm it is warned of, and the shop has to bevel that end.
+
 ## What you get
 
 - **The cuts.** Each member's end is cut on its plane. Its length in lists, drawings and NC files is the **overall length**, from its square end to the farthest point of the cut.
@@ -51,4 +59,4 @@ Under {{ui:Bolts}}: bolt diameter, hole, grade and length allowance (20, 22, A32
 
 - The miter stays live. Move or resize either member and the cut, plates and bolts follow. Delete either member and the miter goes, and the other member's end is square again.
 - Warnings use the same EN 1993-1-8 minimums as the other connections (end and edge distance 1.2 × hole, pitch 2.2 × hole, gauge 2.4 × hole), plus bolt rows too close to a flange, plates narrower than the flanges and stiffeners with no room.
-- The values are starting values, not a design. DetailCraft does not check the connection's strength, and it makes no haunch, no welded miter with a butt weld, and no stiffeners in line with the other member's flanges.
+- The values are starting values, not a design. In a project to AISC you can [check the miter](topic:connection-checks-aisc) with its forces, and have sizes proposed for its end plates; the engineer has to review them. A haunch is part of an [end plate](topic:end-plates), not of a miter.

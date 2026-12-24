@@ -149,7 +149,7 @@ function measure(state, built, { place, conn, move }, { parts, bolts, conn: made
     for (const h of through) used.add(h);
     const top = Math.max(...through.map((h) => h.at + h.t / 2)), low = Math.min(...through.map((h) => h.at - h.t / 2)), rod = b.kind === 'ANCHORBOLT';
     if (rod && (place !== 'foot' || a !== '-x')) no('bolt-turned');
-    spots.push({ axis: a[1], dir, spot: row.x.spot, d: r3(b.d), grade: b.grade, ...(b.shop ? { shop: true } : {}), ...(rod ? { rod: { proj: r3(q[i] - top), embed: r3(b.length - q[i]) } } : { length: r3(b.length) }), grip: r3(top - low), through });
+    spots.push({ axis: a[1], dir, spot: row.x.spot, d: r3(b.d), grade: b.grade, ...(b.shop ? { shop: true } : {}), ...(rod ? { rod: { proj: r3(q[i] - top), embed: r3(b.length - q[i]) } } : { length: r3(b.length), ...(b.std && !b.typed ? { std: true } : {}) }), grip: r3(top - low), through });
   }
   for (const x of lines) { const rest = x.holes.filter((h) => !used.has(h) && (made || h.on[0] === 'p' && /\d/.test(h.on))); if (rest.length) { const all = x.holes.filter((h) => !used.has(h)); spots.push({ axis: x.axis, dir: 1, spot: x.spot, d: Math.max(...all.map((h) => h.d)), open: true, through: all }); for (const h of all) used.add(h); } }
   if (hand) for (const h of used) if (h.id) from.holes.push({ member: h.member, id: h.id });
@@ -158,7 +158,7 @@ function measure(state, built, { place, conn, move }, { parts, bolts, conn: made
     const through = [...new Map(s.through.sort((p, q) => p.at - q.at).map((h) => [h.on + (h.wall ?? ''), h])).values()], both = through.filter((h) => h.wall !== undefined && through.some((o) => o !== h && o.on === h.on));
     const th = through.filter((h) => !both.includes(h) || h.wall === 0).map((h) => ({ on: h.on, ...(both.includes(h) ? { wall: 2 } : h.wall !== undefined ? { wall: h.wall } : {}), d: r3(h.d), ...(h.slot ? { slot: h.slot } : {}) }));
     const key = JSON.stringify([s.axis, s.dir, s.d, s.grade, s.length, s.shop, s.rod, s.open, th]), g = by.get(key), [p, q] = AX.filter((a) => a !== s.axis).map((a) => r3(s.spot[AX.indexOf(a)]));
-    if (g) g.spots.push([p, q]); else by.set(key, { axis: s.axis, dir: s.dir, d: s.d, ...(s.open ? { open: true } : { grade: s.grade || 'A325', ...(s.rod ? { rod: s.rod } : { length: s.length, grip: s.grip }), ...(s.shop ? { shop: true } : {}) }), through: th, spots: [[p, q]] });
+    if (g) g.spots.push([p, q]); else by.set(key, { axis: s.axis, dir: s.dir, d: s.d, ...(s.open ? { open: true } : { grade: s.grade || 'A325', ...(s.rod ? { rod: s.rod } : { length: s.length, grip: s.grip, ...(s.std ? { std: true } : {}) }), ...(s.shop ? { shop: true } : {}) }), through: th, spots: [[p, q]] });
   }
 
   // welds: the one a part has with what it is welded to, those put in by hand, and a connection's

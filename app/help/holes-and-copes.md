@@ -26,7 +26,7 @@ Holes made by connections (end plates, base plates) are added for you; you do no
 4. For a slotted hole, type its overall length in {{ui:Slot length (mm, 0 = round)}} and choose which way {{ui:The slot runs}}: {{ui:Along the part}} or {{ui:Across it}}. The diameter is then its width, and x and y are its middle. A length not over the diameter leaves the hole round.
 5. Choose {{ui:Add hole}}.
 
-The status bar says "Hole added. x is from the cut start; y from the section center (web: up, flange/plate: across)." The hole appears in the list, and in the view as a dark plug through the face.
+The status bar says "Hole added. x is from the cut start; y from the section center (web: up, flange/plate: across)." The hole appears in the list, and in the view as an opening through the face (a dark plug from far away).
 
 A round tube with holes goes to NC [unrolled](topic:nc1-fields#slots-round-tubes-and-cold-formed-sections), each hole where it is round the tube. A hole that passes the side of the tube has no NC file: move it toward the middle.
 
@@ -35,7 +35,7 @@ A slot is written as width x overall length, for example Ø22x55. It is drawn an
 To remove a hole, choose the × beside it in the list.
 
 :::note
-In the 3D view holes are drawn as dark plugs, not cut through the steel. They are real holes in the NC files, the shop drawings and the IFC export.
+In the 3D view, holes and slots in the parts near the eye are real openings once the view stands still, and the bolts show in them. Farther away, while the view turns, and on formed plates, they are dark plugs, so a large model stays quick. {{ui:Holes and slots as real openings in 3D}} in [the settings](topic:settings) turns them all into plugs. They are real holes in the NC files, the shop drawings and the IFC export either way.
 :::
 
 A hole whose x is beyond either end of the part shows in the {{ui:Problems}} tab as "a hole is off the end of the part".
@@ -54,7 +54,7 @@ The holes are ordinary ones: each is in its member's list and can be removed the
 
 ## Add a cope
 
-Copes are for I-shapes, channels, tees and rectangular tubes: they cut away the top or bottom flange (and that depth of web) at one end, so the member clears another one. On a tube the cut takes its top or bottom wall and that depth of both side walls. Angles, round tubes and cold-formed Cs and Zs are not coped.
+Copes are for I-shapes, channels, tees and rectangular tubes: they cut away the top or bottom flange (and that depth of web) at one end, so the member clears another one. On a tube the cut takes its top or bottom wall and that depth of both side walls. Angles, round tubes and cold-formed Cs and Zs are cut with [a notch](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut) instead.
 
 1. Select an I-shape, a channel or a rectangular tube.
 2. In the {{ui:Copes}} box, pick {{ui:End}} ({{ui:Start}} or {{ui:End}}) and {{ui:Side}} ({{ui:Top}} or {{ui:Bottom}}).
@@ -71,6 +71,35 @@ The radius is drawn on the shop and assembly drawings, written in the cope's not
 
 A cope cut at an angle is drawn and cut on its slope everywhere: the shop and assembly drawings, the NC file's web outline, the 3D view, the clash check and the IFC file. Its note gives both depths ("cope 300 x 40 at the end, 150 at the corner"), and the angle counts in the part mark.
 
+## Oversize and slotted holes in connections
+
+End plates, splices, the gussets of one brace and of a node, flange plates, moment plates over a girder, the web tabs of moment joints and base plates have their holes as a setting, under {{ui:Plate, bolts and weld (mm)}}:
+
+1. Select the connection and choose {{ui:Bolt tightening}}: {{ui:Snug tight}}, {{ui:Pretensioned}} or {{ui:Slip critical}}.
+2. Choose {{ui:Holes}}: {{ui:Standard}}, {{ui:Oversize}}, {{ui:Short slots}} or {{ui:Long slots}}. The sizes are those of AISC 360-22 Table J3.3. Where a connection has bolts at the flanges and at the web, each has its own setting.
+3. Choose which piece has them in {{ui:Those holes are in}}. The other piece keeps standard holes.
+4. For slots, choose {{ui:Slots run}}: {{ui:Along}}, {{ui:Across}} or {{ui:At an angle}}.
+
+- Oversize holes, and slots that run the way the force goes, need slip critical bolts (J3.3): DetailCraft warns when you have not chosen them, and never changes your choice. At a web plate the way of the force comes from its loads, so there the strength check says it.
+- **Washers:** where the code asks for one over the hole, it is added. A long slot in an outside piece gets a loose plate washer for each bolt, with its own mark, and the bolts are made longer.
+- **Base plates:** {{ui:Slots for the rods, overall length (0: round)}} needs the plate washers turned on, wide enough to cover the slots.
+- The [strength check](topic:connection-checks-aisc) takes the holes into account in bearing, tearout, slip, the net section and block shear. What it does not work out reads not checked.
+- The kind of hole, the tightening and the washers are on the assembly drawing or the site detail and in the lists; each slot is on the plate's own drawing and in the NC, DXF, IFC, STEP and KISS files.
+- A model that uses these settings is saved in a newer file version, and is refused by {{ui:Save for 0.10}} with the reason.
+
 ## How holes and copes affect marks
 
 Two parts get the same part mark only if their holes and copes match within 1 mm, allowing for the part being turned over. Adding a hole to one beam of a group gives it a new mark. See [Mark rules](topic:mark-rules).
+
+## Add a notch, an opening or another cut
+
+For any straight section but a plate: I-shapes, channels, tees, angles, rectangular and round tubes, cold-formed Cs and Zs. Select the member; under {{ui:Notches, openings and other cuts}} in the {{ui:Properties}} panel, choose the kind of cut:
+
+- {{ui:Notch or cope at an end}}: a rectangle off one edge, square or with a radius at its corner. With two depths, its bottom slopes.
+- {{ui:Cope at an angle in plan}}: a flange or a leg cut on a slant, with a length at each edge.
+- {{ui:Corner cut off}}, {{ui:Opening}} (with corners rounded if you like) and {{ui:Outline by points}}: any closed shape of up to 40 points, seen from the side or from above.
+- {{ui:Second flat cut at an end}}: a plane at two angles, besides the end's own cut.
+
+Say how it is seen, and whether it goes through the whole section or takes only one side of it, to a depth you type. The small picture shows the piece as it will be before you add the cut. The list above it takes a cut off again.
+
+A cut is real everywhere: in the 3D view, the clash check, the weights, the shop drawing with a note for each, the IFC, STEP and USD files and the part marks. The [NC file](topic:nc-export#what-is-not-written) has it where the format can say it, and else the piece gets no file, with the reason. A cut that takes nothing, or leaves the piece in two, is listed in [Problems](topic:troubleshooting). The strength checks do not know these cuts: check the section that is left yourself. The check of a connection says "not checked" when one of them is close to it.

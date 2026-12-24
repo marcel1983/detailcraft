@@ -15,9 +15,10 @@ import { weightOf } from './model.js';
 export const PLATES = Object.freeze([5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 32, 35, 40]), BOLTS = Object.freeze([12, 16, 20, 22, 24, 27, 30, 36]), RODS = Object.freeze([12, 16, 20, 22, 24, 27, 30, 33, 36, 39, 42, 48]);
 const ROUNDS = 14, at = (r, p) => p.split('.').reduce((o, k) => o?.[k], r);
 const withAt = (r, p, v) => { const [k, ...rest] = p.split('.'); return { ...r, [k]: rest.length ? withAt(r[k] || {}, rest.join('.'), v) : v }; };
-export const LIMITS = Object.freeze({ 'tread.t': 30, 'land.t': 30, 'hold.baseT': 40, 'tread.bolt': 24, 'hold.anchor': 36, 'rail.weld': 12, 'rail.stiffT': 20, 'rail.plate.t': 25, 'rail.base.t': 30 });
+export const LIMITS = Object.freeze({ 'tread.t': 30, 'land.t': 30, 'hold.baseT': 40, 'tread.bolt': 24, 'hold.anchor': 36, 'rail.weld': 12, 'rail.stiffT': 20, 'rail.plate.t': 25, 'rail.base.t': 30, 'joints.anchor': 30, 'joints.wallT': 40 });
 
 export function larger(path, was, need, { profileOf, names, material }) {
+  if (typeof was === 'number' && path === 'joints.embed') { const v = Math.ceil(was * Math.min(1.6, Math.max(1.05, need.str) ** (2 / 3)) / 25) * 25; return v > was && v <= 400 ? v : null; }
   if (typeof was === 'number') { const list = /bolt|anchor/.test(path) ? BOLTS : PLATES, f = (need.sag ** (1 / 3) > need.str ** 0.5 ? need.sag ** (1 / 3) : need.str ** 0.5) || 1; return list.find((v) => v > was + 0.01 && v >= was * f - 0.01 && v <= (LIMITS[path] || 40)) ?? null; }
   const p = profileOf(was); if (!p) return null;
   if (/^ROD/.test(p.name || was)) { const d = RODS.find((v) => v > p.width + 0.01 && v >= p.width * Math.sqrt(need.str) - 0.01); return d ? 'ROD ' + d : null; }
@@ -40,6 +41,9 @@ export async function propose(rec, { profileOf, build, names, check = checkStair
     }
     await tick(i + 1); G = build(now); res = check(now, G, { profileOf });
   }
+  // deeper anchors that did not help (an edge or the floor's thickness governs) go back to what they were
+  const deep = changes.get('joints.embed'), over = (r) => Math.max(0, ...r.rows.filter((q) => q.fix === 'joints.embed' && q.status === 'fail').map((q) => q.ratio));
+  if (deep && res.ok && over(res) > 0) { const back = withAt(now, 'joints.embed', deep.from), G1 = build(back), r1 = check(back, G1, { profileOf }); if (r1.ok && over(r1) <= over(res) * 1.03) { now = back; G = G1; res = r1; changes.delete('joints.embed'); } }
   const had = new Set(G0.problems.map((p) => p.code + JSON.stringify(p.fills))), problems = G.problems.filter((p) => !had.has(p.code + JSON.stringify(p.fills)));
   return { rec: now, changes: [...changes.values()], left: res.ok ? res.rows.filter((r) => r.status === 'fail') : [], stuck: [...stuck], problems, kg: [kg(G0), kg(G)], res };
 }

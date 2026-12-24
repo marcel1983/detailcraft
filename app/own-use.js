@@ -20,7 +20,7 @@ import { ownerOf } from './hand-welds.js';
 export const useCount = (state, id) => joinedWith(state, id).length;
 
 export function putInPlace(tx, R, own, { set = null, side = 0 } = {}) {
-  const f = R.from;
+  const f = R.from, ruled = f.conn && tx.s.connections.find((c) => c.id === f.conn)?.params?.boltStd === 1;   // its bolts keep the rule they had (bolt-rule.js)
   if (f.conn) tx.removeConnections([f.conn]);
   if (f.welds.length) tx.removeWelds(f.welds);
   if (f.bolts.length) tx.removeBolts(f.bolts);
@@ -29,7 +29,7 @@ export function putInPlace(tx, R, own, { set = null, side = 0 } = {}) {
   if (f.pieces.length) tx.removeMembers(f.pieces);
   for (const m of f.move) tx.updateMember(m.member, { [m.end]: m.point });
   const id = typeof own === 'string' ? own : tx.putOwn(own);
-  return { own: id, conn: tx.addConnection({ type: R.type, ...R.conn, extra: { own: id, ...(set ? { set } : {}), ...(side ? { side } : {}) } }) };
+  return { own: id, conn: tx.addConnection({ type: R.type, ...R.conn, ...(ruled ? { params: { boltStd: 1 } } : {}), extra: { own: id, ...(set ? { set } : {}), ...(side ? { side } : {}) } }) };
 }
 
 const without = (w) => { const s = new Set(w); return (id) => s.has(id); };

@@ -42,6 +42,7 @@ for (const hand of [1, -1]) {
   ok(s.length > 0 && s.length < 5 && s.every((p) => p.shell.rec.kind === 'helix' && p.shell.err < 0.1), `stair, ${say}: ${s.length} rolled plates with an exact pattern`); ok(!clashCheck(roll.state, b).clashes.length, `stair, ${say}: nothing clashes`);
   const joints = b.welds.filter((w) => w.kind === 'cjp' && w.between.every((id) => s.some((p) => p.id === id))); ok(joints.length === s.length - 1, `stair, ${say}: every joint of the stringer welded: ${joints.length} of ${s.length - 1}`);
   const treads = new Set(b.welds.filter((w) => w.between.some((id) => s.some((p) => p.id === id))).flatMap((w) => w.between).filter((id) => !s.some((p) => p.id === id))); ok(treads.size >= 10, `stair, ${say}: the treads are welded to it: ${treads.size}`);
+  for (const q of [flat, roll]) q.change('old', (tx) => { for (const c of tx.s.connections) delete c.params.boltStd; for (const g of tx.s.gens) delete g.boltStd; });   // the bolts of a new form ask for a newer file
   ok(!/sroll|"shell"/.test(flat.toJSON()) && JSON.parse(flat.toJSON()).version < VERSION_SCOPE && JSON.parse(roll.toJSON()).version === VERSION_SCOPE, `stair, ${say}: a stair that does not ask for it is as before`);
 }
 { const m = new Model(), e = throws(() => { const r = put(m, { kind: 'spiral', stringer: true, sroll: true, tread: 'pan' }); if (!r.added) throw new Error(JSON.stringify(r)); }); ok(e, 'with pans it is refused'); }

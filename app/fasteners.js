@@ -48,21 +48,22 @@ export const washerKg = (d, grade) => { const r = rowOf(d, grade); return r ? r.
 export function hardwareOf(b) {
   const held = b.kind === 'ANCHORBOLT' ? b.proj > 0 : b.grip > 0;
   const below = held && b.level > 0 ? 1 : 0;   // a leveling nut and its washer under the base plate (conn-base.js)
-  return { nuts: (held ? 1 : 0) + below, washers: (held && !b.plateWasher ? 1 : 0) + below };
+  return { nuts: (held ? 1 : 0) + below, washers: (held && !b.plateWasher ? 1 : 0) + below + (b.rounds || 0), ...(b.thick ? { thick: b.thick } : {}) };   // rounds, thick: over a slot or an oversize hole (conn-slots.js)
 }
 
 export function fastenerRows(bolts) {
-  const rows = { bolt: new Map(), nut: new Map(), washer: new Map() };
+  const rows = { bolt: new Map(), nut: new Map(), washer: new Map(), thick: new Map() };
   const put = (m, key, row, n) => { if (!m.has(key)) m.set(key, { ...row, count: 0, kg: 0 }); const r = m.get(key); r.count += n; return r; };
   const weigh = (r, kg) => { r.kg = kg === null || r.kg === null ? null : r.kg + kg; };
   for (const b of bolts) {
     const h = hardwareOf(b), rod = b.kind === 'ANCHORBOLT';
-    weigh(put(rows.bolt, [b.kind, b.d, b.length, b.grade].join('|'), { item: rod ? 'rod' : 'bolt', kind: b.kind, d: b.d, length: b.length, grade: b.grade }, 1), rod || !h.nuts ? null : boltKg(b.d, b.length, b.grade));
+    weigh(put(rows.bolt, [b.kind, b.d, b.length, b.grade].join('|'), { item: rod ? 'rod' : 'bolt', kind: b.kind, d: b.d, length: b.length, grade: b.grade, ...(b.std ? { std: 1 } : {}) }, 1), rod || !h.nuts ? null : boltKg(b.d, b.length, b.grade));
     if (h.nuts) put(rows.nut, [b.d, b.grade].join('|'), { item: 'nut', d: b.d, length: null, grade: b.grade }, h.nuts).kg = null;
     if (h.washers) weigh(put(rows.washer, [b.d, b.grade].join('|'), { item: 'washer', d: b.d, length: null, grade: b.grade }, h.washers), rod ? null : washerKg(b.d, b.grade));
+    if (h.thick) put(rows.thick, [b.d, b.grade].join('|'), { item: 'washer-thick', d: b.d, length: null, grade: b.grade }, h.thick).kg = null;
   }
   const by = (a, b) => a.d - b.d || String(a.grade).localeCompare(String(b.grade));
-  return [...[...rows.bolt.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.d - b.d || a.length - b.length), ...[...rows.nut.values()].sort(by), ...[...rows.washer.values()].sort(by)];
+  return [...[...rows.bolt.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.d - b.d || a.length - b.length), ...[...rows.nut.values()].sort(by), ...[...rows.washer.values()].sort(by), ...[...rows.thick.values()].sort(by)];
 }
 /** What the list says under it: the bolts whose weight is not in the table, and those with no nut or washer in the model. */
 export const fastenerGaps = (bolts) => ({ unweighed: bolts.filter((b) => b.kind === 'ANCHORBOLT' || !hardwareOf(b).nuts || boltKg(b.d, b.length, b.grade) === null).length, bare: bolts.filter((b) => !hardwareOf(b).nuts).length });

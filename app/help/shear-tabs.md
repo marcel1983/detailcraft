@@ -38,7 +38,7 @@ Select a tab (click it, or a bolt) to see and change its settings. {{ui:Apply to
 | Plate on the beam web | One side | Or the other side |
 | Plate raised over its bolts by | 0 | When the bolts are not in the middle of the plate; under 0 lowers it |
 | Bolt length | 0 | A length to use as typed, for example 38; 0 works it out |
-| Bolt length allowance | 30 | Added to the grip (tab + beam web), rounded up to 5 mm |
+| Bolt length allowance | 30 | Added to the grip (tab + beam web), only where {{ui:Bolt length}} is {{ui:Grip and allowance}} or the bolt has no table ([Bolt lengths](topic:bolt-lengths)) |
 | Fillet weld size | 6 | Both sides of the tab to the column |
 
 ## At a girder
