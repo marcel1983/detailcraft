@@ -28,7 +28,7 @@ export const MAX_PEDS = 12, MAX_MORE = 12, STOCK = 12000, FY = 420;
 export const PED_DEFAULTS = Object.freeze({
   x: 0, y: 0, w: 500, d: 500, h: 600, cover: 50,
   long: Object.freeze({ bar: '#6', nw: 3, nd: 3, join: 'one', lap: 0 }),
-  ties: Object.freeze({ bar: '#3', hook: 135, s: 250, top: 3, low: 2, cross: true }),
+  ties: Object.freeze({ bar: '#4', hook: 135, s: 250, top: 2, low: 2, cross: true }),
 });
 export const LAP_DEFAULTS = Object.freeze({ stock: STOCK, len: 0 });
 

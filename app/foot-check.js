@@ -71,7 +71,7 @@ function pedProblems(f, p, say) {
   if (f.lap) { const long = G.top - p.cover - G.stand + hookLeg(b); if (!G.lap && long > f.lap.stock) say('foot.warn.ped-stock', { len: r0(long), stock: r0(f.lap.stock) }); }
   if (!aci) return say('foot.warn.ped-ec', {});
   const rho = G.As / G.Ag * 100, most = Math.min(16 * b.db, 48 * q.db, p.w, p.d), size = b.db <= 32.3 ? 9.5 : 12.7, cover = q.db <= 16.1 ? 40 : 50, clear = Math.max(40, 1.5 * b.db), zs = G.zs.main, gaps = [...zs, ...G.zs.top].map((z, i, l) => (i ? z - l[i - 1] : 0)), widest = Math.max(0, ...gaps);
-  if (rho < 1 - 1e-6) say('foot.warn.ped-steel', { has: rho.toFixed(2), n: G.n, bar: b.name }); else if (rho > 8) say('foot.warn.ped-steel-most', { has: rho.toFixed(1) });
+  if (rho < 1 - 1e-6) say('foot.warn.ped-steel', { has: rho.toFixed(2), n2: G.n }); else if (rho > 8) say('foot.warn.ped-steel-most', { has: rho.toFixed(1) });
   if (G.clear < clear - 0.05) say('foot.warn.ped-clear', { gap: r1(G.clear), min: r1(clear) });
   if (p.cover < cover - 0.05) say('foot.warn.ped-cover', { has: r0(p.cover), min: r0(cover) });
   if (Math.max(widest, p.ties.low ? p.ties.s : 0) > most + 0.05) say('foot.warn.ped-tie-s', { has: r0(Math.max(widest, p.ties.low ? p.ties.s : 0)), max: r0(most) });

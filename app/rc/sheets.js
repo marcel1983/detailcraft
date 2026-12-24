@@ -23,7 +23,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const fmt = (v) => String(Math.round(v));
 
-function sheetKit(o) {
+export function sheetKit(o) {
   const S = o.paper, items = [], dims = [];
   const P = (pts, st = {}) => items.push({ k: 'path', pts, w: st.w ?? 0.35, dash: st.dash || null, closed: !!st.closed, fill: !!st.fill });
   const T = (s, x, y, h = 2.5, st = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: st.align || 'left', rot: st.rot || 0, bold: !!st.bold });
@@ -242,12 +242,13 @@ function wrapped(texts, max, h, textWidth) {
 }
 
 /** A shape's sketch in a box (x, y bottom-left, w × h). */
-function sketch(K, shape, x, y, wdt, h) {
+export function sketch(K, shape, x, y, wdt, h) {
   const { P } = K, m = 1.2;
   const L = x + m, R = x + wdt - m, B = y + m, T2 = y + h - m;
   if (shape === 'S') P([[L, (B + T2) / 2], [R, (B + T2) / 2]], { w: 0.35 });
   else if (shape === 'L') P([[L, B], [R, B], [R, T2]], { w: 0.35 });
   else if (shape === 'U') P([[L, T2], [L, B], [R, B], [R, T2]], { w: 0.35 });
+  else if (shape === 'X') P([[L + 2.2, B + 2.2], [L + 0.6, B + 0.6], [L + 1.2, B], [R, B], [R, B + 2.6]], { w: 0.35 });   // a crosstie: 135° and 90°
   else if (shape === 'T90') P([[L + 4, T2], [L, T2], [L, B], [R, B], [R, T2 - 1], [L + 0.8, T2 - 1], [L + 0.8, T2 - 5]], { w: 0.35 });
   else if (shape === 'T') {   // the tie as it is bent: both hooks round the top left corner
     const r = 0.8, pts = closedTie([(L + R) / 2, (B + T2) / 2, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], R - L, T2 - B, 2.2 + r * Math.tan(67.5 * Math.PI / 180), 0, 135, r);

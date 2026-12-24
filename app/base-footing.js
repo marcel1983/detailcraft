@@ -58,6 +58,8 @@ function hitsBox(B, p, q, r) {
   return lo < hi;
 }
 
+/** The level of what the column's plate stands on. */
+export const topUnder = (state, c, f, voff = 0) => { const F = footOf(state, c, voff); return F ? seatAt(f, F.p[0], F.p[1]).top : f.top; };
 export function footingsUnder(state, c, voff = 0) {
   const F = footOf(state, c, voff);
   const up = (f) => Math.abs(seatAt(f, F.p[0], F.p[1]).top - F.p[2]);

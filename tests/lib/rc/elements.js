@@ -817,6 +817,11 @@ export function startersBelow(el, ctx) {
       return { from: 'footing', id: f.id, bar: f.starters.bar, n: nx * ny - inner, provided: f.starters.projection };
     }
   }
+  for (const f of ctx.footings || []) for (const s of f.more || []) {   // the starters of a further column (foot-rec.js): the column stands over them
+    if (Math.abs(f.top - el.z0) > 1) continue;
+    const r = (f.rotation || 0) * Math.PI / 180, dx = f.x + Math.cos(r) * s.x - Math.sin(r) * s.y - el.x, dy = f.y + Math.sin(r) * s.x + Math.cos(r) * s.y - el.y;
+    if (Math.hypot(dx, dy) <= Math.min(el.w, el.d) / 2) return { from: 'footing', id: f.id, bar: s.bar, n: s.nx * s.ny - Math.max(0, s.nx - 2) * Math.max(0, s.ny - 2), provided: s.projection };
+  }
   for (const c of ctx.elements || []) {
     if (c.kind !== 'column' || c === el || c.top !== 'splice' || Math.abs(c.z1 - el.z0) > 1 || Math.hypot(c.x - el.x, c.y - el.y) > Math.min(el.w, el.d) / 2) continue;
     const lapUse = c.lap > 0 ? c.lap : roundUp(lapLen(ctx.bars.get(c.long.bar), { ...codeOpts(ctx.settings, { cover: c.cover, clear: 50, confined: true, compression: ctx.settings.colLap === 'compression' }), lapPct: 100 }).value);
