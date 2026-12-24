@@ -5,7 +5,7 @@
  *   rolledIn(b, el, id, h) → { member, planes } | { why } | null      b: what ifc-import.js found in the element's body; h: its helpers (below); null: nothing rolled in it
  *        A body of IfcRevolvedAreaSolid and IfcExtrudedAreaSolid of one section, end to end and with no kink, is a member rolled in those runs: worked out from the solids themselves.
  *        A mesh is taken for one only with our own definition beside it (RolledShape) and when every corner of the mesh is on the member it says and the volume is that member's
- *   endsIn(member, planes, profile) → { cuts, lost }                  the half spaces, as cuts of its ends
+ *   endsIn(member, planes, profile) → { cuts, lost, near }            the half spaces, as cuts of its ends
  *   seatOn(member, p, voff) → { f, l }                                a world point on a rolled member: f { o, x, u, v, len } the axes there, l { x, u, v } as holes are placed on it
  *   copeOn(member, profile, voff, pts, said) → a cope | null          pts: the corners of an opening in the world; said: what our file says of it, used only when the corners agree
  * Nothing in the file is taken on trust: every definition goes through cleanCurve, cleanCustom and cleanSaddle, and is checked against the drawn shape.
@@ -16,7 +16,7 @@ import { cleanSaddle } from './saddle.js';
 import { add, sub, mul, dot, cross, norm, len, frame, faceCut } from './geom.js';
 import { getProfile, cleanCustom, plateName } from './profiles.js';
 
-const deg = 180 / Math.PI, JOIN = 0.5, KINK = 2e-3;   // mm and radians two solids may be off each other and still be one bar
+const deg = 180 / Math.PI, JOIN = 0.5, KINK = 2e-3, BOW = 10;   // mm and radians two solids may be off each other and still be one bar
 /** A figure that is a hair from a round one is the round one (it went through a file). */
 const neat = (v, step, by) => { const r = Math.round(v / step) * step; return Math.abs(r - v) < by ? Math.round(r * 1e9) / 1e9 : v; };
 export const saidOf = (text) => { if (typeof text !== 'string' || text.length > 20000) return null; try { const o = JSON.parse(text); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch { return null; } };
@@ -109,23 +109,27 @@ function meshIn(f, Mel, id, said, h) {
   const tol = 1, D = pr.width + pr.depth, O = P[0]; let lo = Infinity, hi = -Infinity;
   for (const p of P) { const q = W.nearest(p); if (Math.abs(q.u) > pr.width / 2 + tol || Math.abs(q.v) > pr.depth / 2 + tol) return off; lo = Math.min(lo, q.s); hi = Math.max(hi, q.s); if (q.s <= 0 || q.s >= W.dev) { const S = W.at(q.s); if (Math.abs(dot(sub(p, S.p), S.x)) > tol + D * 1e-3) return off; } }
   const vol = Math.abs(tris.reduce((s, [a, c, e]) => s + dot(sub(P[a], O), cross(sub(P[c], O), sub(P[e], O))), 0)) / 6, cutAway = said.ends || said.saddles ? pr.area * 4 * D : 0;
-  if (lo > tol || hi < W.dev - tol || vol > pr.area * W.dev * 1.03 || vol < pr.area * W.dev * 0.97 - cutAway) return off;
-  const planes = ['start', 'end'].flatMap((e) => { const q = said.ends?.[e]; return q && triple(q.n) && triple(q.p) && len(q.n) > 0.5 ? [{ n: wd(q.n), p: wo(q.p), e }] : []; }), saddles = (Array.isArray(said.saddles) ? said.saddles.slice(0, 2) : []).map((c) => cleanSaddle({ ...c, kind: 'saddle' })).filter(Boolean);
+  const loose = 0.03 + Math.max(0, ...W.L.segs.map((g) => g.k || 0)) * D / 4;   // a section heavier on one side holds more steel, or less, than its area times the line
+  const short = (e) => tol + (said.ends?.[e] || (Array.isArray(said.saddles) && said.saddles.some((c) => c?.end === e)) ? D : 0);   // a round section does not reach the corners its cut is measured to
+  if (lo > short('start') || hi < W.dev - short('end') || vol > pr.area * W.dev * (1 + loose) || vol < pr.area * W.dev * (1 - loose) - cutAway) return off;
+  const planes = ['start', 'end'].flatMap((e) => { const q = said.ends?.[e]; return q && triple(q.n) && triple(q.p) && len(q.n) > 0.5 ? [{ n: wd(q.n), p: wo(q.p), e, off: q.off > 0 && q.off < 1e4 ? q.off : 0 }] : []; }), saddles = (Array.isArray(said.saddles) ? said.saddles.slice(0, 2) : []).map((c) => cleanSaddle({ ...c, kind: 'saddle' })).filter(Boolean);
   return { member, planes, saddles, missed: false };
 }
 
 export function endsIn(member, got, pr) {
-  const W = lineOfMember(member), cuts = [...got.saddles], half = Math.hypot(pr.width, pr.depth) / 2, seen = []; let lost = got.missed;
+  const W = lineOfMember(member), cuts = [...got.saddles], half = Math.hypot(pr.width, pr.depth) / 2, seen = []; let lost = got.missed, near = 0;   // near: how far a cut that was no plane is from the one it came in as
   const n = Math.max(8, Math.min(400, Math.ceil(W.dev / 100))), line = Array.from({ length: n + 1 }, (_, i) => W.at(W.dev * i / n).p);
   for (const q of got.planes) {
     if (line.every((p) => dot(q.n, sub(p, q.p)) < -half - 5)) continue;   // it takes nothing off
     if (seen.some((o) => Math.abs(dot(o.n, q.n)) > 1 - 1e-8 && Math.abs(dot(q.n, sub(o.p, q.p))) < 0.05)) continue; seen.push(q);   // the same cut, on the next run too
     const of = (e) => { const S = W.at(e === 'start' ? 0 : W.dev), nx = dot(q.n, S.x); return { e, nx, by: (nx < 0 ? e === 'start' : e === 'end') && Math.abs(nx) > 0.1 ? Math.abs(dot(q.n, sub(q.p, S.p)) / nx) : Infinity }; };
-    const { e, nx, by } = [of('start'), of('end')].sort((a, b) => a.by - b.by)[0]; if (!Number.isFinite(by) || cuts.some((c) => c.end === e)) { lost = true; continue; }
-    const like = seenAt(member, e), f = frame(like.start, like.end, like.rotation || 0), F = { c: dot(q.n, sub(q.p, f.o)) / nx, ku: -dot(q.n, f.u) / nx, kv: -dot(q.n, f.v) / nx }, c = faceCut(F, e, f, pr.width, pr.depth, e === 'start' ? 0 : f.len);
-    if (c) cuts.push(c); else if (c === null) lost = true;
+    const { e, nx, by } = q.e ? of(q.e) : [of('start'), of('end')].sort((a, b) => a.by - b.by)[0]; if (!Number.isFinite(by) || cuts.some((c) => c.end === e)) { lost = true; continue; }
+    const like = seenAt(member, e), f = frame(like.start, like.end, like.rotation || 0), F = { c: dot(q.n, sub(q.p, f.o)) / nx, ku: -dot(q.n, f.u) / nx, kv: -dot(q.n, f.v) / nx };
+    { const s = e === 'start' ? 1 : -1, over = Math.abs(F.ku) * pr.width / 2 + Math.abs(F.kv) * pr.depth / 2 - s * (F.c - (e === 'start' ? 0 : f.len)); if (over > 0 && over < (q.e ? BOW : 2)) F.c += s * over; }   // an end cut before the piece was rolled: the plane nearest to it can stand a little past the end
+    const c = faceCut(F, e, f, pr.width, pr.depth, e === 'start' ? 0 : f.len);
+    if (c) { cuts.push(c); near = Math.max(near, q.off || 0); } else if (c === null) lost = true;
   }
-  return { cuts, lost };
+  return { cuts, lost, near };
 }
 
 export function seatOn(m, p, voff = 0) {

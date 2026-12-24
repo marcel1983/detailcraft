@@ -852,6 +852,7 @@ function convert(W, api, mid, fallbackName) {
     }
   }
   if (noMaterial) warnings.push(t('ifcimp.warn.no-material', { n: noMaterial, list: [...given].join(', ') }));
+  const near = members.filter((m) => m.near > 0); if (near.length) warnings.push(t('ifcimp.warn.near-cut', { n: near.length, d: near.reduce((s, m) => Math.max(s, m.near), 0).toFixed(1) }));
   if (clippedN) warnings.push(t('ifcimp.warn.clipped', { n: clippedN }));
   if (cutPartN) warnings.push(t('ifcimp.warn.cut-part', { n: cutPartN }));
   if (bundleN) warnings.push(t('ifcimp.warn.bolt-bodies', { n: bundleN }));

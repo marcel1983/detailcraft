@@ -77,7 +77,7 @@ A round trip is {{ui:IFC}} in the {{ui:Output}} group, then {{ui:Import IFC}} on
 - The phase of each steel part (not the phase's name), and a part's material; a part with none takes its type's, and when the file has none the usual one for its kind is used and the report says how many.
 - Every part: members and plates (plates of any outline), their profiles, levels and grids. Grid lines in one direction only are not written: an IFC grid needs both, and the status bar says so.
 - Round and slotted holes, and rectangular copes at the end of an I-shape.
-- Rolled members, with the same runs, radii, holes and copes. A member rolled only by its rise stays one; if an end was cut at an angle, it comes back as a run with ends that follow the curve, and it is the same steel.
+- Rolled members, with the same runs, radii, holes and copes. A member rolled only by its rise stays one; if an end was cut at an angle, it comes back as a run with ends that follow the curve, and a cut that is no plane once it is rolled comes back as the plane nearest to it: the report says how far off.
 - Bolts, as loose bolts with their diameter, length and grade.
 - Assemblies: the parts stay together, with the same assembly marks.
 - A built-up (tapered welded) beam comes back as **one controlled member**: the web depth at the start and at the end, the flange width and thickness and the web thickness are in the file, so {{ui:Properties}} offers the beam's controls again and changing an end depth rebuilds all three plates. See [Tapered welded beam](topic:tapered-beam).

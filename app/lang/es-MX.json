@@ -679,6 +679,7 @@
   "ifcimp.warn.unit": "No se pudo leer la unidad de longitud; se asumieron milímetros.",
   "ifcimp.warn.placement": "Una ubicación {cls} se leyó como el origen.",
   "ifcimp.warn.cut-part": "Miembros con extremos recortados de los que solo se pudo leer una parte: {n}. Los cortes que se leyeron están en el modelo; agregue los demás a mano.",
+  "ifcimp.warn.near-cut": "Miembros rolados cuyo extremo se cortó antes de rolar: {n}. Ese corte no es un plano, así que entró como el plano más cercano, con hasta {d} mm de diferencia. Revise esos extremos.",
   "ifcimp.warn.bolt-bodies": "Sujetadores hechos de varios cuerpos que no se pudieron leer uno por uno: {n}. Cada uno entró como un solo perno; revise cuántos debe haber.",
   "ifcimp.warn.grids": "Ejes que se dejaron fuera: {n}. Un modelo admite {max} en cada dirección.",
   "ifcimp.warn.clipped": {

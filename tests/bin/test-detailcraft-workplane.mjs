@@ -47,7 +47,7 @@ section('faces of the steel');
   ok(F.o[2] === Math.min(f.o[2], f.o[2] + f.x[2] * col.length) || Math.abs(F.o[2] - f.o[2]) < 0.01, 'measured from the foot of the column', String(F.o));
   const web = W.facePlane(col, at(1000, col.profile.tw / 2, 0));
   ok(right(web) && Math.abs(web.n[0] * f.u[0] + web.n[1] * f.u[1]) > 0.999, 'its web is another face');
-  ok(W.facePlane(col, at(1000, 500, 900)).why === 'none' && W.facePlane({ ...col, curve: {} }, at(1000, 0, d)).why === 'bent', 'away from the steel, or on a rolled piece: none');
+  ok(W.facePlane(col, at(1000, 500, 900)).why === 'none' && W.facePlane({ ...col, bends: {} }, at(1000, 0, d)).why === 'bent', 'away from the steel, or on a bent plate: none');
   const beam = b.parts.find((p) => p.member && s.members.find((m) => m.id === p.member)?.type === 'beam'), g = beam.frame, top = W.facePlane(beam, [0, 1, 2].map((i) => g.o[i] + g.x[i] * 900 + g.v[i] * ((beam.voff || 0) + beam.profile.depth / 2)));
   ok(right(top) && near(top.n, [0, 0, 1], 1e-6) && Math.abs(Math.abs(top.u[0] * g.x[0] + top.u[1] * g.x[1]) - 1) < 1e-6, 'the top of a beam: level, along the beam');
 }

@@ -2,7 +2,7 @@
 title: Exportar IFC para la coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo (acero, tornillos, zapatas y armadura) para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, tornillos, tornillos sueltos, huecos, fijaciones, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 2cee9875
+from: 8408316f
 ---
 
 La exportación IFC escribe todo el modelo como un único archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores de IFC.
@@ -76,7 +76,7 @@ Una ida y vuelta es {{ui:IFC}} en el grupo {{ui:Salida}} y después {{ui:Importa
 - La fase de cada pieza de acero (no el nombre de la fase) y su material; una pieza sin material toma el de su tipo, y si el archivo no trae ninguno se usa el habitual de su clase y el informe dice cuántas.
 - Cada pieza: elementos y placas (placas de cualquier contorno), sus perfiles, niveles y ejes. Los ejes en una sola dirección no se escriben: una rejilla IFC necesita las dos, y la barra de estado lo dice.
 - Agujeros circulares y ranurados, y rebajes rectangulares en el extremo de un perfil en I.
-- Elementos curvados, con los mismos tramos, radios, taladros y rebajes. El que se curvó solo por su flecha lo sigue siendo; si un extremo tenía un corte en ángulo, vuelve como un tramo cuyos extremos siguen la curva, y es el mismo acero.
+- Elementos curvados, con los mismos tramos, radios, taladros y rebajes. El que se curvó solo por su flecha lo sigue siendo; si un extremo tenía un corte en ángulo, vuelve como un tramo cuyos extremos siguen la curva, y un corte que ya no es plano después de curvar vuelve como el plano más cercano: el informe dice con cuánta diferencia.
 - Tornillos, como tornillos sueltos con su diámetro, longitud y calidad.
 - Conjuntos: las piezas se mantienen juntas, con las mismas marcas de conjunto.
 - Una viga armada (viga soldada de canto variable) vuelve como **un elemento controlado**: el canto del alma al inicio y al final, el ancho y el espesor del ala y el espesor del alma están en el archivo, así que {{ui:Propiedades}} vuelve a ofrecer los controles de la viga y cambiar un canto de extremo reconstruye las tres placas. Véase [Viga de canto variable soldada](topic:tapered-beam).

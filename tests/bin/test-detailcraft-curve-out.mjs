@@ -114,6 +114,25 @@ console.log('Other files and other places');
   { const { b, id } = model((tx) => put(tx, 'HSS6x4x1/4', S1)), p = b.byId.get(id), W = Cp.partLine(p), S = W.at(1800), side = Wp.facePlane(p, G.add(S.p, G.mul(S.u, p.profile.width / 2))), top = Wp.facePlane(p, G.add(S.p, G.mul(S.v, p.profile.depth / 2))), end = Wp.facePlane(p, G.add(W.at(0).p, G.mul(S.v, 5)));
     ok(!side.why && side.round && Math.abs(Math.abs(G.dot(side.n, S.u)) - 1) < 1e-6 && Math.abs(G.dot(side.n, G.sub(side.o, S.p))) - p.profile.width / 2 < 0.01, 'a curved face: a plane that touches it where one clicked', JSON.stringify(side)); ok(!top.why && !top.round && Math.abs(top.n[2]) > 0.9999 && Math.abs(top.o[2] - (3000 + p.profile.depth / 2)) < 0.01, 'the flat face of a bend in plan is one plane', JSON.stringify(top)); ok(!end.why && Math.abs(Math.abs(G.dot(end.n, W.at(0).x)) - 1) < 1e-6 && Math.abs(G.dot(end.n, G.sub(end.o, W.at(0).p))) < 0.01, 'its end', JSON.stringify(end)); }
 }
+console.log('IFC: ends that fall past the last bend, round sections and tight turns');
+{
+  const skew = (end, web, flange) => ({ kind: 'skew', end, web, flange, back: 0 });
+  for (const [what, profile, curve, cuts, near] of [
+    ['a bend cut square to its chord', 'L4x4x3/8', { kind: 'runs', runs: [bend(3690, 17, 'weak'), { L: 1800 }], chordCut: 'both' }, [], 0.6],
+    ['three bends, the end square to the chord', 'HSS4.000x0.250', { kind: 'runs', runs: [bend(2113, 13, 'strong', -1), bend(1906, 29), bend(3962, 28)], chordCut: 'end' }, [], 0.6],
+    ['four bends coped at an end past the last one', 'W16x26', { kind: 'runs', runs: [bend(3173, 32, 'strong'), bend(5190, 8, 'strong'), bend(5029, 21, 'strong', -1), bend(3941, 13)], chordCut: 'both' }, [{ kind: 'cope', end: 'end', side: 'bottom', length: 245, depth: 30 }], 0.6],
+    ['a round tube round a helix, cut on the slant', 'HSS4.000x0.250', { kind: 'helix', R: 1985, turn: 129, H: 3413, axis: 'weak', side: 1 }, [skew('start', -2, -8)], 0.6],
+    ['a tee round a tight helix', 'WT8x25', { kind: 'helix', R: 1399, turn: 299, H: 2537, axis: 'strong', side: 1 }, [], 0.6],
+    ['an old arc, one end on the slant', 'W16x26', { rise: 1220, axis: 'weak' }, [skew('start', -31, 0)], 5],
+    ['an old arc the hard way', 'W16x26', { rise: -747, axis: 'strong' }, [skew('start', 29, 0)], 5],
+  ]) {
+    const { m, id, b } = model((tx) => { const a = curve.kind ? put(tx, profile, curve) : tx.addMember({ type: 'beam', profile, material: 'A992', position: 'middle', start: [0, 0, 3000], end: [7000, 0, 3000], curve }); for (const c of cuts) tx.addCut(a, c); return a; });
+    const A = solid(b.byId.get(id)), text = exportIfc(m.state), f = readIfc(new TextEncoder().encode(text)), P = [], T = []; for (let i = 0; i < f.pos.length; i += 3) P.push([0, 1, 2].map((k) => f.pos[i + k] + f.origin[k])); for (let i = 0; i < f.idx.length; i += 3) T.push([f.idx[i], f.idx[i + 1], f.idx[i + 2]]);
+    ok(Math.abs(vol(P, T) / A.v - 1) < 0.01 && off(box(P), A.b) < 2.5, what + ': the file holds the same steel', (vol(P, T) / A.v).toFixed(4) + ' ' + off(box(P), A.b).toFixed(2));
+    const r = await back(text), q = r.state.members[0]; ok(q?.curve && !r.report.notConverted.length && r.report.warnings.length === (curve.kind ? 0 : 1) && r.report.warnings.every((x) => /before they were rolled: 1\. .* up to \d+\.\d mm off/.test(x)), what + ': comes back whole, and an end that was no plane is told', JSON.stringify([r.report.notConverted, r.report.warnings]));
+    if (q) { const C = solid(build(r.state).byId.get(q.id)); ok(Math.abs(C.v / A.v - 1) < 2e-3 && off(C.b, A.b) < near, what + ': as it was', (C.v / A.v).toFixed(5) + ' ' + off(C.b, A.b).toFixed(2)); }
+  }
+}
 console.log('Sections and views');
 {
   const Uv = await load('user-views.js'), Dw = await load('drawings.js'), Cx = await load('sheet-context.js'), { partSolid } = await load('solidview.js'), { markFootings } = await load('marks.js');

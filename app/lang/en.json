@@ -809,6 +809,7 @@
   "ifcimp.warn.unit": "The length unit could not be read; millimeters assumed.",
   "ifcimp.warn.placement": "A {cls} placement was read as the origin.",
   "ifcimp.warn.cut-part": "Members with clipped ends of which only some could be read: {n}. The cuts that were read are in the model; add the others by hand.",
+  "ifcimp.warn.near-cut": "Rolled members whose end was cut before they were rolled: {n}. That cut is no plane, so it came in as the plane nearest to it, up to {d} mm off. Check those ends.",
   "ifcimp.warn.bolt-bodies": "Fasteners made of several bodies that could not be read one by one: {n}. Each came in as a single bolt; check how many there should be.",
   "ifcimp.warn.grids": "Grid lines left out: {n}. A model holds {max} each way.",
   "ifcimp.warn.clipped": {
