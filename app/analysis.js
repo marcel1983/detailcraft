@@ -56,6 +56,7 @@ import { defaultAnalysis, cleanAnalysis as cleanShared, footOf } from './frame/f
 import { cleanCurved } from './curve-check/settings.js';
 import { diaphragmsOf, cleanConcrete, concreteMaterial, stiffnessFactor } from './frame/frame-concrete.js';
 import { lineOfMember } from './curve-shape.js';
+import { pointCells } from './cells.js';
 import { curvedPieces, jointsOn, loadPlace, loadReach } from './frame-curve.js';
 import { t } from './i18n.js';
 
@@ -120,15 +121,19 @@ export function frameOf(state, analysis) {
   }
   // nodes: one per point (merged within MERGE_TOL)
   const nodes = [];
+  const spots = pointCells(100), box = (a, b, tol) => [a.map((v, i) => Math.min(v, b[i]) - tol), a.map((v, i) => Math.max(v, b[i]) + tol)];
+  /** The first node at p. */
+  const nodeNear = (p) => { let had = null; for (const q of spots.at(...box(p, p, 2 * MERGE_TOL))) if ((!had || q.no < had.no) && dist(q.n.p, p) <= MERGE_TOL) had = q; return had?.n; };
   const nodeAt = (p) => {
-    for (const n of nodes) if (dist(n.p, p) <= MERGE_TOL) return n;
+    const had = nodeNear(p); if (had) return had;
     const n = { id: 'n' + (nodes.length + 1), p: [...p] };
-    nodes.push(n);
+    spots.add(n.p, { no: nodes.length, n }); nodes.push(n);
     return n;
   };
   const points = [];
   for (const { m } of drawn) points.push(m.start, m.end);
   for (const c of A.cases) for (const l of c.loads) if (l.type === 'node') points.push(l.at);
+  const pointsBy = pointCells(3000); for (const q of points) pointsBy.add(q, q);   // about a storey: a member goes through a few
   // sections: one per profile name
   const sections = new Map();
   const secOf = (p, f = 1) => {
@@ -166,7 +171,7 @@ export function frameOf(state, analysis) {
     if (m.curve) { curved(m, p); continue; }
     const d = sub(m.end, m.start), L = Math.hypot(...d), ux = d.map((v) => v / L);
     const cuts = [0, L];
-    for (const q of points) {
+    for (const q of pointsBy.at(...box(m.start, m.end, 2 * SPLIT_TOL))) {
       const s = dot(sub(q, m.start), ux);
       if (s <= SPLIT_TOL || s >= L - SPLIT_TOL) continue;
       const foot = [m.start[0] + ux[0] * s, m.start[1] + ux[1] * s, m.start[2] + ux[2] * s];
@@ -200,8 +205,8 @@ export function frameOf(state, analysis) {
   }
   /** A rolled member: short straight elements with their nodes on its true line (frame-curve.js), a joint wherever another member, a load or a support is on it. */
   function curved(m, p) {
-    const W = lineOfMember(m), cuts = [0];
-    for (const s of jointsOn(W, [...points, ...A.supports.map((q) => q.at)], SPLIT_TOL).sort((a, b) => a - b)) if (s - cuts[cuts.length - 1] > MERGE_TOL) cuts.push(s);
+    const W = lineOfMember(m), cuts = [0], B = W.bounds();
+    for (const s of jointsOn(W, [...pointsBy.at(...box(B.min, B.max, 2 * SPLIT_TOL)), ...A.supports.map((q) => q.at)], SPLIT_TOL).sort((a, b) => a - b)) if (s - cuts[cuts.length - 1] > MERGE_TOL) cuts.push(s);
     if (W.dev - cuts[cuts.length - 1] <= MERGE_TOL) cuts.pop();
     cuts.push(W.dev);
     const cc = isConc(p), f = cc ? stiffnessFactor(conc.mat, m.type === 'column') : 1;
@@ -229,13 +234,13 @@ export function frameOf(state, analysis) {
     lowest.set(mb.i, Math.min(lowest.get(mb.i) ?? Infinity, b)); lowest.set(mb.j, Math.min(lowest.get(mb.j) ?? Infinity, a));
   }
   // a column that stands on a beam: along the near-level beams from its foot (one in ten at most) something carries on down, or holds one of them
-  const ownAt = new Set(A.supports.filter((s) => s.fix.some(Boolean) || s.k).map((s) => nodes.find((n) => dist(n.p, s.at) <= MERGE_TOL)?.id));
+  const ownAt = new Set(A.supports.filter((s) => s.fix.some(Boolean) || s.k).map((s) => nodeNear(s.at)?.id));
   const level = new Map();          // node id → the nodes a near-level beam joins it to
   for (const { m } of drawn) {
     if (m.type !== 'beam' || Math.abs(m.end[2] - m.start[2]) > 0.1 * dist(m.start, m.end)) continue;
     for (const q of parts.get(m.id)) { const { i, j } = members[q.k]; for (const [a, b] of [[i, j], [j, i]]) { if (!level.has(a)) level.set(a, []); level.get(a).push(b); } }
   }
-  const feet = new Set(drawn.filter((d) => d.m.type === 'column').map((d) => nodes.find((n) => dist(n.p, footOf(d.m)) <= MERGE_TOL)?.id));
+  const feet = new Set(drawn.filter((d) => d.m.type === 'column').map((d) => nodeNear(footOf(d.m))?.id));
   const goesDown = new Set();
   for (const mb of members) { const a = byId.get(mb.i).p, b = byId.get(mb.j).p; if (Math.abs(a[2] - b[2]) > 0.1 * dist(a, b)) goesDown.add(a[2] > b[2] ? mb.i : mb.j); }
   const onBeam = (id) => {
@@ -255,7 +260,7 @@ export function frameOf(state, analysis) {
   for (const { m } of drawn) {
     if (m.type !== 'column') continue;
     const foot = m.start[2] <= m.end[2] ? m.start : m.end;
-    const n = nodes.find((x) => dist(x.p, foot) <= MERGE_TOL);
+    const n = nodeNear(foot);
     if (!n || supports.has(n.id)) continue;
     const plated = basePlated.has(m.id);
     if (!plated && !(lowest.get(n.id) >= n.p[2] - MERGE_TOL)) continue;
@@ -267,10 +272,10 @@ export function frameOf(state, analysis) {
   }
   // a beam held by a plate cast into concrete: the concrete holds that end in place, and only a weld to it holds it from turning (endKind)
   let nCast = 0;
-  for (const c of state.connections || []) if (c.type === 'embed') { const q = drawn.find((d) => d.m.id === c.beam), n = q && nodes.find((x) => dist(x.p, q.m[c.end]) <= MERGE_TOL); if (n && !supports.has(n.id)) { supports.set(n.id, [true, true, true, true, true, true]); nCast++; } }
+  for (const c of state.connections || []) if (c.type === 'embed') { const q = drawn.find((d) => d.m.id === c.beam), n = q && nodeNear(q.m[c.end]); if (n && !supports.has(n.id)) { supports.set(n.id, [true, true, true, true, true, true]); nCast++; } }
   let nOwn = 0;
   for (const [i, s] of A.supports.entries()) {
-    const n = nodes.find((x) => dist(x.p, s.at) <= MERGE_TOL);
+    const n = nodeNear(s.at);
     if (!n) { lost.push({ kind: 'support', level: 'error', support: i, at: s.at }); continue; }
     nOwn++;
     if (s.fix.some(Boolean) || s.k) supports.set(n.id, s.fix); else supports.delete(n.id);
@@ -293,7 +298,7 @@ export function frameOf(state, analysis) {
   const totals = totalsOf(A.cases, lengthOf, (id) => state.members.find((m) => m.id === id)?.name || id);
   for (const c of A.cases) for (const [i, l] of c.loads.entries()) {
     const at = { level: 'error', case: c.id, name: c.name, i };
-    if (l.type === 'node') { if (!nodes.some((x) => dist(x.p, l.at) <= MERGE_TOL)) lost.push({ kind: 'node', ...at, at: l.at }); continue; }
+    if (l.type === 'node') { if (!nodeNear(l.at)) lost.push({ kind: 'node', ...at, at: l.at }); continue; }
     if (l.type === 'total') { if (!l.members.some((id) => lengthOf(id) > 0)) lost.push({ kind: 'total', ...at }); continue; }
     if (l.type !== 'udl' && l.type !== 'point') continue;
     const L = reachOf(l.member);
@@ -305,7 +310,7 @@ export function frameOf(state, analysis) {
     const loads = [];
     for (const l of totalLines(c.loads, lengthOf)) {
       if (l.type === 'node') {
-        const n = nodes.find((x) => dist(x.p, l.at) <= MERGE_TOL);
+        const n = nodeNear(l.at);
         if (n) loads.push({ type: 'node', node: n.id, F: l.F });
         continue;
       }
