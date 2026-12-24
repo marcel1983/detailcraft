@@ -5,12 +5,14 @@
  */
 import { frame, voffFor, add, mul, sub, dot, len } from './geom.js';
 import { getProfile, holeSpot } from './profiles.js';
+import { lineOfMember } from './curve-shape.js';   // rolled to several runs, or a helix
 
 const CELL = 200, cellOf = (p) => p.map((v) => Math.floor(v / CELL));
 /** The middles of a member's holes and the way each is drilled. */
 function centers(m, profiles) {
   const p = m.holes?.length ? getProfile(m.profile, profiles) : null; if (!p) return [];
   const f = frame(m.start, m.end, m.rotation), off = p.kind === 'PL' ? 0 : voffFor(m.position, p.depth);
+  if (m.curve?.kind) { const W = lineOfMember(m); return m.holes.map((h) => { const s = holeSpot(p, h), q = W.at(h.x); return { m: m.id, at: add(q.p, add(mul(q.u, s.u), mul(q.v, s.v + off))), way: s.axis === 'u' ? q.u : q.v }; }); }
   return m.holes.map((h) => { const s = holeSpot(p, h); return { m: m.id, at: add(f.o, add(mul(f.x, h.x), add(mul(f.u, s.u), mul(f.v, s.v + off)))), way: s.axis === 'u' ? f.u : f.v }; });
 }
 /** Is the hole on the bolt's line, between its head and its end? */

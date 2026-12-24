@@ -45,7 +45,7 @@ const PURLIN = ['RHS', 'C', 'LC', 'Z'], UNDER = ['I', 'RHS', 'C'];
 export function purlinCrossings(state, ids = null) {
   const want = ids && new Set(ids), on = [], under = [];
   for (const m of state.members) {
-    if (m.type !== 'beam') continue;
+    if (m.type !== 'beam' || m.curve?.kind) continue;   // rolled to several runs or a helix (curve-shape.js): not one straight crossing
     const profile = getProfile(m.profile, state.profiles);
     if (!profile) continue;
     const d = { id: m.id, profile, frame: frame(m.start, m.end, m.rotation), voff: voffFor(m.position, profile.depth), x0: Math.min(m.start[0], m.end[0]) - 5, x1: Math.max(m.start[0], m.end[0]) + 5, y0: Math.min(m.start[1], m.end[1]) - 5, y1: Math.max(m.start[1], m.end[1]) + 5 };
@@ -67,8 +67,8 @@ export function freeCrossings(state, ids = null) {
 }
 /** Those that would be offered if they stood square to the slope of the beam: [{ purlin, support, rot }] rot: the Rotation that turns them so. */
 export function turnedCrossings(state, ids = null) {
-  return state.members.filter((m) => m.type === 'beam' && PURLIN.includes(getProfile(m.profile, state.profiles)?.kind)).flatMap((m) => {
-    const f = frame(m.start, m.end, m.rotation || 0), over = state.members.filter((s) => s !== m && s.type === 'beam' && (!ids || ids.includes(m.id) || ids.includes(s.id)) && UNDER.includes(getProfile(s.profile, state.profiles)?.kind));
+  return state.members.filter((m) => m.type === 'beam' && !m.curve?.kind && PURLIN.includes(getProfile(m.profile, state.profiles)?.kind)).flatMap((m) => {
+    const f = frame(m.start, m.end, m.rotation || 0), over = state.members.filter((s) => s !== m && s.type === 'beam' && !s.curve?.kind && (!ids || ids.includes(m.id) || ids.includes(s.id)) && UNDER.includes(getProfile(s.profile, state.profiles)?.kind));
     for (const s of over) {
       const g = frame(s.start, s.end, s.rotation || 0), up = g.v[2] >= 0 ? g.v : mul(g.v, -1), off = Math.atan2(-dot(up, f.u), dot(up, f.v)) * 180 / Math.PI, turn = off > 90 ? off - 180 : off < -90 ? off + 180 : off; if (Math.abs(turn) <= 2 || Math.abs(turn) > 45) continue;
       const rot = Math.round(((((m.rotation || 0) + turn + 180) % 360 + 360) % 360 - 180) * 100) / 100;
