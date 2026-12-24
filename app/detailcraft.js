@@ -1705,6 +1705,13 @@ async function start(root) {
   }
   /** Whether a STEP file is steel as members (CIS/2) and not solids: its first lines say so. */
   async function steelStep(file) { try { const b = typeof file.slice === 'function' ? new Uint8Array(await file.slice(0, 65536).arrayBuffer()) : await bytesOf(file); return modelKind(b) === 'cis2'; } catch { return false; } }   // one that cannot be read is told by who opens it
+  /** A file with more than this app opens: what would be left out, asked before anything of the open model is touched. */
+  async function openCut(file, left) {
+    const what = left.map((x) => tr('file.over.' + x.what, { n: x.n, max: x.max })).join(' ');
+    const go = await ask({ title: tr('file.over.title'), text: tr('file.over.text', { file: file.name, what }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-plot'], ['open', tr('file.over.open'), 'btn-line']] }) === 'open';
+    if (!go) print(tr('file.over.not', { file: file.name }));
+    return go;
+  }
   async function openFile(file) {
     if (/\.ccbundle$|ccbundle\.zip$/i.test(file.name)) return openBundleModel(file);
     if (/\.ifc$/i.test(file.name)) return openIfc(file);
@@ -1720,7 +1727,7 @@ async function start(root) {
     let text;
     try { text = await file.text(); } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); return; }
     const m = new Model();
-    try { const { warnings, cut } = m.load(text); m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
+    try { const { warnings, cut, left } = m.load(text); if (left.length && !(await openCut(file, left))) return; m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
       setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '') + (ST.refUi?.waiting() || '') + (ST.rmUi?.waiting() || '') + (ST.pcUi?.waiting() || '')); }
     catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }
