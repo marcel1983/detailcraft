@@ -109,8 +109,11 @@ export function boxesOf(p) {
     return { ...box, a: at(xs[i], 0, 0), b: at(x, 0, 0), u: norm(sub(at(m, 1, 0), c)), v: norm(sub(at(m, 0, 1), c)) };
   });
 }
-/** The middle of a part's boxes: a rolled part's is off the line between its ends, toward its arc (its boxes are of one length). */
-export const middleOf = (boxes) => [0, 1, 2].map((i) => boxes.reduce((t, b) => t + (b.a[i] + b.b[i]) / 2, 0) / boxes.length);
+/** The middle of a part's boxes: a rolled part's is off the line between its ends, toward its arc, each of its boxes counted by its length. */
+export function middleOf(boxes) {
+  const w = boxes.length > 1 ? boxes.map((b) => Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1], b.b[2] - b.a[2])) : [1], all = w.reduce((s, v) => s + v, 0);
+  return [0, 1, 2].map((i) => boxes.reduce((t, b, k) => t + w[k] * (b.a[i] + b.b[i]) / 2, 0) / all);
+}
 
 /** The highest point of a part's box: its line can be along the section's middle or bottom, not only its top. */
 const topOf = (b) => Math.max(b.a[2], b.b[2]) + b.v[2] * b.voff + Math.abs(b.u[2]) * b.w / 2 + Math.abs(b.v[2]) * b.d / 2;

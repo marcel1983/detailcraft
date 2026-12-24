@@ -32,7 +32,7 @@ These files are made from the published descriptions of the formats and checked 
 - **SDNF**: marks, sections, grades, how each piece is turned, plates with their holes. The format has no place for bolts and welds, and holes only in plates. Copes and skewed ends do not go. Curved edges of a plate go as short straight ones.
 - **CIS/2**: assemblies with their pieces, holes round and slotted, bolts, and the fillet welds whose side the model knows. Copes, skewed ends, washers, anchor rods and groove welds do not go.
 
-Rolled (curved) members and bent plates go in STEP only.
+Rolled (curved) members and bent plates go in STEP only, in their true shape: arcs, several runs and helices, with holes, copes and end cuts. SDNF and CIS/2 have straight pieces only; the export says which ones it left out.
 
 ## Read a file
 

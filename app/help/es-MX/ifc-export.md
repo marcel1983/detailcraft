@@ -2,7 +2,7 @@
 title: Exportar IFC para coordinación
 summary: Escriba un archivo IFC 4.3 o IFC4 de todo el modelo, con acero, pernos, zapatas y varillas, para compartirlo con arquitectos, ingenieros y otro software.
 keywords: ida y vuelta ifc, ida y vuelta, conservado, omitido, viga armada, tamaño de soldadura, ifc, ifc4, ifc 4.3, ifc4x3, versión de ifc, ifc2x3, bim, exportar, importar, importar ifc, agujeros, pernos, pernos sueltos, aberturas, sujetadores, coordinación, intercambio de modelos, step, openbim, interferencias, visor
-from: 5983bd28
+from: 8408316f
 ---
 
 La exportación a IFC escribe todo el modelo como un solo archivo IFC, IFC 4.3 o IFC4, que pueden abrir el software BIM y los visores IFC.
@@ -32,7 +32,7 @@ Si el modelo no tiene piezas, zapatas ni varillas, la barra de estado dice «Tod
 | Zapatas | IfcFooting (zapata aislada), con la descripción del concreto como material |
 | Cada varilla | IfcReinforcingBar con su marca, diámetro, área y longitud, barrida sobre su eje real, con curvas verdaderas en los dobleces |
 
-La etiqueta de cada pieza es su marca de pieza. Cada elemento también lleva un conjunto de propiedades «DetailCraft» con sus marcas, perfil y peso. Cada elemento se ubica en el nivel más alto que esté a la altura de su punto más bajo o por debajo de él. Los materiales se agrupan por grado. Un miembro curvo (rolado) se escribe recto, sobre la línea entre sus extremos, con su longitud desarrollada como longitud. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
+La etiqueta de cada pieza es su marca de pieza. Cada elemento también lleva un conjunto de propiedades «DetailCraft» con sus marcas, perfil y peso. Cada elemento se ubica en el nivel más alto que esté a la altura de su punto más bajo o por debajo de él. Los materiales se agrupan por grado. Un miembro curvo (rolado) se escribe como está rolado: cada curva es su sección girada alrededor de un eje (IfcRevolvedAreaSolid) y cada tramo recto una extrusión, uno tras otro. Una hélice, y un extremo que ya no es plano después de rolar, es una malla a no más de 0.5 mm de la forma verdadera. Su conjunto lleva también el radio, la cuerda, la flecha y la longitud desarrollada, y en una hélice su radio en planta, giro, altura y torsión. La contraflecha de una viga es una propiedad, Camber: la viga misma se escribe recta.
 
 ## Identificadores estables para reexportar
 
@@ -62,6 +62,7 @@ Los archivos IFC de DetailCraft se vuelven a leer con un lector IFC independient
 - **Ensambles:** las partes de un IfcElementAssembly se mantienen juntas, encabezadas por la más pesada.
 - **Recortes:** una abertura rectangular que ocupa todo el ancho de un perfil I o de un canal desde un extremo, hacia abajo desde arriba o hacia arriba desde abajo.
 - **Ranuras en tubos:** una abertura rectangular que atraviesa una o las dos paredes de un tubo rectangular o redondo, en su extremo o a lo largo, y una ranura con el fondo en medio círculo, tal como las escribe DetailCraft.
+- **Miembros rolados:** un cuerpo de una sola sección girada alrededor de un eje, solo o seguido de tramos rectos, de cualquier programa, entra como un miembro rolado en esos tramos, con sus agujeros, despatines a escuadra y cortes de extremo. Una hélice solo entra desde los archivos del propio DetailCraft; las de otros quedan en el informe.
 - **Pernos:** cada IfcMechanicalFastener o IfcFastener, con su diámetro, longitud, grado y tipo (perno o varilla de anclaje), como **perno suelto**. Un sujetador que contiene varios vástagos se importa como otros tantos pernos. Los pernos sueltos se muestran en la vista, en la lista de materiales y en la exportación IFC, y permanecen en su lugar cuando mueve los miembros. Con nada seleccionado, el panel {{ui:Propiedades}} los cuenta y tiene {{ui:Quitar pernos sueltos}} para usarlo cuando agregue conexiones en su lugar.
 
 El informe enumera por clase todo lo demás, con el motivo por el que se dejó fuera: muros y losas, zapatas, agujeros rectangulares, aberturas giradas respecto a la pieza, placas dobladas y conexiones (un archivo IFC lleva sus placas y pernos, no la regla que los generó). También avisa cuando algo entró solo en parte: un miembro con un corte que no se pudo leer, un miembro sin material (se busca también en su tipo) y el grado que se puso en su lugar, y los ejes que pasan de los 60 que admite un modelo en cada dirección.
@@ -75,6 +76,7 @@ Una ida y vuelta es {{ui:IFC}} en el grupo {{ui:Salida}} y después {{ui:Importa
 - La fase de cada pieza de acero (no el nombre de la fase) y su material; una pieza sin material toma el de su tipo, y si el archivo no trae ninguno se usa el habitual de su clase y el informe dice cuántas.
 - Cada parte: miembros y placas (placas de cualquier contorno), sus perfiles, niveles y rejillas. Los ejes en una sola dirección no se escriben: una rejilla IFC necesita las dos, y la barra de estado lo dice.
 - Agujeros circulares y ranurados, y recortes rectangulares en el extremo de un perfil I.
+- Miembros rolados, con los mismos tramos, radios, agujeros y despatines. El que se roló solo por su flecha lo sigue siendo; si un extremo tenía un corte en ángulo, regresa como un tramo cuyos extremos siguen la curva, y un corte que ya no es plano después de rolar regresa como el plano más cercano: el informe dice con cuánta diferencia.
 - Pernos, como pernos sueltos con su diámetro, longitud y grado.
 - Ensambles: las partes se mantienen juntas, con las mismas marcas de ensamble.
 - Una viga armada (viga soldada de peralte variable) regresa como **un miembro controlado**: la altura del alma al inicio y al final, el ancho y el espesor del patín y el espesor del alma están en el archivo, así que {{ui:Propiedades}} vuelve a ofrecer los controles de la viga y cambiar una altura de extremo reconstruye las tres placas. Vea [Viga de canto variable soldada](topic:tapered-beam).

@@ -14,11 +14,11 @@ import { prism, frustum, subtract, unite, flat, facet, planeOf, walk, back, area
 import { brep, off } from './step-brep.js';
 import { outline, holeSpot, missesSteel } from './profiles.js';
 import { bulgeThrough } from './plate.js';
-import { filletLoop, copeIn } from './cope.js';
+import { filletLoop, copeIn, copeDepthAt } from './cope.js';
 import { slotsOf, shapeOfCut } from './part-cuts.js';
 import { slotLoop } from './slot.js';
 import { coneDepth, partPreps } from './prep.js';
-import { bendPoint, turnAt as rollTurn, onCut, axesAt } from './curve.js';
+import { bendPoint, turnAt as rollTurn, onCut, axesAt, runsOf, along } from './curve.js';
 import { lineOf, at as lineAt, stations as lineStations, sameWay } from './curve-line.js';
 import { formed, turnAt as foldTurn } from './bend.js';
 import { add3 as add, sub3 as sub, dot3 as dot, scale3 as mul, cross3 as cross } from './geom-vec.js';
@@ -77,6 +77,7 @@ export function partSolid(part, nudge = 0, fine = 1) {
   for (const e of part.outline || part.bends ? [] : ['start', 'end']) if (part.endCuts?.[e]?.saddle) take(saddleTool(S, part, e, far, nudge));
   const G = (A) => ({ O: A.o, X: A.ex, Y: A.ev, Z: mul(A.eu, -1) });   // seen from −u: x to the right, v up
   for (const c of (part.cuts || []).filter((q) => q.kind === 'cope')) {
+    if (part.curve) { copeRolled(S, part, c, place, far).forEach(take); continue; }
     const s = c.end === 'start', A = place(s ? 0 : L), h = p.depth / 2, d1 = copeIn(c), k = (d1 - c.depth) / c.length, k0 = c.depth - k * far, up = c.side === 'top' ? 1 : -1;
     const x = (d) => (s ? d : L - d), pts = [[x(-far), up * (h - k0)], [x(c.length), up * (h - d1)], [x(c.length), up * (h + far)], [x(-far), up * (h + far)]];
     take(prism(S, [shift(filletLoop(pts, [0, c.r || 0, 0, 0]), A.x)], G(A), -R, R));
@@ -92,6 +93,17 @@ export function partSolid(part, nudge = 0, fine = 1) {
   if (part.endBevels) notes.push('bevel');
   if (part.camber) notes.push('camber');
   return { S, facets: body, notes };
+}
+/** A cope of a rolled member: cut in the bar before it is rolled, so its long cut follows the curve. Straight tools end to end, each within 0.1 mm of it; the last one is square to the bar at the inside corner. */
+function copeRolled(S, part, c, place, far) {
+  const s = c.end === 'start', L = part.length, h = part.profile.depth / 2, R = Math.hypot(part.profile.width, part.profile.depth), up = c.side === 'top' ? 1 : -1, len = Math.min(c.length, L), bends = runsOf(part).filter((g) => g.R).map((g) => (part.curve.kind ? g : { ...g, a: 0, b: L })).filter((g) => (s ? g.a < len : g.b > L - len)), tight = Math.min(...bends.map((g) => g.R));
+  const n = bends.length ? Math.max(1, Math.min(60, Math.ceil(len / Math.sqrt(8 * tight * 0.1)))) : 1, x = (d) => (s ? d : L - d), out = [];
+  for (let i = 0; i < n; i++) {
+    const d0 = len * i / n, d1 = len * (i + 1) / n, last = i === n - 1, A = place(x(n === 1 ? 0 : last ? d1 : (d0 + d1) / 2)), at = (d, past) => along(part, x(d)) - along(part, A.x) + (s ? past : -past), more = n === 1 ? 0 : (d1 - d0) / tight * R, v = (d) => up * (h - copeDepthAt(c, d)), a = i ? at(d0, -more) : at(0, -far), b = at(d1, last ? 0 : more), k = (copeIn(c) - c.depth) / c.length;
+    const pts = [[a, i ? v(d0) + up * k * more : up * (h - c.depth + k * far)], [b, last ? up * (h - copeIn(c)) : v(d1) - up * k * more], [b, up * (h + far)], [a, up * (h + far)]];
+    out.push(prism(S, [filletLoop(pts, [0, last ? c.r || 0 : 0, 0, 0])], { O: A.o, X: A.ex, Y: A.ev, Z: mul(A.eu, -1) }, -R, R));
+  }
+  return out;
 }
 const shift = (l, x) => (x ? l.map((q) => [q[0] - x, ...q.slice(1)]) : l);
 

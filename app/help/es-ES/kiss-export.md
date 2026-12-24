@@ -2,7 +2,7 @@
 title: Exportar un archivo KISS para software de fabricación
 summary: Envíe la lista de materiales a un programa de gestión de fabricación (MIS) como archivo KISS 1.1: conjuntos, piezas, fases como secuencias, agujeros, recortes y soldaduras.
 keywords: kiss, kss, mis, gestión de fabricación, control de producción, presupuesto, lista de materiales, lista, exportar, fabtrol, secuencia
-from: 254a9df9
+from: d4680a80
 ---
 
 En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Archivo KISS para software de fabricación}}. DetailCraft descarga `<name>.kss`, un archivo KISS ("Keep It Simple, Steel", versión 1.1), el formato de texto plano desde el que la mayoría de programas de gestión de fabricación importan una lista de materiales.
@@ -24,7 +24,7 @@ En [Ajustes de DetailCraft](topic:settings), **Tamaños del archivo KISS** elija
 - **Imperial**: perfiles por su designación AISC (W 16X26, HSS 4X4X.250); placas y tornillos, que DetailCraft mantiene en milímetros, redondeados a la 1/16 de pulgada más cercana; pesos en libras.
 - **Métrico**: perfiles europeos por su nombre (IPE300), placas como espesor X ancho en milímetros; pesos en kilogramos.
 
-Las longitudes van siempre en milímetros con dos decimales, sea cual sea el ajuste: la norma KISS lo exige y el programa receptor las convierte.
+Un elemento curvo va con la longitud de su barra, medida a lo largo de la curva, y su nota dice «rolled»; el formato no tiene campo para el radio, que está en el plano. Las longitudes van siempre en milímetros con dos decimales, sea cual sea el ajuste: la norma KISS lo exige y el programa receptor las convierte.
 
 :::note
 Las calidades se recortan a los ocho caracteres de la norma: A572 Gr 50 pasa a A572-50. Las comas de los nombres se convierten en espacios (el formato no admite comillas). El número de trabajo solo admite letras simples y cifras: las letras acentuadas pierden el acento. Compruebe una importación en su programa antes de confiar en ella: los archivos KISS de DetailCraft se validan aquí contra la norma, todavía no en un programa de fabricación.

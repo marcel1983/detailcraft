@@ -2,7 +2,7 @@
 title: Dibujar fuera de la rejilla y en un plano de trabajo
 summary: Tome extremos, puntos medios y caras del acero, escriba puntos a partir de otro, fije un plano de trabajo en un nivel, una línea de rejilla, tres puntos o una cara, y guárdelo con un nombre.
 keywords: plano de trabajo, ajuste, referencia a objetos, fuera de rejilla, desfase, relativo, polar, coordenadas, distancia a lo largo, punto medio, extremo, cara, inclinado, plano de cubierta, plano con nombre, mover y copiar en un plano, alzado de un plano
-from: a9281783
+from: 84ff6ad7
 ---
 
 No todo el acero empieza en un cruce de rejilla. Mientras coloca algo, el puntero también toma lugares del acero, usted puede escribir un punto, y un plano de trabajo mantiene todos los puntos en un mismo lugar plano: la línea de un pórtico, la pendiente de una cubierta, la cara de un pilar.
@@ -38,7 +38,7 @@ El último punto es el que tomó con un clic o escribió. Para medir desde otro,
 La lista {{ui:Plano de trabajo}} de la barra de vista tiene los niveles, las líneas de todas las rejillas y los planos que guardó. El plano de un [dibujo de fondo](topic:backgrounds) se toma en sus ajustes, con {{ui:Dibujar en su plano}}. En {{ui:Nuevo}}:
 
 - **{{ui:Tres puntos…}}**: su origen, un punto en su primera dirección y cualquier otro punto del plano.
-- **{{ui:Cara del acero…}}**: haga clic en una cara de una barra o de una placa. Las piezas dobladas y curvas no tienen una sola cara; use tres puntos.
+- **{{ui:Cara del acero…}}**: haga clic en una cara de una barra o de una placa. En un elemento curvo, el plano toca la cara donde ha hecho clic, y una cara que sigue plana a lo largo de la curva es un solo plano. Las chapas dobladas y conformadas no tienen una única cara; use tres puntos.
 
 Mientras un plano está en uso, su nombre está en la barra de vista y el plano se dibuja en el modelo con sus dos direcciones, x′ e y′. Todo punto que elija o escriba cae en él: lo que se toma por delante o por detrás se lleva a escuadra hasta el plano, y el letrero dice cuánto. {{ui:Verlo de frente}} gira la vista de frente al plano. {{ui:Sin plano de trabajo}} lo quita.
 

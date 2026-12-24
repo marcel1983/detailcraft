@@ -29,6 +29,8 @@
  * A plane-cut end (a mitre, 0.7.1 71.20): the extrusion runs the overall length and each cut is an IfcBooleanClippingResult
  * (.DIFFERENCE.) with an IfcHalfSpaceSolid on an IfcPlane (normal out of the part, AgreementFlag .F.: the half space taken away
  * is on the side the normal points to); the body representation is then 'Clipping'.
+ * A rolled member (ifc-curve.js): one IfcRevolvedAreaSolid for a bend, one IfcExtrudedAreaSolid for a straight run, end to end; a helix is an IfcTriangulatedFaceSet. Its radius, chord,
+ * rise, developed length and definition (RolledShape, JSON) go in the "DetailCraft" set.
  */
 import { writeGrids } from './ifc-grid.js';
 import { placeRows } from './site-places.js';
@@ -48,6 +50,7 @@ import { studPoint, STUD_HEADS } from './studs.js';   // camber and shear studs 
 import { formed as formedAt, turnAt as foldAt, sideLoop } from './bend.js';   // a plate bent on a press brake
 import { shellSoup } from './shell-solid.js';   // a plate rolled, conical or twisted
 import { worldMesh } from './shell-mesh.js';
+import { rolledBody, rolledProps, holeSeat, copeBody, copeSaid } from './ifc-curve.js';   // a rolled member
 
 const B64 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$';
 
@@ -163,6 +166,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     }
   };
 
+  const rw = { add: (x) => w.add(x), pt: (p) => w.pt(p), dir: (d) => w.dir(d), R, S, profileDef, DZ };   // what ifc-curve.js writes with
   /** One closed loop of a plate's outline as a bounded curve. */
   const loopCurve = (loop) => {
     if (!loop.some((q) => q[2])) { const pts = loop.map((q) => w.pt([q[0], q[1]])); return w.add('IFCPOLYLINE((' + [...pts, pts[0]].join(',') + '))'); }
@@ -213,10 +217,11 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     const st = storeyFor(part.shell ? Math.min(...worldMesh(part).P.map((p) => p[2])) + part.profile.t : Math.min(part.start[2], part.end[2]));   // lowest point of the part's reference line
     const f = part.frame;
     const lp = place(st, f.o, f.x, f.u);
-    let solid = part.shell ? shellBody(part) : part.outline ? outlineSolid(part) : part.bends ? bentSolid(part) : extrude(profileDef(part.profile, part.voff), part.length);
+    const rolled = part.curve ? rolledBody(part, rw) : null;
+    let solid = rolled ? null : part.shell ? shellBody(part) : part.outline ? outlineSolid(part) : part.bends ? bentSolid(part) : extrude(profileDef(part.profile, part.voff), part.length);
     // mitre ends: clip the extrusion by each cut plane (local X = u, Y = v + voff, Z = x; the face is x = x0 + ku·u + kv·v)
     for (const end of ['start', 'end']) {
-      const c = part.endCuts && part.endCuts[end];
+      const c = !rolled && part.endCuts && part.endCuts[end];
       if (!c) continue;
       const sg = end === 'start' ? -1 : 1, nrm = norm([-sg * c.ku, -sg * c.kv, sg]);
       const pl = w.add('IFCPLANE(' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([0, part.voff, c.x0]) + ',' + w.dir(nrm) + ',' + w.dir(anyPerp(nrm)) + ')') + ')');
@@ -224,7 +229,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     }
     const mark = marks.partMark.get(part.id) || '';
     const nm = part.name ? part.name : part.role;
-    const id = w.add(part.ifc.toUpperCase() + '(' + S(seed('part' + part.id)) + ',$,' + S(nm) + ',$,' + S(part.profileName) + ',' + lp + ',' + shape([solid], part.endCuts ? 'Clipping' : part.shell ? 'Tessellation' : 'SweptSolid') + ',' + S(mark) + ',' + PRED[part.ifc] + ')');
+    const id = w.add(part.ifc.toUpperCase() + '(' + S(seed('part' + part.id)) + ',$,' + S(nm) + ',$,' + S(part.profileName) + ',' + lp + ',' + shape(rolled ? rolled.items : [solid], rolled ? rolled.type : part.endCuts ? 'Clipping' : part.shell ? 'Tessellation' : 'SweptSolid') + ',' + S(mark) + ',' + PRED[part.ifc] + ')');
     elementOf.set(part.id, { id, st, lp });
     if (!materials.has(part.material)) materials.set(part.material, []);
     materials.get(part.material).push(id);
@@ -238,6 +243,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       if (wd?.length > 0) props.push(['WeldLength', 'IFCLENGTHMEASURE', wd.length]);
     }
     if (part.shell) psets[psets.length - 1][1].push(['FormedPlate', 'IFCLABEL', part.shell.rec.kind], ['FlatLength', 'IFCLENGTHMEASURE', part.shell.L], ['FlatWidth', 'IFCLENGTHMEASURE', part.shell.w], ['AxisHeight', 'IFCLENGTHMEASURE', part.shell.H], ['FacetTolerance', 'IFCLENGTHMEASURE', 0.25]);   // shell.js
+    if (rolled) psets[psets.length - 1][1].push(...rolledProps(part));
     if (part.camber) psets[psets.length - 1][1].push(['Camber', 'IFCLENGTHMEASURE', part.camber.c]);
     if (built.studs?.has(part.id)) psets[psets.length - 1][1].push(['ShearStudCount', 'IFCINTEGER', built.studs.get(part.id).at.length], ['ShearStuds', 'IFCTEXT', JSON.stringify({ id: part.id, ...built.studs.get(part.id).spec })]);
     if (rec?.role) psets[psets.length - 1][1].push(['BuiltUp', 'IFCTEXT', JSON.stringify({ role: rec.role, ...(rec.builtup || {}) })]);
@@ -248,8 +254,9 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
       const spot = holeSpot(p, h), depth = spot.t + 2;
       let turned = 0, c = [spot.u, spot.v + part.voff, h.x], axis = spot.axis === 'u' ? [1, 0, 0] : [0, 1, 0];
       if (part.bends) { const [v, x] = formedAt(part.bends, 0, h.x), a = foldAt(part.bends, h.x); c = [h.y, part.voff + v, x]; axis = [0, Math.cos(a), -Math.sin(a)]; turned = a; }   // a bent plate: where the bends put the hole
+      const seat = rolled && holeSeat(part, h, spot); if (seat) { c = seat.c; axis = seat.axis; }   // a rolled member: where the bend puts it
       const start = sub(c, mul(axis, depth / 2));
-      const along = h.slot ? (([c1, s1]) => (h.face === 'web' ? [0, s1, c1] : [s1, c1 * Math.sin(turned), c1 * Math.cos(turned)]))(slotDir(h)) : anyPerp(axis);   // a slot's profile runs along its own x
+      const along = seat && h.slot ? seat.along : h.slot ? (([c1, s1]) => (h.face === 'web' ? [0, s1, c1] : [s1, c1 * Math.sin(turned), c1 * Math.cos(turned)]))(slotDir(h)) : anyPerp(axis);   // a slot's profile runs along its own x
       const olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt(start) + ',' + w.dir(axis) + ',' + w.dir(along) + ')') + ')');
       const circ = h.slot ? w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(slotLoop({ x: 0, y: 0, d: h.d, slot: { run: h.slot.run, a: 0 } })) + ')') : w.add('IFCCIRCLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(h.d / 2) + ')');
       const op = w.add('IFCOPENINGELEMENT(' + S(seed('hole' + part.id + ':' + i)) + ",$,'Hole',$,$," + olp + ',' + shape([extrude(circ, depth)]) + ',$,.OPENING.)');
@@ -267,6 +274,12 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
         return;
       }
       if (c.kind !== 'cope') return;
+      if (rolled) {   // it follows the bend
+        const B = copeBody(part, c, rw), olp = w.add('IFCLOCALPLACEMENT(' + lp + ',' + w.add('IFCAXIS2PLACEMENT3D(' + w.pt([0, 0, 0]) + ',$,$)') + ')');
+        const op = w.add('IFCOPENINGELEMENT(' + S(seed('cope' + part.id + ':' + i)) + ",$,'Cope',$,$," + olp + ',' + shape(B.items, B.type) + ',$,.OPENING.)');
+        voids.push([id, op, 'cope' + part.id + ':' + i]); psets.push([op, [['Cope', 'IFCTEXT', copeSaid(part, c)]]]);
+        return;
+      }
       const sg = c.side === 'top' ? 1 : -1;
       if (copeSloped(c)) {   // a cut at an angle: the notch seen from the side (part x, v), extruded across the width
         const h = p.depth / 2, x0 = c.end === 'start' ? -1 : part.length - c.length, x1 = c.end === 'start' ? c.length : part.length + 1;

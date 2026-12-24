@@ -2,7 +2,7 @@
 title: Exportar un archivo KISS para software de fabricación
 summary: Envíe la lista de materiales a un programa de gestión de fabricación (MIS) como archivo KISS 1.1: ensamblajes, piezas, fases como secuencias, agujeros, cortes y soldaduras.
 keywords: kiss, kss, mis, gestión de fabricación, control de producción, presupuesto, lista de materiales, materiales, exportar, fabtrol, secuencia
-from: 254a9df9
+from: d4680a80
 ---
 
 En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Archivo KISS para software de fabricación}}. DetailCraft descarga `<name>.kss`, un archivo KISS ("Keep It Simple, Steel", versión 1.1), el formato de texto plano desde el que importan una lista de materiales la mayoría de los programas de gestión de fabricación.
@@ -24,7 +24,7 @@ En [Configuración de DetailCraft](topic:settings), **Tamaños de archivo KISS**
 - **Imperial**: perfiles por su designación AISC (W 16X26, HSS 4X4X.250); placas y pernos, que DetailCraft mantiene en milímetros, redondeados a la 1/16 de pulgada más cercana; pesos en libras.
 - **Métrico**: perfiles europeos por su nombre (IPE300), placas como espesor X ancho en milímetros; pesos en kilogramos.
 
-Las longitudes siempre están en milímetros con dos decimales, sin importar la configuración: la norma KISS lo exige y el programa receptor las convierte.
+Un miembro rolado (curvo) va con la longitud de su barra, medida a lo largo de la curva, y su nota dice «rolled»; el formato no tiene campo para el radio, que está en el plano. Las longitudes siempre están en milímetros con dos decimales, sin importar la configuración: la norma KISS lo exige y el programa receptor las convierte.
 
 :::note
 Los grados se recortan a los ocho caracteres de la norma: A572 Gr 50 se convierte en A572-50. Las comas en los nombres se convierten en espacios (el formato no admite comillas). El número de trabajo solo admite letras simples y cifras: las letras acentuadas pierden el acento. Revise una importación en su programa antes de confiar en ella: los archivos KISS de DetailCraft se verifican aquí contra la norma, todavía no en un programa de fabricación.

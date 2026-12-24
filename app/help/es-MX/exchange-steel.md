@@ -2,7 +2,7 @@
 title: Enviar acero a otros programas y leer el de ellos
 summary: Escriba el modelo como sólidos (STEP), como archivo neutro de detallado (SDNF) o como archivo de estructura (CIS/2), y lea acero SDNF y CIS/2 en el modelo abierto, con cada nombre de perfil a la vista y revisado.
 keywords: sdnf, sdn, cis/2, cis2, lpm6, step, stp, ap214, sólidos, exportar, importar, intercambio, interoperabilidad, nombres de perfiles, correspondencia, archivo neutro
-from: 0427f909
+from: 2d384a13
 ---
 
 Además de [IFC](topic:ifc-export), DetailCraft escribe acero en tres formatos que leen otros programas, y lee dos de ellos.
@@ -31,7 +31,7 @@ Estos archivos están hechos según las descripciones publicadas de los formatos
 - **SDNF**: marcas, perfiles, grados de acero, el giro de cada pieza y las placas con sus agujeros. El formato no tiene lugar para pernos ni soldaduras, y agujeros solo en placas. No van los despatines ni los cortes en ángulo. Los bordes curvos de una placa van como tramos rectos cortos.
 - **CIS/2**: ensambles con sus piezas, agujeros redondos y ranurados, pernos, y las soldaduras de filete cuyo lado conoce el modelo. No van despatines, cortes en ángulo, arandelas, anclas ni soldaduras de ranura.
 
-Las piezas roladas (curvas) y las placas dobladas solo van en STEP.
+Las piezas roladas (curvas) y las placas dobladas solo van en STEP, con su forma verdadera: arcos, varios tramos y hélices, con agujeros, despatines y cortes de extremo. SDNF y CIS/2 solo tienen piezas rectas; la exportación dice cuáles dejó fuera.
 
 ## Leer un archivo
 

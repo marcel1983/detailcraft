@@ -20,6 +20,7 @@ import { add, sub, mul, dot, cross, len, norm, toLocal, toWorld } from './geom.j
 import { cleanElevDepth } from './elevdepth.js';
 import { lineByKey } from './grids.js';
 import { t } from './i18n.js';
+import { partLine } from './curve-part.js';   // a rolled member
 
 export const PLANES_MOST = 200;
 const FLAT = 1e-6, near0 = (v) => (Math.abs(v) < 1e-9 ? 0 : v), tidy = (a) => a.map(near0);
@@ -63,7 +64,8 @@ function sides(profile) {
 }
 const apart = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], k = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2))); return Math.hypot(a[0] + d[0] * k - p[0], a[1] + d[1] * k - p[1]); };
 export function facePlane(part, p) {
-  if (part.curve || part.bends || part.shell) return { why: 'bent' };
+  if (part.bends || part.shell) return { why: 'bent' };
+  if (part.curve) return rolledFace(part, p);
   const f = part.frame, q = toLocal(f, p, part.voff || 0), uv = [q.u, q.v], out = (n) => add(mul(f.u, n[0]), mul(f.v, n[1]));
   let best = null;
   const offer = (d, n, on) => { if (!best || d < best.d - 0.01) best = { d, n, on }; };
@@ -85,6 +87,16 @@ export function facePlane(part, p) {
   else if (dot(P.u, f.x) < -0.5 || (Math.abs(dot(P.u, f.x)) <= 0.5 && base[2] > far[2])) o = far;
   const at = sub(o, mul(N, dot(sub(o, best.on), N)));
   return { ...makePlane(at, P.u, N), d: best.d };
+}
+
+/** On a rolled member: the face there, as a plane that touches it where one clicked, its zero there; round: true when the face curves away from it. */
+function rolledFace(part, p) {
+  const W = partLine(part), s = Math.max(0, Math.min(W.dev, W.nearest(p).s)), e = s < 30 ? 'start' : s > W.dev - 30 ? 'end' : null, S = W.at(e === 'start' ? 0 : e === 'end' ? W.dev : s), no = { start: true, end: true };
+  if (e && !part.endCuts?.[e]) no[e] = null;
+  const F = facePlane({ ...part, curve: null, voff: 0, length: 0, endCuts: no, frame: { o: S.p, x: S.x, u: S.u, v: S.v, len: 1 } }, p); if (F.why) return F;
+  const a = dot(F.n, S.u), b = dot(F.n, S.v); if (Math.abs(dot(F.n, S.x)) > 0.9) return F;
+  const n0 = add(mul(S.u, a), mul(S.v, b)), c0 = dot(n0, S.p), flat = [0, 0.13, 0.31, 0.5, 0.69, 0.87, 1].every((k) => { const Q = W.at(k * W.dev), n = add(mul(Q.u, a), mul(Q.v, b)); return dot(n, n0) > 1 - 1e-9 && Math.abs(dot(n0, Q.p) - c0) < 0.01; });
+  return flat ? F : { ...F, round: true };
 }
 
 export function planeAt(state, key) {

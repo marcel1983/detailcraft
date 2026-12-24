@@ -74,7 +74,10 @@ export function revolved(g, id) {
   let angle = g.num(g.a(id, 'Angle'), 0) * g.angleUnit;
   const full = Math.abs(angle) >= 2 * Math.PI - 1e-9;
   if (full) angle = 2 * Math.PI * Math.sign(angle || 1);
-  const steps = arcSegments(Math.abs(angle), 1);
+  // a rolled beam is turned by a little about a far axis: as many steps as keep the facets within 0.5 mm of the arc there
+  const far = Math.max(1e-9, ...shapes.flatMap((sh) => sh.outer.map((p) => { const d = sub(P3(p), o), t = dot(d, axis); return Math.sqrt(Math.max(0, dot(d, d) - t * t)); })));
+  const fine = Math.acos(Math.max(0.5, 1 - 0.0005 / (g.lengthUnit * far))) * 2;
+  const steps = Math.max(arcSegments(Math.abs(angle), 1), Math.min(720, Math.ceil(Math.abs(angle) / Math.max(fine, 1e-4) - 1e-9)));
   const rot = (k) => { const R = rotation(axis, angle * k / steps); return (p) => add(o, apply(R, ...sub(P3(p), o))); };
   const m = new Mesh();
   for (const sh of shapes) {
