@@ -104,7 +104,7 @@ export function checkPlates(cx) {
     T.look(who, (Q) => {
       if (pb.kind !== 'L') Q.open('bend', 'bearer', '', 'section', { name: be.profileName }); else { const g = X.angleLeg(pb, mb, 'press'); Q.add('bend', 'bearer', g.s, end, { unit: 'Nmm', vars: { fix: 'tread.angle' } }); Q.limit('sag', 'bearer', 'DG34 Table 3-6', live * a ** 4 / (8 * E * g.I), 2 * a / set.dTread, { unit: 'mm', inputs: [['L', a, 'mm'], ['I', g.I, '']], vars: { fix: 'tread.angle' } }); }
       const SS = X.sectionFor(ps, ms), b = SS.kind && X.bend(SS, 'x'); if (b) Q.add('bend', 'stub', b, tilt, { unit: 'Nmm', vars: { fix: 'tread.stub' } }); else Q.open('bend', 'stub', '', 'section', { name: sp.profileName });
-      Q.open('wall', 'stub', 'K1', 'stub-wall');
+      Q.open('bend', 'tread', '', 'tread-stub'); Q.open('wall', 'stub', 'K1', 'stub-wall');
     }, { part: s.key });
     const w = G.welds.find((q) => q.between.includes(sp.key) && q.allRound), w2 = weldOf(sp.key, be.key);
     J.look(who, (Q) => { if (w) { const g = elastic(ring(ps.width, ps.depth, w.size), { Fz: down, Mx: tilt }), l = elasticLimit(set.fexx); Q.add('weld', 'stub', { ...l, inputs: [...l.inputs, ['w', w.size, 'mm'], ['Pz', down, 'N'], ['Mx', tilt, 'Nmm']] }, g.most, { unit: 'MPa', vars: { fix: 'tread.stub' } }); } if (w2) { const g = elastic([-1, 1].map((k) => ({ a: [k * ps.width / 2, -ps.depth / 2], b: [k * ps.width / 2, ps.depth / 2], w: w2.size, n: 1 })), { Fz: down, My: tilt }), l = elasticLimit(set.fexx); Q.add('weld', 'bearer', { ...l, inputs: [...l.inputs, ['w', w2.size, 'mm'], ['Pz', down, 'N'], ['My', tilt, 'Nmm']] }, g.most, { unit: 'MPa', vars: { fix: 'tread.stub' } }); } }, { part: s.key });

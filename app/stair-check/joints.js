@@ -42,7 +42,7 @@ export function checkJoints(cx) {
     const p = profileOf(c.part.profileName), w = weldsAt('landing frame corner').find((q) => q.between.includes(c.part.key)); if (!p) continue;
     if (w) for (const e of [0, 1]) endWeld(c.name, c, e, p, w, 'corner', 'land.beam');
   }
-  if (weldsAt('deck to landing steel').length) assume.add('deck-bears'); if (weldsAt('riser to stringer').length) assume.add('riser-idle');
+  if (weldsAt('deck to landing steel').length) assume.add('deck-bears'); if (weldsAt('riser to stringer').length || weldsAt('riser to tread').length) assume.add('riser-idle');
   if (weldsAt('stringer bend').length) { assume.add('cjp'); confirm.add('cjp'); }
   if (weldsAt('landing beam to bracket').length) assume.add('beam-bears');
   // ---- posts ----

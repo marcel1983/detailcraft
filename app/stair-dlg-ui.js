@@ -24,7 +24,7 @@ import { defaultJoints, jointPicks } from './steelstair/stair-joint-rec.js';
 import { roomOf, openingFor, nearSteel, nearHead } from './stair-room.js';
 import { STAIR_FORM, at, withAt, lossesOf, fromOlder } from './stair-form.js';
 import { stairPicture } from './stair-picture.js';
-import { stairRods, mainKey } from './stair-model.js';
+import { stairRods, mainKey, stairName } from './stair-model.js';
 import { build } from './build.js';
 import { railFields, railRows, railChecks } from './rail-ui.js';
 import { mountRailDlg } from './rail-dlg-ui.js';   // a railing by itself
@@ -44,7 +44,7 @@ export function mountStairDlg(ctx) {
   const svg = (tag, a = {}) => { const q = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(a)) q.setAttribute(k, String(v)); return q; };
   const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, tr(key));
   const high = (z) => (z < 0 ? '−' : '+') + lenText(Math.abs(z));   // a level, with its sign
-  const strength = mountStairCheck({ ...ctx, profileOf }), markOf = (x) => ST.marks?.asmMark?.get(x.id + '.' + mainKey(x)) || x.id;
+  const strength = mountStairCheck({ ...ctx, profileOf }), markOf = (x) => (x.gen > 1 ? stairName(S(), x) : ST.marks?.asmMark?.get(x.id + '.' + mainKey(x)) || x.id);
   /** The steel of a stair as the bill of materials will have it: the stair alone, built, with the steel its joints go to. */
   const kgOf = (r) => { const to = new Set(jointPicks(r)), s = { profiles: S().profiles.slice(), members: S().members.filter((m) => to.has(m.id)), connections: [], footings: [], bolts: [], levels: [], stairs: [{ id: 's0', phase: 1, ...r }] }; stairRods(s, r); return build(s).parts.reduce((a, p) => a + (p.member ? 0 : p.weight || 0), 0); };
   const sectionOptions = (kinds, upTo = Infinity) => catalogGroups(S().profiles).map((g) => ({ group: g.label, items: g.names.filter((n) => { const q = profileOf(n); return kinds.includes(q?.kind) && Math.max(q.depth || q.d, q.width || q.bf || q.b || 0) <= upTo; }).map((n) => [n, n]) })).filter((g) => g.items.length);

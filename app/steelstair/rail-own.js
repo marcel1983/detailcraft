@@ -7,7 +7,7 @@
  *   outline3(rec)            → { lines, box }        sections3(rec)
  *
  *   rec = { gen: 3, rule, x, y, z, dir, material (of the plates and bars), pts: [[a, b, z] …] (in its own axes: the edge one can fall from, or the middle of the beams; z = the walking surface), side ('L' | 'R': where one can
- *     fall, going along the points), stand ('slab' | 'steel'), under (from the walking surface down to what the posts stand on: a grating on beams), on: [ids of the model's members it stands on], phase, rail }
+ *     fall, going along the points), stand ('slab' | 'steel'), under (from the walking surface down to what the posts stand on: a grating on beams), on: [ids of the model's members it stands on], phase, no (its number among the railings: 'RL-<no>'), rail }
  *   A line that ends where it begins goes round as one railing. A stretch between two points of different height climbs evenly.
  */
 import { RULES, DEFAULT_RULE } from './steelstair.js';
@@ -34,6 +34,7 @@ export function clean3(rec) {
   if (Array.isArray(rec.on)) { const on = [...new Set(rec.on.filter((q) => typeof q === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(q)))].slice(0, 60); if (on.length) out.on = on; }
   if (Number.isInteger(rec.phase) && rec.phase > 1 && rec.phase < 1000) out.phase = rec.phase;
   out.rail = cleanRail(rec.rail || d.rail, out) || d.rail;
+  if (Number.isInteger(rec.no) && rec.no > 0 && rec.no < 10000) out.no = rec.no;
   return { ok: true, stair: out };
 }
 export const mirror3 = (rec) => ({ pts: rec.pts.map(([a, b, z]) => [a, -b + 0, z]), side: rec.side === 'L' ? 'R' : 'L', rail: mirrorRail(rec.rail) });

@@ -13,7 +13,7 @@ import { localDay } from './numtext.js';
 import { CATALOG, isLegacyName } from './profiles.js';
 import { sayProblem, steelOf } from './stair.js';
 import { build2 } from './steelstair/stair-make.js';
-import { checkDefaults, cleanCheck, CHECK_FIELDS, USES, WIND_DEFAULTS, SEIS_DEFAULTS, ANCHORS, EXPOSURES } from './steelstair/stair-check-rec.js';
+import { checkDefaults, useOf, cleanCheck, CHECK_FIELDS, USES, WIND_DEFAULTS, SEIS_DEFAULTS, ANCHORS, EXPOSURES } from './steelstair/stair-check-rec.js';
 import { checkStair } from './stair-check/check.js';
 import { propose } from './stair-check/propose.js';
 import { sketchOf } from './stair-check/sketch.js';
@@ -39,11 +39,11 @@ export function mountStairCheck({ ST, print, field, numIn, selectIn, root, resto
   const names = (w) => { const f = CATALOG.get(String(w).toUpperCase())?.family, own = ST.model.state.profiles.some((p) => p.name === w); return own || !f ? [] : [...CATALOG.values()].filter((p) => p.family === f && !isLegacyName(p.name)).map((p) => p.name); };
   const build = (r) => build2(r, { profileOf, steel: steelOf(ST.built?.parts) }), said = new Map(), sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v),
     // a stair joined to steel of the building is another one when it, or that steel, moves
-    keyOf = ({ id: _i, phase: _p, x, y, z, dir, lv: _l, ...r }) => { const ids = [...new Set([...Object.values(r.joints?.heads || {}), ...(r.joints?.up || []), ...(r.hold?.on || [])])]; return JSON.stringify(sorted(ids.length ? { ...r, at: [x, y, z, dir], steel: ST.model.state.members.filter((m) => ids.includes(m.id)) } : r)); };
+    keyOf = ({ id: _i, phase: _p, no: _n, x, y, z, dir, lv: _l, ...r }) => { const ids = [...new Set([...Object.values(r.joints?.heads || {}), ...(r.joints?.up || []), ...(r.hold?.on || [])])]; return JSON.stringify(sorted(ids.length ? { ...r, at: [x, y, z, dir], steel: ST.model.state.members.filter((m) => ids.includes(m.id)) } : r)); };
   const stateText = (rec) => { const s = said.get(keyOf(rec)); return s ? tr('stair.chk.st.' + s.status) + (s.worst === null ? '' : ` (${ratioText(s.worst)})`) : null; };
 
   function openCheck({ rec: given, name = '', save }) {
-    let rec = structuredClone(given), set = cleanCheck(rec.check) || checkDefaults(), res = null, timer = 0, busy = false; const us = unitSet(ST.inForce?.dims), was = document.activeElement, folds = new Map(), bad = new Set();
+    let rec = structuredClone(given), set = cleanCheck(rec.check) || checkDefaults(useOf(rec.rule)), res = null, timer = 0, busy = false; const us = unitSet(ST.inForce?.dims), was = document.activeElement, folds = new Map(), bad = new Set();
     const body = el('div', { className: 'dc-plant-body dlg-body-cc' }), dlg = el('dialog', { className: 'dc-dialog dc-plant dc-gen dc-sc dc-scc', 'aria-labelledby': 'dc-scc-h', dataset: { scCheck: '' } },
       el('div', { className: 'dc-dlg' }, el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-scc-h' }, tr('stair.chk.title', { name: name || tr('stair.chk.this') })), el('button', { type: 'button', className: 'dc-x', 'aria-label': tr('gen.dlg.close'), onclick: () => dlg.close() }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))), body));
     dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); if (was?.isConnected) was.focus(); else restoreFocus(); renderProps?.(); }); root.append(dlg);
@@ -62,7 +62,8 @@ export function mountStairCheck({ ST, print, field, numIn, selectIn, root, resto
         const opt = g === 'wind' || g === 'seis', p = el('div', { className: 'dc-props' }), d = el('details', { className: 'dc-fold', open: folds.get(g) ?? (open || (opt && !!set[g])), dataset: { sccGroup: g } }, el('summary', {}, tr('stair.chk.g.' + g)));
         if (opt) { const i = el('input', { type: 'checkbox', checked: !!set[g], dataset: { sccField: g } }); i.addEventListener('change', () => { folds.set(g, true); const { [g]: _g, ...r } = set; take(i.checked ? { ...r, [g]: { ...(g === 'wind' ? WIND_DEFAULTS : SEIS_DEFAULTS) } } : r); fill(); }); d.append(el('label', { className: 'dc-tick' }, i, ' ' + tr('stair.chk.on.' + g))); }
         if (!opt || set[g]) for (const [path, kind] of list) { const i = input(path, kind), u = kind === 'pick' || kind === 'tick' || kind === '' ? '' : kind === 'mm' ? '' : R.qUnit(kind, us); i.dataset.sccField = path; p.append(...field(tr('stair.chk.f.' + path) + (u ? ` (${u})` : ''), i)); }
-        d.append(p, el('p', { className: 'dc-note' }, tr('stair.chk.hint.' + g))); d.addEventListener('toggle', () => folds.set(g, d.open)); return d;
+        const odd = g !== 'load' ? '' : useOf(rec.rule) === 'work' && ['public', 'home'].includes(set.use) ? 'work' : useOf(rec.rule) !== 'work' && set.use === 'work' ? 'other' : '';
+        d.append(p, ...(odd ? [el('p', { className: 'dc-note is-warn', dataset: { sccOdd: odd } }, tr('stair.chk.odd.' + odd))] : []), el('p', { className: 'dc-note' }, tr('stair.chk.hint.' + g))); d.addEventListener('toggle', () => folds.set(g, d.open)); return d;
       })); if (key) form.querySelector(`[data-scc-field="${key}"]`)?.focus();
     }
     const soon = () => { clearTimeout(timer); ask.replaceChildren(); dlg.setAttribute('aria-busy', 'true'); for (const b of [bPdf, bCsv, bFix]) b.disabled = true; timer = setTimeout(run, 150); };

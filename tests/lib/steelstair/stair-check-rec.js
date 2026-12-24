@@ -4,6 +4,7 @@
  *
  *   USES                       the loads each use starts with, ASCE 7-22 Table 4.3-1 and 4.5 (`work`: what AISC Design Guide 34, 3.2.3, gives for stairs of a workplace)
  *   checkDefaults(use)         the starting values
+ *   useOf(rule)              → the use a rule set of the stair's shape is for: 'work' for the one of industrial work places, else 'public' (loads: ASCE 7-22 Table 4.3-1; the person chooses)
  *   CHECK                      the entry of stair-more.js: { key: 'check', clean }
  *   CHECK_FIELDS               [path, least, most] of every number, for the form and for the check of a file
  *
@@ -16,6 +17,7 @@ export const USES = Object.freeze({
 });
 export const METHODS = Object.freeze(['LRFD', 'ASD']), TOPS = Object.freeze(['slide', 'hold']), EXPOSURES = Object.freeze(['B', 'C', 'D']);
 export const ANCHORS = Object.freeze(['F1554 Gr 36', 'F1554 Gr 55', 'F1554 Gr 105', 'A36', 'A193 Gr B7']);
+export const useOf = (rule) => (rule === 'us-osha-1910' ? 'work' : 'public');
 export function checkDefaults(use = 'public') {
   const u = USES[use] || USES.public;
   return { method: 'LRFD', use: USES[use] ? use : 'public', q: u.q, P: u.P, qLand: u.qLand, PLand: u.PLand, add: 0, addLand: 0, finDens: 2300, guardD: 0.29, guard: { P: u.gP, w: u.gw, inf: 0.22 },

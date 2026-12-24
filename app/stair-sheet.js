@@ -3,9 +3,9 @@
  * stair-sheet.js — the sheets of a stair with turns, landings and storeys (steelstair/stair-make.js): the plan of each storey with its setting-out points, and the sections. No DOM.
  * The joints are in stair-sheet-joints.js; the order of erection, the treads, the cut list and what the sheets share in stair-sheet-more.js.
  *
- *   stairSheets(kit, ctx, st) → [sheet]       kit = drawings.js KIT; ctx { state, built, marks }; st = a record of state.stairs with gen: 2
+ *   stairSheets(kit, ctx, st) → [sheet]       kit = drawings.js KIT; ctx { state, built, marks }; st = a record of state.stairs with gen: 2, or 3 (a railing by itself: only the sheets of the railing and its joints)
  *     ids: 'stair:<id>' (the plan of the first storey), 'stair:<id>:P2' … (the next ones), ':S' (sections), ':A1' (anchors), ':J1' … (joints), ':E1' … (erection), ':T1' … (treads), ':C1' … (cut list)
- *   sheetNoOf(id) → its number on the title block: 'ST-<id>-P1', 'ST-<id>-S' …
+ *   sheetNoOf(id, state) → its number on the title block: 'ST-1-P1', 'ST-1-S' … (stair-model.js stairName)
  *
  * A plan is drawn the way the building's is, x to the right; a stair askew is turned by the smallest angle that sets it square to the sheet, and then has no dimensions to the grids: the table of
  * points has them. A section is cut through the middle of the first flight that runs that way.
@@ -16,20 +16,21 @@ import { getProfile } from './profiles.js';
 import { lenText, sizeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { stairGeometry, steelOf } from './stair.js';
+import { stairName } from './stair-model.js';
 import { lane, spot } from './steelstair/stair-path.js';
 import { anchorSheets } from './stair-sheet-anchors.js';
 import { jointSheets } from './stair-sheet-joints.js';
 import { roomFor, spotText, erectionSheets, treadSheets, cutSheets, seenView, boxIn, listOf, wrapTo, zText } from './stair-sheet-more.js';
 
 const THIN = { w: 0.18 }, FINE = { w: 0.25 }, HEAVY = { w: 0.5 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] }, GRID = { w: 0.18, dash: [8, 1.5, 1, 1.5] }, Z = [0, 0, 1];
-export function sheetNoOf(id) { const [, st, more] = id.split(':'); return 'ST-' + st + '-' + (more || 'P1'); }
+export function sheetNoOf(id, state) { const [, st, more] = id.split(':'), x = state.stairs?.find((q) => q.id === st); return (x ? stairName(state, x) : st) + '-' + (more || 'P1'); }
 
 export function stairSheets(kit, ctx, st) {
   const { state, built } = ctx, geo = stairGeometry(st, (name) => getProfile(name, state.profiles), steelOf(built.parts)), G = geo.gen;
   if (!G?.flights.length || !built.parts.some((p) => p.stair === st.id)) return [];
-  const own = built.parts.filter((p) => p.stair === st.id), X = { kit, ctx, st, geo, G, own, part: (key) => built.byId.get(st.id + '.' + key), name: st.name || st.id, W: worldOf(st) };
+  const own = built.parts.filter((p) => p.stair === st.id), X = { kit, ctx, st, geo, G, own, part: (key) => built.byId.get(st.id + '.' + key), name: stairName(state, st), W: worldOf(st) };
   X.title = (what, more = {}) => t('sheet.st.' + what, { id: X.name, ...more });
-  X.sheet = (more, title, S, scale) => ({ id: 'stair:' + st.id + (more ? ':' + more : ''), kind: 'stair', title, subtitle: t('sheet.st.sub'), number: sheetNoOf('stair:' + st.id + (more ? ':' + more : '')), scale, S, sortKey: 0 });
+  X.sheet = (more, title, S, scale) => ({ id: 'stair:' + st.id + (more ? ':' + more : ''), kind: 'stair', title, subtitle: t('sheet.st.sub'), number: sheetNoOf('stair:' + st.id + (more ? ':' + more : ''), state), scale, S, sortKey: 0 });
   return [...G.storeys.map((_, i) => planOf(X, i)), sectionsOf(X), ...anchorSheets(X), ...jointSheets(X), ...erectionSheets(X), ...treadSheets(X), ...cutSheets(X)].filter(Boolean);
 }
 const worldOf = (st) => { const c = Math.cos(st.dir * Math.PI / 180), s = Math.sin(st.dir * Math.PI / 180); return ([a, b], z = 0) => [st.x + c * a - s * b, st.y + s * a + c * b, st.z + z]; };

@@ -700,7 +700,7 @@ export function sheetNumber(id, ctx) {
   if (pageOf(id)) return pageNumber(pageOf(id));
   if (kind === 'assembly') return 'A-' + name;
   if (kind === 'shop') return name;
-  if (kind === 'stair' && ctx.state.stairs?.find((x) => x.id === name.split(':')[0])?.gen === 2) return sheetNoOf(id);
+  if (kind === 'stair' && ctx.state.stairs?.find((x) => x.id === name.split(':')[0])?.gen > 1) return sheetNoOf(id, ctx.state);
   if (kind === 'stair') return 'ST-' + (ctx.marks.asmMark.get(name + '.f1stringerL') || ctx.marks.asmMark.get(name + '.f1stringerC') || name);
   if (kind === 'parts') return (ctx.state.partSheets || []).find((y) => y.id === name)?.number || '';
   return '';

@@ -23,6 +23,8 @@ export const postForce = ({ P, w, trib }) => Math.max(P, w * trib);
 export const webWidth = ({ N, k, tf, bf }) => N + 5 * (k - tf / 2 + bf);
 /** b: the weld along the flange, one side; full: the width of the plate; gap: from the middle of the web to the weld's near end. The post's moment is a pair: the web on one side, the weld on the other. */
 export const stiffHold = ({ M, b, w, gap }) => { const arm = gap + b / 2, T = M / arm; return { arm, T, area: 2 * b * w * 0.7071 }; };
+/** A rail, a post or a bar is pushed from any side: the weaker of its two ways of bending. */
+const weaker = (S, Lb) => [X.bend(S, 'x', { Lb }), X.bend(S, 'y')].filter(Boolean).reduce((a, q) => (!a || q.Rn < a.Rn ? q : a), null);
 const FOOT = 305;   // the infill load's square, one foot
 
 export function checkGuards(cx) {
@@ -33,14 +35,14 @@ export function checkGuards(cx) {
     const who = { what: 'guard', n: i + 1 }, gaps = r.posts.slice(1).map((v, j) => v - r.posts[j]), span = Math.max(0, ...gaps), top = one([...parts.keys()].find((k) => (r.groups || []).some((g) => G.railing.groups[g]?.main === k)) || ''), sp = top?.S;
     // ---- the rail ----
     if (!top?.S.kind || !span) FG.look(who, (Q) => Q.open('grade', 'rail', '', 'grade', { grade: top?.q.material || '' })); else FG.look(who, (Q) => {
-      const b = X.bend(sp, 'x', { Lb: 0 }) || X.bend(sp, 'y'); if (!b) return void Q.open('bend', 'rail', '', 'slender-flange'); Q.add('bend', 'rail', b, L * railMoment({ P, w, L: span }), { unit: 'Nmm', vars: { L: span } });
-      Q.limit('sag', 'rail', 'DG34 Table 3-6', Math.max(P * span ** 3 / (48 * E * sp.x.I), 5 * w * span ** 4 / (384 * E * sp.x.I)), span / 120, { unit: 'mm', inputs: [['L', span, 'mm'], ['L/', 120, '']] });
+      const b = weaker(sp, 0), I = Math.min(sp.x.I, sp.y.I); if (!b) return void Q.open('bend', 'rail', '', 'slender-flange'); Q.add('bend', 'rail', b, L * railMoment({ P, w, L: span }), { unit: 'Nmm', vars: { L: span } });
+      Q.limit('sag', 'rail', 'DG34 Table 3-6', Math.max(P * span ** 3 / (48 * E * I), 5 * w * span ** 4 / (384 * E * I)), span / 120, { unit: 'mm', inputs: [['L', span, 'mm'], ['L/', 120, ''], ['I', I, '']] });
     }, { fix: 'rail.top', part: top?.q.key });
     // ---- the posts ----
     const seen = new Set();
     (r.postKeys || []).forEach((key, j) => {
       const o = one(key); if (!o || seen.has(key)) return; seen.add(key); if (!o.S.kind) { FG.look(who, (Q) => Q.open('section', 'post', '', 'section', { name: o.q.profileName })); return; }
-      const trib = ((gaps[j - 1] || 0) + (gaps[j] || 0)) / 2, F = L * postForce({ P, w, trib }), h = o.q.length, M = F * h, D = P * h ** 3 / (3 * E * Math.min(o.S.x.I, o.S.y.I)), Dw = w * trib * h ** 3 / (3 * E * Math.min(o.S.x.I, o.S.y.I)), b = [X.bend(o.S, 'x', { Lb: h }), X.bend(o.S, 'y')].filter(Boolean).reduce((a, q) => (!a || q.Rn < a.Rn ? q : a), null);
+      const trib = ((gaps[j - 1] || 0) + (gaps[j] || 0)) / 2, F = L * postForce({ P, w, trib }), h = o.q.length, M = F * h, D = P * h ** 3 / (3 * E * Math.min(o.S.x.I, o.S.y.I)), Dw = w * trib * h ** 3 / (3 * E * Math.min(o.S.x.I, o.S.y.I)), b = weaker(o.S, h);
       FG.look(who, (Q) => {
         if (!b) Q.open('bend', 'post', '', 'slender-flange'); else Q.add('bend', 'post', b, M, { unit: 'Nmm', vars: { h, trib } });
         Q.limit('sag', 'post', 'DG34 Table 3-6', Math.max(D, Dw), h / 60, { unit: 'mm', inputs: [['h', h, 'mm'], ['h/', 60, '']] });
@@ -49,9 +51,17 @@ export function checkGuards(cx) {
     });
     // ---- what closes it ----
     const kinds = new Set((r.bays || []).map((q) => q.infill)); if (kinds.has('cable')) FG.look(who, (Q) => Q.open('bend', 'post', '', 'cable-pull')); if (r.panels?.length || kinds.has('glass') || kinds.has('mesh') || kinds.has('cable')) FG.look(who, (Q) => Q.open('infill', 'panel', '', 'maker'));
+    const mids = (r.bays || []).filter((q) => q.infill === 'rails' || q.infill === 'bars');   // the rails between the posts under the top one: the load on the infill, on one of them alone
+    if (mids.length) {
+      const keys = [...parts.keys()].filter((k) => /^r.*(mid|low)\d+$/.test(k) && (r.groups || []).some((g) => G.railing.groups[g]?.group === parts.get(k).group)), o = keys.length ? one(keys[0]) : null, Lm = Math.max(...mids.map((q) => q.b - q.a));
+      if (!o?.S.kind) FG.look(who, (Q) => Q.open('grade', 'mid', '', 'grade', { grade: o?.q.material || '' })); else FG.look(who, (Q) => {
+        const F = set.guard.inf * 1000, b = weaker(o.S, 0), I = Math.min(o.S.x.I, o.S.y.I); if (!b) return void Q.open('bend', 'mid', '', 'slender-flange');
+        Q.add('bend', 'mid', b, L * F * Math.max(Lm / 4 - FOOT / 8, 0), { unit: 'Nmm', vars: { L: Lm } }); Q.limit('sag', 'mid', 'DG34 Table 3-6', F * Lm ** 3 / (48 * E * I), Lm / 120, { unit: 'mm', inputs: [['L', Lm, 'mm'], ['L/', 120, ''], ['I', I, '']] });
+      }, { fix: 'rail.mid', part: keys[0] });
+    }
     if (r.bars?.length) {
       const bar = [...parts.values()].find((q) => /^r.*bar\d+$/.test(q.key) && (r.groups || []).some((g) => G.railing.groups[g]?.group === q.group)), o = bar && one(bar.key); if (o?.S.kind) FG.look(who, (Q) => {
-        const xs = r.bars.map((q) => q.S), pitch = Math.max(20, Math.min(...xs.slice(1).map((v, k) => v - xs[k]).filter((v) => v > 1), 400)), n = Math.max(1, Math.floor(FOOT / pitch)), H = o.q.length, F = set.guard.inf * 1000 / n, M = F * (H / 4 - FOOT / 8), s = [X.bend(o.S, 'x', { Lb: H }), X.bend(o.S, 'y')].filter(Boolean).reduce((a, q) => (!a || q.Rn < a.Rn ? q : a), null);
+        const xs = r.bars.map((q) => q.S), pitch = Math.max(20, Math.min(...xs.slice(1).map((v, k) => v - xs[k]).filter((v) => v > 1), 400)), n = Math.max(1, Math.floor(FOOT / pitch)), H = o.q.length, F = set.guard.inf * 1000 / n, M = F * (H / 4 - FOOT / 8), s = weaker(o.S, H);
         if (s) Q.add('bend', 'bar', s, L * Math.max(M, 0), { unit: 'Nmm', vars: { n } }); Q.limit('sag', 'bar', 'DG34 Table 3-6', F * H ** 3 / (48 * E * Math.min(o.S.x.I, o.S.y.I)), H / 120, { unit: 'mm', inputs: [['L', H, 'mm']] });
       }, { fix: 'rail.bar', part: bar.key });
     }

@@ -8,6 +8,8 @@
  *   mapPicked(st, map)      → the stair with those members under their new ids (a pasted stair); one that did not come along is left out
  *   mainKey(st)             → the part a stair is known by in lists and marks: its first stringer
  *   riseOf(st)              → from its foot to its top
+ *   numbered(state, st)     → the stair with a number of its own (no): the one it has when no other has it, else the next free one. Kept in the record, so that its sheets keep their numbers
+ *   stairName(state, st)    → what it is called on sheets, in windows and in IFC: 'ST-2', a railing by itself 'RL-1'; a second one of the same number (two people at once, a merge) 'ST-2 (2)'
  */
 import { rodSection } from './rod-section.js';
 import { mapJoints, jointPicks } from './steelstair/stair-joint-rec.js';
@@ -37,3 +39,11 @@ export function dropPicked(state, gone) {
 export const mapPicked = (st, map) => (st.gen === 3 && st.on ? { ...st, on: st.on.map(map).filter(Boolean) } : st.gen === 2 ? mapJoints(eachHold(st, (h) => (h.on ? { ...h, on: h.on.map(map).filter(Boolean) } : h)), map) : st);
 export const mainKey = (st) => (st?.gen === 3 ? (st.rail?.at?.e1?.kind === 'wall' ? 're1hand1' : 're1top1') : st?.gen === 2 ? st.sides === 1 ? 'f1stringerC' : 'f1stringerL' : st?.gen ? 'f1stringerL' : 'stringerL');
 export const riseOf = (st) => (st.gen === 3 ? 0 : st.gen === 2 ? st.storeys.reduce((a, q) => a + q.rise, 0) : st.rise);
+export function numbered(state, st) {
+  if (!(st.gen > 1)) return st; const used = new Set((state.stairs || []).filter((q) => q.gen === st.gen).map((q) => q.no)); let no = st.no;
+  if (!no || used.has(no)) { no = 1; while (used.has(no)) no++; } return { ...st, no };
+}
+export function stairName(state, st) {
+  const like = (state?.stairs || []).filter((q) => q.gen === st.gen), at = like.findIndex((q) => q.id === st.id), no = st.no || at + 1 || 1, twin = like.slice(0, Math.max(at, 0)).filter((q, i) => (q.no || i + 1) === no).length;
+  return (st.gen === 3 ? 'RL-' : 'ST-') + no + (twin ? ` (${twin + 1})` : '');
+}

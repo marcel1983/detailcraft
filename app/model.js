@@ -111,7 +111,7 @@ import { cleanSaddle } from './saddle.js';
 import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots in tubes
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
-import { dropPicked, stairRods, stairPatch } from './stair-model.js';   // stairs with turns, landings and storeys
+import { dropPicked, stairRods, stairPatch, numbered } from './stair-model.js';   // stairs with turns, landings and storeys
 import { cleanGen, tagOf, MAX_GENS } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
 import { cleanAnalysis } from './analysis.js';
@@ -1131,7 +1131,7 @@ class Tx {
     const phase = cleanPhase(x.phase) || 1;
     this.ensurePhase(phase);
     if (!Array.isArray(this._s.stairs)) this._s.stairs = [];
-    this._s.stairs.push({ id, ...r.stair, phase });
+    this._s.stairs.push({ id, ...numbered(this._s, r.stair), phase });
     stairRods(this._s, r.stair);
     return id;
   }
@@ -1144,7 +1144,7 @@ class Tx {
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : x.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(phase);
-    this._s.stairs[i] = { id, ...r.stair, phase };
+    this._s.stairs[i] = { id, ...(r.stair.no ? r.stair : numbered(this._s, r.stair)), phase };
     stairRods(this._s, r.stair);
   }
   // ---- plant steel (0.13 FX.745) ----
