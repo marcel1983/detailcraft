@@ -2,7 +2,7 @@
 title: Comprobar la resistencia de una escalera
 summary: Calcule las cargas, fuerzas y resistencia de una escalera de acero con sus descansillos según AISC 360-22 y la Guía de Diseño 34 del AISC, vea qué no alcanza, use tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: resistencia de escalera, comprobación de escalera, cálculo de escalera, zanca, flecha del peldaño, viga de descansillo, carga en barandilla, pasamanos, vibración, sobrecarga, LRFD, ASD, AISC 360, Guía de Diseño 34, ASCE 7, viento, sismo, informe, ingeniero
-from: dcf9961c
+from: 114809b3
 ---
 
 Una [escalera con giros, descansillos y niveles](topic:steel-stair#stairs-with-turns-landings-and-storeys) se puede comprobar con las cargas que usted da. DetailCraft forma un pórtico con sus zancas, descansillos, postes, tensores, ménsulas y riostras, con los apoyos propios de la escalera, y comprueba cada pieza y unión.
@@ -27,11 +27,11 @@ Cuando algo pasa de 1, pulse {{ui:Proponer tamaños mayores}}. La ventana enumer
 
 ## Lo que comprueba
 
-- **Cargas.** Peso del acero, hormigón y acabados, sobrecarga repartida y concentrada en tramos y descansillos, cargas en barandillas, y viento y sismo si usted los da, con las combinaciones de ASCE 7-22.
+- **Cargas.** Peso del acero, hormigón y acabados, sobrecarga repartida y concentrada en tramos y descansillos, cargas en barandillas, y viento y sismo si usted los da, con las combinaciones de ASCE 7-22. El peso de la barandilla es el mayor entre el que usted da y el hecho.
 - **Piezas largas.** Flexión, cortante, compresión, tracción, torsión, pandeo lateral con lo que de verdad sujetan los peldaños, el quiebre donde la zanca pasa a nivel, y la flecha.
 - **Peldaños y pisos.** Chapa, chapa doblada, ángulos de apoyo, extremos atornillados, rigidizadores y sus soldaduras.
 - **Uniones y bases.** Soldaduras, tornillos, chapas de cortante, placas de extremo, empalmes, placas de unión, placas base y el acero de los anclajes, donde la escalera las tiene.
-- **Barandillas.** Pasamanos, postes, balaustres, y la soldadura o placa al pie de cada poste, donde la escalera los tiene.
+- **Barandillas.** Pasamanos, postes, balaustres, y la soldadura o placa al pie de cada poste y el rigidizador bajo él, donde la escalera los tiene.
 - **Vibración.** La frecuencia y la aceleración de un tramo cuando baja una persona, con la Guía de Diseño 11 del AISC.
 
 ## Lo que dice sin comprobar
@@ -39,6 +39,7 @@ Cuando algo pasa de 1, pulse {{ui:Proponer tamaños mayores}}. La ventana enumer
 - El hormigón alrededor de los anclajes, según ACI 318 capítulo 17.
 - Las bandejas delgadas (acero conformado en frío) y el hormigón que las llena. El hormigón cuenta solo como peso.
 - Rejilla, vidrio, cables y otros productos comprados: use las tablas del fabricante.
+- El tiro de los cables en los postes de los extremos, y el alma de un perfil U bajo un poste que está donde se unen dos piezas.
 - El efecto de palanca en tornillos y el bloque de cortante de las placas, y la flexión de tapas, arandelas, placas de muro y ángulos del pie.
 - El quiebre de una zanca de tubo, y el giro que un poste de barandilla le da a la zanca.
 - Las fuerzas de sismo mayores para anclajes y para soldaduras al edificio.

@@ -40,8 +40,10 @@ A rule set can ask for a handrail at a height the guard does not have. It then g
 ## How the posts are fixed
 
 - **On the steel of the stair**: welded on top, welded to the outer face, or with a side plate and bolts. The last two need a flat face outward: turn channels with their toes in. Posts at the face have nothing to hold them at an outer corner, so the rail goes round it between two posts.
+- **Stiffeners under the posts**: a post welded on top of a channel with a web of 1/4 in or less gets a plate under it, inside the channel. You can change its thickness or leave it out. Where a joint takes its place, Problems counts those posts for the engineer.
+- **Clear of the joints**: a post that would stand on a plate or a bolt of the stair moves along. Problems names a place where it can not.
 - **On concrete**: a base plate with four anchors, or set in the concrete with or without a sleeve.
-- **Splices**: give the longest shop piece. A bar inside the tube joins two pieces, welded to one in the shop.
+- **Splices**: give the longest and the widest shop piece. A bar inside the tube joins two pieces, welded to one in the shop.
 - **Galvanizing**: closed tubes need holes. The sheet can say so, or the program can drill them. Their size and place were not read in a standard: ask your galvanizer.
 
 ## What is checked
@@ -66,5 +68,6 @@ What a rule set does not limit reads **Not checked**, never a pass. The strength
 
 - Rails of flat bar or open sections, round rails on square posts, and panels or cables round a bent corner.
 - Side plates at the edge of a slab, and bolting to beams you select: there the posts are welded on top.
+- Rails that end on the posts of a landing, or go round its hangers. When they run through one, Problems says where and what to do.
 - A guard on the flights of a stair with a single middle stringer, on spiral or curved stairs, and a handrail in front of a guard that goes all the way round.
 - A model with such a railing cannot be saved for 0.10.

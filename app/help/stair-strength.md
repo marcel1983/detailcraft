@@ -28,11 +28,11 @@ When something is over 1, press {{ui:Propose larger sizes}}. The window lists ea
 
 ## What it checks
 
-- **Loads.** Weight of the steel, concrete and finishes, live load spread and single on flights and landings, loads on railings, and wind and earthquake if you give them, with the combinations of ASCE 7-22.
+- **Loads.** Weight of the steel, concrete and finishes, live load spread and single on flights and landings, loads on railings, and wind and earthquake if you give them, with the combinations of ASCE 7-22. The weight of the railing is the greater of the one you give and the one made.
 - **Members.** Bending, shear, push, pull, torsion, lateral buckling with what the treads really hold, the bend where a stringer turns level, and deflection.
 - **Treads and decks.** Plate, bent plate, carrier angles, bolted ends, stiffeners and their welds.
 - **Joints and bases.** Welds, bolts, tabs, end plates, splices, gussets, base plates and the steel of the anchors, where the stair has them.
-- **Railings.** Rails, posts, bars, and the weld or plate at the foot of each post, where the stair has them.
+- **Railings.** Rails, posts, bars, and the weld or plate at the foot of each post and the stiffener under it, where the stair has them.
 - **Vibration.** The frequency and the acceleration of a flight when one person walks down, with AISC Design Guide 11.
 
 ## What reads not checked
@@ -40,6 +40,7 @@ When something is over 1, press {{ui:Propose larger sizes}}. The window lists ea
 - The concrete round the anchors, by ACI 318 chapter 17.
 - Thin pans (cold-formed steel), and the concrete that fills them. The concrete counts as weight only.
 - Grating, glass, cables and other bought products: use the maker's tables.
+- The pull of cables on the end posts, and the web of a channel under a post that stands where two members meet.
 - Prying of bolts and block shear of tabs, and the bending of cap plates, washers, wall plates and angles at the foot.
 - The bend of a tube stringer, and the twist that a railing post gives to a stringer.
 - The larger earthquake forces for anchors and for welds to the building.

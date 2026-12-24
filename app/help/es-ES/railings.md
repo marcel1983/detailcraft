@@ -2,7 +2,7 @@
 title: Barandillas
 summary: Barandillas y pasamanos en una escalera, o solas a lo largo del borde de una losa, una línea o vigas: qué va entre los postes, esquinas y dobleces, cómo se fijan los postes, la revisión frente a las normas y los planos de taller con las plantillas de los tubos.
 keywords: barandilla, baranda, pasamanos, balaustre, poste, rodapié, malla, vidrio, cable, codo, tubo doblado, boca de pescado, plantilla, inglete, ménsula, placa base, ancla, placa lateral, camisa, empalme, agujeros para galvanizar, esfera, prolongación, retorno
-from: 6f3ed1bb
+from: 0bc9b51a
 ---
 
 DetailCraft hace la barandilla de una escalera con giros, descansillos y niveles, y también barandillas solas. Cada tubo queda cortado como se hace en el taller: con boca de pescado en el poste, a inglete o doblado. El programa mide el acero terminado frente al conjunto de normas que usted elige.
@@ -39,8 +39,10 @@ Las reglas pueden pedir un pasamanos a una altura que la barandilla no tiene. En
 ## Cómo se fijan los postes
 
 - **Sobre el acero de la escalera**: soldados encima, soldados a la cara exterior, o con placa lateral y tornillos. Los dos últimos necesitan una cara plana hacia afuera: ponga los perfiles en U con las alas hacia adentro. En una esquina exterior esos postes no tienen cómo sostenerse, así que el tubo da la vuelta entre dos postes.
+- **Rigidizadores bajo los postes**: un poste soldado encima de un perfil U con alma de 1/4 in o menos lleva una placa debajo, dentro del perfil. Puede cambiar su espesor o quitarla. Donde una unión ocupa su lugar, Problemas cuenta esos postes para el ingeniero.
+- **Libres de las uniones**: un poste que quedaría sobre una placa o un tornillo de la escalera se corre. Problemas dice en qué punto no se puede.
 - **Sobre hormigón**: placa base con cuatro anclajes, o empotrados en el hormigón, con o sin camisa.
-- **Empalmes**: dé la pieza de taller más larga. Una barra dentro del tubo une dos piezas; se suelda a una de ellas en el taller.
+- **Empalmes**: dé la pieza de taller más larga y la más ancha. Una barra dentro del tubo une dos piezas; se suelda a una de ellas en el taller.
 - **Galvanizado**: los tubos cerrados necesitan agujeros. El plano lo puede decir, o el programa los puede perforar. Su tamaño y lugar no se leyeron en una norma: pregunte a su galvanizador.
 
 ## Qué se revisa
@@ -65,5 +67,6 @@ Lo que las normas no limitan dice **Sin comprobar**, nunca que cumple. La resist
 
 - Tubos de barra plana o secciones abiertas, tubos redondos sobre postes cuadrados, y paneles o cables alrededor de una esquina doblada.
 - Placas laterales en el borde de una losa, ni tornillos a las vigas que usted selecciona: ahí los postes van soldados encima.
+- Tubos que terminen en los postes de un descansillo o que rodeen sus tirantes. Cuando atraviesan uno, Problemas dice dónde y qué hacer.
 - Barandilla en los tramos de una escalera con una sola zanca central, en escaleras de caracol o curvas, ni pasamanos delante de una barandilla que da la vuelta completa.
 - Un modelo con una barandilla así no se puede guardar para 0.10.

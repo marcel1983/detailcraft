@@ -15037,7 +15037,7 @@
   "stair.sc.prob.rail-base-slope": "A sloped stretch on concrete: base plates are made level. Give the slab level places for them, or set the posts in the concrete.",
   "stair.sc.prob.rail-base-small": "A base plate of {v} mm leaves too little room between the post and the anchors. Make it larger or the anchors smaller.",
   "stair.sc.prob.rail-blind-bolt": "A side plate cannot be bolted to a closed tube: there is no way in for the nuts. Weld the posts on top or to the face.",
-  "stair.sc.prob.rail-cable": "The cables pull on the end and corner posts with about {kn} kN in all ({n} cables), before anyone leans on them. These posts and what holds them are not checked here: have them designed, and ask the cable’s maker for the tension that keeps the gaps closed.",
+  "stair.sc.prob.rail-cable": "The cables pull on the end and corner posts with about {kn} kN in all ({n} cables), before anyone leans on them. The strength check does not count this pull: have these posts and what holds them designed, and ask the cable’s maker for the tension that keeps the gaps closed.",
   "stair.sc.prob.rail-central": "A stair on one central stringer has nothing at its sides for posts to stand on, so no guard is made on its flights. Use two stringers, or a handrail on the wall.",
   "stair.sc.prob.rail-cope": "A rail of {d} mm is wider than the post of {on} mm it ends on. Take a post at least as wide.",
   "stair.sc.prob.rail-cope-flat": "A tube meets the other at less than 20 degrees: its end is left square, to be fitted by hand.",
@@ -15730,5 +15730,6 @@
   "stair.chk.why.free-foot": "The forces are worked out with the foot held and the top free along the climb; the joints made have the foot free. Give the engineer both.",
   "stair.chk.why.one-way": "The slots at the top let the stair slide along its climb only; what it does across is not worked out.",
   "stair.rl.f.wide": "Widest shop piece (0: no limit)",
-  "stair.sc.prob.rail-wide": "{at}: a railing piece is wider than the {max} mm asked and has no place for a splice. It may not lie on a truck."
+  "stair.sc.prob.rail-wide": "{at}: a railing piece is wider than the {max} mm asked and has no place for a splice. It may not lie on a truck.",
+  "stair.rl.ck.loads.at": "Loads on rails, posts and anchors: see “Check strength”"
 }

@@ -14939,7 +14939,7 @@
   "stair.sc.prob.rail-base-slope": "Un tramo inclinado sobre hormigón: las placas base se hacen a nivel. Deje en la losa lugares a nivel para ellas, o empotre los postes en el hormigón.",
   "stair.sc.prob.rail-base-small": "Una placa base de {v} mm deja muy poco sitio entre el poste y los anclajes. Hágala más grande o ponga anclajes más pequeños.",
   "stair.sc.prob.rail-blind-bolt": "Una placa lateral no se puede atornillar a un tubo cerrado: no hay por dónde poner las tuercas. Suelde los postes encima o a la cara.",
-  "stair.sc.prob.rail-cable": "Los cables tiran de los postes extremos y de esquina con unos {kn} kN en total ({n} cables), antes de que alguien se apoye. Esos postes y su fijación no se revisan aquí: hágalos diseñar, y pregunte al fabricante del cable qué tensión mantiene cerradas las separaciones.",
+  "stair.sc.prob.rail-cable": "Los cables tiran de los postes extremos y de esquina con unos {kn} kN en total ({n} cables), antes de que alguien se apoye. La comprobación de resistencia no cuenta ese tiro: haga diseñar esos postes y su fijación, y pregunte al fabricante del cable qué tensión mantiene cerradas las separaciones.",
   "stair.sc.prob.rail-central": "Una escalera de una sola zanca central no tiene a sus lados en qué apoyar los postes, así que no se hace barandilla en sus tramos. Use dos zancas, o un pasamanos en el muro.",
   "stair.sc.prob.rail-cope": "Un tubo de {d} mm es más ancho que el poste de {on} mm al que llega. Use un poste al menos tan ancho.",
   "stair.sc.prob.rail-cope-flat": "Un tubo llega al otro a menos de 20 grados: su extremo queda recto, para ajustar a mano.",
@@ -15632,5 +15632,6 @@
   "stair.chk.why.free-foot": "Las fuerzas se calculan con el pie fijo y la parte alta libre a lo largo de la subida; las uniones hechas dejan libre el pie. Dé ambas cosas al ingeniero.",
   "stair.chk.why.one-way": "Los agujeros rasgados de arriba dejan deslizar la escalera solo a lo largo de la subida; no se calcula lo que pasa en el otro sentido.",
   "stair.rl.f.wide": "Pieza de taller más ancha (0: sin límite)",
-  "stair.sc.prob.rail-wide": "{at}: una pieza de la barandilla es más ancha que los {max} mm pedidos y no tiene dónde empalmarse. Puede no caber en el camión."
+  "stair.sc.prob.rail-wide": "{at}: una pieza de la barandilla es más ancha que los {max} mm pedidos y no tiene dónde empalmarse. Puede no caber en el camión.",
+  "stair.rl.ck.loads.at": "Cargas en tubos, postes y anclajes: véase «Comprobar resistencia»"
 }

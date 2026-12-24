@@ -2,7 +2,7 @@
 title: Barandales
 summary: Barandales y pasamanos en una escalera, o solos a lo largo del borde de una losa, una línea o vigas: qué va entre los postes, esquinas y dobleces, cómo se fijan los postes, la revisión frente a las reglas y los planos de taller con las plantillas de los tubos.
 keywords: barandal, baranda, pasamanos, balaustre, poste, rodapié, malla, vidrio, cable, codo, tubo doblado, boca de pescado, plantilla, inglete, ménsula, placa base, ancla, placa lateral, camisa, empalme, agujeros para galvanizar, esfera, prolongación, retorno
-from: 6f3ed1bb
+from: 0bc9b51a
 ---
 
 DetailCraft hace el barandal de una escalera con giros, descansos y niveles, y también barandales solos. Cada tubo queda cortado como se hace en el taller: con boca de pescado en el poste, a inglete o doblado. El programa mide el acero terminado frente al conjunto de reglas que usted elige.
@@ -39,8 +39,10 @@ Las reglas pueden pedir un pasamanos a una altura que el barandal no tiene. Ento
 ## Cómo se fijan los postes
 
 - **Sobre el acero de la escalera**: soldados encima, soldados a la cara exterior, o con placa lateral y pernos. Los dos últimos necesitan una cara plana hacia afuera: ponga los canales con los patines hacia adentro. En una esquina exterior esos postes no tienen cómo sostenerse, así que el tubo da la vuelta entre dos postes.
+- **Atiesadores bajo los postes**: un poste soldado encima de un canal con alma de 1/4 in o menos lleva una placa debajo, dentro del canal. Puede cambiar su espesor o quitarla. Donde una conexión ocupa su lugar, Problemas cuenta esos postes para el ingeniero.
+- **Libres de las conexiones**: un poste que quedaría sobre una placa o un perno de la escalera se corre. Problemas dice en qué lugar no se puede.
 - **Sobre concreto**: placa base con cuatro anclas, o ahogados en el concreto, con o sin camisa.
-- **Empalmes**: dé la pieza de taller más larga. Una barra dentro del tubo une dos piezas; se suelda a una de ellas en el taller.
+- **Empalmes**: dé la pieza de taller más larga y la más ancha. Una barra dentro del tubo une dos piezas; se suelda a una de ellas en el taller.
 - **Galvanizado**: los tubos cerrados necesitan agujeros. El plano lo puede decir, o el programa los puede perforar. Su tamaño y lugar no se leyeron en una norma: pregunte a su galvanizador.
 
 ## Qué se revisa
@@ -65,5 +67,6 @@ Lo que las reglas no limitan dice **Sin revisar**, nunca que cumple. La resisten
 
 - Tubos de barra plana o secciones abiertas, tubos redondos sobre postes cuadrados, y paneles o cables alrededor de una esquina doblada.
 - Placas laterales en el borde de una losa, ni pernos a las vigas que usted selecciona: ahí los postes van soldados encima.
+- Tubos que terminen en los postes de un descanso o que rodeen sus tirantes. Cuando atraviesan uno, Problemas dice dónde y qué hacer.
 - Barandal en los tramos de una escalera con una sola zanca central, en escaleras de caracol o curvas, ni pasamanos delante de un barandal que da la vuelta completa.
 - Un modelo con un barandal así no se puede guardar para 0.10.

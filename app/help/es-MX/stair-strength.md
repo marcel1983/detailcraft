@@ -2,7 +2,7 @@
 title: Revisar la resistencia de una escalera
 summary: Calcule las cargas, fuerzas y resistencia de una escalera de acero con sus descansos según AISC 360-22 y la Guía de Diseño 34 del AISC, vea qué no alcanza, use tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: resistencia de escalera, revisión de escalera, cálculo de escalera, zanca, flecha del peldaño, viga de descanso, carga en barandal, pasamanos, vibración, carga viva, LRFD, ASD, AISC 360, Guía de Diseño 34, ASCE 7, viento, sismo, informe, ingeniero
-from: dcf9961c
+from: 114809b3
 ---
 
 Una [escalera con giros, descansos y niveles](topic:steel-stair#stairs-with-turns-landings-and-storeys) se puede revisar con las cargas que usted da. DetailCraft arma un marco con sus zancas, descansos, postes, tensores, ménsulas y contravientos, con los apoyos propios de la escalera, y revisa cada pieza y conexión.
@@ -27,11 +27,11 @@ Cuando algo pasa de 1, presione {{ui:Proponer tamaños mayores}}. La ventana enu
 
 ## Lo que revisa
 
-- **Cargas.** Peso del acero, concreto y acabados, carga viva repartida y concentrada en tramos y descansos, cargas en barandales, y viento y sismo si usted los da, con las combinaciones de ASCE 7-22.
+- **Cargas.** Peso del acero, concreto y acabados, carga viva repartida y concentrada en tramos y descansos, cargas en barandales, y viento y sismo si usted los da, con las combinaciones de ASCE 7-22. El peso del barandal es el mayor entre el que usted da y el hecho.
 - **Piezas largas.** Flexión, cortante, compresión, tensión, torsión, pandeo lateral con lo que de verdad sujetan los peldaños, el quiebre donde la zanca pasa a nivel, y la flecha.
 - **Peldaños y pisos.** Placa, placa doblada, ángulos de apoyo, extremos atornillados, atiesadores y sus soldaduras.
 - **Conexiones y bases.** Soldaduras, pernos, placas de cortante, placas de extremo, empalmes, placas de unión, placas base y el acero de las anclas, donde la escalera las tiene.
-- **Barandales.** Pasamanos, postes, balaustres, y la soldadura o placa al pie de cada poste, donde la escalera los tiene.
+- **Barandales.** Pasamanos, postes, balaustres, y la soldadura o placa al pie de cada poste y el atiesador bajo él, donde la escalera los tiene.
 - **Vibración.** La frecuencia y la aceleración de un tramo cuando baja una persona, con la Guía de Diseño 11 del AISC.
 
 ## Lo que dice sin revisar
@@ -39,6 +39,7 @@ Cuando algo pasa de 1, presione {{ui:Proponer tamaños mayores}}. La ventana enu
 - El concreto alrededor de las anclas, según ACI 318 capítulo 17.
 - Las charolas delgadas (acero formado en frío) y el concreto que las llena. El concreto cuenta solo como peso.
 - Rejilla, vidrio, cables y otros productos comprados: use las tablas del fabricante.
+- El tiro de los cables en los postes de los extremos, y el alma de un canal bajo un poste que está donde se unen dos piezas.
 - El efecto de palanca en pernos y el bloque de cortante de las placas, y la flexión de tapas, rondanas, placas de muro y ángulos del pie.
 - El quiebre de una zanca de tubo, y el giro que un poste de barandal le da a la zanca.
 - Las fuerzas de sismo mayores para anclas y para soldaduras al edificio.

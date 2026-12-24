@@ -51,7 +51,7 @@ For an L or U stair, a stair of several storeys, landings on posts, hangers or b
 3. **Storeys.** Leave the risers empty and they are shared out by the rule set, or type them by flight, such as 10+9. In a stair of several storeys each one can have its own height, layout and hand.
 4. **Finishes.** Type what is laid on the floors, treads and landings. The risers come out alike on the finished surfaces, so the first and last steel risers may differ.
 5. **Stringers.** A channel with its toes out or in, a flat bar, a tube or a wide flange; one on each side, or a tube or wide flange in the middle. At a landing they stop at its beam, or bend and run on level (straight on and in a U) with a mitered or a plumb full penetration weld.
-6. **Treads.** Flat or bent checkered plate, a pan with concrete, or grating; welded, on carrier angles, or with bolted end plates; open or closed risers.
+6. **Treads.** Flat or bent checkered plate, a pan with concrete, or grating; welded, on carrier angles, or with bolted end plates; open or closed risers. A new stair starts with bent plate: a flat plate as wide as a stair bends too much, unless it is thick.
 7. **Landings.** The deck, the beams and stiffeners under it, and what holds them: posts with base plates and bracing, hanger rods, brackets on a wall, or steel of the building that you tick in a list of what is near. Each landing can be held in its own way.
 8. **Joints and what is sent.** What fixes the stair and how it is divided for the truck; see below.
 9. **Opening in the floor.** Give its size and slab thickness, or press {{ui:Smallest opening it goes through}}. The window says on which side the stair does not fit, and by how much.
