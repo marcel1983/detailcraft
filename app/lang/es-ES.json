@@ -8358,10 +8358,10 @@
   "beamplate.warn.gap": "La placa superior queda {d} mm por encima de la jácena.",
   "beamplate.warn.weld-room": "Placa de {w} mm de ancho en un ala de {bf} mm: haga una de las dos más ancha que la otra en {need} mm o más, para las soldaduras en ángulo.",
   "frame.joint.type.beamplate": "Placas de momento sobre jácena",
-  "page.tool.weldflanges.title": "Unión de momento donde la viga seleccionada llega a escuadra en planta al ala de un pilar: las propias alas de la viga se sueldan al pilar en obra con ranura, con agujeros de acceso y pletinas de respaldo, y una placa en el alma lleva los tornillos",
+  "page.tool.weldflanges.title": "Unión de momento donde la viga seleccionada llega a escuadra en planta a un pilar: las propias alas de la viga se sueldan en obra con ranura al ala del pilar, o en su alma a chapas entre sus alas, con agujeros de acceso y pletinas de respaldo, y una placa en el alma lleva los tornillos",
   "input.cmd.connect.weldflanges": "Soldar alas de viga",
   "app.undo.weldflanges": "Soldar alas de viga",
-  "app.weldflanges.face": "Esta viga no llega a escuadra en planta al ala de un pilar, o tiene más de 30° de pendiente: ahí no se sueldan sus alas. Use Chapas de ala o Cartelas de cortante.",
+  "app.weldflanges.face": "Esta viga no llega a escuadra en planta a un pilar, o tiene más de 30° de pendiente: ahí no se sueldan sus alas. Use Chapas de ala o Cartelas de cortante.",
   "app.weldflanges.added": {
     "one": "Alas soldadas en 1 extremo de viga. Selecciónelo para cambiar ranuras, agujeros de acceso, placa del alma y rigidizadores; Similares lo copia.",
     "other": "Alas soldadas en {n} extremos de viga. Seleccione uno para cambiar ranuras, agujeros de acceso, placa del alma y rigidizadores; Similares lo copia."

@@ -94,7 +94,7 @@ export function reportTables({ state, conn, built, marks = null, res, t: say, se
     rows: done.map((r) => [lsText(r, t), placeText(r, t), refText(r), needText(r, set), availText(r, t, set), ratioText(r.ratio), t('aisc.row.' + r.status), ...(many ? [name(r)] : []), noteText(r, t, set)]) });
   if (open.length) T.push({ title: t('aisc.open.title'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.ref'), t('aisc.col.why')], rows: open.map((r) => [lsText(r, t), placeText(r, t), refText(r), whyText(r, t, set) + (many && r.why === 'no-force' ? ' (' + name(r) + ')' : '')]) });
   if (res.assume.length) T.push({ title: t('aisc.assume.title'), head: ['', t('aisc.col.note')], rows: res.assume.map((a, i) => [String(i + 1), assumeText(a, t, set)]) });
-  if (done.length) T.push({ title: t('aisc.rep.inputs'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.inputs')], rows: done.map((r) => [lsText(r, t), placeText(r, t), inputsText(r, res.method, set)]) });
+  if (done.length) T.push({ title: t('aisc.rep.inputs'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.inputs')], rows: done.filter((r) => r.inputs?.length || !r.seis).map((r) => [lsText(r, t), placeText(r, t), inputsText(r, res.method, set)]) });
   return T;
 }
 
