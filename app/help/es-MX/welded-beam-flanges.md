@@ -2,7 +2,7 @@
 title: Patines de viga soldados, rigidizadores y placas de refuerzo en la columna
 summary: Suelde en obra los propios patines de una viga a la columna, con agujeros de acceso y barras de respaldo, y ponga rigidizadores y placas de refuerzo en la columna.
 keywords: conexión a momento, patín soldado, CJP, agujero de acceso, barra de respaldo, placa del alma, placa de continuidad, rigidizador de columna, placa de refuerzo del alma, zona de panel
-from: 4437f31c
+from: c566785d
 ---
 
 Aquí los propios patines de la viga se sueldan con ranura a la columna en obra, y una placa en el alma, soldada a la columna en el taller, lleva los pernos. El alma se recorta junto a cada patín para que pasen la soldadura y su barra de respaldo.
@@ -16,7 +16,7 @@ Las medidas son un punto de partida, no un diseño. En un proyecto con AISC pued
 - Una viga I, derecha, a escuadra en planta con una columna I vertical. Puede estar a nivel o tener hasta 30° de pendiente.
 - En el **patín** de la columna, los patines de la viga se sueldan directo a él.
 - En el **alma** de la columna van dos placas entre sus patines, puestas en el taller, que salen más allá de sus puntas; los patines de la viga se sueldan a tope a los extremos de esas placas. Fije {{ui:Placas entre los patines de la columna: espesor}} y {{ui:Placas entre los patines de la columna: saliente}}; un espesor de 0 se calcula con el patín de la viga.
-- En un **tubo rectangular o cajón**, los patines van a su pared o a una placa que lo rodea: vea [En una columna de tubo](#at-a-tube-column).
+- En un **tubo rectangular o cajón**, los patines van a su pared o a una placa que lo rodea: vea [En una columna de tubo](topic:welded-beam-flanges#at-a-tube-column).
 - En un tubo redondo o con una viga sesgada se rechaza, con el motivo. Use ahí [placas de cortante](topic:shear-tabs).
 
 ## Agregarla

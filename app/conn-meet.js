@@ -58,7 +58,7 @@ export function weldsHeld(state, { byId, welds }) {
   const out = [], conns = new Map(state.connections.filter(isBeamEnd).map((c) => [c.id, c])), worst = new Map();
   for (const w of welds) {
     const c = w.conn && conns.get(w.conn); if (!c || w.hand || !w.between.includes(c.column)) continue;
-    const S = byId.get(c.column), P = byId.get(w.between.find((id) => id !== c.column)), B = byId.get(c.beam); if (!S || !P || !B || /\.(cs|db|rg)\d+$/.test(P.id)) continue;
+    const S = byId.get(c.column), P = byId.get(w.between.find((id) => id !== c.column)), B = byId.get(c.beam); if (!S || !P || !B || /\.(cs|db)\d+$/.test(P.id)) continue;
     const { over, all } = pastEnd(c, S, P, B), key = c.id + '|' + P.id;
     if (over > ON && !(worst.get(key)?.over >= over)) worst.set(key, { c, P, over, all, beam: P === B });
   }
@@ -76,7 +76,7 @@ export function partsMeet(state, { parts }) {
   const holds = new Set(moving.map((c) => c.column)); for (const c of state.connections) for (const id of membersOf(c)) if (holds.has(id)) (at.get(id) || at.set(id, []).get(id)).push(c);
   const wanted = new Set([...at.values()].flat().map((c) => c.id)), beams = new Map(), by = new Map(), solid = new Map();
   for (const p of parts) { if (p.conn && wanted.has(p.conn)) (by.get(p.conn) || by.set(p.conn, []).get(p.conn)).push(p); if (p.member) beams.set(p.member, p); }
-  const of = (p) => { let s = solid.get(p.id); if (!s) solid.set(p.id, s = p.curve && !p.curve.kind ? [straightSolid(p)] : solids({ footings: [] }, { parts: [p] })); return s; }, mine = (p) => /\.(cs|db)\d+$/.test(p.id), done = new Set();
+  const of = (p) => { let s = solid.get(p.id); if (!s) solid.set(p.id, s = p.curve && !p.curve.kind ? [straightSolid(p)] : solids({ footings: [] }, { parts: [p] })); return s; }, mine = (p) => /\.(cs|db|rg)\d+$/.test(p.id), done = new Set();
   for (const c of moving) {   // two plates round one tube have no edge in each other: that they stand at one height is enough
     const thru = through(c), own = (by.get(c.id) || []).filter((p) => (thru ? true : mine(p)));
     for (const o of at.get(c.column)) {

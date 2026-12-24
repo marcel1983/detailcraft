@@ -2,7 +2,7 @@
 title: Viene de otro software de detallado
 summary: Cómo se corresponden los hábitos de un paquete de detallado completo con DetailCraft, y las diferencias que sorprenden a los detallistas con experiencia.
 keywords: cambio, migración, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 8704ef87
+from: 81392b78
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: ejes, niveles, perfiles de un catálogo, piezas y ensambles, conexiones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que realiza unas cuantas tareas de principio a fin. Esta página le indica dónde sus hábitos se trasladan y dónde no.
@@ -74,7 +74,7 @@ Los miembros conservan sus coordenadas cuando cambia la separación de los ejes;
 
 ### Las conexiones no se diseñan
 
-Las conexiones colocan placas, agujeros, pernos y soldaduras a partir de los números que usted da, con advertencias de borde y de separación (AISC 360-22 o EN 1993-1-8, [Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)). Nada las dimensiona por usted, salvo que el {{ui:Piloto automático}} puede contar los pernos. Algunas revisiones ayudan, para que las revise un ingeniero: algunas conexiones según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)) y los perfiles I de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)).
+Las conexiones colocan placas, agujeros, pernos y soldaduras a partir de los números que usted da, con advertencias de borde y de separación (AISC 360-22 o EN 1993-1-8, [Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)). Dos cosas proponen medidas: el {{ui:Piloto automático}} cuenta los pernos, y una placa de extremo con momento se puede dimensionar con su propia revisión, que dice qué cambió. Las revisiones ayudan, para que las valide un ingeniero: conexiones según AISC 360-22 ([Revisar una conexión según AISC 360](topic:connection-checks-aisc)), algunas según EN 1993-1-8 ([Revisar una conexión según EN 1993-1-8](topic:connection-checks)) y los perfiles I de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)).
 
 ### Los agujeros no se cortan en la vista 3D
 

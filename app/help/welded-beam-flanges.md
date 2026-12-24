@@ -17,7 +17,7 @@ The sizes are a place to begin, not a design. In a project to AISC you can [chec
 - An I beam, upright, and square in plan to a vertical I column. It can be level or slope up to 30°.
 - At the column's **flange**, the beam's flanges are welded straight to it.
 - At the column's **web**, two plates go between the column's flanges, in the shop, and come out past their tips; the beam's flanges are butt welded to the ends of those plates. Set {{ui:Plates between the column flanges: thickness}} and {{ui:Plates between the column flanges: past the flange tips}}; a thickness of 0 is worked out from the beam's flange.
-- At a **rectangular tube or box**, the flanges go to its wall or to a plate round it: see [At a tube column](#at-a-tube-column).
+- At a **rectangular tube or box**, the flanges go to its wall or to a plate round it: see [At a tube column](topic:welded-beam-flanges#at-a-tube-column).
 - At a round tube or at a skewed beam it is refused, with the reason. Use [shear tabs](topic:shear-tabs) there.
 
 ## Add it

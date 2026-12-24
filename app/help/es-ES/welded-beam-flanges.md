@@ -2,7 +2,7 @@
 title: Alas de viga soldadas, rigidizadores y placas de refuerzo en el pilar
 summary: Suelde en obra las propias alas de una viga al pilar, con agujeros de acceso y pletinas de respaldo, y ponga rigidizadores y placas de refuerzo en el pilar.
 keywords: unión de momento, ala soldado, CJP, agujero de acceso, pletina de respaldo, placa del alma, placa de continuidad, rigidizador de pilar, placa de refuerzo del alma, zona de panel
-from: 4437f31c
+from: c566785d
 ---
 
 Aquí las propias alas de la viga se sueldan con ranura al pilar en obra, y una placa en el alma, soldada al pilar en el taller, lleva los tornillos. El alma se recorta junto a cada ala para que pasen la soldadura y su pletina de respaldo.
@@ -16,7 +16,7 @@ Las medidas son un punto de partida, no un diseño. En un proyecto con AISC pued
 - Una viga I, derecha, a escuadra en planta con un pilar I vertical. Puede estar a nivel o tener hasta 30° de pendiente.
 - En el **ala** del pilar, las alas de la viga se sueldan directamente a ella.
 - En el **alma** del pilar van dos chapas entre sus alas, puestas en el taller, que salen más allá de sus puntas; las alas de la viga se sueldan a tope a los extremos de esas chapas. Fije {{ui:Chapas entre las alas del pilar: espesor}} y {{ui:Chapas entre las alas del pilar: saliente}}; un espesor de 0 se calcula con el ala de la viga.
-- En un **tubo rectangular o cajón**, las alas van a su pared o a una placa que lo rodea: consulte [En un pilar de tubo](#at-a-tube-column).
+- En un **tubo rectangular o cajón**, las alas van a su pared o a una placa que lo rodea: consulte [En un pilar de tubo](topic:welded-beam-flanges#at-a-tube-column).
 - En un tubo redondo o con una viga sesgada se rechaza, con el motivo. Use ahí [cartelas de cortante](topic:shear-tabs).
 
 ## Añadirla

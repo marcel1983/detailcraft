@@ -75,7 +75,7 @@ Members keep their coordinates when you change the grid spacing; nothing moves w
 
 ### Connections are not designed
 
-The connections place plates, holes, bolts and welds from the numbers you give, with edge and spacing warnings (AISC 360-22 or EN 1993-1-8, [Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)). Nothing sizes them for you, except that the {{ui:Autopilot}} can count the bolts. Some checks help, for an engineer to review: some connections to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)) and steel I-shapes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)).
+The connections place plates, holes, bolts and welds from the numbers you give, with edge and spacing warnings (AISC 360-22 or EN 1993-1-8, [Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)). Two things propose sizes: the {{ui:Autopilot}} counts the bolts, and an end plate that carries a moment can be sized by its own check, which lists what it changed. The checks help, for an engineer to review: connections to AISC 360-22 ([Check a connection to AISC 360](topic:connection-checks-aisc)), some to EN 1993-1-8 ([Check a connection to EN 1993-1-8](topic:connection-checks)) and steel I-shapes to AISC 360 or EN 1993-1-1 ([Check steel members to a design code](topic:design-checks)).
 
 ### Holes are not cut in the 3D view
 

@@ -87,7 +87,7 @@ function buildWelded(c, ctx) {
 
   for (const sg of [1, -1]) {
     const up = sg > 0 || p.wBottom !== 1, open = mul(V, up ? 1 : -1), key = c.id + (sg > 0 ? '.bar1' : '.bar2');   // the way its bevel opens
-    const w = { conn: c.id, kind: 'cjp', size: 0, between: [c.beam, seats ? seats.keys[sg > 0 ? 0 : 1] : c.column], length: bp.bf, ...whereAt((seats ? (ring ? 'moment.weld.ring-' : 'moment.weld.seat-') : 'moment.weld.') + (sg > 0 ? 'top' : 'bottom')), open, zone: sg };
+    const w = { conn: c.id, kind: 'cjp', size: 0, between: [c.beam, seats ? seats.keys[sg > 0 ? 0 : 1] : c.column], length: bp.bf, ...whereAt((seats ? (ring ? 'moment.weld.ring-' : 'moment.weld.seat-') : tube ? 'moment.weld.wall-' : 'moment.weld.') + (sg > 0 ? 'top' : 'bottom')), open, zone: sg };
     if (G.groove) w.groove = { ...G.groove };
     welds.push(w);
     if (!bar) continue;
@@ -96,7 +96,7 @@ function buildWelded(c, ctx) {
     // on the side away from the bevel, its nearest corner against the column
     const face = sg * (sg > 0 === up ? inner : bp.d / 2), v = face + (up ? -1 : 1) * p.barT / 2, s = (S.off + p.barT / 2 * Math.abs(lean) - (v + B.voff) * lean) / cos + p.barW / 2 + (seats ? stand - S.off + (G.root - p.barW) / 2 : 0), l = bp.bf / 2 + p.barExt, a = at(s, -l, v), b = at(s, l, v), f = frame(a, b, 0);
     plates.push({ key, role: t(off ? 'moment.role.bar-off' : 'moment.role.bar'), profileName: plName(p.barT, p.barW), material: p.plateGrade || 'A36', start: a, end: b, rotation: Math.atan2(-dot(V, f.u), dot(V, f.v)) * 180 / Math.PI, position: 'middle', attachTo: c.beam });
-    if (p.barWeld > 0 && !off) welds.push({ conn: c.id, kind: 'fillet', size: p.barWeld, between: [seats ? seats.keys[sg > 0 ? 0 : 1] : c.column, key], length: 2 * l, ...whereAt('moment.weld.bar') });
+    if (p.barWeld > 0 && !off) welds.push({ conn: c.id, kind: 'fillet', size: p.barWeld, between: [seats ? seats.keys[sg > 0 ? 0 : 1] : c.column, key], length: 2 * l, ...whereAt(ring ? 'moment.weld.bar-ring' : tube ? 'moment.weld.bar-wall' : 'moment.weld.bar') });
   }
   const cuts = [1, -1].map((sg) => ({ member: c.beam, kind: 'access', end: c.end, up: mul(V, sg), flange: sg > 0 ? 'top' : 'bottom', h: H.h, r: H.r, slope: H.slope, run: H.run, ...(H.meet ? { meet: H.meet } : {}) }));
   if (p.rbsC > 0) {   // both tips of both flanges

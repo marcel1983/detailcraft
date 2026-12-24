@@ -84,5 +84,5 @@ Plate lengths follow from the bolts: flange plate = gap + 2 × (2 × end distanc
 - Warnings use the same EN 1993-1-8 minimums as the other connections (end and edge distance 1.2 × hole, pitch 2.2 × hole along and 2.4 × hole across), plus a web plate deeper than the clear web and flange bolts too close to the web for the fillet.
 - Two sizes: the flange plates bear on the deeper piece and are as wide as the narrower flange; the shallower piece gets a **filler** under each flange plate, half the difference in depth thick (to 0.1 mm), from the joint to the plate's end. The web plates stand off the thicker web; the thinner one gets a filler on each side. A difference under 1 mm gets no filler. The fillers are in the lighter piece's assembly, with holes for the bolts, whose grip goes through them.
 - A filler over 6 mm (1/4 in.) is warned of: AISC 360 J5.2 lowers the bolts' shear strength unless the filler is developed, which the engineer decides.
-- DetailCraft does not design the splice (no strength check).
+- DetailCraft does not size the splice from forces. The [strength check](topic:connection-checks-aisc) tells what it holds, for an engineer to review; two end plates that carry a moment can have sizes proposed by it.
 - Copying both pieces copies their splice; deleting either piece deletes it.
