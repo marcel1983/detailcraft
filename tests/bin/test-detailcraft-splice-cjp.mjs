@@ -31,7 +31,8 @@ for (const [p1, p2] of [['W14x90', 'W14x120'], ['W14x132', 'W14x109'], ['W18x50'
     for (const s of [1, -1]) ok(side(s).some((q) => [A, C, ...shims].some((m) => off(m, q) < 1.4)), name + ': the bar bears on both sides'); }
   same(JSON.parse(x.m.toJSON()).version, 16, name + ': file version 16');
 }
-no(pieces('W14x90', 'W14x120', { spWay: 3 }), /Two sizes/, 'without it two sizes are refused as before, and told how'); no(pieces('W14x90', 'W14x193', { spWay: 3, spStep: 1 }), /1 in 2.5/, 'a step too great for the groove'); no(pieces('W24x76', 'W16x57', { spWay: 3, spStep: 1 }), /at most/, 'two depths');
+no(pieces('W14x90', 'W14x120', { spWay: 3 }), /Two sizes/, 'without it two sizes are refused as before, and told how'); no(pieces('W14x90', 'W14x193', { spWay: 3, spStep: 1 }), /1 in 2.5/, 'a step too great for the groove'); { const x = pieces('W14x90', 'W14x120', { spWay: 3, spStep: 1 }, { along: 'beam' }); x.m.change('top', (tx) => { tx.updateMember(x.a, { position: 'top' }); tx.updateMember(x.b, { position: 'top' }); }); no(x, /middles on one line/, 'two sizes with their tops level'); }
+no(pieces('W24x76', 'W16x57', { spWay: 3, spStep: 1 }), /at most/, 'two depths');
 // ---- webs ----
 for (const [along, a, b, rot] of ways) { const x = pieces('W14x90', 'W14x90', { spWay: 3, spWeb: 1 }, { along, a, b, rot }), r = x.build(), name = 'web welded ' + [along, a, b].join(' '), w = r.welds.find((q) => !q.zone); bad(r, x.m, name, { welds: 3, bolts: 0 }); ok(w && w.kind === 'cjp' && !w.groove.bar && w.length > 200, name + ': the web too'); const rows = [x.a, x.b].flatMap((k) => P.endBevelRows(r.byId.get(k))); ok(rows.length === 2 && /Web at x/.test(rows.join()), name + ': its bevel is told', rows.join(' | ')); }
 // ---- tubes on a ring ----

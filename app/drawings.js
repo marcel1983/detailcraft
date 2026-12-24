@@ -2204,7 +2204,7 @@ export function fieldSheets(state, built, marks) {
       else if (!isLarge(g)) for (const size of new Set(g.fieldWelds.filter((w) => !w.hand && !w.tip).map((w) => w.size))) notes.push(t(size ? 'sheet.field.weld' : 'sheet.field.weld.pending', { size: wsz(size) }));
       for (const s of new Set(g.fieldWelds.filter((w) => w.hand).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
       for (const s of new Set(g.fieldWelds.filter((w) => w.tip).map((w) => t('sheet.field.hand', { weld: weldWords(w, marks) })))) notes.push(s);
-      for (const s of new Set(g.fieldWelds.filter((w) => w.groove?.step).map((w) => t('sheet.weld.step', { s: lenText(w.groove.step) })))) notes.push(s);
+      for (const s of new Set(g.fieldWelds.filter((w) => w.groove?.step).map((w) => t('sheet.weld.step', { s: lenText(w.groove.step), where: whereOf(w).toLowerCase() })))) notes.push(s);
       for (const s of new Set(g.shopWelds.map((w) => t('sheet.field.shop', { weld: weldWords(w, marks) })))) notes.push(s);
       if (g.as === 'bracing') notes.push(...bracingNotes(built.infos.get(g.conn.id), sizeText, (id) => marks.partMark.get(id) || ''));
       const slope = built.infos.get(g.conn.id)?.slope;

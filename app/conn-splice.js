@@ -47,7 +47,7 @@ function buildWelded(conn, ctx) {
   if ((a.kind !== 'I' && !tube && !chan) || b.kind !== a.kind) return no('sj.err.sp-weld-i');
   if (a.kind !== 'CHS' && Math.abs(dot(A.frame.v, B.frame.v)) < 0.9999) return no('sj.err.sp-weld-even');
   if (chan && dot(A.frame.u, B.frame.u) < 0.9999) return no('sj.err.sp-weld-even');   // the toes to the same side
-  if (len(sub(mul(A.frame.v, A.voff), mul(B.frame.v, B.voff))) > EVEN) return no('sj.err.sp-weld-even');
+  if (len(sub(mul(A.frame.v, A.voff), mul(B.frame.v, B.voff))) > EVEN) return no(stepped ? 'sj.err.sp-step-axis' : 'sj.err.sp-weld-even');
   const more = tube ? Math.max(Math.abs(a.depth - b.depth), Math.abs(a.width - b.width)) : Math.abs(a.d - b.d);
   if (more / 2 > EVEN && !stepped) return no(tube ? 'sj.err.sp-weld-tubes' : full && !chan ? 'sj.err.sp-full-depth' : 'sj.err.sp-weld-depth', { d: num(more) });
   const tf = tube ? Math.min(a.t, b.t) : Math.min(a.tf, b.tf), root = chan ? Math.min(Math.max(p.spRoot, 0), 5) : full ? Math.min(p.spRoot > 0 ? p.spRoot : CJP_ROOT, 13) : Math.min(Math.max(p.spRoot, 0), 10);

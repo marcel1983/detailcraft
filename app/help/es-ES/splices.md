@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Une dos piezas de una viga o de un pilar extremo con extremo con cubrejuntas atornilladas, soldadura de obra o chapas de testa, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de pilar, cubrejuntas, placa de empalme, chapa de ala, chapa de alma, empalme atornillado, junta, tramo, conectar
-from: a21cbb81
+from: 50057e4e
 ---
 
 Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extremo: una placa cubrejuntas en el exterior de cada ala y una placa a cada lado del alma, atornilladas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, taladra los agujeros en las placas y en ambas piezas, añade los tornillos y avisa de las distancias al borde, de la separación y del ajuste.
@@ -67,7 +67,7 @@ Las longitudes de las placas dependen de los tornillos: chapa de ala = separaci�
 - Con {{ui:Altura de la placa de alma}} en 0 las chapas del alma son tan altas como cabe entre los agujeros de acceso. Un aviso dice cuándo las chapas que usted dimensiona tapan un agujero.
 - Si las pletinas se dejan o se quitan después de soldar lo dice el ingeniero. Los agujeros de acceso van en el archivo NC de la viga, en el contorno de su alma.
 - Ponga {{ui:Alma}} en {{ui:Soldada, penetración completa}} para soldar también el alma, entre los agujeros de acceso, desde un lado, con saneado de raíz y soldadura por el otro. Entonces no hay chapas: la pieza debe sujetarse por otros medios hasta que esté soldada.
-- **Dos tamaños:** ponga {{ui:Dos tamaños}} en {{ui:Soldadura en pendiente y forros}}. La soldadura salva el escalón en pendiente, de 1 en 2.5 como máximo, y un forro llena lo que queda entre la pletina de respaldo y el ala más delgada. Un escalón mayor que el que alcanza el chaflán se rechaza, y se dice el mayor posible: amplíe el bisel o la raíz, o use chapas de testa.
+- **Dos tamaños:** coloque las dos piezas centradas en una misma línea, y ponga {{ui:Dos tamaños}} en {{ui:Soldadura en pendiente y forros}}. La soldadura salva el escalón en pendiente, de 1 en 2.5 como máximo, y un forro llena lo que queda entre la pletina de respaldo y el ala más delgada. Un escalón mayor que el que alcanza el chaflán se rechaza, y se dice el mayor posible: amplíe el bisel o la raíz, o use chapas de testa.
 - **Tubos** de un mismo tamaño y pared, cuadrados, rectangulares o redondos: una sola soldadura todo alrededor, sobre un **anillo de respaldo** interior. El anillo es una pletina plegada al interior del tubo; su longitud plana y sus pliegues están en su propio plano. Suelde sus extremos entre sí. Una pletina demasiado gruesa para las esquinas se rechaza, y se dice la más gruesa posible.
 - **Dos perfiles en U** de un mismo tamaño: se sueldan desde fuera las dos alas y el dorso del alma, con saneado de raíz y soldadura por dentro. No hay pletina de respaldo.
 - Un tubo o un perfil en U no tiene nada que lo sujete mientras se suelda: planifique cómo con el montador.

@@ -15841,7 +15841,7 @@
   "sj.weld.sp-chan": "Perfil en U con perfil en U en el empalme: las dos alas y el alma, desde fuera",
   "sj.bevel.channel": "Extremo en x = {x}: bisel de {angle}° por fuera de las dos alas y en el dorso del alma, para soldadura a tope con la pieza siguiente",
   "sj.bevel.web": "Alma en x = {x}, entre los agujeros de acceso: bisel de {angle}°, abierto hacia {side}, para soldadura a tope con la pieza siguiente",
-  "sheet.weld.step": "Soldar en pendiente de 1 en 2.5 como máximo sobre el escalón de {s} mm",
+  "sheet.weld.step": "Soldar en pendiente de 1 en 2.5 como máximo sobre el escalón de {s} mm, {where}",
   "sj.err.sp-full-depth": "Los exteriores de las dos piezas difieren {d} mm. Ponga “Dos tamaños” en Soldadura en pendiente y forros, o use chapas de testa.",
   "sj.err.sp-ring-thick": "El anillo de respaldo, de {t} mm de espesor, no se puede plegar dentro de este tubo: {most} mm como máximo. Use una pletina de respaldo más delgada.",
   "sj.err.sp-ring-step": "Las paredes de los dos tubos son de {a} y {b} mm: un solo anillo de respaldo no asienta en las dos. Use chapas de testa.",
@@ -15850,5 +15850,6 @@
   "sj.err.sp-step-face": "El escalón donde va la soldadura es de {e} mm y este chaflán alcanza para una pendiente de 1 en 2.5 sobre {most} mm. Use un bisel o una raíz mayor, un tamaño más parecido, o chapas de testa.",
   "sj.err.sp-web-step": "Las caras de las dos almas están {e} mm fuera de línea. Ponga “Dos tamaños” en Soldadura en pendiente y forros, o atornille el alma.",
   "aisc.why.cjp-all": "Un empalme con penetración completa en todo el contorno resiste lo que la pieza menor resiste ahí, si el metal de aportación es compatible (AISC 360-22 tabla J2.5): esa pieza no se comprueba aquí.",
-  "aisc.why.sp-step": "Las dos alas no tienen el mismo espesor: no se comprueba lo que el escalón causa en la más delgada."
+  "aisc.why.sp-step": "Las dos alas no tienen el mismo espesor: no se comprueba lo que el escalón causa en la más delgada.",
+  "sj.err.sp-step-axis": "Para soldarlas, dos piezas de dos tamaños deben tener sus centros en una misma línea y estar giradas igual. Ponga la posición de las dos en “Centrada sobre la línea”, a una misma altura, o use chapas de testa."
 }

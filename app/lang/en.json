@@ -15939,7 +15939,7 @@
   "sj.weld.sp-chan": "Channel to channel at the splice: both flanges and the web, from outside",
   "sj.bevel.channel": "End at x = {x}: {angle}° bevel on the outside of both flanges and on the back of the web, for a groove weld to the next piece",
   "sj.bevel.web": "Web at x = {x}, between the access holes: {angle}° bevel, open to {side}, for a groove weld to the next piece",
-  "sheet.weld.step": "Slope the weld 1 in 2.5 at most over the {s} mm step",
+  "sheet.weld.step": "Slope the weld 1 in 2.5 at most over the {s} mm step, {where}",
   "sj.err.sp-full-depth": "The outsides of the two pieces are {d} mm different. Set “Two sizes” to Sloped weld and shims, or use end plates.",
   "sj.err.sp-ring-thick": "The backing ring, {t} mm thick, cannot be bent into this tube: {most} mm at most. Make the backing bar thinner.",
   "sj.err.sp-ring-step": "The walls of the two tubes are {a} and {b} mm: one backing ring does not lie against both. Use end plates.",
@@ -15948,5 +15948,6 @@
   "sj.err.sp-step-face": "The step where the weld is made is {e} mm and this groove is wide enough to slope the weld 1 in 2.5 over {most} mm. Use a wider bevel or root, a size nearer to the other, or end plates.",
   "sj.err.sp-web-step": "The faces of the two webs are {e} mm out of line. Set “Two sizes” to Sloped weld and shims, or bolt the web.",
   "aisc.why.cjp-all": "A splice welded through all round holds what the smaller piece holds there, where the filler metal matches (AISC 360-22 Table J2.5): that piece is not checked here.",
-  "aisc.why.sp-step": "The two flanges are not as thick as each other: what the step brings on the thinner one is not checked."
+  "aisc.why.sp-step": "The two flanges are not as thick as each other: what the step brings on the thinner one is not checked.",
+  "sj.err.sp-step-axis": "To be welded, two pieces of two sizes must have their middles on one line, turned the same way. Set the position of both to “Centered on the line”, at one height, or use end plates."
 }

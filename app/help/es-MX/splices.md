@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Una dos piezas de una viga o columna de extremo a extremo con placas empernadas, soldadura de obra o placas de extremo, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de columna, placa de cubierta, placa de empalme, placa de patín, placa de alma, empalme empernado, junta, tramo, conectar
-from: a21cbb81
+from: 50057e4e
 ---
 
 Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo: una placa de cubierta por fuera de cada patín y una placa a cada lado del alma, empernadas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, perfora los agujeros en las placas y en ambas piezas, agrega los pernos y advierte sobre las distancias al borde, el espaciamiento y el ajuste.
@@ -67,7 +67,7 @@ Las longitudes de las placas se derivan de los pernos: placa de patín = separac
 - Con {{ui:Altura de la placa de alma}} en 0 las placas del alma son tan altas como cabe entre los agujeros de acceso. Un aviso dice cuándo las placas que usted dimensiona tapan un agujero.
 - Si las barras se dejan o se quitan después de soldar lo dice el ingeniero. Los agujeros de acceso van en el archivo NC de la viga, en el contorno de su alma.
 - Ponga {{ui:Alma}} en {{ui:Soldada, penetración completa}} para soldar también el alma, entre los agujeros de acceso, desde un lado, con resanado de raíz y soldadura por el otro. Entonces no hay placas: la pieza debe sostenerse por otros medios hasta que esté soldada.
-- **Dos tamaños:** ponga {{ui:Dos tamaños}} en {{ui:Soldadura en pendiente y lainas}}. La soldadura salva el escalón en pendiente, de 1 en 2.5 como máximo, y una laina llena lo que queda entre la barra de respaldo y el patín más delgado. Un escalón mayor que el que alcanza la ranura se rechaza, y se dice el mayor posible: amplíe el bisel o la raíz, o use placas de extremo.
+- **Dos tamaños:** coloque las dos piezas centradas en una misma línea, y ponga {{ui:Dos tamaños}} en {{ui:Soldadura en pendiente y lainas}}. La soldadura salva el escalón en pendiente, de 1 en 2.5 como máximo, y una laina llena lo que queda entre la barra de respaldo y el patín más delgado. Un escalón mayor que el que alcanza la ranura se rechaza, y se dice el mayor posible: amplíe el bisel o la raíz, o use placas de extremo.
 - **Tubos** de un mismo tamaño y pared, cuadrados, rectangulares o redondos: una sola soldadura todo alrededor, sobre un **anillo de respaldo** interior. El anillo es una solera doblada al interior del tubo; su largo plano y sus dobleces están en su propio plano. Suelde sus extremos entre sí. Una barra muy gruesa para las esquinas se rechaza, y se dice la más gruesa posible.
 - **Dos canales** de un mismo tamaño: se sueldan desde afuera los dos patines y la espalda del alma, con resanado de raíz y soldadura por dentro. No hay barra de respaldo.
 - Un tubo o un canal no tiene nada que lo sostenga mientras se suelda: planee cómo con el montador.

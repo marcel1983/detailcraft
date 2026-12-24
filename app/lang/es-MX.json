@@ -15834,7 +15834,7 @@
   "sj.weld.sp-chan": "Canal con canal en el empalme: los dos patines y el alma, desde afuera",
   "sj.bevel.channel": "Extremo en x = {x}: bisel de {angle}° por fuera de los dos patines y en la espalda del alma, para soldadura de ranura con la pieza siguiente",
   "sj.bevel.web": "Alma en x = {x}, entre los agujeros de acceso: bisel de {angle}°, abierto hacia {side}, para soldadura de ranura con la pieza siguiente",
-  "sheet.weld.step": "Soldar en pendiente de 1 en 2.5 como máximo sobre el escalón de {s} mm",
+  "sheet.weld.step": "Soldar en pendiente de 1 en 2.5 como máximo sobre el escalón de {s} mm, {where}",
   "sj.err.sp-full-depth": "Los exteriores de las dos piezas difieren {d} mm. Ponga “Dos tamaños” en Soldadura en pendiente y lainas, o use placas de extremo.",
   "sj.err.sp-ring-thick": "El anillo de respaldo, de {t} mm de espesor, no se puede doblar dentro de este tubo: {most} mm como máximo. Use una barra de respaldo más delgada.",
   "sj.err.sp-ring-step": "Las paredes de los dos tubos son de {a} y {b} mm: un solo anillo de respaldo no asienta en las dos. Use placas de extremo.",
@@ -15843,5 +15843,6 @@
   "sj.err.sp-step-face": "El escalón donde va la soldadura es de {e} mm y esta ranura alcanza para una pendiente de 1 en 2.5 sobre {most} mm. Use un bisel o una raíz mayor, un tamaño más parecido, o placas de extremo.",
   "sj.err.sp-web-step": "Las caras de las dos almas están {e} mm fuera de línea. Ponga “Dos tamaños” en Soldadura en pendiente y lainas, o una el alma con pernos.",
   "aisc.why.cjp-all": "Un empalme con penetración completa en todo el contorno resiste lo que la pieza menor resiste ahí, si el metal de aporte es compatible (AISC 360-22 tabla J2.5): esa pieza no se revisa aquí.",
-  "aisc.why.sp-step": "Los dos patines no tienen el mismo espesor: no se revisa lo que el escalón le causa al más delgado."
+  "aisc.why.sp-step": "Los dos patines no tienen el mismo espesor: no se revisa lo que el escalón le causa al más delgado.",
+  "sj.err.sp-step-axis": "Para soldarlas, dos piezas de dos tamaños deben tener sus centros en una misma línea y estar giradas igual. Ponga la posición de las dos en “Centrado en la línea”, a una misma altura, o use placas de extremo."
 }
