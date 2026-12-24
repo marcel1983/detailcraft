@@ -66,6 +66,8 @@ export function mountReportPanel(ctx) {
       out.push(...ST.bcfUi.panel());
     } else if (ST.reportTab === 'prod') {
       out.push(...ST.prodUi.panel());
+    } else if (ST.reportTab === 'pnest') {
+      out.push(...ST.nestUi.panel());
     } else if (ST.reportTab === 'framing') {
       out.push(...ST.framing.panel());
     } else if (ST.reportTab === 'foundation') {

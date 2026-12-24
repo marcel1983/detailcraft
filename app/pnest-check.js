@@ -6,14 +6,15 @@
  *   checkSheet(sheet { L, W, out?, open? }, items [{ shape, x, y, a }], { gap, edge }) → [{ k: 'over' | 'near' | 'out' | 'edge', i, j?, d }]
  *       'over' two pieces run into each other · 'near' nearer than gap (d: how near) · 'out' off the sheet · 'edge' nearer to its edge than asked
  *   checkAll(job, result) → [{ sheet, … }] or { k: 'lost' | 'twice' | 'turn' | 'stock' }: also that every piece is there once, turned as its rule lets it, and no sheet used more often than there is
+ *   edges(loop) → the loop as short straight edges        apart(P, Q, far) → the least distance between two such, far at most
  */
-import { arcOf, inPolygon, loopBox, loopArea } from './plate.js';
+import { arcOf, inPolygon, loopBox } from './plate.js';
 import { placed } from './pnest-geo.js';
 import { gapOf, edgeOf } from './pnest-run.js';
 
 const FINE = 0.01, SLIP = 0.05;   // how far a chord may be from its arc; how much of a distance is only rounding
 /** A loop as short straight edges, no point of an arc farther than FINE from them. */
-function edges(loop) {
+export function edges(loop) {
   const out = []; loop.forEach((a, i) => { const b = loop[(i + 1) % loop.length], g = arcOf(a, b, a[2] || 0); out.push([a[0], a[1]]); if (!g) return; const n = Math.max(2, Math.ceil(Math.abs(g.sweep) / (2 * Math.acos(Math.max(0, 1 - FINE / g.r))))); for (let k = 1; k < n; k++) { const t = g.a0 + g.sweep * k / n; out.push([g.c[0] + g.r * Math.cos(t), g.c[1] + g.r * Math.sin(t)]); } }); return out;
 }
 function pointSeg(p, a, b) { const x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l)) : 0; return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); }
@@ -21,7 +22,7 @@ const side = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] 
 /** How far two edges are from each other; 0 when they cross. */
 function segSeg(a, b, c, d) { if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return 0; return Math.min(pointSeg(a, c, d), pointSeg(b, c, d), pointSeg(c, a, b), pointSeg(d, a, b)); }
 /** The least distance between the edges of two polygons, as far as `far` matters. */
-function apart(P, Q, far) {
+export function apart(P, Q, far) {
   let best = far; const q = Q.map((c, i) => { const d = Q[(i + 1) % Q.length]; return [c, d, Math.min(c[0], d[0]), Math.max(c[0], d[0]), Math.min(c[1], d[1]), Math.max(c[1], d[1])]; });
   P.forEach((a, i) => { const b = P[(i + 1) % P.length], x0 = Math.min(a[0], b[0]) - best, x1 = Math.max(a[0], b[0]) + best, y0 = Math.min(a[1], b[1]) - best, y1 = Math.max(a[1], b[1]) + best; for (const [c, d, u0, u1, v0, v1] of q) { if (u0 > x1 || u1 < x0 || v0 > y1 || v1 < y0) continue; const s = segSeg(a, b, c, d); if (s < best) best = s; } });
   return best;
@@ -61,4 +62,3 @@ export function checkAll(job, r) {
   });
   return out;
 }
-export { loopArea };

@@ -12,11 +12,10 @@
  * Effort is counted in work done, not in time, so the same job gives the same answer on any computer. Only the time limit can end it sooner; then `slow` is true. One of the answers compared is always a
  * layout by boxes, so the result is never behind it.
  */
-import { anglesOf } from './pnest-geo.js';
 import { makeFiller, RULES } from './pnest-fill.js';
 import { restOf } from './pnest-rest.js';
 import { loopArea } from './plate.js';
-import { placed } from './pnest-geo.js';
+import { anglesOf, placed } from './pnest-geo.js';
 
 export const gapOf = (s) => 2 * s.kerf + s.web;
 export const edgeOf = (s) => (s.edge > 0 ? s.edge + s.kerf : 0);

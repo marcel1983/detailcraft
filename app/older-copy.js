@@ -12,6 +12,7 @@
 import { Model } from './model.js';
 import { isOwn } from './conn-own.js';
 import { withoutOwn } from './own-older.js';
+import { usesNests } from './pnest-rec.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
@@ -24,6 +25,7 @@ export function olderModel(model, { built, marks }) {
   let forms = 0;
   if (out.state.gens?.length) { forms = out.state.gens.length; const { gens, ...rest } = out.state, ids = new Set(gens.map((g) => g.id)); out = new Model({ ...rest, members: rest.members.map((m) => { if (!m.gen || !ids.has(m.gen.split(':')[0])) return m; const { gen, ...q } = m; return q; }) }); }
   if (usesProduction(out.state)) out = new Model(withoutProduction(out.state));   // what was marked done, the lots and the loads: said by detailcraft.js saveOlder
+  if (usesNests(out.state)) { const { plateNests, ...rest } = out.state; out = new Model(rest); }   // the plates laid on sheets, likewise
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
   return { model: out, marks: plain, own, bare, forms };
