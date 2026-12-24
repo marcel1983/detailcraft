@@ -2099,9 +2099,9 @@ function detailView(S, g, v, cx, cy, n, marks, main, id, infos) {
   }
   // bolts seen end on: their center lines, and the rows with the edges of the plate they go through
   const front = (g.as === 'moment' || g.as === 'beamplate') && !main;   // the flange plate one looks at, not the one under it
-  const on = g.bolts.filter((b) => (front ? -dot(b.axis, v.N) : Math.abs(dot(b.axis, v.N))) > 0.99 && !(front && g.as === 'beamplate' && dot(sub(b.head, g.o), v.N) < 0)), faced = g.plates.filter((p) => Math.abs(dot(p.frame.v, v.N)) > 0.99 && (!front || dot(sub(p.start, g.o), v.N) > 0));
+  const on = g.bolts.filter((b) => (front ? -dot(b.axis, v.N) : Math.abs(dot(b.axis, v.N))) > 0.99 && !(front && g.as === 'beamplate' && dot(sub(b.head, g.o), v.N) < 0)), faced = g.plates.filter((p) => (Math.abs(dot(p.frame.v, v.N)) > 0.99 || (g.as === 'stair' && p.profile.kind === 'L')) && (!front || dot(sub(p.start, g.o), v.N) > 0));
   for (const b of on) { const [x, y] = M(loc(b.head)), r = Math.max(1.4, b.d / n + 0.6); S.P([[x - r, y], [x + r, y]], STYLE.center); S.P([[x, y - r], [x, y + r]], STYLE.center); }
-  let low = Y(v.win[2]), left = X(v.win[0]);
+  const ends = g.cornersOf || worldCorners; let low = Y(v.win[2]), left = X(v.win[0]);
   if (g.as === 'bracing' && main) {   // the gusset's sides from the work point, under the view and at its left
     const [xs, ys] = bracingChains({ ...g, cornersOf: worldCorners }, v, { loc }, infos.get(g.conn.id));
     if (xs.length > 1) { const y = low; S.chainH(xs, X, low - 4, low - 1, -5, 'field'); low -= xs.length > 2 ? 9 : 4; S.taken.push({ x0: X(xs[0]) - 2, x1: X(xs[xs.length - 1]) + 2, y0: low - 2, y1: y - 0.5 }); }
@@ -2109,8 +2109,8 @@ function detailView(S, g, v, cx, cy, n, marks, main, id, infos) {
   }
   const lone = g.as === 'beamplate' && !main && !on.length;   // no bolts to show: how the plate lies on the two beams and the girder
   if ((on.length && g.as !== 'gusset' && !(g.as === 'bracing' && main)) || lone) {
-    const at = lone ? [[loc(g.parts[0].start)[0], loc(g.plates[0].start)[1]]] : on.map((b) => loc(b.head)), near = lone ? faced : faced.filter((p) => { const q = worldCorners(p).map(loc); return at.some(([x, y]) => x > Math.min(...q.map((c) => c[0])) && x < Math.max(...q.map((c) => c[0])) && y > Math.min(...q.map((c) => c[1])) && y < Math.max(...q.map((c) => c[1]))); });
-    const edge = near.flatMap((p) => worldCorners(p).map(loc)), side = near.some((p) => p.bends) ? [] : edge;   // a bent plate's far edges are not in this plane: its part drawing has them
+    const at = lone ? [[loc(g.parts[0].start)[0], loc(g.plates[0].start)[1]]] : on.map((b) => loc(b.head)), near = lone ? faced : faced.filter((p) => { const q = ends(p).map(loc); return at.some(([x, y]) => x > Math.min(...q.map((c) => c[0])) && x < Math.max(...q.map((c) => c[0])) && y > Math.min(...q.map((c) => c[1])) && y < Math.max(...q.map((c) => c[1]))); });
+    const edge = near.flatMap((p) => ends(p).map(loc)), side = near.some((p) => p.bends) ? [] : edge;   // a bent plate's far edges are not in this plane: its part drawing has them
     const laps = lone ? lapEnds(g, near, loc) : [];   // where the weld to each beam starts
     const xs = uniq([...at.map((q) => q[0]), ...laps, ...(side.length ? [Math.min(...side.map((q) => q[0])), Math.max(...side.map((q) => q[0]))] : [])], 1), ys = uniq([...at.map((q) => q[1]), ...(edge.length ? [Math.min(...edge.map((q) => q[1])), Math.max(...edge.map((q) => q[1]))] : [])], 1);
     const rows = new Set(at.map((q) => Math.round(q[0]))).size * new Set(at.map((q) => Math.round(q[1]))).size <= 2 * at.length;   // bolts along a slope: their pitch is on the part drawings

@@ -489,7 +489,7 @@ export function build(state, opts = {}) {
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
   let stairRooms = null;
-  if (rooms) { stairRooms = new Map(); for (const [st, G] of rooms) { const r = roomOf(st, G, { id: st.id, parts, levels: state.levels, profiles: state.profiles }); stairRooms.set(st.id, r); for (const p of r.problems) { const q = sayProblem(p); problems.push({ ref: st.id, text: t(q.text, q.fills), hard: false }); } } }
+  if (rooms) { stairRooms = new Map(); for (const [st, G] of rooms) { const r = roomOf(st, G, { id: st.id, parts, levels: state.levels, profiles: state.profiles }); if (G.hard?.length) r.hard = G.hard; stairRooms.set(st.id, r); for (const p of r.problems) { const q = sayProblem(p); problems.push({ ref: st.id, text: t(q.text, q.fills), hard: false }); } } }
   const forms = formShop(state);
   return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos, ...(hand ? { handWelds: hand.places } : {}), ...(forms ? { forms } : {}), ...(stairRooms ? { stairRooms } : {}) };
 }

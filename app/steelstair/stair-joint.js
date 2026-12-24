@@ -6,7 +6,7 @@
  *   makeJoints(rec, G, kit)     the `make` of the line in stair-more.js. G.joints = [{ key, kind, flight | land, side, stringer | on, to, parts, p, face, dir, bolts, d, t, weld, L, H }]
  *     kind 'tab' | 'plate' | 'edge' | 'foot-angle' | 'foot-plate' | 'base' | 'cap' | 'gusset' | 'cross' | 'hanger' | 'hanger-top' | 'wall';   p: a point of it in the model, face: the way
  *     one looks at it from (outward), dir: from the piece that is held toward what holds it
- *   G.hard = [{ kind: 'nut', d, n, on }]     nuts on hanger rods, which are no bolts
+ *   G.hard = [{ kind: 'nut', d, n, on, at, thread }]     nuts on hanger rods, which are no bolts; where, and the length threaded
  */
 import { spot } from './stair-path.js';
 import { filletOf, roundOf, r1 } from './stair-kit.js';
@@ -98,7 +98,7 @@ export function makeJoints(rec, G, kit) {
         const z0 = zb - T - nut - 5, top = rec.z + z0, hole = d + 3, at = (z) => P(u, v, z); S.length += S.start[2] - top; S.start = [S.start[0], S.start[1], top];
         X.drill(host, at(zt), 'top', hole); X.drill(host, at(zb), 'bottom', hole);
         if (!line) for (const q of G.parts) if (q.key.startsWith(l.id + 'cover')) { const s = seat(q), w = Number(/x([\d.]+)$/.exec(q.profileName)?.[1]) || 0, r = sub(at(0), s.o), a = dot(r, s.x), b = dot(r, s.u); if (a > 0 && a < s.L && Math.abs(b) < w / 2) X.drill(q.key, at(zt), 'plate', hole); }
-        const lk = key + 'low'; X.flat(lk, ROLE.low, at(zb - T / 2), U, UP, sq, sq, T, { group, attachTo: key }); X.drill(lk, at(zb - T / 2), 'plate', hole); G.hard.push({ kind: 'nut', d, n: 1, on: key });
+        const lk = key + 'low'; X.flat(lk, ROLE.low, at(zb - T / 2), U, UP, sq, sq, T, { group, attachTo: key }); X.drill(lk, at(zb - T / 2), 'plate', hole); G.hard.push({ kind: 'nut', d, n: 1, on: key, at: at(zb - T), thread: ceil5(T + nut + 15) });
         S.attachTo = null; X.put({ key: lk, kind: 'hanger', land: l.id, on: key, to: host, parts: [lk], p: at(zb), face: mul(U, c.far ? 1 : -1), dir: [0, 0, -1], bolts: 0, d, t: T, weld: 0, L: sq, H: sq });
         // what it hangs from
         if (J.hang === 'none') { if (!told) kit.say('hang-none', { land: l.n }); told = true; continue; }

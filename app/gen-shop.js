@@ -6,7 +6,7 @@
  *   formShop(state) → { rods: Map(member id → diameter), of: Map(member id → the form's entry), one: Map(member id → 'H' | 'G1' … | 'O') } for build.js, or null without forms
  *   sheetNo(entry) → 'SP-3', the number of a form's setting-out sheet, or ''
  *   formLines(built, parts) → sentences for the drawing of these parts      asmLine(built, id) → the one that names the setting-out sheet, or ''
- *   looseNuts(built, phase) → [{ item: 'nut' | 'washer', d, count }]   for the bolt lists: a phase's, or all without one
+ *   looseNuts(built, phase) → [{ item: 'nut' | 'washer', d, count, of? }]   of: 'hang', of a stair's hanger rods;   for the bolt lists: a phase's, or all without one
  */
 import { t } from './i18n.js';
 import { tagOf } from './gen-kinds.js';
@@ -33,13 +33,17 @@ const PRE = { spiral: 'SP-', truss: 'TR-', portal: 'PF-' };
 export const sheetNo = (g) => (PRE[g?.kind] ? PRE[g.kind] + g.id.slice(1) : '');
 
 export function formLines(built, parts) {
+  const hang = [...new Set(hangNuts(built).filter(([id, h]) => parts.some((p) => p.id === id + '.' + h.on)).map(([, h]) => t('sheet.st.thread', { l: lenText(h.thread), d: sizeText(h.d) })))];
   const ds = [...new Set(parts.map((p) => built?.forms?.rods.get(p.id)).filter(Boolean))];
-  return ds.map((d) => t('sheet.sag', { l: lenText(sagThread(d)), d: sizeText(d), n: PER_END }));
+  return [...ds.map((d) => t('sheet.sag', { l: lenText(sagThread(d)), d: sizeText(d), n: PER_END })), ...hang];
 }
 export function asmLine(built, id) {
   const g = built?.forms?.of.get(id); return g && PRE[g.kind] && g.kind !== 'portal' ? t('sheet.gen.see', { no: sheetNo(g) }) : '';
 }
+/** The nuts at the foot of a stair's hanger rods (steelstair/stair-joint.js): [stair's id, nut]. */
+export const hangNuts = (built) => [...(built?.stairRooms || [])].flatMap(([id, r]) => (r.hard || []).map((h) => [id, h]));
 export function looseNuts(built, phase = null) {
-  const n = new Map(); for (const [id, d] of built?.forms?.rods || []) { const p = built.byId.get(id); if (p && (phase === null || phase(p))) n.set(d, (n.get(d) || 0) + 2 * PER_END); }
-  return [...n].sort((a, b) => a[0] - b[0]).flatMap(([d, count]) => [{ item: 'nut', d, count }, { item: 'washer', d, count }]);
+  const n = new Map(), more = new Map(); for (const [id, h] of hangNuts(built)) { const p = built.byId.get(id + '.' + h.on); if (p && (phase === null || phase(p))) more.set(h.d, (more.get(h.d) || 0) + h.n); }
+  for (const [id, d] of built?.forms?.rods || []) { const p = built.byId.get(id); if (p && (phase === null || phase(p))) n.set(d, (n.get(d) || 0) + 2 * PER_END); }
+  return [...n].sort((a, b) => a[0] - b[0]).flatMap(([d, count]) => [{ item: 'nut', d, count }, { item: 'washer', d, count }]).concat([...more].sort((a, b) => a[0] - b[0]).map(([d, count]) => ({ item: 'nut', of: 'hang', d, count })));
 }

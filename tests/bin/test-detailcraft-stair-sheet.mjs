@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), APP = path.join(ROOT, 'public_html/assets/apps/detailcraft/dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href), words = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8'));
 const I18n = await load('i18n.js'), EN = words('en'), speak = (l) => I18n.init({ strings: { ...EN, ...words(l) }, locale: l }); speak('en');
 const Md = await load('model.js'), { build } = await load('build.js'), { markParts } = await load('marks.js'), { drawingSet } = await load('drawings.js'), { textWidth } = await load('pdf.js'), { clean2, defaults2 } = await load('steelstair/stair-rec.js'), { defaultJoints } = await load('steelstair/stair-joint-rec.js');
-const { writeIfc } = await load('ifc.js'), { importIfc } = await load('ifc-import.js'), W = await load('ifc/api.js'), { exportInSchema } = await load('ifc/export-schema.js'), { ncSet } = await load('nc-set.js'), { viewOf, against } = await load('nc-view.js'), { writeStep } = await load('step-write.js'), { shopSet } = await load('shop.js');
+const { writeIfc } = await load('ifc.js'), { importIfc } = await load('ifc-import.js'), W = await load('ifc/api.js'), { exportInSchema } = await load('ifc/export-schema.js'), { ncSet } = await load('nc-set.js'), { viewOf, against } = await load('nc-view.js'), { writeStep } = await load('step-write.js'), { shopSet } = await load('shop.js'), { formLines, looseNuts } = await load('gen-shop.js'), { fastenerTable } = await load('marks.js'), marksList = (b) => fastenerTable(b.bolts, { cols: [], bolt: 'marks.bolt', rod: 'marks.anchor-rod' }, [], looseNuts(b));
 let pass = 0, fail = 0; const ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + m + (x !== '' ? ' — ' + x : '')); } }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, String(JSON.stringify(a)).slice(0, 400) + ' not ' + String(JSON.stringify(b)).slice(0, 300));
 const rec = (o = {}, j = {}) => { const d = defaults2(o.rule), r = clean2({ ...d, ...o, ...Object.fromEntries(['tread', 'land', 'hold', 'fin'].map((k) => [k, { ...d[k], ...o[k] }])), ...(j ? { joints: { ...defaultJoints(), ...j } } : {}) }); if (!r.ok) throw Error(r.error); return r.stair; };
 const CASES = {
@@ -43,6 +43,12 @@ console.log('what they say');
   const an = says(':A1'); eq(an.filter((s) => /^4 × Ø16/.test(s)).length, 4, 'the anchor plan has four posts of four'); ok(an.join(' ').includes('not checked'), 'and says what nobody checked');
   const joints = set.filter((s) => s.id.startsWith('stair:' + id + ':J')); ok(joints.length >= 1 && joints.every((s) => s.items.some((x) => x.k === 'text' && /not checked/.test(x.s))), 'joints: strength not checked');
   const other = new Md.Model(Md.starterState('Plain')); other.change('s', (tx) => tx.addStair({ x: 0, y: 0, z: 0, rise: 1500, width: 1000 })); const ob = build(other.state); ok(!drawingSet(other.state, ob, markParts(ob), { paper: 'A3' }).sheets.some((s) => /^stair:.*:/.test(s.id)), 'a plain stair keeps its sheets');
+}
+
+{
+  const { m, id, b, k } = made('hangers'), rows = (marksList(b, k) || []).flat().join('|'), rod = b.parts.find((p) => p.stair === id && /rod/.test(p.id) && /^ROD/.test(p.profileName)), set = drawingSet(m.state, b, k, { paper: 'A3' }).sheets, er = set.find((s) => s.id === `stair:${id}:E1`).items.filter((x) => x.k === 'text').map((x) => String(x.s));
+  ok(/Nut, for hanger rods\|20\|\|\|4/.test(rows), 'the nuts of the hangers are in the bolt list of the model', rows.slice(0, 300)); ok(er.includes('Nut, for hanger rods'), 'and in that of the erection sheet'); ok(formLines(b, [rod]).some((s) => /65.*Ø20/.test(s)), 'the drawing of the rod gives its thread', formLines(b, [rod]).join());
+  const at = (re) => er.findIndex((s) => re.test(s)); ok(at(/^Landing hanger/) > 0 && at(/^Landing hanger/) < at(/^Landing 1/), 'the hangers go up before their landing');
 }
 
 console.log('IFC, NC, STEP, parts, the older copy');

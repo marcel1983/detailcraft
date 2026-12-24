@@ -7,6 +7,7 @@
  *   seenView(X, S, id, parts, V, mx, my, { line })    the parts as they are seen, hidden lines left out, what is cut in thick lines
  *   boxIn(parts, at), listOf(S, x, y, rows, { right, room, h }) → y below, wrapTo(text, mm, h) → lines, zText(z)
  */
+import { looseNuts } from './gen-shop.js';
 import { t } from './i18n.js';
 import { add, sub, mul, dot, cross, norm } from './geom.js';
 import { worldCorners } from './plate.js';
@@ -42,7 +43,7 @@ export function seenView(X, S, id, parts, V, mx, my, { line = { w: 0.25 }, tips 
 /** The pieces sent, in the order they go up. */
 export function orderOf(X) {
   const { ctx: { marks }, own, st, G } = X, main = own.filter((p) => marks.asmOf.get(p.id) === p.id).map((p) => ({ id: p.id, key: p.id.slice(st.id.length + 1) })), out = [], used = new Set(), take = (test) => { for (const q of main) if (!used.has(q.id) && test(q.key)) { used.add(q.id); out.push(q); } }, of = (id, k) => k.startsWith(id) && !/^\d/.test(k.slice(id.length));
-  const landing = (l) => { if (!l) return; take((k) => of(l.id, k) && /post|bracket|arm/.test(k) && !/brace/.test(k)); take((k) => k === l.main); take((k) => of(l.id, k)); };
+  const landing = (l) => { if (!l) return; take((k) => of(l.id, k) && /post|bracket|arm|rod/.test(k) && !/brace/.test(k)); take((k) => k === l.main); take((k) => of(l.id, k)); };
   for (const f of G.flights) { landing(G.landings.find((l) => l.id === f.below)); landing(G.landings.find((l) => l.id === f.above)); take((k) => k === f.main); take((k) => of(f.id, k) && /^f\d+stringerL\d+$/.test(k)); take((k) => of(f.id, k)); }
   for (const l of G.landings) landing(l); take(() => true); return out;
 }
@@ -63,7 +64,7 @@ export function erectionSheets(X) {
   // the lists: at the right from the top, going on to a second sheet when they are long
   const x = A.x1 - right, all = [table.slice(1)], per = Math.floor((A.y1 - 4 - A.y0) / 4.2), from = S.items.length; let rows = all[0].slice(0, per), y = A.y1 - 2;
   S.T(t('sheet.st.order'), x, y + 5, 2.8, { bold: true }); y = listOf(S, x, y, [table[0], ...rows], { right: [0, 3, 4, 5], room: right }); S.says('order', rows, from);
-  const bolts = built.bolts.filter((q) => q.stair === st.id), bt = bolts.length ? fastenerTable(bolts, { cols: ['marks.col.fastener', 'marks.col.diameter', 'marks.col.length', 'marks.col.grade', 'marks.col.count', 'fast.col.kg'], bolt: 'marks.bolt', rod: 'marks.anchor-rod' }) : null;
+  const nuts = looseNuts({ byId: built.byId, stairRooms: [...(built.stairRooms || [])].filter(([id]) => id === st.id) }), bolts = built.bolts.filter((q) => q.stair === st.id), bt = bolts.length || nuts.length ? fastenerTable(bolts, { cols: ['marks.col.fastener', 'marks.col.diameter', 'marks.col.length', 'marks.col.grade', 'marks.col.count', 'fast.col.kg'], bolt: 'marks.bolt', rod: 'marks.anchor-rod' }, [], nuts) : null;
   const notes = [t('sheet.st.note.order'), t('sheet.st.note.brace'), ...(bolts.length ? fastenerNotes(bolts) : [])], total = asm.reduce((s, q) => s + q.kg * q.n, 0), sheets = [X.sheet('E1', title, S, kit.ratio(k))];
   S.T(t('sheet.st.total', { n: asm.reduce((s, q) => s + q.n, 0), kg: weightText(total, 1) + ' ' + weightUnit() }), x, y - 1, 2.1, { bold: true }); y -= 8;
   let P = S, px = x, py = y, pw = right; const need = (bt ? bt.length * 4 + 8 : 0) + 24, rest = all[0].slice(per);
