@@ -68,8 +68,8 @@ export function flightEnds(kit, X, G, J, Z, f, steel) {
       const z = ln.z(aB), H = Math.max(0, Math.min(z + ln.h, host.top) - Math.max(z - ln.h, host.bot)), size = filletOf(Z.p, { t: Math.max(3, host.web) }); X.weld([host.key, q.key], size, Math.min(roundOf(Z.p) || 2 * Z.sd, 2 * H + (Z.kind === 'PL' ? 0 : Z.sw)), 'stringer to beam');   // i18n-ignore
       X.put({ key, kind: 'weld', flight: f.id, side: q.side, stringer: q.key, to: host.key, parts: [], p: P(aB, (Z.two ? sg : 1) * (Z.two ? W2 + Z.sw / 2 : 0), z), face: mul(left, Z.two ? sg : 1), dir: mul(ahead, s), bolts: 0, d: 0, t: 0, weld: size, L: 0, H }); return;
     }
-    if (kind === 'tab' && Z.kind === 'RHS') { if (host.member) { kit.say('joint-tube', name, true); return; } kind = 'plate'; if (J.end === 'tab') kit.say('joint-instead', { how: 'plate' }); }
-    if (kind === 'plate' && host.box) { if (Z.kind === 'RHS') { kit.say('joint-tube', name, true); return; } kind = 'tab'; kit.say('joint-instead', { how: 'tab' }); }
+    if (kind === 'tab' && Z.kind === 'RHS') { if (host.member) { kit.say('joint-tube', name, true); return; } kind = 'plate'; if (J.end === 'tab') kit.say('instead-plate'); }
+    if (kind === 'plate' && host.box) { if (Z.kind === 'RHS') { kit.say('joint-tube', name, true); return; } kind = 'tab'; kit.say('instead-tab'); }
     if (kind === 'tab') tab(q, sg, s, host, key, a1, far ?? gap); else plate(q, sg, s, host, key, a1, aB);
   }
   /** The plate on the beam, bolted to the stringer's web. */
