@@ -8904,7 +8904,7 @@
   "sheet.field.ownend": "Connection made for this project",
   "sheet.field.ownpair": "Joint made for this project",
   "sheet.field.ownfoot": "Column end made for this project",
-  "sheet.field.no-room": "{n} of these welds have no symbol on the detail: there is no clear place for them",
+  "sheet.field.no-room": "{n} of these welds have no symbol on the drawing: there is no clear place for them",
   "frame.note.ownend": "{n} of your own connections taken as pinned. Their strength and stiffness are not checked: set the end yourself if it is rigid.",
   "frame.joint.type.ownend": "My connection",
   "frame.joint.type.ownpair": "My connection (end to end)",

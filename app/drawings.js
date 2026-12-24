@@ -91,7 +91,7 @@ import { groove, jointSize, drawJoint } from './splice-joint.js';   // the shop 
 import { VIEWS, viewRows, viewColumns, groupsOf, labelsOf, rowReach, rowBoth, colChain, acrossFigures, acrossText } from './stacked-rows.js';   // drawingSet's layout 'stacked'
 import { weldForm } from './marks.js';
 import { drawZones, zoneNotes, fieldZone, fieldZoneNote } from './sheet-protect.js';
-import { isLarge, detailWelds, figures } from './seismic-detail.js';   // the site detail of a prequalified connection
+import { isLarge, detailWelds, figures, isSeismicAssembly, assemblyWelds } from './seismic-detail.js';   // the site detail of a prequalified connection
 import { drawWeld, weldFrom } from './weld-symbol.js';   // the symbols of welds put in by hand
 import { handTip } from './hand-welds.js';
 import { nodesOf, sectionsOf, planSections } from './node-sections.js';   // drawingSet's `sections`
@@ -1689,18 +1689,21 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     }
   }
   // a plate inside the member's outline has its mark above the member, not over its lines; a welded one leaves the arrow's side free
+  const dense = !cuts.length && !face && isSeismicAssembly(G, built);   // its welds find their places once the dimensions stand
+  if (dense) for (let k = places.length - 1; k > 0; k--) if (places.some((q, m) => m < k && Math.abs(q.x - places[k].x) < 1 && places[k].marks.every((s) => q.marks.includes(s)))) places.splice(k, 1);   // the same plate under it: marked once
   const welded = new Set(G.welds.flatMap((w) => w.between)), xMidPaper = (X(ex[0]) + X(ex[1])) / 2;
   const opens = (ids) => { const w = G.welds.find((x) => x.groove && x.open && ids.some((id) => x.between.includes(id))); return w ? dot(w.open, main.frame.x) : 0; };   // a bevel groove's arrow comes from the side it opens to
-  for (const q of places.sort((a, b) => a.x - b.x)) S.mark('mark', q.ids[0], [q.x, q.y], () => S.marksAt(q.marks, { x: q.x, top: q.y, y: !face && q.y < Yf(h2) + 0.1 && q.y > Yf(-h2) ? Yf(h2) : q.y, side: !q.ids.some((id) => welded.has(id)) ? 0 : (Math.abs(opens(q.ids)) > 0.7 ? opens(q.ids) > 0 : q.x <= xMidPaper) ? -1 : 1 }));
+  const markPlates = () => { for (const q of places.sort((a, b) => a.x - b.x)) S.mark('mark', q.ids[0], [q.x, q.y], () => S.marksAt(q.marks, { x: q.x, top: q.y, y: !face && q.y < Yf(h2) + 0.1 && q.y > Yf(-h2) ? Yf(h2) : q.y, side: !q.ids.some((id) => welded.has(id)) ? 0 : (Math.abs(opens(q.ids)) > 0.7 ? opens(q.ids) > 0 : q.x <= xMidPaper) ? -1 : 1 })); };
+  if (!dense) markPlates();
   // a face-on main plate carries its mark inside its face (above it sits the flange's)
   if (face) { const a = main.outline ? corners.filter((q) => q[0] < 0.5).map((q) => q[1]) : [-h2, h2]; const at = [X(L * 0.7), Yf((Math.min(...a) + (a.length ? Math.max(...a) : h2)) / 2)]; S.mark('mark', main.id, at, () => S.label(mainMark, ...at, 2.6, { align: 'center', bold: true })); }
-  else { const at = { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }; S.mark('mark', main.id, [at.x, at.top], () => S.marksAt([mainMark], at, 2.6, { bold: true })); }
+  else if (!dense) { const at = { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }; S.mark('mark', main.id, [at.x, at.top], () => S.marksAt([mainMark], at, 2.6, { bold: true })); }
   drawHoles(S, holes, 0, 2, 1, X, Yf, 1 / nv);
   drawZones(S, main, { X, Y: Yf, h2 });
   // weld symbols: at each welded part's joint with the main part (the top corner where they meet), one per part
   const said = new Set();
   const inCut = (w) => cuts.some((c) => c.boxes.some((q) => w.between.includes(q.part.id)));
-  for (const w of cuts.length ? G.welds.filter((x) => x.hand && !inCut(x)) : [...G.welds.filter((x) => x.open), ...G.welds.filter((x) => !x.open)]) {   // with sections, the symbols are there; a groove's symbol is the larger: it finds its place first
+  for (const w of dense ? [] : cuts.length ? G.welds.filter((x) => x.hand && !inCut(x)) : [...G.welds.filter((x) => x.open), ...G.welds.filter((x) => !x.open)]) {   // with sections, the symbols are there; a groove's symbol is the larger: it finds its place first
     const b = boxes.find((bx) => w.between.includes(bx.part.id));
     if (!b) continue;
     if (w.stair || w.plant) {   // a rail's posts, a ladder's rungs: one symbol for those that are alike; the notes count them
@@ -1772,6 +1775,10 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
   // over the marks and weld symbols that stand where it goes
   const yTitle = Yf(ev[1]) + 4 + 5 * Math.min(k, 1), over = S.taken.filter((b) => b.x0 < X0 + textWidth(fTitle, 2.8, true) + 3 && b.y1 > yTitle - 2).map((b) => b.y1 + 2.5);
   S.T(fTitle, X0, Math.max(yTitle, Math.min(Math.max(yTitle, ...over), Hs - 31 * Math.min(k, 1))), 2.8, { bold: true });
+  const fHead = S.items[S.items.length - 1], unseen = dense ? assemblyWelds(KIT, S, G, { X, Y: Yf, h2, tf: p.tf || 0, L, marks, view: 'front', x1: X(ex[1]) + 40, y1: Hs - 28, title: fHead }) : 0;
+  if (dense) { S.taken.push(textBox(fTitle, X0, fHead.y, 2.8, { bold: true })); 
+    for (const q of places) { const w = textWidth(q.marks.join(', '), 2.2) / 2, y = q.y > Yf(-h2) + 0.1 && q.y < Yf(h2) + 0.1 ? Yf(h2) : q.y; S.mark('mark', q.ids[0], [q.x, q.y], () => S.labelFree(q.marks.join(', '), [[q.x, y + 1.5, { align: 'center' }], [q.x - w - 1, y + 1.5, { align: 'center' }], [q.x + w + 1, y + 1.5, { align: 'center' }]], 2.2, [[q.x, q.y - 0.6]])); }
+    const at = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].map((f) => X(L * f)); S.mark('mark', main.id, [at[0], Yf(h2)], () => S.labelFree(mainMark, at.map((x) => [x, Yf(h2) + 2, { align: 'center', bold: true }]), 2.6, [[at[0], Yf(h2)]])); }
 
   S.toView('top');
   // ---- top view (from above the main part's v): flange holes, plate widths ----
@@ -1891,6 +1898,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0) {   // atLeast:
     S.says('loose', bl, from);
   }
   const notes = shopNotes(G, marks);
+  if (unseen) notes.push(t('sheet.field.no-room', { n: unseen }));
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
   else if (LOCATE) { if (holes.some((h) => h.part !== main) && DS.holes) notes.push(t('sheet.dims-locate')); if (leans.size) notes.push(t('sheet.dims-lean')); }
   else if (tight && across.some((h) => h.part !== main) && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it

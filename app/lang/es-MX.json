@@ -8799,7 +8799,7 @@
   "sheet.field.ownend": "Conexión hecha para este proyecto",
   "sheet.field.ownpair": "Junta hecha para este proyecto",
   "sheet.field.ownfoot": "Extremo de columna hecho para este proyecto",
-  "sheet.field.no-room": "{n} de estas soldaduras no tienen símbolo en el detalle: no hay lugar libre para ellos",
+  "sheet.field.no-room": "{n} de estas soldaduras no tienen símbolo en el plano: no hay lugar libre para ellos",
   "frame.note.ownend": "{n} conexiones propias tomadas como articuladas. Su resistencia y su rigidez no se revisan: indique usted el extremo si es rígido.",
   "frame.joint.type.ownend": "Conexión propia",
   "frame.joint.type.ownpair": "Conexión propia (punta con punta)",
