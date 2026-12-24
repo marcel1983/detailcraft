@@ -55,6 +55,19 @@ made.forEach((J, i) => {
 // one that names none: as before
 { const J = joint('moment', { flangeJoin: 1, weld: 8, wWeb: 1 }, { design: null }), b = build(J.m.state), mk = M.markParts(b), all = [...D.drawingSet(J.m.state, b, mk, { date: '2026-01-01' }).sheets, ...Sh.shopSet(b, mk, { state: J.m.state }).sheets].flatMap(words), rows = W.weldRows(J.m.state, b, mk);
   ok(!all.some((q) => /PROTECTED|DC\b/.test(q)), 'no zone and no DC'); ok(!W.columnsOf(rows).includes('dc'), 'no column'); same(weldFrom({ kind: 'cjp' }).tail, 'CJP', 'the tail as it was'); }
+// saved, shared, merged, copied and mirrored: the settings, the seismic data and the zone go along
+{ const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v), S = (v) => JSON.stringify(sorted(v));
+  const Live = await load('live.js'), Merge = await load('cmp-merge.js'), Diff = await load('cmp-diff.js'), Clip = await load('clipboard.js'), T = await load('transform.js');
+  for (const [i, J] of made.entries()) {
+    const n = JSON.stringify(KINDS[i][1]), text = J.m.toJSON(), back = new Model(starterState()), warned = back.load(text)?.warnings || [], c0 = S(J.conn()); same([warned.length, JSON.parse(text).version, S(back.state.connections[0]) === c0, S(JSON.parse(back.toJSON())) === S(JSON.parse(text))], [0, 13, true, true], n + ': the file says 13 and comes back the same');
+    const start = joint(KINDS[i][0], {}, { ...(i === 5 ? { beam: 'W21x62' } : {}), design: null }), S0 = start.m.state, uid = S0.uid, theirs = { ...structuredClone(S0), connections: structuredClone(J.m.state.connections) }, mine = structuredClone(S0); mine.members.push({ ...structuredClone(S0.members[1]), id: 'm900', start: [0, 9000, 0], end: [5000, 9000, 0] });
+    const got = Live.putSteps(structuredClone(S0), Live.stepsBetween(S0, theirs)); same(S(got.connections[0]?.params ?? null) === S(J.conn().params), true, n + ': sent to the others in a live session');
+    const r = Merge.merge3(S0, mine, theirs, new Map()); ok(r.open === 0 && r.state.members.length === 3 && S(r.state.connections[0]) === c0 && uid === theirs.uid, n + ': one\'s joint and the other\'s beam, merged');
+    const side = (state) => { const b = build(state); return { state, built: b, marks: M.markParts(b) }; }, R = Diff.compareModels(side(S0), side(theirs)), row = R.rows.find((q) => q.list === 'connections'); ok(row?.changes.some((q) => q.k === 'param' && /preq$/.test(q.p)) && row.changes.some((q) => q.k === 'design'), n + ': and compared');
+    const m = J.m, refs = m.state.members.map((q) => ({ kind: 'member', id: q.id })), clip = Clip.copyClip(m.state, refs).clip; m.change('paste', (tx) => Clip.pasteInto(tx, Clip.readClip(JSON.stringify(clip)), [0, 6000, 0]));
+    const two = m.state.connections[1]; ok(two && S([two.params, two.design]) === S([J.conn().params, J.conn().design]) && build(m.state).parts.filter((q) => q.protect).length === 2, n + ': copied with its data'); m.undo();
+    const before = build(m.state).byId.get(J.conn().beam).protect; m.change('mirror', (tx) => T.transformRefs(tx, m.state, refs, T.mirrorXf([0, 0, 0], [1000, 700, 0]))); same(build(m.state).byId.get(J.conn().beam).protect, before, n + ': mirrored'); m.undo();
+  } }
 // the texts are there in the three languages
 for (const l of ['es-MX', 'es-ES']) { const k = lang(l), en = lang('en'); ok(Object.keys(en).filter((q) => /^(aisc\.size|sheet\.zone|sheet\.weld\.dc)/.test(q)).every((q) => k[q] && k[q] !== undefined), l + ' has them'); }
 console.log(`seismic-sheets: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
