@@ -96,9 +96,9 @@ function readable(items) {
 /** A hole seen face on, at scale s about its middle; returns its half width and height. */
 function hole(S, c, h, s, st) {
   const r = Math.max(0.6, h.d / 2 * s);
-  if (!h.slot) { S.C(c, r, { ...st, fill: null }); return [r, r]; }
+  if (!h.slot) { S.C(c, r, { ...st, fill: null, hole: { d: h.d } }); return [r, r]; }
   const d = slotDir(h), half = h.slot.run / 2 * s;
-  S.P(slotRing(c, r, half, d), { ...st, closed: true });
+  S.P(slotRing(c, r, half, d), { ...st, closed: true, hole: { d: h.d, run: h.slot.run, e: d } });
   return [r + half * Math.abs(d[0]), r + half * Math.abs(d[1])];
 }
 const conns = (part, hs, at) => (part.conn ? [part.conn] : hs.map((h) => (at ? [h[at], h.conn] : h.conn)));
@@ -257,7 +257,7 @@ function leg(S, part, info, n, x0, yTop) {
 function section(S, part, info, x0, yTop) {
   const p = part.profile, W = p.width, D = p.depth, n = CELL_SCALES.concat([30, 40, 50]).find((q) => Math.max(W, D) / q <= 24) || 100, s = 1 / n, V = nameOf('sect', part, info);
   const wall = p.kind === 'I' || p.kind === 'C' || p.kind === 'T' ? p.tf : p.t, CX = x0 + 8 + W / 2 * s, CY = yTop - 5 - D / 2 * s, web = part.holes.filter((h) => h.face === 'web');
-  S.toView(V);
+  S.toView(V, n);
   S.T(t('shopdwg.view.section', { scale: ratio(n) }), x0, yTop - 2.2, 2.2, { bold: true });
   for (const loop of p.loops) S.P(loop.map(([u, v]) => [CX + u * s, CY + v * s]), EDGE);
   if (slotsOf(part).length) for (const loop of slotsInSection(part)) S.P(loop.map(([u, v]) => [CX + u * s, CY + v * s]), { ...HIDDEN, closed: true });

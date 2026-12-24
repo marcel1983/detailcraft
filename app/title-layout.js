@@ -7,6 +7,6 @@
  *       withStrip: w, h, k, strip, key), whose room for the block is the built-in one's: 160 x 42 mm in the corner (180 x 54 on a part drawing), or the strip.
  *       fields: { title, sheet, number, rev, date, scale, model, ref, project, client, drawn, status, revisions: [issue] } and, of a part, { mark, assembly,
  *       profile, material, length, quantity, weight, weightTotal }, every one a text. A sheet's own values: ctx.recs.sheetOpts.get(sheet id).fields; the sheet: fields.id.
- *       It draws none yet.
+ *       It draws none yet: it only keeps in S.cad where the title block starts among the items and what it says, for a CAD file (cad-sheet.js).
  */
-export function drawTitle(S, paper, fields, ctx) { return false; }
+export function drawTitle(S, paper, fields, ctx) { if (S.cad) Object.assign(S.cad, { titleAt: S.items.length, fields }); return false; }

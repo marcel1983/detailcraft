@@ -94,10 +94,10 @@ export function shopDrawing(part, info = {}) {
 function finished({ title, heading = '', said = [], S, ...r }, ctx) {
   const { opts, ...sh } = finishSheet({ title: '', opts: {}, ...r, S }, ctx), log = sheetLog(ctx.info?.issues, r.id);
   // a part drawing's issues have prints only of its notes: one without any is an issue that had none
-  const base = S.regions.length ? cloudBase(log.map((x) => ({ parts: {}, ...x })), sh.hash) : null, clouds = base ? KIT.revisionClouds(S, S.prints, base) : [];
+  const base = S.regions.length ? cloudBase(log.map((x) => ({ parts: {}, ...x })), sh.hash) : null, clouds = base ? S.as('cloud', () => KIT.revisionClouds(S, S.prints, base)) : [];
   const own = title?.(ctx, r.id, sh.hash);
   delete sh.S; delete sh.title;
-  return { ...sh, ...(heading ? { title: heading } : {}), items: S.items, dims: S.dims, views: S.views, marks: S.marks, ...(S.prints.size ? { prints: Object.fromEntries(S.prints) } : {}), ...(clouds.length ? { clouds } : {}), ...(own?.tbHash ? { tbHash: own.tbHash } : {}),
+  return { ...sh, ...(heading ? { title: heading } : {}), items: S.items, dims: S.dims, views: S.views, marks: S.marks, cad: S.cad, ...(S.prints.size ? { prints: Object.fromEntries(S.prints) } : {}), ...(clouds.length ? { clouds } : {}), ...(own?.tbHash ? { tbHash: own.tbHash } : {}),
     ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(said.length ? { scaleNotes: said } : {}) };
 }
 /** The context of the hooks for a set of part drawings, or for one alone: the state's records, else the dimensions edited (info.edits). */
@@ -122,9 +122,9 @@ function drawPart(part0, info) {
   const { P, T, C: ring } = S, C = S.C = (c, r, o = {}) => ring(c, r, { ...o, fill: null });   // none of a part drawing's is filled
   /** A hole seen face on, at scale s about its middle (the length can have another scale than the depth); returns its half width and height. */
   const hole = (c, h, r, s, st = { w: 0.3 }) => {
-    if (!h.slot) { C(c, r, st); return [r, r]; }
+    if (!h.slot) { C(c, r, { ...st, hole: { d: h.d } }); return [r, r]; }
     const d = slotDir(h), half = h.slot.run / 2 * s;
-    P(slotRing(c, r, half, d), { ...st, closed: true });
+    P(slotRing(c, r, half, d), { ...st, closed: true, hole: { d: h.d, run: h.slot.run, e: d } });
     return [r + half * Math.abs(d[0]), r + half * Math.abs(d[1])];
   };
   const draw = (dir) => ({ P, T, dimId, rec: (value, extra) => dims.push({ dir, value, label: String(value), ...extra }), begin: (d, from, sig) => track.begin('part', d, from, sig), end: track.end });   // a row of dimrows.js
@@ -321,10 +321,10 @@ function drawPart(part0, info) {
   if (!isPlate) moreWelds = drawMemberWelds(S, part, { ex, ey, fy: flange, info });
 
   // section
-  S.toView('section');
   {
     const W = isPlate ? p.b : p.width, D = isPlate ? p.t : p.depth;
     const ns = sheetScale('sections', pickScale(Math.max(W, D), 55 * k)), ss = 1 / ns;
+    S.toView('section', ns);
     const CX = SHEET.w - 48 * Math.max(k, 1), CY = SHEET.h - 92 * k;
     T(t('shopdwg.view.section', { scale: ratio(ns) }), CX, CY + Math.max(D * ss, 20) / 2 + 12, 3, { bold: true, align: 'center' });
     if (isPlate) {
@@ -334,10 +334,10 @@ function drawPart(part0, info) {
       dimH(CX - W / 2 * ss, CX + W / 2 * ss, CY - D / 2 * ss - 8, CY - D / 2 * ss - 1, W);
       T('t = ' + fmtLen(D), CX + W / 2 * ss + 3, CY - 1, 2.2);
       if (part.bends) {   // the side of the bent plate, seen along its bend lines
-        S.toView('bent');
         const loop = sideLoop(part.bends, p.t, L), xs = loop.map((q) => q[0]), vs = loop.map((q) => q[1]);
         const x0 = Math.min(...xs), x1 = Math.max(...xs), v0 = Math.min(...vs), v1 = Math.max(...vs);
         const nb = pickScale(Math.max(x1 - x0, v1 - v0), 50 * k), sb = 1 / nb, BY = CY - 30 * k - (v1 - v0) * sb;
+        S.toView('bent', nb);
         T(t('shopdwg.view.bent', { scale: ratio(nb) }), CX, BY + (v1 - v0) * sb + 6, 3, { bold: true, align: 'center' });
         P(loop.map(([x, v]) => [CX + (x - (x0 + x1) / 2) * sb, BY + (v - v0) * sb]), { w: 0.5, closed: true });
         const L0 = CX - (x1 - x0) / 2 * sb, R0 = CX + (x1 - x0) / 2 * sb;   // its outside sizes, under and left of it
@@ -394,6 +394,7 @@ function drawPart(part0, info) {
     // side by side under the elevation, each as large as a standard scale lets it be
     const band = 68 * k, top = Y0 - 32 * k, hc = band - 21, W = (SHEET.w - 60) / sads.length - 12, C = Math.PI * p.depth;
     const n = Math.max(pickScale(C, W), pickScale(far, Math.max(6, hc))), sc = 1 / n, x0 = 30 + i * (W + 12), yb = top - 5 - hc, X = (a) => x0 + a * sc, Y = (b) => yb + b * sc;
+    S.toView('saddle:' + end, n);
     T(t('shopdwg.saddle.title', { end: t('shopdwg.end.' + end), scale: ratio(n) }) + (n === 1 ? ' ' + t('shopdwg.saddle.wrap') : ''), x0, top - 2.6, 2.6, { bold: true });
     if (flangeHoles.length) return;   // the flange's own view is there: the ordinates in the table say it all
     P([[X(0), yb], [X(C), yb]], { w: 0.35 });
@@ -611,8 +612,8 @@ function shapedDrawing(part, info, g) {
 
   // section (the thickness), holes, notes
   const CX = SHEET.w - 48 * Math.max(k, 1), CY = SHEET.h - 62;
-  S.toView('section');
   const ns = sheetScale('sections', pickScale(Math.max(w, tk), 40 * k)), ss = 1 / ns;
+  S.toView('section', ns);
   T(t('shopdwg.view.section', { scale: ratio(ns) }), CX, CY + Math.max(tk * ss, 8) / 2 + 8, 3, { bold: true, align: 'center' });
   P([[CX - w / 2 * ss, CY - tk / 2 * ss], [CX + w / 2 * ss, CY - tk / 2 * ss], [CX + w / 2 * ss, CY + tk / 2 * ss], [CX - w / 2 * ss, CY + tk / 2 * ss]], { w: 0.5, closed: true });
   dimH(CX - w / 2 * ss, CX + w / 2 * ss, CY - tk / 2 * ss - 8, CY - tk / 2 * ss - 1, w);
@@ -750,6 +751,7 @@ export function saddleSheets(part, info = {}) {
       }
       for (let d = 0; d <= 360; d += 15) { const a = C * d / 360; if (a < a0 - 1e-6 || a > a1 + 1e-6) continue; P([[X(a), yb - (d % 90 ? 2 : 4)], [X(a), yb + at(a)]], thin); if (X(a) > x0 + 3 && X(a) < x0 + W - 3) T(d + '°', X(a), yb - 7.5, d % 90 ? 2 : 2.6, { align: 'center', bold: d % 90 === 0 }); }
       T(t('shopdwg.saddle.end'), X(a0) + 2, yb + 1.2, 2); T(t('shopdwg.tpl.keep'), X(a0) + 2, yb + tall - 3.5, 2);
+      for (const it of items.slice(1)) it.vw = 'template';   // for a CAD file (cad-sheet.js)
       // what it is, and a line to check the print's size by
       const hy = SHEET.h - 37;   // under the part's own title, which the title block writes
       T(t('shopdwg.tpl.title', { mark: info.mark || '', end: t('shopdwg.end.' + end) }) + (pages > 1 ? '   ' + t('shopdwg.sheet-of', { n: k + 1, of: pages }) : ''), 30, hy, 4, { bold: true });
@@ -759,7 +761,7 @@ export function saddleSheets(part, info = {}) {
       T(t('shopdwg.tpl.check'), 30, 64, 2.3);
       const tb0 = items.length, name = (info.mark || '') + ' T' + (out.length + 1);
       titleBlock(part, { ...info, scale: ratio(1), mark: name, sheet: null }, { SHEET, P, T, thin, items });
-      out.push({ w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims: [], scale: { length: 1, depth: 1 }, tb0, hash: contentHash(items.slice(0, tb0)), template: { end, page: k + 1, pages, from: a0, to: a1 }, name });
+      out.push({ w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items, dims: [], scale: { length: 1, depth: 1 }, tb0, cad: { scales: { template: 1 }, titleAt: tb0 }, hash: contentHash(items.slice(0, tb0)), template: { end, page: k + 1, pages, from: a0, to: a1 }, name });
     }
   }
   return out;

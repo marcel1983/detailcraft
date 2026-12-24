@@ -161,19 +161,22 @@ export const weldId = (w) => [[...(w.between || [])].sort().join('+'), w.kind, w
  *     (look: o, R, U, space, face, ids, part, off: sheet-anchor.js), in S.views
  *   mark(kind, id, tip, fn) what fn draws is one label or weld symbol that points at `tip`: its items get `mk`, 'mark|<view>|<part id>' or
  *     'weld|<view>|<weldId>' ('level', 'hole', 'diag', 'joint' likewise), '#1' … after it for one that comes again. S.marks lists them: { key, kind, id, view, tip }
+ *   as(role, fn) what fn draws is a thing of its own in a CAD file: 'bubble' or 'cloud' (its items get `rl`, cad-kind.js); a hole's or rod's circle or slot has `hole`: { d, run?, e?, rod? },
+ *     its real size, as a small one is drawn larger. S.cad: { scales: { view: n }, titleAt, fields }: the views at 1:n that no view() registers (toView's and inView's last value), and, once the title block is reached, where it is (title-layout.js). No hash or kept copy has any of it
  *   prints, orphans: sheet-finish.js
  */
 export function sheetBuilder() {
   const items = [], dims = [], labels = [], regions = [], views = [], marked = [], times = new Map();
-  let vw = null, mk = null;
-  const tags = () => (mk ? { ...(vw ? { vw } : {}), mk } : vw ? { vw } : null);
+  let vw = null, mk = null, rl = null;
+  const tags = () => (mk || vw || rl ? { ...(vw ? { vw } : {}), ...(mk ? { mk } : {}), ...(rl ? { rl } : {}) } : null), holeOf = (o) => (o.hole ? { hole: o.hole } : null);
   let nDim = 0;   // the dimensions drawn: each one's pieces carry its name (o.dim), its line what it measures (o.dimRec), for dwgout.js
   const track = tracker(items, dims);   // which items make each dimension (dim-adjust.js): it can be moved or hidden
   const saying = [];
   const S = {
-    items, dims, labels, regions, track, views, marks: marked, prints: new Map(), orphans: [],
-    toView(id) { vw = id; },
-    inView(id, fn) { const was = vw; vw = id; try { return fn(); } finally { vw = was; } },
+    items, dims, labels, regions, track, views, marks: marked, prints: new Map(), orphans: [], cad: { scales: {} },
+    as(role, fn) { const was = rl; rl = role; try { return fn(); } finally { rl = was; } },
+    toView(id, n = 0) { vw = id; if (n) S.cad.scales[id] = n; },
+    inView(id, fn, n = 0) { if (n) S.cad.scales[id] = n; const was = vw; vw = id; try { return fn(); } finally { vw = was; } },
     view(id, X, Y, box, { ids = null, ...look }) { const { view, ...at } = frameAt(id, X, Y, box); views.push({ id: view, ...at, ...look, ids: ids && new Set(ids) }); },
     mark(kind, id, tip, fn) {
       const base = [kind, vw || '', id].join('|'), n = times.get(base) || 0, was = mk, w0 = S.welds.length;
@@ -190,10 +193,10 @@ export function sheetBuilder() {
     },
     /** What was drawn since item `from` says something that no part does (a list, the notes, a length): `said` is what, so that it has a cloud of its own when it changed. In one language and one kind of units. */
     says(name, said, from) { saying.push({ key: 'note:say.' + locale() + '.' + (dimStyle().units || 'mm') + '.' + name, print: crc32(new TextEncoder().encode(JSON.stringify(said))).toString(16).toUpperCase().padStart(8, '0'), items: items.slice(from) }); }, saying,
-    P(pts, o = {}) { if (pts.length >= 2) items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill, ...(o.dim ? { dim: o.dim } : {}), ...(o.dimRec ? { dimRec: o.dimRec } : {}), ...tags() }); },
+    P(pts, o = {}) { if (pts.length >= 2) items.push({ k: 'path', pts, w: o.w ?? 0.35, dash: o.dash || null, closed: !!o.closed, fill: !!o.fill, ...(o.dim ? { dim: o.dim } : {}), ...(o.dimRec ? { dimRec: o.dimRec } : {}), ...holeOf(o), ...tags() }); },
     T(s, x, y, h = 2.5, o = {}) { items.push({ k: 'text', s: unitText(String(s)), x, y, h, align: o.align || 'left', rot: o.rot || 0, bold: !!o.bold, ...(o.dim ? { dim: o.dim } : {}), ...tags() }); },
     dimId: () => 'd' + (++nDim),
-    C(c, r, o = {}) { items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: ringDash(o.dash, r), ...(o.fill === null ? {} : { fill: !!o.fill }), ...tags() }); },
+    C(c, r, o = {}) { items.push({ k: 'circle', c, r, w: o.w ?? 0.3, dash: ringDash(o.dash, r), ...(o.fill === null ? {} : { fill: !!o.fill }), ...holeOf(o), ...tags() }); },
     rect(x0, y0, x1, y1, o = {}) { S.P([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], { ...o, closed: true }); },
     /** Horizontal dimension from paper x1 to x2, dimension line at paper y, extension lines from `from`. */
     dimH(x1, x2, y, from, value, view, out = 0, avoid = null, label = lenText(value)) {
@@ -851,6 +854,7 @@ function drawPrims(S, prims, M, s) {
 }
 
 function gridBubble(S, c, label) {
+  if (S.as && !S.bubbling) { S.bubbling = true; try { S.as('bubble', () => gridBubble(S, c, label)); } finally { S.bubbling = false; } return; }   // one thing in a CAD file
   S.C(c, 4, { w: 0.3 });
   S.taken.push({ x0: c[0] - 4.4, x1: c[0] + 4.4, y0: c[1] - 4.4, y1: c[1] + 4.4 });
   const h = Math.min(3.2, 7.2 / textWidth(label, 1)); S.T(label, c[0], c[1] - 1.25 * h / 3.2, h, { align: 'center' });   // a long one is written smaller, inside its circle
@@ -2002,7 +2006,7 @@ export function stairSheet(state, built, marks, st, i) {
     S.toView('flight:' + b.key);
     S.view('flight:' + b.key, X, (d) => top - h / 2 + d / nx, [X(0), top - h, X(L), top], { o: toWorld(f, 0, 0, 0, part.voff), R: f.x, U: up, space: 'world', ids: [part.id] });
     S.P([[end('start', -sd / 2), top - h], [end('end', -sd / 2), top - h], [end('end', sd / 2), top], [end('start', sd / 2), top]], { ...STYLE.outline, closed: true });
-    for (const hole of part.holes) S.C([X(hole.x), top - h / 2 + (su || sv) * hole.y / nx], Math.max(0.5, hole.d / 2 / nx), { w: 0.25 });
+    for (const hole of part.holes) S.C([X(hole.x), top - h / 2 + (su || sv) * hole.y / nx], Math.max(0.5, hole.d / 2 / nx), { w: 0.25, hole: { d: hole.d } });
     S.dimH(28, X(L), top + 5, top, L, 'stringer');
     if (part.holes.length) S.dimH(28, X(part.holes[0].x), top - h - 4, top - h, part.holes[0].x, 'stringer');
     if (part.holes.length > 1) { const far = part.holes[Math.min(2, part.holes.length - 1)]; S.dimH(X(part.holes[0].x), X(far.x), top - h - 4, top - h, far.x - part.holes[0].x, 'stringer'); }
@@ -2011,9 +2015,9 @@ export function stairSheet(state, built, marks, st, i) {
     for (let r = 0; r * 14 < xs.length; r++) S.T((r === 0 ? t('sheet.stair.stations' + ftin) + ': ' : '    ') + xs.slice(r * 14, r * 14 + 14).join('  '), 28, top - h - 14 - r * 3.4, 2);
     y = top - h - 22 - Math.ceil(xs.length / 14) * 3.4;
   }
-  S.toView('tread');
   // tread detail, 1:ns: the section (side) and the end flange (the tread seen from the stringer)
-  const ns = sheetScale('details', pickScale(Math.max(td.depth, 60), 140)), ox = 40, oy = Math.max(70, y - 40 - td.fold / ns);
+  const ns = sheetScale('details', pickScale(Math.max(td.depth, 60), 140)); S.toView('tread', ns);
+  const ox = 40, oy = Math.max(70, y - 40 - td.fold / ns);
   const X = (v) => ox + v / ns, Y = (v) => oy + v / ns;   // section: x from the nosing, y up from the plate's underside
   const tt = td.bar ? td.bar.depth : td.t;
   S.T(t('sheet.stair.tread'), 28, Y(tt) + 14, 2.8, { bold: true });
@@ -2051,7 +2055,7 @@ function drawHoles(S, holes, i, j, k, Fi, Fj, r) {
     if (Math.abs(a[k]) > 0.99) {
       const rr = Math.max(0.5, h.d / 2 * r);
       const half = h.run ? h.run / 2 * r : 0, e = h.run ? [h.along[i], h.along[j]] : [0, 0], rx = rr + 1 + half * Math.abs(e[0]), ry = rr + 1 + half * Math.abs(e[1]);
-      if (h.run) S.P(slotRing(c, rr, half, e), { w: 0.3, closed: true }); else S.C(c, rr, { w: 0.3 });
+      const hole = { d: h.d, ...(h.run ? { run: h.run, e } : {}) }; if (h.run) S.P(slotRing(c, rr, half, e), { w: 0.3, closed: true, hole }); else S.C(c, rr, { w: 0.3, hole });
       S.P([[c[0] - rx, c[1]], [c[0] + rx, c[1]]], STYLE.center);
       S.P([[c[0], c[1] - ry], [c[0], c[1] + ry]], STYLE.center);
     } else if (Math.abs(a[k]) < 0.01) {
@@ -2411,8 +2415,8 @@ export function anchorSheet(state, built, marks, i) {
     const half = ext / 2 / n;
     S.P([[cx - half, cy], [cx + half, cy]], STYLE.center); S.P([[cx, cy - half], [cx, cy + half]], STYLE.center);
     const typed = g.more && g.all.rodPattern === 4, xs = uniq([...rods.map((r) => r[0]), ...(typed ? [cc[0]] : [])]), ys = uniq([...rods.map((r) => r[1]), ...(typed ? [cc[1]] : [])]);   // rods typed one by one: from the column's middle
-    for (const r of rods) { const q = D(r); S.C(q, Math.max(0.5, g.p.rodD / 2 / n), { w: 0.3 }); }
-    for (const h of g.c.extra?.holes || []) S.C(D(W(h.x, h.y)), Math.max(0.5, h.d / 2 / n), STYLE.thin);
+    for (const r of rods) { const q = D(r); S.C(q, Math.max(0.5, g.p.rodD / 2 / n), { w: 0.3, hole: { d: g.p.rodD, rod: true } }); }
+    for (const h of g.c.extra?.holes || []) S.C(D(W(h.x, h.y)), Math.max(0.5, h.d / 2 / n), { ...STYLE.thin, hole: { d: h.d } });
     if (g.more && g.lug.length) { const [w, th, turned] = g.lug, [a, b] = turned ? [th / 2, w / 2] : [w / 2, th / 2]; S.P([[a, b], [-a, b], [-a, -b], [a, -b]].map(([x, y]) => D(W(x, y))), { ...STYLE.hidden, closed: true }); }
     const ring = g.all.rodPattern === 3;
     if (ring) { const o = D(W(0, 0)), a = g.all.rodTurn * Math.PI / 180, far = g.all.rodCircle / 2; S.C(o, far / n, STYLE.center); S.P([o, D(W(Math.cos(a) * far, Math.sin(a) * far))], STYLE.thin); }   // to the first rod
@@ -2469,7 +2473,7 @@ export function anchorSheet(state, built, marks, i) {
     S.P(pl.map(M), { ...STYLE.outline, closed: true });
     S.region('part:' + g.plate.id, pl.map(M));
     for (const loop of g.col.profile.loops) S.P(loop.map(([u, v]) => { const w = toWorld(g.col.frame, 0, u, v, g.col.voff); return M([w[0], w[1]]); }), { ...STYLE.thin, closed: true });
-    for (const r of g.rods) S.C(M([r.head[0], r.head[1]]), Math.max(0.4, g.p.rodD / 2 / s), { w: 0.25 });
+    for (const r of g.rods) S.C(M([r.head[0], r.head[1]]), Math.max(0.4, g.p.rodD / 2 / s), { w: 0.25, hole: { d: g.p.rodD, rod: true } });
     const cx = g.rods.reduce((t, r) => t + r.head[0], 0) / g.rods.length, cy = g.rods.reduce((t, r) => t + r.head[1], 0) / g.rods.length;
     const off = Math.hypot(cx - g.col.start[0], cy - g.col.start[1]) > 0.5 ? ' ' + t('dwg.anchor.off', { x: lenText(cx - g.col.start[0]), y: lenText(cy - g.col.start[1]) }) : '';
     const q = pl.map(M), x1 = Math.max(...q.map((v) => v[0])), y1 = Math.max(...q.map((v) => v[1])), x0 = Math.min(...q.map((v) => v[0])), y0 = Math.min(...q.map((v) => v[1]));
@@ -2784,13 +2788,13 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
     const says = {};   // what it says in words, told apart from the parts' prints: a sheet issued before they were kept says nothing of them
     for (const q of S.saying) { const left = q.items.filter((it) => S.items.includes(it)), b = itemsBox(left.length ? left : q.items); says[q.key] = q.print; if (b) S.regions.push({ key: q.key, x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 }); }
     const base = cloudBase(log, hash);
-    const clouds = base ? revisionClouds(S, new Map([...allPrints, ...Object.entries(says)]), base, weldPrints, same) : [];
+    const clouds = base ? S.as('cloud', () => revisionClouds(S, new Map([...allPrints, ...Object.entries(says)]), base, weldPrints, same)) : [];
     const tb = { title: r.title, subtitle: r.subtitle ? r.subtitle : r.kind === 'assembly' ? t('sheet.sub.assembly') : r.kind === 'stair' ? t('sheet.sub.stair') : r.kind === 'approval' ? t('sheet.sub.approval') : t('sheet.sub.ga'), number: (rev || ptb?.revision) ? t('dwg.rev.number', { number, rev: rev || ptb.revision }) : number, project: ptb ? [ptb.project, ptb.client && `${ptb.labels?.client || ''}: ${ptb.client}`, ptb.drawnBy && `${ptb.labels?.drawn_by || ''}: ${ptb.drawnBy}`].filter(Boolean) : null, scale: r.scale, model: state.name, ref, date, plain: number, no: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }), sheet: t('sheet.tb.sheet-of', { n: k + 1, total: raw.length }) + '  ' + paperName(SHEET.key) };
     const fields = { id: r.id, title: r.title, sheet: tb.sheet, number, rev: rev || ptb?.revision || '', date, scale: r.scale, model: state.name, ref, project: ptb?.project || '', client: ptb?.client || '', drawn: ptb?.drawnBy || '', status: statusOf(log, hash), revisions: log };
     const tbOwn = drawTitle(S, SHEET, fields, ctx), tbHash = tbOwn?.tbHash || r.tbHash;   // the project's own
     if (!tbOwn) sheetTitle(S, tb, log, hash, ptb, blockK.get(SHEET.key));
     return { id: r.id, kind: r.kind, ...(r.drawnHash ? { drawnHash: r.drawnHash } : {}), number, title: r.title, scale: r.scale, w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, items: S.items, dims: S.dims, adjust: r.adjust, labels: S.labels, asm: r.asm, rods: r.rods, field: r.field, welds: S.welds, hash, rev, prints, ...(S.saying.length ? { says } : {}), clouds,
-      ...(r.own ? { own: r.own } : {}), ...(r.template ? { template: r.template } : {}), views: S.views, marks: S.marks, ...(r.covers ? { covers: r.covers } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
+      ...(r.own ? { own: r.own } : {}), ...(r.template ? { template: r.template } : {}), views: S.views, marks: S.marks, cad: S.cad, ...(r.covers ? { covers: r.covers } : {}), ...(tbHash ? { tbHash } : {}), ...(S.orphans.length ? { orphans: S.orphans } : {}), ...(r.opts.said?.length ? { scaleNotes: r.opts.said } : {}) };
   };
   const sheets = raw.map((r, k) => withSheet({ ...r.opts, scale: null }, () => finish(r, k)));
   // a view that its sheet has no room for has no mark on the sheet it was cut on either: known only now

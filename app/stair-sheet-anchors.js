@@ -30,7 +30,7 @@ function levelSheet(X, floor, rods, no) {
   S.inView('anchor', () => {
     seenView(X, S, 'anchor', groups.map((g) => g.p), { ...V, win: [x0 - 50, x1 + 50, y0 - 50, y1 + 50], step: k }, mx, my, { line: { w: 0.25 } });
     S.P(nose.map(([a, b]) => [mx(a), my(b)]), AXIS); S.labelFree(t('sheet.st.nosing'), [[mx(0) + 2, my(0), {}], [mx(0) + 2, my(0) + 6, {}], [mx(0) + 2, my(0) - 6, {}]], 2.1);
-    for (const g of groups) for (const b of g.on) { const [a, c] = at(b.head), r = Math.max(1.3, b.d / 2 / k + 0.9); S.C([mx(a), my(c)], Math.max(0.5, b.d / 2 / k), { w: 0.25 }); S.P([[mx(a) - r, my(c)], [mx(a) + r, my(c)]], THIN); S.P([[mx(a), my(c) - r], [mx(a), my(c) + r]], THIN); }
+    for (const g of groups) for (const b of g.on) { const [a, c] = at(b.head), r = Math.max(1.3, b.d / 2 / k + 0.9); S.C([mx(a), my(c)], Math.max(0.5, b.d / 2 / k), { w: 0.25, hole: { d: b.d, rod: true } }); S.P([[mx(a) - r, my(c)], [mx(a) + r, my(c)]], THIN); S.P([[mx(a), my(c) - r], [mx(a), my(c) + r]], THIN); }
     const xs = uniq([0, ...groups.flatMap((g) => g.on.map((b) => at(b.head)[0]))]), ys = uniq([0, ...groups.flatMap((g) => g.on.map((b) => at(b.head)[1]))]), across = Math.abs(u[0] * V.R[0] + u[1] * V.R[1]) > 0.5;
     if (across) { const q = nose.map((p) => p[1]).sort((a, b) => a - b); S.dimV(my(q[0]), my(q[1]), R + 14, R + 2, q[1] - q[0], 'anchor', 1); } else { const q = nose.map((p) => p[0]).sort((a, b) => a - b); S.dimH(mx(q[0]), mx(q[1]), T + 12, T + 2, q[1] - q[0], 'anchor', 1); }
     S.chainH(xs, mx, B - 14, B - 3, -7.5, 'anchor'); S.chainV(ys, my, L - 14, L - 3, -7.5, 'anchor');

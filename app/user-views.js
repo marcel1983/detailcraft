@@ -420,7 +420,7 @@ function drawView(S, v, n, at, id, ctx) {
       } else {
         const c = M(loc(h.p)), rad = h.h.d / 2 / n;
         if (!isIn(shape, c, rad)) continue;
-        if (h.run) S.P(slotRing(c, rad, h.h.slot.run / 2 / n, [dot(h.run, v.R), dot(h.run, v.U)]), { w: 0.3, closed: true }); else S.C(c, rad, { w: 0.3 });
+        const e = h.run && [dot(h.run, v.R), dot(h.run, v.U)], hole = { d: h.h.d, ...(e ? { run: h.h.slot.run, e } : {}) }; if (e) S.P(slotRing(c, rad, h.h.slot.run / 2 / n, e), { w: 0.3, closed: true, hole }); else S.C(c, rad, { w: 0.3, hole });
         if (rad > 0.6) { S.P([[c[0] - rad - 1, c[1]], [c[0] + rad + 1, c[1]]], STYLE.center); S.P([[c[0], c[1] - rad - 1], [c[0], c[1] + rad + 1]], STYLE.center); }
       }
       cuts(list);
