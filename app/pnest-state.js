@@ -64,5 +64,6 @@ export function cutSheet(tx, now, id, sheetId, { d = '', by = '', note = '' } = 
 }
 export function uncutSheet(tx, now, id, sheetId, more = {}) {
   const n = nestOf(tx, id), s = n.sheets.find((q) => q.id === sheetId); if (!s?.cut) throw new Error(t('pnest.err.gone')); const { cut, ...rest } = s, on = new Set(s.items.map((q) => q.id)); write(tx, { ...n, sheets: n.sheets.map((q) => (q === s ? rest : q)) });
-  const list = now.pieces.filter((p) => { const v = p.parts.some((q) => on.has(q)) && entryOf(now.prog, p.id).st.get('cut'); return v && v.d === (cut.d || '') && v.by === (cut.by || ''); });   // only what was said with this sheet return list.length ? takeBack(tx, now, list.map((p) => p.id), ['cut'], more) : 0;
+  // only what was said with this sheet
+  const list = now.pieces.filter((p) => { const v = p.parts.some((q) => on.has(q)) && entryOf(now.prog, p.id).st.get('cut'); return v && v.d === (cut.d || '') && v.by === (cut.by || ''); }); return list.length ? takeBack(tx, now, list.map((p) => p.id), ['cut'], more) : 0;
 }

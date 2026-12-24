@@ -41,7 +41,7 @@ export function checkSheet(sheet, items, { gap = 0, edge = 0 } = {}) {
     const a = P[i], b = P[j]; if (a.b.x0 > b.b.x1 + gap || b.b.x0 > a.b.x1 + gap || a.b.y0 > b.b.y1 + gap || b.b.y0 > a.b.y1 + gap) continue;
     let d = apart(a.o, b.o, gap + 1); const sit = (p, q) => { if (!inPolygon(p.in, q.o)) return null; const hole = q.i.find((l) => inPolygon(p.in, l)); if (!hole) return 0; return apart(p.o, hole, gap + 1); };   // one in an opening of the other
     if (d > 0) for (const s of [sit(a, b), sit(b, a)]) if (s !== null) d = Math.min(d, s);
-    const touch = d < gap - SLIP || d <= 0; if (touch) out.push({ k: d <= (gap > 0 ? 1e-6 : -1) || overlap(a, b, d) ? 'over' : 'near', i, j, d });
+    const over = (d <= 1e-6 && gap > 0) || overlap(a, b, d); if (over || d < gap - SLIP) out.push({ k: over ? 'over' : 'near', i, j, d });
   }
   return out;
 }
