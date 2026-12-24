@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 390c1528
+from: e8135d72
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y nada se guarda en un servidor.
@@ -69,6 +69,7 @@ Todas las exportaciones usan el nombre del modelo. Elíjalas en el grupo {{ui:Sa
 | {{ui:Escribir BCF…}} | `<name>.bcfzip`, `<name>.bcf` | Las incidencias de la pestaña {{ui:Coordinación}} con sus vistas, respuestas e imágenes. Consulte [Intercambiar incidencias con otras especialidades](topic:coordination-issues). |
 | {{ui:Materiales}} | `<name> BOM.csv` | Tres tablas en un solo archivo: piezas, ensamblajes, y pernos y varillas de anclaje. Vea [Marcas y lista de materiales](topic:marks-and-bom). |
 | {{ui:Todas las listas en un libro de Excel}} | `<name> listas.xlsx` | Cada lista en su hoja, con los números como números: piezas, ensambles, pernos, pesos por fase, soldaduras, lista de corte y placas. Vea [Marcas y lista de materiales](topic:marks-and-bom#download-it). |
+| {{ui:Reportes propios…}} | `<name> <formato>.pdf`, `.xlsx`, `.csv` | Una lista con sus propias columnas, filtros, grupos, totales y hoja. El formato mismo se da a otros como `<formato>.report.json`. Vea [Listas con su propio formato](topic:own-reports). |
 | {{ui:Doblado}} | `<name> bending schedule.csv` | Cada marca de varilla de las zapatas. Vea [Zapatas y varillas](topic:footings-and-rebar). |
 | {{ui:Plano de taller}} | `<name> <mark>.pdf` | `<name> Shop drawings.pdf` contiene una hoja por cada marca de pieza; {{ui:Descargar PDF}} descarga la hoja que se muestra (A3, salvo que elija otro tamaño). Vea [Hacer planos de taller](topic:shop-drawings). |
 | {{ui:Planos}} | `<name> drawings.pdf`, `<name> <sheet>.pdf`; `<name> <sheet>.dwg` o `.dxf`, varios en `<name> drawings DWG.zip` (o `DXF.zip`) | Las plantas, elevaciones y planos de ensamblaje en el tamaño de hoja que eligió; DWG y DXF a tamaño completo, 1 unidad = 1 mm en el papel. Vea [Planos de disposición general y de ensamblaje](topic:drawings). |

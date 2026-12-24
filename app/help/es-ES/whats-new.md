@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 193d91ec
+from: 0ddfe1a0
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Listas con su propio formato.** Elija qué lleva una lista, sus columnas, palabras, unidades, filtros, grupos, totales y hoja, con una columna calculada con fórmula, y véala con el modelo abierto. Catorce formatos listos para copiar; PDF, Excel con fórmulas y CSV; guardados en el navegador, en el modelo o en un archivo para otros. Vea [Listas con su propio formato](topic:own-reports).
 - **Escaleras con giros, descansillos y niveles.** Escaleras en L y en U de tantos niveles como necesite, descansillos sobre postes, tensores, ménsulas o el acero del edificio, peldaños de chapa, rejilla o bandeja con hormigón, vistas en planta y alzado antes de crearlas y que se abren de nuevo para cambiarlas. La altura libre y el hueco en el forjado se comprueban con el modelo; sus uniones se hacen con agujeros, tornillos y anclajes, y tiene sus propias hojas: planta, secciones, anclajes, uniones, montaje y lista de corte. Véase [Escaleras con giros, descansillos y niveles](topic:steel-stair).
 - **Barandillas como se hacen en el taller.** Barandillas y pasamanos en esas escaleras, o solas en el borde de una losa o sobre vigas: balaustres, tubos, paneles o cables, esquinas con poste, curva, inglete o codo, medidas con el conjunto de normas, con sus propios planos y las plantillas de las bocas de pescado. Véase [Barandillas](topic:railings).
 - **Resistencia de una escalera.** Dé las cargas y vea cada zanca, peldaño, descansillo, poste, unión y barandilla comprobados según AISC 360-22 con la Guía de Diseño 34 del AISC, con flecha y vibración, tamaños mayores para lo que no alcanza y un informe para el ingeniero. Lo que no se calcula dice sin comprobar. Véase [Comprobar la resistencia de una escalera](topic:stair-strength).

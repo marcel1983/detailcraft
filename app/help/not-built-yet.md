@@ -105,7 +105,7 @@ DetailCraft builds these connections:
 | Bolts, welds, copes, grids, loads and curved members read from SDNF and CIS/2; solids from STEP made into steel; a live connection to an issue (BCF) server | Members, plates and holes are read, the rest is counted ([Send steel to other programs, and read theirs](topic:exchange-steel)); issues go by file ([Exchange issues with other trades](topic:coordination-issues)) |
 | Machine code for cutting tables (G-code, ESSI), cutting speeds, cuts shared by two plates, bridges, beveled cutting; plates turned over on the sheet | {{ui:Plate nesting}} lays the plates on your sheets by their true shape and writes a DXF of each sheet for the program of your table ([Lay plates out on sheets for cutting](topic:plate-nesting)) |
 | Work hours, cost, buying, and stock beyond the plate stock of one computer; a live link to a production system; reading labels with the camera; bar codes; axle loads, lashing and road permits of a truck | {{ui:Production}} keeps the stages, lots and loads, reads the shop's table and prints labels with a QR code ([Follow production](topic:production), [Load trucks](topic:truck-loads)) |
-| Custom report layouts | The CSV files and one Excel workbook with every list ([Open, save and export files](topic:files#exports)) |
+| Pictures, bar codes and charts in a list of your own format; several lists in one report; a formula over words or with conditions; a report sent by mail by itself | One list for each format, with columns, filters, groups and numbers worked out ([Lists in your own format](topic:own-reports)); labels with a code in the {{ui:Production}} tab |
 
 ## Panels
 

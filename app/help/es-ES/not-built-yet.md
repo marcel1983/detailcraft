@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 9217b046
+from: f0c4f1b2
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -104,7 +104,7 @@ DetailCraft construye estas uniones:
 | Traer conexiones, cimentaciones, agujeros rectangulares, chapas plegadas y agujeros en una sola pared lateral de un tubo redondo desde un archivo IFC | {{ui:Importar IFC}} trae vigas, pilares, piezas, placas, rejillas, niveles, agujeros redondos y alargados, recortes, tornillos y barras de armadura, y su informe enumera lo que dejó fuera |
 | Pesos de tornillos métricos, barras de anclaje y calidades que no sean A325 y A490; tuercas y arandelas en tornillos colocados sueltos | La lista de tornillos los cuenta y dice cuántos no tienen peso ([Marcas y lista de materiales](topic:marks-and-bom)) |
 | Conectores de perno de un archivo IFC de otro programa como conectores de su viga | Entran como tornillos sueltos, cada uno en su sitio. Los de un archivo IFC escrito por DetailCraft vuelven a su viga |
-| Diseños de informe personalizados | Los archivos CSV y un libro de Excel con todas las listas, que se abren en cualquier hoja de cálculo ([Abrir, guardar y exportar archivos](topic:files#exports)) |
+| Imágenes, códigos de barras y gráficas en una lista con formato propio; varias listas en un solo informe; una fórmula con palabras o condiciones; un informe que se envíe solo por correo | Una lista por formato, con columnas, filtros, grupos y números calculados ([Listas con su propio formato](topic:own-reports)); etiquetas con código en la pestaña {{ui:Producción}} |
 
 ## Paneles
 
