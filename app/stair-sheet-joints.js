@@ -70,6 +70,6 @@ function notesOf(X, { j }, g) {
   for (const h of g.nuts) out.push(t('sheet.st.nut', { d: sizeText(h.d), l: lenText(h.thread) }));
   if (j.weld) out.push(t(j.kind === 'weld' ? 'sheet.st.weld.site' : 'sheet.st.weld', { size: sizeText(j.weld) }));
   if (j.slide && j.hole) out.push(t('sheet.st.holes', { d: sizeText(j.hole) }));
-  if (j.slide) out.push(t('sheet.st.slide', { v: lenText(j.slide) }));
+  if (j.slot) out.push(t('sheet.st.slot', { d: sizeText(j.d + 2), l: lenText(j.slot), v: lenText(j.slide) })); else if (j.slide) out.push(t('sheet.st.slide', { v: lenText(j.slide) }));
   return out;
 }

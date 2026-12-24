@@ -83,7 +83,7 @@ export function flightEnds(kit, X, G, J, Z, f, steel) {
     X.flat(key, ROLE.tab, P(a1 + s * (gap - L / 2), w, zc), ahead, n, L, H, t, { group: host.land ? host.land.group : 'floor', attachTo: host.main });
     X.weld([host.key, key], Math.max(filletOf({ t }, { t: Math.max(host.web, 6) }), Math.ceil(0.625 * t)), H, 'tab to beam', { both: true });   // i18n-ignore
     for (const z of rows) { const p = P(aBolt, C * face, z); X.drill(q.key, p, 'web', J.bolt + 2); X.drill(key, p, 'plate', J.bolt + 2, slide ? { run: slide, dir: ahead } : null); X.bolt(add(p, mul(n, -web)), n, web + t); }
-    X.put({ key, kind: 'tab', flight: f.id, side: q.side, stringer: q.key, to: host.key, parts: [key], p: P(a1, C * face, zc), face: n, dir: mul(ahead, s), bolts: rows.length, d: J.bolt, t, weld: Math.max(filletOf({ t }, { t: Math.max(host.web, 6) }), Math.ceil(0.625 * t)), L, H, eccentric: gap + es, ...(slide ? { slide } : {}) });
+    X.put({ key, kind: 'tab', flight: f.id, side: q.side, stringer: q.key, to: host.key, parts: [key], p: P(a1, C * face, zc), face: n, dir: mul(ahead, s), bolts: rows.length, d: J.bolt, t, weld: Math.max(filletOf({ t }, { t: Math.max(host.web, 6) }), Math.ceil(0.625 * t)), L, H, eccentric: gap + es, ...(slide ? { slide: J.drift, slot: J.bolt + 2 + slide } : {}) });
   }
   /** The plate on the stringer's end, bolted through the beam's web or anchored to concrete. */
   function plate(q, sg, s, host, key, a1, aB) {

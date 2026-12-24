@@ -14824,6 +14824,7 @@
   "stair.sc.weld.rod-to-top-plate": "tensor a placa superior",
   "stair.sc.weld.top-plate-to-beam": "placa superior a viga",
   "stair.sc.weld.bracket-to-wall-plate": "ménsula a placa de muro",
+  "sheet.st.slot": "Agujeros rasgados {d} x {l} en la placa, libre para deslizar {v} a cada lado: tuercas apretadas a mano y bloqueadas.",
   "sheet.st.nut": "1 × tuerca Ø{d} bajo la placa, varilla roscada {l}",
   "sheet.st.thread": "Rosque {l} del extremo inferior para una tuerca Ø{d}.",
   "fast.hang.nut": "Tuerca, para tirantes",

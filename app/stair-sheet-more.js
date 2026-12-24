@@ -8,10 +8,11 @@
  *   boxIn(parts, at), listOf(S, x, y, rows, { right, room, h }) → y below, wrapTo(text, mm, h) → lines, zText(z)
  */
 import { looseNuts } from './gen-shop.js';
+import { placeOf } from './site-places.js';
 import { t } from './i18n.js';
 import { add, sub, mul, dot, cross, norm } from './geom.js';
 import { worldCorners } from './plate.js';
-import { plateText, lenText, sizeText, weightText, weightUnit, headText } from './dim-style.js';
+import { dimStyle, plateText, lenText, sizeText, weightText, weightUnit, headText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { partSolid, viewOf } from './solidview.js';
 import { textWidth } from './pdf.js';
@@ -40,6 +41,13 @@ export function seenView(X, S, id, parts, V, mx, my, { line = { w: 0.25 }, tips 
   return tips ? r.tips.map((q) => ({ id: q.part.id ?? q.part, at: M(q.p) })) : r;
 }
 
+/** Where a view of w × h mm goes: { x0, x1, y0, y1 }, clear of the title block, over it or beside it, whichever lets it be larger. l, r, b, t: the room its dimensions take; side: a list at the right. */
+export function roomFor(kit, w, h, { l, r, b, t: top, side = 0 }) {
+  const A = kit.area(), tb = kit.titleRoom(), x0 = A.x0 + l, x1 = A.x1 - side - r, y1 = A.y1 - top, size = (q) => (q.x1 - q.x0 < 20 || q.y1 - q.y0 < 20 ? Infinity : Math.max(kit.pickScale(w, q.x1 - q.x0), kit.pickScale(h, q.y1 - q.y0)));
+  const over = { x0, x1, y0: A.y0 - 4 + b, y1 }, beside = { x0, x1: tb.w ? Math.min(x1, kit.SHEET.w - 14 - tb.w - r) : x1, y0: 14 + b, y1 }; return size(beside) < size(over) ? beside : over;
+}
+/** A point by the grids (site-places.js), its distances in the units of the sheet. */
+export const spotText = (state, p) => { const q = state.grids?.x?.length && state.grids?.y?.length ? placeOf(state, p, add(p, [0, 0, 1])) : p.slice(0, 2).map((v) => lenText(Math.round(v))).join(', '); return dimStyle().units === 'ftin' ? q.replace(/([+−])(\d+)(?=\/|$)/g, (_, w, v) => w + lenText(Number(v))) : q; };
 /** The pieces sent, in the order they go up. */
 export function orderOf(X) {
   const { ctx: { marks }, own, st, G } = X, main = own.filter((p) => marks.asmOf.get(p.id) === p.id).map((p) => ({ id: p.id, key: p.id.slice(st.id.length + 1) })), out = [], used = new Set(), take = (test) => { for (const q of main) if (!used.has(q.id) && test(q.key)) { used.add(q.id); out.push(q); } }, of = (id, k) => k.startsWith(id) && !/^\d/.test(k.slice(id.length));

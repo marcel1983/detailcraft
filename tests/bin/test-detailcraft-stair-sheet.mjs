@@ -22,7 +22,9 @@ const made = (n, at = { x: 1200, y: 900, z: 0 }) => { const m = new Md.Model(Md.
 const boxOf = (t) => { const w = textWidth(t.s, t.h, t.bold), x = t.align === 'center' ? -w / 2 : t.align === 'right' ? -w : 0, c = Math.cos(t.rot || 0), s = Math.sin(t.rot || 0); return [[x, 0], [x + w, 0], [x + w, t.h * 0.72], [x, t.h * 0.72]].map(([a, b]) => [t.x + a * c - b * s, t.y + a * s + b * c]); };
 /** How far two boxes are in each other (0 when they are apart): the least of their four directions. */
 const into = (p, q) => { let least = Infinity; for (const l of [p, q]) for (const i of [0, 1]) { const d = [l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]], n = Math.hypot(...d) || 1, f = (v) => (v[0] * d[0] + v[1] * d[1]) / n, a = p.map(f), b = q.map(f); least = Math.min(least, Math.min(Math.max(...a), Math.max(...b)) - Math.max(Math.min(...a), Math.min(...b))); } return Math.max(0, least); };
-const crowded = (s) => { const T = s.items.filter((i) => i.k === 'text' && String(i.s).trim()), B = T.map(boxOf), out = []; for (let i = 0; i < T.length; i++) { if (B[i].some(([x, y]) => x < 5 || y < 5 || x > s.w - 5 || y > s.h - 5)) out.push('off the paper: ' + T[i].s); for (let k = i + 1; k < T.length; k++) if (into(B[i], B[k]) > 0.35) out.push(T[i].s + ' over ' + T[k].s); } return out; };
+const crowded = (s) => { const T = s.items.filter((i) => i.k === 'text' && String(i.s).trim()), B = T.map(boxOf), out = []; for (let i = 0; i < T.length; i++) { if (B[i].some(([x, y]) => x < 5 || y < 5 || x > s.w - 5 || y > s.h - 5)) out.push('off the paper: ' + T[i].s); for (let k = i + 1; k < T.length; k++) if (into(B[i], B[k]) > 0.35) out.push(T[i].s + ' over ' + T[k].s); } 
+  const tb = [s.w - 169.5, 10.5, s.w - 10.5, 51.5], inBox = ([x, y]) => x > tb[0] && x < tb[2] && y > tb[1] && y < tb[3], own = s.items.findIndex((i) => i.k === 'path' && i.pts.some(([x, y]) => Math.abs(x - s.w + 170) < 0.01 && Math.abs(y - 10) < 0.01));   // from there on it is the title block itself
+  for (const i of s.items.slice(0, own)) { const P = i.k === 'path' ? i.pts : i.k === 'text' ? boxOf(i) : i.c ? [i.c] : []; if (P.some(inBox) || (i.k === 'path' && P.some((p, n) => n && [0.25, 0.5, 0.75].some((f) => inBox([P[n - 1][0] + (p[0] - P[n - 1][0]) * f, P[n - 1][1] + (p[1] - P[n - 1][1]) * f]))))) { out.push('in the title block: ' + (i.s || JSON.stringify(P.slice(0, 2)))); break; } } return out; };
 
 console.log('the sheets');
 const LANGS = ['en', 'es-MX', 'es-ES'], PAPERS = ['A3', 'A1'];
@@ -32,6 +34,9 @@ for (const n of Object.keys(CASES)) for (const [i, l] of LANGS.entries()) {
   const kinds = new Set(own.map((s) => s.id.split(':')[2]?.[0] || 'P')); for (const q of ['P', 'S', 'J', 'E', 'T', 'C']) ok(kinds.has(q), what + 'has the sheet ' + q); eq(new Set(own.map((s) => s.number)).size, own.length, what + 'every sheet its own number');
 }
 speak('en');
+for (const n of Object.keys(CASES)) for (const [paper, at] of [['A3', { x: 1200, y: 900, z: 0 }], ['A2', { x: 5000, y: -2000, z: 600, dir: 27 }]]) {
+  const { m, id, b, k } = made(n, at); for (const s of drawingSet(m.state, b, k, { paper, dims: { units: 'ftin' } }).sheets.filter((q) => q.id.startsWith('stair:' + id))) eq(crowded(s), [], `${n}, feet and inches, ${paper}: ${s.id} has no text over another or off the paper`);
+}
 
 console.log('what they say');
 {

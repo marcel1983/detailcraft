@@ -16,11 +16,10 @@ import { getProfile } from './profiles.js';
 import { lenText, sizeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { stairGeometry, steelOf } from './stair.js';
-import { placeOf } from './site-places.js';
 import { lane, spot } from './steelstair/stair-path.js';
 import { anchorSheets } from './stair-sheet-anchors.js';
 import { jointSheets } from './stair-sheet-joints.js';
-import { erectionSheets, treadSheets, cutSheets, seenView, boxIn, listOf, wrapTo, zText } from './stair-sheet-more.js';
+import { roomFor, spotText, erectionSheets, treadSheets, cutSheets, seenView, boxIn, listOf, wrapTo, zText } from './stair-sheet-more.js';
 
 const THIN = { w: 0.18 }, FINE = { w: 0.25 }, HEAVY = { w: 0.5 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] }, GRID = { w: 0.18, dash: [8, 1.5, 1, 1.5] }, Z = [0, 0, 1];
 export function sheetNoOf(id) { const [, st, more] = id.split(':'); return 'ST-' + st + '-' + (more || 'P1'); }
@@ -60,7 +59,7 @@ function planOf(X, i) {
   const near = (axis, v, size) => { if (!square) return null; const list = state.grids?.[axis] || []; let g = null; for (const l of list) if (!g || Math.abs(l.at - v) < Math.abs(g.at - v)) g = l; return g && Math.abs(g.at - v) < 0.6 * size + 1500 ? { label: g.label, v: g.at - (axis === 'x' ? st.x : st.y) } : null; };
   const foot = W(f0.foot, 0), size = Math.max(box.x1 - box.x0, box.y1 - box.y0), gx = near('x', foot[0], size), gy = near('y', foot[1], size);
   const win = { x0: Math.min(box.x0, gx ? gx.v : Infinity), x1: Math.max(box.x1, gx ? gx.v : -Infinity), y0: Math.min(box.y0, gy ? gy.v : Infinity), y1: Math.max(box.y1, gy ? gy.v : -Infinity) };
-  const side = Math.min(118, (AREA.x1 - AREA.x0) * 0.3), room = { x0: AREA.x0 + 34, x1: AREA.x1 - side - 34, y0: AREA.y0 - 18, y1: AREA.y1 - 32 }, w = win.x1 - win.x0, h = win.y1 - win.y0, k = sheetScale('views', Math.max(kit.pickScale(w, room.x1 - room.x0), kit.pickScale(h, room.y1 - room.y0)));
+  const side = Math.min(118, (AREA.x1 - AREA.x0) * 0.3), w = win.x1 - win.x0, h = win.y1 - win.y0, room = roomFor(kit, w, h, { l: 34, r: 22, b: 36, t: 32, side }), k = sheetScale('views', Math.max(kit.pickScale(w, room.x1 - room.x0), kit.pickScale(h, room.y1 - room.y0)));
   const X0 = (room.x0 + room.x1) / 2, Y0 = (room.y0 + room.y1) / 2, mx = (v) => X0 + (v - (win.x0 + win.x1) / 2) / k, my = (v) => Y0 + (v - (win.y0 + win.y1) / 2) / k, M = (p) => [mx(p[0]), my(p[1])];
   S.inView('plan', () => {
     seenView(X, S, 'plan', mine, { ...V, win: [box.x0 - 20, box.x1 + 20, box.y0 - 20, box.y1 + 20], step: k }, mx, my, { line: FINE });
@@ -96,7 +95,7 @@ function planOf(X, i) {
     const pts = [...flights.flatMap((f) => [[f, 1, 'L'], [f, -1, 'R']].map(([x, sg, e]) => ({ p: W(lane(x, 0, sg * st.width / 2), x.z0 + x.riser), what: t('sheet.st.pt.flight.' + e, { n: x.n }) }))), ...lands.flatMap((l) => [[l.v1, 'L'], [l.v0, 'R']].map(([v, e]) => ({ p: W(spot(l, l.D, v), l.z), what: t('sheet.st.pt.land.' + e, { n: l.n }) })))];
     pts.forEach((z, j) => { const m = M(at(z.p)); S.P([[m[0] - 1.1, m[1] - 1.1], [m[0] + 1.1, m[1] + 1.1]], FINE); S.P([[m[0] - 1.1, m[1] + 1.1], [m[0] + 1.1, m[1] - 1.1]], FINE); const to = [m[0] < X0 ? -1 : 1, m[1] < Y0 ? -1 : 1]; const q0 = [m[0] + 3.8 * to[0], m[1] + 3.2 * to[1]]; clearOf(S, { x0: q0[0] - 1.7, x1: q0[0] + 1.7, y0: q0[1] - 1.7, y1: q0[1] + 1.7 }); S.C([m[0] + 3.8 * to[0], m[1] + 3.2 * to[1]], 1.7, { ...THIN, fill: null }); S.T(String(j + 1), m[0] + 3.8 * to[0], m[1] + 3.2 * to[1] - 0.8, 2, { align: 'center' }); });
     const x = AREA.x1 - side, y1 = kit.SHEET.h - 34, from = S.items.length; S.T(t('sheet.st.pts'), x, y1, 2.8, { bold: true });
-    const rows = pts.map((z, j) => [String(j + 1), z.what, state.grids?.x?.length && state.grids?.y?.length ? placeOf(state, z.p, add(z.p, [0, 0, 1])) : Math.round(z.p[0]) + ', ' + Math.round(z.p[1]), zText(z.p[2])]);
+    const rows = pts.map((z, j) => [String(j + 1), z.what, spotText(state, z.p), zText(z.p[2])]);
     let y = listOf(S, x, y1 - 5, [['', t('sheet.st.pts.what'), t('sheet.places.place'), t('sheet.st.level')], ...rows], { right: [3], room: side }) - 5; S.says('points', rows, from);
     const more = [t('sheet.st.note.points'), t('sheet.st.note.finish'), ...(square ? [] : [t('sheet.st.note.askew', { a: String(Math.round(d * 100) / 100) })]), ...(st.fin && (st.fin.tread || st.fin.landing || st.fin.floor) ? [t('sheet.st.note.fin', { a: sizeText(st.fin.floor), b: sizeText(st.fin.tread), c: sizeText(st.fin.landing) })] : []), t('sheet.st.note.check')];
     for (const s0 of more) for (const l of wrapTo(s0, side, 2.1)) { S.T(l, x, y, 2.1); y -= 3.5; }
@@ -148,7 +147,7 @@ function sectionsOf(X) {
       let row = 0; const seenRows = new Set(); for (const f of G.flights) if (f.q % 2 === v.f.q % 2 && f.storey === v.f.storey) { const xs = new Set(), said = []; const run = (f.risers - 1) * G.going, [a, b] = [0, run].map((u) => v.at(W(lane(f, u, 0)))[0]).sort((p, q) => p - q); xs.add(a); xs.add(b); said.push({ a, b, text: stepsText(f.risers - 1, G.going, run) }); for (const l of G.landings) if ((l.id === f.above || l.id === f.below) && l.storey === f.storey) for (const e of l.q % 2 === f.q % 2 ? [[0, 0], [l.D, 0]] : [[0, l.v0], [0, l.v1]]) xs.add(v.at(W(spot(l, ...e)))[0]); const k0 = uniq(xs).map(Math.round).join(); if (seenRows.has(k0)) continue; seenRows.add(k0); chain(S, 'h', uniq(xs), mx, my(z0) - 11 - 7.5 * row++, my(z0) - 3, id, said); }
       // slope, stringer, headroom
       const seen = G.flights.filter((f) => f.q % 2 === v.f.q % 2 && f.storey === v.f.storey);
-      seen.forEach((f, i) => { const run = (f.risers - 1) * G.going, u = run * (i ? 0.62 : 0.4), m = v.at(W(lane(f, u, 0), f.z0 + f.riser + u * f.k + 25)), p = [mx(m[0]), my(m[1])], s = X.part(f.main), mark = marks.asmMark.get(marks.asmOf.get(st.id + '.' + f.main)) || ''; if (!s) return;
+      seen.forEach((f, i) => { const run = (f.risers - 1) * G.going, u = run * (i ? 0.62 : 0.4), s = X.part(f.main), m = v.at(st.sides === 1 && s ? add(s.start, mul(sub(s.end, s.start), i ? 0.62 : 0.4)) : W(lane(f, u, 0), f.z0 + f.riser + u * f.k + 25)), p = [mx(m[0]), my(m[1])], mark = marks.asmMark.get(marks.asmOf.get(st.id + '.' + f.main)) || ''; if (!s) return;
         S.mark('mark', s.id, p, () => S.labelFree(`${mark}  ${s.profileName}  ${Math.round(f.angle * 10) / 10}°`, [[p[0], p[1] - 0.8, { align: 'center' }]], 2.4, [p])); });
       const head = built.stairRooms?.get(st.id)?.head;
       if (head && !j) S.T(t(head.tread ? 'sheet.st.head' : 'sheet.st.head.land', { v: lenText(Math.round(head.v)), n: head.at, tread: head.tread, need: head.need ? lenText(Math.round(head.need)) : '—' }), AREA.x0 + 7, AREA.y0 - 12, 2.2);
