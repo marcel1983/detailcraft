@@ -6,7 +6,7 @@
  */
 import { t } from './i18n.js';
 import { add, sub, mul, dot, cross, norm } from './geom.js';
-import { worldCorners } from './plate.js';
+import { cornersOf } from './stair-sheet-more.js';
 import { plateText, lenText, sizeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { boltSolids, partSolid } from './solidview.js';
@@ -30,12 +30,12 @@ export function jointKinds(X) {
 function detailOf(X, j) {
   const { ctx: { built }, st, own } = X, find = (key) => built.byId.get(idOf(X, key)), plates = j.parts.map(find).filter(Boolean), mains = [...new Set([j.stringer || j.on, j.to, j.brace].map(find).filter(Boolean))].filter((p) => !plates.includes(p)), all = [...own, ...mains.filter((p) => p.stair !== st.id)];
   let lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; const take = (p) => { lo = lo.map((v, i) => Math.min(v, p[i])); hi = hi.map((v, i) => Math.max(v, p[i])); };
-  const some = j.kind === 'gusset' ? plates.filter((p) => Math.hypot(...sub(mul(add(p.start, p.end), 0.5), j.p)) < 250) : plates; for (const p of some) worldCorners(p).forEach(take); if (!some.length) { take(add(j.p, [-60, -60, -j.H / 2 || -60])); take(add(j.p, [60, 60, j.H / 2 || 60])); }
+  const some = j.kind === 'gusset' ? plates.filter((p) => Math.hypot(...sub(mul(add(p.start, p.end), 0.5), j.p)) < 250) : plates; for (const p of some) cornersOf(p).forEach(take); if (!some.length) { take(add(j.p, [-60, -60, -j.H / 2 || -60])); take(add(j.p, [60, 60, j.H / 2 || 60])); }
   const inBox = (p, m) => p.every((v, i) => v > lo[i] - m && v < hi[i] + m), bolts = built.bolts.filter((b) => b.stair === st.id && inBox(add(b.head, mul(b.axis, (b.kind === 'ANCHORBOLT' ? b.proj : 0) + (b.grip || 0) / 2)), 12)), o = mul(add(lo, hi), 0.5);
   const face = norm([j.face[0], j.face[1], 0]), N1 = Math.hypot(...face) > 0.5 ? face : norm([j.dir[0], j.dir[1], 0]), R1 = cross(Z, N1), top = TOP[j.kind], N2 = top ? [0, 0, top] : j.kind === 'edge' || j.kind === 'plate' ? norm(cross(Z, N1)) : mul(norm([j.dir[0], j.dir[1], 0]), j.kind === 'gusset' && mains[0] && dot(sub(j.p, mains[0].start), j.dir) > 0 ? 1 : -1), R2 = top ? mul(R1, 1) : cross(Z, N2), U2 = top ? cross(N2, R2) : Z;
-  const solids = all.map(partSolid), heads = bolts.flatMap((b) => (b.kind === 'ANCHORBOLT' ? anchorSolids(b) : boltSolids(b))), pts = some.flatMap(worldCorners), M = j.kind === 'base' || j.kind === 'cap' ? 60 : 75;
+  const solids = all.map(partSolid), heads = bolts.flatMap((b) => (b.kind === 'ANCHORBOLT' ? anchorSolids(b) : boltSolids(b))), pts = some.flatMap(cornersOf), M = j.kind === 'base' || j.kind === 'cap' ? 60 : 75;
   const view = (R, U, N, near) => { const at = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; }, c = (pts.length ? pts : [lo, hi]).map(at), e = bolts.flatMap((b) => [b.head, add(b.head, mul(b.axis, b.kind === 'ANCHORBOLT' ? b.proj + b.grip + 20 : b.length))]).map(at), l = [...c, ...e], w = [0, 1].flatMap((i) => [Math.min(...l.map((p) => p[i])) - M, Math.max(...l.map((p) => p[i])) + M]); return { R, U, N, win: w, near: near(c, e), far: Math.min(...l.map((p) => p[2])) - 400, solids: [...solids, ...heads] }; };
-  const front = (c, e) => Math.max(...c.map((p) => p[2]), ...e.map((p) => p[2])) + 14, thick = (key, N) => { const p = find(key); return p ? Math.max(...worldCorners(p).filter((q) => inBox(q, 5000)).map((q) => dot(sub(q, o), N))) + 1 : -Infinity; };
+  const front = (c, e) => Math.max(...c.map((p) => p[2]), ...e.map((p) => p[2])) + 14, thick = (key, N) => { const p = find(key); return p ? Math.max(...cornersOf(p).filter((q) => inBox(q, 5000)).map((q) => dot(sub(q, o), N))) + 1 : -Infinity; };
   const s = j.stringer || j.on, through = ['tab', 'foot-angle', 'foot-plate', 'splice', 'weld'].includes(j.kind);
   const v1 = view(R1, Z, N1, (c, e) => (through ? Math.max(front(c, e), thick(s, N1)) : ['base', 'cap', 'hanger', 'hanger-top'].includes(j.kind) ? thick(s, N1) : front(c, e))), v2 = view(R2, U2, N2, (c, e) => (top ? Math.max(...c.map((p) => p[2])) + 22 : front(c, e)));
   return { g: { o, parts: mains, plates: some, bolts, as: 'stair', conn: {}, fieldWelds: [], shopWelds: [], solids }, v1, v2 };
@@ -67,6 +67,7 @@ function notesOf(X, { j }, g) {
   for (const [s, n] of by) out.push(s.includes('#') ? s.replace('#', n) : n + ' × ' + s);
   for (const p of g.plates) { const s = marks.partMark.get(p.id) + '  ' + plateText(p.profileName) + ' x ' + lenText(p.length) + '  ' + p.material; pl.set(s, (pl.get(s) || 0) + 1); } for (const [s, n] of pl) out.push(n + ' × ' + s);
   if (j.weld) out.push(t(j.kind === 'weld' ? 'sheet.st.weld.site' : 'sheet.st.weld', { size: sizeText(j.weld) }));
+  if (j.slide && j.hole) out.push(t('sheet.st.holes', { d: sizeText(j.hole) }));
   if (j.slide) out.push(t('sheet.st.slide', { v: lenText(j.slide) }));
   return out;
 }

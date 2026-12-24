@@ -122,11 +122,11 @@ export function flightEnds(kit, X, G, J, Z, f, steel) {
   function onPlate(q, sg, z0) {
     const T = J.footT, slide = J.free === 'foot', d = J.anchor, hole = slide ? Math.ceil(d + 2 + 2 * J.drift) : d + 2, sq = slide ? ceil5(hole + 2 * J.drift + 10) : 0, tw = slide ? 8 : 0, e = ceil5(1.5 * d);
     X.recut(q.key, 'start', T / q.dz); q.a0 += T * q.da / q.dz; q.z0 += T; q.from = q.a0;
-    const ln = line(q), k = q.dz / q.da, at = (z) => q.a0 + (z - q.z0) / k, a0 = Math.floor(at(z0 + T - ln.h) - 10), a1 = Math.ceil(at(z0 + T + ln.h) + 10), L = a1 - a0, off = Math.max(ceil5(1.1 * d + 6), slide ? sq / 2 + 3 : 0), wb = (Z.two ? half : Z.sw / 2) + off, w1 = wb + Math.max(e, hole / 2 + 20), up1 = Z.two && Z.inner ? kit.part(f.id + 'riser1') : null, w0 = Z.two ? (Z.inner && !up1 ? W2 + Z.inner : W2) : -w1, key = q.key + 'foot', main = kit.part(q.key).attachTo || q.key, C = Z.two ? sg : 1;
+    const ln = line(q), k = q.dz / q.da, at = (z) => q.a0 + (z - q.z0) / k, a0 = Math.floor(at(z0 + T - ln.h) - 10), L = Math.ceil((at(z0 + T + ln.h) + 10 - a0) / 10) * 10, a1 = a0 + L, off = Math.max(ceil5(1.1 * d + 6), slide ? sq / 2 + 3 : 0), wb = (Z.two ? half : Z.sw / 2) + off, w1 = wb + Math.max(e, hole / 2 + 20), up1 = Z.two && Z.inner ? kit.part(f.id + 'riser1') : null, w0 = Z.two ? (Z.inner && !up1 ? W2 + Z.inner : W2) : -w1, key = q.key + 'foot', main = kit.part(q.key).attachTo || q.key, C = Z.two ? sg : 1;
     if (up1 && up1.start[2] < rec.z + z0 + T) X.recut(up1.key, 'start', rec.z + z0 + T - up1.start[2]);   // the first riser stands on the plates
     X.flat(key, ROLE.base, P((a0 + a1) / 2, C * (w0 + w1) / 2, z0 + T / 2), ahead, UP, L, Math.round(w1 - w0), T, { group: f.group, attachTo: main });
     X.weld([q.key, key], filletOf(Z.p, { t: T }), 2 * (L - 20), 'foot plate to stringer', { allRound: true });   // i18n-ignore
-    let i = 0; const dx = Math.max(sq / 2 + 5, L / 4);
+    let i = 0; const dx = Math.max(sq / 2 + 5, ceil5(L / 4));
     for (const c of Z.two ? [C * wb] : [wb, -wb]) for (const a of [(a0 + a1) / 2 - dx, (a0 + a1) / 2 + dx]) {
       X.drill(key, P(a, c, z0 + T), 'plate', hole); if (slide) { const wk = q.key + 'washer' + (++i); X.flat(wk, ROLE.washer, P(a, c, z0 + T + tw / 2), ahead, UP, sq, sq, tw, { group: f.group, attachTo: null }); X.drill(wk, P(a, c, z0 + T + tw), 'plate', d + 2); }
       X.anchor(P(a, c, z0 + T), [0, 0, -1], T, tw);

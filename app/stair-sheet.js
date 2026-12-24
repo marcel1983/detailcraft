@@ -4,7 +4,7 @@
  * The joints are in stair-sheet-joints.js; the order of erection, the treads, the cut list and what the sheets share in stair-sheet-more.js.
  *
  *   stairSheets(kit, ctx, st) → [sheet]       kit = drawings.js KIT; ctx { state, built, marks }; st = a record of state.stairs with gen: 2
- *     ids: 'stair:<id>' (the plan of the first storey), 'stair:<id>:P2' … (the next ones), ':S' (sections), ':J1' … (joints), ':E1' … (erection), ':T1' … (treads), ':C1' … (cut list)
+ *     ids: 'stair:<id>' (the plan of the first storey), 'stair:<id>:P2' … (the next ones), ':S' (sections), ':A1' (anchors), ':J1' … (joints), ':E1' … (erection), ':T1' … (treads), ':C1' … (cut list)
  *   sheetNoOf(id) → its number on the title block: 'ST-<id>-P1', 'ST-<id>-S' …
  *
  * A plan is drawn the way the building's is, x to the right; a stair askew is turned by the smallest angle that sets it square to the sheet, and then has no dimensions to the grids: the table of
@@ -18,6 +18,7 @@ import { sheetScale } from './sheet-context.js';
 import { stairGeometry, steelOf } from './stair.js';
 import { placeOf } from './site-places.js';
 import { lane, spot } from './steelstair/stair-path.js';
+import { anchorSheets } from './stair-sheet-anchors.js';
 import { jointSheets } from './stair-sheet-joints.js';
 import { erectionSheets, treadSheets, cutSheets, seenView, boxIn, listOf, wrapTo, zText } from './stair-sheet-more.js';
 
@@ -30,7 +31,7 @@ export function stairSheets(kit, ctx, st) {
   const own = built.parts.filter((p) => p.stair === st.id), X = { kit, ctx, st, geo, G, own, part: (key) => built.byId.get(st.id + '.' + key), name: st.name || st.id, W: worldOf(st) };
   X.title = (what, more = {}) => t('sheet.st.' + what, { id: X.name, ...more });
   X.sheet = (more, title, S, scale) => ({ id: 'stair:' + st.id + (more ? ':' + more : ''), kind: 'stair', title, subtitle: t('sheet.st.sub'), number: sheetNoOf('stair:' + st.id + (more ? ':' + more : '')), scale, S, sortKey: 0 });
-  return [...G.storeys.map((_, i) => planOf(X, i)), sectionsOf(X), ...jointSheets(X), ...erectionSheets(X), ...treadSheets(X), ...cutSheets(X)].filter(Boolean);
+  return [...G.storeys.map((_, i) => planOf(X, i)), sectionsOf(X), ...anchorSheets(X), ...jointSheets(X), ...erectionSheets(X), ...treadSheets(X), ...cutSheets(X)].filter(Boolean);
 }
 const worldOf = (st) => { const c = Math.cos(st.dir * Math.PI / 180), s = Math.sin(st.dir * Math.PI / 180); return ([a, b], z = 0) => [st.x + c * a - s * b, st.y + s * a + c * b, st.z + z]; };
 const uniq = (list, tol = 1) => [...list].sort((a, b) => a - b).filter((v, i, l) => !i || v - l[i - 1] > tol);
@@ -93,7 +94,7 @@ function planOf(X, i) {
       S.P([at0, to], HEAVY); S.P([to, [to[0] + 3.4 * v[0], to[1] + 3.4 * v[1]]], FINE); S.P([[to[0] + 5.4 * v[0], to[1] + 5.4 * v[1]], [to[0] + 3.4 * v[0] - v[1], to[1] + 3.4 * v[1] - v[0]], [to[0] + 3.4 * v[0] + v[1], to[1] + 3.4 * v[1] + v[0]]], { ...FINE, closed: true, fill: true }); S.T('ABCD'[j], at0[0] + 2 * u[0] - (v[0] > 0 ? 2.4 : v[0] ? -1.2 : 1), at0[1] + 2 * u[1] + (v[1] > 0 ? -3.6 : v[1] ? 1.2 : -1), 3, { bold: true }); } }
     // the points the stair is set out from
     const pts = [...flights.flatMap((f) => [[f, 1, 'L'], [f, -1, 'R']].map(([x, sg, e]) => ({ p: W(lane(x, 0, sg * st.width / 2), x.z0 + x.riser), what: t('sheet.st.pt.flight.' + e, { n: x.n }) }))), ...lands.flatMap((l) => [[l.v1, 'L'], [l.v0, 'R']].map(([v, e]) => ({ p: W(spot(l, l.D, v), l.z), what: t('sheet.st.pt.land.' + e, { n: l.n }) })))];
-    pts.forEach((z, j) => { const m = M(at(z.p)); S.P([[m[0] - 1.1, m[1] - 1.1], [m[0] + 1.1, m[1] + 1.1]], FINE); S.P([[m[0] - 1.1, m[1] + 1.1], [m[0] + 1.1, m[1] - 1.1]], FINE); const to = [m[0] < X0 ? -1 : 1, m[1] < Y0 ? -1 : 1]; S.C([m[0] + 3.8 * to[0], m[1] + 3.2 * to[1]], 1.7, { ...THIN, fill: null }); S.T(String(j + 1), m[0] + 3.8 * to[0], m[1] + 3.2 * to[1] - 0.8, 2, { align: 'center' }); });
+    pts.forEach((z, j) => { const m = M(at(z.p)); S.P([[m[0] - 1.1, m[1] - 1.1], [m[0] + 1.1, m[1] + 1.1]], FINE); S.P([[m[0] - 1.1, m[1] + 1.1], [m[0] + 1.1, m[1] - 1.1]], FINE); const to = [m[0] < X0 ? -1 : 1, m[1] < Y0 ? -1 : 1]; const q0 = [m[0] + 3.8 * to[0], m[1] + 3.2 * to[1]]; clearOf(S, { x0: q0[0] - 1.7, x1: q0[0] + 1.7, y0: q0[1] - 1.7, y1: q0[1] + 1.7 }); S.C([m[0] + 3.8 * to[0], m[1] + 3.2 * to[1]], 1.7, { ...THIN, fill: null }); S.T(String(j + 1), m[0] + 3.8 * to[0], m[1] + 3.2 * to[1] - 0.8, 2, { align: 'center' }); });
     const x = AREA.x1 - side, y1 = kit.SHEET.h - 34, from = S.items.length; S.T(t('sheet.st.pts'), x, y1, 2.8, { bold: true });
     const rows = pts.map((z, j) => [String(j + 1), z.what, state.grids?.x?.length && state.grids?.y?.length ? placeOf(state, z.p, add(z.p, [0, 0, 1])) : Math.round(z.p[0]) + ', ' + Math.round(z.p[1]), zText(z.p[2])]);
     let y = listOf(S, x, y1 - 5, [['', t('sheet.st.pts.what'), t('sheet.places.place'), t('sheet.st.level')], ...rows], { right: [3], room: side }) - 5; S.says('points', rows, from);
@@ -144,7 +145,7 @@ function sectionsOf(X) {
       }
       if (j === views.length - 1) for (const z of uniq(G.flights.flatMap((f) => [f.z0, f.z1]))) { const y = my(z), a = right + 8; S.P([[right + 2, y], [a + 20, y]], THIN); S.P([[a, y], [a - 1.6, y + 2.4], [a + 1.6, y + 2.4]], { ...THIN, closed: true }); S.T(zText(st.z + z), a + 3, y + 0.8, 2.4); }
       // lengths, under the first storey
-      let row = 0; const seenRows = new Set(); for (const f of G.flights) if (f.q % 2 === v.f.q % 2 && f.storey === v.f.storey) { const xs = new Set(), said = []; const run = (f.risers - 1) * G.going, [a, b] = [0, run].map((u) => v.at(W(lane(f, u, 0)))[0]).sort((p, q) => p - q); xs.add(a); xs.add(b); said.push({ a, b, text: stepsText(f.risers - 1, G.going, run) }); for (const l of G.landings) if ((l.id === f.above || l.id === f.below) && l.storey === f.storey && l.q % 2 === f.q % 2) xs.add(v.at(W(spot(l, l.D, 0)))[0]); const k0 = uniq(xs).map(Math.round).join(); if (seenRows.has(k0)) continue; seenRows.add(k0); chain(S, 'h', uniq(xs), mx, my(z0) - 11 - 7.5 * row++, my(z0) - 3, id, said); }
+      let row = 0; const seenRows = new Set(); for (const f of G.flights) if (f.q % 2 === v.f.q % 2 && f.storey === v.f.storey) { const xs = new Set(), said = []; const run = (f.risers - 1) * G.going, [a, b] = [0, run].map((u) => v.at(W(lane(f, u, 0)))[0]).sort((p, q) => p - q); xs.add(a); xs.add(b); said.push({ a, b, text: stepsText(f.risers - 1, G.going, run) }); for (const l of G.landings) if ((l.id === f.above || l.id === f.below) && l.storey === f.storey) for (const e of l.q % 2 === f.q % 2 ? [[0, 0], [l.D, 0]] : [[0, l.v0], [0, l.v1]]) xs.add(v.at(W(spot(l, ...e)))[0]); const k0 = uniq(xs).map(Math.round).join(); if (seenRows.has(k0)) continue; seenRows.add(k0); chain(S, 'h', uniq(xs), mx, my(z0) - 11 - 7.5 * row++, my(z0) - 3, id, said); }
       // slope, stringer, headroom
       const seen = G.flights.filter((f) => f.q % 2 === v.f.q % 2 && f.storey === v.f.storey);
       seen.forEach((f, i) => { const run = (f.risers - 1) * G.going, u = run * (i ? 0.62 : 0.4), m = v.at(W(lane(f, u, 0), f.z0 + f.riser + u * f.k + 25)), p = [mx(m[0]), my(m[1])], s = X.part(f.main), mark = marks.asmMark.get(marks.asmOf.get(st.id + '.' + f.main)) || ''; if (!s) return;
