@@ -9,7 +9,7 @@ keywords: end plate, endplate, moment connection, bolted connection, joint, bolt
 An end plate connection welds a plate to the beam end and bolts it to the column flange or web. DetailCraft places the plate, cuts the beam back, drills matching holes in the plate and the column flange, adds the bolts and the weld, and checks edge distances and spacing.
 
 :::warning
-DetailCraft does not design connections. The settings are starting values for you to change; nothing checks strength. The edge and spacing warnings use the minimums of the project's code, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)).
+DetailCraft does not design connections. The settings are starting values for you to change; nothing checks strength here. The edge and spacing warnings use the minimums of the project's code, AISC 360-22 or EN 1993-1-8 ([Bolt spacing and edge distances](topic:constructability#bolt-spacing-and-edge-distances)).
 :::
 
 ## What it can connect
@@ -128,9 +128,13 @@ An end plate on a column flange can add stiffeners inside the column, between it
 
 A stiffener is as long as the clear distance between the column flanges. It belongs to the column's assembly, so it shows in the parts list, the welds, the drawings, the shop drawing of the column, the IFC and NC files, and the clash check. A number that does not fit is changed to the nearest that does and listed in the Problems tab: a width past the flange tip is cut back to it, a clip smaller than the column's fillet is raised to the fillet, a clip larger than half the width or a quarter of the length is cut back.
 
-Stiffeners are for a beam into a column flange. At a joint to a column web none are added, and the Problems tab says so. If two beams frame into the column at one level, turn the stiffeners on at one of the two joints only. DetailCraft does not check the strength of the stiffened column.
+Stiffeners are for a beam into a column flange. At a joint to a column web none are added, and the Problems tab says so. If two beams frame into the column at one level, turn the stiffeners on at one of the two joints only.
 
 Stiffeners at one flange only, shorter ones, and doubler plates on the column's web are in [Stiffeners and doublers in the column](topic:welded-beam-flanges#stiffeners-and-doublers-in-the-column).
+
+## Stiffeners on the plate, over the beam
+
+{{ui:Plate stiffeners: thickness}} over 0 puts a triangular plate over and under the beam, in line with its web, on a plate that reaches past both flanges. Its length, its weld and its thickness are settings. It is made on level beams, square to the column and without a haunch. The end plates with four and eight bolts at each flange that are tested for earthquakes are in [Prequalified moment connections](topic:prequalified-connections); the column behind them is checked there too.
 
 ## Keep a connection's settings as a template
 
