@@ -356,6 +356,9 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-sc-svg .dc-sc-ext { stroke: var(--line); stroke-width: .5px; }
 .dc-sc-svg .dc-sc-head { stroke: var(--layer-green); stroke-dasharray: 3 2; }
 .dc-sc-svg .dc-sc-bad { stroke: var(--layer-red); stroke-width: 1.6px; }
+.dc-sc .dc-tick { white-space: nowrap; }
+.dc-sc td .dc-tick, .dc-sc .dc-gen-tick { white-space: normal; }
+.dc-sc-svg { aspect-ratio: 16 / 10; }
 .dc-sc-svg text { fill: var(--ink); }
 .dc-sc-svg .dc-sc-t-bad { fill: var(--layer-red); }
 .dc-sc-svg .dc-sc-halo { paint-order: stroke; stroke: var(--sheet); stroke-width: .35em; }

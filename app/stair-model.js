@@ -1,6 +1,4 @@
-/* SPDX-License-Identifier: Apache-2.0 *   mainKey(st)             → the part a stair is known by in lists and marks: its first stringer
- *   riseOf(st)              → from its foot to its top
- */
+/* SPDX-License-Identifier: Apache-2.0 */
 /**
  * stair-model.js: what model.js does for a stair with turns, landings and storeys (gen: 2, steelstair/stair-rec.js) beside keeping it. No DOM.
  *
@@ -8,6 +6,8 @@
  *   stairRods(state, st)      the round bars its hangers are made of, put into the model's own sections (rod-section.js) when they are not there
  *   dropPicked(state, gone)   the members its landings are held by, taken off the stairs where gone(id); true when there was one
  *   mapPicked(st, map)      → the stair with those members under their new ids (a pasted stair); one that did not come along is left out
+ *   mainKey(st)             → the part a stair is known by in lists and marks: its first stringer
+ *   riseOf(st)              → from its foot to its top
  */
 import { rodSection } from './rod-section.js';
 

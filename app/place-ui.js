@@ -68,7 +68,7 @@ export function mountPlace(ctx) {
     if (ST.tool === 'stair') {
       if (opts.scRec) {   // a stair with turns, landings and storeys, filled in before (stair-dlg-ui.js)
         const id = edit(tr('app.undo.place.stair'), (tx) => tx.addStair({ ...opts.scRec, x: n.p[0], y: n.p[1], z: n.p[2], phase: ST.curPhase }));
-        if (id) { opts.scRec = null; print(tr('stair.sc.put.done', { id })); setTool('select'); }
+        if (id) { opts.scRec = null; setTool('select'); print(tr('stair.sc.put.done')); }
         return;
       }
       const o = opts.useGen ? opts.steelStair : opts.stair;

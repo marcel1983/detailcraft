@@ -17,15 +17,16 @@ function dim(items, a, b, off, s, h) {
 }
 
 export function stairPicture(rec, G, { storey = 1, side = 'front', say, len, room = null, profileOf = () => null }) {
-  return { plan: plan(rec, G, storey, say, len), elev: elevation(rec, G, side, len, room, profileOf) };
+  const high = (z) => (z + rec.z < -0.5 ? '−' : '+') + len(Math.abs(z + rec.z));   // a level of the building, with its sign
+  return { plan: plan(rec, G, storey, say, len, high), elev: elevation(rec, G, side, len, room, profileOf, high) };
 }
 
-function plan(rec, G, storey, say, len) {
+function plan(rec, G, storey, say, len, high) {
   const items = [], g = G.going, flights = G.flights.filter((f) => f.storey === storey), lands = G.landings.filter((l) => l.storey === storey || (l.id === 'T' + (storey - 1))), flat = ([a, b]) => [a, -b], poly = (pts, c) => items.push({ k: 'poly', pts: pts.map(flat), c }), line = (pts, c) => items.push({ k: 'line', pts: pts.map(flat), c });
   const all = [...flights.flatMap((f) => [lane(f, -f.lo, G.half), lane(f, -f.lo, -G.half), lane(f, (f.risers - 1) * g + f.hi, G.half), lane(f, (f.risers - 1) * g + f.hi, -G.half)]), ...lands.flatMap((l) => [[0, l.v0], [l.D, l.v0], [0, l.v1], [l.D, l.v1]].map(([u, v]) => spot(l, u, v)))].map(flat);
   if (!all.length) return { items, box: [0, 0, 100, 60], unit: 10 };
   const X = all.map((p) => p[0]), Y = all.map((p) => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), h = Math.max(x1 - x0, y1 - y0, 1500) / 30;
-  for (const l of lands) { poly([[0, l.v0], [l.D, l.v0], [l.D, l.v1], [0, l.v1]].map(([u, v]) => spot(l, u, v)), l.storey === storey ? 'land' : 'under'); const m = flat(spot(l, l.D / 2, (l.v0 + l.v1) / 2)); if (l.storey === storey) items.push({ k: 'text', x: m[0], y: m[1], s: say('stair.sc.pic.land', { n: l.n }), h: h * 0.9, anchor: 'middle' }, { k: 'text', x: m[0], y: m[1] + h * 1.2, s: '+' + len(l.z), h: h * 0.9, anchor: 'middle' }); }
+  for (const l of lands) { poly([[0, l.v0], [l.D, l.v0], [l.D, l.v1], [0, l.v1]].map(([u, v]) => spot(l, u, v)), l.storey === storey ? 'land' : 'under'); const m = flat(spot(l, l.D / 2, (l.v0 + l.v1) / 2)); if (l.storey === storey) items.push({ k: 'text', x: m[0], y: m[1], s: say('stair.sc.pic.land', { n: l.n }), h: h * 0.9, anchor: 'middle' }, { k: 'text', x: m[0], y: m[1] + h * 1.2, s: high(l.z), h: h * 0.9, anchor: 'middle' }); }
   for (const f of flights) {
     const E = (f.risers - 1) * g, W = rec.width / 2;
     for (const e of G.Z.two ? [1, -1] : []) poly([[-f.lo, W], [E + f.hi, W], [E + f.hi, G.half], [-f.lo, G.half]].map(([a, c]) => lane(f, a, e * c)), 'steel');
@@ -45,7 +46,7 @@ function plan(rec, G, storey, say, len) {
   return { items, box: boxOf(items), unit: h };
 }
 
-function elevation(rec, G, side, len, room, profileOf) {
+function elevation(rec, G, side, len, room, profileOf, high) {
   const items = [], c = Math.cos(rec.dir * Math.PI / 180), s = Math.sin(rec.dir * Math.PI / 180), I = side === 'end' ? 1 : 0, F = side === 'end' ? 0 : 1, sg = side === 'end' ? -1 : 1;
   const own = (p) => [c * (p[0] - rec.x) + s * (p[1] - rec.y), -s * (p[0] - rec.x) + c * (p[1] - rec.y), p[2] - rec.z], flat = (q) => [sg * q[I], -q[2]], shapes = [], secs = new Map();
   for (const p of G.parts) {
@@ -67,7 +68,7 @@ function elevation(rec, G, side, len, room, profileOf) {
   for (const [i, z] of [0, ...G.storeys.map((q) => q.s1)].entries()) {
     const y = -z, [o0, o1] = op ? (I ? [op.c, op.c + op.w] : [op.a, op.a + op.l]) : [], w = h * 5;
     items.push({ k: 'line', pts: [[x0 - w, y], [i && op ? Math.min(sg * o0, sg * o1) : x1 + w, y]], c: 'floor' }); if (i && op) { items.push({ k: 'line', pts: [[Math.max(sg * o0, sg * o1), y], [x1 + w, y]], c: 'floor' }); for (const [p, q] of [[x0 - w, Math.min(sg * o0, sg * o1)], [Math.max(sg * o0, sg * o1), x1 + w]]) if (op.slab && q > p) items.push({ k: 'poly', pts: [[p, y], [q, y], [q, y + op.slab], [p, y + op.slab]], c: 'slab' }); }
-    items.push({ k: 'text', x: x1 + w, y: y - h * 0.3, s: '+' + len(z), h, anchor: 'start' });
+    items.push({ k: 'text', x: x1 + w, y: y - h * 0.3, s: high(z), h, anchor: 'start' });
   }
   for (const q of G.storeys) { dim(items, [x0, -q.s0], [x0, -q.s1], -h * 5.4, len(q.s1 - q.s0), h); const y = -(q.s0 + q.s1) / 2; if (G.storeys.length <= 12) items.push({ k: 'text', x: x0 - h * 2.2, y, s: `${q.N} × ${len(Math.round(q.riser * 10) / 10)}`, h: h * 0.9, anchor: 'middle', turn: true }); }
   const head = room?.head; if (head && head.at) { const f = head.tread && G.flights.find((q) => q.n === head.at); if (f) { const p = lane(f, (head.tread - 1) * G.going, 0), X = sg * p[I], z = f.z0 + head.tread * f.riser, bad = head.need && head.v < head.need - 0.5; items.push({ k: 'line', pts: [[X, -z], [X, -z - head.v]], c: bad ? 'bad' : 'head' }, { k: 'text', x: X + h * 0.4, y: -z - head.v / 2, s: len(head.v), h, anchor: 'start', c: bad ? 'bad' : 'head', halo: true }); } }

@@ -1433,7 +1433,7 @@ async function start(root) {
     get mm() { return mm; }, get refresh() { return refresh; },
   });
 
-  const stairDlg = mountStairDlg({ ST, opts, print, edit, field, numIn, textIn, selectIn, materialOptions, root, restoreFocus, setTool, renderProps: () => renderProps() });
+  const stairDlg = mountStairDlg({ ST, opts, print, edit, field, numIn, textIn, selectIn, materialOptions, root, restoreFocus, setTool, setSelection: (refs) => setSelection(refs), renderProps: () => renderProps() });
   const { footingProps, footingForm, stairForm, stairProps } = mountFootingStair({
     stairDlg,
     opts, print, edit, deleteSelection, phaseField, renderProps, field, numIn, textIn, selectIn, materialOptions, addByGridForm, xfBlock, check, deepAssign, download, mm, r1,
