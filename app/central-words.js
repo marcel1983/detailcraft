@@ -14,7 +14,13 @@ export const thing = (w) => {
 };
 export const TRUCK = ['L', 'W', 'H', 'kg', 'over', 'gap', 'wood', 'offA', 'offL', 'kind'];   // of a load: said as one thing
 /** What a setting of it is called, and its value. */
-export const FIELD = (f, list) => (f ? t(list === 'loads' && TRUCK.includes(f) ? 'central.field.truck' : has('central.field.' + f) ? 'central.field.' + f : 'central.field.other', { field: f }) : '');
+const RC = { L: 'rc.f.len', B: 'rc.f.wid', ties: 'rc.f.tie.bar', stir: 'rc.f.stir.bar', long: 'rc.f.long.bar', skin: 'rc.f.skin.bar', top: 'rc.f.top.bar', bot: 'rc.f.bot.bar', x: 'central.field.at', y: 'central.field.at', a: 'central.field.start', b: 'central.field.end', phase: 'central.field.phase' };
+/** Of concrete: the words of its form (rc-ui.js), without the unit. What has no word of its own is said by what it is part of. */
+function ofConcrete(f) {
+  for (let p = f.replace(/^settings\./, 'set.'); p; p = p.slice(0, Math.max(0, p.lastIndexOf('.')))) { const k = Object.hasOwn(RC, p) ? RC[p] : [p.startsWith('set.') ? 'rc.' + p : 'rc.f.' + p, 'central.field.' + p].find(has); if (k) { const w = t(k).replace(/ \([^()]*\)$/, ''); return /^\p{Lu}\p{Ll}/u.test(w) ? w[0].toLowerCase() + w.slice(1) : w; } }
+  return '';
+}
+export const FIELD = (f, list) => (f ? (String(list).startsWith('rc') && !has('central.field.' + f) && ofConcrete(f)) || t(list === 'loads' && TRUCK.includes(f) ? 'central.field.truck' : has('central.field.' + f) ? 'central.field.' + f : 'central.field.other', { field: f }) : '');
 export const plainly = (v, f) => (typeof v === 'string' && f === 'position' && has('app.pos.' + v) ? t('app.pos.' + v) : value(v === null || v === undefined ? null : JSON.stringify(v)));
 /** A value as people read it. */
 export const value = (s) => { if (s === null) return t('central.join.empty'); let v; try { v = JSON.parse(s); } catch { return s + '…'; } return typeof v === 'string' ? v || t('central.join.empty') : typeof v === 'number' ? v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 3 }) : typeof v === 'boolean' ? t(v ? 'central.yes' : 'central.no') : Array.isArray(v) && v.every((x) => typeof x === 'number') ? v.map((x) => +x.toFixed(2)).join('; ') : s; };
