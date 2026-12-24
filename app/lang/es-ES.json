@@ -13961,5 +13961,7 @@
   "gen.f.spiral.sroll": "Curvada en rodillos, en las menos chapas que quepan en 6000 mm",
   "gen.prob.sroll-tread": "Una zanca curvada va con peldaños de placa: las charolas y rejillas terminan rectas y solo la tocarían en dos puntos. Elija peldaños de placa, o la zanca de tableros planos.",
   "pnest.formed": "Se curvan o pliegan después de cortar: {list}. Las líneas de trazo y punto dicen dónde, no se cortan; las medidas están en el plano de cada pieza.",
-  "pnest.approx": "Plantilla aproximada, deje sobrante y recorte después de conformar: {list}. La separación entre piezas se mide desde la plantilla dibujada."
+  "pnest.approx": "Plantilla aproximada, deje sobrante y recorte después de conformar: {list}. La separación entre piezas se mide desde la plantilla dibujada.",
+  "mrg.same-name": "{what} {was}: ahora hay dos con este nombre. La otra copia ya tiene chapas cortadas de él y el nombre está en su acero, así que se queda.",
+  "central.thing.pointClouds": "Nube de puntos"
 }

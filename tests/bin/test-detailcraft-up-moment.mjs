@@ -217,7 +217,7 @@ for (const rot of [0, 90]) {
 
 // ---- 10. IFC and the three languages
 {
-  const q = make(90, CJP), txt = writeIfc(q.m.state, q.b, Object.assign(q.k, { footingMark: new Map() }), Rb.bendingSchedule([]), { now: new Date(0) }); ok((txt.match(/=IFCPLATE\(/g) || []).length === 3 && !/NaN|undefined/.test(txt), 'IFC: three plates');
+  const q = make(90, CJP), txt = writeIfc(q.m.state, q.b, Object.assign(q.k, { footingMark: new Map() }), Rb.bendingSchedule([]), { now: new Date(0) }); ok((txt.match(/=IFCPLATE\(/g) || []).length === 3 && !/NaN|undefined/.test(txt.replace(/'[0-9A-Za-z_$]{22}'/g, '')), 'IFC: three plates');
   for (const [l, pend] of [['es-MX', 'PENDIENTE'], ['es-ES', 'PENDIENTE']]) { tongue(l); const p = make(0), s = drawn(p.m, p.b, p.k).flatMap(texts); ok(s.includes(pend) && !s.some((x) => /PENDING|sheet\.|conn\./.test(x)), l + ': the drawings are in the language', s.filter((x) => /PENDING|sheet\.|conn\./.test(x)).join(' | ')); }
   tongue('en');
 }

@@ -26,6 +26,7 @@ Choose {{ui:Plate stock}}, then {{ui:Add a sheet…}}. Give the thickness, the s
 
 - Small parts go inside the openings of others when that box is ticked.
 - A bent plate is turned so that its bend lines cross the rolling direction, unless you take the tick off.
+- [Rolled, conical and twisted plates](topic:rolled-and-twisted-plates) are laid out by their flat pattern, with the lines to form them on. The app does not splice them: when one is too long for the sheet, divide it in its form. A pattern that is approximate is named on the sheet: leave stock and trim after forming.
 - Remnants are used first, then sheets on hand, then sheets to buy.
 - The same plates with the same settings give the same layout. Only when the {{ui:Time limit (s)}} ends the work early can it be different, and then the tab says so.
 - A plain layout by boxes is always among those compared, so the result does not buy more than that. It is a good layout, not proved to be the best.
@@ -59,6 +60,7 @@ Click a plate on the sheet to pick it; {{key:Shift}} adds more. Drag it, move it
 | LEADS | Lead-ins, when you give them a length |
 | MARK | The part marks as text to engrave |
 | BEND | Bend lines. Not to be cut |
+| FORMING | The lines to roll or twist a plate on. Not to be cut |
 | REMNANT | The line that cuts off a remnant |
 | NOTES | What a person must read, such as edge preparation |
 

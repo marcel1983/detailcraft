@@ -50,6 +50,7 @@ Type angle, height, section and projection, one after the other with a semicolon
 - **Part drawing**: the flat pattern seen from outside, its rolling lines with numbers, a table with the two ends of each line to lay it out by hand, the radii and angle for a compass when it is part of a right cone, the bevels, and the formed shape from two sides.
 - **Assembly drawing**: front, side and top views, seams, nozzles by angle and height, and weld symbols.
 - **Cutting file (DXF)**: the outline and openings to cut; the rolling lines are on a layer of their own, FORMING, which must not be cut.
+- **[Plate nesting](topic:plate-nesting)**: the flat patterns go on your sheets with the other plates, with their rolling lines.
 - **NC file**: a flat plate, with a note that it is rolled after cutting. A plate whose pattern is approximate gets none, and the message says why.
 - **Lists**: by the size of the flat pattern. The left and right hand of a piece get different marks.
 - **IFC, STEP and USD**: the formed solid. Right round shapes are true cylinders and cones in STEP; elsewhere the curves are flat facets, no more than 0.25 mm off.

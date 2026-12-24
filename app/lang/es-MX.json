@@ -13954,5 +13954,7 @@
   "gen.f.spiral.sroll": "Rolada a la curva, en las menos placas que quepan en una hoja de 6000 mm",
   "gen.prob.sroll-tread": "Una zanca rolada va con peldaños de placa: las charolas y rejillas terminan rectas y solo la tocarían en dos puntos. Elija peldaños de placa, o la zanca de tableros planos.",
   "pnest.formed": "Se rolan o doblan después de cortar: {list}. Las líneas de trazo y punto dicen dónde, no se cortan; las medidas están en el plano de cada pieza.",
-  "pnest.approx": "Plantilla aproximada, deje sobrante y recorte después de formar: {list}. La separación entre placas se mide desde la plantilla dibujada."
+  "pnest.approx": "Plantilla aproximada, deje sobrante y recorte después de formar: {list}. La separación entre placas se mide desde la plantilla dibujada.",
+  "mrg.same-name": "{what} {was}: ahora hay dos con este nombre. La otra copia ya tiene láminas cortadas de él y el nombre está en su acero, así que se queda.",
+  "central.thing.pointClouds": "Nube de puntos"
 }

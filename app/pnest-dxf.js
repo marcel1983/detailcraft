@@ -4,14 +4,14 @@
  *
  *   sheetDxf(nest, sheet, title) → { data, plan }
  *     layers   SHEET the sheet itself, not to be cut · DRILL holes that are only marked for the drill (circle and center) · HOLES · INSIDE openings · OUTSIDE outlines · LEADS the way in, a line that
- *              ends where its cut starts · MARK the marks to engrave · BEND the bend lines of an unfolded plate and the forming lines of a rolled, conical or twisted one, not to be cut · NOTES what a person must read (edge preparation, countersinks, the sheet's name) · REMNANT what can be kept
+ *              ends where its cut starts · MARK the marks to engrave · BEND the bend lines of an unfolded plate and FORMING (as cutfile.js) the lines a rolled, conical or twisted one is formed on, neither to be cut · NOTES what a person must read (edge preparation, countersinks, the sheet's name) · REMNANT what can be kept
  *     The lines are the true edges of the pieces: the cutting program sets off the kerf. It is a drawing: the machine's own code is made by the machine's program.
  */
 import { cutPlan, bendLines } from './pnest-order.js';
 import { turnLoop } from './pnest-geo.js';
 
 const num = (v) => { const n = Math.round(v * 1e6) / 1e6 + 0; return Number.isInteger(n) ? n.toFixed(1) : String(n); }, plain = (s) => String(s).replace(/°/g, ' deg').replace(/Ø/g, 'D').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '?').replace(/%%/g, '%').slice(0, 200);
-export const LAYERS = Object.freeze({ SHEET: 8, DRILL: 6, HOLES: 1, INSIDE: 3, OUTSIDE: 7, LEADS: 4, MARK: 2, BEND: 30, NOTES: 5, REMNANT: 9 });
+export const LAYERS = Object.freeze({ SHEET: 8, DRILL: 6, HOLES: 1, INSIDE: 3, OUTSIDE: 7, LEADS: 4, MARK: 2, BEND: 30, FORMING: 30, NOTES: 5, REMNANT: 9 });
 
 export function sheetDxf(nest, sheet, title = '') {
   const plan = cutPlan(nest, sheet), out = [], g = (code, v) => out.push(String(code).padStart(3, ' '), String(v)), used = Object.keys(LAYERS);
@@ -22,7 +22,7 @@ export function sheetDxf(nest, sheet, title = '') {
   const text = (layer, s, x, y, h, a = 0, mid = false) => { g(0, 'TEXT'); g(8, layer); g(10, num(x)); g(20, num(y)); g(30, '0.0'); g(40, num(h)); g(1, plain(s)); if (a) g(50, num(a)); if (mid) { g(72, 1); g(73, 2); g(11, num(x)); g(21, num(y)); g(31, '0.0'); } };
   poly('SHEET', sheet.out || [[0, 0], [sheet.L, 0], [sheet.L, sheet.W], [0, sheet.W]]); for (const l of sheet.open || []) poly('SHEET', l);
   for (const m of plan.marks) text('MARK', m.text, m.x, m.y, m.h, m.a, true);
-  for (const q of sheet.items) for (const l of bendLines(nest.shapes[q.k])) { const [a, b] = turnLoop(l, q.a || 0, q.x, q.y); g(0, 'LINE'); g(8, 'BEND'); g(10, num(a[0])); g(20, num(a[1])); g(30, '0.0'); g(11, num(b[0])); g(21, num(b[1])); g(31, '0.0'); }
+  for (const q of sheet.items) for (const l of bendLines(nest.shapes[q.k])) { const formed = nest.shapes[q.k].f?.includes(l); const [a, b] = turnLoop(l, q.a || 0, q.x, q.y); g(0, 'LINE'); g(8, formed ? 'FORMING' : 'BEND'); g(10, num(a[0])); g(20, num(a[1])); g(30, '0.0'); g(11, num(b[0])); g(21, num(b[1])); g(31, '0.0'); }
   for (const d of plan.drill) { g(0, 'CIRCLE'); g(8, 'DRILL'); g(10, num(d.x)); g(20, num(d.y)); g(30, '0.0'); g(40, num(d.d / 2)); g(0, 'POINT'); g(8, 'DRILL'); g(10, num(d.x)); g(20, num(d.y)); g(30, '0.0'); }
   for (const c of plan.cuts) {
     if (c.lead) { g(0, 'LINE'); g(8, 'LEADS'); g(10, num(c.lead[0][0])); g(20, num(c.lead[0][1])); g(30, '0.0'); g(11, num(c.lead[1][0])); g(21, num(c.lead[1][1])); g(31, '0.0'); }

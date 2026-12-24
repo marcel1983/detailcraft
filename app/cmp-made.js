@@ -54,7 +54,7 @@ export function disagree(shared, a, b) {
 }
 export function renamed(T, as) {
   const ids = (l) => [...new Set(l.map(as))], out = { ...T };
-  if (T.plateNests) out.plateNests = T.plateNests.map((n) => ({ ...n, sheets: n.sheets.map((s) => ({ ...s, items: s.items.map((q) => ({ ...q, id: as(q.id) })) })), out: n.out.map((q) => ({ ...q, ids: ids(q.ids) })) }));
+  if (T.plateNests) out.plateNests = T.plateNests.map((n) => ({ ...n, ...(n.from?.k === 'ids' ? { from: { ...n.from, v: ids(n.from.v) } } : {}), sheets: n.sheets.map((s) => ({ ...s, items: s.items.map((q) => ({ ...q, id: as(q.id) })) })), out: n.out.map((q) => ({ ...q, ids: ids(q.ids) })) }));
   if (!usesProduction(T)) return out;
   if (T.prodLog) out.prodLog = T.prodLog.map((e) => (e.to ? { ...e, ids: e.ids.map(as), to: e.to.map(as) } : { ...e, ids: ids(e.ids) }));
   for (const k of ['lots', 'bundles']) if (T[k]) out[k] = T[k].map((x) => ({ ...x, ids: ids(x.ids) }));

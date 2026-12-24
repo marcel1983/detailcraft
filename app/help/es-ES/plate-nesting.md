@@ -2,7 +2,7 @@
 title: Colocar piezas en chapas para corte
 summary: Ponga las piezas planas del trabajo en sus chapas por su forma verdadera, muévalas a mano, conserve los restos y obtenga plano, DXF y lista de corte de cada chapa.
 keywords: anidado de chapas, anidado, chapa, pieza, corte, plasma, oxicorte, láser, chorro de agua, dxf, anchura de corte, entrada de corte, resto, retal, chatarra, existencias, cartela, rigidizador, grabar, marca, lista de corte, sentido de laminación
-from: 4703bea6
+from: e2ec44e3
 ---
 
 La pestaña {{ui:Anidado de chapas}} toma las piezas planas del modelo (chapas, cartelas, rigidizadores, chapas de testa y chapas plegadas ya desarrolladas), las separa por espesor y acero y las coloca en las chapas que tiene o puede comprar. Ábrala con {{ui:Anidado de chapas…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -25,6 +25,7 @@ Elija {{ui:Existencias de chapa}} y luego {{ui:Añadir una chapa…}}. Dé el es
 
 - Las piezas pequeñas van dentro de los huecos de otras si esa casilla está marcada.
 - Una pieza doblada se gira para que sus líneas de doblez crucen el sentido de laminación, salvo que quite la marca.
+- Las [chapas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) se colocan por su plantilla plana, con las líneas para conformarlas. La aplicación no las empalma: si una es más larga que la chapa de almacén, divídala en su formulario. Si la plantilla es aproximada, la hoja lo dice: deje sobrante y recorte después de conformar.
 - Primero se usan los restos, luego las chapas en existencia y al final las que se compran.
 - Las mismas piezas con los mismos ajustes dan el mismo resultado. Solo puede ser distinto si el {{ui:Tiempo límite (s)}} corta el trabajo antes, y entonces la pestaña lo dice.
 - Entre los resultados comparados siempre hay uno simple por cajas, así que no se compra más que con ese. Es un buen resultado, no está probado que sea el mejor.
@@ -58,6 +59,7 @@ Haga clic en una pieza de la chapa para elegirla; {{key:Shift}} añade más. Arr
 | LEADS | Entradas de corte, si les da una longitud |
 | MARK | Las marcas como texto para grabar |
 | BEND | Líneas de doblez. No se cortan |
+| FORMING | Líneas para curvar o torcer una chapa. No se cortan |
 | REMNANT | La línea que separa un resto |
 | NOTES | Lo que debe leer una persona, como la preparación de bordes |
 

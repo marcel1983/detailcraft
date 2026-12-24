@@ -2,7 +2,7 @@
 title: Acomodar placas en láminas para corte
 summary: Ponga las placas planas del trabajo en sus láminas por su forma verdadera, muévalas a mano, conserve los retazos y obtenga dibujo, DXF y lista de corte de cada lámina.
 keywords: anidado de placas, anidado, acomodo, lámina, placa, corte, plasma, oxicorte, láser, chorro de agua, dxf, ancho de corte, entrada de corte, retazo, sobrante, chatarra, existencias, cartabón, atiesador, grabar, marca, lista de corte, sentido de laminación
-from: 4703bea6
+from: e2ec44e3
 ---
 
 La pestaña {{ui:Anidado de placas}} toma las placas planas del modelo (placas, cartabones, atiesadores, placas de extremo y placas dobladas ya desplegadas), las separa por espesor y acero y las acomoda en las láminas que usted tiene o puede comprar. Ábrala con {{ui:Anidado de placas…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
@@ -25,6 +25,7 @@ Elija {{ui:Existencias de lámina}} y luego {{ui:Agregar una lámina…}}. Dé e
 
 - Las piezas chicas van dentro de los huecos de otras si esa casilla está marcada.
 - Una placa doblada se gira para que sus líneas de doblez crucen el sentido de laminación, salvo que quite la marca.
+- Las [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) se acomodan por su plantilla plana, con las líneas para formarlas. La aplicación no las empalma: si una es más larga que la lámina, divídala en su formulario. Si la plantilla es aproximada, la lámina lo dice: deje sobrante y recorte después de formar.
 - Primero se usan los retazos, luego las láminas en existencia y al final las que se compran.
 - Las mismas placas con los mismos ajustes dan el mismo acomodo. Solo puede ser distinto si el {{ui:Tiempo límite (s)}} corta el trabajo antes, y entonces la pestaña lo dice.
 - Entre los acomodos comparados siempre hay uno simple por cajas, así que el resultado no compra más que ese. Es un buen acomodo, no está probado que sea el mejor.
@@ -58,6 +59,7 @@ Haga clic en una placa de la lámina para elegirla; {{key:Shift}} agrega más. A
 | LEADS | Entradas de corte, si les da un largo |
 | MARK | Las marcas como texto para grabar |
 | BEND | Líneas de doblez. No se cortan |
+| FORMING | Líneas para rolar o torcer una placa. No se cortan |
 | REMNANT | La línea que separa un retazo |
 | NOTES | Lo que debe leer una persona, como la preparación de orillas |
 

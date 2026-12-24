@@ -14059,5 +14059,7 @@
   "gen.f.spiral.sroll": "Rolled to the curve, in as few plates as go in a 6000 mm sheet",
   "gen.prob.sroll-tread": "A rolled stringer goes with treads of plate: pans and gratings end straight and would touch it at two points only. Choose plate treads, or the stringer of flat panels.",
   "pnest.formed": "Formed after cutting: {list}. The dash-dotted lines are where to roll or bend them, not to be cut; their part drawings have the measures.",
-  "pnest.approx": "Approximate pattern, leave stock and trim after forming: {list}. The space between plates is measured from the pattern as drawn."
+  "pnest.approx": "Approximate pattern, leave stock and trim after forming: {list}. The space between plates is measured from the pattern as drawn.",
+  "mrg.same-name": "{what} {was}: there are now two with this name. The other copy has cut sheets of it, and the name is on their steel, so it stays.",
+  "central.thing.pointClouds": "Point cloud"
 }
