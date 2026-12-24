@@ -113,7 +113,7 @@ export class Pen {
     const name = '*D' + (++this.nDim), P3 = (p) => this.at(m, p), style = this.style(n, d.h, Number(by.toPrecision(12)), feet);
     this.block(name, () => d.parts.flatMap((it) => this.item('dims', it, m)));
     return { ...BYLAYER, layer: this.layer('dims'), type: 'DIMENSION', dimType: 0, flags: 32 | 128, block: name, style, defPoint: P3(d.def), textMid: P3(d.mid), xline1: P3(d.x1), xline2: P3(d.x2),
-      angle: d.angle ?? (d.dir === 'h' ? 0 : Math.PI / 2), ...(d.oblique ? { obliqueAngle: d.oblique } : {}), measurement: r6(shown), text: word === null ? ' ' : word === auto ? '' : word, textRotation: 0 };
+      angle: d.angle ?? (d.dir === 'h' ? 0 : Math.PI / 2), measurement: r6(shown), text: word === null ? ' ' : word === auto ? '' : word, textRotation: 0 };
   }
 
   /** A hole or a rod at its real size: a block for each diameter (and length of slot). */

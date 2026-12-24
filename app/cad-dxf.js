@@ -51,7 +51,7 @@ export function cadDxf(model) {
         for (const q of a) { head('ATTRIB', { ...q, layer: q.layer || e.layer }, own, paper, 'AcDbText'); words(q, q.value, 'ATTRIB'); }
         if (a.length) head('SEQEND', { layer: e.layer }, own, paper); break;
       }
-      case 'DIMENSION': head('DIMENSION', e, owner, paper, 'AcDbDimension'); g(2, dxfWord(e.block)); pt(10, e.defPoint); pt(11, e.textMid); n(70, e.flags | e.dimType); g(1, dxfWord(e.text)); n(71, 5); g(42, e.measurement); g(3, dxfWord(e.style)); g(100, 'AcDbAlignedDimension'); pt(13, e.xline1); pt(14, e.xline2); g(50, e.angle * D); if (e.obliqueAngle) g(52, e.obliqueAngle * D); g(100, 'AcDbRotatedDimension'); break;
+      case 'DIMENSION': head('DIMENSION', e, owner, paper, 'AcDbDimension'); g(2, dxfWord(e.block)); pt(10, e.defPoint); pt(11, e.textMid); n(70, e.flags | e.dimType); g(1, dxfWord(e.text)); n(71, 5); g(42, e.measurement); g(3, dxfWord(e.style)); g(100, 'AcDbAlignedDimension'); pt(13, e.xline1); pt(14, e.xline2); g(50, e.angle * D); g(100, 'AcDbRotatedDimension'); break;
       case 'VIEWPORT': {
         head('VIEWPORT', e, owner, paper, 'AcDbViewport'); pt(10, e.center); g(40, e.width); g(41, e.height); n(68, e.id); n(69, e.id); pt(12, e.viewCenter, false); pt(13, { x: 0, y: 0 }, false); pt(14, { x: 10, y: 10 }, false); pt(15, { x: 10, y: 10 }, false);
         pt(16, { x: 0, y: 0, z: 1 }); pt(17, { x: 0, y: 0, z: 0 }); g(42, 50); g(43, 0); g(44, 0); g(45, e.viewHeight); g(50, 0); g(51, 0); n(72, 1000); n(90, e.status ?? 0x8060); g(1, ''); n(281, 0); n(71, 0); n(74, 0); pt(110, { x: 0, y: 0 }); pt(111, { x: 1, y: 0 }); pt(112, { x: 0, y: 1 }); n(79, 0); break;
