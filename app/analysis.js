@@ -51,7 +51,8 @@ import { isBeamEnd, holdsEnd, footed, kindHas, endsOf } from './conn-kinds.js';
 import { cleanFrame, sectionOf, STEEL, RELEASES, FORMAT, VERSION, totalLines, totalsOf, totalNotes } from './frame/frame-model.js';
 import { solveFrame } from './frame/frame-solve.js';
 import { hollowRecord } from './frame/frame-members.js';
-import { defaultAnalysis, cleanAnalysis, footOf } from './frame/frame-panel.js';
+import { defaultAnalysis, cleanAnalysis as cleanShared, footOf } from './frame/frame-panel.js';
+import { cleanCurved } from './curve-check/settings.js';
 import { diaphragmsOf, cleanConcrete, concreteMaterial, stiffnessFactor } from './frame/frame-concrete.js';
 import { lineOfMember } from './curve-shape.js';
 import { curvedPieces, jointsOn, loadPlace, loadReach } from './frame-curve.js';
@@ -71,7 +72,8 @@ const shapeOf = (p) => {
 /** A section's properties; two angles back to back are told as one outline, and twist as two. */
 const propsOf = (p) => { const s = sectionOf({ ...p, loops: outline(p, 16) }); return p.kind === '2L' ? { ...s, J: 2 * sectionOf({ ...p.leg, loops: outline(p.leg, 16) }).J } : s; };
 export const ANALYSIS_DEFAULTS = (tr = t) => defaultAnalysis(tr);
-export { cleanAnalysis };   // shared with BimCraft (frame/frame-panel.js)
+/** Shared with BimCraft (frame/frame-panel.js), and what is said for the check of rolled members, which is DetailCraft's own. */
+export function cleanAnalysis(a) { const out = cleanShared(a), curved = out && cleanCurved(a.curved); return curved ? { ...out, curved } : out; }
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
