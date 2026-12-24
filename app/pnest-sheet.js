@@ -11,7 +11,7 @@ import { lines, grid } from './load-sheet.js';
 import { placed, holeLoop, turnLoop } from './pnest-geo.js';
 import { cutPlan, markOf, markSpot, bendLines } from './pnest-order.js';
 import { useOf, sheetKg, clashesOn, wrongIn } from './pnest-job.js';
-import { allTables, piecesTable, sheetName, sizeOf, sourceOf, steelOf, splicedIn, pc } from './pnest-list.js';
+import { allTables, piecesTable, sheetName, sizeOf, sourceOf, steelOf, splicedIn, formedSay, pc } from './pnest-list.js';
 
 const THIN = { w: 0.13 }, KEEP = { w: 0.25, dash: [3, 1.2] };
 /** Width of a table's columns: as its texts need, together no more than w. */
@@ -27,7 +27,7 @@ export function nestSheets(ctx, nest, info) {
       if (tab === t('pnest.t.pieces')) continue; const wrap = tab === t('pnest.t.out') ? rows.flatMap((r, i) => (i ? lines(r[4], W * 0.6, 2.3).map((s, k) => (k ? ['', '', '', '', s] : [...r.slice(0, 4), s])) : [r])) : rows, cols = widths(wrap, numeric, W); let k = 1;
       while (k < wrap.length) { if (y - 18 < A.y0) { S = page('list', t('pnest.sheet.lists', { name: nest.name })); y = A.y1 - 4; } S.T(title, A.x0, y, 2.9, { bold: true }); y -= 5.5; const fit = Math.max(1, Math.floor((y - A.y0 - 3) / 4.6)), part = wrap.slice(k, k + fit); y = grid(S, A.x0, y, cols, part.map((r) => r.map((v) => String(v ?? '')))) - 10; k += fit; }
     }
-    const bits = splicedIn(nest); for (const s of [...(bits.length ? lines(t('pnest.spliced', { list: bits.join(', ') }), W, 2.2) : []), ...lines(t('pnest.sheet.note'), W, 2.2)]) { if (y < A.y0 + 4) { S = page('list', t('pnest.sheet.lists', { name: nest.name })); y = A.y1 - 4; } S.T(s, A.x0, y, 2.2); y -= 3.6; }
+    const bits = splicedIn(nest); for (const s of [...(bits.length ? lines(t('pnest.spliced', { list: bits.join(', ') }), W, 2.2) : []), ...formedSay(nest.shapes).flatMap((q) => lines(q, W, 2.2)), ...lines(t('pnest.sheet.note'), W, 2.2)]) { if (y < A.y0 + 4) { S = page('list', t('pnest.sheet.lists', { name: nest.name })); y = A.y1 - 4; } S.T(s, A.x0, y, 2.2); y -= 3.6; }
     // ---- each sheet ----
     nest.sheets.forEach((s, no) => {
       const n = KIT.SCALES.find((q) => s.L / q + 14 <= W && s.W / q + 26 <= (A.y1 - A.y0) * 0.85) || 1000, name = sheetName(nest, no), title = t('pnest.sheet.one', { name, steel: steelOf(s) }); let P1 = page('nest', title, '1:' + n); const X = A.x0 + 10, Y = A.y1 - 12 - s.W / n, on = ([x, y1]) => [X + x / n, Y + y1 / n], plan = cutPlan(nest, s), told = new Map(plan.pieces.map((i, k) => [i, k + 1]));
@@ -40,7 +40,7 @@ export function nestSheets(ctx, nest, info) {
       for (const r of s.left || []) { line(r.o, KEEP); const b = r.o.reduce((m, p) => [Math.min(m[0], p[0]), Math.min(m[1], p[1])], [Infinity, Infinity]); const [px, py] = on(b); P1.T(r.name, px + 2, py + 2, 2.2, { bold: true }); }
       P1.dimH(X, X + s.L / n, Y + s.W / n + 5, Y + s.W / n, s.L); P1.dimV?.(Y, Y + s.W / n, X - 6, X, s.W); let y1 = Y - 5;
       const facts = [sizeOf(s), sourceOf(s), t('pnest.fact.use', { p: pc(useOf(nest, s)) }), t('pnest.fact.kg', { kg: weightText(sheetKg(s), 1) + ' ' + weightUnit() }), t('pnest.fact.cut', { l: (plan.length / 1000).toFixed(1) + ' m' }), t('pnest.fact.gap', { kerf: nest.set.kerf, web: nest.set.web, edge: nest.set.edge }), ...(s.cut ? [t('pnest.cut.on', { d: s.cut.d || '' }).trim()] : [])];
-      for (const l of lines(facts.join('   ·   '), W, 2.3)) { P1.T(l, A.x0, y1, 2.3); y1 -= 4; } const bad = clashesOn(nest, s).length, old = wrong.get(s.id)?.length; for (const l of [bad && t('pnest.sheet.clash'), old && t('pnest.sheet.old')].filter(Boolean)) { P1.T('! ' + l, A.x0, y1, 2.6, { bold: true }); y1 -= 4.5; } y1 -= 3;
+      for (const l of lines(facts.join('   ·   '), W, 2.3)) { P1.T(l, A.x0, y1, 2.3); y1 -= 4; } for (const l of formedSay(s.items.map((q) => nest.shapes[q.k])).flatMap((q) => lines(q, W, 2.3))) { P1.T(l, A.x0, y1, 2.3); y1 -= 4; } const bad = clashesOn(nest, s).length, old = wrong.get(s.id)?.length; for (const l of [bad && t('pnest.sheet.clash'), old && t('pnest.sheet.old')].filter(Boolean)) { P1.T('! ' + l, A.x0, y1, 2.6, { bold: true }); y1 -= 4.5; } y1 -= 3;
       const T = piecesTable(nest, s, plan), part = T.rows.map((r) => r.slice(0, 7).map(String)), cols = widths(part, T.numeric, W), wide = cols.reduce((m, c) => m + c.w, 0) + 6, body = part.slice(1); let at = 0, top = y1, x = A.x0;
       while (at < body.length) { const bottom = x + wide - 6 <= left ? low + 2 : A.y0, fit = Math.floor((top - bottom) / 4.6); if (x + wide - 6 > A.x1 + 0.5 || fit < 2) { P1 = page('nest', t('pnest.sheet.more', { name })); x = A.x0; top = A.y1 - 4; continue; } grid(P1, x, top, cols, body.slice(at, at + fit)); at += fit; x += wide; }
     });

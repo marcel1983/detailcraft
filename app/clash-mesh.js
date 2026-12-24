@@ -8,6 +8,7 @@
  *   Pieces = { n, boxes: Float64Array (6 each), get(i) → piece, is(i, group) → bool }
  *   piece = { key (the same from one day to the next: the seed of its IFC GlobalId, or 'ref:<id>:<its own id>'), group: 'members' | 'plates' | 'stairs' | 'bolts' | 'anchors' | 'footings' | 'concrete' |
  *     'rebar' | 'ref', name, mark, sort (what else tells it apart in a list), ref ({ kind, id } of the model, or { kind: 'refmodel', id, i }), part (its id in built), conn, host, box: { lo, hi }, guid,
+ *     formed (the thickness of a plate that is bent, rolled or twisted: the outline around it is not what it is made of),
  *     size: [x, y, z, volume], solid() → clash-dist.js S }
  */
 import { partSolid, boltSolids, extrude } from './solidview.js';
@@ -46,7 +47,7 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
   const S = new Map(solids(state, built, phases).map((s) => [s.id, s]));
   for (const p of built.parts) {
     const s = S.get(p.id); if (!s) continue; const group = p.stair || p.plant ? 'stairs' : p.member && p.profile.kind !== 'PL' ? 'members' : 'plates', mark = marks?.partMark.get(p.id) || '', asm = marks?.asmMark?.get(marks.asmOf?.get(p.id)) || mark;
-    put({ key: 'part' + p.id, group, name: p.profileName || '', mark, sort: asm, ref: s.ref, part: p.id, conn: p.conn || null, stair: p.stair || p.plant || null, member: p.member || null, lug: s.lug }, () => trianglesOf(partSolid(p).faces), p.curve || p.bends || p.shell ? null : obb(s.box));
+    put({ key: 'part' + p.id, group, name: p.profileName || '', mark, sort: asm, ref: s.ref, part: p.id, conn: p.conn || null, stair: p.stair || p.plant || null, member: p.member || null, lug: s.lug, ...(p.bends || p.shell ? { formed: p.profile.t } : {}) }, () => trianglesOf(partSolid(p).faces), p.curve || p.bends || p.shell ? null : obb(s.box));
   }
   const no = new Map();
   for (const b of built.bolts) {

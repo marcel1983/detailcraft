@@ -2,7 +2,8 @@
 /**
  * pnest-parts.js — the flat pieces of the model that are cut from plate: their true shape at full size, how many, how thick and of what steel. No DOM. Millimeters, kilograms.
  *
- *   flatOf(part) → { shape: { o, i?, h?, b? }, L, W, area, notes: [{ x, y, text }] } or { why }      as in its own cutting file (cutfile.js), its box from 0,0; b: where its bend lines are along x
+ *   flatOf(part) → { shape: { o, i?, h?, b?, f?, ap? }, L, W, area, notes: [{ x, y, text }] } or { why }      as in its own cutting file (cutfile.js), its box from 0,0; b: where its bend lines are along x; f: the lines a formed plate (shell.js)
+ *                    is rolled or bent on, [[[x, y], [x, y]]]; ap: true when its pattern is only near the right one
  *   flatParts({ built, marks }, inIt = all) → { kinds: [{ key, m: mark, s: print, t, mat, shape, L, W, area, kg (each), ids, notes }], skip: [{ m, ids, why }] }     why: 'cuts' | 'shape'
  *   groupsOf(kinds) → [{ t, mat, kinds }] by thickness, then steel        sameThick(a, b), sameSteel(a, b)
  *   splitAt(shape, x) → [left, right] or null        splicesFor(kind, max) → { at: [x…], shapes } a proposal to make a piece longer than the sheets from two or more, or null
@@ -12,6 +13,7 @@ import { elevationOutline, endCutNotes } from './end-cut.js';
 import { dxfNotes } from './prep.js';
 import { slotReach } from './slot.js';
 import { slotsOf } from './part-cuts.js';
+import { layoutOf, formedWords } from './shell-flat.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, num = new Intl.Collator('en', { numeric: true });
 export const sameThick = (a, b) => Math.abs(a - b) < 0.06;
@@ -29,6 +31,10 @@ export function flatOf(part) {
   if (part.bends) shape.b = part.bends.bends.map((b) => r3(b.at - X));
   const notes = dxfNotes(part, '').map((n) => ({ x: r3(n.x - X), y: r3(n.y - part.profile.b / 2 - Y), text: n.text.replace(/^-/, '') }));
   if (part.endCuts && (part.outline || ['start', 'end'].some((e) => Math.abs(part.endCuts[e]?.kv || 0) > 1e-3))) endCutNotes(part).forEach((s, i) => notes.push({ x: 0, y: r3(W + 5 + 5 * i), text: s }));   // a bevel, which a flat cut cannot show
+  if (part.shell) {
+    const half = part.profile.b / 2, at = ([x, y]) => [r3(x - X), r3(y - half - Y)], f = layoutOf(part.shell).rows.slice(1, -1).map((q) => [at(q.a), at(q.b)]); if (f.length) shape.f = f; if (part.shell.err === null) shape.ap = true;
+    formedWords(part, 'cutfile.formed').forEach((s) => notes.push({ x: 0, y: r3(W + 5 + 5 * notes.length), text: s }));
+  }
   return put({ shape, L, W, area: outlineArea(o), notes });
 }
 
@@ -72,9 +78,9 @@ export function splitAt(shape, c) {
 function clearAt(shape, c, room) {
   return !(shape.h || []).some(([x, y, d, run, a]) => Math.abs(x - c) < d / 2 + (run ? slotReach({ slot: { run, a } }) : 0) + room) && !(shape.i || []).some((l) => { const b = loopBox(l); return c > b.x0 - room && c < b.x1 + room; }) && !(shape.b || []).some((x) => Math.abs(x - c) < room);
 }
-/** max: [longest, widest] that a sheet gives a piece (its margins taken off); the splice stays `room` away from holes, openings and bends. */
+/** Not for a formed plate: its seams are chosen in its form (gen-shell.js). max: [longest, widest] that a sheet gives a piece (its margins taken off); the splice stays `room` away from holes, openings and bends. */
 export function splicesFor(kind, max, { room = 100, least = 300 } = {}) {
-  const { L, W, shape } = kind; const long = W <= max[1] + 0.01 ? max[0] : W <= max[0] + 0.01 ? max[1] : 0; if (!(long >= least) || L <= long) return null;
+  const { L, W, shape } = kind; if (shape.f || shape.ap) return null; const long = W <= max[1] + 0.01 ? max[0] : W <= max[0] + 0.01 ? max[1] : 0; if (!(long >= least) || L <= long) return null;
   for (let n = Math.ceil(L / long - 1e-9); n <= 8; n++) {
     const at = []; let from = 0, rest = { ...shape }, ok = true; const shapes = [];
     for (let k = 1; k < n; k++) {

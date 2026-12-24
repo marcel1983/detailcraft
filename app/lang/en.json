@@ -14057,5 +14057,7 @@
   "gen.prob.nozzle-seam": "Nozzle {n} does not go whole on one plate, or is too near a seam, an edge or another nozzle. Move it, turn the first seam, or choose another number of plates or courses.",
   "shell.is.low": "Its lower edge is cut level {h} above the start of its line, down to where it would hang lower",
   "gen.f.spiral.sroll": "Rolled to the curve, in as few plates as go in a 6000 mm sheet",
-  "gen.prob.sroll-tread": "A rolled stringer goes with treads of plate: pans and gratings end straight and would touch it at two points only. Choose plate treads, or the stringer of flat panels."
+  "gen.prob.sroll-tread": "A rolled stringer goes with treads of plate: pans and gratings end straight and would touch it at two points only. Choose plate treads, or the stringer of flat panels.",
+  "pnest.formed": "Formed after cutting: {list}. The dash-dotted lines are where to roll or bend them, not to be cut; their part drawings have the measures.",
+  "pnest.approx": "Approximate pattern, leave stock and trim after forming: {list}. The space between plates is measured from the pattern as drawn."
 }

@@ -13952,5 +13952,7 @@
   "gen.prob.nozzle-seam": "La boquilla {n} no cabe entera en una placa, o queda muy cerca de una costura, un borde u otra boquilla. Muévala, gire la primera costura o elija otro número de placas o anillos.",
   "shell.is.low": "Su borde inferior está cortado a nivel, a {h} sobre el inicio de su línea, donde colgaría más abajo",
   "gen.f.spiral.sroll": "Rolada a la curva, en las menos placas que quepan en una hoja de 6000 mm",
-  "gen.prob.sroll-tread": "Una zanca rolada va con peldaños de placa: las charolas y rejillas terminan rectas y solo la tocarían en dos puntos. Elija peldaños de placa, o la zanca de tableros planos."
+  "gen.prob.sroll-tread": "Una zanca rolada va con peldaños de placa: las charolas y rejillas terminan rectas y solo la tocarían en dos puntos. Elija peldaños de placa, o la zanca de tableros planos.",
+  "pnest.formed": "Se rolan o doblan después de cortar: {list}. Las líneas de trazo y punto dicen dónde, no se cortan; las medidas están en el plano de cada pieza.",
+  "pnest.approx": "Plantilla aproximada, deje sobrante y recorte después de formar: {list}. La separación entre placas se mide desde la plantilla dibujada."
 }

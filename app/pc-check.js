@@ -8,6 +8,7 @@
  *     nearest face, as no point is ever deep in a web of 7 mm; and near it, as a scan has a point every so often and the web fits between two. Of a thin plate a third of its thickness is enough. 'clear': points nearer to its faces than `gap`, or in it
  *   leastOf(piece, C, far, limit) → { d, pa (on the steel), pb (the point), in } | null        d 0 or less: the point is in the piece
  *   runCloud(…) is what clashRun calls for a rule that has a cloud on one side
+ * A plate that is bent, rolled or twisted (piece.formed) has air inside the outline around it, as a chimney has: only a point in its steel is in it, as deep as it is from its nearest face.
  * Points stand for surfaces: between two points there may be something that was not measured. What is thinned or limited is said in the notes of the check.
  */
 import { insideOf, surfaceNear } from './clash-dist.js';
@@ -33,9 +34,10 @@ const deepIn = (O, p) => { const t = dot(p, O.a), x = dot(p, O.u), y = dot(p, O.
 function shutIn(S, O, p) { for (let k = 0; k < 8; k++) { const c = Math.cos(k * Math.PI / 4 + 0.2), s = Math.sin(k * Math.PI / 4 + 0.2), d = [0, 1, 2].map((i) => O.u[i] * c + O.v[i] * s); let hit = false; alongRay(S.tree, p, d, (t, far) => { if (rayTri(p, d, S.pos, S.idx[3 * t], S.idx[3 * t + 1], S.idx[3 * t + 2])) { hit = true; return 0; } return far; }); if (!hit) return false; } return true; }
 
 export function* hitsOf(piece, C, { kind, gap, limit = null }) {
-  const S = piece.solid(), e = kind === 'clear' ? gap : 0, near = []; C.forBox(S.lo.map((v) => v - e), S.hi.map((v) => v + e), (x, y, z) => { if (!limit || limit.in(x, y, z)) near.push(x, y, z); }); if (!near.length) return null; let best = null, n = 0, slice = Date.now(); const O = outlineOf(S), least = kind === 'clear' ? 0 : Math.min(gap, 0.3 * O.thin);
+  const S = piece.solid(), e = kind === 'clear' ? gap : 0, near = []; C.forBox(S.lo.map((v) => v - e), S.hi.map((v) => v + e), (x, y, z) => { if (!limit || limit.in(x, y, z)) near.push(x, y, z); }); if (!near.length) return null; let best = null, n = 0, slice = Date.now(); const O = outlineOf(S), form = piece.formed || 0, least = kind === 'clear' ? 0 : Math.min(gap, 0.3 * (form || O.thin));
   for (let i = 0; i < near.length; i += 3) {
     const p = [near[i], near[i + 1], near[i + 2]]; if ((i & 63) === 0 && Date.now() - slice > 40) { yield i / near.length; slice = Date.now(); }
+    if (form) { const within = S.closed && insideOf(S, p); if (kind === 'touch' && !within) continue; const s = surfaceNear(S, p, within ? Infinity : gap); if (!s || (kind === 'touch' && s.d <= least)) continue; const d = within ? -s.d : s.d; if (d >= gap) continue; n++; if (!best || d < best.d) best = { d, at: p, pa: s.p, pb: p }; continue; }
     const deep = deepIn(O, p); if (kind === 'touch' && !(deep > least)) continue; const within = deep > least && S.closed && (insideOf(S, p) || shutIn(S, O, p)), s = surfaceNear(S, p, within ? Infinity : gap); if (!s) continue; const d = within || kind === 'touch' ? -deep : s.d; if (d >= gap) continue; n++; if (!best || d < best.d) best = { d, at: p, pa: s.p, pb: p };
   }
   return best && { ...best, n };

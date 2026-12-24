@@ -3,7 +3,7 @@
  * pnest-rec.js — what a model keeps of its plates laid on sheets. No DOM. Records are cleaned here, from a file or from a colleague (untrusted). Optional; with any of them the file is version 13 (model.js).
  *
  *   state.plateNests = [{ id: 'pn-<n>', name, date, set (SET), from: { k: 'all' | 'phase' | 'lot' | 'ids', v? }, not?: [marks left out], shapes, sheets, out }]
- *     shapes  [{ m: mark, s: print (marks.js), t, mat, kg, o: loop, i?: [loop], h?: [[x, y, d, run?, dir?]], b?: [x of a bend line], along?: true, note?: [[x, y, text]], sp?: [piece, of how many, from x] }]   as they were when they were laid out
+ *     shapes  [{ m: mark, s: print (marks.js), t, mat, kg, o: loop, i?: [loop], h?: [[x, y, d, run?, dir?]], b?: [x of a bend line], f?: [[[x, y], [x, y]]] (forming lines), ap?: true (an approximate pattern), along?: true, note?: [[x, y, text]], sp?: [piece, of how many, from x] }]   as they were when they were laid out
  *     sheets  [{ id: 'sh-<n>', t, mat, L, W, out?: loop, open?: [loop], src? (the stock's id), name?, rest?: true (a remnant), buy?: true, price?, items: [{ id: part, k: shape, x, y, a?, fix? }], left?: [{ name, o: loop }], cut?: { d, by, note } }]
  *             a piece lies turned by a degrees about its own 0,0, which is at x, y of the sheet; the sheet was rolled along x
  *     out     [{ k: shape, ids, why, L?, W?, max?, at?: [x of a splice proposed] }]   what found no place
@@ -33,9 +33,9 @@ function cleanShape(x) {
   const g = x && typeof x === 'object' ? outline(x.o, x.i) : null, m = word(x?.m, 60), th = thick(x?.t); if (!g || !m || th === null || !PRINT.test(x.s)) return null;
   const list = (v, max, fn) => { if (v === undefined) return []; if (!Array.isArray(v) || v.length > max) return null; const c = v.map(fn); return c.includes(null) ? null : c; }, near = (v) => num(v, -1e5, 1e5, null);
   const h = list(x.h, 2000, (q) => { if (!Array.isArray(q) || (q.length !== 3 && q.length !== 5)) return null; const [a, b, d, run, dir] = q; if (near(a) === null || near(b) === null || num(d, 0.5, 2000, null) === null) return null; return q.length === 3 ? [r3(a), r3(b), r3(d)] : num(run, 0.001, 500, null) === null || num(dir, -360, 360, null) === null ? null : [r3(a), r3(b), r3(d), r3(run), r3(dir)]; });
-  const b = list(x.b, 20, (v) => (near(v) === null ? null : r3(v))), note = list(x.note, 400, (q) => (Array.isArray(q) && near(q[0]) !== null && near(q[1]) !== null && word(q[2], 200) ? [r3(q[0]), r3(q[1]), word(q[2], 200)] : null)); if (!h || !b || !note) return null;
+  const spot = (q) => Array.isArray(q) && q.length === 2 && near(q[0]) !== null && near(q[1]) !== null, b = list(x.b, 20, (v) => (near(v) === null ? null : r3(v))), f = list(x.f, 100, (q) => (Array.isArray(q) && q.length === 2 && q.every(spot) ? q.map((p) => p.map(r3)) : null)), note = list(x.note, 400, (q) => (Array.isArray(q) && near(q[0]) !== null && near(q[1]) !== null && word(q[2], 200) ? [r3(q[0]), r3(q[1]), word(q[2], 200)] : null)); if (!h || !b || !f || !note) return null;
   const sp = Array.isArray(x.sp) && x.sp.length === 3 && Number.isInteger(x.sp[0]) && Number.isInteger(x.sp[1]) && x.sp[0] >= 1 && x.sp[1] <= 8 && x.sp[0] <= x.sp[1] && num(x.sp[2], 0, 1e5, null) !== null ? [x.sp[0], x.sp[1], r3(x.sp[2])] : null; if (x.sp && !sp) return null;
-  return { m, s: x.s, t: th, mat: steel(x.mat), kg: num(x.kg, 0, 1e6, 0), ...g, ...(h.length ? { h } : {}), ...(b.length ? { b } : {}), ...(x.along === true ? { along: true } : {}), ...(note.length ? { note } : {}), ...(sp ? { sp } : {}) };
+  return { m, s: x.s, t: th, mat: steel(x.mat), kg: num(x.kg, 0, 1e6, 0), ...g, ...(h.length ? { h } : {}), ...(b.length ? { b } : {}), ...(f.length ? { f } : {}), ...(x.ap === true ? { ap: true } : {}), ...(x.along === true ? { along: true } : {}), ...(note.length ? { note } : {}), ...(sp ? { sp } : {}) };
 }
 /** A sheet's size: { L, W, out?, open? }; with an outline its box starts at 0,0 and L, W are those of the box. */
 export function cleanSize(x) {

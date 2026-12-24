@@ -51,4 +51,4 @@ La lista dice dónde va un empalme, no cómo se hace. Calcule la soldadura y hag
 
 {{ui:Descargar CSV}} guarda las tablas como `<nombre> lista de corte.csv`. {{ui:Excel, todas las listas}} las guarda con todas las demás listas en un libro.
 
-En una misma barra no se mezclan perfiles ni materiales. Para colocar piezas en chapas, consulta [Colocar piezas en chapas para corte](topic:plate-nesting).
+En una misma barra no se mezclan perfiles ni materiales. Para colocar piezas en chapas, consulte [Colocar piezas en chapas para corte](topic:plate-nesting).

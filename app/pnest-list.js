@@ -18,6 +18,11 @@ export const sourceOf = (s) => t(s.buy ? 'pnest.src.buy' : s.rest ? 'pnest.src.r
 const kg = (v) => weightText(v, 1), head = (l) => l.map((k) => t('pnest.col.' + k, { u: weightUnit() }));
 export function whyText(nest, q) { const s = nest.shapes[q.k], max = q.max || [0, 0]; return t('pnest.why.' + q.why, { t: mm(s.t), mat: s.mat || '–', L: mm(q.L || 0), W: mm(q.W || 0), a: mm(max[0]), b: mm(max[1]) }) + (q.at?.length ? ' ' + t('pnest.why.splice', { at: q.at.map(mm).join(', '), n: q.at.length + 1 }) : ''); }
 /** The marks laid out in pieces that are to be spliced. */
+/** What a person must know of the formed plates (shell.js) on some sheets: [sentence], none without them. */
+export function formedSay(shapes) {
+  const marks = (k) => [...new Set(shapes.filter((q) => q[k]).map((q) => q.m))].join(', '), f = marks('f'), ap = marks('ap');
+  return [...(f ? [t('pnest.formed', { list: f })] : []), ...(ap ? [t('pnest.approx', { list: ap })] : [])];
+}
 export const splicedIn = (nest) => [...new Set(nest.sheets.flatMap((s) => s.items.map((q) => nest.shapes[q.k]).filter((s1) => s1.sp).map((s1) => s1.m)))];
 export function sheetsTable(nest) { return { rows: [head(['sheet', 't', 'mat', 'size', 'from', 'pieces', 'use', 'kg', 'left', 'state']), ...nest.sheets.map((s, i) => [sheetName(nest, i), mm(s.t), s.mat, sizeOf(s), sourceOf(s), s.items.length, pc(useOf(nest, s)), kg(sheetKg(s)), (s.left || []).map((r) => r.name).join(', '), s.cut ? t('pnest.cut.on', { d: s.cut.d || '' }).trim() : ''])], numeric: [1, 5, 6, 7] }; }
 export function buyTable(nest) {

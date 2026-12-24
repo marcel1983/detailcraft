@@ -4,7 +4,7 @@
  *
  *   sheetDxf(nest, sheet, title) → { data, plan }
  *     layers   SHEET the sheet itself, not to be cut · DRILL holes that are only marked for the drill (circle and center) · HOLES · INSIDE openings · OUTSIDE outlines · LEADS the way in, a line that
- *              ends where its cut starts · MARK the marks to engrave · BEND the bend lines of an unfolded plate, not to be cut · NOTES what a person must read (edge preparation, countersinks, the sheet's name) · REMNANT what can be kept
+ *              ends where its cut starts · MARK the marks to engrave · BEND the bend lines of an unfolded plate and the forming lines of a rolled, conical or twisted one, not to be cut · NOTES what a person must read (edge preparation, countersinks, the sheet's name) · REMNANT what can be kept
  *     The lines are the true edges of the pieces: the cutting program sets off the kerf. It is a drawing: the machine's own code is made by the machine's program.
  */
 import { cutPlan, bendLines } from './pnest-order.js';
