@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: aadd06b7
+from: 81f7691e
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -18,7 +18,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 | Perforaciones dibujadas como cortes reales en la vista 3D | Las perforaciones se ven como tapones oscuros; son reales en todas las exportaciones |
 | Despatines en ángulos, tubos redondos y C y Z formadas en frío, despatines cortados en ángulo en planta, otros cortes y herrajes | Despatines en secciones I, canales, tes y tubos rectangulares: horizontales o con el corte inclinado en el alma, a escuadra o con radio en la esquina interior ([Agregar agujeros y despatines](topic:holes-and-copes#add-a-cope)) |
 | El agujero de una boca de pescado en el tubo en el que asienta, su bisel a través de la pared y su forma en el archivo IFC; un tubo redondo cortado para asentar en un tubo rectangular | El extremo de un tubo redondo se corta para asentar en otro tubo redondo, con su plantilla en el plano de taller ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |
-| Miembros curvos en el análisis y en los archivos SDNF y CIS/2; una hélice leída del archivo IFC de otro programa; pernos de cortante en ellos, ángulos dobles rolados y un miembro rolado que cambia de tamaño a lo largo | {{ui:Curva…}} rola un miembro en arco, en varios tramos o en hélice, con extremos y conexiones que siguen la curva ([Curvar un miembro](topic:place-members#curve-a-member-rolled)) |
+| Miembros curvos en los archivos SDNF y CIS/2; una hélice leída del archivo IFC de otro programa; pernos de cortante en ellos, ángulos dobles rolados y un miembro rolado que cambia de tamaño a lo largo | {{ui:Curva…}} rola un miembro en arco, en varios tramos o en hélice, con extremos y conexiones que siguen la curva ([Curvar un miembro](topic:place-members#curve-a-member-rolled)) |
 | La cantidad de pernos de cortante que necesita una viga compuesta, su resistencia y la losa que va encima; pernos en una viga rolada, en una viga soldada a otra como parte de ella y en la revisión de choques | Escriba la cantidad que da el ingeniero en {{ui:Pernos de cortante}} ([Poner pernos de cortante en una viga](topic:place-members#put-shear-studs-on-a-beam)). Sus tamaños y separaciones se revisan con AISC 360-22; el recubrimiento, los bordes de la losa y el límite de separación de 8 espesores de losa, no |
 | Placas dobladas en la revisión de choques contra otro acero; doblar una placa con contorno propio; dobleces a lo largo | Doblar una placa rectangular a lo ancho en {{ui:Propiedades}} ([Doblar una placa](topic:plates-and-profiles#bend-a-plate)) |
 | Postes de muchos lados planos, tapas abombadas y esferas; refuerzo alrededor de las aberturas de una envolvente; placas formadas leídas de un archivo IFC | Cilindros, conos, piezas de rectángulo a redondo y placas helicoidales y torcidas, con sus plantillas ([Rolar conos, tubos y placas torcidas](topic:rolled-and-twisted-plates)) |
@@ -60,6 +60,7 @@ DetailCraft construye estas conexiones:
 | Todavía no | En su lugar, hoy |
 |---|---|
 | Verificaciones de diseño de miembros de acero más allá de secciones I y tubos: ángulos, canales, tes, perfiles formados en frío, perfiles soldados, piezas esbeltas o de clase 4, torsión; concreto: esbeltez por desplome, torsión, detallado sísmico, muros, y la deflexión y el punzonamiento de losas | La pestaña {{ui:Análisis}} verifica secciones I y tubos de acero según AISC 360 o EN 1993-1-1 ([Verificar miembros de acero según un código de diseño](topic:design-checks)); lo demás queda marcado como "no verificado"; un ingeniero revisa todo |
+| Miembros rolados: pandeo de una hélice y de un arco de varios tramos, torsión de un perfil I rolado en hélice; canales, ángulos, tes y secciones soldadas roladas; una curva más cerrada que 10 veces el peralte | El análisis sigue la curva real, y los perfiles I y los tubos se revisan hasta donde llegan las reglas ([Revisar miembros rolados](topic:rolled-member-check)) |
 | Análisis de pandeo, vibración | El segundo orden es solo P-Delta (elástico); no hay análisis de pandeo (modal, espectro de respuesta, historia en el tiempo y empuje lateral están en la pestaña Análisis) |
 | Verificaciones de diseño que un ingeniero haya revisado | Son una ayuda hasta entonces: verifique dos o tres miembros a mano o en el software de su ingeniero antes de confiar en ellas |
 | Cargas de piso y de nieve generadas a partir de áreas; viento en edificios abiertos o flexibles | Coloque las cargas en las piezas a mano, en kN/m o kN. El viento en un edificio cerrado y rígido sí se genera ([Viento, sitio sísmico y combinaciones ASCE 7](topic:wind-seismic-combinations)) |

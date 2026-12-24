@@ -2,7 +2,7 @@
 title: Analizar el marco
 summary: Fuerzas, reacciones y deflexiones de vigas, columnas y contraventeos tal como están dibujados, bajo casos de carga y combinaciones que defina. Una ayuda de análisis, no una revisión de código; las revisiones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de marco, método de rigideces, cargas, caso de carga, combinación, carga muerta, carga viva, peso propio, reacciones, momento flector, cortante, fuerza axial, deflexión, forma deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: b8a5630c
+from: 04528bee
 ---
 
 La pestaña {{ui:Análisis}} en la parte inferior encuentra las fuerzas en cada viga, columna y contraventeo del modelo, las reacciones en las bases de las columnas y cuánto se flexionan los miembros, para las cargas que usted indique.
@@ -44,6 +44,7 @@ El análisis empieza con tres: **Muerta** (el peso propio de los miembros, a par
 
 - Vigas, columnas y contraventeos, cada uno sobre su línea de trabajo (la línea que dibujó), con las propiedades reales de la sección calculadas a partir de su contorno. Placas, escaleras, zapatas y pernos no forman parte del marco.
 - Un miembro se divide donde termina en él el extremo de otro miembro, así que una viga que llega a una columna a media altura se une allí.
+- Un miembro rolado se analiza **sobre su curva real**, con sus cargas y su peso sobre su longitud real. Vea [Revisar miembros rolados](topic:rolled-member-check).
 - **Bases de columna**: empotradas (el inicio) o articuladas (sujetas en su lugar y contra la torsión, libres de girar). Una placa base siempre hace un apoyo. Una columna que se apoya en una viga no recibe un apoyo propio, salvo que tenga placa base; los resultados lo dicen.
 - **Lo que queda fuera se dice primero**, sobre los resultados y en el informe: una carga o un apoyo suyo cuyo punto o miembro ya no existe, una carga más allá del extremo de su miembro y un extremo que no toca nada (se analiza como voladizo).
 - **Extremos de viga**: una placa de extremo es rígida; una placa de cortante es articulada. {{ui:Extremos de viga sin conexión}} define el resto. Los **contraventeos** están articulados en ambos extremos.

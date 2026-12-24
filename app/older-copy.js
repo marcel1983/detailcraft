@@ -20,6 +20,7 @@ import { withoutRollSet } from './roll-set.js';
 import { withoutSeismic } from './conn-seismic.js';
 import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
+import { withoutCurved } from './curve-check/settings.js';
 
 export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
@@ -31,6 +32,7 @@ export function olderModel(model, { built, marks }) {
   let forms = 0;
   if (out.state.gens?.length) { forms = out.state.gens.length; const { gens, ...rest } = out.state, ids = new Set(gens.map((g) => g.id)); out = new Model({ ...rest, members: rest.members.map((m) => { if (!m.gen || !ids.has(m.gen.split(':')[0])) return m; const { gen, ...q } = m; return q; }) }); }
   if (usesProduction(out.state)) out = new Model(withoutProduction(out.state));   // what was marked done, the lots and the loads: said by detailcraft.js saveOlder
+  const rolled = withoutCurved(out.state); if (rolled) out = new Model(rolled);   // what was said for the check of rolled members (the frame analysis)
   const quake = withoutSeismic(out.state); if (quake) out = new Model(quake.state);
   if (usesNests(out.state)) { const { plateNests, ...rest } = out.state; out = new Model(rest); }   // the plates laid on sheets, likewise
   const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);

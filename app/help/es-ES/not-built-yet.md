@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: aadd06b7
+from: 81f7691e
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -18,7 +18,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 | Agujeros dibujados como cortes reales en la vista 3D | Los agujeros se ven como tapones oscuros; son reales en todas las exportaciones |
 | Cortes en angulares, tubos redondos y C y Z conformadas en frío, cortes en ángulo en planta, otros cortes y herrajes | Cortes en perfiles en I, en U, en T y tubos rectangulares: horizontales o inclinados en el alma, a escuadra o con radio en la esquina interior ([Añadir taladros y cortes](topic:holes-and-copes#add-a-cope)) |
 | El agujero de una boca de pez en el tubo en el que asienta, su bisel a través de la pared y su forma en el archivo IFC; un tubo redondo cortado para asentar en un tubo rectangular | El extremo de un tubo redondo se corta para asentar en otro tubo redondo, con su plantilla en el plano de taller ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |
-| Elementos curvos en el análisis y en los archivos SDNF y CIS/2; una hélice leída del archivo IFC de otro programa; conectores de perno en ellos, angulares dobles curvados y un elemento curvado que cambia de tamaño a lo largo | {{ui:Curva…}} curva un elemento en arco, en varios tramos o en hélice, con extremos y uniones que siguen la curva ([Curvar un elemento](topic:place-members#curve-a-member-rolled)) |
+| Elementos curvos en los archivos SDNF y CIS/2; una hélice leída del archivo IFC de otro programa; conectores de perno en ellos, angulares dobles curvados y un elemento curvado que cambia de tamaño a lo largo | {{ui:Curva…}} curva un elemento en arco, en varios tramos o en hélice, con extremos y uniones que siguen la curva ([Curvar un elemento](topic:place-members#curve-a-member-rolled)) |
 | El número de conectores de perno que necesita una viga mixta, su resistencia y la losa que va encima; conectores en una viga curvada, en una viga soldada a otra como parte de ella y en la comprobación de colisiones | Escriba el número que da el ingeniero en {{ui:Conectores de perno}} ([Poner conectores de perno en una viga](topic:place-members#put-shear-studs-on-a-beam)). Sus tamaños y separaciones se comprueban con AISC 360-22; el recubrimiento, los bordes de la losa y el límite de separación de 8 espesores de losa, no |
 | Chapas plegadas en la comprobación de colisiones contra otro acero; plegar una chapa con contorno propio; plegados a lo largo | Plegar una chapa rectangular a lo ancho en {{ui:Propiedades}} ([Plegar una chapa](topic:plates-and-profiles#bend-a-plate)) |
 | Postes de muchos lados planos, fondos abombados y esferas; refuerzo alrededor de las aberturas de una envolvente; placas formadas leídas de un archivo IFC | Cilindros, conos, piezas de rectángulo a redondo y placas helicoidales y torcidas, con sus plantillas ([Curvar conos, tubos y placas torcidas](topic:rolled-and-twisted-plates)) |
@@ -60,6 +60,7 @@ DetailCraft construye estas uniones:
 | Aún no | Alternativa, hoy |
 |---|---|
 | Comprobaciones de diseño de elementos de acero más allá de los perfiles en I y los tubos: cantoneras, perfiles en U y en T, perfiles conformados en frío, formas soldadas, piezas esbeltas o de clase 4, torsión; hormigón: esbeltez frente a desplazamiento lateral, torsión, detallado sísmico, muros, y la flecha y el punzonamiento de losas | La pestaña {{ui:Análisis}} comprueba perfiles en I y tubos de acero según AISC 360 o EN 1993-1-1 ([Comprobar piezas de acero según una norma de diseño](topic:design-checks)); el resto lo deja marcado como «no comprobado»; un ingeniero revisa todo |
+| Elementos curvados: pandeo de una hélice y de un arco de varios tramos, torsión de un perfil I curvado en hélice; perfiles en U, angulares, tes y secciones soldadas curvadas; una curva más cerrada que 10 veces el canto | El análisis sigue la curva real, y los perfiles I y los tubos se comprueban hasta donde llegan las reglas ([Comprobar elementos curvados](topic:rolled-member-check)) |
 | Análisis de pandeo y de vibración | El análisis de segundo orden es solo P-Delta (elástico); no hay análisis de pandeo (modal, espectro de respuesta, historia en el tiempo y pushover están en la pestaña Análisis) |
 | Comprobaciones de diseño revisadas por un ingeniero | Hasta entonces son solo una ayuda: compruebe dos o tres piezas a mano o en el software de su ingeniero antes de fiarse de ellas |
 | Cargas de forjado y de nieve generadas a partir de áreas; viento en edificios abiertos o flexibles | Aplique las cargas a las piezas a mano, en kN/m o kN. El viento en un edificio cerrado y rígido sí se genera ([Viento, emplazamiento sísmico y combinaciones ASCE 7](topic:wind-seismic-combinations)) |

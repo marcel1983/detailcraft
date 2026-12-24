@@ -19,6 +19,7 @@ import * as B from './study/breakit.js';   // 0.8 round 3 (EG.31): findings, res
 import { frameLive } from './study/live.js';   // 0.8 round 3 (EG.29): live re-solve
 import { boltShearKN } from './autopilot.js';
 import { kindHas } from './conn-kinds.js';
+import { rolledBlock, rolledProblemList, onRolledProblems, clearRolled } from './curve-check-ui.js';
 import { jointAllBlock, jointProblemList, onJointProblems, clearJoints } from './joint-check-ui.js';   // 0.13 FX.745 (P3): Check connections, forces from the solved frame
 
 /**
@@ -51,7 +52,8 @@ export function breakAbout(list) {
 export function mountAnalysis(app) {
   const model = () => app.getModel();
   let lastFrameProblems = [];     // the panel's own Problems list; the connection checks over 1 (joint-check-ui.js) are added to it
-  const sendProblems = () => app.setFrameProblems?.([...lastFrameProblems, ...jointProblemList()]);
+  const sendProblems = () => app.setFrameProblems?.([...lastFrameProblems, ...jointProblemList(), ...rolledProblemList()]);
+  onRolledProblems(sendProblems);
   onJointProblems(sendProblems);
   const panelObj = framePanel({
     el, t,
@@ -66,6 +68,7 @@ export function mountAnalysis(app) {
       return m ? { label: m.name || id, type: m.type, profile: m.profile, start: m.start, end: m.end } : null;
     },
     memberLength: (id) => analysedLength(model().state, id),
+    memberReach: (id) => analysedLength(model().state, id, true),
     select: (id) => app.select({ kind: 'member', id }),
     print: app.print,
     download: app.download,
@@ -89,9 +92,11 @@ export function mountAnalysis(app) {
     const block = jointAllBlock({ getResult: () => panelObj.result, getDims: app.getDims, getMarks: app.getMarks, getModel: model, getBuilt: () => app.getBuilt?.() || (typeof window !== 'undefined' ? window.detailcraft?.built : null) || null, version: () => model().version });
     const i = nodes.findIndex((n) => n?.classList?.contains('fa-weld'));
     if (i >= 0) nodes.splice(i + 1, 0, block); else nodes.push(block);
+    const rolled = rolledBlock({ getResult: () => panelObj.result, getModel: model, version: () => model().version, edit: app.edit, print: app.print, download: app.download, fileName: app.safeName, getDims: app.getDims, select: (id) => app.select({ kind: 'member', id }) });
+    if (rolled) nodes.splice(i >= 0 ? i + 1 : nodes.length, 0, rolled);
     return nodes;
   };
   /** Another file was opened: its members have the same ids, so nothing worked out for the last one may stay. */
-  panelObj.fileOpened = () => { panelObj.clear(); lastFrameProblems = []; clearJoints(); app.setBreakProblems?.([]); sendProblems(); };
+  panelObj.fileOpened = () => { panelObj.clear(); lastFrameProblems = []; clearJoints(); clearRolled(); app.setBreakProblems?.([]); sendProblems(); };
   return panelObj;
 }

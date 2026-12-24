@@ -54,6 +54,7 @@
  *                         profiles): Iy about u, Iz about v; an angle uses its principal axes (roll = their turn)
  */
 
+import { cleanArc } from './frame-arc.js';
 import { cleanPlates, cleanDiaphragms, cleanAreaLoad } from './plate-model.js';   // 0.8 SU.1056: slabs, walls, floors
 
 export const FORMAT = 'cadcraft-frame';
@@ -129,6 +130,7 @@ export function cleanFrame(obj) {
     const roll = fin(m.roll ?? 0, -3600, 3600);
     const ri = bools(m.rel?.i) || [...RELEASES.rigid], rj = bools(m.rel?.j) || [...RELEASES.rigid];
     const out = { id: id(m.id), i, j: jj, section: id(m.section), material: id(m.material), roll: roll ?? 0, rel: { i: ri, j: rj } };
+    if (Number.isInteger(m.bent) && m.bent > 0 && m.bent <= LIMITS.members) { out.bent = m.bent; if (m.arc) out.arc = m.arc; }   // a piece of a curved member (frame-arc.js); the arc is checked below
     if (m.from && typeof m.from === 'object') out.from = { app: text(m.from.app, 20), ref: text(m.from.ref, 60), ...(text(m.from.part, 40) ? { part: text(m.from.part, 40) } : {}) };
     return out;
   }).filter(Boolean), 'member');
@@ -137,7 +139,8 @@ export function cleanFrame(obj) {
   const at = new Map(nodes.map((n) => [n.id, n]));
   for (let k = members.length - 1; k >= 0; k--) {
     const a = at.get(members[k].i), b = at.get(members[k].j);
-    if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) < 1e-6) { warn('zero-length', { id: members[k].id }); memIds.delete(members[k].id); members.splice(k, 1); }
+    if (Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) < 1e-6) { warn('zero-length', { id: members[k].id }); memIds.delete(members[k].id); members.splice(k, 1); continue; }
+    if (members[k].arc) { const arc = cleanArc(members[k].arc, [a.x, a.y, a.z], [b.x, b.y, b.z]); if (arc) members[k].arc = arc; else { delete members[k].arc; warn('bad-arc', { id: members[k].id }); } }
   }
 
   const supports = [];
@@ -265,7 +268,7 @@ export function totalLines(loads, lengthOf) {
 export function expandTotals(model) {
   if (!model.cases.some((c) => c.loads.some((l) => l.type === 'total'))) return model;
   const at = new Map(model.nodes.map((n) => [n.id, n]));
-  const len = new Map(model.members.map((m) => [m.id, memberAxes(model, m, at).L]));
+  const len = new Map(model.members.map((m) => [m.id, m.arc?.ds ?? memberAxes(model, m, at).L]));
   return { ...model, cases: model.cases.map((c) => ({ ...c, loads: totalLines(c.loads, (id) => len.get(id) ?? 0) })) };
 }
 

@@ -7,6 +7,7 @@
  * Drift = this floor's movement at the probe minus the floor below moved rigidly to the same point (the base: still).
  */
 // ---- stories ----------------------------------------------------------------------------------------------------------------------------------/** The downward vertical loads of the cases (node, member udl/point, slab area) as lumped mass: [{ node, m: [m, m, m] }] in tonne (N / 9806.65). A case's own weight (selfWeight) is NOT added: the density already carries it. */
+import { chordLoad } from '../frame/frame-arc.js';
 import { axesOf } from '../frame/frame-model.js';
 import { G_MM } from './dyn-core.js';
 
@@ -19,7 +20,8 @@ export function massesFromCases(frame, ids, list) {
   for (const { case: cid, f } of list || []) {
     const c = frame.cases.find((q) => q.id === cid);
     if (!c || !(f > 0)) continue;
-    for (const l of c.loads) {
+    for (const own of c.loads) {
+      const of = own.member && mem.get(own.member), l = of?.arc ? chordLoad(own, of.arc, axesOf(P[ids.get(of.i)], P[ids.get(of.j)]).L) : own;
       if (l.type === 'node') { add(ids.get(l.node), l.F[2] * f); continue; }
       if (l.type === 'area') {
         const p = plates.get(l.plate); if (!p) continue;

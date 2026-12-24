@@ -29,6 +29,7 @@
  *     floor's nodes (corners, where torsion adds), ratio = drift / storey height
  */
 import { nodeIndex, axesOf, G_ACC } from './frame-model.js';
+import { arcK, armOf } from './frame-arc.js';
 import { plateStiffness, toLocal, plateResultants, plateGaussResultants, extrapolate, cornerAreas, gaussPoints } from './plate.js';
 
 export const hasShell = (model) => !!(model.plates?.length || model.diaphragms?.length);
@@ -47,7 +48,7 @@ export function prepareShell(model, X) {
   for (const m of model.members) {
     const i = idx.get(m.i), j = idx.get(m.j), s = secs.get(m.section), mt = mats.get(m.material);
     const ax = axesOf(P[i], P[j], m.roll || 0);
-    const k0 = X.localK(mt.E, mt.G, s.A, s.Iy, s.Iz, s.J, ax.L);
+    const k0 = m.arc ? arcK(m.arc, ax, P[i], P[j], { E: mt.E, G: mt.G, A: s.A, Iy: s.Iy, Iz: s.Iz, J: s.J }) : X.localK(mt.E, mt.G, s.A, s.Iy, s.Iz, s.J, ax.L);
     const rel = [];
     m.rel.i.forEach((r, d) => r && rel.push(d));
     m.rel.j.forEach((r, d) => r && rel.push(6 + d));
@@ -62,7 +63,7 @@ export function prepareShell(model, X) {
         kg[(bi * 3 + r) * 12 + bj * 3 + q] = s2;
       }
     }
-    mem.push({ id: m.id, i, j, ax, T, c, kg, E: mt.E, G: mt.G, rho: mt.rho, A: s.A, Iy: s.Iy, Iz: s.Iz, J: s.J });
+    mem.push({ id: m.id, i, j, ax, T, c, kg, E: mt.E, G: mt.G, rho: mt.rho, A: s.A, Iy: s.Iy, Iz: s.Iz, J: s.J, ...(m.arc ? { arc: m.arc, arm: armOf(m.arc, ax, P[i], P[j]) } : {}) });
     hasMember[i] = 1; hasMember[j] = 1;
     link(i, j);
   }
