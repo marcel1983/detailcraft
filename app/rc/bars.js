@@ -10,6 +10,9 @@
  *   centerLength(pts, rc)             → exact centre-line length (straight legs shortened at each bend + the arcs)
  *   outDims(shape, pts, bar, rc)      → out-to-out schedule dimensions { A, B, C } (as rebar.js measures footing bars)
  *   cutLength(shape, pts, bar)        → ASTM bars: the centre line; BS bars with shapes S / L / U: BS 8666:2020 shape codes 00 / 11 / 21
+ *   closedTie(…, rc)                  → vertices of a closed tie: sides on the outside size, each hook round the corner bar, then its tail
+ *   hookMissing(shape, pts, rc)       → mm a 135° tie lacks because its hooks begin before the corner (a file of an earlier version)
+ *   earlierShort(rc)                  → mm by which earlier versions listed such a tie too short
  *   tessellate(pts, rc, seg)          → world polyline for drawing (arcs in `seg` pieces)
  *
  * Bends. Main bars with a standard hook use the bar's own bendD (rebar.js: ACI 318-19 Table 25.3.1, BS 8666:2020 minimum radius).
@@ -101,7 +104,8 @@ export function outDims(shape, pts, bar, rc = 0) {
   if (shape === 'L') return { A: L[0] + h, B: L[1] + h };
   if (shape === 'U') return { A: L[1] + 2 * h, B: L[0] + h, C: L[2] + h };
   if (shape === 'T' || shape === 'T90') {   // tail, side, side, side, side, tail: outside width and height, the tail
-    return { A: L[2] + 2 * h, B: L[1] + 2 * h, C: L[0] - rc * Math.tan(turnAt(pts, 1) / 2) };
+    // the sides away from the hooks: at a 135° hook the vertex lies past the corner
+    return { A: L[2] + 2 * h, B: L[3] + 2 * h, C: L[0] - rc * Math.tan(turnAt(pts, 1) / 2) };
   }
   const o = {}; L.forEach((v, i) => { o['ABCDEFGH'[i] || 'X' + i] = v; }); return o;
 }
@@ -132,19 +136,26 @@ export function tessellate(pts, rc, seg = 6) {
 }
 
 /** The closed tie of a rectangle (centre-line corners in a plane) with two hooks of 135° (or 90°: hook) at the first corner, as a polyline.
- *  o = origin (the section's middle), ey, ez = the section's axes, w, h = centre-line width and height, tail = straight hook tail,
- *  rc = the tie's bend radius. The overlap at the hook corner is set off by one bar diameter along `ex` (so the two passes do not
- *  coincide), the way the bar is bent. */
-export function closedTie(o, ex, ey, ez, w, h, tail, db, hook = 135) {
+ *  o = origin (the section's middle), ey, ez = the section's axes, w, h = centre-line width and height, tail = from the hook's vertex to the
+ *  bar's end (the straight tail + rc · tan of half the bend), rc = the tie's bend radius.
+ *  Both 135° hooks turn round the corner bar on one centre, rc in from each side. Their arcs touch the side rc from the corner, as the
+ *  other three bends do, so the vertex of a hook, where its side and its tail would meet, lies √2 · rc past the corner on its own side.
+ *  The overlap at the hook corner is set off by one bar diameter along `ex` (so the two passes do not coincide), the way the bar is bent. */
+export function closedTie(o, ex, ey, ez, w, h, tail, db, hook = 135, rc) {
+  if (!(rc >= 0)) throw new Error('closedTie: rc');   // i18n-ignore: a caller's mistake
   const P = (y, z, x = 0) => add(add(add(o, mul(ey, y)), mul(ez, z)), mul(ex, x));
-  const y0 = -w / 2, y1 = w / 2, z0 = -h / 2, z1 = h / 2;
-  const s2 = Math.SQRT1_2;
-  const off = db;
-  const sides = [P(y0, z1, 0), P(y0, z0, off / 4), P(y1, z0, off / 2), P(y1, z1, off * 3 / 4), P(y0, z1, off)];
+  const y0 = -w / 2, y1 = w / 2, z0 = -h / 2, z1 = h / 2, off = db;
+  const past = hook === 90 ? 0 : Math.SQRT2 * rc, s = tail * Math.SQRT1_2;
+  const sides = [P(y0, z1 + past, 0), P(y0, z0, off / 4), P(y1, z0, off / 2), P(y1, z1, off * 3 / 4), P(y0 - past, z1, off)];
   if (hook === 90) return [P(y0 + tail, z1, 0), ...sides, P(y0, z1 - tail, off)];   // each end goes on round the corner bar, along the next side
-  return [
-    P(y0 + tail * s2, z1 - tail * s2, 0),     // first tail (inside the core, toward the corner)
-    ...sides,
-    P(y0 + tail * s2, z1 - tail * s2, off),   // second tail
-  ];
+  return [P(y0 + s, z1 + past - s, 0), ...sides, P(y0 - past + s, z1 - s, off)];    // the tails, side by side into the core, one each side of the corner bar
+}
+
+/** Earlier versions put the vertex of a 135° hook on the corner itself: each hook began √2 · rc too soon and the tie was listed short by both. */
+export const earlierShort = (rc) => 2 * Math.SQRT2 * rc;
+/** What a 135° tie read from a file lacks for that reason, mm (0 when its hooks go round the corner, or it has no bend radius). */
+export function hookMissing(shape, pts, rc) {
+  if (shape !== 'T' || !(rc > 0)) return 0;
+  const L = legs(pts), full = earlierShort(rc), lack = full - (L[1] - L[3]) - (L[4] - L[2]);
+  return lack > full / 2 ? lack : 0;
 }
