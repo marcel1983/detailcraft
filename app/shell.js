@@ -192,7 +192,7 @@ const KEEP = new Map();
 /** The formed plate and its pattern (see above). Throws nothing: what is wrong with it is in .bad. */
 export function shellOf(rec, H, t) {
   H = r3(H); const key = JSON.stringify([rec, H, t]), had = KEEP.get(key); if (had) return had;
-  const S = make(rec, H, t); if (KEEP.size >= 400) for (const k of [...KEEP.keys()].slice(0, 200)) KEEP.delete(k); KEEP.set(key, S); return S;
+  const S = make(rec, H, t); if (KEEP.size >= 700) for (const k of [...KEEP.keys()].slice(0, 200)) KEEP.delete(k); KEEP.set(key, S); return S;
 }
 export const checkShell = (rec, H, t) => shellOf(rec, H, t).bad;
 
@@ -254,7 +254,8 @@ function make(rec, H, t) {
   if (V.strain.max > (rec.lim ?? LIMIT) / 100 + 1e-9 && !F.flat) return { ...V, bad: { code: 'stretch', is: V.strain.max * 100, lim: rec.lim ?? LIMIT } };
   if (V.roll.R < t / 2 + 1e-9) return { ...V, bad: { code: 'tight', r: V.roll.R } };
   if (V.L > 1e5 || V.w > 1e5) return bad('big');
-  V.bad = null; return V;
+  V.bad = null; const out = { rec, H, t }; for (const [k, v] of Object.entries(V)) if (!(k in out)) Object.defineProperty(out, k, { value: v, writable: true });   // only what it is made from is compared, copied or written
+  return Object.defineProperty(out, 'mesh', { value: null, writable: true });
 }
 const sided2 = (rec) => rec.kind === 'cone' && sided(rec);
 const lerp2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], sq2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;

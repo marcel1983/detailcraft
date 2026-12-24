@@ -48,7 +48,7 @@ export function fieldsOf(a, b, skip = [], most = 12) {
   };
   walk(a, b, ''); return out;
 }
-const SAID = ['id', 'type', 'profile', 'material', 'start', 'end', 'rotation', 'position', 'name', 'cuts', 'holes', 'phase', 'attach', 'gen', 'outline', 'preps', 'camber', 'studs', 'finish', 'curve', 'bends', 'locked', 'weld', 'role', 'panel'];
+const SAID = ['id', 'type', 'profile', 'material', 'start', 'end', 'rotation', 'position', 'name', 'cuts', 'holes', 'phase', 'attach', 'gen', 'outline', 'preps', 'camber', 'studs', 'finish', 'curve', 'bends', 'shell', 'locked', 'weld', 'role', 'panel'];
 
 function memberChanges(p, sh, mapOf) {
   const { a, b, turned } = p, out = [], add = (cat, k, x, y, more) => out.push({ cat, k, a: x, b: y, ...more });
@@ -58,7 +58,7 @@ function memberChanges(p, sh, mapOf) {
   if (turned) add('turn', 'reversed'); if (Math.abs(((a.rotation || 0) - (b.rotation || 0)) % 360) > 0.01) add('turn', 'rotation', a.rotation || 0, b.rotation || 0); if (a.position !== b.position) add('place', 'position', a.position, b.position);
   if ((a.name || '') !== (b.name || '')) add('other', 'name', a.name || '', b.name || ''); if (a.phase !== b.phase) add('phase', 'phase', a.phase, b.phase); if ((a.finish || '') !== (b.finish || '')) add('other', 'finish', a.finish || '', b.finish || '');
   if ((mapOf(a.attach) || '') !== (b.attach || '')) add('joint', 'attach', a.attach || '', b.attach || ''); if (!sameThing([a.weld, a.role], [b.weld, b.role]) && a.attach && b.attach) add('welds', 'weld', a.weld, b.weld);
-  for (const [k, cat] of [['outline', 'cuts'], ['curve', 'cuts'], ['bends', 'cuts'], ['camber', 'cuts'], ['studs', 'welds']]) if (!sameThing(a[k], b[k])) add(cat, k, a[k] ?? null, b[k] ?? null); if (!sameThing((a.preps || []).map(bare), (b.preps || []).map(bare))) add('cuts', 'preps', a.preps?.length || 0, b.preps?.length || 0);
+  for (const [k, cat] of [['outline', 'cuts'], ['curve', 'cuts'], ['bends', 'cuts'], ['shell', 'cuts'], ['camber', 'cuts'], ['studs', 'welds']]) if (!sameThing(a[k], b[k])) add(cat, k, a[k] ?? null, b[k] ?? null); if (!sameThing((a.preps || []).map(bare), (b.preps || []).map(bare))) add('cuts', 'preps', a.preps?.length || 0, b.preps?.length || 0);
   if (!!a.locked !== !!b.locked) add('other', 'locked', !!a.locked, !!b.locked); if (!!a.gen !== !!b.gen) add('other', 'gen', !!a.gen, !!b.gen); for (const [f, x, y] of fieldsOf(a, b, SAID, 6)) add('other', 'field', x, y, { f }); return out;
 }
 

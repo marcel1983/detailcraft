@@ -30,7 +30,7 @@ const r2 = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 + 0 : v);
 const plain = (v) => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter((k) => k !== 'id' && v[k] !== undefined).sort().map((k) => [k, plain(v[k])])) : r2(v));
 const print = (v) => hash(JSON.stringify(plain(v)));
 /** What the generator says of a member; its name, phase, finish and lifting are the person's. */
-const memberPrint = (m) => print([m.type, m.profile, m.material, m.start, m.end, r2((((m.rotation || 0) % 360) + 360) % 360), m.position, m.cuts || [], m.holes || [], m.outline || null, m.curve || null, m.bends || null, m.camber || 0, m.preps || [], m.attach || '']);
+const memberPrint = (m) => print([m.type, m.profile, m.material, m.start, m.end, r2((((m.rotation || 0) % 360) + 360) % 360), m.position, m.cuts || [], m.holes || [], m.outline || null, m.curve || null, m.bends || null, m.camber || 0, m.preps || [], m.attach || '', ...(m.shell ? [m.shell] : [])]);
 const connPrint = (c) => { const { id, design, ...rest } = c; return print(rest); };   // the loads typed for its check are not how it is made
 const weldPrint = (w) => { const { id, no, at, ...rest } = w; return print({ ...rest, at }); };
 
@@ -109,9 +109,9 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
     if (mid && have.get(g.key).type !== g.type) { tx.removeMembers([mid]); mid = null; }
     if (mid) {
       const m = have.get(g.key);
-      tx.updateMember(mid, { ...body, rigid: true, outline: g.outline || null, curve: g.curve || null, bends: g.bends || [], camber: g.camber || null, cuts: [], holes: [], preps: [], attach: main || null }); out.updated++;
+      tx.updateMember(mid, { ...body, rigid: true, ...(g.shell || have.get(g.key).shell ? { shell: g.shell || null } : {}), outline: g.outline || null, curve: g.curve || null, bends: g.bends || [], camber: g.camber || null, cuts: [], holes: [], preps: [], attach: main || null }); out.updated++;
       if (!m.name) tx.updateMember(mid, { name: nameOf(g, tr) });
-    } else { mid = tx.addMember({ ...body, type: g.type, name: nameOf(g, tr), phase: entry.phase, gen: entry.id + ':' + g.key, ...(g.outline ? { outline: g.outline } : {}), ...(g.curve ? { curve: g.curve } : {}), ...(g.bends ? { bends: g.bends } : {}), ...(g.camber ? { camber: g.camber } : {}), ...(main ? { attach: main } : {}) }); out.added++; }
+    } else { mid = tx.addMember({ ...body, type: g.type, name: nameOf(g, tr), phase: entry.phase, gen: entry.id + ':' + g.key, ...(g.shell ? { shell: g.shell } : {}), ...(g.outline ? { outline: g.outline } : {}), ...(g.curve ? { curve: g.curve } : {}), ...(g.bends ? { bends: g.bends } : {}), ...(g.camber ? { camber: g.camber } : {}), ...(main ? { attach: main } : {}) }); out.added++; }
     idOf.set(g.key, mid);
     for (const c of g.cuts) tx.addCut(mid, c);
     for (const h of g.holes) tx.addHole(mid, h);
@@ -192,7 +192,7 @@ function placesOf(p, q, w, memberOf, found = new Map()) {
   const names = [p.id, q.id], back = (l) => l.map((a) => ({ ...structuredClone(a), part: names[a.part] }));
   if (w.like && found.has(w.like)) return back(found.get(w.like));   // the same joint, turned: the same seams
   const f = p.frame, local = (g) => [[dot(sub(g.o, f.o), f.x), dot(sub(g.o, f.o), f.u), dot(sub(g.o, f.o), f.v)], ...['x', 'u', 'v'].map((k) => ['x', 'u', 'v'].map((l) => dot(g[k], f[l])))].flat().map((v) => Math.round(v * 1000) / 1000 + 0);
-  const look = (x) => { const { id, member, name, frame: g, mark, phase, start, end, weight, attachTo, rotation, type, role, ifc, material, conn, ...rest } = x, m = memberOf(member || id); return [rest, m && [m.outline || 0, m.position, m.curve || 0, m.bends || 0]]; }, near = (k, v) => (k === 'id' ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v);
+  const look = (x) => { const { id, member, name, frame: g, mark, phase, start, end, weight, attachTo, rotation, type, role, ifc, material, conn, shellFrame, ...rest } = x, m = memberOf(member || id); return [rest, m && [m.outline || 0, m.position, m.curve || 0, m.bends || 0]]; }, near = (k, v) => (k === 'id' ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v);
   const key = JSON.stringify([look(p), look(q), local(q.frame), w.whole ? 1 : 0, w.most || 0, w.tol || 0], near), had = PAIRS.get(key);
   const list = had || (() => { const got = seams(p, q, { memberOf, tol: w.tol || 2 }), whole = w.whole ? got.find((s) => s.whole) : null; return (whole ? [whole] : apart(got, w.most || (w.whole ? 6 : 2))).map((s) => ({ ...s.at, part: names.indexOf(s.at.part) })); })();
   if (!had) { if (PAIRS.size > 2000) PAIRS.clear(); PAIRS.set(key, list); }

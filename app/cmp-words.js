@@ -38,7 +38,7 @@ export function mountWords(R, A, B) {
       case 'rotation': return pair(t('cmp.k.rotation'), num(c.a) + '°', num(c.b) + '°'); case 'cut': return pair(t('cmp.k.cut'), mm(c.a), mm(c.b)) + ' (' + signed(c.b - c.a) + ')';
       case 'holes': return t('cmp.holes', { a: c.a, b: c.b }) + ': ' + ['added', 'gone', 'moved', 'sized'].filter((k) => c[k]).map((k) => t('cmp.holes.' + k, { n: c[k] })).join(', ');
       case 'cuts': return t('cmp.cuts', { a: c.a, b: c.b }); case 'preps': return t('cmp.preps', { a: c.a, b: c.b }); case 'camber': return pair(t('cmp.k.camber'), c.a?.c ? mm(c.a.c) : shape(c.a), c.b?.c ? mm(c.b.c) : shape(c.b));
-      case 'shape': case 'outline': case 'curve': case 'bends': case 'studs': case 'weld': case 'work': case 'design': case 'extra': case 'ends': case 'reversed': case 'made': case 'unmade': case 'setting': return t('cmp.is.' + c.k);
+      case 'shape': case 'outline': case 'curve': case 'bends': case 'shell': case 'studs': case 'weld': case 'work': case 'design': case 'extra': case 'ends': case 'reversed': case 'made': case 'unmade': case 'setting': return t('cmp.is.' + c.k);
       case 'locked': return t(c.b ? 'cmp.is.locked' : 'cmp.is.unlocked'); case 'gen': return t(c.b ? 'cmp.is.formed' : 'cmp.is.loose');
       case 'attach': { const m = (X, id) => (id ? X.marks.partMark.get(id) || '?' : none()); return pair(t('cmp.k.attach'), m(A, c.a), m(B, c.b)); } case 'home': return pair(t('cmp.k.home'), val(c.a), val(c.b));
       case 'mark': case 'asmMark': return pair(t('cmp.k.' + c.k), val(c.a), val(c.b)); case 'kind': return pair(t('cmp.k.kind'), kindWords(r.a), kindWords(r.b)); case 'param': return pair(paramLabel(c.type, c.p), choice(c.p, c.a), choice(c.p, c.b));
