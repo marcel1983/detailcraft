@@ -456,6 +456,8 @@ const inertia = (k) => (k.bf * k.d ** 3 - (k.bf - k.tw) * (k.d - 2 * k.tf) ** 3)
 
 defineCheck('splice', (C, D) => {
   if (D.params.spWay === 1 && ['RHS', 'CHS'].includes(D.parts.get(D.conn.a)?.prof.kind)) return weldedTube(C, D);
+  if (D.params.spWay === 3 && (D.parts.get(D.conn.a)?.prof.kind !== 'I' || D.params.spWeb === 1)) return C.R.open('weld', 'weld-member', 'J2.4', 'cjp-all');
+  if (D.params.spWay === 3 && D.params.spStep === 1) C.R.open('weld', 'weld-flange', 'J2.4', 'sp-step');
   const through = D.params.spWay === 3, flanges = D.params.spWay === 1 || through ? D.welds.filter((w) => w.kind === (through ? 'cjp' : 'pjp') && !w.hand) : [], c = D.conn, a = endOfMember(D, c.a, c.aEnd), bEnd = a && D.parts.get(c.b), ft = C.own('ft'), fb = C.own('fb'), w1 = C.own('w1'), w2 = C.own('w2'); if (!a || !bEnd || !(w1 || ft)) return C.R.open('joint', 'joint', '', 'not-built'); if (a.prof.kind !== 'I') return C.R.open('joint', 'joint', '', 'shape');
   uses(C, ['V', 'N', 'M']); const k = a.prof, Af = k.bf * k.tf, d = k.d; C.say(ft || flanges.length ? 'splice-share' : 'splice-web');
   const joint = lineOfSplice(D, a, bEnd), nf = (ft && fb) || flanges.length === 2 ? C.F.N * Af / k.area : 0, nw = C.F.N - 2 * nf;

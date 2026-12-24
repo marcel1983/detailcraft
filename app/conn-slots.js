@@ -38,8 +38,8 @@ const settings = (g) => (g === 'shb' ? { shbL: 0, shbDir: 0, shbAng: 0 } : { [g 
 const CHOICES = { shTight: [0, 1, 2, 3], shbDir: [0, 1, 2], ...Object.fromEntries(['sh', 'shf', 'shw'].flatMap((g) => [[g + 'Kind', [0, 1, 2, 3]], [g + 'In', [0, 1]], [g + 'Dir', [0, 1, 2]]])) };
 const OWN = Object.fromEntries([...new Set([...Object.keys(GROUPS), ...TIGHT])].map((type) => [type, { ...Object.assign({}, ...(GROUPS[type] || []).map(settings)), ...(TIGHT.includes(type) ? { shTight: 0 } : {}) }]));
 
-/** What else asks for the same file version, in the files of its own kind: bolts through a tube (conn-webplate.js). 0 is what an older one has. */
-const NEWER = { endplate: { epThru: [0, 1] } };
+/** What else asks for the same file version, in the files of its own kind: bolts through a tube (conn-webplate.js), a splice's welded web and its two sizes (conn-splice.js). 0 is what an older one has. */
+const NEWER = { endplate: { epThru: [0, 1] }, splice: { spWeb: [0, 1], spStep: [0, 1] } };
 export const newerFile = (c) => usesSlots(c) || Object.keys(NEWER[c?.type] || {}).some((k) => c.params?.[k]);
 export const usesSlots = (c) => Object.keys(OWN[c?.type] || {}).some((k) => c.params?.[k] !== undefined);
 /** The settings a connection has of these, as one text. */

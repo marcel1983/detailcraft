@@ -52,7 +52,7 @@ for (const [along, a, b, rot] of ways) for (const [p1, p2, more] of [['W14x90', 
   for (const q of bars) for (const k of ['a', 'b']) ok(X.H.gapTo(r.byId.get(x[k]), G.toWorld(q.frame, q.length / 2, 0, 0, 0)) < q.profile.t / 2 + q.profile.b / 2 + 0.01, name + ': the bar reaches both pieces');
 }
 { const w = (a, b, p, re, name) => { const x = pieces(a, b, { spWay: 3, ...p }); ok(said(x.build(), x.c[0]).some((s) => re.test(s)), name, said(x.build(), x.c[0]).join()); };
-  w('HSS8X8X3/8', 'HSS8X8X3/8', {}, /two I-shapes/, 'not at tubes'); w('W14x90', 'W14x90', { holeH: 12 }, /J1.6/, 'a low access hole'); w('W14x90', 'W14x90', { holeH: 40, webH: 285 }, /between the access holes/, 'web plates in the way of the holes'); w('W14x90', 'W14x90', { spRoot: 3 }, /usual pairs/, 'a root too narrow'); w('W12x26', 'W12x26', { holeH: 140 }, /do not fit/, 'holes that meet'); }
+  w('HSS8X8X3/8', 'HSS8X8X3/8', {}, /cannot be bent/, 'a tube with a bar too thick for its corners'); w('W14x90', 'W14x90', { holeH: 12 }, /J1.6/, 'a low access hole'); w('W14x90', 'W14x90', { holeH: 40, webH: 285 }, /between the access holes/, 'web plates in the way of the holes'); w('W14x90', 'W14x90', { spRoot: 3 }, /usual pairs/, 'a root too narrow'); w('W12x26', 'W12x26', { holeH: 140 }, /do not fit/, 'holes that meet'); }
 
 // ---- end plates ----
 const EP = [['W14x90', 'W14x90', {}, 8], ['W14x90', 'W14x90', { spExt: 80, spRows: 4 }, 8], ['W14x90', 'W12x65', {}, 8], ['W24x76', 'W16x57', { spRows: 4 }, 8], ['HSS8X8X3/8', 'HSS8X8X3/8', {}, 4], ['HSS8X8X3/8', 'HSS6X6X3/8', { spRows: 3 }, 6], ['HSS6X4X1/4', 'HSS6X4X1/4', {}, 4], ['HSS8.625X0.322', 'HSS8.625X0.322', {}, 6], ['HSS8.625X0.322', 'HSS6.625X0.280', { spRows: 4 }, 8]];
