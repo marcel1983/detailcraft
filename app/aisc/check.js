@@ -44,7 +44,7 @@ export function checkJoint(state, conn, built, force, { method = null, D = null 
   }
   // the same limit state at the same place from two groups (the two sides of a splice): the worse one
   const rows = [], at = new Map(); for (const r of C.R.rows) { const k = r.status === 'not-checked' ? null : r.id + '|' + r.place; if (k && at.has(k)) { const i = at.get(k); if (r.ratio > rows[i].ratio) rows[i] = r; } else { if (k) at.set(k, rows.length); rows.push(r); } }
-  return { rows, summary: summary(rows), assume: [...C.assume], method: how, force, kind: conn.type };
+  return { rows, summary: summary(rows), assume: [...C.assume], method: how, force, kind: conn.type, ...(C.anchor ? { anchor: C.anchor } : {}) };
 }
 
 export function checkCases(state, conn, built, cases, { method = null, version = null, seen = null } = {}) {
@@ -60,7 +60,8 @@ export function checkCases(state, conn, built, cases, { method = null, version =
     for (const row of r.rows) { const k = row.id + '|' + row.place + '|' + (row.status === 'not-checked' ? row.why + (row.vars.text || '') : ''), had = at.get(k), one = { ...row, case: i, caseName: r.name }; if (had === undefined) { at.set(k, rows.length); rows.push(one); } else if (row.ratio > rows[had].ratio) rows[had] = one; }
   }
   if (seis) { for (const [k, v] of seis.assume) if (!assume.has(k)) assume.set(k, v); rows.push(...seis.rows.filter((q) => q.status !== 'not-checked' || !at.has(q.id + '|' + q.place + '|' + q.why + (q.vars.text || '')))); }
-  const s = summary(rows); return { ...(seis ? { seis: true } : {}), method: how, cases: all, worst: s.governing ? s.governing.case : null, rows, summary: s, assume: [...assume] };
+  const s = summary(rows), an = all.reduce((w, r) => (r.anchor && (!w || (r.anchor.top || 0) > (w.top || 0)) ? { ...r.anchor, caseName: r.name } : w), null);   // the sketch of the case the concrete likes least
+  return { ...(an ? { anchor: an } : {}), ...(seis ? { seis: true } : {}), method: how, cases: all, worst: s.governing ? s.governing.case : null, rows, summary: s, assume: [...assume] };
 }
 
 /** Of the connection, its members and their sections, the holes and cuts they have; and of the whole frame, when the forces are from one. */

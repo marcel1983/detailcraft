@@ -6,6 +6,7 @@
  *                                         when nothing had to be taken out), and what each step says: marks (mark-plan.js), own (own-older.js), bare (grids-older.js), forms: how many forms of the generators
  *                                         stayed behind (their steel goes along as steel placed by hand), seismic: how many connections and beams lost what file version 13 has (conn-seismic.js),
  *                                         curved: true when what was said for the check of rolled members stayed behind (curve-check/settings.js),
+ *                                         anchors: of how many plates and stairs what was said of the concrete stayed behind (anchor/uses.js),
  *                                         rolls: true when the settings of the drawings of rolled members stayed behind (roll-set.js)
  *
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
@@ -21,14 +22,16 @@ import { withoutRollSet } from './roll-set.js';
 import { withoutSeismic } from './conn-seismic.js';
 import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
+import { withoutAnchors } from './anchor/uses.js';
 import { withoutCurved } from './curve-check/settings.js';
 
 export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
   { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
   { const n = model.state.stairs?.filter((x) => x.gen > 1).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair
-  let out = model;
-  const plain = withoutRules(model.state, built, marks); if (plain) out = new Model(plain.state);
+  const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
+  let out = cast ? new Model(cast.state) : model;
+  const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;
   if (out.state.ownConns?.length || out.state.connections.some((c) => isOwn(c))) { own = withoutOwn(out.state); if (own.why) return { why: own.why }; out = own.model; }
   let forms = 0;
@@ -40,5 +43,5 @@ export function olderModel(model, { built, marks }) {
   const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, curved: !!rolled };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, curved: !!rolled, anchors: cast ? cast.n : 0 };
 }

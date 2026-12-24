@@ -18,12 +18,14 @@ import { modelHash } from './check.js';
 import { membersOf } from '../conn-kinds.js';
 import { connTitle, kindWords, namer } from '../conn-names.js';
 import { reportPdf } from '../frame/frame-pdf.js';
+import { anchorSketch, paperAnchor, rodRows } from '../anchor/sketch.js';
+import { ancItems } from '../anchor/words.js';
 import { reportCsv } from '../frame/frame-report.js';
 
 /* i18n-ignore-start: units and symbols */
 const LBF = 4.4482216152605, IN = 25.4;
-const SI = { N: ['kN', 1e3, 1], Nmm: ['kN·m', 1e6, 2], 'Nmm/mm': ['kN·mm/mm', 1e3, 2], MPa: ['MPa', 1, 1], mm: ['mm', 1, 1], mm2: ['mm²', 1, 0], mm3: ['mm³', 1, 0], mm4: ['mm⁴', 1, 0], 'kg/m': ['kg/m', 1, 0], '°': ['°', 1, 1], Hz: ['Hz', 1, 1], '%g': ['%g', 1, 2] };
-const US = { N: ['kip', LBF * 1e3, 1], Nmm: ['kip·in', LBF * 1e3 * IN, 1], 'Nmm/mm': ['kip·in/in', LBF * 1e3, 3], MPa: ['ksi', LBF * 1e3 / IN / IN, 1], mm: ['in.', IN, 3], mm2: ['in²', IN * IN, 2], mm3: ['in³', IN ** 3, 2], mm4: ['in⁴', IN ** 4, 2], 'kg/m': ['lb/ft', 1.48816394, 0], '°': ['°', 1, 1], Hz: ['Hz', 1, 1], '%g': ['%g', 1, 2] };
+const SI = { N: ['kN', 1e3, 1], Nmm: ['kN·m', 1e6, 2], 'Nmm/mm': ['kN·mm/mm', 1e3, 2], 'N/mm': ['kN/mm', 1e3, 3], MPa: ['MPa', 1, 1], mm: ['mm', 1, 1], mm2: ['mm²', 1, 0], mm3: ['mm³', 1, 0], mm4: ['mm⁴', 1, 0], 'kg/m': ['kg/m', 1, 0], '°': ['°', 1, 1], Hz: ['Hz', 1, 1], '%g': ['%g', 1, 2] };
+const US = { N: ['kip', LBF * 1e3, 1], Nmm: ['kip·in', LBF * 1e3 * IN, 1], 'Nmm/mm': ['kip·in/in', LBF * 1e3, 3], 'N/mm': ['kip/in', LBF * 1e3 / IN, 2], MPa: ['ksi', LBF * 1e3 / IN / IN, 1], mm: ['in.', IN, 3], mm2: ['in²', IN * IN, 2], mm3: ['in³', IN ** 3, 2], mm4: ['in⁴', IN ** 4, 2], 'kg/m': ['lb/ft', 1.48816394, 0], '°': ['°', 1, 1], Hz: ['Hz', 1, 1], '%g': ['%g', 1, 2] };
 const TYPED = { force: ['N', 1e3], moment: ['Nmm', 1e6], stress: ['MPa', 1], area: ['mm2', 1] };
 /* i18n-ignore-end */
 export const unitSet = (dims) => (dims?.units === 'ftin' ? 'us' : 'si');
@@ -57,7 +59,7 @@ export function inputsText(row, method, set) {
 
 const count = (list) => { const n = new Map(); for (const x of list) n.set(x, (n.get(x) || 0) + 1); return [...n]; };
 
-export function reportTables({ state, conn, built, marks = null, res, t: say, set = 'si', date = '' }) {
+export function reportTables({ state, conn, built, marks = null, res, t: say, set = 'si', date = '', forCsv = false }) {
   const t = namer(state, marks, say);   // members and other connections by their marks and places
   const T = [], d = conn.design || {}, s = res.summary, ids = membersOf(conn), done = res.rows.filter((r) => r.status !== 'not-checked'), open = res.rows.filter((r) => r.status === 'not-checked');
   const members = ids.map((id) => state.members.find((m) => m.id === id)).filter(Boolean), own = (built?.parts || []).filter((p) => p.conn === conn.id), bolts = (built?.bolts || []).filter((b) => b.conn === conn.id || b.also === conn.id);
@@ -76,6 +78,7 @@ export function reportTables({ state, conn, built, marks = null, res, t: say, se
   if (d.fc) item.push([t('aisc.f.fc', { u: unitName('MPa', set) }), show(d.fc, 'MPa', set)]);
   if (d.pr !== undefined) item.push([t('aisc.f.pr', { u: typedName('force', set) }), String(Math.round(toShown(d.pr, 'force', set) * 100) / 100)]);
   item.push(...seismicItems(conn, t, { show, unitName, toShown, typedName, set }));
+  if (d.anc) item.push(...ancItems(d.anc, t, { show, unitName, toShown, typedName, set }));
   if (d.a2) item.push([t('aisc.f.a2', { u: unitName('mm2', set) }), show(d.a2, 'mm2', set)]);
   item.push([t('aisc.col.req') + ', ' + t('aisc.col.avail'), t('aisc.rep.units', { f: unitName('N', set), m: unitName('Nmm', set), s: unitName('MPa', set), l: unitName('mm', set) })]);
   put('aisc.rep.hash', modelHash(state, conn)); put('aisc.rep.date', date);
@@ -92,6 +95,11 @@ export function reportTables({ state, conn, built, marks = null, res, t: say, se
   const many = res.cases.length > 1, name = (r) => (r.seis ? t('aisc.seis.rows') : '') || r.caseName || t('aisc.case.new', { n: (r.case || 0) + 1 });
   if (done.length) T.push({ title: t('aisc.rep.rows'), numeric: [3, 4, 5], head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.ref'), t('aisc.col.req'), t('aisc.col.avail'), t('aisc.col.ratio'), t('aisc.col.state'), ...(many ? [t('aisc.col.case')] : []), t('aisc.col.note')],
     rows: done.map((r) => [lsText(r, t), placeText(r, t), refText(r), needText(r, set), availText(r, t, set), ratioText(r.ratio), t('aisc.row.' + r.status), ...(many ? [name(r)] : []), noteText(r, t, set)]) });
+  if (res.anchor?.rods?.length) {   // the rods in their concrete: forces and what breaks out
+    const a = res.anchor, L = (v) => show(v, 'mm', set), F = (v) => show(v, 'N', set), w = set === 'us' ? 249 : 267;
+    if (!forCsv) T.push({ title: t('anc.pic') + (a.caseName && many ? ' (' + a.caseName + ')' : ''), head: [], rows: [], sketch: paperAnchor(anchorSketch(a, { len: (v) => withUnit(v, 'mm', set), force: (v) => withUnit(v, 'N', set), t }), { w, h: 105 }) });
+    T.push({ title: t('anc.rods'), numeric: [0, 1, 2, 3, 4], head: ['n', 'x', 'y', 't', 'v'].map((k, i) => t('anc.rod.' + k) + (i ? ', ' + unitName(i < 3 ? 'mm' : 'N', set) : '')), rows: rodRows(a).map((r) => [String(r.n), L(r.x), L(r.y), F(r.N), F(r.V)]) });
+  }
   if (open.length) T.push({ title: t('aisc.open.title'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.ref'), t('aisc.col.why')], rows: open.map((r) => [lsText(r, t), placeText(r, t), refText(r), whyText(r, t, set) + (many && r.why === 'no-force' ? ' (' + name(r) + ')' : '')]) });
   if (res.assume.length) T.push({ title: t('aisc.assume.title'), head: ['', t('aisc.col.note')], rows: res.assume.map((a, i) => [String(i + 1), assumeText(a, t, set)]) });
   if (done.length) T.push({ title: t('aisc.rep.inputs'), head: [t('aisc.col.ls'), t('aisc.col.where'), t('aisc.col.inputs')], rows: done.filter((r) => r.inputs?.length || !r.seis).map((r) => [lsText(r, t), placeText(r, t), inputsText(r, res.method, set)]) });
@@ -102,4 +110,4 @@ export function strengthPdf(o) {
   const { t, conn } = o;
   return reportPdf(reportTables(o), { title: t('aisc.rep.title'), sub: [o.name, conn.id + ' ' + connTitle(o.state, o.marks, conn), o.date].filter(Boolean).join('   '), paper: o.paper || (o.set === 'us' ? 'letter' : 'a4'), page: (n, all) => t('aisc.aid') + '   ' + t('aisc.rep.page', { n, of: all }), continued: t('aisc.rep.cont') });
 }
-export function strengthCsv(o) { return reportCsv([{ title: o.t('aisc.rep.title'), head: [o.t('aisc.aid')], rows: [] }, ...reportTables(o)]); }
+export function strengthCsv(o) { return reportCsv([{ title: o.t('aisc.rep.title'), head: [o.t('aisc.aid')], rows: [] }, ...reportTables({ ...o, forCsv: true })]); }
