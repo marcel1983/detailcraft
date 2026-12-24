@@ -63,4 +63,6 @@ await X.rounds('two sizes, the web too', () => ({ ...pieces('W14x90', 'W14x120',
 await X.rounds('tubes on a ring', () => ({ ...pieces('HSS8X8X3/8', 'HSS8X8X3/8', { spWay: 3, barT: 5 }), other: { barT: 4 } }));
 await X.rounds('round tubes on a ring', () => ({ ...pieces('HSS8.625X0.322', 'HSS8.625X0.322', { spWay: 3, barT: 6 }, { along: 35 }), other: { barT: 5 } }));
 await X.rounds('channels', () => ({ ...pieces('C10x20', 'C10x20', {}, { along: 'beam' }), other: { spRoot: 3 } }));
+// web plates without a thickness, as a hand-made file or a script can ask: no crash, and it is said
+for (const webT of [0, null, -5]) for (const spWay of [0, 1, 3]) { const x = pieces('W16x50', 'W16x50', { spWay, webT }, { along: 'beam' }); let b = null; try { b = x.build(); } catch (e) { ok(false, `web plates of ${webT}, way ${spWay}: ${e.message}`); } if (b) { ok(said(b, x.c[0]).length > 0, `web plates of ${webT}, way ${spWay}: said`); if (process.env.SAY) console.log(webT, spWay, said(b, x.c[0])); } }
 X.end();
