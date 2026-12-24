@@ -73,7 +73,7 @@ export class Store {
       if (r.cut) {   // the last write was cut: the sound part stays, the rest is put aside
         const file = logOf(this.dir, b);
         fs.copyFileSync(file, this.at('damaged-' + Date.now() + '.log'));
-        fs.truncateSync(file, r.end);
+        writeSafe(file, fs.readFileSync(file).subarray(0, r.end));   // a new file: a copy may share the old one
         this.notes.push({ code: 'tail', n: r.cut, at: new Date().toISOString() });
         if (this.logs().some((x) => x > b)) break;
       }

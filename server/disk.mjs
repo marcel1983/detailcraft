@@ -8,11 +8,15 @@
  *   Journal(file)                  .add(obj) one line, on the disk when it returns (when it cannot be, the file is as before and it throws) · .size · .close()
  *   readJournal(file) → { list, cut, end }    the sound lines from the start; cut: what follows them could not be used (end: where the sound part ends)
  *   room(dir) → { free, total } in bytes, or null where it cannot be told
- *   copyProject(from, to) → bytes  the newest model file of a project with its journal, checked again after it was written
+ *   copyNow(from, to) → { bytes, names }               a copy of a project: its newest sound model file with its journal, at one go; names: the files the rest is made of
+ *   await copyRest(from, to, { names, prev }) → { bytes, written, lost }     and then all the rest: the versions, the journals between them, what was joined. File by file, so the project goes on meanwhile. What is in the
+ *        copy before (prev) already is linked to it, where the disk can do that. Every file is read back; lost: [{ q, at, label }] versions that are damaged in the project itself (null: nothing)
+ *   await copyProject(from, to, prev)                   both
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 
 export const sum = (data) => crypto.createHash('sha256').update(data).digest('hex');
 
@@ -70,7 +74,8 @@ export function modelFiles(dir) {
 export const stemOf = (q) => 'm-' + String(q).padStart(12, '0');
 export const logOf = (dir, q) => path.join(dir, 'l-' + String(q).padStart(12, '0') + '.log');
 
-export function copyProject(from, to) {
+const putSound = (a, b) => { const d = fs.readFileSync(a); writeSafe(b, d); if (sum(fs.readFileSync(b)) !== sum(d)) throw new Error('the copy reads back different'); return d.length; };
+export function copyNow(from, to) {
   makeDir(to);
   const files = modelFiles(from), take = ['project.json', 'seats.json'];
   const good = files.find((f) => { try { const meta = readJson(path.join(from, f.stem + '.json')); return sum(fs.readFileSync(path.join(from, f.stem + '.detailcraft'))) === meta.sum; } catch { return false; } });
@@ -79,9 +84,30 @@ export function copyProject(from, to) {
   for (const n of fs.readdirSync(from)) { const m = /^l-(\d{12})\.log$/.exec(n); if (m && Number(m[1]) >= good.q) take.push(n); }
   take.push(good.stem + '.detailcraft', good.stem + '.json');
   let bytes = 0;
-  const put = (a, b) => { const d = fs.readFileSync(a); writeSafe(b, d); if (sum(fs.readFileSync(b)) !== sum(d)) throw new Error('the copy reads back different'); bytes += d.length; };
-  for (const n of take) if (fs.existsSync(path.join(from, n))) put(path.join(from, n), path.join(to, n));
+  for (const n of take) if (fs.existsSync(path.join(from, n))) bytes += putSound(path.join(from, n), path.join(to, n));
   const texts = path.join(from, 'texts');
-  if (fs.existsSync(texts)) { makeDir(path.join(to, 'texts')); for (const n of fs.readdirSync(texts)) if (/^cc53-[0-9a-f]{14}$/.test(n)) put(path.join(texts, n), path.join(to, 'texts', n)); }
-  return bytes;
+  if (fs.existsSync(texts)) { makeDir(path.join(to, 'texts')); for (const n of fs.readdirSync(texts)) if (/^cc53-[0-9a-f]{14}$/.test(n)) bytes += putSound(path.join(texts, n), path.join(to, 'texts', n)); }
+  return { bytes, names: fs.readdirSync(from).filter((n) => /^(m-\d{12}\.json|l-\d{12}\.log|j-\d{12}\.json)$/.test(n)).sort() };   // what comes later belongs in the next copy: here it would leave a hole
 }
+export async function copyRest(from, to, { names, prev = null }) {
+  const out = { bytes: 0, written: 0, lost: [] }, read = async (f) => { try { return await fs.promises.readFile(f); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } }, unpack = (b) => new Promise((ok) => zlib.gunzip(b, { maxOutputLength: 2 ** 30 }, (e, d) => ok(e ? null : d)));
+  const here = new Set(fs.readdirSync(to)), last = prev && fs.existsSync(prev) ? Math.max(-1, ...modelFiles(prev).map((f) => f.q)) : -1;   // the journal of the newest file there is not shared: a server started on that copy goes on writing in it
+  const one = async (n) => {   // → what is in it, or null when it is not there
+    const d = await read(path.join(from, n)); if (!d || here.has(n)) return d;
+    const h = sum(d), old = prev && path.join(prev, n), was = old && n !== path.basename(logOf('', last)) ? await read(old).catch(() => null) : null; out.bytes += d.length;
+    if (was && sum(was) === h) { try { fs.linkSync(old, path.join(to, n)); return d; } catch { /* this disk cannot: written once more */ } }
+    writeSafe(path.join(to, n), d); out.written += d.length; const back = await read(path.join(to, n)); if (!back || sum(back) !== h) throw new Error('the copy reads back different'); return d;
+  };
+  for (const n of names) {
+    if (here.has(n)) continue;
+    const q = Number(n.slice(2, 14)), bad = () => { const m = readJson(path.join(from, stemOf(q) + '.json')) || {}; if (!out.lost.some((x) => x.q === q)) out.lost.push({ q, at: m.at || '', label: m.label || (m.also || [])[0]?.label || '' }); };
+    if (n[0] !== 'm') { const d = await one(n); if (n[0] === 'l' && d && readJournal(path.join(to, n)).cut) bad(); continue; }
+    const meta = readJson(path.join(from, n)); if (!meta) { if (fs.existsSync(path.join(from, n))) bad(); continue; }
+    let file, d = null; for (const e of ['.detailcraft.gz', '.detailcraft', '.detailcraft.gz']) { d = await one(file = stemOf(q) + e); if (d) break; }   // the last once more: packed while it was looked for
+    if (!d && !fs.existsSync(path.join(from, n))) continue;   // it went meanwhile
+    const text = d && file.endsWith('.gz') ? await unpack(d) : d; if (!text || sum(text) !== meta.sum) bad();
+    await one(n);
+  }
+  syncDir(to); return out;
+}
+export async function copyProject(from, to, prev = null) { const a = copyNow(from, to), b = await copyRest(from, to, { names: a.names, prev }); return { bytes: a.bytes + b.bytes, written: a.bytes + b.written, lost: b.lost }; }

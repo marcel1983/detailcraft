@@ -7,7 +7,7 @@
  *   P.list() · P.get(id) · P.whoIn(user, project) → { id, name, rights, phases } or null (not on its list)
  *   await P.make({ name, text, user, lang }) → { project, warnings } · P.rename(id, name) · P.setPeople(id, userId, rights | null) · P.remove(id)   its folder is put aside in removed/, nothing is deleted
  *   await P.ask(id, what, args)       a question to the project's thread, which is started when it is not running; throws { code }
- *   await P.copyTo(id, folder) → bytes
+ *   await P.copyTo(id, folder, the one before) → { bytes, written, lost }
  *   await P.join(id, conn, lang) · conn: { id, send(bytes), close(code), pause(), resume(), waiting, who, token }
  *   await P.stop()
  * A thread that takes longer than PATIENCE for one thing, or that runs out of memory, is stopped; the project opens again from the disk, where every edit that was told to anybody is.
@@ -20,7 +20,7 @@ import { cleanRights } from '../app/central-rights.js';
 import { readJson, writeJson, makeDir, syncDir } from './disk.mjs';
 import { cleanLine } from './users.mjs';
 
-const ID = /^[0-9a-f]{16}$/, PATIENCE = 90e3, QUIET = 120e3, MAX_OPEN = 24, MAX_PROJECTS = 2000, QUEUE = 48e6, QUEUE_N = 2000;
+const ID = /^[0-9a-f]{16}$/, PATIENCE = 90e3, QUIET = 120e3, LONG = 3600e3, MAX_OPEN = 24, MAX_PROJECTS = 2000, QUEUE = 48e6, QUEUE_N = 2000;
 const fail = (code, more) => Object.assign(new Error(code), { code, ...more });
 
 export class Projects {
@@ -70,7 +70,7 @@ export class Projects {
     const w = new Worker(new URL('./room-worker.mjs', import.meta.url), { workerData: { dir, id, keep: this.keep, strings: this.strings(lang || 'en') }, resourceLimits: { maxOldGenerationSizeMb: 4096 }, stdout: false, stderr: false, execArgv: ['--disable-warning=MODULE_TYPELESS_PACKAGE_JSON'] }), waits = new Map();
     let n = 0, dead = null;
     const r = { w, conns: new Map(), busy: null, seen: Date.now(), ready: null,
-      ask: (what, args) => new Promise((ok, no) => { if (dead) return no(dead); const k = ++n; waits.set(k, { ok, no, at: Date.now() }); w.postMessage({ id: k, do: what, args }); }),
+      ask: (what, args) => new Promise((ok, no) => { if (dead) return no(dead); const k = ++n; waits.set(k, { ok, no, at: Date.now() + (what === 'copyRest' ? LONG : 0) }); w.postMessage({ id: k, do: what, args }); }),   // copyRest goes file by file, beside the others: it may take an hour
       kill: () => { dead ||= fail('stopped'); for (const x of waits.values()) x.no(dead); waits.clear(); return w.terminate(); },
       oldest: () => Math.min(Infinity, ...[...waits.values()].map((x) => x.at), ...[...r.conns.values()].filter((c) => c.asked).map((c) => c.asked)) };
     w.on('message', (m) => {
@@ -85,14 +85,14 @@ export class Projects {
     return r;
   }
   _send(c, bytes) { if (!c) return; if (c.waiting > 96e6) return c.close(1013); c.joined = true; c.send(bytes); }   // it takes nothing any more: it comes back and gets the model whole
-  /** A copy of its files: by its thread when it is open, so nothing moves under it. */
-  async copyTo(id, to) {
-    if (this.rooms.has(id)) return this.ask(id, 'copyTo', { to });
-    while (this.closing.has(id) || this.copying.has(id)) await (this.closing.get(id) || this.copying.get(id));
-    if (this.rooms.has(id)) return this.ask(id, 'copyTo', { to });
-    const w = this._worker(id, this.folder(id)), job = w.ask('copyTo', { to }).finally(() => { this.copying.delete(id); void w.kill(); });
-    this.copying.set(id, job.catch(() => {}));
-    return job;
+  /** A copy of its files: by its thread when it is open, so nothing moves under it. Only its newest file and journal need that; who opens it does not wait for the rest. */
+  async copyTo(id, to, prev = null) {
+    const both = async (ask) => { const a = await ask('copyNow', { to }); return { rest: () => ask('copyRest', { to, prev, names: a.names }).then((b) => ({ bytes: a.bytes + b.bytes, written: a.bytes + b.written, lost: b.lost })) }; };
+    while (!this.rooms.has(id) && (this.closing.has(id) || this.copying.has(id))) await (this.closing.get(id) || this.copying.get(id));
+    if (this.rooms.has(id)) { const r = await this._room(id); return (await both(r.ask)).rest(); }
+    const w = this._worker(id, this.folder(id)), first = both(w.ask).finally(() => { this.copying.delete(id); });
+    this.copying.set(id, first.catch(() => {}));
+    try { return await (await first).rest(); } finally { void w.kill(); }
   }
   async _room(id, lang) {
     while (this.closing.has(id) || this.copying.has(id)) await (this.closing.get(id) || this.copying.get(id));   // one thread at a time in a folder
