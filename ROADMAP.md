@@ -66,18 +66,24 @@ Actualizado: 23 de diciembre de 2026.
 - Proponer los grupos 1 a 5 al proyecto original, en PR separados.
 - Otra auditoría del código completo.
 
-**Grupo 6. Asistente de escaleras y faltantes de la ayuda del programa**
+**Grupo 6. Vigas curvas, asistente de escaleras y faltantes de la ayuda del programa**
 
-Además del asistente de escaleras, sale de la página [What is not built yet](app/help/not-built-yet.md): lo que sigue ahí y no está en los grupos anteriores.
+Además de las vigas curvas y del asistente de escaleras, sale de la página [What is not built yet](app/help/not-built-yet.md): lo que sigue ahí y no está en los grupos anteriores.
 
-- **Asistente de escaleras (primero):**
+- **Vigas curvas (primero):** hoy cada pieza admite un solo arco, y los planos de taller la dibujan recta con una nota de rolado.
+  - Vista de la pieza ya rolada en los planos de taller y de ensamble, con radio, cuerda, flecha y medidas para comprobar la curva.
+  - Radio y flecha acotados en plantas y elevaciones.
+  - Forma curva real en la revisión de choques, en los archivos IFC y USD y en el análisis.
+  - Una sola pieza con varios tramos, rectos y arcos de distinto radio, para curvas en S o con puntas rectas.
+  - Perfiles helicoidales (tubo, canal o viga) por radio, altura y giro, con los datos para rolarlos y un aviso de que el taller de rolado debe confirmar si puede hacerlos.
+- **Asistente de escaleras (segundo):**
   - Forma: tramos en L y en U, con descansos intermedios; hoy solo hace tramos en línea recta.
   - Barandales: pasamanos, larguero intermedio, balaustres, zócalo y sus uniones a la zanca, para elegir por tipo.
   - Descansos: vigas, apoyos y arriostres, sobre postes o sujetos a la estructura.
   - Detallado completo: uniones de la escalera con el piso, las vigas y la cimentación, y planos de taller y de montaje.
   - Revisión estructural de zancas, peldaños, descansos, barandales y uniones según AISC 360, con sus cargas y un reporte. Debe validarla un ingeniero.
 - **Conexiones:** agujeros ranurados en placas de extremo, empalmes, cartelas, placas de momento y placas base; anclaje en el concreto; revisión de placas de extremo a momento y de ingletes; placas de extremo en vigas inclinadas y esviadas a la vez.
-- **Modelado:** agujeros como cortes reales en la vista 3D; destajes en ángulos, tubos redondos y perfiles C y Z; piezas curvas y placas dobladas en la revisión de choques; piezas curvas en IFC.
+- **Modelado:** agujeros como cortes reales en la vista 3D; destajes en ángulos, tubos redondos y perfiles C y Z; placas dobladas en la revisión de choques.
 - **Planos y archivos:** DWG con el modelo a escala real y las láminas como presentaciones; reportes con formato propio; los archivos NC que todavía se rechazan.
 - **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
 - **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
