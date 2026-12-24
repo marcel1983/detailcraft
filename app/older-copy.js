@@ -19,6 +19,9 @@ import { withoutOwn } from './own-older.js';
 import { usesNests } from './pnest-rec.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { withoutRollSet } from './roll-set.js';
+import { usesMiterWeld } from './conn-miterweld.js';
+import { usesTubeFlange } from './conn-tubeflange.js';
+import { usesHaunchTurn } from './conn-haunch.js';
 import { withoutSeismic } from './conn-seismic.js';
 import { newerFile } from './conn-slots.js';
 import { withoutGrids } from './grids-older.js';
@@ -30,7 +33,11 @@ export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
   { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
   { const n = model.state.stairs?.filter((x) => x.gen > 1).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair
-  { const n = [...model.state.connections, ...(model.state.connTemplates || [])].filter(newerFile).length; if (n) return { why: t('file.older.slots', { n }) }; }   // with standard holes they would be other pieces
+  const conns = [...model.state.connections, ...(model.state.connTemplates || [])];
+  { const n = conns.filter(newerFile).length; if (n) return { why: t('file.older.slots', { n }) }; }   // with standard holes they would be other pieces
+  { const n = conns.filter(usesMiterWeld).length; if (n) return { why: t('file.older.miters', { n }) }; }   // without its weld it would be another joint
+  { const n = conns.filter(usesTubeFlange).length; if (n) return { why: t('file.older.tubes', { n }) }; }
+  { const n = conns.filter(usesHaunchTurn).length; if (n) return { why: t('file.older.haunches', { n }) }; }
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;
   const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);

@@ -37,7 +37,7 @@ function tipOf(w, g, r, view) {
   const q = worldCorners(plate).map(r.loc), xs = q.map((c) => c[0]), ys = q.map((c) => c[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], top = (y0 + y1) / 2 > 0;
   if (w.whereKey === 'endplate.weld.stiff-flange') return [x0 + (x1 - x0) * 0.6, top ? y0 : y1];
   if (w.whereKey === 'endplate.weld.stiff-plate') return [x0, top ? y0 + (y1 - y0) * 0.6 : y0 + (y1 - y0) * 0.4];
-  if (w.whereKey === 'moment.weld.bar') return [x0, y0];   // under it, the flange's own weld is over it
+  if (/^moment\.weld\.bar/.test(w.whereKey || '')) return [x0, y0];   // under it, the flange's own weld is over it
   const flat = Math.abs(dot(plate.frame.v, view.U)) > 0.9;
   if (flat) return [on.some((p) => p?.type === 'column') || !beam ? x0 : x1, top ? y1 : y0];   // a flange plate, a backing bar: at the column, or at its far end on the beam
   return beam ? [x1, y0 + (y1 - y0) * 0.2] : [x0, y0 + (y1 - y0) * 0.3];   // the plate on the web: its far edge on the beam, its near one on the column

@@ -2,7 +2,7 @@
 title: Añadir placas de base y barras de anclaje
 summary: Coloque una placa de base soldada con cuatro barras de anclaje bajo un pilar, defina sus dimensiones y cópiela a cada pilar similar.
 keywords: placa de base, placa base, barras de anclaje, pernos de anclaje, pernos de sujeción, base de pilar, pernos de cimentación, similar
-from: 109fad1f
+from: b9dbed7e
 ---
 
 Una unión con placa de base coloca una placa bajo el pilar, acorta el pilar en el espesor de la placa, suelda ambos entre sí y añade cuatro barras de anclaje que atraviesan orificios de la placa.

@@ -17,6 +17,7 @@ import { add, mul, dot, norm, frame } from './geom.js';
 import { columnFace, stiffFull, maxStiffClip, buildEndPlate, num, plName, defineParams } from './connections.js';
 import { extendKind, allParams, isBeamEnd } from './conn-kinds.js';
 import { plateStiffeners, newerPlate } from './conn-epstiff.js';
+import { turnedHaunch, turnsHaunch } from './conn-haunch.js';
 import { withSeismic } from './conn-seismic.js';
 import { enMin } from './bolt-code.js';
 import { t } from './i18n.js';
@@ -143,7 +144,7 @@ defineParams({
   dblT: { label: 'stiff.param.dbl-t', help: 'stiff.help.dbl-t' }, dblSides: { label: 'stiff.param.dbl-sides', help: 'stiff.help.dbl-sides', choices: [1, 3, 2] },
   dblExt: { label: 'stiff.param.dbl-ext', help: 'stiff.help.dbl-ext' }, dblJoint: { label: 'stiff.param.dbl-joint', help: 'stiff.help.dbl-joint', choices: [0, 1] }, dblWeld: { label: 'stiff.param.dbl-weld' },
 });
-const newer = (c) => { const p = allParams(c); return p.cstAt > 0 || p.cstLen > 0 || p.dblT > 0 || p.cstJoint > 0 || p.cstClipF > 0 || p.cstWeldF > 0 || newerPlate(c); };
+const newer = (c) => { const p = allParams(c); return p.cstAt > 0 || p.cstLen > 0 || p.dblT > 0 || p.cstJoint > 0 || p.cstClipF > 0 || p.cstWeldF > 0 || newerPlate(c) || turnsHaunch(c); };
 /** A doubler on one side of the web is on the other side of it in a mirror: a column's section keeps its own axes there (transform.js). */
 export const stiffMirrored = (c, { moved }) => { const p = allParams(c); return moved.has(c.column) && p.dblT > 0 && p.dblSides !== 2 && p.cstSides !== 1 ? { dblSides: p.dblSides === 3 ? 1 : 3 } : null; };
 extendKind('endplate', {
@@ -151,7 +152,7 @@ extendKind('endplate', {
   methods: [{
     when: newer, scans: true,
     build(c, ctx) {
-      const made = buildEndPlate({ ...c, params: { ...allParams(c), cstSides: 0 } }, ctx); if (!made.plates) return made;
+      const made = turnedHaunch(c, ctx) || buildEndPlate({ ...c, params: { ...allParams(c), cstSides: 0 } }, ctx); if (!made.plates) return made;
       const B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column), O = c.end === 'start' ? B.m.end : B.m.start, N = B.m[c.end], S = columnFace(C, norm([O[0] - N[0], O[1] - N[1], 0])), problems = [...made.problems];
       const more = stiffen(c, allParams(c), C, S, levelsFor(B, C, c, S), problems, ctx), own = plateStiffeners(c, allParams(c), ctx);
       return withSeismic(c, ctx, { ...made, plates: [...made.plates, ...own.plates, ...more.plates], welds: [...made.welds, ...own.welds, ...more.welds], problems: [...new Set([...problems, ...own.problems])] });

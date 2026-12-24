@@ -2,7 +2,7 @@
 title: Alas de viga soldadas, rigidizadores y placas de refuerzo en el pilar
 summary: Suelde en obra las propias alas de una viga al pilar, con agujeros de acceso y pletinas de respaldo, y ponga rigidizadores y placas de refuerzo en el pilar.
 keywords: unión de momento, ala soldado, CJP, agujero de acceso, pletina de respaldo, placa del alma, placa de continuidad, rigidizador de pilar, placa de refuerzo del alma, zona de panel
-from: bc8f6671
+from: c566785d
 ---
 
 Aquí las propias alas de la viga se sueldan con ranura al pilar en obra, y una placa en el alma, soldada al pilar en el taller, lleva los tornillos. El alma se recorta junto a cada ala para que pasen la soldadura y su pletina de respaldo.
@@ -16,7 +16,8 @@ Las medidas son un punto de partida, no un diseño. En un proyecto con AISC pued
 - Una viga I, derecha, a escuadra en planta con un pilar I vertical. Puede estar a nivel o tener hasta 30° de pendiente.
 - En el **ala** del pilar, las alas de la viga se sueldan directamente a ella.
 - En el **alma** del pilar van dos chapas entre sus alas, puestas en el taller, que salen más allá de sus puntas; las alas de la viga se sueldan a tope a los extremos de esas chapas. Fije {{ui:Chapas entre las alas del pilar: espesor}} y {{ui:Chapas entre las alas del pilar: saliente}}; un espesor de 0 se calcula con el ala de la viga.
-- En un tubo o con una viga sesgada se rechaza, con el motivo. Use ahí [cartelas de cortante](topic:shear-tabs).
+- En un **tubo rectangular o cajón**, las alas van a su pared o a una placa que lo rodea: consulte [En un pilar de tubo](topic:welded-beam-flanges#at-a-tube-column).
+- En un tubo redondo o con una viga sesgada se rechaza, con el motivo. Use ahí [cartelas de cortante](topic:shear-tabs).
 
 ## Añadirla
 
@@ -33,6 +34,15 @@ En unas chapas de ala ya puestas, cambie {{ui:Alas de la viga}} a {{ui:Soldadas 
 - Las pletinas de respaldo son piezas del modelo, se envían con la viga y están en la lista de materiales. {{ui:Pletina de respaldo: saliente a cada lado del ala}} da espacio para empezar y terminar la soldadura. {{ui:Pletina de respaldo: soldadura en ángulo}} es para una pletina que se queda.
 - {{ui:Pletina de respaldo inferior}}: se queda, o se quita después de soldar y la raíz recibe la {{ui:Ala inferior: soldadura en ángulo de refuerzo}}. La pletina sigue en el modelo, porque el taller la corta y la envía; los planos dicen que se quite.
 - El plano de la viga dice cómo se biselan las alas. En 3D el extremo de la viga se ve recto.
+
+## En un pilar de tubo
+
+{{ui:En un pilar de tubo}} dice cómo se sueldan las alas de una viga horizontal:
+
+- {{ui:Directo a la pared del tubo}}: el ala tiene que caber en la parte plana de la pared, dentro de sus esquinas redondas. La pared se dobla, así que esto resiste solo una parte pequeña del momento de la viga.
+- {{ui:A una placa alrededor del tubo}}: en cada ala, una placa con una abertura se pasa por el pilar en el taller y se suelda, por arriba y por abajo, a las dos paredes a los lados de la viga. La abertura es 2 mm mayor que el tubo en todo su contorno. El ala de la viga se suelda en obra al extremo de la placa. Son ajustes su espesor (0 = según el ala de la viga), cuánto sale a los lados del tubo, cuánto llega hacia la viga y su soldadura.
+
+El alma se atornilla a su placa en el tubo. Dos vigas a la misma altura hacen cada una sus propias placas, que entonces chocan: DetailCraft lo dice. No se hacen placas que atraviesan el tubo, ni pilares de tubo redondo.
 
 ## El alma
 

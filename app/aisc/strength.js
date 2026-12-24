@@ -18,11 +18,11 @@ import { KSI } from './materials.js';
 
 export const E = 29000 * KSI, IN = 25.4, KIP = 4448.2216152605;   // MPa, mm, N
 export const SPEC = 'ANSI/AISC 360-22', MANUAL = 'AISC Manual, 16th ed.', DG1 = 'AISC Design Guide 1, 3rd ed.', DG29 = 'AISC Design Guide 29', DG33 = 'AISC Design Guide 33', AISC358 = 'ANSI/AISC 358-22', AISC341 = 'ANSI/AISC 341-22', D18 = 'AWS D1.8:2021';
-const OTHER = { DG34: 'AISC Design Guide 34', DG11: 'AISC Design Guide 11, 2nd ed.', A7: 'ASCE/SEI 7-22', 'ACI 318': 'ACI 318-19', 'ACI 318-25': 'ACI 318-25' };   // stairs, anchors in concrete
+const OTHER = { DG39: 'AISC Design Guide 39', DG24: 'AISC Design Guide 24, 2nd ed.', DG34: 'AISC Design Guide 34', DG11: 'AISC Design Guide 11, 2nd ed.', A7: 'ASCE/SEI 7-22', 'ACI 318': 'ACI 318-19', 'ACI 318-25': 'ACI 318-25' };   // stairs, anchors in concrete
 /** Which document an equation is of: J3-1 the Specification, M 9-30 the Manual, DG1 4-58 a design guide, 358 5.7-7 and 341 E3-1 the seismic standards, D1.8 6.11 the welding one. */
-export function editionOf(eq) { const s = String(eq); return /^M /.test(s) ? MANUAL : /^DG1 /.test(s) ? DG1 : /^DG29 /.test(s) ? DG29 : /^DG33 /.test(s) ? DG33 : /^358 /.test(s) ? AISC358 : /^341 /.test(s) ? AISC341 : /^D1\.8 /.test(s) ? D18 : OTHER[/^(DG34|DG11|A7|ACI 318(?:-25)?) /.exec(s)?.[1]] ?? (/^stat/.test(s) ? '' : SPEC); }
+export function editionOf(eq) { const s = String(eq); return /^M /.test(s) ? MANUAL : /^DG1 /.test(s) ? DG1 : /^DG29 /.test(s) ? DG29 : /^DG33 /.test(s) ? DG33 : /^358 /.test(s) ? AISC358 : /^341 /.test(s) ? AISC341 : /^D1\.8 /.test(s) ? D18 : OTHER[/^(DG39|DG24|DG34|DG11|A7|ACI 318(?:-25)?) /.exec(s)?.[1]] ?? (/^stat/.test(s) ? '' : SPEC); }
 /** An equation as it is printed. */
-export const eqText = (eq) => { const s = String(eq).replace(/^stat$/, ''), b = s.replace(/^(?:M|DG1|DG29|DG33|DG34|DG11|A7|ACI 318(?:-25)?|358|341|D1\.8) /, ''); return !b ? '' : /^Table /.test(b) ? b : b.includes('-') ? 'Eq. ' + b : (/^M /.test(s) ? 'Part ' : 'Sec. ') + b; };
+export const eqText = (eq) => { const s = String(eq).replace(/^stat$/, ''), b = s.replace(/^(?:M|DG1|DG29|DG33|DG39|DG24|DG34|DG11|A7|ACI 318(?:-25)?|358|341|D1\.8) /, ''); return !b ? '' : /^Table /.test(b) ? b : b.includes('-') ? 'Eq. ' + b : (/^M /.test(s) ? 'Part ' : 'Sec. ') + b; };
 
 export const S = (eq, Rn, phi, omega, inputs = [], more = {}) => ({ eq, Rn, phi, omega, inputs, ...more });
 export const available = (method, s) => (method === 'ASD' ? s.Rn / s.omega : s.phi * s.Rn);

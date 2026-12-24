@@ -2145,7 +2145,7 @@ function detailView(S, g, v, cx, cy, n, marks, main, id, infos) {
     const text = (marks.partMark.get(p.id) || '') + ' ' + nameOf(p), [x1, y1] = [X(v.win[1]), Y(v.win[3])];
     const ends = ks.map(M), top = ends.find((q) => q[1] > y1 - 1), right = ends.find((q) => q[0] > x1 - 1), q = right && Math.abs(d[0]) > Math.abs(d[1]) ? right : top || right || ends[0];
     if (q !== right && q[1] < y1 - 1 && ends.length === 1 && Math.abs(d[0]) < 1 && kindHas(g.conn, 'called')) { S.mark('mark', p.id, q, () => S.labelFree(text, [[q[0] + Math.max(...g.parts.map((o) => (Math.abs(dot(o.frame.u, v.R)) * o.profile.width + Math.abs(dot(o.frame.v, v.R)) * o.profile.depth) / 2)) / n + 3, q[1] + 1, {}]])); continue; }   // the lower piece of a splice: beside it, its bolts are dimensioned below
-    S.mark('mark', p.id, q, () => S.labelFree(text, q === right ? [[q[0] + 2, q[1] - 0.8, {}], [q[0] + 2, q[1] + 3, {}], [q[0] + 2, q[1] - 4.6, {}]] : q === top ? [[q[0], q[1] + 2.2, { align: 'center' }]] : [[q[0], Math.min(y1 + 2, q[1] + p.profile.depth / 2 / n + 4.5 + 18 * Math.abs(d[1] / d[0])), {}], [q[0], Y(v.win[2]) - 4, {}]]));
+    S.mark('mark', p.id, q, () => S.labelFree(text, q === right ? [[q[0] + 2, q[1] - 0.8, {}], [q[0] + 2, q[1] + 3, {}], [q[0] + 2, q[1] - 4.6, {}]] : q === top ? [[q[0], q[1] + 2.2, { align: 'center' }]] : g.as === 'mitre' && g.fieldWelds.some((w) => w.tip) ? [[q[0], Y(v.win[2]) - 4, { align: 'center' }]] : [[q[0], Math.min(y1 + 2, q[1] + p.profile.depth / 2 / n + 4.5 + 18 * Math.abs(d[1] / d[0])), {}], [q[0], Y(v.win[2]) - 4, {}]]));
   }
   if (g.as === 'bracing' && main) drawBracing(S, g, v, { X, Y, loc }, n, infos.get(g.conn.id), { STYLE, lenText, textBox, linesAt, boxesMeet: overlap, markOf: (p) => marks.partMark.get(p) || '', sizeH: dimStyle().h, ftin: dimStyle().units === 'ftin' });
   return { X, Y, loc, left, low };
@@ -2176,7 +2176,7 @@ function tipMarks(S, r, list, v, turn = false) {
   for (const l of by.values()) {
     if (l[0][0].typ) l.sort((a, b) => b[1][0] - a[1][0] || b[1][1] - a[1][1]);   // welds alike of one joint: one symbol, on the right or on top
     const [w, q] = l[0], tip = [r.X(q[0]), r.Y(q[1])], up = q[1] >= (v.win[2] + v.win[3]) / 2;
-    S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, turn, dir: w.dir || (q[0] < (v.win[0] + v.win[1]) / 2 ? -1 : 1), reach: 7, below: !up, lift: Math.max(w.typ ? 5 : 0, Math.min(22, (up ? r.Y(v.win[3]) - tip[1] : tip[1] - r.Y(v.win[2])) - 7)), ...(l.length > 1 ? { tail: t('sheet.weld.typ') } : {}) }));
+    S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, turn, dir: w.dir || (q[0] < (v.win[0] + v.win[1]) / 2 ? -1 : 1), reach: 7, below: !up, lift: Math.max(w.typ ? 5 : 0, Math.min(22, (up ? r.Y(v.win[3]) - tip[1] : tip[1] - r.Y(v.win[2])) - (w.whereKey === 'mitre.weld.web' ? 0 : 7))), ...(l.length > 1 ? { tail: t('sheet.weld.typ') } : {}) }));
   }
 }
 

@@ -2,7 +2,7 @@
 title: Placas de unión de contravientos
 summary: Una sola placa para los contravientos que llegan a una viga y una columna, a una viga (chevrón), a una columna o a una placa base, trazada desde un punto de trabajo, con las fuerzas en sus bordes.
 keywords: contravientos, contraventeo, placa de unión, gusset, chevrón, v invertida, placa base, punto de trabajo, PT, ángulo doble, 2L, ángulos espalda con espalda, te, canal, ángulos de garra, tubo ranurado, HSS, método de la fuerza uniforme, UFM, momento por excentricidad, bisel, pendiente
-from: 49e70c3d
+from: 3d98d44c
 ---
 
 Una placa de unión de contravientos es una sola placa para todos los contravientos que llegan a un nudo. DetailCraft traza la placa desde el punto de trabajo, recorta cada contraviento hasta librar los otros miembros, y une la placa a la viga, a la columna o a la placa base. La [placa de unión](topic:brace-gussets) anterior sujeta un contraviento a un miembro; los dos tipos siguen disponibles, y los modelos que tienen la anterior no cambian.
@@ -74,9 +74,11 @@ Escriba la {{ui:Fuerza, kN (tensión +)}} de cada uno en {{ui:Cada contraviento}
 - En una esquina, por el método de la fuerza uniforme del Manual AISC, Parte 13. El caso especial 1 se usa cuando el contraviento pasa por la esquina de la placa, el 2 cuando escribe {{ui:Fuerza que se pasa de la viga a la columna, kN}}, y el 3 cuando la placa no se une a la columna.
 - En un chevrón, por estática, como en la Guía de Diseño 29 del AISC.
 - Dos contravientos que se cruzan fuera del eje de su viga o columna, como en una viga dibujada por su cara superior, flexionan ese miembro. Un mensaje da la distancia y el momento de cada uno; es para el diseño del propio miembro y no detiene la revisión de resistencia.
-- El caso especial 4 (pernos fuera de los patines de la columna) no se ofrece.
+- Cuando una placa de cortante sujeta la placa de unión con sus pernos fuera de los patines de la columna, en el alma de esta, la distancia hasta esos pernos cuenta como medio peralte de la columna (AISC Design Guide 29, caso especial 4 y Apéndice A). Los pernos no toman momento.
+- Dos contravientos en una esquina: el método se usa para cada uno por separado, y las fuerzas se suman.
+- Sobre una placa base, la columna toma toda la parte vertical de la fuerza y un par de fuerzas horizontales mantiene el equilibrio (Design Guide 29, 4.3). La revisión de resistencia da el cortante y el momento que esto pone en el pie de la columna.
 
-Donde el método no aplica, como dos contravientos en una esquina o una placa sobre una placa base, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero. La [revisión de resistencia](topic:connection-checks-aisc) tiene sus propios casos de carga, que parten de estas fuerzas; cuando son distintas, los dos paneles lo dicen.
+Donde el método no aplica, como una viga con pendiente o un contraviento cuya línea no pasa por el punto de trabajo ni por la esquina de la placa, el panel lo dice y no muestra cifras. Las cifras son una ayuda para el ingeniero. La [revisión de resistencia](topic:connection-checks-aisc) tiene sus propios casos de carga, que parten de estas fuerzas; cuando son distintas, los dos paneles lo dicen.
 
 Una placa hecha al pie de una columna antes de que tuviera su placa base queda solo sobre la columna, y un mensaje lo dice. Para soldarla también a la placa base, bórrela y use otra vez {{ui:Placa de unión de contravientos}}.
 

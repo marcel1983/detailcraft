@@ -71,21 +71,21 @@ export function weldsHeld(state, { byId, welds }) {
 }
 
 export function partsMeet(state, { parts }) {
-  const out = [], at = new Map(), stiffened = (c) => { const p = allParams(c); return p.cstSides > 0 || p.dblT > 0; }, through = (c) => c.type === 'sheartab' && allParams(c).tubeWay === 2, moving = state.connections.filter((c) => isBeamEnd(c) && (stiffened(c) || through(c)));
+  const out = [], at = new Map(), stiffened = (c) => { const p = allParams(c); return p.cstSides > 0 || p.dblT > 0 || p.wTube === 2; }, through = (c) => c.type === 'sheartab' && allParams(c).tubeWay === 2, moving = state.connections.filter((c) => isBeamEnd(c) && (stiffened(c) || through(c)));
   if (!moving.length) return out;
   const holds = new Set(moving.map((c) => c.column)); for (const c of state.connections) for (const id of membersOf(c)) if (holds.has(id)) (at.get(id) || at.set(id, []).get(id)).push(c);
   const wanted = new Set([...at.values()].flat().map((c) => c.id)), beams = new Map(), by = new Map(), solid = new Map();
   for (const p of parts) { if (p.conn && wanted.has(p.conn)) (by.get(p.conn) || by.set(p.conn, []).get(p.conn)).push(p); if (p.member) beams.set(p.member, p); }
-  const of = (p) => { let s = solid.get(p.id); if (!s) solid.set(p.id, s = p.curve && !p.curve.kind ? [straightSolid(p)] : solids({ footings: [] }, { parts: [p] })); return s; }, mine = (p) => /\.(cs|db)\d+$/.test(p.id), done = new Set();
-  for (const c of moving) {
+  const of = (p) => { let s = solid.get(p.id); if (!s) solid.set(p.id, s = p.curve && !p.curve.kind ? [straightSolid(p)] : solids({ footings: [] }, { parts: [p] })); return s; }, mine = (p) => /\.(cs|db|rg)\d+$/.test(p.id), done = new Set();
+  for (const c of moving) {   // two plates round one tube have no edge in each other: that they stand at one height is enough
     const thru = through(c), own = (by.get(c.id) || []).filter((p) => (thru ? true : mine(p)));
     for (const o of at.get(c.column)) {
       if (o.id === c.id || o.extra?.shareWith === c.id || c.extra?.shareWith === o.id || done.has(o.id + '|' + c.id)) continue;
       if (thru && through(o)) continue;   // two plates through one tube: said by the joints themselves (connections.js crossing)
-      const beam = isBeamEnd(o) ? beams.get(o.beam) : null, theirs = [...(by.get(o.id) || []).filter((p) => thru || !mine(p)), ...(beam ? [beam] : [])]; let worst = null;
+      const beam = isBeamEnd(o) ? beams.get(o.beam) : null, theirs = [...(by.get(o.id) || []).filter((p) => thru || !mine(p) || /\.rg\d$/.test(p.id)), ...(beam ? [beam] : [])]; let worst = null;
       for (const a of own) for (const b of theirs) {
         if (/\.db\d+$/.test(a.id) && beam) continue;   // a beam's plates on a doubler: said where the doubler is made
-        for (const A of of(a)) for (const B of of(b)) { if (!obbOverlap(A.box, B.box, 1)) continue; const r = overlapOf(A, B, 1); if (r && !(worst?.d >= r.depth)) worst = { a, b, d: r.depth }; }
+        for (const A of of(a)) for (const B of of(b)) { if (!obbOverlap(A.box, B.box, 1)) continue; const r = /\.rg\d$/.test(a.id) && /\.rg\d$/.test(b.id) ? { depth: Math.min(a.profile.t, b.profile.t) } : overlapOf(A, B, 1); if (r && !(worst?.d >= r.depth)) worst = { a, b, d: r.depth }; }
       }
       if (!worst) continue; done.add(c.id + '|' + o.id);
       const d = num(Math.round(worst.d * 10) / 10), name = (p) => (p.member ? t('conn.meet.beam', { id: p.member }) : small(p.role)), v = { d, part: name(worst.a), theirs: name(worst.b) };

@@ -23,7 +23,7 @@ import { defineParams, columnFace, PARAM_CHOICES, SIGNED_KEYS } from './connecti
 import { gussetOutline, stepUp } from './gusset-outline.js';
 import { reverseLoop, worldCorners } from './plate.js';
 import { attach, angleRow, flatRow, boltOf, legLines, edgeWeld, num, HOLDS } from './conn-brace-ends.js';
-import { cornerForces, chevron } from './aisc/ufm.js';
+import { cornerForces, baseForces, chevron } from './aisc/ufm.js';
 import { enMin } from './bolt-code.js';
 import { whereAt } from './sheet-lang.js';
 import { t } from './i18n.js';
@@ -395,17 +395,26 @@ const WHY = { lengths: 'lengths', stiff: 'lengths', dVb: 'dvb' };
 function edgeWork(c, p, { faces, lines, edges, loop, corner, up }) {
   const no = (why) => ({ why: 'brac.why.' + why });
   if (faces.length > 1) {
-    if (c.layout === 'base') return no('base');
-    if (lines.length > 1) return no('many');
-    const [col, beam] = faces, l = lines[0], angle = Math.atan2(l.d2[0], Math.abs(l.d2[1])) * R2D;
-    if (Math.abs(beam.t[1]) > 1e-3) return no('slope');
-    const eb = beam.half, ec = col.F.onWeb ? 0 : col.p[0], atCorner = Math.abs(cr2(l.d2, sub2(corner, l.axis))) <= TOL, none = !edges.column;
-    if (Math.abs(l.ecc) > TOL && !atCorner) return no('ecc');
-    const alphaBar = edges.beam.mid - alongOf(beam, corner), betaBar = none ? undefined : Math.abs(edges.column.mid - alongOf(col, corner)), one = Math.abs(l.ecc) > TOL;   // through the corner: its distances from the crossing of the center lines are what counts, at a web too
-    return { none, corner: { theta: angle, eb, ec: one ? col.p[0] : ec, alphaBar, betaBar, method: one ? 'case1' : none ? 'case3' : p.brDVb > 0 ? 'case2' : 'general', stiff: ['both', 'beam', 'column'][p.brStiff] || 'both', dVb: p.brDVb * 1000, R: p.brR * 1000, A: p.brA * 1000, up: up < 0 ? -1 : 1 } };
+    const [col, beam] = faces;
+    if (c.layout === 'base') {   // a gusset that is not held to the column stands on the base plate alone
+      if (!edges.column) return oneEdge(c, beam, { lines, edges, loop });
+      const y = beam.p[1], ec = col.p[0]; return { base: { ec, beta: edges.column.mid - alongOf(col, [0, y]), braces: lines.map((l) => ({ H: l.d2[0], V: l.d2[1], e: l.axis[1] - l.axis[0] * l.d2[1] / l.d2[0] - y })) } };
+    }
+    if (Math.abs(beam.t[1]) > 1e-3) return no('slope'); if (lines.length > 1 && p.brDVb > 0) return no('many-dvb');
+    // each brace by itself on the same edges; what they give is added: each part is in balance, so the sum is too
+    const eb = beam.half, none = !edges.column, first = p.brOff + p.brEdge, out = p.brTo === 2 && col.F.onWeb && col.p[0] + first > col.tips, reach = out ? first + (Math.min(2, Math.max(1, Math.round(p.brTabCols))) - 1) * p.brGage / 2 : 0, corners = [];   // out: the tab holds the gusset outside the column's flanges (Design Guide 29, Appendix A: ec is to the bolts, which take no moment)
+    for (const [i, l] of lines.entries()) {
+      const angle = Math.atan2(l.d2[0], Math.abs(l.d2[1])) * R2D, atCorner = Math.abs(cr2(l.d2, sub2(corner, l.axis))) <= TOL, one = Math.abs(l.ecc) > TOL; if (one && (!atCorner || out)) return no('ecc');
+      const alphaBar = edges.beam.mid - alongOf(beam, corner) - reach, betaBar = none ? undefined : Math.abs(edges.column.mid - alongOf(col, corner)); if (out && !(alphaBar > 0)) return no('lengths');   // through the corner: its distances from the crossing of the center lines are what counts, at a web too
+      corners.push({ theta: angle, eb, ec: out ? col.p[0] + reach : one || !col.F.onWeb ? col.p[0] : 0, alphaBar, betaBar, method: one ? 'case1' : none ? 'case3' : p.brDVb > 0 ? 'case2' : 'general', stiff: out ? 'beam' : ['both', 'beam', 'column'][p.brStiff] || 'both', dVb: p.brDVb * 1000, R: i ? 0 : p.brR * 1000, A: i ? 0 : p.brA * 1000, up: up < 0 ? -1 : 1 });
+    }
+    return { none, corner: corners[0], ...(corners.length > 1 ? { more: corners.slice(1) } : {}), ...(out ? { out: true } : {}) };
   }
-  // one edge takes it all: by statics about the middle of its weld
-  const f = faces[0], e = edges[f.name], c0 = [f.p[0] + f.t[0] * e.mid, f.p[1] + f.t[1] * e.mid], out = { edge: f.name, count: lines.length, braces: lines.map((l) => ({ V: dot2(l.d2, f.t), N: dot2(l.d2, f.n), M: cr2(sub2(l.axis, c0), l.d2) })) };
+  return oneEdge(c, faces[0], { lines, edges, loop });
+}
+/** One edge takes it all: by statics about the middle of its weld. */
+function oneEdge(c, f, { lines, edges, loop }) {
+  const e = edges[f.name], c0 = [f.p[0] + f.t[0] * e.mid, f.p[1] + f.t[1] * e.mid], out = { edge: f.name, count: lines.length, braces: lines.map((l) => ({ V: dot2(l.d2, f.t), N: dot2(l.d2, f.n), M: cr2(sub2(l.axis, c0), l.d2) })) };
   if (c.layout === 'mid' && lines.length === 2) {   // a chevron: the section through the middle of the gusset too
     const X = crossing({ p: lines[0].axis, d: lines[0].d2 }, { p: lines[1].axis, d: lines[1].d2 }), [L, R] = lines[0].d2[0] < lines[1].d2[0] ? [0, 1] : [1, 0], th = (l) => Math.atan2(Math.abs(l.d2[0]), l.d2[1]) * R2D;
     if (X && lines[L].d2[0] < -1e-3 && lines[R].d2[0] > 1e-3 && f.p[1] - X[1] >= 0) out.chevron = { L, R, theta1: th(lines[L]), theta2: th(lines[R]), e: f.p[1] - X[1], L1: X[0] - (c0[0] - e.L / 2), L2: c0[0] + e.L / 2 - X[0], h: depthAt(loop, c0[0]) };
@@ -420,9 +429,14 @@ export function edgeForces(w, P) {
   const kN = (e) => ({ V: e.shear / 1000, N: e.normal / 1000, M: e.moment / 1e6 });
   if (w.why) return { why: w.why };
   if (w.corner) {
-    const q = cornerForces({ P: P[0], ...w.corner });
-    if (!q.ok) return { why: 'brac.why.' + (WHY[q.reason] || 'lengths') };
-    return { method: w.corner.method, rows: [{ edge: 'beam', ...kN(q.gussetBeam) }, ...(w.none ? [] : [{ edge: 'column', ...kN(q.gussetColumn) }]), { edge: 'joint', V: q.beamColumn.shear / 1000, N: q.beamColumn.axial / 1000, M: q.beamColumn.moment / 1e6 }], ...(q.beam.moment ? { beam: q.beam.moment / 1e6 } : {}), ...(q.column.moment ? { column: q.column.moment / 1e6 } : {}), alphaBar: w.corner.alphaBar, betaBar: w.corner.betaBar, notes: q.notes };
+    const all = [w.corner, ...(w.more || [])].map((g, i) => cornerForces({ P: P[i] || 0, ...g })), bad = all.find((q) => !q.ok); if (bad) return { why: 'brac.why.' + (WHY[bad.reason] || 'lengths') };
+    const add2 = (of) => all.reduce((s, q) => s + of(q), 0), row = (of) => kN({ shear: add2((q) => of(q).shear), normal: add2((q) => of(q).normal ?? of(q).axial), moment: add2((q) => of(q).moment) }), inBeam = add2((q) => q.beam.moment), inColumn = add2((q) => q.column.moment);
+    return { method: w.out ? 'outside' : all.length > 1 ? 'many' : w.corner.method, rows: [{ edge: 'beam', ...row((q) => q.gussetBeam) }, ...(w.none ? [] : [{ edge: 'column', ...row((q) => q.gussetColumn) }]), { edge: 'joint', ...row((q) => q.beamColumn) }], ...(inBeam ? { beam: inBeam / 1e6 } : {}), ...(inColumn ? { column: inColumn / 1e6 } : {}), alphaBar: w.corner.alphaBar, betaBar: w.corner.betaBar, notes: [...new Set(all.flatMap((q) => q.notes))] };
+  }
+  if (w.base) {
+    const all = w.base.braces.map((g, i) => baseForces({ H: g.H * P[i], V: g.V * P[i], e: g.e, ec: w.base.ec, beta: w.base.beta })); if (all.some((q) => !q.ok)) return { why: 'brac.why.lengths' };
+    const tot = (k) => all.reduce((s, q) => s + q[k], 0), e = w.base.braces.reduce((s, g, i) => s + all[i].Hc * w.base.beta - g.V * P[i] * w.base.ec, 0);   // e: H times its height over the base plate
+    return { method: 'base', rows: [{ edge: 'base', V: tot('Hb') / 1000, N: 0, M: 0 }, { edge: 'column', V: tot('V') / 1000, N: tot('Hc') / 1000, M: 0 }], ...(Math.abs(e) > 1000 ? { column: Math.abs(e) / 1e6 } : {}), shaft: Math.abs(tot('Hc')) / 1000, notes: [] };
   }
   const sum = (k) => w.braces.reduce((s, b, i) => s + b[k] * P[i], 0), rows = [{ edge: w.edge, V: sum('V') / 1000, N: sum('N') / 1000, M: sum('M') / 1e6 }];
   if (w.chevron) { const { L, R, ...g } = w.chevron, q = chevron({ P1: P[L], P2: P[R], ...g }); if (q.ok) rows.push({ edge: 'middle', ...kN(q.middle), h: g.h }); }

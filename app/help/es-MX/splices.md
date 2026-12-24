@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Una dos piezas de una viga o columna de extremo a extremo con placas empernadas, soldadura de obra o placas de extremo, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de columna, placa de cubierta, placa de empalme, placa de patín, placa de alma, empalme empernado, junta, tramo, conectar
-from: 50057e4e
+from: 2f424d9b
 ---
 
 Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo: una placa de cubierta por fuera de cada patín y una placa a cada lado del alma, empernadas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, perfora los agujeros en las placas y en ambas piezas, agrega los pernos y advierte sobre las distancias al borde, el espaciamiento y el ajuste.
@@ -88,5 +88,5 @@ Las longitudes de las placas se derivan de los pernos: placa de patín = separac
 - Las advertencias usan los mínimos de EN 1993-1-8 de las demás conexiones (distancia al extremo y al borde de 1.2 × agujero, paso de 2.2 × agujero a lo largo y 2.4 × agujero a lo ancho), además de una placa de alma más profunda que el alma libre y pernos de patín demasiado cerca del alma para el radio de unión.
 - Dos tamaños: las placas de patín se apoyan en la pieza de mayor peralte y son tan anchas como el patín más angosto; la pieza de menor peralte lleva un **relleno** bajo cada placa de patín, de la mitad de la diferencia de peralte (a 0.1 mm), desde la junta hasta el extremo de la placa. Las placas del alma se separan según el alma más gruesa; la más delgada lleva un relleno por cada lado. Una diferencia menor de 1 mm no lleva relleno. Los rellenos van en el conjunto de la pieza más ligera, con agujeros para los pernos, cuyo agarre los atraviesa.
 - Un relleno de más de 6 mm (1/4 in) se advierte: AISC 360 J5.2 reduce la resistencia a cortante de los pernos salvo que el relleno se desarrolle, lo que decide el ingeniero.
-- La [revisión de resistencia](topic:connection-checks-aisc) según AISC 360-22 cubre los empalmes con pernos, las placas de extremo y la mayoría de las soldaduras; lo que no cubre dice no revisado.
+- DetailCraft no dimensiona el empalme a partir de las fuerzas. La [revisión de resistencia](topic:connection-checks-aisc) dice lo que aguanta, para que la valide un ingeniero; a dos placas de extremo con momento les puede proponer medidas. Lo que no cubre dice no revisado.
 - Copiar ambas piezas copia su empalme; borrar cualquiera de las dos piezas lo borra.

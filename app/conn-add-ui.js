@@ -10,6 +10,7 @@ import { DEFAULTS_OF, paramLabel, findBeamEnds, findJoints, freeSplices, freeBra
 import { takenBeamEnds, kindHas, kindAsk, likeOf, newOne } from './conn-kinds.js';
 import { planThrough, makeThrough } from './conn-shear.js';
 import { freeCrossings, turnedCrossings } from './purlin.js';
+import { tubeWay } from './conn-tubeflange.js';
 import { t as tr } from './i18n.js';
 
 export function mountConnAdd(ctx) {
@@ -18,6 +19,7 @@ export function mountConnAdd(ctx) {
   // ---- connections ----
   /** An end plate and a moment connection are made on a wide flange: a tube's wall takes neither. */
   const onWideFlange = (j) => getProfile(ST.model.member(j.column)?.profile, ST.model.state.profiles)?.kind === 'I';
+  const onTube = (j) => getProfile(ST.model.member(j.column)?.profile, ST.model.state.profiles)?.kind === 'RHS';   // a rectangular tube takes welded flanges (conn-tubeflange.js)
   function addEndPlates() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id;
@@ -78,10 +80,10 @@ export function mountConnAdd(ctx) {
   function weldFlanges() {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id, s = ST.model.state, m = ST.model.member(id), joints = findJoints(s).filter((j) => j.beam === id), taken = takenBeamEnds(s.connections);
-    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => onWideFlange(j) && j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => (onWideFlange(j) || (onTube(j) && Math.abs(m.start[2] - m.end[2]) < 1)) && j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
-    if (!fit.length) { print(tr(free.length ? (free.some(onWideFlange) ? 'app.weldflanges.face' : 'app.join.tube') : 'app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.weldflanges'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params: { flangeJoin: 1 } })));
+    if (!fit.length) { print(tr(free.length ? (free.some((j) => onWideFlange(j) || onTube(j)) ? 'app.weldflanges.face' : 'app.join.tube') : 'app.endplate.both')); return; }
+    const ids = edit(tr('app.undo.weldflanges'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params: { flangeJoin: 1, ...(onTube(j) ? { wTube: tubeWay(ST.built.byId.get(j.column), ST.built.byId.get(m.id), j.end) } : {}) } })));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.weldflanges.added', { n: fit.length })); }
   }
   /** Purlin cleats wherever a selected tube or channel rests on a beam, or a selected beam carries one. */
@@ -150,7 +152,7 @@ export function mountConnAdd(ctx) {
 
   /** Plates through tube columns: one for two beams in line, at the selected beams, columns or shear tabs. */
   function addThroughPlates() {
-    const refs = new Set(selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id)), plan = planThrough(ST.model.state, refs), n = plan.add.length + plan.set.length + plan.moves.length;
+    const refs = new Set(selected().filter((r) => r.kind === 'member' || r.kind === 'conn').map((r) => r.id)), plan = planThrough(ST.model.state, refs), n = plan.add.length + plan.set.length + plan.moves.length,
     idNow = (k) => ST.model.state.connections.find((c) => c.id === k || c.beam + ':' + c.end === k)?.id || k.split(':')[0], left = () => plan.blocked.map((b) => tr('sj.thru.blocked', { id: idNow(b.key), other: idNow(b.by) }));
     if (!n) { print(plan.blocked.length ? left().join(' ') : tr(plan.pairs.length ? 'sj.thru.already' : 'sj.thru.none')); return; }
     const ids = edit(tr('sj.undo.thru'), (tx) => makeThrough(tx, plan));

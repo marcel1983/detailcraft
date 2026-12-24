@@ -2,7 +2,7 @@
 title: Patines de viga soldados, rigidizadores y placas de refuerzo en la columna
 summary: Suelde en obra los propios patines de una viga a la columna, con agujeros de acceso y barras de respaldo, y ponga rigidizadores y placas de refuerzo en la columna.
 keywords: conexión a momento, patín soldado, CJP, agujero de acceso, barra de respaldo, placa del alma, placa de continuidad, rigidizador de columna, placa de refuerzo del alma, zona de panel
-from: bc8f6671
+from: c566785d
 ---
 
 Aquí los propios patines de la viga se sueldan con ranura a la columna en obra, y una placa en el alma, soldada a la columna en el taller, lleva los pernos. El alma se recorta junto a cada patín para que pasen la soldadura y su barra de respaldo.
@@ -16,7 +16,8 @@ Las medidas son un punto de partida, no un diseño. En un proyecto con AISC pued
 - Una viga I, derecha, a escuadra en planta con una columna I vertical. Puede estar a nivel o tener hasta 30° de pendiente.
 - En el **patín** de la columna, los patines de la viga se sueldan directo a él.
 - En el **alma** de la columna van dos placas entre sus patines, puestas en el taller, que salen más allá de sus puntas; los patines de la viga se sueldan a tope a los extremos de esas placas. Fije {{ui:Placas entre los patines de la columna: espesor}} y {{ui:Placas entre los patines de la columna: saliente}}; un espesor de 0 se calcula con el patín de la viga.
-- En un tubo o con una viga sesgada se rechaza, con el motivo. Use ahí [placas de cortante](topic:shear-tabs).
+- En un **tubo rectangular o cajón**, los patines van a su pared o a una placa que lo rodea: vea [En una columna de tubo](topic:welded-beam-flanges#at-a-tube-column).
+- En un tubo redondo o con una viga sesgada se rechaza, con el motivo. Use ahí [placas de cortante](topic:shear-tabs).
 
 ## Agregarla
 
@@ -33,6 +34,15 @@ En unas placas de patín ya puestas, cambie {{ui:Patines de la viga}} a {{ui:Sol
 - Las barras de respaldo son piezas del modelo, se envían con la viga y están en la lista de materiales. {{ui:Barra de respaldo: saliente a cada lado del patín}} da espacio para empezar y terminar la soldadura. {{ui:Barra de respaldo: filete}} es para una barra que se queda.
 - {{ui:Barra de respaldo inferior}}: se queda, o se quita después de soldar y la raíz recibe el {{ui:Patín inferior: filete de refuerzo}}. La barra sigue en el modelo, porque el taller la corta y la envía; los planos dicen que se quite.
 - El plano de la viga dice cómo se biselan los patines. En 3D el extremo de la viga se ve recto.
+
+## En una columna de tubo
+
+{{ui:En una columna de tubo}} dice cómo se sueldan los patines de una viga horizontal:
+
+- {{ui:Directo a la pared del tubo}}: el patín tiene que caber en la parte plana de la pared, dentro de sus esquinas redondas. La pared se dobla, así que esto resiste solo una parte pequeña del momento de la viga.
+- {{ui:A una placa alrededor del tubo}}: en cada patín, una placa con una abertura se pasa por la columna en el taller y se suelda, arriba y abajo, a las dos paredes a los lados de la viga. La abertura es 2 mm mayor que el tubo en todo su contorno. El patín de la viga se suelda en obra al extremo de la placa. Son ajustes su espesor (0 = según el patín de la viga), cuánto sale a los lados del tubo, cuánto llega hacia la viga y su soldadura.
+
+El alma se atornilla a su placa en el tubo. Dos vigas a la misma altura hacen cada una sus propias placas, que entonces chocan: DetailCraft lo dice. No se hacen placas que atraviesan el tubo, ni columnas de tubo redondo.
 
 ## El alma
 

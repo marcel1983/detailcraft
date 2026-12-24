@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Une dos piezas de una viga o de un pilar extremo con extremo con cubrejuntas atornilladas, soldadura de obra o chapas de testa, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de pilar, cubrejuntas, placa de empalme, chapa de ala, chapa de alma, empalme atornillado, junta, tramo, conectar
-from: 50057e4e
+from: 2f424d9b
 ---
 
 Un empalme atornillado une dos piezas de un mismo perfil en I extremo con extremo: una placa cubrejuntas en el exterior de cada ala y una placa a cada lado del alma, atornilladas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, taladra los agujeros en las placas y en ambas piezas, añade los tornillos y avisa de las distancias al borde, de la separación y del ajuste.
@@ -88,5 +88,5 @@ Las longitudes de las placas dependen de los tornillos: chapa de ala = separaci�
 - Los avisos usan los mínimos de EN 1993-1-8 de las demás conexiones (distancia al extremo y al borde 1.2 × agujero, paso 2.2 × agujero en la dirección de la pieza y 2.4 × agujero transversalmente), además de un aviso si una chapa de alma es más alta que el alma libre o si los tornillos del ala están demasiado cerca del alma para el acuerdo.
 - Dos tamaños: las chapas de ala se apoyan en la pieza de mayor canto y son tan anchas como el ala más estrecha; la pieza de menor canto lleva un **forro** bajo cada chapa de ala, de la mitad de la diferencia de canto (a 0.1 mm), desde la junta hasta el extremo de la chapa. Las chapas del alma se separan según el alma más gruesa; la más delgada lleva un forro por cada lado. Una diferencia menor de 1 mm no lleva forro. Los forros van en el conjunto de la pieza más ligera, con taladros para los tornillos, cuyo apriete los atraviesa.
 - Un forro de más de 6 mm (1/4 in) se avisa: AISC 360 J5.2 reduce la resistencia a cortante de los tornillos salvo que el forro se desarrolle, lo que decide el ingeniero.
-- La [comprobación de resistencia](topic:connection-checks-aisc) según AISC 360-22 cubre los empalmes atornillados, las chapas de testa y la mayoría de las soldaduras; lo que no cubre dice no comprobado.
+- DetailCraft no dimensiona el empalme a partir de las fuerzas. La [comprobación de resistencia](topic:connection-checks-aisc) dice lo que aguanta, para que la valide un ingeniero; a dos chapas de testa con momento les puede proponer medidas. Lo que no cubre dice no comprobado.
 - Copiar ambas piezas copia su empalme; borrar cualquiera de las dos piezas borra el empalme.

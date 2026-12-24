@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 4b9de684
+from: 403411f8
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -74,7 +74,7 @@ Los miembros conservan sus coordenadas al cambiar la separación de la rejilla; 
 
 ### Las uniones no se diseñan
 
-Las uniones colocan placas, agujeros, tornillos y soldaduras a partir de los números que usted da, con avisos de distancia al borde y de separación (AISC 360-22 o EN 1993-1-8, [Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)). Nada las dimensiona por usted, salvo que el {{ui:Piloto automático}} puede contar los tornillos. Algunas comprobaciones ayudan, para que las revise un ingeniero: algunas uniones según EN 1993-1-8 ([Comprobar una unión según EN 1993-1-8](topic:connection-checks)) y los perfiles de acero en I según AISC 360 o EN 1993-1-1 ([Comprobar piezas de acero según una norma de diseño](topic:design-checks)).
+Las uniones colocan placas, agujeros, tornillos y soldaduras a partir de los números que usted da, con avisos de distancia al borde y de separación (AISC 360-22 o EN 1993-1-8, [Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)). Dos cosas proponen medidas: el {{ui:Piloto automático}} cuenta los tornillos, y una chapa de testa con momento se puede dimensionar con su propia comprobación, que dice qué cambió. Las comprobaciones ayudan, para que las valide un ingeniero: uniones según AISC 360-22 ([Comprobar una unión según AISC 360](topic:connection-checks-aisc)), algunas según EN 1993-1-8 ([Comprobar una unión según EN 1993-1-8](topic:connection-checks)) y los perfiles de acero en I según AISC 360 o EN 1993-1-1 ([Comprobar piezas de acero según una norma de diseño](topic:design-checks)).
 
 ### Los agujeros no se cortan en la vista 3D
 

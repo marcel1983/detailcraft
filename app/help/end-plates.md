@@ -121,7 +121,8 @@ By default the beam is welded to the plate with fillets all round. {{ui:Flanges:
 - A triangular **web** ({{ui:Haunch web thickness}}) in the beam's web plane, between the beam's bottom flange, the plate and the haunch's flange.
 - The plate reaches down to the haunch's foot (or further, with {{ui:Extension below beam}}). The bolt rows are spread over the whole plate as before: give them the rows and pitch the haunched joint needs.
 - The haunch is in the beam's assembly, welded with fillets of the joint's {{ui:Fillet weld size}}: the web to the beam, the flange and the plate, both sides; the flange to the plate and to the beam's flange.
-- It is made on a level beam that meets the column square; elsewhere a warning says it was left out. A haunch deeper than it is long is warned of.
+- It is made on a level beam that meets the column square. On a beam that slopes, or meets the column at an angle in plan, set {{ui:Haunch on a sloped or skewed beam}} to {{ui:Make it}}: its flange is then cut at the plate's angle. Otherwise a warning says it was left out. A haunch deeper than it is long is warned of.
+- The [strength check](topic:connection-checks-aisc) covers a haunch under the pushed flange. Under the pulled flange it reads "not checked".
 
 ## Stiffeners in the column, in line with the beam flanges
 

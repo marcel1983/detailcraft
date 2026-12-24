@@ -10,6 +10,7 @@ import './conn-tee.js';        // a tee on the beam's web
 import './conn-beamplate.js';  // moment plates from beam to beam over a girder
 import './conn-embed.js';      // a plate cast into concrete, with a shear tab or a bracket on it
 import './conn-shear.js';      // more ways to make shear tabs and clip angles
+import './conn-miterweld.js';  // miters welded without plates, stiffeners in line with the other piece
 import './conn-splice.js';     // more ways to make a splice
 import './conn-moment.js';     // more ways to make a moment connection
 import './conn-base.js';       // more ways to make a base plate

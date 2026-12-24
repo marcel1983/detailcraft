@@ -87,7 +87,7 @@ has(go('sheartab', { V: 60 }), 'boltShear boltBearing shearYield shearRupture bl
 has(go('sheartab', { V: 60, N: 30 }), 'tensionYield tensionRupture webYielding plateTogether flexRupture', 'a pulled tab on a flange');
 has(go('sheartab', { V: 60, N: -30 }), 'webYielding webCrippling plateTogether', 'a pushed tab on a flange');
 has(go('endplate', { V: 60 }), 'boltShear boltBearing shearYield shearRupture blockShear weld baseShear', 'an end plate with shear');
-has(go('endplate', { N: 60 }), 'boltTension prying weld', 'a pulled end plate'); has(go('endplate', { V: 60, M: 40 }), 'forceM', 'an end plate with a moment');
+has(go('endplate', { N: 60 }), 'boltTension prying weld', 'a pulled end plate'); has(go('endplate', { V: 60, M: 40 }), 'epPlate epBolts epColFlange boltShear webYielding webCrippling panelZone weld', 'an end plate with a moment');
 has(go('clipangle', { V: 60 }), 'boltShear boltBearing shearYield shearRupture blockShear angleThickMax', 'clip angles'); has(go('clipangle', { N: 60 }), 'boltTension prying', 'pulled clip angles');
 has(go('moment', { V: 60, M: 80 }), 'boltShear boltBearing tensionYield tensionRupture blockShear compression flangeHoles flangeBending webYielding webCrippling webBuckling panelZone weld', 'flange plates');
 has(go('splice', { V: 60, M: 80 }), 'boltShear boltBearing tensionYield tensionRupture blockShear compression flangeHoles shearYield shearRupture flexYield flexRupture', 'a splice');

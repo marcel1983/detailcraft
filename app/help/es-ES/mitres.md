@@ -2,10 +2,10 @@
 title: Uniones a inglete
 summary: Una dos piezas de perfil en I que se encuentran en ángulo: ambos extremos cortados en el plano que divide el ángulo en dos, con placas de testa, tornillos y rigidizadores si los quiere.
 keywords: inglete, mitre, miter, unión a inglete, rodilla, cartela, pórtico, cumbrera, esquina, corte en ángulo, corte oblicuo, placa de testa, placa de testa atornillada, rigidizador, conectar
-from: 16f8e166
+from: 0c0d1ff8
 ---
 
-Una unión a inglete une dos piezas de perfil en I cuyos extremos se encuentran en ángulo, como la rodilla de un pórtico, una cumbrera o dos vigas que giran una esquina en planta. DetailCraft corta ambos extremos en el plano que divide en dos el ángulo entre ellas, de modo que las dos caras de corte coinciden. Si lo desea, añade una placa de testa a cada extremo cortado, une las dos placas con tornillos y coloca un par de rigidizadores de alma en cada pieza.
+Un inglete une dos elementos de perfil en I cuyos extremos se encuentran en un ángulo, como la esquina de un pórtico, una cumbrera o dos vigas que giran una esquina en planta. DetailCraft corta ambos extremos por el plano que divide en dos el ángulo entre ellos, de modo que las dos caras cortadas coinciden. Si lo desea, añade una chapa de testa a cada extremo cortado y une las dos chapas con tornillos, o suelda las dos piezas entre sí, y coloca un par de rigidizadores de alma en cada elemento.
 
 ## Dónde funciona
 
@@ -37,6 +37,14 @@ Para cambiar un inglete más tarde, selecciónelo (haga clic en una de sus placa
 
 Bajo {{ui:Tornillos}}: diámetro del tornillo, agujero, calidad y margen de longitud (20, 22, A325, 30), como en las placas de testa. Bajo {{ui:Chapas y soldaduras}}: ancho de placa (0 = el ancho del ala), tamaño del cordón de soldadura en ángulo (8) y material de la placa (A36).
 
+## Soldar las dos piezas entre sí
+
+Desmarque las chapas de testa y ponga {{ui:Las dos piezas}} en {{ui:Soldadas con penetración completa}}. Las alas y el alma llevan entonces soldadura a tope. La pieza menos vertical lleva el bisel ({{ui:Ángulo de bisel}}), por fuera de sus alas y en un lado de su alma; la otra se corta sin bisel; la raíz se sanea por detrás y se suelda. La holgura de la junta es la separación de raíz. El plano de taller de la pieza biselada lo dice, y el plano de conjunto lleva los símbolos de soldadura. No hay chapa de respaldo: la junta necesita acceso por los dos lados, así que conviene hacerla en el taller.
+
+## Rigidizadores en línea con la otra pieza
+
+Ponga {{ui:Posición de los rigidizadores}} en {{ui:En línea con el ala interior de la otra pieza}} para continuar cada ala interior a través de la otra pieza, hasta su ala exterior. Con las dos alas exteriores enmarcan el panel del alma en la esquina. Donde ese rigidizador llega a las alas en ángulo queda una holgura; si pasa de 5 mm se avisa, y el taller tiene que biselar ese extremo.
+
 ## Qué obtiene
 
 - **Los cortes.** El extremo de cada pieza se corta en su plano. Su longitud en listas, planos y archivos NC es la **longitud total**, desde su extremo a escuadra hasta el punto más alejado del corte.
@@ -50,4 +58,4 @@ Bajo {{ui:Tornillos}}: diámetro del tornillo, agujero, calidad y margen de long
 
 - El inglete sigue activo. Mueva o redimensione cualquiera de las piezas y el corte, las placas y los tornillos la siguen. Borre cualquiera de las piezas y el inglete desaparece, y el extremo de la otra pieza vuelve a estar a escuadra.
 - Las advertencias usan los mínimos de EN 1993-1-8 de las demás uniones (distancia al extremo y al borde 1.2 × el agujero, paso 2.2 × el agujero, gramil 2.4 × el agujero), además de filas de tornillos demasiado cerca de un ala, placas más estrechas que las alas y rigidizadores sin espacio.
-- Los valores son de partida, no un diseño. DetailCraft no comprueba la resistencia de la unión, y no genera cartela, ni inglete soldado con soldadura a tope, ni rigidizadores alineados con las alas de la otra pieza.
+- Los valores son puntos de partida, no un diseño. En un proyecto con AISC puede [comprobar el inglete](topic:connection-checks-aisc) con sus fuerzas, y pedir que se propongan medidas para sus chapas de testa; el ingeniero tiene que revisarlas. Una cartela es parte de una [chapa de testa](topic:end-plates), no de un inglete.
