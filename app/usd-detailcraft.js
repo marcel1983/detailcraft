@@ -11,7 +11,7 @@
  * section extruded along its frame, copes cut as the 3D view cuts them (the section clipped where a cope runs), caps
  * triangulated (hollow sections keep their hole), in metres, Z up. On each part: `ifc:class`, `cadcraft:mark`,
  * `cadcraft:profile`, `cadcraft:grade`, `cadcraft:length` (m) and `cadcraft:weight` (kg, gross). Not in the meshes: bolt
- * holes, bolts, welds and footings (they are in the IFC, NC and BOM outputs) — the report says so.
+ * holes, bolts, welds and footings (they are in the IFC, NC and BOM outputs) — the report says so. A rolled member is a mesh of its real shape (curve-mesh.js).
  */
 import { tessellate } from './plate.js';
 import { sideLoop } from './bend.js';   // a plate bent on a press brake
@@ -20,6 +20,7 @@ import { UsdBuilder, V } from './usd/index.js';
 import { earcut } from './usd/earcut.js';
 import { toWorld, clipLoopV, endX } from './geom.js';
 import { cutLength } from './report.js';
+import { rolledSoup } from './curve-mesh.js';   // a rolled member
 import { worldMesh, trianglesOf as meshTriangles } from './shell-mesh.js';   // a plate rolled, conical or twisted
 
 const M = (p) => [p[0] / 1000, p[1] / 1000, p[2] / 1000];
@@ -77,6 +78,7 @@ function slottedMesh(p) {
 /** A part's solid: its section loops extruded from x = 0 to its length, split where copes start, in metres. */
 function partMesh(p) {
   if (p.shell) { const m = worldMesh(p); return { points: Float32Array.from(m.P.flatMap(M)), ...((l) => ({ counts: l.map(() => 3), indices: l.flat() }))(m.faces.flatMap((f) => meshTriangles(f, m.P))) }; }   // shell.js
+  if (p.curve) { const m = rolledSoup(p, { holes: false }), n = m.idx.length / 3; return { points: Float32Array.from(m.pos, (v) => v / 1000), counts: Array(n).fill(3), indices: Array.from(m.idx) }; }   // as it is rolled, copes and end cuts too, no point further than MESH_ERR away
   // FX.852: a shaped plate is its outline extruded through the thickness (the same frame turn as clash.js)
   if (p.outline) p = { ...p, outline: null, cuts: [], endCuts: null, length: p.profile.t, voff: 0, profile: { ...p.profile, loops: [p.outline.pts, ...(p.outline.inner || [])].map((l) => tessellate(l)) },
     frame: { o: [0, 1, 2].map((i) => p.frame.o[i] + p.frame.v[i] * ((p.voff || 0) - p.profile.t / 2)), x: p.frame.v, u: p.frame.x, v: p.frame.u } };

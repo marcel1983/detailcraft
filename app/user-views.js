@@ -28,6 +28,7 @@
  */
 import { add, sub, mul, dot, cross, norm, toWorld } from './geom.js';
 import { straight, rolledPoint } from './curve.js';
+import { holeSeat } from './curve-part.js';   // a hole on a rolled member
 import { worldCorners } from './plate.js';
 import { holeSpot } from './profiles.js';
 import { slotDir, slotRing } from './slot.js';
@@ -287,10 +288,10 @@ function titles(v, { ctx, id }, n) {
 function facing(parts, N) {
   const out = [];
   for (const p of parts) for (const h of p.holes || []) {
-    if (p.curve && !p.rolled || p.bends) continue;
-    const s = holeSpot(p.profile, h), axis = s.axis === 'u' ? p.frame.u : p.frame.v, k = dot(axis, N);
+    if (p.bends) continue;
+    const s = holeSpot(p.profile, h), S = p.curve && !p.rolled ? holeSeat(p, h) : null, axis = S ? S.way : s.axis === 'u' ? p.frame.u : p.frame.v, k = dot(axis, N);
     if (Math.abs(k) < 0.999) continue;
-    out.push({ p: add(toWorld(p.frame, h.x, s.u, s.v, p.voff), mul(axis, Math.sign(k) * (s.t / 2 + 0.2))), h, part: p, run: h.slot ? add(mul(p.frame.x, slotDir(h)[0]), mul(h.face === 'web' ? p.frame.v : p.frame.u, slotDir(h)[1])) : null });
+    out.push({ p: add(S ? S.at : toWorld(p.frame, h.x, s.u, s.v, p.voff), mul(axis, Math.sign(k) * (s.t / 2 + 0.2))), h, part: p, run: h.slot ? S ? add(mul(S.x, slotDir(h)[0]), mul(S.y, slotDir(h)[1])) : add(mul(p.frame.x, slotDir(h)[0]), mul(h.face === 'web' ? p.frame.v : p.frame.u, slotDir(h)[1])) : null });
   }
   return out;
 }
@@ -298,12 +299,12 @@ function facing(parts, N) {
 function edgewise(parts, v, ctx) {
   const out = [];
   for (const p of parts) for (const h of p.holes || []) {
-    if (p.curve && !p.rolled || p.bends) continue;
-    const s = holeSpot(p.profile, h), ax = s.axis === 'u' ? p.frame.u : p.frame.v;
+    if (p.bends) continue;
+    const s = holeSpot(p.profile, h), S = p.curve && !p.rolled ? holeSeat(p, h) : null, ax = S ? S.way : s.axis === 'u' ? p.frame.u : p.frame.v;
     if (Math.abs(dot(ax, v.N)) > 0.01) continue;
-    const c = toWorld(p.frame, h.x, s.u, s.v, p.voff), z = dot(sub(c, v.o), v.N), top = boxIn(p, ctx, v, [-FAR, FAR, -FAR, FAR], FAR, -FAR)[5], over = cross(v.N, ax);
+    const c = S ? S.at : toWorld(p.frame, h.x, s.u, s.v, p.voff), z = dot(sub(c, v.o), v.N), top = boxIn(p, ctx, v, [-FAR, FAR, -FAR, FAR], FAR, -FAR)[5], over = cross(v.N, ax);
     if (z > v.near || z < v.far) continue;
-    const run = h.slot ? add(mul(p.frame.x, slotDir(h)[0]), mul(h.face === 'web' ? p.frame.v : p.frame.u, slotDir(h)[1])) : null;
+    const run = h.slot ? S ? add(mul(S.x, slotDir(h)[0]), mul(S.y, slotDir(h)[1])) : add(mul(p.frame.x, slotDir(h)[0]), mul(h.face === 'web' ? p.frame.v : p.frame.u, slotDir(h)[1])) : null;
     out.push({ p: add(c, mul(v.N, Math.min(top + 0.6, v.near - 0.1) - z)), c, ax, t: s.t, rad: h.d / 2 + (run ? h.slot.run / 2 * Math.abs(dot(run, over)) : 0) });
   }
   return out;

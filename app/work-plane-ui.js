@@ -104,7 +104,7 @@ export function mountWorkPlanes(ctx) {
     const r = hit?.ref, B = ST.built; if (!r || !hit.point) { print(tr('wp.face.none')); return; }
     const parts = r.kind === 'member' ? [B.byId.get(r.id)] : r.kind === 'conn' ? B.parts.filter((p) => p.conn === r.id) : r.kind === 'stair' ? B.parts.filter((p) => p.stair === r.id) : [], got = parts.filter(Boolean).map((p) => ({ p, F: facePlane(p, hit.point) })), good = got.filter((g) => !g.F.why).sort((a, b) => a.F.d - b.F.d)[0];
     if (!good) { print(tr(got.some((g) => g.F.why === 'bent') ? 'wp.face.bent' : 'wp.face.none')); return; }
-    const { d, ...P } = good.F; void d; finish(); set({ P, name: tr('wp.own.face', { mark: ST.marks.partMark.get(good.p.id) || '' }) });
+    const { d, round, ...P } = good.F; void d; finish(); set({ P, name: tr('wp.own.face', { mark: ST.marks.partMark.get(good.p.id) || '' }) }); if (round) print(tr('wp.face.round'));
   }
   function toolStarted(t) { if (t !== 'wpick') picking = null; if (t === 'wface' && ST.view) ST.view.partPick = { click: faceClick, move() {} }; }
   const options = () => [el('p', { className: 'dc-note' }, ST.tool === 'wface' ? tr('wp.face.how') : picking ? picking.say(picking.pts.length) : ''), el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: finish }, tr('app.ask.cancel')))];

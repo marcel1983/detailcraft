@@ -13,14 +13,15 @@
 import { partSolid } from './solidview.js';
 import { shopStuds, studPoint } from './studs.js';
 import { shellCenter } from './shell-part.js';
+import { rolledMiddle } from './curve-part.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], r1 = (v) => Math.round(v * 10) / 10;
 export const LEVEL = 100;   // mm: timber makes up this much between the tops of the things a piece rests on
 const EPS = 0.5, KEPT = new WeakMap();
 
-/** The middle of a part: of the box round its steel in its own axes; of a shaped plate, of its area. */
+/** The middle of a part: of the box round its steel in its own axes; of a shaped plate, of its area; of a rolled member, of its line. */
 function middle(p, pts) {
-  if (p.shell) return shellCenter(p);
+  if (p.shell) return shellCenter(p); if (p.curve) return rolledMiddle(p);
   const f = p.frame, ax = [f.x, f.u, f.v], m = ax.map((a) => { let lo = Infinity, hi = -Infinity; for (const q of pts) { const v = dot(sub(q, f.o), a); if (v < lo) lo = v; if (v > hi) hi = v; } return (lo + hi) / 2; });
   if (p.outline?.length > 2 && !p.bends) { let A = 0, x = 0, u = 0; p.outline.forEach(([a, b], i) => { const [c, d] = p.outline[(i + 1) % p.outline.length], k = a * d - c * b; A += k; x += (a + c) * k; u += (b + d) * k; }); if (Math.abs(A) > 1) { m[0] = x / 3 / A; m[1] = u / 3 / A; } }
   return [0, 1, 2].map((k) => f.o[k] + m[0] * f.x[k] + m[1] * f.u[k] + m[2] * f.v[k]);

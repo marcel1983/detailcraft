@@ -2,6 +2,7 @@
 /**
  * curve-clash.js — a rolled member (one arc, several runs or a helix) as the clash check takes it (clash.js solids): straight pieces, end to end, that follow its line. No DOM.
  *
+ *   endFace(part, end) → { n, p } | { S }, off, reach     the plane, or the tube, an end is cut on (below)
  *   rolledClash(part, err = 0.5) → [{ frame, L, loops, voff, cuts, box, depth, lug, open, ends? }]     no fiber of the steel is further than err (mm) from its piece
  *
  * A straight run is one piece; a cope ends where a piece does, and every piece within it has its share of it. An end cut at an angle, or to sit on a tube, is cut on
@@ -29,23 +30,28 @@ function places(p, err, stops) {
   return xs.length < 2 ? [0, L] : xs;
 }
 
-export function rolledClash(p, err = 0.5) {
-  const L = p.length, w = p.profile.width, d = p.profile.depth, out = Math.hypot(w, d) / 2, E = p.endCuts || {}, copes = (p.cuts || []).filter((q) => q.kind === 'cope').map((q) => (q.end === 'start' ? { ...q, a: 0, b: Math.min(L, q.length) } : { ...q, a: Math.max(0, L - q.length), b: L }));
-  const xs = places(p, err, copes.flatMap((q) => [q.a, q.b])), f = p.frame, voff = p.curve.kind ? 0 : p.voff || 0;
-  const way = (q) => add(add(mul(f.x, q[0]), mul(f.u, q[1])), mul(f.v, q[2])), mid = (x) => { const A = axesAt(p.curve, x); return add(add(f.o, mul(f.v, voff)), way(A.o)); };
-  const P = xs.map(mid), dirs = xs.slice(1).map((_, i) => { const q = sub(P[i + 1], P[i]); return mul(q, 1 / (len(q) || 1)); }), n = dirs.length, corners = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
-  // what an end is cut on, in the model, and how far along the part it goes
-  const cut = {};
-  for (const e of ['start', 'end']) {
-    const q = E[e], x0 = e === 'start' ? 0 : L; if (!q) { cut[e] = { n: norm(way(axesAt(p.curve, x0).ex)), p: mid(x0), reach: x0 }; continue; }   // square to the line there, which the piece that ends there is not quite
-    if (q.saddle) {   // the other tube stands off the piece's own end
-      const A = axesAt(p.curve, x0), at = (v) => way(add(add(mul(A.ex, v[0]), mul(A.eu, v[1])), mul(A.ev, v[2]))), S = q.saddle, rim = p.profile.loops.flatMap((l) => l.map(([u, v]) => endX(p, e, u, v)));
-      cut[e] = { S: { ...S, A: at(S.A), P: add(mid(x0), at([S.P[0] - x0, S.P[1], S.P[2]])) }, reach: e === 'start' ? Math.max(...rim) : Math.min(...rim) };
-    } else {
-      const X = corners.map(([u, v]) => endX(p, e, u, v)), Q = corners.map(([u, v], i) => rolledPoint(p, X[i], u, v)), N = q.plane ? way(q.plane.n) : cross(sub(Q[2], Q[0]), sub(Q[3], Q[1]));
-      cut[e] = { n: norm(N), p: q.plane ? add(add(f.o, mul(f.v, voff)), way(q.plane.p)) : mul(Q.reduce(add), 0.25), reach: e === 'start' ? Math.max(...X) : Math.min(...X) };
-    }
+const wayOf = (p) => (q) => add(add(mul(p.frame.x, q[0]), mul(p.frame.u, q[1])), mul(p.frame.v, q[2]));
+/** The middle of the section at x, in the model. */
+const midAt = (p, x) => add(add(p.frame.o, mul(p.frame.v, p.curve.kind ? 0 : p.voff || 0)), wayOf(p)(axesAt(p.curve, x).o));
+const squareAt = (p, x) => ({ n: norm(wayOf(p)(axesAt(p.curve, x).ex)), p: midAt(p, x) });
+/** What an end of a rolled part is cut on, in the model: { n, p } a plane, or { S } the tube a saddle cut sits on; off: how far the cut's corners are from that plane (an end cut before
+ *  it is rolled is no plane); reach: how far along the part it goes. Null for a square end. */
+export function endFace(p, e) {
+  const q = p.endCuts?.[e]; if (!q) return null; const x0 = e === 'start' ? 0 : p.length, way = wayOf(p), w = p.profile.width / 2, d = p.profile.depth / 2, far = e === 'start' ? Math.max : Math.min;
+  if (q.saddle) {   // the other tube stands off the piece's own end
+    const A = axesAt(p.curve, x0), at = (v) => way(add(add(mul(A.ex, v[0]), mul(A.eu, v[1])), mul(A.ev, v[2]))), S = q.saddle, rim = p.profile.loops.flatMap((l) => l.map(([u, v]) => endX(p, e, u, v)));
+    return { S: { ...S, A: at(S.A), P: add(midAt(p, x0), at([S.P[0] - x0, S.P[1], S.P[2]])) }, off: 0, reach: far(...rim) };
   }
+  const C = [[-w, -d], [w, -d], [w, d], [-w, d]], X = C.map(([u, v]) => endX(p, e, u, v)), reach = far(...X); if (q.plane) return { n: way(q.plane.n), p: add(p.frame.o, way(q.plane.p)), off: 0, reach };
+  const Q = [...C, [0, d], [0, -d], [w, 0], [-w, 0], [0, 0]].map(([u, v]) => rolledPoint(p, endX(p, e, u, v), u, v)), n = norm(cross(sub(Q[2], Q[0]), sub(Q[3], Q[1]))), P = mul(Q.slice(0, 4).reduce(add), 0.25);
+  return { n, p: P, off: Math.max(...Q.map((r) => Math.abs(dot(n, sub(r, P))))), reach };
+}
+
+export function rolledClash(p, err = 0.5) {
+  const L = p.length, w = p.profile.width, d = p.profile.depth, out = Math.hypot(w, d) / 2, copes = (p.cuts || []).filter((q) => q.kind === 'cope').map((q) => (q.end === 'start' ? { ...q, a: 0, b: Math.min(L, q.length) } : { ...q, a: Math.max(0, L - q.length), b: L }));
+  const xs = places(p, err, copes.flatMap((q) => [q.a, q.b])), way = wayOf(p);
+  const P = xs.map((x) => midAt(p, x)), dirs = xs.slice(1).map((_, i) => { const q = sub(P[i + 1], P[i]); return mul(q, 1 / (len(q) || 1)); }), n = dirs.length, corners = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
+  const cut = { start: endFace(p, 'start') || { ...squareAt(p, 0), reach: 0 }, end: endFace(p, 'end') || { ...squareAt(p, L), reach: L } };   // a square end too: the piece that ends there is not quite square to the line
   const list = dirs.map((x, i) => {
     const v0 = way(axesAt(p.curve, (xs[i] + xs[i + 1]) / 2).ev), v = norm(sub(v0, mul(x, dot(v0, x)))), u = cross(v, x), stop = (s) => copes.some((q) => (q.end === 'start' ? q.b : q.a) === s);
     // the outer fibers of a bend are longer than the line: each piece is made so much longer that no gap is left between two; not into a cope
