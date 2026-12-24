@@ -39,7 +39,7 @@ Iga muudatus on üks tagasivõtmise samm.
 |---|---|
 | Pikivarred | 8 varrast #8 (3 × 3 rõngas), igaüks 4375 mm pikk: 3600 mm post pluss 775 mm ülekate üleval |
 | Ülekate | 757 mm on vajalik survepiirangu ülekatteks (ACI 318-19 25.5.5.1, fy 420), 775 mm on ette nähtud: vajadus ümardatud üles järgmise 25 mm-ni |
-| Sidemed | 17 sidet #3, igaühe lõikepikkus umbes 1359 mm, 150 mm sammuga kahes 600 mm otsatsoonis ja 300 mm vahedega |
+| Sidemed | 17 sidet #3, igaühe lõikepikkus umbes 1426 mm, 150 mm sammuga kahes 600 mm otsatsoonis ja 300 mm vahedega |
 | Terasesuhe | 2.5 % brutolõikest (piirid 1 % kuni 8 %, ACI 318-19 10.6.1.1) |
 | Varraste selge vahe | 112 mm (vaja vähemalt 40 mm, ACI 318-19 25.2.3) |
 | Sideme samm | 300 mm (lubatud 400 mm: väikseim neist 16 varda läbimõõtu, 48 sideme läbimõõtu ja väiksem külg, ACI 318-19 25.7.2.1) |

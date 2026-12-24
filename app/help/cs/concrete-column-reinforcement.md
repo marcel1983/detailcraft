@@ -39,7 +39,7 @@ Každá změna je jeden krok zpět.
 |---|---|
 | Podélné pruty | 8 prutů #8 (kruh 3 × 3), každý dlouhý 4375 mm: sloup 3600 mm plus přesah 775 mm nad ním |
 | Přesah | 757 mm potřeba pro přesah v tlaku (ACI 318-19 25.5.5.1, fy 420), 775 mm zajištěno: potřeba zaokrouhlena nahoru na nejbližších 25 mm |
-| Třmínky | 17 třmínků #3, každý o délce řezu asi 1359 mm, rozteč 150 mm ve dvou koncových zónách po 600 mm a 300 mm mezi nimi |
+| Třmínky | 17 třmínků #3, každý o délce řezu asi 1426 mm, rozteč 150 mm ve dvou koncových zónách po 600 mm a 300 mm mezi nimi |
 | Stupeň vyztužení | 2.5 % hrubého průřezu (limity 1 % až 8 %, ACI 318-19 10.6.1.1) |
 | Čistá vzdálenost prutů | 112 mm (potřeba nejméně 40 mm, ACI 318-19 25.2.3) |
 | Rozteč třmínků | 300 mm (dovoleno 400 mm: nejmenší z 16 průměrů prutů, 48 průměrů třmínku a menší strany, ACI 318-19 25.7.2.1) |

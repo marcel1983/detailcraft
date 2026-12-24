@@ -39,7 +39,7 @@ Cada alteração corresponde a um passo de anulação.
 |---|---|
 | Varões longitudinais | 8 varões #8 (um anel 3 × 3), cada um com 4375 mm: o pilar de 3600 mm mais uma emenda de 775 mm por cima |
 | Emenda | 757 mm necessários para uma emenda à compressão (ACI 318-19 25.5.5.1, fy 420), 775 mm previstos: a necessidade arredondada para os 25 mm seguintes |
-| Cintas | 17 cintas #3, cada uma com um comprimento de corte de cerca de 1359 mm, espaçadas 150 mm nas duas zonas de extremidade de 600 mm e 300 mm entre elas |
+| Cintas | 17 cintas #3, cada uma com um comprimento de corte de cerca de 1426 mm, espaçadas 150 mm nas duas zonas de extremidade de 600 mm e 300 mm entre elas |
 | Taxa de armadura | 2.5 % da secção bruta (limites de 1 % a 8 %, ACI 318-19 10.6.1.1) |
 | Espaçamento livre dos varões | 112 mm (precisa de pelo menos 40 mm, ACI 318-19 25.2.3) |
 | Espaçamento das cintas | 300 mm (permitido 400 mm: o menor de 16 diâmetros de varão, 48 diâmetros de cinta e a dimensão menor da secção, ACI 318-19 25.7.2.1) |

@@ -39,7 +39,7 @@ Jede Änderung ist ein Rückgängig-Schritt.
 |---|---|
 | Längsstäbe | 8 Stäbe #8 (ein 3 × 3-Ring), je 4375 mm lang: die 3600 mm Stütze plus 775 mm Übergreifung darüber |
 | Übergreifung | 757 mm nötig für einen Druckstoß (ACI 318-19 25.5.5.1, fy 420), 775 mm vorhanden: der Bedarf, auf das nächste 25-mm-Maß aufgerundet |
-| Bügel | 17 Bügel #3, je mit einer Zuschnittlänge von etwa 1359 mm, im Abstand 150 mm in den beiden 600-mm-Endbereichen und 300 mm dazwischen |
+| Bügel | 17 Bügel #3, je mit einer Zuschnittlänge von etwa 1426 mm, im Abstand 150 mm in den beiden 600-mm-Endbereichen und 300 mm dazwischen |
 | Bewehrungsgrad | 2.5 % des Bruttoquerschnitts (Grenzen 1 % bis 8 %, ACI 318-19 10.6.1.1) |
 | Lichter Abstand der Stäbe | 112 mm (mindestens 40 mm nötig, ACI 318-19 25.2.3) |
 | Bügelabstand | 300 mm (erlaubt 400 mm: das Kleinste von 16 Stabdurchmessern, 48 Bügeldurchmessern und der kleineren Seite, ACI 318-19 25.7.2.1) |

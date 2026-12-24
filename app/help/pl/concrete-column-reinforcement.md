@@ -39,7 +39,7 @@ Każda zmiana to jeden krok cofnięcia.
 |---|---|
 | Pręty podłużne | 8 prętów #8 (pierścień 3 × 3), każdy 4375 mm długości: słup 3600 mm plus zakład 775 mm nad nim |
 | Zakład | 757 mm potrzebne na zakład na ściskanie (ACI 318-19 25.5.5.1, fy 420), 775 mm zapewnione: potrzeba zaokrąglona w górę do następnych 25 mm |
-| Strzemiona | 17 strzemion #3, każde o długości przecięcia około 1359 mm, rozstawionych co 150 mm w dwóch strefach przy podporach po 600 mm i co 300 mm między nimi |
+| Strzemiona | 17 strzemion #3, każde o długości przecięcia około 1426 mm, rozstawionych co 150 mm w dwóch strefach przy podporach po 600 mm i co 300 mm między nimi |
 | Stopień zbrojenia | 2,5% przekroju brutto (granice 1% do 8%, ACI 318-19 10.6.1.1) |
 | Wolny odstęp prętów | 112 mm (wymagane co najmniej 40 mm, ACI 318-19 25.2.3) |
 | Rozstaw strzemion | 300 mm (dozwolone 400 mm: najmniejsze z 16 średnic prętów, 48 średnic strzemion i mniejszego wymiaru przekroju, ACI 318-19 25.7.2.1) |

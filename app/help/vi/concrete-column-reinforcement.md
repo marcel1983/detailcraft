@@ -39,7 +39,7 @@ Mỗi thay đổi là một bước hoàn tác.
 |---|---|
 | Thanh dọc | 8 thanh #8 (một vòng 3 × 3), mỗi thanh dài 4375 mm: cột 3600 mm cộng nối chồng 775 mm phía trên |
 | Nối chồng | Cần 757 mm cho nối chồng chịu nén (ACI 318-19 25.5.5.1, fy 420), cung cấp 775 mm: giá trị cần được làm tròn lên bội 25 mm kế tiếp |
-| Đai | 17 đai #3, mỗi đai có chiều dài cắt khoảng 1359 mm, đặt cách 150 mm trong hai vùng đầu 600 mm và cách 300 mm giữa |
+| Đai | 17 đai #3, mỗi đai có chiều dài cắt khoảng 1426 mm, đặt cách 150 mm trong hai vùng đầu 600 mm và cách 300 mm giữa |
 | Tỷ lệ thép | 2.5 % tiết diện nguyên (giới hạn 1 % đến 8 %, ACI 318-19 10.6.1.1) |
 | Khoảng sáng giữa các thanh | 112 mm (cần ít nhất 40 mm, ACI 318-19 25.2.3) |
 | Khoảng cách đai | 300 mm (cho phép 400 mm: nhỏ nhất trong 16 đường kính thanh, 48 đường kính đai và cạnh nhỏ hơn, ACI 318-19 25.7.2.1) |
