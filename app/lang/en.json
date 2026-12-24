@@ -16762,7 +16762,7 @@
   "foot.ped.lap": "Lap {len} mm, {req} mm needed ({clause}).",
   "foot.ped.lap-none": "Lap {len} mm, not checked.",
   "foot.ped.added": "Pedestal {n} added. If a base plate stands on it, use Set the footing under this column in the base plate’s panel, so the top is at the grout.",
-  "foot.ped.added-off": "Pedestal {n} added, and the footing’s own starters turned off: the pedestal has its bars. If a base plate stands on it, use Set the footing under this column in the base plate’s panel, so the top is at the grout.",
+  "foot.ped.added-off": "Pedestal {n} added, and the footing’s own starters in its middle turned off. If a base plate stands on it, use Set the footing under this column in the base plate’s panel, so the top is at the grout.",
   "foot.upper.title": "Top mat",
   "foot.upper.on": "With a top mat",
   "foot.upper.note": "Cover and end hooks as the bottom mat. The chairs that hold it up are not listed.",
@@ -16827,6 +16827,8 @@
   "foot.sheet.t.stock": "stock {stock}, lapped",
   "foot.sheet.t.total": "{n} footings, {m3} m³ of concrete, {kg} kg of bars",
   "foot.sheet.t.sub": "Volume and weight are for all of a mark. Dimensions and levels in mm.",
+  "foot.fnd.note": "Not counted here: a top mat, and the weight and bars of pedestals. Add the weight to the load.",
+  "foot.cong.note": "The map does not see this footing’s laps, top mat, pedestals or starters of further columns.",
   "rc.sheets.dxf-one": "This sheet as DXF",
   "rc.sheets.dxf-all": "All sheets as DXF",
   "rc.sheets.saved-dxf": "{n} reinforcement sheets saved as DXF."

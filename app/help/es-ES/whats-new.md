@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: a2102e5a
+from: b9a256e0
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Zapatas listas para entregar con el acero.** Cada zapata tiene un plano de armado, con planta, dos secciones, barras, niveles, volumen, peso, placa de base y barras de anclaje, y hay una tabla de todas, en PDF o DXF. Una zapata puede tener pedestales con sus barras y cercos, parrilla superior, barras solapadas según la longitud comercial y arranques para varios pilares, y la placa de base se apoya en el pedestal bajo su pilar. Véase [Pedestales, parrilla superior, solapes y otros pilares](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns).
 - **Revise los cercos cortados con listas anteriores.** Los estribos y cercos cerrados con ganchos de 135° se listaban demasiado cortos: faltaban 67 mm en #3, 90 mm en #4 y 112 mm en #5 en cada uno, y también en los demás diámetros. Su longitud, peso, dibujo, vista 3D y archivo IFC ya son correctos, así que los totales de los modelos anteriores crecen; las marcas son las mismas. Mida lo que se cortó con una lista anterior antes de usarlo. Consulte [Marcas de barra y tabla de doblado](topic:reinforced-concrete#bar-marks-and-the-bending-schedule).
 - **Corte cualquier sección recta como en el taller.** Muescas, cortes de ala en ángulo en planta, aberturas, cortes por un contorno y segundos cortes planos en perfiles en I, en U, en T, angulares, tubos y C y Z conformadas en frío, correctos en los planos, los pesos y los archivos, y en el archivo NC donde el formato puede decirlos. Los taladros cercanos son aberturas reales en la vista 3D, y un tubo redondo puede asentar en uno rectangular, con su plantilla. Véase [Añadir una muesca, una abertura u otro corte](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut).
 - **Recorte, divida, una, copie y refleje más.** Las vigas de canto variable, las chapas plegadas y las chapas con contorno propio se recortan, dividen y unen; la unión de un extremo recortado se puede conservar; las copias van en dos direcciones o a lo largo de una barra, y la simetría en cualquier plano. Véase [Recortar, dividir y unir elementos](topic:select-and-change#trim-split-and-join-members).

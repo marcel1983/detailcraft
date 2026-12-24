@@ -106,6 +106,7 @@ To check one against the other, tie them: choose the footing under {{ui:Stands o
 - the footing's top is not at the underside of the grout; {{ui:Set the footing under this column}} moves it there when you ask;
 - the plate or the pocket runs off the footing, or the rods come out of the bottom or into its cover;
 - rods, pocket or plate meet the footing's bars;
+- on a [pedestal](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns): its top is not at the grout, the plate runs off it, rods are near its side or outside its ties, or it has too few ties near its top;
 - the column or the footing has moved without the other since you tied them. Set the footing under the column, or choose {{ui:Keep the footing where it is}}.
 
 How the concrete holds the rods is checked [when you ask for it](topic:anchors-in-concrete). Bars that cross the pocket are reported, not cut. Plans and elevations show the pocket in its footing; the plan gives its size, its depth and the level of its bottom. Footings with different pockets have different marks, and the footing's concrete volume leaves the pocket out.

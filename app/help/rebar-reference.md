@@ -47,7 +47,7 @@ If a mat bar's hook does not fit in the footing depth inside the cover, DetailCr
 
 ## Shapes
 
-Footing bars have three shapes. The bending schedule prints them as DetailCraft's codes, as ACI 315 types or as BS 8666 shape codes: choose **Bending schedule shape codes** in [DetailCraft settings](topic:settings) ({{ui:Rebar}}).
+The bars of a footing's mats and starters have three shapes. The bending schedule prints them as DetailCraft's codes, as ACI 315 types or as BS 8666 shape codes: choose **Bending schedule shape codes** in [DetailCraft settings](topic:settings) ({{ui:Rebar}}).
 
 | Code | Shape | Dimensions |
 |---|---|---|
@@ -57,7 +57,7 @@ Footing bars have three shapes. The bending schedule prints them as DetailCraft'
 
 Mat bars with {{ui:End hooks}} on are U; without, S. Starter bars with {{ui:Hook at the bottom}} on are L; without, S.
 
-The closed stirrups and ties of beams and columns are shape T, or T90 when their hooks are 90° instead of 135°: A and B are the outside width and height, C the hook's straight tail.
+The closed stirrups and ties of beams and columns are shape T, or T90 when their hooks are 90° instead of 135°: A and B are the outside width and height, C the hook's straight tail. The ties of a pedestal are the same. Its crossties are shape X: A outside over both hooks, B the straight tail of the 135° hook, C that of the 90° hook.
 
 | DetailCraft | BS 8666:2020 | ACI 315-99 (Fig. 10) |
 |---|---|---|
@@ -76,6 +76,7 @@ A closed tie with 135° hooks (T), w × h between center lines, bend radius r on
 ## Layout
 
 - Bottom mat: bars along L form the lower layer, bars along B sit on them. Each set is spread evenly across the footing inside the cover, at the spacing you give or closer, with at least two bars.
+- Top mat: the bars along L are the upper layer, those along B under them, hooks down.
 - Starter bars: a grid of bars along L and along B at the spacings you give, centered on the footing, standing on the mat and projecting above the top by the projection you give. Each hook points outward.
 
 ## Checks

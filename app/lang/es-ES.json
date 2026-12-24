@@ -16641,7 +16641,7 @@
   "foot.ped.lap": "Solape {len} mm, se necesitan {req} mm ({clause}).",
   "foot.ped.lap-none": "Solape {len} mm, sin revisar.",
   "foot.ped.added": "Pedestal {n} agregado. Si una placa de base se apoya en él, use «Colocar la zapata bajo este pilar» en el panel de la placa de base, para que la parte superior quede en el mortero.",
-  "foot.ped.added-off": "Pedestal {n} agregado y los arranques propios de la zapata desactivados: el pedestal tiene sus barras. Si una placa de base se apoya en él, use «Colocar la zapata bajo este pilar» en el panel de la placa de base, para que la parte superior quede en el mortero.",
+  "foot.ped.added-off": "Pedestal {n} agregado y los arranques propios de la zapata, en su centro, desactivados. Si una placa de base se apoya en él, use «Colocar la zapata bajo este pilar» en el panel de la placa de base, para que la parte superior quede en el mortero.",
   "foot.upper.title": "Parrilla superior",
   "foot.upper.on": "Con parrilla superior",
   "foot.upper.note": "Recubrimiento y ganchos como en la parrilla inferior. Los separadores que la sostienen no están en la lista.",
@@ -16706,6 +16706,8 @@
   "foot.sheet.t.stock": "comercial {stock}, con solape",
   "foot.sheet.t.total": "{n} zapatas, {m3} m³ de hormigón, {kg} kg de barra",
   "foot.sheet.t.sub": "El volumen y el peso son de todas las de una marca. Medidas y niveles en mm.",
+  "foot.fnd.note": "Aquí no se cuentan la parrilla superior ni el peso y las barras de los pedestales. Sume el peso a la carga.",
+  "foot.cong.note": "El mapa no ve los solapes, la parrilla superior, los pedestales ni los arranques de otros pilares de esta zapata.",
   "rc.sheets.dxf-one": "Esta hoja en DXF",
   "rc.sheets.dxf-all": "Todas las hojas en DXF",
   "rc.sheets.saved-dxf": "{n} hojas de armado guardadas en DXF."

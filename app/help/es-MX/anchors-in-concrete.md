@@ -2,7 +2,7 @@
 title: Revisar las anclas en el concreto
 summary: Revise el concreto alrededor de anclas y pernos de cabeza según ACI 318 capítulo 17, indique cómo baja el cortante, use refuerzo de anclaje, tome tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: ancla, varilla de anclaje, perno de anclaje, ACI 318, capítulo 17, desprendimiento, extracción, desprendimiento lateral, palanca, distancia al borde, empotramiento, levantamiento, llave de cortante, fricción, refuerzo de anclaje, horquilla, posinstalada, sismo, perno de cabeza, Design Guide 1
-from: fa52927e
+from: f65f6069
 ---
 
 Unas anclas con resistencia de sobra todavía pueden arrancar un pedazo del concreto. Esta revisión mira ese pedazo: bajo las placas base, en las [placas embebidas](topic:embedded-plates) y en los pies, postes, placas de muro y barandales de una [escalera](topic:stair-strength).
@@ -16,7 +16,7 @@ Es una **ayuda hasta que un ingeniero la revise**. Usted dice cómo es el concre
 1. Seleccione la placa base y dele sus fuerzas en {{ui:Revisión de resistencia, AISC 360-22}}. Use LRFD: ACI 318 no tiene otras cargas. Agregue también el caso con menos carga hacia abajo, porque muchas veces es el peor para las anclas.
 2. Presione {{ui:Revisar las anclas en el concreto}}.
 3. Elija el {{ui:Código}}: ACI 318-19 o ACI 318-25. Pregunte a su ingeniero cuál usa la obra.
-4. En {{ui:Bordes y espesor}}, tómelos de la zapata donde [se apoya](topic:base-plates#base-plates-and-footings) la placa, o escríbalos. Un lado vacío se toma como lejano, y el informe lo dice.
+4. En {{ui:Bordes y espesor}}, tómelos de la zapata donde [se apoya](topic:base-plates#base-plates-and-footings) la placa, o escríbalos. En un pedestal, sus lados son los bordes y su altura es el espesor, salvo que las anclas sigan dentro de la zapata. Un lado vacío se toma como lejano, y el informe lo dice.
 5. Diga cómo terminan las anclas en el concreto: con tuerca o cabeza, con o sin placa de rondana, o con gancho.
 6. En {{ui:El cortante baja por}}, elija la fricción, la llave de cortante o las anclas. Mientras no elija, el cortante queda sin revisar.
 7. Lea la tabla, el dibujo y {{ui:Sin revisar}}.

@@ -2,7 +2,7 @@
 title: Comprobar los anclajes en el hormigón
 summary: Compruebe el hormigón alrededor de anclajes y pernos conectadores según ACI 318 capítulo 17, indique cómo baja el cortante, use armadura de anclaje, tome tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: anclaje, barra de anclaje, perno de anclaje, ACI 318, capítulo 17, desprendimiento, extracción, desprendimiento lateral, palanca, distancia al borde, empotramiento, levantamiento, tope de cortante, rozamiento, armadura de anclaje, horquilla, post-instalado, sismo, perno conectador, Design Guide 1
-from: fa52927e
+from: f65f6069
 ---
 
 Unos anclajes con resistencia de sobra todavía pueden arrancar un pedazo del hormigón. Esta comprobación mira ese pedazo: bajo las placas base, en las [placas embebidas](topic:embedded-plates) y en los pies, postes, placas de muro y barandillas de una [escalera](topic:stair-strength).
@@ -16,7 +16,7 @@ Es una **ayuda hasta que un ingeniero la revise**. Usted dice cómo es el hormig
 1. Seleccione la placa base y dele sus fuerzas en {{ui:Comprobación de resistencia, AISC 360-22}}. Use LRFD: ACI 318 no tiene otras cargas. Añada también el caso con menos carga hacia abajo, porque muchas veces es el peor para los anclajes.
 2. Pulse {{ui:Comprobar los anclajes en el hormigón}}.
 3. Elija la {{ui:Norma}}: ACI 318-19 o ACI 318-25. Pregunte a su ingeniero cuál usa la obra.
-4. En {{ui:Bordes y espesor}}, tómelos de la zapata donde [se apoya](topic:base-plates#base-plates-and-footings) la placa, o escríbalos. Un lado vacío se toma como lejano, y el informe lo dice.
+4. En {{ui:Bordes y espesor}}, tómelos de la zapata donde [se apoya](topic:base-plates#base-plates-and-footings) la placa, o escríbalos. En un pedestal, sus lados son los bordes y su altura es el espesor, salvo que las barras sigan dentro de la zapata. Un lado vacío se toma como lejano, y el informe lo dice.
 5. Diga cómo terminan los anclajes en el hormigón: con tuerca o cabeza, con o sin arandela de placa, o con gancho.
 6. En {{ui:El cortante baja por}}, elija el rozamiento, el tope de cortante o los anclajes. Mientras no elija, el cortante queda sin comprobar.
 7. Lea la tabla, el dibujo y {{ui:Sin comprobar}}.

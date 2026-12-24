@@ -59,7 +59,7 @@ export function mountFootMore(ui) {
         el('p', { className: 'dc-note' }, notes.join(' ')), el('div', { className: 'dc-actions' }, button(t('foot.ped.remove'), () => P.out(i), { footPedOut: String(i) }))], false);
     });
     const addPed = () => {
-      const p = newPed(ui.state(), f), s = f.starters, inside = s.on && Math.abs(p.x) < p.w / 2 && Math.abs(p.y) < p.d / 2, n = (f.peds || []).length; open.add(id + 'peds').add(id + 'ped' + n);
+      const p = newPed(ui.state(), f), s = f.starters, cols = columnsOn(ui.state(), f), inside = s.on && ((Math.abs(p.x) < p.w / 2 && Math.abs(p.y) < p.d / 2) || (cols.length > 0 && !cols.some((c) => Math.hypot(c.x, c.y) < 300))), n = (f.peds || []).length; open.add(id + 'peds').add(id + 'ped' + n);
       if (put({ peds: [...(f.peds || []), p], ...(inside ? { starters: { on: false } } : {}) }) !== null) print(t(inside ? 'foot.ped.added-off' : 'foot.ped.added', { n: n + 1 }));
     };
     out.push(fold(id, 'peds', t('foot.ped.title') + (peds.length ? ' (' + peds.length + ')' : ''), [...peds, ...(peds.length ? [] : [el('p', { className: 'dc-note' }, t('foot.ped.none'))]), el('div', { className: 'dc-actions' }, ...(peds.length < MAX_PEDS ? [button(t('foot.ped.add'), addPed, { footPedAdd: '' })] : []))]));

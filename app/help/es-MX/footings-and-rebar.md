@@ -1,11 +1,11 @@
 ---
 title: Colocar zapatas con varillas
-summary: Coloque zapatas aisladas rectangulares con una parrilla inferior y varillas de arranque, revíselas y descargue la tabla de doblado.
-keywords: zapata, zapata aislada, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
-from: 9a750bae
+summary: Coloque zapatas rectangulares con sus parrillas, pedestales y varillas de arranque, revíselas y saque sus planos de armado y la tabla de doblado.
+keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, dado, parrilla superior, traslape, largo comercial, estribo suplementario, plano de armado, tabla de zapatas, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
+from: bb656b5d
 ---
 
-Este tema trata de zapatas aisladas rectangulares. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
+Este tema trata de zapatas rectangulares bajo una columna o varias. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Una zapata ya colocada también puede tener pedestales, parrilla superior, varillas traslapadas y arranques para más columnas. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
 
 ## Colocar una zapata
 
@@ -64,19 +64,48 @@ Los cambios que se pueden construir pero que requieren revisión aparecen debajo
 - "Los ganchos de arranque invaden el recubrimiento.", o cuánto salen del lado de la zapata. Cada gancho se verifica contra el lado hacia el que apunta.
 - "Las varillas de arranque están más cerca que la separación libre mínima."
 
+## Pedestales, parrilla superior, traslapes y otras columnas
+
+Están en el panel de una zapata ya colocada, cada cosa bajo su título.
+
+**{{ui:Pedestales}}**: {{ui:Agregar un pedestal}} pone uno bajo la primera columna de la zapata que no tenga, un poco más ancho que su placa base. Fije su lugar en la zapata, sus lados, altura y recubrimiento, sus varillas y sus estribos.
+
+- Las varillas van {{ui:de una pieza, de la parrilla a la parte superior}}, o como {{ui:arranques y varillas traslapadas}} del mismo número y tamaño. Un traslape de 0 se calcula: el mayor entre el de tensión y el de compresión, porque DetailCraft no conoce la carga.
+- Los estribos empiezan 50 mm sobre la zapata. Los {{ui:Estribos arriba, para las anclas}} quedan a no más de 125 mm de la parte superior (ACI 318-19 10.7.6.1.5: al menos dos del #4 o tres del #3). Los {{ui:Estribos dentro de la zapata}} siguen hacia abajo hasta donde haya lugar.
+- Los {{ui:Estribos suplementarios}} sujetan las varillas entre las esquinas donde lo pide ACI 318-19 25.7.2.3, con el gancho de 90° alternado de un extremo al otro.
+- La placa base [se apoya entonces en el pedestal](topic:base-plates#base-plates-and-footings), no en la zapata. Use {{ui:Colocar la zapata bajo esta columna}} en el panel de la placa base para llevar la parte superior del pedestal al mortero.
+
+**{{ui:Parrilla superior}}**: una segunda parrilla bajo la cara superior, con el recubrimiento y los ganchos de la inferior. Sus silletas no están en la lista.
+
+**{{ui:Traslapes según el largo comercial}}**: para zapatas largas. Las varillas de las parrillas más largas que el largo comercial se cortan y traslapan, una sí y otra no más adelante. Un traslape de 0 se calcula: clase B de ACI 318-19 25.5.2.1, mayor en una parrilla superior con más de 300 mm de concreto debajo, o EN 1992-1-1 8.7.3 para varillas H. DetailCraft necesita la resistencia del concreto, escrita como 28 MPa, 4000 psi o C30/37. Sin ella no hace traslapes y lo dice.
+
+**{{ui:Arranques de otras columnas}}**: para una zapata bajo varias columnas; cada grupo tiene su lugar, sus varillas y su longitud sobre la zapata. Las {{ui:Varillas de arranque}} de arriba siguen en el centro de la zapata; desactívelas si ahí no hay columna.
+
+DetailCraft avisa si un pedestal tiene muy poco o demasiado acero, estribos muy delgados o muy separados, varillas que ningún estribo sujeta, poco recubrimiento, traslapes cortos, varillas que no entran lo suficiente en la zapata, y si hay varillas más largas que el largo comercial con los traslapes desactivados. Con varillas H dice cuáles de estas cosas no se revisan. La resistencia de un pedestal nunca se revisa.
+
+Un modelo con algo de esto se guarda para esta versión en adelante; {{ui:Guardar para 0.10}} lo dice y no guarda ninguna copia.
+
+## El plano de armado
+
+{{ui:Plano de armado}} en el panel muestra la hoja de esa zapata: planta, dos cortes, cada pedestal visto desde arriba, las varillas con marca, tamaño, forma, cantidad, separación y longitud de corte, recubrimiento, niveles, volumen de concreto, peso, y la placa base y las anclas ligadas a ella. Con parrilla superior, la planta muestra la inferior en su mitad de abajo y la superior en su mitad de arriba.
+
+{{ui:Planos de armado}} en la pestaña {{ui:Concreto}} los tiene todos: una tabla de zapatas (marca, cantidad, lugares, tamaños, niveles, varillas, volumen y peso), una hoja por marca y las hojas de doblado. Las zapatas de una misma marca con otras anclas o placas tienen cada una su hoja. Guarde una hoja o todas, en PDF o DXF. Las hojas se hacen del modelo cada vez y son para revisión de un ingeniero.
+
 ## Marcas de varilla y tabla de doblado
 
-Las varillas idénticas (mismo tamaño, forma y dimensiones al milímetro) comparten una marca de varilla en todas las zapatas. Las marcas se escriben `<número de varilla>F<n>`: 5F1, 5F2 para varillas #5, 6F1 para la primera varilla #6, y así sucesivamente. Las zapatas con el mismo tamaño, concreto, parrilla y arranques comparten una marca de zapata: F1, F2 …
+Las varillas idénticas (mismo tamaño, forma y dimensiones al milímetro) comparten una marca de varilla en todas las zapatas. Las marcas se escriben `<número de varilla>F<n>`: 5F1, 5F2 para varillas #5, 6F1 para la primera varilla #6, y así sucesivamente. Las zapatas con el mismo tamaño, concreto, varillas y pedestales comparten una marca de zapata: F1, F2 …
 
 1. Abra la pestaña {{ui:Tabla de doblado}} en la parte inferior. Cada fila es una marca de varilla: tamaño, forma, dimensiones A, B y C, cantidad, longitud de corte, longitud total, masa por metro, peso de cada una, peso total y para qué se usa la varilla.
 2. Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Doblado}} en el menú {{ui:Más}} del grupo {{ui:Salida}}, para `<name> bending schedule.csv`.
 
-Las formas son códigos propios de DetailCraft, no de una norma: S recta, L un doblez, U dos dobleces. Las dimensiones son de exterior a exterior; la longitud de corte es la longitud exacta del eje a través de los dobleces. Vea [Referencia de varillas](topic:rebar-reference).
+Las formas son códigos propios de DetailCraft, no de una norma: S recta, L un doblez, U dos dobleces, T un estribo cerrado, X un estribo suplementario. Las dimensiones son de exterior a exterior; la longitud de corte es la longitud exacta del eje a través de los dobleces. Vea [Referencia de varillas](topic:rebar-reference).
 
 ## Lo que DetailCraft no verifica
 
-- Longitudes de desarrollo y de traslape, y si las varillas de arranque son lo bastante largas para la columna de arriba.
+- El desarrollo de las parrillas, y si las varillas de arranque son lo bastante largas para una columna de acero o una que no está en el modelo.
+- La resistencia de un pedestal y de la zapata; para la zapata vea [Revisar cimentaciones](topic:foundation-checks).
+- Pedestales girados respecto a su zapata, redondos o de otro concreto; zapatas escalonadas o inclinadas; varillas en los lados de una zapata profunda. No se hacen.
 - La parte del tamaño del agregado de la regla de separación libre (no conoce la mezcla).
-- Cualquier cosa sobre la columna o la placa base de arriba: zapatas y acero son elementos separados.
+- Una placa base que no esté [unida a su zapata](topic:base-plates#base-plates-and-footings).
 
 Vea también [Lo que todavía no está construido](topic:not-built-yet).
