@@ -36,7 +36,10 @@ export function cutRun(f, b, A, leg, i, n, lap) {
   const h = leg > 0 ? cutLength('L', { A: 1000, B: leg }, b) - 1000 : 0, whole = { pieces: [{ s: 0, e: A, first: true, last: true }], centres: [], issues: [] };
   if (!f.lap || A + 2 * h <= f.lap.stock + 1e-6) return whole;
   if (!lap.len || lap.why === 'big' || lap.len >= f.lap.stock - 1) return { ...whole, issues: [{ code: 'none' }] };
-  return planRun({ x0: 0, x1: A, stock: f.lap.stock, lapL: lap.len, h0: h, h1: h, plan: STAGGER, index: i, n, role: 'all', pieces });
+  // the end pieces have the hooks: when one would be longer than the stock the middle ones are cut a little shorter, the same for every bar so the laps stay apart
+  const at = (stock, k) => planRun({ x0: 0, x1: A, stock, lapL: lap.len, h0: h, h1: h, plan: STAGGER, index: k, n, role: 'all', pieces }), long = (r) => r.pieces.some((p) => p.e - p.s + (p.first ? h : 0) + (p.last ? h : 0) > f.lap.stock + 1e-6);
+  for (let j = 0; j <= 10; j++) { const stock = f.lap.stock - j * h / 4, [a, b] = [at(stock, 0), at(stock, 1)]; if (!long(a) && !long(b)) return { ...(i % 2 ? b : a), issues: [] }; }
+  return at(f.lap.stock, i);
 }
 
 /** The top mat: its bars along L outermost, those along B under them; legs down. A bar whose leg would stand in the leg of a bottom bar goes beside it. */

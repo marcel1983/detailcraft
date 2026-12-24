@@ -155,9 +155,9 @@ export function footingSheet(kind, o) {
 
   // the pedestals from above, each kind once
   const own = []; (f.peds || []).forEach((p, i) => { const key = JSON.stringify({ ...p, x: 0, y: 0 }) + formOf(kind.plates.filter((q) => q.ring.some(([x, y]) => inPed(x, y) && Math.abs(x - p.x) < p.w / 2 && Math.abs(y - p.y) < p.d / 2)).map((q) => ({ ...q, ring: q.ring.map(([x, y, z]) => [x - p.x, y - p.y, z]), rods: q.rods.map((r) => ({ ...r, x: r.x - p.x, y: r.y - p.y })), voids: [] }))), had = own.find((q) => q.key === key); if (had) had.nos.push(i + 1); else own.push({ key, p, nos: [i + 1] }); });
-  const rows = barRows(kind), shown = own.slice(0, MAX_PED), cell = shown.length ? col.w / shown.length : 0, detail = shown.length ? Math.min(62, Math.max(44, cell)) : 0;
+  const rows = barRows(kind), shown = own.slice(0, MAX_PED), cell = shown.length ? col.w / shown.length : 0, most = shown.length ? Math.min(62, Math.max(44, cell)) : 0;
   const notes = notesOf(kind, o, own), wrap = notes.flatMap((q) => lines(q, col.w, 2.2, o)), noteH = wrap.length * 3.3 + 3;
-  const free = col.top - col.low - detail - noteH - 14, step = Math.max(3.7, Math.min(7, free / Math.max(1, rows.length))), max = Math.max(3, Math.floor(free / step)), list = rows.length > max ? rows.slice(0, max - 1) : rows;
+  const detail = most && col.top - col.low - most - noteH - 14 < rows.length * 3.7 ? 46 : most, free = col.top - col.low - detail - noteH - 14, step = Math.max(3.7, Math.min(7, free / Math.max(1, rows.length))), max = Math.max(3, Math.floor(free / step)), list = rows.length > max ? rows.slice(0, max - 1) : rows;
   // the list
   const cols = [['mark', 12], ['size', 10], ['shape', 14], ['count', 8], ['spacing', 12], ['cut', 11], ['a', 10], ['b', 9], ['c', 8], ['used', 0]], xs = []; cols.reduce((x, [, q]) => { xs.push(x); return x + q; }, col.x);
   let y = col.top;
