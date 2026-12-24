@@ -475,7 +475,7 @@ label.dc-param-hit { outline: none; font-weight: 600; color: var(--accent, #2563
 .dc-nc-opt { margin: .4rem 0; padding: .3rem .6rem; border: 1px solid var(--line); }
 @media (max-width: 45rem) { .dc-nc { grid-template-columns: minmax(0, 1fr); } .dc-nc-marks { max-height: 12rem; } }
 /* DWG and DXF for an office (cad-ui.js) */
-.dc-cad { width: min(58rem, calc(100vw - 2rem)); }
+.dc-dialog.dc-cad { width: min(58rem, calc(100vw - 2rem)); }
 .dc-cad [hidden] { display: none; }
 .dc-cad-check { display: block; margin: .35rem 0 .6rem; }
 .dc-cad-layers { margin: .8rem 0 0; }

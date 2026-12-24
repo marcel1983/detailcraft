@@ -87,7 +87,7 @@ export function mountCad({ root, print, download, safeName, projectName, sources
     ui.two.hidden = !two.length; ui.two.textContent = two.length ? tr(set.fix ? 'cad.two.fixed' : 'cad.two', { n: two.length, list: list(two) }) : ''; ui.fixBox.hidden = !two.length; ui.fix.checked = set.fix;
     ui.plot.value = set.ps === 'named' ? set.stb : set.ctb; ui.styleHead.hidden = set.ps !== 'named';
     const same = sameNames(set); ui.same.hidden = !same.length; ui.same.textContent = same.length ? tr('cad.same', { list: same.join(', ') }) : '';
-    const on = document.activeElement?.dataset?.cadCell; fillLayers(); if (on) ui.layers.querySelector(`[data-cad-cell="${on}"]`)?.focus();
+    setTimeout(() => { const on = document.activeElement?.dataset?.cadCell; fillLayers(); if (on) { const c = ui.layers.querySelector(`[data-cad-cell="${on}"]`); c?.focus(); c?.select?.(); } });   // once the Tab key has gone to the next box: it stays there
   }
   async function saveSet() { if (await download(tr('cad.keep.file') + '.json', new Blob([setFile(set, projectName())], { type: 'application/json' }))) say(tr('cad.kept')); }
   async function openFile(input) {

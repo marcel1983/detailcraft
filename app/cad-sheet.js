@@ -190,7 +190,7 @@ export function scalesOf(sheet) {
   return out;
 }
 
-const MARGIN = 2, GAP = 1;   // mm of paper round a viewport; the gap between views, in steps
+const MARGIN = 4, GAP = 1;   // mm of paper round a viewport; the gap between views, in steps
 const paperName = (s) => { const f = (v) => v.toFixed(2), a = String(s.paper || '').replace(/-P$/, ''), i = (v) => f(v / IN); return /^A\d$/.test(a) ? `ISO_${a}_(${f(s.w)}_x_${f(s.h)}_MM)` : /^(ANSI|ARCH)-/.test(a) ? `${a.replace('-', '_')}_(${i(s.w)}_x_${i(s.h)}_Inches)` : `User_(${f(s.w)}_x_${f(s.h)}_MM)`; };
 
 export function cadModel(sheets, set0, { title = '' } = {}) {

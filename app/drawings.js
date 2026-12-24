@@ -161,7 +161,7 @@ export const weldId = (w) => [[...(w.between || [])].sort().join('+'), w.kind, w
  *     (look: o, R, U, space, face, ids, part, off: sheet-anchor.js), in S.views
  *   mark(kind, id, tip, fn) what fn draws is one label or weld symbol that points at `tip`: its items get `mk`, 'mark|<view>|<part id>' or
  *     'weld|<view>|<weldId>' ('level', 'hole', 'diag', 'joint' likewise), '#1' … after it for one that comes again. S.marks lists them: { key, kind, id, view, tip }
- *   as(role, fn) what fn draws is a thing of its own in a CAD file: 'bubble' or 'cloud' (its items get `rl`, cad-kind.js); a hole's or rod's circle or slot has `hole`: { d, run?, e?, rod? },
+ *   as(role, fn) what fn draws is a thing of its own in a CAD file: 'bubble', 'cloud' or 'dim' (its items get `rl`, cad-kind.js); a hole's or rod's circle or slot has `hole`: { d, run?, e?, rod? },
  *     its real size, as a small one is drawn larger. S.cad: { scales: { view: n }, titleAt, fields }: the views at 1:n that no view() registers (toView's and inView's last value), and, once the title block is reached, where it is (title-layout.js). No hash or kept copy has any of it
  *   prints, orphans: sheet-finish.js
  */

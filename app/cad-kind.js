@@ -26,7 +26,7 @@ export function kindsOf(sheet) {
     if (it.rl === 'cloud') return 'revision';
     if (i >= at || (!it.vw && i === 0 && it.k === 'path' && it.closed)) return 'title';   // the first thing on a sheet is its frame
     if (it.rl === 'bubble') return 'bubble';
-    if (it.dim?.length) return 'dims';
+    if (it.dim?.length || it.rl === 'dim') return 'dims';
     if (it.mk) { const what = it.mk.slice(0, it.mk.indexOf('|')); return what === 'weld' ? 'weld' : what === 'level' ? 'level' : 'mark'; }
     if (it.hole) return 'hole';
     if (!it.vw) return 'table';
