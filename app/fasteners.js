@@ -57,7 +57,7 @@ export function fastenerRows(bolts) {
   const weigh = (r, kg) => { r.kg = kg === null || r.kg === null ? null : r.kg + kg; };
   for (const b of bolts) {
     const h = hardwareOf(b), rod = b.kind === 'ANCHORBOLT';
-    weigh(put(rows.bolt, [b.kind, b.d, b.length, b.grade].join('|'), { item: rod ? 'rod' : 'bolt', kind: b.kind, d: b.d, length: b.length, grade: b.grade }, 1), rod || !h.nuts ? null : boltKg(b.d, b.length, b.grade));
+    weigh(put(rows.bolt, [b.kind, b.d, b.length, b.grade].join('|'), { item: rod ? 'rod' : 'bolt', kind: b.kind, d: b.d, length: b.length, grade: b.grade, ...(b.std ? { std: 1 } : {}) }, 1), rod || !h.nuts ? null : boltKg(b.d, b.length, b.grade));
     if (h.nuts) put(rows.nut, [b.d, b.grade].join('|'), { item: 'nut', d: b.d, length: null, grade: b.grade }, h.nuts).kg = null;
     if (h.washers) weigh(put(rows.washer, [b.d, b.grade].join('|'), { item: 'washer', d: b.d, length: null, grade: b.grade }, h.washers), rod ? null : washerKg(b.d, b.grade));
     if (h.thick) put(rows.thick, [b.d, b.grade].join('|'), { item: 'washer-thick', d: b.d, length: null, grade: b.grade }, h.thick).kg = null;

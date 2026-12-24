@@ -124,7 +124,7 @@ export function sizeSeismic(state, conn) {
   }
   if (!best) return none('narrow');
   // long enough bolts for the thicker ones: a length typed by hand stays only while it does
-  best.x.allowance = Math.max(p0.allowance || 0, pastGrip(Math.max(best.x.boltD ?? p0.boltD, kind === 'bfp' ? best.x.fpD : 0)));
+  if (p0.boltStd !== 1) best.x.allowance = Math.max(p0.allowance || 0, pastGrip(Math.max(best.x.boltD ?? p0.boltD, kind === 'bfp' ? best.x.fpD : 0)));
   if (p0.boltL > 0 && best.x.boltL === undefined && run(best.x)?.rows.some((q) => q.why === 'bolt-short')) best.x.boltL = 0;
   const col = proposeColumn(state, conn, best.x), all = { ...best.x, ...col.params }, r = run(all), at = allParams(conn), params = Object.fromEntries(Object.entries(all).filter(([k, v]) => at[k] !== v));
   return { params, ok: !!r && !r.fails.length, left: r?.fails || [], open: (r?.rows || []).filter((q) => q.id === 'boltFit'), why: null };

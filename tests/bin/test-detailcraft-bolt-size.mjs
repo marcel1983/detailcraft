@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // bolt-size.js: lengths worked out by hand from the values of the standards it cites, for every diameter, on both sides of a step.
 import assert from 'node:assert/strict';
-import { boltRow, boltLength, boltFault, bodyLeast, gripMost, hardware, rodNut, inchLength, nextLength } from '../../app/bolt-size.js';
+import { boltRow, boltLength, boltFault, bodyLeast, gripMost, hardware, rodNut, inchLength, nextLength } from '../public_html/assets/apps/detailcraft/dev/bolt-size.js';
 const IN = 25.4, near = (a, b, e, m) => assert.ok(Math.abs(a - b) < e, m + ': ' + a + ' is not ' + b);
 const len = (d, grade, grip, pack) => boltLength({ d, grade, grip, pack })?.length;
 

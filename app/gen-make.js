@@ -16,6 +16,7 @@ import { seams } from './hand-welds.js';
 import { TWIN } from './double-angle.js';
 import { getProfile } from './profiles.js';
 import { membersOf, DEFAULTS_OF, newOne } from './conn-kinds.js';
+import { boltLength } from './bolt-size.js';
 import { frame, voffFor, dot, sub, add, mul } from './geom.js';
 import { cleanRec, buildGen, tagOf, MAX_GENS } from './gen-kinds.js';
 import { r3, mm } from './gen-kit.js';
@@ -31,7 +32,7 @@ const plain = (v) => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'objec
 const print = (v) => hash(JSON.stringify(plain(v)));
 /** What the generator says of a member; its name, phase, finish and lifting are the person's. */
 const memberPrint = (m) => print([m.type, m.profile, m.material, m.start, m.end, r2((((m.rotation || 0) % 360) + 360) % 360), m.position, m.cuts || [], m.holes || [], m.outline || null, m.curve || null, m.bends || null, m.camber || 0, m.preps || [], m.attach || '', ...(m.shell ? [m.shell] : [])]);
-const connPrint = (c) => { const { id, design, ...rest } = c; return print(rest); };   // the loads typed for its check are not how it is made
+const connPrint = (c) => { const { id, design, ...rest } = c; if (rest.params?.boltStd) { const { boltStd, ...p } = rest.params; rest.params = p; } return print(rest); };   // the loads typed for its check, and how long its bolts are made (bolt-rule.js), are not how the form made it
 const weldPrint = (w) => { const { id, no, at, ...rest } = w; return print({ ...rest, at }); };
 
 const mine = (state, id) => new Map(state.members.filter((m) => m.gen && tagOf(m.gen)[0] === id).map((m) => [tagOf(m.gen)[1], m]));
@@ -78,6 +79,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   if (bad) throw new Error(tr('gen.prob.' + bad.code, bad.fills));
   let entry = id ? (st.gens || []).find((g) => g.id === id) : null; if (id && !entry) throw new Error(tr('gen.err.gone'));
   const fresh = !entry, seen = fresh ? null : same(st, entry), out = { added: 0, updated: 0, removed: 0, notes: (res.notes || []).map((q) => tr('gen.note.' + q.code, q.fills)), told: [] };
+  const ruled = fresh || entry.boltStd === true;
   if (fresh) { entry = { id: tx.nextId('z'), kind: rec.kind, rec, phase, made: { m: {}, c: {}, w: {}, b: {}, h: {} } }; tx.ensurePhase(phase); if (!Array.isArray(st.gens)) st.gens = []; st.gens.push(entry); }
   const sections = [...(entry.sections || [])]; for (const p of res.profiles || []) if (!getProfile(p.name, st.profiles)) { tx.addProfile({ name: p.name, kind: p.kind, D: p.D, t: p.t }); sections.push(p.name); }   // a rod of a size the catalog does not have: the form's own while nothing else uses it
   const was = entry.made, det = new Set(entry.detached || []), have = mine(st, entry.id), changed = (k) => !fresh && was.m[k] !== undefined && !seen.m(k);
@@ -126,7 +128,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
     const body = newOne(st, plainBody);
     const old = was.c[k] && !drop.includes(was.c[k][0]) ? byId.get(was.c[k][0]) : null;
     try {
-      if (old) { tx.updateConnection(old.id, { ...DEFAULTS_OF[body.type], ...body.params }); tx.setConnFields(old.id, { extra: body.extra }); made.c[k] = old.id; } else made.c[k] = tx.addConnection(body);
+      if (old) { const { boltStd, ...params } = body.params || {}; tx.updateConnection(old.id, { ...DEFAULTS_OF[body.type], ...params }); tx.setConnFields(old.id, { extra: body.extra }); made.c[k] = old.id; } else made.c[k] = tx.addConnection(body);
     } catch (e) { out.notes.push(e.message); }
   }
   // welds: on the steel as it is made
@@ -151,8 +153,8 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
     const out2 = new Set(Object.values(loose)), held = new Set((st.welds || []).flatMap((w) => { const [a, b] = w.on.map((q) => q.split('.')[0]); return [a + b, b + a]; }));
     for (const g of order) { const m = st.members.find((q) => q.id === idOf.get(g.key)); if (m?.attach && out2.has(m.attach) && !held.has(m.id + m.attach)) tx.setAttach([m.id], null); }   // a piece out of the form that is somewhere else now holds nothing of it
   }
-  if (res.unders.length) supports(tx, res.unders.filter((u) => !stays('b', u.key + '.1')), idOf, made, out, tr);
-  if (res.bolts.length) for (const b of res.bolts) if (!stays('b', b.key)) { const { key, at: head, ...more } = b; try { made.b[key] = tx.addBolt({ head, ...more }); } catch (e) { out.notes.push(e.message); } }
+  if (res.unders.length) supports(tx, res.unders.filter((u) => !stays('b', u.key + '.1')), idOf, made, out, tr, ruled);
+  if (res.bolts.length) for (const b of res.bolts) if (!stays('b', b.key)) { const { key, at: head, grip, ...more } = b; if (ruled && grip) more.length = fitted({ ...more, grip }); try { made.b[key] = tx.addBolt({ head, ...more }); } catch (e) { out.notes.push(e.message); } }
   if (!fresh) { const by = new Map((st.bolts || []).map((b) => [b.id, b])); for (const [k, x] of Object.entries(made.b)) { const old = was.b[k]?.[0], b = by.get(x); if (b && old && !by.has(old)) { b.id = old; by.set(old, b); made.b[k] = old; } } }   // and the same bolt the same bolt
   const drilled = order.filter((g) => g.type !== 'plate' && g.holes.length).map((g) => idOf.get(g.key));   // the form's own holes, now that its connections have cut the ends
   if (drilled.length) for (const [mid, d] of startsBack(st, drilled)) for (const h of st.members.find((m) => m.id === mid).holes || []) h.x = r3(h.x - d);
@@ -166,7 +168,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   for (const k of ['c', 'w', 'b']) for (const [key, x] of Object.entries(made[k])) { const v = lists[k].get(x); if (v) next[k][key] = [x, LISTS[k][1](v)]; }
   const left = [...det]; if (!Array.isArray(st.gens)) st.gens = [];   // taking the last of its members out may have dropped it on the way
   const i = st.gens.findIndex((g) => g.id === entry.id);
-  st.gens[i < 0 ? st.gens.length : i] = { id: entry.id, kind: rec.kind, rec: kept, phase: entry.phase, made: next, ...(left.length ? { detached: left } : {}), ...(Object.keys(loose).length ? { loose } : {}), ...(unusedOut(tx, sections)) };
+  st.gens[i < 0 ? st.gens.length : i] = { id: entry.id, kind: rec.kind, rec: kept, phase: entry.phase, made: next, ...(ruled ? { boltStd: true } : {}), ...(left.length ? { detached: left } : {}), ...(Object.keys(loose).length ? { loose } : {}), ...(unusedOut(tx, sections)) };
   return { id: entry.id, ...out, problems: res.problems, stats: res.stats, lines: res.lines || null };
 }
 /** The sections a form brought that nothing uses any more go with it. → { sections } of those that stay, or {} */
@@ -238,14 +240,14 @@ function cannot(h, d) {
   const least = p.tw / 2 + (p.r || 0) + r, most = p.bf / 2 - edge;
   return v.every((u) => Math.abs(u) >= least - 0.5 && Math.abs(u) <= most + 0.5) ? null : least > most ? { code: 'under-narrow', fills: { name: p.name, d: mm(d) } } : { code: 'under-web', fills: { name: p.name, lo: mm(Math.ceil(2 * least / 5) * 5), hi: mm(Math.floor(2 * most / 5) * 5) } };
 }
-function supports(tx, unders, idOf, made, out, tr) {
+function supports(tx, unders, idOf, made, out, tr, ruled) {
   const st = tx.s, own = new Set(idOf.values()), none = []; const said = new Set(), say = (text) => { if (!said.has(text)) { said.add(text); out.notes.push(text); } };
   for (const u of unders) {
     const h = hostUnder(st, u.at, own); if (!h) { none.push(nearFace(st, u.at, own)); continue; } const no = cannot(h, u.d); if (no) { say(tr('gen.note.' + no.code, no.fills)); continue; } const back = h.plate ? 0 : startsBack(st, [h.m.id]).get(h.m.id) || 0;
     u.at.forEach((p, i) => {
       const grip = u.t + h.t, key = u.key + '.' + (i + 1);
       made.h[key] = [h.m.id, tx.addHole(h.m.id, { face: h.face, x: r3(h.at[i][0] - back), y: r3(h.at[i][1]), d: u.hole })];
-      made.b[key] = tx.addBolt({ d: u.d, length: Math.ceil((grip + 1.2 * u.d + 8) / 5) * 5, grade: 'A325', head: add(p, [0, 0, u.t]), axis: [0, 0, -1], phase: h.m.phase });
+      made.b[key] = tx.addBolt({ d: u.d, length: ruled ? fitted({ d: u.d, grade: 'A325', grip, length: usual(grip, u.d) }) : usual(grip, u.d), grade: 'A325', head: add(p, [0, 0, u.t]), axis: [0, 0, -1], phase: h.m.phase });
     });
   }
   const near = none.find((q) => q && Math.abs(q.d) <= 3000), small = none.find((q) => q && Math.abs(q.d) <= 3);
@@ -256,6 +258,20 @@ function dropSupports(tx, made, keep = () => false) {
   const st = tx.s, bolts = new Set(Object.entries(made.b).filter(([k]) => !keep(k)).map(([, v]) => v[0]));
   if (bolts.size && st.bolts) st.bolts = st.bolts.filter((b) => !bolts.has(b.id));
   for (const [k, [m, h]] of Object.entries(made.h)) if (!keep(k)) tx.removeHole(m, h);
+}
+
+/** The bolts of a form: up to 5 mm as forms always had them; in a form made since bolt-rule.js by their standard. */
+const usual = (grip, d) => Math.ceil((grip + 1.2 * d + 8) / 5) * 5, fitted = (b) => boltLength(b)?.length ?? b.length;
+/** The lengths a form's bolts would have by their standard: [[bolt id, length]]. Those changed by hand are left out. */
+export function formLengths(st, entry) {
+  const res = buildGen(entry.rec, buildOpts(st, entry.rec)), s = same(st, entry), own = new Set([...mine(st, entry.id).values()].map((m) => m.id)), out = [], put = (key, b) => { const v = entry.made.b[key]; if (v && !s.det.has('b--' + key) && s.other('b', key)) out.push([v[0], fitted(b)]); };
+  for (const b of res.bolts) if (b.grip) put(b.key, b);
+  for (const u of res.unders) { const h = hostUnder(st, u.at, own); if (h && !cannot(h, u.d)) u.at.forEach((p, i) => put(u.key + '.' + (i + 1), { d: u.d, grade: 'A325', grip: u.t + h.t, length: usual(u.t + h.t, u.d) })); }
+  return out;
+}
+export function ruleForm(st, id, lengths) {
+  const e = st.gens.find((g) => g.id === id), by = new Map((st.bolts || []).map((b) => [b.id, b])), to = new Map(lengths); e.boltStd = true;
+  for (const v of Object.values(e.made.b)) if (to.has(v[0]) && by.has(v[0])) { const b = by.get(v[0]); b.length = to.get(v[0]); v[1] = LISTS.b[1](b); }
 }
 
 export function dropGen(tx, id, { steel = true } = {}) {
@@ -285,7 +301,7 @@ export function pasteGens(tx, gens, off, to) {
     const id = tx.nextId('z'), hand = new Set(g.hand || []), made = { m: {}, c: {}, w: {}, b: {}, h: {} }, rec = cleanRec({ ...g.rec, origin: g.rec.origin.map((v, i) => v + off[i]), on: '' });
     for (const m of g.members) { const q = st.members.find((x) => x.id === to(m.id)); if (q) q.gen = id + ':' + tagOf(m.gen)[1]; }
     for (const [l, name] of [['c', 'c'], ['w', 'y'], ['b', 'k']]) for (const [k, v] of Object.entries(g.made[l])) if (!k.startsWith('end.') && !g.made.h[k]) made[l][k] = [to(v[0]) || tx.nextId(name), v[1]];
-    const e = { id, kind: g.kind, rec, phase: g.phase, made, ...(g.detached ? { detached: g.detached } : {}), ...(g.loose ? { loose: Object.fromEntries(Object.entries(g.loose).map(([k, v]) => [k, to(v)]).filter(([, v]) => v)) } : {}) }, now = printsOf(st, e);
+    const e = { id, kind: g.kind, rec, phase: g.phase, made, ...(g.boltStd ? { boltStd: true } : {}), ...(g.detached ? { detached: g.detached } : {}), ...(g.loose ? { loose: Object.fromEntries(Object.entries(g.loose).map(([k, v]) => [k, to(v)]).filter(([, v]) => v)) } : {}) }, now = printsOf(st, e);
     for (const k of Object.keys(g.made.m)) made.m[k] = hand.has('m:' + k) ? 'x' : now.m[k] || 'x';
     for (const l of ['c', 'w', 'b']) for (const k of Object.keys(made[l])) if (!hand.has(l + ':' + k) && now[l][k]) made[l][k] = now[l][k];
     if (!Array.isArray(st.gens)) st.gens = []; if (st.gens.length < MAX_GENS) st.gens.push(e); else for (const m of st.members) if (m.gen && tagOf(m.gen)[0] === id) delete m.gen;

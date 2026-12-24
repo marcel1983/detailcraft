@@ -21,6 +21,7 @@
  * a hundredth of a millimeter on paper. Meant for a connection at a time, not for a whole building.
  */
 import { add, sub, mul, dot, cross, norm, toWorld, endX } from './geom.js';
+import { hardware } from './bolt-size.js';   // the true sizes of a bolt made by the rule
 import { worldLoops } from './plate.js';
 import { slotDir, slotRing } from './slot.js';
 import { rolledPoint, stations as arcStations } from './curve.js';   // a member rolled to an arc
@@ -160,10 +161,14 @@ function copedSolid(part, copes) {
   return { faces, edges, ends, part };
 }
 
-/** A bolt through its grip: head, shank and nut (a hexagon 1.6 d across its flats), drawn at their usual size, not a standard's. */
+/** A bolt through its grip: head, shank and nut (a hexagon 1.6 d across its flats), drawn at their usual size, not a standard's; one whose length is its standard's (bolt-rule.js) at its true sizes, with its washer. */
 export function boltSolids(b) {
   const z = norm(b.axis), r = 0.8 * b.d / Math.cos(Math.PI / 6), info = { bolt: b };
-  const from = b.pack?.head ? add(b.head, mul(z, -b.pack.head)) : b.head;
+  const from = b.pack?.head ? add(b.head, mul(z, -b.pack.head)) : b.head, H = hardware(b);
+  if (H) {
+    const rod = b.kind === 'ANCHORBOLT', at = b.grip + (b.pack?.nut || 0), w = rod ? 0 : H.washer, c = H.corners / 2;
+    return [prism(from, mul(z, -1), H.head || H.nut, c, 6, info), prism(from, z, b.length, b.d / 2, 16, info), prism(add(b.head, mul(z, at + w)), z, H.nut, c, 6, info), ...(w ? [prism(add(b.head, mul(z, at)), z, w, H.washerOd / 2, 16, info)] : [])];
+  }
   return [prism(from, mul(z, -1), 0.62 * b.d, r, 6, info), prism(from, z, b.length, b.d / 2, 16, info), prism(add(b.head, mul(z, b.grip + (b.pack?.nut || 0))), z, 0.9 * b.d, r, 6, info)];
 }
 

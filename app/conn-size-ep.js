@@ -52,7 +52,7 @@ export function sizeEnd(state, conn) {
     return null;
   };
   const grades = [p0.grade, ...(STRONGER[p0.grade] ? [STRONGER[p0.grade]] : [])], list = BOLTS[F], more = (g) => list.filter((v) => v >= g - 0.05), hold = Math.max(p0.allowance || 0, pastGrip(p0.boltD));
-  const bolt = (g, grade) => ({ grade, boltD: g, hole: Math.abs(g - p0.boltD) < 0.05 ? p0.hole : boltHole(g)[0], allowance: Math.max(p0.allowance || 0, pastGrip(g)), ...(p0.boltL > 0 ? { boltL: 0 } : {}) });
+  const bolt = (g, grade) => ({ grade, boltD: g, hole: Math.abs(g - p0.boltD) < 0.05 ? p0.hole : boltHole(g)[0], ...(p0.boltStd === 1 ? {} : { allowance: Math.max(p0.allowance || 0, pastGrip(g)) }), ...(p0.boltL > 0 ? { boltL: 0 } : {}) });
   // the column's flange first: where it is thin it pries the bolts, and larger ones would not mend it
   const big = { [N.t]: PLATES[F].filter((v) => v <= 32).at(-1) }, early = conn.column ? proposeColumn(state, conn, big).params : {};
   /** With the least plates in the column that hold: the settings, and what is over in all. */

@@ -25,7 +25,7 @@ function knee(profile = 'HSS6X6X1/4', { cut = true } = {}) {
   m.change('x', (tx) => {
     x.col = tx.addMember({ type: 'column', profile: 'W12x65', start: [0, 0, 0], end: [0, 0, 4000] });
     x.br = tx.addMember({ type: 'brace', profile, start: [0, 0, 1500], end: [3000, 0, 4500] });
-    x.c = tx.addConnection(K.newOne(tx.s, { type: 'gusset', brace: x.br, end: 'start', support: x.col, ...(cut ? {} : { params: { slotCut: 0 } }) }));
+    x.c = tx.addConnection(K.newOne(tx.s, { type: 'gusset', brace: x.br, end: 'start', support: x.col, ...(cut ? {} : { params: { slotCut: 0, boltStd: 0 } }) }));
   });
   x.gu = x.c + '.gusset';
   x.build = () => B.build(m.state);
@@ -75,7 +75,7 @@ for (const profile of ['HSS6X6X1/4', 'HSS6.625X0.280']) {
   const rows = Wl.weldRows(m.state, b0, Mk.markParts(b0)); same([x.y1, x.y2].map((y) => rows.find((r) => r.hand === y)?.field), ['field', 'shop'], profile + ': both in the list');
 
   // the file
-  const text = m.toJSON(), re = M.readModel(text); same(JSON.parse(text).version, M.VERSION_CONN, profile + ': file version 8');
+  const text = m.toJSON(), re = M.readModel(text); same(JSON.parse(text).version, M.VERSION_JOINTS, profile + ': the newest file version, for its bolts');
   same([re.state.welds, re.state.connections, re.state.members], JSON.parse(JSON.stringify([m.state.welds, m.state.connections, m.state.members])), profile + ': the same after reading'); same(re.warnings, [], profile + ': and nothing to say');
 
   // copied

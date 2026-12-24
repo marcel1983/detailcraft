@@ -33,6 +33,8 @@ import { footingBars, footingProblems } from './rebar.js';
 import { stairGeometry, sayProblem, steelOf } from './stair.js';
 import { roomOf } from './stair-room.js';   // a stair with turns, landings and storeys: headroom, opening, levels
 import { overFile } from './model.js';
+import { ruled, relength, ruledStair, boltFaults } from './bolt-rule.js';   // lengths by the bolt's standard, and bolts too short
+import { boltRow } from './bolt-size.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
@@ -65,9 +67,9 @@ import { formShop } from './gen-shop.js';   // what the shop has to know of a fo
 export const IFC_CLASS = { beam: 'IfcBeam', column: 'IfcColumn', brace: 'IfcMember', plate: 'IfcPlate', stringer: 'IfcMember' };
 const ROLE = { beam: 'build.role.beam', column: 'build.role.column', brace: 'build.role.brace', plate: 'build.role.plate' };
 
-/** A connection's bolts against their holes and against what they hold: a bolt wider than its hole, or too short for its nut (about 0.8 d thick at the least). */
+/** A connection's bolts against their holes and against what they hold: a bolt wider than its hole, or too short for its nut (about 0.8 d thick at the least; those bolt-size.js knows are looked at last, boltFaults). */
 function boltFit(c, bolts = []) {
-  const { boltD: d, hole } = c.params, mine = bolts.filter((b) => b.kind === 'BOLT' && b.grip > 0), out = [], short = mine.filter((b) => b.length < b.grip + 0.8 * b.d - 0.05).sort((a, b) => a.length - a.grip - b.length + b.grip)[0];
+  const { boltD: d, hole } = c.params, mine = bolts.filter((b) => b.kind === 'BOLT' && b.grip > 0), out = [], short = mine.filter((b) => !boltRow(b.d, b.grade) && b.length < b.grip + 0.8 * b.d - 0.05).sort((a, b) => a.length - a.grip - b.length + b.grip)[0];
   if (hole > 0 && d > hole + 0.05 && mine.some((b) => b.d === d)) out.push(t('conn.warn.bolt-hole', { d: mm1(d), hole: mm1(hole) }));
   if (short) out.push(t('conn.warn.bolt-length', { l: mm1(short.length), grip: mm1(short.grip) }));
   return out;
@@ -75,7 +77,7 @@ function boltFit(c, bolts = []) {
 /** A connection's generator result with the section of each plate it makes (`sections`). A size at 0 is told; one that leaves a plate nothing to be made of: not built. */
 function generate(c, parts, conns, profiles, code, owns) {
   if (!kindOfType(c.type)) return { problems: [t('build.err.connection')] };
-  const ctx = { parts, conns, owns, profiles }, r = underCode(code, () => withSlots(c, kindAsk(c, 'build', c, ctx), ctx));
+  const ctx = { parts, conns, owns, profiles }, r = underCode(code, () => ruled(c, (q) => withSlots(q, kindAsk(q, 'build', q, ctx), ctx)));
   if (!r.plates) return r;
   const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: paramLabel(c.type, k) }));
   const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
@@ -136,7 +138,7 @@ function shareBolts(bolts, problems) {
       if (s < 0 || s > b.length + q.length) continue;   // back to back, not into each other
       const met = s < b.grip + q.grip + SAME;   // steel all the way: not the two flanges of a small column, where long bolts meet in the air between
       if (met && off <= SAME && Math.abs(b.d - q.d) < 0.05) {
-        bolts[i] = { ...b, grip: s, length: Math.max(b.length, Math.ceil((s + b.length - b.grip) / 5 - 1e-9) * 5), also: q.conn };
+        bolts[i] = { ...b, grip: s, length: Math.max(b.length, Math.ceil((s + b.length - b.grip) / 5 - 1e-9) * 5), also: q.conn }; if (b.std) bolts[i].length = relength(bolts[i]);
         gone.add(j);
         const pair = 'grade' + b.conn + '|' + q.conn;
         if (b.grade !== q.grade && !told.has(pair)) { told.add(pair); problems.push({ ref: b.conn, text: t('build.warn.bolts-grades', { a: b.grade, b: q.grade, other: q.conn }) }); }
@@ -417,7 +419,7 @@ export function build(state, opts = {}) {
       const F = railFeet(g.gen.feet, st, drafts); if (F.lost) problems.push({ ref: st.id, text: t('stair.sc.prob.rail-foot-off', { n: F.lost }) });
       for (const q of F.on) if (byId.has(q.on) && byId.has(st.id + '.' + q.key)) welds.push({ stair: st.id, kind: 'fillet', size: q.size, between: [q.on, st.id + '.' + q.key], length: q.length, where: t('stair.sc.weld.rail-post-to-steel'), allRound: true });
     }
-    for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: b.kind || 'BOLT', phase: st.phase || 1 });
+    bolts.push(...ruledStair(st, (g.gen?.bolts || []).map((b) => ({ conn: null, stair: st.id, ...b, kind: b.kind || 'BOLT', phase: st.phase || 1 }))));
     for (const w of g.welds) if (w.between.every((k) => byId.has(idOf(k)))) welds.push({ stair: st.id, kind: w.kind || 'fillet', size: w.size, between: w.between.map(idOf), length: w.length, where: w.where, ...(w.whereKey ? { whereKey: w.whereKey } : {}), ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
@@ -501,7 +503,7 @@ export function build(state, opts = {}) {
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
   for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
-  problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }), ...washersFit(state, { parts }), ...thruFit(state, { bolts, parts }));
+  problems.push(...boltFaults(bolts), ...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }), ...washersFit(state, { parts }), ...thruFit(state, { bolts, parts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
   let stairRooms = null;

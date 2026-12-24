@@ -5,6 +5,7 @@
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
 import { MITRE_DEFAULTS, PARAM_LABELS, PARAM_HELP } from './connections.js';
+import { newOne } from './conn-kinds.js';
 import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
 import { el } from './ui-util.js';
@@ -87,7 +88,7 @@ export function mountMitre(ctx) {
         const changed = Object.fromEntries(Object.entries(params).filter(([k, v]) => (conn.params[k] ?? MITRE_MORE[k]) !== v));
         if (Object.keys(changed).length && edit(tr('app.undo.mitre-edit'), (tx) => tx.updateConnection(conn.id, changed)) !== null) print(tr('app.mitre.changed'));
       } else {
-        const cids = edit(tr('app.undo.mitre'), (tx) => joints.map((j) => tx.addConnection({ type: 'mitre', a: j.a, aEnd: j.aEnd, b: j.b, bEnd: j.bEnd, params: Object.fromEntries(Object.entries(params).filter(([k, v]) => MITRE_MORE[k] !== v)) })));
+        const cids = edit(tr('app.undo.mitre'), (tx) => joints.map((j) => tx.addConnection(newOne(tx.s, { type: 'mitre', a: j.a, aEnd: j.aEnd, b: j.b, bEnd: j.bEnd, params: Object.fromEntries(Object.entries(params).filter(([k, v]) => MITRE_MORE[k] !== v)) }))));
         if (cids) { ctx.sel = { kind: 'conn', id: cids[0] }; ctx.multi = []; refresh(); print(tr('app.mitre.added', { n: joints.length })); }
       }
       dlg.close();

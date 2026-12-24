@@ -45,7 +45,9 @@ export function sayProblem(p) {
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z]+/g, '-');
 const word = (kind, s) => { const k = `stair.sc.${kind}.${slug(s)}`, w = t(k); return w === k ? s : w; };
 
-export function cleanStair(s) {
+/** boltStd: its bolts have the lengths of their own standard (bolt-rule.js); one made before says nothing. */
+export function cleanStair(s) { const r = cleanOf(s); if (r.ok && r.stair.gen && s.boltStd === true) r.stair.boltStd = true; return r; }
+function cleanOf(s) {
   if (!s || typeof s !== 'object') return { ok: false, error: 'stair' };
   if (s.gen === 2) return clean2(s);
   if (s.gen === 3) return clean3(s);

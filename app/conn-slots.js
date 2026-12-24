@@ -28,6 +28,8 @@ import { holeSizes, holeKind, pretension } from './aisc/bolts.js';
 import { boltStress } from './aisc/materials.js';
 import { solids, obbOverlap, overlapOf } from './clash.js';
 import { underEn } from './bolt-code.js';
+import { relength } from './bolt-rule.js';
+import { boltRow, hardware } from './bolt-size.js';
 import { t } from './i18n.js';
 
 const KINDS = [null, 'over', 'short', 'long'], Z = [0, 0, 1], IN = 25.4;
@@ -46,6 +48,7 @@ export const usesSlots = (c) => Object.keys(OWN[c?.type] || {}).some((k) => c.pa
 export const slotSettings = (c) => JSON.stringify(Object.keys(OWN[c?.type] || {}).filter((k) => c.params?.[k] !== undefined).map((k) => [k, c.params[k]]));
 /** Settings that make no sense go (an untrusted file, or an edit): in place. */
 export function cleanSlots(type, params) {
+  if (params.boltStd !== undefined && params.boltStd !== 1) delete params.boltStd;   // bolt-rule.js
   for (const k of Object.keys(OWN[type] || {})) {
     if (params[k] === undefined) continue;
     if (CHOICES[k] ? !CHOICES[k].includes(params[k]) : /Ang$/.test(k) ? !(params[k] >= 0 && params[k] <= 180) : !(params[k] >= 0 && params[k] <= 500)) delete params[k];
@@ -154,7 +157,7 @@ function baseSlots(c, p, made, ctx, problems, say) {
 }
 
 // ---- washers ----
-const ROUND = 5 / 32 * IN;
+const ROUND = 5 / 32 * IN, roundOf = (b) => (b.std && hardware(b)?.washer) || ROUND;
 /** What covers the hole h (sh) under one end of bolt b: { plate: its thickness or 0, thick, round: hardened washers beside it }. */
 function cover(h, b, firm) {
   const s = boltStress(b.grade, { d: b.d }), strong = s.ok && (s.group === '144' || s.group === '150'), big = strong && b.d > IN + 0.05;
@@ -181,12 +184,12 @@ export function washersOver({ plates, bolts, worldHoles, holeConn, problems, con
         worldHoles.push({ target: key, world: p, face: 'plate', d: Math.round((b.d + IN / 16) * 10) / 10 }); holeConn.push(owner);
         pack[side] += K.plate; more += K.plate;
       }
-      if (side === 'head' && K.round) { rounds++; pack.head += ROUND; more += ROUND; }
-      if (K.thick) { thick++; if (side === 'head') { pack.head += 8; more += 8; } else { rounds--; pack.nut += 8 - ROUND; more += 8 - ROUND; } }   // at the nut it takes the usual one's place
+      if (side === 'head' && K.round) { rounds++; pack.head += roundOf(b); more += roundOf(b); }
+      if (K.thick) { thick++; if (side === 'head') { pack.head += 8; more += 8; } else { rounds--; pack.nut += 8 - roundOf(b); more += 8 - roundOf(b); } }   // at the nut it takes the usual one's place
     }
     if (!more) return;
-    const length = b.typed ? b.length : ceil5(b.length + more);
-    if (b.typed && b.length < b.grip + more + 0.8 * b.d - 0.05) say(b.conn, 'slot.warn.bolt-length', { l: num(b.length), more: num(more) });
+    const length = b.std ? relength({ ...b, pack }) : b.typed ? b.length : ceil5(b.length + more);
+    if (b.typed && !boltRow(b.d, b.grade) && b.length < b.grip + more + 0.8 * b.d - 0.05) say(b.conn, 'slot.warn.bolt-length', { l: num(b.length), more: num(more) });
     bolts[i] = { ...b, length, pack, ...(rounds ? { rounds } : {}), ...(thick ? { thick } : {}) };
   });
 }

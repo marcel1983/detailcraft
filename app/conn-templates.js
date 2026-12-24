@@ -43,6 +43,7 @@ export function cleanTemplate(x) {
     const to = typeof d === 'number' ? Number(v) : text(v, 30);
     if (typeof d === 'number' ? Number.isFinite(to) && to >= (SIGNED_KEYS.has(k) ? -10000 : 0) && to <= 10000 && to !== d : to !== d) params[k] = typeof d === 'number' ? r3(to) : to;
   }
+  delete params.boltStd;   // how long the bolts of a connection are made is the connection's own: a template says nothing of it (bolt-rule.js)
   const c = { type: x.type, params: cleanSlots(x.type, params) };
   return { name, ...c, ...templateFields({ ...c, ...cleanFields(c, x) }) };
 }
@@ -139,7 +140,7 @@ export function planUse(state, tpl, connIds) {
     if (c.type !== tpl.type) { skipped.push({ id, reason: 'type' }); continue; }
     const base = { ...c.params };
     for (const k of Object.keys(DEFAULTS_OF[c.type])) if (Object.hasOwn(tpl.params, k)) base[k] = tpl.params[k];
-    for (const [k, d] of Object.entries(newParams(c.type))) if (Object.hasOwn(tpl.params, k) || Object.hasOwn(base, k)) base[k] = tpl.params[k] ?? d;
+    for (const [k, d] of Object.entries(newParams(c.type))) if (k !== 'boltStd' && (Object.hasOwn(tpl.params, k) || Object.hasOwn(base, k))) base[k] = tpl.params[k] ?? d;
     const fields = {};   // set only when there is something to put or to take away
     if (tpl.extra || (c.extra && !kindHas(c, 'extra')?.mapIds)) fields.extra = tpl.extra || null;
     if (tpl.design) fields.design = { ...(c.design?.cases ? { cases: c.design.cases } : {}), ...tpl.design };

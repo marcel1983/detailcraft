@@ -7,6 +7,7 @@
  *                                         stayed behind (their steel goes along as steel placed by hand), seismic: how many connections and beams lost what file version 13 has (conn-seismic.js),
  *                                         curved: true when what was said for the check of rolled members stayed behind (curve-check/settings.js),
  *                                         anchors: of how many plates and stairs what was said of the concrete stayed behind (anchor/uses.js),
+ *                                         bolts: how many come out in the copy with another length than here (bolt-change.js withoutRule),
  *                                         rolls: true when the settings of the drawings of rolled members stayed behind (roll-set.js)
  *
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
@@ -29,6 +30,8 @@ import { withoutRules } from './mark-plan.js';
 import { withoutAnchors } from './anchor/uses.js';
 import { carves } from './block-cut.js';
 import { withoutCurved } from './curve-check/settings.js';
+import { withoutRule } from './bolt-change.js';
+import { build } from './build.js';
 
 export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
@@ -45,6 +48,7 @@ export function olderModel(model, { built, marks }) {
   const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;
   if (out.state.ownConns?.length || out.state.connections.some((c) => isOwn(c))) { own = withoutOwn(out.state); if (own.why) return { why: own.why }; out = own.model; }
+  const lengths = withoutRule(out.state, out === model ? built : build(out.state)); if (lengths) out = new Model(lengths.state);   // the lengths of the bolts written as numbers it reads (bolt-rule.js)
   let forms = 0;
   if (out.state.gens?.length) { forms = out.state.gens.length; const { gens, ...rest } = out.state, ids = new Set(gens.map((g) => g.id)); out = new Model({ ...rest, members: rest.members.map((m) => { if (!m.gen || !ids.has(m.gen.split(':')[0])) return m; const { gen, ...q } = m; return q; }) }); }
   if (usesProduction(out.state)) out = new Model(withoutProduction(out.state));   // what was marked done, the lots and the loads: said by detailcraft.js saveOlder
@@ -54,5 +58,5 @@ export function olderModel(model, { built, marks }) {
   const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, curved: !!rolled, anchors: cast ? cast.n : 0 };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, curved: !!rolled, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0 };
 }

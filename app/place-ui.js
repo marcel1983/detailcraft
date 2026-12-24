@@ -67,7 +67,7 @@ export function mountPlace(ctx) {
     }
     if (ST.tool === 'stair') {
       if (opts.scRec) {   // a stair with turns, landings and storeys, filled in before (stair-dlg-ui.js)
-        const id = edit(tr('app.undo.place.stair'), (tx) => tx.addStair({ ...opts.scRec, x: n.p[0], y: n.p[1], z: n.p[2], phase: ST.curPhase }));
+        const id = edit(tr('app.undo.place.stair'), (tx) => tx.addStair({ ...opts.scRec, boltStd: true, x: n.p[0], y: n.p[1], z: n.p[2], phase: ST.curPhase }));
         if (id) { opts.scRec = null; setTool('select'); print(tr('stair.sc.put.done')); }
         return;
       }
@@ -78,7 +78,7 @@ export function mountPlace(ctx) {
         if (!up) { print(tr('app.place.stair.no-level', { level: off ? at : n.level })); return; }
         rise = up.z - n.p[2];
       }
-      const id = edit(tr('app.undo.place.stair'), (tx) => tx.addStair({ ...o, tread: { ...o.tread }, x: n.p[0], y: n.p[1], z: n.p[2], rise, phase: ST.curPhase }));
+      const id = edit(tr('app.undo.place.stair'), (tx) => tx.addStair({ ...o, boltStd: true, tread: { ...o.tread }, x: n.p[0], y: n.p[1], z: n.p[2], rise, phase: ST.curPhase }));
       if (id) {
         const g = stairGeometry(ST.model.stair(id), (nm) => getProfile(nm, ST.model.state.profiles));
         print(opts.useGen ? tr('app.stair.gen.done', { n: g.n, r: ctx.r1(g.riser), g: ctx.r1(g.going), f: g.gen.flights.length, l: g.gen.landings.length }) : off ? tr('place.off.stair', { n: g.n, r: ctx.r1(g.riser), at }) : tr('app.place.stair.done', { n: g.n, r: ctx.r1(g.riser), gy: n.gy, gx: n.gx }));

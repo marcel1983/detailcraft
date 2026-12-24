@@ -121,8 +121,8 @@ export function kindHas(c, what) {
   const m = more.methods.find((x) => x.when(c));
   return m && m[what] !== undefined ? m[what] : more.rest[what] !== undefined ? more.rest[what] : k[what];
 }
-/** A place for a new connection with the settings its kind starts with (`starts(state, c)`: what a new one has and an old one, without the setting, has not). */
-export const newOne = (state, c) => { const s = kindAsk(c, 'starts', state, c); return s && Object.keys(s).length ? { ...c, params: { ...s, ...(c.params || {}) } } : c; };
+/** A place for a new connection with the settings its kind starts with (`starts(state, c)`: what a new one has and an old one, without the setting, has not); bolts by the table of their standard in every kind (bolt-rule.js). */
+export const newOne = (state, c) => { const s = { ...kindAsk(c, 'starts', state, c), ...(Object.hasOwn(newParams(c.type), 'boltStd') ? { boltStd: 1 } : {}) }; return s && Object.keys(s).length ? { ...c, params: { ...s, ...(c.params || {}) } } : c; };
 /** Calls it: kindAsk(c, 'endAt', state, c, id). Undefined for an unknown type. */
 export function kindAsk(c, what, ...args) { const f = kindHas(c, what); return typeof f === 'function' ? f.apply(KINDS.get(c.type), args) : f; }
 /** The types that are defined, in order. */

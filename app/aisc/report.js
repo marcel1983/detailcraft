@@ -16,6 +16,7 @@ import { eqText } from './strength.js';
 import { seismicItems } from './seismic-words.js';
 import { modelHash } from './check.js';
 import { membersOf } from '../conn-kinds.js';
+import { inchLength } from '../bolt-size.js';
 import { connTitle, kindWords, namer } from '../conn-names.js';
 import { reportPdf } from '../frame/frame-pdf.js';
 import { anchorSketch, paperAnchor, rodRows } from '../anchor/sketch.js';
@@ -68,7 +69,7 @@ export function reportTables({ state, conn, built, marks = null, res, t: say, se
   put('aisc.rep.id', conn.id + ', ' + connTitle(state, marks, conn)); put('aisc.rep.kind', kindWords(conn));
   put('aisc.rep.members', members.map((m) => [marks?.partMark?.get(m.id) || m.name || m.id, m.profile, m.material].filter(Boolean).join(' ')).join('; '));
   put('aisc.rep.steel', count(own.map((p) => [p.profileName, p.material].filter(Boolean).join(' '))).map(([x, n]) => n + ' × ' + x).join('; '));
-  put('aisc.rep.bolts', count(bolts.map((b) => show(b.d, 'mm', set) + ' ' + unitName('mm', set) + ' × ' + show(b.length, 'mm', set) + ' ' + b.grade)).map(([x, n]) => n + ' × ' + x).join('; '));
+  put('aisc.rep.bolts', count(bolts.map((b) => show(b.d, 'mm', set) + ' ' + unitName('mm', set) + ' × ' + show(b.length, 'mm', set) + (b.kind === 'BOLT' && inchLength(b) ? ' (' + inchLength(b) + ')' : '') + ' ' + b.grade)).map(([x, n]) => n + ' × ' + x).join('; '));
   put('aisc.f.method', t('aisc.f.method.' + res.method));
   put('aisc.f.thread', d.thread && t('aisc.f.thread.' + d.thread));
   put('aisc.f.slip', d.slip && t('aisc.f.slip.' + d.slip.class));

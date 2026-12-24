@@ -17,6 +17,8 @@ import { add, sub, mul, dot, norm, frame, toWorld } from './geom.js';
 import { membersOf, isBeamEnd, allParams } from './conn-kinds.js';
 import { solids, straightSolid, obbOverlap, overlapOf } from './clash.js';
 import { num } from './connections.js';
+import { relength } from './bolt-rule.js';
+import { hardware } from './bolt-size.js';
 import { t } from './i18n.js';
 
 const small = (s) => (/^\p{Lu}\p{Ll}/u.test(s || '') ? s[0].toLowerCase() + s.slice(1) : s || '');   // a part's name in a sentence
@@ -29,7 +31,7 @@ export function drillDoublers({ plates, bolts, worldHoles, holeConn, problems })
     bolts.forEach((b, i) => {
       if (!b.conn || b.conn === p.conn || b.kind !== 'BOLT' || !(b.grip > 0)) return;
       const k = dot(b.axis, f.v); if (Math.abs(k) < 0.999) return;
-      const s0 = dot(sub(mid, b.head), f.v) / k, at = add(b.head, mul(b.axis, s0)), q = sub(at, f.o), x = dot(q, f.x), y = dot(q, f.u), nut = NUT * b.d;
+      const s0 = dot(sub(mid, b.head), f.v) / k, at = add(b.head, mul(b.axis, s0)), q = sub(at, f.o), x = dot(q, f.x), y = dot(q, f.u), nut = (hardware(b)?.washerOd || 2 * NUT * b.d) / 2;
       const far = Math.abs(s0 - T / 2 - b.grip) < ON, near = Math.abs(s0 + T / 2) < ON;   // the doubler lies on the last ply, or on the first
       if (!far && !near) return;
       const edge = Math.min(x, f.len - x, W / 2 - Math.abs(y)); if (edge <= -nut) return;
@@ -37,7 +39,7 @@ export function drillDoublers({ plates, bolts, worldHoles, holeConn, problems })
       if (edge <= 0) return;
       const own = worldHoles.find((h) => h.target === p.attachTo && Math.hypot(...sub(sub(h.world, b.head), mul(b.axis, dot(sub(h.world, b.head), b.axis)))) < ON);
       worldHoles.push({ target: p.key, face: 'plate', world: at, d: own?.d0 ?? own?.d ?? b.d + 2 }); holeConn.push(b.conn);
-      bolts[i] = { ...b, grip: b.grip + T, length: Math.ceil((b.length + T) / 5 - 1e-9) * 5, ...(near && !far ? { head: sub(b.head, mul(b.axis, T)) } : {}) };
+      bolts[i] = { ...b, grip: b.grip + T, length: Math.ceil((b.length + T) / 5 - 1e-9) * 5, ...(near && !far ? { head: sub(b.head, mul(b.axis, T)) } : {}) }; if (b.std) bolts[i].length = relength(bolts[i]);
     });
   }
 }

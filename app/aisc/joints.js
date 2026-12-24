@@ -24,6 +24,7 @@ import * as BG from './boltgroup.js';
 import * as W from './weldgroup.js';
 import { prying, tributary } from './prying.js';
 import { snugPull, pulledSlot } from './holes.js';
+import { boltRow, leastLength, bodyLeast } from '../bolt-size.js';
 
 const FILL = /\.(?:fill|shim|pack|(?:f[tb]|w[12])[ab]$)/i;   // a splice's packs too: ft + the side they are on
 export const TINY = 1;   // N: less is no force
@@ -72,6 +73,9 @@ const FORCE = { V: 1e-3, N: 1e-3, H: 1e-3, M: 1e-3, Mz: 1e-3, T: 1e-3 };   // kN
 export const idle = (force) => !Object.entries(FORCE).some(([k, least]) => Math.abs(force?.[k] || 0) >= least) && !Object.values(force?.braces || {}).some((v) => Math.abs(v) >= 1e-3);
 
 const NUT = 0.95;   // of the bolt's diameter: a heavy hex nut is 0.97 d to 1.03 d high, and its outer face is flush with the bolt's end at least (RCSC)
+/** How far under the head the last shear plane is; and can the thread reach it, though the check was told it does not? */
+const lastPlane = (b) => { const l = b.plies.filter((q) => !FILL.test(q.id || q.part?.id || '')), to = b.plies.indexOf(l[l.length - 1]); return (b.bolt.pack?.head || 0) + b.plies.slice(0, to).reduce((s, q) => s + q.t, 0); };
+const threadsIn = (b) => { const row = boltRow(b.d, b.grade); return !!row && b.plies.length > 1 && bodyLeast(row, b.bolt.length) < lastPlane(b) - 0.5; };
 export function boltFit(C, D) {
   const { R } = C; let worst = {};
   for (const g of D.groups) {
@@ -80,8 +84,9 @@ export function boltFit(C, D) {
     for (const b of g.bolts) {
       if (b.plies.length < 2) R.open('boltFit', 'bolts', '', 'bolt-misses');
       for (const q of b.plies) { const k = holeFault(q.part, q.h); if (k) R.open('boltFit', 'bolts', '', 'hole-' + k, { text: name(q.id) }); }
-      const grip = Math.max(b.bolt.grip || 0, b.plies.reduce((s, q) => s + q.t, 0)), need = grip + NUT * b.d; if (b.bolt.length < need - 0.5 && !(worst.need - worst.has > need - b.bolt.length)) worst = { has: b.bolt.length, grip, need };
+      const grip = Math.max(b.bolt.grip || 0, b.plies.reduce((s, q) => s + q.t, 0)), row = boltRow(b.d, b.grade), need = row ? leastLength(row, { grip: Math.max(grip - (b.bolt.pack ? b.bolt.pack.head + b.bolt.pack.nut : 0), b.bolt.grip || 0), pack: b.bolt.pack }) : grip + NUT * b.d;   // bolt-size.js: a washer and the nut of its standard if (b.bolt.length < need - 0.5 && !(worst.need - worst.has > need - b.bolt.length)) worst = { has: b.bolt.length, grip, need };
     }
+    if (C.o.thread === 'X' && !idle(C.force)) { const no = g.bolts.find((b) => threadsIn(b)); if (no) R.open('boltShear', 'bolts', 'J3-1', 'threads-in', { mm: { l: no.bolt.length, s: bodyLeast(boltRow(no.d, no.grade), no.bolt.length), p: lastPlane(no) } }); }
     if (g.shared) R.open('boltBearing', 'support', 'J3.11', 'bolts-shared');
     if (C.used.size && !C.used.has(g) && g.bolts[0].plies.length > 1 && !idle(C.force)) R.open('boltShear', 'bolts', 'J3-1', 'bolts-apart');
   }

@@ -211,7 +211,7 @@ export function mountStairDlg(ctx) {
           asking.replaceChildren(el('div', { className: 'dc-block dc-gen-ask', role: 'alertdialog', 'aria-label': tr('stair.sc.loss.title') }, el('p', { className: 'dc-sub' }, tr('stair.sc.loss.title')), el('ul', { className: 'dc-msgs' }, ...rows), el('p', { className: 'dc-note' }, tr('stair.sc.loss.note')), el('div', { className: 'dc-actions' }, btn('stair.sc.loss.go', { scGo: '' }, () => { sure = true; commit(); }, 'btn-plot'), btn('gen.ask.cancel', { scCancel: '' }, () => asking.replaceChildren()))));
           asking.querySelector('button')?.focus(); return; }
       }
-      const r = structuredClone(last.rec), done = edit(tr(had ? 'app.undo.stair' : 'app.undo.place.stair'), (tx) => { if (!had) return tx.addStair({ ...r, phase: ST.curPhase }); tx.updateStair(id, { ...r, opening: r.opening || null, lands: r.lands || null, rail: r.rail || null, joints: r.joints || null, ...(r.lv ? {} : { lv: false }) }); return id; });
+      const r = structuredClone(last.rec), done = edit(tr(had ? 'app.undo.stair' : 'app.undo.place.stair'), (tx) => { if (!had) return tx.addStair({ ...r, boltStd: true, phase: ST.curPhase }); tx.updateStair(id, { ...r, opening: r.opening || null, lands: r.lands || null, rail: r.rail || null, joints: r.joints || null, ...(r.lv ? {} : { lv: false }) }); return id; });
       if (done === null) return;
       dlg.close(); if (!had) { opts.scRec = null; setTool('select'); setSelection([{ kind: 'stair', id: done }]); }
       print(tr(had ? 'stair.sc.done.edit' : 'stair.sc.done', { id: done, n: last.G.stats.risers, r: lenText(Math.round(last.G.storeys[0].riser * 10) / 10), f: last.G.stats.flights, l: last.G.stats.landings }));

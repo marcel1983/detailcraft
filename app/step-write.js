@@ -14,6 +14,7 @@ import { STUD_HEADS, studPoint } from './studs.js';
 import { formatString as str, formatReal } from './ifc/step.js';
 import { partBrep, boltSolid, studSolid, closed, placeOf, sameKey } from './step-part.js';
 import { hardwareOf } from './fasteners.js';
+import { hardware } from './bolt-size.js';
 import { add3 as add, sub3 as sub, scale3 as mul, dot3 as dot, cross3 as cross } from './geom-vec.js';
 import { t } from './i18n.js';
 
@@ -149,10 +150,10 @@ export function* stepSteps(built, marks, { ids = null, bolts = false, name = 'mo
     const kinds = new Map(), kids = [];
     for (const b of built.bolts) {
       if (bolts !== true && !bolts.has(b)) continue;   // a Set: only those
-      const hw = hardwareOf(b), rod = b.kind === 'ANCHORBOLT', key = [b.kind, b.d, b.length, b.grade, rod ? b.proj : b.grip, hw.nuts, ...(b.pack ? [b.pack.head, b.pack.nut] : [])].join('|');
+      const hw = hardwareOf(b), H = hardware(b), rod = b.kind === 'ANCHORBOLT', key = [b.kind, b.d, b.length, b.grade, rod ? b.proj : b.grip, hw.nuts, ...(b.pack ? [b.pack.head, b.pack.nut] : []), ...(H ? ['std'] : [])].join('|');
       if (!kinds.has(key)) {
-        const nut = hw.nuts ? b.d : 0, id = (rod ? 'ROD ' : 'BOLT ') + Math.round(b.d * 100) / 100 + 'x' + Math.round(b.length * 10) / 10;
-        kinds.set(key, shape(closed(boltSolid(b, { head: rod ? 0 : 0.625 * b.d, nut, across: 1.5 * b.d + 3.2, length: b.length, nutAt: rod ? Math.min(0, -(b.proj || 0) + nut) : -(b.grip || 0) - (b.pack?.head || 0) - (b.pack?.nut || 0) })), id, id + ' ' + b.grade, b.grade || '', 'bolt'));
+        const nut = hw.nuts ? H?.nut || b.d : 0, W = H && nut && !rod ? H.washer : 0, id = (rod ? 'ROD ' : 'BOLT ') + Math.round(b.d * 100) / 100 + 'x' + Math.round(b.length * 10) / 10;
+        kinds.set(key, shape(closed(boltSolid(b, { head: rod ? 0 : H ? H.head : 0.625 * b.d, nut, across: H ? H.across : 1.5 * b.d + 3.2, length: b.length, washer: W, washerOd: H?.washerOd || 0, nutAt: rod ? Math.min(0, -(b.proj || 0) + nut) : -(b.grip || 0) - (b.pack?.head || 0) - (b.pack?.nut || 0) - W })), id, id + ' ' + b.grade, b.grade || '', 'bolt'));
       }
       const Z = b.axis.map((v) => -v);
       kids.push({ of: kinds.get(key), O: b.pack?.head ? add(b.head, mul(Z, b.pack.head)) : b.head, Z, X: across(Z), label: 'bolt' });

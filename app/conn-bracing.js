@@ -650,6 +650,7 @@ export function convertGusset(state, c) {
   }
   const s = starts(state, row), remove = braces.map((b) => olds.get(b.id + ':' + b.end).id);
   if (s.brWp) row.params.brWp = s.brWp;
+  if (was.boltStd === 1) row.params.boltStd = 1;   // its bolts keep the rule they had
   return { row, remove, welds: (state.welds || []).filter((w) => (w.on || []).some((k) => remove.some((id) => String(k).startsWith(id + '.')))).length };
 }
 /** The change convertGusset proposes, in a transaction → the new connection's id. */

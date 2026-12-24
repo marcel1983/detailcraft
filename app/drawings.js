@@ -72,6 +72,7 @@ import { drawTitle } from './title-layout.js';
 import { t, locale } from './i18n.js';
 import { weldPending } from './connections.js';
 import { kindHas, allParams } from './conn-kinds.js';
+import { boltLen } from './bolt-text.js';
 import { rodPlaces, plateSize, fourRods, footOf } from './conn-base.js';
 import { planWords as anchorWords } from './anchor/plan.js';
 import { footGroup } from './own-foot.js';
@@ -1318,8 +1319,8 @@ function studSide(S, s, at, up, n) {
 /** The bolts and rods that ship with an assembly, a line for each size. */
 function looseLines(G) {
   const by = new Map();
-  for (const b of G.bolts) { const k = [b.kind, b.d, b.length, b.grade, b.shop ? 1 : 0, b.level > 0 ? 1 : 0, b.tight || 0].join('|'); by.set(k, (by.get(k) || 0) + 1); }
-  return [...by].map(([k, n]) => { const [kind, d, len, grade, shop, level, tight] = k.split('|'); return t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+len), grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : '') + (level === '1' ? '  ' + t('base.sheet.level-loose') : '') + (+tight ? '  ' + tightWord(+tight) : ''); });
+  for (const b of G.bolts) { const k = [b.kind, b.d, b.length, b.grade, b.shop ? 1 : 0, b.level > 0 ? 1 : 0, b.tight || 0, boltLen(b)].join('|'); by.set(k, (by.get(k) || 0) + 1); }
+  return [...by].map(([k, n]) => { const [kind, d, , grade, shop, level, tight, length] = k.split('|'); return t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length, grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : '') + (level === '1' ? '  ' + t('base.sheet.level-loose') : '') + (+tight ? '  ' + tightWord(+tight) : ''); });
 }
 
 /** How the members of a part mark are spliced: [] when they are not. */
@@ -2203,8 +2204,8 @@ export function fieldSheets(state, built, marks) {
       const x0 = AREA.x0 + (i % cols) * cw, y1 = AREA.y1 - 2 - Math.floor(i / cols) * ch, views = [g.main, g.side].filter(Boolean);
       const notes = [];
       const bolts = new Map();
-      for (const b of g.bolts) if (!b.shop) { const q = [b.d, b.length, b.grade, b.tight || 0].join('|'); bolts.set(q, (bolts.get(q) || 0) + 1); }
-      for (const [q, n] of bolts) { const [d, length, grade, tight] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d: sizeText(+d), length: sizeText(+length), grade }) + (+tight ? '  ' + tightWord(+tight) : '')); }
+      for (const b of g.bolts) if (!b.shop) { const q = [b.d, boltLen(b), b.grade, b.tight || 0].join('|'); bolts.set(q, (bolts.get(q) || 0) + 1); }
+      for (const [q, n] of bolts) { const [d, length, grade, tight] = q.split('|'); notes.push(t('sheet.loose.bolt', { n, d: sizeText(+d), length, grade }) + (+tight ? '  ' + tightWord(+tight) : '')); }
       const holes = slotWords(g.conn, built, marks, sizeText); notes.push(...holes);
       notes.push(...fieldZoneNote(g));
       const flanges = g.as === 'moment' || g.as === 'beamplate' || g.as === 'embed';   // the site welds of flanges say what they are and where

@@ -73,7 +73,7 @@ export function mountConnAdd(ctx) {
     if (!fit.length) { print(tr(free.length ? (free.some(onWideFlange) ? 'app.moment.skew' : 'app.join.tube') : 'app.endplate.both')); return; }
     // a sloped beam's square end leans over: the bolts of the plate on its web go that much farther out
     const lean = Math.ceil(getProfile(m.profile, s.profiles).depth * Math.abs(m.start[2] - m.end[2]) / Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]) / 5) * 5, params = lean ? { eh: DEFAULTS_OF.moment.eh + lean, width: DEFAULTS_OF.moment.width + lean } : {};
-    const ids = edit(tr('app.undo.moment'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params })));
+    const ids = edit(tr('app.undo.moment'), (tx) => fit.map((j) => tx.addConnection(newOne(tx.s, { type: 'moment', beam: j.beam, end: j.end, column: j.column, params }))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.moment.added', { n: fit.length })); }
   }
   /** The flanges of the selected beam groove welded to the column, at every end that meets a column square in plan: at its web, to plates between its flanges (conn-moment.js). */
@@ -83,7 +83,7 @@ export function mountConnAdd(ctx) {
     const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end)), fit = free.filter((j) => (onWideFlange(j) || (onTube(j) && Math.abs(m.start[2] - m.end[2]) < 1)) && j.face !== 'skew' && Math.abs(m.start[2] - m.end[2]) < 0.57 * Math.hypot(m.start[0] - m.end[0], m.start[1] - m.end[1]));
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
     if (!fit.length) { print(tr(free.length ? (free.some((j) => onWideFlange(j) || onTube(j)) ? 'app.weldflanges.face' : 'app.join.tube') : 'app.endplate.both')); return; }
-    const ids = edit(tr('app.undo.weldflanges'), (tx) => fit.map((j) => tx.addConnection({ type: 'moment', beam: j.beam, end: j.end, column: j.column, params: { flangeJoin: 1, ...(onTube(j) ? { wTube: tubeWay(ST.built.byId.get(j.column), ST.built.byId.get(m.id), j.end) } : {}) } })));
+    const ids = edit(tr('app.undo.weldflanges'), (tx) => fit.map((j) => tx.addConnection(newOne(tx.s, { type: 'moment', beam: j.beam, end: j.end, column: j.column, params: { flangeJoin: 1, ...(onTube(j) ? { wTube: tubeWay(ST.built.byId.get(j.column), ST.built.byId.get(m.id), j.end) } : {}) } }))));
     if (ids) { ST.sel = { kind: 'conn', id: ids[0] }; refresh(); print(tr('app.weldflanges.added', { n: fit.length })); }
   }
   /** Purlin cleats wherever a selected tube or channel rests on a beam, or a selected beam carries one. */
@@ -92,7 +92,7 @@ export function mountConnAdd(ctx) {
     if (!ids.length) return;
     const free = freeCrossings(ST.model.state, ids);
     if (!free.length) { const q = turnedCrossings(ST.model.state, ids).find((j) => !ST.model.state.connections.some((c) => c.type === 'purlin' && c.purlin === j.purlin && c.support === j.support)); print(q ? tr('app.purlin.turn', { mark: ST.marks?.asmMark.get(q.purlin) || q.purlin, rot: q.rot }) : tr('app.purlin.none')); return; }
-    const cids = edit(tr('app.undo.purlin'), (tx) => free.map((j) => tx.addConnection({ type: 'purlin', purlin: j.purlin, support: j.support })));
+    const cids = edit(tr('app.undo.purlin'), (tx) => free.map((j) => tx.addConnection(newOne(tx.s, { type: 'purlin', purlin: j.purlin, support: j.support }))));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr('app.purlin.added', { n: free.length })); }
   }
   /** Brace gussets (D22) at every end of the selected braces that lands on a column or beam. */
@@ -123,7 +123,7 @@ export function mountConnAdd(ctx) {
     if (ST.sel?.kind !== 'member') return;
     const id = ST.sel.id;
     if (ST.model.state.connections.some((c) => c.type === 'baseplate' && c.column === id)) { print(tr('app.baseplate.has')); return; }
-    const cid = edit(tr('app.undo.baseplate'), (tx) => tx.addConnection({ type: 'baseplate', column: id }));
+    const cid = edit(tr('app.undo.baseplate'), (tx) => tx.addConnection(newOne(tx.s, { type: 'baseplate', column: id })));
     if (cid) { ST.sel = { kind: 'conn', id: cid }; refresh(); print(tr('app.baseplate.added')); }
   }
   function applySimilar() {

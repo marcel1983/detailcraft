@@ -4,7 +4,7 @@
  * The builders are in connections.js; here are the later settings (a connection has them only once they are set), what a new one starts with, and the pairs.
  */
 import { defineParams, findBeamEnds, DEFAULTS_OF } from './connections.js';
-import { extendKind, allParams, takenBeamEnds } from './conn-kinds.js';
+import { extendKind, allParams, takenBeamEnds, newOne } from './conn-kinds.js';
 import { getProfile } from './profiles.js';
 import { voffFor } from './geom.js';
 import { dimStyle } from './dim-style.js';
@@ -119,7 +119,7 @@ export function planThrough(state, refs) {
 /** Does what planThrough says, in one edit: the ids of the tabs. */
 export function makeThrough(tx, plan) {
   const ids = new Map();
-  for (const r of plan.add) ids.set(r.beam + ':' + r.end, tx.addConnection(r));
+  for (const r of plan.add) ids.set(r.beam + ':' + r.end, tx.addConnection(newOne(tx.s, r)));
   for (const id of plan.set) tx.updateConnection(id, { tubeWay: 2 });
   for (const m of plan.moves) tx.updateConnection(ids.get(m.key) || m.key, { ev: m.to });
   for (const pair of plan.pairs) {

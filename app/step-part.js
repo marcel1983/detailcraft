@@ -275,11 +275,12 @@ function prepTool(S, part, g) {
 }
 
 /** A bolt, its head's underside at z = 0 and the grip below: head and nut as hexagons, the shank round. */
-export function boltSolid(b, { head, nut, across, length, nutAt }) {
+export function boltSolid(b, { head, nut, across, length, nutAt, washer = 0, washerOd = 0 }) {
   const S = new Surfaces(), r = b.d / 2, hex = (z0, z1, w) => prism(S, [Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 3 * i, q = w / Math.sqrt(3); return [q * Math.cos(a), q * Math.sin(a)]; })], F0, z0, z1);
   let f = prism(S, [circle(0, 0, r)], F0, -length, head / 2);
   if (head > 0) f = unite(f, hex(0, head, across));
-  if (nut > 0) f = unite(f, hex(nutAt - nut, nutAt, across));
+  if (washer > 0) f = unite(f, prism(S, [circle(0, 0, washerOd / 2)], F0, nutAt, nutAt + washer));   // between the steel and the nut, which reaches into it here so that they are one solid
+  if (nut > 0) f = unite(f, hex(nutAt - nut, nutAt + washer / 2, across));
   return { S, facets: f };
 }
 

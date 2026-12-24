@@ -31,6 +31,7 @@ import { DEFAULTS_OF, membersOf, kindAsk, newOne } from './conn-kinds.js';
 import { build } from './build.js';
 import { add, sub, mul, dot, cross, norm, len, dist, toLocal, toWorld, cutFace } from './geom.js';
 import { pointInRing } from './geom2d.js';
+import { hardware } from './bolt-size.js';
 import { slotDir } from './slot.js';
 import { formed, turnAt } from './bend.js';
 import { dirAt, rolledPoint } from './curve.js';
@@ -101,7 +102,7 @@ export function boltClashes(state, built, { tol = 1, phases = null, whole = null
     const under = b.pack?.head || 0, past = b.pack?.nut || 0;   // washers over slots (conn-slots.js) lift the head and the nut off the steel
     const shank = []; for (let x = 1 - under; x < b.length - under; x += 4) shank.push(...ring(x, b.d / 2), add(b.head, mul(z, x)));
     const hold = b.loose ? steelOn(all, b, z, ring) : { from: -under, to: b.grip + past };
-    const caps = hold ? [...ring(hold.from - 0.31 * b.d, 0.8 * b.d), ...(hold.to > 0 ? ring(hold.to + 0.45 * b.d, 0.8 * b.d) : [])] : [];
+    const H = hardware(b), caps = hold ? [...ring(hold.from - (H ? H.head / 2 : 0.31 * b.d), H ? H.across / 2 : 0.8 * b.d), ...(hold.to > 0 ? ring(hold.to + (H ? H.washer + H.nut / 2 : 0.45 * b.d), H ? H.across / 2 : 0.8 * b.d) : [])] : [];
     const worst = new Map(), own = new Set();
     const see = (pts, how) => { for (const w of pts) for (const q of index.near(w)) { if ((q.only || q.but) && !seesOf(q, b.conn)) continue; const hole = fits(q, b, how === 'hole' ? w : null); if (how === 'hole' ? hole : !hole) { if (how === 'hole') { own.add(q.id); const over = (b.d - hole) / 2; if (over > 0.05 && !worst.has(q.id) && depthIn(q, w) > 0) worst.set(q.id, { depth: over, at: w, how: 'small' }); } if (how === 'hole') continue; } const d = depthIn(q, w); if (d > tol && d > (worst.get(q.id)?.depth || 0)) worst.set(q.id, { depth: d, at: w, how }); } };
     see(shank, 'hole'); see(caps, 'head');

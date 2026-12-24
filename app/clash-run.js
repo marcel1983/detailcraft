@@ -18,6 +18,7 @@ import { CONS_DEFAULTS } from './constructability.js';
 import { ourPieces, refPieces, trianglesOf, rod } from './clash-mesh.js';
 import { between, solid } from './clash-dist.js';
 import { holeSpot } from './profiles.js';
+import { hardware } from './bolt-size.js';
 import { boxTree, inBox } from './rmod-tree.js';
 import { clashId, signOf } from './clash-book.js';
 import { isCloud } from './clash-rules.js';
@@ -96,9 +97,9 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
   function* wrench(rule, A, B, row) {
     const O = CONS_DEFAULTS, merged = new Map(); let slice = Date.now();
     for (let i = 0; i < A.at.length; i++) {
-      const p = A.at[i][0].get(A.at[i][1]), b = p.bolt, ax = unit(b.axis), R = O.cornersRatio * b.d / 2 + O.socketWall, under = b.pack?.head || 0, grip = (b.grip || 0) + (b.pack?.nut || 0), sides = [];
+      const p = A.at[i][0].get(A.at[i][1]), b = p.bolt, ax = unit(b.axis), H = hardware(b), nut = H ? H.nut + H.washer : O.nutRatio * b.d, R = (H ? H.corners : O.cornersRatio * b.d) / 2 + O.socketWall, under = b.pack?.head || 0, grip = (b.grip || 0) + (b.pack?.nut || 0), sides = [];
       if (b.loose) { note('wrench-loose'); continue; }   // a bolt put in by hand does not say what it holds: where its nut is, is not known
-      if (p.group !== 'anchors') sides.push(['head', add(b.head, mul(ax, -2 - under)), mul(ax, -1)]); if (p.group === 'anchors') sides.push(['nut', add(b.head, mul(ax, -2 - O.nutRatio * b.d)), mul(ax, -1)]); else sides.push(['nut', add(b.head, mul(ax, grip + O.nutRatio * b.d + 2)), ax]);
+      if (p.group !== 'anchors') sides.push(['head', add(b.head, mul(ax, -2 - under)), mul(ax, -1)]); if (p.group === 'anchors') sides.push(['nut', add(b.head, mul(ax, -2 - nut)), mul(ax, -1)]); else sides.push(['nut', add(b.head, mul(ax, grip + nut + 2)), ax]);
       for (const [side, from, dir] of sides) {
         const make = (L) => { const t = trianglesOf(rod(from, dir, L, R, 16).faces); return solid(t.pos, t.idx); }, S = make(rule.gap), near = []; inBox(B.tree, S.lo, S.hi, (j) => { near.push(j); });
         for (const j of near) {
