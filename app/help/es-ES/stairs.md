@@ -2,7 +2,7 @@
 title: Escaleras
 summary: Coloque una escalera recta de acero a partir de su desnivel, huella y ancho: dos zancas y placas de peldaño, en un único conjunto soldado.
 keywords: escalera, escaleras, zanca, peldaño, contrahuella, huella, narizal, tramo, escalera de acero, ibc 1011, blondel
-from: 0ae1a0bb
+from: 0668aade
 ---
 
 Una escalera recta de acero: dos zancas (perfiles en U con las alas hacia dentro, o pletinas de canto) y una placa de peldaño en cada escalón, soldadas entre ellas. DetailCraft calcula el número de contrahuellas a partir del desnivel, las comprueba con los límites del código de edificación y hace de la escalera un único conjunto de taller.
@@ -27,7 +27,7 @@ La barra de estado indica cuántas contrahuellas ha creado. Seleccione la escale
 
 - Mover, girar, reflejar, copiar, pegar, borrar y las fases funcionan en una escalera como en un elemento. Un giro cambia el sentido de subida; una simetría la envía en sentido contrario.
 - Las zancas se exportan a IFC como IfcMember y los peldaños como IfcPlate; ambos van a los archivos NC y a la lista de materiales. La comprobación de interferencias deja en paz las piezas propias de una escalera (están soldadas entre sí).
-- Esta escalera sencilla es un solo tramo con placas de peldaño. Para descansillos, pasamanos con balaustres, peldaños de bandeja plegada o de rejilla, un conjunto de normas a su elección, una lista de corte y los planos de agujeros de las zancas, marque {{ui:Usar el generador de escaleras de acero}} en la herramienta {{ui:Escalera}} (véase Generador de escaleras de acero).
+- Esta escalera sencilla es un solo tramo con placas de peldaño. Para descansillos, pasamanos con balaustres, peldaños de bandeja plegada o de rejilla, un conjunto de normas a su elección, una lista de corte y los planos de agujeros de las zancas, marque {{ui:Usar el generador de escaleras de acero}} en la herramienta {{ui:Escalera}} (véase Generador de escaleras de acero). Para escaleras en L y en U, de varios niveles, con descansillos sobre postes o tensores y peldaños con hormigón, véase [Escaleras con giros, descansillos y niveles](topic:steel-stair).
 - Las zancas se cortan a escuadra: sus cortes de extremo contra los forjados no se realizan.
-- DetailCraft no calcula la escalera: las zancas y los peldaños no se comprueban a resistencia ni a flecha.
+- Esta escalera sencilla no se comprueba a resistencia ni a flecha. Una escalera con giros, descansillos y niveles sí se puede comprobar: véase [Comprobar la resistencia de una escalera](topic:stair-strength).
 - Para una escalera de caracol, véase [Crear una celosía, un pórtico o una escalera de caracol desde un formulario](topic:forms).

@@ -46,6 +46,7 @@ import { elevationOf, furtherIn, cutTo } from './elevations.js';
 import { gridFor } from './site-places.js';
 import { gridLocal } from './grids.js';
 import { cellParts, cellBoxes } from './part-sheets.js';
+import { sheetNoOf } from './stair-sheet.js';
 import { t } from './i18n.js';
 import { worldMesh } from './shell-mesh.js';   // a plate rolled, conical or twisted
 
@@ -94,7 +95,7 @@ function baseOf(sheetId, ctx, view = '') {
       if (!g) return null;
       return { ...world, band: axis === 'y' ? [-g.at - d, -g.at + d] : [g.at - d, g.at + d], title: t('sheet.elev.title', { grid: g.label }) };   // along N, toward the eye
     }
-    if (kind === 'stair' && !built.byId.has(name + '.f1stringerL')) return null;
+    if (kind === 'stair' && !['f1stringerL', 'f1stringerC'].some((k) => built.byId.has(name.split(':')[0] + '.' + k))) return null;
     if (kind === 'anchor') return { ...world, title: t('dwg.anchor.title') };
     if (kind === 'field') return { ...world, title: t('sheet.field.title') };
     return world;
@@ -699,7 +700,8 @@ export function sheetNumber(id, ctx) {
   if (pageOf(id)) return pageNumber(pageOf(id));
   if (kind === 'assembly') return 'A-' + name;
   if (kind === 'shop') return name;
-  if (kind === 'stair') return 'ST-' + (ctx.marks.asmMark.get(name + '.f1stringerL') || name);
+  if (kind === 'stair' && ctx.state.stairs?.find((x) => x.id === name.split(':')[0])?.gen > 1) return sheetNoOf(id, ctx.state);
+  if (kind === 'stair') return 'ST-' + (ctx.marks.asmMark.get(name + '.f1stringerL') || ctx.marks.asmMark.get(name + '.f1stringerC') || name);
   if (kind === 'parts') return (ctx.state.partSheets || []).find((y) => y.id === name)?.number || '';
   return '';
 }

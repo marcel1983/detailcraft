@@ -2,7 +2,7 @@
 
 Qué se está desarrollando en este fork de DetailCraft, en qué orden y qué falta. No es la hoja de ruta del [proyecto original](https://github.com/getcadcraft/detailcraft) ni promete fechas. El punto de partida fue una comparación con los programas comerciales de detallado de acero, y el orden es por importancia para el taller.
 
-Actualizado: 23 de diciembre de 2026.
+Actualizado: 24 de diciembre de 2026.
 
 | Grupo | Contenido | Estado |
 |---|---|---|
@@ -12,7 +12,8 @@ Actualizado: 23 de diciembre de 2026.
 | 4 | Conexiones paramétricas propias | Integrado |
 | 5 | Trabajos grandes y especializados | Integrado |
 | 6, parte 1 | Perfiles curvos | Integrado |
-| 6, lo demás | Asistente de escaleras y faltantes de la ayuda del programa: refuerzo, análisis y otros | Pendiente |
+| 6, parte 2 | Asistente de escaleras | Integrado |
+| 6, lo demás | Faltantes de la ayuda del programa: conexiones, refuerzo, análisis y otros | Pendiente |
 | Después | Asistente para tanques metálicos | Pendiente |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
@@ -70,6 +71,12 @@ Actualizado: 23 de diciembre de 2026.
 - Forma curva real en la revisión de choques, en los archivos IFC (de ida y de vuelta) y USD, y en el análisis.
 - Revisión de resistencia de perfiles I y tubos rolados según AISC 360-22 y la Guía de Diseño 33 ([ayuda](app/help/rolled-member-check.md)). Falta que la valide un ingeniero.
 
+**Grupo 6, parte 2. Asistente de escaleras**
+- Tramos rectos, en L y en U, de varios niveles, con descansos sobre postes, colgados, en ménsulas o sobre el acero del edificio ([ayuda](app/help/steel-stair.md)).
+- Barandales por tipo: balaustres, tubos intermedios, placa, malla, vidrio o cables, con pasamanos y zócalo, también sin escalera ([ayuda](app/help/railings.md)).
+- Uniones del arranque, la llegada, los descansos y los postes, con sus anclas, y planos de taller, de anclas y de montaje.
+- Revisión estructural según AISC 360-22 y la Guía de Diseño 34, con reporte. Falta que la valide un ingeniero.
+
 ## Pendiente
 
 **Al terminar el grupo 5**
@@ -85,12 +92,12 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
   - Revisar el pandeo de hélices, los arcos de varios tramos y los canales, ángulos y tes rolados; hoy salen como «no revisado».
   - Pernos de cortante en vigas roladas, ángulos dobles rolados y miembros rolados que cambian de tamaño a lo largo.
   - Leer una hélice del archivo IFC de otro programa, y abrir los IFC con miembros rolados en otros programas.
-- **Asistente de escaleras (sigue ahora):**
-  - Forma: tramos en L y en U, con descansos intermedios; hoy solo hace tramos en línea recta.
-  - Barandales: pasamanos, larguero intermedio, balaustres, zócalo y sus uniones a la zanca, para elegir por tipo.
-  - Descansos: vigas, apoyos y arriostres, sobre postes o sujetos a la estructura.
-  - Detallado completo: uniones de la escalera con el piso, las vigas y la cimentación, y planos de taller y de montaje.
-  - Revisión estructural de zancas, peldaños, descansos, barandales y uniones según AISC 360, con sus cargas y un reporte. Debe validarla un ingeniero.
+- **Asistente de escaleras: lo que queda.**
+  - Que un ingeniero valide la revisión de resistencia, y que un taller y un montador confirmen las medidas, las uniones y los planos con una escalera real.
+  - Revisar lo que hoy sale como «no revisado»: el concreto alrededor de las anclas (ACI 318, capítulo 17), la torsión que un poste da a la zanca, el bloque de cortante de las placas, la flexión de tapas, ángulos y placas de pie, las charolas delgadas, los soportes del pasamanos, el tiro de los cables y lo que evita que un descanso colgado se balancee.
+  - Barandales que terminen en los postes de un descanso o rodeen sus tensores; barandales de barra plana, en escaleras curvas y en las de una sola zanca central.
+  - Ángulos de conexión, asientos y placas embebidas; zapatas bajo los postes; la unión de un descanso con el acero del edificio.
+  - Dividir para el transporte los descansos, los tubos y los tramos con contrahuella cerrada.
 - **Conexiones:** agujeros ranurados en placas de extremo, empalmes, cartelas, placas de momento y placas base; anclaje en el concreto; revisión de placas de extremo a momento y de ingletes; placas de extremo en vigas inclinadas y esviadas a la vez.
 - **Modelado:** agujeros como cortes reales en la vista 3D; destajes en ángulos, tubos redondos y perfiles C y Z; placas dobladas en la revisión de choques.
 - **Planos y archivos:** DWG con el modelo a escala real y las láminas como presentaciones; reportes con formato propio; los archivos NC que todavía se rechazan.

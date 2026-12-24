@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 81f7691e
+from: 9217b046
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -29,7 +29,10 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| Peldaños compensados y la meseta de una escalera de caracol unida al forjado | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) añade descansillos, pasamanos con barrotes y peldaños de rejilla o de bandeja plegada |
+| Peldaños compensados y la meseta de una escalera de caracol unida al forjado | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) añade descansillos, pasamanos con barrotes y peldaños de rejilla o de bandeja plegada, y escaleras en L y en U de varios niveles |
+| Barandillas de barra plana o secciones abiertas, en escaleras de caracol, en una escalera con una sola zanca central, y tubos que terminen en los postes o rodeen los tensores de un descansillo | [Barandillas](topic:railings) de tubo en tramos rectos, descansillos, bordes de losa y vigas; dibuje las demás como elementos |
+| En una escalera con giros, descansillos y niveles: angulares de unión, asientos, placas embebidas en el hormigón, zapatas bajo sus postes y la unión de un descansillo con el acero del edificio | Sus demás [uniones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar; estas las coloca usted |
+| En la comprobación de resistencia de una escalera: el hormigón alrededor de los anclajes, las bandejas delgadas, el efecto palanca y el desgarro en bloque, el quiebro de una zanca de tubo, los productos comprados como rejilla y vidrio | La comprobación dice «sin comprobar» con el motivo y enumera las fuerzas para el ingeniero ([Comprobar la resistencia de una escalera](topic:stair-strength)) |
 | Cortes de extremo de zancas contra los forjados en la escalera simple | Sus zancas se cortan a escuadra: córtelas en el software de su taller |
 
 ## Conexiones

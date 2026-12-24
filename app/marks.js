@@ -480,7 +480,7 @@ export const studRowsOf = (studs) => studs.map((s) => [t('studs.list.' + s.where
 export function fastenerTable(bolts, words, studs = [], nuts = []) {
   const { cols, bolt, rod } = words;
   return [cols.map((k) => headText(t(k))),
-    ...fastenerRows(bolts).map((b) => [t(b.item === 'rod' ? rod : b.item === 'bolt' ? bolt : 'fast.' + b.item), sizeText(b.d), b.length === null ? '' : sizeText(b.length), b.grade, String(b.count), b.kg === null ? '' : weightText(b.kg, 2)]), ...nuts.map((q) => [t('fast.sag.' + q.item), sizeText(q.d), '', '', String(q.count), '']), ...studRowsOf(studs)];
+    ...fastenerRows(bolts).map((b) => [t(b.item === 'rod' ? rod : b.item === 'bolt' ? bolt : 'fast.' + b.item), sizeText(b.d), b.length === null ? '' : sizeText(b.length), b.grade, String(b.count), b.kg === null ? '' : weightText(b.kg, 2)]), ...nuts.map((q) => [t('fast.' + (q.of || 'sag') + '.' + q.item), sizeText(q.d), '', '', String(q.count), '']), ...studRowsOf(studs)];
 }
 /** The sentences under a bolt list: where the weights come from, and what has none. */
 export function fastenerNotes(bolts, studs = []) {

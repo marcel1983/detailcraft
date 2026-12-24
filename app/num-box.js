@@ -5,6 +5,7 @@
  *   numBox(print, value, onSet, o) → <input>   reads a number, a length with its unit or arithmetic (numtext.js). What it cannot read, or a number
  *       outside o.min … o.max, is said with print, the box is marked aria-invalid and onSet is not called. o.id = the box's id.
  *       o.empty: the box may be left empty (no number): it shows nothing for a value that is none, and gives onSet NaN
+ *   numSaid(wrong, key, name, value, onSet, o) → the same, for a window with a list of messages: wrong(key, input, what was typed, the reason with the box's name)
  *   rangeProblem(v, o) → null | { key, fills }   the message for a number outside o.min … o.max
  *   commitBoxes(form, selector?) → boolean   call when a form is sent: every box takes what is typed in it. false when one is refused (it gets
  *       the focus and the reason is already said): do nothing then. Boxes that are off or not shown are left out
@@ -37,6 +38,8 @@ export function numBox(print, value, onSet, o = {}) {
   });
   return i;
 }
+
+export function numSaid(wrong, key, name, value, onSet, o = {}) { const i = numBox((why) => wrong(key, i, i.value, `${name}: ${why}`), value, onSet, o); return i; }
 
 const hidden = (i, form) => { for (let n = i; n && n !== form; n = n.parentElement) if (n.style?.display === 'none' || n.hidden) return true; return false; };
 export function commitBoxes(form, selector = 'input') {

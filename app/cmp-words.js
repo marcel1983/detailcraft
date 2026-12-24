@@ -8,16 +8,20 @@
 import { t, has } from './i18n.js';
 import { connTitle, kindWords } from './conn-names.js';
 import { paramLabel, PARAM_CHOICES } from './connections.js';
+import { STAIR_FORM } from './stair-form.js';
+import { RAIL_FORM } from './rail-form.js';
 import { placeOf } from './site-places.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
 
 const foot = (k) => 'app.foot.' + k, stair = (k) => 'app.stair.' + k;
+/** The fields of a stair with turns, landings and storeys go by the names of its form; the older kinds keep theirs. */
+const stairNames = () => Object.fromEntries([...STAIR_FORM.flatMap((g) => g.fields.map(([p]) => p)).filter((p) => !['width', 'stringer', 'material', 'going', 'tread.t', 'tread.nosing'].includes(p)).map((p) => [p, 'stair.sc.f.' + p]), ['storeys', 'stair.sc.g.storeys'], ['lands', 'stair.sc.g.lands'], ['opening', 'stair.sc.g.opening'], ['hold.on', 'stair.sc.col.on'], ...RAIL_FORM.flatMap((g) => g.fields.map(([p]) => ['rail.' + p, 'stair.rl.f.' + p])), ['rail', 'stair.rl.g.rail'], ['rail.at', 'stair.rl.g.at'], ['pts', 'stair.rl.own.g.line'], ['side', 'stair.rl.own.f.side'], ['stand', 'stair.rl.own.f.stand'], ['under', 'stair.rl.own.f.under'], ['on', 'stair.sc.col.on'], ['tubeMaterial', 'stair.sc.f.tubeMaterial']]);
 const FIELD = {
   footings: { x: foot('cx'), y: foot('cy'), top: foot('top'), L: foot('l'), B: foot('b'), H: foot('h'), rotation: 'app.f.rotation', concrete: foot('concrete'), 'mat.barX': foot('long'), 'mat.barY': foot('short'), 'mat.sX': 'cmp.f.sx', 'mat.sY': 'cmp.f.sy', 'mat.cover': foot('cover'), 'mat.hooks': foot('hooks'), 'starters.on': foot('starters'), 'starters.bar': 'cmp.f.starter', 'starters.nx': foot('nx'), 'starters.ny': foot('ny'), 'starters.sx': foot('sx'), 'starters.sy': foot('sy'), 'starters.projection': foot('projection'), 'starters.hook': foot('hook') },
-  stairs: { x: foot('cx'), y: foot('cy'), z: stair('z'), dir: stair('dir'), rise: stair('rise'), going: stair('going'), width: stair('width'), maxRiser: stair('max-riser'), stringer: stair('stringer'), material: 'app.f.material', 'tread.t': stair('tread-t'), 'tread.nosing': stair('nosing') },
+  stairs: { no: 'app.f.name', x: foot('cx'), y: foot('cy'), z: stair('z'), dir: stair('dir'), rise: stair('rise'), going: stair('going'), width: stair('width'), maxRiser: stair('max-riser'), stringer: stair('stringer'), material: 'app.f.material', 'tread.t': stair('tread-t'), 'tread.nosing': stair('nosing'), ...stairNames() },
   bolts: { d: 'cmp.f.d', length: 'cmp.k.cut', grade: 'cmp.f.grade' }, welds: { size: 'cmp.f.size', type: 'cmp.f.type', sizeFar: 'cmp.f.far', len: 'cmp.f.len', pitch: 'cmp.f.pitch', sides: 'cmp.f.sides' }, levels: { z: 'cmp.f.z', name: 'app.f.name' }, grids: { at: 'cmp.f.at', label: 'app.f.name', depth: 'cmp.f.depth' }, phases: { name: 'app.f.name' },
 };
-const ANY = { phase: 'cmp.k.phase', name: 'app.f.name', label: 'app.f.name', hidden: 'cmp.f.hidden' }, PLAIN = new Set(['rotation', 'dir', 'starters.nx', 'starters.ny', 'n']);
+const ANY = { phase: 'cmp.k.phase', name: 'app.f.name', label: 'app.f.name', hidden: 'cmp.f.hidden' }, PLAIN = new Set(['no', 'rotation', 'dir', 'starters.nx', 'starters.ny', 'n']);
 const num = (v) => String(Math.round(v * 1000) / 1000), mm = (v) => (Number.isFinite(v) ? lenText(Math.round(v * 10) / 10) : String(v)), signed = (v) => (v > 0 ? '+' : '\u2212') + mm(Math.abs(v)), none = () => t('cmp.none'), val = (v) => (v === null || v === undefined || v === '' ? none() : typeof v === 'boolean' ? t(v ? 'cmp.yes' : 'cmp.no') : typeof v === 'number' ? num(v) : String(v).slice(0, 80));
 export const kgText = (kg, sign = false) => (sign ? (kg > 0 ? '+' : kg < 0 ? '\u2212' : '') : '') + weightText(sign ? Math.abs(kg) : kg) + ' ' + weightUnit();
 const by = (d) => ['x', 'y', 'z'].map((a, i) => (Math.abs(d[i]) > 0.5 ? a + ' ' + signed(d[i]) : '')).filter(Boolean).join(', ');
@@ -48,7 +52,7 @@ export function mountWords(R, A, B) {
     }
   }
   function changes(r) {
-    const out = []; let other = 0; for (const c of r.changes) { if (c.k !== 'field') { out.push(change(c, r)); continue; } const f = c.f.replace(/^rec\./, ''), key = FIELD[r.list]?.[c.f] || ANY[c.f] || (r.list === 'gens' && has(`gen.f.${rec(r).kind}.${f}`) ? `gen.f.${rec(r).kind}.${f}` : ''), v = (x) => (typeof x === 'number' && !PLAIN.has(c.f) && FIELD[r.list]?.[c.f] ? mm(x) : typeof x === 'object' && x ? '…' : val(x)); if (key && (typeof c.a !== 'object' || c.a === null) && (typeof c.b !== 'object' || c.b === null)) out.push(pair(t(key).replace(/\s*\((mm|ft-in)\)\s*$/, '').trim(), v(c.a), v(c.b))); else other++; }
+    const out = []; let other = 0; for (const c of r.changes) { if (c.k !== 'field') { out.push(change(c, r)); continue; } const f = c.f.replace(/^rec\./, ''), top = r.list === 'stairs' && c.f.startsWith('joints.heads.'), key = top ? 'stair.sc.f.joints.head' : FIELD[r.list]?.[c.f] || ANY[c.f] || (r.list === 'gens' && has(`gen.f.${rec(r).kind}.${f}`) ? `gen.f.${rec(r).kind}.${f}` : ''), v = (x) => (typeof x === 'number' && !PLAIN.has(c.f) && FIELD[r.list]?.[c.f] ? mm(x) : typeof x === 'object' && x ? '…' : r.list === 'stairs' && has(`stair.sc.c.${c.f}.${x}`) ? t(`stair.sc.c.${c.f}.${x}`) : val(x)); if (key && (typeof c.a !== 'object' || c.a === null) && (typeof c.b !== 'object' || c.b === null)) out.push(pair(t(key).replace(/\s*\((mm|ft-in)\)\s*$/, '').trim(), top ? val(c.a && (A.marks.asmMark.get(c.a) || '?')) : v(c.a), top ? val(c.b && (B.marks.asmMark.get(c.b) || '?')) : v(c.b))); else other++; }
     if (other) out.push(t('cmp.others', { n: other })); return out;
   }
   function title(r) {

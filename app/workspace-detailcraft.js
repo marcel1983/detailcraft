@@ -25,6 +25,7 @@ import { t as tr } from './i18n.js';
 import { createViewports } from './viewports-detailcraft.js';   // 0.12 FX.306
 import { connKind, kindTypes, connectOrder } from './conn-kinds.js';
 import './conn-all.js';
+import { mainKey } from './stair-model.js';
 
 const MAP = { open: 'file.open', save: 'file.save', undo: 'edit.undo', redo: 'edit.redo', select: 'place.select', clear: 'edit.select-none', fit: 'view.fit' };
 const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, then the tools
@@ -143,7 +144,7 @@ export async function mountDetailcraftWorkspace({ root, dc }) {
     const mem = MEMBER_KINDS.map((k) => sub(tr('ws.br.' + k), s.members.filter((x) => x.type === k).map((x) =>
       item({ 'data-br-ref': 'member:' + x.id }, [asm(x.id) ? asm(x.id) + '  ' : '', x.profile].join(''), picked.has('member:' + x.id)))));
     mem.push(sub(tr('ws.br.footing'), s.footings.map((f) => item({ 'data-br-ref': 'footing:' + f.id }, (m?.footingMark?.get(f.id) || f.id) + '  ' + Math.round(f.L) + ' × ' + Math.round(f.B), picked.has('footing:' + f.id)))));   // i18n-ignore: a size
-    mem.push(sub(tr('ws.br.stair'), (s.stairs || []).map((x) => item({ 'data-br-ref': 'stair:' + x.id }, asm(x.id + '.stringerL') || x.id, picked.has('stair:' + x.id)))));
+    mem.push(sub(tr('ws.br.stair'), (s.stairs || []).map((x) => item({ 'data-br-ref': 'stair:' + x.id }, asm(x.id + '.' + mainKey(x)) || x.id, picked.has('stair:' + x.id)))));
     const nMem = s.members.length + s.footings.length + (s.stairs || []).length;
     groups.members.querySelector('summary').textContent = tr('ws.br.members', { n: nMem });
     groups.members.lastChild.replaceChildren(...(nMem ? mem.filter(Boolean) : [el('p', { className: 'dc-note' }, tr('ws.br.members.none'))]));

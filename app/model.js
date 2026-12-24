@@ -111,6 +111,7 @@ import { cleanSaddle } from './saddle.js';
 import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots in tubes
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
+import { dropPicked, stairRods, stairPatch, numbered } from './stair-model.js';   // stairs with turns, landings and storeys
 import { cleanGen, tagOf, MAX_GENS } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
 import { cleanAnalysis } from './analysis.js';
@@ -173,7 +174,8 @@ export const VERSION_TRADES = 11;      // written only when the model has anothe
 export const VERSION_JOB = 12;         // written only when the model has something of its production: stages, what was marked done, lots, bundles or truck loads (prod-rec.js), or versions kept with a name (ver-rec.js): an older build would lose them. It says it cannot read the file
 export const VERSION_SCOPE = 13;       // written only when the model has something of these: a setting of the prequalified moment connections or a radius cut (conn-seismic.js usesSeismic), plates laid on sheets (pnest-rec.js), a point cloud beside it or a clash rule about one (pc-rec.js), or a rolled, conical or twisted plate or a form that makes them (shell.js). An older build would lose them. It says it cannot read the file
 export const VERSION_CURVED = 14;      // written only when a member is rolled to several runs or to a helix (curve-shape.js), the project says how rolled pieces are drawn (roll-set.js), or something is said for the check of rolled members (curve-check/settings.js): an older build would draw it straight or lose that, so it says it cannot read the file
-export const VERSION_LAST = VERSION_CURVED;   // the newest this build reads
+export const VERSION_STAIR = 15;       // written only when a stair has turns, landings and storeys (steelstair/stair-rec.js, gen: 2): an older build would leave it out. It says it cannot read the file
+export const VERSION_LAST = VERSION_STAIR;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -452,7 +454,8 @@ export class Model {
     if (this.state.connections.some(usesSeismic) || this.state.connTemplates?.some(usesSeismic) || this.state.members.some((m) => m.cuts?.some((c) => c.kind === 'rbs'))) out.version = VERSION_SCOPE;
     if (usesNests(out) || out.pointClouds?.length || out.clashRules?.some((r) => isCloud(r.a) || isCloud(r.b))) out.version = VERSION_SCOPE;
     if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll) || this.state.welds?.some((w) => w.groove?.vee)) out.version = VERSION_SCOPE;
-    if (this.state.members.some((m) => m.curve?.kind) || usesRollSet(this.state) || out.analysis?.curved) out.version = VERSION_CURVED;   // the highest last
+    if (this.state.members.some((m) => m.curve?.kind) || usesRollSet(this.state) || out.analysis?.curved) out.version = VERSION_CURVED;
+    if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -920,6 +923,7 @@ class Tx {
       if (!set.has(m.id) && m.attach && set.has(m.attach)) { delete m.attach; delete m.weld; delete m.role; this.keys.add('e:members:' + m.id); }
     }
     this._s.members = this._s.members.filter((m) => !set.has(m.id));
+    if (dropPicked(this._s, (id) => set.has(id))) this.full = true;
     // a connection without its parts goes too
     const gone = this._s.connections.filter((c) => membersOf(c).some((id) => set.has(id)));
     this._s.connections = this._s.connections.filter((c) => !membersOf(c).some((id) => set.has(id)));
@@ -1122,24 +1126,26 @@ class Tx {
 
   addStair(x) {
     const id = this.nextId('s');
-    const r = cleanStair({ ...STAIR_DEFAULTS, ...x, tread: { ...STAIR_DEFAULTS.tread, ...(x.tread || {}) } });
+    const r = cleanStair(x.gen > 1 ? x : { ...STAIR_DEFAULTS, ...x, tread: { ...STAIR_DEFAULTS.tread, ...(x.tread || {}) } });
     if (!r.ok) throw new Error(t('stair.err.field', { name: r.error }));
     const phase = cleanPhase(x.phase) || 1;
     this.ensurePhase(phase);
     if (!Array.isArray(this._s.stairs)) this._s.stairs = [];
-    this._s.stairs.push({ id, ...r.stair, phase });
+    this._s.stairs.push({ id, ...numbered(this._s, r.stair), phase });
+    stairRods(this._s, r.stair);
     return id;
   }
   updateStair(id, patch) {
     const i = (this._s.stairs || []).findIndex((x) => x.id === id);
     if (i < 0) throw new Error(t('stair.err.gone'));
     const x = this._s.stairs[i];
-    const r = cleanStair({ ...x, ...patch, tread: { ...x.tread, ...(patch.tread || {}) } });
+    const r = cleanStair(x.gen > 1 || patch.gen > 1 ? stairPatch(x, patch) : { ...x, ...patch, tread: { ...x.tread, ...(patch.tread || {}) } });
     if (!r.ok) throw new Error(t('stair.err.field', { name: r.error }));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : x.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(phase);
-    this._s.stairs[i] = { id, ...r.stair, phase };
+    this._s.stairs[i] = { id, ...(r.stair.no ? r.stair : numbered(this._s, r.stair)), phase };
+    stairRods(this._s, r.stair);
   }
   // ---- plant steel (0.13 FX.745) ----
   /**
@@ -1640,6 +1646,7 @@ export function readModel(text) {
     const r = cleanStair(x);
     if (r.ok) s.stairs.push({ id: uid(x.id, 's'), ...r.stair, phase: cleanPhase(x.phase) || 1 }); else warnings.push(t('model.warn.stair', { name: r.error }));
   }
+  dropPicked(s, (id) => !memberIds.has(id));
   for (const x of first(j.plant, FILE_MAX.plant)) {   // 0.13 FX.745: plant steel records (plantsteel/plantsteel.js checks every field); the key exists only when there is one
     const rec = plantClean(x?.rec);
     if (!rec) { warnings.push(t('model.warn.plant')); continue; }

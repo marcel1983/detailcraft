@@ -30,7 +30,8 @@ import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from
 import { weldPending, zeroSizes, paramLabel } from './connections.js';
 import { isBeamEnd, mainOf, membersOf, kindOfType, kindHas, kindAsk, allParams, hidden } from './conn-kinds.js';   // each kind's generator
 import { footingBars, footingProblems } from './rebar.js';
-import { stairGeometry } from './stair.js';
+import { stairGeometry, sayProblem, steelOf } from './stair.js';
+import { roomOf } from './stair-room.js';   // a stair with turns, landings and storeys: headroom, opening, levels
 import { overFile } from './model.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: guard rails, ladders and decks of the plant steel records
 import { t } from './i18n.js';
@@ -42,6 +43,8 @@ import { underCode, connCode } from './bolt-code.js';
 import { tieFootings } from './base-footing.js';
 import { drillDoublers, weldsHeld, partsMeet } from './conn-meet.js';   // joints that meet at one place, and welds past the end of what holds them
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
+import { rodSection } from './rod-section.js';
+import { railPart, railHoles, railFeet } from './rail-build.js';   // a railing's tubes: coped ends, bends
 import { saddleFace, saddleX, saddleMisses } from './saddle.js';   // a round tube's end on another round tube
 import { partCurve, dirAt } from './curve.js';   // a member rolled to an arc
 import { isCurved, tangentDrafts, bentJoint, curvedCut, partFrame } from './curve-build.js';   // … to several runs, or a helix
@@ -356,15 +359,20 @@ export function build(state, opts = {}) {
     if (plk !== null) { if (!plSeen.has(p.r)) plSeen.set(p.r, []); plSeen.get(p.r)[p.i] = { plk, part: madeP }; }
   }
   for (const b of state.bolts || []) bolts.push({ conn: null, loose: b.id, d: b.d, length: b.length, grip: 0, grade: b.grade, head: b.head, axis: b.axis, kind: b.kind, phase: b.phase || 1 });
+  let rooms = null;
   for (const st of state.stairs || []) {
-    const g = stairGeometry(st, (name) => getProfile(name, state.profiles));
-    for (const pr of g.problems) problems.push({ ref: st.id, text: t(pr.text, pr.fills), hard: pr.code === 'stringer' || pr.code === 'run' });
+    const g = stairGeometry(st, (name) => getProfile(name, state.profiles), st.joints ? steelOf(parts) : null), idOf = (k) => (k[0] === '@' ? k.slice(1) : st.id + '.' + k);   // '@': a part of the model its joints go to
+    for (const pr of g.problems) problems.push({ ref: st.id, text: t(pr.text, pr.fills), hard: !!pr.hard || pr.code === 'stringer' || pr.code === 'run' });
+    if (st.gen === 2) (rooms ||= []).push([st, g.gen]);
     if (g.problems.some((pr) => pr.code === 'stringer')) continue;
     for (const q of g.parts) {
-      const profile = getProfile(q.profileName, state.profiles);
+      const profile = getProfile(q.profileName, state.profiles) || (q.markAs && rodSection(q.profileName) ? getProfile(q.profileName, [rodSection(q.profileName)]) : null);
       if (!profile) { problems.push({ ref: st.id, text: t('stair.gen.prob.section', { name: q.profileName }), hard: true }); continue; }   // a generator stair names more sections (posts, rails, balusters)
       let f = frame(q.start, q.end, q.rotation), a0 = 0, endCuts = null, start = q.start, end = q.end;
-      if (q.planes) {   // 0.11 SU.1814c: a stringer's ends cut on planes (level on the floor, plumb at the floor's edge): as a mitre, the part runs between the faces' extreme points
+      const R = q.markAs ? railPart(q, profile) : null;
+      if (R?.error) { problems.push({ ref: st.id, text: t(R.error, { name: q.role }), hard: true }); continue; }
+      for (const key of new Set(R?.told || [])) problems.push({ ref: st.id, text: t(key, { d: String(Math.round(profile.depth * 10) / 10) }) });
+      if (R?.fields.frame) a0 = R.a0; else if (q.planes) {   // 0.11 SU.1814c: a stringer's ends cut on planes (level on the floor, plumb at the floor's edge): as a mitre, the part runs between the faces' extreme points
         const w2 = profile.width / 2, h2 = profile.depth / 2, box = [[-w2, -h2], [w2, -h2], [w2, h2], [-w2, h2]], faces = {};
         let a = 0, b = f.len, bad = false;
         for (const e of ['start', 'end']) {
@@ -373,7 +381,7 @@ export function build(state, opts = {}) {
           const nx = dot(pl.n, f.x);
           if (e === 'start' ? nx > -0.1 : nx < 0.1) { problems.push({ ref: st.id, text: t('build.err.cut-plane'), hard: true }); bad = true; continue; }
           const F = { c: dot(pl.n, sub(pl.p, f.o)) / nx, ku: -dot(pl.n, f.u) / nx, kv: -dot(pl.n, f.v) / nx };
-          const xs = box.map(([u, v]) => F.c + F.ku * u + F.kv * v);
+          const xs = q.markAs && profile.kind === 'CHS' ? [-1, 1].map((k) => F.c + k * w2 * Math.hypot(F.ku, F.kv)) : box.map(([u, v]) => F.c + F.ku * u + F.kv * v);   // a round tube of a railing is as long whichever way it is turned
           if (e === 'start') a = Math.min(...xs); else b = Math.max(...xs);
           faces[e] = F;
         }
@@ -384,17 +392,26 @@ export function build(state, opts = {}) {
           f = { ...f, o: start, len: b - a };
         }
       }
+      let outline = null;
+      if (st.gen > 1 && endCuts && profile.kind === 'PL' && [endCuts.start, endCuts.end].every((c) => !c || Math.abs(c.kv) < 1e-9)) {   // a flat bar on edge with its ends cut is a shaped plate (plate.js): the view, the cutting file and the weight have its true shape
+        const w2 = profile.width / 2, at = (c, u, x) => Math.max(0, Math.min(f.len, c ? c.x0 + c.ku * u : x));
+        outline = { pts: [[at(endCuts.start, -w2, 0), -w2], [at(endCuts.end, -w2, f.len), -w2], [at(endCuts.end, w2, f.len), w2], [at(endCuts.start, w2, 0), w2]].map(([x, y]) => [Math.round(x * 1000) / 1000, y]) }; endCuts = null;
+      }
       finish({
-        endCuts,
-        id: st.id + '.' + q.key, member: null, conn: null, stair: st.id, type: q.type, role: q.role, ifc: q.type === 'stringer' ? 'IfcMember' : q.type === 'column' ? 'IfcColumn' : 'IfcPlate', name: q.role,
+        endCuts, ...(outline ? { outline } : {}),
+        id: st.id + '.' + q.key, member: null, conn: null, stair: st.id, type: q.type, role: q.role, ifc: q.type === 'stringer' || q.type === 'angle' ? 'IfcMember' : q.type === 'column' ? 'IfcColumn' : 'IfcPlate', name: q.role,
         profile, profileName: q.label || profile.name, material: q.material, frame: f, voff: 0, length: f.len, start, end, ...(q.bought ? { bought: true } : {}),   // label, bought: grating, drawn as a plate of its weight and called what it is
         ...(q.bends ? { bends: { list: q.bends, ...bendLayout(q.bends, profile.t, 0) } } : {}),
-        position: 'middle', rotation: q.rotation, holes: (q.holes || []).map((h) => ({ face: profile.kind === 'PL' ? 'plate' : h.face, x: h.x - a0, y: h.y, d: h.d, conn: null })), cuts: [], setback: { start: 0, end: 0 }, attachTo: q.attachTo ? st.id + '.' + q.attachTo : null,
-        phase: st.phase || 1,
+        position: 'middle', rotation: q.rotation, holes: q.markAs ? railHoles(q, a0, R?.fields.length ?? f.len, profile.kind === 'PL') : (q.holes || []).map((h) => ({ face: profile.kind === 'PL' ? 'plate' : h.face, x: h.x - a0, y: h.y, d: h.d, conn: null, ...(h.slot ? { slot: h.slot } : {}) })), cuts: [], setback: { start: 0, end: 0 }, attachTo: q.attachTo ? idOf(q.attachTo) : null,
+        phase: st.phase || 1, ...(q.markAs ? { markAs: q.markAs } : {}), ...(R ? R.fields : {}),
       });
     }
-    for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: 'BOLT', phase: st.phase || 1 });
-    for (const w of g.welds) if (w.between.every((k) => byId.has(st.id + '.' + k))) welds.push({ stair: st.id, kind: 'fillet', size: w.size, between: w.between.map((k) => st.id + '.' + k), length: w.length, where: w.where, ...(w.whereKey ? { whereKey: w.whereKey } : {}), ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
+    if (g.gen?.feet?.length && st.on) {   // a railing by itself, on members of the model
+      const F = railFeet(g.gen.feet, st, drafts); if (F.lost) problems.push({ ref: st.id, text: t('stair.sc.prob.rail-foot-off', { n: F.lost }) });
+      for (const q of F.on) if (byId.has(q.on) && byId.has(st.id + '.' + q.key)) welds.push({ stair: st.id, kind: 'fillet', size: q.size, between: [q.on, st.id + '.' + q.key], length: q.length, where: t('stair.sc.weld.rail-post-to-steel'), allRound: true });
+    }
+    for (const b of g.gen?.bolts || []) bolts.push({ conn: null, stair: st.id, ...b, kind: b.kind || 'BOLT', phase: st.phase || 1 });
+    for (const w of g.welds) if (w.between.every((k) => byId.has(idOf(k)))) welds.push({ stair: st.id, kind: w.kind || 'fillet', size: w.size, between: w.between.map(idOf), length: w.length, where: w.where, ...(w.whereKey ? { whereKey: w.whereKey } : {}), ...(w.both ? { both: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
   if (state.plant && state.plant.length) {
@@ -480,6 +497,8 @@ export function build(state, opts = {}) {
   problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
+  let stairRooms = null;
+  if (rooms) { stairRooms = new Map(); for (const [st, G] of rooms) { const r = roomOf(st, G, { id: st.id, parts, levels: state.levels, profiles: state.profiles }); if (G.hard?.length) r.hard = G.hard; stairRooms.set(st.id, r); for (const p of r.problems) { const q = sayProblem(p); problems.push({ ref: st.id, text: t(q.text, q.fills), hard: false }); } } }
   const forms = formShop(state);
-  return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos, ...(hand ? { handWelds: hand.places } : {}), ...(forms ? { forms } : {}) };
+  return { parts, byId, bolts, welds, studs: st.studs, footings, problems, infos, ...(hand ? { handWelds: hand.places } : {}), ...(forms ? { forms } : {}), ...(stairRooms ? { stairRooms } : {}) };
 }

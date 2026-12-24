@@ -23,15 +23,32 @@
  */
 
 import { t } from './i18n.js';
+import { stretchWord } from './rail-form.js';
 import { whereAt } from './sheet-lang.js';
+import { clean2 } from './steelstair/stair-rec.js';
+import { clean3, build3 } from './steelstair/rail-own.js';   // a railing by itself (gen: 3)
+import { build2 } from './steelstair/stair-make.js';   // stairs with turns, landings and storeys (gen: 2)
+import { rodProfile } from './rod-section.js';
 import { clean as genClean, build as genBuild } from './steelstair/steelstair.js';   // 0.10 SU.1814c: the steel stair generator (lib/steelstair)
 
 export const STAIR_DEFAULTS = Object.freeze({ dir: 0, rise: 3000, going: 280, width: 1000, maxRiser: 178, stringer: 'C10x15.3', tread: { t: 6, nosing: 25 }, material: 'A36' });
 const R = Math.PI / 180;
 const num = (v, lo, hi) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
 
+/** What a stair with turns, landings and storeys, or stair-room.js, has to say, as a text and its fills. */
+export function sayProblem(p) {
+  const f = p.fills, key = 'stair.sc.prob.' + p.code + ('min' in f && f.max === null ? '.from' : f.min === null ? '.to' : '');   // a rule with one limit only
+  return { code: p.code, text: key, fills: { ...f, ...('at' in f && typeof f.at !== 'string' ? { where: f.at ? t('stair.sc.where', { n: f.at }) : '' } : 'at' in f ? { at: stretchWord(f.at) } : {}), ...('under' in f ? { under: ['stair', 'slab'].includes(f.under) ? t('stair.sc.under.' + f.under) : f.under } : {}) }, ...(p.hard ? { hard: true } : {}) };
+}
+
+/** What the engine calls a part or a weld, in the language in use: its English words are the key. */
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z]+/g, '-');
+const word = (kind, s) => { const k = `stair.sc.${kind}.${slug(s)}`, w = t(k); return w === k ? s : w; };
+
 export function cleanStair(s) {
   if (!s || typeof s !== 'object') return { ok: false, error: 'stair' };
+  if (s.gen === 2) return clean2(s);
+  if (s.gen === 3) return clean3(s);
   if (s.gen) { const g = genClean(s); return g ? { ok: true, stair: g } : { ok: false, error: 'stair' }; }   // a generator stair (gen: 1) is checked by the generator
   const d = STAIR_DEFAULTS;
   const out = {
@@ -49,10 +66,26 @@ export function cleanStair(s) {
   return { ok: true, stair: out };
 }
 
+/** The parts of the model as the joints of a stair ask for them: of a member's straight parts, the one nearest to a point. */
+export const steelOf = (parts) => (id, p) => {
+  let best = null, least = Infinity;
+  for (const q of parts || []) {
+    if (q.member !== id || !q.profile || !q.frame || q.curve || q.profile.kind === 'PL') continue; const f = q.frame, r = p.map((v, i) => v - f.o[i]), a = Math.max(0, Math.min(q.length, r[0] * f.x[0] + r[1] * f.x[1] + r[2] * f.x[2])), d = Math.hypot(...r.map((v, i) => v - f.x[i] * a));
+    if (d < least) { least = d; best = q; }
+  }
+  return best;
+};
+
 /**
+ * steel(member id, point) → the model's part a joint of a stair (gen: 2) goes to: steelOf(parts) below.
  * profileOf(name) → the stringer's profile (profiles.js getProfile, passed in so this module needs no catalog).
  */
-export function stairGeometry(s, profileOf) {
+export function stairGeometry(s, profileOf, steel = null) {
+  if (s.gen > 1) {
+    const g = (s.gen === 3 ? build3 : build2)(s, { profileOf: (n) => profileOf(n) || rodProfile(n), steel }), st = g.storeys[0] || {};
+    return { n: g.stats.risers, riser: st.riser || 0, treads: g.stats.treadCount, going: g.going || 0, run: g.stats.run, pitch: g.pitch || 0, blondel: 2 * (st.riser || 0) + (g.going || 0), parts: g.parts.map((p) => ({ ...p, role: word('role', p.role) })), welds: g.welds.map((w) => (w.where ? { ...w, where: word('weld', w.where) } : w)), gen: g,
+      problems: g.problems.map(sayProblem) };
+  }
   if (s.gen) {   // 0.10 SU.1814c: flights, landings, treads, rails and balusters from lib/steelstair; the same shape of answer
     const g = genBuild(s, { profileOf });
     return { n: g.n, riser: g.riser, treads: g.stats.treadCount, going: g.going, run: g.run, pitch: g.pitch, blondel: g.blondel, parts: g.parts, welds: g.welds, gen: g,

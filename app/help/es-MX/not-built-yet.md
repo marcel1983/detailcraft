@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 81f7691e
+from: 9217b046
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -29,7 +29,10 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 
 | Todavía no | En su lugar, hoy |
 |---|---|
-| Escalones en abanico y el descanso de una escalera de caracol unido al piso | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) agrega descansos, pasamanos con balaustres y peldaños de rejilla o de charola doblada |
+| Escalones en abanico y el descanso de una escalera de caracol unido al piso | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) agrega descansos, pasamanos con balaustres y peldaños de rejilla o de charola doblada, y escaleras en L y en U de varios niveles |
+| Barandales de barra plana o secciones abiertas, en escaleras de caracol, en una escalera con una sola zanca central, y tubos que terminen en los postes o rodeen los tensores de un descanso | [Barandales](topic:railings) de tubo en tramos rectos, descansos, bordes de losa y vigas; dibuje los demás como miembros |
+| En una escalera con giros, descansos y niveles: ángulos de conexión, asientos, placas embebidas en el concreto, zapatas bajo sus postes y la conexión de un descanso con el acero del edificio | Sus demás [conexiones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar; estas las coloca usted |
+| En la revisión de resistencia de una escalera: el concreto alrededor de las anclas, las charolas delgadas, el efecto de palanca y el bloque de cortante, el quiebre de una zanca de tubo, los productos comprados como rejilla y vidrio | La revisión dice «sin revisar» con el motivo y enumera las fuerzas para el ingeniero ([Revisar la resistencia de una escalera](topic:stair-strength)) |
 | Cortes en el extremo de las zancas contra los pisos en la escalera simple | Sus zancas se cortan a escuadra: córtelas en el software de su taller |
 
 ## Conexiones

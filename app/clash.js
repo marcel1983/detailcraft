@@ -40,6 +40,9 @@ import { rolledPoint, dirAt } from './curve.js';
 import { shellClash } from './shell-solid.js';   // a plate rolled, conical or twisted
 
 
+/** What a part belongs to. */
+const refOf = (p) => (p.member ? { kind: 'member', id: p.member } : p.stair ? { kind: 'stair', id: p.stair } : { kind: 'conn', id: p.conn });
+
 /** A solid to check: { ref, id, kind, phase, frame {o, x, u, v}, L, loops (section, centered), voff, cuts, box (obb) }. */
 export function solids(state, built, phases) {
   const keep = (ph) => !phases || phases.has(ph || 1);
@@ -53,12 +56,12 @@ export function solids(state, built, phases) {
       continue;
     }
     if (p.curve) {   // likewise: straight pieces that follow its line
-      for (const q of rolledClash(p)) out.push({ ref: { kind: 'member', id: p.member }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: null, member: p.member, stair: null, plant: null, ...q });
+      for (const q of rolledClash(p)) out.push({ ref: refOf(p), id: p.id, kind: 'steel', phase: p.phase || 1, conn: null, member: p.member, stair: p.stair || null, plant: null, ...q });
       continue;
     }
     if (p.outline) {   // FX.852: a shaped plate as a prism of its outline through its thickness: (u, v, x) → (x, u, v) stays right-handed
       const o = add(p.frame.o, mul(p.frame.v, p.voff - d / 2));
-      out.push({ ref: p.member ? { kind: 'member', id: p.member } : { kind: 'conn', id: p.conn }, id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: null, plant: p.plant || null,
+      out.push({ ref: refOf(p), id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: p.stair || null, plant: p.plant || null,
         frame: { o, x: p.frame.v, u: p.frame.x, v: p.frame.u }, L: d, loops: [p.outline.pts, ...(p.outline.inner || [])].map((l) => tessellate(l)), voff: 0, cuts: [], depth: w, lug: false,
         box: { c, ax: [p.frame.v, p.frame.x, p.frame.u], h: [d / 2, p.length / 2, w / 2] } });
       continue;

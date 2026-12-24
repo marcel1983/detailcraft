@@ -30,7 +30,10 @@ DetailCraft is an early build. This page lists what it does not do yet, so you c
 
 | Not yet | Instead, today |
 |---|---|
-| Winders, and landings of a spiral stair joined to the floor | Straight flights ([Stairs](topic:stairs)) and spiral stairs ([from a form](topic:forms)). The [steel stair generator](topic:steel-stair) adds landings, handrails with balusters, and grating or folded-pan treads |
+| Winders, and landings of a spiral stair joined to the floor | Straight flights ([Stairs](topic:stairs)) and spiral stairs ([from a form](topic:forms)). The [steel stair generator](topic:steel-stair) adds landings, handrails with balusters, and grating or folded-pan treads, and L and U stairs of several storeys |
+| Railings of flat bar or open sections, on spiral stairs, on a stair with a single middle stringer, and rails that end on the posts or go round the hangers of a landing | [Railings](topic:railings) of pipe and tube on straight flights, landings, slab edges and beams; draw the others as members |
+| On a stair with turns, landings and storeys: clip angles, seats, plates cast in the concrete, footings under its posts, and the joint of a landing with the building’s steel | Its other [joints](topic:steel-stair) are made with starting sizes for your engineer to confirm; place these yourself |
+| In the strength check of a stair: the concrete round anchors, thin pans, prying and block shear, the bend of a tube stringer, bought products such as grating and glass | The check says "not checked" with the reason and lists the forces for the engineer ([Check the strength of a stair](topic:stair-strength)) |
 | Stringer end cuts against the floors on the plain stair | Its stringers are cut square: cut them in your shop software |
 
 ## Connections
