@@ -5,6 +5,8 @@
  * runs it in Node. Rules in Problems, building on the spacing and edge warnings DetailCraft's connections already give (EN 1993-1-8 Table 3.3).
  *
  *   constructability(state, built, opts) → [problem]
+ *   constructSteps(state, built, opts)       the same as a generator that stops after each joint, for who has other things to do in between (late-checks.js): its
+ *                                            return value is the list; what it has worked out before it is left stays in opts.cache
  *
  * Five rules:
  *   cons.access   a bolt or nut a wrench cannot reach: the socket's cylinder, outward for the socket's length from the head's bearing face or the nut's outer
@@ -28,6 +30,7 @@
  *                 own flange or another part, the weld there is blocked. Typical numbers, not a standard's: ask the fabricator for the process and nozzle.
  */
 import { solidsHeld, seesOf, depthIn, solidIndex } from './clash.js';
+import { Prints, rodMeets, boxOfRod } from './cons-print.js';
 import { mainOf, endAt, kindHas } from './conn-kinds.js';
 import { hardware } from './bolt-size.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
@@ -70,32 +73,30 @@ function inBox(S, p, m = 2) {   // the same sums as dot(sub(p, c), axis), withou
 
 const REF = (b) => (b.conn ? { kind: 'conn', id: b.conn } : b.loose ? { kind: 'bolt', id: b.loose } : b.stair ? { kind: 'stair', id: b.stair } : null);
 
-export function constructability(state, built, optsIn = {}) {
+export function constructability(state, built, opts = {}) {
+  const run = constructSteps(state, built, opts);
+  for (;;) { const r = run.next(); if (r.done) return r.value; }
+}
+
+const STRETCH = 400, KEPT = 20000;   // answers kept that the last run did not ask for (an undo asks for them again)
+export function* constructSteps(state, built, optsIn = {}) {
   const o = { ...CONS_DEFAULTS, ...optsIn };
   const on = new Set(o.rules);
   const out = [], source = { kind: 'engine', name: 'detailcraft.constructability' };
-  const S = solidsHeld(state, built, null).filter((s) => s.kind === 'steel');
-  const index = solidIndex(S), near = index.near;   // 0.10 FX.144: a sample point meets only the few solids whose box holds it, in the list's order
+  // the steel, a stretch of parts at a time, and a grid of boxes for each stretch: the list is solidsHeld()'s, and `within` gives its order
+  const S = [], held = [], grids = [], bare = { ...state, footings: [] };
+  for (let i = 0; i < built.parts.length; i += STRETCH) { for (const q of solidsHeld(bare, { parts: built.parts.slice(i, i + STRETCH) }, null)) (q.only ? held : S).push(q); yield; }
+  for (const q of held) S.push(q);
+  for (let i = 0; i < S.length; i += STRETCH) { grids.push(solidIndex(S.slice(i, i + STRETCH))); yield; }
+  const index = { within: (lo, hi, reach) => (grids.length === 1 ? grids[0].within(lo, hi, reach) : grids.flatMap((g) => g.within(lo, hi, reach))) };   // 0.10 FX.144: a sample point meets only the few solids whose box holds it
   const byPartId = new Map();   // the first solid of an id, as S.find gave it
   for (const q of S) if (!byPartId.has(q.id)) byPartId.set(q.id, q);
-  // 0.10 PERF.36: `optsIn.cache` (a Map the caller keeps) holds each connection's access and bolt-spacing problems with a fingerprint of its bolts and of the steel
-  // within reach of them; an edit re-checks only the connections whose fingerprint moved. Other options change the answer, so they clear it.
-  const cache = optsIn.cache instanceof Map ? optsIn.cache : null;
-  const optKey = cache ? JSON.stringify({ ...o, cache: undefined }) : '';
-  if (cache && cache.get('\0opts') !== optKey) { cache.clear(); cache.set('\0opts', optKey); }
-  const solidSig = new Map();
-  const rounded = (k, v) => (typeof v === 'number' ? Math.round(v * 100) : v);   // 0.01 mm: below what a drawing shows
-  const sigOf = (q) => { let g = solidSig.get(q); if (g === undefined) { g = JSON.stringify([q.id, q.kind, q.box, q.frame, q.L, q.voff, q.loops, q.cuts, q.depth, ...(q.slot ? [q.slot.cuts] : []), ...(q.open ? [q.ends] : [])], rounded); solidSig.set(q, g); } return g; };
-  const connPrint = (list) => {
-    const near2 = new Set();
-    let sig = '';
-    for (const b of list) {
-      const ax = unit(b.axis), tip = add(b.head, mul(ax, b.grip)), reach = o.socketLength + (o.cornersRatio / 2 + o.nutRatio) * b.d + o.socketWall + 4 + Math.max(b.pack?.head || 0, b.pack?.nut || 0);
-      for (const q of index.within([Math.min(b.head[0], tip[0]), Math.min(b.head[1], tip[1]), Math.min(b.head[2], tip[2])], [Math.max(b.head[0], tip[0]), Math.max(b.head[1], tip[1]), Math.max(b.head[2], tip[2])], reach)) near2.add(q);
-      sig += [...b.head, ...b.axis, b.d, b.grip, ...(b.pack ? [b.pack.head, b.pack.nut] : []), ...(hardware(b) ? [hardware(b).across] : [])].map((v) => Math.round(v * 100)).join(',') + ';';
-    }
-    return sig + '|' + [...near2].map(sigOf).join(';');
-  };
+  // The answers of joints and welds, by what each hangs on (cons-print.js): equal joints are worked out once, and with `optsIn.cache` (a Map the caller keeps) an edit
+  // works out only what it touched. Other options change the answer, so they clear it.
+  const cache = optsIn.cache instanceof Map ? optsIn.cache : new Map();
+  const optKey = JSON.stringify({ ...o, cache: undefined });
+  if (cache.get('opts') !== optKey) { cache.clear(); cache.set('opts', optKey); cache.set('prints', new Prints()); cache.set('joints', new Map()); cache.set('welds', new Map()); }
+  const prints = cache.get('prints'), joints = cache.get('joints'), weldsKept = cache.get('welds'), asked = new Set();
   const partLabel = (id) => id;
   const discs = new Map();
   const push = (code, severity, vars, about, key) => out.push({ id: 'cons:' + code + ':' + key, code: 'cons.' + code, severity, msg: { key: 'cons.prob.' + code, vars }, about, source });
@@ -108,75 +109,17 @@ export function constructability(state, built, optsIn = {}) {
       byConn.get(b.conn).push(b);
     }
     for (const [conn, list] of byConn) {
-      const first0 = out.length;
-      let print = null;
-      if (cache) {
-        print = connPrint(list);
-        const hit = cache.get(conn);
-        if (hit && hit.print === print) { out.push(...hit.items); continue; }
-      }
-      const hits = new Map();   // side|part → { n, free }
-      for (const b of list) {
-        const ax = unit(b.axis), d = b.d;
-        const H = hardware(b), corners = H ? H.corners : o.cornersRatio * d, Rs = corners / 2 + o.socketWall;
-        const nutT = H ? H.nut + H.washer : o.nutRatio * d;
-        const sides = [
-          { side: 'head', from: add(b.head, mul(ax, -2 - (b.pack?.head || 0))), dir: mul(ax, -1) },
-          { side: 'nut', from: add(b.head, mul(ax, b.grip + (b.pack?.nut || 0) + nutT + 2)), dir: ax },
-        ];
-        if (on.has('access')) for (const sd of sides) {
-          const [u, v] = perp(sd.dir);
-          let first = null;
-          let pts = discs.get(Rs);   // a grid over the socket's disc, an eighth of its radius apart: fine enough to meet a 6 mm web for bolts up to 36 mm; one per radius
-          if (!pts) {
-            const step = Math.max(2.5, Rs / 8); pts = [[0, 0]];
-            for (let gx = -Rs; gx <= Rs; gx += step) for (let gy = -Rs; gy <= Rs; gy += step) if ((gx || gy) && gx * gx + gy * gy <= Rs * Rs) pts.push([gx, gy]);
-            discs.set(Rs, pts);
-          }
-          for (let k = 0; k <= 4 && !first; k++) {
-            const s = k === 0 ? 0 : (o.socketLength * k) / 4;
-            for (const [gx, gy] of (k === 0 ? [[0, 0]] : pts)) {
-              const p = add(add(sd.from, mul(sd.dir, s)), add(mul(u, gx), mul(v, gy)));
-              for (const q of near(p)) {
-                if (((q.only || q.but) && !seesOf(q, conn)) || !inBox(q, p)) continue;   // a joint of a member rolled to one arc: with the bar it is made to
-                if (depthIn(q, p) > 0.5) { first = { q, s, r: Math.hypot(gx, gy) }; break; }
-              }
-              if (first) break;
-            }
-          }
-          if (first) {
-            const key = sd.side + '|' + first.q.id;
-            const h = hits.get(key) || { n: 0, free: Infinity, side: sd.side, part: first.q };
-            h.n++; h.free = Math.min(h.free, first.s);
-            hits.set(key, h);
-          }
-        }
-      }
-      if (on.has('access')) for (const h of hits.values()) {
-        const owner = h.part.member || h.part.conn || h.part.id;
-        push('access', 'warning', { conn, n: h.n, side: h.side, part: partLabel(h.part.id), free: r1(h.free), need: o.socketLength }, [{ kind: 'conn', id: conn }], conn + ':' + h.side + ':' + h.part.id);
-      }
-      if (on.has('bolts')) {
-        let worst = null;
-        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
-          const a = list[i], c = list[j], A = unit(a.axis), C = unit(c.axis);
-          if (Math.abs(dot(A, C)) < 0.999) continue;
-          const sameSide = dot(A, C) > 0;
-          const dv = sub(c.head, a.head), along = dot(dv, A), lat = Math.hypot(...sub(dv, mul(A, along)));
-          const wide = (q) => hardware(q)?.corners || q.d * o.cornersRatio, need = wide(a) / 2 + o.socketWall + wide(c) / 2;
-          const headH = o.headRatio * Math.max(a.d, c.d);
-          if (sameSide && Math.abs(along) <= headH + 1 && lat < need - 1e-6 && (!worst || lat < worst.lat)) worst = { lat, need, d: Math.max(a.d, c.d) };
-          if (!sameSide && Math.abs(along - b2grip(a)) <= headH + 1 && lat < need - 1e-6 && (!worst || lat < worst.lat)) worst = { lat, need, d: Math.max(a.d, c.d) };
-        }
-        if (worst) push('bolts', 'warning', { conn, spacing: r1(worst.lat), need: r1(worst.need), d: worst.d }, [{ kind: 'conn', id: conn }], conn);
-      }
-      if (cache) cache.set(conn, { print, items: out.slice(first0) });
+      const { hits, worst } = jointAnswer(conn, list);
+      if (on.has('access')) for (const h of hits) push('access', 'warning', { conn, n: h.n, side: h.side, part: partLabel(h.part), free: r1(h.free), need: o.socketLength }, [{ kind: 'conn', id: conn }], conn + ':' + h.side + ':' + h.part);
+      if (on.has('bolts') && worst) push('bolts', 'warning', { conn, spacing: r1(worst.lat), need: r1(worst.need), d: worst.d }, [{ kind: 'conn', id: conn }], conn);
+      yield;
     }
-    if (cache) for (const k of [...cache.keys()]) if (k[0] !== '\0' && !byConn.has(k)) cache.delete(k);
   }
   if (on.has('weld')) {
     const groups = new Map();   // the same size on the same thickness is one problem naming every connection that has it
+    let k = 0;
     for (const w of built.welds || []) {
+      if (++k % 200 === 0) yield;
       if (w.kind !== 'fillet' || !w.size) continue;
       const th = (id) => { const p = built.byId.get(id); const pr = p?.profile; if (!pr) return null; const t = pr.t ?? Math.min(pr.tf ?? Infinity, pr.tw ?? Infinity); return Number.isFinite(t) ? t : null; };
       const ts = (w.between || []).map(th).filter((t) => t != null);
@@ -193,7 +136,7 @@ export function constructability(state, built, optsIn = {}) {
     for (const [key, g] of groups) push('weld', 'warning', { n: g.conns.size, conns: [...g.conns].slice(0, 6).join(', '), size: g.size, limit: g.limit, t: g.t, which: g.which }, [...g.conns].filter((id) => !/^w\d/.test(id)).map((id) => ({ kind: /^m\d/.test(id) ? 'member' : /^s\d/.test(id) ? 'stair' : /^y\d/.test(id) ? 'weld' : 'conn', id })), key);
   }
   if (on.has('weldaccess')) {
-    const groups = new Map(), weldKeys = new Set();
+    const groups = new Map();
     // of a rolled member the piece the other part is at, or, for a joint of one rolled to one arc, the bar it is made to
     const off = (q, c) => { const d = sub(c, q.box.c); return Math.hypot(...q.box.ax.map((a, i) => Math.max(0, Math.abs(dot(d, a)) - q.box.h[i]))); };
     const partOf = (id, conn, other) => { const q = byPartId.get(id); if (!q?.open) return q; const L = S.filter((s) => s.id === id && seesOf(s, conn)), c = byPartId.get(other)?.box.c; return c ? L.reduce((m, s) => (!m || off(s, c) < off(m, c) ? s : m), null) : L[0]; };
@@ -201,58 +144,9 @@ export function constructability(state, built, optsIn = {}) {
       if (w.kind !== 'fillet' || !w.allRound || !w.between || w.between.length < 2 || !w.conn) continue;
       const [A, B] = [[0, 1], [1, 0]].map(([i, j]) => partOf(w.between[i], w.conn, w.between[j]));
       if (!A || !B || !A.loops?.[0]) continue;
-      // PERF.36: the trial of one weld depends on the weld, its two parts and the steel within the torch's reach of the member; same print = same answer
-      let wkey = null, trial = null;
-      if (cache) {
-        const bx = A.box, e = [0, 1, 2].map((k) => Math.abs(bx.ax[0][k]) * bx.h[0] + Math.abs(bx.ax[1][k]) * bx.h[1] + Math.abs(bx.ax[2][k]) * bx.h[2]);
-        const reachW = o.torchRadius * Math.SQRT2 + 1 + o.torchReach + 1.5 * o.torchRadius + 5;
-        wkey = JSON.stringify(w, rounded) + '|' + sigOf(A) + '|' + sigOf(B) + '|' + index.within([0, 1, 2].map((k) => bx.c[k] - e[k]), [0, 1, 2].map((k) => bx.c[k] + e[k]), reachW).map(sigOf).join(';');
-        let wm = cache.get('\0welds'); if (!wm) cache.set('\0welds', wm = new Map());
-        trial = wm.get(wkey); weldKeys.add(wkey);
-      }
-      if (!trial) trial = (() => {
-      // the end of the member nearest the plate; the direction away from the plate along the member
-      const atStart = Math.hypot(...sub(A.frame.o, B.box.c)) <= Math.hypot(...sub(add(A.frame.o, mul(A.frame.x, A.L)), B.box.c));
-      const lx = atStart ? 0 : A.L, away = atStart ? A.frame.x : mul(A.frame.x, -1);
-      const world = (u, v) => add(add(A.frame.o, mul(A.frame.x, lx)), add(mul(A.frame.u, u), mul(A.frame.v, v + A.voff)));
-      const s0 = o.torchRadius * Math.SQRT2 + 1;   // where the nozzle's side first clears both faces of the fillet
-      let blocked = 0, total = 0, free = Infinity, by = null;
-      for (const loop of A.loops) {
-        for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
-          const a = loop[j], b = loop[i], e = [b[0] - a[0], b[1] - a[1]], len = Math.hypot(e[0], e[1]);
-          if (len < 1e-6) continue;
-          const steps = Math.max(1, Math.min(40, Math.round(len / 20)));
-          let nrm = [e[1] / len, -e[0] / len];
-          // the outward side is the one that leaves the member's section
-          const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], probe = world(mid[0] + nrm[0] * 0.8, mid[1] + nrm[1] * 0.8);
-          const inside = (pt) => depthIn(A, add(pt, mul(away, 0.01))) > 0 || depthIn(A, pt) > 0;
-          if (inside(probe)) nrm = [-nrm[0], -nrm[1]];
-          const outW = add(mul(A.frame.u, nrm[0]), mul(A.frame.v, nrm[1]));
-          const dir = unit(add(outW, away));   // 45° between the member's face and the plate's face
-          const [pu, pv] = perp(dir);
-          for (let k = 0; k < steps; k++) {
-            const f = (k + 0.5) / steps, p0 = world(a[0] + e[0] * f, a[1] + e[1] * f);
-            total++;
-            let hit = null;
-            const rings = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
-            for (let s = s0; s <= s0 + o.torchReach && !hit; s += 5) {
-              for (const [gx, gy] of rings) {
-                const pt = add(add(p0, mul(dir, s)), add(mul(pu, gx * o.torchRadius), mul(pv, gy * o.torchRadius)));
-                for (const q of near(pt)) {
-                  if (q.id === B.id || ((q.only || q.but) && !seesOf(q, w.conn)) || !inBox(q, pt)) continue;
-                  if (depthIn(q, pt) > 0.5) { hit = { q, s }; break; }
-                }
-                if (hit) break;
-              }
-            }
-            if (hit) { blocked++; if (hit.s < free) { free = hit.s; by = hit.q; } }
-          }
-        }
-      }
-      return { blocked, total, free, byId: by ? by.id : null };
-      })();
-      if (cache && !cache.get('\0welds').has(wkey)) cache.get('\0welds').set(wkey, trial);
-      const { blocked, total, free } = trial, by = trial.byId == null ? null : byPartId.get(trial.byId);
+      const trial = weldAnswer(w, A, B);
+      yield;
+      const { blocked, total, free } = trial, by = trial.byId === null ? null : byPartId.get(trial.byId);
       if (!blocked || !by) continue;
       const key = w.conn + ':' + by.id;
       const g = groups.get(key) || { conn: w.conn, part: by.id, blocked: 0, total: 0, free: Infinity, size: w.size, where: w.where };
@@ -260,11 +154,11 @@ export function constructability(state, built, optsIn = {}) {
       groups.set(key, g);
     }
     for (const g of groups.values()) push('weldaccess', 'warning', { conn: g.conn, part: partLabel(g.part), pct: Math.round(100 * g.blocked / g.total), free: r1(g.free), need: o.torchReach, size: g.size, where: g.where || '' }, [{ kind: 'conn', id: g.conn }], g.conn + ':' + g.part);
-    if (cache?.has('\0welds')) for (const k of [...cache.get('\0welds').keys()]) if (!weldKeys.has(k)) cache.get('\0welds').delete(k);   // keep only this run's welds
   }
   if (on.has('water')) {
-    const closed = new Set();
+    const closed = new Set(); let k = 0;
     for (const c of state.connections) {
+      if (++k % 50 === 0) yield;
       if (kindHas(c, 'closes') && !c.extra?.adds) closed.add(mainOf(c) + ':' + endAt(state, c, mainOf(c)));
     }
     for (const w of built.welds) {   // an end welded all round by hand to another piece is shut by it (a truss's web on its chord)
@@ -276,6 +170,7 @@ export function constructability(state, built, optsIn = {}) {
       }
     }
     for (const m of state.members) {
+      if (++k % 200 === 0) yield;
       const p = built.byId.get(m.id)?.profile;
       if (!p || (p.kind !== 'RHS' && p.kind !== 'CHS')) continue;
       const dz = m.end[2] - m.start[2], len = Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], dz);
@@ -287,6 +182,127 @@ export function constructability(state, built, optsIn = {}) {
       else if (!upClosed && slope > 10) push('water', 'note', { member: m.id, kind: 'open' }, [{ kind: 'member', id: m.id }], m.id + ':open');
     }
   }
+  for (const kept of [joints, weldsKept]) if (kept.size > asked.size + KEPT) for (const k of kept.keys()) if (!asked.has(k)) kept.delete(k);
   return out;
+
+  /** The bolts of one joint: the parts a socket meets on each side, and the two bolts that are too close. */
+  function jointAnswer(conn, list) {
+    const org = list[0].head, rods = [];
+    let reach = 0, sig = 'j';
+    for (const b of list) {
+      const ax = unit(b.axis), H = hardware(b), corners = H ? H.corners : o.cornersRatio * b.d, Rs = corners / 2 + o.socketWall, nutT = H ? H.nut + H.washer : o.nutRatio * b.d;
+      const sides = on.has('access') ? [
+        { side: 'head', from: add(b.head, mul(ax, -2 - (b.pack?.head || 0))), dir: mul(ax, -1) },
+        { side: 'nut', from: add(b.head, mul(ax, b.grip + (b.pack?.nut || 0) + nutT + 2)), dir: ax },
+      ] : [];
+      for (const sd of sides) {
+        // only the steel the socket's cylinder can be in, in the list's order
+        const here = index.within(...boxOfRod(sd.from, sd.dir, o.socketLength), Rs + 3).filter((q) => !((q.only || q.but) && !seesOf(q, conn)) && rodMeets(q, sd.from, sd.dir, o.socketLength, Rs));   // a joint of a member rolled to one arc: with the bar it is made to
+        rods.push({ ...sd, Rs, here });
+        reach = Math.max(reach, Math.hypot(...sub(sd.from, org)) + o.socketLength + Rs + 5);
+      }
+      sig += '|' + [...b.head.map((v, i) => Math.round((v - org[i]) * 100)), ...ax.map((v) => Math.round(v * 1e6)), ...[b.d, b.grip, b.pack?.head || 0, b.pack?.nut || 0, H ? H.corners : 0, nutT].map((v) => Math.round(v * 100))].join();
+    }
+    const near = [...new Set(rods.flatMap((q) => q.here))], no = new Map(near.map((q, i) => [q, i]));
+    const key = sig + near.map((q, i) => '|' + prints.solid(q, org, org, reach) + same(near, i)).join('') + rods.map((q) => '|' + q.here.map((s) => no.get(s))).join('');
+    let a = joints.get(key);
+    asked.add(key);
+    if (!a) {
+      const hits = new Map();   // side|part → { n, free }
+      for (const { side, from, dir, Rs, here } of rods) {
+        if (!here.length) continue;
+        const f = firstMet(here, from, dir, Rs);
+        if (!f) continue;
+        const k = side + '|' + f.q.id, h = hits.get(k) || { n: 0, free: Infinity, side, at: no.get(f.q) };
+        h.n++; h.free = Math.min(h.free, f.s);
+        hits.set(k, h);
+      }
+      joints.set(key, a = { hits: [...hits.values()], worst: on.has('bolts') ? tooClose(list) : null });
+    }
+    return { worst: a.worst, hits: a.hits.map((h) => ({ ...h, part: near[h.at].id })) };
+  }
+  /** The first solid a socket of radius Rs meets, going out from the bolt. */
+  function firstMet(here, from, dir, Rs) {
+    const [u, v] = perp(dir), p = [0, 0, 0];
+    let pts = discs.get(Rs);   // a grid over the socket's disc, an eighth of its radius apart: fine enough to meet a 6 mm web for bolts up to 36 mm; one per radius
+    if (!pts) {
+      const step = Math.max(2.5, Rs / 8); pts = [[0, 0]];
+      for (let gx = -Rs; gx <= Rs; gx += step) for (let gy = -Rs; gy <= Rs; gy += step) if ((gx || gy) && gx * gx + gy * gy <= Rs * Rs) pts.push([gx, gy]);
+      discs.set(Rs, pts);
+    }
+    for (let k = 0; k <= 4; k++) {
+      const s = k === 0 ? 0 : (o.socketLength * k) / 4, x = from[0] + dir[0] * s, y = from[1] + dir[1] * s, z = from[2] + dir[2] * s;
+      for (const [gx, gy] of (k === 0 ? [[0, 0]] : pts)) {
+        p[0] = x + (u[0] * gx + v[0] * gy); p[1] = y + (u[1] * gx + v[1] * gy); p[2] = z + (u[2] * gx + v[2] * gy);
+        for (const q of here) if (inBox(q, p) && depthIn(q, p) > 0.5) return { q, s };
+      }
+    }
+    return null;
+  }
+  function tooClose(list) {
+    let worst = null;
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], c = list[j], A = unit(a.axis), C = unit(c.axis);
+      if (Math.abs(dot(A, C)) < 0.999) continue;
+      const sameSide = dot(A, C) > 0;
+      const dv = sub(c.head, a.head), along = dot(dv, A), lat = Math.hypot(...sub(dv, mul(A, along)));
+      const wide = (q) => hardware(q)?.corners || q.d * o.cornersRatio, need = wide(a) / 2 + o.socketWall + wide(c) / 2;
+      const headH = o.headRatio * Math.max(a.d, c.d);
+      if (sameSide && Math.abs(along) <= headH + 1 && lat < need - 1e-6 && (!worst || lat < worst.lat)) worst = { lat, need, d: Math.max(a.d, c.d) };
+      if (!sameSide && Math.abs(along - b2grip(a)) <= headH + 1 && lat < need - 1e-6 && (!worst || lat < worst.lat)) worst = { lat, need, d: Math.max(a.d, c.d) };
+    }
+    return worst;
+  }
+  /** The all-round fillet of A on B: how many of its places the torch cannot come to, and what stands nearest in its way. */
+  function weldAnswer(w, A, B) {
+    // the end of the member nearest the plate; the direction away from the plate along the member
+    const atStart = Math.hypot(...sub(A.frame.o, B.box.c)) <= Math.hypot(...sub(add(A.frame.o, mul(A.frame.x, A.L)), B.box.c));
+    const lx = atStart ? 0 : A.L, away = atStart ? A.frame.x : mul(A.frame.x, -1);
+    const world = (u, v) => add(add(A.frame.o, mul(A.frame.x, lx)), add(mul(A.frame.u, u), mul(A.frame.v, v + A.voff)));
+    const s0 = o.torchRadius * Math.SQRT2 + 1;   // where the nozzle's side first clears both faces of the fillet
+    const org = add(A.frame.o, mul(A.frame.x, lx)), R = Math.max(...A.loops.flat().map(([u, v]) => Math.hypot(u, v + A.voff))) + s0 + o.torchReach + 2 * o.torchRadius + 5;
+    const near = index.within(org, org, R).filter((q) => q.id !== B.id && !((q.only || q.but) && !seesOf(q, w.conn)) && rodMeets(q, org, away, 0, R));   // the steel within the torch's reach of the weld
+    const key = 'w' + atStart + '|' + prints.solid(A, org, org, R) + near.map((q, i) => '|' + prints.solid(q, org, org, R) + same(near, i) + (q === A)).join('');
+    let a = weldsKept.get(key);
+    asked.add(key);
+    if (!a) weldsKept.set(key, a = torchTrial(A, away, world, s0, near));
+    return { blocked: a.blocked, total: a.total, free: a.free, byId: a.at < 0 ? null : near[a.at].id };
+  }
+  function torchTrial(A, away, world, s0, near) {
+    let blocked = 0, total = 0, free = Infinity, at = -1;
+    const rings = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
+    for (const loop of A.loops) {
+      for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) {
+        const a = loop[j], b = loop[i], e = [b[0] - a[0], b[1] - a[1]], len = Math.hypot(e[0], e[1]);
+        if (len < 1e-6) continue;
+        const steps = Math.max(1, Math.min(40, Math.round(len / 20)));
+        let nrm = [e[1] / len, -e[0] / len];
+        // the outward side is the one that leaves the member's section
+        const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], probe = world(mid[0] + nrm[0] * 0.8, mid[1] + nrm[1] * 0.8);
+        const inside = (pt) => depthIn(A, add(pt, mul(away, 0.01))) > 0 || depthIn(A, pt) > 0;
+        if (inside(probe)) nrm = [-nrm[0], -nrm[1]];
+        const outW = add(mul(A.frame.u, nrm[0]), mul(A.frame.v, nrm[1]));
+        const dir = unit(add(outW, away));   // 45° between the member's face and the plate's face
+        const [pu, pv] = perp(dir);
+        for (let k = 0; k < steps; k++) {
+          const f = (k + 0.5) / steps, p0 = world(a[0] + e[0] * f, a[1] + e[1] * f);
+          total++;
+          let hit = null;
+          const from = add(p0, mul(dir, s0)), here = near.filter((q) => rodMeets(q, from, dir, o.torchReach, o.torchRadius));
+          if (here.length) for (let s = s0; s <= s0 + o.torchReach && !hit; s += 5) {
+            for (const [gx, gy] of rings) {
+              const pt = add(add(p0, mul(dir, s)), add(mul(pu, gx * o.torchRadius), mul(pv, gy * o.torchRadius)));
+              for (const q of here) if (inBox(q, pt) && depthIn(q, pt) > 0.5) { hit = { q, s }; break; }
+              if (hit) break;
+            }
+          }
+          if (hit) { blocked++; if (hit.s < free) { free = hit.s; at = near.indexOf(hit.q); } }
+        }
+      }
+    }
+    return { blocked, total, free, at };
+  }
 }
+/** Which of the list before it has its id: the pieces of one rolled member count as one. */
+const same = (list, i) => { const k = list.findIndex((q) => q.id === list[i].id); return k < i ? '=' + k : ''; };
 const b2grip = (b) => b.grip + 0;
