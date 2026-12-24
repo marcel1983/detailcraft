@@ -24,6 +24,8 @@ export function fillLines(text, values) {
 export function pageSize(fmt, paper = '') { const [a, b] = SIZES[fmt.page?.size] || (/^(ANSI|ARCH)/i.test(paper) ? SIZES.letter : SIZES.A4); return fmt.page?.up ? [a, b] : [b, a]; }
 
 const M = 12, GAP = 2.4, STOP = Symbol('stop');
+/** A few columns by their headings, short. */
+const some = (l) => l.slice(0, 5).map((c) => (c.head.length > 30 ? c.head.slice(0, 29) + '…' : c.head)).join(', ') + (l.length > 5 ? ' …' : '');
 export const MOST = 1000, MOST_TEXTS = 600000;
 export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
   const [W, H] = pageSize(fmt, paper), h = fmt.page?.h || TEXT, line = h * 1.45, box = !!fmt.page?.box, room = W - 2 * M, warns = [], pages = [], head = headOf(fmt), foot = footOf(fmt), write = T.cols.some((c) => c.f === 'tick' || c.f === 'blank'), least = write ? Math.max(6.5, line + 2) : line + 1;
@@ -41,14 +43,14 @@ export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
     else { warns.push(t('orep.warn.wide', { need: Math.ceil(sum(min)), room: Math.floor(room) })); const k = room / sum(min); ws = min.map((w) => w * k); }
   } else { const spare = room - sum(ws), own = sum(ws.filter((_, i) => auto[i])); if (own > 0) { const k = 1 + Math.min(0.5, spare / own); ws = ws.map((w, i) => (auto[i] ? w * k : w)); }
     const free = T.cols.map((c, i) => i).filter((i) => auto[i] && T.cols[i].f === 'blank'), rest = room - sum(ws); if (free.length && rest > 0) for (const i of free) ws[i] += Math.min(110, rest / free.length); }   // room to write in
-  if (T.cols.some((c, i) => c.w && c.w < floor[i])) warns.push(t('orep.warn.narrow', { names: T.cols.filter((c, i) => c.w && c.w < floor[i]).map((c) => c.head).join(', ') }));
+  if (T.cols.some((c, i) => c.w && c.w < floor[i])) warns.push(t('orep.warn.narrow', { names: some(T.cols.filter((c, i) => c.w && c.w < floor[i])) }));
   const xs = []; let right = M; for (const w of ws) { xs.push(right); right += w; }
   // ---- a page
   let pg, y; const mark = logo && head.logo && logo.w > 0 && logo.h > 0 ? (() => { const k = Math.min(45 / logo.w, 15 / logo.h); return { w: logo.w * k, h: logo.h * k }; })() : null;
   const text = (s, x, yy, o = {}) => pg.items.push({ k: 'text', x, y: yy, s: String(s), h, align: 'left', rot: 0, bold: false, ...o }), rule = (a, b, w) => pg.items.push({ k: 'path', pts: [a, b], closed: false, w, dash: null, fill: false }), flat = (yy, w, x1 = right) => rule([M, yy], [x1, yy], w);
   const L = fillLines(head.left, V).flatMap((s, i) => wrap(s, room / 2 - (mark ? mark.w + 4 : 0), i ? 2.6 : 3.2).map((q) => [q, i ? 2.6 : 3.2, !i])), R = fillLines(head.right, V).flatMap((s) => wrap(s, room / 2 - 4, 2.6)), title = wrap(T.title, room, 4.2), top = Math.max(mark ? mark.h : 0, L.reduce((a, [, z]) => a + z * 1.45, 0), R.length * 3.8);
   const headLines = T.cols.map((c, i) => wrap(c.head, ws[i] - GAP + 0.01, h)), tallest = Math.max(2, Math.floor((H - 2 * M - 14 - top - title.length * 5) * 0.4 / line));
-  if (headLines.some((l) => l.length > tallest)) { warns.push(t('orep.warn.heads', { names: T.cols.filter((c, i) => headLines[i].length > tallest).map((c) => (c.head.length > 30 ? c.head.slice(0, 29) + '…' : c.head)).slice(0, 4).join(', ') })); headLines.forEach((l, i) => { if (l.length > tallest) headLines[i] = [...l.slice(0, tallest - 1), '…']; }); }   // a heading that leaves no room for the list
+  if (headLines.some((l) => l.length > tallest)) { warns.push(t('orep.warn.heads', { names: some(T.cols.filter((c, i) => headLines[i].length > tallest)) })); headLines.forEach((l, i) => { if (l.length > tallest) headLines[i] = [...l.slice(0, tallest - 1), '…']; }); }   // a heading that leaves no room for the list
   const headH = Math.max(...headLines.map((l) => l.length)) * line + 1.6, bottom = M + 6;
   const put = (s, i, yy, bold) => { const c = T.cols[i]; text(s, c.al === 'r' ? xs[i] + ws[i] - GAP / 2 : c.al === 'c' ? xs[i] + ws[i] / 2 : xs[i] + GAP / 2, yy, { bold, align: { r: 'right', c: 'center' }[c.al] || 'left' }); };
   const walls = (a, b, all = true) => { if (!box) return; for (const x of all ? [...xs, right] : [M, right]) rule([x, a], [x, b], 0.13); };
