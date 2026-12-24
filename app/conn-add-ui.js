@@ -20,10 +20,10 @@ export function mountConnAdd(ctx) {
   const onWideFlange = (j) => getProfile(ST.model.member(j.column)?.profile, ST.model.state.profiles)?.kind === 'I';
   function addEndPlates() {
     if (ST.sel?.kind !== 'member') return;
-    const id = ST.sel.id, m = ST.model.member(id), level = Math.abs(m.start[2] - m.end[2]) < 1;
-    const joints = [...findJoints(ST.model.state).filter((j) => j.beam === id), ...findBeamEnds(ST.model.state, [id]).filter((j) => j.girder && level && j.face !== 'skew')];   // at another beam's web: square and level
+    const id = ST.sel.id;
+    const joints = [...findJoints(ST.model.state).filter((j) => j.beam === id), ...findBeamEnds(ST.model.state, [id]).filter((j) => j.girder)];   // at another beam's web
     const taken = takenBeamEnds(ST.model.state.connections);
-    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end) && onWideFlange(j));
+    const free = joints.filter((j) => !taken.has(j.beam + ':' + j.end) && (onWideFlange(j) || (!j.girder && getProfile(ST.model.member(j.column)?.profile, ST.model.state.profiles)?.kind === 'RHS')));   // on a tube: bolts through it (conn-webplate.js)
     const flange = free;   // FX.1100: square or at an angle (the end is cut on the plate), on a column flange or its web (D6)
     if (!joints.length) { print(tr('app.endplate.no-joint')); return; }
     if (!flange.length) { print(tr(!free.length && joints.some((j) => !taken.has(j.beam + ':' + j.end)) ? 'app.join.tube' : 'app.endplate.both')); return; }

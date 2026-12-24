@@ -43,6 +43,7 @@ import { underCode, connCode } from './bolt-code.js';
 import { tieFootings } from './base-footing.js';
 import { drillDoublers, weldsHeld, partsMeet } from './conn-meet.js';   // joints that meet at one place, and welds past the end of what holds them
 import { boltLimits } from './bolt-limits.js';   // AISC spacing and edge distances, on the finished parts
+import { thruFit } from './conn-webplate.js';   // bolts through a tube
 import { withSlots, washersOver, washersFit } from './conn-slots.js';   // oversize and slotted holes, and the washers over them
 import { rodSection } from './rod-section.js';
 import { railPart, railHoles, railFeet } from './rail-build.js';   // a railing's tubes: coped ends, bends
@@ -121,7 +122,7 @@ const HOLES_TOLD = new WeakMap();   // a part → the holes two joints want in t
  * goes in is not for the program to say, so it is a problem too (the lists have the first joint's until it is solved).
  */
 function shareBolts(bolts, problems) {
-  const CELL = 300, cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();   // 300: more than two plates and the thickest web
+  const CELL = Math.max(300, ...bolts.filter((b) => b.thru).map((b) => b.grip + 60)), cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();   // 300: more than two plates and the thickest web
   bolts.forEach((b, i) => { if (b.conn && !b.shop && b.kind === 'BOLT') { const k = key(b.head).join(); (cells.get(k) || cells.set(k, []).get(k)).push(i); } });
   for (const [i, b] of bolts.entries()) {
     if (!b.conn || b.shop || b.kind !== 'BOLT' || gone.has(i)) continue;
@@ -496,7 +497,7 @@ export function build(state, opts = {}) {
   for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
   for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }
-  problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }), ...washersFit(state, { parts }));
+  problems.push(...weldsHeld(state, { byId, welds }), ...partsMeet(state, { parts }), ...zoneFaults(state, { parts }), ...boltLimits(state, { parts, bolts }), ...washersFit(state, { parts }), ...thruFit(state, { bolts, parts }));
   const hand = state.welds?.length ? buildHandWelds(state, { byId, welds }) : null;   // on the finished parts
   if (hand) { welds.push(...hand.welds); problems.push(...hand.problems); }
   let stairRooms = null;

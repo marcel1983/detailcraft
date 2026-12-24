@@ -18,7 +18,7 @@
  *   turnedAngles(c, now, before, after, go)  → the angles to change after a mirror or a turn, or null
  *   tightOf(c) → 0 … 3; slipCritical(c)
  *   slotSettings(c) → text     what it has of them, to tell two joints apart
- *   usesSlots(c), cleanSlots(type, params)     a model with any of these settings is written as file version 16 (model.js VERSION_SLOTS)
+ *   usesSlots(c), cleanSlots(type, params); newerFile(c)     a model with any of these settings (and those of NEWER) is written as file version 16 (model.js VERSION_SLOTS)
  */
 import { add, sub, mul, dot, cross, norm, len } from './geom.js';
 import { extendKind, allParams, mainOf } from './conn-kinds.js';
@@ -38,6 +38,9 @@ const settings = (g) => (g === 'shb' ? { shbL: 0, shbDir: 0, shbAng: 0 } : { [g 
 const CHOICES = { shTight: [0, 1, 2, 3], shbDir: [0, 1, 2], ...Object.fromEntries(['sh', 'shf', 'shw'].flatMap((g) => [[g + 'Kind', [0, 1, 2, 3]], [g + 'In', [0, 1]], [g + 'Dir', [0, 1, 2]]])) };
 const OWN = Object.fromEntries([...new Set([...Object.keys(GROUPS), ...TIGHT])].map((type) => [type, { ...Object.assign({}, ...(GROUPS[type] || []).map(settings)), ...(TIGHT.includes(type) ? { shTight: 0 } : {}) }]));
 
+/** What else asks for the same file version, in the files of its own kind: bolts through a tube (conn-webplate.js). 0 is what an older one has. */
+const NEWER = { endplate: { epThru: [0, 1] } };
+export const newerFile = (c) => usesSlots(c) || Object.keys(NEWER[c?.type] || {}).some((k) => c.params?.[k]);
 export const usesSlots = (c) => Object.keys(OWN[c?.type] || {}).some((k) => c.params?.[k] !== undefined);
 /** The settings a connection has of these, as one text. */
 export const slotSettings = (c) => JSON.stringify(Object.keys(OWN[c?.type] || {}).filter((k) => c.params?.[k] !== undefined).map((k) => [k, c.params[k]]));
@@ -48,6 +51,7 @@ export function cleanSlots(type, params) {
     if (CHOICES[k] ? !CHOICES[k].includes(params[k]) : /Ang$/.test(k) ? !(params[k] >= 0 && params[k] <= 180) : !(params[k] >= 0 && params[k] <= 500)) delete params[k];
     else if (params[k] === OWN[type][k] || (/Ang$/.test(k) && params[k] === 180)) delete params[k];
   }
+  for (const [k, l] of Object.entries(NEWER[type] || {})) if (params[k] !== undefined && (!l.includes(params[k]) || params[k] === 0)) delete params[k];
   return params;
 }
 export const tightOf = (c) => allParams(c).shTight || 0;
@@ -120,6 +124,7 @@ export function withSlots(c, made, ctx) {
     const at = b.kind === 'BOLT' ? through(b, made.holes) : [], G = at.length ? groupOf(c, p, at.map((q) => q.h.target), b, ctx, axes) : null, kind = G ? KINDS[p[G.g + 'Kind'] || 0] : null;
     bolts.push(b.kind === 'BOLT' && (b.length === p.boltL || b.length === p.fpL) ? { ...b, typed: true } : b);   // a length somebody gave is not changed
     if (!kind) continue;
+    if (b.thru && p[G.g + 'In'] === 1) { say('slot.warn.tube-wall'); continue; }
     const S = holeSizes(b.d), inPiece = p[G.g + 'In'] === 1;
     if (!S) { say('slot.warn.no-size', { d: num(b.d) }); continue; }
     if (kind === 'over' && !critical) say('slot.warn.over');
