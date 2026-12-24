@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: 40dc22b8
+from: 8a6d5151
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -69,6 +69,22 @@ Una conexión en el alma de otra viga puede cortar la viga por usted: véase [Ca
 El radio se dibuja en los planos de taller y de conjunto, se escribe en la nota del corte («recorte 100 x 40, esquina interior R13») y en el archivo NC como un arco del contorno del alma, y cuenta en la marca de la pieza. La vista 3D, la comprobación de interferencias y el archivo IFC muestran el corte a escuadra. Los cortes que hace una unión son a escuadra.
 
 Un corte inclinado se dibuja y se corta inclinado en todas partes: los planos de taller y de conjunto, el contorno del alma en el archivo NC, la vista 3D, la comprobación de interferencias y el archivo IFC. Su nota da las dos profundidades («recorte 300 x 40 en el extremo, 150 en la esquina») y la inclinación cuenta en la marca de la pieza.
+
+## Taladros holgados y rasgados en las uniones
+
+Las chapas de testa, los empalmes, las cartelas de una diagonal y de un nudo, las chapas de ala, las placas de momento sobre una jácena, las chapas de alma de las uniones a momento y las placas de base tienen sus taladros como ajuste, en {{ui:Placa, tornillos y soldadura (mm)}}:
+
+1. Seleccione la unión y elija {{ui:Apriete de los tornillos}}: {{ui:Apriete ajustado}}, {{ui:Pretensados}} o {{ui:Deslizamiento crítico}}.
+2. Elija {{ui:Taladros}}: {{ui:Estándar}}, {{ui:Holgados}}, {{ui:Rasgados cortos}} o {{ui:Rasgados largos}}. Los tamaños son los de AISC 360-22, Tabla J3.3. Si la unión tiene tornillos en las alas y en el alma, cada grupo tiene su ajuste.
+3. Elija qué pieza los lleva en {{ui:Esos taladros van en}}. La otra pieza conserva taladros estándar.
+4. Para los rasgados elija {{ui:Dirección de los rasgados}}: {{ui:A lo largo}}, {{ui:A través}} o {{ui:En ángulo}}.
+
+- Los taladros holgados, y los rasgados que van en la dirección de la fuerza, necesitan tornillos de deslizamiento crítico (J3.3): DetailCraft avisa cuando no los ha elegido, y nunca cambia lo que usted eligió.
+- **Arandelas:** donde la norma pide una sobre el taladro, se añade. Un rasgado largo en una pieza exterior lleva una arandela de chapa suelta por tornillo, con su propia marca, y los tornillos se hacen más largos.
+- **Placas de base:** {{ui:Rasgados para los pernos de anclaje, longitud total (0: redondos)}} necesita las arandelas de chapa activadas, con ancho suficiente para cubrir los rasgados.
+- La [comprobación de resistencia](topic:connection-checks-aisc) tiene en cuenta los taladros en aplastamiento, desgarro, deslizamiento, sección neta y desgarro en bloque. Lo que no calcula dice no comprobado.
+- El tipo de taladro, el apriete y las arandelas van en el plano de conjunto o en el detalle de obra y en las listas; cada rasgado está en el plano de su chapa y en los archivos NC, DXF, IFC, STEP y KISS.
+- Un modelo que usa estos ajustes se guarda en una versión de archivo más nueva, y {{ui:Guardar para 0.10}} lo rechaza y dice por qué.
 
 ## Cómo afectan los taladros y los cortes a las marcas
 

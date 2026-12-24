@@ -2,7 +2,7 @@
 title: Comprobar una unión según AISC 360-22
 summary: Dé a una unión sus fuerzas, o tómelas del pórtico resuelto, y vea cada estado límite de sus tornillos, placas, soldaduras y apoyo según AISC 360-22, lo que queda sin comprobar y por qué, y un informe para entregar al ingeniero.
 keywords: comprobación de unión, AISC 360-22, LRFD, ASD, cortante de tornillos, aplastamiento, desgarro, bloque de cortante, deslizamiento crítico, efecto de palanca, grupo de soldadura, Whitmore, pandeo, placa base, Design Guide 1, estado límite, relación, informe, ingeniero
-from: 4e5aeb8c
+from: 4f743c1f
 ---
 
 :::warning
@@ -65,7 +65,9 @@ La soldadura de una cartela de cortante debe medir al menos cinco octavos de la 
 - La zona de panel cuando llegan al pilar vigas con momento por los dos lados, y el alma del apoyo cuando dos uniones comparten sus tornillos.
 - Los acartelamientos, los rigidizadores a un solo lado del alma del pilar, las juntas a inglete y las correas conformadas en frío.
 - Una placa o soldadura que el programa no puede ubicar con exactitud, como una cartela de cortante que sigue la pendiente de la viga. Ponga {{ui:Chapa de alma en viga con pendiente}} a plomo para que se compruebe su soldadura.
+- Si el ingeniero aprobó los taladros holgados, los rasgados largos o los rasgados en la dirección de la fuerza, como pide J3.3. Dígalo en las notas del proyecto.
 - Un acero o grado de tornillo que no conoce. Nunca lo cambia por otro.
+- Un tubo con tornillos que lo atraviesan, una chapa de testa en ángulo, un empalme de penetración completa en un tubo, un perfil en U o el alma, lo que el escalón de dos alas causa en la más delgada, y los rasgados que no son los de la tabla de AISC.
 - Las propias barras. Use {{ui:Análisis}} › {{ui:Comprobaciones de cálculo}}.
 
 ## El informe

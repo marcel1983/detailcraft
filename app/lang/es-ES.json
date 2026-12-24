@@ -15841,7 +15841,7 @@
   "sj.weld.sp-chan": "Perfil en U con perfil en U en el empalme: las dos alas y el alma, desde fuera",
   "sj.bevel.channel": "Extremo en x = {x}: bisel de {angle}° por fuera de las dos alas y en el dorso del alma, para soldadura a tope con la pieza siguiente",
   "sj.bevel.web": "Alma en x = {x}, entre los agujeros de acceso: bisel de {angle}°, abierto hacia {side}, para soldadura a tope con la pieza siguiente",
-  "sheet.weld.step": "soldar en pendiente de 1 en 2.5 como máximo sobre el escalón de {s} mm",
+  "sheet.weld.step": "Soldar en pendiente de 1 en 2.5 como máximo sobre el escalón de {s} mm",
   "sj.err.sp-full-depth": "Los exteriores de las dos piezas difieren {d} mm. Ponga “Dos tamaños” en Soldadura en pendiente y forros, o use chapas de testa.",
   "sj.err.sp-ring-thick": "El anillo de respaldo, de {t} mm de espesor, no se puede plegar dentro de este tubo: {most} mm como máximo. Use una pletina de respaldo más delgada.",
   "sj.err.sp-ring-step": "Las paredes de los dos tubos son de {a} y {b} mm: un solo anillo de respaldo no asienta en las dos. Use chapas de testa.",

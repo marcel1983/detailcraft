@@ -13,7 +13,7 @@ A bolted splice joins two pieces of one I-shape end to end: a cover plate outsid
 - Two beams, or two column lifts, of **I-shape profiles**, meeting **end to end in line**: the ends no more than 50 mm apart, the pieces parallel and on one line (within 1 mm). Either piece may be drawn in either direction.
 - Level, sloped or vertical pieces all work.
 - Two sizes of one depth series also work, for example a W14x90 column over a W14x132: their depths may differ by up to 50 mm. {{ui:Splice}} joins two sizes when you select both pieces; with one selected it looks for pieces of the same profile only.
-- Tubes, and I-shapes farther apart in depth, are joined in [another way](topic:splices#other-ways-to-make-a-splice). Channels and angles are refused.
+- Tubes, and I-shapes farther apart in depth, are joined in [another way](topic:splices#other-ways-to-make-a-splice). Two channels of one size are [welded through](topic:splices#welded-through). Angles are refused.
 
 ## Add splices
 
@@ -58,16 +58,20 @@ Plate lengths follow from the bolts: flange plate = gap + 2 × (2 × end distanc
 - The shop drawing of the beveled piece notes the bevel at its end, and the site detail has the weld symbol.
 - The pieces must lie on one axis, turned the same way.
 
-### Flanges welded through
+### Welded through
 
-{{ui:Flanges welded through, on site}} joins two I-shapes of one depth with complete penetration welds in both flanges, on steel backing bars. The web keeps its two bolted plates.
+{{ui:Welded through, on site}} joins the two pieces with complete penetration welds. Two I-shapes have both flanges welded on steel backing bars, and the web keeps its two bolted plates:
 
 - An **access hole** beside each flange is cut in both webs, so that the bar and the weld go past the web. At 0 its height and length are worked out to AISC 360-22 J1.6; a warning says when what you type is less.
 - One piece is beveled: the upper one of a column. On a column both welds are made from outside, with the bars inside. On a beam both are made from above, and the lower flange's bar lies under it.
 - With {{ui:Weld: root opening}} at 0 the root is 6 mm, which goes with a bevel of 45°. A root of 10 mm goes with 30°. Another pair is warned of: it needs a tested welding procedure.
 - With {{ui:Web plate height}} at 0 the web plates are as high as fits between the access holes. A warning says when plates you size yourself cover a hole.
 - Whether the bars stay or are removed after welding is for the engineer to say. The access holes are in the beam's NC file, in the outline of its web.
-- Splices with a taper, and flanges welded with the web welded too, are not made here.
+- Set {{ui:Web}} to {{ui:Welded through}} to weld the web too, between the access holes, from one side, with its root gouged and welded from the other. There are no plates then: the piece must be held by other means until it is welded.
+- **Two sizes:** set {{ui:Two sizes}} to {{ui:Sloped weld and shims}}. The weld is sloped over the step, 1 in 2.5 at most, and a shim fills what is left between a backing bar and the thinner flange. A step wider than the groove can slope over is refused, with the largest there can be: widen the bevel or the root, or use end plates.
+- **Tubes** of one size and wall, square, rectangular or round: one weld all round, on a **backing ring** inside. The ring is a flat bar bent to the inside of the tube; its flat length and its bends are on its own drawing. Weld its ends together. A bar too thick for the corners is refused, with the thickest there can be.
+- **Two channels** of one size: welded from outside, both flanges and the back of the web, with the root gouged and welded from inside. There is no backing bar.
+- A tube or a channel has nothing to hold it while it is welded: plan how with the erector.
 
 ### With end plates
 
@@ -80,9 +84,10 @@ Plate lengths follow from the bolts: flange plate = gap + 2 × (2 × end distanc
 ## Good to know
 
 - The plates belong to the **first piece drawn** of the two (its properties call it the first piece): they show on its assembly drawing and ship with it, bolted, not welded. The second piece's assembly drawing shows only its holes.
+- The holes can be oversize or slotted, and the bolts snug tight, pretensioned or slip critical: see [Oversize and slotted holes in connections](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 - Flange bolts grip the flange and its plate; web bolts grip the web and both web plates. The bolt lengths are listed separately in the properties.
 - Warnings use the same EN 1993-1-8 minimums as the other connections (end and edge distance 1.2 × hole, pitch 2.2 × hole along and 2.4 × hole across), plus a web plate deeper than the clear web and flange bolts too close to the web for the fillet.
 - Two sizes: the flange plates bear on the deeper piece and are as wide as the narrower flange; the shallower piece gets a **filler** under each flange plate, half the difference in depth thick (to 0.1 mm), from the joint to the plate's end. The web plates stand off the thicker web; the thinner one gets a filler on each side. A difference under 1 mm gets no filler. The fillers are in the lighter piece's assembly, with holes for the bolts, whose grip goes through them.
 - A filler over 6 mm (1/4 in.) is warned of: AISC 360 J5.2 lowers the bolts' shear strength unless the filler is developed, which the engineer decides.
-- DetailCraft does not design the splice (no strength check).
+- The [strength check](topic:connection-checks-aisc) to AISC 360-22 covers bolted splices, end plates and most welds; what it does not cover reads not checked.
 - Copying both pieces copies their splice; deleting either piece deletes it.

@@ -104,7 +104,7 @@ function throughFlanges(conn, p, { A, B, J, bEnd, out, made, problems, root, bev
     const off = under ? -Math.max(a.d, b.d) / 2 - p.barT / 2 : sg * (inner - p.barT / 2), at = (u) => add(mid, add(mul(U, u), mul(V, off + A.voff))), l = wide / 2 + p.barExt, s = at(-l), e = at(l), f = frame(s, e, 0);
     plates.push({ key, role: t('moment.role.bar'), profileName: plateName(p.barT, p.barW), material: p.plateGrade || 'A36', start: s, end: e, rotation: Math.atan2(-dot(V, f.u), dot(V, f.v)) * 180 / Math.PI, position: 'middle', attachTo: onA ? conn.b : conn.a });
     const back = stepped ? faces[sg > 0 ? 0 : 1].back : 0;
-    if (back > 0.5) {   // the piece whose flange is farther from the bar: under it the one with the smaller outside, inside the one with the larger opening
+    if (back > EVEN) {   // the piece whose flange is farther from the bar: under it the one with the smaller outside, inside the one with the larger opening
       const aShort = under ? a.d < b.d : a.d / 2 - a.tf > b.d / 2 - b.tf;
       plates.push(shimFor({ key: conn.id + (sg > 0 ? '.shim1' : '.shim2'), mid, out, s: aShort ? -1 : 1, V, U, off: (under ? -(Math.min(a.d, b.d) / 2 + back / 2) : sg * (inner + back / 2)) + A.voff, thick: back, root, barW: p.barW, l, material: p.plateGrade || 'A36', attachTo: aShort ? conn.a : conn.b }));
     }

@@ -15834,7 +15834,7 @@
   "sj.weld.sp-chan": "Canal con canal en el empalme: los dos patines y el alma, desde afuera",
   "sj.bevel.channel": "Extremo en x = {x}: bisel de {angle}° por fuera de los dos patines y en la espalda del alma, para soldadura de ranura con la pieza siguiente",
   "sj.bevel.web": "Alma en x = {x}, entre los agujeros de acceso: bisel de {angle}°, abierto hacia {side}, para soldadura de ranura con la pieza siguiente",
-  "sheet.weld.step": "soldar en pendiente de 1 en 2.5 como máximo sobre el escalón de {s} mm",
+  "sheet.weld.step": "Soldar en pendiente de 1 en 2.5 como máximo sobre el escalón de {s} mm",
   "sj.err.sp-full-depth": "Los exteriores de las dos piezas difieren {d} mm. Ponga “Dos tamaños” en Soldadura en pendiente y lainas, o use placas de extremo.",
   "sj.err.sp-ring-thick": "El anillo de respaldo, de {t} mm de espesor, no se puede doblar dentro de este tubo: {most} mm como máximo. Use una barra de respaldo más delgada.",
   "sj.err.sp-ring-step": "Las paredes de los dos tubos son de {a} y {b} mm: un solo anillo de respaldo no asienta en las dos. Use placas de extremo.",

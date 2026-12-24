@@ -18,7 +18,7 @@ DetailCraft does not design connections. The settings are starting values for yo
 - Into the **flange** or the **web** of a **vertical** I-shape column. A beam at an angle in plan also works: the plate and its bolts are centered where the beam lands on the column.
 - The beam end must sit on the column's line, between the column's bottom and top.
 
-A beam that slopes and also meets the column at an angle in plan, and sections other than I-shapes, are refused with a reason: use [shear tabs](topic:shear-tabs) for those; for a simple bolted joint to a square beam, see [Clip angles](topic:clip-angles). On a web the plate and the beam flanges must fit between the column flanges; DetailCraft warns when they do not.
+A beam may slope and also meet the column at an angle in plan. The plate stands plumb and flat on the column, the beam's end is cut to it both ways, and the flanges are welded with fillets, not groove welds. A square or rectangular tube column takes [a plate on the beam's web](topic:end-plates#to-a-tube-column). Beams that are not I-shapes are refused with a reason: use [shear tabs](topic:shear-tabs) for those; for a simple bolted joint to a square beam, see [Clip angles](topic:clip-angles). On a web the plate and the beam flanges must fit between the column flanges; DetailCraft warns when they do not.
 
 :::tip
 At rotation 0 a column's flanges face along the numbered grid direction (x). A beam running from A to B meets the web, and gets an end plate on the web.
@@ -90,9 +90,18 @@ Set {{ui:The end plate goes}} to {{ui:On the web alone}} for a joint that carrie
 
 - It works at a column's flange or web, and at **another beam's web** (a girder). There it is the only way, and {{ui:End plates}} starts with it, with a thin plate and as many rows as fit.
 - At a girder, a flange that would run into the girder's is coped.
-- The beam is level and square to its support. The plate must fit between the beam's fillets, or it is refused with the length there is.
-- The EN connection check does not cover it.
+- The beam may slope up to 30° and meet its support up to 30° off square, or both. No cope is made on a sloped beam: when its flange would run into a girder's, choose the longer plate. The plate must fit between the beam's fillets, or it is refused with the length there is.
+- The EN connection check does not cover it, and the AISC check leaves a joint at an angle not checked.
 - Two beams on the two sides of one web share their bolts, as [clip angles](topic:clip-angles#good-to-know) do.
+
+### To a tube column
+
+At a square or rectangular tube, {{ui:End plates}} makes a plate on the beam's web with bolts **right through the tube**, for a level beam square to its wall.
+
+- The holes are in both walls, and each bolt is as long as the tube and both walls need. The nut and its washer are on the far side.
+- Tighten these bolts snug only: the walls cannot take the bolts' pretension. DetailCraft warns when another tightening is chosen.
+- Bolts of a beam on the next side of the tube cannot cross these: a warning names the bolts that meet. Move one of the two up or down.
+- Blind bolts are not made here. The strength check says not checked for a tube.
 
 ## Groove welds at the beam flanges
 

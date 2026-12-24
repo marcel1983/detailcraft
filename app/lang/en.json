@@ -15939,7 +15939,7 @@
   "sj.weld.sp-chan": "Channel to channel at the splice: both flanges and the web, from outside",
   "sj.bevel.channel": "End at x = {x}: {angle}° bevel on the outside of both flanges and on the back of the web, for a groove weld to the next piece",
   "sj.bevel.web": "Web at x = {x}, between the access holes: {angle}° bevel, open to {side}, for a groove weld to the next piece",
-  "sheet.weld.step": "slope the weld 1 in 2.5 at most over the {s} mm step",
+  "sheet.weld.step": "Slope the weld 1 in 2.5 at most over the {s} mm step",
   "sj.err.sp-full-depth": "The outsides of the two pieces are {d} mm different. Set “Two sizes” to Sloped weld and shims, or use end plates.",
   "sj.err.sp-ring-thick": "The backing ring, {t} mm thick, cannot be bent into this tube: {most} mm at most. Make the backing bar thinner.",
   "sj.err.sp-ring-step": "The walls of the two tubes are {a} and {b} mm: one backing ring does not lie against both. Use end plates.",

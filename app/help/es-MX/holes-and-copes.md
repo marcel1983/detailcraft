@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: 40dc22b8
+from: 8a6d5151
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -69,6 +69,22 @@ Una conexión en el alma de otra viga puede hacer el despatín por usted: véase
 El radio se dibuja en los planos de taller y de ensamble, se escribe en la nota del despatín («recorte 100 x 40, esquina interior R13») y en el archivo NC como un arco del contorno del alma, y cuenta en la marca de la pieza. La vista 3D, la revisión de choques y el archivo IFC muestran el despatín a escuadra. Los despatines que hace una conexión son a escuadra.
 
 Un despatín con corte inclinado se dibuja y se corta inclinado en todas partes: los planos de taller y de ensamble, el contorno del alma en el archivo NC, la vista 3D, la revisión de choques y el archivo IFC. Su nota da las dos profundidades («recorte 300 x 40 en el extremo, 150 en la esquina») y la inclinación cuenta en la marca de la pieza.
+
+## Agujeros holgados y ranurados en las conexiones
+
+Las placas de extremo, los empalmes, las placas de unión de un contraviento y de un nudo, las placas de patín, las placas de momento sobre una viga principal, las placas de alma de las uniones a momento y las placas base tienen sus agujeros como ajuste, en {{ui:Placa, pernos y soldadura (mm)}}:
+
+1. Seleccione la conexión y elija {{ui:Apriete de los pernos}}: {{ui:Apriete ajustado}}, {{ui:Pretensados}} o {{ui:Deslizamiento crítico}}.
+2. Elija {{ui:Agujeros}}: {{ui:Estándar}}, {{ui:Holgados}}, {{ui:Ranuras cortas}} o {{ui:Ranuras largas}}. Los tamaños son los de AISC 360-22, Tabla J3.3. Si la conexión tiene pernos en los patines y en el alma, cada grupo tiene su ajuste.
+3. Elija qué pieza los lleva en {{ui:Esos agujeros van en}}. La otra pieza conserva agujeros estándar.
+4. Para las ranuras elija {{ui:Dirección de las ranuras}}: {{ui:A lo largo}}, {{ui:A través}} o {{ui:En ángulo}}.
+
+- Los agujeros holgados, y las ranuras que van en la dirección de la fuerza, necesitan pernos de deslizamiento crítico (J3.3): DetailCraft avisa cuando no los eligió, y nunca cambia lo que usted eligió.
+- **Rondanas:** donde la norma pide una sobre el agujero, se agrega. Una ranura larga en una pieza exterior lleva una rondana de placa suelta por perno, con su propia marca, y los pernos se hacen más largos.
+- **Placas base:** {{ui:Ranuras para las anclas, longitud total (0: redondos)}} necesita las rondanas de placa activadas, con ancho suficiente para cubrir las ranuras.
+- La [revisión de resistencia](topic:connection-checks-aisc) toma en cuenta los agujeros en aplastamiento, desgarre, deslizamiento, sección neta y bloque de cortante. Lo que no calcula dice no revisado.
+- El tipo de agujero, el apriete y las rondanas van en el plano de ensamblaje o en el detalle de obra y en las listas; cada ranura está en el plano de su placa y en los archivos NC, DXF, IFC, STEP y KISS.
+- Un modelo que usa estos ajustes se guarda en una versión de archivo más nueva, y {{ui:Guardar para 0.10}} lo rechaza y dice por qué.
 
 ## Cómo los agujeros y despatines afectan las marcas
 

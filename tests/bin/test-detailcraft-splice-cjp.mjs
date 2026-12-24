@@ -24,11 +24,11 @@ const off = (p, q) => H.gapTo(p, q);
 for (const [p1, p2] of [['W14x90', 'W14x120'], ['W14x132', 'W14x109'], ['W18x50', 'W18x60']]) for (const [along, a, b, rot] of ways) for (const spWeb of [0, 1]) {
   const x = pieces(p1, p2, { spWay: 3, spStep: 1, ...(spWeb ? { spWeb } : {}) }, { along, a, b, rot }), r = x.build(), name = ['two sizes', p1, p2, along, a, b, spWeb].join(' '), A = r.byId.get(x.a), C = r.byId.get(x.b), da = A.profile, db = C.profile;
   bad(r, x.m, name, { welds: spWeb ? 3 : 2 }); near(gap(r, x), 6, 1e-6, name + ': the root opening'); same(r.bolts.length > 0, !spWeb, name + ': the web is bolted or welded'); ok(!said(r, x.c[0]).some((s) => /shim|machined/.test(s)), name + ': nothing to say of shims', said(r, x.c[0]).join());
-  const up = along !== 'column', outs = Math.abs(da.d - db.d) / 2, inn = Math.abs(da.d / 2 - da.tf - db.d / 2 + db.tf), shims = r.parts.filter((q) => /\.shim[12]$/.test(q.id)), want = [inn, up ? outs : inn].filter((v) => v > 0.5).length;
+  const up = along !== 'column', outs = Math.abs(da.d - db.d) / 2, inn = Math.abs(da.d / 2 - da.tf - db.d / 2 + db.tf), shims = r.parts.filter((q) => /\.shim[12]$/.test(q.id)), want = [inn, up ? outs : inn].filter((v) => v > 1.6).length;
   same(shims.length, want, name + ': the shims'); same(r.welds.filter((w) => w.zone).map((w) => w.groove.step || 0), [outs, up ? inn : outs].map((v) => (v > 1.6 ? Math.round(v * 10) / 10 : 0)), name + ': the step each weld slopes over');
   // each bar has steel, or a shim, against it on both sides of the root
   for (const bar of r.parts.filter((q) => /\.bar[12]$/.test(q.id))) { const n = bar.frame.v, t2 = bar.profile.t / 2, way = A.frame.x, c = G.toWorld(bar.frame, bar.length / 2, 40, 0, 0), side = (s) => { const c0 = G.toWorld(bar.frame, bar.length / 2 + 40, 0, 0, 0); return [1, -1].map((k) => G.add(c0, G.add(G.mul(way, s * 8), G.mul(n, k * (t2 + 0.3))))); };
-    for (const s of [1, -1]) ok(side(s).some((q) => [A, C, ...shims].some((m) => off(m, q) < 0.35)), name + ': the bar bears on both sides'); }
+    for (const s of [1, -1]) ok(side(s).some((q) => [A, C, ...shims].some((m) => off(m, q) < 1.4)), name + ': the bar bears on both sides'); }
   same(JSON.parse(x.m.toJSON()).version, 16, name + ': file version 16');
 }
 no(pieces('W14x90', 'W14x120', { spWay: 3 }), /Two sizes/, 'without it two sizes are refused as before, and told how'); no(pieces('W14x90', 'W14x193', { spWay: 3, spStep: 1 }), /1 in 2.5/, 'a step too great for the groove'); no(pieces('W24x76', 'W16x57', { spWay: 3, spStep: 1 }), /at most/, 'two depths');

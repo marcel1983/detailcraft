@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: 448c44c0
+from: e54ab7ad
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -17,7 +17,7 @@ DetailCraft no calcula uniones. Los ajustes son valores de partida para que los 
 - Al **ala** o al **alma** de un pilar de perfil doble T **vertical**. También sirve una viga en ángulo en planta: la chapa y sus tornillos se centran donde la viga llega al pilar.
 - El extremo de la viga debe situarse sobre la línea del pilar, entre la base y la cabeza del pilar.
 
-Una viga que tiene pendiente y además llega al pilar con un ángulo en planta, y las secciones que no son doble T, se rechazan con un motivo: use [cartelas de cortante](topic:shear-tabs) para esos casos; para una unión atornillada simple a una viga a escuadra, véase [Ángulos de alma](topic:clip-angles). En un alma, la placa y las alas de la viga deben caber entre las alas del pilar; DetailCraft avisa cuando no caben.
+Una viga puede tener pendiente y además llegar al pilar en ángulo en planta. La chapa queda a plomo y plana sobre el pilar, el extremo de la viga se corta contra ella en los dos sentidos, y las alas se sueldan en ángulo, no a tope. Un pilar de tubo cuadrado o rectangular recibe [una chapa en el alma de la viga](topic:end-plates#to-a-tube-column). Las vigas que no son doble T se rechazan con un motivo: use [cartelas de cortante](topic:shear-tabs) para esos casos; para una unión atornillada simple a una viga a escuadra, véase [Ángulos de alma](topic:clip-angles). En un alma, la placa y las alas de la viga deben caber entre las alas del pilar; DetailCraft avisa cuando no caben.
 
 :::tip
 Con rotación 0, las alas de un pilar miran en la dirección numerada de la rejilla (x). Una viga que va de A a B llega al alma y recibe una chapa de testa en el alma.
@@ -89,9 +89,18 @@ Ponga {{ui:La chapa de testa va}} en {{ui:Solo en el alma}} para una unión que 
 
 - Funciona en el ala o en el alma de un pilar, y en el **alma de otra viga** (la jácena). Ahí es la única forma, y {{ui:Chapas de testa}} empieza con ella, con una chapa delgada y las filas que caben.
 - En una jácena, el ala que chocaría con la de ella se recorta.
-- La viga va a nivel y a escuadra con su apoyo. La chapa debe caber entre los acuerdos de la viga; si no, se rechaza y se dice el largo que hay.
-- La comprobación EN de uniones no la cubre.
+- La viga puede tener hasta 30° de pendiente y llegar a su apoyo hasta 30° fuera de escuadra, o ambas cosas. En una viga con pendiente no se hace recorte: si su ala choca con la de la jácena, elija la chapa más larga. La chapa debe caber entre los acuerdos de la viga; si no, se rechaza y se dice el largo que hay.
+- La comprobación EN de uniones no la cubre, y la de AISC deja sin comprobar una unión en ángulo.
 - Dos vigas a los dos lados de un alma comparten sus tornillos, como los [ángulos de alma](topic:clip-angles#good-to-know).
+
+### A un pilar de tubo
+
+En un tubo cuadrado o rectangular, {{ui:Chapas de testa}} hace una chapa en el alma de la viga con tornillos que **atraviesan el tubo**, para una viga a nivel y a escuadra con su pared.
+
+- Los taladros van en las dos paredes, y cada tornillo tiene la longitud que piden el tubo y las dos paredes. La tuerca y su arandela quedan al otro lado.
+- Apriete estos tornillos solo hasta ajustar: las paredes no soportan el pretensado. DetailCraft avisa cuando se elige otro apriete.
+- Los tornillos de una viga en el lado contiguo del tubo no pueden cruzar estos: un aviso nombra los que se encuentran. Suba o baje una de las dos.
+- Aquí no se hacen tornillos ciegos. La comprobación de resistencia dice no comprobado para un tubo.
 
 ## Soldaduras a tope en las alas de la viga
 

@@ -2,7 +2,7 @@
 title: Empalmes
 summary: Una dos piezas de una viga o columna de extremo a extremo con placas empernadas, soldadura de obra o placas de extremo, también tubos y dos tamaños.
 keywords: empalme, empalme de viga, empalme de columna, placa de cubierta, placa de empalme, placa de patín, placa de alma, empalme empernado, junta, tramo, conectar
-from: 1c268d85
+from: a21cbb81
 ---
 
 Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo: una placa de cubierta por fuera de cada patín y una placa a cada lado del alma, empernadas a través de ambas piezas. DetailCraft recorta las piezas hasta la separación, coloca las cuatro placas, perfora los agujeros en las placas y en ambas piezas, agrega los pernos y advierte sobre las distancias al borde, el espaciamiento y el ajuste.
@@ -12,7 +12,7 @@ Un empalme empernado une dos piezas de un mismo perfil en I de extremo a extremo
 - Dos vigas, o dos tramos de columna, de **perfiles en I**, que se unen de extremo a extremo **en línea**: los extremos a no más de 50 mm entre sí, las piezas paralelas y sobre una misma línea (dentro de 1 mm). Cualquiera de las dos piezas puede estar dibujada en cualquier dirección.
 - Funcionan las piezas horizontales, inclinadas o verticales.
 - También funcionan dos tamaños de una misma serie de peralte, por ejemplo una columna W14x90 sobre una W14x132: sus peraltes pueden diferir hasta 50 mm. {{ui:Empalme}} une dos tamaños cuando selecciona las dos piezas; con una sola busca solo piezas del mismo perfil.
-- Los tubos, y los perfiles I de peralte más distinto, se unen de [otra forma](topic:splices#other-ways-to-make-a-splice). Se rechazan canales y ángulos.
+- Los tubos, y los perfiles I de peralte más distinto, se unen de [otra forma](topic:splices#other-ways-to-make-a-splice). Dos canales de un mismo tamaño se sueldan [con penetración completa](topic:splices#welded-through). Se rechazan los ángulos.
 
 ## Agregar empalmes
 
@@ -57,16 +57,20 @@ Las longitudes de las placas se derivan de los pernos: placa de patín = separac
 - El plano de taller de la pieza biselada anota el bisel en su extremo, y el detalle de obra lleva el símbolo de soldadura.
 - Las piezas deben estar en un mismo eje y giradas igual.
 
-### Patines con penetración completa
+### Con penetración completa
 
-{{ui:Patines con penetración completa, en obra}} une dos perfiles I de un mismo peralte con soldaduras de penetración completa en los dos patines, sobre barras de respaldo de acero. El alma conserva sus dos placas con pernos.
+{{ui:Con penetración completa, en obra}} une las dos piezas con soldaduras de penetración completa. En dos perfiles I se sueldan los dos patines sobre barras de respaldo de acero, y el alma conserva sus dos placas con pernos:
 
 - Junto a cada patín se corta un **agujero de acceso** en las dos almas, para que la barra y la soldadura pasen el alma. Con 0, su altura y su largo se calculan según AISC 360-22 J1.6; un aviso dice cuándo lo que usted escribe es menor.
 - Se bisela una pieza: la de arriba en una columna. En una columna las dos soldaduras se hacen desde afuera, con las barras adentro. En una viga las dos se hacen desde arriba, y la barra del patín inferior queda debajo de él.
 - Con {{ui:Soldadura: abertura de raíz}} en 0 la raíz es de 6 mm, que va con un bisel de 45°. Una raíz de 10 mm va con 30°. De otro par se avisa: necesita un procedimiento de soldadura probado.
 - Con {{ui:Altura de la placa de alma}} en 0 las placas del alma son tan altas como cabe entre los agujeros de acceso. Un aviso dice cuándo las placas que usted dimensiona tapan un agujero.
 - Si las barras se dejan o se quitan después de soldar lo dice el ingeniero. Los agujeros de acceso van en el archivo NC de la viga, en el contorno de su alma.
-- Los empalmes con transición, y los de alma también soldada, no se hacen aquí.
+- Ponga {{ui:Alma}} en {{ui:Soldada, penetración completa}} para soldar también el alma, entre los agujeros de acceso, desde un lado, con resanado de raíz y soldadura por el otro. Entonces no hay placas: la pieza debe sostenerse por otros medios hasta que esté soldada.
+- **Dos tamaños:** ponga {{ui:Dos tamaños}} en {{ui:Soldadura en pendiente y lainas}}. La soldadura salva el escalón en pendiente, de 1 en 2.5 como máximo, y una laina llena lo que queda entre la barra de respaldo y el patín más delgado. Un escalón mayor que el que alcanza la ranura se rechaza, y se dice el mayor posible: amplíe el bisel o la raíz, o use placas de extremo.
+- **Tubos** de un mismo tamaño y pared, cuadrados, rectangulares o redondos: una sola soldadura todo alrededor, sobre un **anillo de respaldo** interior. El anillo es una solera doblada al interior del tubo; su largo plano y sus dobleces están en su propio plano. Suelde sus extremos entre sí. Una barra muy gruesa para las esquinas se rechaza, y se dice la más gruesa posible.
+- **Dos canales** de un mismo tamaño: se sueldan desde afuera los dos patines y la espalda del alma, con resanado de raíz y soldadura por dentro. No hay barra de respaldo.
+- Un tubo o un canal no tiene nada que lo sostenga mientras se suelda: planee cómo con el montador.
 
 ### Con placas de extremo
 
@@ -79,9 +83,10 @@ Las longitudes de las placas se derivan de los pernos: placa de patín = separac
 ## Conviene saber
 
 - Las placas pertenecen a la **primera pieza dibujada** de las dos (sus propiedades la llaman la primera pieza): aparecen en su plano de ensamblaje y se envían con ella, empernadas, no soldadas. El plano de ensamblaje de la segunda pieza muestra solo sus agujeros.
+- Los agujeros pueden ser holgados o ranurados, y los pernos con apriete ajustado, pretensados o de deslizamiento crítico: vea [Agujeros holgados y ranurados en las conexiones](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 - Los pernos de patín sujetan el patín y su placa; los pernos de alma sujetan el alma y ambas placas de alma. Las longitudes de los pernos se listan aparte en las propiedades.
 - Las advertencias usan los mínimos de EN 1993-1-8 de las demás conexiones (distancia al extremo y al borde de 1.2 × agujero, paso de 2.2 × agujero a lo largo y 2.4 × agujero a lo ancho), además de una placa de alma más profunda que el alma libre y pernos de patín demasiado cerca del alma para el radio de unión.
 - Dos tamaños: las placas de patín se apoyan en la pieza de mayor peralte y son tan anchas como el patín más angosto; la pieza de menor peralte lleva un **relleno** bajo cada placa de patín, de la mitad de la diferencia de peralte (a 0.1 mm), desde la junta hasta el extremo de la placa. Las placas del alma se separan según el alma más gruesa; la más delgada lleva un relleno por cada lado. Una diferencia menor de 1 mm no lleva relleno. Los rellenos van en el conjunto de la pieza más ligera, con agujeros para los pernos, cuyo agarre los atraviesa.
 - Un relleno de más de 6 mm (1/4 in) se advierte: AISC 360 J5.2 reduce la resistencia a cortante de los pernos salvo que el relleno se desarrolle, lo que decide el ingeniero.
-- DetailCraft no diseña el empalme (no hay revisión de resistencia).
+- La [revisión de resistencia](topic:connection-checks-aisc) según AISC 360-22 cubre los empalmes con pernos, las placas de extremo y la mayoría de las soldaduras; lo que no cubre dice no revisado.
 - Copiar ambas piezas copia su empalme; borrar cualquiera de las dos piezas lo borra.

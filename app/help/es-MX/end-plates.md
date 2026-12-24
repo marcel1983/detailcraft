@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: 448c44c0
+from: e54ab7ad
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -17,7 +17,7 @@ DetailCraft no diseña conexiones. La configuración son valores iniciales para 
 - Hacia el **ala** o el **alma** de una columna en I **vertical**. También sirve una viga en ángulo en planta: la placa y sus pernos se centran donde la viga llega a la columna.
 - El extremo de la viga debe estar sobre la línea de la columna, entre la base y la parte superior de la columna.
 
-Una viga que tiene pendiente y además llega a la columna con un ángulo en planta, y las secciones que no son en I, se rechazan con un motivo: para esos casos use [placas de cortante](topic:shear-tabs); para una unión atornillada simple a una viga a escuadra, vea [Ángulos de alma](topic:clip-angles). En un alma, la placa y los patines de la viga deben caber entre los patines de la columna; DetailCraft advierte cuando no caben.
+Una viga puede tener pendiente y además llegar a la columna en ángulo en planta. La placa queda a plomo y plana sobre la columna, el extremo de la viga se corta contra ella en los dos sentidos, y los patines se sueldan con filete, no con ranura. Una columna de tubo cuadrado o rectangular recibe [una placa en el alma de la viga](topic:end-plates#to-a-tube-column). Las vigas que no son en I se rechazan con un motivo: para esos casos use [placas de cortante](topic:shear-tabs); para una unión atornillada simple a una viga a escuadra, vea [Ángulos de alma](topic:clip-angles). En un alma, la placa y los patines de la viga deben caber entre los patines de la columna; DetailCraft advierte cuando no caben.
 
 :::tip
 Con rotación 0, las alas de una columna miran en la dirección de los ejes numerados (x). Una viga que va de A a B llega al alma y recibe una placa de extremo en el alma.
@@ -89,9 +89,18 @@ Ponga {{ui:La placa de extremo va}} en {{ui:Solo en el alma}} para una unión qu
 
 - Funciona en el patín o en el alma de una columna, y en el **alma de otra viga** (la principal). Ahí es la única forma, y {{ui:Placas de extremo}} empieza con ella, con una placa delgada y las filas que caben.
 - En una viga principal, el patín que chocaría con el de ella se recorta.
-- La viga va a nivel y a escuadra con su apoyo. La placa debe caber entre los filetes de la viga; si no, se rechaza y se dice el largo que hay.
-- La revisión EN de conexiones no la cubre.
+- La viga puede tener hasta 30° de pendiente y llegar a su apoyo hasta 30° fuera de escuadra, o ambas cosas. En una viga con pendiente no se hace despatín: si su patín choca con el de la viga principal, elija la placa más larga. La placa debe caber entre los filetes de la viga; si no, se rechaza y se dice el largo que hay.
+- La revisión EN de conexiones no la cubre, y la de AISC deja sin revisar una unión en ángulo.
 - Dos vigas a los dos lados de un alma comparten sus pernos, como los [ángulos de alma](topic:clip-angles#good-to-know).
+
+### A una columna de tubo
+
+En un tubo cuadrado o rectangular, {{ui:Placas de extremo}} hace una placa en el alma de la viga con pernos que **atraviesan el tubo**, para una viga a nivel y a escuadra con su pared.
+
+- Los agujeros van en las dos paredes, y cada perno tiene el largo que piden el tubo y las dos paredes. La tuerca y su rondana quedan del otro lado.
+- Apriete estos pernos solo hasta ajustar: las paredes no soportan la pretensión. DetailCraft avisa cuando se elige otro apriete.
+- Los pernos de una viga en el lado contiguo del tubo no pueden cruzar estos: un aviso nombra los que se encuentran. Suba o baje una de las dos.
+- Aquí no se hacen pernos ciegos. La revisión de resistencia dice no revisado para un tubo.
 
 ## Soldaduras de ranura en los patines de la viga
 

@@ -76,6 +76,7 @@ The site detail of a moment connection shows its shop welds too, with their symb
 
 ## Good to know
 
+- The holes can be oversize or slotted, and the bolts snug tight, pretensioned or slip critical: see [Oversize and slotted holes in connections](topic:holes-and-copes#oversize-and-slotted-holes-in-connections).
 - The plates are in the column's assembly. The beam only has holes, in both flanges and the web.
 - The plates lie right on the flanges: there is no gap for shims. If the fabricator wants one, agree on it and note it on the drawing.
 - In the [frame analysis](topic:frame-analysis) the beam end is rigid.
