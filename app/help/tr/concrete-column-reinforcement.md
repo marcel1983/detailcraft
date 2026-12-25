@@ -39,7 +39,7 @@ Her değişiklik bir geri alma adımıdır.
 |---|---|
 | Boyuna donatılar | 8 adet #8 donatı (3 × 3 halka), her biri 4375 mm uzunlukta: 3600 mm kolon artı üstündeki 775 mm bindirme |
 | Bindirme | Basınç bindirmesi için 757 mm gerekli (ACI 318-19 25.5.5.1, fy 420), 775 mm sağlanan: ihtiyaç bir sonraki 25 mm'ye yuvarlandı |
-| Etriyeler | 17 adet #3 etriye, her birinin kesim boyu yaklaşık 1359 mm; iki 600 mm uç bölgede 150 mm, aralarında 300 mm aralıklı |
+| Etriyeler | 17 adet #3 etriye, her birinin kesim boyu yaklaşık 1426 mm; iki 600 mm uç bölgede 150 mm, aralarında 300 mm aralıklı |
 | Çelik oranı | Brüt kesitin 2.5 %'i (sınırlar 1 % ila 8 %, ACI 318-19 10.6.1.1) |
 | Donatıların net aralığı | 112 mm (en az 40 mm gerekir, ACI 318-19 25.2.3) |
 | Etriye aralığı | 300 mm (izin verilen 400 mm: 16 donatı çapı, 48 etriye çapı ve daha küçük kenarın en küçüğü, ACI 318-19 25.7.2.1) |

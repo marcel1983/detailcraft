@@ -78,6 +78,7 @@
  *   prodStages, prodLog, lots, bundles, loads: what was done of each piece, the shop's lots and the truck loads (prod-rec.js); optional, file version 12
  *   versions: [{ id, name, note, by, date, hash, n }]   (ver-rec.js) versions of the model kept with a name; optional, file version 12; what each holds is in refFiles too
  *   plateNests: [{ id, name, set, shapes, sheets, out }]   (pnest-rec.js) plates laid on sheets for cutting; optional, file version 13
+ *   reportFormats: [{ id 'rf-<n>', name, list, cols, … }]   (orep-rec.js) the project's own report formats; optional, file version 17
  *   topics: [{ id, title, status, comments, views, … }]   (bcf-rec.js) issues exchanged with other programs; optional, file version 11; their files are in refFiles too
  *   rc: { settings, elements: [{ id 'r<n>', kind beam|column|slab|wall, phase, … }], loose: [{ id 'x<n>', bar, db, pts, rc, mark, host? }] }
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
@@ -154,6 +155,7 @@ import { cleanRules as cleanClashRules, isCloud } from './clash-rules.js';
 import { cleanBook } from './clash-book.js';
 import { PROD_KEYS, readProduction, usesProduction } from './prod-rec.js';   // the production: stages, lots, truck loads
 import { readRefFiles, fileHash } from './ref-rec.js';
+import { readFormats, usesFormats } from './orep-rec.js';   // the project's own report formats
 import { readNests, usesNests } from './pnest-rec.js';   // plates laid on sheets
 import { readVersions } from './ver-rec.js';   // versions kept with a name
 import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
@@ -178,7 +180,8 @@ export const VERSION_SCOPE = 13;       // written only when the model has someth
 export const VERSION_CURVED = 14;      // written only when a member is rolled to several runs or to a helix (curve-shape.js), the project says how rolled pieces are drawn (roll-set.js), or something is said for the check of rolled members (curve-check/settings.js): an older build would draw it straight or lose that, so it says it cannot read the file
 export const VERSION_STAIR = 15;       // written only when a stair has turns, landings and storeys (steelstair/stair-rec.js, gen: 2): an older build would leave it out. It says it cannot read the file
 export const VERSION_JOINTS = 16;      // written only when a model has something newer than the stairs above (sixteen.js): slotted holes and bolt tightening, newer end plates and splices, concrete round anchors or an embedded plate, welded miters, flanges on a tube, turned haunches, cuts of any shape. An older build would lose it or make another piece. It says it cannot read the file
-export const VERSION_LAST = VERSION_JOINTS;   // the newest this build reads
+export const VERSION_REPORTS = 17;     // written only when the model has report formats of its own (orep-rec.js): an older build would lose them. It says it cannot read the file
+export const VERSION_LAST = VERSION_REPORTS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -202,7 +205,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -462,7 +465,7 @@ export class Model {
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
     if (usesOwn(this.state)) out.version = VERSION_OWN;
-    if (!refs) for (const k of ['backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', 'plateNests', ...PROD_KEYS]) delete out[k];
+    if (!refs) for (const k of ['backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', 'plateNests', 'reportFormats', ...PROD_KEYS]) delete out[k];
     if (out.backgrounds?.length || out.refModels?.length || out.topics?.length || out.versions?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
     if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;
     if (out.refModels?.length || out.clashRules?.length || out.clashBook?.length || out.topics?.length || this.state.gens?.length) out.version = VERSION_TRADES;
@@ -472,7 +475,8 @@ export class Model {
     if (this.state.members.some((m) => m.shell) || this.state.gens?.some((g) => g.kind === 'shell' || g.rec?.sroll) || this.state.welds?.some((w) => w.groove?.vee)) out.version = VERSION_SCOPE;
     if (this.state.members.some((m) => m.curve?.kind) || usesRollSet(this.state) || out.analysis?.curved) out.version = VERSION_CURVED;
     if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;
-    if (usesSixteen(this.state)) out.version = VERSION_JOINTS;   // the highest last
+    if (usesSixteen(this.state)) out.version = VERSION_JOINTS;
+    if (usesFormats(out)) out.version = VERSION_REPORTS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1556,9 +1560,10 @@ export function olderCopy(text) {
   return JSON.stringify(obj, null, 1);
 }
 /** Reads a saved model (untrusted). { state, warnings } or throws a plain message. */
+const NOT_DATA = /"(toString|valueOf)"\s*:/;   // never written by the program; in a value that should be a text or a number they would stop the reading of the whole file
 export function readModel(text) {
   let j;
-  try { j = typeof text === 'string' ? JSON.parse(text) : text; } catch { throw new Error(t('model.err.not-json')); }
+  try { j = typeof text !== 'string' ? text : NOT_DATA.test(text) ? JSON.parse(text, (k, v) => (k === 'toString' || k === 'valueOf' ? undefined : v)) : JSON.parse(text); } catch { throw new Error(t('model.err.not-json')); }
   if (!j || j.format !== FORMAT) throw new Error(t('model.err.not-model'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('model.err.no-version'));
   if (j.version > VERSION_LAST) throw new Error(t('model.err.newer', { version: j.version }));
@@ -1757,6 +1762,7 @@ export function readModel(text) {
   if (j.clashBook) { const b = cleanBook(j.clashBook); if (b.list.length) s.clashBook = b.list; if (b.dropped) warnings.push(t('clash.warn.book', { n: b.dropped })); }
   readProduction(j, s, warnings);
   readNests(j, s, warnings);
+  readFormats(j, s, warnings);
   const said = readTopics(j, haveFiles);   // the issues exchanged with others (bcf-rec.js); their files are kept with those of the backgrounds
   if (said.list.length) s.topics = said.list;
   if (said.dropped) warnings.push(t('bcf.warn.dropped', { n: said.dropped }));

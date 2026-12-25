@@ -39,7 +39,7 @@ Ang bawat pagbabago ay isang hakbang ng undo.
 |---|---|
 | Longitudinal bar | 8 bar #8 (singsing na 3 × 3), bawat isa ay 4375 mm ang haba: ang 3600 mm na column kasama ang 775 mm na lap sa itaas nito |
 | Lap | Kailangan ang 757 mm para sa compression lap (ACI 318-19 25.5.5.1, fy 420), 775 mm ang ibinigay: ang kailangan ay pinataas sa susunod na 25 mm |
-| Tie | 17 tie #3, bawat isa ay may putol na haba na humigit-kumulang 1359 mm, may spacing na 150 mm sa dalawang 600 mm na end zone at 300 mm sa pagitan |
+| Tie | 17 tie #3, bawat isa ay may putol na haba na humigit-kumulang 1426 mm, may spacing na 150 mm sa dalawang 600 mm na end zone at 300 mm sa pagitan |
 | Steel ratio | 2.5 % ng gross section (limitasyon 1 % hanggang 8 %, ACI 318-19 10.6.1.1) |
 | Malinaw na spacing ng mga bar | 112 mm (kailangan ng hindi bababa sa 40 mm, ACI 318-19 25.2.3) |
 | Spacing ng tie | 300 mm (pinapayagan ang 400 mm: ang pinakamaliit sa 16 na diameter ng bar, 48 na diameter ng tie at ang mas maliit na gilid, ACI 318-19 25.7.2.1) |

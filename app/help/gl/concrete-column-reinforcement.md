@@ -39,7 +39,7 @@ Cada cambio é un paso de desfacer.
 |---|---|
 | Barras lonxitudinais | 8 barras #8 (un anel 3 × 3), cada unha de 4375 mm de lonxitude: o piar de 3600 mm máis un solape de 775 mm por enriba |
 | Solape | 757 mm necesarios para un solape a compresión (ACI 318-19 25.5.5.1, fy 420), 775 mm dispoñibles: a necesidade redondeada ao seguinte múltiplo de 25 mm |
-| Cintas | 17 cintas #3, cada unha cunha lonxitude de corte duns 1359 mm, separadas 150 mm nas dúas zonas de extremo de 600 mm e 300 mm entre elas |
+| Cintas | 17 cintas #3, cada unha cunha lonxitude de corte duns 1426 mm, separadas 150 mm nas dúas zonas de extremo de 600 mm e 300 mm entre elas |
 | Porcentaxe de armadura | 2,5 % da sección bruta (límites de 1 % a 8 %, ACI 318-19 10.6.1.1) |
 | Separación libre das barras | 112 mm (precisa polo menos 40 mm, ACI 318-19 25.2.3) |
 | Separación das cintas | 300 mm (permítense 400 mm: o menor de 16 diámetros de barra, 48 diámetros de cinta e o lado menor, ACI 318-19 25.7.2.1) |

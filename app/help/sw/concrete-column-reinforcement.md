@@ -39,7 +39,7 @@ Kila mabadiliko ni hatua moja ya kutendua.
 |---|---|
 | Nondo za urefu | nondo 8 #8 (pete ya 3 × 3), kila moja urefu wa 4375 mm: nguzo ya 3600 mm pamoja na mwingiliano wa 775 mm juu yake |
 | Mwingiliano | 757 mm zinahitajika kwa mwingiliano wa mgandamizo (ACI 318-19 25.5.5.1, fy 420), 775 mm zimetolewa: hitaji limezungushwa juu hadi 25 mm inayofuata |
-| Mafungo | mafungo 17 #3, kila moja na urefu wa kukata wa takriban 1359 mm, yaliyopangwa 150 mm katika maeneo mawili ya ncha ya 600 mm na 300 mm katikati |
+| Mafungo | mafungo 17 #3, kila moja na urefu wa kukata wa takriban 1426 mm, yaliyopangwa 150 mm katika maeneo mawili ya ncha ya 600 mm na 300 mm katikati |
 | Uwiano wa chuma | 2.5 % ya sehemu kamili (mipaka asilimia 1 hadi 8, ACI 318-19 10.6.1.1) |
 | Nafasi safi ya nondo | 112 mm (inahitaji angalau 40 mm, ACI 318-19 25.2.3) |
 | Nafasi ya mafungo | 300 mm (inaruhusiwa 400 mm: kiwango cha chini kati ya kipenyo 16 cha nondo, kipenyo 48 cha fungo na upande mdogo, ACI 318-19 25.7.2.1) |

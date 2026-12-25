@@ -34,7 +34,7 @@ export const compareSheets = (tables) => tables.map((T) => ({ name: T.name, rows
 export const compareCsv = (tables) => sectionsCsv(tables.map((T) => [T.name, [...T.rows.map((r) => r.map((c) => (typeof c === 'string' ? c.replace(/\n/g, '; ') : c))), ...(T.notes || []).map((n) => [n])]]));
 
 /** Texts in lines no wider than w; a word that is too long is cut. */
-function wrap(s, w, h) {
+export function wrap(s, w, h) {
   const out = [], fits = (x) => textWidth(x, h) <= w; for (const para of String(s).split('\n')) { let l = ''; for (let q of para.split(/\s+/)) { while (!fits(q) && q.length > 1) { let n = q.length; while (n > 1 && !fits(q.slice(0, n))) n--; if (l) { out.push(l); l = ''; } out.push(q.slice(0, n)); q = q.slice(n); } if (l && !fits(l + ' ' + q)) { out.push(l); l = q; } else l = l ? l + ' ' + q : q; } out.push(l); } return out;
 }
 export function comparePages(tables, { title = '', paper = 'A4', date = '', model = '' } = {}) {

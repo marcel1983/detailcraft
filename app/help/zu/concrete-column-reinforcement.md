@@ -39,7 +39,7 @@ Ushintsho ngalunye yisinyathelo esisodwa sokubuyisela emuva.
 |---|---|
 | Izinti ezinde | Izinti ezi-8 #8 (indandatho ye-3 × 3), ngayinye ende ngu-4375 mm: ikholomu le-3600 mm kanye nokuxhuma kwe-775 mm ngaphezulu kwalo |
 | Ukuxhuma | 757 mm kudingekile ukuxhumana kokucindezela (ACI 318-19 25.5.5.1, fy 420), 775 mm kunikeziwe: isidingo sigoqelwe kwesilandelayo se-25 mm |
-| Izibopho | Izibopho ezi-17 #3, ngayinye enobude bokusika obungaba ngu-1359 mm, zibekwe ngo-150 mm kwizindawo ezimbili zokugcina ezingu-600 mm nango-300 mm phakathi |
+| Izibopho | Izibopho ezi-17 #3, ngayinye enobude bokusika obungaba ngu-1426 mm, zibekwe ngo-150 mm kwizindawo ezimbili zokugcina ezingu-600 mm nango-300 mm phakathi |
 | Ukuminyana kwensimbi | 2.5 % wesigaba esiphelele (imikhawulo 1 % kuya ku-8 %, ACI 318-19 10.6.1.1) |
 | Isikhala esicacile sezinti | 112 mm (kudinga okungenani 40 mm, ACI 318-19 25.2.3) |
 | Isikhala sezibopho | 300 mm (kuvunyelwe 400 mm: okuncane kwezinti ezingu-16 zobubanzi, izibopho ezingu-48 zobubanzi nohlangothi oluncane, ACI 318-19 25.7.2.1) |

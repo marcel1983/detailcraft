@@ -17,7 +17,7 @@ import { PROD_KEYS } from './prod-rec.js';
 import { t } from './i18n.js';
 
 export const MAX_VERSIONS = 100, VERSIONS_ROOM = 20e6, OPEN_MAX = 200e6;   // characters of all of them in the file; bytes one may open to
-export const STAY = Object.freeze(['versions', 'issues', 'issuelog', 'keptMarks', 'backgrounds', 'refModels', 'pointClouds', 'pictures', 'topics', 'clashBook', 'clashRules', ...PROD_KEYS, 'plateNests', 'copyOf', 'ids', 'regs', 'calcs', 'reasons', 'docinfo', 'name', 'uid', 'seq']);
+export const STAY = Object.freeze(['versions', 'issues', 'issuelog', 'keptMarks', 'backgrounds', 'refModels', 'pointClouds', 'pictures', 'topics', 'clashBook', 'clashRules', ...PROD_KEYS, 'plateNests', 'reportFormats', 'copyOf', 'ids', 'regs', 'calcs', 'reasons', 'docinfo', 'name', 'uid', 'seq']);
 const IN_IT = new Set(['keptMarks', 'name', 'uid', 'seq']);   // of those, what a version has all the same: how its pieces were marked, and what is asked to open it
 const HASH = /^cc53-[0-9a-f]{14}$/, line = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
 const count = (v) => (Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v) : 0);

@@ -39,7 +39,7 @@ Elke verandering is een ontdoen-stap.
 |---|---|
 | Lengtestawe | 8 stawe #8 ('n 3 × 3-ring), elk 4375 mm lank: die 3600 mm kolom plus 'n 775 mm oorlapping daarbo |
 | Oorlapping | 757 mm benodig vir 'n drukoorlapping (ACI 318-19 25.5.5.1, fy 420), 775 mm voorsien: die behoefte afgerond na die volgende 25 mm |
-| Bande | 17 bande #3, elk met 'n snylengte van ongeveer 1359 mm, 150 mm gespasieer in die twee 600 mm eindsones en 300 mm tussenin |
+| Bande | 17 bande #3, elk met 'n snylengte van ongeveer 1426 mm, 150 mm gespasieer in die twee 600 mm eindsones en 300 mm tussenin |
 | Staalverhouding | 2.5 % van die bruto deursnit (perke 1 % tot 8 %, ACI 318-19 10.6.1.1) |
 | Vrye afstand van die stawe | 112 mm (benodig ten minste 40 mm, ACI 318-19 25.2.3) |
 | Bandafstand | 300 mm (toegelaat 400 mm: die kleinste van 16 staafdeursnee, 48 bandeursnee en die kleiner sy, ACI 318-19 25.7.2.1) |
