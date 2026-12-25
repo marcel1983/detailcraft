@@ -8,6 +8,7 @@
  *   layRows({ R, W, L, gap, rim, clear, least }) → { rows: [{ i, y0, y1, xs [joints], plates: [[x0, x1]] }], width, apart, sliver } or { error: 'small' | 'many' }
  *       R: the bottom's radius; W x L: the most of a plate that the sheet gives; the rows and the plates of a row stand `gap` apart
  *       rim: places where three plates meet stay inside this radius; clear: how far such places have to be from each other; least: the narrowest and shortest plate worth having
+ *       onRim: with it, two joints that run out at the edge of the bottom stay so far apart along it, wherever the rows let them (plates lapped on annular plates: API 650 13th ed., 5.1.5.4.2)
  *       apart: the least distance between two of those places, or from one to the rim plus `clear`; under `clear`: it could not be kept. sliver: a plate under `least` that could not be avoided
  *       The rows are laid out from the middle, and one side is the other one turned round by half a turn, so each plate but those in the middle has a twin.
  *   onCircle([x0, x1, y0, y1], r) → [[a0, a1]] the parts of the circle of radius r in a rectangle
@@ -59,7 +60,7 @@ function joints(c, L, gap, least, worth, twin) {
   }
   return best;
 }
-export function layRows({ R, W, L, gap, rim, clear, least }) {
+export function layRows({ R, W, L, gap, rim, clear, least, onRim = 0 }) {
   if (W < least || L < least) return { error: 'small' };
   let w = W; const M = Math.max(1, Math.ceil((2 * R - W) / (W + gap) - 1e-9) + 1); if (M > 60) return { error: 'many' };
   const outer = (m, q) => R - ((m - 2) / 2 * (q + gap) + gap / 2);   // what is left for the last row
@@ -70,6 +71,7 @@ export function layRows({ R, W, L, gap, rim, clear, least }) {
   const look = (r, others, twin) => {
     const c = Math.sqrt(Math.max(0, R * R - Math.min(Math.abs(r.y0), Math.abs(r.y1), r.y0 < 0 && r.y1 > 0 ? 0 : Infinity) ** 2)), worth = (xs) => {
       let a = Infinity, next = Infinity; for (const x of xs) { for (const y of seams(r)) if (Math.hypot(x, y) < R) a = Math.min(a, rim - Math.hypot(x, y)); for (const o of [...others.flatMap((q) => q.xs), ...(twin === 'own' ? xs.map((v) => -v) : [])]) { a = Math.min(a, Math.abs(x - o) - clear); next = Math.min(next, Math.abs(x - o)); } }
+      if (onRim) { const at = seams(r).filter((y) => Math.abs(y) < R).flatMap((y) => [Math.asin(y / R), Math.PI - Math.asin(y / R)]), mine = xs.flatMap((x) => { if (Math.abs(x) >= R) return []; const h = Math.sqrt(R * R - x * x), u = Math.acos(x / R); return [...(h > r.y0 && h < r.y1 ? [u] : []), ...(-h > r.y0 && -h < r.y1 ? [-u] : [])]; }); mine.forEach((u, i) => { for (const w of [...at, ...mine.slice(i + 1)]) { const d = Math.abs(u - w) % TAU; a = Math.min(a, Math.min(d, TAU - d) * R - onRim); } }); }
       return { apart: a, next };
     }, J = joints(c, L, gap, least, worth, twin === 'mid');
     r.xs = J.xs; r.c = c; apart = Math.min(apart, J.apart + clear); if (J.ends < least) sliver = true;

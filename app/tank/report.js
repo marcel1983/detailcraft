@@ -12,12 +12,13 @@ import { reportCsv } from '../frame/frame-report.js';
 import { symbolic, numbers, fig } from './formulas.js';
 import { PSI, isApi } from './values.js';
 import { BBL } from './sizes.js';
-import { thick, small, angleName, len, stress, plateName, stdName, refText, noteText, courseText, buyText, pieceText, footText, verdict, openText, rowText } from './words.js';
+import { thick, small, angleName, len, stress, plateName, stdName, refText, noteText, courseText, buyText, pieceText, footText, verdict, openText, rowText, inWords } from './words.js';
 
 const K = 'gen.tank.calc.';
 const clean = (rows) => rows.filter((r) => r && r[1] !== '' && r[1] !== null && r[1] !== undefined);
 
-export function tankTables(res, { t, date = '' }) {
+export function tankTables(res, { t: plain, date = '' }) {
+  const t = inWords(plain, res.v.code);   // in the words of its edition
   const { v } = res, sys = v.units, k = (s, o) => t(K + s, o), ref = (r) => refText(r, v.code, t), T = [], kv = [t('aisc.rep.item'), t('aisc.rep.value')], g = v.given, none = k('not-given'), api = isApi(v.code);
   const given = (mpa) => stress(sys === 'us' ? mpa / PSI : mpa, sys), cap = (m3) => (m3 === null ? k('cap-none') : sys === 'us' ? k('cap', { v: Math.round(m3 / BBL) + ' bbl (' + m3.toFixed(1) + ' m³)' }) : k('cap', { v: m3.toFixed(1) + ' m³ (' + Math.round(m3 / BBL) + ' bbl)' }));   // i18n-ignore: units
   T.push({ title: k('rep.data'), head: kv, rows: clean([
@@ -38,12 +39,13 @@ export function tankTables(res, { t, date = '' }) {
   const P = [res.bottom, res.ring].filter((p) => p.need !== null || p.asked || p.must || p.whole);
   T.push({ title: k('rep.base'), numeric: [1, 2, 3], head: [k('col.part'), k('col.least'), k('col.ca'), k('col.need'), k('col.typed'), k('col.result'), k('col.buy'), t('aisc.col.ref')], rows: P.map((p) => [k('part.' + p.id), thick(p.least, sys), small(p.CA, sys), thick(p.need, sys), p.typed === null ? '-' : plateName(p.typed, sys), pieceText(p, res, t), p.need === null ? '-' : p.plate === null ? k('buy.list', { v: thick(p.need, sys) }) : plateName(p.plate, sys), ref(p.ref)]) });
   const wide = P.flatMap((p) => p.rows.map((r) => [k('part.' + p.id), rowText(r, res, t), ref(r.ref)])); if (wide.length) T.push({ title: k('rep.wide'), head: [k('col.part'), k('col.what'), t('aisc.col.ref')], rows: wide });
-  const more = [res.bottom, res.ring].flatMap((p) => p.steps.map((s) => { const r = step(k('part.' + p.id), s); return s.id === 'width' ? [...r.slice(0, 4), sys === 'us' ? s.res[1].toFixed(2) + ' in.' : s.mm.toFixed(1) + ' mm', r[5]] : r; })); if (more.length) T.push({ title: k('rep.ring-steps'), numeric: [4], head: [k('col.part'), ...head.slice(1)], rows: more });   // i18n-ignore: units
+  const more = [res.bottom, res.ring].flatMap((p) => p.steps.map((s) => { const r = step(k('part.' + p.id), s); return s.id === 'width' ? [...r.slice(0, 4), sys === 'us' ? s.res[1].toFixed(2) + ' in.' : s.mm.toFixed(1) + ' mm', r[5]] : r; })); for (const q of res.ring.reads || []) more.splice(Math.max(0, more.length - (res.ring.steps.some((x) => x.id === 'width') ? 1 : 0)), 0, [k('part.' + res.ring.id), k('step.read.' + q.id), k('step.read'), k('read', { t: thick(q.t, sys), S: stress(q.S, sys) }), q.v === null ? k('st.unsaid') : thick(q.v, sys), ref(res.ring.ref)]);
+  if (more.length) T.push({ title: k('rep.ring-steps'), numeric: [4], head: [k('col.part'), ...head.slice(1)], rows: more });   // i18n-ignore: units
   if (res.foot) { const f = res.foot; T.push({ title: k('rep.foot'), head: kv, rows: clean([[k('foot.out'), f.typed.out === null ? '-' : small(f.typed.out, sys)], [k('foot.in'), f.typed.in === null ? '-' : small(f.typed.in, sys)], [k('foot.need'), f.need === null ? k('st.unsaid') : thick(f.need, sys) + ': ' + ref(f.ref)], [t('aisc.rep.result'), footText(f, res, t)]]) }); }
   const top = res.top; T.push({ title: k('rep.top'), head: kv, rows: clean([[k('rep.roof'), v.roof ? k('roof.' + v.roof) : none], [k('rep.angle'), top.angle ? k('angle', { size: angleName(top.angle.leg, top.angle.leg, top.angle.t, sys) }) + ' ' + ref(top.ref) : k('st.unsaid')], [k('col.typed'), top.typed ? angleName(top.typed.a, top.typed.b, top.typed.t, sys) : '-'], [t('aisc.rep.result'), pieceText(top, res, t)]]) });
 
   // what has to be known, the same thing said once
-  const said = new Map(); for (const [who, list] of [['', res.notes], ...res.courses.map((c) => [c.n, c.notes]), ...[res.bottom, res.ring, top, ...(res.foot ? [res.foot] : [])].map((p) => [k('part.' + p.id), p.notes])]) for (const n of list) { const s = noteText(n, t, sys), key = s + '|' + ref(n.ref), q = said.get(key) || { who: [], s, r: ref(n.ref) }; if (who) q.who.push(who); said.set(key, q); }
+  const said = new Map(); for (const [who, list] of [['', res.notes], ...res.courses.map((c) => [c.n, c.notes]), ...[res.bottom, res.ring, top, ...(res.foot ? [res.foot] : [])].map((p) => [k('part.' + p.id), p.notes])]) for (const n of list) { const s = noteText(n, t, sys, v.code), key = s + '|' + ref(n.ref), q = said.get(key) || { who: [], s, r: ref(n.ref) }; if (who) q.who.push(who); said.set(key, q); }
   const where = (who) => { const n = who.filter((x) => typeof x === 'number'); return [n.length ? k('part.courses', { n: n.length, list: n.join(', ') }) : '', ...who.filter((x) => typeof x !== 'number')].filter(Boolean).join(', '); };
   T.push({ title: k('rep.notes'), head: [k('col.where'), t('aisc.col.note'), t('aisc.col.ref')], rows: [...said.values()].map((q) => [where(q.who), q.s, q.r]) });
   T.push({ title: k('rep.open'), head: [k('col.what'), t('aisc.col.state'), t('aisc.col.ref')], rows: res.open.map((o) => [openText(o, res, t), t('aisc.row.open'), o.clause ? ref({ clause: o.clause }) : '-']) });

@@ -49,7 +49,7 @@ const told = (K, r) => {
 
 /** A steel the program has nowhere, neither in its list of materials nor in the calculation's, nor among those typed with their strength: any name is taken, and it is said. */
 function strangers(K, rec) {
-  const own = new Set(rec.steels.map((s) => steelId(s.name))), by = new Map(); rec.courses.forEach((c, i) => { if (!MATERIALS.includes(c.mat) && !findSteel(c.mat) && !gradeOf(c.mat) && !own.has(steelId(c.mat))) by.set(c.mat, [...(by.get(c.mat) || []), i + 1]); });
+  const own = new Set(rec.steels.map((s) => steelId(s.name))), by = new Map(); rec.courses.forEach((c, i) => { if (!MATERIALS.includes(c.mat) && !findSteel(c.mat, rec.code) && !gradeOf(c.mat) && !own.has(steelId(c.mat))) by.set(c.mat, [...(by.get(c.mat) || []), i + 1]); });
   if (by.size) K.say('tank-steel', { list: unstop([...by].map(([name, at]) => `${name} (${at.join(', ')})`).join('; ')) });
 }
 

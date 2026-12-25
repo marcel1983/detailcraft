@@ -16,12 +16,16 @@ import { mm } from './gen-kit.js';
 import { weldOf, prepOf, squareFault, levelsOf, lapLines, TOUCHES } from './tank-joint.js';
 import { stripsOf, tackOf } from './gen-tank-strip.js';
 import { three } from './tank/welds.js';
-import { isApi } from './tank/values.js';
+import { newer } from './tank/shell.js';
+import { isApi, REF } from './tank/values.js';
 import { ringPlate, ringBlank, ringCount, apartTurn, jointsApart, inCircle, layRows, onCircle, shared, arcPath } from './gen-tank-plan.js';
 
 const MOST_RING = 48, MOST_PLATES = 300, NARROW = 1800, LEAST = 300, SHORT = 20, D2R = Math.PI / 180, thick = (v) => String(Math.round(v * 100) / 100), STEEL = 7.85e-6;
 const area = (loop) => Math.abs(loop.reduce((s, q, i) => { const r = loop[(i + 1) % loop.length], a = q[2] ? 4 * Math.atan(q[2]) : 0, R = a ? Math.hypot(r[0] - q[0], r[1] - q[1]) / 2 / Math.sin(a / 2) : 0; return s + q[0] * r[1] - r[0] * q[1] + R * R * (a - Math.sin(a)); }, 0)) / 2;
 const turned = (loop, a) => { const c = Math.cos(a), s = Math.sin(a); return loop.map(([x, y, b]) => [x * c - y * s, x * s + y * c, ...(b ? [b] : [])]); };
+
+/** The least stretch of the edge between two laps that run out at it. */
+function rimLaps(lines, R) { const at = lines.flatMap((q) => q.pts).filter((p) => Math.abs(Math.hypot(...p) - R) < 0.5).map((p) => Math.atan2(p[1], p[0])).sort((a, b) => a - b); return Math.min(Infinity, ...at.map((a, i) => (at.length < 2 ? Infinity : (i ? a - at[i - 1] : a + 2 * Math.PI - at.at(-1)) * R))); }
 
 export function buildTankBottom(K, rec, { D, ts, stats, set }) {
   const B = rec.bottom; if (!B || !set?.bottom) return; Object.assign(stats, { ts1: ts[0], joint: set.joint, foot: set.foot, beyond: set.bottom.R - D / 2 - ts[0] / 2, across: { in: D - ts[0], out: D + ts[0], R: set.bottom.R, ...(set.ring ? { Ri: set.ring.Ri, Ro: set.ring.Ro } : {}) } });
@@ -54,8 +58,8 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
     if (!fits(2 * R, 2 * R)) { K.say('tank-disc', { d: mm(2 * R), al: mm(long), aw: mm(short) }, true); return; }
     const loop = [[R, 0, 1], [-R, 0, 1]]; make('B1.1', loop); pieces.push(['B1.1', () => [[0, 2 * Math.PI]]]); stats.bottom = { n: 1, rows: 1, t, kg: area(loop) * t * STEEL, l: 2 * R, w: 2 * R, apart: null };
   } else {
-    const rule = set.calc ? three(set.calc.v).mm : 300, rim = (set.ring ? R : D / 2 - ts[0] / 2) - rule, half2 = (y) => Math.sqrt(Math.max(0, R * R - y * y)),
-      gap = lapped ? -B.over : J.bottom.gap, Y = layRows({ R, W: short, L: long, gap, rim: lapped ? set.ring.Ri - rule - B.over * Math.SQRT1_2 : rim, clear: lapped ? rule + B.over : rule, least: LEAST }), dir = B.dir * D2R; if (Y.error) { K.say('tank-base-sheet', { al: mm(long), aw: mm(short) }, true); return; }
+    const now = newer(rec), rule = set.calc ? three(set.calc.v).mm : 300, rim = (set.ring ? R : D / 2 - ts[0] / 2) - rule, half2 = (y) => Math.sqrt(Math.max(0, R * R - y * y)),
+      gap = lapped ? -B.over : J.bottom.gap, Y = layRows({ R, W: short, L: long, gap, rim: lapped ? set.ring.Ri - rule - B.over * Math.SQRT1_2 : rim, clear: lapped ? rule + B.over : rule, least: LEAST, ...(lapped && now ? { onRim: rule + B.over } : {}) }), dir = B.dir * D2R; if (Y.error) { K.say('tank-base-sheet', { al: mm(long), aw: mm(short) }, true); return; }
     const nPlates = Y.rows.reduce((a, r) => a + r.plates.length, 0); if (nPlates > MOST_PLATES) { K.say('tank-base-many', { n: nPlates, most: MOST_PLATES }, true); return; }
     let kg = 0, big = [0, 0], thin = Infinity; const M = Y.rows.length, half = Math.floor(M / 2), level = lapped ? levelsOf(Y.rows, R) : Y.rows.map((r) => r.plates.map(() => 0));
     for (const r of Y.rows) r.keys = r.plates.map((_, j) => `B${r.i + 1}.${j + 1}`);
@@ -78,13 +82,15 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
       r.plates.forEach((p, i) => q.plates.forEach((s, k) => { const a = Math.max(p[0], s[0], -c), b = Math.min(p[1], s[1], c); if (b - a > 1) K.weld(`H${r.i + 1}.${i + 1}.${k + 1}`, r.keys[i], q.keys[k], { ...joint, path: [at(a, r.y1), at(b, r.y1)], ...(b - a < SHORT ? { maybe: true } : {}) }); }));
     }
     if (J.bottom?.back === 'strip') for (const q of stripsOf(Y.rows, { R: set.ring ? set.ring.Ri - FREE : R, gap, w: B.sw, L: long })) lay(q.key, turned(q.loop, dir), z0, B.mat, q.under.map(([[i, j], line]) => [Y.rows[i].keys[j], turned(line, dir)]));
-    const apart = lapped ? Y.apart - B.over : Y.apart; stats.bottom = { n: nPlates, rows: M, at: Y.rows.map(({ i, y0, y1, xs, plates }) => ({ i, y0, y1, xs, plates })), high: Math.max(...level.flat()) + 1, t, kg, l: big[0], w: big[1], apart: Number.isFinite(apart) ? apart : null };
-    if (set.ring && !lapped) {   // a seam of the bottom that runs out at a joint of the annular plates: four plates in one place (two lapped ones on an annular plate are not counted, API 650 3.1.5.4)
+    // the 13th edition counts two bottom plates lapped on an annular plate as three plates in one place (5.1.5.4.2): from the next one, from toe to toe, and from the shell
+    const rimmed = lapped && now && set.ring ? Math.min(D / 2 - ts[0] / 2 - R, rimLaps(lapLines(Y.rows, R), R) - 2 * t) : Infinity;
+    const apart = lapped ? Y.apart - B.over : Y.apart; stats.bottom = { n: nPlates, rows: M, at: Y.rows.map(({ i, y0, y1, xs, plates }) => ({ i, y0, y1, xs, plates })), high: Math.max(...level.flat()) + 1, t, kg, l: big[0], w: big[1], apart: Number.isFinite(apart) ? apart : null, ...(Number.isFinite(rimmed) ? { rim: rimmed } : {}) }; if (rimmed < rule - 0.05) K.say('tank-lap-rim', { d: mm(Math.max(0, rimmed)), min: mm(rule), clause: REF['api650-13'].three.clause.split(',')[0] });
+    if (set.ring && !lapped) {   // a seam of the bottom that runs out at a joint of the annular plates: four plates in one place (two lapped ones on an annular plate: rimLaps)
       const ends = Y.rows.flatMap((r) => [...(r.i < M - 1 ? [Math.asin((r.y1 + gap / 2) / R), Math.PI - Math.asin((r.y1 + gap / 2) / R)] : []), ...r.xs.flatMap((x) => { const h = half2(x), up = Math.acos(x / R); return [...(h <= r.y1 && h > r.y0 ? [up] : []), ...(-h >= r.y0 && -h < r.y1 ? [-up] : [])]; })]), big = 360 / stats.ring.n, off = (d) => Math.min(...ends.map((e) => jointsApart(1, stats.ring.n, e / D2R + d - stats.ring.turn))) * D2R * R;
       if (off(B.dir) < rule) { const best = Array.from({ length: Math.ceil(big) }, (_, i) => i + 1).flatMap((i) => [i, -i]).map((i) => B.dir + i).find((d) => Math.abs(d) <= 360 && off(d) >= rule); K.say(best === undefined ? 'tank-seam-end' : 'tank-seam-turn', { d: mm(off(B.dir)), min: mm(rule), ...(best === undefined ? {} : { a: mm(best) }) }); }
     }
     if (apart < rule - 0.05) K.say('tank-three', { d: mm(Math.max(0, apart)), min: mm(rule) }); if (Y.sliver || thin < LEAST - 0.05) K.say('tank-sliver', { d: mm(thin), min: mm(LEAST) });
-    if (isApi(rec.code) && Y.width < NARROW - 0.05) K.say('tank-base-narrow', { w: mm(Y.width), min: String(NARROW) });
+    if (isApi(rec.code) && Y.width < NARROW - 0.05) K.say('tank-base-narrow', { w: mm(Y.width), min: String(NARROW), clause: REF[rec.code].bottom.clause });
     if (J.bottom) edges(J.bottom, t);
   }
   // the bottom round its edge on the annular plates: a fillet as large as the thinner of the two
