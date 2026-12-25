@@ -915,12 +915,17 @@ function endsOn(S, X, prims, view, M) {
   if (!said('end') || APPROVAL || !signsOnView(S, X, prims, view, M)) return null;
   return () => { const from = S.items.length; bandNote(S, KIT, t('sheet.end.legend')); sayLevel(S, 'note:ends', 'triangle', S.items.slice(from)); };
 }
-/** How far what stands on no grid line is from them, before the marks: where the project has further grids or marks by their place, and where its sheets say so (then what has no room is told in words, after the title). */
+/**
+ * How far what stands on no grid line is from them. Where the project has further grids or marks by their place: before the marks. Where its sheets say so: → what draws it after the marks, which are not
+ * to move for it, and → what then writes, after the title, which pieces had no room.
+ */
 function offLines(S, X, M, prims, of) {
-  const all = said('spots'); if (!all && !wantsOffGrid(X.state, X.marks)) return null;
-  if (all && !hasLines(X.state)) return () => bandNote(S, KIT, t('sheet.spots.none'));
-  const left = drawOffGrid(S, KIT, of(all ? (p) => !!p.asmAs || isBeam(X, p) : null), M, prims, all); if (!all || !left.length) return null;
-  return () => { const from = S.items.length, s = offNote(X, left, prims); bandNote(S, KIT, s); sayLevel(S, 'note:spots', s, S.items.slice(from)); };
+  if (!said('spots')) { if (wantsOffGrid(X.state, X.marks)) drawOffGrid(S, KIT, of(null), M, prims); return null; }
+  if (!hasLines(X.state)) return () => () => bandNote(S, KIT, t('sheet.spots.none'));
+  return () => {
+    const left = drawOffGrid(S, KIT, of((p) => !!p.asmAs || isBeam(X, p)), M, prims, true); if (!left.length) return null;
+    return () => { const from = S.items.length, s = offNote(X, left, prims); bandNote(S, KIT, s); sayLevel(S, 'note:spots', s, S.items.slice(from)); };
+  };
 }
 /** The side of the web that the single plate, angle or tee of each beam's end is on, after the marks, which are not to move for it; → what writes what the sign means, after the title. */
 function sidesOn(S, X, prims, view, M) {
@@ -996,11 +1001,11 @@ export function planSheet(state, built, marks, level, i) {
   if (said('tos')) { const q = planTops({ state, built }, prims, view, level.z); levelNote(S, q, q && planNote(q)); }
   const north = northOn(S, state, AREA, prims.map((q) => q.pts.map(M))), ends = endsOn(S, { state, built, marks }, prims, view, M);
   drawPrims(S, prims, M, s);
-  const sides = sidesOn(S, { state, built, marks }, prims, view, M);
+  const far = offs?.(), sides = sidesOn(S, { state, built, marks }, prims, view, M);
   all?.notes(S);
   S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t(APPROVAL ? 'sheet.plan.sub-approval' : 'sheet.plan.sub', { below: lenText(below), above: lenText(above) }) + (prims.some((p) => p.more) ? '  ' + t('sheet.plan.studs') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-  north?.(); ends?.(); sides?.(); offs?.();
+  north?.(); ends?.(); sides?.(); far?.();
   return { id: 'plan:' + level.name, kind: 'plan', title: t('sheet.plan.title', { level: level.name }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -1053,18 +1058,18 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
   const offs = offLines(S, { state, built, marks }, M, prims, (whole) => offOnElevation({ cross, rows, at: grid.at, leans: !!E && Math.abs(E.N[2]) > 1e-4 }, prims, whole));
   if (said('tos')) { const q = elevTops({ state, built }, prims, view, E && Math.abs(E.N[2]) > 1e-4 ? [] : levels); levelNote(S, q, q && elevNote(q)); }
   const ends = endsOn(S, { state, built, marks }, prims, view, M);
-  drawPrims(S, prims, M, s);
+  drawPrims(S, prims, M, s); const far = offs?.();
   if (E) {
     const title = t(E.kind === 'plane' ? 'sheet.elev.title-plane' : 'sheet.elev.title', { grid: E.label }), past = mid !== undefined && bbox.x0 < mid - depth, left = past ? '' : E.ray ? t('sheet.elev.center') : cross[0]?.label;   // past: steel on the far side of a round grid's center
     S.T(title + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
     S.T(t(E.kind === 'plane' ? 'sheet.elev.sub-plane' : 'sheet.elev.sub-line', { grid: E.label, band: lenText(depth) }) + (left ? '  ' + t('sheet.elev.left', { grid: left }) : past ? '  ' + t('sheet.elev.center-in') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-    lookOn(S, dir.N); ends?.(); offs?.();
+    lookOn(S, dir.N); ends?.(); far?.();
     return { id: 'elevation:' + E.name, kind: 'elevation', title, scale: ratio(s), S, sortKey: i };
   }
   const from = isY ? t('sheet.elev.from-y') : t('sheet.elev.from-x');
   S.T(t('sheet.elev.title', { grid: grid.label }) + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t('sheet.elev.sub', { grid: grid.label, from, band: lenText(depth) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-  lookOn(S, dir.N); ends?.(); offs?.();
+  lookOn(S, dir.N); ends?.(); far?.();
   return { id: 'elevation:' + axis + ':' + grid.label, kind: 'elevation', title: t('sheet.elev.title', { grid: grid.label }), scale: ratio(s), S, sortKey: i };
 }
 

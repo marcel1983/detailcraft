@@ -8412,7 +8412,7 @@
   "sheet.spots.out": "Off the grid lines, with no room here for the distance: {list}.",
   "sheet.spots.more": "Off the grid lines, with no room here for the distance: {list}; and {n} more. Use a larger sheet, or tick the table of places.",
   "sheet.side.legend": "Short line, L or T beside a beam's end: the single plate, angle or tee that holds its web is on that side. No sign: both sides, or another joint.",
-  "sheet.side.out": "{n} beam ends held from one side have no sign here, for lack of room: {list}. See the model, or use a larger sheet.",
+  "sheet.side.out": "Beam ends held from one side with no room here for their sign ({n}): {list}. See the model, or use a larger sheet.",
   "says.w.dir": "north and directions of view",
   "says.w.end": "marked ends",
   "says.w.tos": "top of steel",

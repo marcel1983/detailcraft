@@ -8284,7 +8284,7 @@
   "sheet.spots.out": "Fuera de los ejes, sin espacio aquí para la distancia: {list}.",
   "sheet.spots.more": "Fuera de los ejes, sin espacio aquí para la distancia: {list}; y {n} más. Use una hoja más grande o marque la tabla de ubicaciones.",
   "sheet.side.legend": "Raya corta, L o T junto al extremo de una viga: la única placa, ángulo o te que sujeta su alma está de ese lado. Sin señal: en ambos lados, u otra unión.",
-  "sheet.side.out": "{n} extremos de viga sujetos por un solo lado no llevan señal aquí por falta de espacio: {list}. Vea el modelo o use una hoja más grande.",
+  "sheet.side.out": "Extremos de viga sujetos por un solo lado sin espacio aquí para la señal ({n}): {list}. Vea el modelo o use una hoja más grande.",
   "says.w.dir": "norte y dirección de las vistas",
   "says.w.end": "extremos marcados",
   "says.w.tos": "nivel superior del acero",

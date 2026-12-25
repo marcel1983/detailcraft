@@ -10,7 +10,7 @@
  *                              plates does. Then one that leans over 1 mm, or is rolled to an arc, is set out by its two ends: one figure for all of it would not be true          in the view's mm. prims: drawings.js gaContent
  *     DIM = { vals, U, at(v, w) → [x, y], lo, hi, piece: [ids] }        vals along U: from a grid line past the pieces beside each other to the next line, drawn somewhere from w = lo to hi
  *   drawOffGrid(S, kit, dims, M, prims, strict) → [DIM] not drawn     in the freest place of each; what is too short to be drawn at this scale is left out (its place is in the tables), and with
- *                              `strict` also what would be printed over other words
+ *                              `strict` also what would go over other words: then it is drawn after the marks, and they stay where they are
  *   offNote({ state, built }, dims, prims)     those in words: each piece by its mark and its place on the grid
  *
  * Pieces beside each other between the same two lines are one chain. One that runs along no line is set out by its two ends, each from the nearest line of each direction.
@@ -22,7 +22,7 @@ import { dimStyle, lenText } from './dim-style.js';
 import { textWidth } from './pdf.js';
 import { cadDim } from './cad-dim.js';
 
-const ON = 0.5, ALONG = 0.02, SHORT = 1.2, ASIDE = [7, 11, 15], NEAR = 150;   // mm; how far from its direction a piece may lean and still run along it; paper mm
+const ON = 0.5, ALONG = 0.02, SHORT = 1.2, ASIDE = [7, 11, 15], NEAR = 150, PLACES = [0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8];   // mm; how far from its direction a piece may lean and still run along it; paper mm
 const byAt = (list) => [...new Set(list.map((g) => g.at))].sort((a, b) => a - b), nearest = (ats, v) => ats.reduce((m, a) => (Math.abs(a - v) < Math.abs(m - v) ? a : m));
 export const wantsOffGrid = (state, marks) => !!state.moreGrids?.length || !!marks.byRule?.loc;
 
@@ -129,12 +129,12 @@ export function drawOffGrid(S, kit, dims, M, prims, strict = false) {
     const place = (base, aside) => {   // the row through `base`, moved aside
       const at = (d, l = 0) => [base[0] + u[0] * d + n[0] * aside + up[0] * l, base[1] + u[1] * d + n[1] * aside + up[1] * l], a = at(0), b = at(long);
       const boxes = texts.map((q) => kit.textBox(q.s, ...at(q.mid, 0.8 + q.lift), H, { align: 'center', rot }));
-      return { at, a, b, boxes, aside, cost: boxes.filter((x) => !S.open(x)).length * 4 + lines.filter((l) => meets(a, b, l.a, l.b) && !D.piece.includes(l.id)).length * 2 + lines.filter((l) => runsBy(l, a, u, long)).length * 6 };
+      return { at, a, b, boxes, aside, cost: boxes.filter((x) => !S.open(x)).length * 4 + lines.filter((l) => meets(a, b, l.a, l.b) && !D.piece.includes(l.id)).length * 2 + lines.filter((l) => runsBy(l, a, u, long)).length * 6, free: () => boxes.every((x) => S.open(x)) && !S.taken.some((x) => meets(a, b, [x.x0, x.y0], [x.x1, x.y1]) || meets(a, b, [x.x0, x.y1], [x.x1, x.y0])) };
     };
     const spots = D.point ? ASIDE.flatMap((v) => { const s = Math.sign(n[0] * (M(D.at(D.vals[0], D.lo + 1000))[0] - o[0]) + n[1] * (M(D.at(D.vals[0], D.lo + 1000))[1] - o[1])) * D.point; return [place(o, v * s), place(o, -v * s)]; })
-      : D.hi - D.lo < 1 ? ASIDE.flatMap((v) => [place(o, v), place(o, -v)]) : [0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8].map((f) => place(M(D.at(D.vals[0], D.lo + (D.hi - D.lo) * f)), 0));
-    const best = spots.reduce((m, q) => (q.cost < m.cost ? q : m)); if (strict && best.boxes.some((x) => !S.open(x))) { left.push(D); continue; }
-    const thin = kit.STYLE.thin;
+      : D.hi - D.lo < 1 ? ASIDE.flatMap((v) => [place(o, v), place(o, -v)]) : (strict ? [...PLACES, 0.12, 0.88, 0.06, 0.94] : PLACES).map((f) => place(M(D.at(D.vals[0], D.lo + (D.hi - D.lo) * f)), 0));
+    const able = strict ? spots.filter((q) => q.free()) : spots; if (!able.length) { left.push(D); continue; }
+    const best = able.reduce((m, q) => (q.cost < m.cost ? q : m)), thin = kit.STYLE.thin;
     S.mark('off', [...D.piece].sort().join(' '), best.a, () => S.as('dim', () => {
       const ids = S.cadDims(texts.length), at = D.vals.map((v) => best.at((v - D.vals[0]) * k)), side = Math.sign(best.aside) * 1.5, foot = D.vals.map((v) => { const p = M(D.at(v, D.lo)); return [p[0] + n[0] * side, p[1] + n[1] * side]; });   // in a CAD file each space is a dimension
       if (best.aside) for (const [p, e, j] of [[o, best.a, 0], [z, best.b, ids.length - 1]]) { const l = Math.sign(best.aside); S.P([[p[0] + n[0] * l * 1.5, p[1] + n[1] * l * 1.5], [e[0] + n[0] * l * 1.5, e[1] + n[1] * l * 1.5]], { ...thin, cd: [ids[j]] }); }
