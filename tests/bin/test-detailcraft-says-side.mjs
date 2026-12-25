@@ -147,4 +147,13 @@ if (process.env.TIMES) console.log(Math.round(process.uptime()));
   for (const l of ['en', 'es-MX', 'es-ES']) { speak(l); for (const paper of ['A4', 'letter', 'A3', 'A1']) { const s = plan(tight, { paper }), n = signs(s).length, said = words(s).map((q) => OUT.exec(q)).filter(Boolean).map((q) => +q[1])[0] || 0; eq(n + said, 60, l + ' ' + paper + ': drawn and said are all of them (' + n + ')'); for (const q of s.items) if (q.k === 'text' && !q.rot) { const b = box2(q); ok(b[0] > 9.9 && b[2] < s.w - 9.9 && b[1] > 9.9 && b[3] < s.h - 9.9, l + ' ' + paper + ': in the frame: ' + q.s.slice(0, 50)); } } } speak('en');
   function box2(q) { const w = textWidth(q.s, q.h, q.bold), x0 = q.align === 'center' ? q.x - w / 2 : q.align === 'right' ? q.x - w : q.x; return [x0, q.y, x0 + w, q.y + q.h]; }
 }
+// ---- 8. every word ticked, on small sheets: the notes over the drawing are over no other words ----
+{
+  const models = await sheetModels(load);
+  for (const l of ['en', 'es-MX', 'es-ES']) { speak(l); for (const name of ['shed', 'girders, sheartab', 'sample']) for (const paper of ['A4', 'letter', 'A3']) {
+    const m = put(models[name], { sheetGen: 2, says: ['dir', 'end', 'face', 'tos', 'spots', 'side'] }); for (const s of set(m, { paper }).filter((q) => ['plan', 'elevation'].includes(q.kind))) {
+      const T = s.items.filter((q) => q.k === 'text' && !q.rot && q.h === 2 && q.s.length > 45 || q.k === 'text' && q.bold && q.h === 3.5).map((q) => { const w = textWidth(q.s, q.h, q.bold), x0 = q.align === 'right' ? q.x - w : q.x; return [x0, q.y, x0 + w, q.y + q.h, q.s]; });
+      for (const [i, a] of T.entries()) { ok(a[0] > 9.8 && a[2] < s.w - 9.8 && a[3] < s.h - 9.8, name + ' ' + paper + ': in the frame: ' + a[4]); for (const b of T.slice(i + 1)) ok(a[0] >= b[2] || a[2] <= b[0] || a[1] >= b[3] || a[3] <= b[1], l + ' ' + name + ' ' + paper + ' ' + s.id + ': over each other: ' + a[4].slice(0, 40) + ' | ' + b[4].slice(0, 40)); }
+    } } } speak('en');
+}
 console.log((fail ? 'FAILED ' : 'ok ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

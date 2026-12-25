@@ -12,7 +12,7 @@
  *   northSign(north, h)        → { items, box } the sign round (0, 0), paper mm: items [{ pts, o } | { c, r, o } | { s, x, y, h, o }]; h: the size of its letters
  *   putNorth(S, kit, north, { area, ink })    draws it in the first corner of `area` that nothing drawn touches, nor `ink` ([[x, y], …] lines still to be drawn), then in any room there is, last in the band of the title; its box goes to
  *                              S.taken, so that the marks keep off. Before the marks → the items' first index
- *   bandNote(S, kit, s)        a line of words in the band over the drawing, where no other words are. After the title → the items' first index
+ *   bandNote(S, kit, s, beside)   a line of words in the band over the drawing, where no other words are; when it is full, with `beside`, next to the drawing where nothing is. After the title → the items' first index
  */
 import { t } from './i18n.js';
 import { textWidth } from './pdf.js';
@@ -76,12 +76,16 @@ export function putNorth(S, kit, north, { area, ink = [] }) {
   return from;
 }
 
-export function bandNote(S, kit, s) {
+export function bandNote(S, kit, s, beside = false) {
   const h = 2, area = kit.area(), from = S.items.length, words = S.items.flatMap((it) => (it.k === 'text' ? [kit.textBox(it.s, it.x, it.y, it.h, it)] : it.k === 'circle' ? [{ x0: it.c[0] - it.r - 1, x1: it.c[0] + it.r + 1, y0: it.c[1] - it.r - 1, y1: it.c[1] + it.r + 1 }] : []));
   const rows = (w) => { const l = kit.wrapped(s, w, h); return { l, w: Math.max(...l.map((q) => textWidth(q, h))) }; }, spots = [];
   for (const [w, most] of [[area.x1 - area.x0 - 4, 1], [170, 2], [110, 3], [75, 4]]) { const q = rows(w); if (q.l.length > most) continue; for (const up of [8.6, 13.2, 3.5]) for (const x of [area.x1 - q.w, area.x0 + 2]) spots.push({ ...q, x, y: area.y1 + up + (q.l.length - 1) * (up > 13 ? 0 : 1.4) }); }
   const box = (q) => ({ x0: q.x - 2, x1: q.x + q.w + 1, y0: q.y - 0.5 - (q.l.length - 1) * 2.8, y1: q.y + h + 0.4 }), high = kit.SHEET.h - 10.5;
-  const q = spots.find((p) => { const b = box(p); return b.y1 < high && b.y0 > area.y1 - 0.5 && b.x0 >= area.x0 - 0.5 && !words.some((o) => meet(o, b)); }) || spots.find((p) => box(p).y1 < high) || spots[0];
+  const low = () => {   // the band is full: a corner or an edge of the drawing's own area that nothing is drawn on, from the bottom up
+    for (const { l, w } of [rows(170), rows(110), rows(75)]) if (l.length <= 5) for (let y = area.y0 + 1.5 + (l.length - 1) * 2.8; y < area.y1 - 3; y += 3) for (const x of [area.x0 + 2, area.x1 - w]) { const q = { l, w, x, y }; if (!covered(S, kit, [], box(q))) return q; }
+    return null;
+  };
+  const q = spots.find((p) => { const b = box(p); return b.y1 < high && b.y0 > area.y1 - 0.5 && b.x0 >= area.x0 - 0.5 && !words.some((o) => meet(o, b)); }) || beside && low() || spots.find((p) => box(p).y1 < high) || spots[0];
   q.l.forEach((v, i) => S.T(v, q.x, q.y - i * 2.8, h));
   return from;
 }

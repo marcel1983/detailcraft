@@ -921,16 +921,16 @@ function endsOn(S, X, prims, view, M) {
  */
 function offLines(S, X, M, prims, of) {
   if (!said('spots')) { if (wantsOffGrid(X.state, X.marks)) drawOffGrid(S, KIT, of(null), M, prims); return null; }
-  if (!hasLines(X.state)) return () => () => bandNote(S, KIT, t('sheet.spots.none'));
+  if (!hasLines(X.state)) return () => () => bandNote(S, KIT, t('sheet.spots.none'), true);
   return () => {
     const left = drawOffGrid(S, KIT, of((p) => !!p.asmAs || isBeam(X, p)), M, prims, true); if (!left.length) return null;
-    return () => { const from = S.items.length, s = offNote(X, left, prims); bandNote(S, KIT, s); sayLevel(S, 'note:spots', s, S.items.slice(from)); };
+    return () => { const from = S.items.length, s = offNote(X, left, prims); bandNote(S, KIT, s, true); sayLevel(S, 'note:spots', s, S.items.slice(from)); };
   };
 }
 /** The side of the web that the single plate, angle or tee of each beam's end is on, after the marks, which are not to move for it; → what writes what the sign means, after the title. */
 function sidesOn(S, X, prims, view, M) {
   const q = said('side') && !APPROVAL ? sideSigns(S, X, prims, view, M, (pts, box) => clearRect(S, pts, box)) : null; if (!q) return null;
-  return () => sideNotes(q).forEach((s, i) => { const from = S.items.length, out = i || !q.n; bandNote(S, KIT, s); sayLevel(S, 'note:side' + (out ? '-out' : ''), out ? q.out.join() : 'side', S.items.slice(from)); });
+  return () => sideNotes(q).forEach((s, i) => { const from = S.items.length, out = i || !q.n; bandNote(S, KIT, s, true); sayLevel(S, 'note:side' + (out ? '-out' : ''), out ? q.out.join() : 'side', S.items.slice(from)); });
 }
 /** The marked end on the piece's own sheet: the sign at the left end of a view, or the right one of a column drawn from its head. */
 function endSign(S, built, marks, row, { x0, x1, y, top }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y, top, right: q.sheet !== 'start' }); }
