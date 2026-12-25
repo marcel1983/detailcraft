@@ -1322,7 +1322,7 @@ function looseThere(made, built, marks, row) {
   const cap = Math.max(4, Math.floor((SHEET.h - 35 - (SHEET.w - 175 < 22 + w ? TB.h + 14 : 14)) / 4.4)), no = (k) => 'A-' + row.mark + ' T' + (k ? k + 1 : ''), more = [], title = t('sheet.loose.sheet', { mark: row.mark });
   while (lines.length) {   // a sheet ends before the next place, not inside it
     let n = Math.min(cap, lines.length); if (n < lines.length) for (let k = n; k > cap / 2; k--) if (!/^\s/.test(lines[k])) { n = k; break; }
-    const S = sheetBuilder(), k = more.length; frameOfSheet(S); S.T(title, 22, SHEET.h - 18, 4.2, { bold: true }); put(S, 22, SHEET.h - 30, lines.splice(0, n)); more.push({ id: own.id + ':r6' + (k || ''), kind: 'assembly', number: no(k), title, scale: '', S, sortKey: 0 });
+    const S = sheetBuilder(), k = more.length; frameOfSheet(S); S.T(title, 22, SHEET.h - 18, 4.2, { bold: true }); put(S, 22, SHEET.h - 30, lines.splice(0, n)); more.push({ id: own.id + ':r6' + (k || ''), kind: 'assembly', number: no(k), title, scale: '—', S, sortKey: 0 });
   }
   if (own.S.looseOff) own.S.T(t('sheet.loose.see', { sheet: no(0) }), 22, own.S.looseOff, 2.4, { bold: true });
   return [...l, ...more];
