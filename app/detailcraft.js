@@ -66,8 +66,11 @@ import { markOpts, cleanRules, badRules } from './mark-rules.js';
 import { planNumbering, applyPlan } from './mark-plan.js';
 import { mountMarkRules } from './mark-rules-ui.js';
 import { mountBoltLengths } from './bolt-change-ui.js';
+import { SHEET_GEN } from './sheet-gen.js';
 import { cleanScheme } from './numbering.js';   // Settings › Project template
 import { phaseReport, reportTables } from './report.js';
+import { NO_BARS } from './rc-phases.js';
+import { phaseCount, phasedRefs, countKinds } from './phase-use.js';
 import { getHost } from "./host.js";
 import { Autosave } from "./app-autosave.js";
 import { handoffParam, takeHandoff } from "./handoff.js";
@@ -209,7 +212,7 @@ async function start(root) {
   const readMine = () => { try { return cleanLibrary(JSON.parse(localStorage.getItem(MY_KEY) || '[]')); } catch { return []; } };
   ST.mine = readMine();
   const writeMine = () => { try { localStorage.setItem(MY_KEY, JSON.stringify(ST.mine)); return true; } catch { print(tr('app.mine.nosave')); return false; } };
-  const freshState = () => { const s = starterState(tr('app.model.untitled')); s.profiles = ST.mine.map((p) => ({ ...p })); return s; };
+  const freshState = () => { const s = starterState(tr('app.model.untitled')); s.profiles = ST.mine.map((p) => ({ ...p })); s.sheetSetup = { v: 1, sheetGen: SHEET_GEN }; return s; };
   /** Keeps a profile in My profiles; false (and a message) when another one already has its name. */
   function keepProfile(p) {
     const r = cleanCustom(p);
@@ -377,7 +380,7 @@ async function start(root) {
         const r = edit(tr('xf.undo.move'), (tx) => { const x = parts.length ? transformRefs(tx, tx.s, parts, moveXf(...off)) : { members: 0, footings: 0, notes: [] }; tx.movePictures(pics, off); return x; });
         if (!r) return;
         setSelection(refs);
-        print(tr('pic.moved', { n: pics.length, x: mm(off[0]), y: mm(off[1]), z: mm(off[2]) }) + (parts.length ? ' ' + tr('xf.done.move', { what: whatText(r.members, r.footings), x: mm(off[0]), y: mm(off[1]), z: mm(off[2]) }) : '') + r.notes.map((n) => ' ' + tr(n.key, { n: n.n })).join('') + ' ' + tr('xf.undo.hint'));
+        print(tr('pic.moved', { n: pics.length, x: mm(off[0]), y: mm(off[1]), z: mm(off[2]) }) + (whatText(r) ? ' ' + tr('xf.done.move', { what: whatText(r), x: mm(off[0]), y: mm(off[1]), z: mm(off[2]) }) : '') + staysText(parts) + r.notes.map((n) => ' ' + tr(n.key, { n: n.n })).join('') + ' ' + tr('xf.undo.hint'));
       },
       cancel: () => { dragRefs = null; print(tr('drag.cancel')); },
     };
@@ -766,8 +769,9 @@ async function start(root) {
     catch (err) { print(err.message || String(err)); renderProps(); return null; }
   }
 
-  /** A model made in this browser (new, the sample, an import) starts with the numbering of the last project template. */
+  /** A model made in this browser (new, the sample, an import) starts with its sheets written the newer way (sheet-gen.js) and with the numbering of the last project template. */
   function withTemplateNumbering(m) {
+    if (!m.state.issues?.length) m.state = { ...m.state, sheetSetup: { v: 1, ...m.state.sheetSetup, sheetGen: SHEET_GEN } };
     const sc = ST.settings.scheme, rules = ST.settings.rules, n = m.state.numbering;
     if ((sc || rules) && !n?.scheme && !n?.rules) m.state = { ...m.state, numbering: { ...(n || { perPhase: true }), ...(rules ? { rules } : { scheme: sc }) } };
     return m;
@@ -1236,14 +1240,13 @@ async function start(root) {
   const phaseOptions = () => ST.model.state.phases.map((p) => [String(p.n), phaseName(p.n)]);
   function renderPhases() {
     const s = ST.model.state;
-    const count = (n) => s.members.filter((m) => (m.phase || 1) === n).length + s.footings.filter((f) => (f.phase || 1) === n).length;
     const list = el('ul', { className: 'dc-phases' }, ...s.phases.map((p) => {
       const show = el('input', { type: 'checkbox', checked: !hiddenPhases.has(p.n), 'aria-label': tr('phase.show', { phase: phaseName(p.n) }), dataset: { phaseShow: String(p.n) } });
       show.addEventListener('change', () => setPhaseShown(p.n, show.checked));
       const name = el('input', { type: 'text', className: 'dc-input', value: p.name, placeholder: tr('phase.default', { n: p.n }), maxLength: 40, 'aria-label': tr('phase.name', { n: p.n }), dataset: { phaseName: String(p.n) } });
       name.addEventListener('change', () => edit(tr('phase.undo.rename'), (tx) => tx.renamePhase(p.n, name.value)));
       const del = el('button', { type: 'button', className: 'shell-x', 'aria-label': tr('phase.remove', { phase: phaseName(p.n) }), title: tr('phase.remove', { phase: phaseName(p.n) }), dataset: { phaseRemove: String(p.n) }, onclick: () => { if (edit(tr('phase.undo.remove'), (tx) => tx.removePhase(p.n))) print(tr('phase.removed', { phase: phaseName(p.n) })); } }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }));
-      return el('li', { className: hiddenPhases.has(p.n) ? 'is-hidden' : '' }, show, el('span', { className: 'dc-mk' }, String(p.n)), name, el('span', { className: 'dc-muted' }, tr('phase.count', { n: count(p.n) })), del);
+      return el('li', { className: hiddenPhases.has(p.n) ? 'is-hidden' : '' }, show, el('span', { className: 'dc-mk' }, String(p.n)), name, el('span', { className: 'dc-muted' }, tr('phase.count', { n: phaseCount(s, p.n) })), del);
     }));
     const add = el('button', { type: 'button', className: 'dc-linkbtn', dataset: { phaseAdd: '' }, onclick: () => { const n = edit(tr('phase.undo.add'), (tx) => tx.addPhase()); if (n) { ST.curPhase = n; renderPhases(); print(tr('phase.added', { phase: phaseName(n) })); } } }, el('i', { className: 'bi bi-plus-lg', 'aria-hidden': 'true' }), ' ', tr('phase.add'));
     const cur = selectIn(phaseOptions(), String(ST.curPhase), (v) => { ST.curPhase = Number(v); print(tr('phase.current.set', { phase: phaseName(ST.curPhase) })); }, { id: 'dc-phase-cur' });
@@ -1263,13 +1266,13 @@ async function start(root) {
     syncSpots();
     print(tr(on ? 'phase.shown' : 'phase.hidden', { phase: phaseName(n) }));
   }
-  /** Phase select for the properties panel: puts refs (members and footings) in a phase, one undo step. */
+  /** Phase select for the properties panel: puts refs (members, footings, stairs, concrete elements) in a phase, one undo step. */
   function phaseField(refs, value) {
-    const own = refs.filter((r) => r.kind !== 'conn');
+    const own = phasedRefs(refs);
     const s2 = selectIn(phaseOptions(), value ? String(value) : '', (v) => {
       if (!v) return;
       const n = Number(v);
-      if (edit(tr('phase.undo.set'), (tx) => tx.setPhaseOf(own, n))) print(tr('phase.set', { what: whatText(own.filter((r) => r.kind === 'member').length, own.filter((r) => r.kind === 'footing').length), phase: phaseName(n) }));
+      if (edit(tr('phase.undo.set'), (tx) => tx.setPhaseOf(own, n))) print(tr('phase.set', { what: whatText(countKinds(own)), phase: phaseName(n) }));
     }, { id: 'dc-phase-of' });
     if (!value) { s2.prepend(el('option', { value: '', className: 'dc-varies' }, tr('many.varies'))); s2.value = ''; s2.classList.add('dc-varies'); }
     s2.dataset.phaseOf = '';
@@ -1424,7 +1427,7 @@ async function start(root) {
     ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, positionOptions, renderProps: () => renderProps(),
   });
 
-  const { xfBlock, runXf, whatText } = mountXf({
+  const { xfBlock, runXf, whatText, staysText } = mountXf({
     print, edit, setTool, setSelection, field, numIn, selectIn, ROW_START, mm, editBlock: (refs) => editUi.editBlock(refs), awaitMember: (ids, fn) => editUi.awaitMember(ids, fn), marks: () => ST.marks, startMove: (copy) => { ST.moveCopy = copy; setTool('move'); },
     get model() { return ST.model; },
     get settings() { return ST.settings; },
@@ -1656,7 +1659,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -1806,7 +1809,7 @@ async function start(root) {
     pickFile: async (types) => { const f = (await fileHost.openFile({ types }))?.[0]; return f ? { name: f.name, bytes: await bytesOf(f) } : null; },
     sheetInfo: () => { const o = ST.inForce; return { paper: o.paper, block: o.block, office: ST.titles.office(o.block), dims: o.dims, date: localDay(), model: ST.model.state.name }; },
     drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets,
-    listSheets: (part) => listSheets({ ...part, schedule: { ...ST.schedule, rows: [], byFooting: new Map() }, nest: nestResult(ST.inForce.nest, part), dims: ST.inForce.dims }),
+    listSheets: (part) => listSheets({ ...part, schedule: NO_BARS, nest: nestResult(ST.inForce.nest, part), dims: ST.inForce.dims }),
     nc: (part) => ncOf(part),
   });
   ST.nestUi = mountNesting({ ST, root, print, edit, ask, renderReport, download, safeName, kit: ST.prodUi.kit, pickFile: ST.prodUi.kit.pickFile, sheetInfo: ST.prodUi.kit.sheetInfo });
@@ -2160,6 +2163,8 @@ async function start(root) {
       ST.autoSet = (list, how) => autoSrc.set(list, how);
       const congSrc = P.source({ id: 'detailcraft.congestion', kind: 'engine', label: tr('problems.src.congestion') });
       ST.congSet = (list, how) => congSrc.set(list, how);
+      const boltSrc = P.source({ id: 'detailcraft.bolts', kind: 'engine', label: tr('problems.src.bolts') });   // bolts easily mixed up (bolt-warn.js)
+      ST.boltSet = (list, how) => boltSrc.set(list, how);
       const rcSrc = P.source({ id: 'detailcraft.rebar', kind: 'check', label: tr('problems.src.rebar') });   // 0.9 RC.1: laps, anchorage, cover, spacing, steel
       ST.rcSet = (list, how) => rcSrc.set(list, how);
       // 0.10 BK.20: the shared LOD 350 interface rules, read on DetailCraft's walls with openings (framed panels, concrete walls): advisory

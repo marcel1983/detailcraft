@@ -59,7 +59,8 @@
  *   annots, sheetEdits, sheetOpts, userViews, partSheets, sheetSetup   what a person adds to or changes on the drawings, and the project's own
  *           drawing settings (shapes and cleaners: sheet-state.js); each optional. A file with any of the first five is version 7
  *   numbering: { perPhase, scheme? } marks counted per phase ("2-b1") when more than one phase is used; scheme: prefixes and
- *                                    zero padding of the marks (numbering.js), e.g. from a project template
+ *                                    zero padding of the marks (numbering.js), e.g. from a project template; shopBolts: true: pieces with other
+ *                                    shop bolts have marks of their own also where they were issued with one (bolt-alike.js; file version 20)
  *                                    rules: the project's own mark rules (mark-rules.js) in place of a scheme; with them, or a kept mark or a finish
  *                                    an older build does not know, the file is version 10
  *   problems: { accepted: [{ id, by, reason, date, fp }] }   (0.7.1 → 0.8, docs/0.8-PROBLEMS-SPEC.md) the problems accepted as intended;
@@ -96,6 +97,7 @@
  * `load(json)` checks an untrusted file field by field.
  */
 import { boltsWith } from './bolt-holes.js';
+import { phaseCount } from './phase-use.js';
 import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
@@ -163,6 +165,7 @@ import { newWindow, clockNow } from './copy-clock.js';
 import { cleanCopyOf } from './central-rights.js';   // a copy taken from the shop's server
 import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
+import { usesSheetGen } from './sheet-gen.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings } from './foot-rec.js';
@@ -185,7 +188,8 @@ export const VERSION_JOINTS = 16;      // written only when a model has somethin
 export const VERSION_REPORTS = 17;     // written only when the model has report formats of its own (orep-rec.js): an older build would lose them. It says it cannot read the file
 export const VERSION_MANY = 18;        // written only when the model holds more connections than builds before it read of a file (OLD_FILE_MAX): they would leave the rest out. They say they cannot read the file
 export const VERSION_FOOT = 19;        // written only when a footing has pedestals, a top mat, laps or starters of further columns (foot-rec.js usesFootings): an older build would leave them out. It says it cannot read the file
-export const VERSION_LAST = VERSION_FOOT;   // the newest this build reads
+export const VERSION_WRITTEN = 20;    // written only when the sheets are written the newer way, or pieces with other shop bolts got marks of their own after they were issued (sheet-gen.js): an older build would draw and mark them the old way without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_WRITTEN;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -500,7 +504,8 @@ export class Model {
     if (usesSixteen(this.state)) out.version = VERSION_JOINTS;
     if (usesFormats(out)) out.version = VERSION_REPORTS;
     if (usesMany(out)) out.version = VERSION_MANY;
-    if (usesFootings(this.state)) out.version = VERSION_FOOT;   // the highest last
+    if (usesFootings(this.state)) out.version = VERSION_FOOT;
+    if (usesSheetGen(this.state)) out.version = VERSION_WRITTEN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -762,14 +767,14 @@ class Tx {
     p.name = cleanText(name, 40);
   }
   removePhase(n) {
-    const used = [...this._s.members, ...this._s.footings, ...(this._s.stairs || []), ...(this._s.plant || []), ...(this._s.gens || []), ...(this._s.rc?.elements || []), ...(this._s.bolts || [])].filter((x) => x.phase === n).length;
+    const used = phaseCount(this._s, n);
     if (used) throw new Error(t('phase.err.used', { n: used, phase: n }));
     if (this._s.phases.length <= 1) throw new Error(t('phase.err.last'));
     this._s.phases = this._s.phases.filter((p) => p.n !== n);
   }
   setNumbering(o) {
     const was = this._s.numbering || {}, rules = cleanRules('rules' in o ? o.rules : 'scheme' in o ? null : was.rules), sc = rules ? null : 'scheme' in o ? cleanScheme(o.scheme) : cleanScheme(was.scheme);   // one or the other
-    this._s.numbering = { perPhase: 'perPhase' in o ? !!o.perPhase : was.perPhase !== false, ...(sc ? { scheme: sc } : {}), ...(rules ? { rules } : {}) };
+    this._s.numbering = { perPhase: 'perPhase' in o ? !!o.perPhase : was.perPhase !== false, ...(sc ? { scheme: sc } : {}), ...(rules ? { rules } : {}), ...(('shopBolts' in o ? o.shopBolts : was.shopBolts) === true ? { shopBolts: true } : {}) };
   }
   /** The problems accepted as intended (the shell's Problems panel; one undo step like any edit). [] removes the key. */
   setAcceptedProblems(list) { const a = cleanAcceptedDc(list); if (a.length) this._s.problems = { accepted: a }; else delete this._s.problems; }
@@ -837,7 +842,7 @@ class Tx {
     const gone = new Set(ids);
     for (const x of this._s.issues || []) if (gone.has(x.id)) delete x.copy;
   }
-  /** Puts members and footings (refs) in phase n. */
+  /** Puts members, footings, stairs and concrete elements (refs) in phase n. */
   setPhaseOf(refs, n) {
     const ph = cleanPhase(n);
     if (!ph) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
@@ -1717,7 +1722,7 @@ export function readModel(text) {
     if (n && !ph.some((x) => x.n === n)) ph.push({ n, name: cleanText(p?.name, 40) });
   }
   s.phases = withUsedPhases(ph.length ? ph : [{ n: 1, name: '' }], s);
-  { const rules = cleanRules(j.numbering?.rules), sc = rules ? null : cleanScheme(j.numbering?.scheme); s.numbering = { perPhase: j.numbering?.perPhase !== false, ...(sc ? { scheme: sc } : {}), ...(rules ? { rules } : {}) }; if (badRules(j.numbering?.rules)) warnings.push(t('mrule.warn.file')); }
+  { const rules = cleanRules(j.numbering?.rules), sc = rules ? null : cleanScheme(j.numbering?.scheme); s.numbering = { perPhase: j.numbering?.perPhase !== false, ...(sc ? { scheme: sc } : {}), ...(rules ? { rules } : {}), ...(j.numbering?.shopBolts === true ? { shopBolts: true } : {}) }; if (badRules(j.numbering?.rules)) warnings.push(t('mrule.warn.file')); }
   const keep = new Map(first(j.keptMarks, 50000).map(cleanKept).filter(Boolean).map((k) => [k.id, k]));
   if (keep.size) s.keptMarks = [...keep.values()];
   const dimEd = new Map(first(j.dimEdits, 50000).map(cleanDimEdit).filter(Boolean).map((e) => [e.id, e]));

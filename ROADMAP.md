@@ -87,6 +87,7 @@ Actualizado: 24 de diciembre de 2026.
 
 **Grupo 6, parte 3. Conexiones y modelado**
 - Agujeros holgados y ranurados según AISC 360-22 en placas de extremo, empalmes, cartelas, placas de momento y placas base, con el apriete de los pernos, sus rondanas y su revisión ([ayuda](app/help/holes-and-copes.md)).
+- Planos de acero que no mandan lo equivocado: niveles en el orden de los ejes, cada perno en un solo plano, marcas distintas cuando cambian los pernos de taller, aviso de piezas dibujadas al revés, medidas reales de placas de extremo inclinadas y diámetros de agujero redondeados ([ayuda](app/help/drawings.md)). Los proyectos anteriores conservan sus planos hasta que se elija actualizarlos.
 - Placas de extremo en vigas inclinadas y esviadas a la vez, y con pernos que atraviesan un tubo cuadrado o rectangular ([ayuda](app/help/end-plates.md)); empalmes de dos tamaños, y de almas, tubos y canales con penetración completa ([ayuda](app/help/splices.md)).
 - Revisión de placas de extremo con momento según la Guía de Diseño 39, con propuesta de tamaños; ingletes con placas o soldados; patines soldados a columnas de tubo; cartabones en vigas inclinadas y esviadas; cartelas con dos arriostres en una esquina ([ayuda](app/help/connection-checks-aisc.md)).
 - Revisión de anclas en concreto según ACI 318-19 y 318-25, capítulo 17, en placas base, escaleras y barandales, y placas embebidas con pernos de cabeza para el extremo de una viga ([ayuda](app/help/anchors-in-concrete.md)).
@@ -112,6 +113,7 @@ Actualizado: 24 de diciembre de 2026.
 
 **Corrección en el acero de refuerzo**
 - Los estribos y amarres cerrados con ganchos de 135° se listaban demasiado cortos (67 mm en #3, 90 mm en #4 y 112 mm en #5 en cada uno). Ya son correctos la longitud, el peso, los planos, la vista 3D y el archivo IFC, y la tabla de doblado avisa que hay que revisar lo cortado con listas anteriores ([ayuda](app/help/reinforced-concrete.md)).
+- El reporte de peso por fase contaba solo las varillas de las zapatas. Ya cuenta también las de vigas, columnas, losas y muros de concreto, y pone aparte las leídas de un archivo; suma lo mismo que la tabla de doblado ([ayuda](app/help/weight-report.md)).
 
 ## Pendiente
 
@@ -146,6 +148,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
   - Que un ingeniero valide el aviso de rosca en el plano de corte.
   - Largo por norma en los pernos puestos uno por uno, cuando el modelo sepa qué aprietan.
 - **Modelado: lo que queda.** Muescas en miembros rolados y ángulos dobles; dobleces en una placa con contorno propio o en dos direcciones; archivos NC de un tubo rolado con cortes y de perfiles C y Z con muescas; alargar una placa con contorno propio; pasar una conexión a otra pieza al recortar.
+- **Planos de acero: lo que queda.** Norte y extremo marcado en los planos, niveles del acero en las plantas, símbolos de soldadura con TYP y la hoja de viga a la manera de AISC.
 - **Planos y archivos:** acero en 3D y objetos anotativos en el DWG; las copias emitidas como presentaciones; los archivos NC que todavía se rechazan.
 - **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
 - **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
@@ -154,6 +157,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 
 **Después: asistente para tanques metálicos**
 - Modelar tanques para agua u otros líquidos desde un formulario, con las normas API y AWWA como referencia.
+- Primer paso listo: las líneas de soldadura de placas roladas se buscan mucho más rápido, con las mismas soldaduras que antes. Hacer el cuerpo de un tanque de 10 m con 18 placas pasó de 9 a 2 segundos de cálculo, y uno de 30 m con 80 placas, de 82 a 3, medido en un solo núcleo. El tanque todavía no se puede modelar desde un formulario propio.
 
 ## Por confirmar antes de confiar en ello
 

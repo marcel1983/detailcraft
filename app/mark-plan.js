@@ -42,7 +42,7 @@ function stamped(state, marks) {
 const holds = (kept, was, now) => { const a = Object.fromEntries(of3(was)), b = Object.fromEntries(of3(now)); return kept.every((k) => { const of = k.id.split(':')[0]; return k.ids.every((id) => a[of].get(id) !== k.m || b[of].get(id) === k.m); }); };
 
 export function planNumbering(state, built, marks, next, { release = false } = {}) {
-  const rules = 'rules' in next ? cleanRules(next.rules) : null, said = 'rules' in next ? schemeOf(rules) : { scheme: cleanScheme(next.scheme) }, base = { perPhase: state.numbering?.perPhase !== false }, pits = marks.footingPits || null;
+  const rules = 'rules' in next ? cleanRules(next.rules) : null, said = 'rules' in next ? schemeOf(rules) : { scheme: cleanScheme(next.scheme) }, base = { perPhase: state.numbering?.perPhase !== false, ...(state.numbering?.shopBolts ? { shopBolts: true } : {}) }, pits = marks.footingPits || null;
   const kept = release ? [] : stamped(state, marks), notes = [];
   let numbering = null, keep = kept, now = null;
   if (said) {   // the plain way, as every build knows it, if the kept marks bear it

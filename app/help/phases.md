@@ -6,7 +6,7 @@ order: 46
 keywords: phase, phases, phase manager, erection sequence, delivery, lot, sequence, hide phase, show phase, filter, numbering, mark prefix, per phase
 ---
 
-A phase is a group of parts that are made, delivered or erected together: an erection sequence, a delivery, a lot. Every member and footing is in one phase. A connection is in the phase of its main member: the beam of an end plate, the column of a base plate. A new model has one phase.
+A phase is a group of parts that are made, delivered or erected together: an erection sequence, a delivery, a lot. Every member, footing, stair and concrete element (beam, column, slab or wall) is in one phase. Bars read from a file are in no phase. A connection is in the phase of its main member: the beam of an end plate, the column of a base plate. A new model has one phase.
 
 To follow what is done to each piece, or to split a phase in lots for the shop, see [Follow production](topic:production).
 
@@ -23,9 +23,9 @@ The {{ui:Phases}} section of the {{ui:Model}} panel lists every phase:
 
 ## Put parts in a phase
 
-- **New parts:** {{ui:New parts go in}} chooses the phase every member and footing you place from now on goes in.
+- **New parts:** {{ui:New parts go in}} chooses the phase of everything you place from now on: members, footings, stairs and concrete elements.
 - **One part:** select it and change {{ui:Phase}} in the {{ui:Properties}} panel.
-- **Many parts:** select them (a window, {{key:Shift}}+click, {{key:Mod+A}}) and change {{ui:Phase}} at the top of the {{ui:Properties}} panel. It shows **Varies** when they are in different phases. One change is one undo step.
+- **Many parts:** select them (a window, {{key:Shift}}+click, {{key:Mod+A}}) and change {{ui:Phase}} at the top of the {{ui:Properties}} panel. It shows **Varies** when they are in different phases. One change is one undo step. Concrete elements can be selected together and changed at once in the same way.
 
 Copies keep the phase of the part they were copied from, also when pasted into another model (the phase is added there).
 
