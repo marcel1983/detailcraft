@@ -14,6 +14,7 @@ import { gridLocal, gridPoint, gridWays } from './grids.js';
 import { gridFor } from './site-places.js';
 import { dimStyle, lenText } from './dim-style.js';
 import { textWidth } from './pdf.js';
+import { cadDim } from './cad-dim.js';
 
 const ON = 0.5, ALONG = 0.02, SHORT = 1.2, ASIDE = [7, 11, 15], NEAR = 150;   // mm; how far from its direction a piece may lean and still run along it; paper mm
 const byAt = (list) => [...new Set(list.map((g) => g.at))].sort((a, b) => a - b), nearest = (ats, v) => ats.reduce((m, a) => (Math.abs(a - v) < Math.abs(m - v) ? a : m));
@@ -124,11 +125,12 @@ export function drawOffGrid(S, kit, dims, M, prims) {
     const spots = D.point ? ASIDE.flatMap((v) => { const s = Math.sign(n[0] * (M(D.at(D.vals[0], D.lo + 1000))[0] - o[0]) + n[1] * (M(D.at(D.vals[0], D.lo + 1000))[1] - o[1])) * D.point; return [place(o, v * s), place(o, -v * s)]; })
       : D.hi - D.lo < 1 ? ASIDE.flatMap((v) => [place(o, v), place(o, -v)]) : [0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8].map((f) => place(M(D.at(D.vals[0], D.lo + (D.hi - D.lo) * f)), 0));
     const best = spots.reduce((m, q) => (q.cost < m.cost ? q : m)), thin = kit.STYLE.thin;
-    S.mark('off', [...D.piece].sort().join(' '), best.a, () => {
-      if (best.aside) for (const [p, e] of [[o, best.a], [z, best.b]]) { const l = Math.sign(best.aside); S.P([[p[0] + n[0] * l * 1.5, p[1] + n[1] * l * 1.5], [e[0] + n[0] * l * 1.5, e[1] + n[1] * l * 1.5]], thin); }
-      S.P([best.a, best.b], thin);
-      for (const v of D.vals) { const p = best.at((v - D.vals[0]) * k), c = [Math.cos(rot + Math.PI / 4) * 1.27, Math.sin(rot + Math.PI / 4) * 1.27]; S.P([[p[0] - c[0], p[1] - c[1]], [p[0] + c[0], p[1] + c[1]]], { w: 0.35 }); }
-      texts.forEach((q, i) => { S.T(q.s, ...best.at(q.mid, 0.8 + q.lift), H, { align: 'center', rot }); S.taken.push(best.boxes[i]); S.dims.push({ dir: 'a', value: Math.round(D.vals[i + 1] - D.vals[i]), view: 'off-grid' }); });
-    });
+    S.mark('off', [...D.piece].sort().join(' '), best.a, () => S.as('dim', () => {
+      const ids = S.cadDims(texts.length), at = D.vals.map((v) => best.at((v - D.vals[0]) * k)), side = Math.sign(best.aside) * 1.5, foot = D.vals.map((v) => { const p = M(D.at(v, D.lo)); return [p[0] + n[0] * side, p[1] + n[1] * side]; });   // in a CAD file each space is a dimension
+      if (best.aside) for (const [p, e, j] of [[o, best.a, 0], [z, best.b, ids.length - 1]]) { const l = Math.sign(best.aside); S.P([[p[0] + n[0] * l * 1.5, p[1] + n[1] * l * 1.5], [e[0] + n[0] * l * 1.5, e[1] + n[1] * l * 1.5]], { ...thin, cd: [ids[j]] }); }
+      S.P([best.a, best.b], { ...thin, cd: ids, cdRec: ids.map((_, i) => cadDim(D.vals[i + 1] - D.vals[i], [at[i], at[i + 1]], best.aside ? [foot[i], foot[i + 1]] : [at[i], at[i + 1]])) });
+      for (const [j, v] of D.vals.entries()) { const p = best.at((v - D.vals[0]) * k), c = [Math.cos(rot + Math.PI / 4) * 1.27, Math.sin(rot + Math.PI / 4) * 1.27]; S.P([[p[0] - c[0], p[1] - c[1]], [p[0] + c[0], p[1] + c[1]]], { w: 0.35, cd: ids.slice(Math.max(0, j - 1), j + 1) }); }
+      texts.forEach((q, i) => { S.T(q.s, ...best.at(q.mid, 0.8 + q.lift), H, { align: 'center', rot, cd: [ids[i]] }); S.taken.push(best.boxes[i]); S.dims.push({ dir: 'a', value: Math.round(D.vals[i + 1] - D.vals[i]), view: 'off-grid' }); });
+    }));
   }
 }

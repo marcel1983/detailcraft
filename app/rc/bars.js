@@ -12,7 +12,7 @@
  *   cutLength(shape, pts, bar)        → ASTM bars: the centre line; BS bars with shapes S / L / U: BS 8666:2020 shape codes 00 / 11 / 21
  *   closedTie(…, rc)                  → vertices of a closed tie: sides on the outside size, each hook round the corner bar, then its tail
  *   hookMissing(shape, pts, rc)       → mm a 135° tie lacks because its hooks begin before the corner (a file of an earlier version)
- *   earlierShort(rc)                  → mm by which earlier versions listed such a tie too short
+ *   earlierShort(pts, rc)             → mm by which earlier versions listed such a tie too short (0 or less: not too short)
  *   tessellate(pts, rc, seg)          → world polyline for drawing (arcs in `seg` pieces)
  *
  * Bends. Main bars with a standard hook use the bar's own bendD (rebar.js: ACI 318-19 Table 25.3.1, BS 8666:2020 minimum radius).
@@ -151,11 +151,15 @@ export function closedTie(o, ex, ey, ez, w, h, tail, db, hook = 135, rc) {
   return [P(y0 + s, z1 + past - s, 0), ...sides, P(y0 - past + s, z1 - s, off)];    // the tails, side by side into the core, one each side of the corner bar
 }
 
-/** Earlier versions put the vertex of a 135° hook on the corner itself: each hook began √2 · rc too soon and the tie was listed short by both. */
-export const earlierShort = (rc) => 2 * Math.SQRT2 * rc;
-/** What a 135° tie read from a file lacks for that reason, mm (0 when its hooks go round the corner, or it has no bend radius). */
+/** Earlier versions put the vertex of a 135° hook on the corner itself: each hook began √2 · rc too soon and the tie was listed short by
+ *  both, 2√2 · rc. On a side under 3.41 rc (one bend of 135° and one of 90°) less: the piece that ran backwards there was counted as length. */
+export function earlierShort(pts, rc) {
+  const L = legs(pts), side = (v) => Math.abs(v - (2 + Math.SQRT2) * rc) - Math.abs(v - 2 * (1 + Math.SQRT2) * rc);
+  return side(L[1]) + side(L[4]);
+}
+/** What the hooks of a 135° tie read from a file lack for that reason, mm: the most its length can be short (0 when its hooks go round the corner, or it has no bend radius). */
 export function hookMissing(shape, pts, rc) {
   if (shape !== 'T' || !(rc > 0)) return 0;
-  const L = legs(pts), full = earlierShort(rc), lack = full - (L[1] - L[3]) - (L[4] - L[2]);
+  const L = legs(pts), full = 2 * Math.SQRT2 * rc, lack = full - (L[1] - L[3]) - (L[4] - L[2]);
   return lack > full / 2 ? lack : 0;
 }

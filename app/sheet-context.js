@@ -40,7 +40,7 @@
  *   onSheet(o, fn) → fn() with o as the sheet drawn on: o.scale for sheetScale; sheetNow() → it. o.said collects the scales that did not fit:
  *     [{ which, want, used }]; the finished sheet has them as `scaleNotes`
  *   sheetScale(which, auto, fits = n ≥ auto) → which: 'views' (its main views), 'depth' and 'width' (across a member, where they differ), 'sections',
- *     'ends', 'details'. auto is the largest scale that fits, so one with a larger denominator does too
+ *     'ends', 'details'. atOneScale(fn): in it, 'depth' and 'width' are the sheet's 'views'. auto is the largest scale that fits, so one with a larger denominator does too
  */
 import { sheetOf, onOf } from './sheet-anchor.js';
 import { dimsFor } from './dim-rules.js';
@@ -82,7 +82,16 @@ export function onSheet(o, fn) {
   now = o;
   try { return fn(); } finally { now = was; }
 }
-export function sheetScale(which, auto, fits = (n) => n >= auto) {
+/** fn() with every view of an assembly or a part at one scale, along it and across it: what a viewport of a CAD file can show (cad-ui.js). */
+let one = false, along = 1;
+export function atOneScale(fn) { const was = one; one = true; try { return fn(); } finally { one = was; } }
+export function sheetScale(which, auto, fits) {
+  if (one && (which === 'depth' || which === 'width')) return along;
+  const n = scaleFor(which, auto, fits);
+  if (which === 'views') along = n;
+  return n;
+}
+function scaleFor(which, auto, fits = (n) => n >= auto) {
   const want = now.scale?.[which];
   if (!want || want === auto) return auto;
   if (fits(want)) return want;

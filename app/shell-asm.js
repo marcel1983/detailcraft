@@ -29,7 +29,7 @@ export function shellSheet(kit, { built, marks }, row) {
   const M = (k) => { const b = box[k], a = at[k]; return (p) => [a.x + (p[0] - b.x0) / n, a.y + (p[1] - b.y0) / n]; }, seen = {}, to = (k) => { const L = LOOKS[k], m = M(k); return (w) => { const q = sub(w, f.o); return m([dot(q, L.R), dot(q, L.U)]); }; };
   for (const k of ['top', 'front', 'side']) {
     const b = box[k], m = M(k), L = LOOKS[k], got = seen[k] = viewOf(solids, { o: f.o, spots: G.welds.filter((w) => w.hand).map((w) => ({ p: handTip(w), w })), ...L, win: [b.x0 - 1, b.x1 + 1, b.y0 - 1, b.y1 + 1], step: Math.max(5, n) });
-    S.T(t('shell.asm.' + k) + ' ' + ratio(n), at[k].x, at[k].y + b.h / n + (k === 'top' ? 5 : 12), 2.8, { bold: true }); S.toView(k);
+    S.T(t('shell.asm.' + k) + ' ' + ratio(n), at[k].x, at[k].y + b.h / n + (k === 'top' ? 5 : 12), 2.8, { bold: true }); S.toView(k, n);
     const ends = k === 'side' && main.shell.rec.kind === 'twist' && !G.subs.length ? twistEnds(main, L) : null, o = ends && [dot(f.o, L.R), dot(f.o, L.U)], off = ([x, y]) => m([x - o[0], y - o[1]]);
     for (const l of ends ? [] : joined(got.lines)) S.P(l.map(m), LINE);
     if (ends) { for (const l of ends.lines) S.P(l.map(off), LINE); for (const l of ends.dashed) S.P(l.map(off), { w: 0.18, dash: [1.5, 1] }); const q = ends.label, [x, y] = off(q.p); S.T(String(Math.round(q.deg * 100) / 100) + '°', x + q.out[0] * 5, y + q.out[1] * 4 - 0.8, 2.2, { align: 'center' }); }

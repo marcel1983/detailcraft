@@ -421,7 +421,7 @@ function drawView(S, v, n, at, id, ctx) {
       } else {
         const c = M(loc(h.p)), rad = h.h.d / 2 / n;
         if (!isIn(shape, c, rad)) continue;
-        if (h.run) S.P(slotRing(c, rad, h.h.slot.run / 2 / n, [dot(h.run, v.R), dot(h.run, v.U)]), { w: 0.3, closed: true }); else S.C(c, rad, { w: 0.3 });
+        const e = h.run && [dot(h.run, v.R), dot(h.run, v.U)], hole = { d: h.h.d, ...(e ? { run: h.h.slot.run, e } : {}) }; if (e) S.P(slotRing(c, rad, h.h.slot.run / 2 / n, e), { w: 0.3, closed: true, hole }); else S.C(c, rad, { w: 0.3, hole });
         if (rad > 0.6) { S.P([[c[0] - rad - 1, c[1]], [c[0] + rad + 1, c[1]]], STYLE.center); S.P([[c[0], c[1] - rad - 1], [c[0], c[1] + rad + 1]], STYLE.center); }
       }
       cuts(list);
@@ -511,7 +511,7 @@ function drawView(S, v, n, at, id, ctx) {
     const drawn = S.items.slice(i0);   // without the words round it, which are in the language of whoever prints it
     if (v.unsaid) S.T(t('uview.sub.unsaid', { n: v.unsaid }), cell.x0 + 2, cell.y0 + 0.6, 1.8);
     const [head, sub1] = titles(v, { ctx, id }, n), tx = cell.x0 + 2, ty = cell.y0 + 7;
-    if (rec.kind === 'detail') { S.C([tx + 3, ty + 1], 3, { w: 0.35 }); S.T(rec.name, tx + 3, ty, fitted(rec.name, 5, 2.6), { bold: true, align: 'center' }); }
+    if (rec.kind === 'detail') S.as('cut', () => { S.C([tx + 3, ty + 1], 3, { w: 0.35 }); S.T(rec.name, tx + 3, ty, fitted(rec.name, 5, 2.6), { bold: true, align: 'center' }); });
     const hx = tx + (rec.kind === 'detail' ? 8 : 0);
     S.T(head, hx, ty, 3, { bold: true });
     if (sub1) S.T(sub1, hx, ty - 3.8, 2);
@@ -788,7 +788,7 @@ export function drawUserViews(sheet, ctx) {
     if (homeless(rec, ctx)) { say(rec, 'on'); continue; }   // no arrow to a sheet that is not there
     if (ctx.noRoom?.has(rec.id)) { say(rec, 'full'); continue; }   // nor to one that has no room for the view
     const v = resolveView(rec, ctx), q = v.ok ? cutOn(rec, ctx, S.views) : null;
-    if (q) { const i0 = S.items.length; drawCut(S, rec, q, sheet.id, ctx); drawn.set(rec.id, S.items.slice(i0)); } else say(rec, v.ok ? 'cut' : v.why);
+    if (q) { const i0 = S.items.length; S.as('cut', () => drawCut(S, rec, q, sheet.id, ctx)); drawn.set(rec.id, S.items.slice(i0)); } else say(rec, v.ok ? 'cut' : v.why);
   } };
   /** A view that did not fit here takes its cut with it. */
   const erase = (id) => { const gone = new Set(drawn.get(id)), key = 'note:cut:' + id; if (!gone.size) return; for (const list of [S.items, S.regions]) for (let i = list.length; i--;) if (gone.has(list[i]) || list[i].key === key) list.splice(i, 1); S.prints.delete(key); };

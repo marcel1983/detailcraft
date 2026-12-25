@@ -56,12 +56,12 @@ export function radiusMark(S, kit, id, tip, way, text, { h = 2.4, reach = [9, 13
   }
   const best = tries.reduce((m, q) => (q.bad < m.bad ? q : m)); if (best.bad >= 100 && !must) return false;
   const { k, left, x, y, b } = best;
-  S.mark(kind, id, tip, () => {
+  S.mark(kind, id, tip, () => S.as('dim', () => {
     const g = Math.atan2(k[1] - tip[1], k[0] - tip[0]), c = Math.cos(g), s = Math.sin(g);
     S.P([[x + (left ? 0.6 : -0.6), k[1]], k, tip], THIN);
     S.P([tip, [tip[0] + 2 * c - 0.4 * s, tip[1] + 2 * s + 0.4 * c], [tip[0] + 2 * c + 0.4 * s, tip[1] + 2 * s - 0.4 * c]], { w: 0.1, closed: true, fill: true });
     S.T(text, x, y, h, { align: left ? 'right' : 'left' });
-  });
+  }));
   S.taken.push(b);
   return true;
 }
