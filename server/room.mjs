@@ -351,11 +351,11 @@ export class Room {
   }
   /** What each of these edits did, one after another without a gap, in the names the pieces have now. only: a Set of the ones to tell. */
   told(list, only = null, most = 8e3) {
-    let m = list.length ? this.modelAt(list[0].q - 1) : null, live = m && createLive(() => m); const N = this._names(), t0 = Date.now();
+    const M = list.length ? this.modelAt(list[0].q - 1) : null; let m = M, live = m && createLive(() => M); const N = this._names(), t0 = Date.now();
     return list.map((e) => {
       const o = { q: e.q, by: e.by, label: e.label || '', at: e.at, n: Array.isArray(e.ops) ? e.ops.length : 0, ...(e.undoes ? { undid: true } : {}) }, tell = !only || only.has(e.q);
       if (Date.now() - t0 > most) m = null;   // it would hold up the others: from here on without what was there before
-      if (e.whole !== undefined) { if (m) { m.load(e.whole); live = createLive(() => m); } return tell && { ...o, whole: true }; }
+      if (e.whole !== undefined) { if (m) { m.load(e.whole); live = createLive(() => M); } return tell && { ...o, whole: true }; }
       try { const d = tell && describe(e.ops, m?.state || {}, N, { most: 6 }); if (m) live.apply(e.ops, 'remote'); return d && { ...o, did: d.list, things: d.n }; } catch { m = null; return tell && o; }
     }).filter(Boolean);
   }

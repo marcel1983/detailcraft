@@ -24,6 +24,9 @@ const DID = new Set(['add', 'del', 'set']), RIGHT = { shop: 'status', issue: 'is
 const PART = { m: 'members', j: 'connections', s: 'stairs', w: 'plant', f: 'footings' }, text = (v, n) => String(v ?? '').slice(0, n), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const isEdit = (e) => Number.isSafeInteger(e.q) && e.q > 0 && (Array.isArray(e.ops) || e.whole !== undefined);
 
+/** It tells its model of a change a moment later: therefore of this one, also when the looking has gone on without it by then. */
+const liveOf = (m) => createLive(() => m);
+
 /** Plant steel is sent as one list: as steps of the records that differ. */
 function steps(ops, state) {
   if (!ops.some((op) => op.o === 'put' && op.path?.[0] === 'plant' && op.path.length === 1)) return ops;
@@ -83,9 +86,9 @@ export class History {
         const last = Math.max(...[...hits].map((e) => e.q)); let m = null, live = null, prev = -1;
         for (const e of list) {
           if (e.q > last) break;
-          if (e.q !== prev + 1) { try { m = this.R.modelAt(e.q - 1); if (m === this.R.model) m = null; live = m && createLive(() => m); } catch { m = null; } } prev = e.q;   // after a hole the model cannot be told: then without what was there before
+          if (e.q !== prev + 1) { try { m = this.R.modelAt(e.q - 1); if (m === this.R.model) m = null; live = m && liveOf(m); } catch { m = null; } } prev = e.q;   // after a hole the model cannot be told: then without what was there before
           const row = hits.has(e) && this._row(e, m, live, { fits, thing, phase, full });
-          try { if (m) { if (e.whole !== undefined) { m.load(e.whole); live = createLive(() => m); } else if (!row?.applied) live.apply(e.ops, 'remote'); } } catch { m = null; }
+          try { if (m) { if (e.whole !== undefined) { m.load(e.whole); live = liveOf(m); } else if (!row?.applied) live.apply(e.ops, 'remote'); } } catch { m = null; }
           if (row?.failed) m = null;
           if (row?.row) here.push(big.has(e.q) ? { ...row.row, big: big.get(e.q) } : row.row);
         }
