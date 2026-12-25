@@ -40,4 +40,4 @@ export function withoutSays(state) {
   return out;
 }
 export const unbuilt = (state) => (sheetGenOn(state) && Array.isArray(state.sheetSetup.says) ? state.sheetSetup.says.filter((w) => !BUILT.includes(w)) : []);
-export const newSetup = (setup) => ({ v: 1, ...setup, sheetGen: SHEET_GEN, says: [...BUILT] });
+export const newSetup = (setup) => ({ v: 1, ...setup, sheetGen: SHEET_GEN, planConcrete: true, says: [...BUILT] });

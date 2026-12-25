@@ -22,6 +22,7 @@ import { barNames, fewNames } from './bar-rows.js';
 import { sentHead } from './bar-sent-ui.js';
 import { textWidth } from './pdf.js';
 import { barListOn } from './sheet-gen.js';
+import { volumeNote } from './concrete-volume.js';
 import { innerField } from './inner-ties-ui.js';
 import { paperOf, paperName } from './paper.js';
 import { modelRef } from './drawings.js';
@@ -447,12 +448,12 @@ export function mountRc(app) {
     const kinds = (!only || foot) && S().footings?.length ? footingKinds({ state: S(), built: app.built(), marks: app.marks(), schedule: sch }, foot) : [], tables = kinds.length && !foot ? footingTables(kinds, base).length : 0;
     if (foot) return kinds.map((k, i) => footingSheet(k, { ...base, n: i + 1, total: kinds.length }));
     const items = rb.items.filter((it) => !only || it.el.id === only);
-    const out = [];
+    const out = [], volume = items.length && barListOn(S()) ? volumeNote(S(), app.built(), app.marks()) : null;
     const rows = only ? rowsOf(sch, items[0]) : sch.rows;
     const listNotes = tieNotes(rb, app.barLabel, only), total = items.length + tables + kinds.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
-      const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }),
+      const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),
         t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length }), ...(it.res.info?.cross?.length ? [t(it.el.ties.inner.ends ? 'rc.sheet.note.cross-both' : 'rc.sheet.note.cross')] : [])];
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, n: i + 1, total }, base));
     });
