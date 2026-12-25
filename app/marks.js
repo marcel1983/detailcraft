@@ -400,8 +400,10 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   };
   /** Equal assemblies by the bolts put in at the shop: bolt-alike.js settle, or null when the model cannot have such a case. */
   const shopB = shopBoltsOf(built, asmOf), unlike = [];
+  /** The shop bolts an assembly holds, in its main part's own coordinates. */
+  const boltsIn = (p, of) => { const M = lieFrame(p); return (of?.get(p.id) || []).map((b) => { const c = toLocal(M, b.at, p.voff); return { k: b.k, c: p.curve ? { ...c, x: alongRolled(p, c.x) } : c }; }); };
   const byBolts = !shopB ? null : (ids, name, as) => (ids.length < 2 || !ids.some((id) => shopB.has(id)) ? null : settle({ ids, kept, how: shopBolts, placed: (id) => {
-    const p = built.byId.get(id), M = lieFrame(p), l = (shopB.get(id) || []).map((b) => { const c = toLocal(M, b.at, p.voff); return { k: b.k, c: p.curve ? { ...c, x: alongRolled(p, c.x) } : c }; });
+    const p = built.byId.get(id), l = boltsIn(p, shopB);
     return formOfAsm(p, name, as).ways.map((turn) => l.map((b) => { const q = turn(b.c); return { k: b.k, at: [q.x, q.u, q.v] }; }));
   } }));
   const isMain = (p) => asmOf.get(p.id) === p.id, fam = (p) => (p.asmAs && attached.has(p.id) && Object.hasOwn(ASM_PREFIX, p.asmAs) ? p.asmAs : mt(p));
@@ -489,9 +491,20 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     const by = homes[kind] ||= (kind === 'shop' ? partRows : asmRows).reduce((m, q) => { for (const id of R ? q.ids : [q.ids[0]]) { const k = print(kind, id), l = m.get(k) || m.set(k, []).get(k); if (!l.includes(q.mark)) l.push(q.mark); } return m; }, new Map()), l = by.get(is) || [];
     return l.includes(name) ? name : l.length === 1 ? l[0] : null;
   };
+  let anyBolts;   // also where all the shop bolts are of one kind: they still tell one end from the other
+  /**
+   * How the assembly of a main part can be laid as the one form of all that have its mark: { form: equal for two that are the same piece, ways: [turn, a map of its own coordinates → that form's],
+   * bolts: its shop bolts as [{ k, c }] in its own coordinates }; null for a part that is no main one. Which end of a piece is which end of another (marked-end.js).
+   */
+  const lies = (id) => {
+    const p = built.byId.get(id); if (!p || !isMain(p)) return null;
+    const f = formOfAsm(p, (q) => partMark.get(q), alike), q = alike(p); if (anyBolts === undefined) anyBolts = shopBoltsOf(built, asmOf, true);
+    // the main part by itself too, but for what a rule may leave out and that has no end: marks kept from other rules can hold parts that differ
+    return { form: f.best + '|' + formOfPart({ ...q, material: '-', finish: undefined, camber: undefined }), ways: f.ways, bolts: boltsIn(p, anyBolts) };
+  };
   /** What kind of piece it is, 'part' or 'asm' by its main part: mark-rules.js KINDS. */
   const kindOf = (of, id) => (of === 'part' ? mt : fam)(built.byId.get(id));
-  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms, piece, print, markOf, kindOf, ...(byRule ? { byRule } : {}), ...(unlike.length ? { unlike } : {}) };
+  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms, piece, print, markOf, kindOf, lies, ...(byRule ? { byRule } : {}), ...(unlike.length ? { unlike } : {}) };
 }
 
 /** Bolts grouped by kind, diameter, length and grade. */

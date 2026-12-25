@@ -86,6 +86,7 @@ import { boltsOf, looseFor } from './sheet-bolts.js';
 import { sheetGenOn, barListOn } from './sheet-gen.js';
 import { says } from './sheet-says.js';   // what else the sheets of the project say
 import { planTops, elevTops, planNote, elevNote, offLine } from './plan-says.js';   // the top of steel on plans and elevations
+import { endNotes, markedEnds, signOnSheet, signsOnView } from './marked-end.js';   // the end of each piece the shop marks
 import { lookWords, northWords, putNorth, bandNote } from './sheet-dir.js';   // north and the direction of view
 import { turnedOver, turnedNotes, topMark, topOnCamber, secondNote } from './turned-over.js';   // a piece that goes the other way up than it is drawn
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
@@ -902,6 +903,14 @@ function northOn(S, state, area, ink) {
   sayLevel(S, 'note:north', String(n ?? '-'), sign);
   return () => { bandNote(S, KIT, northWords(n)); };
 }
+/** The marked end of each piece of a plan or an elevation, before its marks; → what writes, after its title, what the triangle is. The sheets for approval have no marks, and so none of it. */
+function endsOn(S, X, prims, view, M) {
+  if (!said('end') || APPROVAL || !signsOnView(S, X, prims, view, M)) return null;
+  return () => { const from = S.items.length; bandNote(S, KIT, t('sheet.end.legend')); sayLevel(S, 'note:ends', 'triangle', S.items.slice(from)); };
+}
+/** The same on the piece's own sheet: the sign at the left end of a view, or the right one of a column drawn from its head. */
+function endSign(S, built, marks, row, { x0, x1, y }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y, right: q.sheet !== 'start' }); }
+const saidEnds = (built, marks, row) => (said('end') ? endNotes({ state: MODEL.state, built, marks }, row) : []);
 /** Which way an elevation looks, after its subtitle where the sheet is wide enough for it. */
 function lookOn(S, N) {
   if (!said('dir')) return;
@@ -965,12 +974,12 @@ export function planSheet(state, built, marks, level, i) {
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnPlan(state, prims), M, prims);
   if (said('tos')) { const q = planTops({ state, built }, prims, view, level.z); levelNote(S, q, q && planNote(q)); }
-  const north = northOn(S, state, AREA, prims.map((q) => q.pts.map(M)));
+  const north = northOn(S, state, AREA, prims.map((q) => q.pts.map(M))), ends = endsOn(S, { state, built, marks }, prims, view, M);
   drawPrims(S, prims, M, s);
   all?.notes(S);
   S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t(APPROVAL ? 'sheet.plan.sub-approval' : 'sheet.plan.sub', { below: lenText(below), above: lenText(above) }) + (prims.some((p) => p.more) ? '  ' + t('sheet.plan.studs') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-  north?.();
+  north?.(); ends?.();
   return { id: 'plan:' + level.name, kind: 'plan', title: t('sheet.plan.title', { level: level.name }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -1022,18 +1031,19 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
   if (rows.length > 1) S.chainV(rows.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnElevation({ cross, rows, at: grid.at, leans: !!E && Math.abs(E.N[2]) > 1e-4 }, prims), M, prims);
   if (said('tos')) { const q = elevTops({ state, built }, prims, view, E && Math.abs(E.N[2]) > 1e-4 ? [] : levels); levelNote(S, q, q && elevNote(q)); }
+  const ends = endsOn(S, { state, built, marks }, prims, view, M);
   drawPrims(S, prims, M, s);
   if (E) {
     const title = t(E.kind === 'plane' ? 'sheet.elev.title-plane' : 'sheet.elev.title', { grid: E.label }), past = mid !== undefined && bbox.x0 < mid - depth, left = past ? '' : E.ray ? t('sheet.elev.center') : cross[0]?.label;   // past: steel on the far side of a round grid's center
     S.T(title + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
     S.T(t(E.kind === 'plane' ? 'sheet.elev.sub-plane' : 'sheet.elev.sub-line', { grid: E.label, band: lenText(depth) }) + (left ? '  ' + t('sheet.elev.left', { grid: left }) : past ? '  ' + t('sheet.elev.center-in') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-    lookOn(S, dir.N);
+    lookOn(S, dir.N); ends?.();
     return { id: 'elevation:' + E.name, kind: 'elevation', title, scale: ratio(s), S, sortKey: i };
   }
   const from = isY ? t('sheet.elev.from-y') : t('sheet.elev.from-x');
   S.T(t('sheet.elev.title', { grid: grid.label }) + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t('sheet.elev.sub', { grid: grid.label, from, band: lenText(depth) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-  lookOn(S, dir.N);
+  lookOn(S, dir.N); ends?.();
   return { id: 'elevation:' + axis + ':' + grid.label, kind: 'elevation', title: t('sheet.elev.title', { grid: grid.label }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -1462,7 +1472,7 @@ function stackedSheet(built, marks, row) {
   if (face || G.studs || main.curve || main.bends || main.endCuts || (main.cuts || []).length || main.type === 'plate') return null;
   const joints = splicesOf(marks.partMark.get(main.id));
   if (!boxes.length && !joints.length) return null;
-  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), notes = [...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
+  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), notes = [...saidEnds(built, marks, row), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   const notesW = Math.max(...notes.map((q) => textWidth(q, 2.1))) + 4, notesH = notes.length * 4.4 + 8;
   const DS = dimStyle(), [xa, xb] = [Math.min(0, G.ext[0][0]), Math.max(L, G.ext[0][1])], nodes = nodesOf(boxes), cuts = sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G), sheetNow().letters), asmMark = row.mark;
@@ -1495,7 +1505,7 @@ function stackedSheet(built, marks, row) {
     if (ASM_3D && !view3d(S, G, [...keep, nb]) && n < 40) return null;
     camberRoom(S, main, [...keep, nb], turned);
     let y = top;
-    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, turned: v.id === 'F' ? turned : null }); y -= plan[i].h + plan[i].down; });
+    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, turned: v.id === 'F' ? turned : null }); if (v.id === 'F') endSign(S, built, marks, row, { x0: X(xa), x1: X(xb), y: y0 }); y -= plan[i].h + plan[i].down; });
     return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: ratio(n), n, S, sortKey: 0, asm: G };
   };
   let out = null;
@@ -1815,6 +1825,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   else if (!dense) { const at = { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }; S.mark('mark', main.id, [at.x, at.top], () => S.marksAt([mainMark], at, 2.6, { bold: true })); }
   drawHoles(S, holes, 0, 2, 1, X, Yf, 1 / nv);
   const turned = turnedFor(built, marks, row, G); if (turned) topMark(S, turned, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(ev[0]) });
+  endSign(S, built, marks, row, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(0) });
   drawZones(S, main, { X, Y: Yf, h2 });
   // weld symbols: at each welded part's joint with the main part (the top corner where they meet), one per part
   const said = new Set();
@@ -2021,7 +2032,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     S.says('loose', bl, from);
   }
   const notes = shopNotes(G, marks, false, !roll ? '' : !away ? t('roll.where.here') : roll.page.plan ? t('roll.where.sheet', { sheet: onPage('A-' + asmMark) }) : t('roll.small'));
-  notes.unshift(...saidTurned(turned, built, marks, G), ...saidLean(G, true, off, leanNo(asmMark)));
+  notes.unshift(...saidEnds(built, marks, row), ...saidTurned(turned, built, marks, G), ...saidLean(G, true, off, leanNo(asmMark)));
   if (unseen) notes.push(t('sheet.field.no-room', { n: unseen }));
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
   else if (LOCATE) { if (holes.some((h) => h.part !== main) && DS.holes) notes.push(t('sheet.dims-locate')); if (leans.size) notes.push(t('sheet.dims-lean')); }
@@ -2761,7 +2772,7 @@ function revisionClouds(S, prints, base, welds, { main = '', whole = '' } = {}) 
   const alone = !byKey.size;
   for (const g of S.regions) {
     const name = SAY.exec(g.key)?.[1]; if (!name) continue;
-    if (gone && (name === 'list' || name === 'plates') || base.parts[g.key] !== undefined && base.parts[g.key] !== prints.get(g.key) && (alone || name === 'rods' || name === 'plates')) byKey.set(g.key, [g]);
+    if (gone && (name === 'list' || name === 'plates') || base.parts[g.key] !== undefined && base.parts[g.key] !== prints.get(g.key) && (alone || name === 'rods' || name === 'plates' || name.startsWith('end_'))) byKey.set(g.key, [g]);
   }
   const words = byKey.size ? S.items.filter((it) => it.k === 'text').map((it) => { const b = textBox(it.s, it.x, it.y, it.h, it); return { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }; }) : [];
   const clouds = [];
