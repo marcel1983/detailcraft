@@ -32,7 +32,7 @@ export function buildTankShell(K, rec, { D, ts, by, stats }) {
   let few = 0; for (let q = 1; q <= MOST && !few; q++) if (rows.every((_, i) => { const V = flat(i, q); return !V.bad && V.L <= long + 1e-6; })) few = q;   // the fewest, were the sheet wide enough
   if (n) {
     const tall = tallAt(n); if (tall.length) {
-      const more = few && n > few, f = { list: tall.map(({ i, V }) => `${i + 1}: ${mm(V.w)} mm`).join('; '), w: mm(wide), aw: mm(short), need: String(Math.ceil(Math.max(...tall.map(({ V }) => V.w)) + wide - short - 1e-6)), p: n, q: few };
+      const more = few && n > few, f = { list: tall.map(({ i, V }) => `${i + 1} (${mm(V.w)} mm)`).join(', '), w: mm(wide), aw: mm(short), need: String(Math.ceil(Math.max(...tall.map(({ V }) => V.w)) + wide - short - 1e-6)), p: n, q: few };
       if (more && !rec.plates) { K.say('tank-tall', f, true); return; } K.say(more ? 'tank-upright-more' : 'tank-upright', f);
     }
   } else if (!rec.plates && few && tallAt(few).length) { const [{ i, V }] = tallAt(few); fail = { k: i, V, q: few }; }   // what it lacks is told of the plates one would expect
