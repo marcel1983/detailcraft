@@ -85,9 +85,21 @@ Bars longer than the {{ui:Stock bar length (mm)}} (12000 to start with) are cut 
 
 Not covered: bars cranked into a lap, mechanical couplers and welded splices, laps in bars that follow a curve or a free shape.
 
-**ACI 318-19** (SI): straight bars in tension 25.4.2.3 (the table, with ψt, ψe, ψg, λ), standard hooks 25.4.3.1 (ψr 1.6 and ψo 1.25 taken unless known otherwise), bars in compression 25.4.9.2, tension laps 25.5.2.1 (Class B, or Class A in the settings), compression laps 25.5.5.1 (over fy 550 MPa, not less than the tension lap).
+**ACI 318-19** (SI): straight bars in tension 25.4.2.3 (the table, with ψt, ψe, ψg, λ), standard hooks 25.4.3.1 ([their two factors](topic:reinforced-concrete#the-two-factors-of-a-hook) by Table 25.4.3.2), bars in compression 25.4.9.2, tension laps 25.5.2.1 (Class B, or Class A in the settings), compression laps 25.5.5.1 (over fy 550 MPa, not less than the tension lap).
 
 **EN 1992-1-1**: anchorage 8.4.4 with fbd from 8.4.2 (good or poor bond), laps 8.7.3 with α6 for every bar lapped at one section. γc, γs and αct start at the recommended values; set your national annex's.
+
+### The two factors of a hook
+
+How long a hooked bar has to be inside its support goes by two factors. {{ui:Hook factor ψr}} and {{ui:Hook factor ψo}}, in the settings of the {{ui:Concrete}} tab, say how each is found:
+
+- {{ui:found from the drawing}}: ψr is 1.0 when the hooked bars stand six bar diameters or more apart, center to center; otherwise 1.6. ψo is 1.0 when the hook ends inside the ties of a concrete column of the model with 60 mm or more of cover at its side, or with six bar diameters of cover at its side wherever the ties are; otherwise 1.25. Inside the ties means on every side: a hook that stands in the cover of the far face is outside them. New projects start with this.
+- {{ui:1.0, given by hand}}: the engineer's decision. The check says that it was not measured.
+- {{ui:the larger value, 1.6}} (1.25 for ψo): what projects from before have, until you change it.
+
+Before it changes the lengths of beams already in the project, DetailCraft lists them with the length asked for before and after. The bars are not moved. {{ui:Laps and anchorage}}, beside each beam, says what was measured. Example: a beam 300 mm wide with two #6 bars at the top, 28 MPa, in a column of 400 × 400: the bars are 182 mm apart and have 99.5 mm at their side, so the hook needs 249 mm, not 497, and has 350.
+
+Bars larger than #11 (H32) always keep the larger values. Ties round the hooks inside the joint, another way to ψr 1.0, are not counted: they are not drawn. ACI 318-25 has another formula for hooks, which is not used here.
 
 ## The checks
 

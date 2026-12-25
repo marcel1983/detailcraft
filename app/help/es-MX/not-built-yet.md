@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 9a6922db
+from: 5d28fb31
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -29,7 +29,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 
 | Todavía no | En su lugar, hoy |
 |---|---|
-| El techo, las aberturas, los accesos y los demás planos de un tanque; fondos traslapados sin placas anulares, fondos con pendiente y anillos de perfiles que no sean ángulos; el viento, el sismo y las anclas de un tanque; la ranura al pie del cuerpo sobre placas anulares gruesas; tanques horizontales y atornillados | El cuerpo por anillos, un fondo traslapado o a tope con su plano, placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos, capacidad y el espesor por el líquido ([Hacer un tanque](topic:tanks)). Dibuje lo demás como placas y miembros; el ingeniero lo calcula |
+| El techo, las aberturas y los accesos de un tanque; juntas en U, en doble V y con bisel en una sola placa en las costuras de su cuerpo; fondos traslapados sin placas anulares, fondos con pendiente y anillos de perfiles que no sean ángulos; el viento, el sismo y las anclas de un tanque; la ranura al pie del cuerpo sobre placas anulares gruesas; tanques horizontales y atornillados | El cuerpo por anillos, un fondo traslapado o a tope, placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos, capacidad, tres planos, el espesor por el líquido y su memoria ([Hacer un tanque](topic:tanks)). Dibuje lo demás como placas y miembros; el ingeniero lo calcula |
 | Escalones en abanico y el descanso de una escalera de caracol unido al piso | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) agrega descansos, pasamanos con balaustres y peldaños de rejilla o de charola doblada, y escaleras en L y en U de varios niveles |
 | Barandales de barra plana o secciones abiertas, en escaleras de caracol, en una escalera con una sola zanca central, y tubos que terminen en los postes o rodeen los tensores de un descanso | [Barandales](topic:railings) de tubo en tramos rectos, descansos, bordes de losa y vigas; dibuje los demás como miembros |
 | En una escalera con giros, descansos y niveles: ángulos de conexión, asientos, placas embebidas en el concreto, zapatas bajo sus postes y la conexión de un descanso con el acero del edificio | Sus demás [conexiones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar; estas las coloca usted |
@@ -81,7 +81,7 @@ DetailCraft construye estas conexiones:
 | El concreto en las elevaciones y en las vistas que usted corta; varillas en las plantas generales; un porcentaje por desperdicio en el volumen de concreto, y ese volumen en las [listas con su propio formato](topic:own-reports) | Vigas, columnas, muros y losas de concreto [en las plantas generales](topic:drawings#concrete-on-the-general-plans), y [cuánto concreto pedir](topic:reinforced-concrete#how-much-concrete-to-order), a lo que usted agrega el desperdicio |
 | Varillas colocadas a mano en 3D, o repartidas a lo largo de una trayectoria 3D | Varillas colocadas según una regla sobre un ancho o una zona: número fijo, separación máxima, número a una separación, luz libre mínima; las varillas principales de una viga por luz libre mínima ([Colocar según una regla](topic:reinforced-concrete#set-out-by-a-rule)) |
 | Varillas dobladas para formar un traslape | Traslapes escalonados, a intervalos iguales o en las posiciones que escriba (o arrastrados a lo largo de la varilla de una viga), con zonas libres de traslapes ([Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go)) |
-| Otros estribos cerrados y estribos en rombo dentro de una columna o un pedestal | [Estribos suplementarios](topic:concrete-column-reinforcement#crossties) según la regla, en todas las varillas o en las que usted elija |
+| Estribos en rombo dentro de una columna o un pedestal | [Estribos suplementarios](topic:concrete-column-reinforcement#crossties), u [otros estribos cerrados](topic:concrete-column-reinforcement#further-closed-ties) |
 | Varillas de esquina en aberturas, refuerzo de cortante por punzonado, detallado sísmico (ACI 318-19 capítulo 18) | Refuerzos de borde a cada lado de una abertura; revise el resto usted mismo |
 | Leer los archivos propios de un programa de diseño estructural | Exporte IFC desde ese programa: sus IfcReinforcingBar entran como varillas ([Varillas de un archivo IFC](topic:reinforced-concrete#bars-from-an-ifc-file)) |
 | Códigos de forma más allá de recta, un doblez y en U; tipos ACI 315 para varillas rectas y con un gancho | Las tres formas se imprimen como BS 8666 00, 11, 21 o ACI tipo 2; vea [Referencia de varillas](topic:rebar-reference) |

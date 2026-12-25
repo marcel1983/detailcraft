@@ -139,7 +139,7 @@ export function footingSheet(kind, o) {
     box(left, sy(-f.H), right, sy(0));
     for (const p of f.peds || []) { const at = (a ? p.y : p.x) * s, h = (a ? p.d : p.w) * s / 2; once([[x0 + at - h, sy(0)], [x0 + at - h, sy(p.h)], [x0 + at + h, sy(p.h)], [x0 + at + h, sy(0)]], { w: OUT }); }
     for (const { g, layer } of bars) for (const set of g.sets) {
-      if (layer === 'pw' || layer === 'pd') continue;   // the crossties are in the pedestal's own section
+      if (layer === 'pw' || layer === 'pd' || layer === 'ph') continue;   // the crossties and further closed ties are in the pedestal's own section
       const pts = line(g, set, 4);
       if (layer && layer[1] === (a ? 'x' : 'y') && layer[0] !== 'p') { const q = pts.reduce((m, v) => (layer[0] === 'u' ? (v[2] > m[2] ? v : m) : v[2] < m[2] ? v : m)); const id = 'o' + sx(q).toFixed(1) + sy(q[2]).toFixed(1); if (!seen.has(id)) { seen.add(id); C([sx(q), sy(q[2])], Math.max(0.35, BARS.get(g.bar).db / 2 * s), { fill: true }); } }
       else once(pts.map((q) => [sx(q), sy(q[2])]), { w: layer === 'pt' ? THIN : BAR });
@@ -180,7 +180,7 @@ export function footingSheet(kind, o) {
     T(cut(w('foot.sheet.ped', { nos: nos.map((q) => 'P' + q).join(', '), scale: '1:' + ds }), cell - 2, 2.4), cx0, y - 3.5, 2.4, { bold: true, align: 'center' });
     box(X1(p.x - p.w / 2), Y1(p.y - p.d / 2), X1(p.x + p.w / 2), Y1(p.y + p.d / 2));
     for (const [px0, py0] of G.at) C([X1(p.x + px0), Y1(p.y + py0)], Math.max(0.4, G.b.db / 2 * k), { fill: true });
-    const ties = bars.filter((b) => b.layer === 'pt' || b.layer === 'pw' || b.layer === 'pd'), hi = Math.max(...[...G.zs.low, ...G.zs.main, ...G.zs.top]);
+    const ties = bars.filter((b) => b.layer === 'pt' || b.layer === 'pw' || b.layer === 'pd' || b.layer === 'ph'), hi = Math.max(...[...G.zs.low, ...G.zs.main, ...G.zs.top]);
     for (const { g } of ties) for (const set of g.sets) { const q = set.pts.map(local), m = [0, 1].map((j) => (Math.min(...q.map((v) => v[j])) + Math.max(...q.map((v) => v[j]))) / 2), z = q[0][2]; if (Math.abs(m[0] - p.x) < p.w / 2 && Math.abs(m[1] - p.y) < p.d / 2 && (set.level === undefined ? Math.abs(z + f.top - hi) < 3 * G.q.db : set.level === G.zs.low.length + G.zs.main.length + G.zs.top.length - 1)) P(tessellate(q, g.rc, 5).map((v) => [X1(v[0]), Y1(v[1])]), { w: 0.25 }); }
     for (const q of kind.plates) if (q.ring.some(([x, v]) => Math.abs(x - p.x) < p.w / 2 && Math.abs(v - p.y) < p.d / 2)) { P(q.ring.map(([x, v]) => [X1(x), Y1(v)]), { w: THIN, dash: [2, 1], closed: true }); rodsOnPlan(q, X1, Y1, k); }
     dimH(X1(p.x - p.w / 2), X1(p.x + p.w / 2), Y1(p.y - p.d / 2) - 5.5, Y1(p.y - p.d / 2) - 1, p.w); dimV(Y1(p.y - p.d / 2), Y1(p.y + p.d / 2), X1(p.x - p.w / 2) - 4, X1(p.x - p.w / 2) - 1, p.d);

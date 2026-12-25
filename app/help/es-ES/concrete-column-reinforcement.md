@@ -2,7 +2,7 @@
 title: Armar un pilar rectangular de hormigón
 summary: Ejemplo resuelto de detallado de un pilar rectangular de hormigón en DetailCraft: colóquelo, dele barras longitudinales y cercos, lea las comprobaciones, el solape encima y las marcas de barras, y dibuje su hoja de taller.
 keywords: pilar de hormigón, pilar rectangular, armadura de pilar, barras longitudinales, barras verticales, cercos, estribos, cercos suplementarios, cercos transversales, empalme por solape, solape, barras de arranque, cuantía de pilar, 1 por ciento, 8 por ciento, separación de cercos, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de barras, 8C1, 3C2
-from: d404aac4
+from: 1028be7f
 ---
 
 Este tema lleva un pilar cuadrado desde cero hasta un detalle comprobado, dibujado y con su lista de barras. Las reglas generales de vigas, losas y muros están en [Detallar hormigón armado](topic:reinforced-concrete); esto es la parte del pilar, con números que puede reproducir.
@@ -55,7 +55,8 @@ Con un solo cerco perimetral, solo quedan sujetas las barras de esquina. ACI 318
 
 - {{ui:suplementarios, según la regla}}: uno en una de cada dos barras, o en todas cuando están a más de 150 mm entre sí;
 - {{ui:suplementarios, en todas las barras}};
-- {{ui:suplementarios, yo elijo las barras}}: haga clic en las barras de la sección pequeña, o marque sus números debajo.
+- {{ui:suplementarios, yo elijo las barras}}: haga clic en las barras de la sección pequeña, o marque sus números debajo;
+- {{ui:otros cercos cerrados, yo elijo las barras}}: véase [Otros cercos cerrados](topic:concrete-column-reinforcement#further-closed-ties).
 
 Un cerco suplementario tiene un gancho de 135° en un extremo y uno de 90° en el otro, y rodea el cerco y las barras de las dos caras. En el cerco siguiente va girado. {{ui:Gancho de 135° en los dos extremos}} los hace iguales; la lista llama entonces X135 a la forma, en lugar de X. Van en cada cerco, justo debajo, o encima al pie del pilar, donde no hay sitio abajo. Cuando las barras están tan cerca que los ganchos de dos vecinos se tocarían, van en dos capas.
 
@@ -66,6 +67,18 @@ La línea bajo la opción dice cuántas barras están sujetas. Un cerco suplemen
 Los pilares que ya estaban en un proyecto no los tienen hasta que usted los elija. En un proyecto nuevo, los pilares colocados con {{ui:Añadir por rejilla}} empiezan con los de la regla; {{ui:Cercos suplementarios de los pilares nuevos}}, en los ajustes de la pestaña {{ui:Hormigón}}, lo cambia. Con EN 1992-1-1 se dibujan y se listan, pero no se comprueba si las barras sujetas son suficientes.
 
 Para EN 1992-1-1, DetailCraft comprueba el tamaño de barra (al menos 8 mm), el número de barras (al menos 4), el área de acero (del 0.2 % al 4 % de la sección), la separación libre y la separación de cercos (9.5.2 y 9.5.3).
+
+## Otros cercos cerrados {#further-closed-ties}
+
+Un pilar alargado, de 300 × 800 mm por ejemplo, se arma a menudo con dos o tres cercos cerrados en cada nivel: el exterior y otros dentro. Elija {{ui:otros cercos cerrados, yo elijo las barras}} y haga clic en las barras que deben sujetar sus esquinas.
+
+Las barras elegidas de un lado se toman de dos en dos, desde una esquina. Un cerco cerrado rodea cada par y lo que haya entre las dos, en ambas caras. Si son impares, la del medio lleva un cerco suplementario. Así, 1, 2, 3 y 4 dan un cerco alrededor de 1 y 2 y otro alrededor de 3 y 4; 1, 2 y 3 dan uno alrededor de 1 y 3, y un suplementario en la 2. La sección pequeña los dibuja con cada clic.
+
+Ejemplo: 300 × 800 mm, 40 mm de recubrimiento, cercos #3, seis barras #6 en cada lado largo, elegidas de la 1 a la 4. En cada nivel hay dos cercos de 220 × 194 mm por fuera, de 973 mm de barra cada uno, y todas las barras quedan sujetas.
+
+Llevan los ganchos del cerco exterior y van justo debajo de él, y los suplementarios debajo de ellos; al pie del pilar, donde no hay sitio abajo, todos van encima, y la hoja lo dice. Así, un nivel ocupa más alto que con solo suplementarios. Problemas avisa cuando dos niveles ya no caben uno sobre otro, y cuando un cerco no cabe alrededor de sus barras; esas no cuentan como sujetas. Los pedestales tienen la misma opción.
+
+Los cercos en rombo no se hacen: use suplementarios. Un proyecto con otros cercos cerrados no se abre en una versión que no los conoce, y ella lo dice.
 
 ## El solape, la zapata y el pilar inferior
 
@@ -83,6 +96,6 @@ Elija {{ui:Plano de taller}} junto al pilar para obtener una hoja con el pilar e
 ## Lo que no hace esto
 
 - Pilares redondos, espirales y pilares que no son rectangulares: no construidos.
-- Otros cercos cerrados dentro de la sección, cercos en rombo y detallado sísmico (ACI 318-19 capítulo 18): no construidos. Eso incluye la separación y los ganchos que el capítulo 18 pide a los cercos suplementarios.
+- Cercos en rombo y detallado sísmico (ACI 318-19 capítulo 18): no construidos. Eso incluye la separación y los ganchos que el capítulo 18 pide a los cercos suplementarios.
 - Un solape escalonado en el forjado: allí todas las barras se solapan en una misma sección. Las barras más largas que la longitud comercial pueden solaparse a separaciones iguales, escalonadas o en las posiciones que usted elija: véase [Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go).
 - Si las barras bastan para la carga: eso es el diseño del ingeniero.

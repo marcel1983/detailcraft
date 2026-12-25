@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 9a6922db
+from: 5d28fb31
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -29,7 +29,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| La cubierta, las aberturas, los accesos y los demás planos de un tanque; fondos traslapados sin placas anulares, fondos con pendiente y anillos de perfiles que no sean ángulos; el viento, el sismo y los anclajes de un tanque; la ranura al pie del cuerpo sobre placas anulares gruesas; tanques horizontales y atornillados | El cuerpo por anillos, un fondo traslapado o a tope con su plano, placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos, capacidad y el espesor por el líquido ([Hacer un tanque](topic:tanks)). Dibuje lo demás como placas y barras; el ingeniero lo calcula |
+| La cubierta, las aberturas y los accesos de un tanque; juntas en U, en doble V y con bisel en una sola placa en las costuras de su cuerpo; fondos traslapados sin placas anulares, fondos con pendiente y anillos de perfiles que no sean ángulos; el viento, el sismo y los anclajes de un tanque; la ranura al pie del cuerpo sobre placas anulares gruesas; tanques horizontales y atornillados | El cuerpo por anillos, un fondo traslapado o a tope, placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos, capacidad, tres planos, el espesor por el líquido y su memoria ([Hacer un tanque](topic:tanks)). Dibuje lo demás como placas y barras; el ingeniero lo calcula |
 | Peldaños compensados y la meseta de una escalera de caracol unida al forjado | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) añade descansillos, pasamanos con barrotes y peldaños de rejilla o de bandeja plegada, y escaleras en L y en U de varios niveles |
 | Barandillas de barra plana o secciones abiertas, en escaleras de caracol, en una escalera con una sola zanca central, y tubos que terminen en los postes o rodeen los tensores de un descansillo | [Barandillas](topic:railings) de tubo en tramos rectos, descansillos, bordes de losa y vigas; dibuje las demás como elementos |
 | En una escalera con giros, descansillos y niveles: angulares de unión, asientos, placas embebidas en el hormigón, zapatas bajo sus postes y la unión de un descansillo con el acero del edificio | Sus demás [uniones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar; estas las coloca usted |
@@ -81,7 +81,7 @@ DetailCraft construye estas uniones:
 | El hormigón en los alzados y en las vistas que usted corta; barras en las plantas generales; un porcentaje por pérdidas en el volumen de hormigón, y ese volumen en las [listas con su propio formato](topic:own-reports) | Vigas, pilares, muros y losas de hormigón [en las plantas generales](topic:drawings#concrete-on-the-general-plans), y [cuánto hormigón pedir](topic:reinforced-concrete#how-much-concrete-to-order), a lo que usted añade las pérdidas |
 | Barras colocadas a mano en 3D, o repartidas a lo largo de una trayectoria 3D | Barras colocadas según una regla sobre un ancho o una zona: número fijo, separación máxima, número a una separación, luz libre mínima; las barras principales de una viga por luz libre mínima ([Colocar según una regla](topic:reinforced-concrete#set-out-by-a-rule)) |
 | Barras acodadas para formar un solape | Solapes escalonados, a intervalos iguales o en las posiciones que escriba (o arrastrados a lo largo de la barra de una viga), con zonas libres de solapes ([Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go)) |
-| Otros cercos cerrados y cercos en rombo dentro de un pilar o un pedestal | [Cercos suplementarios](topic:concrete-column-reinforcement#crossties) según la regla, en todas las barras o en las que usted elija |
+| Cercos en rombo dentro de un pilar o un pedestal | [Cercos suplementarios](topic:concrete-column-reinforcement#crossties), u [otros cercos cerrados](topic:concrete-column-reinforcement#further-closed-ties) |
 | Barras de esquina en huecos, armadura de punzonamiento, armado sísmico (ACI 318-19 capítulo 18) | Refuerzos (trimmers) a cada lado de un hueco; compruebe el resto usted mismo |
 | Leer los archivos propios de un programa de cálculo estructural | Exporte IFC desde él: sus IfcReinforcingBar entran como barras ([Barras de un archivo IFC](topic:reinforced-concrete#bars-from-an-ifc-file)) |
 | Códigos de forma distintos de recta, un doblez y en U; tipos de ACI 315 para barras rectas y con un gancho | Las tres formas se imprimen como BS 8666 00, 11, 21 o ACI tipo 2; consulte [Referencia de armaduras](topic:rebar-reference) |

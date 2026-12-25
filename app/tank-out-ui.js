@@ -2,6 +2,7 @@
 /**
  * tank-out-ui.js — what the tank's form says of the tank it would make (gen-ui.js): plates, weights and capacity, the courses in a table, the answer of the calculation with its notes, and what nobody checked.
  *
+ *   tankJoint(draft, 'vj' | 'hj') → [nodes]: which joints the seams can have here, and which not
  *   tankWhy(draft) → [nodes]: what the bottom chosen in the form is, in plain words, with its clauses      tankRows(stats) → [[key of the language file, text]]          tankSaid(stats, rec) → [nodes]          tankSum(rec) → text for the list of forms
  */
 import { t as tr } from './i18n.js';
@@ -13,6 +14,11 @@ import { thick, small, angleName, pieceText, footText, rowText, plateName, noteT
 const m3 = (v) => tr('gen.tank.out.m3', { v: (Math.round(v * 10) / 10).toFixed(1) }), kg = (v) => weightText(v) + ' ' + weightUnit();
 export function tankWhy(d) {
   const kind = d['bottom.kind']; return kind === 'none' ? [] : ['why.' + kind, ...(kind !== 'disc' && d.ringOn === 'yes' && kind === 'lap' ? ['why.ring'] : [])].map((k) => el('p', { className: 'dc-note', dataset: { tankWhy: k.slice(4) } }, tr('gen.tank.' + k, clausesOf(d.code))));
+}
+/** What the standard says of the upright ('vj') or the level ('hj') seams, which of its joints this form makes, and which ones it does not hold and therefore does not draw. */
+const SEAMS = { 'api650-13': { k: 'api', ed: '13', vj: '5.1.5.2', hj: '5.1.5.3', fv: '5.1', fh: '5.2' }, 'api650-10': { k: 'api', ed: '10', vj: '3.1.5.2', hj: '3.1.5.3', fv: '3-1', fh: '3-2' }, 'awwa-d100-21': { k: 'awwa', vj: '8.4.1', hj: '8.4.2' } };
+export function tankJoint(d, j) {
+  const s = SEAMS[d.code], std = s && stdName(d.code, tr); return [...(s ? [tr(`gen.tank.joint.${s.k}.${j}`, { std, clause: s[j], fig: j === 'vj' ? s.fv : s.fh })] : []), ...(j === 'hj' && s?.k === 'api' && d['hj.form'] === 'v' ? [tr('gen.tank.joint.level-v', { fig: s.fh })] : []), tr('gen.tank.joint.' + j)].map((q, i, l) => el('p', { className: 'dc-note', dataset: { tankJoint: l.length > 1 && !i ? 'std' : 'held' } }, q));
 }
 /** The verdict in the words of this form: the plates may be the calculation's own, and its list has another heading than the report's. */
 const HERE = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum', 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, here = (k, o) => tr(HERE[k] || k, o);
