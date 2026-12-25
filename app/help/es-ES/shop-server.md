@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 9b8abe7f
+from: 82ffd859
 ---
 
 ## Qué aprenderá
@@ -131,7 +131,7 @@ Esto saca lo que hizo una persona, o lo que trajo una copia, y deja lo que hicie
 3. Elija {{ui:Ver qué cambia}}. Todavía no cambia nada.
 4. Lea la lista, responda las preguntas y elija {{ui:Deshacerlo}}. Si se van piezas, el botón dice cuántas.
 
-Lo que otro cambió después en el mismo dato se queda, y aparece en una lista. Si otros trabajaron en una pieza que era nueva, o le pusieron una unión, se le pregunta. Si no dice otra cosa, queda como está. En {{ui:Revise esto después}} está lo que otros hicieron cuando una de estas piezas era distinta, por ejemplo una unión en una viga que vuelve a su perfil anterior. El programa no sabe todo lo que va junto: no nombra un arriostre que alguien movió para seguir a una viga. Revise el modelo después.
+Lo último que otro puso en el mismo dato se queda, también cuando es otra vez el mismo valor; aparece en una lista o en una pregunta. Si otros trabajaron en una pieza que era nueva, o le pusieron una unión, se le pregunta. También se le pregunta si algo se borró y otro ya puso otra unión u otra pieza en su lugar, y si una línea de eje o un nivel recibió otro nombre y alguien trabajó en él después: es una sola línea, así que queda entera como está o vuelve entera a como era. Si no dice otra cosa, queda como está. En {{ui:Revise esto después}} está lo que otros hicieron cuando una de estas piezas era distinta, por ejemplo una unión en una viga que vuelve a su perfil anterior. El programa no sabe todo lo que va junto: no nombra un arriostre que alguien movió para seguir a una viga. Revise el modelo después.
 
 El estado en taller, los planos emitidos, las versiones, las incidencias y los archivos de otros se quedan siempre. Tampoco cambia el orden de las cosas en sus listas. Si alguna de las piezas ya se hizo o ya salió en un plano, la página dice cuántas.
 

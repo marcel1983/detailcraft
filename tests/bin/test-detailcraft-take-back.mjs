@@ -119,8 +119,8 @@ const edit = (R, w, fn) => { const m = openAt(R.fileAt(R.q)), a = JSON.parse(JSO
     }
     if (!mineQ.length) continue; const now0 = norm(R), l = await R.back.plan(mineQ, Leo, ''), r = R.join3(l.id, {}, R.q, Leo, '', 1e6); if (!r.done) { ok(false, 'run ' + run, r); bad++; continue; }
     const want = (x) => { const others = [...W.values()].filter((j) => j.t === 'joint' && j.of.includes(x.id)); if (!x.mine) return x.on ? true : !!x.byMe; if (!x.on) return false; return !!x.o || others.some((j) => want(j) && j.on); };
-    const errs = []; for (const x of W.values()) {
-      let is = want(x); const y = x.t === 'joint' ? S(R).connections.find((c) => c.id === x.id) : M(R, x.id); if (x.t === 'joint' && is && !x.of.every((id) => want(W.get(id)))) is = false; if (x.t === 'joint' && is && !x.on && [...W.values()].some((j) => j !== x && j.t === 'joint' && !j.mine && j.on && j.of[0] === x.of[0])) continue;
+    const errs = [], beams = S(R).connections.map((j) => j.beam); if (new Set(beams).size < beams.length) errs.push(['two joints at one end']); for (const x of W.values()) {
+      let is = want(x); const y = x.t === 'joint' ? S(R).connections.find((c) => c.id === x.id) : M(R, x.id); if (x.t === 'joint' && is && !x.of.every((id) => want(W.get(id)))) is = false; if (x.t === 'joint' && is && l.clashes.some((c) => c.why === 'end' && c.what.id === x.id && c.on.every((o) => S(R).connections.some((j) => j.id === o.id)))) is = false;
       if (is !== !!y) errs.push([x.id, is ? 'should be there' : 'should not', x]); else if (y && x.t !== 'joint') for (const [f, s] of Object.entries(x.f)) { const v = x.mine ? s.v : s.a ? s.o : s.v; if (y[f] !== v) errs.push([x.id, f, y[f], v]); }
       if (x.mine && x.on) (is ? stayed++ : went++);
     }
