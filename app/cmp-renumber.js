@@ -20,10 +20,10 @@ import { guidFor, guidSeed } from './ifc.js';
 const NUM = /^[a-z]{1,4}-?\d{1,16}$/, TOKEN = /(?<![A-Za-z0-9_.-])[a-z]{1,4}-?\d{1,16}(?![A-Za-z0-9_])/g;
 export const isNumber = (id) => typeof id === 'string' && NUM.test(id);
 /** What people wrote, and marks: a note that says "see m12" is not the piece m12. */
-const SAID = new Set(['name', 'text', 'label', 'title', 'note', 'notes', 'by', 'mark', 'was', 'names', 'number', 'covers', 'an', 'bn', 'material', 'profile', 'bar', 'grade', 'driver', 'truck', 'hash', 'copy', 'sig', 'lang', 'uid']);
+const SAID = new Set(['name', 'text', 'label', 'title', 'note', 'notes', 'by', 'mark', 'was', 'names', 'number', 'covers', 'an', 'bn', 'material', 'profile', 'bar', 'grade', 'driver', 'truck', 'hash', 'copy', 'file', 'why', 'no', 'sig', 'lang', 'uid']);
 /** The same where a record keeps its marks under one letter. */
-const SHORT = new Set(['m', 'n', 's', 'd']), MARKED = new Set(['prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'keptMarks', 'issues']);
-const SHEET = new Set(['sheet', 'on']), BY_SHEET = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'dimEdits', 'issues']);
+const SHORT = new Set(['m', 'n', 's', 'd']), MARKED = new Set(['prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'keptMarks', 'issues', 'sendings']);
+const SHEET = new Set(['sheet', 'on']), BY_SHEET = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'dimEdits', 'issues', 'sendings']);
 /** What has no numbers of the model's in it. Own connections and templates have numbers of their own inside; what a list of bars says is on paper. */
 const PLAIN = new Set(['grids', 'levels', 'gridLevels', 'phases', 'profiles', 'numbering', 'sheetSetup', 'prodStages', 'topics', 'clashBook']), OUTER = new Set(['ownConns', 'reportFormats', 'barLists', 'connTemplates', 'versions', 'pictures', 'backgrounds', 'refModels', 'pointClouds']);
 /** Of grids, planes, views, notes and hand welds: nothing in a piece or a joint names them, and there the same word may be a part of a connection. */

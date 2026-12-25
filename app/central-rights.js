@@ -2,8 +2,8 @@
 /**
  * central-rights.js — what a person may change in a project of the shop's server (server/). No DOM. The server decides with it; the page only shows the words.
  *
- *   RIGHTS                 detail: the model and the notes on its drawings · issue: the drawing issues and the marks they keep, and the lists of bars sent · status: the state of the pieces in the shop · unlock: take a
- *                          member's lock off · manage: people, versions, copies brought back. Looking needs none: who is on a project's list may look
+ *   RIGHTS                 detail: the model and the notes on its drawings · issue: the drawing issues and the marks they keep, the lists of bars sent and what is sent to production · status: the state of the pieces in the shop · unlock: take a
+ *                          member's lock off, open a revision of what was sent · manage: people, versions, copies brought back. Looking needs none: who is on a project's list may look
  *   cleanRights(x) → { rights: [..], phases: [n..] | null, kinds: [..] | null, zones?: ['zn-1' ..] }   strict; null = all of them; [] = none; a kind of work nobody knows stays, and fits nothing. zones (zones.js) is only there
  *                          when he has a limit by zone; one that is not there any more stays too, and nothing is in it. A person as the server knows him (projects.mjs whoIn) carries their corners beside it: `places: [zone ..]`
  *   KINDS, kindOf(list)    the kinds of work `detail` can be held to, by the list an edit writes. A list nobody named is 'base', so it is never free by oversight
@@ -37,11 +37,11 @@ import { placeOf } from './site-places.js';
 
 export const RIGHTS = Object.freeze(['detail', 'issue', 'status', 'unlock', 'manage']);
 /** The parts of the state that need something else than `detail`. */
-export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', issuelog: 'issue', barLists: 'issue', prodStages: 'status', prodLog: 'status', lots: 'status', bundles: 'status', loads: 'status', plateNests: 'status' });
+export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', issuelog: 'issue', barLists: 'issue', sendings: 'issue', prodStages: 'status', prodLog: 'status', lots: 'status', bundles: 'status', loads: 'status', plateNests: 'status' });
 /** Has no phase, whoever writes it. */
 const FREE = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'partSheets', 'dimEdits', 'topics', 'clashBook']);
 const ADD_ONLY = new Set(['profiles', 'ownConns', 'versions', 'reportFormats']);
-const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'rc/elements']);
+const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'sendings', 'rc/elements']);
 
 export const KINDS = Object.freeze(['members', 'joints', 'concrete', 'stairs', 'sheets', 'base']);
 const KIND_OF = { members: 'members', gens: 'members', connections: 'joints', welds: 'joints', spotWelds: 'joints', bolts: 'joints', weldQc: 'joints', footings: 'concrete', rc: 'concrete', stairs: 'stairs', plant: 'stairs', annots: 'sheets', sheetEdits: 'sheets', sheetOpts: 'sheets', userViews: 'sheets', partSheets: 'sheets', dimEdits: 'sheets', sheetSetup: 'sheets', reportFormats: 'sheets' };
@@ -84,8 +84,11 @@ export const cleanCopyOf = (x) => (x && typeof x === 'object' && /^[0-9a-f]{16}$
 export function rightsNeeded(ops) {
   const out = new Set();
   for (const op of ops) if (op.o !== 'g') out.add(op.path[0] === 'versions' && op.o === 'add' && op.path.length === 1 && op.v?.issue === true ? 'issue' : Object.hasOwn(RIGHT_OF, op.path[0]) ? RIGHT_OF[op.path[0]] : 'detail');
+  if (ops.some(thaws)) out.add('unlock');
   return out;
 }
+/** What lets sent pieces change (send-rec.js): a revision opened, a sending called off or taken away. */
+const thaws = (op) => op.path?.[0] === 'sendings' && (op.o === 'del' || (op.o === 'put' && (op.path[2] === 'void' || (op.path[2] === 'open' && !op.x))));
 
 /** The phases of one thing of a state, for a list a person filters by phase; [] when it has none. */
 export const phasesIn = (state, list, x) => (FREE.has(list) || !PIECES.has(list) || !x ? [] : [...new Set(phasesOf(state, list, x))].filter((n) => n > 0).sort((a, b) => a - b));
@@ -114,6 +117,7 @@ export function ownersOf(state, list, x, seen = 0) {
   if (list === 'prodLog') return [...x.ids || [], ...x.to || []].flatMap(owner);
   if (list === 'lots') return x.rule ? [] : (x.ids || []).flatMap(owner);   // with a rule it takes in what comes later too: the whole job
   if (list === 'bundles') return (x.ids || []).flatMap(owner);
+  if (list === 'sendings') return (x.asm || []).flatMap((r) => (r.ids || []).flatMap(owner));
   if (list === 'plateNests') return (x.sheets || []).flatMap((s) => (s.items || []).flatMap((q) => owner(q.id)));
   if (list === 'loads') return (x.items || []).flatMap((q) => (/^bn-/.test(q.id) ? (byId(state, 'bundles', q.id)?.ids || []).flatMap(owner) : owner(q.id)));
   return [{ list, id: x.id, x }];

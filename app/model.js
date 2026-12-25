@@ -52,7 +52,7 @@
  *   profiles: [custom parametric profiles]
  *   uid: 16 hex digits, the model's own number: the IFC ids start from it; a file from before it has none (its name is used)
  *   phases: [{ n, name }]            (0.4 D13, format version 2) phase numbers 1–999; name '' = "Phase n"
- *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, tbHash?, copy?, lang?, plain?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
+ *   issues: [{ sheet, number, rev, date, note, hash, parts?, covers?, qty?, tbHash?, copy?, lang?, plain?, id }]   drawing issue log (0.4 D17, issues.js; parts 0.4 D19); id = sheet|rev, worked out when read.
  *           The sheet as it was issued is in model.issueCopies under `copy` (issue-copies.js), outside undo, and in the file as issueCopies: [text]
  *   keptMarks: [{ id, m, p, s, ids }]   marks that stay as issued (kept-marks.js); optional (absent = none; an older build drops the key, same file version)
  *   dimEdits: [{ id, sheet, own?, key, hide?, shift? }]   dimensions moved or hidden on a drawing (dim-adjust.js); optional, as keptMarks
@@ -81,6 +81,7 @@
  *   plateNests: [{ id, name, set, shapes, sheets, out }]   (pnest-rec.js) plates laid on sheets for cutting; optional, file version 13
  *   reportFormats: [{ id 'rf-<n>', name, list, cols, … }]   (orep-rec.js) the project's own report formats; optional, file version 17
  *   barLists: [{ id 'bl-<n>', no, at, rows, … }]   (bar-list-rec.js) the lists of bars that were sent; optional, file version 21, as whatever else bars2.js names
+ *   sendings: [{ id 'sn-<n>', no, name, at, asm, part, sheets, file, … }]   (send-rec.js) what was sent to production; optional, file version 27; the lists and NC files of each are in refFiles too
  *   topics: [{ id, title, status, comments, views, … }]   (bcf-rec.js) issues exchanged with other programs; optional, file version 11; their files are in refFiles too
  *   rc: { settings, elements: [{ id 'r<n>', kind beam|column|slab|wall, phase, … }], loose: [{ id 'x<n>', bar, db, pts, rc, mark, host? }] }
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
@@ -102,7 +103,7 @@ import { boltsWith } from './bolt-holes.js';
 import { phaseCount } from './phase-use.js';
 import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
-import { cleanScheme } from './numbering.js';
+import { cleanScheme, RULE_MARK_RE } from './numbering.js';
 import { cleanRules, badRules, usesRules as usesMarkRules, FINISH_LEN } from './mark-rules.js';
 import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
@@ -171,6 +172,8 @@ import { usesSheetGen, barListOn } from './sheet-gen.js';
 import { usesSays, usesFace } from './sheet-says.js';
 import { usesBars2 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
+import { sendGuard } from './send-guard.js';
+import { readSendings, sendingCopies } from './send-rec.js';   // what was sent to production
 import { cleanBarSettings, steelNamed, NAME_MOST } from './rc/bar-settings.js';
 import { usesTank, usesTankParts, usesTank13 } from './tank-rec.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
@@ -203,7 +206,8 @@ export const VERSION_TANK2 = 24;       // written only when a tank has a bottom,
 export const VERSION_ABOVE = 26;      // written only when a pedestal has its lowest tie over the bends of its bars (foot-rec.js usesAbove): an older build would draw and cut it where it was. It says it cannot read the file
 export const VERSION_TANK13 = 28;       // written only when a tank is calculated with the 13th edition of API 650 (tank-rec.js usesTank13): an older build would not take its form. It says it cannot read the file.
 export const VERSION_FACE = 29;       // written only when the sheets letter the faces of the columns (sheet-says.js usesFace), a word a build before it does not know: it would drop it without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_FACE, NOT_HERE = [25, 27];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_SENT = 30;       // written only when something was sent to production (send-rec.js): an older build would let its pieces change and give its marks away. It says it cannot read the file
+export const VERSION_LAST = VERSION_SENT, NOT_HERE = [25, 27];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -231,7 +235,7 @@ export { MATERIALS };
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -390,7 +394,7 @@ export class Model {
 
   /** One undo step. fn(tx) edits through tx (see Tx). Throws (and changes nothing) if fn throws. */
   change(label, fn) {
-    const tx = new Tx(this.state), guard = lockGuard(this.state);   // lock.js: what is locked may not change
+    const tx = new Tx(this.state), guard = lockGuard(this.state), sent = sendGuard(this);   // lock.js: what is locked may not change; send-guard.js: nor what was sent to production
     let result;
     this.made = null;   // what `follow` built of the state as this edit leaves it: { built, marks }, and v: the version that has it
     try {
@@ -398,6 +402,7 @@ export class Model {
       this.follow?.(hintedTx(tx), this.state);   // what is put on the sheets goes with its piece when this edit deletes or changes it (sheet-anchor.js rehome), in the same step
       const n = guard ? guard.broken(this.state) : 0;
       if (n) throw new Error(t('model.err.locked', { n }));
+      sent?.check(tx);
     }
     catch (e) { this.h.rollback(this.state); throw e; }
     // 0.10: an edit made only through the hinted methods names its chunks; anything else (or a closure that edits the state itself) is looked at in full
@@ -475,11 +480,11 @@ export class Model {
   }
   /** The files of backgrounds no state and no snapshot names any more are let go. */
   pruneRefFiles() {
-    const refs = [JSON.stringify([this.state.backgrounds || null, this.state.refModels || null, this.state.topics || null, this.state.versions || null]), ...this.stepStrings()];
+    const refs = [JSON.stringify([this.state.backgrounds || null, this.state.refModels || null, this.state.topics || null, this.state.versions || null, ...(this.state.sendings ? [this.state.sendings] : [])]), ...this.stepStrings()];
     this.refFiles.prune((h) => refs.some((r) => r.includes(h)));
   }
   /** The copies of issued sheets some issue names now, by hash, and after them the pictures those show. */
-  namedCopies() { return this._withPictures(new Set((this.state.issues || []).map((x) => x.copy).filter(Boolean))); }
+  namedCopies() { return this._withPictures(new Set([...(this.state.issues || []).map((x) => x.copy).filter(Boolean), ...sendingCopies(this.state)])); }
   _withPictures(named) { for (const h of [...named]) for (const p of copyPictures(this.issueCopies.get(h) || '')) named.add(p); return named; }
   /** Copies no issue of the state or of a snapshot names any more are let go. */
   pruneCopies() {
@@ -505,8 +510,8 @@ export class Model {
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
     if (usesOwn(this.state)) out.version = VERSION_OWN;
     if (out.copyOf) { const { w, ...rest } = out.copyOf, now = clockNow(w, this.window, this.version); out.copyOf = now ? { ...rest, w: now } : rest; }   // a state put in otherwise was not counted: no clock
-    if (!refs) for (const k of ['backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', 'plateNests', 'reportFormats', ...PROD_KEYS]) delete out[k];
-    if (out.backgrounds?.length || out.refModels?.length || out.topics?.length || out.versions?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
+    if (!refs) for (const k of ['backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', 'plateNests', 'reportFormats', 'sendings', ...PROD_KEYS]) delete out[k];
+    if (out.backgrounds?.length || out.refModels?.length || out.topics?.length || out.versions?.length || out.sendings?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
     if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;
     if (out.refModels?.length || out.clashRules?.length || out.clashBook?.length || out.topics?.length || this.state.gens?.length) out.version = VERSION_TRADES;
     if (usesProduction(out) || out.versions?.length) out.version = VERSION_JOB;
@@ -526,7 +531,8 @@ export class Model {
     if (usesTankParts(this.state)) out.version = VERSION_TANK2;
     if (usesAbove(this.state)) out.version = VERSION_ABOVE;
     if (usesTank13(this.state)) out.version = VERSION_TANK13;
-    if (usesFace(this.state)) out.version = VERSION_FACE;   // the highest last
+    if (usesFace(this.state)) out.version = VERSION_FACE;
+    if (out.sendings?.length) out.version = VERSION_SENT;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1488,6 +1494,8 @@ export function issuedState(state, list, kept) {
   tx.addIssues(list); tx.keepMarks(kept);
   return s;
 }
+/** What an edit would leave, `state` untouched: fn(tx, its copy). */
+export function tried(state, fn) { const s = structuredClone(state); fn(new Tx(s), s); return s; }
 /** One issue record (untrusted). */
 function cleanIssue(x) {
   if (!x || typeof x !== 'object') return null;
@@ -1506,6 +1514,7 @@ function cleanIssue(x) {
   const covers = Array.isArray(x.covers) ? [...new Set(x.covers.slice(0, 200).map((v) => cleanText(v, 30)).filter(Boolean))] : [];
   if (covers.length) out.covers = covers;
   if (typeof x.lang === 'string' && /^[A-Za-z][A-Za-z0-9-]{1,19}$/.test(x.lang) && /^[0-9A-F]{8}$/.test(String(x.plain))) Object.assign(out, { lang: x.lang, plain: x.plain });   // sheet-lang.js
+  if (x.qty && typeof x.qty === 'object' && !Array.isArray(x.qty)) { const q = Object.entries(x.qty).slice(0, 200).filter(([m, n]) => RULE_MARK_RE.test(m) && Number.isInteger(n) && n >= 0 && n <= 1e6); if (q.length) out.qty = Object.fromEntries(q); }   // how many a part drawing said (issues.js saidQty)
   for (const k of ['tbHash', 'copy']) if (typeof x[k] === 'string' && (k === 'copy' ? /^[\w-]{8,80}$/ : /^[0-9A-F]{8}$/).test(x[k])) out[k] = x[k];
   return out;
 }
@@ -1807,7 +1816,7 @@ export function readModel(text) {
     if (g.dropped) warnings.push(t('model.warn.grids', { n: g.dropped }));
     if (w.dropped) warnings.push(t('model.warn.planes', { n: w.dropped })); }
   { const c = cleanCopyOf(j.copyOf); if (c) s.copyOf = c; }
-  const refs = readBackgrounds(j), refTexts = refs.list.length ? refs.files : j.refModels || j.topics || j.versions ? readRefFiles(j.refFiles) : [], haveFiles = new Set(refTexts.map(fileHash)), others = readRefModels(j, haveFiles);   // drawings laid under the model; their files are kept by the Model, outside the state
+  const refs = readBackgrounds(j), refTexts = refs.list.length ? refs.files : j.refModels || j.topics || j.versions || j.sendings ? readRefFiles(j.refFiles) : [], haveFiles = new Set(refTexts.map(fileHash)), others = readRefModels(j, haveFiles);   // drawings laid under the model; their files are kept by the Model, outside the state
   if (refs.list.length) s.backgrounds = refs.list;
   if (refs.dropped) warnings.push(t('bg.warn.dropped', { n: refs.dropped }));
   if (refs.lost) warnings.push(t('bg.warn.lost', { n: refs.lost }));
@@ -1821,6 +1830,7 @@ export function readModel(text) {
   readNests(j, s, warnings);
   readFormats(j, s, warnings);
   readBarLists(j, s, warnings);
+  readSendings(j, s, warnings, haveFiles);
   const said = readTopics(j, haveFiles);   // the issues exchanged with others (bcf-rec.js); their files are kept with those of the backgrounds
   if (said.list.length) s.topics = said.list;
   if (said.dropped) warnings.push(t('bcf.warn.dropped', { n: said.dropped }));
@@ -1833,5 +1843,5 @@ export function readModel(text) {
   const left = Object.entries(FILE_MAX).filter(([k, max]) => Array.isArray(j[k]) && j[k].length > max).map(([k, max]) => ({ what: k, n: j[k].length - max, max }));
   const rest = over - left.reduce((n, x) => n + x.n, 0); if (rest > 0) left.push({ what: 'other', n: rest });   // levels, sizes, holes of one member …
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
-  return { state: s, warnings, cut: over > 0, left, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refTexts };
+  return { state: s, warnings, cut: over > 0, left, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, [...s.issues, ...sendingCopies(s).map((copy) => ({ copy }))], idsHash) : [], refFiles: refTexts };
 }

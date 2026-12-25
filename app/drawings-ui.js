@@ -268,7 +268,8 @@ export function mountDrawings(ctx) {
   function syncShopIssue() {
     if (!shopSheets || !shopList) return;
     const st = sheetStatus(shopSheets, ctx.model.state.issues), x = st.get(shopList.id), one = shopIssue('one'), all = shopIssue('all');
-    shopIssue('status').textContent = !x.issued ? tr('issue.st.new') : x.changed ? tr('issue.st.changed', { rev: x.rev, date: x.date }) : tr('issue.st.current', { rev: x.rev, date: x.date });
+    const total = (q) => Object.values(q || {}).reduce((a, n) => a + n, 0);
+    shopIssue('status').textContent = !x.issued ? tr('issue.st.new') : x.onlyQty ? tr('issue.st.qty', { rev: x.rev, date: x.date, was: total(x.qtyWas), now: total(shopList.qty) }) : x.changed ? tr('issue.st.changed', { rev: x.rev, date: x.date }) : tr('issue.st.current', { rev: x.rev, date: x.date });
     shopIssue('status').classList.toggle('is-changed', x.issued && x.changed);
     one.disabled = x.issued && !x.changed; one.title = one.disabled ? tr('issue.one.why') : '';
     const n = shopSheets.filter((s) => st.get(s.id).changed).length;

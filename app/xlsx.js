@@ -2,7 +2,7 @@
 /**
  * xlsx.js — a workbook with plain lists, written from scratch: Office Open XML (ECMA-376) in a ZIP file (zip.js). No DOM, no library.
  *
- *   writeXlsx(sheets, { date }) → Uint8Array     sheets = [{ name, rows: [[cell, …], …], head: 1 }]
+ *   writeXlsx(sheets, { date }) → Uint8Array; with { entries: true } the files in it, [{ name, data }], not yet put together (send-files.js)     sheets = [{ name, rows: [[cell, …], …], head: 1 }]
  *     a number is written as a number, anything else as text (never as a formula, whatever it starts with); null or '' leaves the cell empty.
  *     The first `head` rows are bold and stay in view when the sheet is scrolled; columns are as wide as what is in them.
  *     a cell may also be { v, f, fmt, bold }: f a formula without its "=" (v what it comes to now), fmt a number format ('0.00'). Only a program writes one: a text of the user's goes in v.
@@ -69,16 +69,17 @@ function sheetXml({ rows, head = 1, widths = null, freeze = head, print = null }
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PKG = 'http://schemas.openxmlformats.org/package/2006/relationships', TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
 
-export function writeXlsx(sheets, { date = new Date() } = {}) {
+export function writeXlsx(sheets, { date = new Date(), entries = false } = {}) {
   const names = sheetNames(sheets.map((s) => s.name)), n = sheets.length, S = looks(), data = sheets.map((s) => sheetXml(s, S)), more = S.list;
   const titled = sheets.flatMap((s, i) => (s.print?.titles ? [`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${esc(names[i].replace(/'/g, "''"))}'!$${s.print.titles[0]}:$${s.print.titles[1]}</definedName>`] : []));
   const part = (name, type) => `<Override PartName="/xl/${name}" ContentType="${TYPE}${type}+xml"/>`;
-  return zip([
+  const files = [
     { name: '[Content_Types].xml', data: HEAD + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${part('workbook.xml', 'sheet.main')}${part('styles.xml', 'styles')}${sheets.map((_, i) => part(`worksheets/sheet${i + 1}.xml`, 'worksheet')).join('')}</Types>` },
     { name: '_rels/.rels', data: HEAD + `<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
     { name: 'xl/workbook.xml', data: HEAD + `<workbook xmlns="${MAIN}" xmlns:r="${REL}"><sheets>${names.map((s, i) => `<sheet name="${esc(s)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>${titled.length ? `<definedNames>${titled.join('')}</definedNames>` : ''}</workbook>` },
     { name: 'xl/_rels/workbook.xml.rels', data: HEAD + `<Relationships xmlns="${PKG}">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>` },
     { name: 'xl/styles.xml', data: HEAD + `<styleSheet xmlns="${MAIN}">${more.length ? `<numFmts count="${more.length}">${more.map((q, i) => `<numFmt numFmtId="${164 + i}" formatCode="${esc(q.fmt)}"/>`).join('')}</numFmts>` : ''}<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${2 + more.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>${more.map((q, i) => `<xf numFmtId="${164 + i}" fontId="${q.bold ? 1 : 0}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"${q.bold ? ' applyFont="1"' : ''}/>`).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
     ...sheets.map((s, i) => ({ name: `xl/worksheets/sheet${i + 1}.xml`, data: data[i] })),
-  ], date);
+  ];
+  return entries ? files : zip(files, date);
 }

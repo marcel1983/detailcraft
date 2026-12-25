@@ -2,7 +2,7 @@
 title: Revisar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de ensamble que DetailCraft asigna a cada pieza, revise la lista de materiales y descárguela como CSV.
 keywords: marcas, numeración, marca de pieza, marca de ensamble, marca de pieza, lista de materiales, bom, lista de materiales, pesos, lista de pernos, csv, numeración
-from: 5312cd92
+from: 9634003c
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay nada que ejecutar: después de cada cambio determina qué piezas son el mismo elemento de acero y les asigna una sola marca. Para otros prefijos, números o series, [defina sus propias reglas de marcas](topic:set-mark-rules).
@@ -38,6 +38,8 @@ Emitir una hoja ([Emitir planos y revisiones](topic:drawings#issue-drawings-and-
 - {{ui:Renumerar todo}} deja ir las marcas fijadas. Úselo solo antes de que algo haya ido al taller: un plano emitido puede entonces nombrar otra pieza. Deshacer las devuelve.
 
 Las hojas emitidas en una versión de DetailCraft sin marcas fijadas conservan las suyas desde su próxima emisión, o con {{ui:Fijar todas las marcas}}.
+
+Una marca fijada no cierra su cantidad: una pieza igual agregada después toma la misma marca. Para cerrar juntas las marcas y las cantidades, y que ni {{ui:Renumerar todo}} las cambie, [envíe las piezas a producción](topic:send-to-production).
 
 ## Lea la lista de materiales
 

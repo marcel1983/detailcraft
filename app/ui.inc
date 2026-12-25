@@ -54,6 +54,7 @@ $__groupMore = [
         ['weldlist', Lang::t('weld.menu'), Lang::t('weld.menu.title')],   // MW.659: the Welds tab (weld-ui.js)
         ['report', Lang::t('tool.report'), Lang::t('tool.report.title')],
         ['production', Lang::t('prod.menu'), Lang::t('prod.menu.title')],   // prod-ui.js
+        ['send', Lang::t('send.menu'), Lang::t('send.menu.title')],   // send-ui.js
         ['pnest', Lang::t('pnest.menu'), Lang::t('pnest.menu.title')],   // pnest-ui.js
         ['loads', Lang::t('prod.menu.loads'), Lang::t('prod.menu.loads.title')],   // loads-ui.js
         ['xlsx', Lang::t('xlsx.menu'), Lang::t('xlsx.menu.title')],   // every list in one workbook (lists-xlsx.js)

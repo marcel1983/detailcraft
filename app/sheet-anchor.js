@@ -190,8 +190,14 @@ export function rehome(tx, s, { marks, built = null, after = null }) {
     return [own, ...(phases.get(w).get(id) || []).sort()].join();
   };
   const old = { built, marks }, phased = !!(built && now?.built && now.marks.phased), before = phased && !marks.phased ? { built, marks: { ...marks, phased: true } } : old;
+  /** Did it lose its mark to equal pieces that were sent to production (sent-marks.js)? What is on their sheet stays there, with one of them. */
+  const left = (kind, id) => {
+    if (!s.sendings?.length || !now) return false;
+    const row = rowOf(old, kind, id), mark = (q) => (kind === 'shop' ? now.marks.partMark : now.marks.asmMark).get(q);
+    return !!row && mark(id) !== row.mark && marks.print(kind, id) === now.marks.print(kind, id) && row.ids.some((q) => mark(q) === row.mark);
+  };
   /** Is it as it was: the same form, made in the same phase? */
-  const same = (kind, id) => (now ? now.marks.print(kind, id) === marks.print?.(kind, id) && (!phased || phaseOf(before, kind, id) === phaseOf(now, kind, id)) : alive(id));
+  const same = (kind, id) => (now ? !left(kind, id) && now.marks.print(kind, id) === marks.print?.(kind, id) && (!phased || phaseOf(before, kind, id) === phaseOf(now, kind, id)) : alive(id));
   /** The row a piece is in: its first is the one the drawing is made from. */
   const rowOf = (w, kind, id) => {
     const k = kind + (w === now ? '|now' : '|old');
