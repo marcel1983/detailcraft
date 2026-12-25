@@ -2,7 +2,7 @@
 title: Enviar a producción
 summary: Congele lo que va al taller: sus marcas, cantidades, planos de partes y conjuntos, listas y archivos NC quedan como se enviaron mientras el resto del proyecto sigue cambiando.
 keywords: enviar a producción, liberar, congelar, congelado, envío, taller, fabricación, revisión, anular, cantidad, marcas, lote, entrega parcial, cambio después de enviar, reemitir
-from: 5b14832a
+from: 766bdd4b
 ---
 
 {{ui:Enviar a producción…}} sirve cuando una parte del proyecto ya va al taller y otra parte todavía va a cambiar. Lo que envía queda como se envió, con sus marcas, cantidades, planos de partes y conjuntos, listas y archivos NC, y lo que cambie, numere o dibuje después no lo toca.
@@ -102,7 +102,7 @@ Si acaba de enviarlo, basta con {{ui:Deshacer}}.
 - En una [sesión en vivo](topic:work-live) o en el [servidor del taller](topic:shop-server), todos ven lo que se envió y nadie lo cambia.
 - Si dos personas envían la misma pieza al mismo tiempo, cuenta la primera. La otra recibe un mensaje y envía lo que falte.
 - Si alguien cambió una pieza justo antes de que usted la enviara, su envío se deshace y el mensaje dice qué pieza fue. Revísela y envíe de nuevo.
-- En el servidor del taller, enviar pide el permiso de emitir. Abrir una revisión, añadirle piezas de ese envío o anular pide también el de desbloquear. Sin el permiso de cambiar el estado de producción, las piezas se envían pero no quedan marcadas como emitidas al taller, y la ventana lo dice.
+- En el servidor del taller, enviar pide el permiso de emitir. Abrir una revisión, añadirle piezas de ese envío o anular pide también el de desbloquear. Sin el permiso de cambiar el estado de producción, las piezas se envían pero no quedan marcadas como emitidas al taller, y la ventana lo dice. Quien solo tiene algunas fases o zonas del edificio todavía no puede enviar: lo hace alguien con permiso sobre toda la obra. Sí puede abrir una revisión o anular un envío cuando todas sus piezas son de su parte.
 - Al [unir las copias de dos personas](topic:versions-and-compare#merge-the-copies-of-two-people), si una cambió lo que la otra envió, el programa pregunta: {{ui:Como se envió}}, o {{ui:Tomar el cambio y abrir revisión}}. Si una de las dos envió una revisión, sus piezas llegan como dice esa revisión, sin preguntar.
 
 ## Un proyecto que ya se había enviado antes de este botón

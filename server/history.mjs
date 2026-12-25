@@ -4,8 +4,9 @@
  *
  *   const H = new History(room)
  *   await H.ask({ … })    the same as H.find, for a project with people in it: they are answered while the names are made (room.mjs namesSoon), and the names of a first page are good for the older ones
- *   H.find({ u, from, to, how, kind, phase, piece, before, most, full }) → { rows, next, at, done, people, gone?, unknown? }      the newest first
+ *   H.find({ u, from, to, how, kind, phase, zone, piece, before, most, full }) → { rows, next, at, done, people, gone?, unknown? }      the newest first
  *        how: 'add' | 'del' | 'set' new, deleted, changed · 'shop' · 'issue' · 'joined' · 'taken' · 'back'; '' all        kind: of work (central-rights.js KINDS)        phase: the one a piece had before the edit or got with it
+ *        zone: a zone (app/zones.js) as it is now; a piece counts that was at least partly in it before the edit or is after it, a joint by the pieces it joins
  *        piece: a mark the pieces have now, or a thing as 'members/#m12'; unknown: nothing has that mark        before: only edits with a lower number        full: all things and settings of an edit, for a file
  *        next: the `before` of the next question, or null. One question looks at one journal at least and then stops after BUDGET ms, also without a row: whoever asks goes on. at: the time of the oldest edit it looked at
  *        whole: the project went back to an earlier version; with a filter of things `did` says what that changed in them, and it is no row when that is nothing
@@ -16,7 +17,7 @@
 import { stepsBetween } from '../app/live.js';
 import { Model } from '../app/model.js';
 import { isFyDefault } from '../app/foot-live.js';
-import { RIGHT_OF, kindOf, phasesOfAll } from '../app/central-rights.js';
+import { RIGHT_OF, kindOf, phasesOfAll, zoneIn } from '../app/central-rights.js';
 import { valueAt } from '../app/central-join.js';
 import { split } from '../app/state-lists.js';
 import { describe } from './naming.mjs';
@@ -67,7 +68,7 @@ export class History {
   }
   _people(b, list) { const by = new Map(); for (const e of list) by.set(text(e.u, 40), text(e.by, 80)); this.folk.set(b, by); }
 
-  find({ u = '', from = '', to = '', how = '', kind = '', phase = 0, piece = '', before = null, most = 100, full = false } = {}, budget = BUDGET, N = this.R._names()) {
+  find({ u = '', from = '', to = '', how = '', kind = '', phase = 0, zone = null, piece = '', before = null, most = 100, full = false } = {}, budget = BUDGET, N = this.R._names()) {
     const { store, q: newest } = this.R, t0 = Date.now(), over = () => Date.now() - t0 > budget, a = Date.parse(from), b = Date.parse(to), keys = this._pieces(piece, N), rows = [];
     let hi = before === null ? newest + 1 : Math.min(before, newest + 1), at = '', next = hi;
     const end = (more) => {
@@ -76,7 +77,7 @@ export class History {
     };
     if (keys && !keys.size) return end({ done: true, next: null, unknown: true });
     const logs = store.logs().filter((x) => x + 1 < hi).reverse(), big = new Map(store.versions().filter((v) => v.before?.what === 'del').map((v) => [v.q + 1, { n: Number(v.before.n) || 0, of: Number(v.before.of) || 0 }]));
-    const thing = !!(keys || kind || phase || DID.has(how) || RIGHT[how]), light = (e) => (!u || e.u === u) && !(Date.parse(e.at) < a) && !(Date.parse(e.at) > b)
+    const thing = !!(keys || kind || phase || zone || DID.has(how) || RIGHT[how]), light = (e) => (!u || e.u === u) && !(Date.parse(e.at) < a) && !(Date.parse(e.at) > b)
       && (how === 'back' ? e.whole !== undefined : how === 'taken' ? !!e.undoes : how === 'joined' ? e.c === 0 && !e.undoes && e.whole === undefined : true);
     const fits = (t) => (!keys || keys.has(t.list + '/#' + t.id)) && (!kind || kindOf(t.list) === kind) && (RIGHT[how] ? RIGHT_OF[t.list.split('/')[0]] === RIGHT[how] : !DID.has(how) || t.how === how);
     for (const base of logs) {
@@ -90,7 +91,7 @@ export class History {
         for (const e of list) {
           if (e.q > last) break;
           if (e.q !== prev + 1) { try { m = this.R.modelAt(e.q - 1); if (m === this.R.model) m = null; put = m && replayer(m); } catch { m = null; } } prev = e.q;   // after a hole the model cannot be told: then without what was there before
-          let went = false; const go = () => { went = true; put(e); return m.state; }, row = hits.has(e) && this._row(e, m, go, { fits, thing, phase, full, N });
+          let went = false; const go = () => { went = true; put(e); return m.state; }, row = hits.has(e) && this._row(e, m, go, { fits, thing, phase, zone, full, N });
           if (row?.failed) m = null; try { if (m && !went) go(); } catch { m = null; }
           if (row?.row) here.push(big.has(e.q) ? { ...row.row, big: big.get(e.q) } : row.row);
         }
@@ -106,18 +107,18 @@ export class History {
   }
 
   /** One edit, and whether it is what was asked. `m` is the model as it was before it, or null; go(): the state with it. */
-  _row(e, m, go, { fits, thing, phase, full, N }) {
+  _row(e, m, go, { fits, thing, phase, zone, full, N }) {
     const o = { q: e.q, u: text(e.u, 40), by: text(e.by, 80), at: text(e.at, 40), label: text(e.label, 200), ...(e.undoes ? { undid: true } : e.whole === undefined && e.c === 0 ? { join: true } : {}) };
     const whole = e.whole !== undefined; if (whole) { o.whole = true; if (!thing) return { row: { ...o, did: [], things: 0, others: 0 } }; if (!m) return { row: { ...o, did: [], things: 0, others: 0, unsure: true } }; }
     try {
       const state = m?.state || {}, ops = steps(whole ? wentBack(m, e.whole) : e.ops, m?.state), all = [...about(ops).values()]; let mine = thing ? all.filter(fits) : all;
-      if (thing && !mine.length) return { row: null }; if (phase && !m) return { row: { ...o, did: [], things: 0, others: 0, unsure: true } };
-      const own = (t) => [...t.list.split('/'), '#' + t.id], look = (s) => phasesOfAll(s, mine.map((t) => [t.list, valueAt(s, own(t))])); let was = null, told = null;
+      if (thing && !mine.length) return { row: null }; if ((phase || zone) && !m) return { row: { ...o, did: [], things: 0, others: 0, unsure: true } };
+      const own = (t) => [...t.list.split('/'), '#' + t.id], look = (s) => { const l = mine.map((t) => [t.list, valueAt(s, own(t))]), P = phase && phasesOfAll(s, l), Z = zone && zoneIn(s, zone, l); return l.map((_, i) => (!P || P[i].includes(phase)) && (!Z || Z[i])); }; let was = null, told = null;
       const tell = (l) => describe(l.flatMap((t) => t.ops), m && state, N, full ? { most: 2000, fields: 40, left: 1e5 } : { most: 6 });
-      if (phase) {   // what a piece had before is said before it is changed; which ones, after
+      if (phase || zone) {   // what a piece had before is said before it is changed; which ones, after
         was = look(state); const said = new Map(mine.map((t, i) => [t, i]));
-        const sure = mine.filter((t) => was[said.get(t)].includes(phase)), next = mine.filter((t) => !sure.includes(t)), given = new Map(next.map((t) => [t, tell([t])]).slice(0, 5000));
-        const first = tell(sure), after = go(), then = phasesOfAll(after, next.map((t) => [t.list, valueAt(after, own(t)) || t.ops.find((x) => x.o === 'add')?.v])), late = next.filter((t, i) => then[i].includes(phase) || t.ops.some((x) => x.o === 'put' && x.path.at(-1) === 'phase' && x.v === phase));
+        const sure = mine.filter((t) => was[said.get(t)]), next = mine.filter((t) => !sure.includes(t)), given = new Map(next.map((t) => [t, tell([t])]).slice(0, 5000));
+        const first = tell(sure), after = go(), L = next.map((t) => [t.list, valueAt(after, own(t)) || t.ops.find((x) => x.o === 'add')?.v]), P = phase && phasesOfAll(after, L), Z = zone && zoneIn(after, zone, L), late = next.filter((t, i) => (!P || P[i].includes(phase) || t.ops.some((x) => x.o === 'put' && x.path.at(-1) === 'phase' && x.v === phase)) && (!Z || Z[i]));
         mine = [...sure, ...late]; if (!mine.length) return { row: null };
         told = { list: [...first.list, ...late.flatMap((t) => given.get(t)?.list || [])].slice(0, full ? 2000 : 6), n: mine.length };
       } else told = tell(mine);

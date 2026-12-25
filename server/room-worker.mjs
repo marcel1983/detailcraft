@@ -12,6 +12,8 @@ import { Room } from './room.mjs';
 import { Store } from './store.mjs';
 import { copyNow, copyRest, modelFiles } from './disk.mjs';
 import { copyAll } from './removed.mjs';
+import { zonePlan, reachOf } from './zone-list.mjs';
+import { lineUp } from '../app/zones.js';
 
 const { dir, id, keep, strings } = workerData;
 I18n.init({ strings });
@@ -32,10 +34,11 @@ const DO = {
     Store.make(dir, m.toJSON(), { by: who.name, byId: who.id });
     return { warnings };
   },
-  open({ guard }) { room = new Room(new Store(dir, { keep }), { guard, send: (c, m) => post(c, m), all: (m, except) => post(null, m, except ?? null), drop: (c) => parentPort.postMessage({ drop: c }) }); const r = room.open(); return { ...r, warnings: room.warnings }; },
+  open({ guard, zoned = [] }) { room = new Room(new Store(dir, { keep }), { guard, send: (c, m) => post(c, m), all: (m, except) => post(null, m, except ?? null), drop: (c) => parentPort.postMessage({ drop: c }) }); const r = room.open(); room.near.people = zoned; return { ...r, warnings: room.warnings }; },
   leave: ({ conn }) => room.leave(conn),
   who: ({ conn, who }) => room.setWho(conn, who),
   guard: ({ guard }) => room.setGuard(guard),
+  zoned: ({ zoned }) => { room.near.people = zoned; return true; }, zones: ({ zones }) => zonePlan(room.model.state, zones), lineUp: ({ zone }) => lineUp(room.model.state, zone), reach: ({ people }) => reachOf(() => ({ state: room.model.state, q: room.q }), people),
   info: () => ({ q: room.q, people: [...room.conns.values()].map((x) => x.who.name), members: room.model.state.members.length, name: room.model.state.name, phases: room.model.state.phases }),
   versions: () => room.versions(), edits: ({ q }) => room.edits(q),
   keep: ({ who, label }) => room.keep(who, label), letGo: ({ q }) => room.letGo(q), goBack: ({ q, who, all }) => room.goBack(q, who, all),

@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 5b915073
+from: 6403358e
 ---
 
 ## Qué aprenderá
@@ -81,7 +81,26 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 - Las placas base y los anclajes son uniones, no hormigón. Un rack se hace de elementos y necesita las dos.
 - Quien puede detallar siempre puede añadir un perfil, guardar una versión y escribir en las incidencias.
 
-Las fases y las clases se pueden usar juntas. Nadie da un permiso, una fase o una clase que no tiene. Un servidor con una versión anterior del programa deja solo ver a quien tiene un límite de clases, así nadie recibe más de lo que usted dio.
+**Solo algunas zonas.** Una zona es una parte del edificio con nombre. Quien administra todo el proyecto la crea en {{ui:Zonas}}: elija ejes, elija cruces en la planta o escriba las esquinas, y las alturas si es una sola planta. Después désela a una persona con el botón de la columna {{ui:Zonas}}. Esa persona cambia solo las piezas que están completas en sus zonas, tanto para detallar como para emitir, el taller y desbloquear:
+
+| Pieza | Dónde se considera que está |
+|---|---|
+| Viga, pilar, arriostramiento | a lo largo de todo su eje; si es curva, a lo largo de su curva |
+| Chapa, losa, muro, viga o pilar de hormigón | en todas sus esquinas |
+| Zapata | en su centro; si llega a más de 2 m de él, o tiene más de 2 m de alto o de fondo, en sus esquinas menos esos 2 m |
+| Escalera, rack, barandilla, plataforma | en todas sus piezas |
+| Unión, soldadura, placa base, registro del taller | en todas las piezas que une o nombra; una placa base, también en su zapata |
+
+- El {{ui:Borde que todavía cuenta como dentro, mm}} es de 300 al principio, así que un pilar en la línea del borde está en las dos zonas. Puede escribir los números como los muestra la página: 12.000 son doce metros, no 12 mm.
+- Una viga que va de una zona a la siguiente es solo de quien tiene las dos, y su unión también. Si dos personas la necesitan, solape las zonas en el vano del borde.
+- Una pieza no se puede sacar de una zona, ni traer de otra, moviéndola. Los ejes, los niveles, los planos, los perfiles y los ajustes son de toda la obra, igual que todo lo que no se puede saber dónde está.
+- Mover un eje no mueve una zona. La página dice cuáles esquinas ya no están en sus ejes.
+- Cuando un cambio en una zona mueve una unión que llega a una pieza de la siguiente, se avisa a quien trabaja allí, en el momento o la próxima vez que abra el proyecto.
+- Una zona donde alguien trabaja no se puede quitar. Al cambiarla, los permisos de las personas nombradas cambian de inmediato.
+
+Debajo de cada nombre la página dice cuántas piezas y uniones puede cambiar esa persona. El programa rechaza de inmediato un cambio fuera de la zona, también sin conexión con el servidor, y dice qué pieza queda fuera.
+
+Las fases, las clases y las zonas se pueden usar juntas; cuentan todos los límites. Nadie da un permiso, una fase, una clase o una zona que no tiene. Un servidor con una versión anterior del programa deja solo ver a quien tiene un límite de clases o de zonas, así nadie recibe más de lo que usted dio.
 
 Los permisos los hace cumplir el propio servidor, mande lo que mande una ventana. Un cambio que no está permitido se deshace en la pantalla, con el motivo, y el resto de su trabajo se queda.
 
@@ -139,7 +158,7 @@ Lo último que otro puso en el mismo dato se queda, también cuando es otra vez 
 
 El estado en taller, los planos emitidos, las versiones, las incidencias y los archivos de otros se quedan siempre. Tampoco cambia el orden de las cosas en sus listas. Si alguna de las piezas ya se hizo o ya salió en un plano, la página dice cuántas.
 
-Usted puede deshacer sus propios cambios. Para los de otros hace falta {{ui:administrar el proyecto}} en todo el proyecto. Las fases, los tipos de trabajo, los elementos bloqueados y los [borrados grandes](topic:shop-server#large-deletes) cuentan como siempre. Lo que no se puede deshacer aparece con el motivo.
+Usted puede deshacer sus propios cambios. Para los de otros hace falta {{ui:administrar el proyecto}} en todo el proyecto. Las fases, los tipos de trabajo, las zonas, los elementos bloqueados y los [borrados grandes](topic:shop-server#large-deletes) cuentan como siempre. Lo que no se puede deshacer aparece con el motivo.
 
 Antes se guarda la versión anterior, y se avisa a las personas cuyos cambios se deshicieron. Esto también es un cambio y se puede deshacer igual. Llega hasta la última vez que se usó {{ui:Volver}}, y hasta donde el servidor todavía guarda cada cambio; la página dice desde cuándo. Son 2000 cambios como máximo de una vez.
 
@@ -159,7 +178,7 @@ Las versiones con nombre se guardan siempre. Un proyecto puede tener 500; {{ui:Y
 
 {{ui:Historial}}, en la página del proyecto, muestra lo que hizo cada persona, primero lo más nuevo y hasta donde se guarda. Nadie puede cambiar ni quitar ahí una línea.
 
-1. Elija una persona, un tiempo, qué se hizo ({{ui:Nuevo}}, {{ui:Borrado}}, {{ui:Cambiado}}, {{ui:Producción}}…), una clase de trabajo, una fase, o una marca (en hormigón, el nombre o el número). Varios juntos lo reducen más. Una pieza que pasó de la fase 1 a la 2 aparece en las dos.
+1. Elija una persona, un tiempo, qué se hizo ({{ui:Nuevo}}, {{ui:Borrado}}, {{ui:Cambiado}}, {{ui:Producción}}…), una clase de trabajo, una fase, una zona, o una marca (en hormigón, el nombre o el número). Varios juntos lo reducen más. Una pieza que pasó de la fase 1 a la 2 aparece en las dos, igual que una que pasó de una zona a otra. Una zona cuenta como está dibujada ahora. Quién creó, cambió o quitó una zona aparece junto con los permisos.
 2. {{ui:Solo esta}}, junto a una pieza, muestra lo que le pasó a esa. En el programa, elija una pieza, pulse el botón junto al nombre del proyecto y escoja {{ui:Historial de esta pieza}}.
 3. {{ui:Más antiguos}} sigue más atrás.
 4. Marque cambios y pulse {{ui:Deshacer estos…}} para deshacerlos («Deshacer cambios»). Primero ve qué cambiaría.

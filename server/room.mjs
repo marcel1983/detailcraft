@@ -4,7 +4,7 @@
  * every edit with the app's own strict reader (app/live.js validate). Runs in a worker of its own (room-worker.mjs); no network here, so tests drive it directly.
  *
  *   const R = new Room(store, { send(conn, message), all(message, except), drop(conn), now });   R.open()   drop: end the line of one, who then comes back by himself
- *   R.join(conn, who, hello) · R.message(conn, message) · R.leave(conn) · R.setWho(conn, who)     who: { id, name, rights: [..], phases: [..] | null }
+ *   R.join(conn, who, hello) · R.message(conn, message) · R.leave(conn) · R.setWho(conn, who)     who: { id, name, rights: [..], phases: [..] | null, kinds, zones, places } (projects.mjs whoIn)
  *   R.keep(who, label) · R.versions() · R.goBack(q, who, all) · R.fileAt(q) · R.takeCopy(who) · R.plan(text, q, who, project) · R.look(id, take, who) · R.join3(id, take, q, who, label, big)
  *   R.history.find(…)     the edits with filters, as far back as the journals go (history.mjs)
  *   R.back.list(who, …) · await R.back.plan(qs, who, label)     changes taken back (take-back.mjs): its plan goes on with R.look and R.join3, as a copy's does
@@ -25,7 +25,8 @@ import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { Model, readModel } from '../app/model.js';
 import { createLive, putSteps, ONE_BY_ONE } from '../app/live.js';
-import { rightsNeeded, limitWhy, limited, lockWhy, phasesIn } from '../app/central-rights.js';
+import { rightsNeeded, limitWhy, limited, partOf, lockWhy, phasesIn } from '../app/central-rights.js';
+import { sortOut } from '../app/central-quick.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
 import { sameNumbers, apart, numbersOf } from '../app/cmp-renumber.js';
 import { build } from '../app/build.js';
@@ -43,6 +44,7 @@ import { TakeBack } from './take-back.mjs';
 import { Large } from './large.mjs';
 import { History } from './history.mjs';
 import { PlantSteel } from './plant-list.mjs';
+import { Near } from './near.mjs';
 import { replayer } from './replay.mjs';
 import { goneIn } from '../app/central-guard.js';
 import { Names, describe, between } from './naming.mjs';
@@ -98,7 +100,7 @@ function readBack(model) { const m = new Model(); m.load(model.toJSON()); return
 export class Room {
   constructor(store, { send, all, drop = () => {}, now = Date.now, limits = {}, guard = null }) {
     this.store = store; this.send = send; this.all = all; this.drop = drop; this.now = now; this.L = { ...LIMITS, ...limits };
-    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this); this.back = new TakeBack(this); this.history = new History(this);
+    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this); this.back = new TakeBack(this); this.history = new History(this); this.near = new Near(this);
   }
 
   // ---- the model ----
@@ -185,7 +187,7 @@ export class Room {
     this.large.greet(conn, who);
     const need = this.live.lacking(); if (need.length) this.send(conn, { t: 'warn', b: { dc: 'need', hashes: need.slice(0, 500) } });
   }
-  _tell(conn) { const { who } = this.conns.get(conn); this.send(conn, { t: 'warn', b: { dc: 'rights', rights: who.rights, phases: who.phases, kinds: who.kinds || null, name: who.name } }); }
+  _tell(conn) { const { who } = this.conns.get(conn); this.send(conn, { t: 'warn', b: { dc: 'rights', rights: who.rights, phases: who.phases, kinds: who.kinds || null, ...(who.zones ? { zones: who.zones, places: who.places || [] } : {}), name: who.name } }); }
   /** Whether large deletes are asked, as the project says from now on. */
   setGuard(guard) { this.large.set(guard); for (const [conn, x] of this.conns) this.send(conn, { t: 'warn', b: { dc: 'guard', guard: this.large.says, recent: this.large.recentOf(x.who.id) } }); }
   setWho(conn, who) { const x = this.conns.get(conn); if (!x) return; x.who = who; this._tell(conn); this.all({ t: 'peer', b: { c: x.c, name: who.name, role: this._role(who), state: 'role' } }); }
@@ -222,7 +224,7 @@ export class Room {
     setTimeout(() => { const s = this._pres; this._pres = null; const peers = {}; for (const y of s) peers[y.c] = y.presence; this.all({ t: 'presence', b: { peers } }); }, 40).unref?.();   // the newest of each, a few times a second
   }
   _refuse(conn, n, w) {
-    this.send(conn, { t: 'warn', b: { dc: 'why', n, code: w.code, by: w.by || '', phase: w.phase || 0, what: w.what || '', right: w.right || '', ...(w.kind ? { kind: w.kind } : {}), ...(w.num ? { num: w.num, of: w.of } : {}), ...(w.recent ? { recent: w.recent } : {}) } });
+    this.send(conn, { t: 'warn', b: { dc: 'why', n, code: w.code, by: w.by || '', phase: w.phase || 0, what: w.what || '', right: w.right || '', ...(w.kind ? { kind: w.kind } : {}), ...(w.zones ? { zones: w.zones } : {}), ...(w.of === 'zones' ? { of: w.of } : {}), ...(w.left ? { left: true } : {}), ...(w.num ? { num: w.num, of: w.of } : {}), ...(w.recent ? { recent: w.recent } : {}) } });
     this.send(conn, { t: 'refuse', n, b: { n, reason: w.code, by_name: w.by || '' } });
   }
   edit(conn, x, m) {
@@ -234,11 +236,12 @@ export class Room {
     try { ops = cleanOps(m.b?.ops); touched = Array.isArray(m.b.touched) ? m.b.touched.slice(0, 400000) : []; } catch { return this._no(conn, x, n, { code: 'invalid' }); }
     const seen = {}, why = this._decide(x, ops, touched, n, x.who, { seen: m.b.seen, take: (now, after) => { seen.W = this.large.weigh(x.who, ops, now, after); } }) || this.large.stop(x.who, seen.W, m.b.big);
     if (why) return this._no(conn, x, n, why);
-    const over = this._over(x, ops, m.b.seen);
+    const over = this._over(x, ops, m.b.seen), near = this.near.before(x.who, ops);
     const why2 = this.commit({ c: x.c, n, u: x.who.id, by: x.who.name, label: say(m.b.label, 200), ops });
     if (why2) return this._no(conn, x, n, why2);
     this.large.done(x.who, seen.W, ops);
     if (over) this._tellOver(over, x.who.name);
+    this.near.after(x.who, near);
     const need = ops.some((o) => ['issues', 'pictures', 'backgrounds', 'refModels', 'topics', 'versions', 'ids'].includes(o.path?.[0])) ? this.live.lacking() : [];
     if (need.length) this.send(conn, { t: 'warn', b: { dc: 'need', hashes: need.slice(0, 500) } });
   }
@@ -394,7 +397,7 @@ export class Room {
    *  issued, the versions, other people's files. `all`: that too goes back. */
   goBack(q, who, all = false) {
     const no = (right) => { throw Object.assign(new Error('right'), { code: 'right', more: { right } }); };   // it changes the whole model: more than any single edit
-    if (limited(who)) throw Object.assign(new Error('part'), { code: who.phases ? 'phases' : 'kinds' });
+    if (limited(who)) throw Object.assign(new Error('part'), { code: partOf(who) });
     for (const r of ['manage', 'detail', ...(all ? ['issue', 'status'] : [])]) if (!who.rights.includes(r)) no(r);
     const old = q === this.q ? null : this.modelAt(q);
     if (!old) return false;
@@ -454,7 +457,7 @@ export class Room {
     // what a file of which nobody can say whether it was joined before does not have, or has otherwise: one question for each of those joins
     for (const D of P.doubt) { const own = [], rest = []; for (const g of plan.groups) { const mine = g.ops.filter((o) => D.keys.has(aboutOf(o))), other = g.ops.filter((o) => !D.keys.has(aboutOf(o))); if (mine.length) own.push({ key: g.key, ops: mine }); if (other.length) rest.push({ key: g.key, ops: other }); } plan.groups = rest; if (own.length) plan.clashes.unshift({ id: 'lacks:' + D.q, why: 'lacks', what: { list: '', id: '', n: own.length }, by: D.by, day: D.at, field: '', mine: null, theirs: null, groups: own, ops: own.flatMap((g) => g.ops) }); }
     const mine = plan.clashes.filter((c) => take[c.id] === 'mine' && c.ops), groups = [...plan.groups, ...mine.flatMap((c) => c.groups || [{ key: 'clash:' + c.id, ops: c.ops }])];
-    const s = settle(groups, (ops) => { try { return this._decide(null, plain(ops), [], 0, who); } catch { return { code: 'invalid' }; } });
+    const s = settle(groups, (ops) => { try { return this._decide(null, plain(ops), [], 0, who); } catch { return { code: 'invalid' }; } }, { first: (l) => sortOut(who, l, this.model.state) });
     return { P, plan, s, numbers: two.other };
   }
   /** What the joining would take out, as for an edit of one person (large.mjs); null when nothing is asked in this project. `gone` in any case. */
@@ -489,7 +492,7 @@ export class Room {
     const undoes = r.P.back ? this.back.note(r.P, r.s.ops) : null;
     if (undoes && !W?.large) { try { this.roll('before', who, { kept: true, before: { what: 'back', n: r.s.taken.length, of: r.s.taken.length, g: 'pieces' } }); } catch { return { failed: 'disk' }; } } else if (!W?.large) this.roll('auto', who);
     const why = this.commit({ c: 0, n: 0, u: who.id, by: who.name, label: say(undoes ? r.P.label : label, 200), ops: plain(r.s.ops), undoes });
-    if (!why) this.large.done(who, W, r.s.ops);
+    if (!why) { this.large.done(who, W, r.s.ops); this.near.after(who, this.near.before(who, r.s.ops)); }
     if (undoes && !why) return this._tookBack(r, who, undoes, id);
     if (!why) try { const map = new Map(r.P.map); this.store.addJoin({ q: this.q, from: r.P.from, u: who.id, by: who.name, at: new Date(this.now()).toISOString(), w: r.P.clock || undefined, map: [...map], names: r.plan.names, seen: r.plan.clashes.filter((c) => c.id.startsWith('place:') && c.take === 'theirs').map((c) => c.ops[1]), ops: r.s.ops }); } catch { /* the disk is full: the journal says what went in, without the numbers */ }
     if (why) return { failed: why.code };
