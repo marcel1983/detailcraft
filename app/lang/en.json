@@ -16393,6 +16393,7 @@
   "gen.tank.rep.proposed": "(proposed by the program)",
   "gen.tank.rep.fails": "What fails",
   "gen.tank.rep.fails.none": "Nothing of what was checked fails. That is not an approval: see \"Not checked\".",
+  "gen.tank.rep.fails.see": "It does not comply with everything: see \"What fails\".",
   "gen.tank.rep.loads": "Loads, and who gave them",
   "gen.tank.rep.col.load": "Load",
   "gen.tank.rep.col.value": "Value",
