@@ -24,8 +24,9 @@ function putBack(S, A, ids, wide) {
   const b = builtOf(A), asmOf = asmOfBuilt(b), want = new Set(ids), own = { members: new Set(), connections: new Set(), stairs: new Set(), plant: new Set() };
   for (const p of b.parts) if (want.has(asmOf.get(p.id))) { if (p.member) own.members.add(p.member); if (p.conn) own.connections.add(p.conn); if (p.stair) own.stairs.add(p.stair); if (p.plant) own.plant.add(p.plant); }
   const on = (c) => membersOf(c).some((id) => own.members.has(id)), was = new Set((A.connections || []).filter(on).map((c) => c.id)); for (const id of was) own.connections.add(id);
+  const first = new Set(own.members);
   if (wide) for (const c of A.connections || []) if (was.has(c.id)) membersOf(c).forEach((id) => own.members.add(id));
-  S.connections = S.connections.filter((c) => own.connections.has(c.id) || !membersOf(c).some((id) => own.members.has(id)));   // a joint made since to one of them
+  S.connections = S.connections.filter((c) => own.connections.has(c.id) || !membersOf(c).some((id) => first.has(id)));   // a joint made since to one of them
   for (const [k, set] of Object.entries(own)) for (const id of set) { const x = (A[k] || []).find((q) => q.id === id), i = (S[k] || []).findIndex((q) => q.id === id); if (x && i >= 0) S[k][i] = clone(x); else if (x) (S[k] ||= []).push(clone(x)); }
   for (const [k, of] of [['welds', (w) => w.on.map(ownerOf)], ['spotWelds', (w) => [ownerOf(w.on)]]]) { const mine = (w) => of(w).some((id) => own.members.has(id) || own.connections.has(id)), l = [...(S[k] || []).filter((w) => !mine(w)), ...(A[k] || []).filter(mine).map(clone)]; if (l.length) S[k] = l; else delete S[k]; }
   const has = new Set(S.members.map((m) => m.id)); for (const m of S.members) if (m.attach && !has.has(ownerOf(m.attach))) { delete m.attach; delete m.weld; delete m.role; }
