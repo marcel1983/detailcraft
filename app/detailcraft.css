@@ -844,6 +844,7 @@ html.cc-phone .dc-stage .cc-live-people { top: 3.5rem !important; left: auto !im
 .dc-central-do { display: flex; flex-wrap: wrap; gap: .5rem; }
 .dc-central-list { max-height: 14rem; overflow: auto; padding-inline-start: 1.25rem; }
 .dc-reserve { margin: 0 0 .75rem; padding: .5rem 0 0; border-top: 1px solid var(--line, currentColor); display: grid; gap: .5rem; }
+.dc-reserve.is-held { padding: 0 0 .5rem; border-top: 0; border-bottom: 1px solid var(--line, currentColor); }
 .dc-reserve p, .dc-reserve-list li p { margin: 0 0 .35rem; }
 .dc-reserve-who { display: inline-grid; place-content: center; width: 1.6em; height: 1.6em; margin-inline-end: .4em; border-radius: 50%; color: #fff; font-size: .7rem; font-weight: 700; line-height: 1; vertical-align: middle; }
 .dc-reserve-list { max-height: 14rem; overflow: auto; list-style: none; padding: 0; display: grid; gap: .6rem; }

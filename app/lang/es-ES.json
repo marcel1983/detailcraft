@@ -14263,7 +14263,7 @@
   "central.act.reserve": {"one": "Reservó una pieza hasta el {until}", "other": "Reservó {n} piezas hasta el {until}"},
   "central.act.relonger": {"one": "La reserva de {name} (una pieza) dura ahora hasta el {until}", "other": "La reserva de {name} ({n} piezas) dura ahora hasta el {until}"},
   "central.act.freed.time": {"one": "La reserva de {name} terminó por su plazo: una pieza", "other": "La reserva de {name} terminó por su plazo: {n} piezas"},
-  "central.act.freed.own": {"one": "{name} devolvió una pieza reservada", "other": "{name} devolvió {n} piezas reservadas"},
+  "central.act.freed.own": {"one": "Devolvió una pieza reservada", "other": "Devolvió {n} piezas reservadas"},
   "central.act.freed.manage": {"one": "Terminó la reserva de {name}: una pieza", "other": "Terminó la reserva de {name}: {n} piezas"},
   "central.act.freed.off": {"one": "Terminó la reserva de {name}, que ya no puede detallar aquí: una pieza", "other": "Terminó la reserva de {name}, que ya no puede detallar aquí: {n} piezas"},
   "central.act.freed.limits": {"one": "Quedó libre una pieza reservada de {name}: ya no está en la parte en que trabaja", "other": "Quedaron libres {n} piezas reservadas de {name}: ya no están en la parte en que trabaja"},

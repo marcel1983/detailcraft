@@ -14384,7 +14384,7 @@
   "central.act.reserve": {"one": "Reserved one piece until {until}", "other": "Reserved {n} pieces until {until}"},
   "central.act.relonger": {"one": "The reservation of {name} (one piece) now lasts until {until}", "other": "The reservation of {name} ({n} pieces) now lasts until {until}"},
   "central.act.freed.time": {"one": "The reservation of {name} ended by its time: one piece", "other": "The reservation of {name} ended by its time: {n} pieces"},
-  "central.act.freed.own": {"one": "{name} gave back one reserved piece", "other": "{name} gave back {n} reserved pieces"},
+  "central.act.freed.own": {"one": "Gave back one reserved piece", "other": "Gave back {n} reserved pieces"},
   "central.act.freed.manage": {"one": "Ended the reservation of {name}: one piece", "other": "Ended the reservation of {name}: {n} pieces"},
   "central.act.freed.off": {"one": "The reservation of {name} ended, who may no longer detail here: one piece", "other": "The reservation of {name} ended, who may no longer detail here: {n} pieces"},
   "central.act.freed.limits": {"one": "One reserved piece of {name} is free: it is no longer in the part that person works in", "other": "{n} reserved pieces of {name} are free: they are no longer in the part that person works in"},
