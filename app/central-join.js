@@ -16,25 +16,30 @@
  */
 import { stepsBetween } from './live.js';
 import { fieldOf, split } from './state-lists.js';
+import { isFyDefault } from './foot-live.js';
 import { disagree } from './cmp-made.js';
 import { crossed, leftOn, without, marksOn, freeName, named, mayName } from './load-twice.js';
 
 const same = (a, b) => (a === undefined || b === undefined ? a === b : JSON.stringify(sorted(a)) === JSON.stringify(sorted(b)));
 const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x);
-/** What is at a path ('#<id>' is the item of a list), or undefined. */
-export function valueAt(state, path) {
+/**
+ * What is at a path ('#<id>' is the item of a list), or undefined. `seen` (a Map: list → its items by id, the first of each) is for who asks a lot of states that stay as
+ * they are: each list is gone through once.
+ */
+export function valueAt(state, path, seen = null) {
+  const item = (l, field, id) => { let by = seen?.get(l); if (seen && !by) { seen.set(l, by = new Map()); for (const x of l) { const k = String(x?.[field]); if (!by.has(k)) by.set(k, x); } } return by ? by.get(id) : l.find((x) => String(x?.[field]) === id); };
   let v = state;
   for (let i = 0; i < path.length; i++) {
     if (v === undefined || v === null) return undefined;
-    const f = path[i][0] === '#' ? fieldOf(path.slice(0, i)) : '';
-    v = f ? (Array.isArray(v) ? v.find((x) => String(x?.[f]) === path[i].slice(1)) : undefined) : Object.hasOwn(Object(v), path[i]) ? v[path[i]] : undefined;
+    v = path[i][0] === '#' ? (Array.isArray(v) ? item(v, fieldOf(path.slice(0, i)), path[i].slice(1)) : undefined) : Object.hasOwn(Object(v), path[i]) ? v[path[i]] : undefined;
   }
   return v;
 }
 const whatIs = (path, x) => { const { list, id } = split(path); return { list, id, ...(x && typeof x === 'object' ? Object.fromEntries(['type', 'profile', 'name', 'kind', 'title', 'sheet', 'text', 'label'].filter((k) => typeof x[k] === 'string' && x[k]).map((k) => [k, x[k].slice(0, 60)])) : {}) }; };
 
 export function joinPlan(base, mine, theirs) {
-  const nos = new Set((theirs.welds || []).map((w) => w.no)); const groups = new Map(), clashes = new Map(), names = [], trucks = new Map();
+  const seen = new Map(), look = (state, path) => valueAt(state, path, seen);
+  const nos = new Set((theirs.welds || []).map((w) => w.no)), groups = new Map(), clashes = new Map(), names = [], trucks = new Map();
   let alike = 0;
   const into = (path, id, op) => { const q = split(path, id), key = q.list + '/' + (q.id && '#' + q.id); (groups.get(key) || groups.set(key, { key, ops: [] }).get(key)).ops.push(op); };
   const clash = (c) => { if (!clashes.has(c.id)) clashes.set(c.id, c); };
@@ -46,8 +51,13 @@ export function joinPlan(base, mine, theirs) {
   for (const x of trucks.values()) x.rest = without(x.load, x.on.flatMap((o) => o.ids));
   const inBase = (l, id) => (base[l] || []).find((x) => x.id === id), taken = (l, id) => (theirs[l] || []).filter((x) => x.id !== id).map((x) => x.name), fresh = (list, id, name) => { const has = new Set(taken(list, id).map((s) => s.toLowerCase())); if (!has.has(String(name).toLowerCase())) return name; const now = freeName(name, [...has]); names.push({ list, id, was: name, now }); return now; };
   for (let op of stepsBetween(base, mine)) {
+    if (isFyDefault(op)) {   // a footing's fy goes along with what needs it, wherever that went; it asks for nothing itself
+      const own = op.path.slice(0, 2).join('/'); groups.get(own)?.ops.push(op);
+      for (const c of clashes.values()) if (c.id.startsWith('both:' + own + '/')) c.ops.push(op);
+      continue;
+    }
     if (['lots', 'bundles', 'loads', 'plateNests', 'reportFormats'].includes(op.path[0])) {
-      if (op.o === 'add' && op.path.length === 1 && !inBase(op.path[0], op.id) && !valueAt(theirs, [op.path[0], '#' + op.id])) op = { ...op, v: mayName(op.path[0], op.v) ? named(op.path[0], op.v, fresh(op.path[0], op.id, op.v.name)) : op.v }; else if (op.o === 'put' && op.path.length === 3 && op.path[2] === 'name') op = { ...op, v: fresh(op.path[0], op.path[1].slice(1), op.v) };
+      if (op.o === 'add' && op.path.length === 1 && !inBase(op.path[0], op.id) && !look(theirs, [op.path[0], '#' + op.id])) op = { ...op, v: mayName(op.path[0], op.v) ? named(op.path[0], op.v, fresh(op.path[0], op.id, op.v.name)) : op.v }; else if (op.o === 'put' && op.path.length === 3 && op.path[2] === 'name') op = { ...op, v: fresh(op.path[0], op.path[1].slice(1), op.v) };
       const x = op.path[0] === 'loads' && trucks.get(op.o === 'add' ? op.id : op.path[1]?.slice(1));
       if (x) {   // it goes in without those pieces, unless a person says that they left on it
         const at = ['loads', '#' + x.load.id], off = x.on.flatMap((o) => { const l = without(o.load, o.ids), p = ['loads', '#' + o.load.id]; return l ? [{ o: 'put', path: [...p, 'items'], v: l.items }, { o: 'put', path: [...p, 'snap'], v: l.snap }] : [{ o: 'del', path: ['loads'], id: o.load.id }]; }), id = 'truck:loads/#' + x.load.id, c = clashes.get(id) || { id, why: 'truck', what: { list: 'loads', id: x.load.id, name: x.load.name, n: x.on.reduce((s, o) => s + o.ids.length, 0) }, field: '', mine: { load: x.load.name, d: x.load.sent?.d || '', marks: marksOn(x.load, x.on.flatMap((o) => o.ids)) }, theirs: x.on.map((o) => ({ load: o.load.name, d: o.load.sent?.d || '' })), ops: off };
@@ -62,9 +72,9 @@ export function joinPlan(base, mine, theirs) {
     if (op.o === 'ord' || op.path[0] === 'uid') continue;   // the project keeps its order
     const at = op.o === 'add' || op.o === 'del' ? [...op.path, '#' + op.id] : op.path;
     // is it inside something the project does not have any more?
-    const cut = at.findIndex((s, i) => s[0] === '#' && (i < at.length - 1) && valueAt(base, at.slice(0, i + 1)) !== undefined && valueAt(theirs, at.slice(0, i + 1)) === undefined);
-    if (cut >= 0) { const p = at.slice(0, cut + 1), x = valueAt(mine, p); clash({ id: 'gone:' + p.join('/'), why: 'gone', what: whatIs(p, x), field: '', mine: null, theirs: null, ops: [{ o: 'add', path: p.slice(0, -1), id: p.at(-1).slice(1), v: x }] }); continue; }
-    const t = valueAt(theirs, at), b = valueAt(base, at), m = valueAt(mine, at);
+    const cut = at.findIndex((s, i) => s[0] === '#' && (i < at.length - 1) && look(base, at.slice(0, i + 1)) !== undefined && look(theirs, at.slice(0, i + 1)) === undefined);
+    if (cut >= 0) { const p = at.slice(0, cut + 1), x = look(mine, p); clash({ id: 'gone:' + p.join('/'), why: 'gone', what: whatIs(p, x), field: '', mine: null, theirs: null, ops: [{ o: 'add', path: p.slice(0, -1), id: p.at(-1).slice(1), v: x }] }); continue; }
+    const t = look(theirs, at), b = look(base, at), m = look(mine, at);
     if (same(t, m)) { alike++; continue; }
     if (op.o === 'add' && t !== undefined) {
       if (at[0] === 'keptMarks' && t.s === m.s) { const ids = [...new Set([...t.ids, ...m.ids])], o = [...new Set([...(t.o || []), ...(m.o || [])])]; into(at, undefined, { o: 'put', path: [...at, 'ids'], v: ids }); if (o.length > (t.o || []).length) into(at, undefined, { o: 'put', path: [...at, 'o'], v: o }); continue; }   // the same form under the same mark, kept in both: of the pieces of both
@@ -72,7 +82,7 @@ export function joinPlan(base, mine, theirs) {
     }
     if (op.o === 'add' && at[0] === 'welds' && at.length === 2 && op.v.no) { if (nos.has(op.v.no)) { const no = 1 + Math.max(...nos); names.push({ list: 'welds', id: op.id, was: String(op.v.no), now: String(no) }); op = { ...op, v: { ...op.v, no } }; } nos.add(op.v.no); }
     if (op.o === 'del' && !same(t, b)) { clash({ id: 'changed:' + at.join('/'), why: 'changed', what: whatIs(at, b), field: '', mine: null, theirs: null, ops: [op] }); continue; }
-    if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const q = split(at), item = q.id ? valueAt(theirs, at.slice(0, at.length - q.rest.length)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: q.rest.join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
+    if (op.o !== 'add' && op.o !== 'del' && !same(t, b)) { const q = split(at), item = q.id ? look(theirs, at.slice(0, at.length - q.rest.length)) : null; clash({ id: 'both:' + at.join('/'), why: 'both', what: whatIs(at, item), field: q.rest.join('.'), mine: m ?? null, theirs: t ?? null, ops: [op] }); continue; }
     into(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined, op);
   }
   return { groups: [...groups.values()], clashes: [...clashes.values()], same: alike, names };

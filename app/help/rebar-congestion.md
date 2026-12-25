@@ -25,4 +25,4 @@ Both start at 0, meaning not known: DetailCraft does not know your mix or your p
 
 A footing with a place tighter than the need is listed in the {{ui:Problems}} panel with the opening found and the opening needed. {{ui:Select}} next to a map selects the footing.
 
-The map does not see ties, couplers, ducts or the column's own bars.
+The map shows the bottom mat and the footing's own starters as bars of one length. It does not see a top mat, laps, pedestals, the starters of further columns, ties, couplers, ducts or the column's own bars.

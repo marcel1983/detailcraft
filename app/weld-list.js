@@ -103,8 +103,8 @@ export function partMiddle(p) {
  * is taken once. own = what is chosen there now ('' = nothing), above = what applies then.
  */
 export function manyTargets(state, built, marks, refs) {
-  const conns = new Set(), mains = new Set();
-  for (const w of built.welds) { if (w.conn) conns.add(w.conn); mains.add(marks.asmOf.get(w.between[1])); }
+  const conns = new Map(), mains = new Set();   // a connection and its first weld's part
+  for (const w of built.welds) { if (w.conn && !conns.has(w.conn)) conns.set(w.conn, w.between[1]); mains.add(marks.asmOf.get(w.between[1])); }
   const targets = new Map(), skipped = [];
   const add = (scope, id, above) => {
     const own = state.weldQc?.[scope]?.[id] || {};
@@ -114,7 +114,7 @@ export function manyTargets(state, built, marks, refs) {
   for (const p of built.parts) if (p.stair) { if (!stairParts.has(p.stair)) stairParts.set(p.stair, []); stairParts.get(p.stair).push(p.id); }
   for (const r of refs) {
     if (r.kind === 'conn' && conns.has(r.id)) {
-      const main = built.welds.find((w) => w.conn === r.id).between[1];
+      const main = conns.get(r.id);
       add('conn', r.id, effective(state, { conn: null, asm: marks.asmOf.get(main) }));
       continue;
     }

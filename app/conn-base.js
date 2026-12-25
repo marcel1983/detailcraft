@@ -18,7 +18,7 @@
 import { mirrorDesign } from './anchor/rec.js';
 import { add, mul, norm, frame } from './geom.js';
 import { buildBasePlate, dg1Row, isVertical, webFaceAt, num, plName, defineParams, memberOf } from './connections.js';
-import { extendKind, allParams } from './conn-kinds.js';
+import { extendKind, allParams, setting } from './conn-kinds.js';
 import { enMin } from './bolt-code.js';
 import { t } from './i18n.js';
 import { whereAt } from './sheet-lang.js';
@@ -229,7 +229,7 @@ defineParams({
   stiffTwo: { label: 'base.param.stiff-two', help: 'base.help.stiff-two' }, stiffN: { label: 'base.param.stiff-n', help: 'base.help.stiff-n' },
 });
 extendKind('baseplate', {
-  carried: (state, c) => (allParams(c).level === 2 ? [[c.column, c.id + '.set']] : []),   // the column stands on its setting plate
+  carried: (state, c) => (setting(c, 'level') === 2 ? [[c.column, c.id + '.set']] : []),   // the column stands on its setting plate
   params: MORE,
   methods: [{ when: (c) => !!c.extra?.holes || Object.keys(MORE).some((k) => c.params?.[k] !== undefined && !TALKS.has(k)), build }],
   hides(p, k, x) {

@@ -22,6 +22,7 @@ import { ownerOf } from './hand-welds.js';
 import { kindAsk } from './conn-kinds.js';
 import { cleanCustom } from './profiles.js';
 import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
+import { fyOps, fyKept, isFyDefault } from './foot-live.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
@@ -38,7 +39,7 @@ import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 14;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the settings and the check data of the prequalified moment connections, the radius cut (conn-seismic.js, rbs-cut.js), plates laid on sheets (pnest-rec.js), the point clouds (pc-rec.js), plates rolled, conical or twisted (shell.js); 10: members rolled to several runs or to a helix (curve-shape.js); 11: stairs with turns, landings and storeys (steelstair/stair-rec.js); 12: slotted holes and bolt tightening, anchors in concrete, joints and cuts of file version 16 (sixteen.js); 13: the report formats of the project (orep-rec.js); 14: concrete elements, loose bars, grid lines and levels sent one by one (state-lists.js)
+export const SCHEMA = 16;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the settings and the check data of the prequalified moment connections, the radius cut (conn-seismic.js, rbs-cut.js), plates laid on sheets (pnest-rec.js), the point clouds (pc-rec.js), plates rolled, conical or twisted (shell.js); 10: members rolled to several runs or to a helix (curve-shape.js); 11: stairs with turns, landings and storeys (steelstair/stair-rec.js); 12: slotted holes and bolt tightening, anchors in concrete, joints and cuts of file version 16 (sixteen.js); 13: the report formats of the project (orep-rec.js); 14: more connections than a build before it keeps of a model (model.js usesMany): it would go on with fewer than the others; 15: what else a footing has (foot-rec.js); 16: concrete elements, loose bars, grid lines and levels sent one by one (state-lists.js)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
@@ -49,7 +50,7 @@ function applyTo(s, ops) {
   const on = (k, n = 1) => ops.some((op) => op.path?.[0] === k && op.path.length >= n);
   if (!s.sheetSetup && on('sheetSetup', 2)) s.sheetSetup = {};
   if (!s.rc && on('rc', 2)) s.rc = withRc(s);
-  CORE.apply(s, ops);
+  CORE.apply(s, ops.filter((op) => !isFyDefault(op))); fyKept(s, ops);
   if (on('rc')) tidyRc(s); if (on('grids') || on('levels')) inOrder(s);
   for (const k of OPTIONAL) if (Array.isArray(s[k]) && !s[k].length) delete s[k];
   if (s.sheetSetup && !Object.keys(s.sheetSetup).some((k) => k !== 'v')) delete s.sheetSetup; else if (s.sheetSetup) s.sheetSetup.v = 1;
@@ -154,7 +155,7 @@ function readBack(s) {
 }
 
 /** What turns state `a` into `b`, and ops put on a state (central-join.js: a copy brought back to the shop's server). */
-export const stepsBetween = (a, b) => CORE.diff(whole(a), whole(b));
+export const stepsBetween = (a, b) => fyOps(CORE.diff(whole(a), whole(b)), b, a);
 export const putSteps = (state, ops) => applyTo(state, ops.filter(pathOk));
 /** An edit that a window from before number 14 kept in the browser says a whole list of concrete, grid lines or levels: the same edit with a step for each thing it changed, so that what others did meanwhile stays. */
 export function newerEdit(p) {
@@ -231,8 +232,8 @@ export function createLive(getModel) {
       for (const op of ops) if (op.o === 'g') keepTexts(op.texts);
       adopt(); changed();
     },
-    invert(ops) { return CORE.invert(M().state, ops); },
-    touched: (ops) => CORE.touched(ops),
+    invert(ops) { const s = M().state; return fyOps(CORE.invert(s, ops.filter((op) => !isFyDefault(op))), s); },
+    touched: (ops) => CORE.touched(ops.filter((op) => !isFyDefault(op))),
     /** EG.41 (studio_PART_2; the adapter line from detail_PART_3): where a step landed. A DetailCraft model is one place, so the sheet is always ''
      *  (the model); the area is the plan extent (x, y in mm) of every member, footing, stair, connection or bolt group an op adds, changes or removes
      *  (an item that is gone, or a connection whose members are, is looked up as it is now; one that cannot be found is unbounded). A step with
@@ -324,9 +325,9 @@ export function createLive(getModel) {
       m.editRoom = ISSUE_ROOM;
       const orig = { change: m.change, undo: m.undo, redo: m.redo };
       const send = (label, a0, b0) => {
-        const a = whole(a0), b = whole(b0), ops = CORE.diff(a, b);
+        const ops = stepsBetween(a0, b0);
         if (!ops.length) return;
-        const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...CORE.diff(b, a)] };
+        const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...stepsBetween(b0, a0)] };
         if (live.report) live.report(step); else client.localChange(step);   // `report`: the client's, or the class room's between them (live-classroom.js)
       };
       // In a class room nobody else edits the file open here, and the session's undo does not know it: the model's own steps do.

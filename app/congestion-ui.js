@@ -3,24 +3,41 @@
  * congestion-ui.js — DetailCraft's Congestion tab (0.8 round 2, EG.74): a heat map of how tight the rebar leaves each footing, with the aggregate
  * size and vibrator the person gives. congestion.js computes; this draws it on a canvas and lists the tight footings in Problems.
  *
- *   mountCongestion(app) → { panel() → [nodes], problems() → [problem], mapOf(footing) }
+ *   mountCongestion(app) → { panel() → [nodes], problems() → [problem], problemSteps() → a generator with the same list, mapOf(footing) }
  *   app = { getModel, rerender(), setProblems(list), label(id), select(ref), print(text) }
  */
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { readNum } from './numtext.js';
 import { congestion, congestionProblems, heat, tightShare } from './congestion.js';
+import { usesMore } from './foot-rec.js';
 
 export function mountCongestion(app) {
   const o = { aggregate: 0, vibrator: 0 };   // this window's choices (not saved in the model)
-  const cache = new Map();
-  const mapOf = (f, version) => {
-    const key = f.id + ':' + version + ':' + o.aggregate + ':' + o.vibrator;
-    if (!cache.has(key)) { if (cache.size > 40) cache.clear(); cache.set(key, congestion(f, o)); }
-    return cache.get(key);
+  // A map hangs on the footing's own sizes and bars, not on the model it is in: an edit elsewhere keeps it, and equal footings share one. The problem of each is kept
+  // apart: it is small, and the maps (a grid of cells each) are only wanted by the tab.
+  const cache = new Map(), kept = new Map();
+  const keyOf = (f) => JSON.stringify([o.aggregate, o.vibrator, f.L, f.B, f.mat, f.starters]);
+  const mapOf = (f, key = keyOf(f)) => {
+    let m = cache.get(key);
+    if (!m) { if (cache.size > 40) cache.clear(); cache.set(key, m = congestion(f, o)); }
+    return m;
   };
   const footings = () => app.getModel().state.footings;
-  const problems = () => footings().flatMap((f) => congestionProblems(mapOf(f, app.getModel().version), { id: f.id, label: app.label(f.id), t: (k, v) => t(k, v) }));
+  /** The problems a footing at a time, for late-checks.js: a generator whose return value is the list. */
+  function* problemSteps() {
+    const out = [], seen = new Set();
+    for (const f of footings()) {
+      const key = keyOf(f), label = app.label(f.id), tr = (k, v) => t(k, v);
+      let one = kept.get(key);
+      if (!one) { kept.set(key, one = congestionProblems(mapOf(f, key), { t: tr })); yield; }   // its words and its number are put in below
+      seen.add(key);
+      for (const p of one) { const vars = { ...p.msg.vars, mark: label }; out.push({ ...p, id: p.id + f.id, msg: { ...p.msg, vars }, text: tr(p.msg.key, vars), about: [{ kind: 'footing', id: f.id, label }] }); }
+    }
+    if (kept.size > seen.size + 2000) for (const k of kept.keys()) if (!seen.has(k)) kept.delete(k);
+    return out;
+  }
+  const problems = () => { const run = problemSteps(); for (;;) { const r = run.next(); if (r.done) return r.value; } };
   let fid = 0;
   const field = (text, input) => { input.id = input.id || 'dc-cg' + (++fid); return [el('label', { for: input.id }, text), input]; };
   const num = (value, onSet) => {
@@ -47,9 +64,8 @@ export function mountCongestion(app) {
     app.setProblems?.(problems());
     const list = footings();
     if (!list.length) { out.push(el('p', { className: 'dc-note', dataset: { congNone: '' } }, t('cong.none'))); return out; }
-    const version = app.getModel().version;
     for (const f of list) {
-      const map = mapOf(f, version), share = tightShare(map);
+      const map = mapOf(f), share = tightShare(map);
       const canvas = el('canvas', { className: 'dc-cong-map', dataset: { congMap: f.id, worst: map.worst.ratio.toFixed(3), over: String(map.over) }, role: 'img',
         'aria-label': t('cong.map.label', { mark: app.label(f.id), worst: Math.round(map.worst.opening * 10) / 10, need: Math.round(map.need * 10) / 10 }) });
       canvas.style.cssText = 'width:100%;max-width:22rem;aspect-ratio:' + (f.L / f.B).toFixed(3) + ';image-rendering:pixelated;border:1px solid var(--line, #888);display:block';
@@ -59,9 +75,10 @@ export function mountCongestion(app) {
         el('div', { className: 'dc-rep-head' }, el('h3', {}, app.label(f.id)), el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => app.select({ kind: 'footing', id: f.id }) }, t('app.rep.select'))),
         canvas,
         el('p', { className: tight ? 'dc-note is-hard' : 'dc-note' }, tight ? t('cong.tight', { opening: Math.round(map.worst.opening * 10) / 10, need: Math.round(map.need * 10) / 10, pct: Math.max(1, Math.round(share * 100)) }) : t('cong.ok', { need: Math.round(map.need * 10) / 10, worst: Math.round(map.worst.opening) }))));
+      if (usesMore(f)) out.push(el('p', { className: 'dc-note', dataset: { congMore: '' } }, t('foot.cong.note')));
     }
     out.push(el('p', { className: 'dc-note' }, t('cong.note')));
     return out;
   }
-  return { panel, problems, mapOf: (f) => mapOf(f, app.getModel().version) };
+  return { panel, problems, problemSteps, mapOf: (f) => mapOf(f) };
 }

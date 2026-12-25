@@ -2,10 +2,12 @@
 title: Comprobaciones de constructibilidad
 summary: Problemas de lo que un detallista detecta a simple vista: un tornillo al que una llave no llega, tornillos demasiado juntos para la llave de vaso, soldaduras en ángulo fuera de sus límites de tamaño, soldaduras a las que un soplete no llega y tubos que retienen agua.
 keywords: constructibilidad, llave, llave de vaso, acceso a tornillos, apriete, tamaño de soldadura, soldadura en ángulo, soldadura mínima, soldadura máxima, agua, orificio de ventilación, orificio de drenaje, galvanizado, sección hueca, problemas
-from: 6218b103
+from: 26102abf
 ---
 
 DetailCraft busca cinco tipos de problema que ninguna comprobación de resistencia encuentra, y los enumera en el panel {{ui:Problemas}}. Son avisos y notas que revisar, no errores: el modelo se construye igualmente.
+
+La comprobación se hace después de la imagen, poco a poco, para que usted siga trabajando. Hasta que termina, {{ui:Problemas}} dice que se está comprobando el modelo; un informe pedido entretanto la espera.
 
 ## Un tornillo al que una llave no llega
 

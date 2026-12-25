@@ -26,7 +26,7 @@ export function mountMerge(ctx) {
   const forget = () => { T = null; }, stale = () => T && T.r && at !== ST.model.version;
   async function start(f) {
     if (sameJob(ST.model.state, f.model.state)) { print(tr('mrg.err.uid')); await ctx.ask({ title: tr('mrg.title'), text: tr('mrg.err.uid'), buttons: [['cancel', tr('gen.dlg.close'), 'btn-plot']] }); return; }
-    T = { model: f.model, name: f.name, choices: new Map(), busy: true }; ctx.again(); const v = commonVersion(ST.model.state, f.model.state), text = v && (ST.model.refFiles.get(v.hash) || f.model.refFiles.get(v.hash)); if (text) { try { await from((await openVersion(text, readModel)).state, tr('mrg.start.version', { name: v.name, date: v.date }), true); return; } catch (e) { print(e.message); } } T.busy = false; ctx.again();
+    T = { model: f.model, name: f.name, choices: new Map(), busy: true }; ctx.again(); const v = commonVersion(ST.model.state, f.model.state), text = v && (ST.model.refFiles.get(v.hash) || f.model.refFiles.get(v.hash)); if (text) { try { const o = await openVersion(text, readModel); if (o.cut) throw new Error(tr('ver.err.over')); await from(o.state, tr('mrg.start.version', { name: v.name, date: v.date }), true); return; } catch (e) { print(e.message); } } T.busy = false; ctx.again();
   }
   async function pickStart(readFile) { const f = await readFile(); if (!f || !T) return; if (sameJob(ST.model.state, T.model.state, f.model.state)) { print(tr('mrg.err.start')); return; } await from(f.model.state, tr('mrg.start.file', { name: f.name }), false); }
   async function from(state, name, version) {

@@ -36,7 +36,7 @@ import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; 
 export const CLIP_FORMAT = 'detailcraft-clip';
 export const CLIP_VERSION = 1;
 export const CLIP_KEY = 'detailcraft.clipboard';
-const MAX = { gens: 500, bolts: 20000, ownConns: 200, welds: 20000, members: 20000, connections: 20000, footings: 5000, stairs: 2000, profiles: 500 };
+const MAX = { gens: 500, bolts: 20000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
 
 const copy = (o) => JSON.parse(JSON.stringify(o));
 
