@@ -5,39 +5,42 @@
  *
  *   r = { id: 'rs-<n>', u, by, from, until, note, ids: [key ..], with: [{ u, by } ..], asked: [{ u, by, at, note } ..] }      times in ms; a key is 'members/#m5'
  *     with: people who may change them too, but not lengthen or end it.   asked: who waits for them, in the order of asking
- *   LISTS                      what can be reserved. A joint goes with the pieces it is on: whoever has reserved one of them has the joint, so nobody holds a joint while somebody else holds its beam
+ *   LISTS                      what can be reserved. A joint goes with the pieces it is on: whoever has reserved one of them has the joint, so nobody holds a joint while somebody else holds its beam. A base plate goes with its footing too. Loose bolts and loose bars do not say what they are in: they are nobody's
  *   HOURS, LONGEST             how long; whatever is lengthened or given back and taken again, LONGEST from the first moment is the end
- *   mostOf(n)                  how many of n pieces one person may have reserved
+ *   mostOf(n)                  how many of n pieces one person may have reserved. A rack, a platform, a truss or a tank with all it is made of counts as one (thingsOf), so one that is most of the project can still be reserved
  *   isKey(k) · keyOf(list, id)
- *   together(state, keys) → [[key ..] ..]      each piece with what is welded to it (`attach`), and plant steel with its members: they are one person's or nobody's. Keys that are not in the model are left out
+ *   together(state, keys) → [[key ..] ..]      each piece with what is welded to it (`attach`), and any member of a rack, a platform or a form (truss, portal, spiral stair, tank) with its record and all its members, and the guards and ladders
+ *                              on a platform with it: they are one person's or nobody's, since a change of the record writes them all. Keys that are not in the model are left out
+ *   pieces(keys)               how many pieces that is to a person, who does not see the record of a form · isForm(key) · thingsOf(state, keys): as the limit counts them
  *   new Held(list) .list .by (key → r) .set(list) · .patch(set, gone) · .of(key, t) → r that counts at t · .others(u, t) → is there anything u may not change?
  *   mayTouch(r, u)
  *   heldWhy(held, u, ops, now, after, t) → null, or { code: 'reserved', by, until, rs, what } for the first piece of somebody else that the edit changes, or takes something off or puts something on. now, after: the model before
  *                              and after. Notes, drawing issues, the shop's status, grids and settings are not stopped, nor what a change of a neighbor does to a joint between them (server/near.mjs tells the other)
- *   countOn(held, u, ops, state, t) → [{ by, n }]     how many pieces others have reserved are on the drawings these ops issue or send
+ *   heldAsker(…), onWhat(state, list, x)      the same for many edits at once; what a thing is on
+ *   countOn(held, u, ops, state, t, sheets) → [{ by, n }]     how many pieces others have reserved are on the drawings these ops issue or send. sheets: whose pieces a sheet shows (server/sheet-owners.mjs); an issue does not say it
  *   cleanReserve(file, t) → { n, list, last, turns, lost }      strict, from the disk; `last` and `turns` are the server's own (server/reserve.mjs)
  */
-import { ownersOf, askMany, calledAs, plantSteps } from './central-rights.js';
+import { ownersOf, placedBy, bySheets, askMany, calledAs, plantSteps } from './central-rights.js';
 import { split, listAt } from './state-lists.js';
 
 const H = 3600e3, DAY = 24 * H;
-export const LISTS = Object.freeze(['members', 'footings', 'stairs', 'plant', 'rc/elements']);
+export const LISTS = Object.freeze(['members', 'footings', 'stairs', 'plant', 'gens', 'rc/elements']);
 export const HOURS = Object.freeze([2, 8, 24, 72, 168, 336]), LONGEST = 14 * DAY, AGAIN = DAY, TURN = 600e3, NOTE = 120, ALL = 10000, ASKS = 20, WITH = 20;
 export const mostOf = (n) => Math.min(2000, Math.max(50, Math.floor(n / 4)));
-const KEY = /^(?:members|footings|stairs|plant|rc\/elements)\/#[\w.:-]{1,80}$/;
+const KEY = /^(?:members|footings|stairs|plant|gens|rc\/elements)\/#[\w.:-]{1,80}$/;
 export const isKey = (k) => typeof k === 'string' && KEY.test(k), keyOf = (list, id) => list + '/#' + id;
 const at = (k) => { const i = k.indexOf('/#'); return [k.slice(0, i), k.slice(i + 2)]; };
 
+/** The record a member was made by, as a key: 'w1:a.b' → 'plant/#w1', 'z3:T1' → 'gens/#z3'; '' for any other. */
+const formOf = (m) => { const g = typeof m?.gen === 'string' && /^([wz])\d+(?=:)/.exec(m.gen); return g ? keyOf(g[1] === 'w' ? 'plant' : 'gens', g[0]) : ''; }, hostOf = (x) => (x?.rec?.host?.plant ? keyOf('plant', x.rec.host.plant) : '');
+export const isForm = (k) => /^(?:plant|gens)\//.test(k);
+export const pieces = (keys) => keys.filter((k) => !k.startsWith('gens/')).length || keys.length;
+export const thingsOf = (state, keys) => { const groups = together(state, keys), had = new Set(groups.flat()); return groups.reduce((n, g) => n + (g.some(isForm) ? 1 : g.length), 0) + keys.filter((k) => !had.has(k)).length; };
 export function together(state, keys) {
-  const has = new Map(LISTS.map((l) => [l, new Map((listAt(state, l) || []).map((x) => [String(x.id), x]))])), members = has.get('members'), on = new Map(), made = new Map(), seen = new Set(), out = [];
-  for (const m of state.members || []) { if (m.attach && m.attach !== m.id) (on.get(m.attach) || on.set(m.attach, []).get(m.attach)).push(m.id); const g = typeof m.gen === 'string' && /^w\d+(?=:)/.exec(m.gen)?.[0]; if (g) (made.get(g) || made.set(g, []).get(g)).push(m.id); }
-  for (const k of keys) {
-    const [list, id] = at(k); if (seen.has(k) || !has.get(list)?.has(id)) continue;
-    const group = [], add = (key) => { if (!seen.has(key)) { seen.add(key); group.push(key); return true; } return false; };
-    const steel = (start) => { let top = start; for (let i = 0; i < 50 && members.get(top)?.attach && members.has(members.get(top).attach); i++) top = members.get(top).attach; const wait = [top, start]; for (let i = 0; i < wait.length && i < 1e5; i++) if (add(keyOf('members', wait[i]))) wait.push(...on.get(wait[i]) || []); };
-    if (list === 'members') steel(id); else { add(k); if (list === 'plant') for (const m of made.get(id) || []) steel(m); }
-    if (group.length) out.push(group);
-  }
+  const has = new Set(LISTS.flatMap((l) => (listAt(state, l) || []).map((x) => keyOf(l, x.id)))), next = new Map(), seen = new Set(), out = [], put = (a, b) => (next.get(a) || next.set(a, []).get(a)).push(b), tie = (a, b) => { if (b && a !== b) { put(a, b); put(b, a); } };
+  for (const m of state.members || []) { const k = keyOf('members', m.id); if (m.attach) tie(k, keyOf('members', m.attach)); tie(k, formOf(m)); }
+  for (const x of state.plant || []) tie(keyOf('plant', x.id), hostOf(x));
+  for (const k of keys) { if (seen.has(k) || !has.has(k)) continue; const group = [k]; seen.add(k); for (let i = 0; i < group.length; i++) for (const o of next.get(group[i]) || []) if (!seen.has(o)) { seen.add(o); group.push(o); } out.push(group.filter((o) => has.has(o))); }
   return out;
 }
 
@@ -54,27 +57,33 @@ export class Held {
 const ON = new Set([...LISTS, 'connections', 'welds', 'spotWelds']);
 /** A whole list sent at once, as the things of it that are other. */
 const steps = (list, now, after) => { const text = (s) => new Map((listAt(s, list) || []).map((x) => [String(x?.id), JSON.stringify(x)])), a = text(now), b = text(after); return [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).map((id) => [list, id]); };
-export function heldWhy(held, u, ops, now, after, t) {
-  if (!held.others(u, t)) return null;
-  const things = new Map(), note = (list, id) => { const k = keyOf(list, id); if (!things.has(k)) things.set(k, [list, id]); };
-  for (const op of ops) {
-    if (op.o === 'g') continue;
-    const { list, id } = split(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined);
-    if (id) { if (ON.has(list)) note(list, id); continue; }
-    if (op.o === 'ord') continue;   // only their order
-    if (list === 'plant') for (const s of plantSteps(now, after)) note('plant', s.path[1].slice(1)); else for (const l of list === 'rc' ? ['rc/elements'] : ON.has(list) ? [list] : []) for (const [q, i] of steps(l, now, after)) note(q, i);
-  }
-  if (!things.size) return null;
-  const find = (state) => { const maps = new Map(); return (list, id) => { let m = maps.get(list); if (!m) maps.set(list, m = new Map((listAt(state, list) || []).map((x) => [String(x?.id), x]))); return m.get(id); }; };
-  return askMany(() => {
-    for (const state of now === after ? [now] : [now, after]) { const get = find(state); for (const [list, id] of things.values()) { const x = get(list, id); if (x) for (const o of ownersOf(state, list, x)) { const r = o && held.of(keyOf(o.list, o.id), t); if (r && !mayTouch(r, u)) return { code: 'reserved', by: r.by, until: r.until, rs: r.id, what: calledAs(state, o.list, o.x) }; } } }
+/** The keys of what a thing is, or is on: a base plate is on its footing too, a member of a rack or of a truss belongs to it, a guard is on its platform. → [[key, { list, x }] ..] */
+export const onWhat = (state, list, x) => placedBy(state, list, x).filter(Boolean).flatMap((o) => [keyOf(o.list, o.id), o.list === 'members' ? formOf(o.x) : o.list === 'plant' ? hostOf(o.x) : ''].filter(Boolean).map((k) => [k, o]));
+/** The same question for many edits of the same two states: ask(ops) → as heldWhy. What is looked up for one stays for the next; to be used inside askMany, and only while the states stay as they are. */
+export function heldAsker(held, u, now, after, t) {
+  const maps = new Map(), kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
+  const get = (state, list, id) => { let of = maps.get(state); if (!of) maps.set(state, of = new Map()); let m = of.get(list); if (!m) of.set(list, m = new Map((listAt(state, list) || []).map((x) => [String(x?.id), x]))); return m.get(id); };
+  return (ops) => {
+    const things = new Map(), note = (list, id) => { const k = keyOf(list, id); if (!things.has(k)) things.set(k, [list, id]); };
+    for (const op of ops) {
+      if (op.o === 'g') continue;
+      const { list, id } = split(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined);
+      if (id) { if (ON.has(list)) note(list, id); continue; }
+      if (op.o === 'ord') continue;   // only their order
+      if (list === 'plant') for (const s of once('plant', () => plantSteps(now, after))) note('plant', s.path[1].slice(1)); else for (const l of list === 'rc' ? ['rc/elements'] : ON.has(list) ? [list] : []) for (const [q, i] of once(l, () => steps(l, now, after))) note(q, i);
+    }
+    for (const state of now === after ? [now] : [now, after]) for (const [list, id] of things.values()) { const x = get(state, list, id); if (x) for (const [k, o] of onWhat(state, list, x)) { const r = held.of(k, t); if (r && !mayTouch(r, u)) return { code: 'reserved', by: r.by, until: r.until, rs: r.id, what: calledAs(state, o.list, o.x) }; } }
     return null;
-  });
+  };
 }
+export const heldWhy = (held, u, ops, now, after, t) => (held.others(u, t) ? askMany(() => heldAsker(held, u, now, after, t)(ops)) : null);
 
-export function countOn(held, u, ops, state, t) {
-  if (!held.others(u, t)) return []; const out = new Map(), SHOWN = ['issues', 'keptMarks', 'sendings'];
-  askMany(() => { for (const op of ops) if (op.o === 'add' && op.path.length === 1 && SHOWN.includes(op.path[0])) for (const o of ownersOf(state, op.path[0], op.v)) { const k = o && keyOf(o.list, o.id), r = o && held.of(k, t); if (r && r.u !== u) (out.get(r.u) || out.set(r.u, { by: r.by, ids: new Set() }).get(r.u)).ids.add(k); } });
+/** What an edit issues or sends: a new issue, kept mark or sending, or one that was sent and goes out again with a revision. */
+const SHOWN = new Set(['issues', 'keptMarks', 'sendings']), AGAIN_SENT = new Set(['asm', 'part', 'rev']);
+const goesOut = (ops, state) => { const out = new Map(); for (const op of ops) if (SHOWN.has(op.path?.[0])) { if (op.o === 'add' && op.path.length === 1) out.set(op.path[0] + op.id, [op.path[0], op.v]); else if (op.o === 'put' && op.path[0] === 'sendings' && AGAIN_SENT.has(op.path[2])) { const x = (state.sendings || []).find((q) => '#' + q.id === op.path[1]); if (x) out.set('sendings' + x.id, ['sendings', x]); } } return [...out.values()]; };
+export function countOn(held, u, ops, state, t, sheets = null) {
+  if (!held.others(u, t)) return []; const list = goesOut(ops, state), out = new Map(); if (!list.length) return [];
+  bySheets(sheets && ((...a) => sheets(...a) || []), () => askMany(() => { for (const [l, x] of list) for (const o of ownersOf(state, l, x)) { const k = o && keyOf(o.list, o.id), r = o && held.of(k, t); if (r && r.u !== u) (out.get(r.u) || out.set(r.u, { by: r.by, ids: new Set() }).get(r.u)).ids.add(k); } }));
   return [...out.values()].map(({ by, ids }) => ({ by, n: ids.size }));
 }
 

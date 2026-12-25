@@ -8,6 +8,7 @@
  *   shop:<mark>, assembly:<mark>    every piece with that mark, not only the one that was drawn · parts:<id>  all that its record and the issue name · stair:<id>, gen:<id>  that thing
  *   plan:…, elevation:…             that one sheet is drawn here, and it is of every piece on it · any other (anchors, embeds, details, sheets of views) goes over the whole model, so it is of the whole job
  *   a mark that is kept             every piece that has it
+ *   a sending                       its pieces and sheets, and every piece that has one of its marks: those would get another
  * A mark is looked up in the model as it was before the edit too: else a kept mark that lies about its form could take the mark away from a piece of somebody else.
  */
 import { build } from '../app/build.js';
@@ -36,7 +37,7 @@ export class SheetOwners {
       const all = [now, state].filter((s, i, l) => l.indexOf(s) === i).map((s) => this._read(s)), here = all.at(-1), have = (kind, m) => all.flatMap((r) => r.by[kind].get(m) || []);
       if (list === 'keptMarks') { const at = /^(part|asm|foot):(.+)$/.exec(String(x.id)); return at ? [...have(at[1], at[2]), ...have(at[1], String(x.m))] : null; }
       if (list === 'issues') return this._issue(here, x, have);
-      if (list === 'sendings') { const out = []; for (const b of [x, ...(x.past || [])]) { for (const r of b.part || []) out.push(...(r.ids || [])); for (const s of b.sheets || []) { const l = this._issue(here, { sheet: s.id, number: s.no }, have); if (!l) return null; out.push(...l); } } return [...out, ...(x.open?.ids || []), ...(x.open?.add || [])]; }
+      if (list === 'sendings') { const out = [], every = (kind, m) => { const low = String(m || '').toLowerCase(); return all.flatMap((r) => [...r.by[kind]].filter(([q]) => q.toLowerCase() === low).flatMap(([, ids]) => ids)); }; for (const b of [x, ...(x.past || [])]) { for (const k of ['asm', 'part']) for (const r of b[k] || []) out.push(...(r.ids || []), ...every(k, r.m)); for (const s of b.sheets || []) { const l = this._issue(here, { sheet: s.id, number: s.no }, have); if (!l) return null; out.push(...l); } } return [...out, ...(x.open?.ids || []), ...(x.open?.add || [])]; }
       return null;
     };
   }

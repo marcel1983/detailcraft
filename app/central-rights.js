@@ -22,6 +22,7 @@
  *        A piece, a concrete element too, counts with the phase it had and the one it gets; concrete settings and loose bars have none. A connection or a weld is in every phase of the pieces it joins, a part welded to another also in that one's. Notes on
  *        drawings, issues with others and the talk about clashes have no phase and are free, one by one (all at once, or put in another order, they belong to the whole job); a new profile, connection or report format of the user's may be added, not changed.
  *   ownersOf(state, list, x) → [{ list, id, x }]    the things with a place and a phase of their own that a thing goes by; null among them: it cannot be told (the whole job)
+ *   placedBy(state, list, x)     the same for places: a base plate stands on its footing too      bySheets(sheets, fn) → fn()     ownersOf with limitWhy's `sheets`
  *   partOf(who) → 'phases' | 'kinds' | 'zones' | ''     what he has only a part of, for the words of a refusal
  *   zoneIn(state, zone, things) → [bool]     is any piece that each of these [list, thing] goes by at least partly in the zone? for a list somebody filters
  *   reach(who, state) → { n, of, j, jOf }     how many of the pieces, and of the connections, he may change by his rights as they are, and how many there are: every one is asked by limitWhy
@@ -176,7 +177,7 @@ function phaseOf(phases, ops, now, after) {
 // ---- zones ----
 const PLACED = new Set([...PIECES, 'rc/loose']);
 /** What a thing goes by when it is about places: a base plate stands on its footing too. */
-function placedBy(state, list, x) {
+export function placedBy(state, list, x) {
   const out = ownersOf(state, list, x); if (list !== 'connections' || !x?.extra) return out;
   mapExtra(x, { footing: (id) => { const f = byId(state, 'footings', id); if (f) out.push({ list: 'footings', id, x: f }); return id; } }); return out;
 }
@@ -205,6 +206,8 @@ export function reach(who, state) {
   counted = new Map();
   try { return askMany(() => { const [n, j] = [all, joints].map((l) => l.filter((o) => !limitWhy(who, o, state, state)).length); return { n, of, j, jOf }; }); } finally { counted = null; }
 }
+/** What fn() asks of ownersOf goes by these sheets (limitWhy's `sheets`). */
+export function bySheets(sheets, fn) { const was = sheetsBy; sheetsBy = sheets; try { return fn(); } finally { sheetsBy = was; } }
 /** Many questions about the same states, one after the other: what was looked up for one stays for the next. The states may not change meanwhile. */
 export function askMany(fn) { const was = index, kept = keepIndex; keepIndex = true; index = new Map(); try { return fn(); } finally { keepIndex = kept; index = was; } }
 

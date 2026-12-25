@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en una computadora del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 421a9ed3
+from: 0e15179b
 ---
 
 ## Qué aprenderá
@@ -123,14 +123,15 @@ Los formularios de los ejes y de los niveles muestran la lista completa. Si algu
 
 Seleccione las piezas, pulse el botón derecho y elija {{ui:Reservar…}}, o use el mismo botón en las propiedades. Diga por cuánto tiempo, de 2 horas a 14 días, y escriba una nota si quiere. Hasta entonces solo usted cambia esas piezas y las conexiones, soldaduras y placas que tienen. Los demás ven quién las tiene y hasta cuándo: en las propiedades, en el botón junto al nombre del proyecto, en la página del proyecto y en la vista 3D, como una caja con las letras de la persona. El botón con una persona y un candado sobre la vista oculta las cajas.
 
-- Lo que está soldado a una pieza va con ella. Si algunas piezas no están libres, no se reserva nada: se le dice quién las tiene y puede tomar las otras.
-- Una conexión entre su pieza y una pieza reservada por otra persona no la puede cambiar ninguno de los dos. {{ui:Dejar entrar a otros…}} permite que otra persona también cambie sus piezas.
-- {{ui:Pedirla…}} le avisa a la persona que usted necesita la pieza. Ya no puede alargar la reserva y, cuando quede libre, usted tiene los primeros diez minutos para reservarla.
+- Lo que está soldado a una pieza va con ella. Un bastidor de tuberías, una plataforma con sus barandales y escaleras fijas, o una estructura hecha por el asistente (una armadura, un marco rígido, una escalera de caracol, un tanque) va junta: con una de sus piezas se reserva toda, y lo que usted le agregue después también es suyo. Si algunas piezas no están libres, no se reserva nada: se le dice quién las tiene y puede tomar las otras.
+- Una conexión entre su pieza y una pieza reservada por otra persona no la puede cambiar ninguno de los dos. {{ui:Dejar entrar a otros…}} permite que otra persona también cambie sus piezas. Una placa base va con su zapata además de con su columna.
+- Los pernos sueltos y las varillas sueltas no dicen en qué pieza están, así que todos los pueden cambiar.
+- {{ui:Pedirla…}} le avisa a la persona que usted necesita la pieza. Ya no puede alargar la reserva y, cuando quede libre, usted tiene los primeros diez minutos para reservarla. {{ui:Ya no la necesito}} retira el pedido, y quien recibe permiso de entrar ya no espera.
 - Termina por sí sola, también si una computadora está apagada o el servidor estuvo detenido. Media hora antes se le avisa. {{ui:Alargar…}} cuenta desde ahora, pero nadie tiene una pieza más de 14 días desde la primera vez; devolverla y tomarla de nuevo en menos de un día no empieza otra cuenta.
-- Una persona puede tener a la vez la cuarta parte de las piezas del proyecto, 50 en todo caso y nunca más de 2,000.
+- Una persona puede tener a la vez la cuarta parte de las piezas del proyecto, 50 en todo caso y nunca más de 2,000. Un bastidor de tuberías, una plataforma o una estructura hecha por el asistente cuenta como una.
 - Quien administra el proyecto puede terminar una reserva en la página del proyecto, en {{ui:Piezas reservadas}}. A la persona se le dice el motivo y queda escrito en el historial. También termina cuando alguien sale del proyecto o pierde el permiso de detallar.
 - Para volver a una versión anterior mientras otras personas tienen piezas reservadas, primero se le pide terminar esas reservas.
-- Si trabajó sin conexión, o en una copia, en una pieza que otra persona tiene reservada, ese cambio queda fuera y se lo nombra. Su copia se queda, y puede unirla cuando la pieza esté libre.
+- Si trabajó sin conexión, o en una copia, en una pieza que otra persona tiene reservada, ese cambio queda fuera y se lo nombra. Si alguien reserva una pieza mientras usted mira la lista, se le muestra la lista nueva antes de que entre algo. Su copia se queda, y puede unirla cuando la pieza esté libre.
 
 Lo que sigue igual: el estado de producción, emitir planos (se le avisa si alguien todavía trabaja en una pieza del plano), las notas en los planos, los ejes y los ajustes. Un vecino también puede mover una pieza libre cuya conexión llega a la suya; se le avisa para que revise ese extremo.
 

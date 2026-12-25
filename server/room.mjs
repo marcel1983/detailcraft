@@ -97,6 +97,9 @@ const sameValue = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.string
 const lostOf = (list) => (fieldOf(list) === 'id' ? 'deleted' : 'renamed');
 const keyOf = (path, id) => 'e:' + (id === undefined ? path : [...path, '#' + id]).join('/');
 
+/** What a plan leaves out, to see whether it is still what somebody was shown. */
+const leftOut = (s) => JSON.stringify(s.refused.map((g) => [g.key, typeof g.why === 'string' ? g.why : g.why?.code]).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+
 /** The model as its file gives it back: how a copy of it reads too, so only what a person changed differs. */
 function readBack(model) { const m = new Model(); m.load(model.toJSON()); return m; }
 
@@ -479,7 +482,7 @@ export class Room {
   look(id, take, who) {
     const r = this._work(id, take, who);
     if (!r) return null;
-    const N = this._names(), state = r.P.back ? r.P.now.state : this.model.state, own = (list, id) => [...list.split('/'), '#' + id], thing = (list, id) => N.of(list, id, [state, r.P.mine.state, r.P.base].map((x) => valueAt(x, own(list, id))).find(Boolean));
+    r.P.shown = leftOut(r.s); const N = this._names(), state = r.P.back ? r.P.now.state : this.model.state, own = (list, id) => [...list.split('/'), '#' + id], thing = (list, id) => N.of(list, id, [state, r.P.mine.state, r.P.base].map((x) => valueAt(x, own(list, id))).find(Boolean));
     const what = (c) => { if (c.why === 'lacks') return c.what; const w = { ...c.what, ...(c.what.id ? thing(c.what.list, c.what.id) : {}) }; return c.what.n ? { ...w, n: c.what.n } : w; }, two = (c, a, b) => between(valueAt(a, own(c.what.list, c.what.id)), valueAt(b, own(c.what.list, c.what.id)));
     const byId = new Map(r.plan.clashes.map((c) => ['clash:' + c.id, c])), name = (key) => { const c = byId.get(key), i = key.indexOf('/#'); return c ? what(c) : i < 0 ? thing(key.replace(/\/$/, ''), '') : thing(key.slice(0, i), key.slice(i + 2)); };
     const key = (k) => { const i = k.indexOf('/#'); return thing(k.slice(0, i), k.slice(i + 2)); }, undo = r.undo && { ...r.undo, stays: r.undo.stays.map((w) => { const at = split(w.path); return { what: at.id ? thing(at.list, at.id) : { list: at.list, id: '' }, field: at.rest.filter((x) => x[0] !== '#').join('.'), by: w.by, gone: w.gone }; }), beside: r.undo.beside.map((w) => ({ what: key(w.key), on: key(w.on), by: w.by })) };
@@ -494,6 +497,7 @@ export class Room {
     if (q !== this.q) { const l = this.look(id, take, who); return l && { again: true, ...l }; }
     const r = this._work(id, take, who);
     if (!r) return null;
+    if (r.P.shown !== leftOut(r.s)) { const l = this.look(id, take, who); return l && { again: true, ...l }; }   // no edit came in, but somebody reserved a piece, or gave one back, or his rights are others: not everything he was shown goes in now
     if (!r.s.ops.length) { this.plans.delete(id); return { done: true, things: 0 }; }
     const { W } = this._goes(r, who), stop = this.large.stop(who, W, big);
     if (stop) { if (stop.code !== 'big') return { failed: stop.code }; const l = this.look(id, take, who); return l && { again: true, ...l }; }

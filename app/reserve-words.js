@@ -25,6 +25,7 @@ export function saysRes(b) {
     case 'res-end': return [say('reserve.told.' + (['time', 'manage', 'limits', 'back', 'longer'].includes(b.how) ? b.how : 'time'), { n, by, until: at, why: b.why ? '“' + b.why + '”' : '—' })];
     case 'res-turn': return [say('reserve.told.turn', { n, until: at })];
     case 'res-asked': return [t('reserve.told.asked', { n, by }) + (b.note ? ' “' + b.note + '”' : '')];
+    case 'res-unasked': return [t('reserve.told.unasked', { n, by })];
     case 'res-with': return [say('reserve.told.with', { n, by, until: at })];
     case 'res-issued': return (Array.isArray(b.list) ? b.list.slice(0, 20) : []).map((x) => t('reserve.told.issued', { by: someone(x?.by), n: Number(x?.n) || 0 }));
     default: return [];

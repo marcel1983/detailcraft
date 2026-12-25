@@ -79,6 +79,7 @@ export function mountCentral(app, C, { root, fileHost, print, again = () => {}, 
     if (C.status !== 'out') out.push(el('p', {}, C.people.length ? t('central.people', { list: [...new Set(C.people)].join(', ') }) : t('central.people.none')));
     out.push(...C.reserveRows());
     if (C.others) out.push(el('p', {}, t('central.more', { n: C.others }), ' ', btn(t('central.more.do'), () => C.again(), 'more')));
+    if (C.told.length) out.push(el('h3', {}, t('central.told', { n: C.told.length })), el('ul', { className: 'dc-central-list', tabIndex: 0, dataset: { centralTold: '' } }, ...C.told.slice(0, 50).map((r) => el('li', {}, r.text))), C.refused.length ? '' : el('p', { className: 'dc-central-do' }, btn(t('central.refused.clear'), () => { C.clearRefused(); shown?.fill(); }, 'clear')));
     if (C.refused.length) {
       out.push(el('h3', {}, t('central.refused', { n: C.refused.length })), el('ul', { className: 'dc-central-list', tabIndex: 0 }, ...C.refused.slice(0, 50).map((r) => el('li', {}, r.text))));
       const mine = C.copyOfMine();

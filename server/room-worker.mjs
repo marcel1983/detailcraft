@@ -40,7 +40,7 @@ const DO = {
   guard: ({ guard }) => room.setGuard(guard),
   people: ({ people }) => { room.reserve.setPeople(people); return true; },
   reserveList: ({ who }) => room.reserve.list(who), reserve: ({ who, ...how }) => room.reserve.take(who, how),
-  reserveDo: ({ who, id, what, ...a }) => { const V = room.reserve; return what === 'longer' ? V.longer(who, id, a.hours) : what === 'end' ? V.end(who, id, a.why) : what === 'give' ? V.give(who, id, a.ids) : what === 'with' ? V.share(who, id, a.with) : V.ask(who, id, a.note); },
+  reserveDo: ({ who, id, what, ...a }) => { const V = room.reserve; return what === 'longer' ? V.longer(who, id, a.hours) : what === 'end' ? V.end(who, id, a.why) : what === 'give' ? V.give(who, id, a.ids) : what === 'with' ? V.share(who, id, a.with) : what === 'unask' ? V.unask(who, id) : V.ask(who, id, a.note); },
   zoned: ({ zoned }) => { room.near.people = zoned; return true; }, zones: ({ zones }) => zonePlan(room.model.state, zones), lineUp: ({ zone }) => lineUp(room.model.state, zone), reach: ({ people }) => reachOf(() => ({ state: room.model.state, q: room.q }), people),
   info: () => ({ q: room.q, people: [...room.conns.values()].map((x) => x.who.name), members: room.model.state.members.length, name: room.model.state.name, phases: room.model.state.phases }),
   versions: () => room.versions(), edits: ({ q }) => room.edits(q),

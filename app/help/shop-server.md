@@ -123,14 +123,15 @@ The forms of the grid lines and of the levels show the whole list. If somebody c
 
 Pick the pieces, press the right button and choose {{ui:Reserve…}}, or use the same button in the properties. Say for how long, from 2 hours to 14 days, and write a note if you like. Until then only you change those pieces and the joints, welds and plates on them. The others see who has them and until when: in the properties, behind the button beside the project's name, on the project's page, and in the 3D view as a box with the person's letters. The button with a person and a lock over the view hides the boxes.
 
-- What is welded to a piece goes with it. If some of the pieces are not free, nothing is reserved: you are told who has them, and may take the others.
-- A joint between your piece and somebody else's reserved piece can be changed by neither. {{ui:Let others in…}} lets a person change your pieces too.
-- {{ui:Ask for it…}} tells the person you need a piece. He cannot keep it longer then, and when it is free you have the first ten minutes to reserve it.
+- What is welded to a piece goes with it. A rack, a platform with its guards and ladders, or a structure made by the assistant (a truss, a frame, a spiral stair, a tank) goes together: one of its members reserves all of it, and what you add to it later is yours too. If some of the pieces are not free, nothing is reserved: you are told who has them, and may take the others.
+- A joint between your piece and somebody else's reserved piece can be changed by neither. {{ui:Let others in…}} lets a person change your pieces too. A base plate goes with its footing as well as with its column.
+- Loose bolts and loose bars do not say which piece they are in, so everybody can still change them.
+- {{ui:Ask for it…}} tells the person you need a piece. He cannot keep it longer then, and when it is free you have the first ten minutes to reserve it. {{ui:I no longer need it}} takes the request back, and whoever is let in waits no longer.
 - It ends by itself, also when a computer is off or the server was stopped. Half an hour before the end you are told. {{ui:Longer…}} counts from now, but nobody keeps a piece more than 14 days from the first time; giving it back and taking it again within a day does not start anew.
-- One person may have a quarter of the pieces of a project at once, 50 in any case and never more than 2,000.
+- One person may have a quarter of the pieces of a project at once, 50 in any case and never more than 2,000. A rack, a platform or a structure made by the assistant counts as one.
 - Who manages the project can end a reservation on the project's page, under {{ui:Reserved pieces}}. The person is told why, and it is written in the history. It also ends when somebody is taken off the project or loses the right to detail.
 - To go back to an earlier version while others have pieces reserved, you are asked to end their reservations first.
-- If you worked without connection, or in a copy, on a piece that somebody has reserved, that change is left out and named. Your copy stays, and you can join it when the piece is free.
+- If you worked without connection, or in a copy, on a piece that somebody has reserved, that change is left out and named. If somebody reserves a piece while you look at the list, you are shown the new list before anything goes in. Your copy stays, and you can join it when the piece is free.
 
 What still goes on: the shop status, issuing drawings (you are told when somebody is still working on a piece of the drawing), notes on drawings, grids and settings. A neighbor may also move a free piece whose joint reaches yours; you are told, so that you look at that end.
 

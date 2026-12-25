@@ -5,10 +5,10 @@
  *
  *   const V = new Reserve(room);   V.open()   V.tick()   every few seconds: what has ended is told
  *   V.why(who, ops, now, after)    may this edit go in? (Room._decide: an edit, a copy that is joined, changes taken back)      V.sort(who, groups) → [{ g, key, why }]   the same for many at once
- *   V.after(who, ops)              the edit is in: pieces made in the place of reserved ones are reserved too, and who issues a drawing hears who still works on it
+ *   V.after(who, ops)              the edit is in: what was added to a reserved piece (a member of its rack or truss, a plate welded to it) or made in its place is reserved with it, and who issues a drawing hears who still works on it
  *   V.setPeople(list | null)       [{ id, name, rights, phases … }] who may do what in the project now (projects.mjs); null: not known. Who is off the list, or may not change a piece any more, has it no longer
  *   V.take(who, { ids, hours, note, with, rest })     → { id, n, until, short, left }      throws { code: 'res-taken', more: { taken, takenN, not, rest } } when some are not free; rest: true takes the others
- *   V.longer(who, rs, hours) · V.end(who, rs, why) · V.give(who, rs, ids) · V.share(who, rs, [user id]) · V.ask(who, rs, note)
+ *   V.longer(who, rs, hours) · V.end(who, rs, why) · V.give(who, rs, ids) · V.share(who, rs, [user id]) · V.ask(who, rs, note) · V.unask(who, rs)
  *   V.others(who) → [r]   V.endFor(who)     going back to a version changes every piece
  *   V.list(who) → what the page of the server shows of them (api-reserve.mjs)
  *   V.says() → { now, all }        for the windows: `warn` { dc: 'res', now, all } or { dc: 'res', now, set, gone }
@@ -16,7 +16,7 @@
  * When one ends for which somebody has asked, the first who asked has TURN to reserve it before anybody else, then the next. A person who gives back and reserves again goes on from his first moment (`last`).
  * What is done is said to room.act (acts.mjs writes it).
  */
-import { HOURS, LONGEST, AGAIN, TURN, NOTE, ALL, ASKS, WITH, Held, heldWhy, countOn, cleanReserve, isKey, keyOf, mayTouch, mostOf, together, word, LISTS } from '../app/reserve.js';
+import { HOURS, LONGEST, AGAIN, TURN, NOTE, ALL, ASKS, WITH, Held, heldWhy, heldAsker, countOn, cleanReserve, isKey, isForm, keyOf, mayTouch, mostOf, pieces, thingsOf, together, word, LISTS } from '../app/reserve.js';
 import { limitWhy, limited, askMany } from '../app/central-rights.js';
 import { lightCopy } from '../app/central-quick.js';
 import { putSteps } from '../app/live.js';
@@ -47,10 +47,12 @@ export class Reserve {
   }
   _tell(u, b) { const m = { at: new Date(this.R.now()).toISOString(), ...b }, to = [...this.R.conns].filter(([, x]) => x.who.id === u); if (to.length) for (const [conn] of to) this.R.send(conn, { t: 'warn', b: m }); else this.R.large.tell(u, m); }
   list(who) {
-    this.tick(); const st = this.R.model.state, has = new Map(LISTS.map((l) => [l, new Set((listAt(st, l) || []).map((x) => String(x.id)))])), there = (k) => { const i = k.indexOf('/#'); return has.get(k.slice(0, i)).has(k.slice(i + 2)); }, pieces = [...has.values()].reduce((n, s) => n + s.size, 0);
-    return { now: this.R.now(), pieces, most: mostOf(pieces), people: this.people ? [...this.people.values()].filter((p) => p.rights.includes('detail') && p.id !== who.id).map((p) => ({ id: p.id, name: p.name })) : [],
-      list: this.S.list.map((r) => { const l = r.ids.filter(there), own = r.u === who.id, over = !own && this._over(who, r); return { id: r.id, by: r.by, mine: own, from: r.from, until: r.until, top: r.until >= r.from + LONGEST, note: r.note, n: r.ids.length, gone: r.ids.length - l.length, what: this._names(l.slice(0, 12)), with: r.with.map((p) => (own ? p : { by: p.by })), asked: r.asked.map((p) => ({ by: p.by, at: p.at, note: p.note, mine: p.u === who.id })), may: { end: own || over, longer: over || (own && !r.asked.length), ask: !own && !mayTouch(r, who.id) && who.rights.includes('detail') && !r.asked.some((p) => p.u === who.id) } }; }) };
+    this.tick(); const st = this.R.model.state, has = new Map(LISTS.map((l) => [l, new Set((listAt(st, l) || []).map((x) => String(x.id)))])), there = (k) => { const i = k.indexOf('/#'); return has.get(k.slice(0, i)).has(k.slice(i + 2)); }, all = this._count(st);
+    return { now: this.R.now(), pieces: all, most: mostOf(all), people: this.people ? [...this.people.values()].filter((p) => p.rights.includes('detail') && p.id !== who.id).map((p) => ({ id: p.id, name: p.name })) : [],
+      list: this.S.list.map((r) => { const l = r.ids.filter(there), own = r.u === who.id, over = !own && this._over(who, r); return { id: r.id, by: r.by, mine: own, from: r.from, until: r.until, top: r.until >= r.from + LONGEST, note: r.note, n: pieces(r.ids), gone: r.ids.length - l.length, what: this._names(l.filter((k) => !k.startsWith('gens/')).slice(0, 12)), with: r.with.map((p) => (own ? p : { by: p.by })), asked: r.asked.map((p) => ({ by: p.by, at: p.at, note: p.note, mine: p.u === who.id })), may: { end: own || over, longer: over || (own && !r.asked.length), ask: !own && !mayTouch(r, who.id) && who.rights.includes('detail') && !r.asked.some((p) => p.u === who.id), unask: r.asked.some((p) => p.u === who.id) } }; }) };
   }
+  /** How many pieces there are; the record of a form is none. */
+  _count(st) { return LISTS.reduce((n, l) => n + (l === 'gens' ? 0 : listAt(st, l)?.length || 0), 0); }
   says() { return { now: this.R.now(), all: this.S.list }; }
   _get(S, id) { const r = S.list.find((q) => q.id === id); if (!r) throw fail('res-gone'); return r; }
 
@@ -70,7 +72,7 @@ export class Reserve {
   }
   /** Whose turn it is among those who asked: each has TURN, and is told when it comes. */
   _turns(S, T, t) {
-    for (const q of S.turns) { const i = Math.floor((t - q.at) / TURN); while (q.told < i && q.told < q.q.length) { q.told++; const p = q.told === i && q.q[i]; if (p) T.says.push([p.u, { dc: 'res-turn', n: q.ids.length, until: q.at + (i + 1) * TURN }]); } }
+    for (const q of S.turns) { const i = Math.floor((t - q.at) / TURN); while (q.told < i && q.told < q.q.length) { q.told++; const p = q.told === i && q.q[i]; if (p) T.says.push([p.u, { dc: 'res-turn', n: pieces(q.ids), until: q.at + (i + 1) * TURN }]); } }
     S.turns = S.turns.filter((q) => q.told < q.q.length);
   }
   _turnOf(S, k, t) { const q = S.turns.find((x) => x.ids.includes(k)); if (!q) return null; const i = Math.max(0, Math.floor((t - q.at) / TURN)), p = q.q[i]; return p ? { ...p, until: q.at + (i + 1) * TURN, q, i } : null; }
@@ -81,39 +83,43 @@ export class Reserve {
       for (const r of [...S.list]) {
         if (!may(r.u)) { this._free(S, T, r, r.ids, { how: 'off' }); continue; }
         if (off(r.with) || off(r.asked)) { r.with = r.with.filter((p) => may(p.u)); r.asked = r.asked.filter((p) => may(p.u)); T.set.add(r.id); }
-        const w = this.people.get(r.u), out = this._notHis(w, r.ids); if (out.length) this._free(S, T, r, out, { how: 'limits' });
+        const w = this.people.get(r.u), out = this._notHis(w, r.ids); if (out.length) this._free(S, T, r, [...out, ...together(this.R.model.state, out).flat()], { how: 'limits' });   // half a rack is nobody's
       }
-      if (S.turns.some((q) => off(q.q))) { for (const q of S.turns) { const i = q.told, was = q.q[i]?.u; q.q = q.q.filter((p, k) => k < i || may(p.u)); if (q.q[i] && q.q[i].u !== was) T.says.push([q.q[i].u, { dc: 'res-turn', n: q.ids.length, until: q.at + (i + 1) * TURN }]); } T.dirty = true; }
+      if (S.turns.some((q) => off(q.q))) { for (const q of S.turns) { const i = q.told, was = q.q[i]?.u; q.q = q.q.filter((p, k) => k < i || may(p.u)); if (q.q[i] && q.q[i].u !== was) T.says.push([q.q[i].u, { dc: 'res-turn', n: pieces(q.ids), until: q.at + (i + 1) * TURN }]); } T.dirty = true; }
       this._turns(S, T, this.R.now());
     }, true);
   }
-  /** Those of these pieces he may not change. One that is not in the model just now (deleted, perhaps to come back) is let be. */
+  /** Those of these pieces he may not change. One that is not in the model just now (deleted, perhaps to come back) is let be, and so is the record of a form whose members are among them: he may change those one by one. */
   _notHis(who, keys) {
     if (!limited(who)) return []; const st = this.R.model.state, has = new Map(LISTS.map((l) => [l, new Set((listAt(st, l) || []).map((x) => String(x.id)))]));
-    return askMany(() => keys.filter((k) => { const i = k.indexOf('/#'); return has.get(k.slice(0, i)).has(k.slice(i + 2)) && limitWhy(who, asOp(k), st, st); }));
+    const all = new Set(keys), inIt = new Set(keys.some(isForm) ? st.members.filter((m) => m.gen && all.has(keyOf('members', m.id))).map((m) => String(m.gen).split(':')[0]) : []);
+    return askMany(() => keys.filter((k) => { const i = k.indexOf('/#'); return !(isForm(k) && inIt.has(k.slice(i + 2))) && has.get(k.slice(0, i)).has(k.slice(i + 2)) && limitWhy(who, asOp(k), st, st); }));
   }
   /** Takes these out of a reservation, or ends it. */
   _free(S, T, r, keys, { how, by = null, why = '', at = this.R.now() }) {
     const out = new Set(keys), ids = r.ids.filter((k) => out.has(k)), all = ids.length === r.ids.length, t = this.R.now(); if (!ids.length) return;
     S.last.push({ u: r.u, with: r.with.map((p) => p.u), from: r.from, ended: Math.min(at, t), ids }); S.last = S.last.slice(-500);
-    if (r.asked.length) { const q = { at: t, told: 0, q: r.asked, ids }; S.turns = [...S.turns, q].slice(-200); T.says.push([q.q[0].u, { dc: 'res-turn', n: ids.length, until: t + TURN }]); }
+    if (r.asked.length) { const q = { at: t, told: 0, q: r.asked, ids }; S.turns = [...S.turns, q].slice(-200); T.says.push([q.q[0].u, { dc: 'res-turn', n: pieces(ids), until: t + TURN }]); }
     if (all) { S.list.splice(S.list.indexOf(r), 1); T.gone.push(r.id); T.set.delete(r.id); } else { r.ids = r.ids.filter((k) => !out.has(k)); T.set.add(r.id); }
-    if (by?.id !== r.u && how !== 'off') T.says.push([r.u, { dc: 'res-end', how, n: ids.length, ...(by ? { by: by.name } : {}), ...(why ? { why } : {}) }]);
-    T.acts.push({ k: 'freed', how, count: ids.length, u: by?.id || '', by: by?.name || '', name: r.by, until: r.until, ...(why ? { label: why } : {}) });
+    if (by?.id !== r.u && how !== 'off') T.says.push([r.u, { dc: 'res-end', how, n: pieces(ids), ...(by ? { by: by.name } : {}), ...(why ? { why } : {}) }]);
+    T.acts.push({ k: 'freed', how, count: pieces(ids), u: by?.id || '', by: by?.name || '', name: r.by, until: r.until, ...(why ? { label: why } : {}) });
   }
 
   // ---- an edit ----
   why(who, ops, now, after) { return heldWhy(this.held, who.id, ops, now, after, this.R.now()); }
   sort(who, groups) {
     if (!this.held.others(who.id, this.R.now()) || !groups.length) return [];
-    try { const st = this.R.model.state, ops = groups.flatMap((g) => g.ops), after = putSteps(lightCopy(st, ops), ops); return groups.flatMap((g) => { const why = this.why(who, g.ops, st, after); return why ? [{ g, key: g.key, why }] : []; }); } catch { return []; }   // it cannot be told this way: the whole check does
+    try { const st = this.R.model.state, ops = groups.flatMap((g) => g.ops), after = putSteps(lightCopy(st, ops), ops); return askMany(() => { const ask = heldAsker(this.held, who.id, st, after, this.R.now()); return groups.flatMap((g) => { const why = ask(g.ops); return why ? [{ g, key: g.key, why }] : []; }); }); } catch { return []; }   // it cannot be told this way: the whole check does
   }
   after(who, ops) {
-    if (!this.S.list.length) return; const t = this.R.now();
-    const said = countOn(this.held, who.id, ops, this.R.model.state, t); if (said.length) this._tell(who.id, { dc: 'res-issued', list: said.slice(0, 20) });
-    const key = (op) => (op.path && LISTS.includes(op.path.join('/')) ? keyOf(op.path.join('/'), op.id) : ''), of = ops.map((op) => op.o === 'del' && this.held.of(key(op), t)).find((r) => r && mayTouch(r, who.id)); if (!of) return;
-    const fresh = ops.filter((op) => op.o === 'add').map(key).filter((k) => isKey(k) && !this.held.by.has(k)), room = ALL - this.held.by.size; if (!fresh.length || room <= 0) return;
-    this._do((S, T) => { this._get(S, of.id).ids.push(...fresh.slice(0, room)); T.set.add(of.id); }, true);
+    if (!this.S.list.length) return; this.tick(); const t = this.R.now(), st = this.R.model.state;
+    let said = []; try { said = countOn(this.held, who.id, ops, st, t, this.R.sheets.of(st)); } catch { /* it cannot be drawn: without the notice */ } if (said.length) this._tell(who.id, { dc: 'res-issued', list: said.slice(0, 20) });
+    const add = new Map(), key = (op) => (op.path && LISTS.includes(op.path.join('/')) ? keyOf(op.path.join('/'), op.id) : ''), free = (k) => isKey(k) && !this.held.by.has(k), to = (r, l) => { for (const k of l) if (!add.has(k)) add.set(k, r.id); };
+    const made = ops.filter((op) => op.o === 'add').map(key).filter(Boolean), tied = ops.flatMap((op) => (op.o === 'put' && op.path[0] === 'members' && ['attach', 'gen'].includes(op.path[2]) ? ['members/' + op.path[1]] : [])), plant = ops.some((op) => op.path?.[0] === 'plant') ? (st.plant || []).map((x) => keyOf('plant', x.id)) : [];
+    if (made.length || tied.length || plant.length) for (const g of together(st, [...made, ...tied, ...plant])) { const l = g.filter(free), r = l.length && g.map((k) => this.held.of(k, t)).find((q) => q && mayTouch(q, who.id)); if (r) to(r, l); }
+    const of = made.length && ops.map((op) => op.o === 'del' && this.held.of(key(op), t)).find((r) => r && mayTouch(r, who.id)); if (of) to(of, made.filter(free));   // a piece that was split, or made again
+    const room = ALL - this.held.by.size; if (!add.size || room <= 0) return;
+    this._do((S, T) => { for (const [k, id] of [...add].slice(0, room)) { this._get(S, id).ids.push(k); T.set.add(id); } }, true);
   }
 
   // ---- what a person asks for ----
@@ -133,7 +139,7 @@ export class Reserve {
     }
     if ((taken.length || not) && (!rest || !free.length)) { const l = taken.slice(0, 20), N = this._names(l.map((x) => x.k)); throw fail('res-taken', { taken: l.map((x, i) => ({ what: N[i], by: x.by, until: x.until, ...(x.rs ? { rs: x.rs } : {}), ...(x.turn ? { turn: true } : {}) })), takenN: taken.length, not, rest: groups.length - taken.length - not - his }); }
     if (!free.length) throw fail('res-yours');
-    const mine = S0.list.filter((r) => r.u === who.id).reduce((n, r) => n + r.ids.length, 0) + free.length, most = mostOf(LISTS.reduce((n, l) => n + (listAt(st, l)?.length || 0), 0));
+    const own = S0.list.filter((r) => r.u === who.id).flatMap((r) => r.ids), mine = thingsOf(st, [...own, ...free]), most = mostOf(this._count(st));
     if (mine > most) throw fail('res-many', { n: mine, most }); if (this.held.by.size + free.length > ALL) throw fail('res-full');
     const now = new Set(free), before = S0.last.filter((q) => (q.u === who.id || q.with.includes(who.id)) && t - q.ended < AGAIN && q.ids.some((k) => now.has(k))), from = Math.min(t, ...before.map((q) => q.from)), until = Math.min(t + hours * 3600e3, from + LONGEST);
     if (until - t < 5 * MIN) throw fail('res-rest', { at: new Date(Math.max(...before.map((q) => q.ended)) + AGAIN).toISOString() });
@@ -141,8 +147,8 @@ export class Reserve {
       const asked = []; for (const q of S.turns) if (q.ids.some((k) => now.has(k))) { const i = Math.max(0, Math.floor((t - q.at) / TURN)); for (const p of q.q.slice(i)) if (p.u !== who.id && !asked.some((a) => a.u === p.u)) asked.push(p); q.ids = q.ids.filter((k) => !now.has(k)); }
       S.turns = S.turns.filter((q) => q.ids.length); for (const q of S.last) q.ids = q.ids.filter((k) => !now.has(k)); S.last = S.last.filter((q) => q.ids.length);
       const r = { id: 'rs-' + ++S.n, u: who.id, by: who.name, from, until, note: word(note, NOTE), ids: free, with: this._mates(who, mates), asked: asked.slice(0, ASKS) }; S.list.push(r); T.set.add(r.id);
-      T.acts.push({ k: 'reserve', u: who.id, by: who.name, count: free.length, until, ...(r.note ? { label: r.note } : {}) });
-      return { id: r.id, n: free.length, until, short: until < t + hours * 3600e3, left: taken.length + not };
+      T.acts.push({ k: 'reserve', u: who.id, by: who.name, count: pieces(free), until, ...(r.note ? { label: r.note } : {}) });
+      return { id: r.id, n: pieces(free), until, short: until < t + hours * 3600e3, left: taken.length + not };
     });
   }
   _mates(who, l) { return [...new Set(Array.isArray(l) ? l : [])].filter((u) => typeof u === 'string' && u !== who.id && this.people?.get(u)?.rights.includes('detail')).slice(0, WITH).map((u) => ({ u, by: this.people.get(u).name })); }
@@ -150,19 +156,21 @@ export class Reserve {
     this.tick(); if (!HOURS.includes(hours)) throw fail('body'); const t = this.R.now(), r0 = this._get(this.S, id), over = this._over(who, r0); if (r0.u !== who.id && !over) throw fail('right', { right: 'manage' });
     if (r0.asked.length && !over) throw fail('res-asked', { by: r0.asked[0].by });
     const until = Math.min(t + hours * 3600e3, r0.from + LONGEST); if (until <= r0.until) throw fail(r0.until >= r0.from + LONGEST ? 'res-top' : 'res-less');
-    return this._do((S, T) => { this._get(S, id).until = until; T.set.add(id); T.acts.push({ k: 'relonger', u: who.id, by: who.name, name: r0.by, count: r0.ids.length, until }); if (r0.u !== who.id) T.says.push([r0.u, { dc: 'res-end', how: 'longer', n: r0.ids.length, by: who.name, until }]); return { until, short: until < t + hours * 3600e3 }; });
+    return this._do((S, T) => { this._get(S, id).until = until; T.set.add(id); T.acts.push({ k: 'relonger', u: who.id, by: who.name, name: r0.by, count: pieces(r0.ids), until }); if (r0.u !== who.id) T.says.push([r0.u, { dc: 'res-end', how: 'longer', n: pieces(r0.ids), by: who.name, until }]); return { until, short: until < t + hours * 3600e3 }; });
   }
   end(who, id, why = '') { return this.give(who, id, null, why); }
   give(who, id, ids, why = '') {
     this.tick(); const r0 = this._get(this.S, id), own = r0.u === who.id; if (!own && !this._over(who, r0)) throw fail('right', { right: 'manage' });
     const keys = ids === null ? r0.ids : [...new Set([...(Array.isArray(ids) ? ids : []).filter(isKey), ...together(this.R.model.state, (Array.isArray(ids) ? ids : []).filter(isKey)).flat()])].filter((k) => r0.ids.includes(k)); if (!keys.length) throw fail('res-none');
-    return this._do((S, T) => { this._free(S, T, this._get(S, id), keys, { how: own ? 'own' : 'manage', by: who, why: own ? '' : word(why, NOTE) }); return { n: keys.length }; });
+    return this._do((S, T) => { this._free(S, T, this._get(S, id), keys, { how: own ? 'own' : 'manage', by: who, why: own ? '' : word(why, NOTE) }); return { n: pieces(keys) }; });
   }
-  share(who, id, l) { this.tick(); const r0 = this._get(this.S, id); if (r0.u !== who.id) throw fail('right', { right: 'detail' }); return this._do((S, T) => { const r = this._get(S, id), was = new Set(r.with.map((p) => p.u)); r.with = this._mates(who, l); T.set.add(id); for (const p of r.with) if (!was.has(p.u)) T.says.push([p.u, { dc: 'res-with', by: who.name, n: r.ids.length, until: r.until }]); return { with: r.with }; }); }
+  share(who, id, l) { this.tick(); const r0 = this._get(this.S, id); if (r0.u !== who.id) throw fail('right', { right: 'detail' }); return this._do((S, T) => { const r = this._get(S, id), was = new Set(r.with.map((p) => p.u)); r.with = this._mates(who, l); r.asked = r.asked.filter((p) => !mayTouch(r, p.u)); T.set.add(id); for (const p of r.with) if (!was.has(p.u)) T.says.push([p.u, { dc: 'res-with', by: who.name, n: pieces(r.ids), until: r.until }]); return { with: r.with }; }); }
   ask(who, id, note = '') {
     this._may(who); this.tick(); const r0 = this._get(this.S, id); if (mayTouch(r0, who.id)) throw fail('res-yours'); if (r0.asked.some((p) => p.u === who.id)) throw fail('res-twice'); if (r0.asked.length >= ASKS) throw fail('res-full');
-    const p = { u: who.id, by: who.name, at: this.R.now(), note: word(note, NOTE) }; return this._do((S, T) => { this._get(S, id).asked.push(p); T.set.add(id); T.says.push([r0.u, { dc: 'res-asked', by: p.by, n: r0.ids.length, note: p.note }]); return { until: r0.until }; });
+    const p = { u: who.id, by: who.name, at: this.R.now(), note: word(note, NOTE) }; return this._do((S, T) => { this._get(S, id).asked.push(p); T.set.add(id); T.says.push([r0.u, { dc: 'res-asked', by: p.by, n: pieces(r0.ids), note: p.note }]); return { until: r0.until }; });
   }
+  /** He needs it no longer. */
+  unask(who, id) { this.tick(); const r0 = this._get(this.S, id); if (!r0.asked.some((p) => p.u === who.id)) throw fail('res-unasked'); return this._do((S, T) => { const r = this._get(S, id); r.asked = r.asked.filter((p) => p.u !== who.id); T.set.add(id); T.says.push([r.u, { dc: 'res-unasked', by: who.name, n: pieces(r.ids) }]); return { until: r.until }; }); }
   others(who) { this.tick(); return this.S.list.filter((r) => r.u !== who.id); }
   endFor(who) { if (!this.others(who).length) return; this._do((S, T) => { for (const r of [...S.list]) if (r.u !== who.id) this._free(S, T, r, r.ids, { how: 'back', by: who }); }); }
 }
