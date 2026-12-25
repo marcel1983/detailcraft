@@ -164,7 +164,7 @@ const why = (p) => p.says.filter((x) => x.dc === 'why').at(-1);
   // a flipped byte in the middle of an older journal
   d = copy('cut6'); fs.writeFileSync(path.join(d, stemOf(10) + '.detailcraft'), 'x'); log = logOf(d, 5); const b = fs.readFileSync(log); b[b.length >> 1] ^= 1; fs.writeFileSync(log, b); X = newRoom(null, {}, d); ok(X.q >= 5 && X.q < 10 && X.opened.notes.length === 2, 'edits after a hole are not guessed', [X.q, X.opened.notes]);
   // a copy of the folder
-  const to = path.join(TMP, 'copy'); copyProject(R.dir, to); ok(newRoom(null, {}, to).live.hash() === h, 'a copy of the project opens the same');
+  const to = path.join(TMP, 'copy'); await copyProject(R.dir, to); ok(newRoom(null, {}, to).live.hash() === h, 'a copy of the project opens the same');
   a.end();
 }
 

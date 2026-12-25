@@ -2,7 +2,7 @@
 title: Detallar una estructura en equipo con TeamWork
 summary: Qué cambia en DetailCraft mientras está en una sesión TeamWork desde CadCraft Studio: los elementos, uniones y zapatas de todos en un único modelo, su propio deshacer y la unión desde un navegador de la misma red.
 keywords: live, live teamwork, studio live, juntos, colaborar, sesión, compartir en vivo, unirse, elementos, uniones, cursor, puntero, verse unos a otros, nombres, color, selección, deshacer, anfitrión
-from: 29a8ca02
+from: 6ff7d1a1
 ---
 
 ## Qué aprenderá
@@ -15,7 +15,8 @@ Añada y edite elementos, uniones, zapatas, escaleras y tornillos como de costum
 
 - **Dos personas cambian un mismo elemento:** los ajustes distintos (uno el perfil, otro el punto final) se conservan ambos; el mismo ajuste se queda con el cambio posterior.
 - **Una unión sobre un elemento que alguien acaba de borrar** se retira, y la barra de estado indica el motivo.
-- Los ejes, los niveles y las fases quedan con quien los haya cambiado por último.
+- **Los elementos de hormigón, las barras sueltas, las líneas de eje y los niveles** se envían uno por uno, como los elementos de acero: dos personas los pueden añadir o cambiar a la vez y todo se queda. La lista de fases va entera, con quien la haya cambiado por último.
+- Todos en una sesión necesitan la misma versión de DetailCraft. A una ventana con otra no se le deja entrar, y lo dice; abra su página de nuevo.
 - La geometría construida, las marcas de pieza y el listado se calculan en cada ventana a partir del mismo modelo, así que coinciden.
 
 ## Verse unos a otros

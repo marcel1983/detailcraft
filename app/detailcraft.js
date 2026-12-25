@@ -84,6 +84,7 @@ import { mountSnaps } from './snap-ui.js';   // what the pointer catches, typed 
 import { mountWorkPlanes } from './work-plane-ui.js';
 import { mountGrids } from './grids-ui.js';   // turned, skewed and radial grids
 import { straightLines } from './grids.js';
+import { mergeRows, gridForm } from './form-merge.js';   // a form filled before somebody else's edit
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation
 import { readNum, localDay } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
 import { moveXf, transformRefs, plantMoves, ghostLines, manyPatchable, applyToMany } from './transform.js';
@@ -1187,16 +1188,21 @@ async function start(root) {
   // ---- left panel ----
   /** MW.659: the spot weld marks of the 3D view follow the model and the shown phases. */
   function syncSpots() { if (ST.view && ST.welds) { ST.view.spotWelds = ST.welds.marksFor(hiddenPhases); handUi.redraw(); } }
+  let gridsShown = null, levelsShown = [];   // what the two forms were filled with: others may change the model while someone writes in them
+  function fillGrids(s) {
+    gridsShown = structuredClone(s.grids);
+    ui.gx.value = s.grids.x.map((g) => g.label).join(' '); ui.gxs.value = spacingsOf(s.grids.x);
+    ui.gy.value = s.grids.y.map((g) => g.label).join(' '); ui.gys.value = spacingsOf(s.grids.y);
+  }
+  /** What is said after a form was applied that others had changed meanwhile. */
+  const formSaid = (key, r) => [tr(key), ...['kept', 'over'].filter((k) => r[k].length).map((k) => tr('app.form.' + k, { list: r[k].join(', ') }))].join(' ');
   let editingProfile = null;   // the custom profile its form is changing
   function renderLeft() {
     const s = ST.model.state;
     const focused = ui.name.ownerDocument.activeElement;   // the panel's own document: it may be in the panels window
     if (focused !== ui.name) ui.name.value = s.name;
     const inGrid = ui.gridForm.contains(focused);
-    if (!inGrid) {
-      ui.gx.value = s.grids.x.map((g) => g.label).join(' '); ui.gxs.value = spacingsOf(s.grids.x);
-      ui.gy.value = s.grids.y.map((g) => g.label).join(' '); ui.gys.value = spacingsOf(s.grids.y);
-    }
+    if (!inGrid) fillGrids(s);
     if (!ui.edepthForm.contains(focused)) renderDepths(s);   // DC.132
     if (!ui.levelForm.contains(focused)) renderLevels(s.levels);
     if (!ui.phases.contains(focused)) renderPhases();
@@ -1272,22 +1278,23 @@ async function start(root) {
 
   /** DC.132: the default elevation depth and one box per grid line (its own elevation's depth; empty = the default). */
   function renderDepths(s) {
-    ui.edepth.value = s.elevDepth ? String(s.elevDepth) : '';
+    ui.edepth.value = ui.edepth.dataset.was = s.elevDepth ? String(s.elevDepth) : '';
     ui.edepth.placeholder = String(elevDepthOf(null, null));
     const row = (axis, g, label = g.label, grid = '') => el('li', {},
       el('label', { for: 'dc-ed-' + grid + axis + g.label }, tr('app.view.grid', { label })),
-      el('input', { type: 'text', inputMode: 'decimal', id: 'dc-ed-' + grid + axis + g.label, className: 'dc-input', value: g.depth ? String(g.depth) : '', placeholder: String(elevDepthOf(s, null)), autocomplete: 'off', dataset: { edAxis: axis, edLabel: g.label, ...(grid ? { edGrid: grid } : {}) } }));
+      el('input', { type: 'text', inputMode: 'decimal', id: 'dc-ed-' + grid + axis + g.label, className: 'dc-input', value: g.depth ? String(g.depth) : '', placeholder: String(elevDepthOf(s, null)), autocomplete: 'off', dataset: { was: g.depth ? String(g.depth) : '', edAxis: axis, edLabel: g.label, ...(grid ? { edGrid: grid } : {}) } }));
     ui.edepthList.replaceChildren(...s.grids.y.map((g) => row('y', g)), ...s.grids.x.map((g) => row('x', g)), ...straightLines(s).filter((l) => l.grid).map((l) => row(l.axis, l, l.say, l.grid)));
   }
   ui.edepthForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const rows = [...ui.edepthList.querySelectorAll('[data-ed-axis]')].map((i) => ({ axis: i.dataset.edAxis, label: i.dataset.edLabel, grid: i.dataset.edGrid || '', v: depthIn(i.value) }));
-    const def = depthIn(ui.edepth.value);
-    if (edit(tr('app.undo.elevdepth'), (tx) => { tx.setElevDepth(def); for (const r of rows) tx.setGridDepth(r.axis, r.label, r.v, r.grid); })) print(tr('app.elevdepth.done'));
+    const rows = [...ui.edepthList.querySelectorAll('[data-ed-axis]')].filter((i) => i.value !== i.dataset.was).map((i) => ({ axis: i.dataset.edAxis, label: i.dataset.edLabel, grid: i.dataset.edGrid || '', v: depthIn(i.value) }));
+    const def = depthIn(ui.edepth.value), own = ui.edepth.value !== ui.edepth.dataset.was;   // only what was changed in the form: others may have set the rest meanwhile
+    if (edit(tr('app.undo.elevdepth'), (tx) => { if (own) tx.setElevDepth(def); for (const r of rows) tx.setGridDepth(r.axis, r.label, r.v, r.grid); })) print(tr('app.elevdepth.done'));
     renderDepths(ST.model.state);
   });
   function renderLevels(levels) {
-    ui.levels.replaceChildren(...levels.map((l, i) => levelRow(l.name, l.z, i)));
+    levelsShown = levels.map((l) => ({ key: l.name, val: l.z }));
+    ui.levels.replaceChildren(...levels.map((l, i) => { const li = levelRow(l.name, l.z, i); li.dataset.was = l.name; return li; }));
   }
   function levelRow(name, z, i) {
     const li = el('li', {},
@@ -1305,16 +1312,20 @@ async function start(root) {
   });
   ui.levelForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const rows = [...ui.levels.children].map((li) => ({ name: li.querySelector('[data-lname]').value, z: li.querySelector('[data-lz]').value }));
-    if (edit(tr('app.undo.levels'), (tx) => tx.setLevels(rows))) print(tr('app.levels.done'));
+    let rows = [...ui.levels.children].map((li) => ({ name: li.querySelector('[data-lname]').value, z: li.querySelector('[data-lz]').value })), said = { kept: [], over: [] };
+    const now = ST.model.state.levels.map((l) => ({ key: l.name, val: l.z }));
+    if (JSON.stringify(now) !== JSON.stringify(levelsShown)) { said = mergeRows(levelsShown, [...ui.levels.children].map((li, i) => ({ key: rows[i].name.trim(), val: Number(rows[i].z), was: li.dataset.was })), now); rows = said.rows.map((r) => ({ name: r.key, z: r.val })); }
+    if (edit(tr('app.undo.levels'), (tx) => tx.setLevels(rows))) print(formSaid('app.levels.done', said));
     renderLevels(ST.model.state.levels);
   });
   ui.gridForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    let g;
+    let g, said = { kept: [], over: [] };
     try { g = gridsFromSpacings(ui.gx.value, ui.gxs.value, ui.gy.value, ui.gys.value); }
     catch (err) { print(err.message); return; }
-    if (edit(tr('app.undo.grids'), (tx) => tx.setGrids(g))) { print(tr('app.grids.done')); if (ST.view) { ST.view.fitted = false; ST.view.fit(); } }
+    const now = ST.model.state.grids;
+    if (gridsShown && JSON.stringify([now.x, now.y]) !== JSON.stringify([gridsShown.x, gridsShown.y])) { const { x, y, ...rest } = gridForm(gridsShown, g, now); g = { x, y }; said = rest; const two = [[x, 'model.grids.numbered'], [y, 'model.grids.lettered']].find(([l]) => new Set(l.map((q) => q.label)).size < l.length); if (two) { print(tr('model.err.grid-labels', { which: tr(two[1]) })); return; } }
+    if (edit(tr('app.undo.grids'), (tx) => tx.setGrids(g))) { if (said.kept.length || said.over.length) fillGrids(ST.model.state); else gridsShown = structuredClone(ST.model.state.grids); print(formSaid('app.grids.done', said)); if (ST.view) { ST.view.fitted = false; ST.view.fit(); } }
   });
   ui.name.addEventListener('change', () => edit(tr('app.undo.rename-model'), (tx) => tx.setName(ui.name.value)));
 

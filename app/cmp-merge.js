@@ -5,6 +5,7 @@
  *
  *   sameJob(mine, theirs, start) → null | 'uid' | 'start'     may they be merged at all: are they copies of one model (its own number, `uid`)
  *   commonVersion(mine, theirs) → the last version kept with a name that both have (ver-rec.js) | null: the start, when it was kept
+ *   ownNumbers(start, mine, theirs, { version, build }) → { state, n }     theirs, with a number of its own for what has the number of another new thing here: before merge3
  *   merge3(start, mine, theirs, choices, { version }) → { state, asks: [ask], open, took: { mine, theirs, both }, log: [{ side, list, id, what }], older, names: [{ list, was, now }] }
  *     choices: Map(ask key → 'mine' | 'theirs' | 'both' | 'keep' | 'drop')     version: the start is a kept version: it does not say what there was of STAY
  *     ask = { key, why, list, id, a (start), m, t, options, choice }      why:
@@ -25,19 +26,35 @@ import { membersOf, kindAsk, mapExtra } from './conn-kinds.js';
 import { into } from './ver-back.js';
 import { SHEET_KEYS } from './sheet-state.js';
 import { disagree, renamed, withStages } from './cmp-made.js';
+import { sameNumbers, apart, numbersOf, sure } from './cmp-renumber.js';
+import { randomTag, tagOf, idNumber, TAG_SPAN } from './history/ids.js';
+import { withRc } from './state-lists.js';
 import { twiceSent, leftOn, without, freeName, named, mayName } from './load-twice.js';
 
-const KEY = { profiles: (x) => x.name.toUpperCase(), phases: (x) => String(x.n), levels: (x) => x.name, issues: (x) => x.sheet + '|' + x.rev }, LISTS = ['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'phases', 'levels', 'ownConns', 'connTemplates', 'moreGrids', 'workPlanes', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'pictures', 'versions', 'issues', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'reportFormats', ...SHEET_KEYS];
+const KEY = { profiles: (x) => x.name.toUpperCase(), phases: (x) => String(x.n), levels: (x) => x.name, 'grids.x': (x) => x.label, 'grids.y': (x) => x.label, 'rc.meshTypes': (x) => x.name, issues: (x) => x.sheet + '|' + x.rev }, LISTS = ['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'phases', 'levels', 'ownConns', 'connTemplates', 'moreGrids', 'workPlanes', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'pictures', 'versions', 'issues', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'reportFormats', ...SHEET_KEYS];
 const NOT = new Set(['format', 'version', 'seq', 'uid', 'copyOf']), clone = (x) => (x === undefined ? undefined : structuredClone(x)), keyOf = (l) => KEY[l] || ((x) => String(x.id));
 
 export function sameJob(mine, theirs, start = null) { return !mine.uid || mine.uid !== theirs.uid ? 'uid' : start && start.uid && start.uid !== mine.uid ? 'start' : null; }
 export function commonVersion(mine, theirs) { const has = new Set((theirs.versions || []).map((v) => v.hash)); return (mine.versions || []).filter((v) => has.has(v.hash)).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).at(-1) || null; }
 
+/** Is the start older than the day the copies went apart? Then both have the same things that it has not. */
+export function isOlder(B, mine, theirs) {
+  const by = (l) => new Map((l || []).map((x) => [x.id, x])), had = by(B.members), here = by(mine.members), there = by(theirs.members), one = (id) => had.has(id) || (here.has(id) && there.has(id) && sameThing(here.get(id), there.get(id)));   // a joint that reads alike may be on two beams with one number
+  for (const l of ['members', 'connections']) { const b = by(B[l]), t = by(theirs[l]); for (const x of mine[l] || []) if (t.has(x.id) && (!b.has(x.id) || !sameThing(b.get(x.id), x)) && sameThing(t.get(x.id), x) && (l === 'members' || membersOf(x).every(one))) return true; } return false;
+}
+/** The other copy with numbers of its own for what it made under a number that another new thing has here: { state, n (how many things) }. Its joints, welds, notes and records go with it. What both seem to have
+ *  made at one place gets one too: merge3 asks about it by its place. */
+export function ownNumbers(start, mine, theirs, { version = false, build = null } = {}) {
+  const opt = { skip: version ? new Set(STAY) : null, older: isOlder(start, mine, theirs) }, q = sameNumbers(start, theirs, mine, opt), ids = [...q.other, ...(opt.older ? [] : q.unsure.filter((u) => u.list === 'members' && !sure(u.id)))].flatMap((u) => [u.id, ...(u.parts || [])]); if (!ids.length) return { state: theirs, n: 0 };
+  const has = new Set([...numbersOf(start), ...numbersOf(mine), ...numbersOf(theirs)]), tags = new Set([0, ...[...has].map((id) => tagOf(idNumber(id)))]); let n = randomTag(tags) * TAG_SPAN;
+  const r = apart(start, theirs, mine, ids, (id) => /^[a-z]+-?/.exec(id)[0] + ++n, { ...opt, build }); return { state: r.state, n: r.map.size };
+}
+
 export function merge3(start, mine, theirs, choices = new Map(), { version = false } = {}) {
   const asks = [], log = [], took = { mine: 0, theirs: 0, both: 0 }, blank = (k) => version && STAY.includes(k) && k !== 'keptMarks' && k !== 'name', B = start;
   const ask = (q) => { const c = choices.get(q.key), choice = q.options.includes(c) ? c : ''; asks.push({ ...q, choice }); return choice; }, note = (side, list, id, what) => { log.push({ side, list, id, what }); if (what !== 'asked') took[side]++; };
   // is the start older than the day the copies went apart? Then both have the same things that it has not
-  let shared = 0; for (const l of ['members', 'connections']) { const b = new Map((B[l] || []).map((x) => [x.id, x])), t = new Map((theirs[l] || []).map((x) => [x.id, x])); for (const x of mine[l] || []) if (t.has(x.id) && (!b.has(x.id) || !sameThing(b.get(x.id), x)) && sameThing(t.get(x.id), x)) shared++; } const older = shared > 0;
+  const older = isOlder(B, mine, theirs);
 
   // the same piece modeled by both: theirs goes into mine, or stays beside it
   const alias = new Map(); T0: { const b = new Set(B.members.map((x) => x.id)), mm = mine.members.filter((m) => !b.has(m.id)), ids = new Set(mine.members.map((m) => m.id)), tt = theirs.members.filter((m) => !b.has(m.id) && !ids.has(m.id)); if (!mm.length || !tt.length) break T0; const cell = new Map(), k = (p) => p.map((v) => Math.round(v / 4)); for (const m of mm) { const c = k(m.start.map((v, i) => v + m.end[i])); (cell.get(c.join()) || cell.set(c.join(), []).get(c.join())).push(m); } const used = new Set();
@@ -60,10 +77,15 @@ export function merge3(start, mine, theirs, choices = new Map(), { version = fal
 
   const S = { format: mine.format, version: mine.version, uid: mine.uid, seq: mine.seq, ...(mine.copyOf ? { copyOf: mine.copyOf } : {}) };
   for (const k of new Set([...Object.keys(mine), ...Object.keys(T), ...Object.keys(B)])) {
-    if (NOT.has(k) || k === 'rc') continue; const no = blank(k); if (LISTS.includes(k)) { const l = list(k, no ? [] : B[k], mine[k], T[k], no); if (l.length || Array.isArray(mine[k]) || (Array.isArray(T[k]) && ['footings', 'stairs', 'bolts', 'profiles', 'issues', 'phases'].includes(k))) S[k] = l; if (!l.length && !['members', 'connections', 'footings', 'stairs', 'bolts', 'profiles', 'issues', 'phases', 'levels'].includes(k)) delete S[k]; continue; }
+    if (NOT.has(k) || k === 'rc') continue; if (k === 'grids') { S.grids = clone(mine.grids || T.grids); continue; } const no = blank(k); if (LISTS.includes(k)) { const l = list(k, no ? [] : B[k], mine[k], T[k], no); if (l.length || Array.isArray(mine[k]) || (Array.isArray(T[k]) && ['footings', 'stairs', 'bolts', 'profiles', 'issues', 'phases'].includes(k))) S[k] = l; if (!l.length && !['members', 'connections', 'footings', 'stairs', 'bolts', 'profiles', 'issues', 'phases', 'levels'].includes(k)) delete S[k]; continue; }
     const v = value(k, no ? undefined : B[k], mine[k], T[k], no); if (v !== undefined) S[k] = clone(v);
   }
-  if (mine.rc || T.rc) { const part = (n) => list('rc.' + n, B.rc?.[n], mine.rc?.[n], T.rc?.[n], false), rest = value('rc', B.rc && { ...B.rc, elements: 0, loose: 0 }, mine.rc && { ...mine.rc, elements: 0, loose: 0 }, T.rc && { ...T.rc, elements: 0, loose: 0 }, false) || {}, elements = part('elements'), loose = part('loose'); if (elements.length || loose.length || rest.settings) S.rc = { ...clone(rest), elements, loose }; }
+  if (mine.rc || T.rc) {   // each element, bar, mesh type and setting by itself
+    const [rb, rm, rt] = [B, mine, T].map(withRc), part = (n) => list('rc.' + n, rb[n], rm[n], rt[n], false), rc = { settings: {}, elements: part('elements'), loose: part('loose') }, mesh = part('meshTypes'), touched = value('rc.touched', B.rc?.touched, mine.rc?.touched, T.rc?.touched, false);
+    for (const k of new Set([rm, rt].flatMap((r) => Object.keys(r.settings)))) { const v = value('rc.settings.' + k, rb.settings[k], rm.settings[k], rt.settings[k], false); if (v !== undefined) rc.settings[k] = clone(v); }
+    if (mesh.length) rc.meshTypes = mesh; if (touched !== undefined) rc.touched = touched; if (rc.elements.length || rc.loose.length || mesh.length || touched) S.rc = rc;
+  }
+  if (S.grids) { const G = { ...S.grids }; for (const w of ['x', 'y']) { const three = [B, mine, T].map((s) => s.grids?.[w] || []); if (three.some((l) => new Set(l.map((g) => g.label)).size !== l.length)) { G[w] = clone(value('grids.' + w, ...three, false)); continue; } G[w] = list('grids.' + w, B.grids?.[w], mine.grids?.[w], T.grids?.[w], false).sort((p, q) => p.at - q.at); } S.grids = G; }
   const placeIn = (l) => { const at = new Map(); (l || []).forEach((q, i) => { if (!at.has(q.id)) at.set(q.id, i); }); return at; };   // id → where the first with it is
   const inS = alias.size ? placeIn(S.members) : null;
   for (const [y, a] of alias) if (a.use) { const i = inS.get(a.id) ?? -1; if (i >= 0) S.members[i] = { ...clone(a.use), id: a.id }; void y; }
