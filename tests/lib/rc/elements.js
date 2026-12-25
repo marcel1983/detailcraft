@@ -734,7 +734,7 @@ export function aciCover(kind, exposure, db) {
 function jointNotes(el, info, ctx, aci) {
   const out = [], named = (ids) => { const l = [...new Set(ids)].map((i) => ctx.names?.get(i) || i); return l.slice(0, 3).join(', ') + (l.length > 3 ? ', +' + (l.length - 3) : ''); }, warn = (id, code, vars) => out.push({ id, code, clause: '', status: 'fail', severity: 'warning', vars });
   if (info.joints?.length) out.push(note('joint', 'joint', aci ? ACI + ' 15.3.1' : '', { cols: named(info.joints.flatMap((j) => j.cols)), n: info.spans.length }));
-  for (const role of new Set(info.lapJoint || [])) out.push(note('joint-lap:' + role, 'joint-lap', '', { role }));
+  for (const role of new Set(info.lapJoint || [])) out.push(note('joint-lap:' + role, aci ? 'joint-lap' : 'joint-lap-ec', '', { role }));
   for (const why of ['low', 'above', 'side']) { const l = (info.unsure || []).filter((q) => q.why === why); if (l.length) out.push(note('joint-' + why, 'joint-' + why, '', { cols: named(l.map((q) => q.col)) })); }
   const f = info.fit; if (!f) return out;
   if (f.drop) out.push(note('fit-top', 'fit-top', '', { by: r1(f.drop), beams: named(f.top), d: Math.round(info.dTop), was: Math.round(info.dTop + f.drop) }));

@@ -98,23 +98,27 @@ export function arrange(ctx, plan) {
   const run = (order, role, key, s) => {   // s: the way it moves: -1 down, 1 up. The first of the order stays, each of the others clears those before it
     let changed = false; const done = [];
     for (const q of order) {
-      const m = adj.get(q), list = done.filter((p) => near.get(q).has(p)), was = m[key]; let need = was, names = new Set(m[role]);
+      const m = adj.get(q), list = done.filter((p) => near.get(q).has(p)), was = m[key]; let need = was;
       const mine = plan(q.el, role, m); let again = !m.room.includes(role);
       while (again) {
         again = false;
         for (const p of list) {
           const P = plan(p.el, role, adj.get(p)), x = meet(q, p, mine, P); if (!x) continue;
-          const a = span(mine, x.x), b = span(P, x.y); if (!a || !b) continue; const lift = s * (need - was), lo = a[0] + lift, hi = a[1] + lift; if (hi <= b[0] + HAIR || lo >= b[1] - HAIR) continue;
+          const a = span(mine, x.x), b = span(P, x.y); if (!a || !b) continue; const lift = s * (need - was), lo = a[0] + lift, hi = a[1] + lift; if (s < 0 ? hi <= b[0] + HAIR || lo >= b[1] + ROOM : lo >= b[1] - HAIR || hi <= b[0] - ROOM) continue;   // on its own side already, or far off on the other: just over the bars it is to go under is not good enough, one end of a building would be the other way about
           const kind = angleOf(q, p); if (kind === 'same') continue; if (kind === 'other') { for (const [f, g] of [[q, p], [p, q]]) if (!adj.get(f).angle.includes(g.el.id)) adj.get(f).angle.push(g.el.id); continue; }
-          need += s < 0 ? hi - b[0] : b[1] - lo; names.add(p.el.id); again = true;
+          need += s < 0 ? hi - b[0] : b[1] - lo; again = true;
         }
       }
-      if (need - was > HAIR) { if (plan(q.el, role, { ...m, [key]: need }).room < ROOM) { m.room.push(role); m[key] = 0; m[role] = []; } else { m[key] = need; m[role] = [...names]; } changed = true; }
+      if (need - was > HAIR) { if (plan(q.el, role, { ...m, [key]: need }).room < ROOM) { m.room.push(role); m[key] = 0; m[role] = []; } else m[key] = need; changed = true; }
       done.push(q);
     }
     return changed;
   };
   for (let n = 0; n < 8; n++) if (![run(tops, 'top', 'drop', -1), run(bots, 'bot', 'raise', 1)].some(Boolean)) break;   // a shorter stirrup has shorter hooks, and so other laps: looked at again until nothing moves
+  const whose = (q, m, role, key, s) => {   // the beams its bars now lie against
+    const mine = plan(q.el, role, m); return [...near.get(q)].filter((p) => { if (!level(p) || angleOf(q, p) !== 'square') return false; const P = plan(p.el, role, adj.get(p)), x = meet(q, p, mine, P), a = x && span(mine, x.x), b = x && span(P, x.y); return a && b && (s < 0 ? b[0] - a[1] > -1 && b[0] - a[1] < m[key] + 1 : a[0] - b[1] > -1 && a[0] - b[1] < m[key] + 1); }).sort((a, b) => a.i - b.i).map((p) => p.el.id);
+  };
+  for (const [q, m] of adj) { if (m.drop) m.top = whose(q, m, 'top', 'drop', -1); if (m.raise) m.bot = whose(q, m, 'bot', 'raise', 1); }
   for (const [q, m] of adj) if (m.drop || m.raise || m.angle.length || m.room.length) out.set(q.el.id, m);
   return out;
 }

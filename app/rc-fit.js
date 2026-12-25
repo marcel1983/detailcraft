@@ -9,9 +9,11 @@
  *   fitMakes(state) → how many beams have other bars because of it: without it they would be other beams (bars2.js, the copy for 0.10)
  */
 import { t } from './i18n.js';
-import { rcBuild, checkText } from './rc-detail.js';
+import { rcBuild } from './rc-detail.js';
 
-const SHOWN = 8, TELLS = /^(joint|fit)/;
+const SHOWN = 8, LINE = { joint: 'joint', 'joint-lap': 'lap', 'joint-lap-ec': 'lap', 'fit-top': 'top', 'fit-bot': 'bot' };
+/** What is said of a beam in one line; the rest is in its checks. */
+const short = (checks) => { const l = checks.filter((c) => /^(joint|fit)/.test(c.code)); return [...new Set(l.map((c) => t('rc.fit.line.' + (LINE[c.code] || 'more'), c.vars)))]; };
 const counted = (it) => it.res.groups.reduce((n, g) => n + (g.role === 'stir' ? g.count : 0), 0), bars = (it) => JSON.stringify(it.res.groups.map((g) => [g.role, g.bar, g.polys]));
 
 export function fitNext(state, patch) {
@@ -25,7 +27,7 @@ export function fitChange(state, next, marks = null) {
   for (const it of a.items) {
     if (it.el.kind !== 'beam') continue; const now = b.byId.get(it.el.id); out.stirrups[0] += counted(it); out.stirrups[1] += counted(now);
     const had = new Map(it.checks.map((c) => [c.id, c.status])); for (const c of now.checks) { const w = had.get(c.id) || 'ok'; if (w === 'fail' && c.status === 'ok') out.pass++; if (w !== 'fail' && c.status === 'fail') out.fail++; }
-    if (bars(it) !== bars(now)) out.beams.push({ id: it.el.id, said: now.checks.filter((c) => TELLS.test(c.code)).map(checkText) });
+    if (bars(it) !== bars(now)) out.beams.push({ id: it.el.id, said: short(now.checks) });
   }
   if (marks && out.beams.length) out.marks = marks(state, next);
   return out;
@@ -34,7 +36,7 @@ export function fitChange(state, next, marks = null) {
 export function fitWords(c, labels) {
   if (!c.beams.length) return '';
   return [t('rc.fit.change', { n: c.beams.length, was: c.stirrups[0], now: c.stirrups[1] }), t('rc.fit.change.checks', { fail: c.fail, pass: c.pass }), t('rc.fit.change.marks', { n: c.marks.n, changed: c.marks.changed }), ...(c.sent ? [t('rc.fit.change.sent', { n: c.sent })] : []), '',
-    ...c.beams.slice(0, SHOWN).map((q) => (labels.get(q.id) || q.id) + ': ' + (q.said.length ? q.said.join('. ') : t('rc.fit.change.plain')) + '.'), ...(c.beams.length > SHOWN ? [t('rc.hook.change.more', { n: c.beams.length - SHOWN })] : []), '', t('rc.fit.change.ask')].join('\n');
+    ...c.beams.slice(0, SHOWN).map((q) => (labels.get(q.id) || q.id) + ': ' + (q.said.length ? q.said.join('; ') : t('rc.fit.change.plain')) + '.'), ...(c.beams.length > SHOWN ? [t('rc.hook.change.more', { n: c.beams.length - SHOWN })] : []), '', t('rc.fit.change.ask')].join('\n');
 }
 
 export const fitMakes = (state) => (state.rc?.settings?.fit ? fitChange(state, fitNext(state, { fit: null })).beams.length : 0);
