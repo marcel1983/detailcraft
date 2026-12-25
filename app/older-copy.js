@@ -10,6 +10,7 @@
  *                                         bolts: how many come out in the copy with another length than here (bolt-change.js withoutRule),
  *                                         written: true when the sheets are written the newer way here (sheet-gen.js) and that stayed behind,
  *                                         barsLeft: what it said of its bars and its concrete that stayed behind, in words (bars2.js),
+ *                                         said: true when what else the sheets say (sheet-says.js) stayed behind,
  *                                         rolls: true when the settings of the drawings of rolled members stayed behind (roll-set.js)
  *
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
@@ -37,6 +38,7 @@ import { withoutCurved } from './curve-check/settings.js';
 import { withoutRule } from './bolt-change.js';
 import { build } from './build.js';
 import { withoutSheetGen } from './sheet-gen.js';
+import { withoutSays } from './sheet-says.js';
 import { usesMore } from './foot-rec.js';
 import { withoutBars2 } from './bars2.js';
 
@@ -68,9 +70,10 @@ export function olderModel(model, { built, marks }) {
   if (usesNests(out.state)) { const { plateNests, ...rest } = out.state; out = new Model(rest); }   // the plates laid on sheets, likewise
   if (usesFormats(out.state)) { const { reportFormats, ...rest } = out.state; out = new Model(rest); }   // the report formats, likewise
   const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);
+  const said = withoutSays(out.state); if (said) out = new Model(said);   // what else its sheets say (sheet-says.js)
   const rest = bars && withoutBars2(out.state); if (rest) out = new Model(rest.state);   // what is said of its bars (bars2.js)
   const written = withoutSheetGen(out.state); if (written) out = new Model(written);   // drawn there the way it knows (sheet-gen.js)
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, barsLeft: rest?.left || [], curved: !!rolled, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0 };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, barsLeft: rest?.left || [], curved: !!rolled, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0 };
 }
