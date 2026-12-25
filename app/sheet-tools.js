@@ -23,7 +23,7 @@
  *   The bar shows one group of tools at a time (GROUPS, ui.inc data-dimbar-tab and -group): the one pressed, or that of the tool at work. "Unattached" beside them
  *     is always there while anything of any kind is (notes-ui.js review(), with lost() of every tool).
  *   Slots and tools: note notes-ui.js · move moves-ui.js · title title-ui.js · pack part-sheets-ui.js · uview user-views-ui.js · drule dim-rules-ui.js ·
- *     mweld member-welds-ui.js. A tool's id is its slot's name.
+ *     mweld member-welds-ui.js · sgen sheet-gen-ui.js. A tool's id is its slot's name.
  */
 import { t as tr } from './i18n.js';
 import { toPaper } from './sheet-canvas.js';
@@ -35,10 +35,11 @@ import { packTool } from './part-sheets-ui.js';
 import { userViewTool } from './user-views-ui.js';
 import { dimRulesTool } from './dim-rules-ui.js';
 import { memberWeldTool } from './member-welds-ui.js';
+import { sheetGenTool } from './sheet-gen-ui.js';
 
-export const TOOLS = [dimsTool, noteTool, moveTool, titleTool, packTool, userViewTool, dimRulesTool, memberWeldTool];
+export const TOOLS = [dimsTool, noteTool, moveTool, titleTool, packTool, userViewTool, dimRulesTool, memberWeldTool, sheetGenTool];
 
-const GROUPS = { dims: ['dims', 'drule'], marks: ['move'], notes: ['note'], views: ['uview'], sheet: ['pack', 'mweld', 'title'] };
+const GROUPS = { dims: ['dims', 'drule'], marks: ['move'], notes: ['note'], views: ['uview'], sheet: ['pack', 'mweld', 'sgen', 'title'] };
 const groupOf = (id) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(id)) || 'dims';
 
 export function mountTools({ canvas, bar, kind, sheet, refill, edit, ctx, draw, makers = TOOLS }) {

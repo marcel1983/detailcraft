@@ -11,6 +11,7 @@
  * What was accepted of it stays in the file (`failed`: problems.js).
  * Each ST.…Set is there once the shell's Problems is (detailcraft.js); until then only the tab is drawn.
  */
+import { boltWarnings } from './bolt-warn.js';
 import { lateChecks, afterFrame } from './late-checks.js';
 import { t } from './i18n.js';
 
@@ -19,7 +20,7 @@ export function lateProblems({ ST, renderReport, rcProblems, dcInterfaces, const
   const L = lateChecks({ wait: afterFrame, onError: (id, e) => { console.error('late check ' + id, e); failed.add(id); if (LISTS[id]) ST[id]?.([], { failed: true }); },
     onState: (on) => { if (!on) ST.failSet?.([...failed].map((id) => ({ id: 'late:' + id, code: 'late.failed', severity: 'warning', acceptable: false, msg: { key: 'problems.late.failed', vars: { check: t(NAMES[id] || 'problems.src.build') } } }))); onState(on); } });
   const NAMES = { prodSet: 'prod.tab', extraSet: 'problems.src.erection', fndSet: 'problems.src.foundation', cbSet: 'problems.src.corbel', frmSet: 'problems.src.framing', rcSet: 'problems.src.rebar', ifaceSet: 'problems.src.interfaces',
-    autoSet: 'problems.src.autopilot', congSet: 'problems.src.congestion', consSet: 'problems.src.constructability' };
+    boltSet: 'problems.src.bolts', autoSet: 'problems.src.autopilot', congSet: 'problems.src.congestion', consSet: 'problems.src.constructability' };
   // [where its list goes, what makes it]
   const LISTS = {
     prodSet: () => [...ST.prodUi.problems(), ...ST.nestUi.problems()],
@@ -29,6 +30,7 @@ export function lateProblems({ ST, renderReport, rcProblems, dcInterfaces, const
     frmSet: () => ST.framing.problems(),
     rcSet: () => rcProblems(ST.rcb),
     ifaceSet: () => dcInterfaces(ST.model.state).problems,
+    boltSet: () => boltWarnings(ST),
     autoSet: () => ST.autopilot.problemSteps(),
     congSet: () => ST.congestion.problemSteps(),
     consSet: () => constructSteps(ST.model.state, ST.built, { cache: ST.consCache }),

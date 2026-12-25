@@ -125,7 +125,7 @@ By default the beam is welded to the plate with fillets all round. {{ui:Flanges:
 - It is made on a level beam that meets the column square. On a beam that slopes, or meets the column at an angle in plan, set {{ui:Haunch on a sloped or skewed beam}} to {{ui:Make it}}: its flange is then cut at the plate's angle. Otherwise a warning says it was left out. A haunch deeper than it is long is warned of.
 - The [strength check](topic:connection-checks-aisc) covers a haunch under the pushed flange. Under the pulled flange it reads "not checked".
 - A haunch pushes on the column where its flange meets the plate. To put column stiffeners there, set {{ui:Column stiffeners: where}} to {{ui:At the top flange and the haunch's flange}} or {{ui:At both beam flanges and the haunch's flange}}.
-- A plate that leans both ways, or leans and has slots or a haunch, is drawn once more square to itself with its true sizes. A plate that only slopes, or only stands at an angle in plan, has its true sizes on its part drawing.
+- A plate that leans both ways, or leans and has slots or a haunch, is drawn once more square to itself with its true sizes. A plate that only slopes, or only stands at an angle in plan, has its true sizes on its part drawing. A project whose sheets are [written the newer way](topic:drawings#update-how-the-sheets-of-an-older-project-are-written) has that view for every plate that leans.
 
 ## Stiffeners in the column, in line with the beam flanges
 

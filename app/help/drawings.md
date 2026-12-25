@@ -52,7 +52,7 @@ When the cut list splices members to buy fewer bars, the assembly drawings say s
 
 To send sizes and places for approval before the marks matter, turn on {{ui:Add approval sheets}} in the same settings. The set then has every plan and elevation once more, numbered AP-01 on, with the section of each member instead of its mark. The other sheets keep their numbers.
 
-Turn on {{ui:List where each assembly goes}} to get a table on every assembly drawing with the grid lines, the quantity and the levels of the assemblies with that mark. A/1–2 is on grid A from grid 1 to grid 2; B+1500 is 1500 mm past grid B. When the sheet has no room for all of them, the last line says how many are left out.
+Turn on {{ui:List where each assembly goes}} to get a table on every assembly drawing with the grid lines, the quantity and the levels of the assemblies with that mark. A/1–2 is on grid A from grid 1 to grid 2; B+1500 is 1500 mm past grid B. When the sheet has no room for all of them, the last line says how many are left out. The first level is that of the end named first, whichever way the beam was drawn; where both ends have the same name, the lower level comes first.
 
 ## Choose how dimensions are made
 
@@ -216,6 +216,17 @@ The status is the description of the sheet's last issue, for example "For approv
 The logo and the project data stay in this browser and are not put in a project template or in an exported title block. The model file has them only as printed on the sheets you issue, in the [copies kept of them](topic:drawings#see-and-print-a-sheet-as-it-was-issued): whoever gets the file can see those sheets. {{ui:Save logo and data…}} makes a private copy to use on another computer. The data belongs to the model's name, so a renamed model starts with empty fields. An exported title block does carry its fixed texts.
 
 A block wider or taller than the free corner of a sheet is drawn smaller, the same size on the whole set. What your block leaves out (drawing number, sheet, scale, date or model ref) is printed small under the frame.
+
+## Update how the sheets of an older project are written
+
+Sheets you have issued must not change by themselves, so a project made before this version keeps its sheets as they were written. A line at the foot of {{ui:Drawings}} and {{ui:Shop drawing}} says so. Choose {{ui:See what changes…}}: the window says what is different, how many bolts the present sheets leave out or list twice, and which issued sheets would then show as changed. {{ui:Update the sheets}} does it in one step that can be undone. New projects start this way, and {{ui:How the sheets are written}} in the bar's group {{ui:Sheet}} has the way back.
+
+- **Bolts.** Every bolt is on the sheet of one piece, and of only one: the piece that is carried to the joint, or for a bolt fitted at the shop, the piece it is fitted in. The assembly sheets and the stairs' own sheets together add up to the bolt list. Where pieces with one mark take different site bolts, for example on a girder with a beam on one side and on both, the sheet lists them by the place each piece goes to. When the list has no room on the drawing, it follows on a sheet of its own, A-B1 T for assembly B1, and the drawing says so. When one piece has shop bolts of more than one kind, the list says where each goes, measured from the left end of the front view.
+- **Levels.** In the table of places each level of a sloping piece has the name of its grid beside it.
+- **Notes.** Notes without room above the title block, as on A4, go on a sheet of their own, A-B1 N, and the drawing says so.
+- **Which way up.** A piece can be drawn the other way up than it goes in the building: a truss with tee chords, or a channel turned half round. The view stays as it is; the notes say so and the side that goes up is marked TOP, also beside the sketch of its camber. When only some of the pieces go that way, the note says how many and where.
+- **End plates that lean.** Seen along the beam, a leaning plate looks shorter than it is. The end views and sections then give neither its height nor its hole spacings; a view square to the plate has them, and so has its part drawing. Its holes are drawn as they are seen.
+- **Hole sizes.** A hole typed as 20.6375 reads Ø20.6, and plate names are rounded the same way. The model and the files for machines keep the exact number.
 
 ## Issue drawings and revisions
 
