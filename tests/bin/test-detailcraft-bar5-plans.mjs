@@ -18,7 +18,7 @@ const ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('FAIL '
 const near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, `${m}: ${a} vs ${b} (tol ${tol})`);
 const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), D = await load('drawings.js'), Rd = await load('rc-detail.js'), { sampleModel } = await load('sample.js');
 const Is = await load('issues.js'), Out = await load('dwgout.js'), Sg = await load('sheet-gen-ui.js'), Cs = await load('cad-sheet.js'), Cb = await load('cad-back.js'), Kd = await load('cad-kind.js'), Set0 = await load('cad-set.js'), { rcPrints } = await load('rc-plan.js');
-const { writeDwg } = await load('dwg/write.js'), { readDwg } = await load('dwg/read.js').catch(() => ({}));
+const { writeDwg } = await load('dwg/write.js'), { readDwg } = await load('dwg/read.js');
 
 const COL = (x, y, o = {}) => ({ kind: 'column', x, y, z0: 0, z1: 4000, w: 400, d: 400, ...o }), BEAM = (a, b, o = {}) => ({ kind: 'beam', a, b, w: 300, h: 600, ...o }), SLAB = (x, y, L, B, o = {}) => ({ kind: 'slab', x, y, z: 4000, L, B, t: 150, ...o });
 const marksOf = (state, built) => { const k = Mk.markParts(built, {}); k.footingMark = Mk.markFootings(state.footings, {}); return k; };
@@ -72,15 +72,16 @@ const withRc = (m, fn, on = true) => { if (on) m.change('on', (tx) => tx.setShee
 // --- issues: only what a person sees changes; one cloud for the note when an older issue meets the new choice
 {
   const m = steel(); withRc(m, (tx) => { tx.addRc(COL(18000, 0)); tx.addRc(BEAM([12500, 3000, 4000], [18000, 3000, 4000])); }, false);
-  const issue = (l) => { const s = planOf(l, 'Level 2'); m.change('issue', (tx) => tx.addIssues(Is.planIssue(l, m.state.issues, [s.id], { date: '2026-12-25' }).map((x) => ({ ...x, parts: Object.fromEntries(s.prints instanceof Map ? s.prints : Object.entries(s.prints || {})) })))); };
+  const issue = (l) => { const s = planOf(l, 'Level 2'); m.change('issue', (tx) => tx.addIssues(Is.planIssue(l, m.state.issues, [s.id], { date: '2026-12-25' }))); };
   issue(drawn(m.state)); ok(Is.sheetStatus(drawn(m.state), m.state.issues).get('plan:Level 2').changed === false, 'issued'); const kept = m.state.issues.length; ok(kept === 1, 'one issue', kept);
   const draw = (kind, st, marks) => { const b = build(st); b.rc = Rd.rcBuild(st); return kind === 'dwg' ? D.drawingSet(st, b, marks, {}).sheets : []; }, b0 = build(m.state), mk = marksOf(m.state, b0), next = { ...m.state, sheetSetup: { ...m.state.sheetSetup, planConcrete: true } };
   const c = Sg.planChange(m.state, next, draw, mk); ok(c.changed.map((x) => x.number + x.rev).join() === 'GA-02A' && !c.numbers.length, 'the window names the issued plan that would change', JSON.stringify(c));
   m.change('on', (tx) => tx.setSheetSetup({ planConcrete: true })); const s = planOf(drawn(m.state), 'Level 2'); ok(Is.sheetStatus([s], m.state.issues).get(s.id).changed, 'it does');
-  const P = s.prints instanceof Map ? s.prints : new Map(Object.entries(s.prints || {})), mine = [...P.keys()].filter((k) => k.startsWith('note:rc')); ok(mine.length >= 2, 'the sheet keeps a print of each', [...P.keys()].slice(0, 4).join());
+  const mine = Object.keys(s.says || {}).filter((k) => k.startsWith('note:rc')); ok(mine.length === 3, 'the sheet keeps a print of each, and of the note', mine.join()); ok(s.clouds.length === 1, 'one cloud, on the note', s.clouds.length);
   issue(drawn(m.state)); ok(!Is.sheetStatus(drawn(m.state), m.state.issues).get(s.id).changed, 'issued again: as issued'); const again = new Md.Model(JSON.parse(JSON.stringify(m.state))); ok(JSON.stringify(again.state.issues) === JSON.stringify(m.state.issues) && Object.keys(again.state.issues[1].parts).some((k) => k.startsWith('note:rc.')), 'a file keeps the prints');
   const p0 = rcPrints(m.state), id = m.state.rc.elements[1].id; m.change('deeper', (tx) => tx.updateRc(id, { h: 700 })); const p1 = rcPrints(m.state); ok([...p0.keys()].filter((k) => p0.get(k) !== p1.get(k)).join() === 'note:rc.' + id, 'a deeper beam is another print, only its own');
-  ok(Is.sheetStatus(drawn(m.state), m.state.issues).get(s.id).changed, 'and its plan changed');
+  const q = planOf(drawn(m.state), 'Level 2'); ok(Is.sheetStatus([q], m.state.issues).get(s.id).changed && q.clouds.length === 1 && s.id === q.id, 'and its plan changed, with one cloud', q.clouds.length);
+  { const reg = q.clouds[0], b = reg.box || reg, all = conc(q).flatMap((it) => (it.k === 'path' ? it.pts.map((p) => p[0]) : [])); ok(!b.x1 || b.x1 - b.x0 < Math.max(...all) - Math.min(...all) + 12, 'round the beam'); }
 }
 {   // a level with concrete only, under an issued one: the numbers after it move, and the window says so
   const m = steel(); m.change('low', (tx) => { tx.setLevels([{ name: 'Low', z: -6000 }, ...m.state.levels]); tx.addRc(COL(0, 0, { z0: -6000, z1: -3000 })); const l = tx.s; return l; });
@@ -95,9 +96,10 @@ const withRc = (m, fn, on = true) => { if (on) m.change('on', (tx) => tx.setShee
     const M = Out.sheetModel(s, { title: 'x', layers: set }), E = JSON.stringify(M).split('"layer":"' + name + '"').length - 1; ok(E >= count - 2, 'DWG: ' + name, E + ' of ' + count);
     const X = Out.sheetDxf(s, { layers: set }), T = typeof X === 'string' ? X : X.text; ok(T.split('\n').filter((q) => q.trim() === name).length >= count - 2, 'DXF: ' + name); ok(!JSON.stringify(Out.sheetModel(el, { title: 'x', layers: set })).includes(name), 'a sheet without it has no such layer');
   }
+  const ap = drawn(m.state, { approval: true }).find((x) => x.id === 'approval:plan:Level 2'); ok(ap && conc(ap).some((it) => it.k === 'text' && /Concrete beam/.test(it.s)), 'a sheet for approval has it too');
   const M = Out.sheetModel(s, { title: 'x' }), used = new Set(JSON.stringify(M).match(/"linetype":"[^"]*"/g).map((q) => q.slice(12, -1))), have = new Set(M.tables.linetypes.map((q) => q.name)); ok([...used].every((q) => ['ByLayer', 'ByBlock', 'Continuous', 'CONTINUOUS'].includes(q) || have.has(q)), 'every line type it uses is in the file', [...used].join());
-  ok([...used].length > 2, 'dashed lines on it'); const bytes = await writeDwg(M, { version: 'AC1015' }); ok((bytes.bytes || bytes).length > 5000, 'a DWG is written');
-  const kinds = Kd.kindsOf(s), of = conc(s).map((it) => (kinds.get ? kinds.get(it) : null)); ok(of.every((k) => k === 'concrete'), 'the CAD layers know it', [...new Set(of)].join());
+  ok([...used].length > 2, 'dashed lines on it'); const bytes = await writeDwg(M, { version: 'AC1015' }); ok((bytes.bytes || bytes).length > 5000, 'a DWG is written'); const got = readDwg(bytes.bytes || bytes), ms = got.blocks.find((b) => b.name.toUpperCase() === '*MODEL_SPACE').entities.filter((e) => e.layer === 'DC-CONCRETE'); ok(ms.length >= count - 2 && ms.some((e) => /HIDDEN/i.test(e.linetype)) && ms.some((e) => e.type === 'TEXT' && /Concrete beam/.test(e.value)), 'and read back, with its layer and its dashes', ms.length + ' ' + [...new Set(ms.map((e) => e.linetype))]);
+  const kinds = Kd.kindsOf(s), of = kinds.filter((k, i) => s.items[i].rl === 'concrete'); ok(of.every((k) => k === 'concrete'), 'the CAD layers know it', [...new Set(of)].join());
   const set = Set0.freshSet ? Set0.freshSet() : null, full = Cs.cadModel([s], set || {}, { title: 'x' }).model, none = Cs.cadModel([el], set || {}, { title: 'x' }).model; ok(JSON.stringify(full).includes('"layer":"S-CONC"') || JSON.stringify(full).includes('"layer":"DC-CONCRETE"'), 'and the CAD file has it'); ok(!/S-CONC"|DC-CONCRETE"/.test(JSON.stringify(none)), 'a file without concrete does not name the layer');
   const back = Cb.backModel([s], set || {}, { title: 'x' }).model; ok(/S-CONC"|DC-CONCRETE"/.test(JSON.stringify(back)), 'and the drawing of the whole building too');
 }

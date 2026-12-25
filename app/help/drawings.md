@@ -263,7 +263,7 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 
 Plans can show the concrete beams, columns, walls and slabs with the steel, each with its name and size. New projects do. In an older one the plans stay as they were until you choose: open {{ui:How the sheets are written}} and press {{ui:Draw the concrete on the plans}}. It is one step that can be undone, and {{ui:Take the concrete off the plans}} goes back. It does not need the newer way of writing the sheets.
 
-- Before you press it the window names the issued sheets whose drawing would change, and those that would get another number. Numbers move when a level that has only concrete gets a plan: a print on site then has a number that is now another sheet's. Issue those sheets again and tell who has them.
+- Before you press it the window names the issued sheets whose drawing would change, and those that would get another number. Numbers move when a level that has only concrete gets a plan: a print on site then has a number that is now another sheet's. Their revision stays the same: save them as PDF again, send them to everyone who has the old ones and say which number each has now.
 - Columns and walls have a thick line and a hatch, both where they stand on the level and where they hold it from below. An opening in a wall shows as a gap when it reaches as high as the plan looks up, 1 m over the level or less.
 - Slabs have a line at their edge and a cross in each opening. Beams are dashed where a slab lies over them.
 - Concrete is hidden behind steel that stands higher. Steel is never hidden by concrete.
