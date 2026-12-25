@@ -119,6 +119,27 @@ When two people set the same thing at the same moment, the later one counts. The
 
 The forms of the grid lines and of the levels show the whole list. If somebody changes it while you fill one in, only what you changed goes in, the rest stays as the other person left it, and the line below names it.
 
+## Reserve pieces while you work on them
+
+Pick the pieces, press the right button and choose {{ui:Reserve…}}, or use the same button in the properties. Say for how long, from 2 hours to 14 days, and write a note if you like. Until then only you change those pieces and the joints, welds and plates on them. The others see who has them and until when: in the properties, behind the button beside the project's name, on the project's page, and in the 3D view as a box with the person's letters. The button with a person and a lock over the view hides the boxes.
+
+- What is welded to a piece goes with it. If some of the pieces are not free, nothing is reserved: you are told who has them, and may take the others.
+- A joint between your piece and somebody else's reserved piece can be changed by neither. {{ui:Let others in…}} lets a person change your pieces too.
+- {{ui:Ask for it…}} tells the person you need a piece. He cannot keep it longer then, and when it is free you have the first ten minutes to reserve it.
+- It ends by itself, also when a computer is off or the server was stopped. Half an hour before the end you are told. {{ui:Longer…}} counts from now, but nobody keeps a piece more than 14 days from the first time; giving it back and taking it again within a day does not start anew.
+- One person may have a quarter of the pieces of a project at once, 50 in any case and never more than 2,000.
+- Who manages the project can end a reservation on the project's page, under {{ui:Reserved pieces}}. The person is told why, and it is written in the history. It also ends when somebody is taken off the project or loses the right to detail.
+- To go back to an earlier version while others have pieces reserved, you are asked to end their reservations first.
+- If you worked without connection, or in a copy, on a piece that somebody has reserved, that change is left out and named. Your copy stays, and you can join it when the piece is free.
+
+What still goes on: the shop status, issuing drawings (you are told when somebody is still working on a piece of the drawing), notes on drawings, grids and settings. A neighbor may also move a free piece whose joint reaches yours; you are told, so that you look at that end.
+
+| | Whom it stops | How it ends | Where it is kept |
+|---|---|---|---|
+| {{ui:Reserve…}} | everybody but you and those you let in | by itself, or you give it back | on the server only, not in the model file |
+| {{ui:Lock}} | everybody, you too, until it is unlocked | somebody with the right unlocks it | in the model |
+| Sent to production | nobody: it keeps what the shop was given, to compare | it does not end | in the model |
+
 ## Large deletes
 
 One wrong selection and half a structure is gone for everybody. So in a new project the program asks before a delete goes to the others when it takes more than a fifth of the pieces: never for fewer than 10, always for more than 50. When there were five or more and none would be left, it asks too. What the same person deleted in the last ten minutes counts too, and connections, welds and loose bolts are counted on their own.
