@@ -28,6 +28,7 @@ import { askIssue } from './notes-ui.js';
 import { sheetSteps, undoKey } from './sheet-undo.js';
 import { drawOptions } from './sheet-state.js';
 import { mountRules } from './dim-rules-ui.js';
+import { mountSheetGen, heldMarks } from './sheet-gen-ui.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
 import { ROLLED } from './roll-sheet.js';
@@ -106,6 +107,7 @@ export function mountDrawings(ctx) {
     ui.dwgLayers.value = ctx.settings.cadLayers;
     const full = ctx.dwgSet.sheets.filter(crowd);
     ui.dwgNote.textContent = tr('dwg.note', { n: ctx.dwgSet.sheets.length, paper: papersOf(ctx.dwgSet.sheets), ref: ctx.dwgSet.ref }) + (full.length ? ' ' + tr('dwg.crowd', { list: full.map((s) => s.number).join(', ') }) : '');
+    ctx.sheetGen.sync();
     return true;
   }
   /** The sheet size chosen in a dialog: the project's own when it has one, else the setting. Issued sheets that would change are asked about; the list goes back when it is not done. */
@@ -145,7 +147,7 @@ export function mountDrawings(ctx) {
     issuing = true;
     try {
       if (!(await askIssue(ui.dwg.parentElement, { sheets: o.sheets, ids: list.map((x) => x.sheet), state: m.state, marks: ctx.marks, built: ctx.built }))) return;   // notes left out, weld symbols that are not the model's
-      const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))); };   // an issued mark stays
+      const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return [...keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))), ...heldMarks(m.state, ctx.marks)]; };   // an issued mark stays
       const set = o.make(issuedState(m.state, list, keep(list))), { copies, pictures: pics, full } = await makeCopies(set.sheets, list, COPIES_ROOM - copiesOf(m.state.issues, m.issueCopies).chars);
       if (ctx.model !== m) return;
       if (m.version !== v) { o.show(); print(tr('issue.copy.moved')); return; }   // a colleague's edit came in: what was drawn is not the model any more
@@ -247,7 +249,7 @@ export function mountDrawings(ctx) {
     ui.shopSheet.value = String(own >= 0 ? own : Math.min(at, shopSheets.length - 1));
     ui.shopAll.lastChild.textContent = ' ' + tr('shop.all', { n: shopSheets.length });
     fillPaper(ui.shopPaper, false, opts().paper);
-    showShop();
+    showShop(); ctx.sheetGen.sync();
     return true;
   }
   /** One part's own drawing: not a template of its end, nor a sheet with several parts (part-sheets.js), which have a number and a title. */
@@ -308,8 +310,10 @@ export function mountDrawings(ctx) {
   ui.shop.addEventListener('close', () => { shopSheets = null; shopPlain = null; shopList = null; restoreFocus(); });
 
   // the dimension rules and the project's own setup (dim-rules-ui.js): what a change of them does to the sheets is drawn before it is made
-  const rules = mountRules({ ctx, root: ui.dwg.parentElement, draw: (kind, state, marks, set) => (kind === 'shop' ? makeShop(state, marks, set) : makeDrawings(opts(state, set).paper, null, state, marks, set)).sheets });
+  const drawKind = (kind, state, marks, set) => (kind === 'shop' ? makeShop(state, marks, set) : makeDrawings(opts(state, set).paper, null, state, marks, set)).sheets;
+  const rules = mountRules({ ctx, root: ui.dwg.parentElement, draw: drawKind });
   ctx.rules = rules;
+  ctx.sheetGen = mountSheetGen({ ctx, root: ui.dwg.parentElement, edit, draw: drawKind, after: refreshDrawings, dialogs: [ui.dwg, ui.shop] });   // each bolt on one sheet, and what else is written another way
   // the pointer on a sheet: dimensions, notes, moves … (sheet-tools.js TOOLS)
   const tools = (canvas, dialog, kind, sheet, refill) => mountTools({ canvas, bar: dialog.querySelector('[data-dimbar]'), kind, sheet, refill, edit, ctx, draw: (hl) => drawList(canvas, sheet(), hl) });
   const dwgAdj = tools(ui.dwgCanvas, ui.dwg, 'dwg', () => ctx.dwgSet?.sheets[Number(ui.dwgSheet.value) || 0], () => { fillDrawings(Number(ui.dwgSheet.value) || 0); });

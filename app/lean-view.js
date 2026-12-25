@@ -3,19 +3,22 @@
  * lean-view.js — an end plate that leans, seen square to itself, on its assembly's sheet: its true size, its holes and slots, and where the beam stands on it. The end view of the
  * assembly looks along the beam, so that a plate that leans is shorter there and its holes are no circles. No DOM. mm; paper mm on the sheet.
  *
- *   leanPlates(G) → [box]      of assemblyGeometry's boxes, the end plates it is drawn for: leaning both ways, with slots, or over a haunch that is made at an angle.
- *                              One that only slopes, or only stands at an angle, is drawn as it always was
+ *   leanPlates(G, all) → [box]      of assemblyGeometry's boxes, the end plates it is drawn for: leaning both ways, with slots, or over a haunch that is made at an angle.
+ *                              One that only slopes, or only stands at an angle, is drawn as it always was, unless `all` (sheet-gen.js): then every one that leans
+ *   leaning(b) → [across, up]  does a plate seen from the member's end look narrower, or lower, than it is? A box of assemblyGeometry's
  *   leanViews(kit, S, G, list, room) → [box]      drawn on S, each in the room(best) it finds; back come those that found none
- *   leanSheet(kit, G, list, mark) → [sheet]       a sheet of their own for these
+ *   leanSheet(kit, G, list, mark) → [sheet]       a sheet of their own for these; leanNo(mark): its number
  */
 import { t } from './i18n.js';
 import { add, sub, mul, dot, cross, toWorld } from './geom.js';
 import { lenText } from './dim-style.js';
 import { slotRing } from './slot.js';
+import { textWidth } from './pdf.js';
 
 export const LEAN = ':r5', leanNo = (mark) => 'A-' + mark + ' V';   // after the assembly's id, as asm-more-sheet.js has ':r3'
 const plates = (G) => G.boxes.filter((b) => b.part.conn && b.part.id === b.part.conn + '.plate' && b.part.profile.kind === 'PL' && !b.part.outline && G.main.profile.kind === 'I' && G.main.type !== 'column' && Math.abs(b.n[0]) > 0.5 && Math.abs(b.n[0]) < 0.9999);
-export const leanPlates = (G) => plates(G).filter((b) => (Math.abs(b.n[1]) > 1e-3 && Math.abs(b.n[2]) > 1e-3) || G.holes.some((h) => h.part === b.part && h.run) || G.boxes.some((q) => q.part.id === b.part.conn + '.hfl'));
+export const leaning = (b) => (b.part.profile.kind === 'PL' && Math.abs(b.n[0]) > 0.5 && Math.abs(b.n[0]) < 0.9999 ? [1, 2].map((k) => Math.abs(b.n[k]) > 0.01) : [false, false]);
+export const leanPlates = (G, all = false) => plates(G).filter((b) => all || (Math.abs(b.n[1]) > 1e-3 && Math.abs(b.n[2]) > 1e-3) || G.holes.some((h) => h.part === b.part && h.run) || G.boxes.some((q) => q.part.id === b.part.conn + '.hfl'));
 
 /** The plate in its own face: x to the right and y up from its middle, as one looks at it from outside the beam. */
 function lookAt(G, b) {
@@ -27,12 +30,14 @@ function lookAt(G, b) {
     holes: G.holes.filter((q) => q.part === p).map((q) => { const w = toWorld(m.frame, q.c[0], q.c[1], q.c[2], m.voff || 0); return { at: at(w), r: q.d / 2, half: (q.run || 0) / 2, dir: q.run ? dir(add(add(mul(m.frame.x, q.along[0]), mul(m.frame.u, q.along[1])), mul(m.frame.v, q.along[2]))) : null }; }) };
 }
 const uniq = (l) => [...l].sort((a, b) => a - b).filter((v, i, q) => !i || v - q[i - 1] > 0.5), LEFT = 14, RIGHT = 20, UNDER = 17, OVER = 11;
-const size = (g, n) => [g.W / n + LEFT + RIGHT, g.H / n + UNDER + OVER];
+const titleOf = (kit, g, b, n) => t('sheet.lean.title', { mark: b.mark, end: t('shopdwg.end.' + g.end) }) + '  ' + kit.ratio(n);
+/** The room it takes; with kit.words (sheet-gen.js) its title is part of it, in whatever language. */
+const size = (kit, g, b, n) => [Math.max(g.W / n + LEFT + RIGHT, ...(kit.words ? [textWidth(titleOf(kit, g, b, n), 2.4, true), textWidth(t('sheet.lean.sub2'), 1.9)] : [])), g.H / n + UNDER + OVER];
 
 function figure(kit, S, g, b, n, x0, y1) {
   const cx = x0 + LEFT + g.W / 2 / n, cy = y1 - OVER - g.H / 2 / n, X = (v) => cx + v / n, Y = (v) => cy + v / n, pt = ([x, y]) => [X(x), Y(y)], id = 'lean:' + g.end, w2 = g.W / 2, h2 = g.H / 2;
   S.toView(id);
-  S.T(t('sheet.lean.title', { mark: b.mark, end: t('shopdwg.end.' + g.end) }) + '  ' + kit.ratio(n), x0, y1 - 3, 2.4, { bold: true }); S.T(t('sheet.lean.sub'), x0, y1 - 6.4, 1.9);
+  S.T(titleOf(kit, g, b, n), x0, y1 - 3, 2.4, { bold: true }); S.T(t(kit.words ? 'sheet.lean.sub2' : 'sheet.lean.sub'), x0, y1 - 6.4, 1.9);
   S.rect(X(-w2), Y(-h2), X(w2), Y(h2), { w: 0.5 });
   for (const l of g.sec) S.P(l.map(pt), { ...kit.STYLE.hidden, closed: true });
   for (const h of g.holes) {
@@ -49,12 +54,12 @@ function figure(kit, S, g, b, n, x0, y1) {
 }
 export function leanViews(kit, S, G, list, room) {
   return list.filter((b) => {
-    const g = lookAt(G, b); for (const n of [5, 7.5, 10, 12.5, 15, 20]) { const [w, h] = size(g, n), at = room((a, c) => (a >= w + 2 && c >= h + 2 ? 1e6 - a * c : 0)); if (at) { figure(kit, S, g, b, n, at.x0 + 1, at.y1 - 1); return false; } }
+    const g = lookAt(G, b); for (const n of [5, 7.5, 10, 12.5, 15, 20]) { const [w, h] = size(kit, g, b, n), at = room((a, c) => (a >= w + 2 && c >= h + 2 ? 1e6 - a * c : 0)); if (at) { figure(kit, S, g, b, n, at.x0 + 1, at.y1 - 1); return false; } }
     return true;
   });
 }
 export function leanSheet(kit, G, list, mark) {
   if (!list.length) return []; const S = kit.sheetBuilder(), title = t('sheet.lean.sheet', { mark }), W = kit.SHEET.w, H = kit.SHEET.h; kit.frameOfSheet(S); S.T(title, 22, H - 18, 4.2, { bold: true });
-  const gs = list.map((b) => lookAt(G, b)), fits = (n) => gs.reduce((a, g) => a + size(g, n)[0] + 6, 0) < W - 44 && Math.max(...gs.map((g) => size(g, n)[1])) < H - 24 - kit.TB.h - 20, n = [2, 2.5, 5, 7.5, 10, 12.5, 15, 20, 25].find(fits) || 50; let x = 22;
-  gs.forEach((g, i) => { figure(kit, S, g, list[i], n, x, H - 24); x += size(g, n)[0] + 6; }); return [{ id: 'assembly:' + mark + LEAN, kind: 'assembly', number: leanNo(mark), title, scale: kit.ratio(n), S, sortKey: 0 }];
+  const gs = list.map((b) => lookAt(G, b)), fits = (n) => gs.reduce((a, g, i) => a + size(kit, g, list[i], n)[0] + 6, 0) < W - 44 && Math.max(...gs.map((g, i) => size(kit, g, list[i], n)[1])) < H - 24 - kit.TB.h - 20, n = [2, 2.5, 5, 7.5, 10, 12.5, 15, 20, 25].find(fits) || 50; let x = 22;
+  gs.forEach((g, i) => { figure(kit, S, g, list[i], n, x, H - 24); x += size(kit, g, list[i], n)[0] + 6; }); return [{ id: 'assembly:' + mark + LEAN, kind: 'assembly', number: leanNo(mark), title, scale: kit.ratio(n), S, sortKey: 0 }];
 }

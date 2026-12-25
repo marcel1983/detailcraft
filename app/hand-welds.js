@@ -20,8 +20,10 @@
  * no longer touch there, the weld stays in the list as a problem and no metal is counted: it is never put somewhere else.
  *
  *   cleanHandWeld(raw)                 the record without its id, or null
- *   seams(a, b, { tol, memberOf, only })     the places where two parts touch: [{ at, path (world), length, whole? }], longest first; only: just the lines of that one of the two
+ *   seams(a, b, { tol, memberOf, only, tag })     the places where two parts touch: [{ at, path (world), length, whole? }], longest first; only: just the lines of that one of the two;
+ *                                      tag: just that line of a formed plate (shell-part.js shellLines)
  *   edgeLine(loop, i), touching(line, part, tol)     one edge of an outline as a line, its arc in steps; the stretches of a line (model) that lie on a part: [[from, to] …]
+ *   walker(line)                       pointAt for a line that is asked for many points
  *   placeOf(part, at, member)          → { near, far, length } (world lines; far null: the same line) or { lost: 'edge' | 'range' | 'line' }
  *   seat(part, path, member)           the `at` of a world line on that part: an edge when it lies on one, else a line
  *   buildHandWelds(state, built)       → { welds, problems, places } (build.js); places: Map id → { near, far, runs, weld, problem }
@@ -37,6 +39,8 @@ import { getProfile } from './profiles.js';
 import { lineOfMember } from './curve-shape.js';
 import { partFrame } from './curve-build.js';   // a member rolled to runs or a helix
 import { shellGap, shellLines, otherFace, closesOnItself } from './shell-part.js';   // a plate rolled, conical or twisted
+import { worldMesh } from './shell-mesh.js';
+import { boxOf, farFrom } from './shell-near.js';
 import { shellOf } from './shell.js';
 import { slotsOf, slotEdges, slotDepth } from './part-cuts.js';   // slots in tubes
 import { t } from './i18n.js';
@@ -132,6 +136,19 @@ export function cutLine(pts, a, b) {
   return out;
 }
 export const pointAt = (pts, d) => cutLine(pts, d, d)[0] || pts[0];
+/** The same as pointAt for a line that is asked for many points: d → the point, its pieces measured once and the one that has d looked up. */
+export function walker(pts) {
+  const at = [], from = [], long = []; let s = 0;
+  for (let i = 0; i + 1 < pts.length; i++) { const q = pts[i + 1], l = Math.hypot(...pts[i].map((v, k) => v - q[k])); if (l < 1e-9) continue; at.push(i); from.push(s); long.push(l); s += l; }
+  return (d) => {
+    let lo = 0, hi = at.length; while (lo < hi) { const m = (lo + hi) >> 1; if (from[m] + long[m] - d > -1e-9) hi = m; else lo = m + 1; }   // the first piece that does not end before d
+    for (; lo < at.length; lo++) {   // as cutLine tells it, to the last figure
+      const s0 = from[lo], l = long[lo], a = Math.max(d, s0), b = Math.min(d, s0 + l); if (!(b - a > -1e-9 && a <= s0 + l + 1e-9 && b >= s0 - 1e-9)) continue;
+      const p = pts[at[lo]], q = pts[at[lo] + 1], k = (a - s0) / l; return p.map((v, i) => v + (q[i] - v) * k);
+    }
+    return pts[0];
+  };
+}
 /** One edge of a loop as a line, its arc in steps. */
 export function edgeLine(loop, i) {
   const a = loop[i], b = loop[(i + 1) % loop.length], g = arcOf(a, b, a[2] || 0), out = [[a[0], a[1]]];
@@ -192,11 +209,20 @@ export function placeOf(part, at, member = null) {
   return { near: line.map((q) => world(part, [q[0], q[1], h])), far: line.map((q) => world(part, [q[0], q[1], -h])), length: Math.min(to, L) - Math.max(0, at.from) };
 }
 
+const POLY_BOX = new WeakMap(), polyBox = (polys) => { let b = POLY_BOX.get(polys); if (!b) POLY_BOX.set(polys, b = boxOf(polys.flatMap((o) => o.map((q) => [q[0], q[1], 0])))); return b; };
+/** Is all of a line (world) farther than d from a part, by the boxes round the two? Yes only when it is sure; most lines of two parts are nowhere near the other. */
+function clear(line, part, d) {
+  if (part.shell) return farFrom(boxOf(line), worldMesh(part), d);
+  if (part.curve || part.bends || part.frame.bent) return false;
+  const l = line.map((p) => toLocal(part.frame, p, part.voff || 0)), plate = isPlate(part), a = boxOf(l.map((q) => (plate ? [q.x, q.u, q.v] : [q.u, q.v, 0]))), b = [...polyBox(polysOf(part))];
+  if (plate) { b[4] = -part.profile.t / 2; b[5] = -b[4]; }   // a rolled one: its ends are not looked at
+  return [0, 2, 4].some((k) => a[k] - b[k + 1] > d || b[k] - a[k + 1] > d);
+}
 /** The stretches of a line (world) that lie on a part: [[from, to] …], mm along it. own: the part the line is of, when slots may have taken some of it away. */
 export function touching(line, part, tol, own = null) {
   const L = lengthOf(line);
-  if (L < 1) return [];
-  const n = Math.max(4, Math.min(400, Math.ceil(L / 4))), on = (d) => { const g = gapTo(part, pointAt(line, d), 2 * tol + 1); return g !== null && g <= tol && (!own || gapTo(own, pointAt(line, d)) < 0.5); }, out = [];
+  if (L < 1 || clear(line, part, tol + 1)) return [];
+  const n = Math.max(4, Math.min(400, Math.ceil(L / 4))), at = walker(line), on = (d) => { const p = at(d), g = gapTo(part, p, 2 * tol + 1); return g !== null && g <= tol && (!own || gapTo(own, p) < 0.5); }, out = [];
   const edge = (a, b) => { const was = on(a); for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (on(m) === was) a = m; else b = m; } return (a + b) / 2; };   // where it comes on or goes off
   let from = null, was = false;
   for (let i = 0; i <= n; i++) {
@@ -210,10 +236,10 @@ export function touching(line, part, tol, own = null) {
 }
 
 /** The lines of a part a weld can follow, in its own axes: { at, line }. A plate: its edges on both faces; else the corners along it, the outline of each end and the edges of a tube's slots. */
-function linesOf(p) {
+function linesOf(p, want = null) {
   const out = [];
   if (formed(p)) return out;
-  if (p.shell) return shellLines(p);
+  if (p.shell) return shellLines(p, want);
   if (isPlate(p)) {
     const o = outlineOf(p), h = p.profile.t / 2;
     [o.pts, ...(o.inner || [])].forEach((loop, li) => {
@@ -236,12 +262,13 @@ function linesOf(p) {
 export const placesToChoose = (found) => found.filter((s) => !(s.at.kind === 'edge' && s.at.v < 0 && found.some((q) => q.two && ['part', 'loop', 'edge', 'from', 'to'].every((k) => q.at[k] === s.at[k]))));
 /** The ends of those lines in the model: what a point picked for a line snaps to. */
 export const cornersOn = (p) => linesOf(p).filter((c) => !c.whole).flatMap((c) => [c.line[0], c.line.at(-1)].map((q) => world(p, q)));
-export function seams(a, b, { tol = 3, memberOf = () => null, only = null } = {}) {
+export function seams(a, b, { tol = 3, memberOf = () => null, only = null, tag = null } = {}) {
   const out = [];
   for (const [p, q] of [[a, b], [b, a]]) {
     if (only && p !== only) continue;
     const off = startOff(p, memberOf(p.member || p.id)), mine = [];   // the second angle of a pair is of the same member (buildHandWelds asks the same way)
-    for (const c of linesOf(p)) {
+    for (const c of linesOf(p, tag)) {
+      if (tag && c.tag !== tag) continue;
       const path = c.line.map((x) => world(p, x)), L = lengthOf(path), runs = touching(path, q, tol, slotsOf(p).length ? p : null);
       if (c.whole) { if (runs.length === 1 && runs[0][1] - runs[0][0] > L - 0.5) mine.push({ at: c.at ? { ...c.at, from: 0, to: null } : { kind: 'line', part: p.id, pts: c.line.map((x) => [r3(x[0] + off), r3(x[1]), r3(x[2])]) }, path, length: L, whole: true, ...(c.tag ? { tag: c.tag } : {}) }); continue; }
       for (const [s, e] of runs) {
@@ -302,7 +329,7 @@ export const plugsAt = (w, L) => (w.pitch > 0 ? Array.from({ length: Math.floor(
 /** Is a line (world) on the seam where a plate rolled all the way round closes on itself? Both of its edges are then beside it. */
 export function onOwnSeam(part, line) {
   if (!closesOnItself(part)) return false;
-  const L = lengthOf(line), sides = ['0', '1'].map((e) => shellLines(part).filter((c) => c.tag[0] === e).map((c) => c.line.map((q) => world(part, q))));
+  const L = lengthOf(line), all = shellLines(part), sides = ['0', '1'].map((e) => all.filter((c) => c.tag[0] === e).map((c) => c.line.map((q) => world(part, q))));
   const off = (path, p) => { let d = Infinity; for (let i = 0; i + 1 < path.length; i++) { const a = path[i], b = sub(path[i + 1], a), k = Math.max(0, Math.min(1, dot(sub(p, a), b) / (dot(b, b) || 1))); d = Math.min(d, len(sub(p, add(a, mul(b, k))))); } return d; };
   return [0.02, 0.5, 0.98].every((k) => { const p = pointAt(line, L * k); return sides.every((l) => Math.min(...l.map((path) => off(path, p))) <= TOUCH + (part.shell.rec.gap || 0)); });
 }

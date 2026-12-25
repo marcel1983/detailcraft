@@ -21,7 +21,7 @@ import { endX } from './geom.js';
 import { edgeLines, isBent } from './profiles.js';
 import { tessellate, radiusOf, outlineArea, outlinePerimeter } from './plate.js';
 import { rowH, rowV, twoEnds } from './dimrows.js';
-import { dimStyle, offNotes, spread as far, lenText, plateText, sizeText, weightText, weightUnit, weightCols } from './dim-style.js';
+import { dimStyle, offNotes, spread as far, lenText, plateText, sizeText, holeText, weightText, weightUnit, weightCols } from './dim-style.js';
 import { netWeight } from './net-weight.js';
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { endCutNotes, elevationOutline, slotNotes } from './end-cut.js';
@@ -304,10 +304,10 @@ function points(S, part, x0, yTop) {
 /** Everything the views do not say, in lines no wider than w: [{ s, h, bold }]. */
 function notes(part, info, w) {
   const p = part.profile, flat = p.kind === 'PL', groups = new Map(), out = [], say = (s, h = 2.2, bold = false) => { for (const q of fold(s, w, h, bold)) out.push({ s: q, h, bold }); };
-  for (const h of part.holes) { const k = (flat ? 'plate' : h.face === 'web' ? 'web' + (h.wall || '') : h.face) + '|' + holeSize(h, sizeText); groups.set(k, (groups.get(k) || 0) + 1); }
+  for (const h of part.holes) { const k = (flat ? 'plate' : h.face === 'web' ? 'web' + (h.wall || '') : h.face) + '|' + holeSize(h, holeText); groups.set(k, (groups.get(k) || 0) + 1); }
   if (!groups.size) say(t('shopdwg.holes') + ': ' + t('shopdwg.holes.none'));
   for (const [k, n] of groups) { const [where, d] = k.split('|'), at = HOLES_OF[p.kind]?.[where] || HOLES_IN[where]; say(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where); }
-  for (const q of slantNotes(part, sizeText)) say(q);
+  for (const q of slantNotes(part, holeText)) say(q);
   for (const q of coneLines(part)) say(q);
   for (const g of partPreps(part)) say(t('shopdwg.prep.row', { mark: prepMark(info.mark, g.n), edge: g.edge + 1, len: fmt1(g.len), text: prepText(g) }));
   for (const h of partCones(part)) say(t('shopdwg.cone.row', { mark: coneMark(info.mark, h.n), text: coneText(h.d, h.cone) }));

@@ -9,11 +9,12 @@
  *   mirrorShell(rec)            the record of the mirror image, u turned over
  *   shellGap(part, w, near) → how far w is from the steel (0 in it), mm      shellCenter(part) → its center of gravity in the model
  *   closesOnItself(part)        one plate all the way round: its own two edges meet in a seam
- *   shellLines(part) → the lines a weld can follow      nearFlat(V, [u, v, z]) → { x, y, v }: where on the pattern a point is
+ *   shellLines(part, want) → the lines a weld can follow      nearFlat(V, [u, v, z]) → { x, y, v }: where on the pattern a point is
  */
 import { t as say } from './i18n.js';
 import { cleanShell, shellOf } from './shell.js';
 import { worldMesh } from './shell-mesh.js';
+import { meshGap } from './shell-near.js';
 import { plateName } from './profiles.js';
 import { canonicalPlate, arcOf, tessellate } from './plate.js';
 import { add, sub, mul, dot, cross, norm, len, toWorld, toLocal, frame } from './geom.js';
@@ -78,22 +79,11 @@ export function mirrorShell(rec) {
 }
 
 /** The distance from a point of the model to the steel: 0 inside or on it. near: farther than that is Infinity. */
-const BOXES = new WeakMap();
-export function shellGap(part, w, near = Infinity) {
-  const m = worldMesh(part); let B = BOXES.get(m), best = Infinity, inside = 0;
-  if (!B) { B = m.faces.map((f) => [0, 1, 2].flatMap((k) => { const l = f.v.map((i) => m.P[i][k]); return [Math.min(...l), Math.max(...l)]; })); BOXES.set(m, B); }
-  for (let j = 0; j < m.faces.length; j++) {
-    const b = B[j], dx = Math.max(b[0] - w[0], w[0] - b[1], 0), dy = Math.max(b[2] - w[1], w[1] - b[3], 0), dz = Math.max(b[4] - w[2], w[2] - b[5], 0), lim = Math.min(best, near) + 1e-9; if (dx * dx + dy * dy + dz * dz > lim * lim) continue;
-    const f = m.faces[j], a = m.P[f.v[0]], h = dot(sub(w, a), f.n), q = sub(w, mul(f.n, h)); let isIn = true, e = Infinity;
-    f.v.forEach((i, k0) => { const p = m.P[i], r = m.P[f.v[(k0 + 1) % f.v.length]], d = sub(r, p); if (dot(cross(d, sub(q, p)), f.n) < 0) isIn = false; const k = Math.max(0, Math.min(1, dot(sub(w, p), d) / (dot(d, d) || 1))); e = Math.min(e, len(sub(w, add(p, mul(d, k))))); });
-    const g = isIn ? Math.abs(h) : e; if (g < best - 1e-9) { best = g; inside = isIn ? h : 1; }
-  }
-  return inside <= 0 ? (best === Infinity ? Infinity : 0) : best;
-}
-/** The lines of it a weld can follow, in the frame of its member [x, u, v]: its edges and its openings, on the outer ('A+') and the inner face ('A-'). */
-export function shellLines(part) {
+export const shellGap = (part, w, near = Infinity) => meshGap(worldMesh(part), w, near);
+/** The lines of it a weld can follow, in the frame of its member [x, u, v]: its edges and its openings, on the outer ('A+') and the inner face ('A-'). want: only the ones with this tag. */
+export function shellLines(part, want = null) {
   const V = part.shell; if (V.bad) return []; const { s0, s1 } = V.edges, out = [], lerp = (a, b, k) => a + (b - a) * k, to = (p) => [p[2], p[0], p[1]], N = 96;
-  const along = (P, tag, whole = false) => { for (const v of [V.t / 2, -V.t / 2]) out.push({ tag: tag + (v > 0 ? '+' : '-'), ...(whole ? { whole: true } : {}), line: P.map((p) => to(V.at(p[0], p[1], v))) }); };
+  const along = (P, tag, whole = false) => { for (const v of [V.t / 2, -V.t / 2]) if (!want || want === tag + (v > 0 ? '+' : '-')) out.push({ tag: tag + (v > 0 ? '+' : '-'), ...(whole ? { whole: true } : {}), line: P.map((p) => to(V.at(p[0], p[1], v))) }); };
   for (const [tag, f, a, b] of [['A', 0, s0.sA, s1.sA], ['B', 1, s0.sB, s1.sB]]) along(Array.from({ length: N + 1 }, (_, i) => V.flat(lerp(a, b, i / N), f)), tag);
   for (const [tag, e] of [['0', s0], ['1', s1]]) { const p = V.flat(e.sA, 0), q = V.flat(e.sB, 1), n = V.flatWays && e.sA === e.sB ? 1 : N; along(Array.from({ length: n + 1 }, (_, i) => [lerp(p[0], q[0], i / n), lerp(p[1], q[1], i / n)]), tag); }
   for (const o of V.ops) { const l = tessellate(o.loop, 5), k = Math.ceil(l.length / 150), p = l.filter((_, i) => i % k === 0); along([...p, p[0]], 'op', true); }
