@@ -5050,7 +5050,7 @@
   "rc.hook.o.core": "ψo 1.0: dentro de los estribos de la columna, con {side} mm de recubrimiento lateral; se piden 60",
   "rc.hook.o.six": "ψo 1.0: {side} mm de recubrimiento lateral; 6 db son {six}",
   "rc.hook.o.near": "ψo 1.25: {side} mm de recubrimiento lateral en la columna; hacen falta 60 mm dentro de sus estribos, o 6 db, {six}",
-  "rc.hook.o.out": "ψo 1.25: el gancho no queda dentro de los estribos de la columna. A lo largo de la viga está a {far} mm de la cara de la columna, y los estribos llegan hasta {tie} mm. Su recubrimiento lateral, {side} mm, es menor que 6 db, {six}",
+  "rc.hook.o.out": "ψo 1.25: el gancho no queda dentro de los estribos de la columna. A lo largo de la viga está a {far} mm de la cara de la columna, y el lado interior de los estribos está a {tie} mm. Su recubrimiento lateral, {side} mm, es menor que 6 db, {six}",
   "rc.hook.o.file": "ψo 1.25: {side} mm de recubrimiento lateral, menos de 6 db, {six}. Las varillas de la columna vienen de un archivo, así que no se sabe dónde están sus estribos",
   "rc.hook.o.old": "ψo 1.25: el valor mayor, como dicen los ajustes",
   "rc.hook.change": "Cambia el largo que se pide en estos ganchos: {n}. De los que hoy no cumplen, {pass} cumplirían; de los que hoy cumplen, {fail} dejarían de cumplir.",

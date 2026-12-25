@@ -5235,7 +5235,7 @@
   "rc.hook.o.core": "ψo 1.0: inside the column's ties, with {side} mm of side cover; 60 are asked for",
   "rc.hook.o.six": "ψo 1.0: {side} mm of side cover; 6 db is {six}",
   "rc.hook.o.near": "ψo 1.25: {side} mm of side cover in the column; it takes 60 mm inside its ties, or 6 db, {six}",
-  "rc.hook.o.out": "ψo 1.25: the hook does not stand inside the column's ties. Along the beam it is {far} mm from the column's face, and the ties end at {tie} mm. Its side cover, {side} mm, is less than 6 db, {six}",
+  "rc.hook.o.out": "ψo 1.25: the hook does not stand inside the column's ties. Along the beam it is {far} mm from the column's face, and the inner side of the ties is at {tie} mm. Its side cover, {side} mm, is less than 6 db, {six}",
   "rc.hook.o.file": "ψo 1.25: {side} mm of side cover, less than 6 db, {six}. The column's bars come from a file, so where its ties are is not known",
   "rc.hook.o.old": "ψo 1.25: the larger value, as the settings say",
   "rc.hook.change": "The length asked for changes at these hooks: {n}. Of those that fail now, {pass} would pass; of those that pass now, {fail} would fail.",
