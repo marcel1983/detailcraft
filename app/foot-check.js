@@ -41,7 +41,7 @@ export function moreProblems(f) {
     if (f.H - 2 * c <= bx.db + by.db + ux.db + uy.db + 25) say('foot.warn.upper-room', {}, true);
     for (const m of M.slice(2)) if (m.clear < least(m.b) - 1e-6) say('foot.warn.upper-clear', { bar: m.b.name, gap: r1(m.clear), min: r1(least(m.b)) });
   }
-  const read = concreteOf(f.concrete), laps = mpaOf(f.concrete); if (read && Math.abs(read.fc - (laps || 0)) > 0.01 && (f.lap || (f.peds || []).some((p) => p.long.join === 'lap'))) say('foot.warn.lap-figure', { conc: f.concrete, plain: plainOf(read) });
+  const read = concreteOf(f.concrete), laps = mpaOf(f.concrete); if (read && Math.abs(read.fc - (laps || 0)) > 0.01 && (f.lap || f.peds?.length)) say('foot.warn.lap-figure', { conc: f.concrete, plain: plainOf(read) }, false, true);   // aside: the count of warnings on a sheet that is out stays
   if (f.lap) for (const m of M) {
     const p = lapPlan(f, m), why = lapStop(f, m, p); if (why) say(...why);
     if (!p.at) continue;

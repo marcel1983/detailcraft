@@ -60,7 +60,7 @@ ok(C.strengthOf({ concrete: '210 kg/cm2' }).text === '210 kg/cm2' && C.strengthO
   const Fo = await load('foundation.js'), Ho = await load('anchor/host.js'); near(Fo.fcOf('4,500 psi'), 4500 * 0.00689476, 1e-9, 'the design of a footing reads it'); near(Fo.fcOf('28,5 MPa'), 28.5, 1e-9, 'and a decimal comma'); near(Fo.fcOf('4000 psi'), 27.57904, 1e-9, 'the others as before'); ok(Fo.fcOf('') === 28, 'none: 28');
   // laps on sheets that may be out keep the older reading, and that is said
 const base = fresh((tx) => tx.addFooting({ x: 0, y: 0, top: 0, L: 16000, B: 2000, H: 500, lap: { stock: 6000, len: 0 } })).state.footings[0], lap = (c, o = {}) => Rb.footingProblems({ ...base, concrete: c, ...o }).filter((q) => /separator/.test(q.text)).map((q) => q.text).join(' | ');
-  ok(/as 4500 psi:/.test(lap('4,500 psi')) && /as 28.5 MPa:/.test(lap('28,5 MPa')) && !lap('4500 psi') && !lap('good') && !lap('4,500 psi', { lap: undefined }), 'laps that read the figure short: said, with how to write it', lap('4,500 psi'));
+  ok(/as 4500 psi:/.test(lap('4,500 psi')) && /as 28.5 MPa:/.test(lap('28,5 MPa')) && !lap('4500 psi') && !lap('good') && !lap('4,500 psi', { lap: undefined }) && Rb.footingProblems({ ...base, concrete: '4,500 psi' }).find((q) => /separator/.test(q.text)).aside, 'laps that read the figure short: said, with how to write it', lap('4,500 psi'));
 }
 
 // phases: the strengths by phase, in the order of the phases
