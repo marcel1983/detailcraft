@@ -94,25 +94,21 @@ export class TrueView {
   put(r) {
     const v = this.v; if (!v.inc?.parts.has(r.p) || this.shown.has(r)) return;
     const e = this.entry(r.p); if (!e) return;
-    const picked = v.batchHidden.includes(r), m = new THREE.Mesh(e.geo, picked ? v.mats.pick : v.mats[r.matKey]), l = new THREE.LineSegments(e.line, v.mats.edge);
+    const picked = !!r.picked, m = new THREE.Mesh(e.geo, picked ? v.mats.pick : v.mats[r.matKey]), l = new THREE.LineSegments(e.line, v.mats.edge);
     for (const o of [m, l]) { o.matrixAutoUpdate = false; o.matrix.copy(r.basis); this.group.add(o); }
     m.userData.ref = r.ref; m.userData.mat = r.matKey;
-    let own = null;
-    if (picked) { own = v.selMeshes.find((q) => q.userData.rec === r); if (own) { own.visible = false; } } else r.bm.setVisibleAt(r.iid, false);
-    v.pickables.push(m); this.shown.set(r, { m, l, e, own, picked }); this.plugs(r, false);
+    r.bm.setVisibleAt(r.iid, false);
+    v.pickables.push(m); this.shown.set(r, { m, l, e }); this.plugs(r, false);
   }
   drop(r) {
     const s = this.shown.get(r), v = this.v; if (!s) return;
     this.group.remove(s.m, s.l); this.shown.delete(r); const i = v.pickables.indexOf(s.m); if (i >= 0) v.pickables.splice(i, 1);
     if (!v.inc?.parts.has(r.p)) return;
-    if (s.own) s.own.visible = true; if (!s.picked) r.bm.setVisibleAt(r.iid, true); this.plugs(r, true);
+    r.bm.setVisibleAt(r.iid, true); this.plugs(r, true);
   }
-  plugs(r, on) {
-    const im = this.v.inc.holeMesh; if (!im || !r.holes.length) return;
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0); r.holes.forEach((mx, i) => im.setMatrixAt(r.holeOff + i, on ? mx : zero)); (this.moved ||= []).push([r.holeOff * 16, r.holes.length * 16]);
-  }
+  plugs(r, on) { if (r.holes.length) this.v.inc.plugs.show(r, on); }
   /** The plugs that changed, to the graphics card. */
-  send() { const im = this.v.inc?.holeMesh; if (this.moved && im) { for (const [a, n] of this.moved) im.instanceMatrix.addUpdateRange(a, n); im.instanceMatrix.needsUpdate = true; } this.moved = null; }
+  send() { this.v.inc?.plugs.send(); }
   flush() {
     this.send(); this.stats.shown = this.shown.size; this.at = this.place(); this.v.render();
   }

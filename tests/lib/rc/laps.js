@@ -107,6 +107,9 @@ export function planRun(o) {
     }
   }
   const ps = build(x0, x1, cs, lapL);
+  // set apart from its neighbor's, a lap can come to stand past the end of the run: said, as the places are not looked for again here
+  const past = plan.mode === 'stagger' ? Math.max(0, ...cs.map((c) => Math.max(x0 - c, c - x1) + lapL / 2)) : 0;
+  if (past > TOL) issues.push({ code: 'lap-past', at: r1(cs.find((c) => Math.max(x0 - c, c - x1) + lapL / 2 === past) - x0), len: r1(past), stock });
   ps.forEach((p) => { if (pieceLen(p, h0, h1) > stock + 1e-6) issues.push({ code: 'lap-long', at: r1(p.e), len: r1(pieceLen(p, h0, h1)), stock }); });
   return { pieces: ps, centres: cs, issues };
 }

@@ -4,7 +4,7 @@
  * bin/test-problems.mjs runs it in Node. detailcraft.js hands the results to the shell's window.ccProblems (manifest "problems").
  *
  *   dcProblems(built, state, { strings, labelOf }) → [problem]   build.js's problems ({ ref, text, hard }) in the shared shape
- *   anchorOf(state, ref) → [x, y, z] | null                       where a ⚠ marker sits: a member's middle, a connection's joint, a footing's
+ *   anchorOf(state, ref, look?) → [x, y, z] | null                       where a ⚠ marker sits: a member's middle, a connection's joint, a footing's
  *                                                                  top centre, a stair's start (mm, model axes)
  *   cleanAcceptedDc(list)                                         the file's `problems.accepted` (model.js), the same rules as the core's cleanAccepted
  *
@@ -35,7 +35,7 @@ const NOTES = new Set(['stair.prob.blondel', 'conn.warn.sp-turned', 'conn.warn.m
 const PREFIXES = ['conn.warn.', 'conn.err.', 'build.err.', 'rebar.warn.', 'stair.prob.', 'hweld.prob.'];
 
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-let cache = { strings: null, list: [] };
+let cache = { strings: null, list: [], of: new Map() };   // of: sentence → what codeOf found; the same few are asked for again after every edit
 /** The catalog's problem templates as regular expressions (once per catalog). */
 function templates(strings) {
   if (cache.strings === strings) return cache.list;
@@ -53,12 +53,20 @@ function templates(strings) {
     list.push({ key, names, re: new RegExp('^' + src + '$', 's'), fixed: tpl.replace(/\{[^}]*\}/g, '').length });
   }
   list.sort((a, b) => b.fixed - a.fixed);   // the most specific template first
-  cache = { strings, list };
+  cache = { strings, list, of: new Map() };
   return list;
 }
 /** A finished sentence → { key, vars } (numbers as numbers) or null. */
 export function codeOf(text, strings) {
-  for (const t of templates(strings)) {
+  const list = templates(strings), had = cache.of.get(text);
+  if (had !== undefined) return had && { key: had.key, vars: { ...had.vars } };
+  if (cache.of.size > 50000) cache.of.clear();
+  const c = matched(text, list);
+  cache.of.set(text, c && { key: c.key, vars: { ...c.vars } });
+  return c;
+}
+function matched(text, list) {
+  for (const t of list) {
     const m = t.re.exec(text);
     if (!m) continue;
     const vars = {};
@@ -120,14 +128,15 @@ export function jointProblems(conn, res, { t = null, labelOf = null, combo = '' 
 
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
 const endOf = (m, which) => (m ? (which === 'start' ? m.start : m.end) : null);
-export function anchorOf(state, ref) {
+/** `look` (optional) = { member(id), connection(id) }: the model itself, which knows where each stands in its list (thousands of anchors are asked for at once). */
+export function anchorOf(state, ref, look = null) {
   if (!ref || !state) return null;
-  const mem = (id) => (state.members || []).find((m) => m.id === id) || null;
+  const mem = (id) => (look ? look.member(id) : (state.members || []).find((m) => m.id === id)) || null;
   if (ref.kind === 'member') { const m = mem(ref.id); if (m?.curve) { const W = lineOfMember(m); return W && W.at(W.dev / 2).p; } return m ? mid(m.start, m.end) : null; }
   if (ref.kind === 'footing') { const f = (state.footings || []).find((q) => q.id === ref.id); return f ? [f.x, f.y, Number(f.top) || 0] : null; }
   if (ref.kind === 'stair') { const s = (state.stairs || []).find((q) => q.id === ref.id); return s ? [s.x, s.y, Number(s.z) || 0] : null; }
   if (ref.kind === 'conn') {
-    const c = (state.connections || []).find((q) => q.id === ref.id);
+    const c = look ? look.connection(ref.id) : (state.connections || []).find((q) => q.id === ref.id);
     if (!c) return null;
     const main = listedMembers(c)[0], m = mem(main), [at, which] = endsOf(c)[0] || [main, m && endAt(state, c, main)];
     if (which) { const p = endOf(mem(at), which); return p ? [...p] : null; }

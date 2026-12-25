@@ -2,7 +2,7 @@
 title: Un recorrido por la pantalla
 summary: Cada barra, panel y pestaña de DetailCraft por su nombre en pantalla, y para qué sirve cada uno.
 keywords: pantalla, disposición, barra de herramientas, paneles, propiedades, barra de estado, informes, interfaz, ui, pestañas
-from: c1d5c927
+from: 492468f9
 ---
 
 DetailCraft ocupa la ventana del navegador debajo de la barra de la aplicación. De arriba abajo: la barra de herramientas, luego tres columnas (el panel {{ui:Modelo}}, la vista y el panel {{ui:Propiedades}}), después las pestañas de informes y, por último, la barra de estado.
@@ -70,7 +70,7 @@ Los campos numéricos toman efecto al pulsar {{key:Enter}} o al salir del campo.
 
 ## Las pestañas de informes (abajo)
 
-- {{ui:Problemas}}: todo lo que DetailCraft no pudo construir o quiere que revise, con un botón {{ui:Seleccionar}} en cada línea. La pestaña muestra el número entre corchetes.
+- {{ui:Problemas}}: todo lo que DetailCraft no pudo construir o quiere que revise, con un botón {{ui:Seleccionar}} en cada línea. El panel de la señal de advertencia en la barra de la aplicación los agrupa por lo que está mal. La pestaña muestra el número entre corchetes.
 - {{ui:Lista de materiales}}: piezas, ensamblajes, y pernos y varillas de anclaje, con pesos y un enlace {{ui:Descargar CSV}}. Haga clic en una marca de pieza para seleccionar esa pieza.
 - {{ui:Tabla de doblado}}: cada marca de varilla de cada zapata, con un enlace {{ui:Descargar CSV}}.
 

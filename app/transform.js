@@ -47,6 +47,7 @@ import { outline2 } from './steelstair/stair-make.js';
 import { lineOfMember, turnedOver, placeAt } from './curve-shape.js';   // a member rolled to runs or a helix
 import { turnedAngles } from './conn-slots.js';   // slots typed by angle
 import { mirrorShell } from './shell-part.js';   // a plate rolled, conical or twisted
+import { mirrored, pedSeat } from './foot-rec.js';   // the places of a footing's pedestals and starters
 
 const R = Math.PI / 180;
 const I3 = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -322,7 +323,7 @@ export function transformRefs(tx, state, refs, xf) {
     let rotation = Number(f.rotation) || 0;
     if (turn !== null) rotation = norm360(rotation + turn);
     else if (xf.kind === 'mirror') rotation = norm360(2 * xf.phi - rotation);
-    tx.updateFooting(f.id, { x: p[0], y: p[1], top: p[2], rotation });
+    tx.updateFooting(f.id, { x: p[0], y: p[1], top: p[2], rotation, ...(xf.kind === 'mirror' ? mirrored(f) : {}) });
     nf++;
   }
   // a stair (0.4 D23): its foot moves; it turns with a rotation; a mirror sends its climb the mirrored way (a straight
@@ -370,6 +371,7 @@ export function ghostLines(state, refs, base) {
     const a = (Number(f.rotation) || 0) * R, c = Math.cos(a), s = Math.sin(a);
     const k = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [f.x + c * i * f.L / 2 - s * j * f.B / 2, f.y + s * i * f.L / 2 + c * j * f.B / 2, f.top]);
     for (let i = 0; i < 4; i++) out.push([rel(k[i]), rel(k[(i + 1) % 4])]);
+    (f.peds || []).forEach((_, n) => { const q = pedSeat(f, n), r = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [q.x + c * i * q.L / 2 - s * j * q.B / 2, q.y + s * i * q.L / 2 + c * j * q.B / 2, q.top]); for (let i = 0; i < 4; i++) out.push([rel(r[i]), rel(r[(i + 1) % 4])]); });
   }
   for (const x of state.stairs || []) if (ids.has('stair:' + x.id)) out.push(...stairOutline(x).map(([a, b]) => [rel(a), rel(b)]));
   return out;

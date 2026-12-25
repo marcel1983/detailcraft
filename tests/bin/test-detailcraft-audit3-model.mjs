@@ -237,7 +237,7 @@ await part('ladder', () => {
 // ---- 232: more than a file is opened with ----
 await part('limit', () => {
   const m = model(), one = { id: 'm1', ...beam() };
-  ok(Md.overFile({ members: Array(20000).fill(one), connections: [] }) === 0 && Md.overFile({ members: Array(20003).fill(one), connections: Array(20001).fill({}) }) === 4, '20 003 members and 20 001 connections: 3 + 1 would be left out');
+  ok(Md.overFile({ members: Array(20000).fill(one), connections: [] }) === 0 && Md.overFile({ members: Array(20003).fill(one), connections: Array(40001).fill({}) }) === 4, '20 003 members and 40 001 connections: 3 + 1 would be left out');
   const s = { ...m.state, plant: [], stairs: Array(2001).fill(null) }, over = Md.overFile(s);
   ok(over === 1, 'stairs too');
   ok(!build(m.state).problems.length, 'a small model has nothing said');

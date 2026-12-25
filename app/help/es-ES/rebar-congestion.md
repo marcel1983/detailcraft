@@ -2,7 +2,7 @@
 title: Mapa de congestión de armaduras
 summary: Vea lo estrecha que deja la armadura a cada zapata para que llegue el hormigón, con el árido y el vibrador que indique.
 keywords: armadura, congestión, separación, separación libre, colocación de hormigón, árido, vibrador, barras de arranque, ganchos, zapata, parrilla
-from: 75ec19f6
+from: 9d2cb045
 ---
 
 La pestaña {{ui:Congestión}} dibuja un mapa de calor de cada zapata vista desde arriba. El azul claro es espacio libre; el amarillo y el naranja indican que se estrecha; el rojo es más estrecho de lo que exigen las barras. Las celdas oscuras son las propias barras.
@@ -24,4 +24,4 @@ Ambas empiezan en 0, lo que significa desconocido: DetailCraft no conoce su dosi
 
 Una zapata con un punto más estrecho que la necesidad aparece en el panel {{ui:Problemas}}, con el hueco encontrado y el hueco necesario. {{ui:Seleccionar}} junto a un mapa selecciona la zapata.
 
-El mapa no ve estribos, acopladores, conductos ni las propias barras del pilar.
+El mapa muestra la parrilla inferior y los arranques propios de la zapata como barras de una pieza. No ve parrillas superiores, solapes, pedestales, arranques de otros pilares, estribos, acopladores, conductos ni las propias barras del pilar.
