@@ -6,8 +6,9 @@
  *   ringsOf(list)  → { rings: [[i, j]], cross: [i] }      the bars chosen on a side, taken two by two from one corner on: a closed tie round each two (and what stands between them), on both
  *                    faces; with an odd number the middle one gets a crosstie. Two rings of one side are never one in the other or over each other.
  *   ringPts(o, up, ex, ey, S, [i, j], K) → its vertices     S = { side: 'w' | 'd', half (half the section inside the cover, the way it goes across), at (the bars of the side) }, K = { b, q, rc, hook, tail }
- *   ringFit(rings, S, K, bars) → { bad: [n], why: 'bend' | 'tail' | 'bar' | 'tie', mm } | null       bars: [{ x, y, db }] every bar that stands there; bad: numbers of rings
- *   ringLayers(rings, S, K, bars) → { lie: [[n]], f }       in one layer, or every other one in a layer of its own when neighbors stand too near
+ *   ringFit(rings, S, K, bars) → { bad: [n], why: 'bend' | 'tail' | 'bar' | 'tie', mm, all: [{ why, bad, mm }] } | null       bars: [{ x, y, db }] every bar that stands there; bad: numbers of rings;
+ *                    why, mm: the worst; all: each reason with its rings, the worst first
+ *   ringLayers(rings, S, K, bars) → { lie: [[n]], f }       in one layer, or every other one in a layer of its own when neighbors stand too near and that lets more of them fit
  *
  * A ring is an ordinary closed tie (bars.js closedTie) with the hooks of the column's own: its corners hold the first and the last of its bars (ACI 318-19 25.7.2.3, Fig. R25.7.2.3a). From one hook
  * to the other it goes up by its own diameter: a layer of rings is two diameters high. A bar thinner than the bend lies at its side and not in it, as with a crosstie.
@@ -36,8 +37,8 @@ export function ringPts(o, up, ex, ey, S, ring, K) {
 const near = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l)) : 0; return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); };
 
 export function ringFit(rings, S, K, bars) {
-  const { q, rc, hook, tail } = K, bad = new Set(); let worst = null;
-  const say = (n, why, mm) => { bad.add(n); if (!worst || mm > worst.mm) worst = { why, mm }; }, size = rings.map((r) => sizes(S, r, K));
+  const { q, rc, hook, tail } = K, found = [];
+  const say = (n, why, mm) => found.push({ why, bad: [n], mm }), size = rings.map((r) => sizes(S, r, K));
   rings.forEach((ring, n) => {
     const least = Math.min(size[n].w, size[n].h); if (least < 2 * rc) return say(n, 'bend', 2 * rc - least);
     // the tails of its hooks against its own far side, as those of the column's own tie (elements.js tieRoom)
@@ -46,12 +47,20 @@ export function ringFit(rings, S, K, bars) {
     for (const b of bars) { let has = Infinity; for (let k = 1; k < p.length; k++) has = Math.min(has, near([b.x, b.y], p[k - 1], p[k])); const mm = (b.db + q.db) / 2 - has; if (mm > EPS) say(n, 'bar', mm); }
     if (n) { const a = size[n - 1], c = size[n], gap = S.side === 'w' ? c.x - c.w / 2 - a.x - a.w / 2 : c.y - c.h / 2 - a.y - a.h / 2, mm = q.db - gap; if (mm > EPS) { say(n - 1, 'tie', mm); say(n, 'tie', mm); } }
   });
-  return bad.size ? { bad: [...bad].sort((a, b) => a - b), ...worst } : null;
+  return together(found);
+}
+
+/** What was found, each reason once, the worst first. */
+function together(found) {
+  const by = new Map(), sorted = (l) => [...new Set(l)].sort((a, b) => a - b);
+  for (const { why, bad, mm } of found) { const g = by.get(why) || { why, bad: [], mm: 0 }; g.bad.push(...bad); g.mm = Math.max(g.mm, mm); by.set(why, g); }
+  const all = [...by.values()].map((g) => ({ ...g, bad: sorted(g.bad) })).sort((a, b) => b.mm - a.mm);
+  return all.length ? { bad: sorted(all.flatMap((g) => g.bad)), why: all[0].why, mm: all[0].mm, all } : null;
 }
 
 export function ringLayers(rings, S, K, bars) {
-  const all = rings.map((_, n) => n), look = (l) => { const f = ringFit(l.map((n) => rings[n]), S, K, bars); return f && { ...f, bad: f.bad.map((m) => l[m]) }; }, f = look(all);
-  if (!f || f.why !== 'tie') return { f, lie: all.length ? [all] : [] };
-  const lie = [0, 1].map((r) => all.filter((n) => n % 2 === r)), two = lie.map(look).filter(Boolean);
-  return { lie, f: two.length ? { ...two.reduce((a, b) => (b.mm > a.mm ? b : a)), bad: two.flatMap((g) => g.bad).sort((a, b) => a - b) } : null };
+  const all = rings.map((_, n) => n), look = (l) => (ringFit(l.map((n) => rings[n]), S, K, bars)?.all || []).map((g) => ({ ...g, bad: g.bad.map((m) => l[m]) })), f = together(look(all));
+  if (!f || !f.all.some((g) => g.why === 'tie')) return { f, lie: all.length ? [all] : [] };
+  const lie = [0, 1].map((r) => all.filter((n) => n % 2 === r)), two = together(lie.flatMap(look));
+  return two && two.bad.length >= f.bad.length ? { f, lie: [all] } : { lie, f: two };
 }

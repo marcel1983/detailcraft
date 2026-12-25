@@ -408,7 +408,7 @@ export function elementBars(el, ctx) {
       for (const i of [0, 1]) {
         const s = supInfo[i];
         const ends = ys.map((y) => P(i ? x1 : x0, y, zc)), zs = [zc, zc + hookDir * legV].map((z) => P(0, 0, z)[2]);   // the hook stands between these two levels
-        const F2 = hk ? hookFactors(S, { db: b.db, n: nUse, spacing: clear + b.db, core: coreAt(ctx.elements || [], { ends, z: [Math.min(...zs), Math.max(...zs)], ey, db: b.db, tie: (n) => bars.get(n)?.db || 0 }) }) : null;
+        const F2 = hk ? hookFactors(S, { db: b.db, n: nUse, spacing: clear + b.db, core: coreAt(ctx.elements || [], { ends, z: [Math.min(...zs), Math.max(...zs)], ey, into: mul(ex, i ? -1 : 1), db: b.db, tie: (n) => bars.get(n)?.db || 0 }) }) : null;
         const req = hk ? hookDevelop(b, F2 ? { ...o, ...F2 } : o) : develop(b, o);
         const avail = s.len > 0 ? s.len - c - st.db : null;
         anchors.push({ role, end: i, bar: spec.bar, req: req.value, provided: avail, hooked: hk, clause: req.clause, terms: req.terms, col: s.col || null, legShort: hk && hookLegOut(b) > room + 1e-6, ...(F2 ? { why: F2.why } : {}) });
@@ -675,7 +675,7 @@ function crossChecks(el, { held: X }) {
   const out = [], bar = el.ties.bar, say = (id, code, vars, severity = 'warning') => out.push({ id, code, clause: '', status: 'fail', severity, vars });
   if (X.bent.length) say('cross-bend', 'cross-bend', { bar, which: which(Object.fromEntries(X.bent.map((s) => [s, X.want[s]]))) }, 'error');
   for (const s of ['w', 'd']) if (X.fit[s]) say('cross-fit:' + s, 'cross-fit-' + X.fit[s].why, { bar, which: which({ [s]: X.fit[s].bad }), mm: r1(X.fit[s].mm) });
-  for (const s of ['w', 'd']) if (X.rings[s]) say('hoop-fit:' + s, 'hoop-fit-' + X.rings[s].why, { bar, which: which({ [s]: X.rings[s].bad }), mm: r1(X.rings[s].mm) }, X.rings[s].why === 'bend' ? 'error' : 'warning');
+  for (const s of ['w', 'd']) (X.rings[s]?.all || []).forEach((f, n) => say('hoop-fit:' + s + (n ? ':' + f.why : ''), 'hoop-fit-' + f.why, { bar, which: which({ [s]: f.bad }), mm: r1(f.mm) }, f.why === 'bend' ? 'error' : 'warning'));
   if (X.stack) say('cross-stack', el.ties.inner?.k === 'hoops' ? 'hoop-stack' : 'cross-stack', { bar, mm: r1(X.stack) });
   if (X.top) say('cross-top', el.ties.inner?.k === 'hoops' ? 'hoop-top' : 'cross-top', { bar, n: X.top.n, of: X.top.of });
   return out;

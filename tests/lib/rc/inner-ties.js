@@ -16,8 +16,9 @@
  *   freeBars(n, gap, held) → [i]                                 the bars of a side that ACI 318-19 25.7.2.3 wants held and are not; held: the numbers of those that are, beside the corners
  *   crosstie(o, along, across, run, off, b, q, rc, code, { flip, both, seat }) → its vertices        its dimensions: bars.js outDims('X', …)
  *   crossFit(set, { bars, box, q, rc, slack }) → { bad: [i], why: 'cover' | 'bar' | 'tie', mm } | null     do the crossties of one level fit: in the cover, beside the bars and beside each other
- *   columnTies(K) → { ties: [{ level, side: 'w' | 'd', i, pts, ring?: [i, j] }], want, held, free, fit, rings, bent, stack, top }    those of a column at each of its ties (elements.js); with ring a
+ *   columnTies(K) → { ties: [{ level, side: 'w' | 'd', i, pts, ring?: [i, j] }], want, held, free, fit, rings, bent, stack, top, over }    those of a column at each of its ties (elements.js); with ring a
  *                    further closed tie; rings: { w, d } what ringFit found, with the bars of those that do not fit
+ *                    over: at how many of its ties, at the foot, the others lie over it
  *                    top: { n, of } | null     how many of its ties, the topmost, have none: the bars bend into their hooks there, and under the bends the ties before have taken the place
  *
  * A crosstie holds the two bars it goes round, one on each face: a hook of 135° at one end and one of 90° at the other, both round a bar, the 90° ones turned end for end from one tie to the
@@ -126,7 +127,7 @@ export function columnTies({ P, ex, ey, xs, ys, box, clear, b, q, rc, code, hook
   const put = (S, list, high, more = {}) => layers.push({ S, list, high, under: layers.reduce((n, l) => n + l.high, 0), ...more });
   const K = { b, q, rc, hook, tail: hookTail(q, hook, code, 'tie').value };
   for (const S of sides) {
-    const R = cut[S.side].rings, { f, lie } = ringLayers(R, S, K, bars); if (f) rings[S.side] = { ...f, bad: f.bad.flatMap((n) => R[n]) };
+    const R = cut[S.side].rings, { f, lie } = ringLayers(R, S, K, bars); if (f) rings[S.side] = { ...f, bad: f.bad.flatMap((n) => R[n]), all: f.all.map((g) => ({ ...g, bad: g.bad.flatMap((n) => R[n]) })) };
     held[S.side] = R.filter((_, n) => !f?.bad.includes(n)).flat(); for (const list of f?.why === 'bend' ? [] : lie) put(S, list.map((n) => R[n]), 2, { ring: true });
   }
   for (const S of sides) {
@@ -136,14 +137,14 @@ export function columnTies({ P, ex, ey, xs, ys, box, clear, b, q, rc, code, hook
     if (f) fit[S.side] = f; held[S.side] = [...held[S.side], ...all.filter((i) => !f?.bad.includes(i))].sort((a, b) => a - b); for (const list of lie) put(S, list, 1);
   }
   const up = P(0, 0, 1).map((v, i) => v - P(0, 0, 0)[i]);
-  const n = layers.reduce((v, l) => v + l.high, 0), spans = []; let bare = 0;
+  const n = layers.reduce((v, l) => v + l.high, 0), spans = []; let bare = 0, above = 0;
   zs.forEach((z, k) => {
     const over = z - n * q.db - q.db / 2 < 0, top = Math.min(z - q.db, hi - q.db / 2), at = ({ under, high }) => (over ? z + (2 + under) * q.db : top - (under + high - 1) * q.db);   // a tie goes up by its own diameter from one hook to the other
     // under the bends of hooked bars, where they still stand at the face; not twice in one place
-    const none = z - q.db / 2 > hi && spans.length > 0 && hi - n * q.db < spans.at(-1)[1]; if (none) { bare++; spans.push([z - q.db / 2, z + 1.5 * q.db]); return; }
+    const none = z - q.db / 2 > hi && spans.length > 0 && hi - n * q.db < spans.at(-1)[1]; if (none) { bare++; spans.push([z - q.db / 2, z + 1.5 * q.db]); return; } if (over && n) above++;
     layers.forEach((l) => { for (const i of l.list) ties.push(l.ring ? { level: k, side: l.S.side, i: i[0], ring: i, pts: ringPts(P(0, 0, at(l)), up, ex, ey, l.S, i, K) } : { level: k, side: l.S.side, i, pts: one(l.S, i, k, P(0, 0, at(l))) }); });
     const all = [z, z + q.db, ...layers.flatMap((l) => [at(l), at(l) + (l.high - 1) * q.db])]; spans.push([Math.min(...all) - q.db / 2, Math.max(...all) + q.db / 2]);
   });
   const stack = n ? Math.max(0, ...spans.slice(1).map((s, k) => spans[k][1] - s[0])) : 0;
-  return { ties, want, held, free: { w: freeBars(xs.length, clear[0], held.w), d: freeBars(ys.length, clear[1], held.d) }, fit, rings, bent, stack: stack > EPS ? stack : 0, top: n && bare ? { n: bare, of: zs.length } : null };
+  return { ties, want, held, free: { w: freeBars(xs.length, clear[0], held.w), d: freeBars(ys.length, clear[1], held.d) }, fit, rings, bent, stack: stack > EPS ? stack : 0, top: n && bare ? { n: bare, of: zs.length } : null, over: above };
 }

@@ -29,7 +29,7 @@
  * prefs.float {x, y, w, h}); a window can only open from a click, so after a reload a window panel comes back docked right.
  * window.ccProblems.dock(mode) → 'right' | 'left' | 'float' | 'window' (tests).
  */
-import { createStore, messageText, toCsv, valueText, aboutKey, needsReason, problemTools, bare } from './problems.js';
+import { createStore, messageText, toCsv, valueText, aboutKey, needsReason, problemTools, bare, sharedText } from './problems.js';
 import { reportPdf } from './problems-pdf.js';   // the check report as a PDF (0.8 P.7)
 import { popout } from './app-workspace-popout.js';   // "Move to a new window", as a workspace block does (owner 2026-10-27)
 
@@ -159,9 +159,7 @@ if (cfg && cfg.app && !window.ccProblems) {
     const p = g.items[0];
     if (g.items.length === 1) return words$(p);
     if (!p.msg) return g.items.every((q) => q.text === p.text) ? p.text : bare(p.text);
-    const all = { ...p.msg.vars }; for (const k of Object.keys(all)) if (g.items.some((q) => q.msg?.vars[k] !== all[k])) all[k] = '…';   // what they all have in common stays
-    const s = tMsg(p.msg.key, all);
-    return s && s !== p.msg.key ? s : words$(p);
+    return sharedText(g.items, tMsg) || words$(p);   // what they all have in common stays
   }
   function makeRows(one, n) {
     const to = Math.min(one.g.items.length, one.made + n), key = prefs.group + one.g.key;

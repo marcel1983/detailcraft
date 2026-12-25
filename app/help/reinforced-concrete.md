@@ -93,7 +93,7 @@ Not covered: bars cranked into a lap, mechanical couplers and welded splices, la
 
 How long a hooked bar has to be inside its support goes by two factors. {{ui:Hook factor ψr}} and {{ui:Hook factor ψo}}, in the settings of the {{ui:Concrete}} tab, say how each is found:
 
-- {{ui:found from the drawing}}: ψr is 1.0 when the hooked bars stand six bar diameters or more apart, center to center; otherwise 1.6. ψo is 1.0 when the hook ends inside the ties of a concrete column of the model with 60 mm or more of cover at its side, or with six bar diameters; otherwise 1.25. New projects start with this.
+- {{ui:found from the drawing}}: ψr is 1.0 when the hooked bars stand six bar diameters or more apart, center to center; otherwise 1.6. ψo is 1.0 when the hook ends inside the ties of a concrete column of the model with 60 mm or more of cover at its side, or with six bar diameters of cover at its side wherever the ties are; otherwise 1.25. Inside the ties means on every side: a hook that stands in the cover of the far face is outside them. New projects start with this.
 - {{ui:1.0, given by hand}}: the engineer's decision. The check says that it was not measured.
 - {{ui:the larger value, 1.6}} (1.25 for ψo): what projects from before have, until you change it.
 

@@ -2,7 +2,7 @@
 title: Refuerce una columna rectangular de concreto
 summary: Un ejemplo resuelto de detallado de una columna rectangular de concreto en DetailCraft: colóquela, dele varillas longitudinales y amarres, lea las revisiones, el traslape encima y las marcas de varilla, y dibuje su hoja de taller.
 keywords: columna de concreto, columna rectangular, refuerzo de columna, varillas longitudinales, varillas verticales, amarres, estribos, ganchos, estribos suplementarios, amarres transversales, traslape, empalme, varillas de arranque, cuantía de acero de columna, 1 por ciento, 8 por ciento, separación de amarres, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de varilla, 8C1, 3C2
-from: 12d51e5e
+from: 1028be7f
 ---
 
 Este tema toma una columna cuadrada desde cero hasta un detalle revisado, dibujado y listado. Las reglas generales para vigas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete); esta es la parte de la columna, con números que usted puede reproducir.
@@ -76,7 +76,7 @@ Las varillas elegidas de un lado se toman de dos en dos, desde una esquina. Un e
 
 Ejemplo: 300 × 800 mm, 40 mm de recubrimiento, estribos #3, seis varillas #6 en cada lado largo, elegidas de la 1 a la 4. En cada nivel hay dos estribos de 220 × 194 mm por fuera, de 973 mm de varilla cada uno, y todas las varillas quedan sujetas.
 
-Llevan los ganchos del estribo exterior y van justo debajo de él, y los suplementarios debajo de ellos, así que un nivel ocupa más alto que con solo suplementarios. Problemas avisa cuando dos niveles ya no caben uno sobre otro, y cuando un estribo no cabe alrededor de sus varillas; esas no cuentan como sujetas. Los pedestales tienen la misma opción.
+Llevan los ganchos del estribo exterior y van justo debajo de él, y los suplementarios debajo de ellos; al pie de la columna, donde no hay sitio abajo, todos van encima, y la hoja lo dice. Así, un nivel ocupa más alto que con solo suplementarios. Problemas avisa cuando dos niveles ya no caben uno sobre otro, y cuando un estribo no cabe alrededor de sus varillas; esas no cuentan como sujetas. Los pedestales tienen la misma opción.
 
 Los estribos en rombo no se hacen: use suplementarios. Un proyecto con otros estribos cerrados no se abre en una versión que no los conoce, y ella lo dice.
 

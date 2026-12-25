@@ -2,7 +2,7 @@
 title: Armar un pilar rectangular de hormigón
 summary: Ejemplo resuelto de detallado de un pilar rectangular de hormigón en DetailCraft: colóquelo, dele barras longitudinales y cercos, lea las comprobaciones, el solape encima y las marcas de barras, y dibuje su hoja de taller.
 keywords: pilar de hormigón, pilar rectangular, armadura de pilar, barras longitudinales, barras verticales, cercos, estribos, cercos suplementarios, cercos transversales, empalme por solape, solape, barras de arranque, cuantía de pilar, 1 por ciento, 8 por ciento, separación de cercos, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de barras, 8C1, 3C2
-from: 12d51e5e
+from: 1028be7f
 ---
 
 Este tema lleva un pilar cuadrado desde cero hasta un detalle comprobado, dibujado y con su lista de barras. Las reglas generales de vigas, losas y muros están en [Detallar hormigón armado](topic:reinforced-concrete); esto es la parte del pilar, con números que puede reproducir.
@@ -76,7 +76,7 @@ Las barras elegidas de un lado se toman de dos en dos, desde una esquina. Un cer
 
 Ejemplo: 300 × 800 mm, 40 mm de recubrimiento, cercos #3, seis barras #6 en cada lado largo, elegidas de la 1 a la 4. En cada nivel hay dos cercos de 220 × 194 mm por fuera, de 973 mm de barra cada uno, y todas las barras quedan sujetas.
 
-Llevan los ganchos del cerco exterior y van justo debajo de él, y los suplementarios debajo de ellos, así que un nivel ocupa más alto que con solo suplementarios. Problemas avisa cuando dos niveles ya no caben uno sobre otro, y cuando un cerco no cabe alrededor de sus barras; esas no cuentan como sujetas. Los pedestales tienen la misma opción.
+Llevan los ganchos del cerco exterior y van justo debajo de él, y los suplementarios debajo de ellos; al pie del pilar, donde no hay sitio abajo, todos van encima, y la hoja lo dice. Así, un nivel ocupa más alto que con solo suplementarios. Problemas avisa cuando dos niveles ya no caben uno sobre otro, y cuando un cerco no cabe alrededor de sus barras; esas no cuentan como sujetas. Los pedestales tienen la misma opción.
 
 Los cercos en rombo no se hacen: use suplementarios. Un proyecto con otros cercos cerrados no se abre en una versión que no los conoce, y ella lo dice.
 

@@ -7,6 +7,7 @@
  *   app = { getModel, edit(label, fn), print(text), rerender(), setProblems(list), label(id), select(ref), analysisResult() → { frame, sol } | null }
  */
 import { el } from './ui-util.js';
+import { wordsOf } from './msg-words.js';
 import { t, has } from './i18n.js';
 import { readNum } from './numtext.js';
 import { frame } from './geom.js';
@@ -46,7 +47,7 @@ export function mountFoundation(app) {
   const wallsOf = () => (fnd().walls || []).map((w) => ({ w, r: retainingWall(w, w.soil) }));
   const pilesOf = () => (fnd().piles || []).map((g) => ({ g, r: pileGroup(g.piles, g.load, g.cap) }));
   const keyOf = (c) => { const k = 'fnd.chk.' + base(c.id); return c.vars?.why === 'fc' ? k + '.fc' : c.vars?.why === 'least' ? k + '.least' : (c.vars?.wall || c.vars?.why === 'wall') && has(k + '.wall') ? k + '.wall' : c.status === 'note' && has(k + '.note') ? k + '.note' : k; };
-  const textOf = (c) => t(keyOf(c), { ...c.vars, dir: c.vars?.dir ? c.vars.dir.toUpperCase() : '', n: c.vars?.where && c.vars.where !== 'interior' ? c.vars.n + ' (' + t('fnd.where.' + c.vars.where) + ')' : c.vars?.n, status: t('fnd.status.' + c.status) });
+  const varsOf = (c) => ({ ...c.vars, dir: c.vars?.dir ? c.vars.dir.toUpperCase() : '', n: c.vars?.where && c.vars.where !== 'interior' ? c.vars.n + ' (' + t('fnd.where.' + c.vars.where) + ')' : c.vars?.n, status: t('fnd.status.' + c.status) }), textOf = (c) => t(keyOf(c), varsOf(c)), msgOf = (c) => ({ key: keyOf(c), vars: c.vars, words: wordsOf(varsOf(c), c.vars) });
   const open = (c) => c.vars?.why === 'fc', statusOf = (c) => (open(c) ? t('fnd.status.open') : t('fnd.status.' + c.status) + (c.status !== 'note' && Number.isFinite(c.ratio) ? ' ' + Math.round(c.ratio * 100) + '%' : ''));
   function problems() {
     const out = [];
@@ -56,14 +57,14 @@ export function mountFoundation(app) {
       const label = app.label(f.id);
       for (const c of r.checks) {
         if (c.status !== 'fail' && !['liftoff', 'strength-low', 'strength-uplift'].includes(c.id) && !(c.id === 'concrete' && open(c))) continue;
-        out.push({ id: 'fnd:' + c.id + ':' + f.id + (c.vars?.n ? ':' + c.vars.n : ''), code: 'fnd.' + base(c.id), severity: c.status === 'fail' ? 'error' : 'warning', msg: { key: keyOf(c), vars: c.vars },
+        out.push({ id: 'fnd:' + c.id + ':' + f.id + (c.vars?.n ? ':' + c.vars.n : ''), code: 'fnd.' + base(c.id), severity: c.status === 'fail' ? 'error' : 'warning', msg: msgOf(c),
           text: label + ': ' + textOf(c) + ' (' + c.clause + ')', about: [{ kind: 'footing', id: f.id, label }], source: { kind: 'engine', name: 'detailcraft.foundation' }, clause: c.clause,
           ...(Number.isFinite(c.ratio) && c.capacity ? { req: { op: '<=', value: Math.round(c.capacity * 100) / 100, unit: c.unit }, found: { value: Math.round(c.demand * 100) / 100, unit: c.unit } } : {}) });
       }
     }
     const push = (c, label, about, idKey) => {
       if (c.status !== 'fail') return;
-      out.push({ id: 'fnd:' + c.id + ':' + idKey, code: 'fnd.' + base(c.id), severity: 'error', msg: { key: 'fnd.chk.' + base(c.id), vars: c.vars }, text: label + ': ' + textOf(c) + ' (' + c.clause + ')', about,
+      out.push({ id: 'fnd:' + c.id + ':' + idKey, code: 'fnd.' + base(c.id), severity: 'error', msg: msgOf(c), text: label + ': ' + textOf(c) + ' (' + c.clause + ')', about,
         source: { kind: 'engine', name: 'detailcraft.foundation' }, clause: c.clause,
         ...(Number.isFinite(c.ratio) && c.capacity ? { req: { op: '<=', value: Math.round(c.capacity * 100) / 100, unit: c.unit }, found: { value: Math.round(c.demand * 100) / 100, unit: c.unit } } : {}) });
     };

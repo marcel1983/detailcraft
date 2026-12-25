@@ -25,6 +25,7 @@ import { cleanBarSettings } from './rc/bar-settings.js';
 import { barsWords } from './rc-ties.js';
 import { hookWords } from './rc-hooks.js';
 import { bookOf } from './bar-sent.js';
+import { wordsOf } from './msg-words.js';
 import { t } from './i18n.js';
 
 export { SETTINGS_DEFAULTS, DEFAULTS, KINDS, cleanSettings as cleanSettingsRc };
@@ -178,8 +179,8 @@ export function mergeSchedule(foot, rcs) {
 }
 
 const r1 = (v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v);
-/** A check in words. */
-export function checkText(c) {
+/** What a check's text is filled with, in words and rounded. */
+function checkVars(c) {
   const rnd = c.req?.unit === 'pct' ? (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v) : r1;   // 0.17 % against 0.18 % must not read as 0.2 and 0.2
   const vars = { ...c.vars, clause: c.clause, found: rnd(c.found?.value), req: rnd(c.req?.value), unit: c.req?.unit === 'pct' ? '%' : c.req?.unit || '' };
   if (vars.role) vars.role = t('rc.role.' + String(vars.role).replace(/:.*$/, '').replace(/^(f[12])-u$/, '$1-h'));   // a wall's u bars are its horizontal ones
@@ -191,7 +192,11 @@ export function checkText(c) {
   if (vars.kind) vars.kind = t('rc.lapkind.' + vars.kind);
   if (vars.which) vars.which = barsWords(Object.fromEntries(String(vars.which).split(' ').map((s) => [s[0], s.slice(1).split(',')])));
   if (vars.layer && /^(bottom|top|near|far)$/.test(vars.layer)) vars.layer = t('rc.mesh.layer.' + vars.layer);
-  return t('rc.chk.' + c.code, vars) + (c.vars?.hook_r ? '. ' + hookWords(c.vars, 'hook_') : '');
+  return vars;
+}
+/** A check in words. */
+export function checkText(c) {
+  return t('rc.chk.' + c.code, checkVars(c)) + (c.vars?.hook_r ? '. ' + hookWords(c.vars, 'hook_') : '');
 }
 /** The checks the Problems panel shows: failures, and anchorage nobody can check because the support is not known. */
 export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {
@@ -202,7 +207,7 @@ export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {
       if (c.status === 'ok' || (c.status === 'note' && c.code !== 'anchor-unknown')) continue;
       out.push({
         id: 'rc:' + el.id + ':' + c.id, code: 'rc.' + c.code, severity: c.status === 'note' ? 'note' : c.severity,
-        msg: { key: 'rc.chk.' + c.code, vars: Object.fromEntries(Object.entries(c.vars || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 60))) },
+        msg: { key: 'rc.chk.' + c.code, vars: Object.fromEntries(Object.entries(c.vars || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 60))), words: wordsOf(checkVars(c), c.vars) },
         text: label + ': ' + checkText(c) + (c.clause ? ' (' + c.clause + ')' : ''),
         about: [{ kind: 'rc', id: el.id, label }], source: { kind: 'check', name: 'detailcraft.rebar' }, clause: c.clause,
         ...(c.req ? { req: c.req } : {}), ...(c.found ? { found: c.found } : {}),

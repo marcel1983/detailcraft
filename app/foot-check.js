@@ -79,7 +79,7 @@ function pedProblems(f, p, say) {
   const { fit, free, rings } = pedHeld(p, G), into = lowInBends(p, G);
   if (into > 0.5) say('foot.warn.ped-low-bend', { mm: r0(into) }, false, true);
   for (const s of ['w', 'd']) if (fit[s]) say('foot.warn.ped-fit-' + fit[s].why, { bar: q.name, which: barsWords({ [s]: fit[s].bad }), mm: r1(fit[s].mm) });
-  for (const s of ['w', 'd']) if (rings[s]?.f) say('foot.warn.ped-hoop-' + rings[s].f.why, { bar: q.name, which: barsWords({ [s]: rings[s].f.bad.flatMap((n) => rings[s].of[n]) }), mm: r1(rings[s].f.mm) });
+  for (const s of ['w', 'd']) for (const g of rings[s]?.f?.all || []) say('foot.warn.ped-hoop-' + g.why, { bar: q.name, which: barsWords({ [s]: g.bad.flatMap((n) => rings[s].of[n]) }), mm: r1(g.mm) });
   // the bars
   const past = Math.max(...G.at.map(([x, y]) => pastSide(f, p.x + x, p.y + y, Math.abs(x) >= Math.abs(y) ? [x >= 0 ? 1 : -1, 0] : [0, y >= 0 ? 1 : -1]) + hookLeg(b) - b.db / 2));
   if (past > 1e-6) say('foot.warn.ped-hooks-out', { over: r1(past) }); else if (past + f.mat.cover > 1e-6) say('foot.warn.ped-hooks', { cover: r0(f.mat.cover) });

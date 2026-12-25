@@ -77,7 +77,7 @@ The bars chosen on a side are taken two by two, from a corner on. A closed tie g
 
 Example: 300 × 800 mm, 40 mm of cover, #3 ties, six #6 bars on each long side, bars 1 to 4 chosen. At each level there are two ties of 220 × 194 mm outside, 973 mm of bar each, and every bar is held.
 
-They have the hooks of the outer tie and stand right under it, then the crossties under them, so one level is higher than with crossties only. Problems says when two levels no longer fit over each other, and when a tie does not fit round its bars; those bars do not count as held. Pedestals have the same choice.
+They have the hooks of the outer tie and stand right under it, then the crossties under them; at the foot of the column, where there is no room below, all of them stand over it, and the sheet says so. So one level is higher than with crossties only. Problems says when two levels no longer fit over each other, and when a tie does not fit round its bars; those bars do not count as held. Pedestals have the same choice.
 
 Ties in the form of a diamond are not made: use crossties. A project with further closed ties cannot be opened in a version that does not know them, which says so.
 

@@ -10,10 +10,11 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), HERE = fs.existsSync(path.join(REPO, '..', 'server')) ? path.join(REPO, '..') : path.join(REPO, '..', '..');
 const load = (f) => import(pathToFileURL(path.join(HERE, 'app', f)).href), strings = (l) => JSON.parse(fs.readFileSync(path.join(HERE, 'app/lang', l + '.json'), 'utf8'));
+const SHELL = [path.join(HERE, 'devshell/site/assets/js/problems.js'), path.join(REPO, 'public_html/assets/js/problems.js')].find((f) => fs.existsSync(f));
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m + (x === undefined ? '' : ': ' + JSON.stringify(x))); } return !!c; }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, a);
 const I = await load('i18n.js'); I.init({ strings: strings('en') });
-const F = await load('foundation.js'), Md = await load('model.js'), Ui = await load('foundation-ui.js'), B2 = await load('bars2.js');
+const F = await load('foundation.js'), Md = await load('model.js'), Ui = await load('foundation-ui.js'), B2 = await load('bars2.js'), Rd = await load('rc-detail.js'), { sharedText, cleanProblem, fingerprint } = await import(pathToFileURL(SHELL).href), SRC = { id: 'detailcraft.t', kind: 'engine' };
 const foot = (concrete, o = {}) => ({ id: 'f1', x: 0, y: 0, top: 0, rotation: 0, L: 2000, B: 2000, H: 600, concrete, mat: { barX: '#6', sX: 250, barY: '#6', sY: 250, cover: 75, hooks: true }, starters: { on: false }, ...o });
 const load1 = [{ x: 0, y: 0, cx: 400, cy: 400, service: { P: 700, Vx: 0, Vy: 0, Mx: 0, My: 0 }, strength: { P: 1000, Vx: 0, Vy: 0, Mx: 0, My: 0 } }], wall = [{ y: 0, wall: 'concrete', t: 200, service: { P: 150, Vy: 0, Mx: 0 }, strength: { P: 220, Vy: 0, Mx: 0 } }];
 const by = (r, re) => r.checks.filter((c) => re.test(c.id)), FC = /^(flexure|shear|punching|development|hogging)/;
@@ -48,6 +49,11 @@ const by = (r, re) => r.checks.filter((c) => re.test(c.id)), FC = /^(flexure|she
   for (const l of ['en', 'es-MX', 'es-ES']) {
     I.init({ strings: { ...strings('en'), ...strings(l) } }); const st = { footings: [foot('see notes'), foot('28 MPa', { id: 'f2' })], foundation: { soil: { ...F.SOIL_DEFAULTS, ks: 20000 }, loads: { f1: load1, f2: load1 }, mats: { f1: true } } }, ui = Ui.mountFoundation({ getModel: () => ({ state: st, version: l }), label: (x) => x, edit() {}, print() {}, rerender() {} }), p = ui.problems();
     const said = p.filter((x) => x.id === 'fnd:concrete:f1'); ok(said.length === 1 && said[0].severity === 'warning' && /see notes/.test(said[0].text) && /4000 psi/.test(said[0].text), l + ': in Problems, with how to write it', p.map((x) => x.text)); ok(!p.some((x) => /f2/.test(x.id)), 'nothing for the one that says it');
+    ok(said[0].text.includes(I.t('fnd.tab')), l + ': and the tab where one is accepted, by its name', said[0].text);
+    const thin = foot('see notes', { mat: { barX: '#5', sX: 250, barY: '#5', sY: 250, cover: 75, hooks: true } }), s2 = { footings: [thin, { ...thin, id: 'f2' }], foundation: { soil: F.SOIL_DEFAULTS, loads: { f1: load1, f2: load1 } } }, all = Ui.mountFoundation({ getModel: () => ({ state: s2, version: l }), label: (x) => x, edit() {}, print() {}, rerender() {} }).problems().filter((x) => x.code === 'fnd.flexure'), title = sharedText(all.map((x) => cleanProblem(x, SRC)), I.t);
+    ok(all.length === 4 && title.includes(I.t('fnd.status.fail')) && !/\{\w+\}/.test(title), l + ': the title of the group is whole', title); eq(all[0].msg.vars.status, undefined, 'and the numbers an acceptance goes by are the same');
+    const m2 = new Md.Model(Md.emptyState('t')); m2.change('x', (tx) => { for (const y of [0, 9000]) { for (const x of [0, 6000]) tx.addRc({ kind: 'column', x, y, z0: 0, z1: 4000, w: 300, d: 300 }); tx.addRc({ kind: 'beam', a: [0, y, 4000], b: [6000, y, 4000], w: 300, h: 600 }); } return true; });
+    const rc = Rd.rcProblems(Rd.rcBuild(m2.state)).filter((x) => /^rc\.anchor/.test(x.code)); ok(rc.length > 1 && [...new Set(rc.map((x) => x.code))].every((c) => { const g = rc.filter((x) => x.code === c).map((x) => cleanProblem(x, SRC)), w = sharedText(g, I.t); return w && !/\{\w+\}|\b(bot|top)\b/.test(w); }), l + ': anchorage of beams too', rc.map((x) => sharedText([cleanProblem(x, SRC)], I.t))); const g1 = cleanProblem(rc[0], SRC), bare1 = structuredClone(g1); delete bare1.msg.words; eq(fingerprint(g1), fingerprint(bare1), 'what was accepted stays accepted');
     ok(!/fnd\.|\{\w+\}|undefined|NaN/.test(JSON.stringify(p.map((x) => x.text))), l + ': whole words');
   }
 }

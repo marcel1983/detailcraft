@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 242747e6
+from: daa5c8b8
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -92,7 +92,7 @@ No cubierto: barras acodadas en un solape, empalmes mecánicos y soldados, solap
 
 La longitud que una barra con gancho necesita dentro de su apoyo depende de dos factores. {{ui:Factor de gancho ψr}} y {{ui:Factor de gancho ψo}}, en los ajustes de la pestaña {{ui:Hormigón}}, dicen cómo se halla cada uno:
 
-- {{ui:según el dibujo}}: ψr es 1.0 cuando las barras con gancho están a seis diámetros o más entre ejes; si no, 1.6. ψo es 1.0 cuando el gancho termina dentro de los cercos de un pilar de hormigón del modelo con 60 mm o más de recubrimiento a su lado, o con seis diámetros; si no, 1.25. Los proyectos nuevos empiezan así.
+- {{ui:según el dibujo}}: ψr es 1.0 cuando las barras con gancho están a seis diámetros o más entre ejes; si no, 1.6. ψo es 1.0 cuando el gancho termina dentro de los cercos de un pilar de hormigón del modelo con 60 mm o más de recubrimiento a su lado, o con seis diámetros de recubrimiento a su lado, estén donde estén los cercos; si no, 1.25. Dentro de los cercos quiere decir por todos los lados: un gancho que queda en el recubrimiento de la cara opuesta está fuera de ellos. Los proyectos nuevos empiezan así.
 - {{ui:1,0, puesto a mano}}: es decisión del ingeniero. La comprobación dice que no se ha medido.
 - {{ui:el valor mayor, 1.6}} (1.25 en ψo): lo que tienen los proyectos de antes, hasta que usted lo cambie.
 

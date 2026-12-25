@@ -11,7 +11,7 @@ import { barListOn } from './sheet-gen.js';
 import { t } from './i18n.js';
 
 export function hookWords(why, pre = '') {
-  const w = (k) => why[pre + k], num = { s: w('rs') ?? '', six: w('r6'), side: w('os') ?? '' };
+  const w = (k) => why[pre + k], num = { s: w('rs') ?? '', six: w('r6'), side: w('os') ?? '', far: w('of') ?? '', tie: w('ot') ?? '' };
   return t('rc.hook.r.' + w('r'), num) + '. ' + t('rc.hook.o.' + w('o'), num);
 }
 export const hookSettings = (state) => { const s = state.rc ? state.rc.settings : barListOn(state) ? { hookR: 'auto', hookO: 'auto' } : {}; return { hookR: s.hookR || null, hookO: s.hookO || null }; };
