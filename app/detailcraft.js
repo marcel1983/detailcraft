@@ -34,7 +34,7 @@
  */
 import { byName } from './conn-names.js';
 import { el, fillDl } from './ui-util.js';
-import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText, overFile, usedProfiles } from './model.js';
+import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhases, connPhases, recoverText, overFile, usedProfiles } from './model.js';
 import { followJournal } from './history/index.js';   // 0.10 PERF.24
 import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
 import { build } from './build.js';
@@ -1070,7 +1070,7 @@ async function start(root) {
     if (ST.tool !== 'select') setTool('select');
     const s = ST.model.state;
     const vis = (x) => !hiddenPhases.has(x.phase || 1);
-    const mem = s.members.filter(vis), foot = s.footings.filter(vis), conns = s.connections.filter((c) => !hiddenPhases.has(connPhase(s, c))), sts = (s.stairs || []).filter(vis);
+    const mem = s.members.filter(vis), foot = s.footings.filter(vis), phaseOf = hiddenPhases.size ? connPhases(s) : null, conns = s.connections.filter((c) => !phaseOf || !hiddenPhases.has(phaseOf(c))), sts = (s.stairs || []).filter(vis);
     const rcs = (s.rc?.elements || []).filter(vis), bars = s.rc?.loose || [], pics = s.pictures || [];   // loose bars and pictures are in no phase: always shown
     const refs = [...mem.map((m) => ({ kind: 'member', id: m.id })), ...conns.map((c) => ({ kind: 'conn', id: c.id })), ...foot.map((f) => ({ kind: 'footing', id: f.id })), ...sts.map((x) => ({ kind: 'stair', id: x.id })),
       ...rcs.map((x) => ({ kind: 'rc', id: x.id })), ...bars.map((x) => ({ kind: 'rcbar', id: x.id })), ...pics.map((x) => ({ kind: 'picture', id: x.id }))];
@@ -1250,7 +1250,7 @@ async function start(root) {
     if (on) hiddenPhases.delete(n); else hiddenPhases.add(n);
     if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); }
     // what is hidden cannot stay selected
-    setSelection(selected().filter((r) => !hiddenPhases.has(refPhase(ST.model.state, r))));
+    const phaseOf = refPhases(ST.model.state); setSelection(selected().filter((r) => !hiddenPhases.has(phaseOf(r))));
     renderPhases();
     syncSpots();
     print(tr(on ? 'phase.shown' : 'phase.hidden', { phase: phaseName(n) }));

@@ -231,14 +231,25 @@ function withUsedPhases(phases, state) {
 }
 /** Which phase a connection is in: its main member's. */
 export function connPhase(state, c) {
-  const main = state.members.find((m) => m.id === mainOf(c));
+  const id = mainOf(c), main = state.members.find((m) => m.id === id);
   return main?.phase || 1;
+}
+/** The same for many connections of one model: (c) => its phase, with the members listed once. */
+export function connPhases(state) {
+  const by = new Map(state.members.map((m) => [m.id, m.phase || 1]));
+  return (c) => by.get(mainOf(c)) || 1;
 }
 /** The phase a selected thing is shown with ({ kind, id }). A loose bar and a picture are in no phase (0): they are always shown. */
 export function refPhase(state, r) {
   if (r.kind === 'conn') return connPhase(state, state.connections.find((c) => c.id === r.id));
   const list = { member: state.members, footing: state.footings, stair: state.stairs, rc: state.rc?.elements }[r.kind];
   return list ? list.find((x) => x.id === r.id)?.phase || 1 : 0;
+}
+/** The same for many of them: (ref) => its phase, with each list gone through once. */
+export function refPhases(state) {
+  const ofConn = connPhases(state), conns = new Map(state.connections.map((c) => [c.id, c])), of = (l) => new Map((l || []).map((x) => [x.id, x.phase || 1]));
+  const by = { member: of(state.members), footing: of(state.footings), stair: of(state.stairs), rc: of(state.rc?.elements) };
+  return (r) => (r.kind === 'conn' ? ofConn(conns.get(r.id)) : by[r.kind] ? by[r.kind].get(r.id) || 1 : 0);
 }
 
 /** A starter model: 3 × 2 grid bays at 6 m, two levels. */

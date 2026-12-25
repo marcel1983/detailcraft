@@ -112,5 +112,13 @@ function frame(bays) {
   const r = new M.Model().load(JSON.stringify({ ...was, connections: many(M.FILE_MAX.connections + 3), levels: Array.from({ length: 205 }, (_, i) => ({ name: 'L' + i, z: i })) })); same([r.cut, r.left], [true, [{ what: 'connections', n: 3, max: M.FILE_MAX.connections }, { what: 'other', n: 5 }]], 'what does not fit, kind by kind'); same(new M.Model().load(m.toJSON()).left, [], 'nothing of an ordinary file');
   const words = JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')); ok([...Object.keys(M.FILE_MAX), 'other'].every((k) => words['file.over.' + k]), 'each kind has its words');
 }
+
+// ---- 7. many things picked at once ----
+{
+  const s = structuredClone(frame(3).state); s.members.forEach((x, i) => { x.phase = 1 + i % 4; }); s.footings.forEach((x, i) => { x.phase = 1 + i % 3; });
+  const refs = [...['member', 'conn', 'footing'].flatMap((kind, i) => [s.members, s.connections, s.footings][i].map((x) => ({ kind, id: x.id }))), { kind: 'picture', id: 'x' }, { kind: 'rcbar', id: 'y' }, { kind: 'member', id: 'none' }];
+  same(refs.map(M.refPhases(s)), refs.map((r) => M.refPhase(s, r)), 'the phases of many are the phases of each');
+  ok(new Set(refs.map(M.refPhases(s))).size > 3, 'and they are not all one');
+}
 console.log((fail ? 'FAIL ' : 'ok ') + pass + ' checks' + (fail ? ', ' + fail + ' failed' : ''));
 process.exit(fail ? 1 : 0);

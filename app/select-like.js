@@ -8,7 +8,7 @@
  * refs = the selection ([{ kind, id }]); hidden = Set of phase numbers not shown: left out, except that 'phase' takes the
  * whole phase. null = nothing in the selection to go by. The model is only read.
  */
-import { connPhase } from './model.js';
+import { connPhases } from './model.js';
 import { connKind } from './conn-kinds.js';   // a seated connection is a kind of its own
 
 const upper = (s) => String(s ?? '').trim().toUpperCase();
@@ -18,9 +18,10 @@ export function similarRefs(state, refs, hidden = new Set()) {
   const like = (m) => m.type + '|' + upper(m.profile);
   const mk = new Set(picked(state.members, refs, 'member').map(like)), ck = new Set(picked(state.connections, refs, 'conn').map(connKind));
   if (!mk.size && !ck.size) return null;
+  const phaseOf = connPhases(state);
   return {
     members: state.members.filter((m) => mk.has(like(m)) && !hidden.has(m.phase || 1)),
-    connections: state.connections.filter((c) => ck.has(connKind(c)) && !hidden.has(connPhase(state, c))),
+    connections: state.connections.filter((c) => ck.has(connKind(c)) && !hidden.has(phaseOf(c))),
   };
 }
 
