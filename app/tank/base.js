@@ -3,6 +3,7 @@
  * tank/base.js — the bottom, its annular plates and the top angle or ring of a tank: least thickness with the corrosion allowance added, least width, least size, and what a typed one lacks. No DOM.
  *
  *   A piece: { id, asked, steps, least, need (mm, with the allowance), CA, ref, typed, status 'enough' | 'short' | 'over' | 'empty' | 'unsaid' | 'none', short, plate, rows: [{ id, need, has, ok, ref }], notes }
+ *   ringOf: id 'ring', or 'zone' when a bottom without laps takes the place of the annular plates (3.5.5); `must`: there has to be one and none was given; `open`: a width could not be compared
  *   bottomOf(v, S, D) · ringOf(v, S, D) · topOf(v, S, D)       S: shellOf's answer
  */
 import { IN, REF, LEAST_BOTTOM, LAP_MOST, APP_A, RING_T, RING_W, RING_FREE, TOP_ANGLE, OPEN_ANGLE, CURB } from './values.js';
@@ -33,25 +34,37 @@ export function bottomOf(v, S, D) {
 export function ringOf(v, S, D) {
   const api = v.code === 'api650-10', sys = v.units, ref = REF[v.code], notes = [], c = S.courses[0], R = v.ring, W = RING_W[v.code], t1 = c.typed ?? c.plate, i = sys === 'us' ? 1 : 0;
   const P = { id: 'ring', asked: !!R, steps: [], rows: [], notes, status: 'none', need: null, typed: R?.t ?? null, plate: null, ref: api ? ref.ringT : ref.bottom, refCA: api ? ref.ringT : ref.corrosionBottom };
-  let stress = null; if (api && t1 !== null && c.need !== null) { stress = stressStep('st', { sys, D, H: c.H, G: 1, t: t1, ref: ref.ringT }); P.steps.push(stress); }
+  let stress = null, whole = false; if (api && t1 !== null && c.need !== null) { stress = stressStep('st', { sys, D, H: c.H, G: 1, t: t1, ref: ref.ringT }); P.steps.push(stress); }
   if (api && !R && v.method === 'basic') {   // must there be one? (3.5.1; with the one stress of Appendix A no steel of groups IV to VI is used as such)
     if (c.high === null) notes.push({ code: 'ring-group', vars: {}, ref: ref.ringNeed });
     else if (c.high) {
-      const d = t1 === null ? null : stressStep('sd', { sys, D, H: c.H, G: S.G, t: t1 - c.CA, ref: ref.ringNeed }), free = d && stress && d.res[1] <= RING_FREE[sys][0] && stress.res[1] <= RING_FREE[sys][1]; if (d) P.steps.push(d);
-      notes.push({ code: free ? 'ring-free' : 'ring-must', vars: { mat: c.mat }, ref: ref.ringNeed, hard: !free }); if (!free) P.must = true;
+      const d = t1 === null ? null : stressStep('sd', { sys, D, H: c.H, G: S.G, t: t1, CA: c.CA, ref: ref.ringNeed }), low = d && stress ? [d, stress].filter((s, k) => s.res[1] <= RING_FREE[sys][k]).length : 0; if (d) P.steps.push(d);   // one of the two is enough: the clause says "or"
+      if (low) notes.push({ code: low === 2 ? 'ring-free' : 'ring-free-one', vars: { mat: c.mat }, ref: ref.ringNeed });
+      else if (v.bottom.kind === 'butt' || v.bottom.kind === 'disc') { whole = true; P.id = 'zone'; P.typed = v.bottom.t; notes.push({ code: 'ring-whole', vars: { mat: c.mat }, ref: ref.ringWhole }); }
+      else { notes.push({ code: 'ring-must', vars: { mat: c.mat }, ref: ref.ringNeed, hard: true }); P.must = true; }
     }
   }
-  if (!R && !P.must) { if (!c.high) P.steps = []; return P; }
+  if (!R && !P.must && !whole) { if (!c.high) P.steps = []; return P; }
   const CA = allowance(v, R?.ca ?? v.bottom.ca, notes); P.CA = CA; let least = null;
   if (!api) least = of(LEAST_BOTTOM[v.code], sys);
   else if (stress) { const T = RING_T[sys], tn = sys === 'us' ? t1 / IN : t1, row = T.rows.find((r) => tn <= r[0] + (sys === 'us' ? 2e-4 : EPS)), col = T.cols.findIndex((x) => stress.res[1] <= x + 1e-6); if (row && col >= 0) least = row[1 + col] * (sys === 'us' ? IN : 1); }
   if (least === null) { P.status = 'unsaid'; notes.push({ code: stress ? 'ring-table' : 'ring-first', vars: {}, ref: ref.ringT }); }
-  else Object.assign(P, thick(v, R?.t ?? null, least, CA));
+  else Object.assign(P, thick(v, P.typed, least, CA));
   under(v, P.typed ?? P.plate, notes);
   // widths: inside to the lapped joint of the bottom, or to its own edge; outside the shell
   const tb = P.typed ?? P.plate, by = api && tb ? ringWidthStep({ sys, tb, H: S.level.H0, G: v.liquid.G, k: W.k[sys], ref: ref.ringWide }) : null; if (by) P.steps.push(by);
-  const inner = v.bottom.kind === 'lap' && v.bottom.out !== null ? v.bottom.out : R?.in ?? null, hasIn = inner === null || t1 === null ? null : D / 2 - t1 / 2 - inner, hasOut = R?.out == null || t1 === null ? null : R.out - (D / 2 + t1 / 2), row = (id, need, has, r) => ({ id, need, has, ok: has === null ? null : has + 0.05 >= need, ref: r });
-  P.rows.push(row('inside', Math.max(of(W.inside, sys), by?.mm || 0), hasIn, ref.ringWide), api ? row('outside', of(W.outside, sys), hasOut, ref.ringWide) : { id: 'beyond', need: of(W.outside, sys), has: null, ok: null, ref: ref.beyond });
+  // a lapped bottom lies on the annular plates and ends nearer the shell than they do: without the radius of its edge the inner edge of the plates can only show that they are too narrow, never that they are wide enough
+  const row = (id, need, has, r) => ({ id, need, has, ok: has === null ? null : has + 0.05 >= need, ref: r }), off = (r) => (r === null || t1 === null ? null : D / 2 - t1 / 2 - r), B = v.bottom, need = Math.max(of(W.inside, sys), by?.mm || 0);
+  if (whole) P.rows.push(row('zone', need, null, ref.ringWhole));
+  else {
+    let has = R && B.kind ? off(B.kind === 'lap' ? B.out : R.in) : null; const most = R ? off(R.in) : null;
+    if (R && B.kind === 'lap' && B.out !== null && R.in !== null && B.out <= R.in) notes.push({ code: 'ring-gap', vars: {}, ref: ref.ringWide, hard: true });
+    if (has === null && most !== null && most + 0.05 < need) has = most;
+    if (R && has === null && B.kind !== 'butt' && B.kind !== 'disc') notes.push({ code: 'ring-edge', vars: {}, ref: ref.ringWide });
+    P.rows.push(row('inside', need, has, ref.ringWide));
+  }
+  const edge = whole ? B.out : R?.out ?? null; P.rows.push(api ? row('outside', of(W.outside, sys), edge === null || t1 === null ? null : edge - (D / 2 + t1 / 2), ref.ringWide) : { id: 'beyond', need: of(W.outside, sys), has: null, ok: null, ref: ref.beyond });
+  P.whole = whole; P.open = P.rows.some((r) => r.has === null && (r.id === 'inside' || r.id === 'outside'));
   return P;
 }
 
@@ -68,5 +81,6 @@ export function topOf(v, S, D) {
   }
   if (!api) { notes.push({ code: 'top-none', vars: {}, ref: null }); return P; }
   if (v.roof === 'self') { notes.push({ code: 'top-self', vars: {}, ref: ref.angle }); return P; }
+  if (v.method === 'shop') { notes.push({ code: 'shop-roof', vars: {}, ref: ref.shopRoof, hard: true }); return P; }
   const r = TOP_ANGLE.find((x) => d <= x[i] + 1e-6); want(r[2], r[3], ref.angle); return P;
 }

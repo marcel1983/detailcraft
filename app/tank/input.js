@@ -13,14 +13,14 @@
  *     courses [{ h, t (empty: to be calculated), mat, ca }]           bottom to top
  *     E                                       joint efficiency: App. A and J 0.85 or 0.70; AWWA to 0.85, empty = 0.85
  *     given { by, doc, Sd, St, s }                                     what the engineer gave
- *     steels [{ name, fy, fu }]               steels the program does not know
+ *     steels [{ name, fy, fu }]               steels the program does not know; for one it knows, lower strengths than the standard's lower its stresses. One steel twice with other strengths is refused
  *     stock { ts [] }                         plates one can buy
  *     bottom { t, ca, kind 'lap' | 'butt' | 'disc', out }, ring { t, ca, in, out }, top { a, b, t, at 'side' | 'edge' }      in, out: radii
  *     roof { kind 'open' | 'supported' | 'self' }, water 'drinking' | 'other', size, name
  *     loads { wind, quake, press, roof }      kept only to say that they were typed and are not used yet
  *   }
  */
-import { STANDARDS, PLATES, APP_A, D100 } from './values.js';
+import { STANDARDS, PLATES, APP_A, D100, steelId } from './values.js';
 
 export const RANGE = Object.freeze({ dia: [1000, 100000], h: [300, 3500], t: [3, 50], G: [0.5, 2], ca: [0, 10], level: [1, 60000], S: [50, 400], F: [100, 1000], E: [0.3, 1], leg: [20, 300], R: [100, 60000] });
 const MOST = { courses: 20, ts: 40, steels: 20 }, HIGH = 60000;
@@ -60,6 +60,7 @@ export function readInput(raw) {
   if (Array.isArray(q.steels) && q.steels.length > MOST.steels) bad('steels', { n: q.steels.length, most: MOST.steels });
   const steels = (Array.isArray(q.steels) ? q.steels : []).slice(0, MOST.steels).map((s) => { const o = obj(s), name = text(o.name), vars = { name }; return { name, fy: num(o.fy, 'F', 'fy', { must: true, vars }), fu: num(o.fu, 'F', 'fu', { must: true, vars }) }; });
   for (const s of steels) { if (!s.name) bad('need', { what: 'steel-name' }); else if (s.fy !== null && s.fu !== null && s.fu <= s.fy) bad('fu', { name: s.name }); }
+  steels.forEach((s, i) => { if (s.name && steels.findIndex((q) => q.name && steelId(q.name) === steelId(s.name) && (q.fy !== s.fy || q.fu !== s.fu)) > i) bad('steel-twice', { name: s.name }); });
 
   const st = obj(q.stock).ts, typed = Array.isArray(st) && st.length > 0;
   if (typed && st.length > MOST.ts) bad('plates', { n: st.length, most: MOST.ts });

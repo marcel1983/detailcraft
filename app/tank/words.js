@@ -78,4 +78,4 @@ export function verdict(res, t) {
   return [all ? t(K + 'sum.enough') : some('short'), s.pieces ? t(K + 'sum.pieces') : '', s.baseOpen ? t(K + 'sum.base-open') : '', some('unsaid'), some('empty'), t(K + 'sum.open')].filter(Boolean).join(' ');
 }
 export const openText = (o, res, t) => t(K + 'open.' + o.id) + (o.typed ? ' ' + t(K + 'open.typed') : '');
-export const rowText = (r, res, t) => { t = say(t); const sys = res.v.units; return t(K + 'row.' + r.id, { v: width(r.need, sys) }) + (r.has === null ? '' : ' ' + t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) })); };
+export const rowText = (r, res, t) => { t = say(t); const sys = res.v.units; return t(K + 'row.' + r.id, { v: width(r.need, sys) }) + (r.has === null ? (r.id === 'inside' || r.id === 'outside' ? ' ' + t(K + 'row.none') : '') : ' ' + t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) })); };

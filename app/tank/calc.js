@@ -11,15 +11,15 @@
  *   summary: { status 'short' | 'pieces' | 'unsaid' | 'empty' | 'enough', short: [n], unsaid: [n], empty: [n], pieces (bottom, annular plates or top lacks something), baseOpen (bottom or annular plates have no answer yet), governs: { design, test, least } }
  *   'enough' is about the courses, the liquid and the least thickness, and nothing else.
  */
-import { REF, D_MOST } from './values.js';
+import { REF, D_MOST, steelId } from './values.js';
 import { readInput } from './input.js';
 import { shellOf, midDia, levelOf } from './shell.js';
 import { bottomOf, ringOf, topOf } from './base.js';
 
 /** What this step of the program does not calculate, by standard, with where the standard treats it (null: not looked for). */
 const OPEN = {
-  'api650-10': [['wind-shell', '3.6.1.6, 3.9.7'], ['wind-top', '3.9.6'], ['wind-over', '3.11'], ['quake', 'A:E'], ['press', '3.2.4, A:F'], ['roof', '3.10'], ['open', '3.7'], ['anchor', '3.12'], ['tough', '2.2.9'], ['hot', 'A:M'], ['weld', '3.1.5'], ['wave', null], ['found', 'A:B'], ['pipe', 'A:P']],
-  'awwa-d100-21': [['wind-shell', '3.5.3'], ['wind-top', '3.5.2'], ['wind-over', '3.8'], ['quake', '13'], ['press', '1.1'], ['roof', '3.6'], ['axial', '3.4.3'], ['open', '3.13'], ['anchor', '3.8'], ['tough', null], ['weld', '8'], ['wave', '13.6'], ['found', '12'], ['pipe', null]],
+  'api650-10': [['wind-shell', '3.6.1.6, 3.9.7'], ['wind-top', '3.9.6'], ['wind-over', '3.11'], ['quake', 'A:E'], ['press', '3.2.4, A:F'], ['roof', '3.10'], ['open', '3.7'], ['anchor', '3.12'], ['tough', '2.2.9'], ['hot', 'A:M'], ['weld', '3.1.5'], ['wide', '3.4.1, 3.6.1.2'], ['wave', null], ['found', 'A:B'], ['pipe', 'A:P']],
+  'awwa-d100-21': [['wind-shell', '3.5.3'], ['wind-top', '3.5.2'], ['wind-over', '3.8'], ['quake', '13'], ['press', '1.1'], ['roof', '3.6'], ['axial', '3.4.3'], ['open', '3.13'], ['anchor', '3.8'], ['tough', null], ['weld', '8'], ['wide', null], ['wave', '13.6'], ['found', '12'], ['pipe', null]],
 };
 const TYPED = { 'wind-shell': 'wind', 'wind-top': 'wind', 'wind-over': 'wind', quake: 'quake', wave: 'quake', press: 'press', roof: 'roof' };
 
@@ -46,6 +46,7 @@ export function calcTank(raw) {
   if (api && v.method === 'basic' && (v.given.s !== null)) say('s-unused');
   if ((!api || v.method !== 'basic') && (v.given.Sd !== null || v.given.St !== null || (api && v.given.s !== null))) say('sd-unused');
   if (S.least.other) say('least-other', { D, t: S.least.other, most: S.least.mm }, S.least.ref);
+  for (const s of v.steels) if (!v.courses.some((c) => steelId(c.mat) === steelId(s.name))) say('steel-idle', { name: s.name });
   if (!v.stock.typed) say('stock');
   if (v.size) say('size', { size: v.size });
 
@@ -54,7 +55,7 @@ export function calcTank(raw) {
   const pieces = [bottom, ring, top], late = pieces.some((p) => p.status === 'short' || p.must || p.notes.some((x) => x.hard) || p.rows.some((r) => r.ok === false)), short = [...pick('short'), ...pick('over')].sort((a, b) => a - b), unsaid = pick('unsaid'), none = pick('empty');
   return {
     ok: true, v, D, level, least: S.least, G: S.G, courses: S.courses, bottom, ring, top, capacity: { top: vol(level.high), level: vol(level.H0) }, notes,
-    summary: { status: short.length ? 'short' : late ? 'pieces' : unsaid.length ? 'unsaid' : none.length ? 'empty' : 'enough', short, unsaid, empty: none, pieces: late, baseOpen: bottom.status === 'empty' || ((ring.asked || !!ring.must) && (ring.status === 'empty' || ring.status === 'unsaid')), governs: { design: count('design'), test: count('test'), least: count('least') } },
+    summary: { status: short.length ? 'short' : late ? 'pieces' : unsaid.length ? 'unsaid' : none.length ? 'empty' : 'enough', short, unsaid, empty: none, pieces: late, baseOpen: bottom.status === 'empty' || ((ring.asked || !!ring.must || !!ring.whole) && (ring.status === 'empty' || ring.status === 'unsaid' || !!ring.open)), governs: { design: count('design'), test: count('test'), least: count('least') } },
     open: OPEN[v.code].map(([id, clause]) => ({ id, clause, typed: !!v.loads[TYPED[id]] })),
     confirm: ['standard', 'level', 'liquid', 'steel', ...(api && v.method === 'basic' ? [] : ['joint']), ...(v.method === 'shop' ? ['shop'] : []), ...(v.method === 'appA' ? ['appA'] : []), 'units', 'plates'],
   };
