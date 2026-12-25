@@ -4,7 +4,7 @@
  *
  *   FORMS[kind] = [{ group, open?, when?, fields: [[key, type, options?]] }]
  *     type  n a length or number { min, max, plain, empty: may be left blank }      l spacings ('4x6000 5000')      x other text      s a section { blank }      m a material
- *           b a tick      c one of a list (options.list; its words are gen.c.<key>.<value>)
+ *           b a tick      c one of a list (options.list; its words are gen.c.<key>.<value>; offer(draft): those shown now)
  *     when(rec)  shown only then
  */
 import { SHAPES, WEBS } from './gen-truss.js';
