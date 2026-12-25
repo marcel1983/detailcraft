@@ -19,7 +19,7 @@ const size = (b) => (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1);
 export function moveTool(host) {
   const { bar, canvas, sheet, commit, paint, sync } = host;
   let pick = null, drag = null, views = false, inLine = true, note = '';   // pick: { view } or { mark }, a key each
-  let known = { sheet: null };   // what is worked out of the sheet shown, once: it is a new object whenever it is made again
+  let known = { sheet: null, marks: [], views: new Map(), over: null };   // before the first sheet is drawn there is nothing on it; what is worked out of the sheet shown, once: it is a new object whenever it is made again
 
   const seen = () => {
     const s = sheet();

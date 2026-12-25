@@ -15,10 +15,11 @@
  */
 import { t } from './i18n.js';
 import { textWidth } from './pdf.js';
-import { toLocal, dot } from './geom.js';
-import { turnsOnto } from './marks.js';
+import { toLocal } from './geom.js';
+import { turnsOnto, upOfTube } from './marks.js';
+import { laysOn, best, turnOf } from './lies-on.js';
 
-const OVER = { u: ['rv', 'rx'], v: ['ru', 'rx'] }, FLIP = { id: [1, 1, 1], rv: [-1, -1, 1], ru: [-1, 1, -1], rx: [1, -1, -1] };   // the turns of marks.js, and what each does to x, u and v
+const FLIP = { id: [1, 1, 1], rv: [-1, -1, 1], ru: [-1, 1, -1], rx: [1, -1, -1] };   // the turns of marks.js, and what each does to x, u and v
 
 /** What is welded to a main part, each as its mark and its middle in the main part's own coordinates. */
 function around(built, marks, id) {
@@ -31,24 +32,34 @@ const fits = (a, b, turn, L) => {
   return a.every(([m, x, u, v]) => { const q = [f[0] < 0 ? L - x : x, f[1] * u, f[2] * v], i = left.findIndex((w) => w[0] === m && Math.hypot(w[1] - q[0], w[2] - q[1], w[3] - q[2]) < 5); if (i < 0) return false; left.splice(i, 1); return true; });
 };
 
-/** The ways a piece lies on an equal one, what is welded to it too. */
+/** The ways a piece lies on an equal one, what is welded to it too, as it lies (lies-on.js); a piece that is not quite equal, under a mark kept as issued: by the places alone. */
 export function waysOnto({ built, marks }, id, first) {
-  const p = built.byId.get(id), q = built.byId.get(first), ways = turnsOnto(p, q), a = around(built, marks, id), b = around(built, marks, first), good = ways.filter((w) => fits(a, b, w, p.length));
+  const p = built.byId.get(id), q = built.byId.get(first), ways = turnsOnto(p, q), true_ = new Set((laysOn({ marks }, first)(id) || []).map(turnOf)), sure = ways.filter((w) => true_.has(w)); if (sure.length) return sure;
+  const a = around(built, marks, id), b = around(built, marks, first), good = ways.filter((w) => fits(a, b, w, p.length));
   return good.length ? good : ways.length ? ways.slice(0, 1) : ['id'];
 }
 /** A place [x, u, v] of a part of length L after one of those turns. */
 export const turned = (c, way, L) => { const f = FLIP[way]; return [f[0] < 0 ? L - c[0] : c[0], f[1] * c[1], f[2] * c[2]]; };
 
+/** A straight round tube with nothing cut or drilled in it: its section has no upper side. */
+const isRod = (p) => p.profile.kind === 'CHS' && !p.holes.length && !p.cuts.length && !p.endCuts && !p.endBevels && !p.curve;
 export function turnedOver({ built, marks }, ids, { face = false, alone = false } = {}) {
-  const first = built.byId.get(ids[0]), k = face ? 'u' : 'v', up = (p) => (Math.abs(p.frame.x[2]) > 0.98 ? 0 : p.frame[k][2]);
-  if (!first || first.outline || first.bends || first.shell || !ids.some((id) => Math.abs(up(built.byId.get(id))) > 0.05)) return null;
-  const mine = alone ? [] : around(built, marks, ids[0]), out = [];
-  const same = turnsOnto(first, first).filter((w) => OVER[k].includes(w));
-  if (!first.camber && same.some((w) => fits(mine, mine, w, first.length))) return null;   // turned over it is the same piece
+  const first = built.byId.get(ids[0]), k = face ? 1 : 2, up = (p) => [p.frame.x[2], p.frame.u[2], p.frame.v[2]], round = first?.profile.kind === 'CHS', out = [];
+  if (!first || first.outline || first.bends || first.shell) return null;
+  const lift = upOfTube(first); let lay = null, mine = null;
+  if (!lift && isRod(first) && (alone || !(mine = around(built, marks, first.id)).length)) return null;
   for (const id of ids) {
-    const p = built.byId.get(id), z = up(p); if (Math.abs(z) <= 0.05) continue;
-    const ways = id === ids[0] ? ['id'] : turnsOnto(p, first), subs = alone || id === ids[0] ? [] : around(built, marks, id), way = ways.find((w) => fits(subs, mine, w, p.length)) || ways[0] || 'id';
-    if ((OVER[k].includes(way) ? -z : z) < 0) out.push(id);
+    const p = built.byId.get(id), z = up(p); if (Math.abs(z[0]) > 0.98 || (!round && !lift && Math.abs(z[k]) <= 0.05)) continue;   // upright, or on its side
+    let ways = (lay ||= laysOn({ marks }, first.id, alone))(id), top;
+    if (ways) {   // a piece that can be laid on the first one with its upper side up is not turned over, whatever its section's axes say
+      ways = best(ways); const own = lift && upOfTube(p);
+      if (own) { ways = ways.filter((w) => w.to(own).reduce((s, n, i) => s + n * lift[i], 0) > 0.5); if (!ways.length) { if (lift[k] < 0) out.push(id); continue; } }   // the side a tube is bent up is its upper side: it is up in the building; a quarter turn is no way of marks.js
+      top = Math.max(...ways.map((w) => w.to(z)[k]));
+    } else {   // not quite the same piece, under a mark kept as issued: by the places of what is welded to it
+      mine ||= alone ? [] : around(built, marks, first.id);
+      const l = turnsOnto(p, first), subs = alone ? [] : around(built, marks, id), way = l.find((w) => fits(subs, mine, w, p.length)) || l[0] || 'id'; top = FLIP[way][k] * z[k];
+    }
+    if (top < -0.05) out.push(id);
   }
   return out.length ? { n: out.length, of: ids.length, ids: out } : null;
 }
