@@ -7,7 +7,7 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
-import { thick, plateName, noteText, courseText, verdict, openText, stdName } from './tank/words.js';
+import { thick, small, angleName, pieceText, footText, rowText, plateName, noteText, courseText, verdict, openText, stdName } from './tank/words.js';
 
 const m3 = (v) => tr('gen.tank.out.m3', { v: (Math.round(v * 10) / 10).toFixed(1) }), kg = (v) => weightText(v) + ' ' + weightUnit();
 /** The verdict in the words of this form: the plates may be the calculation's own, and its list has another heading than the report's. */
@@ -18,8 +18,21 @@ export function tankRows(st) {
   const big = st.courses.reduce((a, c) => (c.L * c.w > a.L * a.w ? c : a)), rows = [['gen.tank.out.division', tr('gen.tank.out.division.v', { c: st.courses.length, p: st.n, n: st.plates })], ['gen.out.largest', `${lenText(big.L)} x ${lenText(big.w)}`]];
   if (st.stag !== null) rows.push(['gen.tank.out.stag', lenText(st.stag)]);
   rows.push(['gen.tank.out.cap-top', m3(st.cap.top)]); if (st.cap.level !== null) rows.push(['gen.tank.out.cap-level', tr('gen.tank.out.cap-level.v', { v: m3(st.cap.level), h: lenText(st.level), free: lenText(st.high - st.level) })]);
+  const B = st.bottom, R = st.ring, angle = (q) => tr('gen.tank.out.angle.v', { n: q.n, l: lenText(q.l), kg: kg(q.kg) });
+  if (B) rows.push(['gen.tank.out.bottom', B.n === 1 ? tr('gen.tank.out.bottom.one', { l: lenText(B.l), kg: kg(B.kg) }) : tr('gen.tank.out.bottom.v', { n: B.n, rows: B.rows, l: lenText(B.l), w: lenText(B.w), kg: kg(B.kg) })]);
+  if (R) rows.push(['gen.tank.out.ring', tr('gen.tank.out.ring.v', { n: R.n, l: lenText(R.l), w: lenText(R.w), kg: kg(R.kg) })], ['gen.tank.out.ring-joint', lenText(R.joint)]);
+  for (const k of ['top', 'rings']) if (st[k]) rows.push(['gen.tank.out.' + k, angle(st[k])]);
   return rows;
 }
+/** The parts beside the shell against the standard: what is made, what is asked and whether it is enough. */
+function partRows(res, rec) {
+  const sys = rec.units, out = [], T = res.top; if (rec.bottom) for (const p of [res.bottom, ...(res.ring.status === 'none' ? [] : [res.ring])]) out.push([p.id, plateName(p.typed, sys), thick(p.need, sys), pieceText(p, res, tr), p.status === 'enough' && !p.rows.some((r) => r.ok === false), p.rows.map((r) => rowText(r, res, tr))]);
+  if (rec.bottom && res.foot) { const f = res.foot; out.push(['foot', tr('gen.tank.out.both-sides', { out: small(f.typed.out, sys), in: small(f.typed.in, sys) }), small(f.need, sys), footText(f, res, tr), f.status === 'enough', []]); }
+  if (T.typed || rec.cover) out.push(['top', T.typed ? angleName(T.typed.a, T.typed.b, T.typed.t, sys) : '-', T.angle ? tr('gen.tank.out.or-more', { size: angleName(T.angle.leg, T.angle.leg, T.angle.t, sys) }) : '-', pieceText(T, res, tr), T.status === 'enough' || T.status === 'wind', []]);
+  return out;
+}
+/** Which of the parts beside the shell nobody checked. */
+const open = (rec, res) => { const top = rec.top || rec.rings || rec.cover; return !rec.bottom && !top ? ['open-parts'] : [...(rec.bottom ? [] : ['open-bottom']), ...(rec.cover && res.top.typed ? [] : ['open-top']), ...(top ? ['open-ring'] : [])]; };
 export function tankSaid(st, rec) {
   const res = st.calc, sys = rec.units, cell = (v, cls = '') => el('td', cls ? { className: cls } : {}, v), head = (k) => el('th', { scope: 'col' }, tr('gen.tank.out.' + k)), p = (text, cls = '') => el('p', { className: ('dc-note ' + cls).trim() }, text), out = [];
   const cols = ['course', 'height', 'plate', 'weight', ...(res ? ['needed', 'governs', 'result'] : [])];
@@ -27,7 +40,8 @@ export function tankSaid(st, rec) {
     const q = res?.courses[i], good = q && q.status === 'enough'; return el('tr', { dataset: { course: i + 1 } }, cell(String(i + 1)), cell(lenText(rec.courses[i].h)), cell(plateName(c.t, sys) + (c.by === 'calc' ? ' ' + tr('gen.tank.out.taken') : '')), cell(kg(c.kg)),
       ...(q ? [cell(thick(q.need, sys)), cell(q.governs ? tr('gen.tank.calc.by.' + q.governs) : '-'), cell((good ? tr('gen.tank.out.enough') : courseText(q, res, tr)) + (q.status === 'unsaid' ? ': ' + tr('gen.tank.out.see') : ''), good ? '' : 'dc-tank-no')] : [])); }).reverse()))));   // the top course first, as it stands
   if (!res) { out.push(p(tr('gen.tank.out.none'), 'is-warn')); return out; }
+  const more = partRows(res, rec); if (more.length) out.push(el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table', dataset: { tankParts: '' } }, el('thead', {}, el('tr', {}, ...['part', 'made', 'needed', 'result'].map(head))), el('tbody', {}, ...more.map(([id, made, need, text, good, wide]) => el('tr', { dataset: { part: id } }, cell(tr('gen.tank.calc.part.' + id)), cell(made), cell(need), el('td', good ? {} : { className: 'dc-tank-no' }, text, ...wide.map((w) => el('div', {}, w)))))))));
   out.push(p(stdName(res.v.code, tr)), p(verdict({ ...res, summary: { ...res.summary, pieces: false, baseOpen: false } }, here), res.summary.short.length || res.summary.unsaid.length ? 'is-warn' : ''));
-  const said = [...new Set([...res.notes.map((n) => noteText(n, tr, sys)), ...res.courses.flatMap((c) => c.notes.map((n) => tr('gen.tank.out.of', { n: c.n, text: noteText(n, tr, sys) })))])]; if (said.length) out.push(el('ul', { className: 'dc-msgs' }, ...said.slice(0, 40).map((s) => el('li', {}, s))));
-  out.push(el('details', { className: 'dc-fold', open: true }, el('summary', {}, tr('gen.tank.out.open')), el('ul', { className: 'dc-msgs' }, el('li', {}, tr('gen.tank.out.open-parts')), ...res.open.map((o) => el('li', {}, openText(o, res, tr)))))); return out;
+  const said = [...new Set([...res.notes.map((n) => noteText(n, tr, sys)), ...res.courses.flatMap((c) => c.notes.map((n) => tr('gen.tank.out.of', { n: c.n, text: noteText(n, tr, sys) }))), ...(rec.bottom || rec.top || rec.rings || rec.cover ? [...(rec.bottom ? [res.bottom, res.ring, res.foot].filter(Boolean) : []), ...(rec.top || rec.rings || rec.cover ? [res.top] : [])].flatMap((q) => q.notes.map((n) => tr('gen.tank.calc.part.' + q.id) + ': ' + noteText(n, tr, sys))) : [])])]; if (said.length) out.push(el('ul', { className: 'dc-msgs' }, ...said.slice(0, 40).map((s) => el('li', {}, s))));
+  out.push(el('details', { className: 'dc-fold', open: true }, el('summary', {}, tr('gen.tank.out.open')), el('ul', { className: 'dc-msgs' }, ...open(rec, res).map((k) => el('li', {}, tr('gen.tank.out.' + k))), ...res.open.map((o) => el('li', {}, openText(o, res, tr)))))); return out;
 }

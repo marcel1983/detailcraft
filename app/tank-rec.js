@@ -71,6 +71,7 @@ export function cleanTank(raw) {
   if (has('bottom')) { const q = part(raw.bottom), d = P.bottom; out.bottom = { kind: word(q.kind, TANK_BOTTOM, d.kind), t: num(q.t, RANGE.t, null), ca: num(q.ca, RANGE.ca, null), mat: steel(q.mat, d.mat), beyond: num(q.beyond, SPAN.beyond, null), dir: num(q.dir, SPAN.seam, d.dir), gap: num(q.gap, SPAN.gap, d.gap), bev: num(q.bev, SPAN.bev, d.bev), lap: num(q.lap, SPAN.lap, d.lap) }; }
   if (has('ring')) { const q = part(raw.ring); out.ring = { t: num(q.t, RANGE.t, null), mat: steel(q.mat, P.ring.mat), inside: num(q.inside, SPAN.inside, null), outside: num(q.outside, SPAN.beyond, null) }; }
   if (has('foot')) { const q = part(raw.foot); out.foot = { in: num(q.in, SPAN.weld, null), out: num(q.out, SPAN.weld, null) }; }
+  if (out.bottom && !out.foot) out.foot = { ...P.foot };
   if (has('top')) { const q = part(raw.top), d = P.top; out.top = { sec: name(q.sec, d.sec), mat: steel(q.mat, d.mat), turn: word(q.turn, TANK_TURN, d.turn), leg: word(q.leg, TANK_LEG, d.leg), weld: num(q.weld, SPAN.weld, d.weld) }; }
   if (has('rings')) { const q = part(raw.rings), d = P.rings, at = [...new Set(list(q.at, MOST_RINGS).map((z) => num(z, SPAN.z, null, true)))].sort((a, b) => a - b); if (!at.length) no(null); out.rings = { at, sec: name(q.sec, d.sec), mat: steel(q.mat, d.mat), weld: num(q.weld, SPAN.weld, d.weld) }; }
   if (has('bar')) out.bar = num(raw.bar, SPAN.bar, P.bar); else if (out.top || out.rings) out.bar = P.bar;

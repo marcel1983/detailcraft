@@ -11,10 +11,11 @@ import { t } from './i18n.js';
 import { readNum } from './numtext.js';
 import { spacings } from './gen-kit.js';
 import { RANGE } from './tank/input.js';
-import { oneSteel, TANK_CODES, TANK_METHODS, TANK_UNITS, TANK_WATER, TANK_AT, TANK_FROM, TANK_SHIP, TANK_BEVEL, SPAN, MOST_COURSES, MOST_TS } from './tank-rec.js';
+import { oneSteel, TANK_CODES, TANK_METHODS, TANK_UNITS, TANK_WATER, TANK_AT, TANK_FROM, TANK_SHIP, TANK_BEVEL, TANK_BOTTOM, TANK_COVER, TANK_TURN, TANK_LEG, PART_DEFAULTS, PART_KEYS, SPAN, MOST_COURSES, MOST_TS, MOST_RINGS } from './tank-rec.js';
 
 const n = (key, [min, max], o = {}) => [key, 'n', { min, max, ...o }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }];
 const calc = (r) => r.code !== 'none', api = (r) => r.code === 'api650-10', seam = (j) => [n(j + '.gap', SPAN.gap), n(j + '.bev', SPAN.bev), n(j + '.face', SPAN.face, { when: (r) => r[j + '.bev'] > 0 }), [j + '.side', 'c', { list: TANK_BEVEL }]];
+const base = (r) => r['bottom.kind'] !== 'none', butt = (r) => r['bottom.kind'] === 'butt', ringed = (r) => butt(r) && r.ringOn === 'yes', topped = (r) => r['top.turn'] !== 'none', stiff = (r) => !!String(r['rings.at'] ?? '').trim(), blank = (when) => ({ empty: true, when });
 export const TANK_FIELDS = [
   { group: 'place', open: true, fields: [x('name'), n('ox', [-1e7, 1e7]), n('oy', [-1e7, 1e7]), n('oz', [-1e7, 1e7]), n('angle', [-360, 360])] },
   { group: 'tank-calc', open: true, fields: [c('code', TANK_CODES), c('method', TANK_METHODS, api), c('units', TANK_UNITS, calc), n('liquid.G', RANGE.G, { empty: true, when: calc }), n('liquid.ca', RANGE.ca, { empty: true, when: calc }), c('liquid.from', TANK_FROM), n('liquid.level', RANGE.level, { empty: true, when: (r) => r['liquid.from'] !== 'top' }), c('water', TANK_WATER, calc),
@@ -22,6 +23,9 @@ export const TANK_FIELDS = [
   { group: 'tank-shell', open: true, fields: [n('dia', RANGE.dia), c('diaAt', TANK_AT), ['heights', 'l', {}], x('thicks'), x('mats')] },
   { group: 'tank-stock', open: true, fields: [n('stock.l', SPAN.l), n('stock.w', SPAN.w), n('stock.trimL', SPAN.trim), n('stock.trimW', SPAN.trim), x('stock.ts', (r) => calc(r) || !!r['stock.ts']), n('plates', SPAN.plates), c('stagAt', ['half', 'mm']), n('stag', SPAN.stag, { when: (r) => r.stagAt === 'mm' }), n('seam', SPAN.seam), c('ship', TANK_SHIP)] },
   { group: 'tank-vj', fields: seam('vj') }, { group: 'tank-hj', fields: seam('hj') },
+  { group: 'tank-bottom', fields: [c('bottom.kind', ['none', ...TANK_BOTTOM]), n('bottom.t', RANGE.t, blank(base)), ['bottom.mat', 'm', { when: base }], n('bottom.ca', RANGE.ca, blank((r) => base(r) && calc(r))), n('bottom.dir', SPAN.seam, { when: butt }), n('bottom.gap', SPAN.gap, { when: butt }), n('bottom.bev', SPAN.bev, { when: butt }), c('ringOn', ['no', 'yes'], butt), n('ring.t', RANGE.t, blank(ringed)), ['ring.mat', 'm', { when: ringed }],
+    n('ring.inside', SPAN.inside, blank(ringed)), n('ring.outside', SPAN.beyond, blank(ringed)), n('bottom.lap', SPAN.lap, { when: ringed }), n('bottom.beyond', SPAN.beyond, blank((r) => base(r) && !ringed(r))), n('foot.out', SPAN.weld, blank(base)), n('foot.in', SPAN.weld, blank(base))] },
+  { group: 'tank-top', fields: [c('cover', ['unsaid', ...TANK_COVER]), c('top.turn', ['none', ...TANK_TURN]), ['top.sec', 's', { when: topped }], ['top.mat', 'm', { when: topped }], c('top.leg', TANK_LEG, topped), n('top.weld', SPAN.weld, { when: topped }), x('rings.at'), ['rings.sec', 's', { when: stiff }], ['rings.mat', 'm', { when: stiff }], n('rings.weld', SPAN.weld, { when: stiff }), n('bar', SPAN.bar, { when: (r) => topped(r) || stiff(r) })] },
 ];
 const DEEP = ['liquid.G', 'liquid.ca', 'liquid.from', 'liquid.level', 'stock.l', 'stock.w', 'stock.trimL', 'stock.trimW', ...['vj', 'hj'].flatMap((j) => ['gap', 'bev', 'face', 'side'].map((k) => j + '.' + k))], FLAT = ['name', 'code', 'method', 'units', 'dia', 'diaAt', 'E', 'plates', 'seam', 'ship'];
 
@@ -44,27 +48,33 @@ function thicknesses(text, dash = true) {
 const names = (text) => String(text ?? '').split(/[;,\n]/).map((s) => s.trim()).filter(Boolean).flatMap((s) => { const m = /^(\d{1,2})\s*[x*×]\s*(\S.*)$/i.exec(s); return m ? Array(Number(m[1])).fill(m[2]) : [s]; }).slice(0, 100);
 /** 'A131 235 400; ...' → [{ name, fy, fu }]; null when one is not so. */
 const strengths = (text) => { const out = String(text ?? '').split(/[;\n]/).map((s) => s.trim()).filter(Boolean).map((s) => { const m = /^([^,]{1,30}?)\s+(\S+)\s+(\S+)$/.exec(s), fy = m && figure(m[2]), fu = m && figure(m[3]), [lo, hi] = RANGE.F; return m && fy >= lo && fy <= hi && fu >= lo && fu <= hi ? { name: m[1], fy, fu } : null; }); return out.length <= 20 && out.every(Boolean) ? out : null; };
+/** '3000 6500' → the heights, or null when one of them cannot be. */
+const ringsAt = (text) => { const out = String(text ?? '').trim().split(/[\s;]+/).filter(Boolean).map(figure), [lo, hi] = SPAN.z; return out.length <= MOST_RINGS && out.every((z) => z !== null && z >= lo && z <= hi) ? out : null; };
 /** A list of one stands for every course. */
 const spread = (list, k) => (list.length === 1 ? Array(k).fill(list[0]) : list);
 
 export function openTank(rec) {
   const same = (k) => rec.courses.every((q) => q[k] === rec.courses[0][k]), d = { base: structuredClone(rec), origin: rec.origin, angle: rec.angle, water: rec.water || 'unsaid', stagAt: rec.stag === 'half' ? 'half' : 'mm', stag: rec.stag === 'half' ? 500 : rec.stag };
   for (const k of FLAT) d[k] = rec[k]; for (const k of DEEP) { const [a, b] = k.split('.'); d[k] = rec[a][b]; }
+  for (const p of ['bottom', 'ring', 'foot', 'top', 'rings']) for (const k of Object.keys(PART_DEFAULTS[p])) d[p + '.' + k] = (rec[p] || PART_DEFAULTS[p])[k];
+  Object.assign(d, { 'bottom.kind': rec.bottom?.kind ?? 'none', ringOn: rec.ring ? 'yes' : 'no', 'top.turn': rec.top?.turn ?? 'none', 'rings.at': rec.rings ? rec.rings.at.join(' ') : '', bar: rec.bar ?? PART_DEFAULTS.bar, cover: rec.cover ?? 'unsaid' });
   return Object.assign(d, { heights: packed(rec.courses.map((q) => q.h)), thicks: same('t') ? (rec.courses[0].t === null ? '' : String(rec.courses[0].t)) : packed(rec.courses.map((q) => q.t)), mats: same('mat') ? rec.courses[0].mat : rec.courses.map((q) => q.mat).join('; '), 'stock.ts': rec.stock.ts.join(' '), steels: rec.steels.map((s) => `${s.name} ${s.fy} ${s.fu}`).join('; ') });
 }
 export function closeTank(d) {
   const num = (v) => (typeof v === 'number' && !Number.isFinite(v) ? null : v), raw = structuredClone(d.base); for (const k of FLAT) raw[k] = num(d[k]); for (const k of DEEP) { const [a, b] = k.split('.'); raw[a][b] = num(d[k]); }
   const hs = spacings(d.heights, MOST_COURSES) || [], ts = thicknesses(d.thicks).list || [], mats = names(d.mats), T = ts.length ? spread(ts, hs.length) : hs.map(() => null), M = spread(mats, hs.length);
   if (raw.liquid.from === 'top') raw.liquid.level = null;   // the box is not shown then
+  const got = (p) => Object.fromEntries(Object.keys(PART_DEFAULTS[p]).map((k) => [k, num(d[p + '.' + k])])); for (const k of PART_KEYS) delete raw[k];   // a part that is not there leaves nothing behind
+  if (base(d)) { raw.bottom = got('bottom'); raw.foot = got('foot'); if (ringed(d)) raw.ring = got('ring'); } if (topped(d)) raw.top = got('top'); if (stiff(d)) raw.rings = { ...got('rings'), at: ringsAt(d['rings.at']) || [] }; if (raw.top || raw.rings) raw.bar = num(d.bar); if (d.cover !== 'unsaid') raw.cover = d.cover;
   return Object.assign(raw, { origin: d.origin, angle: d.angle, water: d.water === 'unsaid' ? null : d.water, stag: d.stagAt === 'half' ? 'half' : d.stag, steels: strengths(d.steels) || [], courses: hs.map((h, i) => ({ h, t: T[i] ?? null, mat: M[i] ?? '', ...(d.base.courses[i]?.ca !== undefined ? { ca: d.base.courses[i].ca } : {}) })), stock: { ...raw.stock, ts: thicknesses(d['stock.ts'], false).list || [] } });
 }
-export const TANK_LISTS = ['heights', 'thicks', 'mats', 'stock.ts', 'steels'];   // the fields it may name: only these are marked and unmarked by it, a number box looks after its own mark
+export const TANK_LISTS = ['heights', 'thicks', 'mats', 'stock.ts', 'steels', 'rings.at'];   // the fields it may name: only these are marked and unmarked by it, a number box looks after its own mark
 export function tankWrongs(d) {
   const out = [], say = (key, code, fills) => out.push([key, t('gen.tank.wrong.' + code, fills)]), hs = spacings(d.heights, MOST_COURSES), mats = names(d.mats), [lo, hi] = RANGE.h, [min, max] = RANGE.t;
   const read = (key, code, dash) => { const r = thicknesses(d[key], dash); if (r.list) return r.list; if (r.why) say(key, r.why, { field: t('gen.tank.wrong.of.' + code), word: r.word }); else say(key, code, { word: r.word, min, max }); return null; };
   if (!hs || hs.some((h) => h < lo || h > hi)) say('heights', 'heights', { min: lo, max: hi, most: MOST_COURSES });
   const ts = read('thicks', 'thicks', true); if (ts && hs && ts.length > 1 && ts.length !== hs.length) say('thicks', 'thick-count', { n: ts.length, courses: hs.length });
   if (!mats.length || mats.some((m) => m.length > 30 || !oneSteel(m))) say('mats', 'mats'); else if (hs && mats.length > 1 && mats.length !== hs.length) say('mats', 'mat-count', { n: mats.length, courses: hs.length });
-  const stock = read('stock.ts', 'stock', false); if (stock && stock.length > MOST_TS) say('stock.ts', 'stock-many', { most: MOST_TS }); if (!strengths(d.steels)) say('steels', 'steels', { min: RANGE.F[0], max: RANGE.F[1] });
+  const stock = read('stock.ts', 'stock', false); if (stock && stock.length > MOST_TS) say('stock.ts', 'stock-many', { most: MOST_TS }); if (!strengths(d.steels)) say('steels', 'steels', { min: RANGE.F[0], max: RANGE.F[1] }); if (!ringsAt(d['rings.at'])) say('rings.at', 'rings', { most: MOST_RINGS, min: SPAN.z[0], max: SPAN.z[1] });
   return out;
 }
