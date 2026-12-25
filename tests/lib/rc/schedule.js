@@ -3,9 +3,11 @@
 /**
  * schedule.js — bar marks and the bending schedule over a whole structure (cc-rc, 0.9 RC.1). No DOM.
  *
- *   rcSchedule(items, { bars, roleLabel }) → { rows, byElement: Map(id → [{ group, mark }]) }
+ *   rcSchedule(items, { bars, roleLabel, settings }) → { rows, byElement: Map(id → [{ group, mark }]) }
  *     items = [{ el: { id, kind }, groups }]  (elements.js), plus loose bars as { el: { id, kind: 'loose' }, groups } (loose.js)
- *     row = { mark, bar, shape, dims, count, length, mass, roles: [text], elements: [id], totalLength, unitWeight, totalWeight }
+ *     row = { mark, bar, shape, dims, count, length, mass, roles: [text], elements: [id], kind, grade, sent, totalLength, unitWeight, totalWeight }
+ *       kind: 'footing' or that of the element · grade: the steel in words, '' when nobody said it (a bar read from a file) · sent: the list its mark went out with (bar-list-rec.js), or null
+ *   steelName(settings, fy) → the name the project gives the steel with this fy (that of the settings when none is given); 'fy 550' when its name was given for another fy, or there is none
  *   The row has the shape of rebar.js bendingSchedule's rows, so the app's schedule table, CSV, report and totals read both.
  *
  * Marks: identical bars (size, shape, schedule dimensions and cut length to the millimetre, and the bends of a bar read from a file) of the same kind of element share one
@@ -16,7 +18,9 @@
 
 export const KIND_LETTER = { beam: 'B', column: 'C', slab: 'S', wall: 'W', loose: 'X' };
 
-export function rcSchedule(items, { bars, roleLabel = (el, g) => g.role, barOf = (name) => bars.get(name) } = {}) {
+export const steelName = (settings, fy = settings?.fy) => (settings?.grade && fy === settings.grade.fy ? settings.grade.name : Number.isFinite(fy) ? 'fy ' + fy : '');
+
+export function rcSchedule(items, { bars, settings = null, roleLabel = (el, g) => g.role, barOf = (name) => bars.get(name) } = {}) {
   const byKey = new Map(), rows = [], byElement = new Map(), counters = new Map(), taken = new Map();
   for (const { el, groups } of items) {
     const list = [];
@@ -38,7 +42,7 @@ export function rcSchedule(items, { bars, roleLabel = (el, g) => g.role, barOf =
           mark = pre + n;
         }
         taken.set(mark, key);
-        row = { mark, bar: g.bar, shape: g.shape, dims: { ...g.dims }, count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set() };
+        row = { mark, bar: g.bar, shape: g.shape, dims: { ...g.dims }, count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set(), kind: el.kind, grade: el.kind === 'loose' ? '' : steelName(settings), sent: null };
         byKey.set(key, row);
         rows.push(row);
       }

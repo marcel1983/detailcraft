@@ -24,8 +24,8 @@ const SAID = new Set(['name', 'text', 'label', 'title', 'note', 'notes', 'by', '
 /** The same where a record keeps its marks under one letter. */
 const SHORT = new Set(['m', 'n', 's', 'd']), MARKED = new Set(['prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'keptMarks', 'issues']);
 const SHEET = new Set(['sheet', 'on']), BY_SHEET = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'dimEdits', 'issues']);
-/** What has no numbers of the model's in it. Own connections and templates have numbers of their own inside. */
-const PLAIN = new Set(['grids', 'levels', 'gridLevels', 'phases', 'profiles', 'numbering', 'sheetSetup', 'prodStages', 'topics', 'clashBook']), OUTER = new Set(['ownConns', 'reportFormats', 'connTemplates', 'versions', 'pictures', 'backgrounds', 'refModels', 'pointClouds']);
+/** What has no numbers of the model's in it. Own connections and templates have numbers of their own inside; what a list of bars says is on paper. */
+const PLAIN = new Set(['grids', 'levels', 'gridLevels', 'phases', 'profiles', 'numbering', 'sheetSetup', 'prodStages', 'topics', 'clashBook']), OUTER = new Set(['ownConns', 'reportFormats', 'barLists', 'connTemplates', 'versions', 'pictures', 'backgrounds', 'refModels', 'pointClouds']);
 /** Of grids, planes, views, notes and hand welds: nothing in a piece or a joint names them, and there the same word may be a part of a connection. */
 const LOOSE = /^[apvnyq]\d/, STEEL = new Set(['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc']);
 

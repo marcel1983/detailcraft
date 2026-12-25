@@ -4,7 +4,7 @@
  * elements.js — reinforced concrete beams, columns, slabs and walls and the bars in them (cc-rc, 0.9 RC.1, session rc-09). No DOM, no
  * words: errors and checks are codes + numbers; the app words them. Millimetres, z up. Results are for checking by an engineer.
  *
- *   cleanSettings(s)                    → settings (design code, materials, exposure, stock length, lap rules)
+ *   cleanSettings(s)                    → settings (design code, materials, exposure, stock length, lap rules; bar-settings.js: what was chosen beside those)
  *   cleanElement(e, bars)               → { ok, element } | { ok: false, code, vars }   untrusted input, field by field
  *   elementBars(el, ctx)                → { groups, laps, anchors, body, info }          every bar of the element, placed
  *   checkElement(el, res, ctx)          → [check]                                         cover, spacing, steel, laps, anchorage
@@ -22,6 +22,7 @@
  * Column { x, y, z0, z1, w (local x), d (local y), rot, cover, long { bar, nw, nd } (bars on a w face and a d face, corners counted
  *        on both), ties { bar, hook, s, ends { len, s }, first }; top: 'splice' (bars go on a lap length above z1 for the column
  *        above) | 'hook' (90° hooks into the floor) | 'straight'; lap (0 = auto) }
+ *        ties.inner, innerDropped: the ties of the bars between the corners (inner-ties.js); absent = none
  * Slab { x, y (middle), L (local x), B, rot, z (top), t, cover { bot, top }; bot { u, v } and top { on, u, v } mats ({ bar, s });
  *        edges { on, bar, s } U-bars round the free edges; open [{ x, y (middle, from the slab's middle), w, h }]; trim { bar }; lap }
  * Wall { a, b ([x, y], the wall's centre line), z0, z1, t, cover, faces 1 | 2, u (horizontal) and v (vertical)
@@ -34,6 +35,8 @@ import { develop, hookDevelop, lap as lapLen, roundUp, fctm, ACI, EC2 } from './
 import { cleanLapPlan, lapShare, planRun, lapMarks } from './laps.js';   // 0.14 MW.501
 import { bend, hookTail, outDims, cutLength, closedTie } from './bars.js';
 import { cleanRule, setOut } from './setout.js';   // 0.14 MW.586
+import { cleanBarSettings } from './bar-settings.js';
+import { cleanInner } from './inner-ties.js';
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 
 export const KINDS = ['beam', 'column', 'slab', 'wall'];
@@ -61,7 +64,7 @@ export function cleanSettings(s = {}) {
   if (['interior', 'exposed', 'earth'].includes(s.exposure)) o.exposure = s.exposure;
   if (s.lapClass === 'A' || s.lapClass === 'B') o.lapClass = s.lapClass;
   if (s.colLap === 'compression' || s.colLap === 'tension') o.colLap = s.colLap;
-  return o;
+  return Object.assign(o, cleanBarSettings(s).out);
 }
 
 export const DEFAULTS = Object.freeze({
@@ -122,6 +125,7 @@ export function cleanElement(e, bars) {
     const long = barSpec(e.long, bars, [['nw', 2, 20], ['nd', 2, 20]], D.long), ties = zones(e.ties, D.ties);
     if (!long) return bad('bars'); if (!ties || !bars.has(ties.bar)) return bad('stirrups');
     const top = ['splice', 'hook', 'straight'].includes(e.top) ? e.top : D.top;
+    const held = cleanInner(e.ties?.inner, long.nw, long.nd, e.innerDropped); if (held.inner) ties.inner = held.inner; if (held.dropped) out.innerDropped = held.dropped;
     Object.assign(out, { x, y, z0, z1, w, d, rot, cover: c, long, ties, top, lap: num(e.lap ?? 0, 0, 20000) ?? 0 });
   } else if (e.kind === 'slab') {
     const x = num(e.x, -1e7, 1e7), y = num(e.y, -1e7, 1e7), z = num(e.z, -1e6, 1e6), L = num(e.L, 300, 1e5), B = num(e.B, 300, 1e5), t = num(e.t ?? D.t, 80, 3000), rot = num(e.rot ?? 0, -360, 360);
@@ -708,6 +712,8 @@ export function checkElement(el, res, ctx) {
   } else if (el.kind === 'column') {
     const lb = B(el.long.bar), tb = B(el.ties.bar), info = res.info, n = info.positions.length, Ag = el.w * el.d, Ast = n * lb.area;
     out.push(...tieRoomCheck(info, B(el.ties.bar)));
+    if (el.innerDropped) out.push({ id: 'inner-dropped', code: 'inner-dropped', clause: '', status: 'fail', severity: 'warning', vars: { n: el.innerDropped } });
+    if (el.ties.inner) out.push({ id: 'inner-later', code: 'inner-later', clause: '', status: 'fail', severity: 'warning', vars: {} });   // stored, and no bars yet: nobody may take the drawing or the list for complete
     if (aci) out.push(mk('cover', 'cover', ACI + ' Table 20.5.1.3.1', el.cover, aciCover('column', S.exposure, lb.db), '>=', 'mm', { exposure: S.exposure }));
     else out.push(mk('cover-main', 'cover-bond', EC2 + ' 4.4.1.2 Table 4.2', el.cover + tb.db, lb.db, '>=', 'mm', {}));
     if (aci) {
@@ -720,9 +726,11 @@ export function checkElement(el, res, ctx) {
       out.push(mk('tie-s-end', 'tie-s', ACI + ' 25.7.2.1', el.ties.ends.rule ? info.trueS.ends || el.ties.ends.s : el.ties.ends.s, smax, '<=', 'mm', { zone: 'ends' }));
       out.push(mk('tie-size', 'tie-size', ACI + ' 25.7.2.2', tb.db, lb.db <= 32.3 + 1e-6 ? 9.5 : 12.7, '>=', 'mm', { bar: el.ties.bar }));
       // 25.7.2.3: with one perimeter tie only the corner bars are held; a face's middle bar is fine within 150 mm clear of a corner bar
-      const span = (nf, half) => (nf > 3 ? Infinity : nf === 3 ? half - lb.db : 0);
+      const span = (nf, half) => (nf === 3 ? half - lb.db : 0);
       const worst = Math.max(span(el.long.nw, el.w / 2 - el.cover - tb.db - lb.db / 2), span(el.long.nd, el.d / 2 - el.cover - tb.db - lb.db / 2));
-      if (worst > 150) out.push({ id: 'crossties', code: 'crossties', clause: ACI + ' 25.7.2.3', status: 'fail', severity: 'warning', req: { op: '<=', value: 150, unit: 'mm' }, found: { value: Number.isFinite(worst) ? r1(worst) : null, unit: 'mm' }, vars: {} });
+      const many = Math.max(el.long.nw, el.long.nd) - 2;
+      if (many > 1) out.push({ id: 'crossties', code: 'crossties-more', clause: ACI + ' 25.7.2.3', status: 'fail', severity: 'warning', vars: { n: many } });   // two or more side by side: one of each two is to be held, however near they stand
+      else if (worst > 150) out.push({ id: 'crossties', code: 'crossties', clause: ACI + ' 25.7.2.3', status: 'fail', severity: 'warning', req: { op: '<=', value: 150, unit: 'mm' }, found: { value: r1(worst), unit: 'mm' }, vars: {} });
     } else {
       out.push(mk('rho-min', 'as-min', EC2 + ' 9.5.2 (2)', Ast, 0.002 * Ag, '>=', 'mm²', { ned: 1 }));
       out.push(mk('rho-max', 'as-max', EC2 + ' 9.5.2 (3)', Ast, 0.04 * Ag, '<=', 'mm²', {}));

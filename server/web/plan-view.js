@@ -7,7 +7,7 @@
  *   did(d), didList(list, n)      what an edit did, in the reader's language
  */
 import { el, put, t, has, api, tell, when } from './parts.js';
-import { thing, FIELD, TRUCK, plainly, value } from '/assets/apps/detailcraft/dev/central-words.js';
+import { thing, FIELD, TRUCK, plainly, sayBars, value } from '/assets/apps/detailcraft/dev/central-words.js';
 import { clashList } from './clashes.js';
 
 const fields = (l, list) => [...new Set(l.map((f) => { const name = FIELD(f.field, list); return 'to' in f && !(list === 'loads' && TRUCK.includes(f.field)) ? t('central.did.set', { field: name, from: plainly(f.from, f.field), to: plainly(f.to, f.field) }) : name; }))].join('; ');
@@ -26,7 +26,7 @@ const whyNot = (r) => t(has('central.undo.why.' + r.code) ? 'central.undo.why.' 
 export function planView(box, project, { undo = false } = {}) {
   const base = 'p/' + project, word = (k, v) => t(undo && has('central.undo.' + k) ? 'central.undo.' + k : 'central.join.' + k, v); let plan = null, timer = 0, asked = 0;
   const left = (o) => t(o.d ? 'central.join.truck.on.day' : 'central.join.truck.on', { load: o.load, date: o.d }), changed = (c) => t('central.join.changed') + (c.did?.length ? ': ' + fields(c.did, c.what.list) : ''), its = (c) => thing(c.was) + (c.did?.length ? ' — ' + fields(c.did, c.what.list) : '');
-  const inWords = (s, f) => { let v; try { v = JSON.parse(s); } catch { /* cut short */ } return typeof v === 'string' ? plainly(v, f) : value(s); };
+  const inWords = (s, f) => { let v; try { v = JSON.parse(s); } catch { /* cut short */ } return typeof v === 'string' ? plainly(v, f) : sayBars(f, v) || value(s); };
   /** What each side says of it, and what it is. */
   const gone = (c) => t(/^(grids|levels|profiles)/.test(c.what.list) ? 'central.join.deleted.name' : 'central.join.deleted');
   const said = (c) => (c.why === 'lacks' ? [t('central.join.lacks.theirs'), t('central.join.lacks.mine', { list: c.list.map(did).join('; ') + (c.what.n > c.list.length ? ' …' : '') })] : c.why === 'status' ? [stages(c.theirs) + ' ' + t('central.join.status.theirs'), saidOf(c.mine) + ' ' + t('central.join.status.mine')] : c.why === 'both' ? [inWords(c.theirs, c.field), inWords(c.mine, c.field)] : c.why === 'truck' ? [left(c.theirs), left(c.mine)] : c.why === 'gone' ? [gone(c), changed(c)] : c.why === 'changed' ? [changed(c), t('central.join.deleted')] : [thing(c.what), its(c)]);

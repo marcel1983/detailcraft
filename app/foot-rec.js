@@ -7,9 +7,10 @@
  *   footing.upper  { barX, sX, barY, sY }         the top mat; cover and end hooks as the bottom mat
  *   footing.more   [{ x, y, bar, nx, ny, sx, sy, projection, hook }]        starters of further columns
  *   footing.peds   [{ x, y, w (along L), d (along B), h, cover (to the ties), long { bar, nw, nd (corners counted on both sides), join, lap },
- *                     ties { bar, hook, s, top, low, cross } }]
+ *                     ties { bar, hook, s, top, low, cross, inner? }, innerDropped? }]
  *                    join 'one': its bars stand on the mat in one piece · 'lap': starters of the same number and size, lapped above the footing
  *                    top: how many ties within 125 mm of the top (for anchor rods) · low: how many go on down into the footing · cross: crossties
+ *                    inner: which of the bars between the corners are tied and how (rc/inner-ties.js); with it cross is true, and inner rules
  *   footing.band   true: the short bars of a rectangular footing closer together in a band under the column (foot-rows.js)
  *   footing.fy     yield stress of the bars, for the lap lengths; written with any of these
  *   Places are from the footing's middle in its own axes: x along L, y along B. Each key is there only when it is used, so other footings are stored as before.
@@ -24,6 +25,7 @@
  *   placesForm(f) → [ … ]           what a footing's mark is told by (kept-marks.js), the same for one turned half round
  */
 import { t } from './i18n.js';
+import { cleanInner, flipInner } from './rc/inner-ties.js';
 
 export const MAX_PEDS = 12, MAX_MORE = 12, STOCK = 12000, FY = 420;
 export const PED_DEFAULTS = Object.freeze({
@@ -47,8 +49,13 @@ function cleanPed(p, bars) {
   const long = { bar: bars.has(l.bar) ? l.bar : null, nw: whole(l.nw, 2, 20), nd: whole(l.nd, 2, 20), join: l.join === 'one' || l.join === 'lap' ? l.join : null, lap: l.lap === 0 ? 0 : num(l.lap, 100, 5000) };
   const ties = { bar: bars.has(q.bar) ? q.bar : null, hook: q.hook === 90 || q.hook === 135 ? q.hook : null, s: num(q.s, 40, 1000), top: whole(q.top, 0, 6), low: whole(q.low, 0, 10), cross: typeof q.cross === 'boolean' ? q.cross : null };
   const out = { x: num(p.x, -25000, 25000), y: num(p.y, -25000, 25000), w: num(p.w, 150, 10000), d: num(p.d, 150, 10000), h: num(p.h, 100, 20000), cover: num(p.cover, 20, 150), long, ties };
-  return some(out) || some(long) || some(ties) ? null : out;
+  if (some(out) || some(long) || some(ties)) return null;
+  const held = cleanInner(q.inner, long.nw, long.nd, p.innerDropped);
+  if (held.inner) { ties.inner = held.inner; ties.cross = true; } if (held.dropped) out.innerDropped = held.dropped;
+  return out;
 }
+/** A pedestal whose bars are counted from the other end: of the width (w), of the depth (d). */
+const counted = (p, w, d) => (p.ties?.inner ? { ...p, ties: { ...p.ties, inner: flipInner(p.ties.inner, p.long.nw, p.long.nd, w, d) } } : p);
 function cleanStarter(s, bars) {
   if (!s || typeof s !== 'object') return null;
   const out = { x: num(s.x, -25000, 25000), y: num(s.y, -25000, 25000), bar: bars.has(s.bar) ? s.bar : null, nx: whole(s.nx, 1, 20), ny: whole(s.ny, 1, 20), sx: num(s.sx, 50, 5000), sy: num(s.sy, 50, 5000), projection: num(s.projection, 0, 5000), hook: typeof s.hook === 'boolean' ? s.hook : null };
@@ -93,11 +100,11 @@ export function seatAt(f, X, Y) {
   return i < 0 ? { x: f.x, y: f.y, L: f.L, B: f.B, rotation: f.rotation || 0, top: f.top, depth: f.H, cover: f.mat.cover, ped: null, i } : pedSeat(f, i);
 }
 
-export const mirrored = (f) => Object.fromEntries(['peds', 'more'].filter((k) => f[k]).map((k) => [k, f[k].map((p) => ({ ...p, y: -p.y + 0 }))]));
+export const mirrored = (f) => Object.fromEntries(['peds', 'more'].filter((k) => f[k]).map((k) => [k, f[k].map((p) => ({ ...counted(p, false, true), y: -p.y + 0 }))]));
 
 /** Bars are the same whichever way they were typed: the places are put in order, and of the two ways a footing can lie, turned half round, the first is taken. */
 export function placesForm(f) {
   if (!usesMore(f)) return [];
-  const r = (v) => Math.round(v * 10) / 10 + 0, one = (sg) => JSON.stringify(['peds', 'more'].map((k) => (f[k] || []).map((p) => JSON.stringify({ ...p, x: r(sg * p.x), y: r(sg * p.y) })).sort()));
+  const r = (v) => Math.round(v * 10) / 10 + 0, one = (sg) => JSON.stringify(['peds', 'more'].map((k) => (f[k] || []).map(({ innerDropped, ...p }) => JSON.stringify({ ...counted(p, sg < 0, sg < 0), x: r(sg * p.x), y: r(sg * p.y) })).sort()));
   return [f.lap || 0, f.upper || 0, f.fy, [one(1), one(-1)].sort()[0], ...(f.band ? ['band'] : [])];
 }

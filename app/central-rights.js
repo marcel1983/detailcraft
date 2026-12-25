@@ -2,7 +2,7 @@
 /**
  * central-rights.js — what a person may change in a project of the shop's server (server/). No DOM. The server decides with it; the page only shows the words.
  *
- *   RIGHTS                 detail: the model and the notes on its drawings · issue: the drawing issues and the marks they keep · status: the state of the pieces in the shop · unlock: take a
+ *   RIGHTS                 detail: the model and the notes on its drawings · issue: the drawing issues and the marks they keep, and the lists of bars sent · status: the state of the pieces in the shop · unlock: take a
  *                          member's lock off · manage: people, versions, copies brought back. Looking needs none: who is on a project's list may look
  *   cleanRights(x) → { rights: [..], phases: [n..] | null, kinds: [..] | null }   strict; null = all of them; [] = none; a kind of work nobody knows stays, and fits nothing
  *   KINDS, kindOf(list)    the kinds of work `detail` can be held to, by the list an edit writes. A list nobody named is 'base', so it is never free by oversight
@@ -28,7 +28,7 @@ import { split, listAt } from './state-lists.js';
 
 export const RIGHTS = Object.freeze(['detail', 'issue', 'status', 'unlock', 'manage']);
 /** The parts of the state that need something else than `detail`. */
-export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', issuelog: 'issue', prodStages: 'status', prodLog: 'status', lots: 'status', bundles: 'status', loads: 'status', plateNests: 'status' });
+export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', issuelog: 'issue', barLists: 'issue', prodStages: 'status', prodLog: 'status', lots: 'status', bundles: 'status', loads: 'status', plateNests: 'status' });
 /** Has no phase, whoever writes it. */
 const FREE = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'partSheets', 'dimEdits', 'topics', 'clashBook']);
 const ADD_ONLY = new Set(['profiles', 'ownConns', 'versions', 'reportFormats']);
