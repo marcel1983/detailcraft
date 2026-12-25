@@ -28,7 +28,7 @@ const made = (state) => { const b = build(state), k = markParts(b, { kept: state
 const setOf = (state, o = {}, [b, k] = made(state)) => Dw.drawingSet(state, b, k, { date: '2026-01-01', ...o });
 const shopOf = (state, o = {}, [b, k] = made(state)) => Sh.shopSet(b, k, { state, model: state.name, date: '2026-01-01', weld: () => 'w', issues: state.issues, ...o });
 /** What a sheet looks like, without the tags. */
-const bare = (s) => JSON.stringify([s.id, s.number, s.scale, s.w, s.h, s.hash, s.items], (k, v) => (k === 'vw' || k === 'mk' ? undefined : v));
+const bare = (s) => JSON.stringify([s.id, s.number, s.scale, s.w, s.h, s.hash, s.items], (k, v) => (k === 'vw' || k === 'mk' || k === 'rl' || k === 'hole' ? undefined : v));
 
 // ---- 1. every sheet as it was before the hooks ----
 const LAYOUTS = { std: {}, full: { sections: true, below: true, places: true, approval: true, asmDims: 'locate' }, stacked: { layout: 'stacked', sections: true, places: true, paper: 'A1', asmDims: 'plates' }, ansi: { paper: 'ANSI-B', below: true, asm3d: false } };

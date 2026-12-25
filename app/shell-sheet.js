@@ -72,7 +72,7 @@ export function formedDrawing(part, info, g) {
   const scaleOf = (v) => Math.max(pickScale(v.x1 - v.x0, wide), pickScale(v.y1 - v.y0, v.high)), both = Math.max(...got.map(scaleOf)); let vy = top + 4;
   for (const v of got) {
     const ns = sheetScale('sections', lies ? scaleOf(v) : both);
-    T(t('shell.view.' + v.id) + ' ' + ratio(ns), vx, vy, 3, { bold: true }); const X = (x) => vx + 8 + (x - v.x0) / ns, base = vy - 6 - (v.y1 - v.y0) / ns, Y = (y) => base + (y - v.y0) / ns; S.toView(v.id);
+    T(t('shell.view.' + v.id) + ' ' + ratio(ns), vx, vy, 3, { bold: true }); const X = (x) => vx + 8 + (x - v.x0) / ns, base = vy - 6 - (v.y1 - v.y0) / ns, Y = (y) => base + (y - v.y0) / ns; S.toView(v.id, ns);
     if (v.q.full) P(v.q.hull.map(([x, y]) => [X(x), Y(y)]), { w: 0.35, closed: true }); for (const l of v.q.lines) P(l.map(([x, y]) => [X(x), Y(y)]), { w: 0.35 });
     for (const l of v.q.dashed || []) P(l.map(([x, y]) => [X(x), Y(y)]), { w: 0.18, dash: [1.5, 1] }); if (v.q.label) T(deg(v.q.label.deg), X(v.q.label.p[0]) + v.q.label.out[0] * 5, Y(v.q.label.p[1]) + v.q.label.out[1] * 4 - 0.8, 2.2, { align: 'center' });
     if (v.y1 - v.y0 > 5) dimV(Y(v.y0), Y(v.y1), X(v.x1) + 9, X(v.x1) + 1, v.y1 - v.y0); dimH(X(v.x0), X(v.x1), base - 7, base - 1, v.x1 - v.x0); S.toView(null); vy = base - 20;

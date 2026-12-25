@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: e254d717
+from: 2375bc57
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -93,7 +93,7 @@ DetailCraft construye estas uniones:
 | Desde dónde se cuentan las posiciones, cadena u ordenadas, y el espacio entre cifras en las tres vistas apiladas; cajetín, tabla de ubicaciones o empalmes de taller de una sola hoja | Esas filas siguen la altura de las cifras y las unidades; lo demás vale para todo el juego ([Reglas por tipo de pieza y de hoja](topic:drawings#rules-by-kind-of-part-and-sheet)) |
 | Pasar a mano una pieza a otro espacio o a otra hoja de piezas pequeñas; dos tamaños de espacio en una hoja | {{ui:Agrupar piezas pequeñas…}} llena las hojas por marca, espesor, perfil o tamaño ([Agrupar piezas pequeñas en una hoja](topic:shop-drawings#put-small-parts-together-on-a-sheet)) |
 | Dibujo libre en una hoja, más allá de [cotas](topic:drawings#move-or-hide-a-dimension), [secciones, detalles y vistas](topic:drawings#cut-a-section-enlarge-a-detail-or-add-a-view), [marcas, símbolos de soldadura y vistas movidos](topic:drawings#move-or-hide-marks-weld-symbols-and-views) y [notas, símbolos de soldadura y figuras](topic:drawings#put-notes-weld-symbols-and-shapes-on-a-sheet): figuras con más puntos, penetración excesiva (melt-through) y soldaduras combinadas en un mismo lado del símbolo, seleccionar y mover varias cosas a la vez | Cambie el modelo y vuelva a generar el plano; anote el PDF con una aplicación de PDF como MarkupCraft |
-| El modelo a escala real en el espacio modelo con las hojas como presentaciones | Cada hoja es un DWG o DXF a tamaño real del papel, con objetos de cota ([Planos de conjunto y de disposición general](topic:drawings#download)) |
+| En un DWG o DXF: acero en 3D, objetos anotativos, las vistas a dos escalas dentro del modelo sin dibujarlas de nuevo; las copias emitidas como presentaciones | El modelo a tamaño real con las hojas como presentaciones, y plantas y alzados como fondo ([DWG o DXF para otra oficina](topic:drawings#download-for-an-office)) |
 | Archivos IFC comprimidos o escritos como XML, sólidos en DWG o DXF y archivos propios de otros programas como modelo de referencia; un modelo de referencia en una lámina, o sus piezas convertidas en acero | Pida un archivo IFC, STEP, OBJ o STL normal ([Mostrar el modelo 3D de otra disciplina](topic:reference-models)); {{ui:Importar IFC}} convierte en acero un archivo IFC |
 | Acero, muros o tubos reconocidos por sí solos en un escaneo láser; escaneos en PTX o en el formato propio de un fabricante de escáneres, las fotografías de un escaneo, más de 10 millones de puntos a la vez; un escaneo en un archivo DXF o DWG | Haga clic en cada cara o tubo para sacar de él un plano o una línea de centro; guarde el escaneo como E57 o LAS; lea solo una caja, con todos sus puntos ([Escaneos láser](topic:point-clouds)) |
 | Un dibujo de fondo en una lámina o en un archivo exportado; archivos DWG anteriores a 2000 como fondo; una viga dibujada con dos líneas reconocida como una pieza | Los fondos son para la pantalla; guarde los DWG antiguos como DXF; elija la línea de centro de la viga ([Poner un dibujo debajo del modelo](topic:backgrounds)) |
