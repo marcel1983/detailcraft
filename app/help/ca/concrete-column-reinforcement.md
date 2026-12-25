@@ -39,7 +39,7 @@ Cada canvi és un pas per desfer.
 |---|---|
 | Barres longitudinals | 8 barres #8 (un anell de 3 × 3), cadascuna de 4375 mm: el pilar de 3600 mm més una solapa de 775 mm per sobre |
 | Solapa | 757 mm necessaris per a una solapa a compressió (ACI 318-19 25.5.5.1, fy 420), 775 mm donats: la necessitat arrodonida al següent múltiple de 25 mm |
-| Cèrcols | 17 cèrcols #3, cadascun amb una longitud de tall d'uns 1359 mm, separats 150 mm en les dues zones d'extrem de 600 mm i 300 mm entre elles |
+| Cèrcols | 17 cèrcols #3, cadascun amb una longitud de tall d'uns 1426 mm, separats 150 mm en les dues zones d'extrem de 600 mm i 300 mm entre elles |
 | Quantia d'acer | 2.5 % de la secció bruta (límits d'1 % a 8 %, ACI 318-19 10.6.1.1) |
 | Separació lliure de les barres | 112 mm (en calen almenys 40 mm, ACI 318-19 25.2.3) |
 | Separació de cèrcols | 300 mm (permesos 400 mm: el menor de 16 diàmetres de barra, 48 diàmetres de cèrcol i la cara més petita, ACI 318-19 25.7.2.1) |

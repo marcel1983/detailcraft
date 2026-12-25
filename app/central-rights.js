@@ -10,7 +10,7 @@
  *   rightsNeeded(ops) → Set of the rights an edit needs, by the part of the state each op writes. A part nobody listed needs `detail`
  *   phaseWhy(phases, ops, now, after) → null, or { code: 'phase', phase } for a piece of another phase, { code: 'whole', what } for what belongs to the whole job
  *        A piece, a concrete element too, counts with the phase it had and the one it gets; concrete settings and loose bars have none. A connection or a weld is in every phase of the pieces it joins, a part welded to another also in that one's. Notes on
- *        drawings, issues with others and the talk about clashes have no phase and are free; a new profile or connection of the user's may be added, not changed.
+ *        drawings, issues with others and the talk about clashes have no phase and are free; a new profile, connection or report format of the user's may be added, not changed.
  *   lockWhy(now, after, mayUnlock) → null, or { code: 'locked' | 'unlock' }   lock.js: the same rule Model.change has, here for edits that crossed on the way
  *   cleanCopyOf(x)         { project, q } of a copy taken from the server, or null
  */
@@ -24,7 +24,7 @@ export const RIGHTS = Object.freeze(['detail', 'issue', 'status', 'unlock', 'man
 export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', issuelog: 'issue', prodStages: 'status', prodLog: 'status', lots: 'status', bundles: 'status', loads: 'status', plateNests: 'status' });
 /** Has no phase, whoever writes it. */
 const FREE = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'partSheets', 'dimEdits', 'topics', 'clashBook']);
-const ADD_ONLY = new Set(['profiles', 'ownConns', 'versions']);
+const ADD_ONLY = new Set(['profiles', 'ownConns', 'versions', 'reportFormats']);
 const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'rc/elements']);
 
 export function cleanRights(x) {

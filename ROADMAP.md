@@ -60,10 +60,15 @@ Actualizado: 24 de diciembre de 2026.
 
 **Grupo 5, parte 4**
 - Conexiones de momento soldadas directamente y precalificadas (AISC 358), con placas de continuidad, placas de refuerzo del alma y revisión sísmica ([ayuda](app/help/prequalified-connections.md)).
+- DWG y DXF para otra oficina: el modelo a tamaño real con las hojas como presentaciones, o plantas y elevaciones como fondo en su lugar, con capas, colores y grosores a elección ([ayuda](app/help/drawings.md)).
 - Acomodo de placas en láminas para corte, con existencias, retazos, dibujo, DXF y listas de cada lámina ([ayuda](app/help/plate-nesting.md)).
 - Nubes de puntos LAS, LAZ, PLY, E57 y texto: medir, revisar choques y comparar lo montado con el modelo ([ayuda](app/help/point-clouds.md)).
 - Placas cilíndricas, cónicas, helicoidales y torcidas, con su plantilla plana ([ayuda](app/help/rolled-and-twisted-plates.md)).
 - Falta probar con equipo real: los DXF en un programa de corte, los NC en una máquina y nubes grandes en una tarjeta gráfica.
+
+**Grupo 6, parte 4: reportes y listas**
+- Reportes con formato propio: columnas, palabras, unidades, filtros, grupos, totales, columna calculada, hoja, logotipo y firmas, con vista previa; catorce formatos listos para copiar; en PDF, Excel con fórmulas y CSV; guardados en el navegador, en el modelo o en un archivo ([ayuda](app/help/own-reports.md)).
+- Falta: imágenes, códigos y gráficas dentro de una lista, varias listas en un solo reporte y fórmulas con condiciones.
 
 **Grupo 6, parte 1. Perfiles curvos**
 - Una sola pieza con varios tramos, rectos y arcos de distinto radio, en el eje fuerte o el débil, para curvas en S o con puntas rectas ([ayuda](app/help/place-members.md)).
@@ -87,6 +92,9 @@ Actualizado: 24 de diciembre de 2026.
 - Agujeros, ranuras y cortes como aberturas reales en la vista 3D; muescas, aberturas y otros cortes en todos los perfiles rectos ([ayuda](app/help/holes-and-copes.md)); tubo redondo sobre tubo rectangular.
 - Placas dobladas en la revisión de choques; recortar, dividir y unir vigas de peralte variable y placas; copias en dos direcciones y a lo largo de una pieza, y simetría en cualquier plano ([ayuda](app/help/select-and-change.md)).
 - Falta que un ingeniero valide estas revisiones, y probar los archivos NC con muescas en una máquina.
+
+**Corrección en el acero de refuerzo**
+- Los estribos y amarres cerrados con ganchos de 135° se listaban demasiado cortos (67 mm en #3, 90 mm en #4 y 112 mm en #5 en cada uno). Ya son correctos la longitud, el peso, los planos, la vista 3D y el archivo IFC, y la tabla de doblado avisa que hay que revisar lo cortado con listas anteriores ([ayuda](app/help/reinforced-concrete.md)).
 
 ## Pendiente
 
@@ -121,7 +129,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
   - Que un ingeniero valide el aviso de rosca en el plano de corte.
   - Largo por norma en los pernos puestos uno por uno, cuando el modelo sepa qué aprietan.
 - **Modelado: lo que queda.** Muescas en miembros rolados y ángulos dobles; dobleces en una placa con contorno propio o en dos direcciones; archivos NC de un tubo rolado con cortes y de perfiles C y Z con muescas; alargar una placa con contorno propio; pasar una conexión a otra pieza al recortar.
-- **Planos y archivos:** DWG con el modelo a escala real y las láminas como presentaciones; reportes con formato propio; los archivos NC que todavía se rechazan.
+- **Planos y archivos:** acero en 3D y objetos anotativos en el DWG; las copias emitidas como presentaciones; los archivos NC que todavía se rechazan.
 - **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
 - **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
 - **Otras escaleras:** peldaños en abanico y descansos de la escalera de caracol unidos al piso.
@@ -135,7 +143,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 - Las revisiones AISC 360 son una ayuda: debe validarlas un ingeniero.
 - La revisión de anclas en concreto (ACI 318, capítulo 17) es una ayuda: debe validarla un ingeniero.
 - Los archivos NC nuevos no se han probado en una máquina real. Corte primero una pieza de prueba de cada tipo.
-- Los planos en DWG no se han abierto todavía en un programa CAD, ni los archivos BCF, SDNF, CIS/2 y STEP en otro programa.
+- El DWG y DXF para otra oficina se abrió en Open CAD Studio y en la biblioteca ezdxf; falta abrirlo en AutoCAD o BricsCAD. Los demás planos en DWG no se han abierto todavía en un programa CAD, ni los archivos BCF, SDNF, CIS/2 y STEP en otro programa.
 - La edición en vivo y el servidor del taller no se han probado con dos computadoras reales; el servidor tampoco en Windows ni macOS.
 
 Lo que el programa no hace todavía, y qué usar mientras tanto, está en [What is not built yet](app/help/not-built-yet.md).

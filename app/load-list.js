@@ -68,7 +68,7 @@ function boltsOf(ctx, load, ids) {
   const site = (list) => list.filter((b) => !b.shop), own = partOf(ctx, ids, ctx.homes).built, from = load.bolts === 'all' ? ctx.built : own, k = (n) => Math.max(0, Math.ceil(n * load.spare / 100 - 1e-9));
   return [...boltRows(site(from.bolts), load.spare), ...looseNuts(from).map((q) => ({ item: q.item, d: q.d, l: null, g: '', n: q.count + k(q.count), more: k(q.count) }))];
 }
-const says = (type, profile) => [type && t('rep.type.' + (['beam', 'column', 'brace', 'plate', 'stringer'].includes(type) ? type : 'beam')), profile].filter(Boolean).join(' ');
+const says = (type, profile) => [type && t('rep.type.' + (['beam', 'column', 'brace', 'plate', 'stringer', 'angle'].includes(type) ? type : 'beam')), profile].filter(Boolean).join(' ');
 export function listOf(ctx, load) {
   const snap = load.snap || freeze(ctx, load), rows = [];
   const group = (list, into, size) => { const seen = new Map(); for (const r of list) { const k = [r.m, r.type, r.n, r.len, r.kg, ...(size ? [r.l, Math.min(r.w, r.h), Math.max(r.w, r.h)] : [])].join('|'), had = seen.get(k); if (had && !r.of) { had.n++; had.total += r.kg; had.ids.push(r.id); if (r.pos !== r.m) had.pos.push(r.pos); } else { const row = { id: r.id, ids: [r.id], mark: r.m, name: r.of ? t('prod.bundle') : says(r.type, r.n), pos: r.pos !== r.m ? [r.pos] : [], n: 1, len: r.len, kg: r.kg, total: r.kg, l: r.l, w: r.w, h: r.h, ...(r.of ? { of: group(r.of, [], false) } : {}) }; seen.set(r.of ? r.id : k, row); into.push(row); } } return into.sort((a, b) => !!a.of - !!b.of || compare(a.mark, b.mark)); };

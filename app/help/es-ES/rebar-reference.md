@@ -2,7 +2,7 @@
 title: Referencia de armadura
 summary: Diámetros de barra, dimensiones de ganchos, códigos de forma, longitudes de corte y columnas de la tabla de doblado que usa DetailCraft.
 keywords: armadura, diámetros de barra, ganchos, diámetro de doblado, códigos de forma, longitud de corte, tabla de doblado, lista de barras, astm a615, aci 318
-from: 34a8bc93
+from: 2484ff33
 ---
 
 ## Diámetros de barra
@@ -69,6 +69,8 @@ Con los códigos BS 8666 o ACI 315, las columnas A, B y C de la tabla siguen la 
 ## Longitud de corte
 
 Para barras BS 4449, la longitud de corte es la fórmula de BS 8666 del código de forma de la barra (arriba). Para barras ASTM es la longitud exacta del eje de la barra: los tramos rectos más las curvas como arcos de medio diámetro de doblado más medio diámetro de la barra. No se calcula a partir de una tabla de descuentos por doblado, así que puede diferir unos pocos milímetros de una tabla que sí los use.
+
+Un cerco cerrado con ganchos de 135° (T), de w × h entre ejes, radio de doblado r al eje y cola recta t, mide 2(w + h) − 8r + 3πr + 2t: cuatro lados rectos, tres dobleces de 90°, dos de 135° que rodean la barra de la esquina y dos colas. Las barras BS 4449 de forma T también usan esta longitud. Ejemplo: 320 × 320 mm exteriores en #3 son 1426 mm.
 
 ## Disposición
 

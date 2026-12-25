@@ -32,6 +32,10 @@ export function sayWay(R) { const out = [t(R.match.way === 'ids' ? 'cmp.way.ids'
 export const sayLeft = () => t('cmp.left');
 export const sayMark = (m) => (m.state === 'changed' ? (m.was ? t('cmp.m.swapped', { mark: m.mark, was: m.was }) : t('cmp.m.changed', { mark: m.mark })) : m.state === 'renamed' ? t('cmp.m.renamed', { was: m.was, mark: m.mark }) : m.state === 'count' ? t('cmp.m.count', { mark: m.mark, a: m.na, b: m.nb }) : m.state === 'new' ? t('cmp.m.new', { mark: m.mark, n: m.nb }) : t('cmp.m.gone', { mark: m.was, n: m.na }));
 
+/** What a line of a comparison is called, and how its two pieces were found, as codes: cmp.s.* and cmp.how.*. */
+export const CHANGE_STATES = Object.freeze(['added', 'gone', 'moved', 'changed']), CHANGE_WAYS = Object.freeze(['id', 'place', 'line', 'near', 'name']);
+export const stateCode = (r) => (r.only ? 'mark' : r.state === 'changed' && r.changes.length && r.changes.every((c) => c.cat === 'place' || c.cat === 'mark') ? 'moved' : r.state);
+
 export function mountWords(R, A, B) {
   const S = (r) => (r.state === 'gone' ? A : B), rec = (r) => r.b || r.a, prof = (l, s) => l.map(([n, role, p, m, len]) => `${n} × ${role} ${p}, ${mm(len)}, ${m}`).join('; ') || none(), kind = (k) => (has('weld.kind.' + k) ? t('weld.kind.' + k) : k);
   const boltText = (l) => l.map(([n, d, len, g, k]) => `${n} × ${k === 'ANCHORBOLT' ? t('cmp.rod') + ' ' : ''}${mm(d)} × ${mm(len)} ${g}`.trim()).join('; ') || none(), weldText = (l) => l.map(([n, k, size, w]) => `${n} × ${kind(k)}${size === '' ? '' : ' ' + mm(size)}${has(w) ? ' (' + t(w) + ')' : ''}`).join('; ') || none();
@@ -62,7 +66,7 @@ export function mountWords(R, A, B) {
     return [t('cmp.l.' + r.list), r.list === 'grids' ? x.label : r.list === 'phases' ? x.n : r.list === 'bolts' ? '' : r.list === 'welds' ? x.no || '' : x.name || x.label || x.mark || ''].filter((v) => v !== '').join(' ');
   }
   function place(r) { const x = rec(r), X = S(r); if (r.list === 'members') return placeOf(X.state, x.start, x.end) + ', z ' + mm(Math.min(x.start[2], x.end[2])); if (r.list === 'connections') return connTitle(X.state, X.marks, x).split(', ').slice(1).join(', '); return r.at ? placeOf(X.state, r.at, r.at) : ''; }
-  const state = (r) => t(r.only ? 'cmp.s.mark' : 'cmp.s.' + (r.state === 'changed' && r.changes.length && r.changes.every((c) => c.cat === 'place' || c.cat === 'mark') ? 'moved' : r.state)), how = (r) => (r.how ? t('cmp.how.' + r.how) : '');
+  const state = (r) => t('cmp.s.' + stateCode(r)), how = (r) => (r.how ? t('cmp.how.' + r.how) : '');
   const effects = (r) => (r.only ? [] : [r.shop && t('cmp.e.shop'), r.asm && t('cmp.e.asm'), r.erect && t('cmp.e.erect'), r.weight && kgText(r.kg, true)].filter(Boolean));
   const group = (id) => { const g = R.groups.get(id); return !g ? t('cmp.g.none') : g.state === 'gone' ? t('cmp.g.gone', { mark: g.wasMark }) : g.state === 'added' ? t('cmp.g.added', { mark: g.mark }) : g.wasMark !== g.mark ? t('cmp.g.was', { mark: g.mark, was: g.wasMark }) : t('cmp.g.mark', { mark: g.mark }); };
   const sheet = (s) => t('cmp.sh.' + s.kind, { name: s.name }); return { title, place, changes, state, how, effects, group, sheet, kgText };

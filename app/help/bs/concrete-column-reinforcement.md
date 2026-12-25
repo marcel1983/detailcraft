@@ -39,7 +39,7 @@ Svaka promjena je jedan korak poništavanja.
 |---|---|
 | Uzdužne šipke | 8 šipki #8 (prsten 3 × 3), svaka dugačka 4375 mm: stub od 3600 mm plus preklop od 775 mm iznad njega |
 | Preklop | 757 mm potrebno za preklop na pritisak (ACI 318-19 25.5.5.1, fy 420), 775 mm obezbijeđeno: potreba zaokružena na sljedećih 25 mm |
-| Vezice | 17 vezica #3, svaka sa dužinom reza od oko 1359 mm, razmak 150 mm u dvije krajnje zone od 600 mm i 300 mm između |
+| Vezice | 17 vezica #3, svaka sa dužinom reza od oko 1426 mm, razmak 150 mm u dvije krajnje zone od 600 mm i 300 mm između |
 | Odnos armiranja | 2.5 % bruto presjeka (granice 1 % do 8 %, ACI 318-19 10.6.1.1) |
 | Čisti razmak šipki | 112 mm (treba najmanje 40 mm, ACI 318-19 25.2.3) |
 | Razmak vezica | 300 mm (dozvoljeno 400 mm: najmanje od 16 prečnika šipke, 48 prečnika vezice i manje stranice, ACI 318-19 25.7.2.1) |

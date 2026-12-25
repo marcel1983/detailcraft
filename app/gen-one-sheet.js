@@ -56,7 +56,7 @@ export function oneSheet(kit, { state, built, marks }, row) {
   // ---- in plan ----
   const xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), x0 = Math.min(0, ...xs), x1 = Math.max(0, ...xs), y0 = Math.min(0, ...ys), y1 = Math.max(0, ...ys), half = (H - 60) / 2, room = [nx - 22 - 50, half - 26], np = sheetScale('views', Math.max(pickScale(x1 - x0 + thick, room[0]), pickScale(y1 - y0 + thick, room[1]))), cx = 40, top = H - 34, X = (v) => cx + (v - x0 + thick) / np, Y = (v) => top - 8 - (y1 - v + thick) / np;
   S.T(t('sheet.one.plan', { s: ratio(np) }), 22, top, 2.8, { bold: true });
-  S.toView('plan');
+  S.toView('plan', np);
   const side = (k) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [X(p[0] - k * (b[1] - a[1]) / l), Y(p[1] + k * (b[0] - a[0]) / l)]; });
   const e = side(thick / 2), f = side(-thick / 2); S.P([...e, ...f.reverse()], { ...LINE, closed: true });
   S.P([[X(0) - 3, Y(0)], [X(0) + 3, Y(0)]], AXIS); S.P([[X(0), Y(0) - 3], [X(0), Y(0) + 3]], AXIS);
@@ -67,7 +67,7 @@ export function oneSheet(kit, { state, built, marks }, row) {
   // ---- unfolded ----
   const zs = [...upper, ...lower].map((p) => p[1]), zmin = Math.min(...zs), tall = Math.max(...zs) - zmin, base = 34, no = sheetScale('details', Math.max(pickScale(run, Math.min(nx - 22, W - 182) - 60), pickScale(tall, half - 34))), bx = 38, XX = (v) => bx + v / no, YY = (v) => base + (v - zmin) / no;
   S.T(t('sheet.one.open', { s: ratio(no) }), 22, YY(zmin + tall) + 7, 2.8, { bold: true });
-  S.toView('open');
+  S.toView('open', no);
   S.P([...upper, ...[...lower].reverse()].map((p) => [XX(p[0]), YY(p[1])]), { ...LINE, closed: true });
   if (stringer) for (let i = 1; i < ms.length; i++) { const u = upper[2 * i], lo = lower.reduce((b, p) => (Math.abs(p[0] - u[0]) < Math.abs(b[0] - u[0]) ? p : b)); S.P([[XX(u[0]), YY(u[1])], [XX(u[0]), YY(lo[1])]], { w: 0.13, dash: [1.5, 1] }); }
   const [u0, u1] = [upper[0], upper[upper.length - 1]];

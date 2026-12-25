@@ -3,7 +3,7 @@ title: General-arrangement and assembly drawings
 summary: Make plans, elevations and one assembly drawing per assembly mark from the model, on A4 to A0, ANSI B to E or custom sheets, issue them with revision letters, and download them as PDF, DWG or DXF.
 section: tasks
 order: 62
-keywords: hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark, note, notes, leader, arrow, annotation, weld symbol, cloud, rectangle, unattached, standard notes
+keywords: layouts, model space, paper space, viewports, xref, background for other offices, layers, layer names, ncs, ctb, stb, plot styles, hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark, note, notes, leader, arrow, annotation, weld symbol, cloud, rectangle, unattached, standard notes
 ---
 
 Choose {{ui:Drawings}} in the {{ui:Output}} group. DetailCraft makes the whole set from the model as it is now. Nothing is stored but the [copies of issued sheets](topic:drawings#see-and-print-a-sheet-as-it-was-issued): change the model, open {{ui:Drawings}} again, and the set is made again.
@@ -266,3 +266,25 @@ DXF R12 has no line weights and no fills: the layers keep their names, so set th
 :::
 
 Print at 100% (no "fit to page") on paper of the same size if you want the stated scales to hold.
+
+### DWG or DXF for an office {#download-for-an-office}
+
+{{ui:DWG or DXF for an office…}}, beside those buttons and in the window of the part drawings, writes the file an engineering or drafting office works with. It opens a window with these choices:
+
+- {{ui:Sheets as layouts, the model at true size}}: each view is once in model space at its real size, with its dimensions, marks and welds, and each sheet is a layout that shows it through a viewport at the scale in its title. The title block, lists and notes are on the layout. All the sheets go in one file, or each in its own.
+- {{ui:Plans and elevations, as a background}}: one drawing with each plan at its level and each elevation upright in its plane, at the coordinates of the model, so another office can put it under its own. It has no dimensions, notes, title blocks or marks of sections and details. Each view has a layer of its own, such as DC-VIEW-GA-01: freeze it to take that view away; turning it off is not enough. {{ui:Left out; plans flat at height 0}} writes only the plans, for programs that work flat.
+- **DWG** 2018 to 2004, or **DXF** 2000. Model space is in millimeters or inches at true size; the layouts are in the same unit and plot at 1:1.
+- **Layers**: {{ui:Layers: names, colors, lines}} has one for each kind of thing (cut steel, steel seen, hidden lines, holes and bolts, grids, dimensions, marks, weld symbols, marks of sections and details, title block and so on). Give each your office's name, color, line type and weight, and say if it plots. {{ui:Save layers to a file}} takes them to a colleague. The first names have the form of the U.S. National CAD Standard; they were not compared with its text, so check them against your office's standard.
+- **Plot styles** by color (CTB) or by name (STB). The file only names the CTB or STB: it must be on the computer that plots.
+
+Dimensions are dimension objects that measure the real length, those of a turned or skewed grid too. The angles and radii of a radial grid and the radius of a curve are lines and words on the layer of the dimensions. Each view has its dimension style (DC-DIM-20 for 1:20), whose scale makes the figure print at the height it has on the PDF: put your own dimensions in that view with that style. Holes have their real diameter. The title block, marks, bolts and holes, weld symbols and grid bubbles are blocks; the words of the title block, marks and bubbles are attributes, so you can edit or extract them. The drawing number (NUMBER), the revision (REV), the project, the client and who drew it each have their own. Sheets with the same title block share one block.
+
+Some things stay on the paper, as they are on the sheet, and are not in the model: 3D views, tables of a bent piece, and views drawn at one scale along the piece and another across it. The window names the sheets with such views. {{ui:Draw those sheets again at one scale, for this file only}} puts them in the model too; those sheets then look different from the PDF, and are not the issued copy. The three stacked views in {{ui:Settings}} also use one scale, but only for beams, columns and braces with square ends that fit the sheet, and not for part drawings: the other sheets still need this option. With it, if the model changed while the window was open, for example because a colleague works in it, all the sheets of the file are made again from the model as it is now, and the window says so.
+
+A logo is a picture in its own file beside the drawing. The copies in {{ui:As issued}} have only the paper formats above.
+
+Letters that DXF 2000 does not have, such as Cyrillic or Chinese ones, are written as codes such as `\U+0416`, which common programs show as the letter and others as the code. DWG 2007 and newer have the letters themselves.
+
+:::note
+What was checked: DWG in its five versions was opened in Open CAD Studio 2026.49, and the DXF in the ezdxf 1.4.5 library, without errors, and every line, circle and word was compared with the sheet. It has not been opened in AutoCAD, BricsCAD or other programs: try one file with the other office before you depend on it. LibreOffice Draw shows only the model, with letters of the wrong size: do not use it for these files.
+:::
