@@ -82,6 +82,8 @@ Make a project with {{ui:New project}}, empty or from a `.detailcraft` file, and
 
 When two people set the same thing at the same moment, the later one counts. The other is told who it was, which setting, and what counts now: in the line below, and in the list behind the button beside the project's name.
 
+The forms of the grid lines and of the levels show the whole list. If somebody changes it while you fill one in, only what you changed goes in, the rest stays as the other person left it, and the line below names it.
+
 ## When the connection is lost
 
 Go on working. The button says {{ui:No connection}} and how many changes wait. They are kept in your browser, even if you close the window. When the server is there again and you open the project, they go in.
@@ -97,7 +99,9 @@ If somebody changed the same thing in the meantime, theirs stays and yours is li
 
 When the list is long, show only one {{ui:Person}}, one {{ui:Kind}} or one {{ui:Phase}}, and answer for all that is shown with {{ui:All as in the project}} or {{ui:All as in the copy}}.
 
-Two people may each take a copy and both add pieces. Everything goes in: when two different new pieces have the same internal number, those of the copy get another one, with their joints, welds, notes and records, and the page says how many. If both made something new at the same place, you are asked; until you answer, both stay, and they may lie in each other. The same copy can be brought back again after more work: only what is new goes in.
+Two people may each take a copy and both add pieces. Everything goes in: when two different new pieces have the same internal number, those of the copy get another one, with their joints, welds, notes and records, and the page says how many. If both made something new at the same place, you are asked. Until you answer, both stay, and they may lie in each other; when they are the same in everything, only one stays. Two connections at the same end of a piece cannot both stay: choose one.
+
+The same copy can be brought back again after more work: only what was done in it since goes in, also what was taken out or put back. If its file was last saved by an older version of the program, it does not say whether the copy ever had what was joined before. Then you are asked, and until you answer nothing is taken out of the project.
 
 The version before is kept, so a joined copy can be undone.
 

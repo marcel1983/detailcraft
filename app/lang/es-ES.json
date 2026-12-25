@@ -13520,6 +13520,7 @@
   "central.field.carrier": "transportista",
   "central.field.camber": "contraflecha",
   "central.field.other": "{field}",
+  "central.field.params": "medidas de la unión",
   "central.field.items": "lo que lleva",
   "central.field.ids": "sus piezas",
   "central.field.truck": "el camión y sus límites",

@@ -13641,6 +13641,7 @@
   "central.field.carrier": "carrier",
   "central.field.camber": "camber",
   "central.field.other": "{field}",
+  "central.field.params": "measures of the connection",
   "central.field.items": "what is on it",
   "central.field.ids": "its pieces",
   "central.field.truck": "the truck and its limits",

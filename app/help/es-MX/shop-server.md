@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en una computadora del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: b2048c4c
+from: 81861611
 ---
 
 ## Qué aprenderá
@@ -81,6 +81,8 @@ Haga un proyecto con {{ui:Proyecto nuevo}}, vacío o a partir de un archivo `.de
 
 Cuando dos personas ponen lo mismo en el mismo momento, vale lo último. A la otra se le dice quién fue, qué cambió y qué vale ahora: en la línea de abajo y en la lista que abre el botón junto al nombre del proyecto.
 
+
+Los formularios de los ejes y de los niveles muestran la lista completa. Si alguien la cambia mientras usted llena uno, solo entra lo que usted cambió, lo demás queda como lo dejó la otra persona, y la línea de abajo lo nombra.
 ## Cuando se pierde la conexión
 
 Siga trabajando. El botón dice {{ui:Sin conexión}} y cuántos cambios esperan. Se guardan en su navegador, también si cierra la ventana. Cuando el servidor está de vuelta y usted abre el proyecto, entran.
@@ -96,7 +98,9 @@ Si mientras tanto alguien cambió lo mismo, queda lo de esa persona y lo suyo ap
 
 Si la lista es larga, muestre solo una {{ui:Persona}}, un {{ui:Tipo}} o una {{ui:Fase}}, y responda por todo lo que está a la vista con {{ui:Todo como en el proyecto}} o {{ui:Todo como en la copia}}.
 
-Dos personas pueden llevarse cada una su copia y agregar piezas las dos. Todo entra: cuando dos piezas nuevas distintas tienen el mismo número interno, las de la copia reciben otro, con sus conexiones, soldaduras, notas y registros, y la página dice cuántas. Si los dos hicieron algo nuevo en el mismo lugar, se le pregunta; mientras no responda quedan los dos, y pueden estar uno dentro del otro. La misma copia se puede traer otra vez después de seguir trabajando: solo entra lo nuevo.
+Dos personas pueden llevarse cada una su copia y agregar piezas las dos. Todo entra: cuando dos piezas nuevas distintas tienen el mismo número interno, las de la copia reciben otro, con sus conexiones, soldaduras, notas y registros, y la página dice cuántas. Si los dos hicieron algo nuevo en el mismo lugar, se le pregunta. Mientras no responda quedan los dos, y pueden estar uno dentro del otro; si son iguales en todo, queda uno solo. Dos conexiones en el mismo extremo de una pieza no pueden quedar las dos: elija una.
+
+La misma copia se puede traer otra vez después de seguir trabajando: solo entra lo que se hizo en ella desde entonces, también lo que se quitó o se volvió a poner como estaba. Si su archivo lo guardó por último una versión anterior del programa, no dice si la copia tuvo alguna vez lo que se unió antes. Entonces se le pregunta, y mientras no responda no se quita nada del proyecto.
 
 La versión anterior queda guardada, así que una copia unida se puede deshacer.
 
