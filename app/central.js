@@ -11,7 +11,7 @@
  *   startCentral(app, fileHost, meta) → Central     meta: { project, name, user, shown }
  *   Central: .status 'joining' | 'on' | 'away' | 'out' · .rights · .phases · .kinds (null: all) · .waiting (edits not answered) · .refused [{ label, text, at }] · .people · .on(fn) · .save() · .read(path) · .copyOfMine() → the file of the
  *            window's model as it was before edits were put back, or null · .again() · .on
- *   Kept (work kept in the browser; `box` { list(), put(rec), drop(id) }, indexedBox() the browser's own)      offlineUndo(model, client, isAway)      whyText(b, label), overText(b) → plain words
+ *   Kept (work kept in the browser; `box` { list(), put(rec), drop(id) }, indexedBox() the browser's own)      offlineUndo(model, client, isAway)      whyText(b, label), overText(b), takenText(b) → plain words
  */
 import { t, has } from './i18n.js';
 import { thing, FIELD, plainly } from './central-words.js';
@@ -37,6 +37,8 @@ export function overText(b) {
   if (b.n > list.length) l.push(t('central.over.rest', { by, n: b.n - list.length })); return l;
 }
 
+/** Somebody took changes of this person back (server/take-back.mjs). */
+export const takenText = (b) => { const d = new Date(b.at); return t('central.undo.told', { by: String(b.by || '') || t('live.someone'), at: Number.isNaN(+d) ? '' : d.toLocaleString(globalThis.document?.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }) }); };
 /** What whoever manages is told of a large delete. */
 export const bigText = (b) => { const d = new Date(b.at), at = Number.isNaN(+d) ? '' : d.toLocaleString(globalThis.document?.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }); return t(b.g === 'joints' ? 'central.big.told.joints' : 'central.big.told', { by: String(b.by || '') || t('live.someone'), n: Number(b.n) || 0, of: Number(b.of) || 0, at }); };
 
@@ -178,6 +180,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
       else if (b.dc === 'rights') { C.rights = Array.isArray(b.rights) ? b.rights.filter((x) => typeof x === 'string') : []; C.phases = Array.isArray(b.phases) ? b.phases : null; C.kinds = Array.isArray(b.kinds) ? b.kinds : null; say(); }
       else if (b.dc === 'guard') { C.guard = b.guard || null; hold?.merge(b.recent); hold?.again(); }
       else if (b.dc === 'big') { const text = bigText(b); app.print(text); C.refused = [{ label: '', text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
+      else if (b.dc === 'taken') { const text = takenText(b); app.print(text); C.refused = [{ label: '', text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'need' && Array.isArray(b.hashes)) void sendTexts(b.hashes);
       else if (b.dc === 'text') { failed.clear(); void fetchTexts(); }
     }),
