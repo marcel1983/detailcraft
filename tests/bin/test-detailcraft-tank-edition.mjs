@@ -26,9 +26,29 @@ const T12 = (o = {}, t = null) => cleanRec({ kind: 'tank', code: N, dia: 12000, 
 for (const l of ['en', 'es-MX', 'es-ES']) {
   I.init({ strings: words(l) }); const say = (o, t = null) => editionWords(T12({ ...o, code: O }, t), T12(o, t), profileOf), clean = (list, m) => ok(list.length && !list.some((s) => /gen\.|undefined|NaN|\{|…/.test(s)), `${l} ${m}: ${list.join(' | ')}`);
   const a = say({ bottom: { kind: 'butt' } }), b = say({ bottom: { kind: 'butt', beyond: 35 } }, 4.7625), c = say({}, 8), none = say({ liquid: { G: null, ca: null } }), rim = say({ dia: 20000, courses: [1, 2, 3, 4, 5].map(() => ({ h: 2400, t: 6.6858, mat: 'A573-70' })), bottom: { kind: 'butt', groove: 'v' } }); for (const [q, m] of [[a, 'left open'], [b, 'typed'], [c, 'same'], [none, 'without figures'], [rim, 'zone']]) clean(q, m);
-  if (l === 'en') { eq(a, ['Course 1, thickness: before 3/16 in. (4.76 mm), now 1/4 in. (6.35 mm)', 'Outside fillet, shell to bottom: before 5 mm, now 7 mm', 'Inside fillet, shell to bottom: before 5 mm, now 7 mm', 'Bottom past the shell: before 33, now 52'].map((s, i) => (i ? a[i] : s)), 'the first course is thicker'); ok(a.length === 4 && /33.*52/.test(a[3]), 'and what hangs on it: ' + a.join(' | ')); ok(b.length === 2 && /^No longer enough\. Course 1/.test(b[0]) && /50 mm/.test(b[1]), 'typed measures stay and are told: ' + b.join(' | ')); ok(c.length === 1 && /stay the same/.test(c[0]), 'nothing changes: said'); }
+  if (l === 'en') { eq(a.slice(0, 4), ['Course 1, thickness: before 3/16 in. (4.76 mm), now 1/4 in. (6.35 mm)', 'Outside fillet, shell to bottom: before 5 mm, now 7 mm', 'Inside fillet, shell to bottom: before 5 mm, now 7 mm', 'Bottom past the shell: before 33, now 52'].map((s, i) => (i ? a[i] : s)), 'the first course is thicker'); ok(a.length === 5 && /33.*52/.test(a[3]) && /^Bottom: before \d+ plates, now \d+/.test(a[4]), 'and what hangs on it: ' + a.join(' | ')); ok(b.length === 2 && /^No longer enough\. Course 1/.test(b[0]) && /50 mm/.test(b[1]), 'typed measures stay and are told: ' + b.join(' | ')); ok(c.length === 1 && /stay the same/.test(c[0]), 'nothing changes: said'); }
 }
 I.init({ strings: words('en') });
+// ---- what the change does to the plates of the bottom and to the warnings, and faults of both editions with other figures ----
+const lapT = (dia, l, w, inside, o = {}) => T12({ dia, courses: [1, 2, 3, 4].map(() => ({ h: 1200, t: 8, mat: 'A36' })), stock: { l, w, trimL: 10, trimW: 10 }, bottom: { kind: 'lap', t: 6.35 }, ring: { t: 8, mat: 'A36', inside, outside: 60 }, foot: { in: 8, out: 8 }, ...o });
+{
+  const words2 = (r) => editionWords(code(r, O), r, profileOf), cut = (r) => JSON.stringify(buildGen(r, { profileOf }).members.map((q) => [q.key, q.loop, q.profile])), told = [];
+  for (const r of [lapT(12500, 2440, 1220, 800, { bottom: { kind: 'lap', t: 8 } }), lapT(14000, 6000, 1830, 800), lapT(15500, 6000, 1830, 800), lapT(15000, 2440, 1220, 800, { bottom: { kind: 'lap', t: 8 } }), lapT(12000, 6000, 1830, 800), lapT(9000, 6000, 1830, 700)]) {
+    const a = buildGen(code(r, O), { profileOf }), b = buildGen(r, { profileOf }), say = words2(r), n = [a.stats.bottom.n, b.stats.bottom.n], same = cut(r) === cut(code(r, O)), quiet = /stay the same/.test(say[0]); told.push(quiet); ok(quiet ? same : say.length > 0, `${r.dia}: silent only when every plate is the same: ${say.join(' | ')}`); ok(same || say.some((q) => (n[0] === n[1] ? /^Bottom: \d+ plates as before, but/ : new RegExp(`^Bottom: before ${n[0]} plates, now ${n[1]}\\.`)).test(q)), `${r.dia}: ${n.join(' to ')} plates told: ${say.join(' | ')}`);
+    for (const c of ['tank-lap-rim', 'tank-three', 'tank-sliver']) if (b.problems.some((p) => p.code === c) && !a.problems.some((p) => p.code === c)) ok(say.some((q) => q === 'New warning. ' + I.t('gen.prob.' + c, b.problems.find((p) => p.code === c).fills)), `${r.dia}: its new warning ${c} is told`);
+  }
+  ok(told.includes(true) && told.includes(false), 'both kinds are among them');
+  const thin = T12({ dia: 20000, stock: { l: 12000, w: 2440, trimL: 10, trimW: 10 }, courses: [5.6, 6, 6, 6, 6].map((t, i) => ({ h: 2400, t, mat: i ? 'A36' : 'E 355 C' })) }), say = words2(thin); ok(say.length === 1 && /^It was a fault already/.test(say[0]) && /Before: Course 1: .*0\.3 mm \(liquid\).*Now: Course 1: .*0\.5 mm \(liquid\)/.test(say[0]), 'short in both, by more in the new one: ' + say.join(' | '));
+}
+// ---- the distance between places of three plates is that of the plates, not that along the edge; and what one layout keeps the other does not lose ----
+{
+  /** The least distance inside between such places, from the joints: of neighbouring rows, and from the edge of the lap on the annular plates; the lap taken off as the form does. */
+  const inner = (r, res) => { const A = res.stats.bottom.at; let d = Infinity; A.forEach((q, i) => { for (const x of A[i + 1]?.xs || []) for (const y of q.xs) d = Math.min(d, Math.abs(x - y)); }); return d - r.bottom.over; };
+  for (const [dia, l, w, inside] of [[6250, 2440, 1220, 600], [6500, 2440, 1220, 750], [7250, 2440, 1220, 1100], [18250, 2440, 1220, 900], [12000, 2440, 1220, 600], [13750, 3000, 1500, 620]]) {
+    const r = lapT(dia, l, w, inside), res = buildGen(r, { profileOf }), b = res.stats.bottom, d = inner(r, res); ok(b.apart <= d + 0.01 && b.apart >= 300 && !res.problems.some((p) => p.code === 'tank-three'), `${dia} with ${inside}: ${b.apart} told, ${d} between joints, no false warning`);
+  }
+  const lay = (rec) => { const p = buildGen(rec, { profileOf }), b = p.stats.bottom; return Math.max(0, 300 - b.apart) + Math.max(0, 300 - (b.rim ?? 300)); }; ok(lay(lapT(17000, 2440, 1220, 620)) < 40, 'what cannot be kept is short by little: ' + lay(lapT(17000, 2440, 1220, 620)));
+}
 // ---- the file ----
 const m = new Model(); put(m, T12({ bottom: { kind: 'lap' }, ring: { mat: 'A36' } })); const text = m.toJSON(), id = m.state.gens[0].id;
 {

@@ -2,7 +2,7 @@
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la hoja que compra, y obtenga el cuerpo de un tanque de acero soldado en placas roladas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior y anillos rigidizadores. Con una norma elegida, se calculan los espesores que deje vacíos.
 keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa rolada
-from: b32311ae
+from: 59f4aaa9
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa rolada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa rolada](topic:rolled-and-twisted-plates).
@@ -46,7 +46,7 @@ Es una ayuda, no una aprobación. El viento, el sismo, la presión o el vacío, 
 
 Los tanques nuevos usan la 13.ª edición de API 650, de 2020. Un tanque que ya se calculó con la 10.ª (1998, con adendas hasta 2003) **sigue con ella**: los mismos espesores y las mismas cláusulas. El programa nunca lo cambia por su cuenta.
 
-Para cambiarlo, abra su formulario y elija {{ui:Cambiar a la edición de 2020}}, debajo de la norma. El formulario muestra entonces lo que es distinto: las medidas que dejó vacías, calculadas de nuevo, y las que escribió y ya no alcanzan. En el modelo no cambia nada hasta que elija {{ui:Hacerla de nuevo}}, y con deshacer una vez vuelve el tanque de antes.
+Para cambiarlo, abra su formulario y elija {{ui:Cambiar a la edición de 2020}}, debajo de la norma. El formulario muestra entonces lo que es distinto: las medidas que dejó vacías, calculadas de nuevo, las que escribió y ya no alcanzan o a las que ahora les falta otra cantidad, cuántas placas tiene el fondo y si sus juntas se mueven, y los avisos que aparecen y desaparecen. En el modelo no cambia nada hasta que elija {{ui:Hacerla de nuevo}}, y con deshacer una vez vuelve el tanque de antes.
 
 Lo que suele cambiar: el primer anillo de un tanque pequeño; el fondo y las placas anulares sobresalen 50 mm de la **cara** exterior del cuerpo, y no 25 mm de su soldadura; ángulos superiores más grandes; y placas anulares más anchas cuando su acero es más resistente.
 
@@ -78,7 +78,7 @@ La resistencia de estas soldaduras, y la del ángulo superior y los anillos al v
 | {{ui:Una sola placa redonda}} | Sin juntas, para tanques pequeños | |
 
 - Las juntas entre placas anulares siempre van a tope, con tira o sin ella (API 650, 5.1.5.6).
-- Donde dos placas traslapadas salen sobre las placas anulares, la 13.ª edición cuenta tres placas en un mismo punto: el formulario deja esos traslapes a 300 mm (12 pulg) entre sí y del cuerpo, y avisa cuando no puede. Las puntas de los traslapes que quedan a la vista llevan soldadura de sello: el plano lo dice, pero el modelo no tiene esa soldadura.
+- Donde dos placas traslapadas salen sobre las placas anulares, la 13.ª edición cuenta tres placas en un mismo punto: el formulario deja esos traslapes a 300 mm (12 pulg) entre sí y del cuerpo, y avisa cuando no puede. Para eso el fondo puede quedar dividido de otra manera que con la 10.ª edición, a veces con más placas. Las puntas de los traslapes que quedan a la vista llevan soldadura de sello: el plano lo dice, pero el modelo no tiene esa soldadura.
 - Si deja vacía la abertura de raíz, el formulario toma la usual: 6 mm con tira o con bordes a escuadra, 2 mm sin tira. Lo dice. Manda su procedimiento de soldadura.
 - El formulario avisa, según AWS D1.1 (2020, figura 5.1), de una V sobre tira tan cerrada que la soldadura quizá no llegue a la tira, de una abertura ancha sin tira y de bordes a escuadra con menos abertura que el espesor de la placa; también cuando queda poca tira bajo cada placa.
 - Los biseles quedan en cada placa, en su plano y en sus datos. Las tiras son piezas con su marca, su peso y sus puntos de soldadura.

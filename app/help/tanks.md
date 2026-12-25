@@ -47,7 +47,7 @@ This is an aid, not an approval. Wind, earthquake, pressure or vacuum, openings,
 
 New tanks use the 13th edition of API 650, of 2020. A tank calculated before with the 10th (1998, with addenda to 2003) **stays with it**: same thicknesses, same clauses. The program never changes it by itself.
 
-To change one, open its form and press {{ui:Change to the 2020 edition}} under the standard. The form then lists what is different: the measures left blank, worked out again, and the ones you typed that are no longer enough. Nothing changes in the model until you press {{ui:Make it again}}, and one undo brings the old tank back.
+To change one, open its form and press {{ui:Change to the 2020 edition}} under the standard. The form then lists what is different: the measures left blank, worked out again, the ones you typed that are no longer enough or are short by another amount, how many plates the bottom has and whether its joints move, and the warnings that come and go. Nothing changes in the model until you press {{ui:Make it again}}, and one undo brings the old tank back.
 
 What usually changes: the lowest course of a small tank; the bottom and the annular plates go 50 mm past the outside **face** of the shell, not 25 mm past its weld; larger angles at the top; and annular plates that are wider when their steel is stronger.
 
@@ -79,7 +79,7 @@ The strength of these welds, of the top angle and of the rings against wind is *
 | {{ui:One round plate}} | No joints, for small tanks | |
 
 - The joints between annular plates are always butt-welded, on a strip or without one (API 650, 5.1.5.6).
-- Where two lapped plates come out on the annular plates, the 13th edition counts three plates in one place: the form keeps these laps 300 mm (12 in.) from each other and from the shell, and says it when it cannot. The exposed ends of the laps are seal-welded: the sheet says so, but the model has no weld for it.
+- Where two lapped plates come out on the annular plates, the 13th edition counts three plates in one place: the form keeps these laps 300 mm (12 in.) from each other and from the shell, and says it when it cannot. For that the bottom may be divided another way than with the 10th edition, sometimes with more plates. The exposed ends of the laps are seal-welded: the sheet says so, but the model has no weld for it.
 - Leave the root opening blank and the form takes the usual one: 6 mm on a strip or with square edges, 2 mm without a strip. It says so. Your welding procedure decides.
 - The form warns, by AWS D1.1 (2020, Figure 5.1), of a V on a strip that may be too tight for the weld to reach the strip, of a wide opening without a strip, and of square edges opened less than the plate is thick; also when little of the strip is left under each plate.
 - The bevels are on each plate, on its drawing and in its data. The strips are pieces with their own mark, weight and tack welds.
