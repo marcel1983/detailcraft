@@ -39,7 +39,7 @@ Každá zmena je jeden krok späť.
 |---|---|
 | Pozdĺžne prúty | 8 prútov #8 (prsteň 3 × 3), každý dlhý 4375 mm: stĺp 3600 mm plus preplátovanie 775 mm nad ním |
 | Preplátovanie | Potrebných 757 mm na preplátovanie v tlaku (ACI 318-19 25.5.5.1, fy 420), poskytnutých 775 mm: potreba zaokrúhlená nahor na ďalších 25 mm |
-| Strmene | 17 strmeňov #3, každý s rezanou dĺžkou asi 1359 mm, rozstup 150 mm v dvoch koncových zónach po 600 mm a 300 mm medzi nimi |
+| Strmene | 17 strmeňov #3, každý s rezanou dĺžkou asi 1426 mm, rozstup 150 mm v dvoch koncových zónach po 600 mm a 300 mm medzi nimi |
 | Stupeň výstuže | 2.5 % hrubého prierezu (limity 1 % až 8 %, ACI 318-19 10.6.1.1) |
 | Čistý rozstup prútov | 112 mm (potrebných aspoň 40 mm, ACI 318-19 25.2.3) |
 | Rozstup strmeňov | 300 mm (povolených 400 mm: najmenšie z 16 priemerov prúta, 48 priemerov strmeňa a menšej strany, ACI 318-19 25.7.2.1) |

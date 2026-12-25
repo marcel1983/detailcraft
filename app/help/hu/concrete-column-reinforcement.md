@@ -39,7 +39,7 @@ Minden módosítás egy visszavonási lépés.
 |---|---|
 | Hosszanti vasak | 8 db #8 (3 × 3-as gyűrű), mindegyik 4375 mm hosszú: a 3600 mm-es oszlop plusz 775 mm átfedés fölötte |
 | Átfedés | 757 mm szükséges nyomott átfedéshez (ACI 318-19 25.5.5.1, fy 420), 775 mm biztosítva: a szükséges érték a következő 25 mm-re felfelé kerekítve |
-| Kötőszálak | 17 db #3, mindegyik kb. 1359 mm vágási hosszal, 150 mm osztással a két 600 mm-es véglezónában és 300 mm osztással között |
+| Kötőszálak | 17 db #3, mindegyik kb. 1426 mm vágási hosszal, 150 mm osztással a két 600 mm-es véglezónában és 300 mm osztással között |
 | Acélarány | 2,5% a bruttó keresztmetszetből (határok: 1% és 8%, ACI 318-19 10.6.1.1) |
 | A vasak tiszta távolsága | 112 mm (legalább 40 mm kell, ACI 318-19 25.2.3) |
 | Kötőszál-osztás | 300 mm (megengedett 400 mm: a 16 vasátmérő, a 48 kötőszál-átmérő és a kisebbik oldal közül a legkisebb, ACI 318-19 25.7.2.1) |

@@ -18,7 +18,7 @@ import { BARS } from './rebar.js';
 import { cleanElement, cleanSettings, elementBars, checkElement, bodyOf, SETTINGS_DEFAULTS, DEFAULTS, KINDS } from './rc/elements.js';
 import { rcSchedule } from './rc/schedule.js';
 import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
-import { cleanLoose, classify, bendKey } from './rc/loose.js';
+import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { outDims, centerLength } from './rc/bars.js';
 import { t } from './i18n.js';
 
@@ -112,14 +112,15 @@ export function looseGroups(list) {
   for (const b of list || []) {
     const bar = barOf(b.bar);
     if (!bar) continue;
-    const shape = classify(b.pts);
-    const dims = outDims(shape, b.pts, bar, b.rc);
-    const length = centerLength(b.pts, b.rc);
-    const bends = shape === 'K' ? bendText(b.pts) : '';
+    const pts = unturn(b.pts, b.rc);   // a model saved after an earlier version read the file still has them; the model itself is left as it is
+    const shape = classify(pts);
+    const dims = outDims(shape, pts, bar, b.rc);
+    const length = centerLength(pts, b.rc);
+    const bends = shape === 'K' ? bendText(pts) : '';
     const key = [b.bar, shape, bends, b.mark || '', b.host?.guid || '', ...Object.values(dims).map((v) => Math.round(v)), Math.round(length)].join('|');
     let g = byKey.get(key);
     if (!g) { g = { role: 'loose', bar: b.bar, shape, bends, dims, length, rc: b.rc, polys: [], ids: [], count: 0, mark: b.mark || '', hostName: b.host?.name || '', host: b.host || null }; byKey.set(key, g); groups.push(g); }
-    g.polys.push(b.pts); g.ids.push(b.id); g.count++;
+    g.polys.push(pts); g.ids.push(b.id); g.count++;
   }
   return groups;
 }

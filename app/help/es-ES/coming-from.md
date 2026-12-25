@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 8df71146
+from: 078ecbce
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -34,7 +34,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 | Numerar con series y números de inicio | {{ui:Reglas de marcas…}} en la pestaña {{ui:Lista de materiales}}: prefijo y primer número por tipo de pieza, fase, perfil, material o nombre, cifras, y qué hace iguales a dos piezas, con las marcas viejas y nuevas lado a lado antes de aplicar ([Definir sus propias reglas de marcas](topic:set-mark-rules)). No hay comando que ejecutar tras un cambio: las marcas se actualizan solas |
 | Herramientas de corte, ajuste y corte poligonal | Entallas, extremos cortados a plomo o en ángulo, y en toda sección recta [muescas, entallas en ángulo en planta, aberturas, cortes por un contorno y segundos cortes planos](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut). Los recortes de unión son automáticos |
 | Cuadros de tornillos y agujeros | Los agujeros y los agujeros alargados se escriben por cara y posición; en una unión, [estándar, holgados o rasgados](topic:holes-and-copes#oversize-and-slotted-holes-in-connections) es uno de sus ajustes. Los tornillos proceden de las uniones, o uno a uno con {{ui:Tornillo individual}} |
-| Informes y plantillas | Informes en pestañas en la parte inferior (problemas, materiales, doblado, pesos por fase, soldaduras, lista de corte y más), y descargas en CSV. Su diseño es fijo |
+| Informes y plantillas | Informes en pestañas en la parte inferior (problemas, materiales, doblado, pesos por fase, soldaduras, lista de corte y más), y descargas en CSV. {{ui:Informes propios…}} hace listas con sus propias columnas, grupos, totales y hoja ([Listas con su propio formato](topic:own-reports)) |
 | Creación de planos y lista de planos | {{ui:Plano de taller}} hace una hoja por marca de pieza y {{ui:Planos}} las plantas, alzados y planos de conjunto, todo a la vez a partir del modelo. Puede emitirlos con revisiones, y mover, ocultar o añadir cotas en ellos; nada más de una hoja se edita |
 | Exportación de archivos NC | {{ui:Archivos NC}}: un archivo DSTV por marca de pieza, comprimido en ZIP. {{ui:Revisar archivos NC…}} muestra cada uno tal como se lee, dice qué piezas se quedan sin archivo y por qué, y guarda las opciones de cada máquina ([Revisar cada archivo](topic:nc-export#check-each-file-and-choose-what-a-machine-takes)) |
 | Archivos SDNF, CIS/2 y STEP | {{ui:Acero para otros programas…}} escribe los tres, de todo el modelo, una fase o la selección; SDNF y CIS/2 también se leen, con una tabla para los nombres de perfiles ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)) |

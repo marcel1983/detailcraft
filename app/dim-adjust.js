@@ -60,6 +60,7 @@ export function tracker(items, dims) {
       if (!open) return;
       open.i1 = items.length; open.d1 = dims.length;
       if (open.i1 > open.i0) groups.push(open);
+      for (const it of items.slice(open.i0)) if (!it.dim && !it.rl) it.rl = 'dim';   // the running positions of a row, for a CAD file (cad-kind.js)
       open = null;
     },
   };

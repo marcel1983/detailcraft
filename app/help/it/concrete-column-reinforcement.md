@@ -39,7 +39,7 @@ Ogni modifica è un passaggio annullabile.
 |---|---|
 | Barre longitudinali | 8 barre #8 (un anello 3 × 3), ciascuna lunga 4375 mm: il pilastro di 3600 mm più una sovrapposizione di 775 mm sopra |
 | Sovrapposizione | 757 mm necessari per una sovrapposizione a compressione (ACI 318-19 25.5.5.1, fy 420), 775 mm previsti: il necessario arrotondato al successivo multiplo di 25 mm |
-| Legature | 17 legature #3, ciascuna con una lunghezza di taglio di circa 1359 mm, con passo di 150 mm nelle due zone d'estremità da 600 mm e di 300 mm tra di esse |
+| Legature | 17 legature #3, ciascuna con una lunghezza di taglio di circa 1426 mm, con passo di 150 mm nelle due zone d'estremità da 600 mm e di 300 mm tra di esse |
 | Rapporto di armatura | 2.5 % della sezione lorda (limiti 1 % e 8 %, ACI 318-19 10.6.1.1) |
 | Interasse libero delle barre | 112 mm (servono almeno 40 mm, ACI 318-19 25.2.3) |
 | Passo delle legature | 300 mm (ammesso 400 mm: il minimo tra 16 diametri di barra, 48 diametri di legatura e il lato minore, ACI 318-19 25.7.2.1) |

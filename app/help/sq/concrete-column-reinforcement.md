@@ -39,7 +39,7 @@ Një kolonë 400 × 400 mm, 3600 mm midis dyshemesë sipër dhe dyshemesë posht
 |---|---|
 | Shufrat gjatësore | 8 shufra #8 (një unazë 3 × 3), secila 4375 mm e gjatë: kolona 3600 mm plus një mbivendosje 775 mm sipër |
 | Mbivendosja | 757 mm e nevojshme për një mbivendosje në shtypje (ACI 318-19 25.5.5.1, fy 420), 775 mm e siguruar: nevoja e rrumbullakosur lart në 25 mm më të afërt |
-| Lidhëset | 17 lidhëse #3, secila me gjatësi prerjeje rreth 1359 mm, me distancë 150 mm në dy zonat e skajit 600 mm dhe 300 mm ndërmjet |
+| Lidhëset | 17 lidhëse #3, secila me gjatësi prerjeje rreth 1426 mm, me distancë 150 mm në dy zonat e skajit 600 mm dhe 300 mm ndërmjet |
 | Përqindja e çelikut | 2.5 % e prerjes bruto (kufijtë 1 % deri 8 %, ACI 318-19 10.6.1.1) |
 | Distanca e lirë e shufrave | 112 mm (duhen të paktën 40 mm, ACI 318-19 25.2.3) |
 | Distanca e lidhëseve | 300 mm (lejohen 400 mm: më e vogla nga 16 diametra shufre, 48 diametra lidhëse dhe ana më e vogël, ACI 318-19 25.7.2.1) |

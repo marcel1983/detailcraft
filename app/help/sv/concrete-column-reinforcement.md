@@ -39,7 +39,7 @@ Varje ändring är ett steg i ångra.
 |---|---|
 | Längsgående stänger | 8 stänger #8 (en 3 × 3-ring), vardera 4375 mm lång: den 3600 mm långa pelaren plus en 775 mm skarv ovanför |
 | Skarv | 757 mm behövs för en tryckskarv (ACI 318-19 25.5.5.1, fy 420), 775 mm finns: behovet avrundat uppåt till nästa 25 mm |
-| Ringar | 17 ringar #3, vardera med en skärlängd på ungefär 1359 mm, med 150 mm avstånd i de två 600 mm långa ändzonerna och 300 mm mellan |
+| Ringar | 17 ringar #3, vardera med en skärlängd på ungefär 1426 mm, med 150 mm avstånd i de två 600 mm långa ändzonerna och 300 mm mellan |
 | Armeringsandel | 2.5 % av bruttotvärsnittet (gränser 1 % till 8 %, ACI 318-19 10.6.1.1) |
 | Fritt avstånd mellan stängerna | 112 mm (behöver minst 40 mm, ACI 318-19 25.2.3) |
 | Ringavstånd | 300 mm (tillåtet 400 mm: det minsta av 16 stångdiametrar, 48 ringdiametrar och den mindre sidan, ACI 318-19 25.7.2.1) |

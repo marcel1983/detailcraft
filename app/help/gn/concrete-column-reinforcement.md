@@ -39,7 +39,7 @@ Cada cambio peteĩ deshacer paso.
 |---|---|
 | Longitudinal varilla | 8 varilla #8 (3 × 3 anillo), cada 4375 mm largo: 3600 mm columna más 775 mm empalme superior |
 | Empalme | 757 mm compresión empalme-pe oikotevẽ (ACI 318-19 25.5.5.1, fy 420), 775 mm ome'ẽ: necesidad 25 mm-pe tuichave ha'e |
-| Ligaduras | 17 ligadura #3, cada corte largo 1359 mm rehe, 150 mm 600 mm extremo zona-pe mokõi ha 300 mm mbytépe |
+| Ligaduras | 17 ligadura #3, cada corte largo 1426 mm rehe, 150 mm 600 mm extremo zona-pe mokõi ha 300 mm mbytépe |
 | Cuantía | 2.5 % bruto sección-gui (límites 1 % ha 8 %, ACI 318-19 10.6.1.1) |
 | Varilla libre espacio | 112 mm (40 mm mboyve oikotevẽ, ACI 318-19 25.2.3) |
 | Ligadura espaciado | 300 mm (400 mm ojerure: 16 varilla diámetro, 48 ligadura diámetro ha menor costado mínimo, ACI 318-19 25.7.2.1) |
