@@ -30,7 +30,7 @@ import { paperLabel } from './paper.js';
 import { kissMetric, kissFile } from './kiss.js';
 import { revsByNumber } from './issues.js';
 import { barLabel, scheduleTable } from './rebar.js';
-import { tieNotes } from './rc-ties.js';
+import { tieNotes, unbendable } from './rc-ties.js';
 
 /** Is there anything an IFC file would hold: a part, a footing, concrete or a loose bar? */
 export const hasSolid = ({ built, model, rcb }) => !!(built.parts.length || model.state.footings.length || rcb?.items.length || rcb?.loose.length);
@@ -55,7 +55,7 @@ export function mountExports(ctx) {
     let txt;
     try { txt = writeIfc(ctx.model.state, ctx.built, ctx.marks, ctx.schedule, {}); }
     catch (err) { print(String(err.message || err)); return; }
-    const lost = gridsLeftOut(ctx.model.state), note = lost ? ' ' + tr('ifcout.warn.grids', { n: lost }) : '';
+    const lost = gridsLeftOut(ctx.model.state), grids = lost ? tr('ifcout.warn.grids', { n: lost }) : '', ties = unbendable(ctx.rcb, (n) => barLabel(n, ctx.settings.barNames)), note = [grids, ties].filter(Boolean).map((s) => ' ' + s).join('');
     if (schema !== 'IFC4') {
       const r = await exportInSchema(txt, schema);
       if (r.refused) { print(tr('ifc.schema.refused', { why: r.problems[0] ? r.problems[0].text : '' })); return; }
