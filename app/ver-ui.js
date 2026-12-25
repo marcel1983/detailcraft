@@ -7,7 +7,7 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
-import { Model, readModel, VERSION_LAST } from './model.js';
+import { Model, readModel, overFile, VERSION_LAST } from './model.js';
 import { packVersion, openVersion, addVersion, setVersion, removeVersion, roomOf, VERSIONS_ROOM } from './ver-rec.js';
 import { planWhole, putState, checked } from './ver-back.js';
 import { localDay } from './numtext.js';
@@ -30,14 +30,14 @@ export function mountVersions(ctx) {
   const { ST, print } = ctx, S = () => ST.model.state, list = () => S().versions || [], one = (id) => list().find((v) => v.id === id), has = (v) => ST.model.refFiles.has(v.hash), now = () => { const d = new Date(); return localDay(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const atIssue = () => { try { return localStorage.getItem(AT_ISSUE) === '1'; } catch { return false; } }; let busy = false;
   async function keepAs(name, note = '', more = {}) {
-    if (busy) return false; busy = true; const m = ST.model, v = m.version;
+    if (busy) return false; if (overFile(ST.model.state)) { print(tr('ver.err.over-keep')); return false; } busy = true; const m = ST.model, v = m.version;
     try {
       const n = { members: m.state.members.length, conns: m.state.connections.length, kg: ST.built.parts.reduce((s, p) => s + p.weight, 0) }, text = await packVersion(m.state); if (ST.model !== m) return false; if (m.version !== v) { print(tr('ver.moved')); return false; }
       const ok = ctx.edit(tr('ver.undo.keep'), (tx) => { addVersion(tx, { name, note, by: ctx.author(), date: now(), n, ...more }, text, m.refFiles); return true; }); if (ok) print(tr(ctx.central?.() ? 'ver.kept.central' : 'ver.kept', { name }) + (ctx.live() && text.length > 6e5 ? ' ' + tr('ver.live.big') : '')); return !!ok;
     } finally { busy = false; }
   }
   async function keep() { const q = await askName(ctx, { title: tr('ver.keep.title'), text: tr('ver.keep.text'), ok: tr('ver.keep.ok') }); if (q) { await keepAs(q.name, q.note); ctx.again(); } }
-  async function load(id) { const v = one(id), text = v && ST.model.refFiles.get(v.hash); if (!text) throw new Error(tr('ver.err.away')); return openVersion(text, readModel); }
+  async function load(id, part = false) { const v = one(id), text = v && ST.model.refFiles.get(v.hash); if (!text) throw new Error(tr('ver.err.away')); const q = await openVersion(text, readModel); if (q.cut && !part) throw new Error(tr('ver.err.over')); return q; }   // part: also when not all of it can be opened, and that is said
   async function issued(L) { if (!atIssue() || !L.length) return; const revs = [...new Set(L.map((x) => x.rev))].join(', '); await keepAs(tr('ver.issue.name', { rev: revs, date: L[0].date }), tr('ver.issue.note', { n: L.length, sheets: L.slice(0, 20).map((x) => x.number).join(', ') + (L.length > 20 ? ' …' : '') }), { issue: true }); }
   const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { print(e.message || String(e)); } };
 
@@ -49,7 +49,7 @@ export function mountVersions(ctx) {
   const back = guard(async (v) => { const { state } = await load(v.id); await bringWhole(state, v.name); });
   const fileOf = (v, state) => { const m = new Model(state); m.state = { ...state, name: (S().name + ' - ' + v.name).slice(0, 80) }; return m.toJSON(); };
   const save = guard(async (v) => { const { state } = await load(v.id), name = ctx.safeName() + ' - ' + v.name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim() + '.detailcraft'; if (await ctx.download(name, new Blob([fileOf(v, state)], { type: 'application/json' }))) print(tr('ver.saved', { file: name })); });
-  const open = guard(async (v) => { const { state } = await load(v.id); if (!(await ctx.confirmDiscard())) return; const m = new Model(); m.load(fileOf(v, state)); m.takeIdBlock(); ctx.setModel(m); print(tr('ver.opened', { name: v.name })); });
+  const open = guard(async (v) => { const { state, warnings, cut } = await load(v.id, true); if (!(await ctx.confirmDiscard())) return; const m = new Model(); m.load(fileOf(v, state)); m.takeIdBlock(); ctx.setModel(m); print([tr('ver.opened', { name: v.name }), ...(cut ? warnings : [])].join(' ')); });
   const change = async (v) => { const q = await askName(ctx, { title: tr('ver.edit.title'), name: v.name, note: v.note || '', ok: tr('ver.edit.ok') }); if (q) ctx.edit(tr('ver.undo.name'), (tx) => { setVersion(tx, v.id, q); return true; }); };
   const drop = (v) => { if (ctx.edit(tr('ver.undo.drop'), (tx) => { removeVersion(tx, v.id); return true; })) print(tr('ver.dropped', { name: v.name })); };
 

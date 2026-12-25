@@ -114,13 +114,15 @@ const sees = (a, b) => seesOf(a, b.conn) && seesOf(b, a.conn);
  * A grid over the solids' boxes (0.10 PERF.36 / FX.144): `near(p)` gives the solids whose box (grown by `margin`) can hold the point p, in the
  * order of the list, so a loop over them finds the same first hit as a loop over every solid; `pairs()` gives every pair of indices whose
  * boxes share a grid cell, i < j, sorted, a superset of the pairs whose boxes overlap (not of two pieces of one rolled member). Cost is O(solids), not O(solids squared).
+ * `first`: only so many of the list to begin with; `grow(n)` puts in the next n, for who does other things in between (constructability.js). Nothing is asked before all are in.
  */
-export function solidIndex(S, { cell = 1000, margin = 3 } = {}) {
+export function solidIndex(S, { cell = 1000, margin = 3, first = S.length } = {}) {
   // 0.11 PERF.36: a cell's key is one number (16 bits a coordinate: +-32,768 cells, 32.7 km at 1 m cells; a model past that only aliases far cells, which adds candidates the box test drops), not a string, and the
   // boxes' reach is worked without arrays: same cells, same lists, about a third of the time and far less garbage at 58,000 solids
   const grid = new Map(), O = 32768, key = (x, y, z) => ((x + O) * 65536 + (y + O)) * 65536 + (z + O);
-  S.forEach((q, i) => {
-    const A = q.box.ax, h = q.box.h, c = q.box.c;
+  let done = 0;
+  const put = (i) => {
+    const q = S[i], A = q.box.ax, h = q.box.h, c = q.box.c;
     const ex = Math.abs(A[0][0]) * h[0] + Math.abs(A[1][0]) * h[1] + Math.abs(A[2][0]) * h[2] + margin;
     const ey = Math.abs(A[0][1]) * h[0] + Math.abs(A[1][1]) * h[1] + Math.abs(A[2][1]) * h[2] + margin;
     const ez = Math.abs(A[0][2]) * h[0] + Math.abs(A[1][2]) * h[1] + Math.abs(A[2][2]) * h[2] + margin;
@@ -132,10 +134,13 @@ export function solidIndex(S, { cell = 1000, margin = 3 } = {}) {
       const l = grid.get(k);
       if (l) l.push(i); else grid.set(k, [i]);
     }
-  });
+  };
+  const grow = (n) => { for (const to = Math.min(S.length, done + n); done < to; done++) put(done); };
+  grow(first);
   const none = [], solidsOf = new Map();   // a cell's solids, mapped once
   const inCell = (k) => { let m = solidsOf.get(k); if (!m) { const l = grid.get(k); m = l ? l.map((i) => S[i]) : none; solidsOf.set(k, m); } return m; };
   return {
+    grow,
     near(p) { return inCell(key(Math.floor(p[0] / cell), Math.floor(p[1] / cell), Math.floor(p[2] / cell))); },
     /** The solids whose box can reach the axis-aligned box [lo, hi] (grown by `reach`), once each, in the list's order: what a check that looks `reach` away must see. */
     within(lo, hi, reach = 0) {

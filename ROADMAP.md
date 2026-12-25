@@ -92,6 +92,12 @@ Actualizado: 24 de diciembre de 2026.
 - Placas dobladas en la revisión de choques; recortar, dividir y unir vigas de peralte variable y placas; copias en dos direcciones y a lo largo de una pieza, y simetría en cualquier plano ([ayuda](app/help/select-and-change.md)).
 - Falta que un ingeniero valide estas revisiones, y probar los archivos NC con muescas en una máquina.
 
+**Modelos grandes: la ventana**
+- Al abrir y después de cada cambio aparece primero la imagen; las revisiones de Problemas siguen poco a poco, sin congelar la ventana, y un informe espera a que terminen ([ayuda](app/help/troubleshooting.md#a-large-model)).
+- Al girar se dibuja solo lo que está a la vista, con las piezas iguales juntas y los pernos por zonas; seleccionar miles de piezas y la lista de Problemas, agrupada por lo que está mal, ya no detienen el trabajo.
+- Hasta 40,000 conexiones (antes 20,000), y un archivo más grande dice qué quedaría fuera antes de abrirse ([ayuda](app/help/files.md)).
+- Falta: abrir por partes un modelo de más de 20,000 miembros, y medir en Chrome, en Edge y en una laptop lenta.
+
 **Velocidad del cálculo en modelos grandes**
 - Con unos 5,000 miembros, medido con otros programas trabajando a la vez: el cálculo de un cambio tarda unas 3 veces menos, las plantas unas 10 veces menos, el análisis unas 15 veces menos, y el archivo IFC y la unión de dos copias cerca de la mitad ([ayuda](app/help/whats-new.md)).
 - Las mismas piezas, marcas, planos y archivos que antes, comparados con la versión anterior en los ejemplos y en modelos inventados de unos 1,000 y 5,000 miembros. Una prueba fija cuenta el trabajo hecho, no los segundos, para que no vuelva a empeorar sin que se note.

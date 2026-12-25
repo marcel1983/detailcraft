@@ -3,13 +3,13 @@
  * autopilot-ui.js — DetailCraft's Autopilot tab (0.8 round 2, EG.73): choose how the open joints are to be read (the end shear if known,
  * which beams are moment beams), see what would go where and why, add them all as one undo step. autopilot.js decides.
  *
- *   mountAutopilot(app) → { panel() → [nodes], problems() → [problem] }
+ *   mountAutopilot(app) → { panel() → [nodes], problems() → [problem], problemSteps() → a generator with the same list }
  *   app = { getModel, edit(label, fn), print(text), selected() → refs, rerender(), setProblems(list), label(id) }
  */
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { readNum } from './numtext.js';
-import { propose, apply, autopilotProblems } from './autopilot.js';
+import { propose, proposeSteps, apply, autopilotProblems } from './autopilot.js';
 
 export function mountAutopilot(app) {
   const START = { uniformKNm: 0, reactionKN: 0, grade: 'A325', code: 'project', moment: [], mitres: false };
@@ -22,8 +22,15 @@ export function mountAutopilot(app) {
     return i;
   };
   let of = null;   // the model the choices were made in: they say nothing about another (its members have the same ids)
-  const run = () => { if (of !== app.getModel()) { of = app.getModel(); Object.assign(o, START, { moment: [] }); } return propose(app.getModel().state, { ...o, code: o.code === 'project' ? undefined : o.code, reactionKN: o.reactionKN > 0 ? o.reactionKN : undefined, uniformKNm: o.uniformKNm > 0 ? o.uniformKNm : 0 }); };
-  const problems = () => autopilotProblems(run(), { labelOf: app.label, t: (k, v) => t(k, v) });
+  const ask = () => { if (of !== app.getModel()) { of = app.getModel(); Object.assign(o, START, { moment: [] }); } return [app.getModel().state, { ...o, code: o.code === 'project' ? undefined : o.code, reactionKN: o.reactionKN > 0 ? o.reactionKN : undefined, uniformKNm: o.uniformKNm > 0 ? o.uniformKNm : 0 }]; };
+  let last = null;   // { key, pr }: the proposal for the model as it is (its version is never another model's) and these choices: the tab, its button and Problems ask for the same one
+  const keyNow = () => app.getModel().version + ':' + JSON.stringify(o);
+  const kept = () => { ask(); const key = keyNow(); return last?.key === key ? last.pr : null; };
+  const run = () => { const had = kept(); if (had) return had; const pr = propose(...ask()); last = { key: keyNow(), pr }; return pr; };
+  const asProblems = (pr) => autopilotProblems(pr, { labelOf: app.label, t: (k, v) => t(k, v) });
+  const problems = () => asProblems(run());
+  /** The same list a search at a time, for late-checks.js. */
+  function* problemSteps() { let pr = kept(); if (!pr) { pr = yield* proposeSteps(...ask()); last = { key: keyNow(), pr }; } return asProblems(pr); }
 
   function panel() {
     const pr = run(), out = [];
@@ -45,7 +52,7 @@ export function mountAutopilot(app) {
     out.push(el('p', { className: 'dc-note' }, t('auto.moment', { n: o.moment.length }), ' ',
       el('button', { type: 'button', className: 'dc-linkbtn', dataset: { autoMoment: '' }, disabled: !sel.length, onclick: () => { o.moment = [...new Set([...o.moment, ...sel])]; app.rerender(); } }, t('auto.moment.add', { n: sel.length })), ' ',
       el('button', { type: 'button', className: 'dc-linkbtn', disabled: !o.moment.length, onclick: () => { o.moment = []; app.rerender(); } }, t('auto.moment.clear'))));
-    app.setProblems?.(problems());
+    app.setProblems?.(asProblems(pr));
     if (!pr.items.length && !pr.left.length) { out.push(el('p', { className: 'dc-note', dataset: { autoNone: '' } }, t('auto.none'))); return out; }
     const rows = pr.items.map((i) => el('tr', {}, el('td', {}, t('auto.type.' + i.conn.type)), el('td', {}, app.label(i.about)), el('td', {}, t('auto.rule.' + i.rule, i.vars))));
     for (const l of pr.left) rows.push(el('tr', { className: 'is-hard' }, el('td', {}, t('auto.left')), el('td', {}, app.label(l.about[0].id)), el('td', {}, t('auto.prob.' + l.code, { ...l.vars, mark: app.label(l.about[0].id) }))));
@@ -53,5 +60,5 @@ export function mountAutopilot(app) {
     out.push(el('p', { className: 'dc-note' }, t('auto.note')));
     return out;
   }
-  return { panel, problems, options: o };
+  return { panel, problems, problemSteps, options: o };
 }
