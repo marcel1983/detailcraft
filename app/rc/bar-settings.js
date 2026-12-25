@@ -11,10 +11,12 @@
  *   barCut     { kerf, extra, keep }                 mm: lost at each cut, added to each bar, the shortest rest worth keeping
  *   hookR, hookO   'auto' | 'one'                    how the factors ψr and ψo of a hook are found; absent: the larger values, as before
  *
+ *   sheet      2                                     the sheets of the columns are laid out with their names and figures clear of the bars (sheets.js apart); absent: as they were before file version 35
+ *
  *   steelNamed(text, fy) → what setRcSettings keeps for a name somebody typed, null for an empty one
  *   cleanBarSettings(s) → { out, bad: [key] }    out: the keys above that s says, cleaned · bad: the keys with something in them that could not be read
  */
-export const BAR_KEYS = Object.freeze(['inner', 'grade', 'barStock', 'barCut', 'hookR', 'hookO']);
+export const BAR_KEYS = Object.freeze(['inner', 'grade', 'barStock', 'barCut', 'hookR', 'hookO', 'sheet']);
 export const CUT_USUAL = Object.freeze({ kerf: 0, extra: 0, keep: 500 });
 export const STOCK_MOST = Object.freeze({ lo: 1000, hi: 24000, lengths: 8, names: 40 }), NAME_MOST = 40;
 const CUT_MOST = { kerf: 20, extra: 100, keep: 6000 };
@@ -46,7 +48,7 @@ function cleanGrade(x) {
 export const steelNamed = (text, fy) => (line(String(text)) ? { name: line(String(text)), fy } : null);
 const word = (...may) => (x) => ({ v: may.includes(x) ? x : null, bad: !may.includes(x) });
 const CLEAN = {
-  inner: word('rule'), hookR: word('auto', 'one'), hookO: word('auto', 'one'), barStock: cleanStock, barCut: cleanCut, grade: cleanGrade,
+  sheet: word(2), inner: word('rule'), hookR: word('auto', 'one'), hookO: word('auto', 'one'), barStock: cleanStock, barCut: cleanCut, grade: cleanGrade,
 };
 
 export function cleanBarSettings(s) {

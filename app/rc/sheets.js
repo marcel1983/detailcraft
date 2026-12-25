@@ -12,6 +12,8 @@
  *         barLabel(name) → text, shapeCode(shape) → text, scheduleDims(shape, dims) → { A, B, C }, codeName, codesName, first, total,
  *         listNotes: [text] (what the bender has to know, on every bending sheet),
  *         names(row, most) → text, no more than `most` of its elements (a project with the newer lists of bars: element and steel on the bending sheets),
+ *         apart: true (rc.settings.sheet 2, bar-settings.js: on a column's sheet the name of the elevation stands over the bars that go up into the lap, a figure with no room between its ticks
+ *                stands past them, and elevation and section are side by side in the middle of the sheet),
  *         letters: true (the letters of the dimensions on the sketches; a shape without a name is not drawn) }
  *   sheet = { w, h, paper, items: [{ k: 'path', pts, w, dash, closed } | { k: 'text', s, x, y, h, align, rot, bold } | { k: 'circle', c, r, w }],
  *             title, kind: 'rc-element' | 'rc-bending', scale, labels: [mark…], dims: [{ value, label }] }
@@ -38,10 +40,13 @@ export function sheetKit(o) {
     T(label, (x1 + x2) / 2, y + (Math.abs(x2 - x1) >= tw + 1 ? 0.8 : -3.2), 2.2, { align: 'center' });
     dims.push({ dir: 'h', value: Math.round(value), label });
   };
-  const dimV = (y1, y2, x, from, value, label = fmt(value)) => {
+  /** past: 1 or -1: a figure without room between the ticks stands over the upper one, or under the lower one; 'up' or 'down': beside them, from the lower tick up or from the upper one down; 0: beside them. Absent: between them always. */
+  const dimV = (y1, y2, x, from, value, label = fmt(value), past = null) => {
     P([[from, y1], [x + 1.5, y1]], thin); P([[from, y2], [x + 1.5, y2]], thin); P([[x, y1], [x, y2]], thin);
     for (const y of [y1, y2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
-    T(label, x - 0.8, (y1 + y2) / 2, 2.2, { align: 'center', rot: Math.PI / 2 });
+    const tw = o.textWidth(label, 2.2), tight = past !== null && Math.abs(y2 - y1) < tw + 2.4, lo = Math.min(y1, y2), hi = Math.max(y1, y2), mid = (y1 + y2) / 2;
+    const y = !tight || past === 0 ? mid : { 1: hi + 1.6 + tw / 2, [-1]: lo - 1.6 - tw / 2, up: lo + tw / 2, down: hi - tw / 2 }[past];
+    T(label, tight && past !== 1 && past !== -1 ? x - 2.6 : x - 0.8, y, 2.2, { align: 'center', rot: Math.PI / 2 });
     dims.push({ dir: 'v', value: Math.round(value), label });
   };
   const frameAndTitle = (title, sub2, n, total) => {
@@ -104,10 +109,12 @@ export function elementSheet(item, o) {
   const long = el.kind === 'column' || el.kind === 'wall';   // tall views: the elevation is drawn upright
   // room: the elevation on the left two thirds, the section on the right
   const roomW = S.w - 60 - 110 * Math.max(k, 1), roomH = S.h - 110 * k;
-  const scaleE = SCALES.find((n) => U / n <= roomW && V / n <= roomH) || SCALES[SCALES.length - 1];
-  const sE = 1 / scaleE, X0 = 30, Y0 = 70 * k + (long ? 0 : Math.max(0, (roomH - V * sE) / 2));
+  const apart = o.apart && el.kind === 'column', rise = apart ? Math.max(0, ...res.groups.flatMap((g) => g.polys.flatMap((q) => q.map((p) => dot(sub(p, O), Bx)))).map((v) => v - V)) : 0;   // how far the bars go up over the column
+  const foot = apart ? Math.max(70 * k, 55) : 70 * k, tall = apart ? Math.min(roomH, S.h - 45 - foot) : roomH;   // over the title block, under the title of the sheet
+  const scaleE = SCALES.find((n) => U / n <= roomW && (V + rise) / n <= tall) || SCALES[SCALES.length - 1];
+  const sE = 1 / scaleE, side = apart ? sideBySide(o, { el, res, item, S, k, U, V, sE, secU, secV }) : null, X0 = side ? side.x0 : 30, Y0 = foot + (long ? 0 : Math.max(0, (roomH - V * sE) / 2));
   const ex = (p) => X0 + dot(sub(p, O), A) * sE, ey = (p) => Y0 + dot(sub(p, O), Bx) * sE;
-  T(o.w(el.kind === 'slab' ? 'rc.sheet.view.plan' : 'rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, Y0 + V * sE + 8, 3, { bold: true });
+  T(o.w(el.kind === 'slab' ? 'rc.sheet.view.plan' : 'rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, Y0 + (V + rise) * sE + (rise ? 4 : 8), 3, { bold: true });
   // outline (+ openings)
   P([[X0, Y0], [X0 + U * sE, Y0], [X0 + U * sE, Y0 + V * sE], [X0, Y0 + V * sE]], { w: 0.5, closed: true });
   if (res.body.openings) for (const [u0, v0, u1, v1] of res.body.openings) {
@@ -116,7 +123,7 @@ export function elementSheet(item, o) {
   }
   // bars: every bar projected; a slab's top mat dashed in the plan
   const place = placer();
-  const labels = [], aside = res.info?.cross?.length ? [] : null;   // with crossties there is no free place between the bars: what they are stands beside the column
+  const labels = [], aside = res.info?.cross?.length || apart ? [] : null;   // with crossties there is no free place between the bars: what they are stands beside the column
   const T_ = (s, x, y) => T(s, x, y, 2.4, { align: 'center', bold: true });
   for (const g of res.groups) {
     const dashed = el.kind === 'slab' && /^top-/.test(g.role);
@@ -176,7 +183,7 @@ export function elementSheet(item, o) {
         return g.length ? (Math.max(...g) - Math.min(...g) > 1 ? '≤ ' : '') + fmt(Math.max(...g)) : fmt(typed);
       };
       const lab = isEnd ? o.w('rc.sheet.zone', { s: at(zl.ends.s, zl.ends.rule), len: fmt(v1 - v0) }) : isMid ? o.w('rc.sheet.zone', { s: at(zl.s, zl.rule), len: fmt(v1 - v0) }) : fmt(v1 - v0);
-      if (!long) dimH(X0 + v0 * sE, X0 + v1 * sE, Y0 - 8, Y0 - 1, v1 - v0, lab); else dimV(Y0 + v0 * sE, Y0 + v1 * sE, X0 - 5, X0 - 1, v1 - v0, lab);
+      if (!long) dimH(X0 + v0 * sE, X0 + v1 * sE, Y0 - 8, Y0 - 1, v1 - v0, lab); else dimV(Y0 + v0 * sE, Y0 + v1 * sE, X0 - 5, X0 - 1, v1 - v0, lab, !apart ? null : i === 1 ? -1 : i === chain.length - 1 ? 1 : chain.length === 5 ? (i === 2 ? 'down' : 'up') : i === 2 ? 'up' : i === chain.length - 2 ? 'down' : 0);   // two zones without a middle: apart from each other
     }
   }
   for (const m of res.marks || []) P([[ex(m.pts[0]), ey(m.pts[0])], [ex(m.pts[1]), ey(m.pts[1])]], { w: 0.3 });   // MW.501: a tick at each end of a lap, or a lap mark
@@ -197,7 +204,7 @@ export function elementSheet(item, o) {
   // section at the middle
   {
     const ns = SCALES.find((n) => secU / n <= 80 * k && secV / n <= 80 * k) || 500, ss = 1 / ns;
-    const CX = S.w - 70 * Math.max(k, 1), CY = S.h / 2 + 10 * k;
+    const CX = side ? side.cx : S.w - 70 * Math.max(k, 1), CY = S.h / 2 + 10 * k;
     const sx = (p) => CX + (dot(sub(p, secO), secA) - secU / 2) * ss, sy = (p) => CY + (dot(sub(p, secO), secB) - secV / 2) * ss;
     T(o.w('rc.sheet.view.section', { scale: '1:' + ns }), CX, CY + secV * ss / 2 + 8, 3, { bold: true, align: 'center' });
     P([[CX - secU * ss / 2, CY - secV * ss / 2], [CX + secU * ss / 2, CY - secV * ss / 2], [CX + secU * ss / 2, CY + secV * ss / 2], [CX - secU * ss / 2, CY + secV * ss / 2]], { w: 0.5, closed: true });
@@ -244,6 +251,16 @@ export function elementSheet(item, o) {
   notes.slice(0, 12).forEach((s, i) => T(s, 30, 58 * k - i * 3.6, 2.3));
   K.frameAndTitle(title, o.w('rc.sheet.sub', { kind: kindWord, code: o.codeName }), item.n || 1, item.total || 1);
   return { w: S.w, h: S.h, paper: S.key, items: K.items, dims: K.dims, title, kind: 'rc-element', scale: scaleE, labels };
+}
+
+/** A column's elevation and its section as one group in the middle of the sheet: { x0: the left side of the column, cx: the middle of the section }. What is written to the right of the column counts. */
+function sideBySide(o, { el, res, item, S, k, U, sE, secU, secV }) {
+  const wide = (s, h, bold) => o.textWidth(s, h, bold), ns = SCALES.find((n) => secU / n <= 80 * k && secV / n <= 80 * k) || 500, half = secU / ns / 2;
+  const marks = (item.marks || []).map(({ group: g, mark }) => wide(g.count + ' ' + o.barLabel(g.bar) + ' ' + mark, 2.2)), beside = Math.max(0, ...marks);
+  const right = 3 + Math.max(0, ...res.laps.map((l) => wide(o.w('rc.sheet.lap', { len: fmt(l.provided), bar: o.barLabel(l.bar) }), 2)), beside);
+  const left = 16, head = wide(o.w('rc.sheet.view.elevation', { scale: '1:' + Math.round(1 / sE) }), 3, true), name = wide(o.w('rc.sheet.view.section', { scale: '1:' + ns }), 3, true) / 2;
+  const mine = left + Math.max(U * sE + right, head), gap = 14, a = Math.max(half + 9, name), b = Math.max(half + (res.info?.cross?.length ? 5 + beside : 2), name), all = mine + gap + a + b, x = Math.max(20, (S.w - all) / 2);
+  return { x0: x + left, cx: x + mine + gap + a };
 }
 
 const isTie = (shape) => shape === 'T' || shape === 'T90';

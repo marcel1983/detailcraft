@@ -10,6 +10,7 @@
  *
  *   usesBars2(state)             has it any of them (model.js writes file version 21)
  *   usesBars3(state)             has it what programs before file version 31 do not know of it: ties.inner 'hoops' (the further closed ties), foundation.soil.fc (the strength given for footings whose text says none)
+ *   usesBars4(state)             has it what programs before file version 35 do not know of it: the sheets of the columns laid out clear of the bars
  *   withoutBars2(state) → null (it has none) | { why } (no copy can be made without it) | { state, left: [what stayed behind, in words] }      older-copy.js; the state given stays as it is
  *   barWays(state) → { on, settings, sent, book }      what the schedule of bars goes by (rebar.js bendingSchedule, rc/schedule.js rcSchedule)
  */
@@ -22,6 +23,7 @@ import { usesFcGiven } from './foundation.js';
 
 const hoops = (x) => x?.ties?.inner?.k === 'hoops';
 export const usesBars3 = (s) => usesFcGiven(s) || !!s.rc?.elements?.some(hoops) || !!s.footings?.some((f) => f.peds?.some(hoops));
+export const usesBars4 = (s) => s.rc?.settings?.sheet !== undefined;
 const tied = (x) => !!(x?.ties?.inner || x?.innerDropped);
 const settings = (s) => BAR_KEYS.filter((k) => s.rc?.settings?.[k] !== undefined);
 
