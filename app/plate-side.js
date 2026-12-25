@@ -37,6 +37,13 @@ function flats(p) {
   return out;
 }
 
+/** The middle of a beam's web beside a place, which way is square to it there, and how far along. Of one rolled to an arc: the straight line its joints are made to, then the arc itself where it is nearest. */
+function websAt(b, pl, u, c) {
+  const out = [{ n: pl ? b.frame.v : b.frame.u, mid: toWorld(b.frame, 0, u, 0, b.voff || 0), x: dot(sub(c, b.frame.o), b.frame.x) }]; if (!b.curve) return out;
+  let x = 0, far = Infinity; for (let i = 0; i <= 400; i++) { const l = Math.hypot(...sub(rolledPoint(b, b.length * i / 400, u, 0), c)); if (l < far) { far = l; x = b.length * i / 400; } }
+  const mid = rolledPoint(b, x, u, 0); return [...out, { n: norm(sub(pl ? rolledPoint(b, x, u, 1) : rolledPoint(b, x, u + 1, 0), mid)), mid, x }];
+}
+
 export function webSides(X) {
   const { state, built, marks } = X; let done = DONE.get(built); if (done) return done; DONE.set(built, done = new Map());
   const conns = new Map(state.connections.map((c) => [c.id, c])), asm = (p) => marks.asmOf.get(p.id) || p.id, beam = (p) => isBeam(X, p);
@@ -58,9 +65,12 @@ export function webSides(X) {
     for (const q of l) if (q.part !== b && holds(q.part) && Math.abs(q.along - h.along) > 0.5 && carries(q.part, b)) put(b, endOf(b, bolt.conn || q.part.conn, h.h.x), q.part, bolt.axis.map((v) => v * Math.sign(q.along - h.along)));
   }
   for (const [w, p, q] of welds) for (const [b, r] of [[p, q], [q, p]]) {
-    if (!beam(b) || b.curve || !holds(r) || !['I', 'C', 'PL'].includes(b.profile.kind)) continue;
-    const k = b.profile, pl = k.kind === 'PL', n = pl ? b.frame.v : b.frame.u, half = (pl ? k.t : k.tw) / 2, mid = toWorld(b.frame, 0, k.kind === 'C' ? -k.width / 2 + half : 0, 0, b.voff || 0);
-    for (const f of flats(r)) { const off = dot(sub(f.c, mid), n), gap = Math.abs(off) - half - f.t / 2; if (Math.abs(dot(f.n, n)) > 0.99 && gap > -0.5 && gap < PACKED && carries(r, b)) put(b, endOf(b, w.conn || r.conn, dot(sub(f.c, b.frame.o), b.frame.x)), r, n.map((v) => v * Math.sign(off))); }
+    if (!beam(b) || !holds(r) || !['I', 'C', 'PL'].includes(b.profile.kind)) continue;
+    const k = b.profile, pl = k.kind === 'PL', half = (pl ? k.t : k.tw) / 2, u0 = k.kind === 'C' ? -k.width / 2 + half : 0;
+    for (const f of flats(r)) for (const { n, mid, x } of websAt(b, pl, u0, f.c)) {
+      const off = dot(sub(f.c, mid), n), gap = Math.abs(off) - half - f.t / 2; if (Math.abs(dot(f.n, n)) < 0.99 || gap < (b.curve ? -2 : -0.5) || gap > PACKED || !carries(r, b)) continue;
+      put(b, endOf(b, w.conn || r.conn, x), r, n.map((v) => v * Math.sign(off))); break;
+    }
   }
   for (const [b, m] of found) {
     const out = []; for (const end of ['start', 'end']) { const l = m[end]; if (l.length && l.every((q) => dot(q.dir, l[0].dir) > 0.9)) out.push({ end, kind: l.reduce((a, q) => (RANK[q.kind] > RANK[a] ? q.kind : a), 'PL'), dir: l[0].dir }); }
@@ -78,10 +88,10 @@ export function sideSigns(S, X, prims, view, M, clear) {
     const ends = [P(0), P(p.length)], long = Math.hypot(ends[1][0] - ends[0][0], ends[1][1] - ends[0][1]);
     for (const { end, kind, dir } of sides.get(p.id)) {
       any++;
-      const a = ends[end === 'start' ? 0 : 1], k = p.length / long, b = P(end === 'start' ? Math.min(6 * k, p.length) : Math.max(p.length - 6 * k, 0)), l = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];   // from the end inward
+      const a = ends[end === 'start' ? 0 : 1], k = p.length / long, b = P(end === 'start' ? Math.min(6 * k, p.length) : Math.max(p.length - 6 * k, 0)), l = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];   // from the end inward, along the piece as it is there
       const s = [dot(dir, view.R), dot(dir, view.U)], c = -s[0] * d[1] + s[1] * d[0], sg = Math.sign(c), nn = [-d[1] * sg, d[0] * sg]; let put = null;
       if (long >= LONG * 2 && Math.abs(c) > 0.7) {
-        const half = Math.max(0.3, ...prims.filter((q) => q.part === p && !q.arc).flatMap((q) => q.pts.map(M)).map((q) => (q[0] - a[0]) * nn[0] + (q[1] - a[1]) * nn[1])), at = (x, y) => [a[0] + d[0] * x + nn[0] * (half + y), a[1] + d[1] * x + nn[1] * (half + y)];
+        const half = p.curve ? Math.max(0.3, p.profile.width / 2 / k) : Math.max(0.3, ...prims.filter((q) => q.part === p && !q.arc).flatMap((q) => q.pts.map(M)).map((q) => (q[0] - a[0]) * nn[0] + (q[1] - a[1]) * nn[1])), at = (x, y) => [a[0] + d[0] * x + nn[0] * (half + y), a[1] + d[1] * x + nn[1] * (half + y)];
         const room = (x) => { const c4 = [at(x - 0.6, 0.35), at(x + LONG + 0.6, 0.35), at(x + LONG + 0.6, OFF + FOOT + 0.5), at(x - 0.6, OFF + FOOT + 0.5)], xs = c4.map((q) => q[0]), ys = c4.map((q) => q[1]), box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }; return clear(c4, box) ? box : null; };
         for (let x = 0.8; x <= Math.min(9, long * 0.5 - LONG - 0.6) && !put; x += 0.4) { const box = room(x); if (box) put = { x, box }; }
         if (put) {
