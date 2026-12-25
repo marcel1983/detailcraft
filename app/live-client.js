@@ -251,6 +251,7 @@ const PING_EVERY = 2000;
 const GONE_AFTER = 6000;
 const CONNECT_TIMEOUT = 1500;
 const HOLD_REFRESH = 20000;
+const ASKED = new Set(['asked', 'behind', 'big']);   // reasons of the shop's server and its windows (central-hold.js)
 const PRESENCE_EVERY = 33;
 
 /** A transport over a browser / Node WebSocket: `transport(handlers)` → { send(bytes), close() }. */
@@ -888,9 +889,16 @@ export class LiveClient {
     const i = this.pending.findIndex((p) => p.n === x.n && (p.by || this) === owner);
     if (i < 0) return;
     const p = this.pending.splice(i, 1)[0];
+    if (ASKED.has(x.reason)) this.stepBack(p, owner);
     const by = x.by ? this.peers.get(x.by) : null;
     owner.emit('refused', { n: x.n, label: p.label, kind: p.kind, reason: x.reason, by: x.by, byName: x.byName || (by && by.name) || '' });
     if (p.kind === 'undo' || p.kind === 'redo') owner.emit('undo-skipped', { label: p.of ? p.of.label : p.label, reason: x.reason, by: x.by, byName: x.byName || '' });
+  }
+
+  /** An edit that was not done because a person was asked, or has to be: an undo or a redo stays to be done, and what could be redone before it still can. */
+  stepBack(p, owner) {
+    if (p.of && (p.kind === 'undo' || p.kind === 'redo')) { const st = p.kind === 'undo' ? owner.undoStack : owner.redoStack, at = st.findIndex((e) => e.q > p.of.q); st.splice(at < 0 ? st.length : at, 0, p.of); }
+    else if (p.redo?.length && !owner.redoStack.length) owner.redoStack = p.redo;
   }
 
   /** Has a key at version `q` the value it had at `want`? An undo of mine puts back what was there before, so the edit under it can be undone too. `soon`: as after my undos still under way. */
@@ -947,7 +955,7 @@ export class LiveClient {
     const p = { n: ++this.n, label: step.label || '', ops: step.ops, inverse: step.inverse, touched, applied: true, kind, of, sent: false };
     if (this.person) { p.by = this; this.person.pending.push(p); }
     this.pending.push(p);
-    if (kind === 'do') this.redoStack = [];
+    if (kind === 'do') { p.redo = this.redoStack; this.redoStack = []; }
     this.sendEdit(p);
     return p.n;
   }
@@ -955,7 +963,7 @@ export class LiveClient {
   sendEdit(p) {
     if (this.tellSeen) p.seen ??= this.q;   // the last edit this window showed when this one was made (the shop's server, central.js)
     if (!this.welcomed) return;
-    p.sent = this.send({ t: 'edit', n: p.n, b: { label: p.label, ops: p.ops, touched: p.touched, ...(p.seen === undefined ? {} : { seen: p.seen }) } });
+    p.sent = this.send({ t: 'edit', n: p.n, b: { label: p.label, ops: p.ops, touched: p.touched, ...(p.seen === undefined ? {} : { seen: p.seen }), ...(p.big ? { big: p.big } : {}) } });   // big: a person said yes to so many deletes (central-hold.js)
   }
 
   /** An id no other client can make (spec § 5 point 6). */
