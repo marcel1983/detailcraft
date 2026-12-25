@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, advertencia, no puede, incidencia
-from: 9e4d760b
+from: ad514729
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -122,6 +122,7 @@ Las advertencias no impiden construir una conexión o una zapata; piden que la r
 | Este modelo fue guardado por una versión más nueva de DetailCraft (formato 2). | Ábralo en la versión más nueva de DetailCraft que lo guardó |
 | Ese archivo es demasiado grande para ser un modelo de DetailCraft. | Más de 400 MB |
 | Este archivo es más grande de lo que abre la aplicación | Trae más miembros, conexiones u otras cosas de las que caben; el mensaje dice cuántos quedarían fuera. Cancele y divídalo en dos donde se hizo |
+| La revisión se detuvo por un error: sin revisar | Una de las listas de {{ui:Problemas}} no se pudo calcular. Está vacía por eso, no porque todo esté bien. Guarde, abra el modelo de nuevo y, si se repite, repórtelo |
 
 Cuando un archivo se abre con advertencias como "2 miembros no eran válidos y se omitieron.", el resto del modelo está bien. No guarde sobre el original hasta haber revisado lo que se omitió.
 

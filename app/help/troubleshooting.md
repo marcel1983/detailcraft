@@ -123,6 +123,7 @@ Warnings do not stop a connection or footing from building; they ask you to chec
 | This model was saved by a newer DetailCraft (format 2). | Open it in the newer DetailCraft that saved it |
 | That file is too big to be a DetailCraft model. | Over 400 MB |
 | This file is larger than the app opens | It holds more members, connections or the like than fit; the message says how many would be left out. Cancel, and split it in two where it was made |
+| The check stopped with an error: not checked | One of the lists in {{ui:Problems}} could not be worked out. It is empty for that reason, not because all is well. Save, open the model again, and report it if it comes back |
 
 When a file opens with warnings such as "2 members were not valid and left out.", the rest of the model is fine. Do not save over the original until you have checked what was left out.
 
