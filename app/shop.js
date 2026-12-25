@@ -36,7 +36,7 @@ import { edgeLines, isBent } from './profiles.js';
 import { rowH, rowV, twoEnds } from './dimrows.js';
 import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit, sizeText, holeText, roundSizes, roundingSizes, weightCols } from './dim-style.js';
 import { sheetGenOn } from './sheet-gen.js';
-import { turnedOver as upsideDown, turnedNotes, topBeside, topOnCamber } from './turned-over.js';
+import { turnedOver as upsideDown, turnedNotes, topBeside, topOnCamber, secondNote } from './turned-over.js';
 import { placeRows } from './site-places.js';
 import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
@@ -300,7 +300,7 @@ function drawPart(part0, info) {
     S.view('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)], partLook(part, 'u'));
     S.toView('flange');
     flange = fy;
-    T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : p.kind === 'T' ? 'shopdwg.view.tee-flange' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
+    T(t(p.kind === 'L' ? 'shopdwg.view.leg-flat' : p.kind === 'T' ? 'shopdwg.view.tee-flange' : 'shopdwg.view.top-flange', { scale: ratio(Math.round(1 / sf * 100) / 100) }) + secondNote(info.turned), X0, fy(bf / 2) + (slant ? 9 : 5), 2.6, { bold: true });
     const a = cope('start', 'top'), b = cope('end', 'top');
     const e0 = (u) => pastCope(a, L, endX(part, 'start', u, h2), wall + 1e-9), e1 = (u) => pastCope(b, L, endX(part, 'end', u, h2), wall + 1e-9);
     const plan = [[e0(-bf / 2), -bf / 2], [e1(-bf / 2), -bf / 2], [e1(bf / 2), bf / 2], [e0(bf / 2), bf / 2]];
@@ -421,7 +421,8 @@ function drawPart(part0, info) {
     for (let q = 0; q < 3; q++) T(tab.slice(q * 8, q * 8 + 8).map(cell).join('    '), x0, yb - 7.5 - q * 3.6, 2.1);
   }));
   for (const line of bevelNotes(part)) for (const q of wrapped(line, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5)) { ly -= 4.5; T(q, 30, ly, 2.5); }
-  if (sads.length) for (const line of beside(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'))) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  const howText = sads.length ? t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how') : '', how = howText ? beside(howText) : [], howLater = roundingSizes() && ly - 4.5 * how.length < 11;   // with the sheets written the newer way: no room under the list, so wherever the sheet has some (below)
+  if (!howLater) for (const line of how) { ly -= 4.5; T(line, 30, ly, 2.5); }
   const turned = info.turned, homeOf = (ids) => { const X = info.ctx || info, l = X.state ? placeRows(X.state, X.built, ids, X.marks) : []; return l.slice(0, 6).map((q) => q.place).join(', ') + (l.length > 6 ? ' ' + t('sheet.field.more', { n: l.length - 6 }) : ''); };
   // how to roll or bend it, clear of the title block and, when there are many lines on a small sheet, closer together
   const corner = cornerOf(SHEET, info.office), roll = onPaper(info, () => rolledShop(part0, KIT, SHEET, corner, info.rollNote ? [info.rollNote] : [])), rollLines = part.rolled ? (roll?.page.plan ? shortNotes(part.rolled) : rollNotes(part.rolled)) : [];
@@ -443,6 +444,11 @@ function drawPart(part0, info) {
     if (!SHEET.strip) boxes.push({ x0: SHEET.w - 200, x1: SHEET.w, y0: 0, y1: 60 });   // the title block's corner
     const room = freeRoom(boxes, { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 30 }, (w, h) => (w >= 62 && h >= 18 ? 1e4 - w * h : 0));
     if (room) S.inView('camber', () => { const x = (room.x0 + room.x1) / 2 - 25, y = (room.y0 + room.y1) / 2 - 2; drawCamber({ P, T }, x, y, 50, part); if (turned && part.camber.axis === 'v' && part.camber.s < 0) topOnCamber({ P, T }, x, y, turned); });
+  }
+  if (howLater) {
+    const boxes = onPaper(info, () => KIT.sheetBoxes(S, false)); if (corner) boxes.push({ x0: SHEET.w - corner.w, x1: SHEET.w, y0: 0, y1: corner.h });
+    let put = null; for (const [h, w] of [2.5, 2.1, 1.8].flatMap((q) => [240, 170, 120, 90, 70].map((v) => [q, v]))) { const l = wrapped(howText, w, h), at = freeRoom(boxes, { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 32 }, (a, b) => (a >= w + 4 && b >= l.length * h * 1.7 + 3 ? 1e6 - a * b : 0)); if (at) { put = { h, l, at }; break; } }
+    if (put) put.l.forEach((line, i) => T(line, put.at.x0 + 2, put.at.y1 - 1 - put.h * (1 + 1.7 * i), put.h)); else for (const line of how) { ly -= 4.5; T(line, 30, ly, 2.5); }
   }
   if (turned) topBeside(S, turned, { x0: X0, x1: X0 + L / nx, y: Y0 }, onPaper(info, () => KIT.sheetBoxes(S, false)));
   return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, S, ...(roll ? { roll } : {}), scale: { length: nx, depth: ny }, title: (ctx, id) => titleBlock(part, { ...info, scale: nx === ny ? ratio(nx) : t('tb.shown') }, { SHEET, P, T, C, S, thin, ctx, id }) };

@@ -28,7 +28,7 @@ import { askIssue } from './notes-ui.js';
 import { sheetSteps, undoKey } from './sheet-undo.js';
 import { drawOptions } from './sheet-state.js';
 import { mountRules } from './dim-rules-ui.js';
-import { mountSheetGen } from './sheet-gen-ui.js';
+import { mountSheetGen, heldMarks } from './sheet-gen-ui.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
 import { ROLLED } from './roll-sheet.js';
@@ -147,7 +147,7 @@ export function mountDrawings(ctx) {
     issuing = true;
     try {
       if (!(await askIssue(ui.dwg.parentElement, { sheets: o.sheets, ids: list.map((x) => x.sheet), state: m.state, marks: ctx.marks, built: ctx.built }))) return;   // notes left out, weld symbols that are not the model's
-      const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))); };   // an issued mark stays
+      const keep = (some) => { const ids = new Set(some.map((x) => x.sheet)); return [...keptFrom(ctx.marks, m.state.footings, o.sheets.filter((s) => ids.has(s.id))), ...heldMarks(m.state, ctx.marks)]; };   // an issued mark stays
       const set = o.make(issuedState(m.state, list, keep(list))), { copies, pictures: pics, full } = await makeCopies(set.sheets, list, COPIES_ROOM - copiesOf(m.state.issues, m.issueCopies).chars);
       if (ctx.model !== m) return;
       if (m.version !== v) { o.show(); print(tr('issue.copy.moved')); return; }   // a colleague's edit came in: what was drawn is not the model any more

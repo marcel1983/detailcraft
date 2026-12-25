@@ -34,7 +34,7 @@ Issuing a sheet ([Issue drawings and revisions](topic:drawings#issue-drawings-an
 - A kept mark stays with its piece whatever else changes. New and changed pieces take numbers nobody has had.
 - When every piece with a kept mark is changed, the mark stays: it is a revision of that drawing, and an issued sheet says it changed since its last issue: an assembly drawing, and a part drawing too once you have issued it ([Issue a part drawing](topic:shop-drawings#issue-a-part-drawing)). Re-issue it and send it to the shop again.
 - When only some of them are changed, those take a new mark and the others keep theirs.
-- Pieces alike in steel but with bolts of another grade, diameter or length fitted at the shop get different assembly marks. Where such a mark was already issued it stays on all of them, and {{ui:Problems}} says so: {{ui:Drawings}}, {{ui:See what changes…}}, {{ui:Give them marks of their own}} splits it. Bolts fitted on site never split a mark; the sheet lists them by place.
+- Pieces alike in steel but with bolts of another grade, diameter or length fitted at the shop get different assembly marks. Where such a mark was already issued it stays on all of them, and so it does in a project made before this version once any plan, detail or part drawing was issued, and {{ui:Problems}} says so: {{ui:Drawings}}, {{ui:See what changes…}}, {{ui:Give them marks of their own}} splits it. Bolts fitted on site never split a mark; the sheet lists them by place.
 - The number of a piece that was deleted is not used again.
 - {{ui:Renumber everything}} lets the kept marks go. Use it only before anything has gone to the shop: an issued drawing may then name another piece. Undo brings them back.
 

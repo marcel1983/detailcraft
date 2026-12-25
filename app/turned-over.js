@@ -7,8 +7,10 @@
  *                                 one. face: that view looks at the main part's face (drawings.js assemblyGeometry); alone: the part by itself, without what is welded to it (its part drawing).
  *                                 Null too for what stands upright, and for a piece that is the same either way up
  *   turnedNotes(q, main, places) → the sentences for the notes; places(ids) → where those go, asked for only when they are some of them
+ *   waysOnto({ built, marks }, id, first) → the turns that lay a piece on an equal one; turned([x, u, v], way, L) → a place on it after one (bolt-where.js)
  *   topMark(S, q, { x0, x1, y }) → TOP under the view's lower edge
  *   topBeside(S, q, { x0, x1, y }, boxes) → the same where what is drawn is given as boxes: along the edge, outside or inside the steel, where it is free
+ *   secondNote(q) → what the title of the view from above says besides
  *   topOnCamber({ P, T }, x, y, q) → the same beside the sketch of the camber
  */
 import { t } from './i18n.js';
@@ -29,6 +31,14 @@ const fits = (a, b, turn, L) => {
   return a.every(([m, x, u, v]) => { const q = [f[0] < 0 ? L - x : x, f[1] * u, f[2] * v], i = left.findIndex((w) => w[0] === m && Math.hypot(w[1] - q[0], w[2] - q[1], w[3] - q[2]) < 5); if (i < 0) return false; left.splice(i, 1); return true; });
 };
 
+/** The ways a piece lies on an equal one, what is welded to it too. */
+export function waysOnto({ built, marks }, id, first) {
+  const p = built.byId.get(id), q = built.byId.get(first), ways = turnsOnto(p, q), a = around(built, marks, id), b = around(built, marks, first), good = ways.filter((w) => fits(a, b, w, p.length));
+  return good.length ? good : ways.length ? ways.slice(0, 1) : ['id'];
+}
+/** A place [x, u, v] of a part of length L after one of those turns. */
+export const turned = (c, way, L) => { const f = FLIP[way]; return [f[0] < 0 ? L - c[0] : c[0], f[1] * c[1], f[2] * c[2]]; };
+
 export function turnedOver({ built, marks }, ids, { face = false, alone = false } = {}) {
   const first = built.byId.get(ids[0]), k = face ? 'u' : 'v', up = (p) => (Math.abs(p.frame.x[2]) > 0.98 ? 0 : p.frame[k][2]);
   if (!first || first.outline || first.bends || first.shell || !ids.some((id) => Math.abs(up(built.byId.get(id))) > 0.05)) return null;
@@ -47,6 +57,8 @@ export function turnedNotes(q, main, places = null) {
   if (!q) return [];
   return [q.n === q.of ? t('turned.note') : t('turned.note.some', { n: q.n, of: q.of, places: places ? places(q.ids) : '' }), ...(main.camber?.axis === 'v' && main.camber.s < 0 ? [t('turned.camber')] : [])];
 }
+/** After the title of the view from above: in the building that side goes down. */
+export const secondNote = (q) => (!q ? '' : '  (' + (q.n === q.of ? t('turned.second') : t('turned.second.some', { n: q.n, of: q.of })) + ')');
 const word = (q) => (q.n === q.of ? t('turned.top') : t('turned.top.some', { n: q.n, of: q.of }));
 const arrow = (P, x, y) => P([[x, y], [x - 0.8, y + 1.6], [x + 0.8, y + 1.6]], { w: 0.18, closed: true, fill: true });
 export function topMark(S, q, { x0, x1, y }) {

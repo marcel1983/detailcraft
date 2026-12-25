@@ -7,7 +7,7 @@
  *                              One that only slopes, or only stands at an angle, is drawn as it always was, unless `all` (sheet-gen.js): then every one that leans
  *   leaning(b) → [across, up]  does a plate seen from the member's end look narrower, or lower, than it is? A box of assemblyGeometry's
  *   leanViews(kit, S, G, list, room) → [box]      drawn on S, each in the room(best) it finds; back come those that found none
- *   leanSheet(kit, G, list, mark) → [sheet]       a sheet of their own for these
+ *   leanSheet(kit, G, list, mark) → [sheet]       a sheet of their own for these; leanNo(mark): its number
  */
 import { t } from './i18n.js';
 import { add, sub, mul, dot, cross, toWorld } from './geom.js';

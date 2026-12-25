@@ -8,7 +8,8 @@
  *                                         model's are of one kind, so that nothing can differ (most models)
  *   boltClasses(ids, placed)            → [{ ids, text }] the assemblies by their bolts, in the order given; placed(id): its bolts for each way it can lie, [[{ k, at: [x, u, v] }]]
  *   settle({ ids, kept, how, placed })  → { classes, hold } what to do with equal assemblies: hold (one mark for all, as issued) or a mark for each class.
- *                                         A mark already on a drawing whose pieces differ stays on all of them until the project says otherwise (numbering.shopBolts)
+ *                                         A mark already on a drawing whose pieces differ stays on all of them until the project says otherwise (numbering.shopBolts);
+ *                                         how 'hold' (mark-rules.js): the same where none of their marks is kept. Marks issued apart stay apart
  *   drawnClass(kept, classes)           → the class of the piece a kept mark's sheet was drawn from
  */
 import { boltedHoles } from './bolt-limits.js';
@@ -47,6 +48,6 @@ export function boltClasses(ids, placed) {
 export const drawnClass = (k, classes) => { const id = k.ids.find((q) => classes.some((c) => c.ids.includes(q))); return classes.find((c) => c.ids.includes(id)) || null; };
 
 export function settle({ ids, kept, how, placed }) {
-  const classes = boltClasses(ids, placed), spans = (k) => classes.filter((c) => k.ids.some((id) => c.ids.includes(id))).length > 1;
-  return { classes, hold: classes.length > 1 && how !== 'split' && (how === 'hold' || kept.some((k) => k.id === 'asm:' + k.m && spans(k))) };
+  const classes = boltClasses(ids, placed), spans = (k) => classes.filter((c) => k.ids.some((id) => c.ids.includes(id))).length > 1, mine = kept.filter((k) => k.id === 'asm:' + k.m && k.ids.some((id) => ids.includes(id)));
+  return { classes, hold: classes.length > 1 && how !== 'split' && (mine.some(spans) || (how === 'hold' && !mine.length)) };
 }

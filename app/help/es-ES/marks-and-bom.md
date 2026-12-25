@@ -2,7 +2,7 @@
 title: Comprobar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de conjunto que DetailCraft asigna a cada elemento, revise la lista de materiales y descárguela en CSV.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, marca de elemento, lista de materiales, listado de material, pesos, lista de tornillos, csv, numeración
-from: 526434a5
+from: 5312cd92
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay nada que ejecutar: tras cada cambio, calcula qué piezas son el mismo elemento de acero y les asigna una sola marca. Para otros prefijos, números o series, [defina sus propias reglas de marcas](topic:set-mark-rules).
@@ -33,7 +33,7 @@ Emitir una hoja ([Emitir planos y revisiones](topic:drawings#issue-drawings-and-
 - Una marca fijada permanece con su pieza pase lo que pase. Las piezas nuevas y cambiadas toman números que nadie ha tenido.
 - Cuando se cambian todas las piezas con una marca fijada, la marca permanece: es una revisión de ese plano, y una hoja emitida indica que ha cambiado desde su última emisión: un plano de conjunto, y también un plano de pieza una vez emitido ([Emitir un plano de pieza](topic:shop-drawings#issue-a-part-drawing)). Vuelva a emitirlo y envíelo de nuevo al taller.
 - Cuando solo se cambian algunas, esas toman una marca nueva y las demás conservan la suya.
-- Las piezas iguales en acero pero con tornillos de otra calidad, diámetro o longitud puestos en taller reciben marcas de conjunto distintas. Si esa marca ya estaba emitida, se queda en todas y {{ui:Problemas}} lo dice: {{ui:Planos}}, {{ui:Ver qué cambia…}}, {{ui:Darles su propia marca}} la divide. Los tornillos que se ponen en obra nunca dividen una marca; el plano los lista por lugar.
+- Las piezas iguales en acero pero con tornillos de otra calidad, diámetro o longitud puestos en taller reciben marcas de conjunto distintas. Si esa marca ya estaba emitida, se queda en todas (también en un proyecto hecho antes de esta versión, en cuanto se emitió una planta, un detalle o un plano de pieza) y {{ui:Problemas}} lo dice: {{ui:Planos}}, {{ui:Ver qué cambia…}}, {{ui:Darles su propia marca}} la divide. Los tornillos que se ponen en obra nunca dividen una marca; el plano los lista por lugar.
 - El número de una pieza eliminada no se vuelve a usar.
 - {{ui:Renumerar todo}} deja ir las marcas fijadas. Úselo solo antes de que algo haya ido al taller: un plano emitido puede entonces nombrar otra pieza. Deshacer las devuelve.
 
