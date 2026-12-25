@@ -3867,7 +3867,6 @@
   "rc.chk.nbars": "Prúty: {found}, potrebné aspoň {req}",
   "rc.chk.tie-s": "Rozstup viazacích prútov {found} mm ({zone}) je väčší než {req} mm",
   "rc.chk.tie-size": "Viazacie prúty {bar} majú {found} mm; potrebných aspoň {req} mm",
-  "rc.chk.crossties": "Stredný prút steny je od rohového prúta vzdialený {found} mm; nad {req} mm potrebuje priečne viazanie (nie je nakreslené)",
   "rc.chk.bar-min": "Prúty s priemerom {found} mm; potrebných aspoň {req} mm",
   "rc.chk.tie-zone": "Hustejšie viazacie prúty siahajú {found} mm od každého konca; mali by siahať {req} mm",
   "rc.chk.lap-base": "Prúty {bar} zdola ({from}) preplátované {found} mm; potrebných {req} mm",

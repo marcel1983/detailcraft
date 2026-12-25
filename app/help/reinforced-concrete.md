@@ -101,7 +101,7 @@ Every check that fails is in the shell's Problems panel (source {{ui:Reinforceme
 | Beam minimum steel | 9.6.1.2 | 9.2.1.1 (1) |
 | Beam side bars over 900 mm deep | 9.7.2.3 | not checked |
 | Column steel ratio, number of bars | 10.6.1.1, 10.7.3.1 | 9.5.2 |
-| Ties: spacing, size, cross-ties | 25.7.2.1, 25.7.2.2, 25.7.2.3 | 9.5.3 (1), (3), (4) |
+| Ties: spacing, size, crossties | 25.7.2.1, 25.7.2.2, 25.7.2.3 | 9.5.3 (1), (3), (4) |
 | Slab spacing, minimum steel | 7.7.2.3, 24.4.3.2 | 9.3.1.1 |
 | Wall spacing, minimum steel, two layers | 11.7.2.1, 11.7.3.1, 11.6.1, 11.7.2.3 | 9.6.2, 9.6.3 |
 | Laps, anchorage | as above | as above |
@@ -137,6 +137,18 @@ Identical bars share one mark: footings keep F marks (5F1), beams get B, columns
 :::
 
 The tails of 135° hooks need room inside the tie. In a small section they may reach the far side; the checks then say how far they reach and what room there is. A tie with a side shorter than its two bends cannot be bent at all, with hooks of 135° or of 90°: the checks say so, and a note says by the schedule, on the bar-bending sheets and at the IFC export that its length and shape are not right.
+
+## Marks after a list was sent
+
+A bar already bent has its mark tied on. Once a list went to the shop, choose {{ui:Record this list as sent…}} above the bending schedule. It keeps the whole list with its date, your name and a note; it does not send anything. From then on:
+
+- the same bar keeps its mark, wherever it stands;
+- a bar that changes gets a new mark, and a mark that went out is never given to another bar;
+- another steel is another bar: another fy, or another name where it had one.
+
+A line says how many marks are new, no longer used or in another quantity since the last list. **What changed since list 1…** shows them one by one, with the difference, as a table to save as CSV or PDF for the shop. Only the last list can be taken back, and only do so when it did not go out. When two people sent the same mark for two different bars, the first list keeps it and the line says so: tell the shop.
+
+This needs the lists of bars written the newer way, as new projects have them; see [Update how the sheets of an older project are written](topic:drawings#update-how-the-sheets-of-an-older-project-are-written). There, bars of the same form and another fy also have marks of their own.
 
 ## Shop drawings
 

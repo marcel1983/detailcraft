@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} barras, son necesarias polo menos {req}",
   "rc.chk.tie-s": "O espazamento das cintas de {found} mm ({zone}) é maior que {req} mm",
   "rc.chk.tie-size": "As cintas de {bar} miden {found} mm; son necesarios polo menos {req} mm",
-  "rc.chk.crossties": "A barra central dunha cara está a {found} mm libres dunha barra de esquina; a partir de {req} mm necesita unha cinta transversal (non debuxada)",
   "rc.chk.bar-min": "Barras de {found} mm; son necesarios polo menos {req} mm",
   "rc.chk.tie-zone": "As cintas máis próximas chegan a {found} mm de cada extremo; deberían chegar a {req} mm",
   "rc.chk.lap-base": "As barras {bar} desde {from} de abaixo solapan {found} mm; son necesarios {req} mm",

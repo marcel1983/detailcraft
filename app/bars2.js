@@ -10,12 +10,13 @@
  *
  *   usesBars2(state)             has it any of them (model.js writes file version 21)
  *   withoutBars2(state) → null (it has none) | { why } (no copy can be made without it) | { state, left: [what stayed behind, in words] }      older-copy.js; the state given stays as it is
- *   barWays(state) → { on, settings, sent }      what the schedule of bars goes by (rebar.js bendingSchedule, rc/schedule.js rcSchedule)
+ *   barWays(state) → { on, settings, sent, book }      what the schedule of bars goes by (rebar.js bendingSchedule, rc/schedule.js rcSchedule)
  */
 import { t } from './i18n.js';
 import { barListOn } from './sheet-gen.js';
 import { BAR_KEYS } from './rc/bar-settings.js';
 import { cleanSettingsRc } from './rc-detail.js';
+import { bookOf } from './bar-sent.js';
 
 const tied = (x) => !!(x?.ties?.inner || x?.innerDropped);
 const settings = (s) => BAR_KEYS.filter((k) => s.rc?.settings?.[k] !== undefined);
@@ -34,4 +35,4 @@ export function withoutBars2(s) {
   return { state: out, left };
 }
 
-export const barWays = (s) => ({ on: barListOn(s), settings: s.rc?.settings || cleanSettingsRc({}), sent: s.barLists || [] });
+export const barWays = (s) => ({ on: barListOn(s), settings: s.rc?.settings || cleanSettingsRc({}), sent: s.barLists || [], book: bookOf(s) });

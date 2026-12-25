@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "Брой пръти {found}, нужни са поне {req}",
   "rc.chk.tie-s": "Стъпката на връзките {found} mm ({zone}) е повече от {req} mm",
   "rc.chk.tie-size": "Връзките {bar} са {found} mm; нужни са поне {req} mm",
-  "rc.chk.crossties": "Средният прът на една страна е на {found} mm свободно от ъглов прът; над {req} mm се нуждае от напречна връзка (не е начертана)",
   "rc.chk.bar-min": "Пръти с {found} mm; нужни са поне {req} mm",
   "rc.chk.tie-zone": "По-близките връзки стигат до {found} mm от всеки край; трябва да стигат до {req} mm",
   "rc.chk.lap-base": "Прътите {bar}, идващи от {from} отдолу, се надпокриват с {found} mm; нужни са {req} mm",

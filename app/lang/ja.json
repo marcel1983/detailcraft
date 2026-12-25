@@ -3650,7 +3650,6 @@
   "rc.chk.nbars": "鉄筋{found}本、{req}本以上必要です",
   "rc.chk.tie-s": "帯筋の間隔{found} mm({zone})は{req} mmを超えています",
   "rc.chk.tie-size": "{bar}の帯筋は{found} mm、{req} mm以上必要です",
-  "rc.chk.crossties": "面の中央の鉄筋は隅の鉄筋から{found} mm離れています。{req} mmを超えると補助帯筋が必要です(図示していません)",
   "rc.chk.bar-min": "鉄筋径{found} mm、{req} mm以上必要です",
   "rc.chk.tie-zone": "近い方の帯筋は両端から{found} mmまで届いています。{req} mmまで届く必要があります",
   "rc.chk.lap-base": "下の{from}からの{bar}鉄筋の重ね継手{found} mm、必要{req} mm",

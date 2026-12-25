@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} కడ్డీలు, కనీసం {req} అవసరం",
   "rc.chk.tie-s": "టై స్పేసింగ్ {found} mm ({zone}), {req} mm కంటే ఎక్కువ",
   "rc.chk.tie-size": "{bar} టైలు {found} mm; కనీసం {req} mm అవసరం",
-  "rc.chk.crossties": "ముఖం మధ్య కడ్డీ మూల కడ్డీ నుండి {found} mm స్పష్టంగా ఉంది; {req} mm దాటితే దానికి క్రాస్-టై అవసరం (గీయబడలేదు)",
   "rc.chk.bar-min": "కడ్డీలు {found} mm; కనీసం {req} mm",
   "rc.chk.tie-zone": "దగ్గరి టైలు ప్రతి చివర నుండి {found} mm వరకు చేరుతాయి; అవి {req} mm వరకు చేరాలి",
   "rc.chk.lap-base": "కింద నుండి ఉన్న {from} యొక్క {bar} కడ్డీలు {found} mm లాప్ అవుతాయి; {req} mm అవసరం",

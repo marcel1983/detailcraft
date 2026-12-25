@@ -3868,7 +3868,6 @@
   "rc.chk.nbars": "{found} bare, cel puțin {req} necesare",
   "rc.chk.tie-s": "Distanța cercurilor {found} mm ({zone}) este mai mare decât {req} mm",
   "rc.chk.tie-size": "Cercurile {bar} au {found} mm; cel puțin {req} mm necesari",
-  "rc.chk.crossties": "Bara din mijlocul unei fețe are {found} mm liberi față de o bară de colț; peste {req} mm are nevoie de un cerc transversal (nedesenat)",
   "rc.chk.bar-min": "Bare de {found} mm; cel puțin {req} mm",
   "rc.chk.tie-zone": "Cercurile mai dense ajung la {found} mm de fiecare capăt; ar trebui să ajungă la {req} mm",
   "rc.chk.lap-base": "Barele {bar} de la {from} de dedesubt se suprapun pe {found} mm; {req} mm necesari",

@@ -3648,7 +3648,6 @@
   "rc.chk.nbars": "{found} bar, sekurang-kurangnya {req} diperlukan",
   "rc.chk.tie-s": "Jarak tali {found} mm ({zone}) melebihi {req} mm",
   "rc.chk.tie-size": "Tali {bar} ialah {found} mm; sekurang-kurangnya {req} mm diperlukan",
-  "rc.chk.crossties": "Bar tengah sesuatu muka berada {found} mm bersih dari bar sudut; melebihi {req} mm ia memerlukan tali silang (tidak dilukis)",
   "rc.chk.bar-min": "Bar {found} mm; sekurang-kurangnya {req} mm",
   "rc.chk.tie-zone": "Tali yang lebih rapat sampai {found} mm dari setiap hujung; sepatutnya sampai {req} mm",
   "rc.chk.lap-base": "Bar {bar} dari {from} di bawah bersambung bertindih {found} mm; {req} mm diperlukan",

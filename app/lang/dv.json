@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "ބާ {found}، މިނިމަމް {req} ބޭނުންވޭ",
   "rc.chk.tie-s": "ޓައި ދުރުމިން ({zone}): {found} mm، {req} mm އަށްވުރެ ޒިޔާދެވެ",
   "rc.chk.tie-size": "{bar} ޓައިތައް {found} mm؛ މިނިމަމް {req} mm ބޭނުންވޭ.",
-  "rc.chk.crossties": "ފަރާތެއްގެ މެދުގެ ބާ ކޮނަރ ބާއިން {found} mm ހުސް؛ {req} mm އަށްވުރެ ފަހުން ކްރޮސް-ޓައި ބޭނުންވޭ (ނުހެދޭ)",
   "rc.chk.bar-min": "ބާތައް {found} mm؛ މިނިމަމް {req} mm",
   "rc.chk.tie-zone": "ކުރު ޓައިތައް ކޮޅުގެ ފަރާތުން {found} mm ދުރަށް ހަމަވޭ؛ {req} mm ހަމަވާންވާނެއެވެ.",
   "rc.chk.lap-base": "ދަށުން ({from}) ނިކުންނަ {bar} ބާތައް {found} mm ލެޕް؛ {req} mm ބޭނުންވޭ",

@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC
-from: c169bbb3
+from: d2c5dde0
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -114,7 +114,7 @@ Cada verificación que falle aparece en el panel Problemas de la aplicación (or
 | Acero mínimo en vigas | 9.6.1.2 | 9.2.1.1 (1) |
 | Barras laterales de viga con peralte mayor de 900 mm | 9.7.2.3 | no se verifica |
 | Cuantía de acero en columnas, número de barras | 10.6.1.1, 10.7.3.1 | 9.5.2 |
-| Amarres: separación, tamaño, amarres transversales | 25.7.2.1, 25.7.2.2, 25.7.2.3 | 9.5.3 (1), (3), (4) |
+| Amarres: separación, tamaño, estribos suplementarios | 25.7.2.1, 25.7.2.2, 25.7.2.3 | 9.5.3 (1), (3), (4) |
 | Separación en losas, acero mínimo | 7.7.2.3, 24.4.3.2 | 9.3.1.1 |
 | Separación en muros, acero mínimo, dos capas | 11.7.2.1, 11.7.3.1, 11.6.1, 11.7.2.3 | 9.6.2, 9.6.3 |
 | Traslapes, anclaje | como arriba | como arriba |
@@ -136,6 +136,18 @@ Las barras idénticas comparten una misma marca: las zapatas conservan marcas F 
 :::
 
 Las colas de los ganchos de 135° necesitan espacio dentro del estribo. En una sección pequeña pueden llegar al lado opuesto; las revisiones dicen entonces cuánto entran y cuánto espacio hay. Un estribo con un lado más corto que sus dos dobleces no se puede doblar, ni con ganchos de 135° ni de 90°: las revisiones lo dicen, y un aviso junto a la tabla, en las hojas de doblado y al exportar IFC dice que su longitud y su forma no son correctas.
+
+## Las marcas después de enviar una lista
+
+Una varilla ya doblada lleva su marca en la etiqueta. Cuando una lista vaya al taller, elija {{ui:Registrar esta lista como enviada…}} arriba de la tabla de doblado. Guarda la lista completa con su fecha, su nombre y una nota; no envía nada. Desde entonces:
+
+- la misma varilla conserva su marca, esté donde esté;
+- una varilla que cambia recibe otra marca, y una marca que ya salió nunca se da a otra varilla;
+- otro acero es otra varilla: otro fy, u otro nombre si ya tenía uno.
+
+Una línea dice cuántas marcas son nuevas, ya no se usan o tienen otra cantidad desde la última lista. **Qué cambió desde la lista 1…** las muestra una por una, con la diferencia, en una tabla que se guarda como CSV o PDF para el taller. Solo se puede retirar la última lista, y hágalo solo si no salió. Cuando dos personas enviaron la misma marca para dos varillas distintas, la conserva la primera lista y la línea lo dice: avise al taller.
+
+Esto necesita las listas de varillas escritas a la manera nueva, como las tienen los proyectos nuevos; vea [Actualizar cómo se escriben los planos de un proyecto anterior](topic:drawings#update-how-the-sheets-of-an-older-project-are-written). En ellas, las varillas de la misma forma y otro fy también tienen marcas propias.
 
 ## Planos de taller
 

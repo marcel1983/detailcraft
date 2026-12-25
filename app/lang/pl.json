@@ -3979,7 +3979,6 @@
   "rc.chk.nbars": "{found} prętów, wymagane co najmniej {req}",
   "rc.chk.tie-s": "Rozstaw wiązań {found} mm ({zone}) jest większy niż {req} mm",
   "rc.chk.tie-size": "Wiązania {bar} mają {found} mm; wymagane co najmniej {req} mm",
-  "rc.chk.crossties": "Środkowy pręt lica jest oddalony o {found} mm od pręta narożnego; powyżej {req} mm wymaga wiązania poprzecznego (nie narysowano)",
   "rc.chk.bar-min": "Pręty o średnicy {found} mm; wymagane co najmniej {req} mm",
   "rc.chk.tie-zone": "Gęstsze wiązania sięgają {found} mm od każdego końca; powinny sięgać {req} mm",
   "rc.chk.lap-base": "Pręty {bar} z {from} poniżej mają zakład {found} mm; wymagane {req} mm",

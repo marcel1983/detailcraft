@@ -3646,7 +3646,6 @@
   "rc.chk.nbars": "철근 {found}개, 최소 {req}개 필요",
   "rc.chk.tie-s": "띠철근 간격 {found} mm ({zone})이 {req} mm 초과",
   "rc.chk.tie-size": "{bar} 띠철근은 {found} mm입니다. 최소 {req} mm 필요",
-  "rc.chk.crossties": "면 중간 철근이 모서리 철근과 {found} mm 떨어져 있으며, {req} mm를 넘으면 보조 띠철근이 필요합니다 (도면 미표시)",
   "rc.chk.bar-min": "철근 지름 {found} mm, 최소 {req} mm",
   "rc.chk.tie-zone": "조밀한 띠철근이 각 끝에서 {found} mm까지만 닿으며, {req} mm까지 닿아야 합니다",
   "rc.chk.lap-base": "아래에서 오는 {from}의 {bar} 철근이 {found} mm 겹칩니다. {req} mm 필요",

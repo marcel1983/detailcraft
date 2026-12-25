@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} shufra, nevojiten të paktën {req}",
   "rc.chk.tie-s": "Distanca e lidhëseve {found} mm ({zone}) është më shumë se {req} mm",
   "rc.chk.tie-size": "Lidhëset {bar} janë {found} mm; nevojiten të paktën {req} mm",
-  "rc.chk.crossties": "Shufra e mesit të një faqeje është {found} mm e lirë nga një shufër cepi; mbi {req} mm ka nevojë për lidhëse tërthore (nuk vizatohet)",
   "rc.chk.bar-min": "Shufra {found} mm; të paktën {req} mm",
   "rc.chk.tie-zone": "Lidhëset më të afërta arrijnë {found} mm nga çdo skaj; duhet të arrijnë {req} mm",
   "rc.chk.lap-base": "Shufrat {bar} nga {from} më poshtë mbivendosen {found} mm; nevojiten {req} mm",

@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} ብረቶች፣ ቢያንስ {req} ያስፈልጋል",
   "rc.chk.tie-s": "የማሰሪያ ክፍተት {found} mm ({zone}) ከፍተኛው ገደብ {req} mm ይበልጣል",
   "rc.chk.tie-size": "{bar} ማሰሪያዎች {found} mm ናቸው፤ ቢያንስ {req} mm ያስፈልጋል",
-  "rc.chk.crossties": "የአንድ ፊት መካከለኛ ብረት ከማዕዘን ብረት {found} mm ርቆ ነው፤ ገደቡ {req} mm ሲያልፍ መስቀለኛ ማሰሪያ ያስፈልገዋል (አልተሳለም)",
   "rc.chk.bar-min": "ብረቶች {found} mm፤ ቢያንስ {req} mm",
   "rc.chk.tie-zone": "ቅርብ ማሰሪያዎች ከእያንዳንዱ ጫፍ {found} mm ይደርሳሉ፤ {req} mm መድረስ አለባቸው",
   "rc.chk.lap-base": "{from} ከታች የሚመጡ {bar} ብረቶች መደራረብ {found} mm፤ {req} mm ያስፈልጋል",

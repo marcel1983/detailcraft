@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} میلې، لږترلږه {req} اړین",
   "rc.chk.tie-s": "د بندونو واټن {found} mm ({zone}) له {req} mm څخه ډیر دی",
   "rc.chk.tie-size": "د {bar} بندونه {found} mm دي؛ لږترلږه {req} mm اړین",
-  "rc.chk.crossties": "د یوې مخ منځنۍ میلې له کونج میلې {found} mm خالي ده؛ له {req} mm څخه وروسته یې اړین خاچ-بند دی (نه دی ښودل شوی)",
   "rc.chk.bar-min": "میلې {found} mm; لږترلږه {req} mm",
   "rc.chk.tie-zone": "نږدې بندونه له هرې پای {found} mm ته رسېږي؛ باید {req} mm ته ورسېږي",
   "rc.chk.lap-base": "د {from} څخه لاندې {bar} میلې {found} mm لاپ کوي؛ {req} mm اړین",

@@ -3646,7 +3646,6 @@
   "rc.chk.nbars": "သံချောင်း {found} ချောင်း၊ အနည်းဆုံး {req} ချောင်း လိုအပ်",
   "rc.chk.tie-s": "Tie အကွာအဝေး {found} mm ({zone}) သည် {req} mm ထက်ကျော်သည်",
   "rc.chk.tie-size": "{bar} ties သည် {found} mm; အနည်းဆုံး {req} mm လိုအပ်",
-  "rc.chk.crossties": "မျက်နှာ၏ အလယ်သံချောင်းသည် ထောင့်သံချောင်းနှင့် {found} mm ရှင်းလင်းသည်; {req} mm ကျော်လျှင် ဖြတ်ချည် (cross-tie) လိုအပ်သည် (မဆွဲထားပါ)",
   "rc.chk.bar-min": "သံချောင်း {found} mm; အနည်းဆုံး {req} mm",
   "rc.chk.tie-zone": "ပိုနီးသော ties များသည် အဆုံးတစ်ဖက်စီမှ {found} mm အထိ ရောက်သည်; {req} mm အထိ ရောက်သင့်သည်",
   "rc.chk.lap-base": "အောက်မှ {from} ရှိ {bar} သံချောင်းများသည် {found} mm ထပ်ဆက်သည်; {req} mm လိုအပ်",

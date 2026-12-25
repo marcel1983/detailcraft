@@ -3648,7 +3648,6 @@
   "rc.chk.nbars": "ដែក {found} ដើម, តម្រូវយ៉ាងតិច {req}",
   "rc.chk.tie-s": "គម្លាតខ្សែចង {found} mm ({zone}) ធំជាង {req} mm",
   "rc.chk.tie-size": "ខ្សែចង {bar} មាន {found} mm; តម្រូវយ៉ាងតិច {req} mm",
-  "rc.chk.crossties": "ដែកកណ្តាលនៃមុខមួយឃ្លាតពីដែកជ្រុង {found} mm; លើសពី {req} mm ត្រូវការខ្សែចងឆ្លង (មិនបានគូស)",
   "rc.chk.bar-min": "ដែកទំហំ {found} mm; យ៉ាងតិច {req} mm",
   "rc.chk.tie-zone": "ខ្សែចងជិតៗឈានដល់ {found} mm ពីចុងនីមួយៗ; គួរតែឈានដល់ {req} mm",
   "rc.chk.lap-base": "ដែក {bar} ពី {from} ខាងក្រោម ត្រួតស្រទាប់ {found} mm; តម្រូវ {req} mm",
