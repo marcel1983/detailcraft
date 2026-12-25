@@ -909,7 +909,7 @@ function endsOn(S, X, prims, view, M) {
   return () => { const from = S.items.length; bandNote(S, KIT, t('sheet.end.legend')); sayLevel(S, 'note:ends', 'triangle', S.items.slice(from)); };
 }
 /** The same on the piece's own sheet: the sign at the left end of a view, or the right one of a column drawn from its head. */
-function endSign(S, built, marks, row, { x0, x1, y }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y, right: q.sheet !== 'start' }); }
+function endSign(S, built, marks, row, { x0, x1, y, top }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y, top, right: q.sheet !== 'start' }); }
 const saidEnds = (built, marks, row) => (said('end') ? endNotes({ state: MODEL.state, built, marks }, row) : []);
 /** Which way an elevation looks, after its subtitle where the sheet is wide enough for it. */
 function lookOn(S, N) {
@@ -1505,7 +1505,7 @@ function stackedSheet(built, marks, row) {
     if (ASM_3D && !view3d(S, G, [...keep, nb]) && n < 40) return null;
     camberRoom(S, main, [...keep, nb], turned);
     let y = top;
-    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, turned: v.id === 'F' ? turned : null }); if (v.id === 'F') endSign(S, built, marks, row, { x0: X(xa), x1: X(xb), y: y0 }); y -= plan[i].h + plan[i].down; });
+    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, turned: v.id === 'F' ? turned : null }); if (v.id === 'F') endSign(S, built, marks, row, { x0: X(xa), x1: X(xb), y: y0, top: y0 + wide[i][1] / n }); y -= plan[i].h + plan[i].down; });
     return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: ratio(n), n, S, sortKey: 0, asm: G };
   };
   let out = null;
@@ -1825,7 +1825,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   else if (!dense) { const at = { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }; S.mark('mark', main.id, [at.x, at.top], () => S.marksAt([mainMark], at, 2.6, { bold: true })); }
   drawHoles(S, holes, 0, 2, 1, X, Yf, 1 / nv);
   const turned = turnedFor(built, marks, row, G); if (turned) topMark(S, turned, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(ev[0]) });
-  endSign(S, built, marks, row, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(0) });
+  endSign(S, built, marks, row, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(0), top: Yf(ev[1]) });
   drawZones(S, main, { X, Y: Yf, h2 });
   // weld symbols: at each welded part's joint with the main part (the top corner where they meet), one per part
   const said = new Set();

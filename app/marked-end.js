@@ -10,7 +10,7 @@
  *   endOf(X, id) → END | null     the same of one main part, whatever its mark
  *   endWay({ built, marks }, id, END) → where the marked end goes: 'foot' | 'head' for a piece steeper than 45°, else the direction 0 to 7 (sheet-dir.js wayOf) from the other end to it, by project north
  *   endNotes(X, row) → [text]     what the piece's own sheet says of it: every place, by what differs (place-words.js)
- *   signOnSheet(S, kit, { x, y, right }) the sign beside the end of the view: a triangle that points at it, and its name. right: the end is at the right
+ *   signOnSheet(S, kit, { x, y, top, right }) the sign beside the end of the view: a triangle that points at it, and its name. right: the end is at the right, its heights beside it: the name goes over them, above top
  *   signsOnView(S, X, prims, view, M) → how many pieces of a plan or an elevation could have a sign; draws a triangle inside each, by its marked end and pointing to it
  */
 import { textWidth } from './pdf.js';
@@ -80,12 +80,12 @@ export function endNotes(X, row) {
 }
 
 const flag = (S, [x, y], [dx, dy], long, half) => S.P([[x, y], [x - dx * long - dy * half, y - dy * long + dx * half], [x - dx * long + dy * half, y - dy * long - dx * half]], { w: 0.18, closed: true, fill: true });   // its point at (x, y), looking along (dx, dy)
-export function signOnSheet(S, kit, { x, y, right = false }) {
+export function signOnSheet(S, kit, { x, y, top = y, right = false }) {
   const sg = right ? -1 : 1, h = 2, words = kit.wrapped(t('sheet.end.sign'), 12, h), w = Math.max(...words.map((s) => textWidth(s, h, true)));
   flag(S, [x - sg * 0.8, y], [sg, 0], 2.6, 1.2); S.taken.push({ x0: Math.min(x, x - sg * 3.6), x1: Math.max(x, x - sg * 3.6), y0: y - 1.4, y1: y + 1.4 });
   const put = (q, x0, v, align) => { S.T(q, x0, v, h, { align, bold: true }); S.taken.push(kit.textBox(q, x0, v, h, { align, bold: true })); };
   if (!right) { words.forEach((q, i) => put(q, Math.max(x - 4.2, 11.5 + w), y - 0.7 + (words.length - 1) * 1.3 - i * 2.6, 'right')); return; }
-  S.labelFree(t('sheet.end.sign'), [0, 3, 6, 9].flatMap((up) => [[x + 1, y + 2.4 + up, {}], [x + 1, y - 4.4 - up, {}]]).map(([a, b]) => [a, b, { bold: true }]), h, [[x + 2.4, y]]);
+  S.labelFree(t('sheet.end.sign'), [0, 3, 6, 9].map((up) => [x + 1, top + 1.5 + up, { bold: true }]), h, [[x + 2.4, y]]);   // over the heights of this end, which stand beside it
 }
 export function signsOnView(S, X, prims, view, M) {
   const seen = new Set(), P = (p) => M([dot(p, view.R), dot(p, view.U)]); let n = 0;

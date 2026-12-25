@@ -27,5 +27,5 @@ export function northField(value, onchange) {
   }
   function show() { draw(); onchange(); }
   draw();
-  return { box: el('div', { className: 'dc-says-north' }, el('div', {}, el('label', { htmlFor: 'dc-says-north' }, tr('says.north')), ' ', input, ' ', tr('says.north.unit'), el('br'), why), sign), value: read };
+  return { box: el('div', { className: 'dc-says-north' }, el('div', {}, el('label', { for: 'dc-says-north' }, tr('says.north')), ' ', input, ' ', tr('says.north.unit'), el('br'), why), sign), value: read };
 }
