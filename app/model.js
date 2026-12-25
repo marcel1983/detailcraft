@@ -172,7 +172,7 @@ import { usesSays, usesFace } from './sheet-says.js';
 import { usesBars2 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { cleanBarSettings, steelNamed, NAME_MOST } from './rc/bar-settings.js';
-import { usesTank, usesTankParts } from './tank-rec.js';
+import { usesTank, usesTankParts, usesTank13 } from './tank-rec.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings, usesAbove } from './foot-rec.js';
@@ -201,8 +201,9 @@ export const VERSION_TANK = 22;        // written only when a tank is among the 
 export const VERSION_SAYS = 23;       // written only when the project says what else its sheets have to say (sheet-says.js): an older build would draw them without it and drop it. It says it cannot read the file
 export const VERSION_TANK2 = 24;       // written only when a tank has a bottom, annular plates, a top angle, stiffening rings or a roof named (tank-rec.js usesTankParts): an older build would not take its form. It says it cannot read the file.
 export const VERSION_ABOVE = 26;      // written only when a pedestal has its lowest tie over the bends of its bars (foot-rec.js usesAbove): an older build would draw and cut it where it was. It says it cannot read the file
-export const VERSION_FACE = 27;       // written only when the sheets letter the faces of the columns (sheet-says.js usesFace), a word a build before it does not know: it would drop it without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_FACE, NOT_HERE = [25];   // the newest this build reads
+export const VERSION_TANK13 = 28;       // written only when a tank is calculated with the 13th edition of API 650 (tank-rec.js usesTank13): an older build would not take its form. It says it cannot read the file.
+export const VERSION_FACE = 29;       // written only when the sheets letter the faces of the columns (sheet-says.js usesFace), a word a build before it does not know: it would drop it without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_FACE, NOT_HERE = [25, 27];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -524,6 +525,7 @@ export class Model {
     if (usesSays(this.state)) out.version = VERSION_SAYS;
     if (usesTankParts(this.state)) out.version = VERSION_TANK2;
     if (usesAbove(this.state)) out.version = VERSION_ABOVE;
+    if (usesTank13(this.state)) out.version = VERSION_TANK13;
     if (usesFace(this.state)) out.version = VERSION_FACE;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));

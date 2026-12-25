@@ -10,7 +10,7 @@ import { el, put, t, has, api, tell, when } from './parts.js';
 import { thing, FIELD, TRUCK, plainly, sayBars, value } from '/assets/apps/detailcraft/dev/central-words.js';
 import { clashList } from './clashes.js';
 
-const fields = (l, list) => [...new Set(l.map((f) => { const name = FIELD(f.field, list); return 'to' in f && !(list === 'loads' && TRUCK.includes(f.field)) ? t('central.did.set', { field: name, from: plainly(f.from, f.field), to: plainly(f.to, f.field) }) : name; }))].join('; ');
+const fields = (l, list) => [...new Set(l.map((f) => { const name = FIELD(f.field, list); return 'to' in f && !(list === 'loads' && TRUCK.includes(f.field)) ? t(f.lost ? 'central.did.set.lost' : 'central.did.set', { field: name, from: f.lost ? '' : plainly(f.from, f.field), to: plainly(f.to, f.field) }) : name; }))].join('; ');
 /** One thing an edit did, in the reader's language. */
 export const did = (d) => (d.how === 'set' ? (d.fields.length ? t('central.did.of', { what: thing(d.what), did: fields(d.fields, d.what.list) }) : thing(d.what)) : t('central.did.' + d.how, { what: thing(d.what) }));
 export const didList = (l, n, say = did) => [...l.map((d) => el('div', {}, say(d))), n > l.length ? el('div', { className: 'note' }, t('central.did.more', { n: n - l.length })) : null];

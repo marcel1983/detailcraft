@@ -8,15 +8,11 @@
 import { el } from './ui-util.js';
 import { t, has } from './i18n.js';
 import { openDialog } from './notes-dialogs.js';
-import { sortsText, kindsText } from './central-words.js';
+import { sortsText, mayText } from './central-words.js';
 
 const ICON = { on: 'bi-cloud-check', going: 'bi-cloud-arrow-up', away: 'bi-cloud-slash', out: 'bi-cloud-slash', joining: 'bi-cloud' };
 /** What a person may do, in words. */
-export function rightsText(C) {
-  if (!C.rights) return '';
-  const what = C.rights.length ? C.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look');
-  return t('central.may', { what }) + (C.phases ? ' ' + t('central.may.phases', { list: C.phases.join(', ') || '—' }) : '') + (C.kinds ? ' ' + t('central.may.kinds', { list: kindsText(C.kinds) }) : '');
-}
+export const rightsText = (C) => (C.rights ? mayText(C) : '');
 /** Why the server did not do it, in words. */
 const errText = (e) => { const k = 'central.err.' + (e?.code || (e instanceof TypeError ? 'net' : 'failed')); return t(has(k) ? k : 'central.err.failed', { n: 0, why: '' }); };
 const FINAL = { removed: 'removed', kept: 'kept', left: 'left', version: 'version', 'room-closed': 'damaged' };
@@ -34,6 +30,10 @@ export function coverUp(root, name) {
   for (const k of held) k.inert = true; root.append(wait); addEventListener('keydown', hold, true);
   const c = { gone: false, say: (text) => wait.replaceChildren(el('strong', {}, name), el('span', {}, text)), done() { c.gone = true; wait.remove(); for (const k of held) k.inert = false; removeEventListener('keydown', hold, true); } }; return c;
 }
+
+const LISTS = { member: 'members', conn: 'connections', footing: 'footings', stair: 'stairs', rc: 'rc/elements', weld: 'welds' };
+/** The one thing that is picked, as the history of the project names it (server/history.mjs), or ''. */
+export const picked = (l) => (l?.length === 1 && Object.hasOwn(LISTS, l[0].kind) ? LISTS[l[0].kind] + '/#' + l[0].id : '');
 
 export function mountCentral(app, C, { root, fileHost, print, cover = { gone: true } }) {
   const icon = el('i', { className: 'bi bi-cloud', 'aria-hidden': 'true' }), word = el('span', { className: 'app-bar-btn-label' }), button = el('button', { type: 'button', className: 'app-bar-btn dc-central', dataset: { central: '' }, 'aria-haspopup': 'dialog', onclick: () => open() }, icon, word);
@@ -67,11 +67,12 @@ export function mountCentral(app, C, { root, fileHost, print, cover = { gone: tr
     d.fill(); d.done.then(() => { shown = null; });
   }
   function rows() {
-    const out = [el('p', { className: 'dc-central-say', dataset: { centralState: C.status } }, statusText(C))], left = C.leftover();
+    const out = [el('p', { className: 'dc-central-say', dataset: { centralState: C.status } }, statusText(C))], left = C.leftover(), one = picked(app.selected);
     if (C.status === 'out') {
       if (C.reason === 'kept' && left) out.push(el('p', {}, t('central.kept.what', { n: left.pending.length, at: new Date(left.at).toLocaleString(document.documentElement.lang) })), el('p', { className: 'dc-central-do' }, left.copy ? btn(t('central.mine.save'), async () => { if ((await save(left.copy, file(stamp()))).ok) print(t('central.mine.saved')); }, 'save-left', true) : null, btn(t('central.kept.forget'), async () => { await C.dropLeft(); C.again(); }, 'forget')));
       else out.push(el('p', { className: 'dc-central-do' }, btn(t('central.again'), () => C.again(), 'again', true)));
     }
+    if (C.notice && C.status !== 'out') out.push(el('p', { dataset: { centralNotice: '' } }, C.notice));
     if (C.reason === 'signin') out.push(el('p', {}, el('a', { href: '/?p=' + C.project, target: '_blank', rel: 'noopener' }, t('central.signin.link'))));
     if (C.rights) out.push(el('p', {}, rightsText(C)));
     if (C.status !== 'out') out.push(el('p', {}, C.people.length ? t('central.people', { list: [...new Set(C.people)].join(', ') }) : t('central.people.none')));
@@ -82,7 +83,7 @@ export function mountCentral(app, C, { root, fileHost, print, cover = { gone: tr
       if (mine) out.push(el('p', {}, t('central.mine.text')));
       out.push(el('p', { className: 'dc-central-do' }, mine ? btn(t('central.mine.save'), async () => { if ((await save(mine, file(stamp()))).ok) print(t('central.mine.saved')); }, 'save-mine') : null, btn(t('central.refused.clear'), () => { C.clearRefused(); shown?.fill(); }, 'clear')));
     }
-    out.push(el('p', { className: 'dc-central-do' }, C.status === 'on' ? btn(t('central.copy'), takeCopy, 'copy') : null, C.status === 'on' && C.rights?.length ? btn(t('central.keep'), keep, 'keep') : null, el('a', { className: 'btn-line btn-sm-dc', href: '/?p=' + C.project, target: '_blank', rel: 'noopener', dataset: { centralDo: 'project' } }, t('central.page'))));
+    out.push(el('p', { className: 'dc-central-do' }, C.status === 'on' ? btn(t('central.copy'), takeCopy, 'copy') : null, C.status === 'on' && C.rights?.length ? btn(t('central.keep'), keep, 'keep') : null, el('a', { className: 'btn-line btn-sm-dc', href: '/?p=' + C.project, target: '_blank', rel: 'noopener', dataset: { centralDo: 'project' } }, t('central.page')), one ? el('a', { className: 'btn-line btn-sm-dc', href: '/?p=' + C.project + '&piece=' + encodeURIComponent(one), target: '_blank', rel: 'noopener', dataset: { centralDo: 'history' } }, t('central.hist.of-piece')) : null));
     return out;
   }
   function draw() {

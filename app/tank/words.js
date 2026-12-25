@@ -4,8 +4,8 @@
  *
  *   thick(mm, sys), small(mm, sys), len(mm, sys), stress(v, sys)      '4.82 mm' | '0.1897 in.'; '12 m' | '39.37 ft'; '160 MPa' | '23200 psi' (a stress is already in the unit of sys)
  *   plateName(mm, sys), angleName(a, b, t, sys)       '1/4 in. (6.35 mm)', '8 mm'
- *   stdName(code, t), refText(ref, code, t)           'API 650, 10th ed. (1998, addenda to 2003), 3.6.3.2, p. 3-7'
- *   problemText(p, t, sys) · noteText(n, t, sys) · courseText(course, res, t) · buyText(course, res, t) · pieceText(piece, res, t) · footText(foot, res, t) · verdict(res, t) · openText(o, res, t)
+ *   stdName(code, t), refText(ref, code, t)           'API 650, 13th ed. (March 2020, Errata 1), 5.6.3.2, p. 5-20'
+ *   problemText(p, t, sys) · noteText(n, t, sys, code) · inWords(t, code) → t in the words of that edition · courseText(course, res, t) · buyText(course, res, t) · pieceText(piece, res, t) · footText(foot, res, t) · verdict(res, t) · openText(o, res, t)
  */
 import { IN, PSI } from './values.js';
 import { fig } from './formulas.js';
@@ -33,35 +33,41 @@ export const angleName = (a, b, th, sys) => (sys === 'us' ? [a, b, th].map((x) =
 /* i18n-ignore-end */
 
 export const stdName = (code, t) => t(K + 'std.' + code);
-const clause = (c, t) => String(c).split(', ').map((p) => (/^[TA]:/.test(p) ? t(K + 'ref.' + p[0], { n: p.slice(2) }) : p)).join(', ');
-export const refText = (ref, code, t) => (ref ? t(K + (ref.page ? 'ref' : 'ref.nopage'), { std: stdName(code, t), clause: clause(ref.clause, t), page: ref.page }) : '');
+/** What the 13th edition calls or says otherwise: its own words are under the same name with `.v13` behind it. The texts of the 10th stay as they were. */
+const V13 = new Set(['ref.A', 'method.basic', 'method.appA', 'method.shop', 'step.ta', 'fail.appA-limit', 'buy.appA-limit', 'prob.E-appA', 'prob.dia-api', 'prob.dia-shop', 'note.g-appA', 'note.appA-base', 'note.steel-weak-A', 'note.shop-lap', 'note.shop-roof', 'note.ring-table', 'cf.shop', 'cf.appA']);
+/** t, in the words of that edition. */
+export const inWords = (t, code) => (code === 'api650-13' ? (k, o) => t(k.startsWith(K) && V13.has(k.slice(K.length)) ? k + '.v13' : k, o) : t);
+const clause = (c, t) => String(c).split(', ').map((p) => (/^[TAF]:/.test(p) ? t(K + 'ref.' + p[0], { n: p.slice(2) }) : p)).join(', ');
+export const refText = (ref, code, t) => (ref ? t(K + (ref.page ? 'ref' : 'ref.nopage'), { std: stdName(code, t), clause: clause(ref.clause, inWords(t, code)), page: ref.page }) : '');
 
 /** Words for what a value is: 'the height of course 2'. */
 const what = (p, t) => { const w = t(K + 'in.' + p.what), n = p.n ? t(K + 'in.at', { n: p.n }) : p.name ? `(${p.name})` : ''; return n ? w + ' ' + n : w; };
-const LEN = new Set(['H', 'free', 'D']), THICK = new Set(['t', 'least', 'far']);
+const LEN = new Set(['H', 'free', 'D']), THICK = new Set(['t', 'least', 'far', 'd']);
 function fills(vars, sys) {
-  const o = { ...vars }; for (const [k, v] of Object.entries(o)) if (typeof v === 'number') o[k] = LEN.has(k) ? len(v, sys) : THICK.has(k) ? (k === 'far' ? width(v, sys) : thick(v, sys)) : k === 'S' ? stress(v, sys) : fig(v);
+  const o = { ...vars }; for (const [k, v] of Object.entries(o)) if (typeof v === 'number') o[k] = LEN.has(k) ? len(v, sys) : THICK.has(k) ? (k === 'far' || k === 'd' ? width(v, sys) : thick(v, sys)) : k === 'S' ? stress(v, sys) : fig(v);
   return o;
 }
 export function problemText(p, t, sys = 'si') {
-  t = say(t);
+  t = say(inWords(t, p.std));
   const v = p.vars || {}; if (p.code === 'need' || p.code === 'word') return t(K + 'prob.' + p.code, { what: what(v, t) });
   if (p.code === 'range') { const u = { dia: 'mm', h: 'mm', t: 'mm', ca: 'mm', level: 'mm', leg: 'mm', up: 'mm', weld: 'mm', R: 'mm', S: 'MPa', F: 'MPa' }[v.range] || '', [a, b] = RANGE[v.range], us = sys === 'us' && u, k = us === 'mm' ? (v.range === 'dia' || v.range === 'h' || v.range === 'level' ? 304.8 : IN) : PSI, n = (x, up) => (us ? (up ? Math.ceil(x / k * 100 - 1e-9) : Math.floor(x / k * 100 + 1e-9)) / 100 : x);
     return t(K + 'prob.range', { what: what(v, t), from: n(a, true), to: [n(b, false), us ? (k === 304.8 ? 'ft' : k === IN ? 'in' : 'psi') : u].filter(Boolean).join(' ') }); }
   return t(K + 'prob.' + p.code, { ...fills(v, sys), ...(['level-over', 'dia-api', 'dia-shop', 'high'].includes(p.code) ? { most: len(v.most, sys), ...(v.h ? { h: len(v.h, sys) } : {}) } : {}) });
 }
-export function noteText(n, t, sys) {
-  t = say(t);
-  const o = fills(n.vars || {}, sys); if (n.vars?.leg) o.size = angleName(n.vars.leg, n.vars.leg, n.vars.t, sys); if (n.code === 'size') o.size = String(n.vars.size).replace(/^api12d-10:/, 'API 12D, '); if (n.code === 'stress-over') o.most = stress(n.vars.most, sys); if (n.code === 'least-other') o.most = thick(n.vars.most, sys);
+export function noteText(n, t, sys, code = '') {
+  t = say(inWords(t, code));
+  const o = fills(n.vars || {}, sys); if (n.vars?.leg) o.size = angleName(n.vars.leg, n.vars.leg, n.vars.t, sys); if (n.code === 'size') o.size = String(n.vars.size).replace(/^api12d-10:/, 'API 12D, '); if (n.code === 'stress-over') o.most = stress(n.vars.most, sys); if (n.code === 'ring-high') o.most = len(n.vars.most, sys); if (n.code === 'least-other') o.most = thick(n.vars.most, sys);
   return t(K + 'note.' + n.code, o);
 }
 const failText = (f, sys, t) => (f.over !== undefined ? t(K + 'fail.' + f.by, { v: lack(f.over, sys) }) : t(K + 'fail.short', { v: lack(f.short, sys), by: t(K + 'by.' + f.by) }));
 export function courseText(c, res, t) {
+  t = inWords(t, res.v.code);
   if (c.status === 'enough') return t(K + 'st.enough.' + (c.test !== null ? 'test' : 'plain'));
   if (c.status === 'empty' || c.status === 'unsaid') return t(K + 'st.' + c.status);
   return c.fails.map((f) => failText(f, res.v.units, t)).join('; ');
 }
 export function buyText(c, res, t) {
+  t = inWords(t, res.v.code);
   const sys = res.v.units; if (c.status === 'unsaid') return '-';
   if (c.plate === null) return t(K + 'buy.' + c.noPlate, { v: thick(c.plateNeed ?? c.need, sys), most: c.most ? thick(c.most.mm, sys) : '' });
   return plateName(c.plate, sys) + (c.plateBy === 'above' || c.plateBy === 'dia' ? ' ' + t(K + 'buy.' + c.plateBy) : '');
@@ -76,11 +82,11 @@ export function pieceText(p, res, t) {
 /** The fillets between shell and bottom: '8 mm each side at least'. */
 export function footText(p, res, t) {
   const sys = res.v.units; if (p.status === 'unsaid') return t(K + 'pc.unsaid'); if (p.status === 'empty') return t(K + 'foot.empty', { v: thick(p.need, sys) });
-  return t(K + 'foot.' + p.status, { v: thick(p.need, sys), most: p.most === null ? '' : small(p.most, sys) });
+  return t(K + 'foot.' + p.status, { v: thick(p.need, sys), most: p.most === null ? '' : small(p.most, sys), ...(p.groove ? { leg: small(p.groove.leg, sys), depth: small(p.groove.depth, sys) } : {}) });
 }
 export function verdict(res, t) {
   const s = res.summary, some = (k) => (s[k].length ? t(K + 'sum.' + k, { n: s[k].length, list: s[k].join(', ') }) : ''), all = !s.short.length && !s.unsaid.length && !s.empty.length;
   return [all ? t(K + 'sum.enough') : some('short'), s.pieces ? t(K + 'sum.pieces') : '', s.baseOpen ? t(K + 'sum.base-open') : '', some('unsaid'), some('empty'), t(K + 'sum.open')].filter(Boolean).join(' ');
 }
 export const openText = (o, res, t) => t(K + 'open.' + o.id) + (o.typed ? ' ' + t(K + 'open.typed') : '');
-export const rowText = (r, res, t) => { t = say(t); const sys = res.v.units; return t(K + 'row.' + r.id + (r.id === 'beyond' && r.has !== null ? '.has' : ''), { v: width(r.need, sys) }) + (r.has === null ? (r.id === 'inside' || r.id === 'outside' ? ' ' + t(K + 'row.none') : '') : ' ' + t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) })); };
+export const rowText = (r, res, t) => { t = say(t); const sys = res.v.units; return t(K + 'row.' + r.id + (r.id === 'beyond' && r.has !== null ? '.has' : ''), { v: width(r.need, sys) }) + (r.has === null ? (r.id === 'inside' || r.id === 'outside' || r.id === 'face' ? ' ' + t(K + 'row.none') : '') : ' ' + (r.free ? t(K + 'row.free', { v: width(r.has, sys) }) : r.ok === null ? t(K + 'row.blind', { v: width(r.has, sys) }) : t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) }))); };
