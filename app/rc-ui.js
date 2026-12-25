@@ -433,7 +433,7 @@ export function mountRc(app) {
   function newer(sch) {
     if (!barListOn(S())) return {};
     const of = barNames({ state: S(), marks: app.marks(), built: app.built() }, sch), last = S().barLists?.at(-1);
-    return { letters: true, names: (r, most) => fewNames(of(r), most), ...(last ? { sub: sentHead(last, sch.rows) } : {}) };
+    return { letters: true, names: (r, most) => fewNames(of(r), most), ...(last ? { sub: sentHead({ ...last, by: '', note: '' }, sch.rows) } : {}) };
   }
   /** only: one element's id, or { footing: id } for that footing alone. */
   function sheets(only = null) {
