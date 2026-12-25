@@ -92,6 +92,11 @@ Actualizado: 24 de diciembre de 2026.
 - Placas dobladas en la revisión de choques; recortar, dividir y unir vigas de peralte variable y placas; copias en dos direcciones y a lo largo de una pieza, y simetría en cualquier plano ([ayuda](app/help/select-and-change.md)).
 - Falta que un ingeniero valide estas revisiones, y probar los archivos NC con muescas en una máquina.
 
+**Zapatas listas para entregar con el acero**
+- Plano de armado de cada zapata (planta, dos cortes, varillas, niveles, volumen, peso, placa base y anclas) y tabla de zapatas, en PDF y DXF ([ayuda](app/help/footings-and-rebar.md)).
+- Pedestales con sus varillas, estribos y los estribos de arriba para las anclas; la placa base se apoya en ellos. Parrilla superior, varillas cortas más juntas bajo la columna (ACI 318-19 13.3.3.3), traslapes según el largo comercial y arranques para varias columnas.
+- Falta: pedestales girados, redondos o de otro concreto, zapatas escalonadas, varillas laterales y silletas, la resistencia del pedestal, y que un ingeniero revise los planos.
+
 **Modelos grandes: la ventana**
 - Al abrir y después de cada cambio aparece primero la imagen; las revisiones de Problemas siguen poco a poco, sin congelar la ventana, y un informe espera a que terminen ([ayuda](app/help/troubleshooting.md#a-large-model)).
 - Al girar se dibuja solo lo que está a la vista, con las piezas iguales juntas y los pernos por zonas; seleccionar miles de piezas y la lista de Problemas, agrupada por lo que está mal, ya no detienen el trabajo.

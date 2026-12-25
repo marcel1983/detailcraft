@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: f63db404
+from: e7547eb4
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Zapatas listas para entregar con el acero.** Cada zapata tiene un plano de armado, con planta, dos secciones, barras, niveles, volumen, peso, placa de base y barras de anclaje, y hay una tabla de todas, en PDF o DXF. Una zapata puede tener pedestales con sus barras y cercos, parrilla superior, barras solapadas según la longitud comercial y arranques para varios pilares, y la placa de base se apoya en el pedestal bajo su pilar. Véase [Pedestales, parrilla superior, solapes y otros pilares](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns).
 - **Revise los cercos cortados con listas anteriores.** Los estribos y cercos cerrados con ganchos de 135° se listaban demasiado cortos: faltaban 67 mm en #3, 90 mm en #4 y 112 mm en #5 en cada uno, y también en los demás diámetros. Su longitud, peso, dibujo, vista 3D y archivo IFC ya son correctos, así que los totales de los modelos anteriores crecen; las marcas son las mismas. Mida lo que se cortó con una lista anterior antes de usarlo. Consulte [Marcas de barra y tabla de doblado](topic:reinforced-concrete#bar-marks-and-the-bending-schedule).
 - **DWG y DXF como los espera una oficina de ingeniería.** Un archivo con el modelo a tamaño real y cada hoja como presentación, con cotas que miden, bloques y capas con los nombres de su oficina; o las plantas y alzados en un dibujo en su lugar real, para que otras oficinas lo pongan debajo del suyo. Los archivos de antes siguen iguales. Vea [DWG o DXF para otra oficina](topic:drawings#download-for-an-office).
 - **Listas con su propio formato.** Elija qué lleva una lista, sus columnas, palabras, unidades, filtros, grupos, totales y hoja, con una columna calculada con fórmula, y véala con el modelo abierto. Catorce formatos listos para copiar; PDF, Excel con fórmulas y CSV; guardados en el navegador, en el modelo o en un archivo para otros. Vea [Listas con su propio formato](topic:own-reports).

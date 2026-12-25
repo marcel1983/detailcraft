@@ -11,19 +11,23 @@ import { readNum } from './numtext.js';
 import { getProfile, catalogGroups } from './profiles.js';
 import { genForm, genResults } from './stair-ui.js';
 import { stairGeometry } from './stair.js';
+import { mountFootMore } from './foot-more-ui.js';   // pedestals, top mat, laps, further starters
 
 export function mountFootingStair(ctx) {
   const { opts, print, edit, deleteSelection, phaseField, renderProps, field, numIn, textIn, selectIn, materialOptions, addByGridForm, xfBlock, check, deepAssign, download, mm, r1, stairDlg } = ctx;
 
+  const barGroups = () => { const opt = (b) => [b, barLabel(b, ctx.settings.barNames) + ' (' + r1(BARS.get(b).db) + ' mm)']; return [{ group: BAR_SOURCE, items: BAR_SETS.astm.map(opt) }, { group: BAR_SOURCE_BS, items: BAR_SETS.bs.map(opt) }]; };
+  const footMore = mountFootMore({ el, field, numIn, selectIn, check, print, barGroups, label: (b) => barLabel(b, ctx.settings.barNames), state: () => ctx.model.state, fy: () => ctx.model.state.rc?.settings?.fy || 420, stock: () => ctx.model.state.rc?.settings?.stock || 12000, sheet: (id) => ctx.openFootingSheet(id) });
   function footingProps(f) {
-    const out = [el('div', { className: 'dc-props' }, ...phaseField([{ kind: 'footing', id: f.id }], f.phase || 1)), ...footingForm(f, (patch) => edit(tr('app.undo.footing'), (tx) => tx.updateFooting(f.id, patch)), false)];
+    const change = (patch) => edit(tr('app.undo.footing'), (tx) => tx.updateFooting(f.id, patch));
+    const out = [el('div', { className: 'dc-props' }, ...phaseField([{ kind: 'footing', id: f.id }], f.phase || 1)), ...footingForm(f, change, false), ...footMore.form(f, change)];
     const ft = ctx.built.footings.find((x) => x.f.id === f.id);
     const list = ctx.schedule.byFooting.get(f.id) || [];
     const t = el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, el('th', {}, tr('app.bars.mark')), el('th', {}, tr('app.bars.bars')), el('th', { className: 'n' }, tr('app.bars.no')), el('th', { className: 'n' }, tr('app.bars.length')))),
       el('tbody', {}, ...list.map(({ group, mark }) => el('tr', {}, el('td', {}, mark), el('td', {}, barLabel(group.bar, ctx.settings.barNames) + ' ' + group.role.toLowerCase()), el('td', { className: 'n' }, String(group.count)), el('td', { className: 'n' }, mm(group.length))))));
     out.push(el('div', { className: 'dc-block' }, el('p', { className: 'dc-sub' }, tr('app.bars.title')), t,
       el('p', { className: 'dc-note' }, tr(BARS.get(f.mat.barX)?.set === 'bs' ? 'app.bars.note.bs' : 'app.bars.note', { m3: footingVolume(f, ft?.pockets).toFixed(2), source: BARS.get(f.mat.barX)?.set === 'bs' ? BAR_SOURCE_BS : BAR_SOURCE }))));
-    if (ft?.problems.length) out.push(el('ul', { className: 'dc-msgs' }, ...ft.problems.map((x) => el('li', {}, x.text))));
+    if (ft?.problems.length || ctx.built.problems.some((x) => x.ref === f.id)) out.push(el('ul', { className: 'dc-msgs' }, ...[...ft.problems, ...ctx.built.problems.filter((x) => x.ref === f.id && !ft.problems.some((q) => q.text === x.text))].map((x) => el('li', {}, x.text))));
     out.push(...xfBlock([{ kind: 'footing', id: f.id }]));
     out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete'))));
     return out;
@@ -57,8 +61,7 @@ export function mountFootingStair(ctx) {
     return host;
   }
   function footingForm(f, set, placing) {
-    const opt = (b) => [b, barLabel(b, ctx.settings.barNames) + ' (' + r1(BARS.get(b).db) + ' mm)'];
-    const barO = [{ group: BAR_SOURCE, items: BAR_SETS.astm.map(opt) }, { group: BAR_SOURCE_BS, items: BAR_SETS.bs.map(opt) }];
+    const barO = barGroups();
     if (window.ccPropGrid) {   // 0.8: the shared grid where the shell has it (a build or edition without it keeps the form below)
       const g = [footingGrid(f, set, placing, barO)];
       if (placing) { g.push(el('p', { className: 'dc-note' }, tr('app.foot.hook-leg', { bar: barLabel(f.mat.barX, ctx.settings.barNames), leg: mm(hookLeg(BARS.get(f.mat.barX))) }))); g.push(addByGridForm()); }

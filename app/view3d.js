@@ -68,6 +68,7 @@ import { holeSpot } from './profiles.js';
 import { hardware } from './bolt-size.js';   // the true sizes of a bolt made by the rule
 import { studPoint, STUD_HEADS } from './studs.js';
 import { shellShaded } from './shell-solid.js';   // a plate rolled, conical or twisted
+import { pedSeat } from './foot-rec.js';   // the pedestals of a footing
 
 /** Where a hole's dark plugs go along it: one for a round hole, a row of them for a slot. */
 function slotPlugs(h) {
@@ -421,6 +422,12 @@ export class View3D {
         k.position.set(P.at[0], P.at[1], (P.top + P.bottom) / 2); k.rotation.z = Math.atan2(P.way[1], P.way[0]);
         g.dispose(); this.root.add(k);
       }
+      (f.peds || []).forEach((p, i) => {   // its pedestals
+        const q = pedSeat(f, i), g = new THREE.BoxGeometry(p.w, p.d, p.h), b = new THREE.Mesh(g, this.mats.concrete), l = new THREE.LineSegments(new THREE.EdgesGeometry(g), this.mats.edge);
+        for (const o of [b, l]) { o.position.set(q.x, q.y, f.top + p.h / 2); o.rotation.z = m.rotation.z; }
+        b.renderOrder = 2; addPick(b, { kind: 'footing', id: f.id }, 'concrete'); this.root.add(l); b.updateMatrixWorld();
+        this.box.union(new THREE.Box3().setFromObject(b).applyMatrix4(new THREE.Matrix4().makeScale(1 / MM, 1 / MM, 1 / MM)));
+      });
       m.updateMatrixWorld();
       this.box.union(new THREE.Box3().setFromObject(m).applyMatrix4(new THREE.Matrix4().makeScale(1 / MM, 1 / MM, 1 / MM)));
       for (const g of this.barsMode === 'hide' ? [] : ft.bars) {

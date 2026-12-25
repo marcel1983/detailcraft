@@ -10,6 +10,7 @@ import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { readNum } from './numtext.js';
 import { congestion, congestionProblems, heat, tightShare } from './congestion.js';
+import { usesMore } from './foot-rec.js';
 
 export function mountCongestion(app) {
   const o = { aggregate: 0, vibrator: 0 };   // this window's choices (not saved in the model)
@@ -74,6 +75,7 @@ export function mountCongestion(app) {
         el('div', { className: 'dc-rep-head' }, el('h3', {}, app.label(f.id)), el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => app.select({ kind: 'footing', id: f.id }) }, t('app.rep.select'))),
         canvas,
         el('p', { className: tight ? 'dc-note is-hard' : 'dc-note' }, tight ? t('cong.tight', { opening: Math.round(map.worst.opening * 10) / 10, need: Math.round(map.need * 10) / 10, pct: Math.max(1, Math.round(share * 100)) }) : t('cong.ok', { need: Math.round(map.need * 10) / 10, worst: Math.round(map.worst.opening) }))));
+      if (usesMore(f)) out.push(el('p', { className: 'dc-note', dataset: { congMore: '' } }, t('foot.cong.note')));
     }
     out.push(el('p', { className: 'dc-note' }, t('cong.note')));
     return out;

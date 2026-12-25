@@ -49,6 +49,7 @@ import { cellParts, cellBoxes } from './part-sheets.js';
 import { sheetNoOf } from './stair-sheet.js';
 import { t } from './i18n.js';
 import { worldMesh } from './shell-mesh.js';   // a plate rolled, conical or twisted
+import { topOf } from './foot-rec.js';
 
 export const CLOSE = 300;
 const LONE = 3000;   // mm a cut on a plan or elevation may be longer than the piece it holds on to is wide and still be about it
@@ -242,7 +243,7 @@ function fill(v, ctx, grow) {
   }
   if (!parts.length) return lost('empty', v.rec);
   if (v.B.space === 'world' && (grow[0] || grow[1])) for (const { f } of ctx.built.footings) {
-    const c = Math.cos((f.rotation || 0) * Math.PI / 180), e = Math.sin((f.rotation || 0) * Math.PI / 180), q = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [f.top - f.H, f.top].map((z) => { const w = sub([f.x + c * i * f.L / 2 - e * j * f.B / 2, f.y + e * i * f.L / 2 + c * j * f.B / 2, z], v.o); return [dot(w, v.R), dot(w, v.U), dot(w, v.N)]; }))), at = [0, 1, 2].flatMap((k) => { const a = q.map((p) => p[k]); return [Math.min(...a), Math.max(...a)]; });
+    const c = Math.cos((f.rotation || 0) * Math.PI / 180), e = Math.sin((f.rotation || 0) * Math.PI / 180), q = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [f.top - f.H, topOf(f)].map((z) => { const w = sub([f.x + c * i * f.L / 2 - e * j * f.B / 2, f.y + e * i * f.L / 2 + c * j * f.B / 2, z], v.o); return [dot(w, v.R), dot(w, v.U), dot(w, v.N)]; }))), at = [0, 1, 2].flatMap((k) => { const a = q.map((p) => p[k]); return [Math.min(...a), Math.max(...a)]; });
     if (at[1] < v.win[0] || at[0] > v.win[1] || at[3] < v.win[2] || at[2] > v.win[3] || at[5] < v.far || at[4] > v.near) continue;
     for (let k = 0; k < 6; k += 2) { b[k] = Math.min(b[k], at[k]); b[k + 1] = Math.max(b[k + 1], at[k + 1]); }
   }
@@ -395,7 +396,7 @@ function drawView(S, v, n, at, id, ctx) {
     });
     const feet = built.footings.length && v.B.space === 'world' ? { kind: 'section', R: v.R, U: v.U, N: v.N, A: v.N, lo: dot(v.o, v.N) + v.deep[0], hi: dot(v.o, v.N) + v.deep[1], scaleHint: n } : null;
     const shift = ([x, y]) => [x - dot(v.o, v.R), y - dot(v.o, v.U)], move = (pr) => ({ ...pr, pts: pr.pts.map(shift), ...(pr.along ? { along: pr.along.map(shift) } : {}), ...(pr.arc ? { arc: pr.arc.map(shift) } : {}) });
-    const upright = feet && Math.abs(v.N[2]) > 0.9, footings = feet ? built.footings.filter((f) => !upright || (f.f.top >= Math.min(feet.lo, feet.hi) && f.f.top - f.f.H <= Math.max(feet.lo, feet.hi))) : [];
+    const upright = feet && Math.abs(v.N[2]) > 0.9, footings = feet ? built.footings.filter((f) => !upright || (topOf(f.f) >= Math.min(feet.lo, feet.hi) && f.f.top - f.f.H <= Math.max(feet.lo, feet.hi))) : [];
     if (footings.length && parts.length <= CLOSE) for (const pr of kit.gaContent(ctx.state, { ...built, parts: [], footings }, marks, feet).prims.map(move)) P(pr.pts.map(M), { ...pr.style, closed: true });
     if (parts.length <= CLOSE) close(parts); else {
       // many parts: drawn as the plans and elevations are

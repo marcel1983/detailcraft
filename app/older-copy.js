@@ -34,6 +34,7 @@ import { carves } from './block-cut.js';
 import { withoutCurved } from './curve-check/settings.js';
 import { withoutRule } from './bolt-change.js';
 import { build } from './build.js';
+import { usesMore } from './foot-rec.js';
 
 export function olderModel(model, { built, marks }) {
   if (holdsMany(model.state)) return { why: t('file.older.many', { n: model.state.connections.length, max: OLD_FILE_MAX.connections }) };   // it would leave the rest out
@@ -47,6 +48,7 @@ export function olderModel(model, { built, marks }) {
   { const n = conns.filter(usesTubeFlange).length; if (n) return { why: t('file.older.tubes', { n }) }; }
   { const n = conns.filter(usesHaunchTurn).length; if (n) return { why: t('file.older.haunches', { n }) }; }
   { const n = conns.filter(usesStiffHaunch).length; if (n) return { why: t('file.older.stiff-haunch', { n }) }; }
+  const feet = model.state.footings.filter(usesMore).length; if (feet) return { why: t('file.older.footings', { n: feet }) };   // pedestals, a top mat, laps
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;
   const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);

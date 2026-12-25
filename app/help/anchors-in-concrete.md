@@ -17,7 +17,7 @@ It is an **aid until an engineer has reviewed it**. You say what the concrete is
 1. Select the base plate and give it its forces under {{ui:Strength check, AISC 360-22}}. Use LRFD: ACI 318 has no other loads. Add the case with the least load down as well, because it is often the worst one for the rods.
 2. Press {{ui:Check the anchors in the concrete}}.
 3. Choose the {{ui:Code}}: ACI 318-19 or ACI 318-25. Ask your engineer which one the job uses.
-4. Under {{ui:Edges and thickness}}, take them from the footing the plate [stands on](topic:base-plates#base-plates-and-footings), or type them. A side left empty is taken as far away, and the report says so.
+4. Under {{ui:Edges and thickness}}, take them from the footing the plate [stands on](topic:base-plates#base-plates-and-footings), or type them. On a pedestal its sides are the edges, and its height is the thickness unless the rods go on into the footing. A side left empty is taken as far away, and the report says so.
 5. Say how the rods end in the concrete: a nut or head, with or without a plate washer, or a hook.
 6. Under {{ui:The shear goes down by}}, choose friction, the shear lug or the rods. Until you do, the shear is not checked.
 7. Read the table, the sketch and {{ui:Not checked}}.
