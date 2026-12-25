@@ -10,6 +10,7 @@ import { el } from './ui-util.js';
 import { PREFIX_RE, PART_PREFIX, ASM_PREFIX } from './numbering.js';
 import { KINDS, SEPS, ORDERS, HOLE_STEPS, MAX_ROWS, MAX_START, MAX_PAD, cleanRules, filledRows, readPhases, rulesOf } from './mark-rules.js';
 import { planNumbering, applyPlan } from './mark-plan.js';
+import { frozenIds } from './send-rec.js';
 
 const SHOWN = 300, WAIT = 250;
 const kindWord = (k) => tr(['hr', 'ld', 'angle'].includes(k) ? 'mrule.kind.' + k : 'rep.type.' + k);
@@ -81,10 +82,11 @@ export function mountMarkRules({ ST, root, edit, print, ask, restoreFocus }) {
     if (F.bad.size) { F.say.textContent = [...F.bad.values()][0]; F.view.classList.add('is-old'); return; }
     at = { m: ST.model, v: ST.model.version }; plan = planNumbering(ST.model.state, ST.built, ST.marks, { rules: said(F.d) }, { release: F.release });
     F.view.classList.remove('is-old'); F.say.textContent = ''; F.go.disabled = false;
-    const rows = filledRows(F.d.rows), c = plan.changes, n = c.reduce((s, q) => s + q.n, 0), kept = count(), old = document.activeElement?.dataset?.mrule === 'release';
+    const frozen = frozenIds(ST.model.state).asm.size, rows = filledRows(F.d.rows), c = plan.changes, n = c.reduce((s, q) => s + q.n, 0), kept = count(), old = document.activeElement?.dataset?.mrule === 'release';
     const rel = check(tr('mrule.release', { n: kept }), F.release, (v) => { F.release = v; }, tr('mrule.release.hint')); rel.querySelector('input').dataset.mrule = 'release';
     F.view.replaceChildren(el('h3', {}, tr('mrule.view')), ...(kept ? [rel] : []),
       ...(plan.stay && !F.release ? [el('p', { className: 'dc-note' }, tr('mrule.stay', { n: plan.stay }))] : []),
+      ...(frozen ? [el('p', { className: 'dc-note', dataset: { mruleSent: '' } }, tr('send.stay', { n: frozen }))] : []),
       ...plan.issued.length ? [el('p', { className: 'dc-mrule-warn' }, issuedText(plan))] : [],
       ...rows.blank.map((k) => el('p', { className: 'dc-mrule-warn' }, tr('mrule.note.blank', { n: k }))),
       ...plan.notes.map((q) => el('p', { className: 'dc-mrule-warn' }, tr('mrule.note.' + q.key, q.key === 'unused' ? { n: rows.at[q.n - 1] } : q))),

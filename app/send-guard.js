@@ -9,6 +9,7 @@
  *   sentWhy(now, after, cache) → null, or why an edit that came from elsewhere may not go in: { code: 'sent', what (marks), send } · { code: 'twice' … } · { code: 'sendno' }     (live.js, server/room.mjs)
  *   mayReach(ops) → is it to be looked at: does the edit write any list that makes steel, or a sending
  *   sayBroken(list) → the sentence
+ * The app builds the model after each edit anyway: that build is taken here (model.made, or model.makeNow(state), detailcraft.js), so an edit is not much slower for it.
  * The model before and after are built by the same program, one after the other: an update of it that makes a joint some other way stops nobody.
  * A joint that leaves the sent steel alone is allowed. Undo and redo go on in their order, as with locks. The changes of a revision are allowed to the pieces it opens.
  */
@@ -54,7 +55,7 @@ export function sendGuard(model) {
   return {
     check(tx) {
       if (tx.steel === false) { k.v = model.version + 1; return; }   // only drawings: the steel is as it was
-      const held = both(before, frozenIds(s)), is = steelOf(s, build(s, { cache: k.cache }), held.keys()), bad = compare(held, k.steel, is);
+      const held = both(before, frozenIds(s)), is = steelOf(s, (model.made || model.makeNow?.(s))?.built || build(s, { cache: k.cache }), held.keys()), bad = compare(held, k.steel, is);
       if (bad.length) { k.v = -1; throw new Error(sayBroken(bad)); }
       const all = frozenIds(s).asm; if ([...all.keys()].join() === key) k.v = model.version + 1; else k.v = -1;
     },

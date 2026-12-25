@@ -232,8 +232,8 @@ async function start(root) {
 
   ST.model = new Model(freshState());
   /** Notes, moves and views stay with the pieces that are as theirs was when an edit deletes or changes it. What the edit makes is built for that, once: recompute takes it from the model. */
-  const follow = (tx, state) => rehome(tx, state, { marks: ST.marks, built: ST.built, after: () => { ST.buildVer = -1; return ST.model.made = madeOf(state, null); } });   // buildVer: were the edit refused, all is looked at next
-  ST.model.follow = follow;
+  const makeNow = (state) => { ST.buildVer = -1; return ST.model.made = madeOf(state, null); }, follow = (tx, state) => rehome(tx, state, { marks: ST.marks, built: ST.built, after: () => makeNow(state) });   // buildVer: were the edit refused, all is looked at next
+  ST.model.follow = follow; ST.model.makeNow = makeNow;   // sheet-anchor.js, send-guard.js
   const undoHook = mountUndoHook({ getModel: () => ST.model });   // 0.9 EG.77 undo across apps (follows the model when a file opens: attach)
   ST.built = null;
   ST.marks = null;
@@ -783,7 +783,7 @@ async function start(root) {
     leaveSession(liveNow());   // confirmDiscard asked; one that began since ends too, while the model it is on is still here
     ST.model = m;
     undoHook.attach();
-    ST.model.follow = follow;
+    ST.model.follow = follow; ST.model.makeNow = makeNow;   // sheet-anchor.js, send-guard.js
     ST.model.on(refresh);
     ST.model.on(() => refreshAutosave());
     ST.model.on(addonModelChanged); addonModelChanged();
