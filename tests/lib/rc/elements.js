@@ -36,6 +36,7 @@ import { cleanLapPlan, lapShare, planRun, lapMarks } from './laps.js';   // 0.14
 import { bend, hookTail, outDims, cutLength, closedTie } from './bars.js';
 import { cleanRule, setOut } from './setout.js';   // 0.14 MW.586
 import { cleanBarSettings } from './bar-settings.js';
+import { hookFactors, coreAt } from './hook-factors.js';
 import { cleanInner, columnTies, freeBars } from './inner-ties.js';
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 
@@ -406,9 +407,11 @@ export function elementBars(el, ctx) {
       // anchorage into each support
       for (const i of [0, 1]) {
         const s = supInfo[i];
-        const req = hk ? hookDevelop(b, o) : develop(b, o);
+        const ends = ys.map((y) => P(i ? x1 : x0, y, zc)), zs = [zc, zc + hookDir * legV].map((z) => P(0, 0, z)[2]);   // the hook stands between these two levels
+        const F2 = hk ? hookFactors(S, { db: b.db, n: nUse, spacing: clear + b.db, core: coreAt(ctx.elements || [], { ends, z: [Math.min(...zs), Math.max(...zs)], ey, db: b.db, tie: (n) => bars.get(n)?.db || 0 }) }) : null;
+        const req = hk ? hookDevelop(b, F2 ? { ...o, ...F2 } : o) : develop(b, o);
         const avail = s.len > 0 ? s.len - c - st.db : null;
-        anchors.push({ role, end: i, bar: spec.bar, req: req.value, provided: avail, hooked: hk, clause: req.clause, terms: req.terms, col: s.col || null, legShort: hk && hookLegOut(b) > room + 1e-6 });
+        anchors.push({ role, end: i, bar: spec.bar, req: req.value, provided: avail, hooked: hk, clause: req.clause, terms: req.terms, col: s.col || null, legShort: hk && hookLegOut(b) > room + 1e-6, ...(F2 ? { why: F2.why } : {}) });
       }
       info[role] = { ys, z: zc, clear, bar: spec.bar, n: nUse, spacing: nUse > 1 ? (2 * yMax) / (nUse - 1) : 0, x0, x1, lapL: lapUse, o: P(0, 0, zc) };   // x0, x1, lapL, o: where a lap may go and the bar's axis (MW.631 lap grip)
     };
@@ -704,7 +707,7 @@ export function checkElement(el, res, ctx) {
   res.anchors.forEach((a) => {
     const id = 'anchor:' + a.role + ':' + a.end;
     if (a.provided === null) out.push(note(id, 'anchor-unknown', a.clause, { role: a.role, end: a.end, need: r1(a.req) }));
-    else out.push(mk(id, a.hooked ? 'anchor-hook' : 'anchor', a.clause, a.provided, a.req, '>=', 'mm', { role: a.role, end: a.end, bar: a.bar }));
+    else out.push(mk(id, a.hooked ? 'anchor-hook' : 'anchor', a.clause, a.provided, a.req, '>=', 'mm', { role: a.role, end: a.end, bar: a.bar, ...(a.why ? Object.fromEntries(Object.entries(a.why).map(([k, v]) => ['hook_' + k, v])) : {}) }));
     if (a.legShort) out.push({ id: id + ':leg', code: 'hook-room', clause: ACI + ' Table 25.3.1', status: 'fail', severity: 'warning', vars: { role: a.role, bar: a.bar } });
   });
   if (el.kind === 'beam') {

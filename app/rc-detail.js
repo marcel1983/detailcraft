@@ -9,6 +9,7 @@
  *   mergeSchedule(foot, rc)   → the schedule detailcraft.js keeps: footing rows then the structure's rows (one table, one CSV, one total)
  *   rcProblems(rb, labelOf)   → [problem]                                  the checks that fail (and supports nobody gave), shared shape
  *   checkText(c)              → the check in words (rc.chk.<code>)
+ *   anchorsWith(state, el, settings) → the element's anchorages with other settings: what a change of them would do
  *   barOf(name)               → a bar of rebar.js, or a size read from a file (Ø<d>)
  *   rcAnchor(state, ref)      → [x, y, z] where a ⚠ marker sits
  *   mergeInto(obj, patch)     → a deep merge (objects only; arrays and values replace)
@@ -22,6 +23,7 @@ import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { outDims, centerLength } from './rc/bars.js';
 import { cleanBarSettings } from './rc/bar-settings.js';
 import { barsWords } from './rc-ties.js';
+import { hookWords } from './rc-hooks.js';
 import { bookOf } from './bar-sent.js';
 import { t } from './i18n.js';
 
@@ -134,6 +136,10 @@ export function looseGroups(list) {
 export function barsWith(state, el, settings) {
   try { return elementBars(el, { bars: barsMap, settings, elements: state.rc.elements, footings: state.footings || [] }).groups; } catch { return []; }
 }
+/** What the bars at the ends of an element's supports need and have, as they would be with other settings (rc-hooks.js); as in rcBuild. */
+export function anchorsWith(state, el, settings) {
+  try { return elementBars(el, { bars: barsMap, settings, elements: state.rc.elements, footings: state.footings || [] }).anchors; } catch { return []; }
+}
 export function rcBuild(state) {
   const rc = state.rc || null;
   const settings = rc ? rc.settings : cleanSettings({});
@@ -185,7 +191,7 @@ export function checkText(c) {
   if (vars.kind) vars.kind = t('rc.lapkind.' + vars.kind);
   if (vars.which) vars.which = barsWords(Object.fromEntries(String(vars.which).split(' ').map((s) => [s[0], s.slice(1).split(',')])));
   if (vars.layer && /^(bottom|top|near|far)$/.test(vars.layer)) vars.layer = t('rc.mesh.layer.' + vars.layer);
-  return t('rc.chk.' + c.code, vars);
+  return t('rc.chk.' + c.code, vars) + (c.vars?.hook_r ? '. ' + hookWords(c.vars, 'hook_') : '');
 }
 /** The checks the Problems panel shows: failures, and anchorage nobody can check because the support is not known. */
 export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {
