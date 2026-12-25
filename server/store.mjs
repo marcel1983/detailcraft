@@ -4,7 +4,7 @@
  *
  *   m-<q>.detailcraft     the model as it was after edit q: a normal file DetailCraft opens. Earlier ones are packed (.detailcraft.gz)
  *   m-<q>.json            { q, sum, at, by, byId, kind, label, kept, copied, also, size }   sum: of the file, so a damaged one is known. copied: a copy was taken from it; also: further names it was
- *                         given, [{ label, by, byId, at }]. before: { what, n, of, g, by, at } kept because much was deleted or changed right after it (large.mjs)
+ *                         given, [{ label, by, byId, at }]. before: { what, n, of, g, by, at, few } kept because much was deleted or changed right after it (large.mjs); few: it was no large delete
  *   told.json             what somebody is told when he comes in the next time (large.mjs)
  *   l-<q>.log             the edits after it: { q, c, n, u, by, label, ops, at }; { q, whole, … } when the project went back to an earlier version: the whole file
  *   texts/<hash>          pictures, drawings and sheets that are too large for an edit, until the next model file has them
@@ -16,7 +16,8 @@
  *   st.open() → { text, q, edits, notes }    the newest sound model file and every sound edit after it, whatever files they are in; notes: what was mended, in words for the state page
  *   st.add(edit)                             on the disk when it returns
  *   st.roll(text, q, { by, byId, kind, label, kept })   a new model file; the one before is packed; old ones go (`keep`, `keepBytes`)
- *        What is there already keeps who made it and its name: a second name is added to it. An earlier file stays when it has a name, or when it is one of the last COPIES a copy was taken from, or of the last BEFORE kept before a large delete or change
+ *        What is there already keeps who made it and its name: a second name is added to it. An earlier file stays when it has a name, or when it is one of the last COPIES a copy was taken from, or of the last BEFORE kept before a large delete.
+ *        Beside those stay the last BEFORE of the first ones of each person in an hour, so that nobody can push out the model from before he began, and the last BEFORE kept before a large change or a smaller delete
  *   st.letGo(q) → was it there     it need not stay any longer: it goes with time, as the others do
  *   st.versions() · st.editsOf(q) · st.since(q) → the edits after q, or null when some are gone · st.fileAt(q) → { text, edits } to build the model as it was after edit q, or null
  *   st.keepText(hash, text) · st.text(hash) · st.texts() · st.dropTexts() · st.addJoin(j) · st.joins(from) · st.seats() · st.saveSeats(s)
@@ -122,7 +123,7 @@ export class Store {
   }
   prune() {
     const list = this.versions().filter((v) => v.q !== this.base).reverse();   // oldest first
-    const newest = (l, n) => new Set(l.slice(-n).map((v) => v.q)), copies = newest(list.filter((v) => v.copied && !named(v)), COPIES), before = newest(list.filter((v) => v.before && !named(v)), BEFORE);
+    const newest = (l, n) => new Set(l.slice(-n).map((v) => v.q)), copies = newest(list.filter((v) => v.copied && !named(v)), COPIES), before = this._before(list.filter((v) => v.before && !named(v)), newest);
     for (const v of list) if ((v.copied || v.before) && !named(v) && !copies.has(v.q) && !before.has(v.q)) v.kept = false;
     let n = list.filter((v) => !v.kept).length, bytes = list.reduce((a, v) => a + v.disk, 0);
     for (const v of list) {
@@ -133,6 +134,11 @@ export class Store {
     }
     const has = new Set(modelFiles(this.dir).map((f) => f.q)), first = Math.min(...has);
     for (const n of fs.readdirSync(this.dir)) if (/^j-\d{12}\.json$/.test(n)) { const j = readJournal(this.at(n)).list[0]; if (j && j.back === undefined && !has.has(j.from) && j.from < first) fs.rmSync(this.at(n), { force: true }); }
+  }
+  _before(list, newest) {
+    const large = [], rest = [], first = new Map(); for (const v of list) (v.before.what === 'del' && !v.before.few ? large : rest).push(v);
+    for (const v of large) { const k = v.before.by + '\0' + String(v.before.at).slice(0, 13); if (!first.has(k)) first.set(k, v); }
+    return new Set([large, [...first.values()], rest].flatMap((l) => [...newest(l, BEFORE)]));
   }
   versions() {
     const size = (f) => { try { return fs.statSync(f).size; } catch { return 0; } };

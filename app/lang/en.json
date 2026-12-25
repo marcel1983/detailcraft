@@ -13923,7 +13923,7 @@
   "central.big.told": "{by} deleted {n} of {of} pieces ({at}). The model from before is in the versions of the project.",
   "central.big.told.joints": "{by} deleted {n} of {of} connections, welds and loose bolts ({at}). The model from before is in the versions of the project.",
   "central.guard": "Large deletes",
-  "central.guard.text": "A delete is large when it takes more than a fifth of the pieces (never fewer than 10, always more than 50), in one go or within ten minutes by the same person. The model from before is kept as a version, and who manages the project is told.",
+  "central.guard.text": "A delete is large when it takes more than a fifth of the pieces (never fewer than 10, always more than 50), or when it leaves none of five or more; in one go or within ten minutes by the same person. The model from before is kept as a version, and who manages the project is told.",
   "central.guard.ask": "Ask first",
   "central.guard.manage": "Only who manages the project, and ask first",
   "central.guard.off": "Do not ask, and keep no version",

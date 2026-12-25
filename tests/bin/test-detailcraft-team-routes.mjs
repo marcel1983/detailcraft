@@ -26,6 +26,12 @@ const p = (await ask('projects', S.boss, JSON.stringify({ name: 'Hall' }) + '\n'
   eq((await give('eva', 'leo', { rights: [] })).s, 403, 'who does not manage gives nothing'); eq([(await ask(`p/${p}/name`, S.dan, { name: 'Mine' })).e, (await ask(`p/${p}/back`, S.dan, { q: 0 })).e, (await ask(`p/${p}/guard`, S.dan, { on: false, who: 'ask' })).e, file().name], ['kinds', 'kinds', 'kinds', 'Hall'], 'what is of the whole project is not for who has a part');
   await give('boss', 'leo', { rights: ['manage'] }); eq([(await give('leo', 'eva', { rights: ['detail'], phases: null, kinds: null })).e, (await give('leo', 'leo', { rights: ['manage', 'detail'] })).s !== 200, (await ask(`p/${p}/back`, S.leo, { q: 0 })).e], ['right', true, 'right'], 'who only manages gives no detailing he has not, and does not go back');
 }
+{ // who manages some phases does not lift the limit by kind of somebody who works in all of them
+  await give('boss', 'dan', { rights: ['detail', 'manage'], phases: [1], kinds: null }); await give('boss', 'eva', { rights: ['detail', 'manage'], phases: null, kinds: ['joints'] });
+  const r = await give('dan', 'eva', { rights: ['detail', 'manage'], phases: null, kinds: null }); eq([r.s, r.j.error || r.e, (await of('eva')).kinds, (await ask(`p/${p}/guard`, S.eva, { on: false, who: 'ask' })).s, (await give('dan', 'eva', { rights: ['detail', 'manage'], phases: null, kinds: [] })).s], [403, 'phases', ['joints'], 403, 403], 'neither more nor less');
+  await give('boss', 'eva', { rights: ['detail'], phases: [1], kinds: ['joints'] }); eq((await give('dan', 'eva', { rights: ['detail'], phases: [1], kinds: null })).s, 200, 'in his own phase he does');
+  await give('boss', 'dan', { rights: ['detail', 'manage', 'issue'], phases: null, kinds: ['joints'] }); await give('boss', 'eva', { rights: ['detail'], phases: null, kinds: ['joints'] });
+}
 { // large deletes: the setting
   eq((await ask(`p/${p}`, S.leo)).j.guard, { on: true, who: 'ask' }, 'a new project asks'); eq([(await ask(`p/${p}/guard`, S.eva, { on: false, who: 'ask' })).s, (await ask(`p/${p}/guard`, S.leo, { on: 'yes', who: 'ask' })).s, (await ask(`p/${p}/guard`, S.leo, { on: true, who: 'all' })).s], [403, 400, 400], 'not everybody, and not anything'); eq([(await ask(`p/${p}/guard`, S.leo, { on: true, who: 'manage' })).j?.guard, file().guard], [{ on: true, who: 'manage' }, { on: true, who: 'manage' }], 'who manages sets it');
 }

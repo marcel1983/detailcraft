@@ -35,6 +35,7 @@ import { PROD_KEYS, PROD_LISTS } from './prod-rec.js';
 import { cleanVersion, MAX_VERSIONS } from './ver-rec.js';
 import { SHEET_KEYS } from './sheet-state.js';
 import { INNER, withRc, tidyRc, inOrder, listAt } from './state-lists.js';
+import { intoList } from './live-steps.js';
 import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
@@ -275,6 +276,7 @@ export function createLive(getModel) {
       const now = M().state;
       let s;
       try {
+        if (intoList(whole(now), ops)) return 'invalid';
         s = applyTo(JSON.parse(JSON.stringify(now)), ops);
         const { bad } = readBack(s);
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }

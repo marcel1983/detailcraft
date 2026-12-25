@@ -4,14 +4,14 @@
  *
  *   cleanGuard(x) → { on, who: 'ask' | 'manage' }, or null when nobody has said anything yet (a project from before there was a question)       manage: only who manages the project may delete much
  *   limitOf(n)    so many of n may go without a question: a fifth of them, 10 at least, 50 at most
- *   canDelete(ops)     may these ops take something out? (so that the rest of the edits cost nothing)
- *   goneIn(now, after, ops) → { gone, left }     what goes between two states: gone [{ k: 'members/m3', g, s, v }], left { pieces, joints } = how many are there afterwards
+ *   canDelete(ops)     may these ops of the window itself take something out? (so that the rest of its edits cost nothing) The server does not go by it
+ *   goneIn(now, after, ops) → { gone, left }     what goes between two states, by comparing every list in a part of the model the ops write in, however they say it: gone [{ k: 'members/m3', g, s, v }], left { pieces, joints } = how many are there afterwards
  *   goneOf(ops, inverse, after) → the same, for a window, which has the way back of an edit and not the state before it
  *        g: 'pieces' (members, footings, stairs, plant steel, generators, concrete, bars) or 'joints' (connections, welds, loose bolts); s: what sort, for the words. A joint or weld whose piece goes too is not counted by
  *        itself. A generator or a joint made again under new numbers is counted once: what comes back for it is taken off
  *   judge(gone, left, before) → { large, n, of, g, pieces: [n, of], joints: [n, of], earlier, sorts: [[s, n]] }       before: what the same person deleted in the last WINDOW and is still missing. n, of: of the kind that is
- *        too many (else of both); total: all that is counted, which is what a person says yes to
- *   changedIn(now, after, ops) → { large, n, of }        how many pieces (or joints) one edit changes; from half of them on (50 at least, 500 at most) a version is kept before, without a question
+ *        too many (else of both); earlier: how many of those n were deleted before; total: all that is counted, which is what a person says yes to
+ *   changedIn(now, after, ops) → { large, n, of }        how many pieces (or joints) one edit changes, or puts something else under the number of; from half of them on (50 at least, 500 at most) a version is kept before, without a question
  *   Recent     what one person deleted lately: .add(gone, at) · .left(state, at) → those still missing · .back(state) forgets what is there again as it was · .clear() · .pack(at) / .take(list, at) for the way between
  *        server and window
  */
@@ -50,8 +50,8 @@ const mapOf = (l) => new Map((Array.isArray(l) ? l : []).filter((x) => x && type
 const less = (a, b) => new Map([...a].filter(([k]) => !b.has(k)));
 
 export function goneIn(now, after, ops) {
-  const lists = new Set(ops.filter((op) => op.path && (op.o === 'del' || op.o === 'put' || op.o === 'add')).flatMap((op) => at(op))), out = new Map(), come = new Map();
-  for (const l of lists) { const a = mapOf(listAt(now, l)), b = mapOf(listAt(after, l)); out.set(l, less(a, b)); come.set(l, less(b, a)); }
+  const parts = new Set(ops.map((op) => op.path?.[0])), out = new Map(), come = new Map(), same = (a = [], b = []) => a.length === b.length && a.every((x, i) => x?.id === b[i]?.id);
+  for (const l of LISTS) if (parts.has(l.split('/')[0]) && !same(listAt(now, l), listAt(after, l))) { const a = mapOf(listAt(now, l)), b = mapOf(listAt(after, l)); out.set(l, less(a, b)); come.set(l, less(b, a)); }
   return sift(out, come, leftIn(after));
 }
 export function goneOf(ops, inverse, after) {
@@ -72,15 +72,16 @@ export function judge(gone, left, before = []) {
   for (const x of all.values()) { r[x.g][0]++; r[x.g][1]++; if (now.has(x.k)) here[x.g]++; }
   const over = ['pieces', 'joints'].filter((g) => here[g] > 0 && (r[g][0] > limitOf(r[g][1]) || (left[g] === 0 && r[g][1] >= 5))), large = over.length > 0, g = over[0] || 'pieces', say = large ? over : ['pieces', 'joints'];
   for (const x of all.values()) if (say.includes(x.g)) sorts.set(x.s, (sorts.get(x.s) || 0) + 1);
-  return { large, g, ...(large ? { n: r[g][0], of: r[g][1] } : { n: r.pieces[0] + r.joints[0], of: r.pieces[1] + r.joints[1] }), total: r.pieces[0] + r.joints[0], ...r, earlier: [...all.keys()].filter((k) => !now.has(k)).length, sorts: [...sorts].sort((a, b) => b[1] - a[1]) };
+  return { large, g, ...(large ? { n: r[g][0], of: r[g][1] } : { n: r.pieces[0] + r.joints[0], of: r.pieces[1] + r.joints[1] }), total: r.pieces[0] + r.joints[0], ...r, earlier: [...all.values()].filter((x) => !now.has(x.k) && (!large || x.g === g)).length, sorts: [...sorts].sort((a, b) => b[1] - a[1]) };
 }
 
 export function changedIn(now, after, ops) {
-  const seen = { pieces: new Set(), joints: new Set() }, n = { pieces: 0, joints: 0 };
+  const seen = { pieces: new Set(), joints: new Set() }, n = { pieces: 0, joints: 0 }, ids = new Map(), had = (l) => { if (!ids.has(l)) ids.set(l, mapOf(listAt(now, l))); return ids.get(l); };
   for (const op of ops) {
     if (!op.path || op.o === 'g') continue;
     const i = op.path.findIndex((s) => s[0] === '#'), l = (i < 0 ? op.path : op.path.slice(0, i)).join('/');
     if (i > 0 && Object.hasOwn(GROUP, l)) seen[GROUP[l]].add(l + '/' + op.path[i].slice(1));
+    else if (op.o === 'add' && Object.hasOwn(GROUP, l)) { if (had(l).has(String(op.id))) seen[GROUP[l]].add(l + '/' + op.id); }
     else if (op.o === 'put') for (const q of at(op)) { const a = mapOf(listAt(now, q)); for (const [id, x] of mapOf(listAt(after, q))) if (a.has(id) && JSON.stringify(a.get(id)) !== JSON.stringify(x)) seen[GROUP[q]].add(q + '/' + id); }
   }
   for (const l of LISTS) n[GROUP[l]] += listAt(now, l)?.length || 0;

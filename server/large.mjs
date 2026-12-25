@@ -9,10 +9,10 @@
  *   G.done(who, W, ops)             the edit went in
  *   G.tell(user, message)           told when he comes in      G.greet(conn, who)   gives him what waits      G.recentOf(user)   for his windows      G.save()   when the last one leaves
  */
-import { cleanGuard, canDelete, goneIn, judge, changedIn, Recent } from '../app/central-guard.js';
+import { cleanGuard, goneIn, judge, changedIn, Recent } from '../app/central-guard.js';
 import { readJson, writeJson } from './disk.mjs';
 
-const MOST = 50, DAYS = 14 * 24 * 3600e3, AGAIN = 120e3;   // messages for one person; how long they wait; a version before large changes: one of each person in two minutes
+const MOST = 50, DAYS = 14 * 24 * 3600e3, AGAIN = 120e3;   // messages for one person; how long they wait; a version before large changes, and one before smaller deletes that were said yes to: one of each person in two minutes
 const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
 
 export class Large {
@@ -36,7 +36,7 @@ export class Large {
 
   weigh(who, ops, now, after) {
     if (!this.guard?.on) return null;
-    const del = canDelete(ops), g = del ? goneIn(now, after, ops) : { gone: [], left: null, anew: 0 }, W = g.gone.length ? judge(g.gone, g.left, this._of(who.id).left(now, this.R.now(), true)) : { large: false, total: 0 };
+    const g = goneIn(now, after, ops), W = g.gone.length ? judge(g.gone, g.left, this._of(who.id).left(now, this.R.now(), true)) : { large: false, total: 0 };
     return { ...W, gone: g.gone, set: W.large ? null : changedIn(now, after, ops), anew: g.anew };
   }
   stop(who, W, big) {
@@ -47,17 +47,21 @@ export class Large {
       if (!said || big < W.total) return { code: 'big', num: W.n, of: W.of, recent: this.recentOf(who.id) };
       return this._keep(who, { what: 'del', n: W.n, of: W.of, g: W.g }) ? null : { code: 'disk' };
     }
-    if (said && W.gone.length) return this._keep(who, { what: 'del', n: W.n, of: W.of, g: W.g }) ? null : { code: 'disk' };   // his window counted more, and said that a version is kept
-    const set = W.set?.large ? W.set : W.anew >= 50 ? { n: W.anew, of: W.anew, g: 'pieces' } : null, t = this.R.now();
+    const t = this.R.now();
+    if (said && W.gone.length) {   // his window counted more, and said that a version is kept: one from at most two minutes ago is, and the journal has the steps since
+      const k = 'del ' + who.id; if (t - (this.kept.get(k) ?? -Infinity) <= AGAIN) return null;
+      if (!this._keep(who, { what: 'del', few: true, n: W.n, of: W.of, g: W.g })) return { code: 'disk' };
+      this.kept.set(k, t); return null;
+    }
+    const set = W.set?.large ? W.set : W.anew >= 50 ? { n: W.anew, of: W.anew, g: 'pieces' } : null;
     if (set && t - (this.kept.get(who.id) || 0) > AGAIN && this._keep(who, { what: 'set', n: set.n, of: set.of, g: set.g })) this.kept.set(who.id, t);
     return null;   // the journal has every step in any case
   }
   _keep(who, before) { try { this.R.roll('before', who, { kept: true, before }); return true; } catch { return false; } }
-  done(who, W, ops, big) {
+  done(who, W, ops) {
     const t = this.R.now(); if (this.recent.size && ops.some((op) => op.o === 'add' || (op.o === 'put' && op.path.length < 3))) for (const r of this.recent.values()) r.back(this.R.model.state);
     if (!W?.gone.length) return;
-    if (W.large || (Number.isSafeInteger(big) && big > 0)) this._of(who.id).clear(); else this._of(who.id).add(W.gone, t);
-    if (W.large) this.notice(who, W);
+    if (W.large) { this._of(who.id).clear(); this.notice(who, W); } else this._of(who.id).add(W.gone, t);   // a yes to one that is not large does not start the count again: many of them would be a large one that nobody hears of
   }
   notice(who, W) {
     const b = { dc: 'big', by: who.name, n: W.n, of: W.of, g: W.g, q: this.R.q - 1, at: new Date(this.R.now()).toISOString() }, seen = new Set([who.id]);

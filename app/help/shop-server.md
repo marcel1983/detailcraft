@@ -94,7 +94,7 @@ The forms of the grid lines and of the levels show the whole list. If somebody c
 
 ## Large deletes
 
-One wrong selection and half a structure is gone for everybody. So in a new project the program asks before a delete goes to the others when it takes more than a fifth of the pieces: never for fewer than 10, always for more than 50. What the same person deleted in the last ten minutes counts too, and connections, welds and loose bolts are counted on their own.
+One wrong selection and half a structure is gone for everybody. So in a new project the program asks before a delete goes to the others when it takes more than a fifth of the pieces: never for fewer than 10, always for more than 50. When there were five or more and none would be left, it asks too. What the same person deleted in the last ten minutes counts too, and connections, welds and loose bolts are counted on their own.
 
 The question says how many go and of what. Nobody else sees the delete until you answer. {{ui:Cancel}} puts everything back. {{ui:Delete them}} first keeps the model as it was, as a version of the project, and then tells who manages the project, now or when that person opens it next. {{key:Mod+Z}} still undoes it as always.
 

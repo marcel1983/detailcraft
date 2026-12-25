@@ -9,7 +9,7 @@
  *   keepRights(r), readRights(x)       as project.json keeps them. Who has kinds is written so that a server from before there were any lets him look, and no more; what a later one wrote reads as looking only, with `newer`
  *   limited(who)           has he only a part of the project? What is for the whole of it (its name, going back, large deletes) is not his then
  *        A version kept with a name needs `detail`, one kept with a drawing issue `issue`; who has only some phases may add one, which changes nothing of the others' work
- *   mayGive(who, was, next)   may `who` change a person's rights from `was` to `next` (null: not on the list)? Who works in some phases only gives and takes in those: true or false
+ *   mayGive(who, was, next)   may `who` change a person's rights from `was` to `next` (null: not on the list)? Who works in some phases only gives and takes in those, kinds of work too: true or false
  *   hisToGive(who, was, next)     nor does he give a right he has not himself, or more of it than was there
  *   rightsNeeded(ops) → Set of the rights an edit needs, by the part of the state each op writes. A part nobody listed needs `detail`
  *   limitWhy(who, ops, now, after) → null, or { code: 'phase', phase } for a piece of another phase, { code: 'whole', what } for what belongs to the whole job, { code: 'kind', kind } for work of another kind
@@ -64,7 +64,8 @@ export function mayGive(who, was, next) {
   if (who.kinds) for (const w of [was, next]) if (w?.rights.length && !within(w.kinds, who.kinds)) return false;   // who works in some kinds gives and takes only in those
   if (!who.phases) return true;
   const phases = [Infinity, ...new Set([...(was?.phases || []), ...(next?.phases || []), ...who.phases])];
-  return phases.every((p) => who.phases.includes(p) || RIGHTS.every((r) => holds(was, r, p) === holds(next, r, p)));
+  const kinds = within(was?.kinds, next?.kinds) && within(next?.kinds, was?.kinds);   // they hold `detail` and `manage` to a part, so another kind of work is another right wherever he has one of those
+  return phases.every((p) => who.phases.includes(p) || (RIGHTS.every((r) => holds(was, r, p) === holds(next, r, p)) && (kinds || !['detail', 'manage'].some((r) => holds(was, r, p)))));
 }
 export const cleanCopyOf = (x) => (x && typeof x === 'object' && /^[0-9a-f]{16}$/.test(x.project) && Number.isSafeInteger(x.q) && x.q >= 0 ? { project: x.project, q: x.q, ...(cleanClock(x.w) ? { w: cleanClock(x.w) } : {}) } : null);
 

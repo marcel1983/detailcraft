@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en una computadora del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 7b1c3194
+from: 6076c2dd
 ---
 
 ## Qué aprenderá
@@ -93,7 +93,7 @@ Cuando dos personas ponen lo mismo en el mismo momento, vale lo último. A la ot
 Los formularios de los ejes y de los niveles muestran la lista completa. Si alguien la cambia mientras usted llena uno, solo entra lo que usted cambió, lo demás queda como lo dejó la otra persona, y la línea de abajo lo nombra.
 ## Borrados grandes
 
-Una selección equivocada y media estructura desaparece para todos. Por eso, en un proyecto nuevo el programa pregunta antes de que un borrado llegue a los demás si se lleva más de la quinta parte de las piezas: nunca por menos de 10, siempre por más de 50. También cuenta lo que la misma persona borró en los últimos diez minutos, y las conexiones, soldaduras y pernos sueltos se cuentan aparte.
+Una selección equivocada y media estructura desaparece para todos. Por eso, en un proyecto nuevo el programa pregunta antes de que un borrado llegue a los demás si se lleva más de la quinta parte de las piezas: nunca por menos de 10, siempre por más de 50. Si había cinco piezas o más y no va a quedar ninguna, pregunta también. También cuenta lo que la misma persona borró en los últimos diez minutos, y las conexiones, soldaduras y pernos sueltos se cuentan aparte.
 
 La pregunta dice cuántas se van y de qué. Nadie más ve el borrado hasta que usted contesta. {{ui:Cancelar}} deja todo como estaba. {{ui:Borrarlas}} guarda antes el modelo como estaba, como versión del proyecto, y después le avisa a quien administra el proyecto, en ese momento o cuando lo abra. {{key:Mod+Z}} lo deshace como siempre.
 

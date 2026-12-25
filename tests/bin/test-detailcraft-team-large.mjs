@@ -88,9 +88,39 @@ const dels = (l) => l.map((id) => ({ o: 'del', path: ['members'], id }));
   for (let i = 0; i < 5; i++) await raw(a, dels(ids(R, 0, 10))); ok(M(R).length === 210, '50 gone'); const gone = all.slice(0, 50), put = await raw(a, gone.map((id) => ({ o: 'add', path: ['members'], id, v: { ...M(R)[5], id, start: [0, 0, 9000], end: [10, 0, 9000] } }))); ok(put === null, 'junk in their place', put); w = await raw(a, dels(M(R).filter((m) => m.start[2] !== 9000).slice(0, 5).map((m) => m.id))); ok(w?.code === 'big', 'is not taken for them', w);
   w = await raw(a, dels(ids(R, 0, 253)), { big: 999 }); const v = R.versions().find((x) => x.before); ok(!w && v, 'who says yes himself: a version is there in any case', w); a.end();
   // only who manages
-  const Q = room(260, { on: true, who: 'manage' }), b = await window1(Q, who('Ben', ['detail'])), c = await window1(Q, who('Ana')); w = await raw(b, dels(ids(Q, 0, 60)), { big: 60 }); ok(w?.code === 'big-manage' && M(Q).length === 260, 'a yes does not help who may not', w); del(b, ids(b, 0, 60)); await settle(12); ok(!b.asked.length && M(b).length === 260 && [...b.whys.values()].at(-1).code === 'big-manage', 'his window does not even ask'); ok(whyText({ code: 'big-manage', num: 60, of: 260 }, 'Delete').includes('60'), 'and says why'); c.answers = [true]; del(c, ids(c, 0, 60)); await settle(12); ok(M(Q).length === 200, 'who manages is asked, and may'); b.end(); c.end();
+  const Q = room(260, { on: true, who: 'manage' }), b = await window1(Q, who('Ben', ['detail'])), c = await window1(Q, who('Ana')); w = await raw(b, dels(ids(Q, 0, 60)), { big: 60 }); ok(w?.code === 'big-manage' && M(Q).length === 260, 'a yes does not help who may not', w); del(b, ids(b, 0, 60)); await settle(12); ok(!b.asked.length && M(b).length === 260 && [...b.whys.values()].at(-1).code === 'big-manage', 'his window does not even ask'); ok(whyText([...b.whys.values()].at(-1), 'Delete').includes('60 of 260'), 'and says why, with the number', whyText([...b.whys.values()].at(-1), 'Delete')); c.answers = [true]; del(c, ids(c, 0, 60)); await settle(12); ok(M(Q).length === 200, 'who manages is asked, and may'); b.end(); c.end();
   // a project from before: nothing changes
   const O = newRoom(hall(60).toJSON()), o = await window1(O, who('Ana')); del(o, ids(o, 0, 60)); await settle(); ok(M(O).length === 0 && !o.asked.length && !O.versions().some((x) => x.before) && !fs.existsSync(path.join(O.dir, 'told.json')), 'where nobody turned it on all is as before'); o.end();
+}
+
+{ // by hand: ways of saying it that no name of a thing is in
+  const R = room(144, { on: true, who: 'manage' }), h0 = R.live.hash(), ana = await person(R, who('Ana')), a = await person(R, who('Mal', ['detail'])), put = (v, ...path) => ({ o: 'put', path, v }), id = M(R)[1].id, got = [];
+  const tries = [put(0, 'members', 'length'), put(5, 'members', 'length'), put(0, 'rc', 'elements', 'length'), put(1, 'grids', 'x', 'length'), put(1, 'levels', 'length'), put(0, 'phases', 'length'), put(0, 'members', '#' + id, 'start', 'length'), put(5, 'members', '#' + id, 'start', '0'), put('m900000', 'members', '0', 'id'),
+    M(R).map((m, i) => put('m' + (900000 + i), 'members', String(i), 'id')), M(R).map((m, i) => put([1, 1, 1], 'members', String(i), 'end')), { o: 'put', path: ['members', '0'], x: 1 }, { o: 'del', path: ['members', '0', 'holes'], id: 'h1' }, { o: 'add', path: ['members', '0', 'holes'], id: 'h1', v: { id: 'h1' } }, { o: 'ord', path: ['members', '0', 'holes'], v: [] },
+    [{ o: 'add', path: ['members'], id: 'm900000', v: { ...M(R)[1], id: 'm900000' } }, put(0, 'members', '#m900000', 'end', 'length')], [put([{ id: 'x1' }], 'zz'), put(0, 'zz', 'length')]];
+  for (const o of tries) got.push((await raw(a, [].concat(o), { big: 9999 }))?.code); ok(got.every((x, i) => x === (i === 12 ? 'deleted' : 'invalid')) && R.live.hash() === h0, 'by position or by the length of a list: refused, nothing changed', got);
+  { const { intoList } = await app('live-steps.js'); eq([intoList({ plant: [{ id: 'pl-1' }] }, [put(0, 'plant', 'length')]), intoList({ plant: [{ id: 'pl-1', rec: { bays: [1] } }] }, [put({}, 'plant', '#pl-1', 'rec', 'bays', '0')]), intoList({ a: { length: 5, 0: 1 }, plant: [{ id: 'pl-1' }] }, [put(1, 'a', 'length'), put(1, 'a', '0'), put([], 'plant'), put(1, 'plant', '#pl-1', 'rec')])], [true, true, false], 'plant steel too; a thing that has a length of its own is no list'); }
+  let w = await raw(a, [put(90, 'members', '#' + id, 'rotation')]); ok(!w && M(R)[1].rotation === 90, 'by its name as always', w);
+  // the count goes by the states, whatever the edit says
+  const s = JSON.parse(JSON.stringify(R.model.state)), t = { ...s, members: [] }; eq([G.goneIn(s, t, [put(0, 'members', 'length')]).gone.length, G.goneIn(s, t, [put(0, 'levels', 'length')]).gone.length], [144, 0], 'what is gone is counted by comparing');
+  // junk under the same numbers in one edit: a change of so many, so a version is there
+  const junk = M(R).slice(0, 100).flatMap((m) => [{ o: 'del', path: ['members'], id: m.id }, { o: 'add', path: ['members'], id: m.id, v: { ...m, start: [0, 0, 9000], end: [10, 0, 9000] } }]); w = await raw(a, junk); const v = R.versions().find((x) => x.before); ok((w === null && v?.before.what === 'set' && v.before.n === 100) || w, 'other pieces under 100 numbers: a version from before', [w, v]);
+  // a yes to each small one does not start the count again
+  for (let i = 0; i < 8; i++) { w = await raw(a, dels(ids(R, 0, 9)), { big: 9 }); if (w) break; } ok(w?.code === 'big-manage' && M(R).length >= 144 - 30, 'nine at a time with a yes to each is no way round', [w, M(R).length]); ana.end(); a.end();
+}
+
+{ // a client by hand cannot push out the version from before
+  const R = room(400), a = await person(R, who('Mal', ['detail'])), h = R.live.hash(); await raw(a, dels(ids(R, 0, 260)), { big: 260 }); ok(M(R).length === 140 && R.versions().some((x) => x.q === 0 && x.before?.n === 260), 'a large one, and its version');
+  const n = R.versions().length; for (let i = 0; i < 60; i++) { K.now += 5e3; await raw(a, dels(ids(R, 0, 1)), { big: 999 }); } const few = R.versions().filter((x) => x.before?.few).length; ok(M(R).length === 80 && few > 0 && few <= 4 && R.versions().length <= n + 12, 'small ones with a yes: at most one version in two minutes', [M(R).length, few, R.versions().length]);
+  // truly large ones, changes and small ones, more than are kept
+  R.store.keep = 5; const w = who('Mal'), roll = (before) => { K.now += 30e3; R.commit({ c: 0, n: 0, u: w.id, by: 'Mal', label: '', ops: [{ o: 'put', path: ['name'], v: 'n' + ++N }] }); R.roll('before', w, { kept: true, before: { n: 60, of: 140, g: 'pieces', ...before } }); };
+  for (let i = 0; i < 40; i++) { roll({ what: 'set' }); roll({ what: 'del', few: true }); } for (let i = 0; i < 45; i++) roll({ what: 'del' });
+  const back = R.fileAt(0); ok(back && M(open(back)).length === 400 && R.versions().find((x) => x.q === 0)?.kept, 'the one from before he began is still there'); const l = R.versions().filter((x) => x.before); ok(l.length <= 95, 'and they do not grow without end', l.length); void h; a.end();
+}
+
+{ // what the question counts: of the pieces, not the joint that went before
+  const x = (k, g, s) => ({ k, g, s, v: {} }), now = Array.from({ length: 24 }, (_, i) => x('members/m' + i, 'pieces', 'm:beam')), left = { pieces: 60, joints: 50 }, joints = Array.from({ length: 5 }, (_, i) => x('connections/j' + i, 'joints', 'connections'));
+  eq([[24, 0]], [[G.judge(now, left, joints).n, G.judge(now, left, joints).earlier]], 'five joints from before are none of the 24 pieces'); const j = G.judge(now, left, [...joints, x('members/m99', 'pieces', 'm:beam')]); eq([j.n, j.earlier], [25, 1], 'a piece from before is');
 }
 
 { // the disk, the first edit of a new project, changes, prune, told later
@@ -102,7 +132,7 @@ const dels = (l) => l.map((id) => ({ o: 'del', path: ['members'], id }));
   const C = room(260), c = await window1(C, who('Ana')); go(c.m, (tx) => { for (const id of ids(c, 0, 129)) tx.updateMember(id, { rotation: 90 }); }); await settle(); ok(!C.versions().some((x) => x.before), '129 of 260 changed: nothing'); go(c.m, (tx) => { for (const id of ids(c, 0, 130)) tx.updateMember(id, { rotation: 180 }); }); await settle(); const m = C.versions().find((x) => x.before); ok(!c.asked.length && m?.before.what === 'set' && m.before.n === 130 && M(open(C.fileAt(m.q)))[0].rotation === 90, '130: no question, and a version', m?.before);
   go(c.m, (tx) => { for (const id of ids(c, 0, 130)) tx.updateMember(id, { rotation: 0 }); }); await settle(); ok(C.versions().filter((x) => x.before).length === 1, 'not one for each of a row of them'); c.end();
   // the newest 30 of them stay
-  const P = room(60); P.store.keep = 5; const w = who('Ana'); for (let i = 0; i < 40; i++) { P.commit({ c: 0, n: 0, u: w.id, by: 'Ana', label: '', ops: [{ o: 'put', path: ['name'], v: 'n' + i }] }); P.roll('before', w, { kept: true, before: { what: 'del', n: 1, of: 1, g: 'pieces' } }); } const l = P.versions().filter((x) => x.before && x.kept); ok(l.length >= 30 && l.length <= 36 && P.versions().length <= 37, 'the newest 30 stay, the others go with time', [l.length, P.versions().length]);
+  const P = room(60); P.store.keep = 5; const w = who('Ana'); for (let i = 0; i < 40; i++) { P.commit({ c: 0, n: 0, u: w.id, by: 'Ana', label: '', ops: [{ o: 'put', path: ['name'], v: 'n' + i }] }); P.roll('before', w, { kept: true, before: { what: 'del', n: 1, of: 1, g: 'pieces' } }); } const l = P.versions().filter((x) => x.before && x.kept); ok(l.length >= 31 && l.length <= 37 && P.versions().length <= 38 && l.at(-1).q === 1, 'the newest 30 stay, and the first of the hour, the others go with time', [l.length, P.versions().length]);
   ok(P.letGo(l.at(-1).q) && !P.versions().find((x) => x.q === l.at(-1).q)?.before, 'one can be let go');
 }
 

@@ -31,7 +31,7 @@ export function holdLarge(client, { model, guard, manages, ask, why, changed = (
       const W = look(p);
       if (W === 'later') return;
       if (W === 'go') { wait.delete(p.n); send(p); continue; }
-      if (guard().who === 'manage' && !manages()) return back(p, { code: 'big-manage', n: W.n, of: W.of });
+      if (guard().who === 'manage' && !manages()) return back(p, { code: 'big-manage', num: W.n, of: W.of });
       return question(p, W);
     }
   }

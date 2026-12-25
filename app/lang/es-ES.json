@@ -13802,7 +13802,7 @@
   "central.big.told": "{by} ha borrado {n} de {of} piezas ({at}). El modelo de antes está en las versiones del proyecto.",
   "central.big.told.joints": "{by} ha borrado {n} de {of} uniones, soldaduras y tornillos sueltos ({at}). El modelo de antes está en las versiones del proyecto.",
   "central.guard": "Borrados grandes",
-  "central.guard.text": "Un borrado es grande cuando se lleva más de la quinta parte de las piezas (nunca menos de 10, siempre más de 50), de una vez o en diez minutos por la misma persona. El modelo de antes se guarda como versión, y se avisa a quien administra el proyecto.",
+  "central.guard.text": "Un borrado es grande cuando se lleva más de la quinta parte de las piezas (nunca menos de 10, siempre más de 50), o cuando no deja ninguna de cinco o más; de una vez o en diez minutos por la misma persona. El modelo de antes se guarda como versión, y se avisa a quien administra el proyecto.",
   "central.guard.ask": "Preguntar antes",
   "central.guard.manage": "Solo quien administra el proyecto, y preguntar antes",
   "central.guard.off": "No preguntar ni guardar versión",
