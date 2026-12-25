@@ -3,6 +3,7 @@
  * tank/input.js — what the calculation of a tank is given, read strictly: a figure out of its range is not moved into it, it is refused by name, and one that is missing is asked for.
  * Never throws. Unknown keys are left out. Lengths in mm, stresses in MPa. No DOM.
  *
+ *   RANGE: the least and the most of each kind of figure
  *   readInput(raw) → { v, problems: [{ code, vars }] }     v: null when anything is missing or wrong
  *   raw: {
  *     code 'api650-10' | 'awwa-d100-21'      one standard at a time
@@ -26,7 +27,8 @@ export const RANGE = Object.freeze({ dia: [1000, 100000], h: [300, 3500], t: [3,
 const MOST = { courses: 20, ts: 40, steels: 20 }, HIGH = 60000;
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const empty = (v) => v === undefined || v === null || v === '';
-const text = (v, n = 40) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n) : '');
+/** A text without control characters, at most n letters. */
+export const text = (v, n = 40) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f\u007f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n) : '');
 const pick = (v, list) => (list.includes(v) ? v : null);
 
 export function readInput(raw) {

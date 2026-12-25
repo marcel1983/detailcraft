@@ -13,6 +13,7 @@ import { RAIL_FORM } from './rail-form.js';
 import { placeOf } from './site-places.js';
 import { ofConcrete } from './central-words.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
+import { tankWords } from './tank-cmp.js';
 
 const foot = (k) => 'app.foot.' + k, stair = (k) => 'app.stair.' + k;
 /** The fields of a stair with turns, landings and storeys go by the names of its form; the older kinds keep theirs. */
@@ -57,7 +58,7 @@ export function mountWords(R, A, B) {
     }
   }
   function changes(r) {
-    const out = []; let other = 0; for (const c of r.changes) { if (c.k !== 'field') { out.push(change(c, r)); continue; } const f = c.f.replace(/^rec\./, ''), top = r.list === 'stairs' && c.f.startsWith('joints.heads.'), key = top ? 'stair.sc.f.joints.head' : FIELD[r.list]?.[c.f] || ANY[c.f] || (r.list === 'gens' && has(`gen.f.${rec(r).kind}.${f}`) ? `gen.f.${rec(r).kind}.${f}` : ''), v = (x) => (typeof x === 'number' && !PLAIN.has(c.f) && FIELD[r.list]?.[c.f] ? mm(x) : typeof x === 'object' && x ? '…' : r.list === 'stairs' && has(`stair.sc.c.${c.f}.${x}`) ? t(`stair.sc.c.${c.f}.${x}`) : val(x)); if (key && (typeof c.a !== 'object' || c.a === null) && (typeof c.b !== 'object' || c.b === null)) out.push(pair(t(key).replace(/\s*\((mm|ft-in)\)\s*$/, '').trim(), top ? val(c.a && (A.marks.asmMark.get(c.a) || '?')) : v(c.a), top ? val(c.b && (B.marks.asmMark.get(c.b) || '?')) : v(c.b))); else if (r.list === 'rc' && ofConcrete(c.f) && [c.a, c.b].every((q) => q === null || typeof q !== 'object')) out.push(pair(ofConcrete(c.f).replace(/^./u, (q) => q.toUpperCase()), val(c.a), val(c.b))); else other++; }
+    const out = []; let other = 0; for (const c of r.changes) { if (c.k !== 'field') { out.push(change(c, r)); continue; } if (r.list === 'gens' && rec(r).kind === 'tank') { const w = tankWords(c, { pair, val, mm }); if (w) { out.push(...w); continue; } } const f = c.f.replace(/^rec\./, ''), top = r.list === 'stairs' && c.f.startsWith('joints.heads.'), key = top ? 'stair.sc.f.joints.head' : FIELD[r.list]?.[c.f] || ANY[c.f] || (r.list === 'gens' && has(`gen.f.${rec(r).kind}.${f}`) ? `gen.f.${rec(r).kind}.${f}` : ''), v = (x) => (typeof x === 'number' && !PLAIN.has(c.f) && FIELD[r.list]?.[c.f] ? mm(x) : typeof x === 'object' && x ? '…' : r.list === 'stairs' && has(`stair.sc.c.${c.f}.${x}`) ? t(`stair.sc.c.${c.f}.${x}`) : val(x)); if (key && (typeof c.a !== 'object' || c.a === null) && (typeof c.b !== 'object' || c.b === null)) out.push(pair(t(key).replace(/\s*\((mm|ft-in)\)\s*$/, '').trim(), top ? val(c.a && (A.marks.asmMark.get(c.a) || '?')) : v(c.a), top ? val(c.b && (B.marks.asmMark.get(c.b) || '?')) : v(c.b))); else if (r.list === 'rc' && ofConcrete(c.f) && [c.a, c.b].every((q) => q === null || typeof q !== 'object')) out.push(pair(ofConcrete(c.f).replace(/^./u, (q) => q.toUpperCase()), val(c.a), val(c.b))); else other++; }
     if (other) out.push(t('cmp.others', { n: other })); return out;
   }
   function title(r) {
