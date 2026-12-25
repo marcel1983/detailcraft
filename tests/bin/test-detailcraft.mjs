@@ -3662,7 +3662,7 @@ section('Holes typed into angles and round tubes');
   ok(sc.items.filter((i) => i.k === 'circle').length >= 1 && !/NaN/.test(JSON.stringify(sc.items)), 'the tube\'s shop drawing draws them');
   ok([id.l, id.c].every((k) => { const sol = Sv.partSolid(b.byId.get(k)); return sol && !/NaN/.test(JSON.stringify(sol)); }), 'the 3D solids are made');
   const ifc = Ifc.writeIfc(m.state, b, mk, null, { now: new Date('2026-12-20T00:00:00Z') });
-  ok(typeof ifc === 'string' ? !/NaN/.test(ifc) : true, 'the IFC file is written');
+  ok(typeof ifc === 'string' ? !/NaN/.test(ifc.replace(/'[0-9A-Za-z_$]{22}'/g, '')) : true, 'the IFC file is written');   // an identifier is 22 letters by chance: it can hold "NaN"
   ok(Array.isArray(Cl.clashCheck(m.state, b).clashes || Cl.clashCheck(m.state, b)), 'the clash check runs');
 }
 
