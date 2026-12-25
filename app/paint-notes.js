@@ -149,7 +149,7 @@ function notesOf(X, ids, C) {
     if (g.length < 2) out.push(sentence(k, g[0].word)); else out.push(sentence(k, t('sheet.paint.by-place')), ...wordLines(g));
   }
   if (!kinds.length && [...of.values()].some((m) => m.has('unknown'))) { const g = placeWords(X, row, (id) => (of.get(id).has('unknown') ? t('sheet.paint.unknown') : t('sheet.paint.none'))); out.push(...wordLines(g).map((s) => t('sheet.paint.places', { where: s }))); }
-  if (figures) out.push(t((C.cut ? 'sheet.paint.cut' : 'sheet.paint.from') + (kinds.some((k) => k.startsWith('slip')) ? '-bolts' : '')));
+  if (figures) out.push(t((C.cut ? 'sheet.paint.cut' : 'sheet.paint.from') + (kinds.some((k) => k.startsWith('slip')) ? '-bolts' : ''), { view: t('sheet.stack.F') }));
   return out;
 }
 const bareBar = (X, p, one) => { const k = p.profile; return one && !p.holes.length && !p.cuts.length && !p.endCuts && !p.endBevels && !X.marks.lies(p.id).bolts.length && (k.kind === 'CHS' || k.kind === 'RHS' || (k.kind === 'L' && !p.curve && !p.camber)); };
