@@ -18,6 +18,8 @@ import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
 import { toCsv } from './csv.js';
 import { elementSheet, bendingSheets, bendingRows } from './rc/sheets.js';
 import { tieNotes } from './rc-ties.js';
+import { barNames, fewNames } from './bar-rows.js';
+import { sentHead } from './bar-sent-ui.js';
 import { textWidth } from './pdf.js';
 import { barListOn } from './sheet-gen.js';
 import { innerField } from './inner-ties-ui.js';
@@ -427,6 +429,12 @@ export function mountRc(app) {
     for (const { group, mark } of (it && sch.byElement.get(it.el.id)) || []) { n.set(mark, (n.get(mark) || 0) + group.count); roles.set(mark, (roles.get(mark) || new Set()).add(roleText(it.el, group))); }
     return sch.rcRows.filter((r) => n.has(r.mark)).map((r) => ({ ...r, count: n.get(r.mark), totalLength: r.length * n.get(r.mark), totalWeight: r.unitWeight * n.get(r.mark), roles: [...roles.get(r.mark)] }));
   }
+  /** What the newer lists of bars say more (sheet-gen.js): the element and the steel, the letters on the sketches, and the last list sent. */
+  function newer(sch) {
+    if (!barListOn(S())) return {};
+    const of = barNames({ state: S(), marks: app.marks(), built: app.built() }, sch), last = S().barLists?.at(-1);
+    return { letters: true, names: (r, most) => fewNames(of(r), most), ...(last ? { sub: sentHead(last, sch.rows) } : {}) };
+  }
   /** only: one element's id, or { footing: id } for that footing alone. */
   function sheets(only = null) {
     const rb = app.rb(), sch = app.schedule(), foot = only?.footing || null;
@@ -448,7 +456,7 @@ export function mountRc(app) {
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, n: i + 1, total }, base));
     });
     if (tables) out.push(...footingTables(kinds, { ...base, first: items.length, total }), ...kinds.map((k, i) => footingSheet(k, { ...base, n: items.length + tables + i + 1, total })));
-    out.push(...bendingSheets(rows, { ...base, first: items.length + tables + kinds.length, total, codesName: '', listNotes, ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
+    out.push(...bendingSheets(rows, { ...base, first: items.length + tables + kinds.length, total, codesName: '', listNotes, ...newer(sch), ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
     return out;
   }
   let dlg = null, list = [], off = null;

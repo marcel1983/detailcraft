@@ -10,7 +10,9 @@
  *   bendingSheets(rows, o) → [sheet]      rows = the schedule's rows (rebar.js footing rows and schedule.js rows alike)
  *   o = { paper: { w, h, key, k }, textWidth(s, h, bold), w(key, vars) → text, model, ref, date, label(row) → text, bar(name) → bar,
  *         barLabel(name) → text, shapeCode(shape) → text, scheduleDims(shape, dims) → { A, B, C }, codeName, codesName, first, total,
- *         listNotes: [text] (what the bender has to know, on every bending sheet) }
+ *         listNotes: [text] (what the bender has to know, on every bending sheet),
+ *         names(row, most) → text, no more than `most` of its elements (a project with the newer lists of bars: element and steel on the bending sheets),
+ *         letters: true (the letters of the dimensions on the sketches; a shape without a name is not drawn) }
  *   sheet = { w, h, paper, items: [{ k: 'path', pts, w, dash, closed } | { k: 'text', s, x, y, h, align, rot, bold } | { k: 'circle', c, r, w }],
  *             title, kind: 'rc-element' | 'rc-bending', scale, labels: [mark…], dims: [{ value, label }] }
  * Same item vocabulary as drawings.js / shop.js, so pdf.js, dwgout.js and the preview canvas draw them.
@@ -266,9 +268,20 @@ function wrapped(texts, max, h, textWidth) {
   return out;
 }
 
-/** A shape's sketch in a box (x, y bottom-left, w × h). */
-export function sketch(K, shape, x, y, wdt, h) {
+/**
+ * A shape's sketch in a box (x, y bottom-left, w × h). letters: { A: 'A', … } the letter that stands in the list for each of the shape's own dimensions: written on the side they measure.
+ * false: a shape this does not know; with letters nothing is drawn for it, as any figure would be a wrong one.
+ */
+export function sketch(K, shape, x, y, wdt, h, letters = null) {
   const { P } = K, m = 1.2;
+  if (letters) {
+    if (!/^(S|L|U|X|X135|T|T90)$/.test(shape)) return false;
+    const th = 1.9, say = (k, tx, ty, align = 'center') => letters[k] && K.T(letters[k], tx, ty, th, { align }), l = x + m, r = x + wdt - m, b = y + m, mid = (l + r) / 2, tie = shape[0] === 'T';
+    say('A', mid, shape === 'S' ? y + h / 2 + 0.7 : b + 0.6);   // inside the shape, over the long side
+    if (shape === 'L') say('B', r - 0.7, b + 1.3, 'right');
+    else if (tie) { say('B', r - 0.7, b + 1.3, 'right'); say('C', l + (shape === 'T90' ? 4.9 : 4.2), b + 1.9, 'left'); }
+    else if (shape !== 'S') { say('B', l + (shape === 'U' ? 0.7 : 3), b + 1.3, 'left'); say('C', r - (shape === 'X135' ? 3 : 0.7), b + 1.3, 'right'); }
+  }
   const L = x + m, R = x + wdt - m, B = y + m, T2 = y + h - m;
   if (shape === 'S') P([[L, (B + T2) / 2], [R, (B + T2) / 2]], { w: 0.35 });
   else if (shape === 'L') P([[L, B], [R, B], [R, T2]], { w: 0.35 });
@@ -281,6 +294,19 @@ export function sketch(K, shape, x, y, wdt, h) {
     P(tessellate(pts, r, 5).map((p) => [p[0], p[1]]), { w: 0.35 });
   }
   else P([[L, B], [(L + R) / 2, T2], [R, B]], { w: 0.35 });
+  return true;
+}
+/** The letter the list gives to each of a shape's own dimensions: with some codes the columns A and B of a U are the other way about. */
+const lettersOf = (o, shape) => Object.fromEntries(Object.entries(o.scheduleDims(shape, { A: 'A', B: 'B', C: 'C' })).map(([column, own]) => [own, column]));
+/** A text in at most `n` lines of `max` mm; what does not fit ends in …: the list on the screen and its file have it whole. */
+function held(text, max, h, n, textWidth) {
+  const l = wrapped([text], max, h, textWidth).slice(0, n + 1), over = l.length > n, out = l.slice(0, n);
+  return out.map((s, i) => { let q = s; const cut = over && i === n - 1; while (q.length > 1 && textWidth(q + (cut || q !== s ? '…' : ''), h, true) > max) q = q.slice(0, -1); return q + (cut || q !== s ? '…' : ''); });
+}
+/** As many of a row's elements as fit in `n` lines of `max` mm, the rest by their number. */
+function namesIn(o, r, max, h, n) {
+  for (let most = 12; most > 1; most--) { const s = o.names(r, most); if (wrapped([s], max, h, o.textWidth).length <= n) return held(s, max, h, n, o.textWidth); }
+  return held(o.names(r, 1), max, h, n, o.textWidth);
 }
 
 /** Rows on one bending sheet: one less on a narrow sheet that has notes, which go over the title block there. */
@@ -295,20 +321,26 @@ export function bendingSheets(rows, o) {
   return pages.map((page, pi) => {
     const K = sheetKit(o), { S, P, T } = K;
     const cols = [['mark', 20], ['size', 16], ['shape', 30], ['code', 12], ['a', 18], ['b', 18], ['c', 18], ['count', 14], ['cut', 20], ['total', 22], ['kg', 20], ['used', 0]];
-    const x0 = 20, yTop = S.h - 42;
+    const x0 = 20, yTop = S.h - 42, room = S.w - 40 - 208, roomy = o.names && room >= 140;   // room: right of the weights. Where element and steel have no room beside them they go on a second line of the row
+    if (roomy) { cols[11][1] = room * 0.36; cols.push(['element', room * 0.37], ['steel', 0]); }
     let x = x0;
     const xs = cols.map(([, wd]) => { const v = x; x += wd || 0; return v; });
     const xEnd = S.w - 20;
     T(o.w('rc.sheet.bbs.title'), x0, yTop + 6, 3.2, { bold: true });
     P([[x0, yTop], [xEnd, yTop]], { w: 0.35 });
-    cols.forEach(([key], i) => T(o.w('rc.sheet.bbs.' + key), xs[i] + 1, yTop - 4.5, 2.1, { bold: true }));
+    cols.forEach(([key], i) => (o.names && !roomy && key === 'used' ? T(o.w('rc.sheet.bbs.second'), xEnd, yTop - 4.5, 2.1, { bold: true, align: 'right' }) : T(o.w('rc.sheet.bbs.' + key), xs[i] + 1, yTop - 4.5, 2.1, { bold: true })));
     P([[x0, yTop - 6.5], [xEnd, yTop - 6.5]], { w: 0.25 });
     page.forEach((r, j) => {
       const y = yTop - 6.5 - (j + 1) * 9;
       const d = o.scheduleDims(r.shape, r.dims);
       const cells = [r.mark, o.barLabel(r.bar), '', o.shapeCode(r.shape), d.A === undefined ? '' : fmt(d.A), d.B === undefined ? '' : fmt(d.B), d.C === undefined ? '' : fmt(d.C), String(r.count), fmt(r.length), (r.totalLength / 1000).toFixed(2), r.totalWeight.toFixed(1), o.label ? o.label(r) : (r.roles || []).join('; ')];
-      cells.forEach((c, i) => { if (i !== 2) T(c, xs[i] + 1, y + 3, 2.3, { bold: i === 0 }); });
-      sketch(K, r.shape, xs[2] + 2, y + 0.8, 24, 7);
+      if (o.names) {
+        const used = cells.pop(), steel = r.grade || o.w('bar2.list.no-steel'), two = (l, x) => l.forEach((s, i) => T(s, x, y + (l.length > 1 ? 5.1 - i * 3.3 : 3), 2.1));
+        cells.forEach((c, i) => { if (i !== 2) T(c, xs[i] + 1, y + (roomy ? 3 : 5.3), 2.3, { bold: i === 0 }); });
+        if (roomy) { two(held(used, cols[11][1] - 2, 2.1, 2, o.textWidth), xs[11] + 1); two(namesIn(o, r, cols[12][1] - 2, 2.1, 2), xs[12] + 1); two(held(steel, xEnd - xs[13] - 2, 2.1, 2, o.textWidth), xs[13] + 1); }
+        else { const max = xEnd - xs[3] - 1, rest = ' · ' + steel, a = held(used, max * 0.42, 2.1, 1, o.textWidth)[0] + ' · '; T(a + namesIn(o, r, max - o.textWidth(a + rest, 2.1, true), 2.1, 1)[0] + rest, xs[3] + 1, y + 1.5, 2.1); }
+      } else cells.forEach((c, i) => { if (i !== 2) T(c, xs[i] + 1, y + 3, 2.3, { bold: i === 0 }); });
+      if (!sketch(K, r.shape, xs[2] + 2, y + 0.8, 24, 7, o.letters ? lettersOf(o, r.shape) : null)) wrapped([o.w('bar2.list.see')], 26, 2, o.textWidth).slice(0, 2).forEach((s, i, l) => T(s, xs[2] + 1, y + (l.length > 1 ? 5 - i * 2.9 : 3), 2));
       P([[x0, y], [xEnd, y]], { w: 0.13 });
     });
     listNotes(K, o, x0 + 1, yTop - 6.5 - (page.length + (pi === pages.length - 1 ? 1 : 0)) * 9 - 2.5);

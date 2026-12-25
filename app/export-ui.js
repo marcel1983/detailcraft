@@ -30,6 +30,8 @@ import { paperLabel } from './paper.js';
 import { kissMetric, kissFile } from './kiss.js';
 import { revsByNumber } from './issues.js';
 import { barLabel, scheduleTable } from './rebar.js';
+import { barNames } from './bar-rows.js';
+import { barListOn } from './sheet-gen.js';
 import { tieNotes, unbendable } from './rc-ties.js';
 
 /** Is there anything an IFC file would hold: a part, a footing, concrete or a loose bar? */
@@ -203,7 +205,8 @@ export function mountExports(ctx) {
   }
   async function exportBending() {
     if (!ctx.schedule.rows.length) { print(tr('app.export.bending.none')); return; }
-    if (!(await download(safeName() + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv(scheduleTable(ctx.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames })), 'text/csv'))) return;
+    const names = barListOn(ctx.model.state) ? barNames({ state: ctx.model.state, marks: ctx.marks, built: ctx.built }, ctx.schedule) : null;
+    if (!(await download(safeName() + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv(scheduleTable(ctx.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames, names: names && ((r) => names(r).join(', ')) })), 'text/csv'))) return;
     print([tr('app.export.bending', { n: ctx.schedule.rows.length }), ...tieNotes(ctx.rcb, (n) => barLabel(n, ctx.settings.barNames))].join(' '));   // the file itself stays as it is: machines read it
   }
 

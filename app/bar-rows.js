@@ -5,7 +5,8 @@
  *   barPlaces(state, schedule, { footingMark, labels }) → [{ label, kind, phase, pieces, bars: [{ row, n }] }]
  *       in the model's order: the footings (pedestals, starters and top mats with them; those of one mark and one phase together, `pieces` of them), each beam, column, slab and wall, and the bars read
  *       from a file by the element their file names. phase: null for a bar from a file that is in no phase. Every bar of the schedule is in one place and only one: the sum of n is each row's count.
- *   placeNames(places) → (row) → [label], ' × 3' after the mark of a footing that stands three times        fewNames(list, most) → 'C1, C2 and 14 more'
+ *   placeNames(places) → (row) → [label], ' × 3' after the mark of a footing that stands three times        barNames({ state, marks, built }, schedule) → the same from what the window holds
+ *   fewNames(list, most) → 'C1, C2 and 14 more'
  *   placeRows(places) → rows of the schedule's shape with the count and the weight of those places alone (a phase)
  *   listedRows(list) → rows of the schedule's shape of a list that was sent (bar-list-rec.js)
  *   toBuy(rows) → { rows: [{ bar, grade, bars, m, kg }], m, kg }        by size and steel; m: metres of bar in place, with nothing for cutting (that is bar-cutting.js)
@@ -44,6 +45,8 @@ export function placeNames(places) {
   for (const p of places) for (const { row } of p.bars) { const k = key(row), l = out.get(k) || out.set(k, new Map()).get(k); l.set(p.label, p.kind === 'loose' ? 1 : (l.get(p.label) || 0) + p.pieces); }
   return (row) => [...(out.get(key(row)) || [])].map(([name, n]) => (n > 1 ? name + ' × ' + n : name));
 }
+/** The same from what the window holds: { state, marks, built }. */
+export const barNames = ({ state, marks, built }, schedule) => placeNames(barPlaces(state, schedule, { footingMark: marks?.footingMark, labels: built?.rc?.labels }));
 export const fewNames = (list, most = 3) => (list.length > most + 1 ? t('bar2.list.more', { list: list.slice(0, most).join(', '), n: list.length - most }) : list.join(', '));
 
 const sized = (r, n) => ({ ...r, count: n, totalLength: r.length * n, unitWeight: r.mass * r.length / 1000, totalWeight: r.mass * r.length / 1000 * n });
@@ -59,7 +62,7 @@ export function toBuy(rows) {
   const out = [...by.values()].sort((a, b) => inSizes(a.bar, b.bar) || inSizes(a.grade, b.grade));
   return { rows: out, m: out.reduce((s, x) => s + x.m, 0), kg: out.reduce((s, x) => s + x.kg, 0) };
 }
-export const steelWord = (g) => g || t('bar2.list.no-steel');
+const steelWord = (g) => g || t('bar2.list.no-steel');
 
 export function elementTable(places, { codes = 'dc', naming = 'imperial' } = {}) {
   const head = ['element', 'pieces', 'phase', 'mark', 'size', 'shape', 'cut', 'each', 'all', 'kg'].map((k) => t('bar2.list.col.' + k)); let n = 0, kg = 0;
