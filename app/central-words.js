@@ -2,7 +2,7 @@
 /**
  * central-words.js — the names and values of the shop's server (server/naming.mjs) in the reader's language, for its pages (server/web/) and for a window that works on it (central.js).
  *
- *   thing(what) → 'Beam b3 (W16X31), A/1–2' · FIELD(field, list) · plainly(value, field) · value(json)
+ *   thing(what) → 'Beam b3 (W16X31), A/1–2' · FIELD(field, list) · ofConcrete(field) → 'width', '' when there is no word · plainly(value, field) · value(json)
  */
 import { t, has } from './i18n.js';
 
@@ -16,7 +16,7 @@ export const TRUCK = ['L', 'W', 'H', 'kg', 'over', 'gap', 'wood', 'offA', 'offL'
 /** What a setting of it is called, and its value. */
 const RC = { L: 'rc.f.len', B: 'rc.f.wid', ties: 'rc.f.tie.bar', stir: 'rc.f.stir.bar', long: 'rc.f.long.bar', skin: 'rc.f.skin.bar', top: 'rc.f.top.bar', bot: 'rc.f.bot.bar', x: 'central.field.at', y: 'central.field.at', a: 'central.field.start', b: 'central.field.end', phase: 'central.field.phase' };
 /** Of concrete: the words of its form (rc-ui.js), without the unit. What has no word of its own is said by what it is part of. */
-function ofConcrete(f) {
+export function ofConcrete(f) {
   for (let p = f.replace(/^settings\./, 'set.'); p; p = p.slice(0, Math.max(0, p.lastIndexOf('.')))) { const k = Object.hasOwn(RC, p) ? RC[p] : [p.startsWith('set.') ? 'rc.' + p : 'rc.f.' + p, 'central.field.' + p].find(has); if (k) { const w = t(k).replace(/ \([^()]*\)$/, ''); return /^\p{Lu}\p{Ll}/u.test(w) ? w[0].toLowerCase() + w.slice(1) : w; } }
   return '';
 }

@@ -98,6 +98,11 @@ const W = (m) => m.state.rc?.elements.map((e) => e.w), EL = (m) => m.state.rc.el
   const m = base(), t = m.toJSON(); ok(open(t).toJSON() === t, 'the file is as before'); const s = structuredClone(m.state); s.grids.x.reverse(); S.inOrder(s); ok(s.grids.x[0].label === '1' && S.split(['rc', 'elements', '#r1', 'w']).rest[0] === 'w' && S.split(['rc', 'settings', 'fc']).list === 'rc' && S.split(['members'], 'm1').id === 'm1' && S.split(['levels', '#a/b']).id === 'a/b', 'paths');
   const plain = JSON.parse(JSON.stringify(m.state)), twice = structuredClone(plain); twice.grids.x.push({ label: '1', at: 90000 }); const ops = Live.stepsBetween(plain, twice), x = Live.putSteps(structuredClone(plain), ops); ok(JSON.stringify(x.grids) === JSON.stringify(twice.grids), 'two lines with one name still go as a list', ops);
 }
+{ // in the Compare tab, what each of two people set in one concrete column is said with its values: without them nobody can choose
+  const { compareModels } = await app('cmp-diff.js'), { mountWords } = await app('cmp-words.js'), { build } = await app('build.js'), { markParts } = await app('marks.js'), full = (m) => { const built = build(m.state); return { state: m.state, built, marks: markParts(built) }; };
+  const m = base(), n = open(m.toJSON()), r = EL(m)[0].id; go(n, (tx) => tx.updateRc(r, { w: 707, name: 'C9', ties: { ...EL(n)[0].ties, s: 175 } })); const A = full(m), B = full(n), C = compareModels(A, B, { way: 'ids' }), l = mountWords(C, A, B).changes(C.rows.find((q) => q.list === 'rc')).join(' / ');
+  ok(/Width: 400 \u2192 707/.test(l) && /C9/.test(l) && /175/.test(l) && !/Other settings/.test(l), 'concrete with its values', l);
+}
 { // who loses is told what, and by whom
   const { overText } = await app('central.js'), R = newRoom(base().toJSON()), a = await person(R, who('Ana')), b = await person(R, who('Ben')), m1 = R.model.state.members[0].id, r1 = EL(R.model)[0].id, over = (p) => p.says.filter((x) => x.dc === 'over');
   a.m.change('a', (tx) => tx.updateMember(m1, { profile: 'W18X35' })); b.m.change('b', (tx) => tx.updateMember(m1, { profile: 'W21X44' })); await settle();
