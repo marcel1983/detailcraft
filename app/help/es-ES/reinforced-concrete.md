@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC
-from: 8859f86a
+from: 29ded967
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -163,7 +163,8 @@ Estas longitudes se guardan en el proyecto y se pueden deshacer. El programa no 
 
 - Nunca se cortan barras de distinto diámetro o acero de una misma barra comercial. El acero de las barras leídas de un archivo dice «acero sin indicar»: pregunte antes de comprarlo.
 - El plan es bueno; no está demostrado que sea el mejor. Nunca compra más de lo que haría falta para cortar cada barra de una barra comercial propia.
-- Una barra más larga que todas las longitudes que se venden no está en el plan: se nombra encima. Para vigas, losas y muros un botón hace los solapes para la longitud mayor que se vende, y eso cambia barras y marcas. En una zapata, marque usted {{ui:Cortar las barras a la longitud comercial}}.
+- Una barra más larga que todas las longitudes que se venden no está en el plan: se nombra encima. Para pilares, vigas, losas y muros un botón hace los solapes de modo que quepa cada pieza, con sus ganchos y lo que se le añade; la longitud comercial que toma puede ser algo menor que la que se vende. Esto cambia barras y marcas. En una zapata, marque usted {{ui:Cortar las barras a la longitud comercial}} y escriba la longitud que da la ventana.
+- Un plan admite hasta 200 000 barras. Si hay más, elija una fase.
 - Las longitudes de corte son las de la tabla de doblado. No se descuenta lo que se estira una barra al doblarla.
 - La malla electrosoldada tiene su propia lista, {{ui:Paneles de malla a pedir}}.
 

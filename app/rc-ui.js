@@ -430,8 +430,9 @@ export function mountRc(app) {
     return sch.rcRows.filter((r) => n.has(r.mark)).map((r) => ({ ...r, count: n.get(r.mark), totalLength: r.length * n.get(r.mark), totalWeight: r.unitWeight * n.get(r.mark), roles: [...roles.get(r.mark)] }));
   }
   /** What the newer lists of bars say more (sheet-gen.js): the element and the steel, the letters on the sketches, and the last list sent. */
-  function newer(sch) {
+  function newer(sch, only) {
     if (!barListOn(S())) return {};
+    if (only) return { letters: true, names: () => app.rb().labels.get(only) };   // its own count goes with its own name, whatever else has the same mark
     const of = barNames({ state: S(), marks: app.marks(), built: app.built() }, sch), last = S().barLists?.at(-1);
     return { letters: true, names: (r, most) => fewNames(of(r), most), ...(last ? { sub: sentHead({ ...last, by: '', note: '' }, sch.rows) } : {}) };
   }
@@ -456,7 +457,7 @@ export function mountRc(app) {
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, n: i + 1, total }, base));
     });
     if (tables) out.push(...footingTables(kinds, { ...base, first: items.length, total }), ...kinds.map((k, i) => footingSheet(k, { ...base, n: items.length + tables + i + 1, total })));
-    out.push(...bendingSheets(rows, { ...base, first: items.length + tables + kinds.length, total, codesName: '', listNotes, ...newer(sch), ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
+    out.push(...bendingSheets(rows, { ...base, first: items.length + tables + kinds.length, total, codesName: '', listNotes, ...newer(sch, only), ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
     return out;
   }
   let dlg = null, list = [], off = null;

@@ -164,7 +164,8 @@ These lengths are kept in the project, and can be undone. The program orders not
 
 - Bars of different size or steel are never cut from one another's stock. The steel of bars read from a file reads “steel not said”: ask before you buy it.
 - The plan is a good one, not proved to be the best. It never buys more than cutting each bar from a stock bar of its own would.
-- A bar longer than every length sold is not in the plan: it is named above it. For beams, slabs and walls a button makes their laps for the longest length sold, which changes bars and marks. In a footing, tick {{ui:Cut the bars to the stock length}} yourself.
+- A bar longer than every length sold is not in the plan: it is named above it. For columns, beams, slabs and walls a button makes the laps so that every piece fits, with its hooks and what is added to it; the stock length it takes may be somewhat less than the length sold. This changes bars and marks. In a footing, tick {{ui:Cut the bars to the stock length}} yourself and type the length the window gives.
+- One plan takes up to 200,000 bars. For more, choose a phase.
 - Cut lengths are those of the bending schedule. What a bar stretches when it is bent is not taken off.
 - Welded mesh has its own list, {{ui:Mesh sheets to order}}.
 

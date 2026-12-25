@@ -8,8 +8,9 @@
  */
 import { el } from './ui-util.js';
 import { barListOn } from './sheet-gen.js';
-import { barPlaces, barNames, fewNames, placeRows, listedRows, elementTable, buyTable } from './bar-rows.js';
-import { cutSettings, barPieces, sizesOf, cutSize, planOf } from './bar-cutting.js';
+import { barPlaces, barNames, placeNames, fewNames, placeRows, listedRows, elementTable, buyTable } from './bar-rows.js';
+import { cutSettings, barPieces, sizesOf, cutSteps, planOf, overMost, MOST_BARS } from './bar-cutting.js';
+import { lapAdvice } from './bar-lap-length.js';
 import { cutTables, cutCsv, cutPages, pageTable, tablePages, sayLong, NUMERIC } from './bar-cutting-out.js';
 import { readStockBy } from './nest.js';
 import { cleanBarSettings, STOCK_MOST } from './rc/bar-settings.js';
@@ -57,7 +58,7 @@ export function mountBarTables({ ST, root, print, edit, download, safeName, rest
   }
 
   // ---------------------------------------------------------------- the cutting plan
-  let dlg = null, scope = 'all', kept = { key: '', plan: null };
+  let dlg = null, scope = 'all', kept = { key: '', plan: null }, advised = { key: '', of: null, tell: null };
   const settings = () => S().rc?.settings || cleanSettingsRc({});
   /** What a plan can be for: the whole project, a phase of it, a list that was sent. */
   function scopes() {
@@ -66,17 +67,20 @@ export function mountBarTables({ ST, root, print, edit, download, safeName, rest
   }
   const rowsFor = (k) => (k === 'all' ? ST.schedule.rows : k[0] === 'l' ? listedRows((S().barLists || []).find((l) => 'l' + l.id === k) || { rows: [] }) : placeRows(places().filter((p) => (k === 'none' ? p.phase === null : 'p' + p.phase === k))));
 
-  /** What a person has to know of a plan. → [{ text, alert, act: [label, fn] }] */
-  function says(plan, C, rows) {
-    const out = [], long = plan.groups.filter((g) => g.tooLong.length), s = settings();
-    if (long.length) {
-      const marks = new Set(long.flatMap((g) => g.tooLong)), mine = rows.filter((r) => marks.has(r.mark)), sold = Math.min(...long.map((g) => Math.max(...(C.stock[g.bar] || C.stock['*'])))), feet = mine.filter((r) => r.kind === 'footing'), rest = mine.filter((r) => r.kind && r.kind !== 'footing' && r.kind !== 'loose');
-      out.push({ alert: true, text: t('bar2.cut.long', { list: sayLong(plan, naming()) }) });
-      if (rest.length && s.stock > sold) out.push({ text: t('bar2.cut.long.set', { stock: s.stock, sold }), ...(sold >= 3000 ? { act: [t('bar2.cut.long.go', { sold }), () => edit(t('bar2.cut.undo.stock'), (tx) => { tx.setRcSettings({ stock: sold }); return true; })] } : {}) });
-      if (feet.length) { const of = named(); out.push({ text: t('bar2.cut.long.feet', { list: fewNames([...new Set(feet.flatMap((r) => of(r)))], 8) }) }); }
-      if (rest.length && s.stock <= sold || mine.some((r) => r.kind === 'loose' || !r.kind)) out.push({ text: t('bar2.cut.long.other') });
-    }
+  const phaseOf = (k) => (k === 'all' ? 'all' : k[0] === 'p' ? Number(k.slice(1)) : null);
+  /** What a person has to know of a plan; tell: what can be done with the bars that are too long (lapAdvice). → [{ text, alert, act: [label, fn] }] */
+  function says(plan, C, rows, tell) {
+    const out = [], long = plan.groups.some((g) => g.tooLong.length), s = settings();
+    if (long) out.push({ alert: true, text: t('bar2.cut.long', { list: sayLong(plan, naming()) }) });
     if (!C.said) out.push({ text: t('bar2.cut.unsaid', { stock: s.stock }) });
+    if (long && !tell) out.push({ text: t('bar2.cut.long.sent') });   // what was sent is on paper, and the model may be another by now
+    if (tell) {
+      const of = placeNames(places().filter((p) => scope === 'all' || p.phase === phaseOf(scope)));
+      if (tell.held) out.push({ text: t('bar2.cut.long.say') });
+      if (tell.stock) out.push({ text: t('bar2.cut.long.set', { stock: s.stock, to: tell.stock }), act: [t('bar2.cut.long.go', { to: tell.stock }), () => edit(t('bar2.cut.undo.stock'), (tx) => { tx.setRcSettings({ stock: tell.stock }); return true; })] });
+      if (tell.feet) { const marks = ST.marks.footingMark; out.push({ text: t('bar2.cut.long.feet', { list: fewNames([...new Set(tell.feet.ids.map((id) => marks?.get(id) || id))], 8), to: tell.feet.stock }) }); }
+      if (tell.rest.size) out.push({ text: t('bar2.cut.long.other', { list: fewNames(rows.filter((r) => tell.rest.has(r.mark)).map((r) => r.mark + ' (' + fewNames(of(r)) + ')'), 12) }) });
+    }
     if (plan.left.length) out.push({ alert: true, text: t('bar2.cut.left', { list: plan.left.join(', ') }) });
     if (!on() && rows.some((r) => r.kind === 'footing' && /^fy .*, |, fy /.test(r.grade))) out.push({ alert: true, text: t('bar2.cut.mixed') });
     if (ST.rcb.mesh?.rows.length) out.push({ text: t('bar2.cut.mesh') });
@@ -87,42 +91,58 @@ export function mountBarTables({ ST, root, print, edit, download, safeName, rest
   const lengthsOf = (C) => t('bar2.cut.lengths', { list: C.stock['*'].join(', ') + (writeBy(C.stock) ? '; ' + writeBy(C.stock) : ''), kerf: C.kerf, extra: C.extra, keep: C.keep });
 
   function openCut() {
-    if (dlg) return; ST.lastFocus = document.activeElement; const m = ST.model; let turn = 0, now = null, off = null, own = false;
-    const input = (id, label, value, go, o = {}) => { const i = el('input', { type: 'text', id: 'dc-bc-' + id, value, inputMode: o.text ? 'text' : 'decimal', autocomplete: 'off' }); i.addEventListener('change', () => go(i)); return [el('label', { for: i.id }, label), i]; };
-    const say = el('p', { className: 'dc-note', role: 'alert' }), out = el('div', { dataset: { barCutOut: '' }, style: 'overflow-x:auto' }), form = el('div', { className: 'dc-props' }), sel = el('select', { className: 'dc-select', id: 'dc-bc-for' });
-    const no = (i, text) => { i.setAttribute('aria-invalid', 'true'); say.textContent = text; };
-    const mine = (label, fn) => { own = true; try { return edit(label, fn); } finally { own = false; } }, typing = () => form.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
-    const keep = (patch, i) => { say.textContent = ''; if (mine(t('bar2.cut.undo'), (tx) => { tx.setRcSettings(patch); return true; }) === null) no(i, t('bar2.cut.err.not')); else fill(); };
+    if (dlg) return; ST.lastFocus = document.activeElement; const m = ST.model; let turn = 0, now = null, off = null, own = false, ready = null;
+    const say = el('p', { className: 'dc-note', role: 'alert' }), out = el('div', { dataset: { barCutOut: '' }, style: 'overflow-x:auto' }), sel = el('select', { className: 'dc-select', id: 'dc-bc-for' });
+    const mine = (label, fn) => { own = true; try { return edit(label, fn); } finally { own = false; } };
+    // The boxes are made once and stay: a change is told while the next box is about to get the keyboard, so none may be taken away then. now(): what the project says; was: what we last wrote in; no: why it was refused
+    const boxes = {}, box = (id, label, now, go, o = {}) => { const i = el('input', { type: 'text', id: 'dc-bc-' + id, inputMode: o.text ? 'text' : 'decimal', autocomplete: 'off', placeholder: o.like || '' }); i.addEventListener('change', () => go(i)); boxes[id] = { i, now, was: '', no: '' }; return [el('label', { for: i.id }, label), i]; };
+    const tell = () => { let text = ''; for (const b of Object.values(boxes)) { if (b.no) { b.i.setAttribute('aria-invalid', 'true'); text ||= b.no; } else b.i.removeAttribute('aria-invalid'); } say.textContent = text; };
+    const no = (id, text) => { boxes[id].no = text; tell(); };
+    const keep = (patch, ids) => { for (const id of ids) boxes[id].no = ''; if (mine(t('bar2.cut.undo'), (tx) => { tx.setRcSettings(patch); return true; }) === null) return no(ids[0], t('bar2.cut.err.not')); for (const id of ids) boxes[id].was = boxes[id].i.value; fill(); };
+    const cut = (k, most) => (i) => { const v = i.value.trim() === '' ? undefined : Number(i.value.replace(',', '.')); if (v !== undefined && !(v >= 0 && v <= most)) return no(k, t('bar2.cut.err.num', { v: i.value, most })); keep({ barCut: { ...(settings().barCut || {}), [k]: v } }, [k]); };
+    const lengths = () => { const r = readLengths(boxes.all.i.value, boxes.by.i.value); if ('bad' in r) { boxes.all.no = boxes.by.no = ''; return no(r.by ? 'by' : 'all', t(r.by ? 'bar2.cut.err.by' : 'bar2.cut.err.all', { v: r.bad, ...STOCK_MOST })); } keep({ barStock: r.v }, ['all', 'by']); };
+    const form = el('div', { className: 'dc-props' }, ...box('all', t('bar2.cut.f.all'), () => (settings().barStock?.['*'] || []).join(' '), lengths, { text: true, like: '6000 9000 12000' }), ...box('by', t('bar2.cut.f.by'), () => writeBy(settings().barStock), lengths, { text: true, like: '#8: 12000; #11: 9000 12000' }),
+      ...[['kerf', 20], ['extra', 100], ['keep', 6000]].flatMap(([k, most]) => box(k, t('bar2.cut.f.' + k), () => String(cutSettings(settings())[k]), cut(k, most))), el('label', { for: sel.id }, t('bar2.cut.f.for')), sel);
+    let listed = '';
+    /** What the project says, into the boxes; one with something of the person's in it (being typed, or refused) keeps that. */
     function fields() {
-      const s = settings(), C = cutSettings(s), had = document.activeElement?.id, cut = (k, most) => (i) => { const v = i.value.trim() === '' ? undefined : Number(i.value.replace(',', '.')); if (v !== undefined && !(v >= 0 && v <= most)) return no(i, t('bar2.cut.err.num', { v: i.value, most })); keep({ barCut: { ...(settings().barCut || {}), [k]: v } }, i); };
-      const lengths = () => { const a = form.querySelector('#dc-bc-all'), b = form.querySelector('#dc-bc-by'), r = readLengths(a.value, b.value); if ('bad' in r) return no(r.by ? b : a, t(r.by ? 'bar2.cut.err.by' : 'bar2.cut.err.all', { v: r.bad, ...STOCK_MOST })); keep({ barStock: r.v }, a); };
-      form.replaceChildren(...input('all', t('bar2.cut.f.all'), (s.barStock?.['*'] || []).join(' '), lengths, { text: true }), ...input('by', t('bar2.cut.f.by'), writeBy(s.barStock), lengths, { text: true }),
-        ...input('kerf', t('bar2.cut.f.kerf'), String(C.kerf), cut('kerf', 20)), ...input('extra', t('bar2.cut.f.extra'), String(C.extra), cut('extra', 100)), ...input('keep', t('bar2.cut.f.keep'), String(C.keep), cut('keep', 6000)), el('label', { for: sel.id }, t('bar2.cut.f.for')), sel);
-      form.querySelector('#dc-bc-all').placeholder = '6000 9000 12000'; form.querySelector('#dc-bc-by').placeholder = '#8: 12000; #11: 9000 12000';
-      const list = scopes(); if (!list.some(([k]) => k === scope)) scope = 'all'; sel.replaceChildren(...list.map(([k, w]) => el('option', { value: k, selected: k === scope }, w))); sel.value = scope;
-      if (had?.startsWith('dc-bc-')) document.getElementById(had)?.focus();
+      for (const b of Object.values(boxes)) { const v = b.now(); if (b.no || (b.i === document.activeElement && b.i.value !== b.was)) continue; if (b.i.value !== v) b.i.value = v; b.was = v; }
+      tell(); const list = scopes(), key = JSON.stringify(list); if (!list.some(([k]) => k === scope)) scope = 'all';
+      if (key !== listed) { listed = key; sel.replaceChildren(...list.map(([k, w]) => el('option', { value: k, selected: k === scope }, w))); } sel.value = scope;
     }
-    async function fill(stay = false) {
-      const round = ++turn; if (!stay) fields(); const C = cutSettings(settings()), rows = rowsFor(scope), { pieces, left } = barPieces(rows, C.extra), sizes = sizesOf(pieces), key = JSON.stringify([C, pieces, left]);
-      now = null; for (const b of dlg?.querySelectorAll('[data-bar-cut-csv],[data-bar-cut-pdf]') || []) b.disabled = true;
+    const fill = () => (ready = work());
+    async function work() {
+      const round = ++turn, live = () => round === turn && !!dlg; fields(); const C = cutSettings(settings()), rows = rowsFor(scope), { pieces, left } = barPieces(rows, C.extra), sizes = sizesOf(pieces), key = JSON.stringify([C, pieces, left]), many = overMost(pieces);
+      now = null; if (many) { out.replaceChildren(el('p', { className: 'dc-note', role: 'alert', dataset: { barCutSay: '' } }, el('strong', {}, t('bar2.cut.many', { n: many, most: MOST_BARS })))); return; }
+      let at = performance.now(); const pause = async () => { if (performance.now() - at > 40) { await wait(); at = performance.now(); } return live(); };
       if (kept.key !== key) {
-        const groups = []; for (const l of sizes) { out.replaceChildren(el('p', { className: 'dc-note', role: 'status' }, t('bar2.cut.busy', { n: groups.length + 1, of: sizes.length }))); await wait(); if (round !== turn || !dlg) return; groups.push(cutSize(l, C)); }
+        const groups = [];
+        for (const l of sizes) {
+          out.replaceChildren(el('p', { className: 'dc-note', role: 'status' }, t('bar2.cut.busy', { n: groups.length + 1, of: sizes.length }))); await wait(); if (!live()) return;
+          const run = cutSteps(l, C); let r = run.next(); while (!r.done) { if (!await pause()) return; r = run.next(); } groups.push(r.value);
+        }
         kept = { key, plan: planOf(groups, left) };
       }
-      const plan = kept.plan, T = cutTables(plan, { naming: naming() }), told = says(plan, C, rows), title = t('bar2.cut.title-for', { what: sel.selectedOptions?.[0]?.textContent || sel.value }); now = { plan, title, heads: [lengthsOf(C), ...told.map((x) => x.text)] };
+      let ways = null;
+      if (scope[0] !== 'l' && kept.plan.groups.some((g) => g.tooLong.length)) {
+        const k = JSON.stringify([C, scope]);
+        if (advised.of !== ST.schedule || advised.key !== k) { const of = ST.schedule, tell = await lapAdvice({ state: S(), schedule: of, S: C, phase: phaseOf(scope), pause }); if (!tell || !live()) return; advised = { key: k, of, tell }; }
+        ways = advised.tell;
+      }
+      const plan = kept.plan, T = cutTables(plan, { naming: naming() }), told = says(plan, C, rows, ways), title = t('bar2.cut.title-for', { what: sel.selectedOptions?.[0]?.textContent || sel.value }); now = { plan, title, heads: [lengthsOf(C), ...told.map((x) => x.text)] };
       const table = ([head, ...body], num, total) => el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...head.map((h, i) => el('th', { className: num.includes(i) ? 'n' : '', scope: 'col' }, h)))), el('tbody', {}, ...body.map((r, k) => el('tr', { className: total && k === body.length - 1 ? 'total' : '' }, ...r.map((v, i) => el('td', { className: num.includes(i) ? 'n' : '' }, v))))));
-      out.replaceChildren(...told.map((x) => el('p', { className: 'dc-note', ...(x.alert ? { role: 'alert' } : {}), dataset: { barCutSay: '' } }, x.alert ? el('strong', {}, x.text) : x.text, ...(x.act ? [' ', el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { barCutAct: '' }, onclick: () => { if (x.act[1]() !== null) fill(); } }, x.act[0])] : []))),
+      out.replaceChildren(...told.map((x) => el('p', { className: 'dc-note', ...(x.alert ? { role: 'alert' } : {}), dataset: { barCutSay: '' } }, x.alert ? el('strong', {}, x.text) : x.text, ...(x.act ? [' ', el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { barCutAct: '' }, onclick: () => { if (x.act[1]() !== null) { sel.focus(); fill(); } } }, x.act[0])] : []))),
         ...(plan.totals.bars ? [el('h3', { className: 'dc-h' }, t('bar2.cut.t.sum')), table(T.sum, NUMERIC.sum, true), el('h3', { className: 'dc-h' }, t('bar2.cut.t.cuts')), table(T.cuts, NUMERIC.cuts), ...(T.rests.length ? [el('h3', { className: 'dc-h' }, t('bar2.cut.t.rests')), table(T.rests, NUMERIC.rests)] : [])] : [el('p', { className: 'dc-note' }, t('bar2.cut.none'))]));
-      for (const b of dlg?.querySelectorAll('[data-bar-cut-csv],[data-bar-cut-pdf]') || []) b.disabled = false;
     }
     sel.addEventListener('change', () => { scope = sel.value; fill(); });
     const button = (key, label, main, onclick) => el('button', { type: 'button', className: (main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc', dataset: { [key]: '' }, onclick }, label);
-    const csvOut = async () => { if (now && await download(file('cut') + '.csv', '\ufeff' + cutCsv(now.plan, { naming: naming(), title: now.title }, now.heads), 'text/csv')) print(t('bar2.cut.saved')); };
-    const pdfOut = async () => { if (!now) return; const { bytes, missing } = await toPdf(cutPages(now.plan, { naming: naming(), title: now.title, heads: now.heads, model: S().name, date: localDay(), paper: ST.settings.paper }), { title: now.title }); if (await download(file('cut') + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(t('bar2.cut.saved') + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : '')); };
+    const settled = async () => { for (let p = null; p !== ready;) { p = ready; await p; } return now; };   // a box changed and at once a file: it waits for the plan of what was typed
+    const csvOut = async () => { const p = await settled(); if (p && await download(file('cut') + '.csv', '\ufeff' + cutCsv(p.plan, { naming: naming(), title: p.title }, p.heads), 'text/csv')) print(t('bar2.cut.saved')); };
+    const pdfOut = async () => { const p = await settled(); if (!p) return; const { bytes, missing } = await toPdf(cutPages(p.plan, { naming: naming(), title: p.title, heads: p.heads, model: S().name, date: localDay(), paper: ST.settings.paper }), { title: p.title }); if (await download(file('cut') + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(t('bar2.cut.saved') + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : '')); };
     dlg = el('dialog', { className: 'dc-dialog', 'aria-labelledby': 'dc-bc-h', dataset: { barCut: '' } }, el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-bc-h' }, t('bar2.cut.title'))),
       el('div', { className: 'dlg-body-cc', style: 'overflow:auto;max-height:70vh' }, el('p', { className: 'dc-note' }, t('bar2.cut.what')), form, say, out),
       el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, button('barCutCsv', t('app.rep.csv'), false, csvOut), button('barCutPdf', t('bar2.sent.pdf'), false, pdfOut), button('barCutClose', t('page.dlg.close'), true, () => dlg.close())));
-    off = m.on?.(() => { if (dlg?.open && !own) { if (ST.model !== m) dlg.close(); else fill(typing()); } });   // a colleague's edit, or an undo; what is being typed stays
+    off = m.on?.(() => { if (dlg?.open && !own) { if (ST.model !== m) dlg.close(); else fill(); } });   // a colleague's edit, or an undo; what is being typed stays
     dlg.addEventListener('close', () => { turn++; off?.(); dlg.remove(); dlg = null; const again = root.querySelector('[data-bar-cut-open]'); if (again) again.focus(); else restoreFocus(); });   // the list was drawn again meanwhile, and the link with it
     root.append(dlg); dlg.showModal(); fill();
   }

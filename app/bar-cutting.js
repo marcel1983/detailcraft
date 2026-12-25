@@ -6,7 +6,8 @@
  *                           the lengths sold: the longest bar of the project stands for them
  *   barPieces(rows, extra) → { pieces, left }      rows of the schedule; a piece is as long as the list says, to the millimetre, and `extra` more. left: rows with no length to cut
  *   sizesOf(pieces) → [[piece]]                    those of one size and steel together: each is bought and cut by itself
- *   cutSize(pieces, S) → group                     one of them
+ *   overMost(pieces) → how many bars there are when that is more than one plan takes (MOST_BARS), else 0       ask it first: a file says any number it likes, and the bars are laid one by one
+ *   cutSize(pieces, S) → group                     one of them        cutSteps(pieces, S): the same as a generator that stops after every choice of lengths it tried and returns the group
  *   barCutting(rows, S) → { groups, left, totals }           all of them at once
  *   group = { bar, grade, stock: [[length, bars to buy]], bars, pieces, bought, used, kept, waste (0–1), kg, patterns: [{ n, stock, cuts: [{ mark, length, n }], rest, keep }], rests: [[length, n]], tooLong: [mark] }
  *
@@ -20,7 +21,8 @@ import { barOf } from './rc-detail.js';
 import { CUT_USUAL } from './rc/bar-settings.js';
 
 const sum = (l) => l.reduce((a, b) => a + b, 0), inSizes = (a, b) => a.localeCompare(b, 'en', { numeric: true });
-export const MOST_SETS = 5;
+export const MOST_SETS = 5, MOST_BARS = 200000;
+export const overMost = (pieces) => { const n = sum(pieces.map((p) => p.count)); return n > MOST_BARS ? n : 0; };
 
 export function cutSettings(s) {
   const by = s.barStock || {};
@@ -41,7 +43,8 @@ function choices(lengths) {
   return Array.from({ length: 2 ** lengths.length - 1 }, (_, i) => lengths.filter((_, k) => (i + 1) >> k & 1));
 }
 
-export function cutSize(pieces, S) {
+export function cutSize(pieces, S) { const run = cutSteps(pieces, S); for (;;) { const r = run.next(); if (r.done) return r.value; } }
+export function* cutSteps(pieces, S) {
   const { profile: bar, material: grade } = pieces[0], lengths = [...new Set(stockFor(S.stock, bar))].filter((v) => v > 0).sort((a, b) => a - b), max = lengths.at(-1) || 0;
   const fit = pieces.filter((p) => p.length <= max), tooLong = pieces.filter((p) => p.length > max).map((p) => p.mark), longest = Math.max(0, ...fit.map((p) => p.length)), own = (v) => lengths.find((l) => v <= l);
   let best = null;
@@ -52,6 +55,7 @@ export function cutSize(pieces, S) {
       const alone = b.cuts.map((c) => own(c.length)); if (b.cuts.length > 1 && sum(alone) < b.stock) b.cuts.forEach((c, i) => bars.push({ stock: alone[i], cuts: [c] })); else bars.push(b);
     }
     const bought = sum(bars.map((b) => b.stock)); if (!best || bought < best.bought || (bought === best.bought && bars.length < best.bars.length)) best = { bars, bought };
+    yield;
   }
   return grouped({ bar, grade, mass: pieces[0].mass ?? barOf(bar)?.mass ?? 0 }, best || { bars: [], bought: 0 }, tooLong, S);
 }
@@ -69,7 +73,7 @@ function grouped({ bar, grade, mass }, { bars, bought }, tooLong, S) {
     patterns: [...by.values()].sort((a, b) => b.stock - a.stock || a.rest - b.rest || b.n - a.n), rests: [...rests].sort((a, b) => b[0] - a[0]), tooLong: [...new Set(tooLong)] };
 }
 export function barCutting(rows, S) {
-  const { pieces, left } = barPieces(rows, S.extra); return planOf(sizesOf(pieces).map((l) => cutSize(l, S)), left);
+  const { pieces, left } = barPieces(rows, S.extra); if (overMost(pieces)) throw new RangeError('too many bars'); return planOf(sizesOf(pieces).map((l) => cutSize(l, S)), left);
 }
 export function planOf(groups, left = []) {
   const of = (k) => sum(groups.map((g) => g[k])), bought = of('bought'), used = of('used');

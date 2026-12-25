@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC
-from: 8859f86a
+from: 29ded967
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -163,7 +163,8 @@ Estos largos se guardan en el proyecto y se pueden deshacer. El programa no pide
 
 - Nunca se cortan varillas de distinto calibre o acero de una misma varilla comercial. El acero de las varillas leídas de un archivo dice «acero sin indicar»: pregunte antes de comprarlo.
 - El plan es bueno; no está demostrado que sea el mejor. Nunca compra más de lo que tomaría cortar cada varilla de una varilla comercial propia.
-- Una varilla más larga que todos los largos que se venden no está en el plan: se nombra arriba. Para vigas, losas y muros un botón hace los traslapes para el largo mayor que se vende, y eso cambia varillas y marcas. En una zapata, marque usted {{ui:Cortar las varillas al largo comercial}}.
+- Una varilla más larga que todos los largos que se venden no está en el plan: se nombra arriba. Para columnas, vigas, losas y muros un botón hace los traslapes de modo que quepa cada pieza, con sus ganchos y lo que se le agrega; el largo comercial que toma puede ser algo menor que el que se vende. Esto cambia varillas y marcas. En una zapata, marque usted {{ui:Cortar las varillas al largo comercial}} y escriba el largo que da la ventana.
+- Un plan admite hasta 200,000 varillas. Si hay más, elija una fase.
 - Las longitudes de corte son las de la tabla de doblado. No se descuenta lo que se estira una varilla al doblarla.
 - La malla electrosoldada tiene su propia lista, {{ui:Hojas de malla por pedir}}.
 
