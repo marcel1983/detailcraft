@@ -42,6 +42,7 @@
  * An attached plate wholly behind the main part's web or top flange is drawn dashed; other outlines overlap. Bolts are not drawn: they are listed,
  * and their holes drawn.
  */
+import { sheetRows, countText } from './sent-marks.js';   // how many a sheet is for, when its mark went to production in parts
 import { embedSheets } from './embed-sheet.js';
 import { textWidth } from './pdf.js';
 import { toWorld, toLocal, dot, add, sub, mul, len, norm, cross, endX, frame } from './geom.js';
@@ -1695,7 +1696,7 @@ function partList(S, G, marks, row, at, top, room = Infinity) {
   const listRight = cxx - gap;
   let y = top;
   const from = S.items.length;
-  S.T(t('sheet.parts.title', { count: row.count }), left, y + 2, 2.6, { bold: true });
+  S.T(t('sheet.parts.title', { count: countText(row) }), left, y + 2, 2.6, { bold: true });
   y -= 3;
   rowsT.forEach((r, ri) => {
     y -= 4.6;
@@ -2089,7 +2090,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   S.says('notes', notes, noted);
 
   S.T(t('sheet.asm.title', { mark: asmMark }), 22, Hs - 18, 4.2, { bold: true });
-  S.T(t('sheet.asm.sub', { role: roleOf(main), profile: saidName(main), length: lenText(L), n: G.subs.filter((q) => !(main.pair && q.pair && q.member === main.member)).length, count: row.count }), 22, Hs - 24, 2.6);
+  S.T(t('sheet.asm.sub', { role: roleOf(main), profile: saidName(main), length: lenText(L), n: G.subs.filter((q) => !(main.pair && q.pair && q.member === main.member)).length, count: countText(row) }), 22, Hs - 24, 2.6);
   // no room for them all: the sheet again without sections, so no cut mark points at one that is not there
   if (cuts.length && !nodeSections(S, cuts, { G, p, main, holes, noHoles, welds: G.welds, beside: { x0: X(ex[1]) + 40, y0: band + 8, x1: W - 14, y1: Hs - 14 } })) return withSheet({ sections: false }, () => assemblySheet(built, marks, row, i, 0, apart, off));
   if (PLACES) placesTable(S, placesOf(built, row, marks), asmMark, row.count, { x0: listRight + 8, y0: 15, x1: x0 - 6, y1: band + 7 });
@@ -2670,6 +2671,7 @@ export function modelRef(state) {
   if (usesProduction(s)) return modelRef(withoutProduction(s));   // nor what the shop has done and how it is shipped
   if (usesNests(s)) return modelRef({ ...s, plateNests: undefined });   // nor how its plates are cut from sheets
   if (s.reportFormats) return modelRef({ ...s, reportFormats: undefined });   // nor the lists a shop makes of it
+  if (s.sendings) return modelRef({ ...s, sendings: undefined });   // nor what was sent to production
   if (s.barLists || barListOn(s)) return modelRef({ ...s, barLists: undefined, ...(barListOn(s) ? { sheetSetup: { ...s.sheetSetup, sheetGen: 2 } } : {}) });   // nor the lists of bars, sent or not: they are no sheets of the steel
   if (s.backgrounds || s.refModels || s.pointClouds || s.clashRules || s.clashBook || s.topics || s.versions || s.copyOf) return modelRef({ ...s, copyOf: undefined, backgrounds: undefined, refModels: undefined, pointClouds: undefined, clashRules: undefined, clashBook: undefined, topics: undefined, versions: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
@@ -2688,7 +2690,8 @@ export function modelRef(state) {
  * assembly drawings, with their places and the joint on the stacked ones. `office`: { block, company, logo, fields }, the office's own title block
  * (title-block.js) in place of `block`.
  */
-export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, places = false, sections = false, below = false, layout = 'standard', splices = null, office = null, titleBlock: ptb = null } = {}) {   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
+export function drawingSet(state, built, marks, { dims = null, date = '', paper = DEFAULT_PAPER, hiddenLines = true, block = 'corner', asm3d = true, asmDims = 'all', approval = false, places = false, sections = false, below = false, layout = 'standard', splices = null, office = null, titleBlock: ptb = null } = {}) {
+  marks = sheetRows(state, marks);   // ptb: the project's title block { use, project, client, drawnBy, revision, date, labels } (SC.7)
   const make = (plain = null) => roundSizes(sheetGenOn(state), () => withSheet({ model: { state }, paper, block, office, dims: dims ?? dimStyle(), hiddenLines, asmDims, asm3d, places: places || marks.byRule?.loc ? state : null, sections, below, layout, splices, approval: false, scale: null }, () => makeSet(state, built, marks, date, ptb, approval, null, plain)));
   const again = () => make().sheets;
   return { ...make(issuedElsewhere(state.issues, again)), plain: () => plainHashes(again) };   // plain(): for issues.js planIssue

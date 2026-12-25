@@ -8,7 +8,7 @@ import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { PIECE_TYPES } from './prod-rec.js';
 import { byRule, ruleText, lotsOf, putLot, dropLot } from './prod-lots.js';
-import { partOf } from './prod-part.js';
+import { partOf, sheetsOfPart } from './prod-part.js';
 import { compare, entryOf, lastOf } from './prod-state.js';
 import { stagesOf, stageName } from './prod-rec.js';
 import { writeXlsx } from './xlsx.js';
@@ -48,7 +48,7 @@ export function mountLots(h) {
       const part = partOf(n, ids, n.homes), stem = h.safeName() + ' ' + l.name.replace(/[\\/:*?"<>|]+/g, '-');
       if (what === 'lists') { if (await h.download(stem + '.xlsx', new Blob([writeXlsx([...h.listSheets(part), { name: tr('prod.x.about'), head: 0, rows: [[tr('prod.x.project'), S().name || ''], [tr('prod.lot'), l.name]] }])], { type: XLSX }))) print(tr('prod.lot.did.lists', { name: l.name })); }
       else if (what === 'nc') { const r = h.nc(part); if (!r.files.length) print(tr('app.export.nc.none2')); else if (await h.download(stem + ' NC.zip', new Blob([zip(r.files)], { type: 'application/zip' }))) print(tr('prod.lot.did.nc', { name: l.name, n: r.files.length }) + r.notes); }   // i18n-ignore: a file name
-      else { const marks = new Set(part.marks.assemblies.map((a) => a.mark)), parts = new Set(part.marks.parts.map((p) => p.mark)), sheets = [...h.drawings().filter((s) => s.kind === 'assembly' && marks.has(s.id.slice('assembly:'.length).replace(/:r\d+$/, '').split('#')[0])), ...h.shopDrawings().filter((s) => (s.partMarks || [s.mark]).some((m) => parts.has(m)))]; if (!sheets.length) { print(tr('app.dwg.empty')); return; }
+      else { const sheets = sheetsOfPart(part, h.drawings(), h.shopDrawings()); if (!sheets.length) { print(tr('app.dwg.empty')); return; }
         const { bytes, missing } = await toPdf(sheets, { title: h.safeName() + ' ' + l.name }); if (await h.download(stem + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(tr('prod.lot.did.dwg', { name: l.name, n: sheets.length }) + (missing ? ' ' + tr('app.pdf.missing', { n: missing }) : '')); }
     } catch (e) { print(tr('prod.failed', { error: String(e.message || e) })); } finally { busy = false; }
   }

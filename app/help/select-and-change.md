@@ -152,3 +152,4 @@ Lock the members you are done with, so that nothing changes them by mistake whil
 - An edit that would change something locked is refused whole, and the status bar says so. Deleting a locked column together with a free beam deletes neither.
 - Its {{ui:Properties}} say it is locked and show {{ui:Unlock}}. For a part welded to a locked member they show {{ui:Unlock the assembly}}. {{ui:Unlock}} in the {{ui:Edit}} › {{ui:More}} menu unlocks the members selected. Its shop drawing can still be opened: that changes nothing.
 - The lock is kept in the saved file. A copy of a locked member is not locked. {{key:Ctrl}}+{{key:Z}} undoes a lock like any other edit.
+- A lock does not freeze marks, quantities or drawings. For what already goes to the shop, use [Send to production](topic:send-to-production).

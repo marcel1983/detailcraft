@@ -124,6 +124,7 @@ import { mountAutopilot } from './autopilot-ui.js';   // 0.8 EG.73: the Autopilo
 import { mountNesting } from './pnest-ui.js';   // the Plate nesting tab: plates on sheets for cutting
 import { mountProduction } from './prod-ui.js';   // the Production tab: stages, lots, truck loads, the shop's table and labels
 import { usesProduction } from './prod-rec.js';
+import { live, saySending } from './send-rec.js';   // what was sent to production
 import { listSheets } from './lists-xlsx.js';
 import { mountErection } from './erection-ui.js';   // 0.8 EG.72: the Erection tab (crane chart, picks, the movie file)
 import { mountAnalysis } from './analysis-ui.js';   // 0.6 LC.4: the Analysis tab (frame analysis, an aid, not a code check)
@@ -232,8 +233,8 @@ async function start(root) {
 
   ST.model = new Model(freshState());
   /** Notes, moves and views stay with the pieces that are as theirs was when an edit deletes or changes it. What the edit makes is built for that, once: recompute takes it from the model. */
-  const follow = (tx, state) => rehome(tx, state, { marks: ST.marks, built: ST.built, after: () => { ST.buildVer = -1; return ST.model.made = madeOf(state, null); } });   // buildVer: were the edit refused, all is looked at next
-  ST.model.follow = follow;
+  const makeNow = (state) => { ST.buildVer = -1; return ST.model.made = madeOf(state, null); }, follow = (tx, state) => rehome(tx, state, { marks: ST.marks, built: ST.built, after: () => makeNow(state) });   // buildVer: were the edit refused, all is looked at next
+  ST.model.follow = follow; ST.model.makeNow = makeNow;   // sheet-anchor.js, send-guard.js
   const undoHook = mountUndoHook({ getModel: () => ST.model });   // 0.9 EG.77 undo across apps (follows the model when a file opens: attach)
   ST.built = null;
   ST.marks = null;
@@ -783,7 +784,7 @@ async function start(root) {
     leaveSession(liveNow());   // confirmDiscard asked; one that began since ends too, while the model it is on is still here
     ST.model = m;
     undoHook.attach();
-    ST.model.follow = follow;
+    ST.model.follow = follow; ST.model.makeNow = makeNow;   // sheet-anchor.js, send-guard.js
     ST.model.on(refresh);
     ST.model.on(() => refreshAutosave());
     ST.model.on(addonModelChanged); addonModelChanged();
@@ -848,7 +849,7 @@ async function start(root) {
       case 'ownapart': return void ownUi.apart();
       case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g && !isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
       case 'gen': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openGen(g && isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // trusses, portal frames, spiral stairs: a member of one selected opens its form
-      case 'undo': { const l = ST.model.undo(); if (l || !ST.model.stepSaid) print(l ? tr('app.undo.done', { label: l }) : tr('app.undo.nothing')); return; }
+      case 'undo': { const had = live(ST.model.state), l = ST.model.undo(), gone = l && had.find((x) => !live(ST.model.state).some((q) => q.id === x.id)); if (l || !ST.model.stepSaid) print(l ? tr('app.undo.done', { label: l }) + (gone ? ' ' + tr('send.undone', { send: saySending(gone) }) : '') : tr('app.undo.nothing')); return; }
       case 'redo': { const l = ST.model.redo(); if (l || !ST.model.stepSaid) print(l ? tr('app.redo.done', { label: l }) : tr('app.redo.nothing')); return; }
       case 'delete': return deleteSelection();
       case 'copy': return void copySelection();
@@ -894,6 +895,7 @@ async function start(root) {
       case 'exchange': return void exchange('out');   // xch-ui.js: solids, SDNF and CIS/2 for other programs
       case 'bcf': ST.bcfUi.show(); ui.report.focus(); return;
       case 'production': ST.prodUi.show('status'); ui.report.focus(); print(tr('prod.opened')); return;
+      case 'send': ST.prodUi.show('sent'); ST.prodUi.send(); return;   // send-ui.js
       case 'pnest': ST.nestUi.show(); ui.report.focus(); print(tr('pnest.opened')); return;
       case 'loads': ST.prodUi.show('loads'); ui.report.focus(); print(tr('prod.opened')); return;
       case 'weldlist': ST.reportTab = 'welds'; renderReport(); ui.report.focus(); print(tr('weld.tab.opened')); return;   // MW.659
@@ -1663,7 +1665,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.barsLeft.length ? ' ' + tr('bar2.older', { what: old.barsLeft.join(', ') }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.barsLeft.length ? ' ' + tr('bar2.older', { what: old.barsLeft.join(', ') }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.sendings?.length ? ' ' + tr('send.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -1816,7 +1818,7 @@ async function start(root) {
     sheetInfo: () => { const o = ST.inForce; return { paper: o.paper, block: o.block, office: ST.titles.office(o.block), dims: o.dims, date: localDay(), model: ST.model.state.name }; },
     drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets,
     listSheets: (part) => listSheets({ ...part, schedule: NO_BARS, nest: nestResult(ST.inForce.nest, part), dims: ST.inForce.dims }),
-    nc: (part) => ncOf(part),
+    nc: (part) => ncOf(part), sendMake: { drawings: (s, m) => makeDrawings(undefined, null, s, m), shop: (s, m) => makeShop(s, m) },
   });
   ST.nestUi = mountNesting({ ST, root, print, edit, ask, renderReport, download, safeName, kit: ST.prodUi.kit, pickFile: ST.prodUi.kit.pickFile, sheetInfo: ST.prodUi.kit.sheetInfo });
 

@@ -8,6 +8,8 @@ keywords: production, status, stage, progress, cut, fitted, welded, painted, ins
 
 The {{ui:Production}} tab keeps what has been done to each piece. A piece is one assembly on site: a beam with its plates, or a loose part. Open it with {{ui:Production…}} in the {{ui:Output}} group's {{ui:More}} menu.
 
+To freeze what goes to the shop, with its marks, quantities, drawings, lists and NC files, press {{ui:Send to production…}} in {{ui:Sendings}} ([Send to production](topic:send-to-production)).
+
 ## Mark what is done
 
 1. In {{ui:Status}}, tick the marks in the table, or pick the pieces in the model and choose {{ui:Picked in the model}} as {{ui:Pieces}}.

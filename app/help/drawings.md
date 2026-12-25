@@ -305,6 +305,8 @@ The line above the preview says where the sheet shown stands: **Not issued yet**
 - Issuing a sheet also keeps the marks it shows: they no longer change when the model does ([Keep the marks of what you issued](topic:marks-and-bom#keep-the-marks-of-what-you-issued)).
 - The issue log is saved in the model file, and issuing is one undo step. The [KISS file](topic:kiss-export) carries each drawing's latest revision.
 
+When only a part of the project goes to the shop, use [Send to production](topic:send-to-production): it issues the sheets of those pieces and also closes their quantities, lists and NC files.
+
 ### See and print a sheet as it was issued
 
 Issuing keeps a copy of each sheet as it was printed, with its title block, revision table and clouds. Choose {{ui:As issued}} beside the issue buttons, in the {{ui:Drawings}} window or the shop drawing window, then the sheet and its issue. The model, your title block or your logo may have changed since, or the sheet may no longer be in the set: the copy stays the same.

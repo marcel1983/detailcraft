@@ -2,7 +2,7 @@
 title: Guardar versiones, comparar y unir
 summary: Guarde el modelo como está hoy con un nombre, vea qué cambió desde entonces y qué volver a emitir, recupere piezas y una las copias de dos personas.
 keywords: versión, versiones, comparar, comparación, diferencia, qué cambió, revisión, recuperar, restaurar, deshacer, anterior, respaldo, unir, fusionar, dos copias, colega, conflicto, volver a emitir, diferencia de peso
-from: 79cfdc50
+from: b525f4d0
 ---
 
 La pestaña {{ui:Comparar}} bajo la vista responde tres preguntas: qué no es igual que antes, qué hay que volver a emitir por eso y cómo volver atrás.
@@ -83,6 +83,8 @@ Las piezas nuevas de las dos copias pueden tener el mismo número interno, que n
 El estado en taller de las dos copias entra. Cuando los dos cambiaron el estado de las mismas piezas y el orden importa, como un corte marcado en una y quitado en la otra, se le pregunta cuál es la última palabra. Una carga o un lote que los dos cambiaron se toma entero de una copia. Si después una pieza está en dos camiones, se le pregunta en cuál se fue.
 
 Para trabajar en un modelo al mismo tiempo, vea [Detallar en vivo](topic:work-live).
+
+Si una copia envió piezas a producción y la otra las cambió, pregunta si se quedan como se enviaron o si se abre una revisión. Si las dos enviaron las mismas piezas, usted dice de qué envío son; el otro conserva sus archivos y lo dice ([Enviar a producción](topic:send-to-production)).
 
 ## Versiones en el servidor del taller
 
