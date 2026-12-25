@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * tank/base.js — the bottom, its annular plates and the top angle or ring of a tank: least thickness with the corrosion allowance added, least width, least size, and what a typed one lacks. No DOM.
+ *
+ *   A piece: { id, asked, steps, least, need (mm, with the allowance), CA, ref, typed, status 'enough' | 'short' | 'over' | 'empty' | 'unsaid' | 'none', short, plate, rows: [{ id, need, has, ok, ref }], notes }
+ *   bottomOf(v, S, D) · ringOf(v, S, D) · topOf(v, S, D)       S: shellOf's answer
+ */
+import { IN, REF, LEAST_BOTTOM, LAP_MOST, RING_T, RING_W, RING_FREE, TOP_ANGLE, OPEN_ANGLE, CURB } from './values.js';
+import { stressStep, ringWidthStep } from './formulas.js';
+import { EPS, nextPlate } from './shell.js';
+
+const of = (pair, sys) => (sys === 'us' ? pair[1] * IN : pair[0]), least2 = (pair) => Math.min(pair[0], pair[1] * IN);
+/** Thickness of a bottom or annular plate: least + allowance. */
+function thick(v, t, least, CA) {
+  const need = least + CA, plate = nextPlate(v.stock.ts, (x) => x + EPS >= need), short = t === null ? 0 : Math.max(0, need - t);
+  return { least, CA, need, typed: t, plate, noPlate: plate === null ? 'list' : null, status: t === null ? 'empty' : short > EPS ? 'short' : 'enough', short: short > EPS ? short : 0 };
+}
+/** The allowance of the bottom is asked apart; the shell's is taken, and said, when it is empty. */
+const allowance = (v, own, notes) => { if (own !== null) return own; if (v.liquid.ca > 0) notes.push({ code: 'ca-shell', vars: { t: v.liquid.ca }, ref: REF[v.code].corrosion }); return v.liquid.ca; };
+
+export function bottomOf(v, S, D) {
+  const api = v.code === 'api650-10', ref = REF[v.code], notes = [], CA = allowance(v, v.bottom.ca, notes), least = of(LEAST_BOTTOM[v.code], v.units), t = v.bottom.t;
+  const P = { id: 'bottom', asked: true, steps: [], ref: v.method === 'shop' ? ref.shopBottom : ref.bottom, refCA: api ? ref.bottom : ref.corrosionBottom, rows: [], notes, ...thick(v, t, least, CA) };
+  P.rows.push({ id: 'beyond', need: v.units === 'us' ? IN : 25, has: null, ok: null, ref: ref.beyond });   // from the toe of the weld, whose size is not asked here
+  if (v.method === 'shop' && v.bottom.kind === 'lap') notes.push({ code: 'shop-lap', vars: {}, ref: { ...ref.shop, clause: 'J.3.1.1' }, hard: true });
+  if (!api && v.bottom.kind === 'lap' && (t ?? P.plate ?? 0) > LAP_MOST[1] * IN + EPS) notes.push({ code: 'lap-most', vars: { t: of(LAP_MOST, v.units) }, ref: ref.lap, hard: true });
+  return P;
+}
+
+export function ringOf(v, S, D) {
+  const api = v.code === 'api650-10', sys = v.units, ref = REF[v.code], notes = [], c = S.courses[0], R = v.ring, W = RING_W[v.code], t1 = c.typed ?? c.plate, i = sys === 'us' ? 1 : 0;
+  const P = { id: 'ring', asked: !!R, steps: [], rows: [], notes, status: 'none', need: null, typed: R?.t ?? null, plate: null, ref: api ? ref.ringT : ref.bottom, refCA: api ? ref.ringT : ref.corrosionBottom };
+  let stress = null; if (api && t1 !== null && c.need !== null) { stress = stressStep('st', { sys, D, H: c.H, G: 1, t: t1, ref: ref.ringT }); P.steps.push(stress); }
+  if (api && !R) {   // must there be one? (3.5.1)
+    if (c.high === null) notes.push({ code: 'ring-group', vars: {}, ref: ref.ringNeed });
+    else if (c.high) {
+      const d = t1 === null ? null : stressStep('sd', { sys, D, H: c.H, G: S.G, t: t1 - c.CA, ref: ref.ringNeed }), free = d && stress && d.res[1] <= RING_FREE[sys][0] && stress.res[1] <= RING_FREE[sys][1]; if (d) P.steps.push(d);
+      notes.push({ code: free ? 'ring-free' : 'ring-must', vars: { mat: c.mat }, ref: ref.ringNeed, hard: !free }); if (!free) P.must = true;
+    }
+  }
+  if (!R && !P.must) { if (!c.high) P.steps = []; return P; }
+  const CA = allowance(v, R?.ca ?? v.bottom.ca, notes); let least = null;
+  if (!api) least = of(LEAST_BOTTOM[v.code], sys);
+  else if (stress) { const T = RING_T[sys], tn = sys === 'us' ? t1 / IN : t1, row = T.rows.find((r) => tn <= r[0] + (sys === 'us' ? 2e-4 : EPS)), col = T.cols.findIndex((x) => stress.res[1] <= x + 1e-6); if (row && col >= 0) least = row[1 + col] * (sys === 'us' ? IN : 1); }
+  if (least === null) { P.status = 'unsaid'; notes.push({ code: stress ? 'ring-table' : 'ring-first', vars: {}, ref: ref.ringT }); }
+  else Object.assign(P, thick(v, R?.t ?? null, least, CA));
+  // widths: inside to the lapped joint of the bottom, or to its own edge; outside the shell
+  const tb = P.typed ?? P.plate, by = api && tb ? ringWidthStep({ sys, tb, H: S.level.H0, G: v.liquid.G, k: W.k[sys], ref: ref.ringWide }) : null; if (by) P.steps.push(by);
+  const inner = v.bottom.kind === 'lap' && v.bottom.out !== null ? v.bottom.out : R?.in ?? null, hasIn = inner === null || t1 === null ? null : D / 2 - t1 / 2 - inner, hasOut = R?.out == null || t1 === null ? null : R.out - (D / 2 + t1 / 2), row = (id, need, has, r) => ({ id, need, has, ok: has === null ? null : has + 0.05 >= need, ref: r });
+  P.rows.push(row('inside', Math.max(of(W.inside, sys), by?.mm || 0), hasIn, ref.ringWide), api ? row('outside', of(W.outside, sys), hasOut, ref.ringWide) : { id: 'beyond', need: of(W.outside, sys), has: null, ok: null, ref: ref.beyond });
+  return P;
+}
+
+export function topOf(v, S, D) {
+  const api = v.code === 'api650-10', sys = v.units, i = sys === 'us' ? 1 : 0, ref = REF[v.code], T = v.top, notes = [], P = { id: 'top', asked: !!T, kind: v.roof, steps: [], rows: [], notes, status: 'unsaid', angle: null, typed: T, ref: null };
+  const d = D / (sys === 'us' ? 304.8 : 1000), want = (leg, t, r) => { P.angle = { leg: of(leg, sys), t: of(t, sys) }; P.ref = r; if (!T) { P.status = 'empty'; return; } const a = Math.min(T.a, T.b), s1 = least2(leg) - a, s2 = least2(t) - T.t; P.short = Math.max(0, s1, s2); P.shortLeg = Math.max(0, s1); P.shortT = Math.max(0, s2); P.status = P.short > EPS ? 'short' : 'enough'; };
+  if (v.roof === null) { notes.push({ code: 'roof-ask', vars: {}, ref: null }); return P; }
+  if (v.roof === 'open') {
+    if (!T) notes.push({ code: 'open-none', vars: {}, ref: api ? ref.openTop : ref.topAngle, hard: true });
+    if (api) { want(OPEN_ANGLE[0], OPEN_ANGLE[1], ref.openAngle); const t1 = S.courses.at(-1), t = t1.typed ?? t1.plate, C = t === null ? null : t <= 3 / 16 * IN + 0.3 ? CURB.thin : CURB.thick; if (C) notes.push({ code: 'curb', vars: { far: of(CURB.far, sys), leg: of(C[0], sys), t: of(C[1], sys) }, ref: ref.curb }); }
+    notes.push({ code: 'open-wind', vars: {}, ref: api ? { ...ref.curb, clause: '3.9.6' } : ref.topAngle }); if (P.status === 'enough') P.status = 'wind';
+    if (!api && v.water === 'drinking') notes.push({ code: 'roof-must', vars: {}, ref: ref.roof, hard: true });
+    return P;
+  }
+  if (!api) { notes.push({ code: 'top-none', vars: {}, ref: null }); return P; }
+  if (v.roof === 'self') { notes.push({ code: 'top-self', vars: {}, ref: ref.angle }); return P; }
+  const r = TOP_ANGLE.find((x) => d <= x[i] + 1e-6); want(r[2], r[3], ref.angle); return P;
+}

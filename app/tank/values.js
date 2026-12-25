@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * tank/values.js — the figures of the standards that the calculation of a vertical welded tank uses, each with its clause, page and edition. No DOM, no imports.
+ * One column for each edition: another edition is another column, never a change of this one. Every figure here was read on the page itself. Only what the calculation needs is here;
+ * a steel or a row that is not, is typed by the engineer or answered "not checked".
+ *
+ *   IN, FT, PSI                     mm in an inch, mm in a foot, MPa in a psi
+ *   STANDARDS[code] → { doc, year, edition, old }      'api650-10' | 'awwa-d100-21'
+ *   REF[code][what] → { clause, page (printed), pdf }  where it is written
+ *   LEAST_SHELL[code], LEAST_SHOP      least thickness of the shell by diameter, [si, us] figures in pairs
+ *   STEELS                          the steels the program knows; findSteel(name) → one of them or null
+ *   RING_T                          annular plate by first course and test stress
+ *   PLATES                          plates one can usually buy, in mm: a start, to be changed to what the shop buys
+ */
+export const IN = 25.4, FT = 304.8, PSI = 0.00689475729;
+
+export const STANDARDS = Object.freeze({
+  'api650-10': { doc: 'API 650', edition: '10', year: '1998-2003', old: true },
+  'awwa-d100-21': { doc: 'ANSI/AWWA D100-21', edition: '2021', year: '2021', old: false },
+});
+
+const r = (clause, page, pdf) => Object.freeze({ clause, page, pdf });
+/** `T:3-2` in a clause is table 3-2, `F:2-1` a figure and `A:F` an appendix: the words are the reader's (words.js). */
+export const REF = Object.freeze({
+  'api650-10': Object.freeze({
+    units: r('1.1.3', '1-1', 15), steel: r('2.1.1', '2-1', 21), under: r('2.2.1.2.3', '2-1', 21), tmax: r('2.2.2', '2-1', 21), most: r('2.2.1.4', '2-1', 21), groups: r('T:2-3', '2-6', 26),
+    angle: r('3.1.5.9 e', '3-4', 36), vacuum: r('3.2.4', '3-4', 36), corrosion: r('3.3.2', '3-5', 37), bottom: r('3.4.1', '3-5', 37), beyond: r('3.4.2', '3-5', 37),
+    ringNeed: r('3.5.1', '3-5', 37), ringWide: r('3.5.2', '3-6', 38), ringT: r('3.5.3, T:3-1', '3-6', 38), least: r('3.6.1.1', '3-6', 38), above: r('3.6.1.5', '3-6', 38),
+    stress: r('3.6.2.1, T:3-2', '3-7', 39), test: r('3.6.2.2, T:3-2', '3-7', 39), shell: r('3.6.3.2', '3-7', 39), dmax: r('3.6.3.1', '3-7', 39),
+    appA: r('A.4.1', 'A-1', 105), appAG: r('A.3.2', 'A-1', 105), appAE: r('A.3.4', 'A-1', 105), appAt: r('A.1.1', 'A-1', 105), shopD: r('J.1.1', 'J-1', 183), shop: r('J.3.3', 'J-1', 183), shopBottom: r('J.3.2.1', 'J-1', 183),
+    openTop: r('3.9.1', '3-34', 66), openAngle: r('3.9.3.1', '3-34', 66), curb: r('3.9.3.2', '3-39', 71),
+  }),
+  'awwa-d100-21': Object.freeze({
+    steel: r('2.2.3', '8', 32), tmax: r('2.2.3.1', '9', 33), level: r('1.2', '2', 26), roof: r('1.1.1', '1', 25), classes: r('3.2, T:4', '19', 43), stress: r('3.2, T:5', '19', 43), topAngle: r('3.5.2', '32', 56),
+    shell: r('3.7', '37', 61), metric: r('3.14', '50', 74), joint: r('T:11', '38', 62), corrosion: r('3.9.1', '44', 68), corrosionBottom: r('3.9.3', '44', 68), least: r('3.10.3, T:12', '45', 69), bottom: r('3.10.1', '45', 69),
+    ringWide: r('3.10.8', '46', 70), lap: r('8.6.1', '65', 89), beyond: r('8.7', '65', 89), water: r('11.10.3', '86', 110),
+  }),
+});
+
+/** Coefficients of the shell formulas: k D (H - off) G / (S E). In m, MPa and mm, or in ft, psi and in. */
+export const SHELL_K = Object.freeze({ si: { k: 4.9, off: 0.3 }, us: { k: 2.6, off: 1 } });
+/** Appendix A: one stress for every steel, joint efficiency 0.85 or 0.70, plates to 12.5 mm (1/2 in.). */
+export const APP_A = Object.freeze({ S: { si: 145, us: 21000 }, E: [0.85, 0.7], tmax: { si: 12.5, us: 0.5 } });
+export const D_MOST = Object.freeze({ basic: { si: 60, us: 200 }, shop: { si: 6, us: 20 } });
+/** AWWA D100-21: stress of shell plates of class 1 and 2, the yield they start from, efficiency of a butt joint with complete penetration. */
+export const D100 = Object.freeze({ s: { si: 103.4, us: 15000 }, fy: { si: 206.8, us: 30000 }, E: 0.85 });
+
+/** Least nominal thickness of the shell: [diameter in m, in ft, whether the limit itself belongs to this row, [mm, in]]; hMost: shell height in m and ft for which the row holds. */
+export const LEAST_SHELL = Object.freeze({
+  'api650-10': [[15, 50, false, [5, 3 / 16]], [36, 120, false, [6, 1 / 4]], [60, 200, true, [8, 5 / 16]], [Infinity, Infinity, true, [10, 3 / 8]]],
+  'awwa-d100-21': [[6.1, 20, true, [4.76, 3 / 16]], [15.2, 50, true, [4.76, 3 / 16], [14.6, 48]], [36.6, 120, true, [6.35, 1 / 4]], [61, 200, true, [7.94, 5 / 16]], [Infinity, Infinity, true, [9.52, 3 / 8]]],
+});
+export const LEAST_SHOP = Object.freeze([[3.2, 10.5, true, [5, 3 / 16]], [Infinity, Infinity, true, [6, 1 / 4]]]);
+export const LEAST_BOTTOM = Object.freeze({ 'api650-10': [6, 1 / 4], 'awwa-d100-21': [6.35, 1 / 4] });
+/** D100-21: a lapped bottom is no thicker than this. */
+export const LAP_MOST = Object.freeze([9.5, 3 / 8]);
+/** Annular plate, API 650 10th: [first course to mm, in; test stress to 190 MPa (27 000 psi); to 210 (30 000)]. Thicker courses and higher stresses are in the table of the standard and not here. */
+export const RING_T = Object.freeze({ si: { cols: [190, 210], rows: [[19, 6, 6], [25, 6, 7], [32, 6, 9]] }, us: { cols: [27000, 30000], rows: [[0.75, 1 / 4, 1 / 4], [1, 1 / 4, 9 / 32], [1.25, 1 / 4, 11 / 32]] } });
+/** Its width: inside to the lapped joint, outside the shell, and k t / sqrt(H G). */
+export const RING_W = Object.freeze({ 'api650-10': { inside: [600, 24], outside: [50, 2], k: { si: 215, us: 390 } }, 'awwa-d100-21': { inside: [457, 18], outside: [25, 1] } });
+/** With these stresses or less in the first course a lapped bottom is enough also for steels of groups IV to VI (3.5.1). */
+export const RING_FREE = Object.freeze({ si: [160, 172], us: [23200, 24900] });
+/** Top angle under a supported roof: [diameter to m, ft, [leg mm, in], [thickness mm, in]]. */
+export const TOP_ANGLE = Object.freeze([[11, 35, [51, 2], [4.8, 3 / 16]], [18, 60, [51, 2], [6.4, 1 / 4]], [Infinity, Infinity, [76, 3], [9.5, 3 / 8]]]);
+export const OPEN_ANGLE = Object.freeze([[64, 2.5], [6.4, 1 / 4]]);
+/** Curb angle when the ring is more than 600 mm (2 ft) under the top: shell of 5 mm (3/16 in.), thicker. */
+export const CURB = Object.freeze({ far: [600, 24], thin: [[64, 2.5], [4.8, 3 / 16]], thick: [[76, 3], [6.4, 1 / 4]] });
+
+/** API: design and test stress [MPa, psi], thickest plate [mm, in], group IV or higher. D100: thickest shell plate in tension [mm, in]; `killed`: over this it has to be killed, fine grain. */
+const S = (name, alias, api, d100) => Object.freeze({ name, alias, api, d100 });
+export const STEELS = Object.freeze([
+  S('A36', ['A36M'], { Sd: [160, 23200], St: [171, 24900], tmax: [40, 1.5], high: false }, { tmax: [51, 2], killed: [38, 1.5] }),
+  S('A283 C', ['A283MC'], { Sd: [137, 20000], St: [154, 22500], tmax: [25, 1], high: false }, { tmax: [25, 1] }),
+  S('A283 D', ['A283MD'], null, { tmax: [19, 0.75] }),
+  S('A285 C', ['A285MC'], { Sd: [137, 20000], St: [154, 22500], tmax: [25, 1], high: false }, null),
+  S('A516-55', ['A516M380'], { Sd: [137, 20000], St: [154, 22500], tmax: [40, 1.5], high: false }, null),
+  S('A516-60', ['A516M415'], { Sd: [147, 21300], St: [165, 24000], tmax: [40, 1.5], high: false }, null),
+  S('A516-65', ['A516M450'], { Sd: [160, 23300], St: [180, 26300], tmax: [40, 1.5], high: true }, null),
+  S('A516-70', ['A516M485'], { Sd: [173, 25300], St: [195, 28500], tmax: [40, 1.5], high: true }, null),
+  S('A573-58', ['A573M400'], { Sd: [147, 21300], St: [165, 24000], tmax: [40, 1.5], high: false }, { tmax: [38, 1.5] }),
+  S('A573-65', ['A573M450'], { Sd: [160, 23300], St: [180, 26300], tmax: [40, 1.5], high: true }, null),
+  S('A573-70', ['A573M485'], { Sd: [193, 28000], St: [208, 30000], tmax: [40, 1.5], high: true }, null),
+]);
+/** The thickest shell plate of all, API 650 2.2.1.4. */
+export const API_MOST = Object.freeze([45, 1.75]);
+/** 'ASTM A516 Gr. 70', 'a516-70' and 'A516 70' are one name. */
+export const steelKey = (s) => String(s ?? '').toUpperCase().replace(/ASTM/g, '').replace(/GRADE|GRADO|GR\b\.?/g, ' ').replace(/[^A-Z0-9]/g, '');
+const BY = new Map(STEELS.flatMap((s) => [s.name, ...s.alias].map((k) => [steelKey(k), s])));
+export const findSteel = (name) => BY.get(steelKey(name)) || null;
+
+/** 3/16, 1/4, 5/16, 3/8, 7/16 and 1/2 in. */
+export const PLATES = Object.freeze([3, 4, 5, 6, 7, 8].map((n) => n * IN / 16));
