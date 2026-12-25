@@ -8373,7 +8373,7 @@
   "bar2.sent.text": "This keeps the whole list as it is now: {n} marks, {bars} bars. Send the shop the same list. It is not sent from here.",
   "bar2.sent.by": "Sent by",
   "bar2.sent.note": "Note",
-  "bar2.sent.red": "Problems that keep these bars from being bent or placed as they are: {n}. See the Problems tab.",
+  "bar2.sent.red": "Open problems of the concrete in this list: {n}. Some bars may not be bent or placed as they are. See the Problems tab.",
   "bar2.sent.sure": "Record it all the same",
   "bar2.sent.go": "Record it",
   "bar2.sent.cancel": "Cancel",

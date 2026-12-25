@@ -37,8 +37,8 @@ export function changeSheets(changes, o) {
 export function mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) {
   const S = () => ST.model.state, lists = () => S().barLists || [], names = () => ({ codes: ST.settings.shapeCodes, naming: ST.settings.barNames });
   const link = (key, label, onclick) => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { [key]: '' }, onclick }, label);
-  /** What cannot be built or bent as it is, among all that has bars. */
-  const reds = () => ST.rcb.items.reduce((n, it) => n + it.checks.filter((c) => c.status === 'fail' && c.severity === 'error').length, 0) + ST.built.problems.filter((p) => p.hard && S().footings.some((f) => f.id === p.ref)).length;
+  /** Whatever the checks say of what has bars: a hook that does not fit is a warning there, and the bar of it is as useless. */
+  const reds = () => ST.rcb.items.reduce((n, it) => n + it.checks.filter((c) => c.status === 'fail').length, 0) + ST.built.problems.filter((p) => S().footings.some((f) => f.id === p.ref)).length;
 
   function lines() {
     const l = lists(), rows = ST.schedule.rows, out = []; if (!l.length && !barListOn(S())) return out;
