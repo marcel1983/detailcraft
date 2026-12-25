@@ -40,6 +40,8 @@ Issuing a sheet ([Issue drawings and revisions](topic:drawings#issue-drawings-an
 
 Sheets issued in a version of DetailCraft without kept marks keep theirs from their next issue, or with {{ui:Keep all marks}}.
 
+A kept mark does not close its quantity: an equal piece added later takes the same mark. To close marks and quantities together, and keep them even from {{ui:Renumber everything}}, [send the pieces to production](topic:send-to-production).
+
 ## Read the bill of materials
 
 Open the {{ui:Bill of materials}} tab at the bottom. It has three tables.

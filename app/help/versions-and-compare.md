@@ -85,6 +85,8 @@ The shop status of both copies goes in. When both changed the status of the same
 
 To work on one model at the same time, see [Detail one structure together, live](topic:work-live).
 
+If one copy sent pieces to production and the other changed them, it asks whether they stay as they were sent or a revision is opened. If both sent the same pieces, you say which sending they belong to; the other keeps its files and says so ([Send to production](topic:send-to-production)).
+
 ## Versions on the shop's server
 
 In a project on [the shop's server](topic:shop-server), {{ui:Versions on the shop's server}} lists those the server kept by itself. {{ui:Compare}} beside one compares the model with it, and from there you can bring back some pieces. {{ui:Compare}} in the project's page does the same.

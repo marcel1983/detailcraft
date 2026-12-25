@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 135cc501
+from: 9361c2eb
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Enviar a producción.** Congele la parte del proyecto que va al taller: sus marcas, cantidades, planos de partes y conjuntos, listas y archivos NC quedan como se enviaron mientras cambia el resto. Las piezas iguales que se hagan después reciben otra marca, lo enviado solo cambia con una revisión y sus archivos se obtienen de nuevo cuando quiera. Vea [Enviar a producción](topic:send-to-production).
 - **La cantidad en los planos de piezas ya emitidos.** Un plano de pieza emitido para seis unidades, cuando el modelo ya tiene tres, pide emitirse otra vez y dice por qué. Antes decía que nada había cambiado, porque la cantidad va en su cajetín. Hojas que ya había emitido pueden aparecer ahora como modificadas por esta razón: compare su cantidad con la que tiene el taller.
 - **Norte y extremos marcados en los planos.** Cada planta lleva un signo de norte, con el norte verdadero si usted lo da, y cada alzado dice hacia dónde mira. El plano de cada pieza dice qué extremo marca el taller y adónde va ese extremo en obra, y un triángulo pequeño lo muestra en plantas y alzados. Los proyectos anteriores conservan sus planos hasta que marque cada casilla. Vea [Elegir qué más dicen los planos](topic:drawings#choose-what-else-the-sheets-say).
 - **La nota de las piezas que van al revés.** El plano de una pieza ahora mira cómo quedan sus angulares y chapas soldados, no solo dónde están, así que también avisa cuando solo las alas de los angulares dicen que la pieza va al revés. Los tubos cuadrados y redondos con contraflecha y los tubos redondos ya no llevan esa nota por error. Por eso un plano ya emitido puede salir como cambiado: vuelva a leer su nota.

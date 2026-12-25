@@ -2,10 +2,12 @@
 title: Seguir la producción
 summary: Marque qué está cortado, soldado, pintado, embarcado y montado, pieza por pieza, véalo en color, haga lotes para el taller y lea la tabla que el taller llena.
 keywords: producción, estado, etapa, avance, cortado, armado, soldado, pintado, inspeccionado, embarcado, recibido, montado, seguimiento, historial, lote, orden de trabajo, tabla para el taller, csv, hoja de cálculo, etiqueta, código qr, escanear
-from: 870ec6d6
+from: 277efc28
 ---
 
 La pestaña {{ui:Producción}} guarda lo que se le ha hecho a cada pieza. Una pieza es un ensamble en obra: una viga con sus placas, o una pieza suelta. Ábrala con {{ui:Producción…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}.
+
+Para congelar lo que va al taller, con sus marcas, cantidades, planos, listas y archivos NC, presione {{ui:Enviar a producción…}} en {{ui:Envíos}} ([Enviar a producción](topic:send-to-production)).
 
 ## Marcar lo hecho
 

@@ -2,7 +2,7 @@
 
 Qué se está desarrollando en este fork de DetailCraft, en qué orden y qué falta. No es la hoja de ruta del [proyecto original](https://github.com/getcadcraft/detailcraft) ni promete fechas. El punto de partida fue una comparación con los programas comerciales de detallado de acero, y el orden es por importancia para el taller.
 
-Actualizado: 24 de diciembre de 2026.
+Actualizado: 25 de diciembre de 2026.
 
 | Grupo | Contenido | Estado |
 |---|---|---|
@@ -59,6 +59,7 @@ Actualizado: 24 de diciembre de 2026.
 - Varias personas a la vez sin perder el trabajo de nadie: el concreto, los ejes y los niveles se envían uno por uno; dos copias con piezas nuevas entran completas aunque tengan los mismos números internos; las diferencias se responden todas juntas, por persona, tipo o fase; y la copia diaria lleva las versiones y el historial ([ayuda](app/help/shop-server.md)).
 - Servidor del taller: los borrados grandes preguntan antes, guardan el modelo como estaba y le avisan a quien administra el proyecto; permisos por clase de trabajo (miembros, conexiones, concreto, escaleras, planos, ajustes) además de por fase; y volver a una versión pide también el permiso de detallar. Un proyecto de antes sigue igual hasta que se acepte en su página ([ayuda](app/help/shop-server.md)).
 - Servidor del taller: deshacer lo que hizo una persona, o lo que trajo una copia unida, y dejar lo que hicieron los demás. Antes muestra qué cambia, pregunta por lo que otros hicieron encima y dice qué no se puede deshacer y por qué; la versión anterior queda guardada, y deshacer también se puede deshacer. No cambia el orden de las listas, ni lo dicho del taller, los planos emitidos, las versiones o las incidencias ([ayuda](app/help/shop-server.md)).
+- Enviar a producción: congela lo que ya va al taller (planos de partes y ensambles, marcas, cantidades, listas y archivos NC) mientras el resto del proyecto cambia. Las piezas iguales que se hacen después reciben otra marca, lo enviado solo cambia con una revisión y sus archivos se obtienen de nuevo como fueron; vale también con varias personas a la vez y al unir copias ([ayuda](app/help/send-to-production.md)). Falta: congelar también plantas, elevaciones, detalles de obra, IFC, KISS y acomodo de placas; pasar las notas de una hoja a la marca nueva; y el concreto, que sigue con su propio registro de listas de varillas.
 
 **Grupo 5, parte 4**
 - Conexiones de momento soldadas directamente y precalificadas (AISC 358), con placas de continuidad, placas de refuerzo del alma y revisión sísmica ([ayuda](app/help/prequalified-connections.md)).
