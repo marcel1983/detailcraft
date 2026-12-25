@@ -18,6 +18,7 @@ const post = (to, m, except = null) => { const bytes = pack(m); parentPort.postM
 let room = null;
 
 const FULL = new Set(['ENOSPC', 'EDQUOT']);
+/** What the thread does; another file adds its own with `Object.assign(DO, part(() => room))`. */
 const DO = {
   /** A new project: from a file, or empty. */
   make({ text, name, who }) {
@@ -28,15 +29,16 @@ const DO = {
     Store.make(dir, m.toJSON(), { by: who.name, byId: who.id });
     return { warnings };
   },
-  open() { room = new Room(new Store(dir, { keep }), { send: (c, m) => post(c, m), all: (m, except) => post(null, m, except ?? null), drop: (c) => parentPort.postMessage({ drop: c }) }); const r = room.open(); return { ...r, warnings: room.warnings }; },
+  open({ guard }) { room = new Room(new Store(dir, { keep }), { guard, send: (c, m) => post(c, m), all: (m, except) => post(null, m, except ?? null), drop: (c) => parentPort.postMessage({ drop: c }) }); const r = room.open(); return { ...r, warnings: room.warnings }; },
   leave: ({ conn }) => room.leave(conn),
   who: ({ conn, who }) => room.setWho(conn, who),
+  guard: ({ guard }) => room.setGuard(guard),
   info: () => ({ q: room.q, people: [...room.conns.values()].map((x) => x.who.name), members: room.model.state.members.length, name: room.model.state.name, phases: room.model.state.phases }),
   versions: () => room.versions(), edits: ({ q }) => room.edits(q),
   keep: ({ who, label }) => room.keep(who, label), letGo: ({ q }) => room.letGo(q), goBack: ({ q, who, all }) => room.goBack(q, who, all),
   file: ({ q }) => room.fileAt(q ?? room.q), takeCopy: ({ who }) => room.takeCopy(who, id),
   plan: ({ text, q, who }) => { try { return room.plan(text, q, who, id); } catch (e) { throw e.code ? e : Object.assign(e, { code: 'not-model', say: e.message }); } },
-  look: ({ plan, take, who }) => room.look(plan, take, who), join: ({ plan, take, q, who, label }) => room.join3(plan, take, q, who, label),
+  look: ({ plan, take, who }) => room.look(plan, take, who), join: ({ plan, take, q, who, label, big }) => room.join3(plan, take, q, who, label, big),
   text: ({ hash }) => room.text(hash), giveText: ({ hash, text }) => room.giveText(hash, text),
   copyNow: ({ to }) => copyNow(dir, to), copyRest: ({ to, prev, names }) => copyRest(dir, to, { names, prev }),
   end() { if (!room) return true; for (const c of [...room.conns.keys()]) room.leave(c); room.store.close(); return true; },
@@ -51,5 +53,5 @@ parentPort.on('message', async (m) => {
     return;
   }
   try { parentPort.postMessage({ id: m.id, ok: (await DO[m.do](m.args || {})) ?? null }); }
-  catch (e) { parentPort.postMessage({ id: m.id, error: { code: FULL.has(e?.code) ? 'space' : e?.code || 'failed', say: e?.say || '', trouble: String(e?.stack || e).slice(0, 2000) } }); }
+  catch (e) { parentPort.postMessage({ id: m.id, error: { code: FULL.has(e?.code) ? 'space' : e?.code || 'failed', say: e?.say || '', more: e?.more, trouble: String(e?.stack || e).slice(0, 2000) } }); }
 });
