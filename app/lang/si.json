@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "කම්බි {found}, අවම {req} අවශ්‍යයි",
   "rc.chk.tie-s": "බැඳුම් පරතරය {found} mm ({zone}) {req} mm ට වඩා වැඩියි",
   "rc.chk.tie-size": "{bar} බැඳුම් {found} mm; අවම {req} mm අවශ්‍යයි",
-  "rc.chk.crossties": "මුහුණතක මැද කම්බිය කොන් කම්බියෙන් {found} mm පිරිසිදුයි; {req} mm ට එහා හරස් බැඳුමක් අවශ්‍යයි (අඳින ලද නැත)",
   "rc.chk.bar-min": "කම්බි {found} mm; අවම {req} mm",
   "rc.chk.tie-zone": "ළඟ බැඳුම් කෙළවරින් {found} mm දක්වා යයි; {req} mm දක්වා යා යුතුයි",
   "rc.chk.lap-base": "පහළින් {from} වෙතින් {bar} කම්බි ලැප් {found} mm; {req} mm අවශ්‍යයි",

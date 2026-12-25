@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} staven, minimaal {req} vereist",
   "rc.chk.tie-s": "Hart-op-hartafstand van de bindingen {found} mm ({zone}) is meer dan {req} mm",
   "rc.chk.tie-size": "{bar} bindingen zijn {found} mm; minimaal {req} mm vereist",
-  "rc.chk.crossties": "De middelste staaf van een vlak ligt {found} mm vrij van een hoekstaaf; boven {req} mm is een dwarsbinding nodig (niet getekend)",
   "rc.chk.bar-min": "Staven van {found} mm; minimaal {req} mm",
   "rc.chk.tie-zone": "De dichtere bindingen reiken {found} mm vanaf elk uiteinde; ze moeten {req} mm reiken",
   "rc.chk.lap-base": "De {bar} staven vanaf de {from} eronder overlappen {found} mm; {req} mm vereist",

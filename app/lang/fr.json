@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} armatures, au moins {req} requises",
   "rc.chk.tie-s": "L'espacement des cadres de {found} mm ({zone}) dépasse {req} mm",
   "rc.chk.tie-size": "Les cadres {bar} mesurent {found} mm ; {req} mm minimum requis",
-  "rc.chk.crossties": "L'armature médiane d'une face est à {found} mm libres d'une armature d'angle ; au-delà de {req} mm, elle nécessite un étrier de liaison (non dessiné)",
   "rc.chk.bar-min": "Armatures de {found} mm ; {req} mm minimum",
   "rc.chk.tie-zone": "Les cadres rapprochés atteignent {found} mm de chaque extrémité ; ils devraient atteindre {req} mm",
   "rc.chk.lap-base": "Les armatures {bar} issues de {from} en dessous se recouvrent sur {found} mm ; {req} mm requis",

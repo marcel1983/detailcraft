@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} tankoa, vähintään {req} tarvitaan",
   "rc.chk.tie-s": "Sidetankojen väli {found} mm ({zone}) on yli {req} mm",
   "rc.chk.tie-size": "Sidetangot {bar}: {found} mm; vähintään {req} mm tarvitaan",
-  "rc.chk.crossties": "Pinnan keskitanko on {found} mm päässä kulmatangosta; yli {req} mm:n etäisyydellä tarvitaan poikkisidos (ei piirretty)",
   "rc.chk.bar-min": "Tankoja {found} mm; vähintään {req} mm",
   "rc.chk.tie-zone": "Lähemmät sidetangot ulottuvat {found} mm päähän kummastakin päästä; niiden pitäisi ulottua {req} mm",
   "rc.chk.lap-base": "{bar}-tangot alta ({from}) limittyvät {found} mm; tarvitaan {req} mm",

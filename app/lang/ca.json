@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} barres, calen com a mínim {req}",
   "rc.chk.tie-s": "L'espaiament de cèrcols {found} mm ({zone}) és més gran que {req} mm",
   "rc.chk.tie-size": "Els cèrcols de {bar} fan {found} mm; calen com a mínim {req} mm",
-  "rc.chk.crossties": "La barra del mig d'una cara està a {found} mm lliures d'una barra de cantonada; a partir de {req} mm necessita un passador (no dibuixat)",
   "rc.chk.bar-min": "Barres de {found} mm; com a mínim {req} mm",
   "rc.chk.tie-zone": "Els cèrcols més junts arriben a {found} mm de cada extrem; haurien d'arribar a {req} mm",
   "rc.chk.lap-base": "Les barres {bar} de sota ({from}) solapen {found} mm; calen {req} mm",

@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} armeringsjärn, minst {req} behövs",
   "rc.chk.tie-s": "Ringavståndet {found} mm ({zone}) är mer än {req} mm",
   "rc.chk.tie-size": "{bar}-ringar är {found} mm; minst {req} mm behövs",
-  "rc.chk.crossties": "Ett mellanjärn i en sida ligger {found} mm fritt från ett hörnjärn; över {req} mm behövs ett tvärjärn (ej ritat)",
   "rc.chk.bar-min": "Armering på {found} mm; minst {req} mm",
   "rc.chk.tie-zone": "De tätare ringarna når {found} mm från varje ände; de bör nå {req} mm",
   "rc.chk.lap-base": "{bar}-armeringen från {from} nedanför skarvar {found} mm; {req} mm behövs",

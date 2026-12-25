@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} rúd, legalább {req} szükséges",
   "rc.chk.tie-s": "A kötőszálak osztása {found} mm ({zone}), több mint {req} mm",
   "rc.chk.tie-size": "A(z) {bar} kötőszálak {found} mm; legalább {req} mm szükséges",
-  "rc.chk.crossties": "Egy lap középső rúdja {found} mm távolságra van a sarokrúdtól; {req} mm fölött keresztkötőszál kell (nincs rajzolva)",
   "rc.chk.bar-min": "{found} mm-es rudak; legalább {req} mm",
   "rc.chk.tie-zone": "A sűrűbb kötőszálak {found} mm-re érnek el mindkét végtől; {req} mm-ig kellene elérniük",
   "rc.chk.lap-base": "{from} alatti {bar} rudak átfedése {found} mm; szükséges {req} mm",

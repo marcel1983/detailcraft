@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "Nondo {found}, angalau {req} zinahitajika",
   "rc.chk.tie-s": "Nafasi ya mafungo {found} mm ({zone}) ni zaidi ya {req} mm",
   "rc.chk.tie-size": "Mafungo ya {bar} ni {found} mm; angalau {req} mm zinahitajika",
-  "rc.chk.crossties": "Nondo ya katikati ya uso iko umbali wa {found} mm safi kutoka nondo ya kona; zaidi ya {req} mm inahitaji mfungo wa msalaba (haujachorwa)",
   "rc.chk.bar-min": "Nondo za {found} mm; angalau {req} mm",
   "rc.chk.tie-zone": "Mafungo ya karibu yanafika {found} mm kutoka kila ncha; yanapaswa kufika {req} mm",
   "rc.chk.lap-base": "Nondo za {bar} kutoka {from} chini zinaingiliana {found} mm; {req} mm zinahitajika",

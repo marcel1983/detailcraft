@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} stawe, ten minste {req} benodig",
   "rc.chk.tie-s": "Bandafstand {found} mm ({zone}) is meer as {req} mm",
   "rc.chk.tie-size": "{bar}-bande is {found} mm; ten minste {req} mm benodig",
-  "rc.chk.crossties": "'n Vlak se middelstaaf is {found} mm vry van 'n hoekstaaf; anderkant {req} mm benodig dit 'n kruisband (nie getekend nie)",
   "rc.chk.bar-min": "Stawe van {found} mm; ten minste {req} mm",
   "rc.chk.tie-zone": "Die nader bande bereik {found} mm vanaf elke einde; hulle behoort {req} mm te bereik",
   "rc.chk.lap-base": "Die {bar}-stawe vanaf die {from} onder oorlap {found} mm; {req} mm benodig",

@@ -3646,7 +3646,6 @@
   "rc.chk.nbars": "{found} tulangan, minimal {req} diperlukan",
   "rc.chk.tie-s": "Jarak pengikat {found} mm ({zone}) lebih dari {req} mm",
   "rc.chk.tie-size": "Pengikat {bar} berukuran {found} mm; minimal {req} mm diperlukan",
-  "rc.chk.crossties": "Tulangan tengah sebuah muka berjarak {found} mm bersih dari tulangan sudut; di atas {req} mm diperlukan pengikat silang (tidak digambar)",
   "rc.chk.bar-min": "Tulangan {found} mm; minimal {req} mm",
   "rc.chk.tie-zone": "Pengikat yang lebih rapat mencapai {found} mm dari tiap ujung; seharusnya mencapai {req} mm",
   "rc.chk.lap-base": "Tulangan {bar} dari {from} di bawah disambung lewatan {found} mm; {req} mm diperlukan",

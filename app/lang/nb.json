@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} jern, minst {req} nødvendig",
   "rc.chk.tie-s": "Avstand mellom bindinger {found} mm ({zone}) er mer enn {req} mm",
   "rc.chk.tie-size": "{bar}-bindinger er {found} mm; minst {req} mm nødvendig",
-  "rc.chk.crossties": "Midtjernet på en flate er {found} mm fri fra et hjørnejern; over {req} mm trengs en tverrbinding (ikke tegnet)",
   "rc.chk.bar-min": "Jern på {found} mm; minst {req} mm",
   "rc.chk.tie-zone": "De tettere bindingene når {found} mm fra hver ende; de bør nå {req} mm",
   "rc.chk.lap-base": "Jernene {bar} fra {from} under skjøter {found} mm; {req} mm nødvendig",

@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} Stäbe, mindestens {req} erforderlich",
   "rc.chk.tie-s": "Querbügelabstand {found} mm ({zone}) ist größer als {req} mm",
   "rc.chk.tie-size": "{bar}-Querbügel sind {found} mm; mindestens {req} mm erforderlich",
-  "rc.chk.crossties": "Der mittlere Stab einer Seite hat {found} mm lichten Abstand zu einem Eckstab; über {req} mm braucht er einen Querbügel (nicht gezeichnet)",
   "rc.chk.bar-min": "Stäbe von {found} mm; mindestens {req} mm",
   "rc.chk.tie-zone": "Die engeren Querbügel reichen {found} mm von jedem Ende; sie sollten {req} mm erreichen",
   "rc.chk.lap-base": "Die {bar}-Stäbe von {from} darunter übergreifen {found} mm; {req} mm erforderlich",
