@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: 5a60de75
+from: 242747e6
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -84,9 +84,21 @@ Las barras más largas que la {{ui:Longitud de varilla comercial (mm)}} (12000 d
 
 No cubierto: barras acodadas en un traslape, empalmes mecánicos y soldados, traslapes en barras que siguen una curva o una forma libre.
 
-**ACI 318-19** (SI): barras rectas en tensión 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 (se toman ψr 1.6 y ψo 1.25 salvo que se conozcan otros valores), barras en compresión 25.4.9.2, traslapes en tensión 25.5.2.1 (Clase B, o Clase A en la configuración), traslapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el traslape en tensión).
+**ACI 318-19** (SI): barras rectas en tensión 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 ([sus dos factores](topic:reinforced-concrete#the-two-factors-of-a-hook) según la tabla 25.4.3.2), barras en compresión 25.4.9.2, traslapes en tensión 25.5.2.1 (Clase B, o Clase A en la configuración), traslapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el traslape en tensión).
 
 **EN 1992-1-1**: anclaje 8.4.4 con fbd de 8.4.2 (adherencia buena o mala), traslapes 8.7.3 con α6 para cada barra traslapada en una misma sección. γc, γs y αct inician con los valores recomendados; configure los de su anexo nacional.
+
+### Los dos factores de un gancho {#the-two-factors-of-a-hook}
+
+El largo que una varilla con gancho necesita dentro de su apoyo depende de dos factores. {{ui:Factor de gancho ψr}} y {{ui:Factor de gancho ψo}}, en los ajustes de la pestaña {{ui:Concreto}}, dicen cómo se halla cada uno:
+
+- {{ui:según el dibujo}}: ψr es 1.0 cuando las varillas con gancho están a seis diámetros o más entre centros; si no, 1.6. ψo es 1.0 cuando el gancho termina dentro de los estribos de una columna de concreto del modelo con 60 mm o más de recubrimiento a su lado, o con seis diámetros; si no, 1.25. Los proyectos nuevos empiezan así.
+- {{ui:1.0, puesto a mano}}: es decisión del ingeniero. La revisión dice que no se midió.
+- {{ui:el valor mayor, 1.6}} (1.25 en ψo): lo que tienen los proyectos de antes, hasta que usted lo cambie.
+
+Antes de cambiar los largos de las vigas que ya están en el proyecto, DetailCraft las lista con el largo que se pedía y el que se pediría. Las varillas no se mueven. La tabla {{ui:Traslapes y anclaje}}, junto a cada viga, dice qué se midió. Ejemplo: una viga de 300 mm de ancho con dos varillas #6 arriba, 28 MPa, en una columna de 400 × 400: las varillas están a 182 mm y tienen 99.5 mm a su lado, así que el gancho necesita 249 mm, no 497, y tiene 350.
+
+Las varillas mayores que la #11 (H32) conservan siempre los valores mayores. Los estribos alrededor de los ganchos dentro del nudo, otro camino a ψr 1.0, no se cuentan: no se dibujan. ACI 318-25 trae otra fórmula para los ganchos, que aquí no se usa.
 
 ## Hojas de malla
 

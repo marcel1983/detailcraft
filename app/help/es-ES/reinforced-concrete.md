@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 5a60de75
+from: 242747e6
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -84,9 +84,21 @@ Las barras más largas que la {{ui:Longitud comercial de barra (mm)}} (12000 par
 
 No cubierto: barras acodadas en un solape, empalmes mecánicos y soldados, solapes en barras que siguen una curva o una forma libre.
 
-**ACI 318-19** (SI): barras rectas en tracción 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 (se toman ψr 1.6 y ψo 1.25 salvo que se conozcan otros), barras en compresión 25.4.9.2, solapes en tracción 25.5.2.1 (Clase B, o Clase A en los ajustes), solapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el solape en tracción).
+**ACI 318-19** (SI): barras rectas en tracción 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 ([sus dos factores](topic:reinforced-concrete#the-two-factors-of-a-hook) según la tabla 25.4.3.2), barras en compresión 25.4.9.2, solapes en tracción 25.5.2.1 (Clase B, o Clase A en los ajustes), solapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el solape en tracción).
 
 **EN 1992-1-1**: anclaje 8.4.4 con fbd de 8.4.2 (adherencia buena o mala), solapes 8.7.3 con α6 para cada barra solapada en una sección. γc, γs y αct empiezan con los valores recomendados; establezca los de su anexo nacional.
+
+### Los dos factores de un gancho {#the-two-factors-of-a-hook}
+
+La longitud que una barra con gancho necesita dentro de su apoyo depende de dos factores. {{ui:Factor de gancho ψr}} y {{ui:Factor de gancho ψo}}, en los ajustes de la pestaña {{ui:Hormigón}}, dicen cómo se halla cada uno:
+
+- {{ui:según el dibujo}}: ψr es 1.0 cuando las barras con gancho están a seis diámetros o más entre ejes; si no, 1.6. ψo es 1.0 cuando el gancho termina dentro de los cercos de un pilar de hormigón del modelo con 60 mm o más de recubrimiento a su lado, o con seis diámetros; si no, 1.25. Los proyectos nuevos empiezan así.
+- {{ui:1,0, puesto a mano}}: es decisión del ingeniero. La comprobación dice que no se ha medido.
+- {{ui:el valor mayor, 1.6}} (1.25 en ψo): lo que tienen los proyectos de antes, hasta que usted lo cambie.
+
+Antes de cambiar las longitudes de las vigas que ya están en el proyecto, DetailCraft las enumera con la longitud que se pedía y la que se pediría. Las barras no se mueven. La tabla {{ui:Solapes y anclajes}}, junto a cada viga, dice qué se ha medido. Ejemplo: una viga de 300 mm de ancho con dos barras #6 arriba, 28 MPa, en un pilar de 400 × 400: las barras están a 182 mm y tienen 99.5 mm a su lado, así que el gancho necesita 249 mm, no 497, y tiene 350.
+
+Las barras mayores que la #11 (H32) conservan siempre los valores mayores. Los cercos alrededor de los ganchos dentro del nudo, otro camino a ψr 1.0, no se cuentan: no se dibujan. ACI 318-25 trae otra fórmula para los ganchos, que aquí no se usa.
 
 ## Paneles de malla
 

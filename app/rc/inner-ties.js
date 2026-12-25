@@ -4,7 +4,7 @@
  * inner-ties.js — the ties of the bars between the corners of a column or a pedestal: what is stored of them, which bars they hold, and the crossties as bars. No DOM. mm.
  *
  *   ties.inner = { k: 'rule' | 'each' | 'list' | 'hoops', w?: [i], d?: [i], ends?: 135 }       absent: none in a column; in a pedestal what `cross` says
- *     rule: every other bar, or each where they stand far apart · each: all of them · list: crossties at the bars given · hoops: a further closed tie round the bars given (stored only: not drawn yet)
+ *     rule: every other bar, or each where they stand far apart · each: all of them · list: crossties at the bars given · hoops: further closed ties round the bars given, two by two (hoops.js)
  *     w, d: numbers of the bars of a side along the width and along the depth, counted from one corner bar (0): 1 to the last but one; only with list and hoops
  *     ends: 135: a crosstie has that hook at both ends
  *   innerDropped: n     how many of them could not be kept (the bar is not there any more, or it could not be read), until somebody chooses again
@@ -12,17 +12,19 @@
  *   cleanInner(raw, nw, nd, had = 0) → { inner: record | null, dropped }     untrusted input; dropped: with those that were lost before (had)
  *   flipInner(inner, nw, nd, w, d) → the same ties counted from the other end of the width (w) and of the depth (d)
  *
- *   wanted(inner, nw, nd, gapW, gapD) → { w: [i], d: [i] }       the bars that get a crosstie; gapW, gapD: clear between two of the bars of a side
+ *   wanted(inner, nw, nd, gapW, gapD) → { w: [i], d: [i] }       the bars to be held by a crosstie or a further closed tie; gapW, gapD: clear between two of the bars of a side
  *   freeBars(n, gap, held) → [i]                                 the bars of a side that ACI 318-19 25.7.2.3 wants held and are not; held: the numbers of those that are, beside the corners
  *   crosstie(o, along, across, run, off, b, q, rc, code, { flip, both, seat }) → its vertices        its dimensions: bars.js outDims('X', …)
  *   crossFit(set, { bars, box, q, rc, slack }) → { bad: [i], why: 'cover' | 'bar' | 'tie', mm } | null     do the crossties of one level fit: in the cover, beside the bars and beside each other
- *   columnTies(K) → { ties: [{ level, side: 'w' | 'd', i, pts }], want, held, free, fit, bent, stack, top }    those of a column at each of its ties (elements.js)
+ *   columnTies(K) → { ties: [{ level, side: 'w' | 'd', i, pts, ring?: [i, j] }], want, held, free, fit, rings, bent, stack, top }    those of a column at each of its ties (elements.js); with ring a
+ *                    further closed tie; rings: { w, d } what ringFit found, with the bars of those that do not fit
  *                    top: { n, of } | null     how many of its ties, the topmost, have none: the bars bend into their hooks there, and under the bends the ties before have taken the place
  *
  * A crosstie holds the two bars it goes round, one on each face: a hook of 135° at one end and one of 90° at the other, both round a bar, the 90° ones turned end for end from one tie to the
  * next (ACI 318-19 25.3.5), and in a column also from one crosstie to the next round the section.
  */
 import { hookTail, tessellate } from './bars.js';
+import { ringsOf, ringPts, ringLayers } from './hoops.js';
 
 const KINDS = Object.freeze(['rule', 'each', 'list', 'hoops']);
 
@@ -51,9 +53,9 @@ export function flipInner(inner, nw, nd, w, d) {
 export function wanted(inner, nw, nd, gapW, gapD) {
   const pick = (n, gap, key) => {
     const all = Array.from({ length: Math.max(0, n - 2) }, (_, i) => i + 1);
-    return inner.k === 'each' ? all : inner.k === 'list' ? all.filter((i) => inner[key].includes(i)) : all.filter((i) => gap > 150 || i % 2 === 0);
+    return inner.k === 'each' ? all : inner.k === 'list' || inner.k === 'hoops' ? all.filter((i) => inner[key].includes(i)) : all.filter((i) => gap > 150 || i % 2 === 0);
   };
-  return inner && inner.k !== 'hoops' ? { w: pick(nw, gapW, 'w'), d: pick(nd, gapD, 'd') } : { w: [], d: [] };
+  return inner ? { w: pick(nw, gapW, 'w'), d: pick(nd, gapD, 'd') } : { w: [], d: [] };
 }
 
 /** A bar that is not held stands between two that are, and no more than 150 mm clear of each of them. */
@@ -108,32 +110,40 @@ export function inLayers(all, look) {
 
 /**
  * K = { P (x, y, z) → point, ex, ey, xs, ys (the bars of a side along the width, along the depth), box ([x, y] half the section inside the cover), clear ([along the width, along the depth]),
- *       b, q (the column's bar, the tie's), rc, code, inner, zs (its ties), hi (the highest a crosstie may reach: where the bars begin to bend into their hooks), bars ([{ x, y, db }] at any level) }
- * At each tie the crossties of one side lie right under it and those of the other under these; at the foot, where there is no concrete under the tie for them, all go over it.
+ *       b, q (the column's bar, the tie's), rc, code, hook (of its own closed tie: 90 | 135), inner, zs (its ties), hi (the highest a crosstie may reach: where the bars begin to bend into their hooks), bars ([{ x, y, db }] at any level) }
+ * At each tie the further closed ties of one side lie right under it, then those of the other, then the crossties of one side and those of the other; at the foot, where there is no concrete under the tie for them, all go over it.
  */
-export function columnTies({ P, ex, ey, xs, ys, box, clear, b, q, rc, code, inner, zs, hi, bars }) {
-  const want = wanted(inner, xs.length, ys.length, ...clear), both = inner?.ends === 135, sides = [], ties = [], fit = {}, bent = [], held = { w: [], d: [] };
+export function columnTies({ P, ex, ey, xs, ys, box, clear, b, q, rc, code, hook = 135, inner, zs, hi, bars }) {
+  const want = wanted(inner, xs.length, ys.length, ...clear), both = inner?.ends === 135, sides = [], ties = [], fit = {}, rings = {}, bent = [], held = { w: [], d: [] }, cut = Object.fromEntries(['w', 'd'].map((s) => [s, inner?.k === 'hoops' ? ringsOf(want[s]) : { rings: [], cross: want[s] }]));
   for (const [side, along, across, half, at, u, v] of [['w', ey, ex, box[1], xs, [0, 1, 0], [1, 0, 0]], ['d', ex, ey, box[0], ys, [1, 0, 0], [0, 1, 0]]]) {
     const run = 2 * half - q.db; if (!want[side].length) continue;
     if (run < 2 * rc) { bent.push(side); continue; }   // its two bends do not fit between the faces: there is no such bar
-    sides.push({ side, along, across, run, at, u, v });
+    sides.push({ side, along, across, run, at, u, v, half });
   }
-  const turn = new Map(); for (const S of sides) for (const i of want[S.side]) turn.set(S.side + i, turn.size);   // round the section
+  const turn = new Map(); for (const S of sides) for (const i of cut[S.side].cross) turn.set(S.side + i, turn.size);   // round the section
   const one = (S, i, k, o, along = S.along, across = S.across) => crosstie(o, along, across, S.run, S.at[i], b, q, rc, code, { flip: (k + turn.get(S.side + i)) % 2 === 1, both, seat: true });
-  const layers = [];   // [{ S, list }]: the crossties of one layer, from the tie away
+  const layers = [];   // [{ S, list, high, under }]: the crossties or the further closed ties of one layer, from the tie away; how many diameters high, and how many there are over it
+  const put = (S, list, high, more = {}) => layers.push({ S, list, high, under: layers.reduce((n, l) => n + l.high, 0), ...more });
+  const K = { b, q, rc, hook, tail: hookTail(q, hook, code, 'tie').value };
   for (const S of sides) {
-    const look = (list) => crossFit(list.map((i) => ({ i, pts: one(S, i, 0, [0, 0, 0], S.u, S.v) })), { bars, box, q, rc }), all = want[S.side];
-    const { f, lie } = inLayers(all, look);
-    if (f) fit[S.side] = f; held[S.side] = all.filter((i) => !f?.bad.includes(i)); for (const list of lie) layers.push({ S, list });
+    const R = cut[S.side].rings, { f, lie } = ringLayers(R, S, K, bars); if (f) rings[S.side] = { ...f, bad: f.bad.flatMap((n) => R[n]) };
+    held[S.side] = R.filter((_, n) => !f?.bad.includes(n)).flat(); for (const list of f?.why === 'bend' ? [] : lie) put(S, list.map((n) => R[n]), 2, { ring: true });
   }
-  const n = layers.length, spans = []; let bare = 0;
+  for (const S of sides) {
+    if (!cut[S.side].cross.length) continue;
+    const look = (list) => crossFit(list.map((i) => ({ i, pts: one(S, i, 0, [0, 0, 0], S.u, S.v) })), { bars, box, q, rc }), all = cut[S.side].cross;
+    const { f, lie } = inLayers(all, look);
+    if (f) fit[S.side] = f; held[S.side] = [...held[S.side], ...all.filter((i) => !f?.bad.includes(i))].sort((a, b) => a - b); for (const list of lie) put(S, list, 1);
+  }
+  const up = P(0, 0, 1).map((v, i) => v - P(0, 0, 0)[i]);
+  const n = layers.reduce((v, l) => v + l.high, 0), spans = []; let bare = 0;
   zs.forEach((z, k) => {
-    const over = z - n * q.db - q.db / 2 < 0, top = Math.min(z - q.db, hi - q.db / 2), at = (m) => (over ? z + (2 + m) * q.db : top - m * q.db);   // a tie goes up by its own diameter from one hook to the other
+    const over = z - n * q.db - q.db / 2 < 0, top = Math.min(z - q.db, hi - q.db / 2), at = ({ under, high }) => (over ? z + (2 + under) * q.db : top - (under + high - 1) * q.db);   // a tie goes up by its own diameter from one hook to the other
     // under the bends of hooked bars, where they still stand at the face; not twice in one place
     const none = z - q.db / 2 > hi && spans.length > 0 && hi - n * q.db < spans.at(-1)[1]; if (none) { bare++; spans.push([z - q.db / 2, z + 1.5 * q.db]); return; }
-    layers.forEach(({ S, list }, m) => { for (const i of list) ties.push({ level: k, side: S.side, i, pts: one(S, i, k, P(0, 0, at(m))) }); });
-    const all = [z, z + q.db, ...layers.map((_, m) => at(m))]; spans.push([Math.min(...all) - q.db / 2, Math.max(...all) + q.db / 2]);
+    layers.forEach((l) => { for (const i of l.list) ties.push(l.ring ? { level: k, side: l.S.side, i: i[0], ring: i, pts: ringPts(P(0, 0, at(l)), up, ex, ey, l.S, i, K) } : { level: k, side: l.S.side, i, pts: one(l.S, i, k, P(0, 0, at(l))) }); });
+    const all = [z, z + q.db, ...layers.flatMap((l) => [at(l), at(l) + (l.high - 1) * q.db])]; spans.push([Math.min(...all) - q.db / 2, Math.max(...all) + q.db / 2]);
   });
   const stack = n ? Math.max(0, ...spans.slice(1).map((s, k) => spans[k][1] - s[0])) : 0;
-  return { ties, want, held, free: { w: freeBars(xs.length, clear[0], held.w), d: freeBars(ys.length, clear[1], held.d) }, fit, bent, stack: stack > EPS ? stack : 0, top: n && bare ? { n: bare, of: zs.length } : null };
+  return { ties, want, held, free: { w: freeBars(xs.length, clear[0], held.w), d: freeBars(ys.length, clear[1], held.d) }, fit, rings, bent, stack: stack > EPS ? stack : 0, top: n && bare ? { n: bare, of: zs.length } : null };
 }

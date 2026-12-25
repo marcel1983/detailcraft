@@ -56,7 +56,8 @@ With one perimeter tie, only the corner bars are held. ACI 318-19 25.7.2.3 asks 
 
 - {{ui:crossties, by the rule}}: a crosstie on every other bar, or on each one where the bars stand more than 150 mm apart;
 - {{ui:crossties, every bar}};
-- {{ui:crossties, I choose the bars}}: click the bars in the small section, or tick their numbers under it.
+- {{ui:crossties, I choose the bars}}: click the bars in the small section, or tick their numbers under it;
+- {{ui:further closed ties, I choose the bars}}: see [Further closed ties](topic:concrete-column-reinforcement#further-closed-ties).
 
 A crosstie has a hook of 135° at one end and of 90° at the other, and goes round the tie and the bars of both faces. It is turned end for end at the next tie. {{ui:135° hook at both ends}} makes both alike; the list then calls the shape X135 instead of X. Crossties are at every tie, just under it, or over it at the foot of the column where there is no room below. Where bars stand so near that the hooks of two neighbors would meet, they lie in two layers.
 
@@ -67,6 +68,18 @@ The line under the choice says how many bars are held. A crosstie that does not 
 Columns that were in a project already have no crossties until you choose them. In a new project, columns placed with {{ui:Add by grid}} start with those of the rule; {{ui:Ties between the corners of new columns}} in the settings of the {{ui:Concrete}} tab changes that. With EN 1992-1-1 crossties are drawn and listed, but whether the held bars are enough is not checked.
 
 For EN 1992-1-1, DetailCraft checks the bar size (at least 8 mm), the number of bars (at least 4), the steel area (0.2 % to 4 % of the section), the clear spacing and the link spacing (9.5.2 and 9.5.3).
+
+## Further closed ties
+
+A long column, 300 × 800 mm for instance, is often tied with two or three closed ties at each level: the outer one and others inside it. Choose {{ui:further closed ties, I choose the bars}} and click the bars their corners have to hold.
+
+The bars chosen on a side are taken two by two, from a corner on. A closed tie goes round each two and whatever stands between them, on both faces. With an odd number the middle one gets a crosstie. So 1, 2, 3 and 4 give a tie round 1 and 2 and another round 3 and 4; 1, 2 and 3 give one tie round 1 and 3, and a crosstie on 2. The small section draws them as you click.
+
+Example: 300 × 800 mm, 40 mm of cover, #3 ties, six #6 bars on each long side, bars 1 to 4 chosen. At each level there are two ties of 220 × 194 mm outside, 973 mm of bar each, and every bar is held.
+
+They have the hooks of the outer tie and stand right under it, then the crossties under them, so one level is higher than with crossties only. Problems says when two levels no longer fit over each other, and when a tie does not fit round its bars; those bars do not count as held. Pedestals have the same choice.
+
+Ties in the form of a diamond are not made: use crossties. A project with further closed ties cannot be opened in a version that does not know them, which says so.
 
 ## The lap, the footing and the column below
 
@@ -84,6 +97,6 @@ Choose {{ui:Shop drawing}} beside the column for a sheet with the column in elev
 ## What this does not do
 
 - Round columns and spirals, and columns that are not rectangular: not built.
-- Further closed ties inside the section, diamond ties, and seismic detailing (ACI 318-19 chapter 18): not built. That includes the spacing and the hooks chapter 18 asks of crossties.
+- Diamond ties and seismic detailing (ACI 318-19 chapter 18): not built. That includes the spacing and the hooks chapter 18 asks of crossties and of further closed ties.
 - A staggered lap at the floor: there every bar laps at one section. Bars longer than the stock length can lap at equal steps, staggered or at positions you choose: see [Where the laps go](topic:reinforced-concrete#where-the-laps-go).
 - Whether the bars are enough for the load: that is the engineer's design.

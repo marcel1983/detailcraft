@@ -23,6 +23,7 @@ import { planRun, cleanLapPlan, lapShare, lapShift } from './rc/laps.js';
 import { lap as lapLen, develop, roundUp } from './rc/anchorage.js';
 import { bend, hookTail, closedTie, outDims, centerLength } from './rc/bars.js';
 import { crosstie, wanted, crossFit, inLayers, freeBars } from './rc/inner-ties.js';
+import { ringsOf, ringPts, ringLayers } from './rc/hoops.js';
 import { mpaOf } from './foot-rec.js';
 import { rowsOf } from './foot-rows.js';
 import { t } from './i18n.js';
@@ -122,21 +123,25 @@ export function pedestal(f, p) {
   return G;
 }
 /** How many bars lie over each other in one round of ties: the closed tie, and its crossties under it. */
-export function roundOf(p, G) { if (!G.ties.w.length && !G.ties.d.length) return 1; const { lie } = pedHeld(p, G); return 1 + (G.ties.d.length ? lie.w.length + lie.d.length : lie.w.length); }
+export function roundOf(p, G) { if (!G.ties.w.length && !G.ties.d.length) return 1; const { lie, rings } = pedHeld(p, G); if (p.ties.inner?.k === 'hoops') return 1 + lie.w.length + lie.d.length + 2 * ['w', 'd'].reduce((n, s) => n + ringsMade(rings[s]).length, 0); return 1 + (G.ties.d.length ? lie.w.length + lie.d.length : lie.w.length); }
+/** What the further closed ties are made with (rc/hoops.js), and their layers that can be bent at all. */
+const ringKit = (p, G) => ({ b: G.b, q: G.q, rc: bend(G.q, 'tie').rc, hook: p.ties.hook, tail: hookTail(G.q, p.ties.hook, G.code, 'tie').value });
+const ringsMade = (R) => (!R || R.f?.why === 'bend' ? [] : R.lie);
 /** How far the lowest round of ties inside the footing reaches under the place where the bars begin to bend; 0: it stands clear. */
 export function lowInBends(p, G) { const z = G.zs.low[0]; return z === undefined ? 0 : Math.max(0, G.bends - (z - (roundOf(p, G) - 0.5) * G.q.db)); }
-/** The crossties a pedestal asks for (rc/inner-ties.js): its own record, or the general rule when they are just on. Further closed ties are not made yet: the general rule stands in, and foot-check.js says so. */
-export const crossOf = (p) => (p.ties.inner && p.ties.inner.k !== 'hoops' ? p.ties.inner : p.ties.cross ? { k: 'rule' } : null);
+/** The crossties a pedestal asks for (rc/inner-ties.js): its own record, or the general rule when they are just on. */
+export const crossOf = (p) => p.ties.inner || (p.ties.cross ? { k: 'rule' } : null);
 
-/** Which bars between the corners of a pedestal its crossties hold → { want, held, free, fit, lie } (rc/inner-ties.js): those that do not fit do not count. lie: { w, d } their layers; the usual ones always lie in one a side, as they were always drawn. */
+/** Which bars between the corners of a pedestal its crossties hold → { want, held, free, fit, lie, rings } (rc/inner-ties.js): those that do not fit do not count. rings: { w, d } its further closed ties (rc/hoops.js): { of: [[i, j]], lie, f }; lie: { w, d } their layers; the usual ones always lie in one a side, as they were always drawn. */
 export function pedHeld(p, G) {
   const { b, q } = G, rc = bend(q, 'tie').rc, box = [p.w / 2 - p.cover, p.d / 2 - p.cover], bars = [...G.at, ...(G.lap ? G.at.map(([x, y]) => { const l = Math.hypot(x, y) || 1; return [x - x / l * b.db, y - y / l * b.db]; }) : [])].map(([x, y]) => ({ x, y, db: b.db }));
   const own = !!p.ties.inner, side = (key, along, across, half, at) => {
+    const cut = p.ties.inner?.k === 'hoops' ? ringsOf(G.ties[key]) : null, R = cut && cut.rings.length ? { of: cut.rings, ...ringLayers(cut.rings, { side: key, half, at }, ringKit(p, G), bars) } : null, mine = cut ? cut.cross : G.ties[key], got = R ? R.of.filter((_, n) => !R.f?.bad.includes(n)).flat() : [];
     const look = (list) => crossFit(list.map((i) => ({ i, pts: crosstie([0, 0, 0], along, across, 2 * half - q.db, at[i], b, q, rc, G.code, { flip: i % 2 === 1, both: p.ties.inner?.ends === 135 }) })), { bars, box, q, rc, slack: Math.max(0, rc - (b.db + q.db) / 2) * (Math.SQRT2 - 1) });
-    const { f, lie } = own ? inLayers(G.ties[key], look) : { f: look(G.ties[key]), lie: [G.ties[key]] }; return { f, lie, held: G.ties[key].filter((i) => !f?.bad.includes(i)) };
+    const { f, lie } = own ? (mine.length || !cut ? inLayers(mine, look) : { f: null, lie: [] }) : { f: look(mine), lie: [mine] }; return { f, lie, R, held: [...got, ...mine.filter((i) => !f?.bad.includes(i))].sort((a, b) => a - b) };
   };
   const w = side('w', [0, 1, 0], [1, 0, 0], box[1], G.xs), d = side('d', [1, 0, 0], [0, 1, 0], box[0], G.ys);
-  return { want: G.ties, held: { w: w.held, d: d.held }, free: { w: freeBars(p.long.nw, G.gapW, w.held), d: freeBars(p.long.nd, G.gapD, d.held) }, fit: { w: w.f, d: d.f }, lie: { w: w.lie, d: d.lie } };
+  return { want: G.ties, held: { w: w.held, d: d.held }, free: { w: freeBars(p.long.nw, G.gapW, w.held), d: freeBars(p.long.nd, G.gapD, d.held) }, fit: { w: w.f, d: d.f }, lie: { w: w.lie, d: d.lie }, rings: { w: w.R, d: d.R } };
 }
 
 export function pedestalBars(f, K) {
@@ -153,8 +158,14 @@ export function pedestalBars(f, K) {
     const rc = bend(q, 'tie').rc, tail = hookTail(q, p.ties.hook, G.code, 'tie').value, levels = [...G.zs.low, ...G.zs.main, ...G.zs.top];
     const ties = levels.map((z) => ({ pts: closedTie(X(0, 0, z), ez, ex, ey, p.w - 2 * p.cover - q.db, p.d - 2 * p.cover - q.db, tail + rc * Math.tan((p.ties.hook === 90 ? 45 : 67.5) * Math.PI / 180), q.db, p.ties.hook, rc) })), shape = p.ties.hook === 90 ? 'T90' : 'T';
     if (ties.length) group(t('rebar.role.ped-ties'), p.ties.bar, shape, outDims(shape, ties[0].pts, q, rc), centerLength(ties[0].pts, rc), ties, { rc, key: 'pt' });
-    const lie = p.ties.inner ? pedHeld(p, G).lie : { w: [G.ties.w], d: [G.ties.d] }, under = lie.w.length;
-    for (const [list, along, across, half, dir, lift, side] of [...lie.w.map((l, m) => [l, ey, ex, p.d / 2, G.xs, 1 + m, 'w']), ...lie.d.map((l, m) => [l, ex, ey, p.w / 2, G.ys, 1 + under + m, 'd'])]) {
+    const inner = p.ties.inner ? pedHeld(p, G) : null; let over = 0;   // further closed ties: right under the closed one, each layer two diameters high; the crossties under them
+    if (p.ties.inner?.k === 'hoops' && levels.length) for (const [side, half, at] of [['w', p.d / 2 - p.cover, G.xs], ['d', p.w / 2 - p.cover, G.ys]]) for (const l of ringsMade(inner.rings[side])) {
+      const sets = levels.flatMap((z, k) => l.map((n) => ({ pts: ringPts(X(0, 0, z - (over + 2) * q.db), ez, ex, ey, { side, half, at }, inner.rings[side].of[n], ringKit(p, G)), level: k }))); over += 2;
+      const by = new Map(); for (const s of sets) { const d = outDims(shape, s.pts, q, rc), key = [d.A, d.B].map((v) => Math.round(v)).join(); by.set(key, [...(by.get(key) || []), s]); }
+      for (const l2 of by.values()) group(t('rebar.role.ped-hoop'), p.ties.bar, shape, outDims(shape, l2[0].pts, q, rc), centerLength(l2[0].pts, rc), l2, { rc, key: 'ph' });
+    }
+    const lie = inner ? inner.lie : { w: [G.ties.w], d: [G.ties.d] }, under = lie.w.length;
+    for (const [list, along, across, half, dir, lift, side] of [...lie.w.map((l, m) => [l, ey, ex, p.d / 2, G.xs, over + 1 + m, 'w']), ...lie.d.map((l, m) => [l, ex, ey, p.w / 2, G.ys, over + 1 + under + m, 'd'])]) {
       if (!list.length || !levels.length) continue;
       const sets = levels.flatMap((z, k) => list.map((i) => ({ pts: crosstie(X(0, 0, z - lift * q.db), along, across, 2 * (half - p.cover) - q.db, dir[i], b, q, rc, G.code, { flip: (k + i) % 2 === 1, both: p.ties.inner?.ends === 135 }), ...(p.ties.inner ? { level: k } : {}) })));
       group(t('rebar.role.ped-cross'), p.ties.bar, p.ties.inner?.ends === 135 ? 'X135' : 'X', outDims('X', sets[0].pts, q, rc), centerLength(sets[0].pts, rc), sets, { rc, key: 'p' + side });
