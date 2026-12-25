@@ -21,6 +21,8 @@ const model = (fn, setup = SAY) => { const m = new Md.Model(Md.starterState('x')
 const hash = (l) => createHash('sha256').update(JSON.stringify(l.map((s) => [s.id, s.items.filter((q) => !/^[0-9A-F]{8}$/.test(q.s || ''))]))).digest('hex'), far = (a, b) => Math.hypot(...a.map((v, i) => v - b[i])), tight = (m, types = /./) => m.change('t', (tx) => { for (const c of tx.s.connections) if (types.test(c.type)) c.params.shTight = 3; });
 
 // ---- the measure of the test's own: contact faces from the holes that a bolt goes through, and how each piece lies on the first one from its corners and holes ----
+/** What a hole goes through. */
+const thick = ({ p: { profile: k }, h }) => (['I', 'C', 'T'].includes(k.kind) ? (h.face === 'web' ? k.tw : k.tf) : k.t);
 /** Every contact face: { part, at: middle of the hole on that face, n: the way it looks }. */
 function faces(x) {
   const hard = new Set(x.state.connections.filter(slipCritical).map((c) => c.id)), out = [], holes = x.built.parts.filter((p) => !p.washer && p.holes.length).flatMap((p) => p.holes.map((h) => ({ p, h, ...D.holeGeom(p, h) })));
@@ -28,7 +30,7 @@ function faces(x) {
     if (b.kind !== 'BOLT' || !(hard.has(b.conn) || hard.has(b.also))) continue;
     const on = holes.map((q) => { const d = q.c.map((v, i) => v - b.head[i]), a = dot(d, b.axis), reach = q.h.slot ? q.h.slot.L ?? q.h.slot.length ?? 60 : 3; return { ...q, a, off: Math.sqrt(Math.max(0, dot(d, d) - a * a)), reach }; }).filter((q) => q.off <= Math.max(q.reach / 2, 4) && Math.abs(dot(q.axis, b.axis)) > 0.99 && q.a > -80 && q.a < b.length + 20).sort((q, r) => q.a - r.a);
     const one = []; for (const q of on) { const had = one.find((r) => r.p === q.p && Math.abs(r.a - q.a) < 1); if (!had) one.push(q); else if (q.off < had.off) one[one.indexOf(had)] = q; }
-    for (let i = 0; i + 1 < one.length; i++) { const [q, r] = [one[i], one[i + 1]]; if (q.p === r.p) continue; out.push({ part: q.p, at: q.c, n: b.axis, d: b.d }, { part: r.p, at: r.c, n: b.axis.map((v) => -v), d: b.d }); }
+    for (let i = 0; i + 1 < one.length; i++) { const [q, r] = [one[i], one[i + 1]]; if (q.p === r.p) continue; out.push({ part: q.p, at: q.c.map((v, k) => v + b.axis[k] * thick(q) / 2), n: b.axis, d: b.d }, { part: r.p, at: r.c.map((v, k) => v - b.axis[k] * thick(r) / 2), n: b.axis.map((v) => -v), d: b.d }); }
   }
   return out;
 }
@@ -130,6 +132,6 @@ for (const w of ['web', 'top flang', 'bottom fl', 'plate']) ok([...seen].some((s
 }
 { // the three stacked views count from the cut end, not from the end plate, and name the view that the sides are of
   const m = model((tx) => { const c = [0, 6000].map((x) => tx.addMember({ type: 'column', profile: 'W12x50', start: [x, 0, 0], end: [x, 0, 6000] })), b = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [6000, 0, 4000], position: 'middle' }); for (const [k, end] of [[0, 'start'], [1, 'end']]) tx.addConnection({ type: 'endplate', beam: b, end, column: c[k], params: { tp: 20, shTight: 3 } }); }), of = (o) => words(set(m, { paper: 'A1', ...o }).find((s) => s.id === 'assembly:B1')).join(' '), L = Math.round(look(m).built.parts.find((p) => p.type === 'beam').length), a = of({}), b = of({ layout: 'stacked' });
-  ok(new RegExp('left face, at 10;').test(a) && a.includes('at ' + (L + 30)) && /distances from the left end of this sheet/.test(a), 'the usual sheet: 10 and ' + (L + 30) + ': ' + a.slice(-900)); ok(/left face, at -10[;.]/.test(b) && b.includes('at ' + (L + 10)) && /distances from the cut start, 0, .*as seen in WEB VIEW\./.test(b), 'stacked: -10 and ' + (L + 10) + ': ' + b.slice(-900));
+  ok(new RegExp('left face, at 0;').test(a) && a.includes('at ' + (L + 40)) && /distances from the left end of this sheet/.test(a), 'the usual sheet, the faces themselves: 0 and ' + (L + 40) + ': ' + a.slice(-900)); ok(/left face, at -20[;.]/.test(b) && b.includes('at ' + (L + 20)) && /distances from the cut start, 0, .*as seen in WEB VIEW\./.test(b), 'stacked: -20 and ' + (L + 20) + ': ' + b.slice(-900));
 }
 console.log((fail ? 'FAILED ' : 'ok ') + pass + ' passed, ' + fail + ' failed; ' + looked + ' pieces, ' + [...seen].join(' · ')); process.exit(fail ? 1 : 0);
