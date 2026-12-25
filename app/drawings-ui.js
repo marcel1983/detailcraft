@@ -4,6 +4,7 @@
  * mountDrawings(ctx) is called once by start(); ctx carries what the closure shared with this code: values by name, and
  * accessors for the variables start() assigns (read and written as ctx.<name>, exactly as the closure's own variable was).
  */
+import { reportAt } from './tank-report-ui.js';
 import { distinctNames } from './file-names.js';
 import { localDay } from './numtext.js';
 import { drawingSet } from './drawings.js';
@@ -133,6 +134,7 @@ export function mountDrawings(ctx) {
     ui.issueAll.textContent = tr('issue.all', { n });
     ui.issueAll.disabled = !n;
     issued.sync(ui.dwg.querySelector('[data-issue-copies]'), 'dwg');
+    reportAt({ root: ui.dwg.parentNode, download, print, safeName, state: () => ctx.model.state }, ui.dwg.querySelector('[data-dwg-tank]'), sh);   // a tank's sheet: its calculation report
   }
   /**
    * Issues sheets of a set, each with a copy as it will be printed: the set is made with the issues already in the model, so its title blocks say the new
