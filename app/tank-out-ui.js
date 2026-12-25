@@ -27,7 +27,7 @@ export function tankRows(st) {
 /** The parts beside the shell against the standard: what is made, what is asked and whether it is enough. */
 function partRows(res, rec) {
   const sys = rec.units, out = [], T = res.top; if (rec.bottom) for (const p of [res.bottom, ...(res.ring.status === 'none' ? [] : [res.ring])]) out.push([p.id, plateName(p.typed, sys), thick(p.need, sys), pieceText(p, res, tr), p.status === 'enough' && !p.rows.some((r) => r.ok === false), p.rows.map((r) => rowText(r, res, tr))]);
-  if (rec.bottom && res.foot) { const f = res.foot; out.push(['foot', tr('gen.tank.out.both-sides', { out: small(f.typed.out, sys), in: small(f.typed.in, sys) }), small(f.need, sys), footText(f, res, tr), f.status === 'enough', []]); }
+  if (rec.bottom && res.foot) { const f = res.foot; out.push(['foot', tr('gen.tank.out.both-sides', { out: small(f.typed.out, sys), in: small(f.typed.in, sys) }), thick(f.need, sys), footText(f, res, tr), f.status === 'enough', []]); }
   if (T.typed || rec.cover) out.push(['top', T.typed ? angleName(T.typed.a, T.typed.b, T.typed.t, sys) : '-', T.angle ? tr('gen.tank.out.or-more', { size: angleName(T.angle.leg, T.angle.leg, T.angle.t, sys) }) : '-', pieceText(T, res, tr), T.status === 'enough' || T.status === 'wind', []]);
   return out;
 }

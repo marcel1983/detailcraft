@@ -75,8 +75,8 @@ export function pieceText(p, res, t) {
 }
 /** The fillets between shell and bottom: '8 mm each side at least'. */
 export function footText(p, res, t) {
-  const sys = res.v.units; if (p.status === 'unsaid') return t(K + 'pc.unsaid'); if (p.status === 'empty') return t(K + 'foot.empty', { v: small(p.need, sys) });
-  return t(K + 'foot.' + p.status, { v: small(p.need, sys), most: p.most === null ? '' : small(p.most, sys) });
+  const sys = res.v.units; if (p.status === 'unsaid') return t(K + 'pc.unsaid'); if (p.status === 'empty') return t(K + 'foot.empty', { v: thick(p.need, sys) });
+  return t(K + 'foot.' + p.status, { v: thick(p.need, sys), most: p.most === null ? '' : small(p.most, sys) });
 }
 export function verdict(res, t) {
   const s = res.summary, some = (k) => (s[k].length ? t(K + 'sum.' + k, { n: s[k].length, list: s[k].join(', ') }) : ''), all = !s.short.length && !s.unsaid.length && !s.empty.length;

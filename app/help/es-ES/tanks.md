@@ -1,17 +1,17 @@
 ---
-title: Hacer el cuerpo de un tanque desde un formulario
-summary: Dé el diámetro, los anillos y la chapa que compra, y obtenga el cuerpo de un tanque de acero soldado en placas curvadas, con costuras alternadas, soldaduras, pesos y capacidad. Con una norma elegida, se calculan los espesores que deje vacíos.
-keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, placa curvada
-from: b523cbd6
+title: Hacer un tanque desde un formulario
+summary: Dé el diámetro, los anillos y la chapa que compra, y obtenga el cuerpo de un tanque de acero soldado en placas curvadas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior y anillos rigidizadores. Con una norma elegida, se calculan los espesores que deje vacíos.
+keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, soldadura de filete, placa curvada
+from: 00d9972c
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa curvada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa curvada](topic:rolled-and-twisted-plates).
 
-**Hoy solo se hace el cuerpo.** El fondo, el anillo superior, la cubierta, las aberturas, las escaleras y los planos del tanque completo todavía no están.
+También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo superior** y los **anillos rigidizadores**. La cubierta, las aberturas, las escaleras y los planos del tanque completo todavía no están.
 
 ## Hacer uno
 
-1. Elija {{ui:Desde un formulario}} y {{ui:Nuevo tanque (solo el cuerpo)}}.
+1. Elija {{ui:Desde un formulario}} y {{ui:Nuevo tanque}}.
 2. Elija la {{ui:Norma}}, o ninguna. Con una norma, dé la densidad relativa del líquido y el sobreespesor por corrosión (0 si no hay).
 3. Dé el diámetro y diga dónde se mide.
 4. Dé los anillos, **desde abajo**: alturas como `4x1800` y espesores como `8 6 6 6`, o en pulgadas `5/16" 1/4"`. Separe los valores con espacios y ponga punto en los decimales: `6,35` se rechaza, porque se puede leer de dos maneras. Un solo valor vale para todos los anillos. Deje los espesores vacíos, o escriba `-` en un anillo, y el formulario toma la placa que calcula.
@@ -40,6 +40,22 @@ Con API 650 (10.ª edición, 1998, con adendas hasta 2003) o ANSI/AWWA D100-21, 
 :::warning
 Es una ayuda, no una aprobación. El viento, el sismo, la presión o el vacío, las aberturas, la cimentación y más quedan **sin revisar**: el formulario los lista cada vez. La edición de API 650 es antigua. El ingeniero responsable decide si se puede usar, y tiene que revisar el tanque.
 :::
+
+## Fondo, placas anulares, ángulo superior y anillos
+
+Cada uno se hace solo si usted lo pide.
+
+- **Fondo.** Una sola placa redonda, si sale de la chapa, o hileras de placas soldadas a tope entre sí. El formulario acomoda las hileras para que los puntos donde se juntan tres placas queden a 300 mm o más entre sí y del borde, y avisa cuando no se puede.
+- **Placas anulares.** Van bajo el cuerpo, las menos que permite la chapa, con sus juntas lo más lejos posible de las costuras verticales. El fondo se apoya sobre ellas y se suelda en todo su borde. Si una junta del fondo termina en una de las suyas, el formulario da una dirección de las hileras que lo evita.
+- **Soldadura del cuerpo al fondo.** Un filete en cada lado. Vacío, toma el tamaño mínimo de la norma: API 650 (3.1.5.7) o AWWA D100 (8.7).
+- **Ángulo superior.** Por fuera o por dentro del cuerpo, soldado sobre el borde del cuerpo y a lo largo de su punta.
+- **Anillos rigidizadores.** Todos de un mismo ángulo, por fuera del cuerpo, a las alturas que usted dé. Se rechaza un anillo que tape una costura horizontal o que choque con otra pieza.
+
+Con una norma, los espesores y anchos vacíos salen del cálculo, y una línea dice qué se tomó. Lo que usted escribe se respeta; si es menos de lo que pide la norma, el formulario lo dice. Sin norma, tiene que escribirlos.
+
+La resistencia de estas soldaduras, y la del ángulo superior y los anillos al viento, quedan **sin revisar**. El panel de problemas puede decir que el filete del borde del fondo pasa del máximo de AISC 360: las normas de tanques piden ahí un filete tan grande como el espesor de la placa.
+
+**Todavía no se hacen:** fondos traslapados, tiras de respaldo, un fondo con pendiente o con sumidero, un ángulo superior soldado a tope sobre el borde del cuerpo, ni anillos de otros perfiles.
 
 ## Peso y capacidad
 

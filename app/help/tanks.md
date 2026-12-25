@@ -1,18 +1,18 @@
 ---
-title: Make the shell of a tank from a form
-summary: Give the diameter, the courses and the sheet you buy, and get the shell of a welded steel tank as rolled plates with staggered seams, welds, weights and capacity. With a standard chosen, the thicknesses you leave blank are calculated.
+title: Make a tank from a form
+summary: Give the diameter, the courses and the sheet you buy, and get the shell of a welded steel tank as rolled plates with staggered seams, welds, weights and capacity; also its bottom, annular plates, top angle and stiffening rings. With a standard chosen, the thicknesses you leave blank are calculated.
 section: tasks
 order: 41
-keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, rolled plate
+keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, stiffening ring, fillet weld, rolled plate
 ---
 
 {{ui:From a form}} in the {{ui:Place}} group makes the **shell** of a welded tank that stands upright: courses of rolled plate, one over the other, each with its own height, thickness and steel. What it makes is ordinary steel, numbered, drawn and listed like any other [rolled plate](topic:rolled-and-twisted-plates).
 
-**Only the shell is made today.** The bottom, the top ring, the roof, openings, ladders and the sheets of the tank as a whole are not built yet.
+It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top** and **stiffening rings**. The roof, openings, ladders and the sheets of the tank as a whole are not built yet.
 
 ## Make one
 
-1. Press {{ui:From a form}} and {{ui:New tank (shell only)}}.
+1. Press {{ui:From a form}} and {{ui:New tank}}.
 2. Choose the {{ui:Standard}}, or none. With a standard, give the specific gravity of the liquid and the corrosion allowance (0 when there is none).
 3. Give the diameter and say where it is measured.
 4. Give the courses, **from the bottom**: heights such as `4x1800` and thicknesses such as `8 6 6 6`, or in inches `5/16" 1/4"`. Put spaces between the values and a point in a decimal: `6,35` is refused, because it can be read in two ways. One value stands for every course. Leave the thicknesses blank, or write `-` for one course, and the form takes the plate it calculates.
@@ -41,6 +41,22 @@ With API 650 (10th edition, 1998, with addenda to 2003) or ANSI/AWWA D100-21, th
 :::warning
 This is an aid, not an approval. Wind, earthquake, pressure or vacuum, openings, foundation and more are **not checked**: the form lists them each time. The API 650 edition is an old one. The responsible engineer decides whether it may be used, and has to review the tank.
 :::
+
+## Bottom, annular plates, top angle and rings
+
+Each is made only when you ask for it.
+
+- **Bottom.** One round plate, when it comes out of the sheet, or rows of plates butt-welded to each other. The form lays the rows out so that the places where three plates meet are 300 mm or more from each other and from the edge, and says it when that cannot be done.
+- **Annular plates** go under the shell, as few as the sheet allows, with their joints as far as possible from the upright seams. The bottom lies on them and is welded round its edge. When a seam of the bottom ends at one of their joints, the form gives a direction of the rows that avoids it.
+- **Shell-to-bottom weld.** A fillet on each side. Blank, it takes the least size of the standard: API 650 (3.1.5.7) or AWWA D100 (8.7).
+- **Top angle.** Outside or inside the shell, welded over the edge of the shell and along its toe.
+- **Stiffening rings.** All of one angle, outside the shell, at the heights you give. A ring over a level seam, or one that runs into another piece, is refused.
+
+With a standard, thicknesses and widths left blank come from the calculation, and a line lists what was taken. What you type is kept; when it is less than the standard asks, the form says so. Without a standard you have to type them.
+
+The strength of these welds, of the top angle and of the rings against wind is **not checked**. The Problems panel may say that the fillet round the bottom is over the maximum of AISC 360: the tank standards ask there for a fillet as large as the plate is thick.
+
+**Not made yet:** lapped bottoms, backing strips, a bottom with a slope or a sump, a top angle butt-welded on the edge of the shell, and rings of other sections.
 
 ## Weight and capacity
 

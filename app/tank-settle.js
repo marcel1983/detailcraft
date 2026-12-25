@@ -69,7 +69,7 @@ function judge(K, rec, res, { base, ts, legs, profileOf }) {
   }
   if (rec.bottom && bad(res.foot)) say('foot', footText(res.foot, res, tr));
   if (rec.ring) { const thin = Math.min(base.bt, base.rt), l = leastLap(res.v, thin); if (rec.bottom.lap + 0.05 < l.mm) say('lap', tr('gen.tank.base.lap-short', { d: mm(rec.bottom.lap), min: mm(l.mm) })); }
-  const weld = (part, w, a, b) => { const t = Math.min(a, b); if (!filletFits(res.v, t, w)) say(part, tr('gen.tank.base.fillet-short', { w: small(w, sys), min: small(leastFillet(res.v, t).mm, sys) })); };
+  const weld = (part, w, a, b) => { const t = Math.min(a, b); if (!filletFits(res.v, t, w)) say(part, tr('gen.tank.base.fillet-short', { w: small(w, sys), min: thick(leastFillet(res.v, t).mm, sys) })); };
   if (rec.top && legs) weld('top', rec.top.weld, legs.t, ts[ts.length - 1]);
   if (rec.rings) { const p = profileOf(rec.rings.sec); if (p?.kind === 'L') weld('rings', rec.rings.weld, p.t, Math.max(...ts)); }
 }

@@ -31,7 +31,7 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
       const e = turned([[Ri, 0], [Ro, 0]], a + step * D2R).map(([x, y], i) => { const w = a + step * D2R, r = i ? Ro : Ri, u = Math.sqrt(r * r - off * off); return [u * Math.cos(w) + off * Math.sin(w), u * Math.sin(w) - off * Math.cos(w), 0]; });
       K.weld(`R${j + 1}`, `A${j + 1}`, `A${(j + 1) % n + 1}`, { ...joint, path: e });
     }
-    stats.ring = { n, t: tr, kg: n * area(loop) * tr * STEEL, l: blank.l, w: blank.w, inside: D / 2 - ts[0] / 2 - R, outside: Ro - D / 2 - ts[0] / 2, joint: jointsApart(n, stats.n, turn - rec.seam) * D2R * D / 2 }; stand.push(...ring);
+    stats.ring = { n, turn, t: tr, kg: n * area(loop) * tr * STEEL, l: blank.l, w: blank.w, inside: D / 2 - ts[0] / 2 - R, outside: Ro - D / 2 - ts[0] / 2, joint: jointsApart(n, stats.n, turn - rec.seam) * D2R * D / 2 }; stand.push(...ring);
     if (!B.bev && tr > 6) K.say('square', { t: mm(tr) });
   }
   // ---- the bottom ----
@@ -58,6 +58,10 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
       r.plates.forEach((p, i) => q.plates.forEach((s, k) => { const a = Math.max(p[0], s[0], -c), b = Math.min(p[1], s[1], c); if (b - a > 1) K.weld(`H${r.i + 1}.${i + 1}.${k + 1}`, r.keys[i], q.keys[k], { ...joint, path: [at(a, r.y1), at(b, r.y1)], ...(b - a < SHORT ? { maybe: true } : {}) }); }));
     }
     stats.bottom = { n: nPlates, rows: M, t, kg, l: big[0], w: big[1], apart: Number.isFinite(Y.apart) ? Y.apart : null };
+    if (set.ring) {   // a seam of the bottom that runs out at a joint of the annular plates: four plates in one place
+      const ends = Y.rows.flatMap((r) => [...(r.i < M - 1 ? [Math.asin((r.y1 + B.gap / 2) / R), Math.PI - Math.asin((r.y1 + B.gap / 2) / R)] : []), ...r.xs.flatMap((x) => { const h = half2(x), up = Math.acos(x / R); return [...(h <= r.y1 && h > r.y0 ? [up] : []), ...(-h >= r.y0 && -h < r.y1 ? [-up] : [])]; })]), big = 360 / stats.ring.n, off = (d) => Math.min(...ends.map((e) => jointsApart(1, stats.ring.n, e / D2R + d - stats.ring.turn))) * D2R * R;
+      if (off(B.dir) < rule) { const best = Array.from({ length: Math.ceil(big) }, (_, i) => i + 1).flatMap((i) => [i, -i]).map((i) => B.dir + i).find((d) => Math.abs(d) <= 360 && off(d) >= rule); K.say(best === undefined ? 'tank-seam-end' : 'tank-seam-turn', { d: mm(off(B.dir)), min: mm(rule), ...(best === undefined ? {} : { a: mm(best) }) }); }
+    }
     if (Y.apart < rule - 0.05) K.say('tank-three', { d: mm(Math.max(0, Y.apart)), min: mm(rule) }); if (Y.sliver || thin < LEAST - 0.05) K.say('tank-sliver', { d: mm(thin), min: mm(LEAST) });
     if (rec.code === 'api650-10' && Y.width < NARROW - 0.05) K.say('tank-base-narrow', { w: mm(Y.width), min: String(NARROW) });
     if (!B.bev && t > 6) K.say('square', { t: mm(t) });
