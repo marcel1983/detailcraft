@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en una computadora del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 82ffd859
+from: b8317b88
 ---
 
 ## Qué aprenderá
@@ -45,6 +45,8 @@ La primera vez pide el nombre y la contraseña del primer administrador. Eso sol
 ## Dejar entrar a las demás computadoras
 
 Al principio solo lo puede abrir la computadora del servidor. Para dejar entrar a las demás de su red, párelo, escriba `detailcraft-server open` y arránquelo de nuevo. Escribe las direcciones que se ponen en las otras computadoras, como `http://192.168.1.20:8210/`. Si no llegan, el cortafuegos de la computadora del servidor tiene que permitir Node en su red privada.
+
+El programa se envía comprimido a los navegadores, así que la primera vez que se abre por una línea lenta ocupa más o menos la tercera parte. No hay nada que ajustar; {{ui:Estado}} dice cuánto se ahorró.
 
 Si la gente usa un nombre para esa computadora que no está en la lista, dígalo: `detailcraft-server open taller.lan`. Cualquier otro nombre se rechaza, a propósito.
 
@@ -151,11 +153,21 @@ La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambio
 
 Las versiones con nombre se guardan siempre. Un proyecto puede tener 500; {{ui:Ya no conservar}} suelta una. También se guarda la versión de la que salió una copia, para las 300 copias más nuevas. También las 30 más nuevas {{ui:Guardada antes de un cambio grande}}. De las demás quedan las 100 más nuevas, o menos en un proyecto muy grande.
 
+## Quitar un proyecto, y recuperarlo
+
+Un administrador quita de la lista un proyecto terminado en la página del proyecto, con {{ui:Quitar el proyecto del servidor…}}, después de escribir su nombre. Ya nadie lo puede abrir. El programa no borra nada: el proyecto pasa entero a la carpeta `removed`, dentro de la carpeta del servidor.
+
+Debajo de los proyectos, {{ui:Proyectos}} les muestra a los administradores lo que se quitó, cuándo y quién lo hizo. {{ui:Recuperar…}} pone uno otra vez en la lista como estaba, con sus versiones, su historial y las mismas personas con los mismos permisos. Sigue siendo el mismo proyecto: una copia tomada antes se puede unir, y entran los cambios que esperaban en el navegador de alguien. Si otro proyecto ya tiene su nombre, se le pide uno nuevo.
+
+A quien tiene el proyecto abierto cuando se quita se le avisa en unos segundos. Lo que haga después espera en el navegador y solo entra si el proyecto vuelve.
+
+Si ninguno de sus archivos de modelo está sano, se queda donde está y la página lo dice. Para hacer espacio, borre a mano su carpeta en `removed`; el programa nunca lo hace.
+
 ## Respaldarlo
 
 El servidor copia todo una vez al día y guarda las 14 copias más nuevas. Al principio están en el mismo disco, lo que no ayuda si ese disco falla. **Póngalas en otro disco o en otra computadora**: `detailcraft-server copies E:\copias`. Mire {{ui:Estado}} de vez en cuando: dice cuándo se hizo la última copia y cuánto espacio queda. {{ui:Hacer una copia ahora}} hace una enseguida.
 
-Cada copia es una carpeta de servidor completa: las personas y sus permisos, y de cada proyecto el modelo, todas sus versiones con sus nombres y el historial. Se lee de nuevo después de escribirla. Si una versión anterior ya estaba dañada en el proyecto, {{ui:Estado}} dice cuál es, y lo demás se copia. Lo que no cambió desde la copia anterior no ocupa más espacio, donde el disco lo permite; aun así cada copia se puede borrar por separado. No están en ella los proyectos que se quitaron de la lista, ni el archivo `server.json` con la dirección y el certificado.
+Cada copia es una carpeta de servidor completa: las personas y sus permisos, y de cada proyecto el modelo, todas sus versiones con sus nombres y el historial. Se lee de nuevo después de escribirla. Si una versión anterior ya estaba dañada en el proyecto, {{ui:Estado}} dice cuál es, y lo demás se copia. Lo que no cambió desde la copia anterior no ocupa más espacio, donde el disco lo permite; aun así cada copia se puede borrar por separado. También están los proyectos que se quitaron, y un servidor arrancado con la copia los puede recuperar. Solo falta el archivo `server.json`, con la dirección y el certificado.
 
 ## Volver a una copia, o mudarse a otra computadora
 
@@ -174,7 +186,7 @@ Nunca ponga en marcha dos servidores sobre la misma carpeta. El programa se nieg
 | La página no abre | ¿Está encendida la computadora del servidor, y dice `detailcraft-server state` que está en marcha? Después mire el cortafuegos, y si se escribió `detailcraft-server open` |
 | Dice que otro programa usa el puerto | `detailcraft-server port 8211`, y arranque de nuevo |
 | Se fue la luz | Arránquelo de nuevo. Todo cambio escrito está ahí. Si el último quedó cortado a la mitad, se aparta y {{ui:Estado}} lo dice |
-| El disco está lleno | Los cambios se rechazan con ese motivo y en la pantalla todo vuelve a como estaba. {{ui:Guardar mi versión como archivo}}, en el botón junto al nombre del proyecto, le da lo que usted tenía. Se puede seguir entrando y mirando. Haga espacio; lo primero que hay que mirar es la carpeta del servidor y sus copias |
+| El disco está lleno | Los cambios se rechazan con ese motivo y en la pantalla todo vuelve a como estaba. {{ui:Guardar mi versión como archivo}}, en el botón junto al nombre del proyecto, le da lo que usted tenía. Se puede seguir entrando y mirando. Haga espacio; lo primero que hay que mirar es la carpeta del servidor, los proyectos de su carpeta `removed` y las copias |
 | Dice que el programa del servidor cambió | Abra la página de nuevo. Una ventana vieja y una nueva no pueden trabajar en un mismo proyecto. Lo que todavía no había entrado está guardado en el navegador y entra entonces |
 | Nadie sabe la contraseña del administrador | En la computadora del servidor: `detailcraft-server password` y el nombre |
 | Un proyecto dice que está dañado | Los demás siguen. Pare el servidor y vuelva a la copia más nueva |
