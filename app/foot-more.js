@@ -10,6 +10,7 @@
  *                    apart: neighbors lap at different places; false: there is no room for that and all lap at one place
  *   cutRun(f, mat, plan, i) → [{ s, e, first, last }]    one bar's pieces along its run
  *   upperMat(f, K), pedestalBars(f, K)      K = { frame, P, put }: groups in the footing's own axes
+ *   roundOf(p, pedestal) → bars over each other in one round of ties        lowInBends(p, pedestal) → mm its lowest round reaches into the bends of the bars, 0: none
  *   crossOf(p) → the crossties it asks for        pedHeld(p, pedestal) → { want, held, free, fit, lie }: the bars between its corners that they really hold
  *   pedestal(f, p) → what is needed of one: { n, at (its bars), zs { low, main, top }, lapNeed, lap, stand, cage, held, clear, … }
  *
@@ -111,9 +112,19 @@ export function pedestal(f, p) {
   // ties: those round the anchor rods evenly within 125 mm of the top (ACI 318-19 10.7.6.1.5), the first over the footing 50 mm up, the rest between at s or less
   const step = q.db, first = f.top + Math.min(50, p.ties.s / 2), hi = top - c - 1.5 * step, lo = Math.max(top - 125 + step / 2, first), crown = p.ties.top > 0 && hi > first ? (p.ties.top === 1 ? [hi] : spread(lo, hi, p.ties.top)) : [], end = crown.length ? crown[0] : hi;
   const n = Math.max(1, Math.ceil((end - first) / p.ties.s - 1e-9)), main = end - first > 1 ? Array.from({ length: n + (crown.length ? 0 : 1) }, (_, i) => first + (end - first) * i / n) : crown.length ? [] : [hi];
-  const low = []; for (let k = 1; k <= p.ties.low; k++) { const z = first - k * p.ties.s; if (z - step > stand + b.db) low.unshift(z); }
-  return { b, q, code, fc, at, xs, ys, xm, ym, stand, bottom, top, clear, gapW, gapD, lap, held, deep: f.top - stand, n: at.length, As: at.length * b.area, Ag: p.w * p.d, zs: { low, main, top: crown }, cage: [p.w / 2 - c - q.db, p.d / 2 - c - q.db], ties: wanted(crossOf(p), p.long.nw, p.long.nd, gapW, gapD) };
+  const low = [], bends = stand + b.bendD / 2 + b.db;   // bends: under it the bars turn into their hooks, and out through a tie
+  if (!p.ties.above) for (let k = 1; k <= p.ties.low; k++) { const z = first - k * p.ties.s; if (z - step > stand + b.db) low.unshift(z); }
+  const G = { b, q, code, fc, at, xs, ys, xm, ym, stand, bottom, top, clear, gapW, gapD, lap, held, deep: f.top - stand, n: at.length, As: at.length * b.area, Ag: p.w * p.d, zs: { low, main, top: crown }, cage: [p.w / 2 - c - q.db, p.d / 2 - c - q.db], ties: wanted(crossOf(p), p.long.nw, p.long.nd, gapW, gapD), bends };
+  if (p.ties.above) {   // the lowest one goes up to where it and its crossties are clear of the bends, if there is room for it under the one above
+    const least = bends + (roundOf(p, G) - 0.5) * q.db; let z = first;
+    for (let k = 1; k <= p.ties.low; k++) { const at = Math.max(least, first - k * p.ties.s); if (z - at < roundOf(p, G) * q.db + 25.4) break; low.unshift(z = at); if (at === least) break; }
+  }
+  return G;
 }
+/** How many bars lie over each other in one round of ties: the closed tie, and its crossties under it. */
+export function roundOf(p, G) { if (!G.ties.w.length && !G.ties.d.length) return 1; const { lie } = pedHeld(p, G); return 1 + (G.ties.d.length ? lie.w.length + lie.d.length : lie.w.length); }
+/** How far the lowest round of ties inside the footing reaches under the place where the bars begin to bend; 0: it stands clear. */
+export function lowInBends(p, G) { const z = G.zs.low[0]; return z === undefined ? 0 : Math.max(0, G.bends - (z - (roundOf(p, G) - 0.5) * G.q.db)); }
 /** The crossties a pedestal asks for (rc/inner-ties.js): its own record, or the general rule when they are just on. Further closed ties are not made yet: the general rule stands in, and foot-check.js says so. */
 export const crossOf = (p) => (p.ties.inner && p.ties.inner.k !== 'hoops' ? p.ties.inner : p.ties.cross ? { k: 'rule' } : null);
 

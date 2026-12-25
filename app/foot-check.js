@@ -2,7 +2,8 @@
 /**
  * foot-check.js — what is wrong, or was not checked, with what a footing has beside its bottom mat and its starters (foot-rec.js). No DOM. mm.
  *
- *   moreProblems(f) → [{ text, hard }]            the footing by itself (rebar.js footingProblems adds them); hard: it cannot be built
+ *   moreProblems(f) → [{ text, hard, aside }]     the footing by itself (rebar.js footingProblems adds them); hard: it cannot be built; aside: said on the screen and not counted on
+ *                                                 the footing's drawing, which has to stay as it was
  *   lapStop(f, mat, plan) → [text key, values] | null       why the bars of a mat that are longer than the stock stay in one piece (foot-more.js matsOf, lapPlan)
  *   stockProblems(footings, stock) → [{ ref, text }]   bars longer than the stock bar that have no laps, or none of their own
  *   bandProblem(f, x, y) → text | null             a column beside the middle of the band of the short bars (foot-rows.js)
@@ -16,7 +17,7 @@
 import { BARS, footingBars, pastSide, hookLeg, cutLength } from './rebar.js';
 import { usesMore, inFoot } from './foot-rec.js';
 import { bandOf, rowsOf } from './foot-rows.js';
-import { pedestal, matsOf, lapPlan, pedHeld } from './foot-more.js';
+import { pedestal, matsOf, lapPlan, pedHeld, roundOf, lowInBends } from './foot-more.js';
 import { barsWords } from './rc-ties.js';
 import { t } from './i18n.js';
 
@@ -31,7 +32,7 @@ export function lapStop(f, m, p) {
 
 export function moreProblems(f) {
   if (!usesMore(f)) return [];
-  const out = [], say = (key, v, hard = false) => out.push(hard ? { hard, text: t(key, v) } : { text: t(key, v) }), M = matsOf(f), c = f.mat.cover;
+  const out = [], say = (key, v, hard = false, aside = false) => out.push(hard ? { hard, text: t(key, v) } : { text: t(key, v), ...(aside ? { aside } : {}) }), M = matsOf(f), c = f.mat.cover;
   if (f.upper) {
     const [bx, by, ux, uy] = M.map((m) => m.b);
     if (f.H - 2 * c <= bx.db + by.db + ux.db + uy.db + 25) say('foot.warn.upper-room', {}, true);
@@ -55,7 +56,7 @@ export function moreProblems(f) {
     }
   }
   const list = f.peds || [];
-  list.forEach((p, i) => { const n = i + 1; pedProblems(f, p, (key, v, hard) => say(key, { n, ...v }, hard));
+  list.forEach((p, i) => { const n = i + 1; pedProblems(f, p, (key, v, hard, aside) => say(key, { n, ...v }, hard, aside));
     for (let k = i + 1; k < list.length; k++) if (Math.abs(p.x - list[k].x) < (p.w + list[k].w) / 2 - 0.01 && Math.abs(p.y - list[k].y) < (p.d + list[k].d) / 2 - 0.01) say('foot.warn.ped-meet', { n, m: k + 1 }, true);
   });
   // starters left in the footing under a pedestal, which brings its own
@@ -72,7 +73,8 @@ function pedProblems(f, p, say) {
   const G = pedestal(f, p), aci = G.code === 'aci';
   if (p.innerDropped) say('foot.warn.ped-inner-lost', { n2: p.innerDropped });
   if (p.ties.inner?.k === 'hoops') say('foot.warn.ped-hoops', {});   // stored; the general rule stands in (foot-more.js crossOf)
-  const { fit, free, lie } = pedHeld(p, G);
+  const { fit, free } = pedHeld(p, G), into = lowInBends(p, G);
+  if (into > 0.5) say('foot.warn.ped-low-bend', { mm: r0(into) }, false, true);
   for (const s of ['w', 'd']) if (fit[s]) say('foot.warn.ped-fit-' + fit[s].why, { bar: q.name, which: barsWords({ [s]: fit[s].bad }), mm: r1(fit[s].mm) });
   // the bars
   const past = Math.max(...G.at.map(([x, y]) => pastSide(f, p.x + x, p.y + y, Math.abs(x) >= Math.abs(y) ? [x >= 0 ? 1 : -1, 0] : [0, y >= 0 ? 1 : -1]) + hookLeg(b) - b.db / 2));
@@ -87,7 +89,7 @@ function pedProblems(f, p, say) {
   }
   if (f.lap) { const long = cutLength('L', { A: G.top - p.cover - G.stand, B: hookLeg(b) }, b); if (!G.lap && long > f.lap.stock) say('foot.warn.ped-stock', { len: r0(long), stock: r0(f.lap.stock) }); }
   // two rounds of ties: one over the other, each with its crossties under it (foot-more.js pedestalBars)
-  const rounds = [...G.zs.low, ...G.zs.main, ...G.zs.top], pitch = Math.min(Infinity, ...rounds.slice(1).map((z, i) => z - rounds[i])), high = (1 + (G.ties.d.length ? lie.w.length + lie.d.length : G.ties.w.length ? lie.w.length : 0)) * q.db;
+  const rounds = [...G.zs.low, ...G.zs.main, ...G.zs.top], pitch = Math.min(Infinity, ...rounds.slice(1).map((z, i) => z - rounds[i])), high = roundOf(p, G) * q.db;
   if (pitch < high - 0.05) say('foot.warn.ped-ties-in', { has: r1(pitch), min: r1(high) }); else if (aci && pitch - q.db < 25) say('foot.warn.ped-ties-close', { gap: r0(pitch - q.db) });
   if (!aci) return say('foot.warn.ped-ec', {});
   const rho = G.As / G.Ag * 100, most = Math.min(16 * b.db, 48 * q.db, p.w, p.d), size = b.db <= 32.3 ? 9.5 : 12.7, cover = q.db <= 16.1 ? 40 : 50, clear = Math.max(40, 1.5 * b.db), zs = G.zs.main, gaps = [...zs, ...G.zs.top].map((z, i, l) => (i ? z - l[i - 1] : 0)), widest = Math.max(0, ...gaps);

@@ -3,6 +3,7 @@
  * bar-sent-ui.js — the lists of bars that were sent, on the screen (bar-sent.js, bar-list-rec.js): the line above the bending schedule, recording a list, what changed since the last one, taking it back.
  *
  *   mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) → { lines() → [nodes] }        for the bending schedule's tab (report-panel-ui.js)
+ *   sentHead(list, rows) → the list and what changed since, in one line
  *   changeTable(changes, { codes, naming }) → rows of cells, the head first; plain: the differences as numbers, for a file      changeSheets(changes, o) → sheets (o.title and o.sub: changeHead(list)), the bars to add (or less than before) as the bending list draws them
  */
 import { el } from './ui-util.js';
@@ -28,12 +29,17 @@ export function changeTable(changes, { codes = 'dc', naming = 'imperial', plain 
   return [['mark', 'what', 'was', 'now', 'diff', 'size', 'shape', 'a', 'b', 'c', 'cut', 'steel'].map((k) => t('bar2.sent.col.' + k)),
     ...changes.rows.map((x) => { const r = seen(x.row), d = scheduleDims(r.shape, r.dims, codes); return [x.m, what(x), String(x.was), String(x.now), signed(x.now - x.was, plain), barLabel(r.bar, naming), shapeCode(r.shape, codes), mm(d.A), mm(d.B), mm(d.C), mm(r.length), r.grade]; })];
 }
+/** The last list sent and what changed since, over the list of now: List of bars 2, 2026-12-24 (…). Since then: … */
+export function sentHead(x, rows) {
+  const { n } = since(x, rows), parts = ['new', 'gone', 'count', 'other'].filter((k) => n[k]).map((k) => t('bar2.sent.n.' + k, { n: n[k] }));
+  return sayBarList(x) + (x.by ? ' (' + x.by + ')' : '') + (x.note ? ': ' + x.note : '') + '. ' + (parts.length ? t('bar2.sent.since', { list: parts.join(', ') }) : t('bar2.sent.same'));
+}
 /** What stands in the title block, short enough for it, and over the list. */
 export const changeHead = (x) => ({ title: t('bar2.sent.sheet-title', { no: x.no || '?' }), sub: sayBarList(x) + '. ' + t('bar2.sent.sheet-note') });
 export function changeSheets(changes, o) {
   const own = { 'rc.sheet.bbs.title': o.title, 'rc.sheet.bbs.count': t('bar2.sent.col.diff'), 'rc.sheet.bbs.used': t('bar2.sent.col.what'), 'rc.sheet.bbs.none': t('bar2.sent.same') };
   const rows = changes.rows.map((x) => { const r = seen(x.row), n = x.now - x.was, unit = (barOf(r.bar)?.mass || 0) * r.length / 1000; return { ...r, mark: x.m, count: n, totalLength: r.length * n, totalWeight: unit * n, label: t('bar2.sent.row', { what: what(x), was: x.was, now: x.now }) + (r.grade ? ' · ' + r.grade : '') }; });
-  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, codesName: '', listNotes: [] });
+  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, letters: true, codesName: '', listNotes: [] });
 }
 
 export function mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) {
@@ -46,8 +52,8 @@ export function mountBarSent({ ST, root, print, edit, ask, download, safeName, a
     const l = lists(), rows = ST.schedule.rows, out = []; if (!l.length && !barListOn(S())) return out;
     const old = rows.filter((r) => r.fileMark);
     if (l.length) {
-      const x = l.at(-1), { n } = since(x, rows), parts = ['new', 'gone', 'count', 'other'].filter((k) => n[k]).map((k) => t('bar2.sent.n.' + k, { n: n[k] }));
-      out.push(el('p', { className: 'dc-note', dataset: { barSentLine: '' } }, sayBarList(x) + (x.by ? ' (' + x.by + ')' : '') + (x.note ? ': ' + x.note : '') + '. ' + (parts.length ? t('bar2.sent.since', { list: parts.join(', ') }) : t('bar2.sent.same'))));
+      const x = l.at(-1);
+      out.push(el('p', { className: 'dc-note', dataset: { barSentLine: '' } }, sentHead(x, rows)));
       for (const c of sentTwice(l)) out.push(el('p', { className: 'dc-note', role: 'alert', dataset: { barSentTwice: c.m } }, el('strong', {}, t('bar2.sent.twice', { mark: c.m, lists: c.lists.map((v) => v || '?').join(', ') }))));
     } else out.push(el('p', { className: 'dc-note', dataset: { barSentLine: '' } }, t('bar2.sent.none')));
     if (old.length) out.push(el('p', { className: 'dc-note', dataset: { barSentFile: '' } }, t('bar2.sent.file-marks', { list: old.slice(0, 12).map((r) => r.fileMark + ' → ' + r.mark).join(', ') + (old.length > 12 ? ' …' : '') })));

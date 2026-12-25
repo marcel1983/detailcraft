@@ -18,6 +18,7 @@ import { looseNuts } from './gen-shop.js';
 import { weldRows, weldSource } from './weld-list.js';
 import { plateRows } from './nest.js';
 import { barLabel, shapeCode, scheduleDims } from './rebar.js';
+import { barNames } from './bar-rows.js';
 import { piecesOf, revsOf, progress, entryOf, lastOf } from './prod-state.js';
 import { stagesOf } from './prod-rec.js';
 import { lotsOf } from './prod-lots.js';
@@ -136,8 +137,9 @@ function bars({ nest }) {
 function cuts({ nest }) {
   return { rows: nest.groups.flatMap((g) => g.bars.flatMap((b, i) => b.cuts.map((c) => ({ profile: g.profile, material: g.material, bar: i + 1, stock: b.stock, mark: c.mark, segment: c.of ? c.seg + '/' + c.segs : '', length: c.length, count: 1, run: c.length })))), notes: tooLong(nest) };
 }
-function rebar({ schedule, codes = 'dc', naming = 'imperial' }) {
-  return { rows: (schedule?.rows || []).map((r) => { const d = scheduleDims(r.shape, r.dims, codes); return { mark: r.mark, rsize: barLabel(r.bar, naming), shape: shapeCode(r.shape, codes), a: num(d.A), b: num(d.B), c: num(d.C), count: r.count, length: r.length, run: r.totalLength, mass: r.mass, each: r.unitWeight, weight: r.totalWeight, role: r.roles.join('; ') }; }), notes: [] };
+function rebar({ schedule, codes = 'dc', naming = 'imperial', ...ctx }) {
+  const names = schedule ? barNames(ctx, schedule) : null;
+  return { rows: (schedule?.rows || []).map((r) => { const d = scheduleDims(r.shape, r.dims, codes); return { mark: r.mark, rsize: barLabel(r.bar, naming), shape: shapeCode(r.shape, codes), a: num(d.A), b: num(d.B), c: num(d.C), count: r.count, length: r.length, run: r.totalLength, mass: r.mass, each: r.unitWeight, weight: r.totalWeight, role: r.roles.join('; '), element: names(r).join(', '), grade: r.grade || '' }; }), notes: [] };
 }
 function changes({ cmp }) {
   if (!cmp?.R) return { rows: [], notes: [t('orep.note.compare')] };
