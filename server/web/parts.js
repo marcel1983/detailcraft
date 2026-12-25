@@ -10,7 +10,7 @@ export const when = (iso) => { const d = new Date(iso); return Number.isNaN(+d) 
 export const size = (n) => { if (n === null || n === undefined) return "—"; const f = (v, d) => v.toLocaleString(lang(), { maximumFractionDigits: d }); return n >= 1e9 ? f(n / 1e9, 1) + " GB" : n >= 1e6 ? f(n / 1e6, 1) + " MB" : f(Math.max(1, n / 1e3), 0) + " KB"; };
 
 /** The words for a refusal. */
-export const errText = (e) => t(has('central.err.' + e.code) ? 'central.err.' + e.code : 'central.err.failed', { n: e.more?.seconds ?? 10, why: e.more?.say || '' });
+export const errText = (e) => t(has('central.err.' + e.code) ? 'central.err.' + e.code : 'central.err.failed', { n: e.more?.seconds ?? e.more?.n ?? 10, why: e.more?.say || '', at: e.more?.at ? when(e.more.at) : '' });
 export async function api(path, body, { file = null, blob = false } = {}) {
   let r;
   const init = body === undefined ? {} : { method: 'POST', headers: { 'X-DC-Token': S.token, 'Content-Type': 'application/octet-stream' }, body: file === null ? JSON.stringify(body) : new Blob([JSON.stringify(body) + '\n', file]) };

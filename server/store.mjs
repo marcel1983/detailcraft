@@ -9,7 +9,8 @@
  *   l-<q>.log             the edits after it: { q, c, n, u, by, label, ops, at }; { q, whole, … } when the project went back to an earlier version: the whole file
  *   texts/<hash>          pictures, drawings and sheets that are too large for an edit, until the next model file has them
  *   j-<q>.json            what a copy that was joined with edit q brought: { q, from (the version it was made from), u, by, at, w (its clock: app/copy-clock.js), seen (what of it stood there already as another's piece), map: [[number in the copy, number here]], names, ops }; { q, back } the project went back. So the same copy, brought
- *                         back once more, is known (known-copy.mjs). It goes with the version the copy was made from
+ *                         back once more, is known (known-copy.mjs). It goes with the version the copy was made from. { q, undoes: { <q of a join>: [[from, to]] }, ops: [] } edit q took changes back (take-back.mjs): the
+ *                         steps of that joined copy, by their places, that are still in the project
  *   seats.json            who has had which number in the session (ids are numbered by it, so one is never given twice)
  *
  *   const st = new Store(dir);  Store.make(dir, text, by)   a new project
@@ -20,7 +21,7 @@
  *        Beside those stay the last BEFORE of the first ones of each person in an hour, so that nobody can push out the model from before he began, and the last BEFORE kept before a large change or a smaller delete
  *   st.letGo(q) → was it there     it need not stay any longer: it goes with time, as the others do
  *   st.versions() · st.editsOf(q) · st.since(q) → the edits after q, or null when some are gone · st.fileAt(q) → { text, edits } to build the model as it was after edit q, or null
- *   st.keepText(hash, text) · st.text(hash) · st.texts() · st.dropTexts() · st.addJoin(j) · st.joins(from) · st.seats() · st.saveSeats(s)
+ *   st.keepText(hash, text) · st.text(hash) · st.texts() · st.dropTexts() · st.addJoin(j) · st.joins(from, edits) · st.undone(edits) → Map q of a join → the steps of it that stayed · st.opsOfJoin(q) · st.seats() · st.saveSeats(s)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,6 +32,8 @@ export const COPIES = 300, BEFORE = 30, NAMES = 20;
 const fail = (code) => Object.assign(new Error(code), { code });
 /** Has a person given it a name? */
 export const named = (m) => (m.kind === 'kept' && !!m.kept) || (m.also || []).length > 0;
+/** The steps at these places ([[from, to]]). */
+export const stepsLeft = (ops, places) => ops.filter((_, i) => (Array.isArray(places) ? places : []).some((r) => i >= r?.[0] && i <= r?.[1]));
 const HASH = /^cc53-[0-9a-f]{14}$/;
 export class Store {
   constructor(dir, { keep = 100, keepBytes = 2e9 } = {}) { this.dir = dir; this.keep = keep; this.keepBytes = keepBytes; this.log = null; this.notes = []; this.at = (...p) => path.join(dir, ...p); }
@@ -164,11 +167,23 @@ export class Store {
   }
 
   addJoin(j) { writeSafe(this.at('j-' + String(j.q).padStart(12, '0') + '.json'), line(j)); }
-  /** What was joined of copies made from version `from` (without it, of all), the first first; not what went when the project was put back to a version from before it. */
-  joins(from) {
+  /** The notes in force, the newest first: not what went when the project was put back to a version from before it. */
+  _notes() {
     const all = fs.readdirSync(this.dir).filter((n) => /^j-\d{12}\.json$/.test(n)).sort().map((n) => readJournal(this.at(n)).list[0]).filter((j) => j && Array.isArray(j.ops));
-    let x = Infinity; const out = []; for (const j of all.reverse()) { if (j.q > x) continue; if (Number.isSafeInteger(j.back)) x = j.back; else if (from === undefined || j.from === from) out.unshift(j); } return out;
+    let x = Infinity; const out = []; for (const j of all.reverse()) { if (j.q > x) continue; if (Number.isSafeInteger(j.back)) x = j.back; else out.push(j); } return out;
   }
+  /** Which steps of joined copies are still in after changes were taken back: the newest word on each counts. `edits`: of the journal, for one whose note could not be written. */
+  undone(edits = [], notes = this._notes()) {
+    const has = new Set(notes.map((j) => j.q)), said = [...notes.filter((j) => j.undoes).map((j) => [j.q, j.undoes]), ...edits.filter((e) => e.undoes?.join && !has.has(e.q)).map((e) => [e.q, e.undoes.join])].sort((a, b) => b[0] - a[0]), out = new Map();
+    for (const [, l] of said) for (const [k, left] of Object.entries(l)) if (!out.has(Number(k))) out.set(Number(k), left);
+    return out;
+  }
+  /** What was joined of copies made from version `from` (without it, of all), the first first, with the steps of it that are still in. */
+  joins(from, edits = []) {
+    const notes = this._notes(), un = this.undone(edits, notes);
+    return notes.filter((j) => !j.undoes && (from === undefined || j.from === from)).map((j) => (un.has(j.q) ? { ...j, ops: stepsLeft(j.ops, un.get(j.q)) } : j)).filter((j) => j.ops.length).reverse();
+  }
+  opsOfJoin(q) { const j = readJournal(this.at('j-' + String(q).padStart(12, '0') + '.json')).list[0]; if (j && Array.isArray(j.ops) && !j.undoes) return j.ops; const b = this.logs().filter((x) => x < q).at(-1), e = b === undefined ? null : this.editsOf(b).find((x) => x.q === q); return Array.isArray(e?.ops) ? e.ops : null; }
 
   keepText(hash, text) { if (!HASH.test(hash)) return; makeDir(this.at('texts')); writeSafe(this.at('texts', hash), text); }
   texts() { try { return fs.readdirSync(this.at('texts')).filter((n) => HASH.test(n)).map((n) => fs.readFileSync(this.at('texts', n), 'utf8')); } catch { return []; } }
