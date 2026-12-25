@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: 0e154e48
+from: d18da206
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -245,7 +245,28 @@ Con la forma nueva activa, {{ui:Cómo se escriben los planos}} tiene una casilla
 - Las direcciones son por el norte del proyecto, también cuando se da el norte verdadero.
 - Una pieza sin triángulo puede ir en cualquiera de los dos sentidos, o su extremo no se puede saber. Lo segundo pasa con una marca que se conservó como fue emitida en una pieza que cambió después, y su plano lo dice: revise esa pieza contra la planta.
 - Las placas sueltas, las placas dobladas, las espirales y los pasamanos no tienen extremo marcado. Los planos para aprobación no lo muestran.
-- Diga al taller dónde pintar o estampar la marca. El plano dice en qué extremo, no de qué lado.
+- Diga al taller dónde pintar o estampar la marca. El plano dice en qué extremo, no de qué lado; en una columna, eso lo dice la casilla que sigue.
+
+**Las caras de las columnas.** El plano de cada columna lleva una letra en el título de sus vistas: CARA A en la vista desde arriba, y la que sigue en la vista de abajo o de encima. A, B, C y D van en sentido antihorario vistas desde arriba, con la columna parada. Las notas dicen qué extremo del plano queda abajo y hacia dónde mira la cara A en obra: "En obra, según el norte del proyecto, la cara A mira hacia el este." Cuando no todas las columnas de una marca miran igual, cada lugar tiene su renglón.
+
+- Pinte o estampe la letra A de ese lado, en el extremo marcado, y dígaselo al montador.
+- "da igual" quiere decir que girada es la misma pieza: sirve cualquiera de las direcciones que se dan.
+- "no se indica" es una marca que se conservó como fue emitida en una columna que cambió después. Revísela con la planta.
+- Una columna redonda sin nada soldado no lleva letras, porque todos sus lados son iguales. Una curva tampoco, y lo dice.
+- Las direcciones son por el norte del proyecto. En una columna inclinada son hacia donde mira la cara vista desde arriba.
+
+**Distancia a los ejes.** En plantas y elevaciones, una viga, columna o arriostre que no está sobre ningún eje lleva su distancia a los ejes de ambos lados. Las piezas vecinas comparten una fila. La que no corre a lo largo de ningún eje, o es curva, se da por sus dos extremos. Una distancia nunca se encima en una marca: donde no hay espacio, una nota nombra la pieza con su lugar en los ejes, como "B3 A–B/2+1500", o dice cuántas más hay.
+
+- La distancia es a la línea central de la pieza, no a su borde.
+- Un arriostre que sube lleva sus distancias en la elevación, no en la planta.
+- El proyecto necesita ejes en las dos direcciones.
+
+**El lado de la placa.** En una planta, una señal junto al extremo de una viga dice de qué lado de su alma está la placa que la sujeta, para que el montador sepa por qué lado entra la viga: una raya corta si es placa, una L si es ángulo o placa doblada, y una T si es te. Se lee del acero del modelo, también en las uniones hechas a mano.
+
+- Sin señal quiere decir que está sujeta por ambos lados, o por otro tipo de unión, como una placa de extremo.
+- En una planta muy llena la marca y su nivel se quedan, y la señal se omite. Una nota dice cuántos extremos de viga no la llevan, y sus marcas.
+- La copia en espejo de una unión puede conservar su placa del lado que dicen sus datos. La señal muestra dónde está la placa: mírela después de hacer la copia.
+- Los planos para aprobación no la llevan.
 
 **Nivel superior del acero en plantas y elevaciones.** En una planta, una nota da el nivel que tiene la mayoría de las vigas. Junto a la marca de cada viga que difiere está cuánto queda arriba o abajo de él: "B4 W14x22 (-75)" está 75 más abajo. Una viga inclinada lleva dos cifras: primero el extremo de la izquierda de la vista, o el de abajo si la viga sube por la hoja. En una elevación las cifras se cuentan desde el nivel más cercano, y se agrega su nombre donde podría ser otro. Una viga inclinada vista de punta dice qué cifra es la de cerca y cuál la de lejos. Los niveles se redondean a un milímetro o a 1/16 de pulgada antes de compararlos, así que la nota y la cifra junto a la marca suman bien.
 
@@ -253,7 +274,7 @@ Con la forma nueva activa, {{ui:Cómo se escriben los planos}} tiene una casilla
 - "(nivel superior no indicado)" aparece donde una sola cifra no sería cierta: una viga con más de 45° de inclinación, una rolada fuera del plano horizontal, una de piezas soldadas punta con punta que cambia de pendiente, o una hecha de placas sin patines en todo su largo. Calcule esas a mano.
 - Una viga soldada en taller a otra pieza no lleva marca en la planta, así que tampoco lleva cifra. Cuando su cara superior está en otro nivel, la nota lo dice: mire el plano de la pieza a la que va soldada.
 - Las columnas, los arriostres, las placas, los contraflambeos, las boquillas de tanques y los barandales de escalera no llevan nivel. Una elevación sobre un eje que no está a plomo no lleva ninguno, y lo dice.
-- Las vistas que usted crea todavía no llevan estos niveles, ni el norte ni los extremos marcados.
+- Las vistas que usted crea todavía no llevan estos niveles, ni el norte, los extremos marcados, las distancias a los ejes o el lado de las placas.
 - En la tabla de ubicación los niveles son los de la línea de la pieza. Donde la línea no va por la cara superior, el título de la tabla dice "niveles de su línea".
 - Si dos personas cambian casillas al mismo tiempo en un modelo compartido, queda el último cambio.
 - En una hoja pequeña con muchas vigas las palabras pueden encimarse. Elija una hoja más grande y mire la planta antes de emitirla.

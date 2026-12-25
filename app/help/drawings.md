@@ -246,7 +246,28 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 - The directions are by project north, also when true north is given.
 - A piece without a triangle goes either way round, or its end cannot be told. A mark kept as issued on a piece that has changed since then is the second case, and its sheet says so: check that piece against the plan.
 - Loose plates, bent plates, spirals and handrails have no marked end. Sheets for approval do not show it.
-- Tell the shop where to paint or stamp the mark. The sheet says which end, not which side.
+- Tell the shop where to paint or stamp the mark. The sheet says which end, not which side; of a column, the next tick says that.
+
+**The faces of the columns.** The sheet of each column has a letter at the title of its views: FACE A at the view from above, and the next one at the view under or over it. A, B, C and D go counterclockwise seen from above, when the column stands. The notes say which end of the sheet is at the bottom, and which way face A looks on site: "On site, by project north, face A looks to the east." When the columns of one mark do not all look the same way, each place has its own line.
+
+- Paint or stamp the letter A on that side at the marked end, and tell the erector.
+- "either way" means that it is the same piece turned round: any of the ways it says will do.
+- "not told" is a mark kept as issued on a column that has changed since then. Check it against the plan.
+- A plain round column has no letters, for all its sides are alike. A curved one has none either, and says so.
+- The directions are by project north. In a leaning column they are where the face looks seen from above.
+
+**Distance to the grid.** On plans and elevations, a beam, column or brace that is on no grid line gets its distance to the lines at both sides of it. Pieces beside each other share one row. One that runs along no line, or is curved, is given by its two ends. A distance never goes over a mark: where there is no room, a note names the piece with its place on the grid, such as "B3 A–B/2+1500", or says how many more there are.
+
+- The distance is to the middle line of the piece, not to its edge.
+- A brace that rises has its distances on the elevation, not on the plan.
+- The project needs grid lines in both directions.
+
+**The side of the plate.** On a plan, a sign beside a beam's end says on which side of its web the plate that holds it is, so the erector knows from which side the beam comes in: a short line for a plate, an L for an angle or a bent plate, and a T for a tee. It is read from the steel of the model, also in joints you made by hand.
+
+- No sign means that it is held from both sides, or by another kind of joint, such as an end plate.
+- On a crowded plan the mark and its level stay, and the sign is left out. A note says how many beam ends have none, and their marks.
+- A mirrored copy of a joint can keep its plate on the side its settings say. The sign shows where the plate is: look at it after you mirror.
+- Sheets for approval do not have it.
 
 **Top of steel on plans and elevations.** On a plan, one note gives the level that most beams have. Beside the mark of each beam that differs is how far its top is above or below it: "B4 W14x22 (-75)" is 75 lower. A sloping beam has two figures, first the end at the left of the view, or at the bottom for one that runs up the sheet. On an elevation the figures count from the nearest level, whose name is added where it could be another one. A beam seen on end that slopes says which figure is near and which is far. Levels are rounded to a millimeter or 1/16 in. before they are compared, so the note and the figure beside the mark add up.
 
@@ -254,7 +275,7 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 - "(top of steel not given)" is printed where one figure would not be true: a beam steeper than 45°, one rolled out of level, one of pieces welded end to end that change slope, or one made of plates without flanges along its whole length. Work out those by hand.
 - A beam welded in the shop to another piece has no mark on the plan, so no figure either. When its top is at another level, the note says so: look at the sheet of the piece it is welded to.
 - Columns, braces, plates, sag rods, tank nozzles and stair rails have no level. An elevation on a grid that leans out of plumb has none at all, and says so.
-- Views you make yourself do not have these levels yet, nor north or marked ends.
+- Views you make yourself do not have these levels yet, nor north, marked ends, distances to the grid or sides of plates.
 - In the table of places the levels are those of the piece's line. Where the line is not at the top, the title of the table says "levels of its line".
 - If two people change ticks at the same moment in a shared model, the last one stays.
 - On a small sheet with many beams the words can overlap. Choose a larger sheet and look at the plan before you issue it.
