@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: bd032735
+from: e990ee8a
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -29,7 +29,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| La cubierta, las aberturas, los accesos y los planos de un tanque; fondos traslapados o con pendiente, tiras de respaldo y anillos de perfiles que no sean ángulos; el viento, el sismo y los anclajes de un tanque; tanques horizontales y atornillados | El cuerpo por anillos, un fondo soldado a tope, placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos, capacidad y el espesor por el líquido ([Hacer un tanque](topic:tanks)). Dibuje lo demás como placas y barras; el ingeniero lo calcula |
+| La cubierta, las aberturas, los accesos y los demás planos de un tanque; fondos traslapados sin placas anulares, fondos con pendiente y anillos de perfiles que no sean ángulos; el viento, el sismo y los anclajes de un tanque; tanques horizontales y atornillados | El cuerpo por anillos, un fondo traslapado o a tope con su plano, placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos, capacidad y el espesor por el líquido ([Hacer un tanque](topic:tanks)). Dibuje lo demás como placas y barras; el ingeniero lo calcula |
 | Peldaños compensados y la meseta de una escalera de caracol unida al forjado | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) añade descansillos, pasamanos con barrotes y peldaños de rejilla o de bandeja plegada, y escaleras en L y en U de varios niveles |
 | Barandillas de barra plana o secciones abiertas, en escaleras de caracol, en una escalera con una sola zanca central, y tubos que terminen en los postes o rodeen los tensores de un descansillo | [Barandillas](topic:railings) de tubo en tramos rectos, descansillos, bordes de losa y vigas; dibuje las demás como elementos |
 | En una escalera con giros, descansillos y niveles: angulares de unión, asientos, placas embebidas en el hormigón, zapatas bajo sus postes y la unión de un descansillo con el acero del edificio | Sus demás [uniones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar; estas las coloca usted |
@@ -77,7 +77,7 @@ DetailCraft construye estas uniones:
 | Aún no | Alternativa, hoy |
 |---|---|
 | Pilares redondos, espirales, vigas inclinadas o curvas, losas que no sean rectangulares, muros que no sean rectos | Vigas, pilares, losas y muros rectangulares ([Detallar hormigón armado](topic:reinforced-concrete)) |
-| Pedestales girados respecto a su zapata, redondos o de otro hormigón, zapatas escalonadas o inclinadas, barras laterales y separadores, y la resistencia de un pedestal | [Pedestales rectangulares a escuadra, parrilla superior, solapes y arranques para varios pilares](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns), con sus planos de armado |
+| Pedestales girados respecto a su zapata, redondos o de otro hormigón, zapatas escalonadas o inclinadas, barras laterales y separadores, y la resistencia de un pedestal | [Pedestales rectangulares a escuadra, parrilla superior, traslapes y arranques para varios pilares](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns), con sus planos de armado |
 | Barras colocadas a mano en 3D, o repartidas a lo largo de una trayectoria 3D | Barras colocadas según una regla sobre un ancho o una zona: número fijo, separación máxima, número a una separación, luz libre mínima; las barras principales de una viga por luz libre mínima ([Colocar según una regla](topic:reinforced-concrete#set-out-by-a-rule)) |
 | Barras acodadas para formar un solape | Solapes escalonados, a intervalos iguales o en las posiciones que escriba (o arrastrados a lo largo de la barra de una viga), con zonas libres de solapes ([Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go)) |
 | Barras de esquina en huecos, armadura de punzonamiento, armado sísmico (ACI 318-19 capítulo 18) | Refuerzos (trimmers) a cada lado de un hueco; compruebe el resto usted mismo |

@@ -3,12 +3,12 @@ title: Make a tank from a form
 summary: Give the diameter, the courses and the sheet you buy, and get the shell of a welded steel tank as rolled plates with staggered seams, welds, weights and capacity; also its bottom, annular plates, top angle and stiffening rings. With a standard chosen, the thicknesses you leave blank are calculated.
 section: tasks
 order: 41
-keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, stiffening ring, fillet weld, rolled plate
+keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate
 ---
 
 {{ui:From a form}} in the {{ui:Place}} group makes the **shell** of a welded tank that stands upright: courses of rolled plate, one over the other, each with its own height, thickness and steel. What it makes is ordinary steel, numbered, drawn and listed like any other [rolled plate](topic:rolled-and-twisted-plates).
 
-It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top** and **stiffening rings**. The roof, openings, ladders and the sheets of the tank as a whole are not built yet.
+It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top** and **stiffening rings**. It draws the sheet of the bottom. The roof, openings, ladders and the other sheets of the tank are not built yet.
 
 ## Make one
 
@@ -46,7 +46,7 @@ This is an aid, not an approval. Wind, earthquake, pressure or vacuum, openings,
 
 Each is made only when you ask for it.
 
-- **Bottom.** One round plate, when it comes out of the sheet, or rows of plates butt-welded to each other. The form lays the rows out so that the places where three plates meet are 300 mm or more from each other and from the edge, and says it when that cannot be done.
+- **Bottom.** One round plate, when it comes out of the sheet, or rows of plates, lapped or butt-welded: see [Choose the bottom](topic:tanks#choose-the-bottom). The form lays the rows out so that the places where three plates meet are 300 mm or more from each other and from the shell, and says it when that cannot be done.
 - **Annular plates** go under the shell, as few as the sheet allows, with their joints as far as possible from the upright seams. The bottom lies on them and is welded round its edge. When a seam of the bottom ends at one of their joints, the form gives a direction of the rows that avoids it.
 - **Shell-to-bottom weld.** A fillet on each side. Blank, it takes the least size of the standard: API 650 (3.1.5.7) or AWWA D100 (8.7).
 - **Top angle.** Outside or inside the shell, welded over the edge of the shell and along its toe.
@@ -56,7 +56,26 @@ With a standard, thicknesses and widths left blank come from the calculation, an
 
 The strength of these welds, of the top angle and of the rings against wind is **not checked**. The Problems panel may say that the fillet round the bottom is over the maximum of AISC 360: the tank standards ask there for a fillet as large as the plate is thick.
 
-**Not made yet:** lapped bottoms, backing strips, a bottom with a slope or a sump, a top angle butt-welded on the edge of the shell, and rings of other sections.
+**Not made yet:** a lapped bottom without annular plates, U grooves, a bottom with a slope or a sump, a top angle butt-welded on the edge of the shell, and rings of other sections.
+
+## Choose the bottom
+
+{{ui:Bottom}} gives the usual joints of API 650 and AWWA D100, and says under the fields what each one is.
+
+| Choice | What it is | Clauses |
+|---|---|---|
+| {{ui:Lapped plates, fillet on top}} | Each plate lies on the next one. One continuous fillet, as large as the plate is thick, follows every edge, from the top only. The least lap is 5 times the plate, and no more than 25 mm has to be given. It needs annular plates here | API 650 3.1.3.5, 3.1.5.4; AWWA D100 8.6.1, 8.13 |
+| {{ui:Butt joints (CJP) on a backing strip}} | Plates at one level, welded from the top with complete penetration on a strip tacked under the joint. Single V, or square edges with an opening of 6 mm or more | API 650 3.1.5.5; AWWA D100 8.6.2 |
+| {{ui:Butt joints (CJP) without a strip}} | The same without a strip: single V, double V or square edges. Usually welded from both sides | API 650 3.1.5.5, Figure 3-1 |
+| {{ui:One round plate}} | No joints, for small tanks | |
+
+- The joints between annular plates are always butt-welded, on a strip or without one (API 650, 3.1.5.6).
+- Leave the root opening blank and the form takes the usual one: 6 mm on a strip or with square edges, 2 mm without a strip. It says so. Your welding procedure decides.
+- The bevels are on each plate, on its drawing and in its data. The strips are pieces with their own mark, weight and tack welds.
+- **Lapped plates lie flat in the model**, one, two or three thicknesses over what is under them, so that none runs into another. On site they are pressed down before they are welded. Their cut size, laps and weight are right.
+- Not made: a lapped bottom **without** annular plates. The ends of its laps under the shell have to be hammered to one level (API 650, Figure 3-3B), and the program cannot give that shape. The form refuses it. It also refuses any lap in the bottom of a tank by Appendix J (J.3.1.1), so there choose butt joints without annular plates.
+
+**The sheet of the bottom**, `TK-1.3` for tank 1, comes with the other drawings. It shows the bottom from above with its rows level, every plate with its mark and what lies under another one dashed; each joint cut through with the symbol of its weld; and notes on the order of the plates.
 
 ## Weight and capacity
 
