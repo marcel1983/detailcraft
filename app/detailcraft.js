@@ -67,6 +67,7 @@ import { planNumbering, applyPlan } from './mark-plan.js';
 import { mountMarkRules } from './mark-rules-ui.js';
 import { mountBoltLengths } from './bolt-change-ui.js';
 import { newSetup } from './sheet-says.js';
+import { barWays } from './bars2.js';
 import { cleanScheme } from './numbering.js';   // Settings › Project template
 import { phaseReport, reportTables } from './report.js';
 import { NO_BARS } from './rc-phases.js';
@@ -729,7 +730,7 @@ async function start(root) {
     ST.marks.footingMark = markFootings(ST.model.state.footings, { ...markOpts(ST.model.state), pits: ST.marks.footingPits });
     ST.rcb = rcBuild(ST.model.state);   // 0.9 RC.1: concrete elements, their bars and checks; loose bars read from a file
     ST.built.rc = ST.rcb;
-    ST.schedule = mergeSchedule(bendingSchedule(ST.model.state.footings), ST.rcb);   // one bending schedule over the whole structure
+    ST.schedule = mergeSchedule(bendingSchedule(ST.model.state.footings, barWays(ST.model.state)), ST.rcb);   // one bending schedule over the whole structure
   }
   ST.late = lateProblems({ ST, renderReport: () => renderReport(), rcProblems, dcInterfaces, constructSteps, onState: (on) => { for (const n of root.querySelectorAll('[data-late-note]')) n.hidden = !on; window.ccProblems?.checking?.(on ? tr('problems.checking') : ''); } });
   function refresh() {
@@ -1548,7 +1549,7 @@ async function start(root) {
   // 0.9 RC.1: the Concrete tab, a concrete element's properties and the reinforcement shop drawings (rc-ui.js)
   ST.rcUi = mountRc({ getModel: () => ST.model, built: () => ST.built, marks: () => ST.marks, cadLayers: () => ST.settings.cadLayers, rb: () => ST.rcb, schedule: () => ST.schedule, edit, print, select: (ref) => { setTool('select'); select(ref); }, rerender: renderReport,
     barLabel: (b) => (rcBarOf(b)?.set === 'other' ? b : barLabel(b, ST.settings.barNames)), paper: () => ST.inForce.paper, numIn, textIn, selectIn, field, phaseField, deleteSelection,
-    download, safeName, root, drawList: (c, l) => drawList(c, l), toPdf, remember: () => { ST.lastFocus = document.activeElement; }, restoreFocus,
+    download, safeName, root, sheetGen: () => sheetGen, drawList: (c, l) => drawList(c, l), toPdf, remember: () => { ST.lastFocus = document.activeElement; }, restoreFocus,
     shapeCode: (sh) => shapeCode(sh, ST.settings.shapeCodes) || sh, scheduleDims: (sh, d) => scheduleDims(sh, d, ST.settings.shapeCodes), phase: () => ST.curPhase });
   ST.congestion = mountCongestion({ getModel: () => ST.model, rerender: renderReport, print, select, label: (id) => { const m = ST.marks?.footingMark?.get(id); return m || id; }, setProblems: (list) => ST.congSet?.(list) });
   ST.autopilot = mountAutopilot({ getModel: () => ST.model, edit, print, selected, rerender: renderReport, label: (id) => ST.marks?.partMark.get(id) || ST.model.member(id)?.name || id, setProblems: (list) => { ST.autoProblems = list; ST.autoSet?.(list); } });
@@ -1659,7 +1660,7 @@ async function start(root) {
     const name = safeName() + ' (0.10).detailcraft';   // i18n-ignore: a file name   // DC.130
     const r = await fileHost.save({ target: null, data, name, types: MODEL_TYPES });
     if (!r.ok) { if (!r.cancelled) print(tr('file.save.failed', { error: String(r.error?.message || r.error || '') })); return false; }
-    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
+    print(tr('file.older.saved', { file: r.path || r.name || name }) + (own ? ' ' + tr(own.n ? 'own.older.done' : 'own.older.defs', { n: own.n }) : '') + (old.rolls ? ' ' + tr('roll.older') : '') + (old.curved ? ' ' + tr('curve.chk.older') : '') + (old.bolts ? ' ' + tr('bolt.older', { n: old.bolts }) : '') + (old.written ? ' ' + tr('sgen.older') : '') + (old.said ? ' ' + tr('says.older') : '') + (old.barsLeft.length ? ' ' + tr('bar2.older', { what: old.barsLeft.join(', ') }) : '') + (old.anchors ? ' ' + tr('anc.older', { n: old.anchors }) : '') + (bare ? ' ' + tr('grids.older', { what: ['grids', 'planes', 'notes'].filter((k) => bare[k]).map((k) => tr('grids.older.' + k, { n: bare[k] })).join(', ') }) : '') + (old.forms ? ' ' + tr('gen.older', { n: old.forms }) : '') + (old.seismic ? ' ' + tr('seis.older', { n: old.seismic }) : '') + (ST.model.state.backgrounds?.length ? ' ' + tr('bg.older.left', { n: ST.model.state.backgrounds.length }) : '') + (ST.model.state.refModels?.length ? ' ' + tr('rm.older.left', { n: ST.model.state.refModels.length }) : '') + (ST.model.state.pointClouds?.length ? ' ' + tr('pc.older.left', { n: ST.model.state.pointClouds.length }) : '') + (ST.model.state.clashRules || ST.model.state.clashBook ? ' ' + tr('clash.older.left') : '') + (usesProduction(ST.model.state) ? ' ' + tr('prod.older.left') : '') + (ST.model.state.plateNests?.length ? ' ' + tr('pnest.older.left', { n: ST.model.state.plateNests.length }) : '') + (ST.model.state.reportFormats?.length ? ' ' + tr('orep.older.left', { n: ST.model.state.reportFormats.length }) : '') + (ST.model.state.topics?.length ? ' ' + tr('bcf.older.left', { n: ST.model.state.topics.length }) : '') + (ST.model.state.versions?.length ? ' ' + tr('ver.older.left', { n: ST.model.state.versions.length }) : ''));
     return true;
   }
   async function pickAndOpen(types) {
@@ -1866,7 +1867,7 @@ async function start(root) {
   // ---- drawings dialog: GA plans and elevations + assembly drawings, made from the model on every open ----
   ST.dwgSet = null;
   ST.ownReports = mountReports({ ST, print, edit, ask, download, safeName, toPdf, fileHost: () => fileHost, drawList: (c, l) => drawList(c, l), nest: () => nestResult() });
-  const { refreshDrawings, makeDrawings, makeShop, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({ issuedNow: (list) => ST.compareUi?.issued(list),
+  const { sheetGen, refreshDrawings, makeDrawings, makeShop, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({ issuedNow: (list) => ST.compareUi?.issued(list),
     ui, print, fillPaper, setSetting, askSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
     office: (block) => ST.titles.office(block),
     splices: (state, set) => { const o = state || set ? drawOptions(state || ST.model.state, set || ST.settings).nest : ST.inForce.nest; return o.splice ? memberSplices(nestResult(o), ST.marks, o.spliceGap || 0) : null; },

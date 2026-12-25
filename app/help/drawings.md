@@ -221,6 +221,8 @@ A block wider or taller than the free corner of a sheet is drawn smaller, the sa
 
 Sheets you have issued must not change by themselves, so a project made before this version keeps its sheets as they were written. A line at the foot of {{ui:Drawings}} and {{ui:Shop drawing}} says so. Choose {{ui:See what changes…}}: the window says what is different, how many bolts the present sheets leave out or list twice, and which issued sheets would then show as changed. {{ui:Update the sheets}} does it in one step that can be undone. New projects start this way, and {{ui:How the sheets are written}} in the bar's group {{ui:Sheet}} has the way back.
 
+The lists of bars have a step of their own. A project whose sheets are already written the newer way does not take it by itself: the window offers {{ui:Update the lists of bars}}, and says first how many marks would change, because bars already bent have their mark on a tag. In this version both ways give the same list; the step is there for what later versions add. {{ui:Write the lists of bars the older way}} goes back. The same line and button are at the foot of the window {{ui:Reinforcement drawings}}, so a project with only concrete has them too.
+
 - **Bolts.** Every bolt is on the sheet of one piece, and of only one: the piece that is carried to the joint, or for a bolt fitted at the shop, the piece it is fitted in. The assembly sheets and the stairs' own sheets together add up to the bolt list. Where pieces with one mark take different site bolts, for example on a girder with a beam on one side and on both, the sheet lists them by the place each piece goes to. When the list has no room on the drawing, it follows on a sheet of its own, A-B1 T for assembly B1, and the drawing says so. When one piece has shop bolts of more than one kind, the list says where each goes, measured from the left end of the front view.
 - **Levels.** In the table of places each level of a sloping piece has the name of its grid beside it.
 - **Notes.** Notes without room above the title block, as on A4, go on a sheet of their own, A-B1 N, and the drawing says so.
@@ -234,9 +236,10 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 
 **Top of steel on plans and elevations.** On a plan, one note gives the level that most beams have. Beside the mark of each beam that differs is how far its top is above or below it: "B4 W14x22 (-75)" is 75 lower. A sloping beam has two figures, first the end at the left of the view, or at the bottom for one that runs up the sheet. On an elevation the figures count from the nearest level, whose name is added where it could be another one. A beam seen on end that slopes says which figure is near and which is far. Levels are rounded to a millimeter or 1/16 in. before they are compared, so the note and the figure beside the mark add up.
 
-- The top is the highest point of the section over the end of the beam's line, before end cuts and copes. A camber is not added.
-- "(top of steel not given)" is printed where one figure would not be true: a beam steeper than 45°, one rolled out of level, or one made of plates without flanges along its whole length. Work out those by hand.
-- Columns, braces, plates and rails have no level. An elevation on a grid that leans out of plumb has none at all, and says so.
+- The top is the highest point of the section over the end of the beam's line, before end cuts and copes. Of a double angle it is the higher of the two angles. Pieces of one section welded end to end count as one beam. A camber is not added.
+- "(top of steel not given)" is printed where one figure would not be true: a beam steeper than 45°, one rolled out of level, one of pieces welded end to end that change slope, or one made of plates without flanges along its whole length. Work out those by hand.
+- A beam welded in the shop to another piece has no mark on the plan, so no figure either. When its top is at another level, the note says so: look at the sheet of the piece it is welded to.
+- Columns, braces, plates, sag rods, tank nozzles and stair rails have no level. An elevation on a grid that leans out of plumb has none at all, and says so.
 - Views you make yourself do not have these levels yet.
 - In the table of places the levels are those of the piece's line. Where the line is not at the top, the title of the table says "levels of its line".
 - If two people change ticks at the same moment in a shared model, the last one stays.

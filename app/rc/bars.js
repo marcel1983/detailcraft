@@ -25,7 +25,8 @@
  * angle ranges are read from the figure and listed for the owner to confirm (docs/0.9-sessions/rc-09.md).
  *
  * Shapes (DetailCraft's codes): S straight · L one 90° bend · U two 90° bends the same way · T closed tie / stirrup with two 135°
- * hooks (A, B outside width and height, C the hook tail) · T90 the same with two 90° hooks, each tail along the next side · K a bar with any other bends (dims are the leg lengths).
+ * hooks (A, B outside width and height, C the hook tail) · T90 the same with two 90° hooks, each tail along the next side · X a crosstie, a hook at each end (A outside to outside of the
+ * hooks, B and C their straight tails) · K a bar with any other bends (dims are the leg lengths).
  */
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -106,6 +107,10 @@ export function outDims(shape, pts, bar, rc = 0) {
   if (shape === 'T' || shape === 'T90') {   // tail, side, side, side, side, tail: outside width and height, the tail
     // the sides away from the hooks: at a 135° hook the vertex lies past the corner
     return { A: L[2] + 2 * h, B: L[3] + 2 * h, C: L[0] - rc * Math.tan(turnAt(pts, 1) / 2) };
+  }
+  if (shape === 'X' && L.length === 3) {   // tail, side, tail; past the corner at a hook of 135°, as above
+    const t1 = turnAt(pts, 1), t2 = turnAt(pts, 2), past = (t) => (t > 0.6 * Math.PI ? Math.SQRT2 * rc : 0);
+    return { A: L[1] - past(t1) - past(t2) + 2 * h, B: L[0] - rc * Math.tan(t1 / 2), C: L[2] - rc * Math.tan(t2 / 2) };
   }
   const o = {}; L.forEach((v, i) => { o['ABCDEFGH'[i] || 'X' + i] = v; }); return o;
 }

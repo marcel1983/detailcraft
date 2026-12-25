@@ -83,7 +83,7 @@ import { slotWords, rodSlots, slotKey, tightWord } from './slot-notes.js';
 import { drawBracing, bracingChains, bracingWeldTip, bracingNotes } from './bracing-detail.js';   // braces on one gusset
 import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { boltsOf, looseFor } from './sheet-bolts.js';
-import { sheetGenOn } from './sheet-gen.js';
+import { sheetGenOn, barListOn } from './sheet-gen.js';
 import { says } from './sheet-says.js';   // what else the sheets of the project say
 import { planTops, elevTops, planNote, elevNote, offLine } from './plan-says.js';   // the top of steel on plans and elevations
 import { turnedOver, turnedNotes, topMark, topOnCamber, secondNote } from './turned-over.js';   // a piece that goes the other way up than it is drawn
@@ -271,13 +271,15 @@ export function sheetBuilder() {
      * and `at` (points of what it names), it goes to the nearest clear place with a leader line to one of them: within LEADER_NEAR,
      * or within LEADER_MAX when every candidate is on another label. Else the first candidate clear of labels, or the first.
      * max: farther than LEADER_MAX, for one that must not be printed over another.
+     * tail: the end of the label that no line may run through while there is another place, near or by a leader up to max: a line over the sign of a level hides it.
      * `led1`: always with a leader where there is room for one: pieces side by side, whose mark could be read as that of its neighbor.
      */
-    labelFree(s, cands, h = 2.2, at = null, led1 = false, max = LEADER_MAX) {
+    labelFree(s, cands, h = 2.2, at = null, led1 = false, max = LEADER_MAX, tail = '') {
       const clear = (b) => !S.taken.some((t) => overlap(t, b));
       const open = led1 ? [] : cands.filter(([x, y, o]) => clear(textBox(s, x, y, h, o)));
       const free = open.find(([x, y, o]) => !linesAt(S, s, x, y, h, o));
-      const led = !free && at ? leaderSpot(S, s, h, at, true, open.length ? LEADER_NEAR : LEADER_MAX) || (open.length ? null : (max > LEADER_MAX && leaderSpot(S, s, h, at, true, max, true)) || leaderSpot(S, s, h, at, false, max, max > LEADER_MAX)) : null;
+      const seen = !free && tail && open.find(([x, y, o]) => !linesAt(S, s, x, y, h, o, 0, tail));
+      const led = !free && at ? leaderSpot(S, s, h, at, true, open.length ? LEADER_NEAR : LEADER_MAX) || (open.length ? (tail && !seen ? leaderSpot(S, s, h, at, true, max) : null) : (max > LEADER_MAX && leaderSpot(S, s, h, at, true, max, true)) || leaderSpot(S, s, h, at, false, max, max > LEADER_MAX)) : null;
       if (led) {
         const { at: p0, end } = led;
         S.C(p0, 0.4, { w: 0.18, fill: true });
@@ -288,7 +290,7 @@ export function sheetBuilder() {
         for (let i = 0; i < n; i++) { const [p, q] = [k(i), k(i + 1)]; S.taken.push({ x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), y0: Math.min(p[1], q[1]), y1: Math.max(p[1], q[1]), leader: true }); }
         return;
       }
-      const [x, y, o] = free || open[0] || cands[0];
+      const [x, y, o] = free || seen || open[0] || cands[0];
       S.label(s, x, y, h, o);
     },
     /**
@@ -427,11 +429,11 @@ function crossesBox(p, q, b) {
   }
   return t1 > t0;
 }
-/** True when a line or circle of the sheet runs through the letters of a label put at x, y, or within pad mm of them. */
-function linesAt(S, s, x, y, h, o = {}, pad = 0) {
+/** True when a line or circle of the sheet runs through the letters of a label put at x, y, or within pad mm of them. tail: through those of its end only. */
+function linesAt(S, s, x, y, h, o = {}, pad = 0, tail = '') {
   // in the label's own axes, the letters alone: no descender or padding, so a label may stand close to its part
   const w = textWidth(s, h, o.bold), a = o.rot || 0, c = Math.cos(a), sn = Math.sin(a), dx = o.align === 'center' ? -w / 2 : o.align === 'right' ? -w : 0;
-  const L = ([px, py]) => [(px - x) * c + (py - y) * sn, (y - py) * -c - (px - x) * sn], box = { x0: dx - pad, x1: dx + w + pad, y0: -pad, y1: 0.72 * h + pad };
+  const L = ([px, py]) => [(px - x) * c + (py - y) * sn, (y - py) * -c - (px - x) * sn], box = { x0: dx + (tail ? w - textWidth(tail, h, o.bold) : 0) - pad, x1: dx + w + pad, y0: -pad, y1: 0.72 * h + pad };
   // that box on the sheet: what stays off it cannot run through it
   const xs = [box.x0, box.x1].flatMap((u) => [box.y0, box.y1].map((v) => x + u * c - v * sn)), ys = [box.x0, box.x1].flatMap((u) => [box.y0, box.y1].map((v) => y + u * sn + v * c));
   return itemsIn(S, Math.min(...xs) - 0.01, Math.min(...ys) - 0.01, Math.max(...xs) + 0.01, Math.max(...ys) + 0.01, (it) => {
@@ -872,12 +874,12 @@ function drawPrims(S, prims, M, s) {
       // a leader points at the part where no other part runs, so braces that cross are told apart
       const ats = [0, 0.25, -0.25, 0.4, -0.4].map(at);
       const alone = ats.filter((q) => !prims.some((o, i) => o.part && o.part !== pr.part && boxes[i][0] < q[0] + 1 && boxes[i][2] > q[0] - 1 && boxes[i][1] < q[1] + 1 && boxes[i][3] > q[1] - 1 && mapped[i].some((p, j) => j + 1 < mapped[i].length + (o.kind === 'loop' ? 1 : 0) && crossesBox(p, mapped[i][(j + 1) % mapped[i].length], { x0: q[0] - 1, x1: q[0] + 1, y0: q[1] - 1, y1: q[1] + 1 }))));
-      S.mark('mark', labelOf(pr), ats[0], () => S.labelFree(text, cands, 2.2, alone.length ? alone : ats, false, reach));
+      S.mark('mark', labelOf(pr), ats[0], () => S.labelFree(text, cands, 2.2, alone.length ? alone : ats, false, reach, pr.tos ? pr.said.trim() : ''));
     } else {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const p of pr.pts.map(M)) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
       const mid = [(x0 + x1) / 2, (y0 + y1) / 2];
-      S.mark('mark', labelOf(pr), mid, () => S.labelFree(text, [[x1 + 1, y1 + 0.8, {}], [x0 - 1, y1 + 0.8, { align: 'right' }], [x1 + 1, y0 - 3, {}], [x0 - 1, y0 - 3, { align: 'right' }], [x1 + 1, y1 + 4, {}], [x0 - 1, y0 - 6, { align: 'right' }]], 2.2, [mid], false, reach));
+      S.mark('mark', labelOf(pr), mid, () => S.labelFree(text, [[x1 + 1, y1 + 0.8, {}], [x0 - 1, y1 + 0.8, { align: 'right' }], [x1 + 1, y0 - 3, {}], [x0 - 1, y0 - 3, { align: 'right' }], [x1 + 1, y1 + 4, {}], [x0 - 1, y0 - 6, { align: 'right' }]], 2.2, [mid], false, reach, pr.tos ? pr.said.trim() : ''));
     }
     if (pr.tos) sayLevel(S, 'note:tos.' + dimStyle().units + '.' + pr.part.id, pr.tos, S.items.slice(from).filter((q) => q.k === 'text'));
   }
@@ -2602,6 +2604,7 @@ export function modelRef(state) {
   if (usesProduction(s)) return modelRef(withoutProduction(s));   // nor what the shop has done and how it is shipped
   if (usesNests(s)) return modelRef({ ...s, plateNests: undefined });   // nor how its plates are cut from sheets
   if (s.reportFormats) return modelRef({ ...s, reportFormats: undefined });   // nor the lists a shop makes of it
+  if (s.barLists || barListOn(s)) return modelRef({ ...s, barLists: undefined, ...(barListOn(s) ? { sheetSetup: { ...s.sheetSetup, sheetGen: 2 } } : {}) });   // nor the lists of bars, sent or not: they are no sheets of the steel
   if (s.backgrounds || s.refModels || s.pointClouds || s.clashRules || s.clashBook || s.topics || s.versions || s.copyOf) return modelRef({ ...s, copyOf: undefined, backgrounds: undefined, refModels: undefined, pointClouds: undefined, clashRules: undefined, clashBook: undefined, topics: undefined, versions: undefined });   // the drawings laid under the model, other trades' models beside it and what is kept of the clashes and the issues are never on a sheet: moving one makes no new sheets
   // the number the next new piece gets is another one each time a file is opened (model.js takeIdBlock) and no part of what is modeled: the one after the last piece stands for it
   const text = JSON.stringify(s.seq === undefined ? s : { ...s, seq: idNumbers(s).reduce((m, v) => Math.max(m, v), 0) + 1 });

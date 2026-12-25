@@ -69,6 +69,8 @@ function pedProblems(f, p, say) {
   const q = BARS.get(p.ties.bar), b = BARS.get(p.long.bar), across = Math.min(p.w, p.d) - 2 * p.cover - 2 * q.db - 2 * b.db;
   if (across < 25 || p.h <= p.cover + 3 * q.db) return say('foot.warn.ped-room', {}, true);
   const G = pedestal(f, p), aci = G.code === 'aci';
+  if (p.innerDropped) say('foot.warn.ped-inner-lost', { n2: p.innerDropped });
+  if (p.ties.inner) say('foot.warn.ped-inner', {});   // stored, and drawn by the general rule for now
   // the bars
   const past = Math.max(...G.at.map(([x, y]) => pastSide(f, p.x + x, p.y + y, Math.abs(x) >= Math.abs(y) ? [x >= 0 ? 1 : -1, 0] : [0, y >= 0 ? 1 : -1]) + hookLeg(b) - b.db / 2));
   if (past > 1e-6) say('foot.warn.ped-hooks-out', { over: r1(past) }); else if (past + f.mat.cover > 1e-6) say('foot.warn.ped-hooks', { cover: r0(f.mat.cover) });

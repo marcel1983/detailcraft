@@ -6,6 +6,7 @@
  *   mountRc(app) → { panel() → [nodes], props(el) → [nodes], openSheets(id | null), sheets(id | null) → [sheet], refresh() }
  *   app = { getModel, rb() (rcBuild of the model now), edit(label, fn) → result | undefined, print(text), select(ref), rerender(), barLabel(name),
  *           paper() → key, numIn, textIn, selectIn, field, download(name, data, type), safeName(), root, drawList(canvas, list), toPdf,
+ *           sheetGen() → sheet-gen-ui.js mountSheetGen,
  *           remember() (focus to come back to), restoreFocus(), shapeCode(shape), scheduleDims(shape, dims), schedule() → merged schedule }
  */
 import { localDay } from './numtext.js';
@@ -51,6 +52,7 @@ export function mountRc(app) {
       ...app.field(t('rc.set.stock'), app.numIn(s.stock, (v) => set({ stock: v }), { id: 'dc-rc-stock' })),
       ...app.field(t('rc.set.collap'), app.selectIn([['compression', t('rc.collap.compression')], ['tension', t('rc.collap.tension')]], s.colLap, (v) => set({ colLap: v }), { id: 'dc-rc-collap' })),
     ];
+    if (s.grade && s.grade.fy !== s.fy) rows.push(...app.field(t('rc.set.grade'), el('span', { className: 'dc-note', dataset: { rcGradeOther: '' } }, t('bar2.grade.other', { name: s.grade.name, was: s.grade.fy, fy: s.fy }))));
     if (aci) rows.push(
       ...app.field(t('rc.set.lambda'), app.selectIn([['1', t('rc.lambda.normal')], ['0.75', t('rc.lambda.light')]], String(s.lambda), (v) => set({ lambda: Number(v) }), { id: 'dc-rc-lambda' })),
       ...app.field(t('rc.set.coating'), app.selectIn([['none', t('rc.coating.none')], ['epoxy', t('rc.coating.epoxy')], ['galvanized', t('rc.coating.galvanized')]], s.coating, (v) => set({ coating: v }), { id: 'dc-rc-coating' })),
@@ -203,6 +205,7 @@ export function mountRc(app) {
         ...zone(e.ties, 'ends', (o) => ({ ties: { ends: o } }), 'tie-ends'), ...zone(e.ties, 'mid', (o) => ({ ties: o }), 'tie-s'),
         ...E(t('rc.f.coltop'), [['splice', t('rc.coltop.splice')], ['hook', t('rc.coltop.hook')], ['straight', t('rc.coltop.straight')]], e.top, (v) => set({ top: v }), 'top'),
         ...N(t('rc.f.lap'), e.lap, (v) => set({ lap: v }), 'lap'));
+      if (e.innerDropped) rows.push(...app.field(t('rc.f.ties.inner'), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcInnerOk: '' }, onclick: () => set({ ties: { inner: e.ties.inner || null } }) }, t('bar2.keep-inner'))));
     } else if (e.kind === 'slab') {
       rows.push(...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...N(t('rc.f.len'), e.L, (v) => set({ L: v }), 'L'), ...N(t('rc.f.wid'), e.B, (v) => set({ B: v }), 'B'), ...N(t('rc.f.z'), e.z, (v) => set({ z: v }), 'z'),
         ...N(t('rc.f.cover.bot'), e.cover.bot, (v) => set({ cover: { bot: v } }), 'cover-bot'), ...N(t('rc.f.cover.top'), e.cover.top, (v) => set({ cover: { top: v } }), 'cover-top'),
@@ -447,6 +450,7 @@ export function mountRc(app) {
       const keep = Number(sel.value) || 0;
       sel.replaceChildren(...list.map((s, i) => el('option', { value: String(i) }, (i + 1) + '. ' + s.title)));
       sel.value = String(Math.min(keep, list.length - 1));
+      way?.sync();
       note.textContent = t('rc.sheets.note', { n: list.length, ref: modelRef(S()) });
       requestAnimationFrame(() => app.drawList(canvas, list[Number(sel.value) || 0]));
     };
@@ -473,6 +477,7 @@ export function mountRc(app) {
           el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcDxfAll: '' }, onclick: () => dxf(true) }, t('rc.sheets.dxf-all')),
           el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcPdfOne: '' }, onclick: () => pdf(false) }, t('rc.sheets.pdf-one')),
           el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { rcPdfAll: '' }, onclick: () => pdf(true) }, t('rc.sheets.pdf-all')))));
+    const way = app.sheetGen?.()?.join(dlg);   // how the lists of bars are written: a project without steel has no other window to change it in
     off = model().on(() => { if (dlg?.open) fill(); });   // a change while the window is open: the sheets are made again
     dlg.addEventListener('close', () => { off?.(); off = null; dlg.remove(); dlg = null; app.restoreFocus(); });
     app.root.append(dlg);

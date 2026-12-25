@@ -40,6 +40,7 @@ export class Names {
       return put({ name: this.state.ownConns?.find((d) => d.id === x.extra?.own)?.name, word: kindHas(x, 'called') || connKind(x), mark: ids.map((k) => this.marks.get(k)).filter(Boolean).join('–'), place: p && this._place(p, p) });
     }
     if (['prodLog', 'lots', 'bundles'].includes(list)) { const M = this._marks([...x.ids || [], ...x.to || []]); return put({ name: x.name, mark: M.slice(0, 4).join(', ') + (M.length > 4 ? ' …' : '') || String(x.m || ''), n: (x.ids || x.to || []).length, ...(list === 'prodLog' && Array.isArray(x.st) ? { stages: x.st.slice(0, 10).map((s) => ({ id: String(s).slice(0, 40), name: String(this.state.prodStages?.find((q) => q.id === s)?.name || '').slice(0, 40) })) } : {}) }); }
+    if (list === 'barLists') return put({ name: [x.no || '?', x.at].filter(Boolean).join(', ') });
     if (list === 'loads') return put({ name: x.name, n: (x.items || []).length });
     if (list === 'plateNests') return put({ name: x.name, n: (x.sheets || []).length });
     if (list === 'issues') return put({ name: [x.number || x.sheet, x.rev].filter(Boolean).join(' · ') });

@@ -12,12 +12,16 @@
  * windows' line and the question before a sheet is issued (askUnbuilt) tell of a project whose sheets say something this version cannot draw.
  *
  *   askUnbuilt(state) → false when the person does not want to issue sheets that lack it
- *   mountSheetGen({ ctx, root, edit, draw, after, dialogs }) → { sync(), open() }
+ *   mountSheetGen({ ctx, root, edit, draw, after, dialogs }) → { sync(), open(), join(dialog) → { sync() } }
+ *                                         join: a window made when it is opened (the reinforcement drawings', rc-ui.js), until it closes. Its line is always there: it is the only way in and back of a project without steel
  *   sheetGenTool(host)                    the button in the bar's group "Sheet" (sheet-tools.js)
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
-import { SHEET_GEN, sheetGenOn } from './sheet-gen.js';
+import { SHEET_GEN, sheetGenOn, barListOn, genOf } from './sheet-gen.js';
+import { barWays } from './bars2.js';
+import { bendingSchedule } from './rebar.js';
+import { rcBuild, mergeSchedule } from './rc-detail.js';
 import { cleanSetup } from './sheet-state.js';
 import { boltCount, elsewhere } from './sheet-bolts.js';
 import { sheetStatus } from './issues.js';
@@ -31,6 +35,13 @@ const SHOWN = 40;
 export function sheetFacts({ state, built, marks }) {
   const on = sheetGenOn(state), n = on ? { all: built.bolts.length, none: 0, twice: 0 } : boltCount({ state, built, marks });
   return { on, ...n, lost: elsewhere({ state, built, marks }).none.length, unlike: marks.unlike || [] };
+}
+/** How many marks the lists of bars have now, and how many of them would be of other bars, or gone, or new, in `next`. */
+export function barChange(state, next) {
+  const of = (s) => new Map(mergeSchedule(bendingSchedule(s.footings || [], barWays(s)), rcBuild(s)).rows.map((r) => [r.mark, JSON.stringify([r.bar, r.shape, Object.entries(r.dims).map(([k, v]) => k + Math.round(v)), Math.round(r.length), r.count, r.elements])]));
+  const a = of(state), b = of(next); let changed = 0;
+  for (const m of new Set([...a.keys(), ...b.keys()])) if (a.get(m) !== b.get(m)) changed++;
+  return { n: a.size, changed };
 }
 export function wouldChange(state, next, draw, marks, nextMarks = marks) {
   const out = [];
@@ -59,12 +70,15 @@ const lacks = (state) => { const l = unbuilt(state); return l.length ? tr('says.
 export const askUnbuilt = (state) => { const s = lacks(state); return !s || window.confirm(s + ' ' + tr('says.unbuilt.ask')); };
 
 export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
-  const lines = dialogs.map((d) => { const say = el('span', { className: 'dc-note' }), go = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { sheetGenOpen: '' }, onclick: open }, tr('sgen.see')), box = el('div', { className: 'dc-sgen-line', role: 'status', dataset: { sheetGen: '' }, hidden: true }, say, ' ', go); d.querySelector('.dc-dlg-foot').before(box); return { box, say }; });
+  const line = (d) => { const say = el('span', { className: 'dc-note' }), go = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { sheetGenOpen: '' }, onclick: open }, tr('sgen.see')), box = el('div', { className: 'dc-sgen-line', role: 'status', dataset: { sheetGen: '' }, hidden: true }, say, ' ', go); d.querySelector('.dc-dlg-foot').before(box); return { d, box, say, go }; }, lines = dialogs.map(line);
   const X = () => ({ state: ctx.model.state, built: ctx.built, marks: ctx.marks });
   function sync() {
     const f = sheetFacts(X()), less = lacks(ctx.model.state), words = [...(less ? [less] : []), ...(f.on ? [] : [f.none || f.twice ? tr('sgen.line.bolts', { none: f.none, twice: f.twice }) : tr('sgen.line.old')]), ...(f.lost ? [tr('sgen.line.lost', { n: f.lost })] : []), ...(f.unlike.length ? [tr('sgen.line.unlike', { list: f.unlike.slice(0, 6).map((u) => u.mark).join(', ') + (f.unlike.length > 6 ? ' …' : '') })] : [])];
-    for (const l of lines) { l.box.hidden = !words.length; l.say.textContent = words.join(' '); }
+    for (const l of lines) if (!l.bars) { l.box.hidden = !words.length; l.say.textContent = words.join(' '); }
+    const old = !f.on ? tr('sgen.line.old') : barListOn(ctx.model.state) ? '' : tr('bar2.gen.old');
+    for (const l of lines) if (l.bars) { l.box.hidden = false; l.say.textContent = old; l.go.textContent = old ? tr('sgen.see') : tr('sgen.title') + '…'; }
   }
+  function join(d) { const l = { ...line(d), bars: true }; lines.push(l); d.addEventListener('close', () => lines.splice(lines.indexOf(l), 1), { once: true }); return { sync }; }
   let dlg = null;
   function open() {
     if (dlg) return;
@@ -74,7 +88,7 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
     const act = (key, label, fn, done = () => key) => el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { sheetGenDo: key }, onclick: () => {
       if (ctx.model !== m || m.version !== v) { say.textContent = tr('mrule.moved'); return; }   // a colleague's edit came in
       if (edit(label, (tx) => { fn(tx); return true; }) === null) return;
-      dlg.close(); after(); dialogs.find((d) => d.open)?.querySelector('select')?.focus(); ctx.print?.(tr('sgen.done.' + done()));   // the line's button is gone: Ctrl+Z must still be the window's
+      dlg.close(); after(); lines.find((l) => l.d.open)?.d.querySelector('select')?.focus(); ctx.print?.(tr('sgen.done.' + done()));   // the line's button is gone: Ctrl+Z must still be the window's
     } }, label);
     /** What else the sheets say: a tick each, and what the ticks as they stand would do to the issued sheets. The words this version cannot draw stay as they are. */
     function ticks() {
@@ -88,10 +102,14 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
       }
       return [el('h3', { className: 'dc-h' }, tr('says.title')), p(tr('says.what')), el('div', { className: 'dc-says' }, ...BUILT.map((w) => el('label', { className: 'dc-check' }, box.get(w), ' ', tr('says.' + w)))), told, go];
     }
-    const next = withSetup(state, { sheetGen: f.on ? null : SHEET_GEN }), stay = steady({ state, built, marks }, next), body = [];
-    if (f.on) body.push(p(tr('sgen.on')), ...ticks(), el('h3', { className: 'dc-h' }, tr('sgen.back')), ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('back', tr('sgen.back'), (tx) => { tx.setSheetSetup({ sheetGen: null }); tx.keepMarks(stay); }));
-    else {
-      body.push(p(tr('sgen.what')), el('ul', {}, el('li', {}, tr('sgen.what.bolts') + (f.none || f.twice ? ' ' + tr('sgen.what.count', { none: f.none, twice: f.twice }) : '')), ...['turned', 'lean', 'sizes'].map((k) => el('li', {}, tr('sgen.what.' + k)))), note(tr('sgen.what.same')), ...(state.sheetSetup?.says ? [note(tr('says.kept'))] : []),
+    const bars = barListOn(state), next = withSetup(state, { sheetGen: bars ? 2 : f.on ? null : SHEET_GEN }), stay = steady({ state, built, marks }, next), body = [];
+    const lists = (to) => { const c = barChange(state, to); return note(!c.n ? tr('bar2.gen.none') : c.changed ? tr('bar2.gen.count', c) : tr('bar2.gen.same', c)); };
+    // three steps: the older way, the sheets the newer way (2), the lists of bars too (3); each step back goes to the one before it
+    if (bars) body.push(p(tr('sgen.on')), ...ticks(), p(tr('bar2.gen.on')), lists(next), act('bars-back', tr('bar2.gen.back'), (tx) => tx.setSheetSetup({ sheetGen: 2 })));
+    else if (genOf(state) === 2) body.push(p(tr('sgen.on')), ...ticks(), p(tr('bar2.gen.old') + ' ' + tr('bar2.gen.if')), lists(withSetup(state, { sheetGen: SHEET_GEN })), act('bars', tr('bar2.gen.go'), (tx) => tx.setSheetSetup({ sheetGen: SHEET_GEN })));
+    if (f.on && !bars) body.push(...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('back', tr('bar2.gen.sheets-back'), (tx) => { tx.setSheetSetup({ sheetGen: null }); tx.keepMarks(stay); }));
+    if (!f.on) {
+      body.push(p(tr('sgen.what')), el('ul', {}, el('li', {}, tr('sgen.what.bolts') + (f.none || f.twice ? ' ' + tr('sgen.what.count', { none: f.none, twice: f.twice }) : '')), ...['turned', 'lean', 'sizes'].map((k) => el('li', {}, tr('sgen.what.' + k))), el('li', {}, tr('bar2.gen.what'))), note(tr('sgen.what.same')), note(tr(state.sheetSetup?.says ? 'says.kept' : 'says.after')), lists(next),
         ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('go', tr('sgen.go'), (tx) => { tx.setSheetSetup({ sheetGen: SHEET_GEN }); tx.keepMarks(stay); }));
     }
     if (f.unlike.length) {
@@ -106,7 +124,7 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
     dlg.addEventListener('close', () => { dlg.remove(); dlg = null; });
     root.append(dlg); dlg.showModal();
   }
-  return { sync, open };
+  return { sync, open, join };
 }
 export function sheetGenTool(host) {
   if (!host.ctx.sheetGen) return null;

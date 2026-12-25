@@ -28,11 +28,12 @@
  * BS 8666 formula above (what a bending schedule to that standard gives the bender).
  */
 import { t } from './i18n.js';
-import { cleanMore } from './foot-rec.js';   // what else a footing can have: pedestals, a top mat, laps, starters of further columns
+import { cleanMore, FY } from './foot-rec.js';   // what else a footing can have: pedestals, a top mat, laps, starters of further columns
 import { cutRun, lapPlan, upperMat, pedestalBars } from './foot-more.js';
 import { rowsOf, zoneOf } from './foot-rows.js';
 import { moreProblems } from './foot-check.js';
 import { segments, tessellate } from './rc/bars.js';
+import { steelName } from './rc/schedule.js';
 
 // ASTM A615 Table 1: [designation, nominal diameter in, nominal weight lb/ft, nominal area in²]
 const A615 = [
@@ -302,9 +303,9 @@ export const footingVolume = (f, pockets = []) => (f.L * f.B * f.H + (f.peds || 
 
 /**
  * Bar marks across all footings: identical bars (size, shape, dims to the mm) share a mark "<size>F<n>".
- * Returns { rows (bending schedule), byFooting: Map(footingId → [{ group, mark }]) }.
+ * Returns { rows (bending schedule, as rc/schedule.js says a row), byFooting: Map(footingId → [{ group, mark }]) }. settings: those of the concrete, for the name of its steel.
  */
-export function bendingSchedule(footings) {
+export function bendingSchedule(footings, { settings = null } = {}) {
   const marks = new Map();
   const rows = [];
   const byFooting = new Map();
@@ -318,12 +319,12 @@ export function bendingSchedule(footings) {
       if (!row) {
         const n = (counters.get(b.markPre) || 0) + 1;
         counters.set(b.markPre, n);
-        row = { mark: b.markPre + 'F' + n, bar: g.bar, shape: g.shape, dims: { ...g.dims }, count: 0, length: g.length, mass: b.mass, roles: new Set() };
+        row = { mark: b.markPre + 'F' + n, bar: g.bar, shape: g.shape, dims: { ...g.dims }, count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set(), kind: 'footing', steel: new Set(), sent: null };
         marks.set(key, row);
         rows.push(row);
       }
       row.count += g.count;
-      row.roles.add(g.role);
+      row.roles.add(g.role); row.elements.add(f.id); row.steel.add(steelName(settings, f.fy ?? FY));
       list.push({ group: g, mark: row.mark });
     }
     byFooting.set(f.id, list);
@@ -332,7 +333,7 @@ export function bendingSchedule(footings) {
     r.totalLength = r.length * r.count;
     r.unitWeight = r.mass * r.length / 1000;
     r.totalWeight = r.unitWeight * r.count;
-    r.roles = [...r.roles];
+    r.roles = [...r.roles]; r.elements = [...r.elements]; r.grade = [...r.steel].join(', '); delete r.steel;   // two steels under one mark: both are said
   }
   return { rows, byFooting };
 }

@@ -3,12 +3,15 @@
  * plan-says.js — the levels of the steel on plans and elevations (the word 'tos' of sheet-says.js). No DOM.
  * A plan says the top of steel most of its beams have, and beside the mark of each other one how far above or below that it is; an elevation measures from the nearest level.
  *
- *   isBeam(X, part)            is it one of the pieces these levels speak of: a beam, or the web of one welded of plates. Not columns, braces, other plates or rails
- *   topsOf(X, part)            → { start, end } the top of steel (z, mm) at the two ends of a beam's line in the model, not of the cut steel, without its camber; null where the program does
- *                                not know it: steeper than 45°, rolled out of level, or a shape made of plates it cannot tell the top of. X: { state, built }
+ *   isBeam(X, part)            is it one of the pieces these levels speak of: a beam, or the web of one welded of plates. Not columns, braces, other plates, nor what a form
+ *                              makes as a beam and is none: the rails of a stair, sag rods, the nozzles of a shell
+ *   topsOf(X, part)            → { start, end } the top of steel (z, mm) at the two ends of a beam's line in the model, not of the cut steel, without its camber; of all the parts of the member (a double angle
+ *                                is two) and of the pieces welded on in line with it, which are one beam. null where the program does not know it: steeper than 45°, rolled out of level, pieces in
+ *                                line that turn up or down, or a shape made of plates it cannot tell the top of. X: { state, built }
  *   planBase(tops, z)          the top most of them have (whole steps); as many: the one nearest z; still: the higher. tops: [[a, b]]; those that slope count only when none is level
- *   planTops(X, prims, view, z)            the words beside each mark (prim.tos), and what the note under the title says → { base, slopes, print } | null when it has no beam
- *   elevTops(X, prims, view, levels)       the same against `levels` ([{ name, z }]; none: the levels are not given there) → { given, slopes, deep, print } | null
+ *   planTops(X, prims, view, z)            the words beside each mark (prim.tos), and what the note under the title says → { base, slopes, welded, print } | null when it has no beam.
+ *                                        welded: a beam welded to another piece has no mark, so no words of its own, and its top is another one than the note says
+ *   elevTops(X, prims, view, levels)       the same against `levels` ([{ name, z }]; none: the levels are not given there) → { given, slopes, deep, welded, print } | null
  *   planNote(q) elevNote(q)                those notes in words
  *   offLine(X, ids)            is the top of steel of some of these beams not on its line? The table of places gives the levels of the line
  *
@@ -16,7 +19,8 @@
  */
 import { toWorld, dot } from './geom.js';
 import { worldCorners } from './plate.js';
-import { rolledPoint } from './curve.js';
+import { rolledPoint, stations } from './curve.js';
+import { TWIN } from './double-angle.js';
 import { dimStyle, lenText } from './dim-style.js';
 import { t } from './i18n.js';
 
@@ -31,10 +35,11 @@ function over(part, at) {
 }
 /** The same all along a rolled piece that lies level; null for any other. */
 function level(part) {
-  const z = Array.from({ length: 9 }, (_, i) => Math.max(...part.profile.loops.flat().map(([u, v]) => rolledPoint(part, part.length * i / 8, u, v)[2])));
+  const xs = stations(part.curve, 0, part.length), pts = part.profile.loops.flat();   // the ends of every run and enough places in each arc, so no short bend is passed over
+  const z = xs.flatMap((x, i) => (i ? [(x + xs[i - 1]) / 2, x] : [x])).map((x) => Math.max(...pts.map(([u, v]) => rolledPoint(part, x, u, v)[2])));
   return Math.max(...z) - Math.min(...z) < SAME ? Math.max(...z) : null;
 }
-const MEMBERS = new WeakMap(), FLANGES = new WeakMap();
+const MEMBERS = new WeakMap(), FLANGES = new WeakMap(), WELDED = new WeakMap();
 const lineOf = ({ state, built }, part) => { let m = MEMBERS.get(built); if (!m) MEMBERS.set(built, m = new Map(state.members.map((q) => [q.id, q]))); const q = m.get(part.member ?? part.id); return q ? [q.start, q.end] : [part.start, part.end]; };
 /** The plates welded along a main one that stands on edge: the flanges of a beam made of plates, whoever put it in (builtup.js, a tapered rafter of gen-portal-joints.js). */
 function flangesOf(built, part) {
@@ -42,9 +47,35 @@ function flangesOf(built, part) {
   if (!m) { FLANGES.set(built, m = new Map()); for (const p of built.parts) { const w = p.attachTo && p.profile.kind === 'PL' && Math.abs(p.frame.v[2]) > 0.7 && built.byId.get(p.attachTo); if (w && w.profile.kind === 'PL' && Math.abs(w.frame.v[2]) < 0.1 && p.length > w.length / 2 && Math.abs(dot(p.frame.x, w.frame.x)) > 0.9) m.set(w.id, [...(m.get(w.id) || []), p]); } }
   return m.get(part.id) || [];
 }
-export const isBeam = ({ built }, part) => part.type === 'beam' || part.asmAs === 'beam' || (part.type === 'plate' && !part.asmAs && Math.hypot(part.frame.x[0], part.frame.x[1]) > STEEP && flangesOf(built, part).length > 1);
+/** What a form makes of type 'beam' that is none: a stair's rails (gen-shop.js one), sag rods, nozzles. */
+const formOnly = ({ forms }, id) => !!forms && (forms.one.has(id) || forms.rods.has(id) || forms.of.get(id)?.kind === 'shell');
+export const isBeam = ({ built }, part) => (part.type === 'beam' && !formOnly(built, part.member ?? part.id)) || part.asmAs === 'beam' || (part.type === 'plate' && !part.asmAs && Math.hypot(part.frame.x[0], part.frame.x[1]) > STEEP && flangesOf(built, part).length > 1);
+
+/** The piece the others of its assembly are welded to, and whether a part is the second angle of a double one. */
+const mainOf = (built, part) => { let p = part; for (let i = 0; i < 100 && p.attachTo && built.byId.has(p.attachTo); i++) p = built.byId.get(p.attachTo); return p; };
+const isTwin = (part) => !!part.pair && part.id !== part.member;
+/** The beams welded on to each main piece: Map(its id → parts), the second angle of a double one not among them. */
+function weldedOn(built) {
+  let m = WELDED.get(built); if (m) return m; WELDED.set(built, m = new Map());
+  for (const p of built.parts) if (p.type === 'beam' && p.attachTo && !isTwin(p)) { const id = mainOf(built, p).id, l = m.get(id); if (l) l.push(p); else m.set(id, [p]); }
+  return m;
+}
+/** The pieces that are one beam with a part: those of its section welded on end to end with it, or with one that is (a chord with kinks, a rail in short pieces). The part first. */
+function inLine(X, part) {
+  const rest = (weldedOn(X.built).get(part.id) || []).filter((p) => p.profileName === part.profileName), out = [part], near = Math.min(part.profile.width, part.profile.depth) / 2;
+  for (let i = 0; i < out.length; i++) for (let j = rest.length; j--;) { const a = lineOf(X, out[i]), b = lineOf(X, rest[j]); if (a.some((p) => b.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= near))) out.push(...rest.splice(j, 1)); }
+  return out;
+}
 
 export function topsOf(X, part) {
+  const all = inLine(X, part), q = topsOne(X, part); if (!q || all.length < 2) return q;
+  const ends = []; for (const p of all) { const s = p === part ? q : topsOne(X, p), l = lineOf(X, p); if (!s) return null; ends.push([l[0], s.start], [l[1], s.end]); }
+  if (ends.every(([, z]) => Math.abs(z - q.start) < SAME)) return q;
+  // sloping: one figure for each end is true only when they are all on one straight line; its two ends are the farthest along the first piece
+  const [a, b] = lineOf(X, part), L = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], at = ends.map(([p, z]) => ({ s: (p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1], off: Math.abs((p[1] - a[1]) * d[0] - (p[0] - a[0]) * d[1]), z })).sort((m, n) => m.s - n.s), rise = (q.end - q.start) / L;
+  return at.every((e) => e.off < 1 && Math.abs(e.z - q.start - rise * e.s) < SAME) ? { start: at[0].z, end: at.at(-1).z } : null;
+}
+function topsOne(X, part) {
   if (part.shell || part.bends) return null;
   if (part.curve) { const z = level(part); return z === null ? null : { start: z, end: z }; }
   const line = lineOf(X, part);
@@ -53,7 +84,8 @@ export function topsOf(X, part) {
     if (own.length < 2 || !worldCorners(part).every((q) => top(q) >= q[2] - SAME)) return null;
     return { start: top(line[0]), end: top(line[1]) };
   }
-  const start = over(part, line[0]); return start === null ? null : { start, end: over(part, line[1]) };
+  const two = part.pair ? [part, X.built.byId.get(part.member + TWIN)].filter(Boolean) : [part], top = (at) => Math.max(...two.map((p) => over(p, at)));   // a double angle: the higher of the two over each end
+  return over(part, line[0]) === null ? null : { start: top(line[0]), end: top(line[1]) };
 }
 
 const stepOf = () => (dimStyle().units === 'ftin' ? SIXTEENTH : 1), round = (z, step) => Math.round(Math.round(z / step * 1e4) / 1e4) + 0;   // 4000.4999999 and 4000.5 are one level
@@ -72,6 +104,16 @@ function beamsOf(X, prims, view) {
     return { ...g, deep, tops: q && (back ? [q.end, q.start] : [q.start, q.end]) };
   });
 }
+/** Is a beam that is welded to another piece, and so has no mark, seen here with a top that is not where the note says? ok(top): is it there. */
+function weldedOff(X, prims, ok) {
+  const seen = new Set(), step = stepOf();
+  return prims.some((pr) => {
+    const p = pr.part; if (!p || pr.tag || seen.has(p.id)) return false; seen.add(p.id);
+    if (!p.attachTo || isTwin(p) || !isBeam(X, p)) return false;
+    const main = mainOf(X.built, p); if (main !== p && isBeam(X, main) && inLine(X, main).includes(p)) return false;   // one beam with it: said beside its mark
+    const q = topsOf(X, p); return !q || ![q.start, q.end].every((v) => ok(round(v, step)));
+  });
+}
 const put = (g, s, print) => { for (const pr of g.list) { pr.said = ' ' + s; pr.tos = print; } };
 const pair = (g, a, b) => (g.deep ? t('sheet.tos.deep', { near: a, far: b }) : a + ' / ' + b);
 
@@ -84,7 +126,8 @@ export function planTops(X, prims, view, z) {
     const [a, b] = n[i].map((v) => v - base); if (!a && !b) return;
     slopes ||= a !== b; put(g, '(' + (a === b ? signed(a, step) : pair(g, signed(a, step), signed(b, step))) + ')', mm[i].map((v) => v - zero).join());
   });
-  return { base: base === null ? null : base * step, slopes, print: [zero, slopes].join() };
+  const welded = base !== null && weldedOff(X, prims, (v) => v === base);
+  return { base: base === null ? null : base * step, slopes, welded, print: [zero, slopes, ...(welded ? ['w'] : [])].join() };
 }
 
 /** The level an end is measured from, and whether the reader could take another one for it. */
@@ -104,10 +147,11 @@ export function elevTops(X, prims, view, levels) {
     if (a !== b) { if (g.deep) deep = true; else slopes = true; }
     put(g, '(' + (name ? l.name + ' ' : '') + (a === b ? signed(a, step) : pair(g, signed(a, step), signed(b, step))) + ')', [l.name, ...g.tops.map((v) => round(v, 1) - round(l.z, 1))].join());
   }
-  return { given: true, slopes, deep, print: [slopes, deep].join() };
+  const welded = weldedOff(X, prims, (v) => levels.some((l) => round(l.z, step) === v));
+  return { given: true, slopes, deep, welded, print: [slopes, deep, ...(welded ? ['w'] : [])].join() };
 }
 
-const ends = (q) => (q.slopes ? '  ' + t('sheet.tos.slopes') : '');
+const ends = (q) => (q.slopes ? '  ' + t('sheet.tos.slopes') : '') + (q.welded ? '  ' + t('sheet.tos.welded') : '');
 export const planNote = (q) => (q.base === null ? '' : t('sheet.tos.plan', { z: (q.base >= 0 ? '+' : '') + lenText(q.base) }) + ends(q));
 export const elevNote = (q) => (q.given ? t('sheet.tos.elev') + ends(q) : t('sheet.tos.none'));
 export const offLine = (X, ids) => ids.some((id) => {

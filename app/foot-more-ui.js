@@ -29,12 +29,13 @@ export function columnsOn(state, f) {
 }
 /** A pedestal to begin with: under the first column that has none, 50 mm wider than its plate on each side. */
 export function newPed(state, f) {
-  const c = columnsOn(state, f).find((q) => !(f.peds || []).some((p) => Math.abs(p.x - q.x) < p.w / 2 && Math.abs(p.y - q.y) < p.d / 2)), last = f.peds?.[f.peds.length - 1], base = structuredClone(last || PED_DEFAULTS), bs = BARS.get(f.mat.barX).set === 'bs';
+  const c = columnsOn(state, f).find((q) => !(f.peds || []).some((p) => Math.abs(p.x - q.x) < p.w / 2 && Math.abs(p.y - q.y) < p.d / 2)), last = f.peds?.[f.peds.length - 1], { innerDropped, ...base } = structuredClone(last || PED_DEFAULTS), bs = BARS.get(f.mat.barX).set === 'bs';
   if (!last && bs) { base.long.bar = 'H20'; base.ties.bar = 'H12'; }
   const size = c?.plate ? Math.ceil((c.plate + 100) / 50) * 50 : 0; if (size) { base.w = base.d = size; }
   const gap = (n, v) => Math.max(2, Math.ceil((v - 2 * base.cover) / 250) + 1);
   if (!last || size) { base.long.nw = gap(0, base.w); base.long.nd = gap(0, base.d); const poor = () => (2 * (base.long.nw + base.long.nd) - 4) * BARS.get(base.long.bar).area < 0.01 * base.w * base.d; for (const b of BARS.get(base.long.bar).set === 'bs' ? ['H20', 'H25', 'H32'] : ['#6', '#7', '#8', '#9']) if (poor() && BARS.has(b) && BARS.get(b).db > BARS.get(base.long.bar).db) base.long.bar = b;   // thicker bars before more of them: room for the rods
     while (poor() && base.long.nw < 10) { base.long.nw++; base.long.nd++; } }
+  if (base.ties.inner && (base.long.nw !== last.long.nw || base.long.nd !== last.long.nd)) delete base.ties.inner;   // the bars it names were those of the other one: this one has the usual crossties
   if (c) { base.x = c.x; base.y = c.y; } else if (last) base.x = Math.min(f.L / 2 - base.w / 2, last.x + 2 * last.w);
   return base;
 }
@@ -64,8 +65,8 @@ export function mountFootMore(ui) {
         field(t('foot.f.long'), bar(p.long.bar, (v) => long({ bar: v }))), num('nw', p.long.nw, (v) => long({ nw: v }), { min: 2, step: 1 }), num('nd', p.long.nd, (v) => long({ nd: v }), { min: 2, step: 1 }),
         field(t('foot.f.join'), selectIn([['one', t('foot.join.one')], ['lap', t('foot.join.lap')]], p.long.join, (v) => long({ join: v }))), p.long.join === 'lap' ? num('ped-lap', p.long.lap, (v) => long({ lap: v }), { min: 0 }) : [],
         field(t('foot.f.tie'), bar(p.ties.bar, (v) => ties({ bar: v }))), num('tie-s', p.ties.s, (v) => ties({ s: v }), { min: 40 }), field(t('foot.f.tie-hook'), selectIn([['135', '135°'], ['90', '90°']], String(p.ties.hook), (v) => ties({ hook: Number(v) }))),
-        num('tie-top', p.ties.top, (v) => ties({ top: v }), { min: 0, step: 1 }), num('tie-low', p.ties.low, (v) => ties({ low: v }), { min: 0, step: 1 }), field(t('foot.f.cross'), check(p.ties.cross, (v) => ties({ cross: v })))),
-        el('p', { className: 'dc-note' }, notes.join(' ')), el('div', { className: 'dc-actions' }, button(t('foot.ped.remove'), () => P.out(i), { footPedOut: String(i) }))], false);
+        num('tie-top', p.ties.top, (v) => ties({ top: v }), { min: 0, step: 1 }), num('tie-low', p.ties.low, (v) => ties({ low: v }), { min: 0, step: 1 }), field(t('foot.f.cross'), check(p.ties.cross, (v) => P.at(i, { ties: { ...p.ties, cross: v, inner: undefined }, innerDropped: undefined })))),   // on or off for all of them: what was chosen bar by bar goes with it, and so does what was lost of it
+        el('p', { className: 'dc-note' }, notes.join(' ')), el('div', { className: 'dc-actions' }, ...(p.innerDropped ? [button(t('bar2.keep-inner'), () => P.at(i, { innerDropped: undefined }), { footPedInnerOk: String(i) })] : []), button(t('foot.ped.remove'), () => P.out(i), { footPedOut: String(i) }))], false);
     });
     const addPed = () => {
       const p = newPed(ui.state(), f), s = f.starters, cols = columnsOn(ui.state(), f), inside = s.on && ((Math.abs(p.x) < p.w / 2 && Math.abs(p.y) < p.d / 2) || (cols.length > 0 && !cols.some((c) => Math.hypot(c.x, c.y) < 300))), n = (f.peds || []).length; open.add(id + 'peds').add(id + 'ped' + n);

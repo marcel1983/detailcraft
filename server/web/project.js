@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /** project.js — one project (server/web/): its versions and who changed what, the people and what each may do, and a copy that was worked on elsewhere brought back: what goes in, what clashes. */
 import { S, el, put, t, has, api, btn, field, table, dialog, status, tell, when, size, download } from './parts.js';
-import { thing, FIELD, TRUCK, plainly, value } from '/assets/apps/detailcraft/dev/central-words.js';
+import { thing, FIELD, TRUCK, plainly, sayBars, value } from '/assets/apps/detailcraft/dev/central-words.js';
 import { clashList } from './clashes.js';
 import { showRights } from './rights.js';
 import { showGuard } from './guard.js';
@@ -51,7 +51,7 @@ async function bring(id, versions, again) {
   const file = el('input', { type: 'file', accept: '.detailcraft,.json', required: true }), box = el('div', {}), base = 'p/' + id;
   let plan = null, pickQ = null, timer = 0, asked = 0;
   const left = (o) => t(o.d ? 'central.join.truck.on.day' : 'central.join.truck.on', { load: o.load, date: o.d }), changed = (c) => t('central.join.changed') + (c.did?.length ? ': ' + fields(c.did, c.what.list) : ''), its = (c) => thing(c.was) + (c.did?.length ? ' — ' + fields(c.did, c.what.list) : '');
-  const inWords = (s, f) => { let v; try { v = JSON.parse(s); } catch { /* cut short */ } return typeof v === 'string' ? plainly(v, f) : value(s); };
+  const inWords = (s, f) => { let v; try { v = JSON.parse(s); } catch { /* cut short */ } return typeof v === 'string' ? plainly(v, f) : sayBars(f, v) || value(s); };
   /** What each side says of it, and what it is. */
   const gone = (c) => t(/^(grids|levels|profiles)/.test(c.what.list) ? 'central.join.deleted.name' : 'central.join.deleted');
   const said = (c) => (c.why === 'lacks' ? [t('central.join.lacks.theirs'), t('central.join.lacks.mine', { list: c.list.map(did).join('; ') + (c.what.n > c.list.length ? ' …' : '') })] : c.why === 'status' ? [stages(c.theirs) + ' ' + t('central.join.status.theirs'), saidOf(c.mine) + ' ' + t('central.join.status.mine')] : c.why === 'both' ? [inWords(c.theirs, c.field), inWords(c.mine, c.field)] : c.why === 'truck' ? [left(c.theirs), left(c.mine)] : c.why === 'gone' ? [gone(c), changed(c)] : c.why === 'changed' ? [changed(c), t('central.join.deleted')] : [thing(c.what), its(c)]);
