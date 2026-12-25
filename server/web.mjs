@@ -7,6 +7,7 @@
  *
  *   GET  /                          sign in, the projects, the people, the state (server/web/)       GET /p/<project>   DetailCraft with that project open
  *   GET  /assets/…                  the program's files (devshell/serve.mjs mapUrl: never outside its folders, no lists)
+ *   GET  /v/<version>/assets/…      the same under the name of this version (program.mjs): kept by the browser for good. 410 for another version's name, 409 when the file is another one than when the server started
  *   /api/…                          see API below: JSON both ways, `{ error, … }` when it cannot be       /ws/<project>   the session
  * Files and long answers go out packed for who asks for that (pack.mjs); an answer with the page's token never does, nor anything for who does not ask.
  * A body that carries a file is one line of JSON and then the file.
@@ -16,13 +17,14 @@ import https from 'node:https';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { mapUrl, decodePathname } from '../devshell/serve.mjs';
+import { decodePathname } from '../devshell/serve.mjs';
 import { pack } from '../app/live-client.js';
 import { limited } from '../app/central-rights.js';
 import { peopleApi } from './api-people.mjs';
 import { guardApi } from './api-guard.mjs';
 import { takeBackApi } from './api-takeback.mjs';
 import { removedApi } from './api-removed.mjs';
+import { program, fileOf } from './program.mjs';
 import { PackedFiles, coding, squeeze, LEAST } from './pack.mjs';
 import { ROOT, LANGS, appPage, pickLang, strings, hashes, escape } from './page.mjs';
 import { goodHost, isLocal, addresses } from './config.mjs';
@@ -34,11 +36,9 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 /** The answers that may go out packed: long ones without a secret. */
 const LONG = /^p\/[0-9a-f]{16}\/(?:edits\/\d+|plan|look|takeback|takeback\/list)$/;
 export const SMALL = 64e3, FILE = 200e6, TEXT = 50e6, MESSAGE = 32e6;
-/** The server's own screens: the files that were there when it started. */
-const SHOP = new Set(fs.readdirSync(path.join(ROOT, 'server/web')).filter((n) => /^[a-z-]+\.(js|css)$/.test(n)));
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'devshell/app.json'), 'utf8')).packed.build; } catch { return ''; } })();
 const COOKIE = 'dc_session', no = (code, status = 400, more = {}) => Object.assign(new Error(code), { code, status, more });
-const STATUS = { gone: 404, right: 403, wrong: 401, wait: 429, busy: 503, stopped: 503, space: 507 };
+const STATUS = { gone: 404, right: 403, wrong: 401, wait: 429, busy: 503, stopped: 503, changed: 503, space: 507 };
 
 /** So many in so long, by a key (an address). */
 class Pace { constructor(n, ms) { this.n = n; this.ms = ms; this.by = new Map(); } ok(k) { const t = Date.now(); let e = this.by.get(k); if (!e || t > e.t) { if (this.by.size > 10000) this.by.clear(); this.by.set(k, e = { t: t + this.ms, n: 0 }); } return ++e.n <= this.n; } }
@@ -59,9 +59,12 @@ const text = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 const edit = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
 const choices = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 20000)) if (['mine', 'theirs', 'both'].includes(v[k])) o[k] = v[k]; return o; };
 
-export function makeWeb({ config, dir, users, projects, copies, say = () => {}, started = Date.now() }) {
+export function makeWeb({ config, dir, users, projects, copies, say = () => {}, started = Date.now(), prog = program() }) {
   const secure = !!config.cert, scheme = secure ? 'https' : 'http', conns = new Map(), files = new PackedFiles(), apiPace = new Pace(400, 10e3), wsPace = new Pace(60, 10e3);
-  let nextConn = 0;
+  let nextConn = 0, toldOf = false;
+  /** The program's files on the disk are others than when this server started: nothing new is begun with them, and who is in is told once. */
+  const changed = () => { const c = prog.changed(); if (c && !toldOf) { say('the program on the disk is another one now: start the server again'); const m = pack({ t: 'warn', b: { dc: 'program' } }); for (const x of conns.values()) if (x.joined) x.send(m); } toldOf = c; return c; };
+  projects.changed = changed;
 
   const signedIn = (req) => users.session(cookies(req.headers.cookie).get(COOKIE));
   const from = (req) => String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
@@ -83,8 +86,11 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   function shopPage(req) {
     const l = lang(req), all = strings(l), own = Object.fromEntries(Object.entries(all).filter(([k]) => /^(?:central|common|prod\.stage|cmp\.made|app\.type|app\.props|app\.pos|sheet\.field|rc\.kind|rc\.f|rc\.set)\./.test(k))), data = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
     const names = Object.fromEntries(['en', 'es-MX', 'es-ES'].map((x) => [x, new Intl.DisplayNames([x], { type: 'language' }).of(x)]));
-    return `<!doctype html>\n<html lang="${l}"${/^(ar|dv|fa|he|ps|ur)$/.test(l) ? ' dir="rtl"' : ''}>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(String(all['central.title'] || 'DetailCraft'))}</title>\n<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n<link rel="stylesheet" href="/shop/shop.css">\n<script type="application/json" id="cc-lang">${data({ locale: l, chain: [l, 'en'], strings: own })}</script>\n<script type="application/json" id="shop-data">${data({ secure, local: isLocal(config.host), langs: names, lang: l })}</script>\n</head>\n<body>\n<main id="shop"></main>\n<script type="module" src="/shop/shop.js"></script>\n</body>\n</html>\n`;
+    return `<!doctype html>\n<html lang="${l}"${/^(ar|dv|fa|he|ps|ur)$/.test(l) ? ' dir="rtl"' : ''}>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(String(all['central.title'] || 'DetailCraft'))}</title>\n<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n<link rel="stylesheet" href="/shop/shop.css">\n<script type="application/json" id="cc-lang">${data({ locale: l, chain: [l, 'en'], strings: own })}</script>\n<script type="application/json" id="shop-data">${data({ secure, local: isLocal(config.host), langs: names, lang: l, build: prog.id })}</script>\n</head>\n<body>\n<main id="shop"></main>\n<script type="module" src="/shop/shop.js"></script>\n</body>\n</html>\n`;
   }
+
+  /** Instead of a page while the files on the disk are not those the server started with. */
+  function changedPage(req) { const l = lang(req), all = strings(l), title = String(all['central.title'] || 'DetailCraft'); return `<!doctype html>\n<html lang="${l}">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(title)}</title>\n<style>body { font: 1rem/1.5 system-ui, sans-serif; max-width: 36rem; margin: 12vh auto; padding: 0 1.25rem; }</style>\n</head>\n<body>\n<h1>${escape(title)}</h1>\n<p>${escape(String(all['central.program.stop'] || 'The program on the server changed. Start the server again.'))}</p>\n</body>\n</html>\n`; }
 
   // ---- /api ----
   const admin = (s) => { if (!s.user.admin) throw no('right', 403); };
@@ -154,6 +160,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     if (!s && open !== 'open') throw no('signin', 401);
     if (s && method === 'POST' && name !== 'login' && req.headers['x-dc-token'] !== s.token) throw no('token', 403);
     if (s && s.user.mustChange && !open) throw no('change', 403);
+    if (req.headers['x-dc-program'] && req.headers['x-dc-program'] !== prog.id) throw no('program', 409);   // a page from before the server got another program
     const raw = method === 'POST' ? await readBody(req, max) : null, body = raw && max <= 4e6 ? asJson(raw) : null;
     const now = open === 'open' ? s : s && signedIn(req);   // still so after a long upload
     if (!now && open !== 'open') throw no('signin', 401);
@@ -168,31 +175,39 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) return api(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') throw no('method', 405);
-    if (url.pathname === '/') return page(req, res, shopPage(req));
+    if (url.pathname === '/') return page(req, res, changed() ? changedPage(req) : prog.dress(shopPage(req)));
     const pm = /^\/p\/([0-9a-f]{16})$/.exec(url.pathname);
     if (pm) {
       const s = signedIn(req), p = projects.get(pm[1]), who = s && !s.user.mustChange && projects.whoIn(s.user, p);
       if (!who) return go(res, '/?p=' + pm[1]);
+      if (changed()) return page(req, res, changedPage(req));
       const l = lang(req);
-      return page(req, res, appPage(l, { project: p.id, name: p.name, user: s.user.id, shown: s.user.shown }, p.name));
+      return page(req, res, appPage(l, { project: p.id, name: p.name, user: s.user.id, shown: s.user.shown, build: prog.id }, p.name, prog));
     }
-    const name = decodePathname(url.pathname);
+    const v = /^\/v\/([0-9a-f]{12})(?=\/)/.exec(url.pathname), name = decodePathname(v ? url.pathname.slice(v[0].length) : url.pathname);
     if (name === null || name.includes('\0')) throw no('gone', 400);
-    const own = /^\/shop\/([a-z-]+\.(?:js|css))$/.exec(name), mine = own && SHOP.has(own[1]), hit = own ? mine && { file: path.join(ROOT, 'server/web', own[1]) } : mapUrl(name);
+    if (v && v[1] !== prog.id) throw no('program', 410);
+    const file = fileOf(name);
     let st = null;
-    try { st = hit?.file && fs.statSync(hit.file); } catch { /* there is none */ }
+    try { st = file && fs.statSync(file); } catch { /* there is none */ }
     if (!st || !st.isFile()) throw no('gone', 404);
-    const tag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, h = { ...heads, 'Cache-Control': 'no-cache', ETag: tag, 'Content-Type': MIME[path.extname(hit.file).toLowerCase()] || 'application/octet-stream', 'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; img-src data:; ${/worker[^/]*\.m?js$/.test(name) ? "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; " : ''}frame-ancestors 'none'` };
-    const how = files.fits(path.extname(hit.file).toLowerCase(), st.size) ? coding(req.headers['accept-encoding']) : null, his = req.headers['if-none-match'], small = how && { ETag: `${tag.slice(0, -1)}-${how}"`, Vary: 'Accept-Encoding' };
+    const tag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, h = { ...heads, 'Cache-Control': 'no-cache', ETag: tag, 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; img-src data:; ${/worker[^/]*\.m?js$/.test(name) ? "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; " : ''}frame-ancestors 'none'` };
+    if (v) {   // the version's own: whole and as it was when the server started, or not at all
+      Object.assign(h, { 'Cache-Control': 'public, max-age=31536000, immutable', ETag: `"${prog.id}"`, Vary: 'Accept-Encoding' });
+      if (req.headers['if-none-match'] === h.ETag && !changed()) { res.writeHead(304, h); return res.end(); }
+      const r = await prog.file(file, files.fits(path.extname(file).toLowerCase(), st.size) ? coding(req.headers['accept-encoding']) : null, files).catch((e) => { changed(); throw e; });
+      res.writeHead(200, { ...h, ...(r.coding ? { 'Content-Encoding': r.coding } : {}), 'Content-Length': r.body.length }); return res.end(req.method === 'HEAD' ? undefined : r.body);
+    }
+    const how = files.fits(path.extname(file).toLowerCase(), st.size) ? coding(req.headers['accept-encoding']) : null, his = req.headers['if-none-match'], small = how && { ETag: `${tag.slice(0, -1)}-${how}"`, Vary: 'Accept-Encoding' };
     if (his === tag) { res.writeHead(304, h); return res.end(); }
     if (small) {
       if (his === small.ETag) { res.writeHead(304, { ...h, ...small }); return res.end(); }
-      const z = await files.get(hit.file, st, how);
+      const z = await files.get(file, st, how);
       if (z) { res.writeHead(200, { ...h, ...small, 'Content-Encoding': how, 'Content-Length': z.length }); return res.end(req.method === 'HEAD' ? undefined : z); }
     }
     res.writeHead(200, { ...h, 'Content-Length': st.size });
     if (req.method === 'HEAD') return res.end();
-    fs.createReadStream(hit.file).on('error', () => res.destroy()).pipe(res);
+    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
   }
 
   const options = { maxHeaderSize: 16384, headersTimeout: 15e3, requestTimeout: 600e3, keepAliveTimeout: 10e3 };
@@ -203,7 +218,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     if (res.headersSent) return res.destroy();
     if (status === 413) { res.setHeader('Connection', 'close'); setTimeout(() => req.destroy(), 1500).unref(); }   // the rest of it is not read
     if (req.url.startsWith('/api/')) reply(res, status, { error: status === 500 ? 'failed' : e.code, ...(e.more || {}), ...(e.seconds ? { seconds: e.seconds } : {}), ...(e.say ? { say: String(e.say).slice(0, 300) } : {}) });
-    else { res.writeHead(status, { ...heads, 'Content-Type': 'text/plain; charset=utf-8' }); res.end(status === 404 ? 'Not found\n' : 'Not possible\n'); }
+    else { res.writeHead(status, { ...heads, 'Content-Type': 'text/plain; charset=utf-8' }); res.end(status === 404 ? 'Not found\n' : status === 409 || status === 410 ? 'The program on the server changed. Open the page again.\n' : 'Not possible\n'); }
   }); };
   const server = secure ? https.createServer({ ...options, cert: fs.readFileSync(config.cert), key: fs.readFileSync(config.key), minVersion: 'TLSv1.2' }, on) : http.createServer(options, on);
   server.maxConnections = 1000;
@@ -212,7 +227,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   // ---- the session ----
   server.on('upgrade', (req, socket, head) => {
     socket.on('error', () => socket.destroy());
-    const m = /^\/ws\/([0-9a-f]{16})$/.exec(req.url), s = m && goodHost(req.headers.host, config) && goodOrigin(req) && wsPace.ok(from(req)) ? signedIn(req) : null;
+    const m = /^\/ws\/([0-9a-f]{16})(?:\?v=([0-9a-f]{12}))?$/.exec(req.url), s = m && goodHost(req.headers.host, config) && goodOrigin(req) && wsPace.ok(from(req)) ? signedIn(req) : null;
     if (!s || s.user.mustChange) return refuse(socket, s === null && m ? 401 : 403, 'Forbidden');
     const who = projects.whoIn(s.user, projects.get(m[1]));
     if (!who) return refuse(socket, 404, 'Not Found');
@@ -221,13 +236,14 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     conn.take = (b) => { if (conn.early.length < 8) conn.early.push(b); else conn.close(1008); };
     const line = accept(req, socket, head, { max: MESSAGE, onMessage: (b) => conn.take(b), onClose: () => { conn.closed = true; conns.delete(id); conn.gone?.(); } });
     if (!line) return;
+    if (m[2] !== prog.id) { line.send(pack({ t: 'deny', b: { reason: 'version' } })); return line.close(1012); }   // a window of another version of the program: it keeps what had not gone in, and says to open the page again
     Object.assign(conn, { send: line.send, close: line.close, pause: line.pause, resume: line.resume, line }); Object.defineProperty(conn, 'waiting', { get: () => line.waiting });
     conns.set(id, conn);
-    projects.join(m[1], conn, lang(req)).catch((e) => { if (!['stopped', 'busy', 'gone'].includes(e.code)) say('project ' + m[1] + ': ' + (e.stack || e)); conn.close(e.code === 'damaged' ? 4004 : 1013); });
+    projects.join(m[1], conn, lang(req)).catch((e) => { if (e.code === 'changed') conn.send(pack({ t: 'deny', b: { reason: 'version' } })); if (!['stopped', 'busy', 'gone', 'changed'].includes(e.code)) say('project ' + m[1] + ': ' + (e.stack || e)); conn.close(e.code === 'damaged' ? 4004 : 1013); });
   });
   let beat = 0;
   const timer = setInterval(() => {   // so that a page knows the server is there while its project is busy, and one that is gone is let go
-    beat++; if (beat % 15 === 0) users.again(); const t = Date.now(), ping = pack({ t: 'ping', n: beat });
+    beat++; if (beat % 15 === 0) { users.again(); if (conns.size) changed(); } const t = Date.now(), ping = pack({ t: 'ping', n: beat });
     for (const c of conns.values()) { if (t - c.line.seen > 45e3) { c.close(1001); continue; } if (beat % 15 === 0 && !users.alive(c.key)) { c.close(4011); continue; } if (c.joined && c.waiting < 8e6) c.send(ping); }
   }, 2000); timer.unref();
 

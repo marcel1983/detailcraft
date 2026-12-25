@@ -18160,5 +18160,9 @@
   "central.st.packed": "Los envía comprimidos a los navegadores que lo piden: {to} en lugar de {from} desde que arrancó.",
   "central.st.packed.none": "Los envía comprimidos a los navegadores que lo piden.",
   "central.st.copy.unread": "Algunos archivos de estos proyectos quitados no se han podido leer del disco (cuántos): {list}. La copia los tiene como estaban en la copia anterior, o no los tiene si esa tampoco los tenía. Haga revisar el disco; los nombres están en server.log.",
-  "central.note.nopeople": "no se ha podido leer la lista de personas de este proyecto, así que solo lo pueden abrir los administradores. Abra su página y ponga otra vez lo que puede hacer cada una."
+  "central.note.nopeople": "no se ha podido leer la lista de personas de este proyecto, así que solo lo pueden abrir los administradores. Abra su página y ponga otra vez lo que puede hacer cada una.",
+  "central.program.stop": "El programa que está en el disco del servidor no es el que está funcionando. Para que nadie trabaje con mitad de uno y mitad del otro, no se abre ninguna página hasta entonces: detenga el servidor y vuelva a iniciarlo en su ordenador. No se pierde nada de lo que ya se escribió.",
+  "central.program.told": "Alguien ha puesto otra versión del programa en el servidor. Su trabajo se sigue guardando. Cuando el servidor se haya iniciado otra vez, abra de nuevo esta página.",
+  "central.err.changed": "El programa en el disco del servidor ya es otro. Hay que iniciar el servidor otra vez antes de abrir un proyecto.",
+  "central.err.program": "El programa del servidor ha cambiado. Abra esta página otra vez."
 }

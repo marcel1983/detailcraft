@@ -18281,5 +18281,9 @@
   "central.st.packed": "Sent compressed to the browsers that ask for it: {to} instead of {from} since it started.",
   "central.st.packed.none": "Sent compressed to the browsers that ask for it.",
   "central.st.copy.unread": "Some files of these projects taken off could not be read from the disk (how many): {list}. The copy has them as the copy before had them, or lacks them if that one did not. Have the disk looked at; the names are in server.log.",
-  "central.note.nopeople": "the list of people of this project could not be read, so only administrators can open it. Open its page and set what each may do again."
+  "central.note.nopeople": "the list of people of this project could not be read, so only administrators can open it. Open its page and set what each may do again.",
+  "central.program.stop": "The program on the server's disk is another one than the one that is running. So that nobody works with half of each, no page is given until then: stop the server and start it again on its computer. Nothing that was written is lost.",
+  "central.program.told": "Somebody put another version of the program on the server. Your work goes on being saved. When the server has been started again, open this page again.",
+  "central.err.changed": "The program on the server's disk is another one now. The server has to be started again before a project can be opened.",
+  "central.err.program": "The program on the server is another one now. Open this page again."
 }

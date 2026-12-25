@@ -13,7 +13,7 @@ export const size = (n) => { if (n === null || n === undefined) return "—"; co
 export const errText = (e) => t(has('central.err.' + e.code) ? 'central.err.' + e.code : 'central.err.failed', { n: e.more?.seconds ?? e.more?.n ?? 10, why: e.more?.say || '', at: e.more?.at ? when(e.more.at) : '' });
 export async function api(path, body, { file = null, blob = false } = {}) {
   let r;
-  const init = body === undefined ? {} : { method: 'POST', headers: { 'X-DC-Token': S.token, 'Content-Type': 'application/octet-stream' }, body: file === null ? JSON.stringify(body) : new Blob([JSON.stringify(body) + '\n', file]) };
+  const init = body === undefined ? { headers: { 'X-DC-Program': S.data.build } } : { method: 'POST', headers: { 'X-DC-Program': S.data.build, 'X-DC-Token': S.token, 'Content-Type': 'application/octet-stream' }, body: file === null ? JSON.stringify(body) : new Blob([JSON.stringify(body) + '\n', file]) };
   try { r = await fetch('/api/' + path, init); } catch { throw Object.assign(new Error('net'), { code: 'net' }); }
   if (r.ok) return blob ? r : r.json();
   const j = await r.json().catch(() => ({}));
