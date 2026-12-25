@@ -17077,7 +17077,7 @@
     "one": "{n} barra de anclaje queda fuera de los cercos del pedestal {ped} o en ellos.",
     "other": "{n} barras de anclaje quedan fuera de los cercos del pedestal {ped} o en ellos."
   },
-  "foot.warn.rod-ties": "Pedestal {ped}: {has} cercos {bar} a no más de 125 mm de la parte superior alrededor de las barras de anclaje; se necesitan al menos {need}, tres del #3 o dos del #4 o mayores (ACI 318-19 10.7.6.1.5).",
+  "foot.warn.rod-ties": "Pedestal {ped}: cercos {bar} a no más de 125 mm de la parte superior alrededor de las barras de anclaje: {has}; se necesitan al menos {need}, tres del #3 o dos del #4 o mayores (ACI 318-19 10.7.6.1.5).",
   "foot.warn.rod-ties-close": "Pedestal {ped}: solo {gap} mm libres entre los cercos de arriba. Use menos cercos y más gruesos (ACI 318-19 25.7.2.1).",
   "foot.warn.rod-ties-ec": "Pedestal {ped}: con barras H no se revisan los cercos alrededor de las barras de anclaje.",
   "rebar.role.top-long": "Barras superiores, sentido largo",
@@ -17170,7 +17170,7 @@
   "foot.sheet.note.tie-steps": "Cercos desde la zapata, entre ejes: {steps}.",
   "foot.sheet.note.tie-low": "{n} más dentro de la zapata, cada {s}.",
   "foot.sheet.note.starters": "Arranques {bar}: {n}, a {at} entre ejes, {up} sobre la zapata.",
-  "foot.sheet.note.top-ties": "{n} cercos a no más de 125 mm de la parte superior, para las barras de anclaje.",
+  "foot.sheet.note.top-ties": "Cercos a no más de 125 mm de la parte superior, para las barras de anclaje: {n}.",
   "foot.sheet.note.ped-lap": "Solape {len} mm.",
   "foot.sheet.note.levels": "Parte superior de la zapata en {top}, fondo en {bottom}.",
   "foot.sheet.note.laps": "Solapes de las parrillas: {list} mm; longitud comercial {stock} mm; una barra sí y otra no se solapa más adelante.",

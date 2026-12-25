@@ -17070,7 +17070,7 @@
     "one": "{n} ancla queda fuera de los estribos del pedestal {ped} o en ellos.",
     "other": "{n} anclas quedan fuera de los estribos del pedestal {ped} o en ellos."
   },
-  "foot.warn.rod-ties": "Pedestal {ped}: {has} estribos {bar} a no más de 125 mm de la parte superior alrededor de las anclas; se necesitan al menos {need}, tres del #3 o dos del #4 o mayores (ACI 318-19 10.7.6.1.5).",
+  "foot.warn.rod-ties": "Pedestal {ped}: estribos {bar} a no más de 125 mm de la parte superior alrededor de las anclas: {has}; se necesitan al menos {need}, tres del #3 o dos del #4 o mayores (ACI 318-19 10.7.6.1.5).",
   "foot.warn.rod-ties-close": "Pedestal {ped}: solo {gap} mm libres entre los estribos de arriba. Use menos estribos y más gruesos (ACI 318-19 25.7.2.1).",
   "foot.warn.rod-ties-ec": "Pedestal {ped}: con varillas H no se revisan los estribos alrededor de las anclas.",
   "rebar.role.top-long": "Varillas superiores, sentido largo",
@@ -17163,7 +17163,7 @@
   "foot.sheet.note.tie-steps": "Estribos desde la zapata, a centros: {steps}.",
   "foot.sheet.note.tie-low": "{n} más dentro de la zapata, a cada {s}.",
   "foot.sheet.note.starters": "Arranques {bar}: {n}, a {at} entre centros, {up} sobre la zapata.",
-  "foot.sheet.note.top-ties": "{n} estribos a no más de 125 mm de la parte superior, para las anclas.",
+  "foot.sheet.note.top-ties": "Estribos a no más de 125 mm de la parte superior, para las anclas: {n}.",
   "foot.sheet.note.ped-lap": "Traslape {len} mm.",
   "foot.sheet.note.levels": "Parte superior de la zapata en {top}, fondo en {bottom}.",
   "foot.sheet.note.laps": "Traslapes de las parrillas: {list} mm; largo comercial {stock} mm; una varilla sí y otra no se traslapa más adelante.",

@@ -17198,7 +17198,7 @@
     "one": "{n} rod is outside the ties of pedestal {ped} or in them.",
     "other": "{n} rods are outside the ties of pedestal {ped} or in them."
   },
-  "foot.warn.rod-ties": "Pedestal {ped}: {has} ties {bar} within 125 mm of the top round the anchor rods; at least {need} are needed, three of #3 or two of #4 or larger (ACI 318-19 10.7.6.1.5).",
+  "foot.warn.rod-ties": "Pedestal {ped}: ties {bar} within 125 mm of the top round the anchor rods: {has}; at least {need} are needed, three of #3 or two of #4 or larger (ACI 318-19 10.7.6.1.5).",
   "foot.warn.rod-ties-close": "Pedestal {ped}: only {gap} mm clear between the ties at the top. Use fewer and thicker ties (ACI 318-19 25.7.2.1).",
   "foot.warn.rod-ties-ec": "Pedestal {ped}: the ties round the anchor rods are not checked with H bars.",
   "rebar.role.top-long": "Top bars, long way",
@@ -17291,7 +17291,7 @@
   "foot.sheet.note.tie-steps": "Ties up from the footing, center to center: {steps}.",
   "foot.sheet.note.tie-low": "{n} more inside the footing, {s} apart.",
   "foot.sheet.note.starters": "Starters {bar}: {n}, {at} between centers, {up} above the footing.",
-  "foot.sheet.note.top-ties": "{n} ties within 125 mm of the top, for the anchor rods.",
+  "foot.sheet.note.top-ties": "Ties within 125 mm of the top, for the anchor rods: {n}.",
   "foot.sheet.note.ped-lap": "Lap {len} mm.",
   "foot.sheet.note.levels": "Top of the footing at {top}, bottom at {bottom}.",
   "foot.sheet.note.laps": "Laps of the mats: {list} mm; stock length {stock} mm; every other bar is lapped further along.",
