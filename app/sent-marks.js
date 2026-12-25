@@ -12,6 +12,7 @@
  *   pinned(S, of, { ids, print(id), mainOf(id) }) → { at: Map(piece → mark), closed(mark) }      of: 'asm' | 'part'; ids: the pieces there are; print: what one is now (marks.js print)
  *   S.names[of]: Set of all those marks · S.taken[of]: the same in lower case · S.ids[of]: the pieces that were ever sent · S.no: Map(main part → its position number)
  *   freeOf(S, kept) → the kept marks without those of the sendings
+ *      where a mark went in several sendings, what the last of them says of equal pieces is what counts
  *   sheetRows(state, marks, id?) → marks for drawing sheets: where a mark is shared with later sendings (`eq`), its row has only the pieces of the sending `id`, and says so (row.sent); without id, those
  *       that were not sent yet, or, when all were, those of the last sending. The same marks when nothing is shared
  *   countText(row) → '3', or '3 (Sending 1)'
@@ -26,7 +27,7 @@ export function sentMarks(state) {
     const off = new Set(x.off || []), free = x.void ? null : new Set(x.open?.ids || []), add = x.void ? new Set() : new Set(x.open?.add || []);
     for (const of of ['asm', 'part']) {
       const closed = of === 'asm' ? x.eq < 2 : x.eq < 1;
-      for (const r of x[of]) { S[of].push({ m: r.m, s: r.s, ids: r.ids, free, add, off, closed }); for (const id of r.ids) S.ids[of].add(id); if (!closed && !x.void) S.open.add(of + ':' + r.m); if (of === 'asm' && r.n && !x.void) r.ids.forEach((id, i) => S.no.set(id, r.n[i])); }
+      for (const r of x[of]) { S[of].push({ m: r.m, s: r.s, ids: r.ids, free, add, off, closed }); for (const id of r.ids) S.ids[of].add(id); if (!x.void) S.open[closed ? 'delete' : 'add'](of + ':' + r.m); if (of === 'asm' && r.n && !x.void) r.ids.forEach((id, i) => S.no.set(id, r.n[i])); }
       for (const b of [x, ...(x.past || [])]) for (const r of b[of]) { S.taken[of].add(r.m.toLowerCase()); S.names[of].add(r.m); }
     }
   }
@@ -51,7 +52,8 @@ export function sheetRows(state, marks, id = null) {
   if (marks.sheetRows || !state?.sendings?.some((x) => x.eq > 0 && !x.void)) return marks;
   const all = state.sendings.filter((x) => !x.void), mine = id && all.find((x) => x.id === id), name = (x) => saySending({ ...x, name: '' });
   const rows = (of, list) => {
-    const by = new Map(); for (const x of all) if (of === 'asm' ? x.eq > 1 : x.eq > 0) for (const r of x[of]) by.set(r.m, [...(by.get(r.m) || []), [x, new Set(r.ids)]]);
+    const by = new Map(); for (const x of all) for (const r of x[of]) by.set(r.m, [...(by.get(r.m) || []), [x, new Set(r.ids)]]);
+    for (const [m, l] of by) if (l.length < 2 && (of === 'asm' ? l[0][0].eq < 2 : l[0][0].eq < 1)) by.delete(m);   // its own, and nobody else's
     return !by.size ? list : list.map((r) => {
       const went = by.get(r.mark); if (!went) return r;
       const own = mine && went.find(([x]) => x.id === id), left = r.ids.filter((q) => !went.some(([, ids]) => ids.has(q))), [x, ids] = own || (left.length ? [null, new Set(left)] : went.at(-1)), here = r.ids.filter((q) => ids.has(q));

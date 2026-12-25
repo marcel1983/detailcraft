@@ -122,7 +122,7 @@ export function putPlan(tx, plan, issuesToo = true) {
   const { state, rec } = plan;
   if (issuesToo && plan.issues.length) tx.addIssues(plan.issues);
   if (plan.kept.length) tx.keepMarks(plan.kept);
-  putSendings(tx, [...(state.sendings || []).filter((x) => x.id !== rec.id), rec]);
+  putSendings(tx, [...(tx.s.sendings || []).filter((x) => x.id !== rec.id), rec]);
   if (plan.stage) {
     const s = { ...plan.after, sendings: [...(state.sendings || []).filter((x) => x.id !== rec.id), rec] }, pieces = piecesOf(s, plan.built, plan.marks3), revs = revsOf(s);
     markStage(tx, { state: s, pieces, revs, marks: plan.marks3, prog: progress(s, pieces, revs, plan.marks3) }, plan.ids, ['issued'], { d: rec.at, by: rec.by || '', note: saySending({ ...rec, name: '' }) });
@@ -151,6 +151,6 @@ export function changesOf(state, x, { built, marks, pieces }) {
   return out;
 }
 export function doneOf(state, prog, x) {
-  const ids = x.asm.flatMap((r) => r.ids), n = new Map(); for (const id of ids) for (const s of entryOf(prog, id).st.keys()) if (s !== 'issued') n.set(s, (n.get(s) || 0) + 1);
-  return stagesOf(state).filter((s) => n.has(s.id)).map((stage) => ({ stage, n: n.get(stage.id) }));
+  const ids = x.asm.flatMap((r) => r.ids), n = new Map(); for (const id of ids) for (const s of entryOf(prog, id).st.keys()) n.set(s, (n.get(s) || 0) + 1);
+  const l = stagesOf(state), from = l.findIndex((s) => s.id === 'issued'); return l.slice(Math.max(from, l.findIndex((s) => s.id === 'drawn')) + 1).filter((s) => n.has(s.id)).map((stage) => ({ stage, n: n.get(stage.id) }));
 }

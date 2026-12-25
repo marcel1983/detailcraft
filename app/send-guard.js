@@ -82,7 +82,7 @@ export function sentWhy(now, after, cache = {}) {
   // a closed mark goes to nobody else
   for (const x of fresh) for (const of of ['asm', 'part']) for (const r of x[of]) for (const q of after.sendings) if (q !== x && [q, ...(q.past || [])].some((b) => b[of].some((y) => y.m.toLowerCase() === r.m.toLowerCase()))) {
     const shut = (z) => (of === 'asm' ? z.eq < 2 : z.eq < 1);
-    if ((shut(q) || shut(x)) && !(q.void && r.ids.some((id) => q[of].some((y) => y.ids.includes(id))))) return { code: 'twice', what: r.m, send: saySending(q) };
+    if (shut(q.no > x.no && fresh.includes(q) ? x : q) && !(q.void && r.ids.some((id) => q[of].some((y) => y.ids.includes(id))))) return { code: 'twice', what: r.m, send: saySending(q) };
   }
   const bad = changedIn(now, after, cache);
   if (bad.length) return { code: 'sent', what: [...new Set(bad.map((q) => q.x.asm.find((r) => r.ids.includes(q.id))?.m || '?'))].slice(0, 8).join(', '), send: saySending(bad[0].x) };

@@ -3,7 +3,7 @@
  * prod-ui.js — the Production tab: where each piece is in the shop and on site, the pieces to look at again after a change, the stages, and the model in the color of its stage. Its other views are lots-ui.js,
  * loads-ui.js and prod-files-ui.js. The engine is prod-state.js.
  *
- *   mountProduction(ctx) → { panel(), problems(), paint(view) before the model is drawn, opened(), show(view), kit: the `h` below, for pnest-ui.js }
+ *   mountProduction(ctx) → { send(ids?) the window "Send to production" (send-ui.js), panel(), problems(), paint(view) before the model is drawn, opened(), show(view), kit: the `h` below, for pnest-ui.js }
  *     ctx: { ST, root, stage (the 3D view's element), print, edit, ask, renderReport, redraw(), setTool, setSelection, selected(), refForPart, download, safeName, restoreFocus, author(), pickFile(types) → { name, bytes }, dims(),
  *            sheetInfo() → { paper, block, office, dims, date, model }, drawings() → sheets, shopDrawings() → sheets, listSheets(part) , nc(part) → { files, notes } }
  *   A view gets `h`: { ...ctx, now() → what prod-state.js and load-list.js ask for, btn, field, input, select, table, dialog, picked() → [piece], find(pieces), len, kg, last(k, v) → what was typed last }
@@ -22,11 +22,13 @@ import { readCode } from './prod-labels.js';
 import { mountLots } from './lots-ui.js';
 import { mountLoads } from './loads-ui.js';
 import { mountProdFiles } from './prod-files-ui.js';
+import { mountSendings } from './send-ui.js';
+import { sendProblems } from './send-check.js';
 
 const NONE = '#b9c0c8', CHECK = '#e6007e', ROWS = 150;
 let uid = 0;
 export function mountProduction(ctx) {
-  const { ST, print } = ctx, S = () => ST.model.state; let kept = null, view = 'status', paintOn = false, only = null, all = false, ticked = new Set(), at = '';
+  const { ST, print } = ctx, S = () => ST.model.state; let kept = null, view = 'status', paintOn = '', only = null, all = false, ticked = new Set(), at = '';
   const filter = { phase: '', lot: '', stage: '', text: '', by: 'phase' }, form = { stage: '', n: '', d: '', by: null, note: '', before: false }, typed = new Map();
   /** All of it as the model is now. */
   function now() {
@@ -56,17 +58,19 @@ export function mountProduction(ctx) {
   /** Shows pieces in the model. */
   function find(pieces) { const refs = pieces.map((p) => { const q = ST.built.byId.get(p.id); return q?.stair ? { kind: 'stair', id: q.stair } : ctx.refForPart(p.id); }).filter(Boolean), seen = new Set(); if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection(refs.filter((r) => { const k = r.kind + r.id; return !seen.has(k) && seen.add(k); })); }
   const h = { ...ctx, now, btn, field, input, select, check, table, dialog, picked, find, len, kg, again, dims, last: (k, v) => (v === undefined ? typed.get(k) ?? '' : void typed.set(k, v)), who: () => typed.get('by') ?? ctx.author(), places: (l) => { const s = l.map((p) => p.pos + (p.place ? ' ' + p.place : '')); return s.slice(0, 8).join(', ') + (s.length > 8 ? ' … +' + (s.length - 8) : ''); } };
-  const lots = mountLots(h), loads = mountLoads(h), files = mountProdFiles(h);
+  h.painting = () => paintOn; h.paintBy = turn;
+  const lots = mountLots(h), loads = mountLoads(h), files = mountProdFiles(h), sent = mountSendings(h);
 
   // ---- the color of the stage ----
   function colorOf(id) { const n = now(), e = entryOf(n.prog, id), s = lastOf(stagesOf(S()), e); return !s ? NONE : [...e.st.values()].some((v) => v.bad.length) ? CHECK : s.color; }
   function paint(v = ST.view) {
     if (!v) return; const on = paintOn;
-    if (!on) { v.partColor = null; v.paintKey = ''; legend(); return; } const by = new Map(now().pieces.map((p) => [p.id, colorOf(p.id)])); v.partColor = (p) => by.get(ST.marks.asmOf.get(p.id)) || ''; v.paintKey = [...by].map(([id, c]) => id + c).join(''); legend(by);
+    if (!on) { v.partColor = null; v.paintKey = ''; legend(); return; } const own = on === 'sent' ? sent.colors() : null, by = new Map(now().pieces.map((p) => [p.id, own ? own.get(p.id) || NONE : colorOf(p.id)])); v.partColor = (p) => by.get(ST.marks.asmOf.get(p.id)) || ''; v.paintKey = [...by].map(([id, c]) => id + c).join(''); legend(by);
   }
   function legend(by = null) {
-    ctx.stage.querySelector('[data-prod-legend]')?.remove(); if (!by) return; const count = new Map(); for (const c of by.values()) count.set(c, (count.get(c) || 0) + 1); const st = stagesOf(S()), per = new Map(); for (const [id, c] of by) { const s = c === NONE ? '' : c === CHECK ? '!' : lastOf(st, entryOf(now().prog, id)).id; per.set(s, (per.get(s) || 0) + 1); }
-    const row = (c, name, n) => el('li', {}, el('span', { className: 'dc-prod-dot', style: 'background:' + c }), name + ' (' + n + ')'); ctx.stage.append(el('div', { className: 'dc-prod-legend', dataset: { prodLegend: '' }, role: 'note' }, el('strong', {}, tr('prod.legend')), el('ul', {}, ...(per.get('') ? [row(NONE, tr('prod.none'), per.get(''))] : []), ...st.filter((s) => per.get(s.id)).map((s) => row(s.color, stageName(s), per.get(s.id))), ...(per.get('!') ? [row(CHECK, tr('prod.check.short'), per.get('!'))] : [])), btn(tr('prod.legend.off'), () => turn(false), { link: true })));
+    ctx.stage.querySelector('[data-prod-legend]')?.remove(); if (!by) return; const count = new Map(); for (const c of by.values()) count.set(c, (count.get(c) || 0) + 1); if (paintOn === 'sent') { const free = count.get(NONE) || 0; ctx.stage.append(el('div', { className: 'dc-prod-legend', dataset: { prodLegend: 'sent' }, role: 'note' }, el('strong', {}, tr('send.legend')), el('ul', {}, ...[...(free ? [{ color: NONE, name: tr('send.legend.not'), n: free }] : []), ...sent.legend()].map((q) => el('li', {}, el('span', { className: 'dc-prod-dot', style: 'background:' + q.color }), q.name + ' (' + q.n + ')'))), btn(tr('prod.legend.off'), () => turn(''), { link: true }))); return; }
+    const st = stagesOf(S()), per = new Map(); for (const [id, c] of by) { const s = c === NONE ? '' : c === CHECK ? '!' : lastOf(st, entryOf(now().prog, id)).id; per.set(s, (per.get(s) || 0) + 1); }
+    const row = (c, name, n) => el('li', {}, el('span', { className: 'dc-prod-dot', style: 'background:' + c }), name + ' (' + n + ')'); ctx.stage.append(el('div', { className: 'dc-prod-legend', dataset: { prodLegend: '' }, role: 'note' }, el('strong', {}, tr('prod.legend')), el('ul', {}, ...(per.get('') ? [row(NONE, tr('prod.none'), per.get(''))] : []), ...st.filter((s) => per.get(s.id)).map((s) => row(s.color, stageName(s), per.get(s.id))), ...(per.get('!') ? [row(CHECK, tr('prod.check.short'), per.get('!'))] : [])), btn(tr('prod.legend.off'), () => turn(''), { link: true })));
   }
   function turn(on) { paintOn = on; paint(); ctx.redraw(); again(); }
 
@@ -127,7 +131,7 @@ export function mountProduction(ctx) {
   }
   function status() {
     const n = now(), st = stagesOf(S()), out = []; form.stage = st.some((s) => s.id === form.stage) ? form.stage : (st.find((s) => s.id === 'cut') || st[0]).id; const lotList = S().lots || [], L = lotsOf(S(), n.pieces).of;
-    out.push(el('div', { className: 'dc-rep-head' }, check(tr('prod.paint'), paintOn, turn, { data: { prodPaint: '' } }), btn(tr('prod.stages.title') + '…', editStages, { link: true, data: { prodStages: '' } }), ...(S().issues?.length ? [btn(tr('prod.issued.take'), fromIssues, { link: true, title: tr('prod.issued.hint'), data: { prodIssued: '' } })] : [])), ...checks(n));
+    out.push(el('div', { className: 'dc-rep-head' }, check(tr('prod.paint'), paintOn === 'stage', (on) => turn(on ? 'stage' : ''), { data: { prodPaint: '' } }), btn(tr('prod.stages.title') + '…', editStages, { link: true, data: { prodStages: '' } }), ...(S().issues?.length ? [btn(tr('prod.issued.take'), fromIssues, { link: true, title: tr('prod.issued.hint'), data: { prodIssued: '' } })] : [])), ...checks(n));
     // totals
     const key = { phase: (p) => { const q = S().phases.find((x) => x.n === p.phase); return p.phase + (q?.name ? ' ' + q.name : ''); }, lot: (p) => L.get(p.id)?.map((l) => l.name) || [tr('prod.lot.none')], type: (p) => tr('rep.type.' + p.type) }[filter.by], T = totals(st, n.pieces, n.prog, key).sort((a, b) => compare(a.key, b.key)), whole = totals(st, n.pieces, n.prog)[0], cell = (r, s) => { const q = r.st[s.id]; return el('td', { className: 'n', title: tr('prod.cell', { n: q.n, all: r.n, kg: kg(q.kg) }) }, q.n || q.check ? el('span', { className: 'dc-prod-bar', style: `--p:${Math.round(100 * q.kg / (r.kg || 1))}%;--c:${s.color}` }, q.n + '/' + r.n + (q.check ? ' +' + q.check + '?' : '')) : '–', q.n ? el('small', {}, kg(q.kg)) : null); };
     out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('prod.totals')), select(['phase', 'lot', 'type'].map((k) => [k, tr('prod.by.' + k)]), filter.by, (v) => { filter.by = v; again(); }, { label: tr('prod.totals'), data: { prodBy: '' } })), table([tr('prod.by.' + filter.by), { n: tr('prod.col.qty') }, { n: dims(weightUnit) }, ...st.map((s) => ({ n: stageName(s) }))], [...T, ...(T.length > 1 ? [{ ...whole, key: tr('prod.li.sum') }] : [])].map((r) => el('tr', { className: r.st === whole.st ? 'total' : '' }, el('td', {}, r.key), el('td', { className: 'n' }, String(r.n)), el('td', { className: 'n' }, dims(() => weightText(r.kg, 0))), ...st.map((s) => cell(r, s)))), { data: { prodTotals: '' } }));
@@ -147,17 +151,18 @@ export function mountProduction(ctx) {
   function fromIssues() { const n = now(), st = stagesOf(S()).find((s) => s.id === 'issued'); if (!st) { print(tr('prod.issued.no-stage')); return; } const list = n.pieces.filter((p) => n.revs.has('A-' + p.mark) && !entryOf(n.prog, p.id).st.has('issued')); if (!list.length) { print(tr('prod.issued.none')); return; } let k = 0; if (ctx.edit(tr('prod.undo.mark', { stage: stageName(st) }), (tx) => { k = mark(tx, now(), list.map((p) => p.id), ['issued'], more()); return true; })) print(tr('prod.said.mark', { n: k, stage: stageName(st), list: h.places(list) })); again(); }
 
   function panel() {
-    const views = [['status', tr('prod.view.status')], ['lots', tr('prod.view.lots')], ['loads', tr('prod.view.loads')], ['files', tr('prod.view.files')]], out = [el('div', { className: 'dc-prod-views', role: 'group', 'aria-label': tr('prod.tab') }, ...views.map(([k, l]) => btn(l, () => { view = k; again(); ctx.root.querySelector(`[data-prod-view="${k}"]`)?.focus(); }, { on: view === k, data: { prodView: k } })))];
-    if (!ST.built.parts.length) return [...out, el('p', { className: 'dc-note' }, tr('prod.empty'))]; const focus = keep(); const body = view === 'lots' ? lots.panel() : view === 'loads' ? loads.panel() : view === 'files' ? files.panel() : status(); if (focus) queueMicrotask(focus); return [...out, el('div', { className: 'dc-prod', dataset: { prod: view } }, ...body)];
+    const views = [['status', tr('prod.view.status')], ['lots', tr('prod.view.lots')], ['loads', tr('prod.view.loads')], ['files', tr('prod.view.files')], ['sent', tr('send.view')]], out = [el('div', { className: 'dc-prod-views', role: 'group', 'aria-label': tr('prod.tab') }, ...views.map(([k, l]) => btn(l, () => { view = k; again(); ctx.root.querySelector(`[data-prod-view="${k}"]`)?.focus(); }, { on: view === k, data: { prodView: k } })))];
+    if (!ST.built.parts.length) return [...out, el('p', { className: 'dc-note' }, tr('prod.empty'))]; const focus = keep(); const body = view === 'lots' ? lots.panel() : view === 'loads' ? loads.panel() : view === 'files' ? files.panel() : view === 'sent' ? sent.panel() : status(); if (focus) queueMicrotask(focus); return [...out, el('div', { className: 'dc-prod', dataset: { prod: view } }, ...body)];
   }
   /** The control in use keeps the focus when the panel is drawn again. */
   function keep() { const a = document.activeElement, box = a?.closest?.('[data-prod]'); if (!box) return null; const d = Object.entries(a.dataset || {})[0]; if (!d) return null; const same = (q) => q.dataset[d[0]] === d[1], n = [...box.querySelectorAll('input,select,button,textarea,g')].filter(same).indexOf(a); return () => { const b = ctx.root.querySelector('[data-prod]'), q = b && [...b.querySelectorAll('input,select,button,textarea,g')].filter(same)[n]; q?.focus({ preventScroll: true }); }; }
 
   function problems() {
-    if (!usesProduction(S()) || !ST.built.parts.length) return []; const n = now(), out = [], src = { kind: 'engine', name: 'detailcraft.production' }, add = (id, severity, key, vars, pieces) => out.push({ id: 'prod:' + id, code: 'prod.' + key, severity, msg: { key: 'prod.prob.' + key, vars }, text: tr('prod.prob.' + key, vars), about: pieces.slice(0, 50).map((p) => ({ kind: 'member', id: p.id, label: p.pos })), source: src }), some = (l) => l.slice(0, 6).map((p) => p.pos).join(', ') + (l.length > 6 ? ' … (' + l.length + ')' : '');
+    if ((!usesProduction(S()) && !S().sendings?.length) || !ST.built.parts.length) return []; const n = now(), out = [], src = { kind: 'engine', name: 'detailcraft.production' }, add = (id, severity, key, vars, pieces) => out.push({ id: 'prod:' + id, code: 'prod.' + key, severity, msg: { key: 'prod.prob.' + key, vars }, text: tr('prod.prob.' + key, vars), about: pieces.slice(0, 50).map((p) => ({ kind: 'member', id: p.id, label: p.pos })), source: src }), some = (l) => l.slice(0, 6).map((p) => p.pos).join(', ') + (l.length > 6 ? ' … (' + l.length + ')' : '');
+    if (S().sendings?.length) for (const q of sendProblems(n, ST.model)) add(q.id, q.severity, 'send-' + q.key, q.vars, q.pieces.map((id) => n.by.get(id)).filter(Boolean));
     if (n.prog.check.length) { const l = n.prog.check.map((c) => c.p); add('check', 'warning', 'check', { list: some(l) }, l); } if (n.prog.gone.length) add('gone', 'warning', 'gone', { list: [...new Set(n.prog.gone.map((g) => g.m))].slice(0, 6).join(', ') }, []);
     if (S().lots?.length) { const L = lotsOf(S(), n.pieces); if (L.none.length) add('no-lot', 'note', 'no-lot', { list: some(L.none) }, L.none); if (L.twice.length) add('two-lots', 'warning', 'two-lots', { list: some(L.twice.map((q) => q.p)) }, L.twice.map((q) => q.p)); }
     for (const l of S().loads || []) if (l.snap ? l.snap.rows.length : l.items.length) { const p = placed(n, l); if (p.bad.length) add('load:' + l.id, p.bad.every((b) => ['no-kg'].includes(b.k)) ? 'note' : 'warning', 'load', { name: l.name, what: sayBad(p.bad[0], p.laid, len) + (p.bad.length > 1 ? ' (+' + (p.bad.length - 1) + ')' : '') }, []); } return out;
   }
-  return { panel, problems, paint, kit: h, opened() { kept = null; ticked.clear(); only = null; at = ''; paintOn = false; Object.assign(filter, { phase: '', lot: '', stage: '', text: '' }); loads.opened(); files.opened(); lots.opened(); }, show(v) { view = v || view; ST.reportTab = 'prod'; ctx.renderReport(); } };
+  return { panel, problems, paint, kit: h, opened() { kept = null; ticked.clear(); only = null; at = ''; paintOn = ''; Object.assign(filter, { phase: '', lot: '', stage: '', text: '' }); loads.opened(); files.opened(); lots.opened(); sent.opened(); }, send: (ids) => { view = 'sent'; sent.start(ids); }, show(v) { view = v || view; ST.reportTab = 'prod'; ctx.renderReport(); } };
 }

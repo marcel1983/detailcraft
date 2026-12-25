@@ -123,6 +123,7 @@ import { mountAutopilot } from './autopilot-ui.js';   // 0.8 EG.73: the Autopilo
 import { mountNesting } from './pnest-ui.js';   // the Plate nesting tab: plates on sheets for cutting
 import { mountProduction } from './prod-ui.js';   // the Production tab: stages, lots, truck loads, the shop's table and labels
 import { usesProduction } from './prod-rec.js';
+import { live, saySending } from './send-rec.js';   // what was sent to production
 import { listSheets } from './lists-xlsx.js';
 import { mountErection } from './erection-ui.js';   // 0.8 EG.72: the Erection tab (crane chart, picks, the movie file)
 import { mountAnalysis } from './analysis-ui.js';   // 0.6 LC.4: the Analysis tab (frame analysis, an aid, not a code check)
@@ -847,7 +848,7 @@ async function start(root) {
       case 'ownapart': return void ownUi.apart();
       case 'plant': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openPlant(g && !isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // 0.13 FX.745: a rack member selected opens its rack
       case 'gen': { const g = ST.sel?.kind === 'member' ? ST.model.member(ST.sel.id)?.gen : null; return openGen(g && isGenTag(g) ? { id: g.slice(0, g.indexOf(':')) } : {}); }   // trusses, portal frames, spiral stairs: a member of one selected opens its form
-      case 'undo': { const l = ST.model.undo(); if (l || !ST.model.stepSaid) print(l ? tr('app.undo.done', { label: l }) : tr('app.undo.nothing')); return; }
+      case 'undo': { const had = live(ST.model.state), l = ST.model.undo(), gone = l && had.find((x) => !live(ST.model.state).some((q) => q.id === x.id)); if (l || !ST.model.stepSaid) print(l ? tr('app.undo.done', { label: l }) + (gone ? ' ' + tr('send.undone', { send: saySending(gone) }) : '') : tr('app.undo.nothing')); return; }
       case 'redo': { const l = ST.model.redo(); if (l || !ST.model.stepSaid) print(l ? tr('app.redo.done', { label: l }) : tr('app.redo.nothing')); return; }
       case 'delete': return deleteSelection();
       case 'copy': return void copySelection();
@@ -893,6 +894,7 @@ async function start(root) {
       case 'exchange': return void exchange('out');   // xch-ui.js: solids, SDNF and CIS/2 for other programs
       case 'bcf': ST.bcfUi.show(); ui.report.focus(); return;
       case 'production': ST.prodUi.show('status'); ui.report.focus(); print(tr('prod.opened')); return;
+      case 'send': ST.prodUi.show('sent'); ST.prodUi.send(); return;   // send-ui.js
       case 'pnest': ST.nestUi.show(); ui.report.focus(); print(tr('pnest.opened')); return;
       case 'loads': ST.prodUi.show('loads'); ui.report.focus(); print(tr('prod.opened')); return;
       case 'weldlist': ST.reportTab = 'welds'; renderReport(); ui.report.focus(); print(tr('weld.tab.opened')); return;   // MW.659
@@ -1814,7 +1816,7 @@ async function start(root) {
     sheetInfo: () => { const o = ST.inForce; return { paper: o.paper, block: o.block, office: ST.titles.office(o.block), dims: o.dims, date: localDay(), model: ST.model.state.name }; },
     drawings: () => makeDrawings().sheets, shopDrawings: () => makeShop().sheets,
     listSheets: (part) => listSheets({ ...part, schedule: NO_BARS, nest: nestResult(ST.inForce.nest, part), dims: ST.inForce.dims }),
-    nc: (part) => ncOf(part),
+    nc: (part) => ncOf(part), sendMake: { drawings: (s, m) => makeDrawings(undefined, null, s, m), shop: (s, m) => makeShop(s, m) },
   });
   ST.nestUi = mountNesting({ ST, root, print, edit, ask, renderReport, download, safeName, kit: ST.prodUi.kit, pickFile: ST.prodUi.kit.pickFile, sheetInfo: ST.prodUi.kit.sheetInfo });
 

@@ -34,7 +34,7 @@ const TOOLBOX = [   // ORS4 menu (owner 2026-11-27): File, Edit and View first, 
   ['view', ['view.fit', 'view.3d', 'view.plan', 'view.elevation']],
   ['place',['place.select', 'place.beam', 'place.column', 'place.brace', 'place.plate', 'place.shape', 'place.taper', 'place.bolt', 'place.weld', 'place.handweld', 'place.footing', 'place.stair', 'place.plant', 'place.gen', 'place.concrete']],
   ['connect', [...connectOrder().map((k) => 'connect.' + k), 'connect.similar', 'connect.boltlengths', 'connect.ownlist', 'connect.ownsave', 'connect.ownapart']],
-  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.bom', 'output.report', 'output.production', 'output.loads', 'output.cutdxf']],
+  ['output',['output.drawings', 'output.shop', 'output.rc-sheets', 'output.markrules', 'output.bom', 'output.report', 'output.production', 'output.send', 'output.loads', 'output.cutdxf']],
 ];
 const MEMBER_KINDS = ['beam', 'column', 'brace', 'plate'];
 const CONN_KINDS = kindTypes();
