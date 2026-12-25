@@ -7,7 +7,7 @@
  *                         given, [{ label, by, byId, at }]
  *   l-<q>.log             the edits after it: { q, c, n, u, by, label, ops, at }; { q, whole, … } when the project went back to an earlier version: the whole file
  *   texts/<hash>          pictures, drawings and sheets that are too large for an edit, until the next model file has them
- *   j-<q>.json            what a copy that was joined with edit q brought: { q, from (the version it was made from), u, map: [[number in the copy, number here]], names, ops }; { q, back } the project went back. So the same copy, brought
+ *   j-<q>.json            what a copy that was joined with edit q brought: { q, from (the version it was made from), u, by, at, w (its clock: app/copy-clock.js), seen (what of it stood there already as another's piece), map: [[number in the copy, number here]], names, ops }; { q, back } the project went back. So the same copy, brought
  *                         back once more, is known (known-copy.mjs). It goes with the version the copy was made from
  *   seats.json            who has had which number in the session (ids are numbered by it, so one is never given twice)
  *

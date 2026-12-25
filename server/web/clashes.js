@@ -8,8 +8,8 @@
  */
 import { el, put, t, has, btn } from './parts.js';
 
-const WORD = { theirs: 'central.join.theirs', mine: 'central.join.mine', both: 'central.join.both' }, usual = (c) => (c.can.includes('both') ? 'both' : 'theirs');
-const kindOf = (c) => { const k = 'central.thing.' + c.what.list; return t(has(k) ? k : 'central.thing.other'); };
+const WORD = { theirs: 'central.join.theirs', mine: 'central.join.mine', both: 'central.join.both' }, usual = (c) => c.usual || (c.can.includes('both') ? 'both' : 'theirs');
+const kindOf = (c) => { if (c.why === 'lacks') return t('central.thing.other'); const k = 'central.thing.' + c.what.list; return t(has(k) ? k : 'central.thing.other'); };
 export function clashList({ said, about, onTake }) {
   const node = el('div', { className: 'clashes' }), L = { node, take: {}, show }; let list = [], rows = new Map(), key = '', names = new Map(), pick = { by: '', kind: '', phase: '' }, body = null, count = null;
   const now = (c) => L.take[c.id] || usual(c), shown = () => list.filter((c) => (!pick.by || c.by === pick.by) && (!pick.kind || kindOf(c) === pick.kind) && (!pick.phase || (pick.phase === '-' ? !c.phase.length : c.phase.includes(Number(pick.phase)))));
@@ -23,7 +23,7 @@ export function clashList({ said, about, onTake }) {
   const choice = (label, id, options) => { if (options.length < 2) { pick[id] = ''; return null; } const s = el('select', { dataset: { pick: id }, onchange: () => { pick[id] = s.value; filter(); } }, el('option', { value: '' }, t('central.join.all')), ...options.map(([v, w]) => el('option', { value: v }, w))); if (![...options].some(([v]) => v === pick[id])) pick[id] = ''; s.value = pick[id]; return el('label', {}, label + ' ', s); };
   const all = (v) => { let n = 0, no = 0; for (const c of shown()) if (set(c, v)) n++; else no++; tell(); if (no) count.textContent += ' ' + t('central.join.all.no', { n: no }); if (n) onTake(); };
   function show(plan) {
-    list = plan.clashes; names = new Map(plan.phases || []); const k = JSON.stringify(list.map((c) => [c.id, c.why, c.mine, c.theirs, c.did, c.by, c.can])); if (k === key && body) return; key = k;
+    list = plan.clashes; names = new Map(plan.phases || []); const k = JSON.stringify(list.map((c) => [c.id, c.why, c.mine, c.theirs, c.did, c.by, c.can, c.usual, c.list])); if (k === key && body) return; key = k;
     const ids = new Set(list.map((c) => c.id)); for (const id of Object.keys(L.take)) if (!ids.has(id)) delete L.take[id];
     if (!list.length) { put(node); body = null; return; }
     const top = node.querySelector('.scroll')?.scrollTop || 0, people = [...new Set(list.map((c) => c.by).filter(Boolean))].sort(), kinds = [...new Set(list.map(kindOf))].sort(), phases = [...new Set(list.flatMap((c) => c.phase))].sort((a, b) => a - b);

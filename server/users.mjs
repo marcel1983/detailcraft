@@ -50,7 +50,8 @@ class Tries {
     const held = keys.map(([k, v]) => { const e = this.by.get(k + v) || { n: 0, until: 0, at: this.now() }; e.run = (e.run || 0) + 1; this.by.set(k + v, e); return e; });
     return (wrong) => { for (const e of held) e.run--; if (wrong) this.wrong(name, from); else if (wrong === false) this.right(name, from); for (const ok of this.line.splice(0)) ok(); };
   }
-  _n(e) { return e.until && this.now() - e.until > 3600e3 ? 0 : e.n; }
+  /** How many count: an hour after the last wrong one they are forgotten, so a mistake now and then never adds up to a wait for everybody at one address. */
+  _n(e) { return this.now() - Math.max(e.until || 0, e.at || 0) > 3600e3 ? 0 : e.n; }
   wrong(name, from) {
     const t = this.now();
     for (const [k, v, max] of Tries.keys(name, from)) { const e = this.by.get(k + v) || { n: 0, until: 0 }; e.n = this._n(e) + 1; e.at = t; if (e.n >= max) e.until = t + Math.min(900e3, 30e3 * 2 ** Math.min(10, e.n - max)); else e.until = 0; this.by.set(k + v, e); }

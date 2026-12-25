@@ -12,11 +12,12 @@
  *        A piece, a concrete element too, counts with the phase it had and the one it gets; concrete settings and loose bars have none. A connection or a weld is in every phase of the pieces it joins, a part welded to another also in that one's. Notes on
  *        drawings, issues with others and the talk about clashes have no phase and are free; a new profile, connection or report format of the user's may be added, not changed.
  *   lockWhy(now, after, mayUnlock) → null, or { code: 'locked' | 'unlock' }   lock.js: the same rule Model.change has, here for edits that crossed on the way
- *   cleanCopyOf(x)         { project, q } of a copy taken from the server, or null
+ *   cleanCopyOf(x)         { project, q, w (copy-clock.js) } of a copy taken from the server, or null
  */
 import { membersOf } from './conn-kinds.js';
 import { ownerOf } from './hand-welds.js';
 import { lockGuard } from './lock.js';
+import { cleanClock } from './copy-clock.js';
 import { split, listAt } from './state-lists.js';
 
 export const RIGHTS = Object.freeze(['detail', 'issue', 'status', 'unlock', 'manage']);
@@ -39,7 +40,7 @@ export function mayGive(who, was, next) {
   const phases = [Infinity, ...new Set([...(was?.phases || []), ...(next?.phases || []), ...who.phases])];
   return phases.every((p) => who.phases.includes(p) || RIGHTS.every((r) => holds(was, r, p) === holds(next, r, p)));
 }
-export const cleanCopyOf = (x) => (x && typeof x === 'object' && /^[0-9a-f]{16}$/.test(x.project) && Number.isSafeInteger(x.q) && x.q >= 0 ? { project: x.project, q: x.q } : null);
+export const cleanCopyOf = (x) => (x && typeof x === 'object' && /^[0-9a-f]{16}$/.test(x.project) && Number.isSafeInteger(x.q) && x.q >= 0 ? { project: x.project, q: x.q, ...(cleanClock(x.w) ? { w: cleanClock(x.w) } : {}) } : null);
 
 export function rightsNeeded(ops) {
   const out = new Set();

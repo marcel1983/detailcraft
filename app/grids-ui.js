@@ -5,6 +5,7 @@
  */
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
+import { fieldsForm } from './form-merge.js';
 import { gridsOf, gridPoint, rowOf, raysOf, ringsOf, spacingText } from './grids.js';
 
 const show = (v) => String(Math.round(v * 1000) / 1000 + 0);
@@ -42,18 +43,19 @@ export function mountGrids(ctx) {
     if (s().levels.length > 1) f.append(el('p', { className: 'k span' }, tr('grids.f.levels')), levelTicks(d.levels, (v) => { d.levels = v; }, 'dc-mg-lv'));
     f.append(el('div', { className: 'span dc-row' }, el('button', { type: 'submit', className: 'btn-line btn-sm-dc' }, tr(d.id ? 'grids.save' : 'grids.add')), btn(tr('app.ask.cancel'), () => { draft = null; draw(); })));
     f.addEventListener('submit', (e) => {
-      e.preventDefault(); let g; try { g = read(d); } catch (err) { print(err.message); return; }
+      e.preventDefault(); const there = d.id && (s().moreGrids || []).find((q) => q.id === d.id), r = there ? fieldsForm(d.was, d, typedOf(there), [['xs', 'xg'], ['ys', 'yg'], ['x0', 'y0', 'turn', 'kind', 'cross']]) : { form: d };   // what others did to it since the form was opened stays
+      let g; try { g = read(r.form); } catch (err) { print(err.message); return; }
       if (g.levels && !g.levels.length) { print(tr('grids.err.levels')); return; }
       const id = edit(tr(d.id ? 'grids.undo.change' : 'grids.undo.add'), (tx) => tx.putGrid(g, d.id)); if (!id) return;
       draft = null; draw(); if (ST.view) ST.view.fit();
-      const G = gridsOf(s()).find((q) => q.id === id); print(tr(G.pre ? 'grids.done.named' : 'grids.done', { name: G.name, line: G.pre + G.x[0].label }));
+      const G = gridsOf(s()).find((q) => q.id === id); print([tr(G.pre ? 'grids.done.named' : 'grids.done', { name: G.name, line: G.pre + G.x[0].label }), ...['kept', 'over'].filter((k) => r[k]).map((k) => tr('app.form.' + k, { list: G.name }))].join(' '));
     });
     return f;
   }
   function draw() {
     const list = s().moreGrids || [], out = [];
     if (draft?.id && !list.some((g) => g.id === draft.id)) draft = null;
-    if (list.length) out.push(el('ul', { className: 'dc-list', dataset: { moreList: '' } }, ...list.map((g) => el('li', {}, el('span', {}, tr('grids.item.' + g.kind, { name: g.name, nx: g.x.length, ny: g.y.length, turn: show(g.turn) })), el('span', { className: 'dc-row' }, btn(tr('grids.edit'), () => { draft = typedOf(g); draw(); ui.moreGrids.querySelector('#dc-mg-name')?.focus(); }, { gridEditOf: g.id }),
+    if (list.length) out.push(el('ul', { className: 'dc-list', dataset: { moreList: '' } }, ...list.map((g) => el('li', {}, el('span', {}, tr('grids.item.' + g.kind, { name: g.name, nx: g.x.length, ny: g.y.length, turn: show(g.turn) })), el('span', { className: 'dc-row' }, btn(tr('grids.edit'), () => { draft = typedOf(g); draft.was = structuredClone(draft); draw(); ui.moreGrids.querySelector('#dc-mg-name')?.focus(); }, { gridEditOf: g.id }),
       el('button', { type: 'button', className: 'shell-x', title: tr('grids.remove', { name: g.name }), 'aria-label': tr('grids.remove', { name: g.name }), onclick: () => { if (edit(tr('grids.undo.remove'), (tx) => tx.dropGrid(g.id))) print(tr('grids.removed', { name: g.name })); draw(); } }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' })))))));
     if (draft) out.push(form()); else out.push(el('div', { className: 'dc-row' }, btn(tr('grids.new'), () => { draft = fresh(); draw(); ui.moreGrids.querySelector('#dc-mg-name')?.focus(); }, { gridNew: '' })));
     if (s().levels.length > 1 && (list.length || s().gridLevels)) out.push(el('p', { className: 'dc-sub' }, tr('grids.main.levels')), levelTicks(s().gridLevels, (v) => { if (edit(tr('grids.undo.levels'), (tx) => tx.setGridLevels(v && v.length ? v : v ? [] : null)) === null) draw(); }, 'dc-g1-lv'));

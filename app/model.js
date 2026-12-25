@@ -86,7 +86,7 @@
  *   weldQc: { cls, conn: {id:{cls,treatment}}, asm: {main part id:{…}}, treatments }   (MW.659, weld-list.js) what a person says about the derived welds;
  *   welds: [{ id 'y<n>', no, on: [part, part], at, type, … }]   welds put in one by one (hand-welds.js); absent when there are none; written as version 8
  *   spotWelds: [{ id 'q<n>', p, on, d?, name? }]   (MW.659) spot welds read from a CSV file. Both optional, an older build drops them (same file version)
- *   copyOf: { project, q }   only in a copy taken from the shop's server (server/): which project and which moment, so it can be brought back. An older build drops it
+ *   copyOf: { project, q, w }   w: its own clock (copy-clock.js); only in a copy taken from the shop's server (server/): which project and which moment, so it can be brought back. An older build drops it
  *   seq: next id number
  * }
  * Members and footings carry `phase` (a number in phases; 1 when a version 1 file is opened). A connection is in the
@@ -159,6 +159,7 @@ import { readFormats, usesFormats } from './orep-rec.js';   // the project's own
 import { readNests, usesNests } from './pnest-rec.js';   // plates laid on sheets
 import { readVersions } from './ver-rec.js';   // versions kept with a name
 import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
+import { newWindow, clockNow } from './copy-clock.js';
 import { cleanCopyOf } from './central-rights.js';   // a copy taken from the shop's server
 import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
@@ -313,7 +314,7 @@ export class Model {
   }
   /** The document. Putting a whole new one in starts the history again from it. */
   get state() { return this._state; }
-  set state(v) { this._state = v; this.h.reset(v); }
+  set state(v) { this._state = v; this.h.reset(v); this.window = null; }   // window: { name, from } while a file with a clock is open (copy-clock.js)
   /** The steps (0.10: change records, see lib/history; `label` on each, `before` the state's JSON before the step, newest step only). */
   get undoStack() { return this.h.undoStack; }
   set undoStack(v) { this.h.undoStack.length = 0; if (v && v.length) throw new Error('The undo stack can only be cleared.'); }   // i18n-ignore (developer error)  cmp-integration
@@ -452,6 +453,7 @@ export class Model {
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
     if (usesOwn(this.state)) out.version = VERSION_OWN;
+    if (out.copyOf) { const { w, ...rest } = out.copyOf, now = clockNow(w, this.window, this.version); out.copyOf = now ? { ...rest, w: now } : rest; }   // a state put in otherwise was not counted: no clock
     if (!refs) for (const k of ['backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', 'plateNests', 'reportFormats', ...PROD_KEYS]) delete out[k];
     if (out.backgrounds?.length || out.refModels?.length || out.topics?.length || out.versions?.length) { const files = namedFiles(this.state).map((h) => this.refFiles.get(h)).filter(Boolean); if (files.length) out.refFiles = files; }
     if (usesGrids(this.state) || this.state.workPlanes?.length || usesMarkRules(this.state) || out.backgrounds?.length) out.version = VERSION_LARGE;
@@ -488,6 +490,7 @@ export class Model {
     for (const c of refFiles || []) this.refFiles.put(c);
     this.undoStack = []; this.redoStack = [];
     this.version++; this.savedVersion = this.version;
+    if (state.copyOf?.w) this.window = { name: newWindow(), from: this.version };
     this._note(null);
     this.emit('load');
     return { warnings, cut };
@@ -1543,6 +1546,7 @@ export function olderCopy(text) {
   const file = JSON.parse(text);
   const { obj } = narrowIds(file, { limit: OLD_LIMIT });
   delete obj.formatVersion;
+  if (obj.copyOf) delete obj.copyOf.w;   // its pieces have other numbers now: it cannot be followed by them (copy-clock.js)
   obj.seq = Math.max(Number.isInteger(file.seq) && file.seq <= OLD_LIMIT ? file.seq : 1, maxOf(idNumbers(obj)) + 1);
   return JSON.stringify(obj, null, 1);
 }
