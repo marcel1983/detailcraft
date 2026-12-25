@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 7a90eb5e
+from: 8ffb1aad
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -29,6 +29,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 
 | Todavía no | En su lugar, hoy |
 |---|---|
+| El fondo, el anillo superior, el techo, las aberturas, los accesos y los planos de un tanque; el viento, el sismo y las anclas de un tanque; tanques horizontales y atornillados | El cuerpo, por anillos, con sus costuras, pesos, capacidad y el espesor por el líquido ([Hacer el cuerpo de un tanque](topic:tanks)). Dibuje lo demás como placas y miembros; el ingeniero lo calcula |
 | Escalones en abanico y el descanso de una escalera de caracol unido al piso | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) agrega descansos, pasamanos con balaustres y peldaños de rejilla o de charola doblada, y escaleras en L y en U de varios niveles |
 | Barandales de barra plana o secciones abiertas, en escaleras de caracol, en una escalera con una sola zanca central, y tubos que terminen en los postes o rodeen los tensores de un descanso | [Barandales](topic:railings) de tubo en tramos rectos, descansos, bordes de losa y vigas; dibuje los demás como miembros |
 | En una escalera con giros, descansos y niveles: ángulos de conexión, asientos, placas embebidas en el concreto, zapatas bajo sus postes y la conexión de un descanso con el acero del edificio | Sus demás [conexiones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar; estas las coloca usted |

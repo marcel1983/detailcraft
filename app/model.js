@@ -43,7 +43,7 @@
  *           they stay where they are (connections make their own bolts)
  *   stairs: [{ id, x, y, z, dir, rise, going, width, maxRiser, stringer, tread:{ t, nosing }, material, phase }]   (0.4 D23,
  *           stair.js; built into stringers and treads by build.js; an older file without it opens with none)
- *   gens: [{ id 'z<n>', kind: truss|portal|spiral, rec, phase, made, detached?: [keys] }]   (gen-kinds.js) the forms whole pieces of structure were made with. Their members carry
+ *   gens: [{ id 'z<n>', kind: truss|portal|spiral|shell|tank, rec, phase, made, detached?: [keys] }]   (gen-kinds.js) the forms whole pieces of structure were made with. Their members carry
  *         gen '<id>:<key>' as a rack's do. The key is there only while there is a form
  *   plant: [{ id 'w<n>', kind: rack|platform|guard|ladder, rec, phase, detached?: [keys] }]   (0.13 FX.745, plantsteel/plantsteel.js) plant steel records. A rack
  *           or platform makes REAL members, each tagged `gen: '<plant id>:<key>'` (a member's own id stays m<n>: a file reload renumbers any other
@@ -97,6 +97,7 @@
  * Every edit goes through `change(label, fn)` — one undo step (JSON snapshots, 200 deep).
  * `load(json)` checks an untrusted file field by field.
  */
+import { MATERIALS } from './materials.js';
 import { boltsWith } from './bolt-holes.js';
 import { phaseCount } from './phase-use.js';
 import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
@@ -170,6 +171,7 @@ import { usesSheetGen, barListOn } from './sheet-gen.js';
 import { usesBars2 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { cleanBarSettings, steelNamed, NAME_MOST } from './rc/bar-settings.js';
+import { usesTank } from './tank-rec.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings } from './foot-rec.js';
@@ -194,7 +196,8 @@ export const VERSION_MANY = 18;        // written only when the model holds more
 export const VERSION_FOOT = 19;        // written only when a footing has pedestals, a top mat, laps or starters of further columns (foot-rec.js usesFootings): an older build would leave them out. It says it cannot read the file
 export const VERSION_WRITTEN = 20;    // written only when the sheets are written the newer way, or pieces with other shop bolts got marks of their own after they were issued (sheet-gen.js): an older build would draw and mark them the old way without a word. It says it cannot read the file
 export const VERSION_BARS = 21;        // written only when the project says something of its concrete that builds before it do not know (bars2.js): lists of bars written the newer way or already sent, ties between the corners, how bars are bought, the concrete on the plans. An older build would leave it out. It says it cannot read the file
-export const VERSION_LAST = VERSION_BARS;   // the newest this build reads
+export const VERSION_TANK = 22;        // written only when a tank is among the forms (tank-rec.js usesTank): an older build would keep its plates and lose the form. It says it cannot read the file.
+export const VERSION_LAST = VERSION_TANK;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -218,7 +221,7 @@ export const usesMany = (s) => holdsMany(s) || !!s.versions?.some((v) => v.n?.co
 /** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
 export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
-export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B', 'S235', 'S275', 'S355'];
+export { MATERIALS };
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
@@ -511,7 +514,8 @@ export class Model {
     if (usesMany(out)) out.version = VERSION_MANY;
     if (usesFootings(this.state)) out.version = VERSION_FOOT;
     if (usesSheetGen(this.state)) out.version = VERSION_WRITTEN;
-    if (usesBars2(this.state)) out.version = VERSION_BARS;   // the highest last
+    if (usesBars2(this.state)) out.version = VERSION_BARS;
+    if (usesTank(this.state)) out.version = VERSION_TANK;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

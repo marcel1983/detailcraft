@@ -128,7 +128,7 @@ const get = (k, s) => { try { return VALUES[k][1](s); } catch { return undefined
   o = odd((q) => { q.barLists = [{ id: 'bl-7', no: 'x', at: '2026-02-31', rows: [rowOf('1'), rowOf('1'), rowOf('2', { L: -1 }), rowOf('3', { d: { Z: 1 } }), rowOf('4', { k: 'zz' }), null, rowOf(' 5'), rowOf('6', { n: 1.5 }), rowOf('7', { g: 'x\u0007y' })] }, { id: 'bl-7', no: 2, at: '2026-12-01', rows: [rowOf('8')] }, { rows: [] }, 5]; });
   eq(o.state.barLists.map((l) => [l.id, l.no, l.at, l.rows.map((r) => r.m)]), [['bl-7', 0, '', ['1', '7']], ['bl-1', 2, '2026-12-01', ['8']]], 'lists: what reads stays, and its marks stay taken'); ok(o.said.some((w) => /rows left out.*: 7/.test(w)) && o.said.some((w) => /left out: 2/.test(w)), 'and it is said', o.said); ok(!/[\u0007]/.test(o.toJSON()), 'no control characters');
   for (const x of ['a', {}, 7]) { const w = odd((q) => { q.barLists = x; }); ok(!w.state.barLists && w.said.length, 'barLists ' + shape(x) + ' is said'); }
-  let newer = ''; try { open(JSON.stringify({ ...j, version: 22 })); } catch (e) { newer = e.message; } ok(newer, 'a file of a newer version is refused');
+  let newer = ''; try { open(JSON.stringify({ ...j, version: Md.VERSION_LAST + 1 })); } catch (e) { newer = e.message; } ok(newer, 'a file of a newer version is refused');
 }
 { // a footing mirrored and one turned half round: the ties are counted from the other corner
   const inner = { k: 'list', w: [1], d: [1] }, f = Rb.cleanFooting({ ...foot(0), ...Rb.FOOTING_DEFAULTS, L: 2400, B: 2000, H: 500, x: 0, y: 0, top: 0, peds: [PED({ x: 100, y: 200, long: { ...Fr.PED_DEFAULTS.long, nw: 5, nd: 5 }, ties: { ...Fr.PED_DEFAULTS.ties, inner } })] }); ok(f.ok, 'a footing', f.error); const F = f.footing || f.f || f.out || f;

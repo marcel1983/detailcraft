@@ -44,10 +44,27 @@ export function shellFacets(S, part) {
   return { facets: out, notes: round ? [] : ['formed'] };
 }
 
+/**
+ * The piece next to a seam, when it is a rectangle with that seam along two of its corners: a prism round the plate, its end cut on the plane of the seam. Straight through the thickness, as the other pieces are, it
+ * would reach over the seam at the inner face (1.3 mm of a 30 mm plate rolled to 3 m) and into the plate beside it.
+ */
+function atSeam(m, f, seams, t) {
+  const cut = seams.map((s) => ({ n: s.n, v: f.v.filter((i) => s.v.includes(i)) })).filter((s) => s.v.length > 1); if (!cut.length || !(t > 0)) return null;
+  const n = f.n, P = (i) => m.P[i], far = (l) => l.reduce((a, i) => l.reduce((b, j) => { const d = sub(P(j), P(i)), q = dot(d, d); return q > b.q ? { q, d } : b; }, a), { q: 0, d: null }).d, v = norm(far(cut[0].v)), x = cross(n, v), o = sub(P(f.v[0]), mul(n, t));
+  const at = f.v.map((i) => { const d = sub(P(i), o); return [dot(d, x), dot(d, v)]; }), span = (k) => { const l = at.map((q) => q[k]); return [Math.min(...l), Math.max(...l)]; }, [x0, x1] = span(0), [v0, v1] = span(1), L = x1 - x0, H = v1 - v0;
+  if (!(L > 1e-6 && H > 1e-6) || at.some(([a, b]) => Math.min(a - x0, x1 - a) > 1e-3 && Math.min(b - v0, v1 - b) > 1e-3) || [[x0, v0], [x0, v1], [x1, v0], [x1, v1]].some(([a, b]) => !at.some((q) => Math.hypot(q[0] - a, q[1] - b) < 1e-3))) return null;
+  const endCuts = {}; for (const s of cut) {   // on the outer face (u = t) the seam is the end itself; ku: how far it goes in at the inner one
+    const nx = dot(s.n, x), k = -dot(s.n, n) / nx; if (Math.abs(nx) < 0.5 || Math.abs(dot(s.n, v)) > 1e-6) return null;
+    if (nx < 0) endCuts.start = { x0: -k * t, ku: k, kv: 0 }; else endCuts.end = { x0: L - k * t, ku: k, kv: 0 };
+  }
+  const c = add(o, add(mul(x, x0), mul(v, v0)));
+  return { frame: { o: c, x, u: n, v }, L, loops: [[[0, 0], [t, 0], [t, H], [0, H]]], voff: 0, cuts: [], depth: H, lug: false, ends: { endCuts, length: L }, box: { c: add(c, add(mul(x, L / 2), add(mul(n, t / 2), mul(v, H / 2)))), ax: [x, n, v], h: [L / 2, t / 2, H / 2] } };
+}
+
 export function shellClash(part) {
-  const m = worldMesh(part), t = part.shell.t, out = [];
+  const m = worldMesh(part), t = part.shell.t, out = [], seams = m.faces.filter((f) => f.kind === '0' || f.kind === '1');
   for (const f of m.faces) {
-    if (f.kind !== 'out') continue; const p = f.v.map((i) => m.P[i]), n = f.n; let e = sub(p[1], p[0]); for (let i = 1; i < p.length; i++) { const d = sub(p[(i + 1) % p.length], p[i]); if (dot(d, d) > dot(e, e)) e = d; }
+    if (f.kind !== 'out') continue; const p = f.v.map((i) => m.P[i]), n = f.n, last = atSeam(m, f, seams, t); if (last) { out.push(last); continue; } let e = sub(p[1], p[0]); for (let i = 1; i < p.length; i++) { const d = sub(p[(i + 1) % p.length], p[i]); if (dot(d, d) > dot(e, e)) e = d; }
     const u = norm(e), v = cross(n, u), o = sub(p[0], mul(n, t)), loop = p.map((q) => { const d = sub(q, p[0]); return [dot(d, u), dot(d, v)]; }), at = (k) => { const l = loop.map((q) => q[k]); return [Math.min(...l), Math.max(...l)]; }, [u0, u1] = at(0), [v0, v1] = at(1);
     out.push({ frame: { o, x: n, u, v }, L: t, loops: [loop], voff: 0, cuts: [], depth: v1 - v0, lug: false, box: { c: add(o, add(mul(n, t / 2), add(mul(u, (u0 + u1) / 2), mul(v, (v0 + v1) / 2)))), ax: [n, u, v], h: [t / 2, (u1 - u0) / 2, (v1 - v0) / 2] } });
   }
