@@ -56,6 +56,7 @@ Actualizado: 24 de diciembre de 2026.
 - Estado de producción pieza por pieza, lotes, tabla para el taller, etiquetas, cargas de camión y listas de envío.
 - Versiones del modelo, comparación con lo que ya estaba hecho en el taller, y unión de las copias de dos personas.
 - Modelo central en una computadora del taller, con usuarios, permisos por proyecto y por fase, historial y copias para trabajar sin conexión.
+- Varias personas a la vez sin perder el trabajo de nadie: el concreto, los ejes y los niveles se envían uno por uno; dos copias con piezas nuevas entran completas aunque tengan los mismos números internos; las diferencias se responden todas juntas, por persona, tipo o fase; y la copia diaria lleva las versiones y el historial ([ayuda](app/help/shop-server.md)).
 
 **Grupo 5, parte 4**
 - Conexiones de momento soldadas directamente y precalificadas (AISC 358), con placas de continuidad, placas de refuerzo del alma y revisión sísmica ([ayuda](app/help/prequalified-connections.md)).
@@ -92,6 +93,17 @@ Actualizado: 24 de diciembre de 2026.
 - Agujeros, ranuras y cortes como aberturas reales en la vista 3D; muescas, aberturas y otros cortes en todos los perfiles rectos ([ayuda](app/help/holes-and-copes.md)); tubo redondo sobre tubo rectangular.
 - Placas dobladas en la revisión de choques; recortar, dividir y unir vigas de peralte variable y placas; copias en dos direcciones y a lo largo de una pieza, y simetría en cualquier plano ([ayuda](app/help/select-and-change.md)).
 - Falta que un ingeniero valide estas revisiones, y probar los archivos NC con muescas en una máquina.
+
+**Zapatas listas para entregar con el acero**
+- Plano de armado de cada zapata (planta, dos cortes, varillas, niveles, volumen, peso, placa base y anclas) y tabla de zapatas, en PDF y DXF ([ayuda](app/help/footings-and-rebar.md)).
+- Pedestales con sus varillas, estribos y los estribos de arriba para las anclas; la placa base se apoya en ellos. Parrilla superior, varillas cortas más juntas bajo la columna (ACI 318-19 13.3.3.3), traslapes según el largo comercial y arranques para varias columnas.
+- Falta: pedestales girados, redondos o de otro concreto, zapatas escalonadas, varillas laterales y silletas, la resistencia del pedestal, y que un ingeniero revise los planos.
+
+**Modelos grandes: la ventana**
+- Al abrir y después de cada cambio aparece primero la imagen; las revisiones de Problemas siguen poco a poco, sin congelar la ventana, y un informe espera a que terminen ([ayuda](app/help/troubleshooting.md#a-large-model)).
+- Al girar se dibuja solo lo que está a la vista, con las piezas iguales juntas y los pernos por zonas; seleccionar miles de piezas y la lista de Problemas, agrupada por lo que está mal, ya no detienen el trabajo.
+- Hasta 40,000 conexiones (antes 20,000), y un archivo más grande dice qué quedaría fuera antes de abrirse ([ayuda](app/help/files.md)).
+- Falta: abrir por partes un modelo de más de 20,000 miembros, y medir en Chrome, en Edge y en una laptop lenta.
 
 **Velocidad del cálculo en modelos grandes**
 - Con unos 5,000 miembros, medido con otros programas trabajando a la vez: el cálculo de un cambio tarda unas 3 veces menos, las plantas unas 10 veces menos, el análisis unas 15 veces menos, y el archivo IFC y la unión de dos copias cerca de la mitad ([ayuda](app/help/whats-new.md)).
@@ -139,7 +151,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 - **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
 - **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
 - **Otras escaleras:** peldaños en abanico y descansos de la escalera de caracol unidos al piso.
-- **Trabajo en equipo:** guardado en la nube, y ver qué está editando cada persona.
+- **Trabajo en equipo: lo que queda.** Apartar piezas mientras alguien las trabaja y ver qué está editando cada persona; deshacer solo lo que hizo una persona o una copia unida sin tocar lo que siguió; pedir confirmación antes de borrar muchas piezas de una vez; una primera carga más ligera para líneas lentas; y guardado en la nube.
 
 **Después: asistente para tanques metálicos**
 - Modelar tanques para agua u otros líquidos desde un formulario, con las normas API y AWWA como referencia.

@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 81a54064
+from: 81861611
 ---
 
 ## Qué aprenderá
@@ -56,7 +56,7 @@ Si la gente usa un nombre para ese ordenador que no está en la lista, dígalo: 
 
 ## Personas y permisos
 
-Un administrador añade a cada persona en {{ui:Personas}} › {{ui:Añadir una persona}}, con una primera contraseña. Désela de palabra o en papel: al entrar por primera vez, la persona tiene que elegir otra. El servidor no guarda ninguna contraseña que se pueda leer, solo el resultado de un cálculo lento hecho con ella. Después de cinco equivocadas hace esperar a esa persona.
+Un administrador añade a cada persona en {{ui:Personas}} › {{ui:Añadir una persona}}, con una primera contraseña. Désela de palabra o en papel: al entrar por primera vez, la persona tiene que elegir otra. El servidor no guarda ninguna contraseña que se pueda leer, solo el resultado de un cálculo lento hecho con ella. Después de cinco equivocadas hace esperar a esa persona, cada vez un poco más. Las correctas nunca cuentan, por muchas personas que lleguen de una misma dirección.
 
 Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué puede hacer cada uno}}:
 
@@ -69,7 +69,7 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | {{ui:desbloquear elementos}} | quitar el bloqueo de un elemento |
 | {{ui:administrar el proyecto}} | fijar estos permisos, volver a una versión, cambiar el nombre del proyecto |
 
-**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una unión necesita las fases de todos los elementos que une, y los ejes, niveles y ajustes del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas. No hay permisos por tipo de pieza: una unión, una soldadura o un corte siempre toca varios tipos, y ese límite dejaría pasar lo que dice que impide. Para eso use fases o bloqueos.
+**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una unión necesita las fases de todos los elementos que une, y un elemento de hormigón tiene la fase que dice su formulario. Los ejes, los niveles, las barras sueltas y los ajustes del hormigón y del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas. No hay permisos por tipo de pieza: una unión, una soldadura o un corte siempre toca varios tipos, y ese límite dejaría pasar lo que dice que impide. Para eso use fases o bloqueos.
 
 Los permisos los hace cumplir el propio servidor, mande lo que mande una ventana. Un cambio que no está permitido se deshace en la pantalla, con el motivo, y el resto de su trabajo se queda.
 
@@ -79,6 +79,10 @@ Haga un proyecto con {{ui:Proyecto nuevo}}, vacío o a partir de un archivo `.de
 
 {{key:Mod+Z}} deshace su último cambio, no el de los demás. Si otra persona cambió lo mismo después, se queda como está y se lo dice.
 
+Cuando dos personas ponen lo mismo en el mismo momento, vale lo último. A la otra se le dice quién fue, qué cambió y qué vale ahora: en la línea de abajo y en la lista que abre el botón junto al nombre del proyecto.
+
+
+Los formularios de los ejes y de los niveles muestran la lista completa. Si alguien la cambia mientras usted rellena uno, solo entra lo que usted cambió, lo demás queda como lo dejó la otra persona, y la línea de abajo lo nombra.
 ## Cuando se pierde la conexión
 
 Siga trabajando. El botón dice {{ui:Sin conexión}} y cuántos cambios esperan. Se guardan en su navegador, también si cierra la ventana. Cuando el servidor está de vuelta y usted abre el proyecto, entran.
@@ -91,6 +95,12 @@ Si mientras tanto alguien cambió lo mismo, queda lo de esa persona y lo suyo ap
 2. Trabaje en él donde quiera, varios días si hace falta, y guárdelo.
 3. De vuelta en el taller elija {{ui:Traer de vuelta una copia…}} y luego {{ui:Ver qué cambia}}. Todavía no cambia nada.
 4. En lo que cambió en los dos lados, elija cuál vale. Si no dice otra cosa, queda lo que está en el proyecto. Después elija {{ui:Unirla}}.
+
+Si la lista es larga, muestre solo una {{ui:Persona}}, un {{ui:Tipo}} o una {{ui:Fase}}, y responda por todo lo que está a la vista con {{ui:Todo como en el proyecto}} o {{ui:Todo como en la copia}}.
+
+Dos personas pueden llevarse cada una su copia y añadir piezas las dos. Todo entra: cuando dos piezas nuevas distintas tienen el mismo número interno, las de la copia reciben otro, con sus uniones, soldaduras, notas y registros, y la página dice cuántas. Si los dos hicieron algo nuevo en el mismo lugar, se le pregunta. Mientras no responda quedan los dos, y pueden estar uno dentro del otro; si son iguales en todo, queda uno solo. Dos uniones en el mismo extremo de una pieza no pueden quedar las dos: elija una.
+
+La misma copia se puede traer otra vez después de seguir trabajando: solo entra lo que se hizo en ella desde entonces, también lo que se quitó o se volvió a poner como estaba. Si su archivo lo guardó por último una versión anterior del programa, no dice si la copia tuvo alguna vez lo que se unió antes. Entonces se le pregunta, y mientras no responda no se quita nada del proyecto.
 
 La versión anterior queda guardada, así que una copia unida se puede deshacer.
 
@@ -110,7 +120,7 @@ Las versiones con nombre se guardan siempre. Un proyecto puede tener 500; {{ui:Y
 
 El servidor copia todo una vez al día y guarda las 14 copias más recientes. Al principio están en el mismo disco, lo que no ayuda si ese disco falla. **Póngalas en otro disco o en otro ordenador**: `detailcraft-server copies E:\copias`. Mire {{ui:Estado}} de vez en cuando: dice cuándo se hizo la última copia y cuánto espacio queda. {{ui:Hacer una copia ahora}} hace una enseguida.
 
-Cada copia es una carpeta de servidor completa: proyectos, versiones, personas y permisos.
+Cada copia es una carpeta de servidor completa: las personas y sus permisos, y de cada proyecto el modelo, todas sus versiones con sus nombres y el historial. Se lee de nuevo después de escribirla. Si una versión anterior ya estaba dañada en el proyecto, {{ui:Estado}} dice cuál es, y lo demás se copia. Lo que no cambió desde la copia anterior no ocupa más espacio, donde el disco lo permite; aun así cada copia se puede borrar por separado. No están en ella los proyectos que se quitaron de la lista, ni el archivo `server.json` con la dirección y el certificado.
 
 ## Volver a una copia, o mudarse a otro ordenador
 
@@ -129,7 +139,8 @@ Nunca ponga en marcha dos servidores sobre la misma carpeta. El programa se nieg
 | La página no abre | ¿Está encendido el ordenador del servidor, y dice `detailcraft-server state` que está en marcha? Después mire el cortafuegos, y si se escribió `detailcraft-server open` |
 | Dice que otro programa usa el puerto | `detailcraft-server port 8211`, y arranque de nuevo |
 | Se fue la luz | Arránquelo de nuevo. Todo cambio escrito está ahí. Si el último quedó cortado a la mitad, se aparta y {{ui:Estado}} lo dice |
-| El disco está lleno | Los cambios se rechazan con ese motivo y se quedan en el navegador. Se puede seguir entrando y mirando. Haga espacio; lo primero que hay que mirar es la carpeta del servidor y sus copias |
+| El disco está lleno | Los cambios se rechazan con ese motivo y en la pantalla todo vuelve a como estaba. {{ui:Guardar mi versión como archivo}}, en el botón junto al nombre del proyecto, le da lo que usted tenía. Se puede seguir entrando y mirando. Haga espacio; lo primero que hay que mirar es la carpeta del servidor y sus copias |
+| Dice que el programa del servidor cambió | Abra la página de nuevo. Una ventana vieja y una nueva no pueden trabajar en un mismo proyecto. Lo que todavía no había entrado está guardado en el navegador y entra entonces |
 | Nadie sabe la contraseña del administrador | En el ordenador del servidor: `detailcraft-server password` y el nombre |
 | Un proyecto dice que está dañado | Los demás siguen. Pare el servidor y vuelva a la copia más reciente |
 | Otra cosa | El motivo está en el archivo `server.log` de la carpeta del servidor. Tiene nombres y direcciones, no contraseñas |

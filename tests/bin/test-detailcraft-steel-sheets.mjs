@@ -64,7 +64,7 @@ const conns = (m) => m.state.connections.map((c) => c.id), beamMarks = (x) => x.
   ok(kept, 'the mark is kept'); eq(new Set(beamMarks(x)).size, 1, 'an issued mark stays on both'); eq(x.marks.unlike?.map((u) => [u.mark, u.classes.length]), [['B1', 2]], 'and it is told');
   const w = W.boltWarnings(x); ok(w.some((q) => q.code === 'bolts.mark' && q.severity === 'warning' && /B1/.test(q.text)), 'as a warning'); ok(w.some((q) => q.code === 'bolts.grades' && /A325/.test(q.text) && /A490/.test(q.text)), 'with the two grades of one diameter');
   const before = m.toJSON(); m.change('own', (tx) => tx.setNumbering({ shopBolts: true })); const y = look(m), now = beamMarks(y); eq(new Set(now).size, 2, 'told: a mark for each'); ok(now[0] === 'B1' && !y.marks.unlike, 'the piece the sheet was drawn from keeps the mark');
-  eq(JSON.parse(m.toJSON()).version, 18, 'the file says version 18'); eq(beamMarks(look(new Md.Model(Md.readModel(m.toJSON()).state))), now, 'and keeps it');
+  eq(JSON.parse(m.toJSON()).version, 20, 'the file says version 20'); eq(beamMarks(look(new Md.Model(Md.readModel(m.toJSON()).state))), now, 'and keeps it');
   m.undo(); eq(m.toJSON(), before, 'one step back'); eq(m.state.numbering?.shopBolts, undefined, 'and nothing stays');
   // on the sheet, when the marks are one: which bolts go where
   on(m); const s = asm(sheets(m), 'B1').flatMap(words); ok(s.some((q) => /A490/.test(q)) && s.some((q) => /A325/.test(q)), 'the sheet lists both, by place: ' + s.filter((q) => LINE.test(q)));
@@ -110,18 +110,18 @@ const pairOf = (gen) => { const m = new Md.Model(structuredClone(models['girders
 }
 // ---- 6. old projects as they were; the file, sharing, copy ----
 {
-  const m = pair({}, {}), plain = m.toJSON(), v = JSON.parse(plain).version; ok(v < 18, 'a model without it is written as before (' + v + ')'); const x = look(m), hash = (l) => l.map((s) => s.id + s.hash).join();
+  const m = pair({}, {}), plain = m.toJSON(), v = JSON.parse(plain).version; ok(v < 20, 'a model without it is written as before (' + v + ')'); const x = look(m), hash = (l) => l.map((s) => s.id + s.hash).join();
   const was = sheets(m, x); m.change('i', (tx) => tx.addIssues([{ sheet: 'assembly:' + beamMarks(x)[0], number: 'A-' + beamMarks(x)[0], rev: 'A', date: '2026-12-01', hash: was.find((s) => s.id === 'assembly:' + beamMarks(x)[0]).hash, note: '' }]));
   ok(!sheetStatus(sheets(m), m.state.issues).get('assembly:' + beamMarks(x)[0]).changed, 'an issued sheet stays as it was');
-  const t = models['truss of tees']; eq(JSON.parse(t.toJSON()).version, 18, 'with it the file is version 18'); const back = new Md.Model(Md.readModel(t.toJSON()).state); eq(back.state.sheetSetup, t.state.sheetSetup, 'read back'); eq(hash(sheets(back)), hash(sheets(t)), 'the same sheets');
-  const old = olderModel(t, look(t)); ok(old.written && !G.usesSheetGen(old.model.state), 'the copy for 0.10 has none of it'); ok(JSON.parse(old.model.toJSON()).version < 18, 'nor its version');
+  const t = models['truss of tees']; eq(JSON.parse(t.toJSON()).version, 20, 'with it the file is version 20'); const back = new Md.Model(Md.readModel(t.toJSON()).state); eq(back.state.sheetSetup, t.state.sheetSetup, 'read back'); eq(hash(sheets(back)), hash(sheets(t)), 'the same sheets');
+  const old = olderModel(t, look(t)); ok(old.written && !G.usesSheetGen(old.model.state), 'the copy for 0.10 has none of it'); ok(JSON.parse(old.model.toJSON()).version < 20, 'nor its version');
   t.undo(); ok(!G.usesSheetGen(t.state), 'one step back'); t.redo();
   for (const bad of [3, '2', true, null, -1, {}, 1]) ok(!cleanSetup({ sheetGen: bad })?.sheetGen, 'sheetGen ' + JSON.stringify(bad) + ' is not taken'); const bad = JSON.parse(t.toJSON()); bad.numbering = { ...bad.numbering, shopBolts: 'yes' }; ok(!Md.readModel(JSON.stringify(bad)).state.numbering.shopBolts, 'nor a word for yes');
   const draw = (kind, state, marks) => (kind === 'shop' ? Sh.shopSet(x.built, marks, { state, date: '2026-12-24', model: 'm' }) : D.drawingSet(state, x.built, marks, { date: '2026-12-24', places: true, sections: true })).sheets;
   const next = { ...m.state, sheetSetup: cleanSetup(GEN) }; eq(Ui.wouldChange(m.state, m.state, draw, x.marks), [], 'nothing changes by itself'); ok(Array.isArray(Ui.wouldChange(m.state, next, draw, x.marks)), 'what would change is told');
 }
 { // live sharing
-  const Lv = await load('live.js'), a = pair({}, {}), b = new Md.Model(structuredClone(a.state)), was = structuredClone(a.state); ok(Lv.SCHEMA >= 14, 'a program that does not know it is not let in'); a.change('two', (tx) => { tx.setSheetSetup(GEN); tx.setNumbering({ shopBolts: true }); });
+  const Lv = await load('live.js'), a = pair({}, {}), b = new Md.Model(structuredClone(a.state)), was = structuredClone(a.state); ok(Lv.SCHEMA >= 17, 'a program that does not know it is not let in'); a.change('two', (tx) => { tx.setSheetSetup(GEN); tx.setNumbering({ shopBolts: true }); });
   Lv.putSteps(b.state, Lv.stepsBetween(was, a.state)); eq([b.state.sheetSetup, b.state.numbering], [a.state.sheetSetup, a.state.numbering], 'the other window has it');
 }
 ok(Me?.merge3, 'the merge is looked at');

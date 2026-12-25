@@ -20,6 +20,10 @@ import { tieNotes } from './rc-ties.js';
 import { textWidth } from './pdf.js';
 import { paperOf, paperName } from './paper.js';
 import { modelRef } from './drawings.js';
+import { footingKinds, footingSheet, footingTables } from './foot-sheet.js';
+import { sheetDxf } from './dwgout.js';
+import { distinctNames } from './file-names.js';
+import { zip } from './zip.js';
 
 const mm = (v) => String(Math.round(v));
 const kgs = (v) => (Math.round(v * 10) / 10).toFixed(1);
@@ -407,24 +411,28 @@ export function mountRc(app) {
     for (const { group, mark } of (it && sch.byElement.get(it.el.id)) || []) { n.set(mark, (n.get(mark) || 0) + group.count); roles.set(mark, (roles.get(mark) || new Set()).add(roleText(it.el, group))); }
     return sch.rcRows.filter((r) => n.has(r.mark)).map((r) => ({ ...r, count: n.get(r.mark), totalLength: r.length * n.get(r.mark), totalWeight: r.unitWeight * n.get(r.mark), roles: [...roles.get(r.mark)] }));
   }
+  /** only: one element's id, or { footing: id } for that footing alone. */
   function sheets(only = null) {
-    const rb = app.rb(), sch = app.schedule();
+    const rb = app.rb(), sch = app.schedule(), foot = only?.footing || null;
     const size = paperOf(app.paper()), paper = size.upright || size.family === 'custom' ? { ...size, key: paperName(size.key) } : size;
     const ref = modelRef(S());
     const date = localDay();
     const s = rb.settings;
     const base = { paper, textWidth, w: (k, v) => t(k, v), model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: t('rc.code.' + s.code) };
+    const kinds = (!only || foot) && S().footings?.length ? footingKinds({ state: S(), built: app.built(), marks: app.marks(), schedule: sch }, foot) : [], tables = kinds.length && !foot ? footingTables(kinds, base).length : 0;
+    if (foot) return kinds.map((k, i) => footingSheet(k, { ...base, n: i + 1, total: kinds.length }));
     const items = rb.items.filter((it) => !only || it.el.id === only);
     const out = [];
     const rows = only ? rowsOf(sch, items[0]) : sch.rows;
-    const listNotes = tieNotes(rb, app.barLabel, only), total = items.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
+    const listNotes = tieNotes(rb, app.barLabel, only), total = items.length + tables + kinds.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }),
         t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length })];
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, n: i + 1, total }, base));
     });
-    out.push(...bendingSheets(rows, { ...base, first: items.length, total, codesName: '', listNotes, ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
+    if (tables) out.push(...footingTables(kinds, { ...base, first: items.length, total }), ...kinds.map((k, i) => footingSheet(k, { ...base, n: items.length + tables + i + 1, total })));
+    out.push(...bendingSheets(rows, { ...base, first: items.length + tables + kinds.length, total, codesName: '', listNotes, ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
     return out;
   }
   let dlg = null, list = [], off = null;
@@ -448,6 +456,12 @@ export function mountRc(app) {
       const { bytes, missing } = await app.toPdf(pages, { title: t('rc.sheets.pdf-title', { name: S().name }) });
       if (await app.download(app.safeName() + ' ' + t('rc.sheets.file') + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) app.print(t('rc.sheets.saved', { n: pages.length }) + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : ''));
     };
+    const dxf = async (all) => {   // DXF as the shop drawings' (dwgout.js): one file, or all in a zip
+      const pages = all ? list : [list[Number(sel.value) || 0]], left = new Map(), nameOf = (s) => app.safeName() + ' ' + t('rc.sheets.file') + ' ' + String(list.indexOf(s) + 1).padStart(2, '0') + ' ' + s.title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-') + '.dxf';
+      const files = distinctNames(pages.map((s) => { const r = sheetDxf(s, { title: s.title, layers: app.cadLayers() }); for (const n of r.notes) left.set(n.key, (left.get(n.key) || 0) + n.n); return { name: nameOf(s), data: Uint8Array.from(r.text, (c) => c.charCodeAt(0) & 255) }; })).files;
+      const ok = await (files.length === 1 ? app.download(files[0].name, new Blob([files[0].data], { type: 'application/octet-stream' })) : app.download(app.safeName() + ' ' + t('rc.sheets.file') + ' DXF.zip', new Blob([zip(files)], { type: 'application/zip' })));
+      if (ok) app.print([t('rc.sheets.saved-dxf', { n: pages.length }), ...[...left].map(([key, n]) => t(key, { n }))].join(' '));
+    };
     dlg = el('dialog', { className: 'dc-dialog', 'aria-labelledby': 'dc-rc-sheets-h', dataset: { rcSheets: '' } },
       el('div', { className: 'dc-dlg' },
         el('div', { className: 'dc-dlg-head dlg-head-cc' }, el('h2', { className: 'dc-h', id: 'dc-rc-sheets-h' }, t('rc.sheets.title')),
@@ -455,6 +469,8 @@ export function mountRc(app) {
           el('button', { type: 'button', className: 'dc-x', dataset: { rcClose: '' }, 'aria-label': t('page.dlg.close'), onclick: () => dlg.close() }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' }))),
         el('div', { className: 'dc-shop-body' }, canvas),
         el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, note,
+          el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcDxfOne: '' }, onclick: () => dxf(false) }, t('rc.sheets.dxf-one')),
+          el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcDxfAll: '' }, onclick: () => dxf(true) }, t('rc.sheets.dxf-all')),
           el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcPdfOne: '' }, onclick: () => pdf(false) }, t('rc.sheets.pdf-one')),
           el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { rcPdfAll: '' }, onclick: () => pdf(true) }, t('rc.sheets.pdf-all')))));
     off = model().on(() => { if (dlg?.open) fill(); });   // a change while the window is open: the sheets are made again

@@ -77,6 +77,7 @@ DetailCraft builds these connections:
 | Not yet | Instead, today |
 |---|---|
 | Round columns, spirals, sloped or curved beams, slabs other than rectangles, walls that are not straight | Rectangular beams, columns, slabs and walls ([Detail reinforced concrete](topic:reinforced-concrete)) |
+| Pedestals turned on their footing, round or of another concrete, stepped or sloped footings, side bars and bar chairs, and the strength of a pedestal | Square-set rectangular [pedestals, a top mat, laps and starters for several columns](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns), with their reinforcement drawings |
 | Bars placed by hand in 3D, or spread along a 3D path | Bars set out by a rule over a width or a zone: fixed number, largest spacing, number at a spacing, smallest clear gap; a beam's main bars by smallest clear gap ([Set out by a rule](topic:reinforced-concrete#set-out-by-a-rule)) |
 | Bars cranked into a lap | Laps staggered, at equal steps or at positions you type (or dragged along the bar of a beam), with zones kept free of laps ([Where the laps go](topic:reinforced-concrete#where-the-laps-go)) |
 | Corner bars at openings, punching shear reinforcement, seismic detailing (ACI 318-19 chapter 18) | Trimmers each side of an opening; check the rest yourself |
@@ -121,7 +122,7 @@ DetailCraft builds these connections:
 | Not yet | Instead, today |
 |---|---|
 | Cloud saving and sync between computers | Save `.detailcraft` files and share them like any file, or keep the models on one computer of your own network, where everybody works in them ([The shop's server](topic:shop-server)). Cloud saving is not available yet |
-| Other people's cursors and "is editing" labels in a TeamWork session; grids, levels and phases merged item by item | Edits still merge (grids, levels and phases go whole, the later change wins); see [Detail one structure together, live](topic:work-live) |
+| Other people's cursors and "is editing" labels in a TeamWork session; the list of phases merged phase by phase | Edits still merge (the list of phases goes whole, the later change wins); see [Detail one structure together, live](topic:work-live) |
 | Comparing two versions of a drawing line by line, or concrete bar by bar; mixing what two people changed in one piece; who made each change, except on the shop's server | The {{ui:Compare}} tab tells what changed in the steel and which drawings that touches; in a merge each piece is taken whole from one copy ([Keep versions, compare and merge](topic:versions-and-compare)) |
 
 ## Platforms

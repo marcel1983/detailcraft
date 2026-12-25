@@ -126,6 +126,7 @@ import { shellSheet } from './shell-asm.js';   // a plate rolled, conical or twi
 import { shellPrims } from './shell-prims.js';
 import { worldMesh } from './shell-mesh.js';
 import { shopStuds, studNote, camberNote, drawCamber, planWords, studRows, STUD_HEADS } from './studs.js';   // camber and shear studs of composite beams
+import { pedSeat, topOf } from './foot-rec.js';   // the pedestals of a footing
 
 /** The sheet being drawn on (drawingSet sets it for one set, then puts A3 back). */
 export const SHEET = { w: 420, h: 297, key: 'A3', k: 1, strip: 0 };   // strip: the width a title block down the side takes, outside w
@@ -754,11 +755,12 @@ function gaContent(state, built, marks, view) {
     if (view.other?.([ft.f.x, ft.f.y, ft.f.top])) continue;
     const f = ft.f, rot = (f.rotation || 0) * Math.PI / 180, c = Math.cos(rot), s = Math.sin(rot);
     const zs = [f.top - f.H, f.top];
-    if (view.kind === 'plan') { if (f.top < view.lo || f.top - f.H > view.hi) continue; }
+    if (view.kind === 'plan') { if (topOf(f) < view.lo || f.top - f.H > view.hi) continue; }
     else if (Math.abs(dot([f.x, f.y, view.A[2] ? f.top : 0], view.A) - (view.lo + view.hi) / 2) > (view.hi - view.lo) / 2 + Math.max(f.L, f.B) / 2) continue;   // DC.132: half the elevation's depth
     const corners = [];
     for (const z of zs) for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) corners.push([f.x + c * a * f.L / 2 - s * b * f.B / 2, f.y + s * a * f.L / 2 + c * b * f.B / 2, z]);
     prims.push({ kind: 'loop', pts: hull(corners.map(P)), style: STYLE.footing, footing: f, tag: view.kind === 'plan' ? [marks.footingMark?.get(f.id) || '', ...(ft.pockets || []).map(pocketText)].filter(Boolean).join('  ') : '' });
+    (f.peds || []).forEach((p, i) => { const q = pedSeat(f, i); prims.push({ kind: 'loop', pts: hull([f.top, q.top].flatMap((z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => P([q.x + c * a * p.w / 2 - s * b * p.d / 2, q.y + s * a * p.w / 2 + c * b * p.d / 2, z])))), style: STYLE.footing, footing: f }); });   // its pedestals
     for (const Q of ft.pockets || []) prims.push({ kind: 'loop', pts: hull([Q.bottom, Q.top].flatMap((z) => pocketCorners(Q).map(([x, y]) => P([x, y, z])))), style: STYLE.footing, footing: f });   // where a shear lug goes in
   }
   for (const pr of prims) if (pr.tag && pr.part?.curve) { pr.roll = seenArcs(pr.part, P); if (pr.roll && !pr.along) pr.roll.true = false; }   // its radius, chord and rise (curve-dims.js)

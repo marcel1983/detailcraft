@@ -33,18 +33,32 @@ async function scrypt(password, salt, cost) {
 async function seal(password) { const salt = crypto.randomBytes(16); return { alg: 'scrypt', ...COST, salt: salt.toString('hex'), key: (await scrypt(password, salt, COST)).toString('hex') }; }
 const DUMMY = { alg: 'scrypt', ...COST, salt: '00'.repeat(16), key: '00'.repeat(32) };
 
-/** How often one may try: five, then a wait that doubles up to 15 minutes. By name and address together, so nobody can shut another one out from his own desk; and a wider one by address, and by name. */
+/** How often one may try: five, then a wait that doubles up to 15 minutes. By name and address together, so nobody can shut another one out from his own desk; and a wider one by address, and by name.
+ *  Only wrong passwords count. One that is being looked at takes a place until it is known: more at once than there are places left stand in line for them, so many tries at the same moment gain nothing. */
 class Tries {
-  constructor(now = Date.now) { this.by = new Map(); this.now = now; }
+  constructor(now = Date.now) { this.by = new Map(); this.now = now; this.line = []; }
   static keys = (name, from) => [['p', keyOf(name) + '\n' + from, 5], ['a', from, 30], ['n', keyOf(name), 60]];
   wait(name, from) { let w = 0; for (const [k, v] of Tries.keys(name, from)) { const e = this.by.get(k + v); if (e && e.until > this.now()) w = Math.max(w, e.until - this.now()); } return Math.ceil(w / 1000); }
+  /** A place for one try, when there is one; → done(was it wrong: true, false, null when it was not looked at). Throws 'wait' or 'busy'. */
+  async begin(name, from) {
+    const keys = Tries.keys(name, from);
+    for (;;) {
+      const seconds = this.wait(name, from); if (seconds) throw fail('wait', { seconds });
+      if (!keys.some(([k, v, max]) => { const e = this.by.get(k + v); return e?.run > 0 && this._n(e) + e.run >= max; })) break;
+      if (this.line.length >= 400) throw fail('busy'); await new Promise((ok) => this.line.push(ok));
+    }
+    const held = keys.map(([k, v]) => { const e = this.by.get(k + v) || { n: 0, until: 0, at: this.now() }; e.run = (e.run || 0) + 1; this.by.set(k + v, e); return e; });
+    return (wrong) => { for (const e of held) e.run--; if (wrong) this.wrong(name, from); else if (wrong === false) this.right(name, from); for (const ok of this.line.splice(0)) ok(); };
+  }
+  /** How many count: an hour after the last wrong one they are forgotten, so a mistake now and then never adds up to a wait for everybody at one address. */
+  _n(e) { return this.now() - Math.max(e.until || 0, e.at || 0) > 3600e3 ? 0 : e.n; }
   wrong(name, from) {
     const t = this.now();
-    for (const [k, v, max] of Tries.keys(name, from)) { const e = this.by.get(k + v) || { n: 0, until: 0 }; if (t - e.until > 3600e3 && e.until) e.n = 0; e.n++; e.at = t; if (e.n >= max) e.until = t + Math.min(900e3, 30e3 * 2 ** Math.min(10, e.n - max)); this.by.set(k + v, e); }
-    if (this.by.size > 5000) for (const [k, e] of this.by) if (e.until < t && t - e.at > 900e3) this.by.delete(k);
-    if (this.by.size > 20000) this.by.clear();
+    for (const [k, v, max] of Tries.keys(name, from)) { const e = this.by.get(k + v) || { n: 0, until: 0 }; e.n = this._n(e) + 1; e.at = t; if (e.n >= max) e.until = t + Math.min(900e3, 30e3 * 2 ** Math.min(10, e.n - max)); else e.until = 0; this.by.set(k + v, e); }
+    if (this.by.size > 5000) for (const [k, e] of this.by) if (!e.run && e.until < t && t - e.at > 900e3) this.by.delete(k);
+    if (this.by.size > 20000) for (const [k, e] of this.by) if (!e.run) this.by.delete(k);
   }
-  right(name, from) { this.by.delete('p' + Tries.keys(name, from)[0][1]); }
+  right(name, from) { const k = 'p' + Tries.keys(name, from)[0][1], e = this.by.get(k); if (e?.run) { e.n = 0; e.until = 0; } else this.by.delete(k); }
 }
 
 export class Users {
@@ -98,14 +112,12 @@ export class Users {
   }
   async matches(id, password) { const h = this.users.get(id)?.hash; return !!h && typeof password === 'string' && password.length <= PASSWORD_MAX && equal(await scrypt(password, Buffer.from(h.salt, 'hex'), { N: h.N, r: h.r, p: h.p }), Buffer.from(h.key, 'hex')); }
   async check(name, password, from) {
-    const seconds = this.tries.wait(name, from);
-    if (seconds) throw fail('wait', { seconds });
-    this.tries.wrong(name, from);   // counted before the slow part, so many at once are counted too; taken back when it was right
-    const u = this.byName(name), h = this.users.get(u?.id)?.hash || DUMMY;
-    const ok = typeof password === 'string' && password.length <= PASSWORD_MAX && equal(await scrypt(password, Buffer.from(h.salt, 'hex'), { N: h.N, r: h.r, p: h.p }), Buffer.from(h.key, 'hex'));
-    if (!ok || !u || u.off) { const w = this.tries.wait(name, from); throw w ? fail('wait', { seconds: w }) : fail('wrong'); }
-    this.tries.right(name, from);
-    return u;
+    const done = await this.tries.begin(name, from); let wrong = null;
+    try {
+      const u = this.byName(name), h = this.users.get(u?.id)?.hash || DUMMY, ok = typeof password === 'string' && password.length <= PASSWORD_MAX && equal(await scrypt(password, Buffer.from(h.salt, 'hex'), { N: h.N, r: h.r, p: h.p }), Buffer.from(h.key, 'hex'));
+      wrong = !ok || !u || u.off; if (!wrong) return u;
+    } finally { done(wrong); }
+    const w = this.tries.wait(name, from); throw w ? fail('wait', { seconds: w }) : fail('wrong');
   }
 
   open(user) {

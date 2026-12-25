@@ -2,7 +2,7 @@
 title: Agregar placas base y varillas de anclaje
 summary: Coloque una placa base soldada con cuatro varillas de anclaje bajo una columna, defina sus medidas y cópiela a cada columna similar.
 keywords: placa base, baseplate, varillas de anclaje, pernos de anclaje, pernos de sujeción, base de columna, pernos de cimentación, similares
-from: b9dbed7e
+from: 89e3e0a6
 ---
 
 Una conexión de placa base coloca una placa bajo la columna, acorta la columna en el espesor de la placa, la suelda a ella y agrega cuatro varillas de anclaje que atraviesan los agujeros de la placa.
@@ -105,6 +105,7 @@ Para revisar una contra la otra, únalas: elija la zapata en {{ui:Se apoya en}} 
 - la parte superior de la zapata no está en la cara inferior del mortero; {{ui:Colocar la zapata bajo esta columna}} la mueve ahí cuando usted lo pide;
 - la placa o el hueco se salen de la zapata, o las anclas salen por debajo o entran en su recubrimiento;
 - las anclas, el hueco o la placa chocan con las varillas de la zapata;
+- sobre un [pedestal](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns): su parte superior no está en el mortero, la placa se sale de él, hay anclas cerca de su lado o fuera de sus estribos, o tiene muy pocos estribos cerca de la parte superior;
 - la columna o la zapata se movió sin la otra desde que las unió. Coloque la zapata bajo la columna, o elija {{ui:Dejar la zapata donde está}}.
 
 Cómo sujeta el concreto a las anclas se revisa [cuando usted lo pide](topic:anchors-in-concrete). Las varillas que cruzan el hueco se indican, no se cortan. Las plantas y elevaciones muestran el hueco en su zapata; la planta da su tamaño, su profundidad y el nivel de su fondo. Las zapatas con huecos distintos tienen marcas distintas, y el volumen de concreto de la zapata descuenta el hueco.

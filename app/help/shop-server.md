@@ -57,7 +57,7 @@ If people use a name for that computer that is not in the list, say it: `detailc
 
 ## People and rights
 
-An administrator adds each person in {{ui:People}} › {{ui:Add a person}}, with a first password. Give it by voice or on paper: at the first sign-in the person has to choose another. The server keeps no password that can be read, only the result of a slow calculation with it. After five wrong ones it makes that person wait.
+An administrator adds each person in {{ui:People}} › {{ui:Add a person}}, with a first password. Give it by voice or on paper: at the first sign-in the person has to choose another. The server keeps no password that can be read, only the result of a slow calculation with it. After five wrong ones it makes that person wait, a little longer each time. Right ones never count, however many people come from one address.
 
 What each may do is set in the page of every project, under {{ui:What each may do}}:
 
@@ -70,7 +70,7 @@ What each may do is set in the page of every project, under {{ui:What each may d
 | {{ui:unlock members}} | take off the lock of a member |
 | {{ui:manage the project}} | set these rights, go back to a version, rename the project |
 
-**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and grids, levels and project settings are left to the others. Who manages only some phases gives rights only in those. Rights by kind of piece are not there: a connection, a weld or a cut always touches several kinds, and such a limit would let through what it says it stops. Use phases or locks for that.
+**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and a concrete element has the phase its form says. Grids, levels, loose bars, the settings of the concrete and of the project are left to the others. Who manages only some phases gives rights only in those. Rights by kind of piece are not there: a connection, a weld or a cut always touches several kinds, and such a limit would let through what it says it stops. Use phases or locks for that.
 
 The server itself holds to the rights, whatever a window sends. A change that is not allowed is undone on the screen, with the reason, and the rest of your work stays.
 
@@ -79,6 +79,10 @@ The server itself holds to the rights, whatever a window sends. A change that is
 Make a project with {{ui:New project}}, empty or from a `.detailcraft` file, and choose {{ui:Open}}. Work as always. There is nothing to save: every change is written to the server's disk before the others see it. The button beside the name of the project tells you how it stands: {{ui:Saved}}, or how many changes are on their way. Choose it to see who is in, your rights, and what was taken back and why.
 
 {{key:Mod+Z}} undoes your own last change, not other people's. When somebody else has changed the same thing since, it is left as it is and you are told.
+
+When two people set the same thing at the same moment, the later one counts. The other is told who it was, which setting, and what counts now: in the line below, and in the list behind the button beside the project's name.
+
+The forms of the grid lines and of the levels show the whole list. If somebody changes it while you fill one in, only what you changed goes in, the rest stays as the other person left it, and the line below names it.
 
 ## When the connection is lost
 
@@ -92,6 +96,12 @@ If somebody changed the same thing in the meantime, theirs stays and yours is li
 2. Work on it wherever you like, for days if you need to, and save it.
 3. Back in the shop choose {{ui:Bring a copy back…}} and then {{ui:See what it changes}}. Nothing is changed yet.
 4. For what was changed on both sides, choose which one counts. Unless you say otherwise, what is in the project stays. Then choose {{ui:Join it}}.
+
+When the list is long, show only one {{ui:Person}}, one {{ui:Kind}} or one {{ui:Phase}}, and answer for all that is shown with {{ui:All as in the project}} or {{ui:All as in the copy}}.
+
+Two people may each take a copy and both add pieces. Everything goes in: when two different new pieces have the same internal number, those of the copy get another one, with their joints, welds, notes and records, and the page says how many. If both made something new at the same place, you are asked. Until you answer, both stay, and they may lie in each other; when they are the same in everything, only one stays. Two connections at the same end of a piece cannot both stay: choose one.
+
+The same copy can be brought back again after more work: only what was done in it since goes in, also what was taken out or put back. If its file was last saved by an older version of the program, it does not say whether the copy ever had what was joined before. Then you are asked, and until you answer nothing is taken out of the project.
 
 The version before is kept, so a joined copy can be undone.
 
@@ -111,7 +121,7 @@ Versions with a name are always kept. A project can have 500; {{ui:Need not stay
 
 The server copies everything once a day and keeps the newest 14 copies. At first they are on the same disk, which does not help if that disk fails. **Put them on another disk or on another computer**: `detailcraft-server copies E:\copies`. Look at {{ui:State}} now and then: it says when the last copy was made and how much space is left. {{ui:Make a copy now}} makes one at once.
 
-Each copy is a complete server folder: projects, versions, people and rights.
+Each copy is a complete server folder: people and rights, and of each project the model, all its versions with their names, and the history. It is read back after it is written. If an earlier version was damaged in the project already, {{ui:State}} names it, and the rest is copied. What did not change since the copy before takes no more room, where the disk allows it; each copy can still be deleted by itself. Projects you took off the list are not in it, and neither is the file `server.json` with the address and the certificate.
 
 ## Go back to a copy, or move to another computer
 
@@ -130,7 +140,8 @@ Never run two servers on the same folder. The program refuses to.
 | The page does not open | Is the server's computer on, and does `detailcraft-server state` say that it is running? Then look at the firewall, and whether `detailcraft-server open` was typed |
 | It says that another program uses the port | `detailcraft-server port 8211`, and start again |
 | The power went out | Start it again. Every change that was written is there. If the last one was cut in half it is set aside, and {{ui:State}} says so |
-| The disk is full | Changes are refused with that reason and stay in the browser. People can still sign in and look. Make room; the server's folder and its copies are the first place to look |
+| The disk is full | Changes are refused with that reason and put back on the screen as they were. {{ui:Save my version as a file}}, behind the button beside the project's name, gives you what you had. People can still sign in and look. Make room; the server's folder and its copies are the first place to look |
+| It says that the program on the server changed | Open the page again. An old window and a new one cannot work in one project. What had not gone in yet is kept in the browser and goes in then |
 | Nobody knows the administrator's password | On the server's computer: `detailcraft-server password` and the name |
 | A project says it is damaged | The others go on. Stop the server, and go back to the newest copy |
 | Something else | The reason is in the file `server.log` in the server's folder. It has names and addresses, no passwords |

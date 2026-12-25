@@ -2,7 +2,7 @@
 title: Solución de problemas
 summary: Qué significan los mensajes de DetailCraft y qué hacer, desde una vista 3D que no aparece hasta conexiones que no se construyen.
 keywords: problema, error, no funciona, ayuda, solución, mensaje, rechazado, webgl, en blanco, aviso, no se puede, incidencia
-from: 7393a466
+from: ad514729
 ---
 
 La mayoría de los rechazos se explican en la barra de estado de la parte inferior de la pantalla, o en la pestaña {{ui:Problemas}}. Lea primero esos mensajes. Los mensajes siguientes se citan tal como los muestra DetailCraft.
@@ -121,8 +121,20 @@ Los avisos no impiden construir una conexión ni una zapata; le piden que la com
 | Este no es un modelo de DetailCraft. | Un archivo JSON de otro programa |
 | Este modelo lo guardó un DetailCraft más reciente (formato 2). | Ábralo con el DetailCraft más reciente que lo guardó |
 | Ese archivo es demasiado grande para ser un modelo de DetailCraft. | Más de 400 MB |
+| Este archivo es más grande de lo que abre la aplicación | Contiene más elementos, uniones u otras cosas de las que caben; el mensaje dice cuántos quedarían fuera. Cancele y divídalo en dos donde se hizo |
+| La comprobación se detuvo por un error: sin comprobar | Una de las listas de {{ui:Problemas}} no se pudo calcular. Está vacía por eso, no porque todo esté bien. Guarde, abra el modelo de nuevo y, si se repite, comuníquelo |
 
 Cuando un archivo se abre con avisos como "2 piezas no eran válidas y se han dejado fuera.", el resto del modelo está bien. No sobrescriba el original hasta haber comprobado qué se dejó fuera.
+
+## Un modelo grande
+
+Con miles de elementos, la ventana sigue respondiendo mientras trabaja:
+
+- Al abrir o cambiar un modelo, primero aparece la imagen. Las listas de {{ui:Problemas}} vienen después; mientras tanto, una línea dice que se está comprobando el modelo. Un informe, PDF o CSV de los problemas espera a que la comprobación termine. Si cambia el modelo entretanto, la comprobación empieza de nuevo y conserva lo que ya tenía de las uniones que usted no tocó.
+- Los {{ui:Problemas}} se agrupan por lo que está mal. Pulse un grupo para ver sus líneas; aparecen más al desplazarse. Los números sobre la vista juntan los problemas que están cerca unos de otros; acérquese para separarlos.
+- Las piezas, los tornillos y los taladros demasiado pequeños para verse de lejos no se dibujan hasta que usted se acerca. Aun así se pueden seleccionar.
+
+Si sigue lento, oculte las fases en las que no trabaja o los tornillos, cierre otras pestañas y compruebe que el navegador use la aceleración por hardware (vea [Falta la vista 3D](topic:troubleshooting#the-3d-view-is-missing)). Con más de unos 5000 elementos es más cómodo un archivo por fase o por zona.
 
 ## Exportaciones
 

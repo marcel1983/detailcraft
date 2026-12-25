@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 6c84da61
+from: 4d015cbf
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y no se guarda nada en un servidor.
@@ -55,7 +55,8 @@ Sus propios archivos de modelo (`.detailcraft`, o un `.json` más antiguo, hasta
 - Mientras el modelo tenga cambios sin guardar, DetailCraft guarda una copia en este navegador. Si la pestaña o el navegador se cierran antes de guardar, la próxima vez que abra DetailCraft le preguntará **¿Recuperar su trabajo?**: recupere la copia o descártela. Consulte [Recuperar su trabajo](common:recover).
 - Los modelos que abrió recientemente aparecen en la pantalla de inicio cuando el navegador permite volver a abrirlos; haga clic en uno para reabrirlo.
 - En la aplicación de escritorio, {{ui:Guardar}} escribe el modelo en el archivo que abrió (en el navegador descarga una copia), y al hacer doble clic en un modelo de DetailCraft o en un archivo IFC se abre en DetailCraft.
-- Un archivo con más piezas o uniones de las que DetailCraft abre (20 000 de cada una) se abre en parte. Dice cuántas han quedado fuera, y {{ui:Guardar}} crea un archivo nuevo, para que el original quede completo. Un modelo que crece más que eso se avisa en {{ui:Problemas}} y al guardarlo: divídalo en dos.
+- DetailCraft abre hasta 20 000 elementos, 40 000 uniones, 5000 zapatas y 200 000 tornillos sueltos. Con un archivo más grande dice primero cuánto quedaría fuera y de qué, y pregunta: {{ui:Cancelar}} deja el modelo abierto como está, {{ui:Abrir sin eso}} abre lo demás, y entonces {{ui:Guardar}} crea un archivo nuevo, para que el original quede completo. Un modelo que crece más que eso se avisa en {{ui:Problemas}} y al guardarlo: divídalo en dos.
+- Un modelo con más de 20 000 uniones, o que guarda una versión con nombre que las tiene, se guarda en una versión de archivo más reciente. Las versiones anteriores de DetailCraft abrían 20 000 como máximo y dejarían fuera las demás, así que dicen que no lo pueden leer, y {{ui:Guardar para 0.10}} no hace copia de un modelo que ahora tiene más.
 
 ## Exportaciones
 

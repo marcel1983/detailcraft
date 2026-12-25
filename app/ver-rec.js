@@ -8,7 +8,7 @@
  * A version is the state without STAY: what is kept of the issues, other people's files, what the shop has done and loaded (prod-rec.js), and the versions themselves. Bringing one back leaves
  * those as they are today.
  *
- *   bodyOf(state) → the text of a version      packVersion(state) → a promise of it, packed      openVersion(text, readModel) → a promise of { state, warnings } (it is read as a file is)
+ *   bodyOf(state) → the text of a version      packVersion(state) → a promise of it, packed      openVersion(text, readModel) → a promise of { state, warnings, cut } (it is read as a file is; cut: it holds more than this app opens, and what is left out would look deleted)
  *   cleanVersion(raw) → record | null            untrusted      readVersions(j, have: Set of hashes, uid) → { list, dropped, lost }
  *   addVersion(tx, rec, chars, store) → id      setVersion(tx, id, { name, note })      removeVersion(tx, id)      versionFiles(state) → hashes      roomOf(state, store) → characters they take
  */
@@ -26,7 +26,7 @@ export const bodyOf = (state) => JSON.stringify(Object.fromEntries(Object.entrie
 export const packVersion = (state) => packFile(new TextEncoder().encode(bodyOf(state)));
 export async function openVersion(text, readModel) {
   let bytes; try { bytes = await unpackFile(text, OPEN_MAX); } catch { throw new Error(t('ver.err.read')); }
-  const { state, warnings } = readModel(new TextDecoder().decode(bytes)); for (const k of STAY) if (!IN_IT.has(k)) delete state[k]; state.issues = []; return { state, warnings };
+  const { state, warnings, cut } = readModel(new TextDecoder().decode(bytes)); for (const k of STAY) if (!IN_IT.has(k)) delete state[k]; state.issues = []; return { state, warnings, cut };
 }
 export function cleanVersion(raw) {
   if (!raw || typeof raw !== 'object' || !HASH.test(raw.hash)) return null; const name = line(raw.name, 80), date = String(raw.date ?? ''); if (!name) return null;

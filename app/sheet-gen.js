@@ -6,7 +6,7 @@
  * beside it (lean-view.js), and hole sizes and plate names are rounded as a shop reads them.
  *
  *   sheetGenOn(state)            the sheets are written the newer way
- *   usesSheetGen(state)          the model says that, or that pieces with other shop bolts have marks of their own (numbering.shopBolts, bolt-alike.js): model.js writes file version 18
+ *   usesSheetGen(state)          the model says that, or that pieces with other shop bolts have marks of their own (numbering.shopBolts, bolt-alike.js): model.js writes file version 20
  *   withoutSheetGen(state)       the state without both, the given one untouched; null when it has neither (older-copy.js)
  */
 export const SHEET_GEN = 2;

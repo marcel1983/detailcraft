@@ -1,12 +1,12 @@
 ---
 title: Place footings with rebar
-summary: Place rectangular pad footings with a bottom mat and starter bars, check them, and download the bending schedule.
+summary: Place rectangular footings with their mats, pedestals and starter bars, check them, and take out their reinforcement drawings and bending schedule.
 section: tasks
 order: 90
-keywords: footing, pad footing, foundation, rebar, reinforcement, bars, mat, starters, dowels, bending schedule, bar list, concrete, hooks, cover
+keywords: footing, pad footing, combined footing, strip footing, pedestal, pier, top mat, lap, stock length, crosstie, reinforcement drawing, footing schedule, foundation, rebar, reinforcement, bars, mat, starters, dowels, bending schedule, bar list, concrete, hooks, cover
 ---
 
-This topic is about rectangular pad footings. Beams, columns, slabs and walls are in [Detail reinforced concrete](topic:reinforced-concrete). Each footing gets a bottom mat both ways and, if you want them, starter bars standing up out of it. Bars are US sizes #3 to #11 or metric BS 4449 sizes H8 to H40.
+This topic is about rectangular footings under one column or several. Beams, columns, slabs and walls are in [Detail reinforced concrete](topic:reinforced-concrete). Each footing gets a bottom mat both ways and, if you want them, starter bars standing up out of it. A placed footing can also have pedestals, a top mat, lapped bars and starters for more columns. Bars are US sizes #3 to #11 or metric BS 4449 sizes H8 to H40.
 
 ## Place a footing
 
@@ -65,19 +65,50 @@ Changes that can be built but need a look are listed under the footing and in th
 - "The starter hooks reach into the cover.", or by how much they reach past the side of the footing. Each hook is checked against the side it points at.
 - "Starter bars are closer than the minimum clear spacing."
 
+## Pedestals, a top mat, laps and further columns
+
+These are in the panel of a placed footing, each under its own heading.
+
+**{{ui:Pedestals}}** — {{ui:Add a pedestal}} puts one under the first column on the footing that has none, a little wider than its base plate. Set its place on the footing, its sides, height and cover, its bars and its ties.
+
+- The bars go {{ui:in one piece from the mat to the top}}, or as {{ui:starters and lapped bars}} of the same number and size. A lap of 0 is worked out: the longer of the laps in tension and compression, as DetailCraft does not know the load.
+- Ties start 50 mm above the footing. {{ui:Ties at the top, for anchor rods}} stand within 125 mm of the top (ACI 318-19 10.7.6.1.5: two #4 or three #3 at least). {{ui:Ties inside the footing}} go on down as far as there is room.
+- {{ui:Crossties}} hold the bars between the corners where ACI 318-19 25.7.2.3 needs them, with their 90° hooks changing ends.
+- A base plate then [stands on the pedestal](topic:base-plates#base-plates-and-footings), not on the footing. Use {{ui:Set the footing under this column}} in the base plate's panel to bring the pedestal's top to the grout.
+
+**{{ui:Short bars closer under the column}}** — for a rectangular footing under one column. The bars across the long side are not spread evenly: the share 2 / (β + 1) of them, β the long side over the short one, goes in a band as wide as the short side, centered on the pedestal, the starters or, with neither, the middle of the footing (ACI 318-19 13.3.3.3). DetailCraft shares out as many bars as your spacing gives and rounds up, with no more than 3 H or 450 mm between bars outside the band. It warns when the bars outside are less than the minimum steel for that part, or when the column stands beside the middle of the band. Off, the bars are even and the drawing says what the code asks. Under several columns the bars stay even.
+
+**{{ui:Top mat}}** — a second mat under the top face, with the cover and hooks of the bottom one. Its chairs are not listed.
+
+**{{ui:Laps by the stock length}}** — for long footings. Bars of the mats longer than the stock are cut and lapped, with the laps of neighboring bars at different places. Every lap stays inside the footing and clear of the hooks. In a footing too short for that, all bars are lapped at one place, and DetailCraft says so. When the stock is too short for the lap, the bars stay in one piece and it says that too. A lap of 0 is worked out: class B of ACI 318-19 25.5.2.1, longer for a top mat with more than 300 mm of concrete under it, or EN 1992-1-1 8.7.3 for H bars. DetailCraft needs the concrete's strength for it, written like 28 MPa, 4000 psi or C30/37. Without it no lap is made and it says so.
+
+**{{ui:Starters of further columns}}** — for a footing under several columns: each group has its own place, bars and projection. The {{ui:Starter bars}} above stay in the middle of the footing; turn them off when no column stands there.
+
+DetailCraft warns about too little or too much steel in a pedestal, ties too thin, too far apart or standing in each other, bars no tie holds, little cover, short laps, bars that do not go deep enough into the footing, and bars longer than the stock: any of them when laps are off, and with laps on those that get none, such as ties and starters. With H bars it says which of these are not checked. The strength of a pedestal is never checked.
+
+A model with any of this is saved for this version on; {{ui:Save for 0.10}} says so and saves no copy.
+
+## The reinforcement drawing
+
+{{ui:Reinforcement drawing}} in the panel shows the sheet of that footing: a plan, two sections, each pedestal from above, the bars with mark, size, shape, number, spacing and cut length, cover, levels, concrete volume, weight, and the base plate and anchor rods tied to it. With a top mat, the plan shows the bottom mat in its lower half and the top mat in its upper half.
+
+{{ui:Reinforcement drawings}} in the {{ui:Concrete}} tab has them all: a table of footings (mark, number, places, sizes, levels, bars, volume and weight), a sheet for each mark, and the bar-bending sheets. Footings with one mark but other rods or plates get a sheet each. Save one sheet or all, as PDF or DXF. The sheets are made from the model each time and are for an engineer to check.
+
 ## Bar marks and the bending schedule
 
-Identical bars (same size, shape and dimensions to the millimeter) share a bar mark across all footings. Marks are written `<bar number>F<n>`: 5F1, 5F2 for #5 bars, 6F1 for the first #6 bar, and so on. Footings with the same size, concrete, mat and starters share a footing mark: F1, F2 …
+Identical bars (same size, shape and dimensions to the millimeter) share a bar mark across all footings. Marks are written `<bar number>F<n>`: 5F1, 5F2 for #5 bars, 6F1 for the first #6 bar, and so on. Footings with the same size, concrete, bars and pedestals share a footing mark: F1, F2 …
 
 1. Open the {{ui:Bending schedule}} tab at the bottom. Each row is one bar mark: size, shape, dimensions A, B and C, count, cut length, total length, mass per meter, weight each, total weight, and what the bar is used for.
 2. Choose {{ui:Download CSV}} in the tab, or {{ui:Bending}} in the {{ui:Output}} group's {{ui:More}} menu, for `<name> bending schedule.csv`.
 
-Shapes are DetailCraft's own codes, not a standard's: S straight, L one bend, U two bends. Dimensions are out to out; the cut length is the exact centerline length through the bends. See [Rebar reference](topic:rebar-reference).
+Shapes are DetailCraft's own codes, not a standard's: S straight, L one bend, U two bends, T a closed tie, X a crosstie. Dimensions are out to out; the cut length is the exact centerline length through the bends. See [Rebar reference](topic:rebar-reference).
 
 ## What DetailCraft does not check
 
-- Development and lap lengths, and whether the starter bars are long enough for the column above.
+- The development of the mats, and whether the starter bars are long enough for a steel column or a column that is not in the model.
+- The strength of a pedestal and of the footing; see [Check foundations](topic:foundation-checks) for the footing.
+- Pedestals turned on their footing, round, or of another concrete; stepped or sloped footings; bars on the sides of a deep footing. They are not made.
 - The aggregate-size part of the clear spacing rule (it does not know the mix).
-- Anything about the column or base plate above: footings and steel are separate.
+- A base plate that is not [tied to its footing](topic:base-plates#base-plates-and-footings).
 
 See also [What is not built yet](topic:not-built-yet).
