@@ -28,7 +28,7 @@ function against({ q }) {
   if (q.foot && ['short', 'over', 'groove'].includes(q.foot.status)) put('foot', tr('gen.tank.calc.part.foot') + ': ' + footText(q.foot, q, tr), q.foot.status, q.foot.need, q.foot.most, q.foot.groove); if (q.top?.status === 'short') put('top', tr('gen.tank.calc.part.top') + ': ' + pieceText(q.top, q, tr), q.top.angle); return out;
 }
 /** Problems of the form that say what is told here already, or only which edition it is; and what in the others is only the name of a clause. */
-const TOLD = new Set(['tank-taken', 'tank-base-taken', 'tank-short', 'tank-unsaid', 'tank-piece', 'tank-open']), CLAUSE = new Set(['clause', 'lap', 'fig']);
+const TOLD = new Set(['tank-taken', 'tank-base-taken', 'tank-short', 'tank-unsaid', 'tank-piece', 'tank-open', 'tank-open-wind', 'tank-wind-bad']), CLAUSE = new Set(['clause', 'lap', 'fig']);
 /** The warnings of one that the other has not: [come, gone, [before, now] of the same kind with other figures]. */
 function warnings(A, B) {
   const sig = (p) => p.code.replace(/-13$/, '') + JSON.stringify(p.fills, (k, v) => (CLAUSE.has(k) ? undefined : v)), list = (X) => X.problems.filter((p) => !TOLD.has(p.code)), only = (X, Y) => { const has = new Set(list(Y).map(sig)); return list(X).filter((p) => !has.has(sig(p))); };

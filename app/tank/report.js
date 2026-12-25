@@ -13,6 +13,7 @@ import { reportCsv } from '../frame/frame-report.js';
 import { symbolic, numbers, fig } from './formulas.js';
 import { PSI, isApi } from './values.js';
 import { BBL } from './sizes.js';
+import { windTables } from './wind-report.js';
 import { thick, small, angleName, len, stress, plateName, stdName, refText, noteText, courseText, buyText, pieceText, footText, verdict, openText, rowText, inWords } from './words.js';
 
 const K = 'gen.tank.calc.';
@@ -44,6 +45,8 @@ export function tankTables(res, { t: plain, date = '' }) {
   if (more.length) T.push({ title: k('rep.ring-steps'), numeric: [4], head: [k('col.part'), ...head.slice(1)], rows: more });   // i18n-ignore: units
   if (res.foot) { const f = res.foot; T.push({ title: k('rep.foot'), head: kv, rows: clean([[k('foot.out'), f.typed.out === null ? '-' : small(f.typed.out, sys)], [k('foot.in'), f.typed.in === null ? '-' : small(f.typed.in, sys)], [k('foot.need'), f.need === null ? k('st.unsaid') : thick(f.need, sys) + ': ' + ref(f.ref)], [t('aisc.rep.result'), footText(f, res, t)]]) }); }
   const top = res.top; T.push({ title: k('rep.top'), head: kv, rows: clean([[k('rep.roof'), v.roof ? k('roof.' + v.roof) : none], [k('rep.angle'), top.angle ? k('angle', { size: angleName(top.angle.leg, top.angle.leg, top.angle.t, sys) }) + ' ' + ref(top.ref) : k('st.unsaid')], [k('col.typed'), top.typed ? angleName(top.typed.a, top.typed.b, top.typed.t, sys) : '-'], [t('aisc.rep.result'), pieceText(top, res, t)]]) });
+
+  if (res.wind) T.push(...windTables(res, t, ref));
 
   // what has to be known, the same thing said once
   const said = new Map(); for (const [who, list] of [['', res.notes], ...res.courses.map((c) => [c.n, c.notes]), ...[res.bottom, res.ring, top, ...(res.foot ? [res.foot] : [])].map((p) => [k('part.' + p.id), p.notes])]) for (const n of list) { const s = noteText(n, t, sys, v.code), key = s + '|' + ref(n.ref), q = said.get(key) || { who: [], s, r: ref(n.ref) }; if (who) q.who.push(who); said.set(key, q); }

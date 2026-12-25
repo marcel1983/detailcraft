@@ -9,6 +9,7 @@ import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
 import { clausesOf } from './tank-settle.js';
+import { windFail, windLines, windNote, whyText, speedText, putText, windPart } from './tank/wind-words.js';
 import { thick, small, angleName, pieceText, footText, rowText, plateName, noteText, courseText, verdict, openText, stdName } from './tank/words.js';
 
 const m3 = (v) => tr('gen.tank.out.m3', { v: (Math.round(v * 10) / 10).toFixed(1) }), kg = (v) => weightText(v) + ' ' + weightUnit();
@@ -42,8 +43,19 @@ function partRows(res, rec) {
   if (T.typed || rec.cover) out.push(['top', T.typed ? angleName(T.typed.a, T.typed.b, T.typed.t, sys) : '-', T.angle ? tr('gen.tank.out.or-more', { size: angleName(T.angle.leg, T.angle.leg, T.angle.t, sys) }) : '-', pieceText(T, res, tr), T.status === 'enough' || T.status === 'wind', []]);
   return out;
 }
+/** The wind: what was given, one line for each answer, what fails and what has to be known. */
+function windBox(res) {
+  const w = res.wind, g = w.given, li = (l) => el('ul', { className: 'dc-msgs' }, ...l), done = new Set(['top', 'rings', 'over', 'slide', 'anchor']), more = w.fails.filter((f) => !['top-none', 'top-short', 'rings-none', 'anchor', 'slide'].includes(f.code));
+  return el('details', { className: 'dc-fold', open: true, dataset: { tankWind: '' } }, el('summary', {}, tr('gen.tank.wind.title', { v: speedText([g.kind, g.v, g.unit], tr) })), ...(w.why.length ? [li(w.why.map((q) => el('li', { className: 'is-warn' }, whyText(q, tr))))] : [
+    el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table' }, el('tbody', {}, ...windLines(res, tr).filter((q) => done.has(q[0])).map(([id, what, text, good]) => el('tr', { dataset: { wind: id } }, el('th', { scope: 'row' }, what), el('td', good === false ? { className: 'dc-tank-no' } : {}, text)))))),
+    ...(more.length ? [li(more.map((f) => el('li', { className: 'is-warn' }, windPart(f.part, tr) + ': ' + windFail(f, res, tr))))] : []), li(w.notes.map((n) => el('li', {}, windNote(n, res, tr))))]));
+}
+/** The button of the wind's boxes: what it puts in the form, or why there is none. put(values): the boxes change. */
+export function windButton(res, values, put) {
+  const P = res?.wind?.plan; if (!P) return []; return [el('div', { className: 'dc-block', dataset: { tankWindPut: '' } }, el('p', { className: 'dc-note' }, tr('gen.tank.wind.put.' + (values ? 'text' : 'none'), { what: putText(P, tr, res.v.units) }) + (values && P.lacks ? ' ' + tr('gen.tank.wind.put.lacks') : '')), ...(values ? [el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tankWindBtn: '' }, onclick: () => put(values) }, tr('gen.tank.wind.put'))] : []))];
+}
 /** Which of the parts beside the shell nobody checked. */
-const open = (rec, res) => { const top = rec.top || rec.rings || rec.cover; return !rec.bottom && !top ? ['open-parts'] : [...(rec.bottom ? [] : ['open-bottom']), ...(rec.cover && res.top.typed ? [] : ['open-top']), ...(top ? ['open-ring'] : [])]; };
+const open = (rec, res) => { const top = rec.top || rec.rings || rec.cover; return !rec.bottom && !top ? ['open-parts'] : [...(rec.bottom ? [] : ['open-bottom']), ...(rec.cover && res.top.typed ? [] : ['open-top']), ...(top && (!res.wind || res.open.some((o) => o.id === 'wind-top' || o.id === 'wind-shell')) ? ['open-ring'] : [])]; };
 export function tankSaid(st, rec) {
   const res = st.calc, sys = rec.units, cell = (v, cls = '') => el('td', cls ? { className: cls } : {}, v), head = (k) => el('th', { scope: 'col' }, tr('gen.tank.out.' + k)), p = (text, cls = '') => el('p', { className: ('dc-note ' + cls).trim() }, text), out = [];
   const cols = ['course', 'height', 'plate', 'weight', ...(res ? ['needed', 'governs', 'result'] : [])];
@@ -54,5 +66,6 @@ export function tankSaid(st, rec) {
   const more = partRows(res, rec); if (more.length) out.push(el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table', dataset: { tankParts: '' } }, el('thead', {}, el('tr', {}, ...['part', 'made', 'needed', 'result'].map(head))), el('tbody', {}, ...more.map(([id, made, need, text, good, wide]) => el('tr', { dataset: { part: id } }, cell(tr('gen.tank.calc.part.' + id)), cell(made), cell(need), el('td', good ? {} : { className: 'dc-tank-no' }, text, ...wide.map((w) => el('div', {}, w)))))))));
   out.push(p(stdName(res.v.code, tr)), p(verdict({ ...res, summary: { ...res.summary, pieces: false, baseOpen: false } }, here), res.summary.short.length || res.summary.unsaid.length ? 'is-warn' : ''));
   const said = [...new Set([...res.notes.map((n) => noteText(n, tr, sys, res.v.code)), ...res.courses.flatMap((c) => c.notes.map((n) => tr('gen.tank.out.of', { n: c.n, text: noteText(n, tr, sys, res.v.code) }))), ...(rec.bottom || rec.top || rec.rings || rec.cover ? [...(rec.bottom ? [res.bottom, res.ring, res.foot].filter(Boolean) : []), ...(rec.top || rec.rings || rec.cover ? [res.top] : [])].flatMap((q) => q.notes.map((n) => tr('gen.tank.calc.part.' + q.id) + ': ' + noteText(n, tr, sys, res.v.code))) : [])])]; if (said.length) out.push(el('ul', { className: 'dc-msgs' }, ...said.slice(0, 40).map((s) => el('li', {}, s))));
+  if (res.wind) out.push(windBox(res));
   out.push(el('details', { className: 'dc-fold', open: true }, el('summary', {}, tr('gen.tank.out.open')), el('ul', { className: 'dc-msgs' }, ...open(rec, res).map((k) => el('li', {}, tr('gen.tank.out.' + k))), ...res.open.map((o) => el('li', {}, openText(o, res, tr)))))); return out;
 }
