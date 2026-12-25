@@ -16,7 +16,8 @@ Add and edit members, connections, footings, stairs and bolts as usual. Your own
 
 - **Two people change one member:** different settings (one the profile, the other the end point) are both kept; the same setting goes to the later change.
 - **A connection on a member someone just deleted** is taken back, and the status bar says why.
-- Grids, levels and phases go to whoever changed them last.
+- **Concrete elements, loose bars, grid lines and levels** are sent one by one, like members: two people can add or change them at once and everything stays. The list of phases goes whole, to whoever changed it last.
+- Everybody in a session needs the same version of DetailCraft. A window with another one is not let in and says so; open its page again.
 - Built geometry, piece marks and the schedule are worked out in every window from the same model, so they agree.
 
 ## See each other

@@ -3,7 +3,7 @@
  * naming.mjs — which piece a change is about, for the pages of the server (server/web/project.js): by its mark and its place on the grids, not by the model's own numbers. Nothing here is in a
  * language: the page puts the words.
  *
- *   const N = new Names(state)       marks and places as they are in this state; what it does not have any more is said by its profile and place
+ *   const N = new Names(state, { marks })       marks and places as they are in this state; what it does not have any more is said by its profile and place
  *   N.of(list, id, x) → { list, id, type?, mark?, profile?, name?, word?, place?, n?, stages? }      x: the thing as it was, when the state has it no longer. word: a key of the language files
  *   describe(ops, before, N, { most }) → { list: [{ what, how: 'add' | 'del' | 'set', fields: [{ field, from, to }] }], n }     what these ops do to a state; n: to how many things in all
  *   between(a, b) → [{ field, from, to }]      what is other in one thing
@@ -14,6 +14,8 @@ import { markOpts } from '../app/mark-rules.js';
 import { placeOf } from '../app/site-places.js';
 import { membersOf, connKind, kindHas, endsOf, mainOf } from '../app/conn-kinds.js';
 import { valueAt } from '../app/central-join.js';
+import { split, listAt } from '../app/state-lists.js';
+import { rcAnchor } from '../app/rc-detail.js';
 
 const FIELDS = 6, point = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
 /** A value small enough to be read in a line, or undefined. */
@@ -23,13 +25,13 @@ const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 export const between = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])].filter((k) => k !== 'id' && !same(a?.[k], b?.[k])).slice(0, FIELDS).map((k) => fieldOf(k, a?.[k], b?.[k]));
 
 export class Names {
-  constructor(state) {
+  constructor(state, { marks = true } = {}) {
     this.state = state; this.marks = new Map(); this.by = new Map((state.members || []).map((m) => [m.id, m]));
-    try { this.marks = markParts(build(state), markOpts(state)).partMark; } catch { /* without marks: by profile and place */ }
+    if (marks) try { this.marks = markParts(build(state), markOpts(state)).partMark; } catch { /* without marks: by profile and place */ }
   }
   _place(a, b) { try { return point(a) && point(b) ? placeOf(this.state, a, b).slice(0, 60) : ''; } catch { return ''; } }
   _marks(ids) { return [...new Set((ids || []).slice(0, 400).map((id) => this.marks.get(id)).filter(Boolean))]; }
-  of(list, id, x = valueAt(this.state, [list, '#' + id])) {
+  of(list, id, x = valueAt(this.state, [...list.split('/'), '#' + id])) {
     const w = { list, id: String(id ?? '') }; if (!x || typeof x !== 'object') return w;
     const put = (o) => { for (const [k, v] of Object.entries(o)) if (typeof v === 'number' ? v > 0 : v) w[k] = typeof v === 'string' ? v.slice(0, 80) : v; return w; };
     if (list === 'members') return put({ type: String(x.type || ''), mark: this.marks.get(x.id), profile: String(x.profile || ''), place: this._place(x.start, x.end) });
@@ -41,6 +43,8 @@ export class Names {
     if (list === 'loads') return put({ name: x.name, n: (x.items || []).length });
     if (list === 'plateNests') return put({ name: x.name, n: (x.sheets || []).length });
     if (list === 'issues') return put({ name: [x.number || x.sheet, x.rev].filter(Boolean).join(' · ') });
+    if (list === 'rc/elements') { const mine = (listAt(this.state, list) || []).filter((q) => q.kind === x.kind), k = mine.findIndex((q) => q.id === x.id), p = rcAnchor({ rc: { elements: [x], loose: [] } }, { kind: 'rc', id: x.id }); return put({ word: String(x.kind || ''), name: x.name || (k >= 0 ? String(k + 1) : ''), place: p && this._place(p, p) }); }   // called as in the window (rc-detail.js rcLabels)
+    if (list === 'rc/loose') return put({ name: String(x.bar || ''), mark: String(x.mark || ''), place: point(x.pts?.[0]) && this._place(x.pts[0], x.pts.at(-1)) });
     const at = Number.isFinite(x.x) && Number.isFinite(x.y) ? [x.x, x.y, 0] : null, on = list === 'welds' && Array.isArray(x.on) ? this._marks(x.on.map((k) => String(k).split('.')[0])).join('–') : '';
     return put({ name: String(x.name || x.label || x.title || x.text || x.sheet || (list === 'phases' ? x.n : '') || ''), mark: on || (typeof x.mark === 'string' ? x.mark : ''), place: at && this._place(at, at) });
   }
@@ -50,14 +54,14 @@ export function describe(ops, before, N, { most = 12 } = {}) {
   const by = new Map(); let left = 4000;
   for (const op of ops) {
     if (op.o === 'g' || op.o === 'ord') continue;
-    const whole = op.path.length === 1 && (op.o === 'add' || op.o === 'del'), id = whole ? op.id : op.path[1]?.[0] === '#' ? op.path[1].slice(1) : '', key = op.path[0] + '/' + id;
-    let e = by.get(key); if (!e) by.set(key, e = by.size < most ? { list: op.path[0], id, how: 'set', fields: [], x: undefined } : null); if (!e || --left < 0) continue;
-    if (whole) { e.how = op.o === 'add' ? (e.how === 'del' ? 'set' : 'add') : 'del'; e.x = op.o === 'add' ? op.v : valueAt(before, [op.path[0], '#' + op.id]); continue; }
+    const { list: at, id, rest } = split(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined), own = [...at.split('/'), '#' + id], whole = !!id && !rest.length && op.o !== 'put', key = at + '/' + id;
+    let e = by.get(key); if (!e) by.set(key, e = by.size < most ? { list: at, id, how: 'set', fields: [], x: undefined } : null); if (!e || --left < 0) continue;
+    if (whole) { e.how = op.o === 'add' ? (e.how === 'del' ? 'set' : 'add') : 'del'; e.x = op.o === 'add' ? op.v : valueAt(before, own); continue; }
     if (e.fields.length >= FIELDS) continue;
     if (op.path[0] === 'loads' && op.path[2] === 'snap') continue;   // the list a sent load keeps goes with 'sent'
-    const field = op.path.slice(id ? 2 : 1).filter((s) => s[0] !== '#').join('.'); if (e.fields.some((f) => f.field === field)) continue;
+    const field = rest.filter((s) => s[0] !== '#').join('.'); if (e.fields.some((f) => f.field === field)) continue;
     e.fields.push(op.o === 'put' ? fieldOf(field, valueAt(before, op.path), op.v) : { field });
   }
-  const list = [...by.values()].filter(Boolean).map((e) => ({ what: N.of(e.list, e.id, e.x || valueAt(before, [e.list, '#' + e.id])), how: e.how, fields: e.how === 'set' ? e.fields : [] }));
+  const list = [...by.values()].filter(Boolean).map((e) => ({ what: N.of(e.list, e.id, e.x || valueAt(before, [...e.list.split('/'), '#' + e.id])), how: e.how, fields: e.how === 'set' ? e.fields : [] }));
   return { list, n: by.size };
 }
