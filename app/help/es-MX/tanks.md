@@ -2,12 +2,12 @@
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la hoja que compra, y obtenga el cuerpo de un tanque de acero soldado en placas roladas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior y anillos rigidizadores. Con una norma elegida, se calculan los espesores que deje vacíos.
 keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa rolada
-from: 59f4aaa9
+from: 049d4775
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa rolada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa rolada](topic:rolled-and-twisted-plates).
 
-También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo superior** y los **anillos rigidizadores**. Dibuja el plano del fondo. El techo, las aberturas, las escaleras y los demás planos del tanque todavía no están.
+También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo superior** y los **anillos rigidizadores**. Dibuja [tres planos del tanque](topic:tanks#the-sheets-of-the-tank) y escribe su [memoria de cálculo](topic:tanks#the-calculation-report). El techo, las aberturas y las escaleras todavía no están.
 
 ## Hacer uno
 
@@ -16,7 +16,7 @@ También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo
 3. Dé el diámetro y diga dónde se mide.
 4. Dé los anillos, **desde abajo**: alturas como `4x1800` y espesores como `8 6 6 6`, o en pulgadas `5/16" 1/4"`. Separe los valores con espacios y ponga punto en los decimales: `6,35` se rechaza, porque se puede leer de dos maneras. Un solo valor vale para todos los anillos. Deje los espesores vacíos, o escriba `-` en un anillo, y el formulario toma la placa que calcula.
 5. Dé la hoja que compra y lo que se recorta en sus extremos y lados.
-6. Vea la imagen, la tabla y las líneas de abajo, y elija {{ui:Hacerla}}.
+6. Vea la imagen ({{ui:Desarrollado}} muestra el cuerpo extendido, desde afuera), la tabla y las líneas de abajo, y elija {{ui:Hacerla}}.
 
 La altura de un anillo va del centro de una costura horizontal al centro de la siguiente. La abertura entre placas se descuenta de las placas.
 
@@ -26,7 +26,7 @@ La altura de un anillo va del centro de una costura horizontal al centro de la s
 - Las costuras se corren en un anillo sí y otro no, media placa o la distancia que escriba. Si quedan más cerca de lo que pide API 650 (5.1.5.2), 5 veces la placa más gruesa, el formulario lo dice. AWWA D100 permite que queden en línea.
 - Los anillos de distinto espesor comparten la línea del centro. Si dos difieren más de 3 mm, el formulario lo dice: el rebaje del borde más grueso no se dibuja.
 - La altura del anillo va a lo ancho de la hoja. Si un anillo es más alto que ese ancho después del recorte, el formulario dice cuánto falta. Puede que sus placas quepan de pie a lo largo de la hoja, pero entonces todos los anillos llevan ese número de placas: si son más, el formulario da el número y hace el tanque solo si usted lo escribe.
-- Las costuras verticales y las horizontales tienen su propia abertura, bisel y talón. {{ui:Se arma en el taller}} dice qué soldaduras se hacen en obra.
+- Las costuras verticales y las horizontales tienen su propia {{ui:Junta}}, abertura, bisel y talón. Las dos pueden ser en V simple, por fuera o por dentro, o con bordes a escuadra. Bajo los campos, el formulario da el artículo de la norma y nombra las juntas usuales que no hace: doble V y U en las verticales; el bisel solo en la placa de arriba, y el ángulo superior soldado a tope al cuerpo, en las horizontales. Tampoco se dibujan. {{ui:Se arma en el taller}} dice qué soldaduras se hacen en obra.
 
 ## El espesor
 
@@ -41,6 +41,19 @@ Con API 650 (13.ª edición, marzo de 2020, con la errata 1) o ANSI/AWWA D100-21
 :::warning
 Es una ayuda, no una aprobación. El viento, el sismo, la presión o el vacío, las aberturas, la cimentación y más quedan **sin revisar**: el formulario los lista cada vez. El ingeniero responsable decide qué edición de la norma necesita el tanque, y tiene que revisarlo.
 :::
+
+## La memoria de cálculo
+
+{{ui:Memoria de cálculo}}, {{ui:Memoria (PDF)}} y {{ui:Memoria (CSV)}} están en el formulario, sobre la tabla de los anillos, y en la ventana de planos mientras se ve un plano de un tanque. El primero la abre en la pantalla; los otros la guardan. Sale en el idioma del programa.
+
+- Nombra la norma con su edición y su errata, y da cada paso de cada anillo con su fórmula, cifras, resultado, artículo y página.
+- **Cargas, y quién las dio.** Llene {{ui:Datos dados por}} y {{ui:Documento de los datos}}. Lo que nadie dio, como el viento o el sismo, está en la tabla como no dado y sin revisar.
+- **Lo que no cumple** tiene su propia tabla. Si nada incumple, dice que eso no es una aprobación.
+- Las placas que propuso el programa van señaladas. También las piezas cambiadas a mano: el cálculo es para lo que dice el formulario.
+- Desde el formulario, la memoria lleva los datos que tiene en ese momento, y dice si aún no están en el modelo.
+- Termina con todo lo que no se revisó, lo que el ingeniero responsable tiene que confirmar y una línea para quien la revisa.
+
+Sin una norma no hay memoria, y el programa lo dice.
 
 ## Tanques de la 10.ª edición
 
@@ -85,7 +98,17 @@ La resistencia de estas soldaduras, y la del ángulo superior y los anillos al v
 - **En el modelo las placas traslapadas son planas** y quedan uno, dos o tres espesores por encima de lo que tienen debajo, para que ninguna choque con otra. En obra se asientan antes de soldar. Su tamaño de corte, sus traslapes y su peso son los correctos.
 - No se hace un fondo traslapado **sin** placas anulares. Bajo el cuerpo, las puntas de sus traslapes tienen que asentarse a un solo nivel (API 650, figura 5.3b), y el programa no puede dar esa forma. El formulario lo rechaza. También rechaza cualquier traslape en el fondo de un tanque según el anexo J (J.3.1.1): ahí elija juntas a tope, sin placas anulares.
 
-**El plano del fondo**, `TK-1.3` para el tanque 1, sale con los demás planos. Muestra el fondo desde arriba con sus hileras a nivel, cada placa con su marca y a trazos lo que queda bajo otra; los diámetros del cuerpo, del fondo y de las placas anulares, y el ángulo de sus juntas; cada junta cortada, con su abertura de raíz y el símbolo de su soldadura; y notas sobre el orden de las placas.
+## Los planos del tanque
+
+Salen con los demás planos. Para el tanque 1:
+
+- **`TK-1.1`, general.** La elevación vista desde 270°, y la planta con sus grados, la flecha del norte y las costuras verticales del primer anillo. Al lado, los datos y quién los dio, la tabla de los anillos, los pesos y la capacidad; debajo, las notas, lo que no cumple y lo que no se revisó.
+- **`TK-1.2`, cuerpo desarrollado.** El cuerpo extendido, **visto desde afuera**: cada placa con su marca, las costuras, las alturas y los espesores, el ángulo superior, los anillos rigidizadores y una escala de grados. Los ángulos van contra las agujas del reloj vistos desde arriba, así que crecen hacia la derecha. La distancia de cada costura desde 0° se mide por la cara exterior de su propio anillo, al centro de la costura: márquela ahí con una cinta. Las juntas van en corte, con los símbolos de sus soldaduras. En una hoja pequeña las juntas van en una segunda, `TK-1.2-2`.
+- **`TK-1.3`, fondo**, solo si el tanque lo tiene.
+
+Un tanque hecho con una versión anterior recibe los dos primeros al abrir {{ui:Planos}}. Los demás planos conservan su número y su revisión.
+
+**El plano del fondo** muestra el fondo desde arriba con sus hileras a nivel, cada placa con su marca y a trazos lo que queda bajo otra; los diámetros del cuerpo, del fondo y de las placas anulares, y el ángulo de sus juntas; cada junta cortada, con su abertura de raíz y el símbolo de su soldadura; y notas sobre el orden de las placas.
 
 ## Peso y capacidad
 

@@ -35,7 +35,7 @@ export function unrollTank(r, rec, profileOf) {
 }
 
 export function unrollPicture(U, { mark = () => '' } = {}) {
-  const x = (a) => a / 360 * U.round, shapes = [], texts = [], size = U.round / 62, rect = (a, b, lo, hi, kind) => shapes.push({ pts: [[x(a), -lo], [x(b), -lo], [x(b), -hi], [x(a), -hi]], kind });
+  const x = (a) => a / 360 * U.round, shapes = [], texts = [], size = U.round / 44, rect = (a, b, lo, hi, kind) => shapes.push({ pts: [[x(a), -lo], [x(b), -lo], [x(b), -hi], [x(a), -hi]], kind });
   for (const c of U.courses) for (const p of c.plates) { const parts = splitAt(p.from, p.to), m = mark(p.key), big = parts.reduce((q, s) => (s[1] - s[0] > q[1] - q[0] ? s : q)); for (const [a, b] of parts) rect(a, b, c.z0, c.z1, 'plate'); const s = Math.min(size, c.h * 0.6, x(big[1] - big[0]) / Math.max(1, m.length) * 1.4); if (m) texts.push({ x: x((big[0] + big[1]) / 2), y: -(c.z0 + c.z1) / 2 + s * 0.35, text: m, size: s }); }
   for (const g of [...U.rings, ...(U.top ? [U.top] : [])]) { rect(0, 360, g.low, g.z, 'brace'); for (const a of g.joints) shapes.push({ pts: [[x(a), -g.low], [x(a), -g.z], [x(a), -g.z], [x(a), -g.low]], kind: 'brace' }); }
   const f = size * 0.9; for (let a = 0; a <= 360; a += 30) { shapes.push({ pts: [[x(a), f * 0.2], [x(a), f * 0.7], [x(a), f * 0.7], [x(a), f * 0.2]], kind: 'plate' }); texts.push({ x: x(a), y: f * 1.7, text: a + '°', size: f }); }

@@ -15918,7 +15918,7 @@
   "gen.prob.tank-many": "El cuerpo tendría {n} placas, y un modelo admite {max} placas roladas como máximo. Use una hoja mayor.",
   "gen.prob.tank-stag": "Las costuras verticales de dos anillos quedan a {d} mm. API 650 ({clause}) pide al menos 5 veces la placa más gruesa, {min} mm.",
   "gen.prob.tank-step": "Los anillos {a} y {b} difieren {d} mm en espesor. No se dibuja el rebaje del borde más grueso: acuérdelo con el ingeniero.",
-  "gen.tank.dlg.check": "Se hacen el cuerpo, el fondo, las placas anulares, el ángulo superior y los anillos rigidizadores, y el plano del fondo; el techo, las aberturas y los demás planos del tanque todavía no están. Es una ayuda: un ingeniero tiene que revisar el tanque.",
+  "gen.tank.dlg.check": "Se hacen el cuerpo, el fondo, las placas anulares, el ángulo superior y los anillos rigidizadores, con sus planos y la memoria de cálculo; el techo y las aberturas todavía no están. Es una ayuda: un ingeniero tiene que revisar el tanque.",
   "gen.tank.wrong.heights": "Alturas de los anillos: escriba de 1 a {most} alturas de {min} a {max} mm, como 4x1800.",
   "gen.tank.wrong.thicks": "Espesores de los anillos: \"{word}\" no se puede usar. Escriba valores de {min} a {max} mm separados con espacios, como 8 6 6 6 o 5/16\" 1/4\", o - en un anillo que deja al cálculo.",
   "gen.tank.wrong.thick-count": "Hay {n} espesores para {courses} anillos: escriba uno para todos, o uno para cada anillo.",

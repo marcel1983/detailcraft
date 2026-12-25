@@ -16046,7 +16046,7 @@
   "gen.prob.tank-many": "The shell would have {n} plates, and a model holds at most {max} rolled plates. Use a larger sheet.",
   "gen.prob.tank-stag": "The upright seams of two courses are {d} mm apart. API 650 ({clause}) asks for at least 5 times the thicker plate, {min} mm.",
   "gen.prob.tank-step": "Courses {a} and {b} differ by {d} mm in thickness. The taper of the thicker edge is not drawn: agree it with the engineer.",
-  "gen.tank.dlg.check": "The shell, the bottom, the annular plates, the top angle and the stiffening rings are made, and the sheet of the bottom; the roof, the openings and the other tank sheets are not built yet. This is an aid: an engineer has to review the tank.",
+  "gen.tank.dlg.check": "The shell, the bottom, the annular plates, the top angle and the stiffening rings are made, with their sheets and the calculation report; the roof and the openings are not built yet. This is an aid: an engineer has to review the tank.",
   "gen.tank.wrong.heights": "Heights of the courses: write 1 to {most} heights from {min} to {max} mm, such as 4x1800.",
   "gen.tank.wrong.thicks": "Thicknesses of the courses: \"{word}\" cannot be used. Write values from {min} to {max} mm with spaces between them, such as 8 6 6 6 or 5/16\" 1/4\", or - for a course left to the calculation.",
   "gen.tank.wrong.thick-count": "There are {n} thicknesses for {courses} courses: write one for all, or one for each.",

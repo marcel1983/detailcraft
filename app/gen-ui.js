@@ -195,7 +195,7 @@ export function mountGen(ctx) {
 
       /** The shell of the tank laid flat, as from outside: on each plate its course and its number. */
       function unrolled() {
-        const r = rec(), P = unrollPicture(unrollTank(last.made, r, profileOf), { mark: (key) => key.slice(1) }), [x0, y0, x1, y1] = P.box, pad = (x1 - x0) * 0.03; fig.replaceChildren();
+        const r = rec(), P = unrollPicture(unrollTank(buildGen(r, buildOpts(s, r, profileOf)), r, profileOf), { mark: (key) => key.slice(1) }), [x0, y0, x1, y1] = P.box, pad = (x1 - x0) * 0.03; fig.replaceChildren();
         for (const q of P.shapes) fig.append(svg('polygon', { points: q.pts.map((p) => p.map((v) => Math.round(v * 10) / 10).join(',')).join(' '), class: 'dc-gen-' + q.kind, 'vector-effect': 'non-scaling-stroke' }));
         for (const q of P.texts) { const i = svg('text', { x: q.x, y: q.y, 'font-size': q.size, 'text-anchor': 'middle' }); i.textContent = q.text; fig.append(i); }
         fig.setAttribute('viewBox', [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad + P.foot].map((v) => Math.round(v * 10) / 10).join(' ')); cap.textContent = tr('gen.preview.unroll');
