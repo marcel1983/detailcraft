@@ -18124,5 +18124,7 @@
   "central.err.unread": "Este programa no puede leer el proyecto: {why} No se cambió nada.",
   "central.st.files": "Archivos que envía",
   "central.st.packed": "Los envía comprimidos a los navegadores que lo piden: {to} en lugar de {from} desde que arrancó.",
-  "central.st.packed.none": "Los envía comprimidos a los navegadores que lo piden."
+  "central.st.packed.none": "Los envía comprimidos a los navegadores que lo piden.",
+  "central.st.copy.unread": "Algunos archivos de estos proyectos quitados no se han podido leer del disco (cuántos): {list}. La copia los tiene como estaban en la copia anterior, o no los tiene si esa tampoco los tenía. Haga revisar el disco; los nombres están en server.log.",
+  "central.note.nopeople": "no se ha podido leer la lista de personas de este proyecto, así que solo lo pueden abrir los administradores. Abra su página y ponga otra vez lo que puede hacer cada una."
 }

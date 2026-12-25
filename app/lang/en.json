@@ -18245,5 +18245,7 @@
   "central.err.unread": "This program cannot read the project: {why} Nothing was changed.",
   "central.st.files": "Files it sends",
   "central.st.packed": "Sent compressed to the browsers that ask for it: {to} instead of {from} since it started.",
-  "central.st.packed.none": "Sent compressed to the browsers that ask for it."
+  "central.st.packed.none": "Sent compressed to the browsers that ask for it.",
+  "central.st.copy.unread": "Some files of these projects taken off could not be read from the disk (how many): {list}. The copy has them as the copy before had them, or lacks them if that one did not. Have the disk looked at; the names are in server.log.",
+  "central.note.nopeople": "the list of people of this project could not be read, so only administrators can open it. Open its page and set what each may do again."
 }

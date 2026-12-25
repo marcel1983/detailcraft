@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: b8317b88
+from: 0f07ca2d
 ---
 
 ## Qué aprenderá
@@ -167,7 +167,7 @@ Si ninguno de sus archivos de modelo está sano, se queda donde está y la pági
 
 El servidor copia todo una vez al día y guarda las 14 copias más recientes. Al principio están en el mismo disco, lo que no ayuda si ese disco falla. **Póngalas en otro disco o en otro ordenador**: `detailcraft-server copies E:\copias`. Mire {{ui:Estado}} de vez en cuando: dice cuándo se hizo la última copia y cuánto espacio queda. {{ui:Hacer una copia ahora}} hace una enseguida.
 
-Cada copia es una carpeta de servidor completa: las personas y sus permisos, y de cada proyecto el modelo, todas sus versiones con sus nombres y el historial. Se lee de nuevo después de escribirla. Si una versión anterior ya estaba dañada en el proyecto, {{ui:Estado}} dice cuál es, y lo demás se copia. Lo que no cambió desde la copia anterior no ocupa más espacio, donde el disco lo permite; aun así cada copia se puede borrar por separado. También están los proyectos que se quitaron, y un servidor arrancado con la copia los puede recuperar. Solo falta el archivo `server.json`, con la dirección y el certificado.
+Cada copia es una carpeta de servidor completa: las personas y sus permisos, y de cada proyecto el modelo, todas sus versiones con sus nombres y el historial. Se lee de nuevo después de escribirla. Si una versión anterior ya estaba dañada en el proyecto, {{ui:Estado}} dice cuál es, y lo demás se copia. Lo que no cambió desde la copia anterior no ocupa más espacio, donde el disco lo permite; aun así cada copia se puede borrar por separado. También están los proyectos que se quitaron, y un servidor arrancado con la copia los puede recuperar. Si el disco no entrega algún archivo de uno de esos, la copia lo toma de la copia anterior, si esa lo tenía, y {{ui:Estado}} lo dice: haga revisar el disco. Solo falta el archivo `server.json`, con la dirección y el certificado.
 
 ## Volver a una copia, o mudarse a otro ordenador
 

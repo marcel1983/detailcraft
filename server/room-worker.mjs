@@ -18,6 +18,8 @@ I18n.init({ strings });
 const post = (to, m, except = null) => { const bytes = pack(m); parentPort.postMessage({ to, except, bytes }); };
 let room = null;
 
+/** A file that cannot be read: why, in the language of this thread. */
+const readable = (text) => { try { new Model().load(text); } catch (e) { throw Object.assign(e, { code: 'unread', say: e.message }); } return true; };
 const FULL = new Set(['ENOSPC', 'EDQUOT']);
 /** What the thread does; another file adds its own with `Object.assign(DO, part(() => room))`. */
 const DO = {
@@ -46,8 +48,9 @@ const DO = {
   sound() {
     const st = new Store(dir); let text = null; for (const f of modelFiles(dir)) { text = st._read(f.q); if (text !== null) break; }
     if (text === null) throw Object.assign(new Error('no sound model file'), { code: 'damaged' });
-    try { new Model().load(text); } catch (e) { throw Object.assign(e, { code: 'unread', say: e.message }); } return true;
+    return readable(text);
   },
+  read: ({ text }) => readable(text),
   copyAll: ({ to, prev }) => copyAll(dir, to, prev),
   copyNow: ({ to }) => copyNow(dir, to), copyRest: ({ to, prev, names }) => copyRest(dir, to, { names, prev }),
   end() { if (!room) return true; for (const c of [...room.conns.keys()]) room.leave(c); room.store.close(); return true; },

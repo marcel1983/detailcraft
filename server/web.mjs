@@ -95,7 +95,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   const ofProject = (s) => (p) => { const who = projects.whoIn(s.user, p); return who && { id: p.id, name: p.name, rights: who.rights, phases: who.phases, kinds: who.kinds, in: projects.peopleIn(p.id) }; };
 
   /** What a part of the server that has a file of its own (api-….mjs) needs to answer; it gives rows like those below, so what is checked before every one of them stays in one place. */
-  const tools = { inProject, admin, text, edit, file, projects, users, say, no, refresh, SMALL, words: (req) => strings(lang(req)) };
+  const tools = { inProject, admin, text, edit, file, projects, users, say, no, refresh, SMALL, lang, words: (req) => strings(lang(req)) };
   /** method, path pattern, how large the body may be (0: none), what it does. `open`: without being signed in. */
   const API = [
     ['GET', /^me$/, 0, async ({ s }) => (s ? { user: s.user, token: s.token } : { user: null, admins: users.list().some((u) => u.admin && !u.off) }), 'open'],
@@ -120,7 +120,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     ['POST', /^p\/([0-9a-f]{16})\/remove$/, SMALL, async ({ s, m, body }) => { admin(s); const { p } = inProject(s, m[1]); if (body.name !== p.name) throw no('name'); await projects.remove(p.id, s.user.shown); say(`${s.user.name} removed project ${p.id}`); return {}; }],
     ['GET', /^p\/([0-9a-f]{16})\/text\/(cc53-[0-9a-f]{14})$/, 0, async ({ s, m, res }) => { const { p } = inProject(s, m[1]), t = await projects.ask(p.id, 'text', { hash: m[2] }); if (t === null) throw no('gone', 404); const b = Buffer.from(t); res.writeHead(200, { ...heads, 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': b.length, 'Content-Disposition': 'attachment' }); res.end(b); return null; }],
     ['POST', /^p\/([0-9a-f]{16})\/text\/(cc53-[0-9a-f]{14})$/, TEXT, async ({ s, m, raw }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); return { ok: await projects.ask(p.id, 'giveText', { hash: m[2], text: raw.toString('utf8') }) }; }],
-    ['POST', /^p\/([0-9a-f]{16})\/plan$/, FILE, async ({ s, m, raw }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); const b = withFile(raw); return projects.ask(p.id, 'plan', { text: b.text, q: edit(b.q) ?? undefined, who }); }],
+    ['POST', /^p\/([0-9a-f]{16})\/plan$/, FILE, async ({ s, m, raw, req }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); const b = withFile(raw); return projects.ask(p.id, 'plan', { text: b.text, q: edit(b.q) ?? undefined, who }).catch(async (e) => { if (e.code === 'not-model') e.say = (await projects.whyNot(b.text, lang(req))) || e.say; throw e; }); }],
     ['POST', /^p\/([0-9a-f]{16})\/look$/, 4e6, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1]), r = await projects.ask(p.id, 'look', { plan: text(body.id, 16), take: choices(body.take), who }); if (!r) throw no('plan'); return r; }],
     ['POST', /^p\/([0-9a-f]{16})\/join$/, 4e6, async ({ s, m, body, req }) => { const { p, who } = inProject(s, m[1]), r = await projects.ask(p.id, 'join', { plan: text(body.id, 16), take: choices(body.take), q: edit(body.q), big: edit(body.big) ?? 0, who, label: strings(lang(req))['central.join.label'] || '' }); if (!r) throw no('plan'); return r; }],
 

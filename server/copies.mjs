@@ -6,7 +6,7 @@
  *
  *   const C = new Copies(dir, projects, config.copies, say)
  *   await C.make(why) → { name, bytes } or throws { code: 'space' | 'failed' }     the oldest go when there are more than `keep`
- *   C.list() → [{ name, at, bytes, projects, removed, missing, lost }]   lost: versions damaged in the project itself      C.last   what happened the last time      C.tick()   makes one when the last is older than `hours`
+ *   C.list() → [{ name, at, bytes, projects, removed, missing, lost, unread }]   lost: versions damaged in the project itself; unread: [{ project, files }] of those taken off, what the disk did not give      C.last   what happened the last time      C.tick()   makes one when the last is older than `hours`
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,14 +30,16 @@ export class Copies {
     const d = new Date(), two = (n) => String(n).padStart(2, '0');
     let name = `copy-${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
     if (fs.existsSync(path.join(this.to, name))) { await new Promise((ok) => setTimeout(ok, 1100)); return this._make(why); }
-    const part = path.join(this.to, name + '.part'), missing = [];
+    const part = path.join(this.to, name + '.part'), missing = [], unread = [];
     makeDir(path.join(part, 'projects'));
     let bytes = 0;
     try {
       const users = path.join(this.dir, 'users.json');
       if (fs.existsSync(users)) writeSafe(path.join(part, 'users.json'), fs.readFileSync(users));
-      const P = this.projects, done = new Map(), next = () => {   // one that was taken off or brought back since it was copied is in the copy already
-        const now = [...P.list().map((p) => ({ in: 'projects', key: p.id, id: p.id, name: p.name })), ...P.off.keys().map((r) => ({ in: 'removed', ...r, name: r.key }))], there = new Set(now.map((y) => y.key)), has = new Set([...done.values()].filter((d) => d.ok && !there.has(d.key)).map((d) => d.id));
+      const P = this.projects; let off = () => P.off.keys(true);
+      try { off(); } catch (e) { missing.push(P.removed); this.say('copy: ' + (e.stack || e)); off = () => []; }   // all of them would be lacking, and nobody told
+      const done = new Map(), next = () => {   // one that was taken off or brought back since it was copied is in the copy already
+        const now = [...P.list().map((p) => ({ in: 'projects', key: p.id, id: p.id, name: p.name })), ...off().map((r) => ({ in: 'removed', ...r }))], there = new Set(now.map((y) => y.key)), has = new Set([...done.values()].filter((d) => d.ok && !there.has(d.key)).map((d) => d.id));
         return now.find((y) => !done.has(y.key) && !has.has(y.id));
       };
       for (let x, again = 0; (x = next());) {
@@ -46,10 +48,11 @@ export class Copies {
         if (bad && ['ENOSPC', 'EDQUOT', 'space'].includes(bad.code)) throw Object.assign(bad, { code: 'space' });
         if (P.moves.get(x.id) !== moves && again++ < 20) { fs.rmSync(to, { recursive: true, force: true }); continue; }   // its folder went somewhere else meanwhile: from the start, where it is now
         done.set(x.key, { ...x, ok: !bad });
+        x.name ??= P.off.nameOf(x.key);
         if (bad) { missing.push(x.name); this.say('copy: project ' + x.key + ': ' + (bad.stack || bad)); continue; }
-        bytes += c.bytes; written += c.written; if (x.in === 'removed') removed++; else projects++; for (const v of c.lost) lost.push({ project: x.name, at: v.at, label: v.label });
+        bytes += c.bytes; written += c.written; if (x.in === 'removed') removed++; else projects++; if (c.unread?.length) { unread.push({ project: x.name, files: c.unread.length }); this.say('copy: project ' + x.key + ': the disk did not give ' + c.unread.slice(0, 50).join(', ')); } for (const v of c.lost) lost.push({ project: x.name, at: v.at, label: v.label });
       }
-      writeJson(path.join(part, 'copy.json'), { at: d.toISOString(), why, bytes, written, projects, ...(removed ? { removed } : {}), missing, ...(lost.length ? { lost: lost.slice(0, 200) } : {}) });
+      writeJson(path.join(part, 'copy.json'), { at: d.toISOString(), why, bytes, written, projects, ...(removed ? { removed } : {}), missing, ...(lost.length ? { lost: lost.slice(0, 200) } : {}), ...(unread.length ? { unread: unread.slice(0, 200) } : {}) });
       fs.renameSync(part, path.join(this.to, name)); syncDir(this.to);
     } catch (e) { fs.rmSync(part, { recursive: true, force: true }); throw e; }
     if (!missing.length) for (const c of this.list().slice(this.keep)) fs.rmSync(path.join(this.to, c.name), { recursive: true, force: true });   // a copy that lacks something never pushes a whole one out

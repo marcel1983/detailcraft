@@ -5,12 +5,15 @@
  *
  *   const R = new Removed(projects, dir)          projects.mjs makes it: P.remove, P.removedList, P.restore
  *   await R.put(id, by) → key                     the note, then the folder in one step. A power cut in between: it is still a project, and the note counts for nothing
- *   R.keys() → [{ key, id }]                      R.list() → [{ key, id, name, at, by, bytes, made }]      the newest first; only folders with a name of ours, never a link. by: '' when nobody wrote it down
- *   await R.back(key, name) → { id, name, known }     the same id, so what was made for it still fits: work kept in a window, copies taken before. known false: its list of people could not be read
+ *   R.keys(strict) → [{ key, id }]                strict: it throws when the folder is there and cannot be looked into
+ *   R.list() → [{ key, id, name, at, by, bytes, made }]      the newest first; only folders with a name of ours, never a link. by: '' when nobody wrote it down
+ *   await R.back(key, name, lang) → { id, name, known }     the same id, so what was made for it still fits: work kept in a window, copies taken before. known false: its list of people could not be read; the
+ *        file is kept beside as damaged-project-…
  *        the new name goes in first, then the folder in one step. Refused, and nothing is moved: `gone`, `here` the project is there, `name`, `taken`, `many`, `damaged` no sound model file, `unread` this program
- *        cannot read it, `held` the computer does not let the folder go, `stopped` it is on its way already
- *   await R.copyTo(key, to, the one before) → { bytes, written, lost }     for the daily copy: every file as it is, the damaged ones too
- *   await copyAll(from, to, prev) → { bytes, written }      what is the same in `prev` is linked to it, where the disk can do that; the rest is written and read back
+ *        cannot read it (`say`: why, in the language of who asks), `held` the computer does not let the folder go, `stopped` it is on its way already
+ *   await R.copyTo(key, to, the one before) → { bytes, written, lost, unread }     for the daily copy: every file as it is, the damaged ones too
+ *   await copyAll(from, to, prev) → { bytes, written, unread }      what is the same in `prev` is linked to it, where the disk can do that; the rest is written and read back. unread: files or folders the disk
+ *        did not give; the copy has what `prev` had of them, or lacks them. One of those stops no copy: nobody may be there to mend it, and the old copies would pile up until the disk is full
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,6 +25,9 @@ const KEY = /^[0-9a-f]{16}-\d{13}$/, HELD = new Set(['EPERM', 'EBUSY', 'EACCES']
 const fail = (code, more) => Object.assign(new Error(code), { code, ...more }), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const iso = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : '');
 
+/** Not the fault of the file: it went meanwhile, or this computer has too much to do. */
+const OURS = new Set(['ENOENT', 'EMFILE', 'ENFILE', 'ENOMEM']);
+
 /** In one step, or not at all. Another program (one that looks for viruses) may hold a folder for a moment. */
 export async function moveDir(from, to, pause = 200) {
   for (let i = 1; ; i++) {
@@ -30,6 +36,9 @@ export async function moveDir(from, to, pause = 200) {
   }
   syncDir(path.dirname(to)); syncDir(path.dirname(from));
 }
+
+/** Whether what a project.json says of its people can be used: a list, also an empty one. */
+export const hasPeople = (p) => !!p && !Array.isArray(p) && !!p.people && typeof p.people === 'object' && !Array.isArray(p.people);
 
 export class Removed {
   constructor(projects, dir) { this.P = projects; this.dir = dir; this.sizes = new Map(); }
@@ -49,7 +58,9 @@ export class Removed {
   }
 
   /** The folders of ours, without looking into them. */
-  keys() { try { return fs.readdirSync(this.dir, { withFileTypes: true }).filter((e) => e.isDirectory() && KEY.test(e.name)).map((e) => ({ key: e.name, id: e.name.slice(0, 16) })); } catch { return []; } }
+  keys(strict = false) { try { return fs.readdirSync(this.dir, { withFileTypes: true }).filter((e) => e.isDirectory() && KEY.test(e.name)).map((e) => ({ key: e.name, id: e.name.slice(0, 16) })); } catch (e) { if (strict && e.code !== 'ENOENT') throw e; return []; } }
+  /** What people call it. */
+  nameOf(key) { return this.list().find((x) => x.key === key)?.name || key; }
   list() {
     const out = [];
     for (const { key, id } of this.keys()) {
@@ -60,22 +71,22 @@ export class Removed {
     return out.sort((a, b) => b.at.localeCompare(a.at) || a.key.localeCompare(b.key));
   }
 
-  back(key, name) {
+  back(key, name, lang) {
     const P = this.P, x = this.list().find((k) => k.key === key);
     if (!x) throw fail('gone');
     if (P.moving.has(x.id)) throw fail('stopped');
     const dir = path.join(this.dir, key), to = path.join(P.dir, x.id), file = path.join(dir, 'project.json');
-    const may = () => { if (P.all.has(x.id) || fs.existsSync(to)) throw fail('here'); return P.freeName(name === undefined ? x.name : name); };
-    may();
+    const may = () => { if (P.all.has(x.id) || fs.existsSync(to)) throw fail('here'); return P.freeName(name === undefined ? x.name : name, x.id); };
+    P.names.set(x.id, may());   // nobody else gets it while this is on its way
     return P.move(x.id, async () => {
-      const w = P._worker(x.id, dir); try { await w.ask('sound'); } finally { await w.kill(); }
-      const n = may(), was = readJson(file), next = { ...(was || { made: '', by: '', people: {} }), name: n };   // looked at again: that took a moment
+      const w = P._worker(x.id, dir, lang); try { await w.ask('sound'); } finally { await w.kill(); }
+      const n = may(), read = readJson(file), known = hasPeople(read), was = read && !Array.isArray(read) ? read : { made: '', by: '' }, next = { ...was, name: n, people: known ? was.people : {} };   // looked at again: that took a moment
       let old = null;
-      if (!was || was.name !== n) { try { old = fs.readFileSync(file); } catch { /* there is none */ } if (!was && old) writeSafe(path.join(dir, 'damaged-project-' + Date.now() + '.json'), old); writeJson(file, next); }
+      if (!known || was.name !== n) { try { old = fs.readFileSync(file); } catch { /* there is none */ } if (!known && old) writeSafe(path.join(dir, 'damaged-project-' + Date.now() + '.json'), old); writeJson(file, next); }
       try { await moveDir(dir, to); } catch (e) { if (old) try { writeSafe(file, old); } catch { /* it keeps the new name */ } throw e; }
       this.sizes.delete(key); P.all.set(x.id, P.read(x.id, next)); try { fs.rmSync(path.join(to, NOTE), { force: true }); } catch { /* it counts for nothing there */ }
-      return { id: x.id, name: n, known: !!was };
-    });
+      return { id: x.id, name: n, known };
+    }).finally(() => { P.names.delete(x.id); });
   }
 
   async copyTo(key, to, prev = null) {
@@ -86,13 +97,16 @@ export class Removed {
 }
 
 export async function copyAll(from, to, prev = null) {
-  const out = { bytes: 0, written: 0 }, read = (f) => fs.promises.readFile(f);
-  makeDir(to);
-  for (const e of fs.readdirSync(from, { withFileTypes: true })) {
+  const out = { bytes: 0, written: 0, unread: [] }, read = (f) => fs.promises.readFile(f), keep = (e) => { if (OURS.has(e.code)) throw e; };
+  const add = (r, under = '') => { out.bytes += r.bytes; out.written += r.written; out.unread.push(...r.unread.map((n) => under + n)); };
+  makeDir(to); let list;
+  try { list = fs.readdirSync(from, { withFileTypes: true }); } catch (e) { keep(e); if (prev && fs.existsSync(prev)) add({ ...(await copyAll(prev, to, prev)), unread: [] }); out.unread = ['.']; return out; }
+  for (const e of list) {
     const a = path.join(from, e.name), b = path.join(to, e.name), c = prev && path.join(prev, e.name);
-    if (e.isDirectory()) { const r = await copyAll(a, b, c); out.bytes += r.bytes; out.written += r.written; continue; }
+    if (e.isDirectory()) { add(await copyAll(a, b, c), e.name + '/'); continue; }
     if (!e.isFile()) continue;   // a link is nothing of ours
-    const d = await read(a), h = sum(d), was = c ? await read(c).catch(() => null) : null; out.bytes += d.length;
+    const was = c ? await read(c).catch(() => null) : null; let d; try { d = await read(a); } catch (x) { keep(x); out.unread.push(e.name); if (!was) continue; d = was; }
+    const h = sum(d); out.bytes += d.length;
     if (was && sum(was) === h) { try { fs.linkSync(c, b); continue; } catch { /* this disk cannot: written once more */ } }
     writeSafe(b, d); out.written += d.length; if (sum(await read(b)) !== h) throw new Error('the copy reads back different');
   }
