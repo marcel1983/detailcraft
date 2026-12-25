@@ -4,7 +4,8 @@
  *
  *   RIGHTS                 detail: the model and the notes on its drawings · issue: the drawing issues and the marks they keep, and the lists of bars sent · status: the state of the pieces in the shop · unlock: take a
  *                          member's lock off · manage: people, versions, copies brought back. Looking needs none: who is on a project's list may look
- *   cleanRights(x) → { rights: [..], phases: [n..] | null, kinds: [..] | null }   strict; null = all of them; [] = none; a kind of work nobody knows stays, and fits nothing
+ *   cleanRights(x) → { rights: [..], phases: [n..] | null, kinds: [..] | null, zones?: ['zn-1' ..] }   strict; null = all of them; [] = none; a kind of work nobody knows stays, and fits nothing. zones (zones.js) is only there
+ *                          when he has a limit by zone; one that is not there any more stays too, and nothing is in it. A person as the server knows him (projects.mjs whoIn) carries their corners beside it: `places: [zone ..]`
  *   KINDS, kindOf(list)    the kinds of work `detail` can be held to, by the list an edit writes. A list nobody named is 'base', so it is never free by oversight
  *   keepRights(r), readRights(x)       as project.json keeps them. Who has kinds is written so that a server from before there were any lets him look, and no more; what a later one wrote reads as looking only, with `newer`
  *   limited(who)           has he only a part of the project? What is for the whole of it (its name, going back, large deletes) is not his then
@@ -14,17 +15,24 @@
  *   rightsNeeded(ops) → Set of the rights an edit needs, by the part of the state each op writes. A part nobody listed needs `detail`
  *   limitWhy(who, ops, now, after) → null, or { code: 'phase', phase } for a piece of another phase, { code: 'whole', what } for what belongs to the whole job, { code: 'kind', kind } for work of another kind
  *        Plant steel is sent as one list (live.js): it is read as the records that differ, each by itself.
+ *                          { code: 'zone', what: { list, id, type, profile, place }, zones: [names], left } for a piece that is not wholly in his zones; left: it was, and no longer would be. Then `whole` has `of: 'zones'`
+ *        Zones are looked at as phases are: every thing an edit writes, as it was and as it becomes. Loose bars have a place, though no phase; a base plate goes by its footing too.
  *        A piece, a concrete element too, counts with the phase it had and the one it gets; concrete settings and loose bars have none. A connection or a weld is in every phase of the pieces it joins, a part welded to another also in that one's. Notes on
  *        drawings, issues with others and the talk about clashes have no phase and are free, one by one (all at once, or put in another order, they belong to the whole job); a new profile, connection or report format of the user's may be added, not changed.
  *   ownersOf(state, list, x) → [{ list, id, x }]    the things with a place and a phase of their own that a thing goes by; null among them: it cannot be told (the whole job)
+ *   partOf(who) → 'phases' | 'kinds' | 'zones' | ''     what he has only a part of, for the words of a refusal
+ *   zoneIn(state, zone, things) → [bool]     is any piece that each of these [list, thing] goes by at least partly in the zone? for a list somebody filters
+ *   reach(who, state) → { n, of, j, jOf }     how many of the pieces, and of the connections, he may change by his rights as they are, and how many there are: every one is asked by limitWhy
  *   lockWhy(now, after, mayUnlock) → null, or { code: 'locked' | 'unlock' }   lock.js: the same rule Model.change has, here for edits that crossed on the way
  *   cleanCopyOf(x)         { project, q, w (copy-clock.js) } of a copy taken from the server, or null
  */
-import { membersOf } from './conn-kinds.js';
+import { membersOf, mapExtra } from './conn-kinds.js';
 import { ownerOf } from './hand-welds.js';
 import { lockGuard } from './lock.js';
 import { cleanClock } from './copy-clock.js';
 import { split, listAt } from './state-lists.js';
+import { placeIn, covered, touches } from './zones.js';
+import { placeOf } from './site-places.js';
 
 export const RIGHTS = Object.freeze(['detail', 'issue', 'status', 'unlock', 'manage']);
 /** The parts of the state that need something else than `detail`. */
@@ -43,29 +51,32 @@ export function cleanRights(x) {
   const has = new Set(Array.isArray(x?.rights) ? x.rights : []), rights = RIGHTS.filter((r) => has.has(r));
   const phases = Array.isArray(x?.phases) ? [...new Set(x.phases.slice(0, 999).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 999))].sort((a, b) => a - b) : null;
   const some = Array.isArray(x?.kinds) ? [...new Set(x.kinds.slice(0, 50).filter((k) => typeof k === 'string' && /^[a-z-]{1,20}$/.test(k)))] : null, kinds = some && KINDS.every((k) => some.includes(k)) ? null : some && [...KINDS.filter((k) => some.includes(k)), ...some.filter((k) => !KINDS.includes(k))];
-  return { rights, phases, kinds };
+  const zones = Array.isArray(x?.zones) ? [...new Set(x.zones.slice(0, 200).filter((z) => typeof z === 'string' && /^zn-[1-9]\d{0,8}$/.test(z)))] : null;
+  return { rights, phases, kinds, ...(zones ? { zones } : {}) };
 }
-const FORM = 2, KNOWN = new Set(['rights', 'phases', 'kinds']);
-export const keepRights = (x) => { const { kinds, ...r } = cleanRights(x); return kinds ? { rights: [], phases: [], v: FORM, may: { ...r, kinds } } : r; };
+const FORM = 2, KNOWN = new Set(['rights', 'phases', 'kinds', 'zones']);
+export const keepRights = (x) => { const { kinds, zones, ...r } = cleanRights(x); return kinds || zones ? { rights: [], phases: [], v: FORM, may: { ...r, kinds, ...(zones ? { zones } : {}) } } : r; };
 export function readRights(x) {
   if (x?.v === undefined && x?.may === undefined) return cleanRights({ rights: x?.rights, phases: x?.phases });
   return x.v === FORM && x.may && typeof x.may === 'object' && Object.keys(x.may).every((k) => KNOWN.has(k) || x.may[k] === null) ? cleanRights(x.may) : { rights: [], phases: [], kinds: [], newer: true };
 }
-export const limited = (who) => !!(who?.phases || who?.kinds);
+export const partOf = (who) => (who?.phases ? 'phases' : who?.kinds ? 'kinds' : who?.zones ? 'zones' : '');
+export const limited = (who) => !!partOf(who);
 /** A right counts in each phase; Infinity stands for all the phases nobody named. */
 const holds = (w, right, phase) => !!w && w.rights.includes(right) && (phase === undefined || !w.phases || w.phases.includes(phase));
 const within = (l, of) => !of || (!!l && l.every((k) => of.includes(k)));
 /** What he may not do himself he gives to nobody: neither the right, nor more phases or kinds of it than were there. */
 export function hisToGive(who, was, next) {
   const phases = [Infinity, ...(was?.phases || []), ...(next?.phases || [])];
-  return RIGHTS.every((r) => who.rights.includes(r) || !holds(next, r) || (holds(was, r) && phases.every((p) => !holds(next, r, p) || holds(was, r, p)) && (r !== 'detail' || within(next.kinds, was.kinds))));
+  return RIGHTS.every((r) => who.rights.includes(r) || !holds(next, r) || (holds(was, r) && phases.every((p) => !holds(next, r, p) || holds(was, r, p)) && within(next.zones, was.zones) && (r !== 'detail' || within(next.kinds, was.kinds))));
 }
 export function mayGive(who, was, next) {
-  if (who.kinds) for (const w of [was, next]) if (w?.rights.length && !within(w.kinds, who.kinds)) return false;   // who works in some kinds gives and takes only in those
+  for (const k of ['kinds', 'zones']) if (who[k]) for (const w of [was, next]) if (w?.rights.length && !within(w[k], who[k])) return false;   // who works in some kinds or zones gives and takes only in those
   if (!who.phases) return true;
   const phases = [Infinity, ...new Set([...(was?.phases || []), ...(next?.phases || []), ...who.phases])];
   const kinds = within(was?.kinds, next?.kinds) && within(next?.kinds, was?.kinds);   // they hold `detail` and `manage` to a part, so another kind of work is another right wherever he has one of those
-  return phases.every((p) => who.phases.includes(p) || (RIGHTS.every((r) => holds(was, r, p) === holds(next, r, p)) && (kinds || !['detail', 'manage'].some((r) => holds(was, r, p)))));
+  const zones = within(was?.zones, next?.zones) && within(next?.zones, was?.zones);   // and a zone holds every right to a part
+  return phases.every((p) => who.phases.includes(p) || (RIGHTS.every((r) => holds(was, r, p) === holds(next, r, p)) && (kinds || !['detail', 'manage'].some((r) => holds(was, r, p))) && (zones || !RIGHTS.some((r) => holds(was, r, p)))));
 }
 export const cleanCopyOf = (x) => (x && typeof x === 'object' && /^[0-9a-f]{16}$/.test(x.project) && Number.isSafeInteger(x.q) && x.q >= 0 ? { project: x.project, q: x.q, ...(cleanClock(x.w) ? { w: cleanClock(x.w) } : {}) } : null);
 
@@ -81,7 +92,7 @@ export const phasesIn = (state, list, x) => (FREE.has(list) || !PIECES.has(list)
 /** The same of many things of one state: [[list, thing]] → [phases]. */
 export function phasesOfAll(state, things) { const was = index; index = new Map(); try { return things.map(([list, x]) => phasesIn(state, list, x)); } finally { index = was; } }
 
-let index = null;   // Map: list → Map of its things by id, while limitWhy looks at one edit (it can name many thousand pieces)
+let keepIndex = false, index = null;   // Map: list → Map of its things by id, while limitWhy looks at one edit (it can name many thousand pieces)
 function byId(state, list, id) {
   const l = listAt(state, list); if (!l) return null;
   let m = index?.get(l); if (!m) { m = new Map(); for (const x of l) if (x && !m.has(x.id)) m.set(x.id, x); index?.set(l, m); }
@@ -114,9 +125,9 @@ const nothingIn = (list, x) => !x || list === 'loads' && !x.items?.length || (li
 const plantSteps = (now, after) => { const a = new Map((now.plant || []).map((x) => [x.id, JSON.stringify(x)])), b = new Map((after.plant || []).map((x) => [x.id, JSON.stringify(x)])); return [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).map((id) => ({ o: 'put', path: ['plant', '#' + id] })); };
 export function limitWhy(who, ops, now, after) {
   if (!limited(who)) return null;
-  index = new Map();
-  try { const all = ops.flatMap((op) => (op.o === 'put' && op.path[0] === 'plant' && op.path.length === 1 ? plantSteps(now, after) : [op])); return (who.phases && phaseOf(who.phases, all, now, after)) || (who.kinds && kindWhy(who.kinds, all)) || null; }
-  finally { index = null; }
+  if (!keepIndex) index = new Map();
+  try { const all = ops.flatMap((op) => (op.o === 'put' && op.path[0] === 'plant' && op.path.length === 1 ? plantSteps(now, after) : [op])); return (who.phases && phaseOf(who.phases, all, now, after)) || (who.kinds && kindWhy(who.kinds, all)) || (who.zones && zoneWhy(who.places || [], all, now, after)) || null; }
+  finally { if (!keepIndex) index = null; }
 }
 export const phaseWhy = (phases, ops, now, after) => limitWhy({ phases }, ops, now, after);
 function kindWhy(kinds, ops) {
@@ -129,21 +140,55 @@ function kindWhy(kinds, ops) {
   }
   return null;
 }
-function phaseOf(phases, ops, now, after) {
-  const may = new Set(phases);
+/** Goes through what an edit writes: look(list, before, after) → why not, or null, for each thing that has a place of its own; whole(list) for what belongs to everybody. */
+function each(ops, now, after, look, whole, pieces = PIECES) {
   for (const op of ops) {
     if (op.o === 'g') continue;
-    const { list, id } = split(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined), whole = { code: 'whole', what: list };
-    if (FREE.has(list)) { if (id) continue; return whole; }
+    const { list, id } = split(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined);
+    if (FREE.has(list)) { if (id) continue; return whole(list); }
     if (ADD_ONLY.has(list) && op.o === 'add' && op.path.length === 1) continue;
-    if (!PIECES.has(list) || !id) return whole;   // the list itself, all at once or in another order
-    const was = byId(now, list, id), is = byId(after, list, id), all = [...phasesOf(now, list, was), ...phasesOf(after, list, is)];
-    if (!all.length && !(nothingIn(list, was) && nothingIn(list, is))) return whole;   // nothing says where it belongs
-    if (all.includes(0)) return whole;
-    const other = all.find((p) => !may.has(p));
-    if (other !== undefined) return { code: 'phase', phase: other };
+    if (!pieces.has(list) || !id) return whole(list);   // the list itself, all at once or in another order
+    const why = look(list, byId(now, list, id), byId(after, list, id)); if (why) return why;
   }
   return null;
+}
+function phaseOf(phases, ops, now, after) {
+  const may = new Set(phases), whole = (list) => ({ code: 'whole', what: list });
+  return each(ops, now, after, (list, was, is) => {
+    const all = [...phasesOf(now, list, was), ...phasesOf(after, list, is)];
+    if (!all.length && !(nothingIn(list, was) && nothingIn(list, is))) return whole(list);   // nothing says where it belongs
+    if (all.includes(0)) return whole(list);
+    const other = all.find((p) => !may.has(p)); return other === undefined ? null : { code: 'phase', phase: other };
+  }, whole);
+}
+
+// ---- zones ----
+const PLACED = new Set([...PIECES, 'rc/loose']);
+/** What a thing goes by when it is about places: a base plate stands on its footing too. */
+function placedBy(state, list, x) {
+  const out = ownersOf(state, list, x); if (list !== 'connections' || !x?.extra) return out;
+  mapExtra(x, { footing: (id) => { const f = byId(state, 'footings', id); if (f) out.push({ list: 'footings', id, x: f }); return id; } }); return out;
+}
+const namesOf = (zones) => zones.map((z) => z.name);
+function zoneWhy(zones, ops, now, after) {
+  const known = new Map(), whole = (list) => ({ code: 'whole', what: list, of: 'zones', zones: namesOf(zones) });
+  const inside = (state, o) => { let v = known.get(o.x); if (v === undefined) { const p = placeIn(state, o.list, o.x); known.set(o.x, v = p ? covered(zones, p) : null); } return v; };
+  const say = (state, o, left) => { const p = placeIn(state, o.list, o.x); let place = ''; try { place = p ? placeOf(state, p[0][0], p[0][1]).slice(0, 60) : ''; } catch { /* without it */ } return { code: 'zone', what: { list: o.list, id: String(o.id), ...Object.fromEntries(['type', 'profile', 'name', 'kind'].filter((k) => typeof o.x[k] === 'string' && o.x[k]).map((k) => [k, o.x[k].slice(0, 80)])), ...(place ? { place } : {}) }, zones: namesOf(zones), ...(left ? { left: true } : {}) }; };
+  return each(ops, now, after, (list, was, is) => {
+    const a = placedBy(now, list, was), b = placedBy(after, list, is); if (!a.length && !b.length && !(nothingIn(list, was) && nothingIn(list, is))) return whole(list);
+    for (const [state, l, left] of [[now, a, false], [after, b, !!was]]) for (const o of l) { const v = o && inside(state, o); if (!o || v === null) return whole(list); if (!v) return say(state, o, left && a.some((q) => q?.id === o.id)); }
+    return null;
+  }, whole, PLACED);
+}
+export function zoneIn(state, zone, things) {
+  const was = index; index = new Map();
+  try { const known = new Map(); return things.map(([list, x]) => !!x && !FREE.has(list) && PLACED.has(list) && placedBy(state, list, x).some((o) => { if (!o) return false; if (!known.has(o.x)) known.set(o.x, touches(zone, placeIn(state, o.list, o.x))); return known.get(o.x); })); } finally { index = was; }
+}
+export const COUNTED = Object.freeze(['members', 'footings', 'stairs', 'plant', 'rc/elements']);
+export function reach(who, state) {
+  const ops = (l) => (listAt(state, l) || []).map((x) => [{ o: 'put', path: [...l.split('/'), '#' + x.id, 'name'] }]), all = COUNTED.flatMap(ops), joints = ops('connections'), of = all.length, jOf = joints.length;
+  if (!who?.rights.includes('detail')) return { n: 0, of, j: 0, jOf }; if (!limited(who)) return { n: of, of, j: jOf, jOf };
+  const was = index; keepIndex = true; index = new Map(); try { const [n, j] = [all, joints].map((l) => l.filter((o) => !limitWhy(who, o, state, state)).length); return { n, of, j, jOf }; } finally { keepIndex = false; index = was; }
 }
 
 export function lockWhy(now, after, mayUnlock) {

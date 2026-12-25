@@ -24,6 +24,7 @@ import { stepsBetween, putSteps } from '../app/live.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
 import { isFyDefault } from '../app/foot-live.js';
 import { limited } from '../app/central-rights.js';
+import { sortOut } from '../app/central-quick.js';
 import { ownerOf } from '../app/hand-welds.js';
 import { listAt, split } from '../app/state-lists.js';
 import { STAY } from '../app/ver-rec.js';
@@ -172,7 +173,7 @@ export class TakeBack {
     stand(); const full = room(groups, gone, W, { theirs, answer: say }); clashes.push(...full); if (full.some((c) => say(c) === 'mine')) { on = null; stand(); }
     clashes.push(...used.values()); const lists = listOps(); for (const op of lists) { const with1 = extra.filter((x) => x.form && cut(x.form).list === op.path[0]); groups.push({ key: op.path[0] + '/', ops: [...with1.flatMap((x) => x.ops), op] }); for (const x of with1) x.ops = []; }
     groups = [...groups, ...extra].filter((g) => g.ops.length);
-    const end = taken(theirs), s = settle(groups, (ops) => { try { return R._decide(null, clone(ops), [], 0, who) || end(ops); } catch { return { code: 'invalid' }; } });
+    const end = taken(theirs), s = settle(groups, (ops) => { try { return R._decide(null, clone(ops), [], 0, who) || end(ops); } catch { return { code: 'invalid' }; } }, { first: (l) => sortOut(who, l, R.model.state) });
     if (s.refused.some((r) => r.why?.code === 'invalid')) this._lacks(P, s, groups, theirs);
     for (const c of clashes) { c.can ||= ['theirs', 'mine']; c.take = c.can.includes('mine') ? say(c) : 'theirs'; }
     return { P, plan: { groups, clashes, same: raw.same, names: raw.names }, s, numbers: [], undo: this._told(P, T, s.ops, theirs, index, gone, clashes) };

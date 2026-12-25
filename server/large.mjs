@@ -19,7 +19,7 @@ export class Large {
   constructor(room, guard) { this.R = room; this.guard = cleanGuard(guard); this.recent = new Map(); this.users = new Map(); this.big = []; this.kept = new Map(); }
   open() {
     const f = obj(readJson(this.R.store.at('told.json'))), t = this.R.now(); this.users.clear(); this.big = [];
-    for (const [u, l] of Object.entries(obj(f.users))) if (Array.isArray(l)) this.users.set(u, l.filter((b) => b && ['over', 'taken'].includes(b.dc)).slice(-MOST));
+    for (const [u, l] of Object.entries(obj(f.users))) if (Array.isArray(l)) this.users.set(u, l.filter((b) => b && ['over', 'taken', 'near'].includes(b.dc)).slice(-MOST));
     for (const b of Array.isArray(f.big) ? f.big.slice(-MOST) : []) if (b && b.dc === 'big' && t - Date.parse(b.at) < DAYS) this.big.push({ ...b, seen: Array.isArray(b.seen) ? b.seen : [] });
     for (const [u, l] of Object.entries(obj(f.recent))) if (Number.isFinite(f.at)) { const r = this._of(u); r.take(l, f.at); r.left(this.R.model.state, t, true); }
   }
