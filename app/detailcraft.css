@@ -390,6 +390,9 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen .dc-list li { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 @media (max-width: 40rem) { .dc-gen .dc-list li { display: flex; flex-wrap: wrap; } .dc-gen .dc-list li > :first-child { flex: 1 0 100%; } }   /* its buttons under its name */
 .dc-gen-tick { grid-column: 1 / -1; }
+.dc-tank-table { overflow-x: auto; }
+.dc-tank-table td:last-child { white-space: normal; }
+.dc-tank-table .dc-tank-no { color: var(--layer-red); font-weight: 600; }
 .dc-gen-ask { border-left: .25rem solid var(--layer-ochre); padding-left: .75rem; }
 .dc-gen [aria-invalid="true"] { border-color: var(--layer-red); }
 @media (min-width: 52rem) { .dc-gen .dc-plant-right { position: sticky; top: 0; align-self: start; } }

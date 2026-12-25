@@ -3,7 +3,7 @@
  * gen-form.js — the fields of the generators' forms (gen-ui.js), as a table. No DOM. A field's label is gen.f.<kind>.<key>, a group's gen.g.<group>.
  *
  *   FORMS[kind] = [{ group, open?, when?, fields: [[key, type, options?]] }]
- *     type  n a length or number { min, max, plain }      l spacings ('4x6000 5000')      x other text      s a section { blank }      m a material
+ *     type  n a length or number { min, max, plain, empty: may be left blank }      l spacings ('4x6000 5000')      x other text      s a section { blank }      m a material
  *           b a tick      c one of a list (options.list; its words are gen.c.<key>.<value>)
  *     when(rec)  shown only then
  */
@@ -12,6 +12,7 @@ import { ROOFS, PURLIN_RUNS, GIRT_WALLS } from './gen-portal.js';
 import { TREADS, LANDINGS, EXITS } from './gen-spiral.js';
 import { SPIRAL_RULES } from './gen-spiral-rules.js';
 import { SHELL_SHAPES, SHELL_SIDES, SHELL_ONE, roundShape as round } from './gen-shell.js';
+import { TANK_FIELDS } from './tank-form.js';
 
 const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}];
 const rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
@@ -54,6 +55,7 @@ export const FORMS = Object.freeze({
     { group: 'endcuts', fields: [n('c0', -75, 75), n('c0d', -360, 360, (r) => r.c0 !== 0), n('c1', -75, 75), n('c1d', -360, 360, (r) => r.c1 !== 0)].map(([k, t, o]) => [k, t, { ...o, when: (r) => round(r) && (!o.when || o.when(r)) }]) },
     { group: 'nozzles', fields: [x('noz', round), n('nw', 2, 30, (r) => round(r) && !!r.noz), ['nmat', 'm', { when: (r) => round(r) && !!r.noz }]] },
   ],
+  tank: TANK_FIELDS,
 });
 /** Every key of the language file these forms use (tests ask for them all). */
 export function formKeys() {
