@@ -2,7 +2,7 @@
 /**
  * tank-out-ui.js — what the tank's form says of the tank it would make (gen-ui.js): plates, weights and capacity, the courses in a table, the answer of the calculation with its notes, and what nobody checked.
  *
- *   tankRows(stats) → [[key of the language file, text]]          tankSaid(stats, rec) → [nodes]          tankSum(rec) → text for the list of forms
+ *   tankWhy(draft) → [nodes]: what the bottom chosen in the form is, in plain words, with its clauses      tankRows(stats) → [[key of the language file, text]]          tankSaid(stats, rec) → [nodes]          tankSum(rec) → text for the list of forms
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
@@ -10,6 +10,9 @@ import { lenText, weightText, weightUnit } from './dim-style.js';
 import { thick, small, angleName, pieceText, footText, rowText, plateName, noteText, courseText, verdict, openText, stdName } from './tank/words.js';
 
 const m3 = (v) => tr('gen.tank.out.m3', { v: (Math.round(v * 10) / 10).toFixed(1) }), kg = (v) => weightText(v) + ' ' + weightUnit();
+export function tankWhy(d) {
+  const kind = d['bottom.kind']; return kind === 'none' ? [] : ['why.' + kind, ...(kind !== 'disc' && d.ringOn === 'yes' && kind === 'lap' ? ['why.ring'] : [])].map((k) => el('p', { className: 'dc-note', dataset: { tankWhy: k.slice(4) } }, tr('gen.tank.' + k)));
+}
 /** The verdict in the words of this form: the plates may be the calculation's own, and its list has another heading than the report's. */
 const HERE = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum', 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, here = (k, o) => tr(HERE[k] || k, o);
 export const tankSum = (rec) => tr('gen.sum.tank', { d: lenText(rec.dia), h: lenText(rec.courses.reduce((a, c) => a + c.h, 0)), n: rec.courses.length }) + (rec.name ? ' (' + rec.name + ')' : '');
@@ -20,6 +23,7 @@ export function tankRows(st) {
   rows.push(['gen.tank.out.cap-top', m3(st.cap.top)]); if (st.cap.level !== null) rows.push(['gen.tank.out.cap-level', tr('gen.tank.out.cap-level.v', { v: m3(st.cap.level), h: lenText(st.level), free: lenText(st.high - st.level) })]);
   const B = st.bottom, R = st.ring, angle = (q) => tr('gen.tank.out.angle.v', { n: q.n, l: lenText(q.l), kg: kg(q.kg) });
   if (B) rows.push(['gen.tank.out.bottom', B.n === 1 ? tr('gen.tank.out.bottom.one', { l: lenText(B.l), kg: kg(B.kg) }) : tr('gen.tank.out.bottom.v', { n: B.n, rows: B.rows, l: lenText(B.l), w: lenText(B.w), kg: kg(B.kg) })]);
+  if (st.strip) rows.push(['gen.tank.out.strip', tr('gen.tank.out.strip.v', { n: st.strip.n, w: lenText(st.strip.w), t: lenText(st.strip.t), l: lenText(st.strip.l), kg: kg(st.strip.kg) })]);
   if (R) rows.push(['gen.tank.out.ring', tr('gen.tank.out.ring.v', { n: R.n, l: lenText(R.l), w: lenText(R.w), kg: kg(R.kg) })], ['gen.tank.out.ring-joint', lenText(R.joint)]);
   for (const k of ['top', 'rings']) if (st[k]) rows.push(['gen.tank.out.' + k, angle(st[k])]);
   return rows;

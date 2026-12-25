@@ -14,6 +14,7 @@
  *     size      a fillet's leg, a plug's diameter (or a slot's width); sizeFar: the far side's leg when it is another
  *     sides     'near' (absent) | 'far' | 'both' | 'stagger': near is the face the weld was put on
  *     len, pitch   intermittent: `len` of weld every `pitch`. Of a plug: a slot's length (absent: round) and the spacing (absent: one, in the middle of the line)
+ *     reach     how far apart the two parts may stand in the model where it is, mm, when that is more than 5: a wide root opening, or lapped plates that lie flat in the model and are pressed together before they are welded (gen-tank-bottom.js; file version 24)
  *     field     made on site; allRound; groove: { angle, root?, depth?, throat?, bar?, double?, vee? } as connections.js, vee: both edges beveled, half of the angle each; tail: words for the symbol's tail
  *
  * Its length is worked out from the parts at every build, so it follows a plate that is moved or made longer. When the edge is gone, or it no longer reaches, or the two parts
@@ -33,7 +34,7 @@
  *   weldPlaceText(w)                   'edge 2, near side' …
  */
 import { add, sub, mul, dot, len, frame, toWorld, toLocal, endX, voffFor } from './geom.js';
-import { arcOf, inPolygon, outlineOf, rectOutline, tessellate } from './plate.js';
+import { arcOf, arcStep, inPolygon, outlineOf, rectOutline, tessellate } from './plate.js';
 import { followPreps } from './prep-follow.js';
 import { getProfile } from './profiles.js';
 import { lineOfMember } from './curve-shape.js';
@@ -49,6 +50,7 @@ export const HAND_TYPES = ['fillet', 'cjp', 'pjp', 'plug', 'flare'];
 export const HAND_SIDES = ['near', 'far', 'both', 'stagger'];
 export const MAX_HAND_WELDS = 20000, MAX_LINE = 200;
 export const TOUCH = 5;      // mm: farther than this from the other part, a weld does not reach it
+const MOST_REACH = 60;
 const SAME_EDGE = Math.cos(Math.PI / 4);   // an edge that turned more than this is another one
 const PART_RE = /^[a-z]\d+(\.[A-Za-z0-9_-]+)*$/;
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
@@ -113,6 +115,7 @@ export function cleanHandWeld(raw) {
   if (g) out.groove = g;
   const tail = String(raw.tail ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 60);
   if (tail) out.tail = tail;
+  const reach = fin(raw.reach, TOUCH, MOST_REACH); if (reach > TOUCH) out.reach = reach;
   return out;
 }
 
@@ -163,12 +166,10 @@ const dirOf = (loop, i) => { const a = loop[i], b = loop[(i + 1) % loop.length],
 const isPlate = (p) => p.profile.kind === 'PL';
 const formed = (p) => !!(p.curve || p.bends?.list?.length);
 const POLYS = new WeakMap();
-/** Degrees of a step along the arcs of a loop: 6, and less where that would leave a chord over 1 mm off the arc, as on the bottom of a tank. */
-const fineFor = (loop) => { const R = loop.reduce((m, a, i) => Math.max(m, (a[2] && arcOf(a, loop[(i + 1) % loop.length], a[2])?.r) || 0), 0); return R > 730 ? Math.max(0.5, 2 * Math.acos(1 - 0.5 / R) * 180 / Math.PI) : 6; };
 /** What the distance to a part needs: the loops of its face (a plate: along and across it; else its section). */
 function polysOf(p) {
   let v = POLYS.get(p);
-  if (!v) { const o = isPlate(p) ? outlineOf(p) : null; v = (o ? [o.pts, ...(o.inner || [])].map((l) => tessellate(l, fineFor(l))) : p.profile.loops.map((l) => l.map((q) => [q[0], q[1]]))); POLYS.set(p, v); }
+  if (!v) { const o = isPlate(p) ? outlineOf(p) : null; v = (o ? [o.pts, ...(o.inner || [])].map((l) => tessellate(l, arcStep(l, 6, 0.5, 730))) : p.profile.loops.map((l) => l.map((q) => [q[0], q[1]]))); POLYS.set(p, v); }
   return v;
 }
 function offPolys(polys, x, y) {
@@ -348,7 +349,7 @@ export function buildHandWelds(state, built) {
     const on = parts[w.on.indexOf(w.at.part)], other = parts[1 - w.on.indexOf(w.at.part)], P = placeOf(on, w.at, on.member ? heads.get(on.member) : null);
     if (P.lost) { say(P.lost, true, P.length ? { l: String(Math.round(P.length)) } : {}); keep({}); continue; }
     if (on === other && !onOwnSeam(on, P.near)) { say('self', true, { part: on.id }); keep({ near: P.near, far: P.far }); continue; }
-    const L = P.length, F = P.far || P.near, spots = [0.02, 0.5, 0.98].map((k) => { const g = [P.near, F].map((line) => gapTo(other, pointAt(line, L * k))); return g.includes(null) ? 0 : Math.min(...g); }), off = spots.filter((g) => g > TOUCH).length;
+    const L = P.length, F = P.far || P.near, spots = [0.02, 0.5, 0.98].map((k) => { const g = [P.near, F].map((line) => gapTo(other, pointAt(line, L * k))); return g.includes(null) ? 0 : Math.min(...g); }), off = spots.filter((g) => g > (w.reach || TOUCH)).length;
     if (off === spots.length) { say('apart', true, { gap: String(Math.round(Math.min(...spots))) }); keep({ near: P.near, far: P.far }); continue; }
     if (off) say('part-way', false);
     if (w.type !== 'plug' && w.len > L) { say('short', true, { l: String(Math.round(L)), len: String(w.len) }); keep({ near: P.near, far: P.far }); continue; }

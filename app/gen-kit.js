@@ -8,6 +8,7 @@
  *   new Kit({ origin, angle, profileOf })
  *     .bar(key, { type, profile, material, a, b, v | u, name, attach, ... })   a member from a to b with its section's v (or u) along that direction
  *     .plate(key, { loop | rect, n, t, material, holes, attach, ... })         a flat plate: its corners on its middle plane, n across it
+ *     .bevel(key, prep)     the straight edges of that plate prepared for a weld (prep.js), the bevel open to the upper face
  *     .cut(key, end, p, n)                                                      a bar's end cut on the plane through p square to n; false when it is too sharp
  *     .conn(key, body)      '#key' in any value or name of the body stands for that member's id
  *     .weld(key, a, b, { size, type, most, field })                            welds where bar or plate a touches b, found on the made steel (gen-make.js); path: the line itself, on a, when it is known
@@ -94,6 +95,9 @@ export class Kit {
     const g = plateFromWorld({ loops3: [loop.map((p) => [...this.W(p), ...(p[3] ? [p[3]] : [])])], normal: this.D(n), thickness: t, holes: holes.map((h) => ({ at: this.W(h.at), d: h.d })) });
     if (g.error) { this.say('plate', { key }, true); return null; }
     return this.put({ key, type: 'plate', profile: plateName(g.t, g.w), start: g.start, end: g.end, rotation: g.rotation, position: 'middle', outline: g.outline || null, holes: g.holes.map((h, i) => ({ ...h, ...(holes[i].slot ? { slot: holes[i].slot } : {}) })), cuts: [], ...more });
+  }
+  bevel(key, prep) {
+    const m = this.by.get(key), f = frame(m.start, m.end, m.rotation), pts = m.outline?.pts || [0, 0, 0, 0].map(() => []); m.preps = pts.flatMap((p, edge) => (p[2] ? [] : [{ edge, ...prep, side: f.v[2] > 0 ? 'near' : 'far' }]));
   }
   /** A rectangle round c: `l` along x, `w` across, on the plane they span. */
   rect(key, { c, x, y, l, w, ...more }) {

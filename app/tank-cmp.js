@@ -12,7 +12,7 @@ const MM = new Set(['dia', 'liquid.level', 'stock.l', 'stock.w', 'stag']), SMALL
 const thin = (v) => plateName(v, 'si');   // whole millimeters would make 3/16 in. and 5 mm the same
 const listed = (v) => (Array.isArray(v) ? v : []);
 
-const PARTS = ['bottom', 'ring', 'foot', 'top', 'rings'], PLATE = new Set(['bottom.t', 'ring.t']), LONG = new Set(['bottom.beyond', 'bottom.lap', 'ring.inside', 'ring.outside', 'bar']), LEG = new Set(['foot.in', 'foot.out', 'top.weld', 'rings.weld', 'bottom.ca', 'bottom.gap']), ASKED = new Set(['bottom.t', 'ring.t', 'bottom.beyond', 'ring.inside', 'ring.outside', 'foot.in', 'foot.out']);
+const PARTS = ['bottom', 'ring', 'foot', 'top', 'rings'], PLATE = new Set(['bottom.t', 'ring.t']), LONG = new Set(['bottom.beyond', 'bottom.lap', 'bottom.over', 'bottom.sw', 'ring.inside', 'ring.outside', 'bar']), LEG = new Set(['foot.in', 'foot.out', 'top.weld', 'rings.weld', 'bottom.ca', 'bottom.gap', 'bottom.st']), ASKED = new Set(['bottom.gap', 'bottom.t', 'ring.t', 'bottom.beyond', 'ring.inside', 'ring.outside', 'foot.in', 'foot.out']);
 
 export function tankWords(c, { pair, val, mm }) {
   const f = String(c.f || '').replace(/^rec\./, ''); if (f === c.f) return null;   // what is not of its record: the phase, what it made
