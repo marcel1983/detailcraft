@@ -75,7 +75,8 @@ function cleanVars(v) {
 }
 function cleanMsg(m) {
   if (!m || typeof m !== 'object' || typeof m.key !== 'string' || !/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/.test(m.key) || m.key.length > LIMITS.key) return null;
-  return { key: m.key, vars: cleanVars(m.vars) };
+  const words = cleanVars(m.words);   // the same fills in words, for a title over several problems: not part of what is accepted (fingerprint)
+  return { key: m.key, vars: cleanVars(m.vars), ...(Object.keys(words).length ? { words } : {}) };
 }
 function cleanValue(v) {
   if (num(v)) return v;
@@ -216,6 +217,14 @@ export function cleanAccepted(list) {
     out.push({ id, by: str(r.by, LIMITS.by), reason: str(r.reason, LIMITS.reason), date, fp: str(r.fp, 16) });
   }
   return out;
+}
+
+/** What several problems of one kind have in common, in the words of their message ('…' where they differ); null when it has none. */
+export function sharedText(items, t) {
+  const p = items[0]; if (!p?.msg || typeof t !== 'function') return null;
+  const of = (q) => ({ ...q.msg?.vars, ...q.msg?.words }), all = of(p), rest = items.map(of);
+  for (const k of Object.keys(all)) if (rest.some((v) => v[k] !== all[k])) all[k] = '…';
+  const s = t(p.msg.key, all); return s && s !== p.msg.key ? s : null;
 }
 
 /** The problem in words: its own text when it has some, else msg through t(key, vars) (the shell's ccShellT reads the page's catalog). */
