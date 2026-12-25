@@ -8200,7 +8200,7 @@
   "says.what": "Cada línea de abajo es una decisión de este proyecto. Un plano ya emitido queda como está hasta que marque una línea y actualice los planos.",
   "says.tos": "Nivel superior del acero en plantas y elevaciones: una nota y, junto a la marca de cada viga que difiere, cuánto queda arriba o abajo.",
   "says.busy": "Revisando los planos emitidos…",
-  "says.same": "No ha cambiado ninguna marca de la lista.",
+  "says.same": "No ha cambiado ninguna casilla.",
   "says.kept": "Con la forma nueva vuelven a contar las decisiones del proyecto sobre qué más dicen sus planos.",
   "says.unbuilt": "Los planos de este proyecto dicen más de lo que esta versión puede dibujar ({words}). No saldrán como se emitieron: actualice el programa.",
   "says.unbuilt.ask": "¿Emitir los planos sin eso?",
