@@ -8,6 +8,7 @@
  *                                 { sheet: 'start' | 'end' of the first piece, the end marked on the sheet; any: some piece has a sign; of: Map(id → END) }
  *                                 END: { at: 'start' | 'end' } · { both: true } it is the same piece turned end for end · { unknown: true } it is not the piece the sheet shows (a mark kept as issued)
  *   endOf(X, id) → END | null     the same of one main part, whatever its mark
+ *   isColumn(part)                 a column, one made of plates too
  *   endWay({ built, marks }, id, END) → where the marked end goes: 'foot' | 'head' for a piece steeper than 45°, else the direction 0 to 7 (sheet-dir.js wayOf) from the other end to it, by project north
  *   endNotes(X, row) → [text]     what the piece's own sheet says of it: every place, by what differs (place-words.js)
  *   signOnSheet(S, kit, { x, y, top, right }) the sign beside the end of the view: a triangle that points at it, and its name. right: the end is at the right, its heights beside it: the name goes over them, above top
@@ -35,7 +36,7 @@ function lineAt(p, x) {
 }
 /** Has a piece with this main part a sheet with a left and a right end? */
 const hasEnds = (built, p) => !!p && !p.shell && !p.bends && !p.curve?.kind && p.markAs !== 'hr' && !(built.forms && (built.forms.one.has(p.id) || built.forms.rods.has(p.id) || built.forms.of.get(p.id)?.kind === 'shell')) && (p.type !== 'plate' || p.asmAs === 'column' || isBeam({ built }, p));
-const isColumn = (p) => p.type === 'column' || p.asmAs === 'column';
+export const isColumn = (p) => p.type === 'column' || p.asmAs === 'column';
 
 const ROWS = new WeakMap(), HOME = new WeakMap();
 export function markedEnds(X, row) { let q = ROWS.get(row); if (q === undefined) ROWS.set(row, q = work(X, row)); return q; }

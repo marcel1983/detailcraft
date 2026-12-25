@@ -40,7 +40,7 @@ export function buildTankShell(K, rec, { D, ts, by, stats }) {
   if (n * nc > MAX_SHELLS) { K.say('tank-many', { n: n * nc, max: MAX_SHELLS }, true); return; }
   const step = 360 / n, pitch = Math.PI * D / n, move = rec.stag === 'half' ? step / 2 : rec.stag / r * 180 / Math.PI, turn = (i) => rec.seam + (i % 2 ? move : 0), rest = ((move % step) + step) % step, off = Math.min(rest, step - rest) / step * pitch;
   Object.assign(stats, { n, step, turn, pitch, stag: nc > 1 ? off : null, plates: n * nc });
-  if (nc > 1 && rec.code !== 'awwa-d100-21') { const need = 5 * Math.max(...ts); if (off < need - 0.05) K.say('tank-stag', { d: mm(off), min: mm(need) }); }
+  if (nc > 1 && rec.code !== 'awwa-d100-21') { const need = 5 * Math.max(...ts); if (off < need - 0.05) K.say('tank-stag', { d: mm(off), min: mm(need), clause: rec.code === 'api650-10' ? '3.1.5.2' : '5.1.5.2' }); }
   const key = (i, j) => `C${i + 1}.${j + 1}`, out = (j) => (j.side === 'out' ? '+' : '-');
   rows.forEach((row, i) => {
     const V = flat(i, n), shell = plate(i, n), profile = plateName(ts[i], V.w); stats.courses.push({ t: ts[i], by: by[i], L: V.L, w: V.w, kg: n * V.area * K.profileOf(profile).t * 7.85e-6 });   // weighed as the piece is: 3/16 in. is a PL4.76
