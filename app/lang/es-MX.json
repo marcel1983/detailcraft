@@ -16182,7 +16182,7 @@
   "gen.tank.rep.by-std": "la norma",
   "gen.tank.rep.proposed": "(propuesto por el programa)",
   "gen.tank.rep.fails": "Lo que no cumple",
-  "gen.tank.rep.fails.none": "Nada de lo revisado incumple. Eso no es una aprobación: vea «Sin revisar».",
+  "gen.tank.rep.fails.none": "Nada de lo revisado incumple. Eso no es una aprobación: vea «No revisado».",
   "gen.tank.rep.loads": "Cargas, y quién las dio",
   "gen.tank.rep.col.load": "Carga",
   "gen.tank.rep.col.value": "Valor",

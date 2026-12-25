@@ -6,7 +6,7 @@
  *   nearest(size, room) → the denominator of the largest scale at which size goes into room: with steps between the usual ones, for a tank is long and low
  *   rows(S, x, y, heads, list, ends) → the y under it          a table with the right end of each column (the first one is written from the left, at x)
  *   lines(S, x, y, w, texts, { h, gap, floor }) → { y, left }      sentences one under the other, w wide; left: how many had no room
- *   letter(S, s, [x, y], { keep, near }) puts a letter in a ring with a line to that point, where nothing is drawn; keep: boxes to stay out of
+ *   letter(S, s, [x, y], { keep, far, from }) puts a letter in a ring with a line to that point, where nothing is drawn; keep: boxes to stay out of; far: the ones that still count when there is no room near it
  *   broken(S, a, b) the sign that something goes on, across the edge a-b          changed(state, g) → how many of its pieces and welds are not as the form made them
  *   chain(vals, step) → do the figures of a chain of dimensions fit between its ticks, step(v) in paper mm          lift(S, dir) moves the figure just written by dimH or dimV ('h', 'v') clear of the ends of its ticks
  *   markOf(ctx, g) → (key) => mark          idOf(ctx, g) → (key) => member id          weldIn(ctx, g) → (key) => the weld of the model, to draw its symbol
@@ -68,8 +68,9 @@ export function free(S, b, keep = []) {
   const meet = (q) => q.x0 < b.x1 && b.x0 < q.x1 && q.y0 < b.y1 && b.y0 < q.y1; if (keep.some(meet)) return false;
   return !S.items.some((it) => (it.k === 'text' ? meet(wordBox(it)) : it.k === 'circle' ? (() => { const c = [Math.max(b.x0, Math.min(b.x1, it.c[0])), Math.max(b.y0, Math.min(b.y1, it.c[1]))], near = Math.hypot(c[0] - it.c[0], c[1] - it.c[1]), far = Math.max(...[b.x0, b.x1].flatMap((x) => [b.y0, b.y1].map((y) => Math.hypot(x - it.c[0], y - it.c[1])))); return near <= it.r && far >= it.r; })() : it.k === 'path' && it.pts.some((p, i) => { const q = it.pts[i + 1] || (it.closed ? it.pts[0] : null); return q && cross(p, q, b); })));
 }
-export function letter(S, s, [x, y], { keep = [], from = 0 } = {}) {
+export function letter(S, s, [x, y], { keep = [], far = null, from = 0 } = {}) {
   const R = 2.4, words = S.items.filter((it) => it.k === 'text').map((it) => wordBox(it)); let at = null;
-  for (let d = 5; d < 46 && !at; d += 1.5) for (let k = 0; k < 24 && !at; k++) { const a = from + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 12, c = [x + d * Math.cos(a), y + d * Math.sin(a)], b = { x0: c[0] - R - 0.6, x1: c[0] + R + 0.6, y0: c[1] - R - 0.6, y1: c[1] + R + 0.6 }; if (free(S, b, keep) && !words.some((w) => cross([x, y], c, w))) at = [c, d, a]; }
+  // near it first, with a line over no word; on a crowded drawing as far as there is room
+  for (const [most, out, over] of [[46, keep, false], ...(far ? [[220, far, false], [220, far, true]] : [])]) for (let d = 5; d < most && !at; d += 1.5) for (let k = 0; k < 24 && !at; k++) { const a = from + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 12, c = [x + d * Math.cos(a), y + d * Math.sin(a)], b = { x0: c[0] - R - 0.6, x1: c[0] + R + 0.6, y0: c[1] - R - 0.6, y1: c[1] + R + 0.6 }; if (free(S, b, out) && (over || !words.some((w) => cross([x, y], c, w)))) at = [c, d, a]; }
   const [c, d, a] = at || [[x + 6 * Math.cos(from), y + 6 * Math.sin(from)], 6, from]; S.C([x, y], 0.5, { w: 0.25, fill: true }); S.P([[x, y], [x + (d - R) * Math.cos(a), y + (d - R) * Math.sin(a)]], THIN); S.C(c, R, { w: 0.25 }); S.T(s, c[0], c[1] - 0.9, 2.6, { bold: true, align: 'center' }); return !!at;
 }

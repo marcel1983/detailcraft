@@ -30,7 +30,7 @@ export function shellJoints({ r, U, profileOf }, rec, ctx, g) {
       const T = c.t, j = rec.vj, bev = bevelOf(j, T), n = sheetScale('details', nearest(T, 10)), cx = x + 42, cz = y - 29, H = T / 2 / n, F = 27, { P } = cell(S, 'V', call + '.  ' + this.title, [x, y], n, ratio, [cx, cz]), s = j.side === 'out' ? 1 : -1, h = j.gap / 2, run = bev ? (T - j.face) * Math.tan(j.bev * D2R) : 0;
       for (const q of [-1, 1]) { P([[q * F * n, -s * T / 2], [q * h, -s * T / 2], ...(bev ? [[q * h, s * (-T / 2 + j.face)]] : []), [q * (h + run), s * T / 2], [q * F * n, s * T / 2]]); broken(S, [cx + q * F, cz - H], [cx + q * F, cz + H]); }
       S.T(W('outside'), cx - F + 2, cz + H + 2, 2.1); S.T(W('inside'), cx - F + 2, cz - H - 3.6, 2.1);
-      symbol(S, first(new RegExp(`^S${c.n}\\.`)), [cx, cz + s * H], [cx + 7, cz + s * (H + 11)], 1);
+      symbol(S, first(new RegExp(`^S${c.n}\\.`)), [cx, cz + s * H], [cx + 7, cz + s * (H + (s > 0 ? 11 : 8))], 1);
       S.dimV(cz - H, cz + H, cx - F - 6, cx - F - 1.5, T, 'joint-V', 1, null, sizeText(T)); lift(S, 'v'); if (j.gap) { S.dimH(cx - h / n, cx + h / n, cz - s * (H + 7), cz - s * H, j.gap, 'joint-V', 1, null, sizeText(j.gap)); lift(S, 'h'); } S.toView(null); prep(S, x, y - 51.5, j, bev);
     } }); }
 

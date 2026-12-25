@@ -6,9 +6,9 @@
  *     r: buildGen's answer for rec      id: 'z1' or null      made: is this what the model has      hand: how many of its pieces or welds are not as the form made them
  */
 import { tankTables, tankPdf, tankCsv } from './tank/report.js';
-import { small, len, inWords } from './tank/words.js';
+import { small, len, inWords, verdict } from './tank/words.js';
 import { fig } from './tank/formulas.js';
-import { failsOf } from './tank-data.js';
+import { failsOf, TAKEN } from './tank-data.js';
 
 const K = 'gen.tank.calc.', TOLD = new Set(['tank-short', 'tank-unsaid', 'tank-uncalc']);   // the tables say these by themselves
 /** What nobody gave to the calculation: the load, and by which entry of "Not checked" it is known. */
@@ -17,6 +17,7 @@ const LOADS = [['wind', 'wind-shell'], ['quake', 'quake'], ['press', 'press'], [
 export function reportOf({ rec, r, id = null, made = false, hand = 0 }, { t, date = '' }) {
   const st = r?.stats, res = st?.calc; if (!res?.ok) return { why: rec.code === 'none' ? [t('gen.tank.rep.no-std')] : st?.why?.length ? st.why : [t('gen.tank.rep.none')] };
   const w = inWords(t, rec.code), k = (s, o) => t('gen.tank.rep.' + s, o), sys = rec.units, none = t(K + 'not-given'), g = rec.given, T = tankTables(res, { t, date }), of = (s) => T.findIndex((q) => q.title === w(K + s));
+  if (st.courses.some((c) => c.by === 'calc')) { const q = T[0].rows.find((x) => x[0] === t('aisc.rep.result')); if (q) q[1] = verdict(res, (a, o) => w(TAKEN[a] || a, o)); }
   T[0].rows.splice(1, 0, [k('from'), id && made ? k('from.model', { id: 'TK-' + id.slice(1) }) : k('from.form')]);
 
   const by = g.by || none, doc = g.doc || none, used = k('used'), left = t('aisc.row.open'), tested = res.courses.some((c) => c.test !== null && c.test !== undefined), level = len(res.level.H0, sys), L = rec.liquid, loads = [[k('load.liquid'), k('load.liquid.v', { G: fig(L.G), h: level }), by, doc, used]];

@@ -14,6 +14,8 @@ import { isApi } from './tank/values.js';
 const W = (k, o) => t('sheet.gen.tank.' + k, o), C = (k, o) => t('gen.tank.calc.' + k, o);
 const m3 = (v) => (v === null || v === undefined ? '-' : W('m3', { v: (Math.round(v * 10) / 10).toFixed(1), bbl: Math.round(v / 0.158987294928) }));
 
+/** The verdict on the courses when a plate may be the calculation's own, and not one that somebody typed. */
+export const TAKEN = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum' };
 /** What does not comply, piece by piece. */
 export function failsOf(rec, res, say) {
   const w = inWords(say, rec.code), P = [...(rec.bottom ? [res.bottom, res.ring] : []), ...(rec.top || rec.cover ? [res.top] : [])], part = (p) => say('gen.tank.calc.part.' + p.id), out = res.courses.filter((c) => c.fails?.length).map((c) => [say('gen.tank.calc.part.courses', { n: 1, list: String(c.n) }), courseText(c, res, say)]);
@@ -39,7 +41,7 @@ export function wordsOf(rec, r) {
   piece('bottom', st.bottom); piece('ring', st.ring); piece('strip', st.strip); piece('top', st.top); piece('rings', st.rings); weights.push([W('w.total'), weights.reduce((a, x) => a + x[1], 0), true]);
 
   const bad = res ? failsOf(rec, res, t).map(([who, s]) => who + ': ' + s.replace(/\.$/, '') + '.') : [];
-  const HERE = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum', 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, sums = { ...res, summary: { ...res?.summary, pieces: false, baseOpen: false } };   // as the form says it: a plate may be the calculation's own
+  const HERE = { ...TAKEN, 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, sums = { ...res, summary: { ...res?.summary, pieces: false, baseOpen: false } };   // as the form says it: what fails follows here
   const notes = res ? [verdict(sums, (k, o) => t(HERE[k] || k, o)), ...bad, W('note.report')] : [W('note.none')];
   return { data: rows, courses: { heads, rows: table, note }, weights, notes, open: res ? res.open.map((o) => openText(o, res, t)) : [W('open.all')] };
 }
