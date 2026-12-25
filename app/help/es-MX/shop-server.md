@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en una computadora del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 81861611
+from: 7b1c3194
 ---
 
 ## Qué aprenderá
@@ -67,9 +67,17 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | {{ui:emitir planos}} | emitir hojas y conservar sus marcas |
 | {{ui:estado de producción}} | decir qué está cortado, pintado o enviado, y los lotes y cargas de camión |
 | {{ui:desbloquear miembros}} | quitar el bloqueo de un miembro |
-| {{ui:administrar el proyecto}} | fijar estos permisos, volver a una versión, cambiar el nombre del proyecto |
+| {{ui:administrar el proyecto}} | poner estos permisos y cambiar el nombre del proyecto; con {{ui:detallar}} también, volver a una versión |
 
-**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una conexión necesita las fases de todos los miembros que une, y un elemento de concreto tiene la fase que dice su formulario. Los ejes, los niveles, las varillas sueltas y los ajustes del concreto y del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas. No hay permisos por tipo de pieza: una conexión, una soldadura o un corte siempre toca varios tipos, y ese límite dejaría pasar lo que dice que impide. Para eso use fases o bloqueos.
+**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una conexión necesita las fases de todos los miembros que une, y un elemento de concreto tiene la fase que dice su formulario. Los ejes, los niveles, las varillas sueltas y los ajustes del concreto y del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas. 
+**Solo algunas clases de trabajo.** El botón de la columna {{ui:Clases de trabajo}} abre seis casillas: {{ui:miembros}}, {{ui:conexiones}}, {{ui:concreto}}, {{ui:escaleras y acero de planta}}, {{ui:planos}} y {{ui:ejes, niveles y ajustes}}. Limitan {{ui:detallar}}, y un cambio entra solo si está marcado todo lo que escribe. Antes de usarlas, sepa esto:
+
+- Una conexión corta, perfora y suelda los miembros en que está. Quien tiene solo {{ui:conexiones}} hace eso, pero no puede cambiar un perfil, mover una viga ni borrarla.
+- Borrar un miembro que tiene conexiones pide las dos: {{ui:miembros}} y {{ui:conexiones}}.
+- Las placas base y las anclas son conexiones, no concreto. Un rack se hace de miembros y necesita las dos.
+- Quien puede detallar siempre puede agregar un perfil, guardar una versión y escribir en las incidencias.
+
+Las fases y las clases se pueden usar juntas. Nadie da un permiso, una fase o una clase que no tiene. Un servidor con una versión anterior del programa deja solo ver a quien tiene un límite de clases, así nadie recibe más de lo que usted dio.
 
 Los permisos los hace cumplir el propio servidor, mande lo que mande una ventana. Un cambio que no está permitido se deshace en la pantalla, con el motivo, y el resto de su trabajo se queda.
 
@@ -83,6 +91,16 @@ Cuando dos personas ponen lo mismo en el mismo momento, vale lo último. A la ot
 
 
 Los formularios de los ejes y de los niveles muestran la lista completa. Si alguien la cambia mientras usted llena uno, solo entra lo que usted cambió, lo demás queda como lo dejó la otra persona, y la línea de abajo lo nombra.
+## Borrados grandes
+
+Una selección equivocada y media estructura desaparece para todos. Por eso, en un proyecto nuevo el programa pregunta antes de que un borrado llegue a los demás si se lleva más de la quinta parte de las piezas: nunca por menos de 10, siempre por más de 50. También cuenta lo que la misma persona borró en los últimos diez minutos, y las conexiones, soldaduras y pernos sueltos se cuentan aparte.
+
+La pregunta dice cuántas se van y de qué. Nadie más ve el borrado hasta que usted contesta. {{ui:Cancelar}} deja todo como estaba. {{ui:Borrarlas}} guarda antes el modelo como estaba, como versión del proyecto, y después le avisa a quien administra el proyecto, en ese momento o cuando lo abra. {{key:Mod+Z}} lo deshace como siempre.
+
+En un proyecto de antes no se pregunta hasta que usted quiera: en su página, en {{ui:Borrados grandes}}, elija {{ui:Preguntar desde ahora}}. Ahí también puede dejar los borrados grandes solo a quien administra el proyecto, o quitar la pregunta. Sin la pregunta no se guarda versión.
+
+El servidor cuenta por su lado. A una ventana que no puede preguntar, porque se abrió antes de que cambiara el programa del servidor, se le deshace el borrado grande: abra la página de nuevo.
+
 ## Cuando se pierde la conexión
 
 Siga trabajando. El botón dice {{ui:Sin conexión}} y cuántos cambios esperan. Se guardan en su navegador, también si cierra la ventana. Cuando el servidor está de vuelta y usted abre el proyecto, entran.
@@ -106,7 +124,7 @@ La versión anterior queda guardada, así que una copia unida se puede deshacer.
 
 ## Versiones
 
-La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambios}} enseña lo que se hizo después de una, pieza por pieza hasta ahora, {{ui:Archivo}} le da el modelo como estaba, y {{ui:Volver}} deja el proyecto como era entonces. Lo que hay ahora se guarda antes como versión.
+La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambios}} enseña lo que se hizo después de una, pieza por pieza hasta ahora, {{ui:Archivo}} le da el modelo como estaba, y {{ui:Volver}} deja el proyecto como era entonces. Lo que hay ahora se guarda antes como versión. Para eso hacen falta {{ui:detallar}} y {{ui:administrar el proyecto}} en todo el proyecto, y {{ui:desbloquear miembros}} si cambiaría un miembro bloqueado.
 
 {{ui:Volver}} deja como está lo que pasó después: el estado en taller, los lotes y las cargas de camión, los planos emitidos y sus marcas, las versiones guardadas en la pestaña {{ui:Comparar}}, y los fondos y modelos de otros. Las piezas ya hechas que entonces son otras pasan a la lista {{ui:Por revisar}}. Marque {{ui:Volver atrás también eso}} para que todo quede como era entonces.
 
@@ -114,7 +132,7 @@ La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambio
 
 {{ui:Poner nombre a esta versión…}}, en la ventana del proyecto, guarda la actual con un nombre, por ejemplo «Enviado a aprobación».
 
-Las versiones con nombre se guardan siempre. Un proyecto puede tener 500; {{ui:Ya no conservar}} suelta una. También se guarda la versión de la que salió una copia, para las 300 copias más nuevas. De las demás quedan las 100 más nuevas, o menos en un proyecto muy grande.
+Las versiones con nombre se guardan siempre. Un proyecto puede tener 500; {{ui:Ya no conservar}} suelta una. También se guarda la versión de la que salió una copia, para las 300 copias más nuevas. También las 30 más nuevas {{ui:Guardada antes de un cambio grande}}. De las demás quedan las 100 más nuevas, o menos en un proyecto muy grande.
 
 ## Respaldarlo
 

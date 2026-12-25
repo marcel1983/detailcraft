@@ -68,9 +68,17 @@ What each may do is set in the page of every project, under {{ui:What each may d
 | {{ui:issue drawings}} | issue sheets and keep their marks |
 | {{ui:production status}} | say what is cut, painted or shipped, and the lots and truck loads |
 | {{ui:unlock members}} | take off the lock of a member |
-| {{ui:manage the project}} | set these rights, go back to a version, rename the project |
+| {{ui:manage the project}} | set these rights and rename the project; with {{ui:detail}} too, go back to a version |
 
-**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and a concrete element has the phase its form says. Grids, levels, loose bars, the settings of the concrete and of the project are left to the others. Who manages only some phases gives rights only in those. Rights by kind of piece are not there: a connection, a weld or a cut always touches several kinds, and such a limit would let through what it says it stops. Use phases or locks for that.
+**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and a concrete element has the phase its form says. Grids, levels, loose bars, the settings of the concrete and of the project are left to the others. Who manages only some phases gives rights only in those. 
+**Only some kinds of work.** The button in the column {{ui:Kinds of work}} opens six ticks: {{ui:members}}, {{ui:joints}}, {{ui:concrete}}, {{ui:stairs and plant steel}}, {{ui:drawings}} and {{ui:grids, levels and settings}}. They limit {{ui:detail}}, and a change goes in only when everything it writes is ticked. Know these before you use them:
+
+- A joint cuts, drills and welds the members it is on. Who has only {{ui:joints}} does that, but cannot change a profile, move a beam or delete it.
+- To delete a member that has joints takes both {{ui:members}} and {{ui:joints}}.
+- Base plates and anchors are joints, not concrete. A rack is made of members and needs both.
+- Everybody who may detail can still add a profile, keep a version and write in the issues.
+
+Phases and kinds can be used together. Nobody gives a right, a phase or a kind that he does not have himself. A server with an older version of the program lets a person with a limit on kinds only look, so nobody gets more than you gave.
 
 The server itself holds to the rights, whatever a window sends. A change that is not allowed is undone on the screen, with the reason, and the rest of your work stays.
 
@@ -83,6 +91,16 @@ Make a project with {{ui:New project}}, empty or from a `.detailcraft` file, and
 When two people set the same thing at the same moment, the later one counts. The other is told who it was, which setting, and what counts now: in the line below, and in the list behind the button beside the project's name.
 
 The forms of the grid lines and of the levels show the whole list. If somebody changes it while you fill one in, only what you changed goes in, the rest stays as the other person left it, and the line below names it.
+
+## Large deletes
+
+One wrong selection and half a structure is gone for everybody. So in a new project the program asks before a delete goes to the others when it takes more than a fifth of the pieces: never for fewer than 10, always for more than 50. What the same person deleted in the last ten minutes counts too, and connections, welds and loose bolts are counted on their own.
+
+The question says how many go and of what. Nobody else sees the delete until you answer. {{ui:Cancel}} puts everything back. {{ui:Delete them}} first keeps the model as it was, as a version of the project, and then tells who manages the project, now or when that person opens it next. {{key:Mod+Z}} still undoes it as always.
+
+A project from before is not asked about until you want it: in its page, under {{ui:Large deletes}}, choose {{ui:Ask from now on}}. There you may also leave large deletes to who manages the project, or turn the question off. Without the question no version is kept.
+
+The server counts for itself. A window that cannot ask, because it was opened before the program on the server changed, has its large delete taken back: open the page again.
 
 ## When the connection is lost
 
@@ -107,7 +125,7 @@ The version before is kept, so a joined copy can be undone.
 
 ## Versions
 
-The project's page lists its versions, with who and when. {{ui:Changes}} shows what was done after one, piece by piece up to now, {{ui:File}} gives you the model as it was, and {{ui:Go back}} makes the project what it was then. What there is now is kept as a version first.
+The project's page lists its versions, with who and when. {{ui:Changes}} shows what was done after one, piece by piece up to now, {{ui:File}} gives you the model as it was, and {{ui:Go back}} makes the project what it was then. What there is now is kept as a version first. It takes {{ui:detail}} and {{ui:manage the project}} for the whole project, and {{ui:unlock members}} if a locked member would change.
 
 {{ui:Go back}} leaves what happened since as it is: the shop status, lots and truck loads, the drawings issued and their marks, the versions kept in the {{ui:Compare}} tab, and backgrounds and other people's models. Pieces already made that are other ones then go to the {{ui:To check}} list. Tick {{ui:Put those back too}} for everything to be as it was then.
 
@@ -115,7 +133,7 @@ The project's page lists its versions, with who and when. {{ui:Changes}} shows w
 
 {{ui:Name this version…}}, in the project's window, keeps the present one under a name, for example "Sent for approval".
 
-Versions with a name are always kept. A project can have 500; {{ui:Need not stay}} lets one go. The version a copy was taken from is kept too, for the newest 300 copies. Of the others the newest 100 stay, or fewer in a very large project.
+Versions with a name are always kept. A project can have 500; {{ui:Need not stay}} lets one go. The version a copy was taken from is kept too, for the newest 300 copies. So are the newest 30 {{ui:Kept before a large change}}. Of the others the newest 100 stay, or fewer in a very large project.
 
 ## Back it up
 
