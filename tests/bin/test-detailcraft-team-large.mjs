@@ -15,7 +15,7 @@ const M = (x) => (x.model || x.m || x).state.members, ids = (x, a, b) => M(x).sl
 async function window1(R, w, opts) {
   const p = await person(R, w, opts), whys = new Map(); p.asked = []; p.answers = []; p.whys = whys; p.guard = R.large.says; p.rights = w.rights;
   p.c.on('welcome', (b) => { p.guard = b.dc.guard; p.hold?.merge(b.dc.recent); }); p.c.on('warn', (b) => { if (b.dc === 'guard') p.guard = b.guard; if (b.dc === 'why') { whys.set(b.n, b); if (b.code === 'big') p.hold.merge(b.recent); } });
-  p.hold = holdLarge(p.c, { model: () => p.m, guard: () => p.guard, manages: () => p.rights.includes('manage'), why: (n, b) => whys.set(n, b), now: () => K.now, ask: (W) => { let ok1; const d = new Promise((r) => { ok1 = r; }); p.asked.push(W); p.say = ok1; if (p.answers.length) ok1(p.answers.shift()); return { done: d, close() { p.shut = true; } }; } });
+  p.hold = holdLarge(p.c, { model: () => p.m, guard: () => p.guard, manages: () => p.rights.includes('manage'), why: (n, b) => whys.set(n, b), now: () => K.now, ask: (W) => { let ok1; const d = new Promise((r) => { ok1 = r; }); p.asked.push(W); p.say = ok1; if (p.answers.length) ok1(p.answers.shift()); return { done: d, close() { p.shut = true; } }; } }); p.hold.merge(R.large.recentOf(w.id));   // the welcome said so before there was a hold
   return p;
 }
 const del = (p, list) => go(p.m, (tx) => { tx.removeMembers(list); }, 'Delete');

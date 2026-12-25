@@ -10,6 +10,7 @@
  *   limited(who)           has he only a part of the project? What is for the whole of it (its name, going back, large deletes) is not his then
  *        A version kept with a name needs `detail`, one kept with a drawing issue `issue`; who has only some phases may add one, which changes nothing of the others' work
  *   mayGive(who, was, next)   may `who` change a person's rights from `was` to `next` (null: not on the list)? Who works in some phases only gives and takes in those: true or false
+ *   hisToGive(who, was, next)     nor does he give a right he has not himself, or more of it than was there
  *   rightsNeeded(ops) → Set of the rights an edit needs, by the part of the state each op writes. A part nobody listed needs `detail`
  *   limitWhy(who, ops, now, after) → null, or { code: 'phase', phase } for a piece of another phase, { code: 'whole', what } for what belongs to the whole job, { code: 'kind', kind } for work of another kind
  *        Plant steel is sent as one list (live.js): it is read as the records that differ, each by itself.
@@ -53,11 +54,14 @@ export function readRights(x) {
 export const limited = (who) => !!(who?.phases || who?.kinds);
 /** A right counts in each phase; Infinity stands for all the phases nobody named. */
 const holds = (w, right, phase) => !!w && w.rights.includes(right) && (phase === undefined || !w.phases || w.phases.includes(phase));
+const within = (l, of) => !of || (!!l && l.every((k) => of.includes(k)));
+/** What he may not do himself he gives to nobody: neither the right, nor more phases or kinds of it than were there. */
+export function hisToGive(who, was, next) {
+  const phases = [Infinity, ...(was?.phases || []), ...(next?.phases || [])];
+  return RIGHTS.every((r) => who.rights.includes(r) || !holds(next, r) || (holds(was, r) && phases.every((p) => !holds(next, r, p) || holds(was, r, p)) && (r !== 'detail' || within(next.kinds, was.kinds))));
+}
 export function mayGive(who, was, next) {
-  // what he may not do himself he gives to nobody: not the right, and not more of it than was there
-  const far = (w) => [Infinity, ...new Set([...(was?.phases || []), ...(next?.phases || []), ...(w || [])])], some = (l, of) => !of || (!!l && l.every((k) => of.includes(k)));
-  for (const r of RIGHTS) if (!who.rights.includes(r) && holds(next, r)) { if (!holds(was, r) || far().some((p) => holds(next, r, p) && !holds(was, r, p))) return false; if (r === 'detail' && !some(next.kinds, was.kinds)) return false; }
-  if (who.kinds) for (const w of [was, next]) if (w?.rights.length && !some(w.kinds, who.kinds)) return false;   // who works in some kinds gives and takes only in those
+  if (who.kinds) for (const w of [was, next]) if (w?.rights.length && !within(w.kinds, who.kinds)) return false;   // who works in some kinds gives and takes only in those
   if (!who.phases) return true;
   const phases = [Infinity, ...new Set([...(was?.phases || []), ...(next?.phases || []), ...who.phases])];
   return phases.every((p) => who.phases.includes(p) || RIGHTS.every((r) => holds(was, r, p) === holds(next, r, p)));
