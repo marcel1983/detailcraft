@@ -98,7 +98,7 @@ export function mountSendings(h) {
 
   // ---- its files ----
   async function give(x, b, what) {
-    if (busy) return; busy = true;
+    if (busy) return; if (!b.asm.length && what !== 'lists') { print(tr('send.t.empty')); return; } busy = true;
     try {
       const stem = h.safeName() + ' ' + saySending({ ...x, rev: b.rev, past: b === x ? x.past : b.rev ? [1] : [], name: '' }), m = ST.model;
       if (what === 'pdf') {
