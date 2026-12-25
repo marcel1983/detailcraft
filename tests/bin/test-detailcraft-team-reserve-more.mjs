@@ -21,7 +21,7 @@ const FORMS = {
 };
 for (const [name, F] of Object.entries(FORMS)) {
   const m = new Md.Model(Md.starterState('S')); let w = ''; go(m, (tx) => { beams(tx, 12); w = F.put(tx); }); const R = room(m), V = R.reserve, a = await person(R, ana), b = await person(R, ben), of = () => R.model.state.members.filter((x) => x.gen?.startsWith(w + ':')), all = of().length, rec = F.list + '/#' + w;
-  ok(all > 4, name + ': it has members', all); const r = V.take(ana, { ids: [k(of()[0].id)], hours: 8 }); eq([list(R)[0].ids.length, list(R)[0].ids.includes(rec), r.n], [all + 1, true, F.list === 'gens' ? all : all + 1], name + ': one of its members is all of it, with its record');
+  ok(all > 4, name + ': it has members', all); const r = V.take(ana, { ids: [k(of()[0].id)], hours: 8 }); eq([list(R)[0].ids.length, list(R)[0].ids.includes(rec), r.n], [all + 1, true, all], name + ': one of its members is all of it, with its record');
   eq(more(() => V.take(ben, { ids: [k(of()[1].id)], hours: 2 }))?.taken?.[0]?.by, 'Ana', name + ': nobody has another one of them'); b.says.length = 0; go(b.m, (tx) => F.set(tx, w, F.more)); await settle(20); eq([why(b)?.code, of().length, same(b, R)], ['reserved', all, true], name + ': nor changes its form');
   const had = new Set(of().map((x) => x.id)); go(a.m, (tx) => F.set(tx, w, F.more)); await settle(20); const fresh = of().filter((x) => !had.has(x.id)); eq(why(a)?.code, undefined, name + ': she makes it longer'); ok(fresh.length > 0, name + ': with new members', of().length);
   ok(fresh.every((x) => list(R)[0].ids.includes(k(x.id))), name + ': which are hers too', fresh.filter((x) => !list(R)[0].ids.includes(k(x.id))).length); if (!fresh.length) continue; const one = fresh[0].id;

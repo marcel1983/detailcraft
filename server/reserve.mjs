@@ -16,7 +16,7 @@
  * When one ends for which somebody has asked, the first who asked has TURN to reserve it before anybody else, then the next. A person who gives back and reserves again goes on from his first moment (`last`).
  * What is done is said to room.act (acts.mjs writes it).
  */
-import { HOURS, LONGEST, AGAIN, TURN, NOTE, ALL, ASKS, WITH, Held, heldWhy, heldAsker, countOn, cleanReserve, isKey, isForm, keyOf, mayTouch, mostOf, pieces, thingsOf, together, word, LISTS } from '../app/reserve.js';
+import { HOURS, LONGEST, AGAIN, TURN, NOTE, ALL, ASKS, WITH, Held, heldWhy, heldAsker, countOn, cleanReserve, isKey, isForm, keyOf, mayTouch, mostOf, pieces, seen, thingsOf, together, word, LISTS } from '../app/reserve.js';
 import { limitWhy, limited, askMany } from '../app/central-rights.js';
 import { lightCopy } from '../app/central-quick.js';
 import { putSteps } from '../app/live.js';
@@ -49,7 +49,7 @@ export class Reserve {
   list(who) {
     this.tick(); const st = this.R.model.state, has = new Map(LISTS.map((l) => [l, new Set((listAt(st, l) || []).map((x) => String(x.id)))])), there = (k) => { const i = k.indexOf('/#'); return has.get(k.slice(0, i)).has(k.slice(i + 2)); }, all = this._count(st);
     return { now: this.R.now(), pieces: all, most: mostOf(all), people: this.people ? [...this.people.values()].filter((p) => p.rights.includes('detail') && p.id !== who.id).map((p) => ({ id: p.id, name: p.name })) : [],
-      list: this.S.list.map((r) => { const l = r.ids.filter(there), own = r.u === who.id, over = !own && this._over(who, r); return { id: r.id, by: r.by, mine: own, from: r.from, until: r.until, top: r.until >= r.from + LONGEST, note: r.note, n: pieces(r.ids), gone: r.ids.length - l.length, what: this._names(l.filter((k) => !k.startsWith('gens/')).slice(0, 12)), with: r.with.map((p) => (own ? p : { by: p.by })), asked: r.asked.map((p) => ({ by: p.by, at: p.at, note: p.note, mine: p.u === who.id })), may: { end: own || over, longer: over || (own && !r.asked.length), ask: !own && !mayTouch(r, who.id) && who.rights.includes('detail') && !r.asked.some((p) => p.u === who.id), unask: r.asked.some((p) => p.u === who.id) } }; }) };
+      list: this.S.list.map((r) => { const l = r.ids.filter(there), own = r.u === who.id, over = !own && this._over(who, r); return { id: r.id, by: r.by, mine: own, from: r.from, until: r.until, top: r.until >= r.from + LONGEST, note: r.note, n: pieces(r.ids), gone: pieces(r.ids) - pieces(l), what: this._names(seen(l).slice(0, 12)), with: r.with.map((p) => (own ? p : { by: p.by })), asked: r.asked.map((p) => ({ by: p.by, at: p.at, note: p.note, mine: p.u === who.id })), may: { end: own || over, longer: over || (own && !r.asked.length), ask: !own && !mayTouch(r, who.id) && who.rights.includes('detail') && !r.asked.some((p) => p.u === who.id), unask: r.asked.some((p) => p.u === who.id) } }; }) };
   }
   /** How many pieces there are; the record of a form is none. */
   _count(st) { return LISTS.reduce((n, l) => n + (l === 'gens' ? 0 : listAt(st, l)?.length || 0), 0); }

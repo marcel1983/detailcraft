@@ -11,7 +11,7 @@
  *   isKey(k) · keyOf(list, id)
  *   together(state, keys) → [[key ..] ..]      each piece with what is welded to it (`attach`), and any member of a rack, a platform or a form (truss, portal, spiral stair, tank) with its record and all its members, and the guards and ladders
  *                              on a platform with it: they are one person's or nobody's, since a change of the record writes them all. Keys that are not in the model are left out
- *   pieces(keys)               how many pieces that is to a person, who does not see the record of a form · isForm(key) · thingsOf(state, keys): as the limit counts them
+ *   seen(keys), pieces(keys)   those a person knows as pieces, and how many: not the record of a rack or a form, unless there is nothing else · isForm(key) · thingsOf(state, keys): as the limit counts them
  *   new Held(list) .list .by (key → r) .set(list) · .patch(set, gone) · .of(key, t) → r that counts at t · .others(u, t) → is there anything u may not change?
  *   mayTouch(r, u)
  *   heldWhy(held, u, ops, now, after, t) → null, or { code: 'reserved', by, until, rs, what } for the first piece of somebody else that the edit changes, or takes something off or puts something on. now, after: the model before
@@ -34,7 +34,7 @@ const at = (k) => { const i = k.indexOf('/#'); return [k.slice(0, i), k.slice(i 
 /** The record a member was made by, as a key: 'w1:a.b' → 'plant/#w1', 'z3:T1' → 'gens/#z3'; '' for any other. */
 const formOf = (m) => { const g = typeof m?.gen === 'string' && /^([wz])\d+(?=:)/.exec(m.gen); return g ? keyOf(g[1] === 'w' ? 'plant' : 'gens', g[0]) : ''; }, hostOf = (x) => (x?.rec?.host?.plant ? keyOf('plant', x.rec.host.plant) : '');
 export const isForm = (k) => /^(?:plant|gens)\//.test(k);
-export const pieces = (keys) => keys.filter((k) => !k.startsWith('gens/')).length || keys.length;
+export const seen = (keys) => { const l = keys.filter((k) => !isForm(k)); return l.length ? l : keys; }, pieces = (keys) => seen(keys).length;
 export const thingsOf = (state, keys) => { const groups = together(state, keys), had = new Set(groups.flat()); return groups.reduce((n, g) => n + (g.some(isForm) ? 1 : g.length), 0) + keys.filter((k) => !had.has(k)).length; };
 export function together(state, keys) {
   const has = new Set(LISTS.flatMap((l) => (listAt(state, l) || []).map((x) => keyOf(l, x.id)))), next = new Map(), seen = new Set(), out = [], put = (a, b) => (next.get(a) || next.set(a, []).get(a)).push(b), tie = (a, b) => { if (b && a !== b) { put(a, b); put(b, a); } };
