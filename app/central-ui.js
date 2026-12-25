@@ -8,13 +8,14 @@
 import { el } from './ui-util.js';
 import { t, has } from './i18n.js';
 import { openDialog } from './notes-dialogs.js';
+import { sortsText, kindsText } from './central-words.js';
 
 const ICON = { on: 'bi-cloud-check', going: 'bi-cloud-arrow-up', away: 'bi-cloud-slash', out: 'bi-cloud-slash', joining: 'bi-cloud' };
 /** What a person may do, in words. */
 export function rightsText(C) {
   if (!C.rights) return '';
   const what = C.rights.length ? C.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look');
-  return t('central.may', { what }) + (C.phases ? ' ' + t('central.may.phases', { list: C.phases.join(', ') || '—' }) : '');
+  return t('central.may', { what }) + (C.phases ? ' ' + t('central.may.phases', { list: C.phases.join(', ') || '—' }) : '') + (C.kinds ? ' ' + t('central.may.kinds', { list: kindsText(C.kinds) }) : '');
 }
 /** Why the server did not do it, in words. */
 const errText = (e) => { const k = 'central.err.' + (e?.code || (e instanceof TypeError ? 'net' : 'failed')); return t(has(k) ? k : 'central.err.failed', { n: 0, why: '' }); };
@@ -53,6 +54,12 @@ export function mountCentral(app, C, { root, fileHost, print, cover = { gone: tr
     const d = openDialog(root, { title: t('central.keep.title'), body: [el('p', {}, t('central.keep.text')), el('p', {}, el('label', { for: 'dc-central-label' }, t('central.keep.name')), input)], buttons: [[null, t('app.ask.cancel')], [async () => { if (!input.value.trim()) { d.tell(t('central.keep.empty')); input.focus(); return; } try { await C.post('/api/p/' + C.project + '/keep', { label: input.value.trim() }); d.close(true); print(t('central.keep.done', { name: input.value.trim() })); } catch (e) { d.tell(errText(e)); } }, t('central.keep.do'), true]] });
     input.focus();
   }
+  /** The question before a large delete (central-hold.js): Cancel is chosen at first, and closing the window is a no. */
+  C.answerWith((W) => {
+    const d = openDialog(root, { title: t('central.big.title'), body: [el('p', {}, t(W.g === 'joints' ? 'central.big.text.joints' : 'central.big.text', { n: W.n, of: W.of, list: sortsText(W.sorts) })), W.earlier ? el('p', {}, t('central.big.earlier', { n: W.earlier })) : null, el('p', {}, t('central.big.kept'))], buttons: [[false, t('app.ask.cancel'), true], [true, t('central.big.do')]] });
+    d.dlg.dataset.centralBig = ''; d.dlg.querySelector('.dc-dlg-foot button').focus();
+    return { done: d.done, close: () => d.close(false) };
+  });
   function open() {
     if (shown) return;
     const body = el('div', { className: 'dc-central-body' }), d = shown = openDialog(root, { title: C.name, body: [body], buttons: [[null, t('note.close'), true]] });
