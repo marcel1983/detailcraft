@@ -1,0 +1,165 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * paint-notes.js — where a piece gets no paint (the word 'paint' of sheet-says.js): the contact faces of slip-critical bolts, beside welds made on site, and the flange that gets its studs on site. No DOM. mm.
+ * What is asked, read in its own text: RCSC 2020, 3.2.2: inside the pattern of the bolts, and from the edge of each hole a bolt's diameter, 1 in. at least; galvanized faces are not wire brushed.
+ * AISC 360-22, M3.5: 2 in. (50 mm) from a weld made on site. M3.3: a joint in bearing may be painted, so nothing is said of it. Both pieces of a joint have it on their sheets, the support too.
+ * Every piece of a mark is looked at, laid on the first one as the sheet draws it (lies-on.js): those that are not alike are told by place (place-words.js), and what can go in two ways round is left bare
+ * for both. A bolt by hand or of a generator does not say how it is tightened: nothing is known of it, and the note says nothing.
+ *
+ *   isFieldWeld(X, w)            is it made on site: it says so, or it joins pieces that ship apart
+ *   barePlaces(X) → Map(part id → [{ kind: 'slip', at, n, r, face, key } | { kind: 'weld', spot, pts } | { kind: 'stud', side }])   in the model: at, pts places, n the way the face looks, spot as member-welds.js
+ *   bareEdge(d)                  from the edge of a hole, whole millimeters or 1/16 in., never less than asked
+ *   paintNotes(X, row, { before, plain }) → [text]      of an assembly's sheet. before: how far the sheet's left end is before the main part's own; plain: a sheet that is not drawn from a left end: no figures and no sides
+ *   paintLines(X, row) → [text]  of a part's own sheet: all of it when it ships by itself, else on which sheet it is said
+ */
+import { dot, toLocal, toWorld } from './geom.js';
+import { boltedHoles } from './bolt-limits.js';
+import { slipCritical } from './conn-slots.js';
+import { weldSpotOn } from './member-welds.js';
+import { partSolid } from './solidview.js';
+import { laysOn, best, alike } from './lies-on.js';
+import { asDrawn } from './marked-end.js';
+import { onFace } from './sheet-anchor.js';
+import { placeWords, wordLines } from './place-words.js';
+import { dimStyle, lenText } from './dim-style.js';
+import { says } from './sheet-says.js';
+import { t } from './i18n.js';
+
+const NEAR = 1.5, GALV = /galv/i, DONE = new WeakMap(), ONE = 25.4, ALONG = 0.98, OPEN = 8;   // NEAR: two pieces of one mark may be this much apart, mm
+const inches = () => dimStyle().units === 'ftin';
+export const bareEdge = (d) => { const r = Math.max(d, ONE), s = inches() ? ONE / 16 : 1; return Math.ceil(r / s - 1e-6) * s; };
+const strip = () => (inches() ? 2 * ONE : 50), size = (v) => lenText(v) + (inches() ? '' : ' mm');
+
+export const isFieldWeld = ({ marks }, w) => !!w.field || new Set(w.between.map((id) => marks.asmOf.get(id) || id)).size > 1;
+
+/** Where two parts meet: the ends of the stretches of each one's edges that run through the other's box, OPEN mm larger all round for a gap left for the weld. World points; none: they do not meet there. */
+function meeting(a, b) {
+  const box = (p) => { const l = partSolid(p).edges.flatMap((e) => [e.a, e.b]).map((q) => toLocal(p.frame, q, p.voff || 0)); return ['x', 'u', 'v'].map((k) => [Math.min(...l.map((q) => q[k])), Math.max(...l.map((q) => q[k]))]); }, out = [];
+  for (const [p, o] of [[a, b], [b, a]]) {
+    const B = box(o); for (const e of partSolid(p).edges) {
+      const [m, n] = [e.a, e.b].map((q) => { const l = toLocal(o.frame, q, o.voff || 0); return [l.x, l.u, l.v]; }); let f = 0, g = 1;
+      for (let i = 0; i < 3; i++) { const d = n[i] - m[i], lo = B[i][0] - OPEN - m[i], hi = B[i][1] + OPEN - m[i]; if (Math.abs(d) < 1e-9) { if (lo > 0 || hi < 0) g = -1; continue; } f = Math.max(f, Math.min(lo / d, hi / d)); g = Math.min(g, Math.max(lo / d, hi / d)); }
+      if (f <= g) for (const k of [f, g]) out.push(e.a.map((v, i) => v + (e.b[i] - v) * k));
+    }
+  }
+  return out;
+}
+
+export function barePlaces(X) {
+  const had = DONE.get(X.built); if (had?.marks === X.marks && had.conns === X.state.connections) return had.of;
+  const { built, state } = X, of = new Map(), put = (id, q) => { const l = of.get(id); if (l) l.push(q); else of.set(id, [q]); };
+  const slip = new Set(state.connections.filter(slipCritical).map((c) => c.id)), hard = (b) => b.kind === 'BOLT' && (slip.has(b.conn) || slip.has(b.also));
+  // of each ply the faces that lie on the next one along the bolt; fillers and finger shims are plies too
+  const by = new Map(); if (slip.size) for (const h of boltedHoles(built, hard)) { const l = by.get(h.bolt); if (l) l.push(h); else by.set(h.bolt, [h]); }
+  for (const [b, plies] of by) {
+    plies.sort((p, q) => p.along - q.along);
+    plies.forEach((h, i) => { for (const s of [-1, 1]) if (plies[i + s] && plies[i + s].part !== h.part) put(h.part.id, { kind: 'slip', at: h.at, n: b.axis.map((v) => v * s), d: b.d, face: h.h.face, key: b.conn + '|' + (b.also || '') }); });
+  }
+  (built.welds || []).forEach((w, i) => {
+    if (!isFieldWeld(X, w)) return;
+    for (const id of new Set(w.between)) {
+      const p = built.byId.get(id), o = built.byId.get(w.between.find((q) => q !== id)); if (!p) continue;
+      let spot = null; try { spot = o && !p.shell && !p.bends && !p.curve ? weldSpotOn(p, o, w) : null; } catch { spot = null; }   // a shape it does not know: without its place
+      const line = w.path?.length ? [...w.path, ...(w.pathFar || [])] : null, pts = line || (spot && !o.shell && !o.bends && !o.curve ? meeting(p, o) : []);
+      put(id, { kind: 'weld', spot: spot && { on: spot.on, end: spot.end, side: spot.side, zone: spot.on === 'end' ? w.zone : undefined }, pts });
+    }
+  });
+  for (const [id, s] of built.studs || []) if (s.spec.where === 'field') put(id, { kind: 'stud', side: s.side });
+  DONE.set(built, { marks: X.marks, conns: state.connections, of }); return of;
+}
+
+const GROUPS = new WeakMap();
+/** The parts of each assembly. */
+function partsOf({ built, marks }, id) {
+  let m = GROUPS.get(marks); if (!m) { GROUPS.set(marks, m = new Map()); for (const p of built.parts) { const a = marks.asmOf.get(p.id) || p.id, l = m.get(a); if (l) l.push(p); else m.set(a, [p]); } }
+  return m.get(id) || [];
+}
+const AX = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+/** Which way a direction [x, u, v] of the first piece looks on its sheet, '' where it is none of the six. face: the sheet looks at the plate's own face. */
+function lookOf(d, face) {
+  const s = face ? [d[0], -d[2], d[1]] : d, i = s.findIndex((v) => Math.abs(v) > ALONG);
+  return i < 0 ? '' : [['left', 'right'], ['near', 'far'], ['bottom', 'top']][i][s[i] > 0 ? 1 : 0];
+}
+
+/** What one piece has, in words: Map(note → { where: Map(what → [[from, to]]), two }), what stands for each sentence. */
+function ofPiece(X, id, C) {
+  const { first, face, alone, plain, before, seen } = C, { built, marks } = X, main = built.byId.get(id), all = alone ? [main] : partsOf(X, id), list = barePlaces(X), mine = all.filter((p) => list.has(p.id)), out = new Map(); if (!mine.length) return out;
+  const loose = plain || !!main.curve || !!main.bends || !!main.shell, laid = C.lay(id), ways = laid && (C.bare ? alike(first, best(laid)) : asDrawn(main, laid, face ? 1 : 2));
+  if (!loose && !ways?.length) { out.set('unknown', null); return out; }
+  const finish = [...new Set(all.map((p) => p.finish).filter(Boolean))], zinc = finish.filter((f) => GALV.test(f)), paint = !zinc.length || finish.length > zinc.length;
+  const snap = (x) => { const had = seen.find((v) => Math.abs(v - x) <= NEAR); if (had !== undefined) return had; seen.push(x); return x; };
+  const say = (kind, key, what, span) => { for (const n of [...(paint ? [[kind, key, finish.length ? 1 : 0, ''].join('|')] : []), ...(zinc.length ? [[kind + '-zinc', key, 1, zinc.join(', ')].join('|')] : [])]) { let m = out.get(n); if (!m) out.set(n, m = new Map()); const l = m.get(what); if (l) { if (span) l.push(span); } else m.set(what, span ? [span] : []); } };
+  const L = main.length, kindOf = (p) => p.profile.kind, name = (p) => (p === main ? '' : marks.partMark.get(p.id) || '');
+  /** One way the piece can lie: every place on the sheet. */
+  const lay = (w) => {
+    const dir = (n) => w.to(AX.map((_, i) => dot(n, [main.frame.x, main.frame.u, main.frame.v][i]))), turn = w.to(AX[0])[0] < 0, X0 = (q) => { const x = toLocal(main.frame, q, main.voff || 0).x; return snap((turn ? L - x : x) + before); }, span = (pts, own) => { if (!pts.length) return null; const l = pts.map((q) => { const x = X0(q); return own ? snap(Math.min(Math.max(x, before), before + L)) : x; }); return [Math.min(...l), Math.max(...l)]; };   // own: of the main part, which the other one may pass
+    /** Is a flange, or a hole in it, at the top of the sheet. */
+    const flange = (v) => { const o = w.to([0, 0, v]); return Math.abs(o[2]) > ALONG ? (o[2] > 0 ? 'top-flange' : 'bottom-flange') : 'flange'; }, joint = new Map();
+    for (const p of mine) for (const q of list.get(p.id)) {
+      const own = p === main && ['I', 'C'].includes(kindOf(p));
+      if (q.kind === 'slip') {
+        const side = lookOf(dir(q.n), face), fl = own && (q.face === 'top' || q.face === 'bottom'), up = q.face === 'top' ? 1 : -1, what = JSON.stringify([name(p), fl ? flange(up) : own ? 'web' : '', fl ? (dot(q.n, p.frame.v) * up > 0 ? 'outer' : 'inner') : side, p.id]), k = [bareEdge(q.d), what, q.key].join('|'), l = joint.get(k); if (l) l.pts.push(q.at); else joint.set(k, { r: bareEdge(q.d), what, pts: [q.at] });
+      } else if (q.kind === 'stud') say('stud', '', JSON.stringify([name(p), flange(q.side), '']), null);
+      else {
+        const s = q.spot; if (p !== main || !s) { say('weld', '', JSON.stringify([name(p), '', '']), span(q.pts)); continue; }
+        if (s.on === 'end') { const e = lookOf(dir(main.frame.x.map((v) => v * s.end)), false); say('weld', '', JSON.stringify(['', own && s.zone ? flange(s.zone) : '', 'end-' + e]), null); continue; }
+        const v = own && s.on !== 'web', n = s.on === 'web' ? (s.side ? main.frame.u.map((c) => c * (s.side === 'F' ? 1 : -1)) : null) : main.frame.v.map((c) => c * (s.on === 'top' ? 1 : -1));
+        say('weld', '', JSON.stringify(['', v ? flange(s.on === 'top' ? 1 : -1) : '', v ? '' : n ? lookOf(dir(n), face) : 'both']), span(q.pts, true));
+      }
+    }
+    for (const q of joint.values()) say('slip', q.r, q.what, span(q.pts));
+  };
+  if (loose) {   // no left end, or a bar drawn as it was before it was bent: which piece it is, and no more
+    for (const p of mine) for (const q of list.get(p.id)) say(q.kind, q.kind === 'slip' ? bareEdge(q.d) : '', JSON.stringify([marks.partMark.get(p.id) || '', '', q.kind === 'stud' ? 'stud' : '']), null);
+    return out;
+  }
+  lay(ways[0]); const one = JSON.stringify([...out].map(([k, m]) => [k, [...m].map(([w, l]) => [w, spans(l)]).sort()]));
+  for (const w of ways.slice(1)) lay(w);
+  if (JSON.stringify([...out].map(([k, m]) => [k, [...m].map(([w, l]) => [w, spans(l)]).sort()])) !== one) out.two = true;
+  return out;
+}
+/** Stretches along the piece, each once and those that meet as one. */
+function spans(l) {
+  const s = l.map((q) => [...q]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), out = [];
+  for (const q of s) { const p = out.at(-1); if (p && q[0] <= p[1] + 0.01) p[1] = Math.max(p[1], q[1]); else out.push(q); }
+  return out;
+}
+const PAIRS = [['near', 'far'], ['outer', 'inner'], ['top', 'bottom'], ['left', 'right']];
+/** The places of one note in one line. flat: a loose flat plate whose bare face can be either one. */
+function whereWords(m, flat) {
+  let l = [...m].map(([k, v]) => { const [mark, el, side, id = ''] = JSON.parse(k); return { mark, el, side, id, at: spans(v).map(([a, b]) => (Math.round(b - a) < 1 ? lenText(a) : t('sheet.paint.span', { a: lenText(a), b: lenText(b) }))).join(', ') }; });
+  const same = (a, b) => a !== b && a.mark === b.mark && a.el === b.el && a.at === b.at, across = (a, b) => a.side !== b.side && PAIRS.some((p) => p.includes(a.side) && p.includes(b.side));
+  for (const q of l) { const o = !q.gone && l.find((r) => !r.gone && r.id === q.id && same(q, r) && across(q, r)); if (o) { o.gone = true; q.side = flat ? 'either' : q.mark || q.el !== 'web' ? 'faces' : 'both'; } }
+  l = l.filter((q) => !q.gone); for (const q of l) if (q.mark && l.some((r) => r.id !== q.id && same(q, r) && across(q, r))) q.each = true;   // two plates of one mark, one over and one under: not a plate with two bare faces
+  const whole = new Set(l.filter((q) => !q.mark && !q.el && q.side.startsWith('end-')).map((q) => q.side));
+  l = l.filter((q) => q.mark || !q.el || !whole.has(q.side));   // the whole end, and so its flanges
+  const out = l.map((q) => { const side = q.each ? 'each' : q.side, w = [q.mark, q.el && t('sheet.paint.el.' + q.el), side && t('sheet.paint.side.' + side)].filter(Boolean).join(', '); return w + (q.at ? (w ? ', ' : '') + t('sheet.paint.at', { at: q.at }) : ''); });
+  return [...new Set(out)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join('; ');
+}
+const sentence = (k, where) => { const [kind, r, painted, finish] = k.split('|'); return (painted === '1' ? '' : t('sheet.paint.if') + ' ') + t('sheet.paint.' + kind, { r: size(kind.startsWith('slip') ? +r : strip()), finish, where }); };
+
+function notesOf(X, ids, C) {
+  const of = new Map(ids.map((id) => [id, ofPiece(X, id, C)])), kinds = [...new Set([...of.values()].flatMap((m) => [...m.keys()]))].filter((k) => k !== 'unknown').sort(), row = { ids }, out = [], figures = [...of.values()].some((m) => [...m].some(([k, w]) => k !== 'unknown' && [...w.values()].some((l) => l.length)));
+  const flat = C.alone && C.first.profile.kind === 'PL';
+  for (const k of kinds) {
+    const g = placeWords(X, row, (id) => { const m = of.get(id); if (m.has('unknown')) return t('sheet.paint.unknown'); const w = m.get(k); if (!w) return t('sheet.paint.none'); const s = whereWords(w, flat && m.two); return s + (m.two && !(flat && s.includes(t('sheet.paint.side.either'))) ? '. ' + t('sheet.paint.either') : ''); });
+    if (g.length < 2) out.push(sentence(k, g[0].word)); else out.push(sentence(k, t('sheet.paint.by-place')), ...wordLines(g));
+  }
+  if (!kinds.length && [...of.values()].some((m) => m.has('unknown'))) { const g = placeWords(X, row, (id) => (of.get(id).has('unknown') ? t('sheet.paint.unknown') : t('sheet.paint.none'))); out.push(...wordLines(g).map((s) => t('sheet.paint.places', { where: s }))); }
+  if (figures) out.push(t(kinds.some((k) => k.startsWith('slip')) ? 'sheet.paint.from-bolts' : 'sheet.paint.from'));
+  return out;
+}
+const bareBar = (X, p, one) => { const k = p.profile; return one && !p.holes.length && !p.cuts.length && !p.endCuts && !p.endBevels && !X.marks.lies(p.id).bolts.length && (k.kind === 'CHS' || k.kind === 'RHS' || (k.kind === 'L' && !p.curve && !p.camber)); };
+
+export function paintNotes(X, row, { before = 0, plain = false } = {}) {
+  if (!says(X.state, 'paint')) return [];
+  const first = X.built.byId.get(row.ids[0]); if (!first) return [];
+  return notesOf(X, row.ids, { first, face: onFace(first, row.members.length > 1), lay: laysOn(X, first.id), bare: bareBar(X, first, row.members.length < 2), alone: false, plain, before, seen: [] });
+}
+export function paintLines(X, row) {
+  if (!says(X.state, 'paint')) return [];
+  const list = barePlaces(X), ids = row.ids.filter((id) => X.built.byId.has(id)), first = X.built.byId.get(ids[0]), one = ids.filter((id) => partsOf(X, id).length === 1), rest = ids.filter((id) => !one.includes(id) && list.has(id));
+  const out = one.some((id) => list.has(id)) ? notesOf(X, one, { first, face: first.profile.kind === 'PL', lay: laysOn(X, first.id, true), bare: bareBar(X, first, true), alone: true, plain: false, before: 0, seen: [] }) : [];
+  if (rest.length) out.push(t('sheet.paint.see', { list: [...new Set(rest.map((id) => X.marks.asmMark.get(X.marks.asmOf.get(id)) || ''))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', ') }));
+  return out;
+}

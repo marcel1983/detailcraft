@@ -123,6 +123,8 @@ import { bandOf, besideArc, curvedPrims, laidStraight } from './curve-view.js'; 
 import { formed, sideLoop, turnAt } from './bend.js';   // a plate bent on a press brake
 import { idNumbers } from './history/ids.js';
 import { saysOf } from './mark-notes.js';
+import { paintNotes } from './paint-notes.js';   // where a piece gets no paint
+import { spanNotes, putSpan } from './beam-ends.js';   // how far a beam's supports are apart, and its set-backs
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { usesNests } from './pnest-rec.js';
 import { genSheet, hasGenSheet } from './gen-sheet.js';
@@ -939,6 +941,7 @@ function sidesOn(S, X, prims, view, M) {
 /** The marked end on the piece's own sheet: the sign at the left end of a view, or the right one of a column drawn from its head. */
 function endSign(S, built, marks, row, { x0, x1, y, top }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y, top, right: q.sheet !== 'start' }); }
 const saidEnds = (built, marks, row) => { const X = { state: MODEL?.state, built, marks }; return [...(said('end') ? endNotes(X, row) : []), ...(said('face') ? faceNotes(X, row) : [])]; };   // and the faces of a column
+const spanOf = (built, marks, row, G) => (said('cc') && !APPROVAL ? spanNotes({ state: MODEL.state, built, marks }, row, G.ext[0]) : null);
 const facing = (built, marks, row) => { const q = said('face') ? columnFaces({ built, marks }, row) : null; return (view) => faceTitle(q, view); };
 /** Which way an elevation looks, after its subtitle where the sheet is wide enough for it. */
 function lookOn(S, N) {
@@ -1488,10 +1491,10 @@ function shopNotes(G, marks, stacked = false, rollOn = '') {   // stacked: the v
 const radiiText = (q) => [...new Set(runsOf(q).filter((r) => r.R).map((r) => lenText(Math.round(r.R))))].join(', ');
 /** What the shop has to know of pieces a form made, and the form's own sheet (gen-shop.js). */
 const formNotes = (built, marks, G) => (built.forms ? [...[...new Map([G.main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => formLines(built, [q]).map((s) => mark + ': ' + s)), ...[asmLine(built, G.main.id)].filter(Boolean)] : []);
-/** The notes on material and finish, once per mark. */
-function finishNotes(built, marks, G) {
+/** The notes on material and finish, once per mark, and where the pieces of the row get no paint. before: how far the sheet's dimensions start before the main part. */
+function finishNotes(built, marks, G, row, before = 0) {
   const { main } = G;
-  return [...[...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => saysOf(marks, q, mark).map((s) => mark + ': ' + s)).concat(assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark })))), ...formNotes(built, marks, G)];
+  return [...[...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => saysOf(marks, q, mark).map((s) => mark + ': ' + s)).concat(assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark })))), ...formNotes(built, marks, G), ...(said('paint') ? paintNotes({ state: MODEL.state, built, marks }, row, { before }) : [])];
 }
 
 /**
@@ -1505,7 +1508,7 @@ function stackedSheet(built, marks, row) {
   if (face || G.studs || main.curve || main.bends || main.endCuts || (main.cuts || []).length || main.type === 'plate') return null;
   const joints = splicesOf(marks.partMark.get(main.id));
   if (!boxes.length && !joints.length) return null;
-  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
+  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...(spanOf(built, marks, row, G)?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G, row), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   // the notes as they are, and with those of the marked end in shorter lines, for a sheet whose title block leaves them less room
   const blocks = [notes, ...(ends.length ? [[...ends.flatMap((q) => wrapped(q, 100, 2.1)), ...notes.slice(ends.length)]] : [])].map((lines) => ({ lines, nb: { x0: 20, x1: 20 + (Math.max(...lines.map((q) => textWidth(q, 2.1))) + 4), y0: 14, y1: 14 + (lines.length * 4.4 + 8) } }));
@@ -1915,8 +1918,10 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   // the main plate's own length too, when a flange's square end reaches past it
   if (DS.overall && face && Math.round(ex[1] - ex[0]) !== Math.round(L)) { low = Math.min(low - far(3.5), Yf(ev[0]) - far(8)); S.dimH(X(0), X(L), low, Yf(ev[0]) - 1, L, 'front'); }
   const total = S.items.length;
-  if (DS.overall) S.dimH(X(ex[0]), X(ex[1]), Math.min(low - far(3.5), Yf(ev[0]) - far(8)), low - (low < Yf(ev[0]) ? 0.5 : 1), ex[1] - ex[0], 'front');   // extension lines from under the rows, not through them
+  const spans = spanOf(built, marks, row, G), overall = Math.min(low - far(3.5), Yf(ev[0]) - far(8));
+  if (DS.overall) S.dimH(X(ex[0]), X(ex[1]), overall, low - (low < Yf(ev[0]) ? 0.5 : 1), ex[1] - ex[0], 'front');   // extension lines from under the rows, not through them
   if (DS.overall) S.says('length', Math.round((ex[1] - ex[0]) * 10), total);
+  const spanned = !!spans?.line && DS.overall && putSpan(S, KIT, spans.line, { x0: X(ex[0]), x1: X(ex[1]), y: overall });   // else the notes say it
   if (face && DS.overall) {   // the web's depth at each end, and the overall height
     const a = endSpan('start'), b = endSpan('end');
     S.dimV(Yf(a[0]), Yf(a[1]), X(ex[0]) - 7, X(0) - 1, a[1] - a[0], 'front');
@@ -2066,13 +2071,13 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     S.says('loose', bl, from);
   }
   const notes = shopNotes(G, marks, false, !roll ? '' : !away ? t('roll.where.here') : roll.page.plan ? t('roll.where.sheet', { sheet: onPage('A-' + asmMark) }) : t('roll.small'));
-  notes.unshift(...saidEnds(built, marks, row), ...saidTurned(turned, built, marks, G), ...saidLean(G, true, off, leanNo(asmMark)));
+  notes.unshift(...saidEnds(built, marks, row), ...(spanned ? [spans.sloped].filter(Boolean) : spans?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, true, off, leanNo(asmMark)));
   if (unseen) notes.push(t('sheet.field.no-room', { n: unseen }));
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
   else if (LOCATE) { if (holes.some((h) => h.part !== main) && DS.holes) notes.push(t('sheet.dims-locate')); if (leans.size) notes.push(t('sheet.dims-lean')); }
   else if (tight && across.some((h) => h.part !== main) && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
   for (const k of offNotes(holes.length > 0)) notes.push(t(k));   // what the set's dimension style leaves out
-  notes.push(...finishNotes(built, marks, G));
+  notes.push(...finishNotes(built, marks, G, row, Math.max(0, -G.ext[0][0])));
   notes.push(t({ end: 'drule.sheet.from-end', center: 'drule.sheet.from-center' }[dimStyle().ord] || 'sheet.dims-from'));
   for (let i = notes.length - 1; i >= 0; i--) notes.splice(i, 1, ...wrapped(notes[i], 150, 2.1));   // a long note goes on under itself, clear of the sheet's edge
   // above the title block (its top is at 52); what does not fit starts in a column of its own to the left, beside the part list

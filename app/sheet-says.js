@@ -20,7 +20,7 @@
 import { SHEET_GEN, sheetGenOn } from './sheet-gen.js';
 
 export const SAYS = Object.freeze(['dir', 'end', 'face', 'tos', 'spots', 'side', 'typ', 'cc', 'one', 'names', 'paint']);
-export const BUILT = Object.freeze(['dir', 'end', 'face', 'tos', 'spots', 'side']);
+export const BUILT = Object.freeze(['dir', 'end', 'face', 'tos', 'spots', 'side', 'cc', 'paint']);
 const KEYS = ['says', 'north', 'heights', 'siteSpare'];
 
 export const says = (state, word) => sheetGenOn(state) && Array.isArray(state.sheetSetup.says) && state.sheetSetup.says.includes(word);
