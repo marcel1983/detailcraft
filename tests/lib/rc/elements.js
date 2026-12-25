@@ -726,9 +726,11 @@ export function checkElement(el, res, ctx) {
       out.push(mk('tie-s-end', 'tie-s', ACI + ' 25.7.2.1', el.ties.ends.rule ? info.trueS.ends || el.ties.ends.s : el.ties.ends.s, smax, '<=', 'mm', { zone: 'ends' }));
       out.push(mk('tie-size', 'tie-size', ACI + ' 25.7.2.2', tb.db, lb.db <= 32.3 + 1e-6 ? 9.5 : 12.7, '>=', 'mm', { bar: el.ties.bar }));
       // 25.7.2.3: with one perimeter tie only the corner bars are held; a face's middle bar is fine within 150 mm clear of a corner bar
-      const span = (nf, half) => (nf > 3 ? Infinity : nf === 3 ? half - lb.db : 0);
+      const span = (nf, half) => (nf === 3 ? half - lb.db : 0);
       const worst = Math.max(span(el.long.nw, el.w / 2 - el.cover - tb.db - lb.db / 2), span(el.long.nd, el.d / 2 - el.cover - tb.db - lb.db / 2));
-      if (worst > 150) out.push({ id: 'crossties', code: 'crossties', clause: ACI + ' 25.7.2.3', status: 'fail', severity: 'warning', req: { op: '<=', value: 150, unit: 'mm' }, found: { value: Number.isFinite(worst) ? r1(worst) : null, unit: 'mm' }, vars: {} });
+      const many = Math.max(el.long.nw, el.long.nd) - 2;
+      if (many > 1) out.push({ id: 'crossties', code: 'crossties-more', clause: ACI + ' 25.7.2.3', status: 'fail', severity: 'warning', vars: { n: many } });   // two or more side by side: one of each two is to be held, however near they stand
+      else if (worst > 150) out.push({ id: 'crossties', code: 'crossties', clause: ACI + ' 25.7.2.3', status: 'fail', severity: 'warning', req: { op: '<=', value: 150, unit: 'mm' }, found: { value: r1(worst), unit: 'mm' }, vars: {} });
     } else {
       out.push(mk('rho-min', 'as-min', EC2 + ' 9.5.2 (2)', Ast, 0.002 * Ag, '>=', 'mm²', { ned: 1 }));
       out.push(mk('rho-max', 'as-max', EC2 + ' 9.5.2 (3)', Ast, 0.04 * Ag, '<=', 'mm²', {}));

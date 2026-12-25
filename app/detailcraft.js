@@ -1549,7 +1549,7 @@ async function start(root) {
   // 0.9 RC.1: the Concrete tab, a concrete element's properties and the reinforcement shop drawings (rc-ui.js)
   ST.rcUi = mountRc({ getModel: () => ST.model, built: () => ST.built, marks: () => ST.marks, cadLayers: () => ST.settings.cadLayers, rb: () => ST.rcb, schedule: () => ST.schedule, edit, print, select: (ref) => { setTool('select'); select(ref); }, rerender: renderReport,
     barLabel: (b) => (rcBarOf(b)?.set === 'other' ? b : barLabel(b, ST.settings.barNames)), paper: () => ST.inForce.paper, numIn, textIn, selectIn, field, phaseField, deleteSelection,
-    download, safeName, root, drawList: (c, l) => drawList(c, l), toPdf, remember: () => { ST.lastFocus = document.activeElement; }, restoreFocus,
+    download, safeName, root, sheetGen: () => sheetGen, drawList: (c, l) => drawList(c, l), toPdf, remember: () => { ST.lastFocus = document.activeElement; }, restoreFocus,
     shapeCode: (sh) => shapeCode(sh, ST.settings.shapeCodes) || sh, scheduleDims: (sh, d) => scheduleDims(sh, d, ST.settings.shapeCodes), phase: () => ST.curPhase });
   ST.congestion = mountCongestion({ getModel: () => ST.model, rerender: renderReport, print, select, label: (id) => { const m = ST.marks?.footingMark?.get(id); return m || id; }, setProblems: (list) => ST.congSet?.(list) });
   ST.autopilot = mountAutopilot({ getModel: () => ST.model, edit, print, selected, rerender: renderReport, label: (id) => ST.marks?.partMark.get(id) || ST.model.member(id)?.name || id, setProblems: (list) => { ST.autoProblems = list; ST.autoSet?.(list); } });
@@ -1867,7 +1867,7 @@ async function start(root) {
   // ---- drawings dialog: GA plans and elevations + assembly drawings, made from the model on every open ----
   ST.dwgSet = null;
   ST.ownReports = mountReports({ ST, print, edit, ask, download, safeName, toPdf, fileHost: () => fileHost, drawList: (c, l) => drawList(c, l), nest: () => nestResult() });
-  const { refreshDrawings, makeDrawings, makeShop, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({ issuedNow: (list) => ST.compareUi?.issued(list),
+  const { sheetGen, refreshDrawings, makeDrawings, makeShop, exportSet, openDrawings, openShop, drawList, askChange } = mountDrawings({ issuedNow: (list) => ST.compareUi?.issued(list),
     ui, print, fillPaper, setSetting, askSetting, edit, selectedPart, safeName, download, exportNc, exportIfc, restoreFocus, mm,
     office: (block) => ST.titles.office(block),
     splices: (state, set) => { const o = state || set ? drawOptions(state || ST.model.state, set || ST.settings).nest : ST.inForce.nest; return o.splice ? memberSplices(nestResult(o), ST.marks, o.spliceGap || 0) : null; },

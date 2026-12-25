@@ -8,7 +8,8 @@
  *   steady({ state, built, marks }, next) → [kept marks] the marks of assemblies to keep with a change of how the sheets are written, so that none changes by it in a project with something issued:
  *                                         first the marks that stand for pieces with other shop bolts (mark-rules.js shopBoltsWay), then any other that would be another one
  *   heldMarks(state, marks) → [kept marks] of those that stand for pieces with other shop bolts and are not kept yet: issuing any sheet keeps them
- *   mountSheetGen({ ctx, root, edit, draw, after, dialogs }) → { sync(), open() }
+ *   mountSheetGen({ ctx, root, edit, draw, after, dialogs }) → { sync(), open(), join(dialog) → { sync() } }
+ *                                         join: a window made when it is opened (the reinforcement drawings', rc-ui.js), until it closes. Its line is always there: it is the only way in and back of a project without steel
  *   sheetGenTool(host)                    the button in the bar's group "Sheet" (sheet-tools.js)
  */
 import { t as tr } from './i18n.js';
@@ -61,12 +62,15 @@ const withGen = (state, gen) => { const c = cleanSetup({ ...state.sheetSetup, sh
 const withMarks = (state) => ({ ...state, numbering: { ...state.numbering, shopBolts: true } });
 
 export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
-  const lines = dialogs.map((d) => { const say = el('span', { className: 'dc-note' }), go = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { sheetGenOpen: '' }, onclick: open }, tr('sgen.see')), box = el('div', { className: 'dc-sgen-line', role: 'status', dataset: { sheetGen: '' }, hidden: true }, say, ' ', go); d.querySelector('.dc-dlg-foot').before(box); return { box, say }; });
+  const line = (d) => { const say = el('span', { className: 'dc-note' }), go = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { sheetGenOpen: '' }, onclick: open }, tr('sgen.see')), box = el('div', { className: 'dc-sgen-line', role: 'status', dataset: { sheetGen: '' }, hidden: true }, say, ' ', go); d.querySelector('.dc-dlg-foot').before(box); return { d, box, say, go }; }, lines = dialogs.map(line);
   const X = () => ({ state: ctx.model.state, built: ctx.built, marks: ctx.marks });
   function sync() {
     const f = sheetFacts(X()), words = [...(f.on ? [] : [f.none || f.twice ? tr('sgen.line.bolts', { none: f.none, twice: f.twice }) : tr('sgen.line.old')]), ...(f.lost ? [tr('sgen.line.lost', { n: f.lost })] : []), ...(f.unlike.length ? [tr('sgen.line.unlike', { list: f.unlike.slice(0, 6).map((u) => u.mark).join(', ') + (f.unlike.length > 6 ? ' …' : '') })] : [])];
-    for (const l of lines) { l.box.hidden = !words.length; l.say.textContent = words.join(' '); }
+    for (const l of lines) if (!l.bars) { l.box.hidden = !words.length; l.say.textContent = words.join(' '); }
+    const old = !f.on ? tr('sgen.line.old') : barListOn(ctx.model.state) ? '' : tr('bar2.gen.old');
+    for (const l of lines) if (l.bars) { l.box.hidden = false; l.say.textContent = old; l.go.textContent = old ? tr('sgen.see') : tr('sgen.title') + '…'; }
   }
+  function join(d) { const l = { ...line(d), bars: true }; lines.push(l); d.addEventListener('close', () => lines.splice(lines.indexOf(l), 1), { once: true }); return { sync }; }
   let dlg = null;
   function open() {
     if (dlg) return;
@@ -76,7 +80,7 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
     const act = (key, label, fn, done = () => key) => el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { sheetGenDo: key }, onclick: () => {
       if (ctx.model !== m || m.version !== v) { say.textContent = tr('mrule.moved'); return; }   // a colleague's edit came in
       if (edit(label, (tx) => { fn(tx); return true; }) === null) return;
-      dlg.close(); after(); dialogs.find((d) => d.open)?.querySelector('select')?.focus(); ctx.print?.(tr('sgen.done.' + done()));   // the line's button is gone: Ctrl+Z must still be the window's
+      dlg.close(); after(); lines.find((l) => l.d.open)?.d.querySelector('select')?.focus(); ctx.print?.(tr('sgen.done.' + done()));   // the line's button is gone: Ctrl+Z must still be the window's
     } }, label);
     const bars = barListOn(state), next = withGen(state, bars ? 2 : f.on ? null : SHEET_GEN), stay = steady({ state, built, marks }, next), body = [];
     const lists = (to) => { const c = barChange(state, to); return note(!c.n ? tr('bar2.gen.none') : c.changed ? tr('bar2.gen.count', c) : tr('bar2.gen.same', c)); };
@@ -100,7 +104,7 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
     dlg.addEventListener('close', () => { dlg.remove(); dlg = null; });
     root.append(dlg); dlg.showModal();
   }
-  return { sync, open };
+  return { sync, open, join };
 }
 export function sheetGenTool(host) {
   if (!host.ctx.sheetGen) return null;

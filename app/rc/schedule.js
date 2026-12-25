@@ -7,7 +7,7 @@
  *     items = [{ el: { id, kind }, groups }]  (elements.js), plus loose bars as { el: { id, kind: 'loose' }, groups } (loose.js)
  *     row = { mark, bar, shape, dims, count, length, mass, roles: [text], elements: [id], kind, grade, sent, totalLength, unitWeight, totalWeight }
  *       kind: 'footing' or that of the element · grade: the steel in words, '' when nobody said it (a bar read from a file) · sent: the list its mark went out with (bar-list-rec.js), or null
- *   steelName(settings, fy) → the name the project gives the steel with the settings' fy; of another fy, 'fy 550'
+ *   steelName(settings, fy) → the name the project gives the steel with this fy (that of the settings when none is given); 'fy 550' when its name was given for another fy, or there is none
  *   The row has the shape of rebar.js bendingSchedule's rows, so the app's schedule table, CSV, report and totals read both.
  *
  * Marks: identical bars (size, shape, schedule dimensions and cut length to the millimetre, and the bends of a bar read from a file) of the same kind of element share one
@@ -18,7 +18,7 @@
 
 export const KIND_LETTER = { beam: 'B', column: 'C', slab: 'S', wall: 'W', loose: 'X' };
 
-export const steelName = (settings, fy = settings?.fy) => (settings?.grade && fy === settings.fy ? settings.grade : Number.isFinite(fy) ? 'fy ' + fy : '');
+export const steelName = (settings, fy = settings?.fy) => (settings?.grade && fy === settings.grade.fy ? settings.grade.name : Number.isFinite(fy) ? 'fy ' + fy : '');
 
 export function rcSchedule(items, { bars, settings = null, roleLabel = (el, g) => g.role, barOf = (name) => bars.get(name) } = {}) {
   const byKey = new Map(), rows = [], byElement = new Map(), counters = new Map(), taken = new Map();

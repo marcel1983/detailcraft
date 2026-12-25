@@ -169,7 +169,7 @@ import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen } from './sheet-gen.js';
 import { usesBars2 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
-import { cleanBarSettings } from './rc/bar-settings.js';
+import { cleanBarSettings, steelNamed, NAME_MOST } from './rc/bar-settings.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings } from './foot-rec.js';
@@ -1180,7 +1180,11 @@ class Tx {
   /** MW.407: a mesh sheet type saved with the structure (same name replaces), or taken away. */
   saveMeshType(type) { const rc = this.rcState(); const r = cleanSheetType(type); if (!r.ok || !r.type.name) throw new Error(t('rc.err.' + (r.code || 'mesh-type'), r.vars || {})); rc.meshTypes = [...(rc.meshTypes || []).filter((x) => x.name !== r.type.name), r.type].slice(0, 100); rc.touched = true; }
   deleteMeshType(name) { const rc = this.rcState(); rc.meshTypes = (rc.meshTypes || []).filter((x) => x.name !== name); if (!rc.meshTypes.length) delete rc.meshTypes; rc.touched = true; }
-  setRcSettings(patch) { const bad = cleanBarSettings(patch).bad; if (bad.length) throw new Error(t('bar2.err.setting', { what: bad.map((k) => t('rc.set.' + k)).join(', ') })); const rc = this.rcState(); rc.settings = cleanSettingsRc({ ...rc.settings, ...patch }); rc.touched = true; }
+  setRcSettings(patch) {
+    if (typeof patch?.grade === 'string') { patch = { ...patch, grade: steelNamed(patch.grade, cleanSettingsRc({ ...this.rcState().settings, ...patch, grade: null }).fy) }; if (patch.grade && [...patch.grade.name].length > NAME_MOST) throw new Error(t('bar2.err.grade', { n: NAME_MOST })); }
+    const bad = cleanBarSettings(patch).bad; if (bad.length) throw new Error(t('bar2.err.setting', { what: bad.map((k) => t('rc.set.' + k)).join(', ') }));
+    const rc = this.rcState(); rc.settings = cleanSettingsRc({ ...rc.settings, ...patch }); rc.touched = true;
+  }
   /** Bars read from a file (already checked by cleanRc / the importer). */
   addLoose(list) { const rc = this.rcState(); const ids = []; for (const b of list) { const id = this.nextId('x'); rc.loose.push({ id, ...b }); ids.push(id); } return ids; }
   removeLoose(ids = null) { if (!this._s.rc) return; const set = ids && new Set(ids); this._s.rc.loose = set ? this._s.rc.loose.filter((b) => !set.has(b.id)) : []; this.dropRcIfEmpty(); }

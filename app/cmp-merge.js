@@ -29,6 +29,7 @@ import { disagree, renamed, withStages } from './cmp-made.js';
 import { sameNumbers, apart, numbersOf, sure } from './cmp-renumber.js';
 import { randomTag, tagOf, idNumber, TAG_SPAN } from './history/ids.js';
 import { withRc } from './state-lists.js';
+import { sentOrder } from './bar-list-rec.js';
 import { twiceSent, leftOn, without, freeName, named, mayName } from './load-twice.js';
 
 const KEY = { profiles: (x) => x.name.toUpperCase(), phases: (x) => String(x.n), levels: (x) => x.name, 'grids.x': (x) => x.label, 'grids.y': (x) => x.label, 'rc.meshTypes': (x) => x.name, issues: (x) => x.sheet + '|' + x.rev }, LISTS = ['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'phases', 'levels', 'ownConns', 'connTemplates', 'moreGrids', 'workPlanes', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'pictures', 'versions', 'issues', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'reportFormats', 'barLists', ...SHEET_KEYS];
@@ -99,7 +100,7 @@ export function merge3(start, mine, theirs, choices = new Map(), { version = fal
   }
   // two names that are the same: theirs gets another one, and it is said
   const names = []; for (const k of ['lots', 'bundles', 'loads', 'plateNests', 'reportFormats']) { const own = new Set((mine[k] || []).map((x) => x.id)), low = (x) => x.name.toLowerCase(); for (const x of S[k] || []) { if (own.has(x.id) && (mine[k].find((q) => q.id === x.id).name === x.name)) continue; const others = S[k].filter((q) => q !== x); if (!others.some((q) => low(q) === low(x))) continue; if (!mayName(k, x)) { names.push({ list: k, was: x.name, now: null }); continue; } const now = freeName(x.name, others.map((q) => q.name)); names.push({ list: k, was: x.name, now }); S[k] = S[k].map((q) => (q === x ? named(k, x, now) : q)); } }
-  S.levels?.sort((a, b) => a.z - b.z); S.phases?.sort((a, b) => a.n - b.n); if (S.issues) S.issues.sort((a, b) => (a.sheet === b.sheet ? (a.rev.length - b.rev.length || (a.rev < b.rev ? -1 : 1)) : 0) || String(a.date).localeCompare(String(b.date)));
+  S.levels?.sort((a, b) => a.z - b.z); S.phases?.sort((a, b) => a.n - b.n); if (S.barLists) sentOrder(S.barLists); if (S.issues) S.issues.sort((a, b) => (a.sheet === b.sheet ? (a.rev.length - b.rev.length || (a.rev < b.rev ? -1 : 1)) : 0) || String(a.date).localeCompare(String(b.date)));
 
   // ---- what no longer fits together: each thing was right in its own copy ----
   const places = new Map(), first = (l, id) => { if (!l) return undefined; let at = places.get(l); if (!at) places.set(l, at = placeIn(l)); return l[at.get(id)]; };   // in the lists of the three copies, which stay as they are

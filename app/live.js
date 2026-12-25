@@ -52,7 +52,7 @@ function applyTo(s, ops) {
   if (!s.sheetSetup && on('sheetSetup', 2)) s.sheetSetup = {};
   if (!s.rc && on('rc', 2)) s.rc = withRc(s);
   CORE.apply(s, ops.filter((op) => !isFyDefault(op))); fyKept(s, ops);
-  if (on('rc')) tidyRc(s); if (on('grids') || on('levels')) inOrder(s);
+  if (on('rc')) tidyRc(s); if (on('grids') || on('levels') || on('barLists')) inOrder(s);
   for (const k of OPTIONAL) if (Array.isArray(s[k]) && !s[k].length) delete s[k];
   if (s.sheetSetup && !Object.keys(s.sheetSetup).some((k) => k !== 'v')) delete s.sheetSetup; else if (s.sheetSetup) s.sheetSetup.v = 1;
   return s;

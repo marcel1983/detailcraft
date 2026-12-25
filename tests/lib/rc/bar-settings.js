@@ -5,21 +5,23 @@
  * that says none of it is stored, drawn and listed as before. Untrusted input: a value that cannot be read is left out and named, never replaced by a likely one.
  *
  *   inner      'rule'                                a new column starts with ties for the bars between its corners (inner-ties.js)
- *   grade      text, 40 characters                   the name of the steel that has the settings' fy, such as "ASTM A706 Gr 60"
+ *   grade      { name, fy }                          the name of the steel that has this fy (MPa), such as "ASTM A706 Gr 60": 40 characters. It says for which fy it was given, so that another fy,
+ *                                                    put in later or by somebody else, never takes a name that is not its own
  *   barStock   { '*': [6000, 12000], '#8': [12000] }   lengths the bars are bought in, mm; '*' every other size; absent: the settings' stock length
  *   barCut     { kerf, extra, keep }                 mm: lost at each cut, added to each bar, the shortest rest worth keeping
  *   hookR, hookO   'auto' | 'one'                    how the factors ψr and ψo of a hook are found; absent: the larger values, as before
  *
+ *   steelNamed(text, fy) → what setRcSettings keeps for a name somebody typed, null for an empty one
  *   cleanBarSettings(s) → { out, bad: [key] }    out: the keys above that s says, cleaned · bad: the keys with something in them that could not be read
  */
 export const BAR_KEYS = Object.freeze(['inner', 'grade', 'barStock', 'barCut', 'hookR', 'hookO']);
 export const CUT_USUAL = Object.freeze({ kerf: 0, extra: 0, keep: 500 });
-export const STOCK_MOST = Object.freeze({ lo: 1000, hi: 24000, lengths: 8, names: 40 });
+export const STOCK_MOST = Object.freeze({ lo: 1000, hi: 24000, lengths: 8, names: 40 }), NAME_MOST = 40;
 const CUT_MOST = { kerf: 20, extra: 100, keep: 6000 };
 const SIZE = /^(\*|#(?:[3-9]|1[01])|H(?:8|10|12|16|20|25|32|40))$/;
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
 const within = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
-const line = (v) => v.replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/ +/g, ' ').trim().slice(0, 40).trim();
+const line = (v) => v.replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim();
 
 function cleanStock(x) {
   const out = {}; let bad = !isObj(x);
@@ -36,10 +38,15 @@ function cleanCut(x) {
   for (const k of Object.keys(CUT_USUAL)) if (x[k] !== undefined && x[k] !== null) { if (within(x[k], 0, CUT_MOST[k])) out[k] = x[k] + 0; else bad = true; }
   return { v: Object.keys(out).some((k) => out[k] !== CUT_USUAL[k]) ? out : null, bad };
 }
+/** A name that is too long is not cut: a shorter one is the name of something else. */
+function cleanGrade(x) {
+  const name = isObj(x) && typeof x.name === 'string' ? line(x.name) : '', good = name && [...name].length <= NAME_MOST && !/\p{Cs}/u.test(name) && within(x.fy, 200, 700);
+  return { v: good ? { name, fy: x.fy } : null, bad: !good };
+}
+export const steelNamed = (text, fy) => (line(String(text)) ? { name: line(String(text)), fy } : null);
 const word = (...may) => (x) => ({ v: may.includes(x) ? x : null, bad: !may.includes(x) });
 const CLEAN = {
-  inner: word('rule'), hookR: word('auto', 'one'), hookO: word('auto', 'one'), barStock: cleanStock, barCut: cleanCut,
-  grade: (x) => (typeof x === 'string' ? { v: line(x) || null, bad: false } : { v: null, bad: true }),
+  inner: word('rule'), hookR: word('auto', 'one'), hookO: word('auto', 'one'), barStock: cleanStock, barCut: cleanCut, grade: cleanGrade,
 };
 
 export function cleanBarSettings(s) {
