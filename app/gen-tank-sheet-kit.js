@@ -10,6 +10,7 @@
  *   broken(S, a, b) the sign that something goes on, across the edge a-b          changed(state, g) → how many of its pieces and welds are not as the form made them
  *   chain(vals, step) → do the figures of a chain of dimensions fit between its ticks, step(v) in paper mm          lift(S, dir) moves the figure just written by dimH or dimV ('h', 'v') clear of the ends of its ticks
  *   markOf(ctx, g) → (key) => mark          idOf(ctx, g) → (key) => member id          weldIn(ctx, g) → (key) => the weld of the model, to draw its symbol
+ *   spread(ys, gap, low) → the same heights, rising, moved as little as it takes to be `gap` apart and none under `low`
  *   courseGroups(U, mark) → [{ list: [1, 3], c }] courses that are alike in height, plate, steel, seams and marks, told once
  */
 import { buildGen } from './gen-kinds.js';
@@ -44,6 +45,11 @@ export function courseGroups(U, mark = () => '') {
 export const chain = (vals, step) => vals.length > 2 && vals.every((v, i) => !i || step(v - vals[i - 1]) >= textWidth(lenText(v - vals[i - 1]), dimStyle().h) + 2.2);
 export const lift = (S, dir) => { const it = S.items.at(-1); if (dir === 'h') it.y += 0.5; else it.x -= 0.5; };
 
+export function spread(ys, gap, low = -Infinity) {
+  const runs = []; for (const y of ys) { let q = { n: 1, y }; for (let p = runs.at(-1); p && p.y + p.n * gap > q.y; p = runs.at(-1)) { runs.pop(); q = { n: p.n + q.n, y: (p.n * p.y + q.n * (q.y - p.n * gap)) / (p.n + q.n) }; } runs.push(q); }
+  const out = runs.flatMap((q) => Array.from({ length: q.n }, (_, i) => q.y + i * gap)); out.forEach((y, i) => { out[i] = Math.max(y, i ? out[i - 1] + gap : low); }); return out;
+}
+
 export function rows(S, x, y, heads, list, ends, h = 2.1, step = 4) {
   heads.forEach((s, k) => S.T(s, x + ends[k], y, h, { bold: true, align: k ? 'right' : 'left' })); S.P([[x, y - 1.6], [x + ends.at(-1), y - 1.6]], THIN);
   list.forEach((r, j) => r.forEach((v, k) => S.T(v, x + ends[k], y - 5 - j * step, h, { align: k ? 'right' : 'left' }))); return y - 5 - list.length * step;
@@ -63,14 +69,14 @@ export function broken(S, [x0, y0], [x1, y1], size = 1.2) {
 
 const cross = ([ax, ay], [bx, by], b) => { let s = 0, e = 1; for (const [p, d, lo, hi] of [[ax, bx - ax, b.x0, b.x1], [ay, by - ay, b.y0, b.y1]]) { if (Math.abs(d) < 1e-9) { if (p < lo || p > hi) return false; continue; } const m = (lo - p) / d, n = (hi - p) / d; s = Math.max(s, Math.min(m, n)); e = Math.min(e, Math.max(m, n)); } return s <= e; };
 export function wordBox(it, pad = 0.4) { const w = textWidth(it.s, it.h, it.bold), dx = it.align === 'center' ? -w / 2 : it.align === 'right' ? -w : 0, up = Math.abs(it.rot || 0) > 1; return up ? { x0: it.x - it.h - pad, x1: it.x + it.h * 0.25 + pad, y0: it.y + dx - pad, y1: it.y + dx + w + pad } : { x0: it.x + dx - pad, x1: it.x + dx + w + pad, y0: it.y - 0.25 * it.h - pad, y1: it.y + it.h * 0.8 + pad }; }
-/** Is a box free of all that is drawn: words, lines and rings. */
-export function free(S, b, keep = []) {
+/** Is a box free of all that is drawn: words, lines and rings; or, with `words`, of words only. */
+export function free(S, b, keep = [], words = false) {
   const meet = (q) => q.x0 < b.x1 && b.x0 < q.x1 && q.y0 < b.y1 && b.y0 < q.y1; if (keep.some(meet)) return false;
-  return !S.items.some((it) => (it.k === 'text' ? meet(wordBox(it)) : it.k === 'circle' ? (() => { const c = [Math.max(b.x0, Math.min(b.x1, it.c[0])), Math.max(b.y0, Math.min(b.y1, it.c[1]))], near = Math.hypot(c[0] - it.c[0], c[1] - it.c[1]), far = Math.max(...[b.x0, b.x1].flatMap((x) => [b.y0, b.y1].map((y) => Math.hypot(x - it.c[0], y - it.c[1])))); return near <= it.r && far >= it.r; })() : it.k === 'path' && it.pts.some((p, i) => { const q = it.pts[i + 1] || (it.closed ? it.pts[0] : null); return q && cross(p, q, b); })));
+  return !S.items.some((it) => (it.k === 'text' ? meet(wordBox(it)) : words ? false : it.k === 'circle' ? (() => { const c = [Math.max(b.x0, Math.min(b.x1, it.c[0])), Math.max(b.y0, Math.min(b.y1, it.c[1]))], near = Math.hypot(c[0] - it.c[0], c[1] - it.c[1]), far = Math.max(...[b.x0, b.x1].flatMap((x) => [b.y0, b.y1].map((y) => Math.hypot(x - it.c[0], y - it.c[1])))); return near <= it.r && far >= it.r; })() : it.k === 'path' && it.pts.some((p, i) => { const q = it.pts[i + 1] || (it.closed ? it.pts[0] : null); return q && cross(p, q, b); })));
 }
 export function letter(S, s, [x, y], { keep = [], far = null, from = 0 } = {}) {
   const R = 2.4, words = S.items.filter((it) => it.k === 'text').map((it) => wordBox(it)); let at = null;
-  // near it first, with a line over no word; on a crowded drawing as far as there is room
-  for (const [most, out, over] of [[46, keep, false], ...(far ? [[220, far, false], [220, far, true]] : [])]) for (let d = 5; d < most && !at; d += 1.5) for (let k = 0; k < 24 && !at; k++) { const a = from + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * Math.PI / 12, c = [x + d * Math.cos(a), y + d * Math.sin(a)], b = { x0: c[0] - R - 0.6, x1: c[0] + R + 0.6, y0: c[1] - R - 0.6, y1: c[1] + R + 0.6 }; if (free(S, b, out) && (over || !words.some((w) => cross([x, y], c, w)))) at = [c, d, a]; }
+  // near it first, with a line over no word; on a crowded drawing as far as there is room, then over the lines, and in the end over anything, but never off the sheet
+  for (const [most, out, over, on, step] of [[46, keep, false], ...(far ? [[220, far, false], [220, far, true], [400, far, true, false, 1], [220, far, false, true], [400, far, true, true, 1]] : [])]) for (let d = 5; d < most && !at; d += step || 1.5) for (let k = 0, n = step ? 72 : 24; k < n && !at; k++) { const a = from + (k % 2 ? -1 : 1) * Math.ceil(k / 2) * 2 * Math.PI / n, c = [x + d * Math.cos(a), y + d * Math.sin(a)], b = { x0: c[0] - R - 0.6, x1: c[0] + R + 0.6, y0: c[1] - R - 0.6, y1: c[1] + R + 0.6 }; if (free(S, b, out, on) && (over || !words.some((w) => cross([x, y], c, w)))) at = [c, d, a]; }
   const [c, d, a] = at || [[x + 6 * Math.cos(from), y + 6 * Math.sin(from)], 6, from]; S.C([x, y], 0.5, { w: 0.25, fill: true }); S.P([[x, y], [x + (d - R) * Math.cos(a), y + (d - R) * Math.sin(a)]], THIN); S.C(c, R, { w: 0.25 }); S.T(s, c[0], c[1] - 0.9, 2.6, { bold: true, align: 'center' }); return !!at;
 }

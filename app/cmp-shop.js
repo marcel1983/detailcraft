@@ -13,6 +13,7 @@
  */
 import { tankSheetsOf } from './gen-tank-sheet.js';
 import { tankSheetId } from './gen-tank-sheet-bottom.js';
+import { tankAgain } from './tank-prints.js';
 import { partPrints } from './drawings.js';
 import { rcPrints, RC_ON } from './rc-plan.js';
 import { elevDepthOf } from './elevdepth.js';
@@ -62,6 +63,8 @@ export function reissue(R, A, B) {
     const id = (r.list === 'stairs' ? 'stair:' : 'gen:') + (r.id || r.was), name = (r.b || r.a).name || (r.b || r.a).rec?.name || (r.b || r.a).kind || '', now = r.state === 'added' ? 'new' : r.state === 'gone' ? 'gone' : 'changed', of = (g) => [...tankSheetsOf(g), ...(tankSheetId(g) ? ['bottom'] : [])], was = of(r.a), is = of(r.b);   // a tank has a sheet for each of its views
     if (was.length || is.length) for (const k of ['general', 'shell', 'bottom']) { if (was.includes(k) || is.includes(k)) add(id + ':' + k, 'gen', name, !is.includes(k) ? 'gone' : !was.includes(k) ? 'new' : now, 1); } else add(id, r.list === 'stairs' ? 'stair' : 'gen', name, now, 1);
   }
+  // a tank with the same form, whose sheets say other marks, another north, or that a piece was changed by hand (tank-prints.js)
+  for (const g of B.state.gens || []) if (g.kind === 'tank') { const was = (A.state.gens || []).find((q) => q.id === g.id && q.kind === 'tank'); if (was && !sheets.some((s) => s.id.startsWith('gen:' + g.id + ':'))) for (const [k, state] of tankAgain(A, B, was, g)) if (k !== 'bottom' || tankSheetId(g)) add(`gen:${g.id}:${k}`, 'gen', g.rec.name || g.kind, state, 1); }
   const nc = parts.filter((x) => !['count', 'gone-name'].includes(x.state)), lists = [], real = R.rows.filter((r) => r.only !== 'mark'), steel = parts.length > 0, bolts = conns.some((r) => r.state !== 'changed' || r.changes.some((c) => c.k === 'bolts')) || R.rows.some((r) => r.list === 'bolts');
   // a stair's own bolts and welds (steelstair/stair-joint.js)
   const both = R.rows.filter((r) => r.list === 'stairs' && (r.a?.joints || r.b?.joints)), ofStair = (S, x, k) => (x ? S.built[k].filter((q) => (k === 'bolts' ? q.stair === x.id : q.between.some((id) => id.startsWith(x.id + '.')))).map((q) => JSON.stringify(k === 'bolts' ? [q.kind, q.d, q.length, q.grade] : [q.kind, q.size, Math.round(q.length)])).sort().join() : ''), differs = (k) => both.some((r) => ofStair(A, r.a, k) !== ofStair(B, r.b, k));

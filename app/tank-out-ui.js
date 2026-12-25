@@ -18,7 +18,7 @@ export function tankWhy(d) {
 /** What the standard says of the upright ('vj') or the level ('hj') seams, which of its joints this form makes, and which ones it does not hold and therefore does not draw. */
 const SEAMS = { 'api650-13': { k: 'api', ed: '13', vj: '5.1.5.2', hj: '5.1.5.3', fv: '5.1', fh: '5.2' }, 'api650-10': { k: 'api', ed: '10', vj: '3.1.5.2', hj: '3.1.5.3', fv: '3-1', fh: '3-2' }, 'awwa-d100-21': { k: 'awwa', vj: '8.4.1', hj: '8.4.2' } };
 export function tankJoint(d, j) {
-  const s = SEAMS[d.code], std = s && stdName(d.code, tr); return [...(s ? [tr(`gen.tank.joint.${s.k}.${j}`, { std, clause: s[j], fig: j === 'vj' ? s.fv : s.fh })] : []), tr('gen.tank.joint.' + j)].map((q, i, l) => el('p', { className: 'dc-note', dataset: { tankJoint: l.length > 1 && !i ? 'std' : 'held' } }, q));
+  const s = SEAMS[d.code], std = s && stdName(d.code, tr); return [...(s ? [tr(`gen.tank.joint.${s.k}.${j}`, { std, clause: s[j], fig: j === 'vj' ? s.fv : s.fh })] : []), ...(j === 'hj' && s?.k === 'api' && d['hj.form'] === 'v' ? [tr('gen.tank.joint.level-v', { fig: s.fh })] : []), tr('gen.tank.joint.' + j)].map((q, i, l) => el('p', { className: 'dc-note', dataset: { tankJoint: l.length > 1 && !i ? 'std' : 'held' } }, q));
 }
 /** The verdict in the words of this form: the plates may be the calculation's own, and its list has another heading than the report's. */
 const HERE = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum', 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, here = (k, o) => tr(HERE[k] || k, o);

@@ -27,7 +27,7 @@ A course's height goes from the middle of one level seam to the middle of the ne
 - The seams of every second course are moved half a plate, or the distance you type. When they come closer than API 650 (5.1.5.2) asks for, 5 times the thicker plate, the form says so. AWWA D100 lets them be in line.
 - Courses of different thickness share one middle line. When two differ by more than 3 mm the form says so: the taper of the thicker edge is not drawn.
 - The height of a course goes across the sheet. When a course is higher than the sheet is wide after the trim, the form says how much is missing. Its plates may still go in standing along the sheet, but every course would then have that many plates: when that takes more of them, the form gives the number and makes the tank only if you type it.
-- Upright and level seams have their own {{ui:Joint}}, gap, bevel and land. Both can be a single V, from outside or inside, or have square edges. Under the fields the form gives the clause of the standard and names the usual joints it does not make: double V and U for upright seams; the bevel of the upper plate only, and the top angle butt-welded to the shell, for level ones. These are not drawn either. {{ui:Put together in the shop}} says which welds are made on site.
+- Upright and level seams have their own {{ui:Joint}}, gap, bevel and land. Both can be a single V, from outside or inside, or have square edges. Under the fields the form gives the clause of the standard and names the usual joints it does not make: double V and U for upright seams; the bevel of the upper plate only, and the top angle butt-welded to the shell, for level ones. These are not drawn either. A level seam with both plates beveled is not in the figure of API 650: the form and the sheet say so, and your qualified procedure has to cover it. {{ui:Put together in the shop}} says which welds are made on site.
 
 ## The thickness
 
@@ -48,8 +48,8 @@ This is an aid, not an approval. Wind, earthquake, pressure or vacuum, openings,
 {{ui:Calculation report}}, {{ui:Report (PDF)}} and {{ui:Report (CSV)}} are in the form, over the table of the courses, and in the drawings window while a sheet of a tank is shown. The first opens the report on the screen; the others save it. It is written in the language of the program.
 
 - It names the standard with its edition and errata, and gives every step of every course with its formula, figures, result, clause and page.
-- **Loads, and who gave them.** Fill in {{ui:Data given by}} and {{ui:Document of the data}}. What nobody gave, such as wind or earthquake, is in the table as not given and not checked.
-- **What fails** has its own table. When nothing fails, it says that this is no approval.
+- **Loads, and who gave them.** Fill in {{ui:Data given by}} and {{ui:Document of the data}}. What nobody gave, such as wind or earthquake, is in the table as not given and not checked. When nobody gave a liquid level, the table says that the program took the top of the shell.
+- **What fails** has its own table: what is too thin, small or narrow, and the rules of the standard that the form found broken, such as upright seams too close together. When nothing fails, it says that this is no approval.
 - Plates the program proposed are marked. So are pieces changed by hand: the calculation is for what the form says.
 - From the form, the report has the figures of the form at that moment, and says when they are not in the model yet.
 - It ends with everything that was not checked, what the responsible engineer has to confirm, and a line for the reviewer.
@@ -103,8 +103,8 @@ The strength of these welds, of the top angle and of the rings against wind is *
 
 They come with the other drawings. For tank 1:
 
-- **`TK-1.1`, general.** The elevation seen from 270°, and the plan with its degrees, the north arrow and the upright seams of the first course. Beside them, the data and who gave it, the table of the courses, the weights and the capacity; below, the notes, what fails and what was not checked.
-- **`TK-1.2`, shell unrolled.** The shell laid flat, **seen from outside**: every plate with its mark, the seams, the heights and thicknesses, the top angle, the rings and a scale of degrees. Angles go counterclockwise from above, so they grow to the right. The distance of each seam from 0° is measured along the outside face of its own course, to the middle of the seam: mark it there with a tape. The joints are cut through, with the symbols of their welds. On a small sheet the joints go on a second one, `TK-1.2-2`.
+- **`TK-1.1`, general.** The elevation seen from 270°, and the plan with its degrees, the north arrow and the upright seams of the first course. Beside them, the data and who gave it, the table of the courses, the weights and the capacity; below, the notes, what fails, what the buyer has to approve (such as an inch plate in place of a metric one) and what was not checked.
+- **`TK-1.2`, shell unrolled.** The shell laid flat, **seen from outside**: every plate with its mark, the seams, the heights and thicknesses, the top angle, the rings and a scale of degrees. Angles go counterclockwise from above, so they grow to the right. The distance of each seam from 0° is measured along the outside face of its own course, to the middle of the seam: mark it there with a tape. The joints are cut through, with the symbols of their welds. The figures under the shell are the seams of the first course, and those over it the seams of the top one; the rest are in the table. A mark that has no room on its plate is at the right, beside its course. On a small sheet the joints and the notes with no room go on a second one, `TK-1.2-2`, and the first says so.
 - **`TK-1.3`, bottom**, only when the tank has one.
 
 A tank made with an older version gets the first two sheets when you open {{ui:Drawings}}. The other sheets keep their number and their revision.

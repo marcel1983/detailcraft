@@ -12,7 +12,7 @@ import { textWidth } from './pdf.js';
 import { wordsOf } from './tank-data.js';
 import { northSign } from './sheet-dir.js';
 import { shellSheets } from './gen-tank-sheet-shell.js';
-import { LINE, THIN, HID, AXIS, chain, has, tankPart, nearest, rows, lines, endsOf, wrapTo, idOf, changed, deg, r1 } from './gen-tank-sheet-kit.js';
+import { LINE, THIN, HID, AXIS, chain, has, tankPart, nearest, rows, lines, endsOf, wrapTo, wordBox, free, idOf, changed, deg, r1 } from './gen-tank-sheet-kit.js';
 
 const D2R = Math.PI / 180, W = (k, o) => t('sheet.gen.tank.' + k, o), LOW = 58;
 export const tankSheetsOf = (g) => (g?.kind === 'tank' ? ['general', 'shell'] : []);
@@ -37,7 +37,7 @@ export function generalSheet(kit, ctx, g, i) {
   for (const [R, z0, z1] of plates(st)) S.P([[X(-R), Z(z0)], [X(R), Z(z0)], [X(R), Z(z1)], [X(-R), Z(z1)]], { ...LINE, closed: true });
   for (const [q, sec, b] of [...U.rings.map((q) => [q, rec.rings.sec, 0]), ...(U.top ? [[U.top, rec.top.sec, rec.top.leg === 'up' ? 1 : 0]] : [])]) { const P = part.profileOf(sec), inside = q === U.top && !q.out, wide = q === U.top ? (b ? P.width : P.depth) : Math.max(P.width, P.depth), c = U.courses.find((k) => q.z <= k.z1 + 1e-6) || U.courses.at(-1), R = st.D / 2 + c.t / 2 + (inside ? 0 : wide); if (!inside) S.P([[X(-R), Z(q.low)], [X(R), Z(q.low)], [X(R), Z(q.z)], [X(-R), Z(q.z)]], { ...LINE, closed: true }); else S.P([[X(-R), Z(q.z)], [X(R), Z(q.z)]], LINE); }
   S.P([[ex, Z(0) - 5], [ex, Z(high) + 4]], AXIS);
-  const zs = [0, ...U.courses.map((c) => c.z1)], dx = X(-far) - 7; if (chain(zs, (v) => v / n)) S.chainV(zs, Z, dx, X(-far) - 1.5, -6, 'elevation'); else S.dimV(Z(0), Z(U.high), dx, X(-far) - 1.5, U.high, 'elevation');
+  const zs = [0, ...U.courses.map((c) => c.z1)], dx = X(-far) - 7; if (chain(zs, (v) => v / n)) S.chainV(zs, Z, dx, X(-far) - 1.5, -6, 'elevation'); else S.dimV(Z(0), Z(U.high), dx, X(-far) - 1.5, U.high, 'elevation', 1);   // no room between its ends: over them
   S.dimH(X(-Ro), X(Ro), Z(-low) - 8, Z(-low) - 1, r1(2 * Ro), 'elevation', 0, null, 'Ø' + lenText(r1(2 * Ro)) + ' ' + W('at.out'));
   // the level of the liquid and the angles, by their height, at the right
   let was = -Infinity;
@@ -52,7 +52,14 @@ export function generalSheet(kit, ctx, g, i) {
   for (let a = 0; a < 360; a += 10) { const R = far + 1.2 * n; S.P([at(R, a), at(R + (a % 90 === 0 ? 3 : a % 30 === 0 ? 2 : 1) * n, a)], a % 90 === 0 ? LINE : THIN); if (a % 30 === 0) { const q = at(far + 7.6 * n, a); S.T(a + '°', q[0], q[1] - 0.8, a ? 2.1 : 2.6, { align: 'center', bold: a % 90 === 0 }); } }
   S.P([at(far, 180), at(far, 0)], AXIS); S.P([at(far, 270), at(far, 90)], AXIS); S.P([at(Ro * 0.5, 0), at(Ro * 0.72, 0)], LINE); S.P([at(Ro * 0.72, 0), [at(Ro * 0.72, 0)[0] - 2.2, cy + 0.9], [at(Ro * 0.72, 0)[0] - 2.2, cy - 0.9]], { ...LINE, closed: true, fill: true });
   // north, turned with the plan: 0° of the tank lies level on the sheet however it stands in the model
-  const said = ctx.state.sheetSetup?.north, sign = northSign(said), turn = -rec.angle * D2R, spin = ([x, y]) => [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)], nx = cx - Ro / n * 0.42, ny = cy + Ro / n * 0.4; if (Ro / n > 26) for (const q of sign.items) { if (q.pts) S.P(q.pts.map((p) => { const v = spin(p); return [nx + v[0], ny + v[1]]; }), q.o); else if (q.c) S.C([nx, ny], q.r, q.o); else { const v = spin([q.x, q.y + 0.36 * q.h]), side = q.o.align === 'left' ? 1 : q.o.align === 'right' ? -1 : 0; S.T(q.s, nx + v[0] + side, ny + v[1] - 0.36 * q.h, q.h, { bold: true, align: 'center' }); } }
+  const said = ctx.state.sheetSetup?.north, sign = northSign(said), turn = -rec.angle * D2R, spin = ([x, y]) => [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)];
+  if (Ro / n > 26) {
+    // the letters stay upright while the arrow turns: out along it until they are clear of the sign. And the sign goes where nothing of the plan is in its way
+    const signAt = ([nx, ny]) => { const items = sign.items.filter((q) => !q.s).map((q) => (q.pts ? { k: 'path', pts: q.pts.map((p) => { const v = spin(p); return [nx + v[0], ny + v[1]]; }), closed: true, o: q.o } : { k: 'circle', c: [nx, ny], r: q.r, o: q.o }));
+      for (const q of sign.items.filter((v) => v.s)) { const v = spin([q.x, q.y + 0.36 * q.h]), out = Math.hypot(...v), it = (d) => ({ k: 'text', s: q.s, x: nx + v[0] / out * d, y: ny + v[1] / out * d - 0.36 * q.h, h: q.h, bold: true, align: 'center' }); let d = out; while (d < out + 12 && !free({ items }, wordBox(it(d), 0.3))) d += 0.2; items.push(it(d)); } return items; };
+    const tries = [[-0.42, 0.4], [-0.35, 0.33], [-0.28, 0.28], [-0.35, -0.33], [0.35, 0.33], [0.35, -0.33], [-0.5, 0.45]].map(([a, b]) => signAt([cx + Ro / n * a, cy + Ro / n * b])), clear = (l) => l.every((q) => free(S, q.k === 'text' ? wordBox(q) : q.k === 'circle' ? { x0: q.c[0] - q.r - 1.5, x1: q.c[0] + q.r + 1.5, y0: q.c[1] - q.r - 1.5, y1: q.c[1] + q.r + 1.5 } : { x0: q.pts[0][0], x1: q.pts[0][0], y0: q.pts[0][1], y1: q.pts[0][1] }));
+    for (const q of tries.find(clear) || tries[0]) if (q.k === 'path') S.P(q.pts, q.o); else if (q.k === 'circle') S.C(q.c, q.r, q.o); else S.T(q.s, q.x, q.y, q.h, { bold: true, align: 'center' });
+  }
   S.toView(null); const under = Math.min(Z(-low) - 14, cy - far / n - 12);
 
   // ---- on the right: what was given, the courses, the weights ----
@@ -63,7 +70,8 @@ export function generalSheet(kit, ctx, g, i) {
   const below = wt(), hand = changed(ctx.state, g);
 
   // ---- notes and what nobody checked, under the views: two columns, clear of the title block and the revisions ----
-  const notes = [W('note.zero', { a: deg(rec.angle) }), W('note.az.' + (said === undefined ? 'unsaid' : 'said'), { a: deg(((90 - rec.angle - (said || 0)) % 360 + 360) % 360) }), W('note.seam', { a: deg(U.courses[0].seams[0].a) }), W('note.capacity'), W('note.weights'), ...(hand ? [W('note.hand', { n: hand })] : []), ...D.notes, W('note.engineer')];
+  // what fails or has to be approved goes before what can be read elsewhere, for a small sheet has no room for all
+  const notes = [W('note.zero', { a: deg(rec.angle) }), W('note.az.' + (said === undefined ? 'unsaid' : 'said'), { a: deg(((90 - rec.angle - (said || 0)) % 360 + 360) % 360) }), ...D.notes, W('note.engineer'), ...(hand ? [W('note.hand', { n: hand })] : []), W('note.seam', { a: deg(U.courses[0].seams[0].a) }), W('note.capacity'), W('note.weights')];
   const ny0 = side ? below - 4 : under, half = (wide - 8) / 2; S.T(t('sheet.notes'), 22, ny0, 2.6, { bold: true }); S.T(W('open'), 22 + half + 8, ny0, 2.6, { bold: true });
   const a = lines(S, 22, ny0 - 4.4, half, notes, { h: 1.9, floor: half > 118 ? LOW : 14 }), b = lines(S, 22 + half + 8, ny0 - 4.4, half, D.open.map((s) => '- ' + s), { h: 1.9, gap: 0.5, floor: LOW - 2 });
   if (a.left || b.left) S.T(W('more-notes', { n: a.left + b.left }), 22, 11.6, 1.9, { bold: true });
