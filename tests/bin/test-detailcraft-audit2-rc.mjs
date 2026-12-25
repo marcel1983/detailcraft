@@ -25,7 +25,7 @@ const bar = (n) => R.BARS.get(n);
 // centre lines 207.3 x 507.3: 2 · 714.6 = 1429.2; five bends of 90° each save 2·31.75 − π/2·31.75 = 13.63 of the vertex path;
 // vertex path 1429.2 + 2 · (76.2 + 31.75) = 1645.1; cut 1645.1 − 5 · 13.63 = 1577
 {
-  const b = bar('#4'), rc = B.bend(b, 'tie').rc, pts = (h) => B.closedTie([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], 207.3, 507.3, 76.2 + rc * Math.tan((h === 90 ? 45 : 67.5) * Math.PI / 180), 12.7, h);
+  const b = bar('#4'), rc = B.bend(b, 'tie').rc, pts = (h) => B.closedTie([0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], 207.3, 507.3, 76.2 + rc * Math.tan((h === 90 ? 45 : 67.5) * Math.PI / 180), 12.7, h, rc);
   const p90 = pts(90), d = B.outDims('T90', p90, b, rc);
   near(d.C, 76.2, 0.1, 'the 90° tail'); near(d.A, 220, 0.1, 'its width'); near(d.B, 520, 0.1, 'its height');
   near(B.cutLength('T90', p90, b, rc), 1577, 1.5, 'its cut length');

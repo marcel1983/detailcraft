@@ -39,7 +39,7 @@ Setiap perubahan ialah satu langkah buat asal.
 |---|---|
 | Bar memanjang | 8 bar #8 (cincin 3 × 3), setiap satu panjang 4375 mm: tiang 3600 mm ditambah sambungan bertindih 775 mm di atasnya |
 | Sambungan bertindih | 757 mm diperlukan untuk sambungan bertindih mampatan (ACI 318-19 25.5.5.1, fy 420), 775 mm disediakan: keperluan dibundarkan ke atas kepada 25 mm yang seterusnya |
-| Tali | 17 tali #3, setiap satu dengan panjang potong kira-kira 1359 mm, berjarak 150 mm dalam dua zon hujung 600 mm dan 300 mm di antaranya |
+| Tali | 17 tali #3, setiap satu dengan panjang potong kira-kira 1426 mm, berjarak 150 mm dalam dua zon hujung 600 mm dan 300 mm di antaranya |
 | Nisbah keluli | 2.5 % daripada keratan kasar (had 1 % hingga 8 %, ACI 318-19 10.6.1.1) |
 | Jarak bersih bar | 112 mm (perlu sekurang-kurangnya 40 mm, ACI 318-19 25.2.3) |
 | Jarak tali | 300 mm (dibenarkan 400 mm: yang terkecil daripada 16 diameter bar, 48 diameter tali dan sisi yang lebih kecil, ACI 318-19 25.7.2.1) |

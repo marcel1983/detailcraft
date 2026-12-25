@@ -75,6 +75,8 @@ Choose {{ui:Download CSV}} in the tab, or {{ui:BOM}} in the {{ui:Output}} group.
 
 {{ui:Excel, every list}}, beside it, saves one workbook, `<name> lists.xlsx`, with every list on its own sheet: parts, assemblies, bolts, the weight report by phase, welds, the cut list, the plates to cut and, when your mark rules ask for it, every piece on site, with the numbers as numbers and notes on the last sheet. In feet and inches, lengths go in as decimal inches.
 
+For a list with your own columns, order, totals and page, see [Lists in your own format](topic:own-reports).
+
 ## Check before you send
 
 1. Open the {{ui:Problems}} tab and clear every line. A connection that could not be built adds no plate, holes or bolts, so the BOM would be short.

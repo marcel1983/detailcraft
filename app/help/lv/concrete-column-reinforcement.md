@@ -39,7 +39,7 @@ Katra izmaiņa ir viens atsaukšanas solis.
 |---|---|
 | Garenstieņi | 8 stieņi #8 (3 × 3 gredzens), katrs 4375 mm garš: 3600 mm kolonna plus 775 mm pārlaide virs tās |
 | Pārlaide | 757 mm nepieciešami spiedes pārlaidei (ACI 318-19 25.5.5.1, fy 420), 775 mm nodrošināti: vajadzība noapaļota uz augšu līdz nākamajiem 25 mm |
-| Saites | 17 saites #3, katra griezuma garums ap 1359 mm, ar soli 150 mm divās 600 mm galu zonās un 300 mm starp tām |
+| Saites | 17 saites #3, katra griezuma garums ap 1426 mm, ar soli 150 mm divās 600 mm galu zonās un 300 mm starp tām |
 | Tērauda īpatsvars | 2.5 % no bruto šķērsgriezuma (robežas 1 % līdz 8 %, ACI 318-19 10.6.1.1) |
 | Stieņu tīrais attālums | 112 mm (vajadzīgi vismaz 40 mm, ACI 318-19 25.2.3) |
 | Saišu solis | 300 mm (atļauti 400 mm: mazākais no 16 stieņu diametriem, 48 saišu diametriem un mazākās malas, ACI 318-19 25.7.2.1) |

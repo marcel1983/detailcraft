@@ -39,7 +39,7 @@ Sérhver breyting er eitt skref sem hægt er að afturkalla.
 |---|---|
 | Langsstengur | 8 stengur #8 (hringur 3 × 3), hver 4375 mm löng: 3600 mm súlan plús 775 mm skörun fyrir ofan hana |
 | Skörun | 757 mm þörf fyrir þrýstiskörun (ACI 318-19 25.5.5.1, fy 420), 775 mm veitt: þörfin námunduð upp í næsta 25 mm |
-| Bindingar | 17 bindingar #3, hver með skurðlengd um 1359 mm, bil 150 mm á tveimur 600 mm endasvæðum og 300 mm á milli |
+| Bindingar | 17 bindingar #3, hver með skurðlengd um 1426 mm, bil 150 mm á tveimur 600 mm endasvæðum og 300 mm á milli |
 | Stálhlutfall | 2.5 % af heildarsniðinu (mörk 1 % til 8 %, ACI 318-19 10.6.1.1) |
 | Hrein bil stanganna | 112 mm (þarf að vera að minnsta kosti 40 mm, ACI 318-19 25.2.3) |
 | Bil binda | 300 mm (leyft 400 mm: minnst af 16 þvermálum stanga, 48 þvermálum binda og minni hliðinni, ACI 318-19 25.7.2.1) |

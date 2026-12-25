@@ -124,20 +124,23 @@ export function spliceList(res) {
   return [...out.values()].sort((a, b) => a.mark.localeCompare(b.mark, 'en', { numeric: true }) || a.at[0] - b.at[0]);
 }
 
+/** The plates of plateCutTable, one entry per mark and grade: { r: the row of marks.parts, p: a part of it, a: its face, m², shape }. */
+export function plateRows(built, marks) {
+  const rows = marks.parts.filter((p) => { const q = p.type === 'plate' && built.byId.get(p.ids[0]); return q && q.profile.kind === 'PL' && !q.bought; });
+  return byGrade(marks, rows).map((r) => { const p = built.byId.get(r.ids[0]); return { r, p, a: (p.outline ? outlineArea(p.outline) : p.length * p.profile.b) / 1e6, shape: p.shell ? 'formed' : p.outline ? 'shaped' : 'rect' }; });
+}
 /**
  * FX.852: the plates to cut, one row per plate mark (header first, total last): thickness, material, the blank (the plate's
  * box) and the true face area and weight. Plates are not nested: [] when there are none.
  */
 export function plateCutTable(built, marks, dims = null) {
   if (dims) return withUnits(dims, () => plateCutTable(built, marks));
-  const rows = marks.parts.filter((p) => { const q = p.type === 'plate' && built.byId.get(p.ids[0]); return q && q.profile.kind === 'PL' && !q.bought; });
+  const rows = plateRows(built, marks);
   if (!rows.length) return [];
   let count = 0, area = 0, weight = 0;
-  const out = byGrade(marks, rows).map((r) => {
-    const p = built.byId.get(r.ids[0]);
-    const a = (p.outline ? outlineArea(p.outline) : p.length * p.profile.b) / 1e6;
+  const out = rows.map(({ r, p, a, shape }) => {
     count += r.count; area += a * r.count; weight += p.weight * r.count;
-    return [r.mark, sizeText(p.profile.t), p.material, lenText(p.length), lenText(p.profile.b), t(p.shell ? 'nest.plate.formed' : p.outline ? 'nest.plate.shaped' : 'nest.plate.rect'), String(r.count), areaText(a, 4), weightText(p.weight, 2), weightText(p.weight * r.count, 2)];
+    return [r.mark, sizeText(p.profile.t), p.material, lenText(p.length), lenText(p.profile.b), t('nest.plate.' + shape), String(r.count), areaText(a, 4), weightText(p.weight, 2), weightText(p.weight * r.count, 2)];
   });
   return [['mark', 'thickness', 'material', 'length', 'width', 'shape', 'count', 'area', 'each', 'total'].map((k) => headText(t('nest.plate.' + k))), ...out,
     [t('nest.total'), '', '', '', '', '', String(count), areaText(area, 4), '', weightText(weight, 2)]];

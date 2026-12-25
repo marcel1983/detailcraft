@@ -39,7 +39,7 @@ Kiekvienas pakeitimas – vienas atšaukimo žingsnis.
 |---|---|
 | Išilginiai strypai | 8 strypai #8 (3 × 3 žiedas), kiekvienas 4375 mm ilgio: 3600 mm kolona ir 775 mm persiklojimas virš jos |
 | Persiklojimas | Gniuždymo persiklojimui reikia 757 mm (ACI 318-19 25.5.5.1, fy 420), numatyta 775 mm: reikalingas dydis suapvalintas iki kito 25 mm |
-| Surišimai | 17 surišimų #3, kiekvieno pjovimo ilgis apie 1359 mm, 150 mm žingsnis dviejose 600 mm galo zonose ir 300 mm tarp jų |
+| Surišimai | 17 surišimų #3, kiekvieno pjovimo ilgis apie 1426 mm, 150 mm žingsnis dviejose 600 mm galo zonose ir 300 mm tarp jų |
 | Plieno santykis | 2.5 % bruto pjūvio (ribos nuo 1 % iki 8 %, ACI 318-19 10.6.1.1) |
 | Grynasis strypų tarpas | 112 mm (reikia bent 40 mm, ACI 318-19 25.2.3) |
 | Surišimų žingsnis | 300 mm (leidžiama 400 mm: mažiausias iš 16 strypo skersmenų, 48 surišimo skersmenų ir mažesnės pusės, ACI 318-19 25.7.2.1) |

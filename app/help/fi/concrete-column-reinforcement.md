@@ -39,7 +39,7 @@ Jokainen muutos on yksi kumoamisvaihe.
 |---|---|
 | Pituussuuntaiset tangot | 8 tankoa #8 (3 × 3 rengas), kukin 4375 mm pitkä: 3600 mm pilari ja sen yläpuolinen 775 mm limitys |
 | Limitys | Puristuslimitykseen tarvitaan 757 mm (ACI 318-19 25.5.5.1, fy 420), toteutunut 775 mm: tarve pyöristetty ylöspäin seuraavaan 25 mm:iin |
-| Sidetangot | 17 sidetankoa #3, kukin leikkauspituus noin 1359 mm, väli 150 mm kahdella 600 mm päävyöhykkeellä ja 300 mm niiden välissä |
+| Sidetangot | 17 sidetankoa #3, kukin leikkauspituus noin 1426 mm, väli 150 mm kahdella 600 mm päävyöhykkeellä ja 300 mm niiden välissä |
 | Teräsprosentti | 2.5 % bruttopoikkileikkauksesta (rajat 1 % – 8 %, ACI 318-19 10.6.1.1) |
 | Tankojen vapaa väli | 112 mm (vaaditaan vähintään 40 mm, ACI 318-19 25.2.3) |
 | Sidetankojen väli | 300 mm (sallittu 400 mm: pienin seuraavista: 16 tangon halkaisijaa, 48 sidetangon halkaisijaa ja pienempi sivu, ACI 318-19 25.7.2.1) |

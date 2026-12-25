@@ -816,10 +816,10 @@ export function writeDwg(model = {}, opts = {}) {
   // layouts
   for (const L of layouts) {
     const s = L.src || {};
-    const paperVps = [];
+    const paperVps = L.tab === 0 ? [] : L.B.ents.map((list) => list[0]).filter((r) => r.t === 'VIEWPORT').map((r) => r.h);
     push({ t: 'LAYOUT', h: L.h, owner: H.layoutDict, reactors: [H.layoutDict], name: L.name, tab: L.tab, block: L.B.hdr, paper: s.paper,
       plotFlags: s.plotFlags, limits: s.limits, insbase: s.insbase, extents: L.tab === 0 ? (ext || null) : null, viewports: paperVps,
-      lastViewport: L.tab === 0 ? H.vport : 0 });
+      lastViewport: L.tab === 0 ? H.vport : paperVps.at(-1) || 0 });
     L.B.layout = L.h;
   }
   // blocks and their entities

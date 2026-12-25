@@ -65,7 +65,7 @@ export function railSheet(kit, { state, built, marks }, row) {
   const loops = all.map((p) => [p, openPart(p, st)]), pts = loops.flatMap(([, l]) => l.flat()), x0 = Math.min(...pts.map((q) => q[0])), x1 = Math.max(...pts.map((q) => q[0])), z0 = Math.min(...pts.map((q) => q[1])), z1 = Math.max(...pts.map((q) => q[1]));
   const T = templates(all, marks), room = [Math.min(list.left - 34, W - 60) - 30, H - 34 - (T.length ? 92 : 62)], n = sheetScale('views', Math.max(pickScale(x1 - x0, room[0]), pickScale(z1 - z0, room[1]))), bx = 36, base = H - 40 - (z1 - z0) / n, X = (v) => bx + (v - x0) / n, Y = (v) => base + (v - z0) / n;
   S.T(t('sheet.rail.open', { s: ratio(n), from: t(openS ? 'sheet.rail.from-out' : 'sheet.rail.from-in') }), 22, H - 27, 2.8, { bold: true });
-  S.toView('open');
+  S.toView('open', n);
   for (const [p, l] of loops) for (const q of l) { const P = q.map(([a, b]) => [X(a), Y(b)]); S.P(P, { ...(is(p, 'splice') ? HID : is(p, 'cable') || is(p, 'bar') ? THIN : LINE), closed: true }); S.region('part:' + p.id, P); }
   // where the walking surface or the nosing line is
   const from = Math.max(0, x0), to = Math.min(st.len, x1), ground = st.cut(from, Math.max(from + 1, to)).map((v) => [X(along(st, v.p)), Y(v.p[2])]); if (ground.length > 1 && ground.every((q) => q[1] > 28)) { S.P(ground, { w: 0.13, dash: [4, 1, 0.6, 1] }); }
@@ -99,7 +99,7 @@ export function railSheet(kit, { state, built, marks }, row) {
     /** As large as they go in a room, and which of them: beside the title block, or over it. */
     const lay = (wide, low) => { const least = Math.min(...T.map((q) => one(q).L)); let k = 1; while ((tall / k > top - low - 24 || least / k > wide) && k < 10) k = k === 1 ? 2 : k === 2 ? 5 : 10; const shown = [], rows = Math.max(1, Math.floor((top - 5 - low) / (tall / k + 19))); let x = 22, row = 0; for (const q of T) { const w = Math.max(one(q).L / k, 40) + 14; if (one(q).L / k > wide) continue; if (x + one(q).L / k > 22 + wide) { if (row + 1 >= rows) continue; row++; x = 22; } shown.push([q, x, row]); x += w; } return { k, shown }; };
     const beside = lay(Math.min(free, blockX - 22), 18), over = lay(free, kit.TB.h + 16), { k, shown } = kit.TB.w && (beside.k < over.k || (beside.k === over.k && beside.shown.length >= over.shown.length)) ? beside : over;
-    const i1 = S.items.length; S.T(t('sheet.rail.templates', { s: ratio(k) }), 22, top, 2.8, { bold: true }); S.toView('template');
+    const i1 = S.items.length; S.T(t('sheet.rail.templates', { s: ratio(k) }), 22, top, 2.8, { bold: true }); S.toView('template', k);
     for (const [q, at, row] of shown) {
       const { L, h } = one(q), up = top - row * (tall / k + 19), y0 = up - 10 - tall / k, P = q.rows.map((r) => [at + r.arc / k, y0 + (tall - r.back) / k]); S.P([[at, y0 - 4], ...P, [at + L / k, y0 - 4]], LINE); S.P([[at, y0 - 4], [at + L / k, y0 - 4]], HID); for (let i = 0; i <= 4; i++) S.P([[at + L * i / 4 / k, y0 - 4], [at + L * i / 4 / k, y0 - 5.5]], THIN);
       ['sheet.rail.t.top', 'sheet.rail.t.side', 'sheet.rail.t.under', 'sheet.rail.t.side', 'sheet.rail.t.top'].forEach((w, i) => S.T(t(w), at + L * i / 4 / k, y0 - 8.2, 1.7, { align: 'center' }));

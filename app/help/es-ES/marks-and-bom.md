@@ -2,7 +2,7 @@
 title: Comprobar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de conjunto que DetailCraft asigna a cada elemento, revise la lista de materiales y descárguela en CSV.
 keywords: marcas, numeración, marca de pieza, marca de conjunto, marca de elemento, lista de materiales, listado de material, pesos, lista de tornillos, csv, numeración
-from: 1a248785
+from: 526434a5
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay nada que ejecutar: tras cada cambio, calcula qué piezas son el mismo elemento de acero y les asigna una sola marca. Para otros prefijos, números o series, [defina sus propias reglas de marcas](topic:set-mark-rules).
@@ -73,6 +73,8 @@ Al inicio los pesos son brutos: no se descuentan los agujeros ni los rebajes. Un
 Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Lista}} en el grupo {{ui:Salida}}. El archivo `<name> BOM.csv` contiene las tres tablas una tras otra, cada una bajo su título, con una línea en blanco entre ellas, y notas que dicen qué pesos son. Se abre en cualquier programa de hojas de cálculo.
 
 {{ui:Excel, todas las listas}}, al lado, guarda un libro, `<nombre> listas.xlsx`, con cada lista en su hoja: piezas, conjuntos, tornillos, el informe de pesos por fase, soldaduras, la lista de corte, las chapas por cortar y, cuando sus reglas de marcas lo piden, cada pieza en obra, con los números como números y las notas en la última hoja. En pies y pulgadas, las longitudes van en pulgadas decimales.
+
+Para una lista con sus propias columnas, orden, totales y hoja, vea [Listas con su propio formato](topic:own-reports).
 
 ## Compruebe antes de enviar
 

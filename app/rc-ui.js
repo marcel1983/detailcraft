@@ -15,7 +15,8 @@ import { BARS, BAR_SETS, BAR_SOURCE, BAR_SOURCE_BS } from './rebar.js';
 import { DEFAULTS, checkText, barOf, meshTable, roleText } from './rc-detail.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
 import { toCsv } from './csv.js';
-import { elementSheet, bendingSheets } from './rc/sheets.js';
+import { elementSheet, bendingSheets, bendingRows } from './rc/sheets.js';
+import { tieNotes } from './rc-ties.js';
 import { textWidth } from './pdf.js';
 import { paperOf, paperName } from './paper.js';
 import { modelRef } from './drawings.js';
@@ -416,14 +417,14 @@ export function mountRc(app) {
     const items = rb.items.filter((it) => !only || it.el.id === only);
     const out = [];
     const rows = only ? rowsOf(sch, items[0]) : sch.rows;
-    const total = items.length + Math.max(1, Math.ceil(rows.length / Math.max(8, Math.floor((paper.h - 110) / 9))));
+    const listNotes = tieNotes(rb, app.barLabel, only), total = items.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }),
         t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length })];
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, n: i + 1, total }, base));
     });
-    out.push(...bendingSheets(rows, { ...base, first: items.length, total, codesName: '', ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
+    out.push(...bendingSheets(rows, { ...base, first: items.length, total, codesName: '', listNotes, ...(only && items[0] ? { sub: t('rc.sheet.bbs.sub.one', { name: rb.labels.get(only) }) } : {}) }));
     return out;
   }
   let dlg = null, list = [], off = null;

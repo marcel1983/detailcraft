@@ -17,6 +17,7 @@ import { dimStyle, lenText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { textWidth } from './pdf.js';
 import { t } from './i18n.js';
+import { cadDim } from './cad-dim.js';
 
 const CELL = 4, R = 4, BUBBLE = 10, FROM = 15, ROW = 19, STEP = 7;   // paper mm, as on a plan with one grid
 const add = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k], unit = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -94,11 +95,11 @@ function layOne(G, n, taken, others) {
   const wide = RO + 17 + past;   // the angles, past the bubble that stands farthest out
   if (rays.length > 1) {
     const as = rays.map((l) => (G.turn + l.at) * Math.PI / 180), arc = arcPts([0, 0], wide, as[0], as[as.length - 1]); for (const p of arc) { const q = [c[0] + p[0], c[1] + p[1]]; see(q, 5); taken.put(q); }
-    draw.push((S, kit, at) => {
+    draw.push((S, kit, at) => S.as('dim', () => {
       const o = at(c), H = dimStyle().h; S.P(arc.map((p) => [o[0] + p[0], o[1] + p[1]]), kit.STYLE.thin);
       for (const a of as) S.P([add(o, [Math.cos(a), Math.sin(a)], wide - 2), add(o, [Math.cos(a), Math.sin(a)], wide + 1.5)], kit.STYLE.thin);
       as.slice(1).forEach((a, i) => { const m = (a + as[i]) / 2, s = angText(rays[i + 1].at - rays[i].at), tight = (a - as[i]) * wide < textWidth(s, H) + 1; S.T(s, ...turned(add(o, [Math.cos(m), Math.sin(m)], wide + (tight && i % 2 ? 4 : 1)), m, H)); });
-    });
+    }));
   }
   rings.forEach((l, i) => {
     const r = l.r / n;
@@ -115,9 +116,9 @@ function layOne(G, n, taken, others) {
     }
     bubble(spot, l.say);
     const say = 'R ' + lenText(l.r), w = textWidth(say, 2.2); see(spot, R + 1); see(add(spot, [1, 0], R + 1 + w), 1);
-    draw.push((S, kit, at) => { const [x, y] = at(spot); S.labelFree(say, [[x + R + 0.8, y - 0.8, {}], [x - R - 0.8, y - 0.8, { align: 'right' }], [x, y + R + 1, { align: 'center' }], [x, y - R - 3, { align: 'center' }]], 2.2); });
+    draw.push((S, kit, at) => { const [x, y] = at(spot); S.as('dim', () => S.labelFree(say, [[x + R + 0.8, y - 0.8, {}], [x - R - 0.8, y - 0.8, { align: 'right' }], [x, y + R + 1, { align: 'center' }], [x, y - R - 3, { align: 'center' }]], 2.2)); });
   });
-  draw.push((S, kit, at) => { const o = at(c); S.P([add(o, [1, 0], -2), add(o, [1, 0], 2)], kit.STYLE.thin); S.P([add(o, [0, 1], -2), add(o, [0, 1], 2)], kit.STYLE.thin); });
+  draw.push((S, kit, at) => { const o = at(c); S.as('grid', () => { S.P([add(o, [1, 0], -2), add(o, [1, 0], 2)], kit.STYLE.thin); S.P([add(o, [0, 1], -2), add(o, [0, 1], 2)], kit.STYLE.thin); }); });
   return { lines, ink, draw };
 }
 
@@ -128,17 +129,18 @@ function turned(p, a, H) {
   return [p[0] + up[0] * out, p[1] + up[1] * out, H, { align: 'center', rot }];
 }
 /** Spacings along lines that are not square to the sheet: a chain and the whole, their ends on the lines produced. */
-function chain(S, kit, q, d, vals) {
+function chain(S, kit, q, d, vals) { S.as('dim', () => rows(S, kit, q, d, vals)); }
+function rows(S, kit, q, d, vals) {
   const thin = kit.STYLE.thin, H = dimStyle().h, last = q.length - 1, way = unit(q[0], q[last]); let rot = Math.atan2(way[1], way[0]); if (rot > Math.PI / 2 + 1e-6) rot -= Math.PI; else if (rot <= -Math.PI / 2 + 1e-6) rot += Math.PI;
-  const up = [-Math.sin(rot), Math.cos(rot)], tick = [Math.cos(rot + Math.PI / 4) * 1.27, Math.sin(rot + Math.PI / 4) * 1.27], top = ROW + (last > 1 ? STEP : 0);
-  q.forEach((p, i) => { const to = i === 0 || i === last ? top : ROW; S.P([add(p, d[i], FROM), add(p, d[i], to + 1.5)], thin); });
-  const one = (i, j, k, n = 0) => {
+  const up = [-Math.sin(rot), Math.cos(rot)], tick = [Math.cos(rot + Math.PI / 4) * 1.27, Math.sin(rot + Math.PI / 4) * 1.27], top = ROW + (last > 1 ? STEP : 0), whole = S.cadDims(1), each = last > 1 ? S.cadDims(last) : [];
+  q.forEach((p, i) => { const end = i === 0 || i === last, to = end ? top : ROW; S.P([add(p, d[i], FROM), add(p, d[i], to + 1.5)], { ...thin, cd: [...each.slice(Math.max(0, i - 1), i + 1), ...(end ? whole : [])] }); });
+  const one = (i, j, k, cd, n = 0) => {
     const a = add(q[i], d[i], k), b = add(q[j], d[j], k), s = lenText(vals[j] - vals[i]), short = far(a, b) < textWidth(s, H) + 1, m = add([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], up, 0.8 + (short && n % 2 ? H + 0.6 : 0));
-    S.P([a, b], thin); for (const p of [a, b]) S.P([add(p, tick, -1), add(p, tick, 1)], { w: 0.35 });
-    S.T(s, m[0], m[1], H, { align: 'center', rot });
+    S.P([a, b], { ...thin, cd, cdRec: cadDim(vals[j] - vals[i], [a, b], [add(q[i], d[i], FROM), add(q[j], d[j], FROM)]) }); for (const p of [a, b]) S.P([add(p, tick, -1), add(p, tick, 1)], { w: 0.35, cd });
+    S.T(s, m[0], m[1], H, { align: 'center', rot, cd });
   };
-  if (last > 1) for (let i = 1; i <= last; i++) one(i - 1, i, ROW, i);
-  one(0, last, top);
+  if (last > 1) for (let i = 1; i <= last; i++) one(i - 1, i, ROW, [each[i - 1]], i);
+  one(0, last, top, whole);
 }
 
 export function layGrids(kit, grids, { pts }) {
