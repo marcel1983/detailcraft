@@ -8028,6 +8028,7 @@
   "sgen.close": "Cerrar",
   "sgen.line.old": "Los planos de este proyecto están escritos a la manera anterior.",
   "sgen.line.bolts": "Los planos de este proyecto están escritos a la manera anterior: pernos que no están en ningún plano de ensamble: {none}; que están en más de uno: {twice}.",
+  "sgen.line.lost": "Pernos que no pasan por ninguna pieza del modelo y por eso no están en ningún plano de ensamble: {n}.",
   "sgen.line.unlike": "Una sola marca, pero con otros pernos puestos en taller: {list}.",
   "sgen.what": "Los planos de este proyecto están escritos a la manera anterior, para que los ya emitidos sigan como están. Si los actualiza:",
   "sgen.what.bolts": "Cada perno aparece en el plano de una pieza, y de una sola.",

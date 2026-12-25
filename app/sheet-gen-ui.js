@@ -3,7 +3,7 @@
  * sheet-gen-ui.js — "How the sheets are written" (sheet-gen.js): a line in both drawings' windows while a project's sheets are written the older way or a mark stands for pieces with other
  * shop bolts, and the window that says what would change, which issued sheets would then need a revision, and does it in one undo step. The way back is in the same window.
  *
- *   sheetFacts({ state, built, marks })   → { on, all, none, twice, unlike }   no DOM: what the line and the window say of the bolts
+ *   sheetFacts({ state, built, marks })   → { on, all, none, twice, lost, unlike }   no DOM: what the line and the window say of the bolts; lost: bolts that go through no piece of the model
  *   wouldChange(state, next, draw, marks, nextMarks) → [{ number, rev }]       the issued sheets that are as issued now and would show as changed
  *   mountSheetGen({ ctx, root, edit, draw, after, dialogs }) → { sync(), open() }
  *   sheetGenTool(host)                    the button in the bar's group "Sheet" (sheet-tools.js)
@@ -12,7 +12,7 @@ import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { SHEET_GEN, sheetGenOn } from './sheet-gen.js';
 import { cleanSetup } from './sheet-state.js';
-import { boltCount } from './sheet-bolts.js';
+import { boltCount, elsewhere } from './sheet-bolts.js';
 import { sheetStatus } from './issues.js';
 import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
@@ -21,7 +21,7 @@ const SHOWN = 40;
 
 export function sheetFacts({ state, built, marks }) {
   const on = sheetGenOn(state), n = on ? { all: built.bolts.length, none: 0, twice: 0 } : boltCount({ state, built, marks });
-  return { on, ...n, unlike: marks.unlike || [] };
+  return { on, ...n, lost: elsewhere({ state, built, marks }).none.length, unlike: marks.unlike || [] };
 }
 export function wouldChange(state, next, draw, marks, nextMarks = marks) {
   const out = [];
@@ -40,7 +40,7 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
   const lines = dialogs.map((d) => { const say = el('span', { className: 'dc-note' }), go = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { sheetGenOpen: '' }, onclick: open }, tr('sgen.see')), box = el('div', { className: 'dc-sgen-line', role: 'status', dataset: { sheetGen: '' }, hidden: true }, say, ' ', go); d.querySelector('.dc-dlg-foot').before(box); return { box, say }; });
   const X = () => ({ state: ctx.model.state, built: ctx.built, marks: ctx.marks });
   function sync() {
-    const f = sheetFacts(X()), words = [...(f.on ? [] : [f.none || f.twice ? tr('sgen.line.bolts', { none: f.none, twice: f.twice }) : tr('sgen.line.old')]), ...(f.unlike.length ? [tr('sgen.line.unlike', { list: f.unlike.slice(0, 6).map((u) => u.mark).join(', ') + (f.unlike.length > 6 ? ' …' : '') })] : [])];
+    const f = sheetFacts(X()), words = [...(f.on ? [] : [f.none || f.twice ? tr('sgen.line.bolts', { none: f.none, twice: f.twice }) : tr('sgen.line.old')]), ...(f.lost ? [tr('sgen.line.lost', { n: f.lost })] : []), ...(f.unlike.length ? [tr('sgen.line.unlike', { list: f.unlike.slice(0, 6).map((u) => u.mark).join(', ') + (f.unlike.length > 6 ? ' …' : '') })] : [])];
     for (const l of lines) { l.box.hidden = !words.length; l.say.textContent = words.join(' '); }
   }
   let dlg = null;
@@ -52,7 +52,7 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
     const act = (key, label, fn) => el('button', { type: 'button', className: 'btn-plot btn-sm-dc', dataset: { sheetGenDo: key }, onclick: () => {
       if (ctx.model !== m || m.version !== v) { say.textContent = tr('mrule.moved'); return; }   // a colleague's edit came in
       if (edit(label, (tx) => { fn(tx); return true; }) === null) return;
-      dlg.close(); after(); ctx.print?.(tr('sgen.done.' + key));
+      dlg.close(); after(); dialogs.find((d) => d.open)?.querySelector('select')?.focus(); ctx.print?.(tr('sgen.done.' + key));   // the line's button is gone: Ctrl+Z must still be the window's
     } }, label);
     const next = withGen(state, f.on ? null : SHEET_GEN), body = [];
     if (f.on) body.push(p(tr('sgen.on')), ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('back', tr('sgen.back'), (tx) => tx.setSheetSetup({ sheetGen: null })));

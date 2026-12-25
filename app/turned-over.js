@@ -50,7 +50,7 @@ export function turnedNotes(q, main, places = null) {
 const word = (q) => (q.n === q.of ? t('turned.top') : t('turned.top.some', { n: q.n, of: q.of }));
 const arrow = (P, x, y) => P([[x, y], [x - 0.8, y + 1.6], [x + 0.8, y + 1.6]], { w: 0.18, closed: true, fill: true });
 export function topMark(S, q, { x0, x1, y }) {
-  const s = word(q), at = [[x0 - 2, y + 0.4, { align: 'right', bold: true }], ...[0.06, 0.2, 0.35, 0.5, 0.65, 0.8, 0.94].flatMap((k) => [[x0 + (x1 - x0) * k, y - 3.4, { align: 'center', bold: true }]])], from = S.items.length;
+  const s = word(q), at = [[x0 - 2, y + 0.4, { align: 'right', bold: true }], ...[0.5, 0.35, 0.65, 0.2, 0.8, 0.94, 0.06].flatMap((k) => [[x0 + (x1 - x0) * k, y - 3.4, { align: 'center', bold: true }]])], from = S.items.length;
   S.labelFree(s, at, 2.6, [x0 + 1, y]);
   S.says('turned', s, from);
 }

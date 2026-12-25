@@ -45,7 +45,8 @@ for (const [name, m] of Object.entries(models)) {
 ok(printed > 700 && withBolts > 12, 'bolts counted: ' + printed + ' in ' + withBolts + ' models'); ok(oldWrong >= 4, 'the older way left some out or had them twice in ' + oldWrong + ' models');
 { // the way it was: a shed's on none, two beams on one web twice; the line says so
   const a = Ui.sheetFacts(look((() => { const m = fresh(); m.load(JSON.stringify(G.withoutSheetGen(models.shed.state) ? { ...JSON.parse(models.shed.toJSON()), sheetSetup: undefined } : {})); return m; })())); ok(!a.on && a.none > 100, 'a shed the older way: ' + a.none + ' on no sheet');
-  const b = Ui.sheetFacts(look(models['girders, clipangle'])); eq([b.on, b.none, b.twice], [true, 0, 0], 'the newer way has nothing to say');
+  const b = Ui.sheetFacts(look(models['girders, clipangle'])); eq([b.on, b.none, b.twice, b.lost], [true, 0, 0, 0], 'the newer way has nothing to say');
+  const c = Ui.sheetFacts(look(on(fresh((tx) => { tx.addMember({ type: 'beam', profile: 'W8x18', start: [0, 0, 0], end: [2000, 0, 0] }); tx.addBolt({ d: 20, length: 50, grade: 'A325', head: [9000, 9000, 0], axis: [0, 0, 1] }); })))); eq(c.lost, 1, 'a bolt that goes through nothing is told, for it is on no sheet');
 }
 
 // ---- 2. pieces alike in steel, other bolts ----
@@ -112,6 +113,11 @@ const conns = (m) => m.state.connections.map((c) => c.id), beamMarks = (x) => x.
   const draw = (kind, state, marks) => (kind === 'shop' ? Sh.shopSet(x.built, marks, { state, date: '2026-12-24', model: 'm' }) : D.drawingSet(state, x.built, marks, { date: '2026-12-24', places: true, sections: true })).sheets;
   const next = { ...m.state, sheetSetup: cleanSetup(GEN) }; eq(Ui.wouldChange(m.state, m.state, draw, x.marks), [], 'nothing changes by itself'); ok(Array.isArray(Ui.wouldChange(m.state, next, draw, x.marks)), 'what would change is told');
 }
+{ // live sharing
+  const Lv = await load('live.js'), a = pair({}, {}), b = new Md.Model(structuredClone(a.state)), was = structuredClone(a.state); ok(Lv.SCHEMA >= 14, 'a program that does not know it is not let in'); a.change('two', (tx) => { tx.setSheetSetup(GEN); tx.setNumbering({ shopBolts: true }); });
+  Lv.putSteps(b.state, Lv.stepsBetween(was, a.state)); eq([b.state.sheetSetup, b.state.numbering], [a.state.sheetSetup, a.state.numbering], 'the other window has it');
+}
+ok(Me?.merge3, 'the merge is looked at');
 if (Me?.merge3) { const base = pair({}, {}), a = structuredClone(base.state), b = structuredClone(base.state); a.sheetSetup = cleanSetup(GEN); b.numbering = { ...b.numbering, shopBolts: true }; const r = Me.merge3(base.state, a, b); ok(G.sheetGenOn(r.state || r.model?.state) && (r.state || r.model?.state).numbering?.shopBolts === true, 'two people\'s choices are merged'); }
 
 console.log('detailcraft steel sheets: ' + pass + ' passed, ' + fail + ' failed');

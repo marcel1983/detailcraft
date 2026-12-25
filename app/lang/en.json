@@ -8156,6 +8156,7 @@
   "sgen.close": "Close",
   "sgen.line.old": "This project's sheets are written the older way.",
   "sgen.line.bolts": "This project's sheets are written the older way: bolts on no assembly sheet: {none}; on more than one: {twice}.",
+  "sgen.line.lost": "Bolts that go through no piece of the model, and so are on no assembly sheet: {n}.",
   "sgen.line.unlike": "One mark, but other bolts fitted at the shop: {list}.",
   "sgen.what": "This project's sheets are written the older way, so that sheets already issued stay as they are. If you update them:",
   "sgen.what.bolts": "Every bolt is listed on the sheet of one piece, and of only one.",
