@@ -73,7 +73,8 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | {{ui:desbloquear elementos}} | quitar el bloqueo de un elemento |
 | {{ui:administrar el proyecto}} | poner estos permisos y cambiar el nombre del proyecto; con {{ui:detallar}} también, volver a una versión |
 
-**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una unión necesita las fases de todos los elementos que une, y un elemento de hormigón tiene la fase que dice su formulario. Los ejes, los niveles, las barras sueltas y los ajustes del hormigón y del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas. 
+**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una unión necesita las fases de todos los elementos que une, y un elemento de hormigón tiene la fase que dice su formulario. Los ejes, los niveles, las barras sueltas y los ajustes del hormigón y del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas.
+
 **Solo algunas clases de trabajo.** El botón de la columna {{ui:Clases de trabajo}} abre seis casillas: {{ui:elementos}}, {{ui:uniones}}, {{ui:hormigón}}, {{ui:escaleras y acero de planta}}, {{ui:planos}} y {{ui:ejes, niveles y ajustes}}. Limitan {{ui:detallar}}, y un cambio entra solo si está marcado todo lo que escribe. Antes de usarlas, sepa esto:
 
 - Una unión corta, taladra y suelda los elementos en que está. Quien tiene solo {{ui:uniones}} hace eso, pero no puede cambiar un perfil, mover una viga ni borrarla.
@@ -90,10 +91,13 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | Zapata | en su centro; si llega a más de 2 m de él, o tiene más de 2 m de alto o de fondo, en sus esquinas menos esos 2 m |
 | Escalera, rack, barandilla, plataforma | en todas sus piezas |
 | Unión, soldadura, placa base, registro del taller | en todas las piezas que une o nombra; una placa base, también en su zapata |
+| Plano de pieza o de conjunto, y su marca | en todas las piezas que tienen la marca, no solo en la dibujada |
+| Planta, alzado | en todas las piezas que aparecen en ella |
 
 - El {{ui:Borde que todavía cuenta como dentro, mm}} es de 300 al principio, así que un pilar en la línea del borde está en las dos zonas. Puede escribir los números como los muestra la página: 12.000 son doce metros, no 12 mm.
 - Una viga que va de una zona a la siguiente es solo de quien tiene las dos, y su unión también. Si dos personas la necesitan, solape las zonas en el vano del borde.
 - Una pieza no se puede sacar de una zona, ni traer de otra, moviéndola. Los ejes, los niveles, los planos, los perfiles y los ajustes son de toda la obra, igual que todo lo que no se puede saber dónde está.
+- El servidor averigua por su cuenta de qué piezas es un plano, y con las fases vale la misma regla. Por eso el plano de una placa que también se usa en otra zona lo emite quien tiene las dos, o toda la obra. Los planos que abarcan todo el modelo, como los de anclajes, los detalles de obra y las hojas de vistas, son de toda la obra.
 - Mover un eje no mueve una zona. La página dice cuáles esquinas ya no están en sus ejes.
 - Cuando un cambio en una zona mueve una unión que llega a una pieza de la siguiente, se avisa a quien trabaja allí, en el momento o la próxima vez que abra el proyecto.
 - Una zona donde alguien trabaja no se puede quitar. Al cambiarla, los permisos de las personas nombradas cambian de inmediato.

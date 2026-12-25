@@ -74,7 +74,8 @@ What each may do is set in the page of every project, under {{ui:What each may d
 | {{ui:unlock members}} | take off the lock of a member |
 | {{ui:manage the project}} | set these rights and rename the project; with {{ui:detail}} too, go back to a version |
 
-**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and a concrete element has the phase its form says. Grids, levels, loose bars, the settings of the concrete and of the project are left to the others. Who manages only some phases gives rights only in those. 
+**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and a concrete element has the phase its form says. Grids, levels, loose bars, the settings of the concrete and of the project are left to the others. Who manages only some phases gives rights only in those.
+
 **Only some kinds of work.** The button in the column {{ui:Kinds of work}} opens six ticks: {{ui:members}}, {{ui:joints}}, {{ui:concrete}}, {{ui:stairs and plant steel}}, {{ui:drawings}} and {{ui:grids, levels and settings}}. They limit {{ui:detail}}, and a change goes in only when everything it writes is ticked. Know these before you use them:
 
 - A joint cuts, drills and welds the members it is on. Who has only {{ui:joints}} does that, but cannot change a profile, move a beam or delete it.
@@ -91,10 +92,13 @@ What each may do is set in the page of every project, under {{ui:What each may d
 | Footing | at its middle; one that reaches more than 2 m from it, or stands more than 2 m high or deep, at its corners less those 2 m |
 | Stair, rack, handrail, platform | in all its pieces |
 | Joint, weld, base plate, shop record | in all the pieces it joins or names, a base plate in its footing too |
+| Part or assembly drawing, and its mark | in every piece that has the mark, not only the one that is drawn |
+| Plan, elevation | in every piece that is on it |
 
 - The {{ui:Edge that still counts as inside, mm}} is 300 at first, so a column on the border line is in both zones. You can type numbers as the page shows them: 12,000 is twelve meters, not 12 mm.
 - A beam from one zone into the next is only for a person who has both, and so is its joint. Let zones overlap by the bay on the border when two people need it.
 - A piece cannot be taken out of a zone, or fetched from another, with a move. Grids, levels, sheets, profiles and settings are of the whole job, and so is anything whose place cannot be told.
+- The server works out by itself which pieces a drawing is of, and phases follow the same rule. So a drawing of a plate that is also used in another zone is issued by a person who has both, or the whole job. Drawings that go over the whole model, such as anchors, site details and sheets of views, are of the whole job.
 - Moving a grid line does not move a zone. The page says which corners no longer lie on their lines.
 - When a change in one zone moves a joint that reaches a piece in the next, whoever works there is told, now or at the next opening.
 - A zone somebody works in cannot be taken away. When you change it, the rights of the people named change at once.

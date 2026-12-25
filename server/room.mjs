@@ -44,6 +44,7 @@ import { Large } from './large.mjs';
 import { History } from './history.mjs';
 import { PlantSteel } from './plant-list.mjs';
 import { Near } from './near.mjs';
+import { SheetOwners } from './sheet-owners.mjs';
 import { replayer } from './replay.mjs';
 import { goneIn } from '../app/central-guard.js';
 import { Names, describe, between } from './naming.mjs';
@@ -99,7 +100,7 @@ function readBack(model) { const m = new Model(); m.load(model.toJSON()); return
 export class Room {
   constructor(store, { send, all, drop = () => {}, now = Date.now, limits = {}, guard = null }) {
     this.store = store; this.send = send; this.all = all; this.drop = drop; this.now = now; this.L = { ...LIMITS, ...limits };
-    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this); this.back = new TakeBack(this); this.history = new History(this); this.near = new Near(this);
+    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this); this.back = new TakeBack(this); this.history = new History(this); this.near = new Near(this); this.sheets = new SheetOwners();
   }
 
   // ---- the model ----
@@ -300,7 +301,7 @@ export class Room {
     }
     for (const r of rightsNeeded(ops)) if (!who.rights.includes(r)) return { code: 'right', right: r };
     let why = null;
-    const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || limitWhy(who, ops, now, after) || prodWhy(ops, now, after); if (!why) take?.(now, after); return why ? 'refused' : null; });
+    const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || limitWhy(who, ops, now, after, { sheets: this.sheets.of(now) }) || prodWhy(ops, now, after); if (!why) take?.(now, after); return why ? 'refused' : null; });
     return why || (bad ? { code: 'invalid' } : null);
   }
   /** What others wrote inside a thing since edit q. */
@@ -454,7 +455,7 @@ export class Room {
     // what a file of which nobody can say whether it was joined before does not have, or has otherwise: one question for each of those joins
     for (const D of P.doubt) { const own = [], rest = []; for (const g of plan.groups) { const mine = g.ops.filter((o) => D.keys.has(aboutOf(o))), other = g.ops.filter((o) => !D.keys.has(aboutOf(o))); if (mine.length) own.push({ key: g.key, ops: mine }); if (other.length) rest.push({ key: g.key, ops: other }); } plan.groups = rest; if (own.length) plan.clashes.unshift({ id: 'lacks:' + D.q, why: 'lacks', what: { list: '', id: '', n: own.length }, by: D.by, day: D.at, field: '', mine: null, theirs: null, groups: own, ops: own.flatMap((g) => g.ops) }); }
     const mine = plan.clashes.filter((c) => take[c.id] === 'mine' && c.ops), groups = [...plan.groups, ...mine.flatMap((c) => c.groups || [{ key: 'clash:' + c.id, ops: c.ops }])];
-    const s = settle(groups, (ops) => { try { return this._decide(null, plain(ops), [], 0, who); } catch { return { code: 'invalid' }; } }, { first: (l) => sortOut(who, l, this.model.state) });
+    const s = settle(groups, (ops) => { try { return this._decide(null, plain(ops), [], 0, who); } catch { return { code: 'invalid' }; } }, { first: (l) => sortOut(who, l, this.model.state, { sheets: this.sheets.of(this.model.state) }) });
     return { P, plan, s, numbers: two.other };
   }
   /** What the joining would take out, as for an edit of one person (large.mjs); null when nothing is asked in this project. `gone` in any case. */

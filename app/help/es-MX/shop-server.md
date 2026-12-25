@@ -73,7 +73,8 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | {{ui:desbloquear miembros}} | quitar el bloqueo de un miembro |
 | {{ui:administrar el proyecto}} | poner estos permisos y cambiar el nombre del proyecto; con {{ui:detallar}} también, volver a una versión |
 
-**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una conexión necesita las fases de todos los miembros que une, y un elemento de concreto tiene la fase que dice su formulario. Los ejes, los niveles, las varillas sueltas y los ajustes del concreto y del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas. 
+**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una conexión necesita las fases de todos los miembros que une, y un elemento de concreto tiene la fase que dice su formulario. Los ejes, los niveles, las varillas sueltas y los ajustes del concreto y del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas.
+
 **Solo algunas clases de trabajo.** El botón de la columna {{ui:Clases de trabajo}} abre seis casillas: {{ui:miembros}}, {{ui:conexiones}}, {{ui:concreto}}, {{ui:escaleras y acero de planta}}, {{ui:planos}} y {{ui:ejes, niveles y ajustes}}. Limitan {{ui:detallar}}, y un cambio entra solo si está marcado todo lo que escribe. Antes de usarlas, sepa esto:
 
 - Una conexión corta, perfora y suelda los miembros en que está. Quien tiene solo {{ui:conexiones}} hace eso, pero no puede cambiar un perfil, mover una viga ni borrarla.
@@ -90,10 +91,13 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | Zapata | en su centro; si llega a más de 2 m de él, o tiene más de 2 m de alto o de fondo, en sus esquinas menos esos 2 m |
 | Escalera, rack, barandal, plataforma | en todas sus piezas |
 | Conexión, soldadura, placa base, registro del taller | en todas las piezas que une o nombra; una placa base, también en su zapata |
+| Plano de parte o de ensamble, y su marca | en todas las piezas que tienen la marca, no solo en la dibujada |
+| Planta, elevación | en todas las piezas que aparecen en ella |
 
 - El {{ui:Borde que todavía cuenta como dentro, mm}} es de 300 al principio, así que una columna en la línea del borde está en las dos zonas. Puede escribir los números como los muestra la página: 12,000 son doce metros, no 12 mm.
 - Una viga que va de una zona a la siguiente es solo de quien tiene las dos, y su conexión también. Si dos personas la necesitan, traslape las zonas en el claro del borde.
 - Una pieza no se puede sacar de una zona, ni traer de otra, moviéndola. Los ejes, los niveles, los planos, los perfiles y los ajustes son de toda la obra, igual que todo lo que no se puede saber dónde está.
+- El servidor averigua por su cuenta de qué piezas es un plano, y con las fases vale la misma regla. Por eso el plano de una placa que también se usa en otra zona lo emite quien tiene las dos, o toda la obra. Los planos que abarcan todo el modelo, como los de anclas, los detalles de obra y las hojas de vistas, son de toda la obra.
 - Mover un eje no mueve una zona. La página dice cuáles esquinas ya no están en sus ejes.
 - Cuando un cambio en una zona mueve una conexión que llega a una pieza de la siguiente, se avisa a quien trabaja ahí, en el momento o la próxima vez que abra el proyecto.
 - Una zona donde alguien trabaja no se puede quitar. Al cambiarla, los permisos de las personas nombradas cambian de inmediato.

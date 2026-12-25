@@ -9,11 +9,12 @@
 import { lightCopy, rightsWhy } from './central-quick.js';
 import { putSteps } from './live.js';
 
+const sheets = () => { throw new Error('asked'); };   // whose pieces a sheet shows is worked out by the server
 export function refuseEarly(client, { model, me, why, changed = () => {} }) {
   const send = client.sendEdit.bind(client);
   client.sendEdit = (p) => {
     const who = p.looked || client.loading || !p.applied || (p.by && p.by !== client) ? null : me(); p.looked = true;
-    let b = null; if (who) try { const after = model().state; b = rightsWhy(who, p.ops, putSteps(lightCopy(after, p.inverse), p.inverse), after); } catch { b = null; }
+    let b = null; if (who) try { const after = model().state; b = rightsWhy(who, p.ops, putSteps(lightCopy(after, p.inverse), p.inverse), after, { sheets }); } catch { b = null; }
     if (!b) return send(p);
     why(p.n, b); client.inbox.push({ refuse: true, n: p.n, reason: b.code }); client.flushSoon(); changed();
   };

@@ -13,7 +13,9 @@
  *   mayGive(who, was, next)   may `who` change a person's rights from `was` to `next` (null: not on the list)? Who works in some phases only gives and takes in those, kinds of work too: true or false
  *   hisToGive(who, was, next)     nor does he give a right he has not himself, or more of it than was there
  *   rightsNeeded(ops) → Set of the rights an edit needs, by the part of the state each op writes. A part nobody listed needs `detail`
- *   limitWhy(who, ops, now, after) → null, or { code: 'phase', phase } for a piece of another phase, { code: 'whole', what } for what belongs to the whole job, { code: 'kind', kind } for work of another kind
+ *   limitWhy(who, ops, now, after, { sheets }) → null, or { code: 'phase', phase } for a piece of another phase, { code: 'whole', what } for what belongs to the whole job, { code: 'kind', kind } for work of another kind
+ *        sheets(state, list, x) → [part ids] | null: whose pieces the sheet of an issue, a kept mark or a sending shows, as somebody worked it out who does not believe what x says (server/sheet-owners.mjs). They count beside those
+ *        that x names; null: the whole job. Without it an issue that names no pieces is of the whole job. One that throws: it is not known here (central-early.js)
  *        Plant steel is sent as one list (live.js): it is read as the records that differ, each by itself.
  *                          { code: 'zone', what: { list, id, type, profile, place }, zones: [names], left } for a piece that is not wholly in his zones; left: it was, and no longer would be. Then `whole` has `of: 'zones'`
  *        Zones are looked at as phases are: every thing an edit writes, as it was and as it becomes. Loose bars have a place, though no phase; a base plate goes by its footing too.
@@ -93,12 +95,14 @@ export const phasesIn = (state, list, x) => (FREE.has(list) || !PIECES.has(list)
 /** The same of many things of one state: [[list, thing]] → [phases]. */
 export function phasesOfAll(state, things) { const was = index; index = new Map(); try { return things.map(([list, x]) => phasesIn(state, list, x)); } finally { index = was; } }
 
+let sheetsBy = null;   // limitWhy's `sheets`, while it looks at one edit
 let keepIndex = false, index = null;   // Map: list → Map of its things by id, while limitWhy looks at one edit (it can name many thousand pieces)
 function byId(state, list, id) {
   const l = listAt(state, list); if (!l) return null;
   let m = index?.get(l); if (!m) { m = new Map(); for (const x of l) if (x && !m.has(x.id)) m.set(x.id, x); index?.set(l, m); }
   return m.get(id) || null;
 }
+const SHOWN = new Set(['issues', 'keptMarks', 'sendings']);   // what stands for the pieces on a sheet
 /** What a thing goes by; a part of a connection, a stair or plant steel by who makes it. */
 export function ownersOf(state, list, x, seen = 0) {
   if (!x) return [];
@@ -109,6 +113,7 @@ export function ownersOf(state, list, x, seen = 0) {
   if (list === 'connections') return membersOf(x).filter(Boolean).flatMap(member);
   if (list === 'welds') return (Array.isArray(x.on) ? x.on : []).flatMap(owner);
   if (list === 'spotWelds') return x.on ? owner(x.on) : [];
+  if (sheetsBy && !seen && SHOWN.has(list)) { const by = sheetsBy, more = by(state, list, x); if (!more) return [null]; sheetsBy = null; try { return [...ownersOf(state, list, x), ...[...new Set(more)].flatMap((k) => { const e = String(k).startsWith('note:rc.') && byId(state, 'rc/elements', k.slice(8)); return e ? [{ list: 'rc/elements', id: e.id, x: e }] : owner(k); })]; } finally { sheetsBy = by; } }
   if (list === 'keptMarks') return (Array.isArray(x.ids) ? x.ids : []).flatMap(owner);
   if (list === 'issues') return Object.keys(x.parts || {}).filter((k) => /^(part|footing):/.test(k)).flatMap((k) => owner(k.slice(k.indexOf(':') + 1))).concat(Object.keys(x.parts || {}).filter((k) => k.startsWith('note:rc.')).flatMap((k) => { const e = byId(state, 'rc/elements', k.slice(8)); return e ? [{ list: 'rc/elements', id: e.id, x: e }] : []; }));   // and the concrete on a plan (rc-plan.js)
   if (list === 'prodLog') return [...x.ids || [], ...x.to || []].flatMap(owner);
@@ -124,11 +129,11 @@ const nothingIn = (list, x) => !x || list === 'loads' && !x.items?.length || (li
 
 /** Each record of plant steel that is other, as a step of its own. */
 const plantSteps = (now, after) => { const a = new Map((now.plant || []).map((x) => [x.id, JSON.stringify(x)])), b = new Map((after.plant || []).map((x) => [x.id, JSON.stringify(x)])); return [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).map((id) => ({ o: 'put', path: ['plant', '#' + id] })); };
-export function limitWhy(who, ops, now, after) {
+export function limitWhy(who, ops, now, after, { sheets = null } = {}) {
   if (!limited(who)) return null;
-  if (!keepIndex) index = new Map();
+  if (!keepIndex) index = new Map(); sheetsBy = sheets;
   try { const all = ops.flatMap((op) => (op.o === 'put' && op.path[0] === 'plant' && op.path.length === 1 ? plantSteps(now, after) : [op])); return (who.phases && phaseOf(who.phases, all, now, after)) || (who.kinds && kindWhy(who.kinds, all)) || (who.zones && zoneWhy(who.places || [], all, now, after)) || null; }
-  finally { if (!keepIndex) index = null; }
+  finally { sheetsBy = null; if (!keepIndex) index = null; }
 }
 export const phaseWhy = (phases, ops, now, after) => limitWhy({ phases }, ops, now, after);
 function kindWhy(kinds, ops) {
