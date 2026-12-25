@@ -2,7 +2,7 @@
 title: Reporte de materiales y peso por fase
 summary: Longitudes de corte, cantidades, pesos y áreas de pintura por fase, con sus pernos y varillas, en tabla, CSV o PDF.
 keywords: reporte, peso, tonelaje, kg, pintura, área de pintura, área superficial, recubrimiento, longitud de corte, lista de materiales, fase, BOM, csv, pdf
-from: 7f4dc81e
+from: a520c44a
 ---
 
 En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Reporte de peso por fase}}, o abra la pestaña {{ui:Por fase}} debajo de la vista. Muestra:
@@ -16,7 +16,7 @@ En el grupo {{ui:Salida}}, abra {{ui:Más}} y elija {{ui:Reporte de peso por fas
 
 - **Los pesos son brutos**, como en la lista de materiales: el peso por metro del perfil multiplicado por la longitud de corte. No se descuentan agujeros ni recortes, salvo que {{ui:Pesos en las listas y los planos}}, en la [configuración](topic:settings#drawings), pida pesos netos. Los pesos netos descuentan agujeros (también ranuras y avellanados), recortes, extremos cortados y huecos; los biseles de las soldaduras de ranura no se descuentan, y no se suman el metal de soldadura ni los pernos. Una placa con contorno propio se pesa siempre por su cara real.
 - **El área de pintura** es el exterior del perfil a lo largo de la longitud de corte: en un perfil en I, todas las caras de los patines y el alma; en una placa, ambas caras y los cantos; en un tubo, solo el exterior. Los extremos y los agujeros no se cuentan.
-- **Las varillas** son el peso de las barras de las zapatas de la fase, según el [programa de doblado](topic:footings-and-rebar).
+- **Las varillas** son el peso de las barras de las zapatas de la fase y de sus vigas, columnas, losas y muros de concreto. Las varillas leídas de un archivo no están en ninguna fase: tienen su propia línea en el resumen. Todo suma el total de la [tabla de doblado](topic:reinforced-concrete#bar-marks-and-the-bending-schedule). Las hojas de malla soldada no están en estos pesos: una nota bajo las tablas da el suyo, y tienen [su propia lista](topic:reinforced-concrete#mesh-sheets).
 - Las placas y pernos de una conexión cuentan en la fase de su miembro principal. Vea [Fases](topic:phases).
 
 Con [marcas por fase](topic:phases#marks-per-phase) activadas, cada fase tiene sus propias marcas (1-b1, 2-b1). Con la opción desactivada, una marca puede aparecer en más de una fase: cada fase lista las piezas que tiene.

@@ -96,6 +96,7 @@
  * `load(json)` checks an untrusted file field by field.
  */
 import { boltsWith } from './bolt-holes.js';
+import { phaseCount } from './phase-use.js';
 import { getProfile, cleanCustom, plateName, holeFaces, newSection } from './profiles.js';
 import { cleanKept } from './kept-marks.js';
 import { cleanScheme } from './numbering.js';
@@ -762,7 +763,7 @@ class Tx {
     p.name = cleanText(name, 40);
   }
   removePhase(n) {
-    const used = [...this._s.members, ...this._s.footings, ...(this._s.stairs || []), ...(this._s.plant || []), ...(this._s.gens || []), ...(this._s.rc?.elements || []), ...(this._s.bolts || [])].filter((x) => x.phase === n).length;
+    const used = phaseCount(this._s, n);
     if (used) throw new Error(t('phase.err.used', { n: used, phase: n }));
     if (this._s.phases.length <= 1) throw new Error(t('phase.err.last'));
     this._s.phases = this._s.phases.filter((p) => p.n !== n);
@@ -837,7 +838,7 @@ class Tx {
     const gone = new Set(ids);
     for (const x of this._s.issues || []) if (gone.has(x.id)) delete x.copy;
   }
-  /** Puts members and footings (refs) in phase n. */
+  /** Puts members, footings, stairs and concrete elements (refs) in phase n. */
   setPhaseOf(refs, n) {
     const ph = cleanPhase(n);
     if (!ph) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
