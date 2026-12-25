@@ -2,7 +2,7 @@
 title: Enviar a producción
 summary: Congele lo que va al taller: sus marcas, cantidades, planos de partes y ensambles, listas y archivos NC quedan como se enviaron mientras el resto del proyecto sigue cambiando.
 keywords: enviar a producción, liberar, congelar, congelado, envío, taller, fabricación, revisión, anular, cantidad, marcas, lote, entrega parcial, cambio después de enviar, reemitir
-from: dc7c753d
+from: 7fc987b3
 ---
 
 {{ui:Enviar a producción…}} sirve cuando una parte del proyecto ya va al taller y otra parte todavía va a cambiar. Lo que envía queda como se envió, con sus marcas, cantidades, planos de partes y ensambles, listas y archivos NC, y lo que cambie, numere o dibuje después no lo toca.
@@ -16,7 +16,7 @@ Hay seis vigas iguales W16x26 de 6 m, todas con la marca B1. Tres van hoy al tal
 | Antes de enviar | B1, cantidad 6 en total | B1, las mismas seis |
 | Presiona {{ui:Enviar a producción}} para tres | B1, cantidad 3, plano A-B1 rev. A. Congeladas | Pasan a ser B2, cantidad 3. Todavía no se emite nada de ellas |
 | Alarga esas tres a 7 m | B1, cantidad 3: igual | B2, 7 m, cantidad 3 |
-| Agrega otra viga de 6 m, igual a B1 | B1, cantidad 3: igual | La nueva es B3, cantidad 1 |
+| Agrega otra viga de 6 m, igual a B1 | B1, cantidad 3: igual | La nueva recibe otra marca, B2, y las de 7 m pasan a ser B3: lo que no se ha enviado todavía puede cambiar de marca |
 | Pide los archivos otra vez un mes después | Las mismas listas, archivos NC y planos que se enviaron | No están en esos archivos |
 
 B1 queda cerrada: ninguna otra pieza recibe esa marca y su cantidad sigue siendo 3. Si alguien intenta cambiar una de las tres, el programa no lo permite y dice en qué envío se fue.
@@ -39,7 +39,7 @@ B1 queda cerrada: ninguna otra pieza recibe esa marca y su cantidad sigue siendo
 6. Si hay algo que ver con cuidado, como un problema grave o una marca sin plano, marque {{ui:Lo vi y quiero enviarlo así}}, o presione {{ui:Cancelar}} y corríjalo.
 7. Presione {{ui:Enviar a producción}} abajo. Guarde {{ui:Listas (Excel)}}, {{ui:Archivos NC}} y {{ui:Planos (PDF)}} y entréguelos al taller.
 
-No se escribe nada hasta el paso 7, y un solo {{ui:Deshacer}} lo quita todo. {{ui:Guardar una versión del modelo con este envío}} guarda además el modelo completo de ese día, para [comparar o regresar](topic:versions-and-compare). {{ui:Marcar estas piezas como emitidas al taller}} pone esa etapa en [Producción](topic:production).
+El botón **?** cierra la ventana y abre esta página; lo que escribió sigue ahí al abrirla de nuevo. No se escribe nada hasta el paso 7, y un solo {{ui:Deshacer}} lo quita todo. {{ui:Guardar una versión del modelo con este envío}} guarda además el modelo completo de ese día, para [comparar o regresar](topic:versions-and-compare). {{ui:Marcar estas piezas como emitidas al taller}} pone esa etapa en [Producción](topic:production).
 
 ### Piezas iguales que se quedan
 

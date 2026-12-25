@@ -2,13 +2,14 @@
 /**
  * send-rec.js — what was sent to production, as the model keeps it. No DOM. What a sending says is not changed afterwards: the shop has it. send-guard.js holds its steel, sent-marks.js its marks.
  *
- *   state.sendings = [{ id: 'sn-<n>', no, name, at, by, note, eq, rev, asm, part, sheets, file, past?, open?, void?, off?, bad? }]      the oldest first; absent: nothing was sent
+ *   state.sendings = [{ id: 'sn-<n>', no, name, at, by, note, eq, rev, asm, part, sheets, file, past?, open?, void?, off?, bad?, kg? }]      the oldest first; absent: nothing was sent
  *     no: 1, 2, 3 … · at: 'YYYY-MM-DD' ('': it could not be read) · rev: '' or 'A' the first time, then 'B', 'C' …
  *     asm, part: [{ m, s, ids, n? }]     a mark, the print of its form (marks.js print), the pieces that had it: how many is ids.length, never anything else. n: their position numbers (B5/2), where the project gives them
  *     eq: what an equal piece that was not sent gets: 0 another mark · 1 another mark for assemblies, parts keep theirs · 2 the same mark
  *     sheets: [{ id, no, rev, copy }]     the sheets that went, as issued (issue-copies.js)
  *     file: the hash of its parcel in Model.refFiles (send-files.js): the lists and the NC files
- *     past: [{ rev, at, by, note, asm, part, sheets, file, why }]     how it was before each revision
+ *     kg: what its pieces weighed that day
+ *     past: [{ rev, at, by, note, kg, asm, part, sheets, file, why }]     how it was before each revision
  *     open: { at, by, why, ids, add }     a revision in the making: ids: the assemblies that may change; add: those that go into it
  *     void: { at, by, why }     called off: its marks are not given to anybody else
  *     off: the assemblies that are another sending's, since two copies of the model were joined · bad: something of it could not be read
@@ -42,7 +43,7 @@ function body(x, lost) {
   const rows = (k, say) => { const out = [], seen = new Set(), ids = new Set(); for (const q of many(x[k])) { const r = cleanRow(q); if (!r || seen.has(r.m) || r.ids.some((id) => ids.has(id))) { lost.push(word(q?.m, 60) || say); continue; } seen.add(r.m); r.ids.forEach((id) => ids.add(id)); out.push(r); } return out; };
   const sheets = [], seen = new Set();
   for (const q of many(x.sheets).slice(0, SENT_MAX.sheets)) { const c = cleanSheet(q); if (!c || seen.has(c.id)) { lost.push(word(q?.no, 80) || '?'); continue; } seen.add(c.id); sheets.push(c); }
-  return { rev: REV.test(x.rev ?? '') ? String(x.rev ?? '') : '', at: isDay(x.at) ? x.at : '', ...said({ by: word(x.by, 100), note: word(x.note, NOTE) }), asm: rows('asm', '?'), part: rows('part', '?'), sheets, file: HASH.test(x.file) ? x.file : '' };
+  return { rev: REV.test(x.rev ?? '') ? String(x.rev ?? '') : '', at: isDay(x.at) ? x.at : '', ...said({ by: word(x.by, 100), note: word(x.note, NOTE) }), ...(Number.isFinite(x.kg) && x.kg > 0 && x.kg < 1e12 ? { kg: x.kg } : {}), asm: rows('asm', '?'), part: rows('part', '?'), sheets, file: HASH.test(x.file) ? x.file : '' };
 }
 const signed = (v) => (v && typeof v === 'object' ? { at: isDay(v.at) ? v.at : '', ...said({ by: word(v.by, 100) }), why: word(v.why, NOTE) } : null);
 const pieces = (v) => [...new Set(many(v).slice(0, SENT_MAX.ids).filter(isPiece))];

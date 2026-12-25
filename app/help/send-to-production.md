@@ -17,7 +17,7 @@ There are six equal beams W16x26 of 6 m, all with the mark B1. Three go to the s
 | Before sending | B1, quantity 6 in all | B1, the same six |
 | You press {{ui:Send to production}} for three | B1, quantity 3, drawing A-B1 rev A. Frozen | They become B2, quantity 3. Nothing has been issued for them yet |
 | You make those three 7 m long | B1, quantity 3: the same | B2, 7 m, quantity 3 |
-| You add one more beam of 6 m, equal to B1 | B1, quantity 3: the same | The new one is B3, quantity 1 |
+| You add one more beam of 6 m, equal to B1 | B1, quantity 3: the same | The new one gets another mark, B2, and the 7 m ones become B3: what has not gone can still change its mark |
 | You ask for the files again a month later | The same lists, NC files and drawings that went | Not in those files |
 
 B1 is closed: no other piece gets that mark, and its quantity stays 3. If somebody tries to change one of the three, the program refuses and says in which sending it went.
@@ -40,7 +40,7 @@ B1 is closed: no other piece gets that mark, and its quantity stays 3. If somebo
 6. If there is something to look at with care, such as a serious problem or a mark without a drawing, tick {{ui:I have seen this and want to send it as it is}}, or press {{ui:Cancel}} and correct it.
 7. Press {{ui:Send to production}} below. Save {{ui:Lists (Excel)}}, {{ui:NC files}} and {{ui:Drawings (PDF)}} and give them to the shop.
 
-Nothing is written until step 7, and one {{ui:Undo}} takes all of it back. {{ui:Keep a version of the model with this sending}} also keeps the whole model of that day, to [compare or go back](topic:versions-and-compare). {{ui:Mark these pieces as issued to the shop}} puts that stage in [Production](topic:production).
+The **?** button closes the window and opens this page; what you typed is there when you open it again. Nothing is written until step 7, and one {{ui:Undo}} takes all of it back. {{ui:Keep a version of the model with this sending}} also keeps the whole model of that day, to [compare or go back](topic:versions-and-compare). {{ui:Mark these pieces as issued to the shop}} puts that stage in [Production](topic:production).
 
 ### Equal pieces that stay
 

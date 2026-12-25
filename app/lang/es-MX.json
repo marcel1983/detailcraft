@@ -18311,5 +18311,6 @@
   "central.thing.sendings": "Envío a producción",
   "send.older.no": "Este modelo tiene piezas enviadas a producción y la versión 0.10 daría estas marcas a otras piezas: {list}. El taller las confundiría, así que no se guardó la copia.",
   "send.older.left": "Lo enviado a producción no va congelado en la copia: la versión 0.10 permite cambiarlo. Los envíos y sus archivos se quedan aquí; sus marcas sí van.",
-  "send.stay": "Lo enviado a producción conserva sus marcas, sin importar lo que se haga aquí. Piezas congeladas: {n}."
+  "send.stay": "Lo enviado a producción conserva sus marcas, sin importar lo que se haga aquí. Piezas congeladas: {n}.",
+  "send.help.kept": "La ventana se cerró para que pueda leer la ayuda; no se envió nada. Ábrala de nuevo y ahí estará lo que escribió."
 }

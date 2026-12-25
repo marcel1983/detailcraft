@@ -18439,5 +18439,6 @@
   "central.thing.sendings": "Sending to production",
   "send.older.no": "This model has pieces sent to production, and version 0.10 would give these marks to other pieces: {list}. The shop would get them mixed up, so no copy was saved.",
   "send.older.left": "What was sent to production is not frozen in the copy: version 0.10 lets it change. The sendings and their files stay here; their marks go.",
-  "send.stay": "What was sent to production keeps its marks whatever is done here. Frozen pieces: {n}."
+  "send.stay": "What was sent to production keeps its marks whatever is done here. Frozen pieces: {n}.",
+  "send.help.kept": "The window closed so that you can read the help; nothing was sent. Open it again and what you typed is there."
 }

@@ -62,7 +62,7 @@ export async function planSend(w, o) {
 
   // the marks: what goes keeps its own; what is equal and stays gets others, that hold from now on; nobody else's may move
   const first = body(built, marks, ids), base = was ? { ...was } : { id: freshId(state.sendings), no: nextNo(state.sendings), name: o.name || '', eq: o.eq || 0 };
-  const rec = (b, more = {}) => { const { open, bad, ...old } = base, c = cleanSending({ ...old, ...b, rev: was ? nextRev(was.rev || 'A') : 'A', at: o.at, by: o.by, note: o.note, sheets: [], file: '', ...(was ? { past: [...(was.past || []), { rev: was.rev, at: was.at, by: was.by, note: was.note, asm: was.asm, part: was.part, sheets: was.sheets, file: was.file, why: was.open.why }] } : {}), ...more }); return { id: base.id, ...c.rec }; };
+  const rec = (b, more = {}) => { const { open, bad, ...old } = base, c = cleanSending({ ...old, ...b, rev: was ? nextRev(was.rev || 'A') : 'A', at: o.at, by: o.by, note: o.note, sheets: [], file: '', ...(was ? { past: [...(was.past || []), { rev: was.rev, at: was.at, by: was.by, note: was.note, kg: was.kg, asm: was.asm, part: was.part, sheets: was.sheets, file: was.file, why: was.open.why }] } : {}), ...more }); return { id: base.id, ...c.rec }; };
   const list = (r) => [...(state.sendings || []).filter((x) => x.id !== r.id), r];
   let mine = rec(first), kept = heldMarks(state, marks);
   const leave = (k) => tried(state, (tx, s) => { if (k.length) tx.keepMarks(k); putSendings(tx, list(mine)); rehome(tx, s, { marks, built, after: () => ({ built, marks: marksOf(s, built, marks.footingPits) }) }); });
@@ -72,7 +72,7 @@ export async function planSend(w, o) {
   let s2 = leave(kept), m2 = marksOf(s2, built, marks.footingPits), moved = movedOf(m2), stray = moved.filter((q) => !due(q) && !q.own);
   if (stray.length) { const of = (k) => new Set(stray.filter((q) => q.of === k).map((q) => q.from)); kept = [...kept, ...keptFrom(pick(marks, of('asm'), of('part')), [])]; s2 = leave(kept); m2 = marksOf(s2, built, marks.footingPits); moved = movedOf(m2); }
   const fresh = moved.filter(due); if (fresh.length) { const of = (k) => new Set(fresh.filter((q) => q.of === k).map((q) => q.to)); kept = [...kept, ...keptFrom(pick(m2, of('asm'), of('part')), [])]; s2 = leave(kept); m2 = marksOf(s2, built, marks.footingPits); moved = movedOf(m2); }
-  const now = body(built, m2, ids); mine = rec(now);
+  const kg = w.pieces.reduce((n, p) => n + (want.has(p.id) ? p.kg || 0 : 0), 0), now = body(built, m2, ids); mine = rec({ ...now, kg: Math.round(kg * 10) / 10 });
   if (moved.some((q) => q.own)) return no(t('send.err.marks', { list: moved.filter((q) => q.own).map((q) => q.from + ' → ' + q.to).join(', ') }));
   s2 = leave(kept); m2 = marksOf(s2, built, marks.footingPits);
   const issuedMarks = new Set(state.issues?.length ? (state.keptMarks || []).map((k) => k.id) : []);
@@ -105,7 +105,7 @@ export async function planSend(w, o) {
   const split = new Set(out.moves.map((q) => (q.of === 'asm' ? 'assembly:' : 'shop:') + q.from)), noted = new Set(['annots', 'userViews', 'backgrounds', 'sheetEdits', 'dimEdits'].flatMap((k) => (s3[k] || []).map((r) => sheetOf(r.on ? { sheet: r.on, own: r.onOwn, piece: r.onPiece } : r, m3)))); out.notes = drawn.filter((s) => noted.has(s.id) && split.has(s.id.split('#')[0])).map((s) => s.number);
   const has = new Set([...drawn.filter((s) => s.kind === 'assembly').map((s) => 'a' + asmMarkOf(s)), ...drawn.flatMap((s) => (s.partMarks || []).map((m) => 'p' + m))]); out.bare = [...now.asm.filter((r) => !has.has('a' + r.m) && !(first.part.some((q) => q.ids.includes(r.ids[0]) && has.has('p' + q.m)) && w.pieces.find((p) => p.id === r.ids[0]).parts.length === 1)).map((r) => r.m), ...now.part.filter((r) => !has.has('p' + r.m)).map((r) => r.m)];
   const nameOf = (id) => built.byId.get(id)?.profileName || '';
-  return { ...out, rec: mine, asm: now.asm.map((r) => ({ m: r.m, name: nameOf(r.ids[0]), n: r.ids.length })), part: now.part.map((r) => ({ m: r.m, name: nameOf(r.ids[0]), n: r.ids.length })), pieces: ids.length, kg: ids.reduce((n, id) => n + (at.get(id)?.kg || 0), 0), nc: nc.files.length, ncNotes: (nc.notes || '').trim(), near: room2.near || 0,
+  return { ...out, rec: mine, asm: now.asm.map((r) => ({ m: r.m, name: nameOf(r.ids[0]), n: r.ids.length })), part: now.part.map((r) => ({ m: r.m, name: nameOf(r.ids[0]), n: r.ids.length })), pieces: ids.length, kg, nc: nc.files.length, ncNotes: (nc.notes || '').trim(), near: room2.near || 0,
     chars: parcel.length + [...C.copies.values()].reduce((n, q) => n + q.length, 0), issues, kept: keep, copies: C.copies, pictures: C.pictures, parcel, goes: drawn.map((s) => ({ id: s.id, no: s.number || s.mark, rev: news.get(s.id)?.rev || lastOf.get(s.id)?.rev || '', copy: old.find((q) => q.s.id === s.id)?.copy || '' })), stage: o.stage && stagesOf(state).some((s) => s.id === 'issued'), after: s3, marks3: m3, built, diff: was ? changesOf(state, was, w) : null };
 }
 /** Characters the copies in the model take: those of issues and those of sendings. */
