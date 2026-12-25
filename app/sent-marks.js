@@ -49,13 +49,12 @@ export function pinned(S, of, { ids, print, mainOf }) {
 export const freeOf = (S, kept) => (kept || []).filter((k) => !(k.id === 'asm:' + k.m ? S.taken.asm : k.id === 'part:' + k.m ? S.taken.part : new Set()).has(k.m.toLowerCase()));
 
 export function sheetRows(state, marks, id = null) {
-  if (marks.sheetRows || !state?.sendings?.some((x) => x.eq > 0 && !x.void)) return marks;
+  if (marks.sheetRows || !state?.sendings?.some((x) => !x.void)) return marks;
   const all = state.sendings.filter((x) => !x.void), mine = id && all.find((x) => x.id === id), name = (x) => saySending({ ...x, name: '' });
   const rows = (of, list) => {
     const by = new Map(); for (const x of all) for (const r of x[of]) by.set(r.m, [...(by.get(r.m) || []), [x, new Set(r.ids)]]);
-    for (const [m, l] of by) if (l.length < 2 && (of === 'asm' ? l[0][0].eq < 2 : l[0][0].eq < 1)) by.delete(m);   // its own, and nobody else's
     return !by.size ? list : list.map((r) => {
-      const went = by.get(r.mark); if (!went) return r;
+      const went = by.get(r.mark); if (!went || (went.length < 2 && (of === 'asm' ? went[0][0].eq < 2 : went[0][0].eq < 1) && (went[0][0].open || r.ids.every((q) => went[0][1].has(q))))) return r;   // nobody else has it
       const own = mine && went.find(([x]) => x.id === id), left = r.ids.filter((q) => !went.some(([, ids]) => ids.has(q))), [x, ids] = own || (left.length ? [null, new Set(left)] : went.at(-1)), here = r.ids.filter((q) => ids.has(q));
       return here.length ? { ...r, ids: here, count: here.length, ...(x ? { sent: name(x) } : {}) } : r;
     });

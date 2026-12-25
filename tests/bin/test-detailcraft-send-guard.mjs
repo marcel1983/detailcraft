@@ -2,7 +2,7 @@
 /** test-detailcraft-send-guard.mjs — "Send to production": sent steel does not change (send-guard.js), nor does it from elsewhere (sentWhy). */
 import * as K from '../tools/detailcraft-test/send-kit.mjs';
 const { ok, eq, throws, six, full, rawSend, Md, Sr } = K, G = await K.load('send-guard.js');
-const go = (m, fn) => m.change('x', fn), HELD = /went to production \(Sending 1\).*open a revision/;
+const go = (m, fn) => m.change('x', fn), HELD = /sent to production: .*\(Sending 1\).*open a revision/;
 
 /** Two columns and a beam between them with an end plate at each end. */
 function frame() {
