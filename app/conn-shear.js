@@ -4,7 +4,7 @@
  * The builders are in connections.js; here are the later settings (a connection has them only once they are set), what a new one starts with, and the pairs.
  */
 import { defineParams, findBeamEnds, DEFAULTS_OF } from './connections.js';
-import { extendKind, allParams, takenBeamEnds, newOne } from './conn-kinds.js';
+import { extendKind, allParams, takenBeamEnds, newOne, setting } from './conn-kinds.js';
 import { getProfile } from './profiles.js';
 import { voffFor } from './geom.js';
 import { dimStyle } from './dim-style.js';
@@ -42,7 +42,7 @@ const fitTo = (key, off, on) => (state, c, params, ctx) => {
   if (kind && !p[key]) set(on); else if (!kind && key === 'tubeWay' && p[key]) set(off);
   if (kind && key === 'tubeWay' && p.tubeWay === 2) {   // one plate through a tube at a height: not two that cross. ctx.through: those given one just now, at joints fitted together
     const by = ctx?.by || new Map(state.members.map((m) => [m.id, m])), now = ctx ? (ctx.through ||= new Map()) : new Map(), mine = bandOf(state, by, c, p), partner = (o) => o.extra?.shareWith === c.id || c.extra?.shareWith === o.id;
-    if (state.connections.some((o) => o.id !== c.id && o.type === 'sheartab' && o.column === c.column && !partner(o) && (now.has(o.id) || allParams(o).tubeWay === 2) && meets(mine, bandOf(state, by, o, now.get(o.id) || allParams(o))))) set(1, 'sj.why.thru-taken'); else now.set(c.id, p);
+    if (state.connections.some((o) => o.id !== c.id && o.type === 'sheartab' && o.column === c.column && !partner(o) && (now.has(o.id) || setting(o, 'tubeWay') === 2) && meets(mine, bandOf(state, by, o, now.get(o.id) || allParams(o))))) set(1, 'sj.why.thru-taken'); else now.set(c.id, p);
   }
   return { params: p, changes, skip: null };
 };
@@ -51,7 +51,7 @@ const GUEST_OFF = new Set(['tp', 'weld', 'flip', 'plateGrade', 'thruGap', 'thruO
 extendKind('sheartab', {
   labels: { webCols: 'sj.param.tab-cols' },
   params: { tubeWay: 0, thruOut: 20, thruGap: 3, webCols: 1, webPitchX: 75, webStag: 0, tabExt: 0 },
-  methods: [{ when: (c) => allParams(c).tubeWay === 2, scans: true }],
+  methods: [{ when: (c) => setting(c, 'tubeWay') === 2, scans: true }],
   starts: (state, c) => ({ ...(tubeColumn(state, c.column) ? { tubeWay: 1 } : {}), ...tabStart(c.params?.tp) }),
   fit: fitTo('tubeWay', 0, 1),
   notFor: (k, n, x) => k === 'tubeWay' && n === 0 && isTube(x),   // a tube has no way for a tab that says neither: only older connections do
@@ -101,12 +101,12 @@ export function planThrough(state, refs) {
       if (done.has(j) || !(refs.has(j.beam) || refs.has(j.column) || (j.conn && refs.has(j.conn.id)))) continue;
       const o = line(j) ? list.find((q) => q !== j && !done.has(q) && line(q) && Math.abs(by.get(q.beam)[q.end][2] - by.get(j.beam)[j.end][2]) < 600 && q.away[0] * j.away[0] + q.away[1] * j.away[1] < -0.9999) : null;
       const two = o ? [j, o].sort((a, b) => list.indexOf(a) - list.indexOf(b)) : [j];
-      const its = { two, pair: !!o, moves: [], tall: [], change: two.filter((q) => !q.conn || allParams(q.conn).tubeWay !== 2 || (o && !two.some((r) => r.conn?.extra?.shareWith))) };
+      const its = { two, pair: !!o, moves: [], tall: [], change: two.filter((q) => !q.conn || setting(q.conn, 'tubeWay') !== 2 || (o && !two.some((r) => r.conn?.extra?.shareWith))) };
       for (const q of two) done.add(q); if (o) lineUp(web(two[0]), web(two[1]), its.moves, its.tall); groups.push(its);
     }
     // the plates that are through the tube, and one group after another: what would cross one of them stays as it is
     const nameOf = (q) => q.conn?.id || q.key, bands = (g) => g.two.map((q) => { const w = web(q), to = g.moves.find((m) => m.key === w.key)?.to ?? w.from, at = w.z + to + w.lift; return { q, band: [at - w.h, at + w.h] }; });
-    const through = list.filter((q) => q.conn && allParams(q.conn).tubeWay === 2 && !groups.some((g) => g.two.includes(q) && g.change.length)).map((q) => ({ q, band: bandOf(state, by, q.conn, allParams(q.conn)) }));
+    const through = list.filter((q) => q.conn && setting(q.conn, 'tubeWay') === 2 && !groups.some((g) => g.two.includes(q) && g.change.length)).map((q) => ({ q, band: bandOf(state, by, q.conn, allParams(q.conn)) }));
     for (const g of [...groups.filter((x) => x.pair), ...groups.filter((x) => !x.pair)]) {
       const mine = bands(g), hit = g.change.length && through.find((x) => !g.two.includes(x.q) && mine.some((y) => meets(x.band, y.band))); if (hit) { blocked.push(...g.change.map((q) => ({ key: nameOf(q), by: nameOf(hit.q) }))); continue; }
       through.push(...mine);

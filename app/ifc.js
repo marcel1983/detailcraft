@@ -213,6 +213,8 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     return w.add('IFCTRIANGULATEDFACESET(' + list + ',$,.T.,(' + m.tris.map((q) => '(' + q.map((i) => i + 1).join(',') + ')').join(',') + '),$)');
   };
   const memberRec = new Map((state.members || []).map((m) => [m.id, m]));
+  const weldTo = new Map();   // a part welded on by hand → the first weld of the member it is on that holds it
+  for (const x of built.welds) if (x.member && x.between) { const k = x.member + '|' + x.between[1]; if (!weldTo.has(k)) weldTo.set(k, x); }
 
   const voids = [], voidsRc = [];
   const materials = new Map();
@@ -244,7 +246,7 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
     if (isBent(part.profile) && part.profile.source === 'custom') psets[psets.length - 1][1].push(['SectionSizes', 'IFCTEXT', JSON.stringify({ kind: part.profile.kind, ...Object.fromEntries(CUSTOM_KINDS[part.profile.kind].map((k) => [k, part.profile[k]])) })]);   // its outline alone would not say them
     const rec = part.member && memberRec.get(part.member);   // FX.852
     if (rec?.weld > 0 && part.attachTo) {
-      const props = psets[psets.length - 1][1], wd = built.welds.find((x) => x.member === rec.attach && x.between?.[1] === part.id);
+      const props = psets[psets.length - 1][1], wd = weldTo.get(rec.attach + '|' + part.id);
       props.push(['WeldSize', 'IFCLENGTHMEASURE', rec.weld]);
       props.push(['WeldKind', 'IFCLABEL', wd?.kind || 'fillet'], ['WeldedTo', 'IFCLABEL', marks.partMark.get(rec.attach) || '']);   // FX.1152: readable for other software; the import reads WeldSize
       if (wd?.length > 0) props.push(['WeldLength', 'IFCLENGTHMEASURE', wd.length]);
@@ -360,10 +362,11 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   }
 
   // assemblies: a member with plates or studs welded to it; those of a stair with flights and landings go in them
-  const stairs = stairsOut(state, built);
+  const stairs = stairsOut(state, built), subsOf = new Map();   // a main part → the parts welded to it, in the order they are built
+  for (const p of built.parts) { const a = marks.asmOf.get(p.id); if (a !== p.id) (subsOf.get(a) || subsOf.set(a, []).get(a)).push(p); }
   for (const a of marks.assemblies) {
     for (const mainId of a.ids) {
-      const subs = built.parts.filter((p) => marks.asmOf.get(p.id) === mainId && p.id !== mainId);
+      const subs = subsOf.get(mainId) || [];
       const main = elementOf.get(mainId);
       const pegs = [...(shopStudIds.get(mainId) || []), ...(shopWelds.get(mainId) || [])];
       const rail = railKind(built.byId.get(mainId));   // a railing of a stair, or by itself: an IfcRailing made of its pieces

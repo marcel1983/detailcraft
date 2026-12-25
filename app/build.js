@@ -26,6 +26,7 @@
  */
 import { zoneFaults } from './conn-seismic.js';
 import { getProfile, missesSteel } from './profiles.js';
+import { cellKey } from './cells.js';
 import { cutFace, frame, voffFor, toLocal, add, mul, sub, dot, dist, endX } from './geom.js';
 import { weldPending, zeroSizes, paramLabel } from './connections.js';
 import { isBeamEnd, mainOf, membersOf, kindOfType, kindHas, kindAsk, allParams, hidden } from './conn-kinds.js';   // each kind's generator
@@ -118,6 +119,7 @@ function memberPart(id, d, { frame: f, start, end, endCuts, drafts, curve = null
 const mm1 = (v) => String(Math.round(v * 10) / 10);
 const even7 = (v) => Math.round(v * 1e7) / 1e7 + 0;   // a hole at 444.5 is at 444.5, not at 444.49999999: marks are told apart by whole steps
 const SAME = 0.5;
+const ATTACHED = new WeakMap();   // a part welded on by hand → its weld: the part is made anew when the member is another
 const HOLES_TOLD = new WeakMap();   // a part → the holes two joints want in two sizes, said again while the part is kept
 /**
  * Two joints on the two sides of one web (clip angles, end plates) that drill the same holes have one bolt through both, not two in
@@ -126,12 +128,17 @@ const HOLES_TOLD = new WeakMap();   // a part → the holes two joints want in t
  * goes in is not for the program to say, so it is a problem too (the lists have the first joint's until it is solved).
  */
 function shareBolts(bolts, problems) {
-  const CELL = Math.max(300, ...bolts.filter((b) => b.thru).map((b) => b.grip + 60)), cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), gone = new Set(), told = new Set();   // 300: more than two plates and the thickest web
-  bolts.forEach((b, i) => { if (b.conn && !b.shop && b.kind === 'BOLT') { const k = key(b.head).join(); (cells.get(k) || cells.set(k, []).get(k)).push(i); } });
+  const CELL = Math.max(300, ...bolts.filter((b) => b.thru).map((b) => b.grip + 60)), cells = new Map(), key = (p) => p.map((v) => Math.floor(v / CELL)), NONE = [], gone = new Set(), told = new Set();   // 300: more than two plates and the thickest web
+  bolts.forEach((b, i) => { if (b.conn && !b.shop && b.kind === 'BOLT') { const k = cellKey(...key(b.head)); (cells.get(k) || cells.set(k, []).get(k)).push(i); } });
+  const around = new Map();   // a cell → the bolts of it and of the 26 round it, a list for each; none when they are all of one joint, as nearly all are
+  const near = (p) => {
+    const [x, y, z] = key(p), k = cellKey(x, y, z), had = around.get(k); if (had) return had;
+    const lists = []; for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) { const l = cells.get(cellKey(x + a, y + c, z + e)); if (l) lists.push(l); }
+    const one = bolts[lists[0]?.[0]]?.conn, out = lists.some((l) => l.some((j) => bolts[j].conn !== one)) ? lists : NONE; around.set(k, out); return out;
+  };
   for (const [i, b] of bolts.entries()) {
     if (!b.conn || b.shop || b.kind !== 'BOLT' || gone.has(i)) continue;
-    const [x, y, z] = key(b.head);
-    for (let a = -1; a < 2; a++) for (let c = -1; c < 2; c++) for (let e = -1; e < 2; e++) for (const j of cells.get([x + a, y + c, z + e].join()) || []) {
+    for (const list of near(b.head)) for (const j of list) {
       const q = bolts[j];
       if (j <= i || gone.has(j) || gone.has(i) || q.conn === b.conn || dot(b.axis, q.axis) > -0.999) continue;
       const d = sub(q.head, b.head), s = dot(d, b.axis), off = Math.hypot(...sub(d, mul(b.axis, s)));
@@ -346,7 +353,8 @@ export function build(state, opts = {}) {
   }
   for (const [id, d] of drafts) {   // FX.852: the fillets of parts welded on by hand or by a built-up member
     if (!(d.m.weld > 0) || !d.m.attach || !byId.has(id) || !byId.has(d.m.attach)) continue;
-    welds.push({ member: d.m.attach, kind: 'fillet', size: d.m.weld, between: [d.m.attach, id], length: byId.get(id).length, ...whereAt('build.weld.both-sides'), both: true });
+    const part = byId.get(id), w = ATTACHED.get(part) || { member: d.m.attach, kind: 'fillet', size: d.m.weld, between: [d.m.attach, id], length: part.length, ...whereAt('build.weld.both-sides'), both: true };
+    ATTACHED.set(part, w); welds.push(w);
   }
   const plSeen = cache ? new Map() : null;
   for (const p of plates) {
