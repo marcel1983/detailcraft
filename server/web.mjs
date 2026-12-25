@@ -47,7 +47,7 @@ const asJson = (b) => { let v; try { v = JSON.parse(b.toString('utf8')); } catch
 const withFile = (b) => { const i = b.indexOf(10); if (i < 0 || i > SMALL) throw no('body'); return { ...asJson(b.subarray(0, i)), text: b.toString('utf8', i + 1) }; };
 const text = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 const edit = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
-const choices = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 20000)) if (v[k] === 'mine') o[k] = 'mine'; return o; };
+const choices = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 20000)) if (['mine', 'theirs', 'both'].includes(v[k])) o[k] = v[k]; return o; };
 
 export function makeWeb({ config, dir, users, projects, copies, say = () => {}, started = Date.now() }) {
   const secure = !!config.cert, scheme = secure ? 'https' : 'http', conns = new Map(), apiPace = new Pace(400, 10e3), wsPace = new Pace(60, 10e3);
@@ -66,7 +66,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   const lang = (req) => { let c = cookies(req.headers.cookie).get('cc_lang') || ''; try { c = decodeURIComponent(c); } catch { c = ''; } return pickLang(c, req.headers['accept-language']); };
 
   function shopPage(req) {
-    const l = lang(req), all = strings(l), own = Object.fromEntries(Object.entries(all).filter(([k]) => /^(?:central|common|prod\.stage|cmp\.made|app\.type|app\.props|app\.pos|sheet\.field)\./.test(k))), data = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
+    const l = lang(req), all = strings(l), own = Object.fromEntries(Object.entries(all).filter(([k]) => /^(?:central|common|prod\.stage|cmp\.made|app\.type|app\.props|app\.pos|sheet\.field|rc\.kind|rc\.f|rc\.set)\./.test(k))), data = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
     const names = Object.fromEntries(['en', 'es-MX', 'es-ES'].map((x) => [x, new Intl.DisplayNames([x], { type: 'language' }).of(x)]));
     return `<!doctype html>\n<html lang="${l}"${/^(ar|dv|fa|he|ps|ur)$/.test(l) ? ' dir="rtl"' : ''}>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(String(all['central.title'] || 'DetailCraft'))}</title>\n<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n<link rel="stylesheet" href="/shop/shop.css">\n<script type="application/json" id="cc-lang">${data({ locale: l, chain: [l, 'en'], strings: own })}</script>\n<script type="application/json" id="shop-data">${data({ secure, local: isLocal(config.host), langs: names, lang: l })}</script>\n</head>\n<body>\n<main id="shop"></main>\n<script type="module" src="/shop/shop.js"></script>\n</body>\n</html>\n`;
   }
@@ -167,7 +167,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     }
     const name = decodePathname(url.pathname);
     if (name === null || name.includes('\0')) throw no('gone', 400);
-    const own = /^\/shop\/(shop\.js|shop\.css|people\.js|state\.js|project\.js|parts\.js)$/.exec(name), hit = own ? { file: path.join(ROOT, 'server/web', own[1]) } : mapUrl(name);
+    const own = /^\/shop\/(shop\.js|shop\.css|people\.js|state\.js|project\.js|clashes\.js|parts\.js)$/.exec(name), hit = own ? { file: path.join(ROOT, 'server/web', own[1]) } : mapUrl(name);
     let st = null;
     try { st = hit?.file && fs.statSync(hit.file); } catch { /* there is none */ }
     if (!st || !st.isFile()) throw no('gone', 404);

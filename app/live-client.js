@@ -953,8 +953,9 @@ export class LiveClient {
   }
 
   sendEdit(p) {
+    if (this.tellSeen) p.seen ??= this.q;   // the last edit this window showed when this one was made (the shop's server, central.js)
     if (!this.welcomed) return;
-    p.sent = this.send({ t: 'edit', n: p.n, b: { label: p.label, ops: p.ops, touched: p.touched } });
+    p.sent = this.send({ t: 'edit', n: p.n, b: { label: p.label, ops: p.ops, touched: p.touched, ...(p.seen === undefined ? {} : { seen: p.seen }) } });
   }
 
   /** An id no other client can make (spec § 5 point 6). */

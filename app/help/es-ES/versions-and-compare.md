@@ -2,7 +2,7 @@
 title: Guardar versiones, comparar y unir
 summary: Guarde el modelo como está hoy con un nombre, vea qué cambió desde entonces y qué volver a emitir, recupere piezas y una las copias de dos personas.
 keywords: versión, versiones, comparar, comparación, diferencia, qué cambió, revisión, recuperar, restaurar, deshacer, anterior, respaldo, unir, fusionar, dos copias, colega, conflicto, volver a emitir, diferencia de peso
-from: 29cf04ca
+from: 79cfdc50
 ---
 
 La pestaña {{ui:Comparar}} bajo la vista responde tres preguntas: qué no es igual que antes, qué hay que volver a emitir por eso y cómo volver atrás.
@@ -74,9 +74,11 @@ Dos personas tomaron el mismo archivo y cada una trabajó en él. Una abre su pr
 
 1. Elija el archivo del colega. Tiene que ser una copia del mismo modelo; si no, la unión se rechaza.
 2. Si los dos tienen una versión en común, ese es el punto de partida. Si no, indique el archivo del que partieron. Sin él no se puede distinguir una pieza que uno añadió de una que el otro borró.
-3. Lo que solo uno cambió se toma solo. Aquello en lo que no coinciden se enumera, uno por uno: los dos lo cambiaron, uno borró lo que el otro cambió, dos conexiones en un extremo, una pieza que los dos modelaron.
+3. Lo que solo uno cambió se toma solo. Aquello en lo que no coinciden se enumera, uno por uno: los dos lo cambiaron, uno borró lo que el otro cambió, dos conexiones en un extremo, una pieza que los dos modelaron. También los elementos de hormigón, las barras sueltas, las líneas de eje y los niveles se miran uno por uno.
 4. Decida cada caso. Una pieza se toma entera de una copia: no se mezclan la longitud de una y los taladros de la otra.
 5. {{ui:Guardar lo mío como versión y unir}}; después mire los problemas y haga la [revisión de interferencias](topic:clash-check).
+
+Las piezas nuevas de las dos copias pueden tener el mismo número interno, que nadie ve. Entonces quedan todas, y las de la copia del compañero reciben otro número, con sus uniones, soldaduras, notas y registros. La pestaña dice cuántas. Las marcas no cambian por eso.
 
 El estado en taller de las dos copias entra. Cuando los dos cambiaron el estado de las mismas piezas y el orden importa, como un corte marcado en una y quitado en la otra, se le pregunta cuál es la última palabra. Una carga o un lote que los dos cambiaron se toma entero de una copia. Si después una pieza está en dos camiones, se le pregunta en cuál se fue.
 

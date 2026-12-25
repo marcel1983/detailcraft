@@ -10,7 +10,7 @@ import * as I18n from '../app/i18n.js';
 import { Model, starterState } from '../app/model.js';
 import { Room } from './room.mjs';
 import { Store } from './store.mjs';
-import { copyProject } from './disk.mjs';
+import { copyNow, copyRest } from './disk.mjs';
 
 const { dir, id, keep, strings } = workerData;
 I18n.init({ strings });
@@ -38,7 +38,7 @@ const DO = {
   plan: ({ text, q, who }) => { try { return room.plan(text, q, who, id); } catch (e) { throw e.code ? e : Object.assign(e, { code: 'not-model', say: e.message }); } },
   look: ({ plan, take, who }) => room.look(plan, take, who), join: ({ plan, take, q, who, label }) => room.join3(plan, take, q, who, label),
   text: ({ hash }) => room.text(hash), giveText: ({ hash, text }) => room.giveText(hash, text),
-  copyTo: ({ to }) => copyProject(dir, to),
+  copyNow: ({ to }) => copyNow(dir, to), copyRest: ({ to, prev, names }) => copyRest(dir, to, { names, prev }),
   end() { if (!room) return true; for (const c of [...room.conns.keys()]) room.leave(c); room.store.close(); return true; },
 };
 parentPort.on('message', async (m) => {

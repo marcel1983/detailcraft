@@ -56,6 +56,7 @@ Actualizado: 24 de diciembre de 2026.
 - Estado de producción pieza por pieza, lotes, tabla para el taller, etiquetas, cargas de camión y listas de envío.
 - Versiones del modelo, comparación con lo que ya estaba hecho en el taller, y unión de las copias de dos personas.
 - Modelo central en una computadora del taller, con usuarios, permisos por proyecto y por fase, historial y copias para trabajar sin conexión.
+- Varias personas a la vez sin perder el trabajo de nadie: el concreto, los ejes y los niveles se envían uno por uno; dos copias con piezas nuevas entran completas aunque tengan los mismos números internos; las diferencias se responden todas juntas, por persona, tipo o fase; y la copia diaria lleva las versiones y el historial ([ayuda](app/help/shop-server.md)).
 
 **Grupo 5, parte 4**
 - Conexiones de momento soldadas directamente y precalificadas (AISC 358), con placas de continuidad, placas de refuerzo del alma y revisión sísmica ([ayuda](app/help/prequalified-connections.md)).
@@ -149,7 +150,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 - **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
 - **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
 - **Otras escaleras:** peldaños en abanico y descansos de la escalera de caracol unidos al piso.
-- **Trabajo en equipo:** guardado en la nube, y ver qué está editando cada persona.
+- **Trabajo en equipo: lo que queda.** Apartar piezas mientras alguien las trabaja y ver qué está editando cada persona; deshacer solo lo que hizo una persona o una copia unida sin tocar lo que siguió; pedir confirmación antes de borrar muchas piezas de una vez; una primera carga más ligera para líneas lentas; y guardado en la nube.
 
 **Después: asistente para tanques metálicos**
 - Modelar tanques para agua u otros líquidos desde un formulario, con las normas API y AWWA como referencia.

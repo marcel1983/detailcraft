@@ -10,10 +10,11 @@
  *   startCentral(app, fileHost, meta) → Central     meta: { project, name, user, shown }
  *   Central: .status 'joining' | 'on' | 'away' | 'out' · .rights · .phases · .waiting (edits not answered) · .refused [{ label, text, at }] · .people · .on(fn) · .save() · .read(path) · .copyOfMine() → the file of the
  *            window's model as it was before edits were put back, or null · .again() · .on
- *   Kept (work kept in the browser; `box` { list(), put(rec), drop(id) }, indexedBox() the browser's own)      offlineUndo(model, client, isAway)      whyText(b, label) → plain words
+ *   Kept (work kept in the browser; `box` { list(), put(rec), drop(id) }, indexedBox() the browser's own)      offlineUndo(model, client, isAway)      whyText(b, label), overText(b) → plain words
  */
 import { t, has } from './i18n.js';
-import { createLiveAdapter } from './live.js';
+import { thing, FIELD, plainly } from './central-words.js';
+import { createLiveAdapter, newerEdit } from './live.js';
 import { Model } from './model.js';
 
 const HASH = /^cc53-[0-9a-f]{14}$/, MESSAGE = 30e6, BEAT = 5000, STALE = 16000;
@@ -24,6 +25,12 @@ export function whyText(b, label = '') {
   if (b?.code === 'right') return t('central.why.right', { what, right: t('central.right.' + (b.right || 'detail')) });
   if (b?.code === 'whole') return t('central.why.whole', { what });
   return t(has(k) ? k : 'central.why.invalid', { what, by, phase: b?.phase || 0, piece: b?.what || '' });
+}
+
+/** What somebody wrote over without having seen it, a line for each thing: { by, n, list: [{ what, how, field, to }] }. */
+export function overText(b) {
+  const by = String(b.by || '') || t('live.someone'), list = Array.isArray(b.list) ? b.list.slice(0, 20) : [], l = list.filter((x) => x?.what && typeof x.what === 'object').map((x) => x.how === 'del' ? t('central.over.del', { by, what: thing(x.what) }) : 'to' in x ? t('central.over.set', { by, what: thing(x.what), field: FIELD(x.field, x.what.list), to: plainly(x.to, x.field) }) : t('central.over.some', { by, what: thing(x.what), field: FIELD(x.field, x.what.list) }));
+  if (b.n > list.length) l.push(t('central.over.rest', { by, n: b.n - list.length })); return l;
 }
 
 // ---- work kept in the browser ----
@@ -156,6 +163,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
     c.on('warn', (b) => {
       if (!b || typeof b !== 'object') return;
       if (b.dc === 'why') why.set(b.n, b);
+      else if (b.dc === 'over') { const l = overText(b); if (!l.length) return; app.print(l[0] + (l.length > 1 ? ' ' + t('central.over.more', { n: l.length - 1 }) : '')); C.refused = [...l.map((text) => ({ label: '', text, at: Date.now() })), ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'rights') { C.rights = Array.isArray(b.rights) ? b.rights.filter((x) => typeof x === 'string') : []; C.phases = Array.isArray(b.phases) ? b.phases : null; say(); }
       else if (b.dc === 'need' && Array.isArray(b.hashes)) void sendTexts(b.hashes);
       else if (b.dc === 'text') { failed.clear(); void fetchTexts(); }
@@ -202,10 +210,10 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
   const adapter = createLiveAdapter({ host: fileHost });
   if (leftover) proof.away = { q: leftover.q, n: leftover.n, closed: true };
   client = await fileHost.live.join({ adapter, name: me.user.shown, url: `${win.location.protocol === 'https:' ? 'wss' : 'ws'}://${win.location.host}/ws/${meta.project}`, proof });
-  client.lookText = (label) => whyText({ code: 'look' }, label);
+  client.tellSeen = true; client.lookText = (label) => whyText({ code: 'look' }, label);
   if (leftover) {   // the window that was closed goes on here: its number in the session, and its edits
     client.c = leftover.c; client.token = leftover.token; client.everWelcomed = true; client.n = leftover.n; client.q = 0;
-    client.pending = leftover.pending.filter((p) => p && Array.isArray(p.ops)).map((p) => ({ ...p, applied: false, sent: false, of: null }));
+    client.pending = leftover.pending.filter((p) => p && Array.isArray(p.ops)).map((p) => ({ ...newerEdit(p), applied: false, sent: false, of: null }));
     kept.take(leftover);
     const off = client.on('loaded', () => { off(); app.print(t('central.back', { n: leftover.pending.length })); seen = C.refused[0]; mine = leftover.copy || null; leftover = null; });
   }
