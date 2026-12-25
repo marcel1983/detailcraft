@@ -50,7 +50,7 @@ const netOf = (v, kind) => v.rows.filter((r) => r.kind === kind).reduce((s, r) =
   m.change('six more', (tx) => { for (let i = 1; i < 7; i++) tx.addFooting({ ...f, x: 1000 + 5000 * i }); }); const l = made(m).v.rows.filter((x) => x.kind === 'footing'); ok(l.length === 1 && l[0].count === 7, 'footings of one mark are one row');
   near(made(m).v.total, 7 * 1.596 + 0.48, 1e-9, 'times seven');
 }
-ok(C.strengthOf({ concrete: '210 kg/cm2' }).text === '210 kg/cm2' && C.strengthOf({ concrete: '28 MPa' }).key === '28|' && C.strengthOf({ concrete: '28 MPa type V' }).key !== '28|' && /30 MPa/.test(C.strengthOf({ concrete: 'C30/37' }).text), 'a strength is read as it is written, and one that cannot be read is not guessed');
+ok(C.strengthOf({ concrete: '210 kg/cm2' }).text === '210 kg/cm2 (20.6 MPa)' && C.strengthOf({ concrete: '28 MPa' }).key === '28|' && C.strengthOf({ concrete: '28 MPa type V' }).key !== '28|' && /30 MPa/.test(C.strengthOf({ concrete: 'C30/37' }).text), 'a strength is read as it is written, and one that cannot be read is not guessed');
 
 {   // figures with a separator: thousands in psi, decimals in MPa
   const s = (c) => C.strengthOf({ concrete: c }), same = (a, b) => ok(s(a).key === s(b).key, a + ' is ' + b, JSON.stringify([s(a), s(b)]));
@@ -58,9 +58,10 @@ ok(C.strengthOf({ concrete: '210 kg/cm2' }).text === '210 kg/cm2' && C.strengthO
   ok(s('3,000 psi').text === '3,000 psi (20.7 MPa)' && s('28,0 MPa').text === '28 MPa' && s('27,5 MPa').key === '27.5|', 'written as typed, with the right figure', JSON.stringify([s('3,000 psi'), s('28,0 MPa')]));
   ok(s('type 4 3000 psi').key.startsWith('20.7|') && s('0 psi').text === '0 psi' && s('10,000 psi').key === '68.9|', 'and other words, zero and five figures', JSON.stringify([s('type 4 3000 psi'), s('0 psi')]));
   const Fo = await load('foundation.js'), Ho = await load('anchor/host.js'); near(Fo.fcOf('4,500 psi'), 4500 * 0.00689476, 1e-9, 'the design of a footing reads it'); near(Fo.fcOf('28,5 MPa'), 28.5, 1e-9, 'and a decimal comma'); near(Fo.fcOf('4000 psi'), 27.57904, 1e-9, 'the others as before'); ok(Fo.fcOf('') === 28, 'none: 28');
+  for (const s of ['210 kg/cm2', '210 kg/cm²', 'f\'c 210 kgf/cm2', '210kg/cm^2', '210,0 Kg / cm2']) near(Fo.fcOf(s), 210 * 0.0980665, 1e-9, 'kilograms by square centimetre: ' + s);
   // laps on sheets that may be out keep the older reading, and that is said
-const base = fresh((tx) => tx.addFooting({ x: 0, y: 0, top: 0, L: 16000, B: 2000, H: 500, lap: { stock: 6000, len: 0 } })).state.footings[0], lap = (c, o = {}) => Rb.footingProblems({ ...base, concrete: c, ...o }).filter((q) => /separator/.test(q.text)).map((q) => q.text).join(' | ');
-  ok(/as 4500 psi:/.test(lap('4,500 psi')) && /as 28.5 MPa:/.test(lap('28,5 MPa')) && !lap('4500 psi') && !lap('good') && !lap('4,500 psi', { lap: undefined }) && Rb.footingProblems({ ...base, concrete: '4,500 psi' }).find((q) => /separator/.test(q.text)).aside, 'laps that read the figure short: said, with how to write it', lap('4,500 psi'));
+const base = fresh((tx) => tx.addFooting({ x: 0, y: 0, top: 0, L: 16000, B: 2000, H: 500, lap: { stock: 6000, len: 0 } })).state.footings[0], lap = (c, o = {}) => Rb.footingProblems({ ...base, concrete: c, ...o }).filter((q) => / as (4500 psi|28.5 MPa|20.6 MPa):/.test(q.text)).map((q) => q.text).join(' | ');
+  ok(/as 4500 psi:/.test(lap('4,500 psi')) && /as 28.5 MPa:/.test(lap('28,5 MPa')) && !lap('4500 psi') && !lap('good') && !lap('4,500 psi', { lap: undefined }) && /as 20.6 MPa:/.test(lap('210 kg/cm2')) && Rb.footingProblems({ ...base, concrete: '4,500 psi' }).find((q) => / as (4500 psi|28.5 MPa|20.6 MPa):/.test(q.text)).aside, 'laps that read the figure short: said, with how to write it', lap('4,500 psi'));
 }
 
 // phases: the strengths by phase, in the order of the phases

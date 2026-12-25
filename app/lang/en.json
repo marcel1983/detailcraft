@@ -18488,7 +18488,7 @@
   "foot.warn.lap-big": "{bar} bars are too large for a lap (ACI 318-19 25.5.1.1). Use smaller bars or couplers.",
   "foot.warn.lap-stock": "{bar} bars cannot be cut from a stock length of {stock} mm with laps of {lap} mm. Use longer stock or a smaller bar.",
   "foot.warn.lap-unchecked": "{bar}: the lap of {len} mm was not checked, as \"{conc}\" does not say the strength of the concrete.",
-  "foot.warn.lap-figure": "The laps of this footing and the depth of its pedestal bars cannot use \"{conc}\" as it is written. Write it without a separator, as {plain}: they are then worked out again, and laps drawn may change.",
+  "foot.warn.lap-figure": "The laps of this footing and the depth of its pedestal bars cannot use \"{conc}\" as it is written. Write it as {plain}: they are then worked out again, and laps drawn may change.",
   "foot.warn.lap-short": "{bar}: the lap of {len} mm is less than the {req} mm needed ({clause}).",
   "foot.warn.lap-clear": "{bar}: beside a lap only {gap} mm stay clear, less than {min} mm. Set the bars wider apart.",
   "foot.warn.lap-beside": "{bar}: the bars are too short to set the laps of neighboring ones apart, so all are lapped at one place. The lap length counts on it. For laps set apart use longer stock or smaller bars.",

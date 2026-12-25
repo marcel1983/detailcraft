@@ -18360,7 +18360,7 @@
   "foot.warn.lap-big": "Las varillas {bar} son demasiado gruesas para un traslape (ACI 318-19 25.5.1.1). Use varillas menores o conectores mecánicos.",
   "foot.warn.lap-stock": "Las varillas {bar} no salen de un largo comercial de {stock} mm con traslapes de {lap} mm. Use un largo comercial mayor o una varilla menor.",
   "foot.warn.lap-unchecked": "{bar}: no se revisó el traslape de {len} mm, porque \"{conc}\" no dice la resistencia del concreto.",
-  "foot.warn.lap-figure": "Los traslapes de esta zapata y la profundidad de las varillas de sus pedestales no pueden usar \"{conc}\" como está escrito. Escríbalo sin separador, como {plain}: entonces se calculan otra vez, y los traslapes dibujados pueden cambiar.",
+  "foot.warn.lap-figure": "Los traslapes de esta zapata y la profundidad de las varillas de sus pedestales no pueden usar \"{conc}\" como está escrito. Escríbalo como {plain}: entonces se calculan otra vez, y los traslapes dibujados pueden cambiar.",
   "foot.warn.lap-short": "{bar}: el traslape de {len} mm es menor que los {req} mm necesarios ({clause}).",
   "foot.warn.lap-clear": "{bar}: junto a un traslape solo quedan {gap} mm libres, menos que {min} mm. Separe más las varillas.",
   "foot.warn.lap-beside": "{bar}: las varillas son muy cortas para alternar los traslapes de las vecinas, así que todas se traslapan en un mismo lugar. La longitud del traslape lo toma en cuenta. Para alternarlos use un largo comercial mayor o varillas más delgadas.",

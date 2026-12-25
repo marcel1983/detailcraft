@@ -26,7 +26,7 @@ The footing is drawn see-through so you can see its bars, which are drawn as sol
 | Length L (mm) | 2000 | Along x; 300 to 50000 |
 | Width B (mm) | 2000 | Along y; 300 to 50000 |
 | Depth H (mm) | 600 | 150 to 10000 |
-| Concrete | 4000 psi | Text, printed in the IFC export. The checks read the strength in it: 4000 psi, 28 MPa, 28,5 MPa or C30/37. Write psi without a separator, 4500 and not 4,500: the checks read both, the laps of the bars only the first, and the footing says so |
+| Concrete | 4000 psi | Text, printed in the IFC export. The checks read the strength in it: 4000 psi, 28 MPa, 28,5 MPa, 210 kg/cm2 or C30/37. For the laps of the bars write 4500 psi and not 4,500 psi, and 20.6 MPa and not 210 kg/cm2: the checks read both, the laps only the first, and the footing says so |
 
 **Bottom mat**
 

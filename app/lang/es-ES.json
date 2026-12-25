@@ -18367,7 +18367,7 @@
   "foot.warn.lap-big": "Las barras {bar} son demasiado gruesas para un solape (ACI 318-19 25.5.1.1). Use barras menores o conectores mecánicos.",
   "foot.warn.lap-stock": "Las barras {bar} no salen de una longitud comercial de {stock} mm con solapes de {lap} mm. Use una longitud comercial mayor o una barra menor.",
   "foot.warn.lap-unchecked": "{bar}: no se revisó el solape de {len} mm, porque \"{conc}\" no dice la resistencia del hormigón.",
-  "foot.warn.lap-figure": "Los solapes de esta zapata y la profundidad de las barras de sus pedestales no pueden usar \"{conc}\" como está escrito. Escríbalo sin separador, como {plain}: entonces se calculan otra vez, y los solapes dibujados pueden cambiar.",
+  "foot.warn.lap-figure": "Los solapes de esta zapata y la profundidad de las barras de sus pedestales no pueden usar \"{conc}\" como está escrito. Escríbalo como {plain}: entonces se calculan otra vez, y los solapes dibujados pueden cambiar.",
   "foot.warn.lap-short": "{bar}: el solape de {len} mm es menor que los {req} mm necesarios ({clause}).",
   "foot.warn.lap-clear": "{bar}: junto a un solape solo quedan {gap} mm libres, menos que {min} mm. Separe más las barras.",
   "foot.warn.lap-beside": "{bar}: las barras son demasiado cortas para alternar los solapes de las vecinas, así que todas se solapan en un mismo lugar. La longitud del solape lo tiene en cuenta. Para alternarlos use una longitud comercial mayor o barras más finas.",
