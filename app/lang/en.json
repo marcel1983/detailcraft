@@ -14619,7 +14619,7 @@
   "reserve.told.unasked": {"one": "{by} no longer needs the piece you have reserved.", "other": "{by} no longer needs the {n} pieces you have reserved."},
   "reserve.told.with": {"one": "{by} lets you change one piece reserved until {until}.", "other": "{by} lets you change {n} pieces reserved until {until}."},
   "reserve.told.issued": {"one": "{by} is still working on one of the pieces on this drawing.", "other": "{by} is still working on {n} of the pieces on this drawing."},
-  "reserve.back": "Others have pieces reserved: {list}. Going back changes everything: talk to them, or tick the box below and do it again.",
+  "reserve.back": "Others have pieces reserved: {list}. Going back changes everything: talk to them, or tick the box to end their reservations and do it again.",
   "reserve.back.end": "End their reservations and go back",
   "reserve.you": "You",
   "reserve.page": "Reserved pieces",

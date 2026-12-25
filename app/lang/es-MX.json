@@ -14491,7 +14491,7 @@
   "reserve.told.unasked": {"one": "{by} ya no necesita la pieza que usted tiene reservada.", "other": "{by} ya no necesita las {n} piezas que usted tiene reservadas."},
   "reserve.told.with": {"one": "{by} le deja cambiar una pieza reservada. Termina: {until}.", "other": "{by} le deja cambiar {n} piezas reservadas. Termina: {until}."},
   "reserve.told.issued": {"one": "{by} todavía trabaja en una de las piezas de este plano.", "other": "{by} todavía trabaja en {n} de las piezas de este plano."},
-  "reserve.back": "Otras personas tienen piezas reservadas: {list}. Volver cambia todo: hable con ellas, o marque la casilla de abajo y hágalo otra vez.",
+  "reserve.back": "Otras personas tienen piezas reservadas: {list}. Volver cambia todo: hable con ellas, o marque la casilla para terminar sus reservas y hágalo otra vez.",
   "reserve.back.end": "Terminar sus reservas y volver",
   "reserve.you": "Usted",
   "reserve.page": "Piezas reservadas",
