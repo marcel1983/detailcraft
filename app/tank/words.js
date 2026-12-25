@@ -5,7 +5,7 @@
  *   thick(mm, sys), small(mm, sys), len(mm, sys), stress(v, sys)      '4.82 mm' | '0.1897 in.'; '12 m' | '39.37 ft'; '160 MPa' | '23200 psi' (a stress is already in the unit of sys)
  *   plateName(mm, sys), angleName(a, b, t, sys)       '1/4 in. (6.35 mm)', '8 mm'
  *   stdName(code, t), refText(ref, code, t)           'API 650, 10th ed. (1998, addenda to 2003), 3.6.3.2, p. 3-7'
- *   problemText(p, t, sys) · noteText(n, t, sys) · courseText(course, res, t) · buyText(course, res, t) · pieceText(piece, res, t) · verdict(res, t) · openText(o, res, t)
+ *   problemText(p, t, sys) · noteText(n, t, sys) · courseText(course, res, t) · buyText(course, res, t) · pieceText(piece, res, t) · footText(foot, res, t) · verdict(res, t) · openText(o, res, t)
  */
 import { IN, PSI } from './values.js';
 import { fig } from './formulas.js';
@@ -46,7 +46,7 @@ function fills(vars, sys) {
 export function problemText(p, t, sys = 'si') {
   t = say(t);
   const v = p.vars || {}; if (p.code === 'need' || p.code === 'word') return t(K + 'prob.' + p.code, { what: what(v, t) });
-  if (p.code === 'range') { const u = { dia: 'mm', h: 'mm', t: 'mm', ca: 'mm', level: 'mm', leg: 'mm', R: 'mm', S: 'MPa', F: 'MPa' }[v.range] || '', [a, b] = RANGE[v.range], us = sys === 'us' && u, k = us === 'mm' ? (v.range === 'dia' || v.range === 'h' || v.range === 'level' ? 304.8 : IN) : PSI, n = (x, up) => (us ? (up ? Math.ceil(x / k * 100 - 1e-9) : Math.floor(x / k * 100 + 1e-9)) / 100 : x);
+  if (p.code === 'range') { const u = { dia: 'mm', h: 'mm', t: 'mm', ca: 'mm', level: 'mm', leg: 'mm', up: 'mm', weld: 'mm', R: 'mm', S: 'MPa', F: 'MPa' }[v.range] || '', [a, b] = RANGE[v.range], us = sys === 'us' && u, k = us === 'mm' ? (v.range === 'dia' || v.range === 'h' || v.range === 'level' ? 304.8 : IN) : PSI, n = (x, up) => (us ? (up ? Math.ceil(x / k * 100 - 1e-9) : Math.floor(x / k * 100 + 1e-9)) / 100 : x);
     return t(K + 'prob.range', { what: what(v, t), from: n(a, true), to: [n(b, false), us ? (k === 304.8 ? 'ft' : k === IN ? 'in' : 'psi') : u].filter(Boolean).join(' ') }); }
   return t(K + 'prob.' + p.code, { ...fills(v, sys), ...(['level-over', 'dia-api', 'dia-shop', 'high'].includes(p.code) ? { most: len(v.most, sys), ...(v.h ? { h: len(v.h, sys) } : {}) } : {}) });
 }
@@ -73,9 +73,14 @@ export function pieceText(p, res, t) {
   if (p.status === 'short') return t(K + 'fail.short', { v: lack(p.short, sys), by: t(K + 'by.least') });
   return t(K + 'pc.' + p.status);
 }
+/** The fillets between shell and bottom: '8 mm each side at least'. */
+export function footText(p, res, t) {
+  const sys = res.v.units; if (p.status === 'unsaid') return t(K + 'pc.unsaid'); if (p.status === 'empty') return t(K + 'foot.empty', { v: thick(p.need, sys) });
+  return t(K + 'foot.' + p.status, { v: thick(p.need, sys), most: p.most === null ? '' : small(p.most, sys) });
+}
 export function verdict(res, t) {
   const s = res.summary, some = (k) => (s[k].length ? t(K + 'sum.' + k, { n: s[k].length, list: s[k].join(', ') }) : ''), all = !s.short.length && !s.unsaid.length && !s.empty.length;
   return [all ? t(K + 'sum.enough') : some('short'), s.pieces ? t(K + 'sum.pieces') : '', s.baseOpen ? t(K + 'sum.base-open') : '', some('unsaid'), some('empty'), t(K + 'sum.open')].filter(Boolean).join(' ');
 }
 export const openText = (o, res, t) => t(K + 'open.' + o.id) + (o.typed ? ' ' + t(K + 'open.typed') : '');
-export const rowText = (r, res, t) => { t = say(t); const sys = res.v.units; return t(K + 'row.' + r.id, { v: width(r.need, sys) }) + (r.has === null ? (r.id === 'inside' || r.id === 'outside' ? ' ' + t(K + 'row.none') : '') : ' ' + t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) })); };
+export const rowText = (r, res, t) => { t = say(t); const sys = res.v.units; return t(K + 'row.' + r.id + (r.id === 'beyond' && r.has !== null ? '.has' : ''), { v: width(r.need, sys) }) + (r.has === null ? (r.id === 'inside' || r.id === 'outside' ? ' ' + t(K + 'row.none') : '') : ' ' + t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) })); };

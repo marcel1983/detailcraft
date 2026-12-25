@@ -122,5 +122,5 @@ export function shellOf(v, D) {
 
 /** How high the liquid is taken: to the top of the shell with an angle that stands on it, unless there is an overflow or the engineer gives another level (API 3.6.3.2; AWWA 1.2, 10.3). */
 export function levelOf(v, high) {
-  const rise = v.top?.at === 'edge' ? v.top.a : 0, top = high + rise; return { H0: v.liquid.from === 'top' ? top : v.liquid.level, top, rise, high, from: v.liquid.from, over: v.liquid.from !== 'top' && v.liquid.level > top + EPS, unused: v.liquid.from === 'top' && v.liquid.level !== null && Math.abs(v.liquid.level - top) > EPS ? v.liquid.level : null };
+  const rise = v.top?.at === 'edge' ? v.top.a : v.top?.up || 0, top = high + rise; return { H0: v.liquid.from === 'top' ? top : v.liquid.level, top, rise, high, from: v.liquid.from, over: v.liquid.from !== 'top' && v.liquid.level > top + EPS, unused: v.liquid.from === 'top' && v.liquid.level !== null && Math.abs(v.liquid.level - top) > EPS ? v.liquid.level : null };
 }

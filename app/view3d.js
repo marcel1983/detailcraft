@@ -43,7 +43,7 @@
  */
 import { copeDepthAt, copeSloped } from './cope.js';
 import { slotsOf, shellOf, sideTriangles } from './part-cuts.js';   // slots in tubes
-import { tessellate as tessellateOutline } from './plate.js';
+import { tessellate as tessellateOutline, arcStep } from './plate.js';
 import { bendPoint, turnAt, stations, onCut, axesAt } from './curve.js';   // a member rolled to an arc
 import { formed as formedAt, turnAt as foldAt, breaks as foldBreaks } from './bend.js';   // a plate bent on a press brake
 import * as THREE from 'three';
@@ -1589,7 +1589,7 @@ export function bentLocal(c, center, local) {
 
 /** A shaped plate (FX.852): its outline (x along, y = u) extruded through the thickness, put into the part's (u, v, x) axes. */
 function shapedGeometry(p) {
-  const t = p.profile.t, vec = (l) => tessellateOutline(l).map(([x, y]) => new THREE.Vector2(x, y));
+  const t = p.profile.t, vec = (l) => tessellateOutline(l, arcStep(l)).map(([x, y]) => new THREE.Vector2(x, y));
   const shape = new THREE.Shape(vec(p.outline.pts));
   for (const h of p.outline.inner || []) shape.holes.push(new THREE.Path(vec(h)));
   const g = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false, steps: 1, curveSegments: 1 });

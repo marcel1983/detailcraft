@@ -29,7 +29,7 @@
  */
 import { copeDepthAt, copeIn } from './cope.js';
 import { slotsOf, inSlot, slotGap, slotPlanes } from './part-cuts.js';   // slots in tubes
-import { tessellate } from './plate.js';
+import { tessellate, arcStep } from './plate.js';
 import { sideLoop } from './bend.js';
 import { toLocal, toWorld, clipLoopV, endX } from './geom.js';
 import { membersOf, kindHas } from './conn-kinds.js';
@@ -63,7 +63,7 @@ export function solids(state, built, phases) {
     if (p.outline) {   // FX.852: a shaped plate as a prism of its outline through its thickness: (u, v, x) → (x, u, v) stays right-handed
       const o = add(p.frame.o, mul(p.frame.v, p.voff - d / 2));
       out.push({ ref: refOf(p), id: p.id, kind: 'steel', phase: p.phase || 1, conn: p.conn, member: p.member, stair: p.stair || null, plant: p.plant || null,
-        frame: { o, x: p.frame.v, u: p.frame.x, v: p.frame.u }, L: d, loops: [p.outline.pts, ...(p.outline.inner || [])].map((l) => tessellate(l)), voff: 0, cuts: [], depth: w, lug: false,
+        frame: { o, x: p.frame.v, u: p.frame.x, v: p.frame.u }, L: d, loops: [p.outline.pts, ...(p.outline.inner || [])].map((l) => tessellate(l, arcStep(l))), voff: 0, cuts: [], depth: w, lug: false,
         box: { c, ax: [p.frame.v, p.frame.x, p.frame.u], h: [d / 2, p.length / 2, w / 2] } });
       continue;
     }
