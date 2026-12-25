@@ -2164,6 +2164,8 @@ async function start(root) {
       ST.frmSet = (list) => frmSrc.set(list);
       const consSrc = P.source({ id: 'detailcraft.constructability', kind: 'engine', label: tr('problems.src.constructability') });
       ST.consSet = (list) => consSrc.set(list);
+      const failSrc = P.source({ id: 'detailcraft.late', kind: 'check', label: tr('problems.src.build') });
+      ST.failSet = (list) => failSrc.set(list);
       ST.frameProblemsSet = (list) => frameSrc.set(list);
       if (ST.frameProblems) ST.frameProblemsSet(ST.frameProblems);
       ST.late.start();

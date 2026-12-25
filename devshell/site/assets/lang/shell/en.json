@@ -1998,6 +1998,7 @@
   "shell.problems.group.severity": "Severity",
   "shell.problems.group.kind": "What is wrong",
   "shell.problems.more": "Show {n} more of {left}",
+  "shell.problems.report.leftout": "This report is not whole: {n} more problems were found than a list can hold, and they are not in it. Correct some and make the report again.",
   "shell.problems.leftout": "{n} more problems than this list can hold: they are not shown and not in the report. Correct some of these first, then look again.",
   "shell.problems.checking.wait": "Ending the checks before the report",
   "shell.problems.group.source": "Source",

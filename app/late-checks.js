@@ -35,9 +35,9 @@ export function lateChecks({ slice = 10, wait = null, now = () => performance.no
     inside = true;
     try { while (queue.length && now() < until) step(); } finally { inside = false; }
   }
-  const turn = () => { stop = null; work(now() + slice); if (queue.length) stop = later(turn); tell(); };
+  const turn = () => { stop = null; work(now() + slice); if (queue.length && !stop) stop = later(turn); tell(); };
   return {
-    start(list) { queue = [...list]; steps = null; if (!stop && queue.length) stop = later(turn, true); tell(); },
+    start(list) { queue = [...list]; steps = null; stop?.(); stop = queue.length ? later(turn, true) : null; tell(); },   // a turn that was waiting goes: the picture of this edit comes before it
     busy: () => queue.length > 0,
     settle() { if (!queue.length || inside) return; work(Infinity); stop?.(); stop = null; tell(); },
     whenDone: () => (queue.length ? new Promise((r) => waiting.push(r)) : Promise.resolve()),

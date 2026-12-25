@@ -62,6 +62,16 @@ function frame(bays) {
   Q.start([slow('a', 5), { id: 'bad', run: () => { throw new Error('x'); }, done: () => got.push('bad') }, slow('b', 3)]); Q.settle(); same([got, Q.busy(), errors, next], [['a', 'b', 'a', 'b'], false, ['bad'], null], 'asked for at once: all that is left is done; one that fails stops no other');
 }
 
+{ // an edit while a turn is waiting: that turn goes, and the wait is for the new picture; and a check that fails is told, with an empty list
+  let waits = [], dropped = 0; const Q = L.lateChecks({ now: () => 0, wait: (f, first) => { const w = { f, first }; waits.push(w); return () => { dropped++; waits = waits.filter((x) => x !== w); }; } });
+  const one = () => [{ id: 'a', run: function* () { yield; yield; return []; }, done: () => {} }]; Q.start(one()); Q.start(one()); same([waits.length, waits[0].first, dropped], [1, true, 1], 'one turn waits, for the picture of the last edit');
+  const { lateProblems } = await load('late-problems.js'), said = {}, none = { problems: () => [], problemSteps: () => [] }, set = (k) => (l) => { said[k] = l; }, err = console.error; console.error = () => {};
+  const ST = { ...Object.fromEntries(['prodUi', 'nestUi', 'erection', 'foundation', 'corbel', 'framing', 'autopilot', 'congestion'].map((k) => [k, none])), corbel: { problems: () => { if (ST.bad) throw new Error('x'); return [{ id: 'c' }]; } }, model: { state: {} }, failSet: set('fail'), cbSet: set('cb'), consSet: set('cons') };
+  const N = lateProblems({ ST, renderReport: () => {}, rcProblems: () => [], dcInterfaces: () => ({ problems: [] }), constructSteps: function* () { yield; return [1]; } });
+  N.start(); await N.whenDone(); same([said.cb.length, said.fail.length, said.cons], [1, 0, [1]], 'all went well: nothing said of it'); ST.bad = true; N.start(); await N.whenDone(); console.error = err;
+  same([said.cb, said.fail.map((p) => [p.msg.vars.check, p.acceptable]), said.cons], [[], [['Corbel checks', false]], [1]], 'one that fails: its old list goes, and it is said to be not checked'); ST.bad = false; N.start(); await N.whenDone(); same([said.cb.length, said.fail], [1, []], 'and the word goes when it works again');
+}
+
 // ---- 3. congestion kept by the footing's own values ----
 {
   const m = new M.Model(M.starterState('Footings')); m.change('f', (tx) => { for (let i = 0; i < 4; i++) { const id = tx.addFooting({ x: i * 4000, y: 0, L: 1500, B: 1500, H: 500, top: 0 }); if (i < 3) tx.updateFooting(id, { mat: { ...m.state.footings[i].mat, bar: '#8', sx: 70, sy: 70 } }); } });

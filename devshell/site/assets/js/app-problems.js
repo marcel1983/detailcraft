@@ -526,7 +526,8 @@ if (cfg && cfg.app && !window.ccProblems) {
   const setHead = (c) => T('shell.problems.report.set.' + c.kind, { title: c.title || c.file || '' });
   const setMeta = (c) => [c.version && T('shell.problems.report.set.version', { v: c.version }), c.author && T('shell.problems.report.set.author', { who: c.author }), c.date, c.file && c.file !== c.title && c.file, c.schema].filter(Boolean).join(', ');
   const specLine = (s) => T('shell.problems.report.set.spec', { name: s.name, result: T('shell.problems.report.set.' + s.status), applicable: s.applicable, passed: s.passed, failed: s.failed });
-  const setLines = (r) => (r.checkSets || []).flatMap((c) => [setHead(c) + (setMeta(c) ? ' (' + setMeta(c) + ')' : '') + ': ' + T('shell.problems.report.set.sum', { pass: c.counts.pass, fail: c.counts.fail }), ...c.specs.map(specLine)]);
+  const leftLine = (r) => (r.leftOut ? [T('shell.problems.report.leftout', { n: r.leftOut })] : []);   // more problems than a list holds: a report without them says so
+  const setLines = (r) => leftLine(r).concat((r.checkSets || []).flatMap((c) => [setHead(c) + (setMeta(c) ? ' (' + setMeta(c) + ')' : '') + ': ' + T('shell.problems.report.set.sum', { pass: c.counts.pass, fail: c.counts.fail }), ...c.specs.map(specLine)]));
   function reportHtml(r) {
     const head = csvHead();
     const rows = r.rows.map((x) => '<tr class="s-' + esc(x.severity) + '"><td>' + esc(sevLabel(x.severity, x.sourceKind)) + '</td><td>' + esc(T('shell.problems.status.' + x.status)) + '</td><td>' + esc(x.message) + '</td><td>' + esc(x.about) + '</td><td>'
@@ -539,7 +540,7 @@ if (cfg && cfg.app && !window.ccProblems) {
     return '<!doctype html><html lang="' + esc(document.documentElement.lang || 'en') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(T('shell.problems.report.title') + ': ' + r.title) + '</title>'
       + '<style>body{font:15px/1.45 system-ui,sans-serif;color:#111;background:#fff;margin:2rem}h1{font-size:1.5rem;margin:0 0 .25rem}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid #999;padding:.3rem .45rem;text-align:left;vertical-align:top}th{background:#eee}.legal{border-left:4px solid #8A6200;padding:.4rem .75rem;margin:1rem 0}.s-error td:first-child{color:#B3122E;font-weight:700}.meta{color:#444}.foot{margin-top:1.5rem;font-size:12px;color:#444}</style></head><body>'
       + '<h1>' + esc(T('shell.problems.report.title')) + ': ' + esc(r.title) + '</h1><p class="meta">' + esc(T('shell.problems.report.made', { date: r.made.slice(0, 16).replace('T', ' '), app: cfg.appName || slug })) + '. ' + esc(T('shell.problems.sum', { errors: r.counts.error, warnings: r.counts.warning, notes: r.counts.note })) + (r.counts.accepted ? '; ' + esc(T('shell.problems.accepted.n', { n: r.counts.accepted })) : '') + '</p>'
-      + (r.notLegalAdvice ? '<p class="legal">' + esc(T('shell.problems.report.legal')) + '</p>' : '') + packs + sets + (sets ? '<h2>' + esc(T('shell.problems.title')) + '</h2>' : '')
+      + (r.notLegalAdvice ? '<p class="legal">' + esc(T('shell.problems.report.legal')) + '</p>' : '') + leftLine(r).map((x) => '<p class="legal" data-report-leftout>' + esc(x) + '</p>').join('') + packs + sets + (sets ? '<h2>' + esc(T('shell.problems.title')) + '</h2>' : '')
       + '<table><thead><tr>' + [head[0], head[1], head[2], head[3], head[4], head[6], head[8], head[9], head[10]].map((x) => '<th>' + esc(x) + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table>'
       + (r.notLegalAdvice ? '<p class="foot" data-report-footnote>' + esc(T('shell.problems.report.norep')) + '</p>' : '') + '</body></html>';
   }

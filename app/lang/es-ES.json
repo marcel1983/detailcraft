@@ -3532,6 +3532,7 @@
   "problems.tab.shared": "Estos también están en el panel Problemas (el signo de advertencia de la barra de la aplicación), donde puede filtrarlos, aceptar uno indicando un motivo y generar un informe de comprobación.",
   "problems.tab.open": "Abrir Problemas",
   "problems.checking": "Comprobando el modelo después del último cambio: las listas de Problemas aún no están completas.",
+  "problems.late.failed": "La comprobación «{check}» se detuvo por un error y no pudo terminar: sin comprobar. Su lista está vacía por eso, no porque todo esté bien. Guarde el modelo, ábralo de nuevo y, si se repite, comuníquelo.",
   "list.more": "Mostrar {n} más de {left}",
   "problems.tab.accepted": "(aceptado: {reason})",
   "input.cmd.view.problems": "Problemas",

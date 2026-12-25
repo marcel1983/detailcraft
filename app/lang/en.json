@@ -3694,6 +3694,7 @@
   "problems.tab.shared": "These are also in the Problems panel (the warning sign in the app bar), where you can filter them, accept one with a reason and make a check report.",
   "problems.tab.open": "Open Problems",
   "problems.checking": "Checking the model after the last change: the lists of Problems are not whole yet.",
+  "problems.late.failed": "The check \"{check}\" stopped with an error and could not finish: not checked. Its list is empty for that reason, not because all is well. Save the model, open it again, and report it if it comes back.",
   "list.more": "Show {n} more of {left}",
   "problems.tab.accepted": "(accepted: {reason})",
   "input.cmd.view.problems": "Problems",
