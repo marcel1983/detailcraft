@@ -17,10 +17,10 @@ const NS = 'http://www.w3.org/2000/svg', svg = (tag, o, ...kids) => { const q = 
 export function northField(value, onchange) {
   const input = el('input', { type: 'text', inputMode: 'decimal', size: 6, id: 'dc-says-north', value: value === undefined ? '' : String(value), dataset: { saysNorth: '' }, oninput: show }), why = el('span', { className: 'dc-note', id: 'dc-says-north-why' }), read = () => readNorth(input.value);
   input.setAttribute('aria-describedby', 'dc-says-north-why');
-  const text = (s) => { const q = svg('text', { x: 0, y: -23, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor' }); q.textContent = s; return q; }, arrow = svg('g', {}, svg('path', { d: 'M0-20 6 13 0 7-6 13Z', fill: 'currentColor' })), label = text(tr('sheet.dir.n'));
-  const sign = svg('svg', { viewBox: '-36 -36 72 72', width: 72, height: 72, 'aria-hidden': 'true', class: 'dc-says-north-sign' }, svg('circle', { r: 16, fill: 'none', stroke: 'currentColor' }), svg('path', { d: 'M0 16V-20M-3-15 0-20 3-15', fill: 'none', stroke: 'currentColor' }), arrow, label, text(tr('sheet.dir.pn')));
+  const text = (s) => { const q = svg('text', { x: 0, y: -23, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor' }); q.textContent = s; return q; }, arrow = svg('g', {}, svg('path', { d: 'M0-20 6 13 0 7-6 13Z', fill: 'currentColor' })), label = text(tr('sheet.dir.n')), pn = text(tr('sheet.dir.pn'));
+  const sign = svg('svg', { viewBox: '-36 -36 72 72', width: 72, height: 72, 'aria-hidden': 'true', class: 'dc-says-north-sign' }, svg('circle', { r: 16, fill: 'none', stroke: 'currentColor' }), svg('path', { d: 'M0 16V-20M-3-15 0-20 3-15', fill: 'none', stroke: 'currentColor' }), arrow, label, pn);
   function draw() {
-    const n = read(), known = typeof n === 'number', a = known ? n * Math.PI / 180 : 0, near = known && Math.min(n, 360 - n) < 45, pn = sign.lastChild;
+    const n = read(), known = typeof n === 'number', a = known ? n * Math.PI / 180 : 0, near = known && Math.min(n, 360 - n) < 45;
     arrow.style.display = label.style.display = known ? '' : 'none'; arrow.setAttribute('transform', 'rotate(' + (known ? n : 0) + ')'); label.setAttribute('x', Math.sin(a) * 28); label.setAttribute('y', 3.5 - Math.cos(a) * 28);
     pn.setAttribute('x', near ? (Math.sin(a) >= 0 ? -13 : 13) : 0); pn.style.display = n === 0 ? 'none' : '';
     input.setAttribute('aria-invalid', String(n === undefined)); why.textContent = tr(n === undefined ? 'says.north.bad' : known ? 'says.north.shown' : 'says.north.none');

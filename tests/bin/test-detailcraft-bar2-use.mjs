@@ -31,7 +31,7 @@ class Node {
   showModal() { this.open = true; }
   close() { this.open = false; this.fire('close'); }
 }
-globalThis.Node = Node; globalThis.document = { createElement: (t) => new Node(t), documentElement: { lang: 'en' }, get activeElement() { return active; } }; globalThis.requestAnimationFrame = () => 0;
+globalThis.Node = Node; globalThis.document = { createElement: (t) => new Node(t), createElementNS: (ns, t) => new Node(t), documentElement: { lang: 'en' }, get activeElement() { return active; } }; globalThis.requestAnimationFrame = () => 0;
 const has = (root, key, v) => [root].flat(9).filter((n) => n instanceof Node).flatMap((n) => [n, ...n.walk()]).filter((n) => key in n.dataset && (v === undefined || n.dataset[key] === v));
 
 const I = await load('i18n.js'); I.init({ strings: strings('en') });
