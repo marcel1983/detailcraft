@@ -1,8 +1,8 @@
 ---
 title: Refuerce una columna rectangular de concreto
 summary: Un ejemplo resuelto de detallado de una columna rectangular de concreto en DetailCraft: colóquela, dele varillas longitudinales y amarres, lea las revisiones, el traslape encima y las marcas de varilla, y dibuje su hoja de taller.
-keywords: columna de concreto, columna rectangular, refuerzo de columna, varillas longitudinales, varillas verticales, amarres, estribos, ganchos, amarres transversales, traslape, empalme, varillas de arranque, cuantía de acero de columna, 1 por ciento, 8 por ciento, separación de amarres, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de varilla, 8C1, 3C2
-from: c372a58d
+keywords: columna de concreto, columna rectangular, refuerzo de columna, varillas longitudinales, varillas verticales, amarres, estribos, ganchos, estribos suplementarios, amarres transversales, traslape, empalme, varillas de arranque, cuantía de acero de columna, 1 por ciento, 8 por ciento, separación de amarres, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de varilla, 8C1, 3C2
+from: 6c7f004c
 ---
 
 Este tema toma una columna cuadrada desde cero hasta un detalle revisado, dibujado y listado. Las reglas generales para vigas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete); esta es la parte de la columna, con números que usted puede reproducir.
@@ -47,9 +47,21 @@ Cada cambio es un paso de deshacer.
 
 Todos estos están en la lista de {{ui:Verificaciones}} del elemento; el traslape también está en {{ui:Traslapes y anclaje}}.
 
-## Amarres transversales
+## Estribos suplementarios
 
-Con un solo amarre perimetral, solo se sostienen las varillas de esquina. ACI 318-19 25.7.2.3 permite que una varilla intermedia en una cara quede sin apoyo si está a menos de 150 mm libres de una varilla de esquina. Con 3 varillas en una cara, como arriba, eso se cumple. Con 4 o más varillas en una cara no se cumple, y DetailCraft lo indica como advertencia ({{ui:Verificaciones}} y Problemas): se necesitan "amarres transversales". **Los amarres transversales todavía no se dibujan**: agréguelos a mano en el dibujo, o elija menos varillas en la cara.
+Con un solo amarre perimetral, solo se sostienen las varillas de esquina. ACI 318-19 25.7.2.3 pide que la esquina de un estribo sostenga una de cada dos varillas, y que ninguna quede a más de 150 mm libres de una sostenida. Con 3 varillas en una cara, como arriba, eso se cumple. Con 4 o más varillas en una cara no se cumple, y DetailCraft nombra las varillas que ningún estribo sujeta ({{ui:Verificaciones}} y Problemas).
+
+{{ui:Estribos suplementarios}}, en el panel {{ui:Propiedades}}, tiene las opciones:
+
+- {{ui:suplementarios, según la regla}}: uno en una de cada dos varillas, o en todas cuando están a más de 150 mm entre sí;
+- {{ui:suplementarios, en todas las varillas}};
+- {{ui:suplementarios, yo elijo las varillas}}: haga clic en las varillas de la sección pequeña, o marque sus números debajo.
+
+Un estribo suplementario tiene un gancho de 135° en un extremo y uno de 90° en el otro, y rodea el estribo y las varillas de las dos caras. En el estribo siguiente va volteado. {{ui:Gancho de 135° en los dos extremos}} los hace iguales; la lista llama entonces X135 a la forma, en lugar de X. Van en cada estribo, justo debajo, o encima al pie de la columna, donde no hay lugar abajo. Cuando las varillas están tan cerca que los ganchos de dos vecinos se tocarían, van en dos capas.
+
+La línea bajo la opción dice cuántas varillas están sujetas. Un estribo suplementario que no cabe en el recubrimiento, o que chocaría con una varilla o con otro, se dibuja y se lista, pero sus varillas no cuentan como sujetas y un problema dice por qué. Aparecen en la vista 3D, en la sección de la hoja de taller con su marca, en la tabla de doblado, en los pesos y en el archivo IFC.
+
+Las columnas que ya estaban en un proyecto no los tienen hasta que usted los elija. En un proyecto nuevo, las columnas puestas con {{ui:Agregar por ejes}} empiezan con los de la regla; {{ui:Estribos suplementarios de las columnas nuevas}}, en los ajustes de la pestaña {{ui:Concreto}}, lo cambia. Con EN 1992-1-1 se dibujan y se listan, pero no se verifica si las varillas sujetas son suficientes.
 
 Para EN 1992-1-1, DetailCraft revisa el tamaño de varilla (al menos 8 mm), el número de varillas (al menos 4), el área de acero (0.2 % a 4 % de la sección), la separación libre y la separación de los amarres (9.5.2 y 9.5.3).
 
@@ -64,11 +76,11 @@ Para EN 1992-1-1, DetailCraft revisa el tamaño de varilla (al menos 8 mm), el n
 
 Las varillas idénticas comparten una marca: las varillas longitudinales de la columna de arriba son 8C1, y sus amarres 17C2 (primero el número, luego la letra del tipo C de columna y el número consecutivo). Aparecen en la pestaña {{ui:Tabla de doblado}}, con la longitud de corte y el peso, y en el CSV de {{ui:Salida}} › {{ui:Más}} › {{ui:Doblado}}.
 
-Elija {{ui:Plano de taller}} junto a la columna para obtener una hoja con la columna en elevación (cada varilla, su marca, las zonas de amarre y el traslape acotados) y una sección en el centro, seguida de la hoja de doblado de varillas. Guarde {{ui:Esta hoja en PDF}}.
+Elija {{ui:Plano de taller}} junto a la columna para obtener una hoja con la columna en elevación (cada varilla, su marca, las zonas de amarre y el traslape acotados) y una sección en el centro con los estribos y los suplementarios de un nivel, seguida de la hoja de doblado de varillas. Guarde {{ui:Esta hoja en PDF}}.
 
 ## Lo que esto no hace
 
 - Columnas redondas y espirales, y columnas que no son rectangulares: no construidas.
-- Amarres de esquina y transversales dentro de la sección, y detallado sísmico (ACI 318-19 capítulo 18): no construidos.
+- Otros estribos cerrados dentro de la sección, estribos en rombo y detallado sísmico (ACI 318-19 capítulo 18): no construidos. Eso incluye la separación y los ganchos que el capítulo 18 pide a los estribos suplementarios.
 - Un traslape escalonado en el piso: allí todas las varillas se traslapan en una misma sección. Las varillas más largas que la longitud comercial pueden traslaparse a separaciones iguales, escalonadas o en las posiciones que usted elija: vea [Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go).
 - Si las varillas bastan para la carga: eso es el diseño del ingeniero.

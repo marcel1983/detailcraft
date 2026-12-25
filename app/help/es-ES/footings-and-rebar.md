@@ -2,7 +2,7 @@
 title: Colocar zapatas con armadura
 summary: Colocar zapatas rectangulares con sus parrillas, pedestales y barras de arranque, comprobarlas y sacar sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, enano, parrilla superior, solape, longitud comercial, horquilla, plano de armado, cuadro de zapatas, cimentación, armadura, barras, losa de cimentación, arranques, espigas, tabla de doblado, lista de barras, hormigón, ganchos, recubrimiento
-from: 48baa207
+from: 2778da7d
 ---
 
 Este tema trata de zapatas rectangulares bajo un pilar o varios. Las vigas, los pilares, los forjados y los muros se tratan en [Detallar hormigón armado](topic:reinforced-concrete). Cada zapata lleva una parrilla inferior en ambos sentidos y, si lo desea, barras de arranque que salen hacia arriba desde ella. Una zapata ya colocada también puede tener pedestales, parrilla superior, barras solapadas y arranques para más pilares. Las barras son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -72,7 +72,7 @@ Están en el panel de una zapata ya colocada, cada cosa bajo su título.
 
 - Las barras van {{ui:de una pieza, de la parrilla a la parte superior}}, o como {{ui:arranques y barras solapadas}} del mismo número y tamaño. Un solape de 0 se calcula: el mayor entre el de tracción y el de compresión, porque DetailCraft no conoce la carga.
 - Los cercos empiezan 50 mm sobre la zapata. Los {{ui:Cercos arriba, para las barras de anclaje}} quedan a no más de 125 mm de la parte superior (ACI 318-19 10.7.6.1.5: al menos dos del #4 o tres del #3). Los {{ui:Cercos dentro de la zapata}} siguen hacia abajo hasta donde haya sitio.
-- Las {{ui:Horquillas}} sujetan las barras entre las esquinas donde lo pide ACI 318-19 25.7.2.3, con el gancho de 90° alternado de un extremo al otro.
+- Las {{ui:Horquillas}} sujetan las barras entre las esquinas donde lo pide ACI 318-19 25.7.2.3, con el gancho de 90° alternado de un extremo al otro. También puede poner una en cada barra, elegir las barras en una sección pequeña o pedir ganchos de 135° en los dos extremos; véase [Cercos suplementarios](topic:concrete-column-reinforcement#crossties). La línea bajo la opción dice qué barras no están sujetas.
 - La placa de base [se apoya entonces en el pedestal](topic:base-plates#base-plates-and-footings), no en la zapata. Use {{ui:Colocar la zapata bajo este pilar}} en el panel de la placa de base para llevar la parte superior del pedestal al mortero.
 
 **{{ui:Barras cortas más juntas bajo el pilar}}**: para una zapata rectangular bajo un solo pilar. Las barras que cruzan el lado largo no se reparten por igual: la parte 2 / (β + 1) de ellas, con β el lado largo entre el corto, va en una franja del ancho del lado corto, centrada en el pedestal, en los arranques o, si no hay, en el centro de la zapata (ACI 318-19 13.3.3.3). DetailCraft reparte tantas barras como dé su separación y redondea hacia arriba, con no más de 3 H o 450 mm entre barras fuera de la franja. Avisa si las barras de fuera son menos que el acero mínimo de esa parte, o si el pilar no queda en el centro de la franja. Desactivado, las barras van con separación uniforme y el plano dice lo que pide la norma. Bajo varios pilares la separación sigue uniforme.

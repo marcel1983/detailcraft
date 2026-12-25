@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC
-from: c169bbb3
+from: d2c5dde0
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -114,7 +114,7 @@ Cada comprobación que falla aparece en el panel de Problemas de la aplicación 
 | Armadura mínima de vigas | 9.6.1.2 | 9.2.1.1 (1) |
 | Barras laterales de vigas de más de 900 mm de canto | 9.7.2.3 | no se comprueba |
 | Cuantía de pilares, número de barras | 10.6.1.1, 10.7.3.1 | 9.5.2 |
-| Cercos: separación, tamaño, cercos transversales | 25.7.2.1, 25.7.2.2, 25.7.2.3 | 9.5.3 (1), (3), (4) |
+| Cercos: separación, tamaño, cercos suplementarios | 25.7.2.1, 25.7.2.2, 25.7.2.3 | 9.5.3 (1), (3), (4) |
 | Losas: separación, armadura mínima | 7.7.2.3, 24.4.3.2 | 9.3.1.1 |
 | Muros: separación, armadura mínima, dos capas | 11.7.2.1, 11.7.3.1, 11.6.1, 11.7.2.3 | 9.6.2, 9.6.3 |
 | Solapes, anclajes | como arriba | como arriba |
@@ -136,6 +136,18 @@ Las barras idénticas comparten una marca: las zapatas conservan marcas F (5F1),
 :::
 
 Las colas de los ganchos de 135° necesitan espacio dentro del cerco. En una sección pequeña pueden llegar al lado opuesto; las comprobaciones dicen entonces cuánto entran y cuánto espacio hay. Un cerco con un lado más corto que sus dos dobleces no se puede doblar, ni con ganchos de 135° ni de 90°: las comprobaciones lo dicen, y un aviso junto a la tabla, en las hojas de doblado y al exportar IFC dice que su longitud y su forma no son correctas.
+
+## Las marcas después de enviar una lista
+
+Una barra ya doblada lleva su marca en la etiqueta. Cuando una lista vaya al taller, elija {{ui:Registrar esta lista como enviada…}} encima de la tabla de doblado. Guarda la lista completa con su fecha, su nombre y una nota; no envía nada. Desde entonces:
+
+- la misma barra conserva su marca, esté donde esté;
+- una barra que cambia recibe otra marca, y una marca que ya salió nunca se da a otra barra;
+- otro acero es otra barra: otro fy, u otro nombre si ya tenía uno.
+
+Una línea dice cuántas marcas son nuevas, ya no se usan o tienen otra cantidad desde la última lista. **Qué ha cambiado desde la lista 1…** las muestra una a una, con la diferencia, en una tabla que se guarda como CSV o PDF para el taller. Solo se puede retirar la última lista, y hágalo solo si no salió. Cuando dos personas enviaron la misma marca para dos barras distintas, la conserva la primera lista y la línea lo dice: avise al taller.
+
+Esto necesita las listas de barras escritas a la manera nueva, como las tienen los proyectos nuevos; véase [Actualizar cómo se escriben los planos de un proyecto anterior](topic:drawings#update-how-the-sheets-of-an-older-project-are-written). En ellas, las barras de la misma forma y otro fy también tienen marcas propias.
 
 ## Planos de taller
 

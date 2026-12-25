@@ -3,7 +3,7 @@ title: Reinforce a rectangular concrete column
 summary: A worked example of detailing a rectangular concrete column in DetailCraft: place it, give it longitudinal bars and ties, read the checks, the lap above it and the bar marks, and draw its shop sheet.
 section: tasks
 order: 92
-keywords: concrete column, rectangular column, column reinforcement, longitudinal bars, vertical bars, ties, hoops, cross-ties, lap splice, splice, starter bars, column steel ratio, 1 percent, 8 percent, tie spacing, ACI 318-19 25.7.2, EN 1992-1-1 9.5, shop drawing, bar marks, 8C1, 3C2
+keywords: concrete column, rectangular column, column reinforcement, longitudinal bars, vertical bars, ties, hoops, crossties, cross-ties, lap splice, splice, starter bars, column steel ratio, 1 percent, 8 percent, tie spacing, ACI 318-19 25.7.2, EN 1992-1-1 9.5, shop drawing, bar marks, 8C1, 3C2
 ---
 
 This topic takes one square column from nothing to a checked, drawn and scheduled detail. The general rules for beams, slabs and walls are in [Detail reinforced concrete](topic:reinforced-concrete); this is the column's side of it, with numbers you can reproduce.
@@ -48,9 +48,21 @@ Each change is one undo step.
 
 All of these are in the element's {{ui:Checks}} list; the lap is also in {{ui:Laps and anchorage}}.
 
-## Cross-ties
+## Crossties
 
-With one perimeter tie, only the corner bars are held. ACI 318-19 25.7.2.3 lets a middle bar on a face go without support if it is within 150 mm clear of a corner bar. With 3 bars on a face, as above, that is met. With 4 or more bars on a face it is not, and DetailCraft says so as a warning ({{ui:Checks}} and Problems): "cross-ties" are needed. **Cross-ties are not drawn yet**: add them in the drawing by hand, or choose fewer bars on the face.
+With one perimeter tie, only the corner bars are held. ACI 318-19 25.7.2.3 asks for every other bar to be held by the corner of a tie, and for no bar to stand more than 150 mm clear of a held one. With 3 bars on a face, as above, that is met. With 4 or more bars on a face it is not, and DetailCraft names the bars that no tie holds ({{ui:Checks}} and Problems).
+
+{{ui:Ties between the corners}} in the {{ui:Properties}} panel has the choices:
+
+- {{ui:crossties, by the rule}}: a crosstie on every other bar, or on each one where the bars stand more than 150 mm apart;
+- {{ui:crossties, every bar}};
+- {{ui:crossties, I choose the bars}}: click the bars in the small section, or tick their numbers under it.
+
+A crosstie has a hook of 135° at one end and of 90° at the other, and goes round the tie and the bars of both faces. It is turned end for end at the next tie. {{ui:135° hook at both ends}} makes both alike; the list then calls the shape X135 instead of X. Crossties are at every tie, just under it, or over it at the foot of the column where there is no room below. Where bars stand so near that the hooks of two neighbors would meet, they lie in two layers.
+
+The line under the choice says how many bars are held. A crosstie that does not fit in the cover, or that would stand in a bar or in another crosstie, is drawn and listed, but its bars are not counted as held and a problem says why. Crossties are in the 3D view, the section of the shop sheet with their mark, the bending schedule, the weights and the IFC file.
+
+Columns that were in a project already have no crossties until you choose them. In a new project, columns placed with {{ui:Add by grid}} start with those of the rule; {{ui:Ties between the corners of new columns}} in the settings of the {{ui:Concrete}} tab changes that. With EN 1992-1-1 crossties are drawn and listed, but whether the held bars are enough is not checked.
 
 For EN 1992-1-1, DetailCraft checks the bar size (at least 8 mm), the number of bars (at least 4), the steel area (0.2 % to 4 % of the section), the clear spacing and the link spacing (9.5.2 and 9.5.3).
 
@@ -65,11 +77,11 @@ For EN 1992-1-1, DetailCraft checks the bar size (at least 8 mm), the number of 
 
 Identical bars share one mark: the longitudinal bars of the column above are 8C1, its ties 17C2 (the number first, then the kind letter C for column and the running number). They appear in the {{ui:Bending schedule}} tab, with the cut length and the weight, and in the CSV from {{ui:Output}} › {{ui:More}} › {{ui:Bending}}.
 
-Choose {{ui:Shop drawing}} beside the column for a sheet with the column in elevation (every bar, its mark, the tie zones and the lap dimensioned) and a section at the middle, followed by the bar-bending sheet. Save {{ui:This sheet as PDF}}.
+Choose {{ui:Shop drawing}} beside the column for a sheet with the column in elevation (every bar, its mark, the tie zones and the lap dimensioned) and a section at the middle with the ties and crossties of one level, followed by the bar-bending sheet. Save {{ui:This sheet as PDF}}.
 
 ## What this does not do
 
 - Round columns and spirals, and columns that are not rectangular: not built.
-- Corner and cross-ties inside the section, and seismic detailing (ACI 318-19 chapter 18): not built.
+- Further closed ties inside the section, diamond ties, and seismic detailing (ACI 318-19 chapter 18): not built. That includes the spacing and the hooks chapter 18 asks of crossties.
 - A staggered lap at the floor: there every bar laps at one section. Bars longer than the stock length can lap at equal steps, staggered or at positions you choose: see [Where the laps go](topic:reinforced-concrete#where-the-laps-go).
 - Whether the bars are enough for the load: that is the engineer's design.

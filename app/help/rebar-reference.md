@@ -57,7 +57,7 @@ The bars of a footing's mats and starters have three shapes. The bending schedul
 
 Mat bars with {{ui:End hooks}} on are U; without, S. Starter bars with {{ui:Hook at the bottom}} on are L; without, S.
 
-The closed stirrups and ties of beams and columns are shape T, or T90 when their hooks are 90° instead of 135°: A and B are the outside width and height, C the hook's straight tail. The ties of a pedestal are the same. Its crossties are shape X: A outside over both hooks, B the straight tail of the 135° hook, C that of the 90° hook.
+The closed stirrups and ties of beams and columns are shape T, or T90 when their hooks are 90° instead of 135°: A and B are the outside width and height, C the hook's straight tail. The ties of a pedestal are the same. Crossties, of a pedestal or a column, are shape X: A outside over both hooks, B the straight tail of the 135° hook, C that of the 90° hook. With 135° at both ends the shape is X135 and B and C are alike.
 
 | DetailCraft | BS 8666:2020 | ACI 315-99 (Fig. 10) |
 |---|---|---|

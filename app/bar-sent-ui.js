@@ -3,7 +3,7 @@
  * bar-sent-ui.js — the lists of bars that were sent, on the screen (bar-sent.js, bar-list-rec.js): the line above the bending schedule, recording a list, what changed since the last one, taking it back.
  *
  *   mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) → { lines() → [nodes] }        for the bending schedule's tab (report-panel-ui.js)
- *   changeTable(changes, { codes, naming }) → rows of cells, the head first      changeSheets(changes, o) → sheets, the bars to add (or less than before) as the bending list draws them
+ *   changeTable(changes, { codes, naming }) → rows of cells, the head first; plain: the differences as numbers, for a file      changeSheets(changes, o) → sheets, the bars to add (or less than before) as the bending list draws them
  */
 import { el } from './ui-util.js';
 import { barListOn } from './sheet-gen.js';
@@ -21,17 +21,17 @@ import { t } from './i18n.js';
 
 /** A row of the schedule, or what a list says of one, as the lists show it. */
 const seen = (x) => (x.m === undefined ? { bar: x.bar, shape: x.shape, dims: x.dims, length: x.length, grade: x.grade || '' } : { bar: x.b, shape: x.s, dims: x.d, length: x.L, grade: x.g || '' });
-const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n), what = (x) => t('bar2.sent.k.' + x.k);
+const signed = (n, plain = false) => plain ? String(n) : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n), what = (x) => t('bar2.sent.k.' + x.k);
 
-export function changeTable(changes, { codes = 'dc', naming = 'imperial' } = {}) {
+export function changeTable(changes, { codes = 'dc', naming = 'imperial', plain = false } = {}) {
   const mm = (v) => (v === undefined ? '' : String(Math.round(v)));
   return [['mark', 'what', 'was', 'now', 'diff', 'size', 'shape', 'a', 'b', 'c', 'cut', 'steel'].map((k) => t('bar2.sent.col.' + k)),
-    ...changes.rows.map((x) => { const r = seen(x.row), d = scheduleDims(r.shape, r.dims, codes); return [x.m, what(x), String(x.was), String(x.now), signed(x.now - x.was), barLabel(r.bar, naming), shapeCode(r.shape, codes), mm(d.A), mm(d.B), mm(d.C), mm(r.length), r.grade]; })];
+    ...changes.rows.map((x) => { const r = seen(x.row), d = scheduleDims(r.shape, r.dims, codes); return [x.m, what(x), String(x.was), String(x.now), signed(x.now - x.was, plain), barLabel(r.bar, naming), shapeCode(r.shape, codes), mm(d.A), mm(d.B), mm(d.C), mm(r.length), r.grade]; })];
 }
 export function changeSheets(changes, o) {
   const own = { 'rc.sheet.bbs.title': o.title, 'rc.sheet.bbs.count': t('bar2.sent.col.diff'), 'rc.sheet.bbs.used': t('bar2.sent.col.what'), 'rc.sheet.bbs.none': t('bar2.sent.same') };
   const rows = changes.rows.map((x) => { const r = seen(x.row), n = x.now - x.was, unit = (barOf(r.bar)?.mass || 0) * r.length / 1000; return { ...r, mark: x.m, count: n, totalLength: r.length * n, totalWeight: unit * n, label: t('bar2.sent.row', { what: what(x), was: x.was, now: x.now }) + (r.grade ? ' · ' + r.grade : '') }; });
-  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, codesName: '', listNotes: [t('bar2.sent.sheet-note')] });
+  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, codesName: '', sub: t('bar2.sent.sheet-note'), listNotes: [] });
 }
 
 export function mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) {
@@ -71,7 +71,7 @@ export function mountBarSent({ ST, root, print, edit, ask, download, safeName, a
       const now = new Date(), when = localDay(now) + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       if (edit(t('bar2.sent.undo.add'), (tx) => addBarList(tx, { at: when, by: by.value, note: note.value, rows: listRows(rows) }))) { close(); print(t('bar2.sent.done', { list: sayBarList(lists().at(-1)), n: rows.length })); } else no.textContent = t('bar2.sent.err.not');
     };
-    const dlg = dialog('barSentNew', t('bar2.sent.add'), el('div', { className: 'dc-ask-text dlg-body-cc' }, el('p', {}, t('bar2.sent.text', { n: rows.length, bars: rows.reduce((n, r) => n + r.count, 0) })),
+    const dlg = dialog('barSentNew', t('bar2.sent.add').replace('…', ''), el('div', { className: 'dc-ask-text dlg-body-cc' }, el('p', {}, t('bar2.sent.text', { n: rows.length, bars: rows.reduce((n, r) => n + r.count, 0) })),
       el('div', { className: 'dc-props' }, el('label', { for: by.id }, t('bar2.sent.by')), by, el('label', { for: note.id }, t('bar2.sent.note')), note),
       ...(sure ? [el('p', { dataset: { barSentRed: '' } }, el('strong', {}, t('bar2.sent.red', { n: red }))), el('label', {}, sure, ' ', t('bar2.sent.sure'))] : []), no),
     (close) => [button('barSentCancel', t('bar2.sent.cancel'), false, close), button('barSentGo', t('bar2.sent.go'), true, () => done(close))]);
@@ -85,7 +85,7 @@ export function mountBarSent({ ST, root, print, edit, ask, download, safeName, a
       const pages = changeSheets(c, { paper: paperOf(ST.settings.paper), textWidth, title, model: S().name, ref: modelRef(S()), date: localDay(), bar: barOf, barLabel: (b) => barLabel(b, names().naming), shapeCode: (s) => shapeCode(s, names().codes) || s, scheduleDims: (s, d) => scheduleDims(s, d, names().codes) });
       const { bytes, missing } = await toPdf(pages, { title }); if (await download(file + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(t('rc.sheets.saved', { n: pages.length }) + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : ''));
     };
-    const csv = async () => { if (await download(file + '.csv', '\ufeff' + toCsv(rows), 'text/csv')) print(t('bar2.sent.saved')); };
+    const csv = async () => { if (await download(file + '.csv', '\ufeff' + toCsv(changeTable(c, { ...names(), plain: true })), 'text/csv')) print(t('bar2.sent.saved')); };
     const [head, ...body] = rows, right = (i) => (i >= 2 && i <= 4) || (i >= 7 && i <= 10) ? 'n' : '';
     const dlg = dialog('barSentChanges', title, el('div', { className: 'dlg-body-cc', style: 'overflow:auto;max-height:65vh' }, ...(body.length ? [el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...head.map((h, i) => el('th', { className: right(i), scope: 'col' }, h)))), el('tbody', {}, ...body.map((r) => el('tr', {}, ...r.map((v, i) => el('td', { className: right(i) }, v))))))] : [el('p', {}, t('bar2.sent.same'))])),
       (close) => [...(body.length ? [button('barSentCsv', t('app.rep.csv'), false, csv), button('barSentPdf', t('bar2.sent.pdf'), false, pdf)] : []), button('barSentClose', t('page.dlg.close'), true, close)], true);
