@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: dcd29ed0
+from: ff79eb98
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -105,6 +105,7 @@ DetailCraft construye estas uniones:
 | Archivos NC de un tubo curvado con cortes, de una C o Z conformada en frío con muescas, de un corte que termina dentro del espesor de una pared o deja una pared en dos partes, y de una abertura que atraviesa una pared en ángulo | Estas piezas se quedan sin archivo NC, y {{ui:Revisar archivos NC…}} dice por qué; consulte [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
 | Tornillos, soldaduras, rebajes, ejes, cargas y piezas curvas leídos de SDNF y CIS/2; sólidos de STEP convertidos en acero; conexión en vivo con un servidor de incidencias (BCF) | Se leen piezas, chapas y taladros, y lo demás se cuenta ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)); las incidencias van por archivo ([Intercambiar incidencias con otras especialidades](topic:coordination-issues)) |
 | Código de máquina para mesas de corte (código G, ESSI), velocidades de corte, cortes comunes a dos piezas, puentes, corte en bisel; piezas volteadas en la chapa | {{ui:Anidado de chapas}} coloca las piezas en sus chapas por su forma verdadera y escribe un DXF de cada chapa para el programa de su mesa ([Colocar piezas en chapas para corte](topic:plate-nesting)) |
+| Plantas, alzados, detalles de obra, IFC, KISS, DXF de chapas y reparto de chapas congelados con lo que se envía a producción; pasar las notas de una hoja a la marca nueva de las piezas que se quedan; el hormigón en el mismo envío | Se congelan los planos de partes y conjuntos, las marcas, las cantidades, las listas y los archivos NC ([Enviar a producción](topic:send-to-production)); para el hormigón, el registro de las listas de barras enviadas |
 | Horas de trabajo, costes, compras, y existencias más allá de las chapas de un ordenador; conexión en vivo con un sistema de producción; leer etiquetas con la cámara; códigos de barras; peso por eje, ataduras y permisos de carretera de un camión | {{ui:Producción}} guarda las etapas, los lotes y las cargas, lee la tabla del taller e imprime etiquetas con código QR ([Seguir la producción](topic:production), [Cargar camiones](topic:truck-loads)) |
 | Sitios de piezas soldadas marcados en tubos redondos y perfiles conformados en frío en los archivos NC | Se escriben la marca de pieza (SI) y las chapas soldadas a un perfil I (KO), y toda pieza soldada en toda cara plana cuando usted [lo elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes) |
 | Agujeros de tornillos, tornillos, conectores de perno, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y de lista de materiales; consulte [Exportar el modelo de acero a USD](topic:usd) |

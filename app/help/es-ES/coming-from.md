@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 0efa6880
+from: 0ee507b7
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -41,6 +41,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 | Archivos SDNF, CIS/2 y STEP | {{ui:Acero para otros programas…}} escribe los tres, de todo el modelo, una fase o la selección; SDNF y CIS/2 también se leen, con una tabla para los nombres de perfiles ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)) |
 | Incidencias BCF en un programa de coordinación | {{ui:Incidencias con otras especialidades (BCF)…}}: leer, ir a la vista, contestar y escribir de vuelta, versiones 2.1 y 3.0 ([Intercambiar incidencias con otras especialidades](topic:coordination-issues)) |
 | Anidado de chapas en un programa de corte | {{ui:Anidado de chapas}}: formas verdaderas en sus chapas y restos, movidas a mano si quiere, con plano, DXF y lista de corte de cada chapa. Sin código de máquina ([Colocar piezas en chapas para corte](topic:plate-nesting)) |
+| Congelar o liberar para fabricación piezas ya numeradas | {{ui:Enviar a producción…}} congela marcas, cantidades, planos, listas y archivos NC de las piezas que elija, y una revisión las vuelve a abrir ([Enviar a producción](topic:send-to-production)) |
 | Estado de fabricación, lotes y embarques en un sistema de producción | La pestaña {{ui:Producción}}: etapas por pieza con historial y color, lotes con sus propias listas y archivos CNC, cargas de camión con dibujo y lista de embarque, y una tabla para enviar al taller y leer de vuelta ([Seguir la producción](topic:production), [Cargar camiones](topic:truck-loads)) |
 | Exportación IFC | {{ui:IFC}}: IFC 4.3 o IFC4 de todo el modelo, con armaduras |
 | Armadura en cualquier pieza de hormigón | Zapatas con parrillas, [pedestales](topic:footings-and-rebar) y barras de arranque, y vigas, pilares, losas y muros rectangulares en la pestaña {{ui:Hormigón}} ([Detallar vigas, pilares, losas y muros de hormigón armado](topic:reinforced-concrete)) |

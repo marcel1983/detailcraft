@@ -15,6 +15,7 @@
  * person's new objects number from their own range (client c: c × 1e6 + n); `seq` is personal.
  */
 
+import { sentWhy, mayReach } from './send-guard.js';
 import { pack, unpack, joinPageInvite } from './live-client.js';
 import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
@@ -40,11 +41,11 @@ import { cleanStored, copyPictures } from './issue-copies.js';
 import { attachPresence, threeView, pointsBox } from './live-presence.js';
 import { threeFollow } from './live-follow.js';   // 0.9 ED.1: follow a view (the camera)
 
-export const SCHEMA = 28;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the settings and the check data of the prequalified moment connections, the radius cut (conn-seismic.js, rbs-cut.js), plates laid on sheets (pnest-rec.js), the point clouds (pc-rec.js), plates rolled, conical or twisted (shell.js); 10: members rolled to several runs or to a helix (curve-shape.js); 11: stairs with turns, landings and storeys (steelstair/stair-rec.js); 12: slotted holes and bolt tightening, anchors in concrete, joints and cuts of file version 16 (sixteen.js); 13: the report formats of the project (orep-rec.js); 14: more connections than a build before it keeps of a model (model.js usesMany): it would go on with fewer than the others; 15: what else a footing has (foot-rec.js); 16: concrete elements, loose bars, grid lines and levels sent one by one (state-lists.js); 17: how the sheets are written, marks of pieces with other shop bolts (sheet-gen.js); 18: what else a project says of its bars and its concrete, and the lists of bars that were sent (bars2.js); 19: the tanks among the forms (tank-rec.js); 20: what else the sheets say (sheet-says.js); 21: their bottoms, annular plates, top angles and stiffening rings; 23: the lowest tie of a pedestal over the bends of its bars (foot-rec.js ties.above); 25: tanks calculated with the 13th edition of API 650; 26: the faces of the columns among what the sheets say; 28: further closed ties of columns and pedestals, a strength given for footings whose text says none (bars2.js usesBars3)
+export const SCHEMA = 28;   // 2: the notes, moved marks and views of the drawings (sheet-state.js), which a build before them would refuse in the middle of a session; 3: the piece each of them is on, and those lists sent record by record from the first one; 4: what a connection has beside its settings (conn-kinds.js extra, design), and the welds put in by hand (hand-welds.js); 5: the connections of the user's (own-state.js); 6: the further grids and the named work planes (grids.js, work-plane.js), mark rules, the finish of a member and what a kept mark says of them (mark-rules.js), the drawings laid under the model (ref-rec.js); 7: the reference models (rmod-rec.js), the clash rules and what is kept of the clashes (clash-rules.js, clash-book.js), the issues exchanged with others (bcf-rec.js), the forms of the generators (gen-kinds.js); 8: the production and the truck loads (prod-rec.js), versions kept with a name (ver-rec.js); 9: the settings and the check data of the prequalified moment connections, the radius cut (conn-seismic.js, rbs-cut.js), plates laid on sheets (pnest-rec.js), the point clouds (pc-rec.js), plates rolled, conical or twisted (shell.js); 10: members rolled to several runs or to a helix (curve-shape.js); 11: stairs with turns, landings and storeys (steelstair/stair-rec.js); 12: slotted holes and bolt tightening, anchors in concrete, joints and cuts of file version 16 (sixteen.js); 13: the report formats of the project (orep-rec.js); 14: more connections than a build before it keeps of a model (model.js usesMany): it would go on with fewer than the others; 15: what else a footing has (foot-rec.js); 16: concrete elements, loose bars, grid lines and levels sent one by one (state-lists.js); 17: how the sheets are written, marks of pieces with other shop bolts (sheet-gen.js); 18: what else a project says of its bars and its concrete, and the lists of bars that were sent (bars2.js); 19: the tanks among the forms (tank-rec.js); 20: what else the sheets say (sheet-says.js); 21: their bottoms, annular plates, top angles and stiffening rings; 23: the lowest tie of a pedestal over the bends of its bars (foot-rec.js ties.above); 25: tanks calculated with the 13th edition of API 650; 26: the faces of the columns among what the sheets say; 27: how many pieces an issued part drawing said (issues.js saidQty), and the sendings to production (send-rec.js); 28: further closed ties of columns and pedestals, a strength given for footings whose text says none (bars2.js usesBars3)
 export const ID_BLOCK = 1e6;
 const SHEETS = Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id']));
 /** Lists a model has only when there is something in them: they are compared and sent as empty ones, so two people who put the first note, or take the last one away while the other adds one, keep both. */
-const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, 'plateNests', 'reportFormats', 'barLists', ...SHEET_KEYS];
+const OPTIONAL = ['gens', 'moreGrids', 'workPlanes', 'ownConns', 'welds', 'spotWelds', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'versions', ...PROD_LISTS, 'plateNests', 'reportFormats', 'barLists', 'sendings', ...SHEET_KEYS];
 const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k] || []])), sheetSetup: s.sheetSetup || {}, rc: withRc(s) });
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
@@ -52,15 +53,15 @@ function applyTo(s, ops) {
   if (!s.sheetSetup && on('sheetSetup', 2)) s.sheetSetup = {};
   if (!s.rc && on('rc', 2)) s.rc = withRc(s);
   CORE.apply(s, ops.filter((op) => !isFyDefault(op))); fyKept(s, ops);
-  if (on('rc')) tidyRc(s); if (on('grids') || on('levels') || on('barLists')) inOrder(s);
+  if (on('rc')) tidyRc(s); if (on('grids') || on('levels') || on('barLists') || on('sendings')) inOrder(s);
   for (const k of OPTIONAL) if (Array.isArray(s[k]) && !s[k].length) delete s[k];
   if (s.sheetSetup && !Object.keys(s.sheetSetup).some((k) => k !== 'v')) delete s.sheetSetup; else if (s.sheetSetup) s.sheetSetup.v = 1;
   return s;
 }
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
-const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'rc', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'plateNests', 'reportFormats', 'barLists', 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
-const LISTS_SENT = { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', 'plateNests/*/sheets': 'id', ...INNER, ...SHEETS };
+const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'rc', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'plateNests', 'reportFormats', 'barLists', 'sendings', 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
+const LISTS_SENT = { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', 'plateNests/*/sheets': 'id', ...INNER, ...SHEETS };
 /** The lists whose things are sent one by one: a window never sends one of them whole. Plant steel and the saved connection settings are sent whole. */
 export const ONE_BY_ONE = new Set(Object.keys(LISTS_SENT).filter((k) => !k.includes('/')));
 const CORE = stateCore({
@@ -88,7 +89,7 @@ export const ISSUE_ROOM = 400 * 1024;
 // ---- what arrives is read as strictly as a file (untrusted: anyone let in as an editor can send it) ----
 const NAMES = new Set(['__proto__', 'constructor', 'prototype']);
 const pathOk = (op) => op.o === 'g' || (Array.isArray(op.path) && op.path.length > 0 && op.path.every((s) => typeof s === 'string' && s !== '' && !NAMES.has(s)));
-const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', gens: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', clashRules: 'id', clashBook: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', ...SHEETS };
+const BY_ID = { members: 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', plant: 'id', gens: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', connTemplates: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', clashRules: 'id', clashBook: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', ...SHEETS };
 const plainText = (v) => v === undefined || v === null || v === '';
 /** Does the value `b` read from a file say what `a` says? A field the reader adds (a default) does not count. */
 function kept(a, b) {
@@ -225,6 +226,7 @@ export function createLive(getModel) {
       else if ((m.state.pictures || []).some((p) => p.hash === h)) { if (pngSize(text)) m.pictureSrcs?.put(text); } else if (namedFiles(m.state).includes(h)) { if (packedText(text)) m.refFiles.put(text); } else if (m.state.ids?.hash === h) m.idsTexts?.put(text);
     }
   }
+  const hosted = {};   // what build() keeps between looks at the edits of others
   const live = {
     app: 'detailcraft', schema: SCHEMA,
     get client() { return client; },
@@ -280,7 +282,7 @@ export function createLive(getModel) {
         s = applyTo(JSON.parse(JSON.stringify(now)), ops);
         const { bad } = readBack(s);
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
-        const why = see?.(s, now); if (why) return why;
+        const why = see ? see(s, now) : mayReach(ops) && (now.sendings || s.sendings) && sentWhy(now, s, hosted) ? 'sent' : null; if (why) return why;   // no server: who opened the session looks whether it changes what was sent to production
       } catch { return 'invalid'; }
       const ids = new Set((s.members || []).map((m) => m.id));
       const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? parts(v).some(bad) : false);

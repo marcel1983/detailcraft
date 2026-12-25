@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: dcd29ed0
+from: ff79eb98
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -105,6 +105,7 @@ DetailCraft construye estas conexiones:
 | Archivos NC de un tubo rolado con cortes, de una C o Z formada en frío con muescas, de un corte que termina dentro del espesor de una pared o deja una pared en dos partes, y de una abertura que atraviesa una pared en ángulo | Estas piezas se quedan sin archivo NC, y {{ui:Revisar archivos NC…}} dice por qué; vea [Enviar archivos NC al taller](topic:nc-export#what-is-not-written) |
 | Pernos, soldaduras, despatines, ejes, cargas y piezas curvas leídos de SDNF y CIS/2; sólidos de STEP convertidos en acero; conexión en vivo con un servidor de incidencias (BCF) | Se leen piezas, placas y agujeros, y lo demás se cuenta ([Enviar acero a otros programas y leer el de ellos](topic:exchange-steel)); las incidencias van por archivo ([Intercambiar incidencias con otras especialidades](topic:coordination-issues)) |
 | Código de máquina para mesas de corte (código G, ESSI), velocidades de corte, cortes comunes a dos placas, puentes, corte en bisel; placas volteadas en la lámina | {{ui:Anidado de placas}} acomoda las placas en sus láminas por su forma verdadera y escribe un DXF de cada lámina para el programa de su mesa ([Acomodar placas en láminas para corte](topic:plate-nesting)) |
+| Plantas, elevaciones, detalles de obra, IFC, KISS, DXF de placas y acomodo de placas congelados con lo que se envía a producción; pasar las notas de una hoja a la marca nueva de las piezas que se quedan; el concreto en el mismo envío | Se congelan los planos de partes y ensambles, las marcas, las cantidades, las listas y los archivos NC ([Enviar a producción](topic:send-to-production)); para el concreto, el registro de las listas de varillas enviadas |
 | Horas de trabajo, costos, compras, y existencias más allá de las láminas de una computadora; conexión en vivo con un sistema de producción; leer etiquetas con la cámara; códigos de barras; peso por eje, amarres y permisos de carretera de un camión | {{ui:Producción}} guarda las etapas, los lotes y las cargas, lee la tabla del taller e imprime etiquetas con código QR ([Seguir la producción](topic:production), [Cargar camiones](topic:truck-loads)) |
 | Lugares de piezas soldadas marcados en tubos redondos y secciones formadas en frío en los archivos NC | Se escriben la marca de pieza (SI) y las placas soldadas a un perfil I (KO), y toda pieza soldada en toda cara plana cuando usted [lo elige](topic:nc-export#check-each-file-and-choose-what-a-machine-takes) |
 | Perforaciones para pernos, pernos, pernos de cortante, soldaduras y cimentaciones en la exportación USD | Están en las salidas IFC, NC y lista de materiales; vea [Exportar el modelo de acero a USD](topic:usd) |

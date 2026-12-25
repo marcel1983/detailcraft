@@ -2,7 +2,7 @@
 title: Seleccionar con ventana, desplazar, girar, simetría y cambiar varios
 summary: Arrastre una ventana para seleccionar, arrastre las piezas seleccionadas para desplazarlas, desplace, gire o aplique simetría a la selección (o a una copia), recorte, divida o junte miembros, o cambie el perfil, material, posición o rotación de varios miembros a la vez.
 keywords: lazo, lasso, borde, selección a mano alzada, arrastrar, arrastrar y soltar, mover arrastrando, ajuste, ventana, captura, selección por recuadro, arrastrar para seleccionar, seleccionar varios, desplazar, girar, simetría, voltear, copiar, cambiar varios, varios miembros, perfil, material, posición, rotación, varía, línea de rejilla, recortar, extender, dividir, partir, unir, filtro de selección, seleccionar por propiedades
-from: 4b9c02b6
+from: c91fb756
 ---
 
 Cada una de estas acciones es un solo paso de deshacer: una vez {{key:Mod+Z}} lo revierte todo.
@@ -144,3 +144,4 @@ Bloquee los miembros que ya terminó, para que nada los cambie por error mientra
 - Un cambio que tocaría algo bloqueado se rechaza completo, y la barra de estado lo dice. Si borra una columna bloqueada junto con una viga libre, no se borra ninguna.
 - Sus {{ui:Propiedades}} dicen que está bloqueado y muestran {{ui:Desbloquear}}. En una pieza soldada a un miembro bloqueado muestran {{ui:Desbloquear el ensamble}}. {{ui:Desbloquear}} en el menú {{ui:Edición}} › {{ui:Más}} desbloquea los miembros seleccionados. Su plano de taller sí se puede abrir: eso no cambia nada.
 - El bloqueo se guarda en el archivo. Una copia de un miembro bloqueado no queda bloqueada. {{key:Ctrl}}+{{key:Z}} deshace un bloqueo como cualquier otro cambio.
+- Bloquear no congela marcas, cantidades ni planos. Para lo que ya va al taller, use [Enviar a producción](topic:send-to-production).
