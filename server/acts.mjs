@@ -11,22 +11,24 @@
  *   A.waiting() → { n, since, of: [{ project } | {}] } | null      the lines that wait, for the state page. They are also in acts-late.json in the data folder, where that can be written, so that a restart does not lose them
  *   A.list(project | null, { before, from, to, u, kinds, most }) → [act]     the newest first, clean, with their n; { k: 'lost', lines, n, at } stands where lines cannot be read
  *   A.people(project) → [{ u, name }]
- *   KINDS of a project: made, name, rights, guard, keep, letgo, copy, file, removed, restored    of the server: signin, user, useradd, password, made, removed, restored, copynow
+ *   KINDS of a project: made, name, rights, guard, zone, keep, letgo, copy, file, removed, restored    of the server: signin, user, useradd, password, made, removed, restored, copynow
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { line, readLines, writeSafe, writeJson, readJson, syncDir, ACTS } from './disk.mjs';
 import { cleanLine } from './users.mjs';
 import { cleanRights } from '../app/central-rights.js';
+import { cleanZone } from '../app/zone-shape.js';
 
-export const ROLL = 2e6, KINDS = new Set(['made', 'name', 'rights', 'guard', 'keep', 'letgo', 'copy', 'file', 'removed', 'restored', 'signin', 'user', 'useradd', 'password', 'copynow']);
+export const ROLL = 2e6, KINDS = new Set(['made', 'name', 'rights', 'guard', 'zone', 'keep', 'letgo', 'copy', 'file', 'removed', 'restored', 'signin', 'user', 'useradd', 'password', 'copynow']);
 const NOW = 'acts.log', WAIT = 'acts-late.json', LATE = 1000, FULL = new Set(['ENOSPC', 'EDQUOT']);
-const num = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null), bool = (v) => v === true;
+const ZONE = /^zn-[1-9]\d{0,8}$/, num = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null), bool = (v) => v === true;
 const rights = (v) => (v && typeof v === 'object' ? (v.newer ? { newer: true } : cleanRights(v)) : null), guard = (v) => (v && typeof v === 'object' ? { on: bool(v.on), who: v.who === 'manage' ? 'manage' : 'ask' } : null);
 /** As it is shown: what a hand or a bad disk put in the file is a text or nothing. */
 export function cleanAct(v) {
   const o = { n: num(v.n) ?? 0, at: typeof v.at === 'string' && !Number.isNaN(Date.parse(v.at)) ? new Date(v.at).toISOString() : '', u: cleanLine(v.u, 40), by: cleanLine(v.by, 80), k: KINDS.has(v.k) ? v.k : 'other' };
-  if (o.k === 'rights') return { ...o, who: cleanLine(v.who, 40), name: cleanLine(v.name, 80), from: rights(v.from), to: rights(v.to) };
+  if (o.k === 'rights') { const z = v.zones && typeof v.zones === 'object' ? Object.fromEntries(Object.keys(v.zones).filter((k) => ZONE.test(k)).slice(0, 200).map((k) => [k, cleanLine(v.zones[k], 40)])) : null; return { ...o, who: cleanLine(v.who, 40), name: cleanLine(v.name, 80), from: rights(v.from), to: rights(v.to), ...(z ? { zones: z } : {}) }; }   // the names they had then
+  if (o.k === 'zone') { const of = (x) => cleanZone(x).zone, a = of(v.from), b = of(v.to), form = (z) => (z ? { name: z.name, pts: z.pts, z: z.z, edge: z.edge } : null); return { ...o, id: ZONE.test(v.id) ? v.id : '', from: form(a), to: form(b) }; }
   if (o.k === 'guard') return { ...o, from: guard(v.from), to: guard(v.to) };
   if (o.k === 'user') return { ...o, name: cleanLine(v.name, 80), what: (Array.isArray(v.what) ? v.what : []).filter((x) => ['admin', 'noadmin', 'off', 'on', 'shown', 'password'].includes(x)) };
   if (o.k === 'other') return o;
