@@ -10,7 +10,7 @@ const NS = 'http://www.w3.org/2000/svg', svg = (tag, at = {}, ...kids) => { cons
 const HUES = [262, 150, 30, 200, 330, 95, 0, 230];
 
 export function zonePlan(data, zones, { corners = null, onCorner = null } = {}) {
-  const P = [...data.points, ...zones.flatMap((z) => z.pts), ...(corners || [])]; if (P.length < 2) for (const s of data.all.slice(0, 2000)) P.push([s[0], s[1]], [s[2], s[3]]); if (P.length < 2) P.push([0, 0], [10000, 10000]);
+  const P = [...data.points, ...zones.flatMap((z) => z.pts), ...(corners || [])]; for (const s of data.all) P.push([s[0], s[1]], [s[2], s[3]]); if (P.length < 2) P.push([0, 0], [10000, 10000]);
   const lo = [0, 1].map((k) => P.reduce((m, p) => Math.min(m, p[k]), Infinity)), hi = [0, 1].map((k) => P.reduce((m, p) => Math.max(m, p[k]), -Infinity)), W = Math.max(hi[0] - lo[0], hi[1] - lo[1], 1000), k = 640 / W, pad = 34, w = (hi[0] - lo[0]) * k + 2 * pad, h = (hi[1] - lo[1]) * k + 2 * pad;
   const X = (v) => +((v - lo[0]) * k + pad).toFixed(1), Y = (v) => +(h - pad - (v - lo[1]) * k).toFixed(1), at = (p) => X(p[0]) + ',' + Y(p[1]), out = svg('svg', { viewBox: `0 0 ${w.toFixed(0)} ${h.toFixed(0)}`, class: 'zone-plan', role: onCorner ? 'group' : 'img', 'aria-label': t('central.zones.plan'), style: `max-width: ${Math.round(w * 1.3)}px` });
   out.append(svg('g', { class: 'steel' }, svg('path', { d: data.all.map((s) => (Math.abs(s[0] - s[2]) + Math.abs(s[1] - s[3]) < 1 ? `M${X(s[0]) - 1.5},${Y(s[1])}h3` : `M${X(s[0])},${Y(s[1])}L${X(s[2])},${Y(s[3])}`)).join('') })));

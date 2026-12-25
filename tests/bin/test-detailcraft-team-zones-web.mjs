@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+/* SPDX-License-Identifier: Apache-2.0 */
+/** The routes of the shop's server for zones (server/api-zones.mjs, api-people.mjs, api-history.mjs, acts.mjs, projects.mjs), on 127.0.0.1 with requests made by hand: who makes one, what is refused and why, what is kept, a zone
+ *  somebody works in, the numbers of the page, the history. Made-up people only. Run: node bin/test-detailcraft-team-zones-web.mjs */
+import path from 'node:path';
+import fs from 'node:fs';
+import net from 'node:net';
+import http from 'node:http';
+import { ok, done, srv, TMP, words, beam, go, Md, settle } from '../lib/room-kit.mjs';
+const { Users } = await srv('users.mjs'), { Projects } = await srv('projects.mjs'), { Copies } = await srv('copies.mjs'), { makeWeb } = await srv('web.mjs'), { loadConfig } = await srv('config.mjs'), { strings } = await srv('page.mjs');
+const DIR = path.join(TMP, 'web'), eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, [a, b]), said = []; fs.mkdirSync(DIR);
+const port = await new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+const users = new Users(DIR), all = () => new Projects(DIR, { strings, say: (s) => said.push(s), quiet: 500, patience: 6000 }), say = (s) => said.push(s);
+let projects, web; async function start() { projects = all(); web = makeWeb({ config: { ...loadConfig(DIR), port }, dir: DIR, users, projects, copies: new Copies(DIR, projects, { dir: path.join(DIR, 'copies'), keep: 2, hours: 24 }, say), say }); await new Promise((r) => web.server.listen(port, '127.0.0.1', r)); }
+await start(); const HOST = '127.0.0.1:' + port, P4 = { boss: 'made up for test 1', dan: 'made up for test 2', eva: 'made up for test 3', leo: 'made up for test 4' }, id = {};
+for (const [name, password] of Object.entries(P4)) id[name] = (await users.add({ name, password, admin: name === 'boss', mustChange: false })).id;
+const ask = (p, as, body) => new Promise((yes, no) => { const post = body !== undefined, r = http.request({ host: '127.0.0.1', port, path: '/api/' + p, method: post ? 'POST' : 'GET', agent: false, headers: { Host: HOST, ...(post ? { Origin: 'http://' + HOST } : {}), ...(as ? { Cookie: 'dc_session=' + as.cookie, 'X-DC-Token': as.token } : {}) } }, (res) => { let t = ''; res.on('data', (x) => { t += x; }); res.on('end', () => { let j = null; try { j = JSON.parse(t); } catch { /* a file */ } yes({ s: res.statusCode, j, t, h: res.headers, e: j?.error }); }); }); r.on('error', no); if (post) r.write(typeof body === 'string' ? body : JSON.stringify(body)); r.end(); });
+const S = {}; for (const [name, password] of Object.entries(P4)) { const r = await ask('login', null, { name, password }); S[name] = { cookie: /dc_session=([^;]+)/.exec(r.h['set-cookie'][0])[1], token: r.j.token }; }
+const m = new Md.Model(Md.starterState('Hall')); go(m, (tx) => { for (let i = 0; i < 40; i++) tx.addMember(beam({ start: [i % 2 ? 1000 : 14000, 100 * i, 0], end: [i % 2 ? 7000 : 20000, 100 * i, 0] })); tx.addMember(beam({ start: [6000, 3000, 0], end: [18000, 3000, 0] })); });
+const p = (await ask('projects', S.boss, JSON.stringify({ name: 'Hall' }) + '\n' + m.toJSON())).j.id, give = (as, who, rights) => ask(`p/${p}/people`, S[as], { user: id[who], rights }), of = async (who) => (await ask(`p/${p}/people`, S.boss)).j.people.find((u) => u.id === id[who]).rights, F = path.join(DIR, 'projects', p, 'project.json'), file = () => JSON.parse(fs.readFileSync(F, 'utf8'));
+const box = (x0, x1) => [[x0, 0], [x1, 0], [x1, 6000], [x0, 6000]], make = (as, z) => ask(`p/${p}/zones`, S[as], z), list = async (as) => (await ask(`p/${p}/zones`, S[as])).j, all0 = file();
+
+{ // who makes one, and what is refused
+  await give('boss', 'dan', { rights: ['detail', 'manage'] }); await give('boss', 'eva', { rights: ['detail'], phases: null, kinds: null }); eq([file().people[id.eva], 'zones' in file()], [{ rights: ['detail'], phases: null }, false], 'without a zone the file is as it was'); void all0;
+  eq([(await make('eva', { name: 'North', pts: box(0, 12000) })).s, (await make('leo', { name: 'North', pts: box(0, 12000) })).s, (await ask(`p/${p}/zones`, S.leo)).s, (await ask(`p/${p}/zones`, null)).s], [403, 404, 404, 401], 'not who only details, not who is not in it');
+  const bad = [[{ pts: box(0, 12000) }, 'name'], [{ name: 'x', pts: [[0, 0]] }, 'corners'], [{ name: 'x', pts: [[0, 0], [1, 'a'], [5, 5]] }, 'number'], [{ name: 'x', pts: [[0, 0], [9000, 0], [9000, 9000], [4500, 100], [0, 9000]] }, 'inward'], [{ name: 'x', pts: box(0, 12000), z: [5, 1] }, 'heights'], [{ name: 'x', pts: box(0, 12000), edge: 1e9 }, 'edge']], got = []; for (const [z] of bad) got.push((await make('dan', z)).e); eq(got, bad.map(([, w]) => 'zone-' + w), 'said why');
+  const a = await make('dan', { name: '<b>North</b>', pts: box(0, 12000), edge: 300 }), b = await make('dan', { name: 'South', pts: box(12000, 24000) }); eq([a.j, b.j, (await make('dan', { name: 'south', pts: box(0, 5000) })).e], [{ id: 'zn-1', used: [] }, { id: 'zn-2', used: [] }, 'zone-taken'], 'two of them; no second with the same name');
+  const l = await list('eva'); eq([l.zones.map((z) => [z.id, z.name, z.n, z.edge]), l.pieces, l.none, l.across.length, 'used' in l, 'used' in await list('dan')], [[['zn-1', '<b>North</b>', 20, 300], ['zn-2', 'South', 20, 300]], 41, 1, 1, false, true], 'who works on it sees them, and only who manages sees whose rights go by them');
+}
+{ // rights
+  eq((await give('dan', 'eva', { rights: ['detail', 'manage'], phases: null, kinds: null, zones: ['zn-1'] })).s, 200, 'given'); eq([await of('eva'), file().people[id.eva].v, file().people[id.eva].rights], [{ rights: ['detail', 'manage'], phases: null, kinds: null, zones: ['zn-1'] }, 2, []], 'kept so that a server from before lets her look only');
+  eq((await give('dan', 'eva', { rights: ['detail', 'manage', 'status'] })).s, 200, 'an older page names no zones'); eq((await of('eva')).zones, ['zn-1'], 'they stay'); eq((await give('dan', 'eva', { rights: ['detail'], phases: null, zones: ['zn-9'] })).e, 'zone-gone', 'a zone that is not there cannot be given');
+  const me = (await ask(`p/${p}`, S.eva)).j.project; eq([me.zones, me.places], [['zn-1'], [{ id: 'zn-1', name: '<b>North</b>' }]], 'she is told, by name');
+  eq([(await give('eva', 'leo', { rights: ['detail'], phases: null, kinds: null, zones: ['zn-1'] })).s, (await give('eva', 'leo', { rights: ['detail'], phases: null, kinds: null, zones: ['zn-1', 'zn-2'] })).e, (await give('eva', 'leo', { rights: ['detail'], phases: null, kinds: null, zones: null })).e, (await make('eva', { name: 'Mine', pts: box(0, 5000) })).e, (await ask(`p/${p}/zones/drop`, S.eva, { id: 'zn-2' })).e, (await ask(`p/${p}/name`, S.eva, { name: 'x' })).e], [200, 'zones', 'zones', 'zones', 'zones', 'zones'], 'she gives her own zone and nothing more, and makes none');
+  const r = (await ask(`p/${p}/reach`, S.dan)).j.people; eq([r[id.eva].n, r[id.leo].n, r[id.dan].n, r[id.eva].of, (await ask(`p/${p}/reach`, S.leo)).s], [20, 20, 41, 41, 403], 'how much of it that is, only for who manages');
+}
+{ // changed, and taken away
+  const z = (await list('dan')).zones[0]; eq([(await ask(`p/${p}/zones/drop`, S.dan, { id: 'zn-1' })).e, (await ask(`p/${p}/zones/drop`, S.dan, { id: 'zn-1' })).j.say], ['zone-used', 'eva, leo'], 'not while somebody works in it');
+  const was = { name: z.name, pts: z.pts, z: z.z, edge: z.edge }, c = await make('dan', { id: 'zn-1', name: 'North', pts: box(0, 18000), edge: 300, was }); eq([c.j, (await ask(`p/${p}/reach`, S.dan)).j.people[id.eva].n], [{ id: 'zn-1', used: ['eva', 'leo'] }, 21], 'larger: she reaches the beam across too'); eq((await make('dan', { id: 'zn-1', name: 'North', pts: box(0, 9000), edge: 300, was })).e, 'zone-changed', 'an older page does not write over it');
+  await give('dan', 'eva', { rights: ['detail'], phases: null, kinds: null, zones: null }); await give('dan', 'leo', null); eq([(await ask(`p/${p}/zones/drop`, S.dan, { id: 'zn-1' })).s, (await ask(`p/${p}/zones/drop`, S.dan, { id: 'zn-1' })).e, (await make('dan', { name: 'New', pts: box(0, 6000) })).j.id], [200, 'zone-gone', 'zn-3'], 'then it goes, and its number is not given again'); eq(file().people[id.eva], { rights: ['detail'], phases: null }, 'and without zones her line is as before');
+}
+{ // the history
+  const h = async (as, b = {}) => (await ask(`p/${p}/history`, S[as], b)), rows = (await h('dan', { how: 'rules' })).j.rows.map((x) => x.act).filter(Boolean), zones = rows.filter((x) => x.k === 'zone'); eq(zones.map((x) => [x.id, x.from?.name ?? null, x.to?.name ?? null]), [['zn-3', null, 'New'], ['zn-1', 'North', null], ['zn-1', '<b>North</b>', 'North'], ['zn-2', null, 'South'], ['zn-1', null, '<b>North</b>']], 'who made, changed and took away a zone'); const g = rows.filter((x) => x.k === 'rights' && x.to?.zones); ok(g.length >= 2 && g[0].by && g.every((x) => x.zones['zn-1'] === '<b>North</b>'), 'and who got one, with the name it had then', g[0]);
+  eq([(await h('eva', { zone: 'zn-2' })).s, (await h('eva', { zone: 'zn-1' })).e, (await h('eva')).j.rows.some((x) => x.act)], [200, 'zone-gone', false], 'by zone; one that is gone is said; rights are not for everybody');
+}
+{ // it lasts, and what is broken in the file fits nothing
+  await give('dan', 'eva', { rights: ['detail'], phases: null, kinds: null, zones: ['zn-2'] }); await settle(); web.server.closeAllConnections?.(); await new Promise((r) => web.server.close(r)); await projects.stop(); eq(await (async () => { const P = all(); const w = P.whoIn(users.get(id.eva), P.get(p)); return [w.zones, w.places.map((z) => z.name)]; })(), [['zn-2'], ['South']], 'after a restart');
+  const j = file(); j.zones[0] = { ...j.zones.find((z) => z.id === 'zn-2'), pts: 'x' }; j.zones = j.zones.slice(0, 1); fs.writeFileSync(F, JSON.stringify(j)); const P = all(), w = P.whoIn(users.get(id.eva), P.get(p)); eq([w.zones, w.places], [['zn-2'], []], 'a zone that cannot be read holds nothing, and she is not let into all');
+}
+done('team-zones-web');

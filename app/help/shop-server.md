@@ -82,7 +82,26 @@ What each may do is set in the page of every project, under {{ui:What each may d
 - Base plates and anchors are joints, not concrete. A rack is made of members and needs both.
 - Everybody who may detail can still add a profile, keep a version and write in the issues.
 
-Phases and kinds can be used together. Nobody gives a right, a phase or a kind that he does not have himself. A server with an older version of the program lets a person with a limit on kinds only look, so nobody gets more than you gave.
+**Only some zones.** A zone is a named part of the building. Who manages the whole project makes one under {{ui:Zones}}: choose lines, choose crossings on the plan, or type the corners, and heights if it is one floor. Then give it with the button in the column {{ui:Zones}}. That person changes only pieces that are wholly in his zones, for detailing, issuing, production and unlocking alike:
+
+| Piece | Where it counts as being |
+|---|---|
+| Beam, column, brace | along its whole axis; a bent one along its curve |
+| Plate, slab, wall, concrete beam or column | at all its corners |
+| Footing | at its middle; a long one along its axis |
+| Stair, rack, handrail, platform | in all its pieces |
+| Joint, weld, base plate, shop record | in all the pieces it joins or names, a base plate in its footing too |
+
+- The {{ui:Edge that still counts as inside, mm}} is 300 at first, so a column on the border line is in both zones.
+- A beam from one zone into the next is only for a person who has both, and so is its joint. Let zones overlap by the bay on the border when two people need it.
+- A piece cannot be taken out of a zone, or fetched from another, with a move. Grids, levels, sheets, profiles and settings are of the whole job, and so is anything whose place cannot be told.
+- Moving a grid line does not move a zone. The page says which corners no longer lie on their lines.
+- When a change in one zone moves a joint that reaches a piece in the next, whoever works there is told, now or at the next opening.
+- A zone somebody works in cannot be taken away. When you change it, the rights of the people named change at once.
+
+Under each name the page says how many pieces and connections that person can change. The program refuses a change outside the zone at once, also without a connection, and says which piece is outside.
+
+Phases, kinds and zones can be used together; every limit counts. Nobody gives a right, a phase, a kind or a zone that he does not have himself. A server with an older version of the program lets a person with a limit on kinds or zones only look, so nobody gets more than you gave.
 
 The server itself holds to the rights, whatever a window sends. A change that is not allowed is undone on the screen, with the reason, and the rest of your work stays.
 
@@ -140,7 +159,7 @@ What somebody else said last in the same field stays, also when it is the same v
 
 The shop status, issued drawings, versions, issues and other people's files always stay. The order of things in their lists is not put back either. If one of the pieces was already made or drawn, the page says how many.
 
-You may take back your own changes. Those of others take {{ui:manage the project}} for the whole project. Phases, kinds of work, locked members and [large deletes](topic:shop-server#large-deletes) count as always. What cannot be taken back is listed with the reason.
+You may take back your own changes. Those of others take {{ui:manage the project}} for the whole project. Phases, kinds of work, zones, locked members and [large deletes](topic:shop-server#large-deletes) count as always. What cannot be taken back is listed with the reason.
 
 The version before is kept first, and those whose changes were taken back are told. This is itself a change and can be taken back the same way. It reaches back to the last {{ui:Go back}}, and as far as the server still keeps every single change; the page says from when. At most 2,000 changes go in one go.
 
@@ -160,7 +179,7 @@ Versions with a name are always kept. A project can have 500; {{ui:Need not stay
 
 {{ui:History}}, on the project's page, lists what everybody did, the newest first and as far back as it is kept. Nobody can change or remove a line of it there.
 
-1. Choose a person, a time, what was done ({{ui:New}}, {{ui:Deleted}}, {{ui:Changed}}, {{ui:Production}}…), a kind of work, a phase, or a mark (for concrete, its name or number). Several together narrow it down. A piece that went from phase 1 to 2 is found under both.
+1. Choose a person, a time, what was done ({{ui:New}}, {{ui:Deleted}}, {{ui:Changed}}, {{ui:Production}}…), a kind of work, a phase, a zone, or a mark (for concrete, its name or number). Several together narrow it down. A piece that went from phase 1 to 2 is found under both, and so is one that went from one zone to another. A zone counts as it is drawn now. Who made, changed or took away a zone is listed with the rights.
 2. {{ui:Only this}}, beside a piece, shows what happened to that one. In the program, pick a piece, press the button beside the project's name and choose {{ui:History of this piece}}.
 3. {{ui:Older}} goes on further back.
 4. Tick changes and press {{ui:Take these back…}} to undo them (“Take changes back”). You see what would change first.

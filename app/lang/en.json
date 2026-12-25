@@ -14330,7 +14330,7 @@
   "central.zones.level": "a level…",
   "central.zones.off": "{n} of its corners or heights no longer lie on the lines and levels it was made on. The zone has not moved: change it if it should.",
   "central.zones.none": "Pieces wholly in no zone: {n} of {of}.",
-  "central.zones.across": "The red dots are the {n} of them that lie partly in a zone.",
+  "central.zones.across": "Red dots: those that lie partly in a zone ({n}).",
   "central.zones.new": "New zone",
   "central.zones.make": "Make the zone",
   "central.zones.save": "Save the zone",
