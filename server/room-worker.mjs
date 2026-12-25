@@ -43,6 +43,7 @@ const DO = {
   plan: ({ text, q, who }) => { try { return room.plan(text, q, who, id); } catch (e) { throw e.code ? e : Object.assign(e, { code: 'not-model', say: e.message }); } },
   look: ({ plan, take, who }) => room.look(plan, take, who), join: ({ plan, take, q, who, label, big }) => room.join3(plan, take, q, who, label, big),
   takeBackList: ({ who, ...how }) => room.back.list(who, how), takeBack: ({ who, qs, label }) => room.back.plan(qs, who, label),
+  history: (how) => room.history.find(how),
   text: ({ hash }) => room.text(hash), giveText: ({ hash, text }) => room.giveText(hash, text),
   /** Can this folder be a project? Only looked at. */
   sound() {

@@ -6,6 +6,7 @@
  *   const R = new Room(store, { send(conn, message), all(message, except), drop(conn), now });   R.open()   drop: end the line of one, who then comes back by himself
  *   R.join(conn, who, hello) · R.message(conn, message) · R.leave(conn) · R.setWho(conn, who)     who: { id, name, rights: [..], phases: [..] | null }
  *   R.keep(who, label) · R.versions() · R.goBack(q, who, all) · R.fileAt(q) · R.takeCopy(who) · R.plan(text, q, who, project) · R.look(id, take, who) · R.join3(id, take, q, who, label, big)
+ *   R.history.find(…)     the edits with filters, as far back as the journals go (history.mjs)
  *   R.back.list(who, …) · await R.back.plan(qs, who, label)     changes taken back (take-back.mjs): its plan goes on with R.look and R.join3, as a copy's does
  *   R.text(hash) · R.giveText(hash, text)
  *
@@ -37,6 +38,7 @@ import { planWhole } from '../app/ver-back.js';
 import { named, stepsLeft } from './store.mjs';
 import { TakeBack } from './take-back.mjs';
 import { Large } from './large.mjs';
+import { History } from './history.mjs';
 import { PlantSteel } from './plant-list.mjs';
 import { goneIn } from '../app/central-guard.js';
 import { Names, describe, between } from './naming.mjs';
@@ -92,7 +94,7 @@ function readBack(model) { const m = new Model(); m.load(model.toJSON()); return
 export class Room {
   constructor(store, { send, all, drop = () => {}, now = Date.now, limits = {}, guard = null }) {
     this.store = store; this.send = send; this.all = all; this.drop = drop; this.now = now; this.L = { ...LIMITS, ...limits };
-    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this); this.back = new TakeBack(this);
+    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this); this.back = new TakeBack(this); this.history = new History(this);
   }
 
   // ---- the model ----

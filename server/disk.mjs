@@ -7,6 +7,7 @@
  *   sum(text) → sha256 hex         syncDir(dir)                         line(obj) → a journal line
  *   Journal(file)                  .add(obj) one line, on the disk when it returns (when it cannot be, the file is as before and it throws) · .size · .close()
  *   readJournal(file) → { list, cut, end }    the sound lines from the start; cut: what follows them could not be used (end: where the sound part ends)
+ *   readLines(file) → [{ v } | { bad: n }]          every sound line, going on after the ones that are not (n of them one after another): for what is only read. A last line without its end is bad too
  *   room(dir) → { free, total } in bytes, or null where it cannot be told
  *   copyNow(from, to) → { bytes, names }               a copy of a project: its newest sound model file with its journal, at one go; names: the files the rest is made of
  *   await copyRest(from, to, { names, prev }) → { bytes, written, lost }     and then all the rest: the versions, the journals between them, what was joined. File by file, so the project goes on meanwhile. What is in the
@@ -65,7 +66,22 @@ export function readJournal(file) {
   return { list, cut: b.length - at, end: at };
 }
 
+export function readLines(file) {
+  let b; try { b = fs.readFileSync(file); } catch (e) { return e.code === 'ENOENT' ? [] : [{ bad: 1 }]; }
+  const out = []; let at = 0;
+  while (at < b.length) {
+    const nl = b.indexOf(10, at), end = nl < 0 ? b.length : nl; let v;
+    if (nl >= 0 && b[at + 16] === 32) { const s = b.toString('utf8', at + 17, end); if (sum(s).slice(0, 16) === b.toString('latin1', at, at + 16)) try { v = JSON.parse(s); } catch { /* it is none */ } }
+    if (v && typeof v === 'object') out.push({ v }); else if (out.at(-1)?.bad) out.at(-1).bad++; else out.push({ bad: 1 });
+    at = end + 1;
+  }
+  return out;
+}
+
 export function room(dir) { try { const s = fs.statfsSync(dir); return { free: s.bavail * s.bsize, total: s.blocks * s.bsize }; } catch { return null; } }
+
+/** What was done to the project beside the model (acts.mjs). */
+export const ACTS = /^acts(?:-\d{12})?\.log$/;
 
 /** The names of a project's model files, newest first: m-<12 digits> (.detailcraft, or .detailcraft.gz when it is an earlier one), m-….json beside it. */
 export function modelFiles(dir) {
@@ -77,7 +93,7 @@ export const logOf = (dir, q) => path.join(dir, 'l-' + String(q).padStart(12, '0
 const putSound = (a, b) => { const d = fs.readFileSync(a); writeSafe(b, d); if (sum(fs.readFileSync(b)) !== sum(d)) throw new Error('the copy reads back different'); return d.length; };
 export function copyNow(from, to) {
   makeDir(to);
-  const files = modelFiles(from), take = ['project.json', 'seats.json', 'told.json'];
+  const files = modelFiles(from), take = ['project.json', 'seats.json', 'told.json', ...fs.readdirSync(from).filter((n) => ACTS.test(n))];
   const good = files.find((f) => { try { const meta = readJson(path.join(from, f.stem + '.json')); return sum(fs.readFileSync(path.join(from, f.stem + '.detailcraft'))) === meta.sum; } catch { return false; } });
   if (!good) throw new Error('no sound model file');
   // the journals from that file on, and the texts that are not in it yet

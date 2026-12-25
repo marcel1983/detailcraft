@@ -82,6 +82,7 @@ export class Program {
       const end = part.indexOf('>') + 1, open = part.slice(0, end);
       if (/type="importmap"/.test(open)) { map = JSON.parse(part.slice(end, part.lastIndexOf('</script>'))).imports || {}; return '<!--map-->'; }
       const src = /\ssrc="(\/[^"]*)"/.exec(open)?.[1]; if (src && /type="module"/.test(open)) entries.push(src);
+      if (/type="application\/json"/.test(open) && !/id="cc-lang"/.test(open)) return open + part.slice(end).replace(/"(\/assets\/)/g, (_, u) => '"' + base + u);   // what a script is told to read
       return tag(open) + part.slice(end);
     });
     const turned = {}; for (const [k, v] of Object.entries(map)) turned[k] = v.startsWith('/') ? base + v : v;

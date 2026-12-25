@@ -5,7 +5,7 @@
  *
  *   const N = new Names(state, { marks })       marks and places as they are in this state; what it does not have any more is said by its profile and place
  *   N.of(list, id, x) → { list, id, type?, mark?, profile?, name?, word?, place?, n?, stages? }      x: the thing as it was, when the state has it no longer. word: a key of the language files
- *   describe(ops, before, N, { most }) → { list: [{ what, how: 'add' | 'del' | 'set', fields: [{ field, from, to }] }], n }     what these ops do to a state; n: to how many things in all
+ *   describe(ops, before, N, { most, fields, left }) → { list: [{ what, how: 'add' | 'del' | 'set', fields: [{ field, from, to }] }], n }     what these ops do to a state; n: to how many things in all. most, fields, left: things, settings of one, steps looked at
  *   between(a, b) → [{ field, from, to }]      what is other in one thing
  */
 import { build } from '../app/build.js';
@@ -51,14 +51,14 @@ export class Names {
   }
 }
 
-export function describe(ops, before, N, { most = 12 } = {}) {
-  const by = new Map(); let left = 4000;
+export function describe(ops, before, N, { most = 12, fields = FIELDS, left = 4000 } = {}) {
+  const by = new Map();
   for (const op of ops) {
     if (op.o === 'g' || op.o === 'ord') continue;
     const { list: at, id, rest } = split(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined), own = [...at.split('/'), '#' + id], whole = !!id && !rest.length && op.o !== 'put', key = at + '/' + id;
     let e = by.get(key); if (!e) by.set(key, e = by.size < most ? { list: at, id, how: 'set', fields: [], x: undefined } : null); if (!e || --left < 0) continue;
     if (whole) { e.how = op.o === 'add' ? (e.how === 'del' ? 'set' : 'add') : 'del'; e.x = op.o === 'add' ? op.v : valueAt(before, own); continue; }
-    if (e.fields.length >= FIELDS) continue;
+    if (e.fields.length >= fields) continue;
     if (op.path[0] === 'loads' && op.path[2] === 'snap') continue;   // the list a sent load keeps goes with 'sent'
     const field = rest.filter((s) => s[0] !== '#').join('.'); if (e.fields.some((f) => f.field === field)) continue;
     e.fields.push(op.o === 'put' ? fieldOf(field, valueAt(before, op.path), op.v) : { field });

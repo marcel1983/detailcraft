@@ -10,7 +10,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { makeDir, readJson, writeJson, writeSafe, room, syncDir } from './disk.mjs';
+import { makeDir, readJson, writeJson, writeSafe, room, syncDir, ACTS } from './disk.mjs';
 
 const NAME = /^copy-\d{8}-\d{6}$/, size = (dir) => { let n = 0; try { for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name); n += e.isDirectory() ? size(p) : e.isFile() ? fs.statSync(p).size : 0; } } catch { /* gone meanwhile */ } return n; };
 export { size };
@@ -36,6 +36,7 @@ export class Copies {
     try {
       const users = path.join(this.dir, 'users.json');
       if (fs.existsSync(users)) writeSafe(path.join(part, 'users.json'), fs.readFileSync(users));
+      for (const n of fs.readdirSync(this.dir)) if (ACTS.test(n)) writeSafe(path.join(part, n), fs.readFileSync(path.join(this.dir, n)));
       const P = this.projects; let off = () => P.off.keys(true);
       try { off(); } catch (e) { missing.push(P.removed); this.say('copy: ' + (e.stack || e)); off = () => []; }   // all of them would be lacking, and nobody told
       const done = new Map(), next = () => {   // one that was taken off or brought back since it was copied is in the copy already

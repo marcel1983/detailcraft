@@ -5,7 +5,7 @@ import { showProject } from './project.js';
 import { showPeople } from './people.js';
 import { showState } from './state.js';
 import { showRemoved } from './removed.js';
-import { kindsText } from '/assets/apps/detailcraft/dev/central-words.js';
+import { mayText } from '/assets/apps/detailcraft/dev/central-words.js';
 
 const main = document.getElementById('shop'), wanted = () => { const p = new URLSearchParams(location.search).get('p'); return /^[0-9a-f]{16}$/.test(p || '') ? p : null; };
 const at = () => location.hash.slice(1);
@@ -41,10 +41,9 @@ async function signOut() { try { await api('logout', {}); } catch { /* it is out
 async function showProjects(box) {
   const { projects } = await api('projects'), off = el('div', {}); if (S.user.admin) await showRemoved(off, () => showProjects(box)).catch(tell);
   put(box, el('div', { className: 'head' }, el('h1', {}, t('central.projects')), S.user.admin ? btn(t('central.new'), make, { main: true, key: 'new' }) : null),
-    projects.length ? el('ul', { className: 'projects' }, ...projects.map((p) => el('li', { className: 'card' }, el('h2', {}, p.name), el('p', {}, p.in.length ? t('central.in', { list: p.in.join(', ') }) : t('central.in.none')), el('p', { className: 'note' }, rightsText(p)),
+    projects.length ? el('ul', { className: 'projects' }, ...projects.map((p) => el('li', { className: 'card' }, el('h2', {}, p.name), el('p', {}, p.in.length ? t('central.in', { list: p.in.join(', ') }) : t('central.in.none')), el('p', { className: 'note' }, mayText(p)),
       el('div', { className: 'foot' }, el('a', { className: 'button', href: '#p/' + p.id, 'aria-label': t('central.more.of', { name: p.name }) }, t('central.more.about')), el('a', { className: 'button main', href: '/p/' + p.id, 'aria-label': t('central.open.of', { name: p.name }) }, t('central.open')))))) : el('p', { className: 'card' }, t(S.user.admin ? 'central.projects.none.admin' : 'central.projects.none')), off);
 }
-export const rightsText = (p) => t('central.may', { what: p.rights.length ? p.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look') }) + (p.phases ? ' ' + t('central.may.phases', { list: p.phases.join(', ') || '—' }) : '') + (p.kinds ? ' ' + t('central.may.kinds', { list: kindsText(p.kinds) }) : '');
 function make() {
   const name = el('input', { type: 'text', required: true, maxLength: 80 }), file = el('input', { type: 'file', accept: '.detailcraft,.json' });
   file.addEventListener('change', () => { if (file.files[0] && !name.value) name.value = file.files[0].name.replace(/\.(detailcraft|json)$/i, '').slice(0, 80); });
@@ -55,6 +54,7 @@ function make() {
   } }).then((r) => { if (!r) return; location.hash = 'p/' + r.id; if (r.warnings?.length) dialog({ title: t('central.new.warnings'), body: [el('ul', {}, ...r.warnings.map((w) => el('li', {}, w)))] }); });
 }
 
+const decoded = (s) => { try { return decodeURIComponent(s); } catch { return ''; } };
 let run = 0;
 async function route() {
   if (!S.user || S.user.mustChange) return;
@@ -63,14 +63,14 @@ async function route() {
     el('span', { className: 'who' }, S.user.shown), langPick(), btn(t('central.password.change'), () => changePassword(), { key: 'password' }), btn(t('central.signout'), signOut, { key: 'signout' })), el('p', { id: 'say', role: 'status' }), box);
   document.title = t('central.title');
   try {
-    const p = /^p\/([0-9a-f]{16})$/.exec(here), inner = el('div', { className: 'page' });
-    if (p) await showProject(inner, p[1]); else if (here === 'people' && S.user.admin) await showPeople(inner); else if (here === 'state' && S.user.admin) await showState(inner); else await showProjects(inner);
+    const p = /^p\/([0-9a-f]{16})(?:\?piece=([^&?]{1,200}))?$/.exec(here), inner = el('div', { className: 'page' });
+    if (p) await showProject(inner, p[1], p[2] ? decoded(p[2]) : ''); else if (here === 'people' && S.user.admin) await showPeople(inner); else if (here === 'state' && S.user.admin) await showState(inner); else await showProjects(inner);
     if (mine === run) box.replaceWith(inner);
   } catch (e) { if (mine === run) { put(box, el('p', { className: 'card' }, errText(e)), btn(t('central.projects'), () => { location.hash = 'projects'; if (here === 'projects' || !here) route(); })); } }
 }
 function start() {
   if (S.user.mustChange) return changePassword(true);
-  const p = wanted(); if (p) { history.replaceState(null, '', '/#p/' + p); }
+  const p = wanted(); if (p) { const piece = new URLSearchParams(location.search).get('piece'); history.replaceState(null, '', '/#p/' + p + (piece ? '?piece=' + encodeURIComponent(piece.slice(0, 60)) : '')); }
   route();
 }
 S.onOut = (why) => { if (why === 'change') return changePassword(true); if (S.user) { S.user = null; signIn(t('central.err.signin')); } };
