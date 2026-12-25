@@ -2,7 +2,7 @@
 /**
  * foot-more.js — the bars a footing has beside those of rebar.js (records: foot-rec.js): mats lapped by the stock length, the top mat, starters of
  * further columns, pedestals. No DOM. mm. rebar.js footingBars asks for them; every group is as its own, and a set is either { origin, sDir, tDir }
- * or, for a tie or a crosstie, { pts } (the legs' vertices, bent at the group's `rc`).
+ * or, for a tie or a crosstie, { pts } (the legs' vertices, bent at the group's `rc`; level: which tie of the pedestal a crosstie goes with, from below, where its crossties were chosen).
  *
  *   lapOf(f, bar, { clear, top, pct }) → { len, req, clause, auto, why }   the lap of a mat's bars; why: 'fc' (the concrete's strength cannot be read), 'big' (no laps)
  *   matsOf(f) → [{ key: 'bx' | 'by' | 'ux' | 'uy', b, A (outside to outside), leg, n, clear, top }]       the mats' bars, as rebar.js puts them
@@ -10,7 +10,7 @@
  *                    apart: neighbors lap at different places; false: there is no room for that and all lap at one place
  *   cutRun(f, mat, plan, i) → [{ s, e, first, last }]    one bar's pieces along its run
  *   upperMat(f, K), pedestalBars(f, K)      K = { frame, P, put }: groups in the footing's own axes
- *   crossOf(p) → the crossties it asks for        pedHeld(p, pedestal) → { want, held, free, fit }: the bars between its corners that they really hold
+ *   crossOf(p) → the crossties it asks for        pedHeld(p, pedestal) → { want, held, free, fit, lie }: the bars between its corners that they really hold
  *   pedestal(f, p) → what is needed of one: { n, at (its bars), zs { low, main, top }, lapNeed, lap, stand, cage, held, clear, … }
  *
  * The lap of a mat: every other bar is lapped further along (rc/laps.js lapShift) where the bar is long enough for it. ASTM bars: ACI 318-19 class B
@@ -21,7 +21,7 @@ import { BARS, hookLeg, cutLength, layout } from './rebar.js';
 import { planRun, cleanLapPlan, lapShare, lapShift } from './rc/laps.js';
 import { lap as lapLen, develop, roundUp } from './rc/anchorage.js';
 import { bend, hookTail, closedTie, outDims, centerLength } from './rc/bars.js';
-import { crosstie, wanted, crossFit, freeBars } from './rc/inner-ties.js';
+import { crosstie, wanted, crossFit, inLayers, freeBars } from './rc/inner-ties.js';
 import { mpaOf } from './foot-rec.js';
 import { rowsOf } from './foot-rows.js';
 import { t } from './i18n.js';
@@ -117,12 +117,15 @@ export function pedestal(f, p) {
 /** The crossties a pedestal asks for (rc/inner-ties.js): its own record, or the general rule when they are just on. Further closed ties are not made yet: the general rule stands in, and foot-check.js says so. */
 export const crossOf = (p) => (p.ties.inner && p.ties.inner.k !== 'hoops' ? p.ties.inner : p.ties.cross ? { k: 'rule' } : null);
 
-/** Which bars between the corners of a pedestal its crossties hold → { want, held, free, fit } (rc/inner-ties.js): those that do not fit do not count. */
+/** Which bars between the corners of a pedestal its crossties hold → { want, held, free, fit, lie } (rc/inner-ties.js): those that do not fit do not count. lie: { w, d } their layers; the usual ones always lie in one a side, as they were always drawn. */
 export function pedHeld(p, G) {
   const { b, q } = G, rc = bend(q, 'tie').rc, box = [p.w / 2 - p.cover, p.d / 2 - p.cover], bars = [...G.at, ...(G.lap ? G.at.map(([x, y]) => { const l = Math.hypot(x, y) || 1; return [x - x / l * b.db, y - y / l * b.db]; }) : [])].map(([x, y]) => ({ x, y, db: b.db }));
-  const one = (key, along, across, half, at) => crossFit(G.ties[key].map((i) => ({ i, pts: crosstie([0, 0, 0], along, across, 2 * half - q.db, at[i], b, q, rc, G.code, { flip: i % 2 === 1, both: p.ties.inner?.ends === 135 }) })), { bars, box, q, rc, slack: Math.max(0, rc - (b.db + q.db) / 2) * (Math.SQRT2 - 1) });
-  const fit = { w: one('w', [0, 1, 0], [1, 0, 0], box[1], G.xs), d: one('d', [1, 0, 0], [0, 1, 0], box[0], G.ys) }, held = Object.fromEntries(['w', 'd'].map((s) => [s, G.ties[s].filter((i) => !fit[s]?.bad.includes(i))]));
-  return { want: G.ties, held, free: { w: freeBars(p.long.nw, G.gapW, held.w), d: freeBars(p.long.nd, G.gapD, held.d) }, fit };
+  const own = !!p.ties.inner, side = (key, along, across, half, at) => {
+    const look = (list) => crossFit(list.map((i) => ({ i, pts: crosstie([0, 0, 0], along, across, 2 * half - q.db, at[i], b, q, rc, G.code, { flip: i % 2 === 1, both: p.ties.inner?.ends === 135 }) })), { bars, box, q, rc, slack: Math.max(0, rc - (b.db + q.db) / 2) * (Math.SQRT2 - 1) });
+    const { f, lie } = own ? inLayers(G.ties[key], look) : { f: look(G.ties[key]), lie: [G.ties[key]] }; return { f, lie, held: G.ties[key].filter((i) => !f?.bad.includes(i)) };
+  };
+  const w = side('w', [0, 1, 0], [1, 0, 0], box[1], G.xs), d = side('d', [1, 0, 0], [0, 1, 0], box[0], G.ys);
+  return { want: G.ties, held: { w: w.held, d: d.held }, free: { w: freeBars(p.long.nw, G.gapW, w.held), d: freeBars(p.long.nd, G.gapD, d.held) }, fit: { w: w.f, d: d.f }, lie: { w: w.lie, d: d.lie } };
 }
 
 export function pedestalBars(f, K) {
@@ -139,10 +142,11 @@ export function pedestalBars(f, K) {
     const rc = bend(q, 'tie').rc, tail = hookTail(q, p.ties.hook, G.code, 'tie').value, levels = [...G.zs.low, ...G.zs.main, ...G.zs.top];
     const ties = levels.map((z) => ({ pts: closedTie(X(0, 0, z), ez, ex, ey, p.w - 2 * p.cover - q.db, p.d - 2 * p.cover - q.db, tail + rc * Math.tan((p.ties.hook === 90 ? 45 : 67.5) * Math.PI / 180), q.db, p.ties.hook, rc) })), shape = p.ties.hook === 90 ? 'T90' : 'T';
     if (ties.length) group(t('rebar.role.ped-ties'), p.ties.bar, shape, outDims(shape, ties[0].pts, q, rc), centerLength(ties[0].pts, rc), ties, { rc, key: 'pt' });
-    for (const [list, along, across, half, dir, lift] of [[G.ties.w, ey, ex, p.d / 2, G.xs, 1], [G.ties.d, ex, ey, p.w / 2, G.ys, 2]]) {
+    const lie = p.ties.inner ? pedHeld(p, G).lie : { w: [G.ties.w], d: [G.ties.d] }, under = lie.w.length;
+    for (const [list, along, across, half, dir, lift, side] of [...lie.w.map((l, m) => [l, ey, ex, p.d / 2, G.xs, 1 + m, 'w']), ...lie.d.map((l, m) => [l, ex, ey, p.w / 2, G.ys, 1 + under + m, 'd'])]) {
       if (!list.length || !levels.length) continue;
-      const sets = levels.flatMap((z, k) => list.map((i) => ({ pts: crosstie(X(0, 0, z - lift * q.db), along, across, 2 * (half - p.cover) - q.db, dir[i], b, q, rc, G.code, { flip: (k + i) % 2 === 1, both: p.ties.inner?.ends === 135 }) })));
-      group(t('rebar.role.ped-cross'), p.ties.bar, 'X', outDims('X', sets[0].pts, q, rc), centerLength(sets[0].pts, rc), sets, { rc, key: lift > 1 ? 'pd' : 'pw' });
+      const sets = levels.flatMap((z, k) => list.map((i) => ({ pts: crosstie(X(0, 0, z - lift * q.db), along, across, 2 * (half - p.cover) - q.db, dir[i], b, q, rc, G.code, { flip: (k + i) % 2 === 1, both: p.ties.inner?.ends === 135 }), ...(p.ties.inner ? { level: k } : {}) })));
+      group(t('rebar.role.ped-cross'), p.ties.bar, p.ties.inner?.ends === 135 ? 'X135' : 'X', outDims('X', sets[0].pts, q, rc), centerLength(sets[0].pts, rc), sets, { rc, key: 'p' + side });
     }
   }
 }

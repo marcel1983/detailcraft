@@ -196,8 +196,8 @@ export function elementSheet(item, o) {
       const R = CX + secU * ss / 2, top = CY + secV * ss / 2, said = new Set(), sides = [], tops = [], say = (g) => { const m = markOf.get(g); if (!m || said.has(m)) return ''; said.add(m); return o.barLabel(g.bar) + ' ' + m; };
       const right = (g, x, y) => { const s = say(g); if (s) sides.push({ s, x, y }); }, over = (g, x, y) => { const s = say(g); if (s) tops.push({ s, x, y }); };
       if (nearTie) right(nearTie.g, sx(nearTie.pts[3]), CY - secV * ss * 0.3);
-      for (const q of set) { const a = q.pts[1], b = q.pts[2]; if (q.side === 'd') right(q.group, Math.max(sx(a), sx(b)), sy(a)); }
-      for (const q of set) { const a = q.pts[1], b = q.pts[2]; if (q.side === 'w') over(q.group, sx(a), Math.max(sy(a), sy(b))); }
+      for (const q of set) { const a = q.pts[1]; if (q.side === 'd') right(q.group, R - (el.cover + 3 * o.bar(q.group.bar).db) * ss, sy(a)); }
+      for (const q of set) { const a = q.pts[1]; if (q.side === 'w') over(q.group, sx(a), top - (el.cover + 3 * o.bar(q.group.bar).db) * ss); }
       const long = res.groups.find((g) => g.role === 'long'); if (long) { const half = [el.w, el.d].map((v) => v / 2 - el.cover - o.bar(el.ties.bar).db - o.bar(el.long.bar).db / 2); right(long, CX + half[0] * ss, CY + half[1] * ss); }
       sides.sort((a, b) => a.y - b.y).forEach((q, i, l) => { q.at = i ? Math.max(q.y, l[i - 1].at + 3) : q.y; P([[q.x, q.y], [R + 1.5, q.at], [R + 2.5, q.at]], { w: 0.13 }); T(q.s, R + 3, q.at - 0.8, 2.2); });
       for (const q of tops) { P([[q.x, q.y], [q.x, top + 2]], { w: 0.13 }); T(q.s, q.x, top + 2.6, 2.2, { align: 'center' }); }
@@ -264,6 +264,7 @@ export function sketch(K, shape, x, y, wdt, h) {
   else if (shape === 'L') P([[L, B], [R, B], [R, T2]], { w: 0.35 });
   else if (shape === 'U') P([[L, T2], [L, B], [R, B], [R, T2]], { w: 0.35 });
   else if (shape === 'X') P([[L + 2.2, B + 2.2], [L + 0.6, B + 0.6], [L + 1.2, B], [R, B], [R, B + 2.6]], { w: 0.35 });   // a crosstie: 135° and 90°
+  else if (shape === 'X135') P([[L + 2.2, B + 2.2], [L + 0.6, B + 0.6], [L + 1.2, B], [R - 1.2, B], [R - 0.6, B + 0.6], [R - 2.2, B + 2.2]], { w: 0.35 });
   else if (shape === 'T90') P([[L + 4, T2], [L, T2], [L, B], [R, B], [R, T2 - 1], [L + 0.8, T2 - 1], [L + 0.8, T2 - 5]], { w: 0.35 });
   else if (shape === 'T') {   // the tie as it is bent: both hooks round the top left corner
     const r = 0.8, pts = closedTie([(L + R) / 2, (B + T2) / 2, 0], [0, 0, 1], [1, 0, 0], [0, 1, 0], R - L, T2 - B, 3 + r * Math.tan(67.5 * Math.PI / 180), 0, 135, r);

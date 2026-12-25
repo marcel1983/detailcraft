@@ -97,11 +97,18 @@ export function crossFit(set, { bars, box, q, rc, slack = 0 }) {
   return bad.size ? { bad: [...bad].sort((a, b) => a - b), ...worst } : null;
 }
 
+/** The crossties of one side in one layer or, where bars stand so near that the hooks of neighbors would meet, every other one in a layer of its own → { lie: [[i]], f } (look(list) → crossFit's answer) */
+export function inLayers(all, look) {
+  const f = look(all); if (!f || all.length < 2) return { f, lie: [all] };
+  const two = [0, 1].map((r) => all.filter((_, m) => m % 2 === r)), g = two.map(look).filter(Boolean);
+  if (g.reduce((v, q) => v + q.bad.length, 0) >= f.bad.length) return { f, lie: [all] };
+  return { lie: two, f: g.length ? { ...g.reduce((a, b) => (b.mm > a.mm ? b : a)), bad: g.flatMap((q) => q.bad).sort((a, b) => a - b) } : null };
+}
+
 /**
  * K = { P (x, y, z) → point, ex, ey, xs, ys (the bars of a side along the width, along the depth), box ([x, y] half the section inside the cover), clear ([along the width, along the depth]),
  *       b, q (the column's bar, the tie's), rc, code, inner, zs (its ties), hi (the highest a crosstie may reach: where the bars begin to bend into their hooks), bars ([{ x, y, db }] at any level) }
  * At each tie the crossties of one side lie right under it and those of the other under these; at the foot, where there is no concrete under the tie for them, all go over it.
- * Where bars stand so near that the hooks of neighbors would meet, those of a side lie in two layers.
  */
 export function columnTies({ P, ex, ey, xs, ys, box, clear, b, q, rc, code, inner, zs, hi, bars }) {
   const want = wanted(inner, xs.length, ys.length, ...clear), both = inner?.ends === 135, sides = [], ties = [], fit = {}, bent = [], held = { w: [], d: [] };
@@ -114,12 +121,8 @@ export function columnTies({ P, ex, ey, xs, ys, box, clear, b, q, rc, code, inne
   const one = (S, i, k, o, along = S.along, across = S.across) => crosstie(o, along, across, S.run, S.at[i], b, q, rc, code, { flip: (k + turn.get(S.side + i)) % 2 === 1, both, seat: true });
   const layers = [];   // [{ S, list }]: the crossties of one layer, from the tie away
   for (const S of sides) {
-    const look = (list) => crossFit(list.map((i) => ({ i, pts: one(S, i, 0, [0, 0, 0], S.u, S.v) })), { bars, box, q, rc }), all = want[S.side], two = [0, 1].map((r) => all.filter((_, m) => m % 2 === r));
-    let f = look(all), lie = [all];
-    if (f && all.length > 1) {   // bars so near that the hooks of two neighbors meet: every other crosstie goes in a layer of its own
-      const g = two.map(look).filter(Boolean), n = g.reduce((v, q) => v + q.bad.length, 0);
-      if (n < f.bad.length) { lie = two; f = g.length ? { ...g.reduce((a, b) => (b.mm > a.mm ? b : a)), bad: g.flatMap((q) => q.bad).sort((a, b) => a - b) } : null; }
-    }
+    const look = (list) => crossFit(list.map((i) => ({ i, pts: one(S, i, 0, [0, 0, 0], S.u, S.v) })), { bars, box, q, rc }), all = want[S.side];
+    const { f, lie } = inLayers(all, look);
     if (f) fit[S.side] = f; held[S.side] = all.filter((i) => !f?.bad.includes(i)); for (const list of lie) layers.push({ S, list });
   }
   const n = layers.length, spans = [];

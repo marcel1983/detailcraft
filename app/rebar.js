@@ -19,7 +19,7 @@
  *   S  straight                         A
  *   L  one 90° bend                     A (main leg) + B (hook leg), out-to-out
  *   U  two 90° bends, same side         A (middle) + B + C (legs), out-to-out
- *   T, T90 a closed tie, X a crosstie   A + B outside, C the hook tail; X: A outside, B and C the tails (foot-more.js, in pedestals)
+ *   T, T90 a closed tie, X, X135 a crosstie   A + B outside, C the hook tail; X: A outside, B and C the tails (foot-more.js, in pedestals)
  * In a schedule they print as DetailCraft's S / L / U, ACI 315 types or BS 8666 shape codes (shapeCode):
  *   BS 8666:2020  S → 00 (L = A), L → 11 (L = A + B − 0.5r − d), U → 21 (A, B, C with B the middle: L = A + B + C − r − 2d)
  *   ACI 315-99 Fig. 10  U with standard hooks both ends → Type 2 (A, B, G); a straight bar and a one-hook bar have no type

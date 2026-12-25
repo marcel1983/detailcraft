@@ -72,7 +72,7 @@ function pedProblems(f, p, say) {
   const G = pedestal(f, p), aci = G.code === 'aci';
   if (p.innerDropped) say('foot.warn.ped-inner-lost', { n2: p.innerDropped });
   if (p.ties.inner?.k === 'hoops') say('foot.warn.ped-hoops', {});   // stored; the general rule stands in (foot-more.js crossOf)
-  const { fit, free } = pedHeld(p, G);
+  const { fit, free, lie } = pedHeld(p, G);
   if (p.ties.inner) for (const s of ['w', 'd']) if (fit[s]) say('foot.warn.ped-fit-' + fit[s].why, { bar: q.name, which: barsWords({ [s]: fit[s].bad }), mm: r1(fit[s].mm) });
   // the bars
   const past = Math.max(...G.at.map(([x, y]) => pastSide(f, p.x + x, p.y + y, Math.abs(x) >= Math.abs(y) ? [x >= 0 ? 1 : -1, 0] : [0, y >= 0 ? 1 : -1]) + hookLeg(b) - b.db / 2));
@@ -87,7 +87,7 @@ function pedProblems(f, p, say) {
   }
   if (f.lap) { const long = cutLength('L', { A: G.top - p.cover - G.stand, B: hookLeg(b) }, b); if (!G.lap && long > f.lap.stock) say('foot.warn.ped-stock', { len: r0(long), stock: r0(f.lap.stock) }); }
   // two rounds of ties: one over the other, each with its crossties under it (foot-more.js pedestalBars)
-  const rounds = [...G.zs.low, ...G.zs.main, ...G.zs.top], pitch = Math.min(Infinity, ...rounds.slice(1).map((z, i) => z - rounds[i])), high = (1 + (G.ties.d.length ? 2 : G.ties.w.length ? 1 : 0)) * q.db;
+  const rounds = [...G.zs.low, ...G.zs.main, ...G.zs.top], pitch = Math.min(Infinity, ...rounds.slice(1).map((z, i) => z - rounds[i])), high = (1 + (G.ties.d.length ? lie.w.length + lie.d.length : G.ties.w.length ? lie.w.length : 0)) * q.db;
   if (pitch < high - 0.05) say('foot.warn.ped-ties-in', { has: r1(pitch), min: r1(high) }); else if (aci && pitch - q.db < 25) say('foot.warn.ped-ties-close', { gap: r0(pitch - q.db) });
   if (!aci) return say('foot.warn.ped-ec', {});
   const rho = G.As / G.Ag * 100, most = Math.min(16 * b.db, 48 * q.db, p.w, p.d), size = b.db <= 32.3 ? 9.5 : 12.7, cover = q.db <= 16.1 ? 40 : 50, clear = Math.max(40, 1.5 * b.db), zs = G.zs.main, gaps = [...zs, ...G.zs.top].map((z, i, l) => (i ? z - l[i - 1] : 0)), widest = Math.max(0, ...gaps);
