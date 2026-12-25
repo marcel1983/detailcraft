@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 390c1528
+from: 8e101dd7
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y no se guarda nada en un servidor.
@@ -72,6 +72,8 @@ Todas las exportaciones usan el nombre del modelo. Elíjalas en el grupo {{ui:Sa
 | {{ui:Doblado}} | `<nombre> bending schedule.csv` | Cada marca de barra de las zapatas. Consulte [Zapatas y armadura](topic:footings-and-rebar). |
 | {{ui:Plano de taller}} | `<nombre> <marca>.pdf` | `<nombre> Shop drawings.pdf` contiene una hoja por cada marca de pieza; {{ui:Descargar PDF}} entrega la que se muestra (A3 salvo que elija otro tamaño). Consulte [Crear planos de taller](topic:shop-drawings). |
 | {{ui:Planos}} | `<nombre> drawings.pdf`, `<nombre> <hoja>.pdf`; `<nombre> <hoja>.dwg` o `.dxf`, varios en `<nombre> drawings DWG.zip` (o `DXF.zip`) | Las plantas, alzados y planos de conjunto en el tamaño de hoja que elija; DWG y DXF a tamaño real, 1 unidad = 1 mm en el papel. Consulte [Planos de disposición general y de conjunto](topic:drawings). |
+| {{ui:DWG o DXF para otra oficina…}} | `<nombre> planos.dwg` o `.dxf`, `<nombre> <hoja>.dwg`; `<nombre> fondo.dwg` | El modelo a tamaño real con las hojas como presentaciones, o las plantas y alzados en su lugar, en capas con los nombres que usted elija. Vea [DWG o DXF para otra oficina](topic:drawings#download-for-an-office). |
+| {{ui:DWG o DXF para otra oficina…}} | `<nombre> planos.dwg` o `.dxf`, `<nombre> <hoja>.dwg`; `<nombre> fondo.dwg` | El modelo a tamaño real con las hojas como presentaciones, o las plantas y alzados en su lugar, en capas con los nombres que usted elija. Vea [DWG o DXF para otra oficina](topic:drawings#download-for-an-office). |
 | {{ui:USD}} | `<nombre>.usda`, `.usdc` o `.usdz` | Las piezas de acero como objetos 3D. Consulte [Exportar el modelo de acero como USD](topic:usd). |
 | {{ui:Informe de pesos por fase}} | `<nombre> informe de pesos.csv` o `.pdf` | Pesos por fase; el botón abre la pestaña desde la que se descarga. Consulte [Informe de material y peso por fase](topic:weight-report). |
 | {{ui:Archivo KISS para software de fabricación}} | `<nombre>.kss` | La lista de materiales para un programa de fabricación. Consulte [Exportar un archivo KISS](topic:kiss-export). |

@@ -2,7 +2,7 @@
 title: Abrir, guardar y exportar archivos
 summary: El archivo de modelo de DetailCraft, cada exportación que genera, dónde se guardan los archivos y qué cambia según el navegador y la conexión.
 keywords: abrir, guardar, exportar, descargar, archivo, json, ifc, nc1, dstv, csv, pdf, zip, formatos, importar
-from: 390c1528
+from: 8e101dd7
 ---
 
 DetailCraft tiene un archivo propio, el modelo, y un conjunto de exportaciones. Cada guardado y cada exportación es una descarga. No se sube nada y nada se guarda en un servidor.
@@ -72,6 +72,7 @@ Todas las exportaciones usan el nombre del modelo. Elíjalas en el grupo {{ui:Sa
 | {{ui:Doblado}} | `<name> bending schedule.csv` | Cada marca de varilla de las zapatas. Vea [Zapatas y varillas](topic:footings-and-rebar). |
 | {{ui:Plano de taller}} | `<name> <mark>.pdf` | `<name> Shop drawings.pdf` contiene una hoja por cada marca de pieza; {{ui:Descargar PDF}} descarga la hoja que se muestra (A3, salvo que elija otro tamaño). Vea [Hacer planos de taller](topic:shop-drawings). |
 | {{ui:Planos}} | `<name> drawings.pdf`, `<name> <sheet>.pdf`; `<name> <sheet>.dwg` o `.dxf`, varios en `<name> drawings DWG.zip` (o `DXF.zip`) | Las plantas, elevaciones y planos de ensamblaje en el tamaño de hoja que eligió; DWG y DXF a tamaño completo, 1 unidad = 1 mm en el papel. Vea [Planos de disposición general y de ensamblaje](topic:drawings). |
+| {{ui:DWG o DXF para otra oficina…}} | `<name> planos.dwg` o `.dxf`, `<name> <sheet>.dwg`; `<name> fondo.dwg` | El modelo a tamaño real con las hojas como presentaciones, o las plantas y elevaciones en su lugar, en capas con los nombres que usted elija. Vea [DWG o DXF para otra oficina](topic:drawings#download-for-an-office). |
 | {{ui:USD}} | `<name>.usda`, `.usdc` o `.usdz` | Las piezas de acero como objetos 3D. Vea [Exportar el modelo de acero como USD](topic:usd). |
 | {{ui:Reporte de peso por fase}} | `<name> reporte de peso.csv` o `.pdf` | Pesos por fase; el botón abre la pestaña desde la que se descarga. Vea [Reporte de materiales y peso por fase](topic:weight-report). |
 | {{ui:Archivo KISS para software de fabricación}} | `<name>.kss` | La lista de materiales para un programa de fabricación. Vea [Exportar un archivo KISS](topic:kiss-export). |
