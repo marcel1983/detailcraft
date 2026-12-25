@@ -95,7 +95,7 @@ export function ownersOf(state, list, x, seen = 0) {
   if (list === 'welds') return (Array.isArray(x.on) ? x.on : []).flatMap(owner);
   if (list === 'spotWelds') return x.on ? owner(x.on) : [];
   if (list === 'keptMarks') return (Array.isArray(x.ids) ? x.ids : []).flatMap(owner);
-  if (list === 'issues') return Object.keys(x.parts || {}).filter((k) => /^(part|footing):/.test(k)).flatMap((k) => owner(k.slice(k.indexOf(':') + 1)));
+  if (list === 'issues') return Object.keys(x.parts || {}).filter((k) => /^(part|footing):/.test(k)).flatMap((k) => owner(k.slice(k.indexOf(':') + 1))).concat(Object.keys(x.parts || {}).filter((k) => k.startsWith('note:rc.')).flatMap((k) => { const e = byId(state, 'rc/elements', k.slice(8)); return e ? [{ list: 'rc/elements', id: e.id, x: e }] : []; }));   // and the concrete on a plan (rc-plan.js)
   if (list === 'prodLog') return [...x.ids || [], ...x.to || []].flatMap(owner);
   if (list === 'lots') return x.rule ? [] : (x.ids || []).flatMap(owner);   // with a rule it takes in what comes later too: the whole job
   if (list === 'bundles') return (x.ids || []).flatMap(owner);

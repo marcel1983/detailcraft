@@ -87,6 +87,7 @@ import { sheetGenOn, barListOn } from './sheet-gen.js';
 import { says } from './sheet-says.js';   // what else the sheets of the project say
 import { planTops, elevTops, planNote, elevNote, offLine } from './plan-says.js';   // the top of steel on plans and elevations
 import { endNotes, markedEnds, signOnSheet, signsOnView } from './marked-end.js';   // the end of each piece the shop marks
+import { planConcrete, RC_ON } from './rc-plan.js';   // concrete beams, columns, walls and slabs on the plans
 import { lookWords, northWords, putNorth, bandNote } from './sheet-dir.js';   // north and the direction of view
 import { turnedOver, turnedNotes, topMark, topOnCamber, secondNote } from './turned-over.js';   // a piece that goes the other way up than it is drawn
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
@@ -946,8 +947,10 @@ export function planSheet(state, built, marks, level, i) {
   const above = k < lv.length - 1 ? Math.min(PLAN_BAND, (lv[k + 1].z - level.z) / 2) : PLAN_BAND;
   const view = { kind: 'plan', ...VIEW_DIR.plan(), A: [0, 0, 1], lo: level.z - below, hi: level.z + above, scaleHint: 1e-9 };
   let { prims, bbox } = gaContent(state, built, marks, view);
-  if (!prims.length) return null;
-  const several = gridsOn(state, [level]), all = several && layGrids(KIT, several, { pts: inkOf(prims) });   // grid-draw.js; null: the first grid alone, as below
+  const rc = planConcrete(state, view, level.z, KIT);   // null in a project whose plans do not have the concrete
+  if (!prims.length && !rc?.alone) return null;
+  const body = rc ? rc.pts.map((pts) => ({ pts })) : []; for (const { pts } of body) for (const [x, y] of pts) bbox = bbox ? grow(bbox, x, y, x, y) : { x0: x, y0: y, x1: x, y1: y };
+  const several = gridsOn(state, [level]), all = several && layGrids(KIT, several, { pts: inkOf([...prims, ...body]) });   // grid-draw.js; null: the first grid alone, as below
   const gx = several ? [] : state.grids.x, gy = several ? [] : state.grids.y;
   let bb = bbox;
   if (gx.length) bb = grow(bb, Math.min(...gx.map((g) => g.at)), bb.y0, Math.max(...gx.map((g) => g.at)), bb.y1);
@@ -975,12 +978,14 @@ export function planSheet(state, built, marks, level, i) {
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnPlan(state, prims), M, prims);
   if (said('tos')) { const q = planTops({ state, built }, prims, view, level.z); levelNote(S, q, q && planNote(q)); }
-  const north = northOn(S, state, AREA, prims.map((q) => q.pts.map(M))), ends = endsOn(S, { state, built, marks }, prims, view, M);
+  const north = northOn(S, state, AREA, [...prims, ...body].map((q) => q.pts.map(M))); rc?.draw(S, M, s, prims);
+  const ends = endsOn(S, { state, built, marks }, prims, view, M);
   drawPrims(S, prims, M, s);
+  rc?.names(S);
   all?.notes(S);
   S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t(APPROVAL ? 'sheet.plan.sub-approval' : 'sheet.plan.sub', { below: lenText(below), above: lenText(above) }) + (prims.some((p) => p.more) ? '  ' + t('sheet.plan.studs') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-  north?.(); ends?.();
+  north?.(); ends?.(); rc?.note(S);
   return { id: 'plan:' + level.name, kind: 'plan', title: t('sheet.plan.title', { level: level.name }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -2765,6 +2770,7 @@ function revisionClouds(S, prints, base, welds, { main = '', whole = '' } = {}) 
   for (const g of S.regions) {
     if (SAY.test(g.key)) continue;
     if (!prints.has(g.key)) continue;   // nothing says how it is, so nothing says it changed
+    if (g.key.startsWith(RC_ON + '.') && base.parts[RC_ON] === undefined) continue;   // the plans of that issue had no concrete at all: the note that says it now has a cloud, not every beam
     if (g.as && (other || had(g.as))) continue;
     const weldSame = was(g.key) === undefined || !welds?.has(g.key) || was(g.key) === welds.get(g.key);
     if (!(still && g.as) && weldSame && base.parts[g.key] !== undefined && base.parts[g.key] === prints.get(g.key)) continue;
@@ -2856,7 +2862,7 @@ function sheetTitle(S, tb, log, hash, ptb = null, k = 0) {
 }
 /** What a module of its own draws a sheet or a view with (ctx.kit, sheet-context.js). SHEET and area() are the sheet being drawn; withSheet changes it. */
 export const KIT = Object.freeze({
-  SHEET, SCALES, STYLE, ratio, VIEW_DIR, area: () => AREA, withSheet, sheetBuilder, frameOfSheet, fit, pickScale, sheetBoxes, textBox, linesAt, wrapped, holeGeom, gaContent, gaView, drawPrims, drawHidden, drawHoles, gridBubble,
+  SHEET, SCALES, STYLE, ratio, VIEW_DIR, area: () => AREA, withSheet, sheetBuilder, frameOfSheet, fit, pickScale, sheetBoxes, textBox, linesAt, wrapped, holeGeom, gaContent, gaView, drawPrims, drawHidden, runsBehind, drawHoles, gridBubble,
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 

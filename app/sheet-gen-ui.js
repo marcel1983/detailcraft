@@ -8,6 +8,8 @@
  *   steady({ state, built, marks }, next) → [kept marks] the marks of assemblies to keep with a change of how the sheets are written, so that none changes by it in a project with something issued:
  *                                         first the marks that stand for pieces with other shop bolts (mark-rules.js shopBoltsWay), then any other that would be another one
  *   heldMarks(state, marks) → [kept marks] of those that stand for pieces with other shop bolts and are not kept yet: issuing any sheet keeps them
+ *   planChange(state, next, draw, marks) → { changed: [{ number, rev }], numbers: [{ was, now, rev }], fresh: [number], gone: [number] }      what another setup does to the plans and to the numbers
+ *                                         of the sheets: changed and numbers are of issued sheets only. A project with concrete has the choice to draw it on the general plans here (rc-plan.js)
  * With the newer way on, the window also has a tick for each thing its sheets can say besides (sheet-says.js), and which issued sheets would change with the ticks as they stand. Both
  * windows' line and the question before a sheet is issued (askUnbuilt) tell of a project whose sheets say something this version cannot draw.
  *
@@ -54,6 +56,18 @@ export function wouldChange(state, next, draw, marks, nextMarks = marks) {
   }
   return out;
 }
+export function planChange(state, next, draw, marks) {
+  const out = { changed: [], numbers: [], fresh: [], gone: [] }; if (!state.issues?.length) return out;   // nothing went out: nothing to say of it, and a large set takes a while to draw
+  const was = draw('dwg', state, marks), now = draw('dwg', next, marks), a = sheetStatus(was, state.issues), b = sheetStatus(now, state.issues), had = new Map(was.map((s) => [s.id, s])), has = new Map(now.map((s) => [s.id, s]));
+  for (const s of was) {
+    const n = has.get(s.id), x = a.get(s.id); if (!n) { out.gone.push(s.number); continue; }
+    if (!x?.issued) continue;
+    if (!x.changed && b.get(s.id)?.changed) out.changed.push({ number: s.number, rev: x.rev });
+    if (n.number !== s.number) out.numbers.push({ was: s.number, now: n.number, rev: x.rev });
+  }
+  for (const s of now) if (!had.has(s.id)) out.fresh.push(s.number + ' ' + s.title);
+  return out;
+}
 /** The marks that stand for pieces with other shop bolts, as records to keep. */
 export const heldMarks = (state, marks) => { const one = new Set((marks.unlike || []).map((u) => u.mark)); for (const k of state.keptMarks || []) one.delete(String(k.id).startsWith('asm:') ? k.m : ''); return one.size ? keptFrom(marks, []).filter((k) => k.id.startsWith('asm:') && one.has(k.m)) : []; };
 export function steady({ state, built, marks }, next) {
@@ -74,7 +88,7 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
   const line = (d) => { const say = el('span', { className: 'dc-note' }), go = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { sheetGenOpen: '' }, onclick: open }, tr('sgen.see')), box = el('div', { className: 'dc-sgen-line', role: 'status', dataset: { sheetGen: '' }, hidden: true }, say, ' ', go); d.querySelector('.dc-dlg-foot').before(box); return { d, box, say, go }; }, lines = dialogs.map(line);
   const X = () => ({ state: ctx.model.state, built: ctx.built, marks: ctx.marks });
   function sync() {
-    const f = sheetFacts(X()), less = lacks(ctx.model.state), words = [...(less ? [less] : []), ...(f.on ? [] : [f.none || f.twice ? tr('sgen.line.bolts', { none: f.none, twice: f.twice }) : tr('sgen.line.old')]), ...(f.lost ? [tr('sgen.line.lost', { n: f.lost })] : []), ...(f.unlike.length ? [tr('sgen.line.unlike', { list: f.unlike.slice(0, 6).map((u) => u.mark).join(', ') + (f.unlike.length > 6 ? ' …' : '') })] : [])];
+    const f = sheetFacts(X()), less = lacks(ctx.model.state), words = [...(less ? [less] : []), ...(f.on ? [] : [f.none || f.twice ? tr('sgen.line.bolts', { none: f.none, twice: f.twice }) : tr('sgen.line.old')]), ...(ctx.model.state.rc?.elements.length && !ctx.model.state.sheetSetup?.planConcrete ? [tr('bar2.plan.line')] : []), ...(f.lost ? [tr('sgen.line.lost', { n: f.lost })] : []), ...(f.unlike.length ? [tr('sgen.line.unlike', { list: f.unlike.slice(0, 6).map((u) => u.mark).join(', ') + (f.unlike.length > 6 ? ' …' : '') })] : [])];
     for (const l of lines) if (!l.bars) { l.box.hidden = !words.length; l.say.textContent = words.join(' '); }
     const old = !f.on ? tr('sgen.line.old') : barListOn(ctx.model.state) ? '' : tr('bar2.gen.old');
     for (const l of lines) if (l.bars) { l.box.hidden = false; l.say.textContent = old; l.go.textContent = old ? tr('sgen.see') : tr('sgen.title') + '…'; }
@@ -103,6 +117,18 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
       }
       return [el('h3', { className: 'dc-h' }, tr('says.title')), p(tr('says.what')), el('div', { className: 'dc-says' }, ...BUILT.flatMap((w) => [el('label', { className: 'dc-check' }, box.get(w), ' ', tr('says.' + w)), ...(w === 'dir' ? [north.box] : [])])), told, go];
     }
+    /** The concrete on the general plans: what it does to the issued sheets, and then the choice. */
+    function plans() {
+      const on = state.sheetSetup?.planConcrete === true, any = !!state.rc?.elements.length; if (!on && !any) return [];
+      const told = el('div', { role: 'status', dataset: { planTold: '' } }, note(tr(any ? 'says.busy' : 'bar2.plan.none'))), go = act(on ? 'plan-back' : 'plan', tr(on ? 'bar2.plan.back' : 'bar2.plan.go'), (tx) => tx.setSheetSetup({ planConcrete: on ? null : true }));
+      const some = (l) => l.slice(0, SHOWN).join(', ') + (l.length > SHOWN ? ' …' : '');
+      if (any) { go.disabled = true; setTimeout(() => { if (!dlg) return; const c = planChange(state, withSetup(state, { planConcrete: on ? null : true }), draw, marks), l = [];
+        if (c.changed.length) l.push(tr('bar2.plan.changed', { n: c.changed.length, list: some(c.changed.map((x) => x.number + ' (' + x.rev + ')')) }));
+        if (c.numbers.length) l.push(tr('bar2.plan.numbers', { n: c.numbers.length, list: some(c.numbers.map((x) => tr('bar2.plan.row', { was: x.was + ' (' + x.rev + ')', now: x.now }))) }));
+        if (!l.length) l.push(tr('bar2.plan.quiet')); if (c.fresh.length) l.push(tr('bar2.plan.new', { list: some(c.fresh) })); if (c.gone.length) l.push(tr('bar2.plan.gone', { list: some(c.gone) }));
+        told.replaceChildren(...l.map(note)); go.disabled = false; }, 30); }   // the window first: a large set takes a while to draw
+      return [el('h3', { className: 'dc-h' }, tr('bar2.plan.title')), p(tr(on ? 'bar2.plan.on' : 'bar2.plan.off')), told, go];
+    }
     const bars = barListOn(state), next = withSetup(state, { sheetGen: bars ? 2 : f.on ? null : SHEET_GEN }), stay = steady({ state, built, marks }, next), body = [];
     const lists = (to) => { const c = barChange(state, to); return note(!c.n ? tr('bar2.gen.none') : c.changed ? tr('bar2.gen.count', c) : tr('bar2.gen.same', c)); };
     // three steps: the older way, the sheets the newer way (2), the lists of bars too (3); each step back goes to the one before it
@@ -113,6 +139,7 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
       body.push(p(tr('sgen.what')), el('ul', {}, el('li', {}, tr('sgen.what.bolts') + (f.none || f.twice ? ' ' + tr('sgen.what.count', { none: f.none, twice: f.twice }) : '')), ...['turned', 'lean', 'sizes'].map((k) => el('li', {}, tr('sgen.what.' + k))), el('li', {}, tr('bar2.gen.what'))), note(tr('sgen.what.same')), note(tr(state.sheetSetup?.says ? 'says.kept' : 'says.after')), lists(next),
         ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('go', tr('sgen.go'), (tx) => { tx.setSheetSetup({ sheetGen: SHEET_GEN }); tx.keepMarks(stay); }));
     }
+    body.push(...plans());
     if (f.unlike.length) {
       const st = withMarks(state), after2 = markParts(built, markOpts(st));
       body.push(el('h3', { className: 'dc-h' }, tr('sgen.unlike')), p(tr('sgen.unlike.what')),
