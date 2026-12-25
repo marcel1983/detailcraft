@@ -37,6 +37,7 @@ import { add, sub, dot, toWorld, toLocal } from './geom.js';
 import { straight, rolledPoint } from './curve.js';
 import { isPartCut, cutForm } from './part-cuts.js';
 import { turnsOnto, weldForm } from './marks.js';
+import { laysOn, turnOf } from './lies-on.js';
 import { handTip } from './hand-welds.js';
 import { sigOf } from './dim-adjust.js';
 
@@ -70,8 +71,9 @@ export const onFace = (main, subs) => main.type === 'plate' && !main.conn && !!(
 function matchOf(kind, from, to, { built, marks }) {
   const a = built.byId.get(from), b = built.byId.get(to);
   if (!a || !b) return null;
-  const turns = TURNS.filter((_, i) => turnsOnto(a, b).includes(['id', 'rv', 'ru', 'rx'][i]));
+  const nameOf = (q) => ['id', 'rv', 'ru', 'rx'][TURNS.indexOf(q)], ways = turnsOnto(a, b), turns = TURNS.filter((q) => ways.includes(nameOf(q)));
   if (kind === 'shop') return turns.length ? { turn: turns[0], id: (x) => (x === from ? to : null), twin: joinedTo(a, b, turns, built, marks) } : null;
+  const sure = new Set((laysOn({ marks }, from)(to) || []).map(turnOf)); turns.sort((p, q) => sure.has(nameOf(q)) - sure.has(nameOf(p)));   // first those that lay what is welded to it as it lies, not only at its place
   const ctx = { built, marks }, v = { space: 'asm', ids: new Set() }, mid = (p) => placeOf(v, ctx, p, [p.length / 2, 0, 0]), all = (id) => built.parts.filter((p) => p.id !== id && marks.asmOf.get(p.id) === id), A = all(from), B = all(to).map((p) => [p, mid(p), marks.partMark.get(p.id)]);
   for (const turn of turns) {
     const ids = new Map([[from, to]]), free = new Set(B);

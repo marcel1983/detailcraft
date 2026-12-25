@@ -234,13 +234,27 @@ The lists of bars have a step of their own. A project whose sheets are already w
 
 With the newer way on, {{ui:How the sheets are written}} has a tick for each further thing the sheets of this project can say. A new project starts with all of them ticked; an older one starts with none and keeps its sheets as they are. When you change a tick, the window lists the issued sheets that would then need a revision; {{ui:Update the sheets}} does it in one step that can be undone. What is new on an issued sheet gets a revision cloud.
 
+**North, and which way an elevation looks.** Each plan and the anchor plan has a north sign. PN, project north, is the top of the plan. Elevations say it in words under their title: "Looking north (by project north)."
+
+- True north is the direction on the survey or the architect's site plan. Give it beside the tick, in degrees clockwise from the top of the plan: 30 when it points up and to the right. Then the arrow N shows it, PN stands beside it, and the cube in the 3D view turns with it. Check the small arrow in the window before you update.
+- Leave it empty if you do not know it. The plans then say that true north is not said in this project.
+- An elevation seen leaning by more than 45° has no direction, and sends you to the plans.
+- The sign goes to a free corner of the plan. Where there is none it goes in the band of the title.
+
+**The marked end.** The sheet of each piece says which of its ends the shop has to mark: the left end on the sheet, with a triangle and the words MARKED END. Of a column it is the foot. The notes say where that end goes on site: to the north, to the south, at the bottom. When the pieces of one mark do not all go the same way, each place has its own line. On plans and elevations a small triangle inside each piece points to its marked end.
+
+- The directions are by project north, also when true north is given.
+- A piece without a triangle goes either way round, or its end cannot be told. A mark kept as issued on a piece that has changed since then is the second case, and its sheet says so: check that piece against the plan.
+- Loose plates, bent plates, spirals and handrails have no marked end. Sheets for approval do not show it.
+- Tell the shop where to paint or stamp the mark. The sheet says which end, not which side.
+
 **Top of steel on plans and elevations.** On a plan, one note gives the level that most beams have. Beside the mark of each beam that differs is how far its top is above or below it: "B4 W14x22 (-75)" is 75 lower. A sloping beam has two figures, first the end at the left of the view, or at the bottom for one that runs up the sheet. On an elevation the figures count from the nearest level, whose name is added where it could be another one. A beam seen on end that slopes says which figure is near and which is far. Levels are rounded to a millimeter or 1/16 in. before they are compared, so the note and the figure beside the mark add up.
 
 - The top is the highest point of the section over the end of the beam's line, before end cuts and copes. Of a double angle it is the higher of the two angles. Pieces of one section welded end to end count as one beam. A camber is not added.
 - "(top of steel not given)" is printed where one figure would not be true: a beam steeper than 45°, one rolled out of level, one of pieces welded end to end that change slope, or one made of plates without flanges along its whole length. Work out those by hand.
 - A beam welded in the shop to another piece has no mark on the plan, so no figure either. When its top is at another level, the note says so: look at the sheet of the piece it is welded to.
 - Columns, braces, plates, sag rods, tank nozzles and stair rails have no level. An elevation on a grid that leans out of plumb has none at all, and says so.
-- Views you make yourself do not have these levels yet.
+- Views you make yourself do not have these levels yet, nor north or marked ends.
 - In the table of places the levels are those of the piece's line. Where the line is not at the top, the title of the table says "levels of its line".
 - If two people change ticks at the same moment in a shared model, the last one stays.
 - On a small sheet with many beams the words can overlap. Choose a larger sheet and look at the plan before you issue it.

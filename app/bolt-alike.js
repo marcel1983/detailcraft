@@ -5,7 +5,8 @@
  *
  *   boltSpec(b)                         → what is asked of a bolt, as text
  *   shopBoltsOf(built, asmOf)           → Map(main part → [{ k: spec, at }]) the shop bolts each assembly holds by itself, at: where they go through it; null when all the
- *                                         model's are of one kind, so that nothing can differ (most models)
+ *                                         model's are of one kind, so that nothing can differ (most models); all: only when there are none
+ *   sameBolts(a, b)                     → are two lists of { k, at: [x, u, v] } the same bolts at the same places
  *   boltClasses(ids, placed)            → [{ ids, text }] the assemblies by their bolts, in the order given; placed(id): its bolts for each way it can lie, [[{ k, at: [x, u, v] }]]
  *   settle({ ids, kept, how, placed })  → { classes, hold } what to do with equal assemblies: hold (one mark for all, as issued) or a mark for each class.
  *                                         A mark already on a drawing whose pieces differ stays on all of them until the project says otherwise (numbering.shopBolts);
@@ -17,9 +18,9 @@ import { boltedHoles } from './bolt-limits.js';
 const NEAR = 12;   // mm: closer than any two bolts can be, wider than what a mark's tolerance lets a hole be off
 export const boltSpec = (b) => [b.kind, +b.d.toFixed(2), Math.round(b.length * 10) / 10, b.grade || '', b.tight || 0].join('|');
 
-export function shopBoltsOf(built, asmOf) {
+export function shopBoltsOf(built, asmOf, all = false) {
   const kinds = new Set(); for (const b of built.bolts || []) if (b.shop) kinds.add(boltSpec(b));
-  if (kinds.size < 2) return null;
+  if (kinds.size < (all ? 1 : 2)) return null;
   const through = new Map(), out = new Map();
   for (const { part, bolt, at } of boltedHoles(built, (b) => !!b.shop)) { const l = through.get(bolt); if (l) l.push([part, at]); else through.set(bolt, [[part, at]]); }
   for (const [b, l] of through) {
@@ -29,7 +30,7 @@ export function shopBoltsOf(built, asmOf) {
   return out;
 }
 
-const same = (a, b) => {
+export const sameBolts = (a, b) => {
   if (a.length !== b.length) return false;
   const left = [...b];
   return a.every((p) => { const i = left.findIndex((q) => q.k === p.k && Math.hypot(...p.at.map((v, j) => v - q.at[j])) < NEAR); if (i < 0) return false; left.splice(i, 1); return true; });
@@ -39,7 +40,7 @@ const textOf = (ways) => ways.map((l) => JSON.stringify(l.map((b) => [b.k, ...b.
 export function boltClasses(ids, placed) {
   const out = [];
   for (const id of ids) {
-    const ways = placed(id), had = out.find((c) => ways.some((l) => same(l, c.first)));
+    const ways = placed(id), had = out.find((c) => ways.some((l) => sameBolts(l, c.first)));
     if (had) had.ids.push(id); else out.push({ ids: [id], first: ways[0] || [], text: textOf(ways) });
   }
   return out;
