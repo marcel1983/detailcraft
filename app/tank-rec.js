@@ -4,7 +4,7 @@
  * worked out is stored. No DOM. Millimeters, degrees; z = 0 is the underside of the shell.
  *
  *   { kind: 'tank', origin, angle, name, size
- *     code 'none' | 'api650-10' | 'awwa-d100-21'      the standard it is calculated to; 'none': nothing is calculated
+ *     code 'none' | 'api650-13' (file version 28) | 'api650-10' | 'awwa-d100-21'      the standard it is calculated to; 'none': nothing is calculated; a new tank starts with the newest API (tank-edition.js)
  *     method, units, water, dia, diaAt, liquid { G, ca, level, from }, E, given { by, doc, Sd, St, s }, steels [{ name, fy, fu }]      as tank/input.js; null: not given
  *     courses [{ h, t, mat, ca? }]      1 to 20, from the bottom; t null: left to the calculation (gen-tank.js); ca: a corrosion allowance of its own
  *     stock { l, w, trimL, trimW, ts }      the plate as it is bought, what is lost at each end and at each side, and the thicknesses one can buy ([]: the usual ones)
@@ -20,16 +20,18 @@
  *     cover 'open' | 'supported' | 'self'      the roof it will have: said for the check of the top angle, not made
  *
  *   TANK_DEFAULTS      cleanTank(raw) → the record, or null when a value is there that it cannot have: a tank of other sizes than those written is never made
+ *   newTank() → the record a new tank opens with      codesFor(rec) → the standards its form offers      NEWEST, isOld(code)
  *   oneSteel(name) → is it one steel, not a list of them
  *   LATER      the parts of a tank this version does not make: a record that has one is not read (it would be saved without it)
  *   PART_DEFAULTS      the parts beside the shell as they are first asked for          usesTankParts(state) → does a tank have one of them
+ *   usesTank13(state) → is one of them calculated with an edition that builds before version 28 of the file do not know
  *   usesTank(state) → is there a tank among its forms (model.js: the version of the file)
  */
 import { place } from './gen-kit.js';
 import { RANGE, text as plain } from './tank/input.js';
 import { STANDARDS } from './tank/values.js';
 
-export const TANK_CODES = ['none', ...Object.keys(STANDARDS).filter((c) => c !== 'api650-13')], TANK_METHODS = ['basic', 'appA', 'shop'], TANK_UNITS = ['si', 'us'], TANK_WATER = ['unsaid', 'drinking', 'other'], TANK_AT = ['mid', 'out', 'in'], TANK_FROM = ['top', 'overflow', 'given'], TANK_SHIP = ['plates', 'courses', 'one'], TANK_BEVEL = ['out', 'in'];
+export const TANK_CODES = ['none', ...Object.keys(STANDARDS)], TANK_METHODS = ['basic', 'appA', 'shop'], TANK_UNITS = ['si', 'us'], TANK_WATER = ['unsaid', 'drinking', 'other'], TANK_AT = ['mid', 'out', 'in'], TANK_FROM = ['top', 'overflow', 'given'], TANK_SHIP = ['plates', 'courses', 'one'], TANK_BEVEL = ['out', 'in'];
 export const LATER = ['roof', 'open', 'rests', 'chairs', 'loads', 'order'];
 /** The least and the most of what the calculation does not read. */
 export const SPAN = Object.freeze({ l: [500, 30000], w: [300, 6000], trim: [0, 50], plates: [0, 24], stag: [0, 60000], seam: [-360, 360], gap: [0, 4], bev: [0, 60], face: [0, 200],
@@ -45,6 +47,10 @@ export const TANK_DEFAULTS = Object.freeze({
   kind: 'tank', origin: [0, 0, 0], angle: 0, name: '', size: '', code: 'none', method: 'basic', units: 'si', water: null, dia: 12000, diaAt: 'mid', liquid: { G: null, ca: null, level: null, from: 'top' }, E: null, given: { by: '', doc: '', Sd: null, St: null, s: null }, steels: [],
   courses: [1, 2, 3, 4].map(() => ({ h: 1800, t: null, mat: 'A36' })), stock: { l: 6000, w: 1830, trimL: 10, trimW: 10, ts: [] }, plates: 0, stag: 'half', seam: 0, vj: joint(), hj: joint(), ship: 'plates',
 });
+/** The edition a new tank starts with. What an absent field of a record is read as stays above: a record without a code was never calculated. */
+export const NEWEST = 'api650-13', isOld = (code) => !!STANDARDS[code]?.old, newTank = () => ({ ...structuredClone(TANK_DEFAULTS), code: NEWEST });
+/** The standards the form offers for the tank saved as `rec`: an old edition only to a tank that was calculated with it. */
+export const codesFor = (rec) => [...TANK_CODES.filter((c) => c !== 'none' && (!isOld(c) || rec?.code === c)), 'none'];
 /** Can the form write this name of a steel for one course and read it back as the same? A comma, a semicolon or '3x' before it would make it several. */
 export const oneSteel = (name) => !/[;,]|^\d{1,2}\s*[x*×]\s*\S/i.test(name);
 const text = (v, n) => plain(v, n).trimEnd();   // cut at n letters it may end in a space, and the next cleaning would take it off
@@ -83,3 +89,4 @@ export function cleanTank(raw) {
 /** Has one of them something that builds before version 24 of the file do not know? */
 export const usesTankParts = (state) => (state.gens || []).some((g) => g.kind === 'tank' && PART_KEYS.some((k) => g.rec?.[k] !== undefined)) || (state.welds || []).some((w) => w.reach || w.groove?.square);   // a weld with a reach of its own or a square groove (hand-welds.js), also when its form was let go
 export const usesTank = (state) => (state.gens || []).some((g) => g.kind === 'tank');
+export const usesTank13 = (state) => (state.gens || []).some((g) => g.kind === 'tank' && g.rec?.code === 'api650-13');
