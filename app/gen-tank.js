@@ -13,7 +13,7 @@ import { t as tr } from './i18n.js';
 import { LATER } from './tank-rec.js';
 import { calcTank } from './tank/calc.js';
 import { midDia, levelOf, volumeTo } from './tank/shell.js';
-import { problemText, buyText, verdict, plateName } from './tank/words.js';
+import { problemText, buyText, plateName } from './tank/words.js';
 import { buildTankShell } from './gen-tank-shell.js';
 
 export const DIA_MOST = 30000;
@@ -32,7 +32,7 @@ function thicknesses(K, rec) {
   K.say('tank-taken', { list: empty.map((n) => `${n}: ${plateName(ts[n - 1], sys)}`).join('; ') });
   const calc = calcTank({ ...rec, courses: rec.courses.map((c, i) => ({ ...c, t: ts[i] })) }); told(K, calc); return { ts, by, calc: calc.ok ? calc : null, why: [] };   // the answer for the plates that are made
 }
-const told = (K, r) => { if (r.ok && (r.summary.short.length || r.summary.unsaid.length)) K.say('tank-short', { why: verdict(r, tr) }); };
+const told = (K, r) => { for (const k of r.ok ? ['short', 'unsaid'] : []) if (r.summary[k].length) K.say('tank-' + k, { why: tr('gen.tank.calc.sum.' + k, { n: r.summary[k].length, list: r.summary[k].join(', ') }) }); };
 
 export function buildTank(rec, { profileOf }) {
   const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), stop = () => K.problems.some((p) => p.hard), high = rec.courses.reduce((a, c) => a + c.h, 0), T = thicknesses(K, rec), stats = { high, courses: [], plates: 0, calc: T.calc, why: T.why };

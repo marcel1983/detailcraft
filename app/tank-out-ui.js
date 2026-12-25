@@ -23,9 +23,9 @@ export function tankSaid(st, rec) {
   const cols = ['course', 'height', 'plate', 'weight', ...(res ? ['needed', 'governs', 'result'] : [])];
   out.push(el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table', dataset: { tankCourses: '' } }, el('thead', {}, el('tr', {}, ...cols.map(head))), el('tbody', {}, ...st.courses.map((c, i) => {
     const q = res?.courses[i], good = q && q.status === 'enough'; return el('tr', { dataset: { course: i + 1 } }, cell(String(i + 1)), cell(lenText(rec.courses[i].h)), cell(plateName(c.t, sys) + (c.by === 'calc' ? ' ' + tr('gen.tank.out.taken') : '')), cell(kg(c.kg)),
-      ...(q ? [cell(thick(q.need, sys)), cell(q.governs ? tr('gen.tank.calc.by.' + q.governs) : '-'), cell(courseText(q, res, tr), good ? '' : 'dc-tank-no')] : [])); }).reverse())))));   // the top course first, as it stands
+      ...(q ? [cell(thick(q.need, sys)), cell(q.governs ? tr('gen.tank.calc.by.' + q.governs) : '-'), cell((good ? tr('gen.tank.out.enough') : courseText(q, res, tr)) + (q.status === 'unsaid' ? ': ' + tr('gen.tank.out.see') : ''), good ? '' : 'dc-tank-no')] : [])); }).reverse()))));   // the top course first, as it stands
   if (!res) { out.push(p(tr('gen.tank.out.none'), 'is-warn')); return out; }
-  out.push(p(stdName(res.v.code, tr)), p(verdict(res, tr), res.summary.short.length || res.summary.unsaid.length ? 'is-warn' : ''));
+  out.push(p(stdName(res.v.code, tr)), p(verdict({ ...res, summary: { ...res.summary, pieces: false, baseOpen: false } }, tr), res.summary.short.length || res.summary.unsaid.length ? 'is-warn' : ''));
   const said = [...new Set([...res.notes.map((n) => noteText(n, tr, sys)), ...res.courses.flatMap((c) => c.notes.map((n) => tr('gen.tank.out.of', { n: c.n, text: noteText(n, tr, sys) })))])]; if (said.length) out.push(el('ul', { className: 'dc-msgs' }, ...said.slice(0, 40).map((s) => el('li', {}, s))));
-  out.push(el('details', { className: 'dc-fold', open: true }, el('summary', {}, tr('gen.tank.out.open')), el('ul', { className: 'dc-msgs' }, ...res.open.map((o) => el('li', {}, openText(o, res, tr)))))); return out;
+  out.push(el('details', { className: 'dc-fold', open: true }, el('summary', {}, tr('gen.tank.out.open')), el('ul', { className: 'dc-msgs' }, el('li', {}, tr('gen.tank.out.open-parts')), ...res.open.map((o) => el('li', {}, openText(o, res, tr)))))); return out;
 }
