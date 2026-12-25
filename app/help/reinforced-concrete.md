@@ -3,7 +3,7 @@ title: Detail reinforced concrete beams, columns, slabs and walls
 summary: Add concrete beams, columns, slabs and walls by grid, give them bars, stirrups and ties, check laps and anchorage against ACI 318-19 or EN 1992-1-1, and make shop drawings and bar-bending sheets.
 section: tasks
 order: 91
-keywords: welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import
+keywords: welded mesh, mesh sheets, wire mesh, fabric, reinforced concrete, rebar, reinforcement, beam, column, slab, wall, stirrups, ties, links, hooks, laps, lap splice, anchorage, development length, ld, ldh, lbd, cover, spacing, trimmers, openings, mats, bar marks, bending schedule, bar bending schedule, bbs, shop drawing, ACI 318, EN 1992, Eurocode 2, IfcReinforcingBar, IFC import, volume of concrete, concrete to order, cubic meters, m3, cubic yards
 ---
 
 The {{ui:Concrete}} tab below the view details the bars of concrete beams, columns, slabs and walls. You give the sizes and the bars; DetailCraft places every bar, numbers it, checks the laps, the anchorage, the cover and the spacing against the clause they come from, and draws it.
@@ -168,6 +168,19 @@ These lengths are kept in the project, and can be undone. The program orders not
 - One plan takes up to 200,000 bars. For more, choose a phase.
 - Cut lengths are those of the bending schedule. What a bar stretches when it is bent is not taken off.
 - Welded mesh has its own list, {{ui:Mesh sheets to order}}.
+
+## How much concrete to order
+
+The {{ui:By phase}} tab, its CSV and PDF, and the workbook {{ui:Excel, every list}} have two tables in a project whose [lists of bars are written the newer way](topic:drawings#update-how-the-sheets-of-an-older-project-are-written). {{ui:Concrete to order}} gives the volume by strength, and by phase when there are several. {{ui:Concrete, element by element}} shows where it comes from.
+
+- Each place is counted once. Where elements run into each other the place goes to the footing or its pedestal, then the column, the wall, the beam and last the slab. The slab does not count what its beams take, so its figure is less than length by width by thickness.
+- Openings and the pockets in footings are taken off. The steel inside is not.
+- Two strengths are never added together. A strength typed in other words has a row of its own: 28 MPa and 28 MPa type V are two orders.
+- Nothing is added for losses. Add what your site loses before you order.
+- The tables say what they do not count: elements and bars read from a file without their concrete, blinding, grout, slabs on steel deck, the base of a tank. The concrete in the pans of steel stairs stands beside the total.
+- Volumes are in m³ to three decimals, and in cubic yards when the lists are in feet and inches.
+
+An element's drawing has its volume too, with what is counted in the elements it meets.
 
 ## Shop drawings
 

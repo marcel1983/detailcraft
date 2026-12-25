@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 08a3ccc4
+from: 2610a264
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Hormigón por pedir, y el hormigón en las plantas.** El volumen de zapatas, pilares, muros, vigas y losas por resistencia y fase, con cada lugar contado una sola vez y dicho al lado lo que no se cuenta. Las plantas generales muestran el hormigón con sus nombres y tamaños junto al acero, en una capa propia en DWG y DXF. Los proyectos nuevos tienen las dos cosas; en uno anterior usted decide, después de ver qué planos emitidos cambiarían. Vea [Cuánto hormigón pedir](topic:reinforced-concrete#how-much-concrete-to-order) y [El hormigón en los planos generales](topic:drawings#concrete-on-the-general-plans).
 - **Norte y extremos marcados en los planos.** Cada planta lleva un signo de norte, con el norte verdadero si usted lo da, y cada alzado dice hacia dónde mira. El plano de cada pieza dice qué extremo marca el taller y adónde va ese extremo en obra, y un triángulo pequeño lo muestra en plantas y alzados. Los proyectos anteriores conservan sus planos hasta que marque cada casilla. Vea [Elegir qué más dicen los planos](topic:drawings#choose-what-else-the-sheets-say).
 - **La nota de las piezas que van al revés.** El plano de una pieza ahora mira cómo quedan sus angulares y chapas soldados, no solo dónde están, así que también avisa cuando solo las alas de los angulares dicen que la pieza va al revés. Los tubos cuadrados y redondos con contraflecha y los tubos redondos ya no llevan esa nota por error. Por eso un plano ya emitido puede salir como cambiado: vuelva a leer su nota.
 - **Cara superior del acero en plantas y alzados.** Una nota da el nivel que tiene la mayoría de las vigas, y junto a la marca de cada viga que difiere está cuánto queda por encima o por debajo; las inclinadas llevan los dos extremos. Lo que no se puede dar con una sola cifra lo dice. Los proyectos anteriores conservan sus planos hasta que usted lo marque. Vea [Elegir qué más dicen los planos](topic:drawings#choose-what-else-the-sheets-say).

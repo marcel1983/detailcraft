@@ -1,8 +1,8 @@
 ---
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
-keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC
-from: 29ded967
+keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
+from: d221f7ec
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -167,6 +167,19 @@ Estos largos se guardan en el proyecto y se pueden deshacer. El programa no pide
 - Un plan admite hasta 200,000 varillas. Si hay más, elija una fase.
 - Las longitudes de corte son las de la tabla de doblado. No se descuenta lo que se estira una varilla al doblarla.
 - La malla electrosoldada tiene su propia lista, {{ui:Hojas de malla por pedir}}.
+
+## Cuánto concreto pedir
+
+La pestaña {{ui:Por fase}}, su CSV y su PDF, y el libro {{ui:Excel, todas las listas}} tienen dos tablas en un proyecto cuyas [listas de varillas se escriben de la forma nueva](topic:drawings#update-how-the-sheets-of-an-older-project-are-written). {{ui:Concreto por pedir}} da el volumen por resistencia, y por fase cuando hay varias. {{ui:Concreto, elemento por elemento}} muestra de dónde sale.
+
+- Cada lugar se cuenta una sola vez. Donde los elementos se cruzan, el lugar es de la zapata o su pedestal, luego de la columna, del muro, de la viga y al final de la losa. La losa no cuenta lo que toman sus vigas, así que su cifra es menor que largo por ancho por espesor.
+- Se descuentan las aberturas y los huecos de las zapatas. El acero que va adentro no se descuenta.
+- Dos resistencias nunca se suman. Una resistencia escrita con otras palabras tiene su propia fila: 28 MPa y 28 MPa tipo V son dos pedidos.
+- No se agrega nada por desperdicio. Agregue lo que se pierde en su obra antes de pedir.
+- Las tablas dicen lo que no cuentan: elementos y varillas leídos de un archivo sin su concreto, concreto pobre, grout, losas sobre lámina de acero, la base de un tanque. El concreto de las charolas de las escaleras de acero va aparte del total.
+- Los volúmenes van en m³ con tres decimales, y en yardas cúbicas cuando las listas están en pies y pulgadas.
+
+El plano de cada elemento también da su volumen, con lo que se cuenta en los elementos con que se cruza.
 
 ## Planos de taller
 
