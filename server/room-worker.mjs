@@ -10,7 +10,8 @@ import * as I18n from '../app/i18n.js';
 import { Model, starterState } from '../app/model.js';
 import { Room } from './room.mjs';
 import { Store } from './store.mjs';
-import { copyNow, copyRest } from './disk.mjs';
+import { copyNow, copyRest, modelFiles } from './disk.mjs';
+import { copyAll } from './removed.mjs';
 
 const { dir, id, keep, strings } = workerData;
 I18n.init({ strings });
@@ -41,6 +42,13 @@ const DO = {
   look: ({ plan, take, who }) => room.look(plan, take, who), join: ({ plan, take, q, who, label, big }) => room.join3(plan, take, q, who, label, big),
   takeBackList: ({ who, ...how }) => room.back.list(who, how), takeBack: ({ who, qs, label }) => room.back.plan(qs, who, label),
   text: ({ hash }) => room.text(hash), giveText: ({ hash, text }) => room.giveText(hash, text),
+  /** Can this folder be a project? Only looked at. */
+  sound() {
+    const st = new Store(dir); let text = null; for (const f of modelFiles(dir)) { text = st._read(f.q); if (text !== null) break; }
+    if (text === null) throw Object.assign(new Error('no sound model file'), { code: 'damaged' });
+    try { new Model().load(text); } catch (e) { throw Object.assign(e, { code: 'unread', say: e.message }); } return true;
+  },
+  copyAll: ({ to, prev }) => copyAll(dir, to, prev),
   copyNow: ({ to }) => copyNow(dir, to), copyRest: ({ to, prev, names }) => copyRest(dir, to, { names, prev }),
   end() { if (!room) return true; for (const c of [...room.conns.keys()]) room.leave(c); room.store.close(); return true; },
 };

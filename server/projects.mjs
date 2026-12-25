@@ -5,7 +5,8 @@
  *
  *   const P = new Projects(dir, { strings(lang), say })
  *   P.list() · P.get(id) · P.whoIn(user, project) → { id, name, rights, phases, kinds } or null (not on its list)
- *   await P.make({ name, text, user, lang }) → { project, warnings } · P.rename(id, name) · P.setPeople(id, userId, rights | null) · P.setGuard(id, guard) (large.mjs) · P.remove(id)   its folder is put aside in removed/, nothing is deleted
+ *   await P.make({ name, text, user, lang }) → { project, warnings } · P.rename(id, name) · P.setPeople(id, userId, rights | null) · P.setGuard(id, guard) (large.mjs) · P.remove(id, by) → key   its folder is put aside in removed/, nothing is deleted
+ *   P.removedList() · await P.restore(key, name)      what was put aside, and one of them back on the list (removed.mjs)
  *   await P.ask(id, what, args)       a question to the project's thread, which is started when it is not running; throws { code }
  *   await P.copyTo(id, folder, the one before) → { bytes, written, lost }
  *   await P.join(id, conn, lang) · conn: { id, send(bytes), close(code), pause(), resume(), waiting, who, token }
@@ -20,6 +21,7 @@ import { cleanRights, readRights, keepRights } from '../app/central-rights.js';
 import { cleanGuard } from '../app/central-guard.js';
 import { readJson, writeJson, makeDir, syncDir } from './disk.mjs';
 import { cleanLine } from './users.mjs';
+import { Removed } from './removed.mjs';
 
 /** What project.json has that this program does not know is kept as it is: a newer server wrote it. */
 const extra = ({ name, made, by, people, ...rest }) => rest;
@@ -29,10 +31,12 @@ const fail = (code, more) => Object.assign(new Error(code), { code, ...more });
 export class Projects {
   constructor(dir, { strings, say = () => {}, keep = 100, patience = PATIENCE, quiet = QUIET } = {}) {
     this.dir = makeDir(path.join(dir, 'projects')); this.removed = path.join(dir, 'removed'); this.strings = strings; this.say = say; this.keep = keep; this.patience = patience; this.quiet = quiet;
-    this.all = new Map(); this.rooms = new Map(); this.copying = new Map(); this.closing = new Map(); this.notes = [];
-    for (const n of fs.readdirSync(this.dir)) { const p = ID.test(n) ? readJson(path.join(this.dir, n, 'project.json')) : null; if (p) this.all.set(n, { more: extra(p), id: n, name: cleanLine(p.name, 80), made: p.made, by: p.by, people: p.people && typeof p.people === 'object' ? p.people : {} }); else if (ID.test(n)) this.notes.push({ project: n, code: 'noproject', at: new Date().toISOString() }); }
+    this.all = new Map(); this.rooms = new Map(); this.copying = new Map(); this.closing = new Map(); this.moving = new Map(); this.moves = new Map(); this.notes = []; this.off = new Removed(this, this.removed);
+    for (const n of fs.readdirSync(this.dir)) { const p = ID.test(n) ? readJson(path.join(this.dir, n, 'project.json')) : null; if (p) this.all.set(n, this.read(n, p)); else if (ID.test(n)) this.notes.push({ project: n, code: 'noproject', at: new Date().toISOString() }); }
     this.timer = setInterval(() => this._watch(), 2000); this.timer.unref();
   }
+  /** A project as its project.json says. */
+  read(id, p) { return { more: extra(p), id, name: cleanLine(p.name, 80), made: p.made, by: p.by, people: p.people && typeof p.people === 'object' ? p.people : {} }; }
   folder(id) { if (!ID.test(id) || !this.all.has(id)) throw fail('gone'); return path.join(this.dir, id); }
   /** On the disk first, then it counts. */
   _save(p, patch = {}) { const next = { ...p, ...patch }; writeJson(path.join(this.folder(p.id), 'project.json'), { name: next.name, made: next.made, by: next.by, people: next.people, ...next.more }); Object.assign(p, patch); }
@@ -44,12 +48,16 @@ export class Projects {
     if (!Object.hasOwn(p.people, user.id)) return null;
     return { id: user.id, name: user.shown, ...readRights(p.people[user.id]) };
   }
-  async make({ name, text = '', user, lang }) {
+  /** A name for one more project, clean and nobody else's, or it throws. */
+  freeName(name) {
     const n = cleanLine(name, 80);
     if (!n) throw fail('name');
     if (this.all.size >= MAX_PROJECTS) throw fail('many');
     if (this.list().some((p) => p.name.toLowerCase() === n.toLowerCase())) throw fail('taken');
-    const id = crypto.randomBytes(8).toString('hex'), dir = makeDir(path.join(this.dir, id)), w = this._worker(id, dir, lang);
+    return n;
+  }
+  async make({ name, text = '', user, lang }) {
+    const n = this.freeName(name), id = crypto.randomBytes(8).toString('hex'), dir = makeDir(path.join(this.dir, id)), w = this._worker(id, dir, lang);
     try {
       const r = await w.ask('make', { text, name: n, who: { id: user.id, name: user.shown } });
       const p = { id, name: n, made: new Date().toISOString(), by: user.shown, people: {}, more: { guard: { on: true, who: 'ask' } } };
@@ -65,10 +73,14 @@ export class Projects {
   /** Whether large deletes are asked: null for a project from before there was a question, until somebody says so. */
   guardOf(p) { return cleanGuard(p.more?.guard); }
   setGuard(id, guard) { const p = this.get(id); if (!p) throw fail('gone'); this._save(p, { more: { ...p.more, guard: cleanGuard(guard) } }); const r = this.rooms.get(id); if (r) r.ask('guard', { guard: this.guardOf(p) }).catch(() => {}); }
-  async remove(id) {
-    const from = this.folder(id);
-    await this._end(id);
-    makeDir(this.removed); fs.renameSync(from, path.join(this.removed, id + '-' + Date.now())); this.all.delete(id);
+  async remove(id, by) { return this.off.put(id, by); }
+  removedList() { return this.off.list(); }
+  async restore(key, name) { return this.off.back(key, name); }
+  /** Its folder goes somewhere else: who asks for the project meanwhile waits. `moves` tells a copy that was being made that it has to look again. */
+  move(id, job) {
+    const said = () => this.moves.set(id, (this.moves.get(id) || 0) + 1), p = Promise.resolve().then(job);
+    said(); this.moving.set(id, p.catch(() => {}).then(() => { said(); this.moving.delete(id); }));
+    return p;
   }
 
   // ---- the threads ----
@@ -94,14 +106,14 @@ export class Projects {
   /** A copy of its files: by its thread when it is open, so nothing moves under it. Only its newest file and journal need that; who opens it does not wait for the rest. */
   async copyTo(id, to, prev = null) {
     const both = async (ask) => { const a = await ask('copyNow', { to }); return { rest: () => ask('copyRest', { to, prev, names: a.names }).then((b) => ({ bytes: a.bytes + b.bytes, written: a.bytes + b.written, lost: b.lost })) }; };
-    while (!this.rooms.has(id) && (this.closing.has(id) || this.copying.has(id))) await (this.closing.get(id) || this.copying.get(id));
+    while (this.moving.has(id) || (!this.rooms.has(id) && (this.closing.has(id) || this.copying.has(id)))) await (this.moving.get(id) || this.closing.get(id) || this.copying.get(id));
     if (this.rooms.has(id)) { const r = await this._room(id); return (await both(r.ask)).rest(); }
     const w = this._worker(id, this.folder(id)), first = both(w.ask).finally(() => { this.copying.delete(id); });
     this.copying.set(id, first.catch(() => {}));
     try { return await (await first).rest(); } finally { void w.kill(); }
   }
   async _room(id, lang) {
-    while (this.closing.has(id) || this.copying.has(id)) await (this.closing.get(id) || this.copying.get(id));   // one thread at a time in a folder
+    while (this.moving.has(id) || this.closing.has(id) || this.copying.has(id)) await (this.moving.get(id) || this.closing.get(id) || this.copying.get(id));   // one thread at a time in a folder
     let r = this.rooms.get(id);
     if (!r) {
       if (this.stopped) throw fail('stopped');
@@ -144,5 +156,5 @@ export class Projects {
     for (const c of [...r.conns.values()]) c.close(1012);
     return this._until(id, (async () => { try { await Promise.race([r.ask('end'), new Promise((ok) => setTimeout(ok, 20e3).unref())]); } catch { /* it is stopped */ } await r.kill(); })());
   }
-  async stop() { this.stopped = true; clearInterval(this.timer); await Promise.all([...this.rooms.keys()].map((id) => this._end(id))); await Promise.all(this.closing.values()); }
+  async stop() { this.stopped = true; clearInterval(this.timer); await Promise.all([...this.rooms.keys()].map((id) => this._end(id))); await Promise.all([...this.closing.values(), ...this.moving.values()]); }
 }
