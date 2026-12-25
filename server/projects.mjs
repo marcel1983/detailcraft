@@ -54,6 +54,8 @@ export class Projects {
   /** Each on the disk first; `refresh` then tells who is in. */
   setZones(id, zones, last = Number(this.get(id)?.more?.zoneLast) || 0) { const p = this.get(id); if (!p) throw fail('gone'); const { zones: _, ...rest } = p.more; this._save(p, { more: { ...rest, ...(zones.length ? { zones } : {}), zoneLast: Math.max(last, Number(rest.zoneLast) || 0, ...zones.map((z) => Number(z.id.slice(3)))) } }); }
   usesZone(p, zone) { return Object.keys(p.people).filter((u) => readRights(p.people[u]).zones?.includes(zone)); }
+  /** Who may do what in it, everybody who can sign in: for the thread, which ends what somebody has reserved who is no longer there (reserve.mjs). null: nobody has said who there is (`users`). */
+  _people(p, all = this.users?.()) { return all ? all.map((u) => this.whoIn(u, p)).filter((w) => w && !w.newer) : null; }
   /** Who works in which zones: for the thread, which knows only who is in (near.mjs). */
   _zoned(p) { const all = this.zonesOf(p); return Object.keys(p.people).flatMap((u) => { const r = readRights(p.people[u]); return r.zones?.length && r.rights.length ? [{ id: u, zones: all.filter((z) => r.zones.includes(z.id)) }] : []; }); }
   /** A name for one more project, clean and nobody else's, or it throws. `names`: those of the projects on their way to the list (id → name). */
@@ -110,6 +112,7 @@ export class Projects {
       if (m.bytes) { if (m.to !== null) this._send(r.conns.get(m.to), m.bytes); else for (const [k, c] of r.conns) if (k !== m.except && c.joined) this._send(c, m.bytes); return; }
       if (m.done !== undefined) { const c = r.conns.get(m.done); if (c) { c.queue -= m.size; c.count--; c.asked = c.count > 0 ? Date.now() : 0; if (c.held && c.queue < QUEUE / 2 && c.count < QUEUE_N / 2) { c.held = false; c.resume(); } } return; }
       if (m.drop !== undefined) { r.conns.get(m.drop)?.close(m.bad ? 1002 : 1012); return; }
+      if (m.act) { this.onAct?.(id, m.act); return; }
       if (m.trouble) this.say('project ' + id + ': ' + m.trouble);
     });
     w.on('error', (e) => { dead = fail('stopped'); this.say('project ' + id + ': ' + String(e?.stack || e)); });
@@ -132,8 +135,8 @@ export class Projects {
     if (!r) {
       if (this.stopped) throw fail('stopped'); this._sound();
       if (this.rooms.size >= MAX_OPEN) { const idle = [...this.rooms].find(([, x]) => !x.conns.size && x.oldest() === Infinity); if (!idle) throw fail('busy'); void this._end(idle[0]); }
-      r = this._worker(id, this.folder(id), lang); this.rooms.set(id, r); const zoned = this._zoned(this.get(id)); r.zoned = JSON.stringify(zoned);
-      r.ready = r.ask('open', { guard: this.guardOf(this.get(id)), zoned }).then((o) => { this._sound(); for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
+      r = this._worker(id, this.folder(id), lang); this.rooms.set(id, r); const zoned = this._zoned(this.get(id)), people = this._people(this.get(id)); r.zoned = JSON.stringify(zoned); r.people = JSON.stringify(people);
+      r.ready = r.ask('open', { guard: this.guardOf(this.get(id)), zoned, people }).then((o) => { this._sound(); for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
       r.ready.catch(() => this._drop(id, r));
     }
     await r.ready; r.seen = Date.now();
@@ -149,7 +152,7 @@ export class Projects {
     for (const b of conn.early.splice(0)) conn.take(b);
   }
   /** Rights changed: everybody of the project who is in gets his new ones, and who is off the list goes. `of(userId)` → the user, or null. */
-  refresh(id, of) { const r = this.rooms.get(id), p = this.get(id); if (!r) return; const zoned = this._zoned(p), key = JSON.stringify(zoned); if (key !== r.zoned) { r.zoned = key; r.ask('zoned', { zoned }).catch(() => {}); } for (const c of [...r.conns.values()]) { const who = this.whoIn(of(c.who.id), p); if (!who) c.close(4011); else { c.who = who; r.ask('who', { conn: c.id, who }).catch(() => {}); } } }
+  refresh(id, of) { const r = this.rooms.get(id), p = this.get(id); if (!r) return; const zoned = this._zoned(p), key = JSON.stringify(zoned); if (key !== r.zoned) { r.zoned = key; r.ask('zoned', { zoned }).catch(() => {}); } const people = this._people(p), list = JSON.stringify(people); if (people && list !== r.people) { r.people = list; r.ask('people', { people }).catch(() => {}); } for (const c of [...r.conns.values()]) { const who = this.whoIn(of(c.who.id), p); if (!who) c.close(4011); else { c.who = who; r.ask('who', { conn: c.id, who }).catch(() => {}); } } }
   peopleIn(id) { const r = this.rooms.get(id); return r ? [...new Set([...r.conns.values()].filter((c) => c.joined).map((c) => c.who.name))] : []; }
   _watch() {
     const t = Date.now();

@@ -117,6 +117,7 @@ export class View3D {
     this.cloudLayer = null;  // pc-view.js: laser scans, the same way
     this.modelLayer = null;  // rmod-view.js: other trades' 3D models, the same way
     this.cmpLayer = null;    // cmp-view.js: a version of the model from before, against this one
+    this.reserveLayer = null;   // reserve-view.js: pieces somebody has reserved on the shop's server
     this.refLayer = null;    // ref-view.js: the drawings laid under the model, a group of their own beside the scene
     this.weldAt = null;      // (point of the view, what is under it) → the ref of a weld put in by hand there, or null
     this.spotWelds = [];  // MW.659: [{ p, label }] spot welds read from a CSV file, drawn in the overlay
@@ -290,7 +291,7 @@ export class View3D {
   /** Rebuild everything from the model; after an edit that changed only some parts, just those parts (0.11 PERF.36, see updateParts). */
   setModel(state, built, marks) {
     this.trueCuts.pause();
-    if (this.updateParts(state, built, marks)) { this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); return; }
+    if (this.updateParts(state, built, marks)) { this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync(); return; }
     this.inc = null;
     this.state = state; this.built = built; this.marks = marks;
     this.clearGroup(this.root);
@@ -524,7 +525,7 @@ export class View3D {
     }
     this.applySelection();
     this.applyClipping();
-    this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync();
+    this.refLayer?.sync(); this.modelLayer?.sync(); this.cloudLayer?.sync(); this.reserveLayer?.sync();
     if (!this.fitted && !this.box.isEmpty()) { this.fit(); this.fitted = true; }
     this.render();
   }
@@ -893,7 +894,7 @@ export class View3D {
     for (const [k, m] of Object.entries(this.mats || {})) if (!['hover', 'rubber', 'node', 'refSnap', 'wpSheet', 'wpLine'].includes(k)) { m.clippingPlanes = planes; m.needsUpdate = true; }
     for (const m of this.picMats || []) { m.clippingPlanes = planes; m.needsUpdate = true; }
     drawElevationMarks(this);
-    this.refLayer?.clip(planes); this.modelLayer?.clip(planes); this.cloudLayer?.clip(planes); this.cmpLayer?.clip(planes);
+    this.refLayer?.clip(planes); this.modelLayer?.clip(planes); this.cloudLayer?.clip(planes); this.cmpLayer?.clip(planes); this.reserveLayer?.clip(planes);
     this.render();
   }
 

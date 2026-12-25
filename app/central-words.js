@@ -5,7 +5,8 @@
  *   sayBars(field, value) → what a project says of its bars (rc/bar-settings.js, rc/inner-ties.js) in words, '' for anything else
  *   thing(what) → 'Beam b3 (W16X31), A/1–2' · FIELD(field, list) · ofConcrete(field) → 'width', '' when there is no word · plainly(value, field) · value(json)
  *   mayText({ rights, phases, kinds, zones, places }) → what a person may do      zonesText(names) → 'North, Stair tower'      nearText({ by, n, list }) → a line for each joint that follows (server/near.mjs)
- *   whyMore(b, what, base) → the words for a refusal by zone, or '' for any other (central-rights.js limitWhy)
+ *   whyMore(b, what, base) → the words for a refusal by zone or because somebody has reserved the piece (reserve.js), or '' for any other (central-rights.js limitWhy)
+ *   dot(s) → 'until 4:21 p.m.', not 'p.m..'
  *   sortsText([[sort, n]]) → '180 × Beam, 60 × Column' (central-guard.js judge)      kindsText(kinds) → 'members, joints'
  */
 import { t, has } from './i18n.js';
@@ -44,9 +45,12 @@ export const value = (s) => { if (s === null) return t('central.join.empty'); le
 export const sortsText = (l) => l.map(([s, n]) => { const k = s.startsWith('m:') ? 'app.type.' + s.slice(2) : 'central.thing.' + s; return `${n} × ${t(has(k) ? k : 'central.thing.members')}`; }).join(', ');
 export const kindsText = (l) => (l.length ? l.map((k) => t(has('central.kind.' + k) ? 'central.kind.' + k : 'central.kinds.none')).join(', ') : t('central.kinds.none'));
 export const zonesText = (l) => (l?.length ? l.map((s) => '“' + s + '”').join(', ') : t('central.kinds.none'));
-export const whyMore = (b, what, base = 'central.why') => (b?.code === 'zone' ? t(base + '.zone' + (!b.zones?.length ? '.none' : b.left ? '.left' : ''), { what, piece: b.what && typeof b.what === 'object' ? thing(b.what) : '—', zones: zonesText(b.zones) }) : b?.code === 'whole' && b.of === 'zones' ? t(base + '.whole.zones', { what }) : '');
+/** “p.m.” at the end of a sentence has its period already. */
+export const dot = (s) => s.replace(/\.\.(?=\s|$)/g, '.');
+const till = (ms) => { const d = new Date(ms); return Number.isNaN(+d) ? '—' : d.toLocaleString(globalThis.document?.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }); };
+export const whyMore = (b, what, base = 'central.why') => (b?.code === 'reserved' ? dot(t(base + '.reserved', { what, piece: b.what && typeof b.what === 'object' ? thing(b.what) : '—', by: b.by || t('live.someone'), until: till(b.until) })) : b?.code === 'zone' ? t(base + '.zone' + (!b.zones?.length ? '.none' : b.left ? '.left' : ''), { what, piece: b.what && typeof b.what === 'object' ? thing(b.what) : '—', zones: zonesText(b.zones) }) : b?.code === 'whole' && b.of === 'zones' ? t(base + '.whole.zones', { what }) : '');
 export function nearText(b) {
-  const by = String(b.by || '') || t('live.someone'), list = (Array.isArray(b.list) ? b.list.slice(0, 20) : []).filter((x) => x?.what && x.on && typeof x.what === 'object' && typeof x.on === 'object'), l = list.map((x) => t('central.near', { by, what: thing(x.what), on: thing(x.on) }));
+  const by = String(b.by || '') || t('live.someone'), list = (Array.isArray(b.list) ? b.list.slice(0, 20) : []).filter((x) => x?.what && x.on && typeof x.what === 'object' && typeof x.on === 'object'), l = list.map((x) => t(x.res ? 'central.near.res' : 'central.near', { by, what: thing(x.what), on: thing(x.on) }));
   if (b.n > list.length) l.push(t('central.near.rest', { by, n: b.n - list.length })); return l;
 }
 export const mayText = (p) => t('central.may', { what: p.rights.length ? p.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look') }) + (p.phases ? ' ' + t('central.may.phases', { list: p.phases.join(', ') || '—' }) : '') + (p.kinds ? ' ' + t('central.may.kinds', { list: kindsText(p.kinds) }) : '') + (p.zones ? ' ' + t('central.may.zones', { list: zonesText((p.places || []).map((z) => z.name)) }) : '');

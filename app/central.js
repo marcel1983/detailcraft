@@ -7,10 +7,11 @@
  *   - work without connection: every edit the server has not answered is kept in this browser, and goes in when the server is there again, also when the page was closed in between
  *   - undo of an edit that was never sent
  *   - what is outside the person's rights is said at once, before it is sent (central-early.js)
+ *   - the pieces others have reserved for a time (reserve.js): .held, and .serverNow() the server's time; the windows for it are in reserve-ui.js
  *   - the question before a large delete (central-hold.js); the words are in central-ui.js, which gives them with .answerWith(fn)
  *
  *   startCentral(app, fileHost, meta) → Central     meta: { project, name, user, shown, build (the version of the program the page is from: server/program.mjs) }
- *   Central: .status 'joining' | 'on' | 'away' | 'out' · .rights · .phases · .kinds · .zones, .places (their corners; null: all) · .waiting (edits not answered) · .refused [{ label, text, at }] · .people · .on(fn) · .save() · .read(path) · .copyOfMine() → the file of the
+ *   Central: .status 'joining' | 'on' | 'away' | 'out' · .rights · .phases · .kinds · .zones, .places (their corners; null: all) · .waiting (edits not answered) · .refused [{ label, text, at }], .told (the same, of what others did or ask: nothing was undone; .note(text ..) puts them there) · .people · .on(fn) · .save() · .read(path) · .copyOfMine() → the file of the
  *            window's model as it was before edits were put back, or null · .again() · .on
  *   Kept (work kept in the browser; `box` { list(), put(rec), drop(id) }, indexedBox() the browser's own)      offlineUndo(model, client, isAway)      whyText(b, label), overText(b), takenText(b) → plain words
  */
@@ -21,6 +22,8 @@ import { holdLarge } from './central-hold.js';
 import { refuseEarly } from './central-early.js';
 import { Model } from './model.js';
 import { readZones } from './zone-shape.js';
+import { Held } from './reserve.js';
+import { saysRes } from './reserve-words.js';
 
 const HASH = /^cc53-[0-9a-f]{14}$/, MESSAGE = 30e6, BEAT = 5000, STALE = 16000;
 
@@ -84,7 +87,7 @@ export class Kept {
 export function offlineUndo(model, client, isAway, changed = () => {}) {
   const undo = model.undo, redo = model.redo, was = Object.getOwnPropertyDescriptor(model, 'canRedo'), wasUndo = Object.getOwnPropertyDescriptor(model, 'canUndo');
   let floor = 0, back = []; const redone = new Map();
-  client.on?.('refused', (r) => { if (r.reason === 'asked' && redone.has(r.n)) back.push(redone.get(r.n)); redone.delete(r.n); });   // he said no to the question: it can still be redone
+  client.on?.('refused', (r) => { if ((r.reason === 'asked' || r.reason === 'reserved') && redone.has(r.n)) back.push(redone.get(r.n)); redone.delete(r.n); });   // he said no to the question, or the piece is reserved: it can still be redone
   const last = () => { const p = client.pending.at(-1); return p && p.kind === 'do' && p.n > floor && p.applied ? p : null; };
   model.undo = () => {
     if (!isAway()) return undo();
@@ -119,22 +122,22 @@ function holdSize(client, tell) {
 
 export async function startCentral(app, fileHost, meta, { win = globalThis, box = null, get = (...a) => win.fetch(...a) } = {}) {
   const fns = new Set(), why = new Map(), base = '/api/p/' + meta.project;
-  let client = null, token = '', leftover = null, mine = null, asks = null, kept = null, undoer = null, more = 0, last = null, hold = null, answer = null;
+  let client = null, token = '', leftover = null, mine = null, asks = null, kept = null, undoer = null, more = 0, last = null, hold = null, answer = null, ahead = 0;
   const asker = new Promise((ok) => { answer = ok; });   // the window that asks is made a little later than the session
   const C = {
-    ...meta, status: 'joining', reason: '', rights: null, phases: null, kinds: null, zones: null, places: null, guard: null, refused: [], out: false, answerWith: (f) => answer(f), get asking() { return !!hold?.asking; },
+    ...meta, status: 'joining', reason: '', rights: null, phases: null, kinds: null, zones: null, places: null, guard: null, held: new Held(), serverNow: () => Date.now() + ahead, get, note: (...l) => { C.told = [...l.map((text) => ({ label: '', text, at: Date.now() })), ...C.told].slice(0, 200); say(); }, refused: [], told: [], out: false, answerWith: (f) => answer(f), get asking() { return !!hold?.asking; },
     get active() { return !!client && !client.final; }, get client() { return client; },
     get waiting() { return client ? client.pending.length : 0; }, get people() { return client ? [...client.peers.values()].filter((p) => p.state !== 'gone' && p.c !== client.c).map((p) => p.name) : []; },
     get unkept() { return !!kept?.failed && C.waiting > 0; }, get others() { return more; },
     on: (f) => { fns.add(f); return () => fns.delete(f); }, copyOfMine: () => mine,
-    save, again: () => win.location.reload(), post, read, leftover: () => leftover, clearRefused: () => { C.refused = []; mine = null; say(); },
+    save, again: () => win.location.reload(), post, read, leftover: () => leftover, clearRefused: () => { C.refused = []; C.told = []; mine = null; say(); },
     dropLeft: async () => { if (leftover) await kept.box.drop(leftover.id); leftover = null; say(); },
   };
   const say = () => { for (const f of fns) { try { f(C); } catch (e) { console.warn(e); } } };
   const state = (s, reason = '') => { if (C.status === s && C.reason === reason) return; C.status = s; C.reason = reason; say(); };
   async function post(path, body, type = 'json') {
     const r = await get(path, { method: 'POST', headers: { 'X-DC-Token': token, 'Content-Type': 'application/octet-stream' }, body: type === 'json' ? JSON.stringify(body) : body });
-    if (!r.ok) throw Object.assign(new Error('refused'), { code: (await r.json().catch(() => ({}))).error || 'failed' });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error('refused'), { code: j.error || 'failed', more: j }); }
     return r;
   }
   /** What the server says of this project ('' its versions, 'file/<q>' a version), as text. */
@@ -182,7 +185,9 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
       if (b.dc === 'why') why.set(b.n, b);
       else if (b.dc === 'over') { const l = overText(b); if (!l.length) return; app.print(l[0] + (l.length > 1 ? ' ' + t('central.over.more', { n: l.length - 1 }) : '')); C.refused = [...l.map((text) => ({ label: '', text, at: Date.now() })), ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'rights') { C.rights = Array.isArray(b.rights) ? b.rights.filter((x) => typeof x === 'string') : []; C.phases = Array.isArray(b.phases) ? b.phases : null; C.kinds = Array.isArray(b.kinds) ? b.kinds : null; C.zones = Array.isArray(b.zones) ? b.zones : null; C.places = C.zones && readZones(b.places); say(); }
-      else if (b.dc === 'near') { const l = nearText(b); if (!l.length) return; app.print(l[0]); C.refused = [...l.map((text) => ({ label: '', text, at: Date.now() })), ...C.refused].slice(0, 200); say(); }
+      else if (b.dc === 'near') { const l = nearText(b); if (!l.length) return; app.print(l[0]); C.note(...l); }
+      else if (b.dc === 'res') { if (Number.isFinite(b.now)) ahead = b.now - Date.now(); const ok = (l) => (Array.isArray(l) ? l : []).filter((r) => r && Array.isArray(r.ids) && Array.isArray(r.with) && Array.isArray(r.asked)); if (Array.isArray(b.all)) C.held.set(ok(b.all)); else C.held.patch(ok(b.set), Array.isArray(b.gone) ? b.gone : []); say(); }
+      else if (typeof b.dc === 'string' && b.dc.startsWith('res-')) { const l = saysRes(b); if (!l.length) return; app.print(l.join(' ')); C.note(...l); }
       else if (b.dc === 'guard') { C.guard = b.guard || null; hold?.merge(b.recent); hold?.again(); }
       else if (b.dc === 'program') { C.notice = t('central.program.told'); app.print(C.notice); say(); }   // somebody put another version of the program on the server's disk
       else if (b.dc === 'big') { const text = bigText(b); app.print(text); C.refused = [{ label: '', text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
@@ -242,7 +247,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
   holdSize(client, (n) => why.set(n, { code: 'large' }));
   hold = holdLarge(client, { model: () => app.model, guard: () => C.guard, manages: () => !!C.rights?.includes('manage'), why: (n, b) => why.set(n, b), changed: () => track(),
     ask: (W) => { let shut = () => {}, off = false; return { done: asker.then((f) => { if (off) return false; const q = f(W); shut = q.close; return q.done; }), close: () => { off = true; shut(); } }; } });
-  refuseEarly(client, { model: () => app.model, me: () => (C.rights ? C : null), why: (n, b) => why.set(n, b), changed: () => track() });
+  refuseEarly(client, { model: () => app.model, me: () => (C.rights ? C : null), held: () => C.held, user: meta.user, now: C.serverNow, why: (n, b) => why.set(n, b), changed: () => track() });
   { const { undo, redo } = app.model; app.model.undo = () => (hold.asking ? (hold.no(), null) : undo()); app.model.redo = () => (hold.asking ? null : redo()); }   // an undo during the question is a no to it, and does not go past it
   const report = adapter.report; adapter.report = (step) => { report(step); queueMicrotask(track); };
   win.setInterval(() => { if (client.final) return; if (client.pending.length) kept.note(client); }, BEAT);
