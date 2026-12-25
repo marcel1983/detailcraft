@@ -3,21 +3,23 @@
  * history.js — the history of a project with filters (server/web/): who did what, when, on which piece, as far back as it is kept, and for who manages the project also who changed rights, versions and names. It only shows;
  * nothing here changes or removes a line. What is ticked can be taken back (take-back.js). As a table for a spreadsheet: all that fits the filters, 20,000 rows at most.
  *
- *   showHistory(box, project, p, again, piece)     piece: 'members/#m12', from the window of the program or a row; '' every one
+ *   showHistory(box, project, p, again, piece) → { again() }     piece: 'members/#m12', from the window of the program or a row; '' every one. again(): the zones or the rights have just changed on the same page
  *   showActs(box)                                  what was done on the server itself (administrators)
  */
-import { el, put, t, has, api, btn, field, tell, status, errText, when, download } from './parts.js';
-import { thing, FIELD, plainly, kindsText } from '/assets/apps/detailcraft/dev/central-words.js';
+import { el, put, t, has, api, btn, field, tell, status, errText, when, download, lang } from './parts.js';
+import { thing, FIELD, plainly, kindsText, zonesText } from '/assets/apps/detailcraft/dev/central-words.js';
 import { toCsv } from '/assets/apps/detailcraft/dev/csv.js';
 import { did, didList } from './plan-view.js';
 import { takeBack } from './take-back.js';
 
 const PAGE = 50, MOST = 20000, ONE = new Set(['members', 'connections', 'footings', 'stairs', 'plant', 'rc/elements', 'rc/loose', 'welds']), KINDS = ['members', 'joints', 'concrete', 'stairs', 'sheets', 'base'];
 const iso = (v, end) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(+d) ? new Date(+d + (end ? 59999 : 0)).toISOString() : ''; };
-const quoted = (s) => (s ? '“' + s + '”' : '—'), guardText = (g) => (!g ? t('central.guard.off') : t(!g.on ? 'central.guard.off' : g.who === 'manage' ? 'central.guard.manage' : 'central.guard.ask')), may = (r) => (!r ? t('central.act.none') : r.newer ? t('central.rights.newer') : (r.rights.length ? r.rights.map((k) => t('central.right.' + k)).join(', ') : t('central.right.look')) + [r.phases ? t('central.may.phases', { list: r.phases.join(', ') || '—' }) : '', r.kinds ? t('central.may.kinds', { list: kindsText(r.kinds) }) : ''].filter(Boolean).map((s) => ` (${s.replace(/\.$/, '')})`).join(''));
+const quoted = (s) => (s ? '“' + s + '”' : '—'), guardText = (g) => (!g ? t('central.guard.off') : t(!g.on ? 'central.guard.off' : g.who === 'manage' ? 'central.guard.manage' : 'central.guard.ask')), high = (z) => (z ? t('central.zones.z', { from: z[0].toLocaleString(lang()), to: z[1].toLocaleString(lang()) }) : t('central.zones.z.all')), zoneText = (z) => `${z.pts.map((p) => `(${p[0].toLocaleString(lang())}; ${p[1].toLocaleString(lang())})`).join(' ')}, ${high(z.z)}, ${t('central.zones.edge.head')} ${z.edge.toLocaleString(lang())}`;
+const may = (r, zones = {}) => (!r ? t('central.act.none') : r.newer ? t('central.rights.newer') : (r.rights.length ? r.rights.map((k) => t('central.right.' + k)).join(', ') : t('central.right.look')) + [r.phases ? t('central.may.phases', { list: r.phases.join(', ') || '—' }) : '', r.kinds ? t('central.may.kinds', { list: kindsText(r.kinds) }) : '', r.zones ? t('central.may.zones', { list: zonesText(r.zones.map((z) => zones[z] || t('central.zones.lost'))) }) : ''].filter(Boolean).map((s) => ` (${s.replace(/\.$/, '')})`).join(''));
 /** A line of the acts, in words. */
 export function actText(a) {
-  if (a.k === 'rights') return t(a.to ? 'central.act.rights' : 'central.act.rights.off', { name: a.name || '—', from: may(a.from), to: may(a.to) });
+  if (a.k === 'rights') return t(a.to ? 'central.act.rights' : 'central.act.rights.off', { name: a.name || '—', from: may(a.from, a.zones), to: may(a.to, a.zones) });
+  if (a.k === 'zone') return t('central.act.zone' + (!a.from ? '.new' : !a.to ? '.drop' : ''), { name: quoted((a.to || a.from)?.name), was: a.from ? (a.to && a.from.name !== a.to.name ? quoted(a.from.name) + ' ' : '') + zoneText(a.from) : '—', to: a.to ? zoneText(a.to) : '—' });
   if (a.k === 'guard') return t('central.act.guard', { from: guardText(a.from), to: guardText(a.to) });
   if (a.k === 'user') return t('central.act.user', { name: a.name, what: a.what.map((w) => t('central.act.user.' + w)).join(', ') || '—' });
   if (a.k === 'useradd') return t(a.admin ? 'central.act.useradd.admin' : 'central.act.useradd', { name: a.name || '—' });
@@ -75,21 +77,24 @@ function flat(x) {
 }
 
 export async function showHistory(box, id, p, again, piece = '') {
-  const manage = p.rights.includes('manage'), every = manage && !p.phases && !p.kinds, ticked = new Set(), count = el('span', { className: 'note', role: 'status' }), base = 'p/' + id; let only = piece;
+  const manage = p.rights.includes('manage'), every = manage && !p.phases && !p.kinds && !p.zones, ticked = new Set(), count = el('span', { className: 'note', role: 'status' }), base = 'p/' + id; let only = piece;
   const how = pick(['', 'add', 'del', 'set', 'shop', 'issue', 'joined', 'taken', 'back', ...(manage ? ['rules'] : [])], (k) => t('central.hist.how.' + k), () => void V.load()), kind = pick(['', ...KINDS], (k) => t('central.kind.' + k), () => void V.load());
   const phase = el('input', { type: 'number', min: 1, max: 999, step: 1, className: 'short', onchange: () => void V.load() }), mark = el('input', { type: 'text', maxLength: 60, spellcheck: false, className: 'short', onchange: () => { only = ''; one(); void V.load(); } }), chip = el('p', { hidden: true });
+  const zone = pick([''], () => '', () => void V.load()); 
+  const places = async () => { const { zones } = await api(base + '/zones'), was = zone.value; put(zone, zone.options[0], ...zones.map((z) => el('option', { value: z.id }, z.name))); zone.value = zones.some((z) => z.id === was) ? was : ''; zone.closest('.field').hidden = !zones.length; }; void places().catch(() => {});
   const one = (name = '') => { chip.hidden = !only; if (only) { mark.value = ''; put(chip, t('central.hist.only', { what: name || only.split('/#').pop() }), ' ', btn(t('central.hist.only.off'), () => { only = ''; one(); void V.load(); }, { key: 'every-piece', className: 'quiet' })); } };
   const tell2 = () => { count.textContent = ticked.size ? t('central.undo.ticked', { n: ticked.size }) : ''; undo.disabled = !ticked.size; }, undo = btn(t('central.hist.undo'), () => takeBack(id, again, { qs: [...ticked].sort((a, b) => a - b) }), { key: 'undo-ticked', disabled: true });
   const line = (d) => { const l = d.what.list, can = ONE.has(l) && d.what.id && !only; return [did(d), can ? btn(t('central.hist.this'), () => { only = l + '/#' + d.what.id; one(thing({ ...d.what, profile: '' })); void V.load(); }, { className: 'quiet', key: 'this-piece', 'aria-label': t('central.hist.this.of', { what: thing(d.what) }) }) : null].filter(Boolean); };
   const V = look(box, {
     ask: (f, before, full) => api(base + '/history', { ...f, before, full, most: full ? 200 : PAGE }).then((r) => { if (only && !chip.dataset.named) { const w = r.rows.flatMap((x) => x.did || []).find((d) => d.what.list + '/#' + d.what.id === only)?.what; if (w) { chip.dataset.named = '1'; one(thing({ ...w, profile: '' })); } } return r; }),
-    filters: () => ({ how: how.value, kind: kind.value, phase: Number(phase.value) || 0, piece: only || mark.value.trim() }), extra: [field(t('central.what'), how), field(t('central.kinds'), kind), field(t('central.field.phase').replace(/^./, (c) => c.toUpperCase()), phase), field(t('central.hist.mark'), mark)],
+    filters: () => ({ how: how.value, kind: kind.value, phase: Number(phase.value) || 0, zone: zone.value, piece: only || mark.value.trim() }), extra: [field(t('central.what'), how), field(t('central.kinds'), kind), field(t('central.field.phase').replace(/^./, (c) => c.toUpperCase()), phase), field(t('central.zones.one'), zone), field(t('central.hist.mark'), mark)],
     tick: p.rights.length ? (x) => { if (x.act || x.whole || !(every || x.mine)) return ''; const c = el('input', { type: 'checkbox', 'aria-label': t('central.undo.tick', { by: x.by || '—', at: when(x.at) }), onchange: () => { if (c.checked) ticked.add(x.q); else ticked.delete(x.q); tell2(); } }); return c; } : null,
     cells: (x) => (x.act ? [el('span', { className: 'act' }, actText(x.act))] : [x.whole ? x.did.length ? el('strong', {}, t('central.did.back')) : t('central.did.back') : null, x.undid || x.join ? el('strong', {}, t(x.undid ? 'central.hist.taken' : 'central.join.label')) : null, x.big ? el('div', { className: 'note' }, t('central.hist.big', { n: x.big.n, of: x.big.of })) : null, x.unsure ? el('div', { className: 'note' }, t('central.hist.unsure')) : null, ...(x.did.length ? didList(x.did, x.things, line) : x.undid || x.join || x.unsure || x.whole ? [] : [quoted(x.label)]), x.others ? el('div', { className: 'note' }, t('central.hist.others', { n: x.others })) : null].filter(Boolean)),
     foot: p.rights.length ? [undo, count] : [], csv: { name: `${p.name} ${t('central.hist')}`, heads: HEADS(), rows: flat },
   });
   V.onClear(() => { ticked.clear(); tell2(); }); box.prepend(el('p', {}, t(manage ? 'central.hist.text.manage' : 'central.hist.text')), el('p', { className: 'note' }, t('central.v.edits.marks')), chip); one();
   if (piece) setTimeout(() => box.closest('section')?.scrollIntoView(), 0); void V.load();
+  return { async again() { await places().catch(() => {}); if (!ticked.size) await V.load(); } };   // what somebody has ticked stays as he ticked it
 }
 
 export function showActs(box) {

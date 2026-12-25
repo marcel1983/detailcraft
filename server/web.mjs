@@ -19,8 +19,9 @@ import path from 'node:path';
 import os from 'node:os';
 import { decodePathname } from '../devshell/serve.mjs';
 import { pack } from '../app/live-client.js';
-import { limited } from '../app/central-rights.js';
+import { partOf } from '../app/central-rights.js';
 import { peopleApi } from './api-people.mjs';
+import { zonesApi } from './api-zones.mjs';
 import { guardApi } from './api-guard.mjs';
 import { takeBackApi } from './api-takeback.mjs';
 import { removedApi } from './api-removed.mjs';
@@ -37,7 +38,7 @@ import { size } from './copies.mjs';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
 /** The answers that may go out packed: long ones without a secret. */
-const LONG = /^p\/[0-9a-f]{16}\/(?:edits\/\d+|plan|look|takeback|takeback\/list|history)$/;
+const LONG = /^p\/[0-9a-f]{16}\/(?:edits\/\d+|plan|look|takeback|takeback\/list|history|zones)$/;
 export const SMALL = 64e3, FILE = 200e6, TEXT = 50e6, MESSAGE = 32e6;
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'devshell/app.json'), 'utf8')).packed.build; } catch { return ''; } })();
 const COOKIE = 'dc_session', no = (code, status = 400, more = {}) => Object.assign(new Error(code), { code, status, more });
@@ -97,11 +98,11 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
 
   // ---- /api ----
   const admin = (s) => { if (!s.user.admin) throw no('right', 403); };
-  const inProject = (s, id, right, all = false) => { const p = projects.get(id), who = projects.whoIn(s.user, p); if (!who) throw no('gone', 404); if (right && !who.rights.includes(right)) throw no('right', 403, { right }); if (all && limited(who)) throw no(who.phases ? 'phases' : 'kinds', 403); return { p, who }; };   // a project one is not in looks like one that is not there
+  const inProject = (s, id, right, all = false) => { const p = projects.get(id), who = projects.whoIn(s.user, p); if (!who) throw no('gone', 404); if (right && !who.rights.includes(right)) throw no('right', 403, { right }); if (all && partOf(who)) throw no(partOf(who), 403); return { p, who }; };   // a project one is not in looks like one that is not there
   const file = (res, body, name) => packed(res, Buffer.from(body), { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="model.detailcraft"; filename*=UTF-8''${encodeURIComponent(name.replace(/[\\/:*?"<>|\p{C}]/gu, '_')).replace(/['()]/g, escapeOf)}` });
   const escapeOf = (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase();
   const refresh = () => { for (const p of projects.list()) projects.refresh(p.id, (id) => { const u = users.get(id); return u && !u.off ? u : null; }); };
-  const ofProject = (s) => (p) => { const who = projects.whoIn(s.user, p); return who && { id: p.id, name: p.name, rights: who.rights, phases: who.phases, kinds: who.kinds, in: projects.peopleIn(p.id) }; };
+  const ofProject = (s) => (p) => { const who = projects.whoIn(s.user, p); return who && { id: p.id, name: p.name, rights: who.rights, phases: who.phases, kinds: who.kinds, ...(who.zones ? { zones: who.zones, places: who.places.map((z) => ({ id: z.id, name: z.name })) } : {}), in: projects.peopleIn(p.id) }; };
 
   /** What a part of the server that has a file of its own (api-….mjs) needs to answer; it gives rows like those below, so what is checked before every one of them stays in one place. */
   const tools = { inProject, admin, text, edit, file, projects, users, acts, say, no, refresh, SMALL, lang, words: (req) => strings(lang(req)) };
@@ -151,7 +152,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
         projects: projects.list().map((p) => ({ id: p.id, name: p.name, bytes: size(projects.folder(p.id)), in: projects.peopleIn(p.id) })), removed: projects.removedList().reduce((a, x) => ({ n: a.n + 1, bytes: a.bytes + x.bytes }), { n: 0, bytes: 0 }), acts: acts.waiting(), packed: files.stats, people: users.list().length, notes: projects.notes.slice(-50).reverse().map((n) => ({ ...n, name: projects.get(n.project)?.name || n.project })) };
     }],
     ['POST', /^copy-now$/, SMALL, async ({ s }) => { admin(s); say(`${s.user.name} asked for a copy`); acts.after(null, { ...by(s), k: 'copynow' }); return copies.make('asked'); }],
-    ...[peopleApi, guardApi, takeBackApi, removedApi, historyApi].flatMap((f) => f(tools)),
+    ...[peopleApi, zonesApi, guardApi, takeBackApi, removedApi, historyApi].flatMap((f) => f(tools)),
   ];
 
   async function api(req, res, url) {
