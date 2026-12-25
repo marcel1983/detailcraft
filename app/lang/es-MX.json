@@ -18132,5 +18132,15 @@
   "foot.cong.note": "El mapa no ve los traslapes, la franja de varillas cortas, la parrilla superior, los pedestales ni los arranques de otras columnas de esta zapata.",
   "rc.sheets.dxf-one": "Esta hoja en DXF",
   "rc.sheets.dxf-all": "Todas las hojas en DXF",
-  "rc.sheets.saved-dxf": "{n} hojas de armado guardadas en DXF."
+  "rc.sheets.saved-dxf": "{n} hojas de armado guardadas en DXF.",
+  "send.name": "Envío {n}",
+  "send.rev": "rev. {rev}",
+  "send.warn.bad": "{send}: algo no se pudo leer y se omitió ({list}). Sus demás piezas siguen congeladas como se enviaron.",
+  "send.warn.twice": "{send}: {n} piezas ya estaban en otro envío. Se quedan en el primero.",
+  "send.warn.parcel": "{send}: sus listas y archivos NC no están en este archivo. Búsquelos en otra copia del modelo; nunca se rehacen con el modelo de hoy.",
+  "send.warn.gone": "Envíos a producción que no se pudieron leer y se omitieron: {n}. Sus piezas ya no están congeladas.",
+  "send.full.list": "En un modelo caben {max} envíos. Use otro modelo para la siguiente etapa o junte varios envíos en uno.",
+  "send.full.ids": "Los envíos de un modelo guardan {max} piezas como máximo.",
+  "send.full.chars": "Las listas y los archivos NC de los envíos ocupan los {max} MB que caben en el archivo. Envíe menos piezas o siga en una copia del modelo.",
+  "send.err.held": "Sin cambios: {marks} ya se enviaron a producción ({send}). Para cambiarlas, abra una revisión en Producción › Envíos."
 }

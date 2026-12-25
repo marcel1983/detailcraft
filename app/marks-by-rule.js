@@ -27,22 +27,25 @@ const natural = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 const group = (m, k, make) => { let v = m.get(k); if (!v) m.set(k, v = make()); return v; };
 
 export function markByRules(C) {
-  const { R, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows, byBolts, unlike: boltsDiffer } = C;
+  const { R, sent, pins, lateLast, allKept, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows, byBolts, unlike: boltsDiffer } = C;
+  const S_ASM = sent?.names.asm || [], S_PART = sent?.names.part || [];   // every mark that was sent, once
   const { parts, byId } = built, at = new Map(parts.map((p, i) => [p.id, i])), kindOf = (of, id) => (of === 'part' ? mt : fam)(byId.get(id));
   const mine = { part: kept.filter((k) => k.id === 'part:' + k.m), asm: kept.filter((k) => k.id === 'asm:' + k.m) };
   /** Piece → the kept mark it had and still is as it was; is(p) → the prints of what it is. */
   const heldBy = (of, is) => {
-    const out = new Map();
+    const out = new Map(pins?.[of].at);   // sent to production: its mark, whatever it is now
     for (const k of mine[of]) { const was = new Set([k.s, ...(k.o || [])]); for (const id of k.ids) { const p = byId.get(id); if (p && !out.has(id) && (of === 'part' || isMain(p)) && kindOf(of, id) === (k.f || kindOf(of, id)) && is(p).some((s) => was.has(s))) out.set(id, k.m); } }
     return out;
   };
   /** The mark kept for pieces that are equal by the rules: the first of them. */
-  const homes = (held, base) => { const out = new Map(); for (const [id, m] of held) { const b = base.get(id), had = out.get(b); if (!had || natural(m, had) < 0) out.set(b, m); } return out; };
+  const homes = (held, base, of) => { const out = new Map(); for (const [id, m] of held) { if (pins?.[of].at.has(id) && (pins[of].closed(m) || (of === 'part' && R.main && isMain(byId.get(id)) && pins.asm.closed(pins.asm.at.get(id))))) continue; const b = base.get(id), had = out.get(b); if (!had || natural(m, had) < 0) out.set(b, m); } return out; };
   const claims = (of, rows, prints) => {
     if (!mine[of].length) return;
     const gone = new Set(rows.filter((g) => g.mark).map((g) => g.mark)), as = new Map(rows.filter((g) => !g.mark).map((g) => [{ prints: prints(g), ids: g.ids, phase: g.first.phase || 1, letters: R.letters(of, g.kind), kind: g.kind }, g]));
     for (const [q, m] of claimKept([...as.keys()], mine[of].filter((k) => !gone.has(k.m)), of, { phased }).marks) as.get(q).mark = m;
   };
+  /** What is equal to a sent piece and was not sent gets its number after all the others. */
+  const last = (of, rows) => (pins ? lateLast(of, rows) : rows);
   const inOrder = (rows) => { if (R.order) for (const g of rows) g.spot = g.ids.map((id) => R.spot(byId.get(id))).reduce((a, b) => (R.cmp(b, a) < 0 ? b : a)); return rows.sort((a, b) => ph(a.first) - ph(b.first) || a.ser.i - b.ser.i || (R.order ? R.cmp(a.spot, b.spot) : 0) || (a.tie && b.tie ? natural(a.tie, b.tie) : 0) || bySize(a, b)); };   // tie: assemblies of one series go by their main parts' marks
   const counts = new Map(), used = new Map();
   /** The next number of the row's series that nobody has. taken: in lower case; not: as written. */
@@ -58,7 +61,7 @@ export function markByRules(C) {
   // ---- parts ----
   const held = heldBy('part', (p) => [printOf(ownSig.get(p.id))]), base = new Map(), sers = new Map(), key = new Map();
   for (const p of parts) { const s = R.series('part', p, mt(p)); sers.set(p.id, s); base.set(p.id, [ph(p), s.key, formOfPart(alike(p))].join('|')); }
-  const home = homes(held, base), groups = new Map();
+  const home = homes(held, base, 'part'), groups = new Map();
   for (const p of parts) {
     const m = held.get(p.id), k = m || home.get(base.get(p.id)), own = R.main && isMain(p) && !m;   // own: it takes its assembly's mark, further down
     key.set(p.id, k ? 'K|' + k : base.get(p.id));
@@ -66,8 +69,8 @@ export function markByRules(C) {
   }
   const rows = [...groups.values()], prints = (g) => [...new Set(g.ids.map((id) => printOf(ownSig.get(id))))];
   claims('part', rows, prints);
-  const taken = new Set(mine.part.map((k) => k.m.toLowerCase())), keptAsm = new Set(mine.asm.map((k) => k.m));
-  for (const g of inOrder(rows)) {
+  const taken = new Set([...mine.part.map((k) => k.m.toLowerCase()), ...(sent?.taken.part || [])]), keptAsm = new Set([...mine.asm.map((k) => k.m), ...S_ASM]);
+  for (const g of last('part', inOrder(rows))) {
     if (!g.mark && g.own) continue;
     if (!g.mark) g.mark = give('part', g, taken, keptAsm);
     taken.add(g.mark.toLowerCase());
@@ -89,17 +92,17 @@ export function markByRules(C) {
       for (const k of mine.asm) { const c = drawnClass(k, q.classes); if (c) for (const id of ids) if (heldAsm.get(id) === k.m && !c.ids.includes(id)) heldAsm.delete(id); }
     }
   }
-  const ahome = homes(heldAsm, abase);
+  const ahome = homes(heldAsm, abase, 'asm');
   for (const p of mains) {
     const m = heldAsm.get(p.id) || ahome.get(abase.get(p.id));
     group(agroups, m ? 'K|' + m : abase.get(p.id), () => ({ ...newRow(p, abase.get(p.id)), mtype: fam(p), main: p, ser: asers.get(p.id), kind: fam(p), mark: m || null })).ids.push(p.id);
   }
   const arows = [...agroups.values()];
   claims('asm', arows, (g) => [...new Set(g.ids.flatMap((id) => { const p = byId.get(id), f = formOfAsm(p, (q) => partMark.get(q) ?? ''); return [printOf(formByParts(p)), printOf(f.best), printOf(f.plain)]; }))]);
-  const partNames = new Set([...partMark.values(), ...mine.part.map((k) => k.m)]), atTaken = new Set([...keptAsm].map((m) => m.toLowerCase()));
+  const partNames = new Set([...partMark.values(), ...mine.part.map((k) => k.m), ...S_PART]), atTaken = new Set([...keptAsm, ...(sent?.taken.asm || [])].map((m) => m.toLowerCase()));
   const both = R.main ? new Set([...partNames].map((m) => m.toLowerCase())) : null;   // then a main part gets it too: it may not be a part's in any case
   for (const g of arows) { const k = KINDS.indexOf(g.kind), m = partMark.get(g.main.id); if (m) g.tie = k + ' ' + m; }
-  for (const g of inOrder(arows)) {
+  for (const g of last('asm', inOrder(arows))) {
     const m = R.main && !g.mark ? g.ids.map((id) => partMark.get(id)).find(Boolean) : null;
     if (m && !atTaken.has(m.toLowerCase())) g.mark = m;
     if (!g.mark) g.mark = give('asm', g, both ? { has: (x) => both.has(x) || atTaken.has(x) } : atTaken, partNames);
@@ -143,7 +146,7 @@ export function markByRules(C) {
     const m = unlike(g); if (m) mixed.set('asm:' + g.mark, m);
     asmRows.push(asmRow(g, partMark.get(g.main.id))); count('asm', g);
     if (!no) continue;
-    const k = mine.asm.find((q) => q.m === g.mark && q.n), had = new Map(k ? k.ids.map((id, i) => [id, k.n[i]]) : []), here = g.ids.filter((id) => had.has(id)); let n = Math.max(0, ...had.values());
+    const k = (allKept || kept).find((q) => q.id === 'asm:' + g.mark && q.n), had = new Map([...(k ? k.ids.map((id, i) => [id, k.n[i]]) : []), ...g.ids.filter((id) => sent?.no.has(id)).map((id) => [id, sent.no.get(id)])]), here = g.ids.filter((id) => had.has(id)); let n = Math.max(0, ...had.values());
     for (const id of here) no.set(id, had.get(id));
     for (const id of g.ids.filter((q) => !had.has(q)).sort((a, b) => R.bySpot(byId.get(a), byId.get(b)) || at.get(a) - at.get(b))) no.set(id, ++n);
   }

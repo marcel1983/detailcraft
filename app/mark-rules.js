@@ -26,6 +26,7 @@
 import { gridLocal } from './grids.js';
 import { gridFor } from './site-places.js';
 import { sheetGenOn } from './sheet-gen.js';
+import { sentMarks } from './sent-marks.js';
 import { PART_PREFIX, ASM_PREFIX, PREFIX_RE, MARK_RE, cleanScheme } from './numbering.js';
 
 export const KINDS = ['column', 'beam', 'brace', 'stringer', 'plate', 'hr', 'ld', 'angle'];   // in the order marks are numbered
@@ -176,7 +177,7 @@ export function rulesOf(numbering) {
  * sheets are written the newer way had its marks settled when it got them (sheet-gen-ui.js steady).
  */
 const shopBoltsWay = (s) => (s.numbering?.shopBolts ? 'split' : s.issues?.length && !sheetGenOn(s) ? 'hold' : null);
-export const markOpts = (state) => ({ perPhase: state.numbering?.perPhase !== false, kept: state.keptMarks, scheme: state.numbering?.scheme, rules: state.numbering?.rules || null, shopBolts: shopBoltsWay(state), where: { grids: state.grids, levels: state.levels, ...(state.moreGrids?.length ? { moreGrids: state.moreGrids } : {}) } });
+export const markOpts = (state) => ({ perPhase: state.numbering?.perPhase !== false, kept: state.keptMarks, ...(state.sendings?.length ? { sent: sentMarks(state) } : {}), scheme: state.numbering?.scheme, rules: state.numbering?.rules || null, shopBolts: shopBoltsWay(state), where: { grids: state.grids, levels: state.levels, ...(state.moreGrids?.length ? { moreGrids: state.moreGrids } : {}) } });
 /** Kept marks an older build cannot read or would not hold as this one does. */
 export const newKept = (k) => k.f !== undefined || k.n !== undefined || k.o !== undefined || !MARK_RE.test(k.m);
 export const usesRules = (s) => !!s.numbering?.rules || !!s.keptMarks?.some(newKept) || (s.members || []).some((m) => m.finish);

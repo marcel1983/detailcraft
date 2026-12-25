@@ -18260,5 +18260,15 @@
   "foot.cong.note": "The map does not see this footing’s laps, band of short bars, top mat, pedestals or starters of further columns.",
   "rc.sheets.dxf-one": "This sheet as DXF",
   "rc.sheets.dxf-all": "All sheets as DXF",
-  "rc.sheets.saved-dxf": "{n} reinforcement sheets saved as DXF."
+  "rc.sheets.saved-dxf": "{n} reinforcement sheets saved as DXF.",
+  "send.name": "Sending {n}",
+  "send.rev": "rev. {rev}",
+  "send.warn.bad": "{send}: something of it could not be read and was left out ({list}). Its other pieces are still held as they were sent.",
+  "send.warn.twice": "{send}: {n} pieces were already in another sending. They stay in the first one.",
+  "send.warn.parcel": "{send}: its lists and NC files are not in this file. Look for them in another copy of the model; they are never made again from the model of today.",
+  "send.warn.gone": "Sendings to production that could not be read and were left out: {n}. Their pieces are no longer held.",
+  "send.full.list": "There is room for {max} sendings in one model. Start another model for the next stage, or join several sendings in one.",
+  "send.full.ids": "The sendings of one model hold {max} pieces at most.",
+  "send.full.chars": "The lists and NC files of the sendings take the {max} MB there is room for in the file. Send fewer pieces, or keep on in a copy of the model.",
+  "send.err.held": "Nothing was changed: {marks} went to production ({send}). To change them, open a revision in Production › Sendings."
 }

@@ -39,3 +39,12 @@ export async function issue(m, of, only = () => true) {
   m.change('issue', (tx) => { tx.addIssues(list); tx.keepMarks(kept); }); return list;
 }
 export const statusOf = (m, of, id) => { const c = full(m), s = of(m.state, c).sheets; return Is.sheetStatus(s, m.state.issues).get(id); };
+/** A sending written straight into the model, for what looks only at the marks (send-plan.js makes the real ones). */
+export const Sr = await load('send-rec.js');
+export function rawSend(m, ids, more = {}) {
+  const c = full(m), mk = c.marks, set = new Set(ids), rows = (of, map, all, print) => { const by = new Map(); for (const id of all) { const k = map.get(id); (by.get(k) || by.set(k, []).get(k)).push(id); } return [...by].map(([k, l]) => ({ m: k, s: mk.print(print, l[0]), ids: l, ...(of === 'asm' && mk.byRule?.no ? { n: l.map((id) => mk.byRule.no.get(id)) } : {}) })); };
+  const left = new Set(c.marks.assemblies.filter((a) => a.ids.some((id) => set.has(id))).flatMap((a) => a.ids).filter((id) => !set.has(id))), l = m.state.sendings || [], rec = { id: 'sn-' + (l.length + 1), no: l.length + 1, name: '', at: '2026-12-25', eq: 0, rev: 'A', asm: rows('asm', mk.asmMark, ids, 'assembly'), part: rows('part', mk.partMark, c.built.parts.filter((p) => set.has(mk.asmOf.get(p.id))).map((p) => p.id), 'shop'), sheets: [], file: '', ...more };
+  m.change('send', (tx) => Sr.putSendings(tx, [...l, { id: rec.id, ...Sr.cleanSending(rec).rec }]));
+  const n = full(m).marks; if (left.size && rec.eq < 2) m.change('kept', (tx) => tx.keepMarks(Km.keptFrom({ ...n, assemblies: n.assemblies.filter((a) => a.ids.some((id) => left.has(id))), parts: n.parts.filter((a) => a.ids.some((id) => left.has(id))) }, [])));
+  return rec;
+}

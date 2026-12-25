@@ -12,6 +12,7 @@
  *   tidyRc(s)                 what an edit left of the concrete, as the model keeps it (model.js dropRcIfEmpty)
  */
 import { sentOrder } from './bar-list-rec.js';
+import { inSendingOrder } from './send-rec.js';
 import { cleanSettingsRc } from './rc-detail.js';
 
 export const INNER = Object.freeze({ 'rc/elements': 'id', 'rc/loose': 'id', 'rc/meshTypes': 'name', 'grids/x': 'label', 'grids/y': 'label', levels: 'name' });
@@ -33,4 +34,4 @@ export function tidyRc(s) {
   if (!r.elements.length && !r.loose.length && !r.touched) delete s.rc;
 }
 const sort = (l, k) => { if (Array.isArray(l) && l.some((x, i) => i && l[i - 1][k] > x[k])) l.sort((a, b) => a[k] - b[k]); };
-export function inOrder(s) { sort(s.grids?.x, 'at'); sort(s.grids?.y, 'at'); sort(s.levels, 'z'); if (Array.isArray(s.barLists)) sentOrder(s.barLists); }
+export function inOrder(s) { sort(s.grids?.x, 'at'); sort(s.grids?.y, 'at'); sort(s.levels, 'z'); if (Array.isArray(s.barLists)) sentOrder(s.barLists); if (Array.isArray(s.sendings)) inSendingOrder(s.sendings); }

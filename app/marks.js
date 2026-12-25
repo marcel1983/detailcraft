@@ -21,6 +21,7 @@
  * The project's own mark rules (`rules`, state.numbering.rules, mark-rules.js) go further: a start number, series of their own, what makes two pieces equal,
  * the order of the numbers, a main part's mark as its assembly's, a number for each placed assembly. Without them all is as it was.
  * Marks kept since a drawing with them was issued (`kept`, kept-marks.js) stay as they were; every other mark is numbered round them.
+ * Marks of pieces sent to production (`sent`, sent-marks.js) are theirs alone; equal pieces that were not sent are numbered after all the others.
  * Phases (0.4 D13): with perPhase and parts in more than one phase, each phase is numbered on its own and its marks
  * carry the phase: "2-b1", "2-B1", footings "2-F1". Identical pieces in different phases then have different marks
  * (they are made and shipped at different times). One phase in use, or perPhase off: marks as before, no prefix.
@@ -45,6 +46,7 @@ import { isPartCut, slotsOf, turnPartCut, cutForm } from './part-cuts.js';   // 
 import { formed, turnAt } from './bend.js';   // a plate bent on a press brake
 import { shellForm } from './shell-part.js';   // a plate rolled, conical or twisted
 import { shopStuds, studList, camberText } from './studs.js';
+import { pinned, freeOf } from './sent-marks.js';   // the marks of what was sent to production
 import { shopBoltsOf, settle, drawnClass } from './bolt-alike.js';   // pieces alike in steel with other bolts put in at the shop
 
 const TYPE_ORDER = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4, hr: 5, ld: 6, angle: 7 };
@@ -312,10 +314,23 @@ const SIG_CACHE = new Map(), SIG_CACHE_MAX = 200000;   // part fingerprint -> it
  * }
  */
 export { cleanScheme };
-export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme = null, rules = null, where = null, shopBolts = null } = {}) {
+/** Which assembly each part is in: Map(part id → its main part's id). */
+export function asmOfBuilt(built) {
+  const mainOf = (p) => {
+    const seen = new Set();
+    let q = p;
+    while (q.attachTo && built.byId.has(q.attachTo) && !seen.has(q.id)) { seen.add(q.id); q = built.byId.get(q.attachTo); }
+    if (!seen.has(q.id)) return q.id;
+    const ring = [q.id];   // parts attached in a ring: one of them, the same from wherever it is entered
+    for (let o = built.byId.get(q.attachTo); o.id !== q.id; o = built.byId.get(o.attachTo)) ring.push(o.id);
+    return ring.sort()[0];
+  };
+  return new Map(built.parts.map((p) => [p.id, mainOf(p)]));
+}
+export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme = null, rules = null, where = null, shopBolts = null, sent = null } = {}) {
   const R = ruleSet(rules, where), SCH = R ? null : cleanScheme(scheme), PP = { ...PART_PREFIX, ...SCH?.part }, AP = { ...ASM_PREFIX, ...SCH?.asm }, pad = SCH?.pad || 0, num = R ? R.num : (n) => String(n).padStart(pad, '0');
   const { parts } = built, alike = R ? R.alike(R.rules.holes ? settleHoles(parts, R.rules.holes, tol) : new Map()) : (p) => p;
-  kept = kept || [];
+  kept = kept || []; const allKept = kept; if (sent) kept = freeOf(sent, kept);
   const phased = perPhase && new Set(parts.map((p) => p.phase || 1)).size > 1;
   const ph = (p) => (phased ? p.phase || 1 : 0);
   const pre0 = (p) => (phased ? (p.phase || 1) + '-' : '');
@@ -339,20 +354,10 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   for (const p of parts) { const best = formOfPart(p); ownSig.set(p.id, best); sigOf.set(p.id, phased ? (p.phase || 1) + '|' + best : best); }
 
   // assemblies: every part that is not attached to another is a main part; what is welded to a welded-on part goes with it, down to the main part
-  const asmOf = new Map();
-  const mainOf = (p) => {
-    const seen = new Set();
-    let q = p;
-    while (q.attachTo && built.byId.has(q.attachTo) && !seen.has(q.id)) { seen.add(q.id); q = built.byId.get(q.attachTo); }
-    if (!seen.has(q.id)) return q.id;
-    const ring = [q.id];   // parts attached in a ring: one of them, the same from wherever it is entered
-    for (let o = built.byId.get(q.attachTo); o.id !== q.id; o = built.byId.get(o.attachTo)) ring.push(o.id);
-    return ring.sort()[0];
-  };
+  const asmOf = asmOfBuilt(built);
   const attached = new Map();
   for (const p of parts) {
-    const main = mainOf(p);
-    asmOf.set(p.id, main);
+    const main = asmOf.get(p.id);
     if (main !== p.id) { if (!attached.has(main)) attached.set(main, []); attached.get(main).push(p); }
   }
   const weldsOf = new Map();   // main part → the welds within its assembly
@@ -420,26 +425,34 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   };
   const forms = new Map(), partMark = new Map(), asmMark = new Map(), partRows = [], asmRows = [];
   let byRule = null;
-  if (R) byRule = markByRules({ R, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows, byBolts, unlike });
+  const pins = sent ? { part: pinned(sent, 'part', { ids: ownSig.keys(), print: (id) => printOf(ownSig.get(id)), mainOf: (id) => asmOf.get(id) }), asm: pinned(sent, 'asm', { ids: parts.filter(isMain).map((p) => p.id), print: (id) => printOf(formByParts(built.byId.get(id))) }) } : null;
+  /** Rows in the order they get their numbers: what is equal to a sent piece and was not sent last of all, so that no other mark moves. */
+  const lateLast = (of, rows) => {
+    if (!pins) return rows;
+    const is = (id) => { const p = built.byId.get(id); return ph(p) + '|' + (of === 'part' ? ownSig.get(id) : formByParts(p)); }, sentForms = new Set([...pins[of].at.keys()].map(is));
+    return rows.map((g) => [g, sentForms.has(is(g.ids[0])) ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((q) => q[0]);
+  };
+  if (R) byRule = markByRules({ R, sent, pins, lateLast, allKept, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows, byBolts, unlike });
   else {
-    const groups = new Map();
+    const groups = new Map(), sentSig = { part: new Map(), asm: new Map() };   // the form of a sent piece → its mark, or null where its equals get another one
+    if (pins) for (const p of parts) { const m = pins.part.at.get(p.id), s = sigOf.get(p.id); if (m) sentSig.part.set(s, pins.part.closed(m) ? sentSig.part.get(s) || null : m); }
     for (const p of parts) {
-      const s = sigOf.get(p.id);
+      const m = pins && (pins.part.at.get(p.id) || sentSig.part.get(sigOf.get(p.id))), s = m ? 'sent|' + m : sigOf.get(p.id);
       if (!groups.has(s)) groups.set(s, newRow(p, s));
-      groups.get(s).ids.push(p.id);
+      const g = groups.get(s); g.ids.push(p.id); if (m) g.mark = m;
     }
     const ordered = [...groups.values()].sort((a, b) => ph(a.first) - ph(b.first) || bySize(a, b));
     const counters = {};
-    const next = (count, pre, taken) => { do count[pre] = (count[pre] || 0) + 1; while (taken.has(pre + num(count[pre]))); const m = pre + num(count[pre]); taken.add(m); return m; };   // B and 11, B1 and 1: a mark is given once
+    const next = (count, pre, taken) => { do count[pre] = (count[pre] || 0) + 1; while (taken.has(pre + num(count[pre])) || sent?.taken[count === counters ? 'part' : 'asm'].has((pre + num(count[pre])).toLowerCase())); const m = pre + num(count[pre]); taken.add(m); return m; };   // B and 11, B1 and 1: a mark is given once
     const claim = (list, kind, form, letters, kindOf) => {
       if (!kept.length) return { marks: new Map(), taken: new Set() };
-      const as = new Map(list.map((g) => [{ print: printOf(form(g)), ...(g.prints ? { prints: g.prints } : {}), old: g.old && g.old !== g.sig ? printOf(g.old) : null, ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g), kind: kindOf(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
+      const as = new Map(list.filter((g) => !g.mark).map((g) => [{ print: printOf(form(g)), ...(g.prints ? { prints: g.prints } : {}), old: g.old && g.old !== g.sig ? printOf(g.old) : null, ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g), kind: kindOf(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
       return { marks: new Map([...c.marks].map(([q, m]) => [as.get(q), m])), taken: c.taken };
     };
     const partKept = claim(ordered, 'part', (g) => ownSig.get(g.ids[0]), (g) => PP[g.mtype], (g) => g.mtype);
-    for (const g of ordered) {
+    for (const g of lateLast('part', ordered)) {
       const pre = pre0(g.first) + PP[g.mtype];
-      g.mark = partKept.marks.get(g) || next(counters, pre, partKept.taken);
+      g.mark ||= partKept.marks.get(g) || next(counters, pre, partKept.taken);
       forms.set('part:' + g.mark, ownSig.get(g.ids[0]));
       for (const id of g.ids) partMark.set(id, g.mark);
       partRows.push(partRow(g));
@@ -447,11 +460,20 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     const asmSig = new Map(), oldSig = new Map();
     for (const p of parts) if (isMain(p)) { const { best, plain } = formOfAsm(p, (id) => partMark.get(id)); asmSig.set(p.id, best); oldSig.set(p.id, plain); }
     const agroups = new Map();
-    for (const [id, s] of asmSig) {
+    if (pins) for (const [id, s] of asmSig) { const m = pins.asm.at.get(id); if (m) sentSig.asm.set(s, pins.asm.closed(m) ? sentSig.asm.get(s) || null : m); }
+    for (const [id, s0] of asmSig) {
+      const m = pins && (pins.asm.at.get(id) || (byBolts ? null : sentSig.asm.get(s0))), s = m ? 'sent|' + m : s0;
+      if (m) { const g = agroups.get(s) || agroups.set(s, { sig: s0, ids: [], main: built.byId.get(id), mark: m }).get(s); g.ids.push(id); continue; }
       if (!agroups.has(s)) agroups.set(s, { sig: s, old: oldSig.get(id), ids: [], main: built.byId.get(id) });
       agroups.get(s).ids.push(id);
     }
+    if (byBolts && pins) for (const g of [...agroups.values()]) {   // of equal steel: those with the same shop bolts too are the sent mark's
+      const m = !g.mark && sentSig.asm.get(g.sig), to = m && agroups.get('sent|' + m); if (!to) continue;
+      const one = to.ids.find((id) => pins.asm.at.has(id) && asmSig.get(id) === g.sig), q = byBolts([one, ...g.ids], (id) => partMark.get(id)), go = !q || q.classes.length < 2 ? g.ids : q.classes.find((c) => c.ids.includes(one)).ids.filter((id) => id !== one);
+      to.ids.push(...go); g.ids = g.ids.filter((id) => !go.includes(id)); if (g.ids.length) g.main = built.byId.get(g.ids[0]); else agroups.delete(g.sig);
+    }
     if (byBolts) for (const g of [...agroups.values()]) {
+      if (g.mark) continue;
       const q = byBolts(g.ids, (id) => partMark.get(id)); if (!q || (q.classes.length < 2 && !kept.length)) continue;
       const say = (c) => g.sig + '|bolts ' + c.text;
       if (q.classes.length < 2) { g.prints = [printOf(g.sig), printOf(say(q.classes[0]))]; continue; }
@@ -462,15 +484,15 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     }
     const aordered = [...agroups.values()].sort((a, b) => ph(a.main) - ph(b.main) || TYPE_ORDER[fam(a.main)] - TYPE_ORDER[fam(b.main)] || natural(partMark.get(a.main.id), partMark.get(b.main.id)) || (a.sig < b.sig ? -1 : 1));
     const acount = {}, asmKept = claim(aordered, 'asm', (g) => g.sig, (g) => AP[fam(g.main)], (g) => fam(g.main));
-    for (const g of aordered) {
+    for (const g of lateLast('asm', aordered)) {
       const pre = pre0(g.main) + AP[fam(g.main)];
-      g.mark = asmKept.marks.get(g) || next(acount, pre, asmKept.taken);
+      g.mark ||= asmKept.marks.get(g) || next(acount, pre, asmKept.taken);
       forms.set('asm:' + g.mark, g.sig);
       for (const id of g.ids) asmMark.set(id, g.mark);
       if (g.unlike) unlike.push({ mark: g.mark, classes: g.unlike });
       asmRows.push(asmRow(g, partMark.get(g.main.id)));
     }
-    if (kept.length) {   // kept marks break the order of the numbers: list by mark within each phase and family
+    if (kept.length || pins) {   // kept marks break the order of the numbers: list by mark within each phase and family
       const byMark = (kind) => (a, b) => (phased ? a.phase - b.phase : 0) || kind(a) - kind(b) || natural(a.mark, b.mark);
       partRows.sort(byMark((q) => TYPE_ORDER[mt(built.byId.get(q.ids[0]))])); asmRows.sort(byMark((q) => TYPE_ORDER[fam(built.byId.get(q.ids[0]))]));
     }
