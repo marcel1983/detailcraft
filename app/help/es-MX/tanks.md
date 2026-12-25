@@ -1,0 +1,52 @@
+---
+title: Hacer el cuerpo de un tanque desde un formulario
+summary: Dé el diámetro, los anillos y la hoja que compra, y obtenga el cuerpo de un tanque de acero soldado en placas roladas, con costuras alternadas, soldaduras, pesos y capacidad. Con una norma elegida, se calculan los espesores que deje vacíos.
+keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, placa rolada
+from: e8db9ee7
+---
+
+{{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa rolada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa rolada](topic:rolled-and-twisted-plates).
+
+**Hoy solo se hace el cuerpo.** El fondo, el anillo superior, el techo, las aberturas, las escaleras y los planos del tanque completo todavía no están.
+
+## Hacer uno
+
+1. Elija {{ui:Desde un formulario}} y {{ui:Nuevo tanque (solo el cuerpo)}}.
+2. Elija la {{ui:Norma}}, o ninguna. Con una norma, dé la densidad relativa del líquido y el sobreespesor por corrosión (0 si no hay).
+3. Dé el diámetro y diga dónde se mide.
+4. Dé los anillos, **desde abajo**: alturas como `4x1800` y espesores como `8 6 6 6`. Un solo valor vale para todos los anillos. Deje los espesores vacíos, o escriba `-` en un anillo, y el formulario toma la placa que calcula.
+5. Dé la hoja que compra y lo que se recorta en sus extremos y lados.
+6. Vea la imagen, la tabla y las líneas de abajo, y elija {{ui:Hacerla}}.
+
+La altura de un anillo va del centro de una costura horizontal al centro de la siguiente. La abertura entre placas se descuenta de las placas.
+
+## Placas y costuras
+
+- Todos los anillos tienen el mismo número de placas: las menos que caben en la hoja después del recorte, o las que usted escriba. Las placas de un anillo llevan todas la misma marca.
+- Las costuras se corren en un anillo sí y otro no, media placa o la distancia que escriba. Si quedan más cerca de lo que pide API 650 (3.1.5.2), 5 veces la placa más gruesa, el formulario lo dice. AWWA D100 permite que queden en línea.
+- Los anillos de distinto espesor comparten la línea del centro. Si dos difieren más de 3 mm, el formulario lo dice: el rebaje del borde más grueso no se dibuja.
+- Si un anillo es más alto que el ancho de la hoja, sus placas se giran para ir de pie a lo largo de la hoja, y el formulario lo dice.
+- Las costuras verticales y las horizontales tienen su propia abertura, bisel y talón. {{ui:Se arma en el taller}} dice qué soldaduras se hacen en obra.
+
+## El espesor
+
+Con API 650 (10.ª edición, 1998, con adendas hasta 2003) o ANSI/AWWA D100-21, el formulario calcula lo que cada anillo necesita por el líquido, la prueba con agua cuando la norma la tiene, la corrosión y el espesor mínimo. La tabla lo muestra junto a su placa, con lo que rige.
+
+- Un anillo que dejó vacío toma la siguiente placa de {{ui:Espesores que se consiguen (mm; vacío: 3/16 a 1/2 in.)}}. La tabla lo marca como calculado y una línea dice qué placas se tomaron.
+- Una placa que usted escribió nunca se cambia. Si es muy delgada, el formulario dice cuánto le falta y hace el tanque como lo escribió.
+- Para un acero que el programa no conoce, escriba su nombre, fluencia y resistencia a tensión.
+- Sin norma no se calcula nada, y el formulario dice que nadie revisó los espesores.
+
+:::warning
+Es una ayuda, no una aprobación. El viento, el sismo, la presión o el vacío, las aberturas, la cimentación y más quedan **sin revisar**: el formulario los lista cada vez. La edición de API 650 es antigua. El ingeniero responsable decide si se puede usar, y tiene que revisar el tanque.
+:::
+
+## Peso y capacidad
+
+El formulario da el peso de cada anillo y la capacidad dentro del cuerpo hasta su borde superior, con el espesor de cada anillo. Diga que el líquido llega a un rebosadero o a un nivel que da el ingeniero, y obtiene la capacidad hasta ese nivel y la altura libre que queda arriba.
+
+## Conviene saber
+
+- Hasta 20 anillos, 24 placas en cada uno y 30 m de diámetro. Un modelo admite 500 placas roladas como máximo.
+- Se cambia después como cualquier otro formulario: seleccione una placa y elija {{ui:Abrir su formulario}}. Vea [Cambiarla después](topic:forms#change-it-later). Con simetría, el acero deja el formulario.
+- Una versión anterior del programa no puede abrir un proyecto con un tanque.
