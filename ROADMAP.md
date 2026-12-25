@@ -94,6 +94,7 @@ Actualizado: 24 de diciembre de 2026.
 
 **Corrección en el acero de refuerzo**
 - Los estribos y amarres cerrados con ganchos de 135° se listaban demasiado cortos (67 mm en #3, 90 mm en #4 y 112 mm en #5 en cada uno). Ya son correctos la longitud, el peso, los planos, la vista 3D y el archivo IFC, y la tabla de doblado avisa que hay que revisar lo cortado con listas anteriores ([ayuda](app/help/reinforced-concrete.md)).
+- El reporte de peso por fase contaba solo las varillas de las zapatas. Ya cuenta también las de vigas, columnas, losas y muros de concreto, y pone aparte las leídas de un archivo; suma lo mismo que la tabla de doblado ([ayuda](app/help/weight-report.md)).
 
 ## Pendiente
 
