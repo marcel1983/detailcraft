@@ -2,7 +2,7 @@
 /**
  * marked-end.js — which end of each piece the shop marks, and where that end goes in the building (the word 'end' of sheet-says.js). No DOM.
  * The marked end is the left end on the piece's own sheet: the start of the first piece of its mark. In the other pieces of the mark it is the start or the end, by the turn that lays each on
- * the first one, with what is welded to it, its holes and its shop bolts (marks.js lies). Of a column it is the end that is the foot of the first one, whichever end that was drawn from.
+ * the first one, with what is welded to it, its holes and its shop bolts (lies-on.js). Of a column it is the end that is the foot of the first one, whichever end that was drawn from.
  *
  *   markedEnds({ built, marks }, row) → null for pieces that have no such sheet (loose plates, bent and rolled plates, spirals, bars of several bends, handrails, what a form makes in one piece), or
  *                                 { sheet: 'start' | 'end' of the first piece, the end marked on the sheet; any: some piece has a sign; of: Map(id → END) }
@@ -17,14 +17,11 @@ import { textWidth } from './pdf.js';
 import { t } from './i18n.js';
 import { dot, toWorld } from './geom.js';
 import { rolledPoint } from './curve.js';
-import { sameBolts } from './bolt-alike.js';
+import { laysOn, best } from './lies-on.js';
 import { onFace } from './sheet-anchor.js';
 import { isBeam } from './plan-says.js';
 import { placeWords, wordLines } from './place-words.js';
 import { wayOf, wayWord } from './sheet-dir.js';
-
-const vec = (turn, d) => { const o = turn({ x: 0, u: 0, v: 0 }), q = turn({ x: d[0], u: d[1], v: d[2] }); return [q.x - o.x, q.u - o.u, q.v - o.v]; };
-const at = (turn, bolts) => bolts.map((b) => { const q = turn(b.c); return { k: b.k, at: [q.x, q.u, q.v] }; });
 
 /** A place on the middle line of a part, x mm from its start; of a plate with a shape of its own, half way up it there. */
 function lineAt(p, x) {
@@ -48,18 +45,18 @@ export function endOf(X, id) {
 }
 function work({ built, marks }, row) {
   const first = built.byId.get(row.ids[0]); if (!hasEnds(built, first)) return null;
-  const F = marks.lies(first.id), W = F.ways[0], along = vec(W, [1, 0, 0]), top = vec(W, onFace(first, row.members.length > 1) ? [0, 1, 0] : [0, 0, 1]), its = at(W, F.bolts);
+  const lay = laysOn({ built, marks }, first.id), top = onFace(first, row.members.length > 1) ? 1 : 2;   // up on its sheet: its u or its v
   const z = [lineAt(first, 0)[2], lineAt(first, first.length)[2]], sheet = isColumn(first) && z[0] > z[1] + 1 ? 'end' : 'start', other = { start: 'end', end: 'start' };
-  // a round bar or an equal angle with nothing on it goes in either way round
-  const k = first.profile, bare = row.members.length < 2 && !F.bolts.length && !first.holes.length && !first.cuts.length && !first.endCuts && !first.endBevels && !first.curve && !first.camber && (k.kind === 'CHS' || (k.kind === 'L' && Math.abs((k.h ?? k.b) - k.b) < 1));
+  // a round bar, bent to one arc or cambered too, or a straight equal angle, with nothing on it, goes in either way round: it has no upper side to keep up
+  const k = first.profile, bare = row.members.length < 2 && !marks.lies(first.id).bolts.length && !first.holes.length && !first.cuts.length && !first.endCuts && !first.endBevels && (k.kind === 'CHS' || (k.kind === 'L' && !first.curve && !first.camber && Math.abs((k.h ?? k.b) - k.b) < 1));
   const one = (id) => {
-    const p = built.byId.get(id), q = id === first.id ? F : marks.lies(id); if (!q || q.form !== F.form) return { unknown: true };
+    const p = built.byId.get(id), all = lay(id); if (!all) return { unknown: true };
     if (bare) return { both: true };
     // each way it can be laid on the first one: is it end for end, and is its upper side then the upper side of the sheet
-    const up = [p.frame.x[2], p.frame.u[2], p.frame.v[2]], all = q.ways.map((w) => ({ s: dot(vec(w, [1, 0, 0]), along), up: dot(vec(w, up), top), bolts: sameBolts(at(w, q.bolts), its) })), fit = all.filter((w) => w.bolts), use = fit.length ? fit : all;
+    const up = [p.frame.x[2], p.frame.u[2], p.frame.v[2]], use = best(all).map((w) => ({ s: w.to([1, 0, 0])[0], up: w.to(up)[top] }));
     if (use.some((w) => Math.abs(w.s) < 0.99)) return { unknown: true };
     const high = Math.max(...use.map((w) => w.up)), ways = new Set(use.filter((w) => w.up >= high - 0.05).map((w) => Math.sign(w.s)));   // lying as the sheet has it, where it can
-    if (ways.size > 1) return fit.length ? { both: true } : { unknown: true };
+    if (ways.size > 1) return all.some((w) => w.bolts) ? { both: true } : { unknown: true };
     return { at: ways.has(1) ? sheet : other[sheet] };
   };
   const of = new Map(row.ids.map((id) => [id, one(id)]));
