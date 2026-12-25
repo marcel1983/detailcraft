@@ -29,7 +29,8 @@ function sizes(S, [i, j], { b, q, rc }) {
 
 export function ringPts(o, up, ex, ey, S, ring, K) {
   const s = sizes(S, ring, K), at = o.map((v, k) => v + ex[k] * s.x + ey[k] * s.y);
-  return closedTie(at, up, ex, ey, s.w, s.h, K.tail + K.rc * Math.tan((K.hook === 90 ? 45 : 67.5) * Math.PI / 180), K.q.db, K.hook, K.rc);
+  const [a, b, w, h] = S.side === 'w' ? [ey, ex, s.h, s.w] : [ex, ey, s.w, s.h];   // its first side always goes across: the same tie the other way is the same bar in the list
+  return closedTie(at, up, a, b, w, h, K.tail + K.rc * Math.tan((K.hook === 90 ? 45 : 67.5) * Math.PI / 180), K.q.db, K.hook, K.rc);
 }
 
 const near = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l)) : 0; return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); };

@@ -5053,7 +5053,7 @@
   "rc.hook.o.old": "ψo 1.25: el valor mayor, como dicen los ajustes",
   "rc.hook.change": "Cambia el largo que se pide en estos ganchos: {n}. De los que hoy no cumplen, {pass} cumplirían; de los que hoy cumplen, {fail} dejarían de cumplir.",
   "rc.hook.change.line": "{name}, {role}, {end}: {was} mm → {now} mm; el dibujo tiene {has}",
-  "rc.hook.change.unknown": "apoyo sin conocer",
+  "rc.hook.change.unknown": "{name}, {role}, {end}: {was} mm → {now} mm; no se conoce su apoyo",
   "rc.hook.change.more": "y {n} más",
   "rc.hook.change.ask": "Las varillas no se mueven. ¿Cambiarlo?",
   "rc.chk.cover": "El recubrimiento de {found} mm es menor que {req} mm ({exposure})",

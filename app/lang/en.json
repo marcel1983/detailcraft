@@ -5238,7 +5238,7 @@
   "rc.hook.o.old": "ψo 1.25: the larger value, as the settings say",
   "rc.hook.change": "The length asked for changes at these hooks: {n}. Of those that fail now, {pass} would pass; of those that pass now, {fail} would fail.",
   "rc.hook.change.line": "{name}, {role}, {end}: {was} mm → {now} mm; the drawing has {has}",
-  "rc.hook.change.unknown": "no known support",
+  "rc.hook.change.unknown": "{name}, {role}, {end}: {was} mm → {now} mm; its support is not known",
   "rc.hook.change.more": "and {n} more",
   "rc.hook.change.ask": "The bars are not moved. Change it?",
   "rc.chk.cover": "Cover {found} mm is less than {req} mm ({exposure})",

@@ -28,6 +28,6 @@ export function hookChange(state, patch, with_) {
 const SHOWN = 8, n0 = (v) => String(Math.round(v));
 export function changeWords(list, labels) {
   const fits = (q, k) => q.has !== null && q.has >= q[k] - 1e-6, turn = (from, to) => list.filter((q) => q.has !== null && fits(q, 'was') === from && fits(q, 'now') === to).length;
-  const line = (q) => t('rc.hook.change.line', { name: labels.get(q.id) || q.id, role: t('rc.role.' + q.role), end: t(q.end ? 'rc.end.end' : 'rc.end.start'), was: n0(q.was), now: n0(q.now), has: q.has === null ? t('rc.hook.change.unknown') : n0(q.has) });
+  const line = (q) => t(q.has === null ? 'rc.hook.change.unknown' : 'rc.hook.change.line', { name: labels.get(q.id) || q.id, role: t('rc.role.' + q.role), end: t(q.end ? 'rc.end.end' : 'rc.end.start'), was: n0(q.was), now: n0(q.now), has: q.has === null ? '' : n0(q.has) });
   return [t('rc.hook.change', { n: list.length, pass: turn(false, true), fail: turn(true, false) }), ...list.slice(0, SHOWN).map(line), ...(list.length > SHOWN ? [t('rc.hook.change.more', { n: list.length - SHOWN })] : []), t('rc.hook.change.ask')].join('\n');
 }

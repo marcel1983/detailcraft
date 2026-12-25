@@ -239,7 +239,7 @@ export function detailTools(app) {
     },
     {
       name: 'footing_check', group: 'read', title: 'Check a footing',
-      description: 'Foundation checks for the footings that have column loads (typed or taken from the Analysis tab): bearing, sliding and overturning from service loads; flexure, one-way shear, punching, development and minimum steel from factored loads (ACI 318-19). Returns each check with its clause, demand, capacity and status. A check for an engineer to review, not a sign-off.',
+      description: 'Foundation checks for the footings that have column loads (typed or taken from the Analysis tab): bearing, sliding and overturning from service loads; flexure, one-way shear, punching, development and minimum steel from factored loads (ACI 318-19). Where the text of a footing\'s concrete says no strength and none was given in the Foundation tab, what goes by it is not checked: status note, vars.why fc. Returns each check with its clause, demand, capacity and status. A check for an engineer to review, not a sign-off.',
       inputSchema: obj({ footing: { description: 'Only this footing id (from model_describe).', type: 'string', maxLength: 40 } }),
       run: (a) => {
         const st = M().state, fd = st.foundation, out = [];
