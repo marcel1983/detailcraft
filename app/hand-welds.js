@@ -163,10 +163,12 @@ const dirOf = (loop, i) => { const a = loop[i], b = loop[(i + 1) % loop.length],
 const isPlate = (p) => p.profile.kind === 'PL';
 const formed = (p) => !!(p.curve || p.bends?.list?.length);
 const POLYS = new WeakMap();
+/** Degrees of a step along the arcs of a loop: 6, and less where that would leave a chord over 1 mm off the arc, as on the bottom of a tank. */
+const fineFor = (loop) => { const R = loop.reduce((m, a, i) => Math.max(m, (a[2] && arcOf(a, loop[(i + 1) % loop.length], a[2])?.r) || 0), 0); return R > 730 ? Math.max(0.5, 2 * Math.acos(1 - 0.5 / R) * 180 / Math.PI) : 6; };
 /** What the distance to a part needs: the loops of its face (a plate: along and across it; else its section). */
 function polysOf(p) {
   let v = POLYS.get(p);
-  if (!v) { const o = isPlate(p) ? outlineOf(p) : null; v = (o ? [o.pts, ...(o.inner || [])].map((l) => tessellate(l, 6)) : p.profile.loops.map((l) => l.map((q) => [q[0], q[1]]))); POLYS.set(p, v); }
+  if (!v) { const o = isPlate(p) ? outlineOf(p) : null; v = (o ? [o.pts, ...(o.inner || [])].map((l) => tessellate(l, fineFor(l))) : p.profile.loops.map((l) => l.map((q) => [q[0], q[1]]))); POLYS.set(p, v); }
   return v;
 }
 function offPolys(polys, x, y) {

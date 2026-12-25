@@ -21,10 +21,16 @@ const under = (v, t, notes) => { const most = v.units === 'us' ? APP_A.tmax.us *
 /** The allowance of the bottom is asked apart; the shell's is taken, and said, when it is empty. */
 const allowance = (v, own, notes) => { if (own !== null) return own; if (v.liquid.ca > 0) notes.push({ code: 'ca-shell', vars: { t: v.liquid.ca }, ref: REF[v.code].corrosion }); return v.liquid.ca; };
 
+/** What goes out past the toe of the outside weld: known when that weld and the edge are. */
+function beyond(v, S, D, edge, need, ref) {
+  const c = S.courses[0], t1 = c.typed ?? c.plate, has = v.foot && v.foot.out !== null && edge !== null && t1 !== null ? edge - D / 2 - t1 / 2 - v.foot.out : null;
+  return { id: 'beyond', need, has, ok: has === null ? null : has + 0.05 >= need, ref };
+}
+
 export function bottomOf(v, S, D) {
   const api = v.code === 'api650-10', ref = REF[v.code], notes = [], CA = allowance(v, v.bottom.ca, notes), least = of(LEAST_BOTTOM[v.code], v.units), t = v.bottom.t;
   const P = { id: 'bottom', asked: true, steps: [], ref: v.method === 'shop' ? ref.shopBottom : ref.bottom, refCA: api ? ref.bottom : ref.corrosionBottom, rows: [], notes, ...thick(v, t, least, CA) };
-  P.rows.push({ id: 'beyond', need: v.units === 'us' ? IN : 25, has: null, ok: null, ref: ref.beyond });   // from the toe of the weld, whose size is not asked here
+  if (!v.foot || !v.ring) P.rows.push(beyond(v, S, D, v.bottom.out, v.units === 'us' ? IN : 25, ref.beyond));   // annular plates go out under the shell, not the bottom
   if (!v.ring) under(v, t ?? P.plate, notes);
   if (v.method === 'shop' && v.bottom.kind === 'lap') notes.push({ code: 'shop-lap', vars: {}, ref: { ...ref.shop, clause: 'J.3.1.1' }, hard: true });
   if (!api && v.bottom.kind === 'lap' && (t ?? P.plate ?? 0) > LAP_MOST[1] * IN + EPS) notes.push({ code: 'lap-most', vars: { t: of(LAP_MOST, v.units) }, ref: ref.lap, hard: true });
@@ -63,7 +69,7 @@ export function ringOf(v, S, D) {
     if (R && has === null && B.kind !== 'butt' && B.kind !== 'disc') notes.push({ code: 'ring-edge', vars: {}, ref: ref.ringWide });
     P.rows.push(row('inside', need, has, ref.ringWide));
   }
-  const edge = whole ? B.out : R?.out ?? null; P.rows.push(api ? row('outside', of(W.outside, sys), edge === null || t1 === null ? null : edge - (D / 2 + t1 / 2), ref.ringWide) : { id: 'beyond', need: of(W.outside, sys), has: null, ok: null, ref: ref.beyond });
+  const edge = whole ? B.out : R?.out ?? null; P.rows.push(api ? row('outside', of(W.outside, sys), edge === null || t1 === null ? null : edge - (D / 2 + t1 / 2), ref.ringWide) : beyond(v, S, D, edge, of(W.outside, sys), ref.beyond));
   P.whole = whole; P.open = P.rows.some((r) => r.has === null && (r.id === 'inside' || r.id === 'outside'));
   return P;
 }

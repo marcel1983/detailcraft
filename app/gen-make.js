@@ -12,7 +12,7 @@
  *   printsOf(state, entry)          the prints as the steel is now
  */
 import { build } from './build.js';
-import { seams } from './hand-welds.js';
+import { seams, seat, gapTo, pointAt, lengthOf, TOUCH } from './hand-welds.js';
 import { TWIN } from './double-angle.js';
 import { getProfile } from './profiles.js';
 import { membersOf, DEFAULTS_OF, newOne } from './conn-kinds.js';
@@ -143,7 +143,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
         for (const at of placesOf(p, q, w, memberOf, found)) {
           const key = w.key + (n ? '.' + (n + 1) : ''); n++;
           if (stays('w', key)) continue;
-          try { made.w[key] = tx.addWeld({ on: [p.id, q.id], at, type: w.type || 'fillet', ...((w.type || 'fillet') === 'fillet' ? { size: w.size || 5 } : {}), ...(w.groove ? { groove: w.groove } : {}), ...(w.sides ? { sides: w.sides } : {}), ...(w.field ? { field: true } : {}) }); } catch (e) { out.notes.push(e.message); }
+          try { made.w[key] = tx.addWeld({ on: [p.id, q.id], at, type: w.type || 'fillet', ...((w.type || 'fillet') === 'fillet' ? { size: w.size || 5, ...(w.sizeFar ? { sizeFar: w.sizeFar } : {}) } : {}), ...(w.groove ? { groove: w.groove } : {}), ...(w.sides ? { sides: w.sides } : {}), ...(w.field ? { field: true } : {}) }); } catch (e) { out.notes.push(e.message); }
         }
       }
       if (!n && !w.maybe && !stays('w', w.key)) missed++;
@@ -192,6 +192,7 @@ function keepNumbers(st, now, was, nos) {
 const PAIRS = new Map();
 function placesOf(p, q, w, memberOf, found = new Map()) {
   const names = [p.id, q.id], back = (l) => l.map((a) => ({ ...structuredClone(a), part: names[a.part] }));
+  if (w.path) { const L = lengthOf(w.path); return [0.02, 0.5, 0.98].every((k) => [p, q].every((x) => { const d = gapTo(x, pointAt(w.path, L * k)); return d !== null && d <= TOUCH; })) ? [seat(p, w.path, memberOf(p.id))] : []; }   // a line that is known: there it is, or nowhere
   if (w.like && found.has(w.like)) return back(found.get(w.like));   // the same joint, turned: the same seams
   const f = p.frame, local = (g) => [[dot(sub(g.o, f.o), f.x), dot(sub(g.o, f.o), f.u), dot(sub(g.o, f.o), f.v)], ...['x', 'u', 'v'].map((k) => ['x', 'u', 'v'].map((l) => dot(g[k], f[l])))].flat().map((v) => Math.round(v * 1000) / 1000 + 0);
   const look = (x) => { const { id, member, name, frame: g, mark, phase, start, end, weight, attachTo, rotation, type, role, ifc, material, conn, shellFrame, ...rest } = x, m = memberOf(member || id); return [rest, m && [m.outline || 0, m.position, m.curve || 0, m.bends || 0]]; }, near = (k, v) => (k === 'id' ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v);
