@@ -61,7 +61,7 @@ export function wordsOf(rec, r) {
   piece('bottom', st.bottom); piece('ring', st.ring); piece('strip', st.strip); piece('top', st.top); piece('rings', st.rings); weights.push([W('w.total'), weights.reduce((a, x) => a + x[1], 0), true]);
 
   const bad = failsOf(rec, r, t).map(([who, s]) => who + ': ' + bare(s) + '.'), courseNotes = res ? byText(res, t, (n) => !UNLESS.has(n.code)).map(([who, s]) => who + ': ' + s) : [];   // such as the inch plate that the buyer has to approve
-  const HERE = { ...TAKEN, 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, sums = { ...res, summary: { ...res?.summary, pieces: false, baseOpen: false } };   // as the form says it: what fails follows here
+  const HERE = { ...TAKEN, 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, sums = { ...res, summary: { ...res?.summary, pieces: false, baseOpen: false, wind: false } };   // as the form says it: what fails follows here
   const notes = res ? [verdict(sums, (k, o) => t(HERE[k] || k, o)), ...bad, ...courseNotes, W('note.report')] : [W('note.none'), ...bad];
   return { data: rows, courses: { heads, rows: table, note }, weights, notes, open: res ? res.open.map((o) => openText(o, res, t)) : [W('open.all')] };
 }

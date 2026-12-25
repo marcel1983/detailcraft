@@ -57,7 +57,7 @@ Each standard has its own kind of speed, and one typed for a standard is never u
 
 Choose also {{ui:Roof it will have (it is not made)}}: an open tank, a roof on rafters and one that carries itself are checked in different ways. Give the weight of the roof if you know it; what you leave blank counts as nothing. Then the form says:
 
-- **The top of an open tank.** The section modulus it asks for, what your angle or ring has together with the strip of shell the standard allows, and the smallest angle listed that has enough.
+- **The top of an open tank.** The section modulus it asks for, what your angle or ring has together with the strip of shell the standard allows, and the lightest angle listed that has enough.
 - **Rings lower down.** Whether the shell keeps its shape without them, and if not, how many it needs and at what height, away from the level seams.
 - **Overturning**, empty and with its liquid, and **sliding** of the empty tank. When friction does not hold it, how much liquid does.
 - **Anchors.** Whether the wind asks for them, how many and the uplift of each. The program does not draw anchors yet.
