@@ -4,8 +4,8 @@
  * name from outside is only ever looked up in the list.
  *
  *   const P = new Projects(dir, { strings(lang), say })
- *   P.list() · P.get(id) · P.whoIn(user, project) → { id, name, rights, phases, kinds } or null (not on its list)
- *   await P.make({ name, text, user, lang }) → { project, warnings } · P.rename(id, name) · P.setPeople(id, userId, rights | null) · P.setGuard(id, guard) (large.mjs) · P.remove(id, by) → key   its folder is put aside in removed/, nothing is deleted
+ *   P.list() · P.get(id) · P.whoIn(user, project) → { id, name, rights, phases, kinds, zones?, places? } or null (not on its list)
+ *   await P.make({ name, text, user, lang }) → { project, warnings } · P.rename(id, name) · P.setPeople(id, userId, rights | null) · P.setGuard(id, guard) (large.mjs) · P.zonesOf(project), P.setZones(id, zones), P.usesZone(project, zone id) → [user id] (app/zones.js) · P.remove(id, by) → key   its folder is put aside in removed/, nothing is deleted
  *   P.removedList() · await P.restore(key, name, lang)      what was put aside, and one of them back on the list (removed.mjs)
  *   await P.whyNot(text, lang)        why a file is no model that can be read, in that language; '' when it is one. The thread of a project speaks the language of whoever opened it
  *   await P.ask(id, what, args)       a question to the project's thread, which is started when it is not running; throws { code }
@@ -20,6 +20,7 @@ import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import { cleanRights, readRights, keepRights } from '../app/central-rights.js';
 import { cleanGuard } from '../app/central-guard.js';
+import { readZones } from '../app/zone-shape.js';
 import { readJson, writeJson, makeDir, syncDir } from './disk.mjs';
 import { cleanLine } from './users.mjs';
 import { Removed, hasPeople } from './removed.mjs';
@@ -47,8 +48,14 @@ export class Projects {
     if (!user || !p) return null;
     if (user.admin) return { id: user.id, name: user.shown, rights: cleanRights({ rights: ['detail', 'issue', 'status', 'unlock', 'manage'] }).rights, phases: null, kinds: null };
     if (!Object.hasOwn(p.people, user.id)) return null;
-    return { id: user.id, name: user.shown, ...readRights(p.people[user.id]) };
+    const r = readRights(p.people[user.id]); return { id: user.id, name: user.shown, ...r, ...(r.zones ? { places: this.zonesOf(p).filter((z) => r.zones.includes(z.id)) } : {}) };
   }
+  zonesOf(p) { if (!p.zonesRead || p.zonesRead.of !== p.more?.zones) p.zonesRead = { of: p.more?.zones, list: readZones(p.more?.zones) }; return p.zonesRead.list; }
+  /** Each on the disk first; `refresh` then tells who is in. */
+  setZones(id, zones, last = Number(this.get(id)?.more?.zoneLast) || 0) { const p = this.get(id); if (!p) throw fail('gone'); const { zones: _, ...rest } = p.more; this._save(p, { more: { ...rest, ...(zones.length ? { zones } : {}), zoneLast: Math.max(last, Number(rest.zoneLast) || 0, ...zones.map((z) => Number(z.id.slice(3)))) } }); }
+  usesZone(p, zone) { return Object.keys(p.people).filter((u) => readRights(p.people[u]).zones?.includes(zone)); }
+  /** Who works in which zones: for the thread, which knows only who is in (near.mjs). */
+  _zoned(p) { const all = this.zonesOf(p); return Object.keys(p.people).flatMap((u) => { const r = readRights(p.people[u]); return r.zones?.length && r.rights.length ? [{ id: u, zones: all.filter((z) => r.zones.includes(z.id)) }] : []; }); }
   /** A name for one more project, clean and nobody else's, or it throws. `names`: those of the projects on their way to the list (id → name). */
   freeName(name, id = null) {
     const n = cleanLine(name, 80);
@@ -125,8 +132,8 @@ export class Projects {
     if (!r) {
       if (this.stopped) throw fail('stopped'); this._sound();
       if (this.rooms.size >= MAX_OPEN) { const idle = [...this.rooms].find(([, x]) => !x.conns.size && x.oldest() === Infinity); if (!idle) throw fail('busy'); void this._end(idle[0]); }
-      r = this._worker(id, this.folder(id), lang); this.rooms.set(id, r);
-      r.ready = r.ask('open', { guard: this.guardOf(this.get(id)) }).then((o) => { this._sound(); for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
+      r = this._worker(id, this.folder(id), lang); this.rooms.set(id, r); const zoned = this._zoned(this.get(id)); r.zoned = JSON.stringify(zoned);
+      r.ready = r.ask('open', { guard: this.guardOf(this.get(id)), zoned }).then((o) => { this._sound(); for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
       r.ready.catch(() => this._drop(id, r));
     }
     await r.ready; r.seen = Date.now();
@@ -142,7 +149,7 @@ export class Projects {
     for (const b of conn.early.splice(0)) conn.take(b);
   }
   /** Rights changed: everybody of the project who is in gets his new ones, and who is off the list goes. `of(userId)` → the user, or null. */
-  refresh(id, of) { const r = this.rooms.get(id), p = this.get(id); if (!r) return; for (const c of [...r.conns.values()]) { const who = this.whoIn(of(c.who.id), p); if (!who) c.close(4011); else { c.who = who; r.ask('who', { conn: c.id, who }).catch(() => {}); } } }
+  refresh(id, of) { const r = this.rooms.get(id), p = this.get(id); if (!r) return; const zoned = this._zoned(p), key = JSON.stringify(zoned); if (key !== r.zoned) { r.zoned = key; r.ask('zoned', { zoned }).catch(() => {}); } for (const c of [...r.conns.values()]) { const who = this.whoIn(of(c.who.id), p); if (!who) c.close(4011); else { c.who = who; r.ask('who', { conn: c.id, who }).catch(() => {}); } } }
   peopleIn(id) { const r = this.rooms.get(id); return r ? [...new Set([...r.conns.values()].filter((c) => c.joined).map((c) => c.who.name))] : []; }
   _watch() {
     const t = Date.now();

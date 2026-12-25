@@ -7,7 +7,7 @@
  *   did(d), didList(list, n)      what an edit did, in the reader's language
  */
 import { el, put, t, has, api, tell, when } from './parts.js';
-import { thing, FIELD, TRUCK, plainly, sayBars, value } from '/assets/apps/detailcraft/dev/central-words.js';
+import { thing, FIELD, TRUCK, plainly, sayBars, value, whyMore } from '/assets/apps/detailcraft/dev/central-words.js';
 import { clashList } from './clashes.js';
 
 const fields = (l, list) => [...new Set(l.map((f) => { const name = FIELD(f.field, list); return 'to' in f && !(list === 'loads' && TRUCK.includes(f.field)) ? t(f.lost ? 'central.did.set.lost' : 'central.did.set', { field: name, from: f.lost ? '' : plainly(f.from, f.field), to: plainly(f.to, f.field) }) : name; }))].join('; ');
@@ -18,10 +18,10 @@ const NAMES = new Map();   // the names the shop gave its stages
 /** Stages of the shop, and what an entry of its log says. */
 const stages = (s) => { let l; try { l = JSON.parse(s); } catch { return s + '…'; } return Array.isArray(l) && l.length ? l.map((x) => NAMES.get(x) || (has('prod.stage.' + x) ? t('prod.stage.' + x) : x)).join(', ') + '.' : t('cmp.made.nothing') + '.'; };
 const saidOf = (s) => { let e; try { e = JSON.parse(s); } catch { return s + '…'; } return t('cmp.made.k.' + e.k, { stages: stages(JSON.stringify(e.st)).replace(/\.$/, '') }) + '.'; };
-const why = (r) => t(has('central.why.' + r.code) ? 'central.why.' + r.code : 'central.why.invalid', { what: thing(r.what), by: r.by || t('central.someone'), piece: r.piece || '', phase: r.phase || 0, kind: t(has('central.kind.' + r.kind) ? 'central.kind.' + r.kind : 'central.kind.base'), right: t('central.right.' + (r.right || 'detail')) });
+const why = (r) => whyMore({ ...r, what: r.piece }, thing(r.what)) || t(has('central.why.' + r.code) ? 'central.why.' + r.code : 'central.why.invalid', { what: thing(r.what), by: r.by || t('central.someone'), piece: r.piece || '', phase: r.phase || 0, kind: t(has('central.kind.' + r.kind) ? 'central.kind.' + r.kind : 'central.kind.base'), right: t('central.right.' + (r.right || 'detail')) });
 
 /** The same of changes that are taken back: nothing was sent and put back, it just stays. */
-const whyNot = (r) => t(has('central.undo.why.' + r.code) ? 'central.undo.why.' + r.code : 'central.undo.why.invalid', { what: thing(r.what), piece: r.needs ? thing(r.needs) : '', phase: r.phase || 0, kind: t(has('central.kind.' + r.kind) ? 'central.kind.' + r.kind : 'central.kind.base'), right: t('central.right.' + (r.right || 'detail')) });
+const whyNot = (r) => whyMore({ ...r, what: r.piece }, thing(r.what), 'central.undo.why') || t(has('central.undo.why.' + r.code) ? 'central.undo.why.' + r.code : 'central.undo.why.invalid', { what: thing(r.what), piece: r.needs ? thing(r.needs) : '', phase: r.phase || 0, kind: t(has('central.kind.' + r.kind) ? 'central.kind.' + r.kind : 'central.kind.base'), right: t('central.right.' + (r.right || 'detail')) });
 
 export function planView(box, project, { undo = false } = {}) {
   const base = 'p/' + project, word = (k, v) => t(undo && has('central.undo.' + k) ? 'central.undo.' + k : 'central.join.' + k, v); let plan = null, timer = 0, asked = 0;

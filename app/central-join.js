@@ -11,8 +11,8 @@
  *        and counts last, or is left out; its other pieces go in anyway. ops: what puts the copy's side in, or null when that cannot be done. what: { list, id, type, profile, name }. same: how many things both did alike
  *        'truck' the same pieces left on a load of the copy and on another one of the project: they go off the list of one of the two. names: loads, lots and bundles of the copy whose name the project has
  *        already: they get another one, and so do nestings of plates that have no sheet cut
- *   settle(groups, check, { limit }) → { ops, taken, refused: [{ key, why }] }   the groups that go in together: check(ops) → a reason or null, of these ops all at once. One that does not
- *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in
+ *   settle(groups, check, { limit, first }) → { ops, taken, refused: [{ key, why }] }   the groups that go in together: check(ops) → a reason or null, of these ops all at once. One that does not
+ *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in. first(groups) → { stay, refused }: what can be said of each without the whole check (central-quick.js)
  */
 import { stepsBetween } from './live.js';
 import { fieldOf, split } from './state-lists.js';
@@ -92,8 +92,8 @@ const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns',
 /** What others stand on goes in first, and out last. */
 const rank = (g) => { const i = FIRST.indexOf(g.key.replace(/\/(#.*)?$/, '')), at = i < 0 ? FIRST.length : i; return g.ops.some((o) => o.o === 'del' && o.path.length === 1) ? 1000 - at : at; };
 
-export function settle(groups, check, { limit = 600 } = {}) {
-  const taken = [], refused = [];
+export function settle(list, check, { limit = 600, first = null } = {}) {
+  const { stay: groups, refused: early } = first ? first(list) : { stay: list, refused: [] }, taken = [], refused = [...early];
   let ops = [], left = limit;
   const go = (list) => {
     if (!list.length) return;
