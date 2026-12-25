@@ -92,6 +92,7 @@ import { similarRefs, sameRefs } from './select-like.js';
 import { threeCubeOptions } from './viewcube-three.js';
 import { constructSteps } from './constructability.js';   // 0.8 EG.43: constructability checks in Problems
 import { lateProblems } from './late-problems.js';
+import { afterFrame } from './late-checks.js';
 import { busy } from './app-busy.js';
 import { mountBcf } from './bcf-ui.js';   // issues exchanged with other trades
 import { mountDetailIssues } from './issues-detail.js';   // 0.10 BK.48 (bk-r3-stages-10): the shared issue history: DetailCraft's sheet issues, records against them
@@ -1734,7 +1735,9 @@ async function start(root) {
     let text;
     try { text = await file.text(); } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); return; }
     const m = new Model();
-    try { const { warnings, cut, left } = m.load(text); if (left.length && !(await openCut(file, left))) return; m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
+    // a large one takes seconds: the working card is on the screen before each part of them (it moves by itself, off the page's thread)
+    const held = (f) => (text.length > 3e6 ? busy({ title: tr('app.ifc.reading', { file: file.name }), delayMs: 0, stop: false }, () => new Promise((ok, no) => afterFrame(() => { try { ok(f()); } catch (e) { no(e); } }, true))) : f());
+    try { const { warnings, cut, left } = await held(() => m.load(text)); if (left.length && !(await openCut(file, left))) return; await held(() => { m.takeIdBlock(); setModel(m); }); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
       setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '') + (ST.refUi?.waiting() || '') + (ST.rmUi?.waiting() || '') + (ST.pcUi?.waiting() || '')); }
     catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }

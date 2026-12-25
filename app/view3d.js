@@ -749,7 +749,7 @@ export class View3D {
     }
     let n = 0;
     for (const c of edgeChunks) n += c.length;
-    const all = new Float32Array(room ? n + Math.max(60000, Math.ceil(n * 0.05 / 6) * 6) : n);   // room in whole segments (6 floats): a part-vertex tail would read as NaN
+    const all = new Float32Array(room ? n + Math.max(60000, Math.ceil(n * 0.25 / 6) * 6) : n);   // room for some dozens of edits before all is made again, in whole segments (6 floats): a part-vertex tail would read as NaN
     // the edges of the parts of one cell of the model lie together: a piece of the buffer for each cell, drawn only when in sight
     const withEdges = recs.filter((r) => r.edges), mid = (r) => r.wbox.getCenter(new THREE.Vector3()).toArray(), size = cellSize(withEdges.map(mid), 150), cells = new Map();
     for (const r of withEdges) { const k = mid(r).map((v) => Math.floor(v / size)).join(); (cells.get(k) || cells.set(k, []).get(k)).push(r); }
