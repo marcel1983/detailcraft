@@ -26,7 +26,7 @@ import { dimStyle, lenText } from './dim-style.js';
 import { says } from './sheet-says.js';
 import { t } from './i18n.js';
 
-const NEAR = 1.5, GALV = /galv/i, DONE = new WeakMap(), ONE = 25.4, ALONG = 0.98, OPEN = 8;   // NEAR: two pieces of one mark may be this much apart, mm
+const NEAR = 1.5, GALV = /galv/i, DONE = new WeakMap(), ONE = 25.4, ALONG = 0.98, CLEAR = 0.8, OPEN = 8;   // NEAR: two pieces of one mark may be this much apart, mm
 const inches = () => dimStyle().units === 'ftin';
 export const bareEdge = (d) => { const r = Math.max(d, ONE), s = inches() ? ONE / 16 : 1; return Math.ceil(r / s - 1e-6) * s; };
 const strip = () => (inches() ? 2 * ONE : 50), size = (v) => lenText(v) + (inches() ? '' : ' mm');
@@ -76,9 +76,9 @@ function partsOf({ built, marks }, id) {
   return m.get(id) || [];
 }
 const AX = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-/** Which way a direction [x, u, v] of the first piece looks on its sheet, '' where it is none of the six. face: the sheet looks at the plate's own face. */
+/** Which way a direction [x, u, v] of the first piece looks on its sheet, '' where it is between two of the six: an end plate that follows a slope still has its left face. face: the sheet looks at the plate's own face. */
 function lookOf(d, face) {
-  const s = face ? [d[0], -d[2], d[1]] : d, i = s.findIndex((v) => Math.abs(v) > ALONG);
+  const s = face ? [d[0], -d[2], d[1]] : d, i = s.findIndex((v) => Math.abs(v) > CLEAR);
   return i < 0 ? '' : [['left', 'right'], ['near', 'far'], ['bottom', 'top']][i][s[i] > 0 ? 1 : 0];
 }
 
@@ -101,7 +101,7 @@ function ofPiece(X, id, C) {
     for (const p of mine) for (const q of list.get(p.id)) {
       const own = p === main && ['I', 'C'].includes(kindOf(p));
       if (q.kind === 'slip') {
-        const side = lookOf(dir(q.n), face), fl = own && (q.face === 'top' || q.face === 'bottom'), up = q.face === 'top' ? 1 : -1, what = JSON.stringify([name(p), fl ? flange(up) : own ? 'web' : '', fl ? (dot(q.n, p.frame.v) * up > 0 ? 'outer' : 'inner') : side, p === main ? 0 : stand(p)]), k = [bareEdge(q.d), what, q.key].join('|'), l = joint.get(k); if (l) l.pts.push(q.at); else joint.set(k, { r: bareEdge(q.d), what, pts: [q.at] });
+        const side = lookOf(dir(q.n), face), fl = own && (q.face === 'top' || q.face === 'bottom'), up = q.face === 'top' ? 1 : -1, what = JSON.stringify([name(p), fl ? flange(up) : own ? 'web' : '', fl ? (dot(q.n, p.frame.v) * up > 0 ? 'outer' : 'inner') : side || 'each', p === main ? 0 : stand(p)]), k = [bareEdge(q.d), what, q.key].join('|'), l = joint.get(k); if (l) l.pts.push(q.at); else joint.set(k, { r: bareEdge(q.d), what, pts: [q.at] });
       } else if (q.kind === 'stud') say('stud', '', JSON.stringify([name(p), flange(q.side), '']), null);
       else {
         const s = q.spot; if (p !== main || !s) { say('weld', '', JSON.stringify([name(p), '', '']), span(q.pts)); continue; }
