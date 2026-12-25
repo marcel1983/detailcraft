@@ -3,7 +3,7 @@ title: Make a tank from a form
 summary: Give the diameter, the courses and the sheet you buy, and get the shell of a welded steel tank as rolled plates with staggered seams, welds, weights and capacity; also its bottom, annular plates, top angle and stiffening rings. With a standard chosen, the thicknesses you leave blank are calculated.
 section: tasks
 order: 41
-keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate
+keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, edition, 13th edition, 2020, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate
 ---
 
 {{ui:From a form}} in the {{ui:Place}} group makes the **shell** of a welded tank that stands upright: courses of rolled plate, one over the other, each with its own height, thickness and steel. What it makes is ordinary steel, numbered, drawn and listed like any other [rolled plate](topic:rolled-and-twisted-plates).
@@ -24,23 +24,32 @@ A course's height goes from the middle of one level seam to the middle of the ne
 ## Plates and seams
 
 - Every course has the same number of plates: the fewest that fit in the sheet after the trim, or the number you type. The plates of a course are all one mark.
-- The seams of every second course are moved half a plate, or the distance you type. When they come closer than API 650 (3.1.5.2) asks for, 5 times the thicker plate, the form says so. AWWA D100 lets them be in line.
+- The seams of every second course are moved half a plate, or the distance you type. When they come closer than API 650 (5.1.5.2) asks for, 5 times the thicker plate, the form says so. AWWA D100 lets them be in line.
 - Courses of different thickness share one middle line. When two differ by more than 3 mm the form says so: the taper of the thicker edge is not drawn.
 - The height of a course goes across the sheet. When a course is higher than the sheet is wide after the trim, the form says how much is missing. Its plates may still go in standing along the sheet, but every course would then have that many plates: when that takes more of them, the form gives the number and makes the tank only if you type it.
 - Upright and level seams have their own gap, bevel and land. {{ui:Put together in the shop}} says which welds are made on site.
 
 ## The thickness
 
-With API 650 (10th edition, 1998, with addenda to 2003) or ANSI/AWWA D100-21, the form calculates what each course needs for the liquid, the water test when the standard has one, corrosion and the least thickness. The table shows it beside your plate, with what governs.
+With API 650 (13th edition, March 2020, with Errata 1) or ANSI/AWWA D100-21, the form calculates what each course needs for the liquid, the water test when the standard has one, corrosion and the least thickness. The table shows it beside your plate, with what governs.
 
 - A course you left blank takes the next plate in {{ui:Thicknesses you can buy (mm; blank: 3/16 to 1/2 in.)}}. The table marks it as calculated and a line says which plates were taken.
 - A plate you typed is never changed. When it is too thin, the form says by how much and makes the tank as you typed it.
 - For a steel the program does not know, type its name, yield and tensile strength. A name it has nowhere is told in the form: nobody checked it.
+- The lowest course has a least thickness of its own, 6 mm (1/4 in.), in tanks of 3.2 to 15 m (10.5 to 50 ft). An inch plate used in place of a metric one, such as 3/16 in. for 5 mm, needs the approval of the purchaser, and the form says which.
 - Without a standard nothing is calculated, and the form says that nobody checked the thicknesses.
 
 :::warning
-This is an aid, not an approval. Wind, earthquake, pressure or vacuum, openings, foundation and more are **not checked**: the form lists them each time. The API 650 edition is an old one. The responsible engineer decides whether it may be used, and has to review the tank.
+This is an aid, not an approval. Wind, earthquake, pressure or vacuum, openings, foundation and more are **not checked**: the form lists them each time. The responsible engineer decides which edition of the standard the tank needs, and has to review the tank.
 :::
+
+## Tanks of the 10th edition
+
+New tanks use the 13th edition of API 650, of 2020. A tank calculated before with the 10th (1998, with addenda to 2003) **stays with it**: same thicknesses, same clauses. The program never changes it by itself.
+
+To change one, open its form and press {{ui:Change to the 2020 edition}} under the standard. The form then lists what is different: the measures left blank, worked out again, the ones you typed that are no longer enough or are short by another amount, how many plates the bottom has and whether its joints move, and the warnings that come and go. Nothing changes in the model until you press {{ui:Make it again}}, and one undo brings the old tank back.
+
+What usually changes: the lowest course of a small tank; the bottom and the annular plates go 50 mm past the outside **face** of the shell, not 25 mm past its weld; larger angles at the top; and annular plates that are wider when their steel is stronger.
 
 ## Bottom, annular plates, top angle and rings
 
@@ -48,7 +57,7 @@ Each is made only when you ask for it.
 
 - **Bottom.** One round plate, when it comes out of the sheet, or rows of plates, lapped or butt-welded: see [Choose the bottom](topic:tanks#choose-the-bottom). The form lays the rows out so that the places where three plates meet are 300 mm or more from each other and from the shell, and says it when that cannot be done.
 - **Annular plates** go under the shell, as few as the sheet allows, with their joints as far as possible from the upright seams. The bottom lies on them and is welded round its edge. When a seam of the bottom ends at one of their joints, the form gives a direction of the rows that avoids it.
-- **Shell-to-bottom weld.** A fillet on each side. Blank, it takes the least size of the standard: API 650 (3.1.5.7) or AWWA D100 (8.7).
+- **Shell-to-bottom weld.** A fillet on each side. Blank, it takes the least size of the standard: API 650 (5.1.5.7) or AWWA D100 (8.7). Annular plates over 13 mm (1/2 in.) may need a groove with the fillet: the form says its size, and the model does not make it.
 - **Top angle.** Outside or inside the shell, welded over the edge of the shell and along its toe.
 - **Stiffening rings.** All of one angle, outside the shell, at the heights you give. A ring over a level seam, or one that runs into another piece, is refused.
 
@@ -62,19 +71,20 @@ The strength of these welds, of the top angle and of the rings against wind is *
 
 {{ui:Bottom}} gives the usual joints of API 650 and AWWA D100, and says under the fields what each one is.
 
-| Choice | What it is | Clauses |
+| Choice | What it is | Clauses (API 650, 13th edition) |
 |---|---|---|
-| {{ui:Lapped plates, fillet on top}} | Each plate lies on the next one. One continuous fillet, as large as the plate is thick, follows every edge, from the top only. The least lap is 5 times the plate, and no more than 25 mm has to be given. It needs annular plates here | API 650 3.1.3.5, 3.1.5.4; AWWA D100 8.6.1, 8.13 |
-| {{ui:Butt joints (CJP) on a backing strip}} | Plates at one level, welded from the top with complete penetration on a strip tacked under the joint. Single V, or square edges with an opening of 6 mm or more | API 650 3.1.5.5; AWWA D100 8.6.2 |
-| {{ui:Butt joints (CJP) without a strip}} | The same without a strip: single V, double V or square edges. Usually welded from both sides | API 650 3.1.5.5, Figure 3-1 |
+| {{ui:Lapped plates, fillet on top}} | Each plate lies on the next one. One continuous fillet, as large as the plate is thick, follows every edge, from the top only. The least lap is 5 times the plate, and no more than 25 mm has to be given. It needs annular plates here | API 650 5.1.3.5, 5.1.5.4; AWWA D100 8.6.1, 8.13 |
+| {{ui:Butt joints (CJP) on a backing strip}} | Plates at one level, welded from the top with complete penetration on a strip tacked under the joint. Single V, or square edges with an opening of 6 mm or more | API 650 5.1.5.5; AWWA D100 8.6.2 |
+| {{ui:Butt joints (CJP) without a strip}} | The same without a strip: single V, double V or square edges. Usually welded from both sides | API 650 5.1.5.5, Figure 5.1 |
 | {{ui:One round plate}} | No joints, for small tanks | |
 
-- The joints between annular plates are always butt-welded, on a strip or without one (API 650, 3.1.5.6).
+- The joints between annular plates are always butt-welded, on a strip or without one (API 650, 5.1.5.6).
+- Where two lapped plates come out on the annular plates, the 13th edition counts three plates in one place: the form keeps these laps 300 mm (12 in.) from each other and from the shell, and says it when it cannot. For that the bottom may be divided another way than with the 10th edition, sometimes with more plates. The exposed ends of the laps are seal-welded: the sheet says so, but the model has no weld for it.
 - Leave the root opening blank and the form takes the usual one: 6 mm on a strip or with square edges, 2 mm without a strip. It says so. Your welding procedure decides.
 - The form warns, by AWS D1.1 (2020, Figure 5.1), of a V on a strip that may be too tight for the weld to reach the strip, of a wide opening without a strip, and of square edges opened less than the plate is thick; also when little of the strip is left under each plate.
 - The bevels are on each plate, on its drawing and in its data. The strips are pieces with their own mark, weight and tack welds.
 - **Lapped plates lie flat in the model**, one, two or three thicknesses over what is under them, so that none runs into another. On site they are pressed down before they are welded. Their cut size, laps and weight are right.
-- Not made: a lapped bottom **without** annular plates. The ends of its laps under the shell have to be hammered to one level (API 650, Figure 3-3B), and the program cannot give that shape. The form refuses it. It also refuses any lap in the bottom of a tank by Appendix J (J.3.1.1), so there choose butt joints without annular plates.
+- Not made: a lapped bottom **without** annular plates. The ends of its laps under the shell have to be hammered to one level (API 650, Figure 5.3b), and the program cannot give that shape. The form refuses it. It also refuses any lap in the bottom of a tank by Annex J (J.3.1.1), so there choose butt joints without annular plates.
 
 **The sheet of the bottom**, `TK-1.3` for tank 1, comes with the other drawings. It shows the bottom from above with its rows level, every plate with its mark and what lies under another one dashed; the diameters of the shell, of the bottom and of the annular plates, and the angle of their joints; each joint cut through with its root opening and the symbol of its weld; and notes on the order of the plates.
 

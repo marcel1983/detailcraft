@@ -7,11 +7,12 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
+import { clausesOf } from './tank-settle.js';
 import { thick, small, angleName, pieceText, footText, rowText, plateName, noteText, courseText, verdict, openText, stdName } from './tank/words.js';
 
 const m3 = (v) => tr('gen.tank.out.m3', { v: (Math.round(v * 10) / 10).toFixed(1) }), kg = (v) => weightText(v) + ' ' + weightUnit();
 export function tankWhy(d) {
-  const kind = d['bottom.kind']; return kind === 'none' ? [] : ['why.' + kind, ...(kind !== 'disc' && d.ringOn === 'yes' && kind === 'lap' ? ['why.ring'] : [])].map((k) => el('p', { className: 'dc-note', dataset: { tankWhy: k.slice(4) } }, tr('gen.tank.' + k)));
+  const kind = d['bottom.kind']; return kind === 'none' ? [] : ['why.' + kind, ...(kind !== 'disc' && d.ringOn === 'yes' && kind === 'lap' ? ['why.ring'] : [])].map((k) => el('p', { className: 'dc-note', dataset: { tankWhy: k.slice(4) } }, tr('gen.tank.' + k, clausesOf(d.code))));
 }
 /** The verdict in the words of this form: the plates may be the calculation's own, and its list has another heading than the report's. */
 const HERE = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum', 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, here = (k, o) => tr(HERE[k] || k, o);
@@ -46,6 +47,6 @@ export function tankSaid(st, rec) {
   if (!res) { out.push(p(tr('gen.tank.out.none'), 'is-warn')); return out; }
   const more = partRows(res, rec); if (more.length) out.push(el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table', dataset: { tankParts: '' } }, el('thead', {}, el('tr', {}, ...['part', 'made', 'needed', 'result'].map(head))), el('tbody', {}, ...more.map(([id, made, need, text, good, wide]) => el('tr', { dataset: { part: id } }, cell(tr('gen.tank.calc.part.' + id)), cell(made), cell(need), el('td', good ? {} : { className: 'dc-tank-no' }, text, ...wide.map((w) => el('div', {}, w)))))))));
   out.push(p(stdName(res.v.code, tr)), p(verdict({ ...res, summary: { ...res.summary, pieces: false, baseOpen: false } }, here), res.summary.short.length || res.summary.unsaid.length ? 'is-warn' : ''));
-  const said = [...new Set([...res.notes.map((n) => noteText(n, tr, sys)), ...res.courses.flatMap((c) => c.notes.map((n) => tr('gen.tank.out.of', { n: c.n, text: noteText(n, tr, sys) }))), ...(rec.bottom || rec.top || rec.rings || rec.cover ? [...(rec.bottom ? [res.bottom, res.ring, res.foot].filter(Boolean) : []), ...(rec.top || rec.rings || rec.cover ? [res.top] : [])].flatMap((q) => q.notes.map((n) => tr('gen.tank.calc.part.' + q.id) + ': ' + noteText(n, tr, sys))) : [])])]; if (said.length) out.push(el('ul', { className: 'dc-msgs' }, ...said.slice(0, 40).map((s) => el('li', {}, s))));
+  const said = [...new Set([...res.notes.map((n) => noteText(n, tr, sys, res.v.code)), ...res.courses.flatMap((c) => c.notes.map((n) => tr('gen.tank.out.of', { n: c.n, text: noteText(n, tr, sys, res.v.code) }))), ...(rec.bottom || rec.top || rec.rings || rec.cover ? [...(rec.bottom ? [res.bottom, res.ring, res.foot].filter(Boolean) : []), ...(rec.top || rec.rings || rec.cover ? [res.top] : [])].flatMap((q) => q.notes.map((n) => tr('gen.tank.calc.part.' + q.id) + ': ' + noteText(n, tr, sys, res.v.code))) : [])])]; if (said.length) out.push(el('ul', { className: 'dc-msgs' }, ...said.slice(0, 40).map((s) => el('li', {}, s))));
   out.push(el('details', { className: 'dc-fold', open: true }, el('summary', {}, tr('gen.tank.out.open')), el('ul', { className: 'dc-msgs' }, ...open(rec, res).map((k) => el('li', {}, tr('gen.tank.out.' + k))), ...res.open.map((o) => el('li', {}, openText(o, res, tr)))))); return out;
 }
