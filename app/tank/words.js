@@ -7,11 +7,13 @@
  *   stdName(code, t), refText(ref, code, t)           'API 650, 10th ed. (1998, addenda to 2003), 3.6.3.2, p. 3-7'
  *   problemText(p, t, sys) · noteText(n, t, sys) · courseText(course, res, t) · buyText(course, res, t) · pieceText(piece, res, t) · verdict(res, t) · openText(o, res, t)
  */
-import { IN } from './values.js';
+import { IN, PSI } from './values.js';
 import { fig } from './formulas.js';
 import { RANGE } from './input.js';
 
 const K = 'gen.tank.calc.';
+/** A sentence that ends in inches has one full stop, not two. */
+const say = (t) => (k, o) => t(k, o).replace(/ in\.\.(?= |$)/g, ' in.');
 /* i18n-ignore-start: units and symbols */
 export const thick = (mm, sys) => (mm === null || mm === undefined || !Number.isFinite(mm) ? '-' : sys === 'us' ? (mm / IN).toFixed(4) + ' in.' : (mm + 1e-9).toFixed(2) + ' mm');
 /** An allowance, without zeros at the end: '1.5 mm', '0 in.' */
@@ -42,12 +44,15 @@ function fills(vars, sys) {
   return o;
 }
 export function problemText(p, t, sys = 'si') {
+  t = say(t);
   const v = p.vars || {}; if (p.code === 'need' || p.code === 'word') return t(K + 'prob.' + p.code, { what: what(v, t) });
-  if (p.code === 'range') { const u = { dia: 'mm', h: 'mm', t: 'mm', ca: 'mm', level: 'mm', leg: 'mm', R: 'mm', S: 'MPa', F: 'MPa' }[v.range] || '', [a, b] = RANGE[v.range]; return t(K + 'prob.range', { what: what(v, t), from: a, to: [b, u].filter(Boolean).join(' ') }); }
+  if (p.code === 'range') { const u = { dia: 'mm', h: 'mm', t: 'mm', ca: 'mm', level: 'mm', leg: 'mm', R: 'mm', S: 'MPa', F: 'MPa' }[v.range] || '', [a, b] = RANGE[v.range], us = sys === 'us' && u, k = us === 'mm' ? (v.range === 'dia' || v.range === 'h' || v.range === 'level' ? 304.8 : IN) : PSI, n = (x, up) => (us ? (up ? Math.ceil(x / k * 100 - 1e-9) : Math.floor(x / k * 100 + 1e-9)) / 100 : x);
+    return t(K + 'prob.range', { what: what(v, t), from: n(a, true), to: [n(b, false), us ? (k === 304.8 ? 'ft' : k === IN ? 'in' : 'psi') : u].filter(Boolean).join(' ') }); }
   return t(K + 'prob.' + p.code, { ...fills(v, sys), ...(['level-over', 'dia-api', 'dia-shop', 'high'].includes(p.code) ? { most: len(v.most, sys), ...(v.h ? { h: len(v.h, sys) } : {}) } : {}) });
 }
 export function noteText(n, t, sys) {
-  const o = fills(n.vars || {}, sys); if (n.vars?.leg) o.size = angleName(n.vars.leg, n.vars.leg, n.vars.t, sys); if (n.code === 'stress-over') o.most = stress(n.vars.most, sys); if (n.code === 'least-other') o.most = thick(n.vars.most, sys);
+  t = say(t);
+  const o = fills(n.vars || {}, sys); if (n.vars?.leg) o.size = angleName(n.vars.leg, n.vars.leg, n.vars.t, sys); if (n.code === 'size') o.size = String(n.vars.size).replace(/^api12d-10:/, 'API 12D, '); if (n.code === 'stress-over') o.most = stress(n.vars.most, sys); if (n.code === 'least-other') o.most = thick(n.vars.most, sys);
   return t(K + 'note.' + n.code, o);
 }
 const failText = (f, sys, t) => (f.over !== undefined ? t(K + 'fail.' + f.by, { v: lack(f.over, sys) }) : t(K + 'fail.short', { v: lack(f.short, sys), by: t(K + 'by.' + f.by) }));
@@ -62,6 +67,7 @@ export function buyText(c, res, t) {
   return plateName(c.plate, sys) + (c.plateBy === 'above' || c.plateBy === 'dia' ? ' ' + t(K + 'buy.' + c.plateBy) : '');
 }
 export function pieceText(p, res, t) {
+  t = say(t);
   const sys = res.v.units;
   if (p.id === 'top') { if (p.status === 'short') return t(K + 'top.short', { size: angleName(p.angle.leg, p.angle.leg, p.angle.t, sys) }); return t(K + 'top.' + p.status); }
   if (p.status === 'short') return t(K + 'fail.short', { v: lack(p.short, sys), by: t(K + 'by.least') });
@@ -72,4 +78,4 @@ export function verdict(res, t) {
   return [all ? t(K + 'sum.enough') : some('short'), s.pieces ? t(K + 'sum.pieces') : '', s.baseOpen ? t(K + 'sum.base-open') : '', some('unsaid'), some('empty'), t(K + 'sum.open')].filter(Boolean).join(' ');
 }
 export const openText = (o, res, t) => t(K + 'open.' + o.id) + (o.typed ? ' ' + t(K + 'open.typed') : '');
-export const rowText = (r, res, t) => { const sys = res.v.units; return t(K + 'row.' + r.id, { v: width(r.need, sys) }) + (r.has === null ? '' : ' ' + t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) })); };
+export const rowText = (r, res, t) => { t = say(t); const sys = res.v.units; return t(K + 'row.' + r.id, { v: width(r.need, sys) }) + (r.has === null ? '' : ' ' + t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) })); };
