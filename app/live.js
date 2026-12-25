@@ -59,8 +59,11 @@ function applyTo(s, ops) {
 /** The values of a record, and the member ids among its keys (a connection's `extra` may have something for each member). */
 const parts = (v) => [...Object.values(v), ...Object.keys(v).filter((k) => /^m\d+$/.test(k))];
 const OUTLIVES = new Set(['gens', 'grids', 'levels', 'gridLevels', 'rc', 'moreGrids', 'workPlanes', 'members', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', ...PROD_KEYS, 'plateNests', 'reportFormats', 'versions', 'ownConns', 'issues', 'keptMarks', 'dimEdits', 'sheetSetup', ...SHEET_KEYS]);   // what may name a member that is gone (a note stays, as an orphan), and what is named by a person: a grid line m1 is no member
+const LISTS_SENT = { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', 'plateNests/*/sheets': 'id', ...INNER, ...SHEETS };
+/** The lists whose things are sent one by one: a window never sends one of them whole. Plant steel and the saved connection settings are sent whole. */
+export const ONE_BY_ONE = new Set(Object.keys(LISTS_SENT).filter((k) => !k.includes('/')));
 const CORE = stateCore({
-  lists: { members: 'id', 'members/*/holes': 'id', 'members/*/cuts': 'id', connections: 'id', footings: 'id', stairs: 'id', bolts: 'id', profiles: 'name', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', gens: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', 'plateNests/*/sheets': 'id', ...INNER, ...SHEETS },
+  lists: LISTS_SENT,
   personal: ['seq', 'copyOf'],
   depth: 2, deeper: ['rc/settings'],
   // a connection, bolt group or stair names the members it is made on: they must still be there (a kept mark outlives its parts, and so does what is on a drawing)

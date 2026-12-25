@@ -6,15 +6,17 @@
  *   - what the server says beside the session: why an edit was put back, what one may do here (`warn` { dc: … }), and the pictures, drawings and issued sheets that are too large for an edit
  *   - work without connection: every edit the server has not answered is kept in this browser, and goes in when the server is there again, also when the page was closed in between
  *   - undo of an edit that was never sent
+ *   - the question before a large delete (central-hold.js); the words are in central-ui.js, which gives them with .answerWith(fn)
  *
  *   startCentral(app, fileHost, meta) → Central     meta: { project, name, user, shown }
- *   Central: .status 'joining' | 'on' | 'away' | 'out' · .rights · .phases · .waiting (edits not answered) · .refused [{ label, text, at }] · .people · .on(fn) · .save() · .read(path) · .copyOfMine() → the file of the
+ *   Central: .status 'joining' | 'on' | 'away' | 'out' · .rights · .phases · .kinds (null: all) · .waiting (edits not answered) · .refused [{ label, text, at }] · .people · .on(fn) · .save() · .read(path) · .copyOfMine() → the file of the
  *            window's model as it was before edits were put back, or null · .again() · .on
  *   Kept (work kept in the browser; `box` { list(), put(rec), drop(id) }, indexedBox() the browser's own)      offlineUndo(model, client, isAway)      whyText(b, label), overText(b) → plain words
  */
 import { t, has } from './i18n.js';
 import { thing, FIELD, plainly } from './central-words.js';
 import { createLiveAdapter, newerEdit } from './live.js';
+import { holdLarge } from './central-hold.js';
 import { Model } from './model.js';
 
 const HASH = /^cc53-[0-9a-f]{14}$/, MESSAGE = 30e6, BEAT = 5000, STALE = 16000;
@@ -23,6 +25,8 @@ const HASH = /^cc53-[0-9a-f]{14}$/, MESSAGE = 30e6, BEAT = 5000, STALE = 16000;
 export function whyText(b, label = '') {
   const what = label || t('central.edit'), by = b?.by || t('live.someone'), k = 'central.why.' + (b?.code || 'invalid');
   if (b?.code === 'right') return t('central.why.right', { what, right: t('central.right.' + (b.right || 'detail')) });
+  if (b?.code === 'kind') return t('central.why.kind', { what, kind: t(has('central.kind.' + b.kind) ? 'central.kind.' + b.kind : 'central.kind.base') });
+  if (b?.code === 'big' || b?.code === 'big-manage') return t(k, { what, n: b.num || 0, of: b.of || 0 });
   if (b?.code === 'whole') return t('central.why.whole', { what });
   return t(has(k) ? k : 'central.why.invalid', { what, by, phase: b?.phase || 0, piece: b?.what || '' });
 }
@@ -32,6 +36,9 @@ export function overText(b) {
   const by = String(b.by || '') || t('live.someone'), list = Array.isArray(b.list) ? b.list.slice(0, 20) : [], l = list.filter((x) => x?.what && typeof x.what === 'object').map((x) => x.how === 'del' ? t('central.over.del', { by, what: thing(x.what) }) : 'to' in x ? t('central.over.set', { by, what: thing(x.what), field: FIELD(x.field, x.what.list), to: plainly(x.to, x.field) }) : t('central.over.some', { by, what: thing(x.what), field: FIELD(x.field, x.what.list) }));
   if (b.n > list.length) l.push(t('central.over.rest', { by, n: b.n - list.length })); return l;
 }
+
+/** What whoever manages is told of a large delete. */
+export const bigText = (b) => { const d = new Date(b.at), at = Number.isNaN(+d) ? '' : d.toLocaleString(globalThis.document?.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }); return t(b.g === 'joints' ? 'central.big.told.joints' : 'central.big.told', { by: String(b.by || '') || t('live.someone'), n: Number(b.n) || 0, of: Number(b.of) || 0, at }); };
 
 // ---- work kept in the browser ----
 export function indexedBox(name = 'detailcraft-central', idb = globalThis.indexedDB) {
@@ -61,7 +68,7 @@ export class Kept {
       if (!c.c) return;
       if (!own.length) { if (this.saved) await this.box.drop(this.saved); this.saved = null; this.at = null; this.failed = false; return; }
       const keep = this.saved === id ? this.copy : null; this.copy = file ? file() : keep;
-      await this.box.put({ id, ...this.who, c: c.c, token: c.token, q: c.q, n: c.n, at: this.at ||= this.now(), beat: this.now(), copy: this.copy || '', pending: own.map(({ n, label, ops, inverse, touched, kind }) => ({ n, label, ops, inverse, touched, kind })) });
+      await this.box.put({ id, ...this.who, c: c.c, token: c.token, q: c.q, n: c.n, at: this.at ||= this.now(), beat: this.now(), copy: this.copy || '', pending: own.map(({ n, label, ops, inverse, touched, kind, seen, big }) => ({ n, label, ops, inverse, touched, kind, seen, ...(big ? { big } : {}) })) });
       this.saved = id; this.failed = false;
     } catch (e) { this.failed = true; console.warn('DetailCraft: work kept in the browser —', e?.message || e); }   // i18n-ignore: a console note
   }
@@ -70,7 +77,8 @@ export class Kept {
 /** Undo while there is no connection: the last edit that was never sent is simply taken back; the ones before it are asked of the server when it is there. */
 export function offlineUndo(model, client, isAway, changed = () => {}) {
   const undo = model.undo, redo = model.redo, was = Object.getOwnPropertyDescriptor(model, 'canRedo'), wasUndo = Object.getOwnPropertyDescriptor(model, 'canUndo');
-  let floor = 0, back = [];
+  let floor = 0, back = []; const redone = new Map();
+  client.on?.('refused', (r) => { if (r.reason === 'asked' && redone.has(r.n)) back.push(redone.get(r.n)); redone.delete(r.n); });   // he said no to the question: it can still be redone
   const last = () => { const p = client.pending.at(-1); return p && p.kind === 'do' && p.n > floor && p.applied ? p : null; };
   model.undo = () => {
     if (!isAway()) return undo();
@@ -83,14 +91,14 @@ export function offlineUndo(model, client, isAway, changed = () => {}) {
     if (!isAway()) return redo();
     const s = back.pop();
     if (!s) return null;
-    const rest = back; client.adapter.apply(s.ops, 'redo'); client.localChange(s); back = rest;
+    const rest = back; client.adapter.apply(s.ops, 'redo'); const n = client.localChange(s); back = rest; redone.set(n, s);
     model.emit('redo'); changed(); return s.label;
   };
   Object.defineProperty(model, 'canUndo', { configurable: true, get: () => (isAway() ? !!last() : wasUndo ? wasUndo.get.call(model) : false) });
   Object.defineProperty(model, 'canRedo', { configurable: true, get: () => (isAway() ? back.length > 0 : was ? was.get.call(model) : false) });
   const change = client.localChange.bind(client);
   client.localChange = (step, kind, of) => { if (!back.includes(step)) back = kind === undefined || kind === 'do' ? [] : back; return change(step, kind, of); };
-  return { gone: () => { floor = client.n; back = []; }, back: () => { back = []; } };
+  return { gone: () => { floor = client.n; back = []; redone.clear(); }, back: () => { back = []; } };
 }
 
 /** An edit the line could not carry is put back here, before it is sent again and again. */
@@ -105,9 +113,10 @@ function holdSize(client, tell) {
 
 export async function startCentral(app, fileHost, meta, { win = globalThis, box = null, get = (...a) => win.fetch(...a) } = {}) {
   const fns = new Set(), why = new Map(), base = '/api/p/' + meta.project;
-  let client = null, token = '', leftover = null, mine = null, tried = 0, kept = null, undoer = null, more = 0, last = null;
+  let client = null, token = '', leftover = null, mine = null, tried = 0, kept = null, undoer = null, more = 0, last = null, hold = null, answer = null;
+  const asker = new Promise((ok) => { answer = ok; });   // the window that asks is made a little later than the session
   const C = {
-    ...meta, status: 'joining', reason: '', rights: null, phases: null, refused: [], out: false,
+    ...meta, status: 'joining', reason: '', rights: null, phases: null, kinds: null, guard: null, refused: [], out: false, answerWith: (f) => answer(f), get asking() { return !!hold?.asking; },
     get active() { return !!client && !client.final; }, get client() { return client; },
     get waiting() { return client ? client.pending.length : 0; }, get people() { return client ? [...client.peers.values()].filter((p) => p.state !== 'gone' && p.c !== client.c).map((p) => p.name) : []; },
     get unkept() { return !!kept?.failed && C.waiting > 0; }, get others() { return more; },
@@ -156,6 +165,8 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
   const messages = (c) => [
     c.on('refused', (r) => {
       const b = r.reason === 'role' ? { code: 'look' } : why.get(r.n) || { code: r.reason, by: r.byName }, text = whyText(b, r.label); why.delete(r.n);
+      if (b.code === 'asked') { app.print(t('central.big.not')); return; }   // he said so himself
+      if (b.code === 'big') hold?.merge(b.recent);
       app.print(text); last = { text, q: c.q };
       if (b.code !== 'look') { C.refused = [{ label: r.label, text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
     }),
@@ -164,11 +175,13 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
       if (!b || typeof b !== 'object') return;
       if (b.dc === 'why') why.set(b.n, b);
       else if (b.dc === 'over') { const l = overText(b); if (!l.length) return; app.print(l[0] + (l.length > 1 ? ' ' + t('central.over.more', { n: l.length - 1 }) : '')); C.refused = [...l.map((text) => ({ label: '', text, at: Date.now() })), ...C.refused].slice(0, 200); say(); }
-      else if (b.dc === 'rights') { C.rights = Array.isArray(b.rights) ? b.rights.filter((x) => typeof x === 'string') : []; C.phases = Array.isArray(b.phases) ? b.phases : null; say(); }
+      else if (b.dc === 'rights') { C.rights = Array.isArray(b.rights) ? b.rights.filter((x) => typeof x === 'string') : []; C.phases = Array.isArray(b.phases) ? b.phases : null; C.kinds = Array.isArray(b.kinds) ? b.kinds : null; say(); }
+      else if (b.dc === 'guard') { C.guard = b.guard || null; hold?.merge(b.recent); hold?.again(); }
+      else if (b.dc === 'big') { const text = bigText(b); app.print(text); C.refused = [{ label: '', text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'need' && Array.isArray(b.hashes)) void sendTexts(b.hashes);
       else if (b.dc === 'text') { failed.clear(); void fetchTexts(); }
     }),
-    c.on('welcome', (b) => { tried = 0; if (Array.isArray(b.done) && b.done.length) { const d = new Set(b.done); c.pending = c.pending.filter((p) => !d.has(p.n)); } }),
+    c.on('welcome', (b) => { tried = 0; if (b.dc) { C.guard = b.dc.guard || null; hold?.merge(b.dc.recent); } if (Array.isArray(b.done) && b.done.length) { const d = new Set(b.done); c.pending = c.pending.filter((p) => !d.has(p.n)); } }),
     c.on('applied', () => { track(); if (last && !c.pending.length && c.undoStack.at(-1)?.q > last.q) { const line = win.document?.querySelector('[data-status]'); if (line?.textContent === last.text) app.print(''); last = null; }   // he went on, and that went in: the list in the window of the server still has it
       void fetchTexts(); }),
     c.on('loaded', () => { asked.clear(); failed.clear(); void fetchTexts(); }),
@@ -213,12 +226,15 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
   client.tellSeen = true; client.lookText = (label) => whyText({ code: 'look' }, label);
   if (leftover) {   // the window that was closed goes on here: its number in the session, and its edits
     client.c = leftover.c; client.token = leftover.token; client.everWelcomed = true; client.n = leftover.n; client.q = 0;
-    client.pending = leftover.pending.filter((p) => p && Array.isArray(p.ops)).map((p) => ({ ...newerEdit(p), applied: false, sent: false, of: null }));
+    client.pending = leftover.pending.filter((p) => p && Array.isArray(p.ops)).map((p) => ({ ...newerEdit(p), seen: p.seen ?? leftover.q, applied: false, sent: false, of: null }));
     kept.take(leftover);
     const off = client.on('loaded', () => { off(); app.print(t('central.back', { n: leftover.pending.length })); seen = C.refused[0]; mine = leftover.copy || null; leftover = null; });
   }
   undoer = offlineUndo(app.model, client, () => C.status === 'away', () => track());
   holdSize(client, (n) => why.set(n, { code: 'large' }));
+  hold = holdLarge(client, { model: () => app.model, guard: () => C.guard, manages: () => !!C.rights?.includes('manage'), why: (n, b) => why.set(n, b), changed: () => track(),
+    ask: (W) => { let shut = () => {}, off = false; return { done: asker.then((f) => { if (off) return false; const q = f(W); shut = q.close; return q.done; }), close: () => { off = true; shut(); } }; } });
+  { const { undo, redo } = app.model; app.model.undo = () => (hold.asking ? (hold.no(), null) : undo()); app.model.redo = () => (hold.asking ? null : redo()); }   // an undo during the question is a no to it, and does not go past it
   const report = adapter.report; adapter.report = (step) => { report(step); queueMicrotask(track); };
   win.setInterval(() => { if (client.final) return; if (client.pending.length) kept.note(client); }, BEAT);
   win.addEventListener?.('pagehide', () => kept.closing());

@@ -5,7 +5,7 @@
  *
  *   const R = new Room(store, { send(conn, message), all(message, except), drop(conn), now });   R.open()   drop: end the line of one, who then comes back by himself
  *   R.join(conn, who, hello) · R.message(conn, message) · R.leave(conn) · R.setWho(conn, who)     who: { id, name, rights: [..], phases: [..] | null }
- *   R.keep(who, label) · R.versions() · R.goBack(q, who, all) · R.fileAt(q) · R.takeCopy(who) · R.plan(text, q, who, project) · R.look(id, take, who) · R.join3(id, take, q, who, label)
+ *   R.keep(who, label) · R.versions() · R.goBack(q, who, all) · R.fileAt(q) · R.takeCopy(who) · R.plan(text, q, who, project) · R.look(id, take, who) · R.join3(id, take, q, who, label, big)
  *   R.text(hash) · R.giveText(hash, text)
  *
  * An edit goes through, in this order: its shape and size; the rules of the session (something it needs was deleted, it exists already, someone changed what it wants back); the person's rights and
@@ -22,8 +22,8 @@
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { Model, readModel } from '../app/model.js';
-import { createLive } from '../app/live.js';
-import { rightsNeeded, phaseWhy, lockWhy, phasesIn } from '../app/central-rights.js';
+import { createLive, putSteps, ONE_BY_ONE } from '../app/live.js';
+import { rightsNeeded, limitWhy, limited, lockWhy, phasesIn } from '../app/central-rights.js';
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
 import { sameNumbers, apart, numbersOf } from '../app/cmp-renumber.js';
 import { build } from '../app/build.js';
@@ -34,6 +34,9 @@ import { prodWhy } from '../app/load-twice.js';
 import { INNER, fieldOf, listAt, split } from '../app/state-lists.js';
 import { planWhole } from '../app/ver-back.js';
 import { named } from './store.mjs';
+import { Large } from './large.mjs';
+import { PlantSteel } from './plant-list.mjs';
+import { goneIn } from '../app/central-guard.js';
 import { Names, describe, between } from './naming.mjs';
 import { sum, room as diskRoom } from './disk.mjs';
 
@@ -70,8 +73,12 @@ function cleanOps(list) {
   if (!ops.some((o) => o.o !== 'g')) throw new Error('ops');
   return ops;
 }
-/** One step for a whole list of concrete, grid lines or levels would take what others have just put in it: only where two lines have one name is there no other way to say it. */
-const wholeList = (op, st) => { const k = op.path.join('/'); if (k === 'rc' || k === 'grids') return true; if (!Object.hasOwn(INNER, k)) return false; const twice = (l) => { const n = (Array.isArray(l) ? l : []).map((x) => x?.[INNER[k]]); return new Set(n).size !== n.length; }; return !twice(op.v) && !twice(listAt(st, k)); };
+/** One step for a whole list would take what others have just put in it. No window of the program sends one, but for a list that has nothing in it yet, and where two things have one name: then there is no other way to say it. */
+function wholeList(op, st) {
+  const k = op.path.join('/'); if (k === 'rc' || k === 'grids') return true; const inner = Object.hasOwn(INNER, k); if (!inner && !ONE_BY_ONE.has(k)) return false;
+  const f = fieldOf(op.path), had = listAt(st, k), twice = (l) => { const n = (Array.isArray(l) ? l : []).map((x) => x?.[f]); return new Set(n).size !== n.length; };
+  return (inner || had?.length > 0) && !twice(op.v) && !twice(had);
+}
 const sameValue = (a, b) => a === b || JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 /** What is known by its name (a grid line, a level) may be there still, under another one. */
 const lostOf = (list) => (fieldOf(list) === 'id' ? 'deleted' : 'renamed');
@@ -81,9 +88,9 @@ const keyOf = (path, id) => 'e:' + (id === undefined ? path : [...path, '#' + id
 function readBack(model) { const m = new Model(); m.load(model.toJSON()); return m; }
 
 export class Room {
-  constructor(store, { send, all, drop = () => {}, now = Date.now, limits = {} }) {
+  constructor(store, { send, all, drop = () => {}, now = Date.now, limits = {}, guard = null }) {
     this.store = store; this.send = send; this.all = all; this.drop = drop; this.now = now; this.L = { ...LIMITS, ...limits };
-    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map();
+    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this);
   }
 
   // ---- the model ----
@@ -96,21 +103,22 @@ export class Room {
     this.q = q; this.log = [];                      // the last edits, for who comes back after a moment
     this.writes = new Map();                        // key \0 field → { q, c, by }: who wrote a setting last, since `known`
     this.gone = new Map(); this.structs = new Map();
-    this.known = q - edits.length;
+    this.known = q - edits.length; this.plant.start(this.known);
     const seats = this.store.seats();
     this.seats = new Map(seats.list.filter((s) => Number.isInteger(s?.c) && s.c > 0).map((s) => [s.c, { ...s, n: s.n || 0 }])); this.lastC = edits.reduce((n, e) => Math.max(n, e.c || 0), Math.max(0, seats.last || 0, ...this.seats.keys()));   // a number that could not be written down is still in the edits made with it
     for (const e of edits) {
-      if (e.whole !== undefined) { this.model.load(e.whole); this.live = createLive(() => this.model); this.writes.clear(); this.gone.clear(); this.known = e.q; this.log = []; continue; }
+      if (e.whole !== undefined) { this.model.load(e.whole); this.live = createLive(() => this.model); this.writes.clear(); this.gone.clear(); this.known = e.q; this.log = []; this.plant.start(e.q); continue; }
       this.live.apply(e.ops, 'remote');
       this._note(e);
     }
     this.live.give(this.store.texts());
-    this.rolledAt = this.now(); this.since = edits.length; this.bytes = 0;
+    this.rolledAt = this.now(); this.since = edits.length; this.bytes = 0; this.large.open();
     if (notes.length) this._tryRoll('auto', { name: '', id: '' });   // mended: a sound file again
     return { q, notes };
   }
   /** What an edit wrote, for the rules of the session. */
   _note(e) {
+    this.plant.note(e);
     for (const t of this.live.touched(e.ops)) {
       if (t.m === 'r') continue;
       const w = { q: e.q, c: e.c, by: e.by };
@@ -161,15 +169,17 @@ export class Room {
     const x = { c: seat.c, who, seat, refused: seat.refused || (seat.refused = new Map()), away: r && gap >= this.L.away && Number.isSafeInteger(away?.q) && Number.isSafeInteger(away?.n) ? { q: Math.min(away.q, this.q), n: away.n } : null };
     this.conns.set(conn, x); seat.at = this.now(); this._seatsSoon();
     const log = r && !away?.closed && Number.isSafeInteger(r.q) && r.q <= this.q && (r.q === this.q || (this.log.length && this.log[0].q <= r.q + 1)) ? this.log.filter((e) => e.q > r.q) : null;
-    this.send(conn, { t: 'welcome', q: this.q, b: { c: seat.c, role: this._role(who), prefix: 'c' + seat.c, token: secret, session: this.session, peers: this._peers().filter((p) => p.c !== seat.c), saved: { q: this.q, hash: '' }, holds: {}, locks: [], catchup: log ? 'log' : 'snapshot', done: !log && r && Number.isSafeInteger(r.n) ? [...this._done(seat)].filter((n) => n >= r.n) : [] } });
+    this.send(conn, { t: 'welcome', q: this.q, b: { c: seat.c, role: this._role(who), prefix: 'c' + seat.c, token: secret, session: this.session, peers: this._peers().filter((p) => p.c !== seat.c), saved: { q: this.q, hash: '' }, holds: {}, locks: [], catchup: log ? 'log' : 'snapshot', done: !log && r && Number.isSafeInteger(r.n) ? [...this._done(seat)].filter((n) => n >= r.n) : [], dc: { guard: this.large.says, recent: this.large.recentOf(who.id) } } });
     if (log) { for (const e of log) this.send(conn, this._commit(e)); for (const [n, w] of x.refused) if (Number.isSafeInteger(r.n) && n >= r.n) this._refuse(conn, n, w); }
     else this._snapshot(conn);
     this._tell(conn);
     this.all({ t: 'peer', b: { c: seat.c, name: who.name, role: this._role(who), via: '', state: 'in' } }, conn);
-    for (const b of this.told?.get(who.id) || []) this.send(conn, { t: 'warn', b }); this.told?.delete(who.id);
+    this.large.greet(conn, who);
     const need = this.live.lacking(); if (need.length) this.send(conn, { t: 'warn', b: { dc: 'need', hashes: need.slice(0, 500) } });
   }
-  _tell(conn) { const { who } = this.conns.get(conn); this.send(conn, { t: 'warn', b: { dc: 'rights', rights: who.rights, phases: who.phases, name: who.name } }); }
+  _tell(conn) { const { who } = this.conns.get(conn); this.send(conn, { t: 'warn', b: { dc: 'rights', rights: who.rights, phases: who.phases, kinds: who.kinds || null, name: who.name } }); }
+  /** Whether large deletes are asked, as the project says from now on. */
+  setGuard(guard) { this.large.set(guard); for (const [conn, x] of this.conns) this.send(conn, { t: 'warn', b: { dc: 'guard', guard: this.large.says, recent: this.large.recentOf(x.who.id) } }); }
   setWho(conn, who) { const x = this.conns.get(conn); if (!x) return; x.who = who; this._tell(conn); this.all({ t: 'peer', b: { c: x.c, name: who.name, role: this._role(who), state: 'role' } }); }
   leave(conn) {
     const x = this.conns.get(conn);
@@ -177,6 +187,7 @@ export class Room {
     this.conns.delete(conn); x.seat.at = this.now();
     this._seatsSoon();
     this.all({ t: 'peer', b: { c: x.c, name: x.who.name, role: this._role(x.who), state: 'gone' } });
+    if (!this.conns.size) this.large.save();
     if (!this.conns.size && this.since) this._tryRoll('auto', x.who);
   }
   _snapshot(conn) {
@@ -203,7 +214,7 @@ export class Room {
     setTimeout(() => { const s = this._pres; this._pres = null; const peers = {}; for (const y of s) peers[y.c] = y.presence; this.all({ t: 'presence', b: { peers } }); }, 40).unref?.();   // the newest of each, a few times a second
   }
   _refuse(conn, n, w) {
-    this.send(conn, { t: 'warn', b: { dc: 'why', n, code: w.code, by: w.by || '', phase: w.phase || 0, what: w.what || '', right: w.right || '' } });
+    this.send(conn, { t: 'warn', b: { dc: 'why', n, code: w.code, by: w.by || '', phase: w.phase || 0, what: w.what || '', right: w.right || '', ...(w.kind ? { kind: w.kind } : {}), ...(w.num ? { num: w.num, of: w.of } : {}), ...(w.recent ? { recent: w.recent } : {}) } });
     this.send(conn, { t: 'refuse', n, b: { n, reason: w.code, by_name: w.by || '' } });
   }
   edit(conn, x, m) {
@@ -213,11 +224,12 @@ export class Room {
     if (n <= x.seat.n) { if (!this._done(x.seat).has(n)) this._no(conn, x, n, { code: 'old' }); return; }   // it is in: the commit is on its way, or `done` in the welcome said so
     let ops, touched = [];
     try { ops = cleanOps(m.b?.ops); touched = Array.isArray(m.b.touched) ? m.b.touched.slice(0, 400000) : []; } catch { return this._no(conn, x, n, { code: 'invalid' }); }
-    const why = this._decide(x, ops, touched, n);
+    const seen = {}, why = this._decide(x, ops, touched, n, x.who, { seen: m.b.seen, take: (now, after) => { seen.W = this.large.weigh(x.who, ops, now, after); } }) || this.large.stop(x.who, seen.W, m.b.big);
     if (why) return this._no(conn, x, n, why);
     const over = this._over(x, ops, m.b.seen);
     const why2 = this.commit({ c: x.c, n, u: x.who.id, by: x.who.name, label: say(m.b.label, 200), ops });
     if (why2) return this._no(conn, x, n, why2);
+    this.large.done(x.who, seen.W, ops, m.b.big);
     if (over) this._tellOver(over, x.who.name);
     const need = ops.some((o) => ['issues', 'pictures', 'backgrounds', 'refModels', 'topics', 'versions', 'ids'].includes(o.path?.[0])) ? this.live.lacking() : [];
     if (need.length) this.send(conn, { t: 'warn', b: { dc: 'need', hashes: need.slice(0, 500) } });
@@ -243,7 +255,7 @@ export class Room {
     for (const [u, m] of over) {
       const list = [...m.values()].slice(0, 20).map(({ op, x }) => { const at = split(op.path, op.o === 'del' ? op.id : undefined), what = N.of(at.list, at.id, x || valueAt(this.model.state, [...at.list.split('/'), '#' + at.id])), field = at.rest.filter((s) => s[0] !== '#').join('.'), to = op.x ? null : op.v; return op.o === 'del' ? { what: at.rest.length ? N.of(at.list, at.id) : what, how: at.rest.length ? 'set' : 'del', ...(at.rest.length ? { field } : {}) } : { what, how: 'set', field, ...(to === null || typeof to !== 'object' || (Array.isArray(to) && to.length < 7 && to.every((v) => typeof v === 'number')) ? { to: typeof to === 'string' ? to.slice(0, 80) : to } : {}) }; });
       const b = { dc: 'over', by, n: m.size, list }, to = [...this.conns].filter(([, y]) => y.who.id === u);
-      if (to.length) for (const [conn] of to) this.send(conn, { t: 'warn', b }); else { this.told ||= new Map(); this.told.set(u, [...this.told.get(u) || [], b].slice(-50)); }   // the line is cut just now: when he is back
+      if (to.length) for (const [conn] of to) this.send(conn, { t: 'warn', b }); else this.large.tell(u, b);   // the line is cut just now: when he is back
     }
   }
 
@@ -251,13 +263,15 @@ export class Room {
   _done(seat) { if (!seat.done) { seat.done = new Set(); for (const b of this.store.logs()) for (const e of this.store.editsOf(b)) if (e.c === seat.c) seat.done.add(e.n); } return seat.done; }
 
   /** Why these ops may not go in now, or null. `x` null: nobody's session (a copy brought back), so only what is right for `who`. */
-  _decide(x, ops, touched = [], n = 0, who = x.who) {
+  _decide(x, ops, touched = [], n = 0, who = x.who, { seen, take } = {}) {
     const st = this.model.state, has = (path, id) => valueAt(st, id === undefined ? path : [...path, '#' + id]) !== undefined, made = new Set(), away = x?.away && n <= x.away.n ? x.away : null;
     if (x) {
       const base = new Map(); for (const t of touched) if (t && typeof t === 'object' && t.m === 'p' && Number.isSafeInteger(t.r)) base.set(t.k + '\0' + (t.f || ''), t.r);
       for (const op of ops) {
         if (op.o === 'g') continue;
         if (op.o === 'put' && wholeList(op, st)) return { code: 'invalid' };
+        if (op.path[0] === 'uid' && st.uid) return { code: 'invalid' };   // the model's own number: files are merged and IFC ids made by it
+        if (op.o === 'put' && op.path[0] === 'plant' && op.path.length === 1) { const w = this.plant.why(op.v, seen, x.c); if (w) return w; }
         const inside = op.path.findIndex((s, i) => s[0] === '#' && !made.has(keyOf(op.path.slice(0, i + 1))) && !has(op.path.slice(0, i + 1)));
         if (inside >= 0) return { code: lostOf(op.path.slice(0, inside)), by: this.gone.get(keyOf(op.path.slice(0, inside + 1)))?.by };
         const k = keyOf(op.path, op.id);
@@ -276,7 +290,7 @@ export class Room {
     }
     for (const r of rightsNeeded(ops)) if (!who.rights.includes(r)) return { code: 'right', right: r };
     let why = null;
-    const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || phaseWhy(who.phases, ops, now, after) || prodWhy(ops, now, after); return why ? 'refused' : null; });
+    const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || limitWhy(who, ops, now, after) || prodWhy(ops, now, after); if (!why) take?.(now, after); return why ? 'refused' : null; });
     return why || (bad ? { code: 'invalid' } : null);
   }
   /** What others wrote inside a thing since edit q. */
@@ -312,8 +326,8 @@ export class Room {
   }
 
   // ---- versions ----
-  roll(kind, who, { label = '', kept = false } = {}) {
-    const q = this.store.roll(this.model.toJSON(), this.q, { kind, by: who.name, byId: who.id, label: say(label, 120), kept });
+  roll(kind, who, { label = '', kept = false, before = null } = {}) {   // before: { what: 'del' | 'set', n, of, g } what comes right after it (large.mjs)
+    const q = this.store.roll(this.model.toJSON(), this.q, { kind, by: who.name, byId: who.id, label: say(label, 120), kept, ...(before ? { before: { ...before, by: who.name, at: new Date(this.now()).toISOString() } } : {}) });
     this.rolledAt = this.now(); this.since = 0; this.bytes = 0;
     if (!this.live.lacking().length) this.store.dropTexts();
     return q;
@@ -359,16 +373,20 @@ export class Room {
   /** The model as it was after edit q. What happened in the meantime stays as it is, as with a version brought back in the app (ver-rec.js STAY): what the shop has done, the loads, the drawings
    *  issued, the versions, other people's files. `all`: that too goes back. */
   goBack(q, who, all = false) {
+    const no = (right) => { throw Object.assign(new Error('right'), { code: 'right', more: { right } }); };   // it changes the whole model: more than any single edit
+    if (limited(who)) throw Object.assign(new Error('part'), { code: who.phases ? 'phases' : 'kinds' });
+    for (const r of ['manage', 'detail', ...(all ? ['issue', 'status'] : [])]) if (!who.rights.includes(r)) no(r);
     const old = q === this.q ? null : this.modelAt(q);
     if (!old) return false;
     let text;
     if (all) text = old.toJSON();
     else { const m = readBack(this.model); m.state = planWhole(m.state, old.state); text = m.toJSON(); }
+    if (!who.rights.includes('unlock') && lockWhy(readBack(this.model).state, readModel(text).state, false)) no('unlock');
     this.roll('auto', who, { label: '' });
     const e = { q: this.q + 1, c: 0, n: 0, u: who.id, by: who.name, at: new Date(this.now()).toISOString(), whole: text };
     this.store.add(e); try { this.store.addJoin({ q: e.q, back: q, ops: [] }); } catch { /* the disk is full */ }
     this.model.load(text); delete this.model.state.copyOf; this.live = createLive(() => this.model);
-    this.q = e.q; this.log = []; this.writes.clear(); this.gone.clear(); this.known = this.q; this._snap = null; this.plans.clear();
+    this.q = e.q; this.log = []; this.writes.clear(); this.gone.clear(); this.known = this.q; this._snap = null; this.plans.clear(); this.plant.start(this.q); this.large.recent.clear();
     this._tryRoll('back', who, { label: String(q) });
     for (const c of [...this.conns.keys()]) this.drop(c);   // they come back by themselves and get the model whole
     return true;
@@ -418,6 +436,8 @@ export class Room {
     const s = settle(groups, (ops) => { try { return this._decide(null, plain(ops), [], 0, who); } catch { return { code: 'invalid' }; } });
     return { P, plan, s, numbers: two.other };
   }
+  /** What the joining would take out, as for an edit of one person (large.mjs); null when nothing is asked in this project. `gone` in any case. */
+  _goes(r, who) { if (!r.s.ops.some((o) => o.o === 'del' || o.path?.[0] === 'plant')) return { W: null, n: 0 }; const now = this.model.state, after = putSteps(JSON.parse(JSON.stringify(now)), plain(r.s.ops)), g = goneIn(now, after, r.s.ops), n = g.gone.filter((x) => x.g === 'pieces').length; return { W: this.large.weigh(who, r.s.ops, now, after), n: n || g.gone.length, g: n ? 'pieces' : 'joints' }; }
   /** Who changed what since the copy was taken, as far as the journals say: for the list of what both changed. */
   _since(P) {
     if (P.who2?.q === this.q) return P.who2;
@@ -431,19 +451,22 @@ export class Room {
     const what = (c) => { if (c.why === 'lacks') return c.what; const w = { ...c.what, ...(c.what.id ? thing(c.what.list, c.what.id) : {}) }; return c.what.n ? { ...w, n: c.what.n } : w; }, two = (c, a, b) => between(valueAt(a, own(c.what.list, c.what.id)), valueAt(b, own(c.what.list, c.what.id)));
     const byId = new Map(r.plan.clashes.map((c) => ['clash:' + c.id, c])), name = (key) => { const c = byId.get(key), i = key.indexOf('/#'); return c ? what(c) : i < 0 ? thing(key.replace(/\/$/, ''), '') : thing(key.slice(0, i), key.slice(i + 2)); };
     const other = (c) => (c.why === 'lacks' ? { day: c.day, list: describe(c.ops, state, N, { most: 8 }).list } : c.why === 'gone' ? { did: two(c, r.P.base, r.P.mine.state) } : c.why === 'changed' ? { did: two(c, r.P.base, state) } : c.why === 'twice' ? { was: N.of(c.what.list, c.what.id, valueAt(r.P.mine.state, own(c.what.list, c.what.id))), did: two(c, state, r.P.mine.state).filter((f) => !/^m\d+$/.test(f.to)) } : c.why === 'number' ? { was: N.of(c.what.list, c.what.id, { ...c.x, id: '' }), did: between(c.y, c.x) } : {}), into = describe(r.s.ops, state, N, { most: 300 });
-    const S = this._since(r.P), by = (c) => S.field.get(c.id.slice(c.id.indexOf(':') + 1)) || S.item.get(c.what.list + '/#' + c.what.id) || '', phase = (c) => (c.what.id ? phasesIn(state, c.what.list, valueAt(state, own(c.what.list, c.what.id)) || valueAt(r.P.base, own(c.what.list, c.what.id))) : []);
+    const G = this._goes(r, who), S = this._since(r.P), by = (c) => S.field.get(c.id.slice(c.id.indexOf(':') + 1)) || S.item.get(c.what.list + '/#' + c.what.id) || '', phase = (c) => (c.what.id ? phasesIn(state, c.what.list, valueAt(state, own(c.what.list, c.what.id)) || valueAt(r.P.base, own(c.what.list, c.what.id))) : []);
     const short = (v) => (v === null || v === undefined ? null : JSON.stringify(v).slice(0, 200));
     const numbers = r.numbers.map((u) => { const now = r.P.ids.get(u.id), at = u.list.replace(/#([a-z]+-?\d+)/, (w, id) => '#' + (r.P.ids.get(id) || id)).split('/'); return at.length > 2 ? thing(at[0], at[1].slice(1)) : N.of(u.list, now, valueAt(r.P.mine.state, [...at, '#' + now])); });
-    return { q: this.q, things: r.s.taken.length, into: into.list, intoN: into.n, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: what(c), by: c.by || by(c), usual: c.usual || (c.can?.includes('both') ? 'both' : 'theirs'), phase: phase(c), ...other(c), field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: c.can || ['theirs', ...(c.ops ? ['mine'] : [])], take: c.take || (take[c.id] === 'mine' ? 'mine' : 'theirs') })), more: Math.max(0, r.plan.clashes.length - 2000), names: r.plan.names, numbers: numbers.slice(0, 40), numbersN: numbers.length, phases: (this.model.state.phases || []).map((p) => [p.n, p.name]), refused: r.s.refused.slice(0, 2000).map((g) => ({ ...(typeof g.why === 'string' ? { code: g.why } : { ...g.why, piece: g.why.what || '' }), what: name(g.key) })) };
+    return { q: this.q, things: r.s.taken.length, gone: G.n, goneG: G.g, big: G.W?.large ? G.W.total : 0, into: into.list, intoN: into.n, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: what(c), by: c.by || by(c), usual: c.usual || (c.can?.includes('both') ? 'both' : 'theirs'), phase: phase(c), ...other(c), field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: c.can || ['theirs', ...(c.ops ? ['mine'] : [])], take: c.take || (take[c.id] === 'mine' ? 'mine' : 'theirs') })), more: Math.max(0, r.plan.clashes.length - 2000), names: r.plan.names, numbers: numbers.slice(0, 40), numbersN: numbers.length, phases: (this.model.state.phases || []).map((p) => [p.n, p.name]), refused: r.s.refused.slice(0, 2000).map((g) => ({ ...(typeof g.why === 'string' ? { code: g.why } : { ...g.why, piece: g.why.what || '' }), what: name(g.key) })) };
   }
   /** Joins it. q: the state the person looked at; when somebody changed something since, the plan is shown again instead. */
-  join3(id, take, q, who, label = '') {
+  join3(id, take, q, who, label = '', big = 0) {   // big: how many deletes he was shown and said yes to
     if (q !== this.q) { const l = this.look(id, take, who); return l && { again: true, ...l }; }
     const r = this._work(id, take, who);
     if (!r) return null;
     if (!r.s.ops.length) { this.plans.delete(id); return { done: true, things: 0 }; }
-    this.roll('auto', who);
+    const { W } = this._goes(r, who), stop = this.large.stop(who, W, big);
+    if (stop) { if (stop.code !== 'big') return { failed: stop.code }; const l = this.look(id, take, who); return l && { again: true, ...l }; }
+    if (!W?.large) this.roll('auto', who);
     const why = this.commit({ c: 0, n: 0, u: who.id, by: who.name, label: say(label, 200), ops: plain(r.s.ops) });
+    if (!why) this.large.done(who, W, r.s.ops, W?.large ? W.total : 0);
     if (!why) try { const map = new Map(r.P.map); this.store.addJoin({ q: this.q, from: r.P.from, u: who.id, by: who.name, at: new Date(this.now()).toISOString(), w: r.P.clock || undefined, map: [...map], names: r.plan.names, seen: r.plan.clashes.filter((c) => c.id.startsWith('place:') && c.take === 'theirs').map((c) => c.ops[1]), ops: r.s.ops }); } catch { /* the disk is full: the journal says what went in, without the numbers */ }
     if (why) return { failed: why.code };
     this.live.give(this.live.lacking().map((h) => { const t = createLive(() => r.P.mine).textOf(h); try { if (t) this.store.keepText(h, t); } catch { /* the next model file has it */ } return t; }).filter(Boolean));

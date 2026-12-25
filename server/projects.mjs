@@ -4,8 +4,8 @@
  * name from outside is only ever looked up in the list.
  *
  *   const P = new Projects(dir, { strings(lang), say })
- *   P.list() · P.get(id) · P.whoIn(user, project) → { id, name, rights, phases } or null (not on its list)
- *   await P.make({ name, text, user, lang }) → { project, warnings } · P.rename(id, name) · P.setPeople(id, userId, rights | null) · P.remove(id)   its folder is put aside in removed/, nothing is deleted
+ *   P.list() · P.get(id) · P.whoIn(user, project) → { id, name, rights, phases, kinds } or null (not on its list)
+ *   await P.make({ name, text, user, lang }) → { project, warnings } · P.rename(id, name) · P.setPeople(id, userId, rights | null) · P.setGuard(id, guard) (large.mjs) · P.remove(id)   its folder is put aside in removed/, nothing is deleted
  *   await P.ask(id, what, args)       a question to the project's thread, which is started when it is not running; throws { code }
  *   await P.copyTo(id, folder, the one before) → { bytes, written, lost }
  *   await P.join(id, conn, lang) · conn: { id, send(bytes), close(code), pause(), resume(), waiting, who, token }
@@ -16,10 +16,13 @@ import path from 'node:path';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { Worker } from 'node:worker_threads';
-import { cleanRights } from '../app/central-rights.js';
+import { cleanRights, readRights, keepRights } from '../app/central-rights.js';
+import { cleanGuard } from '../app/central-guard.js';
 import { readJson, writeJson, makeDir, syncDir } from './disk.mjs';
 import { cleanLine } from './users.mjs';
 
+/** What project.json has that this program does not know is kept as it is: a newer server wrote it. */
+const extra = ({ name, made, by, people, ...rest }) => rest;
 const ID = /^[0-9a-f]{16}$/, PATIENCE = 90e3, QUIET = 120e3, LONG = 3600e3, MAX_OPEN = 24, MAX_PROJECTS = 2000, QUEUE = 48e6, QUEUE_N = 2000;
 const fail = (code, more) => Object.assign(new Error(code), { code, ...more });
 
@@ -27,19 +30,19 @@ export class Projects {
   constructor(dir, { strings, say = () => {}, keep = 100, patience = PATIENCE, quiet = QUIET } = {}) {
     this.dir = makeDir(path.join(dir, 'projects')); this.removed = path.join(dir, 'removed'); this.strings = strings; this.say = say; this.keep = keep; this.patience = patience; this.quiet = quiet;
     this.all = new Map(); this.rooms = new Map(); this.copying = new Map(); this.closing = new Map(); this.notes = [];
-    for (const n of fs.readdirSync(this.dir)) { const p = ID.test(n) ? readJson(path.join(this.dir, n, 'project.json')) : null; if (p) this.all.set(n, { id: n, name: cleanLine(p.name, 80), made: p.made, by: p.by, people: p.people && typeof p.people === 'object' ? p.people : {} }); else if (ID.test(n)) this.notes.push({ project: n, code: 'noproject', at: new Date().toISOString() }); }
+    for (const n of fs.readdirSync(this.dir)) { const p = ID.test(n) ? readJson(path.join(this.dir, n, 'project.json')) : null; if (p) this.all.set(n, { more: extra(p), id: n, name: cleanLine(p.name, 80), made: p.made, by: p.by, people: p.people && typeof p.people === 'object' ? p.people : {} }); else if (ID.test(n)) this.notes.push({ project: n, code: 'noproject', at: new Date().toISOString() }); }
     this.timer = setInterval(() => this._watch(), 2000); this.timer.unref();
   }
   folder(id) { if (!ID.test(id) || !this.all.has(id)) throw fail('gone'); return path.join(this.dir, id); }
   /** On the disk first, then it counts. */
-  _save(p, patch = {}) { const next = { ...p, ...patch }; writeJson(path.join(this.folder(p.id), 'project.json'), { name: next.name, made: next.made, by: next.by, people: next.people }); Object.assign(p, patch); }
+  _save(p, patch = {}) { const next = { ...p, ...patch }; writeJson(path.join(this.folder(p.id), 'project.json'), { name: next.name, made: next.made, by: next.by, people: next.people, ...next.more }); Object.assign(p, patch); }
   list() { return [...this.all.values()].sort((a, b) => a.name.localeCompare(b.name)); }
   get(id) { return ID.test(id) ? this.all.get(id) || null : null; }
   whoIn(user, p) {
     if (!user || !p) return null;
-    if (user.admin) return { id: user.id, name: user.shown, rights: cleanRights({ rights: ['detail', 'issue', 'status', 'unlock', 'manage'] }).rights, phases: null };
+    if (user.admin) return { id: user.id, name: user.shown, rights: cleanRights({ rights: ['detail', 'issue', 'status', 'unlock', 'manage'] }).rights, phases: null, kinds: null };
     if (!Object.hasOwn(p.people, user.id)) return null;
-    return { id: user.id, name: user.shown, ...cleanRights(p.people[user.id]) };
+    return { id: user.id, name: user.shown, ...readRights(p.people[user.id]) };
   }
   async make({ name, text = '', user, lang }) {
     const n = cleanLine(name, 80);
@@ -49,7 +52,7 @@ export class Projects {
     const id = crypto.randomBytes(8).toString('hex'), dir = makeDir(path.join(this.dir, id)), w = this._worker(id, dir, lang);
     try {
       const r = await w.ask('make', { text, name: n, who: { id: user.id, name: user.shown } });
-      const p = { id, name: n, made: new Date().toISOString(), by: user.shown, people: {} };
+      const p = { id, name: n, made: new Date().toISOString(), by: user.shown, people: {}, more: { guard: { on: true, who: 'ask' } } };
       if (!user.admin) p.people[user.id] = { rights: ['detail', 'issue', 'status', 'unlock', 'manage'], phases: null };
       this.all.set(id, p); this._save(p); syncDir(this.dir);
       return { project: p, warnings: r.warnings };
@@ -58,7 +61,10 @@ export class Projects {
   }
   rename(id, name) { const p = this.get(id), n = cleanLine(name, 80); if (!p) throw fail('gone'); if (!n) throw fail('name'); if (this.list().some((x) => x.id !== id && x.name.toLowerCase() === n.toLowerCase())) throw fail('taken'); this._save(p, { name: n }); }
   /** What a person may do in it; null takes him off the list. */
-  setPeople(id, userId, rights) { const p = this.get(id); if (!p) throw fail('gone'); const { [userId]: _, ...rest } = p.people; this._save(p, { people: rights ? { ...rest, [userId]: cleanRights(rights) } : rest }); }
+  setPeople(id, userId, rights) { const p = this.get(id); if (!p) throw fail('gone'); const { [userId]: _, ...rest } = p.people; this._save(p, { people: rights ? { ...rest, [userId]: keepRights(rights) } : rest }); }
+  /** Whether large deletes are asked: null for a project from before there was a question, until somebody says so. */
+  guardOf(p) { return cleanGuard(p.more?.guard); }
+  setGuard(id, guard) { const p = this.get(id); if (!p) throw fail('gone'); this._save(p, { more: { ...p.more, guard: cleanGuard(guard) } }); const r = this.rooms.get(id); if (r) r.ask('guard', { guard: this.guardOf(p) }).catch(() => {}); }
   async remove(id) {
     const from = this.folder(id);
     await this._end(id);
@@ -74,7 +80,7 @@ export class Projects {
       kill: () => { dead ||= fail('stopped'); for (const x of waits.values()) x.no(dead); waits.clear(); return w.terminate(); },
       oldest: () => Math.min(Infinity, ...[...waits.values()].map((x) => x.at), ...[...r.conns.values()].filter((c) => c.asked).map((c) => c.asked)) };
     w.on('message', (m) => {
-      if (m.id !== undefined) { const x = waits.get(m.id); waits.delete(m.id); if (!x) return; if (m.error) { if (m.error.code === 'failed') this.say('project ' + id + ': ' + m.error.trouble); x.no(fail(m.error.code, { say: m.error.say })); } else x.ok(m.ok); return; }
+      if (m.id !== undefined) { const x = waits.get(m.id); waits.delete(m.id); if (!x) return; if (m.error) { if (m.error.code === 'failed') this.say('project ' + id + ': ' + m.error.trouble); x.no(fail(m.error.code, { say: m.error.say, more: m.error.more })); } else x.ok(m.ok); return; }
       if (m.bytes) { if (m.to !== null) this._send(r.conns.get(m.to), m.bytes); else for (const [k, c] of r.conns) if (k !== m.except && c.joined) this._send(c, m.bytes); return; }
       if (m.done !== undefined) { const c = r.conns.get(m.done); if (c) { c.queue -= m.size; c.count--; c.asked = c.count > 0 ? Date.now() : 0; if (c.held && c.queue < QUEUE / 2 && c.count < QUEUE_N / 2) { c.held = false; c.resume(); } } return; }
       if (m.drop !== undefined) { r.conns.get(m.drop)?.close(m.bad ? 1002 : 1012); return; }
@@ -101,7 +107,7 @@ export class Projects {
       if (this.stopped) throw fail('stopped');
       if (this.rooms.size >= MAX_OPEN) { const idle = [...this.rooms].find(([, x]) => !x.conns.size && x.oldest() === Infinity); if (!idle) throw fail('busy'); void this._end(idle[0]); }
       r = this._worker(id, this.folder(id), lang); this.rooms.set(id, r);
-      r.ready = r.ask('open').then((o) => { for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
+      r.ready = r.ask('open', { guard: this.guardOf(this.get(id)) }).then((o) => { for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
       r.ready.catch(() => this._drop(id, r));
     }
     await r.ready; r.seen = Date.now();
