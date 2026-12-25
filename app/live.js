@@ -15,6 +15,7 @@
  * person's new objects number from their own range (client c: c × 1e6 + n); `seq` is personal.
  */
 
+import { sentWhy, mayReach } from './send-guard.js';
 import { pack, unpack, joinPageInvite } from './live-client.js';
 import { stateCore, messages, canonical } from './live-state.js';
 import { t } from './i18n.js';
@@ -225,6 +226,7 @@ export function createLive(getModel) {
       else if ((m.state.pictures || []).some((p) => p.hash === h)) { if (pngSize(text)) m.pictureSrcs?.put(text); } else if (namedFiles(m.state).includes(h)) { if (packedText(text)) m.refFiles.put(text); } else if (m.state.ids?.hash === h) m.idsTexts?.put(text);
     }
   }
+  const hosted = {};   // what build() keeps between looks at the edits of others
   const live = {
     app: 'detailcraft', schema: SCHEMA,
     get client() { return client; },
@@ -280,7 +282,7 @@ export function createLive(getModel) {
         s = applyTo(JSON.parse(JSON.stringify(now)), ops);
         const { bad } = readBack(s);
         if (bad.size) { const had = readBack(now).bad; for (const k of bad) if (!had.has(k)) return 'invalid'; }
-        const why = see?.(s, now); if (why) return why;
+        const why = see ? see(s, now) : mayReach(ops) && (now.sendings || s.sendings) && sentWhy(now, s, hosted) ? 'sent' : null; if (why) return why;   // no server: who opened the session looks whether it changes what was sent to production
       } catch { return 'invalid'; }
       const ids = new Set((s.members || []).map((m) => m.id));
       const bad = (v) => (typeof v === 'string' && /^m\d+$/.test(v) ? !ids.has(v) : Array.isArray(v) ? v.some(bad) : v && typeof v === 'object' ? parts(v).some(bad) : false);

@@ -13,6 +13,7 @@
  *   putPlan(tx, plan, room) → the sending; to be called in one edit of a model that has not changed since. storePlan(model, plan) before it: its files and copies
  *   openRevision(state, id, { ids, add, at, by, why }) · closeRevision(state, id) · voidSending(state, id, { at, by, why }) → the new list of sendings
  *   changesOf(state, x, w) → { gone, added, changed: [{ id, m, now }], same }: a sending in revision against what the model has now; same: nothing differs, so it may be closed
+ *   withoutSendings(state, built, marks) → for a program from before the sendings
  *   doneOf(state, prog, x) → [{ stage, n }] what the shop had done with its pieces, beyond having got the drawings
  */
 import { markParts, markFootings } from './marks.js';
@@ -153,4 +154,10 @@ export function changesOf(state, x, { built, marks, pieces }) {
 export function doneOf(state, prog, x) {
   const ids = x.asm.flatMap((r) => r.ids), n = new Map(); for (const id of ids) for (const s of entryOf(prog, id).st.keys()) n.set(s, (n.get(s) || 0) + 1);
   const l = stagesOf(state), from = l.findIndex((s) => s.id === 'issued'); return l.slice(Math.max(from, l.findIndex((s) => s.id === 'drawn')) + 1).filter((s) => n.has(s.id)).map((stage) => ({ stage, n: n.get(stage.id) }));
+}
+/** For a program from before the sendings (older-copy.js): the state without them, its sent marks kept as issued ones are → { state } | { moved: [marks another piece would share, or lose, there] }. */
+export function withoutSendings(state, built, marks) {
+  const { sendings, ...rest } = state, sent = new Set(live(state).flatMap((x) => x.asm.map((r) => r.m))), parts = new Set(live(state).flatMap((x) => x.part.map((r) => r.m))), out = tried(rest, (tx) => tx.keepMarks(keptFrom(pick(marks, sent, parts), []))), now = marksOf(out, built, marks.footingPits), moved = new Set();
+  for (const [a, b] of [[marks.asmMark, now.asmMark], [marks.partMark, now.partMark]]) for (const [id, m] of a) if (b.get(id) !== m) moved.add(m);
+  return moved.size ? { moved: [...moved] } : { state: out };
 }

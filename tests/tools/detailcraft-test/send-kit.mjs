@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-export const APP = path.join(ROOT, 'public_html/assets/apps/detailcraft/dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href);
+export const APP = process.env.DC_APP || path.join(ROOT, 'public_html/assets/apps/detailcraft/dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href);
 export const strings = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8'));
 export const I18n = await load('i18n.js'); I18n.init({ strings: strings('en') });
 export const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), Mr = await load('mark-rules.js'), Is = await load('issues.js'), Co = await load('issue-copies.js'), Km = await load('kept-marks.js'), Dw = await load('drawings.js'), Sh = await load('shop.js'), St = await load('prod-state.js'), Part = await load('prod-part.js');

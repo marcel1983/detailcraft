@@ -31,6 +31,8 @@ export function sentMarks(state) {
       for (const b of [x, ...(x.past || [])]) for (const r of b[of]) { S.taken[of].add(r.m.toLowerCase()); S.names[of].add(r.m); }
     }
   }
+  // a mark that went in two sendings and is closed now: of one called off, its pieces are left behind like any other
+  for (const of of ['asm', 'part']) { const held = new Set(S[of].filter((r) => r.free).map((r) => r.m)); S[of] = S[of].filter((r) => r.free || !held.has(r.m) || S.open.has(of + ':' + r.m)); }
   return S;
 }
 

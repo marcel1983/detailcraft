@@ -7,6 +7,7 @@
  *   steelOf(state, built, mains) → Map(main part → text)     all of its steel as text: two that read alike are the same piece at the same place
  *   changedIn(now, after, cache) → [{ id, x }]     the held pieces that are not as they were in `now`, each with its sending
  *   sentWhy(now, after, cache) → null, or why an edit that came from elsewhere may not go in: { code: 'sent', what (marks), send } · { code: 'twice' … } · { code: 'sendno' }     (live.js, server/room.mjs)
+ *   mayReach(ops) → is it to be looked at: does the edit write any list that makes steel, or a sending
  *   sayBroken(list) → the sentence
  * The model before and after are built by the same program, one after the other: an update of it that makes a joint some other way stops nobody.
  * A joint that leaves the sent steel alone is allowed. Undo and redo go on in their order, as with locks. The changes of a revision are allowed to the pieces it opens.
@@ -65,6 +66,9 @@ export function sayBroken(list) {
   return t('send.err.held', { marks: some([...new Set([...by.values()].flatMap((q) => [...q]))]), send: some([...by.keys()].map(saySending)) });
 }
 
+/** The lists an edit can change sent steel with, or the sendings. */
+const REACH = new Set(['members', 'connections', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'ownConns', 'sendings']);
+export const mayReach = (ops) => ops.some((o) => REACH.has(o.path?.[0]));
 const said = (x) => JSON.stringify([x.no, x.eq, x.rev, x.at, x.asm, x.part, x.sheets, x.file, x.past || []]);
 export function sentWhy(now, after, cache = {}) {
   if (!now.sendings?.length && !after.sendings?.length) return null;

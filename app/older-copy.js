@@ -32,6 +32,7 @@ import { withoutSeismic } from './conn-seismic.js';
 import { newerFile } from './conn-slots.js';
 import { withoutGrids } from './grids-older.js';
 import { withoutRules } from './mark-plan.js';
+import { withoutSendings } from './send-plan.js';
 import { withoutAnchors } from './anchor/uses.js';
 import { carves } from './block-cut.js';
 import { withoutCurved } from './curve-check/settings.js';
@@ -58,6 +59,7 @@ export function olderModel(model, { built, marks }) {
   const bars = withoutBars2(model.state); if (bars?.why) return { why: bars.why };
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;
+  if (out.state.sendings?.length) { const q = withoutSendings(out.state, built, marks); if (q.moved) return { why: t('send.older.no', { list: q.moved.slice(0, 12).join(', ') + (q.moved.length > 12 ? ' …' : '') }) }; out = new Model(q.state); }   // what was sent to production (send-rec.js)
   const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);
   let own = null;
   if (out.state.ownConns?.length || out.state.connections.some((c) => isOwn(c))) { own = withoutOwn(out.state); if (own.why) return { why: own.why }; out = own.model; }

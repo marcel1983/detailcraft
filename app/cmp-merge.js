@@ -15,6 +15,7 @@
  *       'only'     in one copy only, and the start is older than the day the copies went apart: it was made in one, or deleted in the other
  *       'order'    both said something of the same pieces in the shop, and it matters who said it last: q.pieces (cmp-made.js disagree)
  *       'truck'    both sent the same pieces, each on another load: q.pieces (their ids). They left once, so they go off the list of the other load
+ *       'sent', 'sent2'   what was sent to production: send-merge.js
  *     open: how many asks have no choice yet (for those the state has `mine`, for now). older: the start is older than that day
  *     names: loads, lots and bundles of theirs that got another name, because yours have that one
  *   A piece is asked as a whole: one person's new length and another's new holes, each right on its own, may be wrong together.
@@ -30,9 +31,10 @@ import { sameNumbers, apart, numbersOf, sure } from './cmp-renumber.js';
 import { randomTag, tagOf, idNumber, TAG_SPAN } from './history/ids.js';
 import { withRc } from './state-lists.js';
 import { sentOrder } from './bar-list-rec.js';
+import { joinSendings } from './send-merge.js';
 import { twiceSent, leftOn, without, freeName, named, mayName } from './load-twice.js';
 
-const KEY = { profiles: (x) => x.name.toUpperCase(), phases: (x) => String(x.n), levels: (x) => x.name, 'grids.x': (x) => x.label, 'grids.y': (x) => x.label, 'rc.meshTypes': (x) => x.name, issues: (x) => x.sheet + '|' + x.rev }, LISTS = ['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'phases', 'levels', 'ownConns', 'connTemplates', 'moreGrids', 'workPlanes', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'pictures', 'versions', 'issues', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'reportFormats', 'barLists', ...SHEET_KEYS];
+const KEY = { profiles: (x) => x.name.toUpperCase(), phases: (x) => String(x.n), levels: (x) => x.name, 'grids.x': (x) => x.label, 'grids.y': (x) => x.label, 'rc.meshTypes': (x) => x.name, issues: (x) => x.sheet + '|' + x.rev }, LISTS = ['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'phases', 'levels', 'ownConns', 'connTemplates', 'moreGrids', 'workPlanes', 'keptMarks', 'dimEdits', 'backgrounds', 'refModels', 'pointClouds', 'clashRules', 'clashBook', 'topics', 'pictures', 'versions', 'issues', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'reportFormats', 'barLists', 'sendings', ...SHEET_KEYS];
 const NOT = new Set(['format', 'version', 'seq', 'uid', 'copyOf']), clone = (x) => (x === undefined ? undefined : structuredClone(x)), keyOf = (l) => KEY[l] || ((x) => String(x.id));
 
 export function sameJob(mine, theirs, start = null) { return !mine.uid || mine.uid !== theirs.uid ? 'uid' : start && start.uid && start.uid !== mine.uid ? 'start' : null; }
@@ -117,12 +119,13 @@ export function merge3(start, mine, theirs, choices = new Map(), { version = fal
   if (out.size) S.connections = S.connections.filter((c) => !out.has(c.id));
   if (S.welds) { const has = new Set([...S.members, ...S.connections, ...(S.stairs || []), ...(S.plant || [])].map((x) => x.id)); S.welds = S.welds.filter((w) => { if (w.on.every((id) => has.has(id.split('.')[0]))) return true; note('mine', 'welds', w.id, 'gone'); return false; }); const nos = new Set(); let top = S.welds.reduce((n, q) => Math.max(n, q.no || 0), 0); for (const w of S.welds) { if (nos.has(w.no)) w.no = ++top; nos.add(w.no); } if (!S.welds.length) delete S.welds; }
   { const tags = new Set([...(S.gens || []), ...(S.plant || [])].map((g) => g.id)); for (const m of S.members) if (m.gen && !tags.has(m.gen.split(':')[0])) delete m.gen; const used = new Set((S.phases || []).map((p) => p.n)); for (const x of [...S.members, ...(S.footings || []), ...(S.stairs || [])]) if (x.phase && !used.has(x.phase)) { used.add(x.phase); S.phases.push({ n: x.phase, name: '' }); } S.phases?.sort((a, b) => a.n - b.n); }
+  if (S.sendings) names.push(...joinSendings(S, mine, T, ask));   // what was sent to production
   return { state: S, asks, open: asks.filter((q) => !q.choice).length, took, log, older, names };
 }
 
 /** The texts of the other copy that the merged state names (issued sheets, pictures, files, versions), put in this model's stores. */
 export function carryTexts(model, other, state) {
-  const said = JSON.stringify([state.issues, state.pictures, state.backgrounds, state.refModels, state.topics, state.versions, state.ids].map((x) => x || 0)), hashes = new Set(said.match(/cc53-[0-9a-f]{14}/g) || []); let lost = 0;
+  const said = JSON.stringify([state.issues, state.pictures, state.backgrounds, state.refModels, state.topics, state.versions, state.ids, state.sendings].map((x) => x || 0)), hashes = new Set(said.match(/cc53-[0-9a-f]{14}/g) || []); let lost = 0;
   for (const h of hashes) { let ok = false; for (const k of ['issueCopies', 'pictureSrcs', 'refFiles', 'idsTexts']) { if (model[k].has(h)) { ok = true; continue; } const x = other[k].get(h); if (x) { model[k].put(x); ok = true; } } if (!ok) lost++; }
   for (const h of other.namedCopies?.() || []) if (!model.issueCopies.has(h) && other.issueCopies.get(h)) model.issueCopies.put(other.issueCopies.get(h)); return lost;
 }

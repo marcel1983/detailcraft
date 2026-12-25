@@ -18422,5 +18422,21 @@
   "prod.prob.send-odd": "{send}: these are not as they were sent: {list}. What was sent rules; the copy in Production › Sendings is the good one.",
   "prod.prob.send-twice": "Mark {list} was sent for different pieces in {other} and {send}: the shop can mix them up. Agree with the shop which is which.",
   "prod.prob.send-open": "{send}: a revision is open ({list}). Send it, or close it without changes.",
-  "prod.prob.send-away": "{send}: some of its files are not here."
+  "prod.prob.send-away": "{send}: some of its files are not here.",
+  "central.why.sent": "{what} was taken back: {piece} already went to production ({by}). To change it, open a revision in Production › Sendings.",
+  "central.why.twice": "{what} was taken back: {piece} was sent to production by somebody else meanwhile ({by}). Look at Production › Sendings and send what is left.",
+  "central.why.sendno": "{what} was taken back: somebody else sent another part to production with the same number meanwhile. Send again: it gets the next number.",
+  "central.why.moved": "{what} was taken back: somebody changed {piece} just before it was sent. Look at it and send again.",
+  "mrg.sent.did": "Sent to production: {list}",
+  "mrg.sent.changed": "Changed after that, or by a change next to it: {list}",
+  "mrg.why.sent": "One copy sent these pieces to production and the other copy changes them. The shop has them as they were sent.",
+  "mrg.o.sent.sent": "As it was sent",
+  "mrg.o.sent.open": "Take the change and open a revision",
+  "mrg.why.sent2": "Both copies sent the same pieces to production. They belong to one sending; the other keeps its files and says so.",
+  "mrg.sent.why": "Changed in another copy of the model",
+  "mrg.sent2.said": "Pieces that belong to another sending since two copies were joined: {n}",
+  "cmp.l.sendings": "Sending",
+  "central.thing.sendings": "Sending to production",
+  "send.older.no": "This model has pieces sent to production, and version 0.10 would give these marks to other pieces: {list}. The shop would get them mixed up, so no copy was saved.",
+  "send.older.left": "What was sent to production is not frozen in the copy: version 0.10 lets it change. The sendings and their files stay here; their marks go."
 }

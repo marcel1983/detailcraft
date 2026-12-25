@@ -18301,5 +18301,21 @@
   "prod.prob.send-odd": "{send}: estas no están como se enviaron: {list}. Manda lo enviado; la copia buena está en Producción › Envíos.",
   "prod.prob.send-twice": "La marca {list} se envió para piezas distintas en {other} y {send}: el taller las puede confundir. Acuerde con el taller cuál es cuál.",
   "prod.prob.send-open": "{send}: hay una revisión abierta ({list}). Envíela o ciérrela sin cambios.",
-  "prod.prob.send-away": "{send}: faltan aquí algunos de sus archivos."
+  "prod.prob.send-away": "{send}: faltan aquí algunos de sus archivos.",
+  "central.why.sent": "{what} se deshizo: {piece} ya se envió a producción ({by}). Para cambiarlo, abra una revisión en Producción › Envíos.",
+  "central.why.twice": "{what} se deshizo: mientras tanto otra persona ya envió {piece} a producción ({by}). Vea Producción › Envíos y envíe lo que falte.",
+  "central.why.sendno": "{what} se deshizo: mientras tanto otra persona envió otra parte a producción con el mismo número. Envíe de nuevo: tomará el número siguiente.",
+  "central.why.moved": "{what} se deshizo: alguien cambió {piece} justo antes de enviarse. Revíselo y envíe de nuevo.",
+  "mrg.sent.did": "Se envió a producción: {list}",
+  "mrg.sent.changed": "Se cambió después, o por un cambio vecino: {list}",
+  "mrg.why.sent": "Una copia envió estas piezas a producción y la otra las cambia. El taller las tiene como se enviaron.",
+  "mrg.o.sent.sent": "Como se envió",
+  "mrg.o.sent.open": "Tomar el cambio y abrir revisión",
+  "mrg.why.sent2": "Las dos copias enviaron las mismas piezas a producción. Quedan en un solo envío; el otro conserva sus archivos y lo dice.",
+  "mrg.sent.why": "Cambiado en otra copia del modelo",
+  "mrg.sent2.said": "Piezas que son de otro envío desde que se unieron dos copias: {n}",
+  "cmp.l.sendings": "Envío",
+  "central.thing.sendings": "Envío a producción",
+  "send.older.no": "Este modelo tiene piezas enviadas a producción y la versión 0.10 daría estas marcas a otras piezas: {list}. El taller las confundiría, así que no se guardó la copia.",
+  "send.older.left": "Lo enviado a producción no va congelado en la copia: la versión 0.10 permite cambiarlo. Los envíos y sus archivos se quedan aquí; sus marcas sí van."
 }

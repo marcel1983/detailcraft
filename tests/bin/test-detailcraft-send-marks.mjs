@@ -28,7 +28,7 @@ const marks = (m) => { const c = full(m); return [asmQty(c).join(' '), partQty(c
 }
 { // called off: nobody gets the marks, its pieces keep them
   const { m, ids } = six(); rawSend(m, ids.slice(0, 3), { void: { at: '2026-12-26', why: 'mistake' } }); eq(marks(m)[0], 'B1 x3 B2 x1 B3 x3', 'called off');
-  const l = m.state.sendings; go(m, (tx) => Sr.putSendings(tx, [...l, { ...l[0], id: 'sn-9', no: 2, void: undefined, asm: [{ ...l[0].asm[0], ids: ids.slice(0, 2) }], part: [{ ...l[0].part[0], ids: ids.slice(0, 2) }] }])); eq(marks(m)[0], 'B1 x3 B2 x1 B3 x3', 'sent again');
+  const l = m.state.sendings; go(m, (tx) => Sr.putSendings(tx, [...l, { ...l[0], id: 'sn-9', no: 2, void: undefined, asm: [{ ...l[0].asm[0], ids: ids.slice(0, 2) }], part: [{ ...l[0].part[0], ids: ids.slice(0, 2) }] }])); eq(marks(m)[0], 'B1 x2 B2 x1 B3 x4', 'two of them sent again: the third is left behind');
 }
 for (const rules of [{ v: 1, main: 'asm', pos: true }, { v: 1, pad: 3 }]) for (const shop of [false, true]) { // mark rules, position numbers, two phases
   const { m, ids } = six(); go(m, (tx) => { tx.s.numbering = { perPhase: true, rules: { ...rules } }; if (shop) { tx.addPhase?.(); if (!tx.s.phases.some((p) => p.n === 2)) tx.s.phases = [...tx.s.phases, { n: 2, name: 'Two' }]; for (const id of ids.slice(4)) tx.updateMember(id, { phase: 2 }); } });
