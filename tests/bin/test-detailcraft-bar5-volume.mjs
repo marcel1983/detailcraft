@@ -52,6 +52,17 @@ const netOf = (v, kind) => v.rows.filter((r) => r.kind === kind).reduce((s, r) =
 }
 ok(C.strengthOf({ concrete: '210 kg/cm2' }).text === '210 kg/cm2' && C.strengthOf({ concrete: '28 MPa' }).key === '28|' && C.strengthOf({ concrete: '28 MPa type V' }).key !== '28|' && /30 MPa/.test(C.strengthOf({ concrete: 'C30/37' }).text), 'a strength is read as it is written, and one that cannot be read is not guessed');
 
+{   // figures with a separator: thousands in psi, decimals in MPa
+  const s = (c) => C.strengthOf({ concrete: c }), same = (a, b) => ok(s(a).key === s(b).key, a + ' is ' + b, JSON.stringify([s(a), s(b)]));
+  for (const c of ['3,000 psi', '3.000 psi', '3 000 psi', '3\u00a0000 psi', "3'000 psi", '3,000.0 psi', '3000psi']) same(c, '3000 psi'); same('4,000 PSI', '4000 psi'); same('5.000 psi', '5000 psi'); same('28,0 MPa', '28 MPa'); same('27,5 MPa', '27.5 MPa'); same('C 30/37', 'C 30/37');
+  ok(s('3,000 psi').text === '3,000 psi (20.7 MPa)' && s('28,0 MPa').text === '28 MPa' && s('27,5 MPa').key === '27.5|', 'written as typed, with the right figure', JSON.stringify([s('3,000 psi'), s('28,0 MPa')]));
+  ok(s('type 4 3000 psi').key.startsWith('20.7|') && s('0 psi').text === '0 psi' && s('10,000 psi').key === '68.9|', 'and other words, zero and five figures', JSON.stringify([s('type 4 3000 psi'), s('0 psi')]));
+  const Fo = await load('foundation.js'), Ho = await load('anchor/host.js'); near(Fo.fcOf('4,500 psi'), 4500 * 0.00689476, 1e-9, 'the design of a footing reads it'); near(Fo.fcOf('28,5 MPa'), 28.5, 1e-9, 'and a decimal comma'); near(Fo.fcOf('4000 psi'), 27.57904, 1e-9, 'the others as before'); ok(Fo.fcOf('') === 28, 'none: 28');
+  // laps on sheets that may be out keep the older reading, and that is said
+const base = fresh((tx) => tx.addFooting({ x: 0, y: 0, top: 0, L: 16000, B: 2000, H: 500, lap: { stock: 6000, len: 0 } })).state.footings[0], lap = (c, o = {}) => Rb.footingProblems({ ...base, concrete: c, ...o }).filter((q) => /separator/.test(q.text)).map((q) => q.text).join(' | ');
+  ok(/as 4500 psi:/.test(lap('4,500 psi')) && /as 28.5 MPa:/.test(lap('28,5 MPa')) && !lap('4500 psi') && !lap('good') && !lap('4,500 psi', { lap: undefined }), 'laps that read the figure short: said, with how to write it', lap('4,500 psi'));
+}
+
 // phases: the strengths by phase, in the order of the phases
 {
   const r = made(fresh((tx) => { tx.addPhase('Up'); tx.addRc(COL(0, 0)); tx.addRc(COL(5000, 0, { phase: 2 })); tx.addRc(COL(9000, 0, { phase: 2 })); })), T = Rp.reportTables(r.rep).volume;
@@ -70,6 +81,12 @@ ok(C.strengthOf({ concrete: '210 kg/cm2' }).text === '210 kg/cm2' && C.strengthO
   const csv = Rp.reportCsv(now.rep), pages = Rp.reportSheets(now.rep, {}); ok(csv.includes('Concrete to order') && csv.includes('0.480'), 'in the file'); ok(pages.some((p) => p.items.some((i) => i.s === 'Concrete to order')), 'and on the pages');
   const S = Lx.listSheets({ ...now, nest: Ns.nestBars(Ns.piecesFromMarks(now.marks)) }); ok(S.find((s) => s.name === 'Concrete to order')?.rows[1][1] === 0.48, 'a number in the workbook', S.map((s) => s.name).join());
   const ft = Rp.reportTables(now.rep, { ...Ds.dimStyle(), units: 'ftin' }).volume; ok(ft.order[0][1].includes('yd³') && ft.order[1][1] === '0.628', 'cubic yards in feet and inches: 0.48 / 0.7646', ft.order.join());
+}
+{   // the pans of a stair: beside the total, in the unit of the table, whichever was asked for first
+  const R2 = await load('steelstair/stair-rec.js'), start = R2.defaults2 || R2.start2 || R2.fresh2, d = start ? start() : { gen: 2 }, rec = R2.clean2({ ...d, gen: 2, tread: { ...(d.tread || {}), kind: 'pan' } });
+  const r = made(fresh((tx) => { tx.addRc(COL(0, 0)); tx.addStair(rec.stair || rec.rec || rec.v || rec); })), ft = { ...Ds.dimStyle(), units: 'ftin' }, pans = (l) => l.filter((n) => /pans/.test(n)).join(), v = (s) => Number(/([\d.]+) (yd³|m³) in the pans/.exec(s)?.[1]);
+  const a = pans(Rp.reportTables(r.rep).volume.notes), b = pans(Rp.reportTables(r.rep, ft).volume.notes); ok(/ m³ in/.test(a) && / yd³ in/.test(b) && !/m³/.test(b), 'the pans in yards beside a table in yards', a + ' / ' + b); near(v(b), v(a) / 0.764554857984, 0.002, 'and the same volume');
+  ok(/yd³ in the pans/.test(Rp.reportCsv(r.rep, ft)), 'in the file too'); ok(/ m³ in/.test(pans(Rp.reportTables(r.rep).volume.notes)), 'and back in m³');
 }
 {
   const r = made(fresh((tx) => { tx.addRc(BEAM([0, 0], [6000, 0])); tx.addRc(COL(0, 0)); })), note = C.volumeNote(r.state, r.built, r.marks), [b, c] = r.state.rc.elements; ok(note(c.id) === 'Concrete: 0.480 m³.', 'a column\'s sheet', note(c.id)); ok(/^Concrete: 1\.044 m³ \(1\.080 by itself, less 0\.036/.test(note(b.id)), 'a beam\'s', note(b.id)); ok(note('nobody') === '', 'nothing for what is not there');

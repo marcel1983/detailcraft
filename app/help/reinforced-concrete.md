@@ -175,7 +175,7 @@ The {{ui:By phase}} tab, its CSV and PDF, and the workbook {{ui:Excel, every lis
 
 - Each place is counted once. Where elements run into each other the place goes to the footing or its pedestal, then the column, the wall, the beam and last the slab. The slab does not count what its beams take, so its figure is less than length by width by thickness.
 - Openings and the pockets in footings are taken off. The steel inside is not.
-- Two strengths are never added together. A strength typed in other words has a row of its own: 28 MPa and 28 MPa type V are two orders.
+- Two strengths are never added together. A strength typed in other words has a row of its own: 28 MPa and 28 MPa type V are two orders. 4,000 psi and 4000 psi are one, and so are 28,0 MPa and 28 MPa. A strength in another unit, such as kg/cm², stays as you typed it.
 - Nothing is added for losses. Add what your site loses before you order.
 - The tables say what they do not count: elements and bars read from a file without their concrete, blinding, grout, slabs on steel deck, the base of a tank. The concrete in the pans of steel stairs stands beside the total.
 - Volumes are in m³ to three decimals, and in cubic yards when the lists are in feet and inches.

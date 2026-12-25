@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: d221f7ec
+from: 5a60de75
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -174,7 +174,7 @@ La pestaña {{ui:Por fase}}, su CSV y su PDF, y el libro {{ui:Excel, todas las l
 
 - Cada lugar se cuenta una sola vez. Donde los elementos se cruzan, el lugar es de la zapata o su pedestal, luego de la columna, del muro, de la viga y al final de la losa. La losa no cuenta lo que toman sus vigas, así que su cifra es menor que largo por ancho por espesor.
 - Se descuentan las aberturas y los huecos de las zapatas. El acero que va adentro no se descuenta.
-- Dos resistencias nunca se suman. Una resistencia escrita con otras palabras tiene su propia fila: 28 MPa y 28 MPa tipo V son dos pedidos.
+- Dos resistencias nunca se suman. Una resistencia escrita con otras palabras tiene su propia fila: 28 MPa y 28 MPa tipo V son dos pedidos. 4,000 psi y 4000 psi son uno solo, y también 28,0 MPa y 28 MPa. Una resistencia en otra unidad, como kg/cm², queda como usted la escribió.
 - No se agrega nada por desperdicio. Agregue lo que se pierde en su obra antes de pedir.
 - Las tablas dicen lo que no cuentan: elementos y varillas leídos de un archivo sin su concreto, concreto pobre, grout, losas sobre lámina de acero, la base de un tanque. El concreto de las charolas de las escaleras de acero va aparte del total.
 - Los volúmenes van en m³ con tres decimales, y en yardas cúbicas cuando las listas están en pies y pulgadas.

@@ -2,7 +2,7 @@
 title: Colocar zapatas con varillas
 summary: Coloque zapatas rectangulares con sus parrillas, pedestales y varillas de arranque, revíselas y saque sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, dado, parrilla superior, traslape, largo comercial, estribo suplementario, plano de armado, tabla de zapatas, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
-from: 676318bf
+from: 5704c194
 ---
 
 Este tema trata de zapatas rectangulares bajo una columna o varias. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Una zapata ya colocada también puede tener pedestales, parrilla superior, varillas traslapadas y arranques para más columnas. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -25,7 +25,7 @@ La zapata se dibuja transparente para que vea sus varillas, que se dibujan como 
 | Longitud L (mm) | 2000 | En x; de 300 a 50000 |
 | Ancho B (mm) | 2000 | En y; de 300 a 50000 |
 | Profundidad H (mm) | 600 | De 150 a 10000 |
-| Concreto | 4000 psi | Texto, impreso en la exportación IFC |
+| Concreto | 4000 psi | Texto, impreso en la exportación IFC. Las verificaciones leen ahí la resistencia: 4000 psi, 28 MPa, 28,5 MPa o C30/37. Escriba los psi sin separador, 4500 y no 4,500: las verificaciones leen los dos, los traslapes de las varillas solo el primero, y la zapata lo avisa |
 
 **Parrilla inferior**
 

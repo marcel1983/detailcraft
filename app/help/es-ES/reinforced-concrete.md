@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: d221f7ec
+from: 5a60de75
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -174,7 +174,7 @@ La pestaña {{ui:Por fase}}, su CSV y su PDF, y el libro {{ui:Excel, todas las l
 
 - Cada lugar se cuenta una sola vez. Donde los elementos se cruzan, el lugar es de la zapata o su pedestal, luego del pilar, del muro, de la viga y al final de la losa. La losa no cuenta lo que toman sus vigas, así que su cifra es menor que largo por ancho por espesor.
 - Se descuentan los huecos y los cajetines de las zapatas. El acero que va dentro no se descuenta.
-- Dos resistencias nunca se suman. Una resistencia escrita con otras palabras tiene su propia fila: 28 MPa y 28 MPa tipo V son dos pedidos.
+- Dos resistencias nunca se suman. Una resistencia escrita con otras palabras tiene su propia fila: 28 MPa y 28 MPa tipo V son dos pedidos. 4,000 psi y 4000 psi son uno solo, y también 28,0 MPa y 28 MPa. Una resistencia en otra unidad, como kg/cm², queda como usted la escribió.
 - No se añade nada por pérdidas. Añada lo que se pierde en su obra antes de pedir.
 - Las tablas dicen lo que no cuentan: elementos y barras leídos de un archivo sin su hormigón, hormigón de limpieza, mortero, losas sobre chapa de acero, la base de un depósito. El hormigón de las bandejas de las escaleras de acero va aparte del total.
 - Los volúmenes van en m³ con tres decimales, y en yardas cúbicas cuando las listas están en pies y pulgadas.

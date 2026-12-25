@@ -267,7 +267,7 @@ Plans can show the concrete beams, columns, walls and slabs with the steel, each
 - Columns and walls have a thick line and a hatch, both where they stand on the level and where they hold it from below. An opening in a wall shows as a gap when it reaches as high as the plan looks up, 1 m over the level or less.
 - Slabs have a line at their edge and a cross in each opening. Beams are dashed where a slab lies over them.
 - Concrete is hidden behind steel that stands higher. Steel is never hidden by concrete.
-- A name never covers another word. Names that find no room are written in a note at the top of the sheet: choose a larger sheet for them.
+- A name never covers another word. Names that find no room are written in a note at the top of the sheet: choose a larger sheet for them. The same note names an element that is not seen at all because others hide it, such as a beam wholly inside a wall.
 - When one element changes, the next issue has a cloud round that element. The first issue with the concrete has one cloud, on the note that says so.
 - In DWG and DXF all of it, names too, is on one layer: DC-CONCRETE, or S-CONC with the names of the National CAD Standard.
 - Bars are not drawn on the plans, and elevations and the views you cut yourself do not have the concrete.

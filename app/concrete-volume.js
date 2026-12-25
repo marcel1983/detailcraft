@@ -2,21 +2,20 @@
 /**
  * concrete-volume.js — the concrete of a project in m³, each place counted once (rc/volume.js), and what of it is not counted. No DOM.
  *
- *   concreteVolumes(state, built, marks) → { rows: [{ ids, phase, kind, name, strength, count, gross, net }], total, inside: [name], left: [text] } | null (no concrete)      gross, net, total: m³
+ *   concreteVolumes(state, built, marks) → { rows: [{ ids, phase, kind, name, strength, count, gross, net }], total, inside: [name], left: [text], pans } | null (no concrete)      gross, net, total: m³
  *       A place that several bodies share is given to the first of footing, pedestal and the rest of ORDER, and among equals to the one made first; the total is the same whichever has it.
- *       Footings of one mark, phase and volume are one row. inside: elements with nothing of their own, as when one was drawn twice. left: what has no volume here, in words
+ *       Footings of one mark, phase and volume are one row. inside: elements with nothing of their own, as when one was drawn twice. left: what has no volume here, in words. pans: m³ in the pans of steel stairs, apart from the total
  *       A gross and a net are to the liter, as they are written, so a table adds up.
  *   volumeTables(v, phases, phaseTitle)  → { order, list, notes, numeric: { order, list } }      what to order by strength (and phase), then each element; rows of texts, header first
  *   volumeNote(state, built, marks)      → (id) → the line of an element's own sheet, '' for one that has no volume here
- *   strengthOf(footing)              → { key, text }   the strength as its text says it. One that says none of the ways fcOf reads stays as it is written: nothing is taken for it
+ *   strengthOf(footing)              → { key, text }   the strength as its text says it. One that says none of the ways concreteOf (foot-rec.js) reads stays as it is written: nothing is taken for it
  */
-import { t } from './i18n.js';
+import { t, locale } from './i18n.js';
 import { dimStyle } from './dim-style.js';
 import { bodyOf } from './rc/elements.js';
 import { solid, shares } from './rc/volume.js';
 import { rcLabels, cleanSettingsRc } from './rc-detail.js';
-import { pedSeat } from './foot-rec.js';
-import { fcOf } from './foundation.js';
+import { pedSeat, concreteOf } from './foot-rec.js';
 import { build2 } from './steelstair/stair-make.js';
 import { getProfile } from './profiles.js';
 
@@ -37,16 +36,16 @@ export function elementPieces(el) {
 }
 
 export function strengthOf(f) {
-  const text = String(f.concrete || '').trim(), read = /\d+(?:\.\d+)?\s*(?:psi|MPa)|C\d+\s*\/\s*\d+/i.exec(text);
-  if (!read) return { key: 'as|' + text.toLowerCase(), text: text || '?' };
-  const fc = Math.round(fcOf(text) * 10) / 10, rest = text.replace(read[0], ' ').replace(/\s+/g, ' ').trim(), plain = /MPa/i.test(read[0]);
+  const text = String(f.concrete || '').trim(), read = concreteOf(text);
+  if (!(read?.fc > 0)) return { key: 'as|' + text.toLowerCase(), text: text || '?' };
+  const fc = Math.round(read.fc * 10) / 10, rest = text.replace(read.said, ' ').replace(/\s+/g, ' ').trim(), plain = /\dMPa/i.test(text.replace(/\s/g, ''));
   return { key: fc + '|' + rest.toLowerCase(), text: plain ? (rest ? text : fc + ' MPa') : text + ' (' + fc + ' MPa)' };
 }
 
 const made = new WeakMap();   // built → the last answer: a report is written again many times over
 export function concreteVolumes(state, built, marks) {
   const feet = built.footings || [], els = state.rc?.elements || [], loose = state.rc?.loose || [], was = made.get(built);
-  const from = [state.footings, state.rc?.elements, state.rc?.settings, state.rc?.loose, state.stairs, marks?.footingMark];
+  const from = [state.footings, state.rc?.elements, state.rc?.settings, state.rc?.loose, state.stairs, marks?.footingMark, locale(), t('bar2.vol.footing')];   // the last two: the names and what is left out are in the language of the page, or in none (sheet-lang.js)
   if (was && was.from.every((x, i) => x === from[i])) return was.v;
   const own = els.filter((e) => e.bars !== 'imported'), read = els.length - own.length, labels = rcLabels(state.rc), fc = (state.rc?.settings || cleanSettingsRc({})).fc;
   const all = [
@@ -64,8 +63,7 @@ export function concreteVolumes(state, built, marks) {
   const left = [];
   if (read) left.push(t('bar2.vol.left.read', { n: read, list: few(els.filter((e) => e.bars === 'imported').map((e) => labels.get(e.id))) }));
   if (loose.length) { const hosts = [...new Set(loose.map((b) => b.host?.name || b.host?.guid || '').filter(Boolean))]; left.push(hosts.length ? t('bar2.vol.left.hosts', { n: loose.length, list: few(hosts) }) : t('bar2.vol.left.loose', { n: loose.length })); }
-  const pans = panFill(state); if (pans) left.push(t('bar2.vol.left.pans', { v: say(pans) }));
-  const v = all.length || left.length ? { rows, total: r3(rows.reduce((s, r) => s + r.net * r.count, 0)), inside, left } : null;
+  const pans = panFill(state), v = all.length || left.length || pans ? { rows, total: r3(rows.reduce((s, r) => s + r.net * r.count, 0)), inside, left, pans } : null;
   made.set(built, { from, v });
   return v;
 }
@@ -97,7 +95,7 @@ export function volumeTables(v, phases, phaseTitle) {
   const full = [head([...(several ? ['phase'] : []), 'kind', 'name', 'count', 'strength', 'gross', 'off', 'net']), ...cells, [t('rep.total'), ...Array(several ? 4 : 3).fill(''), sum((r) => r.gross), sum((r) => r.gross - r.net), num(v.total)]];
   const w = several ? 1 : 0;
   return { order: rows.length ? order : [], list: rows.length ? full : [], numeric: { order: [1 + w], list: [2, 4, 5, 6].map((k) => k + w) },
-    notes: [...(rows.length ? [t('bar2.vol.note.once'), t('bar2.vol.note.steel')] : []), ...(v.inside.length ? [t('bar2.vol.note.inside', { list: few(v.inside) })] : []), ...v.left, t('bar2.vol.note.rest')] };
+    notes: [...(rows.length ? [t('bar2.vol.note.once'), t('bar2.vol.note.steel')] : []), ...(v.inside.length ? [t('bar2.vol.note.inside', { list: few(v.inside) })] : []), ...v.left, ...(v.pans ? [t('bar2.vol.left.pans', { v: say(v.pans) })] : []), t('bar2.vol.note.rest')] };
 }
 
 export function volumeNote(state, built, marks) {

@@ -7,11 +7,12 @@
  *     view: a plan's (drawings.js gaContent), z its level, kit: drawings.js KIT. alone: it makes a plan by itself: a beam or a slab, or the head or foot of a column or wall; one that only
  *     goes by does not. pts: its corners, view mm. The lines go in before the steel's marks, so that those keep off them; names() goes after them: a name that finds no place clear of every
  *     other word is not written there but in the note under the title, never over a mark
- *   rcPrints(state) → Map('note:rc.<id>' → print) what a plan shows of each element, for the clouds of a revision (drawings.js) and what changed since (cmp-shop.js)
+ *   rcPrints(state) → Map('note:rc.<id>' → print) what a plan shows of each element, for the clouds of a revision (drawings.js) and what changed since (cmp-shop.js); the same in any
+ *     language: the name a person gave it, else its number among those of its kind
  *   RC_ON           the note that says that a plan has the concrete: a sheet issued without it does not get a cloud round every beam
  *
  * Columns and walls: thick and hatched, whether they stand on the level or hold it from below. Slabs: a line, with a cross in each opening. Beams: a line, dashed where a slab lies over them.
- * What another hides is left out: beams inside columns, walls and one another, and all of it under steel that stands higher.
+ * What another hides is left out: beams inside columns, walls and one another, and all of it under steel that stands higher. One of which nothing is left is named in the note.
  */
 import { t } from './i18n.js';
 import { crc32 } from './zip.js';
@@ -32,9 +33,9 @@ const r1 = (v) => Math.round(v * 10) / 10 + 0;
 const sizeOf = (el) => (el.kind === 'beam' ? lenText(el.w) + ' x ' + lenText(el.h) : el.kind === 'column' ? lenText(el.w) + ' x ' + lenText(el.d) : t('bar2.plan.thick', { t: lenText(el.t) }));
 
 export function rcPrints(state) {
-  const names = rcLabels(state.rc), num = (v) => (Array.isArray(v) ? v.map(num) : typeof v === 'number' ? r1(v) : v);
+  const count = {}, num = (v) => (Array.isArray(v) ? v.map(num) : typeof v === 'number' ? r1(v) : v);
   const shows = (el) => (el.kind === 'beam' ? [el.a, el.b, el.w, el.h] : el.kind === 'column' ? [el.x, el.y, el.z0, el.z1, el.w, el.d, el.rot] : el.kind === 'slab' ? [el.x, el.y, el.z, el.L, el.B, el.t, el.rot, el.open.map((o) => [o.x, o.y, o.w, o.h])] : [el.a, el.b, el.z0, el.z1, el.t, el.open.map((o) => [o.at, o.sill, o.w, o.h])]);
-  return new Map((state.rc?.elements || []).map((el) => [RC_ON + '.' + el.id, print([el.kind, names.get(el.id), ...num(shows(el))])]));
+  return new Map((state.rc?.elements || []).map((el) => { const n = count[el.kind] = (count[el.kind] || 0) + 1; return [RC_ON + '.' + el.id, print([el.kind, el.name || n, ...num(shows(el))])]; }));
 }
 
 const inside = (p, poly) => { let on = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) on = !on; } return on; };
@@ -59,7 +60,7 @@ export function planConcrete(state, view, z, kit) {
     list.push(q);
   }
   if (!list.length) return null;
-  const on = (h) => h >= view.lo && h <= view.hi, prints = rcPrints(state), unwritten = [];
+  const on = (h) => h >= view.lo && h <= view.hi, prints = rcPrints(state), unwritten = [], hidden = [];
   let map = null, scale = 1;
 
   function draw(S, M, s, prims) {
@@ -104,7 +105,8 @@ export function planConcrete(state, view, z, kit) {
 
   function write(S) {
     const groups = [];
-    for (const q of list) { if (!q.items.length) continue; const g = q.with && groups.find((x) => x[0] === q.with); if (g) g.push(q); else groups.push([q]); }
+    S.taken.push(...S.items.filter((it) => it.k === 'text' && it.dim).map((it) => kit.textBox(it.s, it.x, it.y, it.h, it)));   // the figures of dimensions, which nothing else has put there
+    for (const q of list) { if (!q.items.length) { hidden.push(q); continue; } const g = q.with && groups.find((x) => x[0] === q.with); if (g) g.push(q); else groups.push([q]); }
     const order = { beam: 0, column: 1, wall: 2, slab: 3 };   // beams first: a name along a beam has the fewest places
     for (const g of groups.sort((a, b) => order[a[0].el.kind] - order[b[0].el.kind])) {
       const q = g[0], text = [...new Set(g.map((x) => x.name))].join(', ') + '  ' + sizeOf(q.el), { cands, ats } = spots(q, text), n = S.items.length, k = S.taken.length, l = S.labels.length, m = S.marks.length;
@@ -132,10 +134,11 @@ export function planConcrete(state, view, z, kit) {
   }
   function note(S) {
     const from = S.items.length, kinds = new Set(list.map((q) => q.el.kind)), under = kinds.has('beam') && kinds.has('slab');
-    const words = (n) => [t(under ? 'bar2.plan.legend' : 'bar2.plan.legend.plain'), ...(!unwritten.length ? [] : n ? [t(n < unwritten.length ? 'bar2.plan.unwritten.more' : 'bar2.plan.unwritten', { list: unwritten.slice(0, n).join('; '), n: unwritten.length - n })] : [t('bar2.plan.unwritten.all', { n: unwritten.length })])].join(' ');
-    let n = Math.min(unwritten.length, 12); while (n && textWidth(words(n), 2) > 270) n--;   // what the band holds; the rest is counted
-    S.as('concrete', () => { bandNote(S, kit, words(n)); });
-    S.saying.push({ key: RC_ON, print: print('concrete'), items: S.items.slice(from) });
+    const unseen = hidden.map((q) => q.name + '  ' + sizeOf(q.el)), some = (key, l, n) => (!l.length ? [] : n ? [t(key + (n < l.length ? '.more' : ''), { list: l.slice(0, n).join('; '), n: l.length - n })] : [t(key + '.all', { n: l.length })]);
+    const words = (n, m) => [t(under ? 'bar2.plan.legend' : 'bar2.plan.legend.plain'), ...some('bar2.plan.unwritten', unwritten, n), ...some('bar2.plan.unseen', unseen, m)].join(' ');
+    let n = Math.min(unwritten.length, 12), m = Math.min(unseen.length, 12); while ((n || m) && textWidth(words(n, m), 2) > 270) if (n >= m) n--; else m--;   // what the band holds; the rest is counted
+    S.as('concrete', () => { bandNote(S, kit, words(n, m)); });
+    const items = S.items.slice(from); S.saying.push({ key: RC_ON, print: print('concrete'), items }, ...hidden.map((q) => ({ key: RC_ON + '.' + q.el.id, print: prints.get(RC_ON + '.' + q.el.id), items })));   // of one that is hidden the note is all there is
   }
   return { alone: list.some((q) => !q.up || on(q.z0) || on(q.z1)), pts: list.map((q) => q.pts), draw, names: write, note };
 }

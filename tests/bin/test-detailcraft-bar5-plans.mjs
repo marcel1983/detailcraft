@@ -107,6 +107,30 @@ const withRc = (m, fn, on = true) => { if (on) m.change('on', (tx) => tx.setShee
   const set = Set0.freshSet ? Set0.freshSet() : null, full = Cs.cadModel([s], set || {}, { title: 'x' }).model, none = Cs.cadModel([el], set || {}, { title: 'x' }).model; ok(JSON.stringify(full).includes('"layer":"S-CONC"') || JSON.stringify(full).includes('"layer":"DC-CONCRETE"'), 'and the CAD file has it'); ok(!/S-CONC"|DC-CONCRETE"/.test(JSON.stringify(none)), 'a file without concrete does not name the layer');
   const back = Cb.backModel([s], set || {}, { title: 'x' }).model; ok(/S-CONC"|DC-CONCRETE"/.test(JSON.stringify(back)), 'and the drawing of the whole building too');
 }
+// --- in another language: nothing changed, and one change has one cloud
+{
+  const Cmp = await load('cmp-shop.js'), say = (l) => I.init({ strings: { ...words('en'), ...words(l) }, locale: l, lang: l }), ID = 'plan:Level 2', full = (st) => { const b = build(st); b.rc = Rd.rcBuild(st); return { b, k: marksOf(st, b) }; };
+  const m = withRc(steel(), (tx) => { for (const y of [1500, 3000, 4500]) tx.addRc(BEAM([12500, y, 4000], [18000, y, 4000])); tx.addRc(COL(18000, 3000)); tx.addRc(COL(18000, 0, { name: 'C-9' })); tx.addRc(BEAM([500, 800, 4000], [5500, 800, 4000], { w: 200, name: '1' })); });
+  say('en'); { const { b, k } = full(m.state), d = D.drawingSet(m.state, b, k, {}); m.change('issue', (tx) => tx.addIssues(Is.planIssue(d.sheets, [], [ID], { date: '2026-12-25', plain: d.plain() }))); }
+  const see = () => { const { b, k } = full(m.state), l = D.drawingSet(m.state, b, k, {}).sheets; return { changed: Is.sheetStatus(l, m.state.issues).get(ID).changed, since: Cmp.sinceIssue({ state: m.state, built: b, marks: k, schedule: null }).find((x) => x.sheet === ID).state, clouds: planOf(l, 'Level 2').clouds.length }; };
+  for (const l of ['en', 'es-MX', 'es-ES']) { say(l); const q = see(); ok(!q.changed && q.since === 'same' && !q.clouds, l + ': as issued in English, with nothing changed', JSON.stringify(q)); }
+  const [a, b2] = m.state.rc.elements; m.change('wide', (tx) => tx.updateRc(a.id, { w: 400 })); say('en'); const en = see(); say('es-MX'); const es = see(); ok(en.clouds === 1 && es.clouds === 1 && es.changed && es.since === 'changed', 'one beam wider: one cloud in either language', JSON.stringify([en, es])); say('en');
+  const p0 = rcPrints(m.state), diff = (p1) => [...p0.keys()].filter((k) => p0.get(k) !== p1.get(k)).join(); m.change('name', (tx) => tx.updateRc(b2.id, { name: 'V-2' })); ok(diff(rcPrints(m.state)) === 'note:rc.' + b2.id, 'a name of its own is another print');
+  m.undo(); m.change('gone', (tx) => tx.updateRc(b2.id, { name: '2' })); ok(diff(rcPrints(m.state)) === 'note:rc.' + b2.id, 'also one that is the number it had');
+}
+// --- small sheets: no name over the figure of a dimension
+{
+  const over = (m) => { const s = planOf(drawn(m.state, { paper: 'A4' }), 'Level 2'), T = s.items.filter((it) => it.k === 'text' && String(it.s).trim()).map((it) => ({ it, b: D.KIT.textBox(it.s, it.x, it.y, it.h, it) })), g = 0.4; return T.filter((q) => q.it.rl === 'concrete').flatMap(({ it, b: a }) => T.filter((o) => o.it.rl !== 'concrete' && a.x0 + g < o.b.x1 - g && o.b.x0 + g < a.x1 - g && a.y0 + g < o.b.y1 - g && o.b.y0 + g < a.y1 - g).map((o) => it.s + ' / ' + o.it.s)); };
+  const Sy = await load('sheet-says.js'), floor = (els) => { const m = steel(); m.change('new', (tx) => tx.setSheetSetup(Sy.newSetup({}))); return withRc(m, (tx) => els.forEach((e) => tx.addRc(e))); };
+  for (const els of [[COL(12000, 7300), COL(2300, 2900)], [BEAM([7400, 5000, 4000], [7400, 8000, 4000]), COL(4600, 8000)]]) { const l = over(floor(els)); ok(!l.length, 'A4: a name keeps off the figures of the grid', l.join('; ')); }
+  let seed = 17; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, U = (a, b) => Math.round((a + (b - a) * rnd()) / 100) * 100, bad = [];
+  for (let k = 0; k < 24; k++) bad.push(...over(floor(Array.from({ length: 8 }, () => { const x = U(0, 12000), y = U(0, 8000); return rnd() < 0.5 ? COL(x, y) : BEAM([x, y, 4000], rnd() < 0.5 ? [x + 3000, y, 4000] : [x, y + 3000, 4000]); })))); ok(!bad.length, 'nor on random floors', bad.join('; '));
+}
+// --- what is wholly hidden is said
+{
+  const roof = (els) => { const m = new Md.Model(Md.emptyState('Inside')); m.change('l', (tx) => tx.setLevels([{ name: 'Roof', z: 4000 }])); return withRc(m, (tx) => els.forEach((e) => tx.addRc(e))); }, said = (m) => conc(drawn(m.state).find((x) => x.id === 'plan:Roof')).filter((it) => it.k === 'text').map((it) => it.s).join(' ');
+  const W = { kind: 'wall', a: [-500, 0], b: [6500, 0], z0: 0, z1: 4000, t: 300 }, B = BEAM([0, 0, 4000], [6000, 0, 4000], { w: 200 }), one = said(roof([W, B])), none = said(roof([W])); ok(/not seen here[^.]*Concrete beam 1 +200 x 600/.test(one), 'a beam wholly inside a wall is named in the note', one); ok(!/not seen/.test(none), 'and nothing is said where all is seen', none);
+}
 // --- every language
 for (const lang of ['es-MX', 'es-ES']) { const e = words('en'), w = words(lang); for (const k of Object.keys(e).filter((x) => x.startsWith('bar2.plan.') || x === 'cad.kind.concrete')) ok(w[k] && [...e[k].matchAll(/\{\w+\}/g)].every((q) => w[k].includes(q[0])), lang + ' ' + k); }
 console.log(`${pass} ok, ${fail} failed`); process.exit(fail ? 1 : 0);

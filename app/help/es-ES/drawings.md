@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, hormigón en las plantas, vigas de hormigón en planta, dc-concrete
-from: b1e142ef
+from: fbe73846
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -264,7 +264,7 @@ Las plantas pueden mostrar las vigas, pilares, muros y losas de hormigón junto 
 - Los pilares y los muros llevan línea gruesa y rayado, tanto si se apoyan en el nivel como si lo sostienen desde abajo. El hueco de un muro se ve como un vacío cuando llega hasta la altura a la que mira la planta, 1 m sobre el nivel o menos.
 - Las losas llevan una línea en el borde y una cruz en cada hueco. Las vigas van con línea de trazos donde quedan bajo una losa.
 - El hormigón queda oculto detrás del acero que está más alto. El hormigón nunca oculta el acero.
-- Un nombre nunca tapa otro texto. Los nombres que no caben se escriben en una nota arriba en la hoja: para ellos elija una hoja más grande.
+- Un nombre nunca tapa otro texto. Los nombres que no caben se escriben en una nota arriba en la hoja: para ellos elija una hoja más grande. La misma nota nombra el elemento que no se ve en absoluto porque otros lo tapan, como una viga que está completa dentro de un muro.
 - Cuando cambia un elemento, la siguiente emisión lleva una nube alrededor de ese elemento. La primera emisión con el hormigón lleva una sola nube, en la nota que lo dice.
 - En DWG y DXF todo, también los nombres, va en una capa: DC-CONCRETE, o S-CONC con los nombres del National CAD Standard.
 - Las barras no se dibujan en las plantas, y los alzados y las vistas que usted corta no llevan el hormigón.

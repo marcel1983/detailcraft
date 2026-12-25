@@ -2,7 +2,7 @@
 title: Colocar zapatas con armadura
 summary: Colocar zapatas rectangulares con sus parrillas, pedestales y barras de arranque, comprobarlas y sacar sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, enano, parrilla superior, solape, longitud comercial, horquilla, plano de armado, cuadro de zapatas, cimentación, armadura, barras, losa de cimentación, arranques, espigas, tabla de doblado, lista de barras, hormigón, ganchos, recubrimiento
-from: 676318bf
+from: 5704c194
 ---
 
 Este tema trata de zapatas rectangulares bajo un pilar o varios. Las vigas, los pilares, los forjados y los muros se tratan en [Detallar hormigón armado](topic:reinforced-concrete). Cada zapata lleva una parrilla inferior en ambos sentidos y, si lo desea, barras de arranque que salen hacia arriba desde ella. Una zapata ya colocada también puede tener pedestales, parrilla superior, barras solapadas y arranques para más pilares. Las barras son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -25,7 +25,7 @@ La zapata se dibuja transparente para que se vean sus barras, que se dibujan com
 | Longitud L (mm) | 2000 | En x; de 300 a 50000 |
 | Anchura B (mm) | 2000 | En y; de 300 a 50000 |
 | Canto H (mm) | 600 | De 150 a 10000 |
-| Hormigón | 4000 psi | Texto, impreso en la exportación IFC |
+| Hormigón | 4000 psi | Texto, impreso en la exportación IFC. Las comprobaciones leen ahí la resistencia: 4000 psi, 28 MPa, 28,5 MPa o C30/37. Escriba los psi sin separador, 4500 y no 4,500: las comprobaciones leen los dos, los solapes de las barras solo el primero, y la zapata lo avisa |
 
 **Parrilla inferior**
 
