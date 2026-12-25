@@ -47,10 +47,22 @@ const edit = (R, w, fn) => { const m = openAt(R.fileAt(R.q)), a = JSON.parse(JSO
   edit(R, Ana, (tx) => tx.removeConnections([j1])); const q2 = R.q; edit(R, Ben, (tx) => tx.removeMembers(['m2'])); const { l: l3 } = await take(R, [q2]); ok(l3.refused.length === 1 && l3.refused[0].code === 'needs' && l3.refused[0].needs.id === 'm2', 'what it stood on is gone: said', l3.refused);
 }
 { // profiles, phases, racks: lists that are named or sent whole
-  const R = start(4), prof = { name: 'OWN-1', type: 'I', d: 300, bf: 150, tf: 10, tw: 7 }; void prof;
+  const R = start(4), prof = { name: 'OWN-1', type: 'I', d: 300, bf: 150, tf: 10, tw: 7, r: 8 }; void prof;
   const base = S(R).phases || []; says(R, Ana, { o: 'put', path: ['phases'], v: [...base, { n: 3, name: 'North' }] }); const a = R.q; says(R, Ben, { o: 'put', path: ['phases'], v: [...base, { n: 3, name: 'North' }, { n: 4, name: 'South' }] }); says(R, Ben, op.put('m1', 'phase', 4));
   await take(R, [a]); ok(S(R).phases.map((p) => p.n).join() === '1,4', 'her phase goes, his stays', S(R).phases);
   says(R, Ana, { o: 'put', path: ['phases'], v: [...S(R).phases, { n: 5, name: 'East' }] }); const a2 = R.q; says(R, Ben, op.put('m2', 'phase', 5)); const { l } = await take(R, [a2]); ok(S(R).phases.some((p) => p.n === 5) && l.clashes[0]?.why === 'used' && !l.clashes[0].can.includes('mine') && l.clashes[0].what.name === '5 East', 'a phase somebody uses stays, and can only stay', l.clashes);
+}
+{ // racks and platforms go as one list, and each is a record with the members it makes
+  const PS = await app('plantsteel/plantsteel.js'), rec = (o = {}) => PS.clean({ ...PS.defaults('platform', { code: 'AISC' }), ...o }), add = (o) => (tx) => tx.addPlant({ rec: rec(o), phase: 1 }, PS.build(rec(o)).members).id, W = (R) => (S(R).plant || []).map((x) => x.id), of = (R, id) => S(R).members.filter((m) => m.gen?.startsWith(id + ':')).length;
+  const R = start(), n0 = S(R).members.length, a = edit(R, Ana, add({ origin: [20000, 0, 0] })), qa = R.q, b = edit(R, Ben, add({ origin: [40000, 0, 0] })), nb = of(R, b); ok(nb > 3, 'a platform has members', nb); const was = norm(R);
+  let { l } = await take(R, [qa]); ok(W(R).join() === b && of(R, b) === nb && S(R).members.length === n0 + nb && !l.clashes.length && sound(R), 'her platform goes whole, his stays whole', [W(R), l.clashes, l.refused]); await take(R, [R.q]); ok(norm(R) === was, 'and comes back whole');
+  const m = S(R).members.find((x) => x.gen?.startsWith(a + ':')).id; says(R, Ben, op.put(m, 'material', 'A572')); ({ l } = await take(R, [qa])); ok(W(R).join() === [a, b].join() && of(R, a) === nb && l.clashes.some((c) => c.id === 'used:plant/#' + a) && l.things === 0, 'with a piece Ben worked on it stays whole', [l.clashes, l.things]);
+  ({ l } = await take(R, [qa], Leo, (x) => Object.fromEntries(x.clashes.map((c) => [c.id, 'mine'])))); ok(W(R).join() === b && of(R, a) === 0 && sound(R), 'or goes whole', l.refused);
+  const two = rec({ origin: [40000, 0, 0], width: (S(R).plant[0].rec.width || 2000) + 500 }); edit(R, Ana, (tx) => tx.updatePlant(b, two, PS.build(two).members)); const q2 = R.q, h2 = JSON.stringify(S(R).members); says(R, Ben, { o: 'put', path: ['plant'], v: S(R).plant.map((x) => ({ ...x, phase: 1, rec: { ...x.rec, name: 'Pump platform' } })) });
+  const p = await R.back.plan([q2], Leo, ''); ok(p.clashes.length <= 1 && (p.clashes[0]?.why === 'list' ? p.things === 0 : true), 'changed by both: the record and its members are one question', [p.clashes, p.things, h2.length]);
+}
+{ // a profile of her own that somebody uses
+  const R = start(), P = { name: 'BU-300', kind: 'I', d: 300, bf: 150, tf: 10, tw: 7, r: 8 }; let had = ''; try { edit(R, Ana, (tx) => { tx.addProfile(P); }); had = S(R).profiles[0]?.name; } catch (e) { ok(false, 'a profile', String(e)); } const a = R.q; says(R, Ben, op.put('m1', 'profile', had)); const { l } = await take(R, [a]); ok(S(R).profiles.length === 1 && l.clashes[0]?.why === 'used' && l.clashes[0].on[0].id === 'm1' && l.clashes[0].can.join() === 'theirs', 'it stays, and says for what', l.clashes); says(R, Ben, op.put('m1', 'profile', 'W16X31')); await take(R, [a]); ok(!S(R).profiles.length, 'not used any more, it goes');
 }
 { // who may
   const R = start(), a = says(R, Ana, op.put('m1', 'profile', 'W18X35')), b = says(R, Eva, op.put('m2', 'profile', 'W18X35'));
@@ -87,7 +99,7 @@ const edit = (R, w, fn) => { const m = openAt(R.fileAt(R.q)), a = JSON.parse(JSO
   a.c.undo?.(); await settle(); ok(same(a, R) && M(R, 'm1').profile === 'W16X31', 'her own undo changes nothing any more'); go(a.m, (tx) => tx.updateMember('m2', { profile: 'W18X35' })); await settle(); const q2 = R.q; a.end(); await settle(); await take(R, [q2]); const b = await person(R, Ana); ok(b.says.some((x) => x.dc === 'taken'), 'or when she comes in'); b.end(); l.end();
 }
 { // what the shop said stays
-  const R = start(); says(R, Ana, op.add({ id: 'pl-1', k: 'on', st: ['cut'], ids: ['m1'], d: '2026-01-02', by: 'Ana' }, 'prodLog'), op.put('m1', 'profile', 'W18X35')); const { l } = await take(R, [R.q]); ok(S(R).prodLog?.length === 1 && l.undo.left === 1 && l.undo.made === 1 && M(R, 'm1').profile === 'W16X31', 'the shop’s word stays, and that the piece was cut is said', l.undo);
+  const R = start(); says(R, Ana, op.add({ id: 'pe-1', k: 'on', st: ['cut'], ids: ['m1'], m: 'b1', s: 'ABCDEF0123456789', r: [], d: '2026-01-02', by: 'Ana' }, 'prodLog'), op.put('m1', 'profile', 'W18X35')); const { l } = await take(R, [R.q]); ok(S(R).prodLog?.length === 1 && l.undo.left === 1 && l.undo.made === 1 && M(R, 'm1').profile === 'W16X31', 'the shop’s word stays, and that the piece was cut is said', l.undo);
 }
 { // concrete, grid lines and levels
   const R = start(1, (tx) => { tx.addRc?.(cast(0, 0)); }); const lv = S(R).levels[0]; says(R, Ana, { o: 'put', path: ['levels', '#' + lv.name, 'z'], v: lv.z + 100 }); const a = R.q; says(R, Ben, { o: 'add', path: ['levels'], id: 'Roof 9', v: { name: 'Roof 9', z: 99000 } }); await take(R, [a]); ok(S(R).levels.find((x) => x.name === lv.name).z === lv.z && S(R).levels.some((x) => x.name === 'Roof 9'), 'a level goes back, the new one of Ben stays', S(R).levels);

@@ -153,13 +153,14 @@ export class TakeBack {
     const gone = new Map(), extra = []; for (const g of groups) for (const op of g.ops) if (op.o === 'del' && split(op.path, op.id).rest.length === 0 && !g.ops.some((o) => o.o === 'add' && o.id === op.id)) gone.set(op.path.join('/') + '/#' + op.id, g); for (const [k, x] of recs) if (x === undefined) gone.set(k, null);
     const listOps = () => Object.keys(WHOLE).map((k) => { const put = new Map([...recs].filter(([key]) => cut(key).list === k).map(([key, x]) => [cut(key).id, x])); if (!put.size) return null; const v = withRecords(theirs[k], put, WHOLE[k], P.order[k]); return same(v, theirs[k] || []) ? null : { o: 'put', path: [k], ...(v.length || P.base[k] !== undefined ? { v } : { x: 1 }) }; }).filter(Boolean);
     let on = null; const index = () => { if (on) return on; const s = clone(theirs), ops = groups.flatMap((g) => g.ops).filter((op) => !(op.o === 'del' && split(op.path, op.id).rest.length === 0)); putSteps(s, clone(ops)); on = leaning(R.live, s); on.state = s; return on; };
-    const used = new Map();
-    for (let go = gone.size > 0; go;) { go = false; for (const [key, g] of [...gone]) {
-      const by = [...index().get(key) || []].filter((k) => !gone.has(k)); if (!by.length) continue;
-      const all = [...above(index(), key)].filter((k) => !gone.has(k)), can = THINGS.has(cut(key).list) && all.every((k) => THINGS.has(cut(k).list) && cut(k).list !== 'plant') ? ['theirs', 'mine'] : ['theirs'], c = { id: 'used:' + key, why: 'used', what: whatOf(key), field: '', by: [...new Set(all.map((k) => T.after.get(k)?.by).filter(Boolean))].slice(0, 5).join(', '), on: all, ops: [], can, mine: null, theirs: null };
-      used.set(key, c); go = true;
-      if (can.length > 1 && take[c.id] === 'mine') { const ops = all.map((k) => ({ o: 'del', path: cut(k).list.split('/'), id: cut(k).id })); for (const k of all) gone.set(k, null); extra.push({ key: 'clash:' + c.id, ops, form: g === null ? key : '' }); if (g) { g.ops = g.ops.filter((op) => !(op.o === 'del' && op.path.join('/') + '/#' + op.id === key)); extra.at(-1).ops.push({ o: 'del', path: cut(key).list.split('/'), id: cut(key).id }); } }
-      else { gone.delete(key); recs.delete(key); if (g) { g.ops = g.ops.filter((op) => !(op.o === 'del' && op.path.join('/') + '/#' + op.id === key)); } }
+    const used = new Map(), stay = (key) => { const g = gone.get(key); gone.delete(key); recs.delete(key); if (g) g.ops = g.ops.filter((op) => !(op.o === 'del' && op.path.join('/') + '/#' + op.id === key)); };
+    for (let go = gone.size > 0; go;) { go = false; for (const key of [...gone.keys()]) {
+      const g = gone.get(key), by = gone.has(key) ? [...index().get(key) || []].filter((k) => !gone.has(k)) : []; if (!by.length) continue; go = true;
+      const on = above(index(), key), all = [...on].filter((k) => !gone.has(k)), { list, id } = cut(key), form = FORMS.has(list), can = THINGS.has(list) && all.every((k) => THINGS.has(cut(k).list) && cut(k).list !== 'plant') ? ['theirs', 'mine'] : ['theirs'];
+      const c = { id: 'used:' + key, why: 'used', what: whatOf(key), field: '', by: [...new Set(all.map((k) => T.after.get(k)?.by).filter(Boolean))].slice(0, 5).join(', '), on: all, ops: [], can, mine: null, theirs: null }; used.set(key, c);
+      if (can.length < 2 || take[c.id] !== 'mine') { stay(key); if (form) for (const k of on) if (gone.has(k)) stay(k); continue; }   // a rack stays with all that S put in it: half of one is no rack
+      const ops = all.map((k) => ({ o: 'del', path: cut(k).list.split('/'), id: cut(k).id })); if (g) { stay(key); ops.push({ o: 'del', path: list.split('/'), id }); }
+      for (const k of [key, ...all]) gone.set(k, null); extra.push({ key: 'clash:' + c.id, ops, form: g ? '' : key });
     } }
     clashes.push(...used.values()); const lists = listOps(); for (const op of lists) { const with1 = extra.filter((x) => x.form && cut(x.form).list === op.path[0]); groups.push({ key: op.path[0] + '/', ops: [...with1.flatMap((x) => x.ops), op] }); for (const x of with1) x.ops = []; }
     groups = [...groups, ...extra].filter((g) => g.ops.length);
