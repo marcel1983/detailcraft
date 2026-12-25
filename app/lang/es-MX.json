@@ -17946,6 +17946,7 @@
   "foot.warn.ped-fit-tie": "Pedestal {n}: ganchos de sus estribos suplementarios de {bar} quedan {mm} mm unos dentro de otros: {which}. Estas varillas no se cuentan como sujetas. Sujete solo una de cada dos, o use menos varillas o un estribo más delgado.",
   "foot.warn.ped-ties-in": "Pedestal {n}: sus estribos o los suplementarios quedan unos dentro de otros. Dos juegos están a {has} mm entre centros y necesitan {min} mm. Use menos estribos, más delgados, o un pedestal más alto.",
   "foot.warn.ped-ties-close": "Pedestal {n}: solo hay {gap} mm libres entre dos de sus estribos. Use menos estribos y más gruesos (ACI 318-19 25.7.2.1).",
+  "foot.warn.ped-low-bend": "Pedestal {n}: el estribo más bajo dentro de la zapata queda {mm} mm dentro de los dobleces de las varillas, donde empiezan sus ganchos. Presione «Poner el estribo más bajo arriba de los dobleces» en las propiedades de la zapata, o avise al taller dónde amarrarlo.",
   "foot.warn.stock": "La varilla más larga ({role}) mide {len} mm, más que el largo comercial de {stock} mm. Active los traslapes o pídala de ese largo.",
   "foot.warn.stock-other": "La varilla más larga que no lleva traslape propio ({role}) mide {len} mm, más que el largo comercial de {stock} mm. Pídala en ese largo, o reduzca el pedestal o los arranques.",
   "foot.warn.rod-cage": {
@@ -18004,6 +18005,8 @@
   "foot.ped.has": "{n} varillas {bar}, {pct} % de la sección. {ties} estribos, {top} de ellos a no más de 125 mm de la parte superior. Su resistencia no se revisa.",
   "foot.ped.lap": "Traslape {len} mm, se necesitan {req} mm ({clause}).",
   "foot.ped.lap-none": "Traslape {len} mm, sin revisar.",
+  "foot.ped.low-up": "Poner el estribo más bajo arriba de los dobleces",
+  "foot.ped.low-few": "Estribos dentro de la zapata: {n} de los {of} pedidos. No caben más arriba de los dobleces de las varillas.",
   "foot.ped.added": "Pedestal {n} agregado. Si una placa base se apoya en él, use «Colocar la zapata bajo esta columna» en el panel de la placa base, para que la parte superior quede en el mortero.",
   "foot.ped.added-off": "Pedestal {n} agregado y los arranques propios de la zapata, en su centro, desactivados. Si una placa base se apoya en él, use «Colocar la zapata bajo esta columna» en el panel de la placa base, para que la parte superior quede en el mortero.",
   "foot.upper.title": "Parrilla superior",

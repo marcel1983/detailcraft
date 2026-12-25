@@ -18074,6 +18074,7 @@
   "foot.warn.ped-fit-tie": "Pedestal {n}: hooks of its {bar} crossties stand {mm} mm in each other: {which}. These bars are not counted as held. Hold every other bar only, or use fewer bars or a thinner tie.",
   "foot.warn.ped-ties-in": "Pedestal {n}: its ties or crossties stand in each other. Two rounds are {has} mm apart center to center and need {min} mm. Use fewer ties, thinner ones or a higher pedestal.",
   "foot.warn.ped-ties-close": "Pedestal {n}: only {gap} mm clear between two of its ties. Use fewer and thicker ties (ACI 318-19 25.7.2.1).",
+  "foot.warn.ped-low-bend": "Pedestal {n}: the lowest tie inside the footing stands {mm} mm into the bends of the bars, where they turn into their hooks. Press “Put the lowest tie above the bends” in the footing's properties, or tell the shop where to tie it.",
   "foot.warn.stock": "The longest bar ({role}) is {len} mm, more than the stock length of {stock} mm. Turn on the laps, or order it in that length.",
   "foot.warn.stock-other": "The longest bar with no lap of its own ({role}) is {len} mm, more than the stock length of {stock} mm. Order it in that length, or make the pedestal or the starters smaller.",
   "foot.warn.rod-cage": {
@@ -18132,6 +18133,8 @@
   "foot.ped.has": "{n} bars {bar}, {pct} % of the section. {ties} ties, {top} of them within 125 mm of the top. Its strength is not checked.",
   "foot.ped.lap": "Lap {len} mm, {req} mm needed ({clause}).",
   "foot.ped.lap-none": "Lap {len} mm, not checked.",
+  "foot.ped.low-up": "Put the lowest tie above the bends",
+  "foot.ped.low-few": "Ties inside the footing: {n} of the {of} asked for. No more fit above the bends of the bars.",
   "foot.ped.added": "Pedestal {n} added. If a base plate stands on it, use Set the footing under this column in the base plate’s panel, so the top is at the grout.",
   "foot.ped.added-off": "Pedestal {n} added, and the footing’s own starters in its middle turned off. If a base plate stands on it, use Set the footing under this column in the base plate’s panel, so the top is at the grout.",
   "foot.upper.title": "Top mat",
