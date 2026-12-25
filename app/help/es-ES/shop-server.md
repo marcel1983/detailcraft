@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 6076c2dd
+from: 9b8abe7f
 ---
 
 ## Qué aprenderá
@@ -120,7 +120,24 @@ Dos personas pueden llevarse cada una su copia y añadir piezas las dos. Todo en
 
 La misma copia se puede traer otra vez después de seguir trabajando: solo entra lo que se hizo en ella desde entonces, también lo que se quitó o se volvió a poner como estaba. Si su archivo lo guardó por último una versión anterior del programa, no dice si la copia tuvo alguna vez lo que se unió antes. Entonces se le pregunta, y mientras no responda no se quita nada del proyecto.
 
-La versión anterior queda guardada, así que una copia unida se puede deshacer.
+La versión anterior queda guardada, y una copia unida se puede deshacer, como dice la sección siguiente.
+
+## Deshacer cambios
+
+Esto saca lo que hizo una persona, o lo que trajo una copia, y deja lo que hicieron los demás.
+
+1. En la página del proyecto elija {{ui:Deshacer cambios…}}. Para una copia unida, elija {{ui:Deshacer esta copia…}} en su línea, en {{ui:Versiones}}.
+2. Elija la persona y las horas, y marque los cambios. {{ui:Solo copias unidas}} muestra solo esas.
+3. Elija {{ui:Ver qué cambia}}. Todavía no cambia nada.
+4. Lea la lista, responda las preguntas y elija {{ui:Deshacerlo}}. Si se van piezas, el botón dice cuántas.
+
+Lo que otro cambió después en el mismo dato se queda, y aparece en una lista. Si otros trabajaron en una pieza que era nueva, o le pusieron una unión, se le pregunta. Si no dice otra cosa, queda como está. En {{ui:Revise esto después}} está lo que otros hicieron cuando una de estas piezas era distinta, por ejemplo una unión en una viga que vuelve a su perfil anterior. El programa no sabe todo lo que va junto: no nombra un arriostre que alguien movió para seguir a una viga. Revise el modelo después.
+
+El estado en taller, los planos emitidos, las versiones, las incidencias y los archivos de otros se quedan siempre. Tampoco cambia el orden de las cosas en sus listas. Si alguna de las piezas ya se hizo o ya salió en un plano, la página dice cuántas.
+
+Usted puede deshacer sus propios cambios. Para los de otros hace falta {{ui:administrar el proyecto}} en todo el proyecto. Las fases, los tipos de trabajo, los elementos bloqueados y los [borrados grandes](topic:shop-server#large-deletes) cuentan como siempre. Lo que no se puede deshacer aparece con el motivo.
+
+Antes se guarda la versión anterior, y se avisa a las personas cuyos cambios se deshicieron. Esto también es un cambio y se puede deshacer igual. Llega hasta la última vez que se usó {{ui:Volver}}, y hasta donde el servidor todavía guarda cada cambio; la página dice desde cuándo. Son 2000 cambios como máximo de una vez.
 
 ## Versiones
 

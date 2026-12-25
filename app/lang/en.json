@@ -15508,7 +15508,7 @@
   "central.undo.first.gone": "They go back to {at}; what is older is no longer kept change by change.",
   "central.undo.first.span": "They go back to {at}: more changes than that cannot be looked at in one go.",
   "central.undo.other": "Choose other changes",
-  "central.undo.of": "Chosen: {n}, of {who}, from {from} to {to}.",
+  "central.undo.of": "Chosen: {n}, of {who}, from {from} to {to}",
   "central.undo.things": "What changes in the project: {n}.",
   "central.undo.none": "As it is answered now, nothing would change in the project.",
   "central.undo.same": "Already as before: {n}.",

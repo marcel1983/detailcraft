@@ -121,7 +121,24 @@ Two people may each take a copy and both add pieces. Everything goes in: when tw
 
 The same copy can be brought back again after more work: only what was done in it since goes in, also what was taken out or put back. If its file was last saved by an older version of the program, it does not say whether the copy ever had what was joined before. Then you are asked, and until you answer nothing is taken out of the project.
 
-The version before is kept, so a joined copy can be undone.
+The version before is kept, and a joined copy can be taken back, as the next section says.
+
+## Take changes back
+
+This takes out what one person did, or what one copy brought, and leaves what the others did.
+
+1. In the project's page choose {{ui:Take changes back…}}. For a joined copy, choose {{ui:Take this copy back…}} in its line under {{ui:Versions}}.
+2. Choose the person and the time, and tick the changes. {{ui:Only joined copies}} shows only those.
+3. Choose {{ui:See what it changes}}. Nothing is changed yet.
+4. Read the list, answer the questions and choose {{ui:Take it back}}. When pieces go, the button says how many.
+
+What somebody else changed later in the same field stays, and is listed. When others worked on a piece that was new, or put a connection on it, you are asked. Unless you say otherwise, it stays as it is. Under {{ui:Look at these afterwards}} you find what others made while one of these pieces was otherwise, for example a connection on a beam that gets its old profile back. The program does not know everything that belongs together: a brace somebody moved to follow a beam is not named. Look at the model afterwards.
+
+The shop status, issued drawings, versions, issues and other people's files always stay. The order of things in their lists is not put back either. If one of the pieces was already made or drawn, the page says how many.
+
+You may take back your own changes. Those of others take {{ui:manage the project}} for the whole project. Phases, kinds of work, locked members and [large deletes](topic:shop-server#large-deletes) count as always. What cannot be taken back is listed with the reason.
+
+The version before is kept first, and those whose changes were taken back are told. This is itself a change and can be taken back the same way. It reaches back to the last {{ui:Go back}}, and as far as the server still keeps every single change; the page says from when. At most 2,000 changes go in one go.
 
 ## Versions
 

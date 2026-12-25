@@ -13,7 +13,7 @@ import { clashList } from './clashes.js';
 const fields = (l, list) => [...new Set(l.map((f) => { const name = FIELD(f.field, list); return 'to' in f && !(list === 'loads' && TRUCK.includes(f.field)) ? t('central.did.set', { field: name, from: plainly(f.from, f.field), to: plainly(f.to, f.field) }) : name; }))].join('; ');
 /** One thing an edit did, in the reader's language. */
 export const did = (d) => (d.how === 'set' ? (d.fields.length ? t('central.did.of', { what: thing(d.what), did: fields(d.fields, d.what.list) }) : thing(d.what)) : t('central.did.' + d.how, { what: thing(d.what) }));
-export const didList = (l, n) => [...l.map((d) => el('div', {}, did(d))), n > l.length ? el('div', { className: 'note' }, t('central.did.more', { n: n - l.length })) : null];
+export const didList = (l, n, say = did) => [...l.map((d) => el('div', {}, say(d))), n > l.length ? el('div', { className: 'note' }, t('central.did.more', { n: n - l.length })) : null];
 const NAMES = new Map();   // the names the shop gave its stages
 /** Stages of the shop, and what an entry of its log says. */
 const stages = (s) => { let l; try { l = JSON.parse(s); } catch { return s + '…'; } return Array.isArray(l) && l.length ? l.map((x) => NAMES.get(x) || (has('prod.stage.' + x) ? t('prod.stage.' + x) : x)).join(', ') + '.' : t('cmp.made.nothing') + '.'; };
@@ -46,7 +46,7 @@ export function planView(box, project, { undo = false } = {}) {
   function show(next) {
     plan = { ...plan, ...next }; NAMES.clear(); for (const [k, name] of plan.stages || []) NAMES.set(k, name); const at = (q) => head.querySelector(q)?.scrollTop || 0, into = at('.into'), tops = ['beside', 'stays'].map((k) => [k, at(`[data-list=${k}]`)]), u = plan.undo;
     put(head, u ? el('p', {}, t('central.undo.of', { n: u.picked, who: u.who.join(', '), from: when(u.from), to: when(u.to) })) : null, el('p', {}, plan.things || !undo ? word('things', { n: plan.things }) : t('central.undo.none'), plan.same ? ' ' + word('same', { n: plan.same }) : ''),
-      ...(plan.into?.length ? [el('div', { className: 'scroll into', tabIndex: 0, role: 'region', 'aria-label': word('into') }, ...didList(plan.into, plan.intoN))] : []), ...(plan.names || []).map((n) => el('p', { className: 'note' }, word('renamed', { what: t('central.thing.' + n.list), was: n.was, now: n.now }))), ...(u ? told(u) : []),
+      ...(plan.into?.length ? [el('div', { className: 'scroll into', tabIndex: 0, role: 'region', 'aria-label': word('into') }, ...didList(plan.into, plan.intoN, undo ? (d) => (d.how === 'add' ? thing(d.what) + ': ' + t('central.undo.is.again') : did(d)) : did))] : []), ...(plan.names || []).map((n) => el('p', { className: 'note' }, word('renamed', { what: t('central.thing.' + n.list), was: n.was, now: n.now }))), ...(u ? told(u) : []),
       plan.numbersN ? el('p', { className: 'note', dataset: { numbers: '' } }, t('central.join.numbers', { n: plan.numbersN }) + ' ' + [...new Set(plan.numbers.slice(0, 8).map(thing))].join('; ') + (plan.numbersN > 8 ? ' …' : '.')) : null);
     if (head.querySelector('.into')) head.querySelector('.into').scrollTop = into; for (const [k, y] of tops) { const n = head.querySelector(`[data-list=${k}]`); if (n) n.scrollTop = y; }
     list.show(plan);
