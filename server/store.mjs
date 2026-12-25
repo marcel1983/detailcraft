@@ -87,6 +87,7 @@ export class Store {
     for (const f of files.filter((x) => x.q > q)) for (const e of ['.json', '.detailcraft', '.detailcraft.gz']) if (fs.existsSync(this.at(f.stem + e))) fs.renameSync(this.at(f.stem + e), this.at('damaged-' + f.stem + e));
     for (const b of this.logs().filter((x) => x > last)) fs.renameSync(logOf(this.dir, b), this.at('damaged-l-' + b + '.log'));
     this.base = last;
+    const file = logOf(this.dir, last); if (fs.existsSync(file) && fs.statSync(file).nlink > 1) writeSafe(file, fs.readFileSync(file));   // a copy shares it: what is added from now on is of this project only
     this.log = new Journal(logOf(this.dir, last));
     return { text, q, base, edits, notes: this.notes };
   }
