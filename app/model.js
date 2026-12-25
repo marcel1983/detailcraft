@@ -166,6 +166,7 @@ import { cleanCopyOf } from './central-rights.js';   // a copy taken from the sh
 import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen } from './sheet-gen.js';
+import { usesSays } from './sheet-says.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings } from './foot-rec.js';
@@ -189,7 +190,8 @@ export const VERSION_REPORTS = 17;     // written only when the model has report
 export const VERSION_MANY = 18;        // written only when the model holds more connections than builds before it read of a file (OLD_FILE_MAX): they would leave the rest out. They say they cannot read the file
 export const VERSION_FOOT = 19;        // written only when a footing has pedestals, a top mat, laps or starters of further columns (foot-rec.js usesFootings): an older build would leave them out. It says it cannot read the file
 export const VERSION_WRITTEN = 20;    // written only when the sheets are written the newer way, or pieces with other shop bolts got marks of their own after they were issued (sheet-gen.js): an older build would draw and mark them the old way without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_WRITTEN;   // the newest this build reads
+export const VERSION_SAYS = 23;       // written only when the project says what else its sheets have to say (sheet-says.js): an older build would draw them without it and drop it. It says it cannot read the file
+export const VERSION_LAST = VERSION_SAYS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -505,7 +507,8 @@ export class Model {
     if (usesFormats(out)) out.version = VERSION_REPORTS;
     if (usesMany(out)) out.version = VERSION_MANY;
     if (usesFootings(this.state)) out.version = VERSION_FOOT;
-    if (usesSheetGen(this.state)) out.version = VERSION_WRITTEN;   // the highest last
+    if (usesSheetGen(this.state)) out.version = VERSION_WRITTEN;
+    if (usesSays(this.state)) out.version = VERSION_SAYS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

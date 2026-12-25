@@ -8,6 +8,10 @@
  *   steady({ state, built, marks }, next) → [kept marks] the marks of assemblies to keep with a change of how the sheets are written, so that none changes by it in a project with something issued:
  *                                         first the marks that stand for pieces with other shop bolts (mark-rules.js shopBoltsWay), then any other that would be another one
  *   heldMarks(state, marks) → [kept marks] of those that stand for pieces with other shop bolts and are not kept yet: issuing any sheet keeps them
+ * With the newer way on, the window also has a tick for each thing its sheets can say besides (sheet-says.js), and which issued sheets would change with the ticks as they stand. Both
+ * windows' line and the question before a sheet is issued (askUnbuilt) tell of a project whose sheets say something this version cannot draw.
+ *
+ *   askUnbuilt(state) → false when the person does not want to issue sheets that lack it
  *   mountSheetGen({ ctx, root, edit, draw, after, dialogs }) → { sync(), open() }
  *   sheetGenTool(host)                    the button in the bar's group "Sheet" (sheet-tools.js)
  */
@@ -20,6 +24,7 @@ import { sheetStatus } from './issues.js';
 import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
 import { keptFrom } from './kept-marks.js';
+import { BUILT, unbuilt } from './sheet-says.js';
 
 const SHOWN = 40;
 
@@ -47,14 +52,17 @@ export function steady({ state, built, marks }, next) {
   const now = markParts(built, markOpts(kept())).asmMark; if (all.some((k) => k.ids.some((id) => now.get(id) !== k.m))) out = all.filter((k) => one.has(k.m) || k.ids.some((id) => now.get(id) !== k.m));
   return out;
 }
-const withGen = (state, gen) => { const c = cleanSetup({ ...state.sheetSetup, sheetGen: gen }), out = { ...state }; if (c) out.sheetSetup = c; else delete out.sheetSetup; return out; };
+const withSetup = (state, x) => { const c = cleanSetup({ ...state.sheetSetup, ...x }), out = { ...state }; if (c) out.sheetSetup = c; else delete out.sheetSetup; return out; };
 const withMarks = (state) => ({ ...state, numbering: { ...state.numbering, shopBolts: true } });
+
+const lacks = (state) => { const l = unbuilt(state); return l.length ? tr('says.unbuilt', { words: l.map((w) => tr('says.w.' + w)).join(', ') }) : ''; };
+export const askUnbuilt = (state) => { const s = lacks(state); return !s || window.confirm(s + ' ' + tr('says.unbuilt.ask')); };
 
 export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
   const lines = dialogs.map((d) => { const say = el('span', { className: 'dc-note' }), go = el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { sheetGenOpen: '' }, onclick: open }, tr('sgen.see')), box = el('div', { className: 'dc-sgen-line', role: 'status', dataset: { sheetGen: '' }, hidden: true }, say, ' ', go); d.querySelector('.dc-dlg-foot').before(box); return { box, say }; });
   const X = () => ({ state: ctx.model.state, built: ctx.built, marks: ctx.marks });
   function sync() {
-    const f = sheetFacts(X()), words = [...(f.on ? [] : [f.none || f.twice ? tr('sgen.line.bolts', { none: f.none, twice: f.twice }) : tr('sgen.line.old')]), ...(f.lost ? [tr('sgen.line.lost', { n: f.lost })] : []), ...(f.unlike.length ? [tr('sgen.line.unlike', { list: f.unlike.slice(0, 6).map((u) => u.mark).join(', ') + (f.unlike.length > 6 ? ' …' : '') })] : [])];
+    const f = sheetFacts(X()), less = lacks(ctx.model.state), words = [...(less ? [less] : []), ...(f.on ? [] : [f.none || f.twice ? tr('sgen.line.bolts', { none: f.none, twice: f.twice }) : tr('sgen.line.old')]), ...(f.lost ? [tr('sgen.line.lost', { n: f.lost })] : []), ...(f.unlike.length ? [tr('sgen.line.unlike', { list: f.unlike.slice(0, 6).map((u) => u.mark).join(', ') + (f.unlike.length > 6 ? ' …' : '') })] : [])];
     for (const l of lines) { l.box.hidden = !words.length; l.say.textContent = words.join(' '); }
   }
   let dlg = null;
@@ -68,10 +76,22 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
       if (edit(label, (tx) => { fn(tx); return true; }) === null) return;
       dlg.close(); after(); dialogs.find((d) => d.open)?.querySelector('select')?.focus(); ctx.print?.(tr('sgen.done.' + done()));   // the line's button is gone: Ctrl+Z must still be the window's
     } }, label);
-    const next = withGen(state, f.on ? null : SHEET_GEN), stay = steady({ state, built, marks }, next), body = [];
-    if (f.on) body.push(p(tr('sgen.on')), ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('back', tr('sgen.back'), (tx) => { tx.setSheetSetup({ sheetGen: null }); tx.keepMarks(stay); }));
+    /** What else the sheets say: a tick each, and what the ticks as they stand would do to the issued sheets. The words this version cannot draw stay as they are. */
+    function ticks() {
+      const had = state.sheetSetup.says || [], box = new Map(BUILT.map((w) => [w, el('input', { type: 'checkbox', checked: had.includes(w), dataset: { says: w }, onchange: look })])), told = el('div', { role: 'status', dataset: { saysTold: '' } }, note(tr('says.same')));
+      const list = () => [...had.filter((w) => !BUILT.includes(w)), ...BUILT.filter((w) => box.get(w).checked)], same = () => BUILT.every((w) => box.get(w).checked === had.includes(w));
+      const go = act('says', tr('sgen.go'), (tx) => tx.setSheetSetup({ says: list() }), () => 'go'); go.disabled = true; let turn = 0;
+      function look() {
+        const now = ++turn; go.disabled = same(); if (same()) { told.replaceChildren(note(tr('says.same'))); return; }
+        told.replaceChildren(note(tr('says.busy')));
+        setTimeout(() => { if (now === turn && dlg) told.replaceChildren(...issued(wouldChange(state, withSetup(state, { says: list() }), draw, marks), 'sgen.issued.none')); }, 30);   // once the words are on the screen: a large model takes a while
+      }
+      return [el('h3', { className: 'dc-h' }, tr('says.title')), p(tr('says.what')), el('div', { className: 'dc-says' }, ...BUILT.map((w) => el('label', { className: 'dc-check' }, box.get(w), ' ', tr('says.' + w)))), told, go];
+    }
+    const next = withSetup(state, { sheetGen: f.on ? null : SHEET_GEN }), stay = steady({ state, built, marks }, next), body = [];
+    if (f.on) body.push(p(tr('sgen.on')), ...ticks(), el('h3', { className: 'dc-h' }, tr('sgen.back')), ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('back', tr('sgen.back'), (tx) => { tx.setSheetSetup({ sheetGen: null }); tx.keepMarks(stay); }));
     else {
-      body.push(p(tr('sgen.what')), el('ul', {}, el('li', {}, tr('sgen.what.bolts') + (f.none || f.twice ? ' ' + tr('sgen.what.count', { none: f.none, twice: f.twice }) : '')), ...['turned', 'lean', 'sizes'].map((k) => el('li', {}, tr('sgen.what.' + k)))), note(tr('sgen.what.same')),
+      body.push(p(tr('sgen.what')), el('ul', {}, el('li', {}, tr('sgen.what.bolts') + (f.none || f.twice ? ' ' + tr('sgen.what.count', { none: f.none, twice: f.twice }) : '')), ...['turned', 'lean', 'sizes'].map((k) => el('li', {}, tr('sgen.what.' + k)))), note(tr('sgen.what.same')), ...(state.sheetSetup?.says ? [note(tr('says.kept'))] : []),
         ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('go', tr('sgen.go'), (tx) => { tx.setSheetSetup({ sheetGen: SHEET_GEN }); tx.keepMarks(stay); }));
     }
     if (f.unlike.length) {
