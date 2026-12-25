@@ -58,7 +58,7 @@ for (const o of [{ shape: 'half' }, { shape: 'quarter' }, { shape: 'half', bend:
 
 console.log('shared, compared, merged');
 {
-  const a = start(), b = start(); const la = Live.createLive(() => a), lb = Live.createLive(() => b), wire = []; eq(Live.SCHEMA, 12, 'live sharing 12'); la.bind({ c: 1, on() {}, localChange: (s) => wire.push(s), undoStack: [], redoStack: [], pending: [], canUndo: () => false, canRedo: () => false });
+  const a = start(), b = start(); const la = Live.createLive(() => a), lb = Live.createLive(() => b), wire = []; eq(Live.SCHEMA, 13, 'live sharing 13'); la.bind({ c: 1, on() {}, localChange: (s) => wire.push(s), undoStack: [], redoStack: [], pending: [], canUndo: () => false, canRedo: () => false });
   const send = (f) => { let r; a.change('c', (tx) => { r = f(tx); }); const { ops } = wire.pop(); eq(lb.validate(ops), null, 'let through'); lb.apply(ops, 'remote'); return r; }; const sid = send((tx) => tx.addStair(mix({ storeys: [{ rise: 3400 }] }))); eq(b.stair(sid), a.stair(sid), 'the other person has the stair');
   send((tx) => tx.updateStair(sid, { storeys: [{ rise: 3400 }, { rise: 3600, hand: -1 }], tread: { kind: 'pan' } })); eq(b.stair(sid), a.stair(sid), 'and its change'); send((tx) => tx.updateStair(sid, { opening: { a: 0, c: 0, l: 4000, w: 2500 } })); send((tx) => tx.updateStair(sid, { opening: null })); eq([b.stair(sid).opening, b.stair(sid)], [undefined, a.stair(sid)], 'an opening taken away again');
   a.change('c', (tx) => tx.updateStair(sid, { width: 1300 })); const ops = JSON.parse(JSON.stringify(wire.pop().ops).replaceAll('1300', '99')); ok(lb.validate(ops) !== null, 'a width nobody could type is refused'); const w0 = b.stair(sid).width; eq(w0 === 99, false, 'and not taken');

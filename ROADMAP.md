@@ -65,6 +65,10 @@ Actualizado: 24 de diciembre de 2026.
 - Placas cilíndricas, cónicas, helicoidales y torcidas, con su plantilla plana ([ayuda](app/help/rolled-and-twisted-plates.md)).
 - Falta probar con equipo real: los DXF en un programa de corte, los NC en una máquina y nubes grandes en una tarjeta gráfica.
 
+**Grupo 6, parte 4: reportes y listas**
+- Reportes con formato propio: columnas, palabras, unidades, filtros, grupos, totales, columna calculada, hoja, logotipo y firmas, con vista previa; catorce formatos listos para copiar; en PDF, Excel con fórmulas y CSV; guardados en el navegador, en el modelo o en un archivo ([ayuda](app/help/own-reports.md)).
+- Falta: imágenes, códigos y gráficas dentro de una lista, varias listas en un solo reporte y fórmulas con condiciones.
+
 **Grupo 6, parte 1. Perfiles curvos**
 - Una sola pieza con varios tramos, rectos y arcos de distinto radio, en el eje fuerte o el débil, para curvas en S o con puntas rectas ([ayuda](app/help/place-members.md)).
 - Perfiles helicoidales (tubo, canal, viga y otros) por radio, altura y giro, con los datos para rolarlos y el aviso de que el taller de rolado debe confirmar si puede hacerlos.
@@ -121,7 +125,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
   - Que un ingeniero valide el aviso de rosca en el plano de corte.
   - Largo por norma en los pernos puestos uno por uno, cuando el modelo sepa qué aprietan.
 - **Modelado: lo que queda.** Muescas en miembros rolados y ángulos dobles; dobleces en una placa con contorno propio o en dos direcciones; archivos NC de un tubo rolado con cortes y de perfiles C y Z con muescas; alargar una placa con contorno propio; pasar una conexión a otra pieza al recortar.
-- **Planos y archivos:** acero en 3D y objetos anotativos en el DWG; las copias emitidas como presentaciones; reportes con formato propio; los archivos NC que todavía se rechazan.
+- **Planos y archivos:** acero en 3D y objetos anotativos en el DWG; las copias emitidas como presentaciones; los archivos NC que todavía se rechazan.
 - **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
 - **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
 - **Otras escaleras:** peldaños en abanico y descansos de la escalera de caracol unidos al piso.

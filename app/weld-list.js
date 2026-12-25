@@ -130,6 +130,9 @@ export function manyTargets(state, built, marks, refs) {
  * The weld list: one row per weld the model holds, then one per spot weld, each group in assembly mark order.
  * A derived weld's x, y, z is the middle of the welded part (the second of the two it joins).
  */
+/** The weld of the model a row of the list is about, and the part it is listed under (a spot weld: its part alone): what the list itself does not say. */
+const FROM = new WeakMap();
+export const weldSource = (row) => FROM.get(row) || {};
 export function weldRows(state, built, marks) {
   const asmOf = (id) => marks.asmOf.get(id) || '';
   const markOf = (id) => marks.asmMark.get(asmOf(id)) || '';
@@ -141,12 +144,14 @@ export function weldRows(state, built, marks) {
     const q = effective(state, { conn: w.conn || null, asm: asmOf(on.id) });
     const [x, y, z] = w.hand ? handTip(w) : partMiddle(on);
     welds.push({ mark: markOf(on.id), parts: [...new Set(w.between)].map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: w.length, class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: weldMetal(w, built)?.kg ?? '', ...(w.dc ? { dc: true } : {}), ...(w.hand ? { hand: w.hand, id: names.get(w.hand) || w.hand, line: w.lineLength, sides: w.sides, size2: w.sizeFar || '', len: w.len || '', pitch: w.pitch || '', field: w.field ? 'field' : 'shop' } : any ? { field: asmOf(w.between[0]) === asmOf(w.between[1]) ? 'shop' : 'field' } : {}) });   // one between two assemblies is made on site, as the site details say (field-details.js)
+    FROM.set(welds.at(-1), { weld: w, on: on.id });
   }
   const spots = [];
   for (const s of state.spotWelds || []) {
     const on = built.byId.get(s.on);   // gone when the plate was deleted: the point stays, without a mark
     const q = effective(state, { conn: on?.conn || null, asm: on ? asmOf(on.id) : '' });
     spots.push({ mark: on ? markOf(on.id) : '', parts: on ? marks.partMark.get(on.id) || '' : '', kind: 'spot', size: s.d ?? '', length: '', class: q.cls, treatment: q.treatment, x: s.p[0], y: s.p[1], z: s.p[2], name: s.name || '', kg: '' });
+    FROM.set(spots.at(-1), { on: s.on });
   }
   return [...welds.sort(byMark), ...spots.sort(byMark)];
 }

@@ -20,7 +20,7 @@ export function mountReportPanel(ctx) {
   const { ST, ui, setTool, select, refForPart, nestPanel, root } = ctx;
 
   /** The link to the workbook with every list (lists-xlsx.js), beside each list's own CSV. */
-  const excel = () => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { listsXlsx: '' }, title: tr('xlsx.hint'), onclick: ctx.exportXlsx }, tr('xlsx.link'));
+  const excel = () => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { listsXlsx: '' }, title: tr('xlsx.hint'), onclick: ctx.exportXlsx }, tr('xlsx.link')), ownReports = () => el('button', { type: 'button', className: 'dc-linkbtn', dataset: { ownReportsOpen: '' }, title: tr('orep.menu.title'), onclick: () => ST.ownReports.open() }, tr('orep.link'));
 
   function renderReport() {
     for (const t of root.querySelectorAll('[data-tab]')) { const on = t.dataset.tab === ST.reportTab; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; }
@@ -39,7 +39,7 @@ export function mountReportPanel(ctx) {
       })));
     } else if (ST.reportTab === 'bom') {
       const t = bomTables(ST.marks, ST.built.bolts, ST.inForce.dims, ST.built), w = withUnits(ST.inForce.dims, weightCols);
-      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, withUnits(ST.inForce.dims, () => headText(tr(w.gross ? 'app.rep.parts' : 'app.rep.parts.net', { kg: weightText(w.gross ? t.totalWeight : t.totalNet) })))), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBom }, tr('app.rep.csv')), excel()),
+      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, withUnits(ST.inForce.dims, () => headText(tr(w.gross ? 'app.rep.parts' : 'app.rep.parts.net', { kg: weightText(w.gross ? t.totalWeight : t.totalNet) })))), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBom }, tr('app.rep.csv')), excel(), ownReports()),
         el('p', { className: 'dc-note', dataset: { weightsShown: '' } }, tr(w.gross ? (w.net ? 'wt.shown.both' : 'wt.shown.gross') : 'wt.shown.net')));
       const kept = ST.model.state.keptMarks?.length || 0, all = ST.marks.parts.length + ST.marks.assemblies.length + new Set(ST.marks.footingMark.values()).size;
       const now = kept ? new Set([...ST.marks.parts.map((x) => 'part:' + x.mark), ...ST.marks.assemblies.map((x) => 'asm:' + x.mark), ...[...ST.marks.footingMark.values()].map((x) => 'foot:' + x)]) : null, free = kept ? all - ST.model.state.keptMarks.filter((k) => now.has(k.id)).length : all;
@@ -90,7 +90,7 @@ export function mountReportPanel(ctx) {
       const T = reportTables(phaseReport(ST.model.state, ST.built, ST.marks, ST.schedule), ST.inForce.dims);
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('rep.summary')),
         el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repCsv: '' }, onclick: ctx.exportReport }, tr('rep.csv')),
-        el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repPdf: '' }, onclick: ctx.exportReportPdf }, tr('rep.pdf')), excel()));
+        el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repPdf: '' }, onclick: ctx.exportReportPdf }, tr('rep.pdf')), excel(), ownReports()));
       out.push(table(T.summary, T.numeric.summary));
       for (const p of T.phases) {
         out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, p.title)), table(p.parts, T.numeric.parts));
