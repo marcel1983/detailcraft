@@ -13,6 +13,7 @@
  *                                        welded: a beam welded to another piece has no mark, so no words of its own, and its top is another one than the note says
  *   elevTops(X, prims, view, levels)       the same against `levels` ([{ name, z }]; none: the levels are not given there) → { given, slopes, deep, welded, print } | null
  *   planNote(q) elevNote(q)                those notes in words
+ *   lineOf(X, part) → [start, end]   the ends of a member's line in the model, not of the cut steel
  *   offLine(X, ids)            is the top of steel of some of these beams not on its line? The table of places gives the levels of the line
  *
  * The figures are rounded as the sheet writes them, to 1 mm or 1/16 in., before one is taken from the other: base and difference add up to the level.
@@ -40,7 +41,7 @@ function level(part) {
   return Math.max(...z) - Math.min(...z) < SAME ? Math.max(...z) : null;
 }
 const MEMBERS = new WeakMap(), FLANGES = new WeakMap(), WELDED = new WeakMap();
-const lineOf = ({ state, built }, part) => { let m = MEMBERS.get(built); if (!m) MEMBERS.set(built, m = new Map(state.members.map((q) => [q.id, q]))); const q = m.get(part.member ?? part.id); return q ? [q.start, q.end] : [part.start, part.end]; };
+export const lineOf = ({ state, built }, part) => { let m = MEMBERS.get(built); if (!m) MEMBERS.set(built, m = new Map(state.members.map((q) => [q.id, q]))); const q = m.get(part.member ?? part.id); return q ? [q.start, q.end] : [part.start, part.end]; };
 /** The plates welded along a main one that stands on edge: the flanges of a beam made of plates, whoever put it in (builtup.js, a tapered rafter of gen-portal-joints.js). */
 function flangesOf(built, part) {
   let m = FLANGES.get(built);
