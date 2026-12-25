@@ -47,6 +47,8 @@ export function mountRc(app) {
     return innerField(app, { id: 'dc-rc-inner', label: t('rc.f.ties.inner'), inner: e.ties.inner || null, nw: e.long.nw, nd: e.long.nd, w: e.w, d: e.d, gaps: crossGaps, state: held, bars: positions.length, checked: app.rb().settings.code !== 'ec2',
       set: (inner) => editEl(e.id, { ties: { inner } }, t('bar2.tie.undo')) });
   }
+  /** The ties between the corners a new column starts with: what the project says, or a new project's own choice while it has no concrete yet (model.js rcState). */
+  const newInner = () => (S().rc ? S().rc.settings.inner || null : barListOn(S()) ? 'rule' : null);
   const editEl = (id, patch, label = t('rc.undo.change')) => app.edit(label, (tx) => tx.updateRc(id, patch));
 
   // ---------------------------------------------------------------- settings
@@ -60,7 +62,7 @@ export function mountRc(app) {
       ...app.field(t('rc.set.stock'), app.numIn(s.stock, (v) => set({ stock: v }), { id: 'dc-rc-stock' })),
       ...app.field(t('rc.set.collap'), app.selectIn([['compression', t('rc.collap.compression')], ['tension', t('rc.collap.tension')]], s.colLap, (v) => set({ colLap: v }), { id: 'dc-rc-collap' })),
     ];
-    rows.push(...app.field(t('rc.set.inner'), app.selectIn([['', t('bar2.tie.none')], ['rule', t('bar2.tie.by-rule')]], s.inner || '', (v) => set({ inner: v || null }), { id: 'dc-rc-inner-new' })));
+    rows.push(...app.field(t('rc.set.inner'), app.selectIn([['', t('bar2.tie.none')], ['rule', t('bar2.tie.by-rule')]], newInner() || '', (v) => set({ inner: v || null }), { id: 'dc-rc-inner-new' })));
     if (s.grade && s.grade.fy !== s.fy) rows.push(...app.field(t('rc.set.grade'), el('span', { className: 'dc-note', dataset: { rcGradeOther: '' } }, t('bar2.grade.other', { name: s.grade.name, was: s.grade.fy, fy: s.fy }))));
     if (aci) rows.push(
       ...app.field(t('rc.set.lambda'), app.selectIn([['1', t('rc.lambda.normal')], ['0.75', t('rc.lambda.light')]], String(s.lambda), (v) => set({ lambda: Number(v) }), { id: 'dc-rc-lambda' })),
@@ -105,7 +107,7 @@ export function mountRc(app) {
     else e = { kind: k, a: [x1, y1], b: [x2, y2], z0: Math.min(z, z2), z1: Math.max(z, z2), t: add.t || D.t };
     // a bar set to match the steel the person works in: BS bars when the design code is EN 1992-1-1
     if ((S().rc?.settings?.code) === 'ec2') Object.assign(e, euroBars(k));
-    if (k === 'column' && (S().rc ? S().rc.settings.inner === 'rule' : barListOn(S()))) e.ties = { ...(e.ties || D.ties), inner: { k: 'rule' } };   // a new project's own choice (model.js rcState)
+    if (k === 'column' && newInner()) e.ties = { ...(e.ties || D.ties), inner: { k: 'rule' } };
     const id = app.edit(t('rc.undo.add', { kind: kindWord(k) }), (tx) => tx.addRc({ ...e, phase: app.phase?.() || 1 }));
     if (id) { app.print(t('rc.add.done', { kind: kindWord(k) })); app.select({ kind: 'rc', id }); }
   }

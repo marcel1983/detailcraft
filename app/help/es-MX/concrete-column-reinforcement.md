@@ -2,7 +2,7 @@
 title: Refuerce una columna rectangular de concreto
 summary: Un ejemplo resuelto de detallado de una columna rectangular de concreto en DetailCraft: colóquela, dele varillas longitudinales y amarres, lea las revisiones, el traslape encima y las marcas de varilla, y dibuje su hoja de taller.
 keywords: columna de concreto, columna rectangular, refuerzo de columna, varillas longitudinales, varillas verticales, amarres, estribos, ganchos, estribos suplementarios, amarres transversales, traslape, empalme, varillas de arranque, cuantía de acero de columna, 1 por ciento, 8 por ciento, separación de amarres, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de varilla, 8C1, 3C2
-from: 6c7f004c
+from: d404aac4
 ---
 
 Este tema toma una columna cuadrada desde cero hasta un detalle revisado, dibujado y listado. Las reglas generales para vigas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete); esta es la parte de la columna, con números que usted puede reproducir.
@@ -58,6 +58,8 @@ Con un solo amarre perimetral, solo se sostienen las varillas de esquina. ACI 31
 - {{ui:suplementarios, yo elijo las varillas}}: haga clic en las varillas de la sección pequeña, o marque sus números debajo.
 
 Un estribo suplementario tiene un gancho de 135° en un extremo y uno de 90° en el otro, y rodea el estribo y las varillas de las dos caras. En el estribo siguiente va volteado. {{ui:Gancho de 135° en los dos extremos}} los hace iguales; la lista llama entonces X135 a la forma, en lugar de X. Van en cada estribo, justo debajo, o encima al pie de la columna, donde no hay lugar abajo. Cuando las varillas están tan cerca que los ganchos de dos vecinos se tocarían, van en dos capas.
+
+Cuando las varillas llevan gancho arriba, los suplementarios de los últimos estribos van debajo de los dobleces, porque ahí las varillas se apartan de la cara del estribo. Si los estribos están tan juntos que no queda lugar debajo de los dobleces, los de más arriba no llevan suplementarios: la línea bajo la opción y un problema dicen cuántos.
 
 La línea bajo la opción dice cuántas varillas están sujetas. Un estribo suplementario que no cabe en el recubrimiento, o que chocaría con una varilla o con otro, se dibuja y se lista, pero sus varillas no cuentan como sujetas y un problema dice por qué. Aparecen en la vista 3D, en la sección de la hoja de taller con su marca, en la tabla de doblado, en los pesos y en el archivo IFC.
 

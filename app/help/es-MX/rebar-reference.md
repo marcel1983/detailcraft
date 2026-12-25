@@ -2,7 +2,7 @@
 title: Referencia de varillas
 summary: Tamaños de barra, dimensiones de ganchos, códigos de forma, longitudes de corte y columnas de la tabla de doblado que usa DetailCraft.
 keywords: varilla, tamaños de barra, ganchos, diámetro de doblado, códigos de forma, longitud de corte, tabla de doblado, lista de barras, astm a615, aci 318
-from: a11396de
+from: 244c30cc
 ---
 
 ## Tamaños de barra
@@ -56,7 +56,7 @@ Las barras de las parrillas y los arranques de una zapata tienen tres formas. La
 
 Las barras de malla con {{ui:Ganchos en los extremos}} activado son U; si no, S. Las barras de arranque con {{ui:Gancho en la parte inferior}} activado son L; si no, S.
 
-Los estribos y amarres cerrados de vigas y columnas son de forma T, o T90 cuando sus ganchos son de 90° en lugar de 135°: A y B son el ancho y el alto exteriores, C la cola recta del gancho. Los de un pedestal son iguales. Los estribos suplementarios, de un pedestal o de una columna, son de forma X: A el exterior sobre los dos ganchos, B la cola recta del gancho de 135°, C la del gancho de 90°. Con 135° en los dos extremos la forma es X135, y B y C son iguales.
+Los estribos y amarres cerrados de vigas y columnas son de forma T, o T90 cuando sus ganchos son de 90° en lugar de 135°: A y B son el ancho y el alto exteriores, C la cola recta del gancho. Los de un pedestal son iguales. Los estribos suplementarios, de un pedestal o de una columna, son de forma X: A el exterior sobre los dos ganchos, B la cola recta del gancho de 135°, C la del gancho de 90°. Con 135° en los dos extremos la forma es X135, y B y C son iguales; la tabla dice X135 con cualquier opción de códigos de forma, porque no es el número de ninguna norma.
 
 | DetailCraft | BS 8666:2020 | ACI 315-99 (Fig. 10) |
 |---|---|---|

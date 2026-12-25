@@ -73,7 +73,7 @@ function pedProblems(f, p, say) {
   if (p.innerDropped) say('foot.warn.ped-inner-lost', { n2: p.innerDropped });
   if (p.ties.inner?.k === 'hoops') say('foot.warn.ped-hoops', {});   // stored; the general rule stands in (foot-more.js crossOf)
   const { fit, free, lie } = pedHeld(p, G);
-  if (p.ties.inner) for (const s of ['w', 'd']) if (fit[s]) say('foot.warn.ped-fit-' + fit[s].why, { bar: q.name, which: barsWords({ [s]: fit[s].bad }), mm: r1(fit[s].mm) });
+  for (const s of ['w', 'd']) if (fit[s]) say('foot.warn.ped-fit-' + fit[s].why, { bar: q.name, which: barsWords({ [s]: fit[s].bad }), mm: r1(fit[s].mm) });
   // the bars
   const past = Math.max(...G.at.map(([x, y]) => pastSide(f, p.x + x, p.y + y, Math.abs(x) >= Math.abs(y) ? [x >= 0 ? 1 : -1, 0] : [0, y >= 0 ? 1 : -1]) + hookLeg(b) - b.db / 2));
   if (past > 1e-6) say('foot.warn.ped-hooks-out', { over: r1(past) }); else if (past + f.mat.cover > 1e-6) say('foot.warn.ped-hooks', { cover: r0(f.mat.cover) });
@@ -96,8 +96,8 @@ function pedProblems(f, p, say) {
   if (p.cover < cover - 0.05) say('foot.warn.ped-cover', { has: r0(p.cover), min: r0(cover) });
   if (Math.max(widest, p.ties.low ? p.ties.s : 0) > most + 0.05) say('foot.warn.ped-tie-s', { has: r0(Math.max(widest, p.ties.low ? p.ties.s : 0)), max: r0(most) });
   if (q.db < size - 0.05) say('foot.warn.ped-tie-size', { bar: q.name, long: b.name });
-  if ((free.w.length || free.d.length) && p.ties.inner) say('foot.warn.ped-free', { which: barsWords(free) });
-  else if ((free.w.length || free.d.length) && !p.ties.cross) say('foot.warn.ped-cross', { gap: r0(Math.max(p.long.nw > 2 ? G.gapW : 0, p.long.nd > 2 ? G.gapD : 0)) });
+  if ((free.w.length || free.d.length) && p.ties.cross) say('foot.warn.ped-free', { which: barsWords(free) });
+  else if (free.w.length || free.d.length) say('foot.warn.ped-cross', { gap: r0(Math.max(p.long.nw > 2 ? G.gapW : 0, p.long.nd > 2 ? G.gapD : 0)) });
 }
 
 /** A bar longer than what is sold is said and left as it is: with no laps set any of them, with laps those that are not a mat's (moreProblems has said those, and a pedestal's in one piece). */

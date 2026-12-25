@@ -30,7 +30,8 @@ const send = (m, at = '2026-12-25') => go(m, (tx) => Bl.addBarList(tx, { at, row
 }
 { // how many: 40 sent, 52 now
   const m = model(); go(m, (tx) => tx.addRc(col(0))); send(m); go(m, (tx) => tx.addRc(col(5000))); const t = Ui.changeTable(last(m)); eq(t.find((r) => r[0] === '3C1').slice(0, 5), ['3C1', 'another quantity', '15', '30', '+15'], 'the difference', t);
-  const s = Ui.changeSheets(last(m), { paper: P.paperOf('a3'), textWidth: Pdf.textWidth, title: 'Changes', model: 'm', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: String, scheduleDims: (a, d) => d }); ok(s.length === 1 && /before 15, now 30/.test(JSON.stringify(s)), 'and its sheet'); ok(!/\{\w+\}/.test(JSON.stringify(s)), 'whole words');
+  const s = Ui.changeSheets(last(m), { paper: P.paperOf('a3'), textWidth: Pdf.textWidth, ...Ui.changeHead(m.state.barLists.at(-1)), model: 'm', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: String, scheduleDims: (a, d) => d }); ok(s.length === 1 && /before 15, now 30/.test(JSON.stringify(s)), 'and its sheet'); ok(!/\{\w+\}/.test(JSON.stringify(s)), 'whole words');
+  for (const l of ['en', 'es-MX', 'es-ES']) { I.init({ strings: { ...strings('en'), ...strings(l) } }); const h = Ui.changeHead({ no: 99, at: '2026-12-25 04:21' }); ok(Pdf.textWidth(h.title, 3, true) < 86 && /2026-12-25 04:21/.test(h.sub) && Pdf.textWidth(h.sub, 3) < 230, l + ': the title stays in its half of the title block, the day is over the list', [Pdf.textWidth(h.title, 3, true), Pdf.textWidth(h.sub, 3)]); } I.init({ strings: strings('en') });
 }
 { // 6. the steel
   const two = (m) => { go(m, (tx) => { tx.addFooting({ x: 0, y: 0, top: 0, L: 2400, B: 2400, H: 500, fy: 420, peds: [structuredClone(Fr.PED_DEFAULTS)] }); tx.addFooting({ x: 5000, y: 0, top: 0, L: 2400, B: 2400, H: 500, fy: 550, peds: [structuredClone(Fr.PED_DEFAULTS)] }); }); return rows(m); };

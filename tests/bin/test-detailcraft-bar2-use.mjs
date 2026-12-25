@@ -57,6 +57,13 @@ const look = (m) => { const s = m.state, built = build(s), marks = Mk.markParts(
     dlg.close(); rc.openSheets({ footing: m.state.footings[0].id }); eq(has(rc.dialog, 'sheetGen').length, 1, 'opened again: one line'); rc.dialog.close(); gen.sync();
   }
 }
+{ // the choice for new columns shows what a new column gets, also before the project has any concrete; none can be chosen there and holds
+  const m = new Md.Model(Md.emptyState('New')); go(m, (tx) => tx.setSheetSetup({ sheetGen: 3 })); const nil = () => [], edit = (label, fn) => { let r = null; m.change(label, (tx) => { r = fn(tx) ?? true; return r; }); return r; }; let seen = {};
+  const rc = Ru.mountRc({ getModel: () => m, built: () => build(m.state), marks: () => look(m).marks, rb: () => Rd.rcBuild(m.state), schedule: nil, edit, print() {}, paper: () => 'a3', barLabel: String, shapeCode: String, scheduleDims: (s, d) => d, numIn: nil, textIn: nil, check: nil, selectIn: (o, v, set, { id } = {}) => { if (id) seen[id] = { v, set }; return []; }, field: nil, drawList() {}, remember() {}, restoreFocus() {}, root: new Node('main'), safeName: () => 'x' });
+  const shown = () => { seen = {}; rc.panel(); return seen['dc-rc-inner-new']; };
+  eq([!!m.state.rc, shown()?.v], [false, 'rule'], 'a new project: by the rule, as its first column gets them'); shown().set(''); eq([m.state.rc.settings.inner ?? null, shown().v], [null, ''], 'none: kept, and shown'); m.undo(); eq(shown().v, 'rule', 'undone');
+  go(m, (tx) => tx.setSheetSetup({ sheetGen: null })); eq(shown().v, '', 'the lists the older way: none');
+}
 { // 2 and 3. the pedestals of a footing in its panel
   const el = (await load('ui-util.js')).el, m = concrete(), id = m.state.footings[0].id, F = () => m.state.footings[0], printed = [];
   const field = (label, x) => [Object.assign(new Node('label'), { own: label }), x], box = (v, fn) => { const i = new Node('input'); i.checked = !!v; i.tick = () => fn(!v); return i; };

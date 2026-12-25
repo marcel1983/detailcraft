@@ -60,6 +60,8 @@ With one perimeter tie, only the corner bars are held. ACI 318-19 25.7.2.3 asks 
 
 A crosstie has a hook of 135° at one end and of 90° at the other, and goes round the tie and the bars of both faces. It is turned end for end at the next tie. {{ui:135° hook at both ends}} makes both alike; the list then calls the shape X135 instead of X. Crossties are at every tie, just under it, or over it at the foot of the column where there is no room below. Where bars stand so near that the hooks of two neighbors would meet, they lie in two layers.
 
+Where the top of the bars is hooked, the crossties of the last ties go under the bends, because the bars leave the face of the tie there. When the ties are so close together that there is no room left under the bends, the topmost ties have no crossties: the line under the choice and a problem say how many.
+
 The line under the choice says how many bars are held. A crosstie that does not fit in the cover, or that would stand in a bar or in another crosstie, is drawn and listed, but its bars are not counted as held and a problem says why. Crossties are in the 3D view, the section of the shop sheet with their mark, the bending schedule, the weights and the IFC file.
 
 Columns that were in a project already have no crossties until you choose them. In a new project, columns placed with {{ui:Add by grid}} start with those of the rule; {{ui:Ties between the corners of new columns}} in the settings of the {{ui:Concrete}} tab changes that. With EN 1992-1-1 crossties are drawn and listed, but whether the held bars are enough is not checked.

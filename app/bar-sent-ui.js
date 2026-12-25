@@ -3,7 +3,7 @@
  * bar-sent-ui.js — the lists of bars that were sent, on the screen (bar-sent.js, bar-list-rec.js): the line above the bending schedule, recording a list, what changed since the last one, taking it back.
  *
  *   mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) → { lines() → [nodes] }        for the bending schedule's tab (report-panel-ui.js)
- *   changeTable(changes, { codes, naming }) → rows of cells, the head first; plain: the differences as numbers, for a file      changeSheets(changes, o) → sheets, the bars to add (or less than before) as the bending list draws them
+ *   changeTable(changes, { codes, naming }) → rows of cells, the head first; plain: the differences as numbers, for a file      changeSheets(changes, o) → sheets (o.title and o.sub: changeHead(list)), the bars to add (or less than before) as the bending list draws them
  */
 import { el } from './ui-util.js';
 import { barListOn } from './sheet-gen.js';
@@ -28,10 +28,12 @@ export function changeTable(changes, { codes = 'dc', naming = 'imperial', plain 
   return [['mark', 'what', 'was', 'now', 'diff', 'size', 'shape', 'a', 'b', 'c', 'cut', 'steel'].map((k) => t('bar2.sent.col.' + k)),
     ...changes.rows.map((x) => { const r = seen(x.row), d = scheduleDims(r.shape, r.dims, codes); return [x.m, what(x), String(x.was), String(x.now), signed(x.now - x.was, plain), barLabel(r.bar, naming), shapeCode(r.shape, codes), mm(d.A), mm(d.B), mm(d.C), mm(r.length), r.grade]; })];
 }
+/** What stands in the title block, short enough for it, and over the list. */
+export const changeHead = (x) => ({ title: t('bar2.sent.sheet-title', { no: x.no || '?' }), sub: sayBarList(x) + '. ' + t('bar2.sent.sheet-note') });
 export function changeSheets(changes, o) {
   const own = { 'rc.sheet.bbs.title': o.title, 'rc.sheet.bbs.count': t('bar2.sent.col.diff'), 'rc.sheet.bbs.used': t('bar2.sent.col.what'), 'rc.sheet.bbs.none': t('bar2.sent.same') };
   const rows = changes.rows.map((x) => { const r = seen(x.row), n = x.now - x.was, unit = (barOf(r.bar)?.mass || 0) * r.length / 1000; return { ...r, mark: x.m, count: n, totalLength: r.length * n, totalWeight: unit * n, label: t('bar2.sent.row', { what: what(x), was: x.was, now: x.now }) + (r.grade ? ' · ' + r.grade : '') }; });
-  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, codesName: '', sub: t('bar2.sent.sheet-note'), listNotes: [] });
+  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, codesName: '', listNotes: [] });
 }
 
 export function mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) {
@@ -82,7 +84,7 @@ export function mountBarSent({ ST, root, print, edit, ask, download, safeName, a
     const x = lists().at(-1); if (!x) return;
     const c = since(x, ST.schedule.rows), rows = changeTable(c, names()), title = t('bar2.sent.title', { list: sayBarList(x) }), file = safeName() + ' ' + t('bar2.sent.file', { no: x.no || '?' });
     const pdf = async () => {
-      const pages = changeSheets(c, { paper: paperOf(ST.settings.paper), textWidth, title, model: S().name, ref: modelRef(S()), date: localDay(), bar: barOf, barLabel: (b) => barLabel(b, names().naming), shapeCode: (s) => shapeCode(s, names().codes) || s, scheduleDims: (s, d) => scheduleDims(s, d, names().codes) });
+      const pages = changeSheets(c, { paper: paperOf(ST.settings.paper), textWidth, ...changeHead(x), model: S().name, ref: modelRef(S()), date: localDay(), bar: barOf, barLabel: (b) => barLabel(b, names().naming), shapeCode: (s) => shapeCode(s, names().codes) || s, scheduleDims: (s, d) => scheduleDims(s, d, names().codes) });
       const { bytes, missing } = await toPdf(pages, { title }); if (await download(file + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(t('rc.sheets.saved', { n: pages.length }) + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : ''));
     };
     const csv = async () => { if (await download(file + '.csv', '\ufeff' + toCsv(changeTable(c, { ...names(), plain: true })), 'text/csv')) print(t('bar2.sent.saved')); };

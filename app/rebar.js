@@ -67,7 +67,7 @@ export const barLabel = (name, naming = 'imperial') => { const b = BARS.get(name
 /** A shape's code in a schedule: 'dc' (S / L / U), 'aci' (ACI 315-99 Fig. 10), 'bs8666'. */
 export function shapeCode(shape, standard = 'dc') {
   if (standard === 'bs8666') return { S: '00', L: '11', U: '21' }[shape] || shape;
-  if (standard === 'aci') return shape === 'U' ? '2' : '';
+  if (standard === 'aci') return shape === 'U' ? '2' : shape === 'X135' ? shape : '';   // X135 has the same A, B and C as X: its own name tells the bender of the second hook of 135°
   return shape;
 }
 /** The schedule's A, B, C in the chosen standard's order (BS 8666 shape 21 has the middle as B). */

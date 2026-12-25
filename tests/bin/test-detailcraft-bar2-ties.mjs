@@ -37,7 +37,7 @@ const apart = (a, b, c, d) => { let m = 1e9; const v = d.map((x, i) => x - c[i])
 const tubes = (groups) => groups.flatMap((g) => g.polys.map((p) => { const q = tessellate(p, g.rc, 8), r = Rb.BARS.get(g.bar).db / 2; return { role: g.role, r, q, lo: [0, 1, 2].map((i) => Math.min(...q.map((v) => v[i])) - r), hi: [0, 1, 2].map((i) => Math.max(...q.map((v) => v[i])) + r) }; }));
 const worst = (all) => { let w = 0; for (const c of all.filter((x) => x.role === 'cross')) for (const o of all) { if (o === c || [0, 1, 2].some((i) => c.lo[i] > o.hi[i] || c.hi[i] < o.lo[i])) continue; for (let i = 1; i < c.q.length; i++) for (let j = 1; j < o.q.length; j++) w = Math.max(w, c.r + o.r - apart(c.q[i - 1], c.q[i], o.q[j - 1], o.q[j])); } return w; };
 { // 3. many made-up columns, in 3D: a crosstie stands in nothing, stays in the concrete, and goes round the bar it is said to hold; or it is said not to
-  const R = (() => { let s = 4711; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), pick = (l) => l[Math.floor(R() * l.length)]; let n = 0, fine = 0, said = 0;
+  const R = (() => { let s = 4711; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), pick = (l) => l[Math.floor(R() * l.length)]; let n = 0, fine = 0, said = 0, bared = 0;
   for (let k = 0; k < 40; k++) {
     const e = { w: pick([300, 400, 600, 800]), d: pick([300, 500, 700]), rot: 0, cover: pick([25, 40]), long: { bar: pick(['#5', '#8', '#11']), nw: pick([2, 3, 4, 6]), nd: pick([3, 4, 5]) }, ties: { bar: pick(['#3', '#4']), hook: pick([90, 135]), first: pick([10, 50]), inner: { k: pick(['rule', 'each']), ...(R() < 0.3 ? { ends: 135 } : {}) } }, top: pick(['splice', 'hook', 'straight']), z1: 1500 };
     const it = one(e), all = tubes(it.res.groups), bad = worst(all), fit = codes(it).filter((c) => /^cross-(fit|stack)/.test(c)), h = it.res.info.held; n += count(it);
@@ -45,10 +45,10 @@ const worst = (all) => { let w = 0; for (const c of all.filter((x) => x.role ===
     for (const c of all) if (c.role === 'cross') { if (!ok(c.lo[2] > -0.01 && c.hi[2] < 1500.01 && c.lo[0] > -e.w / 2 && c.hi[0] < e.w / 2, 'in the concrete', e)) break; }
     // a bar that is held has steel of a crosstie on its outer side within a tie's reach, at both faces and at every tie
     const levels = it.res.groups.filter((g) => g.role === 'tie').reduce((s, g) => s + g.count, 0), bars = it.res.groups.filter((g) => g.role === 'long').flatMap((g) => g.polys.map((p) => p[0])), xs = [...new Set(bars.map((p) => Math.round(p[0] * 10) / 10))].sort((a, b) => a - b), face = Math.max(...bars.map((p) => p[1])), db = Rb.BARS.get(e.long.bar).db, q = Rb.BARS.get(e.ties.bar).db;
-    if (e.top !== 'splice') continue;
-    for (const i of h.held.w) for (const s of [-1, 1]) { const hold = all.filter((c) => c.role === 'cross' && c.q.some((v) => Math.abs(v[0] - xs[i]) < db && Math.abs(v[1] - s * (face + (db + q) / 2)) < 1.5)).length; if (!ok(hold === levels, 'held at every tie, on both faces', [i, s, hold, levels, e])) break; }
+    const bare = h.top?.n || 0; bared += bare; if (!ok(!!bare === codes(it).includes('cross-top'), 'ties that have none are said', [bare, codes(it), e])) break;
+    for (const i of h.held.w) for (const s of [-1, 1]) { const hold = all.filter((c) => c.role === 'cross' && c.q.some((v) => Math.abs(v[0] - xs[i]) < db && Math.abs(v[1] - s * (face + (db + q) / 2)) < 1.5)).length; if (!ok(hold === levels - bare, 'held at every tie but those that are said, on both faces', [i, s, hold, levels, bare, e])) break; }
   }
-  ok(n > 800 && fine > 15 && said > 3, 'enough of both kinds', [n, fine, said]);
+  ok(n > 800 && fine > 15 && said > 3 && bared > 0, 'enough of all kinds', [n, fine, said, bared]);
 }
 { // 4. end for end: at the next tie, and round the section
   const it = one(sq(600, 4, { k: 'each' })), l = it.res.info.cross, from = (q) => { const long = Math.hypot(...q.pts[1].map((v, i) => v - q.pts[2][i])), a = q.pts[0].map((v, i) => v - q.pts[1][i]), b = q.pts[2].map((v, i) => v - q.pts[1][i]); return Math.sign((a[0] * b[0] + a[1] * b[1]) / long > 1 ? 1 : -1) * Math.sign(q.side === 'w' ? b[1] : b[0]); };
@@ -72,6 +72,29 @@ const worst = (all) => { let w = 0; for (const c of all.filter((x) => x.role ===
 { // 7. what has none is as it was: nothing in the file, and one step to undo
   const m = model([sq(600, 4)]), id = m.state.rc.elements[0].id, was = m.toJSON(); ok(!/inner/.test(was), 'nothing of it in the file'); m.change('x', (tx) => tx.updateRc(id, { ties: { inner: { k: 'each' } } })); eq(Rd.rcBuild(m.state).items[0].res.info.cross.length, 60, 'on'); m.undo(); eq(m.toJSON(), was, 'undone');
   const nw = new Md.Model(Md.emptyState('n')); nw.change('x', (tx) => { tx.setSheetSetup({ sheetGen: 3 }); tx.addRc({ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000 }); return true; }); eq([nw.state.rc.settings.inner, nw.state.rc.elements[0].ties.inner], ['rule', undefined], 'a new project with the newer lists: new columns by the rule; one from elsewhere stays as it comes');
+}
+{ // 8. hooked at the top and ties close together: the topmost ties have none, and it is said
+  const e = (bar, s, top = 'hook') => ({ w: 600, d: 600, long: { bar, nw: 3, nd: 3 }, top, ties: { bar: '#4', s, first: 50, ends: { len: 600, s }, inner: { k: 'each' } } }), at = (it) => new Set(it.res.info.cross.map((q) => q.level)).size, words = (it) => it.checks.filter((c) => c.code === 'cross-top').map((c) => Rd.checkText(c).text || Rd.checkText(c)).join();
+  for (const [bar, s, ties, bare] of [['#8', 100, 30, 1], ['#11', 100, 30, 2], ['#11', 150, 21, 1], ['#8', 150, 21, 0]]) { const it = one(e(bar, s)); eq([it.res.info.stations.length, at(it), it.res.info.held.top], [ties, ties - bare, bare ? { n: bare, of: ties } : null], bar + ' at ' + s); eq(codes(it).includes('cross-top'), bare > 0, 'said when there are'); }
+  ok(/^The topmost of the 30 ties has/.test(words(one(e('#8', 100)))) && /^The top 2 of 30 ties have/.test(words(one(e('#11', 100)))), 'how many, in words', words(one(e('#11', 100))));
+  eq(codes(one(e('#8', 100, 'straight'))).filter((c) => /cross/.test(c)), [], 'straight: at every tie'); eq(codes(one({ ...e('#8', 100), ties: { bar: '#4', s: 100, first: 50 } })).includes('cross-top'), false, 'and nothing of it where none were asked');
+}
+{ // 9. pedestals with the usual crossties: one that does not fit is a problem too, as the form says it
+  const ped = (p) => { const f = model([], null, [{ starters: { on: false }, peds: [{ ...structuredClone(Fr.PED_DEFAULTS), ...p, long: { ...Fr.PED_DEFAULTS.long, ...p.long }, ties: { ...Fr.PED_DEFAULTS.ties, ...p.ties } }] }]).state.footings[0]; return { f, held: Fm.pedHeld(f.peds[0], Fm.pedestal(f, f.peds[0])), said: Rb.footingProblems(f).map((x) => x.text || String(x)).join(' ') }; };
+  const e = (inner) => ped({ w: 700, d: 400, h: 900, cover: 40, long: { bar: '#5', nw: 5, nd: 5, join: 'lap' }, ties: { bar: '#4', s: 150, top: 2, low: 0, cross: true, ...(inner ? { inner } : {}) } });
+  const usual = e(null); ok(usual.held.fit.d && usual.held.free.d.length, 'this one does not fit', usual.held); ok(/hooks of its #4 crossties/.test(usual.said) && /that no tie holds/.test(usual.said), 'the usual ones: said', usual.said); ok(/hooks of its #4 crossties/.test(e({ k: 'each' }).said), 'as with chosen ones');
+  ok(!/crosstie|no tie holds/.test(ped({ w: 600, d: 600, h: 900, long: { nw: 4, nd: 4 } }).said), 'and nothing where they fit'); ok(/Turn the crossties on/.test(ped({ w: 700, d: 400, h: 900, long: { nw: 5, nd: 5 }, ties: { cross: false } }).said), 'none at all: turn them on');
+  const R = (() => { let s = 99; return () => (s = (s * 16807) % 2147483647) / 2147483647; })(), pick = (l) => l[Math.floor(R() * l.length)]; let n = 0;
+  for (let k = 0; k < 300; k++) { const q = ped({ w: pick([400, 500, 700]), d: pick([400, 500]), h: 900, cover: pick([40, 50]), long: { bar: pick(['#5', '#6', '#8']), nw: pick([3, 4, 5]), nd: pick([2, 4, 5]), join: pick(['one', 'lap']) }, ties: { bar: pick(['#3', '#4']), s: 150 } }), F = q.held.free, bad = F.w.length + F.d.length > 0; if (bad) n++; if (!ok(!bad || /no tie holds|cannot|room/.test(q.said), 'what the form says is in the problems', [q.f.peds[0], q.said])) break; }
+  ok(n > 5, 'enough that do not fit', n);
+}
+{ // 10. the elevation of a column with crossties: what the bars are stands beside it, no line through it; and the shape's name in every choice of codes
+  const m = model([{ ...sq(600, 5, { k: 'each' }), z1: 4000 }]), rb = Rd.rcBuild(m.state), it = rb.items[0], sch = Rd.mergeSchedule(Rb.bendingSchedule([]), rb), draw = (paper) => Sh.elementSheet({ el: it.el, res: it.res, marks: sch.byElement.get(it.el.id), notes: [], n: 1, total: 1 }, { paper: P.paperOf(paper), textWidth: Pdf.textWidth, w: (k) => k, model: 'm', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: String, scheduleDims: (a, d) => d, codeName: 'c', listNotes: [] });
+  for (const paper of ['a4', 'a3', 'a1']) {
+    const s = draw(paper), texts = s.items.filter((i) => i.k === 'text' && /^\d+ #\d+ \S+$/.test(i.s)), lines = s.items.filter((i) => i.k === 'path').flatMap((i) => i.pts.slice(1).map((b, k) => [i.pts[k], b])); ok(texts.length === 3, paper + ': ties, crossties and bars', texts.map((x) => x.s));
+    for (const x of texts) { const w = Pdf.textWidth(x.s, x.h), x0 = x.align === 'center' ? x.x - w / 2 : x.x, hit = lines.filter(([a, b]) => { for (let k = 0; k <= 200; k++) { const X = a[0] + (b[0] - a[0]) * k / 200, Y = a[1] + (b[1] - a[1]) * k / 200; if (X > x0 && X < x0 + w && Y > x.y && Y < x.y + x.h * 0.7) return true; } return false; }).length; ok(!hit, paper + ': no line through ' + x.s, hit); }
+  }
+  eq(['dc', 'aci', 'bs8666'].map((c) => Rb.shapeCode('X135', c)), ['X135', 'X135', 'X135'], '135° at both ends has a name in every choice'); eq([Rb.shapeCode('X', 'aci'), Rb.shapeCode('L', 'aci'), Rb.shapeCode('U', 'aci')], ['', '', '2'], 'and the others stay');
 }
 console.log('detailcraft bar2 ties: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

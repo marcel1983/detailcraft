@@ -2,7 +2,7 @@
 title: Armar un pilar rectangular de hormigón
 summary: Ejemplo resuelto de detallado de un pilar rectangular de hormigón en DetailCraft: colóquelo, dele barras longitudinales y cercos, lea las comprobaciones, el solape encima y las marcas de barras, y dibuje su hoja de taller.
 keywords: pilar de hormigón, pilar rectangular, armadura de pilar, barras longitudinales, barras verticales, cercos, estribos, cercos suplementarios, cercos transversales, empalme por solape, solape, barras de arranque, cuantía de pilar, 1 por ciento, 8 por ciento, separación de cercos, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de barras, 8C1, 3C2
-from: 6c7f004c
+from: d404aac4
 ---
 
 Este tema lleva un pilar cuadrado desde cero hasta un detalle comprobado, dibujado y con su lista de barras. Las reglas generales de vigas, losas y muros están en [Detallar hormigón armado](topic:reinforced-concrete); esto es la parte del pilar, con números que puede reproducir.
@@ -58,6 +58,8 @@ Con un solo cerco perimetral, solo quedan sujetas las barras de esquina. ACI 318
 - {{ui:suplementarios, yo elijo las barras}}: haga clic en las barras de la sección pequeña, o marque sus números debajo.
 
 Un cerco suplementario tiene un gancho de 135° en un extremo y uno de 90° en el otro, y rodea el cerco y las barras de las dos caras. En el cerco siguiente va girado. {{ui:Gancho de 135° en los dos extremos}} los hace iguales; la lista llama entonces X135 a la forma, en lugar de X. Van en cada cerco, justo debajo, o encima al pie del pilar, donde no hay sitio abajo. Cuando las barras están tan cerca que los ganchos de dos vecinos se tocarían, van en dos capas.
+
+Cuando las barras llevan gancho arriba, los suplementarios de los últimos cercos van debajo de los dobleces, porque ahí las barras se apartan de la cara del cerco. Si los cercos están tan juntos que no queda sitio debajo de los dobleces, los de más arriba no llevan suplementarios: la línea bajo la opción y un problema dicen cuántos.
 
 La línea bajo la opción dice cuántas barras están sujetas. Un cerco suplementario que no cabe en el recubrimiento, o que chocaría con una barra o con otro, se dibuja y se lista, pero sus barras no cuentan como sujetas y un problema dice por qué. Aparecen en la vista 3D, en la sección de la hoja de taller con su marca, en la tabla de doblado, en los pesos y en el archivo IFC.
 

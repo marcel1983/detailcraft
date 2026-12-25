@@ -6,7 +6,7 @@
  *   innerField(ui, o) → [nodes] for a form in two columns
  *     ui = { field(label, control) → [nodes], selectIn(options, value, go, { id }) }
  *     o = { id, label, inner (the record or null), nw, nd, w, d (the section, mm), gaps ([along the width, along the depth] clear between two bars), bars (how many in all),
- *           state { want, held, free: each { w: [i], d: [i] } }, checked (is the rule for bars that are not held looked at), set(inner | null) }
+ *           state { want, held, free: each { w: [i], d: [i] }, top: { n, of } (ties that have no crossties) }, checked (is the rule for bars that are not held looked at), set(inner | null) }
  *   A click gives 'list' with the bars as they are drawn and that one changed, so that nothing else changes with it.
  */
 import { el } from './ui-util.js';
@@ -48,7 +48,7 @@ export function innerField(ui, { id, label, inner, nw, nd, w, d, gaps, bars, sta
   const out = [...ui.field(label, ui.selectIn(kinds, inner?.k || '', (k) => put(k), { id }))];
   if (inner && inner.k !== 'hoops') { const c = el('input', { type: 'checkbox', checked: ends === 135, id: id + '-ends' }); c.addEventListener('change', () => put(inner.k, { ends: c.checked ? 135 : null })); out.push(...ui.field(t('bar2.tie.ends'), c)); }
   const held = 4 + 2 * (state.held.w.length + state.held.d.length), free = barsWords(state.free), rest = held < bars;
-  const says = t('bar2.tie.has', { n: bars, held }) + (!rest ? '' : ' ' + (!checked ? t('bar2.tie.ec') : free ? t('bar2.tie.free', { which: free }) : t('bar2.tie.ok')));
+  const says = t('bar2.tie.has', { n: bars, held }) + (state.top ? ' ' + t('bar2.tie.top', state.top) : '') + (!rest ? '' : ' ' + (!checked ? t('bar2.tie.ec') : free ? t('bar2.tie.free', { which: free }) : t('bar2.tie.ok')));
   out.push(el('div', { style: 'grid-column:1/-1', dataset: { innerTies: id } }, ...(inner?.k === 'list' ? [...section({ nw, nd, w, d, state }, toggle, id), el('p', { className: 'dc-note' }, t('bar2.tie.pick'))] : []), el('p', { className: 'dc-note', dataset: { innerSays: '' } }, says)));
   return out;
 }
