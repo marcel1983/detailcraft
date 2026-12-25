@@ -287,7 +287,7 @@ function poseOf(p, tol, own, dir) {
 export function weldForm(w) {
   const g = w.groove;
   return [w.kind, r(w.size || 0, 0.01), w.both ? 1 : 0, w.allRound ? 1 : 0, g ? [r(g.angle || 0, 1), r(g.root || 0, 1), r(g.depth || 0, 0.1), r(g.throat || 0, 0.1), g.double ? 2 : g.bar ? 1 : 0] : 0, ...(w.slot ? [[r(w.slot.t, 0.1), r(w.slot.lap, 1)]] : []), ...(w.dc ? ['dc'] : []),
-    ...(w.hand ? [{ hand: [w.sides === 'far' ? 'near' : w.sides, r(w.sizeFar || 0, 0.01), r(w.len || 0, 0.1), r(w.pitch || 0, 0.1), w.field ? 1 : 0, g?.bar ? 1 : 0, w.tail || '', ...(g?.vee ? ['v'] : [])] }] : [])];   // put in by hand: what its symbol says besides
+    ...(w.hand ? [{ hand: [w.sides === 'far' ? 'near' : w.sides, r(w.sizeFar || 0, 0.01), r(w.len || 0, 0.1), r(w.pitch || 0, 0.1), w.field ? 1 : 0, g?.bar ? 1 : 0, w.tail || '', ...(g?.vee ? ['v'] : g?.square ? ['s'] : [])] }] : [])];   // put in by hand: what its symbol says besides
 }
 
 /** Where a weld put in by hand lies in its assembly: the ends and the middle of its line on each side that has one, whichever end it was drawn from. */
