@@ -116,6 +116,7 @@ export function* constructSteps(state, built, optsIn = {}) {
     }
   }
   if (on.has('weld')) {
+    const full = new Set((state.gens || []).filter((g) => g.kind === 'tank').flatMap((g) => Object.entries(g.made?.w || {}).filter(([k]) => /^[HEL]/.test(k)).flatMap(([, l]) => l)));   // the laps of a tank's bottom: its standard asks for a fillet as large as the plate is thick, and its sheet says so (AISC 360 J2.2b lets a drawing ask for that)
     const groups = new Map();   // the same size on the same thickness is one problem naming every connection that has it
     let k = 0;
     for (const w of built.welds || []) {
@@ -126,7 +127,7 @@ export function* constructSteps(state, built, optsIn = {}) {
       if (!ts.length) continue;
       const thin = Math.min(...ts);
       const min = thin <= 6.35 ? 3 : thin <= 12.7 ? 5 : thin <= 19.05 ? 6 : 8;
-      const max = thin < 6.35 ? thin : thin - 1.6;
+      const max = thin < 6.35 || full.has(w.hand) ? thin : thin - 1.6;
       const which = w.size < min - 1e-6 ? 'min' : w.size > max + 1e-6 && laps(...w.between.map((id) => built.byId.get(id))) ? 'max' : null;
       if (!which) continue;
       const key = which + ':' + w.size + ':' + r1(thin);

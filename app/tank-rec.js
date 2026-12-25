@@ -11,9 +11,18 @@
  *     plates 0 | n      round each course; 0: as few as the sheet allows          stag 'half' | mm      how far the seams of one course are from those of the next, along the shell
  *     seam      the angle of the first seam          vj, hj { gap, bev, face, side 'out' | 'in' }      the upright and the level seams          ship 'plates' | 'courses' | 'one' }
  *
+ *   and, each only when the tank has it (file version 24; null: taken from the calculation, tank-settle.js):
+ *     bottom { kind 'disc' (one plate) | 'lap' (plates lapped, a fillet on top) | 'strip' (butt-welded on a backing strip) | 'butt' (butt-welded without one), t, ca, mat, beyond (past the outside of the shell, when it has no annular plates),
+ *       dir (of its rows), over (the lap between two of its plates), lap (that on the annular plates), groove 'v' | 'x' (double V) | 'square', gap (null: by the kind of joint, tank-joint.js), bev: its butt joints and those of the annular plates, st, sw: the backing strip }
+ *     ring { t, mat, inside (from the shell to the edge of the bottom), outside, back 'strip' | 'none' (their butt joints) }      annular plates          foot { in, out }      the fillets between shell and bottom
+ *     top { sec, mat, turn 'out' | 'in' (its level leg), leg 'up' | 'level' (where the first leg of its name goes), weld }      an angle beside the top of the shell
+ *     rings { at [height of the upper face], sec, mat, weld }      stiffening rings outside, one section          bar      the longest bar they are rolled from
+ *     cover 'open' | 'supported' | 'self'      the roof it will have: said for the check of the top angle, not made
+ *
  *   TANK_DEFAULTS      cleanTank(raw) → the record, or null when a value is there that it cannot have: a tank of other sizes than those written is never made
  *   oneSteel(name) → is it one steel, not a list of them
  *   LATER      the parts of a tank this version does not make: a record that has one is not read (it would be saved without it)
+ *   PART_DEFAULTS      the parts beside the shell as they are first asked for          usesTankParts(state) → does a tank have one of them
  *   usesTank(state) → is there a tank among its forms (model.js: the version of the file)
  */
 import { place } from './gen-kit.js';
@@ -21,10 +30,15 @@ import { RANGE, text as plain } from './tank/input.js';
 import { STANDARDS } from './tank/values.js';
 
 export const TANK_CODES = ['none', ...Object.keys(STANDARDS)], TANK_METHODS = ['basic', 'appA', 'shop'], TANK_UNITS = ['si', 'us'], TANK_WATER = ['unsaid', 'drinking', 'other'], TANK_AT = ['mid', 'out', 'in'], TANK_FROM = ['top', 'overflow', 'given'], TANK_SHIP = ['plates', 'courses', 'one'], TANK_BEVEL = ['out', 'in'];
-export const LATER = ['bottom', 'ring', 'foot', 'top', 'rings', 'roof', 'open', 'rests', 'chairs', 'loads', 'order'];
+export const LATER = ['roof', 'open', 'rests', 'chairs', 'loads', 'order'];
 /** The least and the most of what the calculation does not read. */
-export const SPAN = Object.freeze({ l: [500, 30000], w: [300, 6000], trim: [0, 50], plates: [0, 24], stag: [0, 60000], seam: [-360, 360], gap: [0, 4], bev: [0, 60], face: [0, 200] });
-export const MOST_COURSES = 20, MOST_TS = 40, MOST_STEELS = 20;
+export const SPAN = Object.freeze({ l: [500, 30000], w: [300, 6000], trim: [0, 50], plates: [0, 24], stag: [0, 60000], seam: [-360, 360], gap: [0, 4], bev: [0, 60], face: [0, 200],
+  beyond: [5, 500], lap: [10, 300], root: [0, 12], angle: [5, 60], st: [3, 20], sw: [25, 150], inside: [50, 5000], weld: [3, 25], z: [50, 60000], bar: [1000, 15000] });
+export const MOST_COURSES = 20, MOST_TS = 40, MOST_STEELS = 20, MOST_RINGS = 6;
+export const TANK_BOTTOM = ['disc', 'lap', 'strip', 'butt'], TANK_GROOVE = ['v', 'square', 'x'], TANK_BACK = ['strip', 'none'], TANK_COVER = ['open', 'supported', 'self'], TANK_TURN = ['out', 'in'], TANK_LEG = ['up', 'level'];
+/** What a part has when it is first asked for; null: taken from the calculation (tank-settle.js). */
+export const PART_DEFAULTS = Object.freeze({ bottom: { kind: 'butt', t: null, ca: null, mat: 'A36', beyond: null, dir: 0, over: 40, lap: 50, groove: 'v', gap: null, bev: 30, st: 6, sw: 50 }, ring: { t: null, mat: 'A36', inside: null, outside: null, back: 'strip' }, foot: { in: null, out: null }, top: { sec: 'L3x3x1/4', mat: 'A36', turn: 'out', leg: 'up', weld: 5 }, rings: { at: [], sec: 'L4x3x1/4', mat: 'A36', weld: 5 }, bar: 6000 });
+export const PART_KEYS = ['bottom', 'ring', 'foot', 'top', 'rings', 'bar', 'cover'];
 
 const joint = () => ({ gap: 2, bev: 30, face: 2, side: 'out' });
 export const TANK_DEFAULTS = Object.freeze({
@@ -53,6 +67,19 @@ export function cleanTank(raw) {
     courses, stock: { l: num(S.l, SPAN.l, D.stock.l), w: num(S.w, SPAN.w, D.stock.w), trimL: num(S.trimL, SPAN.trim, D.stock.trimL), trimW: num(S.trimW, SPAN.trim, D.stock.trimW), ts: [...new Set(list(S.ts, MOST_TS).map((t) => num(t, RANGE.t, null, true)))].sort((a, b) => a - b) },
     plates: whole(raw.plates, SPAN.plates, 0), stag: raw.stag === 'half' ? 'half' : num(raw.stag, SPAN.stag, 'half'), seam: num(raw.seam, SPAN.seam, 0), vj: seam(raw.vj, D.vj), hj: seam(raw.hj, D.hj), ship: word(raw.ship, TANK_SHIP, D.ship),
   };
+  // the parts beside the shell: a key is there only when the part is, so a tank without them is saved as it was before they existed
+  const P = PART_DEFAULTS, has = (k) => !none(raw[k]), steel = (v, d) => { if (none(v)) return d; const s = text(v, 30); return s && oneSteel(s) ? s : no(d); }, name = (v, d) => (none(v) ? d : text(v, 40) || no(d));
+  if (has('bottom')) { const q = part(raw.bottom), d = P.bottom; out.bottom = { kind: word(q.kind, TANK_BOTTOM, d.kind), t: num(q.t, RANGE.t, null), ca: num(q.ca, RANGE.ca, null), mat: steel(q.mat, d.mat), beyond: num(q.beyond, SPAN.beyond, null), dir: num(q.dir, SPAN.seam, d.dir), over: num(q.over, SPAN.lap, d.over), lap: num(q.lap, SPAN.lap, d.lap), groove: word(q.groove, TANK_GROOVE, d.groove), gap: num(q.gap, SPAN.root, null), bev: num(q.bev, SPAN.angle, d.bev), st: num(q.st, SPAN.st, d.st), sw: num(q.sw, SPAN.sw, d.sw) }; }
+  if (has('ring')) { const q = part(raw.ring); out.ring = { t: num(q.t, RANGE.t, null), mat: steel(q.mat, P.ring.mat), inside: num(q.inside, SPAN.inside, null), outside: num(q.outside, SPAN.beyond, null), back: word(q.back, TANK_BACK, P.ring.back) }; }
+  if (has('foot')) { const q = part(raw.foot); out.foot = { in: num(q.in, SPAN.weld, null), out: num(q.out, SPAN.weld, null) }; }
+  if (out.bottom && !out.foot) out.foot = { ...P.foot };
+  if (has('top')) { const q = part(raw.top), d = P.top; out.top = { sec: name(q.sec, d.sec), mat: steel(q.mat, d.mat), turn: word(q.turn, TANK_TURN, d.turn), leg: word(q.leg, TANK_LEG, d.leg), weld: num(q.weld, SPAN.weld, d.weld) }; }
+  if (has('rings')) { const q = part(raw.rings), d = P.rings, at = [...new Set(list(q.at, MOST_RINGS).map((z) => num(z, SPAN.z, null, true)))].sort((a, b) => a - b); if (!at.length) no(null); out.rings = { at, sec: name(q.sec, d.sec), mat: steel(q.mat, d.mat), weld: num(q.weld, SPAN.weld, d.weld) }; }
+  if (has('bar')) out.bar = num(raw.bar, SPAN.bar, P.bar); else if (out.top || out.rings) out.bar = P.bar;
+  if (has('cover')) out.cover = word(raw.cover, TANK_COVER, null);
+  if ((out.foot && !out.bottom) || (out.bar !== undefined && !out.top && !out.rings)) no(null);   // they say something of a part that is not there
   return ok ? out : null;
 }
+/** Has one of them something that builds before version 24 of the file do not know? */
+export const usesTankParts = (state) => (state.gens || []).some((g) => g.kind === 'tank' && PART_KEYS.some((k) => g.rec?.[k] !== undefined)) || (state.welds || []).some((w) => w.reach || w.groove?.square);   // a weld with a reach of its own or a square groove (hand-welds.js), also when its form was let go
 export const usesTank = (state) => (state.gens || []).some((g) => g.kind === 'tank');
