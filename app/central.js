@@ -8,7 +8,7 @@
  *   - undo of an edit that was never sent
  *   - the question before a large delete (central-hold.js); the words are in central-ui.js, which gives them with .answerWith(fn)
  *
- *   startCentral(app, fileHost, meta) → Central     meta: { project, name, user, shown }
+ *   startCentral(app, fileHost, meta) → Central     meta: { project, name, user, shown, build (the version of the program the page is from: server/program.mjs) }
  *   Central: .status 'joining' | 'on' | 'away' | 'out' · .rights · .phases · .kinds (null: all) · .waiting (edits not answered) · .refused [{ label, text, at }] · .people · .on(fn) · .save() · .read(path) · .copyOfMine() → the file of the
  *            window's model as it was before edits were put back, or null · .again() · .on
  *   Kept (work kept in the browser; `box` { list(), put(rec), drop(id) }, indexedBox() the browser's own)      offlineUndo(model, client, isAway)      whyText(b, label), overText(b), takenText(b) → plain words
@@ -179,6 +179,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
       else if (b.dc === 'over') { const l = overText(b); if (!l.length) return; app.print(l[0] + (l.length > 1 ? ' ' + t('central.over.more', { n: l.length - 1 }) : '')); C.refused = [...l.map((text) => ({ label: '', text, at: Date.now() })), ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'rights') { C.rights = Array.isArray(b.rights) ? b.rights.filter((x) => typeof x === 'string') : []; C.phases = Array.isArray(b.phases) ? b.phases : null; C.kinds = Array.isArray(b.kinds) ? b.kinds : null; say(); }
       else if (b.dc === 'guard') { C.guard = b.guard || null; hold?.merge(b.recent); hold?.again(); }
+      else if (b.dc === 'program') { C.notice = t('central.program.told'); app.print(C.notice); say(); }   // somebody put another version of the program on the server's disk
       else if (b.dc === 'big') { const text = bigText(b); app.print(text); C.refused = [{ label: '', text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'taken') { const text = takenText(b); app.print(text); C.refused = [{ label: '', text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'need' && Array.isArray(b.hashes)) void sendTexts(b.hashes);
@@ -224,7 +225,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
   app.central = Object.assign(app.central || {}, { messages, on: C });
   const adapter = createLiveAdapter({ host: fileHost });
   if (leftover) proof.away = { q: leftover.q, n: leftover.n, closed: true };
-  client = await fileHost.live.join({ adapter, name: me.user.shown, url: `${win.location.protocol === 'https:' ? 'wss' : 'ws'}://${win.location.host}/ws/${meta.project}`, proof });
+  client = await fileHost.live.join({ adapter, name: me.user.shown, url: `${win.location.protocol === 'https:' ? 'wss' : 'ws'}://${win.location.host}/ws/${meta.project}${meta.build ? '?v=' + meta.build : ''}`, proof });
   client.tellSeen = true; client.lookText = (label) => whyText({ code: 'look' }, label);
   if (leftover) {   // the window that was closed goes on here: its number in the session, and its edits
     client.c = leftover.c; client.token = leftover.token; client.everWelcomed = true; client.n = leftover.n; client.q = 0;

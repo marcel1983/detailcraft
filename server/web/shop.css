@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* shop.css — the server's own screens (server/web/). */
 :root { color-scheme: light dark; --bg: light-dark(#f3f6f8, #10161d); --card: light-dark(#fff, #18212b); --ink: light-dark(#17202b, #e8eef4); --ink-2: light-dark(#34404e, #b9c5d1); --line: light-dark(#c4ced8, #3a4754); --main: light-dark(#6a1fb0, #b98af0); --main-ink: light-dark(#fff, #150a22); --red: light-dark(#b3122e, #ff8d9c); --warn: light-dark(#fff3d6, #3a2e10); }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 header { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .6rem 1.25rem; background: var(--card); border-bottom: 1px solid var(--line); }
 nav { display: flex; flex-wrap: wrap; gap: .25rem; flex: 1; }
@@ -28,6 +28,7 @@ button:disabled { opacity: .55; cursor: default; } :focus-visible { outline: 3px
 .foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; margin-top: .75rem; } .foot.start { justify-content: flex-start; } .narrow .foot { justify-content: space-between; }
 .scroll { overflow: auto; max-height: 32rem; } table { border-collapse: collapse; width: 100%; } th, td { text-align: start; padding: .45rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; } thead th { position: sticky; top: 0; background: var(--card); color: var(--ink-2); font-size: .9rem; } tbody th { font-weight: 600; }
 .num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; } .acts { display: flex; flex-wrap: wrap; gap: .35rem; } .acts button { min-height: 2rem; padding: .15rem .6rem; font-size: .92rem; } tr.off { opacity: .6; }
+tr.lost td { padding-inline: 0; } .short { width: 8rem !important; } button.quiet { min-height: 1.7rem; padding: 0 .5rem; font-size: .85rem; margin-inline-start: .4rem; color: var(--ink-2); } .act { font-style: italic; }
 .check { display: inline-flex; gap: .4rem; align-items: baseline; }
 dl { display: grid; grid-template-columns: minmax(9rem, max-content) 1fr; gap: .35rem 1rem; margin: 0; } dt { color: var(--ink-2); } dd { margin: 0; overflow-wrap: anywhere; }
 dialog { border: 1px solid var(--line); border-radius: .6rem; background: var(--card); color: var(--ink); width: min(34rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 1.25rem; } dialog.wide { width: min(62rem, calc(100vw - 2rem)); } dialog::backdrop { background: rgb(0 0 0 / .45); }

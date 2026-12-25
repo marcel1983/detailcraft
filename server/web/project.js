@@ -6,12 +6,13 @@ import { planView, didList } from './plan-view.js';
 import { takeBack } from './take-back.js';
 import { showRights } from './rights.js';
 import { showGuard } from './guard.js';
+import { showHistory } from './history.js';
 export { thing };
 
 const kindOf = (v) => (v.now ? t('central.v.now') : t(has('central.v.' + v.kind) ? 'central.v.' + v.kind : 'central.v.auto', { q: v.label }));
 
-export async function showProject(box, id) {
-  const { project: p, info, versions, guard } = await api('p/' + id), manage = p.rights.includes('manage'), whole = manage && !p.phases && !p.kinds, mayBack = whole && p.rights.includes('detail'), again = () => showProject(box, id), base = 'p/' + id;
+export async function showProject(box, id, piece = '') {
+  const { project: p, info, versions, guard } = await api('p/' + id), manage = p.rights.includes('manage'), whole = manage && !p.phases && !p.kinds, mayBack = whole && p.rights.includes('detail'), again = () => showProject(box, id, piece), base = 'p/' + id;
   const get = async (path, name) => { try { await download(await api(path, path.endsWith('/copy') ? {} : undefined, { blob: true }), name); } catch (e) { tell(e); } };
   const kind = kindOf;
   const what = (v) => { const own = v.kind === 'kept' && v.label, more = v.also || []; return [own ? el('strong', {}, v.label) : kind(v), ...more.map((a) => el('div', {}, el('strong', {}, a.label || t('central.v.kept')), el('span', { className: 'note' }, ' ' + t('central.v.also', { by: a.by || '—', at: when(a.at) })))), v.before ? el('div', { className: 'note' }, t(['del', 'back'].includes(v.before.what) ? 'central.v.before.' + v.before.what : 'central.v.before.set', { by: v.before.by || '—', n: v.before.n, of: v.before.of })) : null, v.copied && v.kind !== 'copy' ? el('div', { className: 'note' }, t('central.v.copy')) : null].filter(Boolean); };
@@ -31,6 +32,7 @@ export async function showProject(box, id) {
     ['central.rights', manage, (at) => showRights(at, id, p)],
     ['central.guard', whole, (at) => showGuard(at, id, guard)],
     ['central.versions', true, (at) => put(at, el('p', {}, t('central.versions.text')), p.rights.length ? el('div', { className: 'foot start' }, btn(t('central.undo'), () => takeBack(id, again), { key: 'undo' })) : null, table([t('central.when'), t('central.who'), t('central.v.what'), t('central.size'), t('central.v.do')], rows, t('central.versions')))],
+    ['central.hist', true, (at) => showHistory(at, id, p, again, piece)],
   ].filter(([, may]) => may).map(([title, , make]) => { const at = el('div', {}); return { at, make, node: el('section', { className: 'card', dataset: { part: title } }, el('h2', {}, t(title)), at) }; });
   put(box, el('div', { className: 'head' }, el('h1', {}, p.name), el('a', { className: 'button main', href: '/p/' + id }, t('central.open'))), el('p', {}, p.in.length ? t('central.in', { list: p.in.join(', ') }) : t('central.in.none')), parts.map((x) => x.node),
     manage ? el('div', { className: 'foot start' }, whole ? btn(t('central.rename'), rename, { key: 'rename' }) : null, S.user.admin ? btn(t('central.remove'), remove, { danger: true, key: 'remove' }) : null) : null);

@@ -2,12 +2,12 @@
 /**
  * take-back.js — taking changes back (server/web/): a person chooses which edits, of whom and from when to when, sees what that would change (plan-view.js), and only then says yes. What the others did stays.
  *
- *   await takeBack(project, again, { q })      again(): draws the page anew when something was done      q: the edit that joined a copy: that one, without choosing
+ *   await takeBack(project, again, { q })      again(): draws the page anew when something was done      q: the edit that joined a copy: that one, without choosing      qs: these, chosen in the history (history.js)
  */
 import { el, put, t, api, btn, field, dialog, status, errText, when } from './parts.js';
 import { planView, didList } from './plan-view.js';
 
-export async function takeBack(id, again, { q = null } = {}) {
+export async function takeBack(id, again, { q = null, qs: given = null } = {}) {
   const box = el('div', {}), pick = el('div', {}), V = planView(box, id, { undo: true }), ticked = new Set(), base = 'p/' + id + '/takeback', button = () => box.closest('form')?.querySelector('[type=submit]'); let shown = [], asked = 0;
   const who = el('select', { onchange: () => void load() }), time = () => el('input', { type: 'datetime-local', onchange: () => void load() }), from = time(), to = time(), joined = el('input', { type: 'checkbox', onchange: () => void load() }), rows = el('div', {}), count = el('p', { className: 'note', role: 'status' }), said = el('p', { className: 'note' });
   const iso = (v, end) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(+d) ? new Date(+d + (end ? 59999 : 0)).toISOString() : ''; };
@@ -22,13 +22,13 @@ export async function takeBack(id, again, { q = null } = {}) {
     said.textContent = [r.more ? t('central.undo.list.more', { n: shown.length }) : '', r.stop && r.first ? t('central.undo.first.' + r.stop, { at: when(r.first) }) : r.stop === 'whole' ? t('central.undo.first.whole.none') : ''].filter(Boolean).join(' '); tell();
   }
   const choose = () => { V.reset(); put(box, pick); const b = button(); if (b) b.textContent = t('central.join.look'); };
-  const see = async (qs) => { const r = await api(base, { qs }); V.show(r); if (q === null) box.prepend(btn(t('central.undo.other'), choose, { key: 'other' })); };
+  const see = async (qs) => { const r = await api(base, { qs }); V.show(r); if (q === null && !given) box.prepend(btn(t('central.undo.other'), choose, { key: 'other' })); };
   put(pick, el('div', { className: 'filters' }, field(t('central.join.f.by'), who), field(t('central.undo.from'), from), field(t('central.undo.to'), to), el('label', { className: 'check' }, joined, ' ', t('central.undo.joined'))), rows, count, said);
   const wait = dialog({ wide: true, title: t(q === null ? 'central.undo.title' : 'central.undo.copy.title'), ok: t('central.join.look'), body: [el('p', {}, t('central.undo.text')), box], submit: async (say) => {
     if (V.plan) return V.join(say);
-    const qs = q === null ? [...ticked] : [q]; if (!qs.length) { say(t('central.err.back-none')); return false; }
+    const qs = given || (q === null ? [...ticked] : [q]); if (!qs.length) { say(t('central.err.back-none')); return false; }
     say(t('central.wait')); try { await see(qs); } finally { say(''); } return false;
   } });
-  if (q === null) { put(box, pick); void load(); } else { put(box, el('p', {}, t('central.wait'))); see([q]).catch((e) => put(box, el('p', { className: 'say' }, errText(e)))); }
+  const set = given || (q === null ? null : [q]); if (!set) { put(box, pick); void load(); } else { put(box, el('p', {}, t('central.wait'))); see(set).catch((e) => put(box, el('p', { className: 'say' }, errText(e)))); }
   const done = await wait; if (done) { await again(); status(done.things ? t('central.undo.done', { n: done.things }) : t('central.undo.nothing')); }
 }

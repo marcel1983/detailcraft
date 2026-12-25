@@ -15,7 +15,7 @@ const app = (f) => import(pathToFileURL(path.join(HERE, 'app', f)).href), srv = 
 const { strings, appPage, pickLang, hashes, translate } = await srv('page.mjs');
 const I18n = await app('i18n.js'); I18n.init({ strings: strings('en') });
 const { Model, starterState } = await app('model.js'), { createLive } = await app('live.js'), { LiveClient, pack } = await app('live-client.js'), { Kept, offlineUndo, whyText } = await app('central.js');
-const { Users } = await srv('users.mjs'), { Projects } = await srv('projects.mjs'), { Copies } = await srv('copies.mjs'), { makeWeb } = await srv('web.mjs'), { loadConfig, goodHost, addresses } = await srv('config.mjs'), { frame, answerKey } = await srv('ws.mjs');
+const { program } = await srv('program.mjs'), { Users } = await srv('users.mjs'), { Projects } = await srv('projects.mjs'), { Copies } = await srv('copies.mjs'), { makeWeb } = await srv('web.mjs'), { loadConfig, goodHost, addresses } = await srv('config.mjs'), { frame, answerKey } = await srv('ws.mjs');
 let pass = 0, fail = 0;
 const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x !== undefined ? ' — ' + JSON.stringify(x)?.slice(0, 600) : '')); } };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await f()) return true; await wait(25); } return false; };
@@ -106,7 +106,7 @@ const mk = await post('/api/projects', JSON.stringify({ name: 'Bodega <b>1</b>' 
 class WS {   // enough of the browser's
   constructor(url, extra = {}) {
     const u = new URL(url), key = crypto.randomBytes(16).toString('base64'), h = { Host: u.host, Origin: ORIGIN, Upgrade: 'websocket', Connection: 'Upgrade', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': key, ...extra }; let buf = Buffer.alloc(0), up = false; this.readyState = 0;
-    const s = this.s = net.connect(Number(u.port), u.hostname, () => s.write(`GET ${u.pathname} HTTP/1.1\r\n${Object.entries(h).filter(([, v]) => v !== null).map(([k, v]) => k + ': ' + v).join('\r\n')}\r\n\r\n`));
+    const s = this.s = net.connect(Number(u.port), u.hostname, () => s.write(`GET ${u.pathname + u.search} HTTP/1.1\r\n${Object.entries(h).filter(([, v]) => v !== null).map(([k, v]) => k + ': ' + v).join('\r\n')}\r\n\r\n`));
     s.on('data', (b) => {
       buf = Buffer.concat([buf, b]);
       if (!up) { const i = buf.indexOf('\r\n\r\n'); if (i < 0) return; this.head = buf.toString('latin1', 0, i); buf = buf.subarray(i + 4); if (!this.head.startsWith('HTTP/1.1 101')) { s.destroy(); return; } up = true; this.good = this.head.includes(answerKey(key)); this.readyState = 1; this.onopen?.({}); }
@@ -118,7 +118,7 @@ class WS {   // enough of the browser's
   send(d) { this.raw(2, ArrayBuffer.isView(d) ? Buffer.from(d.buffer, d.byteOffset, d.byteLength) : Buffer.from(d)); }
   close() { try { this.raw(8, Buffer.from([3, 232])); } catch { /* it is closed */ } this.s.end(); }
 }
-const URL_ = `ws://${HOST}/ws/${P}`, cookie = (as) => ({ Cookie: 'dc_session=' + as.cookie });
+const URL_ = `ws://${HOST}/ws/${P}?v=${program().id}`, cookie = (as) => ({ Cookie: 'dc_session=' + as.cookie });
 async function person(as, token = as.token, extra = {}) {
   const m = new Model(starterState('own')), live = createLive(() => m), says = [], refused = [];
   let cut = false; function Sock(url) { return new WS(cut ? url.replace(/:\d+/, ':1') : url, { ...cookie(as), ...extra }); }
