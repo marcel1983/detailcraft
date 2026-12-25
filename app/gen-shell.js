@@ -10,6 +10,7 @@
  *   SHELL_DEFAULTS, cleanShellForm(raw) → record or null, buildShell(rec, { profileOf }) → gen-kit.js done()
  *     stats: { shape, courses, plates, L, w (the largest pattern), err, max, min (stretch), R, eps (rolling), off (how far the size is off where the plate slopes in another way) }
  *   nozzlesOf(text) → [{ at, z, sec, out }] or null
+ *   bevelOf(joint, t), coursePlate(o), fitsSheet(V, sheet)      shared with the shells of tanks (gen-tank-shell.js)
  */
 import { Kit, r3, mm, txt, num, pick, place } from './gen-kit.js';
 import { shellOf, LIMIT, LIMIT_MAX } from './shell.js';
@@ -46,23 +47,30 @@ function sections(rec) {
   const sides = [[rec.a, off[0]], [rec.a, -off[0]], [rec.b, off[1]], [rec.b, -off[1]]].map(([w, o]) => ((d1 - w) / 2 + o) / h), g = sides.map(half), a = rec.a + g[0] + g[1], b = rec.b + g[2] + g[3], avg = g.reduce((x, y) => x + y) / 4;
   return { s0: { a, b, r: rec.rc + sg * t / 2 }, s1: { r: d1 / 2 + avg }, off, miss: Math.max(...g.map((v) => Math.abs(v - avg)), Math.abs(g[0] - g[1]) / 2, Math.abs(g[2] - g[3]) / 2) };
 }
+/** The bevel of a plate's edges: { a, face, side }, or null when they are cut square. */
+export const bevelOf = ({ bev, face, side }, t) => (bev > 0 && t > face ? { a: bev, face, side } : null);
+/** One plate of a round course as shell.js takes it. v, lo, hi: the bevels of its seams, of its lower and of its upper edge; more: cut0, cut1. */
+export const coursePlate = ({ s0, s1, off, from, to, gap, k, v = null, lo = null, hi = null, ...more }) => ({ kind: 'cone', s0, s1, off, from, to, gap, k, ...(v ? { bev: v } : {}), ...(lo ? { bev0: lo } : {}), ...(hi ? { bev1: hi } : {}), ...more });
+/** Does a flat pattern go in a stock sheet l x w, with so much of it lost along and across (both ends together)? Either way round. */
+export const fitsSheet = (V, { l, w, tl, tw }) => (V.L + tl <= l + 1e-6 && V.w + tw <= w + 1e-6) || (V.w + tl <= l + 1e-6 && V.L + tw <= w + 1e-6);
+
 const at = (s0, s1, k) => { const c = (s) => (s.a === undefined ? [0, 0] : [s.a / 2 - s.r, s.b / 2 - s.r]), p = c(s0), q = c(s1), r = lerp(s0.r, s1.r, k), u = lerp(p[0], q[0], k), v = lerp(p[1], q[1], k); return u < 1e-6 && v < 1e-6 ? { r } : { a: 2 * (u + r), b: 2 * (v + r), r }; };
 
 /** The plates of a round shape: [[{ rec, z0, z1, c0, c1 }]] by course; the first one that cannot be made is { bad, c, i }. */
 function divide(rec, S, nc, np) {
-  const H = rec.h, out = [], bev = rec.joint === 'cjp' && rec.bev > 0 && rec.t > rec.face ? { a: rec.bev, face: rec.face, side: rec.bside } : null, gap = rec.gap;
+  const H = rec.h, out = [], bev = rec.joint === 'cjp' ? bevelOf({ bev: rec.bev, face: rec.face, side: rec.bside }, rec.t) : null, gap = rec.gap;
   for (let c = 0; c < nc; c++) {
     const z0 = H * c / nc + (c ? gap / 2 : 0), z1 = H * (c + 1) / nc - (c < nc - 1 ? gap / 2 : 0), [k0, k1] = [z0 / H, z1 / H], flats = rec.shape === 'rect', turn = rec.seam + (rec.stag && c % 2 ? (flats ? (np === 4 ? 0 : 90) : 180 / np) : 0), row = [];
     for (let i = 0; i < np; i++) {
-      const shell = { kind: 'cone', s0: at(S.s0, S.s1, k0), s1: at(S.s0, S.s1, k1), off: S.off.map((v) => v * (k1 - k0)), from: turn + 360 * i / np, to: turn + 360 * (i + 1) / np, gap, k: rec.k, ...(bev ? { bev, ...(c ? { bev0: bev } : {}), ...(c < nc - 1 ? { bev1: bev } : {}) } : {}),
-        ...(c === 0 && rec.c0 ? { cut0: { tilt: rec.c0, dir: rec.c0d } } : {}), ...(c === nc - 1 && rec.c1 ? { cut1: { tilt: rec.c1, dir: rec.c1d } } : {}) };
+      const shell = coursePlate({ s0: at(S.s0, S.s1, k0), s1: at(S.s0, S.s1, k1), off: S.off.map((v) => v * (k1 - k0)), from: turn + 360 * i / np, to: turn + 360 * (i + 1) / np, gap, k: rec.k, v: bev, lo: c ? bev : null, hi: c < nc - 1 ? bev : null,
+        ...(c === 0 && rec.c0 ? { cut0: { tilt: rec.c0, dir: rec.c0d } } : {}), ...(c === nc - 1 && rec.c1 ? { cut1: { tilt: rec.c1, dir: rec.c1d } } : {}) });
       row.push({ shell, z0, z1, a: S.off.map((v) => v * k0) });
     }
     out.push(row);
   }
   return out;
 }
-const fits = (V, rec) => (V.L + TRIM <= rec.sl + 1e-6 && V.w + TRIM <= rec.sw + 1e-6) || (V.w + TRIM <= rec.sl + 1e-6 && V.L + TRIM <= rec.sw + 1e-6);
+const fits = (V, rec) => fitsSheet(V, { l: rec.sl, w: rec.sw, tl: TRIM, tw: TRIM });
 const worst = (rows, rec) => { for (const row of rows) for (const p of row) { const V = shellOf(p.shell, p.z1 - p.z0, rec.t); if (V.bad) return { bad: V.bad }; if (!fits(V, rec)) return { big: V }; } return null; };
 /** How many courses and plates: the fewest pieces that go in the stock sheet. */
 function choose(rec, S) {

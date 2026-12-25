@@ -15,7 +15,7 @@ Actualizado: 24 de diciembre de 2026.
 | 6, parte 2 | Asistente de escaleras | Integrado |
 | 6, parte 3 | Conexiones y modelado que faltaban | Integrado |
 | 6, lo demás | Faltantes de la ayuda del programa: refuerzo, análisis, archivos y otros | Pendiente |
-| Después | Asistente para tanques metálicos | Empezado: motor de cálculo del cuerpo y el fondo, aún sin ventana |
+| Después | Asistente para tanques metálicos | Empezado: cálculo del cuerpo y el fondo, y formulario que hace el cuerpo por anillos |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
 
@@ -160,10 +160,11 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 
 **Después: asistente para tanques metálicos**
 - Modelar tanques para agua u otros líquidos desde un formulario, con las normas API y AWWA como referencia.
-- Hecho, primer paso: el motor de cálculo (`app/tank/`), sin ventana ni piezas de acero todavía. Calcula el espesor de cada anillo por el líquido, la prueba con agua, la corrosión y el espesor mínimo, con API 650 (10.ª edición, y sus apéndices A y J) o AWWA D100-21, en unidades métricas o de EE. UU.; también el fondo, las placas anulares y el ángulo superior. Parte de diez tamaños usuales, propone la siguiente placa que se puede comprar y escribe el informe con cada fórmula, cláusula y página.
-- Falta: viento, sismo, presión, techo, aberturas, la ventana, el modelo de acero y los planos. El informe los pone como «sin revisar».
+- Hecho, primer paso: el motor de cálculo (`app/tank/`). Calcula el espesor de cada anillo por el líquido, la prueba con agua, la corrosión y el espesor mínimo, con API 650 (10.ª edición, y sus apéndices A y J) o AWWA D100-21, en unidades métricas o de EE. UU.; también el fondo, las placas anulares y el ángulo superior. Parte de diez tamaños usuales, propone la siguiente placa que se puede comprar y escribe el informe con cada fórmula, cláusula y página.
+- Hecho, segundo paso: el cuerpo desde Colocar > Desde un formulario. Cada anillo tiene su altura, su espesor y su acero; las placas se dividen según la hoja que se compra, las costuras quedan alternadas y se obtienen soldaduras, pesos y capacidad. Un espesor vacío toma la placa que propone el cálculo, y el formulario lo dice. Usa la versión 22 del archivo solo si hay un tanque.
+- Falta: fondo, placas anulares, anillo superior, techo, aberturas y accesos en el modelo; viento, sismo y presión en el cálculo; la ventana completa, con los tamaños usuales y el informe; y los planos del tanque. El formulario y el informe ponen lo no calculado como «sin revisar».
 - La edición de API 650 usada es antigua (1998, con adendas a 2003): el ingeniero debe confirmar que sirve para cada tanque.
-- Primer paso listo: las líneas de soldadura de placas roladas se buscan mucho más rápido, con las mismas soldaduras que antes. Hacer el cuerpo de un tanque de 10 m con 18 placas pasó de 9 a 2 segundos de cálculo, y uno de 30 m con 80 placas, de 82 a 3, medido en un solo núcleo. El tanque todavía no se puede modelar desde un formulario propio.
+- Primer paso listo: las líneas de soldadura de placas roladas se buscan mucho más rápido, con las mismas soldaduras que antes. Hacer el cuerpo de un tanque de 10 m con 18 placas pasó de 9 a 2 segundos de cálculo, y uno de 30 m con 80 placas, de 82 a 3, medido en un solo núcleo.
 
 ## Por confirmar antes de confiar en ello
 

@@ -8,6 +8,7 @@
  *   leastShell(v, D, high) → { mm, ref, pair: [mm, in], other? }     pair: the standard's two figures for the same plate; other: what its other column says when it is not the same row
  *   courseStresses(v, course) → { Sd, St, S (in the unit of the system), tmax, high, notes, why, whyRef }     why: nothing can be said of it
  *   nextPlate(ts, fits) → mm | null
+ *   volumeTo(D, [{ h, t }], to) → m³ inside the shell up to `to`      D: at the middle of the plates, the same in every course
  *   shellOf(v, D) → [course]        see tank/calc.js
  */
 import { IN, PSI, REF, LEAST_SHELL, LEAST_SHOP, APP_A, API_MOST, D100, NARROW, findSteel, steelId, gradeOf, gradesOver } from './values.js';
@@ -72,6 +73,7 @@ export function courseStresses(v, c) {
   return out;
 }
 
+export function volumeTo(D, courses, to = Infinity) { let z = 0, v = 0; for (const c of courses) { v += Math.PI / 4 * (D - c.t) ** 2 * Math.max(0, Math.min(c.h, to - z)); z += c.h; } return v / 1e9; }
 export const nextPlate = (ts, fits) => ts.find(fits) ?? null;
 
 export function shellOf(v, D) {
