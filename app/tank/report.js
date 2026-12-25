@@ -10,7 +10,7 @@
 import { reportPdf } from '../frame/frame-pdf.js';
 import { reportCsv } from '../frame/frame-report.js';
 import { symbolic, numbers, fig } from './formulas.js';
-import { PSI } from './values.js';
+import { PSI, isApi } from './values.js';
 import { BBL } from './sizes.js';
 import { thick, small, angleName, len, stress, plateName, stdName, refText, noteText, courseText, buyText, pieceText, footText, verdict, openText, rowText } from './words.js';
 
@@ -18,7 +18,7 @@ const K = 'gen.tank.calc.';
 const clean = (rows) => rows.filter((r) => r && r[1] !== '' && r[1] !== null && r[1] !== undefined);
 
 export function tankTables(res, { t, date = '' }) {
-  const { v } = res, sys = v.units, k = (s, o) => t(K + s, o), ref = (r) => refText(r, v.code, t), T = [], kv = [t('aisc.rep.item'), t('aisc.rep.value')], g = v.given, none = k('not-given'), api = v.code === 'api650-10';
+  const { v } = res, sys = v.units, k = (s, o) => t(K + s, o), ref = (r) => refText(r, v.code, t), T = [], kv = [t('aisc.rep.item'), t('aisc.rep.value')], g = v.given, none = k('not-given'), api = isApi(v.code);
   const given = (mpa) => stress(sys === 'us' ? mpa / PSI : mpa, sys), cap = (m3) => (m3 === null ? k('cap-none') : sys === 'us' ? k('cap', { v: Math.round(m3 / BBL) + ' bbl (' + m3.toFixed(1) + ' m³)' }) : k('cap', { v: m3.toFixed(1) + ' m³ (' + Math.round(m3 / BBL) + ' bbl)' }));   // i18n-ignore: units
   T.push({ title: k('rep.data'), head: kv, rows: clean([
     [k('rep.name'), v.name || none], [k('rep.std'), k('stdlong.' + v.code)], ...(api ? [[k('rep.method'), k('method.' + v.method)]] : []), [k('rep.units'), k('units.' + sys)], [k('rep.by'), g.by || none], [k('rep.doc'), g.doc || none],

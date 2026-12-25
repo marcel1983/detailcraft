@@ -16,6 +16,7 @@ import { mm } from './gen-kit.js';
 import { weldOf, prepOf, squareFault, levelsOf, lapLines, TOUCHES } from './tank-joint.js';
 import { stripsOf, tackOf } from './gen-tank-strip.js';
 import { three } from './tank/welds.js';
+import { isApi } from './tank/values.js';
 import { ringPlate, ringBlank, ringCount, apartTurn, jointsApart, inCircle, layRows, onCircle, shared, arcPath } from './gen-tank-plan.js';
 
 const MOST_RING = 48, MOST_PLATES = 300, NARROW = 1800, LEAST = 300, SHORT = 20, D2R = Math.PI / 180, thick = (v) => String(Math.round(v * 100) / 100), STEEL = 7.85e-6;
@@ -83,7 +84,7 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
       if (off(B.dir) < rule) { const best = Array.from({ length: Math.ceil(big) }, (_, i) => i + 1).flatMap((i) => [i, -i]).map((i) => B.dir + i).find((d) => Math.abs(d) <= 360 && off(d) >= rule); K.say(best === undefined ? 'tank-seam-end' : 'tank-seam-turn', { d: mm(off(B.dir)), min: mm(rule), ...(best === undefined ? {} : { a: mm(best) }) }); }
     }
     if (apart < rule - 0.05) K.say('tank-three', { d: mm(Math.max(0, apart)), min: mm(rule) }); if (Y.sliver || thin < LEAST - 0.05) K.say('tank-sliver', { d: mm(thin), min: mm(LEAST) });
-    if (rec.code === 'api650-10' && Y.width < NARROW - 0.05) K.say('tank-base-narrow', { w: mm(Y.width), min: String(NARROW) });
+    if (isApi(rec.code) && Y.width < NARROW - 0.05) K.say('tank-base-narrow', { w: mm(Y.width), min: String(NARROW) });
     if (J.bottom) edges(J.bottom, t);
   }
   // the bottom round its edge on the annular plates: a fillet as large as the thinner of the two

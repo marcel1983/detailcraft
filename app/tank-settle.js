@@ -13,6 +13,7 @@ import { t as tr } from './i18n.js';
 import { calcTank } from './tank/calc.js';
 import { plateName, small, thick, pieceText, footText, noteText, rowText } from './tank/words.js';
 import { leastFillet, filletFits, leastLap } from './tank/welds.js';
+import { isApi } from './tank/values.js';
 import { jointOf, gapFault, ROOT } from './tank-joint.js';
 import { mm } from './gen-kit.js';
 
@@ -37,7 +38,7 @@ export function asCalc(rec, { ts = null, base = {}, legs = null } = {}) {
 
 export function settle(K, rec, { D, ts, profileOf }) {
   const B = rec.bottom, R = rec.ring, F = rec.foot || { in: null, out: null }, out = { bottom: null, ring: null, foot: null, joint: null, up: 0, legs: null, calc: null, taken: [] }, sys = rec.units, word = (k) => tr('gen.tank.base.' + k), take = (k, text) => out.taken.push([k, text]);
-  if (rec.code === 'api650-10' && rec.method === 'shop' && B && (R || B.kind === 'lap')) { K.say('tank-shop-lap', {}, true); return out; } if (B?.kind === 'lap' && !R) { K.say('tank-lap-ring', {}, true); return out; }
+  if (isApi(rec.code) && rec.method === 'shop' && B && (R || B.kind === 'lap')) { K.say('tank-shop-lap', {}, true); return out; } if (B?.kind === 'lap' && !R) { K.say('tank-lap-ring', {}, true); return out; }
   if (R && !B) { K.say('tank-ring-alone', {}, true); return out; } if (R && B.kind === 'disc') { K.say('tank-ring-disc', {}, true); return out; }
   let J = []; if (B) {
     out.joint = { bottom: ['strip', 'butt'].includes(B.kind) ? jointOf(B, B.kind === 'strip' ? 'strip' : 'none', sys) : null, ring: R ? jointOf(B, R.back, sys) : null };

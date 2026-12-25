@@ -11,7 +11,7 @@
  *   summary: { status 'short' | 'pieces' | 'unsaid' | 'empty' | 'enough', short: [n], unsaid: [n], empty: [n], pieces (bottom, annular plates or top lacks something), baseOpen (bottom or annular plates have no answer yet), governs: { design, test, least } }
  *   'enough' is about the courses, the liquid and the least thickness, and nothing else.
  */
-import { REF, D_MOST, steelId } from './values.js';
+import { REF, STANDARDS, isApi, D_MOST, steelId } from './values.js';
 import { readInput } from './input.js';
 import { shellOf, midDia, levelOf, volumeTo } from './shell.js';
 import { bottomOf, ringOf, topOf } from './base.js';
@@ -26,17 +26,17 @@ const TYPED = { 'wind-shell': 'wind', 'wind-top': 'wind', 'wind-over': 'wind', q
 
 export function calcTank(raw) {
   const { v, problems } = readInput(raw); if (!v) return { ok: false, problems };
-  const api = v.code === 'api650-10', ref = REF[v.code], sys = v.units, stop = (code, vars = {}, r = null) => ({ ok: false, problems: [{ code, vars, ref: r }] }), i = sys === 'us' ? 304.8 : 1000;
+  const api = isApi(v.code), ref = REF[v.code], sys = v.units, stop = (code, vars = {}, r = null) => ({ ok: false, problems: [{ code, vars, ref: r }] }), i = sys === 'us' ? 304.8 : 1000;
   const level = levelOf(v, v.courses.reduce((a, c) => a + c.h, 0)); if (level.over) return stop('level-over', { H: v.liquid.level, most: level.top });
   // the diameter is at the middle of the first plate: measured outside or inside, it hangs on a thickness that may still have to be found
   let D, S; const t1 = v.courses[0].t;
   if (t1 !== null || v.diaAt === 'mid') { D = midDia(v, t1 ?? 0); S = shellOf(v, D); }
   else for (const t of v.stock.ts) { D = midDia(v, t); S = shellOf(v, D); const c = S.courses[0]; if (c.plate !== null && c.plate <= t + 1e-9) { if (c.plate < t) { c.plate = t; c.plateBy = 'dia'; } break; } }
-  if (api && D / i > D_MOST.basic[sys] + 1e-6) return stop('dia-api', { D, most: D_MOST.basic[sys] * i }, ref.dmax);
-  if (v.method === 'shop' && D / i > D_MOST.shop[sys] + 1e-6) return stop('dia-shop', { D, most: D_MOST.shop[sys] * i }, ref.shopD);
+  if (api && D / i > D_MOST[v.code].basic[sys] + 1e-6) return stop('dia-api', { D, most: D_MOST[v.code].basic[sys] * i }, ref.dmax);
+  if (v.method === 'shop' && D / i > D_MOST[v.code].shop[sys] + 1e-6) return stop('dia-shop', { D, most: D_MOST[v.code].shop[sys] * i }, ref.shopD);
 
   const notes = [], say = (code, vars = {}, r = null, hard = false) => notes.push({ code, vars, ref: r, ...(hard ? { hard } : {}) }), G = v.liquid.G;
-  if (api) say('old');
+  if (STANDARDS[v.code].old) say('old');
   if (v.water === 'drinking' && api) say('water-api');
   if (v.water === 'other' && !api) say('liquid-awwa');
   if (!api && G < 1) say('g-awwa', { G }, ref.water); if (!api && Math.abs(G - 1) > 1e-9) say('g-water', { G });

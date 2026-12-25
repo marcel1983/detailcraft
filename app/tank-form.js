@@ -11,10 +11,11 @@ import { t } from './i18n.js';
 import { readNum } from './numtext.js';
 import { spacings } from './gen-kit.js';
 import { RANGE } from './tank/input.js';
+import { isApi } from './tank/values.js';
 import { oneSteel, TANK_CODES, TANK_METHODS, TANK_UNITS, TANK_WATER, TANK_AT, TANK_FROM, TANK_SHIP, TANK_BEVEL, TANK_COVER, TANK_TURN, TANK_LEG, TANK_GROOVE, TANK_BACK, PART_DEFAULTS, PART_KEYS, SPAN, MOST_COURSES, MOST_TS, MOST_RINGS } from './tank-rec.js';
 
 const n = (key, [min, max], o = {}) => [key, 'n', { min, max, ...o }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }];
-const calc = (r) => r.code !== 'none', api = (r) => r.code === 'api650-10', seam = (j) => [n(j + '.gap', SPAN.gap), n(j + '.bev', SPAN.bev), n(j + '.face', SPAN.face, { when: (r) => r[j + '.bev'] > 0 }), [j + '.side', 'c', { list: TANK_BEVEL }]];
+const calc = (r) => r.code !== 'none', api = (r) => isApi(r.code), seam = (j) => [n(j + '.gap', SPAN.gap), n(j + '.bev', SPAN.bev), n(j + '.face', SPAN.face, { when: (r) => r[j + '.bev'] > 0 }), [j + '.side', 'c', { list: TANK_BEVEL }]];
 const base = (r) => r['bottom.kind'] !== 'none', rows = (r) => ['lap', 'strip', 'butt'].includes(r['bottom.kind']), ringed = (r) => rows(r) && r.ringOn === 'yes', lapped = (r) => r['bottom.kind'] === 'lap', grooved = (r) => ringed(r) || (rows(r) && !lapped(r)), strips = (r) => r['bottom.kind'] === 'strip' || (ringed(r) && r['ring.back'] === 'strip'), topped = (r) => r['top.turn'] !== 'none', stiff = (r) => !!String(r['rings.at'] ?? '').trim(), blank = (when) => ({ empty: true, when });
 export const TANK_FIELDS = [
   { group: 'place', open: true, fields: [x('name'), n('ox', [-1e7, 1e7]), n('oy', [-1e7, 1e7]), n('oz', [-1e7, 1e7]), n('angle', [-360, 360])] },

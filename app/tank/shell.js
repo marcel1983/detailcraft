@@ -11,7 +11,7 @@
  *   volumeTo(D, [{ h, t }], to) → m³ inside the shell up to `to`      D: at the middle of the plates, the same in every course
  *   shellOf(v, D) → [course]        see tank/calc.js
  */
-import { IN, PSI, REF, LEAST_SHELL, LEAST_SHOP, APP_A, API_MOST, D100, NARROW, findSteel, steelId, gradeOf, gradesOver } from './values.js';
+import { IN, PSI, REF, isApi, apiOf, LEAST_SHELL, LEAST_SHOP, APP_A, API_MOST, D100, NARROW, findSteel, steelId, gradeOf, gradesOver } from './values.js';
 import { shellStep, stressStep } from './formulas.js';
 
 export const EPS = 0.005;
@@ -28,7 +28,7 @@ const over = (x, most) => x > most * 1.001, less = (x, most) => (x < most * 0.99
 export const midDia = (v, t1) => (v.diaAt === 'out' ? v.dia - t1 : v.diaAt === 'in' ? v.dia + t1 : v.dia);
 
 export function leastShell(v, D, high) {
-  const rows = v.method === 'shop' ? LEAST_SHOP : LEAST_SHELL[v.code], ref = REF[v.code][v.method === 'shop' ? 'shop' : 'least'];
+  const rows = v.method === 'shop' ? LEAST_SHOP[v.code] : LEAST_SHELL[v.code], ref = REF[v.code][v.method === 'shop' ? 'shop' : 'least'];
   const at = (sys) => { const i = sys === 'us' ? 1 : 0, d = D / (sys === 'us' ? 304.8 : 1000), h = high / (sys === 'us' ? 304.8 : 1000), in_ = (x, most, own) => (own ? x <= most + 1e-6 : x < most - 1e-6);
     return rows.find((r) => in_(d, r[i], r[2]) && (!r[4] || h <= r[4][i] + 1e-6)); };
   const pair = at(v.units)[3], other = at(v.units === 'us' ? 'si' : 'us')[3];
@@ -45,7 +45,7 @@ export function courseStresses(v, c) {
     let s = lim, by = 'std'; if (g.s !== null) { if (over(u(g.s), lim)) notes.push({ code: 'stress-over', vars: { S: u(g.s), most: lim }, ref: REF[v.code].stress }); else { s = less(u(g.s), lim); by = 'given'; } }
     return { S: s, by, ref: REF[v.code].stress, tmax: std?.tmax || null, tmaxRef: REF[v.code].tmax, killed: std?.killed || null, notes };
   }
-  const std = known?.api || null, grade = std ? null : gradeOf(name); if (!std) notes.push({ code: 'steel-unlisted', vars: { name }, ref: REF[v.code].steel }); else if (std.grade) notes.push({ code: 'steel-national', vars: { name }, ref: REF[v.code].national });
+  const std = apiOf(known, v.code), grade = std ? null : gradeOf(name); if (!std) notes.push({ code: 'steel-unlisted', vars: { name }, ref: REF[v.code].steel }); else if (std.grade) notes.push({ code: 'steel-national', vars: { name }, ref: REF[v.code].national });
   const tmax = std?.tmax ?? grade?.tmax ?? API_MOST, tmaxRef = std || grade ? REF[v.code].tmax : REF[v.code].most;
   if (v.method !== 'basic') {   // one stress for every steel of section 2
     if (!std && !own) return { notes, why: 'steel-unknown-A', name };
@@ -77,7 +77,7 @@ export function volumeTo(D, courses, to = Infinity) { let z = 0, v = 0; for (con
 export const nextPlate = (ts, fits) => ts.find(fits) ?? null;
 
 export function shellOf(v, D) {
-  const api = v.code === 'api650-10', ref = REF[v.code], sys = v.units, high = v.courses.reduce((a, c) => a + c.h, 0), level = levelOf(v, high), least = leastShell(v, D, high), G = Math.max(v.liquid.G, api && v.method === 'basic' ? 0 : 1);
+  const api = isApi(v.code), ref = REF[v.code], sys = v.units, high = v.courses.reduce((a, c) => a + c.h, 0), level = levelOf(v, high), least = leastShell(v, D, high), G = Math.max(v.liquid.G, api && v.method === 'basic' ? 0 : 1);
   let z = 0; const out = v.courses.map((c, i) => {
     const q = courseStresses(v, c), H = level.H0 - z, CA = c.ca ?? v.liquid.ca, C = { n: i + 1, z, h: c.h, H, mat: c.mat, CA, typed: c.t, least, notes: [...q.notes], steps: [], Sd: q.Sd ?? q.S ?? null, St: q.St ?? null, by: q.by ?? null, high: q.high ?? null }; z += c.h;
     if (q.why) return { ...C, why: q.why, notes: [{ code: q.why, vars: { name: q.name }, ref: q.whyRef || ref.steel }, ...C.notes] };
@@ -87,7 +87,7 @@ export function shellOf(v, D) {
     else C.steps.push(shellStep('td', { sys, D, H, G, S: q.Sd, CA, ref: ref.shell }), shellStep('tt', { sys, D, H, G: 1, S: q.St, ref: ref.shell }));
     C.design = C.steps[0].mm; C.test = C.steps[1]?.mm ?? null;
     // the thickest plate that may be used: of the steel, and of Appendix A
-    const lim = [[q.tmax, q.tmaxRef, 'steel-limit'], ...(api && v.method !== 'basic' ? [[[APP_A.tmax.si, APP_A.tmax.us], ref.appAt, 'appA-limit']] : [])].filter(([p]) => p).map(([p, r, code]) => ({ mm: mostOf(p, sys), ref: r, code })).sort((a, b) => a.mm - b.mm)[0] || null;
+    const lim = [[q.tmax, q.tmaxRef, 'steel-limit'], ...(api && v.method !== 'basic' ? [[[APP_A.tmax[v.code].si, APP_A.tmax[v.code].us], ref.appAt, 'appA-limit']] : [])].filter(([p]) => p).map(([p, r, code]) => ({ mm: mostOf(p, sys), ref: r, code })).sort((a, b) => a.mm - b.mm)[0] || null;
     C.most = lim; C.killed = q.killed ? Math.min(q.killed[0], q.killed[1] * IN) : null; return C;
   });
   // what governs, what fits, and the plate to buy: from the top down, for API asks that no course be thinner than the one above (3.6.1.5)

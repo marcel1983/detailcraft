@@ -7,7 +7,7 @@
  *   leastFillet(v, t) → { mm, size, pair, ref }     t: the thinner plate          filletFits(v, t, size) → is it enough
  *   leastLap(v, t) → { mm, ref }                    three(v) → { mm, ref }
  */
-import { IN, REF, FOOT, FILLET, LAP, THREE } from './values.js';
+import { IN, REF, isApi, FOOT, FILLET, LAP, THREE } from './values.js';
 import { EPS } from './shell.js';
 
 const of = (pair, sys) => (sys === 'us' ? pair[1] * IN : pair[0]), low = (pair) => Math.min(pair[0], pair[1] * IN), high = (pair) => Math.max(pair[0], pair[1] * IN);
@@ -15,7 +15,7 @@ const of = (pair, sys) => (sys === 'us' ? pair[1] * IN : pair[0]), low = (pair) 
 const step = (mm, sys) => { const s = sys === 'us' ? IN / 16 : 1; return Math.round(Math.ceil((mm - EPS) / s) * s * 1e4) / 1e4; };
 
 export function footOf(v, S, bottom, ring) {
-  const api = v.code === 'api650-10', ref = REF[v.code], sys = v.units, F = FOOT[v.code], c = S.courses[0], t1 = c.typed ?? c.plate, under = v.ring ? ring : bottom, tb = under.typed ?? under.plate, notes = [];
+  const api = isApi(v.code), ref = REF[v.code], sys = v.units, F = FOOT[v.code], c = S.courses[0], t1 = c.typed ?? c.plate, under = v.ring ? ring : bottom, tb = under.typed ?? under.plate, notes = [];
   const P = { id: 'foot', asked: true, steps: [], rows: [], notes, ref: ref.foot, typed: { ...v.foot }, need: null, size: null, most: high(F.most), status: 'unsaid' };
   if (t1 === null || tb === null) return P;
   const thin = Math.min(t1, tb), thick = api && tb > high(F.most) + EPS;   // API's table is for bottoms and annular plates to 12.5 mm
@@ -26,7 +26,7 @@ export function footOf(v, S, bottom, ring) {
   }
   P.size = step(P.need, sys); if (P.most !== null && P.size > P.most + EPS) P.size = Math.round(P.need * 1e4) / 1e4;
   const w = [v.foot.in, v.foot.out]; P.status = w.includes(null) ? 'empty' : w.some((x) => x + EPS < P.least) ? 'short' : P.most !== null && w.some((x) => x > P.most + 0.05) ? 'over' : 'enough';
-  if (c.high) notes.push({ code: 'foot-passes', vars: {}, ref: { ...ref.footRing, clause: '3.1.5.7 c' } });
+  if (c.high) notes.push({ code: 'foot-passes', vars: {}, ref: ref.passes });
   return P;
 }
 export function leastFillet(v, t) {

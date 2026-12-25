@@ -22,7 +22,7 @@
  *     loads { wind, quake, press, roof }      kept only to say that they were typed and are not used yet
  *   }
  */
-import { STANDARDS, PLATES, APP_A, D100, steelId } from './values.js';
+import { STANDARDS, isApi, PLATES, APP_A, D100, steelId } from './values.js';
 
 export const RANGE = Object.freeze({ dia: [1000, 100000], h: [300, 3500], t: [3, 50], G: [0.5, 2], ca: [0, 10], level: [1, 60000], S: [50, 400], F: [100, 1000], E: [0.3, 1], leg: [20, 300], up: [0, 100], weld: [1, 50], R: [100, 60000] });
 const MOST = { courses: 20, ts: 40, steels: 20 }, HIGH = 60000;
@@ -43,7 +43,7 @@ export function readInput(raw) {
   const word = (v, list, what, usual = null) => (empty(v) ? usual ?? bad('need', { what }) : pick(v, list) ?? bad('word', { what }));
 
   const code = empty(q.code) || q.code === 'none' ? bad('standard') : pick(q.code, Object.keys(STANDARDS)) ?? bad('standard-unknown');
-  const api = code === 'api650-10', method = api ? word(q.method, ['basic', 'appA', 'shop'], 'method', 'basic') : 'basic', units = word(q.units, ['si', 'us'], 'units', 'si');
+  const api = isApi(code), method = api ? word(q.method, ['basic', 'appA', 'shop'], 'method', 'basic') : 'basic', units = word(q.units, ['si', 'us'], 'units', 'si');
   const dia = num(q.dia, 'dia', 'dia', { must: true }), diaAt = word(q.diaAt, ['mid', 'out', 'in'], 'diaAt', 'mid');
 
   const L = obj(q.liquid), from = word(L.from, ['top', 'overflow', 'given'], 'from', 'top');
