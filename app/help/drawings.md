@@ -3,7 +3,7 @@ title: General-arrangement and assembly drawings
 summary: Make plans, elevations and one assembly drawing per assembly mark from the model, on A4 to A0, ANSI B to E or custom sheets, issue them with revision letters, and download them as PDF, DWG or DXF.
 section: tasks
 order: 62
-keywords: layouts, model space, paper space, viewports, xref, background for other offices, layers, layer names, ncs, ctb, stb, plot styles, hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark, note, notes, leader, arrow, annotation, weld symbol, cloud, rectangle, unattached, standard notes, concrete on plans, concrete outline, dc-concrete
+keywords: layouts, model space, paper space, viewports, xref, background for other offices, layers, layer names, ncs, ctb, stb, plot styles, hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark, note, notes, leader, arrow, annotation, weld symbol, cloud, rectangle, unattached, standard notes, concrete on plans, concrete outline, dc-concrete, no paint, faying surface, masking, set-back, center to center
 ---
 
 Choose {{ui:Drawings}} in the {{ui:Output}} group. DetailCraft makes the whole set from the model as it is now. Nothing is stored but the [copies of issued sheets](topic:drawings#see-and-print-a-sheet-as-it-was-issued): change the model, open {{ui:Drawings}} again, and the set is made again.
@@ -270,13 +270,28 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 - A mirrored copy of a joint can keep its plate on the side its settings say. The sign shows where the plate is: look at it after you mirror.
 - Sheets for approval do not have it.
 
+**Length between supports.** At the length line of each beam, on its sheet, three figures in brackets: at each end the set-back, with a minus sign, and between them how far the supports are apart, center to center. The set-back goes from the center of the support to the end of the steel, with its end plate or its angles counted in. So (-154.9), 5690 and (-154.9) add up to (c-c of supports 6000). They are for checking: nothing is cut by them.
+
+- Where there is no room at the line, or the pieces of one mark do not all have the same supports, the figures are in the notes, each place on its own line. With three stacked views they are always in the notes.
+- "support not known" is an end that no beam connection of the program holds: a free end, a splice, a joint made by hand or one of a truss or a frame maker. Two supports at one end are not known either.
+- A set-back under 0 or over 600 mm gets no figure. The note asks you to check the model.
+- Sloping beams have them along the slope, when both supports are known. Columns, braces, trusses and curved beams have none.
+
+**Areas without paint.** The sheet of each piece says where the shop leaves the steel bare: the contact faces of slip-critical bolts, 50 mm (2 in.) at both sides of each weld made on site, and the flange that gets its shear studs on site. Both pieces of a joint have the note, the column or the girder too. Each place has its part, its side and its distance from the left end of the sheet: "web, far side, at 52". A plate that is welded on is told on the sheet of the piece it is welded to.
+
+- For slip-critical bolts the bare area is all of the bolt group and, from the edge of every hole, a bolt's diameter but not less than 1 in. (RCSC 2020, 3.2.2). A paint that is qualified for slip-critical joints may stay on: ask the engineer. For site welds it is AISC 360-22, M3.5.
+- When the pieces of one mark are not alike, each place has its own line. A piece that goes in either way round is left bare for both ways, and the note says so.
+- A finish with "galv" in its name is read as galvanized: the note says not to wire brush the contact faces, and to ask how the zinc comes off beside site welds. Without a finish the note begins with "If it is painted".
+- Only bolts whose connection says {{ui:Slip critical}}, or whose check was asked for slip, are told. **Bolts put in by hand, and those of frame makers, do not say how they are tightened: the note says nothing of them.** Look at those yourself.
+- The areas are in words, not hatched on the views. On the sheets of railings, stairs and tanks the note names the pieces, without distances.
+
 **Top of steel on plans and elevations.** On a plan, one note gives the level that most beams have. Beside the mark of each beam that differs is how far its top is above or below it: "B4 W14x22 (-75)" is 75 lower. A sloping beam has two figures, first the end at the left of the view, or at the bottom for one that runs up the sheet. On an elevation the figures count from the nearest level, whose name is added where it could be another one. A beam seen on end that slopes says which figure is near and which is far. Levels are rounded to a millimeter or 1/16 in. before they are compared, so the note and the figure beside the mark add up.
 
 - The top is the highest point of the section over the end of the beam's line, before end cuts and copes. Of a double angle it is the higher of the two angles. Pieces of one section welded end to end count as one beam. A camber is not added.
 - "(top of steel not given)" is printed where one figure would not be true: a beam steeper than 45°, one rolled out of level, one of pieces welded end to end that change slope, or one made of plates without flanges along its whole length. Work out those by hand.
 - A beam welded in the shop to another piece has no mark on the plan, so no figure either. When its top is at another level, the note says so: look at the sheet of the piece it is welded to.
 - Columns, braces, plates, sag rods, tank nozzles and stair rails have no level. An elevation on a grid that leans out of plumb has none at all, and says so.
-- Views you make yourself do not have these levels yet, nor north, marked ends, distances to the grid or sides of plates.
+- Views you make yourself do not have these levels yet, nor north, marked ends, distances to the grid, sides of plates, lengths between supports or areas without paint.
 - In the table of places the levels are those of the piece's line. Where the line is not at the top, the title of the table says "levels of its line".
 - If two people change ticks at the same moment in a shared model, the last one stays.
 - On a small sheet with many beams the words can overlap. Choose a larger sheet and look at the plan before you issue it.

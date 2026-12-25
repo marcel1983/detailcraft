@@ -8418,6 +8418,8 @@
   "sheet.paint.either": "It goes in either way round, so leave both bare",
   "sheet.paint.from": "Areas without paint: distances from the left end of this sheet.",
   "sheet.paint.from-bolts": "Areas without paint: distances from the left end of this sheet; of bolts, to the middle of the holes.",
+  "sheet.paint.cut": "Areas without paint: distances from the cut start, 0, of the piece.",
+  "sheet.paint.cut-bolts": "Areas without paint: distances from the cut start, 0, of the piece; of bolts, to the middle of the holes.",
   "sheet.paint.side.faces": "both faces",
   "sheet.paint.side.each": "on each its face against the other steel",
   "sheet.paint.see": "Areas without paint: see the sheet of {list}.",

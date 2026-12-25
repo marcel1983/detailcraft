@@ -9,7 +9,7 @@
  *   isFieldWeld(X, w)            is it made on site: it says so, or it joins pieces that ship apart
  *   barePlaces(X) → Map(part id → [{ kind: 'slip', at, n, r, face, key } | { kind: 'weld', spot, pts } | { kind: 'stud', side }])   in the model: at, pts places, n the way the face looks, spot as member-welds.js
  *   bareEdge(d)                  from the edge of a hole, whole millimeters or 1/16 in., never less than asked
- *   paintNotes(X, row, { before, plain }) → [text]      of an assembly's sheet. before: how far the sheet's left end is before the main part's own; plain: a sheet that is not drawn from a left end: no figures and no sides
+ *   paintNotes(X, row, { before, plain, cut }) → [text]      of an assembly's sheet. before: how far the sheet's left end is before the main part's own; plain: a sheet that is not drawn from a left end: no figures and no sides; cut: the figures start at the main part's own end, as on the stacked views
  *   paintLines(X, row) → [text]  of a part's own sheet: all of it when it ships by itself, else on which sheet it is said
  */
 import { dot, toLocal, toWorld } from './geom.js';
@@ -149,15 +149,15 @@ function notesOf(X, ids, C) {
     if (g.length < 2) out.push(sentence(k, g[0].word)); else out.push(sentence(k, t('sheet.paint.by-place')), ...wordLines(g));
   }
   if (!kinds.length && [...of.values()].some((m) => m.has('unknown'))) { const g = placeWords(X, row, (id) => (of.get(id).has('unknown') ? t('sheet.paint.unknown') : t('sheet.paint.none'))); out.push(...wordLines(g).map((s) => t('sheet.paint.places', { where: s }))); }
-  if (figures) out.push(t(kinds.some((k) => k.startsWith('slip')) ? 'sheet.paint.from-bolts' : 'sheet.paint.from'));
+  if (figures) out.push(t((C.cut ? 'sheet.paint.cut' : 'sheet.paint.from') + (kinds.some((k) => k.startsWith('slip')) ? '-bolts' : '')));
   return out;
 }
 const bareBar = (X, p, one) => { const k = p.profile; return one && !p.holes.length && !p.cuts.length && !p.endCuts && !p.endBevels && !X.marks.lies(p.id).bolts.length && (k.kind === 'CHS' || k.kind === 'RHS' || (k.kind === 'L' && !p.curve && !p.camber)); };
 
-export function paintNotes(X, row, { before = 0, plain = false } = {}) {
+export function paintNotes(X, row, { before = 0, plain = false, cut = false } = {}) {
   if (!says(X.state, 'paint')) return [];
   const first = X.built.byId.get(row.ids[0]); if (!first) return [];
-  return notesOf(X, row.ids, { first, face: onFace(first, row.members.length > 1), lay: laysOn(X, first.id), bare: bareBar(X, first, row.members.length < 2), alone: false, plain, before, seen: [], stands: [] });
+  return notesOf(X, row.ids, { first, face: onFace(first, row.members.length > 1), lay: laysOn(X, first.id), bare: bareBar(X, first, row.members.length < 2), alone: false, plain, cut, before, seen: [], stands: [] });
 }
 export function paintLines(X, row) {
   if (!says(X.state, 'paint')) return [];

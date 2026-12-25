@@ -2,7 +2,7 @@
 title: Agregar agujeros y despatines
 summary: Escriba agujeros en almas, patines y placas, y despatine los patines en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: agujero, agujeros, agujero de perno, despatín, muesca, corte, despatinar, taladro, punzonar, agujero en alma, agujero en patín
-from: c196b237
+from: 47680df4
 ---
 
 Los agujeros y los despatines se escriben por posición. Pertenecen al miembro y se mueven con él.
@@ -84,6 +84,7 @@ Las placas de extremo, los empalmes, las placas de unión de un contraviento y d
 - **Placas base:** {{ui:Ranuras para las anclas, longitud total (0: redondos)}} necesita las rondanas de placa activadas, con ancho suficiente para cubrir las ranuras.
 - La [revisión de resistencia](topic:connection-checks-aisc) toma en cuenta los agujeros en aplastamiento, desgarre, deslizamiento, sección neta y bloque de cortante. Lo que no calcula dice no revisado.
 - El tipo de agujero, el apriete y las rondanas van en el plano de ensamblaje o en el detalle de obra y en las listas; cada ranura está en el plano de su placa y en los archivos NC, DXF, IFC, STEP y KISS.
+- Con pernos de deslizamiento crítico, los planos de las dos piezas dicen qué caras van sin pintura, si el proyecto [tiene esa casilla](topic:drawings#choose-what-else-the-sheets-say).
 - Un modelo que usa estos ajustes se guarda en una versión de archivo más nueva, y {{ui:Guardar para 0.10}} lo rechaza y dice por qué.
 
 ## Cómo los agujeros y despatines afectan las marcas

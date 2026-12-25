@@ -1492,9 +1492,9 @@ const radiiText = (q) => [...new Set(runsOf(q).filter((r) => r.R).map((r) => len
 /** What the shop has to know of pieces a form made, and the form's own sheet (gen-shop.js). */
 const formNotes = (built, marks, G) => (built.forms ? [...[...new Map([G.main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => formLines(built, [q]).map((s) => mark + ': ' + s)), ...[asmLine(built, G.main.id)].filter(Boolean)] : []);
 /** The notes on material and finish, once per mark, and where the pieces of the row get no paint. before: how far the sheet's dimensions start before the main part. */
-function finishNotes(built, marks, G, row, before = 0) {
+function finishNotes(built, marks, G, row, before) {   // before: none on the stacked views, whose figures start at the cut end
   const { main } = G;
-  return [...[...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => saysOf(marks, q, mark).map((s) => mark + ': ' + s)).concat(assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark })))), ...formNotes(built, marks, G), ...(said('paint') ? paintNotes({ state: MODEL.state, built, marks }, row, { before }) : [])];
+  return [...[...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => saysOf(marks, q, mark).map((s) => mark + ': ' + s)).concat(assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark })))), ...formNotes(built, marks, G), ...(said('paint') ? paintNotes({ state: MODEL.state, built, marks }, row, { before, cut: before === undefined }) : [])];
 }
 
 /**
