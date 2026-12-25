@@ -4,6 +4,7 @@
  *
  *   moreProblems(f) → [{ text, hard }]            the footing by itself (rebar.js footingProblems adds them); hard: it cannot be built
  *   stockProblems(footings, stock) → [{ ref, text }]   bars of a footing with no laps that are longer than the stock bar
+ *   bandProblem(f, x, y) → text | null             a column beside the middle of the band of the short bars (foot-rows.js)
  *   rodProblems(seat, f, rods) → [text]           anchor rods (from the head's place, their size) in the pedestal a plate stands on
  *
  * ASTM bars are held against ACI 318-19 (the same clauses in 318-25): 10.6.1.1 steel, 25.7.2.1 tie spacing, 25.7.2.2 tie size, 25.7.2.3 bars between the
@@ -13,13 +14,14 @@
  */
 import { BARS, footingBars, layout, pastSide, hookLeg } from './rebar.js';
 import { usesMore, inFoot } from './foot-rec.js';
+import { bandOf, rowsOf } from './foot-rows.js';
 import { pedestal, lapOf, cutRun } from './foot-more.js';
 import { t } from './i18n.js';
 
 const r0 = (v) => String(Math.round(v)), r1 = (v) => String(Math.round(v * 10) / 10);
 const mats = (f) => {
-  const c = f.mat.cover, one = (name, run, across, s, top) => { const b = BARS.get(name), lay = layout(across - 2 * c - b.db, s); return { b, run: run - 2 * c, n: lay.n, clear: lay.spacing - b.db, top }; };
-  return [one(f.mat.barX, f.L, f.B, f.mat.sX, false), one(f.mat.barY, f.B, f.L, f.mat.sY, false), ...(f.upper ? [one(f.upper.barX, f.L, f.B, f.upper.sX, true), one(f.upper.barY, f.B, f.L, f.upper.sY, true)] : [])];
+  const c = f.mat.cover, one = (name, run, across, s, top, way) => { const b = BARS.get(name), lay = way ? rowsOf(f, way) : layout(across - 2 * c - b.db, s); return { b, run: run - 2 * c, n: lay.n, clear: lay.spacing - b.db, top }; };
+  return [one(f.mat.barX, f.L, f.B, f.mat.sX, false, 'x'), one(f.mat.barY, f.B, f.L, f.mat.sY, false, 'y'), ...(f.upper ? [one(f.upper.barX, f.L, f.B, f.upper.sX, true), one(f.upper.barY, f.B, f.L, f.upper.sY, true)] : [])];
 };
 const least = (b) => (b.set === 'bs' ? Math.max(20, b.db) : Math.max(25.4, b.db));
 
@@ -40,6 +42,15 @@ export function moreProblems(f) {
     if (lap.why === 'fc') say('foot.warn.lap-unchecked', { bar: m.b.name, len: r0(lap.len), conc: f.concrete });
     else if (lap.len < lap.req - 0.5) say('foot.warn.lap-short', { bar: m.b.name, len: r0(lap.len), req: r0(lap.req), clause: lap.clause });
     if (m.clear - 2 * m.b.db < least(m.b) - 1e-6) say('foot.warn.lap-clear', { bar: m.b.name, gap: r1(m.clear - 2 * m.b.db), min: r1(least(m.b)) });
+  }
+  if (f.band) {
+    const B = bandOf(f), m = B.why ? null : M[B.along === 'x' ? 0 : 1];
+    if (B.why) say('foot.warn.band-' + B.why);
+    else {
+      if (m.clear < least(m.b) - 1e-6) say('foot.warn.band-clear', { bar: m.b.name, gap: r1(m.clear), min: r1(least(m.b)) });
+      const R = rowsOf(f, B.along), half = Math.max(f.L, f.B) / 2, need = 0.0018 * f.H;   // 13.3.3.1 and 8.6.1.1: the bars outside are enough for the concrete there
+      if (m.b.set !== 'bs') for (const [i, wide] of [[R.band.zone - 1, R.band.x0 + half], [R.band.zone + 1, half - R.band.x1]]) { const z = R.zones[i]; if (z && wide > 0 && z.n * m.b.area < need * wide - 0.5) { say('foot.warn.band-min', { bar: m.b.name, has: r0(z.n * m.b.area), req: r0(need * wide) }); break; } }
+    }
   }
   const list = f.peds || [];
   list.forEach((p, i) => { const n = i + 1; pedProblems(f, p, (key, v, hard) => say(key, { n, ...v }, hard));
@@ -90,6 +101,12 @@ export function stockProblems(footings, stock) {
     out.push({ ref: f.id, text: t('foot.warn.stock', { len: r0(g.length), role: g.role, stock: r0(stock) }) });
   }
   return out;
+}
+
+/** The column of a base plate that does not stand over the middle of the band of the short bars. */
+export function bandProblem(f, X, Y) {
+  const B = f.band ? bandOf(f) : null; if (!B || B.why) return null;
+  const off = Math.abs(inFoot(f, X, Y)[B.along === 'y' ? 0 : 1] - B.at); return off > 25 ? t('foot.warn.band-off', { d: r0(off) }) : null;
 }
 
 export function rodProblems(seat, f, rods) {

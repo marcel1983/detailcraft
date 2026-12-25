@@ -1,14 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * foot-more-ui.js — in the panel of a footing: its pedestals, top mat, laps and the starters of further columns (foot-rec.js), and the button of its
+ * foot-more-ui.js — in the panel of a footing: its pedestals, the band of its short bars, top mat, laps and the starters of further columns (foot-rec.js), and the button of its
  * reinforcement drawing.
  *
  *   mountFootMore(ui) → { form(f, set) → [nodes] }   set(patch): a change of the footing, one undo step (footing-stair-ui.js); null when it was refused
  *   ui = { el, field, numIn, selectIn, check, print, barGroups() → select groups, label(bar), state(), fy(), stock(), sheet(id) }
  */
-import { BARS, FOOTING_DEFAULTS, layout } from './rebar.js';
+import { BARS, FOOTING_DEFAULTS } from './rebar.js';
 import { PED_DEFAULTS, LAP_DEFAULTS, MAX_PEDS, MAX_MORE, inFoot, usesMore } from './foot-rec.js';
 import { pedestal, lapOf } from './foot-more.js';
+import { bandOf, rowsOf } from './foot-rows.js';
 import { t } from './i18n.js';
 
 const mm = (v) => String(Math.round(v));
@@ -64,12 +65,17 @@ export function mountFootMore(ui) {
     };
     out.push(fold(id, 'peds', t('foot.ped.title') + (peds.length ? ' (' + peds.length + ')' : ''), [...peds, ...(peds.length ? [] : [el('p', { className: 'dc-note' }, t('foot.ped.none'))]), el('div', { className: 'dc-actions' }, ...(peds.length < MAX_PEDS ? [button(t('foot.ped.add'), addPed, { footPedAdd: '' })] : []))]));
 
+    // the short bars closer together under the column
+    const B = bandOf(f), R = f.band && !B.why ? rowsOf(f, B.along) : null;
+    if (f.band || !B.why) out.push(fold(id, 'band', t('foot.band.title') + (f.band ? ' ✓' : ''), [grid(field(t('foot.band.on'), check(!!f.band, (v) => { open.add(id + 'band'); put({ band: v || null }); }))),
+      el('p', { className: 'dc-note' }, R ? t('foot.band.says', { n: R.zones[R.band.zone].n, all: R.n, wide: mm(B.wide), way: B.along === 'x' ? 'L' : 'B', list: R.zones.map((z) => z.n + ' @' + mm(z.s)).join(' + ') }) : B.why ? t('foot.warn.band-' + B.why) : t('foot.band.none', { pct: mm(B.share * 100), wide: mm(B.wide), way: B.along === 'x' ? 'L' : 'B' }))]));
+
     // the top mat
     const u = f.upper, up = (patch) => put({ upper: { ...u, ...patch } });
     out.push(fold(id, 'upper', t('foot.upper.title') + (u ? ' ✓' : ''), [grid(field(t('foot.upper.on'), check(!!u, (v) => { open.add(id + 'upper'); put({ upper: v ? { barX: f.mat.barX, sX: f.mat.sX, barY: f.mat.barY, sY: f.mat.sY } : null }); })), ...(u ? [field(t('foot.f.ux'), bar(u.barX, (v) => up({ barX: v }))), num('usx', u.sX, (v) => up({ sX: v }), { min: 50 }), field(t('foot.f.uy'), bar(u.barY, (v) => up({ barY: v }))), num('usy', u.sY, (v) => up({ sY: v }), { min: 50 })] : [])), ...(u ? [el('p', { className: 'dc-note' }, t('foot.upper.note'))] : [])]));
 
     // laps by the stock length
-    const l = f.lap, lap = (patch) => put({ lap: { ...l, ...patch } }), says = l ? [[f.mat.barX, f.B, f.mat.sX], [f.mat.barY, f.L, f.mat.sY]].map(([b, across, s]) => { const q = lapOf(f, b, { clear: layout(across - 2 * f.mat.cover - BARS.get(b).db, s).spacing - BARS.get(b).db }); return ui.label(b) + ' ' + mm(q.len) + (q.clause ? ' (' + q.clause + ')' : ''); }) : [];
+    const l = f.lap, lap = (patch) => put({ lap: { ...l, ...patch } }), says = l ? [[f.mat.barX, 'x'], [f.mat.barY, 'y']].map(([b, way]) => { const q = lapOf(f, b, { clear: rowsOf(f, way).spacing - BARS.get(b).db }); return ui.label(b) + ' ' + mm(q.len) + (q.clause ? ' (' + q.clause + ')' : ''); }) : [];
     out.push(fold(id, 'lap', t('foot.lap.title') + (l ? ' ✓' : ''), [grid(field(t('foot.lap.on'), check(!!l, (v) => { open.add(id + 'lap'); put({ lap: v ? { ...LAP_DEFAULTS, stock: ui.stock() } : null }); })), ...(l ? [num('stock', l.stock, (v) => lap({ stock: v }), { min: 3000 }), num('lap', l.len, (v) => lap({ len: v }), { min: 0 })] : [])), el('p', { className: 'dc-note' }, l ? t('foot.lap.says', { list: [...new Set(says)].join(', ') }) : t('foot.lap.none'))]));
 
     // starters of further columns

@@ -167,7 +167,7 @@ export function mountFoundation(app) {
       const label = app.label(f.id);
       out.push(el('h4', { className: 'dc-fnd-h' }, label, ' ', el('span', { className: 'dc-note' }, `${f.L} × ${f.B} × ${f.H}`), ' ',
         el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => app.select({ kind: 'footing', id: f.id }) }, t('app.rep.select'))));
-      if (f.peds || f.upper) out.push(el('p', { className: 'dc-note', dataset: { fndMore: '' } }, t('foot.fnd.note')));
+      if (f.peds || f.upper || f.band) out.push(el('p', { className: 'dc-note', dataset: { fndMore: '' } }, t('foot.fnd.note')));
       const WSET = ['P', 'Vy', 'Mx'], WHEAD = { P: 'pm', Vy: 'vym', Mx: 'mxm' };
       const kindSel = (l, i) => {
         const e = el('select', { className: 'select-cc', dataset: { fndKind: f.id + ':' + i }, title: t('fnd.load.kind'), 'aria-label': t('fnd.load.kind') },

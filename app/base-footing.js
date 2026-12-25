@@ -23,7 +23,7 @@ import { allParams } from './conn-kinds.js';
 import { num } from './connections.js';
 import { barPolyline, BARS } from './rebar.js';
 import { seatAt, spotOf } from './foot-rec.js';
-import { rodProblems } from './foot-check.js';
+import { rodProblems, bandProblem } from './foot-check.js';
 import { t } from './i18n.js';
 
 const axesOf = (f) => { const r = (f.rotation || 0) * Math.PI / 180; return [[Math.cos(r), Math.sin(r)], [-Math.sin(r), Math.cos(r)]]; };
@@ -105,6 +105,7 @@ export function tieFootings(state, { byId, bolts, footings }) {
     const rim = S.round ? Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12) * S.length / 2, Math.sin(i * Math.PI / 12) * S.length / 2]) : [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => [a * S.length / 2, b * S.width / 2]);
     if (rim.some(([x, y]) => { const q = at(x, y); return within(G, q[0], q[1]) < -0.01; })) say(G.ped ? 'base.foot.ped-plate-out' : 'base.foot.plate-out');
     if (f.peds && !G.ped) say('base.foot.ped-none');
+    const aside = bandProblem(f, F.p[0], F.p[1]); if (aside) out.push({ ref: c.id, text: aside });
 
     // the bars as lines, with what they are called
     const lines = row.bars.flatMap((g) => { const r = BARS.get(g.bar).db / 2; return g.sets.flatMap((s) => { const pts = barPolyline(g, s, 3); return pts.slice(1).map((q, i) => ({ a: pts[i], b: q, r, role: g.role, bar: s })); }); });

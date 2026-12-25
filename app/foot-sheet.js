@@ -18,6 +18,7 @@ import { tessellate } from './rc/bars.js';
 import { BARS, barPolyline, footingVolume, layout } from './rebar.js';
 import { inFoot, topOf, placesForm, usesMore } from './foot-rec.js';
 import { pedestal, lapOf } from './foot-more.js';
+import { bandOf, rowsOf } from './foot-rows.js';
 import { footingsUnder } from './base-footing.js';
 import { sizeText } from './dim-style.js';
 import { boltLen } from './bolt-text.js';
@@ -68,7 +69,7 @@ export const kgOf = (k) => k.bars.reduce((s, { group: g }) => s + g.count * g.le
 /** Its bars by mark: the same mark for the same use once. */
 function barRows(k) {
   const rows = new Map();
-  for (const { group: g, mark } of k.bars) { const key = mark + '|' + g.role, r = rows.get(key); if (r) r.count += g.count; else rows.set(key, { mark, g, count: g.count, s: g.spacing }); }
+  for (const [i, { group: g, mark }] of k.bars.entries()) { const key = mark + '|' + g.role, r = rows.get(key), s = g.spacing ? fmt(g.spacing) : ''; if (!r) rows.set(key, { mark, g, layer: LAYER(g, i, k.f), count: g.count, s: s ? [s] : [] }); else { r.count += g.count; if (s && !r.s.includes(s)) r.s.push(s); } }
   return [...rows.values()];
 }
 const LAYER = (g, i, f) => g.key || (f.lap ? '' : ['bx', 'by'][i] || '');
@@ -79,7 +80,7 @@ export function footingSheet(kind, o) {
   const cut = (s, max, h) => { if (o.textWidth(s, h) <= max) return s; let q = s; while (q.length > 1 && o.textWidth(q + '…', h) > max) q = q.slice(0, -1); return q + '…'; };
   const local = ([x, y, z]) => { const [a, b] = inFoot(f, x, y); return [a, b, z - f.top]; }, line = (g, set, seg = 4) => barPolyline(g, set, seg).map(local);
   const narrow = S.w < 280, zone = narrow ? { x: 12, y: S.h * 0.44, w: S.w - 24, h: S.h * 0.56 - 34 } : { x: 12, y: 14, w: S.w - 24 - 134, h: S.h - 48 };
-  const col = narrow ? { x: 14, w: S.w - 28, top: S.h * 0.44 - 6, low: 50 } : { x: S.w - 142, w: 130, top: S.h - 17, low: 50 };
+  const area = zone, col = narrow ? { x: 14, w: S.w - 28, top: S.h * 0.44 - 6, low: 50 } : { x: S.w - 142, w: 130, top: S.h - 17, low: 50 };
   const tall = Math.max(topOf(f) - f.top, ...kind.plates.flatMap((p) => [p.z1, ...p.rods.map((r) => r.z1)]), ...bars.flatMap(({ g }) => (g.sets[0] ? line(g, g.sets[0]).map((q) => q[2]) : []))), Ht = f.H + tall;
   // the three views at one scale: the sections one under the other, or side by side under the plan
   const L0 = 24, GAP = 34, VG = 38, fit = (s) => { const L = f.L / s, B = f.B / s, H = Ht / s; const up = (right) => (!narrow && zone.x + right > S.w - 194 ? 38 : 0); if (L + B + L0 * 2 + GAP <= zone.w && B + H + VG + 34 + up(L + B + L0 * 2 + GAP + 16) <= zone.h) return 'side'; if (L + L0 + 26 <= zone.w && B + 2 * H + 2 * VG + 30 + up(L0 + (L + B) / 2 + 18) <= zone.h) return 'stack'; return ''; };
@@ -105,17 +106,22 @@ export function footingSheet(kind, o) {
     for (const v of p.voids) { const c = Math.cos(v.turn), e = Math.sin(v.turn); P([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [X1(v.at[0] + (c * i * v.long - e * j * v.wide) / 2), Y1(v.at[1] + (e * i * v.long + c * j * v.wide) / 2)]), { w: THIN, closed: true }); }
   }
   // dimensions: from side to side by way of what stands on it, then the whole; the ranges of the mats' bars on the other two sides
-  const centres = [...(f.starters.on ? [[0, 0]] : []), ...(f.more || []).map((p) => [p.x, p.y]), ...(f.peds || []).map((p) => [p.x, p.y]), ...(!usesMore(f) ? kind.plates.map((p) => [(Math.min(...p.ring.map((q) => q[0])) + Math.max(...p.ring.map((q) => q[0]))) / 2, (Math.min(...p.ring.map((q) => q[1])) + Math.max(...p.ring.map((q) => q[1]))) / 2]) : [])];
-  const chain = (k, size) => [...new Set([-size / 2, ...centres.map((c) => r1(c[k])), size / 2])].sort((a, b) => a - b), cx = chain(0, f.L), cy = chain(1, f.B);
+  const centres = [...(f.starters.on ? [[0, 0]] : []), ...(f.more || []).map((p) => [p.x, p.y]), ...(f.peds || []).map((p) => [p.x, p.y]), ...(!f.peds && !f.more ? kind.plates.map((p) => [(Math.min(...p.ring.map((q) => q[0])) + Math.max(...p.ring.map((q) => q[0]))) / 2, (Math.min(...p.ring.map((q) => q[1])) + Math.max(...p.ring.map((q) => q[1]))) / 2]) : [])];
+  const B0 = f.band ? rowsOf(f, bandOf(f).along || 'x').band : null, edges = (k) => (B0 && k === (B0.along === 'y' ? 0 : 1) ? [B0.x0, B0.x1].filter((v) => [-(k ? f.B : f.L) / 2, B0.at, (k ? f.B : f.L) / 2].every((e) => Math.abs(v - e) * s > 7)).map(r1) : []),
+    chain = (k, size) => [...new Set([-size / 2, ...edges(k), ...centres.map((c) => r1(c[k])), size / 2])].sort((a, b) => a - b), cx = chain(0, f.L), cy = chain(1, f.B);
   if (cx.length > 2) for (let i = 1; i < cx.length; i++) dimH(px(cx[i - 1]), px(cx[i]), py(-f.B / 2) - 10.5, py(-f.B / 2) - 1, cx[i] - cx[i - 1]);
   dimH(px(-f.L / 2), px(f.L / 2), py(-f.B / 2) - (cx.length > 2 ? 17 : 10.5), py(-f.B / 2) - 1, f.L);
   if (cy.length > 2) for (let i = 1; i < cy.length; i++) dimV(py(cy[i - 1]), py(cy[i]), px(-f.L / 2) - 7, px(-f.L / 2) - 1, cy[i] - cy[i - 1]);
   dimV(py(-f.B / 2), py(f.B / 2), px(-f.L / 2) - 14, px(-f.L / 2) - 1, f.B);
-  const said = (layer) => { const of = bars.filter((b) => b.layer === layer); if (!of.length) return null; const by = new Map(); for (const b of of) by.set(b.mark, (by.get(b.mark) || 0) + b.g.count); return { marks: [...by].map(([m, c]) => c + '×' + m), bar: o.barLabel(of[0].g.bar) + ' @' + fmt(of[0].g.spacing), mat: half ? w(layer[0] === 'u' ? 'foot.sheet.upper-half' : 'foot.sheet.lower-half') : '', sets: of.flatMap((b) => b.g.sets.map((q) => line(b.g, q)[0])) }; };
-  const range = (layer, across, a, lift) => {   // from the first bar to the last, with what they are
-    const q = said(layer); if (!q) return; const vs = q.sets.map((v) => v[across]), sg = layer[0] === 'u', lo = Math.min(...vs), hi = Math.max(...vs);
-    if (across) { const x = a + lift, y0 = py(half && sg ? Math.max(0, lo) : lo), y1 = py(half && !sg ? Math.min(0, hi) : hi); P([[x, y0], [x, y1]], { w: THIN }); for (const y of [y0, y1]) P([[x - 1, y], [x + 1, y]], { w: BAR }); const say = [...(q.mat ? [q.mat] : []), ...q.marks, q.bar], h = 2.8, at = (y0 + y1) / 2 + say.length * h / 2, m = !half ? at : sg ? Math.max(at, py(0) + say.length * h + 0.5) : Math.min(at, py(0) - 0.5); say.forEach((v, i) => T(v, x + 1.8, m - (i + 0.8) * h, 2)); }
-    else { const y = a + lift; P([[px(lo), y], [px(hi), y]], { w: THIN }); for (const x of [lo, hi]) P([[px(x), y - 1], [px(x), y + 1]], { w: BAR }); T(cut((q.mat ? q.mat + ': ' : '') + q.marks.join(' + ') + '  ' + q.bar, zone.w - L0, 2.2), px((lo + hi) / 2), y + 0.9, 2.2, { align: 'center' }); }
+  const said = (layer, zone) => { const of = bars.filter((b) => b.layer === layer && b.g.zone === zone); if (!of.length) return null; const by = new Map(); for (const b of of) by.set(b.mark, (by.get(b.mark) || 0) + b.g.count); return { marks: [...by].map(([m, c]) => c + '×' + m), bar: o.barLabel(of[0].g.bar) + ' @' + fmt(of[0].g.spacing), mat: half ? w(layer[0] === 'u' ? 'foot.sheet.upper-half' : 'foot.sheet.lower-half') : '', sets: of.flatMap((b) => b.g.sets.map((q) => line(b.g, q)[0])) }; };
+  const range = (layer, across, a, lift) => {   // from the first bar to the last, with what they are; the short bars outside their band only by number, mark and spacing
+    const zones = [...new Set(bars.filter((b) => b.layer === layer).map((b) => b.g.zone))]; for (const z of zones) reach(layer, across, a, lift, z, B0 && z !== undefined && z !== B0.zone);
+  };
+  const reach = (layer, across, a, lift, zone, small) => {
+    const q = said(layer, zone); if (!q || (across && half && layer[0] === 'b' && Math.min(...q.sets.map((v) => v[1])) > 0)) return;   // a part all in the half that shows the top mat is in the note
+    if (small) { q.bar = q.bar.split(' ').pop(); q.mat = ''; } const vs = q.sets.map((v) => v[across]), sg = layer[0] === 'u', lo = Math.min(...vs), hi = Math.max(...vs);
+    if (across) { const x = a + lift, y0 = py(half && sg ? Math.max(0, lo) : lo), y1 = py(half && !sg ? Math.min(0, hi) : hi); P([[x, y0], [x, y1]], { w: THIN }); for (const y of [y0, y1]) P([[x - 1, y], [x + 1, y]], { w: BAR }); const say = small ? [q.marks.join(' + ') + ' ' + q.bar] : [...(q.mat ? [q.mat] : []), ...q.marks, q.bar], h = 2.8, at = (y0 + y1) / 2 + say.length * h / 2, m = !half ? at : sg ? Math.max(at, py(0) + say.length * h + 0.5) : Math.min(at, py(0) - 0.5); say.forEach((v, i) => T(v, x + 1.8, m - (i + 0.8) * h, 2)); }
+    else { const y = a + lift; P([[px(lo), y], [px(hi), y]], { w: THIN }); for (const x of [lo, hi]) P([[px(x), y - 1], [px(x), y + 1]], { w: BAR }); const text = (q.mat ? q.mat + ': ' : '') + q.marks.join(' + ') + '  ' + q.bar, room = area.w - L0, wide = small ? Math.max((hi - lo) * s, 6) + 3 : room, sm = [text, q.marks.join(' + '), q.bar].find((v) => o.textWidth(v, 1.8) <= wide) ?? ''; T(small ? sm : cut(text, room, 2.2), px((lo + hi) / 2), y + 0.9, small || o.textWidth(text, 2.2) > (hi - lo) * s - 2 ? 1.8 : 2.2, { align: 'center' }); }
   };
   range('bx', 1, px(f.L / 2), 8); range('ux', 1, px(f.L / 2), 8); range('by', 0, py(f.B / 2), 3); range('uy', 0, py(f.B / 2), 7.6);
   // where the sections look
@@ -164,7 +170,7 @@ export function footingSheet(kind, o) {
   P([[col.x, y], [col.x + col.w, y]], { w: BAR }); cols.forEach(([key], i) => T(w('foot.sheet.col.' + key), xs[i] + 0.8, y - 3.6, 1.9, { bold: true })); y -= 5; P([[col.x, y], [col.x + col.w, y]], { w: 0.25 });
   for (const r of list) {
     const d = o.scheduleDims(r.g.shape, r.g.dims), t = y - step / 2 - 0.8, val = (v) => (v === undefined ? '' : fmt(v));
-    [r.mark, o.barLabel(r.g.bar), '', String(r.count), r.s && r.count > 1 ? fmt(r.s) : '', fmt(r.g.length), val(d.A), val(d.B), val(d.C), cut(r.g.role, col.x + col.w - xs[9] - 1, 1.8)].forEach((q, i) => { if (q) T(q, xs[i] + 0.8, t, i === 9 ? 1.8 : 2.1, { bold: !i }); });
+    [r.mark, o.barLabel(r.g.bar), '', String(r.count), r.count > 1 ? r.s.join('/') : '', fmt(r.g.length), val(d.A), val(d.B), val(d.C), cut(/^[bu][xy]$/.test(r.layer) ? w('foot.sheet.role.' + r.layer) : r.g.role, col.x + col.w - xs[9] - 1, 1.8)].forEach((q, i) => { if (q) T(q, xs[i] + 0.8, t, i === 9 ? 1.8 : 2.1, { bold: !i }); });
     if (step < 5.2 && !/^[SLU]$/.test(r.g.shape)) T(o.shapeCode(r.g.shape), xs[2] + 0.8, t, 2.1); else sketch(K, r.g.shape, xs[2], y - step + 0.3, 13, step - 0.6); y -= step; P([[col.x, y], [col.x + col.w, y]], { w: 0.13 });
   }
   if (list.length < rows.length) { T(w('foot.sheet.more-bars', { n: rows.length - list.length }), col.x + 0.8, y - 3.6, 2.1, { bold: true }); y -= step; }
@@ -198,15 +204,20 @@ function tieSteps(G, f) {
   zs.forEach((z, i) => { const d = Math.round(z - (i ? zs[i - 1] : 0)), last = runs[runs.length - 1]; if (last && Math.abs(last.d - d) <= 1) last.n++; else runs.push({ d, n: 1 }); });
   return runs.map((r) => (r.n > 1 ? r.n + ' × ' : '') + r.d).join(' + ');
 }
+/** The bars of a mat along the footing: 3 @245 + 12 @142 + 3 @245. */
+const listOf = (rows) => rows.zones.map((z) => z.n + ' @' + fmt(z.s)).join(' + ');
 function notesOf(kind, o, own) {
   const { f } = kind, w = o.w, n = kind.rows.length, out = [], levels = [...new Set(kind.rows.map((r) => Math.round(r.f.top)))].sort((a, b) => a - b), kg = kgOf(kind);
   out.push(w('foot.sheet.note.concrete', { conc: f.concrete || '?', cover: fmt(f.mat.cover) }) + (usesMore(f) ? ' ' + w('foot.sheet.note.fy', { fy: fmt(f.fy) }) : ''));
   own.forEach(({ p, nos }) => { const G = pedestal(f, p); out.push(w('foot.sheet.note.ped', { nos: nos.map((q) => 'P' + q).join(', '), size: [p.w, p.d].map(fmt).join(' × '), h: fmt(p.h), top: level(f.top + p.h), bars: G.n + ' ' + o.barLabel(p.long.bar), tie: o.barLabel(p.ties.bar), s: fmt(p.ties.s), cover: fmt(p.cover) }) + (G.zs.top.length ? ' ' + w('foot.sheet.note.top-ties', { n: G.zs.top.length }) : '') + ' ' + w('foot.sheet.note.tie-steps', { steps: tieSteps(G, f) }) + (G.zs.low.length ? ' ' + w('foot.sheet.note.tie-low', { n: G.zs.low.length, s: fmt(p.ties.s) }) : '') + (G.lap ? ' ' + w('foot.sheet.note.ped-lap', { len: fmt(G.lap.len) }) : '')); });
   if (levels.length > 1 || !f.peds) out.push(w('foot.sheet.note.levels', { top: levels.map(level).join(', '), bottom: levels.map((z) => level(z - f.H)).join(', ') }));
+  const band = bandOf(f), Rb = f.band && !band.why ? rowsOf(f, band.along) : null, short = BARS.get(f.L > f.B ? f.mat.barY : f.mat.barX);
+  if (Rb) out.push(w('foot.sheet.note.band', { n: Rb.zones[Rb.band.zone].n, all: Rb.n, wide: fmt(band.wide), way: Rb.band.along === 'x' ? 'L' : 'B', list: listOf(Rb) }));
+  else if (!band.why && short.set !== 'bs') out.push(w('foot.sheet.note.even', { pct: fmt(band.share * 100), wide: fmt(band.wide), way: band.along === 'x' ? 'L' : 'B' }));
   if (f.lap) {   // only the mats that are lapped, each by its name
     const c = f.mat.cover, one = (key, bar, sp, run, across) => {
       if (!kind.bars.some(({ group: g }) => g.key === key && g.dims.A < run - 2 * c - 1)) return [];
-      const b = BARS.get(bar), q = lapOf(f, bar, { clear: layout(across - 2 * c - b.db, sp).spacing - b.db, top: key[0] === 'u' && f.H - c > 300 }); return [w(key[0] === 'u' ? 'foot.sheet.upper-half' : 'foot.sheet.lower-half') + ' ' + o.barLabel(bar) + ' ' + fmt(q.len)];
+      const b = BARS.get(bar), q = lapOf(f, bar, { clear: (key[0] === 'b' ? rowsOf(f, key[1]) : layout(across - 2 * c - b.db, sp)).spacing - b.db, top: key[0] === 'u' && f.H - c > 300 }); return [w(key[0] === 'u' ? 'foot.sheet.upper-half' : 'foot.sheet.lower-half') + ' ' + o.barLabel(bar) + ' ' + fmt(q.len)];
     }, said = [['b', f.mat], ...(f.upper ? [['u', f.upper]] : [])].flatMap(([k, m]) => [...one(k + 'x', m.barX, m.sX, f.L, f.B), ...one(k + 'y', m.barY, m.sY, f.B, f.L)]);
     if (said.length) out.push(w('foot.sheet.note.laps', { list: [...new Set(said)].join(', '), stock: fmt(f.lap.stock) }));
   }
@@ -228,7 +239,7 @@ export function footingTables(kinds, o) {
   const mat = (m) => [o.barLabel(m.barX) + ' @' + fmt(m.sX) + ' L', o.barLabel(m.barY) + ' @' + fmt(m.sY) + ' B'], starter = (q) => `${q.nx} × ${q.ny} ${o.barLabel(q.bar)}, ${fmt(q.projection)}`, tally = (list) => { const m = new Map(); for (const q of list) m.set(q, (m.get(q) || 0) + 1); return [...m].map(([q, c]) => (c > 1 ? c + ': ' : '') + q); };
   const data = kinds.map((k) => {
     const { f } = k, tops = [...new Set(k.rows.map((r) => Math.round(r.f.top)))].sort((a, b) => a - b), n = k.rows.length;
-    const cells = [[nameOf(k, o)], [String(n)], k.rows.map((r) => r.place + (r.turn > 0.05 && r.turn < 359.95 ? ' (' + r1(r.turn) + '°)' : '') + ';'), [[f.L, f.B, f.H].map(fmt).join(' × ')], tops.map((z) => level(z) + ' / ' + level(z - f.H)), [f.concrete || '?'], [...mat(f.mat), ...(f.lap ? [w('foot.sheet.t.stock', { stock: fmt(f.lap.stock) })] : [])], f.upper ? mat(f.upper) : ['–'], tally([...(f.starters.on ? [starter(f.starters)] : []), ...(f.more || []).map(starter)]), tally((f.peds || []).map((p) => `${fmt(p.w)} × ${fmt(p.d)} × ${fmt(p.h)}, ${pedestal(f, p).n} ${o.barLabel(p.long.bar)}, ${o.barLabel(p.ties.bar)} @${fmt(p.ties.s)}`)), [(k.volume * n).toFixed(2)], [(kgOf(k) * n).toFixed(1)]];
+    const cells = [[nameOf(k, o)], [String(n)], k.rows.map((r) => r.place + (r.turn > 0.05 && r.turn < 359.95 ? ' (' + r1(r.turn) + '°)' : '') + ';'), [[f.L, f.B, f.H].map(fmt).join(' × ')], tops.map((z) => level(z) + ' / ' + level(z - f.H)), [f.concrete || '?'], [...mat(f.mat), ...(f.band && !bandOf(f).why ? [w('foot.sheet.t.band', { way: bandOf(f).along === 'x' ? 'L' : 'B', list: listOf(rowsOf(f, bandOf(f).along)) })] : []), ...(f.lap ? [w('foot.sheet.t.stock', { stock: fmt(f.lap.stock) })] : [])], f.upper ? mat(f.upper) : ['–'], tally([...(f.starters.on ? [starter(f.starters)] : []), ...(f.more || []).map(starter)]), tally((f.peds || []).map((p) => `${fmt(p.w)} × ${fmt(p.d)} × ${fmt(p.h)}, ${pedestal(f, p).n} ${o.barLabel(p.long.bar)}, ${o.barLabel(p.ties.bar)} @${fmt(p.ties.s)}`)), [(k.volume * n).toFixed(2)], [(kgOf(k) * n).toFixed(1)]];
     const text = cells.map((list, i) => (i === 2 ? lines(list.join(' ').replace(/;$/, ''), cols[i][1] * kx - 1.6, h, o) : list.flatMap((q) => lines(q, cols[i][1] * kx - 1.6, h, o)))); for (const i of [8, 9]) if (!text[i].length) text[i] = ['–'];
     return text;
   });

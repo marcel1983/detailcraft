@@ -10,6 +10,7 @@
  *                     ties { bar, hook, s, top, low, cross } }]
  *                    join 'one': its bars stand on the mat in one piece · 'lap': starters of the same number and size, lapped above the footing
  *                    top: how many ties within 125 mm of the top (for anchor rods) · low: how many go on down into the footing · cross: crossties
+ *   footing.band   true: the short bars of a rectangular footing closer together in a band under the column (foot-rows.js)
  *   footing.fy     yield stress of the bars, for the lap lengths; written with any of these
  *   Places are from the footing's middle in its own axes: x along L, y along B. Each key is there only when it is used, so other footings are stored as before.
  *
@@ -73,11 +74,12 @@ export function cleanMore(f, bars) {
     if (i >= 0) return bad(err, { n: i + 1, max });
     if (list.length) out[k] = list;
   }
+  if (f.band !== undefined && f.band !== null && f.band !== false) { if (f.band !== true) return bad('foot.err.band'); out.band = true; }
   if (Object.keys(out).length) { out.fy = f.fy === undefined ? FY : num(f.fy, 200, 700); if (out.fy === null) return bad('foot.err.fy'); }
   return { ok: true, out };
 }
 
-export const usesMore = (f) => !!(f.lap || f.upper || f.more || f.peds);
+export const usesMore = (f) => !!(f.lap || f.upper || f.more || f.peds || f.band);
 export const usesFootings = (s) => (s.footings || []).some(usesMore);
 
 const axes = (f) => { const r = (f.rotation || 0) * Math.PI / 180; return [Math.cos(r), Math.sin(r)]; };
@@ -97,5 +99,5 @@ export const mirrored = (f) => Object.fromEntries(['peds', 'more'].filter((k) =>
 export function placesForm(f) {
   if (!usesMore(f)) return [];
   const r = (v) => Math.round(v * 10) / 10 + 0, one = (sg) => JSON.stringify(['peds', 'more'].map((k) => (f[k] || []).map((p) => JSON.stringify({ ...p, x: r(sg * p.x), y: r(sg * p.y) })).sort()));
-  return [f.lap || 0, f.upper || 0, f.fy, [one(1), one(-1)].sort()[0]];
+  return [f.lap || 0, f.upper || 0, f.fy, [one(1), one(-1)].sort()[0], ...(f.band ? ['band'] : [])];
 }

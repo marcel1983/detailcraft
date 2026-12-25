@@ -13,12 +13,13 @@
  * class B (25.5.2.1), whatever the steel's area, as that is not known here; H bars: EN 1992-1-1 8.7.3 with half of them lapped.
  * Starters of a pedestal: the longer of the laps in tension (class B) and in compression (25.5.5.1), as the load is not known here.
  */
-import { BARS, hookLeg, cutLength, layout } from './rebar.js';
+import { BARS, hookLeg, cutLength } from './rebar.js';
 import { planRun, cleanLapPlan } from './rc/laps.js';
 import { pieces } from './rc/elements.js';
 import { lap as lapLen, develop, roundUp } from './rc/anchorage.js';
 import { bend, hookTail, closedTie, outDims, centerLength } from './rc/bars.js';
 import { mpaOf } from './foot-rec.js';
+import { rowsOf } from './foot-rows.js';
 import { t } from './i18n.js';
 
 const STAGGER = cleanLapPlan({ mode: 'stagger' });
@@ -45,13 +46,13 @@ export function cutRun(f, b, A, leg, i, n, lap) {
 /** The top mat: its bars along L outermost, those along B under them; legs down. A bar whose leg would stand in the leg of a bottom bar goes beside it. */
 export function upperMat(f, K) {
   const u = f.upper, c = f.mat.cover, bx = BARS.get(u.barX), by = BARS.get(u.barY), zx = f.top - c, zy = zx - bx.db, bottom = f.top - f.H;
-  const low = [['x', f.mat.barX, f.B, f.mat.sX, bottom + c], ['y', f.mat.barY, f.L, f.mat.sY, bottom + c + BARS.get(f.mat.barX).db]];
+  const low = [['x', f.mat.barX, bottom + c], ['y', f.mat.barY, bottom + c + BARS.get(f.mat.barX).db]];
   [[bx, 'x', f.L, f.B, u.sX, zx], [by, 'y', f.B, f.L, u.sY, zy]].forEach(([b, along, run, across, s, z], k) => {
-    const [, name, , sLow, zLow] = low[k], q = BARS.get(name), lay = layout(across - 2 * c - q.db, sLow), room = f.H - 2 * c - (zx - z), leg = f.mat.hooks ? Math.min(hookLeg(b), room) : 0;
+    const [way, name, zLow] = low[k], q = BARS.get(name), offs = rowsOf(f, way).offs, room = f.H - 2 * c - (zx - z), leg = f.mat.hooks ? Math.min(hookLeg(b), room) : 0;
     const legLow = f.mat.hooks ? Math.min(hookLeg(q), f.H - 2 * c - (zLow - bottom - c)) : 0, meet = leg > 0 && zLow + legLow > z - leg, need = (b.db + q.db) / 2;
     const beside = (off, i, n) => {
       if (!meet) return off;
-      const j = Math.round((off + across / 2 - c - q.db / 2) / lay.spacing), at = -across / 2 + c + q.db / 2 + Math.max(0, Math.min(lay.n - 1, j)) * lay.spacing;
+      const at = offs.reduce((m, v) => (Math.abs(v - off) < Math.abs(m - off) ? v : m));
       return Math.abs(off - at) >= need ? off : i === n - 1 ? at - need : at + need;
     };
     K.layer({ b, along, run, across, s, z, down: true, role: t(k ? 'rebar.role.top-short' : 'rebar.role.top-long'), key: k ? 'uy' : 'ux', leg, beside });
