@@ -6,19 +6,21 @@
  *   acts.log, in the project's folder and in the data folder: one line for each, as in a journal (disk.mjs line): { n, at, u, by, k, … }. From ROLL bytes on it gets the name acts-<its last n>.log and a new one is begun; the old ones stay
  *   const A = new Acts({ dir, projects, say })
  *   A.around(project, act, job)        for what is done at once: the line first, then the job; when the line cannot be written nothing is done ({ code: 'space' } on a full disk), and when the job fails the line goes again
- *   A.after(project | null | { dir }, act)     for what is done already: when it cannot be written now (a full disk) it is tried again with the next one and every now and then (A.again()), with the time it had. null: the server's own
+ *   A.after(project | null | { dir }, act)     for what is done already: when it cannot be written now (a full disk, a folder that lets nobody write) it is tried again with the next one and every now and then (A.again()),
+ *                                      with the time it had. It holds up only the lines of its own folder. null: the server's own
+ *   A.waiting() → { n, since, of: [{ project } | {}] } | null      the lines that wait, for the state page. They are also in acts-late.json in the data folder, where that can be written, so that a restart does not lose them
  *   A.list(project | null, { before, from, to, u, kinds, most }) → [act]     the newest first, clean, with their n; { k: 'lost', lines, n, at } stands where lines cannot be read
  *   A.people(project) → [{ u, name }]
- *   KINDS of a project: made, name, rights, guard, keep, letgo, copy, removed, restored    of the server: signin, user, useradd, password, made, removed, restored, copynow
+ *   KINDS of a project: made, name, rights, guard, keep, letgo, copy, file, removed, restored    of the server: signin, user, useradd, password, made, removed, restored, copynow
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { line, readLines, writeSafe, syncDir, ACTS } from './disk.mjs';
+import { line, readLines, writeSafe, writeJson, readJson, syncDir, ACTS } from './disk.mjs';
 import { cleanLine } from './users.mjs';
 import { cleanRights } from '../app/central-rights.js';
 
-export const ROLL = 2e6, KINDS = new Set(['made', 'name', 'rights', 'guard', 'keep', 'letgo', 'copy', 'removed', 'restored', 'signin', 'user', 'useradd', 'password', 'copynow']);
-const NOW = 'acts.log', LATE = 1000, FULL = new Set(['ENOSPC', 'EDQUOT']);
+export const ROLL = 2e6, KINDS = new Set(['made', 'name', 'rights', 'guard', 'keep', 'letgo', 'copy', 'file', 'removed', 'restored', 'signin', 'user', 'useradd', 'password', 'copynow']);
+const NOW = 'acts.log', WAIT = 'acts-late.json', LATE = 1000, FULL = new Set(['ENOSPC', 'EDQUOT']);
 const num = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null), bool = (v) => v === true;
 const rights = (v) => (v && typeof v === 'object' ? (v.newer ? { newer: true } : cleanRights(v)) : null), guard = (v) => (v && typeof v === 'object' ? { on: bool(v.on), who: v.who === 'manage' ? 'manage' : 'ask' } : null);
 /** As it is shown: what a hand or a bad disk put in the file is a text or nothing. */
@@ -34,7 +36,17 @@ export function cleanAct(v) {
 }
 
 export class Acts {
-  constructor({ dir, projects, say = () => {}, now = Date.now, roll = ROLL }) { Object.assign(this, { dir, projects, say, now, roll }); this.read = new Map(); this.late = []; }
+  constructor({ dir, projects, say = () => {}, now = Date.now, roll = ROLL }) { Object.assign(this, { dir, projects, say, now, roll }); this.read = new Map(); this.late = this._kept(); this.told = new Set(); if (this.late.length) this.again(); }
+  /** What could not be written before the last stop: [project | null | { dir }, act]. A folder is named by where it is in the data folder. */
+  _kept() {
+    const l = readJson(path.join(this.dir, WAIT), []), of = (p) => (p === null || (typeof p === 'string' && /^[\w-]{1,64}$/.test(p)) ? p : typeof p?.in === 'string' && /^removed\/[\w-]{1,64}$/.test(p.in) ? { dir: path.join(this.dir, p.in) } : undefined);
+    return (Array.isArray(l) ? l : []).filter((x) => Array.isArray(x) && of(x[0]) !== undefined && x[1] && KINDS.has(x[1].k)).slice(-LATE).map(([p, act]) => [of(p), act]);
+  }
+  _keep() {
+    const file = path.join(this.dir, WAIT);
+    try { if (this.late.length) writeJson(file, this.late.map(([p, act]) => [p && typeof p === 'object' ? { in: path.relative(this.dir, p.dir).split(path.sep).join('/') } : p, act])); else fs.rmSync(file, { force: true }); } catch { /* no room there either: they are still here */ }
+  }
+  waiting() { if (!this.late.length) return null; const of = [...new Map(this.late.map(([p]) => [typeof p === 'string' ? p : '', typeof p === 'string' ? { project: p } : {}])).values()]; return { n: this.late.length, since: this.late.map(([, a]) => a.at).sort()[0], of }; }
   _dir(p) { return p === null ? this.dir : typeof p === 'object' ? p.dir : this.projects.folder(p); }
   /** The files, the newest first. */
   _files(dir) { let l; try { l = fs.readdirSync(dir).filter((n) => ACTS.test(n)); } catch { return []; } return l.sort((a, b) => (a === NOW ? -1 : b === NOW ? 1 : b.localeCompare(a))).map((n) => path.join(dir, n)); }
@@ -72,11 +84,16 @@ export class Acts {
     this.again();
   }
   again() {
-    while (this.late.length) {
-      const [p, act] = this.late[0];
-      try { this._add(this._dir(p), act); } catch (e) { if (e.code !== 'gone' && e.code !== 'ENOENT') { if (!this.told) this.say('acts: cannot be written now, tried again: ' + e.message); this.told = true; return; } this.say('acts: its folder is gone: ' + act.k); }
-      this.late.shift(); this.told = false;
+    if (!this.late.length) return; const stay = [], shut = new Set(), had = this.late.length, fresh = this.late.at(-1) !== this.newest;
+    for (const x of this.late) {
+      const [p, act] = x; let dir = '';
+      try { dir = this._dir(p); if (shut.has(dir)) { stay.push(x); continue; } this._add(dir, act); this.told.delete(dir); }   // after one that waits the others of that folder wait too: they stay in order
+      catch (e) {
+        if (!dir || (e.code === 'ENOENT' && !fs.existsSync(dir))) { this.say('acts: its folder is gone: ' + act.k); continue; }
+        shut.add(dir); stay.push(x); if (!this.told.has(dir)) this.say('acts: cannot be written now, tried again: ' + e.message); this.told.add(dir);
+      }
     }
+    this.late = stay; if (stay.length !== had || (stay.length && fresh)) this._keep(); this.newest = stay.at(-1);
   }
 
   list(project, { before = null, from = '', to = '', u = '', kinds = null, most = 200 } = {}) {

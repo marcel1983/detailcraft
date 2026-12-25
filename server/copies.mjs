@@ -36,7 +36,7 @@ export class Copies {
     try {
       const users = path.join(this.dir, 'users.json');
       if (fs.existsSync(users)) writeSafe(path.join(part, 'users.json'), fs.readFileSync(users));
-      for (const n of fs.readdirSync(this.dir)) if (ACTS.test(n)) writeSafe(path.join(part, n), fs.readFileSync(path.join(this.dir, n)));
+      for (const n of fs.readdirSync(this.dir)) if (ACTS.test(n) || n === 'acts-late.json') writeSafe(path.join(part, n), fs.readFileSync(path.join(this.dir, n)));
       const P = this.projects; let off = () => P.off.keys(true);
       try { off(); } catch (e) { missing.push(P.removed); this.say('copy: ' + (e.stack || e)); off = () => []; }   // all of them would be lacking, and nobody told
       const done = new Map(), next = () => {   // one that was taken off or brought back since it was copied is in the copy already

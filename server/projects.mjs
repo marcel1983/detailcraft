@@ -63,7 +63,7 @@ export class Projects {
     try {
       makeDir(dir); w = this._worker(id, dir, lang);
       const r = await w.ask('make', { text, name: n, who: { id: user.id, name: user.shown } });
-      const p = { id, name: n, made: new Date().toISOString(), by: user.shown, people: {}, more: { guard: { on: true, who: 'ask' } } };
+      this._sound(); const p = { id, name: n, made: new Date().toISOString(), by: user.shown, people: {}, more: { guard: { on: true, who: 'ask' } } };
       if (!user.admin) p.people[user.id] = { rights: ['detail', 'issue', 'status', 'unlock', 'manage'], phases: null };
       this.all.set(id, p); this._save(p); syncDir(this.dir);
       return { project: p, warnings: r.warnings };
@@ -87,8 +87,8 @@ export class Projects {
     return p;
   }
 
-  /** A thread reads the program from the disk: not when that is another one than this server runs (web.mjs says so). Only copies are still made then: they are files. */
-  _sound() { if (this.changed?.()) throw fail('changed'); }
+  /** A thread reads the program from the disk: not when that is another one than this server runs (web.mjs says so), looked at now. Only copies are still made then: they are files. */
+  _sound() { if (this.changed?.(true)) throw fail('changed'); }
 
   // ---- the threads ----
   _worker(id, dir, lang) {
@@ -126,7 +126,7 @@ export class Projects {
       if (this.stopped) throw fail('stopped'); this._sound();
       if (this.rooms.size >= MAX_OPEN) { const idle = [...this.rooms].find(([, x]) => !x.conns.size && x.oldest() === Infinity); if (!idle) throw fail('busy'); void this._end(idle[0]); }
       r = this._worker(id, this.folder(id), lang); this.rooms.set(id, r);
-      r.ready = r.ask('open', { guard: this.guardOf(this.get(id)) }).then((o) => { for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
+      r.ready = r.ask('open', { guard: this.guardOf(this.get(id)) }).then((o) => { this._sound(); for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
       r.ready.catch(() => this._drop(id, r));
     }
     await r.ready; r.seen = Date.now();

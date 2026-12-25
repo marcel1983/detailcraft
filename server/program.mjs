@@ -4,7 +4,7 @@
  *
  *   const G = program()                the one of this folder, looked over once: the name is made from what is in the scripts, styles and words, and from the size and time of the rest (help, fonts, libraries' data)
  *   G.id                               12 hex digits. The files are given under /v/<id>/assets/… and /v/<id>/shop/…; the same files, put there again by a restart or a second download, keep the name of their contents
- *   G.changed() → bool                 is anything on the disk otherwise than when the server started? Looked at again after WAIT at the earliest. Then no page is given and no project is opened: old and new files would run together
+ *   G.changed(now, anew) → bool        is anything on the disk otherwise than when the server started? Looked at again after WAIT at the earliest, or at once with `anew`: before a thread is started, which reads the files itself. Then no page is given and no project is opened: old and new files would run together
  *   await G.file(path, how, packs) → { body, coding }        what goes out under the name: compared with what the name was made from, byte for byte where that was read, by size and time otherwise.
  *                                      Throws { code: 'changed', status: 409 }: a browser would keep a wrong one for a year. An address inside a style sheet gets the name too
  *   G.dress(html) → html               the page's addresses under the name, in its import map as well, and a line for every module its scripts need, so that the browser asks for all of them at once and not in steps
@@ -49,8 +49,8 @@ export class Program {
     e.time = st.mtimeMs; return true;
   }
   _still(file) { const e = this.files.get(file); try { return this._same(file, e, fs.statSync(file)); } catch { return false; } }
-  changed(now = Date.now()) {
-    if (now - this.at < WAIT && now >= this.at) return this.was;
+  changed(now = Date.now(), anew = false) {
+    if (!anew && now - this.at < WAIT && now >= this.at) return this.was;
     this.at = now; this.was = false;
     for (const f of this.odd) if (this._still(f)) this.odd.delete(f);
     if (this.odd.size) return (this.was = true);

@@ -160,15 +160,15 @@ Versions with a name are always kept. A project can have 500; {{ui:Need not stay
 
 {{ui:History}}, on the project's page, lists what everybody did, the newest first and as far back as it is kept. Nobody can change or remove a line of it there.
 
-1. Choose a person, a time, what was done ({{ui:New}}, {{ui:Deleted}}, {{ui:Changed}}, {{ui:Production}}…), a kind of work, a phase or a mark. Several together narrow it down. A piece that went from phase 1 to 2 is found under both.
+1. Choose a person, a time, what was done ({{ui:New}}, {{ui:Deleted}}, {{ui:Changed}}, {{ui:Production}}…), a kind of work, a phase, or a mark (for concrete, its name or number). Several together narrow it down. A piece that went from phase 1 to 2 is found under both.
 2. {{ui:Only this}}, beside a piece, shows what happened to that one. In the program, pick a piece, press the button beside the project's name and choose {{ui:History of this piece}}.
 3. {{ui:Older}} goes on further back.
 4. Tick changes and press {{ui:Take these back…}} to undo them (“Take changes back”). You see what would change first.
 5. {{ui:Save as a table (CSV)}} saves all that fits, 20,000 rows at most, with who, when, the piece, the setting, and its value before and after.
 
-Marks are the ones pieces have now. For a deleted piece, choose {{ui:Deleted}} and look for its profile and place. If a file on the server is damaged, the list says between which hours something is missing, and goes on.
+When the whole project went back to an earlier version, the history of a piece has a line for it if that changed the piece, with what changed. Marks are the ones pieces have now. For a deleted piece, choose {{ui:Deleted}} and look for its profile and place. If a file on the server is damaged, the list says between which hours something is missing, and goes on. If what a setting was before is lost with it, the list says that it is not known.
 
-Who manages the project also sees who changed rights, the question before large deletes and the name of the project, who kept a version or let one go, who took a copy, and who took the project off or brought it back. Locks of members are in the changes of the model. For the server itself, administrators find {{ui:What was done on the server}} under {{ui:State}}: sign-ins, people, and projects made, taken off and brought back. Both begin with this version of the server; what was done before is only in `server.log`.
+Who manages the project also sees who changed rights, the question before large deletes and the name of the project, who kept a version or let one go, who took a copy or got the file of a version (also to compare with it), and who took the project off or brought it back. Locks of members are in the changes of the model. For the server itself, administrators find {{ui:What was done on the server}} under {{ui:State}}: sign-ins, people, and projects made, taken off and brought back. Both begin with this version of the server; what was done before is only in `server.log`.
 
 If the disk is so full that this line cannot be written, a right or the question is not changed either.
 
@@ -209,4 +209,5 @@ Never run two servers on the same folder. The program refuses to.
 | It says that the program on the server changed | Open the page again. An old window and a new one cannot work in one project. What had not gone in yet is kept in the browser and goes in then |
 | Nobody knows the administrator's password | On the server's computer: `detailcraft-server password` and the name |
 | A project says it is damaged | The others go on. Stop the server, and go back to the newest copy |
+| {{ui:State}} says that some lines could not be written yet | Something was done, but the list of what was done could not be written: the disk is full, or the program may not write in that folder. Put that right; the server then writes them by itself, with the hour they had. A restart does not lose them, unless the server's own folder could not be written either |
 | Something else | The reason is in the file `server.log` in the server's folder. It has names and addresses, no passwords |

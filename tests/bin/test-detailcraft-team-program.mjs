@@ -45,6 +45,11 @@ for (const [name, url, more] of [['the first page', '/', {}], ['a project', '/p/
 { // a page of another version may not go on
   const x = await ask('/api/projects', { as: S, more: { 'X-DC-Program': 'aaaaaaaaaaaa' } }); eq([x.s, JSON.parse(x.b).error], [409, 'program'], 'a request from an older page is not done'); eq((await ask('/api/projects', { as: S, more: { 'X-DC-Program': G.id } })).s, 200, 'one from this version is');
 }
+{ // before a thread is started the disk is looked at anew, also right after another look: the thread reads the files itself
+  const real = G.changed, seen = []; let answer = () => false; G.changed = function (now, anew) { seen.push(anew === true); return answer(); }; const code = (job) => job().then(() => 'opened', (e) => e.code), user = users.byName('boss'), until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise((r) => setTimeout(r, 25)); };
+  await until(() => !projects.rooms.size); eq([await code(() => projects.ask(p, 'info')), seen.length > 0 && seen.every(Boolean)], ['opened', true], 'looked at anew'); await projects._end(p);
+  let n = 0; answer = () => ++n > 1; eq([await code(() => projects.ask(p, 'info')), projects.rooms.size], ['changed', 0], 'an update while the thread was being started: it does not go on'); n = 0; const list = projects.list().length; eq([await code(() => projects.make({ name: 'New', user })), projects.list().length], ['changed', list], 'nor is a project made by one'); answer = () => false; eq(await code(() => projects.ask(p, 'info')), 'opened', 'and afterwards it opens'); G.changed = real;
+}
 web.close(); await projects.stop();
 
 { // an update, on a copy: links to the files, what is changed is a file of its own
@@ -53,13 +58,13 @@ web.close(); await projects.stop();
   for (const d of ['app', 'server', 'devshell/site']) walk(d); for (const f of ['devshell/index.html', 'devshell/app.json', 'devshell/serve.mjs']) put(f);
   const run = (code) => { fs.writeFileSync(path.join(at, 'try.mjs'), `import fs from 'node:fs'; import path from 'node:path'; const at = ${JSON.stringify(at)}, { Program, fileOf } = await import(${JSON.stringify(pathToFileURL(path.join(at, 'server/program.mjs')).href)}), file = path.join(at, 'app/csv.js'), css = path.join(at, 'app/dev.css'), out = {}, own = (f, t) => { fs.rmSync(f); fs.writeFileSync(f, t); };\n${code}\nconsole.log(JSON.stringify(out));`); const r = spawnSync(process.execPath, [path.join(at, 'try.mjs')], { encoding: 'utf8' }); try { return JSON.parse(r.stdout.trim().split('\n').pop()); } catch { return { failed: (r.stderr || r.stdout).slice(0, 500) }; } };
   const r = run(`const P = new Program(), late = () => Date.now() + 1e6 * ++n, packs = { get: async () => null }; let n = 0; out.id = P.id; out.quiet = P.changed(late());
-    const text = fs.readFileSync(file, 'utf8'); own(file, text); fs.utimesSync(file, 1, 1); out.touched = P.changed(late()); out.same = new Program().id === P.id;
+    const text = fs.readFileSync(file, 'utf8'); own(file, text); fs.utimesSync(file, 1, 1); out.touched = P.changed(late()); { const t = Date.now() + 1e9; P.changed(t); fs.writeFileSync(file, text + '//'); out.waits = P.changed(t + 1); out.anew = P.changed(t + 1, true); fs.writeFileSync(file, text); P.changed(t + 2, true); } out.same = new Program().id === P.id;
     fs.writeFileSync(file, text + '// new\\n'); out.changed = P.changed(late()); out.newId = new Program().id !== P.id; out.code = await P.file(file, null, packs).then(() => 'given', (e) => e.code); out.other = await P.file(path.join(at, 'app/model.js'), null, packs).then((r) => r.body.length > 0);
     fs.writeFileSync(file, text.replace('export', 'Export')); out.sameSize = await P.file(file, null, packs).then(() => 'given', (e) => e.code);
     fs.writeFileSync(file, text); out.back = P.changed(late()); out.givenAgain = await P.file(file, null, packs).then((r) => r.body.toString() === text);
     fs.writeFileSync(path.join(at, 'app/brand-new.js'), 'x'); out.unknown = await P.file(path.join(at, 'app/brand-new.js'), null, packs).then(() => 'given', (e) => e.code); fs.rmSync(path.join(at, 'app/brand-new.js'));
     fs.rmSync(file); out.gone = P.changed(late()); out.goneCode = await P.file(file, null, packs).then(() => 'given', (e) => e.code); fs.writeFileSync(file, text);`);
   const { id, ...rest } = r; ok(/^[0-9a-f]{12}$/.test(id || ''), 'it has a name', r);
-  eq(rest, { quiet: false, touched: false, same: true, changed: true, newId: true, code: 'changed', other: true, sameSize: 'changed', back: false, givenAgain: true, unknown: 'changed', gone: true, goneCode: 'changed' }, 'the same files keep the name; a changed, new or missing one is never given under it, also when its size is the same');
+  eq(rest, { quiet: false, touched: false, waits: false, anew: true, same: true, changed: true, newId: true, code: 'changed', other: true, sameSize: 'changed', back: false, givenAgain: true, unknown: 'changed', gone: true, goneCode: 'changed' }, 'the same files keep the name; a changed, new or missing one is never given under it, also when its size is the same');
 }
 done('team-program');
