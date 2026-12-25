@@ -17,7 +17,9 @@ import path from 'node:path';
 import os from 'node:os';
 import { mapUrl, decodePathname } from '../devshell/serve.mjs';
 import { pack } from '../app/live-client.js';
-import { cleanRights, mayGive } from '../app/central-rights.js';
+import { limited } from '../app/central-rights.js';
+import { peopleApi } from './api-people.mjs';
+import { guardApi } from './api-guard.mjs';
 import { ROOT, LANGS, appPage, pickLang, strings, hashes, escape } from './page.mjs';
 import { goodHost, isLocal, addresses } from './config.mjs';
 import { accept, refuse } from './ws.mjs';
@@ -26,6 +28,8 @@ import { size } from './copies.mjs';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
 export const SMALL = 64e3, FILE = 200e6, TEXT = 50e6, MESSAGE = 32e6;
+/** The server's own screens: the files that were there when it started. */
+const SHOP = new Set(fs.readdirSync(path.join(ROOT, 'server/web')).filter((n) => /^[a-z-]+\.(js|css)$/.test(n)));
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'devshell/app.json'), 'utf8')).packed.build; } catch { return ''; } })();
 const COOKIE = 'dc_session', no = (code, status = 400, more = {}) => Object.assign(new Error(code), { code, status, more });
 const STATUS = { gone: 404, right: 403, wrong: 401, wait: 429, busy: 503, stopped: 503, space: 507 };
@@ -73,12 +77,14 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
 
   // ---- /api ----
   const admin = (s) => { if (!s.user.admin) throw no('right', 403); };
-  const inProject = (s, id, right, all = false) => { const p = projects.get(id), who = projects.whoIn(s.user, p); if (!who) throw no('gone', 404); if (right && !who.rights.includes(right)) throw no('right', 403, { right }); if (all && who.phases) throw no('phases', 403); return { p, who }; };   // a project one is not in looks like one that is not there
+  const inProject = (s, id, right, all = false) => { const p = projects.get(id), who = projects.whoIn(s.user, p); if (!who) throw no('gone', 404); if (right && !who.rights.includes(right)) throw no('right', 403, { right }); if (all && limited(who)) throw no(who.phases ? 'phases' : 'kinds', 403); return { p, who }; };   // a project one is not in looks like one that is not there
   const file = (res, body, name) => { const b = Buffer.from(body); res.writeHead(200, { ...heads, 'Content-Type': 'application/octet-stream', 'Content-Length': b.length, 'Content-Disposition': `attachment; filename="model.detailcraft"; filename*=UTF-8''${encodeURIComponent(name.replace(/[\\/:*?"<>|\p{C}]/gu, '_')).replace(/['()]/g, escapeOf)}` }); res.end(b); };
   const escapeOf = (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase();
   const refresh = () => { for (const p of projects.list()) projects.refresh(p.id, (id) => { const u = users.get(id); return u && !u.off ? u : null; }); };
-  const ofProject = (s) => (p) => { const who = projects.whoIn(s.user, p); return who && { id: p.id, name: p.name, rights: who.rights, phases: who.phases, in: projects.peopleIn(p.id) }; };
+  const ofProject = (s) => (p) => { const who = projects.whoIn(s.user, p); return who && { id: p.id, name: p.name, rights: who.rights, phases: who.phases, kinds: who.kinds, in: projects.peopleIn(p.id) }; };
 
+  /** What a part of the server that has a file of its own (api-….mjs) needs to answer; it gives rows like those below, so what is checked before every one of them stays in one place. */
+  const tools = { inProject, admin, text, edit, file, projects, users, say, no, refresh, SMALL };
   /** method, path pattern, how large the body may be (0: none), what it does. `open`: without being signed in. */
   const API = [
     ['GET', /^me$/, 0, async ({ s }) => (s ? { user: s.user, token: s.token } : { user: null, admins: users.list().some((u) => u.admin && !u.off) }), 'open'],
@@ -92,29 +98,20 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
 
     ['GET', /^projects$/, 0, async ({ s }) => ({ projects: projects.list().map(ofProject(s)).filter(Boolean) })],
     ['POST', /^projects$/, FILE, async ({ s, raw, req }) => { admin(s); const b = withFile(raw), r = await projects.make({ name: b.name, text: b.text, user: s.user, lang: lang(req) }); say(`${s.user.name} made project ${r.project.id}`); return { id: r.project.id, warnings: (r.warnings || []).slice(0, 50) }; }],
-    ['GET', /^p\/([0-9a-f]{16})$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1]); return { project: ofProject(s)(p), info: await projects.ask(p.id, 'info'), versions: await projects.ask(p.id, 'versions') }; }],
+    ['GET', /^p\/([0-9a-f]{16})$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1]); return { project: ofProject(s)(p), guard: projects.guardOf(p), info: await projects.ask(p.id, 'info'), versions: await projects.ask(p.id, 'versions') }; }],
     ['GET', /^p\/([0-9a-f]{16})\/edits\/(\d{1,12})$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1]); return projects.ask(p.id, 'edits', { q: Number(m[2]) }); }],
     ['GET', /^p\/([0-9a-f]{16})\/file\/(now|\d{1,12})$/, 0, async ({ s, m, res }) => { const { p } = inProject(s, m[1]), t = await projects.ask(p.id, 'file', { q: m[2] === 'now' ? undefined : Number(m[2]) }); if (t === null) throw no('old', 404); file(res, t, `${p.name}${m[2] === 'now' ? '' : ' ' + m[2]}.detailcraft`); return null; }],
     ['POST', /^p\/([0-9a-f]{16})\/copy$/, SMALL, async ({ s, m, res }) => { const { p, who } = inProject(s, m[1]); file(res, await projects.ask(p.id, 'takeCopy', { who }), `${p.name}.detailcraft`); return null; }],
     ['POST', /^p\/([0-9a-f]{16})\/keep$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); return { q: await projects.ask(p.id, 'keep', { who, label: text(body.label, 120) }) }; }],
     ['POST', /^p\/([0-9a-f]{16})\/letgo$/, SMALL, async ({ s, m, body }) => { const { p } = inProject(s, m[1], 'manage', true), q = edit(body.q); if (q === null || !(await projects.ask(p.id, 'letGo', { q }))) throw no('old'); say(`${s.user.name} let version ${q} of project ${p.id} go with time`); return {}; }],
     ['POST', /^p\/([0-9a-f]{16})\/back$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1], 'manage', true), q = edit(body.q); if (body.all === true) for (const right of ['issue', 'status']) if (!who.rights.includes(right)) throw no('right', 403, { right }); if (q === null || !(await projects.ask(p.id, 'goBack', { q, who, all: body.all === true }))) throw no('old'); say(`${s.user.name} put project ${p.id} back to ${q}${body.all === true ? ', the production and the issues too' : ''}`); return {}; }],
-    ['POST', /^p\/([0-9a-f]{16})\/name$/, SMALL, async ({ s, m, body }) => { const { p } = inProject(s, m[1], 'manage'); projects.rename(p.id, body.name); return {}; }],
+    ['POST', /^p\/([0-9a-f]{16})\/name$/, SMALL, async ({ s, m, body }) => { const { p } = inProject(s, m[1], 'manage', true); projects.rename(p.id, body.name); return {}; }],
     ['POST', /^p\/([0-9a-f]{16})\/remove$/, SMALL, async ({ s, m, body }) => { admin(s); const { p } = inProject(s, m[1]); if (body.name !== p.name) throw no('name'); await projects.remove(p.id); say(`${s.user.name} removed project ${p.id}`); return {}; }],
-    ['GET', /^p\/([0-9a-f]{16})\/people$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1], 'manage'); return { people: users.list().filter((u) => !u.off).map((u) => ({ id: u.id, name: u.name, shown: u.shown, admin: u.admin, rights: projects.whoIn(u, p) && { rights: projects.whoIn(u, p).rights, phases: projects.whoIn(u, p).phases } })), phases: (await projects.ask(p.id, 'info')).phases }; }],
-    ['POST', /^p\/([0-9a-f]{16})\/people$/, SMALL, async ({ s, m, body }) => {
-      const { p, who } = inProject(s, m[1], 'manage'), u = users.get(text(body.user, 16)); if (!u || u.admin) throw no('gone', 404);
-      if (u.id === s.user.id) throw no('self');
-      const next = body.rights === null ? null : cleanRights(body.rights), was = projects.whoIn(u, p);
-      if (next && !s.user.admin && next.rights.some((r) => !who.rights.includes(r) && !was?.rights.includes(r))) throw no('right', 403);   // nobody gives what he has not
-      if (!s.user.admin && !mayGive(who, was, next)) throw no('phases', 403);   // nor lifts his own limit through somebody else
-      projects.setPeople(p.id, u.id, next); say(`${s.user.name} set the rights of ${u.name} in project ${p.id}: ${next ? next.rights.join(' ') || 'look' : 'none'}${next?.phases ? ' phases ' + next.phases.join(' ') : ''}`); refresh(); return {};
-    }],
     ['GET', /^p\/([0-9a-f]{16})\/text\/(cc53-[0-9a-f]{14})$/, 0, async ({ s, m, res }) => { const { p } = inProject(s, m[1]), t = await projects.ask(p.id, 'text', { hash: m[2] }); if (t === null) throw no('gone', 404); const b = Buffer.from(t); res.writeHead(200, { ...heads, 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': b.length, 'Content-Disposition': 'attachment' }); res.end(b); return null; }],
     ['POST', /^p\/([0-9a-f]{16})\/text\/(cc53-[0-9a-f]{14})$/, TEXT, async ({ s, m, raw }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); return { ok: await projects.ask(p.id, 'giveText', { hash: m[2], text: raw.toString('utf8') }) }; }],
     ['POST', /^p\/([0-9a-f]{16})\/plan$/, FILE, async ({ s, m, raw }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); const b = withFile(raw); return projects.ask(p.id, 'plan', { text: b.text, q: edit(b.q) ?? undefined, who }); }],
     ['POST', /^p\/([0-9a-f]{16})\/look$/, 4e6, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1]), r = await projects.ask(p.id, 'look', { plan: text(body.id, 16), take: choices(body.take), who }); if (!r) throw no('plan'); return r; }],
-    ['POST', /^p\/([0-9a-f]{16})\/join$/, 4e6, async ({ s, m, body, req }) => { const { p, who } = inProject(s, m[1]), r = await projects.ask(p.id, 'join', { plan: text(body.id, 16), take: choices(body.take), q: edit(body.q), who, label: strings(lang(req))['central.join.label'] || '' }); if (!r) throw no('plan'); return r; }],
+    ['POST', /^p\/([0-9a-f]{16})\/join$/, 4e6, async ({ s, m, body, req }) => { const { p, who } = inProject(s, m[1]), r = await projects.ask(p.id, 'join', { plan: text(body.id, 16), take: choices(body.take), q: edit(body.q), big: edit(body.big) ?? 0, who, label: strings(lang(req))['central.join.label'] || '' }); if (!r) throw no('plan'); return r; }],
 
     ['GET', /^users$/, 0, async ({ s }) => { admin(s); return { users: users.list() }; }],
     ['POST', /^users$/, SMALL, async ({ s, body }) => { admin(s); const u = await users.add({ name: body.name, shown: body.shown, admin: body.admin === true, password: body.password }); say(`${s.user.name} added ${u.name}${u.admin ? ' (administrator)' : ''}`); return { user: u }; }],
@@ -132,6 +129,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
         projects: projects.list().map((p) => ({ id: p.id, name: p.name, bytes: size(projects.folder(p.id)), in: projects.peopleIn(p.id) })), people: users.list().length, notes: projects.notes.slice(-50).reverse().map((n) => ({ ...n, name: projects.get(n.project)?.name || n.project })) };
     }],
     ['POST', /^copy-now$/, SMALL, async ({ s }) => { admin(s); say(`${s.user.name} asked for a copy`); return copies.make('asked'); }],
+    ...[peopleApi, guardApi].flatMap((f) => f(tools)),
   ];
 
   async function api(req, res, url) {
@@ -167,7 +165,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     }
     const name = decodePathname(url.pathname);
     if (name === null || name.includes('\0')) throw no('gone', 400);
-    const own = /^\/shop\/(shop\.js|shop\.css|people\.js|state\.js|project\.js|clashes\.js|parts\.js)$/.exec(name), hit = own ? { file: path.join(ROOT, 'server/web', own[1]) } : mapUrl(name);
+    const own = /^\/shop\/([a-z-]+\.(?:js|css))$/.exec(name), mine = own && SHOP.has(own[1]), hit = own ? mine && { file: path.join(ROOT, 'server/web', own[1]) } : mapUrl(name);
     let st = null;
     try { st = hit?.file && fs.statSync(hit.file); } catch { /* there is none */ }
     if (!st || !st.isFile()) throw no('gone', 404);

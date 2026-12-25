@@ -4,6 +4,7 @@ import { S, el, put, t, api, btn, field, dialog, status, tell, errText, lang } f
 import { showProject } from './project.js';
 import { showPeople } from './people.js';
 import { showState } from './state.js';
+import { kindsText } from '/assets/apps/detailcraft/dev/central-words.js';
 
 const main = document.getElementById('shop'), wanted = () => { const p = new URLSearchParams(location.search).get('p'); return /^[0-9a-f]{16}$/.test(p || '') ? p : null; };
 const at = () => location.hash.slice(1);
@@ -42,7 +43,7 @@ async function showProjects(box) {
     projects.length ? el('ul', { className: 'projects' }, ...projects.map((p) => el('li', { className: 'card' }, el('h2', {}, p.name), el('p', {}, p.in.length ? t('central.in', { list: p.in.join(', ') }) : t('central.in.none')), el('p', { className: 'note' }, rightsText(p)),
       el('div', { className: 'foot' }, el('a', { className: 'button', href: '#p/' + p.id, 'aria-label': t('central.more.of', { name: p.name }) }, t('central.more.about')), el('a', { className: 'button main', href: '/p/' + p.id, 'aria-label': t('central.open.of', { name: p.name }) }, t('central.open')))))) : el('p', { className: 'card' }, t(S.user.admin ? 'central.projects.none.admin' : 'central.projects.none')));
 }
-export const rightsText = (p) => t('central.may', { what: p.rights.length ? p.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look') }) + (p.phases ? ' ' + t('central.may.phases', { list: p.phases.join(', ') || '—' }) : '');
+export const rightsText = (p) => t('central.may', { what: p.rights.length ? p.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look') }) + (p.phases ? ' ' + t('central.may.phases', { list: p.phases.join(', ') || '—' }) : '') + (p.kinds ? ' ' + t('central.may.kinds', { list: kindsText(p.kinds) }) : '');
 function make() {
   const name = el('input', { type: 'text', required: true, maxLength: 80 }), file = el('input', { type: 'file', accept: '.detailcraft,.json' });
   file.addEventListener('change', () => { if (file.files[0] && !name.value) name.value = file.files[0].name.replace(/\.(detailcraft|json)$/i, '').slice(0, 80); });
