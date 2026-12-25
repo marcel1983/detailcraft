@@ -21,6 +21,7 @@
 import { crc32 } from './zip.js';
 import { RULE_MARK_RE } from './numbering.js';
 import { KINDS } from './mark-rules.js';
+import { placesForm } from './foot-rec.js';
 
 const hex = (s) => crc32(new TextEncoder().encode(s)).toString(16).toUpperCase().padStart(8, '0');
 /** 16 hex digits for a form: short in the file, and two forms by chance alike are as good as impossible. */
@@ -80,7 +81,7 @@ export function keptFrom(marks, footings, sheets = null) {
 }
 
 /** What makes two footings the same. pits: what its shear lug pockets are (base-footing.js pocketForms); none says nothing. */
-export const footingForm = (f, pits = '') => JSON.stringify([f.L, f.B, f.H, f.concrete, f.mat, f.starters, ...(pits ? [pits] : [])]);
+export const footingForm = (f, pits = '') => JSON.stringify([f.L, f.B, f.H, f.concrete, f.mat, f.starters, ...placesForm(f), ...(pits ? [pits] : [])]);
 
 /** A record from a file, or null. */
 export function cleanKept(x) {

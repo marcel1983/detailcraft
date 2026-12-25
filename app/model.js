@@ -165,6 +165,7 @@ import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
+import { usesFootings } from './foot-rec.js';
 
 export const FORMAT = 'detailcraft';
 export const VERSION = 2;              // 2: phases (0.4 D13)
@@ -182,7 +183,9 @@ export const VERSION_CURVED = 14;      // written only when a member is rolled t
 export const VERSION_STAIR = 15;       // written only when a stair has turns, landings and storeys (steelstair/stair-rec.js, gen: 2): an older build would leave it out. It says it cannot read the file
 export const VERSION_JOINTS = 16;      // written only when a model has something newer than the stairs above (sixteen.js): slotted holes and bolt tightening, newer end plates and splices, concrete round anchors or an embedded plate, welded miters, flanges on a tube, turned haunches, cuts of any shape. An older build would lose it or make another piece. It says it cannot read the file
 export const VERSION_REPORTS = 17;     // written only when the model has report formats of its own (orep-rec.js): an older build would lose them. It says it cannot read the file
-export const VERSION_LAST = VERSION_REPORTS;   // the newest this build reads
+export const VERSION_MANY = 18;        // written only when the model holds more connections than builds before it read of a file (OLD_FILE_MAX): they would leave the rest out. They say they cannot read the file
+export const VERSION_FOOT = 19;        // written only when a footing has pedestals, a top mat, laps or starters of further columns (foot-rec.js usesFootings): an older build would leave them out. It says it cannot read the file
+export const VERSION_LAST = VERSION_FOOT;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -198,7 +201,11 @@ function dropIds(connections, members, conns, footings, seen = () => {}) {
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
 /** The most of each thing a file is read with. */
-export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, gens: MAX_GENS, welds: MAX_HAND_WELDS });
+export const FILE_MAX = Object.freeze({ members: 20000, connections: 40000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, gens: MAX_GENS, welds: MAX_HAND_WELDS });
+/** The most connections a build before file version 18 reads; more of them, in the model or in a version kept with a name (ver-rec.js): usesMany. */
+export const OLD_FILE_MAX = Object.freeze({ connections: 20000 });
+export const holdsMany = (s) => (s.connections?.length || 0) > OLD_FILE_MAX.connections;
+export const usesMany = (s) => holdsMany(s) || !!s.versions?.some((v) => v.n?.conns > OLD_FILE_MAX.connections);
 /** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
 export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
@@ -231,14 +238,25 @@ function withUsedPhases(phases, state) {
 }
 /** Which phase a connection is in: its main member's. */
 export function connPhase(state, c) {
-  const main = state.members.find((m) => m.id === mainOf(c));
+  const id = mainOf(c), main = state.members.find((m) => m.id === id);
   return main?.phase || 1;
+}
+/** The same for many connections of one model: (c) => its phase, with the members listed once. */
+export function connPhases(state) {
+  const by = new Map(state.members.map((m) => [m.id, m.phase || 1]));
+  return (c) => by.get(mainOf(c)) || 1;
 }
 /** The phase a selected thing is shown with ({ kind, id }). A loose bar and a picture are in no phase (0): they are always shown. */
 export function refPhase(state, r) {
   if (r.kind === 'conn') return connPhase(state, state.connections.find((c) => c.id === r.id));
   const list = { member: state.members, footing: state.footings, stair: state.stairs, rc: state.rc?.elements }[r.kind];
   return list ? list.find((x) => x.id === r.id)?.phase || 1 : 0;
+}
+/** The same for many of them: (ref) => its phase, with each list gone through once. */
+export function refPhases(state) {
+  const ofConn = connPhases(state), conns = new Map(state.connections.map((c) => [c.id, c])), of = (l) => new Map((l || []).map((x) => [x.id, x.phase || 1]));
+  const by = { member: of(state.members), footing: of(state.footings), stair: of(state.stairs), rc: of(state.rc?.elements) };
+  return (r) => (r.kind === 'conn' ? ofConn(conns.get(r.id)) : by[r.kind] ? by[r.kind].get(r.id) || 1 : 0);
 }
 
 /** A starter model: 3 × 2 grid bays at 6 m, two levels. */
@@ -479,7 +497,9 @@ export class Model {
     if (this.state.members.some((m) => m.curve?.kind) || usesRollSet(this.state) || out.analysis?.curved) out.version = VERSION_CURVED;
     if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;
     if (usesSixteen(this.state)) out.version = VERSION_JOINTS;
-    if (usesFormats(out)) out.version = VERSION_REPORTS;   // the highest last
+    if (usesFormats(out)) out.version = VERSION_REPORTS;
+    if (usesMany(out)) out.version = VERSION_MANY;
+    if (usesFootings(this.state)) out.version = VERSION_FOOT;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -489,9 +509,9 @@ export class Model {
   }
   picture(id) { return (this.state.pictures || []).find((p) => p.id === id) || null; }
 
-  /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut }. Throws a plain message. */
+  /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut, left }. Throws a plain message. */
   load(text) {
-    const { state, warnings, idsText, pictureSrcs, issueCopies, refFiles, cut } = readModel(text);   // cut: the file held more than this app opens
+    const { state, warnings, idsText, pictureSrcs, issueCopies, refFiles, cut, left } = readModel(text);   // cut: the file held more than this app opens; left: [{ what, n, max }], what a list of FILE_MAX or 'other'
     this.state = state;
     dropBlocks(this);   // 0.11 DC.27: the opener takes a new block (takeIdBlock)
     this.idsTexts = idsTextStore();
@@ -506,7 +526,7 @@ export class Model {
     this.version++; this.savedVersion = this.version;
     this._note(null);
     this.emit('load');
-    return { warnings, cut };
+    return { warnings, cut, left };
   }
   /** 0.11 DC.27: a file was opened: this session hands out its new ids from a random tag of its own (history/ids.js), so two people
    *  adding members to the same file do not make the same id. `seq` is the next number; the raise is not an undo step. */
@@ -1775,6 +1795,8 @@ export function readModel(text) {
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
   if (twice) warnings.push(t('model.warn.twice', { n: twice }));
+  const left = Object.entries(FILE_MAX).filter(([k, max]) => Array.isArray(j[k]) && j[k].length > max).map(([k, max]) => ({ what: k, n: j[k].length - max, max }));
+  const rest = over - left.reduce((n, x) => n + x.n, 0); if (rest > 0) left.push({ what: 'other', n: rest });   // levels, sizes, holes of one member …
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
-  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refTexts };
+  return { state: s, warnings, cut: over > 0, left, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refTexts };
 }

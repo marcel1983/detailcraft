@@ -60,8 +60,8 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
     put({ key: 'bolt' + by + ':' + i, group: anchor ? 'anchors' : 'bolts', name: `${b.d} × ${b.std && inchLength(b) ? boltLen(b) : Math.round(b.length)} ${b.grade || ''}`.trim(), ref: b.conn ? { kind: 'conn', id: b.conn } : b.stair ? { kind: 'stair', id: b.stair } : { kind: 'bolt', id: b.loose }, conn: b.conn || null, bolt: b }, () => joined(anchor ? [rod(b.head, b.axis, b.length, b.d / 2)] : boltSolids(b)));
   }
   for (const { f, bars } of built.footings || []) {
-    if (!keep(f.phase)) continue; const s = S.get('footing:' + f.id), mark = marks?.footingMark?.get(f.id) || '';
-    if (s) put({ key: 'footing' + f.id, group: 'footings', name: '', mark, sort: mark, ref: s.ref, part: s.id, host: 'footing' + f.id }, () => { const b = s.box; return trianglesOf(boxFaces({ o: add(b.c, add(mul(b.ax[0], -b.h[0]), add(mul(b.ax[1], -b.h[1]), mul(b.ax[2], -b.h[2])))), ex: b.ax[0], ey: b.ax[1], ez: b.ax[2], size: b.h.map((v) => 2 * v) })); }, obb(s.box));
+    if (!keep(f.phase)) continue; const cast = all.filter((s) => s.id === 'footing:' + f.id), s = cast[0], mark = marks?.footingMark?.get(f.id) || '';
+    if (s) put({ key: 'footing' + f.id, group: 'footings', name: '', mark, sort: mark, ref: s.ref, part: s.id, host: 'footing' + f.id }, () => { const body = (b) => boxFaces({ o: add(b.c, add(mul(b.ax[0], -b.h[0]), add(mul(b.ax[1], -b.h[1]), mul(b.ax[2], -b.h[2])))), ex: b.ax[0], ey: b.ax[1], ez: b.ax[2], size: b.h.map((v) => 2 * v) }); return cast.length > 1 ? joined(cast.map((q) => body(q.box))) : trianglesOf(body(s.box)); }, cast.map((q) => obb(q.box)).reduce((a, b) => ({ lo: a.lo.map((v, k) => Math.min(v, b.lo[k])), hi: a.hi.map((v, k) => Math.max(v, b.hi[k])) })));
     (bars || []).forEach((g, gi) => g.sets.forEach((set, si) => put({ key: 'bar' + f.id + ':' + gi + ':' + si, group: 'rebar', name: g.bar, mark, sort: mark, ref: { kind: 'footing', id: f.id }, host: 'footing' + f.id }, () => tube(barPolyline(g, set), BARS.get(g.bar).db / 2))));
   }
   if (state.rc?.elements?.length || state.rc?.loose?.length) {

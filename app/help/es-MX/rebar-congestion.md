@@ -2,7 +2,7 @@
 title: Mapa de congestión de varillas
 summary: Vea qué tan apretadas dejan las varillas cada cimentación para que el concreto pase, con el agregado y el vibrador que indique.
 keywords: varillas, congestión, espaciamiento, separación libre, colocación de concreto, agregado, vibrador, arranques, ganchos, cimentación, parrilla
-from: 75ec19f6
+from: 9d2cb045
 ---
 
 La pestaña {{ui:Congestión}} dibuja un mapa de calor de cada cimentación vista desde arriba. El azul claro indica espacio libre; el amarillo y el naranja indican que se está cerrando; el rojo indica que es más estrecho de lo que exigen las varillas. Las celdas oscuras son las propias varillas.
@@ -24,4 +24,4 @@ Ambas empiezan en 0, lo que significa desconocido: DetailCraft no conoce su mezc
 
 Una cimentación con un punto más estrecho que la separación requerida aparece en el panel {{ui:Problemas}}, con la abertura encontrada y la abertura necesaria. {{ui:Seleccionar}} junto a un mapa selecciona la cimentación.
 
-El mapa no ve estribos, acopladores, ductos ni las propias varillas de la columna.
+El mapa muestra la parrilla inferior y los arranques propios de la zapata como varillas de una pieza. No ve parrillas superiores, traslapes, pedestales, arranques de otras columnas, estribos, acopladores, ductos ni las propias varillas de la columna.

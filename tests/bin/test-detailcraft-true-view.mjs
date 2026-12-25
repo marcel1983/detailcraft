@@ -36,20 +36,21 @@ for (const [i, name] of [[0, 'holes in a web'], [1, 'a slotted hole in a flange'
 ok(TV.rims(part(0)).length === 3 * 2 * 20 * 2 * 3, 'a rim on each side of each hole', TV.rims(part(0)).length);
 
 // the layer itself, over a view of plain pieces
-const holeMesh = new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.Material(), 32), parts = new Map(), hidden = new Set(); let off = 0;
+const Z = await load('view-zones.js'), plugs = new Z.PlugZones({ root: new THREE.Group(), cell: 1e9, full: new THREE.BufferGeometry(), plain: new THREE.BufferGeometry(), material: new THREE.Material() }), parts = new Map(), hidden = new Set();
 for (const p of built.parts) {
-  const f = p.frame, basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.u), new THREE.Vector3(...f.v), new THREE.Vector3(...f.x)).setPosition(...f.o), holes = p.holes.map(() => basis.clone()), r = { p, basis, holes, holeOff: off, matKey: 'beam', ref: { kind: 'member', id: p.member }, iid: p.id, bm: { setVisibleAt: (id, on) => { if (on) hidden.delete(id); else hidden.add(id); } }, wbox: new THREE.Box3().setFromPoints([0, p.length].flatMap((x) => [-200, 200].flatMap((u) => [-200, 200].map((v) => new THREE.Vector3(u, v, x).applyMatrix4(basis))))) };
-  holes.forEach((h, i) => holeMesh.setMatrixAt(off + i, h)); off += holes.length; parts.set(p, r);
+  const f = p.frame, basis = new THREE.Matrix4().makeBasis(new THREE.Vector3(...f.u), new THREE.Vector3(...f.v), new THREE.Vector3(...f.x)).setPosition(...f.o), holes = p.holes.map(() => basis.clone()), r = { p, basis, holes, matKey: 'beam', ref: { kind: 'member', id: p.member }, iid: p.id, bm: { setVisibleAt: (id, on) => { if (on) hidden.delete(id); else hidden.add(id); } }, wbox: new THREE.Box3().setFromPoints([0, p.length].flatMap((x) => [-200, 200].flatMap((u) => [-200, 200].map((v) => new THREE.Vector3(u, v, x).applyMatrix4(basis))))) };
+  plugs.add(r); parts.set(p, r);
 }
-const view = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(45, 1.5, 0.01, 1000), renderer: { domElement: { clientHeight: 800 } }, inc: { parts, holeMesh }, mats: { beam: new THREE.MeshBasicMaterial(), pick: new THREE.MeshBasicMaterial(), edge: new THREE.LineBasicMaterial() }, pickables: [], batchHidden: [], selMeshes: [], mode: '3d', drawn: 0, render() { this.drawn++; }, partKey: V3.View3D.prototype.partKey };
-const T = new TV.TrueView(view), before = [...holeMesh.instanceMatrix.array].join();
+const cells = () => [...plugs.cells.values()], array = () => cells().map((c) => [...c.mesh.instanceMatrix.array].join()).join('|');
+const view = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(45, 1.5, 0.01, 1000), renderer: { domElement: { clientHeight: 800 } }, inc: { parts, plugs }, mats: { beam: new THREE.MeshBasicMaterial(), pick: new THREE.MeshBasicMaterial(), edge: new THREE.LineBasicMaterial() }, pickables: [], selMeshes: [], mode: '3d', drawn: 0, render() { this.drawn++; }, partKey: V3.View3D.prototype.partKey };
+const T = new TV.TrueView(view), before = array();
 const eye = (x, y, z, to) => { view.camera.position.set(x, y, z); view.camera.lookAt(...to); view.camera.updateMatrixWorld(); view.camera.updateProjectionMatrix(); };
 eye(0, -2.2, 0.6, [0, 1, 0]); T.finish();
 ok(T.shown.size >= 3 && [...T.shown.keys()].some((r) => r.p === part(0)) && ![...T.shown.keys()].some((r) => r.p === part(2)), 'the near ones, not the one far off', [...T.shown.keys()].map((r) => ids.indexOf(r.p.member)).join()); ok(hidden.has(part(0).id) && !hidden.has(part(2).id), 'their plain pieces are not drawn twice');
-ok(view.pickables.length === T.shown.size && view.pickables.every((q) => q.userData.ref.id), 'and can be picked'); ok(holeMesh.instanceMatrix.array[0] === 0 && holeMesh.instanceMatrix.array[5] === 0, 'no plug where there is a hole');
-const n = T.shown.size, made = T.stats.built; T.pause(); ok(!hidden.size && !view.pickables.length && [...holeMesh.instanceMatrix.array].join() === before && !T.group.children.length, 'before a change: all as it was'); T.resume(); ok(T.shown.size === n && T.stats.built === made, 'and after it, without working anything out again');
-T.pause(); view.inc = { parts: new Map([...parts].slice(1)), holeMesh }; T.resume(); ok(T.shown.size === n - 1, 'one that went is not drawn'); T.pause(); view.inc = { parts, holeMesh }; T.resume();
-eye(0, -300, 0.6, [0, 1, 0]); T.finish(); ok(T.shown.size === 0 && !hidden.size && [...holeMesh.instanceMatrix.array].join() === before, 'from far off: plugs again', T.shown.size);
+ok(view.pickables.length === T.shown.size && view.pickables.every((q) => q.userData.ref.id), 'and can be picked'); ok(((a) => a[0] === 0 && a[5] === 0)(cells()[0].mesh.instanceMatrix.array), 'no plug where there is a hole');
+const n = T.shown.size, made = T.stats.built; T.pause(); ok(!hidden.size && !view.pickables.length && array() === before && !T.group.children.length, 'before a change: all as it was'); T.resume(); ok(T.shown.size === n && T.stats.built === made, 'and after it, without working anything out again');
+T.pause(); view.inc = { parts: new Map([...parts].slice(1)), plugs }; T.resume(); ok(T.shown.size === n - 1, 'one that went is not drawn'); T.pause(); view.inc = { parts, plugs }; T.resume();
+eye(0, -300, 0.6, [0, 1, 0]); T.finish(); ok(T.shown.size === 0 && !hidden.size && array() === before, 'from far off: plugs again', T.shown.size);
 eye(0, -2.2, 0.6, [0, 1, 0]); T.turn(false); T.finish(); ok(T.shown.size === 0, 'turned off: plugs only'); T.turn(true); T.finish(); ok(T.shown.size === n, 'and on');
 clearTimeout(T.timer);
 console.log((fail ? 'FAIL ' : 'ok ') + pass + ' checks' + (fail ? ', ' + fail + ' failed' : ''));

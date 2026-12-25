@@ -2,7 +2,7 @@
 title: Revisiones de cimentación
 summary: Revise zapatas, zapatas combinadas y losas de cimentación sobre el suelo que describa, asentamiento, una losa flexible sobre resortes, grupos de pilotes y muros de contención. Una ayuda para que un ingeniero la revise.
 keywords: cimentación, zapata, zapata combinada, losa de cimentación, asentamiento, módulo de balasto, resortes, columna de borde, columna de esquina, capacidad de carga, deslizamiento, volcamiento, punzonado, cortante en una dirección, flexión, desarrollo, acero mínimo, grupo de pilotes, muro de contención, ACI 318-19
-from: 6b24e357
+from: f1ac70e7
 ---
 
 :::warning
@@ -40,7 +40,9 @@ Solo a partir de las cargas de columna factorizadas (ACI 318-19):
 - **Desarrollo** de las varillas más allá de la cara de la columna, rectas o con sus ganchos.
 - **Profundidad** sobre las varillas inferiores (150 mm).
 
-Una zapata combinada o una losa se toma como rígida, y el cortante y el momento provienen de la estática en cortes a todo lo ancho. Entre las columnas la parte superior puede quedar en tensión: ese momento se revisa contra el concreto simple, porque aquí una zapata no tiene varillas superiores. Se avisa si la carga vertical factorizada es menor que la de servicio, salvo que incline más la zapata. Cuando las cargas factorizadas por sí solas volcarían la zapata, se cuenta 0.9 de su propio peso y del relleno, y la tabla lo dice.
+Una zapata combinada o una losa se toma como rígida, y el cortante y el momento provienen de la estática en cortes a todo lo ancho. Entre las columnas la parte superior puede quedar en tensión: ese momento se revisa contra el concreto simple, porque la revisión no cuenta una [parrilla superior](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns). Se avisa si la carga vertical factorizada es menor que la de servicio, salvo que incline más la zapata. Cuando las cargas factorizadas por sí solas volcarían la zapata, se cuenta 0.9 de su propio peso y del relleno, y la tabla lo dice.
+
+El peso y las varillas de los pedestales no se cuentan: sume el peso a la carga.
 
 ## Una zapata de muro
 
