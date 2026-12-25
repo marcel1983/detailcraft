@@ -10,13 +10,16 @@ import * as I18n from '../app/i18n.js';
 import { Model, starterState } from '../app/model.js';
 import { Room } from './room.mjs';
 import { Store } from './store.mjs';
-import { copyNow, copyRest } from './disk.mjs';
+import { copyNow, copyRest, modelFiles } from './disk.mjs';
+import { copyAll } from './removed.mjs';
 
 const { dir, id, keep, strings } = workerData;
 I18n.init({ strings });
 const post = (to, m, except = null) => { const bytes = pack(m); parentPort.postMessage({ to, except, bytes }); };
 let room = null;
 
+/** A file that cannot be read: why, in the language of this thread. */
+const readable = (text) => { try { new Model().load(text); } catch (e) { throw Object.assign(e, { code: 'unread', say: e.message }); } return true; };
 const FULL = new Set(['ENOSPC', 'EDQUOT']);
 /** What the thread does; another file adds its own with `Object.assign(DO, part(() => room))`. */
 const DO = {
@@ -41,6 +44,14 @@ const DO = {
   look: ({ plan, take, who }) => room.look(plan, take, who), join: ({ plan, take, q, who, label, big }) => room.join3(plan, take, q, who, label, big),
   takeBackList: ({ who, ...how }) => room.back.list(who, how), takeBack: ({ who, qs, label }) => room.back.plan(qs, who, label),
   text: ({ hash }) => room.text(hash), giveText: ({ hash, text }) => room.giveText(hash, text),
+  /** Can this folder be a project? Only looked at. */
+  sound() {
+    const st = new Store(dir); let text = null; for (const f of modelFiles(dir)) { text = st._read(f.q); if (text !== null) break; }
+    if (text === null) throw Object.assign(new Error('no sound model file'), { code: 'damaged' });
+    return readable(text);
+  },
+  read: ({ text }) => readable(text),
+  copyAll: ({ to, prev }) => copyAll(dir, to, prev),
   copyNow: ({ to }) => copyNow(dir, to), copyRest: ({ to, prev, names }) => copyRest(dir, to, { names, prev }),
   end() { if (!room) return true; for (const c of [...room.conns.keys()]) room.leave(c); room.store.close(); return true; },
 };

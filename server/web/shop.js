@@ -4,6 +4,7 @@ import { S, el, put, t, api, btn, field, dialog, status, tell, errText, lang } f
 import { showProject } from './project.js';
 import { showPeople } from './people.js';
 import { showState } from './state.js';
+import { showRemoved } from './removed.js';
 import { kindsText } from '/assets/apps/detailcraft/dev/central-words.js';
 
 const main = document.getElementById('shop'), wanted = () => { const p = new URLSearchParams(location.search).get('p'); return /^[0-9a-f]{16}$/.test(p || '') ? p : null; };
@@ -38,10 +39,10 @@ function changePassword(first = false) {
 async function signOut() { try { await api('logout', {}); } catch { /* it is out in any case when the server is not there */ } S.user = null; signIn(); }
 
 async function showProjects(box) {
-  const { projects } = await api('projects');
+  const { projects } = await api('projects'), off = el('div', {}); if (S.user.admin) await showRemoved(off, () => showProjects(box)).catch(tell);
   put(box, el('div', { className: 'head' }, el('h1', {}, t('central.projects')), S.user.admin ? btn(t('central.new'), make, { main: true, key: 'new' }) : null),
     projects.length ? el('ul', { className: 'projects' }, ...projects.map((p) => el('li', { className: 'card' }, el('h2', {}, p.name), el('p', {}, p.in.length ? t('central.in', { list: p.in.join(', ') }) : t('central.in.none')), el('p', { className: 'note' }, rightsText(p)),
-      el('div', { className: 'foot' }, el('a', { className: 'button', href: '#p/' + p.id, 'aria-label': t('central.more.of', { name: p.name }) }, t('central.more.about')), el('a', { className: 'button main', href: '/p/' + p.id, 'aria-label': t('central.open.of', { name: p.name }) }, t('central.open')))))) : el('p', { className: 'card' }, t(S.user.admin ? 'central.projects.none.admin' : 'central.projects.none')));
+      el('div', { className: 'foot' }, el('a', { className: 'button', href: '#p/' + p.id, 'aria-label': t('central.more.of', { name: p.name }) }, t('central.more.about')), el('a', { className: 'button main', href: '/p/' + p.id, 'aria-label': t('central.open.of', { name: p.name }) }, t('central.open')))))) : el('p', { className: 'card' }, t(S.user.admin ? 'central.projects.none.admin' : 'central.projects.none')), off);
 }
 export const rightsText = (p) => t('central.may', { what: p.rights.length ? p.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look') }) + (p.phases ? ' ' + t('central.may.phases', { list: p.phases.join(', ') || '—' }) : '') + (p.kinds ? ' ' + t('central.may.kinds', { list: kindsText(p.kinds) }) : '');
 function make() {
