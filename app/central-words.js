@@ -4,6 +4,7 @@
  *
  *   sayBars(field, value) → what a project says of its bars (rc/bar-settings.js, rc/inner-ties.js) in words, '' for anything else
  *   thing(what) → 'Beam b3 (W16X31), A/1–2' · FIELD(field, list) · ofConcrete(field) → 'width', '' when there is no word · plainly(value, field) · value(json)
+ *   mayText({ rights, phases, kinds }) → what a person may do
  *   sortsText([[sort, n]]) → '180 × Beam, 60 × Column' (central-guard.js judge)      kindsText(kinds) → 'members, joints'
  */
 import { t, has } from './i18n.js';
@@ -41,3 +42,4 @@ export const plainly = (v, f) => sayBars(f, v) || (typeof v === 'string' && f ==
 export const value = (s) => { if (s === null) return t('central.join.empty'); let v; try { v = JSON.parse(s); } catch { return s + '…'; } return typeof v === 'string' ? v || t('central.join.empty') : typeof v === 'number' ? v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 3 }) : typeof v === 'boolean' ? t(v ? 'central.yes' : 'central.no') : Array.isArray(v) && v.every((x) => typeof x === 'number') ? v.map((x) => +x.toFixed(2)).join('; ') : s; };
 export const sortsText = (l) => l.map(([s, n]) => { const k = s.startsWith('m:') ? 'app.type.' + s.slice(2) : 'central.thing.' + s; return `${n} × ${t(has(k) ? k : 'central.thing.members')}`; }).join(', ');
 export const kindsText = (l) => (l.length ? l.map((k) => t(has('central.kind.' + k) ? 'central.kind.' + k : 'central.kinds.none')).join(', ') : t('central.kinds.none'));
+export const mayText = (p) => t('central.may', { what: p.rights.length ? p.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look') }) + (p.phases ? ' ' + t('central.may.phases', { list: p.phases.join(', ') || '—' }) : '') + (p.kinds ? ' ' + t('central.may.kinds', { list: kindsText(p.kinds) }) : '');

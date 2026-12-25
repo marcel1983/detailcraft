@@ -58,19 +58,19 @@ export class Projects {
   }
   _nobodys(n, id) { if ([...this.list().map((p) => [p.id, p.name]), ...this.names].some(([k, x]) => k !== id && x.toLowerCase() === n.toLowerCase())) throw fail('taken'); return n; }
   async make({ name, text = '', user, lang }) {
-    const n = this.freeName(name), id = crypto.randomBytes(8).toString('hex'), dir = path.join(this.dir, id); let w = null;
+    this._sound(); const n = this.freeName(name), id = crypto.randomBytes(8).toString('hex'), dir = path.join(this.dir, id); let w = null;
     this.names.set(id, n);
     try {
       makeDir(dir); w = this._worker(id, dir, lang);
       const r = await w.ask('make', { text, name: n, who: { id: user.id, name: user.shown } });
-      const p = { id, name: n, made: new Date().toISOString(), by: user.shown, people: {}, more: { guard: { on: true, who: 'ask' } } };
+      this._sound(); const p = { id, name: n, made: new Date().toISOString(), by: user.shown, people: {}, more: { guard: { on: true, who: 'ask' } } };
       if (!user.admin) p.people[user.id] = { rights: ['detail', 'issue', 'status', 'unlock', 'manage'], phases: null };
       this.all.set(id, p); this._save(p); syncDir(this.dir);
       return { project: p, warnings: r.warnings };
     } catch (e) { this.all.delete(id); fs.rmSync(dir, { recursive: true, force: true }); throw e; }   // nothing of it was ever shown to anybody
     finally { this.names.delete(id); void w?.kill(); }
   }
-  async whyNot(text, lang) { const w = this._worker('', this.dir, lang); try { await w.ask('read', { text }); return ''; } catch (e) { return e.say || ''; } finally { void w.kill(); } }
+  async whyNot(text, lang) { this._sound(); const w = this._worker('', this.dir, lang); try { await w.ask('read', { text }); return ''; } catch (e) { return e.say || ''; } finally { void w.kill(); } }
   rename(id, name) { const p = this.get(id), n = cleanLine(name, 80); if (!p) throw fail('gone'); if (!n) throw fail('name'); this._nobodys(n, id); this._save(p, { name: n }); }
   /** What a person may do in it; null takes him off the list. */
   setPeople(id, userId, rights) { const p = this.get(id); if (!p) throw fail('gone'); const { [userId]: _, ...rest } = p.people; this._save(p, { people: rights ? { ...rest, [userId]: keepRights(rights) } : rest }); }
@@ -86,6 +86,9 @@ export class Projects {
     said(); this.moving.set(id, p.catch(() => {}).then(() => { said(); this.moving.delete(id); }));
     return p;
   }
+
+  /** A thread reads the program from the disk: not when that is another one than this server runs (web.mjs says so), looked at now. Only copies are still made then: they are files. */
+  _sound() { if (this.changed?.(true)) throw fail('changed'); }
 
   // ---- the threads ----
   _worker(id, dir, lang) {
@@ -120,10 +123,10 @@ export class Projects {
     while (this.moving.has(id) || this.closing.has(id) || this.copying.has(id)) await (this.moving.get(id) || this.closing.get(id) || this.copying.get(id));   // one thread at a time in a folder
     let r = this.rooms.get(id);
     if (!r) {
-      if (this.stopped) throw fail('stopped');
+      if (this.stopped) throw fail('stopped'); this._sound();
       if (this.rooms.size >= MAX_OPEN) { const idle = [...this.rooms].find(([, x]) => !x.conns.size && x.oldest() === Infinity); if (!idle) throw fail('busy'); void this._end(idle[0]); }
       r = this._worker(id, this.folder(id), lang); this.rooms.set(id, r);
-      r.ready = r.ask('open', { guard: this.guardOf(this.get(id)) }).then((o) => { for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
+      r.ready = r.ask('open', { guard: this.guardOf(this.get(id)) }).then((o) => { this._sound(); for (const x of o.notes) this.notes.push({ project: id, ...x }); if (this.notes.length > 200) this.notes.splice(0, this.notes.length - 200); return o; });
       r.ready.catch(() => this._drop(id, r));
     }
     await r.ready; r.seen = Date.now();

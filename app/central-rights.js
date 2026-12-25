@@ -78,6 +78,9 @@ export function rightsNeeded(ops) {
 /** The phases of one thing of a state, for a list a person filters by phase; [] when it has none. */
 export const phasesIn = (state, list, x) => (FREE.has(list) || !PIECES.has(list) || !x ? [] : [...new Set(phasesOf(state, list, x))].filter((n) => n > 0).sort((a, b) => a - b));
 
+/** The same of many things of one state: [[list, thing]] → [phases]. */
+export function phasesOfAll(state, things) { const was = index; index = new Map(); try { return things.map(([list, x]) => phasesIn(state, list, x)); } finally { index = was; } }
+
 let index = null;   // Map: list → Map of its things by id, while limitWhy looks at one edit (it can name many thousand pieces)
 function byId(state, list, id) {
   const l = listAt(state, list); if (!l) return null;
