@@ -10,6 +10,7 @@ import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
 import { el } from './ui-util.js';
 import { gridsOf, levelsFor } from './grids.js';
+import { phasedRefs, samePhase } from './phase-use.js';
 import { doubleFields, doublesOf } from './double-angle-ui.js';   // two angles back to back
 
 export function mountToolOptions(ctx) {
@@ -154,8 +155,7 @@ export function mountToolOptions(ctx) {
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => act('copy'), disabled: !copyable }, tr('app.btn.copy')),
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => act('duplicate'), disabled: !copyable }, tr('app.btn.duplicate')),
       el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
-    const phs = new Set([...mem.map((m) => m.phase || 1), ...foots.map((id) => ST.model.footing(id)?.phase || 1)]);
-    const phaseRow = mem.length + foots.length ? [el('div', { className: 'dc-props dc-block' }, ...phaseField(ST.multi, phs.size === 1 ? [...phs][0] : null))] : [];
+    const phaseRow = phasedRefs(ST.multi).length ? [el('div', { className: 'dc-props dc-block' }, ...phaseField(ST.multi, samePhase(ST.model.state, ST.multi)))] : [];
     return [dl, ...ownBlock, ...phaseRow, ...ctx.plateUi.multiAssembly(mem.map((m) => m.id)), ...ctx.manyEditor(mem.map((m) => m.id)), ...(ST.welds?.manyBlock(ST.multi) || []), ...tplBlock, ...ctx.xfBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];
   }
 
