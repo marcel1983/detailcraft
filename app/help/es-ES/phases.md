@@ -2,10 +2,10 @@
 title: Fases
 summary: Divida el modelo en fases (secuencias de montaje o entregas), muestre u oculte cada fase, asigne piezas a una fase y numere las marcas por fase.
 keywords: fase, fases, gestor de fases, secuencia de montaje, entrega, lote, secuencia, ocultar fase, mostrar fase, filtro, numeración, prefijo de marca, por fase
-from: 59ce6ed5
+from: addfa4aa
 ---
 
-Una fase es un grupo de piezas que se fabrican, entregan o montan juntas: una secuencia de montaje, una entrega, un lote. Cada pieza y cada cimentación está en una fase. Una conexión está en la fase de su pieza principal: la viga de una placa de extremo, el pilar de una placa base. Un modelo nuevo tiene una fase.
+Una fase es un grupo de piezas que se fabrican, entregan o montan juntas: una secuencia de montaje, una entrega, un lote. Cada pieza, cada zapata, cada escalera y cada elemento de hormigón (viga, pilar, losa o muro) está en una fase. Las barras leídas de un archivo no están en ninguna fase. Una conexión está en la fase de su pieza principal: la viga de una placa de extremo, el pilar de una placa base. Un modelo nuevo tiene una fase.
 
 Para seguir lo que se le ha hecho a cada pieza, o dividir una fase en lotes para el taller, consulte [Seguir la producción](topic:production).
 
@@ -22,9 +22,9 @@ La sección {{ui:Fases}} del panel {{ui:Modelo}} enumera todas las fases:
 
 ## Asignar piezas a una fase
 
-- **Piezas nuevas:** {{ui:Las piezas nuevas van en}} elige la fase en la que irá cada pieza y cimentación que coloque a partir de ahora.
+- **Piezas nuevas:** {{ui:Las piezas nuevas van en}} elige la fase de todo lo que coloque a partir de ahora: piezas, zapatas, escaleras y elementos de hormigón.
 - **Una pieza:** selecciónela y cambie {{ui:Fase}} en el panel {{ui:Propiedades}}.
-- **Varias piezas:** selecciónelas (una ventana, {{key:Shift}}+clic, {{key:Mod+A}}) y cambie {{ui:Fase}} en la parte superior del panel {{ui:Propiedades}}. Muestra **Varios** cuando están en fases distintas. Un cambio equivale a un paso de deshacer.
+- **Varias piezas:** selecciónelas (una ventana, {{key:Shift}}+clic, {{key:Mod+A}}) y cambie {{ui:Fase}} en la parte superior del panel {{ui:Propiedades}}. Muestra **Varios** cuando están en fases distintas. Un cambio equivale a un paso de deshacer. Los elementos de hormigón también se pueden seleccionar juntos y cambiar de una vez.
 
 Las copias conservan la fase de la pieza de la que proceden, también al pegarlas en otro modelo (la fase se añade allí).
 
