@@ -130,6 +130,10 @@ export function looseGroups(list) {
   return groups;
 }
 
+/** The bars of one element of the structure as they would be with other settings (bar-lap-length.js); what cannot be made has none, as in rcBuild. */
+export function barsWith(state, el, settings) {
+  try { return elementBars(el, { bars: barsMap, settings, elements: state.rc.elements, footings: state.footings || [] }).groups; } catch { return []; }
+}
 export function rcBuild(state) {
   const rc = state.rc || null;
   const settings = rc ? rc.settings : cleanSettings({});

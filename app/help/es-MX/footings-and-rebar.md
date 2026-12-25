@@ -2,7 +2,7 @@
 title: Colocar zapatas con varillas
 summary: Coloque zapatas rectangulares con sus parrillas, pedestales y varillas de arranque, revíselas y saque sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, dado, parrilla superior, traslape, largo comercial, estribo suplementario, plano de armado, tabla de zapatas, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
-from: 82b58a4c
+from: 676318bf
 ---
 
 Este tema trata de zapatas rectangulares bajo una columna o varias. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Una zapata ya colocada también puede tener pedestales, parrilla superior, varillas traslapadas y arranques para más columnas. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -71,7 +71,7 @@ Están en el panel de una zapata ya colocada, cada cosa bajo su título.
 **{{ui:Pedestales}}**: {{ui:Agregar un pedestal}} pone uno bajo la primera columna de la zapata que no tenga, un poco más ancho que su placa base. Fije su lugar en la zapata, sus lados, altura y recubrimiento, sus varillas y sus estribos.
 
 - Las varillas van {{ui:de una pieza, de la parrilla a la parte superior}}, o como {{ui:arranques y varillas traslapadas}} del mismo número y tamaño. Un traslape de 0 se calcula: el mayor entre el de tensión y el de compresión, porque DetailCraft no conoce la carga.
-- Los estribos empiezan 50 mm sobre la zapata. Los {{ui:Estribos arriba, para las anclas}} quedan a no más de 125 mm de la parte superior (ACI 318-19 10.7.6.1.5: al menos dos del #4 o tres del #3). Los {{ui:Estribos dentro de la zapata}} siguen hacia abajo hasta donde haya lugar.
+- Los estribos empiezan 50 mm sobre la zapata. Los {{ui:Estribos arriba, para las anclas}} quedan a no más de 125 mm de la parte superior (ACI 318-19 10.7.6.1.5: al menos dos del #4 o tres del #3). Los {{ui:Estribos dentro de la zapata}} siguen hacia abajo hasta donde haya lugar: el más bajo queda arriba del punto donde las varillas se doblan para sus ganchos. En un pedestal hecho antes de este cambio, el estribo más bajo se queda donde se dibujó; si queda dentro de los dobleces, Problemas lo dice, y {{ui:Poner el estribo más bajo arriba de los dobleces}}, en las propiedades del pedestal, lo mueve.
 - Los {{ui:Estribos suplementarios}} sujetan las varillas entre las esquinas donde lo pide ACI 318-19 25.7.2.3, con el gancho de 90° alternado de un extremo al otro. También puede poner uno en cada varilla, elegir las varillas en una sección pequeña o pedir ganchos de 135° en los dos extremos; vea [Estribos suplementarios](topic:concrete-column-reinforcement#crossties). La línea bajo la opción dice qué varillas no están sujetas, y Problemas también, junto con lo que no cabe.
 - La placa base [se apoya entonces en el pedestal](topic:base-plates#base-plates-and-footings), no en la zapata. Use {{ui:Colocar la zapata bajo esta columna}} en el panel de la placa base para llevar la parte superior del pedestal al mortero.
 
@@ -99,6 +99,8 @@ Las varillas idénticas (mismo tamaño, forma y dimensiones al milímetro) compa
 
 1. Abra la pestaña {{ui:Tabla de doblado}} en la parte inferior. Cada fila es una marca de varilla: tamaño, forma, dimensiones A, B y C, cantidad, longitud de corte, longitud total, masa por metro, peso de cada una, peso total y para qué se usa la varilla.
 2. Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Doblado}} en el menú {{ui:Más}} del grupo {{ui:Salida}}, para `<name> bending schedule.csv`.
+
+Las columnas que siguen, una tabla por elemento y el [plan de corte](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold) son iguales para todo el concreto del proyecto.
 
 Las formas son códigos propios de DetailCraft, no de una norma: S recta, L un doblez, U dos dobleces, T un estribo cerrado, X un estribo suplementario. Las dimensiones son de exterior a exterior; la longitud de corte es la longitud exacta del eje a través de los dobleces. Vea [Referencia de varillas](topic:rebar-reference).
 

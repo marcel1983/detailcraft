@@ -2,10 +2,12 @@
 title: Lista de corte
 summary: Agrupe las vigas, pilares, riostras y zancas en longitudes comerciales con ancho de corte, con empalmes de taller si los quiere, y vea cuántas barras comprar y el desperdicio.
 keywords: lista de corte, optimización de corte, anidado, longitud comercial, barra, ancho de corte, sierra, recorte, retal, desperdicio, combinar, compra, varias, empalme, empalme de taller
-from: 511b933b
+from: 8d404efe
 ---
 
 La pestaña {{ui:Lista de corte}}, bajo la vista, calcula cómo cortar las piezas lineales del modelo a partir de barras comerciales: cuántas barras de cada longitud comprar para cada perfil y material, qué va en cada barra y el desperdicio.
+
+Para las barras de armado, véase [Cortar las barras de las longitudes que se venden](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold).
 
 ## Definir las barras comerciales
 

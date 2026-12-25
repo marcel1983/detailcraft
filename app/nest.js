@@ -71,15 +71,17 @@ export function nestBars(pieces, { stock = [6000, 12000], kerf = 3, trim = 0, ke
   for (const g of byProfile.values()) {
     const lengths = stockFor(stock, g.profile).filter((v) => v > 0).sort((a, b) => a - b);
     const max = lengths[lengths.length - 1];
-    const items = g.items.sort((a, b) => b.length - a.length || a.mark.localeCompare(b.mark, 'en', { numeric: true }));
+    const items = g.items.sort((a, b) => b.length - a.length || (a.mark === b.mark ? 0 : a.mark.localeCompare(b.mark, 'en', { numeric: true })));
     const room = (cuts) => max + kerf - barNeed([...cuts.map((c) => c.length), 0], kerf, trim);
     const spliced = splice ? spliceBars(items, { ...splice, max: max - trim, room }) : null;
     const bars = (spliced?.bars || []).map((b) => ({ stock: max, cuts: b.cuts.sort((x, y) => y.length - x.length).map(({ zones, whole, ...c }) => openRoot(c, splice.gap)) })), tooLong = spliced?.tooLong || [];
+    const full = []; let at = 0, last = null;   // full: mm of cuts on each bar so far. A piece as long as the one before it does not fit in a bar that one was too long for
     for (const it of spliced ? [] : items) {
       if (barNeed([it.length], kerf, trim) - kerf > max) { tooLong.push(it.mark); continue; }
-      let bar = bars.find((b) => barNeed([...b.cuts.map((c) => c.length), it.length], kerf, trim) <= b.stock + kerf);
-      if (!bar) { bar = { stock: max, cuts: [] }; bars.push(bar); }   // filled as the longest bar, shrunk below
-      bar.cuts.push(it);
+      if (it.length !== last) { at = 0; last = it.length; }
+      while (at < bars.length && trim + (full[at] + it.length) + kerf * (bars[at].cuts.length + 1) > max + kerf) at++;
+      if (at === bars.length) { bars.push({ stock: max, cuts: [] }); full.push(0); }   // filled as the longest bar, shrunk below
+      bars[at].cuts.push(it); full[at] += it.length;
     }
     for (const b of bars) {
       const need = barNeed(b.cuts.map((c) => c.length), kerf, trim);

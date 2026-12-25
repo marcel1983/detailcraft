@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 1e0c1490
+from: f75df143
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -84,6 +84,7 @@ DetailCraft construye estas conexiones:
 | Varillas de esquina en aberturas, refuerzo de cortante por punzonado, detallado sísmico (ACI 318-19 capítulo 18) | Refuerzos de borde a cada lado de una abertura; revise el resto usted mismo |
 | Leer los archivos propios de un programa de diseño estructural | Exporte IFC desde ese programa: sus IfcReinforcingBar entran como varillas ([Varillas de un archivo IFC](topic:reinforced-concrete#bars-from-an-ifc-file)) |
 | Códigos de forma más allá de recta, un doblez y en U; tipos ACI 315 para varillas rectas y con un gancho | Las tres formas se imprimen como BS 8666 00, 11, 21 o ACI tipo 2; vea [Referencia de varillas](topic:rebar-reference) |
+| Códigos propios para las formas de las varillas; lo que se estira una varilla al doblarla; precios y pedidos de varillas | El [plan de corte](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold): cuántas comprar de cada largo, con una longitud que usted agrega a cada varilla |
 | Varillas métricas distintas de BS 4449 H8–H40 (por ejemplo CSA 10M–35M) | Nombres ASTM de métrica blanda #10–#36, o varillas BS |
 
 ## Dibujos y exportaciones

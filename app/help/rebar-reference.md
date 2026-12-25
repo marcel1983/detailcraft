@@ -97,3 +97,5 @@ A bar longer than the stock length is cut into pieces that lap. The lap length i
 ## Bending schedule columns
 
 The {{ui:Bending schedule}} tab and its CSV have these columns: Bar mark, Size, Shape, A (mm), B (mm), C (mm), Count, Cut length (mm), Total length (m), kg/m, Weight each (kg), Total weight (kg), Used for. The last row totals the count, length and weight.
+
+In a project that writes its lists of bars the newer way, three columns follow: Element, Steel and Note. The note is for a bar whose form the three dimensions cannot say.

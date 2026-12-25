@@ -510,7 +510,7 @@ export function build(state, opts = {}) {
     footSeen.set(fk, r);
     return { f, bars: r.bars, problems: r.problems };   // the bars of a footing are a function of the footing (kept under its text)
   });
-  for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text });
+  for (const ft of footings) for (const pr of ft.problems) problems.push({ ref: ft.f.id, text: pr.text, ...(pr.aside ? { aside: true } : {}) });
   problems.push(...stockProblems(footings, state.rc?.settings?.stock || STOCK));
   for (const x of tieFootings(state, { byId, bolts, footings })) problems.push(x);   // each base plate against the footing it stands on
   if (cache) { cache.conns = seen; cache.parts = seenParts; cache.foot = footSeen; cache.pl = plSeen; }

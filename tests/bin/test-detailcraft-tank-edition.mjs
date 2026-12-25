@@ -54,7 +54,7 @@ const m = new Model(); put(m, T12({ bottom: { kind: 'lap' }, ring: { mat: 'A36' 
 {
   eq([version(m), VERSION_LAST >= 28], [28, true], 'file version 28'); const back = new Model(); back.load(text); ok(back.toJSON() === text, 'opened and saved it is the same'); m.undo(); ok(version(m) < 22, 'undone, the file is as old as it was'); m.redo(); eq(version(m), 28, 'and again');
   const o = new Model(); put(o, T12({ code: O })); eq(version(o), 22, 'a tank of the 10th is written as before'); eq(o.state.gens[0].rec.code, O, 'with its code'); const g = o.state.gens[0]; put(o, code(g.rec, N), { id: g.id, keep: true }); eq([version(o), o.state.gens[0].rec.code], [28, N], 'changed: version 28'); o.undo(); eq([version(o), o.state.gens[0].rec.code], [22, O], 'one step back: the 10th');
-  for (const v of [25, 26, 27, VERSION_LAST + 1]) if (v > VERSION_LAST || !/export const VERSION_\w+ = (25|26|27);/.test(fs.readFileSync(path.join(HERE, 'app/model.js'), 'utf8'))) ok(throws(() => readModel({ ...JSON.parse(text), version: v })), `version ${v} is refused, not read in part`);
+  const here = new Set(Object.entries(await app('model.js')).filter(([k]) => /^VERSION_/.test(k) && k !== 'VERSION_LAST').map(([, v]) => v)); for (const v of [25, 26, 27, VERSION_LAST + 1]) if (!here.has(v)) ok(throws(() => readModel({ ...JSON.parse(text), version: v })), `version ${v} is refused, not read in part`);
   for (const c of ['api650-12', 'API650-13', '13', ['api650-13'], {}]) ok(R.cleanTank({ ...T12(), code: c }) === null, 'not read: ' + JSON.stringify(c)); ok(olderModel(m, look(m.state)).why, 'no copy for 0.10: ' + olderModel(m, look(m.state)).why);
 }
 // ---- sharing, comparison, joining, copy, turn ----
