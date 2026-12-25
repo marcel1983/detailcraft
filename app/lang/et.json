@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} varrast, vaja vähemalt {req}",
   "rc.chk.tie-s": "Sidemete samm {found} mm ({zone}) on suurem kui {req} mm",
   "rc.chk.tie-size": "{bar} sidemed on {found} mm; vaja vähemalt {req} mm",
-  "rc.chk.crossties": "Serva keskmine varras on nurgavarrast {found} mm kaugusel; üle {req} mm vajab ristsidet (ei ole joonistatud)",
   "rc.chk.bar-min": "Varraste mõõt {found} mm; vaja vähemalt {req} mm",
   "rc.chk.tie-zone": "Tihedamad sidemed ulatuvad {found} mm kaugusele igast otsast; peaksid ulatuma {req} mm kaugusele",
   "rc.chk.lap-base": "Alt tulevad {bar} varrased ({from}) ülekattuvad {found} mm; vaja {req} mm",

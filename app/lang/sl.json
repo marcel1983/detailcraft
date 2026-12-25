@@ -3979,7 +3979,6 @@
   "rc.chk.nbars": "{found} palic, potrebno vsaj {req}",
   "rc.chk.tie-s": "Razmik vezi {found} mm ({zone}) je večji od {req} mm",
   "rc.chk.tie-size": "Vezi {bar} so {found} mm; potrebno vsaj {req} mm",
-  "rc.chk.crossties": "Srednja palica ploskve je {found} mm stran od vogalne palice; čez {req} mm potrebuje križno vez (ni narisana)",
   "rc.chk.bar-min": "Palice {found} mm; vsaj {req} mm",
   "rc.chk.tie-zone": "Gostejše vezi segajo {found} mm od vsakega konca; segati bi morale {req} mm",
   "rc.chk.lap-base": "Palice {bar} iz {from} spodaj se preklapljajo {found} mm; potrebno {req} mm",

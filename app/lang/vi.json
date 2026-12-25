@@ -3648,7 +3648,6 @@
   "rc.chk.nbars": "{found} thanh, cần ít nhất {req}",
   "rc.chk.tie-s": "Khoảng cách thép đai {found} mm ({zone}) lớn hơn {req} mm",
   "rc.chk.tie-size": "Thép đai {bar} là {found} mm; cần ít nhất {req} mm",
-  "rc.chk.crossties": "Thanh giữa của một mặt cách thanh góc {found} mm; vượt quá {req} mm thì cần thép đai ngang (chưa vẽ)",
   "rc.chk.bar-min": "Thanh {found} mm; cần ít nhất {req} mm",
   "rc.chk.tie-zone": "Các thép đai dày hơn đạt {found} mm từ mỗi đầu; cần đạt {req} mm",
   "rc.chk.lap-base": "Các thanh {bar} từ {from} bên dưới nối chồng {found} mm; cần {req} mm",

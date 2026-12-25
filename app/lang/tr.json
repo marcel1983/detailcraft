@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} donatı, en az {req} gerekli",
   "rc.chk.tie-s": "Bağ aralığı {found} mm ({zone}), {req} mm'den fazla",
   "rc.chk.tie-size": "{bar} bağlar {found} mm; en az {req} mm gerekli",
-  "rc.chk.crossties": "Bir yüzün ortadaki donatısı köşe donatısından {found} mm net uzakta; {req} mm'den sonra bir çapraz bağ gerekir (çizilmedi)",
   "rc.chk.bar-min": "Donatılar {found} mm; en az {req} mm",
   "rc.chk.tie-zone": "Sık bağlar her uçtan {found} mm'ye ulaşıyor; {req} mm'ye ulaşmalı",
   "rc.chk.lap-base": "Alttaki {from} donatılarının {bar} donatıları {found} mm bindiriyor; {req} mm gerekli",

@@ -104,6 +104,7 @@ export function mountReportPanel(ctx) {
       const rows = scheduleTable(ST.schedule.rows, { codes: ST.settings.shapeCodes, naming: ST.settings.barNames });
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bending2', { codes: tr('app.codes.' + ST.settings.shapeCodes) })), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBending }, tr('app.rep.csv'))));
       out.push(...tieNotes(ST.rcb, (n) => barLabel(n, ST.settings.barNames)).map((s) => el('p', { className: 'dc-note', dataset: { tieNote: '' } }, el('strong', {}, s))));   // before the list: it is read first
+      out.push(...(ST.barSent?.lines() || []));   // the lists of bars that were sent
       if (ST.schedule.rows.length) out.push(table(rows, [3, 4, 5, 6, 7, 8, 9, 10, 11]));
       else out.push(el('p', { className: 'dc-note' }, tr('app.rep.bending.none')));
     }

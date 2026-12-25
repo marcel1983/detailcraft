@@ -3646,7 +3646,6 @@
   "rc.chk.nbars": "鋼筋{found}根，至少需要{req}根",
   "rc.chk.tie-s": "繫筋間距{found} mm（{zone}）大於{req} mm",
   "rc.chk.tie-size": "{bar}繫筋為{found} mm；至少需要{req} mm",
-  "rc.chk.crossties": "某面中間鋼筋距隅筋{found} mm；超過{req} mm 時需要拉結筋（未繪製）",
   "rc.chk.bar-min": "鋼筋為{found} mm；至少{req} mm",
   "rc.chk.tie-zone": "較密繫筋距兩端{found} mm；應達到{req} mm",
   "rc.chk.lap-base": "來自{from}的{bar}鋼筋向下搭接{found} mm；需要{req} mm",

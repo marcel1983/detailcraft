@@ -3646,7 +3646,6 @@
   "rc.chk.nbars": "เหล็กเส้น {found} เส้น ต้องการอย่างน้อย {req} เส้น",
   "rc.chk.tie-s": "ระยะห่างเหล็กรัด {found} mm ({zone}) มากกว่า {req} mm",
   "rc.chk.tie-size": "เหล็กรัด {bar} มีขนาด {found} mm ต้องการอย่างน้อย {req} mm",
-  "rc.chk.crossties": "เหล็กกลางของด้านหนึ่งห่างจากเหล็กมุม {found} mm เกิน {req} mm จึงต้องใช้เหล็กค้ำขวาง (ยังไม่ได้วาด)",
   "rc.chk.bar-min": "เหล็กขนาด {found} mm ต้องการอย่างน้อย {req} mm",
   "rc.chk.tie-zone": "เหล็กรัดที่ถี่กว่าถึงระยะ {found} mm จากแต่ละปลาย ควรถึง {req} mm",
   "rc.chk.lap-base": "เหล็กเส้น {bar} จาก {from} ด้านล่างทาบ {found} mm ต้องการ {req} mm",

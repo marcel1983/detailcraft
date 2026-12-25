@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} шипки, потребни најмалку {req}",
   "rc.chk.tie-s": "Растојанието на врзачите {found} mm ({zone}) е повеќе од {req} mm",
   "rc.chk.tie-size": "Врзачите {bar} се {found} mm; потребни најмалку {req} mm",
-  "rc.chk.crossties": "Средната шипка на една страна е {found} mm слободна од аголна шипка; над {req} mm е потребен напречен врзач (не е цртан)",
   "rc.chk.bar-min": "Шипки од {found} mm; најмалку {req} mm",
   "rc.chk.tie-zone": "Погустите врзачи допираат {found} mm од секој крај; треба да допираат {req} mm",
   "rc.chk.lap-base": "Шипките {bar} од {from} одоздола се преклопуваат {found} mm; потребно {req} mm",

@@ -3867,7 +3867,6 @@
   "rc.chk.nbars": "{found} stieņi, nepieciešami vismaz {req}",
   "rc.chk.tie-s": "Saišu solis {found} mm ({zone}) ir lielāks par {req} mm",
   "rc.chk.tie-size": "{bar} saites ir {found} mm; nepieciešami vismaz {req} mm",
-  "rc.chk.crossties": "Vidējais stienis malā ir {found} mm attālumā no stūra stieņa; pārsniedzot {req} mm, nepieciešama šķērssaite (nav attēlota)",
   "rc.chk.bar-min": "Stieņi {found} mm; vismaz {req} mm",
   "rc.chk.tie-zone": "Tuvākās saites sniedzas {found} mm no katra gala; tām jāsniedzas {req} mm",
   "rc.chk.lap-base": "{bar} stieņi no zemākā {from}: pārlaide {found} mm; nepieciešami {req} mm",

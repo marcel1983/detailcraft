@@ -36,7 +36,7 @@ import { cleanLapPlan, lapShare, planRun, lapMarks } from './laps.js';   // 0.14
 import { bend, hookTail, outDims, cutLength, closedTie } from './bars.js';
 import { cleanRule, setOut } from './setout.js';   // 0.14 MW.586
 import { cleanBarSettings } from './bar-settings.js';
-import { cleanInner } from './inner-ties.js';
+import { cleanInner, columnTies, freeBars } from './inner-ties.js';
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 
 export const KINDS = ['beam', 'column', 'slab', 'wall'];
@@ -480,7 +480,12 @@ export function elementBars(el, ctx) {
     const rcS = bend(tb, 'tie').rc, tail = hookTail(tb, el.ties.hook, S.code, 'tie');
     const zs = stations(el.ties.first, H - el.ties.first, el.ties.ends.len, el.ties.ends.s, el.ties.s, { ends: el.ties.ends.rule, mid: el.ties.rule }, tb.db, setIssues);
     for (const z of zs) C.add('tie', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', closedTie(P(0, 0, z), ez, ex, ey, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value + rcS * Math.tan((el.ties.hook === 90 ? 45 : 67.5) * Math.PI / 180), tb.db, el.ties.hook, rcS), rcS);
-    info.stations = zs; info.setIssues = setIssues; info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.zoneLen = zoneReach(zs, el.ties.ends.len); info.positions = pos; info.clear = Math.min(clearW, clearD); info.lap = { req: lapReq, use: lapUse }; info.tail = tail; info.tieRoom = tieRoom(tb, el.ties.hook, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value, rcS); info.tieSide = tieSide(tb, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, rcS);
+    // the bars between the corners: their crossties, and which of them are held
+    const xs = spread(-xm, xm, el.long.nw), ys = spread(-ym, ym, el.long.nd), shifted = sideBySide && kMax > 1 ? pos.map(([x, y]) => { const v = norm([-(x || 1e-9), -(y || 1e-9), 0]); return { x: x + v[0] * lb.db, y: y + v[1] * lb.db, db: lb.db }; }) : [];
+    const X = el.ties.inner ? columnTies({ P, ex, ey, xs, ys, box: [el.w / 2 - c, el.d / 2 - c], clear: [clearW, clearD], b: lb, q: tb, rc: rcS, code: S.code, inner: el.ties.inner, zs, hi: el.top === 'hook' ? H - c - lb.db / 2 - rcB : H, bars: [...pos.map(([x, y]) => ({ x, y, db: lb.db })), ...shifted] }) : null;
+    info.cross = (X?.ties || []).map((q) => ({ ...q, group: C.add('cross', el.ties.bar, el.ties.inner?.ends === 135 ? 'X135' : 'X', q.pts, rcS) }));
+    info.held = X || { want: { w: [], d: [] }, held: { w: [], d: [] }, free: { w: freeBars(xs.length, clearW, []), d: freeBars(ys.length, clearD, []) }, fit: {}, bent: [], stack: 0, top: null };
+    info.crossGaps = [clearW, clearD]; info.stations = zs; info.setIssues = setIssues; info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.zoneLen = zoneReach(zs, el.ties.ends.len); info.positions = pos; info.clear = Math.min(clearW, clearD); info.lap = { req: lapReq, use: lapUse }; info.tail = tail; info.tieRoom = tieRoom(tb, el.ties.hook, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value, rcS); info.tieSide = tieSide(tb, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, rcS);
   } else {
     panelBars(el, ctx, C, laps, info, { LP, marks, noteIssues, noteLap, withShare, sideBySide, setIssues });
     info.setIssues = setIssues;
@@ -660,6 +665,18 @@ const tieRoomCheck = (info, b) => {
   if (info.tieSide.need > info.tieSide.room + 1e-6) return tieFails('tie-bend', bend(b, 'tie').clause, b.name, info.tieSide);
   return info.tieRoom && info.tieRoom.need > info.tieRoom.room + 1e-6 ? tieFails('tie-room', info.tail.clause, b.name, info.tieRoom) : [];
 };
+/** Bars between the corners by number, along the width and along the depth: 'w1,2 d1' (rc-detail.js words it). */
+const which = ({ w = [], d = [] }) => [w.length ? 'w' + w.join(',') : '', d.length ? 'd' + d.join(',') : ''].filter(Boolean).join(' ');
+/** What is wrong with the ties of the bars between the corners of a column (inner-ties.js columnTies). A crosstie that does not fit is drawn and listed, and its bars do not count as held. */
+function crossChecks(el, { held: X }) {
+  const out = [], bar = el.ties.bar, say = (id, code, vars, severity = 'warning') => out.push({ id, code, clause: '', status: 'fail', severity, vars });
+  if (el.ties.inner?.k === 'hoops') say('inner-later', 'inner-hoops', {});   // stored, and not drawn: nobody may take the drawing or the list for complete
+  if (X.bent.length) say('cross-bend', 'cross-bend', { bar, which: which(Object.fromEntries(X.bent.map((s) => [s, X.want[s]]))) }, 'error');
+  for (const s of ['w', 'd']) if (X.fit[s]) say('cross-fit:' + s, 'cross-fit-' + X.fit[s].why, { bar, which: which({ [s]: X.fit[s].bad }), mm: r1(X.fit[s].mm) });
+  if (X.stack) say('cross-stack', 'cross-stack', { bar, mm: r1(X.stack) });
+  if (X.top) say('cross-top', 'cross-top', { bar, n: X.top.n, of: X.top.of });
+  return out;
+}
 const note = (id, code, clause, vars = {}) => ({ id, code, clause, status: 'note', severity: 'note', vars });
 
 /** ACI 318-19 Table 20.5.1.3.1 specified cover (cast-in-place, nonprestressed), mm. */
@@ -713,7 +730,7 @@ export function checkElement(el, res, ctx) {
     const lb = B(el.long.bar), tb = B(el.ties.bar), info = res.info, n = info.positions.length, Ag = el.w * el.d, Ast = n * lb.area;
     out.push(...tieRoomCheck(info, B(el.ties.bar)));
     if (el.innerDropped) out.push({ id: 'inner-dropped', code: 'inner-dropped', clause: '', status: 'fail', severity: 'warning', vars: { n: el.innerDropped } });
-    if (el.ties.inner) out.push({ id: 'inner-later', code: 'inner-later', clause: '', status: 'fail', severity: 'warning', vars: {} });   // stored, and no bars yet: nobody may take the drawing or the list for complete
+    out.push(...crossChecks(el, info));
     if (aci) out.push(mk('cover', 'cover', ACI + ' Table 20.5.1.3.1', el.cover, aciCover('column', S.exposure, lb.db), '>=', 'mm', { exposure: S.exposure }));
     else out.push(mk('cover-main', 'cover-bond', EC2 + ' 4.4.1.2 Table 4.2', el.cover + tb.db, lb.db, '>=', 'mm', {}));
     if (aci) {
@@ -725,17 +742,19 @@ export function checkElement(el, res, ctx) {
       out.push(mk('tie-s', 'tie-s', ACI + ' 25.7.2.1', el.ties.rule ? info.trueS.mid || el.ties.s : el.ties.s, smax, '<=', 'mm', { zone: 'middle' }));
       out.push(mk('tie-s-end', 'tie-s', ACI + ' 25.7.2.1', el.ties.ends.rule ? info.trueS.ends || el.ties.ends.s : el.ties.ends.s, smax, '<=', 'mm', { zone: 'ends' }));
       out.push(mk('tie-size', 'tie-size', ACI + ' 25.7.2.2', tb.db, lb.db <= 32.3 + 1e-6 ? 9.5 : 12.7, '>=', 'mm', { bar: el.ties.bar }));
-      // 25.7.2.3: with one perimeter tie only the corner bars are held; a face's middle bar is fine within 150 mm clear of a corner bar
-      const span = (nf, half) => (nf === 3 ? half - lb.db : 0);
-      const worst = Math.max(span(el.long.nw, el.w / 2 - el.cover - tb.db - lb.db / 2), span(el.long.nd, el.d / 2 - el.cover - tb.db - lb.db / 2));
-      const many = Math.max(el.long.nw, el.long.nd) - 2;
-      if (many > 1) out.push({ id: 'crossties', code: 'crossties-more', clause: ACI + ' 25.7.2.3', status: 'fail', severity: 'warning', vars: { n: many } });   // two or more side by side: one of each two is to be held, however near they stand
-      else if (worst > 150) out.push({ id: 'crossties', code: 'crossties', clause: ACI + ' 25.7.2.3', status: 'fail', severity: 'warning', req: { op: '<=', value: 150, unit: 'mm' }, found: { value: r1(worst), unit: 'mm' }, vars: {} });
+      // 25.7.2.3: every corner bar and every other one between them held, and none that is not more than 150 mm clear of one that is: by what is really drawn
+      const { free } = info.held, two = (n, l, held) => n - 2 > 1 && l.some((i) => (i - 1 > 0 && !held.includes(i - 1)) || (i + 1 < n - 1 && !held.includes(i + 1)));
+      if (free.w.length || free.d.length) {
+        const beside = two(el.long.nw, free.w, info.held.held.w) || two(el.long.nd, free.d, info.held.held.d), gap = (l, half, n) => (l.length ? 2 * half / (n - 1) - lb.db : 0);
+        const far = Math.max(gap(free.w, el.w / 2 - el.cover - tb.db - lb.db / 2, el.long.nw), gap(free.d, el.d / 2 - el.cover - tb.db - lb.db / 2, el.long.nd));
+        out.push({ id: 'crossties', code: beside ? 'not-held' : 'not-held-far', clause: ACI + ' 25.7.2.3', status: 'fail', severity: 'warning', ...(beside ? {} : { req: { op: '<=', value: 150, unit: 'mm' }, found: { value: r1(far), unit: 'mm' } }), vars: { which: which(free) } });
+      }
     } else {
       out.push(mk('rho-min', 'as-min', EC2 + ' 9.5.2 (2)', Ast, 0.002 * Ag, '>=', 'mm²', { ned: 1 }));
       out.push(mk('rho-max', 'as-max', EC2 + ' 9.5.2 (3)', Ast, 0.04 * Ag, '<=', 'mm²', {}));
       out.push(mk('bar-min', 'bar-min', EC2 + ' 9.5.2 (1)', lb.db, 8, '>=', 'mm', {}));
       out.push(mk('nbars', 'nbars', EC2 + ' 9.5.2 (4)', n, 4, '>=', 'bars', {}));
+      if (el.long.nw > 2 || el.long.nd > 2) out.push(note('held', 'held-ec', ''));   // its own rule was not read
       out.push(mk('clear', 'clear', EC2 + ' 8.2 (2)', info.clear, Math.max(20, lb.db), '>=', 'mm', { role: 'long', bar: el.long.bar }));
       const smax = Math.min(20 * lb.db, Math.min(el.w, el.d), 400);
       out.push(mk('tie-s', 'tie-s', EC2 + ' 9.5.3 (3)', el.ties.rule ? info.trueS.mid || el.ties.s : el.ties.s, smax, '<=', 'mm', { zone: 'middle' }));

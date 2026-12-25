@@ -6,11 +6,15 @@
  *   tieNotes(rb, barLabel, only) → [text]   rb = rcBuild's result; only = one element's id, or null for the whole structure.
  *     First the ties the program makes, with the most each size was short; those that cannot be bent; then those read from a file that are
  *     still short, and bars read from one that double back on themselves. Empty with none.
+ *   barsWords({ w, d }) → which bars between the corners, in words
  *   unbendable(rb, barLabel, only) → text or ''   the second of these alone: an IFC file holds their impossible shape too
  */
 import { earlierShort, hookMissing } from './rc/bars.js';
 import { overbent } from './rc/loose.js';
 import { t } from './i18n.js';
+
+/** Bars between the corners of a column or a pedestal in words: { w: [1, 2], d: [1] } → 'along the width 1, 2; along the depth 1'. They are counted from a corner bar, without counting it. */
+export const barsWords = (o) => ['w', 'd'].filter((s) => o[s]?.length).map((s) => t('bar2.tie.along-' + s, { list: o[s].join(', ') })).join('; ');   // i18n-ignore: numbers
 
 export function unbendable(rb, barLabel = (n) => n, only = null) {
   const at = (rb?.items || []).filter(({ el, checks }) => (!only || el.id === only) && checks.some((c) => c.code === 'tie-bend')), most = 3;

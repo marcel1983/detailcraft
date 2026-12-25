@@ -3868,7 +3868,6 @@
   "rc.chk.nbars": "Počet prutů: {found}, potřeba alespoň {req}",
   "rc.chk.tie-s": "Rozteč vazeb {found} mm ({zone}) je větší než {req} mm",
   "rc.chk.tie-size": "Vazby {bar} mají {found} mm; potřeba alespoň {req} mm",
-  "rc.chk.crossties": "Střední prut líce je od rohového prutu vzdálen {found} mm; nad {req} mm potřebuje příčnou vazbu (není nakreslena)",
   "rc.chk.bar-min": "Pruty o průměru {found} mm; potřeba alespoň {req} mm",
   "rc.chk.tie-zone": "Hustší vazby sahají {found} mm od každého konce; měly by sahat {req} mm",
   "rc.chk.lap-base": "Pruty {bar} zespodu ({from}) přesahují {found} mm; potřeba {req} mm",
