@@ -28,6 +28,7 @@
  */
 import { t } from './i18n.js';
 import { seismicOf } from './conn-seismic.js';
+import { cellKey } from './cells.js';
 import { add, mul, sub, dot, toWorld, endX } from './geom.js';
 import { holeSpot, isBent, missesSteel } from './profiles.js';
 import { straight } from './curve.js';
@@ -69,7 +70,7 @@ export const onlyPreferred = (p) => PREFERRED.has(p);
 const FAR = new WeakSet();
 /** Is it that two bolts of a row are far apart (J3.6(a))? An end plate's groups at the two flanges are, and its strength check says so in its own way. */
 export const farApart = (p) => FAR.has(p);
-const EDGES = new WeakMap();   // a part build() keeps from one edit to the next keeps its edges
+const EDGES = new WeakMap(), SPOTS = new WeakMap(), NEAR = new WeakMap();   // a part build() keeps from one edit to the next keeps its edges, where its holes are in the model and how near each is to an edge
 export function freeEdges(part, face) {
   if (!EDGES.has(part)) EDGES.set(part, {});
   const had = EDGES.get(part);
@@ -133,31 +134,52 @@ export const FILL = /\.(?:fill|shim|pack|(?:f[tb]|w[12])[ab]$)/i;
 const CELL = 100, REACH = 30;   // a bolt is looked for within REACH of its line: more than any clearance, less than two bolts' spacing would confuse
 const r1 = (v) => String(Math.round(v * 10) / 10 + 0);
 
+/** Where a part's holes are in the model: [{ h, at, axis (the way it is drilled), steel, cell }]. */
+function spotsOf(part) {
+  const had = SPOTS.get(part); if (had && had.length === part.holes.length && had.every((q, i) => q.h === part.holes[i])) return had;
+  const f = part.frame, out = part.holes.map((h) => {
+    const s = holeSpot(part.profile, h), [bv, bx] = part.bends ? formed(part.bends, s.v, h.x) : [s.v, h.x], at = toWorld(f, bx, s.u, bv, part.voff);
+    return { h, at, axis: s.axis === 'u' ? f.u : part.bends ? null : f.v, steel: s.steel, cell: cellKey(Math.floor(at[0] / CELL), Math.floor(at[1] / CELL), Math.floor(at[2] / CELL)) };
+  });
+  SPOTS.set(part, out); return out;
+}
 /** The bolts that go through each hole: [{ part, h, bolt, along (how far along the bolt, from its head), t }]. */
 export function boltedHoles(built, wanted) {
-  const cells = new Map(), bolts = built.bolts;
+  const cells = new Map(), bolts = built.bolts, NONE = [];
   bolts.forEach((b, i) => {
     if (!wanted(b)) return;
     const tip = add(b.head, mul(b.axis, b.length)), lo = [0, 1, 2].map((k) => Math.floor((Math.min(b.head[k], tip[k]) - REACH) / CELL)), hi = [0, 1, 2].map((k) => Math.floor((Math.max(b.head[k], tip[k]) + REACH) / CELL));
-    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = x + ',' + y + ',' + z, l = cells.get(k); if (l) l.push(i); else cells.set(k, [i]); }
+    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = cellKey(x, y, z), l = cells.get(k); if (l) l.push(i); else cells.set(k, [i]); }
   });
   const out = [];
   if (!cells.size) return out;
   for (const part of built.parts) {
     if (!part.holes.length || part.washer) continue;   // a plate washer (conn-slots.js) is not one of the plies
-    for (const h of part.holes) {
-      const s = holeSpot(part.profile, h), f = part.frame, [bv, bx] = part.bends ? formed(part.bends, s.v, h.x) : [s.v, h.x], at = toWorld(f, bx, s.u, bv, part.voff);
+    for (const { h, at, axis, steel, cell } of spotsOf(part)) {
       let best = null, off = Infinity, deep = 0;
-      for (const i of cells.get(at.map((v) => Math.floor(v / CELL)).join(',')) || []) {
+      for (const i of cells.get(cell) || NONE) {
         const b = bolts[i], d = sub(at, b.head), along = dot(d, b.axis);
-        if (along < -REACH || along > b.length + REACH || Math.abs(dot(b.axis, s.axis === 'u' ? f.u : part.bends ? b.axis : f.v)) < 0.7) continue;
+        if (along < -REACH || along > b.length + REACH || Math.abs(dot(b.axis, axis || b.axis)) < 0.7) continue;
         const o = Math.hypot(...sub(d, mul(b.axis, along)));
         if (o < off && o <= (h.d + (h.slot?.run || 0)) / 2 + 0.5) { off = o; best = b; deep = along; }
       }
-      if (best && !(part.loose && best.kind === 'ANCHORBOLT')) out.push({ part, h, at, bolt: best, along: deep, t: h.face === 'web' && part.profile.kind === 'RHS' ? part.profile.t : part.profile.kind === 'CHS' ? part.profile.t : s.steel });
+      if (best && !(part.loose && best.kind === 'ANCHORBOLT')) out.push({ part, h, at, bolt: best, along: deep, t: h.face === 'web' && part.profile.kind === 'RHS' ? part.profile.t : part.profile.kind === 'CHS' ? part.profile.t : steel });
     }
   }
   return out;
+}
+
+/** How near a hole is to the edges of its part, for a bolt d: near, beside (that edge), bad (the edge it falls most short of: { e, min, c2 }) or null. */
+function toEdges(part, h, d, base, edges) {
+  const more = edgeMore(d, h.d, h.slot?.run || 0), dir = h.slot ? slotDir(h) : null, off = offSteel(part, h.face, h);
+  let near = Infinity, beside = null, bad = null;
+  for (const g of edgesFor(edges, h)) {
+    const { e: gap, to, n } = toEdge([h.x, h.y], g), e = off ? 0 : gap, way = gap > 1e-6 ? [to[0] / gap, to[1] / gap] : n;
+    if (e < near) { near = e; beside = g; }
+    const slotted = dir && Math.abs(dir[0] * way[0] + dir[1] * way[1]) > Math.SQRT1_2 ? more.slot : 0, c2 = Math.max(more.round, slotted), min = base.min + c2;
+    if (e < min - TOL && (!bad || min - e > bad.min - bad.e)) bad = { e, min, c2 };
+  }
+  return { near, beside, bad };
 }
 
 export function boltLimits(state, built) {
@@ -170,10 +192,14 @@ export function boltLimits(state, built) {
     const ref = by.bolt.conn || by.part.member || by.bolt.stair || by.part.conn || null, k = [kind, ref, by.part.role || by.part.id].join('|'), had = worst.get(k);
     if (!had || x > had.x + 1e-9) worst.set(k, { x, ref, key, fills: { part: by.part.role || by.part.name || by.part.id, ...fills } });
   };
-  const byFace = (list) => { const m = new Map(); for (const q of list) { const k = q.part.id + '|' + q.h.face, l = m.get(k); if (l) l.push(q); else m.set(k, [q]); } return m; };
+  const byFace = (list) => {   // the holes come part by part
+    const out = []; let part = null, own = [];
+    for (const q of list) { if (q.part !== part) { part = q.part; own = []; } const l = own.find((x) => x[0].h.face === q.h.face); if (l) l.push(q); else { const x = [q]; own.push(x); out.push(x); } }
+    return out;
+  };
   // a rolled part is measured as it is cut, along its center line
   const placed = (part, h) => (part.curve ? { ...h, x: straight(part).holes[part.holes.indexOf(h)].x } : h);
-  if (holes.length < all.length) for (const list of byFace(all.filter((q) => codeOf(q.bolt) === 'en')).values()) {
+  if (holes.length < all.length) for (const list of byFace(all.filter((q) => codeOf(q.bolt) === 'en'))) {
     const { part, h: { face } } = list[0], edges = freeEdges(part, face), hs = list.map((q) => ({ q, h: placed(part, q.h) }));
     hs.forEach(({ q, h }, i) => {
       const k = h.slot ? 1.5 : 1.2, min = k * h.d, e = offSteel(part, face, h) ? 0 : Math.min(Infinity, ...edgesFor(edges, h).flatMap((g) => slotEnds(h).map((c) => toEdge(c, g).e)));
@@ -185,25 +211,19 @@ export function boltLimits(state, built) {
       }
     });
   }
-  const thin = new Map();   // the thinnest part each bolt goes through, and which parts
+  const thin = new Map();   // the thinnest part each bolt goes through, and which parts (their ids, one for each hole)
   const ends = new Map(), filler = (q) => { const e = ends.get(q.bolt); return (q.part.loose || (q.part.conn && FILL.test(q.part.id))) && q.part.profile.kind === 'PL' && q.along > e[0] + 0.1 && q.along < e[1] - 0.1; };   // a plate put between what a bolt joins is not one of the parts J3.6 holds together
   for (const q of holes) { const e = ends.get(q.bolt); if (!e) ends.set(q.bolt, [q.along, q.along]); else { e[0] = Math.min(e[0], q.along); e[1] = Math.max(e[1], q.along); } }
-  for (const q of holes) if (!filler(q)) { const had = thin.get(q.bolt) || { t: Infinity, in: new Set() }; had.t = Math.min(had.t, q.t); had.in.add(q.part.id); thin.set(q.bolt, had); }
+  for (const q of holes) if (!filler(q)) { const had = thin.get(q.bolt) || { t: Infinity, in: [] }; had.t = Math.min(had.t, q.t); had.in.push(q.part.id); thin.set(q.bolt, had); }
   const faces = byFace(holes);
 
-  for (const list of faces.values()) {
+  for (const list of faces) {
     const { part, h: { face } } = list[0], edges = freeEdges(part, face);
     const hs = list.map((q) => ({ q, h: placed(part, q.h), d: q.bolt.d, rod: q.bolt.kind === 'ANCHORBOLT' })).sort((a, b) => a.h.x - b.h.x || a.h.y - b.h.y);
     for (const { q, h, d, rod } of hs) {   // J3.5 and J3.6: to the edges
-      const base = minEdge(d), more = edgeMore(d, h.d, h.slot?.run || 0), dir = h.slot ? slotDir(h) : null;
-      let near = Infinity, beside = null, bad = null;
-      const off = offSteel(part, face, h);
-      for (const g of edgesFor(edges, h)) {
-        const { e: gap, to, n } = toEdge([h.x, h.y], g), e = off ? 0 : gap, way = gap > 1e-6 ? [to[0] / gap, to[1] / gap] : n;
-        if (e < near) { near = e; beside = g; }
-        const slotted = dir && Math.abs(dir[0] * way[0] + dir[1] * way[1]) > Math.SQRT1_2 ? more.slot : 0, c2 = Math.max(more.round, slotted), min = base.min + c2;
-        if (e < min - TOL && (!bad || min - e > bad.min - bad.e)) bad = { e, min, c2 };
-      }
+      const base = minEdge(d); let kept = NEAR.get(q.h);
+      if (!kept || kept.part !== part || kept.d !== d) NEAR.set(q.h, kept = { part, d, ...toEdges(part, h, d, base, edges) });
+      const { near, beside, bad } = kept;
       if (bad && bad.e < d - TOL) say(q, 'edge', 1e4 + bad.min - bad.e, 'conn.warn.aisc-edge-d', { e: r1(bad.e), d: r1(d), min: r1(bad.min), table: base.table });
       else if (bad) say(q, 'edge', bad.min - bad.e, bad.c2 ? 'conn.warn.aisc-edge-c2' : 'conn.warn.aisc-edge', { e: r1(bad.e), min: r1(bad.min), table: base.table, ...(bad.c2 ? { more: r1(bad.c2), table2: base.table.replace('J3.4', 'J3.5') } : {}) });
       const flat = part.profile.kind === 'PL' || part.profile.kind === 'L' || part.profile.kind === 'T' || (face !== 'web' && (part.profile.kind === 'I' || part.profile.kind === 'C')), cap = base.table === 'J3.4' ? 6 * IN : 150, max = Math.min(12 * q.t, cap);
@@ -220,13 +240,13 @@ export function boltLimits(state, built) {
     }
     if (part.profile.kind !== 'PL' || filler(list[0])) continue;   // J3.6 (a): along a row, a plate on a plate or on a shape
     const rows = new Map();
-    for (const x of hs) if (!x.rod && thin.get(x.q.bolt).in.size > 1) { const k = x.q.bolt.conn || x.q.bolt.stair || ''; if (!rows.has(k)) rows.set(k, []); rows.get(k).push(x); }
+    for (const x of hs) if (!x.rod && thin.get(x.q.bolt).in.some((id, i, l) => id !== l[0])) { const k = x.q.bolt.conn || x.q.bolt.stair || ''; if (!rows.has(k)) rows.set(k, []); rows.get(k).push(x); }
     for (const [by, group] of rows) {
       if (named.has(by)) continue;
       const lines = (across, along) => { const m = new Map(); for (const x of group) { const k = Math.round(x.h[across]); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m.values()].map((l) => l.sort((a, b) => a.h[along] - b.h[along])); };
       const xs = lines('y', 'x'), ys = lines('x', 'y'), most = (l) => Math.max(...l.map((q) => q.length)), long = most(xs) >= most(ys) ? 'x' : 'y';   // the row runs the way it has more bolts
       for (const l of long === 'x' ? xs : ys) for (let i = 1; i < l.length; i++) {
-        const A = thin.get(l[i - 1].q.bolt).in; if (![...thin.get(l[i].q.bolt).in].some((id) => id !== part.id && A.has(id))) continue;   // the same two parts: a stringer's bolts from one tread to the next hold nothing together
+        const A = thin.get(l[i - 1].q.bolt).in; if (!thin.get(l[i].q.bolt).in.some((id) => id !== part.id && A.includes(id))) continue;   // the same two parts: a stringer's bolts from one tread to the next hold nothing together
         const s = l[i].h[long] - l[i - 1].h[long], th = Math.min(thin.get(l[i].q.bolt).t, thin.get(l[i - 1].q.bolt).t), cap = minEdge(l[i].d).table === 'J3.4' ? 12 * IN : 300, max = Math.min(24 * th, cap);
         if (s > max + TOL) say(l[i].q, 'space-max', s / max, 'conn.warn.aisc-space-max', { s: r1(s), max: r1(max), t: r1(th), cap: r1(cap) });
       }

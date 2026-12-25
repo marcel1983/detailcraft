@@ -15,7 +15,7 @@ import { add, sub, mul, dot, len, frame } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { enMin, underEn } from './bolt-code.js';
 import { buildSplice, defineParams, SPLICE_DEFAULTS, SPLICE_DEPTH_MAX, numText as num, ceil5 } from './connections.js';
-import { extendKind, allParams } from './conn-kinds.js';
+import { extendKind, allParams, setting } from './conn-kinds.js';
 import { whereAt } from './sheet-lang.js';
 import { holeSizes, holeLeast } from './conn-moment.js';
 import { buildAround, stepOf, shimFor } from './conn-splice-cjp.js';
@@ -198,7 +198,7 @@ defineParams({
 const SHARED = new Set(['boltD', 'hole', 'grade', 'allowance', 'plateGrade', 'spWay']), WELDED = new Set(['spBevel', 'spRoot', 'spDepth', 'spThroat']), THROUGH = new Set(['spBevel', 'spRoot', 'barT', 'barW', 'barExt', 'barWeld', 'holeH', 'holeL', 'holeR', 'holeSlope', 'spWeb', 'spStep']), RINGED = new Set(['spWay', 'plateGrade', 'spBevel', 'spRoot', 'barT', 'barW']), GOUGED = new Set(['spWay', 'spBevel', 'spRoot']);
 extendKind('splice', {
   params: NEW,
-  methods: [{ when: (c) => allParams(c).spWay === 1, build: buildWelded, called: 'splice-welded' }, { when: (c) => allParams(c).spWay === 3, build: buildWelded, called: 'splice-welded' }, { when: (c) => allParams(c).spWay === 2, build: buildPlated, plated: true, weldsEnd: () => true, closes: true, called: 'splice-ends', weldLines: () => 2 }],
+  methods: [{ when: (c) => setting(c, 'spWay') === 1, build: buildWelded, called: 'splice-welded' }, { when: (c) => setting(c, 'spWay') === 3, build: buildWelded, called: 'splice-welded' }, { when: (c) => setting(c, 'spWay') === 2, build: buildPlated, plated: true, weldsEnd: () => true, closes: true, called: 'splice-ends', weldLines: () => 2 }],
   starts,
   fit(state, c, params) {
     const s = starts(state, c), q = { ...params };

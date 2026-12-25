@@ -28,7 +28,7 @@ const SPEAKS = new Set([...SHEET_KEYS, 'dimEdits', 'sheetSetup']);
 const everyId = (s) => { const out = new Set(), walk = (v) => { if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') { if (typeof v.id === 'string') out.add(v.id); for (const k in v) if (typeof v[k] === 'object') walk(v[k]); } }; for (const [k, v] of Object.entries(s)) if (STAY.includes(k) || SPEAKS.has(k)) { for (const x of Array.isArray(v) ? v : []) if (typeof x?.id === 'string') out.add(x.id); } else walk(v); return out; };
 
 /** Back where it was in the list, after the one it came after: of two joints that share bolts, the first has them (build.js). */
-export function into(list, x, was, id, map) { let i = was.findIndex((q) => q.id === id), at = -1; while (--i >= 0 && at < 0) { const to = map.get(was[i].id); if (to) at = list.findIndex((q) => q.id === to); } list.splice(at + 1, 0, x); }
+export function into(list, x, was, id, map, place = null) { let i = place ? place.get(id) ?? -1 : was.findIndex((q) => q.id === id), at = -1; while (--i >= 0 && at < 0) { const to = map.get(was[i].id); if (to) at = list.findIndex((q) => q.id === to); } list.splice(at + 1, 0, x); }
 export function planPicked(now, old, picked, match, newId) {
   const next = clone(now), ids = everyId(now), notes = new Map(), also = [], want = new Set(picked), note = (k, name) => { const e = notes.get(k) || notes.set(k, { k, n: 0, names: [] }).get(k); e.n++; if (name && e.names.length < 12) e.names.push(name); };
   const all = match.rows || picked, goneM = new Map(all.filter((r) => r.list === 'members' && r.state === 'gone').map((r) => [r.was, r])), pull = (id) => { const r = goneM.get(id); if (r && !want.has(r)) { want.add(r); also.push(r); if (r.a.attach) pull(r.a.attach); } };
