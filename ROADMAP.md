@@ -15,7 +15,7 @@ Actualizado: 24 de diciembre de 2026.
 | 6, parte 2 | Asistente de escaleras | Integrado |
 | 6, parte 3 | Conexiones y modelado que faltaban | Integrado |
 | 6, lo demás | Faltantes de la ayuda del programa: refuerzo, análisis, archivos y otros | Pendiente |
-| Después | Asistente para tanques metálicos | Pendiente |
+| Después | Asistente para tanques metálicos | Empezado: motor de cálculo del cuerpo y el fondo, aún sin ventana |
 
 «Integrado» quiere decir que está en la rama `main` de este fork.
 
@@ -158,12 +158,16 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 
 **Después: asistente para tanques metálicos**
 - Modelar tanques para agua u otros líquidos desde un formulario, con las normas API y AWWA como referencia.
+- Hecho, primer paso: el motor de cálculo (`app/tank/`), sin ventana ni piezas de acero todavía. Calcula el espesor de cada anillo por el líquido, la prueba con agua, la corrosión y el espesor mínimo, con API 650 (10.ª edición, y sus apéndices A y J) o AWWA D100-21, en unidades métricas o de EE. UU.; también el fondo, las placas anulares y el ángulo superior. Parte de diez tamaños usuales, propone la siguiente placa que se puede comprar y escribe el informe con cada fórmula, cláusula y página.
+- Falta: viento, sismo, presión, techo, aberturas, la ventana, el modelo de acero y los planos. El informe los pone como «sin revisar».
+- La edición de API 650 usada es antigua (1998, con adendas a 2003): el ingeniero debe confirmar que sirve para cada tanque.
 - Primer paso listo: las líneas de soldadura de placas roladas se buscan mucho más rápido, con las mismas soldaduras que antes. Hacer el cuerpo de un tanque de 10 m con 18 placas pasó de 9 a 2 segundos de cálculo, y uno de 30 m con 80 placas, de 82 a 3, medido en un solo núcleo. El tanque todavía no se puede modelar desde un formulario propio.
 
 ## Por confirmar antes de confiar en ello
 
 - Las revisiones AISC 360 son una ayuda: debe validarlas un ingeniero.
 - La revisión de anclas en concreto (ACI 318, capítulo 17) es una ayuda: debe validarla un ingeniero.
+- El cálculo de tanques (API 650 y AWWA D100) es una ayuda: debe validarlo un ingeniero.
 - Los archivos NC nuevos no se han probado en una máquina real. Corte primero una pieza de prueba de cada tipo.
 - El DWG y DXF para otra oficina se abrió en Open CAD Studio y en la biblioteca ezdxf; falta abrirlo en AutoCAD o BricsCAD. Los demás planos en DWG no se han abierto todavía en un programa CAD, ni los archivos BCF, SDNF, CIS/2 y STEP en otro programa.
 - La edición en vivo y el servidor del taller no se han probado con dos computadoras reales; el servidor tampoco en Windows ni macOS.

@@ -1,0 +1,62 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * tank/calc.js — the calculation of a vertical welded tank, first step: the thickness of each shell course from the liquid, the water test, corrosion and the least thickness; bottom, annular plates and top
+ * angle; two capacities. To API 650, 10th edition (1998 with addenda to 2003), with its Appendices A and J, or AWWA D100-21: one of them at a time. A calculation aid: nothing here approves a tank. What it does
+ * not look at (wind, earthquake, pressure, roof, openings, foundation and more) is listed in `open`, always. No DOM, no language: words in tank/words.js, the report in tank/report.js.
+ *
+ *   calcTank(raw) → { ok: false, problems }                 raw: tank/input.js
+ *                 | { ok: true, v, D, level, least, G, courses, bottom, ring, top, capacity: { top, level }, summary, notes, open: [{ id, clause, typed }], confirm: [key] }
+ *   A course: { n, z, h, H, mat, Sd, St, CA, steps, design, test, least, need, governs 'design' | 'test' | 'least', typed, status 'enough' | 'short' | 'over' | 'empty' | 'unsaid', short, fails: [{ by, short | over, ref }],
+ *               plate (the next one that can be bought) | null, plateBy, noPlate 'list' | 'steel-limit' | 'appA-limit', most, stress, notes }
+ *   summary: { status 'short' | 'pieces' | 'unsaid' | 'empty' | 'enough', short: [n], unsaid: [n], empty: [n], pieces (bottom, annular plates or top lacks something), baseOpen (bottom or annular plates have no answer yet), governs: { design, test, least } }
+ *   'enough' is about the courses, the liquid and the least thickness, and nothing else.
+ */
+import { REF, D_MOST, steelId } from './values.js';
+import { readInput } from './input.js';
+import { shellOf, midDia, levelOf } from './shell.js';
+import { bottomOf, ringOf, topOf } from './base.js';
+
+/** What this step of the program does not calculate, by standard, with where the standard treats it (null: not looked for). */
+const OPEN = {
+  'api650-10': [['wind-shell', '3.6.1.6, 3.9.7'], ['wind-top', '3.9.6'], ['wind-over', '3.11'], ['quake', 'A:E'], ['press', '3.2.4, A:F'], ['roof', '3.10'], ['open', '3.7'], ['anchor', '3.12'], ['tough', '2.2.9'], ['hot', 'A:M'], ['weld', '3.1.5'], ['wide', '3.4.1, 3.6.1.2'], ['wave', null], ['found', 'A:B'], ['pipe', 'A:P']],
+  'awwa-d100-21': [['wind-shell', '3.5.3'], ['wind-top', '3.5.2'], ['wind-over', '3.8'], ['quake', '13'], ['press', '1.1'], ['roof', '3.6'], ['axial', '3.4.3'], ['open', '3.13'], ['anchor', '3.8'], ['tough', null], ['weld', '8'], ['wide', null], ['wave', '13.6'], ['found', '12'], ['pipe', null]],
+};
+const TYPED = { 'wind-shell': 'wind', 'wind-top': 'wind', 'wind-over': 'wind', quake: 'quake', wave: 'quake', press: 'press', roof: 'roof' };
+
+export function calcTank(raw) {
+  const { v, problems } = readInput(raw); if (!v) return { ok: false, problems };
+  const api = v.code === 'api650-10', ref = REF[v.code], sys = v.units, stop = (code, vars = {}, r = null) => ({ ok: false, problems: [{ code, vars, ref: r }] }), i = sys === 'us' ? 304.8 : 1000;
+  const level = levelOf(v, v.courses.reduce((a, c) => a + c.h, 0)); if (level.over) return stop('level-over', { H: v.liquid.level, most: level.top });
+  // the diameter is at the middle of the first plate: measured outside or inside, it hangs on a thickness that may still have to be found
+  let D, S; const t1 = v.courses[0].t;
+  if (t1 !== null || v.diaAt === 'mid') { D = midDia(v, t1 ?? 0); S = shellOf(v, D); }
+  else for (const t of v.stock.ts) { D = midDia(v, t); S = shellOf(v, D); const c = S.courses[0]; if (c.plate !== null && c.plate <= t + 1e-9) { if (c.plate < t) { c.plate = t; c.plateBy = 'dia'; } break; } }
+  if (api && D / i > D_MOST.basic[sys] + 1e-6) return stop('dia-api', { D, most: D_MOST.basic[sys] * i }, ref.dmax);
+  if (v.method === 'shop' && D / i > D_MOST.shop[sys] + 1e-6) return stop('dia-shop', { D, most: D_MOST.shop[sys] * i }, ref.shopD);
+
+  const notes = [], say = (code, vars = {}, r = null, hard = false) => notes.push({ code, vars, ref: r, ...(hard ? { hard } : {}) }), G = v.liquid.G;
+  if (api) say('old');
+  if (v.water === 'drinking' && api) say('water-api');
+  if (v.water === 'other' && !api) say('liquid-awwa');
+  if (!api && G < 1) say('g-awwa', { G }, ref.water); if (!api && Math.abs(G - 1) > 1e-9) say('g-water', { G });
+  if (api && v.method !== 'basic' && G < 1) say('g-appA', { G }, ref.appAG);
+  if (level.from === 'top') say('level-top', { H: level.H0 }, api ? ref.shell : ref.level); else say('level-' + level.from, { H: level.H0, free: level.top - level.H0 }, api ? ref.shell : ref.level);
+  if (level.unused !== null) say('level-unused', { H: level.unused }, null, true);
+  if (api && v.method === 'basic' && v.E !== null) say('e-unused', { E: v.E });
+  if (api && v.method === 'basic' && (v.given.s !== null)) say('s-unused');
+  if ((!api || v.method !== 'basic') && (v.given.Sd !== null || v.given.St !== null || (api && v.given.s !== null))) say('sd-unused');
+  if (S.least.other) say('least-other', { D, t: S.least.other, most: S.least.mm }, S.least.ref);
+  for (const s of v.steels) if (!v.courses.some((c) => steelId(c.mat) === steelId(s.name))) say('steel-idle', { name: s.name });
+  if (!v.stock.typed) say('stock');
+  if (v.size) say('size', { size: v.size });
+
+  const bottom = bottomOf(v, S, D), ring = ringOf(v, S, D), top = topOf(v, S, D), T = S.courses.map((c) => c.typed ?? c.plate), vol = (to) => (T.some((t) => t === null) ? null : S.courses.reduce((a, c, k) => a + Math.PI / 4 * (D - T[k]) ** 2 * Math.max(0, Math.min(c.h, to - c.z)), 0) / 1e9);
+  const pick = (s) => S.courses.filter((c) => c.status === s).map((c) => c.n), count = (k) => S.courses.filter((c) => c.governs === k).length;
+  const pieces = [bottom, ring, top], late = pieces.some((p) => p.status === 'short' || p.must || p.notes.some((x) => x.hard) || p.rows.some((r) => r.ok === false)), short = [...pick('short'), ...pick('over')].sort((a, b) => a - b), unsaid = pick('unsaid'), none = pick('empty');
+  return {
+    ok: true, v, D, level, least: S.least, G: S.G, courses: S.courses, bottom, ring, top, capacity: { top: vol(level.high), level: vol(level.H0) }, notes,
+    summary: { status: short.length ? 'short' : late ? 'pieces' : unsaid.length ? 'unsaid' : none.length ? 'empty' : 'enough', short, unsaid, empty: none, pieces: late, baseOpen: bottom.status === 'empty' || ((ring.asked || !!ring.must || !!ring.whole) && (ring.status === 'empty' || ring.status === 'unsaid' || !!ring.open)), governs: { design: count('design'), test: count('test'), least: count('least') } },
+    open: OPEN[v.code].map(([id, clause]) => ({ id, clause, typed: !!v.loads[TYPED[id]] })),
+    confirm: ['standard', 'level', 'liquid', 'steel', ...(api && v.method === 'basic' ? [] : ['joint']), ...(v.method === 'shop' ? ['shop'] : []), ...(v.method === 'appA' ? ['appA'] : []), 'units', 'plates'],
+  };
+}
