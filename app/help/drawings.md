@@ -3,7 +3,7 @@ title: General-arrangement and assembly drawings
 summary: Make plans, elevations and one assembly drawing per assembly mark from the model, on A4 to A0, ANSI B to E or custom sheets, issue them with revision letters, and download them as PDF, DWG or DXF.
 section: tasks
 order: 62
-keywords: layouts, model space, paper space, viewports, xref, background for other offices, layers, layer names, ncs, ctb, stb, plot styles, hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark, note, notes, leader, arrow, annotation, weld symbol, cloud, rectangle, unattached, standard notes
+keywords: layouts, model space, paper space, viewports, xref, background for other offices, layers, layer names, ncs, ctb, stb, plot styles, hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark, note, notes, leader, arrow, annotation, weld symbol, cloud, rectangle, unattached, standard notes, concrete on plans, concrete outline, dc-concrete
 ---
 
 Choose {{ui:Drawings}} in the {{ui:Output}} group. DetailCraft makes the whole set from the model as it is now. Nothing is stored but the [copies of issued sheets](topic:drawings#see-and-print-a-sheet-as-it-was-issued): change the model, open {{ui:Drawings}} again, and the set is made again.
@@ -247,7 +247,29 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 - The directions are by project north, also when true north is given.
 - A piece without a triangle goes either way round, or its end cannot be told. A mark kept as issued on a piece that has changed since then is the second case, and its sheet says so: check that piece against the plan.
 - Loose plates, bent plates, spirals and handrails have no marked end. Sheets for approval do not show it.
-- Tell the shop where to paint or stamp the mark. The sheet says which end, not which side.
+- Tell the shop where to paint or stamp the mark. The sheet says which end, not which side; of a column, the next tick says that.
+
+**The faces of the columns.** The sheet of each column has a letter at the title of its views: FACE A at the view from above, and the next one at the view under or over it. A, B, C and D go counterclockwise seen from above, when the column stands. The notes say which end of the sheet is at the bottom, and which way face A looks on site: "On site, by project north, face A looks to the east." When the columns of one mark do not all look the same way, each place has its own line.
+
+- Paint or stamp the letter A on that side at the marked end, and tell the erector.
+- "either way" means that it is the same piece turned round: any of the ways it says will do.
+- "not told" is a mark kept as issued on a column that has changed since then. Check it against the plan.
+- A plain round column has no letters, for all its sides are alike. A curved one has none either, and says so.
+- The directions are by project north. In a leaning column they are where the face looks seen from above.
+
+**Distance to the grid.** On plans and elevations, a beam, column or brace that is on no grid line gets its distance to the lines at both sides of it. Pieces beside each other share one row. One that runs along no line, or is curved, is given by its two ends. A distance never goes over a mark: where there is no room, a note names the piece with its place on the grid, such as "B3 A–B/2+1500", or says how many more there are.
+
+- The distance is to the middle line of the piece, not to its edge.
+- A column that leans or is curved is measured on a plan where it passes the level of that plan. A note names those columns with their place at that level. The section itself is drawn at the middle of the height the plan shows, so on a column that leans it can stand a little to one side of the tick: trust the figure. On an elevation such a column has the distances of its two ends.
+- A brace that rises along a grid line has the distances of its two ends on that elevation, not on the plan. The ends are those of its line in the model, not of the cut steel. One that is on no grid line has no distance drawn: a note on the plan names it with its place.
+- The project needs grid lines in both directions.
+
+**The side of the plate.** On a plan, a sign beside a beam's end says on which side of its web the plate that holds it is, so the erector knows from which side the beam comes in: a short line for a plate, an L for an angle or a bent plate, and a T for a tee. It is read from the steel of the model, also in joints you made by hand.
+
+- No sign means that it is held from both sides, or by another kind of joint, such as an end plate. A plate that only hangs a brace or another beam on the web has no sign either.
+- On a crowded plan the mark and its level stay, and the sign is left out. A note says how many beam ends have none, and their marks.
+- A mirrored copy of a joint can keep its plate on the side its settings say. The sign shows where the plate is: look at it after you mirror.
+- Sheets for approval do not have it.
 
 **Top of steel on plans and elevations.** On a plan, one note gives the level that most beams have. Beside the mark of each beam that differs is how far its top is above or below it: "B4 W14x22 (-75)" is 75 lower. A sloping beam has two figures, first the end at the left of the view, or at the bottom for one that runs up the sheet. On an elevation the figures count from the nearest level, whose name is added where it could be another one. A beam seen on end that slopes says which figure is near and which is far. Levels are rounded to a millimeter or 1/16 in. before they are compared, so the note and the figure beside the mark add up.
 
@@ -255,10 +277,23 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 - "(top of steel not given)" is printed where one figure would not be true: a beam steeper than 45°, one rolled out of level, one of pieces welded end to end that change slope, or one made of plates without flanges along its whole length. Work out those by hand.
 - A beam welded in the shop to another piece has no mark on the plan, so no figure either. When its top is at another level, the note says so: look at the sheet of the piece it is welded to.
 - Columns, braces, plates, sag rods, tank nozzles and stair rails have no level. An elevation on a grid that leans out of plumb has none at all, and says so.
-- Views you make yourself do not have these levels yet, nor north or marked ends.
+- Views you make yourself do not have these levels yet, nor north, marked ends, distances to the grid or sides of plates.
 - In the table of places the levels are those of the piece's line. Where the line is not at the top, the title of the table says "levels of its line".
 - If two people change ticks at the same moment in a shared model, the last one stays.
 - On a small sheet with many beams the words can overlap. Choose a larger sheet and look at the plan before you issue it.
+
+### Concrete on the general plans
+
+Plans can show the concrete beams, columns, walls and slabs with the steel, each with its name and size. New projects do. In an older one the plans stay as they were until you choose: open {{ui:How the sheets are written}} and press {{ui:Draw the concrete on the plans}}. It is one step that can be undone, and {{ui:Take the concrete off the plans}} goes back. It does not need the newer way of writing the sheets.
+
+- Before you press it the window names the issued sheets whose drawing would change, and those that would get another number. Numbers move when a level that has only concrete gets a plan: a print on site then has a number that is now another sheet's. Their revision stays the same: save them as PDF again, send them to everyone who has the old ones and say which number each has now.
+- Columns and walls have a thick line and a hatch, both where they stand on the level and where they hold it from below. An opening in a wall shows as a gap when it reaches as high as the plan looks up, 1 m over the level or less.
+- Slabs have a line at their edge and a cross in each opening. Beams are dashed where a slab lies over them.
+- Concrete is hidden behind steel that stands higher. Steel is never hidden by concrete.
+- A name never covers another word. Names that find no room are written in a note at the top of the sheet: choose a larger sheet for them. The same note names an element that is not seen at all because others hide it, such as a beam wholly inside a wall.
+- When one element changes, the next issue has a cloud round that element. The first issue with the concrete has one cloud, on the note that says so.
+- In DWG and DXF all of it, names too, is on one layer: DC-CONCRETE, or S-CONC with the names of the National CAD Standard.
+- Bars are not drawn on the plans, and elevations and the views you cut yourself do not have the concrete.
 
 ## Issue drawings and revisions
 
@@ -302,7 +337,7 @@ Choose the format in the list beside the buttons, then {{ui:This sheet}} for the
 - **DWG**, in the 2018, 2013, 2010, 2007, 2004 or 2000 format: to open the sheets in a CAD program. Pick an older format for an older program.
 - **DXF (R12)**: the version almost every CAD program opens.
 
-A DWG or DXF sheet is drawn at full size: one drawing unit is one millimeter on the paper, so it prints at 1:1 and every view keeps the scale its title says. Each pen is its own layer: DC-OUTLINE, DC-THICK, DC-THIN, DC-HIDDEN, DC-CENTER, DC-GRID and so on, with its line weight (DWG) and its dashes. The list beside the format names them after the U.S. National CAD Standard instead, if your office uses it: S-METL, S-DETL-MCUT, S-ANNO-DIMS, S-DETL-HIDD, S-ANNO-CNTR, S-GRID, S-ANNO-TEXT and so on, one for one. The choice is kept in this browser. Words are text in the DetailCraft text style (Arial). Each dimension is a dimension object (DIMENSION): it looks as it does on the PDF, and where you moved it. Its dimension style is named after its view's scale (DC-20 for 1:20) and measures the model length, so stretching it in CAD gives the right figure. A figure like 3 @ 75 = 225 is kept as written; the running positions of a row and the diagonals on the anchor bolt plan are lines and words. In feet and inches every figure is kept as written, so it does not follow when you stretch it. {{ui:All sheets}} puts the DWG or DXF files in one zip, one file per sheet.
+A DWG or DXF sheet is drawn at full size: one drawing unit is one millimeter on the paper, so it prints at 1:1 and every view keeps the scale its title says. Each pen is its own layer: DC-OUTLINE, DC-THICK, DC-THIN, DC-HIDDEN, DC-CENTER, DC-GRID and so on, with its line weight (DWG) and its dashes. The concrete of a plan is on one layer, DC-CONCRETE, whatever its pen. The list beside the format names them after the U.S. National CAD Standard instead, if your office uses it: S-METL, S-DETL-MCUT, S-ANNO-DIMS, S-DETL-HIDD, S-ANNO-CNTR, S-GRID, S-ANNO-TEXT and so on, one for one. The choice is kept in this browser. Words are text in the DetailCraft text style (Arial). Each dimension is a dimension object (DIMENSION): it looks as it does on the PDF, and where you moved it. Its dimension style is named after its view's scale (DC-20 for 1:20) and measures the model length, so stretching it in CAD gives the right figure. A figure like 3 @ 75 = 225 is kept as written; the running positions of a row and the diagonals on the anchor bolt plan are lines and words. In feet and inches every figure is kept as written, so it does not follow when you stretch it. {{ui:All sheets}} puts the DWG or DXF files in one zip, one file per sheet.
 
 :::note
 DXF R12 has no line weights and no fills: the layers keep their names, so set the pens by layer when you plot, and filled shapes are left out (the status bar says how many).

@@ -27,6 +27,7 @@
  * Clauses are cited from ACI 318-19 chapters 13 (foundations), 22 (sectional strength), 25 (development), 24.4.3 and 7.6.1 (minimum steel).
  */
 import { BARS, hookLeg, layout } from './rebar.js';
+import { concreteOf } from './foot-rec.js';
 import { requiredAs, beamShear } from './frame/rc-aci318.js';
 import { FORMAT as FRAME_FORMAT, VERSION as FRAME_VERSION, cleanFrame } from './frame/frame-model.js';
 import { solveFrame } from './frame/frame-solve.js';
@@ -41,14 +42,8 @@ export const SOIL_DEFAULTS = Object.freeze({ qa: 0, mu: 0, fill: 0, gammaSoil: 1
 const PHI_FLEX = 0.9, PHI_SHEAR = 0.75, PHI_PLAIN = 0.60, WEIGHT_HELPS = 0.9;
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 
-/** The concrete's f'c in MPa from the footing's text: "4000 psi", "28 MPa", "C30/37" (f'ck of the cylinder). */
-export function fcOf(text) {
-  const s = String(text || '');
-  let m = s.match(/(\d+(?:\.\d+)?)\s*psi/i); if (m) return Number(m[1]) * 0.00689476;
-  m = s.match(/C(\d+)\s*\/\s*\d+/i); if (m) return Number(m[1]);
-  m = s.match(/(\d+(?:\.\d+)?)\s*MPa/i); if (m) return Number(m[1]);
-  return 28;
-}
+/** The concrete's f'c in MPa from the footing's text: "4000 psi", "28 MPa", "C30/37" (f'ck of the cylinder), as foot-rec.js reads it; 28 when it says none. */
+export function fcOf(text) { const r = concreteOf(text); return r ? r.fc : 28; }
 
 /** A support reaction of the Analysis (N, N·mm, global axes, the force the support puts on the structure) as the load on the footing under it. */
 export function toFootingAxes(R, rotationDeg = 0) {

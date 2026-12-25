@@ -59,7 +59,7 @@ import { netWeight } from './net-weight.js';
 import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
 import { onFace } from './sheet-anchor.js';
 import { gridsOn, layGrids, bayDiagonals } from './grid-draw.js';
-import { wantsOffGrid, offOnPlan, offOnElevation, drawOffGrid } from './off-grid.js';
+import { wantsOffGrid, hasLines, offNote, leanNote, riseNote, offOnPlan, offOnElevation, drawOffGrid } from './off-grid.js';
 import { elevationsOf, ownLevels, othersOn } from './elevations.js';
 import { placeOf, gridFor } from './site-places.js';
 import { standsOn, linesOf } from './grids.js';
@@ -85,8 +85,11 @@ import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from
 import { boltsOf, looseFor } from './sheet-bolts.js';
 import { sheetGenOn, barListOn } from './sheet-gen.js';
 import { says } from './sheet-says.js';   // what else the sheets of the project say
-import { planTops, elevTops, planNote, elevNote, offLine } from './plan-says.js';   // the top of steel on plans and elevations
+import { planTops, elevTops, planNote, elevNote, offLine, isBeam, lineOf } from './plan-says.js';   // the top of steel on plans and elevations
 import { endNotes, markedEnds, signOnSheet, signsOnView } from './marked-end.js';   // the end of each piece the shop marks
+import { planConcrete, RC_ON } from './rc-plan.js';   // concrete beams, columns, walls and slabs on the plans
+import { faceNotes, faceTitle, columnFaces } from './column-faces.js';   // the faces of a column by letter
+import { sideSigns, sideNotes } from './plate-side.js';   // the side of a beam's web its single plate is on
 import { lookWords, northWords, putNorth, bandNote } from './sheet-dir.js';   // north and the direction of view
 import { turnedOver, turnedNotes, topMark, topOnCamber, secondNote } from './turned-over.js';   // a piece that goes the other way up than it is drawn
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
@@ -457,6 +460,11 @@ function itemsIn(S, x0, y0, x1, y1, f) {
   }
   for (let i = at(x0); i <= at(x1); i++) for (let j = at(y0); j <= at(y1); j++) for (const o of ix.cells.get(cellKey(i, j)) || []) if (o.box[0] <= x1 && o.box[2] >= x0 && o.box[1] <= y1 && o.box[3] >= y0 && f(o)) return true;
   return false;
+}
+/** Is nothing drawn, nor any place taken, in a rectangle of the sheet given by its four corners in turn? box: the one round it. */
+function clearRect(S, [o, a, , c], b) {
+  const w = Math.hypot(a[0] - o[0], a[1] - o[1]), h = Math.hypot(c[0] - o[0], c[1] - o[1]), L = (p) => [((p[0] - o[0]) * (a[0] - o[0]) + (p[1] - o[1]) * (a[1] - o[1])) / w, ((p[0] - o[0]) * (c[0] - o[0]) + (p[1] - o[1]) * (c[1] - o[1])) / h], r = { x0: 0, x1: w, y0: 0, y1: h };
+  return onSheet(b) && !S.taken.some((t) => overlap(t, b)) && !itemsIn(S, b.x0, b.y0, b.x1, b.y1, (it) => { if (it.k !== 'circle') return crossesBox(L(it.p), L(it.q), r); const q = L(it.c); return Math.hypot(Math.max(-q[0], 0, q[0] - w), Math.max(-q[1], 0, q[1] - h)) < it.r; });
 }
 /**
  * The shortest leader from one of the points `ats` to a place for a level label: the label and the leader clear of the
@@ -910,9 +918,28 @@ function endsOn(S, X, prims, view, M) {
   if (!said('end') || APPROVAL || !signsOnView(S, X, prims, view, M)) return null;
   return () => { const from = S.items.length; bandNote(S, KIT, t('sheet.end.legend')); sayLevel(S, 'note:ends', 'triangle', S.items.slice(from)); };
 }
-/** The same on the piece's own sheet: the sign at the left end of a view, or the right one of a column drawn from its head. */
+/**
+ * How far what stands on no grid line is from them. Where the project has further grids or marks by their place: before the marks. Where its sheets say so: → what draws it after the marks, which are not
+ * to move for it, and → what then writes, after the title, which pieces had no room.
+ */
+function offLines(S, X, M, prims, of) {
+  if (!said('spots')) { if (wantsOffGrid(X.state, X.marks)) drawOffGrid(S, KIT, of(null), M, prims); return null; }
+  if (!hasLines(X.state)) return () => () => bandNote(S, KIT, t('sheet.spots.none'), true);
+  return () => {
+    const dims = of(Object.assign((p) => !!p.asmAs || isBeam(X, p), { line: (p) => lineOf(X, p) })), { leans = [], rising = [] } = dims, left = drawOffGrid(S, KIT, dims, M, prims, true); if (!left.length && !leans.length && !rising.length) return null;
+    const say = (key, s) => { const from = S.items.length; bandNote(S, KIT, s, true); sayLevel(S, key, s, S.items.slice(from)); };
+    return () => { if (leans.length) say('note:leans', leanNote(X, leans, prims)); if (rising.length) say('note:rising', riseNote(X, rising, prims)); if (left.length) say('note:spots', offNote(X, left, prims, leans)); };
+  };
+}
+/** The side of the web that the single plate, angle or tee of each beam's end is on, after the marks, which are not to move for it; → what writes what the sign means, after the title. */
+function sidesOn(S, X, prims, view, M) {
+  const q = said('side') && !APPROVAL ? sideSigns(S, X, prims, view, M, (pts, box) => clearRect(S, pts, box)) : null; if (!q) return null;
+  return () => sideNotes(q).forEach((s, i) => { const from = S.items.length, out = i || !q.n; bandNote(S, KIT, s, true); sayLevel(S, 'note:side' + (out ? '-out' : ''), out ? q.out.join() : 'side', S.items.slice(from)); });
+}
+/** The marked end on the piece's own sheet: the sign at the left end of a view, or the right one of a column drawn from its head. */
 function endSign(S, built, marks, row, { x0, x1, y, top }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y, top, right: q.sheet !== 'start' }); }
-const saidEnds = (built, marks, row) => (said('end') ? endNotes({ state: MODEL.state, built, marks }, row) : []);
+const saidEnds = (built, marks, row) => { const X = { state: MODEL?.state, built, marks }; return [...(said('end') ? endNotes(X, row) : []), ...(said('face') ? faceNotes(X, row) : [])]; };   // and the faces of a column
+const facing = (built, marks, row) => { const q = said('face') ? columnFaces({ built, marks }, row) : null; return (view) => faceTitle(q, view); };
 /** Which way an elevation looks, after its subtitle where the sheet is wide enough for it. */
 function lookOn(S, N) {
   if (!said('dir')) return;
@@ -947,8 +974,10 @@ export function planSheet(state, built, marks, level, i) {
   const above = k < lv.length - 1 ? Math.min(PLAN_BAND, (lv[k + 1].z - level.z) / 2) : PLAN_BAND;
   const view = { kind: 'plan', ...VIEW_DIR.plan(), A: [0, 0, 1], lo: level.z - below, hi: level.z + above, scaleHint: 1e-9 };
   let { prims, bbox } = gaContent(state, built, marks, view);
-  if (!prims.length) return null;
-  const several = gridsOn(state, [level]), all = several && layGrids(KIT, several, { pts: inkOf(prims) });   // grid-draw.js; null: the first grid alone, as below
+  const rc = planConcrete(state, view, level.z, KIT);   // null in a project whose plans do not have the concrete
+  if (!prims.length && !rc?.alone) return null;
+  const body = rc ? rc.pts.map((pts) => ({ pts })) : []; for (const { pts } of body) for (const [x, y] of pts) bbox = bbox ? grow(bbox, x, y, x, y) : { x0: x, y0: y, x1: x, y1: y };
+  const several = gridsOn(state, [level]), all = several && layGrids(KIT, several, { pts: inkOf([...prims, ...body]) });   // grid-draw.js; null: the first grid alone, as below
   const gx = several ? [] : state.grids.x, gy = several ? [] : state.grids.y;
   let bb = bbox;
   if (gx.length) bb = grow(bb, Math.min(...gx.map((g) => g.at)), bb.y0, Math.max(...gx.map((g) => g.at)), bb.y1);
@@ -974,14 +1003,16 @@ export function planSheet(state, built, marks, level, i) {
   }
   if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
-  if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnPlan(state, prims), M, prims);
+  const offs = offLines(S, { state, built, marks }, M, prims, (whole) => offOnPlan(state, prims, whole, level.z));
   if (said('tos')) { const q = planTops({ state, built }, prims, view, level.z); levelNote(S, q, q && planNote(q)); }
-  const north = northOn(S, state, AREA, prims.map((q) => q.pts.map(M))), ends = endsOn(S, { state, built, marks }, prims, view, M);
+  const north = northOn(S, state, AREA, [...prims, ...body].map((q) => q.pts.map(M))); rc?.draw(S, M, s, prims);
+  const ends = endsOn(S, { state, built, marks }, prims, view, M);
   drawPrims(S, prims, M, s);
+  const far = offs?.(), sides = sidesOn(S, { state, built, marks }, prims, view, M); rc?.names(S);
   all?.notes(S);
   S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t(APPROVAL ? 'sheet.plan.sub-approval' : 'sheet.plan.sub', { below: lenText(below), above: lenText(above) }) + (prims.some((p) => p.more) ? '  ' + t('sheet.plan.studs') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-  north?.(); ends?.();
+  north?.(); ends?.(); sides?.(); far?.(); rc?.note(S);
   return { id: 'plan:' + level.name, kind: 'plan', title: t('sheet.plan.title', { level: level.name }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -1031,21 +1062,21 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
   if (cross.length > 1) S.chainH(cross.map((g) => g.at), (v) => M([v, 0])[0], py0 - 12, py0 - 4, -7, 'grids');
   if (levels.length > 1) S.chainV(levels.map((l) => l.z), (v) => M([0, v])[1], px0 - 14, px0 - 5, -7, 'levels');
   if (rows.length > 1) S.chainV(rows.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
-  if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnElevation({ cross, rows, at: grid.at, leans: !!E && Math.abs(E.N[2]) > 1e-4 }, prims), M, prims);
+  const offs = offLines(S, { state, built, marks }, M, prims, (whole) => offOnElevation({ cross, rows, to: (p) => [dot(p, dir.R), dot(p, dir.U)], at: grid.at, leans: !!E && Math.abs(E.N[2]) > 1e-4 }, prims, whole));
   if (said('tos')) { const q = elevTops({ state, built }, prims, view, E && Math.abs(E.N[2]) > 1e-4 ? [] : levels); levelNote(S, q, q && elevNote(q)); }
   const ends = endsOn(S, { state, built, marks }, prims, view, M);
-  drawPrims(S, prims, M, s);
+  drawPrims(S, prims, M, s); const far = offs?.();
   if (E) {
     const title = t(E.kind === 'plane' ? 'sheet.elev.title-plane' : 'sheet.elev.title', { grid: E.label }), past = mid !== undefined && bbox.x0 < mid - depth, left = past ? '' : E.ray ? t('sheet.elev.center') : cross[0]?.label;   // past: steel on the far side of a round grid's center
     S.T(title + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
     S.T(t(E.kind === 'plane' ? 'sheet.elev.sub-plane' : 'sheet.elev.sub-line', { grid: E.label, band: lenText(depth) }) + (left ? '  ' + t('sheet.elev.left', { grid: left }) : past ? '  ' + t('sheet.elev.center-in') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-    lookOn(S, dir.N); ends?.();
+    lookOn(S, dir.N); ends?.(); far?.();
     return { id: 'elevation:' + E.name, kind: 'elevation', title, scale: ratio(s), S, sortKey: i };
   }
   const from = isY ? t('sheet.elev.from-y') : t('sheet.elev.from-x');
   S.T(t('sheet.elev.title', { grid: grid.label }) + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t('sheet.elev.sub', { grid: grid.label, from, band: lenText(depth) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
-  lookOn(S, dir.N); ends?.();
+  lookOn(S, dir.N); ends?.(); far?.();
   return { id: 'elevation:' + axis + ':' + grid.label, kind: 'elevation', title: t('sheet.elev.title', { grid: grid.label }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -1474,7 +1505,7 @@ function stackedSheet(built, marks, row) {
   if (face || G.studs || main.curve || main.bends || main.endCuts || (main.cuts || []).length || main.type === 'plate') return null;
   const joints = splicesOf(marks.partMark.get(main.id));
   if (!boxes.length && !joints.length) return null;
-  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), notes = [...ends, ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
+  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   // the notes as they are, and with those of the marked end in shorter lines, for a sheet whose title block leaves them less room
   const blocks = [notes, ...(ends.length ? [[...ends.flatMap((q) => wrapped(q, 100, 2.1)), ...notes.slice(ends.length)]] : [])].map((lines) => ({ lines, nb: { x0: 20, x1: 20 + (Math.max(...lines.map((q) => textWidth(q, 2.1))) + 4), y0: 14, y1: 14 + (lines.length * 4.4 + 8) } }));
@@ -1508,7 +1539,7 @@ function stackedSheet(built, marks, row) {
     if (ASM_3D && !view3d(S, G, [...keep, nb]) && n < 40) return null;
     camberRoom(S, main, [...keep, nb], turned);
     let y = top;
-    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, turned: v.id === 'F' ? turned : null }); if (v.id === 'F') endSign(S, built, marks, row, { x0: X(xa), x1: X(xb), y: y0, top: y0 + wide[i][1] / n }); y -= plan[i].h + plan[i].down; });
+    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, turned: v.id === 'F' ? turned : null, more: face4({ T: 'top', F: 'front', B: 'bottom' }[v.id]) }); if (v.id === 'F') endSign(S, built, marks, row, { x0: X(xa), x1: X(xb), y: y0, top: y0 + wide[i][1] / n }); y -= plan[i].h + plan[i].down; });
     return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: ratio(n), n, S, sortKey: 0, asm: G };
   };
   let out = null;
@@ -1529,7 +1560,7 @@ function spliceDetail(S, G, marks, joints, keep) {
 }
 
 /** One view of a stacked sheet: what it shows, its rows above and below, the chains beside each group of plates, the cut marks and the labels. */
-function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joints, lo, hi, NEAR, GAP, turned }) {
+function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joints, lo, hi, NEAR, GAP, turned, more = '' }) {
   const { main, boxes, holes } = G, p = G.section, L = main.length, h2 = (v.id === 'F' ? p.depth : p.width) / 2, I = p.kind === 'I' || p.kind === 'C', wall = p.kind === 'RHS' || p.kind === 'CHS' ? p.t : 0, own = edgeLines(p, v.id === 'F' ? 'front' : v.id === 'T' ? 'top' : 'bottom'), vw = 'stack:' + v.id, taken = [];
   const edge = [[0, -h2], [L, -h2], [L, h2], [0, h2]].map(([x, w]) => [X(x), Y(w)]), box = (b) => hull(b.pts.map((q) => [X(q[0]), Y(v.w(q))])), zs = (b) => { const l = b.pts.map(v.z); return [Math.min(...l), Math.max(...l)]; };
   S.track.frame(vw, X, Y, [X(xa), Y(lo), X(xb), Y(hi)]);
@@ -1559,7 +1590,7 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joint
   y = Y(lo) - NEAR;
   for (const [i, vals] of rows.below.entries()) { y -= (i ? GAP : 0) + rowBoth(S.row('h', vw), { vals, at: X, line: y - (i ? GAP : 0), dir: -1, from: from(-1), taken }); }
   for (const [d, l] of [[1, [...rows.above, ...rows.totals]], [-1, rows.below]]) for (const x of new Set(l.flat())) segs.push([[X(x), from(d)(x)], [X(x), d > 0 ? Y(hi) + NEAR : Y(lo) - NEAR]]);   // the labels keep off the extension lines too
-  const name = t('sheet.stack.' + v.id), tx = (X(xa) + X(xb)) / 2, tw = textWidth(name, 3.5);
+  const name = t('sheet.stack.' + v.id) + more, tx = (X(xa) + X(xb)) / 2, tw = textWidth(name, 3.5);
   if (turned) topMark(S, turned, { x0: X(xa) + 26, x1: X(xa) + 26, y: y - 6.4 });
   S.T(name, tx, y - 6, 3.5, { align: 'center' }); S.P([[tx - tw / 2, y - 7], [tx + tw / 2, y - 7]], STYLE.thin); S.T(ratio(n), tx, y - 10.5, 2.6, { align: 'center' });
   // across the member: its own width at the left end, then beside each group of plates
@@ -1901,7 +1932,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     sideRow(S, vsFront, Yf, X(ex[1]) + 8, X(ex[1]) + 1, 'front');
     S.track.using(null);
   }
-  const fTitle = t('sheet.view.front') + '  ' + (nx === nv ? ratio(nx) : t('sheet.view.two-scales', { length: ratio(nx), depth: ratio(nv) }));
+  const face4 = facing(built, marks, row), fTitle = t('sheet.view.front') + '  ' + (nx === nv ? ratio(nx) : t('sheet.view.two-scales', { length: ratio(nx), depth: ratio(nv) })) + face4('front');
   // over the marks and weld symbols that stand where it goes
   const yTitle = Yf(ev[1]) + 4 + 5 * Math.min(k, 1), over = S.taken.filter((b) => b.x0 < X0 + textWidth(fTitle, 2.8, true) + 3 && b.y1 > yTitle - 2).map((b) => b.y1 + 2.5);
   S.T(fTitle, X0, Math.max(yTitle, Math.min(Math.max(yTitle, ...over), Hs - 31 * Math.min(k, 1))), 2.8, { bold: true });
@@ -1929,7 +1960,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   S.track.using(connsAt(usTop, 1, drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main), edges.filter((b) => b.tube || b.own || b.legs)));
   sideRow(S, usTop, Yt, X(ex[1]) + 8, X(ex[1]) + 1, 'top');
   S.track.using(null);
-  const topTitle = t('sheet.view.top') + (nu === nx ? '' : '  ' + t('sheet.view.width', { scale: ratio(nu) })) + secondNote(turned);
+  const topTitle = t('sheet.view.top') + (nu === nx ? '' : '  ' + t('sheet.view.width', { scale: ratio(nu) })) + face4('top') + secondNote(turned);
   S.T(topTitle, X0, Yt(eu[1]) + 2, 2.4, { bold: true });
   // which bent plate turns which way: its mark by the end of its leg
   const bent = boxes.filter((b) => b.legs && Math.abs(b.wide[2]) > 0.98); if (bent.length) S.taken.push(textBox(topTitle, X0, Yt(eu[1]) + 2, 2.4, { bold: true }));
@@ -1961,7 +1992,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     S.track.using(connsAt(ws, 1, low, [], -1));
     sideRow(S, ws, (w) => Yu(-w), X(ex[1]) + 8, X(ex[1]) + 1, 'bottom');
     S.track.using(null);
-    S.T(t('sheet.view.bottom') + (nu === nx ? '' : '  ' + t('sheet.view.width', { scale: ratio(nu) })), X0, Yu(eu[0]) + 2, 2.4, { bold: true });
+    S.T(t('sheet.view.bottom') + (nu === nx ? '' : '  ' + t('sheet.view.width', { scale: ratio(nu) })) + face4('bottom'), X0, Yu(eu[0]) + 2, 2.4, { bold: true });
   }
 
   S.toView(null);
@@ -2766,6 +2797,7 @@ function revisionClouds(S, prints, base, welds, { main = '', whole = '' } = {}) 
   for (const g of S.regions) {
     if (SAY.test(g.key)) continue;
     if (!prints.has(g.key)) continue;   // nothing says how it is, so nothing says it changed
+    if (g.key.startsWith(RC_ON + '.') && base.parts[RC_ON] === undefined) continue;   // the plans of that issue had no concrete at all: the note that says it now has a cloud, not every beam
     if (g.as && (other || had(g.as))) continue;
     const weldSame = was(g.key) === undefined || !welds?.has(g.key) || was(g.key) === welds.get(g.key);
     if (!(still && g.as) && weldSame && base.parts[g.key] !== undefined && base.parts[g.key] === prints.get(g.key)) continue;
@@ -2775,7 +2807,7 @@ function revisionClouds(S, prints, base, welds, { main = '', whole = '' } = {}) 
   const alone = !byKey.size;
   for (const g of S.regions) {
     const name = SAY.exec(g.key)?.[1]; if (!name) continue;
-    if (gone && (name === 'list' || name === 'plates') || base.parts[g.key] !== undefined && base.parts[g.key] !== prints.get(g.key) && (alone || name === 'rods' || name === 'plates' || name.startsWith('end_'))) byKey.set(g.key, [g]);
+    if (gone && (name === 'list' || name === 'plates') || base.parts[g.key] !== undefined && base.parts[g.key] !== prints.get(g.key) && (alone || name === 'rods' || name === 'plates' || name.startsWith('end_') || name.startsWith('side_'))) byKey.set(g.key, [g]);
   }
   const words = byKey.size ? S.items.filter((it) => it.k === 'text').map((it) => { const b = textBox(it.s, it.x, it.y, it.h, it); return { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }; }) : [];
   const clouds = [];
@@ -2857,7 +2889,7 @@ function sheetTitle(S, tb, log, hash, ptb = null, k = 0) {
 }
 /** What a module of its own draws a sheet or a view with (ctx.kit, sheet-context.js). SHEET and area() are the sheet being drawn; withSheet changes it. */
 export const KIT = Object.freeze({
-  SHEET, SCALES, STYLE, ratio, VIEW_DIR, area: () => AREA, withSheet, sheetBuilder, frameOfSheet, fit, pickScale, sheetBoxes, textBox, linesAt, wrapped, holeGeom, gaContent, gaView, drawPrims, drawHidden, drawHoles, gridBubble,
+  SHEET, SCALES, STYLE, ratio, VIEW_DIR, area: () => AREA, withSheet, sheetBuilder, frameOfSheet, fit, pickScale, sheetBoxes, textBox, linesAt, wrapped, holeGeom, gaContent, gaView, drawPrims, drawHidden, runsBehind, drawHoles, gridBubble,
   assemblyGeometry, asmLook, sectionWelds, hatchLines, detailView, drawWeldSymbol, weldId, weldLook, weldWords, cloudPath, revisionClouds, sheetTitle, titleBlock, sideTitle, titleRoom: () => TB, revisionTable, statusOf,
 });
 

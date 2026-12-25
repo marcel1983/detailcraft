@@ -25,6 +25,7 @@ export function kindsOf(sheet) {
   return sheet.items.map((it, i) => {
     if (it.rl === 'cloud') return 'revision';
     if (i >= at || (!it.vw && i === 0 && it.k === 'path' && it.closed)) return 'title';   // the first thing on a sheet is its frame
+    if (it.rl === 'concrete') return 'concrete';   // its lines and its names, so that one layer takes it away
     if (it.rl === 'bubble') return 'bubble';
     if (it.dim?.length || it.rl === 'dim') return 'dims';
     if (it.rl === 'cut' || it.rl === 'grid' || it.rl === 'level') return it.rl === 'cut' ? 'callout' : it.rl;

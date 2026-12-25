@@ -31,7 +31,7 @@ const levels = (s) => words(s).map((q) => q.replace(/  R .*/, '')).filter((q) =>
   ok(W.BUILT.every((w) => W.SAYS.includes(w)), 'built words are known ones'); for (const l of ['en', 'es-MX', 'es-ES']) { const T = text(l); ok(W.SAYS.every((w) => T['says.w.' + w]) && W.BUILT.every((w) => T['says.' + w]), l + ': every word has its text'); }
   eq(W.unbuilt({ sheetSetup: { sheetGen: 2, says: ['tos', 'paint'] } }), ['paint'], 'what this version cannot draw'); eq(W.unbuilt({ sheetSetup: { says: ['paint'] } }), [], 'and nothing the older way'); ok(Ui.askUnbuilt({ sheetSetup: TOS }), 'nothing asked when all is drawn');
   { let asked = ''; globalThis.window = { confirm: (s) => { asked = s; return false; } }; ok(!Ui.askUnbuilt({ sheetSetup: { sheetGen: 2, says: ['paint', 'cc'] } }) && /areas without paint/.test(asked) && /length between supports/.test(asked), 'before issuing it is asked: ' + asked); delete globalThis.window; }
-  eq(W.newSetup(), { v: 1, sheetGen: 3, says: [...W.BUILT] }, 'a new project says all there is');
+  eq(W.newSetup(), { v: 1, sheetGen: 3, planConcrete: true, says: [...W.BUILT] }, 'a new project says all there is');
 }
 // ---- 2. figures by hand ----
 {

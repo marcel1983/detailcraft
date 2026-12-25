@@ -48,9 +48,9 @@ function architectural(inches) { const n = Math.round(Math.abs(inches) * 16); if
 export class Pen {
   constructor(set, { logos = null } = {}) {
     this.set = cleanSet(set); this.u = this.set.units === 'in' ? 1 / IN : 1;   // drawing units for each millimeter, in both spaces
-    this.layers = layersOfSet(this.set); this.blocks = new Map(); this.welds = new Map(); this.styles = new Map(); this.dashes = new Map(); this.titles = new Map(); this.nDim = 0; this.objects = []; this.logos = logos;
+    this.layers = layersOfSet(this.set); this.blocks = new Map(); this.welds = new Map(); this.styles = new Map(); this.dashes = new Map(); this.titles = new Map(); this.nDim = 0; this.objects = []; this.logos = logos; this.used = new Set();   // used: a file without concrete has no layer for it, as before there was one
   }
-  layer(kind) { return this.layers.of.get(kind).name; }
+  layer(kind) { this.used.add(kind); return this.layers.of.get(kind).name; }
   /** A block made once: name, and make() → its entities. */
   block(name, make) { if (!this.blocks.has(name)) this.blocks.set(name, { name, origin: { ...ZERO }, entities: make() }); return name; }
   linetype(kind, dash) {
@@ -64,8 +64,8 @@ export class Pen {
   }
   /** What every entity has. on: the layer, '0' in a block, where it takes that of the insert. */
   look(kind, it, on) {
-    const title = (kind === 'title' || kind === 'callout') && it && it.k !== 'text', mm = (it?.w ?? 0.25) * 100, w = title ? WEIGHTS.reduce((a, q) => (Math.abs(q - mm) < Math.abs(a - mm) ? q : a)) : 0;   // only these weights can be in a file
-    return { layer: on ?? this.layer(kind), color: { index: 256 }, linetype: it && it.k !== 'text' ? this.linetype(kind, it.dash) : 'ByLayer', lineweight: title && w > 25 ? w : -1 };   // the heavy lines of the title block and of a section's mark are heavier than their layer
+    const title = (kind === 'title' || kind === 'callout' || kind === 'concrete') && it && it.k !== 'text', mm = (it?.w ?? 0.25) * 100, w = title ? WEIGHTS.reduce((a, q) => (Math.abs(q - mm) < Math.abs(a - mm) ? q : a)) : 0;   // only these weights can be in a file
+    return { layer: on ?? this.layer(kind), color: { index: 256 }, linetype: it && it.k !== 'text' ? this.linetype(kind, it.dash) : 'ByLayer', lineweight: title && w > 25 ? w : -1 };   // the heavy lines of the title block, of a section's mark and of cut concrete are heavier than their layer
   }
   at(m, p) { return { x: r6(m.x + p[0] * m.s), y: r6(m.y + p[1] * m.s), z: 0 }; }
   text(kind, it, m, on) {
@@ -169,7 +169,7 @@ export class Pen {
     const u = this.u, L = (name, dash) => ({ name, description: name, patternLength: r6(dash.reduce((a, v) => a + v, 0) * u), elements: dash.map((v, i) => ({ length: r6((i % 2 ? -v : v) * u) })) });
     return { linetypes: [...Object.entries(LINETYPES).filter(([, d]) => d), ...this.dashes].map(([n, d]) => L(n, d)),
       styles: [['DC-TEXT', 'arial.ttf'], ['DC-BOLD', 'arialbd.ttf']].map(([name, font]) => ({ name, height: 0, widthFactor: 1, oblique: 0, font, bigFont: '' })),
-      layers: this.layers.list.map((l) => ({ name: l.name, color: { index: l.color }, linetype: l.lt || 'Continuous', lineweight: l.w, plot: l.plot, ...(this.set.ps === 'named' && l.style !== 'Normal' ? { plotStyleName: l.style } : {}) })), dimstyles: [...this.styles.values()] };
+      layers: this.layers.list.filter((l) => this.used.has('concrete') || KINDS.some((k) => k.id !== 'concrete' && this.layers.of.get(k.id) === l)).map((l) => ({ name: l.name, color: { index: l.color }, linetype: l.lt || 'Continuous', lineweight: l.w, plot: l.plot, ...(this.set.ps === 'named' && l.style !== 'Normal' ? { plotStyleName: l.style } : {}) })), dimstyles: [...this.styles.values()] };
   }
   header(title) { const inch = this.set.units === 'in'; return { INSUNITS: inch ? 1 : 4, MEASUREMENT: inch ? 0 : 1, LUNITS: inch ? 4 : 2, LUPREC: inch ? 4 : 2, LTSCALE: 1, PSLTSCALE: 1, TILEMODE: 1, PSTYLEMODE: this.set.ps === 'named' ? 0 : 1, ...(title ? { PROJECTNAME: title } : {}) }; }
 }

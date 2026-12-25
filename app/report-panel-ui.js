@@ -95,6 +95,10 @@ export function mountReportPanel(ctx) {
         el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repCsv: '' }, onclick: ctx.exportReport }, tr('rep.csv')),
         el('button', { type: 'button', className: 'dc-linkbtn', dataset: { repPdf: '' }, onclick: ctx.exportReportPdf }, tr('rep.pdf')), excel(), ownReports()));
       out.push(table(T.summary, T.numeric.summary));
+      if (T.volume) {
+        const V = T.volume, h3 = (k) => el('div', { className: 'dc-rep-head' }, el('h3', { dataset: { volume: k } }, tr('bar2.vol.title.' + k)));
+        if (V.order.length) out.push(h3('order'), table(V.order, V.numeric.order)); out.push(...V.notes.map((n) => el('p', { className: 'dc-note' }, n))); if (V.list.length) out.push(h3('list'), table(V.list, V.numeric.list));
+      }
       for (const p of T.phases) {
         out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, p.title)), table(p.parts, T.numeric.parts));
         if (p.bolts.length > 1) out.push(table(p.bolts, T.numeric.bolts));

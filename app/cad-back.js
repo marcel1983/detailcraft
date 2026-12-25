@@ -6,13 +6,13 @@
  *   sheets: a drawing set's; its plans and elevations are used. set: cad-set.js (elev: 'stand' = each elevation upright in its own plane, 'flat' = plans only at height 0, no elevations).
  *   Each view is a block drawn in its own coordinates and put in once, on a layer of its own, 'DC-VIEW-<sheet>': freezing that layer takes the view away (turning it off does not: a block's things are on their own layers). Inside, the layers by kind.
  *   A plan: its X and Y are the model's, and it lies at its level ('flat': at height 0). An elevation: up is the model's Z, and its insert is turned into its plane.
- *   It has the steel, the grids, the levels, the footings and the marks. Not in it: dimensions, weld symbols, words and notes of the sheet, title blocks.
+ *   It has the steel, the grids, the levels, the footings, the concrete that the plans have and the marks. Not in it: dimensions, weld symbols, words and notes of the sheet, title blocks.
  *   Words are as high as on the sheet times its scale; line types are drawn at the scale of the plans (LTSCALE).
  */
 import { Pen, scalesOf, boxOfItems } from './cad-sheet.js';
 import { kindsOf } from './cad-kind.js';
 
-const WITH = new Set(['cut', 'steel', 'fine', 'hidden', 'center', 'hole', 'sloped', 'grid', 'bubble', 'level', 'footing', 'mark']);
+const WITH = new Set(['cut', 'steel', 'fine', 'hidden', 'center', 'hole', 'sloped', 'grid', 'bubble', 'level', 'footing', 'concrete', 'mark']);
 const r6 = (v) => Math.round(v * 1e6) / 1e6 || 0, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
 /** The axes that a drawing gives to an object whose outward direction is N (the format's arbitrary axis rule). */
 export function axesOf(N) { const X = unit(Math.abs(N[0]) < 1 / 64 && Math.abs(N[1]) < 1 / 64 ? cross([0, 1, 0], N) : cross([0, 0, 1], N)); return { X, Y: cross(N, X), N }; }
