@@ -8,9 +8,10 @@
  *   new Kit({ origin, angle, profileOf })
  *     .bar(key, { type, profile, material, a, b, v | u, name, attach, ... })   a member from a to b with its section's v (or u) along that direction
  *     .plate(key, { loop | rect, n, t, material, holes, attach, ... })         a flat plate: its corners on its middle plane, n across it
+ *     .bevel(key, prep)     the straight edges of that plate prepared for a weld (prep.js), the bevel open to the upper face
  *     .cut(key, end, p, n)                                                      a bar's end cut on the plane through p square to n; false when it is too sharp
  *     .conn(key, body)      '#key' in any value or name of the body stands for that member's id
- *     .weld(key, a, b, { size, type, most, field })                            welds where bar or plate a touches b, found on the made steel (gen-make.js)
+ *     .weld(key, a, b, { size, type, most, field })                            welds where bar or plate a touches b, found on the made steel (gen-make.js); path: the line itself, on a, when it is known
  *     .drill(key, at, axis, d)                                                  a hole in a member where the line through `at` along `axis` goes through it
  *     .through(key, { at, axis, grip, d, hole, on })                            a bolt from its head's face `at` along `axis`, and its hole in each member of `on`
  *     .bolt(key, { ... })   a bolt put in one by one      .under(key, { ... })   holes in what the piece stands on, found in the model
@@ -22,10 +23,14 @@ import { add, sub, mul, dot, cross, norm, len, frame, toWorld, faceCut } from '.
 import { plateFromWorld, rotationFor } from './plate.js';
 import { plateName } from './profiles.js';
 import { shellOf } from './shell.js';
+import { lineOf } from './curve-line.js';
 
 export const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 export const mm = (v) => String(Math.round(v * 10) / 10);
 export const MOST = Object.freeze({ members: 5000, conns: 5000 });   // what one form may make
+
+/** Twice the area between an arc of an outline and its chord: q [x, y, bulge], bulge the tangent of a quarter of its sweep. */
+const bow = (q, r) => { if (!q[2]) return 0; const a = 4 * Math.atan(q[2]), R = Math.hypot(r[0] - q[0], r[1] - q[1]) / 2 / Math.sin(a / 2); return R * R * (a - Math.sin(a)); };
 
 /** Plates as they are bought, mm: the next one no thinner than t. */
 const BOUGHT = [3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 32, 35, 38, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100];
@@ -91,6 +96,9 @@ export class Kit {
     if (g.error) { this.say('plate', { key }, true); return null; }
     return this.put({ key, type: 'plate', profile: plateName(g.t, g.w), start: g.start, end: g.end, rotation: g.rotation, position: 'middle', outline: g.outline || null, holes: g.holes.map((h, i) => ({ ...h, ...(holes[i].slot ? { slot: holes[i].slot } : {}) })), cuts: [], ...more });
   }
+  bevel(key, prep) {
+    const m = this.by.get(key), f = frame(m.start, m.end, m.rotation), pts = m.outline?.pts || [0, 0, 0, 0].map(() => []); m.preps = pts.flatMap((p, edge) => (p[2] ? [] : [{ edge, ...prep, side: f.v[2] > 0 ? 'near' : 'far' }]));
+  }
   /** A rectangle round c: `l` along x, `w` across, on the plane they span. */
   rect(key, { c, x, y, l, w, ...more }) {
     const at = (i, j) => add(c, add(mul(x, i * l / 2), mul(y, j * w / 2)));
@@ -112,7 +120,7 @@ export class Kit {
     return true;
   }
   conn(key, body) { this.conns.push({ key, body }); }
-  weld(key, a, b, o = {}) { this.welds.push({ key, a, b, ...o }); }
+  weld(key, a, b, o = {}) { this.welds.push({ key, a, b, ...o, ...(o.path ? { path: o.path.map((p) => this.W(p)) } : {}) }); }
   bolt(key, b) { this.bolts.push({ key, ...b, at: this.W(b.at).map(r3), axis: this.D(b.axis) }); }
   under(key, u) { this.unders.push({ key, ...u, at: u.at.map((p) => this.W(p).map(r3)), c: this.W(u.c) }); }
   drill(key, at, axis, d) { this.drills.push({ key, at, axis, d }); }
@@ -138,7 +146,8 @@ export class Kit {
     for (const m of this.members) {
       const p = this.profileOf(m.profile); if (!p) continue;
       if (m.shell) { kg += shellOf(m.shell, len(sub(m.end, m.start)), p.t).area * p.t * 7.85e-6; continue; }
-      const pts = m.outline?.pts; kg += pts ? Math.abs(pts.reduce((s, q, i) => { const r = pts[(i + 1) % pts.length]; return s + q[0] * r[1] - r[0] * q[1]; }, 0)) / 2 * p.t * 7.85e-6 : p.mass * len(sub(m.end, m.start)) / 1000;
+      if (m.curve?.kind) { kg += p.mass * lineOf(m.curve).dev / 1000; continue; }   // rolled: as long as its line, not as the chord
+      const pts = m.outline?.pts; kg += pts ? Math.abs(pts.reduce((s, q, i) => { const r = pts[(i + 1) % pts.length]; return s + q[0] * r[1] - r[0] * q[1] + bow(q, r); }, 0)) / 2 * p.t * 7.85e-6 : p.mass * len(sub(m.end, m.start)) / 1000;
     }
     return { members: this.members, conns: this.conns, welds: this.welds, bolts: this.bolts, unders: this.unders, problems: this.problems, ...(this.notes.length ? { notes: this.notes } : {}), stats: { ...stats, kg: Math.round(kg), members: this.members.length } };
   }

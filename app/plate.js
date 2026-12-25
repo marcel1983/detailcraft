@@ -107,6 +107,11 @@ export function tessellate(loop, maxDeg = 7.5) {
   return out;
 }
 
+/** Degrees of a step along the arcs of a loop: deg, and less where that would leave a chord more than `off` mm from an arc of a radius over `from`, as on the bottom of a tank. */
+export function arcStep(loop, deg = 7.5, off = 1, from = 2000) {
+  let R = 0; each(loop, (a, b, k) => { R = Math.max(R, (k && arcOf(a, b, k)?.r) || 0); }); return R > from ? Math.max(0.5, Math.min(deg, 2 * Math.acos(1 - off / R) * 180 / Math.PI)) : deg;
+}
+
 /** The same loop walked the other way. */
 export function reverseLoop(loop) {
   const n = loop.length, out = [];

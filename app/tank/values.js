@@ -11,6 +11,7 @@
  *   STEELS                          the steels the program knows; findSteel(name) → one of them or null; steelId(name) → the same text for every way of writing one steel
  *   gradeOf(name), gradesOver(fy, fu)  the national grade a name says ('S235JR') or null; the national grades that are at least as strong as a steel
  *   RING_T                          annular plate by first course and test stress
+ *   FOOT, FILLET, LAP, THREE        welds and laps of the bottom (welds.js)
  *   PLATES                          plates one can usually buy, in mm: a start, to be changed to what the shop buys
  */
 export const IN = 25.4, FT = 304.8, PSI = 0.00689475729;
@@ -29,12 +30,13 @@ export const REF = Object.freeze({
     ringNeed: r('3.5.1', '3-5', 37), ringWide: r('3.5.2', '3-6', 38), ringT: r('3.5.3, T:3-1', '3-6', 38), least: r('3.6.1.1', '3-6', 38), above: r('3.6.1.5', '3-6', 38),
     stress: r('3.6.2.1, T:3-2', '3-7', 39), test: r('3.6.2.2, T:3-2', '3-7', 39), shell: r('3.6.3.2', '3-7', 39), dmax: r('3.6.3.1', '3-7', 39),
     appA: r('A.4.1', 'A-1', 105), appAG: r('A.3.2', 'A-1', 105), appAE: r('A.3.4', 'A-1', 105), appAt: r('A.1.1', 'A-1', 105), appAs: r('A.1.3', 'A-1', 105), national: r('2.2.5', '2-3', 23), ringWhole: r('3.5.5', '3-6', 38), narrow: r('3.6.1.2', '3-6', 38), shopRoof: r('J.3.5.1', 'J-1', 183), shopD: r('J.1.1', 'J-1', 183), shop: r('J.3.3', 'J-1', 183), shopBottom: r('J.3.2.1', 'J-1', 183),
+    foot: r('3.1.5.7 a', '3-2', 34), footRing: r('3.1.5.7 b', '3-3', 35), fillet: r('3.1.3.3', '3-1', 33), lapped: r('3.1.3.5', '3-1', 33), three: r('3.1.5.4, 3.1.5.5', '3-2', 34),
     openTop: r('3.9.1', '3-34', 66), openAngle: r('3.9.3.1', '3-34', 66), curb: r('3.9.3.2', '3-39', 71),
   }),
   'awwa-d100-21': Object.freeze({
     steel: r('2.2.3', '8', 32), tmax: r('2.2.3.1', '9', 33), level: r('1.2', '2', 26), roof: r('1.1.1', '1', 25), classes: r('3.2, T:4', '19', 43), stress: r('3.2, T:5', '19', 43), topAngle: r('3.5.2', '32', 56),
     shell: r('3.7', '37', 61), metric: r('3.14', '50', 74), joint: r('T:11', '38', 62), corrosion: r('3.9.1', '44', 68), corrosionBottom: r('3.9.3', '44', 68), least: r('3.10.3, T:12', '45', 69), bottom: r('3.10.1', '45', 69),
-    ringWide: r('3.10.8', '46', 70), lap: r('8.6.1', '65', 89), beyond: r('8.7', '65', 89), water: r('11.10.3', '86', 110),
+    ringWide: r('3.10.8', '46', 70), lap: r('8.6.1', '65', 89), beyond: r('8.7', '65', 89), foot: r('8.7, T:14', '65', 89), fillet: r('8.14.1', '67', 91), lapped: r('8.13', '67', 91), three: r('8.6', '65', 89), water: r('11.10.3', '86', 110),
   }),
 });
 
@@ -68,6 +70,18 @@ export const TOP_ANGLE = Object.freeze([[11, 35, [51, 2], [4.8, 3 / 16]], [18, 6
 export const OPEN_ANGLE = Object.freeze([[64, 2.5], [6.4, 1 / 4]]);
 /** Curb angle when the ring is more than 600 mm (2 ft) under the top: shell of 5 mm (3/16 in.), thicker. */
 export const CURB = Object.freeze({ far: [600, 24], thin: [[64, 2.5], [4.8, 3 / 16]], thick: [[76, 3], [6.4, 1 / 4]] });
+
+/** Fillet between shell and bottom, each side: [shell plate to mm, in, whether the limit itself belongs to this row, [least mm, in]]; most: no larger than this, and the bottom or annular plate it holds for. */
+export const FOOT = Object.freeze({
+  'api650-10': { most: [12.5, 1 / 2], rows: [[5, 3 / 16, true, [5, 3 / 16]], [20, 3 / 4, true, [6, 1 / 4]], [32, 1.25, true, [8, 5 / 16]], [45, 1.75, true, [10, 3 / 8]]] },
+  'awwa-d100-21': { most: [13, 1 / 2], rows: [[6.35, 1 / 4, false, [4.7, 3 / 16]], [19.05, 3 / 4, true, [6.4, 1 / 4]], [31.8, 1.25, true, [7.9, 5 / 16]], [50.8, 2, true, [9.5, 3 / 8]]] },
+});
+/** Any fillet: full on plate to 5 mm (3/16 in.); on thicker plate a third of the thinner one, and this at least. */
+export const FILLET = Object.freeze([5, 3 / 16]);
+/** A lap welded on one side: 5 times the thinner plate, and no more than this has to be. */
+export const LAP = Object.freeze({ times: 5, most: [25, 1] });
+/** Places where three plates of a bottom meet: from each other and from the shell. */
+export const THREE = Object.freeze({ 'api650-10': [300, 12], 'awwa-d100-21': [305, 12] });
 
 /** API: least yield and tensile strength [MPa, psi], design and test stress [MPa, psi], thickest plate [mm, in], group IV or higher; `grade`: of national standards, only with the buyer's approval (2.2.5). D100: thickest shell plate in tension [mm, in]; `killed`: over this it has to be killed, fine grain. */
 const S = (name, alias, api, d100) => Object.freeze({ name, alias, api, d100 });
