@@ -36,7 +36,7 @@ export function generalSheet(kit, ctx, g, i) {
   }
   for (const [R, z0, z1] of plates(st)) S.P([[X(-R), Z(z0)], [X(R), Z(z0)], [X(R), Z(z1)], [X(-R), Z(z1)]], { ...LINE, closed: true });
   for (const [q, sec, b] of [...U.rings.map((q) => [q, rec.rings.sec, 0]), ...(U.top ? [[U.top, rec.top.sec, rec.top.leg === 'up' ? 1 : 0]] : [])]) { const P = part.profileOf(sec), inside = q === U.top && !q.out, wide = q === U.top ? (b ? P.width : P.depth) : Math.max(P.width, P.depth), c = U.courses.find((k) => q.z <= k.z1 + 1e-6) || U.courses.at(-1), R = st.D / 2 + c.t / 2 + (inside ? 0 : wide); if (!inside) S.P([[X(-R), Z(q.low)], [X(R), Z(q.low)], [X(R), Z(q.z)], [X(-R), Z(q.z)]], { ...LINE, closed: true }); else S.P([[X(-R), Z(q.z)], [X(R), Z(q.z)]], LINE); }
-  S.P([[ex, Z(0) - 5], [ex, Z(high) + 4]], AXIS);
+  S.P([[ex, Z(-low) - 2], [ex, Z(high) + 4]], AXIS);
   const zs = [0, ...U.courses.map((c) => c.z1)], dx = X(-far) - 7; if (chain(zs, (v) => v / n)) S.chainV(zs, Z, dx, X(-far) - 1.5, -6, 'elevation'); else S.dimV(Z(0), Z(U.high), dx, X(-far) - 1.5, U.high, 'elevation', 1);   // no room between its ends: over them
   S.dimH(X(-Ro), X(Ro), Z(-low) - 8, Z(-low) - 1, r1(2 * Ro), 'elevation', 0, null, 'Ø' + lenText(r1(2 * Ro)) + ' ' + W('at.out'));
   // the level of the liquid and the angles, by their height, at the right

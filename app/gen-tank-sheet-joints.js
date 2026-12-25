@@ -7,7 +7,7 @@
  *   CELL [w, h]
  */
 import { t } from './i18n.js';
-import { lenText, sizeText } from './dim-style.js';
+import { lenText, sizeText, dimStyle } from './dim-style.js';
 import { bevelOf } from './gen-shell.js';
 import { legsOf, ringLegs } from './tank-settle.js';
 import { drawWeld, weldFrom } from './weld-symbol.js';
@@ -38,7 +38,7 @@ export function shellJoints({ r, U, profileOf }, rec, ctx, g) {
   if (U.courses.length > 1) { let i = 1; for (let k = 1; k < ts.length; k++) if (Math.abs(ts[k] - ts[k - 1]) > Math.abs(ts[i] - ts[i - 1]) + 0.01) i = k; const lo = U.courses[i - 1], hi = U.courses[i];
     out.push({ id: 'H', title: t('sheet.gen.tank.level', { a: lo.n, b: hi.n }), at: { a: hi.seams[0].a + U.step * (U.n > 1 ? Math.floor(U.n * 0.55) + 0.25 : 0.25), z: lo.z1 }, draw(S, call, [x, y], ratio) {
       const j = rec.hj, big = Math.max(lo.t, hi.t), n = sheetScale('details', nearest(big, 10)), cx = x + 34, cz = y - 26, F = 15, { P } = cell(S, 'H', call + '.  ' + this.title, [x, y], n, ratio, [cx, cz]), s = j.side === 'out' ? 1 : -1, any = bevelOf(j, big);
-      for (const [T, q] of [[hi.t, 1], [lo.t, -1]]) { const bev = bevelOf(j, T), z = q * j.gap / 2, run = bev ? (T - j.face) * Math.tan(j.bev * D2R) : 0; P([[-s * T / 2, q * F * n], [-s * T / 2, z], ...(bev ? [[-s * (T / 2 - j.face), z]] : []), [s * T / 2, z + q * run], [s * T / 2, q * F * n]]); broken(S, [cx - T / 2 / n, cz + q * F], [cx + T / 2 / n, cz + q * F]); S.dimH(cx - T / 2 / n, cx + T / 2 / n, cz + q * (F + 4.5), cz + q * (F + 1.5), T, 'joint-H', 1, null, sizeText(T)); lift(S, 'h'); }
+      for (const [T, q] of [[hi.t, 1], [lo.t, -1]]) { const bev = bevelOf(j, T), z = q * j.gap / 2, run = bev ? (T - j.face) * Math.tan(j.bev * D2R) : 0; P([[-s * T / 2, q * F * n], [-s * T / 2, z], ...(bev ? [[-s * (T / 2 - j.face), z]] : []), [s * T / 2, z + q * run], [s * T / 2, q * F * n]]); broken(S, [cx - T / 2 / n, cz + q * F], [cx + T / 2 / n, cz + q * F]); S.dimH(cx - T / 2 / n, cx + T / 2 / n, cz + q * (F + 4.5 + 1.4 * (dimStyle().h - 2.2)), cz + q * (F + 1.5), T, 'joint-H', 1, null, sizeText(T)); lift(S, 'h'); }
       S.T(W('outside'), cx + big / 2 / n + 3, cz - 11, 2.1); S.T(W('inside'), cx - big / 2 / n - 3, cz - 11, 2.1, { align: 'right' });
       symbol(S, first(new RegExp(`^J${i}\\.`)), [cx + s * Math.min(lo.t, hi.t) / 2 / n, cz], [cx + s * (big / 2 / n + 8), cz + 8], s);
       if (j.gap) { S.dimV(cz - j.gap / 2 / n, cz + j.gap / 2 / n, cx - s * (big / 2 / n + 8), cx - s * big / 2 / n, j.gap, 'joint-H', 1, null, sizeText(j.gap)); lift(S, 'v'); } S.toView(null); prep(S, x, y - 51.5, j, any);

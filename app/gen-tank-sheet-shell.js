@@ -48,7 +48,7 @@ export function shellSheets(kit, ctx, g, i) {
   const foot = flat ? 9 : 5 + Math.max(...U.courses[0].seams.map((s) => textWidth(deg(s.a) + '  ' + lenText(Math.round(s.arc)), 2))); seams(U.courses[0], y0, -1); if (last !== U.courses[0]) seams(last, Y(tall), 1);
   const over1 = textWidth(lenText(U.high), dimStyle().h);   // the height of a low shell is written over its end, and the word goes over that
   if (last !== U.courses[0]) for (const [c, y] of [[U.courses[0], y0 - 6.8], [last, Y(tall) + 4 + (U.high / n < over1 + 1 ? over1 + 2 : 0)]]) S.T(W('seams', { n: c.n }), x0 - 7, y, 2, { align: 'right', bold: true });
-  const ys = y0 - foot - 3; S.P([[x0, ys], [end, ys]], THIN); const each = 10 * U.round / 360 / n > 2 ? 10 : 30; for (let a = 0; a <= 360; a += each) { const big = a % 30 === 0; S.P([[X(a), ys], [X(a), ys - (big ? 2 : 1)]], THIN); if (big && (30 * U.round / 360 / n > 8 || a % 90 === 0)) S.T(a + '°', X(a), ys - 4.6, 2.1, { align: 'center', bold: a % 90 === 0 }); }
+  const ys = y0 - foot - 3; S.P([[x0, ys], [end, ys]], THIN); const each = 10 * U.round / 360 / n > 2 ? 10 : 30; for (let a = 0; a <= 360; a += each) { const big = a % 30 === 0; S.P([[X(a), ys], [X(a), ys - (big ? 2 : 1)]], THIN); if (big && (30 * U.round / 360 / n > 8 || (a % 90 === 0 && U.round / 4 / n > 8) || a % 360 === 0)) S.T(a + '°', X(a), ys - 4.6, 2.1, { align: 'center', bold: a % 90 === 0 }); }
 
   // ---- heights on the left, courses and angles on the right ----
   if (zs.length > 2 && each1) S.chainV(zs, Y, x0 - 8, x0 - 1.5, -6, 'unrolled'); else S.dimV(Y(0), Y(U.high), x0 - 8, x0 - 1.5, U.high, 'unrolled', 1);
