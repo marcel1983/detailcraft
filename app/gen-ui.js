@@ -22,7 +22,7 @@ import { gridChoices, gridRead, gridMoved } from './gen-grid.js';
 import { gridsOf } from './grids.js';
 import { SPIRAL_RULES } from './gen-spiral-rules.js';
 import { nodes } from './model.js';
-import { openTank, closeTank, tankWrongs } from './tank-form.js';
+import { openTank, closeTank, tankWrongs, TANK_LISTS } from './tank-form.js';
 import { tankRows, tankSaid, tankSum } from './tank-out-ui.js';
 
 const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', spiral: 'iso', shell: 'iso', tank: 'iso' }, WAIT = 350;
@@ -143,7 +143,8 @@ export function mountGen(ctx) {
       function soon() {   // what the form says at once, the steel a moment later
         clearTimeout(timer); asking.replaceChildren(); choice = null;
         const r = rec(), res = r && buildGen(r, buildOpts(s, r, profileOf)), hard = !r || res.problems.some((p) => p.hard); btnOk.disabled = true; last = null;
-        const said = [...[...bad.values()].map((b) => b[1]), ...(tank ? tankWrongs(draft) : [])];
+        const wrongs = tank ? tankWrongs(draft) : [], said = [...[...bad.values()].map((b) => b[1]), ...wrongs.map((w) => w[1])];
+        if (tank) for (const k of TANK_LISTS) { const i = fields.querySelector(`[data-gen-field="${k}"]`); if (!i) continue; if (bad.has(k) || wrongs.some((w) => w[0] === k)) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
         if (said.length) { msgs.replaceChildren(...said.map((b) => line('is-hard', b))); out.replaceChildren(); cap.textContent = tr('gen.preview.none'); fig.replaceChildren(); return; }
         tell(res ? res.problems : [], []);
         if (hard) { if (!r) msgs.replaceChildren(line('is-hard', tr('gen.err.record'))); out.replaceChildren(); cap.textContent = tr('gen.preview.none'); fig.replaceChildren(); return; }

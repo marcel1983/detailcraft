@@ -2,7 +2,7 @@
 title: Hacer el cuerpo de un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la chapa que compra, y obtenga el cuerpo de un tanque de acero soldado en placas curvadas, con costuras alternadas, soldaduras, pesos y capacidad. Con una norma elegida, se calculan los espesores que deje vacíos.
 keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, placa curvada
-from: e8db9ee7
+from: b523cbd6
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa curvada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa curvada](topic:rolled-and-twisted-plates).
@@ -14,7 +14,7 @@ from: e8db9ee7
 1. Elija {{ui:Desde un formulario}} y {{ui:Nuevo tanque (solo el cuerpo)}}.
 2. Elija la {{ui:Norma}}, o ninguna. Con una norma, dé la densidad relativa del líquido y el sobreespesor por corrosión (0 si no hay).
 3. Dé el diámetro y diga dónde se mide.
-4. Dé los anillos, **desde abajo**: alturas como `4x1800` y espesores como `8 6 6 6`. Un solo valor vale para todos los anillos. Deje los espesores vacíos, o escriba `-` en un anillo, y el formulario toma la placa que calcula.
+4. Dé los anillos, **desde abajo**: alturas como `4x1800` y espesores como `8 6 6 6`, o en pulgadas `5/16" 1/4"`. Separe los valores con espacios y ponga punto en los decimales: `6,35` se rechaza, porque se puede leer de dos maneras. Un solo valor vale para todos los anillos. Deje los espesores vacíos, o escriba `-` en un anillo, y el formulario toma la placa que calcula.
 5. Dé la chapa que compra y lo que se recorta en sus extremos y lados.
 6. Mire la imagen, la tabla y las líneas de abajo, y elija {{ui:Crearla}}.
 
@@ -25,7 +25,7 @@ La altura de un anillo va del centro de una costura horizontal al centro de la s
 - Todos los anillos tienen el mismo número de placas: las menos que caben en la chapa después del recorte, o las que usted escriba. Las placas de un anillo llevan todas la misma marca.
 - Las costuras se corren en un anillo sí y otro no, media placa o la distancia que escriba. Si quedan más cerca de lo que pide API 650 (3.1.5.2), 5 veces la placa más gruesa, el formulario lo dice. AWWA D100 permite que queden en línea.
 - Los anillos de distinto espesor comparten la línea del centro. Si dos difieren más de 3 mm, el formulario lo dice: el achaflanado del borde más grueso no se dibuja.
-- Si un anillo es más alto que el ancho de la chapa, sus placas se giran para ir de pie a lo largo de la chapa, y el formulario lo dice.
+- La altura del anillo va a lo ancho de la chapa. Si un anillo es más alto que ese ancho después del recorte, el formulario dice cuánto falta. Puede que sus placas quepan de pie a lo largo de la chapa, pero entonces todos los anillos llevan ese número de placas: si son más, el formulario da el número y crea el tanque solo si usted lo escribe.
 - Las costuras verticales y las horizontales tienen su propia abertura, bisel y talón. {{ui:Se arma en el taller}} dice qué soldaduras se hacen en obra.
 
 ## El espesor
@@ -34,7 +34,7 @@ Con API 650 (10.ª edición, 1998, con adendas hasta 2003) o ANSI/AWWA D100-21, 
 
 - Un anillo que dejó vacío toma la siguiente placa de {{ui:Espesores que se consiguen (mm; vacío: 3/16 a 1/2 in.)}}. La tabla lo marca como calculado y una línea dice qué placas se tomaron.
 - Una placa que usted escribió nunca se cambia. Si es muy delgada, el formulario dice cuánto le falta y hace el tanque como lo escribió.
-- Para un acero que el programa no conoce, escriba su nombre, fluencia y resistencia a tracción.
+- Para un acero que el programa no conoce, escriba su nombre, fluencia y resistencia a tracción. Si un nombre no está en ninguna lista del programa, el formulario lo dice: nadie lo revisó.
 - Sin norma no se calcula nada, y el formulario dice que nadie revisó los espesores.
 
 :::warning

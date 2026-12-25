@@ -23,12 +23,21 @@ export function buildTankShell(K, rec, { D, ts, by, stats }) {
   const plate = (i, n) => coursePlate({ s0: { r }, s1: { r }, off: [0, 0], from: 0, to: 360 / n, gap: rec.vj.gap, k: 0.5, v: seam[i], lo: i ? ring[i] : null, hi: i < nc - 1 ? ring[i] : null });
   const flat = (i, n) => shellOf(plate(i, n), rows[i].z1 - rows[i].z0, ts[i]);
   // the fewest plates that go in the sheet, trying every number: the same in every course
-  let n = 0, fail = null; for (let q = rec.plates || 1; q <= (rec.plates || MOST) && !n; q++) {
+  let n = 0, fail = null; const lies = sheet.l >= sheet.w, long = lies ? sheet.l - sheet.tl : sheet.w - sheet.tw, short = lies ? sheet.w - sheet.tw : sheet.l - sheet.tl, wide = lies ? sheet.w : sheet.l; for (let q = rec.plates || 1; q <= (rec.plates || MOST) && !n; q++) {
     const V = rows.map((_, i) => flat(i, q)), k = V.findIndex((v) => v.bad || !fitsSheet(v, sheet)); if (k < 0) n = q; else fail = { k, V: V[k], q };
   }
+  // a course higher than the sheet is wide: its plates go in only standing along the sheet, and since every course has the same number, one such course can triple the plates of the whole tank. That is made when it
+  // takes no more plates, or when the number was typed; otherwise it is said and refused
+  const tallAt = (q) => rows.map((_, i) => ({ i, V: flat(i, q) })).filter(({ V }) => !V.bad && V.w > short + 1e-6);
+  let few = 0; for (let q = 1; q <= MOST && !few; q++) if (rows.every((_, i) => { const V = flat(i, q); return !V.bad && V.L <= long + 1e-6; })) few = q;   // the fewest, were the sheet wide enough
+  if (n) {
+    const tall = tallAt(n); if (tall.length) {
+      const more = few && n > few, f = { list: tall.map(({ i, V }) => `${i + 1}: ${mm(V.w)} mm`).join('; '), w: mm(wide), aw: mm(short), need: String(Math.ceil(Math.max(...tall.map(({ V }) => V.w)) + wide - short - 1e-6)), p: n, q: few };
+      if (more && !rec.plates) { K.say('tank-tall', f, true); return; } K.say(more ? 'tank-upright-more' : 'tank-upright', f);
+    }
+  } else if (!rec.plates && few && tallAt(few).length) { const [{ i, V }] = tallAt(few); fail = { k: i, V, q: few }; }   // what it lacks is told of the plates one would expect
   if (!n) { const { k, V, q } = fail; if (V.bad) K.say('shape', { why: sayShell(V.bad) }, true); else K.say('tank-stock', { n: k + 1, p: q, l: mm(V.L), w: mm(V.w), sl: mm(sheet.l), sw: mm(sheet.w), al: mm(sheet.l - sheet.tl), aw: mm(sheet.w - sheet.tw) }, true); return; }
   if (n * nc > MAX_SHELLS) { K.say('tank-many', { n: n * nc, max: MAX_SHELLS }, true); return; }
-  const up = rows.findIndex((_, i) => !(flat(i, n).w + sheet.tw <= sheet.w + 1e-6)); if (up >= 0) K.say('tank-upright', { n: up + 1, h: mm(flat(up, n).w), w: mm(sheet.w), aw: mm(sheet.w - sheet.tw) });
   const step = 360 / n, pitch = Math.PI * D / n, move = rec.stag === 'half' ? step / 2 : rec.stag / r * 180 / Math.PI, turn = (i) => rec.seam + (i % 2 ? move : 0), rest = ((move % step) + step) % step, off = Math.min(rest, step - rest) / step * pitch;
   Object.assign(stats, { n, pitch, stag: nc > 1 ? off : null, plates: n * nc });
   if (nc > 1 && rec.code !== 'awwa-d100-21') { const need = 5 * Math.max(...ts); if (off < need - 0.05) K.say('tank-stag', { d: mm(off), min: mm(need) }); }

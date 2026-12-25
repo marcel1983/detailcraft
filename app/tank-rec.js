@@ -12,6 +12,7 @@
  *     seam      the angle of the first seam          vj, hj { gap, bev, face, side 'out' | 'in' }      the upright and the level seams          ship 'plates' | 'courses' | 'one' }
  *
  *   TANK_DEFAULTS      cleanTank(raw) → the record, or null when a value is there that it cannot have: a tank of other sizes than those written is never made
+ *   oneSteel(name) → is it one steel, not a list of them
  *   LATER      the parts of a tank this version does not make: a record that has one is not read (it would be saved without it)
  *   usesTank(state) → is there a tank among its forms (model.js: the version of the file)
  */
@@ -30,6 +31,8 @@ export const TANK_DEFAULTS = Object.freeze({
   kind: 'tank', origin: [0, 0, 0], angle: 0, name: '', size: '', code: 'none', method: 'basic', units: 'si', water: null, dia: 12000, diaAt: 'mid', liquid: { G: null, ca: null, level: null, from: 'top' }, E: null, given: { by: '', doc: '', Sd: null, St: null, s: null }, steels: [],
   courses: [1, 2, 3, 4].map(() => ({ h: 1800, t: null, mat: 'A36' })), stock: { l: 6000, w: 1830, trimL: 10, trimW: 10, ts: [] }, plates: 0, stag: 'half', seam: 0, vj: joint(), hj: joint(), ship: 'plates',
 });
+/** Can the form write this name of a steel for one course and read it back as the same? A comma, a semicolon or '3x' before it would make it several. */
+export const oneSteel = (name) => !/[;,]|^\d{1,2}\s*[x*×]\s*\S/i.test(name);
 const text = (v, n) => plain(v, n).trimEnd();   // cut at n letters it may end in a space, and the next cleaning would take it off
 const D = TANK_DEFAULTS, obj = (v) => v && typeof v === 'object' && !Array.isArray(v), none = (v) => v === undefined || v === null || v === '';
 
@@ -41,7 +44,7 @@ export function cleanTank(raw) {
   const word = (v, list, d) => (none(v) ? d : list.includes(v) ? v : no(d)), whole = (v, r, d) => { const x = num(v, r, d); return Number.isInteger(x) ? x : no(d); };
   const part = (v) => (none(v) ? {} : obj(v) ? v : no({})), list = (v, most) => (none(v) ? [] : Array.isArray(v) && v.length <= most ? v : no([]));
   const L = part(raw.liquid), G = part(raw.given), S = part(raw.stock), seam = (v, d) => { const q = part(v); return { gap: num(q.gap, SPAN.gap, d.gap), bev: num(q.bev, SPAN.bev, d.bev), face: num(q.face, SPAN.face, d.face), side: word(q.side, TANK_BEVEL, d.side) }; };
-  const courses = list(raw.courses, MOST_COURSES).map((c) => { const q = part(c), mat = text(q.mat, 30); return { h: num(q.h, RANGE.h, null, true), t: num(q.t, RANGE.t, null), mat: mat || no(''), ...(none(q.ca) ? {} : { ca: num(q.ca, RANGE.ca, null) }) }; }); if (!courses.length) return null;
+  const courses = list(raw.courses, MOST_COURSES).map((c) => { const q = part(c), mat = text(q.mat, 30); return { h: num(q.h, RANGE.h, null, true), t: num(q.t, RANGE.t, null), mat: mat && oneSteel(mat) ? mat : no(''), ...(none(q.ca) ? {} : { ca: num(q.ca, RANGE.ca, null) }) }; }); if (!courses.length) return null;
   const from = word(L.from, TANK_FROM, 'top'), out = {
     kind: 'tank', ...place(raw), name: text(raw.name), size: text(raw.size), code: word(raw.code, TANK_CODES, D.code), method: word(raw.method, TANK_METHODS, D.method), units: word(raw.units, TANK_UNITS, D.units), water: word(raw.water, TANK_WATER.slice(1), null),
     dia: num(raw.dia, RANGE.dia, null, true), diaAt: word(raw.diaAt, TANK_AT, D.diaAt), liquid: { G: num(L.G, RANGE.G, null), ca: num(L.ca, RANGE.ca, null), level: num(L.level, RANGE.level, null), from }, E: num(raw.E, RANGE.E, null),

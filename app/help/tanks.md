@@ -15,7 +15,7 @@ keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 
 1. Press {{ui:From a form}} and {{ui:New tank (shell only)}}.
 2. Choose the {{ui:Standard}}, or none. With a standard, give the specific gravity of the liquid and the corrosion allowance (0 when there is none).
 3. Give the diameter and say where it is measured.
-4. Give the courses, **from the bottom**: heights such as `4x1800` and thicknesses such as `8 6 6 6`. One value stands for every course. Leave the thicknesses blank, or write `-` for one course, and the form takes the plate it calculates.
+4. Give the courses, **from the bottom**: heights such as `4x1800` and thicknesses such as `8 6 6 6`, or in inches `5/16" 1/4"`. Put spaces between the values and a point in a decimal: `6,35` is refused, because it can be read in two ways. One value stands for every course. Leave the thicknesses blank, or write `-` for one course, and the form takes the plate it calculates.
 5. Give the sheet you buy and what is trimmed off its ends and sides.
 6. Look at the picture, the table and the lines under it, and press {{ui:Make it}}.
 
@@ -26,7 +26,7 @@ A course's height goes from the middle of one level seam to the middle of the ne
 - Every course has the same number of plates: the fewest that fit in the sheet after the trim, or the number you type. The plates of a course are all one mark.
 - The seams of every second course are moved half a plate, or the distance you type. When they come closer than API 650 (3.1.5.2) asks for, 5 times the thicker plate, the form says so. AWWA D100 lets them be in line.
 - Courses of different thickness share one middle line. When two differ by more than 3 mm the form says so: the taper of the thicker edge is not drawn.
-- When a course is higher than the sheet is wide, its plates are turned to stand along the sheet, and the form says it.
+- The height of a course goes across the sheet. When a course is higher than the sheet is wide after the trim, the form says how much is missing. Its plates may still go in standing along the sheet, but every course would then have that many plates: when that takes more of them, the form gives the number and makes the tank only if you type it.
 - Upright and level seams have their own gap, bevel and land. {{ui:Put together in the shop}} says which welds are made on site.
 
 ## The thickness
@@ -35,7 +35,7 @@ With API 650 (10th edition, 1998, with addenda to 2003) or ANSI/AWWA D100-21, th
 
 - A course you left blank takes the next plate in {{ui:Thicknesses you can buy (mm; blank: 3/16 to 1/2 in.)}}. The table marks it as calculated and a line says which plates were taken.
 - A plate you typed is never changed. When it is too thin, the form says by how much and makes the tank as you typed it.
-- For a steel the program does not know, type its name, yield and tensile strength.
+- For a steel the program does not know, type its name, yield and tensile strength. A name it has nowhere is told in the form: nobody checked it.
 - Without a standard nothing is calculated, and the form says that nobody checked the thicknesses.
 
 :::warning
