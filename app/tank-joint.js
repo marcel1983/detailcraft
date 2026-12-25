@@ -6,8 +6,8 @@
  *   jointOf(B, back, units) → { back 'strip' | 'none', groove, gap, usual (the gap was not typed), bev, face } the butt joint of a bottom's record, with its usual root opening and land when they are not given
  *   weldOf(j) → what Kit.weld takes of it      prepOf(j, t) → the bevel of each edge on a plate t thick (prep.js), or null for a square one
  *   ROOT      least root opening of a square groove, [mm, in], and the usual one over a backing strip (3.1.5.5)
- *   levelsOf(rows) → [[level]] how many plates high each plate of a lapped bottom lies when all of them are flat: the rows lie one low, one high, and in a row the plates do the same
- *   lapLines(rows, R, lap) → [{ key, up: [row, plate], on: [row, plate], pts: [[x, y], [x, y]] }]      the fillets of a lapped bottom, along the edge of the upper plate
+ *   levelsOf(rows, R) → [[level]] how many plates high each plate of a lapped bottom lies when all of them are flat: the rows lie one low, one high, and in a row the plates do the same
+ *   lapLines(rows, R) → [{ key, up: [row, plate], on: [row, plate], pts: [[x, y], [x, y]] }]      the fillets of a lapped bottom, along the edge of the upper plate
  */
 import { IN } from './tank/values.js';
 

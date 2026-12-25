@@ -1617,7 +1617,7 @@ export function readModel(text) {
   try { j = typeof text !== 'string' ? text : NOT_DATA.test(text) ? JSON.parse(text, (k, v) => (k === 'toString' || k === 'valueOf' ? undefined : v)) : JSON.parse(text); } catch { throw new Error(t('model.err.not-json')); }
   if (!j || j.format !== FORMAT) throw new Error(t('model.err.not-model'));
   if (!Number.isInteger(j.version) || j.version < 1) throw new Error(t('model.err.no-version'));
-  if (j.version > VERSION_LAST || j.version === 23) throw new Error(t('model.err.newer', { version: j.version }));
+  if (j.version > VERSION_LAST) throw new Error(t('model.err.newer', { version: j.version }));
   const warnings = [];
   let over = 0;   // what the file holds past the limits below: said in a warning, and Save does not go over that file (detailcraft.js openFile)
   const first = (list, max) => { const a = Array.isArray(list) ? list : []; over += Math.max(0, a.length - max); return a.slice(0, max); };
