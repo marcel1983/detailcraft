@@ -7,9 +7,11 @@
  *   footing.upper  { barX, sX, barY, sY }         the top mat; cover and end hooks as the bottom mat
  *   footing.more   [{ x, y, bar, nx, ny, sx, sy, projection, hook }]        starters of further columns
  *   footing.peds   [{ x, y, w (along L), d (along B), h, cover (to the ties), long { bar, nw, nd (corners counted on both sides), join, lap },
- *                     ties { bar, hook, s, top, low, cross, inner? }, innerDropped? }]
+ *                     ties { bar, hook, s, top, low, cross, above?, inner? }, innerDropped? }]
  *                    join 'one': its bars stand on the mat in one piece · 'lap': starters of the same number and size, lapped above the footing
  *                    top: how many ties within 125 mm of the top (for anchor rods) · low: how many go on down into the footing · cross: crossties
+ *                    above: true: the lowest tie inside the footing stands over the bends of the bars (foot-more.js); a pedestal made now has it, one from before
+ *                    keeps its ties where they were drawn
  *                    inner: which of the bars between the corners are tied and how (rc/inner-ties.js); with it cross is true, and inner rules
  *   footing.band   true: the short bars of a rectangular footing closer together in a band under the column (foot-rows.js)
  *   footing.fy     yield stress of the bars, for the lap lengths; written with any of these
@@ -17,6 +19,7 @@
  *
  *   cleanMore(f, bars) → { ok, out: { … } } | { ok: false, error }          the keys above, checked
  *   usesMore(f), usesFootings(state) → boolean                              has a footing any of it (model.js writes the file version by it)
+ *   usesAbove(state) → boolean                                              has a pedestal ties.above (a file version of its own)
  *   seatAt(f, x, y) → { x, y, L, B, rotation, top, depth, cover, ped, i }   what stands under a point of the plan: a pedestal, else the footing itself (ped null)
  *   spotOf(f, x, y) → [x, y]        a place in the footing's axes, on the plan        inFoot(f, x, y) → [x, y]    the other way
  *   topOf(f)                        the highest concrete of a footing
@@ -49,7 +52,9 @@ function cleanPed(p, bars) {
   const long = { bar: bars.has(l.bar) ? l.bar : null, nw: whole(l.nw, 2, 20), nd: whole(l.nd, 2, 20), join: l.join === 'one' || l.join === 'lap' ? l.join : null, lap: l.lap === 0 ? 0 : num(l.lap, 100, 5000) };
   const ties = { bar: bars.has(q.bar) ? q.bar : null, hook: q.hook === 90 || q.hook === 135 ? q.hook : null, s: num(q.s, 40, 1000), top: whole(q.top, 0, 6), low: whole(q.low, 0, 10), cross: typeof q.cross === 'boolean' ? q.cross : null };
   const out = { x: num(p.x, -25000, 25000), y: num(p.y, -25000, 25000), w: num(p.w, 150, 10000), d: num(p.d, 150, 10000), h: num(p.h, 100, 20000), cover: num(p.cover, 20, 150), long, ties };
+  if (q.above !== undefined && typeof q.above !== 'boolean') return null;
   if (some(out) || some(long) || some(ties)) return null;
+  if (q.above) ties.above = true;
   const held = cleanInner(q.inner, long.nw, long.nd, p.innerDropped);
   if (held.inner) { ties.inner = held.inner; ties.cross = true; } if (held.dropped) out.innerDropped = held.dropped;
   return out;
@@ -87,7 +92,7 @@ export function cleanMore(f, bars) {
 }
 
 export const usesMore = (f) => !!(f.lap || f.upper || f.more || f.peds || f.band);
-export const usesFootings = (s) => (s.footings || []).some(usesMore);
+export const usesFootings = (s) => (s.footings || []).some(usesMore), usesAbove = (s) => (s.footings || []).some((f) => f.peds?.some((p) => p.ties.above));
 
 const axes = (f) => { const r = (f.rotation || 0) * Math.PI / 180; return [Math.cos(r), Math.sin(r)]; };
 export const spotOf = (f, x, y) => { const [c, s] = axes(f); return [f.x + c * x - s * y, f.y + s * x + c * y]; };

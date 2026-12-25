@@ -8,6 +8,8 @@ keywords: cut list, nesting, stock length, bar, kerf, saw, drop, offcut, waste, 
 
 The {{ui:Cut list}} tab, under the view, works out how to cut the model's linear parts from stock bars: how many bars of each length to buy for each profile and material, what goes on each bar, and the waste.
 
+For reinforcing bars, see [Cut the bars from the lengths that are sold](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold).
+
 ## Set the stock
 
 At the top of the tab:

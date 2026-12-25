@@ -16,7 +16,8 @@
  *   freeBars(n, gap, held) → [i]                                 the bars of a side that ACI 318-19 25.7.2.3 wants held and are not; held: the numbers of those that are, beside the corners
  *   crosstie(o, along, across, run, off, b, q, rc, code, { flip, both, seat }) → its vertices        its dimensions: bars.js outDims('X', …)
  *   crossFit(set, { bars, box, q, rc, slack }) → { bad: [i], why: 'cover' | 'bar' | 'tie', mm } | null     do the crossties of one level fit: in the cover, beside the bars and beside each other
- *   columnTies(K) → { ties: [{ level, side: 'w' | 'd', i, pts }], want, held, free, fit, bent, stack }    those of a column at each of its ties (elements.js)
+ *   columnTies(K) → { ties: [{ level, side: 'w' | 'd', i, pts }], want, held, free, fit, bent, stack, top }    those of a column at each of its ties (elements.js)
+ *                    top: { n, of } | null     how many of its ties, the topmost, have none: the bars bend into their hooks there, and under the bends the ties before have taken the place
  *
  * A crosstie holds the two bars it goes round, one on each face: a hook of 135° at one end and one of 90° at the other, both round a bar, the 90° ones turned end for end from one tie to the
  * next (ACI 318-19 25.3.5), and in a column also from one crosstie to the next round the section.
@@ -125,14 +126,14 @@ export function columnTies({ P, ex, ey, xs, ys, box, clear, b, q, rc, code, inne
     const { f, lie } = inLayers(all, look);
     if (f) fit[S.side] = f; held[S.side] = all.filter((i) => !f?.bad.includes(i)); for (const list of lie) layers.push({ S, list });
   }
-  const n = layers.length, spans = [];
+  const n = layers.length, spans = []; let bare = 0;
   zs.forEach((z, k) => {
     const over = z - n * q.db - q.db / 2 < 0, top = Math.min(z - q.db, hi - q.db / 2), at = (m) => (over ? z + (2 + m) * q.db : top - m * q.db);   // a tie goes up by its own diameter from one hook to the other
     // under the bends of hooked bars, where they still stand at the face; not twice in one place
-    const none = z - q.db / 2 > hi && spans.length > 0 && hi - n * q.db < spans.at(-1)[1]; if (none) { spans.push([z - q.db / 2, z + 1.5 * q.db]); return; }
+    const none = z - q.db / 2 > hi && spans.length > 0 && hi - n * q.db < spans.at(-1)[1]; if (none) { bare++; spans.push([z - q.db / 2, z + 1.5 * q.db]); return; }
     layers.forEach(({ S, list }, m) => { for (const i of list) ties.push({ level: k, side: S.side, i, pts: one(S, i, k, P(0, 0, at(m))) }); });
     const all = [z, z + q.db, ...layers.map((_, m) => at(m))]; spans.push([Math.min(...all) - q.db / 2, Math.max(...all) + q.db / 2]);
   });
   const stack = n ? Math.max(0, ...spans.slice(1).map((s, k) => spans[k][1] - s[0])) : 0;
-  return { ties, want, held, free: { w: freeBars(xs.length, clear[0], held.w), d: freeBars(ys.length, clear[1], held.d) }, fit, bent, stack: stack > EPS ? stack : 0 };
+  return { ties, want, held, free: { w: freeBars(xs.length, clear[0], held.w), d: freeBars(ys.length, clear[1], held.d) }, fit, bent, stack: stack > EPS ? stack : 0, top: n && bare ? { n: bare, of: zs.length } : null };
 }
