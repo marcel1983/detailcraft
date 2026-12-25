@@ -5,6 +5,8 @@
  *
  *   const W = makeWeb({ config, users, projects, copies, say, started });  W.server (http or https; listen on it) · W.close()
  *
+ * Before all that the door (door.mjs): whoever comes from outside this computer and the private networks gets one page that says so, and nothing else.
+ *
  *   GET  /                          sign in, the projects, the people, the state (server/web/)       GET /p/<project>   DetailCraft with that project open
  *   GET  /assets/…                  the program's files (devshell/serve.mjs mapUrl: never outside its folders, no lists)
  *   GET  /v/<version>/assets/…      the same under the name of this version (program.mjs): kept by the browser for good. 410 for another version's name, 409 when the file is another one than when the server started
@@ -27,6 +29,8 @@ import { takeBackApi } from './api-takeback.mjs';
 import { removedApi } from './api-removed.mjs';
 import { historyApi } from './api-history.mjs';
 import { reserveApi } from './api-reserve.mjs';
+import { doorApi } from './api-door.mjs';
+import { Door, ip } from './door.mjs';
 import { Acts } from './acts.mjs';
 import { program, fileOf } from './program.mjs';
 import { PackedFiles, coding, squeeze, LEAST } from './pack.mjs';
@@ -64,7 +68,7 @@ const text = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 const edit = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
 const choices = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 20000)) if (['mine', 'theirs', 'both'].includes(v[k])) o[k] = v[k]; return o; };
 
-export function makeWeb({ config, dir, users, projects, copies, say = () => {}, started = Date.now(), prog = program(), acts = new Acts({ dir, projects, say }) }) {
+export function makeWeb({ config, dir, users, projects, copies, say = () => {}, started = Date.now(), prog = program(), acts = new Acts({ dir, projects, say }), door = new Door(config, { say }) }) {
   const secure = !!config.cert, scheme = secure ? 'https' : 'http', conns = new Map(), files = new PackedFiles(), apiPace = new Pace(400, 10e3), wsPace = new Pace(60, 10e3);
   let nextConn = 0, toldOf = false;
   /** The program's files on the disk are others than when this server started: nothing new is begun with them, and who is in is told once. */
@@ -91,11 +95,19 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   function shopPage(req) {
     const l = lang(req), all = strings(l), own = Object.fromEntries(Object.entries(all).filter(([k]) => /^(?:central|reserve|common|prod\.stage|cmp\.made|app\.type|app\.props|app\.pos|sheet\.field|rc\.kind|rc\.f|rc\.set)\./.test(k))), data = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
     const names = Object.fromEntries(['en', 'es-MX', 'es-ES'].map((x) => [x, new Intl.DisplayNames([x], { type: 'language' }).of(x)]));
-    return `<!doctype html>\n<html lang="${l}"${/^(ar|dv|fa|he|ps|ur)$/.test(l) ? ' dir="rtl"' : ''}>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(String(all['central.title'] || 'DetailCraft'))}</title>\n<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n<link rel="stylesheet" href="/shop/shop.css">\n<script type="application/json" id="cc-lang">${data({ locale: l, chain: [l, 'en'], strings: own })}</script>\n<script type="application/json" id="shop-data">${data({ secure, local: isLocal(config.host), langs: names, lang: l, build: prog.id })}</script>\n</head>\n<body>\n<main id="shop"></main>\n<script type="module" src="/shop/shop.js"></script>\n</body>\n</html>\n`;
+    return `<!doctype html>\n<html lang="${l}"${/^(ar|dv|fa|he|ps|ur)$/.test(l) ? ' dir="rtl"' : ''}>\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(String(all['central.title'] || 'DetailCraft'))}</title>\n<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n<link rel="stylesheet" href="/shop/shop.css">\n<script type="application/json" id="cc-lang">${data({ locale: l, chain: [l, 'en'], strings: own })}</script>\n<script type="application/json" id="shop-data">${data({ secure, local: isLocal(config.host), far: door.far(req), langs: names, lang: l, build: prog.id })}</script>\n</head>\n<body>\n<main id="shop"></main>\n<script type="module" src="/shop/shop.js"></script>\n</body>\n</html>\n`;
   }
 
   /** Instead of a page while the files on the disk are not those the server started with. */
-  function changedPage(req) { const l = lang(req), all = strings(l), title = String(all['central.title'] || 'DetailCraft'); return `<!doctype html>\n<html lang="${l}">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(title)}</title>\n<style>body { font: 1rem/1.5 system-ui, sans-serif; max-width: 36rem; margin: 12vh auto; padding: 0 1.25rem; }</style>\n</head>\n<body>\n<h1>${escape(title)}</h1>\n<p>${escape(String(all['central.program.stop'] || 'The program on the server changed. Start the server again.'))}</p>\n</body>\n</html>\n`; }
+  const wordsPage = (req, say) => { const l = lang(req), all = strings(l), title = String(all['central.title'] || 'DetailCraft'); return `<!doctype html>\n<html lang="${l}">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<meta name="color-scheme" content="light dark">\n<title>${escape(title)}</title>\n<style>body { font: 1rem/1.5 system-ui, sans-serif; max-width: 36rem; margin: 12vh auto; padding: 0 1.25rem; overflow-wrap: anywhere; }</style>\n</head>\n<body>\n<h1>${escape(title)}</h1>\n${say(all).split('\n').map((p) => `<p>${escape(p)}</p>`).join('\n')}\n</body>\n</html>\n`; };
+  const changedPage = (req) => wordsPage(req, (all) => String(all['central.program.stop'] || 'The program on the server changed. Start the server again.'));
+  /** To whoever is not let in: why, and what to do. Nothing of the shop is in it. */
+  function shutOut(req, res, { code, why }) {
+    res.setHeader('Connection', 'close'); setTimeout(() => req.destroy(), 1500).unref();   // what he goes on sending is not read
+    if (String(req.url).startsWith('/api/')) return reply(res, 403, { error: code, say: why });
+    const b = Buffer.from(wordsPage(req, (all) => String(all['central.err.' + code] || 'This server answers only private networks.').replace('{why}', () => why || '?')));
+    res.writeHead(403, { ...heads, 'Content-Type': MIME['.html'], 'Content-Length': b.length, 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" }); res.end(req.method === 'HEAD' ? undefined : b);
+  }
 
   // ---- /api ----
   const admin = (s) => { if (!s.user.admin) throw no('right', 403); };
@@ -106,14 +118,14 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   const ofProject = (s) => (p) => { const who = projects.whoIn(s.user, p); return who && { id: p.id, name: p.name, rights: who.rights, phases: who.phases, kinds: who.kinds, ...(who.zones ? { zones: who.zones, places: who.places.map((z) => ({ id: z.id, name: z.name })) } : {}), in: projects.peopleIn(p.id) }; };
 
   /** What a part of the server that has a file of its own (api-….mjs) needs to answer; it gives rows like those below, so what is checked before every one of them stays in one place. */
-  const tools = { inProject, admin, text, edit, file, projects, users, acts, say, no, refresh, SMALL, lang, words: (req) => strings(lang(req)) };
+  const tools = { inProject, admin, text, edit, file, projects, users, acts, say, no, refresh, SMALL, lang, words: (req) => strings(lang(req)), config, dir, copies, door, shut: (which) => { for (const c of conns.values()) if (which(c)) c.close(4011); } };
   /** method, path pattern, how large the body may be (0: none), what it does. `open`: without being signed in. */
   const by = (s) => ({ u: s.user.id, by: s.user.shown });
   const API = [
     ['GET', /^me$/, 0, async ({ s }) => (s ? { user: s.user, token: s.token } : { user: null, admins: users.list().some((u) => u.admin && !u.off) }), 'open'],
     ['POST', /^login$/, SMALL, async ({ req, res, body }) => {
       const name = text(body.name, 100), u = await users.check(name, body.password, from(req)).catch((e) => { const k = users.byName(name); say(`sign-in refused from ${from(req)}${k ? ' as ' + k.name : ''}: ${e.code}`); throw e; });
-      const o = users.open(u); say(`${u.name} signed in from ${from(req)}`); acts.after(null, { u: u.id, by: u.shown, k: 'signin', from: from(req) });
+      const o = users.open(u, from(req)); say(`${u.name} signed in from ${from(req)}`); acts.after(null, { u: u.id, by: u.shown, k: 'signin', from: from(req) });
       res.setHeader('Set-Cookie', cookie(o.cookie)); return { user: u, token: o.token };
     }, 'open'],
     ['POST', /^logout$/, SMALL, async ({ s, res }) => { users.close(s.key); for (const c of conns.values()) if (c.key === s.key) c.close(4011); res.setHeader('Set-Cookie', cookie('', 0)); return {}; }, 'any'],
@@ -153,7 +165,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
         projects: projects.list().map((p) => ({ id: p.id, name: p.name, bytes: size(projects.folder(p.id)), in: projects.peopleIn(p.id) })), removed: projects.removedList().reduce((a, x) => ({ n: a.n + 1, bytes: a.bytes + x.bytes }), { n: 0, bytes: 0 }), acts: acts.waiting(), packed: files.stats, people: users.list().length, notes: projects.notes.slice(-50).reverse().map((n) => ({ ...n, name: projects.get(n.project)?.name || n.project })) };
     }],
     ['POST', /^copy-now$/, SMALL, async ({ s }) => { admin(s); say(`${s.user.name} asked for a copy`); acts.after(null, { ...by(s), k: 'copynow' }); return copies.make('asked'); }],
-    ...[peopleApi, zonesApi, guardApi, takeBackApi, removedApi, historyApi, reserveApi].flatMap((f) => f(tools)),
+    ...[peopleApi, zonesApi, guardApi, takeBackApi, removedApi, historyApi, reserveApi, doorApi].flatMap((f) => f(tools)),
   ];
 
   async function api(req, res, url) {
@@ -178,6 +190,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   }
 
   async function answer(req, res) {
+    const shut = door.look(req); if (shut) return shutOut(req, res, shut);
     if (!goodHost(req.headers.host, config)) { res.writeHead(421, { ...heads, 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('This server is not known by that name. Add it with: detailcraft-server open <name>\n'); }
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) return api(req, res, url);
@@ -229,11 +242,14 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   }); };
   const server = secure ? https.createServer({ ...options, cert: fs.readFileSync(config.cert), key: fs.readFileSync(config.key), minVersion: 'TLSv1.2' }, on) : http.createServer(options, on);
   server.maxConnections = 1000;
+  let strangers = 0;   // who is not let in may not take the places of those who are
+  server.on('connection', (socket) => { if (door.lets(ip(socket.remoteAddress))) return; if (strangers >= 50) return socket.destroy(); strangers++; socket.once('close', () => { strangers--; }); });
   server.on('clientError', (e, socket) => { if (socket.writable) refuse(socket, 400, 'Bad Request'); });
 
   // ---- the session ----
   server.on('upgrade', (req, socket, head) => {
     socket.on('error', () => socket.destroy());
+    if (door.look(req)) return refuse(socket, 403, 'Forbidden');
     const m = /^\/ws\/([0-9a-f]{16})(?:\?v=([0-9a-f]{12}))?$/.exec(req.url), s = m && goodHost(req.headers.host, config) && goodOrigin(req) && wsPace.ok(from(req)) ? signedIn(req) : null;
     if (!s || s.user.mustChange) return refuse(socket, s === null && m ? 401 : 403, 'Forbidden');
     const who = projects.whoIn(s.user, projects.get(m[1]));
@@ -254,6 +270,6 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     for (const c of conns.values()) { if (t - c.line.seen > 45e3) { c.close(1001); continue; } if (beat % 15 === 0 && !users.alive(c.key)) { c.close(4011); continue; } if (c.joined && c.waiting < 8e6) c.send(ping); }
   }, 2000); timer.unref();
 
-  return { server, conns, close: () => { clearInterval(timer); for (const c of conns.values()) c.close(1012); server.close(); setTimeout(() => server.closeAllConnections?.(), 1500).unref(); } };
+  return { server, conns, door, close: () => { clearInterval(timer); for (const c of conns.values()) c.close(1012); server.close(); setTimeout(() => server.closeAllConnections?.(), 1500).unref(); } };
 }
 export { LANGS };

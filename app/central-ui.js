@@ -19,7 +19,7 @@ const errText = (e) => { const k = 'central.err.' + (e?.code || (e instanceof Ty
 const FINAL = { removed: 'removed', kept: 'kept', left: 'left', version: 'version', 'room-closed': 'damaged' };
 export function statusText(C) {
   if (C.status === 'on') return C.waiting ? t('central.state.going', { n: C.waiting }) : t('central.state.on');
-  if (C.status === 'away') return t(['signin', 'off'].includes(C.reason) ? 'central.state.' + C.reason : 'central.state.away') + (C.waiting ? ' ' + t(C.unkept ? 'central.state.unkept' : 'central.state.waits', { n: C.waiting }) : '');
+  if (C.status === 'away') return t(['signin', 'off', 'door'].includes(C.reason) ? 'central.state.' + C.reason : 'central.state.away') + (C.waiting ? ' ' + t(C.unkept ? 'central.state.unkept' : 'central.state.waits', { n: C.waiting }) : '');
   if (C.status === 'out') return t('central.state.' + (FINAL[C.reason] || 'other'), { name: C.name });
   return t('central.state.joining');
 }

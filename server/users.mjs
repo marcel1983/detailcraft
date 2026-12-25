@@ -6,8 +6,9 @@
  *   U.list() · U.get(id) · U.byName(name)    { id, name, shown, admin, off, mustChange, made }
  *   await U.add({ name, shown, admin, password, mustChange }) · U.change(id, patch) · await U.setPassword(id, password, { mustChange })
  *   await U.check(name, password, from) → user   throws { code: 'wrong' | 'wait', seconds }. `from`: the address it comes from
- *   U.open(user) → { cookie, token }         a session: the cookie's secret is kept only as its sha256; the token goes with every request that changes something
+ *   U.open(user, from) → { cookie, token }   a session: the cookie's secret is kept only as its sha256; the token goes with every request that changes something
  *   U.session(cookie) → { user, token } or null · U.close(cookie) · U.closeAll(userId, except)
+ *   U.places(userId?) → [{ id, u, name, shown, from, made, seen }]   who is signed in and where from, the last used first; the id opens nothing · U.placeOf(key) · U.closePlace(id) → its key
  * Names are compared without case and accents joined (NFKC). A try with a name nobody has costs the same time.
  */
 import crypto from 'node:crypto';
@@ -120,8 +121,8 @@ export class Users {
     const w = this.tries.wait(name, from); throw w ? fail('wait', { seconds: w }) : fail('wrong');
   }
 
-  open(user) {
-    const cookie = crypto.randomBytes(32).toString('base64url'), t = this.now(), s = { h: sum(cookie), u: user.id, token: crypto.randomBytes(24).toString('base64url'), made: t, seen: t };
+  open(user, from = '') {
+    const cookie = crypto.randomBytes(32).toString('base64url'), t = this.now(), s = { h: sum(cookie), u: user.id, token: crypto.randomBytes(24).toString('base64url'), made: t, seen: t, ...(from ? { from: cleanLine(from, 45) } : {}) };
     const mine = [...this.sessions.values()].filter((x) => x.u === user.id).sort((a, b) => a.seen - b.seen);
     for (const x of mine.slice(0, Math.max(0, mine.length - 19))) this.sessions.delete(x.h);   // twenty places at most
     for (const [k, x] of this.sessions) if (!this._fresh(x)) this.sessions.delete(k);
@@ -137,6 +138,9 @@ export class Users {
   }
   /** Is the session with this key (session().key) still one? An open project asks now and then; being in it counts as use. */
   alive(key) { const s = this.sessions.get(key), u = s && this.users.get(s.u); if (!s || !u || u.off || !this._fresh(s)) return false; if (this.now() - s.seen > 300e3) { s.seen = this.now(); this._saveSessions(); } return true; }
+  placeOf(key) { return typeof key === 'string' ? key.slice(0, 16) : ''; }
+  places(userId = null) { return [...this.sessions.values()].filter((s) => this._fresh(s) && (userId === null || s.u === userId)).map((s) => ({ s, w: Users.out(this.users.get(s.u)) })).filter((x) => x.w && !x.w.off).sort((a, b) => b.s.seen - a.s.seen).map(({ s, w }) => ({ id: this.placeOf(s.h), u: w.id, name: w.name, shown: w.shown, from: cleanLine(s.from, 45), made: s.made, seen: s.seen })); }
+  closePlace(id) { const s = [...this.sessions.values()].find((x) => this.placeOf(x.h) === id); if (!s) return null; this.close(s.h); return s.h; }
   close(key) { if (this.sessions.delete(key)) this._saveSessions(); }
   closeAll(userId, except = null) { for (const [k, s] of this.sessions) if (s.u === userId && k !== except) this.sessions.delete(k); this._saveSessions(); }
 }
