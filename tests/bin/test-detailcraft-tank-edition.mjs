@@ -19,7 +19,7 @@ const T12 = (o = {}, t = null) => cleanRec({ kind: 'tank', code: N, dia: 12000, 
 // ---- what is offered ----
 {
   eq(R.newTank().code, N, 'a new tank starts with the 13th edition'); eq(R.TANK_DEFAULTS.code, 'none', 'a record without a code is still read as one without a standard'); eq(cleanRec({ kind: 'tank', dia: 5000, courses: [{ h: 1800, t: 6, mat: 'A36' }] }).code, 'none', 'and nobody gives it one');
-  const field = F.TANK_FIELDS.flatMap((g) => g.fields).find((f) => f[0] === 'code'), list = (r) => field[2].list(F.openTank(r)); eq(list(R.newTank()), [N, 'awwa-d100-21', 'none'], 'the 10th is not offered to a new tank'); eq(list(T12({ code: 'awwa-d100-21' })), [N, 'awwa-d100-21', 'none'], 'nor to one of another standard'); eq(list(T12({ code: O })), [N, O, 'awwa-d100-21', 'none'], 'one calculated with it keeps it');
+  const field = F.TANK_FIELDS.flatMap((g) => g.fields).find((f) => f[0] === 'code'), list = (r) => field[2].offer(F.openTank(r)); eq(list(R.newTank()), [N, 'awwa-d100-21', 'none'], 'the 10th is not offered to a new tank'); eq(list(T12({ code: 'awwa-d100-21' })), [N, 'awwa-d100-21', 'none'], 'nor to one of another standard'); eq(list(T12({ code: O })), [N, O, 'awwa-d100-21', 'none'], 'one calculated with it keeps it');
   const d = F.openTank(T12({ code: O })); eq(cleanRec(F.closeTank(d)), T12({ code: O }), 'opened and closed it is still of the 10th'); d.code = N; eq(cleanRec(F.closeTank(d)), T12(), 'changed, only the code is another');
 }
 // ---- the change in words, and nothing silent ----
