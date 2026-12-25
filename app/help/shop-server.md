@@ -138,7 +138,7 @@ What still goes on: the shop status, issuing drawings (you are told when somebod
 |---|---|---|---|
 | {{ui:Reserve…}} | everybody but you and those you let in | by itself, or you give it back | on the server only, not in the model file |
 | {{ui:Lock}} | everybody, you too, until it is unlocked | somebody with the right unlocks it | in the model |
-| Sent to production | nobody: it keeps what the shop was given, to compare | it does not end | in the model |
+| [Sent to production](topic:send-to-production) | everybody, you too, for what would change what the shop was given | somebody with the rights opens a revision or calls it off | in the model |
 
 ## Large deletes
 

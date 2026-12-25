@@ -18,6 +18,9 @@
  *     id → the hash its printed copy is kept by, issue-copies.js) gives the record's `copy`
  *     plain = the set's plain(): the sheets' hashes in no language, kept with the language they are issued in (sheet-lang.js)
  *     and revAfter: the highest revision its parts had on another sheet (part-sheets.js): its next one comes after it, and until then it counts as changed
+ *     A part drawing says { qty: { mark: how many } }, which goes in the record, and qtyWas when it is another now (saidQty): the number stands in its title block, which
+ *     the hash leaves out, and the shop cuts by it. The status then says { qtyWas, onlyQty (nothing else changed) }
+ *   saidQty(issues, sheetId, marks, counts, kept) → { qty, qtyWas? } of a part drawing. An issue from before qty was kept goes by the pieces its kept mark names (kept-marks.js)
  *   laterRev(a, b) → the later of two revisions
  *   contentHash(items) → the hash of a sheet's drawn items (assembly, GA and part drawings alike)
  *   revsByNumber(issues) → Map(drawing number, and each part mark a sheet covers → its latest rev) for the KISS file's revision field
@@ -52,9 +55,15 @@ export function sheetStatus(sheets, issues) {
   for (const sh of sheets) {
     const log = sheetLog(issues, sh.id);
     const last = log[log.length - 1];
-    out.set(sh.id, last ? { issued: true, rev: last.rev, date: last.date, note: last.note, changed: last.hash !== sh.hash || (!!sh.revAfter && laterRev(last.rev, sh.revAfter) !== last.rev), count: log.length } : { issued: false, rev: '', date: '', note: '', changed: true, count: 0 });
+    out.set(sh.id, last ? { issued: true, rev: last.rev, date: last.date, note: last.note, changed: last.hash !== sh.hash || (!!sh.revAfter && laterRev(last.rev, sh.revAfter) !== last.rev) || !!sh.qtyWas, ...(sh.qtyWas ? { qtyWas: sh.qtyWas, onlyQty: last.hash === sh.hash } : {}), count: log.length } : { issued: false, rev: '', date: '', note: '', changed: true, count: 0 });
   }
   return out;
+}
+
+export function saidQty(issues, id, marks, counts, kept) {
+  const qty = Object.fromEntries(marks.map((m) => [m, counts.get(m) || 0])), last = (issues || []).findLast((x) => x.sheet === id);
+  const was = last && Object.fromEntries(marks.map((m) => [m, last.qty?.[m] ?? (last.qty ? undefined : kept?.find((k) => k.id === 'part:' + m)?.ids.length)]).filter(([, n]) => n !== undefined));
+  return { qty, ...(was && Object.keys(was).some((m) => was[m] !== qty[m]) ? { qtyWas: was } : {}) };
 }
 
 export function planIssue(sheets, issues, ids, { date, note = '', force = false, copies = null, plain = null } = {}) {
@@ -64,7 +73,7 @@ export function planIssue(sheets, issues, ids, { date, note = '', force = false,
     const sh = sheets.find((x) => x.id === id), s = st.get(id);
     if (!sh || (!force && s.issued && !s.changed)) continue;
     out.push({ sheet: id, number: sh.number, rev: nextRev(laterRev(s.rev, sh.revAfter)), date, note: String(note).slice(0, 60), hash: sh.drawnHash || sh.hash, ...(plain?.has(id) ? { lang: locale(), plain: plain.get(id) } : {}), ...(sh.prints ? { parts: { ...sh.prints, ...sh.says } } : {}),
-      ...(sh.covers?.length ? { covers: [...sh.covers] } : {}), ...(sh.tbHash ? { tbHash: sh.tbHash } : {}), ...(copies?.get(id) ? { copy: copies.get(id) } : {}) });
+      ...(sh.covers?.length ? { covers: [...sh.covers] } : {}), ...(sh.qty ? { qty: { ...sh.qty } } : {}), ...(sh.tbHash ? { tbHash: sh.tbHash } : {}), ...(copies?.get(id) ? { copy: copies.get(id) } : {}) });
   }
   return out;
 }

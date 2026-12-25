@@ -37,6 +37,7 @@ import { knownCopy, keyOf as aboutOf } from './known-copy.mjs';
 import { twins, asOne } from '../app/cmp-twins.js';
 import { newWindow } from '../app/copy-clock.js';
 import { prodWhy } from '../app/load-twice.js';
+import { sentWhy, mayReach } from '../app/send-guard.js';
 import { INNER, fieldOf, listAt, split } from '../app/state-lists.js';
 import { planWhole } from '../app/ver-back.js';
 import { named, stepsLeft } from './store.mjs';
@@ -305,9 +306,11 @@ export class Room {
     }
     for (const r of rightsNeeded(ops)) if (!who.rights.includes(r)) return { code: 'right', right: r };
     let why = null;
-    const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || limitWhy(who, ops, now, after, { sheets: this.sheets.of(now) }) || this.reserve.why(who, ops, now, after) || prodWhy(ops, now, after); if (!why) take?.(now, after); return why ? 'refused' : null; });
+    const bad = this.live.validate(ops, (after, now) => { why = lockWhy(now, after, who.rights.includes('unlock')) || limitWhy(who, ops, now, after, { sheets: this.sheets.of(now) }) || this.reserve.why(who, ops, now, after) || prodWhy(ops, now, after) || this._sentWhy(ops, now, after); if (!why) take?.(now, after); return why ? 'refused' : null; });
     return why || (bad ? { code: 'invalid' } : null);
   }
+  /** What was sent to production stays as it was sent (app/send-guard.js), also for edits that crossed on the way. */
+  _sentWhy(ops, now, after) { if (!now.sendings?.length && !after.sendings?.length || !mayReach(ops)) return null; const w = sentWhy(now, after, this._built ||= {}); return w && { code: w.code, what: w.what, by: w.send }; }
   /** What others wrote inside a thing since edit q. */
   * _under(k, q, mine) { if (this._writtenSince(k, q, mine)?.lost) yield ['lost', { by: '' }]; for (const [w, v] of this.writes) if (v.q > q && v.c !== mine && (w.startsWith(k + '\0') || w.startsWith(k + '/'))) yield [w, v]; }
 

@@ -927,3 +927,14 @@ html.cc-phone .dc-stage .cc-live-people { top: 3.5rem !important; left: auto !im
   .dc-orep-paper { min-height: 20rem; }
 }
 @media (pointer: coarse) { .dc-orep-i { width: 2.5rem; height: 2.5rem; } .dc-orep-item { padding: .7rem .6rem; } }
+/* "Send to production" (send-ui.js) */
+.dc-dialog.dc-send { width: min(56rem, 94vw); max-width: 94vw; }
+.dc-send .dc-ask-text { max-height: 72vh; overflow: auto; }
+.dc-send .dc-prod-h, .dc-send .dc-ask-text p, .dc-send .dc-prod-form, .dc-send .dc-prod-scroll { margin-top: 0; margin-bottom: 0; }
+.dc-send .dlg-head-cc { display: flex; align-items: center; gap: .6rem; }
+.dc-send .dlg-head-cc > h2 { flex: 1 1 auto; }
+.dc-send-review { display: grid; gap: .45rem; padding: .55rem .7rem; border: var(--pen-1) solid var(--grid); min-height: 5rem; }
+.dc-send-review .is-hard, .dc-send .dc-note.is-hard { color: var(--layer-red, #b3122e); }
+.dc-send-fold > summary { cursor: pointer; font-size: .875rem; font-weight: 700; }
+.dc-send-ticks { display: grid; gap: .25rem; }
+.dc-send-help { min-width: 2rem; font-weight: 700; }

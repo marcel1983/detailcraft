@@ -22,6 +22,7 @@
  * otherwise be under 30 mm on paper; the view title then says both scales (dimensions govern).
  */
 import { textWidth } from './pdf.js';
+import { sheetRows } from './sent-marks.js';
 import { straight } from './curve.js';   // a rolled part is drawn as cut, before rolling
 import { sideLoop } from './bend.js';   // a bent plate is drawn flat, with its bend lines and its side
 import { camberNote, drawCamber } from './studs.js';
@@ -40,7 +41,7 @@ import { turnedOver as upsideDown, turnedNotes, topBeside, topOnCamber, secondNo
 import { placeRows } from './site-places.js';
 import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
-import { contentHash, sheetLog, cloudBase } from './issues.js';
+import { contentHash, sheetLog, cloudBase, saidQty } from './issues.js';
 import { issuedElsewhere, issuedHash, plainHashes, roleOf, whereOf } from './sheet-lang.js';
 import { endX, toLocal, toWorld, mul, dot } from './geom.js';
 import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
@@ -853,6 +854,7 @@ export function weldLine(info, part, welds, here = null) {
  * sheets, so a part drawing is issued and shows as changed the same way. partMarks: the marks an issue keeps (kept-marks.js).
  */
 export function shopSet(built, marks, info = {}) {
+  if (info.state) marks = sheetRows(info.state, marks);
   const again = () => makeShopSet(built, marks, info).sheets;
   return { ...makeShopSet(built, marks, info, issuedElsewhere(info.issues, again)), plain: () => plainHashes(again) };   // plain(): for issues.js planIssue
 }
@@ -871,7 +873,7 @@ function shopSheets(built, marks, info, plain) {
     const part = byId.get(r.ids[0]);
     const id = 'shop:' + r.mark, o = optionsFor(ctx, id, { kind: 'shop', part }), paper = o.paper ?? info.paper, dims = o.dims || info.dims || null, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
     const ways = weldWays(weldsOf, marks, r), welds = shopWelds(part, { weldsOf, byId, marks, ways, state: ctx.state }), lines = withDims(dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(paper), info.block, info.office?.block).w - 206), paperOf(paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3, o.welds));
-    const said = withDims(dims, () => partLines(ctx, r, part)).flatMap((q) => wrapped(q, 105, 2.3));   // the finish, what is mixed, where it goes (mark-notes.js)
+    const said = withDims(dims, () => [...(r.sent ? [t('send.sheet.qty', { send: r.sent, n: r.count })] : []), ...partLines(ctx, r, part)]).flatMap((q) => wrapped(q, 105, 2.3));   // the finish, what is mixed, where it goes (mark-notes.js)
     if (lines.length) for (const q of welds) q.mark = (q.mark + ' (' + ways[0].asm + ')').trim();   // a plate's welds, for their symbols
     const drawn = marks.byRule?.asRow(part) ?? part, { roll, ...sheet } = shopDrawing(drawn, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: asmsOf(marks, r), count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: lines.length ? '' : weldLine(info, part, weldsOf.get(part.id), o.welds), weldLines: said.length ? [...lines, ...said] : lines, sheet: i + 1, sheets: pack?.total || good.length });
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
@@ -883,5 +885,7 @@ function shopSheets(built, marks, info, plain) {
     const as = page && { ...page, template: { rolled: true }, number: onPage(r.mark), title: t('roll.sheet.title', { mark: r.mark }), rev: rev1, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length };
     return [own, ...(as ? [as] : []), ...tpls];
   }).flat();
-  return { sheets: packSheets(sheets, ctx), refused };
+  const all = packSheets(sheets, ctx), counts = new Map(marks.parts.map((r) => [r.mark, r.count]));
+  for (const s of all) Object.assign(s, saidQty(info.issues, s.id, s.partMarks, counts, info.state?.keptMarks));   // how many are to be made is in the title block, which the hash leaves out
+  return { sheets: all, refused };
 }

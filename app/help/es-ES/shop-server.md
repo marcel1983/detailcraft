@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 895687e6
+from: 421a9ed3
 ---
 
 ## Qué aprenderá
@@ -138,7 +138,7 @@ Lo que sigue igual: el estado de producción, emitir planos (se le avisa si algu
 |---|---|---|---|
 | {{ui:Reservar…}} | a todos menos a usted y a quienes deje entrar | por sí sola, o usted la devuelve | solo en el servidor, no en el archivo del modelo |
 | {{ui:Bloquear}} | a todos, también a usted, hasta que se desbloquee | la desbloquea alguien con permiso | en el modelo |
-| Enviado a producción | a nadie: guarda lo que se le dio al taller, para comparar | no termina | en el modelo |
+| [Enviado a producción](topic:send-to-production) | a todos, también a usted, en lo que cambiaría lo que se le dio al taller | alguien con los permisos abre una revisión o lo anula | en el modelo |
 
 ## Borrados grandes
 
