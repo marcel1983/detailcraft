@@ -129,8 +129,8 @@ export function compareModels(A, B, { way = 'auto' } = {}) {
   }
   // the settings, and what is drawn on the sheets: that they are others, by name
   const done = new Set(['format', 'version', 'name', 'uid', 'seq', 'members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'rc', 'grids', 'moreGrids', 'levels', 'workPlanes', 'phases', 'profiles', 'ownConns', ...LEFT]);
-  for (const k of new Set([...Object.keys(A.state), ...Object.keys(B.state)])) { if (done.has(k) || sameThing(A.state[k], B.state[k])) continue; const a = A.state[k], b = B.state[k]; if (empty(a) && empty(b)) continue; const l = Array.isArray(a) || Array.isArray(b), c = l ? listDiff(a || [], b || []) : null; push(plainRow('settings', { state: 'changed', id: k, was: k, changes: [{ cat: 'other', k: l ? 'count' : 'setting', ...(c || {}) }] })); }
-  { const a = A.state.rc || {}, b = B.state.rc || {}; if (!sameThing([a.settings || 0, a.loose || []], [b.settings || 0, b.loose || []])) push(plainRow('settings', { state: 'changed', id: 'rc', was: 'rc', changes: [{ cat: 'other', k: 'setting' }] })); }
+  for (const k of new Set([...Object.keys(A.state), ...Object.keys(B.state)])) { if (done.has(k) || sameThing(A.state[k], B.state[k])) continue; const a = A.state[k], b = B.state[k]; if (empty(a) && empty(b)) continue; const l = Array.isArray(a) || Array.isArray(b), c = l ? listDiff(a || [], b || []) : null; push(plainRow('settings', { state: 'changed', id: k, was: k, changes: l ? [{ cat: 'other', k: 'count', ...c }] : k === 'sheetSetup' ? byName(a || {}, b || {}, '', ['planConcrete', 'sheetGen']) : [{ cat: 'other', k: 'setting' }] })); }
+  { const a = A.state.rc || {}, b = B.state.rc || {}; if (!sameThing([a.settings || 0, a.loose || []], [b.settings || 0, b.loose || []])) push(plainRow('settings', { state: 'changed', id: 'rc', was: 'rc', changes: byName(a.settings || b.settings || {}, b.settings || a.settings || {}, 'settings.', null, sameThing(a.loose || [], b.loose || []) ? null : listDiff(a.loose || [], b.loose || [])) })); }
 
   // ---- weight by section ----
   const W = new Map(), total = { a: 0, b: 0 }; for (const [k, S] of [['a', A], ['b', B]]) for (const p of S.built.parts) { const nm = p.profile.kind === 'PL' ? 'PL' + r1(p.profile.t || p.profile.depth) : p.profileName, q = nm + '|' + p.material, e = W.get(q) || W.set(q, { name: nm, material: p.material, na: 0, nb: 0, a: 0, b: 0 }).get(q); e[k] += p.weight; e['n' + k]++; total[k] += p.weight; }
@@ -142,4 +142,12 @@ export const LEFT = Object.freeze(STAY.filter((k) => !['name', 'uid', 'seq'].inc
 const empty = (v) => v === undefined || v === null || (typeof v === 'object' && !Object.keys(v).length);
 const name = (list, x) => String(x.id ?? (list === 'grids' ? x.axis + ':' + x.label : list === 'phases' ? x.n : x.name ?? x.label ?? ''));
 function mapped(v, M) { return v === undefined ? v : JSON.parse(JSON.stringify(v), (k, x) => (typeof x === 'string' && /^[mj]\d+$/.test(x) ? M.memberOf.get(x) || M.connOf.get(x) || x : x)); }
+/** The settings that differ, each by its name (of those in `named`; null: of all), and that there are others. loose: what became of the loose bars, a list beside them. */
+function byName(a, b, pre, named, loose = null) {
+  const keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k) => k !== 'v' && !sameThing(a[k], b[k])), said = keys.filter((k) => !named || named.includes(k));
+  const out = said.map((k) => ({ cat: 'other', k: 'field', f: pre + k, a: a[k] ?? null, b: b[k] ?? null }));
+  if (loose) out.push({ cat: 'other', k: 'count', of: 'loose', ...loose });
+  if (said.length < keys.length || !out.length) out.push({ cat: 'other', k: 'setting' });
+  return out;
+}
 function listDiff(a, b) { const id = (x) => String(x?.id ?? JSON.stringify(x)), by = new Map(a.map((x) => [id(x), x])); let added = 0, changed = 0; const seen = new Set(); for (const y of b) { const k = id(y), x = by.get(k); seen.add(k); if (!x) added++; else if (!sameThing(x, y)) changed++; } return { added, changed, gone: a.filter((x) => !seen.has(id(x))).length, a: a.length, b: b.length }; }

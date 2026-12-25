@@ -11,7 +11,7 @@ import { paramLabel, PARAM_CHOICES } from './connections.js';
 import { STAIR_FORM } from './stair-form.js';
 import { RAIL_FORM } from './rail-form.js';
 import { placeOf } from './site-places.js';
-import { ofConcrete } from './central-words.js';
+import { ofConcrete, sayBars } from './central-words.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
 
 const foot = (k) => 'app.foot.' + k, stair = (k) => 'app.stair.' + k;
@@ -52,12 +52,12 @@ export function mountWords(R, A, B) {
       case 'attach': { const m = (X, id) => (id ? X.marks.partMark.get(id) || '?' : none()); return pair(t('cmp.k.attach'), m(A, c.a), m(B, c.b)); } case 'home': return pair(t('cmp.k.home'), val(c.a), val(c.b));
       case 'mark': case 'asmMark': return pair(t('cmp.k.' + c.k), val(c.a), val(c.b)); case 'kind': return pair(t('cmp.k.kind'), kindWords(r.a), kindWords(r.b)); case 'param': return pair(paramLabel(c.type, c.p), choice(c.p, c.a), choice(c.p, c.b));
       case 'joins': return pair(t('cmp.k.joins'), c.a.join('–'), c.b.join('–')); case 'plates': return pair(t('cmp.k.plates'), prof(c.a), prof(c.b)); case 'bolts': return pair(t('cmp.k.bolts'), boltText(c.a), boltText(c.b)); case 'welds': return pair(t('cmp.k.welds'), weldText(c.a), weldText(c.b));
-      case 'count': return ['added', 'gone', 'changed'].filter((k) => c[k]).map((k) => t('cmp.count.' + k, { n: c[k] })).join(', ') || t('cmp.is.setting');
+      case 'count': return (c.of ? t('cmp.f.' + c.of) + ': ' : '') + (['added', 'gone', 'changed'].filter((k) => c[k]).map((k) => t('cmp.count.' + k, { n: c[k] })).join(', ') || t('cmp.is.setting'));
       case 'field': return null; default: return pair(has('cmp.k.' + c.k) ? t('cmp.k.' + c.k) : t('cmp.k.other'), val(c.a), val(c.b));
     }
   }
   function changes(r) {
-    const out = []; let other = 0; for (const c of r.changes) { if (c.k !== 'field') { out.push(change(c, r)); continue; } const f = c.f.replace(/^rec\./, ''), top = r.list === 'stairs' && c.f.startsWith('joints.heads.'), key = top ? 'stair.sc.f.joints.head' : FIELD[r.list]?.[c.f] || ANY[c.f] || (r.list === 'gens' && has(`gen.f.${rec(r).kind}.${f}`) ? `gen.f.${rec(r).kind}.${f}` : ''), v = (x) => (typeof x === 'number' && !PLAIN.has(c.f) && FIELD[r.list]?.[c.f] ? mm(x) : typeof x === 'object' && x ? '…' : r.list === 'stairs' && has(`stair.sc.c.${c.f}.${x}`) ? t(`stair.sc.c.${c.f}.${x}`) : val(x)); if (key && (typeof c.a !== 'object' || c.a === null) && (typeof c.b !== 'object' || c.b === null)) out.push(pair(t(key).replace(/\s*\((mm|ft-in)\)\s*$/, '').trim(), top ? val(c.a && (A.marks.asmMark.get(c.a) || '?')) : v(c.a), top ? val(c.b && (B.marks.asmMark.get(c.b) || '?')) : v(c.b))); else if (r.list === 'rc' && ofConcrete(c.f) && [c.a, c.b].every((q) => q === null || typeof q !== 'object')) out.push(pair(ofConcrete(c.f).replace(/^./u, (q) => q.toUpperCase()), val(c.a), val(c.b))); else other++; }
+    const out = []; let other = 0; for (const c of r.changes) { if (c.k !== 'field') { out.push(change(c, r)); continue; } const f = c.f.replace(/^rec\./, ''), top = r.list === 'stairs' && c.f.startsWith('joints.heads.'), key = top ? 'stair.sc.f.joints.head' : FIELD[r.list]?.[c.f] || ANY[c.f] || (r.list === 'gens' && has(`gen.f.${rec(r).kind}.${f}`) ? `gen.f.${rec(r).kind}.${f}` : ''), v = (x) => (typeof x === 'number' && !PLAIN.has(c.f) && FIELD[r.list]?.[c.f] ? mm(x) : typeof x === 'object' && x ? '…' : r.list === 'stairs' && has(`stair.sc.c.${c.f}.${x}`) ? t(`stair.sc.c.${c.f}.${x}`) : val(x)); if (key && (typeof c.a !== 'object' || c.a === null) && (typeof c.b !== 'object' || c.b === null)) out.push(pair(t(key).replace(/\s*\((mm|ft-in)\)\s*$/, '').trim(), top ? val(c.a && (A.marks.asmMark.get(c.a) || '?')) : v(c.a), top ? val(c.b && (B.marks.asmMark.get(c.b) || '?')) : v(c.b))); else if ((r.list === 'rc' || r.list === 'settings') && ofConcrete(c.f) && [c.a, c.b].every((q) => q === null || typeof q !== 'object' || sayBars(c.f, q))) out.push(pair(ofConcrete(c.f).replace(/^./u, (q) => q.toUpperCase()), sayBars(c.f, c.a) || val(c.a), sayBars(c.f, c.b) || val(c.b))); else other++; }
     if (other) out.push(t('cmp.others', { n: other })); return out;
   }
   function title(r) {

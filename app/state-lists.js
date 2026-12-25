@@ -8,9 +8,10 @@
  *   split(path, id) → { list, id, rest }      what an op (live-state.js) is about: the list, the thing in it ('' = the list or the setting itself) and the path inside the thing
  *   listAt(state, list)       that list, or undefined
  *   withRc(s) → rc            the concrete as it is compared: a model without any has the usual settings and nothing in it, so that two people may both put the first element
- *   inOrder(s)                puts grid lines and levels back in order, as the reader of a file does
+ *   inOrder(s)                puts grid lines, levels and the lists of bars sent back in order, as the reader of a file does
  *   tidyRc(s)                 what an edit left of the concrete, as the model keeps it (model.js dropRcIfEmpty)
  */
+import { sentOrder } from './bar-list-rec.js';
 import { cleanSettingsRc } from './rc-detail.js';
 
 export const INNER = Object.freeze({ 'rc/elements': 'id', 'rc/loose': 'id', 'rc/meshTypes': 'name', 'grids/x': 'label', 'grids/y': 'label', levels: 'name' });
@@ -32,4 +33,4 @@ export function tidyRc(s) {
   if (!r.elements.length && !r.loose.length && !r.touched) delete s.rc;
 }
 const sort = (l, k) => { if (Array.isArray(l) && l.some((x, i) => i && l[i - 1][k] > x[k])) l.sort((a, b) => a[k] - b[k]); };
-export function inOrder(s) { sort(s.grids?.x, 'at'); sort(s.grids?.y, 'at'); sort(s.levels, 'z'); }
+export function inOrder(s) { sort(s.grids?.x, 'at'); sort(s.grids?.y, 'at'); sort(s.levels, 'z'); if (Array.isArray(s.barLists)) sentOrder(s.barLists); }
