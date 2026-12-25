@@ -8,7 +8,7 @@
  *        piece: a mark the pieces have now, or a thing as 'members/#m12'; unknown: nothing has that mark        before: only edits with a lower number        full: all things and settings of an edit, for a file
  *        next: the `before` of the next question, or null. One question looks at one journal at least and then stops after BUDGET ms, also without a row: whoever asks goes on. at: the time of the oldest edit it looked at
  *        gone: there is nothing older although the project has older edits. people: [{ u, name }] who wrote in the journals seen so far
- *   a row: { q, u, by, at, label, did, things (that fit what was asked), others (that do not), join?, undid?, whole?, big? { n, of }, unsure? (it cannot be told whether it fits: what was there before it is not kept) }, or { gap: 'damaged' | 'gone', at (what there is before it), until (after it) }: edits that cannot be read
+ *   a row: { q, u, by, at, label, did, things (that fit what was asked), others (that do not), join?, undid?, whole?, big? { n, of }, unsure? (it cannot be told whether it fits: what was there before it is not kept) }, or { gap: 'damaged' | 'gone', at (what there is before it), until (after it) }: edits that cannot be read, or that went with an old version (store.mjs prune)
  */
 import { createLive } from '../app/live.js';
 import { Model } from '../app/model.js';
@@ -76,14 +76,14 @@ export class History {
     for (const base of logs) {
       const lines = readLines(logOf(store.dir, base)), all = lines.filter((x) => x.v && isEdit(x.v)).map((x) => x.v), bad = lines.some((x) => x.bad); this._people(base, all);
       const list = all.filter((e) => e.q < hi), here = []; let was = null;
-      if (list.length && list.at(-1).q !== hi - 1) here.push({ gap: bad ? 'damaged' : 'gone', at: text(list.at(-1).at, 40), until: at, q: list.at(-1).q + 0.5 });
+      if (list.length && list.at(-1).q !== hi - 1) here.push({ gap: lines.at(-1).bad ? 'damaged' : 'gone', at: text(list.at(-1).at, 40), until: at, q: list.at(-1).q + 0.5 });
       for (const e of list) { if (was && e.q !== was.q + 1) here.push({ gap: 'damaged', at: text(was.at, 40), until: text(e.at, 40), q: was.q + 0.5 }); was = e; }
       const hits = new Set(list.filter(light));
       if (hits.size) {
         const last = Math.max(...[...hits].map((e) => e.q)); let m = null, live = null, prev = -1;
         for (const e of list) {
           if (e.q > last) break;
-          if (e.q !== prev + 1) { m = this.R.modelAt(e.q - 1); if (m === this.R.model) m = null; live = m && createLive(() => m); } prev = e.q;   // after a hole the model cannot be told: then without what was there before
+          if (e.q !== prev + 1) { try { m = this.R.modelAt(e.q - 1); if (m === this.R.model) m = null; live = m && createLive(() => m); } catch { m = null; } } prev = e.q;   // after a hole the model cannot be told: then without what was there before
           const row = hits.has(e) && this._row(e, m, live, { fits, thing, phase, full });
           try { if (m) { if (e.whole !== undefined) { m.load(e.whole); live = createLive(() => m); } else if (!row?.applied) live.apply(e.ops, 'remote'); } } catch { m = null; }
           if (row?.failed) m = null;

@@ -18189,7 +18189,7 @@
   "central.hist.big": "Un borrado grande: {n} de {of}. La versión de justo antes se guardó.",
   "central.hist.taken": "Cambios deshechos",
   "central.hist.gap.damaged": "Aquí hay cambios que no se pueden leer: el archivo del servidor está dañado. Se hicieron entre {from} y {to}.",
-  "central.hist.gap.gone": "Aquí falta un archivo de cambios en el servidor. Se hicieron entre {from} y {to}.",
+  "central.hist.gap.gone": "Lo que se hizo entre {from} y {to} ya no se guarda: se fue con las versiones viejas de ese tiempo.",
   "central.hist.lost": {"one": "Aquí hay {n} línea que no se puede leer: el archivo del servidor está dañado.", "many": "Aquí hay {n} líneas que no se pueden leer: el archivo del servidor está dañado.", "other": "Aquí hay {n} líneas que no se pueden leer: el archivo del servidor está dañado."},
   "central.hist.undo": "Deshacer estos…",
   "central.hist.csv": "Guardar como tabla (CSV)",

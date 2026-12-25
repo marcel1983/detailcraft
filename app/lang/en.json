@@ -18317,7 +18317,7 @@
   "central.hist.big": "A large delete: {n} of {of}. The version right before it is kept.",
   "central.hist.taken": "Changes taken back",
   "central.hist.gap.damaged": "Here some changes cannot be read: the file on the server is damaged. They were made between {from} and {to}.",
-  "central.hist.gap.gone": "Here a file of changes is missing on the server. They were made between {from} and {to}.",
+  "central.hist.gap.gone": "What was done between {from} and {to} is no longer kept: it went with the old versions of that time.",
   "central.hist.lost": {"one": "Here {n} line cannot be read: the file on the server is damaged.", "other": "Here {n} lines cannot be read: the file on the server is damaged."},
   "central.hist.undo": "Take these back…",
   "central.hist.csv": "Save as a table (CSV)",

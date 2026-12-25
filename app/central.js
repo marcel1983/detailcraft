@@ -179,7 +179,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
       else if (b.dc === 'over') { const l = overText(b); if (!l.length) return; app.print(l[0] + (l.length > 1 ? ' ' + t('central.over.more', { n: l.length - 1 }) : '')); C.refused = [...l.map((text) => ({ label: '', text, at: Date.now() })), ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'rights') { C.rights = Array.isArray(b.rights) ? b.rights.filter((x) => typeof x === 'string') : []; C.phases = Array.isArray(b.phases) ? b.phases : null; C.kinds = Array.isArray(b.kinds) ? b.kinds : null; say(); }
       else if (b.dc === 'guard') { C.guard = b.guard || null; hold?.merge(b.recent); hold?.again(); }
-      else if (b.dc === 'program') { const text = t('central.program.told'); app.print(text); C.refused = [{ label: '', text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }   // somebody put another version of the program on the server's disk
+      else if (b.dc === 'program') { C.notice = t('central.program.told'); app.print(C.notice); say(); }   // somebody put another version of the program on the server's disk
       else if (b.dc === 'big') { const text = bigText(b); app.print(text); C.refused = [{ label: '', text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'taken') { const text = takenText(b); app.print(text); C.refused = [{ label: '', text, at: Date.now() }, ...C.refused].slice(0, 200); say(); }
       else if (b.dc === 'need' && Array.isArray(b.hashes)) void sendTexts(b.hashes);

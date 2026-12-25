@@ -49,6 +49,8 @@ At first only the server's own computer can open it. To let in the others of you
 
 The program goes out compressed to the browsers, so the first opening over a slow line takes about a third of the data. There is nothing to set; {{ui:State}} says how much was saved.
 
+Each browser keeps the program's files and asks for them only once for each version: from the second time on, a project opens without fetching any of them again. When the program on the server is replaced, the old files are not mixed with the new ones: until the server is started again no page opens, and a page says so; after that every page has to be opened anew. After an update, always stop the server and start it again.
+
 If people use a name for that computer that is not in the list, say it: `detailcraft-server open shop.lan`. Any other name is refused, on purpose.
 
 ### What http and https mean here
@@ -153,6 +155,22 @@ The project's page lists its versions, with who and when. {{ui:Changes}} shows w
 {{ui:Name this version…}}, in the project's window, keeps the present one under a name, for example "Sent for approval".
 
 Versions with a name are always kept. A project can have 500; {{ui:Need not stay}} lets one go. The version a copy was taken from is kept too, for the newest 300 copies. So are the newest 30 {{ui:Kept before a large change}}. Of the others the newest 100 stay, or fewer in a very large project.
+
+## History: who changed what
+
+{{ui:History}}, on the project's page, lists what everybody did, the newest first and as far back as it is kept. Nobody can change or remove a line of it there.
+
+1. Choose a person, a time, what was done ({{ui:New}}, {{ui:Deleted}}, {{ui:Changed}}, {{ui:Production}}…), a kind of work, a phase or a mark. Several together narrow it down. A piece that went from phase 1 to 2 is found under both.
+2. {{ui:Only this}}, beside a piece, shows what happened to that one. In the program, pick a piece, press the button beside the project's name and choose {{ui:History of this piece}}.
+3. {{ui:Older}} goes on further back.
+4. Tick changes and press {{ui:Take these back…}} to undo them (“Take changes back”). You see what would change first.
+5. {{ui:Save as a table (CSV)}} saves all that fits, 20,000 rows at most, with who, when, the piece, the setting, and its value before and after.
+
+Marks are the ones pieces have now. For a deleted piece, choose {{ui:Deleted}} and look for its profile and place. If a file on the server is damaged, the list says between which hours something is missing, and goes on.
+
+Who manages the project also sees who changed rights, the question before large deletes and the name of the project, who kept a version or let one go, who took a copy, and who took the project off or brought it back. Locks of members are in the changes of the model. For the server itself, administrators find {{ui:What was done on the server}} under {{ui:State}}: sign-ins, people, and projects made, taken off and brought back. Both begin with this version of the server; what was done before is only in `server.log`.
+
+If the disk is so full that this line cannot be written, a right or the question is not changed either.
 
 ## Take a project off, and bring it back
 

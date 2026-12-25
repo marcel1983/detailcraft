@@ -72,6 +72,7 @@ export function mountCentral(app, C, { root, fileHost, print, cover = { gone: tr
       if (C.reason === 'kept' && left) out.push(el('p', {}, t('central.kept.what', { n: left.pending.length, at: new Date(left.at).toLocaleString(document.documentElement.lang) })), el('p', { className: 'dc-central-do' }, left.copy ? btn(t('central.mine.save'), async () => { if ((await save(left.copy, file(stamp()))).ok) print(t('central.mine.saved')); }, 'save-left', true) : null, btn(t('central.kept.forget'), async () => { await C.dropLeft(); C.again(); }, 'forget')));
       else out.push(el('p', { className: 'dc-central-do' }, btn(t('central.again'), () => C.again(), 'again', true)));
     }
+    if (C.notice && C.status !== 'out') out.push(el('p', { dataset: { centralNotice: '' } }, C.notice));
     if (C.reason === 'signin') out.push(el('p', {}, el('a', { href: '/?p=' + C.project, target: '_blank', rel: 'noopener' }, t('central.signin.link'))));
     if (C.rights) out.push(el('p', {}, rightsText(C)));
     if (C.status !== 'out') out.push(el('p', {}, C.people.length ? t('central.people', { list: [...new Set(C.people)].join(', ') }) : t('central.people.none')));
