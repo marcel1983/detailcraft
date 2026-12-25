@@ -72,7 +72,7 @@ These are in the panel of a placed footing, each under its own heading.
 **{{ui:Pedestals}}** — {{ui:Add a pedestal}} puts one under the first column on the footing that has none, a little wider than its base plate. Set its place on the footing, its sides, height and cover, its bars and its ties.
 
 - The bars go {{ui:in one piece from the mat to the top}}, or as {{ui:starters and lapped bars}} of the same number and size. A lap of 0 is worked out: the longer of the laps in tension and compression, as DetailCraft does not know the load.
-- Ties start 50 mm above the footing. {{ui:Ties at the top, for anchor rods}} stand within 125 mm of the top (ACI 318-19 10.7.6.1.5: two #4 or three #3 at least). {{ui:Ties inside the footing}} go on down as far as there is room.
+- Ties start 50 mm above the footing. {{ui:Ties at the top, for anchor rods}} stand within 125 mm of the top (ACI 318-19 10.7.6.1.5: two #4 or three #3 at least). {{ui:Ties inside the footing}} go on down as far as there is room: the lowest one stands above the place where the bars bend into their hooks. In a pedestal made before this was so, the lowest tie stays where it was drawn; where it stands in the bends, Problems says it, and {{ui:Put the lowest tie above the bends}} in the pedestal's properties moves it.
 - {{ui:Crossties}} hold the bars between the corners where ACI 318-19 25.7.2.3 needs them, with their 90° hooks changing ends. You can also have one on every bar, choose the bars in a small section, or ask for 135° hooks at both ends; see [Crossties](topic:concrete-column-reinforcement#crossties). The line under the choice says which bars are not held, and Problems says it too, with what does not fit.
 - A base plate then [stands on the pedestal](topic:base-plates#base-plates-and-footings), not on the footing. Use {{ui:Set the footing under this column}} in the base plate's panel to bring the pedestal's top to the grout.
 
@@ -100,6 +100,8 @@ Identical bars (same size, shape and dimensions to the millimeter) share a bar m
 
 1. Open the {{ui:Bending schedule}} tab at the bottom. Each row is one bar mark: size, shape, dimensions A, B and C, count, cut length, total length, mass per meter, weight each, total weight, and what the bar is used for.
 2. Choose {{ui:Download CSV}} in the tab, or {{ui:Bending}} in the {{ui:Output}} group's {{ui:More}} menu, for `<name> bending schedule.csv`.
+
+The further columns, a table by element and the [cutting plan](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold) are the same for all concrete of the project.
 
 Shapes are DetailCraft's own codes, not a standard's: S straight, L one bend, U two bends, T a closed tie, X a crosstie. Dimensions are out to out; the cut length is the exact centerline length through the bends. See [Rebar reference](topic:rebar-reference).
 

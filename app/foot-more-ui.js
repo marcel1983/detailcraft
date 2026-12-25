@@ -8,12 +8,13 @@
  */
 import { BARS, FOOTING_DEFAULTS } from './rebar.js';
 import { PED_DEFAULTS, LAP_DEFAULTS, MAX_PEDS, MAX_MORE, inFoot, usesMore } from './foot-rec.js';
-import { pedestal, pedHeld, matsOf, lapPlan } from './foot-more.js';
+import { pedestal, pedHeld, matsOf, lapPlan, lowInBends } from './foot-more.js';
 import { innerField } from './inner-ties-ui.js';
 import { lapStop } from './foot-check.js';
 import { bandOf, rowsOf } from './foot-rows.js';
 import { t } from './i18n.js';
 
+const NEW_PED = { ...PED_DEFAULTS, ties: { ...PED_DEFAULTS.ties, above: true } };   // one made now has its lowest tie over the bends of the bars; one that copies another stands as that one does
 const mm = (v) => String(Math.round(v));
 
 /** The places on a footing where columns stand, in its own axes, and the size of the base plate there. */
@@ -30,7 +31,7 @@ export function columnsOn(state, f) {
 }
 /** A pedestal to begin with: under the first column that has none, 50 mm wider than its plate on each side. */
 export function newPed(state, f) {
-  const c = columnsOn(state, f).find((q) => !(f.peds || []).some((p) => Math.abs(p.x - q.x) < p.w / 2 && Math.abs(p.y - q.y) < p.d / 2)), last = f.peds?.[f.peds.length - 1], { innerDropped, ...base } = structuredClone(last || PED_DEFAULTS), bs = BARS.get(f.mat.barX).set === 'bs';
+  const c = columnsOn(state, f).find((q) => !(f.peds || []).some((p) => Math.abs(p.x - q.x) < p.w / 2 && Math.abs(p.y - q.y) < p.d / 2)), last = f.peds?.[f.peds.length - 1], { innerDropped, ...base } = structuredClone(last || NEW_PED), bs = BARS.get(f.mat.barX).set === 'bs';
   if (!last && bs) { base.long.bar = 'H20'; base.ties.bar = 'H12'; }
   const size = c?.plate ? Math.ceil((c.plate + 100) / 50) * 50 : 0; if (size) { base.w = base.d = size; }
   const gap = (n, v) => Math.max(2, Math.ceil((v - 2 * base.cover) / 250) + 1);
@@ -61,7 +62,7 @@ export function mountFootMore(ui) {
     // the pedestals
     const P = list('peds'), peds = (f.peds || []).map((p, i) => {
       const G = pedestal(f, p), long = (patch) => P.at(i, { long: { ...p.long, ...patch } }), ties = (patch) => P.at(i, { ties: { ...p.ties, ...patch } });
-      const notes = [t('foot.ped.has', { n: G.n, bar: ui.label(p.long.bar), pct: (G.As / G.Ag * 100).toFixed(2), ties: G.zs.low.length + G.zs.main.length + G.zs.top.length, top: G.zs.top.length })]; if (G.lap) notes.push(G.lap.req ? t('foot.ped.lap', { len: mm(G.lap.len), req: mm(G.lap.req), clause: G.lap.clause }) : t('foot.ped.lap-none', { len: mm(G.lap.len) }));
+      const few = p.ties.above ? p.ties.low - G.zs.low.length : 0, notes = [t('foot.ped.has', { n: G.n, bar: ui.label(p.long.bar), pct: (G.As / G.Ag * 100).toFixed(2), ties: G.zs.low.length + G.zs.main.length + G.zs.top.length, top: G.zs.top.length })]; if (G.lap) notes.push(G.lap.req ? t('foot.ped.lap', { len: mm(G.lap.len), req: mm(G.lap.req), clause: G.lap.clause }) : t('foot.ped.lap-none', { len: mm(G.lap.len) })); if (few > 0) notes.push(t('foot.ped.low-few', { n: G.zs.low.length, of: p.ties.low }));
       return fold(id, 'ped' + i, t('foot.ped.name', { n: i + 1, size: [p.w, p.d, p.h].map(mm).join(' × ') }), [grid(num('px', p.x, (v) => P.at(i, { x: v })), num('py', p.y, (v) => P.at(i, { y: v })), num('w', p.w, (v) => P.at(i, { w: v }), { min: 150 }), num('d', p.d, (v) => P.at(i, { d: v }), { min: 150 }), num('h', p.h, (v) => P.at(i, { h: v }), { min: 100 }), num('cover', p.cover, (v) => P.at(i, { cover: v }), { min: 20 }),
         field(t('foot.f.long'), bar(p.long.bar, (v) => long({ bar: v }))), num('nw', p.long.nw, (v) => long({ nw: v }), { min: 2, step: 1 }), num('nd', p.long.nd, (v) => long({ nd: v }), { min: 2, step: 1 }),
         field(t('foot.f.join'), selectIn([['one', t('foot.join.one')], ['lap', t('foot.join.lap')]], p.long.join, (v) => long({ join: v }))), p.long.join === 'lap' ? num('ped-lap', p.long.lap, (v) => long({ lap: v }), { min: 0 }) : [],
@@ -69,7 +70,7 @@ export function mountFootMore(ui) {
         num('tie-top', p.ties.top, (v) => ties({ top: v }), { min: 0, step: 1 }), num('tie-low', p.ties.low, (v) => ties({ low: v }), { min: 0, step: 1 }),
         innerField(ui, { id: 'dc-foot-inner' + i, label: t('foot.f.cross'), inner: p.ties.inner || (p.ties.cross ? { k: 'rule' } : null), nw: p.long.nw, nd: p.long.nd, w: p.w, d: p.d, gaps: [G.gapW, G.gapD], bars: G.n, state: pedHeld(p, G), checked: G.code === 'aci',
           set: (v) => { const usual = !v || (v.k === 'rule' && !v.ends); P.at(i, { ties: { ...p.ties, cross: !!v, inner: usual ? undefined : v }, innerDropped: undefined }); } })),   // none or the usual ones are written as they always were; what was lost of a choice goes with the next one
-        el('p', { className: 'dc-note' }, notes.join(' ')), el('div', { className: 'dc-actions' }, ...(p.innerDropped ? [button(t('bar2.keep-inner'), () => P.at(i, { innerDropped: undefined }), { footPedInnerOk: String(i) })] : []), button(t('foot.ped.remove'), () => P.out(i), { footPedOut: String(i) }))], false);
+        el('p', { className: 'dc-note' }, notes.join(' ')), el('div', { className: 'dc-actions' }, ...(!p.ties.above && lowInBends(p, G) > 0.5 ? [button(t('foot.ped.low-up'), () => ties({ above: true }), { footPedLowUp: String(i) })] : []), ...(p.innerDropped ? [button(t('bar2.keep-inner'), () => P.at(i, { innerDropped: undefined }), { footPedInnerOk: String(i) })] : []), button(t('foot.ped.remove'), () => P.out(i), { footPedOut: String(i) }))], false);
     });
     const addPed = () => {
       const p = newPed(ui.state(), f), s = f.starters, cols = columnsOn(ui.state(), f), inside = s.on && ((Math.abs(p.x) < p.w / 2 && Math.abs(p.y) < p.d / 2) || (cols.length > 0 && !cols.some((c) => Math.hypot(c.x, c.y) < 300))), n = (f.peds || []).length; open.add(id + 'peds').add(id + 'ped' + n);

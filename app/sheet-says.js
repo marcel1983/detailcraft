@@ -12,7 +12,7 @@
  *   says(state, word)     do the sheets of the project say it
  *   cleanSays(o) → {…}    those four keys of an untrusted setup, only what is valid; what is not is left out, never turned into something else
  *   usesSays(state)       has any of them: model.js writes file version 23
- *   usesFace(state)       has a word that a version which knows only those of file version 23 would drop: model.js writes 25
+ *   usesFace(state)       has a word that a version which knows only those of file version 23 would drop: model.js writes 27
  *   withoutSays(state)    the state without them, the given one untouched; null when it has none (older-copy.js)
  *   unbuilt(state)        the words the project's sheets say and this version cannot draw: they would come out other than they were issued
  *   newSetup(setup)       the setup of a model made in this browser: the newer way, with every word there is

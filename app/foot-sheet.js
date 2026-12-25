@@ -57,7 +57,7 @@ export function footingKinds(ctx, only = null) {
       const untied = state.connections.filter((c) => c.type === 'baseplate' && !c.extra?.footing && footingsUnder(state, c)[0]?.id === f.id).length;
       kind = { mark, f, bars: schedule.byFooting.get(f.id) || [], polys: bars, plates, untied, forms, rows: [], problems: 0, volume: footingVolume(f, pockets) }; kinds.set(mark, [...(kinds.get(mark) || []), kind]);
     }
-    kind.problems += built.problems.filter((p) => p.ref === f.id || state.connections.some((c) => c.id === p.ref && c.extra?.footing === f.id)).length;
+    kind.problems += built.problems.filter((p) => (p.ref === f.id && !p.aside) || state.connections.some((c) => c.id === p.ref && c.extra?.footing === f.id)).length;
     kind.rows.push({ f, turn: (((f.rotation || 0) + turn) % 360 + 360) % 360, place: placeOf(state, [f.x, f.y, f.top - f.H], [f.x, f.y, f.top]) });
   }
   const out = [...kinds.values()].flat(), many = new Map(); for (const k of out) many.set(k.mark, (many.get(k.mark) || 0) + 1);
