@@ -122,11 +122,11 @@ export const headText = (s) => (cur.units !== 'ftin' ? s : String(s).replace(/[(
 export const withUnits = (dims, fn) => withDims({ units: dims?.units, weights: dims?.weights }, fn);
 /** Which weights are shown: { gross, net }. */
 export const weightCols = () => ({ gross: cur.weights !== 'net', net: cur.weights !== 'gross' });
-/** A size the lists write unrounded in millimeters (a bolt's diameter, a plate's thickness): as given there, in inches otherwise. */
 let round = false;
 /** fn() with the sizes of holes and the names of plates to a tenth of a millimetre, as a shop reads them, when `on` (sheet-gen.js). What a machine reads and the lists keep the whole number. */
 export function roundSizes(on, fn) { const was = round; round = !!on; try { return fn(); } finally { round = was; } }
 export const roundingSizes = () => round;
-/** The size of a hole or a slot on a sheet. */
-export const holeText = (mm) => sizeText(round && typeof mm === 'number' ? Math.round(mm * 10 + 1e-9) / 10 : mm);
+/** The size of a hole or a slot on a sheet; in inches it is to the sixteenth already. */
+export const holeText = (mm) => sizeText(round && cur.units !== 'ftin' && typeof mm === 'number' ? Math.round(mm * 10 + 1e-9) / 10 : mm);
+/** A size the lists write unrounded in millimeters (a bolt's diameter, a plate's thickness): as given there, in inches otherwise. */
 export const sizeText = (mm) => (cur.units === 'ftin' ? lenText(mm) : String(typeof mm === 'number' ? +mm.toFixed(4) : mm));   // 26.9875, not 26.987499999999997

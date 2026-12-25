@@ -22,7 +22,7 @@ import { tightWord } from './slot-notes.js';
 import { sizeText, lenText } from './dim-style.js';
 
 const push = (m, k, v) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
-const OLD = new WeakMap(), NEW = new WeakMap(), PLACES_SAID = 6;
+const OLD = new WeakMap(), NEW = new WeakMap(), THRU = new WeakMap(), PLACES_SAID = 6;
 
 /** As the sheets were: a bolt of a connection that has parts on several assemblies with the first of its own parts it goes through; any other with every assembly that has a part of its connection. */
 function byConnection(built, marks) {
@@ -71,13 +71,19 @@ export function boltGroups(X, row) {
   if (!X.gen && !all.some((g) => { const k = kinds(g.bolts); return g !== all[0] && k.size && first.size && ([...k].some((q) => !first.has(q)) || [...first].some((q) => !k.has(q))); })) return all.slice(0, 1);
   return all.length < 2 ? all : all.sort((a, b) => b.ids.length - a.ids.length);
 }
+/** Has a piece site bolts through it that are on another piece's sheet? of: boltsOf(X). */
+function listedElsewhere(X, id, of) {
+  let had = THRU.get(X.built); if (had?.marks !== X.marks) { const by = new Map(); for (const { part, bolt } of boltedHoles(X.built, (b) => !b.shop)) push(by, X.marks.asmOf.get(part.id) || part.id, bolt); THRU.set(X.built, had = { marks: X.marks, by }); }
+  const own = new Set(of(id)); return (had.by.get(id) || []).some((b) => !own.has(b));
+}
 export function looseFor(X, row) {
   const groups = boltGroups(X, row); if (groups.length < 2) return looseLines(groups[0].bolts);
-  const lv = (z) => (z >= 0 ? '+' : '') + lenText(z), out = [t('sheet.loose.differ')];
+  const of = boltsOf(X), site = (g) => g.bolts.filter((b) => !b.shop).length, most = Math.max(...groups.map(site)), lv = (z) => (z >= 0 ? '+' : '') + lenText(z), out = [t('sheet.loose.differ')];
   for (const g of groups) {
     const at = placeRows(X.state, X.built, g.ids, X.marks), more = at.length - PLACES_SAID;
     out.push(t('sheet.loose.at', { n: g.ids.length, places: at.slice(0, PLACES_SAID).map((r) => (r.pos ? r.pos + ' ' : '') + r.place + ' (' + (r.from === r.to ? lv(r.from) : lv(r.from) + ' / ' + lv(r.to)) + ')').join(', ') + (more > 0 ? ' ' + t('sheet.field.more', { n: more }) : '') }));
-    out.push(...(g.bolts.length ? looseLines(g.bolts) : [t('sheet.loose.none')]).map((s) => '    ' + s));
+    const less = site(g) < most && listedElsewhere(X, g.ids[0], of) ? [t('sheet.loose.others')] : [];   // fewer than the others have, for those of its joint are with its neighbor
+    out.push(...(g.bolts.length || less.length ? [...looseLines(g.bolts), ...less] : [t('sheet.loose.none')]).map((s) => '    ' + s));
   }
   return out;
 }

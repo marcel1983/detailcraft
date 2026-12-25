@@ -1314,13 +1314,18 @@ const goesWhere = (q) => t(q.k, { profile: q.profile, flange: q.flange ? t(q.fla
 const looseOf = (built, marks, row) => looseFor({ state: MODEL?.state, built, marks, gen: written() }, row);
 /** The same on the sheets that are drawn elsewhere and have no list of them (a rail in one piece, a rolled plate): where there is room, else on a sheet that follows. */
 function looseThere(made, built, marks, row) {
-  const l = [made].flat(), own = l[0]; if (!written() || !own || l.some((s) => s.S.saying.some((q) => q.key.endsWith('.loose')) || s.S.looseIn)) return made;
+  const l = [made].flat(), own = l[0]; if (!own || !(written() || own.S.looseOff) || l.some((s) => s.S.saying.some((q) => q.key.endsWith('.loose')) || s.S.looseIn)) return made;
   const lines = looseOf(built, marks, row).flatMap((q) => wrapped(q, 150, 2.2)); if (!lines.length) return made;
   const w = Math.max(textWidth(t('sheet.loose.title'), 2.4, true), ...lines.map((q) => textWidth(q, 2.2))) + 4, h = 5 + 4.4 * lines.length, area = { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 28 };
-  const put = (S, x, y) => { const from = S.items.length; S.T(t('sheet.loose.title'), x, y, 2.4, { bold: true }); lines.forEach((q, i) => S.T(q, x, y - 4.4 * (i + 1), 2.2)); S.says('loose', lines, from); };
+  const put = (S, x, y, list = lines) => { const from = S.items.length; S.T(t('sheet.loose.title'), x, y, 2.4, { bold: true }); list.forEach((q, i) => S.T(q, x, y - 4.4 * (i + 1), 2.2)); S.says('loose', list, from); };
   for (const s of l) { const at = freeRoom(sheetBoxes(s.S), area, (a, b) => (a >= w + 2 && b >= h + 3 ? 1e6 - a * b : 0)); if (at) { put(s.S, at.x0 + 2, at.y1 - 4); return made; } }
-  const S = sheetBuilder(), title = t('sheet.loose.sheet', { mark: row.mark }); frameOfSheet(S); S.T(title, 22, SHEET.h - 18, 4.2, { bold: true }); put(S, 22, SHEET.h - 30);
-  return [...l, { id: own.id + ':r6', kind: 'assembly', number: 'A-' + row.mark + ' T', title, scale: '', S, sortKey: 0 }];
+  const cap = Math.max(4, Math.floor((SHEET.h - 35 - (SHEET.w - 175 < 22 + w ? TB.h + 14 : 14)) / 4.4)), no = (k) => 'A-' + row.mark + ' T' + (k ? k + 1 : ''), more = [], title = t('sheet.loose.sheet', { mark: row.mark });
+  while (lines.length) {   // a sheet ends before the next place, not inside it
+    let n = Math.min(cap, lines.length); if (n < lines.length) for (let k = n; k > cap / 2; k--) if (!/^\s/.test(lines[k])) { n = k; break; }
+    const S = sheetBuilder(), k = more.length; frameOfSheet(S); S.T(title, 22, SHEET.h - 18, 4.2, { bold: true }); put(S, 22, SHEET.h - 30, lines.splice(0, n)); more.push({ id: own.id + ':r6' + (k || ''), kind: 'assembly', number: no(k), title, scale: '', S, sortKey: 0 });
+  }
+  if (own.S.looseOff) own.S.T(t('sheet.loose.see', { sheet: no(0) }), 22, own.S.looseOff, 2.4, { bold: true });
+  return [...l, ...more];
 }
 
 /** Does the piece go the other way up than its sheet draws it (turned-over.js)? */
@@ -1945,7 +1950,8 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false) 
   const { y: listLow, right: listRight } = listOff ? { y: band - 5, right: listTry.right } : partList(S, G, marks, row, 22, band, listRoom);   // the notes and the title block start at W − 165 and W − 170
   let y = listLow;
   const bl = looseOf(built, marks, row).flatMap((q) => wrapped(q, listRoom, 2.2));
-  if (bl.length) {
+  if (bl.length && y - 7 - 2.8 * bl.length < 10 && (written() || bl[0].startsWith(t('sheet.loose.differ').slice(0, 12)))) S.looseOff = Math.max(12, y - 7);   // no room under the list: looseThere finds it some
+  else if (bl.length) {
     const from = S.items.length;
     y -= 7;
     S.T(t('sheet.loose.title'), 22, y, 2.4, { bold: true });

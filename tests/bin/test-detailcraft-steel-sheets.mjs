@@ -13,7 +13,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href), text = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8')), I = await load('i18n.js'), EN = text('en'), speak = (l) => I.init({ strings: l === 'en' ? EN : { ...EN, ...text(l) }, locale: l });
 speak('en');
 const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), { markOpts } = await load('mark-rules.js'), B = await load('sheet-bolts.js'), D = await load('drawings.js'), Sh = await load('shop.js'), G = await load('sheet-gen.js'), Ui = await load('sheet-gen-ui.js'), W = await load('bolt-warn.js');
-const { textWidth } = await load('pdf.js'), { olderModel } = await load('older-copy.js'), Nc = await load('nc1.js'), { cleanSetup } = await load('sheet-state.js'), { sheetStatus } = await load('issues.js'), { turnedOver } = await load('turned-over.js'), { keptFrom } = await load('kept-marks.js'), Me = await load('merge.js').catch(() => null);
+const { textWidth } = await load('pdf.js'), { olderModel } = await load('older-copy.js'), Nc = await load('nc1.js'), { cleanSetup } = await load('sheet-state.js'), { sheetStatus } = await load('issues.js'), { turnedOver } = await load('turned-over.js'), { keptFrom } = await load('kept-marks.js'), Me = await load('cmp-merge.js');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m); } }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ': ' + JSON.stringify(a) + ' not ' + JSON.stringify(b));
 const GEN = { sheetGen: 2 }, on = (m) => { m.change('on', (tx) => tx.setSheetSetup(GEN)); return m; }, look = (m) => { const built = build(m.state), marks = Mk.markParts(built, markOpts(m.state)); return { state: m.state, built, marks, gen: G.sheetGenOn(m.state) }; };
 const sheets = (m, x = look(m)) => D.drawingSet(m.state, x.built, x.marks, { date: '2026-12-24', places: true, sections: true }).sheets, shop = (m, x = look(m)) => Sh.shopSet(x.built, x.marks, { state: m.state, date: '2026-12-24', model: 'm' }).sheets;
@@ -70,8 +70,15 @@ const conns = (m) => m.state.connections.map((c) => c.id), beamMarks = (x) => x.
   on(m); const s = asm(sheets(m), 'B1').flatMap(words); ok(s.some((q) => /A490/.test(q)) && s.some((q) => /A325/.test(q)), 'the sheet lists both, by place: ' + s.filter((q) => LINE.test(q)));
   ok(W.boltWarnings(same).length === 0, 'one grade: nothing to warn of');
 }
+const pairOf = (gen) => { const m = new Md.Model(structuredClone(models['girders, clipangle'].state)); m.change('g', (tx) => tx.setSheetSetup({ sheetGen: gen })); return m; };
 { // field bolts never split a mark; the sheet lists them by place
   const x = look(models['girders, clipangle']), r = x.marks.assemblies.find((q) => q.ids.length === 5), s = asm(sheets(models['girders, clipangle'], x), r.mark).flatMap(words);
+  ok(s.filter((q) => q.trim() === EN['sheet.loose.others']).length === 1, 'and the group whose site bolts go with the beam across the web says so');
+  for (const gen of [2, null]) {   // a small sheet, the newer way and the older: a list without room there goes to a sheet of its own, whole, and the first one says where
+    const m = pairOf(gen), y = look(m), l = D.drawingSet(m.state, y.built, y.marks, { date: 'x', places: true, paper: 'A4' }).sheets, own = asm(l, r.mark), all = own.flatMap(words), low = own.flatMap((z) => z.items.filter((i) => i.k === 'text' && i.y < 6));
+    ok(!low.length, 'A4, ' + gen + ': nothing under the frame ' + low.map((i) => i.s)); if (gen) eq(own.map((z) => z.number), ['A-' + r.mark, 'A-' + r.mark + ' T'], 'A4, ' + gen + ': a sheet for the bolts'); if (gen) ok(words(own[0]).some((q) => q === 'Loose bolts and rods: see sheet A-' + r.mark + ' T'), 'A4, ' + gen + ': and the assembly\'s sheet says where');
+    eq(all.map((q) => LINE.exec(q)).filter(Boolean).reduce((n, q) => n + +q[1], 0), B.boltGroups(y, r).reduce((n, g) => n + g.bolts.length, 0), 'A4, ' + gen + ': every bolt is there');
+  }
   ok(r, 'five beams, one mark'); ok(s.includes(EN['sheet.loose.differ']) || s.some((q) => EN['sheet.loose.differ'].startsWith(q.slice(0, 20))), 'it says that they differ'); ok(s.some((q) => /x 50 A325/.test(q)) && s.some((q) => /x 60 A325/.test(q)), 'with both lengths');
 }
 // ---- 3. turned over ----
