@@ -2,7 +2,7 @@
 title: Colocar zapatas con armadura
 summary: Colocar zapatas rectangulares con sus parrillas, pedestales y barras de arranque, comprobarlas y sacar sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, enano, parrilla superior, solape, longitud comercial, horquilla, plano de armado, cuadro de zapatas, cimentación, armadura, barras, losa de cimentación, arranques, espigas, tabla de doblado, lista de barras, hormigón, ganchos, recubrimiento
-from: 727c2a93
+from: 676318bf
 ---
 
 Este tema trata de zapatas rectangulares bajo un pilar o varios. Las vigas, los pilares, los forjados y los muros se tratan en [Detallar hormigón armado](topic:reinforced-concrete). Cada zapata lleva una parrilla inferior en ambos sentidos y, si lo desea, barras de arranque que salen hacia arriba desde ella. Una zapata ya colocada también puede tener pedestales, parrilla superior, barras solapadas y arranques para más pilares. Las barras son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -99,6 +99,8 @@ Las barras idénticas (mismo tamaño, forma y dimensiones al milímetro) compart
 
 1. Abra la pestaña {{ui:Tabla de doblado}} en la parte inferior. Cada fila es una marca de barra: tamaño, forma, dimensiones A, B y C, cantidad, longitud de corte, longitud total, masa por metro, peso de cada una, peso total y uso de la barra.
 2. Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Doblado}} en el menú {{ui:Más}} del grupo {{ui:Salida}}, para `<name> bending schedule.csv`.
+
+Las columnas que siguen, una tabla por elemento y el [plan de corte](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold) son iguales para todo el hormigón del proyecto.
 
 Las formas son códigos propios de DetailCraft, no de una norma: S recta, L un doblez, U dos dobleces, T un cerco cerrado, X una horquilla. Las dimensiones son de exterior a exterior; la longitud de corte es la longitud exacta por la línea media a través de los dobleces. Véase [Referencia de armaduras](topic:rebar-reference).
 

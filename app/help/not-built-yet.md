@@ -85,6 +85,7 @@ DetailCraft builds these connections:
 | Corner bars at openings, punching shear reinforcement, seismic detailing (ACI 318-19 chapter 18) | Trimmers each side of an opening; check the rest yourself |
 | Reading a structural design program's own files | Export IFC from it: its IfcReinforcingBar come in as bars ([Bars from an IFC file](topic:reinforced-concrete#bars-from-an-ifc-file)) |
 | Shape codes beyond straight, one bend and a U; ACI 315 types for straight and one-hook bars | The three shapes print as BS 8666 00, 11, 21 or ACI Type 2; see [Rebar reference](topic:rebar-reference) |
+| Shape codes of your own for the bars; the stretch of a bar at its bends; prices and orders of bars | The [cutting plan](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold): how many of each length to buy, with a length you add to every bar |
 | Metric bars other than BS 4449 H8–H40 (e.g. CSA 10M–35M) | ASTM soft-metric names #10–#36, or BS bars |
 
 ## Drawings and exports

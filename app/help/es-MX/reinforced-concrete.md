@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC
-from: d2c5dde0
+from: 8859f86a
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -148,6 +148,24 @@ Una varilla ya doblada lleva su marca en la etiqueta. Cuando una lista vaya al t
 Una línea dice cuántas marcas son nuevas, ya no se usan o tienen otra cantidad desde la última lista. **Qué cambió desde la lista 1…** las muestra una por una, con la diferencia, en una tabla que se guarda como CSV o PDF para el taller. Solo se puede retirar la última lista, y hágalo solo si no salió. Cuando dos personas enviaron la misma marca para dos varillas distintas, la conserva la primera lista y la línea lo dice: avise al taller.
 
 Esto necesita las listas de varillas escritas a la manera nueva, como las tienen los proyectos nuevos; vea [Actualizar cómo se escriben los planos de un proyecto anterior](topic:drawings#update-how-the-sheets-of-an-older-project-are-written). En ellas, las varillas de la misma forma y otro fy también tienen marcas propias.
+
+En un proyecto así, cada varilla dice también su elemento y su acero, en la lista, en su CSV y en las hojas de doblado, y cada croquis lleva las letras A, B y C en los lados que miden. Una forma sin nombre no lleva croquis; sus ángulos están al lado. Debajo de la lista hay dos tablas más, cada una con su CSV y su PDF: {{ui:Varillas por elemento}}, para amarrar el armado, y {{ui:Acero por comprar, según la lista}}, metros y peso por calibre y acero.
+
+## Cortar las varillas de los largos que se venden
+
+{{ui:Plan de corte…}}, junto a la tabla de doblado, dice cuántas varillas comprar, en qué largos, y qué cortar de cada una. Está en todos los proyectos, también en los anteriores.
+
+1. En {{ui:Largos que se venden (mm)}} escriba lo que tiene su proveedor, por ejemplo `6000 9000 12000`. Para un calibre que se vende en otros largos use la casilla siguiente: `#8: 12000; H20: 9000 12000`.
+2. {{ui:Se pierde en cada corte (mm)}} es el ancho del corte de la sierra; deje 0 si corta con cizalla. {{ui:Se agrega a cada varilla (mm)}} es para el taller que quiere un poco de más en cada pieza. Los sobrantes más cortos que {{ui:Guardar sobrantes desde (mm)}} cuentan como desperdicio.
+3. En {{ui:Plan para}} elija todo el proyecto, una fase o una lista enviada. Compre por partes o para todo el proyecto, no las dos cosas.
+
+Estos largos se guardan en el proyecto y se pueden deshacer. El programa no pide nada a nadie.
+
+- Nunca se cortan varillas de distinto calibre o acero de una misma varilla comercial. El acero de las varillas leídas de un archivo dice «acero sin indicar»: pregunte antes de comprarlo.
+- El plan es bueno; no está demostrado que sea el mejor. Nunca compra más de lo que tomaría cortar cada varilla de una varilla comercial propia.
+- Una varilla más larga que todos los largos que se venden no está en el plan: se nombra arriba. Para vigas, losas y muros un botón hace los traslapes para el largo mayor que se vende, y eso cambia varillas y marcas. En una zapata, marque usted {{ui:Cortar las varillas al largo comercial}}.
+- Las longitudes de corte son las de la tabla de doblado. No se descuenta lo que se estira una varilla al doblarla.
+- La malla electrosoldada tiene su propia lista, {{ui:Hojas de malla por pedir}}.
 
 ## Planos de taller
 

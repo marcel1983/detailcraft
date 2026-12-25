@@ -342,7 +342,7 @@ export function bendingSchedule(footings, { settings = null, book = null } = {})
 }
 
 /** What the list cannot say of a bar in its three dimensions: it has a shape without a name, and maybe more sides than A, B and C. '' for any other. */
-export const beyondList = (r) => (/^(S|L|U|T|T90|X|X135)$/.test(r.shape) ? '' : t(Object.keys(r.dims).filter((k) => r.dims[k] !== undefined).length > 3 ? 'bar2.list.more-sides' : 'bar2.list.see'));
+export const beyondList = (r) => (/^(S|L|U|T|T90|X|X135)$/.test(r.shape) ? '' : t(Object.keys(r.dims).filter((k) => r.dims[k] !== undefined).length > 3 ? 'bar2.list.more-sides' : 'bar2.list.no-form'));
 
 /**
  * Bending schedule as CSV rows (header first). names (a project that writes its lists of bars the newer way, sheet-gen.js barListOn): (row) → the elements a bar is in, in words; the list then has the

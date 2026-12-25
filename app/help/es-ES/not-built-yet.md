@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: bd18b49f
+from: 2e53a8af
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -84,6 +84,7 @@ DetailCraft construye estas uniones:
 | Barras de esquina en huecos, armadura de punzonamiento, armado sísmico (ACI 318-19 capítulo 18) | Refuerzos (trimmers) a cada lado de un hueco; compruebe el resto usted mismo |
 | Leer los archivos propios de un programa de cálculo estructural | Exporte IFC desde él: sus IfcReinforcingBar entran como barras ([Barras de un archivo IFC](topic:reinforced-concrete#bars-from-an-ifc-file)) |
 | Códigos de forma distintos de recta, un doblez y en U; tipos de ACI 315 para barras rectas y con un gancho | Las tres formas se imprimen como BS 8666 00, 11, 21 o ACI tipo 2; consulte [Referencia de armaduras](topic:rebar-reference) |
+| Códigos propios para las formas de las barras; lo que se estira una barra al doblarla; precios y pedidos de barras | El [plan de corte](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold): cuántas comprar de cada longitud, con una longitud que usted añade a cada barra |
 | Barras métricas distintas de BS 4449 H8–H40 (p. ej., CSA 10M–35M) | Nombres métricos blandos ASTM #10–#36, o barras BS |
 
 ## Planos y exportaciones

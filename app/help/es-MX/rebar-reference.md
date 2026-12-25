@@ -2,7 +2,7 @@
 title: Referencia de varillas
 summary: Tamaños de barra, dimensiones de ganchos, códigos de forma, longitudes de corte y columnas de la tabla de doblado que usa DetailCraft.
 keywords: varilla, tamaños de barra, ganchos, diámetro de doblado, códigos de forma, longitud de corte, tabla de doblado, lista de barras, astm a615, aci 318
-from: 244c30cc
+from: 54fb414b
 ---
 
 ## Tamaños de barra
@@ -96,3 +96,5 @@ Una varilla más larga que el largo comercial se corta en piezas que se traslapa
 ## Columnas de la tabla de doblado
 
 La pestaña {{ui:Tabla de doblado}} y su CSV tienen estas columnas: Marca de barra, Tamaño, Forma, A (mm), B (mm), C (mm), Cantidad, Longitud de corte (mm), Longitud total (m), kg/m, Peso unitario (kg), Peso total (kg), Uso. La última fila suma la cantidad, la longitud y el peso.
+
+En un proyecto que escribe sus listas de varillas a la manera nueva siguen tres columnas: Elemento, Acero y Nota. La nota es para una varilla cuya forma no se puede decir con las tres dimensiones.

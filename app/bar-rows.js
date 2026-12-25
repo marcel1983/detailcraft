@@ -19,7 +19,7 @@ import { barOf } from './rc-detail.js';
 const inSizes = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 
 export function barPlaces(state, schedule, { footingMark = null, labels = null } = {}) {
-  const out = [], by = (rows) => new Map((rows || []).map((r) => [r.mark, r])), feet = by(schedule.footRows), rest = by(schedule.rcRows), seen = new Map();
+  const out = [], by = (rows) => new Map((rows || []).map((r) => [r.mark, r])), feet = by(schedule.footRows || schedule.rows), rest = by(schedule.rcRows), seen = new Map();
   const put = (place, row, n) => { const b = place.bars.find((x) => x.row === row); if (b) b.n += n; else place.bars.push({ row, n }); };
   for (const f of state.footings || []) {
     const label = footingMark?.get(f.id) || f.id, phase = f.phase || 1, key = label + '|' + phase; let p = seen.get(key);

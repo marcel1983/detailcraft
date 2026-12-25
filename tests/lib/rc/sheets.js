@@ -335,7 +335,7 @@ export function bendingSheets(rows, o) {
       const d = o.scheduleDims(r.shape, r.dims);
       const cells = [r.mark, o.barLabel(r.bar), '', o.shapeCode(r.shape), d.A === undefined ? '' : fmt(d.A), d.B === undefined ? '' : fmt(d.B), d.C === undefined ? '' : fmt(d.C), String(r.count), fmt(r.length), (r.totalLength / 1000).toFixed(2), r.totalWeight.toFixed(1), o.label ? o.label(r) : (r.roles || []).join('; ')];
       if (o.names) {
-        const used = cells.pop(), steel = r.grade || o.w('bar2.list.no-steel'), two = (l, x) => l.forEach((s, i) => T(s, x, y + (l.length > 1 ? 5.1 - i * 3.3 : 3), 2.1));
+        const used = cells.pop().replace(/∠/g, o.w('bar2.list.turned') + ' '), steel = r.grade || o.w('bar2.list.no-steel'), two = (l, x) => l.forEach((s, i) => T(s, x, y + (l.length > 1 ? 5.1 - i * 3.3 : 3), 2.1));
         cells.forEach((c, i) => { if (i !== 2) T(c, xs[i] + 1, y + (roomy ? 3 : 5.3), 2.3, { bold: i === 0 }); });
         if (roomy) { two(held(used, cols[11][1] - 2, 2.1, 2, o.textWidth), xs[11] + 1); two(namesIn(o, r, cols[12][1] - 2, 2.1, 2), xs[12] + 1); two(held(steel, xEnd - xs[13] - 2, 2.1, 2, o.textWidth), xs[13] + 1); }
         else { const max = xEnd - xs[3] - 1, rest = ' · ' + steel, a = held(used, max * 0.42, 2.1, 1, o.textWidth)[0] + ' · '; T(a + namesIn(o, r, max - o.textWidth(a + rest, 2.1, true), 2.1, 1)[0] + rest, xs[3] + 1, y + 1.5, 2.1); }

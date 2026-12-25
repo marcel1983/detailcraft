@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC
-from: d2c5dde0
+from: 8859f86a
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -148,6 +148,24 @@ Una barra ya doblada lleva su marca en la etiqueta. Cuando una lista vaya al tal
 Una línea dice cuántas marcas son nuevas, ya no se usan o tienen otra cantidad desde la última lista. **Qué ha cambiado desde la lista 1…** las muestra una a una, con la diferencia, en una tabla que se guarda como CSV o PDF para el taller. Solo se puede retirar la última lista, y hágalo solo si no salió. Cuando dos personas enviaron la misma marca para dos barras distintas, la conserva la primera lista y la línea lo dice: avise al taller.
 
 Esto necesita las listas de barras escritas a la manera nueva, como las tienen los proyectos nuevos; véase [Actualizar cómo se escriben los planos de un proyecto anterior](topic:drawings#update-how-the-sheets-of-an-older-project-are-written). En ellas, las barras de la misma forma y otro fy también tienen marcas propias.
+
+En un proyecto así, cada barra dice también su elemento y su acero, en la lista, en su CSV y en las hojas de doblado, y cada croquis lleva las letras A, B y C en los lados que miden. Una forma sin nombre no lleva croquis; sus ángulos están al lado. Debajo de la lista hay dos tablas más, cada una con su CSV y su PDF: {{ui:Barras por elemento}}, para atar la ferralla, y {{ui:Acero por comprar, según la lista}}, metros y peso por diámetro y acero.
+
+## Cortar las barras de las longitudes que se venden
+
+{{ui:Plan de corte…}}, junto a la tabla de doblado, dice cuántas barras comprar, en qué longitudes, y qué cortar de cada una. Está en todos los proyectos, también en los anteriores.
+
+1. En {{ui:Longitudes que se venden (mm)}} escriba lo que tiene su proveedor, por ejemplo `6000 9000 12000`. Para un diámetro que se vende en otras longitudes use la casilla siguiente: `#8: 12000; H20: 9000 12000`.
+2. {{ui:Se pierde en cada corte (mm)}} es el ancho del corte de la sierra; deje 0 si corta con cizalla. {{ui:Se añade a cada barra (mm)}} es para el taller que quiere algo de más en cada pieza. Los sobrantes más cortos que {{ui:Guardar sobrantes desde (mm)}} cuentan como desperdicio.
+3. En {{ui:Plan para}} elija todo el proyecto, una fase o una lista enviada. Compre por partes o para todo el proyecto, no ambas cosas.
+
+Estas longitudes se guardan en el proyecto y se pueden deshacer. El programa no pide nada a nadie.
+
+- Nunca se cortan barras de distinto diámetro o acero de una misma barra comercial. El acero de las barras leídas de un archivo dice «acero sin indicar»: pregunte antes de comprarlo.
+- El plan es bueno; no está demostrado que sea el mejor. Nunca compra más de lo que haría falta para cortar cada barra de una barra comercial propia.
+- Una barra más larga que todas las longitudes que se venden no está en el plan: se nombra encima. Para vigas, losas y muros un botón hace los solapes para la longitud mayor que se vende, y eso cambia barras y marcas. En una zapata, marque usted {{ui:Cortar las barras a la longitud comercial}}.
+- Las longitudes de corte son las de la tabla de doblado. No se descuenta lo que se estira una barra al doblarla.
+- La malla electrosoldada tiene su propia lista, {{ui:Paneles de malla a pedir}}.
 
 ## Planos de taller
 

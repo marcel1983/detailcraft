@@ -101,6 +101,8 @@ Identical bars (same size, shape and dimensions to the millimeter) share a bar m
 1. Open the {{ui:Bending schedule}} tab at the bottom. Each row is one bar mark: size, shape, dimensions A, B and C, count, cut length, total length, mass per meter, weight each, total weight, and what the bar is used for.
 2. Choose {{ui:Download CSV}} in the tab, or {{ui:Bending}} in the {{ui:Output}} group's {{ui:More}} menu, for `<name> bending schedule.csv`.
 
+The further columns, a table by element and the [cutting plan](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold) are the same for all concrete of the project.
+
 Shapes are DetailCraft's own codes, not a standard's: S straight, L one bend, U two bends, T a closed tie, X a crosstie. Dimensions are out to out; the cut length is the exact centerline length through the bends. See [Rebar reference](topic:rebar-reference).
 
 ## What DetailCraft does not check

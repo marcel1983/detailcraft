@@ -44,7 +44,7 @@ export function mountBarTables({ ST, root, print, edit, download, safeName, rest
   const TABLES = { element: { make: () => elementTable(places(), { codes: ST.settings.shapeCodes, naming: naming() }), num: [1, 2, 6, 7, 8, 9] }, buy: { make: () => buyTable(ST.schedule.rows, { naming: naming() }), num: [2, 3, 4] } };
   async function csv(kind) { if (await download(file(kind) + '.csv', '\ufeff' + toCsv(TABLES[kind].make()), 'text/csv')) print(t('bar2.list.saved')); }
   async function pdf(kind) {
-    const T = TABLES[kind], { bytes, missing } = await toPdf(tablePages([pageTable(t('bar2.list.t.' + kind), T.make(), kind === 'element' ? T.num.filter((v) => v > 1) : T.num, { total: true, notes: [t('bar2.list.note.' + kind)] })], { model: S().name, date: localDay(), paper: ST.settings.paper, up: kind === 'buy' }), { title: t('bar2.list.t.' + kind) });
+    const T = TABLES[kind], { bytes, missing } = await toPdf(tablePages([pageTable(t('bar2.list.t.' + kind), T.make(), kind === 'element' ? T.num.filter((v) => v > 1) : T.num, { total: true, notes: [t('bar2.list.note.' + kind)] })], { model: S().name, date: localDay(), paper: ST.settings.paper }), { title: t('bar2.list.t.' + kind) });
     if (await download(file(kind) + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(t('bar2.list.saved') + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : ''));
   }
   function more(table) {
@@ -123,7 +123,7 @@ export function mountBarTables({ ST, root, print, edit, download, safeName, rest
       el('div', { className: 'dlg-body-cc', style: 'overflow:auto;max-height:70vh' }, el('p', { className: 'dc-note' }, t('bar2.cut.what')), form, say, out),
       el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, button('barCutCsv', t('app.rep.csv'), false, csvOut), button('barCutPdf', t('bar2.sent.pdf'), false, pdfOut), button('barCutClose', t('page.dlg.close'), true, () => dlg.close())));
     off = m.on?.(() => { if (dlg?.open && !own) { if (ST.model !== m) dlg.close(); else fill(typing()); } });   // a colleague's edit, or an undo; what is being typed stays
-    dlg.addEventListener('close', () => { turn++; off?.(); dlg.remove(); dlg = null; restoreFocus(); });
+    dlg.addEventListener('close', () => { turn++; off?.(); dlg.remove(); dlg = null; const again = root.querySelector('[data-bar-cut-open]'); if (again) again.focus(); else restoreFocus(); });   // the list was drawn again meanwhile, and the link with it
     root.append(dlg); dlg.showModal(); fill();
   }
   return { names, links, more, open: openCut };

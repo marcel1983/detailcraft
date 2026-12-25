@@ -150,6 +150,24 @@ A line says how many marks are new, no longer used or in another quantity since 
 
 This needs the lists of bars written the newer way, as new projects have them; see [Update how the sheets of an older project are written](topic:drawings#update-how-the-sheets-of-an-older-project-are-written). There, bars of the same form and another fy also have marks of their own.
 
+In such a project each bar also says its element and its steel, in the list, its CSV and the bar-bending sheets, and each sketch has the letters A, B and C on the sides they measure. A form without a name has no sketch; its angles stand beside it. Below the list are two more tables, with a CSV and a PDF each: {{ui:Bars by element}}, for tying the cages, and {{ui:Steel to buy, as listed}}, meters and weight by size and steel.
+
+## Cut the bars from the lengths that are sold
+
+{{ui:Cutting plan…}} beside the bending schedule says how many bars to buy, in which lengths, and what to cut from each. It is there in every project, the older ones too.
+
+1. In {{ui:Lengths sold (mm)}} type what your supplier has, for example `6000 9000 12000`. For a size sold otherwise, use the next box: `#8: 12000; H20: 9000 12000`.
+2. {{ui:Lost at each cut (mm)}} is the width of the saw cut; leave 0 for a shear. {{ui:Added to each bar (mm)}} is for a shop that wants some spare on every piece. Rests shorter than {{ui:Keep rests from (mm)}} count as scrap.
+3. In {{ui:Plan for}} choose the whole project, a phase or a list that was sent. Buy by parts or for the whole project, not both.
+
+These lengths are kept in the project, and can be undone. The program orders nothing.
+
+- Bars of different size or steel are never cut from one another's stock. The steel of bars read from a file reads “steel not said”: ask before you buy it.
+- The plan is a good one, not proved to be the best. It never buys more than cutting each bar from a stock bar of its own would.
+- A bar longer than every length sold is not in the plan: it is named above it. For beams, slabs and walls a button makes their laps for the longest length sold, which changes bars and marks. In a footing, tick {{ui:Cut the bars to the stock length}} yourself.
+- Cut lengths are those of the bending schedule. What a bar stretches when it is bent is not taken off.
+- Welded mesh has its own list, {{ui:Mesh sheets to order}}.
+
 ## Shop drawings
 
 Choose {{ui:Output}} › {{ui:More}} › {{ui:Reinforcement drawings}}, {{ui:Reinforcement drawings}} in the {{ui:Concrete}} tab, or {{ui:Shop drawing}} beside one element. Each element gets a sheet with an elevation (a plan for a slab) showing every bar and its mark, the stirrup or tie zones and the laps dimensioned, and a section at the middle; then bar-bending sheets list every mark with a sketch of its shape, its dimensions, the number, the cut length and the weight.
