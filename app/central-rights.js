@@ -170,9 +170,10 @@ function placedBy(state, list, x) {
   const out = ownersOf(state, list, x); if (list !== 'connections' || !x?.extra) return out;
   mapExtra(x, { footing: (id) => { const f = byId(state, 'footings', id); if (f) out.push({ list: 'footings', id, x: f }); return id; } }); return out;
 }
+let counted = null;   // while reach() counts for one person in one state: whether each piece is in his zones, since every joint asks for its pieces again
 const namesOf = (zones) => zones.map((z) => z.name);
 function zoneWhy(zones, ops, now, after) {
-  const was1 = new Map(), is1 = now === after ? was1 : new Map(), whole = (list) => ({ code: 'whole', what: list, of: 'zones', zones: namesOf(zones) });
+  const was1 = counted || new Map(), is1 = now === after ? was1 : new Map(), whole = (list) => ({ code: 'whole', what: list, of: 'zones', zones: namesOf(zones) });
   const inside = (state, o) => { const known = state === now ? was1 : is1; let v = known.get(o.x); if (v === undefined) { const p = placeIn(state, o.list, o.x); known.set(o.x, v = p ? covered(zones, p) : null); } return v; };
   const say = (state, o, left) => { const p = placeIn(state, o.list, o.x); let place = ''; try { place = p ? placeOf(state, p[0][0], p[0][1]).slice(0, 60) : ''; } catch { /* without it */ } return { code: 'zone', what: { list: o.list, id: String(o.id), ...Object.fromEntries(['type', 'profile', 'name', 'kind'].filter((k) => typeof o.x[k] === 'string' && o.x[k]).map((k) => [k, o.x[k].slice(0, 80)])), ...(place ? { place } : {}) }, zones: namesOf(zones), ...(left ? { left: true } : {}) }; };
   return each(ops, now, after, (list, was, is) => {
@@ -189,7 +190,8 @@ export const COUNTED = Object.freeze(['members', 'footings', 'stairs', 'plant', 
 export function reach(who, state) {
   const ops = (l) => (listAt(state, l) || []).map((x) => [{ o: 'put', path: [...l.split('/'), '#' + x.id, 'name'] }]), all = COUNTED.flatMap(ops), joints = ops('connections'), of = all.length, jOf = joints.length;
   if (!who?.rights.includes('detail')) return { n: 0, of, j: 0, jOf }; if (!limited(who)) return { n: of, of, j: jOf, jOf };
-  return askMany(() => { const [n, j] = [all, joints].map((l) => l.filter((o) => !limitWhy(who, o, state, state)).length); return { n, of, j, jOf }; });
+  counted = new Map();
+  try { return askMany(() => { const [n, j] = [all, joints].map((l) => l.filter((o) => !limitWhy(who, o, state, state)).length); return { n, of, j, jOf }; }); } finally { counted = null; }
 }
 /** Many questions about the same states, one after the other: what was looked up for one stays for the next. The states may not change meanwhile. */
 export function askMany(fn) { const was = index, kept = keepIndex; keepIndex = true; index = new Map(); try { return fn(); } finally { keepIndex = kept; index = was; } }

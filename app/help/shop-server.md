@@ -88,11 +88,11 @@ What each may do is set in the page of every project, under {{ui:What each may d
 |---|---|
 | Beam, column, brace | along its whole axis; a bent one along its curve |
 | Plate, slab, wall, concrete beam or column | at all its corners |
-| Footing | at its middle; a long one along its axis |
+| Footing | at its middle; one that reaches more than 2 m from it, or stands more than 2 m high or deep, at its corners less those 2 m |
 | Stair, rack, handrail, platform | in all its pieces |
 | Joint, weld, base plate, shop record | in all the pieces it joins or names, a base plate in its footing too |
 
-- The {{ui:Edge that still counts as inside, mm}} is 300 at first, so a column on the border line is in both zones.
+- The {{ui:Edge that still counts as inside, mm}} is 300 at first, so a column on the border line is in both zones. You can type numbers as the page shows them: 12,000 is twelve meters, not 12 mm.
 - A beam from one zone into the next is only for a person who has both, and so is its joint. Let zones overlap by the bay on the border when two people need it.
 - A piece cannot be taken out of a zone, or fetched from another, with a move. Grids, levels, sheets, profiles and settings are of the whole job, and so is anything whose place cannot be told.
 - Moving a grid line does not move a zone. The page says which corners no longer lie on their lines.

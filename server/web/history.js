@@ -3,7 +3,7 @@
  * history.js — the history of a project with filters (server/web/): who did what, when, on which piece, as far back as it is kept, and for who manages the project also who changed rights, versions and names. It only shows;
  * nothing here changes or removes a line. What is ticked can be taken back (take-back.js). As a table for a spreadsheet: all that fits the filters, 20,000 rows at most.
  *
- *   showHistory(box, project, p, again, piece)     piece: 'members/#m12', from the window of the program or a row; '' every one
+ *   showHistory(box, project, p, again, piece) → { again() }     piece: 'members/#m12', from the window of the program or a row; '' every one. again(): the zones or the rights have just changed on the same page
  *   showActs(box)                                  what was done on the server itself (administrators)
  */
 import { el, put, t, has, api, btn, field, tell, status, errText, when, download, lang } from './parts.js';
@@ -80,7 +80,8 @@ export async function showHistory(box, id, p, again, piece = '') {
   const manage = p.rights.includes('manage'), every = manage && !p.phases && !p.kinds && !p.zones, ticked = new Set(), count = el('span', { className: 'note', role: 'status' }), base = 'p/' + id; let only = piece;
   const how = pick(['', 'add', 'del', 'set', 'shop', 'issue', 'joined', 'taken', 'back', ...(manage ? ['rules'] : [])], (k) => t('central.hist.how.' + k), () => void V.load()), kind = pick(['', ...KINDS], (k) => t('central.kind.' + k), () => void V.load());
   const phase = el('input', { type: 'number', min: 1, max: 999, step: 1, className: 'short', onchange: () => void V.load() }), mark = el('input', { type: 'text', maxLength: 60, spellcheck: false, className: 'short', onchange: () => { only = ''; one(); void V.load(); } }), chip = el('p', { hidden: true });
-  const zone = pick([''], () => '', () => void V.load()); api(base + '/zones').then(({ zones }) => { zone.append(...zones.map((z) => el('option', { value: z.id }, z.name))); zone.closest('.field').hidden = !zones.length; }).catch(() => {});
+  const zone = pick([''], () => '', () => void V.load()); 
+  const places = async () => { const { zones } = await api(base + '/zones'), was = zone.value; put(zone, zone.options[0], ...zones.map((z) => el('option', { value: z.id }, z.name))); zone.value = zones.some((z) => z.id === was) ? was : ''; zone.closest('.field').hidden = !zones.length; }; void places().catch(() => {});
   const one = (name = '') => { chip.hidden = !only; if (only) { mark.value = ''; put(chip, t('central.hist.only', { what: name || only.split('/#').pop() }), ' ', btn(t('central.hist.only.off'), () => { only = ''; one(); void V.load(); }, { key: 'every-piece', className: 'quiet' })); } };
   const tell2 = () => { count.textContent = ticked.size ? t('central.undo.ticked', { n: ticked.size }) : ''; undo.disabled = !ticked.size; }, undo = btn(t('central.hist.undo'), () => takeBack(id, again, { qs: [...ticked].sort((a, b) => a - b) }), { key: 'undo-ticked', disabled: true });
   const line = (d) => { const l = d.what.list, can = ONE.has(l) && d.what.id && !only; return [did(d), can ? btn(t('central.hist.this'), () => { only = l + '/#' + d.what.id; one(thing({ ...d.what, profile: '' })); void V.load(); }, { className: 'quiet', key: 'this-piece', 'aria-label': t('central.hist.this.of', { what: thing(d.what) }) }) : null].filter(Boolean); };
@@ -93,6 +94,7 @@ export async function showHistory(box, id, p, again, piece = '') {
   });
   V.onClear(() => { ticked.clear(); tell2(); }); box.prepend(el('p', {}, t(manage ? 'central.hist.text.manage' : 'central.hist.text')), el('p', { className: 'note' }, t('central.v.edits.marks')), chip); one();
   if (piece) setTimeout(() => box.closest('section')?.scrollIntoView(), 0); void V.load();
+  return { async again() { await places().catch(() => {}); if (!ticked.size) await V.load(); } };   // what somebody has ticked stays as he ticked it
 }
 
 export function showActs(box) {

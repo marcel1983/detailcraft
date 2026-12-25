@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 4a252a11
+from: 6403358e
 ---
 
 ## Qué aprenderá
@@ -87,11 +87,11 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 |---|---|
 | Viga, pilar, arriostramiento | a lo largo de todo su eje; si es curva, a lo largo de su curva |
 | Chapa, losa, muro, viga o pilar de hormigón | en todas sus esquinas |
-| Zapata | en su centro; una larga, a lo largo de su eje |
+| Zapata | en su centro; si llega a más de 2 m de él, o tiene más de 2 m de alto o de fondo, en sus esquinas menos esos 2 m |
 | Escalera, rack, barandilla, plataforma | en todas sus piezas |
 | Unión, soldadura, placa base, registro del taller | en todas las piezas que une o nombra; una placa base, también en su zapata |
 
-- El {{ui:Borde que todavía cuenta como dentro, mm}} es de 300 al principio, así que un pilar en la línea del borde está en las dos zonas.
+- El {{ui:Borde que todavía cuenta como dentro, mm}} es de 300 al principio, así que un pilar en la línea del borde está en las dos zonas. Puede escribir los números como los muestra la página: 12.000 son doce metros, no 12 mm.
 - Una viga que va de una zona a la siguiente es solo de quien tiene las dos, y su unión también. Si dos personas la necesitan, solape las zonas en el vano del borde.
 - Una pieza no se puede sacar de una zona, ni traer de otra, moviéndola. Los ejes, los niveles, los planos, los perfiles y los ajustes son de toda la obra, igual que todo lo que no se puede saber dónde está.
 - Mover un eje no mueve una zona. La página dice cuáles esquinas ya no están en sus ejes.

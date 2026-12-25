@@ -5,7 +5,8 @@
  *   zonePlan(state, zones) → { zones: [zone with `off`: how many of its corners and heights no longer lie on the lines and levels it was made on, `n`: pieces wholly in it],
  *                              lines: [{ say, a, b } | { say, c, r, a0, a1 }], points: [[x, y, 'A/1'] ..], grids: [{ id, name, x: [labels], y: [labels] }] of the straight ones, levels: [[name, z]],
  *                              pieces, none (pieces wholly in no zone), across: the middles in plan of those of them that are partly in one, all: the pieces as lines in plan }
- *   reachOf(state, people) → { id: { n, of, j, jOf } }     how many pieces and joints each may change (central-rights.js reach)
+ *   reachOf(now, people) → { id: { n, of, j, jOf } }, a promise     how many pieces and joints each may change (central-rights.js reach). One person after the other, and what waits in the thread, edits above all, comes in
+ *                              between; people with the same rights are counted once. now() → { state, q }: the model as it is then and the number of its last edit
  */
 import { placeIn, covered, touches, movedOff } from '../app/zones.js';
 import { reach, COUNTED } from '../app/central-rights.js';
@@ -29,4 +30,14 @@ export function zonePlan(state, zones) {
     levels: state.levels.map((l) => [l.name, r(l.z)]),
   };
 }
-export const reachOf = (state, people) => Object.fromEntries(people.map((p) => [p.id, reach(p, state)]));
+const COUNTS = new Map();   // what was counted at the last edit, for the next question: the page asks again after every tick
+let at = null;
+export async function reachOf(now, people) {
+  const out = {};
+  for (const p of people) {
+    const { state, q } = now(), key = JSON.stringify([p.rights, p.phases, p.kinds, p.zones, p.places]); if (at?.state !== state || at.q !== q || COUNTS.size > 500) { COUNTS.clear(); at = { state, q }; }
+    const known = COUNTS.get(key); out[p.id] = known || reach(p, state);
+    if (!known) { COUNTS.set(key, out[p.id]); await new Promise((r) => setImmediate(r)); }
+  }
+  return out;
+}

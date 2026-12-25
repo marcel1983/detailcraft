@@ -6,6 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import net from 'node:net';
 import http from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { ok, done, srv, HERE, TMP, words, beam, go, Md, settle } from '../lib/room-kit.mjs';
 const { Users } = await srv('users.mjs'), { Projects } = await srv('projects.mjs'), { Copies } = await srv('copies.mjs'), { makeWeb } = await srv('web.mjs'), { loadConfig } = await srv('config.mjs'), { strings } = await srv('page.mjs');
 const DIR = path.join(TMP, 'web'), eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, [a, b]), said = []; fs.mkdirSync(DIR);
@@ -46,6 +47,12 @@ const box = (x0, x1) => [[x0, 0], [x1, 0], [x1, 6000], [x0, 6000]], make = (as, 
 { // it lasts, and what is broken in the file fits nothing
   await give('dan', 'eva', { rights: ['detail'], phases: null, kinds: null, zones: ['zn-2'] }); await settle(); web.server.closeAllConnections?.(); await new Promise((r) => web.server.close(r)); await projects.stop(); eq(await (async () => { const P = all(); const w = P.whoIn(users.get(id.eva), P.get(p)); return [w.zones, w.places.map((z) => z.name)]; })(), [['zn-2'], ['South']], 'after a restart');
   const j = file(); j.zones[0] = { ...j.zones.find((z) => z.id === 'zn-2'), pts: 'x' }; j.zones = j.zones.slice(0, 1); fs.writeFileSync(F, JSON.stringify(j)); const P = all(), w = P.whoIn(users.get(id.eva), P.get(p)); eq([w.zones, w.places], [['zn-2'], []], 'a zone that cannot be read holds nothing, and she is not let into all');
+}
+{ // what is typed in the form
+  const { readMm, readCorners } = await import(pathToFileURL(path.join(HERE, 'server/web/zone-text.js')).href), at = (l) => l.map((s) => readMm(s));
+  eq(at(['1,000', '4,000', '12,000', '12.000', '1.250.000', '1,250,000', '-4,000', '−300', '12 000', '12\u202f000', '12,000.4', '12.000,6', '300', '0', '+250', '12.5', '12,4', '0,5', '1200,5']), [1000, 4000, 12000, 12000, 1250000, 1250000, -4000, -300, 12000, 12000, 12000, 12001, 300, 0, 250, 13, 12, 1, 1201], 'thousands as the page writes them, in either form'); eq(at(['', 'x', '1,2,3', '1,00,000', '1e5', '12,000,5x', '--5']).map(Number.isNaN), Array(7).fill(true), 'or nothing');
+  for (const l of ['en', 'es-MX', 'es-ES', 'fr', 'de']) eq([300, 1000, 4000, 12000, -24000, 1234567].map((v) => readMm(v.toLocaleString(l))), [300, 1000, 4000, 12000, -24000, 1234567], 'what the page shows in ' + l + ' can be typed back');
+  const want = [[0, 0], [12000, 0], [12000, 6000]]; for (const s of ['0 0\n12000 0\n12000 6000', '0, 0\n12000, 0\n12000, 6000', '0,0\n12000,0\n12000,6000', '0; 0\n12,000; 0\n\n12,000; 6,000\n', '(0; 0)\n(12.000; 0)\n(12.000; 6.000)', '12,000, 6,000\n0, 0\n12,000 0', '0  0\r\n12000\t0\r\n12000 , 6000']) eq(readCorners(s)?.sort((a, b) => a[0] - b[0] || a[1] - b[1]), want, 'corners: ' + s); eq(['12,000', '12000', '1 2 3', '1,2,3', 'a b', '5,', '; 5'].map(readCorners), Array(7).fill(null), 'a line that is no corner');
 }
 { // the page has its words in three languages, and a name is text
   const web1 = ['zones.js', 'zone-plan.js', 'rights.js', 'history.js'].map((f) => fs.readFileSync(path.join(HERE, 'server/web', f), 'utf8')).join('\n'), keys = [...new Set([...web1.matchAll(/'(central\.(?:zones|act\.zone|rights\.reach)[a-z.]*[a-z])'/g)].map((x) => x[1]))].filter((k) => k !== 'central.zones.line'), en = words('en'); ok(keys.length > 45, 'words of the page', keys.length);

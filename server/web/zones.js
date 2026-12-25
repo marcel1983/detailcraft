@@ -7,11 +7,10 @@
 import { el, put, t, api, btn, field, table, dialog, status } from './parts.js';
 import { cleanZone, ZONES } from '/assets/apps/detailcraft/dev/zone-shape.js';
 import { zonePlan } from './zone-plan.js';
+import { readMm, readCorners } from './zone-text.js';
 
-const num = (v) => v.toLocaleString(document.documentElement.lang), parse = (s) => { const v = String(s).trim().replace(/\s/g, ''); return /^[-+−]?\d+([.,]\d+)?$/.test(v) ? Math.round(Number(v.replace('−', '-').replace(',', '.'))) : NaN; };
+const num = (v) => v.toLocaleString(document.documentElement.lang);
 const say = (why) => t('central.err.zone-' + why);
-/** Corners as they are typed: a line for each, x and y with a space or a semicolon between them. */
-function corners(text) { const out = []; for (const l of text.split('\n')) { if (!l.trim()) continue; const p = l.trim().split(/[\s;]+/).map(parse); if (p.length !== 2 || p.some(Number.isNaN)) return null; out.push(p); } return out; }
 
 export async function showZones(box, id, p, changed = () => {}) {
   const whole = p.rights.includes('manage') && !p.phases && !p.kinds && !p.zones, base = `p/${id}/zones`; let D = await api(base);
@@ -29,8 +28,8 @@ export async function showZones(box, id, p, changed = () => {}) {
     const g = el('select', { onchange: () => fill() }, ...D.grids.map((q, i) => el('option', { value: String(i) }, q.name || t('central.zones.grid.main')))), sel = [0, 1, 2, 3].map(() => el('select', {})), labels = ['x.from', 'x.to', 'y.from', 'y.to'].map((k) => t('central.zones.line.' + k));
     const fill = () => { const q = D.grids[g.value || 0]; sel.forEach((s, i) => { const l = i < 2 ? q.x : q.y; put(s, ...l.map((n, k) => el('option', { value: String(k) }, n))); s.value = String(i % 2 ? l.length - 1 : 0); }); };
     const lines = () => { const q = D.grids[g.value || 0], [a, b, c, d] = sel.map((s) => Number(s.value)); if (a === b || c === d) { note.textContent = t('central.zones.line.same'); return; } typed.value = [[a, c], [b, c], [b, d], [a, d]].map(([i, k]) => q.at[i][k].join('  ')).join('\n'); draw(); };
-    const draw = () => { const l = corners(typed.value), r = l?.length > 2 ? cleanZone({ name: 'x', pts: l }) : null; note.textContent = l === null ? say('number') : r?.why ? say(r.why) : r ? t('central.zones.area', { m2: num(Math.round(area(r.zone.pts) / 1e6)) }) : t('central.zones.pick'); const last = document.activeElement?.closest?.('.points') ? document.activeElement.dataset.at : ''; put(plan, zonePlan(D, D.zones.filter((q) => q.id !== z?.id), { corners: l || [], onCorner: toggle })); if (last) plan.querySelector(`[data-at="${CSS.escape(last)}"]`)?.focus(); };
-    const toggle = (c) => { const l = corners(typed.value) || [], i = l.findIndex((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 10); if (i >= 0) l.splice(i, 1); else l.push([c[0], c[1]]); typed.value = l.map((q) => q.join('  ')).join('\n'); draw(); };
+    const draw = () => { const l = readCorners(typed.value), r = l?.length > 2 ? cleanZone({ name: 'x', pts: l }) : null; note.textContent = l === null ? say('number') : r?.why ? say(r.why) : r ? t('central.zones.area', { m2: num(Math.round(area(r.zone.pts) / 1e6)) }) : t('central.zones.pick'); const last = document.activeElement?.closest?.('.points') ? document.activeElement.dataset.at : ''; put(plan, zonePlan(D, D.zones.filter((q) => q.id !== z?.id), { corners: l || [], onCorner: toggle })); if (last) plan.querySelector(`[data-at="${CSS.escape(last)}"]`)?.focus(); };
+    const toggle = (c) => { const l = readCorners(typed.value) || [], i = l.findIndex((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 10); if (i >= 0) l.splice(i, 1); else l.push([c[0], c[1]]); typed.value = l.map((q) => q.join('  ')).join('\n'); draw(); };
     const every = el('input', { type: 'radio', name: 'zone-z', checked: !z?.z }), some = el('input', { type: 'radio', name: 'zone-z', checked: !!z?.z }), hs = [0, 1].map((i) => el('input', { type: 'text', inputMode: 'numeric', className: 'short', value: z?.z ? String(z.z[i]) : '', 'aria-label': t(i ? 'central.zones.z.to' : 'central.zones.z.from'), oninput: () => { some.checked = true; } })), lv = [0, 1].map((i) => el('select', { 'aria-label': t(i ? 'central.zones.z.to.level' : 'central.zones.z.from.level'), onchange: (e) => { if (e.target.value !== '') { hs[i].value = e.target.value; some.checked = true; } } }, el('option', { value: '' }, t('central.zones.level')), ...D.levels.map(([n, v]) => el('option', { value: String(v) }, `${n} (${num(v)})`))));
     if (D.grids.length) fill(); draw();
     const used = D.used?.[z?.id] || [];
@@ -42,9 +41,9 @@ export async function showZones(box, id, p, changed = () => {}) {
         el('fieldset', {}, el('legend', {}, t('central.zones.heights')), el('label', { className: 'check' }, every, ' ', t('central.zones.z.all')), el('br'), el('label', { className: 'check' }, some, ' ', t('central.zones.z.some')), ...[0, 1].map((i) => el('div', { className: 'filters' }, el('span', { className: 'zone-ft' }, t(i ? 'central.zones.z.to' : 'central.zones.z.from')), hs[i], lv[i]))),
         field(t('central.zones.edge'), edge, t('central.zones.edge.note'))), el('div', {}, plan, note)),
     ].filter(Boolean), submit: async (tellIn) => {
-      const l = corners(typed.value); if (!l) { tellIn(say('number')); typed.focus(); return false; }
-      const zz = some.checked ? hs.map((h) => parse(h.value)) : null; if (zz?.some(Number.isNaN)) { tellIn(say('heights')); return false; }
-      const r = cleanZone({ name: name.value, pts: l, z: zz, edge: parse(edge.value) }); if (r.why) { tellIn(say(r.why)); return false; }
+      const l = readCorners(typed.value); if (!l) { tellIn(say('number')); typed.focus(); return false; }
+      const zz = some.checked ? hs.map((h) => readMm(h.value)) : null; if (zz?.some(Number.isNaN)) { tellIn(say('heights')); return false; }
+      const r = cleanZone({ name: name.value, pts: l, z: zz, edge: readMm(edge.value) }); if (r.why) { tellIn(say(r.why)); return false; }
       return api(base, { id: z?.id || '', name: r.zone.name, pts: r.zone.pts, z: r.zone.z, edge: r.zone.edge, ...(z ? { was: { name: z.name, pts: z.pts, z: z.z, edge: z.edge } } : {}) });
     } });
     if (done) { await again(); status(done.used.length ? t('central.zones.done.whose', { name: name.value.trim(), list: done.used.join(', ') }) : t('central.zones.done', { name: name.value.trim() })); }
