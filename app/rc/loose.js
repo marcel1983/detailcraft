@@ -85,13 +85,14 @@ export function tidy(pts) {
 const onLeg = (deg, rc) => rc * Math.tan(deg * Math.PI / 360);
 
 /** A side shorter than its two bends is a curve that runs back on itself: vertex, end of the first arc, start of the next (behind it), vertex.
- *  Those two points are no corners. They are dropped only where they are exactly the ends of the two arcs; anything else stays as it is. */
+ *  Those two points are no corners, nor are they when they all but meet (0.1 mm): rounded, they would read as two small bends.
+ *  They are dropped only where they are exactly the ends of the two arcs; anything else stays as it is. */
 export function unturn(pts, rc) {
   if (!(rc > 0)) return pts;
   const p = pts.slice(), turn = (a, b, c) => bends([a, b, c])[0];
   for (let i = 2; i + 3 < p.length; i++) {
     const [from, v, e1, s2, w, to] = p.slice(i - 2, i + 4), out = sub(e1, v), d = norm(out);
-    if (dot(sub(s2, e1), d) >= 0 || dot(sub(w, s2), d) <= 0 || dot(sub(w, v), d) <= 0) continue;
+    if (dot(sub(s2, e1), d) >= 0.1 || dot(sub(w, s2), d) <= 0 || dot(sub(w, v), d) <= 0) continue;
     if ([s2, w].some((q) => { const r = sub(q, v); return len(sub(r, mul(d, dot(r, d)))) > 0.1; })) continue;
     const t1 = onLeg(turn(from, v, e1), rc), t2 = onLeg(turn(s2, w, to), rc), same = (a, b) => Math.abs(a - b) < 0.1 + 0.005 * b;
     if (same(len(out), t1) && same(len(sub(w, s2)), t2)) p.splice(i, 2);

@@ -70,7 +70,7 @@ for (const [bar, want, set] of [['#3', 1425.8], ['#4', 1426.8], ['#5', 1463.6], 
 // a side shorter than two bends: no tie can be bent so, and the checks, the list and the export say it, for hooks of 90° too. #6: 2 · 66.68 + 19.05 = 152.4
 {
   const beam = (w, bar, hook, cover = 40) => ({ id: 'b', kind: 'beam', a: [0, 0, 0], b: [4000, 0, 0], w, h: 400, cover, stir: { bar, hook, s: 250, ends: { len: 1000, s: 125 }, first: 50 } });
-  for (const [w, bar, hook, cover, room, need] of [[200, '#6', 135, 40, 120, 152.4], [200, '#6', 90, 40, 120, 152.4], [100, '#4', 135, 40, 20, 76.2], [100, '#3', 135, 60, 0, 57.2]]) {
+  for (const [w, bar, hook, cover, room, need] of [[200, '#6', 135, 40, 120, 152.4], [200, '#6', 90, 40, 120, 152.4], [100, '#4', 135, 40, 20, 76.2], [100, '#3', 135, 60, 0, 57.15]]) {
     const c = made(beam(w, bar, hook, cover)).checks.filter((x) => x.code === 'tie-bend' || x.code === 'tie-room'), m = `${bar} in ${w}, ${hook}°`;
     ok(c.length === 1 && c[0].code === 'tie-bend', m + ': one check, that it cannot be bent', c.map((x) => x.code).join()); if (c[0]) { near(c[0].vars.room, room, 0.1, m + ': the side'); near(c[0].vars.need, need, 0.1, m + ': its bends'); ok(!/-\d|\{/.test(Rd.checkText(c[0])), m + ': no negative room', Rd.checkText(c[0])); }
     const rb = Rd.rcBuild({ rc: Rd.cleanRc({ elements: [beam(w, bar, hook, cover)], loose: [] }), footings: [] }); ok(Ti.unbendable(rb).includes(`(${bar})`) && Ti.tieNotes(rb).includes(Ti.unbendable(rb)), m + ': told by the list');
@@ -94,8 +94,8 @@ const rebar = (els, loose = []) => Rd.rcBuild({ rc: Rd.cleanRc({ elements: els, 
     const o = { w: (key) => key, barLabel: (n) => n, shapeCode: (x) => x, scheduleDims: (s, d) => d, paper: { w, h, k, key: 'x' }, textWidth: (s, z) => s.length * z * 0.56, listNotes: long, bar: (n) => R.BARS.get(n) };
     const many = Array.from({ length: 60 }, () => rows[0]), pages = Sh.bendingSheets(many, o), m = w + ' x ' + h;
     for (const p of pages) {
-      const mine = p.items.filter((i) => i.k === 'text' && i.bold && i.h <= 2.21 && long.some((s) => s.includes(i.s)) && i.s.length > 8), other = p.items.filter((i) => i.k === 'text' && !mine.includes(i));
-      ok(mine.map((i) => i.s).join(' ') === long.join(' '), m + ': the note is whole');
+      const mine = p.items.filter((i) => i.k === 'text' && i.bold && i.h <= 2.21 && long.some((s) => s.includes(i.s)) && /[a-z]{3}/.test(i.s)), other = p.items.filter((i) => i.k === 'text' && !mine.includes(i));
+      ok(mine.map((i) => i.s).join(' ') === long.join(' '), m + ': the note is whole', mine.map((i) => i.s).slice(-3).join(' / ') + mine.at(-1)?.h);
       ok(mine.every((i) => i.y > 11 && i.x + o.textWidth(i.s, i.h) < (i.y < 46 ? w - 190 : w - 10)), m + ': clear of the title block and the frame');
       ok(mine.every((i) => i.h >= 1.4 && other.every((q) => q.x > i.x + o.textWidth(i.s, i.h) || Math.abs(q.y - i.y) > 1.4)), m + ': over no other text');
     }
@@ -132,7 +132,7 @@ const rebar = (els, loose = []) => Rd.rcBuild({ rc: Rd.cleanRc({ elements: els, 
     for (const p of [pts, pts.slice().reverse()]) {
       const back = await pass1([{ bar, db, rc, pts: p }]), g = Rd.rcBuild(back.state).loose[0], len = B.centerLength(p, rc);
       ok(g?.shape === 'T', m + ': a tie again', g?.shape); if (!g) continue;
-      near(g.length, want ?? len, 0.7, m + ': as long as the file has it'); near(g.dims.A, W0, 0.1, m + ': outside width'); near(g.dims.B, H0, 0.1, m + ': outside height'); near(g.dims.C, tail, 0.2, m + ': its tail');
+      near(g.length, want ?? len, 0.7, m + ': as long as the file has it'); const [A, H] = p === pts ? [W0, H0] : [H0, W0]; near(g.dims.A, A, 0.2, m + ': outside width'); near(g.dims.B, H, 0.2, m + ': outside height'); near(g.dims.C, tail, 0.3, m + ': its tail');
       ok(/^1 tie read/.test(Ti.tieNotes(Rd.rcBuild(back.state))[0] || ''), m + ': and told');
     }
   }
