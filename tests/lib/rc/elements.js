@@ -484,7 +484,7 @@ export function elementBars(el, ctx) {
     const xs = spread(-xm, xm, el.long.nw), ys = spread(-ym, ym, el.long.nd), shifted = sideBySide && kMax > 1 ? pos.map(([x, y]) => { const v = norm([-(x || 1e-9), -(y || 1e-9), 0]); return { x: x + v[0] * lb.db, y: y + v[1] * lb.db, db: lb.db }; }) : [];
     const X = el.ties.inner ? columnTies({ P, ex, ey, xs, ys, box: [el.w / 2 - c, el.d / 2 - c], clear: [clearW, clearD], b: lb, q: tb, rc: rcS, code: S.code, inner: el.ties.inner, zs, hi: el.top === 'hook' ? H - c - lb.db / 2 - rcB : H, bars: [...pos.map(([x, y]) => ({ x, y, db: lb.db })), ...shifted] }) : null;
     info.cross = (X?.ties || []).map((q) => ({ ...q, group: C.add('cross', el.ties.bar, el.ties.inner?.ends === 135 ? 'X135' : 'X', q.pts, rcS) }));
-    info.held = X || { want: { w: [], d: [] }, held: { w: [], d: [] }, free: { w: freeBars(xs.length, clearW, []), d: freeBars(ys.length, clearD, []) }, fit: {}, bent: [], stack: 0 };
+    info.held = X || { want: { w: [], d: [] }, held: { w: [], d: [] }, free: { w: freeBars(xs.length, clearW, []), d: freeBars(ys.length, clearD, []) }, fit: {}, bent: [], stack: 0, top: null };
     info.crossGaps = [clearW, clearD]; info.stations = zs; info.setIssues = setIssues; info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.zoneLen = zoneReach(zs, el.ties.ends.len); info.positions = pos; info.clear = Math.min(clearW, clearD); info.lap = { req: lapReq, use: lapUse }; info.tail = tail; info.tieRoom = tieRoom(tb, el.ties.hook, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value, rcS); info.tieSide = tieSide(tb, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, rcS);
   } else {
     panelBars(el, ctx, C, laps, info, { LP, marks, noteIssues, noteLap, withShare, sideBySide, setIssues });
@@ -674,6 +674,7 @@ function crossChecks(el, { held: X }) {
   if (X.bent.length) say('cross-bend', 'cross-bend', { bar, which: which(Object.fromEntries(X.bent.map((s) => [s, X.want[s]]))) }, 'error');
   for (const s of ['w', 'd']) if (X.fit[s]) say('cross-fit:' + s, 'cross-fit-' + X.fit[s].why, { bar, which: which({ [s]: X.fit[s].bad }), mm: r1(X.fit[s].mm) });
   if (X.stack) say('cross-stack', 'cross-stack', { bar, mm: r1(X.stack) });
+  if (X.top) say('cross-top', 'cross-top', { bar, n: X.top.n, of: X.top.of });
   return out;
 }
 const note = (id, code, clause, vars = {}) => ({ id, code, clause, status: 'note', severity: 'note', vars });

@@ -2,7 +2,7 @@
 title: Referencia de armadura
 summary: Diámetros de barra, dimensiones de ganchos, códigos de forma, longitudes de corte y columnas de la tabla de doblado que usa DetailCraft.
 keywords: armadura, diámetros de barra, ganchos, diámetro de doblado, códigos de forma, longitud de corte, tabla de doblado, lista de barras, astm a615, aci 318
-from: 244c30cc
+from: 54fb414b
 ---
 
 ## Diámetros de barra
@@ -96,3 +96,5 @@ Una barra más larga que la longitud comercial se corta en piezas que se solapan
 ## Columnas de la tabla de doblado
 
 La pestaña {{ui:Tabla de doblado}} y su CSV tienen estas columnas: Marca de barra, Tamaño, Forma, A (mm), B (mm), C (mm), Cantidad, Longitud de corte (mm), Longitud total (m), kg/m, Peso unitario (kg), Peso total (kg) y Utilizada para. La última fila totaliza la cantidad, la longitud y el peso.
+
+En un proyecto que escribe sus listas de barras a la manera nueva siguen tres columnas: Elemento, Acero y Nota. La nota es para una barra cuya forma no se puede decir con las tres dimensiones.

@@ -341,13 +341,19 @@ export function bendingSchedule(footings, { settings = null, book = null } = {})
   return { rows, byFooting };
 }
 
-/** Bending schedule as CSV rows (header first). */
-export function scheduleTable(rows, { codes = 'dc', naming = 'imperial' } = {}) {
+/** What the list cannot say of a bar in its three dimensions: it has a shape without a name, and maybe more sides than A, B and C. '' for any other. */
+export const beyondList = (r) => (/^(S|L|U|T|T90|X|X135)$/.test(r.shape) ? '' : t(Object.keys(r.dims).filter((k) => r.dims[k] !== undefined).length > 3 ? 'bar2.list.more-sides' : 'bar2.list.no-form'));
+
+/**
+ * Bending schedule as CSV rows (header first). names (a project that writes its lists of bars the newer way, sheet-gen.js barListOn): (row) → the elements a bar is in, in words; the list then has the
+ * element, the steel and what it cannot say as further columns, after all it had before, so that who reads it by place still can.
+ */
+export function scheduleTable(rows, { codes = 'dc', naming = 'imperial', names = null } = {}) {
   const mm = (v) => v === undefined ? '' : String(Math.round(v));
-  const head = ['mark', 'size', 'shape', 'a', 'b', 'c', 'count', 'cut', 'total-length', 'kg-m', 'weight-each', 'total-weight', 'used-for'].map((k) => t('rebar.col.' + k));
+  const head = ['mark', 'size', 'shape', 'a', 'b', 'c', 'count', 'cut', 'total-length', 'kg-m', 'weight-each', 'total-weight', 'used-for', ...(names ? ['element', 'steel', 'note'] : [])].map((k) => t('rebar.col.' + k));
   const body = rows.map((r) => { const d = scheduleDims(r.shape, r.dims, codes); return [r.mark, barLabel(r.bar, naming), shapeCode(r.shape, codes), mm(d.A), mm(d.B), mm(d.C), String(r.count), mm(r.length),
-    (r.totalLength / 1000).toFixed(2), r.mass.toFixed(3), r.unitWeight.toFixed(2), r.totalWeight.toFixed(1), r.roles.join('; ')]; });
+    (r.totalLength / 1000).toFixed(2), r.mass.toFixed(3), r.unitWeight.toFixed(2), r.totalWeight.toFixed(1), r.roles.join('; '), ...(names ? [names(r), r.grade || t('bar2.list.no-steel'), beyondList(r)] : [])]; });
   const total = rows.reduce((s, r) => s + r.totalWeight, 0);
-  body.push([t('rebar.total'), '', '', '', '', '', String(rows.reduce((s, r) => s + r.count, 0)), '', (rows.reduce((s, r) => s + r.totalLength, 0) / 1000).toFixed(2), '', '', total.toFixed(1), '']);
+  body.push([t('rebar.total'), '', '', '', '', '', String(rows.reduce((s, r) => s + r.count, 0)), '', (rows.reduce((s, r) => s + r.totalLength, 0) / 1000).toFixed(2), '', '', total.toFixed(1), '', ...(names ? ['', '', ''] : [])]);
   return [head, ...body];
 }
