@@ -20,6 +20,7 @@ import { pack } from '../app/live-client.js';
 import { limited } from '../app/central-rights.js';
 import { peopleApi } from './api-people.mjs';
 import { guardApi } from './api-guard.mjs';
+import { takeBackApi } from './api-takeback.mjs';
 import { ROOT, LANGS, appPage, pickLang, strings, hashes, escape } from './page.mjs';
 import { goodHost, isLocal, addresses } from './config.mjs';
 import { accept, refuse } from './ws.mjs';
@@ -84,7 +85,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   const ofProject = (s) => (p) => { const who = projects.whoIn(s.user, p); return who && { id: p.id, name: p.name, rights: who.rights, phases: who.phases, kinds: who.kinds, in: projects.peopleIn(p.id) }; };
 
   /** What a part of the server that has a file of its own (api-….mjs) needs to answer; it gives rows like those below, so what is checked before every one of them stays in one place. */
-  const tools = { inProject, admin, text, edit, file, projects, users, say, no, refresh, SMALL };
+  const tools = { inProject, admin, text, edit, file, projects, users, say, no, refresh, SMALL, words: (req) => strings(lang(req)) };
   /** method, path pattern, how large the body may be (0: none), what it does. `open`: without being signed in. */
   const API = [
     ['GET', /^me$/, 0, async ({ s }) => (s ? { user: s.user, token: s.token } : { user: null, admins: users.list().some((u) => u.admin && !u.off) }), 'open'],
@@ -129,7 +130,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
         projects: projects.list().map((p) => ({ id: p.id, name: p.name, bytes: size(projects.folder(p.id)), in: projects.peopleIn(p.id) })), people: users.list().length, notes: projects.notes.slice(-50).reverse().map((n) => ({ ...n, name: projects.get(n.project)?.name || n.project })) };
     }],
     ['POST', /^copy-now$/, SMALL, async ({ s }) => { admin(s); say(`${s.user.name} asked for a copy`); return copies.make('asked'); }],
-    ...[peopleApi, guardApi].flatMap((f) => f(tools)),
+    ...[peopleApi, guardApi, takeBackApi].flatMap((f) => f(tools)),
   ];
 
   async function api(req, res, url) {
