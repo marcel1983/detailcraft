@@ -75,7 +75,7 @@ A closed tie with 135° hooks (T), w × h between center lines, bend radius r on
 
 ## Layout
 
-- Bottom mat: bars along L form the lower layer, bars along B sit on them. Each set is spread evenly across the footing inside the cover, at the spacing you give or closer, with at least two bars.
+- Bottom mat: bars along L form the lower layer, bars along B sit on them. Each set is spread evenly across the footing inside the cover, at the spacing you give or closer, with at least two bars. In a rectangular footing the short ones can be [closer under the column](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns).
 - Top mat: the bars along L are the upper layer, those along B under them, hooks down.
 - Starter bars: a grid of bars along L and along B at the spacings you give, centered on the footing, standing on the mat and projecting above the top by the projection you give. Each hook points outward.
 

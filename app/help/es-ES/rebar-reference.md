@@ -2,7 +2,7 @@
 title: Referencia de armadura
 summary: Diámetros de barra, dimensiones de ganchos, códigos de forma, longitudes de corte y columnas de la tabla de doblado que usa DetailCraft.
 keywords: armadura, diámetros de barra, ganchos, diámetro de doblado, códigos de forma, longitud de corte, tabla de doblado, lista de barras, astm a615, aci 318
-from: 4abd720a
+from: 6b4638ef
 ---
 
 ## Diámetros de barra
@@ -74,7 +74,7 @@ Un cerco cerrado con ganchos de 135° (T), de w × h entre ejes, radio de doblad
 
 ## Disposición
 
-- Parrilla inferior: las barras a lo largo de L forman la capa inferior, y las barras a lo largo de B descansan sobre ellas. Cada conjunto se reparte de forma uniforme por la zapata dentro del recubrimiento, a la separación indicada o menor, con al menos dos barras.
+- Parrilla inferior: las barras a lo largo de L forman la capa inferior, y las barras a lo largo de B descansan sobre ellas. Cada conjunto se reparte de forma uniforme por la zapata dentro del recubrimiento, a la separación indicada o menor, con al menos dos barras. En una zapata rectangular las cortas pueden ir [más juntas bajo el pilar](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns).
 - Parrilla superior: las barras a lo largo de L son la capa de arriba, las de B van debajo, con los ganchos hacia abajo.
 - Barras de arranque: una malla de barras a lo largo de L y a lo largo de B, a las separaciones indicadas, centrada en la zapata, apoyada en la parrilla y sobresaliendo por encima de la cara superior la proyección indicada. Cada gancho apunta hacia fuera.
 

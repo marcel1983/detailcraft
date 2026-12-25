@@ -2,7 +2,7 @@
 title: Referencia de varillas
 summary: Tamaños de barra, dimensiones de ganchos, códigos de forma, longitudes de corte y columnas de la tabla de doblado que usa DetailCraft.
 keywords: varilla, tamaños de barra, ganchos, diámetro de doblado, códigos de forma, longitud de corte, tabla de doblado, lista de barras, astm a615, aci 318
-from: 4abd720a
+from: 6b4638ef
 ---
 
 ## Tamaños de barra
@@ -74,7 +74,7 @@ Un estribo cerrado con ganchos de 135° (T), de w × h entre ejes, radio de dobl
 
 ## Disposición
 
-- Malla inferior: las barras a lo largo de L forman la capa inferior, y las barras a lo largo de B descansan sobre ellas. Cada juego se reparte uniformemente en la zapata dentro del recubrimiento, con la separación que dé o menor, con al menos dos barras.
+- Malla inferior: las barras a lo largo de L forman la capa inferior, y las barras a lo largo de B descansan sobre ellas. Cada juego se reparte uniformemente en la zapata dentro del recubrimiento, con la separación que dé o menor, con al menos dos barras. En una zapata rectangular las cortas pueden ir [más juntas bajo la columna](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns).
 - Parrilla superior: las barras a lo largo de L son la capa de arriba, las de B van debajo, con los ganchos hacia abajo.
 - Barras de arranque: una retícula de barras a lo largo de L y de B, con las separaciones que dé, centrada en la zapata, apoyada en la malla y sobresaliendo por encima de la parte superior la proyección que dé. Cada gancho apunta hacia afuera.
 

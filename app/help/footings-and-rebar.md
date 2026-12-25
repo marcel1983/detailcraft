@@ -76,6 +76,8 @@ These are in the panel of a placed footing, each under its own heading.
 - {{ui:Crossties}} hold the bars between the corners where ACI 318-19 25.7.2.3 needs them, with their 90° hooks changing ends.
 - A base plate then [stands on the pedestal](topic:base-plates#base-plates-and-footings), not on the footing. Use {{ui:Set the footing under this column}} in the base plate's panel to bring the pedestal's top to the grout.
 
+**{{ui:Short bars closer under the column}}** — for a rectangular footing under one column. The bars across the long side are not spread evenly: the share 2 / (β + 1) of them, β the long side over the short one, goes in a band as wide as the short side, centered on the pedestal, the starters or, with neither, the middle of the footing (ACI 318-19 13.3.3.3). DetailCraft shares out as many bars as your spacing gives and rounds up, with no more than 3 H or 450 mm between bars outside the band. It warns when the bars outside are less than the minimum steel for that part, or when the column stands beside the middle of the band. Off, the bars are even and the drawing says what the code asks. Under several columns the bars stay even.
+
 **{{ui:Top mat}}** — a second mat under the top face, with the cover and hooks of the bottom one. Its chairs are not listed.
 
 **{{ui:Laps by the stock length}}** — for long footings. Bars of the mats longer than the stock are cut and lapped, every other bar further along. A lap of 0 is worked out: class B of ACI 318-19 25.5.2.1, longer for a top mat with more than 300 mm of concrete under it, or EN 1992-1-1 8.7.3 for H bars. DetailCraft needs the concrete's strength for it, written like 28 MPa, 4000 psi or C30/37. Without it no lap is made and it says so.
