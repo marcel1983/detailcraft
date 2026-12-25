@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 0f07ca2d
+from: 5b915073
 ---
 
 ## Qué aprenderá
@@ -47,6 +47,8 @@ La primera vez pide el nombre y la contraseña del primer administrador. Eso sol
 Al principio solo lo puede abrir el ordenador del servidor. Para dejar entrar a los demás de su red, párelo, escriba `detailcraft-server open` y arránquelo de nuevo. Escribe las direcciones que se ponen en los otros ordenadores, como `http://192.168.1.20:8210/`. Si no llegan, el cortafuegos del ordenador del servidor tiene que permitir Node en su red privada.
 
 El programa se envía comprimido a los navegadores, así que la primera vez que se abre por una línea lenta ocupa más o menos la tercera parte. No hay nada que ajustar; {{ui:Estado}} dice cuánto se ahorró.
+
+Cada navegador guarda los archivos del programa y los pide una sola vez por versión: desde la segunda vez, un proyecto se abre sin volver a traer ninguno. Cuando se cambia el programa en el servidor, los archivos viejos no se mezclan con los nuevos: hasta que el servidor se inicie otra vez no se abre ninguna página, y una página lo dice; después hay que abrir de nuevo cada página. Después de actualizar, detenga siempre el servidor y vuelva a iniciarlo.
 
 Si la gente usa un nombre para ese ordenador que no está en la lista, dígalo: `detailcraft-server open taller.lan`. Cualquier otro nombre se rechaza, a propósito.
 
@@ -153,6 +155,22 @@ La página del proyecto muestra sus versiones, con quién y cuándo. {{ui:Cambio
 
 Las versiones con nombre se guardan siempre. Un proyecto puede tener 500; {{ui:Ya no conservar}} suelta una. También se guarda la versión de la que salió una copia, para las 300 copias más nuevas. También las 30 más nuevas {{ui:Guardada antes de un cambio grande}}. De las demás quedan las 100 más recientes, o menos en un proyecto muy grande.
 
+## Historial: quién cambió qué
+
+{{ui:Historial}}, en la página del proyecto, muestra lo que hizo cada persona, primero lo más nuevo y hasta donde se guarda. Nadie puede cambiar ni quitar ahí una línea.
+
+1. Elija una persona, un tiempo, qué se hizo ({{ui:Nuevo}}, {{ui:Borrado}}, {{ui:Cambiado}}, {{ui:Producción}}…), una clase de trabajo, una fase, o una marca (en hormigón, el nombre o el número). Varios juntos lo reducen más. Una pieza que pasó de la fase 1 a la 2 aparece en las dos.
+2. {{ui:Solo esta}}, junto a una pieza, muestra lo que le pasó a esa. En el programa, elija una pieza, pulse el botón junto al nombre del proyecto y escoja {{ui:Historial de esta pieza}}.
+3. {{ui:Más antiguos}} sigue más atrás.
+4. Marque cambios y pulse {{ui:Deshacer estos…}} para deshacerlos («Deshacer cambios»). Primero ve qué cambiaría.
+5. {{ui:Guardar como tabla (CSV)}} guarda todo lo que coincide, 20.000 filas como máximo, con quién, cuándo, la pieza, el dato, y su valor antes y después.
+
+Cuando todo el proyecto volvió a una versión anterior, el historial de una pieza tiene una línea de eso si la pieza cambió, con lo que cambió. Las marcas son las que las piezas tienen ahora. Para una pieza borrada, elija {{ui:Borrado}} y búsquela por su perfil y su sitio. Si un archivo del servidor está dañado, la lista dice entre qué horas falta algo, y sigue. Si con eso se perdió lo que un dato era antes, la lista dice que no se sabe.
+
+Quien administra el proyecto ve también quién cambió los permisos, la pregunta antes de borrados grandes y el nombre del proyecto, quién guardó una versión o la soltó, quién se llevó una copia o el archivo de una versión (también para comparar con ella), y quién quitó o recuperó el proyecto. Los bloqueos de elementos están en los cambios del modelo. Del servidor mismo, los administradores encuentran {{ui:Lo que se hizo en el servidor}} en {{ui:Estado}}: entradas, personas, y proyectos creados, quitados y recuperados. Los dos empiezan con esta versión del servidor; lo de antes está solo en `server.log`.
+
+Si el disco está tan lleno que esa línea no se puede escribir, tampoco se cambia un permiso ni la pregunta.
+
 ## Quitar un proyecto, y recuperarlo
 
 Un administrador quita de la lista un proyecto terminado en la página del proyecto, con {{ui:Quitar el proyecto del servidor…}}, después de escribir su nombre. Ya nadie lo puede abrir. El programa no borra nada: el proyecto pasa entero a la carpeta `removed`, dentro de la carpeta del servidor.
@@ -190,4 +208,5 @@ Nunca ponga en marcha dos servidores sobre la misma carpeta. El programa se nieg
 | Dice que el programa del servidor cambió | Abra la página de nuevo. Una ventana vieja y una nueva no pueden trabajar en un mismo proyecto. Lo que todavía no había entrado está guardado en el navegador y entra entonces |
 | Nadie sabe la contraseña del administrador | En el ordenador del servidor: `detailcraft-server password` y el nombre |
 | Un proyecto dice que está dañado | Los demás siguen. Pare el servidor y vuelva a la copia más reciente |
+| {{ui:Estado}} dice que hay líneas que no se han podido escribir todavía | Algo se hizo, pero no se pudo escribir en la lista de lo que se hizo: el disco está lleno, o el programa no puede escribir en esa carpeta. Arréglelo; después el servidor las escribe solo, con la hora que tenían. Un reinicio no las pierde, salvo que tampoco se pudiera escribir en la carpeta del propio servidor |
 | Otra cosa | El motivo está en el archivo `server.log` de la carpeta del servidor. Tiene nombres y direcciones, no contraseñas |

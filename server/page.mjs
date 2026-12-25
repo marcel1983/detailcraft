@@ -4,7 +4,7 @@
  * from the same language files: a text or a label that is exactly an English string of the page becomes that string in the language. The page's own order of keys (app/ui.inc) tells two keys with
  * one English text apart. What has no translation stays English.
  *
- *   appPage(lang, meta) → html      with <meta name="dc-central" content=…> (what the app needs to know: the project, never a secret)
+ *   appPage(lang, meta, title, program) → html      program: its files under the name of this version (program.mjs). With <meta name="dc-central" content=…> (what the app needs to know: the project, never a secret)
  *   strings(lang) → the app's and the shell's texts, English where the language has none          LANGS   the languages there are
  *   pickLang(wanted, accept) → one of LANGS: what was chosen, else what the browser asks for, else English
  *   hashes(html) → the 'sha256-…' of its inline scripts, for the Content-Security-Policy
@@ -79,7 +79,8 @@ export function translate(html, en, to, order = []) {
 const order = () => once('order', () => ['app/ui.inc', 'app/settings.inc'].flatMap((f) => { try { return [...fs.readFileSync(at(f), 'utf8').matchAll(/'([a-z0-9]+(?:[._-][a-z0-9]+)+)'/g)].map((m) => m[1]); } catch { return []; } }));
 
 const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-function body(lang) {
+function body(lang, prog) {
+  if (prog) return once('p:' + prog.id + lang, () => prog.dress(body(lang)));
   return once('p:' + lang, () => {
     let html = fs.readFileSync(at('devshell/index.html'), 'utf8');
     const to = strings(lang), catalog = (h) => h.replace(/(<script type="application\/json" id="cc-lang">)[^]*?(<\/script>)/, (_, a, b) => a + json({ locale: lang, chain: lang === 'en' ? ['en'] : [lang, 'en'], strings: to }) + b);
@@ -90,10 +91,10 @@ function body(lang) {
     return html.replace(/(<select[^>]*id="shell-lang"[^]*?<\/select>)/, (s) => s.replace(/ selected(="[^"]*")?/g, '').replace(`value="${lang}"`, `value="${lang}" selected`));
   });
 }
-export function appPage(lang, meta, title) {
+export function appPage(lang, meta, title, prog = null) {
   const m = `<meta name="dc-central" content="${escape(JSON.stringify(meta))}">`;
   const l = LANGS.includes(lang) ? lang : 'en', all = strings(l);
-  return body(l).replace(/(<span class="app-bar-area">)[^<]*/, (_, x) => x + escape(title)).replace(escape(all['page.left.model.note']), () => escape(all['central.note.page'])).replace(/<title>[^]*?<\/title>/, () => `<title>DetailCraft</title>\n  ${m}`);
+  return body(l, prog).replace(/(<span class="app-bar-area">)[^<]*/, (_, x) => x + escape(title)).replace(escape(all['page.left.model.note']), () => escape(all['central.note.page'])).replace(/<title>[^]*?<\/title>/, () => `<title>DetailCraft</title>\n  ${m}`);
 }
 export const hashes = (html) => [...html.matchAll(/<script(?![^>]*\ssrc=)([^>]*)>([^]*?)<\/script>/g)].filter((m) => !/type="application\/json"/.test(m[1])).map((m) => `'sha256-${crypto.createHash('sha256').update(m[2]).digest('base64')}'`);
 export { escape };

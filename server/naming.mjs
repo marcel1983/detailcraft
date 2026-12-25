@@ -3,9 +3,11 @@
  * naming.mjs — which piece a change is about, for the pages of the server (server/web/project.js): by its mark and its place on the grids, not by the model's own numbers. Nothing here is in a
  * language: the page puts the words.
  *
- *   const N = new Names(state, { marks })       marks and places as they are in this state; what it does not have any more is said by its profile and place
+ *   const N = new Names(state, { marks })       marks (true, false, or a Map that somebody has made already) and places as they are in this state; what it does not have any more is said by its profile and place
  *   N.of(list, id, x) → { list, id, type?, mark?, profile?, name?, word?, place?, n?, stages? }      x: the thing as it was, when the state has it no longer. word: a key of the language files
- *   describe(ops, before, N, { most }) → { list: [{ what, how: 'add' | 'del' | 'set', fields: [{ field, from, to }] }], n }     what these ops do to a state; n: to how many things in all
+ *   N.called(word) → Set of 'list/#id'          every thing that goes by that mark, or by that name or number: in this state, as `of` says it
+ *   describe(ops, before, N, { most, fields, left }) → { list: [{ what, how: 'add' | 'del' | 'set', fields: [{ field, from, to }] }], n }     what these ops do to a state; n: to how many things in all. most, fields, left: things, settings of one, steps looked at.
+ *        before null: the state is not known. Then a field has `lost: true` instead of what it was
  *   between(a, b) → [{ field, from, to }]      what is other in one thing
  */
 import { build } from '../app/build.js';
@@ -16,7 +18,10 @@ import { membersOf, connKind, kindHas, endsOf, mainOf } from '../app/conn-kinds.
 import { valueAt } from '../app/central-join.js';
 import { split, listAt } from '../app/state-lists.js';
 import { rcAnchor } from '../app/rc-detail.js';
+import { ownerOf } from '../app/hand-welds.js';
 
+/** The list of a piece that has a mark, by the first letter of its number. */
+const PART = { m: 'members', j: 'connections', s: 'stairs', w: 'plant', f: 'footings' };
 const FIELDS = 6, point = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite);
 /** A value small enough to be read in a line, or undefined. */
 const small = (v) => (v === undefined || v === null ? null : typeof v === 'string' ? v.slice(0, 80) : typeof v !== 'object' ? v : Array.isArray(v) && v.length <= 6 && v.every((x) => typeof x === 'number' || typeof x === 'string') ? v : undefined);
@@ -27,7 +32,15 @@ export const between = (a, b) => [...new Set([...Object.keys(a || {}), ...Object
 export class Names {
   constructor(state, { marks = true } = {}) {
     this.state = state; this.marks = new Map(); this.by = new Map((state.members || []).map((m) => [m.id, m]));
-    if (marks) try { this.marks = markParts(build(state), markOpts(state)).partMark; } catch { /* without marks: by profile and place */ }
+    if (marks instanceof Map) this.marks = marks; else if (marks) try { this.marks = markParts(build(state), markOpts(state)).partMark; } catch { /* without marks: by profile and place */ }
+  }
+  called(word) {
+    const want = word.toLowerCase(), out = new Set(), nth = new Map(), is = (v) => v !== undefined && v !== null && v !== '' && String(v).toLowerCase() === want;
+    for (const [id, mark] of this.marks) if (is(mark)) { const own = ownerOf(id), l = PART[own?.[0]]; if (l) out.add(l + '/#' + own); }
+    for (const x of listAt(this.state, 'rc/elements') || []) { const k = (nth.get(x.kind) || 0) + 1; nth.set(x.kind, k); if (is(x.name || k)) out.add('rc/elements/#' + x.id); }
+    for (const x of listAt(this.state, 'rc/loose') || []) if (is(x.mark)) out.add('rc/loose/#' + x.id);
+    for (const l of ['footings', 'stairs', 'plant']) for (const x of this.state[l] || []) if (is(x.name || x.label)) out.add(l + '/#' + x.id);
+    return out;
   }
   _place(a, b) { try { return point(a) && point(b) ? placeOf(this.state, a, b).slice(0, 60) : ''; } catch { return ''; } }
   _marks(ids) { return [...new Set((ids || []).slice(0, 400).map((id) => this.marks.get(id)).filter(Boolean))]; }
@@ -52,17 +65,17 @@ export class Names {
   }
 }
 
-export function describe(ops, before, N, { most = 12 } = {}) {
-  const by = new Map(); let left = 4000;
+export function describe(ops, before, N, { most = 12, fields = FIELDS, left = 4000 } = {}) {
+  const by = new Map();
   for (const op of ops) {
     if (op.o === 'g' || op.o === 'ord') continue;
     const { list: at, id, rest } = split(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined), own = [...at.split('/'), '#' + id], whole = !!id && !rest.length && op.o !== 'put', key = at + '/' + id;
     let e = by.get(key); if (!e) by.set(key, e = by.size < most ? { list: at, id, how: 'set', fields: [], x: undefined } : null); if (!e || --left < 0) continue;
     if (whole) { e.how = op.o === 'add' ? (e.how === 'del' ? 'set' : 'add') : 'del'; e.x = op.o === 'add' ? op.v : valueAt(before, own); continue; }
-    if (e.fields.length >= FIELDS) continue;
+    if (e.fields.length >= fields) continue;
     if (op.path[0] === 'loads' && op.path[2] === 'snap') continue;   // the list a sent load keeps goes with 'sent'
     const field = rest.filter((s) => s[0] !== '#').join('.'); if (e.fields.some((f) => f.field === field)) continue;
-    e.fields.push(op.o === 'put' ? fieldOf(field, valueAt(before, op.path), op.v) : { field });
+    if (op.o !== 'put') e.fields.push({ field }); else if (before) e.fields.push(fieldOf(field, valueAt(before, op.path), op.v)); else { const to = small(op.v); e.fields.push(to === undefined ? { field } : { field, to, lost: true }); }
   }
   const list = [...by.values()].filter(Boolean).map((e) => ({ what: N.of(e.list, e.id, e.x || valueAt(before, [...e.list.split('/'), '#' + e.id])), how: e.how, fields: e.how === 'set' ? e.fields : [] }));
   return { list, n: by.size };

@@ -20,7 +20,7 @@
  *        What is there already keeps who made it and its name: a second name is added to it. An earlier file stays when it has a name, or when it is one of the last COPIES a copy was taken from, or of the last BEFORE kept before a large delete.
  *        Beside those stay the last BEFORE of the first ones of each person in an hour, so that nobody can push out the model from before he began, and the last BEFORE kept before a large change or a smaller delete
  *   st.letGo(q) → was it there     it need not stay any longer: it goes with time, as the others do
- *   st.versions() · st.editsOf(q) · st.since(q) → the edits after q, or null when some are gone · st.fileAt(q) → { text, edits } to build the model as it was after edit q, or null
+ *   st.versions() · st.editsOf(q) · st.since(q, to) → the edits after q (up to `to`), or null when some are gone · st.fileAt(q) → { text, edits } to build the model as it was after edit q, or null
  *   st.keepText(hash, text) · st.text(hash) · st.texts() · st.dropTexts() · st.addJoin(j) · st.joins(from, edits) · st.undone(edits) → Map q of a join → the steps of it that stayed · st.opsOfJoin(q) · st.seats() · st.saveSeats(s)
  */
 import fs from 'node:fs';
@@ -149,19 +149,19 @@ export class Store {
     return modelFiles(this.dir).map(({ q, stem }) => { const m = this.meta(q); return m && { q, at: m.at, by: m.by, byId: m.byId, kind: m.kind, label: m.label, kept: !!m.kept, copied: !!m.copied || (m.kind === 'copy' && !!m.kept), also: Array.isArray(m.also) ? m.also : [], ...(m.before && typeof m.before === 'object' ? { before: m.before } : {}), size: m.size, disk: size(this.at(stem + '.detailcraft')) + size(this.at(stem + '.detailcraft.gz')) + size(logOf(this.dir, q)) }; }).filter(Boolean);
   }
   editsOf(q) { return readJournal(logOf(this.dir, q)).list; }
-  since(q) {
+  since(q, to = Infinity) {
     const out = [];
     let next = q + 1;
     const logs = this.logs(), from = logs.filter((b) => b <= q).at(-1);
     if (from === undefined) return null;
-    for (const b of logs.filter((x) => x >= from)) for (const e of this.editsOf(b)) { if (e.q < next) continue; if (e.q !== next) return null; out.push(e); next++; }
+    for (const b of logs.filter((x) => x >= from)) { if (next > to) break; for (const e of this.editsOf(b)) { if (e.q < next) continue; if (e.q > to) break; if (e.q !== next) return null; out.push(e); next++; } }
     return out;
   }
   fileAt(q) {
     for (const f of modelFiles(this.dir).filter((x) => x.q <= q)) {
       const text = this._read(f.q);
       if (text === null) continue;
-      const edits = (this.since(f.q) || []).filter((e) => e.q <= q);
+      const edits = this.since(f.q, q) || [];
       return edits.length === q - f.q ? { text, q: f.q, edits } : null;
     }
     return null;

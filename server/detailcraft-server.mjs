@@ -26,6 +26,7 @@ import { Users, PASSWORD_MIN } from './users.mjs';
 import { Projects } from './projects.mjs';
 import { Copies } from './copies.mjs';
 import { makeWeb } from './web.mjs';
+import { Acts } from './acts.mjs';
 import { lackingVendor } from './vendor.mjs';
 
 const args = process.argv.slice(2), option = (name) => { const i = args.indexOf(name); return i < 0 ? null : args.splice(i, 2)[1] || ''; };
@@ -58,9 +59,12 @@ async function makeAdmin(users, name) {
   if (p === null) return false;
   try { if (was) { users.change(was.id, { admin: true, off: false }); await users.setPassword(was.id, p); } else await users.add({ name: n, admin: true, password: p, mustChange: false }); }
   catch (e) { out(t('central.err.' + (I18n.has('central.err.' + e.code) ? e.code : 'failed'), { n: PASSWORD_MIN })); return false; }
+  byHand({ k: was ? 'user' : 'useradd', name: users.byName(n).name, ...(was ? { what: ['admin', 'password'] } : { admin: true }) });
   out(t('central.cli.admin-made', { name: users.byName(n).name }));
   return true;
 }
+/** Done on this computer, by nobody who signed in: in the list of what was done on the server (acts.mjs). */
+const byHand = (act) => new Acts({ dir, say: (s) => out(s) }).after(null, { u: '', by: '', ...act });
 /** What is changed by hand here is read when it starts. */
 const notWhileOn = () => { const r = running(dir); if (r) stop(t('central.cli.stop-first')); return !r; };
 const change = (f) => { if (!notWhileOn()) return; makeDir(dir); const c = loadConfig(dir); f(c); saveConfig(dir, c); };
@@ -135,7 +139,7 @@ const DO = {
     change((c) => { c.copies = { ...c.copies, dir: to, ...(n ? { keep: n } : {}) }; out(t('central.cli.copies-set', { dir: to, n: c.copies.keep })); out(t('central.cli.next-start')); });
   },
   async admin() { if (!notWhileOn()) return; makeDir(dir); if (!(await makeAdmin(new Users(dir), rest.join(' ')))) process.exitCode = 1; },
-  async password() { if (!notWhileOn()) return; const users = new Users(dir), u = users.byName(rest.join(' ')); if (!u) return stop(t('central.cli.nobody')); const p = await newPassword(); if (p === null) return void (process.exitCode = 1); await users.setPassword(u.id, p); users.closeAll(u.id); out(t('central.cli.password-set', { name: u.name })); },
+  async password() { if (!notWhileOn()) return; const users = new Users(dir), u = users.byName(rest.join(' ')); if (!u) return stop(t('central.cli.nobody')); const p = await newPassword(); if (p === null) return void (process.exitCode = 1); await users.setPassword(u.id, p); users.closeAll(u.id); byHand({ k: 'user', name: u.name, what: ['password'] }); out(t('central.cli.password-set', { name: u.name })); },
   help() { out(t('central.cli.help')); },
 };
 if (process.versions.node.split('.')[0] < 20) stop('Node 20 or later is needed.');

@@ -6,6 +6,7 @@
  *   const R = new Room(store, { send(conn, message), all(message, except), drop(conn), now });   R.open()   drop: end the line of one, who then comes back by himself
  *   R.join(conn, who, hello) · R.message(conn, message) · R.leave(conn) · R.setWho(conn, who)     who: { id, name, rights: [..], phases: [..] | null }
  *   R.keep(who, label) · R.versions() · R.goBack(q, who, all) · R.fileAt(q) · R.takeCopy(who) · R.plan(text, q, who, project) · R.look(id, take, who) · R.join3(id, take, q, who, label, big)
+ *   R.history.find(…)     the edits with filters, as far back as the journals go (history.mjs)
  *   R.back.list(who, …) · await R.back.plan(qs, who, label)     changes taken back (take-back.mjs): its plan goes on with R.look and R.join3, as a copy's does
  *   R.text(hash) · R.giveText(hash, text)
  *
@@ -28,6 +29,8 @@ import { rightsNeeded, limitWhy, limited, lockWhy, phasesIn } from '../app/centr
 import { joinPlan, settle, valueAt } from '../app/central-join.js';
 import { sameNumbers, apart, numbersOf } from '../app/cmp-renumber.js';
 import { build } from '../app/build.js';
+import { markParts } from '../app/marks.js';
+import { markOpts } from '../app/mark-rules.js';
 import { knownCopy, keyOf as aboutOf } from './known-copy.mjs';
 import { twins, asOne } from '../app/cmp-twins.js';
 import { newWindow } from '../app/copy-clock.js';
@@ -38,7 +41,9 @@ import { planWhole } from '../app/ver-back.js';
 import { named, stepsLeft } from './store.mjs';
 import { TakeBack } from './take-back.mjs';
 import { Large } from './large.mjs';
+import { History } from './history.mjs';
 import { PlantSteel } from './plant-list.mjs';
+import { replayer } from './replay.mjs';
 import { goneIn } from '../app/central-guard.js';
 import { Names, describe, between } from './naming.mjs';
 import { sum, room as diskRoom } from './disk.mjs';
@@ -93,7 +98,7 @@ function readBack(model) { const m = new Model(); m.load(model.toJSON()); return
 export class Room {
   constructor(store, { send, all, drop = () => {}, now = Date.now, limits = {}, guard = null }) {
     this.store = store; this.send = send; this.all = all; this.drop = drop; this.now = now; this.L = { ...LIMITS, ...limits };
-    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this); this.back = new TakeBack(this);
+    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this); this.back = new TakeBack(this); this.history = new History(this);
   }
 
   // ---- the model ----
@@ -352,23 +357,29 @@ export class Room {
   }
   /** What each of these edits did, one after another without a gap, in the names the pieces have now. only: a Set of the ones to tell. */
   told(list, only = null, most = 8e3) {
-    let m = list.length ? this.modelAt(list[0].q - 1) : null, live = m && createLive(() => m); const N = this._names(), t0 = Date.now();
+    let m = list.length ? this.modelAt(list[0].q - 1) : null; const put = m && replayer(m), N = this._names(), t0 = Date.now();
     return list.map((e) => {
       const o = { q: e.q, by: e.by, label: e.label || '', at: e.at, n: Array.isArray(e.ops) ? e.ops.length : 0, ...(e.undoes ? { undid: true } : {}) }, tell = !only || only.has(e.q);
       if (Date.now() - t0 > most) m = null;   // it would hold up the others: from here on without what was there before
-      if (e.whole !== undefined) { if (m) { m.load(e.whole); live = createLive(() => m); } return tell && { ...o, whole: true }; }
-      try { const d = tell && describe(e.ops, m?.state || {}, N, { most: 6 }); if (m) live.apply(e.ops, 'remote'); return d && { ...o, did: d.list, things: d.n }; } catch { m = null; return tell && o; }
+      if (e.whole !== undefined) { if (m) put(e); return tell && { ...o, whole: true }; }
+      try { const d = tell && describe(e.ops, m && m.state, N, { most: 6 }); if (m) put(e); return d && { ...o, did: d.list, things: d.n }; } catch { m = null; return tell && o; }
     }).filter(Boolean);
   }
   _names() { if (this._named?.q !== this.q || this._named.live !== this.live) this._named = { q: this.q, live: this.live, N: new Names(readBack(this.model).state) }; return this._named.N; }
+  /** The same, with a pause between its three long steps, so that others are answered meanwhile. */
+  async namesSoon() {
+    const { q, live } = this, rest = () => new Promise((ok) => setImmediate(ok)); if (this._named?.q === q && this._named.live === live) return this._named.N;
+    const { state } = readBack(this.model); await rest(); let marks = new Map();
+    try { const built = build(state), opts = markOpts(state); await rest(); marks = markParts(built, opts).partMark; } catch { /* without marks: by profile and place */ }
+    const N = new Names(state, { marks }); if (this.q === q && this.live === live) this._named = { q, live, N }; await rest(); return N;
+  }
   /** The model as it was after edit q (a Model), or null when that moment is no longer kept. */
   modelAt(q) {
     if (q === this.q) return this.model;
     const f = this.store.fileAt(q);
     if (!f) return null;
     const m = new Model(); m.load(f.text);
-    const live = createLive(() => m);
-    for (const e of f.edits) { if (e.whole !== undefined) m.load(e.whole); else live.apply(e.ops, 'remote'); }
+    f.edits.forEach(replayer(m));
     return m;
   }
   fileAt(q) { const m = this.modelAt(q); return m && m.toJSON(); }
