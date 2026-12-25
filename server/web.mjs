@@ -8,6 +8,7 @@
  *   GET  /                          sign in, the projects, the people, the state (server/web/)       GET /p/<project>   DetailCraft with that project open
  *   GET  /assets/…                  the program's files (devshell/serve.mjs mapUrl: never outside its folders, no lists)
  *   /api/…                          see API below: JSON both ways, `{ error, … }` when it cannot be       /ws/<project>   the session
+ * Files and long answers go out packed for who asks for that (pack.mjs); an answer with the page's token never does, nor anything for who does not ask.
  * A body that carries a file is one line of JSON and then the file.
  */
 import http from 'node:http';
@@ -21,6 +22,8 @@ import { limited } from '../app/central-rights.js';
 import { peopleApi } from './api-people.mjs';
 import { guardApi } from './api-guard.mjs';
 import { takeBackApi } from './api-takeback.mjs';
+import { removedApi } from './api-removed.mjs';
+import { PackedFiles, coding, squeeze, LEAST } from './pack.mjs';
 import { ROOT, LANGS, appPage, pickLang, strings, hashes, escape } from './page.mjs';
 import { goodHost, isLocal, addresses } from './config.mjs';
 import { accept, refuse } from './ws.mjs';
@@ -28,6 +31,8 @@ import { room as diskRoom } from './disk.mjs';
 import { size } from './copies.mjs';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
+/** The answers that may go out packed: long ones without a secret. */
+const LONG = /^p\/[0-9a-f]{16}\/(?:edits\/\d+|plan|look|takeback|takeback\/list)$/;
 export const SMALL = 64e3, FILE = 200e6, TEXT = 50e6, MESSAGE = 32e6;
 /** The server's own screens: the files that were there when it started. */
 const SHOP = new Set(fs.readdirSync(path.join(ROOT, 'server/web')).filter((n) => /^[a-z-]+\.(js|css)$/.test(n)));
@@ -55,7 +60,7 @@ const edit = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
 const choices = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 20000)) if (['mine', 'theirs', 'both'].includes(v[k])) o[k] = v[k]; return o; };
 
 export function makeWeb({ config, dir, users, projects, copies, say = () => {}, started = Date.now() }) {
-  const secure = !!config.cert, scheme = secure ? 'https' : 'http', conns = new Map(), apiPace = new Pace(400, 10e3), wsPace = new Pace(60, 10e3);
+  const secure = !!config.cert, scheme = secure ? 'https' : 'http', conns = new Map(), files = new PackedFiles(), apiPace = new Pace(400, 10e3), wsPace = new Pace(60, 10e3);
   let nextConn = 0;
 
   const signedIn = (req) => users.session(cookies(req.headers.cookie).get(COOKIE));
@@ -66,7 +71,12 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   const policy = (req, html = '') => `default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval' ${hashes(html).join(' ')}; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ${secure ? 'wss' : 'ws'}://${goodHost(req.headers.host, config) ? req.headers.host : ''} data: blob:; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-src 'self' blob:; frame-ancestors 'none'`;
 
   const reply = (res, status, v, more = {}) => { const b = Buffer.from(JSON.stringify(v)); res.writeHead(status, { ...heads, 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': b.length, ...more }); res.end(b); };
-  const page = (req, res, status, html) => { res.writeHead(status, { ...heads, 'Content-Type': MIME['.html'], 'Content-Security-Policy': policy(req, html) }); res.end(req.method === 'HEAD' ? undefined : html); };
+  /** Made for this one: packed when he asks for it. Never when it has his token in it. */
+  const packed = async (res, b, h, plain = { 'Content-Length': b.length }) => {
+    const how = b.length > LEAST ? coding(res.req.headers['accept-encoding']) : null, token = how && signedIn(res.req)?.token, z = how && !(token && b.includes(token)) ? await squeeze(b, how, true).catch(() => null) : null, less = z && z.length < b.length;
+    res.writeHead(200, { ...heads, ...h, ...(less ? { 'Content-Length': z.length, 'Content-Encoding': how, Vary: 'Accept-Encoding' } : plain) }); res.end(res.req.method === 'HEAD' ? undefined : less ? z : b);
+  };
+  const page = (req, res, html) => packed(res, Buffer.from(html), { 'Content-Type': MIME['.html'], 'Content-Security-Policy': policy(req, html) }, {});
   const go = (res, to) => { res.writeHead(303, { ...heads, Location: to }); res.end(); };
   const lang = (req) => { let c = cookies(req.headers.cookie).get('cc_lang') || ''; try { c = decodeURIComponent(c); } catch { c = ''; } return pickLang(c, req.headers['accept-language']); };
 
@@ -79,13 +89,13 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   // ---- /api ----
   const admin = (s) => { if (!s.user.admin) throw no('right', 403); };
   const inProject = (s, id, right, all = false) => { const p = projects.get(id), who = projects.whoIn(s.user, p); if (!who) throw no('gone', 404); if (right && !who.rights.includes(right)) throw no('right', 403, { right }); if (all && limited(who)) throw no(who.phases ? 'phases' : 'kinds', 403); return { p, who }; };   // a project one is not in looks like one that is not there
-  const file = (res, body, name) => { const b = Buffer.from(body); res.writeHead(200, { ...heads, 'Content-Type': 'application/octet-stream', 'Content-Length': b.length, 'Content-Disposition': `attachment; filename="model.detailcraft"; filename*=UTF-8''${encodeURIComponent(name.replace(/[\\/:*?"<>|\p{C}]/gu, '_')).replace(/['()]/g, escapeOf)}` }); res.end(b); };
+  const file = (res, body, name) => packed(res, Buffer.from(body), { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="model.detailcraft"; filename*=UTF-8''${encodeURIComponent(name.replace(/[\\/:*?"<>|\p{C}]/gu, '_')).replace(/['()]/g, escapeOf)}` });
   const escapeOf = (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase();
   const refresh = () => { for (const p of projects.list()) projects.refresh(p.id, (id) => { const u = users.get(id); return u && !u.off ? u : null; }); };
   const ofProject = (s) => (p) => { const who = projects.whoIn(s.user, p); return who && { id: p.id, name: p.name, rights: who.rights, phases: who.phases, kinds: who.kinds, in: projects.peopleIn(p.id) }; };
 
   /** What a part of the server that has a file of its own (api-….mjs) needs to answer; it gives rows like those below, so what is checked before every one of them stays in one place. */
-  const tools = { inProject, admin, text, edit, file, projects, users, say, no, refresh, SMALL, words: (req) => strings(lang(req)) };
+  const tools = { inProject, admin, text, edit, file, projects, users, say, no, refresh, SMALL, lang, words: (req) => strings(lang(req)) };
   /** method, path pattern, how large the body may be (0: none), what it does. `open`: without being signed in. */
   const API = [
     ['GET', /^me$/, 0, async ({ s }) => (s ? { user: s.user, token: s.token } : { user: null, admins: users.list().some((u) => u.admin && !u.off) }), 'open'],
@@ -101,16 +111,16 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     ['POST', /^projects$/, FILE, async ({ s, raw, req }) => { admin(s); const b = withFile(raw), r = await projects.make({ name: b.name, text: b.text, user: s.user, lang: lang(req) }); say(`${s.user.name} made project ${r.project.id}`); return { id: r.project.id, warnings: (r.warnings || []).slice(0, 50) }; }],
     ['GET', /^p\/([0-9a-f]{16})$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1]); return { project: ofProject(s)(p), guard: projects.guardOf(p), info: await projects.ask(p.id, 'info'), versions: await projects.ask(p.id, 'versions') }; }],
     ['GET', /^p\/([0-9a-f]{16})\/edits\/(\d{1,12})$/, 0, async ({ s, m }) => { const { p } = inProject(s, m[1]); return projects.ask(p.id, 'edits', { q: Number(m[2]) }); }],
-    ['GET', /^p\/([0-9a-f]{16})\/file\/(now|\d{1,12})$/, 0, async ({ s, m, res }) => { const { p } = inProject(s, m[1]), t = await projects.ask(p.id, 'file', { q: m[2] === 'now' ? undefined : Number(m[2]) }); if (t === null) throw no('old', 404); file(res, t, `${p.name}${m[2] === 'now' ? '' : ' ' + m[2]}.detailcraft`); return null; }],
-    ['POST', /^p\/([0-9a-f]{16})\/copy$/, SMALL, async ({ s, m, res }) => { const { p, who } = inProject(s, m[1]); file(res, await projects.ask(p.id, 'takeCopy', { who }), `${p.name}.detailcraft`); return null; }],
+    ['GET', /^p\/([0-9a-f]{16})\/file\/(now|\d{1,12})$/, 0, async ({ s, m, res }) => { const { p } = inProject(s, m[1]), t = await projects.ask(p.id, 'file', { q: m[2] === 'now' ? undefined : Number(m[2]) }); if (t === null) throw no('old', 404); await file(res, t, `${p.name}${m[2] === 'now' ? '' : ' ' + m[2]}.detailcraft`); return null; }],
+    ['POST', /^p\/([0-9a-f]{16})\/copy$/, SMALL, async ({ s, m, res }) => { const { p, who } = inProject(s, m[1]); await file(res, await projects.ask(p.id, 'takeCopy', { who }), `${p.name}.detailcraft`); return null; }],
     ['POST', /^p\/([0-9a-f]{16})\/keep$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); return { q: await projects.ask(p.id, 'keep', { who, label: text(body.label, 120) }) }; }],
     ['POST', /^p\/([0-9a-f]{16})\/letgo$/, SMALL, async ({ s, m, body }) => { const { p } = inProject(s, m[1], 'manage', true), q = edit(body.q); if (q === null || !(await projects.ask(p.id, 'letGo', { q }))) throw no('old'); say(`${s.user.name} let version ${q} of project ${p.id} go with time`); return {}; }],
     ['POST', /^p\/([0-9a-f]{16})\/back$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1], 'manage', true), q = edit(body.q); if (body.all === true) for (const right of ['issue', 'status']) if (!who.rights.includes(right)) throw no('right', 403, { right }); if (q === null || !(await projects.ask(p.id, 'goBack', { q, who, all: body.all === true }))) throw no('old'); say(`${s.user.name} put project ${p.id} back to ${q}${body.all === true ? ', the production and the issues too' : ''}`); return {}; }],
     ['POST', /^p\/([0-9a-f]{16})\/name$/, SMALL, async ({ s, m, body }) => { const { p } = inProject(s, m[1], 'manage', true); projects.rename(p.id, body.name); return {}; }],
-    ['POST', /^p\/([0-9a-f]{16})\/remove$/, SMALL, async ({ s, m, body }) => { admin(s); const { p } = inProject(s, m[1]); if (body.name !== p.name) throw no('name'); await projects.remove(p.id); say(`${s.user.name} removed project ${p.id}`); return {}; }],
+    ['POST', /^p\/([0-9a-f]{16})\/remove$/, SMALL, async ({ s, m, body }) => { admin(s); const { p } = inProject(s, m[1]); if (body.name !== p.name) throw no('name'); await projects.remove(p.id, s.user.shown); say(`${s.user.name} removed project ${p.id}`); return {}; }],
     ['GET', /^p\/([0-9a-f]{16})\/text\/(cc53-[0-9a-f]{14})$/, 0, async ({ s, m, res }) => { const { p } = inProject(s, m[1]), t = await projects.ask(p.id, 'text', { hash: m[2] }); if (t === null) throw no('gone', 404); const b = Buffer.from(t); res.writeHead(200, { ...heads, 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': b.length, 'Content-Disposition': 'attachment' }); res.end(b); return null; }],
     ['POST', /^p\/([0-9a-f]{16})\/text\/(cc53-[0-9a-f]{14})$/, TEXT, async ({ s, m, raw }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); return { ok: await projects.ask(p.id, 'giveText', { hash: m[2], text: raw.toString('utf8') }) }; }],
-    ['POST', /^p\/([0-9a-f]{16})\/plan$/, FILE, async ({ s, m, raw }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); const b = withFile(raw); return projects.ask(p.id, 'plan', { text: b.text, q: edit(b.q) ?? undefined, who }); }],
+    ['POST', /^p\/([0-9a-f]{16})\/plan$/, FILE, async ({ s, m, raw, req }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); const b = withFile(raw); return projects.ask(p.id, 'plan', { text: b.text, q: edit(b.q) ?? undefined, who }).catch(async (e) => { if (e.code === 'not-model') e.say = (await projects.whyNot(b.text, lang(req))) || e.say; throw e; }); }],
     ['POST', /^p\/([0-9a-f]{16})\/look$/, 4e6, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1]), r = await projects.ask(p.id, 'look', { plan: text(body.id, 16), take: choices(body.take), who }); if (!r) throw no('plan'); return r; }],
     ['POST', /^p\/([0-9a-f]{16})\/join$/, 4e6, async ({ s, m, body, req }) => { const { p, who } = inProject(s, m[1]), r = await projects.ask(p.id, 'join', { plan: text(body.id, 16), take: choices(body.take), q: edit(body.q), big: edit(body.big) ?? 0, who, label: strings(lang(req))['central.join.label'] || '' }); if (!r) throw no('plan'); return r; }],
 
@@ -127,10 +137,10 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     ['GET', /^state$/, 0, async ({ s }) => {
       admin(s); const d = diskRoom(dir), k = diskRoom(copies.to);
       return { version: VERSION, node: process.version, computer: os.hostname(), since: started, addresses: addresses(config), local: isLocal(config.host), secure, dir, disk: d, copiesDisk: k, copies: { dir: copies.to, keep: copies.keep, hours: copies.hours, list: copies.list().slice(0, 50), last: copies.last, busy: !!copies.busy },
-        projects: projects.list().map((p) => ({ id: p.id, name: p.name, bytes: size(projects.folder(p.id)), in: projects.peopleIn(p.id) })), people: users.list().length, notes: projects.notes.slice(-50).reverse().map((n) => ({ ...n, name: projects.get(n.project)?.name || n.project })) };
+        projects: projects.list().map((p) => ({ id: p.id, name: p.name, bytes: size(projects.folder(p.id)), in: projects.peopleIn(p.id) })), removed: projects.removedList().reduce((a, x) => ({ n: a.n + 1, bytes: a.bytes + x.bytes }), { n: 0, bytes: 0 }), packed: files.stats, people: users.list().length, notes: projects.notes.slice(-50).reverse().map((n) => ({ ...n, name: projects.get(n.project)?.name || n.project })) };
     }],
     ['POST', /^copy-now$/, SMALL, async ({ s }) => { admin(s); say(`${s.user.name} asked for a copy`); return copies.make('asked'); }],
-    ...[peopleApi, guardApi, takeBackApi].flatMap((f) => f(tools)),
+    ...[peopleApi, guardApi, takeBackApi, removedApi].flatMap((f) => f(tools)),
   ];
 
   async function api(req, res, url) {
@@ -148,7 +158,9 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     const now = open === 'open' ? s : s && signedIn(req);   // still so after a long upload
     if (!now && open !== 'open') throw no('signin', 401);
     const r = await run({ req, res, s: now, m: re.exec(name), raw, body });
-    if (r !== null && !res.headersSent) reply(res, 200, r ?? {});
+    if (r === null || res.headersSent) return;
+    if (LONG.test(name)) return packed(res, Buffer.from(JSON.stringify(r ?? {})), { 'Content-Type': MIME['.json'] });
+    reply(res, 200, r ?? {});
   }
 
   async function answer(req, res) {
@@ -156,13 +168,13 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/api/')) return api(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') throw no('method', 405);
-    if (url.pathname === '/') return page(req, res, 200, shopPage(req));
+    if (url.pathname === '/') return page(req, res, shopPage(req));
     const pm = /^\/p\/([0-9a-f]{16})$/.exec(url.pathname);
     if (pm) {
       const s = signedIn(req), p = projects.get(pm[1]), who = s && !s.user.mustChange && projects.whoIn(s.user, p);
       if (!who) return go(res, '/?p=' + pm[1]);
       const l = lang(req);
-      return page(req, res, 200, appPage(l, { project: p.id, name: p.name, user: s.user.id, shown: s.user.shown }, p.name));
+      return page(req, res, appPage(l, { project: p.id, name: p.name, user: s.user.id, shown: s.user.shown }, p.name));
     }
     const name = decodePathname(url.pathname);
     if (name === null || name.includes('\0')) throw no('gone', 400);
@@ -171,7 +183,13 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     try { st = hit?.file && fs.statSync(hit.file); } catch { /* there is none */ }
     if (!st || !st.isFile()) throw no('gone', 404);
     const tag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, h = { ...heads, 'Cache-Control': 'no-cache', ETag: tag, 'Content-Type': MIME[path.extname(hit.file).toLowerCase()] || 'application/octet-stream', 'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; img-src data:; ${/worker[^/]*\.m?js$/.test(name) ? "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; " : ''}frame-ancestors 'none'` };
-    if (req.headers['if-none-match'] === tag) { res.writeHead(304, h); return res.end(); }
+    const how = files.fits(path.extname(hit.file).toLowerCase(), st.size) ? coding(req.headers['accept-encoding']) : null, his = req.headers['if-none-match'], small = how && { ETag: `${tag.slice(0, -1)}-${how}"`, Vary: 'Accept-Encoding' };
+    if (his === tag) { res.writeHead(304, h); return res.end(); }
+    if (small) {
+      if (his === small.ETag) { res.writeHead(304, { ...h, ...small }); return res.end(); }
+      const z = await files.get(hit.file, st, how);
+      if (z) { res.writeHead(200, { ...h, ...small, 'Content-Encoding': how, 'Content-Length': z.length }); return res.end(req.method === 'HEAD' ? undefined : z); }
+    }
     res.writeHead(200, { ...h, 'Content-Length': st.size });
     if (req.method === 'HEAD') return res.end();
     fs.createReadStream(hit.file).on('error', () => res.destroy()).pipe(res);
@@ -205,7 +223,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     if (!line) return;
     Object.assign(conn, { send: line.send, close: line.close, pause: line.pause, resume: line.resume, line }); Object.defineProperty(conn, 'waiting', { get: () => line.waiting });
     conns.set(id, conn);
-    projects.join(m[1], conn, lang(req)).catch((e) => { if (!['stopped', 'busy'].includes(e.code)) say('project ' + m[1] + ': ' + (e.stack || e)); conn.close(e.code === 'damaged' ? 4004 : 1013); });
+    projects.join(m[1], conn, lang(req)).catch((e) => { if (!['stopped', 'busy', 'gone'].includes(e.code)) say('project ' + m[1] + ': ' + (e.stack || e)); conn.close(e.code === 'damaged' ? 4004 : 1013); });
   });
   let beat = 0;
   const timer = setInterval(() => {   // so that a page knows the server is there while its project is busy, and one that is gone is let go
