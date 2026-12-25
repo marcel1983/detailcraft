@@ -172,8 +172,8 @@ function placedBy(state, list, x) {
 }
 const namesOf = (zones) => zones.map((z) => z.name);
 function zoneWhy(zones, ops, now, after) {
-  const known = new Map(), whole = (list) => ({ code: 'whole', what: list, of: 'zones', zones: namesOf(zones) });
-  const inside = (state, o) => { let v = known.get(o.x); if (v === undefined) { const p = placeIn(state, o.list, o.x); known.set(o.x, v = p ? covered(zones, p) : null); } return v; };
+  const was1 = new Map(), is1 = now === after ? was1 : new Map(), whole = (list) => ({ code: 'whole', what: list, of: 'zones', zones: namesOf(zones) });
+  const inside = (state, o) => { const known = state === now ? was1 : is1; let v = known.get(o.x); if (v === undefined) { const p = placeIn(state, o.list, o.x); known.set(o.x, v = p ? covered(zones, p) : null); } return v; };
   const say = (state, o, left) => { const p = placeIn(state, o.list, o.x); let place = ''; try { place = p ? placeOf(state, p[0][0], p[0][1]).slice(0, 60) : ''; } catch { /* without it */ } return { code: 'zone', what: { list: o.list, id: String(o.id), ...Object.fromEntries(['type', 'profile', 'name', 'kind'].filter((k) => typeof o.x[k] === 'string' && o.x[k]).map((k) => [k, o.x[k].slice(0, 80)])), ...(place ? { place } : {}) }, zones: namesOf(zones), ...(left ? { left: true } : {}) }; };
   return each(ops, now, after, (list, was, is) => {
     const a = placedBy(now, list, was), b = placedBy(after, list, is); if (!a.length && !b.length && !(nothingIn(list, was) && nothingIn(list, is))) return whole(list);
