@@ -29,6 +29,7 @@ import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
 import { keptFrom } from './kept-marks.js';
 import { BUILT, unbuilt } from './sheet-says.js';
+import { northField } from './sheet-dir-ui.js';
 
 const SHOWN = 40;
 
@@ -93,14 +94,14 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
     /** What else the sheets say: a tick each, and what the ticks as they stand would do to the issued sheets. The words this version cannot draw stay as they are. */
     function ticks() {
       const had = state.sheetSetup.says || [], box = new Map(BUILT.map((w) => [w, el('input', { type: 'checkbox', checked: had.includes(w), dataset: { says: w }, onchange: look })])), told = el('div', { role: 'status', dataset: { saysTold: '' } }, note(tr('says.same')));
-      const list = () => [...had.filter((w) => !BUILT.includes(w)), ...BUILT.filter((w) => box.get(w).checked)], same = () => BUILT.every((w) => box.get(w).checked === had.includes(w));
-      const go = act('says', tr('sgen.go'), (tx) => tx.setSheetSetup({ says: list() }), () => 'go'); go.disabled = true; let turn = 0;
+      const list = () => [...had.filter((w) => !BUILT.includes(w)), ...BUILT.filter((w) => box.get(w).checked)], was = state.sheetSetup.north, north = northField(was, look), more = () => ({ says: list(), north: north.value() ?? null }), same = () => (north.value() ?? undefined) === was && BUILT.every((w) => box.get(w).checked === had.includes(w));
+      const go = act('says', tr('sgen.go'), (tx) => tx.setSheetSetup(more()), () => 'go'); go.disabled = true; let turn = 0;
       function look() {
-        const now = ++turn; go.disabled = same(); if (same()) { told.replaceChildren(note(tr('says.same'))); return; }
+        const now = ++turn, bad = north.value() === undefined; go.disabled = bad || same(); if (bad) { told.replaceChildren(); return; } if (same()) { told.replaceChildren(note(tr('says.same'))); return; }
         told.replaceChildren(note(tr('says.busy')));
-        setTimeout(() => { if (now === turn && dlg) told.replaceChildren(...issued(wouldChange(state, withSetup(state, { says: list() }), draw, marks), 'sgen.issued.none')); }, 30);   // once the words are on the screen: a large model takes a while
+        setTimeout(() => { if (now === turn && dlg) told.replaceChildren(...issued(wouldChange(state, withSetup(state, more()), draw, marks), 'sgen.issued.none')); }, 30);   // once the words are on the screen: a large model takes a while
       }
-      return [el('h3', { className: 'dc-h' }, tr('says.title')), p(tr('says.what')), el('div', { className: 'dc-says' }, ...BUILT.map((w) => el('label', { className: 'dc-check' }, box.get(w), ' ', tr('says.' + w)))), told, go];
+      return [el('h3', { className: 'dc-h' }, tr('says.title')), p(tr('says.what')), el('div', { className: 'dc-says' }, ...BUILT.flatMap((w) => [el('label', { className: 'dc-check' }, box.get(w), ' ', tr('says.' + w)), ...(w === 'dir' ? [north.box] : [])])), told, go];
     }
     const bars = barListOn(state), next = withSetup(state, { sheetGen: bars ? 2 : f.on ? null : SHEET_GEN }), stay = steady({ state, built, marks }, next), body = [];
     const lists = (to) => { const c = barChange(state, to); return note(!c.n ? tr('bar2.gen.none') : c.changed ? tr('bar2.gen.count', c) : tr('bar2.gen.same', c)); };
