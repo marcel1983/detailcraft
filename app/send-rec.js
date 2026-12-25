@@ -109,8 +109,8 @@ export const sendingFiles = (s) => [...new Set(bodies(s).map((b) => b.file).filt
 export const sendingCopies = (s) => [...new Set(bodies(s).flatMap((b) => b.sheets.map((q) => q.copy)).filter(Boolean))];
 
 /** Is there room for a sending of so many pieces, whose parcel is so long? near: how full it would be, from 80 %. */
-export function roomFor(s, store, { ids = 0, chars = 0 } = {}) {
-  const l = s.sendings || [], of = [[l.length + 1, SENT_MAX.list, 'send.full.list'], [partCount(l) + ids, SENT_MAX.ids, 'send.full.ids'], [sendingFiles(s).reduce((n, h) => n + (store?.get(h)?.length || 0), 0) + chars, SENT_MAX.chars, 'send.full.chars']];
+export function roomFor(s, store, { ids = 0, chars = 0, more = 1 } = {}) {
+  const l = s.sendings || [], of = [[l.length + more, SENT_MAX.list, 'send.full.list'], [partCount(l) + ids, SENT_MAX.ids, 'send.full.ids'], [sendingFiles(s).reduce((n, h) => n + (store?.get(h)?.length || 0), 0) + chars, SENT_MAX.chars, 'send.full.chars']];
   const full = of.find(([n, max]) => n > max), most = Math.max(...of.map(([n, max]) => n / max));
   return full ? { why: t(full[2], { max: full[2] === 'send.full.chars' ? full[1] / 1e6 : full[1] }) } : most >= 0.8 ? { near: Math.floor(most * 100) } : {};
 }

@@ -48,3 +48,16 @@ export function rawSend(m, ids, more = {}) {
   const n = full(m).marks; if (left.size && rec.eq < 2) m.change('kept', (tx) => tx.keepMarks(Km.keptFrom({ ...n, assemblies: n.assemblies.filter((a) => a.ids.some((id) => left.has(id))), parts: n.parts.filter((a) => a.ids.some((id) => left.has(id))) }, [])));
   return rec;
 }
+
+/** Sending as the window does it. */
+export const Sp = await load('send-plan.js'), Sf = await load('send-files.js');
+const Lx = await load('lists-xlsx.js'), { ncSet } = await load('nc-set.js'), { nestBars, piecesFromMarks } = await load('nest.js'), { rehome } = await load('sheet-anchor.js');
+export const CLOCK = [2026, 12, 25, 9, 30, 0];
+export function world(m) {
+  const c = full(m); return { ...c, issueCopies: m.issueCopies, refFiles: m.refFiles, stem: 'Job', make: { drawings: (s, marks) => dwgOf(s, { ...c, marks }), shop: (s, marks) => shopOf(s, { ...c, marks }),
+    lists: (p) => Lx.listSheets({ ...p, schedule: null, nest: nestBars(piecesFromMarks(p.marks), { stock: { '*': [12000] }, kerf: 3, trim: 10, keep: 1000 }) }), nc: (p) => ({ files: ncSet({ built: p.built, marks: p.marks, order: 'Job' }).files, notes: '' }) } };
+}
+export const plan = (m, o) => Sp.planSend(world(m), { at: '2026-12-25', by: 'Ana', name: '', note: '', eq: 0, clock: CLOCK, ...o });
+export async function send(m, o) { const p = await plan(m, o); if (p.why) throw new Error(p.why); Sp.storePlan(m, p); m.change('send', (tx) => Sp.putPlan(tx, p)); return p; }
+/** The model with the app's own follower: notes go with their pieces. */
+export function followed(m) { m.follow = (tx, s) => { const c = m.was; rehome(tx, s, { marks: c.marks, built: c.built, after: () => { const d = full(s); return { marks: d.marks, built: d.built }; } }); }; const keep = () => { m.was = full(m); }; m.on?.(keep); keep(); return m; }

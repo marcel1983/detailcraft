@@ -18142,5 +18142,18 @@
   "send.full.list": "En un modelo caben {max} envíos. Use otro modelo para la siguiente etapa o junte varios envíos en uno.",
   "send.full.ids": "Los envíos de un modelo guardan {max} piezas como máximo.",
   "send.full.chars": "Las listas y los archivos NC de los envíos ocupan los {max} MB que caben en el archivo. Envíe menos piezas o siga en una copia del modelo.",
-  "send.err.held": "Sin cambios: {marks} ya se enviaron a producción ({send}). Para cambiarlas, abra una revisión en Producción › Envíos."
+  "send.err.held": "Sin cambios: {marks} ya se enviaron a producción ({send}). Para cambiarlas, abra una revisión en Producción › Envíos.",
+  "send.err.not-open": "Este envío no tiene una revisión abierta.",
+  "send.err.all-sent": "Todas estas piezas ya se enviaron a producción.",
+  "send.err.none": "Elija primero las piezas que se envían.",
+  "send.err.date": "Escriba la fecha del envío.",
+  "send.err.why": "Escriba primero el motivo.",
+  "send.err.void": "Este envío está anulado: no se puede revisar.",
+  "send.err.marks": "Estas marcas cambiarían al enviarse: {list}. No se envió nada.",
+  "send.err.parcel": "Las listas y los archivos NC guardados con este envío están dañados o no son del programa: no se entregan. Los planos sí se pueden obtener.",
+  "send.full.copies": "No hay espacio para las copias de los planos: el modelo guarda hasta {max} millones de caracteres. Libere espacio primero en Copias emitidas › Quitar copias anteriores. No se envió nada.",
+  "send.h": "Envío",
+  "send.f.at": "Fecha",
+  "send.f.by": "Persona",
+  "send.sheet.qty": "{send}: {n} pzas"
 }

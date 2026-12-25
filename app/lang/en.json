@@ -18270,5 +18270,18 @@
   "send.full.list": "There is room for {max} sendings in one model. Start another model for the next stage, or join several sendings in one.",
   "send.full.ids": "The sendings of one model hold {max} pieces at most.",
   "send.full.chars": "The lists and NC files of the sendings take the {max} MB there is room for in the file. Send fewer pieces, or keep on in a copy of the model.",
-  "send.err.held": "Nothing was changed: {marks} went to production ({send}). To change them, open a revision in Production › Sendings."
+  "send.err.held": "Nothing was changed: {marks} went to production ({send}). To change them, open a revision in Production › Sendings.",
+  "send.err.not-open": "This sending has no revision open.",
+  "send.err.all-sent": "All of these pieces were already sent to production.",
+  "send.err.none": "Choose the pieces to send first.",
+  "send.err.date": "Write the date of the sending.",
+  "send.err.why": "Write the reason first.",
+  "send.err.void": "This sending was called off: it cannot be revised.",
+  "send.err.marks": "These marks would not stay as they are when sent: {list}. Nothing was sent.",
+  "send.err.parcel": "The lists and NC files kept with this sending are damaged or are not ours: they are not given. The drawings can still be got.",
+  "send.full.copies": "There is no room for the copies of the drawings: the model keeps up to {max} million characters of them. Free room first with Issued copies › Remove older copies. Nothing was sent.",
+  "send.h": "Sending",
+  "send.f.at": "Date",
+  "send.f.by": "Person",
+  "send.sheet.qty": "{send}: {n} off"
 }

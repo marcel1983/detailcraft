@@ -426,11 +426,11 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   const forms = new Map(), partMark = new Map(), asmMark = new Map(), partRows = [], asmRows = [];
   let byRule = null;
   const pins = sent ? { part: pinned(sent, 'part', { ids: ownSig.keys(), print: (id) => printOf(ownSig.get(id)), mainOf: (id) => asmOf.get(id) }), asm: pinned(sent, 'asm', { ids: parts.filter(isMain).map((p) => p.id), print: (id) => printOf(formByParts(built.byId.get(id))) }) } : null;
-  /** Rows in the order they get their numbers: what is equal to a sent piece and was not sent last of all, so that no other mark moves. */
+  /** Rows in the order they get their numbers: what is equal to a sent piece and was not sent, and what was sent and is another thing now, last of all, so that no other mark moves. */
   const lateLast = (of, rows) => {
     if (!pins) return rows;
     const is = (id) => { const p = built.byId.get(id); return ph(p) + '|' + (of === 'part' ? ownSig.get(id) : formByParts(p)); }, sentForms = new Set([...pins[of].at.keys()].map(is));
-    return rows.map((g) => [g, sentForms.has(is(g.ids[0])) ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((q) => q[0]);
+    return rows.map((g) => [g, sentForms.has(is(g.ids[0])) || g.ids.some((id) => sent.ids[of].has(id)) ? 1 : 0]).sort((a, b) => a[1] - b[1]).map((q) => q[0]);
   };
   if (R) byRule = markByRules({ R, sent, pins, lateLast, allKept, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows, byBolts, unlike });
   else {

@@ -10,7 +10,7 @@
  *
  *   sentMarks(state) → S, or undefined when nothing was sent (markOpts gives it to markParts as `sent`)
  *   pinned(S, of, { ids, print(id), mainOf(id) }) → { at: Map(piece → mark), closed(mark) }      of: 'asm' | 'part'; ids: the pieces there are; print: what one is now (marks.js print)
- *   S.names[of]: Set of all those marks · S.taken[of]: the same in lower case · S.no: Map(main part → its position number)
+ *   S.names[of]: Set of all those marks · S.taken[of]: the same in lower case · S.ids[of]: the pieces that were ever sent · S.no: Map(main part → its position number)
  *   freeOf(S, kept) → the kept marks without those of the sendings
  *   sheetRows(state, marks, id?) → marks for drawing sheets: where a mark is shared with later sendings (`eq`), its row has only the pieces of the sending `id`, and says so (row.sent); without id, those
  *       that were not sent yet, or, when all were, those of the last sending. The same marks when nothing is shared
@@ -20,13 +20,13 @@ import { saySending } from './send-rec.js';
 
 export function sentMarks(state) {
   const all = state.sendings; if (!all?.length) return undefined;
-  const S = { asm: [], part: [], taken: { asm: new Set(), part: new Set() }, names: { asm: new Set(), part: new Set() }, no: new Map(), open: new Set() };
+  const S = { asm: [], part: [], taken: { asm: new Set(), part: new Set() }, names: { asm: new Set(), part: new Set() }, no: new Map(), open: new Set(), ids: { asm: new Set(), part: new Set() } };
   // those that hold their pieces first: a piece of a sending called off may have gone with a later one
   for (const x of [...all.filter((q) => !q.void), ...all.filter((q) => q.void)]) {
     const off = new Set(x.off || []), free = x.void ? null : new Set(x.open?.ids || []), add = x.void ? new Set() : new Set(x.open?.add || []);
     for (const of of ['asm', 'part']) {
       const closed = of === 'asm' ? x.eq < 2 : x.eq < 1;
-      for (const r of x[of]) { S[of].push({ m: r.m, s: r.s, ids: r.ids, free, add, off, closed }); if (!closed && !x.void) S.open.add(of + ':' + r.m); if (of === 'asm' && r.n && !x.void) r.ids.forEach((id, i) => S.no.set(id, r.n[i])); }
+      for (const r of x[of]) { S[of].push({ m: r.m, s: r.s, ids: r.ids, free, add, off, closed }); for (const id of r.ids) S.ids[of].add(id); if (!closed && !x.void) S.open.add(of + ':' + r.m); if (of === 'asm' && r.n && !x.void) r.ids.forEach((id, i) => S.no.set(id, r.n[i])); }
       for (const b of [x, ...(x.past || [])]) for (const r of b[of]) { S.taken[of].add(r.m.toLowerCase()); S.names[of].add(r.m); }
     }
   }

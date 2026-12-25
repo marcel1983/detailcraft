@@ -1486,6 +1486,8 @@ export function issuedState(state, list, kept) {
   tx.addIssues(list); tx.keepMarks(kept);
   return s;
 }
+/** What an edit would leave, `state` untouched: fn(tx, its copy). */
+export function tried(state, fn) { const s = structuredClone(state); fn(new Tx(s), s); return s; }
 /** One issue record (untrusted). */
 function cleanIssue(x) {
   if (!x || typeof x !== 'object') return null;
