@@ -4,6 +4,7 @@
  * foundation.js — design checks for footings, combined footings and mats, and calculators for pile groups and cantilever retaining walls
  * (0.8 round 2, EG.5). No DOM: tests/bin/test-foundation.mjs runs it in Node.
  *
+ *   strengthOf(footing, soil) → { fc, from: 'text' | 'typed' | null }   f'c of a footing's concrete: what its text says, else what was given for those whose text says none (soil.fc), else not known
  *   checkFooting(footing, loads, soil) → { checks: [check], pressure, ... }   bearing, sliding, overturning (service) and shear, punching, flexure,
  *                                                                    development, minimum steel and depth (strength, ACI 318-19 chapters 13, 22, 25)
  *   worstSet(f, sets, soil, kind) → { i, uplift }                    of several service or strength sets for one footing, the one its checks go worst with
@@ -42,8 +43,23 @@ export const SOIL_DEFAULTS = Object.freeze({ qa: 0, mu: 0, fill: 0, gammaSoil: 1
 const PHI_FLEX = 0.9, PHI_SHEAR = 0.75, PHI_PLAIN = 0.60, WEIGHT_HELPS = 0.9;
 const r1 = (v) => Math.round(v * 10) / 10, r2 = (v) => Math.round(v * 100) / 100;
 
-/** The concrete's f'c in MPa from the footing's text: "4000 psi", "28 MPa", "C30/37" (f'ck of the cylinder), as foot-rec.js reads it; 28 when it says none. */
-export function fcOf(text) { const r = concreteOf(text); return r ? r.fc : 28; }
+/** The strength a person is offered for footings whose text says none; nothing is checked with it before it is accepted. */
+export const FC_OFFER = 28;
+/** A footing's f'c in MPa: from its text ("4000 psi", "28 MPa", "C30/37": f'ck of the cylinder), as foot-rec.js reads it, else soil.fc, which somebody gave for such footings; null when neither says it. */
+export function strengthOf(f, soil = {}) { const r = concreteOf(f.concrete); return r && r.fc > 0 ? { fc: r.fc, from: 'text' } : soil?.fc > 0 ? { fc: soil.fc, from: 'typed' } : { fc: null, from: null }; }
+/**
+ * What a result says of a strength that its footing's text does not give: with one that was given on the tab, that it was; with none, each check that goes by it is one that was not made. The least
+ * steel does not go by it: too little of it is still a fault.
+ */
+function withStrength(checks, f, { fc, from }) {
+  if (from === 'text') return checks;
+  const by = checks.filter((c) => FC_CHECKS.test(c.id) && !(c.status === 'note' && c.vars.why)); if (!by.length) return checks;
+  const says = note('concrete', 'ACI 318-19 19.2.1.1', { conc: String(f.concrete || ''), ...(from ? { fc: r1(fc) } : { why: 'fc' }) }); if (from) return [says, ...checks];
+  return [says, ...checks.map((c) => (!by.includes(c) ? c
+    : /^flexure/.test(c.id) && c.vars.min > c.vars.prov ? mk(c.id, 'ACI 318-19 7.6.1.1', c.vars.min, c.vars.prov, c.unit, { dir: c.vars.dir, bar: c.vars.bar, s: c.vars.s, min: c.vars.min, prov: c.vars.prov, why: 'least' })
+      : note(c.id, c.clause, { ...(c.vars.dir ? { dir: c.vars.dir } : {}), ...(c.vars.n ? { n: c.vars.n } : {}), why: 'fc' })))];
+}
+const FC_CHECKS = /^(flexure|hogging|shear|punching|development)(-[xy])?$/;
 
 /** A support reaction of the Analysis (N, N·mm, global axes, the force the support puts on the structure) as the load on the footing under it. */
 export function toFootingAxes(R, rotationDeg = 0) {
@@ -168,17 +184,19 @@ function lowLoad(Nu, mxu, myu, P, mx, my, L, B) {
   return Nu < P - 0.05 && corner(Nu, mxu, myu) < corner(P, mx, my) ? [note('strength-low', 'ACI 318-19 13.2.6.1', { Pu: r1(Nu), P: r1(P) })] : [];
 }
 
-export function checkFooting(f, loads, soilIn = {}) {
+export function checkFooting(f, loads, soilIn = {}) { const st = strengthOf(f, soilIn), r = checksWith(f, loads, soilIn, st.fc || FC_OFFER); return { ...r, checks: withStrength(r.checks, f, st) }; }
+/** The checks with f'c = fc. */
+function checksWith(f, loads, soilIn, fc) {
   const soil = { ...SOIL_DEFAULTS, ...soilIn };
   const L = f.L, B = f.B, H = f.H, c = f.mat.cover;
   const checks = [];
-  const fc = fcOf(f.concrete), fy = soil.fy, lam = soil.lambda;
+  const fy = soil.fy, lam = soil.lambda;
   const bx = BARS.get(f.mat.barX), by = BARS.get(f.mat.barY);
   const dX = H - c - bx.db / 2, dY = H - c - bx.db - by.db / 2, dAvg = (dX + dY) / 2;
   const A = L * B / 1e6, h = H / 1000;
   if (!loads.length) return { checks: [note('loads', 'fnd')], pressure: null, soil };
   if (loads.some((l) => l.wall)) {   // a wall load: per meter of wall, on a strip across B (a wall and anything else on one footing is not covered)
-    if (loads.length === 1) return checkWallFooting(f, loads[0], soilIn);
+    if (loads.length === 1) return wallWith(f, loads[0], soilIn, fc);
     return { checks: [note('wall-mixed', 'fnd')], pressure: null, soil };
   }
   // -- service: bearing, sliding, overturning
@@ -316,7 +334,7 @@ export function worstSet(f, sets, soilIn = {}, kind = 'strength') {
     pick = [...new Set(traits[0].map((_, c) => pick[traits.reduce((b, q, r) => (q[c] > traits[b][c] ? r : b), 0)]))].sort((a, b) => a - b);
   }
   const score = (i) => {
-    const { checks } = checkFooting(f, sets[i], soil), own = checks.filter((c) => c.status !== 'note' && SERVICE_IDS.has(c.id) === (kind === 'service')).map((c) => c.ratio).sort((a, b) => b - a);
+    const { checks } = checksWith(f, sets[i], soil, strengthOf(f, soil).fc || FC_OFFER), own = checks.filter((c) => c.status !== 'note' && SERVICE_IDS.has(c.id) === (kind === 'service')).map((c) => c.ratio).sort((a, b) => b - a);
     // no allowable pressure: a set that fails for another reason first, then the highest pressure
     return kind === 'service' && !(soil.qa > 0) ? [own[0] > 1 + 1e-9 ? own[0] : 0, checks.find((c) => c.id === 'bearing')?.vars.q ?? 0, ...own] : own;
   };
@@ -332,11 +350,12 @@ export function worstSet(f, sets, soilIn = {}, kind = 'strength') {
  * the bars along the wall the x bars. The moment section is the face of a concrete wall and halfway between the wall's middle and face for
  * masonry (ACI 318-19 Table 13.2.7.1); the shear section is d beyond it (13.2.7.2). Settlement is the footing's own L × B at its mean pressure.
  */
-export function checkWallFooting(f, load, soilIn = {}) {
+export function checkWallFooting(f, load, soilIn = {}) { return checkFooting(f, [load], soilIn); }
+function wallWith(f, load, soilIn, fc) {
   const soil = { ...SOIL_DEFAULTS, ...soilIn };
   const L = f.L, B = f.B, H = f.H, c = f.mat.cover;
   const checks = [];
-  const fc = fcOf(f.concrete), fy = soil.fy, lam = soil.lambda, fcr = Math.sqrt(fc);
+  const fy = soil.fy, lam = soil.lambda, fcr = Math.sqrt(fc);
   const bx = BARS.get(f.mat.barX), by = BARS.get(f.mat.barY);
   const dY = H - c - bx.db - by.db / 2;
   const h = H / 1000, Bm = B / 1000, yw = load.y || 0, t = load.t || 200;
@@ -504,7 +523,8 @@ export function settlement(L, B, q, Es, nu = 0.3) {
 export function flexibleMat(f, loads, soilIn = {}, opts = {}) {
   const soil = { ...SOIL_DEFAULTS, ...soilIn };
   if (!(soil.ks > 0)) return { ok: false, reason: 'ks', checks: [note('mat-ks', 'plate on springs')] };
-  const L = f.L, B = f.B, H = f.H, fc = fcOf(f.concrete);
+  const said = strengthOf(f, soil), L = f.L, B = f.B, H = f.H, fc = said.fc;
+  if (!fc) return { ok: false, reason: 'fc', checks: [note('mat-fc', 'plate on springs', { conc: String(f.concrete || ''), why: 'fc' })] };   // how far the mat bends goes by it too
   const withLoads = loads.filter((l) => l.service || l.strength);
   if (!withLoads.length) return { ok: false, reason: 'loads', checks: [note('loads', 'fnd')] };
   // the mesh must resolve the column footprints (the peak moment under a column keeps rising until a column is three or more elements wide), within ~8000 nodes
@@ -548,7 +568,7 @@ export function flexibleMat(f, loads, soilIn = {}, opts = {}) {
   const sol = solveFrame(model);
   if (!sol.ok) return { ok: false, reason: 'solve', error: sol.error, checks: [{ id: 'mat-solve', clause: 'plate on springs', status: 'fail', unit: '', demand: Infinity, capacity: 0, ratio: Infinity, vars: { reason: String(sol.error?.code || sol.error || '') } }] };
   const idx = new Map(model.nodes.map((n, k) => [n.id, k]));
-  const checks = [], out = { ok: true, checks, size, nodes: json.nodes.length, plates: json.plates.length, warnings };
+  const checks = said.from === 'typed' ? [note('concrete', 'ACI 318-19 19.2.1.1', { conc: String(f.concrete || ''), fc: r1(fc) })] : [], out = { ok: true, checks, size, nodes: json.nodes.length, plates: json.plates.length, warnings };
   const R = { service: sol.results['case:service'], strength: sol.results['case:strength'] }, prep = { service: sol.prep, strength: sol.prep };
   const down = (Rs, id) => -Rs.u[6 * idx.get(id) + 2], w0mm = w0 / soil.ks * 1000;   // mm the weights press the springs by
   // a big mat takes seconds a solve: where it lifts is found on a coarse mesh first, and the fine one then only settles its edge, to 1 % of the base
@@ -712,6 +732,10 @@ export function retainingWall(wall, soil = {}) {
 
 // ---- what the model file keeps ----
 
+/** MPa: what is taken as a strength typed by hand. */
+export const FC_SPAN = Object.freeze([10, 120]);
+/** Has a project a strength for footings whose text says none (model.js: a file version of its own; a build before it would take 28). */
+export const usesFcGiven = (s) => s.foundation?.soil?.fc > 0;
 const fin = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
 const cleanSet = (s) => (s && typeof s === 'object' ? { P: fin(s.P, -1e7, 1e7, 0), Vx: fin(s.Vx, -1e7, 1e7, 0), Vy: fin(s.Vy, -1e7, 1e7, 0), Mx: fin(s.Mx, -1e8, 1e8, 0), My: fin(s.My, -1e8, 1e8, 0) } : null);
 export function cleanLoad(l) {
@@ -735,6 +759,7 @@ export function cleanFoundation(j) {
   if (!j || typeof j !== 'object') return null;
   const s = j.soil || {}, soil = {};
   for (const [k, lo, hi] of [['qa', 0, 1e5], ['mu', 0, 2], ['fill', 0, 1e5], ['gammaSoil', 5, 30], ['gammaConc', 15, 30], ['fsSlide', 1, 10], ['fsOt', 1, 10], ['fy', 200, 700], ['lambda', 0.5, 1], ['Es', 0, 1e4], ['nu', 0, 0.5], ['slim', 1, 1000], ['ks', 0, 1e6]]) soil[k] = fin(s[k], lo, hi, SOIL_DEFAULTS[k]);
+  const fc = fin(s.fc, FC_SPAN[0], FC_SPAN[1], 0); if (fc) soil.fc = fc;   // f'c of the footings whose text says none: only when somebody gave it
   const loads = {};
   for (const [id, list] of Object.entries(j.loads && typeof j.loads === 'object' ? j.loads : {}).slice(0, 5000)) {
     const clean = (Array.isArray(list) ? list : []).slice(0, 100).map(cleanLoad).filter(Boolean);
