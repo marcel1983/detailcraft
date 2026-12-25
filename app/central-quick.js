@@ -7,10 +7,11 @@
  *   rightsWhy(who, ops, now, after) → null, or why his rights do not let this in: { code: 'right', right } or what limitWhy says
  *   sortOut(who, groups, now) → { stay, refused: [{ key, why }] }      of the groups of a plan (central-join.js), those his rights leave out in any case. What stays is still checked whole, all of it together
  */
-import { limited, limitWhy, rightsNeeded } from './central-rights.js';
+import { limited, limitWhy, rightsNeeded, askMany } from './central-rights.js';
 import { putSteps } from './live.js';
 import { fieldOf } from './state-lists.js';
 
+const AGAIN = 300;   // more than so many are not looked at again one by one: they are named, and he can bring them once more
 export function lightCopy(state, ops) {
   const out = { ...state }, own = new Map(), at = (x, f, id) => { let m = own.get(x)?.at; if (!m) { m = new Map(); x.forEach((v, i) => { const k = String(v?.[f]); if (!m.has(k)) m.set(k, i); }); own.set(x, { at: m }); } return m.get(id) ?? -1; };
   const mine = (box, k) => { const v = box[k]; if (!v || typeof v !== 'object' || own.has(v)) return v; const c = Array.isArray(v) ? [...v] : { ...v }; own.set(c, {}); return (box[k] = c); };
@@ -31,10 +32,10 @@ export function sortOut(who, groups, now) {
   const rest = groups.filter((g) => !out.has(g)), may = (list) => { const ops = list.flatMap((g) => g.ops); return ops.length ? putSteps(lightCopy(now, ops), ops) : now; };
   if (limited(who) && rest.length) try {
     // each by itself, but with all the others done: a new joint goes by a new beam that is a group of its own
-    const all = may(rest); for (const g of rest) { const why = limitWhy(who, g.ops, now, all); if (why) out.set(g, why); }
+    const all = may(rest); askMany(() => { for (const g of rest) { const why = limitWhy(who, g.ops, now, all); if (why) out.set(g, why); } });
     // one that was refused only for what another refused one does (that one moves the beam away) is looked at again with what stays
-    const stay = rest.filter((g) => !out.has(g)), no = rest.filter((g) => out.has(g));
-    if (stay.length && no.length < rest.length) { const base = may(stay); for (const g of no) { const why = limitWhy(who, g.ops, now, may2(base, g.ops)); if (why) out.set(g, why); else out.delete(g); } }
+    const stay = rest.filter((g) => !out.has(g)), no = askMany(() => rest.filter((g) => out.has(g) && !limitWhy(who, g.ops, now, now)));   // (what is outside already as it is now stays out)
+    if (no.length && no.length <= AGAIN) { const base = may(stay); for (const g of no) { const why = limitWhy(who, g.ops, now, may2(base, g.ops)); if (why) out.set(g, why); else out.delete(g); } }
   } catch { for (const g of rest) out.delete(g); }   // it cannot be told this way: the whole check does
   return { stay: groups.filter((g) => !out.has(g)), refused: [...out].map(([g, why]) => ({ key: g.key, why })) };
 }

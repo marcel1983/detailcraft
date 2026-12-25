@@ -3,8 +3,8 @@
  * zones.js — which pieces are in a zone (zone-shape.js), for the rights of a person in a project of the shop's server (central-rights.js). No DOM. Millimeters.
  *
  *   zone: zone-shape.js (its cleanZone, readZones and ZONES are given on from here)
- *   placeIn(state, list, x) → [[a, b] …]   the lines (in space; a = b for a point) that say where a thing is, or null: it cannot be told. A member: its axis, a bent one along its curve; a plate, a footing, a slab: its corners
- *                              and the lines between them; a stair, plant steel, a form: all its pieces
+ *   placeIn(state, list, x) → [[a, b] …]   the lines (in space; a = b for a point) that say where a thing is, or null: it cannot be told. A member: its axis, a bent one along its curve; a plate, a slab: its corners
+ *                              and the lines between them; a footing: its middle, a long one from end to end less its width, so that it is where its column is though it reaches out further than the edge; a stair, plant steel, a form: all its pieces
  *   covered(zones, place)      is all of it in these zones together? A piece from one into the other is, for who has both
  *   touches(zone, place)       is any of it in the zone?
  *   lineUp(state, zone) → zone with on and onZ      movedOff(state, zone) → how many of its corners and heights no longer lie on the lines and levels they were on
@@ -52,7 +52,7 @@ function steel(q, name, profiles) {   // a member, or a piece of a stair or of p
 function all(list) { const out = []; for (const x of list) { if (!x) return null; for (const s of x) out.push(s); } return out.length ? out : null; }
 const FOUND = {
   members: (s, x) => steel(x, x.profile, s.profiles),
-  footings: (s, x) => { const a = (x.rotation || 0) * Math.PI / 180, c = Math.cos(a), n = Math.sin(a); return web([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, k]) => { const u = i * x.L / 2, v = k * x.B / 2; return [x.x + u * c - v * n, x.y + u * n + v * c, x.top]; })); },
+  footings: (s, x) => { const a = (x.rotation || 0) * Math.PI / 180 + (x.B > x.L ? Math.PI / 2 : 0), h = Math.abs(x.L - x.B) / 2, u = [h * Math.cos(a), h * Math.sin(a)]; return [[[x.x - u[0], x.y - u[1], x.top], [x.x + u[0], x.y + u[1], x.top]]]; },
   stairs: (s, x) => all(stairGeometry(x, (n) => getProfile(n, s.profiles)).parts.map((p) => steel(p, p.profileName, s.profiles))),
   plant: (s, x) => { const rec = s.plant || [], lookup = (id) => rec.find((q) => q.id === id) || null; lookup.all = () => rec.map((q) => ({ id: q.id, kind: q.kind, rec: q.rec })); const g = plantBuild(x.rec, { profileOf: (n) => getProfile(n, s.profiles), lookup, id: x.id }); return all([...g.members.map((p) => steel(p, p.profile, s.profiles)), ...g.parts.map((p) => steel(p, p.profileName, s.profiles))]); },
   gens: (s, x) => all((s.members || []).filter((m) => typeof m.gen === 'string' && m.gen.startsWith(x.id + ':')).map((m) => steel(m, m.profile, s.profiles))),

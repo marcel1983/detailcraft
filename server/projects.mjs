@@ -50,7 +50,7 @@ export class Projects {
     if (!Object.hasOwn(p.people, user.id)) return null;
     const r = readRights(p.people[user.id]); return { id: user.id, name: user.shown, ...r, ...(r.zones ? { places: this.zonesOf(p).filter((z) => r.zones.includes(z.id)) } : {}) };
   }
-  zonesOf(p) { if (p.zonesRead?.of !== p.more?.zones) p.zonesRead = { of: p.more?.zones, list: readZones(p.more?.zones) }; return p.zonesRead.list; }
+  zonesOf(p) { if (!p.zonesRead || p.zonesRead.of !== p.more?.zones) p.zonesRead = { of: p.more?.zones, list: readZones(p.more?.zones) }; return p.zonesRead.list; }
   /** Each on the disk first; `refresh` then tells who is in. */
   setZones(id, zones, last = Number(this.get(id)?.more?.zoneLast) || 0) { const p = this.get(id); if (!p) throw fail('gone'); const { zones: _, ...rest } = p.more; this._save(p, { more: { ...rest, ...(zones.length ? { zones } : {}), zoneLast: Math.max(last, Number(rest.zoneLast) || 0, ...zones.map((z) => Number(z.id.slice(3)))) } }); }
   usesZone(p, zone) { return Object.keys(p.people).filter((u) => readRights(p.people[u]).zones?.includes(zone)); }

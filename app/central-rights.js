@@ -23,6 +23,7 @@
  *   partOf(who) → 'phases' | 'kinds' | 'zones' | ''     what he has only a part of, for the words of a refusal
  *   zoneIn(state, zone, things) → [bool]     is any piece that each of these [list, thing] goes by at least partly in the zone? for a list somebody filters
  *   reach(who, state) → { n, of, j, jOf }     how many of the pieces, and of the connections, he may change by his rights as they are, and how many there are: every one is asked by limitWhy
+ *   askMany(fn) → what fn() gives      many limitWhy of the same states without looking all up again each time
  *   lockWhy(now, after, mayUnlock) → null, or { code: 'locked' | 'unlock' }   lock.js: the same rule Model.change has, here for edits that crossed on the way
  *   cleanCopyOf(x)         { project, q, w (copy-clock.js) } of a copy taken from the server, or null
  */
@@ -188,8 +189,10 @@ export const COUNTED = Object.freeze(['members', 'footings', 'stairs', 'plant', 
 export function reach(who, state) {
   const ops = (l) => (listAt(state, l) || []).map((x) => [{ o: 'put', path: [...l.split('/'), '#' + x.id, 'name'] }]), all = COUNTED.flatMap(ops), joints = ops('connections'), of = all.length, jOf = joints.length;
   if (!who?.rights.includes('detail')) return { n: 0, of, j: 0, jOf }; if (!limited(who)) return { n: of, of, j: jOf, jOf };
-  const was = index; keepIndex = true; index = new Map(); try { const [n, j] = [all, joints].map((l) => l.filter((o) => !limitWhy(who, o, state, state)).length); return { n, of, j, jOf }; } finally { keepIndex = false; index = was; }
+  return askMany(() => { const [n, j] = [all, joints].map((l) => l.filter((o) => !limitWhy(who, o, state, state)).length); return { n, of, j, jOf }; });
 }
+/** Many questions about the same states, one after the other: what was looked up for one stays for the next. The states may not change meanwhile. */
+export function askMany(fn) { const was = index, kept = keepIndex; keepIndex = true; index = new Map(); try { return fn(); } finally { keepIndex = kept; index = was; } }
 
 export function lockWhy(now, after, mayUnlock) {
   const guard = lockGuard(now);
