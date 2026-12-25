@@ -118,6 +118,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
     for (const c of g.cuts) tx.addCut(mid, c);
     for (const h of g.holes) tx.addHole(mid, h);
     for (const q of g.preps || []) tx.addPrep(mid, q);
+    if (g.preps?.length) { const m = st.members.find((x) => x.id === mid), late = Object.keys(m).slice(Object.keys(m).indexOf('phase') + 1).filter((k) => k !== 'preps'); for (const k of late) { const v = m[k]; delete m[k]; m[k] = v; } }   // in the order a file is read in: saved again it is the same
     if (old && have.has(g.key)) { const m = have.get(g.key); if (idOf.get(g.key) === m.id) for (const list of ['cuts', 'holes', 'preps']) (m[list] || []).forEach((q, i) => { if (old[list][i]) q.id = old[list][i]; }); }   // the same cut and hole keep their number
   }
   // the connections: the same one is changed in place, so its number, its loads and what is on the drawings stay

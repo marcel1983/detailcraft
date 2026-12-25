@@ -23,7 +23,7 @@ const area = (loop) => Math.abs(loop.reduce((s, q, i) => { const r = loop[(i + 1
 const turned = (loop, a) => { const c = Math.cos(a), s = Math.sin(a); return loop.map(([x, y, b]) => [x * c - y * s, x * s + y * c, ...(b ? [b] : [])]); };
 
 export function buildTankBottom(K, rec, { D, ts, stats, set }) {
-  const B = rec.bottom; if (!B || !set?.bottom) return;
+  const B = rec.bottom; if (!B || !set?.bottom) return; Object.assign(stats, { ts1: ts[0], joint: set.joint, foot: set.foot, beyond: set.bottom.R - D / 2 - ts[0] / 2 });
   const hold = rec.ship === 'one' ? { attach: 'C1.1' } : {}, field = rec.ship === 'one' ? {} : { field: true }, J = set.joint, joint = J.bottom && { ...weldOf(J.bottom), ...field }, lapped = B.kind === 'lap', FREE = 5, sheet = [rec.stock.l - 2 * rec.stock.trimL, rec.stock.w - 2 * rec.stock.trimW].sort((a, b) => b - a), [long, short] = sheet;
   const fits = (l, w) => Math.max(l, w) <= long + 1e-6 && Math.min(l, w) <= short + 1e-6, flat = (loop, z) => loop.map(([x, y, b]) => [x, y, z, ...(b ? [b] : [])]), { t, R } = set.bottom, stand = [];   // stand: what the shell stands on, [key, the angles it takes of a circle of radius r]
   // a backing strip and its tacks: under: [its plate's key, the line on its upper face], z the underside of the plates
@@ -76,7 +76,7 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
       r.plates.forEach((p, i) => q.plates.forEach((s, k) => { const a = Math.max(p[0], s[0], -c), b = Math.min(p[1], s[1], c); if (b - a > 1) K.weld(`H${r.i + 1}.${i + 1}.${k + 1}`, r.keys[i], q.keys[k], { ...joint, path: [at(a, r.y1), at(b, r.y1)], ...(b - a < SHORT ? { maybe: true } : {}) }); }));
     }
     if (J.bottom?.back === 'strip') for (const q of stripsOf(Y.rows, { R: set.ring ? set.ring.Ri - FREE : R, gap, w: B.sw, L: long })) lay(q.key, turned(q.loop, dir), z0, B.mat, q.under.map(([[i, j], line]) => [Y.rows[i].keys[j], turned(line, dir)]));
-    const apart = lapped ? Y.apart - B.over : Y.apart; stats.bottom = { n: nPlates, rows: M, high: Math.max(...level.flat()) + 1, t, kg, l: big[0], w: big[1], apart: Number.isFinite(apart) ? apart : null };
+    const apart = lapped ? Y.apart - B.over : Y.apart; stats.bottom = { n: nPlates, rows: M, at: Y.rows.map(({ i, y0, y1, xs, plates }) => ({ i, y0, y1, xs, plates })), high: Math.max(...level.flat()) + 1, t, kg, l: big[0], w: big[1], apart: Number.isFinite(apart) ? apart : null };
     if (set.ring) {   // a seam of the bottom that runs out at a joint of the annular plates: four plates in one place
       const ends = Y.rows.flatMap((r) => [...(r.i < M - 1 ? [Math.asin((r.y1 + gap / 2) / R), Math.PI - Math.asin((r.y1 + gap / 2) / R)] : []), ...r.xs.flatMap((x) => { const h = half2(x), up = Math.acos(x / R); return [...(h <= r.y1 && h > r.y0 ? [up] : []), ...(-h >= r.y0 && -h < r.y1 ? [-up] : [])]; })]), big = 360 / stats.ring.n, off = (d) => Math.min(...ends.map((e) => jointsApart(1, stats.ring.n, e / D2R + d - stats.ring.turn))) * D2R * R;
       if (off(B.dir) < rule) { const best = Array.from({ length: Math.ceil(big) }, (_, i) => i + 1).flatMap((i) => [i, -i]).map((i) => B.dir + i).find((d) => Math.abs(d) <= 360 && off(d) >= rule); K.say(best === undefined ? 'tank-seam-end' : 'tank-seam-turn', { d: mm(off(B.dir)), min: mm(rule), ...(best === undefined ? {} : { a: mm(best) }) }); }
