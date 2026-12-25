@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: 0d55d6f2
+from: 30fa577b
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -226,6 +226,21 @@ Las listas de barras tienen un paso propio. Un proyecto con los planos ya escrit
 - **Qué lado va arriba.** Una pieza puede estar dibujada al revés de como va en la obra: una celosía con cordones de perfil T, o una U girada media vuelta. La vista no cambia; las notas lo dicen y el lado que va arriba lleva la palabra ARRIBA, también junto al croquis de su contraflecha. Si solo algunas piezas van así, la nota dice cuántas y dónde.
 - **Chapas de testa inclinadas.** Vista a lo largo de la viga, una chapa inclinada parece más corta de lo que es. Las vistas de extremo y las secciones no dan entonces ni su altura ni la separación de sus agujeros; las da una vista de frente a la chapa, y también su plano de pieza. Los agujeros se dibujan como se ven.
 - **Diámetros de agujero.** Un agujero escrito como 20.6375 se lee Ø20.6, y los nombres de las chapas se redondean igual. El modelo y los archivos para las máquinas conservan el número exacto.
+
+### Elegir qué más dicen los planos
+
+Con la forma nueva activa, {{ui:Cómo se escriben los planos}} tiene una casilla por cada cosa más que pueden decir los planos de este proyecto. Un proyecto nuevo empieza con todas marcadas; uno anterior empieza sin ninguna y conserva sus planos como están. Al cambiar una casilla, la ventana muestra los planos emitidos que necesitarían una revisión; {{ui:Actualizar los planos}} lo hace en un solo paso, que se puede deshacer. Lo nuevo en un plano ya emitido lleva una nube de revisión.
+
+**Cara superior del acero en plantas y alzados.** En una planta, una nota da el nivel que tiene la mayoría de las vigas. Junto a la marca de cada viga que difiere está cuánto queda por encima o por debajo: "B4 W14x22 (-75)" está 75 más abajo. Una viga inclinada lleva dos cifras: primero el extremo de la izquierda de la vista, o el de abajo si la viga sube por la hoja. En un alzado las cifras se cuentan desde el nivel más cercano, y se añade su nombre donde podría ser otro. Una viga inclinada vista de punta dice qué cifra es la de cerca y cuál la de lejos. Los niveles se redondean a un milímetro o a 1/16 de pulgada antes de compararlos, así que la nota y la cifra junto a la marca suman bien.
+
+- La cara superior es el punto más alto de la sección sobre el extremo de la línea de la viga, antes de cortes y entalladuras. En un angular doble es el más alto de los dos angulares. Las piezas de una misma sección soldadas punta con punta cuentan como una sola viga. No se suma la contraflecha.
+- "(cara superior no indicada)" aparece donde una sola cifra no sería cierta: una viga con más de 45° de inclinación, una curvada fuera del plano horizontal, una de piezas soldadas punta con punta que cambia de pendiente, o una hecha de chapas sin alas en toda su longitud. Calcule esas a mano.
+- Una viga soldada en taller a otra pieza no lleva marca en la planta, así que tampoco lleva cifra. Cuando su cara superior está en otro nivel, la nota lo dice: mire el plano de la pieza a la que va soldada.
+- Los pilares, los arriostramientos, las chapas, las tirantillas, las boquillas de depósitos y las barandillas de escalera no llevan nivel. Un alzado sobre un eje que no está a plomo no lleva ninguno, y lo dice.
+- Las vistas que usted crea todavía no llevan estos niveles.
+- En la tabla de ubicación los niveles son los de la línea de la pieza. Donde la línea no va por la cara superior, el título de la tabla dice "niveles de su línea".
+- Si dos personas cambian casillas al mismo tiempo en un modelo compartido, queda el último cambio.
+- En una hoja pequeña con muchas vigas las palabras pueden solaparse. Elija una hoja más grande y mire la planta antes de emitirla.
 
 ## Emitir planos y revisiones
 
