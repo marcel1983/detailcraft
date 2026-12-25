@@ -3646,7 +3646,6 @@
   "rc.chk.nbars": "ມີ {found} ເສັ້ນ, ຕ້ອງການຢ່າງໜ້ອຍ {req} ເສັ້ນ",
   "rc.chk.tie-s": "ໄລຍະເຫຼັກຮັດ {found} mm ({zone}) ເກີນ {req} mm",
   "rc.chk.tie-size": "ເຫຼັກຮັດ {bar} ມີຂະໜາດ {found} mm; ຕ້ອງການຢ່າງໜ້ອຍ {req} mm",
-  "rc.chk.crossties": "ເສັ້ນກາງຂອງດ້ານໜຶ່ງຫ່າງຈາກເສັ້ນມຸມ {found} mm; ເກີນ {req} mm ຕ້ອງມີເຫຼັກຜູກຂວາງ (ບໍ່ໄດ້ແຕ້ມ)",
   "rc.chk.bar-min": "ເສັ້ນເຫຼັກຂະໜາດ {found} mm; ຕ້ອງການຢ່າງໜ້ອຍ {req} mm",
   "rc.chk.tie-zone": "ເຫຼັກຮັດທີ່ຖີ່ກວ່າ ໄປເຖິງ {found} mm ຈາກແຕ່ລະປາຍ; ຄວນໄປເຖິງ {req} mm",
   "rc.chk.lap-base": "ເຫຼັກ {bar} ຈາກ {from} ດ້ານລຸ່ມ ຕໍ່ທັບ {found} mm; ຕ້ອງການ {req} mm",

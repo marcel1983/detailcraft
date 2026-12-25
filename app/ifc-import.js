@@ -673,7 +673,7 @@ function convert(W, api, mid, fallbackName) {
     if (levels.length) tx.setLevels(levels);
     if (rcSettings.size) tx.setRcSettings([...rcSettings.values()][0]);   // one set for the model: the bars below are worked out with it
     if (rcDefs.size) {
-      const used = tx.rcState().settings, same = (s) => !!s && Object.keys({ ...used, ...s }).every((k) => JSON.stringify(s[k]) === JSON.stringify(used[k]));
+      const used = tx.rcState().settings, same = (s) => !!s && Object.keys({ ...used, ...s }).every((k) => k === 'inner' || JSON.stringify(s[k]) === JSON.stringify(used[k]));
       const n = [...rcDefs.keys()].filter((id) => !same(rcSettings.get(id))).length;
       if (n) warnings.push(t('ifcimp.warn.rc-settings', { n, code: t('rc.code.' + used.code), fc: used.fc, fy: used.fy }));
     }

@@ -19,7 +19,7 @@
  *   S  straight                         A
  *   L  one 90° bend                     A (main leg) + B (hook leg), out-to-out
  *   U  two 90° bends, same side         A (middle) + B + C (legs), out-to-out
- *   T, T90 a closed tie, X a crosstie   A + B outside, C the hook tail; X: A outside, B and C the tails (foot-more.js, in pedestals)
+ *   T, T90 a closed tie, X, X135 a crosstie   A + B outside, C the hook tail; X: A outside, B and C the tails (foot-more.js, in pedestals)
  * In a schedule they print as DetailCraft's S / L / U, ACI 315 types or BS 8666 shape codes (shapeCode):
  *   BS 8666:2020  S → 00 (L = A), L → 11 (L = A + B − 0.5r − d), U → 21 (A, B, C with B the middle: L = A + B + C − r − 2d)
  *   ACI 315-99 Fig. 10  U with standard hooks both ends → Type 2 (A, B, G); a straight bar and a one-hook bar have no type
@@ -67,7 +67,7 @@ export const barLabel = (name, naming = 'imperial') => { const b = BARS.get(name
 /** A shape's code in a schedule: 'dc' (S / L / U), 'aci' (ACI 315-99 Fig. 10), 'bs8666'. */
 export function shapeCode(shape, standard = 'dc') {
   if (standard === 'bs8666') return { S: '00', L: '11', U: '21' }[shape] || shape;
-  if (standard === 'aci') return shape === 'U' ? '2' : '';
+  if (standard === 'aci') return shape === 'U' ? '2' : shape === 'X135' ? shape : '';   // X135 has the same A, B and C as X: its own name tells the bender of the second hook of 135°
   return shape;
 }
 /** The schedule's A, B, C in the chosen standard's order (BS 8666 shape 21 has the middle as B). */
@@ -305,21 +305,24 @@ export const footingVolume = (f, pockets = []) => (f.L * f.B * f.H + (f.peds || 
  * Bar marks across all footings: identical bars (size, shape, dims to the mm) share a mark "<size>F<n>".
  * Returns { rows (bending schedule, as rc/schedule.js says a row), byFooting: Map(footingId → [{ group, mark }]) }. settings: those of the concrete, for the name of its steel.
  */
-export function bendingSchedule(footings, { settings = null } = {}) {
+export function bendingSchedule(footings, { settings = null, book = null } = {}) {   // book: bar-sent.js; with one, bars of two steels have two marks
+  const round = book ? book.round : Math.round;
   const marks = new Map();
   const rows = [];
   const byFooting = new Map();
-  const counters = new Map();
+  const counters = new Map(), used = new Set();
   for (const f of footings) {
     const list = [];
     for (const g of footingBars(f)) {
       const b = BARS.get(g.bar);
-      const key = [g.bar, g.shape, ...['A', 'B', 'C'].map((k) => g.dims[k] === undefined ? '' : Math.round(g.dims[k]))].join('|');
+      const key = [g.bar, g.shape, ...['A', 'B', 'C'].map((k) => g.dims[k] === undefined ? '' : round(g.dims[k])), ...(book ? [f.fy ?? FY] : [])].join('|');
       let row = marks.get(key);
       if (!row) {
-        const n = (counters.get(b.markPre) || 0) + 1;
-        counters.set(b.markPre, n);
-        row = { mark: b.markPre + 'F' + n, bar: g.bar, shape: g.shape, dims: { ...g.dims }, count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set(), kind: 'footing', steel: new Set(), sent: null };
+        const fy = f.fy ?? FY, k = book?.print('F', { bar: g.bar, shape: g.shape, dims: g.dims });   // the dimensions say its length: two that differ in it by less than a millimeter are one bar here
+        let mark = book ? book.claim(k, { fy, name: steelName(settings, fy) }, '', used) : '';
+        if (!mark) { let n = (counters.get(b.markPre) || 0) + 1; while (book?.has(b.markPre + 'F' + n)) n++; counters.set(b.markPre, n); mark = b.markPre + 'F' + n; }
+        row = { mark, bar: g.bar, shape: g.shape, dims: { ...g.dims }, count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set(), kind: 'footing', steel: new Set(), sent: null };
+        if (book) { used.add(mark); Object.assign(row, { k, fy, sent: book.no(mark) }); }
         marks.set(key, row);
         rows.push(row);
       }

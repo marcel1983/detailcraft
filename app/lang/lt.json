@@ -3979,7 +3979,6 @@
   "rc.chk.nbars": "{found} strypų, reikia bent {req}",
   "rc.chk.tie-s": "Surišimų žingsnis {found} mm ({zone}) yra didesnis nei {req} mm",
   "rc.chk.tie-size": "{bar} surišimai yra {found} mm; reikia bent {req} mm",
-  "rc.chk.crossties": "Vidurinis paviršiaus strypas yra {found} mm nuo kampinio strypo; virš {req} mm reikia skersinio surišimo (nebrėžiama)",
   "rc.chk.bar-min": "Strypai {found} mm; bent {req} mm",
   "rc.chk.tie-zone": "Arčiau esančios kilpos siekia {found} mm nuo kiekvieno galo; jos turėtų siekti {req} mm",
   "rc.chk.lap-base": "Iš apačios einantys {bar} strypai (šaltinis: {from}) persiklojami {found} mm; reikia {req} mm",

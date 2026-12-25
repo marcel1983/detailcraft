@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} jern, mindst {req} påkrævet",
   "rc.chk.tie-s": "Bindereafstand {found} mm ({zone}) er mere end {req} mm",
   "rc.chk.tie-size": "{bar}-bindere er {found} mm; mindst {req} mm påkrævet",
-  "rc.chk.crossties": "Midtjernet på en side er {found} mm fri af et hjørnejern; over {req} mm kræver det en tværbinder (ikke tegnet)",
   "rc.chk.bar-min": "Jern på {found} mm; mindst {req} mm",
   "rc.chk.tie-zone": "De tættere bindere når {found} mm fra hver ende; de skal nå {req} mm",
   "rc.chk.lap-base": "{bar}-jernene fra {from} nedenfor overlappes {found} mm; {req} mm påkrævet",

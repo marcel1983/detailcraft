@@ -8,7 +8,8 @@
  */
 import { BARS, FOOTING_DEFAULTS } from './rebar.js';
 import { PED_DEFAULTS, LAP_DEFAULTS, MAX_PEDS, MAX_MORE, inFoot, usesMore } from './foot-rec.js';
-import { pedestal, matsOf, lapPlan } from './foot-more.js';
+import { pedestal, pedHeld, matsOf, lapPlan } from './foot-more.js';
+import { innerField } from './inner-ties-ui.js';
 import { lapStop } from './foot-check.js';
 import { bandOf, rowsOf } from './foot-rows.js';
 import { t } from './i18n.js';
@@ -65,7 +66,9 @@ export function mountFootMore(ui) {
         field(t('foot.f.long'), bar(p.long.bar, (v) => long({ bar: v }))), num('nw', p.long.nw, (v) => long({ nw: v }), { min: 2, step: 1 }), num('nd', p.long.nd, (v) => long({ nd: v }), { min: 2, step: 1 }),
         field(t('foot.f.join'), selectIn([['one', t('foot.join.one')], ['lap', t('foot.join.lap')]], p.long.join, (v) => long({ join: v }))), p.long.join === 'lap' ? num('ped-lap', p.long.lap, (v) => long({ lap: v }), { min: 0 }) : [],
         field(t('foot.f.tie'), bar(p.ties.bar, (v) => ties({ bar: v }))), num('tie-s', p.ties.s, (v) => ties({ s: v }), { min: 40 }), field(t('foot.f.tie-hook'), selectIn([['135', '135°'], ['90', '90°']], String(p.ties.hook), (v) => ties({ hook: Number(v) }))),
-        num('tie-top', p.ties.top, (v) => ties({ top: v }), { min: 0, step: 1 }), num('tie-low', p.ties.low, (v) => ties({ low: v }), { min: 0, step: 1 }), field(t('foot.f.cross'), check(p.ties.cross, (v) => P.at(i, { ties: { ...p.ties, cross: v, inner: undefined }, innerDropped: undefined })))),   // on or off for all of them: what was chosen bar by bar goes with it, and so does what was lost of it
+        num('tie-top', p.ties.top, (v) => ties({ top: v }), { min: 0, step: 1 }), num('tie-low', p.ties.low, (v) => ties({ low: v }), { min: 0, step: 1 }),
+        innerField(ui, { id: 'dc-foot-inner' + i, label: t('foot.f.cross'), inner: p.ties.inner || (p.ties.cross ? { k: 'rule' } : null), nw: p.long.nw, nd: p.long.nd, w: p.w, d: p.d, gaps: [G.gapW, G.gapD], bars: G.n, state: pedHeld(p, G), checked: G.code === 'aci',
+          set: (v) => { const usual = !v || (v.k === 'rule' && !v.ends); P.at(i, { ties: { ...p.ties, cross: !!v, inner: usual ? undefined : v }, innerDropped: undefined }); } })),   // none or the usual ones are written as they always were; what was lost of a choice goes with the next one
         el('p', { className: 'dc-note' }, notes.join(' ')), el('div', { className: 'dc-actions' }, ...(p.innerDropped ? [button(t('bar2.keep-inner'), () => P.at(i, { innerDropped: undefined }), { footPedInnerOk: String(i) })] : []), button(t('foot.ped.remove'), () => P.out(i), { footPedOut: String(i) }))], false);
     });
     const addPed = () => {

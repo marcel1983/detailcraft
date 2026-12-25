@@ -21,6 +21,8 @@ import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { outDims, centerLength } from './rc/bars.js';
 import { cleanBarSettings } from './rc/bar-settings.js';
+import { barsWords } from './rc-ties.js';
+import { bookOf } from './bar-sent.js';
 import { t } from './i18n.js';
 
 export { SETTINGS_DEFAULTS, DEFAULTS, KINDS, cleanSettings as cleanSettingsRc };
@@ -146,7 +148,7 @@ export function rcBuild(state) {
   const meshLaids = items.flatMap((i) => i.res.info?.mesh || []);
   assignMarks(meshLaids);
   const mesh = { ...meshList(meshLaids), laids: meshLaids };
-  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups })), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings });
+  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups })), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
   return { items, loose, schedule, byId, settings, mesh, labels: rcLabels(rc) };
 }
 
@@ -160,7 +162,9 @@ export function meshTable(mesh) {
 }
 
 export function mergeSchedule(foot, rcs) {
-  return { rows: [...foot.rows, ...rcs.schedule.rows], byFooting: foot.byFooting, byElement: rcs.schedule.byElement, footRows: foot.rows, rcRows: rcs.schedule.rows };
+  let rows = [...foot.rows, ...rcs.schedule.rows]; const steels = new Set(rows.map((r) => r.fy)); steels.delete(undefined);
+  if (steels.size > 1) rows = rows.map((r) => (r.fy === undefined ? r : { ...r, roles: [...r.roles, r.grade] }));   // two marks of the same form and another steel (bar-sent.js): every list says which
+  return { rows, byFooting: foot.byFooting, byElement: rcs.schedule.byElement, footRows: foot.rows, rcRows: rcs.schedule.rows };
 }
 
 const r1 = (v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v);
@@ -175,6 +179,7 @@ export function checkText(c) {
   if (vars.from) vars.from = t('rc.from.' + vars.from);
   if (vars.dir) vars.dir = vars.dir.toUpperCase();
   if (vars.kind) vars.kind = t('rc.lapkind.' + vars.kind);
+  if (vars.which) vars.which = barsWords(Object.fromEntries(String(vars.which).split(' ').map((s) => [s[0], s.slice(1).split(',')])));
   if (vars.layer && /^(bottom|top|near|far)$/.test(vars.layer)) vars.layer = t('rc.mesh.layer.' + vars.layer);
   return t('rc.chk.' + c.code, vars);
 }

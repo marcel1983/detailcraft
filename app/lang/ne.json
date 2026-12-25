@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} छडहरू, कम्तीमा {req} आवश्यक",
   "rc.chk.tie-s": "टाइ दूरी {found} mm ({zone}) {req} mm भन्दा बढी छ",
   "rc.chk.tie-size": "{bar} टाइहरू {found} mm छन्; कम्तीमा {req} mm आवश्यक",
-  "rc.chk.crossties": "एउटा फेसको बीचको छड कुनाको छडबाट {found} mm खाली छ; {req} mm भन्दा बढी भएमा क्रस-टाइ चाहिन्छ (कोरिएको छैन)",
   "rc.chk.bar-min": "{found} mm का छडहरू; कम्तीमा {req} mm",
   "rc.chk.tie-zone": "नजिकका टाइहरू प्रत्येक छेउबाट {found} mm सम्म पुग्छन्; तिनीहरू {req} mm सम्म पुग्नुपर्छ",
   "rc.chk.lap-base": "तलबाट {from} का {bar} छडहरूको ल्याप {found} mm छ; {req} mm आवश्यक",

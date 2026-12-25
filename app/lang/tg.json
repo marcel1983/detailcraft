@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} арматура, лозим на кам аз {req}",
   "rc.chk.tie-s": "Фосилаи бандҳо {found} mm ({zone}) аз {req} mm зиёд аст",
   "rc.chk.tie-size": "Бандҳои {bar} {found} mm ҳастанд; лозим на кам аз {req} mm",
-  "rc.chk.crossties": "Арматураи миёнаи рӯӣ аз арматураи кунҷӣ {found} mm холӣ аст; аз {req} mm зиёд бошад, бандҳои уфуқии дохилӣ лозим аст (на кашида шудааст)",
   "rc.chk.bar-min": "Арматура {found} mm; лозим на кам аз {req} mm",
   "rc.chk.tie-zone": "Бандҳои зичтар аз ҳар охир {found} mm мерасанд; бояд {req} mm бирасанд",
   "rc.chk.lap-base": "Арматураи {bar} аз {from} дар поён {found} mm пайваст мешавад; лозим {req} mm",

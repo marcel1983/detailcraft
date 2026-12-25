@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} سریے، کم از کم {req} درکار",
   "rc.chk.tie-s": "ٹائی کی اسپیسنگ {found} mm ({zone}) ہے جو {req} mm سے زیادہ ہے",
   "rc.chk.tie-size": "{bar} ٹائیز {found} mm ہیں؛ کم از کم {req} mm درکار",
-  "rc.chk.crossties": "کسی چہرے کا درمیانی سریا کونے کے سریے سے {found} mm صاف ہے؛ {req} mm سے آگے اسے کراس ٹائی چاہیے (نہیں بنائی گئی)",
   "rc.chk.bar-min": "سریے {found} mm کے ہیں؛ کم از کم {req} mm",
   "rc.chk.tie-zone": "قریب والی ٹائیاں ہر سرے سے {found} mm تک پہنچتی ہیں؛ انہیں {req} mm تک پہنچنا چاہیے",
   "rc.chk.lap-base": "نیچے سے {from} کے {bar} سریے {found} mm لیپ ہوتے ہیں؛ {req} mm درکار",

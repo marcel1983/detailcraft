@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} izinti, kudingeka okungenani {req}",
   "rc.chk.tie-s": "Ukuhlukana kwezibophezelo {found} mm ({zone}) kudlula {req} mm",
   "rc.chk.tie-size": "Izibophezelo {bar}: {found} mm; kudingeka okungenani {req} mm",
-  "rc.chk.crossties": "Izinti eziphakathi zobuso: {found} mm ukusuka entongeni yekhona; uma kudlula {req} mm idinga isibophezelo esiphambanayo (asidwetshwanga)",
   "rc.chk.bar-min": "Izinti: {found} mm; okungenani {req} mm",
   "rc.chk.tie-zone": "Izibophezelo ezisondele kakhulu zifinyelela {found} mm kusuka ekugcineni ngakunye; kufanele zifinyelele {req} mm",
   "rc.chk.lap-base": "Izinti {bar} ezivela ngaphansi ({from}) zigxuma {found} mm; kudingeka {req} mm",

@@ -2,7 +2,7 @@
 title: Referencia de armadura
 summary: Diámetros de barra, dimensiones de ganchos, códigos de forma, longitudes de corte y columnas de la tabla de doblado que usa DetailCraft.
 keywords: armadura, diámetros de barra, ganchos, diámetro de doblado, códigos de forma, longitud de corte, tabla de doblado, lista de barras, astm a615, aci 318
-from: 6b4638ef
+from: 244c30cc
 ---
 
 ## Diámetros de barra
@@ -56,7 +56,7 @@ Las barras de las parrillas y los arranques de una zapata tienen tres formas. La
 
 Las barras de parrilla con {{ui:Ganchos en los extremos}} activado son U; sin él, son S. Las barras de arranque con {{ui:Gancho en la parte inferior}} activado son L; sin él, son S.
 
-Los estribos y cercos cerrados de vigas y pilares son de forma T, o T90 cuando sus ganchos son de 90° en lugar de 135°: A y B son el ancho y el alto exteriores, C la cola recta del gancho. Los de un pedestal son iguales. Sus horquillas son de forma X: A el exterior sobre los dos ganchos, B la cola recta del gancho de 135°, C la del gancho de 90°.
+Los estribos y cercos cerrados de vigas y pilares son de forma T, o T90 cuando sus ganchos son de 90° en lugar de 135°: A y B son el ancho y el alto exteriores, C la cola recta del gancho. Los de un pedestal son iguales. Las horquillas de un pedestal y los cercos suplementarios de un pilar son de forma X: A el exterior sobre los dos ganchos, B la cola recta del gancho de 135°, C la del gancho de 90°. Con 135° en los dos extremos la forma es X135, y B y C son iguales; la tabla dice X135 con cualquier opción de códigos de forma, porque no es el número de ninguna norma.
 
 | DetailCraft | BS 8666:2020 | ACI 315-99 (Fig. 10) |
 |---|---|---|

@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} सळ्या, किमान {req} आवश्यक",
   "rc.chk.tie-s": "टायचे अंतर {found} mm ({zone}) {req} mm पेक्षा जास्त आहे",
   "rc.chk.tie-size": "{bar} टाय {found} mm आहेत; किमान {req} mm आवश्यक",
-  "rc.chk.crossties": "चेहऱ्याची मधली सळी कोपऱ्याच्या सळीपासून {found} mm स्वच्छ आहे; {req} mm पुढे आडवा टाय हवा (काढलेला नाही)",
   "rc.chk.bar-min": "{found} mm च्या सळ्या; किमान {req} mm",
   "rc.chk.tie-zone": "जवळचे टाय प्रत्येक टोकापासून {found} mm पर्यंत पोहोचतात; ते {req} mm पर्यंत पोहोचले पाहिजेत",
   "rc.chk.lap-base": "खालून आलेल्या {from} मधील {bar} सळ्यांचा लॅप {found} mm; {req} mm आवश्यक",

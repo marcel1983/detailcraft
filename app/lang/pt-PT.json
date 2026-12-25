@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} varões, são necessários pelo menos {req}",
   "rc.chk.tie-s": "O espaçamento das cintas de {found} mm ({zone}) é superior a {req} mm",
   "rc.chk.tie-size": "As cintas de {bar} têm {found} mm; são necessários pelo menos {req} mm",
-  "rc.chk.crossties": "O varão do meio de uma face está a {found} mm livres de um varão de canto; acima de {req} mm precisa de uma cinta transversal (não desenhada)",
   "rc.chk.bar-min": "Varões de {found} mm; pelo menos {req} mm",
   "rc.chk.tie-zone": "As cintas mais próximas chegam a {found} mm de cada extremidade; deviam chegar a {req} mm",
   "rc.chk.lap-base": "Os varões {bar} que vêm de baixo ({from}) têm uma emenda de {found} mm; são necessários {req} mm",

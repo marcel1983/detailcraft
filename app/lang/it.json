@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} ferri, almeno {req} richiesti",
   "rc.chk.tie-s": "Passo delle legature {found} mm ({zone}) superiore a {req} mm",
   "rc.chk.tie-size": "Le legature da {bar} sono {found} mm; ne servono almeno {req} mm",
-  "rc.chk.crossties": "Il ferro centrale di una faccia dista {found} mm libero da un ferro d'angolo; oltre {req} mm richiede una legatura trasversale (non disegnata)",
   "rc.chk.bar-min": "Ferri di {found} mm; almeno {req} mm",
   "rc.chk.tie-zone": "Le legature più fitte arrivano a {found} mm da ciascuna estremità; dovrebbero arrivare a {req} mm",
   "rc.chk.lap-base": "I ferri {bar} provenienti dal {from} sottostante si sovrappongono per {found} mm; ne servono {req} mm",

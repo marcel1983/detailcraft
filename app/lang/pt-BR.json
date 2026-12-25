@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} barras, são necessárias pelo menos {req}",
   "rc.chk.tie-s": "Espaçamento dos grampos de {found} mm ({zone}) é maior que {req} mm",
   "rc.chk.tie-size": "Grampos de {bar} têm {found} mm; são necessários pelo menos {req} mm",
-  "rc.chk.crossties": "A barra central de uma face está a {found} mm livres de uma barra de canto; acima de {req} mm precisa de um grampo transversal (não desenhado)",
   "rc.chk.bar-min": "Barras de {found} mm; pelo menos {req} mm",
   "rc.chk.tie-zone": "Os estribos mais próximos chegam a {found} mm de cada extremidade; deveriam chegar a {req} mm",
   "rc.chk.lap-base": "As barras {bar} que vêm {from} abaixo transpassam {found} mm; são necessários {req} mm",

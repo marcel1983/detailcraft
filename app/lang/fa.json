@@ -3760,7 +3760,6 @@
   "rc.chk.nbars": "‏{found} میلگرد، حداقل {req} لازم است",
   "rc.chk.tie-s": "فاصله تنگ {found} mm ({zone}) بیش از {req} mm است",
   "rc.chk.tie-size": "تنگ‌های {bar} {found} mm هستند؛ حداقل {req} mm لازم است",
-  "rc.chk.crossties": "میلگرد میانی یک وجه {found} mm از یک میلگرد گوشه فاصله خالص دارد؛ بیش از {req} mm به یک تنگ عرضی نیاز دارد (ترسیم نشده)",
   "rc.chk.bar-min": "میلگرد‌های {found} mm؛ حداقل {req} mm",
   "rc.chk.tie-zone": "تنگ‌های نزدیک‌تر به {found} mm از هر انتها می‌رسند؛ باید به {req} mm برسند",
   "rc.chk.lap-base": "میلگرد‌های {bar} از {from} پایینی {found} mm وصله دارند؛ {req} mm لازم است",

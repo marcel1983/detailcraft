@@ -3868,7 +3868,6 @@
   "rc.chk.nbars": "{found} šipki, potrebno najmanje {req}",
   "rc.chk.tie-s": "Razmak veza {found} mm ({zone}) je veći od {req} mm",
   "rc.chk.tie-size": "Veze {bar} su {found} mm; potrebno najmanje {req} mm",
-  "rc.chk.crossties": "Srednja šipka lica je {found} mm čista od ugaone šipke; preko {req} mm treba poprečna veza (nije nacrtana)",
   "rc.chk.bar-min": "Šipke od {found} mm; najmanje {req} mm",
   "rc.chk.tie-zone": "Gušće veze dopiru {found} mm od svakog kraja; treba da dopru {req} mm",
   "rc.chk.lap-base": "Šipke {bar} koje dolaze iz: {from} ispod imaju preklop {found} mm; potrebno {req} mm",

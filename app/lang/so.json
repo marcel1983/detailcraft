@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} xadhig, ugu yaraan {req} ayaa loo baahan yahay",
   "rc.chk.tie-s": "Masaafada xidhka {found} mm ({zone}) ka badan {req} mm",
   "rc.chk.tie-size": "Xidhooyinka {bar} waa {found} mm; ugu yaraan {req} mm ayaa loo baahan yahay",
-  "rc.chk.crossties": "Xadhiga dhexe ee dhinacu waa {found} mm ka fog xadhiga geeska; ka dhaafa {req} mm wuxuu u baahan yahay xidho isgoys ah (lama sawirin)",
   "rc.chk.bar-min": "Xadhigyo {found} mm; ugu yaraan {req} mm",
   "rc.chk.tie-zone": "Xidhooyinka dhow waxay gaaraan {found} mm dhamaad kasta; waa inay gaaraan {req} mm",
   "rc.chk.lap-base": "Xadhigyada {bar} ee {from} hoosteeda isku-xidhka {found} mm; {req} mm ayaa loo baahan yahay",
