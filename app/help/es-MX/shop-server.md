@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en una computadora del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 6403358e
+from: 0e15179b
 ---
 
 ## Qué aprenderá
@@ -73,7 +73,8 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | {{ui:desbloquear miembros}} | quitar el bloqueo de un miembro |
 | {{ui:administrar el proyecto}} | poner estos permisos y cambiar el nombre del proyecto; con {{ui:detallar}} también, volver a una versión |
 
-**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una conexión necesita las fases de todos los miembros que une, y un elemento de concreto tiene la fase que dice su formulario. Los ejes, los niveles, las varillas sueltas y los ajustes del concreto y del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas. 
+**Solo algunas fases.** Escriba los números en {{ui:Solo estas fases}}, como `1 3`. Esa persona cambia entonces solo lo que está por completo en esas fases: una conexión necesita las fases de todos los miembros que une, y un elemento de concreto tiene la fase que dice su formulario. Los ejes, los niveles, las varillas sueltas y los ajustes del concreto y del proyecto quedan para los demás. Quien administra solo algunas fases da permisos solo en esas.
+
 **Solo algunas clases de trabajo.** El botón de la columna {{ui:Clases de trabajo}} abre seis casillas: {{ui:miembros}}, {{ui:conexiones}}, {{ui:concreto}}, {{ui:escaleras y acero de planta}}, {{ui:planos}} y {{ui:ejes, niveles y ajustes}}. Limitan {{ui:detallar}}, y un cambio entra solo si está marcado todo lo que escribe. Antes de usarlas, sepa esto:
 
 - Una conexión corta, perfora y suelda los miembros en que está. Quien tiene solo {{ui:conexiones}} hace eso, pero no puede cambiar un perfil, mover una viga ni borrarla.
@@ -90,10 +91,13 @@ Lo que puede hacer cada uno se fija en la página de cada proyecto, en {{ui:Qué
 | Zapata | en su centro; si llega a más de 2 m de él, o tiene más de 2 m de alto o de fondo, en sus esquinas menos esos 2 m |
 | Escalera, rack, barandal, plataforma | en todas sus piezas |
 | Conexión, soldadura, placa base, registro del taller | en todas las piezas que une o nombra; una placa base, también en su zapata |
+| Plano de parte o de ensamble, y su marca | en todas las piezas que tienen la marca, no solo en la dibujada |
+| Planta, elevación | en todas las piezas que aparecen en ella |
 
 - El {{ui:Borde que todavía cuenta como dentro, mm}} es de 300 al principio, así que una columna en la línea del borde está en las dos zonas. Puede escribir los números como los muestra la página: 12,000 son doce metros, no 12 mm.
 - Una viga que va de una zona a la siguiente es solo de quien tiene las dos, y su conexión también. Si dos personas la necesitan, traslape las zonas en el claro del borde.
 - Una pieza no se puede sacar de una zona, ni traer de otra, moviéndola. Los ejes, los niveles, los planos, los perfiles y los ajustes son de toda la obra, igual que todo lo que no se puede saber dónde está.
+- El servidor averigua por su cuenta de qué piezas es un plano, y con las fases vale la misma regla. Por eso el plano de una placa que también se usa en otra zona lo emite quien tiene las dos, o toda la obra. Los planos que abarcan todo el modelo, como los de anclas, los detalles de obra y las hojas de vistas, son de toda la obra.
 - Mover un eje no mueve una zona. La página dice cuáles esquinas ya no están en sus ejes.
 - Cuando un cambio en una zona mueve una conexión que llega a una pieza de la siguiente, se avisa a quien trabaja ahí, en el momento o la próxima vez que abra el proyecto.
 - Una zona donde alguien trabaja no se puede quitar. Al cambiarla, los permisos de las personas nombradas cambian de inmediato.
@@ -114,6 +118,29 @@ Cuando dos personas ponen lo mismo en el mismo momento, vale lo último. A la ot
 
 
 Los formularios de los ejes y de los niveles muestran la lista completa. Si alguien la cambia mientras usted llena uno, solo entra lo que usted cambió, lo demás queda como lo dejó la otra persona, y la línea de abajo lo nombra.
+
+## Reserve piezas mientras trabaja en ellas
+
+Seleccione las piezas, pulse el botón derecho y elija {{ui:Reservar…}}, o use el mismo botón en las propiedades. Diga por cuánto tiempo, de 2 horas a 14 días, y escriba una nota si quiere. Hasta entonces solo usted cambia esas piezas y las conexiones, soldaduras y placas que tienen. Los demás ven quién las tiene y hasta cuándo: en las propiedades, en el botón junto al nombre del proyecto, en la página del proyecto y en la vista 3D, como una caja con las letras de la persona. El botón con una persona y un candado sobre la vista oculta las cajas.
+
+- Lo que está soldado a una pieza va con ella. Un bastidor de tuberías, una plataforma con sus barandales y escaleras fijas, o una estructura hecha por el asistente (una armadura, un marco rígido, una escalera de caracol, un tanque) va junta: con una de sus piezas se reserva toda, y lo que usted le agregue después también es suyo. Si algunas piezas no están libres, no se reserva nada: se le dice quién las tiene y puede tomar las otras.
+- Una conexión entre su pieza y una pieza reservada por otra persona no la puede cambiar ninguno de los dos. {{ui:Dejar entrar a otros…}} permite que otra persona también cambie sus piezas. Una placa base va con su zapata además de con su columna.
+- Los pernos sueltos y las varillas sueltas no dicen en qué pieza están, así que todos los pueden cambiar.
+- {{ui:Pedirla…}} le avisa a la persona que usted necesita la pieza. Ya no puede alargar la reserva y, cuando quede libre, usted tiene los primeros diez minutos para reservarla. {{ui:Ya no la necesito}} retira el pedido, y quien recibe permiso de entrar ya no espera.
+- Termina por sí sola, también si una computadora está apagada o el servidor estuvo detenido. Media hora antes se le avisa. {{ui:Alargar…}} cuenta desde ahora, pero nadie tiene una pieza más de 14 días desde la primera vez; devolverla y tomarla de nuevo en menos de un día no empieza otra cuenta.
+- Una persona puede tener a la vez la cuarta parte de las piezas del proyecto, 50 en todo caso y nunca más de 2,000. Un bastidor de tuberías, una plataforma o una estructura hecha por el asistente cuenta como una.
+- Quien administra el proyecto puede terminar una reserva en la página del proyecto, en {{ui:Piezas reservadas}}. A la persona se le dice el motivo y queda escrito en el historial. También termina cuando alguien sale del proyecto o pierde el permiso de detallar.
+- Para volver a una versión anterior mientras otras personas tienen piezas reservadas, primero se le pide terminar esas reservas.
+- Si trabajó sin conexión, o en una copia, en una pieza que otra persona tiene reservada, ese cambio queda fuera y se lo nombra. Si alguien reserva una pieza mientras usted mira la lista, se le muestra la lista nueva antes de que entre algo. Su copia se queda, y puede unirla cuando la pieza esté libre.
+
+Lo que sigue igual: el estado de producción, emitir planos (se le avisa si alguien todavía trabaja en una pieza del plano), las notas en los planos, los ejes y los ajustes. Un vecino también puede mover una pieza libre cuya conexión llega a la suya; se le avisa para que revise ese extremo.
+
+| | A quién detiene | Cómo termina | Dónde se guarda |
+|---|---|---|---|
+| {{ui:Reservar…}} | a todos menos a usted y a quienes deje entrar | por sí sola, o usted la devuelve | solo en el servidor, no en el archivo del modelo |
+| {{ui:Bloquear}} | a todos, también a usted, hasta que se desbloquee | la desbloquea alguien con permiso | en el modelo |
+| [Enviado a producción](topic:send-to-production) | a todos, también a usted, en lo que cambiaría lo que se le dio al taller | alguien con los permisos abre una revisión o lo anula | en el modelo |
+
 ## Borrados grandes
 
 Una selección equivocada y media estructura desaparece para todos. Por eso, en un proyecto nuevo el programa pregunta antes de que un borrado llegue a los demás si se lleva más de la quinta parte de las piezas: nunca por menos de 10, siempre por más de 50. Si había cinco piezas o más y no va a quedar ninguna, pregunta también. También cuenta lo que la misma persona borró en los últimos diez minutos, y las conexiones, soldaduras y pernos sueltos se cuentan aparte.

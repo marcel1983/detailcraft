@@ -251,7 +251,7 @@ const PING_EVERY = 2000;
 const GONE_AFTER = 6000;
 const CONNECT_TIMEOUT = 1500;
 const HOLD_REFRESH = 20000;
-const ASKED = new Set(['asked', 'behind', 'big']);   // reasons of the shop's server and its windows (central-hold.js)
+const ASKED = new Set(['asked', 'behind', 'big', 'reserved']);   // reasons of the shop's server and its windows (central-hold.js)
 const PRESENCE_EVERY = 33;
 
 /** A transport over a browser / Node WebSocket: `transport(handlers)` → { send(bytes), close() }. */

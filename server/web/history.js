@@ -25,6 +25,9 @@ export function actText(a) {
   if (a.k === 'useradd') return t(a.admin ? 'central.act.useradd.admin' : 'central.act.useradd', { name: a.name || '—' });
   if (a.k === 'made') return t(a.file ? 'central.act.made.file' : 'central.act.made', { name: quoted(a.name) });
   if (a.k === 'letgo') return t(a.label ? 'central.act.letgo' : 'central.act.letgo.plain', { at: when(a.when), name: quoted(a.label) });
+  if (a.k === 'reserve') return t('central.act.reserve', { n: a.count, until: when(a.until) }) + (a.label ? ' ' + quoted(a.label) : '');
+  if (a.k === 'relonger') return t('central.act.relonger', { n: a.count, name: a.name || '—', until: when(a.until) });
+  if (a.k === 'freed') return t('central.act.freed.' + a.how, { n: a.count, name: a.name || '—' }) + (a.label ? ' ' + quoted(a.label) : '');
   if (a.k === 'file') return a.when ? t('central.act.file', { at: when(a.when) }) : t('central.act.file.now');
   return t(has('central.act.' + a.k) ? 'central.act.' + a.k : 'central.act.other', { name: quoted(a.name || a.label), was: quoted(a.was), from: a.from || '—' });
 }
