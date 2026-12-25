@@ -18556,5 +18556,6 @@
   "central.acts.text": "Who signed in, who was added or changed, and which projects were made, taken off or brought back, the newest first. It begins with this version of the server. Nobody can change or remove a line of it here.",
   "central.acts.signin": "Sign-ins",
   "central.acts.people": "People",
-  "central.acts.projects": "Projects and copies"
+  "central.acts.projects": "Projects and copies",
+  "central.act.letgo.plain": "The version of {at} need not stay any more"
 }

@@ -18428,5 +18428,6 @@
   "central.acts.text": "Quién entró, a quién se agregó o cambió, y qué proyectos se crearon, quitaron o devolvieron, primero lo más nuevo. Empieza con esta versión del servidor. Aquí nadie puede cambiar ni quitar una línea.",
   "central.acts.signin": "Entradas",
   "central.acts.people": "Personas",
-  "central.acts.projects": "Proyectos y copias"
+  "central.acts.projects": "Proyectos y copias",
+  "central.act.letgo.plain": "La versión de {at} ya no tiene que conservarse"
 }

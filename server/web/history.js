@@ -22,7 +22,7 @@ export function actText(a) {
   if (a.k === 'user') return t('central.act.user', { name: a.name, what: a.what.map((w) => t('central.act.user.' + w)).join(', ') || '—' });
   if (a.k === 'useradd') return t(a.admin ? 'central.act.useradd.admin' : 'central.act.useradd', { name: a.name || '—' });
   if (a.k === 'made') return t(a.file ? 'central.act.made.file' : 'central.act.made', { name: quoted(a.name) });
-  if (a.k === 'letgo') return t('central.act.letgo', { at: when(a.when), name: quoted(a.label) });
+  if (a.k === 'letgo') return t(a.label ? 'central.act.letgo' : 'central.act.letgo.plain', { at: when(a.when), name: quoted(a.label) });
   return t(has('central.act.' + a.k) ? 'central.act.' + a.k : 'central.act.other', { name: quoted(a.name || a.label), was: quoted(a.was), from: a.from || '—' });
 }
 const lostText = (r) => (r.act ? t('central.hist.lost', { n: r.act.lines }) : t('central.hist.gap.' + r.gap, { from: r.at ? when(r.at) : '—', to: r.until ? when(r.until) : '—' })), isLost = (r) => !!r.gap || r.act?.k === 'lost';
