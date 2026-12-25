@@ -54,7 +54,7 @@ Each is made only when you ask for it.
 
 With a standard, thicknesses and widths left blank come from the calculation, and a line lists what was taken. What you type is kept; when it is less than the standard asks, the form says so. Without a standard you have to type them.
 
-The strength of these welds, of the top angle and of the rings against wind is **not checked**. The Problems panel may say that the fillet round the bottom is over the maximum of AISC 360: the tank standards ask there for a fillet as large as the plate is thick.
+The strength of these welds, of the top angle and of the rings against wind is **not checked**. The laps of the bottom have a fillet as large as the plate is thick, as the tank standards ask, and the sheet says so; the Problems panel does not hold the smaller maximum of AISC 360 against them.
 
 **Not made yet:** a lapped bottom without annular plates, U grooves, a bottom with a slope or a sump, a top angle butt-welded on the edge of the shell, and rings of other sections.
 
@@ -71,11 +71,12 @@ The strength of these welds, of the top angle and of the rings against wind is *
 
 - The joints between annular plates are always butt-welded, on a strip or without one (API 650, 3.1.5.6).
 - Leave the root opening blank and the form takes the usual one: 6 mm on a strip or with square edges, 2 mm without a strip. It says so. Your welding procedure decides.
+- The form warns, by AWS D1.1 (2020, Figure 5.1), of a V on a strip that may be too tight for the weld to reach the strip, of a wide opening without a strip, and of square edges opened less than the plate is thick; also when little of the strip is left under each plate.
 - The bevels are on each plate, on its drawing and in its data. The strips are pieces with their own mark, weight and tack welds.
 - **Lapped plates lie flat in the model**, one, two or three thicknesses over what is under them, so that none runs into another. On site they are pressed down before they are welded. Their cut size, laps and weight are right.
 - Not made: a lapped bottom **without** annular plates. The ends of its laps under the shell have to be hammered to one level (API 650, Figure 3-3B), and the program cannot give that shape. The form refuses it. It also refuses any lap in the bottom of a tank by Appendix J (J.3.1.1), so there choose butt joints without annular plates.
 
-**The sheet of the bottom**, `TK-1.3` for tank 1, comes with the other drawings. It shows the bottom from above with its rows level, every plate with its mark and what lies under another one dashed; each joint cut through with the symbol of its weld; and notes on the order of the plates.
+**The sheet of the bottom**, `TK-1.3` for tank 1, comes with the other drawings. It shows the bottom from above with its rows level, every plate with its mark and what lies under another one dashed; the diameters of the shell, of the bottom and of the annular plates, and the angle of their joints; each joint cut through with its root opening and the symbol of its weld; and notes on the order of the plates.
 
 ## Weight and capacity
 

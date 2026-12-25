@@ -16,7 +16,7 @@
  *     given { by, doc, Sd, St, s }                                     what the engineer gave
  *     steels [{ name, fy, fu }]               steels the program does not know; for one it knows, lower strengths than the standard's lower its stresses. One steel twice with other strengths is refused
  *     stock { ts [] }                         plates one can buy
- *     bottom { t, ca, kind 'lap' | 'butt' | 'disc', out }, ring { t, ca, in, out }, top { a, b, t, at 'side' | 'edge', up }      in, out: radii; up: how far an angle at the side stands over the shell
+ *     bottom { t, ca, kind 'lap' | 'edge' (butt joints, and its edge lapped on annular plates) | 'butt' | 'disc', out }, ring { t, ca, in, out }, top { a, b, t, at 'side' | 'edge', up }      in, out: radii; up: how far an angle at the side stands over the shell
  *     foot { in, out }                        the fillets between shell and bottom; without it they are not looked at
  *     roof { kind 'open' | 'supported' | 'self' }, water 'drinking' | 'other', size, name
  *     loads { wind, quake, press, roof }      kept only to say that they were typed and are not used yet
@@ -69,7 +69,7 @@ export function readInput(raw) {
   if (typed && st.length > MOST.ts) bad('plates', { n: st.length, most: MOST.ts });
   const ts = [...new Set(typed ? st.slice(0, MOST.ts).map((t) => num(t, 't', 'stock', { must: true })).filter((t) => t !== null) : PLATES)].sort((a, b) => a - b);
 
-  const B = obj(q.bottom), bottom = { t: num(B.t, 't', 'bottom.t'), ca: num(B.ca, 'ca', 'bottom.ca'), kind: empty(B.kind) ? null : word(B.kind, ['lap', 'butt', 'disc'], 'bottom.kind'), out: num(B.out, 'R', 'bottom.out') };
+  const B = obj(q.bottom), bottom = { t: num(B.t, 't', 'bottom.t'), ca: num(B.ca, 'ca', 'bottom.ca'), kind: empty(B.kind) ? null : word(B.kind, ['lap', 'edge', 'butt', 'disc'], 'bottom.kind'), out: num(B.out, 'R', 'bottom.out') };
   const R = q.ring && typeof q.ring === 'object' ? obj(q.ring) : null, ring = R && { t: num(R.t, 't', 'ring.t'), ca: num(R.ca, 'ca', 'ring.ca'), in: num(R.in, 'R', 'ring.in'), out: num(R.out, 'R', 'ring.out') };
   const T = q.top && typeof q.top === 'object' ? obj(q.top) : null, top = T && { a: num(T.a, 'leg', 'top.a', { must: true }), b: num(T.b, 'leg', 'top.b', { must: true }), t: num(T.t, 't', 'top.t', { must: true }), at: word(T.at, ['side', 'edge'], 'top.at', 'side'), up: num(T.up, 'up', 'top.up') ?? 0 };
   const F = q.foot && typeof q.foot === 'object' ? obj(q.foot) : null, foot = F && { in: num(F.in, 'weld', 'foot.in'), out: num(F.out, 'weld', 'foot.out') };

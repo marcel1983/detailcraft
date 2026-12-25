@@ -81,5 +81,5 @@ export function cleanTank(raw) {
   return ok ? out : null;
 }
 /** Has one of them something that builds before version 24 of the file do not know? */
-export const usesTankParts = (state) => (state.gens || []).some((g) => g.kind === 'tank' && PART_KEYS.some((k) => g.rec?.[k] !== undefined)) || (state.welds || []).some((w) => w.reach);   // a weld with a reach of its own (hand-welds.js), also when its form was let go
+export const usesTankParts = (state) => (state.gens || []).some((g) => g.kind === 'tank' && PART_KEYS.some((k) => g.rec?.[k] !== undefined)) || (state.welds || []).some((w) => w.reach || w.groove?.square);   // a weld with a reach of its own or a square groove (hand-welds.js), also when its form was let go
 export const usesTank = (state) => (state.gens || []).some((g) => g.kind === 'tank');

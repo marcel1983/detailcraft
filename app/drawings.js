@@ -110,7 +110,7 @@ import { weldForm } from './marks.js';
 import { drawZones, zoneNotes, fieldZone, fieldZoneNote } from './sheet-protect.js';
 import { isLarge, detailWelds, figures, isSeismicAssembly, assemblyWelds } from './seismic-detail.js';   // the site detail of a prequalified connection
 import { drawWeld, weldFrom } from './weld-symbol.js';   // the symbols of welds put in by hand
-import { handTip } from './hand-welds.js';
+import { handTip, shaped } from './hand-welds.js';
 import { nodesOf, sectionsOf, planSections } from './node-sections.js';   // drawingSet's `sections`
 import { placeRows } from './site-places.js';   // drawingSet's `places`
 import { oneHole, leanStations } from './plate-locate.js';   // asmDims 'locate'
@@ -331,7 +331,7 @@ export function sheetBuilder() {
  */
 export function drawWeldSymbol(S, tip, size, { allAround = false, both = false, tail: more = '', dc = false, cjp = null, pjp = null, hand = null, turn = false, reach = 5, lift = 0, below = false, dir: want = 1 } = {}) {
     const tail = [dc && !hand ? 'DC' : '', more].filter(Boolean).join(' ');   // a demand critical weld (AISC 341)
-    if (hand) return drawHandSymbol(S, tip, size, { hand, turn, tail, groove: !!(cjp?.angle || pjp?.angle), reach, lift, below, dir: want });
+    if (hand) return drawHandSymbol(S, tip, size, { hand, turn, tail, groove: shaped(cjp || pjp), reach, lift, below, dir: want });
     // no size yet: no fillet is drawn, the tail says it is pending
     const unset = pjp && !(pjp.angle && pjp.depth && pjp.throat);   // a PJP not given yet: its symbol, and PENDING
     const g = (cjp && cjp.angle ? cjp : null) || (pjp && pjp.angle ? pjp : null), root = g && (cjp || g.root > 0) ? String(lenText(g.root)) : '', gw = g ? Math.max(4, (textWidth(root, 1.8) + 0.5) * 2.2) : 0;
@@ -1243,7 +1243,7 @@ function nodeSections(S, cuts, { G, p, main, holes, noHoles, welds, beside, keep
     col.forEach((e, k) => {
       const [kx, ky] = at[k];
       if (e.mark) { S.mark(e.kind, e.id, e.tip, () => { S.C(e.tip, 0.4, { w: 0.18, fill: true }); S.P([e.tip, [kx, ky], [kx + 1.4, ky]], { w: 0.18 }); S.label(e.mark, lx, ky - 0.8, H); }); return; }
-      S.mark('weld', weldId(e.weld.w), e.tip, () => drawWeldSymbol({ ...S, open: () => true, taken: [] }, e.tip, e.weld.w.size, { ...weldLook(e.weld.w), reach: kx - e.tip[0], lift: ky - e.tip[1] - (e.weld.w.groove?.angle ? 9.5 : 6), dir: 1 }));
+      S.mark('weld', weldId(e.weld.w), e.tip, () => drawWeldSymbol({ ...S, open: () => true, taken: [] }, e.tip, e.weld.w.size, { ...weldLook(e.weld.w), reach: kx - e.tip[0], lift: ky - e.tip[1] - (shaped(e.weld.w.groove) ? 9.5 : 6), dir: 1 }));
       S.taken.push({ x0: kx, x1: kx + e.weld.wide, y0: ky - e.tall / 2, y1: ky + e.tall / 2 });
     });
     S.track.using(null);
@@ -2269,7 +2269,7 @@ function flangeMark(S, g, r, w, v, turn = false) {
   else if (g.as === 'embed') { const x = len(sub(beam.start, g.o)) < len(sub(beam.end, g.o)) ? 'start' : 'end', d = beam.profile.d / 2; at = toWorld(beam.frame, endX(beam, x, 0, d), 0, d, beam.voff || 0); }   // all round the member: where its upper flange meets the plate
   else if (plate) { const far = worldCorners(plate).map((c) => [c, dot(sub(c, g.o), v.R) * Math.sign(dot(sub(mul(add(beam.start, beam.end), 0.5), g.o), v.R))]).sort((a, b) => b[1] - a[1] || b[0][2] - a[0][2]); at = far[0][0]; } else return;
   const q = r.loc(at), tip = [r.X(q[0]), r.Y(q[1])], low = q[1] < (v.win[2] + v.win[3]) / 2, dir = w.zone ? 1 : q[0] < 0 ? -1 : 1;
-  S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, groove: !!w.groove?.angle, turn, dir, reach: 7, below: low }));
+  S.mark('weld', weldId(w), tip, () => S.weldSymbol(tip, w.size, { hand: { ...weldFrom(w), field: true }, groove: shaped(w.groove), turn, dir, reach: 7, below: low }));
 }
 
 /** The symbol of a weld put in by hand on a view of a site detail, its line away from the middle of the view. */

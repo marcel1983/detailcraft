@@ -2,7 +2,7 @@
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la hoja que compra, y obtenga el cuerpo de un tanque de acero soldado en placas roladas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior y anillos rigidizadores. Con una norma elegida, se calculan los espesores que deje vacíos.
 keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa rolada
-from: 9e3d4eb4
+from: e5f9e250
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa rolada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa rolada](topic:rolled-and-twisted-plates).
@@ -53,7 +53,7 @@ Cada uno se hace solo si usted lo pide.
 
 Con una norma, los espesores y anchos vacíos salen del cálculo, y una línea dice qué se tomó. Lo que usted escribe se respeta; si es menos de lo que pide la norma, el formulario lo dice. Sin norma, tiene que escribirlos.
 
-La resistencia de estas soldaduras, y la del ángulo superior y los anillos al viento, quedan **sin revisar**. El panel de problemas puede decir que el filete del borde del fondo pasa del máximo de AISC 360: las normas de tanques piden ahí un filete tan grande como el espesor de la placa.
+La resistencia de estas soldaduras, y la del ángulo superior y los anillos al viento, quedan **sin revisar**. Los traslapes del fondo llevan un filete tan grande como el espesor de la placa, como piden las normas de tanques, y el plano lo dice; el panel de problemas no les aplica el máximo de AISC 360, que es menor.
 
 **Todavía no se hacen:** un fondo traslapado sin placas anulares, bordes en U, un fondo con pendiente o con sumidero, un ángulo superior soldado a tope sobre el borde del cuerpo, ni anillos de otros perfiles.
 
@@ -70,11 +70,12 @@ La resistencia de estas soldaduras, y la del ángulo superior y los anillos al v
 
 - Las juntas entre placas anulares siempre van a tope, con tira o sin ella (API 650, 3.1.5.6).
 - Si deja vacía la abertura de raíz, el formulario toma la usual: 6 mm con tira o con bordes a escuadra, 2 mm sin tira. Lo dice. Manda su procedimiento de soldadura.
+- El formulario avisa, según AWS D1.1 (2020, figura 5.1), de una V sobre tira tan cerrada que la soldadura quizá no llegue a la tira, de una abertura ancha sin tira y de bordes a escuadra con menos abertura que el espesor de la placa; también cuando queda poca tira bajo cada placa.
 - Los biseles quedan en cada placa, en su plano y en sus datos. Las tiras son piezas con su marca, su peso y sus puntos de soldadura.
 - **En el modelo las placas traslapadas son planas** y quedan uno, dos o tres espesores por encima de lo que tienen debajo, para que ninguna choque con otra. En obra se asientan antes de soldar. Su tamaño de corte, sus traslapes y su peso son los correctos.
 - No se hace un fondo traslapado **sin** placas anulares. Bajo el cuerpo, las puntas de sus traslapes tienen que asentarse a un solo nivel (API 650, figura 3-3B), y el programa no puede dar esa forma. El formulario lo rechaza. También rechaza cualquier traslape en el fondo de un tanque según el apéndice J (J.3.1.1): ahí elija juntas a tope, sin placas anulares.
 
-**El plano del fondo**, `TK-1.3` para el tanque 1, sale con los demás planos. Muestra el fondo desde arriba con sus hileras a nivel, cada placa con su marca y a trazos lo que queda bajo otra; cada junta cortada, con el símbolo de su soldadura; y notas sobre el orden de las placas.
+**El plano del fondo**, `TK-1.3` para el tanque 1, sale con los demás planos. Muestra el fondo desde arriba con sus hileras a nivel, cada placa con su marca y a trazos lo que queda bajo otra; los diámetros del cuerpo, del fondo y de las placas anulares, y el ángulo de sus juntas; cada junta cortada, con su abertura de raíz y el símbolo de su soldadura; y notas sobre el orden de las placas.
 
 ## Peso y capacidad
 

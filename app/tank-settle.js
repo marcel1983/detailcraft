@@ -13,7 +13,7 @@ import { t as tr } from './i18n.js';
 import { calcTank } from './tank/calc.js';
 import { plateName, small, thick, pieceText, footText, noteText, rowText } from './tank/words.js';
 import { leastFillet, filletFits, leastLap } from './tank/welds.js';
-import { jointOf, ROOT } from './tank-joint.js';
+import { jointOf, gapFault, ROOT } from './tank-joint.js';
 import { mm } from './gen-kit.js';
 
 export const legsOf = (P, up = true) => (P?.kind !== 'L' ? null : { a: up ? P.depth : P.width, b: up ? P.width : P.depth, t: P.t });
@@ -29,9 +29,9 @@ export const ringLegs = (P) => legsOf(P, (P?.depth ?? 0) <= (P?.width ?? 0));
 
 export function asCalc(rec, { ts = null, base = {}, legs = null } = {}) {
   if (!rec.bottom && !rec.ring && !rec.top && !rec.rings && !rec.cover) return ts ? { ...rec, courses: rec.courses.map((c, i) => ({ ...c, t: ts[i] })) } : rec;
-  const { bottom: B, ring: R, foot: F, top: T, rings, cover, ...rest } = rec, high = rec.courses.reduce((a, c) => a + c.h, 0), near = !T && rings?.at.some((z) => high - z <= NEAR_TOP), lap = !!R || B?.kind === 'lap';   // on annular plates the bottom is lapped, however its own joints are
+  const { bottom: B, ring: R, foot: F, top: T, rings, cover, ...rest } = rec, high = rec.courses.reduce((a, c) => a + c.h, 0), near = !T && rings?.at.some((z) => high - z <= NEAR_TOP), kind = B?.kind === 'lap' ? 'lap' : R ? 'edge' : B?.kind === 'disc' ? 'disc' : 'butt';   // on annular plates the edge of the bottom is lapped, however its own joints are
   return { ...rest, ...(ts ? { courses: rec.courses.map((c, i) => ({ ...c, t: ts[i] })) } : {}),
-    ...(B ? { bottom: { kind: lap ? 'lap' : B.kind === 'disc' ? 'disc' : 'butt', t: base.bt ?? B.t, ca: B.ca, out: base.R ?? null }, foot: { in: base.fin ?? F?.in ?? null, out: base.fout ?? F?.out ?? null } } : {}), ...(R ? { ring: { t: base.rt ?? R.t, ca: B?.ca ?? null, in: base.Ri ?? null, out: base.Ro ?? null } } : {}),
+    ...(B ? { bottom: { kind, t: base.bt ?? B.t, ca: B.ca, out: base.R ?? null }, foot: { in: base.fin ?? F?.in ?? null, out: base.fout ?? F?.out ?? null } } : {}), ...(R ? { ring: { t: base.rt ?? R.t, ca: B?.ca ?? null, in: base.Ri ?? null, out: base.Ro ?? null } } : {}),
     ...(legs && (T || near) ? { top: { ...legs, at: 'side', up: T ? T.weld : 0 } } : {}), ...(cover ? { roof: { kind: cover } } : {}) };
 }
 
@@ -39,14 +39,16 @@ export function settle(K, rec, { D, ts, profileOf }) {
   const B = rec.bottom, R = rec.ring, F = rec.foot || { in: null, out: null }, out = { bottom: null, ring: null, foot: null, joint: null, up: 0, legs: null, calc: null, taken: [] }, sys = rec.units, word = (k) => tr('gen.tank.base.' + k), take = (k, text) => out.taken.push([k, text]);
   if (rec.code === 'api650-10' && rec.method === 'shop' && B && (R || B.kind === 'lap')) { K.say('tank-shop-lap', {}, true); return out; } if (B?.kind === 'lap' && !R) { K.say('tank-lap-ring', {}, true); return out; }
   if (R && !B) { K.say('tank-ring-alone', {}, true); return out; } if (R && B.kind === 'disc') { K.say('tank-ring-disc', {}, true); return out; }
-  if (B) {
-    out.joint = { bottom: ['strip', 'butt'].includes(B.kind) ? jointOf(B, B.kind === 'strip' ? 'strip' : 'none', sys) : null, ring: R ? jointOf(B, R.back, sys) : null }; const J = [['bottom', out.joint.bottom], ['ring', out.joint.ring]].filter((j) => j[1]);
+  let J = []; if (B) {
+    out.joint = { bottom: ['strip', 'butt'].includes(B.kind) ? jointOf(B, B.kind === 'strip' ? 'strip' : 'none', sys) : null, ring: R ? jointOf(B, R.back, sys) : null };
+    J = [['bottom', out.joint.bottom], ['ring', out.joint.ring]].filter((j) => j[1]);
     if (B.groove === 'x' && J.some(([, j]) => j.back === 'strip')) { K.say('tank-x-strip', {}, true); return out; }
-    if (J.some(([, j]) => j.usual)) K.say('tank-gap', { list: J.map(([k, j]) => `${word(k)}: ${small(j.gap, sys)}`).join('; ') }); const least = sys === 'us' ? ROOT[1] * 25.4 : ROOT[0]; if (rec.code !== 'awwa-d100-21' && B.groove === 'square' && J.some(([, j]) => j.gap + 0.05 < Math.min(least, 6))) K.say('tank-square-gap', { d: mm(B.gap), min: mm(ROOT[0]) });
+    if (J.some(([, j]) => j.usual)) K.say('tank-gap', { list: unstop(J.map(([k, j]) => `${word(k)}: ${unstop(small(j.gap, sys))}`).join('; ')) }); const least = sys === 'us' ? ROOT[1] * 25.4 : ROOT[0]; if (rec.code !== 'awwa-d100-21' && B.groove === 'square' && J.some(([, j]) => j.gap + 0.05 < Math.min(least, 6))) K.say('tank-square-gap', { d: mm(B.gap), min: mm(ROOT[0]) });
     if (J.some(([, j]) => j.back === 'none')) K.say('tank-two-sides');
   }
   const T = rec.top; out.legs = nearLegs(rec, profileOf); out.up = T ? T.weld : 0;
-  const base = {}, ask = () => { if (rec.code === 'none') return null; const r = calcTank(asCalc(rec, { ts, base, legs: out.legs })); return r.ok ? r : null; }; let res = ask();
+  const base = {}, ask = () => { if (rec.code === 'none') return null; const r = calcTank(asCalc(rec, { ts, base, legs: out.legs })); return r.ok ? r : null; };
+  let res = ask();
   if (B) {
     const rIn = D / 2 - ts[0] / 2, rOut = D / 2 + ts[0] / 2, need = [];
     // thicknesses first: the weld and the widths hang on them
@@ -60,6 +62,7 @@ export function settle(K, rec, { D, ts, profileOf }) {
       if (beyond === null) need.push(word('ring.outside')); else { base.Ro = R.outside === null ? up5(rOut + beyond) : rOut + beyond; if (R.outside === null) take('ring.outside', mm(base.Ro - rOut) + ' mm'); }   // i18n-ignore: unit
     } else { const least = row('bottom', 'beyond'), b = B.beyond ?? (least === null || base.fout === null ? null : least + base.fout); if (b === null) need.push(word('bottom.beyond')); else { base.R = B.beyond === null ? up5(rOut + b) : rOut + b; if (B.beyond === null) take('bottom.beyond', mm(base.R - rOut) + ' mm'); } }   // i18n-ignore: unit
     if (need.length) { K.say(rec.code === 'none' ? 'tank-base-need' : 'tank-base-lack', { list: need.join('; ') }, true); return out; }
+    const said = new Set(); for (const [k, j] of J) { const q = gapFault(j, k === 'ring' ? base.rt : base.bt, B.sw), v = q && q[0] + (q[1].left ?? ''); if (q && !said.has(v)) { said.add(v); K.say(q[0], { ...q[1], d: small(j.gap, sys), w: small(B.sw, sys), left: small(q[1].left ?? 0, sys) }); } }
     if (K.problems.some((p) => p.hard)) return out;
     const edge = (R ? base.Ro : base.R) - rOut; if (edge < base.fout + 2) { K.say('tank-edge', { d: mm(edge), w: mm(base.fout) }, true); return out; }
     if (R && base.Ri < 200) { K.say('tank-ring-wide', { r: mm(base.R) }, true); return out; } if (R && rIn - base.R < base.fin + base.bt + 5) { K.say('tank-ring-narrow', { d: mm(rIn - base.R) }, true); return out; }

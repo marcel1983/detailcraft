@@ -15,7 +15,7 @@
  *     sides     'near' (absent) | 'far' | 'both' | 'stagger': near is the face the weld was put on
  *     len, pitch   intermittent: `len` of weld every `pitch`. Of a plug: a slot's length (absent: round) and the spacing (absent: one, in the middle of the line)
  *     reach     how far apart the two parts may stand in the model where it is, mm, when that is more than 5: a wide root opening, or lapped plates that lie flat in the model and are pressed together before they are welded (gen-tank-bottom.js; file version 24)
- *     field     made on site; allRound; groove: { angle, root?, depth?, throat?, bar?, double?, vee? } as connections.js, vee: both edges beveled, half of the angle each; tail: words for the symbol's tail
+ *     field     made on site; allRound; groove: { angle, root?, depth?, throat?, bar?, double?, vee?, square? } as connections.js, vee: both edges beveled, half of the angle each; square: said to be without a bevel, so the symbol shows it with its opening (file version 24; without it a joint that has no angle is left to the shop); tail: words for the symbol's tail
  *
  * Its length is worked out from the parts at every build, so it follows a plate that is moved or made longer. When the edge is gone, or it no longer reaches, or the two parts
  * no longer touch there, the weld stays in the list as a problem and no metal is counted: it is never put somewhere else.
@@ -90,8 +90,11 @@ function cleanGroove(g, both) {
   if (throat) out.throat = throat;
   if (both) out.double = true; else if (g.bar === true) out.bar = true;
   if (angle && g.vee === true) out.vee = true;
+  if (!angle && g.square === true) out.square = true;
   return Object.keys(out).length ? out : null;
 }
+/** Has it a form of groove a symbol draws: a bevel, or edges said to be square. */
+export const shaped = (g) => !!(g?.angle || g?.square);
 export function cleanHandWeld(raw) {
   if (!raw || typeof raw !== 'object' || !HAND_TYPES.includes(raw.type) || !Array.isArray(raw.on) || raw.on.length !== 2) return null;
   const on = raw.on.map(String);

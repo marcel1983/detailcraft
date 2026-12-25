@@ -13,17 +13,17 @@
  *       L<plate>.<annular plate> (bottom on them), F<shell plate>.<plate> (shell to what it stands on)
  */
 import { mm } from './gen-kit.js';
-import { weldOf, prepOf, levelsOf, lapLines, TOUCHES } from './tank-joint.js';
+import { weldOf, prepOf, squareFault, levelsOf, lapLines, TOUCHES } from './tank-joint.js';
 import { stripsOf, tackOf } from './gen-tank-strip.js';
 import { three } from './tank/welds.js';
 import { ringPlate, ringBlank, ringCount, apartTurn, jointsApart, inCircle, layRows, onCircle, shared, arcPath } from './gen-tank-plan.js';
 
-const MOST_RING = 48, MOST_PLATES = 300, NARROW = 1800, LEAST = 300, SHORT = 20, D2R = Math.PI / 180, STEEL = 7.85e-6;
+const MOST_RING = 48, MOST_PLATES = 300, NARROW = 1800, LEAST = 300, SHORT = 20, D2R = Math.PI / 180, thick = (v) => String(Math.round(v * 100) / 100), STEEL = 7.85e-6;
 const area = (loop) => Math.abs(loop.reduce((s, q, i) => { const r = loop[(i + 1) % loop.length], a = q[2] ? 4 * Math.atan(q[2]) : 0, R = a ? Math.hypot(r[0] - q[0], r[1] - q[1]) / 2 / Math.sin(a / 2) : 0; return s + q[0] * r[1] - r[0] * q[1] + R * R * (a - Math.sin(a)); }, 0)) / 2;
 const turned = (loop, a) => { const c = Math.cos(a), s = Math.sin(a); return loop.map(([x, y, b]) => [x * c - y * s, x * s + y * c, ...(b ? [b] : [])]); };
 
 export function buildTankBottom(K, rec, { D, ts, stats, set }) {
-  const B = rec.bottom; if (!B || !set?.bottom) return; Object.assign(stats, { ts1: ts[0], joint: set.joint, foot: set.foot, beyond: set.bottom.R - D / 2 - ts[0] / 2 });
+  const B = rec.bottom; if (!B || !set?.bottom) return; Object.assign(stats, { ts1: ts[0], joint: set.joint, foot: set.foot, beyond: set.bottom.R - D / 2 - ts[0] / 2, across: { in: D - ts[0], out: D + ts[0], R: set.bottom.R, ...(set.ring ? { Ri: set.ring.Ri, Ro: set.ring.Ro } : {}) } });
   const hold = rec.ship === 'one' ? { attach: 'C1.1' } : {}, field = rec.ship === 'one' ? {} : { field: true }, J = set.joint, joint = J.bottom && { ...weldOf(J.bottom), ...field }, lapped = B.kind === 'lap', FREE = 5, sheet = [rec.stock.l - 2 * rec.stock.trimL, rec.stock.w - 2 * rec.stock.trimW].sort((a, b) => b - a), [long, short] = sheet;
   const fits = (l, w) => Math.max(l, w) <= long + 1e-6 && Math.min(l, w) <= short + 1e-6, flat = (loop, z) => loop.map(([x, y, b]) => [x, y, z, ...(b ? [b] : [])]), { t, R } = set.bottom, stand = [];   // stand: what the shell stands on, [key, the angles it takes of a circle of radius r]
   // a backing strip and its tacks: under: [its plate's key, the line on its upper face], z the underside of the plates
@@ -31,6 +31,7 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
     K.plate(key, { loop: flat(loop, z - B.st / 2), n: [0, 0, 1], t: B.st, material: mat, name: 'gen.name.tank-strip', ...hold, ...more }); strip.n++; strip.kg += area(loop) * B.st * STEEL; strip.l = Math.max(strip.l, ...loop.map((p, i) => { const q = loop[(i + 1) % loop.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }));
     under.forEach(([on, line], i) => K.weld(`K${key.slice(1)}${i ? '-' + i : ''}`, key, on, { ...tackOf(B.st), path: line.map(([x, y]) => [x, y, z]), ...field }));
   }, bevel = (key, j, t) => { const p = j && prepOf(j, t); if (p) K.bevel(key, p); };
+  const edges = (j, t) => { const q = squareFault(j, t); if (q) K.say(q[0], { t: thick(t), d: thick(j.gap) }); };
   // ---- the annular plates ----
   const ring = []; if (set.ring) {
     const { t: tr, Ri, Ro } = set.ring, n = ringCount(Ri, Ro, fits, MOST_RING); if (!n) { K.say('tank-ring-stock', { w: mm(ringBlank(Ri, Ro, MOST_RING).w), d: mm(Ro - Ri), aw: mm(short) }, true); return; }
@@ -43,7 +44,7 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
       if (jr.back === 'strip') { const h = B.sw / 2, w = a + step * D2R; lay(`VR${j + 1}`, turned([[Ri, -h], [Ro, -h], [Ro, h], [Ri, h]], w), -tr, rec.ring.mat, [[`A${j + 1}`, turned([[Ri + 1, -h], [Ro - 1, -h]], w)]], j ? { like: { of: 'VR1', turn: j * step * D2R, up: 0 } } : {}); }
     }
     stats.ring = { n, turn, t: tr, kg: n * area(loop) * tr * STEEL, l: blank.l, w: blank.w, inside: D / 2 - ts[0] / 2 - R, outside: Ro - D / 2 - ts[0] / 2, joint: jointsApart(n, stats.n, turn - rec.seam) * D2R * D / 2 }; stand.push(...ring);
-    if (jr.groove === 'square' && tr > 6) K.say('square', { t: mm(tr) });
+    edges(jr, tr);
   }
   // ---- the bottom ----
   const z0 = set.ring ? 0 : -t, zm = z0 + t / 2, pieces = [];
@@ -83,7 +84,7 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
     }
     if (apart < rule - 0.05) K.say('tank-three', { d: mm(Math.max(0, apart)), min: mm(rule) }); if (Y.sliver || thin < LEAST - 0.05) K.say('tank-sliver', { d: mm(thin), min: mm(LEAST) });
     if (rec.code === 'api650-10' && Y.width < NARROW - 0.05) K.say('tank-base-narrow', { w: mm(Y.width), min: String(NARROW) });
-    if (J.bottom?.groove === 'square' && t > 6) K.say('square', { t: mm(t) });
+    if (J.bottom) edges(J.bottom, t);
   }
   // the bottom round its edge on the annular plates: a fillet as large as the thinner of the two
   if (set.ring) for (const [key, on, up = 0] of pieces) for (const [k2, on2] of ring) on(R).flatMap((p) => on2(R).flatMap((q) => shared(p, q))).forEach(([a, b], i) => { const l = (b - a) * R; if (l > 1) K.weld(`L${key.slice(1)}.${k2.slice(1)}${i ? '-' + i : ''}`, key, k2, { type: 'fillet', size: Math.min(t, set.ring.t), path: arcPath(R, a, b, up), ...field, ...(up > TOUCHES ? { reach: up + 1 } : {}), ...(l < SHORT ? { maybe: true } : {}) }); });
