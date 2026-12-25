@@ -28,11 +28,12 @@ export async function showProject(box, id, piece = '') {
   async function remove() { const name = el('input', { type: 'text', required: true, maxLength: 80, autocomplete: 'off' }); if (await dialog({ title: t('central.remove'), danger: true, ok: t('central.remove.do'), body: [el('p', {}, t('central.remove.text')), field(t('central.remove.name', { name: p.name }), name)], submit: async (say) => { if (name.value !== p.name) { say(t('central.remove.differs')); return false; } await api(base + '/remove', { name: name.value }); return true; } })) location.hash = 'projects'; }
 
   // the page, one part under the other: [its title, who sees it, what makes it]; a new part is a line here and a file of its own
-  let rightsAt = null, zonesAt = null, hist = null; const again2 = () => { void hist?.again(); if (rightsAt) showRights(rightsAt, id, p, () => void showZones(zonesAt, id, p, again2).catch(tell)).catch(tell); };   // each shows something of the other
+  let rightsAt = null, zonesAt = null, hist = null;   // each shows something of the others, and the history what was done in all of them
+  const onRights = () => { void hist?.again(); if (zonesAt) showZones(zonesAt, id, p, onZones).catch(tell); }, onZones = () => { void hist?.again(); if (rightsAt) showRights(rightsAt, id, p, onRights).catch(tell); };
   const parts = [
     ['central.copies', true, (at) => put(at, el('p', {}, t('central.copies.text')), el('div', { className: 'foot start' }, btn(t('central.copy'), async () => { await get(base + '/copy', p.name + '.detailcraft'); await again(); }, { key: 'copy' }), p.rights.length ? btn(t('central.join'), () => bring(id, versions, again), { key: 'join' }) : null))],
-    ['central.rights', manage, (at) => { rightsAt = at; return showRights(at, id, p, () => { void hist?.again(); if (zonesAt) showZones(zonesAt, id, p, again2).catch(tell); }); }],
-    ['central.zones', true, (at) => { zonesAt = at; return showZones(at, id, p, again2); }],
+    ['central.rights', manage, (at) => { rightsAt = at; return showRights(at, id, p, onRights); }],
+    ['central.zones', true, (at) => { zonesAt = at; return showZones(at, id, p, onZones); }],
     ['central.guard', whole, (at) => showGuard(at, id, guard, () => void hist?.again())],
     ['central.versions', true, (at) => put(at, el('p', {}, t('central.versions.text')), p.rights.length ? el('div', { className: 'foot start' }, btn(t('central.undo'), () => takeBack(id, again), { key: 'undo' })) : null, table([t('central.when'), t('central.who'), t('central.v.what'), t('central.size'), t('central.v.do')], rows, t('central.versions')))],
     ['central.hist', true, async (at) => { hist = await showHistory(at, id, p, again, piece); }],
