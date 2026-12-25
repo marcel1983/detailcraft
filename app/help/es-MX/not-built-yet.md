@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 2375bc57
+from: 08703e28
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -107,7 +107,7 @@ DetailCraft construye estas conexiones:
 | Largos de pernos según la tabla de la norma para 8.8, 10.9 y otros pernos métricos de ISO y EN | Llevan el agarre y la holgura que usted dé; escriba un largo donde lo conozca ([Largo de los pernos](topic:bolt-lengths)) |
 | Pesos de pernos métricos, anclas y grados que no sean A325 y A490; tuercas y rondanas en pernos colocados sueltos | La lista de pernos los cuenta y dice cuántos no tienen peso ([Marcas y lista de materiales](topic:marks-and-bom)) |
 | Pernos de cortante de un archivo IFC de otro programa como pernos de su viga | Entran como pernos sueltos, cada uno en su lugar. Los de un archivo IFC escrito por DetailCraft vuelven a su viga |
-| Diseños personalizados de informes | Los archivos CSV y un libro de Excel con todas las listas, que se abren en cualquier hoja de cálculo ([Abrir, guardar y exportar archivos](topic:files#exports)) |
+| Imágenes, códigos de barras y gráficas en una lista con formato propio; varias listas en un solo reporte; una fórmula con palabras o condiciones; un reporte que se envíe solo por correo | Una lista por formato, con columnas, filtros, grupos y números calculados ([Listas con su propio formato](topic:own-reports)); etiquetas con código en la pestaña {{ui:Producción}} |
 
 ## Paneles
 

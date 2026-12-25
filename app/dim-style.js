@@ -107,7 +107,7 @@ export function plateText(name) {
 /** In feet and inches a sheet's sentence keeps no " mm" after a length that already carries its inch mark. */
 export const unitText = (s) => (cur.units === 'ftin' ? String(s).replace(/"\s*(?:mm\b|мм|مم|մմ|მმ|ມມ)/g, '"') : s);
 
-const LB = 2.2046226218;
+export const LB = 2.2046226218;
 /** A weight given in kilograms, as the sheets and lists write it: kilograms, or pounds when they are in feet and inches. */
 export const weightText = (kg, dec = 1) => (cur.units === 'ftin' ? kg * LB : kg).toFixed(dec);
 export const weightUnit = () => (cur.units === 'ftin' ? 'lb' : 'kg');

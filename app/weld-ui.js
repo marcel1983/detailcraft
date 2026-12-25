@@ -117,7 +117,7 @@ export function mountWelds(ctx) {
   const inUnits = (fn) => withUnits(ST.inForce.dims, fn);   // the list follows the drawings' units
   function panel() {
     const s = state(), list = rows(), out = [];
-    out.push(head(tr('weld.title', { n: list.length }), button(tr('weld.export.csv'), 'weldCsv', () => exportList('csv')), button(tr('weld.export.json'), 'weldJson', () => exportList('json')), button(tr('xlsx.link'), 'listsXlsx', () => ctx.exportXlsx())));
+    out.push(head(tr('weld.title', { n: list.length }), button(tr('weld.export.csv'), 'weldCsv', () => exportList('csv')), button(tr('weld.export.json'), 'weldJson', () => exportList('json')), button(tr('xlsx.link'), 'listsXlsx', () => ctx.exportXlsx()), button(tr('orep.link'), 'ownReportsOpen', () => ST.ownReports.open())));
     const cls = selectIn([['', tr('weld.not-set')], ...CLASSES.map((c) => [c, c])], s.weldQc?.cls || '', (v) => { if (edit(tr('weld.undo.class'), (tx) => tx.setWeldClass(v)) !== null) print(v ? tr('weld.class.set', { cls: v }) : tr('weld.class.cleared')); });
     cls.dataset.weldProjectClass = '';
     out.push(el('div', { className: 'dc-props' }, ...field(tr('weld.f.project-class'), cls)));
