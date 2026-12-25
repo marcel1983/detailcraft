@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 08703e28
+from: f4f73a86
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -76,6 +76,7 @@ DetailCraft construye estas conexiones:
 | Todavía no | En su lugar, hoy |
 |---|---|
 | Columnas redondas, espirales, vigas inclinadas o curvas, losas que no sean rectangulares, muros que no sean rectos | Vigas, columnas, losas y muros rectangulares ([Detallar concreto reforzado](topic:reinforced-concrete)) |
+| Pedestales girados respecto a su zapata, redondos o de otro concreto, zapatas escalonadas o inclinadas, varillas laterales y silletas, y la resistencia de un pedestal | [Pedestales rectangulares a escuadra, parrilla superior, traslapes y arranques para varias columnas](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns), con sus planos de armado |
 | Varillas colocadas a mano en 3D, o repartidas a lo largo de una trayectoria 3D | Varillas colocadas según una regla sobre un ancho o una zona: número fijo, separación máxima, número a una separación, luz libre mínima; las varillas principales de una viga por luz libre mínima ([Colocar según una regla](topic:reinforced-concrete#set-out-by-a-rule)) |
 | Varillas dobladas para formar un traslape | Traslapes escalonados, a intervalos iguales o en las posiciones que escriba (o arrastrados a lo largo de la varilla de una viga), con zonas libres de traslapes ([Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go)) |
 | Varillas de esquina en aberturas, refuerzo de cortante por punzonado, detallado sísmico (ACI 318-19 capítulo 18) | Refuerzos de borde a cada lado de una abertura; revise el resto usted mismo |
@@ -120,7 +121,7 @@ DetailCraft construye estas conexiones:
 | Todavía no | En su lugar, hoy |
 |---|---|
 | Guardado en la nube y sincronización entre computadoras | Guarde archivos `.detailcraft` y compártalos como cualquier archivo, o tenga los modelos en una computadora de su propia red, donde todos trabajan en ellos ([El servidor del taller](topic:shop-server)). El guardado en la nube todavía no está disponible |
-| Cursores de otras personas y etiquetas de "está editando" en una sesión de TeamWork en vivo; ejes, niveles y fases fusionados elemento por elemento | Las ediciones siguen fusionándose (ejes, niveles y fases se reemplazan completos, gana el cambio más reciente); vea [Detallar una estructura juntos, en vivo](topic:work-live) |
+| Cursores de otras personas y etiquetas de "está editando" en una sesión de TeamWork en vivo; la lista de fases fusionada fase por fase | Las ediciones siguen fusionándose (la lista de fases se reemplaza completa, gana el cambio más reciente); vea [Detallar una estructura juntos, en vivo](topic:work-live) |
 | Comparar dos versiones de un plano línea por línea, o el concreto varilla por varilla; mezclar lo que dos personas cambiaron en una pieza; quién hizo cada cambio, salvo en el servidor del taller | La pestaña {{ui:Comparar}} dice qué cambió en el acero y a qué planos afecta; al unir, cada pieza se toma entera de una copia ([Guardar versiones, comparar y unir](topic:versions-and-compare)) |
 
 ## Plataformas

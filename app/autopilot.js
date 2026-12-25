@@ -115,6 +115,11 @@ function baseColumns(state) {
 }
 
 export function propose(state, optsIn = {}) {
+  const run = proposeSteps(state, optsIn);
+  for (;;) { const r = run.next(); if (r.done) return r.value; }
+}
+/** The same, stopping between its searches (late-checks.js): the proposal is the generator's return value. */
+export function* proposeSteps(state, optsIn = {}) {
   // 0.13 FX.745: no code named = the project's: a project that designs to EN (Analysis > Design checks) gets EN bolt counts and EN grades
   const opts = optsIn.code ? optsIn : { ...optsIn, code: cleanDesign(state.analysis?.design).code === 'en' ? 'en' : 'aisc' };
   const custom = state.profiles || [];
@@ -123,7 +128,10 @@ export function propose(state, optsIn = {}) {
   const items = [], left = [];
   const note = (about, code, vars) => left.push({ about: [{ kind: 'member', id: about }], code, vars });
   const taken = takenBeamEnds(state.connections);
-  for (const j of findJoints(state)) {
+  yield;
+  const found = findJoints(state);
+  yield;
+  for (const j of found) {
     if (taken.has(j.beam + ':' + j.end)) continue;
     const beam = byId.get(j.beam);
     const wantsMoment = moment.has(j.beam);
@@ -142,6 +150,7 @@ export function propose(state, optsIn = {}) {
     }
     items.push({ conn: { type, beam: j.beam, end: j.end, column: j.column, params: size.params }, about: j.beam, rule: size.R == null ? type + '-geom' : type + '-shear', vars: { rows: size.params.rows, boltD: size.params.boltD, kn: size.R == null ? 0 : Math.round(size.R), per: Math.round(size.per * 10) / 10 } });
   }
+  yield;
   const based = footed(state);
   for (const c of baseColumns(state)) {
     if (based.has(c.id)) continue;
@@ -150,8 +159,11 @@ export function propose(state, optsIn = {}) {
     if (!params) { note(c.id, 'no-profile', {}); continue; }
     items.push({ conn: { type: 'baseplate', column: c.id, params }, about: c.id, rule: 'baseplate', vars: { length: params.length, width: params.width, tp: params.tp, rodD: params.rodD } });
   }
+  yield;
   for (const j of freeSplices(state)) items.push({ conn: { type: 'splice', a: j.a, aEnd: j.aEnd, b: j.b, params: { ...SPLICE_DEFAULTS } }, about: j.a, rule: 'splice', vars: {} });
+  yield;
   for (const j of freeBraceEnds(state)) items.push({ conn: { type: 'gusset', brace: j.brace, end: j.end, support: j.support, params: { ...GUSSET_DEFAULTS, ...enParams(opts) } }, about: j.brace, rule: 'gusset', vars: {} });
+  yield;
   if (opts.mitres) {   // a mitre is a design choice (a knee, a ridge): only when asked for, and never on an end that already has its connection here
     const used = new Set(items.filter((i) => i.conn.beam).map((i) => i.conn.beam + ':' + i.conn.end));
     for (const j of freeMitres(state)) if (!used.has(j.a + ':' + j.aEnd) && !used.has(j.b + ':' + j.bEnd)) items.push({ conn: { type: 'mitre', a: j.a, aEnd: j.aEnd, b: j.b, bEnd: j.bEnd, params: { ...MITRE_DEFAULTS } }, about: j.a, rule: 'mitre', vars: {} });

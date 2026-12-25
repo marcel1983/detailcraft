@@ -1,0 +1,17 @@
+#!/usr/bin/env node
+/* SPDX-License-Identifier: Apache-2.0 */
+/** The grid and level forms while others change the same (app/form-merge.js): only what the person changed goes in. Run: node bin/test-detailcraft-team-forms.mjs */
+import { Md, app, ok, done } from '../lib/room-kit.mjs';
+const { mergeRows, gridForm, fieldsForm } = await app('form-merge.js'), G = (x, xs, y = 'A B', ys = '6000') => Md.gridsFromSpacings(x, xs, y, ys), say = (l) => l.map((g) => g.label + '@' + g.at).join(' ');
+const was = G('1 2 3', '6000 6000');
+{ const r = gridForm(was, G('1 2 3 4', '6000 6000 6000'), G('1 2 3', '6500 5500')); ok(say(r.x) === '1@0 2@6500 3@12000 4@18000' && r.kept.join() === '2' && !r.over.length && say(r.y) === 'A@0 B@6000', 'a line put in the form, another one moved by somebody else: both stay', r); }
+{ const r = gridForm(was, G('1 2 3', '5000 7000'), G('1 2 3', '6500 5500')); ok(say(r.x) === '1@0 2@5000 3@12000' && r.over.join() === '2' && !r.kept.length, 'both moved one: the form counts, and it is said', r); }
+{ const r = gridForm(was, G('1 2A 3', '6000 6000'), G('1 2 3 9', '6500 5500 4000')); ok(say(r.x) === '1@0 2A@6500 3@12000 9@16000' && r.kept.join() === '2,9', 'a new name goes with a line that was moved, and a new line stays', r); }
+{ const r = gridForm(was, G('1 3', '12000'), G('1 2 3', '6500 5500')); ok(say(r.x) === '1@0 3@12000' && r.over.join() === '2', 'taken out in the form, moved by another: out, and it is said', r); }
+{ const r = gridForm(was, G('1 2 3 4', '6000 6000 6000'), G('1 3', '12000')); ok(say(r.x) === '1@0 3@12000 4@18000' && r.kept.join() === '2', 'taken out by another: it does not come back', r); }
+{ const at = (g, d) => ({ x: g.x.map((l) => ({ ...l, at: l.at + d, ...(l.label === '2' ? { depth: 700 } : {}) })), y: g.y }), r = gridForm(at(was, 1000), G('1 2 3 4', '6000 6000 6000'), at(G('1 2 3', '6500 5500'), 1000)); ok(say(r.x) === '1@1000 2@7500 3@13000 4@19000' && r.x[1].depth === 700, 'grids that do not start at 0 stay where they are; the depth of an elevation too', r); }
+{ const w = [{ key: 'L1', val: 0 }, { key: 'L2', val: 4000 }], r = mergeRows(w, [{ key: 'L1', val: 0, was: 'L1' }, { key: 'L2', val: 4200, was: 'L2' }], [w[0], { key: 'Mid', val: 2500 }, w[1]]); ok(JSON.stringify(r.rows) === '[{"key":"L1","val":0},{"key":"Mid","val":2500},{"key":"L2","val":4200}]' && r.kept.join() === 'Mid', 'a level that another put in stays', r); }
+{ const w = [{ key: 'L1', val: 0 }, { key: 'L2', val: 4000 }], r = mergeRows(w, [{ key: 'L1', val: 0, was: 'L1' }, { key: 'Roof', val: 4000, was: 'L2' }, { key: 'Mid', val: 2000 }], [w[0], { key: 'Mid', val: 2500 }, { key: 'L2', val: 4100 }]); ok(JSON.stringify(r.rows.map((q) => q.key + q.val)) === '["L10","Mid2000","Roof4100"]' && r.over.join() === 'Mid' && r.kept.join() === 'L2', 'a new name, and one both put in', r); }
+{ const r = gridForm(was, G('1 2 3', '6000 6000'), was); ok(say(r.x) === say(was.x) && !r.kept.length && !r.over.length, 'nothing changed: nothing said', r); }
+{ const w = { name: 'G2', xs: '1 2', xg: '6000', turn: '30' }, r = fieldsForm(w, { ...w, name: 'North' }, { ...w, xg: '6500' }, [['xs', 'xg']]), o = fieldsForm(w, { ...w, xs: '1 2 3', xg: '6000 6000' }, { ...w, xg: '6500' }, [['xs', 'xg']]); ok(r.form.name === 'North' && r.form.xg === '6500' && r.kept && !r.over && o.form.xg === '6000 6000' && o.over && !o.kept, 'a further grid, field by field', [r, o]); }
+done('team-forms');

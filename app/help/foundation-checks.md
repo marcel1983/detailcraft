@@ -41,7 +41,9 @@ From the factored column loads alone (ACI 318-19):
 - **Development** of the bars past the column face, straight or with their hooks.
 - **Depth** above the bottom bars (150 mm).
 
-A combined footing or a mat is taken as rigid, and shear and moment come from statics on cuts across the full width. Between the columns the top can be in tension: that moment is checked against the plain concrete, because a footing here has no top bars. A factored vertical load smaller than the service one is pointed out, unless it tilts the footing more. When the factored loads alone would tip the footing, 0.9 of its own weight and the fill is counted to hold it down, and the table says so.
+A combined footing or a mat is taken as rigid, and shear and moment come from statics on cuts across the full width. Between the columns the top can be in tension: that moment is checked against the plain concrete, because the check does not count a [top mat](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns). A factored vertical load smaller than the service one is pointed out, unless it tilts the footing more. When the factored loads alone would tip the footing, 0.9 of its own weight and the fill is counted to hold it down, and the table says so.
+
+The weight and the bars of pedestals are not counted: add the weight to the load.
 
 ## A wall footing
 

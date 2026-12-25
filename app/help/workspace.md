@@ -71,7 +71,7 @@ Number fields take effect when you press {{key:Enter}} or leave the field. Each 
 
 ## The report tabs (bottom)
 
-- {{ui:Problems}}: everything DetailCraft could not build or wants you to check, with a {{ui:Select}} button on each line. The tab shows the count in brackets.
+- {{ui:Problems}}: everything DetailCraft could not build or wants you to check, with a {{ui:Select}} button on each line. The panel behind the warning sign in the app bar groups them by what is wrong. The tab shows the count in brackets.
 - {{ui:Bill of materials}}: parts, assemblies, and bolts and anchor rods, with weights and a {{ui:Download CSV}} link. Click a part mark to select that part.
 - {{ui:Bending schedule}}: every bar mark in every footing, with a {{ui:Download CSV}} link.
 

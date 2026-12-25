@@ -15,6 +15,7 @@ import { t } from './i18n.js';
  *   atomic   { 'defs/*': { geo: ['verts', 'edges', 'faces'] } }  fields that only make sense together: one structural op
  *   personal ['nextId', 'defs/*\/next']                       never sent (each window's own counters)
  *   depth    how deep plain objects outside lists are merged field by field (default 3)
+ *   deeper   ['rc/settings']                                  objects below that depth which are merged field by field too
  * Ops (paths are arrays; an item in a list is '#<id>'):
  *   {o:'add', path, id, v, at}  an item created at its place      key e:<path>/#<id> (c)
  *   {o:'del', path, id}         an item removed                     (d)
@@ -23,7 +24,7 @@ import { t } from './i18n.js';
  *   {o:'ord', path, v:[ids]}    a list's order                      meta:<path>.order (p)
  */
 export function stateCore(cfg) {
-  const lists = cfg.lists || {}, atomic = cfg.atomic || {}, personal = new Set(cfg.personal || []), depth = cfg.depth ?? 3;
+  const lists = cfg.lists || {}, atomic = cfg.atomic || {}, personal = new Set(cfg.personal || []), depth = cfg.depth ?? 3, deeper = new Set(cfg.deeper || []);
   const clone = (v) => (v === undefined || v === null || typeof v !== 'object' ? v : JSON.parse(JSON.stringify(v)));
   const same = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
   const plain = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -52,7 +53,7 @@ export function stateCore(cfg) {
       if (was.join('\u0000') !== now.join('\u0000')) out.post.push({ o: 'ord', path, v: b.map((x) => x[f]) });
       return out;
     }
-    if (plain(a) && plain(b) && lvl < depth) {
+    if (plain(a) && plain(b) && (lvl < depth || deeper.has(pat(path)))) {
       for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
         const p = [...path, k];
         if (isPersonal(p) || same(a[k], b[k])) continue;

@@ -38,6 +38,7 @@ import { pointInRing } from './geom2d.js';   // shared helpers (0.11 PERF.74)
 import { rolledClash } from './curve-clash.js';   // a rolled member
 import { rolledPoint, dirAt } from './curve.js';
 import { shellClash } from './shell-solid.js';   // a plate rolled, conical or twisted
+import { pedSeat } from './foot-rec.js';
 
 
 /** What a part belongs to. */
@@ -84,6 +85,8 @@ export function solids(state, built, phases) {
     // the footing as a "part" along its length: section B × H (u across, v up)
     out.push({ ref: { kind: 'footing', id: f.id }, id: 'footing:' + f.id, kind: 'concrete', phase: f.phase || 1, frame: { o, x, u, v }, L: f.L, loops: [loop], voff: 0, cuts: [], depth: f.H,
       box: { c: [f.x, f.y, f.top - f.H / 2], ax: [x, u, v], h: [f.L / 2, f.B / 2, f.H / 2] } });
+    (f.peds || []).forEach((p, i) => { const s = pedSeat(f, i), z = f.top + p.h / 2;   // a pedestal is a piece of its footing
+      out.push({ ...out[out.length - 1], id: 'footing:' + f.id, frame: { o: add([s.x, s.y, z], mul(x, -p.w / 2)), x, u, v }, L: p.w, loops: [[[-p.d / 2, -p.h / 2], [p.d / 2, -p.h / 2], [p.d / 2, p.h / 2], [-p.d / 2, p.h / 2]]], depth: p.h, box: { c: [s.x, s.y, z], ax: [x, u, v], h: [p.w / 2, p.d / 2, p.h / 2] } }); });
   }
   return out;
 }
@@ -114,13 +117,15 @@ const sees = (a, b) => seesOf(a, b.conn) && seesOf(b, a.conn);
  * A grid over the solids' boxes (0.10 PERF.36 / FX.144): `near(p)` gives the solids whose box (grown by `margin`) can hold the point p, in the
  * order of the list, so a loop over them finds the same first hit as a loop over every solid; `pairs()` gives every pair of indices whose
  * boxes share a grid cell, i < j, sorted, a superset of the pairs whose boxes overlap (not of two pieces of one rolled member). Cost is O(solids), not O(solids squared).
+ * `first`: only so many of the list to begin with; `grow(n)` puts in the next n, for who does other things in between (constructability.js). Nothing is asked before all are in.
  */
-export function solidIndex(S, { cell = 1000, margin = 3 } = {}) {
+export function solidIndex(S, { cell = 1000, margin = 3, first = S.length } = {}) {
   // 0.11 PERF.36: a cell's key is one number (16 bits a coordinate: +-32,768 cells, 32.7 km at 1 m cells; a model past that only aliases far cells, which adds candidates the box test drops), not a string, and the
   // boxes' reach is worked without arrays: same cells, same lists, about a third of the time and far less garbage at 58,000 solids
   const grid = new Map(), O = 32768, key = (x, y, z) => ((x + O) * 65536 + (y + O)) * 65536 + (z + O);
-  S.forEach((q, i) => {
-    const A = q.box.ax, h = q.box.h, c = q.box.c;
+  let done = 0;
+  const put = (i) => {
+    const q = S[i], A = q.box.ax, h = q.box.h, c = q.box.c;
     const ex = Math.abs(A[0][0]) * h[0] + Math.abs(A[1][0]) * h[1] + Math.abs(A[2][0]) * h[2] + margin;
     const ey = Math.abs(A[0][1]) * h[0] + Math.abs(A[1][1]) * h[1] + Math.abs(A[2][1]) * h[2] + margin;
     const ez = Math.abs(A[0][2]) * h[0] + Math.abs(A[1][2]) * h[1] + Math.abs(A[2][2]) * h[2] + margin;
@@ -132,10 +137,13 @@ export function solidIndex(S, { cell = 1000, margin = 3 } = {}) {
       const l = grid.get(k);
       if (l) l.push(i); else grid.set(k, [i]);
     }
-  });
+  };
+  const grow = (n) => { for (const to = Math.min(S.length, done + n); done < to; done++) put(done); };
+  grow(first);
   const none = [], solidsOf = new Map();   // a cell's solids, mapped once
   const inCell = (k) => { let m = solidsOf.get(k); if (!m) { const l = grid.get(k); m = l ? l.map((i) => S[i]) : none; solidsOf.set(k, m); } return m; };
   return {
+    grow,
     near(p) { return inCell(key(Math.floor(p[0] / cell), Math.floor(p[1] / cell), Math.floor(p[2] / cell))); },
     /** The solids whose box can reach the axis-aligned box [lo, hi] (grown by `reach`), once each, in the list's order: what a check that looks `reach` away must see. */
     within(lo, hi, reach = 0) {
@@ -412,7 +420,7 @@ export function clashCheck(state, built, { tol = 1, phases = null } = {}) {
   const S = solidsHeld(state, built, phases);
   const skip = intended(state, built);
   const noted = slotNotes(built), held = new Map(state.connections.map((c) => [c.id, new Set(membersOf(c))]));
-  const clashes = [], shells = new Set(built.parts.filter((p) => p.shell || p.curve).map((p) => p.id)), deepest = new Map();
+  const clashes = [], shells = new Set([...built.parts.filter((p) => p.shell || p.curve).map((p) => p.id), ...state.footings.filter((f) => f.peds).map((f) => 'footing:' + f.id)]), deepest = new Map();
   let pairs = 0;
   for (const [i, j] of solidIndex(S, { margin: tol + 1 }).pairs()) {
     const A = S[i], B = S[j];

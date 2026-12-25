@@ -9,14 +9,16 @@
  *   mayGive(who, was, next)   may `who` change a person's rights from `was` to `next` (null: not on the list)? Who works in some phases only gives and takes in those: true or false
  *   rightsNeeded(ops) → Set of the rights an edit needs, by the part of the state each op writes. A part nobody listed needs `detail`
  *   phaseWhy(phases, ops, now, after) → null, or { code: 'phase', phase } for a piece of another phase, { code: 'whole', what } for what belongs to the whole job
- *        A piece counts with the phase it had and the one it gets. A connection or a weld is in every phase of the pieces it joins, a part welded to another also in that one's. Notes on
+ *        A piece, a concrete element too, counts with the phase it had and the one it gets; concrete settings and loose bars have none. A connection or a weld is in every phase of the pieces it joins, a part welded to another also in that one's. Notes on
  *        drawings, issues with others and the talk about clashes have no phase and are free; a new profile, connection or report format of the user's may be added, not changed.
  *   lockWhy(now, after, mayUnlock) → null, or { code: 'locked' | 'unlock' }   lock.js: the same rule Model.change has, here for edits that crossed on the way
- *   cleanCopyOf(x)         { project, q } of a copy taken from the server, or null
+ *   cleanCopyOf(x)         { project, q, w (copy-clock.js) } of a copy taken from the server, or null
  */
 import { membersOf } from './conn-kinds.js';
 import { ownerOf } from './hand-welds.js';
 import { lockGuard } from './lock.js';
+import { cleanClock } from './copy-clock.js';
+import { split, listAt } from './state-lists.js';
 
 export const RIGHTS = Object.freeze(['detail', 'issue', 'status', 'unlock', 'manage']);
 /** The parts of the state that need something else than `detail`. */
@@ -24,7 +26,7 @@ export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', iss
 /** Has no phase, whoever writes it. */
 const FREE = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'partSheets', 'dimEdits', 'topics', 'clashBook']);
 const ADD_ONLY = new Set(['profiles', 'ownConns', 'versions', 'reportFormats']);
-const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests']);
+const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'rc/elements']);
 
 export function cleanRights(x) {
   const has = new Set(Array.isArray(x?.rights) ? x.rights : []), rights = RIGHTS.filter((r) => has.has(r));
@@ -38,7 +40,7 @@ export function mayGive(who, was, next) {
   const phases = [Infinity, ...new Set([...(was?.phases || []), ...(next?.phases || []), ...who.phases])];
   return phases.every((p) => who.phases.includes(p) || RIGHTS.every((r) => holds(was, r, p) === holds(next, r, p)));
 }
-export const cleanCopyOf = (x) => (x && typeof x === 'object' && /^[0-9a-f]{16}$/.test(x.project) && Number.isSafeInteger(x.q) && x.q >= 0 ? { project: x.project, q: x.q } : null);
+export const cleanCopyOf = (x) => (x && typeof x === 'object' && /^[0-9a-f]{16}$/.test(x.project) && Number.isSafeInteger(x.q) && x.q >= 0 ? { project: x.project, q: x.q, ...(cleanClock(x.w) ? { w: cleanClock(x.w) } : {}) } : null);
 
 export function rightsNeeded(ops) {
   const out = new Set();
@@ -46,9 +48,12 @@ export function rightsNeeded(ops) {
   return out;
 }
 
+/** The phases of one thing of a state, for a list a person filters by phase; [] when it has none. */
+export const phasesIn = (state, list, x) => (FREE.has(list) || !PIECES.has(list) || !x ? [] : [...new Set(phasesOf(state, list, x))].sort((a, b) => a - b));
+
 let index = null;   // Map: list → Map of its things by id, while phaseWhy looks at one edit (it can name many thousand pieces)
 function byId(state, list, id) {
-  const l = state[list]; if (!Array.isArray(l)) return null;
+  const l = listAt(state, list); if (!l) return null;
   let m = index?.get(l); if (!m) { m = new Map(); for (const x of l) if (x && !m.has(x.id)) m.set(x.id, x); index?.set(l, m); }
   return m.get(id) || null;
 }
@@ -80,12 +85,10 @@ function phaseOf(phases, ops, now, after) {
   const may = new Set(phases);
   for (const op of ops) {
     if (op.o === 'g') continue;
-    const list = op.path[0], whole = { code: 'whole', what: list };
+    const { list, id } = split(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined), whole = { code: 'whole', what: list };
     if (FREE.has(list)) continue;
     if (ADD_ONLY.has(list) && op.o === 'add' && op.path.length === 1) continue;
-    if (!PIECES.has(list) || op.o === 'ord' && op.path.length === 1) return whole;
-    const id = typeof op.path[1] === 'string' && op.path[1][0] === '#' ? op.path[1].slice(1) : op.path.length === 1 && (op.o === 'add' || op.o === 'del') ? String(op.id) : null;
-    if (id === null) return whole;   // the list itself, all at once
+    if (!PIECES.has(list) || !id) return whole;   // the list itself, all at once or in another order
     const was = byId(now, list, id), is = byId(after, list, id), all = [...phasesOf(now, list, was), ...phasesOf(after, list, is)];
     if (!all.length && !(nothingIn(list, was) && nothingIn(list, is))) return whole;   // nothing says where it belongs
     const other = all.find((p) => !may.has(p));

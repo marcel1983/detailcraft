@@ -164,7 +164,7 @@ const why = (p) => p.says.filter((x) => x.dc === 'why').at(-1);
   // a flipped byte in the middle of an older journal
   d = copy('cut6'); fs.writeFileSync(path.join(d, stemOf(10) + '.detailcraft'), 'x'); log = logOf(d, 5); const b = fs.readFileSync(log); b[b.length >> 1] ^= 1; fs.writeFileSync(log, b); X = newRoom(null, {}, d); ok(X.q >= 5 && X.q < 10 && X.opened.notes.length === 2, 'edits after a hole are not guessed', [X.q, X.opened.notes]);
   // a copy of the folder
-  const to = path.join(TMP, 'copy'); copyProject(R.dir, to); ok(newRoom(null, {}, to).live.hash() === h, 'a copy of the project opens the same');
+  const to = path.join(TMP, 'copy'); await copyProject(R.dir, to); ok(newRoom(null, {}, to).live.hash() === h, 'a copy of the project opens the same');
   a.end();
 }
 
@@ -222,4 +222,24 @@ fs.rmSync(TMP, { recursive: true, force: true });
   const big = { members: Array.from({ length: 20000 }, (_, i) => ({ id: 'm' + i, phase: 2 })) }, x = { id: 'pe-1', ids: big.members.map((m) => m.id) }, t0 = Date.now(); ok(phaseWhy([2], [{ o: 'add', path: ['prodLog'], id: 'pe-1', v: x }], big, { ...big, prodLog: [x] }) === null && Date.now() - t0 < 1500, 'many pieces at once', Date.now() - t0);
 }
 { const { modelRef } = await app('drawings.js'), m = new Model(starterState('x')), a = modelRef(m.state), text = m.toJSON(); m.state.copyOf = { project: 'a'.repeat(16), q: 5 }; ok(modelRef(m.state) === a && JSON.parse(m.toJSON()).copyOf.q === 5 && !text.includes('copyOf') && readModel(JSON.stringify({ ...JSON.parse(text), copyOf: { project: '../x', q: 1 } })).state?.copyOf === undefined && JSON.stringify(readModel(m.toJSON())).includes('copyOf'), 'a copy knows its project, its sheets say the same model, and a model that is none saves what it did'); }
+// ---- a footing's yield stress and its parts, turned on and off by two people at the same time
+{
+  const { PED_DEFAULTS } = await app('foot-rec.js'), { stepsBetween, putSteps } = await app('live.js'), { joinPlan } = await app('central-join.js');
+  const PED = (o = {}) => ({ ...structuredClone(PED_DEFAULTS), ...o }), shed = (o) => { const m = base(); m.change('f', (tx) => tx.addFooting({ x: 0, y: 0, top: 0, L: 14000, B: 2000, H: 700, concrete: '28 MPa', starters: { on: false }, ...o })); return m.toJSON(); }, F = (p) => p.m.state.footings[0], id = (p) => F(p).id;
+  const cross = async (text, one, two) => { const R = newRoom(text), a = await person(R, who('Ana')), b = await person(R, who('Ben')); a.m.change('one', (tx) => tx.updateFooting(id(a), one)); b.m.change('two', (tx) => tx.updateFooting(id(b), two)); await settle(); const back = readModel(JSON.parse(R.model.toJSON())); return { R, a, b, f: R.model.state.footings[0], back: back.state.footings[0], n: back.state.footings.length }; };
+  const sorted = (f) => JSON.stringify(Object.entries(f).sort(([x], [y]) => (x < y ? -1 : 1))), lap = { lap: { stock: 6000, len: 0 } }, off = { peds: null }, ped = shed({ peds: [PED()], fy: 500 });
+  for (const [what, one, two] of [['laps on, then the pedestal away', lap, off], ['the pedestal away, then laps on', off, lap]]) {
+    const q = await cross(ped, one, two); ok(!q.a.refused.length && !q.b.refused.length && same(q.a, q.R) && same(q.b, q.R), what + ': both edits, the same for all', [q.a.refused, q.b.refused]);
+    ok(q.f.fy === 500 && q.f.lap && !q.f.peds && sorted(q.f) === sorted(q.back), what + ': its 500 MPa stay, and the file says the same', [q.f, q.back]);
+  }
+  { const q = await cross(shed({}), lap, { band: true }); ok(!q.a.refused.length && !q.b.refused.length && q.f.fy === 420 && q.f.lap && q.f.band && same(q.a, q.R) && same(q.b, q.R), 'the first of two kinds, put by two people', [q.f, q.b.refused]);
+    q.a.m.undo(); await settle(); ok(q.R.model.state.footings[0].fy === 420 && !q.R.model.state.footings[0].lap, 'one takes his back: the other\'s stays whole'); q.b.m.undo(); await settle(); ok(!('fy' in q.R.model.state.footings[0]) && same(q.a, q.R) && same(q.b, q.R), 'both back: nothing is left of it', q.R.model.state.footings[0]); }
+  { const q = await cross(ped, off, { fy: 550 }); ok(!('fy' in q.f) && same(q.a, q.R) && same(q.b, q.R), 'nothing needs it any more: gone everywhere', q.f); q.a.m.undo(); await settle(); ok(q.R.model.state.footings[0].fy === 500 && q.R.model.state.footings[0].peds && same(q.a, q.R) && same(q.b, q.R), 'undo brings the pedestal with its steel', q.R.model.state.footings[0]); }
+  { const q = await cross(ped, { lap: { stock: 6000, len: 0 } }, { fy: 550 }); ok(!q.a.refused.length && !q.b.refused.length && q.f.fy === 550, 'laps on do not undo another\'s 550 MPa', [q.f.fy, q.b.refused]); }
+  // two edits that are right each by itself and together leave a footing nothing can build: the second is refused, so no footing is lost
+  { const q = await cross(ped, { peds: [PED(), PED({ x: 6000 })] }, { L: 6000 }); ok(q.b.refused.length === 1 && q.f.L === 14000 && q.f.peds.length === 2 && q.n === 1 && same(q.a, q.R) && same(q.b, q.R), 'a pedestal far out while another makes the footing shorter', [q.b.refused, q.f.L, q.n]); }
+  { const q = await cross(ped, { L: 6000 }, { peds: [PED(), PED({ x: 6000 })] }); ok(q.b.refused.length === 1 && q.f.L === 6000 && q.f.peds.length === 1 && q.n === 1 && same(q.a, q.R) && same(q.b, q.R), 'the other way round', [q.b.refused, q.f.L, q.n]); }
+  // a copy brought back to the project
+  { const b0 = JSON.parse(ped), mine = readModel(structuredClone(b0)).state, theirs = structuredClone(mine), start = structuredClone(mine); mine.footings[0].lap = { stock: 6000, len: 0 }; delete theirs.footings[0].peds; delete theirs.footings[0].fy; const plan = joinPlan(start, mine, theirs), out = putSteps(structuredClone(theirs), plan.groups.flatMap((g) => g.ops)).footings[0]; ok(!plan.clashes.length && out.fy === 500 && out.lap && !out.peds, 'a copy with laps, brought back', [plan, out]); const away = putSteps(structuredClone(mine), stepsBetween(start, theirs)).footings[0]; ok(away.fy === 500 && !away.peds, 'and the other way', away); }
+}
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

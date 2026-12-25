@@ -34,7 +34,7 @@
  */
 import { byName } from './conn-names.js';
 import { el, fillDl } from './ui-util.js';
-import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhase, connPhase, recoverText, overFile, usedProfiles } from './model.js';
+import { Model, modelFromImport, importLossText, olderCopy, starterState, gridsFromSpacings, spacingsOf, nodeName, pointAt, MATERIALS, defaultsFor, refPhases, connPhases, recoverText, overFile, usedProfiles } from './model.js';
 import { followJournal } from './history/index.js';   // 0.10 PERF.24
 import { getProfile, catalogGroups, plateName, CUSTOM_KINDS, describe, holeFaces, cleanCustom, cleanLibrary } from './profiles.js';
 import { build } from './build.js';
@@ -84,13 +84,17 @@ import { mountSnaps } from './snap-ui.js';   // what the pointer catches, typed 
 import { mountWorkPlanes } from './work-plane-ui.js';
 import { mountGrids } from './grids-ui.js';   // turned, skewed and radial grids
 import { straightLines } from './grids.js';
+import { mergeRows, gridForm } from './form-merge.js';   // a form filled before somebody else's edit
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation
 import { readNum, localDay } from './numtext.js';   // 0.6 DF.3: arithmetic in number boxes
 import { moveXf, transformRefs, plantMoves, ghostLines, manyPatchable, applyToMany } from './transform.js';
 import { selectionItems, windowSelect } from './winsel.js';
 import { similarRefs, sameRefs } from './select-like.js';
 import { threeCubeOptions } from './viewcube-three.js';
-import { constructability } from './constructability.js';   // 0.8 EG.43: constructability checks in Problems
+import { constructSteps } from './constructability.js';   // 0.8 EG.43: constructability checks in Problems
+import { lateProblems } from './late-problems.js';
+import { afterFrame } from './late-checks.js';
+import { busy } from './app-busy.js';
 import { mountBcf } from './bcf-ui.js';   // issues exchanged with other trades
 import { mountDetailIssues } from './issues-detail.js';   // 0.10 BK.48 (bk-r3-stages-10): the shared issue history: DetailCraft's sheet issues, records against them
 import { mountSupply } from './supply-ui.js';   // 0.8 round 3, EG.51: the Supply tab (supplier stock and lead times against the cut list's bars)
@@ -251,7 +255,6 @@ async function start(root) {
   ST.breakSet = null;
   ST.breakProblems = [];
   ST.consSet = null;
-  ST.consTimer = 0;
   ST.consCache = new Map();
   ST.supply = null;
   ST.refUi = null; ST.rmUi = null; ST.pcUi = null; ST.clashFollow = null;
@@ -725,6 +728,7 @@ async function start(root) {
     ST.built.rc = ST.rcb;
     ST.schedule = mergeSchedule(bendingSchedule(ST.model.state.footings), ST.rcb);   // one bending schedule over the whole structure
   }
+  ST.late = lateProblems({ ST, renderReport: () => renderReport(), rcProblems, dcInterfaces, constructSteps, onState: (on) => { for (const n of root.querySelectorAll('[data-late-note]')) n.hidden = !on; window.ccProblems?.checking?.(on ? tr('problems.checking') : ''); } });
   function refresh() {
     for (const n of [...hiddenPhases]) if (!ST.model.state.phases.some((p) => p.n === n)) hiddenPhases.delete(n);
     if (!ST.model.state.phases.some((p) => p.n === ST.curPhase)) ST.curPhase = ST.model.state.phases[0]?.n || 1;
@@ -741,10 +745,8 @@ async function start(root) {
     if (ui.props.contains(ui.props.ownerDocument.activeElement)) setTimeout(renderProps, 0); else renderProps();   // ownerDocument: the panel may be in the panels window
     syncSpots();
     ST.analysis?.modelChanged();
-    if (ST.extraSet) { ST.prodSet?.([...ST.prodUi.problems(), ...ST.nestUi.problems()]); ST.extraSet(ST.erection.problems()); ST.autoSet?.(ST.autopilot.problems()); ST.congSet?.(ST.congestion.problems()); ST.fndSet?.(ST.foundation.problems()); ST.cbSet?.(ST.corbel.problems()); ST.frmSet?.(ST.framing.problems()); ST.rcSet?.(rcProblems(ST.rcb)); ST.ifaceSet?.(dcInterfaces(ST.model.state).problems); if (ST.consSet) { clearTimeout(ST.consTimer); ST.consTimer = setTimeout(() => ST.consSet?.(constructability(ST.model.state, ST.built, { cache: ST.consCache })), 400); } }   // 0.8 EG.72/73: their Problems follow the model, not the open tab
-    ST.problemsSync?.();
+    ST.late.start();   // the open tab and the Problems lists follow, once the edit is seen (late-problems.js)
     ST.idsUi?.changed();   // 0.7.1 71.25: re-check the IFC export against the IDS
-    renderReport();
     renderBar();
     ui.hint.hidden = ST.model.state.members.length > 0 || !!ST.model.state.backgrounds?.length || !!ST.model.state.refModels?.length || !!ST.model.state.pointClouds?.length || ST.model.state.footings.length > 0 || !!ST.model.state.rc?.elements.length || !!ST.model.state.rc?.loose.length;
   }
@@ -786,6 +788,7 @@ async function start(root) {
     ST.docFile = null;
     if (ST.view) ST.view.fitted = false;
     syncViewSelects();
+    ST.late.fresh();
     refresh();
     if (ST.view) setView(ST.viewMode);
   }
@@ -1049,10 +1052,17 @@ async function start(root) {
     print(next.length === 1 ? describeRef(next[0]) : tr('app.sel.many', { n: next.length }));
   }
   const refKey = (r) => r.kind + ':' + r.id;
+  /** The boxes a window is tried on, kept until the next build or until other phases are shown. */
+  let windowItems = null;
+  function itemsNow() {
+    const key = [...hiddenPhases].sort().join();
+    if (windowItems?.built !== ST.built || windowItems.key !== key) windowItems = { built: ST.built, key, list: selectionItems(ST.model.state, ST.built, hiddenPhases) };
+    return windowItems.list;
+  }
   /** A selection window let go in the view: what it takes (winsel.js), added with Shift. */
   function windowPicked(w) {
     if (ST.tool !== 'select' || !ST.view || !ST.built) return;
-    const got = windowSelect(selectionItems(ST.model.state, ST.built, hiddenPhases), (p) => ST.view.project(p), w.path, w.mode, ST.view.cutPlanes());
+    const got = windowSelect(itemsNow(), (p) => ST.view.project(p), w.path, w.mode, ST.view.cutPlanes());
     const kind = w.mode === 'fence' ? 'fence' : w.mode === 'crossing' ? 'crossing' : 'window';
     if (!got.length) { if (!w.add) setSelection([]); print(tr('sel.' + kind + '.none')); return; }
     const next = w.add ? [...selected(), ...got] : got;
@@ -1063,7 +1073,7 @@ async function start(root) {
     if (ST.tool !== 'select') setTool('select');
     const s = ST.model.state;
     const vis = (x) => !hiddenPhases.has(x.phase || 1);
-    const mem = s.members.filter(vis), foot = s.footings.filter(vis), conns = s.connections.filter((c) => !hiddenPhases.has(connPhase(s, c))), sts = (s.stairs || []).filter(vis);
+    const mem = s.members.filter(vis), foot = s.footings.filter(vis), phaseOf = hiddenPhases.size ? connPhases(s) : null, conns = s.connections.filter((c) => !phaseOf || !hiddenPhases.has(phaseOf(c))), sts = (s.stairs || []).filter(vis);
     const rcs = (s.rc?.elements || []).filter(vis), bars = s.rc?.loose || [], pics = s.pictures || [];   // loose bars and pictures are in no phase: always shown
     const refs = [...mem.map((m) => ({ kind: 'member', id: m.id })), ...conns.map((c) => ({ kind: 'conn', id: c.id })), ...foot.map((f) => ({ kind: 'footing', id: f.id })), ...sts.map((x) => ({ kind: 'stair', id: x.id })),
       ...rcs.map((x) => ({ kind: 'rc', id: x.id })), ...bars.map((x) => ({ kind: 'rcbar', id: x.id })), ...pics.map((x) => ({ kind: 'picture', id: x.id }))];
@@ -1178,16 +1188,21 @@ async function start(root) {
   // ---- left panel ----
   /** MW.659: the spot weld marks of the 3D view follow the model and the shown phases. */
   function syncSpots() { if (ST.view && ST.welds) { ST.view.spotWelds = ST.welds.marksFor(hiddenPhases); handUi.redraw(); } }
+  let gridsShown = null, levelsShown = [];   // what the two forms were filled with: others may change the model while someone writes in them
+  function fillGrids(s) {
+    gridsShown = structuredClone(s.grids);
+    ui.gx.value = s.grids.x.map((g) => g.label).join(' '); ui.gxs.value = spacingsOf(s.grids.x);
+    ui.gy.value = s.grids.y.map((g) => g.label).join(' '); ui.gys.value = spacingsOf(s.grids.y);
+  }
+  /** What is said after a form was applied that others had changed meanwhile. */
+  const formSaid = (key, r) => [tr(key), ...['kept', 'over'].filter((k) => r[k].length).map((k) => tr('app.form.' + k, { list: r[k].join(', ') }))].join(' ');
   let editingProfile = null;   // the custom profile its form is changing
   function renderLeft() {
     const s = ST.model.state;
     const focused = ui.name.ownerDocument.activeElement;   // the panel's own document: it may be in the panels window
     if (focused !== ui.name) ui.name.value = s.name;
     const inGrid = ui.gridForm.contains(focused);
-    if (!inGrid) {
-      ui.gx.value = s.grids.x.map((g) => g.label).join(' '); ui.gxs.value = spacingsOf(s.grids.x);
-      ui.gy.value = s.grids.y.map((g) => g.label).join(' '); ui.gys.value = spacingsOf(s.grids.y);
-    }
+    if (!inGrid) fillGrids(s);
     if (!ui.edepthForm.contains(focused)) renderDepths(s);   // DC.132
     if (!ui.levelForm.contains(focused)) renderLevels(s.levels);
     if (!ui.phases.contains(focused)) renderPhases();
@@ -1243,7 +1258,7 @@ async function start(root) {
     if (on) hiddenPhases.delete(n); else hiddenPhases.add(n);
     if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); }
     // what is hidden cannot stay selected
-    setSelection(selected().filter((r) => !hiddenPhases.has(refPhase(ST.model.state, r))));
+    const phaseOf = refPhases(ST.model.state); setSelection(selected().filter((r) => !hiddenPhases.has(phaseOf(r))));
     renderPhases();
     syncSpots();
     print(tr(on ? 'phase.shown' : 'phase.hidden', { phase: phaseName(n) }));
@@ -1263,22 +1278,23 @@ async function start(root) {
 
   /** DC.132: the default elevation depth and one box per grid line (its own elevation's depth; empty = the default). */
   function renderDepths(s) {
-    ui.edepth.value = s.elevDepth ? String(s.elevDepth) : '';
+    ui.edepth.value = ui.edepth.dataset.was = s.elevDepth ? String(s.elevDepth) : '';
     ui.edepth.placeholder = String(elevDepthOf(null, null));
     const row = (axis, g, label = g.label, grid = '') => el('li', {},
       el('label', { for: 'dc-ed-' + grid + axis + g.label }, tr('app.view.grid', { label })),
-      el('input', { type: 'text', inputMode: 'decimal', id: 'dc-ed-' + grid + axis + g.label, className: 'dc-input', value: g.depth ? String(g.depth) : '', placeholder: String(elevDepthOf(s, null)), autocomplete: 'off', dataset: { edAxis: axis, edLabel: g.label, ...(grid ? { edGrid: grid } : {}) } }));
+      el('input', { type: 'text', inputMode: 'decimal', id: 'dc-ed-' + grid + axis + g.label, className: 'dc-input', value: g.depth ? String(g.depth) : '', placeholder: String(elevDepthOf(s, null)), autocomplete: 'off', dataset: { was: g.depth ? String(g.depth) : '', edAxis: axis, edLabel: g.label, ...(grid ? { edGrid: grid } : {}) } }));
     ui.edepthList.replaceChildren(...s.grids.y.map((g) => row('y', g)), ...s.grids.x.map((g) => row('x', g)), ...straightLines(s).filter((l) => l.grid).map((l) => row(l.axis, l, l.say, l.grid)));
   }
   ui.edepthForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const rows = [...ui.edepthList.querySelectorAll('[data-ed-axis]')].map((i) => ({ axis: i.dataset.edAxis, label: i.dataset.edLabel, grid: i.dataset.edGrid || '', v: depthIn(i.value) }));
-    const def = depthIn(ui.edepth.value);
-    if (edit(tr('app.undo.elevdepth'), (tx) => { tx.setElevDepth(def); for (const r of rows) tx.setGridDepth(r.axis, r.label, r.v, r.grid); })) print(tr('app.elevdepth.done'));
+    const rows = [...ui.edepthList.querySelectorAll('[data-ed-axis]')].filter((i) => i.value !== i.dataset.was).map((i) => ({ axis: i.dataset.edAxis, label: i.dataset.edLabel, grid: i.dataset.edGrid || '', v: depthIn(i.value) }));
+    const def = depthIn(ui.edepth.value), own = ui.edepth.value !== ui.edepth.dataset.was;   // only what was changed in the form: others may have set the rest meanwhile
+    if (edit(tr('app.undo.elevdepth'), (tx) => { if (own) tx.setElevDepth(def); for (const r of rows) tx.setGridDepth(r.axis, r.label, r.v, r.grid); })) print(tr('app.elevdepth.done'));
     renderDepths(ST.model.state);
   });
   function renderLevels(levels) {
-    ui.levels.replaceChildren(...levels.map((l, i) => levelRow(l.name, l.z, i)));
+    levelsShown = levels.map((l) => ({ key: l.name, val: l.z }));
+    ui.levels.replaceChildren(...levels.map((l, i) => { const li = levelRow(l.name, l.z, i); li.dataset.was = l.name; return li; }));
   }
   function levelRow(name, z, i) {
     const li = el('li', {},
@@ -1296,16 +1312,20 @@ async function start(root) {
   });
   ui.levelForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const rows = [...ui.levels.children].map((li) => ({ name: li.querySelector('[data-lname]').value, z: li.querySelector('[data-lz]').value }));
-    if (edit(tr('app.undo.levels'), (tx) => tx.setLevels(rows))) print(tr('app.levels.done'));
+    let rows = [...ui.levels.children].map((li) => ({ name: li.querySelector('[data-lname]').value, z: li.querySelector('[data-lz]').value })), said = { kept: [], over: [] };
+    const now = ST.model.state.levels.map((l) => ({ key: l.name, val: l.z }));
+    if (JSON.stringify(now) !== JSON.stringify(levelsShown)) { said = mergeRows(levelsShown, [...ui.levels.children].map((li, i) => ({ key: rows[i].name.trim(), val: Number(rows[i].z), was: li.dataset.was })), now); rows = said.rows.map((r) => ({ name: r.key, z: r.val })); }
+    if (edit(tr('app.undo.levels'), (tx) => tx.setLevels(rows))) print(formSaid('app.levels.done', said));
     renderLevels(ST.model.state.levels);
   });
   ui.gridForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    let g;
+    let g, said = { kept: [], over: [] };
     try { g = gridsFromSpacings(ui.gx.value, ui.gxs.value, ui.gy.value, ui.gys.value); }
     catch (err) { print(err.message); return; }
-    if (edit(tr('app.undo.grids'), (tx) => tx.setGrids(g))) { print(tr('app.grids.done')); if (ST.view) { ST.view.fitted = false; ST.view.fit(); } }
+    const now = ST.model.state.grids;
+    if (gridsShown && JSON.stringify([now.x, now.y]) !== JSON.stringify([gridsShown.x, gridsShown.y])) { const { x, y, ...rest } = gridForm(gridsShown, g, now); g = { x, y }; said = rest; const two = [[x, 'model.grids.numbered'], [y, 'model.grids.lettered']].find(([l]) => new Set(l.map((q) => q.label)).size < l.length); if (two) { print(tr('model.err.grid-labels', { which: tr(two[1]) })); return; } }
+    if (edit(tr('app.undo.grids'), (tx) => tx.setGrids(g))) { if (said.kept.length || said.over.length) fillGrids(ST.model.state); else gridsShown = structuredClone(ST.model.state.grids); print(formSaid('app.grids.done', said)); if (ST.view) { ST.view.fitted = false; ST.view.fit(); } }
   });
   ui.name.addEventListener('change', () => edit(tr('app.undo.rename-model'), (tx) => tx.setName(ui.name.value)));
 
@@ -1452,6 +1472,7 @@ async function start(root) {
     get settings() { return ST.settings; },
     get model() { return ST.model; },
     get safeName() { return safeName; },
+    openFootingSheet: (id) => ST.rcUi.openSheets({ footing: id }),
   });
   function check(value, onSet) {
     const i = el('input', { type: 'checkbox', checked: !!value });
@@ -1522,7 +1543,7 @@ async function start(root) {
   ST.corbel = mountCorbel({ getModel: () => ST.model, edit, print, rerender: renderReport, setProblems: (list) => ST.cbSet?.(list) });   // MW.1055
   ST.foundation = mountFoundation({ getModel: () => ST.model, edit, print, rerender: renderReport, select, label: (id) => ST.marks?.footingMark?.get(id) || id, analysisResult: () => ST.analysis?.result || null, profileSize: (name) => { const p = getProfile(name, ST.model.state.profiles); return p ? [Math.round(p.width), Math.round(p.depth)] : null; }, setProblems: (list) => ST.fndSet?.(list) });
   // 0.9 RC.1: the Concrete tab, a concrete element's properties and the reinforcement shop drawings (rc-ui.js)
-  ST.rcUi = mountRc({ getModel: () => ST.model, rb: () => ST.rcb, schedule: () => ST.schedule, edit, print, select: (ref) => { setTool('select'); select(ref); }, rerender: renderReport,
+  ST.rcUi = mountRc({ getModel: () => ST.model, built: () => ST.built, marks: () => ST.marks, cadLayers: () => ST.settings.cadLayers, rb: () => ST.rcb, schedule: () => ST.schedule, edit, print, select: (ref) => { setTool('select'); select(ref); }, rerender: renderReport,
     barLabel: (b) => (rcBarOf(b)?.set === 'other' ? b : barLabel(b, ST.settings.barNames)), paper: () => ST.inForce.paper, numIn, textIn, selectIn, field, phaseField, deleteSelection,
     download, safeName, root, drawList: (c, l) => drawList(c, l), toPdf, remember: () => { ST.lastFocus = document.activeElement; }, restoreFocus,
     shapeCode: (sh) => shapeCode(sh, ST.settings.shapeCodes) || sh, scheduleDims: (sh, d) => scheduleDims(sh, d, ST.settings.shapeCodes), phase: () => ST.curPhase });
@@ -1706,6 +1727,13 @@ async function start(root) {
   }
   /** Whether a STEP file is steel as members (CIS/2) and not solids: its first lines say so. */
   async function steelStep(file) { try { const b = typeof file.slice === 'function' ? new Uint8Array(await file.slice(0, 65536).arrayBuffer()) : await bytesOf(file); return modelKind(b) === 'cis2'; } catch { return false; } }   // one that cannot be read is told by who opens it
+  /** A file with more than this app opens: what would be left out, asked before anything of the open model is touched. */
+  async function openCut(file, left) {
+    const what = left.map((x) => tr('file.over.' + x.what, { n: x.n, max: x.max?.toLocaleString(document.documentElement.lang || undefined) })).join(' ');
+    const go = await ask({ title: tr('file.over.title'), text: tr('file.over.text', { file: file.name, what }), buttons: [['cancel', tr('app.ask.cancel'), 'btn-plot'], ['open', tr('file.over.open'), 'btn-line']] }) === 'open';
+    if (!go) print(tr('file.over.not', { file: file.name }));
+    return go;
+  }
   async function openFile(file) {
     if (/\.ccbundle$|ccbundle\.zip$/i.test(file.name)) return openBundleModel(file);
     if (/\.ifc$/i.test(file.name)) return openIfc(file);
@@ -1721,7 +1749,9 @@ async function start(root) {
     let text;
     try { text = await file.text(); } catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); return; }
     const m = new Model();
-    try { const { warnings, cut } = m.load(text); m.takeIdBlock(); setModel(m); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
+    // a large one takes seconds: the working card is on the screen before each part of them (it moves by itself, off the page's thread)
+    const held = (f) => (text.length > 3e6 ? busy({ title: tr('app.ifc.reading', { file: file.name }), delayMs: 0, stop: false }, () => new Promise((ok, no) => afterFrame(() => { try { ok(f()); } catch (e) { no(e); } }, true))) : f());
+    try { const { warnings, cut, left } = await held(() => m.load(text)); if (left.length && !(await openCut(file, left))) return; await held(() => { m.takeIdBlock(); setModel(m); }); ST.saveTarget = file.writable && !cut ? file : null; ST.docFile = !cut && (file.handle || file.path) ? file : null;   // cut: Save must not write a shortened model over the file
       setTool('select'); print(tr('app.file.opened', { file: file.name }) + (warnings.length ? ' ' + warnings.join(' ') : '') + (ST.refUi?.waiting() || '') + (ST.rmUi?.waiting() || '') + (ST.pcUi?.waiting() || '')); }
     catch (err) { print(tr('app.file.open.error', { file: file.name, error: err.message })); await refuseFile(file); }
   }
@@ -2006,7 +2036,8 @@ async function start(root) {
       if (typeof text !== 'string') throw new Error('This copy is empty.');   // i18n-ignore: shown by the shell's dialog for a damaged copy
       if (!(await confirmDiscard())) throw new Error('Kept the open model.');  // i18n-ignore: the copy stays, the shell says why
       const m = new Model();
-      const { warnings } = m.load(text);
+      const { warnings, left } = m.load(text);
+      if (left.length && !(await openCut({ name: m.state.name }, left))) throw new Error('Kept the open model.');  // i18n-ignore: the copy stays, whole
       m.takeIdBlock();                      // 0.11 DC.27
       m.savedVersion = -1;                  // recovered work is not saved to a file yet
       setModel(m);
@@ -2100,11 +2131,17 @@ async function start(root) {
         file: () => ST.model.state.name,
         select: (p) => { const r = refs(p); if (!r.length) return; if (ST.tool !== 'select') setTool('select'); setSelection(r); if (r.length === 1) print(describeRef(r[0])); },
         focus: (p) => { const at = refs(p).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r) || rcAnchor(ST.model.state, r))).find(Boolean); if (at) ST.view?.focusPoint(at, 2500); },
+        checking: () => ST.late.busy(), settle: () => ST.late.settle(), whenDone: () => ST.late.whenDone(), working: (title, wait) => busy({ title, delayMs: 200, stop: false }, wait),   // the lists are whole when nothing is left to check (late-checks.js)
         saveAccepted: (list) => { edit(tr('problems.undo.accept'), (tx) => tx.setAcceptedProblems(list)); },
       });
       if (ST.view) P.markers({
         stage: ui.stage,
-        anchor: (p) => refs(p).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
+        anchor: (p) => refs(p).map((r) => (r.kind === 'weld' ? handUi.anchor(r.id) : anchorOf(ST.model.state, r, ST.model) || rcAnchor(ST.model.state, r))).find(Boolean) || null,
+        version: () => ST.model.version,   // where they are is worked out again only when the model changed
+        frame: () => {   // toScreen for thousands at once: the rectangles are read one time
+          const to = ST.view.screenFn(), c = ST.view.canvas?.getBoundingClientRect?.(), st = ui.stage.getBoundingClientRect(), dx = c ? c.left - st.left - ui.stage.clientLeft : 0, dy = c ? c.top - st.top - ui.stage.clientTop : 0;
+          return (pt) => { const s = to(pt); s.x += dx; s.y += dy; return s; };
+        },
         // 0.11 UI.17: view.toScreen is canvas-relative and the markers layer sits on the stage; in a layout that puts a region left of or above the
         // canvas (Toolbox, Vector, Pro) the ⚠ marks landed over the toolbox. Add the canvas's offset inside the stage (0 in the classic page).
         toScreen: (pt) => {
@@ -2117,29 +2154,21 @@ async function start(root) {
       const frameSrc = P.source({ id: 'detailcraft.frame', kind: 'engine', label: tr('problems.src.frame') });
       const extraSrc = P.source({ id: 'detailcraft.erection', kind: 'engine', label: tr('problems.src.erection') });
       const prodSrc = P.source({ id: 'detailcraft.production', kind: 'engine', label: tr('prod.tab') });
-      ST.prodSet = (list) => prodSrc.set(list);
-      ST.prodSet([...ST.prodUi.problems(), ...ST.nestUi.problems()]);
-      ST.extraSet = (list) => extraSrc.set(list);
-      ST.extraSet(ST.erection.problems());
+      ST.prodSet = (list, how) => prodSrc.set(list, how);
+      ST.extraSet = (list, how) => extraSrc.set(list, how);
       const autoSrc = P.source({ id: 'detailcraft.autopilot', kind: 'engine', label: tr('problems.src.autopilot') });
-      ST.autoSet = (list) => autoSrc.set(list);
-      ST.autoSet(ST.autopilot.problems());
+      ST.autoSet = (list, how) => autoSrc.set(list, how);
       const congSrc = P.source({ id: 'detailcraft.congestion', kind: 'engine', label: tr('problems.src.congestion') });
-      ST.congSet = (list) => congSrc.set(list);
-      ST.congSet(ST.congestion.problems());
+      ST.congSet = (list, how) => congSrc.set(list, how);
       const rcSrc = P.source({ id: 'detailcraft.rebar', kind: 'check', label: tr('problems.src.rebar') });   // 0.9 RC.1: laps, anchorage, cover, spacing, steel
-      ST.rcSet = (list) => rcSrc.set(list);
-      ST.rcSet(rcProblems(ST.rcb));
+      ST.rcSet = (list, how) => rcSrc.set(list, how);
       // 0.10 BK.20: the shared LOD 350 interface rules, read on DetailCraft's walls with openings (framed panels, concrete walls): advisory
       const ifaceSrc = P.source({ id: 'detailcraft.interfaces', kind: 'check', label: tr('problems.src.interfaces') });
-      ST.ifaceSet = (list) => ifaceSrc.set(list);
-      ST.ifaceSet(dcInterfaces(ST.model.state).problems);
+      ST.ifaceSet = (list, how) => ifaceSrc.set(list, how);
       const fndSrc = P.source({ id: 'detailcraft.foundation', kind: 'engine', label: tr('problems.src.foundation') });
-      ST.fndSet = (list) => fndSrc.set(list);
-      ST.fndSet(ST.foundation.problems());
+      ST.fndSet = (list, how) => fndSrc.set(list, how);
       const cbSrc = P.source({ id: 'detailcraft.corbel', kind: 'engine', label: tr('problems.src.corbel') });   // MW.1055
-      ST.cbSet = (list) => cbSrc.set(list);
-      ST.cbSet(ST.corbel.problems());
+      ST.cbSet = (list, how) => cbSrc.set(list, how);
       const brkSrc = P.source({ id: 'detailcraft.breakit', kind: 'engine', label: tr('problems.src.breakit') });
       ST.breakSet = (list) => brkSrc.set(list);
       ST.breakSet(ST.breakProblems);
@@ -2147,15 +2176,14 @@ async function start(root) {
       ST.supplySet = (list) => supSrc.set(list);
       ST.supplySet(ST.supply ? ST.supply.problems() : []);
       const frmSrc = P.source({ id: 'detailcraft.framing', kind: 'engine', label: tr('problems.src.framing') });
-      ST.frmSet = (list) => frmSrc.set(list);
-      ST.frmSet(ST.framing.problems());
+      ST.frmSet = (list, how) => frmSrc.set(list, how);
       const consSrc = P.source({ id: 'detailcraft.constructability', kind: 'engine', label: tr('problems.src.constructability') });
-      ST.consSet = (list) => consSrc.set(list);
-      ST.consSet(constructability(ST.model.state, ST.built, { cache: ST.consCache }));
+      ST.consSet = (list, how) => consSrc.set(list, how);
+      const failSrc = P.source({ id: 'detailcraft.late', kind: 'check', label: tr('problems.src.build') });
+      ST.failSet = (list) => failSrc.set(list);
       ST.frameProblemsSet = (list) => frameSrc.set(list);
       if (ST.frameProblems) ST.frameProblemsSet(ST.frameProblems);
-      ST.problemsSync();
-      renderReport();
+      ST.late.start();
     };
     if (window.ccProblems) go(); else document.addEventListener('cc-problems-ready', go, { once: true });
   }

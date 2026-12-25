@@ -8,6 +8,8 @@ keywords: constructability, wrench, socket, bolt access, tightening, weld size, 
 
 DetailCraft looks for five kinds of trouble that no strength check finds, and lists them in the {{ui:Problems}} panel. They are warnings and notes to look at, not errors: the model still builds.
 
+The check runs after the picture, a little at a time, so you can go on working. Until it has ended, {{ui:Problems}} says that the model is being checked; a report made meanwhile waits for it.
+
 ## A bolt a wrench cannot reach
 
 For every bolt, DetailCraft puts a socket over the head and over the nut. The socket is a cylinder as wide as the nut across its corners plus a wall of 4 mm, 60 mm long. If a beam web, a flange, a plate or a brace stands inside that cylinder, the problem names the connection, how many bolts, which part is in the way and how far from the bolt it is.

@@ -14,7 +14,7 @@
  * sheets are kept beside the state (model.js), so the copy is given the same ones.
  */
 import { t } from './i18n.js';
-import { Model } from './model.js';
+import { Model, holdsMany, OLD_FILE_MAX } from './model.js';
 import { isOwn } from './conn-own.js';
 import { withoutOwn } from './own-older.js';
 import { usesNests } from './pnest-rec.js';
@@ -34,8 +34,10 @@ import { carves } from './block-cut.js';
 import { withoutCurved } from './curve-check/settings.js';
 import { withoutRule } from './bolt-change.js';
 import { build } from './build.js';
+import { usesMore } from './foot-rec.js';
 
 export function olderModel(model, { built, marks }) {
+  if (holdsMany(model.state)) return { why: t('file.older.many', { n: model.state.connections.length, max: OLD_FILE_MAX.connections }) };   // it would leave the rest out
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
   { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
   { const n = model.state.stairs?.filter((x) => x.gen > 1).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair
@@ -46,6 +48,7 @@ export function olderModel(model, { built, marks }) {
   { const n = conns.filter(usesTubeFlange).length; if (n) return { why: t('file.older.tubes', { n }) }; }
   { const n = conns.filter(usesHaunchTurn).length; if (n) return { why: t('file.older.haunches', { n }) }; }
   { const n = conns.filter(usesStiffHaunch).length; if (n) return { why: t('file.older.stiff-haunch', { n }) }; }
+  const feet = model.state.footings.filter(usesMore).length; if (feet) return { why: t('file.older.footings', { n: feet }) };   // pedestals, a top mat, laps
   const cast = withoutAnchors(model.state); if (cast?.embeds) return { why: t('file.older.embed', { n: cast.embeds }) };   // a plate cast in the concrete, with what is welded to it
   let out = cast ? new Model(cast.state) : model;
   const plain = withoutRules(out.state, built, marks); if (plain) out = new Model(plain.state);
