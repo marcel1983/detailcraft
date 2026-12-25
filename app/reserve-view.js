@@ -22,16 +22,19 @@ const CORNERS = [0, 1, 2, 3, 4, 5, 6, 7], EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2,
 
 export class ReserveLayer {
   constructor(view) { this.v = view; this.root = new THREE.Group(); this.root.scale.setScalar(MM); view.scene.add(this.root); this.planes = []; this.list = []; this.me = ''; this.on = true; }
-  set(list, me) { this.list = list; this.me = me; this.sync(); this.v.render(); }
-  show(on) { this.on = on; this.root.visible = on; this.sync(); this.v.render(); }
+  set(list, me) { this.list = list; this.me = me; this.drawn = null; this.sync(); this.v.render(); }
+  show(on) { this.on = on; this.root.visible = on; this.drawn = null; this.sync(); this.v.render(); }
+  /** The things of the view the boxes were made from: while they are the same, an edit elsewhere leaves the boxes alone. */
+  same() { const l = []; this.other = null; for (const r of this.list) for (const key of r.ids) { const i = key.indexOf('/#'), kind = KIND[key.slice(0, i)]; if (kind) for (const x of this.found(kind + ':' + key.slice(i + 2))) l.push(x); } const was = this.drawn; this.drawn = l; return !!was && was.length === l.length && l.every((x, i) => x === was[i]); }
   /** The boxes of a piece as it is drawn now: [matrix, its own box]. A phase that is not shown has none. */
-  boxes(ref) {
-    const recs = this.v.recByKey?.get(ref); if (recs?.some((r) => r.p)) return recs.filter((r) => r.p).map((r) => [r.basis, r.ent.bbox]);
+  boxes(ref) { return this.found(ref).map((r) => { if (r.ent) return [r.basis, r.ent.bbox]; r.updateMatrix(); if (!r.geometry.boundingBox) r.geometry.computeBoundingBox(); return [r.matrix, r.geometry.boundingBox]; }); }
+  found(ref) {
+    const recs = this.v.recByKey?.get(ref); if (recs?.some((r) => r.p)) return recs.filter((r) => r.p);
     if (!this.other) { this.other = new Map(); for (const m of this.v.pickables || []) { const r = m.userData.ref; if (r && m.geometry && m.userData.mat !== 'bar') { const k = r.kind + ':' + r.id; (this.other.get(k) || this.other.set(k, []).get(k)).push(m); } } }
-    return (this.other.get(ref) || []).map((m) => { m.updateMatrix(); if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); return [m.matrix, m.geometry.boundingBox]; });
+    return this.other.get(ref) || [];
   }
   sync() {
-    this.clear(); if (!this.on || !this.list.length) return; const looks = lookOf(this.list), of = new Map(), w = new THREE.Vector3();
+    if (!this.on || !this.list.length) { this.clear(); this.drawn = null; return; } if (this.same()) return; this.clear(); const looks = lookOf(this.list), of = new Map(), w = new THREE.Vector3();
     for (const r of this.list) { const o = of.get(r.u) || of.set(r.u, { line: [], at: [] }).get(r.u), own = r.u === this.me; for (const key of r.ids) {
       const i = key.indexOf('/#'), kind = KIND[key.slice(0, i)]; if (!kind) continue;   // plant steel is seen by its members
       let first = true; for (const [m, b] of this.boxes(kind + ':' + key.slice(i + 2))) for (const out of own ? OUT.slice(0, 1) : OUT) {
