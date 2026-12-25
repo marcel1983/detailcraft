@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: 5f51fc30
+from: 0e154e48
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -231,13 +231,27 @@ Las listas de barras tienen un paso propio. Un proyecto con los planos ya escrit
 
 Con la forma nueva activa, {{ui:Cómo se escriben los planos}} tiene una casilla por cada cosa más que pueden decir los planos de este proyecto. Un proyecto nuevo empieza con todas marcadas; uno anterior empieza sin ninguna y conserva sus planos como están. Al cambiar una casilla, la ventana muestra los planos emitidos que necesitarían una revisión; {{ui:Actualizar los planos}} lo hace en un solo paso, que se puede deshacer. Lo nuevo en un plano ya emitido lleva una nube de revisión.
 
+**Norte, y hacia dónde mira un alzado.** Cada planta y el plano de anclajes llevan un signo de norte. NP, el norte del proyecto, es la parte de arriba de la planta. Los alzados lo dicen con palabras bajo su título.
+
+- El norte verdadero es el del levantamiento topográfico o el del plano de emplazamiento del arquitecto. Escríbalo junto a la casilla, en grados en el sentido de las agujas del reloj desde la parte de arriba de la planta: 30 si apunta hacia arriba y a la derecha. Entonces la flecha N lo muestra, NP queda a su lado y el cubo de la vista 3D gira con él. Compruebe la flecha pequeña de la ventana antes de actualizar.
+- Déjelo vacío si no lo sabe. Las plantas dirán que el norte verdadero no está indicado en este proyecto.
+- Un alzado visto con más de 45° de inclinación no lleva dirección y remite a las plantas.
+- El signo va en una esquina libre de la planta. Si no hay ninguna, va en la franja del título.
+
+**El extremo marcado.** El plano de cada pieza dice cuál de sus extremos tiene que marcar el taller: el de la izquierda en la hoja, con un triángulo y las palabras EXTREMO MARCADO. En un pilar es el pie. Las notas dicen adónde va ese extremo en obra: hacia el norte, hacia el sur, abajo. Cuando no todas las piezas de una marca van igual, cada sitio tiene su línea. En plantas y alzados, un triángulo pequeño dentro de cada pieza apunta a su extremo marcado.
+
+- Las direcciones son por el norte del proyecto, también cuando se da el norte verdadero.
+- Una pieza sin triángulo puede ir en cualquiera de los dos sentidos, o su extremo no se puede saber. Lo segundo pasa con una marca que se conservó como fue emitida en una pieza que cambió después, y su plano lo dice: compruebe esa pieza con la planta.
+- Las chapas sueltas, las chapas plegadas, las hélices y los pasamanos no tienen extremo marcado. Los planos para aprobación no lo muestran.
+- Diga al taller dónde pintar o estampar la marca. El plano dice en qué extremo, no de qué lado.
+
 **Cara superior del acero en plantas y alzados.** En una planta, una nota da el nivel que tiene la mayoría de las vigas. Junto a la marca de cada viga que difiere está cuánto queda por encima o por debajo: "B4 W14x22 (-75)" está 75 más abajo. Una viga inclinada lleva dos cifras: primero el extremo de la izquierda de la vista, o el de abajo si la viga sube por la hoja. En un alzado las cifras se cuentan desde el nivel más cercano, y se añade su nombre donde podría ser otro. Una viga inclinada vista de punta dice qué cifra es la de cerca y cuál la de lejos. Los niveles se redondean a un milímetro o a 1/16 de pulgada antes de compararlos, así que la nota y la cifra junto a la marca suman bien.
 
 - La cara superior es el punto más alto de la sección sobre el extremo de la línea de la viga, antes de cortes y entalladuras. En un angular doble es el más alto de los dos angulares. Las piezas de una misma sección soldadas punta con punta cuentan como una sola viga. No se suma la contraflecha.
 - "(cara superior no indicada)" aparece donde una sola cifra no sería cierta: una viga con más de 45° de inclinación, una curvada fuera del plano horizontal, una de piezas soldadas punta con punta que cambia de pendiente, o una hecha de chapas sin alas en toda su longitud. Calcule esas a mano.
 - Una viga soldada en taller a otra pieza no lleva marca en la planta, así que tampoco lleva cifra. Cuando su cara superior está en otro nivel, la nota lo dice: mire el plano de la pieza a la que va soldada.
 - Los pilares, los arriostramientos, las chapas, las tirantillas, las boquillas de depósitos y las barandillas de escalera no llevan nivel. Un alzado sobre un eje que no está a plomo no lleva ninguno, y lo dice.
-- Las vistas que usted crea todavía no llevan estos niveles.
+- Las vistas que usted crea todavía no llevan estos niveles, ni el norte ni los extremos marcados.
 - En la tabla de ubicación los niveles son los de la línea de la pieza. Donde la línea no va por la cara superior, el título de la tabla dice "niveles de su línea".
 - Si dos personas cambian casillas al mismo tiempo en un modelo compartido, queda el último cambio.
 - En una hoja pequeña con muchas vigas las palabras pueden solaparse. Elija una hoja más grande y mire la planta antes de emitirla.
