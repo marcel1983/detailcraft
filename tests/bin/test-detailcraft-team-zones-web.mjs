@@ -6,7 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import net from 'node:net';
 import http from 'node:http';
-import { ok, done, srv, TMP, words, beam, go, Md, settle } from '../lib/room-kit.mjs';
+import { ok, done, srv, HERE, TMP, words, beam, go, Md, settle } from '../lib/room-kit.mjs';
 const { Users } = await srv('users.mjs'), { Projects } = await srv('projects.mjs'), { Copies } = await srv('copies.mjs'), { makeWeb } = await srv('web.mjs'), { loadConfig } = await srv('config.mjs'), { strings } = await srv('page.mjs');
 const DIR = path.join(TMP, 'web'), eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, [a, b]), said = []; fs.mkdirSync(DIR);
 const port = await new Promise((r) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
@@ -29,7 +29,7 @@ const box = (x0, x1) => [[x0, 0], [x1, 0], [x1, 6000], [x0, 6000]], make = (as, 
 }
 { // rights
   eq((await give('dan', 'eva', { rights: ['detail', 'manage'], phases: null, kinds: null, zones: ['zn-1'] })).s, 200, 'given'); eq([await of('eva'), file().people[id.eva].v, file().people[id.eva].rights], [{ rights: ['detail', 'manage'], phases: null, kinds: null, zones: ['zn-1'] }, 2, []], 'kept so that a server from before lets her look only');
-  eq((await give('dan', 'eva', { rights: ['detail', 'manage', 'status'] })).s, 200, 'an older page names no zones'); eq((await of('eva')).zones, ['zn-1'], 'they stay'); eq((await give('dan', 'eva', { rights: ['detail'], phases: null, zones: ['zn-9'] })).e, 'zone-gone', 'a zone that is not there cannot be given');
+  eq((await give('boss', 'eva', { rights: ['detail', 'manage', 'status'] })).s, 200, 'an older page names no zones'); eq((await of('eva')).zones, ['zn-1'], 'they stay'); eq((await give('dan', 'eva', { rights: ['detail'], phases: null, zones: ['zn-9'] })).e, 'zone-gone', 'a zone that is not there cannot be given');
   const me = (await ask(`p/${p}`, S.eva)).j.project; eq([me.zones, me.places], [['zn-1'], [{ id: 'zn-1', name: '<b>North</b>' }]], 'she is told, by name');
   eq([(await give('eva', 'leo', { rights: ['detail'], phases: null, kinds: null, zones: ['zn-1'] })).s, (await give('eva', 'leo', { rights: ['detail'], phases: null, kinds: null, zones: ['zn-1', 'zn-2'] })).e, (await give('eva', 'leo', { rights: ['detail'], phases: null, kinds: null, zones: null })).e, (await make('eva', { name: 'Mine', pts: box(0, 5000) })).e, (await ask(`p/${p}/zones/drop`, S.eva, { id: 'zn-2' })).e, (await ask(`p/${p}/name`, S.eva, { name: 'x' })).e], [200, 'zones', 'zones', 'zones', 'zones', 'zones'], 'she gives her own zone and nothing more, and makes none');
   const r = (await ask(`p/${p}/reach`, S.dan)).j.people; eq([r[id.eva].n, r[id.leo].n, r[id.dan].n, r[id.eva].of, (await ask(`p/${p}/reach`, S.leo)).s], [20, 20, 41, 41, 403], 'how much of it that is, only for who manages');
@@ -46,5 +46,10 @@ const box = (x0, x1) => [[x0, 0], [x1, 0], [x1, 6000], [x0, 6000]], make = (as, 
 { // it lasts, and what is broken in the file fits nothing
   await give('dan', 'eva', { rights: ['detail'], phases: null, kinds: null, zones: ['zn-2'] }); await settle(); web.server.closeAllConnections?.(); await new Promise((r) => web.server.close(r)); await projects.stop(); eq(await (async () => { const P = all(); const w = P.whoIn(users.get(id.eva), P.get(p)); return [w.zones, w.places.map((z) => z.name)]; })(), [['zn-2'], ['South']], 'after a restart');
   const j = file(); j.zones[0] = { ...j.zones.find((z) => z.id === 'zn-2'), pts: 'x' }; j.zones = j.zones.slice(0, 1); fs.writeFileSync(F, JSON.stringify(j)); const P = all(), w = P.whoIn(users.get(id.eva), P.get(p)); eq([w.zones, w.places], [['zn-2'], []], 'a zone that cannot be read holds nothing, and she is not let into all');
+}
+{ // the page has its words in three languages, and a name is text
+  const web1 = ['zones.js', 'zone-plan.js', 'rights.js', 'history.js'].map((f) => fs.readFileSync(path.join(HERE, 'server/web', f), 'utf8')).join('\n'), keys = [...new Set([...web1.matchAll(/'(central\.(?:zones|act\.zone|rights\.reach)[a-z.]*[a-z])'/g)].map((x) => x[1]))].filter((k) => k !== 'central.zones.line'), en = words('en'); ok(keys.length > 45, 'words of the page', keys.length);
+  for (const l of ['en', 'es-MX', 'es-ES']) { const w = words(l), holes = (t) => (t.match(/\{\w+\}/g) || []).sort().join(); eq(keys.filter((k) => !w[k] || holes(w[k]) !== holes(en[k]) || (l !== 'en' && w[k] === en[k])), [], 'each in ' + l); for (const k of ['zone-name', 'zone-corners', 'zone-number', 'zone-same', 'zone-inward', 'zone-small', 'zone-heights', 'zone-edge', 'zone-many', 'zone-taken', 'zone-gone', 'zone-changed', 'zone-used', 'zones']) ok(w['central.err.' + k], k + ' in ' + l); }
+  ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(web1), 'nothing is put in as markup');
 }
 done('team-zones-web');

@@ -87,6 +87,12 @@ const M = (R, id) => R.model.state.members.find((x) => x.id === id);
 }
 function M0(m) { return m.state.members.length; }
 
+{ // taking back: his own, after his zone went to somebody else, and one of a copy with both
+  const { m, id } = hall(), R = newRoom(m.toJSON()), w = by('Ann', [A]), a = await person(R, w), q = []; for (const [x, r] of [[id.b0a, 90], [id.b1b, 90]]) { go(a.m, (tx) => tx.updateMember(x, { rotation: r })); await settle(); q.push(R.q); }
+  const take = async (qs, me) => { const l = await R.back.plan(qs, me, 'Taken back: {who} ({n})'), r = R.join3(l.id, {}, R.q, me, 'x', 1e6); return [r?.done === true, l.refused.map((x) => [x.code, x.piece?.id, x.zones?.[0]])]; }, first = zone('zn-8', 'First', box(0, 0, 6000, 6000));
+  eq([await take(q, by('Ann', [first])), M(R, id.b0a).rotation, M(R, id.b1b).rotation], [[true, [['zone', id.b1b, 'First']]], 0, 90], 'what is still hers goes back, the other stays and is named'); eq(await take([q[1]], w), [true, []], 'and with the zone it goes'); eq(M(R, id.b1b).rotation, 0, 'back'); let c = ''; try { await take([q[0]], by('Bob', [B])); } catch (e) { c = e.code; } ok(c && M(R, id.b0a).rotation === 0, 'not what somebody else did', c); a.end();
+}
+
 { // the fast answer is the slow one
   const { m, id } = hall(), s = m.state, w = by('a', [A]), ops = [put('members/#' + id.b0a + '/profile', 'W18X35')], before = JSON.stringify(s), copy = Q.lightCopy(s, [...ops, del('members', id.b3b), put('rc/settings/x', 1)]); (await app('live.js')).putSteps(copy, [...ops, del('members', id.b3b)]); ok(JSON.stringify(s) === before, 'a light copy leaves the model as it is'); ok(copy.members.find((x) => x.id === id.b0a).profile === 'W18X35' && !copy.members.some((x) => x.id === id.b3b) && copy.connections === s.connections, 'and has the change');
   const G = [{ key: 'a', ops }, { key: 'b', ops: [put('members/#' + id.b3b + '/profile', 'W18X35')] }, { key: 'c', ops: [put('issues', [])] }], r = Q.sortOut(w, G, s); eq([r.stay.map((g) => g.key), r.refused.map((x) => [x.key, x.why.code])], [['a'], [['c', 'right'], ['b', 'zone']]], 'each by itself');
@@ -121,7 +127,9 @@ function M0(m) { return m.state.members.length; }
 
 { // how long an edit takes with 4,000 members
   const m = new Md.Model(Md.starterState('Big')); go(m, (tx) => { for (let i = 0; i < 4000; i++) tx.addMember(beam({ start: [i % 40 * 600, (i / 40 | 0) * 60, 4000], end: [i % 40 * 600 + 500, (i / 40 | 0) * 60, 4000] })); }); const R = newRoom(m.toJSON()), s = R.model.state, ids = s.members.filter((x) => x.end[0] < 12000).slice(0, 60).map((x) => x.id), many = Array.from({ length: 20 }, (_, i) => zone('zn-' + (i + 10), 'z' + i, box(i * 600, 0, i * 600 + 1200, 9000)));
-  const time = (w, r) => { const l = []; for (const id of ids) { const t = performance.now(); const x = R._decide(null, [put('members/#' + id + '/rotation', r)], [], 0, w); l.push(performance.now() - t); if (x) return x.code; } return l.sort((a, b) => a - b)[30]; }; time(who('Ana'), 1); const plain = time(who('Ana'), 2), with1 = time(by('Ann', [A]), 3), with20 = time(by('Ann', many), 4); ok(typeof with20 === 'number' && with1 < plain + 5 && with20 < plain + 5, 'a zone costs an edit almost nothing', [plain, with1, with20]); console.log(`  an edit in 4,000 members: ${[plain, with1, with20].map((x) => x.toFixed?.(2) ?? x).join(' / ')} ms without zones / with one / with twenty`);
+  const W = [who('Ana'), by('Ann', [A]), by('Ann', many)], T = W.map(() => []), G = W.map(() => []), mid = (l) => l.sort((a, b) => a - b)[l.length >> 1]; let bad = 0;
+  ids.forEach((id, i) => W.forEach((w, k) => { const ops = [put('members/#' + id + '/rotation', i + k)]; let t = performance.now(); if (R._decide(null, ops, [], 0, w)) bad++; T[k].push(performance.now() - t); t = performance.now(); Rt.limitWhy(w, ops, s, s); G[k].push(performance.now() - t); }));   // by turns, so that a busy computer slows all alike
+  const [t0, t1, t2] = T.map(mid), g = G.map(mid); ok(!bad && g[1] < 10 && g[2] < 10, 'a zone costs an edit almost nothing', [bad, t0, t1, t2, g]); console.log(`  an edit in 4,000 members: ${[t0, t1, t2].map((x) => x.toFixed(2)).join(' / ')} ms without zones / with one / with twenty; of that the question itself ${g.map((x) => x.toFixed(2)).join(' / ')}`);
   const t = performance.now(), n = reachOf(s, [by('Ann', many)]); const ms = performance.now() - t; ok(Object.values(n)[0].n > 1000 && ms < 1500, 'and the count of a person too', [n, ms]); void open;
 }
 done('team-zones');
