@@ -2815,6 +2815,7 @@ function revisionClouds(S, prints, base, welds, { main = '', whole = '' } = {}) 
   const alone = !byKey.size;
   for (const g of S.regions) {
     const name = SAY.exec(g.key)?.[1]; if (!name) continue;
+    if (alone && name === 'span' && base.parts[g.key] === undefined && base.parts[g.key.replace(/span$/, 'length')] !== undefined) { byKey.set(g.key, [g]); continue; }   // the figures of the supports, new beside a length that was there
     if (gone && (name === 'list' || name === 'plates') || base.parts[g.key] !== undefined && base.parts[g.key] !== prints.get(g.key) && (alone || name === 'rods' || name === 'plates' || name.startsWith('end_') || name.startsWith('side_'))) byKey.set(g.key, [g]);
   }
   const words = byKey.size ? S.items.filter((it) => it.k === 'text').map((it) => { const b = textBox(it.s, it.x, it.y, it.h, it); return { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }; }) : [];
