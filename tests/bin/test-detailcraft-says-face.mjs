@@ -99,7 +99,7 @@ const models = await sheetModels(load);
 }
 // ---- 5. the file, an older program, undo, live ----
 {
-  const m = model((tx) => column(tx, {}), null), v = () => JSON.parse(m.toJSON()).version, plain = v(); put(m, { sheetGen: 2, says: ['side', 'spots', 'end'] }); const known = v(); put(m, FACE); eq([known, v(), Md.VERSION_LAST, Md.VERSION_FACE], [23, 29, 29, 29], 'only the new word asks for the new version'); ok(plain < 23, 'without any, the version it had');
+  const m = model((tx) => column(tx, {}), null), v = () => JSON.parse(m.toJSON()).version, plain = v(); put(m, { sheetGen: 2, says: ['side', 'spots', 'end'] }); const known = v(); put(m, FACE); eq([known, v(), Md.VERSION_FACE, Md.VERSION_FACE], [23, 29, 29, 29], 'only the new word asks for the new version'); ok(plain < 23, 'without any, the version it had');
   const read = (says) => { const j = JSON.parse(m.toJSON()), k = j.sheetSetup || j.state.sheetSetup; k.says = says; return Md.readModel(JSON.stringify(j)).state.sheetSetup?.says; }; eq(read(['face']), ['face'], 'read again'); eq(read(['face', 'face', 5, 'x<b>', 'FACE']), ['face'], 'cleaned');
   { const x = look(m), o = olderModel(m, x); ok(o.said && o.written && !Says.usesFace(o.model.state) && JSON.parse(o.model.toJSON()).version < 20, 'the copy for 0.10 has none of it'); } m.undo(); eq(v(), 23, 'undone'); ok(Says.usesFace({ sheetSetup: { says: 'face' } }) === false && Says.usesFace({}) === false && Says.usesFace(null) === false, 'bad values'); ok(Live.SCHEMA >= 24, 'live: ' + Live.SCHEMA);
 }

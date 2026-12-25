@@ -16,6 +16,12 @@ The {{ui:Foundation}} tab checks the footings in the model against the column lo
 
 Type the {{ui:Allowable bearing pressure}} and the {{ui:Base friction coefficient}}. Both start at 0, meaning not entered: the check then shows the pressure as a note and does not say it passes. For settlement, type the soil's modulus {{ui:Es}} (MPa), its Poisson's ratio and the settlement you allow (25 mm to start). For a flexible mat, type a subgrade modulus {{ui:ks}}. The fill over the footing, the soil's unit weight, the factors of safety for sliding and overturning (1.5 to start) and the bar yield strength are there too.
 
+## The strength of the concrete
+
+It is read from the text of each footing's concrete: write it there as `28 MPa`, `4000 psi`, `280 kg/cm2` or `C25/30`. When the text says none that can be read, the tab says so. Bending, shear, punching and development then read {{ui:Not checked}}, and Problems has it too. Bearing, sliding, overturning and the least steel do not go by it and are still checked.
+
+If the drawings keep the strength elsewhere, press {{ui:Accept 28 MPa for the footings whose text gives none}}, or type another in {{ui:Concrete f'c of footings whose text gives none (MPa, 0 = not entered)}}. The first line of each result then says which strength was used and that it was given on this tab. A strength in a footing's own text always goes first.
+
 ## Give the loads
 
 Each footing has a list of column loads. Use {{ui:Add a column load}} and fill in the service row (for bearing, sliding and overturning) and the factored row (for the strength checks): the vertical load P down, the horizontal forces Vx and Vy on the footing's top, the moments Mx and My, the column's place on the footing and its size.

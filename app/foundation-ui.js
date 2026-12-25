@@ -10,7 +10,7 @@ import { el } from './ui-util.js';
 import { t, has } from './i18n.js';
 import { readNum } from './numtext.js';
 import { frame } from './geom.js';
-import { SOIL_DEFAULTS, checkFooting, toFootingAxes, columnOnFooting, worstSet, flexibleMat, pileGroup, retainingWall } from './foundation.js';
+import { SOIL_DEFAULTS, checkFooting, toFootingAxes, columnOnFooting, worstSet, flexibleMat, pileGroup, retainingWall, strengthOf, FC_OFFER, FC_SPAN } from './foundation.js';
 import { topOf } from './foot-rec.js';
 
 const SET_KEYS = ['P', 'Vx', 'Vy', 'Mx', 'My'];
@@ -45,8 +45,9 @@ export function mountFoundation(app) {
   }
   const wallsOf = () => (fnd().walls || []).map((w) => ({ w, r: retainingWall(w, w.soil) }));
   const pilesOf = () => (fnd().piles || []).map((g) => ({ g, r: pileGroup(g.piles, g.load, g.cap) }));
-  const keyOf = (c) => { const k = 'fnd.chk.' + base(c.id); return (c.vars?.wall || c.vars?.why === 'wall') && has(k + '.wall') ? k + '.wall' : c.status === 'note' && has(k + '.note') ? k + '.note' : k; };
+  const keyOf = (c) => { const k = 'fnd.chk.' + base(c.id); return c.vars?.why === 'fc' ? k + '.fc' : c.vars?.why === 'least' ? k + '.least' : (c.vars?.wall || c.vars?.why === 'wall') && has(k + '.wall') ? k + '.wall' : c.status === 'note' && has(k + '.note') ? k + '.note' : k; };
   const textOf = (c) => t(keyOf(c), { ...c.vars, dir: c.vars?.dir ? c.vars.dir.toUpperCase() : '', n: c.vars?.where && c.vars.where !== 'interior' ? c.vars.n + ' (' + t('fnd.where.' + c.vars.where) + ')' : c.vars?.n, status: t('fnd.status.' + c.status) });
+  const open = (c) => c.vars?.why === 'fc', statusOf = (c) => (open(c) ? t('fnd.status.open') : t('fnd.status.' + c.status) + (c.status !== 'note' && Number.isFinite(c.ratio) ? ' ' + Math.round(c.ratio * 100) + '%' : ''));
   function problems() {
     const out = [];
     for (const f of model().state.footings) {
@@ -54,7 +55,7 @@ export function mountFoundation(app) {
       if (!r) continue;
       const label = app.label(f.id);
       for (const c of r.checks) {
-        if (c.status !== 'fail' && !['liftoff', 'strength-low', 'strength-uplift'].includes(c.id)) continue;
+        if (c.status !== 'fail' && !['liftoff', 'strength-low', 'strength-uplift'].includes(c.id) && !(c.id === 'concrete' && open(c))) continue;
         out.push({ id: 'fnd:' + c.id + ':' + f.id + (c.vars?.n ? ':' + c.vars.n : ''), code: 'fnd.' + base(c.id), severity: c.status === 'fail' ? 'error' : 'warning', msg: { key: keyOf(c), vars: c.vars },
           text: label + ': ' + textOf(c) + ' (' + c.clause + ')', about: [{ kind: 'footing', id: f.id, label }], source: { kind: 'engine', name: 'detailcraft.foundation' }, clause: c.clause,
           ...(Number.isFinite(c.ratio) && c.capacity ? { req: { op: '<=', value: Math.round(c.capacity * 100) / 100, unit: c.unit }, found: { value: Math.round(c.demand * 100) / 100, unit: c.unit } } : {}) });
@@ -80,7 +81,7 @@ export function mountFoundation(app) {
     if (!res?.sol?.results) { app.print(t('fnd.err.noanalysis')); return; }
     const nodes = new Map(res.frame.model.nodes.map((n) => [n.id, n])), idx = new Map(res.frame.model.nodes.map((n, k) => [n.id, k]));
     let got = 0;
-    const next = {}, unsized = [], picked = [], lifts = [];
+    const next = {}, unsized = [], picked = [], lifts = [], blind = [];
     const all = sets(), many = { service: keysOf(serviceKey, all), strength: keysOf(strengthKey, all) }, nameOf = (k) => all.find((x) => x.key === k)?.name || k;
     for (const f of model().state.footings) {
       const a = (f.rotation || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
@@ -108,6 +109,7 @@ export function mountFoundation(app) {
           const { i, uplift } = keys.length > 1 ? worstSet(f, cand, soil(), kind) : { i: 0, uplift: [] };
           load.forEach((l, q) => { l[kind] = cand[i][q][kind]; });
           used[kind] = nameOf(keys[i]);
+          if (kind === 'strength' && keys.length > 1 && !strengthOf(f, soil()).fc) blind.push(app.label(f.id));
           if (uplift.length) lifts.push(app.label(f.id) + ' (' + nameOf(keys[uplift[0]]) + ')');
         }
         next[f.id] = load; got += list.length;
@@ -117,7 +119,7 @@ export function mountFoundation(app) {
     const skipped = unsized.length ? t('fnd.err.nosize', { list: unsized.join(', ') }) : '';
     if (!got) { app.print(skipped || t('fnd.err.nosupports')); return; }
     again(t('fnd.undo.take'), (x) => { x.loads = { ...x.loads, ...next }; });
-    app.print(t('fnd.took', { n: got }) + ' ' + t('fnd.took-sets', { list: picked.slice(0, 6).join('; ') + (picked.length > 6 ? ' …' : '') }) + (lifts.length ? ' ' + t('fnd.took-uplift', { list: lifts.slice(0, 6).join('; ') + (lifts.length > 6 ? ' …' : '') }) : '') + (skipped ? ' ' + skipped : ''));
+    app.print(t('fnd.took', { n: got }) + ' ' + t('fnd.took-sets', { list: picked.slice(0, 6).join('; ') + (picked.length > 6 ? ' …' : '') }) + (lifts.length ? ' ' + t('fnd.took-uplift', { list: lifts.slice(0, 6).join('; ') + (lifts.length > 6 ? ' …' : '') }) : '') + (blind.length ? ' ' + t('fnd.took-blind', { list: blind.slice(0, 6).join(', ') + (blind.length > 6 ? ' …' : ''), fc: FC_OFFER }) : '') + (skipped ? ' ' + skipped : ''));
   }
   // ---- the panel ----
   let fid = 0;
@@ -148,10 +150,11 @@ export function mountFoundation(app) {
     out.push(el('p', { className: 'dc-note' }, t('fnd.intro')));
     const s = soil();
     const sf = (key, lo, hi) => num(s[key], (v) => again(t('fnd.undo.soil'), (x) => { x.soil = { ...SOIL_DEFAULTS, ...x.soil, [key]: v }; }), lo, hi);
+    const fcGiven = (v) => { if (v && (v < FC_SPAN[0] || v > FC_SPAN[1])) { app.print(t('fnd.fc-span', { lo: FC_SPAN[0], hi: FC_SPAN[1] })); app.rerender(); return; } again(t('fnd.undo.soil'), (x) => { const { fc, ...q } = { ...SOIL_DEFAULTS, ...x.soil }; x.soil = v ? { ...q, fc: v } : q; }); };
     out.push(el('div', { className: 'dc-props' },
       ...field(t('fnd.qa'), sf('qa', 0, 1e5)), ...field(t('fnd.mu'), sf('mu', 0, 2)), ...field(t('fnd.fill'), sf('fill', 0, 1e5)), ...field(t('fnd.gamma-soil'), sf('gammaSoil', 5, 30)),
       ...field(t('fnd.fs-slide'), sf('fsSlide', 1, 10)), ...field(t('fnd.fs-ot'), sf('fsOt', 1, 10)), ...field(t('fnd.fy'), sf('fy', 200, 700)),
-      ...field(t('fnd.es'), sf('Es', 0, 1e4)), ...field(t('fnd.nu'), sf('nu', 0, 0.5)), ...field(t('fnd.slim'), sf('slim', 1, 1000)), ...field(t('fnd.ks'), sf('ks', 0, 1e6))));
+      ...field(t('fnd.es'), sf('Es', 0, 1e4)), ...field(t('fnd.nu'), sf('nu', 0, 0.5)), ...field(t('fnd.slim'), sf('slim', 1, 1000)), ...field(t('fnd.ks'), sf('ks', 0, 1e6)), ...field(t('fnd.fc-given'), num(s.fc || 0, fcGiven))));
     // the Analysis
     const ss = sets();
     if (ss.length) {
@@ -217,13 +220,14 @@ export function mountFoundation(app) {
       out.push(el('label', { className: 'check dc-fnd-mat' }, el('input', { type: 'checkbox', checked: isMat, dataset: { fndMat: f.id }, onchange: (e) => again(t('fnd.undo.mat'), (x) => { x.mats = { ...(x.mats || {}) }; if (e.target.checked) x.mats[f.id] = true; else delete x.mats[f.id]; if (!Object.keys(x.mats).length) delete x.mats; }) }), ' ', t('fnd.mat.on')));
       if (isMat && loads.some(isWall)) out.push(el('p', { className: 'dc-note', dataset: { fndMatWall: f.id } }, t('fnd.mat.wall')));
       out.push(el('table', { className: 'dc-table', dataset: { fndChecks: f.id } }, el('thead', {}, el('tr', {}, ...['check', 'result', 'clause'].map((k) => el('th', {}, t('fnd.col.' + k))))),
-        el('tbody', {}, ...r.checks.map((c) => el('tr', { className: c.status === 'fail' ? 'is-hard' : '', dataset: { fndCheck: c.id, status: c.status } }, el('td', {}, textOf(c)), el('td', {}, t('fnd.status.' + c.status) + (c.status !== 'note' && Number.isFinite(c.ratio) ? ' ' + Math.round(c.ratio * 100) + '%' : '')), el('td', {}, c.clause))))));
+        el('tbody', {}, ...r.checks.map((c) => el('tr', { className: c.status === 'fail' ? 'is-hard' : '', dataset: { fndCheck: c.id, status: c.status } }, el('td', {}, textOf(c)), el('td', {}, statusOf(c)), el('td', {}, c.clause))))));
+      if (r.checks.some((c) => c.id === 'concrete' && open(c))) out.push(el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { fndFc: f.id }, onclick: () => fcGiven(FC_OFFER) }, t('fnd.fc-accept', { fc: FC_OFFER }))));
       const mr = matCheck(f.id);
       if (mr) {
         out.push(el('h5', { className: 'dc-fnd-h' }, t('fnd.mat.title')));
         if (mr.ok) out.push(el('p', { className: 'dc-note', dataset: { fndMatInfo: f.id } }, t('fnd.mat.info', { nodes: mr.nodes, size: Math.round(mr.size), w: Math.round(mr.settleMax * 10) / 10, q: Math.round(mr.qMax), mx: Math.round(mr.MxPos), v: Math.round(mr.Vmax) })));
         out.push(el('table', { className: 'dc-table', dataset: { fndMatChecks: f.id } }, el('thead', {}, el('tr', {}, ...['check', 'result', 'clause'].map((k) => el('th', {}, t('fnd.col.' + k))))),
-          el('tbody', {}, ...mr.checks.map((c) => el('tr', { className: c.status === 'fail' ? 'is-hard' : '', dataset: { fndCheck: c.id, status: c.status } }, el('td', {}, textOf(c)), el('td', {}, t('fnd.status.' + c.status) + (c.status !== 'note' && Number.isFinite(c.ratio) ? ' ' + Math.round(c.ratio * 100) + '%' : '')), el('td', {}, c.clause))))));
+          el('tbody', {}, ...mr.checks.map((c) => el('tr', { className: c.status === 'fail' ? 'is-hard' : '', dataset: { fndCheck: c.id, status: c.status } }, el('td', {}, textOf(c)), el('td', {}, statusOf(c)), el('td', {}, c.clause))))));
       }
     }
     out.push(...pileSection(), ...wallSection());
@@ -233,7 +237,7 @@ export function mountFoundation(app) {
 
   // ---- pile groups and retaining walls (0.8 round 3, EG.5): kept in the file, checked as you type ----
   const resultTable = (key, checks) => el('table', { className: 'dc-table', dataset: { [key]: '' } }, el('thead', {}, el('tr', {}, ...['check', 'result', 'clause'].map((k) => el('th', {}, t('fnd.col.' + k))))),
-    el('tbody', {}, ...checks.map((c) => el('tr', { className: c.status === 'fail' ? 'is-hard' : '', dataset: { fndCheck: c.id, status: c.status } }, el('td', {}, textOf(c)), el('td', {}, t('fnd.status.' + c.status) + (c.status !== 'note' && Number.isFinite(c.ratio) ? ' ' + Math.round(c.ratio * 100) + '%' : '')), el('td', {}, c.clause)))));
+    el('tbody', {}, ...checks.map((c) => el('tr', { className: c.status === 'fail' ? 'is-hard' : '', dataset: { fndCheck: c.id, status: c.status } }, el('td', {}, textOf(c)), el('td', {}, statusOf(c)), el('td', {}, c.clause)))));
   const nextId = (list, pre) => { let n = list.length + 1; while (list.some((x) => x.id === pre + n)) n++; return pre + n; };
   function pileSection() {
     const out = [el('h4', { className: 'dc-fnd-h' }, t('fnd.pile.title')), el('p', { className: 'dc-note' }, t('fnd.pile.intro'))];
