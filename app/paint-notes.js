@@ -17,6 +17,7 @@ import { boltedHoles } from './bolt-limits.js';
 import { slipCritical } from './conn-slots.js';
 import { weldSpotOn } from './member-welds.js';
 import { partSolid } from './solidview.js';
+import { partMiddle } from './weld-list.js';
 import { laysOn, best, alike } from './lies-on.js';
 import { asDrawn } from './marked-end.js';
 import { onFace } from './sheet-anchor.js';
@@ -93,12 +94,14 @@ function ofPiece(X, id, C) {
   /** One way the piece can lie: every place on the sheet. */
   const lay = (w) => {
     const dir = (n) => w.to(AX.map((_, i) => dot(n, [main.frame.x, main.frame.u, main.frame.v][i]))), turn = w.to(AX[0])[0] < 0, X0 = (q) => { const x = toLocal(main.frame, q, main.voff || 0).x; return snap((turn ? L - x : x) + before); }, span = (pts, own) => { if (!pts.length) return null; const l = pts.map((q) => { const x = X0(q); return own ? snap(Math.min(Math.max(x, before), before + L)) : x; }); return [Math.min(...l), Math.max(...l)]; };   // own: of the main part, which the other one may pass
+    /** Which of the places of the first piece a part stands in: two plates of one mark are told apart by it, whichever way the piece lies. */
+    const stand = (p) => { const l = toLocal(main.frame, partMiddle(p), main.voff || 0), o = w.to([0, l.u, l.v]), c = [turn ? L - l.x : l.x, o[1], o[2]]; let i = C.stands.findIndex((q) => Math.hypot(...q.map((v, k) => v - c[k])) < 5); if (i < 0) i = C.stands.push(c) - 1; return i + 1; };
     /** Is a flange, or a hole in it, at the top of the sheet. */
     const flange = (v) => { const o = w.to([0, 0, v]); return Math.abs(o[2]) > ALONG ? (o[2] > 0 ? 'top-flange' : 'bottom-flange') : 'flange'; }, joint = new Map();
     for (const p of mine) for (const q of list.get(p.id)) {
       const own = p === main && ['I', 'C'].includes(kindOf(p));
       if (q.kind === 'slip') {
-        const side = lookOf(dir(q.n), face), fl = own && (q.face === 'top' || q.face === 'bottom'), up = q.face === 'top' ? 1 : -1, what = JSON.stringify([name(p), fl ? flange(up) : own ? 'web' : '', fl ? (dot(q.n, p.frame.v) * up > 0 ? 'outer' : 'inner') : side, p.id]), k = [bareEdge(q.d), what, q.key].join('|'), l = joint.get(k); if (l) l.pts.push(q.at); else joint.set(k, { r: bareEdge(q.d), what, pts: [q.at] });
+        const side = lookOf(dir(q.n), face), fl = own && (q.face === 'top' || q.face === 'bottom'), up = q.face === 'top' ? 1 : -1, what = JSON.stringify([name(p), fl ? flange(up) : own ? 'web' : '', fl ? (dot(q.n, p.frame.v) * up > 0 ? 'outer' : 'inner') : side, p === main ? 0 : stand(p)]), k = [bareEdge(q.d), what, q.key].join('|'), l = joint.get(k); if (l) l.pts.push(q.at); else joint.set(k, { r: bareEdge(q.d), what, pts: [q.at] });
       } else if (q.kind === 'stud') say('stud', '', JSON.stringify([name(p), flange(q.side), '']), null);
       else {
         const s = q.spot; if (p !== main || !s) { say('weld', '', JSON.stringify([name(p), '', '']), span(q.pts)); continue; }
@@ -127,13 +130,13 @@ function spans(l) {
 const PAIRS = [['near', 'far'], ['outer', 'inner'], ['top', 'bottom'], ['left', 'right']];
 /** The places of one note in one line. flat: a loose flat plate whose bare face can be either one. */
 function whereWords(m, flat) {
-  let l = [...m].map(([k, v]) => { const [mark, el, side, id = ''] = JSON.parse(k); return { mark, el, side, id, at: spans(v).map(([a, b]) => (Math.round(b - a) < 1 ? lenText(a) : t('sheet.paint.span', { a: lenText(a), b: lenText(b) }))).join(', ') }; });
+  let l = [...m].map(([k, v]) => { const [mark, el, side, id = ''] = JSON.parse(k); return { mark, el, side, id, at: spans(v).map(([a, b]) => (Math.round(b - a) < 1 ? t('sheet.paint.at', { at: lenText(a) }) : t('sheet.paint.span', { a: lenText(a), b: lenText(b) }))).join(', ') }; });
   const same = (a, b) => a !== b && a.mark === b.mark && a.el === b.el && a.at === b.at, across = (a, b) => a.side !== b.side && PAIRS.some((p) => p.includes(a.side) && p.includes(b.side));
   for (const q of l) { const o = !q.gone && l.find((r) => !r.gone && r.id === q.id && same(q, r) && across(q, r)); if (o) { o.gone = true; q.side = flat ? 'either' : q.mark || q.el !== 'web' ? 'faces' : 'both'; } }
   l = l.filter((q) => !q.gone); for (const q of l) if (q.mark && l.some((r) => r.id !== q.id && same(q, r) && across(q, r))) q.each = true;   // two plates of one mark, one over and one under: not a plate with two bare faces
   const whole = new Set(l.filter((q) => !q.mark && !q.el && q.side.startsWith('end-')).map((q) => q.side));
   l = l.filter((q) => q.mark || !q.el || !whole.has(q.side));   // the whole end, and so its flanges
-  const out = l.map((q) => { const side = q.each ? 'each' : q.side, w = [q.mark, q.el && t('sheet.paint.el.' + q.el), side && t('sheet.paint.side.' + side)].filter(Boolean).join(', '); return w + (q.at ? (w ? ', ' : '') + t('sheet.paint.at', { at: q.at }) : ''); });
+  const out = l.map((q) => { const side = q.each ? 'each' : q.side, w = [q.mark, q.el && t('sheet.paint.el.' + q.el), side && t('sheet.paint.side.' + side)].filter(Boolean).join(', '); return [w, q.at].filter(Boolean).join(', '); });
   return [...new Set(out)].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join('; ');
 }
 const sentence = (k, where) => { const [kind, r, painted, finish] = k.split('|'); return (painted === '1' ? '' : t('sheet.paint.if') + ' ') + t('sheet.paint.' + kind, { r: size(kind.startsWith('slip') ? +r : strip()), finish, where }); };
@@ -154,12 +157,12 @@ const bareBar = (X, p, one) => { const k = p.profile; return one && !p.holes.len
 export function paintNotes(X, row, { before = 0, plain = false } = {}) {
   if (!says(X.state, 'paint')) return [];
   const first = X.built.byId.get(row.ids[0]); if (!first) return [];
-  return notesOf(X, row.ids, { first, face: onFace(first, row.members.length > 1), lay: laysOn(X, first.id), bare: bareBar(X, first, row.members.length < 2), alone: false, plain, before, seen: [] });
+  return notesOf(X, row.ids, { first, face: onFace(first, row.members.length > 1), lay: laysOn(X, first.id), bare: bareBar(X, first, row.members.length < 2), alone: false, plain, before, seen: [], stands: [] });
 }
 export function paintLines(X, row) {
   if (!says(X.state, 'paint')) return [];
   const list = barePlaces(X), ids = row.ids.filter((id) => X.built.byId.has(id)), first = X.built.byId.get(ids[0]), one = ids.filter((id) => partsOf(X, id).length === 1), rest = ids.filter((id) => !one.includes(id) && list.has(id));
-  const out = one.some((id) => list.has(id)) ? notesOf(X, one, { first, face: first.profile.kind === 'PL', lay: laysOn(X, first.id, true), bare: bareBar(X, first, true), alone: true, plain: false, before: 0, seen: [] }) : [];
+  const out = one.some((id) => list.has(id)) ? notesOf(X, one, { first, face: first.profile.kind === 'PL', lay: laysOn(X, first.id, true), bare: bareBar(X, first, true), alone: true, plain: false, before: 0, seen: [], stands: [] }) : [];
   if (rest.length) out.push(t('sheet.paint.see', { list: [...new Set(rest.map((id) => X.marks.asmMark.get(X.marks.asmOf.get(id)) || ''))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).join(', ') }));
   return out;
 }

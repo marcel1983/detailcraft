@@ -1921,7 +1921,6 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   const spans = spanOf(built, marks, row, G), overall = Math.min(low - far(3.5), Yf(ev[0]) - far(8));
   if (DS.overall) S.dimH(X(ex[0]), X(ex[1]), overall, low - (low < Yf(ev[0]) ? 0.5 : 1), ex[1] - ex[0], 'front');   // extension lines from under the rows, not through them
   if (DS.overall) S.says('length', Math.round((ex[1] - ex[0]) * 10), total);
-  const spanned = !!spans?.line && DS.overall && putSpan(S, KIT, spans.line, { x0: X(ex[0]), x1: X(ex[1]), y: overall });   // else the notes say it
   if (face && DS.overall) {   // the web's depth at each end, and the overall height
     const a = endSpan('start'), b = endSpan('end');
     S.dimV(Yf(a[0]), Yf(a[1]), X(ex[0]) - 7, X(0) - 1, a[1] - a[0], 'front');
@@ -2055,6 +2054,8 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   S.toView(null);
   };
   if (!cuts.length) endViews();
+
+  const spanned = !!spans?.line && DS.overall && putSpan(S, KIT, spans.line, { x0: X(ex[0]), x1: X(ex[1]), y: overall });   // once the views and their titles are there; without room for it the notes say it
 
   // ---- part list, loose bolts, welds ----
   const newStair = !!built.stairRooms?.has(main.stair), listRoom = W - 165 - 6 - 22, listTry = newStair && partList(sheetBuilder(), G, marks, row, 22, band, listRoom), listOff = listTry && listTry.y < 14;   // a stair's landing of many pieces: the list on a sheet of its own

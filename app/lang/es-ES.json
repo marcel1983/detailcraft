@@ -8301,7 +8301,7 @@
   "sheet.paint.side.each": "en cada una la cara que va contra el otro acero",
   "sheet.paint.see": "Zonas sin pintura: vea el plano de {list}.",
   "sheet.paint.at": "a {at}",
-  "sheet.paint.span": "{a} hasta {b}",
+  "sheet.paint.span": "de {a} a {b}",
   "sheet.paint.el.web": "alma",
   "sheet.paint.el.flange": "ala",
   "sheet.paint.el.top-flange": "ala superior",

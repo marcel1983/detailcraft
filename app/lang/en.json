@@ -8422,7 +8422,7 @@
   "sheet.paint.side.each": "on each its face against the other steel",
   "sheet.paint.see": "Areas without paint: see the sheet of {list}.",
   "sheet.paint.at": "at {at}",
-  "sheet.paint.span": "{a} to {b}",
+  "sheet.paint.span": "from {a} to {b}",
   "sheet.paint.el.web": "web",
   "sheet.paint.el.flange": "flange",
   "sheet.paint.el.top-flange": "top flange",

@@ -10,7 +10,7 @@
  *                                                 SPAN: { left, right, cc } on the sheet, from its left end: left, right the set-backs · null where that end's support is not known; { odd: [ends] } a set-back
  *                                                 under 0 or over ODD: no figures; { turn, cc } it goes in either way round and its two ends are not alike; { unknown: true } it is not the piece the sheet shows
  *   spanNotes(X, row, ext) → { line: SPAN | null, notes: [text] }    line: they are all alike and it can stand under the length of the view; else notes say it, every place by what differs (place-words.js)
- *   putSpan(S, kit, SPAN, { x0, x1, y }) → is it on the sheet: the three figures, in brackets, under the line y of the length over all from x0 to x1 where nothing is drawn; false when there is no room for them
+ *   putSpan(S, kit, SPAN, { x0, x1, y }) → is it on the sheet: the three figures, in brackets, under the line y of the length over all from x0 to x1, or over it, where nothing is drawn; false when there is no room for them
  *   spanWords(SPAN)         the three figures in words
  *   signOf(v)               a set-back as it is written, with its minus sign, to a tenth of a millimeter where it is not whole
  */
@@ -73,11 +73,12 @@ export function spanNotes(X, row, ext) {
 }
 export function putSpan(S, kit, q, { x0, x1, y }) {
   if (q.left === null && q.right === null) return false;
-  const h = 2.2, put = [['(' + (q.left === null ? t('sheet.cc.label-none') : signOf(q.left)) + ')', x0, 'left'], ...(q.cc === null ? [] : [['(' + t('sheet.cc.label', { l: lenText(q.cc) }) + ')', (x0 + x1) / 2, 'center']]), ['(' + (q.right === null ? t('sheet.cc.label-none') : signOf(q.right)) + ')', x1, 'right']];
+  const h = 2.2, put = [['(' + (q.left === null ? t('sheet.cc.label-none') : signOf(q.left)) + ')', x0 + 1.4, 'left'], ...(q.cc === null ? [] : [['(' + t('sheet.cc.label', { l: lenText(q.cc) }) + ')', (x0 + x1) / 2, 'center']]), ['(' + (q.right === null ? t('sheet.cc.label-none') : signOf(q.right)) + ')', x1 - 1.4, 'right']];
   if (put.reduce((n, [s]) => n + textWidth(s, h) + 3, 0) > x1 - x0) return false;
   const inside = (b, [x, z]) => x > b.x0 && x < b.x1 && z > b.y0 && z < b.y1, meets = (b, p, r) => { for (let i = 0, n = Math.max(1, Math.ceil(Math.hypot(r[0] - p[0], r[1] - p[1]) / 0.4)); i <= n; i++) if (inside(b, [p[0] + (r[0] - p[0]) * i / n, p[1] + (r[1] - p[1]) * i / n])) return true; return false; };
   const free = (b) => !S.taken.some((o) => o.x0 < b.x1 && b.x0 < o.x1 && o.y0 < b.y1 && b.y0 < o.y1) && !S.items.some((it) => (it.k === 'text' ? ((o) => o.x0 < b.x1 && b.x0 < o.x1 && o.y0 < b.y1 && b.y0 < o.y1)(kit.textBox(it.s, it.x, it.y, it.h, it)) : it.k === 'path' && it.pts.some((p, i) => (it.pts[i + 1] || it.closed) && meets(b, p, it.pts[i + 1] || it.pts[0]))));
-  const at = [3, 5.6].map((d) => y - d).find((v) => put.every(([s, x, align]) => { const b = kit.textBox(s, x, v, h, { align }); return free({ x0: b.x0 - 0.3, x1: b.x1 + 0.3, y0: b.y0 - 0.3, y1: b.y1 + 0.2 }); })); if (at === undefined) return false;
-  const from = S.items.length; for (const [s, x, align] of put) { S.T(s, x, at, h, { align }); S.taken.push(kit.textBox(s, x, at, h, { align })); }
+  const beside = (l, d) => l.map(([s, x, align]) => (align === 'center' ? [s, x + 12, 'left'] : [s, x + (align === 'left' ? d : -d), align]));   // over the line: the length itself is in the middle, and the figures of the row above may come down near the ends
+  const way = [[y - 3, put], ...[1, 4, 8, 12].map((d) => [y + 1.35, beside(put, d)])].find(([v, l]) => l.every(([s, x, align]) => { const b = kit.textBox(s, x, v, h, { align }); return free({ x0: b.x0 - 0.3, x1: b.x1 + 0.3, y0: b.y0 - 0.3, y1: b.y1 + 0.2 }); })); if (!way) return false; const [at, l] = way;
+  const from = S.items.length; for (const [s, x, align] of l) { S.T(s, x, at, h, { align }); S.taken.push(kit.textBox(s, x, at, h, { align })); }
   S.says('span', [q.left, q.cc, q.right], from); return true;
 }
