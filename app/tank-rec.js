@@ -1,0 +1,58 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * tank-rec.js — what a tank is made from: the record of the fifth kind of form (gen-kinds.js), file version 22. It is also what the calculation reads (tank/input.js), so nothing is given twice and nothing
+ * worked out is stored. No DOM. Millimeters, degrees; z = 0 is the underside of the shell.
+ *
+ *   { kind: 'tank', origin, angle, name, size
+ *     code 'none' | 'api650-10' | 'awwa-d100-21'      the standard it is calculated to; 'none': nothing is calculated
+ *     method, units, water, dia, diaAt, liquid { G, ca, level, from }, E, given { by, doc, Sd, St, s }, steels [{ name, fy, fu }]      as tank/input.js; null: not given
+ *     courses [{ h, t, mat, ca? }]      1 to 20, from the bottom; t null: left to the calculation (gen-tank.js); ca: a corrosion allowance of its own
+ *     stock { l, w, trimL, trimW, ts }      the plate as it is bought, what is lost at each end and at each side, and the thicknesses one can buy ([]: the usual ones)
+ *     plates 0 | n      round each course; 0: as few as the sheet allows          stag 'half' | mm      how far the seams of one course are from those of the next, along the shell
+ *     seam      the angle of the first seam          vj, hj { gap, bev, face, side 'out' | 'in' }      the upright and the level seams          ship 'plates' | 'courses' | 'one' }
+ *
+ *   TANK_DEFAULTS      cleanTank(raw) → the record, or null when a value is there that it cannot have: a tank of other sizes than those written is never made
+ *   oneSteel(name) → is it one steel, not a list of them
+ *   LATER      the parts of a tank this version does not make: a record that has one is not read (it would be saved without it)
+ *   usesTank(state) → is there a tank among its forms (model.js: the version of the file)
+ */
+import { place } from './gen-kit.js';
+import { RANGE, text as plain } from './tank/input.js';
+import { STANDARDS } from './tank/values.js';
+
+export const TANK_CODES = ['none', ...Object.keys(STANDARDS)], TANK_METHODS = ['basic', 'appA', 'shop'], TANK_UNITS = ['si', 'us'], TANK_WATER = ['unsaid', 'drinking', 'other'], TANK_AT = ['mid', 'out', 'in'], TANK_FROM = ['top', 'overflow', 'given'], TANK_SHIP = ['plates', 'courses', 'one'], TANK_BEVEL = ['out', 'in'];
+export const LATER = ['bottom', 'ring', 'foot', 'top', 'rings', 'roof', 'open', 'rests', 'chairs', 'loads', 'order'];
+/** The least and the most of what the calculation does not read. */
+export const SPAN = Object.freeze({ l: [500, 30000], w: [300, 6000], trim: [0, 50], plates: [0, 24], stag: [0, 60000], seam: [-360, 360], gap: [0, 4], bev: [0, 60], face: [0, 200] });
+export const MOST_COURSES = 20, MOST_TS = 40, MOST_STEELS = 20;
+
+const joint = () => ({ gap: 2, bev: 30, face: 2, side: 'out' });
+export const TANK_DEFAULTS = Object.freeze({
+  kind: 'tank', origin: [0, 0, 0], angle: 0, name: '', size: '', code: 'none', method: 'basic', units: 'si', water: null, dia: 12000, diaAt: 'mid', liquid: { G: null, ca: null, level: null, from: 'top' }, E: null, given: { by: '', doc: '', Sd: null, St: null, s: null }, steels: [],
+  courses: [1, 2, 3, 4].map(() => ({ h: 1800, t: null, mat: 'A36' })), stock: { l: 6000, w: 1830, trimL: 10, trimW: 10, ts: [] }, plates: 0, stag: 'half', seam: 0, vj: joint(), hj: joint(), ship: 'plates',
+});
+/** Can the form write this name of a steel for one course and read it back as the same? A comma, a semicolon or '3x' before it would make it several. */
+export const oneSteel = (name) => !/[;,]|^\d{1,2}\s*[x*×]\s*\S/i.test(name);
+const text = (v, n) => plain(v, n).trimEnd();   // cut at n letters it may end in a space, and the next cleaning would take it off
+const D = TANK_DEFAULTS, obj = (v) => v && typeof v === 'object' && !Array.isArray(v), none = (v) => v === undefined || v === null || v === '';
+
+export function cleanTank(raw) {
+  if (!obj(raw) || LATER.some((k) => !none(raw[k]))) return null;
+  let ok = true; const no = (d) => { ok = false; return d; };
+  /** Absent: the usual value (null when there is none: `must`, then the record is not one). There, but not a number in its range: not read at all. */
+  const num = (v, [lo, hi], d, must = false) => { if (none(v)) return must ? no(null) : d; const x = typeof v === 'number' ? v : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : NaN; return Number.isFinite(x) && x >= lo && x <= hi ? Math.round(x * 1e4) / 1e4 + 0 : no(d); };
+  const word = (v, list, d) => (none(v) ? d : list.includes(v) ? v : no(d)), whole = (v, r, d) => { const x = num(v, r, d); return Number.isInteger(x) ? x : no(d); };
+  const part = (v) => (none(v) ? {} : obj(v) ? v : no({})), list = (v, most) => (none(v) ? [] : Array.isArray(v) && v.length <= most ? v : no([]));
+  const L = part(raw.liquid), G = part(raw.given), S = part(raw.stock), seam = (v, d) => { const q = part(v); return { gap: num(q.gap, SPAN.gap, d.gap), bev: num(q.bev, SPAN.bev, d.bev), face: num(q.face, SPAN.face, d.face), side: word(q.side, TANK_BEVEL, d.side) }; };
+  const courses = list(raw.courses, MOST_COURSES).map((c) => { const q = part(c), mat = text(q.mat, 30); return { h: num(q.h, RANGE.h, null, true), t: num(q.t, RANGE.t, null), mat: mat && oneSteel(mat) ? mat : no(''), ...(none(q.ca) ? {} : { ca: num(q.ca, RANGE.ca, null) }) }; }); if (!courses.length) return null;
+  const from = word(L.from, TANK_FROM, 'top'), out = {
+    kind: 'tank', ...place(raw), name: text(raw.name), size: text(raw.size), code: word(raw.code, TANK_CODES, D.code), method: word(raw.method, TANK_METHODS, D.method), units: word(raw.units, TANK_UNITS, D.units), water: word(raw.water, TANK_WATER.slice(1), null),
+    dia: num(raw.dia, RANGE.dia, null, true), diaAt: word(raw.diaAt, TANK_AT, D.diaAt), liquid: { G: num(L.G, RANGE.G, null), ca: num(L.ca, RANGE.ca, null), level: num(L.level, RANGE.level, null), from }, E: num(raw.E, RANGE.E, null),
+    given: { by: text(G.by), doc: text(G.doc), Sd: num(G.Sd, RANGE.S, null), St: num(G.St, RANGE.S, null), s: num(G.s, RANGE.S, null) },
+    steels: list(raw.steels, MOST_STEELS).map((s) => { const q = part(s); return { name: text(q.name, 30) || no(''), fy: num(q.fy, RANGE.F, null, true), fu: num(q.fu, RANGE.F, null, true) }; }),
+    courses, stock: { l: num(S.l, SPAN.l, D.stock.l), w: num(S.w, SPAN.w, D.stock.w), trimL: num(S.trimL, SPAN.trim, D.stock.trimL), trimW: num(S.trimW, SPAN.trim, D.stock.trimW), ts: [...new Set(list(S.ts, MOST_TS).map((t) => num(t, RANGE.t, null, true)))].sort((a, b) => a - b) },
+    plates: whole(raw.plates, SPAN.plates, 0), stag: raw.stag === 'half' ? 'half' : num(raw.stag, SPAN.stag, 'half'), seam: num(raw.seam, SPAN.seam, 0), vj: seam(raw.vj, D.vj), hj: seam(raw.hj, D.hj), ship: word(raw.ship, TANK_SHIP, D.ship),
+  };
+  return ok ? out : null;
+}
+export const usesTank = (state) => (state.gens || []).some((g) => g.kind === 'tank');

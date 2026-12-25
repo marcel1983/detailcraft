@@ -13,7 +13,7 @@
  */
 import { REF, D_MOST, steelId } from './values.js';
 import { readInput } from './input.js';
-import { shellOf, midDia, levelOf } from './shell.js';
+import { shellOf, midDia, levelOf, volumeTo } from './shell.js';
 import { bottomOf, ringOf, topOf } from './base.js';
 
 /** What this step of the program does not calculate, by standard, with where the standard treats it (null: not looked for). */
@@ -50,7 +50,7 @@ export function calcTank(raw) {
   if (!v.stock.typed) say('stock');
   if (v.size) say('size', { size: v.size });
 
-  const bottom = bottomOf(v, S, D), ring = ringOf(v, S, D), top = topOf(v, S, D), T = S.courses.map((c) => c.typed ?? c.plate), vol = (to) => (T.some((t) => t === null) ? null : S.courses.reduce((a, c, k) => a + Math.PI / 4 * (D - T[k]) ** 2 * Math.max(0, Math.min(c.h, to - c.z)), 0) / 1e9);
+  const bottom = bottomOf(v, S, D), ring = ringOf(v, S, D), top = topOf(v, S, D), T = S.courses.map((c) => c.typed ?? c.plate), vol = (to) => (T.some((t) => t === null) ? null : volumeTo(D, S.courses.map((c, k) => ({ h: c.h, t: T[k] })), to));
   const pick = (s) => S.courses.filter((c) => c.status === s).map((c) => c.n), count = (k) => S.courses.filter((c) => c.governs === k).length;
   const pieces = [bottom, ring, top], late = pieces.some((p) => p.status === 'short' || p.must || p.notes.some((x) => x.hard) || p.rows.some((r) => r.ok === false)), short = [...pick('short'), ...pick('over')].sort((a, b) => a - b), unsaid = pick('unsaid'), none = pick('empty');
   return {
