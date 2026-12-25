@@ -8202,7 +8202,6 @@
   "says.busy": "Revisando los planos emitidos…",
   "says.same": "No ha cambiado ninguna marca de la lista.",
   "says.kept": "Con la forma nueva vuelven a contar las decisiones del proyecto sobre qué más dicen sus planos.",
-  "says.undo": "Qué más dicen los planos",
   "says.unbuilt": "Los planos de este proyecto dicen más de lo que esta versión puede dibujar ({words}). No saldrán como se emitieron: actualice el programa.",
   "says.unbuilt.ask": "¿Emitir los planos sin eso?",
   "says.older": "Lo demás que dicen sus planos, como el nivel superior del acero, no va en ella.",

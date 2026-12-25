@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: db2a8cd4
+from: 963b345f
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -226,6 +226,20 @@ Los planos ya emitidos no deben cambiar solos; por eso un proyecto hecho antes d
 - **Qué lado va arriba.** Una pieza puede estar dibujada al revés de como va en la obra: una armadura con cuerdas de perfil T, o un canal girado media vuelta. La vista no cambia; las notas lo dicen y el lado que va arriba lleva la palabra ARRIBA, también junto al croquis de su contraflecha. Si solo algunas piezas van así, la nota dice cuántas y dónde.
 - **Placas de extremo inclinadas.** Vista a lo largo de la viga, una placa inclinada parece más corta de lo que es. Las vistas de extremo y las secciones no dan entonces ni su altura ni la separación de sus agujeros; las da una vista de frente a la placa, y también su plano de pieza. Los agujeros se dibujan como se ven.
 - **Diámetros de agujero.** Un agujero escrito como 20.6375 se lee Ø20.6, y los nombres de las placas se redondean igual. El modelo y los archivos para las máquinas conservan el número exacto.
+
+### Elegir qué más dicen los planos
+
+Con la forma nueva activa, {{ui:Cómo se escriben los planos}} tiene una casilla por cada cosa más que pueden decir los planos de este proyecto. Un proyecto nuevo empieza con todas marcadas; uno anterior empieza sin ninguna y conserva sus planos como están. Al cambiar una casilla, la ventana lista los planos emitidos que necesitarían una revisión; {{ui:Actualizar los planos}} lo hace en un solo paso, que se puede deshacer. Lo nuevo en un plano ya emitido lleva una nube de revisión.
+
+**Nivel superior del acero en plantas y elevaciones.** En una planta, una nota da el nivel que tiene la mayoría de las vigas. Junto a la marca de cada viga que difiere está cuánto queda arriba o abajo de él: "B4 W14x22 (-75)" está 75 más abajo. Una viga inclinada lleva dos cifras: primero el extremo de la izquierda de la vista, o el de abajo si la viga sube por la hoja. En una elevación las cifras se cuentan desde el nivel más cercano, y se agrega su nombre donde podría ser otro. Una viga inclinada vista de punta dice qué cifra es la de cerca y cuál la de lejos. Los niveles se redondean a un milímetro o a 1/16 de pulgada antes de compararlos, así que la nota y la cifra junto a la marca suman bien.
+
+- El nivel superior es el punto más alto de la sección sobre el extremo de la línea de la viga, antes de cortes y despatines. No se suma la contraflecha.
+- "(nivel superior no indicado)" aparece donde una sola cifra no sería cierta: una viga con más de 45° de inclinación, una rolada fuera del plano horizontal, o una hecha de placas sin patines en todo su largo. Calcule esas a mano.
+- Las columnas, los arriostres, las placas y los barandales no llevan nivel. Una elevación sobre un eje que no está a plomo no lleva ninguno, y lo dice.
+- Las vistas que usted crea todavía no llevan estos niveles.
+- En la tabla de ubicación los niveles son los de la línea de la pieza. Donde la línea no va por la cara superior, el título de la tabla dice "niveles de su línea".
+- Si dos personas cambian casillas al mismo tiempo en un modelo compartido, queda el último cambio.
+- En una hoja pequeña con muchas vigas las palabras pueden encimarse. Elija una hoja más grande y mire la planta antes de emitirla.
 
 ## Emitir planos y revisiones
 

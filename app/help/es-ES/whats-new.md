@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 5b468c3a
+from: f7bc5d0a
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Cara superior del acero en plantas y alzados.** Una nota da el nivel que tiene la mayoría de las vigas, y junto a la marca de cada viga que difiere está cuánto queda por encima o por debajo; las inclinadas llevan los dos extremos. Lo que no se puede dar con una sola cifra lo dice. Los proyectos anteriores conservan sus planos hasta que usted lo marque. Vea [Elegir qué más dicen los planos](topic:drawings#choose-what-else-the-sheets-say).
 - **Planos de acero que no envían lo equivocado.** Los niveles de la tabla de ubicación siguen el orden de los ejes; cada tornillo está en un plano y en uno solo; las piezas con otros tornillos de taller tienen su propia marca; una pieza dibujada al revés lo dice; las chapas de testa inclinadas muestran sus separaciones reales. Los planos emitidos siguen como están hasta que usted elija. Vea [Actualizar cómo se escriben los planos de un proyecto anterior](topic:drawings#update-how-the-sheets-of-an-older-project-are-written).
 - **Zapatas listas para entregar con el acero.** Cada zapata tiene un plano de armado, con planta, dos secciones, barras, niveles, volumen, peso, placa de base y barras de anclaje, y hay una tabla de todas, en PDF o DXF. Una zapata puede tener pedestales con sus barras y cercos, parrilla superior, barras solapadas según la longitud comercial y arranques para varios pilares, y la placa de base se apoya en el pedestal bajo su pilar. Véase [Pedestales, parrilla superior, solapes y otros pilares](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns).
 - **Revise los cercos cortados con listas anteriores.** Los estribos y cercos cerrados con ganchos de 135° se listaban demasiado cortos: faltaban 67 mm en #3, 90 mm en #4 y 112 mm en #5 en cada uno, y también en los demás diámetros. Su longitud, peso, dibujo, vista 3D y archivo IFC ya son correctos, así que los totales de los modelos anteriores crecen; las marcas son las mismas. Mida lo que se cortó con una lista anterior antes de usarlo. Consulte [Marcas de barra y tabla de doblado](topic:reinforced-concrete#bar-marks-and-the-bending-schedule).
