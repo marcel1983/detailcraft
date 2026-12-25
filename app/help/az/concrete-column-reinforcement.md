@@ -39,7 +39,7 @@ Hər dəyişiklik bir geri qaytarma addımıdır.
 |---|---|
 | Uzununa çubuqlar | 8 çubuq #8 (3 × 3 halqa), hər biri 4375 mm uzunluqda: 3600 mm sütun üstəgəl üstündə 775 mm ulama |
 | Ulama | Sıxılma ulaması üçün 757 mm tələb olunur (ACI 318-19 25.5.5.1, fy 420), 775 mm təmin edilir: tələb olunan növbəti 25 mm-ə yuvarlaqlaşdırılır |
-| Bağlayıcılar | 17 ədəd #3 bağlayıcı, hər birinin kəsim uzunluğu təxminən 1359 mm, iki 600 mm uc zonasında 150 mm, aralarında 300 mm addımla |
+| Bağlayıcılar | 17 ədəd #3 bağlayıcı, hər birinin kəsim uzunluğu təxminən 1426 mm, iki 600 mm uc zonasında 150 mm, aralarında 300 mm addımla |
 | Polad nisbəti | Ümumi kəsiyin 2.5 %-i (həddlər 1 % - 8 %, ACI 318-19 10.6.1.1) |
 | Çubuqlar arası təmiz məsafə | 112 mm (ən azı 40 mm tələb olunur, ACI 318-19 25.2.3) |
 | Bağlayıcı addımı | 300 mm (400 mm icazəlidir: 16 çubuq diametrinin, 48 bağlayıcı diametrinin və kiçik tərəfin ən kiçiyi, ACI 318-19 25.7.2.1) |

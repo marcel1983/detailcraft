@@ -2,7 +2,7 @@
 title: Armar un pilar rectangular de hormigón
 summary: Ejemplo resuelto de detallado de un pilar rectangular de hormigón en DetailCraft: colóquelo, dele barras longitudinales y cercos, lea las comprobaciones, el solape encima y las marcas de barras, y dibuje su hoja de taller.
 keywords: pilar de hormigón, pilar rectangular, armadura de pilar, barras longitudinales, barras verticales, cercos, estribos, cercos transversales, empalme por solape, solape, barras de arranque, cuantía de pilar, 1 por ciento, 8 por ciento, separación de cercos, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de barras, 8C1, 3C2
-from: 502a73d5
+from: c372a58d
 ---
 
 Este tema lleva un pilar cuadrado desde cero hasta un detalle comprobado, dibujado y con su lista de barras. Las reglas generales de vigas, losas y muros están en [Detallar hormigón armado](topic:reinforced-concrete); esto es la parte del pilar, con números que puede reproducir.
@@ -16,7 +16,7 @@ DetailCraft detalla las barras que usted le da. No las diseña. Las barras de ab
 Un pilar rectangular tiene un ancho (a lo largo de su x local) y un canto transversal (a lo largo de su y local), un recubrimiento libre hasta los cercos, barras longitudinales en cada cara y cercos cerrados. Al girarlo, gira todo el conjunto; las caras siguen siendo "cara de ancho" y "cara de canto".
 
 - Las barras longitudinales se dan como el número en una cara de ancho y el número en una cara de canto. Las barras de esquina cuentan en ambas, así que 3 y 3 dan 8 barras; 4 y 4 dan 12.
-- Los cercos son rectángulos cerrados con dos ganchos en una esquina, de 135° o de 90°. El primer cerco está a una distancia fija sobre el suelo (y bajo el siguiente); las zonas de extremo tienen una separación menor, y la zona central una mayor.
+- Los cercos son rectángulos cerrados con dos ganchos en una esquina, de 135° o de 90°, doblados alrededor de la barra de esa esquina. El primer cerco está a una distancia fija sobre el suelo (y bajo el siguiente); las zonas de extremo tienen una separación menor, y la zona central una mayor.
 - Lo que hacen las barras en la parte superior: prolongarse y solaparse con las barras de encima, doblarse con ganchos de 90° hacia el forjado, o detenerse bajo la parte superior.
 
 ## El pilar trabajado
@@ -39,7 +39,7 @@ Cada cambio es un paso de deshacer.
 |---|---|
 | Barras longitudinales | 8 barras #8 (un anillo de 3 × 3), cada una de 4375 mm: el pilar de 3600 mm más un solape de 775 mm encima |
 | Solape | 757 mm necesarios para un solape a compresión (ACI 318-19 25.5.5.1, fy 420), 775 mm dispuestos: la necesidad redondeada al siguiente múltiplo de 25 mm |
-| Cercos | 17 cercos #3, cada uno con una longitud de corte de unos 1359 mm, separados 150 mm en las dos zonas de extremo de 600 mm y 300 mm entre ellas |
+| Cercos | 17 cercos #3, cada uno con una longitud de corte de unos 1426 mm, separados 150 mm en las dos zonas de extremo de 600 mm y 300 mm entre ellas |
 | Cuantía | 2.5 % de la sección bruta (límites de 1 % a 8 %, ACI 318-19 10.6.1.1) |
 | Separación libre de las barras | 112 mm (se necesitan al menos 40 mm, ACI 318-19 25.2.3) |
 | Separación de cercos | 300 mm (permitido 400 mm: el menor de 16 diámetros de barra, 48 diámetros de cerco y el lado menor, ACI 318-19 25.7.2.1) |

@@ -428,10 +428,10 @@ export function elementBars(el, ctx) {
     const wc = el.w - 2 * c - st.db, hc = el.h - 2 * c - st.db;
     const xs = stations(supInfo[0].near + el.stir.first, supInfo[1].near - el.stir.first, el.stir.ends.len, el.stir.ends.s, el.stir.s, { ends: el.stir.ends.rule, mid: el.stir.rule }, st.db, setIssues);
     for (const x of xs) {
-      const pts = closedTie(P(x, 0, -el.h / 2), ex, ey, ez, wc, hc, tail.value + rcS * Math.tan((el.stir.hook === 90 ? 45 : 67.5) * Math.PI / 180), st.db, el.stir.hook);
+      const pts = closedTie(P(x, 0, -el.h / 2), ex, ey, ez, wc, hc, tail.value + rcS * Math.tan((el.stir.hook === 90 ? 45 : 67.5) * Math.PI / 180), st.db, el.stir.hook, rcS);
       C.add('stir', el.stir.bar, el.stir.hook === 90 ? 'T90' : 'T', pts, rcS);
     }
-    info.stations = xs; info.setIssues = setIssues; info.trueS = trueSpacing(xs, supInfo[0].near + el.stir.first, supInfo[1].near - el.stir.first, el.stir.ends.len); info.tail = tail; info.d = el.h - c - st.db - bb.db / 2;
+    info.stations = xs; info.setIssues = setIssues; info.trueS = trueSpacing(xs, supInfo[0].near + el.stir.first, supInfo[1].near - el.stir.first, el.stir.ends.len); info.tail = tail; info.tieRoom = tieRoom(st, el.stir.hook, wc, hc, tail.value, rcS); info.tieSide = tieSide(st, wc, hc, rcS); info.d = el.h - c - st.db - bb.db / 2;
   } else if (el.kind === 'column') {
     const F = columnFrame(el), { ex, ey, ez, H } = F;
     const tb = bars.get(el.ties.bar), lb = bars.get(el.long.bar), c = el.cover;
@@ -475,8 +475,8 @@ export function elementBars(el, ctx) {
     if (el.top === 'splice') laps.push({ role: 'long', bar: el.long.bar, at: r1(H + lapUse / 2), above: true, req: lapReq.value, provided: lapUse, auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind: o.compression ? 'compression' : 'tension', noLap: lapReq.noLap });
     const rcS = bend(tb, 'tie').rc, tail = hookTail(tb, el.ties.hook, S.code, 'tie');
     const zs = stations(el.ties.first, H - el.ties.first, el.ties.ends.len, el.ties.ends.s, el.ties.s, { ends: el.ties.ends.rule, mid: el.ties.rule }, tb.db, setIssues);
-    for (const z of zs) C.add('tie', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', closedTie(P(0, 0, z), ez, ex, ey, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value + rcS * Math.tan((el.ties.hook === 90 ? 45 : 67.5) * Math.PI / 180), tb.db, el.ties.hook), rcS);
-    info.stations = zs; info.setIssues = setIssues; info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.zoneLen = zoneReach(zs, el.ties.ends.len); info.positions = pos; info.clear = Math.min(clearW, clearD); info.lap = { req: lapReq, use: lapUse }; info.tail = tail;
+    for (const z of zs) C.add('tie', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', closedTie(P(0, 0, z), ez, ex, ey, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value + rcS * Math.tan((el.ties.hook === 90 ? 45 : 67.5) * Math.PI / 180), tb.db, el.ties.hook, rcS), rcS);
+    info.stations = zs; info.setIssues = setIssues; info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.zoneLen = zoneReach(zs, el.ties.ends.len); info.positions = pos; info.clear = Math.min(clearW, clearD); info.lap = { req: lapReq, use: lapUse }; info.tail = tail; info.tieRoom = tieRoom(tb, el.ties.hook, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value, rcS); info.tieSide = tieSide(tb, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, rcS);
   } else {
     panelBars(el, ctx, C, laps, info, { LP, marks, noteIssues, noteLap, withShare, sideBySide, setIssues });
     info.setIssues = setIssues;
@@ -643,6 +643,19 @@ const mk = (id, code, clause, demand, capacity, op, unit, vars = {}, sev = 'warn
   return { id, code, clause, status: okv ? 'ok' : 'fail', severity: sev, req: { op, value: rnd(capacity), unit }, found: { value: rnd(demand), unit }, vars };
 };
 const F0 = (el) => panelFrame(el);
+/** Can the tie be bent at all? Its short side (w, h between centre lines) has to hold two bends; both outside sizes. */
+const tieSide = (b, w, h, rc) => ({ need: 2 * rc + b.db, room: Math.max(0, Math.min(w, h) + b.db) });
+/** The tails of 135° hooks against the far side of their tie (w, h between centre lines): how far they reach in from the inner face, and the
+ *  clear room there. null for hooks of 90°. */
+function tieRoom(b, hook, w, h, tail, rc) {
+  if (hook === 90) return null;
+  return { need: rc + (rc + tail + b.db / 2) * Math.SQRT1_2 - b.db / 2, room: Math.min(w, h) - b.db };
+}
+const tieFails = (id, clause, bar, { need, room }) => [{ id, code: id, clause, status: 'fail', severity: 'warning', vars: { bar, need: r1(need), room: r1(room) } }];
+const tieRoomCheck = (info, b) => {
+  if (info.tieSide.need > info.tieSide.room + 1e-6) return tieFails('tie-bend', bend(b, 'tie').clause, b.name, info.tieSide);
+  return info.tieRoom && info.tieRoom.need > info.tieRoom.room + 1e-6 ? tieFails('tie-room', info.tail.clause, b.name, info.tieRoom) : [];
+};
 const note = (id, code, clause, vars = {}) => ({ id, code, clause, status: 'note', severity: 'note', vars });
 
 /** ACI 318-19 Table 20.5.1.3.1 specified cover (cast-in-place, nonprestressed), mm. */
@@ -690,9 +703,11 @@ export function checkElement(el, res, ctx) {
     out.push(mk('as-min', 'as-min', cl('9.6.1.2', '9.2.1.1 (1) (9.1N)'), As, asMin, '>=', 'mm²', { role: 'bot' }));
     if (!aci) { const tot = As + (info.top?.n || el.top.n) * B(el.top.bar).area; out.push(mk('as-max', 'as-max', EC2 + ' 9.2.1.1 (3)', tot, 0.04 * el.w * el.h, '<=', 'mm²', {})); }
     if (aci && el.h > 900 && el.skin.n === 0) out.push({ id: 'skin', code: 'skin', clause: ACI + ' 9.7.2.3', status: 'fail', severity: 'warning', vars: { h: el.h } });
+    out.push(...tieRoomCheck(info, B(el.stir.bar)));
     out.push(note('ties-hooks', aci ? 'tail' : 'tail', info.tail.clause, { tail: r1(info.tail.value), hook: el.stir.hook }));
   } else if (el.kind === 'column') {
     const lb = B(el.long.bar), tb = B(el.ties.bar), info = res.info, n = info.positions.length, Ag = el.w * el.d, Ast = n * lb.area;
+    out.push(...tieRoomCheck(info, B(el.ties.bar)));
     if (aci) out.push(mk('cover', 'cover', ACI + ' Table 20.5.1.3.1', el.cover, aciCover('column', S.exposure, lb.db), '>=', 'mm', { exposure: S.exposure }));
     else out.push(mk('cover-main', 'cover-bond', EC2 + ' 4.4.1.2 Table 4.2', el.cover + tb.db, lb.db, '>=', 'mm', {}));
     if (aci) {

@@ -71,6 +71,8 @@ With BS 8666 or ACI 315 codes the schedule's A, B and C columns follow that stan
 
 For BS 4449 bars the cut length is the BS 8666 formula of the bar's shape code (above). For ASTM bars it is the exact length of the bar's centerline: the straight parts plus the bends as arcs at half the bend diameter plus half the bar diameter. It is not worked out from a table of bend deductions, so it can differ by a few millimeters from a schedule that uses one.
 
+A closed tie with 135° hooks (T), w × h between center lines, bend radius r on the center line and straight tail t, is 2(w + h) − 8r + 3πr + 2t long: four straight sides, three bends of 90°, two of 135° that go round the corner bar, and two tails. BS 4449 bars in shape T use this length too. Example: 320 × 320 mm outside in #3 is 1426 mm.
+
 ## Layout
 
 - Bottom mat: bars along L form the lower layer, bars along B sit on them. Each set is spread evenly across the footing inside the cover, at the spacing you give or closer, with at least two bars.

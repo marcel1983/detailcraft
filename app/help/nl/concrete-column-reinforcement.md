@@ -39,7 +39,7 @@ Elke wijziging is één stap ongedaan te maken.
 |---|---|
 | Langsstaven | 8 staven #8 (een ring van 3 × 3), elk 4375 mm lang: de kolom van 3600 mm plus een stooklengte van 775 mm erboven |
 | Stooklengte | 757 mm nodig voor een drukstooklengte (ACI 318-19 25.5.5.1, fy 420), 775 mm aanwezig: de behoefte naar boven afgerond op de volgende 25 mm |
-| Beugels | 17 beugels #3, elk met een snijlengte van ongeveer 1359 mm, op 150 mm hart-op-hart in de twee eindzones van 600 mm en 300 mm daartussen |
+| Beugels | 17 beugels #3, elk met een snijlengte van ongeveer 1426 mm, op 150 mm hart-op-hart in de twee eindzones van 600 mm en 300 mm daartussen |
 | Staalpercentage | 2.5 % van de bruto doorsnede (grenzen 1 % tot 8 %, ACI 318-19 10.6.1.1) |
 | Vrije afstand tussen de staven | 112 mm (minstens 40 mm nodig, ACI 318-19 25.2.3) |
 | Beugelafstand | 300 mm (400 mm toegestaan: het kleinste van 16 staafdiameters, 48 beugeldiameters en de kleinere zijde, ACI 318-19 25.7.2.1) |

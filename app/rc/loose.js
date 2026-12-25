@@ -9,6 +9,8 @@
  *   cleanLoose(b, bars)  → loose bar | null        (untrusted, from a saved model)
  *   looseGroups(list)    → groups (elements.js shape) for the schedule, the view and the IFC writer
  *   classify(pts)        → 'S' | 'L' | 'U' | 'T' | 'T90' | 'K'
+ *   unturn(pts, rc)      → pts without the turns back on itself of a side shorter than its two bends (the curve ends one bend, runs back, begins the next)
+ *   overbent(pts, rc)    → true when the bends do not fit on the legs at all: a bar that doubles back, whose length would mean nothing
  *   bendKey(pts)         → [{ a, d }] each bend's angle and how far its plane is turned from the one before (to half a degree): tells apart
  *                          bars whose legs are the same and whose bends are not
  *   barFor(db, bars)     → the bar size of the table within 0.6 mm of a diameter, or null
@@ -77,6 +79,31 @@ export function tidy(pts) {
     if (dot(a, b) > Math.cos(0.5 * Math.PI / 180)) p.splice(i, 1);
   }
   return p;
+}
+
+/** How long a bend of `deg` degrees is on each of its legs, from the vertex to where the arc begins. */
+const onLeg = (deg, rc) => rc * Math.tan(deg * Math.PI / 360);
+
+/** A side shorter than its two bends is a curve that runs back on itself: vertex, end of the first arc, start of the next (behind it), vertex.
+ *  Those two points are no corners, nor are they when they all but meet (0.1 mm): rounded, they would read as two small bends.
+ *  They are dropped only where they are exactly the ends of the two arcs; anything else stays as it is. */
+export function unturn(pts, rc) {
+  if (!(rc > 0)) return pts;
+  const p = pts.slice(), turn = (a, b, c) => bends([a, b, c])[0];
+  for (let i = 2; i + 3 < p.length; i++) {
+    const [from, v, e1, s2, w, to] = p.slice(i - 2, i + 4), out = sub(e1, v), d = norm(out);
+    if (dot(sub(s2, e1), d) >= 0.1 || dot(sub(w, s2), d) <= 0 || dot(sub(w, v), d) <= 0) continue;
+    if ([s2, w].some((q) => { const r = sub(q, v); return len(sub(r, mul(d, dot(r, d)))) > 0.1; })) continue;
+    const t1 = onLeg(turn(from, v, e1), rc), t2 = onLeg(turn(s2, w, to), rc), same = (a, b) => Math.abs(a - b) < 0.1 + 0.005 * b;
+    if (same(len(out), t1) && same(len(sub(w, s2)), t2)) p.splice(i, 2);
+  }
+  return p;
+}
+/** Two bends may overlap a little on a short side (an old hook of 135° beside a bend of 90°: 3.4 rc); past 5 rc it is no bar one can bend. */
+export function overbent(pts, rc) {
+  if (!(rc > 0)) return false;
+  const t = [0, ...bends(pts).map((a) => onLeg(a, rc)), 0];
+  return t.some((v, i) => i && !(v + t[i - 1] - len(sub(pts[i], pts[i - 1])) <= 5 * rc));
 }
 
 /** An arc (start, a point on it, end) as the vertex where the end tangents meet + its radius. */
@@ -219,9 +246,10 @@ export function readRebar(acc) {
     if (!el) continue;
     for (const s of solidsOf(el)) {
       if (s.why) { skip(s.why); continue; }
-      const pts = tidy(s.pts);
+      const pts = unturn(tidy(s.pts), s.rc);
       if (pts.length < 2) { skip('curve'); continue; }
       if (pts.some((p) => p.some((v) => !Number.isFinite(v) || Math.abs(v) > 1e7))) { skip('far'); continue; }
+      if (overbent(pts, s.rc)) { skip('doubled'); continue; }
       const dNom = el.NominalDiameter !== undefined && el.NominalDiameter !== null ? Number(val(el.NominalDiameter)) * toMm : s.d;
       const bar = { pts: pts.map((p) => p.map(r3)), rc: r3(s.rc || 0), db: r3(dNom || s.d), mark: String(val(el.Tag) || '').slice(0, 20), name: String(val(el.Name) || '').slice(0, 60) };
       if (el.BarLength !== undefined && el.BarLength !== null) bar.fileLength = r3(Number(val(el.BarLength)) * toMm);

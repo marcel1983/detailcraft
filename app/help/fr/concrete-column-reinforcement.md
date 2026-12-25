@@ -39,7 +39,7 @@ Chaque modification constitue une étape d'annulation.
 |---|---|
 | Armatures longitudinales | 8 barres #8 (un anneau de 3 × 3), chacune de 4375 mm : le poteau de 3600 mm plus un recouvrement de 775 mm au-dessus |
 | Recouvrement | 757 mm requis pour un recouvrement en compression (ACI 318-19 25.5.5.1, fy 420), 775 mm prévus : le besoin arrondi au multiple de 25 mm supérieur |
-| Cadres | 17 cadres #3, chacun d'une longueur de coupe d'environ 1359 mm, espacés de 150 mm dans les deux zones d'extrémité de 600 mm et de 300 mm entre elles |
+| Cadres | 17 cadres #3, chacun d'une longueur de coupe d'environ 1426 mm, espacés de 150 mm dans les deux zones d'extrémité de 600 mm et de 300 mm entre elles |
 | Taux d'armature | 2.5 % de la section brute (limites de 1 % à 8 %, ACI 318-19 10.6.1.1) |
 | Espacement libre des barres | 112 mm (au moins 40 mm requis, ACI 318-19 25.2.3) |
 | Espacement des cadres | 300 mm (400 mm admis : le plus petit de 16 diamètres de barre, 48 diamètres de cadre et du plus petit côté, ACI 318-19 25.7.2.1) |

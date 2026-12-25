@@ -39,7 +39,7 @@ Vsaka sprememba je en korak razveljavitve.
 |---|---|
 | Vzdolžne palice | 8 palic #8 (obroč 3 × 3), vsaka dolga 4375 mm: 3600 mm steber plus 775 mm preklop nad njim |
 | Preklop | 757 mm potrebnih za tlačni preklop (ACI 318-19, 25.5.5.1, fy 420), 775 mm zagotovljenih: potreba zaokrožena navzgor na naslednjih 25 mm |
-| Vezi | 17 vezi #3, vsaka z rezno dolžino približno 1359 mm, razmik 150 mm v obeh končnih conah po 600 mm in 300 mm med njima |
+| Vezi | 17 vezi #3, vsaka z rezno dolžino približno 1426 mm, razmik 150 mm v obeh končnih conah po 600 mm in 300 mm med njima |
 | Delež armature | 2.5 % bruto preseka (meje 1 % do 8 %, ACI 318-19, 10.6.1.1) |
 | Svetli razmik palic | 112 mm (zahteva vsaj 40 mm, ACI 318-19, 25.2.3) |
 | Razmik vezi | 300 mm (dovoljeno 400 mm: najmanjše od 16 premerov palic, 48 premerov vezi in manjše stranice, ACI 318-19, 25.7.2.1) |

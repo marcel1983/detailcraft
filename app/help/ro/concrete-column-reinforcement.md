@@ -39,7 +39,7 @@ Fiecare modificare este un singur pas de anulare.
 |---|---|
 | Bare longitudinale | 8 bare #8 (un inel 3 × 3), fiecare de 4375 mm lungime: stâlpul de 3600 mm plus o suprapunere de 775 mm deasupra |
 | Suprapunere | 757 mm necesari pentru o suprapunere la compresiune (ACI 318-19 25.5.5.1, fy 420), 775 mm asigurați: necesarul rotunjit în sus la următorii 25 mm |
-| Cercuri | 17 cercuri #3, fiecare cu o lungime de tăiere de aproximativ 1359 mm, distanțate la 150 mm în cele două zone de capăt de 600 mm și la 300 mm între ele |
+| Cercuri | 17 cercuri #3, fiecare cu o lungime de tăiere de aproximativ 1426 mm, distanțate la 150 mm în cele două zone de capăt de 600 mm și la 300 mm între ele |
 | Raport de armare | 2.5 % din secțiunea brută (limitele 1 % și 8 %, ACI 318-19 10.6.1.1) |
 | Distanța liberă dintre bare | 112 mm (trebuie cel puțin 40 mm, ACI 318-19 25.2.3) |
 | Distanța dintre cercuri | 300 mm (permis 400 mm: cel mai mic dintre 16 diametre de bară, 48 diametre de cerc și latura mai mică, ACI 318-19 25.7.2.1) |

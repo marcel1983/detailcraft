@@ -39,7 +39,7 @@ Cada alteração é um passo de desfazer.
 |---|---|
 | Barras longitudinais | 8 barras #8 (um anel 3 × 3), cada uma com 4375 mm: o pilar de 3600 mm mais um transpasse de 775 mm acima dele |
 | Transpasse | 757 mm necessários para um transpasse à compressão (ACI 318-19 25.5.5.1, fy 420), 775 mm fornecidos: a necessidade arredondada para cima em 25 mm |
-| Grampos | 17 grampos #3, cada um com comprimento de corte de cerca de 1359 mm, espaçados 150 mm nas duas zonas de extremidade de 600 mm e 300 mm entre elas |
+| Grampos | 17 grampos #3, cada um com comprimento de corte de cerca de 1426 mm, espaçados 150 mm nas duas zonas de extremidade de 600 mm e 300 mm entre elas |
 | Taxa de aço | 2.5 % da seção bruta (limites de 1 % a 8 %, ACI 318-19 10.6.1.1) |
 | Espaçamento livre das barras | 112 mm (precisa de pelo menos 40 mm, ACI 318-19 25.2.3) |
 | Espaçamento dos grampos | 300 mm (permitido 400 mm: o menor entre 16 diâmetros de barra, 48 diâmetros de grampo e o lado menor, ACI 318-19 25.7.2.1) |

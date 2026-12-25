@@ -92,6 +92,9 @@ Actualizado: 24 de diciembre de 2026.
 - Placas dobladas en la revisión de choques; recortar, dividir y unir vigas de peralte variable y placas; copias en dos direcciones y a lo largo de una pieza, y simetría en cualquier plano ([ayuda](app/help/select-and-change.md)).
 - Falta que un ingeniero valide estas revisiones, y probar los archivos NC con muescas en una máquina.
 
+**Corrección en el acero de refuerzo**
+- Los estribos y amarres cerrados con ganchos de 135° se listaban demasiado cortos (67 mm en #3, 90 mm en #4 y 112 mm en #5 en cada uno). Ya son correctos la longitud, el peso, los planos, la vista 3D y el archivo IFC, y la tabla de doblado avisa que hay que revisar lo cortado con listas anteriores ([ayuda](app/help/reinforced-concrete.md)).
+
 ## Pendiente
 
 **Al terminar el grupo 5**

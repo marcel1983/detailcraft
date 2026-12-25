@@ -39,7 +39,7 @@ Har bir oʻzgarish bitta bekor qilish qadami.
 |---|---|
 | Boʻylama sterjenlar | 8 ta #8 sterjen (3 × 3 halqa), har biri 4375 mm uzunlikda: 3600 mm ustun va uning ustidagi 775 mm ulanma |
 | Ulanma | Siquvchi ulanma uchun 757 mm kerak (ACI 318-19 25.5.5.1, fy 420), 775 mm berilgan: ehtiyoj keyingi 25 mm gacha yaxlitlangan |
-| Bogʻlovchilar | 17 ta #3 bogʻlovchi, har birining kesish uzunligi taxminan 1359 mm, ikki 600 mm uchki zonada 150 mm, oraliqda 300 mm qadam bilan |
+| Bogʻlovchilar | 17 ta #3 bogʻlovchi, har birining kesish uzunligi taxminan 1426 mm, ikki 600 mm uchki zonada 150 mm, oraliqda 300 mm qadam bilan |
 | Poʻlat nisbati | Toʻliq kesimning 2.5 % (chegaralari 1 % dan 8 % gacha, ACI 318-19 10.6.1.1) |
 | Sterjenlarning toza oraligʻi | 112 mm (kamida 40 mm kerak, ACI 318-19 25.2.3) |
 | Bogʻlovchi qadami | 300 mm (400 mm ruxsat etilgan: 16 ta sterjen diametri, 48 ta bogʻlovchi diametri va kichik tomonning eng kichigi, ACI 318-19 25.7.2.1) |
