@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found}টি বার, কমপক্ষে {req}টি প্রয়োজন",
   "rc.chk.tie-s": "টাইয়ের স্পেসিং {found} mm ({zone}), যা {req} mm-এর বেশি",
   "rc.chk.tie-size": "{bar} টাই {found} mm; কমপক্ষে {req} mm প্রয়োজন",
-  "rc.chk.crossties": "একটি মুখের মধ্যবর্তী বার একটি কোণের বার থেকে {found} mm পরিষ্কার; {req} mm-এর পরে এর জন্য ক্রস-টাই প্রয়োজন (আঁকা হয়নি)",
   "rc.chk.bar-min": "বার {found} mm; কমপক্ষে {req} mm",
   "rc.chk.tie-zone": "কাছের টাইগুলো প্রতি প্রান্ত থেকে {found} mm পর্যন্ত পৌঁছায়; {req} mm পর্যন্ত পৌঁছানো উচিত",
   "rc.chk.lap-base": "নিচের {from} থেকে {bar} বার {found} mm ল্যাপ করে; {req} mm প্রয়োজন",

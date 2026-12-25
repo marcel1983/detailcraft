@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} सरिये, कम से कम {req} आवश्यक",
   "rc.chk.tie-s": "टाई अंतराल {found} mm ({zone}) है, जो {req} mm से अधिक है",
   "rc.chk.tie-size": "{bar} टाइयाँ {found} mm की हैं; कम से कम {req} mm आवश्यक",
-  "rc.chk.crossties": "फलक का बीच का सरिया कोने के सरिये से {found} mm साफ़ है; {req} mm से आगे इसे क्रॉस-टाई चाहिए (नहीं बनाई गई)",
   "rc.chk.bar-min": "{found} mm के सरिये; कम से कम {req} mm",
   "rc.chk.tie-zone": "पास की टाइयाँ हर सिरे से {found} mm तक पहुँचती हैं; उन्हें {req} mm तक पहुँचना चाहिए",
   "rc.chk.lap-base": "नीचे से {from} के {bar} सरिये {found} mm लैप होते हैं; {req} mm आवश्यक",

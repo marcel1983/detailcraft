@@ -189,11 +189,25 @@ export function elementSheet(item, o) {
     const sx = (p) => CX + (dot(sub(p, secO), secA) - secU / 2) * ss, sy = (p) => CY + (dot(sub(p, secO), secB) - secV / 2) * ss;
     T(o.w('rc.sheet.view.section', { scale: '1:' + ns }), CX, CY + secV * ss / 2 + 8, 3, { bold: true, align: 'center' });
     P([[CX - secU * ss / 2, CY - secV * ss / 2], [CX + secU * ss / 2, CY - secV * ss / 2], [CX + secU * ss / 2, CY + secV * ss / 2], [CX - secU * ss / 2, CY + secV * ss / 2]], { w: 0.5, closed: true });
+    /** The crossties of the tie nearest the cut, in their places (inner-ties.js), and one line to a bar of each mark: what stands on the right side, and over the top. */
+    const crossSection = () => {
+      const st = res.info.stations, by = (k) => Math.abs(st[k] - secAt), level = [...new Set(res.info.cross.map((q) => q.level))].reduce((a, b) => (by(b) < by(a) ? b : a)), set = res.info.cross.filter((q) => q.level === level);
+      for (const q of set) P(tessellate(q.pts, q.group.rc, 4).map((p) => [sx(p), sy(p)]), { w: 0.3 });
+      const R = CX + secU * ss / 2, top = CY + secV * ss / 2, said = new Set(), sides = [], tops = [], say = (g) => { const m = markOf.get(g); if (!m || said.has(m)) return ''; said.add(m); return o.barLabel(g.bar) + ' ' + m; };
+      const right = (g, x, y) => { const s = say(g); if (s) sides.push({ s, x, y }); }, over = (g, x, y) => { const s = say(g); if (s) tops.push({ s, x, y }); };
+      if (nearTie) right(nearTie.g, sx(nearTie.pts[3]), CY - secV * ss * 0.3);
+      for (const q of set) { const a = q.pts[1], b = q.pts[2]; if (q.side === 'd') right(q.group, Math.max(sx(a), sx(b)), sy(a)); }
+      for (const q of set) { const a = q.pts[1], b = q.pts[2]; if (q.side === 'w') over(q.group, sx(a), Math.max(sy(a), sy(b))); }
+      const long = res.groups.find((g) => g.role === 'long'); if (long) { const half = [el.w, el.d].map((v) => v / 2 - el.cover - o.bar(el.ties.bar).db - o.bar(el.long.bar).db / 2); right(long, CX + half[0] * ss, CY + half[1] * ss); }
+      sides.sort((a, b) => a.y - b.y).forEach((q, i, l) => { q.at = i ? Math.max(q.y, l[i - 1].at + 3) : q.y; P([[q.x, q.y], [R + 1.5, q.at], [R + 2.5, q.at]], { w: 0.13 }); T(q.s, R + 3, q.at - 0.8, 2.2); });
+      for (const q of tops) { P([[q.x, q.y], [q.x, top + 2]], { w: 0.13 }); T(q.s, q.x, top + 2.6, 2.2, { align: 'center' }); }
+    };
     const cutAt = dot(secO, secN) + 0;   // the plane through secO, normal secN
     let nearTie = null, nearD = Infinity;
     for (const g of res.groups) {
       const b = o.bar(g.bar);
       for (const pts of g.polys) {
+        if (g.role === 'cross') continue;   // those of that tie, further down
         if (isTie(g.shape)) {   // the tie nearest the cut, drawn whole
           const d = Math.abs(dot(pts[1], secN) - cutAt);
           if (d < nearD) { nearD = d; nearTie = { pts, g }; }
@@ -209,6 +223,7 @@ export function elementSheet(item, o) {
       }
     }
     if (nearTie) P(tessellate(nearTie.pts, nearTie.g.rc, 4).map((p) => [sx(p), sy(p)]), { w: 0.3 });
+    if (res.info.cross?.length) crossSection();
     dimH(CX - secU * ss / 2, CX + secU * ss / 2, CY - secV * ss / 2 - 8, CY - secV * ss / 2 - 1, secU);
     dimV(CY - secV * ss / 2, CY + secV * ss / 2, CX - secU * ss / 2 - 6, CX - secU * ss / 2 - 1, secV);
   }

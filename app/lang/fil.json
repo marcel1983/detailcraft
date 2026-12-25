@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} bar, kailangan ng kahit {req}",
   "rc.chk.tie-s": "Ang tie spacing na {found} mm ({zone}) ay mas mataas sa {req} mm",
   "rc.chk.tie-size": "Ang {bar} ties ay {found} mm; kailangan ng kahit {req} mm",
-  "rc.chk.crossties": "Ang gitnang bar ng isang mukha ay {found} mm ang layo sa corner bar; lampas sa {req} mm, kailangan ng cross-tie (hindi iginuhit)",
   "rc.chk.bar-min": "Mga bar na {found} mm; kahit {req} mm",
   "rc.chk.tie-zone": "Ang mas malapit na ties ay umaabot ng {found} mm mula sa bawat dulo; dapat umabot ng {req} mm",
   "rc.chk.lap-base": "Ang mga {bar} bar mula sa {from} sa ibaba ay may lap na {found} mm; kailangan ng {req} mm",

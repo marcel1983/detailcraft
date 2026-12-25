@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} stengur, a.m.k. {req} krafist",
   "rc.chk.tie-s": "Bil binginga {found} mm ({zone}) er meira en {req} mm",
   "rc.chk.tie-size": "{bar} bindingar eru {found} mm; a.m.k. {req} mm krafist",
-  "rc.chk.crossties": "Miðstöng flatar er {found} mm frá hornstöng; yfir {req} mm þarf þverbindingu (ekki teiknuð)",
   "rc.chk.bar-min": "Stengur {found} mm; a.m.k. {req} mm",
   "rc.chk.tie-zone": "Þéttari bindingar ná {found} mm frá hvorum enda; þær ættu að ná {req} mm",
   "rc.chk.lap-base": "Stengur {bar} frá {from} fyrir neðan skarast {found} mm; {req} mm krafist",

@@ -31,7 +31,7 @@ class Node {
   showModal() { this.open = true; }
   close() { this.open = false; this.fire('close'); }
 }
-globalThis.Node = Node; globalThis.document = { createElement: (t) => new Node(t), documentElement: { lang: 'en' }, get activeElement() { return active; } }; globalThis.requestAnimationFrame = () => 0;
+globalThis.Node = Node; globalThis.document = { createElement: (t) => new Node(t), createElementNS: (_, t) => new Node(t), documentElement: { lang: 'en' }, get activeElement() { return active; } }; globalThis.requestAnimationFrame = () => 0;
 const has = (root, key, v) => [root].flat(9).filter((n) => n instanceof Node).flatMap((n) => [n, ...n.walk()]).filter((n) => key in n.dataset && (v === undefined || n.dataset[key] === v));
 
 const I = await load('i18n.js'); I.init({ strings: strings('en') });
@@ -60,10 +60,10 @@ const look = (m) => { const s = m.state, built = build(s), marks = Mk.markParts(
 { // 2 and 3. the pedestals of a footing in its panel
   const el = (await load('ui-util.js')).el, m = concrete(), id = m.state.footings[0].id, F = () => m.state.footings[0], printed = [];
   const field = (label, x) => [Object.assign(new Node('label'), { own: label }), x], box = (v, fn) => { const i = new Node('input'); i.checked = !!v; i.tick = () => fn(!v); return i; };
-  const ui = Fu.mountFootMore({ el, field, numIn: () => new Node('input'), selectIn: () => new Node('select'), check: box, print: (s) => printed.push(s), barGroups: () => [], label: String, state: () => m.state, fy: () => 420, stock: () => 12000, sheet() {} });
+  const ui = Fu.mountFootMore({ el, field, numIn: () => new Node('input'), selectIn: (o, v, fn) => Object.assign(new Node('select'), { value: v, options: o.map((x) => x[0]), pick: fn }), check: box, print: (s) => printed.push(s), barGroups: () => [], label: String, state: () => m.state, fy: () => 420, stock: () => 12000, sheet() {} });
   const form = () => ui.form(F(), (patch) => { try { go(m, (tx) => tx.updateFooting(id, patch)); return true; } catch { return null; } }), all = () => form().flat(9).flatMap((n) => [n, ...n.walk()]), cross = () => { const l = all(), i = l.findIndex((n) => n.own === I.t('foot.f.cross')); return l[i + 1]; }, warn = () => Rb.footingProblems(F()).map(String).join() + shape(Rb.footingProblems(F()));
   const put = (peds) => go(m, (tx) => tx.updateFooting(id, { peds }));
-  put([PED({ ties: { ...Fr.PED_DEFAULTS.ties, inner: { k: 'each' } } })]); ok(cross().checked, 'crossties chosen bar by bar: the box is on'); cross().tick(); eq([F().peds[0].ties.cross, F().peds[0].ties.inner], [false, undefined], 'off is off'); m.undo(); eq(F().peds[0].ties.inner, { k: 'each' }, 'in one step that can be undone'); m.redo(); cross().tick(); eq([F().peds[0].ties.cross, F().peds[0].ties.inner], [true, undefined], 'and on again: the usual ones');
+  put([PED({ ties: { ...Fr.PED_DEFAULTS.ties, inner: { k: 'each' } } })]); eq(cross().value, 'each', 'crossties chosen bar by bar: said'); cross().pick(''); eq([F().peds[0].ties.cross, F().peds[0].ties.inner], [false, undefined], 'off is off'); m.undo(); eq(F().peds[0].ties.inner, { k: 'each' }, 'in one step that can be undone'); m.redo(); cross().pick('rule'); eq([F().peds[0].ties.cross, F().peds[0].ties.inner], [true, undefined], 'and on again: the usual ones');
   put([PED({ long: { ...Fr.PED_DEFAULTS.long, nw: 5, nd: 5 }, ties: { ...Fr.PED_DEFAULTS.ties, inner: { k: 'list', w: [1, 3] } } })]); put([{ ...F().peds[0], long: { ...F().peds[0].long, nw: 3, nd: 3 } }]); eq([F().peds[0].ties.inner, F().peds[0].innerDropped], [{ k: 'list', w: [1], d: [] }, 1], 'one is left out');
   ok(/left out/.test(warn()), 'and it is said'); const yes = has(form(), 'footPedInnerOk')[0]; const before = F().peds[0];
   has(form(), 'footPedAdd')[0].fire('click'); eq([F().peds.length, F().peds[1]?.innerDropped, F().peds[0].innerDropped], [2, undefined, 1], 'a new pedestal lost nothing'); m.undo(); eq(F().peds, [before], 'taken back');

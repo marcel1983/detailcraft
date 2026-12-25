@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} ta armatura, kamida {req} ta kerak",
   "rc.chk.tie-s": "Bogʻlovchi qadami {found} mm ({zone}), bu {req} mm dan katta",
   "rc.chk.tie-size": "{bar} bogʻlovchilar {found} mm; kamida {req} mm kerak",
-  "rc.chk.crossties": "Yuzning oʻrta armaturasi burchak armaturasidan {found} mm toza masofada; {req} mm dan keyin koʻndalang bogʻlovchi kerak (chizilmagan)",
   "rc.chk.bar-min": "Armatura {found} mm; kamida {req} mm",
   "rc.chk.tie-zone": "Yaqin bogʻlovchilar har bir uchdan {found} mm ga yetadi; {req} mm ga yetishi kerak",
   "rc.chk.lap-base": "Pastdan kelgan {bar} armatura {from} dan {found} mm ulanadi; {req} mm kerak",

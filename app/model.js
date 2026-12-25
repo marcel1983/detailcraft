@@ -166,7 +166,7 @@ import { newWindow, clockNow } from './copy-clock.js';
 import { cleanCopyOf } from './central-rights.js';   // a copy taken from the shop's server
 import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
-import { usesSheetGen } from './sheet-gen.js';
+import { usesSheetGen, barListOn } from './sheet-gen.js';
 import { usesBars2 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { cleanBarSettings, steelNamed, NAME_MOST } from './rc/bar-settings.js';
@@ -1153,7 +1153,7 @@ class Tx {
   removeFootings(ids) { const set = new Set(ids); this._s.footings = this._s.footings.filter((f) => !set.has(f.id)); this._dropConnIds(); }
 
   // ---- reinforced concrete (0.9 RC.1, rc-detail.js) ----
-  rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc({}), elements: [], loose: [] }; return this._s.rc; }
+  rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc(barListOn(this._s) ? { inner: 'rule' } : {}), elements: [], loose: [] }; return this._s.rc; }
   dropRcIfEmpty() { const r = this._s.rc; if (r && !r.elements.length && !r.loose.length && !r.touched) delete this._s.rc; }
   addRc(e) {
     const rc = this.rcState();

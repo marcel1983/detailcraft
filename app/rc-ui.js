@@ -19,6 +19,8 @@ import { toCsv } from './csv.js';
 import { elementSheet, bendingSheets, bendingRows } from './rc/sheets.js';
 import { tieNotes } from './rc-ties.js';
 import { textWidth } from './pdf.js';
+import { barListOn } from './sheet-gen.js';
+import { innerField } from './inner-ties-ui.js';
 import { paperOf, paperName } from './paper.js';
 import { modelRef } from './drawings.js';
 import { footingKinds, footingSheet, footingTables } from './foot-sheet.js';
@@ -39,6 +41,12 @@ export function mountRc(app) {
     ...BAR_SETS.bs.map((b) => [b, b + ' (' + BARS.get(b).db + ' mm)']),
   ];
   const kindWord = (k) => t('rc.kind.' + k);
+  /** The ties of the bars between a column's corners: which, and what comes of it. */
+  function innerRows(e, it) {
+    const { held, positions, crossGaps } = it.res.info || {}; if (!held || (e.long.nw < 3 && e.long.nd < 3 && !e.ties.inner)) return [];
+    return innerField(app, { id: 'dc-rc-inner', label: t('rc.f.ties.inner'), inner: e.ties.inner || null, nw: e.long.nw, nd: e.long.nd, w: e.w, d: e.d, gaps: crossGaps, state: held, bars: positions.length, checked: app.rb().settings.code !== 'ec2',
+      set: (inner) => editEl(e.id, { ties: { inner } }, t('bar2.tie.undo')) });
+  }
   const editEl = (id, patch, label = t('rc.undo.change')) => app.edit(label, (tx) => tx.updateRc(id, patch));
 
   // ---------------------------------------------------------------- settings
@@ -52,6 +60,7 @@ export function mountRc(app) {
       ...app.field(t('rc.set.stock'), app.numIn(s.stock, (v) => set({ stock: v }), { id: 'dc-rc-stock' })),
       ...app.field(t('rc.set.collap'), app.selectIn([['compression', t('rc.collap.compression')], ['tension', t('rc.collap.tension')]], s.colLap, (v) => set({ colLap: v }), { id: 'dc-rc-collap' })),
     ];
+    rows.push(...app.field(t('rc.set.inner'), app.selectIn([['', t('bar2.tie.none')], ['rule', t('bar2.tie.by-rule')]], s.inner || '', (v) => set({ inner: v || null }), { id: 'dc-rc-inner-new' })));
     if (s.grade && s.grade.fy !== s.fy) rows.push(...app.field(t('rc.set.grade'), el('span', { className: 'dc-note', dataset: { rcGradeOther: '' } }, t('bar2.grade.other', { name: s.grade.name, was: s.grade.fy, fy: s.fy }))));
     if (aci) rows.push(
       ...app.field(t('rc.set.lambda'), app.selectIn([['1', t('rc.lambda.normal')], ['0.75', t('rc.lambda.light')]], String(s.lambda), (v) => set({ lambda: Number(v) }), { id: 'dc-rc-lambda' })),
@@ -96,6 +105,7 @@ export function mountRc(app) {
     else e = { kind: k, a: [x1, y1], b: [x2, y2], z0: Math.min(z, z2), z1: Math.max(z, z2), t: add.t || D.t };
     // a bar set to match the steel the person works in: BS bars when the design code is EN 1992-1-1
     if ((S().rc?.settings?.code) === 'ec2') Object.assign(e, euroBars(k));
+    if (k === 'column' && (S().rc ? S().rc.settings.inner === 'rule' : barListOn(S()))) e.ties = { ...(e.ties || D.ties), inner: { k: 'rule' } };   // a new project's own choice (model.js rcState)
     const id = app.edit(t('rc.undo.add', { kind: kindWord(k) }), (tx) => tx.addRc({ ...e, phase: app.phase?.() || 1 }));
     if (id) { app.print(t('rc.add.done', { kind: kindWord(k) })); app.select({ kind: 'rc', id }); }
   }
@@ -205,6 +215,7 @@ export function mountRc(app) {
         ...zone(e.ties, 'ends', (o) => ({ ties: { ends: o } }), 'tie-ends'), ...zone(e.ties, 'mid', (o) => ({ ties: o }), 'tie-s'),
         ...E(t('rc.f.coltop'), [['splice', t('rc.coltop.splice')], ['hook', t('rc.coltop.hook')], ['straight', t('rc.coltop.straight')]], e.top, (v) => set({ top: v }), 'top'),
         ...N(t('rc.f.lap'), e.lap, (v) => set({ lap: v }), 'lap'));
+      rows.push(...innerRows(e, it));
       if (e.innerDropped) rows.push(...app.field(t('rc.f.ties.inner'), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcInnerOk: '' }, onclick: () => set({ ties: { inner: e.ties.inner || null } }) }, t('bar2.keep-inner'))));
     } else if (e.kind === 'slab') {
       rows.push(...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...N(t('rc.f.len'), e.L, (v) => set({ L: v }), 'L'), ...N(t('rc.f.wid'), e.B, (v) => set({ B: v }), 'B'), ...N(t('rc.f.z'), e.z, (v) => set({ z: v }), 'z'),
@@ -431,7 +442,7 @@ export function mountRc(app) {
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }),
-        t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length })];
+        t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length }), ...(it.res.info?.cross?.length ? [t(it.el.ties.inner.ends ? 'rc.sheet.note.cross-both' : 'rc.sheet.note.cross')] : [])];
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, n: i + 1, total }, base));
     });
     if (tables) out.push(...footingTables(kinds, { ...base, first: items.length, total }), ...kinds.map((k, i) => footingSheet(k, { ...base, n: items.length + tables + i + 1, total })));

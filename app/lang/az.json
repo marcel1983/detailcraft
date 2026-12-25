@@ -3757,7 +3757,6 @@
   "rc.chk.nbars": "{found} çubuq, ən azı {req} tələb olunur",
   "rc.chk.tie-s": "Bağlayıcı addımı {found} mm ({zone}) {req} mm-dən çoxdur",
   "rc.chk.tie-size": "{bar} bağlayıcılar {found} mm-dir; ən azı {req} mm tələb olunur",
-  "rc.chk.crossties": "Üzün orta çubuğu künc çubuğundan {found} mm təmizdir; {req} mm-dən sonra çarpaz bağlayıcı lazımdır (çəkilməyib)",
   "rc.chk.bar-min": "Çubuqlar {found} mm; ən azı {req} mm",
   "rc.chk.tie-zone": "Sıx bağlayıcılar hər ucdan {found} mm-ə çatır; {req} mm-ə çatmalıdır",
   "rc.chk.lap-base": "Aşağıdakı {from} üçün {bar} çubuqların bindirməsi {found} mm; {req} mm tələb olunur",

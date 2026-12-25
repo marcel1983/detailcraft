@@ -21,6 +21,7 @@ import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { outDims, centerLength } from './rc/bars.js';
 import { cleanBarSettings } from './rc/bar-settings.js';
+import { barsWords } from './rc-ties.js';
 import { t } from './i18n.js';
 
 export { SETTINGS_DEFAULTS, DEFAULTS, KINDS, cleanSettings as cleanSettingsRc };
@@ -175,6 +176,7 @@ export function checkText(c) {
   if (vars.from) vars.from = t('rc.from.' + vars.from);
   if (vars.dir) vars.dir = vars.dir.toUpperCase();
   if (vars.kind) vars.kind = t('rc.lapkind.' + vars.kind);
+  if (vars.which) vars.which = barsWords(Object.fromEntries(String(vars.which).split(' ').map((s) => [s[0], s.slice(1).split(',')])));
   if (vars.layer && /^(bottom|top|near|far)$/.test(vars.layer)) vars.layer = t('rc.mesh.layer.' + vars.layer);
   return t('rc.chk.' + c.code, vars);
 }
