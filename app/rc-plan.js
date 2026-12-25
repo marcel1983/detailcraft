@@ -19,8 +19,10 @@ import { lenText } from './dim-style.js';
 import { bodyOf } from './rc/elements.js';
 import { rcLabels } from './rc-detail.js';
 import { bandNote } from './sheet-dir.js';
+import { textWidth } from './pdf.js';
 
 const CUT = { w: 0.5 }, EDGE = { w: 0.25 }, BEAM = { w: 0.35 }, UNDER = { w: 0.18, dash: [1.5, 1] }, FINE = { w: 0.13 }, HATCH = 1.6, H = 2.2;
+const MISSES = 12;   // a sheet too small for its names: after so many without room, the others are only tried at their own places, not at the end of a leader (each search takes a while)
 export const RC_ON = 'note:rc';
 const print = (x) => crc32(new TextEncoder().encode(JSON.stringify(x))).toString(16).toUpperCase().padStart(8, '0');
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -103,10 +105,10 @@ export function planConcrete(state, view, z, kit) {
   function write(S) {
     const groups = [];
     for (const q of list) { if (!q.items.length) continue; const g = q.with && groups.find((x) => x[0] === q.with); if (g) g.push(q); else groups.push([q]); }
-    const order = { column: 0, wall: 1, beam: 2, slab: 3 };
+    const order = { beam: 0, column: 1, wall: 2, slab: 3 };   // beams first: a name along a beam has the fewest places
     for (const g of groups.sort((a, b) => order[a[0].el.kind] - order[b[0].el.kind])) {
       const q = g[0], text = [...new Set(g.map((x) => x.name))].join(', ') + '  ' + sizeOf(q.el), { cands, ats } = spots(q, text), n = S.items.length, k = S.taken.length, l = S.labels.length, m = S.marks.length;
-      S.as('concrete', () => S.mark('mark', 'rc:' + q.el.id, ats[0], () => S.labelFree(text, cands, H, ats, false, 60)));
+      S.as('concrete', () => S.mark('mark', 'rc:' + q.el.id, ats[0], () => S.labelFree(text, cands, H, unwritten.length < MISSES ? ats.slice(0, 5) : null, false, 40, text)));   // no line through it either, such as a grid's along the beam, while there is another place
       const mine = S.taken.slice(k).filter((b) => !b.leader), word = S.items.slice(n).find((it) => it.k === 'text');
       if (word && !mine.some((b) => S.taken.slice(0, k).some((o) => meet(o, b))) && onSheet(mine)) continue;
       S.items.length = n; S.taken.length = k; S.labels.length = l; S.marks.length = m; unwritten.push(text);   // over another word: not here
@@ -120,8 +122,8 @@ export function planConcrete(state, view, z, kit) {
       const [p0, p1] = q.along.map(map); let ang = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]); if (ang > Math.PI / 2 + 1e-6) ang -= Math.PI; else if (ang <= -Math.PI / 2 + 1e-6) ang += Math.PI;
       const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), half = (q.el.kind === 'beam' ? q.el.w : q.el.t) / scale / 2, off = half + 1.2, at = (k) => [(p0[0] + p1[0]) / 2 + Math.cos(ang) * k * len, (p0[1] + p1[1]) / 2 + Math.sin(ang) * k * len], out = [], ks = [0, 0.15, -0.15, 0.25, -0.25, 0.35, -0.35];
       const add = (k, d) => { const c = at(k); out.push([c[0] - Math.sin(ang) * d, c[1] + Math.cos(ang) * d, { align: 'center', rot: ang }]); };
-      if (q.el.kind === 'beam' && half > 1.3) for (const k of ks) add(k, -0.36 * H);   // between its two lines, where there is room
       for (const k of ks) for (const d of [off, -(off + 1.6), off + 3, -(off + 4.6)]) add(k, d);
+      if (q.el.kind === 'beam' && half > 1.3) for (const k of ks) add(k, -0.36 * H);   // between its two lines, where there is room
       return { cands: out, ats: ks.map(at) };
     }
     if (q.el.kind === 'column') return { cands: [[b.x1 + 1, b.y1 + 0.8, {}], [b.x0 - 1, b.y1 + 0.8, { align: 'right' }], [b.x1 + 1, b.y0 - 2.6, {}], [b.x0 - 1, b.y0 - 2.6, { align: 'right' }], [b.x1 + 1, b.y1 + 4, {}], [b.x0 - 1, b.y1 + 4, { align: 'right' }], [b.x1 + 1, b.y0 - 5.8, {}], [b.x0 - 1, b.y0 - 5.8, { align: 'right' }]], ats: [[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]] };
@@ -130,7 +132,9 @@ export function planConcrete(state, view, z, kit) {
   }
   function note(S) {
     const from = S.items.length, kinds = new Set(list.map((q) => q.el.kind)), under = kinds.has('beam') && kinds.has('slab');
-    S.as('concrete', () => { bandNote(S, kit, [t(under ? 'bar2.plan.legend' : 'bar2.plan.legend.plain'), ...(unwritten.length ? [t('bar2.plan.unwritten', { list: unwritten.join('; ') })] : [])].join(' ')); });
+    const words = (n) => [t(under ? 'bar2.plan.legend' : 'bar2.plan.legend.plain'), ...(!unwritten.length ? [] : n ? [t(n < unwritten.length ? 'bar2.plan.unwritten.more' : 'bar2.plan.unwritten', { list: unwritten.slice(0, n).join('; '), n: unwritten.length - n })] : [t('bar2.plan.unwritten.all', { n: unwritten.length })])].join(' ');
+    let n = Math.min(unwritten.length, 12); while (n && textWidth(words(n), 2) > 270) n--;   // what the band holds; the rest is counted
+    S.as('concrete', () => { bandNote(S, kit, words(n)); });
     S.saying.push({ key: RC_ON, print: print('concrete'), items: S.items.slice(from) });
   }
   return { alone: list.some((q) => !q.up || on(q.z0) || on(q.z1)), pts: list.map((q) => q.pts), draw, names: write, note };

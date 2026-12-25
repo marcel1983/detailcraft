@@ -69,6 +69,10 @@ const withRc = (m, fn, on = true) => { if (on) m.change('on', (tx) => tx.setShee
   }
   ok(words > 80 && !clash, 'no name of concrete over another word', words + ' words, ' + clash + ' over, ' + unwritten + ' plans say which had no room');
 }
+{   // far too many for the sheet: the rest is counted, and nothing breaks
+  const m = withRc(new Md.Model(Md.emptyState('Many')), (tx) => { tx.setLevels([{ name: 'Roof', z: 4000 }]); for (let i = 0; i < 16; i++) for (let j = 0; j < 16; j++) { tx.addRc(COL(i * 6000, j * 6000)); if (i < 15) tx.addRc(BEAM([i * 6000, j * 6000, 4000], [i * 6000 + 6000, j * 6000, 4000])); } }), s = drawn(m.state).find((x) => x.id === 'plan:Roof'), T = conc(s).filter((it) => it.k === 'text'), all = T.map((it) => it.s).join(' '), more = Number(/and (\d+) more/.exec(all)?.[1] || 0), listed = (/no room here: ([^]*?); and/.exec(all)?.[1] || '').split('; ').length;
+  ok(more > 50, 'the names without room are counted', all.slice(0, 200)); ok(T.filter((it) => /^Concrete (column|beam) \d+ +\d+ x \d+$/.test(it.s)).length + listed + more === 16 * 16 + 15 * 16, 'every element is named or counted', T.length + ' ' + listed + ' ' + more);
+}
 // --- issues: only what a person sees changes; one cloud for the note when an older issue meets the new choice
 {
   const m = steel(); withRc(m, (tx) => { tx.addRc(COL(18000, 0)); tx.addRc(BEAM([12500, 3000, 4000], [18000, 3000, 4000])); }, false);

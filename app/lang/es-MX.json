@@ -8523,6 +8523,8 @@
   "bar2.plan.quiet": "Ningún plano emitido cambiaría de dibujo ni de número.",
   "bar2.plan.go": "Dibujar el concreto en las plantas",
   "bar2.plan.back": "Quitar el concreto de las plantas",
+  "bar2.plan.unwritten.more": "Concreto cuyo nombre no cabe aquí: {list}; y {n} más.",
+  "bar2.plan.unwritten.all": "Nombres de concreto que no caben aquí: {n}.",
   "sgen.done.plan-back": "Las plantas generales están otra vez sin el concreto.",
   "sgen.done.plan": "Las plantas generales ya tienen el concreto. Emita de nuevo los planos que aparecen como cambiados.",
   "cad.kind.concrete": "Concreto en las plantas",

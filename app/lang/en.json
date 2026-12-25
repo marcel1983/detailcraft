@@ -8651,6 +8651,8 @@
   "bar2.plan.quiet": "No issued sheet would change its drawing or its number.",
   "bar2.plan.go": "Draw the concrete on the plans",
   "bar2.plan.back": "Take the concrete off the plans",
+  "bar2.plan.unwritten.more": "Concrete whose name has no room here: {list}; and {n} more.",
+  "bar2.plan.unwritten.all": "Names of concrete that have no room here: {n}.",
   "sgen.done.plan-back": "The general plans are without the concrete again.",
   "sgen.done.plan": "The general plans have the concrete now. Issue again the sheets that show as changed.",
   "cad.kind.concrete": "Concrete on the plans",
