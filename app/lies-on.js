@@ -7,6 +7,8 @@
  *       to(d): a direction [x, u, v] of the piece's own section → the same direction in the first one's; bolts: its shop bolts fall on the first one's too.
  *       alone: the main part by itself, without what is welded to it. null: it is not the same piece (a mark kept as issued), or it cannot be told
  *   best(ways) → those where the bolts fall in place, or all of them when they do in none
+ *   alike(part, ways) → the ways, and those that a section with more than two sides alike has besides when nothing is on the piece: a square tube or bar by quarter turns, an equal angle end for end
+ *                       about the line from its heel (marks.js poseOf gives two such pieces one mark). part: the first piece; the caller looks that nothing is welded to it
  *   turnOf(way) → 'id' | 'rv' | 'ru' | 'rx' (marks.js turnsOnto) when the way is one of those, else null
  */
 import { sameBolts } from './bolt-alike.js';
@@ -24,4 +26,10 @@ export function laysOn({ marks }, first, alone = false) {
   };
 }
 export const best = (ways) => { const l = ways.filter((w) => w.bolts); return l.length ? l : ways; };
+const QUARTER = [1, 2, 3].map((n) => ([x, u, v]) => (n === 1 ? [x, -v, u] : n === 2 ? [x, -u, -v] : [x, v, -u])), HEEL = ([x, u, v]) => [-x, v, u];
+export function alike(p, ways) {
+  const k = p.profile, same = (a, b) => Math.abs(a - b) < 1; if (p.holes.length || p.cuts.length || p.endCuts || p.endBevels || p.curve || p.bends || p.outline || p.preps?.length || p.camber || p.protect) return ways;
+  const more = k.kind === 'RHS' && same(k.h, k.b) || k.kind === 'PL' && same(k.t, k.b) ? QUARTER : k.kind === 'L' && same(k.h ?? k.b, k.b) ? [HEEL] : [];
+  return [...ways, ...ways.flatMap((w) => more.map((s) => ({ ...w, to: (d) => s(w.to(d)) })))];
+}
 export const turnOf = (way) => { const m = AXES.map(way.to); return Object.keys(SIGNS).find((k) => SIGNS[k].every((s, i) => m[i][i] * s > 0.99)) || null; };
