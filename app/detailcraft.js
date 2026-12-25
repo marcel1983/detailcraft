@@ -1386,6 +1386,7 @@ async function start(root) {
     else if (ST.multi.length) { ui.propsH.textContent = tr('app.props.selected', { n: ST.multi.length }); body.push(...multiProps(), ...(ST.multi.every((r) => r.kind === 'member') ? stairDlg.beamsBlock(ST.multi.map((r) => r.id)) : [])); }
     else if (ST.sel && Object.hasOwn(PROPS_BY_KIND, ST.sel.kind)) PROPS_BY_KIND[ST.sel.kind](body);   // 0.11 PERF.78: one entry per kind of selection, below
     else { ui.propsH.textContent = tr('app.props.model'); body.push(...modelSummary()); }
+    if (ST.tool === 'select') body.push(...(ST.central?.reserveProps?.(selected()) || []));   // reserve-ui.js
     const pdoc = ui.props.ownerDocument;   // the panel may be in the panels window
     const focusedId = pdoc.activeElement && ui.props.contains(pdoc.activeElement) ? pdoc.activeElement.id : null;
     const focusedRow = pdoc.activeElement && ui.props.contains(pdoc.activeElement) ? pdoc.activeElement.getAttribute('data-pg-row') : null;   // a property grid row (0.8)
@@ -1457,7 +1458,7 @@ async function start(root) {
       if (ST.tool !== 'select') return [];
       const own = ownUi.can(), some = selected().length > 0, on = (a) => !ui.tools.querySelector('[data-act="' + a + '"]')?.disabled, item = (id, key, run, off) => ({ id, label: tr(key), run, off });
       return [item('ownlist', 'page.tool.ownlist', () => ownUi.list()), ...(own.from ? [item('ownfrom', own.apart ? 'own.menu.change' : 'own.from', () => ownUi.from())] : [item('ownsave', 'page.tool.ownsave', () => ownUi.save(), !own.save)]), ...(own.apart ? [item('ownapart', 'page.tool.ownapart', () => void ownUi.apart())] : []), ...(own.from ? [item('similar', 'page.tool.similar', () => act('similar'))] : []), null,
-        ...['copy', 'paste', 'duplicate', 'move'].map((a) => item(a, 'page.edit.' + a, () => act(a), !on(a))), null, item('select-similar', 'page.edit.select-similar', () => act('select-similar'), !on('select-similar')), item('delete', 'page.edit.delete', () => act('delete'), !some)];
+        ...['copy', 'paste', 'duplicate', 'move'].map((a) => item(a, 'page.edit.' + a, () => act(a), !on(a))), null, item('select-similar', 'page.edit.select-similar', () => act('select-similar'), !on('select-similar')), item('delete', 'page.edit.delete', () => act('delete'), !some), ...(ST.central?.reserveMenu?.(selected()) || [])];
     },
   });
 
@@ -2224,7 +2225,7 @@ async function start(root) {
     window.detailcraft.central = { saved: renderBar };
     const meta = JSON.parse(document.querySelector('meta[name="dc-central"]').content), cover = u.coverUp(root, meta.name);
     try { ST.central = await c.startCentral(window.detailcraft, fileHost, meta); } catch (e) { cover.say(tr('central.err.start')); throw e; }
-    u.mountCentral(window.detailcraft, ST.central, { root, fileHost, print, cover });
+    u.mountCentral(window.detailcraft, ST.central, { root, fileHost, print, cover, again: () => renderProps() });
     const q = /^#compare=(\d{1,12})$/.exec(location.hash)?.[1];   // "Compare" on the project's page of the server
     if (q !== undefined) { history.replaceState(null, '', location.pathname); let off = null; const go = () => { if (ST.central.status !== 'on' || off === true) return; off?.(); off = true; ST.reportTab = 'compare'; renderReport(); void ST.compareUi.server.open(Number(q)); }; off = ST.central.on(go); go(); }
   }).catch((err) => { console.error(err); print(tr('central.err.start')); });

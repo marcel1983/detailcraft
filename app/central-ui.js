@@ -9,6 +9,7 @@ import { el } from './ui-util.js';
 import { t, has } from './i18n.js';
 import { openDialog } from './notes-dialogs.js';
 import { sortsText, mayText } from './central-words.js';
+import { mountReserve } from './reserve-ui.js';
 
 const ICON = { on: 'bi-cloud-check', going: 'bi-cloud-arrow-up', away: 'bi-cloud-slash', out: 'bi-cloud-slash', joining: 'bi-cloud' };
 /** What a person may do, in words. */
@@ -35,11 +36,11 @@ const LISTS = { member: 'members', conn: 'connections', footing: 'footings', sta
 /** The one thing that is picked, as the history of the project names it (server/history.mjs), or ''. */
 export const picked = (l) => (l?.length === 1 && Object.hasOwn(LISTS, l[0].kind) ? LISTS[l[0].kind] + '/#' + l[0].id : '');
 
-export function mountCentral(app, C, { root, fileHost, print, cover = { gone: true } }) {
+export function mountCentral(app, C, { root, fileHost, print, again = () => {}, cover = { gone: true } }) {
   const icon = el('i', { className: 'bi bi-cloud', 'aria-hidden': 'true' }), word = el('span', { className: 'app-bar-btn-label' }), button = el('button', { type: 'button', className: 'app-bar-btn dc-central', dataset: { central: '' }, 'aria-haspopup': 'dialog', onclick: () => open() }, icon, word);
   const bar = document.querySelector('.app-bar'); if (!bar) return;
   bar.insertBefore(button, bar.querySelector('.app-bar-links, .app-bar-btn, .app-bar-fs'));
-  let shown = null, told = '', soon = 0;
+  let shown = null, told = '', soon = 0; mountReserve(app, C, { root, print, again });
   const btn = (label, onclick, key, main = false) => el('button', { type: 'button', className: (main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc', dataset: { centralDo: key }, onclick }, label);
   const save = (data, name) => fileHost.save({ target: null, data, name, types: [{ description: 'DetailCraft', extensions: ['.detailcraft'] }] });
   const stamp = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}`; };
@@ -76,6 +77,7 @@ export function mountCentral(app, C, { root, fileHost, print, cover = { gone: tr
     if (C.reason === 'signin') out.push(el('p', {}, el('a', { href: '/?p=' + C.project, target: '_blank', rel: 'noopener' }, t('central.signin.link'))));
     if (C.rights) out.push(el('p', {}, rightsText(C)));
     if (C.status !== 'out') out.push(el('p', {}, C.people.length ? t('central.people', { list: [...new Set(C.people)].join(', ') }) : t('central.people.none')));
+    out.push(...C.reserveRows());
     if (C.others) out.push(el('p', {}, t('central.more', { n: C.others }), ' ', btn(t('central.more.do'), () => C.again(), 'more')));
     if (C.refused.length) {
       out.push(el('h3', {}, t('central.refused', { n: C.refused.length })), el('ul', { className: 'dc-central-list', tabIndex: 0 }, ...C.refused.slice(0, 50).map((r) => el('li', {}, r.text))));

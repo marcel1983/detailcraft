@@ -36,7 +36,7 @@ export class Near {
     for (const id of new Set([...zones.keys(), ...[...pairs.values()].map((x) => x[2]).filter(Boolean)])) {
       if (id === who.id) continue; const p = { id, zones: zones.get(id) };
       const l = [...pairs].filter(([k, [, m, other]]) => { const key = [who.id, p.id, k].join(' '); if (t - (this.told.get(key) ?? -Infinity) < AGAIN || !(other === id || (p.zones && !covered(who.places || [], at(m)) && covered(p.zones, at(m))))) return false; this.told.set(key, t); return true; }); if (!l.length) continue;
-      const b = { dc: 'near', by: who.name, n: l.length, at: new Date(t).toISOString(), list: l.slice(0, MOST).map(([, [m, on]]) => ({ what: of(m), on: of(on) })) }, to = [...this.R.conns].filter(([, x]) => x.who.id === p.id);
+      const b = { dc: 'near', by: who.name, n: l.length, at: new Date(t).toISOString(), list: l.slice(0, MOST).map(([, [m, on, other]]) => ({ what: of(m), on: of(on), ...(other === id ? { res: true } : {}) })) }, to = [...this.R.conns].filter(([, x]) => x.who.id === p.id);
       if (to.length) for (const [conn] of to) this.R.send(conn, { t: 'warn', b }); else this.R.large.tell(p.id, b);
     }
   }
