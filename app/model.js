@@ -297,16 +297,18 @@ export function defaultsFor(type) {
 }
 
 const PLACES = new WeakMap();   // a model's state → { members, connections: { at: id → its place when it was last seen, missed } }
+const SEEK = { members: (l, id) => l.findIndex((x) => x.id === id), connections: (l, id) => l.findIndex((x) => x.id === id) };   // one look for each list, on purpose: the engine is slower with one for both
 /**
  * The member or connection with that id, or null (no two have one id). Its place is remembered and believed only while it is still the one there; else the list is looked
- * through as ever, and at every tenth time that happens the places of all are noted again: many asked for one after the other cost one look each, not one through the list.
+ * through as ever. At every tenth one found that way the places of all are noted again: many asked for one after the other cost one look each, not one through the list.
+ * A number that is not in the list never makes them be noted: it has no place to remember, and noting them costs more than looking.
  */
 function byNumber(state, name, id) {
   const list = state[name]; let P = PLACES.get(state); if (!P) PLACES.set(state, P = {});
   const K = P[name] ||= { at: new Map(), missed: 9 }, here = list[K.at.get(id)]; if (here?.id === id) return here;
-  if (++K.missed >= 10) { K.missed = 0; K.at = new Map(list.map((x, i) => [x.id, i])); return list[K.at.get(id)] || null; }
-  const i = list.findIndex((x) => x.id === id); if (i < 0) return null;
-  K.at.set(id, i); return list[i];
+  const i = SEEK[name](list, id); if (i < 0) return null;
+  if (++K.missed >= 10) { K.missed = 0; K.at = new Map(list.map((x, j) => [x.id, j])); } else K.at.set(id, i);
+  return list[i];
 }
 
 /** Where the next model starts counting its versions: no two models share a number, so a panel that keeps a result by version never shows one model's for another. */
