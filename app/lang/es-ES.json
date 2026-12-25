@@ -8224,7 +8224,7 @@
   "says.busy": "Revisando los planos emitidos…",
   "says.same": "No ha cambiado ninguna casilla.",
   "says.kept": "Con la forma nueva vuelven a contar las decisiones del proyecto sobre qué más dicen sus planos.",
-  "says.after": "Después de actualizar los planos, abra otra vez esta ventana: tendrá una casilla para lo demás que pueden decir, como la cara superior del acero. Hágalo antes de emitirlos de nuevo y bastará una sola revisión.",
+  "says.after": "Después de actualizar los planos, abra otra vez esta ventana, desde el grupo Hoja de la barra bajo el plano: tendrá una casilla para lo demás que pueden decir, como la cara superior del acero. Hágalo antes de emitirlos de nuevo y bastará una sola revisión.",
   "says.unbuilt": "Los planos de este proyecto dicen más de lo que esta versión puede dibujar ({words}). No saldrán como se emitieron: actualice el programa.",
   "says.unbuilt.ask": "¿Emitir los planos sin eso?",
   "says.older": "Lo demás que dicen sus planos, como la cara superior del acero, no va en ella.",

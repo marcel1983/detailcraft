@@ -279,7 +279,7 @@ export function sheetBuilder() {
       const open = led1 ? [] : cands.filter(([x, y, o]) => clear(textBox(s, x, y, h, o)));
       const free = open.find(([x, y, o]) => !linesAt(S, s, x, y, h, o));
       const seen = !free && tail && open.find(([x, y, o]) => !linesAt(S, s, x, y, h, o, 0, tail));
-      const led = !free && at ? leaderSpot(S, s, h, at, true, open.length ? LEADER_NEAR : LEADER_MAX) || (open.length ? (tail && !seen ? leaderSpot(S, s, h, at, true, max) : null) : (max > LEADER_MAX && leaderSpot(S, s, h, at, true, max, true)) || leaderSpot(S, s, h, at, false, max, max > LEADER_MAX)) : null;
+      const led = !free && at ? leaderSpot(S, s, h, at, true, open.length ? LEADER_NEAR : LEADER_MAX) || (open.length ? (tail && !seen ? leaderSpot(S, s, h, at, true, max) || leaderSpot(S, s, h, at, true, max, true) : null) : (max > LEADER_MAX && leaderSpot(S, s, h, at, true, max, true)) || leaderSpot(S, s, h, at, false, max, max > LEADER_MAX)) : null;
       if (led) {
         const { at: p0, end } = led;
         S.C(p0, 0.4, { w: 0.18, fill: true });
