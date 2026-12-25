@@ -59,7 +59,7 @@ import { netWeight } from './net-weight.js';
 import { tracker, sigOf, frame as frameAt } from './dim-adjust.js';
 import { onFace } from './sheet-anchor.js';
 import { gridsOn, layGrids, bayDiagonals } from './grid-draw.js';
-import { wantsOffGrid, hasLines, offNote, offOnPlan, offOnElevation, drawOffGrid } from './off-grid.js';
+import { wantsOffGrid, hasLines, offNote, leanNote, riseNote, offOnPlan, offOnElevation, drawOffGrid } from './off-grid.js';
 import { elevationsOf, ownLevels, othersOn } from './elevations.js';
 import { placeOf, gridFor } from './site-places.js';
 import { standsOn, linesOf } from './grids.js';
@@ -85,7 +85,7 @@ import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from
 import { boltsOf, looseFor } from './sheet-bolts.js';
 import { sheetGenOn, barListOn } from './sheet-gen.js';
 import { says } from './sheet-says.js';   // what else the sheets of the project say
-import { planTops, elevTops, planNote, elevNote, offLine, isBeam } from './plan-says.js';   // the top of steel on plans and elevations
+import { planTops, elevTops, planNote, elevNote, offLine, isBeam, lineOf } from './plan-says.js';   // the top of steel on plans and elevations
 import { endNotes, markedEnds, signOnSheet, signsOnView } from './marked-end.js';   // the end of each piece the shop marks
 import { faceNotes, faceTitle, columnFaces } from './column-faces.js';   // the faces of a column by letter
 import { sideSigns, sideNotes } from './plate-side.js';   // the side of a beam's web its single plate is on
@@ -924,8 +924,9 @@ function offLines(S, X, M, prims, of) {
   if (!said('spots')) { if (wantsOffGrid(X.state, X.marks)) drawOffGrid(S, KIT, of(null), M, prims); return null; }
   if (!hasLines(X.state)) return () => () => bandNote(S, KIT, t('sheet.spots.none'), true);
   return () => {
-    const left = drawOffGrid(S, KIT, of((p) => !!p.asmAs || isBeam(X, p)), M, prims, true); if (!left.length) return null;
-    return () => { const from = S.items.length, s = offNote(X, left, prims); bandNote(S, KIT, s, true); sayLevel(S, 'note:spots', s, S.items.slice(from)); };
+    const dims = of(Object.assign((p) => !!p.asmAs || isBeam(X, p), { line: (p) => lineOf(X, p) })), { leans = [], rising = [] } = dims, left = drawOffGrid(S, KIT, dims, M, prims, true); if (!left.length && !leans.length && !rising.length) return null;
+    const say = (key, s) => { const from = S.items.length; bandNote(S, KIT, s, true); sayLevel(S, key, s, S.items.slice(from)); };
+    return () => { if (leans.length) say('note:leans', leanNote(X, leans, prims)); if (rising.length) say('note:rising', riseNote(X, rising, prims)); if (left.length) say('note:spots', offNote(X, left, prims, leans)); };
   };
 }
 /** The side of the web that the single plate, angle or tee of each beam's end is on, after the marks, which are not to move for it; → what writes what the sign means, after the title. */
@@ -998,7 +999,7 @@ export function planSheet(state, built, marks, level, i) {
   }
   if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
-  const offs = offLines(S, { state, built, marks }, M, prims, (whole) => offOnPlan(state, prims, whole));
+  const offs = offLines(S, { state, built, marks }, M, prims, (whole) => offOnPlan(state, prims, whole, level.z));
   if (said('tos')) { const q = planTops({ state, built }, prims, view, level.z); levelNote(S, q, q && planNote(q)); }
   const north = northOn(S, state, AREA, prims.map((q) => q.pts.map(M))), ends = endsOn(S, { state, built, marks }, prims, view, M);
   drawPrims(S, prims, M, s);
@@ -1056,7 +1057,7 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
   if (cross.length > 1) S.chainH(cross.map((g) => g.at), (v) => M([v, 0])[0], py0 - 12, py0 - 4, -7, 'grids');
   if (levels.length > 1) S.chainV(levels.map((l) => l.z), (v) => M([0, v])[1], px0 - 14, px0 - 5, -7, 'levels');
   if (rows.length > 1) S.chainV(rows.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
-  const offs = offLines(S, { state, built, marks }, M, prims, (whole) => offOnElevation({ cross, rows, at: grid.at, leans: !!E && Math.abs(E.N[2]) > 1e-4 }, prims, whole));
+  const offs = offLines(S, { state, built, marks }, M, prims, (whole) => offOnElevation({ cross, rows, to: (p) => [dot(p, dir.R), dot(p, dir.U)], at: grid.at, leans: !!E && Math.abs(E.N[2]) > 1e-4 }, prims, whole));
   if (said('tos')) { const q = elevTops({ state, built }, prims, view, E && Math.abs(E.N[2]) > 1e-4 ? [] : levels); levelNote(S, q, q && elevNote(q)); }
   const ends = endsOn(S, { state, built, marks }, prims, view, M);
   drawPrims(S, prims, M, s); const far = offs?.();

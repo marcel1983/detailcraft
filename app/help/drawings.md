@@ -259,12 +259,13 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 **Distance to the grid.** On plans and elevations, a beam, column or brace that is on no grid line gets its distance to the lines at both sides of it. Pieces beside each other share one row. One that runs along no line, or is curved, is given by its two ends. A distance never goes over a mark: where there is no room, a note names the piece with its place on the grid, such as "B3 A–B/2+1500", or says how many more there are.
 
 - The distance is to the middle line of the piece, not to its edge.
-- A brace that rises has its distances on the elevation, not on the plan.
+- A column that leans or is curved is measured on a plan where it passes the level of that plan. A note names those columns with their place at that level. The section itself is drawn at the middle of the height the plan shows, so on a column that leans it can stand a little to one side of the tick: trust the figure. On an elevation such a column has the distances of its two ends.
+- A brace that rises along a grid line has the distances of its two ends on that elevation, not on the plan. The ends are those of its line in the model, not of the cut steel. One that is on no grid line has no distance drawn: a note on the plan names it with its place.
 - The project needs grid lines in both directions.
 
 **The side of the plate.** On a plan, a sign beside a beam's end says on which side of its web the plate that holds it is, so the erector knows from which side the beam comes in: a short line for a plate, an L for an angle or a bent plate, and a T for a tee. It is read from the steel of the model, also in joints you made by hand.
 
-- No sign means that it is held from both sides, or by another kind of joint, such as an end plate.
+- No sign means that it is held from both sides, or by another kind of joint, such as an end plate. A plate that only hangs a brace or another beam on the web has no sign either.
 - On a crowded plan the mark and its level stay, and the sign is left out. A note says how many beam ends have none, and their marks.
 - A mirrored copy of a joint can keep its plate on the side its settings say. The sign shows where the plate is: look at it after you mirror.
 - Sheets for approval do not have it.

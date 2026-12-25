@@ -6,21 +6,30 @@
  *
  *   wantsOffGrid(state, marks)
  *   hasLines(state)            has any of its grids lines both ways: without them there is nothing to measure from
- *   offOnPlan(state, prims, whole) → [DIM] · offOnElevation(E, prims, whole) → [DIM]   whole, by the word 'spots': (part) → does it count beside beams, columns and braces, as a beam made of
- *                              plates does. Then one that leans over 1 mm, or is rolled to an arc, is set out by its two ends: one figure for all of it would not be true          in the view's mm. prims: drawings.js gaContent
+ *   offOnPlan(state, prims, whole, z) → [DIM] · offOnElevation(E, prims, whole) → [DIM]   in the view's mm. prims: drawings.js gaContent. whole, by the word 'spots': (part) → does it count beside beams,
+ *                              columns and braces, as a beam made of plates does. Then one that leans over 1 mm, or is rolled to an arc, is set out by its two ends: one figure for all of it would not be true.
+ *                              A piece a plan shows cut through is set out where it passes z, the level of the plan; those that lean are also in `leans` of the list: [{ id, at: that place }]
+ *                              The ends are those of its line in the model (whole.line(part) → [start, end]), not of the cut steel. A brace that rises along a grid line is set out on the elevation there; any other
+ *                              is not drawn, for no elevation need show it, but is in `rising` of a plan's list: [id]
  *     DIM = { vals, U, at(v, w) → [x, y], lo, hi, piece: [ids] }        vals along U: from a grid line past the pieces beside each other to the next line, drawn somewhere from w = lo to hi
  *   drawOffGrid(S, kit, dims, M, prims, strict) → [DIM] not drawn     in the freest place of each; what is too short to be drawn at this scale is left out (its place is in the tables), and with
  *                              `strict` also what would go over other words: then it is drawn after the marks, and they stay where they are
- *   offNote({ state, built }, dims, prims)     those in words: each piece by its mark and its place on the grid
+ *   offNote({ state, built }, dims, prims, leans)     those in words: each piece by its mark and its place on the grid
+ *   riseNote({ state, built }, ids, prims)   the braces no elevation may show, by their places
+ *   leanNote({ state }, leans, prims)     that the distances of these pieces are the ones at the level of the plan
  *
  * Pieces beside each other between the same two lines are one chain. One that runs along no line is set out by its two ends, each from the nearest line of each direction.
  */
 import { gridsOf, gridLocal, gridPoint, gridWays } from './grids.js';
 import { gridFor, placeOf } from './site-places.js';
+import { dot, sub, toWorld } from './geom.js';
+import { rolledPoint } from './curve.js';
 import { t } from './i18n.js';
 import { dimStyle, lenText } from './dim-style.js';
 import { textWidth } from './pdf.js';
 import { cadDim } from './cad-dim.js';
+import { isColumn } from './marked-end.js';
+import { lineOf } from './plan-says.js';
 
 const ON = 0.5, ALONG = 0.02, SHORT = 1.2, ASIDE = [7, 11, 15], NEAR = 150, PLACES = [0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8];   // mm; how far from its direction a piece may lean and still run along it; paper mm
 const byAt = (list) => [...new Set(list.map((g) => g.at))].sort((a, b) => a - b), nearest = (ats, v) => ats.reduce((m, a) => (Math.abs(a - v) < Math.abs(m - v) ? a : m));
@@ -52,32 +61,43 @@ function chains(ats, items, more) {
   }
   return out;
 }
-/** The pieces a view shows with a mark: [{ part, a, b }] their middle line there; a = b for one seen on end. */
+/** The middle line of the steel beside a place on the member's line; of a rolled one and of a double angle, whose part is one of the two, that place. */
+const tip = (p, e) => (p.curve || p.bends || p.pair ? e : toWorld(p.frame, dot(sub(e, p.frame.o), p.frame.x), 0, 0, p.voff || 0));
+/** Where the middle line of a piece that stands passes a level: its end where it does not reach it. */
+function atLevel(p, [a, b], z) {
+  if (p.curve) { const at = (x) => rolledPoint(p, x, 0, 0); let lo = 0, hi = p.length; if (at(lo)[2] > at(hi)[2]) [lo, hi] = [hi, lo]; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (at(m)[2] < z) lo = m; else hi = m; } return at(hi); }
+  const k = Math.min(1, Math.max(0, (z - a[2]) / (b[2] - a[2] || 1))); return a.map((v, i) => v + (b[i] - v) * k);
+}
+const apart = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), rises = (p) => p.type === 'brace' && Math.abs(p.end[2] - p.start[2]) > apart(p.start, p.end) * ALONG;
+/** The pieces a view shows with a mark: [{ part, a, b, ends }] their middle line there; a = b for one seen on end; ends: those of the member, in the building. */
 function piecesOf(prims, P, whole = null) {
   const seen = new Set(), out = [];
   for (const q of prims) {
     if (!q.tag || !q.part || seen.has(q.part.id) || !(['beam', 'column', 'brace'].includes(q.part.type) || whole?.(q.part))) continue; seen.add(q.part.id);
-    const p = q.part, up = Math.abs(p.end[2] - p.start[2]), flat = Math.hypot(p.end[0] - p.start[0], p.end[1] - p.start[1]);
-    if (q.section) { const c = P(p.start, p.end); out.push({ part: p, a: c, b: c }); }
-    else if (q.along && !(p.type === 'brace' && P.plan && up > flat * ALONG)) out.push({ part: p, a: q.along[0], b: q.along[1], ...(whole && p.curve ? { bent: true } : {}) });   // a brace that rises is set out on its elevation
+    const p = q.part, ends = whole ? (whole.line?.(p) || [p.start, p.end]).map((e) => tip(p, e)) : [p.start, p.end];
+    if (q.section) { const s = P.z === undefined ? null : atLevel(p, ends, P.z), c = P(s || p.start); out.push({ part: p, a: c, b: c, ends: s ? [s] : ends, ...(s && (p.curve || apart(...ends) > 1) ? { leans: s } : {}) }); }
+    else if (q.along && (whole || !(P.plan && rises(p)))) { const [a, b] = whole && p.pair ? ends.map(P.to) : q.along; out.push({ part: p, a, b, ends, ...(whole && p.curve ? { bent: true } : {}) }); }   // a brace that rises is set out on its elevation
   }
   return out;
 }
 
 const runs = (off, long, whole) => off <= (whole ? Math.min(1, long) : long * ALONG);   // does it run along the lines
-export function offOnPlan(state, prims, whole = null) {
-  const at = (a) => [a[0], a[1]]; at.plan = true; const by = new Map(), out = [];
-  for (const q of piecesOf(prims, at, whole)) { const G = gridFor(state, q.part.start, q.part.end); if (!by.has(G.id)) by.set(G.id, { G, list: [] }); by.get(G.id).list.push(q); }
+export function offOnPlan(state, prims, whole = null, z = 0) {
+  const at = (a) => [a[0], a[1]]; at.plan = true; at.to = at; if (whole) at.z = z; const by = new Map(), out = []; out.leans = []; out.rising = [];
+  for (const q of piecesOf(prims, at, whole)) { if (q.leans) out.leans.push({ id: q.part.id, at: q.leans }); const G = gridFor(state, q.part.start, q.part.end); if (!by.has(G.id)) by.set(G.id, { G, list: [] }); by.get(G.id).list.push(q); }
   for (const { G, list } of by.values()) {
     const X = byAt(G.x), Y = byAt(G.y); if (!X.length || !Y.length) continue;
-    if (G.kind === 'radial') { radial(G, X, Y, list, out); continue; }
+    if (G.kind === 'radial') { const up = list.filter((q) => rises(q.part) && q.a !== q.b); out.rising.push(...up.filter((q) => !onLine(G, X, Y, q.ends)).map((q) => q.part.id)); radial(G, X, Y, list.filter((q) => !up.includes(q)), out); continue; }
     const { U, W } = gridWays(G), alongX = { U, at: (v, w) => gridPoint(G, v, w) }, alongY = { U: W, at: (v, w) => gridPoint(G, w, v) }, acrossX = [], acrossY = [], ends = [];
-    for (const { part, a, b, bent } of list) {
+    const both = (tips, id, p, q) => { for (const e of tips) ends.push({ e: gridLocal(G, e), id, from: (p[1] + q[1]) / 2, side: (p[0] + q[0]) / 2 }); };
+    for (const { part, a, b, bent, ends: tips } of list) {
       const p = gridLocal(G, a), q = gridLocal(G, b), d = [Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1])], id = part.id, span = (i) => ({ lo: Math.min(p[i], q[i]), hi: Math.max(p[i], q[i]) });
       if (a === b) { acrossX.push({ at: p[0], ...span(1), id }); acrossY.push({ at: p[1], ...span(0), id }); }
+      else if (whole && rises(part)) { if (!onLine(G, X, Y, tips)) out.rising.push(id); }
+      else if (whole && isColumn(part)) both(tips, id, p, q);   // where each of its ends is
       else if (!bent && runs(d[0], d[1], whole)) acrossX.push({ at: (p[0] + q[0]) / 2, ...span(1), id });
       else if (!bent && runs(d[1], d[0], whole)) acrossY.push({ at: (p[1] + q[1]) / 2, ...span(0), id });
-      else for (const e of [part.start, part.end]) ends.push({ e: gridLocal(G, e), id, from: (p[1] + q[1]) / 2, side: (p[0] + q[0]) / 2 });
+      else both(tips, id, p, q);
     }
     out.push(...chains(X, acrossX, alongX), ...chains(Y, acrossY, alongY));
     const said = new Set();
@@ -88,10 +108,16 @@ export function offOnPlan(state, prims, whole = null) {
   }
   return out;
 }
+/** Does a piece from one of these places to the other stand over a line of the grid that runs straight, so that there is an elevation that shows it, or go from crossing to crossing. */
+function onLine(G, X, Y, tips) {
+  const spin = (q) => (G.kind === 'radial' ? q[1] * Math.PI / 180 : 1), at = (ats, v, k) => ats.some((g) => Math.abs(v - g) * k <= ON); if (tips.every((e) => { const q = gridLocal(G, e); return at(X, q[0], spin(q)) && at(Y, q[1], 1); })) return true;
+  const l = tips.map((e) => gridLocal(G, e)), on = (ats, i, k = () => 1) => ats.some((g) => l.every((q) => Math.abs(q[i] - g) * k(q) <= ON));
+  return G.kind === 'radial' ? on(X, 0, (q) => q[1] * Math.PI / 180) : on(X, 0) || on(Y, 1);
+}
 /** Round a center: how far an end is from the nearest ray, square to it, and from the nearest ring. */
 function radial(G, X, Y, list, out) {
   const said = new Set();
-  for (const { part } of list) for (const e of part.start[0] === part.end[0] && part.start[1] === part.end[1] ? [part.start] : [part.start, part.end]) {
+  for (const { part, ends } of list) for (const e of ends.length > 1 && ends[0][0] === ends[1][0] && ends[0][1] === ends[1][1] ? [ends[0]] : ends) {
     const [s, r] = gridLocal(G, e); if (r < 1) continue;
     const ray = nearest(X, s), off = r * Math.sin((s - ray) * Math.PI / 180), foot = r * Math.cos((s - ray) * Math.PI / 180), ring = nearest(Y, r), a = (G.turn + ray) * Math.PI / 180, b = (G.turn + s) * Math.PI / 180, id = part.id;
     const put = (key, d) => { if (!said.has(key)) { said.add(key); out.push({ piece: [id], point: 1, lo: 0, hi: 0, ...d }); } };
@@ -101,18 +127,25 @@ function radial(G, X, Y, list, out) {
 }
 
 /**
- * E: { cross, rows } lines that stand upright and that lie level in the view, as elevations.js gives them; at: where the plane is, toward the viewer; leans: it is not upright.
+ * E: { cross, rows, to } lines that stand upright and that lie level in the view, as elevations.js gives them; to(p): a place of the building in the view; at: where the plane is, toward the viewer; leans: it is not upright.
  * On a plane that leans only what lies on it (NEAR) is set out: a beam a story below is seen through it, not at its distance.
  */
 export function offOnElevation(E, prims0, whole = null) {
   const prims = E.leans ? prims0.filter((q) => q.depth && Math.max(q.depth[0] - E.at, E.at - q.depth[1]) <= NEAR) : prims0;
-  const X = byAt(E.cross || []), Y = byAt(E.rows || []), up = [], level = [];
-  for (const { part, a, b } of piecesOf(prims, () => null, whole)) {
+  const X = byAt(E.cross || []), Y = byAt(E.rows || []), up = [], level = [], ends = [], said = new Set();
+  for (const { part, a, b, bent, ends: tips } of piecesOf(prims, Object.assign(() => null, { to: E.to }), whole)) {
     if (!a) continue;
     const d = [Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])], span = (i) => ({ lo: Math.min(a[i], b[i]), hi: Math.max(a[i], b[i]), id: part.id });
-    if (runs(d[0], d[1], whole)) up.push({ at: (a[0] + b[0]) / 2, ...span(1) }); else if (runs(d[1], d[0], whole)) level.push({ at: (a[1] + b[1]) / 2, ...span(0) });
+    const own = whole && (rises(part) || isColumn(part)), stands = runs(d[0], d[1], whole);   // a beam that is aslant or runs along no line is set out on the plan
+    if (bent && (own || E.leans) || own && !stands && !(E.leans && runs(d[1], d[0], whole))) {
+      const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      for (const e of tips.map(E.to)) for (const [i, l] of [[0, X], [1, Y]]) {
+        if (!l.length) continue; const v = e[i], o = e[1 - i], g = nearest(l, v), key = [i, g, Math.round(v), Math.round(o)].join(); if (Math.abs(g - v) <= ON || said.has(key)) continue; said.add(key);
+        ends.push({ vals: g < v ? [g, v] : [v, g], lo: o, hi: o, point: o < mid[1 - i] ? -1 : 1, piece: [part.id], U: i ? [0, 1] : [1, 0], at: i ? (n, w) => [w, n] : (n, w) => [n, w] });
+      }
+    } else if (stands) up.push({ at: (a[0] + b[0]) / 2, ...span(1) }); else if (runs(d[1], d[0], whole)) level.push({ at: (a[1] + b[1]) / 2, ...span(0) });
   }
-  return [...chains(X, up, { U: [1, 0], at: (v, w) => [v, w] }), ...chains(Y, level, { U: [0, 1], at: (v, w) => [w, v] })];
+  return [...chains(X, up, { U: [1, 0], at: (v, w) => [v, w] }), ...chains(Y, level, { U: [0, 1], at: (v, w) => [w, v] }), ...ends];
 }
 
 const meets = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
@@ -145,8 +178,21 @@ export function drawOffGrid(S, kit, dims, M, prims, strict = false) {
   }
   return left;
 }
-const NAMED = 6;
-export function offNote({ state, built }, dims, prims) {
-  const tag = new Map(prims.filter((q) => q.tag && q.part).map((q) => [q.part.id, q.tag])), all = [...new Set(dims.flatMap((d) => d.piece))].map((id) => { const p = built.byId.get(id); return tag.get(id) + ' ' + placeOf(state, p.start, p.end); });
+const NAMED = 6, tagsOf = (prims) => new Map(prims.filter((q) => q.tag && q.part).map((q) => [q.part.id, q.tag]));
+/** The place of a piece on the grid; of one that leans a little, of each end: one name for both would not be true. */
+function whereIs(X, p) {
+  const { state } = X, [a, b] = lineOf(X, p), far = apart(a, b), foot = a[2] <= b[2] ? [a, b] : [b, a];
+  return far > 1 && far < Math.abs(b[2] - a[2]) * ALONG ? foot.map((e) => placeOf(state, e, e)).join(' – ') : placeOf(state, a, b);
+}
+export function offNote(X, dims, prims, leans = []) {
+  const tag = tagsOf(prims), all = [...new Set(dims.flatMap((d) => d.piece))].map((id) => { const l = leans.find((q) => q.id === id); return tag.get(id) + ' ' + (l ? placeOf(X.state, l.at, l.at) : whereIs(X, X.built.byId.get(id))); });
   return t(all.length > NAMED ? 'sheet.spots.more' : 'sheet.spots.out', { list: all.slice(0, NAMED).join('; '), n: all.length - NAMED });
+}
+export function riseNote(X, ids, prims) {
+  const tag = tagsOf(prims), all = ids.map((id) => tag.get(id) + ' ' + whereIs(X, X.built.byId.get(id)));
+  return t(all.length > NAMED ? 'sheet.spots.rise-more' : 'sheet.spots.rise', { list: all.slice(0, NAMED).join('; '), n: all.length - NAMED });
+}
+export function leanNote({ state }, leans, prims) {
+  const tag = tagsOf(prims), all = [...new Set(leans.map((q) => tag.get(q.id) + ' ' + placeOf(state, q.at, q.at)))];
+  return t(all.length > NAMED ? 'sheet.spots.leans-more' : 'sheet.spots.leans', { list: all.slice(0, NAMED).join('; '), n: all.length - NAMED });
 }

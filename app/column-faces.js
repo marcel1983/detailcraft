@@ -14,11 +14,12 @@
  *   faceNotes(X, row)   → [text] what the sheet says of them: which view shows which, and where A looks, every place by what differs (place-words.js)
  * Each piece's own frame says nothing here: it is the turn that lays it on the first one (lies-on.js) that tells which of its sides is the one the sheet shows from above.
  */
-import { laysOn, best } from './lies-on.js';
+import { laysOn, best, alike } from './lies-on.js';
 import { onFace } from './sheet-anchor.js';
 import { markedEnds, isColumn } from './marked-end.js';
 import { placeWords, wordLines } from './place-words.js';
 import { azimuth, wayOf, wayWord } from './sheet-dir.js';
+import { shopStuds } from './studs.js';
 import { t } from './i18n.js';
 
 const ROWS = new WeakMap(), STEEP = Math.SQRT1_2, E = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -27,12 +28,12 @@ function work(X, row) {
   const { built, marks } = X, first = built.byId.get(row.ids[0]), ends = first && isColumn(first) ? markedEnds(X, row) : null; if (!ends) return null;
   if (first.profile.kind === 'CHS' && row.members.length < 2 && !first.holes.length && !first.cuts.length && !first.endCuts && !first.endBevels) return null;
   if (row.ids.some((id) => built.byId.get(id).curve)) return { bent: true };
-  const left = ends.sheet === 'start', A = onFace(first, row.members.length > 1) ? E[1] : E[2], lay = laysOn(X, first.id);   // up on its view from above: its u or its v
+  const left = ends.sheet === 'start', A = onFace(first, row.members.length > 1) ? E[1] : E[2], lay = laysOn(X, first.id), bare = row.members.length < 2 && !marks.lies(first.id).bolts.length && !shopStuds(built, first.id);   // up on its view from above: its u or its v
   const one = (id) => {
     const p = built.byId.get(id), all = lay(id); if (!all) return { unknown: true };
     // a direction of the first one's section, in the building, by each way this piece can be laid on it
     const place = (w, d) => { const k = E.map((e) => w.to(e).reduce((s, v, i) => s + v * d[i], 0)); return [0, 1, 2].map((i) => k[0] * p.frame.x[i] + k[1] * p.frame.u[i] + k[2] * p.frame.v[i]); };
-    let ways = best(all).map((w) => ({ up: place(w, E[0])[2] * (left ? 1 : -1), d: place(w, A) }));
+    let ways = (bare ? alike(first, best(all)) : best(all)).map((w) => ({ up: place(w, E[0])[2] * (left ? 1 : -1), d: place(w, A) }));
     if (ways.some((w) => w.up > 0) && ways.some((w) => w.up < 0)) {   // it can stand on either end: with the foot of the sheet down, as the letters are read
       if (Math.max(...ways.map((w) => w.up)) < STEEP) return { unknown: true };
       ways = ways.filter((w) => w.up > 0);

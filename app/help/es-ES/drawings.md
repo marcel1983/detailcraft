@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: d18da206
+from: 8581c24d
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -256,12 +256,13 @@ Con la forma nueva activa, {{ui:Cómo se escriben los planos}} tiene una casilla
 **Distancia a los ejes.** En plantas y alzados, una viga, un pilar o un arriostramiento que no está sobre ningún eje lleva su distancia a los ejes de ambos lados. Las piezas vecinas comparten una fila. La que no va a lo largo de ningún eje, o es curva, se da por sus dos extremos. Una distancia nunca se solapa con una marca: donde no hay sitio, una nota nombra la pieza con su lugar en los ejes, como "B3 A–B/2+1500", o dice cuántas más hay.
 
 - La distancia es a la línea central de la pieza, no a su borde.
-- Un arriostramiento que sube lleva sus distancias en el alzado, no en la planta.
+- Un pilar inclinado o curvo se mide en cada planta donde pasa por el nivel de esa planta. Una nota nombra esos pilares con su lugar en ese nivel. La sección se dibuja a media altura de lo que muestra la planta, así que en un pilar inclinado puede quedar un poco a un lado de la marca de la cota: vale la cifra. En un alzado, ese pilar lleva las distancias de sus dos extremos.
+- Un arriostramiento que sube a lo largo de un eje lleva las distancias de sus dos extremos en ese alzado, no en la planta. Los extremos son los de su línea en el modelo, no los del acero cortado. El que no está en ningún eje no lleva distancia dibujada: una nota en la planta lo nombra con su lugar.
 - El proyecto necesita ejes en las dos direcciones.
 
 **El lado de la chapa.** En una planta, una señal junto al extremo de una viga dice de qué lado de su alma está la chapa que la sujeta, para que el montador sepa por qué lado entra la viga: una raya corta si es chapa, una L si es angular o chapa plegada, y una T si es te. Se lee del acero del modelo, también en las uniones hechas a mano.
 
-- Sin señal quiere decir que está sujeta por ambos lados, o por otro tipo de unión, como una chapa de testa.
+- Sin señal quiere decir que está sujeta por ambos lados, o por otro tipo de unión, como una chapa de testa. Una chapa que solo cuelga un arriostramiento u otra viga del alma tampoco lleva señal.
 - En una planta muy llena la marca y su nivel se quedan, y la señal se omite. Una nota dice cuántos extremos de viga no la llevan, y sus marcas.
 - La copia simétrica de una unión puede conservar su chapa del lado que dicen sus datos. La señal muestra dónde está la chapa: mírela después de hacer la copia.
 - Los planos para aprobación no la llevan.

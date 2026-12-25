@@ -2,7 +2,8 @@
 /**
  * plate-side.js — on which side of a beam's web its end is held when a single plate, angle or tee holds it there, and the sign of it on a plan (the word 'side' of sheet-says.js). No DOM.
  * The erector swings the beam in from the other side, so the side is read from the steel in the model, never from the settings of a joint: the plies a bolt goes through, and what is welded flat
- * on the web. Plates on both sides, and joints that hold a beam some other way, have none.
+ * on the web. Plates on both sides, and joints that hold a beam some other way, have none. A plate put in by hand near an end holds it only where no joint of the program does, and only when what it
+ * belongs to reaches over the line of the web, as a column or a girder does: a brace or a beam that stands off one side of the web is carried by it.
  *
  *   webSides({ state, built, marks }) → Map(beam part id → [SIDE])     SIDE: { end: 'start' | 'end', kind: 'PL' | 'L' | 'T' (a bent plate counts as an angle), dir: [x, y, z] from the web to the plate }
  *                                       Joints made with a connection, by a generator and by hand. What only stiffens the web (it holds nothing else) and packs do not count
@@ -14,9 +15,10 @@
  */
 import { dot, sub, toWorld, norm } from './geom.js';
 import { formed, turnAt } from './bend.js';
-import { rolledPoint } from './curve.js';
+import { rolledPoint, stations } from './curve.js';
 import { boltedHoles, FILL } from './bolt-limits.js';
-import { endAt } from './conn-kinds.js';
+import { endAt, kindAsk, takenBeamEnds } from './conn-kinds.js';
+import { worldCorners } from './plate.js';
 import { isBeam } from './plan-says.js';
 import { azimuth } from './sheet-dir.js';
 import { t } from './i18n.js';
@@ -37,6 +39,13 @@ function flats(p) {
   return out;
 }
 
+/** Has a piece steel on both sides of a plane, more than a millimeter on each? */
+function crosses(p, at, n) {
+  const pts = p.curve ? stations(p.curve, 0, p.length).flatMap((x) => corners(p).map(([u, v]) => rolledPoint(p, x, u, v))) : p.outline ? worldCorners(p) : [0, p.length].flatMap((x) => corners(p).map(([u, v]) => toWorld(p.frame, x, u, v, p.voff || 0)));
+  const d = pts.map((q) => dot(sub(q, at), n)); return Math.min(...d) < -1 && Math.max(...d) > 1;
+}
+const corners = ({ profile: { width: w, depth: d } }) => [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
+
 /** The middle of a beam's web beside a place, which way is square to it there, and how far along. Of one rolled to an arc: the straight line its joints are made to, then the arc itself where it is nearest. */
 function websAt(b, pl, u, c) {
   const out = [{ n: pl ? b.frame.v : b.frame.u, mid: toWorld(b.frame, 0, u, 0, b.voff || 0), x: dot(sub(c, b.frame.o), b.frame.x) }]; if (!b.curve) return out;
@@ -55,21 +64,25 @@ export function webSides(X) {
   for (const [w, p, q] of welds) { link(p, q, w); link(q, p, w); }
   /** Does it hold the beam to something else: it ships with another piece, or is joined to one by something that does not go through the beam. */
   const carries = (p, b) => asm(p) !== asm(b) || (links.get(p.id) || []).some(({ q, by }) => asm(q) !== asm(b) && !(plies.get(by) || []).some((h) => h.part === b));
-  const endOf = (b, connId, x) => {
+  const taken = new Set([...takenBeamEnds(state.connections), ...state.connections.filter((c) => c.type === 'splice' || c.type === 'mitre').flatMap((c) => (kindAsk(c, 'holds', state, c) || []).map((q) => q.join(':')))]), ships = new Map(); for (const p of built.parts) { const l = ships.get(asm(p)); if (l) l.push(p); else ships.set(asm(p), [p]); }
+  /** Does what a plate belongs to, or is joined to by something that does not go through the beam, reach over the line of the beam's web (a place on it, square to it). */
+  const heldBy = (p, b, at, n) => [...(asm(p) === asm(b) ? [] : ships.get(asm(p))), ...(links.get(p.id) || []).filter(({ q, by }) => asm(q) !== asm(b) && asm(q) !== asm(p) && !(plies.get(by) || []).some((h) => h.part === b)).flatMap(({ q }) => ships.get(asm(q)))].some((q) => q !== p && crosses(q, at, n));
+  const endOf = (b, connId, x, hand) => {
     const c = connId && conns.get(connId); if (c) return endAt(state, c, b.member ?? b.id);   // along it: what it carries there, not what holds it
-    const near = Math.max(300, b.profile.depth); return x <= near && x <= b.length - x ? 'start' : b.length - x <= near ? 'end' : null;
+    const near = Math.max(300, b.profile.depth), end = x <= near && x <= b.length - x ? 'start' : b.length - x <= near ? 'end' : null;
+    return end && !taken.has((b.member ?? b.id) + ':' + end) && hand() ? end : null;
   };
   const found = new Map(), put = (b, end, p, dir) => { if (!end || !(Math.hypot(...dir) > 0.5)) return; const m = found.get(b) || found.set(b, { start: [], end: [] }).get(b); m[end].push({ kind: kindOf(p), dir: norm(dir) }); };
   for (const [bolt, l] of plies) for (const h of l) {
     const b = h.part; if (!beam(b) || (b.profile.kind !== 'PL' && h.h.face !== 'web')) continue;
-    for (const q of l) if (q.part !== b && holds(q.part) && Math.abs(q.along - h.along) > 0.5 && carries(q.part, b)) put(b, endOf(b, bolt.conn || q.part.conn, h.h.x), q.part, bolt.axis.map((v) => v * Math.sign(q.along - h.along)));
+    for (const q of l) if (q.part !== b && holds(q.part) && Math.abs(q.along - h.along) > 0.5 && carries(q.part, b)) put(b, endOf(b, bolt.conn || q.part.conn, h.h.x, () => heldBy(q.part, b, h.at, bolt.axis)), q.part, bolt.axis.map((v) => v * Math.sign(q.along - h.along)));
   }
   for (const [w, p, q] of welds) for (const [b, r] of [[p, q], [q, p]]) {
     if (!beam(b) || !holds(r) || !['I', 'C', 'PL'].includes(b.profile.kind)) continue;
     const k = b.profile, pl = k.kind === 'PL', half = (pl ? k.t : k.tw) / 2, u0 = k.kind === 'C' ? -k.width / 2 + half : 0;
     for (const f of flats(r)) for (const { n, mid, x } of websAt(b, pl, u0, f.c)) {
       const off = dot(sub(f.c, mid), n), gap = Math.abs(off) - half - f.t / 2; if (Math.abs(dot(f.n, n)) < 0.99 || gap < (b.curve ? -2 : -0.5) || gap > PACKED || !carries(r, b)) continue;
-      put(b, endOf(b, w.conn || r.conn, x), r, n.map((v) => v * Math.sign(off))); break;
+      put(b, endOf(b, w.conn || r.conn, x, () => heldBy(r, b, mid, n)), r, n.map((v) => v * Math.sign(off))); break;
     }
   }
   for (const [b, m] of found) {
