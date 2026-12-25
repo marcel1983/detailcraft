@@ -30,7 +30,7 @@ export function withoutBars2(s) {
   if (s.rc) out.rc = { ...s.rc, settings: Object.fromEntries(Object.entries(s.rc.settings).filter(([k]) => !BAR_KEYS.includes(k))), elements: s.rc.elements.map(({ innerDropped, ...x }) => x) };
   left.push(...keys.map((k) => t('bar2.older.' + (k === 'inner' ? 'set-inner' : k))));
   if (s.barLists?.length) { delete out.barLists; left.push(t('bar2.older.lists', { n: s.barLists.length })); }
-  if (s.sheetSetup?.planConcrete) { const { planConcrete, ...q } = s.sheetSetup; if (Object.keys(q).some((k) => k !== 'v')) out.sheetSetup = q; else delete out.sheetSetup; left.push(t('bar2.older.plan')); }
+  if (s.sheetSetup?.planConcrete) { const { planConcrete, ...q } = s.sheetSetup; if (Object.keys(q).some((k) => k !== 'v')) out.sheetSetup = q; else delete out.sheetSetup; if (s.rc?.elements?.length) left.push(t('bar2.older.plan')); }   // every new project has it on: only news where there is something to draw
   if (barListOn(out)) out.sheetSetup = { ...out.sheetSetup, sheetGen: 2 };   // the rest of it is taken out by sheet-gen.js
   return { state: out, left };
 }

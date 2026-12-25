@@ -10,6 +10,7 @@ In the {{ui:Output}} group, open {{ui:More}} and choose {{ui:Weight report by ph
 
 - **Summary by phase**: for each phase, the number of parts, the steel weight, the paint area, the bolts and anchor rods, and the rebar; then the totals.
 - **One table per phase**: each part mark in it with its type, profile, material, cut length, count, weight each, weight, and paint area; then its bolts and anchor rods, with their nuts and washers ([Marks and the bill of materials](topic:marks-and-bom#read-the-bill-of-materials)).
+- **Concrete**: the volume to order by strength and phase, and element by element, in projects with concrete whose lists of bars are written the newer way ([How much concrete to order](topic:reinforced-concrete#how-much-concrete-to-order)).
 
 {{ui:Download CSV}} saves the same tables in one CSV file (`<name> weight report.csv`). {{ui:Excel, every list}} saves every list in one workbook. {{ui:Download PDF}} makes a report on the sheet size from [DetailCraft settings](topic:settings#drawings), with the summary first, each phase after, long tables carried over to the next page, and every page numbered. The tab and both files follow {{ui:Units on the drawings and lists}} in the settings: in feet and inches the weights are in pounds and the paint areas in square feet.
 

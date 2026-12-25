@@ -2,7 +2,8 @@
 /**
  * report.js — the material and weight report, phase by phase (0.4 D14). No DOM.
  *
- *   phaseReport(state, built, marks, schedule) → { phases: [phaseRow], totals, loose, mesh }
+ *   phaseReport(state, built, marks, schedule) → { phases: [phaseRow], totals, loose, mesh, volume? }
+ *     volume: the concrete in m³ (concrete-volume.js), only in a project whose lists of bars are written the newer way (sheet-gen.js) and not for a lot of steel
  *     phaseRow = { n, name, rows: [{ mark, type, profile, material, length, count, unitWeight, weight, paint }],
  *                  bolts: [{ kind, d, length, grade, count }], studs (studs.js studList), rebar (kg), totals: { parts, weight, paint, bolts, rebar } }
  *     Rows are the parts of that phase grouped by part mark (with marks per phase off, one mark can be in several
@@ -19,10 +20,12 @@
  */
 import { t } from './i18n.js';
 import { outlineArea, outlinePerimeter } from './plate.js';
-import { phaseBars, meshWeight } from './rc-phases.js';
+import { phaseBars, meshWeight, NO_BARS } from './rc-phases.js';
 import { boltList, fastenerTable, fastenerNotes, weightCells } from './marks.js';
 import { netWeight } from './net-weight.js';
 import { studList, camberText } from './studs.js';
+import { barListOn } from './sheet-gen.js';
+import { concreteVolumes, volumeTables } from './concrete-volume.js';
 import { looseNuts } from './gen-shop.js';
 import { toCsv } from './csv.js';
 import { textWidth } from './pdf.js';
@@ -61,8 +64,8 @@ export function phaseReport(state, built, marks, schedule) {
     ph.rebar = bars.kg.get(ph) || 0; ph.concrete = bars.concrete.has(ph);
     ph.totals = { parts: ph.rows.reduce((s, r) => s + r.count, 0), weight: ph.rows.reduce((s, r) => s + r.weight, 0), net: ph.rows.reduce((s, r) => s + r.net, 0), paint: ph.rows.reduce((s, r) => s + r.paint, 0), bolts: ph.bolts.reduce((s, b) => s + b.count, 0), rebar: ph.rebar };
   }
-  const sum = (k) => phases.reduce((s, p) => s + p.totals[k], 0);
-  return { phases, totals: { parts: sum('parts'), weight: sum('weight'), net: sum('net'), paint: sum('paint'), bolts: sum('bolts'), rebar: sum('rebar') + bars.loose }, loose: bars.loose, mesh: meshWeight(built, schedule) };
+  const sum = (k) => phases.reduce((s, p) => s + p.totals[k], 0), volume = barListOn(state) && schedule !== NO_BARS ? concreteVolumes(state, built, marks) : null;
+  return { phases, totals: { parts: sum('parts'), weight: sum('weight'), net: sum('net'), paint: sum('paint'), bolts: sum('bolts'), rebar: sum('rebar') + bars.loose }, loose: bars.loose, mesh: meshWeight(built, schedule), ...(volume ? { volume } : {}) };
 }
 
 export const phaseTitle = (ph) => (ph.name ? t('rep.phase.named', { n: ph.n, name: ph.name }) : t('phase.default', { n: ph.n }));
@@ -88,7 +91,8 @@ export function reportTables(rep, dims = null) {
     rebar: p.rebar, concrete: p.concrete,
   }));
   const upTo = (a, n) => Array.from({ length: n - a }, (_, i) => a + i), all = rep.phases.flatMap((p) => p.fasteners), studs = rep.phases.flatMap((p) => p.studs);
-  return { summary, phases, notes: [t(!w.net ? 'rep.note' : w.gross ? 'rep.note.both' : 'rep.note.net'), ...(rows || all.length || studs.length ? fastenerNotes(all, studs) : []), ...(rep.mesh ? [headText(t('rep.rebar.mesh', { kg: kg1(rep.mesh) }))] : [])],
+  const volume = rep.volume ? volumeTables(rep.volume, rep.phases, phaseTitle) : null;
+  return { summary, phases, ...(volume ? { volume } : {}), notes: [t(!w.net ? 'rep.note' : w.gross ? 'rep.note.both' : 'rep.note.net'), ...(rows || all.length || studs.length ? fastenerNotes(all, studs) : []), ...(rep.mesh ? [headText(t('rep.rebar.mesh', { kg: kg1(rep.mesh) }))] : [])],
     numeric: { summary: upTo(1, summary[0].length), parts: upTo(4, 7 + (w.gross ? 2 : 0) + (w.net ? 2 : 0) + cb(0).length), bolts: [1, 2, 4, 5] } };
 }
 
@@ -96,6 +100,7 @@ export function reportCsv(rep, dims = null) {
   if (dims) return withUnits(dims, () => reportCsv(rep));
   const T = reportTables(rep);
   const out = [toCsv([[t('rep.csv.summary')], ...T.summary])];
+  if (T.volume) { const V = T.volume; for (const [key, rows] of [['order', V.order], ['list', V.list]]) if (rows.length) out.push(toCsv([[t('bar2.vol.title.' + key)], ...rows])); out.push(toCsv(V.notes.map((n) => [n]))); }
   for (const p of T.phases) {
     out.push(toCsv([[p.title], ...p.parts]));
     if (p.bolts.length > 1) out.push(toCsv([[t('rep.csv.bolts', { phase: p.title })], ...p.bolts]));
@@ -157,8 +162,9 @@ export function reportSheets(rep, { paper = 'A3', model = '', date = '', dims = 
   };
   newPage();
   table(t('rep.summary'), T.summary, new Set(T.numeric.summary));
-  for (const n of T.notes) for (const row of wrap(n, P.w - 40, 2.1)) { if (y < bottom) newPage(); text(row, 20, y, { h: 2.1 }); y -= 3.4; }
-  y -= line;
+  const words = (list) => { for (const n of list) for (const row of wrap(n, P.w - 40, 2.1)) { if (y < bottom) newPage(); text(row, 20, y, { h: 2.1 }); y -= 3.4; } y -= line; };
+  words(T.notes);
+  if (T.volume) { const V = T.volume; if (V.order.length) table(t('bar2.vol.title.order'), V.order, new Set(V.numeric.order)); words(V.notes); if (V.list.length) table(t('bar2.vol.title.list'), V.list, new Set(V.numeric.list)); }
   for (const p of T.phases) {
     if (y - 6 * line < bottom) newPage();
     table(p.title, p.parts, new Set(T.numeric.parts));

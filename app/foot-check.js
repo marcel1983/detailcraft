@@ -15,7 +15,7 @@
  * The strength of a pedestal is not checked.
  */
 import { BARS, footingBars, pastSide, hookLeg, cutLength } from './rebar.js';
-import { usesMore, inFoot } from './foot-rec.js';
+import { usesMore, inFoot, concreteOf, mpaOf } from './foot-rec.js';
 import { bandOf, rowsOf } from './foot-rows.js';
 import { pedestal, matsOf, lapPlan, pedHeld, roundOf, lowInBends } from './foot-more.js';
 import { barsWords } from './rc-ties.js';
@@ -30,6 +30,9 @@ export function lapStop(f, m, p) {
   return p.why === 'big' ? ['foot.warn.lap-big', { bar: m.b.name }] : ['foot.warn.lap-stock', { bar: m.b.name, stock: r0(f.lap.stock), lap: r0(p.len) }];
 }
 
+/** The strength of a concrete written so that everything reads it: 4500 psi, 28.5 MPa. */
+const plainOf = ({ fc, said }) => (/psi/i.test(said) ? r1(fc / 0.00689476) + ' psi' : r1(fc) + ' MPa');
+
 export function moreProblems(f) {
   if (!usesMore(f)) return [];
   const out = [], say = (key, v, hard = false, aside = false) => out.push(hard ? { hard, text: t(key, v) } : { text: t(key, v), ...(aside ? { aside } : {}) }), M = matsOf(f), c = f.mat.cover;
@@ -38,6 +41,7 @@ export function moreProblems(f) {
     if (f.H - 2 * c <= bx.db + by.db + ux.db + uy.db + 25) say('foot.warn.upper-room', {}, true);
     for (const m of M.slice(2)) if (m.clear < least(m.b) - 1e-6) say('foot.warn.upper-clear', { bar: m.b.name, gap: r1(m.clear), min: r1(least(m.b)) });
   }
+  const read = concreteOf(f.concrete), laps = mpaOf(f.concrete); if (read && Math.abs(read.fc - (laps || 0)) > 0.01 && (f.lap || f.peds?.length)) say('foot.warn.lap-figure', { conc: f.concrete, plain: plainOf(read) }, false, true);   // aside: the count of warnings on a sheet that is out stays
   if (f.lap) for (const m of M) {
     const p = lapPlan(f, m), why = lapStop(f, m, p); if (why) say(...why);
     if (!p.at) continue;

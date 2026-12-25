@@ -12,6 +12,7 @@
  * band (drawings.js planSheet, elevationSheet), without drawing it: all the sheets of a big model take minutes.
  */
 import { partPrints } from './drawings.js';
+import { rcPrints, RC_ON } from './rc-plan.js';
 import { elevDepthOf } from './elevdepth.js';
 import { elevationsOf } from './elevations.js';
 import { membersOf } from './conn-kinds.js';
@@ -76,7 +77,9 @@ export function sinceIssue(B) {
     } else if (x.covers?.length) { r.marks = [...x.covers]; const S = x.covers.map((m) => { const k = kept.get('part:' + m), row = rows.part.get(m); return k && since('part', k, row); }); r.state = S.some((q) => q?.any) ? 'changed' : S.every(Boolean) ? 'same' : 'unknown'; r.ids = S.flatMap((q) => q?.ids || []); r.lost = S.flatMap((q) => q?.lost || []); }
     else if (prints) {
       const set = kind === 'plan' || kind === 'elevation' ? P.ga : kind === 'approval' ? P.approval : P.detail; let n = 0;
-      for (const [key, v] of Object.entries(prints)) { if (!/^(part|footing):[^:]+$/.test(key)) continue; n++; const id = key.slice(key.indexOf(':') + 1), now = set.get(key); if (now === undefined) r.lost.push(id); else if (now !== v) r.ids.push(id); } if (n) r.state = r.ids.length || r.lost.length ? 'changed' : 'same';
+      for (const [key, v] of Object.entries(prints)) { if (!/^(part|footing):[^:]+$/.test(key)) continue; n++; const id = key.slice(key.indexOf(':') + 1), now = set.get(key); if (now === undefined) r.lost.push(id); else if (now !== v) r.ids.push(id); } 
+      const body = rcPrints(B.state); let other = 0; for (const [key, v] of Object.entries(prints)) if (key.startsWith(RC_ON + '.')) { n++; if (body.get(key) !== v) other++; }   // the concrete on a plan (rc-plan.js)
+      if (n) r.state = r.ids.length || r.lost.length || other ? 'changed' : 'same';
     }
     r.which = names(new Set(r.ids), B.marks.partMark); r.whichLost = names(new Set(r.lost), hadMark); out.push(r);   // the marks of the pieces that changed, and of the ones that are gone where a mark was kept for them
   }

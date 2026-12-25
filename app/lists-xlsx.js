@@ -49,11 +49,12 @@ export function listSheets({ state, built, marks, schedule, nest, dims = null })
     add('xlsx.phases', R.summary, R.numeric.summary);
     if (marks.parts.length) add('xlsx.phase-parts', byPhase('parts').filter((r, i) => i === 0 || r[1] !== t('rep.total') || r[6] !== '0'), later(R.numeric.parts));
     add('xlsx.phase-bolts', byPhase('bolts'), later(R.numeric.bolts));
+    if (R.volume) { add('xlsx.concrete', R.volume.order, R.volume.numeric.order); add('xlsx.concrete-list', R.volume.list, R.volume.numeric.list); }
     add('xlsx.welds', welds.length ? [COLUMNS.map((c) => headText(t('weld.col.' + c))), ...welds.map((r) => COLUMNS.map((c) => cellText(r, c)))] : [], COLUMNS.flatMap((c, i) => (WELD_NUMBERS.has(c) ? [i] : [])));
     if (nest.groups.length) { add('xlsx.stock', C.summary, [2, 4, 5, 6]); add('xlsx.bars', C.bars, [1, 2, 4]); }
     add('xlsx.splices', C.splices, [1, 3]);
     add('xlsx.plates', P, [1, 3, 4, 6, 7, 8, 9]);
-    out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : [])].map((n) => [n]) });
+    out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...(R.volume?.notes || []), ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : [])].map((n) => [n]) });
     return out;
   });
 }
