@@ -101,6 +101,26 @@ Before it changes the lengths of beams already in the project, DetailCraft lists
 
 Bars larger than #11 (H32) always keep the larger values. Ties round the hooks inside the joint, another way to ψr 1.0, are not counted: they are not drawn. ACI 318-25 has another formula for hooks, which is not used here.
 
+## Beams at the columns
+
+{{ui:Beams at the columns}}, under {{ui:Design code and materials}} in the {{ui:Concrete}} tab, says what the bars do where a beam passes a column or crosses another beam. New projects have it on. A project that exists keeps its bars until you choose: a window then says which beams change, by how much, how many stirrups there are after, which checks turn and how many marks change. Nothing changes until you accept, and you can undo it.
+
+**Stirrups.** They stop at both faces of each column the beam passes, and each clear span has its own end zones, with the first stirrup at your distance from the face. The sheet of the beam dimensions each span. A column is passed when:
+
+- it goes from under the beam up to the beam's top, and the beam goes on past both faces;
+- at least two thirds of the beam's width is over it, and the beam's middle line goes through its body, not only a corner;
+- something stands under it: the column or the footing below.
+
+In any other case the stirrups go on, and the checks of the beam say why. A beam that starts or stops inside a column is handled as before. A wall is not taken as a column.
+
+**Beams that cross.** Bars of two beams cannot be in one place inside a column. At the top, the bars of one beam go under those of the other. If one beam is deeper, or its top is higher, its bars stay on top. Between equal beams, those that run along X stay on top, or those along Y if you choose it. At the bottom it is the other way about: the bars of one beam go over those of the other. A bar is straight, so it changes its level over its whole length, and the stirrups get shorter. To decide it for one beam, select it and use {{ui:Where it crosses another beam}}.
+
+**What this does to the checks.** A beam whose bars moved has less effective depth. A beam of 600 mm with 40 mm of cover, #3 stirrups and #6 top bars has 541 mm at the top; under other #6 bars it has 522 mm. The checks say both figures, and the spacing of the stirrups goes by the lesser depth. Tell your engineer: the strength of the beam is not checked in this tab.
+
+Where a lap comes inside a column there are no stirrups round it, so to ACI 318-19 the laps of that face can be longer. The checks say so. It is better to move the lap: see [Where the laps go](topic:reinforced-concrete#where-the-laps-go).
+
+Not checked: whether the ties of the column are enough inside the joint (ACI 318-19 15.3.1), the strength of the joint, the hooks and the bars of the column against the bars of the beams, beams that are not level, and beams that cross where there is no column. Beams that cross at another angle than 90° are left as they are, with a warning.
+
 ## The checks
 
 Every check that fails is in the shell's Problems panel (source {{ui:Reinforcement checks}}), and in the element's {{ui:Checks}} list:
@@ -197,6 +217,8 @@ An element's drawing has its volume too, with what is counted in the elements it
 ## Shop drawings
 
 Choose {{ui:Output}} › {{ui:More}} › {{ui:Reinforcement drawings}}, {{ui:Reinforcement drawings}} in the {{ui:Concrete}} tab, or {{ui:Shop drawing}} beside one element. Each element gets a sheet with an elevation (a plan for a slab) showing every bar and its mark, the stirrup or tie zones and the laps dimensioned, and a section at the middle; then bar-bending sheets list every mark with a sketch of its shape, its dimensions, the number, the cut length and the weight.
+
+In a beam that passes columns, each clear span is dimensioned and the section is in the first span. {{ui:Sheets of the columns}}, under {{ui:Design code and materials}}, sets the sheet of a column with its names and figures clear of the bars, and the two views side by side. New projects have it; in an older one, choose it yourself.
 
 The sheets are made from the model each time, and again after every change while the window is open: the title block carries the model ref. Save {{ui:This sheet as PDF}} or {{ui:All sheets as PDF}}.
 

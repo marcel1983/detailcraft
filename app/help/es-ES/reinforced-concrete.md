@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: daa5c8b8
+from: d9de1eec
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -114,6 +114,26 @@ La planta bajo el formulario muestra el contorno de cada panel, una diagonal y s
 
 La comprobación de recubrimiento lee la malla en su cara y en los bordes y nombra la capa. Las comprobaciones de separación y solape del código de diseño no se aplican a la malla: los solapes quedan como se escriben. No cubierto: losas que no son rectangulares, losas con pendiente, malla y jaulas dobladas, malla en vigas, pilares y zapatas, malla en la exportación IFC (los paneles se omiten).
 
+## Vigas en los pilares {#beams-at-the-columns}
+
+{{ui:Vigas en los pilares}}, en {{ui:Norma de cálculo y materiales}} de la pestaña {{ui:Hormigón}}, dice qué hacen las barras donde una viga pasa por un pilar o se cruza con otra viga. Los proyectos nuevos lo traen puesto. Un proyecto que ya existe conserva sus barras hasta que usted elija: entonces una ventana dice qué vigas cambian, cuánto, cuántos cercos quedan, qué comprobaciones cambian y cuántas marcas cambian. Nada cambia hasta que usted acepta, y se puede deshacer.
+
+**Cercos.** Paran en las dos caras de cada pilar por el que pasa la viga, y cada vano libre tiene sus zonas de extremo, con el primer cerco a la distancia de la cara que usted puso. El plano de la viga acota cada vano. Se toma que la viga pasa por un pilar cuando:
+
+- el pilar va desde abajo de la viga hasta la cara superior de la viga, y la viga sigue más allá de las dos caras;
+- al menos dos tercios del ancho de la viga quedan sobre él, y la línea del centro de la viga cruza su cuerpo, no solo una esquina;
+- hay algo que lo sostiene: el pilar o la zapata de abajo.
+
+En cualquier otro caso los cercos siguen, y las comprobaciones de la viga dicen por qué. Una viga que empieza o termina dentro de un pilar se trata como antes. Un muro no se toma como pilar.
+
+**Vigas que se cruzan.** Las barras de dos vigas no pueden ocupar el mismo lugar dentro de un pilar. Arriba, las barras de una viga van por debajo de las de la otra. Si una viga tiene más canto, o su cara superior está más alta, sus barras se quedan arriba. Entre vigas iguales se quedan arriba las que van en X, o las que van en Y si usted lo elige. Abajo es al revés: las barras de una viga van por encima de las de la otra. Una barra es recta, así que cambia de nivel en toda su longitud, y los cercos quedan más cortos. Para decidirlo en una viga, selecciónela y use {{ui:Donde se cruza con otra viga}}.
+
+**Qué cambia en las comprobaciones.** Una viga cuyas barras se movieron tiene menos canto útil. Una viga de 600 mm con 40 mm de recubrimiento, cercos #3 y barras #6 arriba tiene 541 mm arriba; por debajo de otras barras #6 tiene 522 mm. Las comprobaciones dicen las dos cifras, y la separación de los cercos va por el menor de los dos cantos. Dígaselo a su ingeniero: la resistencia de la viga no se comprueba en esta pestaña.
+
+Donde un solape cae dentro de un pilar no hay cercos alrededor, así que con ACI 318-19 los solapes de esa cara pueden ser más largos. Las comprobaciones lo dicen. Es mejor mover el solape: vea [Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go).
+
+No se comprueba: si los cercos del pilar bastan dentro del nudo (ACI 318-19 15.3.1), la resistencia del nudo, los ganchos y las barras del pilar contra las barras de las vigas, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay pilar. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
+
 ## Las comprobaciones
 
 Cada comprobación que falla aparece en el panel de Problemas de la aplicación (origen {{ui:Comprobaciones de armado}}) y en la lista {{ui:Comprobaciones}} del elemento:
@@ -196,6 +216,8 @@ El plano de cada elemento también da su volumen, con lo que se cuenta en los el
 ## Planos de taller
 
 Elija {{ui:Salida}} › {{ui:Más}} › {{ui:Planos de armado}}, {{ui:Planos de armado}} en la pestaña {{ui:Hormigón}}, o {{ui:Plano de taller}} junto a un elemento. Cada elemento obtiene una hoja con un alzado (una planta, en el caso de una losa) que muestra cada barra y su marca, las zonas de estribos o cercos y los solapes acotados, y una sección en el centro; después, las hojas de tablas de doblado enumeran cada marca con un croquis de su forma, sus dimensiones, la cantidad, la longitud de corte y el peso.
+
+En una viga que pasa por pilares se acota cada vano libre, y la sección es del primer vano. {{ui:Planos de los pilares}}, en {{ui:Norma de cálculo y materiales}}, coloca el plano de un pilar con sus nombres y cotas fuera de las barras, y las dos vistas juntas. Los proyectos nuevos lo traen; en uno anterior, elíjalo usted.
 
 Las hojas se generan a partir del modelo cada vez, y de nuevo tras cada cambio mientras la ventana esté abierta: el cajetín lleva la referencia del modelo. Guarde {{ui:Esta hoja en PDF}} o {{ui:Todas las hojas en PDF}}.
 
