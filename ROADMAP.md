@@ -136,6 +136,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 
 **Después: asistente para tanques metálicos**
 - Modelar tanques para agua u otros líquidos desde un formulario, con las normas API y AWWA como referencia.
+- Primer paso listo: las líneas de soldadura de placas roladas se buscan mucho más rápido, con las mismas soldaduras que antes. Hacer el cuerpo de un tanque de 10 m con 18 placas pasó de 9 a 2 segundos de cálculo, y uno de 30 m con 80 placas, de 82 a 3, medido en un solo núcleo. El tanque todavía no se puede modelar desde un formulario propio.
 
 ## Por confirmar antes de confiar en ello
 
