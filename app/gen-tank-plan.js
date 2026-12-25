@@ -8,6 +8,8 @@
  *   layRows({ R, W, L, gap, rim, clear, least }) → { rows: [{ i, y0, y1, xs [joints], plates: [[x0, x1]] }], width, apart, sliver } or { error: 'small' | 'many' }
  *       R: the bottom's radius; W x L: the most of a plate that the sheet gives; the rows and the plates of a row stand `gap` apart
  *       rim: places where three plates meet stay inside this radius; clear: how far such places have to be from each other; least: the narrowest and shortest plate worth having
+ *       onRim: with it, two joints that run out at the edge of the bottom stay so far apart along it, wherever the rows let them (plates lapped on annular plates: API 650 13th ed., 5.1.5.4.2)
+ *       all: the rows are chosen all together and not one after the other: slower, for where the quick way leaves something short
  *       apart: the least distance between two of those places, or from one to the rim plus `clear`; under `clear`: it could not be kept. sliver: a plate under `least` that could not be avoided
  *       The rows are laid out from the middle, and one side is the other one turned round by half a turn, so each plate but those in the middle has a twin.
  *   onCircle([x0, x1, y0, y1], r) → [[a0, a1]] the parts of the circle of radius r in a rectangle
@@ -45,21 +47,36 @@ const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 export const apartTurn = (n, m) => 180 / (n * m / gcd(n, m));
 export const jointsApart = (n, m, turn) => { const s = 360 / (n * m / gcd(n, m)), r = ((turn % s) + s) % s; return Math.min(r, s - r); };
 
-/** Joints of one row that is 2c long at its widest: every way of laying n plates no longer than L in it, moved in steps, best first by `worth`. */
-function joints(c, L, gap, least, worth, twin) {
-  const P = L + gap; let best = null; const from = Math.max(1, Math.ceil((2 * c + gap) / P - 1e-9));
+/** Every way of laying plates no longer than L in a row that is 2c long at its widest, the fewest plates first and then one and two more, moved in steps: [{ xs, ends (the shortest end), n }] by number of plates. */
+function ways(c, L, gap, twin) {
+  const P = L + gap, from = Math.max(1, Math.ceil((2 * c + gap) / P - 1e-9)), out = [];
   for (let n = from; n <= from + 2; n++) {
     const slack = n * P - gap - 2 * c, tries = n === 1 || twin ? [0] : Array.from({ length: 41 }, (_, k) => (k % 2 ? 1 : -1) * Math.ceil(k / 2) / 40);   // 0 first, then more and more to one side and the other
-    for (const k of tries) {
-      const step = n - from ? Math.min(P, (2 * c + gap) / n + (P - (2 * c + gap) / n) / 2) : P, free = n - from ? n * step - gap - 2 * c : slack, xs = Array.from({ length: n - 1 }, (_, j) => (j - (n - 2) / 2) * step + k * free);
-      const ends = n === 1 ? 2 * c : Math.min(xs[0] + c, c - xs[n - 2]) - gap / 2, w = worth(xs), good = w.apart >= 0 && ends >= least; const score = Math.min(0, w.apart) * 10 + Math.min(0, ends - least) * 10 + Math.min(w.next, L / 2) / L;
+    const step = n - from ? Math.min(P, (2 * c + gap) / n + (P - (2 * c + gap) / n) / 2) : P, free = n - from ? n * step - gap - 2 * c : slack;
+    out.push(tries.map((k) => { const xs = Array.from({ length: n - 1 }, (_, j) => (j - (n - 2) / 2) * step + k * free); return { xs, n, ends: n === 1 ? 2 * c : Math.min(xs[0] + c, c - xs[n - 2]) - gap / 2 }; }));
+  }
+  return out;
+}
+/** The best of them by `worth`, with the fewest plates that will do. */
+function joints(c, L, gap, least, worth, twin) {
+  let best = null; for (const list of ways(c, L, gap, twin)) {
+    for (const { xs, ends } of list) {
+      const w = worth(xs), low = Math.min(w.apart, w.edge), good = low >= 0 && ends >= least; const score = Math.min(0, low) * 10 + Math.min(0, ends - least) * 10 + Math.min(w.next, L / 2) / L;
       if (!best || score > best.score + 1e-9) best = { xs, score, good, ends, apart: w.apart };
     }
     if (best.good) break;
   }
   return best;
 }
-export function layRows({ R, W, L, gap, rim, clear, least }) {
+/** The rows chosen all together, each with the next one, so that what is short in all of them adds up to the least: rows [{ list: ways, own(xs), pair(xs, xs before) → mm short }] → the ways taken. A plate more counts as 1 mm. */
+function together(rows) {
+  let last = null; const from = []; for (const r of rows) {
+    const cost = r.list.map((w) => r.own(w)), back = r.list.map(() => 0); if (last) r.list.forEach((w, i) => { let low = Infinity; last.list.forEach((q, j) => { if (last.cost[j] >= low) return; const v = last.cost[j] + r.pair(w.xs, q.xs); if (v < low - 1e-9) { low = v; back[i] = j; } }); cost[i] += low; });
+    from.push(back); last = { list: r.list, cost };
+  }
+  let i = last.cost.indexOf(Math.min(...last.cost)); const out = []; for (let k = rows.length - 1; k >= 0; k--) { out[k] = rows[k].list[i]; i = from[k][i]; } return out;
+}
+export function layRows({ R, W, L, gap, rim, clear, least, onRim = 0, all = false }) {
   if (W < least || L < least) return { error: 'small' };
   let w = W; const M = Math.max(1, Math.ceil((2 * R - W) / (W + gap) - 1e-9) + 1); if (M > 60) return { error: 'many' };
   const outer = (m, q) => R - ((m - 2) / 2 * (q + gap) + gap / 2);   // what is left for the last row
@@ -67,15 +84,21 @@ export function layRows({ R, W, L, gap, rim, clear, least }) {
   const step = w + gap, rows = Array.from({ length: M }, (_, i) => { const y = (i - (M - 1) / 2) * step; return { i, y0: Math.max(-R, i ? y - w / 2 : -R), y1: Math.min(R, i < M - 1 ? y + w / 2 : R) }; });
   // a place where three plates meet: the end of a joint on a seam between two rows
   const seams = (r) => [...(r.i ? [r.y0 - gap / 2] : []), ...(r.i < M - 1 ? [r.y1 + gap / 2] : [])]; let apart = Infinity, sliver = false;
-  const look = (r, others, twin) => {
-    const c = Math.sqrt(Math.max(0, R * R - Math.min(Math.abs(r.y0), Math.abs(r.y1), r.y0 < 0 && r.y1 > 0 ? 0 : Infinity) ** 2)), worth = (xs) => {
-      let a = Infinity, next = Infinity; for (const x of xs) { for (const y of seams(r)) if (Math.hypot(x, y) < R) a = Math.min(a, rim - Math.hypot(x, y)); for (const o of [...others.flatMap((q) => q.xs), ...(twin === 'own' ? xs.map((v) => -v) : [])]) { a = Math.min(a, Math.abs(x - o) - clear); next = Math.min(next, Math.abs(x - o)); } }
-      return { apart: a, next };
-    }, J = joints(c, L, gap, least, worth, twin === 'mid');
-    r.xs = J.xs; r.c = c; apart = Math.min(apart, J.apart + clear); if (J.ends < least) sliver = true;
+  const wide = (r) => Math.sqrt(Math.max(0, R * R - Math.min(Math.abs(r.y0), Math.abs(r.y1), r.y0 < 0 && r.y1 > 0 ? 0 : Infinity) ** 2));
+  // of the joints xs of a row, over what is asked: from the rim, and from the joints beside them; and along the edge of the bottom, which is another measure and never given as the first
+  const inside = (r, xs) => { let a = Infinity; for (const x of xs) for (const y of seams(r)) if (Math.hypot(x, y) < R) a = Math.min(a, rim - Math.hypot(x, y)); return a; }, beside = (xs, others) => { let a = Infinity; for (const x of xs) for (const o of others) a = Math.min(a, Math.abs(x - o)); return a; };
+  const along = (r, xs) => {
+    let e = Infinity; if (!onRim) return e; const at = seams(r).filter((y) => Math.abs(y) < R).flatMap((y) => [Math.asin(y / R), Math.PI - Math.asin(y / R)]);
+    const mine = xs.flatMap((x) => { if (Math.abs(x) >= R) return []; const h = Math.sqrt(R * R - x * x), u = Math.acos(x / R); return [...(h > r.y0 && h < r.y1 ? [u] : []), ...(-h > r.y0 && -h < r.y1 ? [-u] : [])]; });
+    mine.forEach((u, i) => { for (const w of [...at, ...mine.slice(i + 1)]) { const d = Math.abs(u - w) % TAU; e = Math.min(e, Math.min(d, TAU - d) * R - onRim); } }); return e;
   };
-  const half = M >> 1; if (M % 2) look(rows[half], [], 'mid');
-  for (let i = M % 2 ? half + 1 : half; i < M; i++) { look(rows[i], i > half ? [rows[i - 1]] : [], M % 2 === 0 && i === half ? 'own' : ''); const o = rows[M - 1 - i]; o.xs = rows[i].xs.map((x) => -x + 0).reverse(); o.c = rows[i].c; }
+  const turned = (xs) => xs.map((v) => -v + 0).reverse(), half = M >> 1, list = rows.slice(half), own = (r) => M % 2 === 0 && r === rows[half], mid = (r) => M % 2 === 1 && r === rows[half];
+  const near = (r, xs, before) => beside(xs, [...(before || []), ...(own(r) ? turned(xs) : [])]), lack = (v) => Math.max(0, -v);
+  const chosen = all ? together(list.map((r) => { const least0 = ways(wide(r), L, gap, mid(r)), few = least0[0][0].n; return { list: least0.flat(), own: (w) => lack(inside(r, w.xs)) + lack(near(r, w.xs) - clear) + lack(along(r, w.xs)) + lack(w.ends - least) + w.n - few, pair: (xs, before) => lack(beside(xs, before) - clear) }; })) : null;
+  list.forEach((r, i) => {
+    const before = i ? list[i - 1].xs : null, worth = (xs) => { const next = near(r, xs, before); return { apart: Math.min(inside(r, xs), next - clear), edge: along(r, xs), next }; }, J = chosen ? { ...chosen[i], apart: worth(chosen[i].xs).apart } : joints(wide(r), L, gap, least, worth, mid(r));
+    r.xs = J.xs; apart = Math.min(apart, J.apart + clear); if (J.ends < least) sliver = true; if (!mid(r)) rows[M - 1 - r.i].xs = turned(J.xs);
+  });
   for (const r of rows) { const at = [-Infinity, ...r.xs, Infinity]; r.plates = at.slice(1).map((x, j) => [at[j] === -Infinity ? -R - 1 : at[j] + gap / 2, x === Infinity ? R + 1 : x - gap / 2]); }
   return { rows, width: w, apart, sliver: sliver || (M > 1 && outer(M, w) < least - 0.01) };
 }

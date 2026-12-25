@@ -7,9 +7,9 @@ const marks = (m) => { const c = full(m); return [asmQty(c).join(' '), partQty(c
 
 { // six of 6 m and one of 5 m, three sent
   const { m, ids } = six(), before = m.toJSON(); eq(marks(m), ['B1 x6 B2 x1', 'b1 x6 b2 x1'], 'before');
-  ok(JSON.parse(before).version < 27, 'nothing sent: the file is as before');
+  ok(JSON.parse(before).version < Md.VERSION_SENT, 'nothing sent: the file is as before');
   const rec = rawSend(m, ids.slice(0, 3)); eq(marks(m), ['B1 x3 B2 x1 B3 x3', 'b1 x3 b2 x1 b3 x3'], 'three sent');
-  eq(JSON.parse(m.toJSON()).version, 27, 'file 27'); eq(open(m).state.sendings, m.state.sendings, 'read back the same'); eq(marks(open(m)), marks(m), 'and with the same marks');
+  eq(JSON.parse(m.toJSON()).version, Md.VERSION_SENT, 'the file says so'); ok(Object.entries(Md).every(([k, v]) => !/^VERSION_/.test(k) || v <= Md.VERSION_SENT || k === 'VERSION_LAST') && Md.VERSION_SENT === 30, 'and its number is the highest: a build that knows the other things but not this one refuses the file, it does not drop what was sent'); for (const v of [27, 29]) throws(() => open({ toJSON: () => JSON.stringify({ ...JSON.parse(m.toJSON()), version: v }) }), 'a file ' + v + ' is refused'); eq(open(m).state.sendings, m.state.sendings, 'read back the same'); eq(marks(open(m)), marks(m), 'and with the same marks');
   m.undo(); m.undo(); eq(m.toJSON(), before, 'undone'); eq(marks(m)[0], 'B1 x6 B2 x1', 'and the marks'); m.redo(); m.redo(); eq(marks(m)[0], 'B1 x3 B2 x1 B3 x3', 'redone');
   go(m, (tx) => tx.addMember(beam(20000))); eq(marks(m)[0], 'B1 x3 B2 x1 B3 x4', 'an equal one more');
   go(m, (tx) => { tx.removeMembers([ids[3], ids[4]]); }); eq(marks(m)[0], 'B1 x3 B2 x1 B3 x2', 'two of the others deleted');
@@ -49,5 +49,5 @@ for (const rules of [{ v: 1, main: 'asm', pos: true }, { v: 1, pad: 3 }]) for (c
   o = odd((l) => { l[0].asm[0].ids.push('__proto__'); l[0].no = 'x'; l[0].at = '2026-02-31'; l[0].eq = 9; l[0].sheets = [{ id: 'assembly:B1', no: 'A-01', rev: 'A', copy: '<x>' }, null]; }); eq([o.s[0].asm, o.s[0].no, o.s[0].at, o.s[0].eq, o.s[0].sheets.length], [[], 0, '', 0, 1], 'nonsense in the fields');
   const cr = K.Sr.cleanSending(j.sendings[0]).rec; eq({ id: 'sn-1', ...cr }, j.sendings[0], 'cleaning a sound one changes nothing');
 }
-throws(() => { const n = new Md.Model(); const j = JSON.parse(six().m.toJSON()); j.version = 28; n.load(JSON.stringify(j)); }, 'a newer file is refused');
+throws(() => { const n = new Md.Model(); const j = JSON.parse(six().m.toJSON()); j.version = Md.VERSION_LAST + 1; n.load(JSON.stringify(j)); }, 'a newer file is refused');
 K.done('send-marks');
