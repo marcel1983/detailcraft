@@ -31,7 +31,7 @@ for (const [name, rec, n] of [['cylinder', { shape: 'cylinder', d0: 600, h: 800 
   const m = put({ shape: 'ecc', ey: 100, c1: 10 }), text = m.toJSON(), q = new Model(); q.load(text); ok(q.toJSON() === text && build(q.state).welds.some(isSelf), 'saved and read again, the same');
   const refs = m.state.members.map((x) => ({ kind: 'member', id: x.id })); m.change('m', (tx) => T.transformRefs(tx, tx.s, refs, T.mirrorXf([5000, 0], [5000, 1000]))); let b = build(m.state); ok(b.welds.filter(isSelf).length === 1 && !b.problems.length, 'mirrored: still on its seam ' + b.problems.map((p) => p.text));
   m.change('r', (tx) => T.transformRefs(tx, tx.s, refs, T.rotateXf([0, 0], 30))); b = build(m.state); ok(b.welds.filter(isSelf).length === 1 && !b.problems.length, 'turned: too'); m.undo(); m.undo(); ok(m.toJSON() === text, 'and back');
-  ok(!/NaN|undefined/.test(writeIfc(m.state, build(m.state), markParts(build(m.state)), [])), 'IFC is written');
+  ok(!/NaN|undefined/.test(writeIfc(m.state, build(m.state), markParts(build(m.state)), []).replace(/'[0-9A-Za-z_$]{22}'/g, '')), 'IFC is written');   // an identifier is 22 letters by chance: it can hold "NaN"
 }
 // ---- a weld of a part with itself is only that ----
 {

@@ -5,6 +5,7 @@
  * how they are cut, the shop splices and the plates to cut, and last the notes that go with them. No DOM.
  *
  *   listSheets({ state, built, marks, schedule, nest, dims }) → [{ name, rows }] for writeXlsx; a list with nothing in it has no sheet
+ *   hasLists({ built, schedule }) → is there anything to list: steel, bolts, or the bars or welded mesh of footings and concrete
  *
  * The lists are the ones the tabs and the CSV files show, in the same units and words, so they always agree; what differs is that a number is
  * a number. Feet and inches cannot be one, so those lengths are written in decimal inches and their heading says so.
@@ -33,6 +34,8 @@ export function numbered(rows, numeric) {
 }
 
 const WELD_NUMBERS = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch']);
+
+export const hasLists = ({ built, schedule }) => !!(built.parts.length || built.bolts.length || schedule?.rows.length || built.rc?.mesh?.totals?.weight);
 
 export function listSheets({ state, built, marks, schedule, nest, dims = null }) {
   return withUnits(dims || dimStyle(), () => {

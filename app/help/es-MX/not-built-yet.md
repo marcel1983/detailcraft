@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: f4f73a86
+from: 7a90eb5e
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -14,7 +14,7 @@ DetailCraft es una versión temprana. Esta página enumera lo que todavía no ha
 | Recortar, dividir o unir miembros rolados solo por su flecha, y placas formadas; alargar una placa con contorno propio; un recorte que lleve una conexión a otro miembro | Marque primero {{ui:Los extremos, agujeros y conexiones siguen la curva}} en {{ui:Curva…}}; cambie la forma o el contorno en {{ui:Propiedades}}. Las vigas de canto variable, las placas dobladas y las placas con contorno propio se recortan, dividen y unen, y la conexión del extremo se conserva donde todavía queda bien ([Recortar, dividir y unir miembros](topic:select-and-change#trim-split-and-join-members)) |
 | Elegir con el puntero la línea de un giro o los tres puntos de una simetría; copias a lo largo de una trayectoria que se inclinen con ella; zapatas y escaleras en simetría en un plano inclinado | Escriba los puntos, o use un [plano de trabajo](topic:work-planes) con nombre; las copias a lo largo de un miembro quedan a plomo y pueden girar en planta ([Hacer una matriz de la selección](topic:select-and-change#array-a-selection)) |
 | Planos de trabajo que sigan a un miembro cuando se mueve; una elevación desarrollada a lo largo de un anillo; ejes curvos | Tome de nuevo el plano desde la cara; una elevación de un [plano con nombre](topic:work-planes) por cada tramo de un anillo |
-| Elementos de concreto y acero de planta escritos sobre los ejes de [otra rejilla](topic:grids-and-levels#add-a-turned-skewed-or-radial-grid) | Colóquelos por la primera rejilla y luego muévalos o gírelos |
+| Elementos de concreto y acero de planta escritos sobre los ejes de [otra rejilla](topic:grids-and-levels#add-a-turned-skewed-or-radial-grid) | Coloque el acero de planta por la primera rejilla y luego muévalo o gírelo. Un elemento de concreto no se puede mover: agregue a la primera rejilla los ejes que necesite |
 | Agujeros como aberturas reales en las piezas lejanas y en placas formadas, en la vista 3D | Las piezas cercanas tienen aberturas reales cuando la vista se detiene; más lejos un agujero es un tapón oscuro. Son reales en todas las exportaciones ([Ver los agujeros](topic:holes-and-copes#add-a-hole)) |
 | Muescas y otros cortes en miembros rolados y ángulos dobles; un corte de superficie curva que no sea el agujero debajo de un tubo; muescas en una solera dibujada como viga o contraviento | [Muescas, aberturas y cortes planos](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut) en toda sección recta; dibuje la solera como placa y cambie [su contorno](topic:shaped-plates) |
 | Un tubo redondo cortado para seguir la esquina redondeada de un tubo rectangular, o para asentar en un tubo rolado | Un tubo redondo se corta para asentar en otro tubo redondo o en la parte plana de uno rectangular, con su plantilla, el agujero debajo y el bisel alrededor del corte ([Extremos cortados a plomo o en ángulo](topic:end-cuts)) |

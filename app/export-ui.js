@@ -20,7 +20,7 @@ import { bomTables, fastenerNotes } from './marks.js';
 import { studList } from './studs.js';
 import { sectionsCsv, toCsv } from './csv.js';
 import { writeXlsx } from './xlsx.js';
-import { listSheets } from './lists-xlsx.js';
+import { hasLists, listSheets } from './lists-xlsx.js';
 import { cutListTables, plateCutTable } from './nest.js';
 import { spliceNc, spliceTable } from './splice-nc.js';
 import { withUnits, weightCols } from './dim-style.js';
@@ -171,7 +171,7 @@ export function mountExports(ctx) {
 
   /** Every list in one workbook, a sheet each, the numbers as numbers (lists-xlsx.js). */
   async function exportXlsx() {
-    if (!ctx.built.parts.length) { print(tr('app.export.nothing')); return; }
+    if (!hasLists(ctx)) { print(tr('app.export.nothing')); return; }
     const sheets = listSheets({ state: ctx.model.state, built: ctx.built, marks: ctx.marks, schedule: ctx.schedule, nest: nestResult(), dims: ctx.settings.dims });
     if (!(await download(safeName() + ' ' + tr('xlsx.file') + '.xlsx', new Blob([writeXlsx(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })))) return;
     print(tr('xlsx.saved', { n: sheets.length - 1 }));   // the last one holds the notes

@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * rc-phases.js — the weight of the bars of the whole structure by phase, for the report of report.js. No DOM.
+ *
+ *   phaseBars(state, schedule, phaseOf) → { kg: Map(phase → kg), concrete: Set(phase), loose }
+ *     phaseOf(n) → the report's phase a number belongs to, or null when the project has no such phase
+ *     kg         the bars of footings and of concrete beams, columns, slabs and walls, each in the phase of its element
+ *     concrete   the phases that have bars of such an element, not only of footings
+ *     loose      kg of the bars read from a file that are in no phase of the project: they are told apart, never put in the first one
+ *   meshWeight(built, schedule) → kg of welded mesh sheets: they have a list of their own and are in no bar weight
+ *   NO_BARS → a schedule with nothing in it, for the lists of a lot of steel
+ *
+ * Every weight is that of the bar's row in the bending schedule (weight of one bar times how many), so the phases and `loose` add up to
+ * the schedule's total. The row's weight also serves for a size read from a file that the table of rebar.js does not have.
+ */
+
+export const NO_BARS = Object.freeze({ rows: [], byFooting: new Map(), byElement: new Map() });
+
+export function phaseBars(state, schedule, phaseOf) {
+  const kg = new Map(), concrete = new Set(), byMark = (rows) => new Map((rows || []).map((r) => [r.mark, r.unitWeight]));
+  const add = (ph, v) => kg.set(ph, (kg.get(ph) || 0) + v), first = phaseOf(1), at = (n) => phaseOf(n || 1) || first;
+  // footings and the rest are marked apart: a mark read from a file may be one a footing has too
+  const feet = byMark(schedule?.footRows || schedule?.rows), rest = byMark(schedule?.rcRows);
+  const sum = (list, unit) => (list || []).reduce((s, { group, mark }) => s + (unit.get(mark) || 0) * group.count, 0);
+  for (const f of state.footings) add(at(f.phase), sum(schedule?.byFooting?.get(f.id), feet));
+  for (const e of state.rc?.elements || []) { const v = sum(schedule?.byElement?.get(e.id), rest); if (v) { add(at(e.phase), v); concrete.add(at(e.phase)); } }
+  let loose = 0;
+  const phase = new Map((state.rc?.loose || []).map((b) => [b.id, b.phase]));
+  for (const { group, mark } of schedule?.byElement?.get('loose') || []) {
+    const one = rest.get(mark) || 0;
+    for (const id of group.ids) { const n = phase.get(id), ph = n ? phaseOf(n) : null; if (ph) { add(ph, one); concrete.add(ph); } else loose += one; }
+  }
+  return { kg, concrete, loose };
+}
+
+export const meshWeight = (built, schedule) => (schedule?.byElement?.size ? built?.rc?.mesh?.totals?.weight || 0 : 0);
