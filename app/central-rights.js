@@ -25,6 +25,7 @@
  *   partOf(who) → 'phases' | 'kinds' | 'zones' | ''     what he has only a part of, for the words of a refusal
  *   zoneIn(state, zone, things) → [bool]     is any piece that each of these [list, thing] goes by at least partly in the zone? for a list somebody filters
  *   reach(who, state) → { n, of, j, jOf }     how many of the pieces, and of the connections, he may change by his rights as they are, and how many there are: every one is asked by limitWhy
+ *   calledAs(state, list, x) → { list, id, type?, profile?, place? }     a piece, for the words
  *   askMany(fn) → what fn() gives      many limitWhy of the same states without looking all up again each time
  *   lockWhy(now, after, mayUnlock) → null, or { code: 'locked' | 'unlock' }   lock.js: the same rule Model.change has, here for edits that crossed on the way
  *   cleanCopyOf(x)         { project, q, w (copy-clock.js) } of a copy taken from the server, or null
@@ -128,7 +129,7 @@ const phasesOf = (state, list, x) => ownersOf(state, list, x).map((o) => (o ? o.
 const nothingIn = (list, x) => !x || list === 'loads' && !x.items?.length || (list === 'lots' && !x.rule || list === 'bundles') && !x.ids?.length;   // an empty truck is of no phase
 
 /** Each record of plant steel that is other, as a step of its own. */
-const plantSteps = (now, after) => { const a = new Map((now.plant || []).map((x) => [x.id, JSON.stringify(x)])), b = new Map((after.plant || []).map((x) => [x.id, JSON.stringify(x)])); return [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).map((id) => ({ o: 'put', path: ['plant', '#' + id] })); };
+export const plantSteps = (now, after) => { const a = new Map((now.plant || []).map((x) => [x.id, JSON.stringify(x)])), b = new Map((after.plant || []).map((x) => [x.id, JSON.stringify(x)])); return [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).map((id) => ({ o: 'put', path: ['plant', '#' + id] })); };
 export function limitWhy(who, ops, now, after, { sheets = null } = {}) {
   if (!limited(who)) return null;
   if (!keepIndex) index = new Map(); sheetsBy = sheets;
@@ -176,11 +177,13 @@ function placedBy(state, list, x) {
   mapExtra(x, { footing: (id) => { const f = byId(state, 'footings', id); if (f) out.push({ list: 'footings', id, x: f }); return id; } }); return out;
 }
 let counted = null;   // while reach() counts for one person in one state: whether each piece is in his zones, since every joint asks for its pieces again
+/** What a piece is, for the words of a refusal (central-words.js thing): no mark, which would take the whole model. */
+export function calledAs(state, list, x) { let place = ''; try { const p = placeIn(state, list, x); place = p ? placeOf(state, p[0][0], p[0][1]).slice(0, 60) : ''; } catch { /* without it */ } return { list, id: String(x.id), ...Object.fromEntries(['type', 'profile', 'name', 'kind'].filter((k) => typeof x[k] === 'string' && x[k]).map((k) => [k, x[k].slice(0, 80)])), ...(place ? { place } : {}) }; }
 const namesOf = (zones) => zones.map((z) => z.name);
 function zoneWhy(zones, ops, now, after) {
   const was1 = counted || new Map(), is1 = now === after ? was1 : new Map(), whole = (list) => ({ code: 'whole', what: list, of: 'zones', zones: namesOf(zones) });
   const inside = (state, o) => { const known = state === now ? was1 : is1; let v = known.get(o.x); if (v === undefined) { const p = placeIn(state, o.list, o.x); known.set(o.x, v = p ? covered(zones, p) : null); } return v; };
-  const say = (state, o, left) => { const p = placeIn(state, o.list, o.x); let place = ''; try { place = p ? placeOf(state, p[0][0], p[0][1]).slice(0, 60) : ''; } catch { /* without it */ } return { code: 'zone', what: { list: o.list, id: String(o.id), ...Object.fromEntries(['type', 'profile', 'name', 'kind'].filter((k) => typeof o.x[k] === 'string' && o.x[k]).map((k) => [k, o.x[k].slice(0, 80)])), ...(place ? { place } : {}) }, zones: namesOf(zones), ...(left ? { left: true } : {}) }; };
+  const say = (state, o, left) => ({ code: 'zone', what: calledAs(state, o.list, o.x), zones: namesOf(zones), ...(left ? { left: true } : {}) });
   return each(ops, now, after, (list, was, is) => {
     const a = placedBy(now, list, was), b = placedBy(after, list, is); if (!a.length && !b.length && !(nothingIn(list, was) && nothingIn(list, is))) return whole(list);
     for (const [state, l, left] of [[now, a, false], [after, b, !!was]]) for (const o of l) { const v = o && inside(state, o); if (!o || v === null) return whole(list); if (!v) return say(state, o, left && a.some((q) => q?.id === o.id)); }

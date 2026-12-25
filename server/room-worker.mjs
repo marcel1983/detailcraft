@@ -2,7 +2,7 @@
 /**
  * room-worker.mjs — the worker thread one open project runs in (projects.mjs starts it). What comes from the network is unpacked here, not in the thread that answers everybody.
  *   in   { id, do, args } → { id, ok } | { id, error: { code } }      { conn, who, token, bytes }  a message of a person in the project → { done: conn }
- *   out  { to: conn | null (all), except, bytes }      { drop: conn }
+ *   out  { to: conn | null (all), except, bytes }      { drop: conn }      { act }  a line for the history beside the model (acts.mjs)
  */
 import { parentPort, workerData } from 'node:worker_threads';
 import { pack, unpack } from '../app/live-client.js';
@@ -34,14 +34,17 @@ const DO = {
     Store.make(dir, m.toJSON(), { by: who.name, byId: who.id });
     return { warnings };
   },
-  open({ guard, zoned = [] }) { room = new Room(new Store(dir, { keep }), { guard, send: (c, m) => post(c, m), all: (m, except) => post(null, m, except ?? null), drop: (c) => parentPort.postMessage({ drop: c }) }); const r = room.open(); room.near.people = zoned; return { ...r, warnings: room.warnings }; },
+  open({ guard, zoned = [], people = null }) { room = new Room(new Store(dir, { keep }), { guard, act: (act) => parentPort.postMessage({ act }), send: (c, m) => post(c, m), all: (m, except) => post(null, m, except ?? null), drop: (c) => parentPort.postMessage({ drop: c }) }); const r = room.open(); room.near.people = zoned; room.reserve.setPeople(people); setInterval(() => { try { room.reserve.tick(); } catch (e) { parentPort.postMessage({ trouble: String(e?.stack || e).slice(0, 2000) }); } }, 10e3).unref(); return { ...r, warnings: room.warnings }; },
   leave: ({ conn }) => room.leave(conn),
   who: ({ conn, who }) => room.setWho(conn, who),
   guard: ({ guard }) => room.setGuard(guard),
+  people: ({ people }) => { room.reserve.setPeople(people); return true; },
+  reserveList: ({ who }) => room.reserve.list(who), reserve: ({ who, ...how }) => room.reserve.take(who, how),
+  reserveDo: ({ who, id, what, ...a }) => { const V = room.reserve; return what === 'longer' ? V.longer(who, id, a.hours) : what === 'end' ? V.end(who, id, a.why) : what === 'give' ? V.give(who, id, a.ids) : what === 'with' ? V.share(who, id, a.with) : V.ask(who, id, a.note); },
   zoned: ({ zoned }) => { room.near.people = zoned; return true; }, zones: ({ zones }) => zonePlan(room.model.state, zones), lineUp: ({ zone }) => lineUp(room.model.state, zone), reach: ({ people }) => reachOf(() => ({ state: room.model.state, q: room.q }), people),
   info: () => ({ q: room.q, people: [...room.conns.values()].map((x) => x.who.name), members: room.model.state.members.length, name: room.model.state.name, phases: room.model.state.phases }),
   versions: () => room.versions(), edits: ({ q }) => room.edits(q),
-  keep: ({ who, label }) => room.keep(who, label), letGo: ({ q }) => room.letGo(q), goBack: ({ q, who, all }) => room.goBack(q, who, all),
+  keep: ({ who, label }) => room.keep(who, label), letGo: ({ q }) => room.letGo(q), goBack: ({ q, who, all, end }) => room.goBack(q, who, all, end),
   file: ({ q }) => room.fileAt(q ?? room.q), takeCopy: ({ who }) => room.takeCopy(who, id),
   plan: ({ text, q, who }) => { try { return room.plan(text, q, who, id); } catch (e) { throw e.code ? e : Object.assign(e, { code: 'not-model', say: e.message }); } },
   look: ({ plan, take, who }) => room.look(plan, take, who), join: ({ plan, take, q, who, label, big }) => room.join3(plan, take, q, who, label, big),

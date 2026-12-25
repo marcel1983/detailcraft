@@ -26,6 +26,7 @@ import { guardApi } from './api-guard.mjs';
 import { takeBackApi } from './api-takeback.mjs';
 import { removedApi } from './api-removed.mjs';
 import { historyApi } from './api-history.mjs';
+import { reserveApi } from './api-reserve.mjs';
 import { Acts } from './acts.mjs';
 import { program, fileOf } from './program.mjs';
 import { PackedFiles, coding, squeeze, LEAST } from './pack.mjs';
@@ -38,7 +39,7 @@ import { size } from './copies.mjs';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
 /** The answers that may go out packed: long ones without a secret. */
-const LONG = /^p\/[0-9a-f]{16}\/(?:edits\/\d+|plan|look|takeback|takeback\/list|history|zones)$/;
+const LONG = /^p\/[0-9a-f]{16}\/(?:edits\/\d+|plan|look|takeback|takeback\/list|history|zones|reserve)$/;
 export const SMALL = 64e3, FILE = 200e6, TEXT = 50e6, MESSAGE = 32e6;
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'devshell/app.json'), 'utf8')).packed.build; } catch { return ''; } })();
 const COOKIE = 'dc_session', no = (code, status = 400, more = {}) => Object.assign(new Error(code), { code, status, more });
@@ -68,7 +69,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   let nextConn = 0, toldOf = false;
   /** The program's files on the disk are others than when this server started: nothing new is begun with them, and who is in is told once. */
   const changed = (anew = false) => { const c = prog.changed(Date.now(), anew); if (c && !toldOf) { say('the program on the disk is another one now: start the server again'); const m = pack({ t: 'warn', b: { dc: 'program' } }); for (const x of conns.values()) if (x.joined) x.send(m); } toldOf = c; return c; };
-  projects.changed = changed;
+  projects.changed = changed; projects.users = () => users.list().filter((u) => !u.off); projects.onAct = (id, act) => { if (projects.get(id)) acts.after(id, act); };
 
   const signedIn = (req) => users.session(cookies(req.headers.cookie).get(COOKIE));
   const from = (req) => String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
@@ -126,7 +127,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     ['POST', /^p\/([0-9a-f]{16})\/copy$/, SMALL, async ({ s, m, res }) => { const { p, who } = inProject(s, m[1]), t = await projects.ask(p.id, 'takeCopy', { who }); acts.after(p.id, { ...by(s), k: 'copy' }); await file(res, t, `${p.name}.detailcraft`); return null; }],
     ['POST', /^p\/([0-9a-f]{16})\/keep$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1]); if (!who.rights.length) throw no('right', 403); const label = text(body.label, 120), q = await projects.ask(p.id, 'keep', { who, label }); acts.after(p.id, { ...by(s), k: 'keep', label, q }); return { q }; }],
     ['POST', /^p\/([0-9a-f]{16})\/letgo$/, SMALL, async ({ s, m, body }) => { const { p } = inProject(s, m[1], 'manage', true), q = edit(body.q), v = q === null ? null : (await projects.ask(p.id, 'versions')).find((x) => x.q === q); if (!v || !(await projects.ask(p.id, 'letGo', { q }))) throw no('old'); acts.after(p.id, { ...by(s), k: 'letgo', q, when: v.at, label: [v.kind === 'kept' ? v.label : '', ...(v.also || []).map((a) => a.label)].filter(Boolean).join(', ').slice(0, 120) }); say(`${s.user.name} let version ${q} of project ${p.id} go with time`); return {}; }],
-    ['POST', /^p\/([0-9a-f]{16})\/back$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1], 'manage', true), q = edit(body.q); if (body.all === true) for (const right of ['issue', 'status']) if (!who.rights.includes(right)) throw no('right', 403, { right }); if (q === null || !(await projects.ask(p.id, 'goBack', { q, who, all: body.all === true }))) throw no('old'); say(`${s.user.name} put project ${p.id} back to ${q}${body.all === true ? ', the production and the issues too' : ''}`); return {}; }],
+    ['POST', /^p\/([0-9a-f]{16})\/back$/, SMALL, async ({ s, m, body }) => { const { p, who } = inProject(s, m[1], 'manage', true), q = edit(body.q); if (body.all === true) for (const right of ['issue', 'status']) if (!who.rights.includes(right)) throw no('right', 403, { right }); if (q === null || !(await projects.ask(p.id, 'goBack', { q, who, all: body.all === true, end: body.end === true }))) throw no('old'); say(`${s.user.name} put project ${p.id} back to ${q}${body.all === true ? ', the production and the issues too' : ''}`); return {}; }],
     ['POST', /^p\/([0-9a-f]{16})\/name$/, SMALL, async ({ s, m, body }) => { const { p } = inProject(s, m[1], 'manage', true); const was = p.name; acts.around(p.id, { ...by(s), k: 'name', was, name: cleanLine(body.name, 80) }, () => projects.rename(p.id, body.name)); return {}; }],
     ['POST', /^p\/([0-9a-f]{16})\/remove$/, SMALL, async ({ s, m, body }) => { admin(s); const { p } = inProject(s, m[1]); if (body.name !== p.name) throw no('name'); const name = p.name, key = await projects.remove(p.id, s.user.shown); acts.after({ dir: path.join(projects.removed, key) }, { ...by(s), k: 'removed', name }); acts.after(null, { ...by(s), k: 'removed', name }); say(`${s.user.name} removed project ${p.id}`); return {}; }],
     ['GET', /^p\/([0-9a-f]{16})\/text\/(cc53-[0-9a-f]{14})$/, 0, async ({ s, m, res }) => { const { p } = inProject(s, m[1]), t = await projects.ask(p.id, 'text', { hash: m[2] }); if (t === null) throw no('gone', 404); const b = Buffer.from(t); res.writeHead(200, { ...heads, 'Content-Type': 'text/plain; charset=utf-8', 'Content-Length': b.length, 'Content-Disposition': 'attachment' }); res.end(b); return null; }],
@@ -152,7 +153,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
         projects: projects.list().map((p) => ({ id: p.id, name: p.name, bytes: size(projects.folder(p.id)), in: projects.peopleIn(p.id) })), removed: projects.removedList().reduce((a, x) => ({ n: a.n + 1, bytes: a.bytes + x.bytes }), { n: 0, bytes: 0 }), acts: acts.waiting(), packed: files.stats, people: users.list().length, notes: projects.notes.slice(-50).reverse().map((n) => ({ ...n, name: projects.get(n.project)?.name || n.project })) };
     }],
     ['POST', /^copy-now$/, SMALL, async ({ s }) => { admin(s); say(`${s.user.name} asked for a copy`); acts.after(null, { ...by(s), k: 'copynow' }); return copies.make('asked'); }],
-    ...[peopleApi, zonesApi, guardApi, takeBackApi, removedApi, historyApi].flatMap((f) => f(tools)),
+    ...[peopleApi, zonesApi, guardApi, takeBackApi, removedApi, historyApi, reserveApi].flatMap((f) => f(tools)),
   ];
 
   async function api(req, res, url) {

@@ -84,7 +84,7 @@ export class Kept {
 export function offlineUndo(model, client, isAway, changed = () => {}) {
   const undo = model.undo, redo = model.redo, was = Object.getOwnPropertyDescriptor(model, 'canRedo'), wasUndo = Object.getOwnPropertyDescriptor(model, 'canUndo');
   let floor = 0, back = []; const redone = new Map();
-  client.on?.('refused', (r) => { if (r.reason === 'asked' && redone.has(r.n)) back.push(redone.get(r.n)); redone.delete(r.n); });   // he said no to the question: it can still be redone
+  client.on?.('refused', (r) => { if ((r.reason === 'asked' || r.reason === 'reserved') && redone.has(r.n)) back.push(redone.get(r.n)); redone.delete(r.n); });   // he said no to the question, or the piece is reserved: it can still be redone
   const last = () => { const p = client.pending.at(-1); return p && p.kind === 'do' && p.n > floor && p.applied ? p : null; };
   model.undo = () => {
     if (!isAway()) return undo();

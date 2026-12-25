@@ -93,7 +93,7 @@ export const logOf = (dir, q) => path.join(dir, 'l-' + String(q).padStart(12, '0
 const putSound = (a, b) => { const d = fs.readFileSync(a); writeSafe(b, d); if (sum(fs.readFileSync(b)) !== sum(d)) throw new Error('the copy reads back different'); return d.length; };
 export function copyNow(from, to) {
   makeDir(to);
-  const files = modelFiles(from), take = ['project.json', 'seats.json', 'told.json', ...fs.readdirSync(from).filter((n) => ACTS.test(n))];
+  const files = modelFiles(from), take = ['project.json', 'seats.json', 'told.json', 'reserve.json', ...fs.readdirSync(from).filter((n) => ACTS.test(n))];
   const good = files.find((f) => { try { const meta = readJson(path.join(from, f.stem + '.json')); return sum(fs.readFileSync(path.join(from, f.stem + '.detailcraft'))) === meta.sum; } catch { return false; } });
   if (!good) throw new Error('no sound model file');
   // the journals from that file on, and the texts that are not in it yet
