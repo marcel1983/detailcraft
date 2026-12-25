@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: e00edd60
+from: a06db761
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -124,7 +124,7 @@ Con {{ui:Peralte de la cartela en la placa}} mayor que 0 se agrega una cartela b
 - Se hace en una viga horizontal que llega a escuadra a la columna. En una viga con pendiente, o que llega a la columna en ángulo en planta, ponga {{ui:Cartela en una viga inclinada o en ángulo}} en {{ui:Hacerla}}: su patín se corta entonces con el ángulo de la placa. Si no, una advertencia dice que se omitió. Una cartela con más peralte que longitud se advierte.
 - La [revisión de resistencia](topic:connection-checks-aisc) cubre una cartela bajo el patín empujado. Bajo el patín jalado dice "no revisado".
 - Una cartela empuja la columna donde su patín llega a la placa. Para poner ahí rigidizadores de columna, ponga {{ui:Rigidizadores de columna: dónde}} en {{ui:En el patín superior y el de la cartela}} o {{ui:En los dos patines de la viga y el de la cartela}}.
-- Una placa inclinada en los dos sentidos, o inclinada y con ranuras o cartela, se dibuja otra vez vista de frente, con sus medidas reales. Una placa solo en pendiente, o solo en ángulo en planta, tiene sus medidas reales en su plano de pieza.
+- Una placa inclinada en los dos sentidos, o inclinada y con ranuras o cartela, se dibuja otra vez vista de frente, con sus medidas reales. Una placa solo en pendiente, o solo en ángulo en planta, tiene sus medidas reales en su plano de pieza. Un proyecto con los planos [escritos a la manera nueva](topic:drawings#update-how-the-sheets-of-an-older-project-are-written) tiene esa vista para toda placa inclinada.
 
 ## Rigidizadores en la columna, alineados con los patines de la viga
 

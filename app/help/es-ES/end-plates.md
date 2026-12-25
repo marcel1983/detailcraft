@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: e00edd60
+from: a06db761
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -124,7 +124,7 @@ Con {{ui:Canto de la cartela en la chapa}} mayor que 0 se añade una cartela baj
 - Se hace en una viga horizontal que llega a escuadra al pilar. En una viga con pendiente, o que llega al pilar en ángulo en planta, ponga {{ui:Cartela en una viga inclinada o en ángulo}} en {{ui:Hacerla}}: su ala se corta entonces con el ángulo de la chapa. Si no, un aviso dice que se omitió. Una cartela con más canto que longitud se avisa.
 - La [comprobación de resistencia](topic:connection-checks-aisc) cubre una cartela bajo el ala empujada. Bajo el ala traccionada dice "no comprobado".
 - Una cartela empuja el pilar donde su ala llega a la chapa. Para poner ahí rigidizadores de pilar, ponga {{ui:Rigidizadores de pilar: dónde}} en {{ui:En el ala superior y la de la cartela}} o {{ui:En las dos alas de la viga y la de la cartela}}.
-- Una chapa inclinada en los dos sentidos, o inclinada y con taladros rasgados o cartela, se dibuja otra vez vista de frente, con sus medidas reales. Una chapa solo en pendiente, o solo en ángulo en planta, tiene sus medidas reales en su plano de pieza.
+- Una chapa inclinada en los dos sentidos, o inclinada y con taladros rasgados o cartela, se dibuja otra vez vista de frente, con sus medidas reales. Una chapa solo en pendiente, o solo en ángulo en planta, tiene sus medidas reales en su plano de pieza. Un proyecto con los planos [escritos a la manera nueva](topic:drawings#update-how-the-sheets-of-an-older-project-are-written) tiene esa vista para toda chapa inclinada.
 
 ## Rigidizadores en el pilar, alineados con las alas de la viga
 

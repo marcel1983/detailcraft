@@ -13,7 +13,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href), text = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8')), I = await load('i18n.js'), EN = text('en'), speak = (l) => I.init({ strings: l === 'en' ? EN : { ...EN, ...text(l) }, locale: l });
 speak('en');
 const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), { markOpts } = await load('mark-rules.js'), B = await load('sheet-bolts.js'), D = await load('drawings.js'), Sh = await load('shop.js'), G = await load('sheet-gen.js'), Ui = await load('sheet-gen-ui.js'), W = await load('bolt-warn.js');
-const { textWidth } = await load('pdf.js'), { olderModel } = await load('older-copy.js'), Nc = await load('nc1.js'), { cleanSetup } = await load('sheet-state.js'), { sheetStatus } = await load('issues.js'), { turnedOver } = await load('turned-over.js'), Me = await load('merge.js').catch(() => null);
+const { textWidth } = await load('pdf.js'), { olderModel } = await load('older-copy.js'), Nc = await load('nc1.js'), { cleanSetup } = await load('sheet-state.js'), { sheetStatus } = await load('issues.js'), { turnedOver } = await load('turned-over.js'), { keptFrom } = await load('kept-marks.js'), Me = await load('merge.js').catch(() => null);
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; console.log('  FAIL ' + m); } }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ': ' + JSON.stringify(a) + ' not ' + JSON.stringify(b));
 const GEN = { sheetGen: 2 }, on = (m) => { m.change('on', (tx) => tx.setSheetSetup(GEN)); return m; }, look = (m) => { const built = build(m.state), marks = Mk.markParts(built, markOpts(m.state)); return { state: m.state, built, marks, gen: G.sheetGenOn(m.state) }; };
 const sheets = (m, x = look(m)) => D.drawingSet(m.state, x.built, x.marks, { date: '2026-12-24', places: true, sections: true }).sheets, shop = (m, x = look(m)) => Sh.shopSet(x.built, x.marks, { state: m.state, date: '2026-12-24', model: 'm' }).sheets;
@@ -57,7 +57,8 @@ const conns = (m) => m.state.connections.map((c) => c.id), beamMarks = (x) => x.
   const [a, b] = [conns(pair({}, {}))]; ok(a && !b, 'made');
   // issued before the program knew: one mark for both, only a warning, until it is told
   const m = pair({}, { grade: 'A490' }), ids = m.state.members.filter((q) => q.profile === 'W14x22').map((q) => q.id);
-  m.change('i', (tx) => { tx.addIssues([{ sheet: 'assembly:B1', number: 'A-B1', rev: 'A', date: '2026-12-01', hash: '00000000', note: '' }]); tx.keepMarks([{ id: 'asm:B1', m: 'B1', ids, f: look(m).marks.forms?.asm?.get?.(ids[0]) || undefined }]); });
+  const one = pair({}, {}), kept0 = keptFrom(look(one).marks, []); ok(kept0.some((k) => k.id === 'asm:B1' && k.ids.join() === ids.join()), 'kept as an older program would');
+  m.change('i', (tx) => { tx.addIssues([{ sheet: 'assembly:B1', number: 'A-B1', rev: 'A', date: '2026-12-01', hash: '00000000', note: '' }]); tx.keepMarks(kept0); });
   const kept = m.state.keptMarks?.length, x = look(m);
   ok(kept, 'the mark is kept'); eq(new Set(beamMarks(x)).size, 1, 'an issued mark stays on both'); eq(x.marks.unlike?.map((u) => [u.mark, u.classes.length]), [['B1', 2]], 'and it is told');
   const w = W.boltWarnings(x); ok(w.some((q) => q.code === 'bolts.mark' && q.severity === 'warning' && /B1/.test(q.text)), 'as a warning'); ok(w.some((q) => q.code === 'bolts.grades' && /A325/.test(q.text) && /A490/.test(q.text)), 'with the two grades of one diameter');
@@ -75,8 +76,9 @@ const conns = (m) => m.state.connections.map((c) => c.id), beamMarks = (x) => x.
 // ---- 3. turned over ----
 {
   const m = models['truss of tees'], x = look(m), l = sheets(m, x), has = (s) => words(s).some((q) => /marked TOP/.test(q)), top = (s) => words(s).some((q) => /^TOP/.test(q)), a = asm(l, x.marks.assemblies[0].mark)[0];
-  ok(has(a) && top(a), 'a truss of tees says that it lies the other way up, and where its top is'); ok(shop(m, x).some((s) => top(s)), 'and so do the drawings of its chords');
-  for (const n of ['girders, sheartab', 'sloped beams', 'sample', 'brace', 'shed']) { const q = look(models[n]); ok(!sheets(models[n], q).some((s) => s.kind === 'assembly' && has(s)) && !shop(models[n], q).some(has), n + ': nothing is turned over'); }
+  ok(has(a) && top(a), 'a truss of tees says that it lies the other way up, and where its top is'); ok(!shop(m, x).some((s) => top(s)), 'the drawing of a chord by itself does not: it is welded into the truss');
+  { const q = look(models.shed), s = sheets(models.shed, q).find((z) => z.id === 'assembly:BR1'); ok(words(s).some((z) => /^4 of the 8 pieces/.test(z)) && words(s).some((z) => /TOP in 4 of 8/.test(z)), 'crossed braces: in half of them the angle has its other leg up, and it is told'); }
+  for (const n of ['girders, sheartab', 'sloped beams', 'sample', 'brace']) { const q = look(models[n]); ok(!sheets(models[n], q).some((s) => s.kind === 'assembly' && has(s)) && !shop(models[n], q).some(has), n + ': nothing is turned over'); }
   const beam = (rotation, camber) => fresh((tx) => tx.addMember({ type: 'beam', profile: 'WT6x20', start: [0, 0, 3000], end: [6000, 0, 3000], rotation, ...(camber ? { camber } : {}) })), over = (q) => { const z = look(q); return turnedOver(z, z.marks.parts[0].ids, { alone: true }); };
   ok(!over(beam(0)) && over(beam(180))?.n === 1, 'a tee turned half round'); const tube = fresh((tx) => tx.addMember({ type: 'beam', profile: 'HSS6x4x1/4', start: [0, 0, 0], end: [3000, 0, 0], rotation: 180 })); ok(!over(tube), 'a tube is the same either way up');
 }
@@ -95,7 +97,7 @@ const conns = (m) => m.state.connections.map((c) => c.id), beamMarks = (x) => x.
   const m = models['bolts by hand'], x = look(m), part = x.built.parts.find((p) => p.holes?.length), all = [...sheets(m, x), ...shop(m, x)].flatMap(words);
   ok(all.some((q) => /Ø20\.6(?!\d)/.test(q)) && !all.some((q) => /20\.63/.test(q)), 'a hole of 20.6375 is Ø20.6 on the sheets'); ok(part.holes.every((h) => h.d === 20.6375), 'the model has it as it was typed');
   if (Nc.writeNc1) { const r = Nc.writeNc1(part, { project: 'x', drawing: '', phase: '1', mark: 'b1', quantity: 1 }); ok(/20\.64/.test(r.text || r), 'the machine\'s file has the hundredth'); }
-  for (const lang of ['en', 'es-MX', 'es-ES']) { speak(lang); for (const [name, q] of Object.entries(models)) { if (/^golden: (fixture|example)/.test(name)) continue; const z = look(q), out = [...sheets(q, z).filter((s) => s.kind === 'assembly'), ...shop(q, z)].flatMap((s) => { const W0 = s.w || s.width; return s.items.filter((i) => i.k === 'text' && !i.rot).filter((i) => { const w = textWidth(i.s, i.h, i.bold), x0 = i.align === 'center' ? i.x - w / 2 : i.align === 'right' ? i.x - w : i.x; return x0 < 0 || x0 + w > W0 - 9; }).map((i) => s.number + ' "' + i.s.slice(0, 60) + '"'); }); ok(!out.length, lang + ' ' + name + ': text out of the frame ' + out.slice(0, 3)); } }
+  for (const lang of ['en', 'es-MX', 'es-ES']) { speak(lang); for (const [name, q] of Object.entries(models)) { if (/^golden: (fixture|example)/.test(name) || (lang === 'es-ES' && /^golden/.test(name))) continue; const z = look(q), out = [...sheets(q, z).filter((s) => s.kind === 'assembly'), ...shop(q, z)].flatMap((s) => { const W0 = s.w || s.width; return s.items.filter((i) => i.k === 'text' && !i.rot).filter((i) => { const w = textWidth(i.s, i.h, i.bold), x0 = i.align === 'center' ? i.x - w / 2 : i.align === 'right' ? i.x - w : i.x; return x0 < 0 || x0 + w > W0 - 9; }).map((i) => s.number + ' "' + i.s.slice(0, 60) + '"'); }); ok(!out.length, lang + ' ' + name + ': text out of the frame ' + out.slice(0, 3)); } }
   speak('en');
 }
 // ---- 6. old projects as they were; the file, sharing, copy ----

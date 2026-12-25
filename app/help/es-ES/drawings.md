@@ -2,7 +2,7 @@
 title: Planos de disposición general y de conjunto
 summary: Genere plantas, alzados y un plano de conjunto por cada marca de conjunto a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de pernos de anclaje, pernos de anclaje, tabla de pernos, tabla de placas base, replanteo, emisión, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo cad, exportar planos, planos, disposición general, planta, alzado, plano de conjunto, tamaño de hoja, formato de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloide, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia del modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar
-from: 75ff4e76
+from: 62c548a5
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} de nuevo y el conjunto se vuelve a generar.
@@ -68,7 +68,7 @@ En {{ui:Plano de conjunto}}, elija {{ui:Tres vistas apiladas, cada una con sus c
 
 Para enviar tamaños y posiciones a aprobación antes de que importen las marcas, active {{ui:Añadir láminas de aprobación}} en los mismos ajustes. El juego trae entonces cada planta y alzado otra vez, numerados desde AP-01, con la sección de cada elemento en lugar de su marca. Las demás hojas conservan su número.
 
-Active {{ui:Listar dónde va cada conjunto}} para que cada plano de conjunto lleve una tabla con los ejes, la cantidad y los niveles de los conjuntos de esa marca. A/1–2 es sobre el eje A, del eje 1 al 2; B+1500 es 1500 mm después del eje B. Si no caben todos en la hoja, la última línea dice cuántos faltan.
+Active {{ui:Listar dónde va cada conjunto}} para que cada plano de conjunto lleve una tabla con los ejes, la cantidad y los niveles de los conjuntos de esa marca. A/1–2 es sobre el eje A, del eje 1 al 2; B+1500 es 1500 mm después del eje B. Si no caben todos en la hoja, la última línea dice cuántos faltan. El primer nivel es el del extremo que se nombra primero, sin importar hacia qué lado se dibujó la viga; si los dos extremos tienen el mismo nombre, va primero el nivel más bajo.
 
 ## Elija cómo se acota
 
@@ -213,6 +213,15 @@ El estado es la descripción de la última emisión de la hoja, por ejemplo "Par
 El logo y los datos del proyecto se quedan en este navegador y no se guardan en una plantilla de proyecto ni en un cajetín exportado. El archivo del modelo solo los tiene como salieron impresos en las hojas que usted emita, en las [copias que se guardan de ellas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): quien reciba el archivo puede ver esas hojas. {{ui:Guardar logo y datos…}} hace una copia privada para usarla en otro ordenador. Los datos van con el nombre del modelo, así que un modelo renombrado empieza con los campos vacíos. Un cajetín exportado sí lleva sus textos fijos.
 
 Un cajetín más ancho o más alto que la esquina libre de la hoja se dibuja más pequeño, del mismo tamaño en todo el juego. Lo que su cajetín no incluya (número de plano, hoja, escala, fecha o ref. del modelo) se imprime en pequeño bajo el marco.
+
+## Actualizar cómo se escriben los planos de un proyecto anterior
+
+Los planos ya emitidos no deben cambiar solos; por eso un proyecto hecho antes de esta versión conserva sus planos como estaban escritos. Una línea al pie de {{ui:Planos}} y de {{ui:Plano de taller}} lo dice. Elija {{ui:Ver qué cambia…}}: la ventana dice qué es distinto, cuántos tornillos dejan fuera o repiten los planos de ahora y qué planos emitidos quedarían como cambiados. {{ui:Actualizar los planos}} lo hace en un solo paso, que se puede deshacer. Los proyectos nuevos empiezan así, y {{ui:Cómo se escriben los planos}}, en el grupo {{ui:Hoja}} de la barra, permite volver atrás.
+
+- **Tornillos.** Cada tornillo está en el plano de una pieza, y de una sola: la que se lleva a la unión o, si se pone en taller, la pieza que lo lleva puesto. Los planos de conjunto y los planos propios de las escaleras suman la lista de tornillos. Cuando piezas de una misma marca llevan distintos tornillos de obra, por ejemplo en una jácena con viga por un lado y otra con vigas por los dos, el plano los lista por el lugar al que va cada pieza.
+- **Qué lado va arriba.** Una pieza puede estar dibujada al revés de como va en la obra: una celosía con cordones de perfil T, o una U girada media vuelta. La vista no cambia; las notas lo dicen y el lado que va arriba lleva la palabra ARRIBA, también junto al croquis de su contraflecha. Si solo algunas piezas van así, la nota dice cuántas y dónde.
+- **Chapas de testa inclinadas.** Vista a lo largo de la viga, una chapa inclinada parece más corta de lo que es. Las vistas de extremo y las secciones no dan entonces ni su altura ni la separación de sus agujeros; las da una vista de frente a la chapa, y también su plano de pieza. Los agujeros se dibujan como se ven.
+- **Diámetros de agujero.** Un agujero escrito como 20.6375 se lee Ø20.6, y los nombres de las chapas se redondean igual. El modelo y los archivos para las máquinas conservan el número exacto.
 
 ## Emitir planos y revisiones
 

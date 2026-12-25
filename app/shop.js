@@ -34,7 +34,7 @@ import { drawBlock, autoValues, fieldsOf, blockScales, clearScale } from './titl
 import { t } from './i18n.js';
 import { edgeLines, isBent } from './profiles.js';
 import { rowH, rowV, twoEnds } from './dimrows.js';
-import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit, sizeText, holeText, roundSizes, weightCols } from './dim-style.js';
+import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit, sizeText, holeText, roundSizes, roundingSizes, weightCols } from './dim-style.js';
 import { sheetGenOn } from './sheet-gen.js';
 import { turnedOver as upsideDown, turnedNotes, topBeside, topOnCamber } from './turned-over.js';
 import { placeRows } from './site-places.js';
@@ -719,7 +719,7 @@ const turnedOver = (look) => (look.hand ? { ...look, hand: { ...look.hand, arrow
 function weldMarks(sheet, part, info, ex, ey) {
   const crowded = (info.welds || []).some(({ w }) => w.dc || /^(endplate\.weld\.|moment\.weld\.tab|stiff\.weld\.to-flange-cjp)/.test(w.whereKey || ''));   // a plate of a prequalified connection has many welds: off its holes and inside the frame
   const holes = crowded ? sheet.items.filter((q) => q.k === 'circle').map((q) => ({ x0: q.c[0] - q.r - 0.8, x1: q.c[0] + q.r + 0.8, y0: q.c[1] - q.r - 0.8, y1: q.c[1] + q.r + 0.8 })) : [];
-  const S = { ...sheet, taken: holes, open: (box) => (!crowded || box.x0 > 12) && !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) }, seen = new Set();
+  const S = { ...sheet, taken: holes, open: (box) => ((!crowded && !roundingSizes()) || box.x0 > 12) && !S.taken.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1) }, seen = new Set();
   let left = 0;
   for (const { w, other, mark } of info.welds || []) {
     const at = other && weldSpot(part, other, w), key = at && [Math.round(at.x), Math.round(at.y), w.kind, w.size, ...(w.hand ? [w.hand] : [])].join();
