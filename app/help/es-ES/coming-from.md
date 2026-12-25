@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 0ee507b7
+from: 562206e1
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -30,7 +30,7 @@ Si tiene asimilada la cinta de Tekla Structures, elija el estilo de menú {{ui:C
 | Aplicar un componente de conexión y su cuadro | Seleccione la viga y elija {{ui:Chapas de testa}}. Los ajustes aparecen en el panel {{ui:Propiedades}}. Hay nueve: chapas de testa, cartelas de cortante, ángulos de alma, chapas de ala, placas de correa, empalmes, cartelas, ingletes y placas de base |
 | Componentes que crean una celosía, un pórtico con su cubierta o una escalera de caracol | {{ui:Desde un formulario}} los crea como estructura normal, y su formulario se puede volver a abrir para cambiarlos. Véase [Crear una celosía, un pórtico o una escalera de caracol desde un formulario](topic:forms) |
 | Placas cónicas, curvadas y torcidas, y sus plantillas | {{ui:Desde un formulario}} las crea, con costuras, boquillas, una plantilla para trazar a mano y un DXF. El plano dice lo exacta que es la plantilla. Véase [Curvar conos, tubos y placas torcidas](topic:rolled-and-twisted-plates) |
-| Componentes de tanques | {{ui:Desde un formulario}} crea un tanque soldado: cuerpo por anillos, fondo (traslapado o a tope, con su plano), placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos y capacidad. La cubierta, las aberturas y los accesorios todavía no están. Véase [Hacer un tanque](topic:tanks) |
+| Componentes de tanques | {{ui:Desde un formulario}} crea un tanque soldado: cuerpo por anillos, fondo (traslapado o a tope), placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos, capacidad, sus planos y una memoria de cálculo. La cubierta, las aberturas y los accesorios todavía no están. Véase [Hacer un tanque](topic:tanks) |
 | Conexión automática, o copiar una unión a uniones similares | Seleccione una unión y elija {{ui:Aplicar a similares (n)}} |
 | Numerar con series y números de inicio | {{ui:Reglas de marcas…}} en la pestaña {{ui:Lista de materiales}}: prefijo y primer número por tipo de pieza, fase, perfil, material o nombre, cifras, y qué hace iguales a dos piezas, con las marcas viejas y nuevas lado a lado antes de aplicar ([Definir sus propias reglas de marcas](topic:set-mark-rules)). No hay comando que ejecutar tras un cambio: las marcas se actualizan solas |
 | Herramientas de corte, ajuste y corte poligonal | Entallas, extremos cortados a plomo o en ángulo, y en toda sección recta [muescas, entallas en ángulo en planta, aberturas, cortes por un contorno y segundos cortes planos](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut). Los recortes de unión son automáticos |

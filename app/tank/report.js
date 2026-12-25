@@ -5,6 +5,7 @@
  * for a licensed engineer. No DOM.
  *
  *   tankTables(res, { t, date }) → [{ title, head, rows, numeric }]      res: calcTank's answer with ok
+ *   opts of the next two: the same, and `tables` when they are made already (tank-report.js)
  *   tankPdf(res, opts) → { bytes, pages, missing } · tankCsv(res, opts) → text
  */
 import { reportPdf } from '../frame/frame-pdf.js';
@@ -53,6 +54,6 @@ export function tankTables(res, { t: plain, date = '' }) {
   return T;
 }
 export function tankPdf(res, o) {
-  const { t } = o; return reportPdf(tankTables(res, o), { title: t(K + 'rep.title'), sub: [res.v.name, o.date].filter(Boolean).join('   '), paper: res.v.units === 'us' ? 'letter' : 'a4', page: (n, all) => t('aisc.aid') + '   ' + t('aisc.rep.page', { n, of: all }), continued: t('aisc.rep.cont') });
+  const { t } = o; return reportPdf(o.tables || tankTables(res, o), { title: t(K + 'rep.title'), sub: [res.v.name, o.date].filter(Boolean).join('   '), paper: res.v.units === 'us' ? 'letter' : 'a4', page: (n, all) => t('aisc.aid') + '   ' + t('aisc.rep.page', { n, of: all }), continued: t('aisc.rep.cont') });
 }
-export const tankCsv = (res, o) => reportCsv([{ title: o.t(K + 'rep.title'), head: [o.t('aisc.aid')], rows: [] }, ...tankTables(res, o)]);
+export const tankCsv = (res, o) => reportCsv([{ title: o.t(K + 'rep.title'), head: [o.t('aisc.aid')], rows: [] }, ...(o.tables || tankTables(res, o))]);

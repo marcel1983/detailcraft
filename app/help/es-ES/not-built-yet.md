@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 8cc0d197
+from: 8f6c264c
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -29,7 +29,7 @@ DetailCraft es una versión temprana. Esta página indica lo que todavía no hac
 
 | Aún no | Alternativa, hoy |
 |---|---|
-| La cubierta, las aberturas, los accesos y los demás planos de un tanque; fondos traslapados sin placas anulares, fondos con pendiente y anillos de perfiles que no sean ángulos; el viento, el sismo y los anclajes de un tanque; la ranura al pie del cuerpo sobre placas anulares gruesas; tanques horizontales y atornillados | El cuerpo por anillos, un fondo traslapado o a tope con su plano, placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos, capacidad y el espesor por el líquido ([Hacer un tanque](topic:tanks)). Dibuje lo demás como placas y barras; el ingeniero lo calcula |
+| La cubierta, las aberturas y los accesos de un tanque; juntas en U, en doble V y con bisel en una sola placa en las costuras de su cuerpo; fondos traslapados sin placas anulares, fondos con pendiente y anillos de perfiles que no sean ángulos; el viento, el sismo y los anclajes de un tanque; la ranura al pie del cuerpo sobre placas anulares gruesas; tanques horizontales y atornillados | El cuerpo por anillos, un fondo traslapado o a tope, placas anulares, ángulo superior y anillos rigidizadores, con soldaduras, pesos, capacidad, tres planos, el espesor por el líquido y su memoria ([Hacer un tanque](topic:tanks)). Dibuje lo demás como placas y barras; el ingeniero lo calcula |
 | Peldaños compensados y la meseta de una escalera de caracol unida al forjado | Tramos rectos ([Escaleras](topic:stairs)) y escaleras de caracol ([desde un formulario](topic:forms)). El [generador de escaleras de acero](topic:steel-stair) añade descansillos, pasamanos con barrotes y peldaños de rejilla o de bandeja plegada, y escaleras en L y en U de varios niveles |
 | Barandillas de barra plana o secciones abiertas, en escaleras de caracol, en una escalera con una sola zanca central, y tubos que terminen en los postes o rodeen los tensores de un descansillo | [Barandillas](topic:railings) de tubo en tramos rectos, descansillos, bordes de losa y vigas; dibuje las demás como elementos |
 | En una escalera con giros, descansillos y niveles: angulares de unión, asientos, placas embebidas en el hormigón, zapatas bajo sus postes y la unión de un descansillo con el acero del edificio | Sus demás [uniones](topic:steel-stair) se hacen con tamaños iniciales que su ingeniero debe confirmar; estas las coloca usted |
