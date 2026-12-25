@@ -41,7 +41,8 @@ export async function boot(cfg) {
     app: cfg.app, appName: cfg.appName, apiVersion: cfg.apiVersion || SHARED_API_VERSION,
     base: new URL('addons/', new URL(cfg.build, location.href)).href,
     // No addons/index.json in the build: do not ask for it (a 404 would land in the console of every app).
-    fetchJson: cfg.bundled ? undefined : async (u) => (/\/addons\/index\.json$/.test(u) ? null : fetchJsonQuiet(u)),
+    // the shop's server gives each version of the program an address of its own (server/program.mjs): what is kept of it is always the right one
+    fetchJson: cfg.bundled ? (/^\/v\/[0-9a-f]{12}\//.test(cfg.build) ? (u) => fetchJsonQuiet(u, 'default') : undefined) : async (u) => (/\/addons\/index\.json$/.test(u) ? null : fetchJsonQuiet(u)),
     makeApi: (base, addon) => mod.sharedApi(base, addon, registry),
     ...(trust && trust.bundledOnly && trust.bundledOnly() ? { packages: trust.NO_PACKAGES } : {}),   // a store build (A.11, session addons)
   });
@@ -60,7 +61,7 @@ export async function boot(cfg) {
   await loader.start();
   return api;
 }
-async function fetchJsonQuiet(u) { try { const r = await fetch(u, { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch { return null; } }
+async function fetchJsonQuiet(u, cache = 'no-cache') { try { const r = await fetch(u, { cache }); return r.ok ? await r.json() : null; } catch { return null; } }
 
 // Start on the page (module scripts run after the page is parsed, after the app's own entry module).
 const tag = typeof document !== 'undefined' ? document.getElementById('cc-addons') : null;

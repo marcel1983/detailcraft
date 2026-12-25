@@ -73,7 +73,7 @@ export class Removed {
 
   back(key, name, lang) {
     const P = this.P, x = this.list().find((k) => k.key === key);
-    if (!x) throw fail('gone');
+    if (!x) throw fail('gone'); P._sound();
     if (P.moving.has(x.id)) throw fail('stopped');
     const dir = path.join(this.dir, key), to = path.join(P.dir, x.id), file = path.join(dir, 'project.json');
     const may = () => { if (P.all.has(x.id) || fs.existsSync(to)) throw fail('here'); return P.freeName(name === undefined ? x.name : name, x.id); };
