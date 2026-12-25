@@ -15,7 +15,7 @@ const I = await load('i18n.js'); I.init({ strings: strings('en') });
 const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), { markOpts } = await load('mark-rules.js'), D = await load('drawings.js'), Sh = await load('shop.js'), { sampleModel } = await load('sample.js');
 const B2 = await load('bars2.js'), Bl = await load('bar-list-rec.js'), { cleanBarSettings } = await load('rc/bar-settings.js'), It = await load('rc/inner-ties.js'), G = await load('sheet-gen.js'), { cleanSetup } = await load('sheet-state.js'), Ui = await load('sheet-gen-ui.js');
 const Rd = await load('rc-detail.js'), Rb = await load('rebar.js'), Bars = await load('rc/bars.js'), Sc = await load('rc/schedule.js'), Fr = await load('foot-rec.js'), { olderModel } = await load('older-copy.js'), Lv = await load('live.js');
-const Ve = await load('ver-rec.js'), Ba = await load('ver-back.js'), Di = await load('cmp-diff.js'), Me = await load('cmp-merge.js'), Ri = await load('central-rights.js'), Jo = await load('central-join.js'), Cw = await load('central-words.js'), Wo = await load('cmp-words.js');
+const Ve = await load('ver-rec.js'), Ba = await load('ver-back.js'), Di = await load('cmp-diff.js'), Me = await load('cmp-merge.js'), Ri = await load('central-rights.js'), Jo = await load('central-join.js'), Cw = await load('central-words.js');
 let pass = 0, fail = 0; const shape = (v) => JSON.stringify(v) ?? 'undefined', ok = (c, m, x = '') => { if (c) pass++; else { fail++; console.log('  FAIL ' + m + (x === '' ? '' : ' — ' + (typeof x === 'string' ? x : shape(x)).slice(0, 400))); } return !!c; };
 const eq = (a, b, m) => ok(shape(a) === shape(b), m, shape(a).slice(0, 300) + ' vs ' + shape(b).slice(0, 300)), near = (a, b, tol, m) => ok(Math.abs(a - b) <= tol, m, a + ' / ' + b), says = (fn, m) => { try { fn(); ok(false, m + ': it was taken'); return ''; } catch (e) { ok(!/undefined|\{|bar2\./.test(e.message), m + ': in words', e.message); return e.message; } };
 const go = (m, fn) => { let r; m.change('x', (tx) => { r = fn(tx); return true; }); return r; }, open = (text) => { const m = new Md.Model(), warnings = m.load(text); return Object.assign(m, { said: (Array.isArray(warnings) ? warnings : warnings?.warnings || Md.readModel(text).warnings || []).map(String) }); }, ver = (m) => JSON.parse(m.toJSON()).version;
@@ -155,6 +155,8 @@ const get = (k, s) => { try { return VALUES[k][1](s); } catch { return undefined
   const n = Q.model.state.barLists.length; go(dan.m, (tx) => sent(tx, ['909'])); await settle(); eq([Q.model.state.barLists.length, dan.m.state.barLists.length], [n, n], 'who only draws cannot send a list'); ok(dan.told.length, 'and is told');
   ok(boss.live.hash() === Q.live.hash() && dan.live.hash() === Q.live.hash(), 'all three are the same'); boss.c.leave(); dan.c.leave(); const again = room(null, path.join(TMP, 'p')); eq(again.live.hash(), Q.live.hash(), 'and it starts with the same'); fs.rmSync(TMP, { recursive: true, force: true });
 }
-void Wo;
+{ // every text there is a key for, in the three languages, and what the window says after each of its steps
+  for (const l of ['en', 'es-MX', 'es-ES']) { const T = strings(l); for (const k of ['go', 'back', 'bars', 'bars-back'].map((x) => 'sgen.done.' + x).concat(Object.keys(strings('en')).filter((x) => x.startsWith('bar2.')), ['rule', 'each', 'list', 'hoops'].map((x) => 'bar2.k.' + x))) ok(T[k], l + ': ' + k); }
+}
 console.log('detailcraft bar2 record: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -82,8 +82,8 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
     const lists = (to) => { const c = barChange(state, to); return note(!c.n ? tr('bar2.gen.none') : c.changed ? tr('bar2.gen.count', c) : tr('bar2.gen.same', c)); };
     // three steps: the older way, the sheets the newer way (2), the lists of bars too (3); each step back goes to the one before it
     if (bars) body.push(p(tr('sgen.on')), p(tr('bar2.gen.on')), lists(next), act('bars-back', tr('bar2.gen.back'), (tx) => tx.setSheetSetup({ sheetGen: 2 })));
-    else if (genOf(state) === 2) body.push(p(tr('sgen.on')), p(tr('bar2.gen.old')), p(tr('bar2.gen.what')), lists(withGen(state, SHEET_GEN)), act('bars', tr('bar2.gen.go'), (tx) => tx.setSheetSetup({ sheetGen: SHEET_GEN })));
-    if (f.on && !bars) body.push(...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('back', tr('sgen.back'), (tx) => { tx.setSheetSetup({ sheetGen: null }); tx.keepMarks(stay); }));
+    else if (genOf(state) === 2) body.push(p(tr('sgen.on')), p(tr('bar2.gen.old') + ' ' + tr('bar2.gen.if')), lists(withGen(state, SHEET_GEN)), act('bars', tr('bar2.gen.go'), (tx) => tx.setSheetSetup({ sheetGen: SHEET_GEN })));
+    if (f.on && !bars) body.push(...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('back', tr('bar2.gen.sheets-back'), (tx) => { tx.setSheetSetup({ sheetGen: null }); tx.keepMarks(stay); }));
     if (!f.on) {
       body.push(p(tr('sgen.what')), el('ul', {}, el('li', {}, tr('sgen.what.bolts') + (f.none || f.twice ? ' ' + tr('sgen.what.count', { none: f.none, twice: f.twice }) : '')), ...['turned', 'lean', 'sizes'].map((k) => el('li', {}, tr('sgen.what.' + k))), el('li', {}, tr('bar2.gen.what'))), note(tr('sgen.what.same')), lists(next),
         ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('go', tr('sgen.go'), (tx) => { tx.setSheetSetup({ sheetGen: SHEET_GEN }); tx.keepMarks(stay); }));
