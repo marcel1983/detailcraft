@@ -2,6 +2,7 @@
 /**
  * central-words.js — the names and values of the shop's server (server/naming.mjs) in the reader's language, for its pages (server/web/) and for a window that works on it (central.js).
  *
+ *   sayBars(field, value) → what a project says of its bars (rc/bar-settings.js, rc/inner-ties.js) in words, '' for anything else
  *   thing(what) → 'Beam b3 (W16X31), A/1–2' · FIELD(field, list) · ofConcrete(field) → 'width', '' when there is no word · plainly(value, field) · value(json)
  */
 import { t, has } from './i18n.js';
@@ -21,6 +22,16 @@ export function ofConcrete(f) {
   return '';
 }
 export const FIELD = (f, list) => (f ? (String(list).startsWith('rc') && !has('central.field.' + f) && ofConcrete(f)) || t(list === 'loads' && TRUCK.includes(f) ? 'central.field.truck' : has('central.field.' + f) ? 'central.field.' + f : 'central.field.other', { field: f }) : '');
-export const plainly = (v, f) => (typeof v === 'string' && f === 'position' && has('app.pos.' + v) ? t('app.pos.' + v) : value(v === null || v === undefined ? null : JSON.stringify(v)));
+const bars = (list) => list.map((n) => String(n)).join(', ');
+export function sayBars(f, v) {
+  const k = String(f).replace(/^settings\./, ''), o = v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  if (k === 'barStock' && o) return Object.entries(o).map(([size, l]) => (size === '*' ? t('bar2.say.every') : size) + ': ' + bars(Array.isArray(l) ? l : [])).join('; ');
+  if (k === 'barCut' && o) return t('bar2.say.cut', { kerf: o.kerf ?? 0, extra: o.extra ?? 0, keep: o.keep ?? 0 });
+  if ((k === 'hookR' || k === 'hookO') && (v === 'auto' || v === 'one')) return t('bar2.hook.' + v);
+  if ((k === 'inner' || k === 'ties.inner.k') && typeof v === 'string' && has('bar2.k.' + v)) return t('bar2.k.' + v);
+  if ((k === 'ties.inner.w' || k === 'ties.inner.d') && Array.isArray(v)) return bars(v) || t('central.join.empty');
+  return '';
+}
+export const plainly = (v, f) => sayBars(f, v) || (typeof v === 'string' && f === 'position' && has('app.pos.' + v) ? t('app.pos.' + v) : value(v === null || v === undefined ? null : JSON.stringify(v)));
 /** A value as people read it. */
 export const value = (s) => { if (s === null) return t('central.join.empty'); let v; try { v = JSON.parse(s); } catch { return s + '…'; } return typeof v === 'string' ? v || t('central.join.empty') : typeof v === 'number' ? v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 3 }) : typeof v === 'boolean' ? t(v ? 'central.yes' : 'central.no') : Array.isArray(v) && v.every((x) => typeof x === 'number') ? v.map((x) => +x.toFixed(2)).join('; ') : s; };

@@ -13,7 +13,10 @@
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
-import { SHEET_GEN, sheetGenOn } from './sheet-gen.js';
+import { SHEET_GEN, sheetGenOn, barListOn, genOf } from './sheet-gen.js';
+import { barWays } from './bars2.js';
+import { bendingSchedule } from './rebar.js';
+import { rcBuild, mergeSchedule } from './rc-detail.js';
 import { cleanSetup } from './sheet-state.js';
 import { boltCount, elsewhere } from './sheet-bolts.js';
 import { sheetStatus } from './issues.js';
@@ -26,6 +29,13 @@ const SHOWN = 40;
 export function sheetFacts({ state, built, marks }) {
   const on = sheetGenOn(state), n = on ? { all: built.bolts.length, none: 0, twice: 0 } : boltCount({ state, built, marks });
   return { on, ...n, lost: elsewhere({ state, built, marks }).none.length, unlike: marks.unlike || [] };
+}
+/** How many marks the lists of bars have now, and how many of them would be of other bars, or gone, or new, in `next`. */
+export function barChange(state, next) {
+  const of = (s) => new Map(mergeSchedule(bendingSchedule(s.footings || [], barWays(s)), rcBuild(s)).rows.map((r) => [r.mark, JSON.stringify([r.bar, r.shape, Object.entries(r.dims).map(([k, v]) => k + Math.round(v)), Math.round(r.length), r.count, r.elements])]));
+  const a = of(state), b = of(next); let changed = 0;
+  for (const m of new Set([...a.keys(), ...b.keys()])) if (a.get(m) !== b.get(m)) changed++;
+  return { n: a.size, changed };
 }
 export function wouldChange(state, next, draw, marks, nextMarks = marks) {
   const out = [];
@@ -68,10 +78,14 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
       if (edit(label, (tx) => { fn(tx); return true; }) === null) return;
       dlg.close(); after(); dialogs.find((d) => d.open)?.querySelector('select')?.focus(); ctx.print?.(tr('sgen.done.' + done()));   // the line's button is gone: Ctrl+Z must still be the window's
     } }, label);
-    const next = withGen(state, f.on ? null : SHEET_GEN), stay = steady({ state, built, marks }, next), body = [];
-    if (f.on) body.push(p(tr('sgen.on')), ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('back', tr('sgen.back'), (tx) => { tx.setSheetSetup({ sheetGen: null }); tx.keepMarks(stay); }));
-    else {
-      body.push(p(tr('sgen.what')), el('ul', {}, el('li', {}, tr('sgen.what.bolts') + (f.none || f.twice ? ' ' + tr('sgen.what.count', { none: f.none, twice: f.twice }) : '')), ...['turned', 'lean', 'sizes'].map((k) => el('li', {}, tr('sgen.what.' + k)))), note(tr('sgen.what.same')),
+    const bars = barListOn(state), next = withGen(state, bars ? 2 : f.on ? null : SHEET_GEN), stay = steady({ state, built, marks }, next), body = [];
+    const lists = (to) => { const c = barChange(state, to); return note(!c.n ? tr('bar2.gen.none') : c.changed ? tr('bar2.gen.count', c) : tr('bar2.gen.same', c)); };
+    // three steps: the older way, the sheets the newer way (2), the lists of bars too (3); each step back goes to the one before it
+    if (bars) body.push(p(tr('sgen.on')), p(tr('bar2.gen.on')), lists(next), act('bars-back', tr('bar2.gen.back'), (tx) => tx.setSheetSetup({ sheetGen: 2 })));
+    else if (genOf(state) === 2) body.push(p(tr('sgen.on')), p(tr('bar2.gen.old')), p(tr('bar2.gen.what')), lists(withGen(state, SHEET_GEN)), act('bars', tr('bar2.gen.go'), (tx) => tx.setSheetSetup({ sheetGen: SHEET_GEN })));
+    if (f.on && !bars) body.push(...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('back', tr('sgen.back'), (tx) => { tx.setSheetSetup({ sheetGen: null }); tx.keepMarks(stay); }));
+    if (!f.on) {
+      body.push(p(tr('sgen.what')), el('ul', {}, el('li', {}, tr('sgen.what.bolts') + (f.none || f.twice ? ' ' + tr('sgen.what.count', { none: f.none, twice: f.twice }) : '')), ...['turned', 'lean', 'sizes'].map((k) => el('li', {}, tr('sgen.what.' + k))), el('li', {}, tr('bar2.gen.what'))), note(tr('sgen.what.same')), lists(next),
         ...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), act('go', tr('sgen.go'), (tx) => { tx.setSheetSetup({ sheetGen: SHEET_GEN }); tx.keepMarks(stay); }));
     }
     if (f.unlike.length) {

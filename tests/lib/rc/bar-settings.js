@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* i18n-ignore-file — codes only; the words a person reads come from the app's language file (rc.set.*) */
+/**
+ * bar-settings.js — what a project may say of its bars beside the settings it always had (elements.js cleanSettings). No DOM. Each key is there only when somebody chose it, so a project
+ * that says none of it is stored, drawn and listed as before. Untrusted input: a value that cannot be read is left out and named, never replaced by a likely one.
+ *
+ *   inner      'rule'                                a new column starts with ties for the bars between its corners (inner-ties.js)
+ *   grade      text, 40 characters                   the name of the steel that has the settings' fy, such as "ASTM A706 Gr 60"
+ *   barStock   { '*': [6000, 12000], '#8': [12000] }   lengths the bars are bought in, mm; '*' every other size; absent: the settings' stock length
+ *   barCut     { kerf, extra, keep }                 mm: lost at each cut, added to each bar, the shortest rest worth keeping
+ *   hookR, hookO   'auto' | 'one'                    how the factors ψr and ψo of a hook are found; absent: the larger values, as before
+ *
+ *   cleanBarSettings(s) → { out, bad: [key] }    out: the keys above that s says, cleaned · bad: the keys with something in them that could not be read
+ */
+export const BAR_KEYS = Object.freeze(['inner', 'grade', 'barStock', 'barCut', 'hookR', 'hookO']);
+export const CUT_USUAL = Object.freeze({ kerf: 0, extra: 0, keep: 500 });
+export const STOCK_MOST = Object.freeze({ lo: 1000, hi: 24000, lengths: 8, names: 40 });
+const CUT_MOST = { kerf: 20, extra: 100, keep: 6000 };
+const SIZE = /^(\*|#(?:[3-9]|1[01])|H(?:8|10|12|16|20|25|32|40))$/;
+const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
+const within = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+const line = (v) => v.replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/ +/g, ' ').trim().slice(0, 40).trim();
+
+function cleanStock(x) {
+  const out = {}; let bad = !isObj(x);
+  if (!bad) for (const name of Object.keys(x).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
+    const l = x[name], good = SIZE.test(name) && Array.isArray(l) ? [...new Set(l.slice(0, 100).filter((v) => within(v, STOCK_MOST.lo, STOCK_MOST.hi)))].sort((a, b) => a - b) : [];
+    if (!good.length || good.length > STOCK_MOST.lengths || l.some((v) => !within(v, STOCK_MOST.lo, STOCK_MOST.hi))) bad = true;
+    if (good.length && Object.keys(out).length < STOCK_MOST.names) out[name] = good.slice(0, STOCK_MOST.lengths);
+  }
+  return { v: Object.keys(out).length ? out : null, bad };
+}
+function cleanCut(x) {
+  if (!isObj(x)) return { v: null, bad: true };
+  const out = { ...CUT_USUAL }; let bad = false;
+  for (const k of Object.keys(CUT_USUAL)) if (x[k] !== undefined && x[k] !== null) { if (within(x[k], 0, CUT_MOST[k])) out[k] = x[k] + 0; else bad = true; }
+  return { v: Object.keys(out).some((k) => out[k] !== CUT_USUAL[k]) ? out : null, bad };
+}
+const word = (...may) => (x) => ({ v: may.includes(x) ? x : null, bad: !may.includes(x) });
+const CLEAN = {
+  inner: word('rule'), hookR: word('auto', 'one'), hookO: word('auto', 'one'), barStock: cleanStock, barCut: cleanCut,
+  grade: (x) => (typeof x === 'string' ? { v: line(x) || null, bad: false } : { v: null, bad: true }),
+};
+
+export function cleanBarSettings(s) {
+  const out = {}, bad = [];
+  if (isObj(s)) for (const k of BAR_KEYS) {
+    if (!Object.hasOwn(s, k) || s[k] === undefined || s[k] === null) continue;
+    const r = CLEAN[k](s[k]);
+    if (r.v !== null) out[k] = r.v;
+    if (r.bad) bad.push(k);
+  }
+  return { out, bad };
+}

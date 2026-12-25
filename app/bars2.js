@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * bars2.js — what a project says of its concrete and its bars that programs before file version 21 do not know, in one place: is there any, and the project without it. No DOM.
+ *
+ *   sheetSetup.sheetGen 3        the lists of bars are written the newer way (sheet-gen.js barListOn)
+ *   rc.settings                  the steel's name, the lengths bars are bought in, the factors of hooks … (rc/bar-settings.js)
+ *   ties.inner of a column or a pedestal     the ties of the bars between the corners (rc/inner-ties.js)
+ *   barLists                     the lists of bars that were sent (bar-list-rec.js)
+ *   sheetSetup.planConcrete      true: the concrete is drawn on the general plans; the project's own, never the browser's
+ *
+ *   usesBars2(state)             has it any of them (model.js writes file version 21)
+ *   withoutBars2(state) → null (it has none) | { why } (no copy can be made without it) | { state, left: [what stayed behind, in words] }      older-copy.js; the state given stays as it is
+ *   barWays(state) → { on, settings, sent }      what the schedule of bars goes by (rebar.js bendingSchedule, rc/schedule.js rcSchedule)
+ */
+import { t } from './i18n.js';
+import { barListOn } from './sheet-gen.js';
+import { BAR_KEYS } from './rc/bar-settings.js';
+import { cleanSettingsRc } from './rc-detail.js';
+
+const tied = (x) => !!(x?.ties?.inner || x?.innerDropped);
+const settings = (s) => BAR_KEYS.filter((k) => s.rc?.settings?.[k] !== undefined);
+
+export const usesBars2 = (s) => barListOn(s) || !!s.barLists?.length || s.sheetSetup?.planConcrete === true || settings(s).length > 0 || !!s.rc?.elements?.some(tied) || !!s.footings?.some((f) => f.peds?.some(tied));
+
+export function withoutBars2(s) {
+  if (!usesBars2(s)) return null;
+  const n = (s.rc?.elements || []).filter((x) => x.ties?.inner).length; if (n) return { why: t('bar2.older.inner', { n }) };   // without those ties it would be another column
+  const out = { ...s }, left = [], keys = settings(s);
+  if (s.rc) out.rc = { ...s.rc, settings: Object.fromEntries(Object.entries(s.rc.settings).filter(([k]) => !BAR_KEYS.includes(k))), elements: s.rc.elements.map(({ innerDropped, ...x }) => x) };
+  left.push(...keys.map((k) => t('bar2.older.' + (k === 'inner' ? 'set-inner' : k))));
+  if (s.barLists?.length) { delete out.barLists; left.push(t('bar2.older.lists', { n: s.barLists.length })); }
+  if (s.sheetSetup?.planConcrete) { const { planConcrete, ...q } = s.sheetSetup; if (Object.keys(q).some((k) => k !== 'v')) out.sheetSetup = q; else delete out.sheetSetup; left.push(t('bar2.older.plan')); }
+  if (barListOn(out)) out.sheetSetup = { ...out.sheetSetup, sheetGen: 2 };   // the rest of it is taken out by sheet-gen.js
+  return { state: out, left };
+}
+
+export const barWays = (s) => ({ on: barListOn(s), settings: s.rc?.settings || cleanSettingsRc({}), sent: s.barLists || [] });

@@ -20,6 +20,7 @@ import { rcSchedule } from './rc/schedule.js';
 import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { outDims, centerLength } from './rc/bars.js';
+import { cleanBarSettings } from './rc/bar-settings.js';
 import { t } from './i18n.js';
 
 export { SETTINGS_DEFAULTS, DEFAULTS, KINDS, cleanSettings as cleanSettingsRc };
@@ -55,12 +56,14 @@ export function cleanOne(e) { const r = cleanElement(e, barsMap); if (!r.ok) thr
 export function cleanRc(j, uid = (id, p) => id || p + '1') {
   if (!j || typeof j !== 'object') return null;
   const out = { settings: cleanSettings(j.settings), elements: [], loose: [] };
-  const warnings = [];
+  const warnings = [], unread = cleanBarSettings(j.settings).bad;
+  if (unread.length) warnings.push(t('rc.warn.settings', { what: unread.map((k) => t('rc.set.' + k)).join(', ') }));
   const mt = cleanMeshTypes(j.meshTypes);   // MW.407: saved mesh sheet types (kept with the structure; a file from before has none)
   if (mt.length) out.meshTypes = mt;
   for (const e of (Array.isArray(j.elements) ? j.elements : []).slice(0, MAX_ELEMENTS)) {
     const r = cleanElement(e, barsMap);
     if (!r.ok) { warnings.push(errText(r)); continue; }
+    if (r.element.innerDropped > (Number.isInteger(e.innerDropped) && e.innerDropped > 0 ? e.innerDropped : 0)) warnings.push(t('rc.warn.inner', { name: r.element.name || t('rc.kind.' + e.kind), n: r.element.innerDropped }));
     const ph = Number(e.phase);
     out.elements.push({ id: uid(e.id, 'r'), phase: Number.isInteger(ph) && ph >= 1 && ph <= 999 ? ph : 1, ...r.element });
   }
@@ -143,7 +146,7 @@ export function rcBuild(state) {
   const meshLaids = items.flatMap((i) => i.res.info?.mesh || []);
   assignMarks(meshLaids);
   const mesh = { ...meshList(meshLaids), laids: meshLaids };
-  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups })), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText });
+  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups })), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings });
   return { items, loose, schedule, byId, settings, mesh, labels: rcLabels(rc) };
 }
 

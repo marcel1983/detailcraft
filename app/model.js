@@ -80,6 +80,7 @@
  *   versions: [{ id, name, note, by, date, hash, n }]   (ver-rec.js) versions of the model kept with a name; optional, file version 12; what each holds is in refFiles too
  *   plateNests: [{ id, name, set, shapes, sheets, out }]   (pnest-rec.js) plates laid on sheets for cutting; optional, file version 13
  *   reportFormats: [{ id 'rf-<n>', name, list, cols, … }]   (orep-rec.js) the project's own report formats; optional, file version 17
+ *   barLists: [{ id 'bl-<n>', no, at, rows, … }]   (bar-list-rec.js) the lists of bars that were sent; optional, file version 21, as whatever else bars2.js names
  *   topics: [{ id, title, status, comments, views, … }]   (bcf-rec.js) issues exchanged with other programs; optional, file version 11; their files are in refFiles too
  *   rc: { settings, elements: [{ id 'r<n>', kind beam|column|slab|wall, phase, … }], loose: [{ id 'x<n>', bar, db, pts, rc, mark, host? }] }
  *           (0.9 RC.1, rc-detail.js over cc-rc in ./rc/) reinforced concrete elements with their bars, and bars read from an IFC file;
@@ -166,6 +167,9 @@ import { cleanCopyOf } from './central-rights.js';   // a copy taken from the sh
 import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen } from './sheet-gen.js';
+import { usesBars2 } from './bars2.js';
+import { readBarLists } from './bar-list-rec.js';
+import { cleanBarSettings } from './rc/bar-settings.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings } from './foot-rec.js';
@@ -189,7 +193,8 @@ export const VERSION_REPORTS = 17;     // written only when the model has report
 export const VERSION_MANY = 18;        // written only when the model holds more connections than builds before it read of a file (OLD_FILE_MAX): they would leave the rest out. They say they cannot read the file
 export const VERSION_FOOT = 19;        // written only when a footing has pedestals, a top mat, laps or starters of further columns (foot-rec.js usesFootings): an older build would leave them out. It says it cannot read the file
 export const VERSION_WRITTEN = 20;    // written only when the sheets are written the newer way, or pieces with other shop bolts got marks of their own after they were issued (sheet-gen.js): an older build would draw and mark them the old way without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_WRITTEN;   // the newest this build reads
+export const VERSION_BARS = 21;        // written only when the project says something of its concrete that builds before it do not know (bars2.js): lists of bars written the newer way or already sent, ties between the corners, how bars are bought, the concrete on the plans. An older build would leave it out. It says it cannot read the file
+export const VERSION_LAST = VERSION_BARS;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -217,7 +222,7 @@ export const MATERIALS = ['A992', 'A36', 'A572 Gr 50', 'A500 Gr C', 'A500 Gr B',
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -505,7 +510,8 @@ export class Model {
     if (usesFormats(out)) out.version = VERSION_REPORTS;
     if (usesMany(out)) out.version = VERSION_MANY;
     if (usesFootings(this.state)) out.version = VERSION_FOOT;
-    if (usesSheetGen(this.state)) out.version = VERSION_WRITTEN;   // the highest last
+    if (usesSheetGen(this.state)) out.version = VERSION_WRITTEN;
+    if (usesBars2(this.state)) out.version = VERSION_BARS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1162,7 +1168,8 @@ class Tx {
   updateRc(id, patch) {
     const rc = this.rcState(), i = rc.elements.findIndex((x) => x.id === id);
     if (i < 0) throw new Error(t('rc.err.gone'));
-    const cur = rc.elements[i];
+    const { innerDropped, ...cur } = rc.elements[i];
+    if (innerDropped && patch.ties?.inner === undefined) cur.innerDropped = innerDropped;   // said until somebody chooses those ties again (rc/inner-ties.js)
     const el = cleanOne(mergeInto(cur, patch));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
@@ -1173,7 +1180,7 @@ class Tx {
   /** MW.407: a mesh sheet type saved with the structure (same name replaces), or taken away. */
   saveMeshType(type) { const rc = this.rcState(); const r = cleanSheetType(type); if (!r.ok || !r.type.name) throw new Error(t('rc.err.' + (r.code || 'mesh-type'), r.vars || {})); rc.meshTypes = [...(rc.meshTypes || []).filter((x) => x.name !== r.type.name), r.type].slice(0, 100); rc.touched = true; }
   deleteMeshType(name) { const rc = this.rcState(); rc.meshTypes = (rc.meshTypes || []).filter((x) => x.name !== name); if (!rc.meshTypes.length) delete rc.meshTypes; rc.touched = true; }
-  setRcSettings(patch) { const rc = this.rcState(); rc.settings = cleanSettingsRc({ ...rc.settings, ...patch }); rc.touched = true; }
+  setRcSettings(patch) { const bad = cleanBarSettings(patch).bad; if (bad.length) throw new Error(t('bar2.err.setting', { what: bad.map((k) => t('rc.set.' + k)).join(', ') })); const rc = this.rcState(); rc.settings = cleanSettingsRc({ ...rc.settings, ...patch }); rc.touched = true; }
   /** Bars read from a file (already checked by cleanRc / the importer). */
   addLoose(list) { const rc = this.rcState(); const ids = []; for (const b of list) { const id = this.nextId('x'); rc.loose.push({ id, ...b }); ids.push(id); } return ids; }
   removeLoose(ids = null) { if (!this._s.rc) return; const set = ids && new Set(ids); this._s.rc.loose = set ? this._s.rc.loose.filter((b) => !set.has(b.id)) : []; this.dropRcIfEmpty(); }
@@ -1794,6 +1801,7 @@ export function readModel(text) {
   readProduction(j, s, warnings);
   readNests(j, s, warnings);
   readFormats(j, s, warnings);
+  readBarLists(j, s, warnings);
   const said = readTopics(j, haveFiles);   // the issues exchanged with others (bcf-rec.js); their files are kept with those of the backgrounds
   if (said.list.length) s.topics = said.list;
   if (said.dropped) warnings.push(t('bcf.warn.dropped', { n: said.dropped }));
