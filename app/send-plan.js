@@ -72,7 +72,7 @@ export async function planSend(w, o) {
   let s2 = leave(kept), m2 = marksOf(s2, built, marks.footingPits), moved = movedOf(m2), stray = moved.filter((q) => !due(q) && !q.own);
   if (stray.length) { const of = (k) => new Set(stray.filter((q) => q.of === k).map((q) => q.from)); kept = [...kept, ...keptFrom(pick(marks, of('asm'), of('part')), [])]; s2 = leave(kept); m2 = marksOf(s2, built, marks.footingPits); moved = movedOf(m2); }
   const fresh = moved.filter(due); if (fresh.length) { const of = (k) => new Set(fresh.filter((q) => q.of === k).map((q) => q.to)); kept = [...kept, ...keptFrom(pick(m2, of('asm'), of('part')), [])]; s2 = leave(kept); m2 = marksOf(s2, built, marks.footingPits); moved = movedOf(m2); }
-  const kg = w.pieces.reduce((n, p) => n + (want.has(p.id) ? p.kg || 0 : 0), 0), now = body(built, m2, ids); mine = rec({ ...now, kg: Math.round(kg * 10) / 10 });
+  const kg = w.pieces.reduce((n, p) => n + (want.has(p.id) ? p.kg || 0 : 0), 0), now = body(built, m2, ids); mine = rec({ ...now, kg: Math.round(kg * 1000) / 1000 });
   if (moved.some((q) => q.own)) return no(t('send.err.marks', { list: moved.filter((q) => q.own).map((q) => q.from + ' → ' + q.to).join(', ') }));
   s2 = leave(kept); m2 = marksOf(s2, built, marks.footingPits);
   const taken = takenBy(state, mine, was, m2); if (taken) return no(t('send.err.taken', taken));   // whatever led to it: one mark never goes out for other pieces too

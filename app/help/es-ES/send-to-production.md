@@ -2,7 +2,7 @@
 title: Enviar a producción
 summary: Congele lo que va al taller: sus marcas, cantidades, planos de partes y conjuntos, listas y archivos NC quedan como se enviaron mientras el resto del proyecto sigue cambiando.
 keywords: enviar a producción, liberar, congelar, congelado, envío, taller, fabricación, revisión, anular, cantidad, marcas, lote, entrega parcial, cambio después de enviar, reemitir
-from: 7eaee577
+from: 5b14832a
 ---
 
 {{ui:Enviar a producción…}} sirve cuando una parte del proyecto ya va al taller y otra parte todavía va a cambiar. Lo que envía queda como se envió, con sus marcas, cantidades, planos de partes y conjuntos, listas y archivos NC, y lo que cambie, numere o dibuje después no lo toca.
@@ -65,7 +65,7 @@ Una pieza que se queda y se une con una enviada puede cambiar, pero no de modo q
 
 ## Obtener los archivos otra vez
 
-1. En {{ui:Producción}} › {{ui:Envíos}}, haga clic en el envío en la tabla.
+1. En {{ui:Producción}} › {{ui:Envíos}}, haga clic en el envío en la tabla, a menos que sus datos ya estén abajo: el recién enviado ya está abierto.
 2. En {{ui:Archivos como se enviaron:}}, pulse {{ui:Listas (Excel)}}, {{ui:Archivos NC}} o {{ui:Planos (PDF)}}.
 
 Salen como se enviaron, sin importar cómo esté hoy el modelo. {{ui:Colorear el modelo por envío}} muestra qué piezas van en cada uno, y {{ui:Mostrar en el modelo}} selecciona las de uno.
@@ -74,7 +74,7 @@ Salen como se enviaron, sin importar cómo esté hoy el modelo. {{ui:Colorear el
 
 Primero avise al taller. Después:
 
-1. En {{ui:Envíos}}, haga clic en el envío y pulse {{ui:Abrir revisión}}….
+1. En {{ui:Envíos}}, haga clic en el envío, si sus datos no están abiertos, y pulse {{ui:Abrir revisión}}….
 2. Elija si podrá cambiar todo el envío o solo las piezas seleccionadas en el modelo. Si el taller ya cortó o soldó algo, la ventana lo dice. Escriba el {{ui:Motivo}} y pulse {{ui:Abrir la revisión}}.
 3. Cambie el modelo. {{ui:Qué es diferente}} dice qué piezas cambiaron, se borraron o se añadieron, y qué había hecho ya el taller con ellas.
 4. Pulse **Enviar revisión B** (o C, y así), lea lo que va y envíelo. El taller recibe un paquete nuevo. Solo se emiten otra vez las hojas que cambiaron.

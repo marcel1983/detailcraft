@@ -66,7 +66,7 @@ A piece that stays and joins one that went can change, but not in a way that cha
 
 ## Get the files again
 
-1. In {{ui:Production}} › {{ui:Sendings}}, click the sending in the table.
+1. In {{ui:Production}} › {{ui:Sendings}}, click the sending in the table, unless its details are already below it: the one just sent is open.
 2. Under {{ui:Files as sent:}}, press {{ui:Lists (Excel)}}, {{ui:NC files}} or {{ui:Drawings (PDF)}}.
 
 They come out as they went, whatever the model is now. {{ui:Color the model by sending}} shows which pieces went in each one, and {{ui:Show in the model}} picks those of one.
@@ -75,7 +75,7 @@ They come out as they went, whatever the model is now. {{ui:Color the model by s
 
 Tell the shop first. Then:
 
-1. In {{ui:Sendings}}, click the sending and press {{ui:Open a revision}}….
+1. In {{ui:Sendings}}, click the sending, if its details are not open, and press {{ui:Open a revision}}….
 2. Choose whether the whole sending can change or only the pieces picked in the model. If the shop has already cut or welded something, the window says so. Write the {{ui:Reason}} and press {{ui:Open the revision}}.
 3. Change the model. {{ui:What is different}} says which pieces changed, were deleted or were added, and what the shop had already done with them.
 4. Press **Send revision B** (or C, and so on), read what goes and send it. The shop gets a new package. Only the sheets that changed are issued again.
