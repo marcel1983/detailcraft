@@ -36,6 +36,7 @@ import { cleanLapPlan, lapShare, planRun, lapMarks } from './laps.js';   // 0.14
 import { bend, hookTail, outDims, cutLength, closedTie } from './bars.js';
 import { cleanRule, setOut } from './setout.js';   // 0.14 MW.586
 import { cleanBarSettings } from './bar-settings.js';
+import { hookFactors, coreAt } from './hook-factors.js';
 import { cleanInner, columnTies, freeBars } from './inner-ties.js';
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 
@@ -406,9 +407,11 @@ export function elementBars(el, ctx) {
       // anchorage into each support
       for (const i of [0, 1]) {
         const s = supInfo[i];
-        const req = hk ? hookDevelop(b, o) : develop(b, o);
+        const ends = ys.map((y) => P(i ? x1 : x0, y, zc)), zs = [zc, zc + hookDir * legV].map((z) => P(0, 0, z)[2]);   // the hook stands between these two levels
+        const F2 = hk ? hookFactors(S, { db: b.db, n: nUse, spacing: clear + b.db, core: coreAt(ctx.elements || [], { ends, z: [Math.min(...zs), Math.max(...zs)], ey, into: mul(ex, i ? -1 : 1), db: b.db, tie: (n) => bars.get(n)?.db || 0 }) }) : null;
+        const req = hk ? hookDevelop(b, F2 ? { ...o, ...F2 } : o) : develop(b, o);
         const avail = s.len > 0 ? s.len - c - st.db : null;
-        anchors.push({ role, end: i, bar: spec.bar, req: req.value, provided: avail, hooked: hk, clause: req.clause, terms: req.terms, col: s.col || null, legShort: hk && hookLegOut(b) > room + 1e-6 });
+        anchors.push({ role, end: i, bar: spec.bar, req: req.value, provided: avail, hooked: hk, clause: req.clause, terms: req.terms, col: s.col || null, legShort: hk && hookLegOut(b) > room + 1e-6, ...(F2 ? { why: F2.why } : {}) });
       }
       info[role] = { ys, z: zc, clear, bar: spec.bar, n: nUse, spacing: nUse > 1 ? (2 * yMax) / (nUse - 1) : 0, x0, x1, lapL: lapUse, o: P(0, 0, zc) };   // x0, x1, lapL, o: where a lap may go and the bar's axis (MW.631 lap grip)
     };
@@ -482,9 +485,9 @@ export function elementBars(el, ctx) {
     for (const z of zs) C.add('tie', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', closedTie(P(0, 0, z), ez, ex, ey, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value + rcS * Math.tan((el.ties.hook === 90 ? 45 : 67.5) * Math.PI / 180), tb.db, el.ties.hook, rcS), rcS);
     // the bars between the corners: their crossties, and which of them are held
     const xs = spread(-xm, xm, el.long.nw), ys = spread(-ym, ym, el.long.nd), shifted = sideBySide && kMax > 1 ? pos.map(([x, y]) => { const v = norm([-(x || 1e-9), -(y || 1e-9), 0]); return { x: x + v[0] * lb.db, y: y + v[1] * lb.db, db: lb.db }; }) : [];
-    const X = el.ties.inner ? columnTies({ P, ex, ey, xs, ys, box: [el.w / 2 - c, el.d / 2 - c], clear: [clearW, clearD], b: lb, q: tb, rc: rcS, code: S.code, inner: el.ties.inner, zs, hi: el.top === 'hook' ? H - c - lb.db / 2 - rcB : H, bars: [...pos.map(([x, y]) => ({ x, y, db: lb.db })), ...shifted] }) : null;
-    info.cross = (X?.ties || []).map((q) => ({ ...q, group: C.add('cross', el.ties.bar, el.ties.inner?.ends === 135 ? 'X135' : 'X', q.pts, rcS) }));
-    info.held = X || { want: { w: [], d: [] }, held: { w: [], d: [] }, free: { w: freeBars(xs.length, clearW, []), d: freeBars(ys.length, clearD, []) }, fit: {}, bent: [], stack: 0, top: null };
+    const X = el.ties.inner ? columnTies({ P, ex, ey, xs, ys, box: [el.w / 2 - c, el.d / 2 - c], clear: [clearW, clearD], b: lb, q: tb, rc: rcS, code: S.code, hook: el.ties.hook, inner: el.ties.inner, zs, hi: el.top === 'hook' ? H - c - lb.db / 2 - rcB : H, bars: [...pos.map(([x, y]) => ({ x, y, db: lb.db })), ...shifted] }) : null;
+    info.cross = (X?.ties || []).map((q) => ({ ...q, group: q.ring ? C.add('hoop', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', q.pts, rcS) : C.add('cross', el.ties.bar, el.ties.inner?.ends === 135 ? 'X135' : 'X', q.pts, rcS) }));
+    info.held = X || { want: { w: [], d: [] }, held: { w: [], d: [] }, free: { w: freeBars(xs.length, clearW, []), d: freeBars(ys.length, clearD, []) }, fit: {}, rings: {}, bent: [], stack: 0, top: null };
     info.crossGaps = [clearW, clearD]; info.stations = zs; info.setIssues = setIssues; info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.zoneLen = zoneReach(zs, el.ties.ends.len); info.positions = pos; info.clear = Math.min(clearW, clearD); info.lap = { req: lapReq, use: lapUse }; info.tail = tail; info.tieRoom = tieRoom(tb, el.ties.hook, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, tail.value, rcS); info.tieSide = tieSide(tb, el.w - 2 * c - tb.db, el.d - 2 * c - tb.db, rcS);
   } else {
     panelBars(el, ctx, C, laps, info, { LP, marks, noteIssues, noteLap, withShare, sideBySide, setIssues });
@@ -670,11 +673,11 @@ const which = ({ w = [], d = [] }) => [w.length ? 'w' + w.join(',') : '', d.leng
 /** What is wrong with the ties of the bars between the corners of a column (inner-ties.js columnTies). A crosstie that does not fit is drawn and listed, and its bars do not count as held. */
 function crossChecks(el, { held: X }) {
   const out = [], bar = el.ties.bar, say = (id, code, vars, severity = 'warning') => out.push({ id, code, clause: '', status: 'fail', severity, vars });
-  if (el.ties.inner?.k === 'hoops') say('inner-later', 'inner-hoops', {});   // stored, and not drawn: nobody may take the drawing or the list for complete
   if (X.bent.length) say('cross-bend', 'cross-bend', { bar, which: which(Object.fromEntries(X.bent.map((s) => [s, X.want[s]]))) }, 'error');
   for (const s of ['w', 'd']) if (X.fit[s]) say('cross-fit:' + s, 'cross-fit-' + X.fit[s].why, { bar, which: which({ [s]: X.fit[s].bad }), mm: r1(X.fit[s].mm) });
-  if (X.stack) say('cross-stack', 'cross-stack', { bar, mm: r1(X.stack) });
-  if (X.top) say('cross-top', 'cross-top', { bar, n: X.top.n, of: X.top.of });
+  for (const s of ['w', 'd']) (X.rings[s]?.all || []).forEach((f, n) => say('hoop-fit:' + s + (n ? ':' + f.why : ''), 'hoop-fit-' + f.why, { bar, which: which({ [s]: f.bad }), mm: r1(f.mm) }, f.why === 'bend' ? 'error' : 'warning'));
+  if (X.stack) say('cross-stack', el.ties.inner?.k === 'hoops' ? 'hoop-stack' : 'cross-stack', { bar, mm: r1(X.stack) });
+  if (X.top) say('cross-top', el.ties.inner?.k === 'hoops' ? 'hoop-top' : 'cross-top', { bar, n: X.top.n, of: X.top.of });
   return out;
 }
 const note = (id, code, clause, vars = {}) => ({ id, code, clause, status: 'note', severity: 'note', vars });
@@ -704,7 +707,7 @@ export function checkElement(el, res, ctx) {
   res.anchors.forEach((a) => {
     const id = 'anchor:' + a.role + ':' + a.end;
     if (a.provided === null) out.push(note(id, 'anchor-unknown', a.clause, { role: a.role, end: a.end, need: r1(a.req) }));
-    else out.push(mk(id, a.hooked ? 'anchor-hook' : 'anchor', a.clause, a.provided, a.req, '>=', 'mm', { role: a.role, end: a.end, bar: a.bar }));
+    else out.push(mk(id, a.hooked ? 'anchor-hook' : 'anchor', a.clause, a.provided, a.req, '>=', 'mm', { role: a.role, end: a.end, bar: a.bar, ...(a.why ? Object.fromEntries(Object.entries(a.why).map(([k, v]) => ['hook_' + k, v])) : {}) }));
     if (a.legShort) out.push({ id: id + ':leg', code: 'hook-room', clause: ACI + ' Table 25.3.1', status: 'fail', severity: 'warning', vars: { role: a.role, bar: a.bar } });
   });
   if (el.kind === 'beam') {

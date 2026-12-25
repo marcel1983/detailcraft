@@ -7,6 +7,7 @@
  *   app = { getModel, edit(label, fn), print(text), rerender(), setProblems(list) }
  */
 import { el } from './ui-util.js';
+import { wordsOf } from './msg-words.js';
 import { t, has } from './i18n.js';
 import { readNum } from './numtext.js';
 import { BAR_SETS } from './rebar.js';
@@ -43,7 +44,7 @@ export function mountCorbel(app) {
     return cache.get(key);
   }
   const keyOf = (c) => { const k = 'corbel.chk.' + c.id; if (c.id === 'shear-max' && c.status === 'note') return k + '.note.' + c.vars.why; if (c.id === 'nuc-used' && c.vars.prevented) return k + '.prevented'; if (c.id === 'scope' && c.status === 'fail') return k + '.fail'; return has(k) ? k : 'corbel.chk.note'; };
-  const textOf = (c) => t(keyOf(c), { ...c.vars, status: t('corbel.status.' + c.status) });
+  const varsOf = (c) => ({ ...c.vars, status: t('corbel.status.' + c.status) }), textOf = (c) => t(keyOf(c), varsOf(c));
   function problems() {
     const out = [];
     for (const cb of list()) {
@@ -51,7 +52,7 @@ export function mountCorbel(app) {
       if (!r) continue;
       for (const c of r.checks) {
         if (c.status !== 'fail') continue;
-        out.push({ id: 'corbel:' + c.id + ':' + cb.id, code: 'corbel.' + c.id, severity: 'error', msg: { key: keyOf(c), vars: c.vars }, text: cb.name + ': ' + textOf(c) + ' (' + c.clause + ')', about: [], source: { kind: 'engine', name: 'detailcraft.corbel' }, clause: c.clause,
+        out.push({ id: 'corbel:' + c.id + ':' + cb.id, code: 'corbel.' + c.id, severity: 'error', msg: { key: keyOf(c), vars: c.vars, words: wordsOf(varsOf(c), c.vars) }, text: cb.name + ': ' + textOf(c) + ' (' + c.clause + ')', about: [], source: { kind: 'engine', name: 'detailcraft.corbel' }, clause: c.clause,
           ...(Number.isFinite(c.ratio) && c.capacity ? { req: { op: '<=', value: Math.round(c.capacity * 100) / 100, unit: c.unit }, found: { value: Math.round(c.demand * 100) / 100, unit: c.unit } } : {}) });
       }
     }

@@ -192,10 +192,10 @@ eq(['AC1032xx', 'AC1009', '%PDF-1.7', '\ufeff0\nSECTION\n', '  0\r\nSECTION\r\n'
   ok(used.size > 60, 'the words were found', used.size); for (const [l, w] of langs) eq([...used].filter((k) => !(k in w) && !(k + '0' in w && k + '1' in w)), [], 'every word is in ' + l);
   const en = langs[0][1], holes = (x) => [...String(x).matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(); for (const [l, w] of langs.slice(1)) eq(Object.keys(en).filter((k) => k.startsWith('bg.') && (!(k in w) || holes(w[k]) !== holes(en[k]))), [], 'the same places to fill in, in ' + l);
   const { createRefStore } = await load('ref-store.js'), m = new Md.Model(Md.starterState('x')), bytes = enc(dxf({ ents: line(0, 0, 100, 100), header: mm })); let reads = 0;
-  const st = createRefStore({ model: () => m, changed() {}, words: (e) => String(e?.key || 'bad'), load: async (b) => { reads++; return R.readDrawing ? R.readDrawing(b) : { layers: [], n: 0 }; } }), f = { mark: C.refMark(bytes), hash: '' }, wait = () => new Promise((r) => setTimeout(r, 20));
+  const st = createRefStore({ model: () => m, changed() {}, words: (e) => String(e?.key || 'bad'), load: async (b) => { reads++; return R.readDrawing ? R.readDrawing(b) : { layers: [], n: 0 }; } }), f = { mark: C.refMark(bytes), hash: '' }, read1 = async (q) => { const end = Date.now() + 60000; while (st.look(q).state === 'wait' && Date.now() < end) await new Promise((r) => setTimeout(r, 5)); return st.look(q).state; };   // until it is read, however long a loaded computer takes
   eq(st.look(f).state, 'none', 'a linked file nobody gave is not here'); st.give(enc('another file')); eq(st.look(f).state, 'none', 'another file is not taken for it');
-  st.give(bytes); st.look(f); st.look(f); await wait(); eq([st.look(f).state, reads], ['ok', 1], 'the right one is, and it is read once');
-  const h = m.refFiles.put(await C.packFile(enc('not the file it says'))); eq(st.look({ mark: 'ffff', hash: h }).state, 'wait', 'one kept in the model is unpacked'); await wait(); eq(st.look({ mark: 'ffff', hash: h }).state, 'bad', 'and refused when it is not the file the background names');
+  st.give(bytes); st.look(f); st.look(f); eq([await read1(f), reads], ['ok', 1], 'the right one is, and it is read once');
+  const h = m.refFiles.put(await C.packFile(enc('not the file it says'))); eq(st.look({ mark: 'ffff', hash: h }).state, 'wait', 'one kept in the model is unpacked'); eq(await read1({ mark: 'ffff', hash: h }), 'bad', 'and refused when it is not the file the background names');
 }
 
 console.log(`${pass} passed, ${fail} failed`);

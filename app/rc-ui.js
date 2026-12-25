@@ -13,6 +13,8 @@ import { localDay } from './numtext.js';
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { BARS, BAR_SETS, BAR_SOURCE, BAR_SOURCE_BS } from './rebar.js';
+import { hookWords } from './rc-hooks.js';
+import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, barOf, meshTable, roleText } from './rc-detail.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
 import { toCsv } from './csv.js';
@@ -71,7 +73,8 @@ export function mountRc(app) {
       ...app.field(t('rc.set.lambda'), app.selectIn([['1', t('rc.lambda.normal')], ['0.75', t('rc.lambda.light')]], String(s.lambda), (v) => set({ lambda: Number(v) }), { id: 'dc-rc-lambda' })),
       ...app.field(t('rc.set.coating'), app.selectIn([['none', t('rc.coating.none')], ['epoxy', t('rc.coating.epoxy')], ['galvanized', t('rc.coating.galvanized')]], s.coating, (v) => set({ coating: v }), { id: 'dc-rc-coating' })),
       ...app.field(t('rc.set.exposure'), app.selectIn([['interior', t('rc.exposure.interior')], ['exposed', t('rc.exposure.exposed')], ['earth', t('rc.exposure.earth')]], s.exposure, (v) => set({ exposure: v }), { id: 'dc-rc-exposure' })),
-      ...app.field(t('rc.set.lapclass'), app.selectIn([['B', t('rc.lapclass.b')], ['A', t('rc.lapclass.a')]], s.lapClass, (v) => set({ lapClass: v }), { id: 'dc-rc-lapclass' })));
+      ...app.field(t('rc.set.lapclass'), app.selectIn([['B', t('rc.lapclass.b')], ['A', t('rc.lapclass.a')]], s.lapClass, (v) => set({ lapClass: v }), { id: 'dc-rc-lapclass' })),
+      ...hookFields(app, set));
     else rows.push(
       ...app.field(t('rc.set.gammac'), app.numIn(s.gammaC, (v) => set({ gammaC: v }), { id: 'dc-rc-gc' })),
       ...app.field(t('rc.set.gammas'), app.numIn(s.gammaS, (v) => set({ gammaS: v }), { id: 'dc-rc-gs' })),
@@ -404,7 +407,7 @@ export function mountRc(app) {
   function lapsBlock(it) {
     const rows = [];
     for (const l of it.res.laps) rows.push(el('tr', { dataset: { rcLap: l.role } }, el('td', {}, t('rc.role.' + l.role.replace(/:.*$/, ''))), el('td', {}, t('rc.lapkind.' + l.kind)), el('td', { className: 'n' }, mm(l.at)), el('td', { className: 'n' }, String(l.n || 1)), el('td', { className: 'n' }, mm(l.req)), el('td', { className: 'n' }, mm(l.provided) + (l.auto ? '' : ' *')), el('td', {}, l.clause), el('td', { className: 'dc-terms' }, termsText(l.terms))));
-    for (const a of it.res.anchors) rows.push(el('tr', { dataset: { rcAnchor: a.role + ':' + a.end } }, el('td', {}, t('rc.role.' + a.role) + ', ' + t(a.end ? 'rc.end.end' : 'rc.end.start')), el('td', {}, t(a.hooked ? 'rc.anchor.hook' : 'rc.anchor.straight')), el('td', { className: 'n' }, '—'), el('td', { className: 'n' }, '—'), el('td', { className: 'n' }, mm(a.req)), el('td', { className: 'n' }, a.provided === null ? '—' : mm(a.provided)), el('td', {}, a.clause), el('td', { className: 'dc-terms' }, termsText(a.terms))));
+    for (const a of it.res.anchors) rows.push(el('tr', { dataset: { rcAnchor: a.role + ':' + a.end } }, el('td', {}, t('rc.role.' + a.role) + ', ' + t(a.end ? 'rc.end.end' : 'rc.end.start')), el('td', {}, t(a.hooked ? 'rc.anchor.hook' : 'rc.anchor.straight')), el('td', { className: 'n' }, '—'), el('td', { className: 'n' }, '—'), el('td', { className: 'n' }, mm(a.req)), el('td', { className: 'n' }, a.provided === null ? '—' : mm(a.provided)), el('td', {}, a.clause), el('td', { className: 'dc-terms' }, termsText(a.terms) + (a.why ? '. ' + hookWords(a.why) : ''))));
     if (!rows.length) return [];
     return [el('h4', { className: 'dc-sub' }, t('rc.laps.title')),
       el('table', { className: 'dc-table', dataset: { rcLaps: it.el.id } }, el('thead', {}, el('tr', {}, ...['rc.laps.what', 'rc.laps.kind', 'rc.laps.at', 'rc.laps.bars', 'rc.laps.req', 'rc.laps.has', 'rc.laps.clause', 'rc.laps.terms'].map((k, i) => el('th', { className: i >= 2 && i <= 5 ? 'n' : '', scope: 'col' }, t(k))))), el('tbody', {}, ...rows)),
@@ -454,7 +457,7 @@ export function mountRc(app) {
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),
-        t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length }), ...(it.res.info?.cross?.length ? [t(it.el.ties.inner.ends ? 'rc.sheet.note.cross-both' : 'rc.sheet.note.cross')] : [])];
+        t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length }), ...(it.res.info?.cross?.some((q) => q.ring) ? [t(it.res.info.held?.over ? 'rc.sheet.note.hoops-over' : 'rc.sheet.note.hoops')] : []), ...(it.res.info?.cross?.some((q) => !q.ring) ? [t(it.el.ties.inner.ends ? 'rc.sheet.note.cross-both' : 'rc.sheet.note.cross')] : [])];
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, n: i + 1, total }, base));
     });
     if (tables) out.push(...footingTables(kinds, { ...base, first: items.length, total }), ...kinds.map((k, i) => footingSheet(k, { ...base, n: items.length + tables + i + 1, total })));

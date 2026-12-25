@@ -9,6 +9,7 @@
  *   sheetSetup.planConcrete      true: the concrete is drawn on the general plans; the project's own, never the browser's
  *
  *   usesBars2(state)             has it any of them (model.js writes file version 21)
+ *   usesBars3(state)             has it what programs before file version 31 do not know of it: ties.inner 'hoops' (the further closed ties), foundation.soil.fc (the strength given for footings whose text says none)
  *   withoutBars2(state) → null (it has none) | { why } (no copy can be made without it) | { state, left: [what stayed behind, in words] }      older-copy.js; the state given stays as it is
  *   barWays(state) → { on, settings, sent, book }      what the schedule of bars goes by (rebar.js bendingSchedule, rc/schedule.js rcSchedule)
  */
@@ -17,20 +18,24 @@ import { barListOn } from './sheet-gen.js';
 import { BAR_KEYS } from './rc/bar-settings.js';
 import { cleanSettingsRc } from './rc-detail.js';
 import { bookOf } from './bar-sent.js';
+import { usesFcGiven } from './foundation.js';
 
+const hoops = (x) => x?.ties?.inner?.k === 'hoops';
+export const usesBars3 = (s) => usesFcGiven(s) || !!s.rc?.elements?.some(hoops) || !!s.footings?.some((f) => f.peds?.some(hoops));
 const tied = (x) => !!(x?.ties?.inner || x?.innerDropped);
 const settings = (s) => BAR_KEYS.filter((k) => s.rc?.settings?.[k] !== undefined);
 
 export const usesBars2 = (s) => barListOn(s) || !!s.barLists?.length || s.sheetSetup?.planConcrete === true || settings(s).length > 0 || !!s.rc?.elements?.some(tied) || !!s.footings?.some((f) => f.peds?.some(tied));
 
 export function withoutBars2(s) {
-  if (!usesBars2(s)) return null;
+  if (!usesBars2(s) && !usesBars3(s)) return null;
   const n = (s.rc?.elements || []).filter((x) => x.ties?.inner).length; if (n) return { why: t('bar2.older.inner', { n }) };   // without those ties it would be another column
   const out = { ...s }, left = [], keys = settings(s);
   if (s.rc) out.rc = { ...s.rc, settings: Object.fromEntries(Object.entries(s.rc.settings).filter(([k]) => !BAR_KEYS.includes(k))), elements: s.rc.elements.map(({ innerDropped, ...x }) => x) };
   left.push(...keys.map((k) => t('bar2.older.' + (k === 'inner' ? 'set-inner' : k))));
   if (s.barLists?.length) { delete out.barLists; left.push(t('bar2.older.lists', { n: s.barLists.length })); }
   if (s.sheetSetup?.planConcrete) { const { planConcrete, ...q } = s.sheetSetup; if (Object.keys(q).some((k) => k !== 'v')) out.sheetSetup = q; else delete out.sheetSetup; if (s.rc?.elements?.length) left.push(t('bar2.older.plan')); }   // every new project has it on: only news where there is something to draw
+  if (usesFcGiven(s)) { const { fc, ...soil } = s.foundation.soil; out.foundation = { ...s.foundation, soil }; left.push(t('bar2.older.fc', { fc })); }
   if (barListOn(out)) out.sheetSetup = { ...out.sheetSetup, sheetGen: 2 };   // the rest of it is taken out by sheet-gen.js
   return { state: out, left };
 }

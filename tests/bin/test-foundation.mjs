@@ -96,7 +96,7 @@ const dev = get(res, 'development-x');
 ok(near(F.developmentLength(R.BARS.get('#5'), 420, fc), 420 / (2.1 * Math.sqrt(fc)) * 15.875, 0.01) && dev.status === 'ok' && dev.vars.avail === 725, 'development: ld = 604.5 mm against 725 available');
 ok(near(F.developmentLength(R.BARS.get('#8'), 420, fc, 1, 25, 75), 420 / (1.1 * Math.sqrt(fc)) * 25.4, 0.01), 'development: #8, spacing or cover short: fy / (1.1 √f\'c) db');
 ok(near(F.hookDevelopment(R.BARS.get('#5'), 420, fc), 420 * 1.6 * 1.25 * (fc / 105 + 0.6) / (23 * Math.sqrt(fc)) * 15.875 ** 1.5, 0.01), 'hook development: fy ψr ψo ψc / (23 √f\'c) × db^1.5, as the concrete elements have it');
-ok(F.fcOf('4000 psi') > 27.5 && F.fcOf('4000 psi') < 27.6 && F.fcOf('C30/37') === 30 && F.fcOf('35 MPa') === 35 && F.fcOf('') === 28, "f'c read from the footing's text");
+ok(F.strengthOf({ concrete: '4000 psi' }).fc > 27.5 && F.strengthOf({ concrete: '4000 psi' }).fc < 27.6 && F.strengthOf({ concrete: 'C30/37' }).fc === 30 && F.strengthOf({ concrete: '35 MPa' }).fc === 35 && F.strengthOf({ concrete: '' }).fc === null, "f'c read from the footing's text; not made up where it says none");
 // loads not given for strength
 ok(F.checkFooting(f, [{ x: 0, y: 0, cx: 400, cy: 400, service: { P: 500 } }], { qa: 300 }).checks.some((c) => c.id === 'strength-loads' && c.status === 'note'), 'no factored loads: said, not skipped silently');
 // ---- a combined footing: two columns 2 m apart, 3000 × 1500
@@ -178,7 +178,7 @@ ok(near(l90.Vx, 0, 1e-9) && near(l90.Vy, 10, 1e-9) || near(l90.Vy, -10, 1e-9), '
   const rc = F.checkWallFooting(wf, wall(), { qa: 300 });
   const fx = get(rc, 'flexure-y');
   ok(near(fx.vars.Mu, 42.3, 1e-9) && near(fx.vars.Mu, 200 * 0.65 ** 2 / 2, 0.05), 'concrete wall: Mu = qu (B − t)²/8 = 200 × 0.65² / 2 = 42.25 kN·m/m (' + fx.vars.Mu + ')');
-  const as = requiredAs({ b: 1000, d: dW, fc: F.fcOf('4000 psi'), fy: 420, Mu: 42.25e6, phi: 0.9 });
+  const as = requiredAs({ b: 1000, d: dW, fc: F.strengthOf({ concrete: '4000 psi' }).fc, fy: 420, Mu: 42.25e6, phi: 0.9 });
   ok(fx.unit === 'mm²/m' && near(fx.demand, Math.max(as, 0.0018 * 1000 * 300), 0.5), 'flexure demand = the steel for 42.25 kN·m/m, at least 540 mm²/m (' + fx.demand.toFixed(1) + ')');
   const sh = get(rc, 'shear-y');
   ok(near(sh.demand, 200 * (0.65 - dW / 1000), 0.01) && sh.unit === 'kN/m', 'concrete wall: Vu = qu (0.650 − d) = ' + (200 * (0.65 - dW / 1000)).toFixed(2) + ' kN/m, d = ' + dW.toFixed(1) + ' (' + sh.demand.toFixed(2) + ')');

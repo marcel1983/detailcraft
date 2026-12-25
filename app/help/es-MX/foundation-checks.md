@@ -2,7 +2,7 @@
 title: Revisiones de cimentación
 summary: Revise zapatas, zapatas combinadas y losas de cimentación sobre el suelo que describa, asentamiento, una losa flexible sobre resortes, grupos de pilotes y muros de contención. Una ayuda para que un ingeniero la revise.
 keywords: cimentación, zapata, zapata combinada, losa de cimentación, asentamiento, módulo de balasto, resortes, columna de borde, columna de esquina, capacidad de carga, deslizamiento, volcamiento, punzonado, cortante en una dirección, flexión, desarrollo, acero mínimo, grupo de pilotes, muro de contención, ACI 318-19
-from: f1ac70e7
+from: e4ea537d
 ---
 
 :::warning
@@ -14,6 +14,12 @@ La pestaña {{ui:Cimentación}} revisa las zapatas del modelo contra las cargas 
 ## Describir el suelo
 
 Escriba la {{ui:Presión de contacto admisible}} y el {{ui:Coeficiente de fricción en la base}}. Ambos empiezan en 0, que significa "no capturado": la revisión entonces muestra la presión como nota y no indica que cumpla. Para el asentamiento, escriba el módulo del suelo {{ui:Es}} (MPa), su relación de Poisson y el asentamiento que admite (25 mm para empezar). Para una losa flexible, escriba un módulo de balasto {{ui:ks}}. También están el relleno sobre la zapata, el peso unitario del suelo, los factores de seguridad para deslizamiento y volcamiento (1.5 para empezar) y la resistencia a la fluencia del acero de refuerzo.
+
+## La resistencia del concreto
+
+Se lee del texto del concreto de cada zapata: escríbala ahí como `28 MPa`, `4000 psi`, `280 kg/cm2` o `C25/30`. Si el texto no dice ninguna que se pueda leer, la pestaña lo avisa. La flexión, el cortante, el punzonamiento y el desarrollo dicen entonces {{ui:No verificado}}, y también aparece en Problemas. La presión, el deslizamiento, el volcamiento y el acero mínimo no dependen de ella y se siguen revisando.
+
+Si la resistencia está en otra parte de los planos, presione {{ui:Aceptar 28 MPa para las zapatas cuyo texto no la dice}}, o escriba otra en {{ui:f'c del concreto de las zapatas cuyo texto no la dice (MPa, 0 = no se dio)}}. La primera línea de cada resultado dice entonces qué resistencia se usó y que se dio en esta pestaña. La que está en el texto de una zapata siempre va primero.
 
 ## Dar las cargas
 
