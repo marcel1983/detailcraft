@@ -32,7 +32,11 @@ function thicknesses(K, rec) {
   K.say('tank-taken', { list: empty.map((n) => `${n}: ${plateName(ts[n - 1], sys)}`).join('; ') });
   const calc = calcTank({ ...rec, courses: rec.courses.map((c, i) => ({ ...c, t: ts[i] })) }); told(K, calc); return { ts, by, calc: calc.ok ? calc : null, why: [] };   // the answer for the plates that are made
 }
-const told = (K, r) => { for (const k of r.ok ? ['short', 'unsaid'] : []) if (r.summary[k].length) K.say('tank-' + k, { why: tr('gen.tank.calc.sum.' + k, { n: r.summary[k].length, list: r.summary[k].join(', ') }) }); };
+/** What the calculation says against the plates that are made. */
+const told = (K, r) => {
+  const why = (k) => tr('gen.tank.calc.sum.' + k, { n: r.summary[k].length, list: r.summary[k].join(', ') }); if (!r.ok) return;
+  if (r.summary.short.length) K.say('tank-short', { why: why('short') }); if (r.summary.unsaid.length) K.say('tank-unsaid', { why: why('unsaid') });
+};
 
 export function buildTank(rec, { profileOf }) {
   const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), stop = () => K.problems.some((p) => p.hard), high = rec.courses.reduce((a, c) => a + c.h, 0), T = thicknesses(K, rec), stats = { high, courses: [], plates: 0, calc: T.calc, why: T.why };
