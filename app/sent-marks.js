@@ -12,7 +12,12 @@
  *   pinned(S, of, { ids, print(id), mainOf(id) }) → { at: Map(piece → mark), closed(mark) }      of: 'asm' | 'part'; ids: the pieces there are; print: what one is now (marks.js print)
  *   S.names[of]: Set of all those marks · S.taken[of]: the same in lower case · S.no: Map(main part → its position number)
  *   freeOf(S, kept) → the kept marks without those of the sendings
+ *   sheetRows(state, marks, id?) → marks for drawing sheets: where a mark is shared with later sendings (`eq`), its row has only the pieces of the sending `id`, and says so (row.sent); without id, those
+ *       that were not sent yet, or, when all were, those of the last sending. The same marks when nothing is shared
+ *   countText(row) → '3', or '3 (Sending 1)'
  */
+import { saySending } from './send-rec.js';
+
 export function sentMarks(state) {
   const all = state.sendings; if (!all?.length) return undefined;
   const S = { asm: [], part: [], taken: { asm: new Set(), part: new Set() }, names: { asm: new Set(), part: new Set() }, no: new Map(), open: new Set() };
@@ -41,3 +46,18 @@ export function pinned(S, of, { ids, print, mainOf }) {
   return { at, closed: (m) => !S.open.has(of + ':' + m) };
 }
 export const freeOf = (S, kept) => (kept || []).filter((k) => !(k.id === 'asm:' + k.m ? S.taken.asm : k.id === 'part:' + k.m ? S.taken.part : new Set()).has(k.m.toLowerCase()));
+
+export function sheetRows(state, marks, id = null) {
+  if (marks.sheetRows || !state?.sendings?.some((x) => x.eq > 0 && !x.void)) return marks;
+  const all = state.sendings.filter((x) => !x.void), mine = id && all.find((x) => x.id === id), name = (x) => saySending({ ...x, name: '' });
+  const rows = (of, list) => {
+    const by = new Map(); for (const x of all) if (of === 'asm' ? x.eq > 1 : x.eq > 0) for (const r of x[of]) by.set(r.m, [...(by.get(r.m) || []), [x, new Set(r.ids)]]);
+    return !by.size ? list : list.map((r) => {
+      const went = by.get(r.mark); if (!went) return r;
+      const own = mine && went.find(([x]) => x.id === id), left = r.ids.filter((q) => !went.some(([, ids]) => ids.has(q))), [x, ids] = own || (left.length ? [null, new Set(left)] : went.at(-1)), here = r.ids.filter((q) => ids.has(q));
+      return here.length ? { ...r, ids: here, count: here.length, ...(x ? { sent: name(x) } : {}) } : r;
+    });
+  };
+  return { ...marks, parts: rows('part', marks.parts), assemblies: rows('asm', marks.assemblies), sheetRows: true };
+}
+export const countText = (row) => (row.sent ? row.count + ' (' + row.sent + ')' : row.count);

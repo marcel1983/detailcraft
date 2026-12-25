@@ -3,7 +3,7 @@
  * prod-state.js — where each piece is in the shop and on site, read from the log of the model (prod-rec.js), and what may be said next. No DOM.
  *
  *   piecesOf(state, built, marks) → [piece] in the order of the lists: { id (its main part), mark, pos (its own mark, as B5/2, or its mark), print, type, profile, name (what it is), phase, length, kg, place, parts: [id], at: [x, y, z] its middle }
- *   revsOf(state) → Map(drawing number → { rev, n }): the last revision issued, and how many times
+ *   revsOf(state) → Map(drawing number → { rev, n }): the last revision issued, and how many times; `sent` in it: Map(piece → the same, of the drawings it was sent to production with)
  *   progress(state, pieces, revs) → { by: Map(piece id → { st: Map(stage id → { d, by, note, bad: [why] }), log: [event] }), gone: [{ id, m, why, st: [stage ids] }], check: [{ p, why: [why], st: [stage ids] }] }
  *       why: { k: 'changed' | 'mark' | 'rev', was, now, no? } a stage with one is "to check": it is counted apart and never as done. gone: 'deleted' or { on: mark } when it is welded to another now
  *   replay(log) → that `by`, of a log alone (without what is in doubt)
@@ -48,20 +48,25 @@ export function piecesOf(state, built, marks) {
 export function revsOf(state) {
   const out = new Map();
   for (const x of state.issues || []) for (const no of new Set([x.number, ...(x.covers || [])])) if (no) out.set(no, { rev: x.rev, n: (out.get(no)?.n || 0) + 1 });
+  if (state.sendings?.length) {   // a piece that was sent is made by the drawings of its sending, whatever was issued later for others with its mark
+    const covers = new Map((state.issues || []).map((x) => [x.sheet + '|' + x.rev, x.covers || []])); out.sent = new Map();
+    for (const x of state.sendings) if (!x.void) { const by = new Map(); for (const s of x.sheets) for (const no of [s.no, ...(covers.get(s.id + '|' + s.rev) || [])]) by.set(no, { rev: s.rev, n: 1 }); for (const r of x.asm) for (const id of r.ids) out.sent.set(id, by); }
+  }
   return out;
 }
+const revOf = (revs, p, no) => revs.sent?.get(p.id)?.get(no) || revs.get(no);
 /** The drawings a piece is made by: its assembly's and those of its parts. */
 export const drawingsOf = (p, marks) => ['A-' + p.mark, ...new Set(p.parts.map((id) => marks.partMark.get(id)))].filter((no) => no && no !== 'A-');
 
 /** What is on a piece now, for an entry of the log. */
-const nowOf = (p, revs, marks) => ({ m: p.mark, s: p.print, r: drawingsOf(p, marks).filter((no) => revs.has(no)).map((no) => [no, revs.get(no).rev]) });
+const nowOf = (p, revs, marks) => ({ m: p.mark, s: p.print, r: drawingsOf(p, marks).filter((no) => revOf(revs, p, no)).map((no) => [no, revOf(revs, p, no).rev]) });
 /** What changed since `ref` was said of the piece. */
 function whyNot(ref, p, revs, marks) {
   const out = [];
   if (ref.s !== p.print) out.push({ k: 'changed', was: ref.m, now: p.mark });
   if (ref.m && ref.m !== p.mark) { if (!out.length) out.push({ k: 'mark', was: ref.m, now: p.mark }); return out; }   // under another mark its drawing is another one
   const had = new Map(ref.r);
-  for (const no of drawingsOf(p, marks)) { const q = revs.get(no); if (!q) continue; if (had.has(no) ? had.get(no) !== q.rev : q.n > 1) out.push({ k: 'rev', no, was: had.get(no) || '', now: q.rev }); }
+  for (const no of drawingsOf(p, marks)) { const q = revOf(revs, p, no); if (!q) continue; if (had.has(no) ? had.get(no) !== q.rev : q.n > 1) out.push({ k: 'rev', no, was: had.get(no) || '', now: q.rev }); }
   return out;
 }
 
