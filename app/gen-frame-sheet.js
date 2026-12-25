@@ -22,7 +22,7 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   // ---- across ----
   const top = Math.max(...frames.flat().map((p) => p[1])), outer = [Math.min(X0, ...r.stats.work.cols), Math.max(X1, ...r.stats.work.cols)], half = (H - 60) / 2, wide = W * 0.62, n = sheetScale('views', Math.max(pickScale(outer[1] - outer[0], wide - 62), pickScale(top, half - 30))), ox = 46, oy = H - 44 - top / n, X = (v) => ox + (v - outer[0]) / n, Z = (v) => oy + v / n;
   S.T(t('sheet.gen.portal.across', { s: ratio(n) }), 22, H - 34, 2.8, { bold: true });
-  S.toView('across');
+  S.toView('across', n);
   for (const s of frames) S.P(s.map((p) => [X(p[0]), Z(p[1])]), LINE);
   r.stats.work.cols.forEach((x, i, a) => { const z = Math.max(...frames.flat().filter((p) => Math.abs(p[0] - x) < 1).map((p) => p[1]), 0); S.P([[X(x), Z(0)], [X(x), Z(z)]], LINE); if (i === 0 || i === a.length - 1) return; });
   l.x.forEach((x) => S.P([[X(x), Z(0) - 4], [X(x), Z(0) + 6]], AXIS));
@@ -36,7 +36,7 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   // ---- from above: the building runs to the right, its left wall is at the top ----
   const m = sheetScale('details', Math.max(pickScale(len, wide - 50), pickScale(outer[1] - outer[0], half - 34))), px = 40, py = 30 + 14 + (outer[1] - outer[0]) / m, U = (y) => px + y / m, V = (x) => py - (x - outer[0]) / m;
   S.T(t('sheet.gen.portal.above', { s: ratio(m) }), 22, V(outer[0]) + 12, 2.8, { bold: true });
-  S.toView('above');
+  S.toView('above', m);
   l.y.forEach((y, i) => { S.P([[U(y), V(outer[0])], [U(y), V(outer[1])]], LINE); S.P([[U(y), V(outer[0])], [U(y), V(outer[0]) + 3]], AXIS); S.T(frameName(i), U(y), V(outer[0]) + 4, 2.4, { align: 'center', bold: true }); });
   for (const [k, x] of [[0, outer[0]], [1, outer[1]]]) { S.P([[U(0), V(x)], [U(len), V(x)]], AXIS); S.T('LR'[k] + (names?.sides[k] ? ' (' + names.sides[k] + ')' : ''), U(len) + 2, V(x) - 0.8, 2.2); }
   for (const q of lay.rows) S.P([[U(0), V(q.x)], [U(len), V(q.x)]], THIN);

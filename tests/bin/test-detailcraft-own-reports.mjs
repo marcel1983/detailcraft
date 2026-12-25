@@ -113,5 +113,11 @@ if (!only) {
   I.init({ strings: words('en') });
 }
 
+// ---- every type a piece of a joint can have has its word: the clip angle had none, and the lists said "rep.type.angle" ----
+{ const src = ['connections.js', 'conn-brace-ends.js', 'steelstair/stair-joint-kit.js', 'build.js'].map((f) => fs.readFileSync(path.join(APP, f), 'utf8')).join('\n'), used = new Set([...src.matchAll(/ type: '(column|beam|brace|stringer|plate|angle)'/g)].map((m) => m[1]));
+  ok(used.has('angle'), 'angles are read from the joints');
+  for (const loc of ['en', 'es-MX', 'es-ES']) { const w = words(loc); for (const k of used) ok(!!w['rep.type.' + k], loc + ': word for ' + k); }
+}
+
 
 console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 637cd5c5
+from: af614ca7
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **DWG y DXF como los espera una oficina de ingeniería.** Un archivo con el modelo a tamaño real y cada hoja como presentación, con cotas que miden, bloques y capas con los nombres de su oficina; o las plantas y alzados en un dibujo en su lugar real, para que otras oficinas lo pongan debajo del suyo. Los archivos de antes siguen iguales. Vea [DWG o DXF para otra oficina](topic:drawings#download-for-an-office).
 - **Listas con su propio formato.** Elija qué lleva una lista, sus columnas, palabras, unidades, filtros, grupos, totales y hoja, con una columna calculada con fórmula, y véala con el modelo abierto. Catorce formatos listos para copiar; PDF, Excel con fórmulas y CSV; guardados en el navegador, en el modelo o en un archivo para otros. Vea [Listas con su propio formato](topic:own-reports).
 - **Corte cualquier sección recta como en el taller.** Muescas, cortes de ala en ángulo en planta, aberturas, cortes por un contorno y segundos cortes planos en perfiles en I, en U, en T, angulares, tubos y C y Z conformadas en frío, correctos en los planos, los pesos y los archivos, y en el archivo NC donde el formato puede decirlos. Los taladros cercanos son aberturas reales en la vista 3D, y un tubo redondo puede asentar en uno rectangular, con su plantilla. Véase [Añadir una muesca, una abertura u otro corte](topic:holes-and-copes#add-a-notch-an-opening-or-another-cut).
 - **Recorte, divida, una, copie y refleje más.** Las vigas de canto variable, las chapas plegadas y las chapas con contorno propio se recortan, dividen y unen; la unión de un extremo recortado se puede conservar; las copias van en dos direcciones o a lo largo de una barra, y la simetría en cualquier plano. Véase [Recortar, dividir y unir elementos](topic:select-and-change#trim-split-and-join-members).

@@ -26,7 +26,7 @@ import { phaseTitle } from './report.js';
 import { CHANGE_STATES, CHANGE_WAYS } from './cmp-words.js';
 
 const F = (key, type, more) => Object.freeze({ key, type, ...more });
-const TYPES = ['column', 'beam', 'brace', 'stringer', 'plate'], ITEMS = ['bolt', 'rod', 'nut', 'washer', 'sag.nut', 'sag.washer', 'hang.nut', 'stud.shop', 'stud.field'];
+const TYPES = ['column', 'beam', 'brace', 'stringer', 'plate', 'angle'], ITEMS = ['bolt', 'rod', 'nut', 'washer', 'sag.nut', 'sag.washer', 'hang.nut', 'stud.shop', 'stud.field'];
 const text = (key) => F(key, 'text'), said = (key) => F(key, 'text', { words: true }), sum = (key, type = 'n', more = {}) => F(key, type, { add: true, ...more }), one = (key, opts, say) => F(key, 'enum', { opts, say }), yes = (key) => one(key, ['y', 'n'], (v) => t('orep.v.' + v));
 const type = one('type', TYPES, (v) => t('rep.type.' + v)), item = one('item', ITEMS, (v) => t(v === 'bolt' ? 'marks.bolt' : v === 'rod' ? 'marks.anchor-rod' : v.startsWith('stud.') ? 'studs.list.' + v.slice(5) : 'fast.' + v));
 const WHERE = [F('phase', 'enum', { opts: [], phase: true }), ...['lot', 'truck', 'place'].map(text)]   /* a phase by its number: its name is in the language of the list */, WORK = [text('draw'), text('rev'), F('stage', 'enum', { opts: [], stage: true })];

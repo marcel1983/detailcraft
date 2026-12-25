@@ -48,7 +48,7 @@ function spiral({ SHEET, ratio, pickScale }, S, r, g, ctx) {
   // ---- the tread ----
   const { ring, marks } = treadOutline(r, g), ys = ring.map((p) => p[1]), wide = Math.max(...ys) - Math.min(...ys), nt = sheetScale('details', Math.max(pickScale(T.R + 40, W * 0.46), pickScale(wide, H * 0.33))), ox = 40, oy = H - 62 - Math.max(...ys) / nt, X = (v) => ox + v / nt, Y = (v) => oy + v / nt;
   S.T(t('sheet.gen.tread', { s: ratio(nt), n: T.count }), 22, H - 34, 2.8, { bold: true });
-  S.toView('tread');
+  S.toView('tread', nt);
   S.P(ring.map(([x, y]) => [X(x), Y(y)]), { ...LINE, closed: true });
   const ray = (a, to = T.R) => S.P([[X(0), Y(0)], [X(to * Math.cos(a * Math.PI / 180)), Y(to * Math.sin(a * Math.PI / 180))]], AXIS); ray(0, T.R + 20); ray(-half); ray(half);
   S.C([X(0), Y(0)], T.ri / nt, THIN); S.C([X(0), Y(0)], 0.5, { w: 0.25 });
@@ -72,7 +72,7 @@ function spiral({ SHEET, ratio, pickScale }, S, r, g, ctx) {
   if (o) {
     const tall = o.rise + o.depth, top = low - 26, room = [W - 205 - 34, top - 32 - 8], no = sheetScale('views', Math.max(pickScale(o.length, room[0]), pickScale(tall, room[1]))), bx = 34, by = top - 8 - tall / no, XX = (v) => bx + v / no, YY = (v) => by + v / no; out += ' / ' + ratio(no);
     S.T(t('sheet.gen.stringer', { s: ratio(no) }), 22, top - 2, 2.8, { bold: true });
-    S.toView('stringer');
+    S.toView('stringer', no);
     const cut = Math.min(o.rise, Math.max(0, 5 - o.low)), foot = cut ? [[0, cut], [cut * o.length / o.rise, cut]] : [[0, 0]];   // 5 mm clear of the floor
     S.P([...foot, [o.length, o.rise], [o.length, tall], [0, o.depth]].map(([x, z]) => [XX(x), YY(z)]), { ...LINE, closed: true });
     for (let k = 1; k <= o.count; k++) { const x = o.length * k / o.count, z = o.rise * k / o.count; if (k < o.count) S.P([[XX(x), YY(z)], [XX(x), YY(z + o.depth)]], { w: 0.13, dash: [1.5, 1] }); const zt = k * o.riser - o.low - o.riser * 0; S.P([[XX(x - o.length / o.count), YY(zt)], [XX(x), YY(zt)]], THIN); }
@@ -89,7 +89,7 @@ function truss({ SHEET, ratio, pickScale }, S, r, g, ctx) {
   const camber = s.ordinates.length, n = sheetScale('views', Math.max(pickScale(x1 - x0, W - 90), pickScale(z1 - z0, H - 150))), ox = 45, oy = H - 62 - (z1 - z0) / n, X = (v) => ox + (v - x0) / n, Y = (v) => oy + (v - z0) / n;
   S.T(t('sheet.gen.truss.sub', { l: lenText(g.rec.span), h: lenText(s.height), n: s.panels }), 22, H - 24, 2.6); S.T(t('sheet.gen.work', { s: ratio(n) }), 22, H - 34, 2.8, { bold: true });
   places(S, ctx, g, { x: W * 0.62, y: H - 16, w: W * 0.38 - 18, floor: oy + (z1 - z0) / n + 8 });
-  S.toView('work');
+  S.toView('work', n);
   for (const ck of ['T', 'B']) S.P(w.nodes[ck].map((p) => [X(p[0]), Y(p[2])]), LINE);
   for (const [a, b] of w.webs) S.P([[X(a[0]), Y(a[2])], [X(b[0]), Y(b[2])]], { w: 0.25 });
   for (const p of all) S.C([X(p[0]), Y(p[2])], 0.7, { w: 0.25 });

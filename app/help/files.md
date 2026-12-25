@@ -74,6 +74,7 @@ All exports use the model name. Choose them in the {{ui:Output}} group; some are
 | {{ui:Bending}} | `<name> bending schedule.csv` | Every bar mark in the footings. See [Footings and rebar](topic:footings-and-rebar). |
 | {{ui:Shop drawing}} | `<name> <mark>.pdf` | `<name> Shop drawings.pdf` holds a sheet per part mark; {{ui:Download this sheet}} gives the one shown (A3 unless you chose another size). See [Make shop drawings](topic:shop-drawings). |
 | {{ui:Drawings}} | `<name> drawings.pdf`, `<name> <sheet>.pdf`; `<name> <sheet>.dwg` or `.dxf`, several in `<name> drawings DWG.zip` (or `DXF.zip`) | The plans, elevations and assembly drawings on the sheet size you chose; DWG and DXF at full size, 1 unit = 1 mm on the paper. See [General-arrangement and assembly drawings](topic:drawings). |
+| {{ui:DWG or DXF for an office…}} | `<name> drawings.dwg` or `.dxf`, `<name> <sheet>.dwg`; `<name> background.dwg` | The model at true size with the sheets as layouts, or the plans and elevations at their place, on layers you name. See [DWG or DXF for an office](topic:drawings#download-for-an-office). |
 | {{ui:USD}} | `<name>.usda`, `.usdc` or `.usdz` | The steel parts as 3D objects. See [Export the steel model as USD](topic:usd). |
 | {{ui:Weight report by phase}} | `<name> weight report.csv` or `.pdf` | Weights by phase; the button opens the tab it is downloaded from. See [Weight report](topic:weight-report). |
 | {{ui:KISS file for fabrication software}} | `<name>.kss` | The bill of materials for a fabrication program. See [Export a KISS file](topic:kiss-export). |

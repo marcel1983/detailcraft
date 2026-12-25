@@ -198,7 +198,8 @@ export function drawBlock(S, tpl, x, y, k, values, office = {}, { names = false 
       const s = names ? it.s.replace(FIELD, (_, f) => '‹' + fieldLabel(f, tpl) + '›') : fillText(it.s, v);
       if (!s) continue;
       const f = fitText(s, it.h, it.room, it.lines || 1, !!it.bold);
-      f.lines.forEach((l, i) => S.T(l, x + it.x * k, y + (it.y - i * f.h * 1.5) * k, f.h * k, { ...(it.align ? { align: it.align } : {}), ...(it.bold ? { bold: true } : {}) }));
+      const said = names ? null : [...it.s.matchAll(FIELD)].map((m) => [m[1], v[m[1]]]);
+      f.lines.forEach((l, i) => { S.T(l, x + it.x * k, y + (it.y - i * f.h * 1.5) * k, f.h * k, { ...(it.align ? { align: it.align } : {}), ...(it.bold ? { bold: true } : {}) }); if (said && S.items) S.items[S.items.length - 1].tb = { fields: said, line: f.lines.length > 1, bare: /^\{[^{}]*\}$/.test(it.s.trim()) }; });   // tb: what it was filled from, for a CAD file (cad-title.js); no hash or kept copy has it
     }
   }
 }
