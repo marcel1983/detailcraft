@@ -994,6 +994,7 @@ async function start(root) {
     if (s.levels.some((l) => l.name === lv)) ui.vlevel.value = lv;
     const there = [...ui.vgrid.options].some((o) => o.value === gv); if (there) ui.vgrid.value = gv;
     syncDepth();
+    { const n = -(s.sheetSetup?.north || 0) * Math.PI / 180; if (ST.viewCube && ST.northShown !== n) ST.viewCube.setNorth(ST.northShown = n); }   // true north, after any change of the model: an edit, an undo, a colleague's, another file
     if (ST.view && ST.viewMode === 'elevation') { const E = planesUi.elevationOf(ui.vgrid.value); if (!there || (E && !E.grid && JSON.stringify(E.plane) !== JSON.stringify(ST.view.modeOpts.plane))) setView('elevation'); }   // its line was moved, or is gone
   }
   /** DC.132: the depth box of the elevation shown, and the cut of the 3D elevation when the depth changed (an edit, an undo, a file). */

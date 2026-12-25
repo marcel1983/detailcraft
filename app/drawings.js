@@ -86,6 +86,7 @@ import { boltsOf, looseFor } from './sheet-bolts.js';
 import { sheetGenOn, barListOn } from './sheet-gen.js';
 import { says } from './sheet-says.js';   // what else the sheets of the project say
 import { planTops, elevTops, planNote, elevNote, offLine } from './plan-says.js';   // the top of steel on plans and elevations
+import { lookWords, northWords, putNorth, bandNote } from './sheet-dir.js';   // north and the direction of view
 import { turnedOver, turnedNotes, topMark, topOnCamber, secondNote } from './turned-over.js';   // a piece that goes the other way up than it is drawn
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
 import { carveLook } from './carve-view.js';   // cuts of any shape
@@ -894,6 +895,21 @@ function levelNote(S, q, s) {
   sayLevel(S, 'note:tos.' + dimStyle().units, q.print, S.items.slice(from));
 }
 
+/** The sign of north on a plan, before its marks; → what writes, after its title, what the sign means. null: these sheets do not say it. */
+function northOn(S, state, area, ink) {
+  if (!said('dir')) return null;
+  const n = state.sheetSetup.north, from = putNorth(S, KIT, n, { area, ink }), sign = S.items.slice(from);
+  sayLevel(S, 'note:north', String(n ?? '-'), sign);
+  return () => { bandNote(S, KIT, northWords(n)); };
+}
+/** Which way an elevation looks, after its subtitle where the sheet is wide enough for it. */
+function lookOn(S, N) {
+  if (!said('dir')) return;
+  const s = lookWords(N), sub = S.items[S.items.length - 1], x = sub.x + textWidth(sub.s, 2) + 2.5, from = S.items.length;
+  if (x + textWidth(s, 2) <= AREA.x1) S.T(s, x, sub.y, 2); else bandNote(S, KIT, s);
+  sayLevel(S, 'note:look', N.map((v) => Math.round(v * 1000) + 0).join(), S.items.slice(from));
+}
+
 function gridBubble(S, c, label) {
   if (S.as && !S.bubbling) { S.bubbling = true; try { S.as('bubble', () => gridBubble(S, c, label)); } finally { S.bubbling = false; } return; }   // one thing in a CAD file
   S.C(c, 4, { w: 0.3 });
@@ -949,10 +965,12 @@ export function planSheet(state, built, marks, level, i) {
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnPlan(state, prims), M, prims);
   if (said('tos')) { const q = planTops({ state, built }, prims, view, level.z); levelNote(S, q, q && planNote(q)); }
+  const north = northOn(S, state, AREA, prims.map((q) => q.pts.map(M)));
   drawPrims(S, prims, M, s);
   all?.notes(S);
   S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t(APPROVAL ? 'sheet.plan.sub-approval' : 'sheet.plan.sub', { below: lenText(below), above: lenText(above) }) + (prims.some((p) => p.more) ? '  ' + t('sheet.plan.studs') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+  north?.();
   return { id: 'plan:' + level.name, kind: 'plan', title: t('sheet.plan.title', { level: level.name }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -1009,11 +1027,13 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
     const title = t(E.kind === 'plane' ? 'sheet.elev.title-plane' : 'sheet.elev.title', { grid: E.label }), past = mid !== undefined && bbox.x0 < mid - depth, left = past ? '' : E.ray ? t('sheet.elev.center') : cross[0]?.label;   // past: steel on the far side of a round grid's center
     S.T(title + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
     S.T(t(E.kind === 'plane' ? 'sheet.elev.sub-plane' : 'sheet.elev.sub-line', { grid: E.label, band: lenText(depth) }) + (left ? '  ' + t('sheet.elev.left', { grid: left }) : past ? '  ' + t('sheet.elev.center-in') : ''), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+    lookOn(S, dir.N);
     return { id: 'elevation:' + E.name, kind: 'elevation', title, scale: ratio(s), S, sortKey: i };
   }
   const from = isY ? t('sheet.elev.from-y') : t('sheet.elev.from-x');
   S.T(t('sheet.elev.title', { grid: grid.label }) + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t('sheet.elev.sub', { grid: grid.label, from, band: lenText(depth) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+  lookOn(S, dir.N);
   return { id: 'elevation:' + axis + ':' + grid.label, kind: 'elevation', title: t('sheet.elev.title', { grid: grid.label }), scale: ratio(s), S, sortKey: i };
 }
 
@@ -2548,6 +2568,7 @@ export function anchorSheet(state, built, marks, i) {
     if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
     if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   }
+  const north = northOn(S, state, { ...AREA, x1: tx0 - 8 }, [...groups.map((g) => plateRing(g).map(M)), ...(diags ? diags.bays : []).flatMap((b) => [[M([b.x0, b.y0]), M([b.x1, b.y1])], [M([b.x0, b.y1]), M([b.x1, b.y0])]]), ...(turned || []).flatMap((q) => q.bays).flatMap((b) => [[M(b.a), M(b.c)], [M(b.b), M(b.d)]])]);
   for (const g of groups) {
     const pl = plateRing(g);
     S.P(pl.map(M), { ...STYLE.outline, closed: true });
@@ -2582,6 +2603,7 @@ export function anchorSheet(state, built, marks, i) {
   const bottom = Math.min(...groups.map((g) => g.top));
   S.T(t('dwg.anchor.title') + '  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
   S.T(t('dwg.anchor.sub', { z: (bottom >= 0 ? '+' : '') + lenText(bottom) }), AREA.x0 + 2, AREA.y1 + 3.5, 2);
+  north?.();
   const sheet = { id: 'anchor', kind: 'anchor', title: t('dwg.anchor.title'), scale: ratio(s), S, sortKey: i, rods: { marks: [...rodMark.values()], count: groups.reduce((t, g) => t + g.rods.length, 0), rows: rodRows, plates: bpRows } };
   if (!more) return sheet;
   const cols = 3, w = (AREA.x1 - AREA.x0) / cols, h = (AREA.y1 - AREA.y0) / 2, per = 2 * cols - 1, list = [...patMark], out = [sheet];   // the last place is the title block's
