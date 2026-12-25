@@ -2,7 +2,7 @@
 title: Enviar a producción
 summary: Congele lo que va al taller: sus marcas, cantidades, planos de partes y ensambles, listas y archivos NC quedan como se enviaron mientras el resto del proyecto sigue cambiando.
 keywords: enviar a producción, liberar, congelar, congelado, envío, taller, fabricación, revisión, anular, cantidad, marcas, lote, entrega parcial, cambio después de enviar, reemitir
-from: 7fc987b3
+from: 7eaee577
 ---
 
 {{ui:Enviar a producción…}} sirve cuando una parte del proyecto ya va al taller y otra parte todavía va a cambiar. Lo que envía queda como se envió, con sus marcas, cantidades, planos de partes y ensambles, listas y archivos NC, y lo que cambie, numere o dibuje después no lo toca.
@@ -79,19 +79,21 @@ Primero avise al taller. Después:
 3. Cambie el modelo. {{ui:Qué es diferente}} dice qué piezas cambiaron, se borraron o se agregaron, y qué había hecho ya el taller con ellas.
 4. Presione **Enviar revisión B** (o C, y así), lea lo que va y envíelo. El taller recibe un paquete nuevo. Solo se emiten otra vez las hojas que cambiaron.
 
-Lo que se envió antes se conserva en {{ui:Antes}}, con sus propios archivos. Cuando solo cambian algunas piezas de una marca, esas reciben otra y las demás conservan la suya: de tres B1, si una se alarga, B1 queda para dos y la tercera recibe una marca nueva.
+Lo que se envió antes se conserva en {{ui:Antes}}, con sus propios archivos. Cuando solo cambian algunas piezas de una marca, esas reciben otra y las demás conservan la suya: de tres B1, si una se alarga, B1 queda para dos y la tercera recibe una marca nueva. Si las tres cambian igual, siguen siendo B1. Pero si la misma marca también fue en otro envío, las que cambian siempre reciben una marca nueva, para que en el taller ninguna marca nombre dos piezas distintas.
+
+Si abrió la revisión solo para algunas piezas y también tiene que cambiar otra de ese envío, selecciónela en el modelo y presione {{ui:Agregar las seleccionadas}}.
 
 Si al final no cambia nada, presione {{ui:Cerrar sin cambios}} y las piezas quedan congeladas de nuevo.
 
 ### Agregar piezas iguales
 
-- **Al mismo envío:** abra una revisión, seleccione las piezas nuevas en el modelo y presione {{ui:Agregar las seleccionadas}}. Toman la marca enviada y la revisión dice la cantidad nueva.
+- **Al mismo envío:** abra una revisión, seleccione las piezas nuevas en el modelo y presione {{ui:Agregar las seleccionadas}}. Toman la marca enviada y la revisión dice la cantidad nueva. Desde ese momento van con esa revisión: otro envío las deja fuera y lo dice.
 - **En otro envío:** modélelas y envíelas cuando toque. Tienen su propia marca.
 
 ### Quitar una pieza, o todo el envío
 
-- Una pieza: abra una revisión para ella, bórrela del modelo y envíe la revisión. Aparece como borrada.
-- Todo el envío, porque no era ese: presione {{ui:Anular el envío}}…. El registro queda, tachado, con sus archivos. Si el taller ya marcó algo como hecho, no se puede anular: abra una revisión.
+- Una pieza: abra una revisión para ella, bórrela del modelo y envíe la revisión. Aparece como borrada, en la ventana y en las listas que recibe el taller. Si ya no queda nada del envío, envíe la revisión de todos modos: le dice al taller que todo queda cancelado.
+- Todo el envío, porque no era ese: presione {{ui:Anular el envío}}…. El registro queda, tachado, con sus archivos. También se puede con una revisión abierta. Si el taller ya marcó algo como hecho, no se puede anular: abra una revisión.
 
 Si acaba de enviarlo, basta con {{ui:Deshacer}}.
 
@@ -100,8 +102,8 @@ Si acaba de enviarlo, basta con {{ui:Deshacer}}.
 - En una [sesión en vivo](topic:work-live) o en el [servidor del taller](topic:shop-server), todos ven lo que se envió y nadie lo cambia.
 - Si dos personas envían la misma pieza al mismo tiempo, cuenta la primera. La otra recibe un mensaje y envía lo que falte.
 - Si alguien cambió una pieza justo antes de que usted la enviara, su envío se deshace y el mensaje dice qué pieza fue. Revísela y envíe de nuevo.
-- En el servidor del taller, enviar pide el permiso de emitir. Abrir una revisión o anular pide también el de desbloquear.
-- Al [unir las copias de dos personas](topic:versions-and-compare#merge-the-copies-of-two-people), si una cambió lo que la otra envió, el programa pregunta: {{ui:Como se envió}}, o {{ui:Tomar el cambio y abrir revisión}}.
+- En el servidor del taller, enviar pide el permiso de emitir. Abrir una revisión, agregarle piezas de ese envío o anular pide también el de desbloquear. Sin el permiso de cambiar el estado de producción, las piezas se envían pero no quedan marcadas como emitidas al taller, y la ventana lo dice.
+- Al [unir las copias de dos personas](topic:versions-and-compare#merge-the-copies-of-two-people), si una cambió lo que la otra envió, el programa pregunta: {{ui:Como se envió}}, o {{ui:Tomar el cambio y abrir revisión}}. Si una de las dos envió una revisión, sus piezas llegan como dice esa revisión, sin preguntar.
 
 ## Un proyecto que ya se había enviado antes de este botón
 
@@ -128,4 +130,4 @@ Si acaba de enviarlo, basta con {{ui:Deshacer}}.
 
 **¿Ocupa mucho?** La ventana dice cuánto antes de enviar. Tres vigas ocupan unos 7 kB. Si no hay espacio, no se envía nada y se le dice qué liberar.
 
-**¿Y un compañero con una versión anterior?** Un archivo con envíos no se abre ahí. {{ui:Guardar para 0.10}} hace una copia sin ellos, donde nada está congelado, y se niega cuando esa versión daría una marca enviada a otra pieza.
+**¿Y un compañero con una versión anterior?** Un archivo con envíos no se abre ahí. {{ui:Guardar para 0.10}} hace una copia sin ellos. Ahí las piezas enviadas van bloqueadas y con sus marcas, pero esa versión puede desbloquearlas. Se niega cuando esa versión daría una marca enviada a otra pieza.

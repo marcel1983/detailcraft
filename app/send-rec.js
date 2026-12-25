@@ -92,7 +92,7 @@ export function readSendings(j, s, warnings, have = new Set()) {
       rec[k] = rec[k].map((r) => { if (k === 'asm') twice.push(...r.ids.filter((q) => held[k].has(q))); return cleanRow(onlyRow(r, (q) => !held[k].has(q))) || { ids: [] }; }).filter((r) => r.ids.length);
       for (const r of rec[k]) for (const q of r.ids) held[k].set(q, rec.id);
     }
-    if (twice.length) { rec.off = [...new Set([...(rec.off || []), ...twice])]; warnings.push(t('send.warn.twice', { send: saySending(rec), n: twice.length })); }
+    if (twice.length) { if (rec.open) { const gone = new Set(twice); rec.open = { ...rec.open, ids: rec.open.ids.filter((q) => !gone.has(q)) }; } rec.off = [...new Set([...(rec.off || []), ...twice])]; warnings.push(t('send.warn.twice', { send: saySending(rec), n: twice.length })); }
   }
   const waits = new Set(); for (const rec of out) if (!rec.void && rec.open?.add.length) {   // nor does one wait in the revision of another
     const add = rec.open.add.filter((q) => !held.asm.has(q) && !waits.has(q)), n = rec.open.add.length - add.length; for (const q of add) waits.add(q);

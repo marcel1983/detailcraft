@@ -13,7 +13,7 @@
  *   pinned(S, of, { ids, print(id), mainOf(id) }) → { at: Map(piece → mark), closed(mark) }      of: 'asm' | 'part'; ids: the pieces there are; print: what one is now (marks.js print)
  *   S.names[of]: Set of all those marks · S.taken[of]: the same in lower case · S.ids[of]: the pieces that were ever sent · S.no: Map(main part → its position number)
  *   freeOf(S, kept) → the kept marks without those of the sendings
- *      where a mark went in several sendings, what the last of them says of equal pieces is what counts
+ *      where a mark went in several sendings, it is closed when any of them closes it
  *   sheetRows(state, marks, id?) → marks for drawing sheets: where a mark is shared with later sendings (`eq`), its row has only the pieces of the sending `id`, and says so (row.sent); without id, those
  *       that were not sent yet, or, when all were, those of the last sending. The same marks when nothing is shared
  *   sameNow(marks, kind, a, b) → are two pieces the same now, by the mark rules of the project where it has any     kind: 'assembly' | 'shop'
@@ -23,16 +23,17 @@ import { saySending, printsOf } from './send-rec.js';
 
 export function sentMarks(state) {
   const all = state.sendings; if (!all?.length) return undefined;
-  const S = { asm: [], part: [], taken: { asm: new Set(), part: new Set() }, names: { asm: new Set(), part: new Set() }, no: new Map(), open: new Set(), ids: { asm: new Set(), part: new Set() } };
+  const S = { asm: [], part: [], taken: { asm: new Set(), part: new Set() }, names: { asm: new Set(), part: new Set() }, no: new Map(), open: new Set(), ids: { asm: new Set(), part: new Set() } }, shut = new Set();
   // those that hold their pieces first: a piece of a sending called off may have gone with a later one
   for (const x of [...all.filter((q) => !q.void), ...all.filter((q) => q.void)]) {
     const off = new Set(x.off || []), free = x.void ? null : new Set(x.open?.ids || []), add = x.void ? new Set() : new Set(x.open?.add || []);
     for (const of of ['asm', 'part']) {
       const closed = of === 'asm' ? x.eq < 2 : x.eq < 1;
-      for (const r of x[of]) { S[of].push({ m: r.m, was: printsOf(r), ids: r.ids, free, add, off, closed }); for (const id of r.ids) S.ids[of].add(id); if (!x.void) S.open[closed ? 'delete' : 'add'](of + ':' + r.m); if (of === 'asm' && r.n && !x.void) r.ids.forEach((id, i) => S.no.set(id, r.n[i])); }
+      for (const r of x[of]) { S[of].push({ m: r.m, was: printsOf(r), ids: r.ids, free, add, off, closed }); for (const id of r.ids) S.ids[of].add(id); if (!x.void) (closed ? shut : S.open).add(of + ':' + r.m); if (of === 'asm' && r.n && !x.void) r.ids.forEach((id, i) => S.no.set(id, r.n[i])); }
       for (const b of [x, ...(x.past || [])]) for (const r of b[of]) { S.taken[of].add(r.m.toLowerCase()); S.names[of].add(r.m); }
     }
   }
+  for (const k of shut) S.open.delete(k);
   // a mark that went in two sendings and is closed now: of one called off, its pieces are left behind like any other
   for (const of of ['asm', 'part']) { const held = new Set(S[of].filter((r) => r.free).map((r) => r.m)); S[of] = S[of].filter((r) => r.free || !held.has(r.m) || S.open.has(of + ':' + r.m)); }
   return S;

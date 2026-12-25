@@ -80,19 +80,21 @@ Tell the shop first. Then:
 3. Change the model. {{ui:What is different}} says which pieces changed, were deleted or were added, and what the shop had already done with them.
 4. Press **Send revision B** (or C, and so on), read what goes and send it. The shop gets a new package. Only the sheets that changed are issued again.
 
-What went before is kept under {{ui:Before}}, with its own files. When only some pieces of a mark change, those get another mark and the others keep theirs: of three B1, if one is made longer, B1 stays for two and the third gets a new mark.
+What went before is kept under {{ui:Before}}, with its own files. When only some pieces of a mark change, those get another mark and the others keep theirs: of three B1, if one is made longer, B1 stays for two and the third gets a new mark. If all three change alike, they stay B1. But if the same mark also went in another sending, the changed ones always get a new mark, so that no mark names two different pieces in the shop.
+
+If you opened the revision for some pieces only and another piece of that sending has to change too, pick it in the model and press {{ui:Add the picked pieces}}.
 
 If in the end nothing changes, press {{ui:Close without changes}} and the pieces are frozen again.
 
 ### Add equal pieces
 
-- **To the same sending:** open a revision, pick the new pieces in the model and press {{ui:Add the picked pieces}}. They take the mark that went, and the revision says the new quantity.
+- **To the same sending:** open a revision, pick the new pieces in the model and press {{ui:Add the picked pieces}}. They take the mark that went, and the revision says the new quantity. From then on they go with that revision: another sending leaves them out and says so.
 - **In another sending:** model them and send them when it is time. They have a mark of their own.
 
 ### Take a piece away, or the whole sending
 
-- One piece: open a revision for it, delete it from the model and send the revision. It is listed as deleted.
-- The whole sending, because it was the wrong one: press {{ui:Call off the sending}}…. The record stays, crossed out, with its files. If the shop has already marked something as made, it cannot be called off: open a revision.
+- One piece: open a revision for it, delete it from the model and send the revision. It is listed as deleted, in the window and in the lists the shop gets. If nothing of the sending is left, send the revision all the same: it tells the shop that everything is cancelled.
+- The whole sending, because it was the wrong one: press {{ui:Call off the sending}}…. The record stays, crossed out, with its files. You can do it with a revision open too. If the shop has already marked something as made, it cannot be called off: open a revision.
 
 If you have only just sent it, {{ui:Undo}} is enough.
 
@@ -101,8 +103,8 @@ If you have only just sent it, {{ui:Undo}} is enough.
 - In a [live session](topic:work-live) or on the [shop's server](topic:shop-server), everybody sees what went, and nobody changes it.
 - If two people send the same piece at the same moment, the first one counts. The other gets a message and sends what is left.
 - If somebody changed a piece just before you sent it, your sending is taken back and the message says which piece. Look at it and send again.
-- On the shop's server, sending needs the right to issue. Opening a revision or calling off also needs the right to unlock.
-- When you [merge the copies of two people](topic:versions-and-compare#merge-the-copies-of-two-people), and one changed what the other sent, the program asks: {{ui:As it was sent}}, or {{ui:Take the change and open a revision}}.
+- On the shop's server, sending needs the right to issue. Opening a revision, or adding pieces of the sending to one, and calling off also need the right to unlock. Without the right to change the production status, the pieces are sent but not marked as issued to the shop, and the window says so.
+- When you [merge the copies of two people](topic:versions-and-compare#merge-the-copies-of-two-people), and one changed what the other sent, the program asks: {{ui:As it was sent}}, or {{ui:Take the change and open a revision}}. If one of the two sent a revision, its pieces come as that revision says, without asking.
 
 ## A project that went to the shop before this button
 
@@ -129,4 +131,4 @@ If you have only just sent it, {{ui:Undo}} is enough.
 
 **Does it take much room?** The window says how much before you send. Three beams take some 7 kB. If there is no room, nothing is sent and you are told what to free.
 
-**What about a colleague with an older version?** A file with sendings does not open there. {{ui:Save for 0.10}} makes a copy without them, where nothing is frozen, and refuses when that version would give a mark that went to another piece.
+**What about a colleague with an older version?** A file with sendings does not open there. {{ui:Save for 0.10}} makes a copy without them. In it the pieces that went are locked and keep their marks, but that version can unlock them. It refuses when that version would give a mark that went to another piece.
