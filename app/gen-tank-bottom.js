@@ -77,7 +77,7 @@ export function buildTankBottom(K, rec, { D, ts, stats, set }) {
     }
     if (J.bottom?.back === 'strip') for (const q of stripsOf(Y.rows, { R: set.ring ? set.ring.Ri - FREE : R, gap, w: B.sw, L: long })) lay(q.key, turned(q.loop, dir), z0, B.mat, q.under.map(([[i, j], line]) => [Y.rows[i].keys[j], turned(line, dir)]));
     const apart = lapped ? Y.apart - B.over : Y.apart; stats.bottom = { n: nPlates, rows: M, at: Y.rows.map(({ i, y0, y1, xs, plates }) => ({ i, y0, y1, xs, plates })), high: Math.max(...level.flat()) + 1, t, kg, l: big[0], w: big[1], apart: Number.isFinite(apart) ? apart : null };
-    if (set.ring) {   // a seam of the bottom that runs out at a joint of the annular plates: four plates in one place
+    if (set.ring && !lapped) {   // a seam of the bottom that runs out at a joint of the annular plates: four plates in one place (two lapped ones on an annular plate are not counted, API 650 3.1.5.4)
       const ends = Y.rows.flatMap((r) => [...(r.i < M - 1 ? [Math.asin((r.y1 + gap / 2) / R), Math.PI - Math.asin((r.y1 + gap / 2) / R)] : []), ...r.xs.flatMap((x) => { const h = half2(x), up = Math.acos(x / R); return [...(h <= r.y1 && h > r.y0 ? [up] : []), ...(-h >= r.y0 && -h < r.y1 ? [-up] : [])]; })]), big = 360 / stats.ring.n, off = (d) => Math.min(...ends.map((e) => jointsApart(1, stats.ring.n, e / D2R + d - stats.ring.turn))) * D2R * R;
       if (off(B.dir) < rule) { const best = Array.from({ length: Math.ceil(big) }, (_, i) => i + 1).flatMap((i) => [i, -i]).map((i) => B.dir + i).find((d) => Math.abs(d) <= 360 && off(d) >= rule); K.say(best === undefined ? 'tank-seam-end' : 'tank-seam-turn', { d: mm(off(B.dir)), min: mm(rule), ...(best === undefined ? {} : { a: mm(best) }) }); }
     }
