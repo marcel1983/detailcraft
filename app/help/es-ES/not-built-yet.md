@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: f75df143
+from: 08c142b7
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -78,6 +78,7 @@ DetailCraft construye estas uniones:
 |---|---|
 | Pilares redondos, espirales, vigas inclinadas o curvas, losas que no sean rectangulares, muros que no sean rectos | Vigas, pilares, losas y muros rectangulares ([Detallar hormigón armado](topic:reinforced-concrete)) |
 | Pedestales girados respecto a su zapata, redondos o de otro hormigón, zapatas escalonadas o inclinadas, barras laterales y separadores, y la resistencia de un pedestal | [Pedestales rectangulares a escuadra, parrilla superior, traslapes y arranques para varios pilares](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns), con sus planos de armado |
+| El hormigón en los alzados y en las vistas que usted corta; barras en las plantas generales; un porcentaje por pérdidas en el volumen de hormigón, y ese volumen en las [listas con su propio formato](topic:own-reports) | Vigas, pilares, muros y losas de hormigón [en las plantas generales](topic:drawings#concrete-on-the-general-plans), y [cuánto hormigón pedir](topic:reinforced-concrete#how-much-concrete-to-order), a lo que usted añade las pérdidas |
 | Barras colocadas a mano en 3D, o repartidas a lo largo de una trayectoria 3D | Barras colocadas según una regla sobre un ancho o una zona: número fijo, separación máxima, número a una separación, luz libre mínima; las barras principales de una viga por luz libre mínima ([Colocar según una regla](topic:reinforced-concrete#set-out-by-a-rule)) |
 | Barras acodadas para formar un solape | Solapes escalonados, a intervalos iguales o en las posiciones que escriba (o arrastrados a lo largo de la barra de una viga), con zonas libres de solapes ([Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go)) |
 | Otros cercos cerrados y cercos en rombo dentro de un pilar o un pedestal | [Cercos suplementarios](topic:concrete-column-reinforcement#crossties) según la regla, en todas las barras o en las que usted elija |

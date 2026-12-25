@@ -23,7 +23,8 @@
  *   seatAt(f, x, y) → { x, y, L, B, rotation, top, depth, cover, ped, i }   what stands under a point of the plan: a pedestal, else the footing itself (ped null)
  *   spotOf(f, x, y) → [x, y]        a place in the footing's axes, on the plan        inFoot(f, x, y) → [x, y]    the other way
  *   topOf(f)                        the highest concrete of a footing
- *   mpaOf(text)                     f'c of a concrete written as '4000 psi', '28 MPa' or 'C30/37', or null
+ *   concreteOf(text)                { fc, said } of a concrete written as '4000 psi', '4,000 psi', '28 MPa', '28,5 MPa', '210 kg/cm2' or 'C30/37', or null
+ *   mpaOf(text)                     f'c as the laps of a footing's bars read it: figures without separators only, or null
  *   mirrored(f) → { peds?, more? }  the places as they are in a footing seen in a mirror
  *   placesForm(f) → [ … ]           what a footing's mark is told by (kept-marks.js), the same for one turned half round
  */
@@ -38,7 +39,15 @@ export const PED_DEFAULTS = Object.freeze({
 });
 export const LAP_DEFAULTS = Object.freeze({ stock: STOCK, len: 0 });
 
-/** A footing's concrete as f'c, MPa: '4000 psi', '28 MPa', 'C30/37' (the cylinder's), or null. */
+/** A footing's concrete as { fc: f'c in MPa, said: the words that say it } or null: '4000 psi', '4,000 psi', '28 MPa', '28,5 MPa', '210 kg/cm²' (kgf: 0.0980665 MPa), 'C30/37' (the cylinder's). psi: thousands may be apart; MPa and kg/cm²: a comma is a decimal. */
+export function concreteOf(text) {
+  const s = String(text || ''); let m = /(?<!\d|\d[.,])(?:(\d{1,3}(?:[.,'’ \u00a0\u202f]\d{3})+)(?:[.,](\d+))?|(\d+)(?:[.,](\d+))?)\s*psi/i.exec(s);
+  if (m) return { fc: Number((m[1] ? m[1].replace(/\D/g, '') : m[3]) + '.' + (m[2] || m[4] || '0')) * 0.00689476, said: m[0] };
+  m = /C\s*(\d+)\s*\/\s*\d+/i.exec(s); if (m) return { fc: Number(m[1]), said: m[0] };
+  m = /(?<!\d|\d[.,])(\d+)(?:[.,](\d+))?\s*MPa/i.exec(s); if (m) return { fc: Number(m[1] + '.' + (m[2] || '0')), said: m[0] };
+  m = /(?<!\d|\d[.,])(\d+)(?:[.,](\d+))?\s*kgf?\s*\/\s*cm\s*(?:\^?\s*2|²)/i.exec(s); return m ? { fc: Number(m[1] + '.' + (m[2] || '0')) * 0.0980665, said: m[0] } : null;
+}
+/** The same for the laps of a footing's bars, without separators: '4,500 psi' is read as 500 and '210 kg/cm2' as nothing. It stays so, as sheets that are out were drawn with it; the footing says so (foot-check.js). */
 export function mpaOf(text) { const s = String(text || ''); let m = /(\d+(?:\.\d+)?)\s*psi/i.exec(s); if (m) return Number(m[1]) * 0.00689476; m = /C\s*(\d+)\s*\/\s*\d+/i.exec(s) || /(\d+(?:\.\d+)?)\s*MPa/i.exec(s); return m ? Number(m[1]) : null; }
 
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v + 0 : null);

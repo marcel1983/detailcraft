@@ -18,7 +18,7 @@ import { allParams } from '../conn-kinds.js';
 import { boltStress, materialOf } from '../aisc/materials.js';
 import { threadArea, nutArea, washerArea, nutWide, nutHigh } from './code.js';
 import { SIDES } from './rec.js';
-import { mpaOf, seatAt } from '../foot-rec.js';
+import { mpaOf, concreteOf, seatAt } from '../foot-rec.js';
 
 export { mpaOf };
 export const turned = ([x, y], deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [x * c + y * s, -x * s + y * c]; };
@@ -38,7 +38,7 @@ export function hostOf(state, conn, anc, voff = 0, fcSaid = null) {
   // on a pedestal its sides are the edges; its height is the thickness, with the footing's when the rods go down into that
   const seat = seatAt(under, F.p[0], F.p[1]), f = seat.ped ? { ...seat, id: under.id, concrete: under.concrete, H: (p.embed || 0) + seat.cover > seat.ped.h ? seat.depth : seat.ped.h, mat: seat } : under;
   if (Math.abs(F.p[2] - (p.grout || 0) - f.top) > 0.5) return { why: 'aci-foot-off' };
-  const r = (f.rotation || 0) * Math.PI / 180, a = [Math.cos(r), Math.sin(r)], d = [F.p[0] - f.x, F.p[1] - f.y], X = d[0] * a[0] + d[1] * a[1], Y = -d[0] * a[1] + d[1] * a[0], fc = anc.fc || fcSaid || mpaOf(f.concrete);
+  const r = (f.rotation || 0) * Math.PI / 180, a = [Math.cos(r), Math.sin(r)], d = [F.p[0] - f.x, F.p[1] - f.y], X = d[0] * a[0] + d[1] * a[1], Y = -d[0] * a[1] + d[1] * a[0], fc = anc.fc || fcSaid || concreteOf(f.concrete)?.fc;
   if (!fc) return { why: 'aci-fc' }; if (Math.abs(X) > f.L / 2 || Math.abs(Y) > f.B / 2) return { why: 'aci-foot-off' };
   const edges = { xp: f.L / 2 - X, xm: f.L / 2 + X, yp: f.B / 2 - Y, ym: f.B / 2 + Y }, turn = Math.round((r - Math.atan2(F.v[1], F.v[0])) * 180 / Math.PI * 1e6) / 1e6, q = ((turn % 180) + 180) % 180;
   const own = Math.min(q, 180 - q) < 0.01 ? S : Math.abs(q - 90) < 0.01 ? { ...S, length: S.width, width: S.length } : null;
