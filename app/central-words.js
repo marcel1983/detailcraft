@@ -33,6 +33,7 @@ export function sayBars(f, v) {
   if (k !== String(f) && (typeof v === 'string' || k === 'lambda')) { const w = k === 'lambda' ? v === 1 ? 'normal' : v === 0.75 ? 'light' : '' : v, key = 'rc.' + (k + '.' + w).toLowerCase(); if (w && has(key)) return t(key); }   // a choice of the concrete's settings, as its form says it
   if (k === 'barStock' && o) return Object.entries(o).map(([size, l]) => (size === '*' ? t('bar2.say.every') : size) + ': ' + bars(Array.isArray(l) ? l : [])).join('; ');
   if (k === 'barCut' && o) return t('bar2.say.cut', { kerf: o.kerf ?? 0, extra: o.extra ?? 0, keep: o.keep ?? 0 });
+  if (k === 'under' && typeof v === 'boolean') return t('rc.under.' + (v ? 'yes' : 'no'));
   if (k === 'sheet' && v === 2) return t('rc.apart.on');
   if ((k === 'hookR' || k === 'hookO') && (v === 'auto' || v === 'one')) return t('bar2.hook.' + v);
   if ((k === 'inner' || k === 'ties.inner.k') && typeof v === 'string' && has('bar2.k.' + v)) return t('bar2.k.' + v);

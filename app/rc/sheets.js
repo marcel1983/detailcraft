@@ -33,11 +33,12 @@ export function sheetKit(o) {
   const T = (s, x, y, h = 2.5, st = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: st.align || 'left', rot: st.rot || 0, bold: !!st.bold });
   const C = (c, r, st = {}) => items.push({ k: 'circle', c, r, w: st.w ?? 0.3, fill: !!st.fill });
   const thin = { w: 0.18 };
-  const dimH = (x1, x2, y, from, value, label = fmt(value)) => {
+  /** low(x, width): how far under the line a figure without room goes, where many stand side by side. */
+  const dimH = (x1, x2, y, from, value, label = fmt(value), low = null) => {
     P([[x1, from], [x1, y - 1.5]], thin); P([[x2, from], [x2, y - 1.5]], thin); P([[x1, y], [x2, y]], thin);
     for (const x of [x1, x2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
     const tw = o.textWidth(label, 2.2);
-    T(label, (x1 + x2) / 2, y + (Math.abs(x2 - x1) >= tw + 1 ? 0.8 : -3.2), 2.2, { align: 'center' });
+    T(label, (x1 + x2) / 2, y + (Math.abs(x2 - x1) >= tw + 1 ? 0.8 : low ? low((x1 + x2) / 2, tw) : -3.2), 2.2, { align: 'center' });
     dims.push({ dir: 'h', value: Math.round(value), label });
   };
   /** past: 1 or -1: a figure without room between the ticks stands over the upper one, or under the lower one; 'up' or 'down': beside them, from the lower tick up or from the upper one down; 0: beside them. Absent: between them always. */
@@ -92,7 +93,8 @@ export function elementSheet(item, o) {
   if (el.kind === 'beam') {
     const F = beamFrame(el);
     A = F.ex; Bx = F.ez; O = sub(el.a, [F.ez[0] * el.h, F.ez[1] * el.h, F.ez[2] * el.h]); U = F.L; V = el.h;
-    secA = F.ey; secB = F.ez; secAt = F.L / 2; secN = F.ex; secU = el.w; secV = el.h;
+    secA = F.ey; secB = F.ez; secAt = res.info?.joints?.length ? (res.info.spans[0].from + res.info.spans[0].to) / 2 : F.L / 2;   // through stirrups, not through a joint
+    secN = F.ex; secU = el.w; secV = el.h;
     secO = [el.a[0] + F.ex[0] * secAt - F.ey[0] * el.w / 2 - F.ez[0] * el.h, el.a[1] + F.ex[1] * secAt - F.ey[1] * el.w / 2 - F.ez[1] * el.h, el.a[2] + F.ex[2] * secAt - F.ey[2] * el.w / 2 - F.ez[2] * el.h];
   } else if (el.kind === 'column') {
     const F = columnFrame(el);
@@ -110,9 +112,9 @@ export function elementSheet(item, o) {
   // room: the elevation on the left two thirds, the section on the right
   const roomW = S.w - 60 - 110 * Math.max(k, 1), roomH = S.h - 110 * k;
   const apart = o.apart && el.kind === 'column', rise = apart ? Math.max(0, ...res.groups.flatMap((g) => g.polys.flatMap((q) => q.map((p) => dot(sub(p, O), Bx)))).map((v) => v - V)) : 0;   // how far the bars go up over the column
-  const foot = apart ? Math.max(70 * k, 55) : 70 * k, tall = apart ? Math.min(roomH, S.h - 45 - foot) : roomH;   // over the title block, under the title of the sheet
+  const foot = apart ? Math.max(70 * k, 55) : 70 * k, joined = el.kind === 'beam' && !!res.info?.joints?.length, tall = apart ? Math.min(roomH, S.h - 45 - foot) : joined ? roomH - 14 : roomH;   // over the title block, under the title of the sheet
   const scaleE = SCALES.find((n) => U / n <= roomW && (V + rise) / n <= tall) || SCALES[SCALES.length - 1];
-  const sE = 1 / scaleE, side = apart ? sideBySide(o, { el, res, item, S, k, U, V, sE, secU, secV }) : null, X0 = side ? side.x0 : 30, Y0 = foot + (long ? 0 : Math.max(0, (roomH - V * sE) / 2));
+  const sE = 1 / scaleE, side = apart ? sideBySide(o, { el, res, item, S, k, U, V, sE, secU, secV }) : null, X0 = side ? side.x0 : 30, Y0 = foot + (long ? 0 : Math.max(joined ? 14 : 0, (roomH - V * sE) / 2));
   const ex = (p) => X0 + dot(sub(p, O), A) * sE, ey = (p) => Y0 + dot(sub(p, O), Bx) * sE;
   T(o.w(el.kind === 'slab' ? 'rc.sheet.view.plan' : 'rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, Y0 + (V + rise) * sE + (rise ? 4 : 8), 3, { bold: true });
   // outline (+ openings)
@@ -165,14 +167,14 @@ export function elementSheet(item, o) {
     meshNotes.push(o.w('rc.sheet.mesh.heights', { outer: fmt(L.heights.outer), inner: fmt(L.heights.inner) }));
   }
   // dimensions: overall, zones of stirrups / ties, laps
-  if (el.kind !== 'column') dimH(X0, X0 + U * sE, Y0 - 16, Y0 - 1, U);
+  if (el.kind !== 'column') dimH(X0, X0 + U * sE, Y0 - (joined ? 30 : 16), Y0 - 1, U);
   if (long) dimV(Y0, Y0 + V * sE, X0 - 12, X0 - 1, V);
   if (el.kind === 'slab') dimV(Y0, Y0 + V * sE, X0 + U * sE + 10, X0 + U * sE + 1, V);
   const zl = el.kind === 'beam' ? el.stir : el.kind === 'column' ? el.ties : null;
-  if (zl && res.info.stations?.length) {
-    const st = res.info.stations, a = st[0], b = st[st.length - 1];
+  const zones = (st, from, to, low = null) => {   // the stirrups of one length, from a face to the next
+    const a = st[0], b = st[st.length - 1];
     const zoneEnd = Math.min(zl.ends.len, (b - a) / 2);
-    const chain = [0, a, a + zoneEnd, b - zoneEnd, b, el.kind === 'beam' ? U : V].filter((v, i, arr) => i === 0 || v > arr[i - 1] + 0.5);
+    const chain = [from, a, a + zoneEnd, b - zoneEnd, b, to].filter((v, i, arr) => i === 0 || v > arr[i - 1] + 0.5);
     for (let i = 1; i < chain.length; i++) {
       const v0 = chain[i - 1], v1 = chain[i];
       const isEnd = (v0 >= a - 0.5 && v1 <= a + zoneEnd + 0.5) || (v0 >= b - zoneEnd - 0.5 && v1 <= b + 0.5);
@@ -183,9 +185,15 @@ export function elementSheet(item, o) {
         return g.length ? (Math.max(...g) - Math.min(...g) > 1 ? '≤ ' : '') + fmt(Math.max(...g)) : fmt(typed);
       };
       const lab = isEnd ? o.w('rc.sheet.zone', { s: at(zl.ends.s, zl.ends.rule), len: fmt(v1 - v0) }) : isMid ? o.w('rc.sheet.zone', { s: at(zl.s, zl.rule), len: fmt(v1 - v0) }) : fmt(v1 - v0);
-      if (!long) dimH(X0 + v0 * sE, X0 + v1 * sE, Y0 - 8, Y0 - 1, v1 - v0, lab); else dimV(Y0 + v0 * sE, Y0 + v1 * sE, X0 - 5, X0 - 1, v1 - v0, lab, !apart ? null : i === 1 ? -1 : i === chain.length - 1 ? 1 : chain.length === 5 ? (i === 2 ? 'down' : 'up') : i === 2 ? 'up' : i === chain.length - 2 ? 'down' : 0);   // two zones without a middle: apart from each other
+      if (!long) dimH(X0 + v0 * sE, X0 + v1 * sE, Y0 - 8, Y0 - 1, v1 - v0, lab, low); else dimV(Y0 + v0 * sE, Y0 + v1 * sE, X0 - 5, X0 - 1, v1 - v0, lab, !apart ? null : i === 1 ? -1 : i === chain.length - 1 ? 1 : chain.length === 5 ? (i === 2 ? 'down' : 'up') : i === 2 ? 'up' : i === chain.length - 2 ? 'down' : 0);   // two zones without a middle: apart from each other
     }
-  }
+  };
+  if (joined) {   // a beam over columns: the stirrups of each span, under them the columns and the clear spans
+    const row = new Map(), low = (x, w) => { for (const y of [-3.2, -6, -8.8]) { const l = row.get(y) || []; if (l.every(([p, q]) => x - w / 2 > q + 0.6 || x + w / 2 < p - 0.6)) { row.set(y, [...l, [x - w / 2, x + w / 2]]); return y; } } return -3.2; };
+    for (const q of res.info.spans) if (q.stations.length) zones(q.stations, q.from, q.to, low);
+    const at = [0, ...res.info.spans.flatMap((q) => [q.from, q.to]), U].filter((v, i, l) => i === 0 || v > l[i - 1] + 0.5); row.clear(); at.slice(1).forEach((v, i) => dimH(X0 + at[i] * sE, X0 + v * sE, Y0 - 22, Y0 - 19, v - at[i], fmt(v - at[i]), low));
+    for (const v of at.slice(1, -1)) P([[X0 + v * sE, Y0 - 1], [X0 + v * sE, Y0 + V * sE + 1]], { w: 0.25, dash: [2, 1] });
+  } else if (zl && res.info.stations?.length) zones(res.info.stations, 0, el.kind === 'beam' ? U : V);
   for (const m of res.marks || []) P([[ex(m.pts[0]), ey(m.pts[0])], [ex(m.pts[1]), ey(m.pts[1])]], { w: 0.3 });   // MW.501: a tick at each end of a lap, or a lap mark
   res.laps.forEach((l, i) => {
     const s = o.w('rc.sheet.lap', { len: fmt(l.provided), bar: o.barLabel(l.bar) });
@@ -206,7 +214,7 @@ export function elementSheet(item, o) {
     const ns = SCALES.find((n) => secU / n <= 80 * k && secV / n <= 80 * k) || 500, ss = 1 / ns;
     const CX = side ? side.cx : S.w - 70 * Math.max(k, 1), CY = S.h / 2 + 10 * k;
     const sx = (p) => CX + (dot(sub(p, secO), secA) - secU / 2) * ss, sy = (p) => CY + (dot(sub(p, secO), secB) - secV / 2) * ss;
-    T(o.w('rc.sheet.view.section', { scale: '1:' + ns }), CX, CY + secV * ss / 2 + 8, 3, { bold: true, align: 'center' });
+    T(o.w(joined ? 'rc.sheet.view.section-span' : 'rc.sheet.view.section', { scale: '1:' + ns }), CX, CY + secV * ss / 2 + 8, 3, { bold: true, align: 'center' });
     P([[CX - secU * ss / 2, CY - secV * ss / 2], [CX + secU * ss / 2, CY - secV * ss / 2], [CX + secU * ss / 2, CY + secV * ss / 2], [CX - secU * ss / 2, CY + secV * ss / 2]], { w: 0.5, closed: true });
     /** The crossties and further closed ties of the tie nearest the cut, in their places (inner-ties.js), and one line to a bar of each mark: what stands on the right side, and over the top. */
     const crossSection = () => {

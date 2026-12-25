@@ -14,8 +14,9 @@ import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { BARS, BAR_SETS, BAR_SOURCE, BAR_SOURCE_BS } from './rebar.js';
 import { hookWords } from './rc-hooks.js';
+import { fitField, underField } from './rc-fit-ui.js';
 import { hookFields } from './rc-hooks-ui.js';
-import { DEFAULTS, checkText, barOf, meshTable, roleText } from './rc-detail.js';
+import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
 import { toCsv } from './csv.js';
 import { elementSheet, bendingSheets, bendingRows } from './rc/sheets.js';
@@ -68,6 +69,7 @@ export function mountRc(app) {
       ...app.field(t('rc.set.collap'), app.selectIn([['compression', t('rc.collap.compression')], ['tension', t('rc.collap.tension')]], s.colLap, (v) => set({ colLap: v }), { id: 'dc-rc-collap' })),
     ];
     rows.push(...app.field(t('rc.set.inner'), app.selectIn([['', t('bar2.tie.none')], ['rule', t('bar2.tie.by-rule')]], newInner() || '', (v) => set({ inner: v || null }), { id: 'dc-rc-inner-new' })));
+    rows.push(...fitField(app, set, barListOn(S()) ? 'x' : ''));
     const apart = S().rc ? s.sheet === 2 : barListOn(S()), cols = (S().rc?.elements || []).filter((e) => e.kind === 'column').length;
     rows.push(...app.field(t('rc.set.sheet'), app.selectIn([['', t('rc.apart.off')], ['2', t('rc.apart.on')]], apart ? '2' : '', (v) => { if (cols && !window.confirm(t('rc.apart.ask', { n: cols }))) app.rerender(); else set({ sheet: v ? 2 : null }); }, { id: 'dc-rc-sheet-way' })));
     if (s.grade && s.grade.fy !== s.fy) rows.push(...app.field(t('rc.set.grade'), el('span', { className: 'dc-note', dataset: { rcGradeOther: '' } }, t('bar2.grade.other', { name: s.grade.name, was: s.grade.fy, fy: s.fy }))));
@@ -194,7 +196,7 @@ export function mountRc(app) {
       const whole = inEnd * 2 > xs.length;
       return which === 'ends' ? { n: inEnd, s: ts.ends } : { n: Math.max(0, xs.length - 2 * inEnd), s: ts.mid, skip: whole };
     };
-    const zone = (sp, which, mk, id) => { const f = zoneOf(it.res?.info?.stations, sp.ends.len, 0, which); const spec = which === 'ends' ? { rule: sp.ends.rule, s: sp.ends.s } : { rule: sp.rule, s: sp.s }; return [...(hasS(spec.rule) ? N(t(which === 'ends' ? 'rc.f.stir.ends' : 'rc.f.stir.s'), spec.s, (v) => set(mk({ s: v })), id) : []), ...RU(spec, (rule) => mk({ rule }), id, f && !f.skip && f.s ? f : which === 'ends' ? f : null)]; };
+    const zone = (sp, which, mk, id) => { const f = zoneOf(it.res?.info?.spans ? it.res.info.spans[0].stations : it.res?.info?.stations, sp.ends.len, 0, which); const spec = which === 'ends' ? { rule: sp.ends.rule, s: sp.ends.s } : { rule: sp.rule, s: sp.s }; return [...(hasS(spec.rule) ? N(t(which === 'ends' ? 'rc.f.stir.ends' : 'rc.f.stir.s'), spec.s, (v) => set(mk({ s: v })), id) : []), ...RU(spec, (rule) => mk({ rule }), id, f && !f.skip && f.s ? f : which === 'ends' ? f : null)]; };
     // MW.631: beam main bars: the typed number, or the most bars that keep a smallest clear gap over the width inside cover and stirrups
     const BN = (role) => {
       const sp = e[role], r = sp.rule, f = it.res?.info?.[role], out = [];
@@ -210,7 +212,7 @@ export function mountRc(app) {
         ...B(t('rc.f.top.bar'), e.top.bar, (v) => set({ top: { bar: v } }), 'top-bar'), ...BN('top'),
         ...B(t('rc.f.bot.bar'), e.bot.bar, (v) => set({ bot: { bar: v } }), 'bot-bar'), ...BN('bot'),
         ...E(t('rc.f.ends.top'), [['hook', t('rc.end.hook')], ['straight', t('rc.end.straight')]], e.ends.top, (v) => set({ ends: { top: v } }), 'ends-top'),
-        ...E(t('rc.f.ends.bot'), [['hook', t('rc.end.hook')], ['straight', t('rc.end.straight')]], e.ends.bot, (v) => set({ ends: { bot: v } }), 'ends-bot'),
+        ...E(t('rc.f.ends.bot'), [['hook', t('rc.end.hook')], ['straight', t('rc.end.straight')]], e.ends.bot, (v) => set({ ends: { bot: v } }), 'ends-bot'), ...underField(app, e, set),
         ...B(t('rc.f.skin.bar'), e.skin.bar, (v) => set({ skin: { bar: v } }), 'skin-bar'), ...N(t('rc.f.skin.n'), e.skin.n, (v) => set({ skin: { n: v } }), 'skin-n'),
         ...B(t('rc.f.stir.bar'), e.stir.bar, (v) => set({ stir: { bar: v } }), 'stir-bar'), ...E(t('rc.f.stir.hook'), [['135', '135°'], ['90', '90°']], String(e.stir.hook), (v) => set({ stir: { hook: Number(v) } }), 'stir-hook'),
         ...N(t('rc.f.stir.first'), e.stir.first, (v) => set({ stir: { first: v } }), 'stir-first'), ...N(t('rc.f.stir.endlen'), e.stir.ends.len, (v) => set({ stir: { ends: { len: v } } }), 'stir-endlen'),
@@ -459,7 +461,7 @@ export function mountRc(app) {
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),
-        t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length }), ...(it.res.info?.cross?.some((q) => q.ring) ? [t(it.res.info.held?.over ? 'rc.sheet.note.hoops-over' : 'rc.sheet.note.hoops')] : []), ...(it.res.info?.cross?.some((q) => !q.ring) ? [t(it.el.ties.inner.ends ? 'rc.sheet.note.cross-both' : 'rc.sheet.note.cross')] : [])];
+        t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length }), ...(it.res.info?.cross?.some((q) => q.ring) ? [t(it.res.info.held?.over ? 'rc.sheet.note.hoops-over' : 'rc.sheet.note.hoops')] : []), ...(it.res.info?.cross?.some((q) => !q.ring) ? [t(it.el.ties.inner.ends ? 'rc.sheet.note.cross-both' : 'rc.sheet.note.cross')] : []), ...sheetNotes(it)];
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, n: i + 1, total }, base));
     });
     if (tables) out.push(...footingTables(kinds, { ...base, first: items.length, total }), ...kinds.map((k, i) => footingSheet(k, { ...base, n: items.length + tables + i + 1, total })));

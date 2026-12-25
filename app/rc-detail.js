@@ -8,6 +8,7 @@
  *   rcBuild(state)            → { items: [{ el, res, checks }], loose: { groups, byGroup }, schedule: { rows, byElement }, byId, labels }
  *   mergeSchedule(foot, rc)   → the schedule detailcraft.js keeps: footing rows then the structure's rows (one table, one CSV, one total)
  *   rcProblems(rb, labelOf)   → [problem]                                  the checks that fail (and supports nobody gave), shared shape
+ *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams
  *   checkText(c)              → the check in words (rc.chk.<code>)
  *   anchorsWith(state, el, settings) → the element's anchorages with other settings: what a change of them would do
  *   barOf(name)               → a bar of rebar.js, or a size read from a file (Ø<d>)
@@ -133,19 +134,27 @@ export function looseGroups(list) {
   return groups;
 }
 
+const ctxOf = (state, settings, names) => ({ bars: barsMap, settings, elements: state.rc?.elements || [], footings: state.footings || [], ...(names ? { names } : {}) });
+let kept = null;
+/** The ctx of elementBars for other settings than the project's. How beams meet is found over the whole structure: kept from one element to the next while nothing of it changed. */
+function ctxWith(state, settings) {
+  const c = ctxOf(state, settings); if (!settings.fit) return c;
+  const key = JSON.stringify([settings, c.footings]); if (kept && kept.key === key && kept.els.length === c.elements.length && kept.els.every((e, i) => e === c.elements[i])) return kept.c;
+  kept = { key, els: [...c.elements], c }; return c;
+}
 /** The bars of one element of the structure as they would be with other settings (bar-lap-length.js); what cannot be made has none, as in rcBuild. */
 export function barsWith(state, el, settings) {
-  try { return elementBars(el, { bars: barsMap, settings, elements: state.rc.elements, footings: state.footings || [] }).groups; } catch { return []; }
+  try { return elementBars(el, ctxWith(state, settings)).groups; } catch { return []; }
 }
 /** What the bars at the ends of an element's supports need and have, as they would be with other settings (rc-hooks.js); as in rcBuild. */
 export function anchorsWith(state, el, settings) {
-  try { return elementBars(el, { bars: barsMap, settings, elements: state.rc.elements, footings: state.footings || [] }).anchors; } catch { return []; }
+  try { return elementBars(el, ctxWith(state, settings)).anchors; } catch { return []; }
 }
 export function rcBuild(state) {
   const rc = state.rc || null;
   const settings = rc ? rc.settings : cleanSettings({});
   const elements = rc?.elements || [];
-  const ctx = { bars: barsMap, settings, elements, footings: state.footings || [] };
+  const labels = rcLabels(rc), ctx = ctxOf(state, settings, labels);
   const items = [], byId = new Map();
   for (const el of elements) {
     let res, checks;
@@ -160,7 +169,7 @@ export function rcBuild(state) {
   assignMarks(meshLaids);
   const mesh = { ...meshList(meshLaids), laids: meshLaids };
   const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups })), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
-  return { items, loose, schedule, byId, settings, mesh, labels: rcLabels(rc) };
+  return { items, loose, schedule, byId, settings, mesh, labels };
 }
 
 /** The mesh list as a table (header, rows, total) for the tab and the CSV: sizes in mm, areas in m², weight in kg. */
@@ -197,6 +206,11 @@ function checkVars(c) {
 /** A check in words. */
 export function checkText(c) {
   return t('rc.chk.' + c.code, checkVars(c)) + (c.vars?.hook_r ? '. ' + hookWords(c.vars, 'hook_') : '');
+}
+/** What the shop has to know of a beam at its columns, for the notes of its sheet (rc/joints.js). */
+export function sheetNotes(it) {
+  const of = (code) => it.checks.find((c) => c.code === code)?.vars, a = of('fit-top'), b = of('fit-bot');
+  return [...(of('joint') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : [])];
 }
 /** The checks the Problems panel shows: failures, and anchorage nobody can check because the support is not known. */
 export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {
