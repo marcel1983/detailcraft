@@ -17,7 +17,7 @@
  */
 import { add, mul, dot, norm, frame } from './geom.js';
 import { columnFace, stiffFull, maxStiffClip, buildEndPlate, num, plName, defineParams } from './connections.js';
-import { extendKind, allParams, isBeamEnd } from './conn-kinds.js';
+import { extendKind, allParams, isBeamEnd, setting } from './conn-kinds.js';
 import { plateStiffeners, newerPlate } from './conn-epstiff.js';
 import { turnedHaunch, turnsHaunch } from './conn-haunch.js';
 import { withSeismic } from './conn-seismic.js';
@@ -46,12 +46,12 @@ export function levelsFor(B, C, c, S) {
 /** The connections of beams at the column's web that stand where a doubler is, on a side it is on: their plates would be inside it. One that already stands on a plate as thick (pad) is right. */
 function onWeb(c, C, sides, cu, a, b, T, ctx) {
   return (ctx.conns || []).filter((o) => {
-    if (o.id === c.id || !isBeamEnd(o) || o.column !== c.column || Math.abs((allParams(o).pad || 0) - T) < 0.1) return false;
+    if (o.id === c.id || !isBeamEnd(o) || o.column !== c.column || Math.abs((setting(o, 'pad') || 0) - T) < 0.1) return false;
     const B = ctx.parts.get(o.beam); if (!B) return false;
     const N = B.m[o.end], O = B.m[o.end === 'start' ? 'end' : 'start'], way = [O[0] - N[0], O[1] - N[1], 0]; if (Math.hypot(...way) < 1) return false;
     const F = columnFace(C, norm(way)), z = N[2] + B.voff * B.frame.v[2], h = B.profile.depth / 2;
     return F.onWeb && sides.includes(Math.sign(dot(F.n, cu))) && z - h < b && z + h > a;
-  }).map((o) => ({ id: o.id, pad: allParams(o).pad !== undefined }));
+  }).map((o) => ({ id: o.id, pad: setting(o, 'pad') !== undefined }));
 }
 
 /** Two connections on one column that put plates at one place: said by both. used: the levels where this one has stiffeners. */
@@ -155,7 +155,7 @@ defineParams({
 export const usesStiffHaunch = (c) => c.type === 'endplate' && c.params?.cstAt > 2;
 /** Said when the column has stiffeners and none where the haunch pushes: true, and for who designs it. */
 const noneAtHaunch = (c, S) => { const p = allParams(c); return p.cstSides && p.haunchD > 0 && !S.onWeb && !hasAt(p, 'haunch') ? { asides: [t('stiff.note.haunch', { where: t('stiff.param.at') })] } : {}; };
-const newer = (c) => { const p = allParams(c); return p.cstAt > 0 || p.cstLen > 0 || p.dblT > 0 || p.cstJoint > 0 || p.cstClipF > 0 || p.cstWeldF > 0 || newerPlate(c) || turnsHaunch(c); };
+const newer = (c) => ['cstAt', 'cstLen', 'dblT', 'cstJoint', 'cstClipF', 'cstWeldF'].some((k) => setting(c, k) > 0) || newerPlate(c) || turnsHaunch(c);
 /** A doubler on one side of the web is on the other side of it in a mirror: a column's section keeps its own axes there (transform.js). */
 export const stiffMirrored = (c, { moved }) => { const p = allParams(c); return moved.has(c.column) && p.dblT > 0 && p.dblSides !== 2 && p.cstSides !== 1 ? { dblSides: p.dblSides === 3 ? 1 : 3 } : null; };
 extendKind('endplate', {
@@ -169,7 +169,7 @@ extendKind('endplate', {
       return withSeismic(c, ctx, { ...made, ...noneAtHaunch(c, S), plates: [...made.plates, ...own.plates, ...more.plates], welds: [...made.welds, ...own.welds, ...more.welds], problems: [...new Set([...problems, ...own.problems])] });
     },
   }, {
-    when: (c) => allParams(c).cstSides > 0, scans: true,   // as before, and it looks for the same stiffeners of the beam on the other side
+    when: (c) => setting(c, 'cstSides') > 0, scans: true,   // as before, and it looks for the same stiffeners of the beam on the other side
     build(c, ctx) {
       const made = buildEndPlate(c, ctx), B = ctx.parts.get(c.beam), C = ctx.parts.get(c.column); if (!made.plates || C?.profile.kind !== 'I') return made;
       const O = c.end === 'start' ? B.m.end : B.m.start, N = B.m[c.end], S = columnFace(C, norm([O[0] - N[0], O[1] - N[1], 0])), problems = [...made.problems], levels = S.onWeb ? [] : levelsFor(B, C, c, S);

@@ -21,7 +21,7 @@
  *   usesSlots(c), cleanSlots(type, params); newerFile(c)     a model with any of these settings (and those of NEWER) is written as file version 16 (sixteen.js)
  */
 import { add, sub, mul, dot, cross, norm, len } from './geom.js';
-import { extendKind, allParams, mainOf } from './conn-kinds.js';
+import { extendKind, allParams, mainOf, setting } from './conn-kinds.js';
 import { defineParams, num, ceil5 } from './connections.js';
 import { flatRow } from './conn-brace-ends.js';
 import { holeSizes, holeKind, pretension } from './aisc/bolts.js';
@@ -59,7 +59,7 @@ export function cleanSlots(type, params) {
   for (const [k, l] of Object.entries(NEWER[type] || {})) if (params[k] !== undefined && (!l.includes(params[k]) || params[k] === 0)) delete params[k];
   return params;
 }
-export const tightOf = (c) => allParams(c).shTight || 0;
+export const tightOf = (c) => setting(c, 'shTight') || 0;
 /** Do its bolts hold by friction: said so, or left to the strength check, which has been told the class of the surfaces? */
 export const slipCritical = (c) => tightOf(c) === 3 || (tightOf(c) === 0 && !!c.design?.slip);
 

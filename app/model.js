@@ -312,6 +312,21 @@ export function defaultsFor(type) {
   }
 }
 
+const PLACES = new WeakMap();   // a model's state → { members, connections: { at: id → its place when it was last seen, missed } }
+const SEEK = { members: (l, id) => l.findIndex((x) => x.id === id), connections: (l, id) => l.findIndex((x) => x.id === id) };   // one look for each list, on purpose: the engine is slower with one for both
+/**
+ * The member or connection with that id, or null (no two have one id). Its place is remembered and believed only while it is still the one there; else the list is looked
+ * through as ever. At every tenth one found that way the places of all are noted again: many asked for one after the other cost one look each, not one through the list.
+ * A number that is not in the list never makes them be noted: it has no place to remember, and noting them costs more than looking.
+ */
+function byNumber(state, name, id) {
+  const list = state[name]; let P = PLACES.get(state); if (!P) PLACES.set(state, P = {});
+  const K = P[name] ||= { at: new Map(), missed: 9 }, here = list[K.at.get(id)]; if (here?.id === id) return here;
+  const i = SEEK[name](list, id); if (i < 0) return null;
+  if (++K.missed >= 10) { K.missed = 0; K.at = new Map(list.map((x, j) => [x.id, j])); } else K.at.set(id, i);
+  return list[i];
+}
+
 /** Where the next model starts counting its versions: no two models share a number, so a panel that keeps a result by version never shows one model's for another. */
 let versionBase = 0;
 
@@ -526,8 +541,8 @@ export class Model {
     this.emit('load');
   }
 
-  member(id) { return this.state.members.find((m) => m.id === id) || null; }
-  connection(id) { return this.state.connections.find((c) => c.id === id) || null; }
+  member(id) { return byNumber(this.state, 'members', id); }
+  connection(id) { return byNumber(this.state, 'connections', id); }
   footing(id) { return this.state.footings.find((f) => f.id === id) || null; }
   stair(id) { return (this.state.stairs || []).find((x) => x.id === id) || null; }
   plant(id) { return (this.state.plant || []).find((x) => x.id === id) || null; }   // 0.13 FX.745
@@ -1046,7 +1061,7 @@ class Tx {
     return id;
   }
   updateConnection(id, params) {
-    const c = this._s.connections.find((x) => x.id === id);
+    const c = byNumber(this._s, 'connections', id);
     if (!c) throw new Error(t('model.err.conn-gone'));
     const next = { ...c.params }, later = laterParams(c.type), fresh = newParams(c.type);
     for (const [k, v] of Object.entries(params)) {
@@ -1064,7 +1079,7 @@ class Tx {
   }
   /** What a connection has beside its params, whole: { extra, design } (conn-kinds.js), each only if named; null takes it away. */
   setConnFields(id, fields) {
-    const c = this._s.connections.find((x) => x.id === id);
+    const c = byNumber(this._s, 'connections', id);
     if (!c) throw new Error(t('model.err.conn-gone'));
     const next = cleanFields(c, { extra: c.extra, design: c.design, ...fields });
     for (const k of ['extra', 'design']) { delete c[k]; if (next[k]) c[k] = next[k]; }
@@ -1093,7 +1108,7 @@ class Tx {
   removeTemplate(id) { this._s.connTemplates = (this._s.connTemplates || []).filter((x) => x.id !== id); }
   /** A connection that stays on the same steel when member `id` is turned end for end (conn-kinds.js turns). */
   swapConnectionEnd(cid, id) {
-    const c = this._s.connections.find((x) => x.id === cid), was = c && kindAsk(c, 'ends', c)?.find(([m]) => m === id)?.[1];
+    const c = byNumber(this._s, 'connections', cid), was = c && kindAsk(c, 'ends', c)?.find(([m]) => m === id)?.[1];
     if (was) { kindAsk(c, 'setEnd', c, id, was === 'start' ? 'end' : 'start'); this._ci = null; }
   }
   removeConnections(ids) { const set = new Set(ids); this._s.connections = this._s.connections.filter((c) => !set.has(c.id)); this._dropConnIds(); this._dropWelds(ids); }

@@ -12,7 +12,7 @@ import { add, sub, mul, dot, cross, norm, frame } from './geom.js';
 import { getProfile, plateName } from './profiles.js';
 import { edgeMin, enMin } from './bolt-code.js';
 import { defineParams, supportFace, copesAt, offWeb, numText as num, ceil5, PARAM_LABELS } from './connections.js';
-import { extendKind, allParams } from './conn-kinds.js';
+import { extendKind, allParams, setting } from './conn-kinds.js';
 import { whereAt } from './sheet-lang.js';
 import { t } from './i18n.js';
 
@@ -238,7 +238,7 @@ defineParams({
 const WEB_USES = new Set(['epWay', 'epThru', 'shTight', 'shKind', 'shIn', 'shDir', 'shAng', 'tp', 'width', 'boltD', 'hole', 'grade', 'rows', 'pitch', 'gauge', 'allowance', 'weld', 'plateGrade', 'boltL', 'edge', 'ev']);
 extendKind('endplate', {
   params: { epWay: 0, edge: EDGE, ev: 0, epThru: 0 }, columnsOnly: false,
-  methods: [{ when: (c) => allParams(c).epWay === 1, build: buildWebPlate, analysis: 'pinned', called: 'endplate-web', en: false, breaks: 1, weldLines: () => 1 }],
+  methods: [{ when: (c) => setting(c, 'epWay') === 1, build: buildWebPlate, analysis: 'pinned', called: 'endplate-web', en: false, breaks: 1, weldLines: () => 1 }],
   starts: webStart,
   fit(state, c, params) {
     const s = webStart(state, c), q = { ...params };
@@ -254,6 +254,6 @@ extendKind('endplate', {
 
 const NOT_BENT = new Set(['angle', 'legs', 'slotCol', 'seat', 'seatAngle', 'seatLen', 'seatRows', 'seatGauge', 'seatG', 'topAngle', 'topLen', 'seatStiff', 'seatStT', 'seatStWeld', 'slotSeat']);
 export const BENT = {
-  method: { when: (c) => allParams(c).caSkew === 1 && c.params.seat !== 1, build: buildBentPlates, called: 'clipangle-bent' }, starts: bentStart,
+  method: { when: (c) => setting(c, 'caSkew') === 1 && c.params.seat !== 1, build: buildBentPlates, called: 'clipangle-bent' }, starts: bentStart,
   hides: (p, k) => (p.caSkew === 1 && p.seat !== 1 ? NOT_BENT.has(k) || (k === 'bentLeg' && !p.colJoin) || (k === 'bentSide' && p.sides !== 1) || (k === 'gCol' && p.colJoin > 0) : k !== 'caSkew' ? k in BENT_NEW : p.seat === 1),
 };

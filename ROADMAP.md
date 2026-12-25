@@ -98,6 +98,11 @@ Actualizado: 24 de diciembre de 2026.
 - Hasta 40,000 conexiones (antes 20,000), y un archivo más grande dice qué quedaría fuera antes de abrirse ([ayuda](app/help/files.md)).
 - Falta: abrir por partes un modelo de más de 20,000 miembros, y medir en Chrome, en Edge y en una laptop lenta.
 
+**Velocidad del cálculo en modelos grandes**
+- Con unos 5,000 miembros, medido con otros programas trabajando a la vez: el cálculo de un cambio tarda unas 3 veces menos, las plantas unas 10 veces menos, el análisis unas 15 veces menos, y el archivo IFC y la unión de dos copias cerca de la mitad ([ayuda](app/help/whats-new.md)).
+- Las mismas piezas, marcas, planos y archivos que antes, comparados con la versión anterior en los ejemplos y en modelos inventados de unos 1,000 y 5,000 miembros. Una prueba fija cuenta el trabajo hecho, no los segundos, para que no vuelva a empeorar sin que se note.
+- Falta que los trabajos largos (interferencias, juego completo de planos, IFC) se hagan aparte, con avance y con la opción de cancelar.
+
 **Corrección en el acero de refuerzo**
 - Los estribos y amarres cerrados con ganchos de 135° se listaban demasiado cortos (67 mm en #3, 90 mm en #4 y 112 mm en #5 en cada uno). Ya son correctos la longitud, el peso, los planos, la vista 3D y el archivo IFC, y la tabla de doblado avisa que hay que revisar lo cortado con listas anteriores ([ayuda](app/help/reinforced-concrete.md)).
 

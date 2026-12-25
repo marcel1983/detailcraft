@@ -10,7 +10,7 @@
  *       the corner at the flange's weld cut off. On a level beam square to its column only.
  */
 import { add, sub, mul, dot, norm, frame, cross } from './geom.js';
-import { allParams, extendKind } from './conn-kinds.js';
+import { extendKind, setting } from './conn-kinds.js';
 import { columnFace, num, plName, defineParams } from './connections.js';
 import { plateStiffener } from './conn-seismic.js';
 import { t } from './i18n.js';
@@ -42,7 +42,7 @@ export function plateStiffeners(c, p, ctx) {
   return out;
 }
 
-export const newerPlate = (c) => { const p = allParams(c); return p.epsT > 0 || p.epReinf > 0 || p.pFlange > 0 || p.epreq > 0; };
+export const newerPlate = (c) => ['epsT', 'epReinf', 'pFlange', 'epreq'].some((k) => setting(c, k) > 0);
 defineParams({
   epsT: { label: 'endplate.param.stiff-t', help: 'endplate.help.stiff-t' }, epsL: { label: 'endplate.param.stiff-l', help: 'endplate.help.stiff-l' }, epsJoint: { label: 'endplate.param.stiff-joint', choices: [0, 1] }, epsWeld: { label: 'endplate.param.stiff-weld' },
   epReinf: { label: 'endplate.param.reinf', help: 'endplate.help.reinf' }, pFlange: { label: 'endplate.param.p-flange', help: 'endplate.help.p-flange' },
