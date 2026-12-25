@@ -364,6 +364,7 @@ $__tools = [
         <div class="dc-dimbar-in" data-dimbar-group="sheet" role="group" aria-label="<?= Lang::e('sheet.tab.sheet') ?>" hidden>
           <span class="dc-dimbar-conns" data-dimbar-slot="pack" hidden></span>
           <span class="dc-dimbar-conns" data-dimbar-slot="mweld" hidden></span>
+          <span class="dc-dimbar-conns" data-dimbar-slot="sgen" hidden></span>
           <span class="dc-dimbar-conns" data-dimbar-slot="title" hidden></span>
         </div>
       </div>
@@ -420,6 +421,7 @@ $__tools = [
         <div class="dc-dimbar-in" data-dimbar-group="sheet" role="group" aria-label="<?= Lang::e('sheet.tab.sheet') ?>" hidden>
           <span class="dc-dimbar-conns" data-dimbar-slot="pack" hidden></span>
           <span class="dc-dimbar-conns" data-dimbar-slot="mweld" hidden></span>
+          <span class="dc-dimbar-conns" data-dimbar-slot="sgen" hidden></span>
           <span class="dc-dimbar-conns" data-dimbar-slot="title" hidden></span>
         </div>
       </div>
