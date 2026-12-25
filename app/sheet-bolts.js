@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * sheet-bolts.js — the bolts and rods an assembly's sheet lists. No DOM. The sheet speaks of one piece and stands for all with its mark: where they do not have the same bolts it says
+ * which has which, by the place it goes to (site-places.js), for one line for all would send the wrong ones to the others.
+ *
+ *   boltsOf({ state, built, marks, gen })  → (main part id) → its bolts. gen (sheet-gen.js): each bolt on the sheet of one piece and of only one, the one that is carried to the joint
+ *                                            (prod-part.js boltHomes, as the truck loads count them); one put in at the shop goes with the piece that holds all it joins. Else as the sheets
+ *                                            were: by the connections that have a part in the assembly, so a bolt can be on two sheets or on none
+ *   elsewhere({ state, built, marks })     → { stair: [bolts of the stairs that have sheets of their own, listed there], none: [bolts that go through no piece of the model] }
+ *   looseLines(bolts)                      → a line for each size
+ *   looseFor({ state, built, marks, gen }, row) → the lines of an assembly's sheet: as looseLines when its pieces are alike, else by place
+ *   boltCount({ state, built, marks })     → { all, none, twice } how many bolts the sheets of an older project have on none of them, and how many on more than one
+ */
+import { t } from './i18n.js';
+import { boltedHoles } from './bolt-limits.js';
+import { boltHomes } from './prod-part.js';
+import { piecesOf } from './prod-state.js';
+import { placeRows } from './site-places.js';
+import { boltLen } from './bolt-text.js';
+import { boltSpec } from './bolt-alike.js';
+import { tightWord } from './slot-notes.js';
+import { sizeText, lenText } from './dim-style.js';
+
+const push = (m, k, v) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]); };
+const OLD = new WeakMap(), NEW = new WeakMap(), PLACES_SAID = 6;
+
+/** As the sheets were: a bolt of a connection that has parts on several assemblies with the first of its own parts it goes through; any other with every assembly that has a part of its connection. */
+function byConnection(built, marks) {
+  const had = OLD.get(built); if (had?.marks === marks) return had.by;
+  const at = new Map(), rank = new Map(), of = new Map(), held = new Map(), by = new Map();
+  built.parts.forEach((p, i) => { if (!p.conn) return; rank.set(p.id, i); const a = marks.asmOf.get(p.id); if (a && a !== p.id) at.set(p.conn, (at.get(p.conn) || new Set()).add(a)); });
+  const many = (b) => at.get(b.conn)?.size > 1;
+  if (built.bolts.some(many)) for (const { part, bolt } of boltedHoles(built, many)) push(held, bolt, part);
+  for (const [b, parts] of held) {
+    const own = parts.filter((p) => p.conn === b.conn).sort((p, q) => rank.get(p.id) - rank.get(q.id)), asm = (p) => marks.asmOf.get(p.id), whole = b.shop && own.find((p) => parts.every((q) => (asm(q) || q.id) === asm(p)));
+    if (own.length) of.set(b, asm(whole || own[0]));
+  }
+  for (const b of built.bolts) for (const a of new Set([...(of.has(b) ? [of.get(b)] : [...(at.get(b.conn) || []), marks.asmOf.get(b.on)]), ...(at.get(b.also) || [])])) if (a) push(by, a, b);   // on: the plate of another connection it goes through
+  OLD.set(built, { marks, by });
+  return by;
+}
+/** Each bolt on one sheet. */
+function byPiece(state, built, marks) {
+  const had = NEW.get(built); if (had?.marks === marks) return had;
+  const { of } = boltHomes(state, built, piecesOf(state, built, marks)), own = new Set((state.stairs || []).filter((s) => s.gen > 1).map((s) => s.id)), out = { marks, by: new Map(), stair: [], none: [] };
+  for (const b of built.bolts) if (own.has(b.stair)) out.stair.push(b); else if (of.has(b)) push(out.by, of.get(b), b); else out.none.push(b);
+  NEW.set(built, out);
+  return out;
+}
+export const boltsOf = ({ state, built, marks, gen }) => { const by = gen ? byPiece(state, built, marks).by : byConnection(built, marks); return (id) => by.get(id) || []; };
+export const elsewhere = ({ state, built, marks }) => { const { stair, none } = byPiece(state, built, marks); return { stair, none }; };
+
+export function boltCount({ state, built, marks }) {
+  const n = new Map(), { stair, none } = elsewhere({ state, built, marks }); for (const l of byConnection(built, marks).values()) for (const b of l) n.set(b, (n.get(b) || 0) + 1);
+  const off = new Set([...stair, ...none]); let gone = 0, twice = 0;
+  for (const b of built.bolts) { if (off.has(b)) continue; const k = n.get(b) || 0; if (!k) gone++; else if (k > 1) twice++; }
+  return { all: built.bolts.length, none: gone, twice };
+}
+
+export function looseLines(bolts) {
+  const by = new Map();
+  for (const b of bolts) { const k = [b.kind, b.d, b.length, b.grade, b.shop ? 1 : 0, b.level > 0 ? 1 : 0, b.tight || 0, boltLen(b)].join('|'); by.set(k, (by.get(k) || 0) + 1); }
+  return [...by].map(([k, n]) => { const [kind, d, , grade, shop, level, tight, length] = k.split('|'); return t(kind === 'ANCHORBOLT' ? 'sheet.loose.rod' : 'sheet.loose.bolt', { n, d: sizeText(+d), length, grade }) + (shop === '1' ? '  ' + t('sheet.loose.shop') : '') + (level === '1' ? '  ' + t('base.sheet.level-loose') : '') + (+tight ? '  ' + tightWord(+tight) : ''); });
+}
+
+/** The pieces of a mark by what bolts they have, the largest group first; one group when they are alike. Without gen, only what the sheet would say wrong: sizes the drawn piece does not have. */
+export function boltGroups(X, row) {
+  const of = boltsOf(X), groups = new Map(), kinds = (l) => new Set(l.map(boltSpec));
+  for (const id of row.ids) { const l = of(id), k = [...l.map((b) => boltSpec(b) + (b.shop ? '|s' : ''))].sort().join(); const g = groups.get(k); if (g) g.ids.push(id); else groups.set(k, { ids: [id], bolts: l }); }
+  const all = [...groups.values()], first = kinds(all[0].bolts);
+  if (!X.gen && !all.some((g) => { const k = kinds(g.bolts); return g !== all[0] && k.size && first.size && ([...k].some((q) => !first.has(q)) || [...first].some((q) => !k.has(q))); })) return all.slice(0, 1);
+  return all.length < 2 ? all : all.sort((a, b) => b.ids.length - a.ids.length);
+}
+export function looseFor(X, row) {
+  const groups = boltGroups(X, row); if (groups.length < 2) return looseLines(groups[0].bolts);
+  const lv = (z) => (z >= 0 ? '+' : '') + lenText(z), out = [t('sheet.loose.differ')];
+  for (const g of groups) {
+    const at = placeRows(X.state, X.built, g.ids, X.marks), more = at.length - PLACES_SAID;
+    out.push(t('sheet.loose.at', { n: g.ids.length, places: at.slice(0, PLACES_SAID).map((r) => (r.pos ? r.pos + ' ' : '') + r.place + ' (' + (r.from === r.to ? lv(r.from) : lv(r.from) + ' / ' + lv(r.to)) + ')').join(', ') + (more > 0 ? ' ' + t('sheet.field.more', { n: more }) : '') }));
+    out.push(...(g.bolts.length ? looseLines(g.bolts) : [t('sheet.loose.none')]).map((s) => '    ' + s));
+  }
+  return out;
+}

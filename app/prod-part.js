@@ -2,7 +2,7 @@
 /**
  * prod-part.js — the model with only some of its pieces in it (a lot, a truck load), for the lists, the NC files and the drawings the app already makes. No DOM.
  *
- *   boltHomes(state, built, pieces) → { of: Map(bolt → piece id), none: how many are held by no piece }      a site bolt goes with the piece that is carried (a beam, a brace), one placed by hand with the lightest it holds
+ *   boltHomes(state, built, pieces) → { of: Map(bolt → piece id), none: how many are held by no piece }      a site bolt goes with the piece that is carried (a beam, a brace), one placed by hand with the lightest it holds, one put in at the shop with the piece that has all it joins
  *   partOf({ state, built, marks }, ids, homes) → { state, built, marks }       marks and numbers stay as they are in the whole job; the counts are those of these pieces
  *   boltRows(bolts, spare) → [{ item, d, l, g, n, more }]       bolts with their nuts and washers (fasteners.js); more: how many of n are spare
  */
@@ -20,7 +20,8 @@ export function boltHomes(state, built, pieces) {
     const c = conns.get(id), first = c && [...(kindAsk(c, 'carried', state, c) || []).map((q) => q[0]), ...membersOf(c)].map((m) => home.get(m)).find(Boolean); memo.set(id, first || null); return first || null;
   };
   const by = new Map(); for (const p of pieces) for (const id of p.parts) { const q = built.byId.get(id); if (q?.stair) (by.get(q.stair) || by.set(q.stair, new Set()).get(q.stair)).add(p); }
-  for (const b of built.bolts) { const p = b.conn ? ofConn(b.conn) : b.stair ? [...(by.get(b.stair) || [])].reduce((a, q) => (!a || q.kg > a.kg ? q : a), null) : null; if (p) of.set(b, p.id); else lost.push(b); }
+  const inShop = new Map(); if (built.bolts.some((b) => b.shop)) for (const q of boltedHoles(built, (b) => !!b.shop)) { const p = home.get(q.part.id) || null, had = inShop.get(q.bolt); inShop.set(q.bolt, had === undefined || had === p ? p : null); }
+  for (const b of built.bolts) { const p = inShop.get(b) || (b.conn ? ofConn(b.conn) : b.stair ? [...(by.get(b.stair) || [])].reduce((a, q) => (!a || q.kg > a.kg ? q : a), null) : null); if (p) of.set(b, p.id); else lost.push(b); }
   if (lost.length) {
     const want = new Set(lost), through = new Map(); for (const q of boltedHoles(built, (b) => want.has(b))) { const p = home.get(q.part.id); if (p) (through.get(q.bolt) || through.set(q.bolt, new Set()).get(q.bolt)).add(p); }
     for (const b of lost) { const p = light([...(through.get(b) || [])]); if (p) of.set(b, p.id); else none++; }

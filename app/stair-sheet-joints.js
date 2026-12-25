@@ -8,7 +8,7 @@ import { t } from './i18n.js';
 import { add, sub, mul, dot, cross, norm } from './geom.js';
 import { cornersOf } from './stair-sheet-more.js';
 import { railJoints } from './stair-sheet-rail.js';
-import { plateText, lenText, sizeText } from './dim-style.js';
+import { plateText, lenText, sizeText, holeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { boltSolids, partSolid } from './solidview.js';
 import { hardware } from './bolt-size.js';
@@ -74,7 +74,7 @@ function notesOf(X, { j }, g) {
   for (const h of g.nuts) out.push(t('sheet.st.nut', { d: sizeText(h.d), l: lenText(h.thread) }));
   if (j.site) out.push(t('sheet.st.weld.site.round', { size: sizeText(j.site) })); if (j.kind === 'rail-cast') out.push(t('sheet.st.rail.cast', { v: lenText(j.H) }));
   if (j.weld) out.push(t(j.kind === 'weld' ? 'sheet.st.weld.site' : 'sheet.st.weld', { size: sizeText(j.weld) }));
-  if (j.slide && j.hole) out.push(t('sheet.st.holes', { d: sizeText(j.hole) }));
+  if (j.slide && j.hole) out.push(t('sheet.st.holes', { d: holeText(j.hole) }));
   if (j.slot) out.push(t('sheet.st.slot', { d: sizeText(j.d + 2), l: lenText(j.slot), v: lenText(j.slide) })); else if (j.slide) out.push(t('sheet.st.slide', { v: lenText(j.slide) }));
   return out;
 }

@@ -21,12 +21,13 @@
  */
 import { claimKept, printOf } from './kept-marks.js';
 import { KINDS } from './mark-rules.js';
+import { drawnClass } from './bolt-alike.js';
 
 const natural = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 const group = (m, k, make) => { let v = m.get(k); if (!v) m.set(k, v = make()); return v; };
 
 export function markByRules(C) {
-  const { R, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows } = C;
+  const { R, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows, byBolts, unlike: boltsDiffer } = C;
   const { parts, byId } = built, at = new Map(parts.map((p, i) => [p.id, i])), kindOf = (of, id) => (of === 'part' ? mt : fam)(byId.get(id));
   const mine = { part: kept.filter((k) => k.id === 'part:' + k.m), asm: kept.filter((k) => k.id === 'asm:' + k.m) };
   /** Piece → the kept mark it had and still is as it was; is(p) → the prints of what it is. */
@@ -78,6 +79,16 @@ export function markByRules(C) {
   const heldAsm = heldBy('asm', (p) => { const f = formOfAsm(p, (id) => partMark.get(id) ?? ''); return [printOf(formByParts(p)), printOf(f.best), printOf(f.plain)]; });
   const abase = new Map(), asers = new Map(), agroups = new Map();
   for (const p of mains) { const s = R.series('asm', p, fam(p)); asers.set(p.id, s); abase.set(p.id, [ph(p), s.key, fam(p), formOfAsm(p, name, alike).best].join('|')); }
+  const together = [];
+  if (byBolts) {   // equal by the rules with other bolts put in at the shop: a mark each, or one as issued (bolt-alike.js)
+    const same = new Map(); for (const p of mains) group(same, abase.get(p.id), () => []).push(p.id);
+    for (const ids of same.values()) {
+      const q = byBolts(ids, name, alike); if (!q || q.classes.length < 2) continue;
+      if (q.hold) { together.push(q.classes); continue; }
+      for (const c of q.classes) for (const id of c.ids) abase.set(id, abase.get(id) + '|bolts ' + c.text);
+      for (const k of mine.asm) { const c = drawnClass(k, q.classes); if (c) for (const id of ids) if (heldAsm.get(id) === k.m && !c.ids.includes(id)) heldAsm.delete(id); }
+    }
+  }
   const ahome = homes(heldAsm, abase);
   for (const p of mains) {
     const m = heldAsm.get(p.id) || ahome.get(abase.get(p.id));
@@ -95,6 +106,8 @@ export function markByRules(C) {
     atTaken.add(g.mark.toLowerCase());
     for (const id of g.ids) asmMark.set(id, g.mark);
   }
+
+  for (const classes of together) for (const m of new Set(classes.flatMap((c) => c.ids.map((id) => asmMark.get(id))))) { const own = classes.map((c) => ({ ids: c.ids.filter((id) => asmMark.get(id) === m) })).filter((c) => c.ids.length); if (own.length > 1) boltsDiffer.push({ mark: m, classes: own }); }
 
   // ---- main parts with their assembly's mark ----
   let all = rows.filter((g) => g.mark);

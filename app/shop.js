@@ -34,7 +34,10 @@ import { drawBlock, autoValues, fieldsOf, blockScales, clearScale } from './titl
 import { t } from './i18n.js';
 import { edgeLines, isBent } from './profiles.js';
 import { rowH, rowV, twoEnds } from './dimrows.js';
-import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit, sizeText, weightCols } from './dim-style.js';
+import { dimStyle, withDims, offNotes, spread as far, dimRec, lenText, plateText, unitText, weightText, weightUnit, sizeText, holeText, roundSizes, weightCols } from './dim-style.js';
+import { sheetGenOn } from './sheet-gen.js';
+import { turnedOver as upsideDown, turnedNotes, topBeside, topOnCamber } from './turned-over.js';
+import { placeRows } from './site-places.js';
 import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog, cloudBase } from './issues.js';
@@ -82,7 +85,7 @@ export function shopRefusal(part) {
 export function shopDrawing(part, info = {}) {
   if (info.dims) return withDims(info.dims, () => shopDrawing(part, { ...info, dims: null }));   // the set's dimension style (dim-style.js)
   const id = info.id || 'shop:' + (info.mark || ''), ctx = info.ctx || contextOf(info, id), said = [];
-  const r = onSheet({ scale: info.scale, said }, () => drawPart(part, { ...info, rollNote: ctx.state?.sheetSetup?.rollNote || '' }));
+  const r = roundSizes(sheetGenOn(ctx.state), () => onSheet({ scale: info.scale, said }, () => drawPart(part, { ...info, rollNote: ctx.state?.sheetSetup?.rollNote || '', turned: turnedPart(part, info, ctx) })));
   if (r.refused) return r;
   return KIT.withSheet({ paper: info.paper || DEFAULT_PAPER, block: info.block || 'corner', office: info.office || null }, () => finished({ id, kind: 'shop', own: part.id, ...r, said }, ctx));   // what the hooks draw is on this sheet
 }
@@ -107,6 +110,12 @@ function contextOf(info, id = null) {
   if (!info.state && id) recs.dimEdits = new Map([[id, info.edits || []]]);   // they were picked for this sheet
   const ctx = { state: info.state || null, built: info.built || null, marks: info.marks || null, recs, kit: KIT, info, finish: (r) => finished(r, ctx) };
   return ctx;
+}
+/** Does the part go the other way up than its drawing has it (turned-over.js)? A main part only: a plate or an angle welded on has no way up of its own. */
+function turnedPart(part, info, { state, built, marks }) {
+  if (!sheetGenOn(state) || !built || !marks || part.profile.kind === 'PL') return null;
+  const ids = marks.parts.find((r) => r.mark === info.mark)?.ids || []; if (!ids.includes(part.id) || !ids.every((id) => marks.asmOf.get(id) === id)) return null;
+  return upsideDown({ built, marks }, [part.id, ...ids.filter((id) => id !== part.id)], { alone: true });
 }
 /** The room the title block takes: beside a rolled view and its tables. */
 const cornerOf = (SHEET, office) => (SHEET.strip ? (office?.block ? { w: 196, h: 30 } : null) : { w: 200, h: 66 });
@@ -377,12 +386,12 @@ function drawPart(part0, info) {
 
   // hole schedule
   const groups = new Map();
-  for (const h of part.holes) { const k = (isPlate ? 'plate' : h.face === 'web' ? 'web' + (h.wall || '') : h.face) + '|' + holeSize(h, sizeText); groups.set(k, (groups.get(k) || 0) + 1); }
+  for (const h of part.holes) { const k = (isPlate ? 'plate' : h.face === 'web' ? 'web' + (h.wall || '') : h.face) + '|' + holeSize(h, holeText); groups.set(k, (groups.get(k) || 0) + 1); }
   let ly = Math.min(72, Y0 - 103 * k, under - 5);
   T(t('shopdwg.holes'), 30, ly, 2.8, { bold: true });
   if (!groups.size) { ly -= 4.5; T(t('shopdwg.holes.none'), 30, ly, 2.5); }
   for (const [k, n] of groups) { ly -= 4.5; const [where, d] = k.split('|'); const at = (p.kind === 'L' ? HOLES_IN_LEG[where] : p.kind === 'T' ? HOLES_IN_TEE[where] : HOLES_IN_TUBE[where]) || HOLES_IN[where]; T(at ? t(at, { n, d }) : n + ' x Ø' + d + ' ' + where, 30, ly, 2.5); }
-  for (const line of slantNotes(part, sizeText)) { ly -= 4.2; T(line, 30, ly, 2.3); }
+  for (const line of slantNotes(part, holeText)) { ly -= 4.2; T(line, 30, ly, 2.3); }
   for (const line of coneLines(part)) { ly -= 4.2; T(line, 30, ly, 2.3); }   // FX.1154: cone holes counted
   for (const q of offNotes(part.holes.length > 0)) { ly -= 4.2; T(t(q), 30, ly, 2.3); }   // what the set's dimension style leaves out
   if (info.weld) { ly -= 6; T(t('shopdwg.weld', { weld: info.weld }), 30, ly, 2.5); }
@@ -412,6 +421,7 @@ function drawPart(part0, info) {
   }));
   for (const line of bevelNotes(part)) for (const q of wrapped(line, (SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34) / 1.05, 2.5)) { ly -= 4.5; T(q, 30, ly, 2.5); }
   if (sads.length) for (const line of beside(t(dimStyle().units === 'ftin' ? 'shopdwg.saddle.how-ftin' : 'shopdwg.saddle.how'))) { ly -= 4.5; T(line, 30, ly, 2.5); }
+  const turned = info.turned, homeOf = (ids) => { const X = info.ctx || info, l = X.state ? placeRows(X.state, X.built, ids, X.marks) : []; return l.slice(0, 6).map((q) => q.place).join(', ') + (l.length > 6 ? ' ' + t('sheet.field.more', { n: l.length - 6 }) : ''); };
   // how to roll or bend it, clear of the title block and, when there are many lines on a small sheet, closer together
   const corner = cornerOf(SHEET, info.office), roll = onPaper(info, () => rolledShop(part0, KIT, SHEET, corner, info.rollNote ? [info.rollNote] : [])), rollLines = part.rolled ? (roll?.page.plan ? shortNotes(part.rolled) : rollNotes(part.rolled)) : [];
   if (roll) {   // the view as rolled: here when it has room under these lines, else on the sheet that follows
@@ -421,7 +431,7 @@ function drawPart(part0, info) {
     if (roll.here) onPaper(info, () => drawRolled(S, roll.R, roll.here.box, roll.here.plan));
     else if (roll.page.plan) rollLines.push(t('roll.on', { sheet: onPage(info.mark || '') })); else rollLines.push(t('roll.small'), ...(info.rollNote ? [info.rollNote] : []));
   }
-  const room = SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34, linesOf = (roll1) => [...roll1, ...(part.camber ? [camberNote(part), ...(part.camber.axis === 'u' ? [t('camber.flat')] : [])] : []), ...bendNotes(bendList)].flatMap((q) => wrapped(q, room / 1.05 / (roll ? 1.2 : 1), 2.5)); let formLines = linesOf(rollLines);
+  const room = SHEET.strip || SHEET.w < 270 ? SHEET.w - 44 : SHEET.w - 190 - 34, linesOf = (roll1) => [...roll1, ...(part.camber ? [camberNote(part), ...(part.camber.axis === 'u' ? [t('camber.flat')] : [])] : []), ...turnedNotes(turned, part, homeOf), ...bendNotes(bendList)].flatMap((q) => wrapped(q, room / 1.05 / (roll ? 1.2 : 1), 2.5)); let formLines = linesOf(rollLines);
   if (roll?.page.plan) for (const trims of [trimNote(part.rolled), trimNote(part.rolled).length ? [t('shopdwg.roll.trim.in-table')] : []]) if (formLines.length * 3.6 > ly - 14) formLines = linesOf([rollLines[0], ...trims, ...(part.rolled.helix ? [t('curve.said.confirm')] : []), roll.here ? t('roll.in-table') : rollLines.at(-1)]);   // a small sheet: the rest is with the view as rolled;   // 1.05: bold; those of the rolls are larger
   const pitch = Math.max(3, Math.min(roll ? 5 : 4.5, (ly - (roll ? 13 : 12)) / (formLines.length || 1))), fh = roll && pitch > 4.2 ? 3 : 2.5;
   for (const line of formLines) { ly -= pitch; T(line, 30, ly, fh, { bold: true }); }
@@ -431,8 +441,9 @@ function drawPart(part0, info) {
     boxes.push({ x0: 20, x1: X0 + L / nx + 30, y0: Y0 - 34 * k, y1: Y0 + roomH });   // nor among the elevation's dimensions
     if (!SHEET.strip) boxes.push({ x0: SHEET.w - 200, x1: SHEET.w, y0: 0, y1: 60 });   // the title block's corner
     const room = freeRoom(boxes, { x0: 13, y0: 13, x1: SHEET.w - 13, y1: SHEET.h - 30 }, (w, h) => (w >= 62 && h >= 18 ? 1e4 - w * h : 0));
-    if (room) S.inView('camber', () => drawCamber({ P, T }, (room.x0 + room.x1) / 2 - 25, (room.y0 + room.y1) / 2 - 2, 50, part));
+    if (room) S.inView('camber', () => { const x = (room.x0 + room.x1) / 2 - 25, y = (room.y0 + room.y1) / 2 - 2; drawCamber({ P, T }, x, y, 50, part); if (turned && part.camber.axis === 'v' && part.camber.s < 0) topOnCamber({ P, T }, x, y, turned); });
   }
+  if (turned) topBeside(S, turned, { x0: X0, x1: X0 + L / nx, y: Y0 }, onPaper(info, () => KIT.sheetBoxes(S, false)));
   return { w: SHEET.w + SHEET.strip, h: SHEET.h, paper: SHEET.key, S, ...(roll ? { roll } : {}), scale: { length: nx, depth: ny }, title: (ctx, id) => titleBlock(part, { ...info, scale: nx === ny ? ratio(nx) : t('tb.shown') }, { SHEET, P, T, C, S, thin, ctx, id }) };
 }
 
@@ -631,10 +642,10 @@ function shapedDrawing(part, info, g) {
   const nx0 = Math.max(30 + cols * block + 8, SHEET.w - 185);
   T(t('shopdwg.holes'), nx0, ny, 2.8, { bold: true });
   const groups = new Map();
-  for (const h of part.holes) { const d = holeSize(h, sizeText); groups.set(d, (groups.get(d) || 0) + 1); }
+  for (const h of part.holes) { const d = holeSize(h, holeText); groups.set(d, (groups.get(d) || 0) + 1); }
   if (!groups.size) { ny -= 4.5; T(t('shopdwg.holes.none'), nx0, ny, 2.5); }
   for (const [d, count] of groups) { ny -= 4.5; T(t('shopdwg.holes.plate', { n: count, d }), nx0, ny, 2.5); }
-  for (const line of slantNotes(part, sizeText)) { ny -= 4.2; T(line, nx0, ny, 2.3); }
+  for (const line of slantNotes(part, holeText)) { ny -= 4.2; T(line, nx0, ny, 2.3); }
   ny = holeList(part.holes.map((h) => t('shopdwg.hole.at', { d: holeSize(h, fmt1), x: fmt1(h.x), y: fmt1(h.y + w / 2) })), { T, x: nx0, y: ny, right: SHEET.w - 12, low: 68 + 45 });
   if (info.weld) { ny -= 6; T(t('shopdwg.weld', { weld: info.weld }), nx0, ny, 2.5); }
   for (const line of info.weldLines || []) { ny -= 4.2; T(line, nx0, ny, 2.2); }
@@ -837,7 +848,8 @@ export function shopSet(built, marks, info = {}) {
   const again = () => makeShopSet(built, marks, info).sheets;
   return { ...makeShopSet(built, marks, info, issuedElsewhere(info.issues, again)), plain: () => plainHashes(again) };   // plain(): for issues.js planIssue
 }
-function makeShopSet(built, marks, info, plain = null) {
+const makeShopSet = (built, marks, info, plain = null) => roundSizes(sheetGenOn(info.state), () => shopSheets(built, marks, info, plain));
+function shopSheets(built, marks, info, plain) {
   const byId = new Map(built.parts.map((p) => [p.id, p]));
   const rows = marks.parts.filter((r) => byId.has(r.ids[0]));
   const refused = rows.filter((r) => shopRefusal(byId.get(r.ids[0]))).map((r) => r.mark);

@@ -169,7 +169,9 @@ export function rulesOf(numbering) {
   return cleanRules({ v: 1, base, sep, pad: s.pad });
 }
 
-export const markOpts = (state) => ({ perPhase: state.numbering?.perPhase !== false, kept: state.keptMarks, scheme: state.numbering?.scheme, rules: state.numbering?.rules || null, where: { grids: state.grids, levels: state.levels, ...(state.moreGrids?.length ? { moreGrids: state.moreGrids } : {}) } });
+/** Pieces with other bolts put in at the shop (bolt-alike.js): 'split' when the project says so; 'hold' where assemblies were issued before marks were kept, so nothing says which piece had which; else as each kept mark allows. */
+const shopBoltsWay = (s) => (s.numbering?.shopBolts ? 'split' : (s.issues || []).some((x) => String(x.sheet).startsWith('assembly:')) && !(s.keptMarks || []).some((k) => String(k.id).startsWith('asm:')) ? 'hold' : null);
+export const markOpts = (state) => ({ perPhase: state.numbering?.perPhase !== false, kept: state.keptMarks, scheme: state.numbering?.scheme, rules: state.numbering?.rules || null, shopBolts: shopBoltsWay(state), where: { grids: state.grids, levels: state.levels, ...(state.moreGrids?.length ? { moreGrids: state.moreGrids } : {}) } });
 /** Kept marks an older build cannot read or would not hold as this one does. */
 export const newKept = (k) => k.f !== undefined || k.n !== undefined || k.o !== undefined || !MARK_RE.test(k.m);
 export const usesRules = (s) => !!s.numbering?.rules || !!s.keptMarks?.some(newKept) || (s.members || []).some((m) => m.finish);

@@ -45,6 +45,7 @@ import { isPartCut, slotsOf, turnPartCut, cutForm } from './part-cuts.js';   // 
 import { formed, turnAt } from './bend.js';   // a plate bent on a press brake
 import { shellForm } from './shell-part.js';   // a plate rolled, conical or twisted
 import { shopStuds, studList, camberText } from './studs.js';
+import { shopBoltsOf, settle, drawnClass } from './bolt-alike.js';   // pieces alike in steel with other bolts put in at the shop
 
 const TYPE_ORDER = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4, hr: 5, ld: 6, angle: 7 };
 /** The mark family of a part: its `markAs` when that is one of the families above (guard rails, ladders), else its type. */
@@ -297,11 +298,12 @@ const SIG_CACHE = new Map(), SIG_CACHE_MAX = 200000;   // part fingerprint -> it
  *   assemblies: [{ mark, main, count, weight, ids, members: [part marks], studs? (shear studs welded on in the shop) }]
  *   forms: Map('part:<mark>' | 'asm:<mark>' → what the pieces with that mark have in common)
  *   byRule: only with mark rules, what else is known then (marks-by-rule.js)
+ *   unlike: [{ mark, classes: [{ ids }] }] marks kept as issued although the bolts put in at the shop differ (bolt-alike.js); only when there are any
  *   piece(id), print(kind, id), markOf(kind, print, mark): what tells a piece on a drawing from another one that has its mark later (sheet-anchor.js)
  * }
  */
 export { cleanScheme };
-export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme = null, rules = null, where = null } = {}) {
+export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme = null, rules = null, where = null, shopBolts = null } = {}) {
   const R = ruleSet(rules, where), SCH = R ? null : cleanScheme(scheme), PP = { ...PART_PREFIX, ...SCH?.part }, AP = { ...ASM_PREFIX, ...SCH?.asm }, pad = SCH?.pad || 0, num = R ? R.num : (n) => String(n).padStart(pad, '0');
   const { parts } = built, alike = R ? R.alike(R.rules.holes ? settleHoles(parts, R.rules.holes, tol) : new Map()) : (p) => p;
   kept = kept || [];
@@ -352,7 +354,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   /** An assembly's form: { best, plain (without its welds, which marks were kept by before they counted) }, its parts called by `name`: their marks, or what they are. `as`: how its parts are looked at (mark-rules.js alike). */
   const formOfAsm = (p0, name, as = (q) => q) => {
     const p = as(p0), subs = (attached.get(p.id) || []).map(as);
-    let best = null, plain = null;
+    let best = null, plain = null, ways = [];
     const turns = waysToLie(p, tol, formOfPart(p)), own = weldsOf.get(p.id) || [], M = lieFrame(p), lies = subs.map(lieFrame), st = shopStuds(built, p.id);
     for (const turn of turns) {
       const o = turn({ x: 0, u: 0, v: 0 }), spots = new Map([[p.id, 'main']]);
@@ -375,11 +377,18 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       const mainUp = subs.length || st ? upOfTube(p) : null, q = mainUp && turn({ x: mainUp[0], u: mainUp[1], v: mainUp[2] });   // the side bent up, against what is on the tube
       if (q) studs.push({ up: [r(q.u - o.u, 0.01), r(q.v - o.v, 0.01)] });
       const bare = JSON.stringify([name(p.id), at, ...studs]), s = welds.length ? JSON.stringify([name(p.id), at, welds, ...studs]) : bare;
-      if (best === null || s < best) best = s;
+      if (best === null || s < best) { best = s; ways = []; }
+      if (s === best) ways.push(turn);
       if (plain === null || bare < plain) plain = bare;
     }
-    return { best, plain };
+    return { best, plain, ways };
   };
+  /** Equal assemblies by the bolts put in at the shop: bolt-alike.js settle, or null when the model cannot have such a case. */
+  const shopB = shopBoltsOf(built, asmOf), unlike = [];
+  const byBolts = !shopB ? null : (ids, name, as) => (ids.length < 2 || !ids.some((id) => shopB.has(id)) ? null : settle({ ids, kept, how: shopBolts, placed: (id) => {
+    const p = built.byId.get(id), M = lieFrame(p), l = (shopB.get(id) || []).map((b) => { const c = toLocal(M, b.at, p.voff); return { k: b.k, c: p.curve ? { ...c, x: alongRolled(p, c.x) } : c }; });
+    return formOfAsm(p, name, as).ways.map((turn) => l.map((b) => { const q = turn(b.c); return { k: b.k, at: [q.x, q.u, q.v] }; }));
+  } }));
   const isMain = (p) => asmOf.get(p.id) === p.id, fam = (p) => (p.asmAs && attached.has(p.id) && Object.hasOwn(ASM_PREFIX, p.asmAs) ? p.asmAs : mt(p));
   /** What an assembly is, its parts named by what they are and not by their marks. */
   const formByParts = (p) => formOfAsm(p, (q) => printOf(ownSig.get(q))).best;
@@ -394,7 +403,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   };
   const forms = new Map(), partMark = new Map(), asmMark = new Map(), partRows = [], asmRows = [];
   let byRule = null;
-  if (R) byRule = markByRules({ R, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows });
+  if (R) byRule = markByRules({ R, built, kept, phased, ph, pre0, isMain, mt, fam, alike, ownSig, formOfPart, formOfAsm, formByParts, newRow, bySize, partRow, asmRow, forms, partMark, asmMark, partRows, asmRows, byBolts, unlike });
   else {
     const groups = new Map();
     for (const p of parts) {
@@ -407,7 +416,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     const next = (count, pre, taken) => { do count[pre] = (count[pre] || 0) + 1; while (taken.has(pre + num(count[pre]))); const m = pre + num(count[pre]); taken.add(m); return m; };   // B and 11, B1 and 1: a mark is given once
     const claim = (list, kind, form, letters, kindOf) => {
       if (!kept.length) return { marks: new Map(), taken: new Set() };
-      const as = new Map(list.map((g) => [{ print: printOf(form(g)), old: g.old && g.old !== g.sig ? printOf(g.old) : null, ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g), kind: kindOf(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
+      const as = new Map(list.map((g) => [{ print: printOf(form(g)), ...(g.prints ? { prints: g.prints } : {}), old: g.old && g.old !== g.sig ? printOf(g.old) : null, ids: g.ids, phase: (g.first || g.main).phase || 1, letters: letters(g), kind: kindOf(g) }, g])), c = claimKept([...as.keys()], kept, kind, { phased });
       return { marks: new Map([...c.marks].map(([q, m]) => [as.get(q), m])), taken: c.taken };
     };
     const partKept = claim(ordered, 'part', (g) => ownSig.get(g.ids[0]), (g) => PP[g.mtype], (g) => g.mtype);
@@ -425,6 +434,15 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       if (!agroups.has(s)) agroups.set(s, { sig: s, old: oldSig.get(id), ids: [], main: built.byId.get(id) });
       agroups.get(s).ids.push(id);
     }
+    if (byBolts) for (const g of [...agroups.values()]) {
+      const q = byBolts(g.ids, (id) => partMark.get(id)); if (!q || (q.classes.length < 2 && !kept.length)) continue;
+      const say = (c) => g.sig + '|bolts ' + c.text;
+      if (q.classes.length < 2) { g.prints = [printOf(g.sig), printOf(say(q.classes[0]))]; continue; }
+      if (q.hold) { g.unlike = q.classes; continue; }
+      agroups.delete(g.sig);   // the mark they had together stays with the pieces its sheet was drawn from
+      const had = kept.filter((k) => k.id === 'asm:' + k.m).map((k) => drawnClass(k, q.classes)).find(Boolean) || q.classes[0];
+      for (const c of q.classes) agroups.set(say(c), { sig: say(c), old: c === had ? g.old : null, prints: [printOf(say(c)), ...(c === had ? [printOf(g.sig)] : [])], ids: c.ids, main: built.byId.get(c.ids[0]) });
+    }
     const aordered = [...agroups.values()].sort((a, b) => ph(a.main) - ph(b.main) || TYPE_ORDER[fam(a.main)] - TYPE_ORDER[fam(b.main)] || partMark.get(a.main.id).localeCompare(partMark.get(b.main.id), 'en', { numeric: true }) || (a.sig < b.sig ? -1 : 1));
     const acount = {}, asmKept = claim(aordered, 'asm', (g) => g.sig, (g) => AP[fam(g.main)], (g) => fam(g.main));
     for (const g of aordered) {
@@ -432,6 +450,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       g.mark = asmKept.marks.get(g) || next(acount, pre, asmKept.taken);
       forms.set('asm:' + g.mark, g.sig);
       for (const id of g.ids) asmMark.set(id, g.mark);
+      if (g.unlike) unlike.push({ mark: g.mark, classes: g.unlike });
       asmRows.push(asmRow(g, partMark.get(g.main.id)));
     }
     if (kept.length) {   // kept marks break the order of the numbers: list by mark within each phase and family
@@ -457,7 +476,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   };
   /** What kind of piece it is, 'part' or 'asm' by its main part: mark-rules.js KINDS. */
   const kindOf = (of, id) => (of === 'part' ? mt : fam)(built.byId.get(id));
-  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms, piece, print, markOf, kindOf, ...(byRule ? { byRule } : {}) };
+  return { partMark, asmMark, asmOf, parts: partRows, assemblies: asmRows, phased, forms, piece, print, markOf, kindOf, ...(byRule ? { byRule } : {}), ...(unlike.length ? { unlike } : {}) };
 }
 
 /** Bolts grouped by kind, diameter, length and grade. */

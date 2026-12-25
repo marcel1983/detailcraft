@@ -8,6 +8,7 @@
  *                                         curved: true when what was said for the check of rolled members stayed behind (curve-check/settings.js),
  *                                         anchors: of how many plates and stairs what was said of the concrete stayed behind (anchor/uses.js),
  *                                         bolts: how many come out in the copy with another length than here (bolt-change.js withoutRule),
+ *                                         written: true when the sheets are written the newer way here (sheet-gen.js) and that stayed behind,
  *                                         rolls: true when the settings of the drawings of rolled members stayed behind (roll-set.js)
  *
  * The marks go first: the pieces are numbered as they stand here. The model given is not changed. The pictures, the IDS text and the issued
@@ -33,6 +34,7 @@ import { carves } from './block-cut.js';
 import { withoutCurved } from './curve-check/settings.js';
 import { withoutRule } from './bolt-change.js';
 import { build } from './build.js';
+import { withoutSheetGen } from './sheet-gen.js';
 
 export function olderModel(model, { built, marks }) {
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
@@ -58,7 +60,8 @@ export function olderModel(model, { built, marks }) {
   const quake = withoutSeismic(out.state); if (quake) out = new Model(quake.state);
   if (usesNests(out.state)) { const { plateNests, ...rest } = out.state; out = new Model(rest); }   // the plates laid on sheets, likewise
   const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);
+  const written = withoutSheetGen(out.state); if (written) out = new Model(written);   // drawn there the way it knows (sheet-gen.js)
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, curved: !!rolled, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0 };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, curved: !!rolled, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0 };
 }
