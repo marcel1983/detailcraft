@@ -6,6 +6,7 @@
  *   const R = new Room(store, { send(conn, message), all(message, except), drop(conn), now });   R.open()   drop: end the line of one, who then comes back by himself
  *   R.join(conn, who, hello) · R.message(conn, message) · R.leave(conn) · R.setWho(conn, who)     who: { id, name, rights: [..], phases: [..] | null }
  *   R.keep(who, label) · R.versions() · R.goBack(q, who, all) · R.fileAt(q) · R.takeCopy(who) · R.plan(text, q, who, project) · R.look(id, take, who) · R.join3(id, take, q, who, label, big)
+ *   R.back.list(who, …) · await R.back.plan(qs, who, label)     changes taken back (take-back.mjs): its plan goes on with R.look and R.join3, as a copy's does
  *   R.text(hash) · R.giveText(hash, text)
  *
  * An edit goes through, in this order: its shape and size; the rules of the session (something it needs was deleted, it exists already, someone changed what it wants back); the person's rights and
@@ -33,7 +34,8 @@ import { newWindow } from '../app/copy-clock.js';
 import { prodWhy } from '../app/load-twice.js';
 import { INNER, fieldOf, listAt, split } from '../app/state-lists.js';
 import { planWhole } from '../app/ver-back.js';
-import { named } from './store.mjs';
+import { named, stepsLeft } from './store.mjs';
+import { TakeBack } from './take-back.mjs';
 import { Large } from './large.mjs';
 import { PlantSteel } from './plant-list.mjs';
 import { goneIn } from '../app/central-guard.js';
@@ -90,7 +92,7 @@ function readBack(model) { const m = new Model(); m.load(model.toJSON()); return
 export class Room {
   constructor(store, { send, all, drop = () => {}, now = Date.now, limits = {}, guard = null }) {
     this.store = store; this.send = send; this.all = all; this.drop = drop; this.now = now; this.L = { ...LIMITS, ...limits };
-    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this);
+    this.conns = new Map(); this.session = crypto.randomBytes(8).toString('hex'); this.plans = new Map(); this.large = new Large(this, guard); this.plant = new PlantSteel(this); this.back = new TakeBack(this);
   }
 
   // ---- the model ----
@@ -297,8 +299,8 @@ export class Room {
   * _under(k, q, mine) { if (this._writtenSince(k, q, mine)?.lost) yield ['lost', { by: '' }]; for (const [w, v] of this.writes) if (v.q > q && v.c !== mine && (w.startsWith(k + '\0') || w.startsWith(k + '/'))) yield [w, v]; }
 
   /** On the disk, in the model, to everybody. → why not, or null. */
-  commit({ c, n, u, by, label, ops }) {
-    const e = { q: this.q + 1, c, n, u, by, label, ops, at: new Date(this.now()).toISOString() }, before = this.store.log.size;
+  commit({ c, n, u, by, label, ops, undoes }) {   // undoes: which edits it took back (take-back.mjs)
+    const e = { q: this.q + 1, c, n, u, by, label, ops, at: new Date(this.now()).toISOString(), ...(undoes ? { undoes } : {}) }, before = this.store.log.size;
     if (this.now() - (this._disk?.at || 0) > 10e3) this._disk = { at: this.now(), r: diskRoom(this.store.dir) };
     if (this._disk.r && this._disk.r.free < this.L.freeDisk) return { code: 'disk' };
     try { this.store.add(e); } catch { this._disk = null; return { code: 'disk' }; }
@@ -343,13 +345,17 @@ export class Room {
     for (const b of this.store.logs().reverse()) { const l = this.store.editsOf(b).filter((e) => e.q > q); list = [...l, ...list]; if (list.length > EDITS || b <= q) break; }
     if (list.length > EDITS) { list = list.slice(-EDITS); more = true; }
     if (list.length && list[0].q !== q + 1) more = true;
+    return { more, edits: this.told(list).reverse() };
+  }
+  /** What each of these edits did, one after another without a gap, in the names the pieces have now. only: a Set of the ones to tell. */
+  told(list, only = null, most = 8e3) {
     let m = list.length ? this.modelAt(list[0].q - 1) : null, live = m && createLive(() => m); const N = this._names(), t0 = Date.now();
-    return { more, edits: list.map((e) => {
-      const o = { q: e.q, by: e.by, label: e.label || '', at: e.at, n: Array.isArray(e.ops) ? e.ops.length : 0 };
-      if (Date.now() - t0 > 8e3) m = null;   // it would hold up the others: from here on without what was there before
-      if (e.whole !== undefined) { if (m) { m.load(e.whole); live = createLive(() => m); } return { ...o, whole: true }; }
-      try { const d = describe(e.ops, m?.state || {}, N, { most: 6 }); if (m) live.apply(e.ops, 'remote'); return { ...o, did: d.list, things: d.n }; } catch { m = null; return o; }
-    }).reverse() };
+    return list.map((e) => {
+      const o = { q: e.q, by: e.by, label: e.label || '', at: e.at, n: Array.isArray(e.ops) ? e.ops.length : 0, ...(e.undoes ? { undid: true } : {}) }, tell = !only || only.has(e.q);
+      if (Date.now() - t0 > most) m = null;   // it would hold up the others: from here on without what was there before
+      if (e.whole !== undefined) { if (m) { m.load(e.whole); live = createLive(() => m); } return tell && { ...o, whole: true }; }
+      try { const d = tell && describe(e.ops, m?.state || {}, N, { most: 6 }); if (m) live.apply(e.ops, 'remote'); return d && { ...o, did: d.list, things: d.n }; } catch { m = null; return tell && o; }
+    }).filter(Boolean);
   }
   _names() { if (this._named?.q !== this.q || this._named.live !== this.live) this._named = { q: this.q, live: this.live, N: new Names(readBack(this.model).state) }; return this._named.N; }
   /** The model as it was after edit q (a Model), or null when that moment is no longer kept. */
@@ -400,7 +406,7 @@ export class Room {
     if (!base) return { need: 'version', old: true };
     const m = new Model(); m.load(text); delete m.state.copyOf;
     const id = crypto.randomBytes(8).toString('hex'), b0 = readBack(base).state; delete b0.copyOf;
-    const joins = this.store.joins(at), seen = new Set(joins.map((j) => j.q)); const since = this.store.since(at) || [], whole = since.findLast((e) => e.whole !== undefined)?.q || 0; for (const e of since) if (e.c === 0 && e.q > whole && Array.isArray(e.ops) && !seen.has(e.q)) joins.push({ q: e.q, u: e.u, by: e.by, at: e.at, ops: e.ops });   // joined before there was a note of it
+    const since = this.store.since(at) || [], whole = since.findLast((e) => e.whole !== undefined)?.q || 0, here = since.filter((e) => e.q > whole), un = this.store.undone(here), joins = this.store.joins(at, here), seen = new Set(joins.map((j) => j.q)); for (const e of here) if (e.c === 0 && !e.undoes && Array.isArray(e.ops) && !seen.has(e.q)) { const ops = un.has(e.q) ? stepsLeft(e.ops, un.get(e.q)) : e.ops; if (ops.length) joins.push({ q: e.q, u: e.u, by: e.by, at: e.at, ops }); }   // joined before there was a note of it; what was taken back since is not in
     const P = { who: who.id, from: at, clock, raw: m, mine: m, at: this.now(), ids: new Map() }, k = knownCopy(b0, m.state, joins.sort((x, y) => x.q - y.q), { user: who.id, clock, fresh: (n) => this._fresh(P, n) }); m.state = k.mine; P.base = k.base; P.doubt = k.doubt; P.has = null;
     if (this.plans.size > 3) this.plans.delete(this.plans.keys().next().value);
     this.plans.set(id, P);
@@ -416,6 +422,7 @@ export class Room {
   _work(id, take, who) {
     const P = this.plans.get(id);
     if (!P || P.who !== who.id || this.now() - P.at > 3600e3) return null;
+    if (P.back) return this.back.work(P, take, who);
     if (P.now?.q !== this.q) P.now = { q: this.q, state: readBack(this.model).state };
     const theirs = P.now.state, pairs = P.now.pairs ||= twins(P.base, P.raw.state, theirs), byOwner = new Map(pairs.map((t) => [t.id, t]));
     const place = (t) => { const v = take['place:' + t.id]; if (t.can.includes(v)) return v; const own = t.x.attach && byOwner.get(t.x.attach); return own && place(own) === 'both' ? 'both' : t.usual; }, one = pairs.filter((t) => place(t) !== 'both'), oneKey = one.map((t) => t.id).join();   // both made it at one place, each with a number of its own; a plate goes with the piece it is on
@@ -441,20 +448,21 @@ export class Room {
   /** Who changed what since the copy was taken, as far as the journals say: for the list of what both changed. */
   _since(P) {
     if (P.who2?.q === this.q) return P.who2;
-    const item = new Map(), field = new Map(); for (const e of this.store.since(P.from) || this.log.filter((x) => x.q > P.from)) for (const op of e.ops || []) if (op.path) { const at = split(op.path, op.id), k = at.list + '/#' + at.id; item.set(k, e.by); field.set(op.path.join('/'), e.by); }
+    const item = new Map(), field = new Map(); for (const e of this.store.since(P.from) || this.log.filter((x) => x.q > P.from)) if (!P.S?.has(e.q)) for (const op of e.ops || []) if (op.path) { const at = split(op.path, op.id), k = at.list + '/#' + at.id; item.set(k, e.by); field.set(op.path.join('/'), e.by); }
     return (P.who2 = { q: this.q, item, field });
   }
   look(id, take, who) {
     const r = this._work(id, take, who);
     if (!r) return null;
-    const N = this._names(), state = this.model.state, own = (list, id) => [...list.split('/'), '#' + id], thing = (list, id) => N.of(list, id, [state, r.P.mine.state, r.P.base].map((x) => valueAt(x, own(list, id))).find(Boolean));
+    const N = this._names(), state = r.P.back ? r.P.now.state : this.model.state, own = (list, id) => [...list.split('/'), '#' + id], thing = (list, id) => N.of(list, id, [state, r.P.mine.state, r.P.base].map((x) => valueAt(x, own(list, id))).find(Boolean));
     const what = (c) => { if (c.why === 'lacks') return c.what; const w = { ...c.what, ...(c.what.id ? thing(c.what.list, c.what.id) : {}) }; return c.what.n ? { ...w, n: c.what.n } : w; }, two = (c, a, b) => between(valueAt(a, own(c.what.list, c.what.id)), valueAt(b, own(c.what.list, c.what.id)));
     const byId = new Map(r.plan.clashes.map((c) => ['clash:' + c.id, c])), name = (key) => { const c = byId.get(key), i = key.indexOf('/#'); return c ? what(c) : i < 0 ? thing(key.replace(/\/$/, ''), '') : thing(key.slice(0, i), key.slice(i + 2)); };
-    const other = (c) => (c.why === 'lacks' ? { day: c.day, list: describe(c.ops, state, N, { most: 8 }).list } : c.why === 'gone' ? { did: two(c, r.P.base, r.P.mine.state) } : c.why === 'changed' ? { did: two(c, r.P.base, state) } : c.why === 'twice' ? { was: N.of(c.what.list, c.what.id, valueAt(r.P.mine.state, own(c.what.list, c.what.id))), did: two(c, state, r.P.mine.state).filter((f) => !/^m\d+$/.test(f.to)) } : c.why === 'number' ? { was: N.of(c.what.list, c.what.id, { ...c.x, id: '' }), did: between(c.y, c.x) } : {}), into = describe(r.s.ops, state, N, { most: 300 });
+    const key = (k) => { const i = k.indexOf('/#'); return thing(k.slice(0, i), k.slice(i + 2)); }, undo = r.undo && { ...r.undo, stays: r.undo.stays.map((w) => { const at = split(w.path); return { what: at.id ? thing(at.list, at.id) : { list: at.list, id: '' }, field: at.rest.filter((x) => x[0] !== '#').join('.'), by: w.by, gone: w.gone }; }), beside: r.undo.beside.map((w) => ({ what: key(w.key), on: key(w.on), by: w.by })) };
+    const other = (c) => (c.why === 'used' ? { on: c.on.slice(0, 8).map(key), onN: c.on.length } : c.why === 'worked' ? { did: c.did } : c.why === 'list' ? { del: c.del, gone: c.gone } : c.why === 'lacks' ? { day: c.day, list: describe(c.ops, state, N, { most: 8 }).list } : c.why === 'gone' ? { did: two(c, r.P.base, r.P.mine.state) } : c.why === 'changed' ? { did: two(c, r.P.base, state) } : c.why === 'twice' ? { was: N.of(c.what.list, c.what.id, valueAt(r.P.mine.state, own(c.what.list, c.what.id))), did: two(c, state, r.P.mine.state).filter((f) => !/^m\d+$/.test(f.to)) } : c.why === 'number' ? { was: N.of(c.what.list, c.what.id, { ...c.x, id: '' }), did: between(c.y, c.x) } : {}), into = describe(r.s.ops, state, N, { most: 300 });
     const G = this._goes(r, who), S = this._since(r.P), by = (c) => S.field.get(c.id.slice(c.id.indexOf(':') + 1)) || S.item.get(c.what.list + '/#' + c.what.id) || '', phase = (c) => (c.what.id ? phasesIn(state, c.what.list, valueAt(state, own(c.what.list, c.what.id)) || valueAt(r.P.base, own(c.what.list, c.what.id))) : []);
     const short = (v) => (v === null || v === undefined ? null : JSON.stringify(v).slice(0, 200));
     const numbers = r.numbers.map((u) => { const now = r.P.ids.get(u.id), at = u.list.replace(/#([a-z]+-?\d+)/, (w, id) => '#' + (r.P.ids.get(id) || id)).split('/'); return at.length > 2 ? thing(at[0], at[1].slice(1)) : N.of(u.list, now, valueAt(r.P.mine.state, [...at, '#' + now])); });
-    return { q: this.q, things: r.s.taken.length, gone: G.n, goneG: G.g, goneOf: G.of || 0, big: G.W?.large ? G.W.total : 0, into: into.list, intoN: into.n, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: what(c), by: c.by || by(c), usual: c.usual || (c.can?.includes('both') ? 'both' : 'theirs'), phase: phase(c), ...other(c), field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: c.can || ['theirs', ...(c.ops ? ['mine'] : [])], take: c.take || (take[c.id] === 'mine' ? 'mine' : 'theirs') })), more: Math.max(0, r.plan.clashes.length - 2000), names: r.plan.names, numbers: numbers.slice(0, 40), numbersN: numbers.length, phases: (this.model.state.phases || []).map((p) => [p.n, p.name]), refused: r.s.refused.slice(0, 2000).map((g) => ({ ...(typeof g.why === 'string' ? { code: g.why } : { ...g.why, piece: g.why.what || '' }), what: name(g.key) })) };
+    return { ...(undo ? { undo } : {}), q: this.q, things: r.s.taken.length, gone: G.n, goneG: G.g, goneOf: G.of || 0, big: G.W?.large ? G.W.total : 0, into: into.list, intoN: into.n, same: r.plan.same, stages: [...(r.P.mine.state.prodStages || []), ...(this.model.state.prodStages || [])].filter((s) => s.name).map((s) => [s.id, s.name]), clashes: r.plan.clashes.slice(0, 2000).map((c) => ({ id: c.id, why: c.why, what: what(c), by: c.by || by(c), usual: c.usual || (c.can?.includes('both') ? 'both' : 'theirs'), phase: phase(c), ...other(c), field: c.field, mine: short(c.mine), theirs: short(c.theirs), can: c.can || ['theirs', ...(c.ops ? ['mine'] : [])], take: c.take || (take[c.id] === 'mine' ? 'mine' : 'theirs') })), more: Math.max(0, r.plan.clashes.length - 2000), names: r.plan.names, numbers: numbers.slice(0, 40), numbersN: numbers.length, phases: (this.model.state.phases || []).map((p) => [p.n, p.name]), refused: r.s.refused.slice(0, 2000).map((g) => ({ ...(typeof g.why === 'string' ? { code: g.why } : { ...g.why, piece: g.why.what || '', ...(g.why.key ? { needs: key(g.why.key) } : {}) }), what: name(g.key) })) };
   }
   /** Joins it. q: the state the person looked at; when somebody changed something since, the plan is shown again instead. */
   join3(id, take, q, who, label = '', big = 0) {   // big: how many deletes he was shown and said yes to
@@ -464,14 +472,24 @@ export class Room {
     if (!r.s.ops.length) { this.plans.delete(id); return { done: true, things: 0 }; }
     const { W } = this._goes(r, who), stop = this.large.stop(who, W, big);
     if (stop) { if (stop.code !== 'big') return { failed: stop.code }; const l = this.look(id, take, who); return l && { again: true, ...l }; }
-    if (!W?.large) this.roll('auto', who);
-    const why = this.commit({ c: 0, n: 0, u: who.id, by: who.name, label: say(label, 200), ops: plain(r.s.ops) });
+    const undoes = r.P.back ? this.back.note(r.P, r.s.ops) : null;
+    if (undoes && !W?.large) { try { this.roll('before', who, { kept: true, before: { what: 'back', n: r.s.taken.length, of: r.s.taken.length, g: 'pieces' } }); } catch { return { failed: 'disk' }; } } else if (!W?.large) this.roll('auto', who);
+    const why = this.commit({ c: 0, n: 0, u: who.id, by: who.name, label: say(undoes ? r.P.label : label, 200), ops: plain(r.s.ops), undoes });
     if (!why) this.large.done(who, W, r.s.ops);
+    if (undoes && !why) return this._tookBack(r, who, undoes, id);
     if (!why) try { const map = new Map(r.P.map); this.store.addJoin({ q: this.q, from: r.P.from, u: who.id, by: who.name, at: new Date(this.now()).toISOString(), w: r.P.clock || undefined, map: [...map], names: r.plan.names, seen: r.plan.clashes.filter((c) => c.id.startsWith('place:') && c.take === 'theirs').map((c) => c.ops[1]), ops: r.s.ops }); } catch { /* the disk is full: the journal says what went in, without the numbers */ }
     if (why) return { failed: why.code };
     this.live.give(this.live.lacking().map((h) => { const t = createLive(() => r.P.mine).textOf(h); try { if (t) this.store.keepText(h, t); } catch { /* the next model file has it */ } return t; }).filter(Boolean));
     this._tryRoll('joined', who);
     this.plans.delete(id);
+    return { done: true, things: r.s.taken.length };
+  }
+  /** After changes were taken back: a version of its own, and those whose changes they were are told, now or when they come in. */
+  _tookBack(r, who, undoes, id) {
+    if (undoes.join) try { this.store.addJoin({ q: this.q, undoes: undoes.join, ops: [] }); } catch { /* the disk is full: the journal says it too */ }
+    this._tryRoll('taken', who, { label: r.P.names.join(', ') }); this.plans.delete(id);
+    const b = { dc: 'taken', by: who.name, n: r.s.taken.length, at: new Date(this.now()).toISOString() };
+    for (const u of r.P.users) if (u !== who.id) { const to = [...this.conns].filter(([, x]) => x.who.id === u); if (to.length) for (const [conn] of to) this.send(conn, { t: 'warn', b }); else this.large.tell(u, b); }
     return { done: true, things: r.s.taken.length };
   }
 }
