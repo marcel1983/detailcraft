@@ -305,21 +305,24 @@ export const footingVolume = (f, pockets = []) => (f.L * f.B * f.H + (f.peds || 
  * Bar marks across all footings: identical bars (size, shape, dims to the mm) share a mark "<size>F<n>".
  * Returns { rows (bending schedule, as rc/schedule.js says a row), byFooting: Map(footingId → [{ group, mark }]) }. settings: those of the concrete, for the name of its steel.
  */
-export function bendingSchedule(footings, { settings = null } = {}) {
+export function bendingSchedule(footings, { settings = null, book = null } = {}) {   // book: bar-sent.js; with one, bars of two steels have two marks
+  const round = book ? book.round : Math.round;
   const marks = new Map();
   const rows = [];
   const byFooting = new Map();
-  const counters = new Map();
+  const counters = new Map(), used = new Set();
   for (const f of footings) {
     const list = [];
     for (const g of footingBars(f)) {
       const b = BARS.get(g.bar);
-      const key = [g.bar, g.shape, ...['A', 'B', 'C'].map((k) => g.dims[k] === undefined ? '' : Math.round(g.dims[k]))].join('|');
+      const key = [g.bar, g.shape, ...['A', 'B', 'C'].map((k) => g.dims[k] === undefined ? '' : round(g.dims[k])), ...(book ? [f.fy ?? FY] : [])].join('|');
       let row = marks.get(key);
       if (!row) {
-        const n = (counters.get(b.markPre) || 0) + 1;
-        counters.set(b.markPre, n);
-        row = { mark: b.markPre + 'F' + n, bar: g.bar, shape: g.shape, dims: { ...g.dims }, count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set(), kind: 'footing', steel: new Set(), sent: null };
+        const fy = f.fy ?? FY, k = book?.print('F', { bar: g.bar, shape: g.shape, dims: g.dims });   // the dimensions say its length: two that differ in it by less than a millimeter are one bar here
+        let mark = book ? book.claim(k, { fy, name: steelName(settings, fy) }, '', used) : '';
+        if (!mark) { let n = (counters.get(b.markPre) || 0) + 1; while (book?.has(b.markPre + 'F' + n)) n++; counters.set(b.markPre, n); mark = b.markPre + 'F' + n; }
+        row = { mark, bar: g.bar, shape: g.shape, dims: { ...g.dims }, count: 0, length: g.length, mass: b.mass, roles: new Set(), elements: new Set(), kind: 'footing', steel: new Set(), sent: null };
+        if (book) { used.add(mark); Object.assign(row, { k, fy, sent: book.no(mark) }); }
         marks.set(key, row);
         rows.push(row);
       }

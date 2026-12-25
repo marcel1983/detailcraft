@@ -68,6 +68,7 @@ import { mountMarkRules } from './mark-rules-ui.js';
 import { mountBoltLengths } from './bolt-change-ui.js';
 import { SHEET_GEN } from './sheet-gen.js';
 import { barWays } from './bars2.js';
+import { mountBarSent } from './bar-sent-ui.js';
 import { cleanScheme } from './numbering.js';   // Settings › Project template
 import { phaseReport, reportTables } from './report.js';
 import { NO_BARS } from './rc-phases.js';
@@ -1804,6 +1805,7 @@ async function start(root) {
   ST.compareUi = mountCompare({ ST, root, print, edit, ask, renderReport, setTool, setView, setSelection, exists, download, safeName, fileHost: () => fileHost, restoreFocus, author: whoAmI, confirmDiscard, setModel, live: () => !!liveNow(), central: () => !!ST.central?.active });   // the Compare tab: versions kept with a name, comparison, merge
 
   ST.clashFollow = mountClashFollow({ ST, root, print, edit, renderReport, setTool, setView, setSelection, exists, hiddenPhases, download, safeName, numIn, restoreFocus, author: whoAmI });
+  ST.barSent = mountBarSent({ ST, root, print, edit, ask, download, safeName, author: whoAmI, restoreFocus, toPdf });
   ST.prodUi = mountProduction({
     ST, root, stage: ui.stage, print, edit, ask, renderReport, setTool, setSelection, selected, refForPart, download, safeName, restoreFocus, author: whoAmI,
     redraw: () => { if (ST.view) { ST.view.setModel(ST.model.state, ST.built, ST.marks); ST.view.setSelection(selected()); ST.view.drawOverlay(); } }, dims: () => ST.inForce.dims,
