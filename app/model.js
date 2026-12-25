@@ -168,7 +168,7 @@ import { cleanCopyOf } from './central-rights.js';   // a copy taken from the sh
 import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen, barListOn } from './sheet-gen.js';
-import { usesSays } from './sheet-says.js';
+import { usesSays, usesFace } from './sheet-says.js';
 import { usesBars2 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { cleanBarSettings, steelNamed, NAME_MOST } from './rc/bar-settings.js';
@@ -199,7 +199,8 @@ export const VERSION_WRITTEN = 20;    // written only when the sheets are writte
 export const VERSION_BARS = 21;        // written only when the project says something of its concrete that builds before it do not know (bars2.js): lists of bars written the newer way or already sent, ties between the corners, how bars are bought, the concrete on the plans. An older build would leave it out. It says it cannot read the file
 export const VERSION_TANK = 22;        // written only when a tank is among the forms (tank-rec.js usesTank): an older build would keep its plates and lose the form. It says it cannot read the file.
 export const VERSION_SAYS = 23;       // written only when the project says what else its sheets have to say (sheet-says.js): an older build would draw them without it and drop it. It says it cannot read the file
-export const VERSION_LAST = VERSION_SAYS;   // the newest this build reads
+export const VERSION_FACE = 25;       // written only when the sheets letter the faces of the columns (sheet-says.js usesFace), a word a build that reads 23 does not know: it would drop it without a word. It says it cannot read the file (24: the bottom of a tank)
+export const VERSION_LAST = VERSION_FACE;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -518,7 +519,8 @@ export class Model {
     if (usesSheetGen(this.state)) out.version = VERSION_WRITTEN;
     if (usesBars2(this.state)) out.version = VERSION_BARS;
     if (usesTank(this.state)) out.version = VERSION_TANK;
-    if (usesSays(this.state)) out.version = VERSION_SAYS;   // the highest last
+    if (usesSays(this.state)) out.version = VERSION_SAYS;
+    if (usesFace(this.state)) out.version = VERSION_FACE;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
