@@ -643,6 +643,7 @@
   "issue.st.new": "Aún no emitida.",
   "issue.st.current": "Rev. {rev}, emitida el {date}; sin cambios desde entonces.",
   "issue.st.changed": "Modificada desde la rev. {rev} ({date}): requiere reemisión.",
+  "issue.st.qty": "La rev. {rev} ({date}) pide {was}, ahora son {now}: requiere reemisión.",
   "issue.tag.rev": "rev. {rev}",
   "issue.tag.changed": "rev. {rev}, requiere reemisión",
   "issue.undo": "Emitir planos",

@@ -773,6 +773,7 @@
   "issue.st.new": "Not issued yet.",
   "issue.st.current": "Rev {rev}, issued {date}; unchanged since.",
   "issue.st.changed": "Changed since rev {rev} ({date}): needs re-issue.",
+  "issue.st.qty": "Rev {rev} ({date}) says {was} to make, now it is {now}: needs re-issue.",
   "issue.tag.rev": "rev {rev}",
   "issue.tag.changed": "rev {rev}, needs re-issue",
   "issue.undo": "Issue drawings",

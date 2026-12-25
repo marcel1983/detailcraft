@@ -40,7 +40,7 @@ import { turnedOver as upsideDown, turnedNotes, topBeside, topOnCamber, secondNo
 import { placeRows } from './site-places.js';
 import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
-import { contentHash, sheetLog, cloudBase } from './issues.js';
+import { contentHash, sheetLog, cloudBase, saidQty } from './issues.js';
 import { issuedElsewhere, issuedHash, plainHashes, roleOf, whereOf } from './sheet-lang.js';
 import { endX, toLocal, toWorld, mul, dot } from './geom.js';
 import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
@@ -883,5 +883,7 @@ function shopSheets(built, marks, info, plain) {
     const as = page && { ...page, template: { rolled: true }, number: onPage(r.mark), title: t('roll.sheet.title', { mark: r.mark }), rev: rev1, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: own.length };
     return [own, ...(as ? [as] : []), ...tpls];
   }).flat();
-  return { sheets: packSheets(sheets, ctx), refused };
+  const all = packSheets(sheets, ctx), counts = new Map(marks.parts.map((r) => [r.mark, r.count]));
+  for (const s of all) Object.assign(s, saidQty(info.issues, s.id, s.partMarks, counts, info.state?.keptMarks));   // how many are to be made is in the title block, which the hash leaves out
+  return { sheets: all, refused };
 }
