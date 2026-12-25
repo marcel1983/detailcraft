@@ -8,7 +8,8 @@
  *                 | { ok: true, v, D, level, least, G, courses, bottom, ring, top, capacity: { top, level }, summary, notes, open: [{ id, clause, typed }], confirm: [key] }
  *   A course: { n, z, h, H, mat, Sd, St, CA, steps, design, test, least, need, governs 'design' | 'test' | 'least', typed, status 'enough' | 'short' | 'over' | 'empty' | 'unsaid', short, fails: [{ by, short | over, ref }],
  *               plate (the next one that can be bought) | null, plateBy, noPlate 'list' | 'steel-limit' | 'appA-limit', most, stress, notes }
- *   summary: { status 'short' | 'open' | 'enough', short: [n], unsaid: [n], empty: [n], n, governs: { design, test, least } }
+ *   summary: { status 'short' | 'pieces' | 'unsaid' | 'empty' | 'enough', short: [n], unsaid: [n], empty: [n], pieces (bottom, annular plates or top lacks something), baseOpen (bottom or annular plates have no answer yet), governs: { design, test, least } }
+ *   'enough' is about the courses, the liquid and the least thickness, and nothing else.
  */
 import { REF, D_MOST } from './values.js';
 import { readInput } from './input.js';
@@ -53,7 +54,7 @@ export function calcTank(raw) {
   const pieces = [bottom, ring, top], late = pieces.some((p) => p.status === 'short' || p.must || p.notes.some((x) => x.hard) || p.rows.some((r) => r.ok === false)), short = [...pick('short'), ...pick('over')].sort((a, b) => a - b), unsaid = pick('unsaid'), none = pick('empty');
   return {
     ok: true, v, D, level, least: S.least, G: S.G, courses: S.courses, bottom, ring, top, capacity: { top: vol(level.high), level: vol(level.H0) }, notes,
-    summary: { status: short.length ? 'short' : late ? 'pieces' : unsaid.length ? 'unsaid' : none.length ? 'empty' : 'enough', short, unsaid, empty: none, pieces: late, governs: { design: count('design'), test: count('test'), least: count('least') } },
+    summary: { status: short.length ? 'short' : late ? 'pieces' : unsaid.length ? 'unsaid' : none.length ? 'empty' : 'enough', short, unsaid, empty: none, pieces: late, baseOpen: bottom.status === 'empty' || ((ring.asked || !!ring.must) && (ring.status === 'empty' || ring.status === 'unsaid')), governs: { design: count('design'), test: count('test'), least: count('least') } },
     open: OPEN[v.code].map(([id, clause]) => ({ id, clause, typed: !!v.loads[TYPED[id]] })),
     confirm: ['standard', 'level', 'liquid', 'steel', ...(api && v.method === 'basic' ? [] : ['joint']), ...(v.method === 'shop' ? ['shop'] : []), ...(v.method === 'appA' ? ['appA'] : []), 'units', 'plates'],
   };

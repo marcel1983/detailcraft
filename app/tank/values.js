@@ -20,7 +20,7 @@ export const STANDARDS = Object.freeze({
 });
 
 const r = (clause, page, pdf) => Object.freeze({ clause, page, pdf });
-/** `T:3-2` in a clause is table 3-2, `F:2-1` a figure and `A:F` an appendix: the words are the reader's (words.js). */
+/** `T:3-2` in a clause is table 3-2 and `A:F` appendix F: the words are the reader's (words.js). */
 export const REF = Object.freeze({
   'api650-10': Object.freeze({
     units: r('1.1.3', '1-1', 15), steel: r('2.1.1', '2-1', 21), under: r('2.2.1.2.3', '2-1', 21), tmax: r('2.2.2', '2-1', 21), most: r('2.2.1.4', '2-1', 21), groups: r('T:2-3', '2-6', 26),
@@ -89,4 +89,4 @@ const BY = new Map(STEELS.flatMap((s) => [s.name, ...s.alias].map((k) => [steelK
 export const findSteel = (name) => BY.get(steelKey(name)) || null;
 
 /** 3/16, 1/4, 5/16, 3/8, 7/16 and 1/2 in. */
-export const PLATES = Object.freeze([3, 4, 5, 6, 7, 8].map((n) => n * IN / 16));
+export const PLATES = Object.freeze([3, 4, 5, 6, 7, 8].map((n) => Math.round(n * IN / 16 * 1e4) / 1e4));

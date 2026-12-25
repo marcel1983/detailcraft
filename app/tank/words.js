@@ -31,7 +31,7 @@ export const angleName = (a, b, th, sys) => (sys === 'us' ? [a, b, th].map((x) =
 /* i18n-ignore-end */
 
 export const stdName = (code, t) => t(K + 'std.' + code);
-const clause = (c, t) => String(c).split(', ').map((p) => (/^[TFA]:/.test(p) ? t(K + 'ref.' + p[0], { n: p.slice(2) }) : p)).join(', ');
+const clause = (c, t) => String(c).split(', ').map((p) => (/^[TA]:/.test(p) ? t(K + 'ref.' + p[0], { n: p.slice(2) }) : p)).join(', ');
 export const refText = (ref, code, t) => (ref ? t(K + (ref.page ? 'ref' : 'ref.nopage'), { std: stdName(code, t), clause: clause(ref.clause, t), page: ref.page }) : '');
 
 /** Words for what a value is: 'the height of course 2'. */
@@ -59,7 +59,7 @@ export function courseText(c, res, t) {
 export function buyText(c, res, t) {
   const sys = res.v.units; if (c.status === 'unsaid') return '-';
   if (c.plate === null) return t(K + 'buy.' + c.noPlate, { v: thick(c.plateNeed ?? c.need, sys), most: c.most ? thick(c.most.mm, sys) : '' });
-  return plateName(c.plate, sys) + (c.plateBy === 'above' ? ' ' + t(K + 'buy.above') : '');
+  return plateName(c.plate, sys) + (c.plateBy === 'above' || c.plateBy === 'dia' ? ' ' + t(K + 'buy.' + c.plateBy) : '');
 }
 export function pieceText(p, res, t) {
   const sys = res.v.units;
@@ -69,7 +69,7 @@ export function pieceText(p, res, t) {
 }
 export function verdict(res, t) {
   const s = res.summary, some = (k) => (s[k].length ? t(K + 'sum.' + k, { n: s[k].length, list: s[k].join(', ') }) : ''), all = !s.short.length && !s.unsaid.length && !s.empty.length;
-  return [all ? t(K + 'sum.enough') : some('short'), s.pieces ? t(K + 'sum.pieces') : '', some('unsaid'), some('empty'), t(K + 'sum.open')].filter(Boolean).join(' ');
+  return [all ? t(K + 'sum.enough') : some('short'), s.pieces ? t(K + 'sum.pieces') : '', s.baseOpen ? t(K + 'sum.base-open') : '', some('unsaid'), some('empty'), t(K + 'sum.open')].filter(Boolean).join(' ');
 }
 export const openText = (o, res, t) => t(K + 'open.' + o.id) + (o.typed ? ' ' + t(K + 'open.typed') : '');
 export const rowText = (r, res, t) => { const sys = res.v.units; return t(K + 'row.' + r.id, { v: width(r.need, sys) }) + (r.has === null ? '' : ' ' + t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) })); };

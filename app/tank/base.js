@@ -5,7 +5,7 @@
  *   A piece: { id, asked, steps, least, need (mm, with the allowance), CA, ref, typed, status 'enough' | 'short' | 'over' | 'empty' | 'unsaid' | 'none', short, plate, rows: [{ id, need, has, ok, ref }], notes }
  *   bottomOf(v, S, D) · ringOf(v, S, D) · topOf(v, S, D)       S: shellOf's answer
  */
-import { IN, REF, LEAST_BOTTOM, LAP_MOST, RING_T, RING_W, RING_FREE, TOP_ANGLE, OPEN_ANGLE, CURB } from './values.js';
+import { IN, REF, LEAST_BOTTOM, LAP_MOST, APP_A, RING_T, RING_W, RING_FREE, TOP_ANGLE, OPEN_ANGLE, CURB } from './values.js';
 import { stressStep, ringWidthStep } from './formulas.js';
 import { EPS, nextPlate } from './shell.js';
 
@@ -15,6 +15,8 @@ function thick(v, t, least, CA) {
   const need = least + CA, plate = nextPlate(v.stock.ts, (x) => x + EPS >= need), short = t === null ? 0 : Math.max(0, need - t);
   return { least, CA, need, typed: t, plate, noPlate: plate === null ? 'list' : null, status: t === null ? 'empty' : short > EPS ? 'short' : 'enough', short: short > EPS ? short : 0 };
 }
+/** Appendix A counts the plates under the shell with those it limits (A.1.1). */
+const under = (v, t, notes) => { const most = v.units === 'us' ? APP_A.tmax.us * IN : Math.max(APP_A.tmax.si, APP_A.tmax.us * IN); if (v.method !== 'basic' && t !== null && t > most + EPS) notes.push({ code: 'appA-base', vars: { t: most }, ref: REF[v.code].appAt, hard: true }); };
 /** The allowance of the bottom is asked apart; the shell's is taken, and said, when it is empty. */
 const allowance = (v, own, notes) => { if (own !== null) return own; if (v.liquid.ca > 0) notes.push({ code: 'ca-shell', vars: { t: v.liquid.ca }, ref: REF[v.code].corrosion }); return v.liquid.ca; };
 
@@ -22,6 +24,7 @@ export function bottomOf(v, S, D) {
   const api = v.code === 'api650-10', ref = REF[v.code], notes = [], CA = allowance(v, v.bottom.ca, notes), least = of(LEAST_BOTTOM[v.code], v.units), t = v.bottom.t;
   const P = { id: 'bottom', asked: true, steps: [], ref: v.method === 'shop' ? ref.shopBottom : ref.bottom, refCA: api ? ref.bottom : ref.corrosionBottom, rows: [], notes, ...thick(v, t, least, CA) };
   P.rows.push({ id: 'beyond', need: v.units === 'us' ? IN : 25, has: null, ok: null, ref: ref.beyond });   // from the toe of the weld, whose size is not asked here
+  if (!v.ring) under(v, t ?? P.plate, notes);
   if (v.method === 'shop' && v.bottom.kind === 'lap') notes.push({ code: 'shop-lap', vars: {}, ref: { ...ref.shop, clause: 'J.3.1.1' }, hard: true });
   if (!api && v.bottom.kind === 'lap' && (t ?? P.plate ?? 0) > LAP_MOST[1] * IN + EPS) notes.push({ code: 'lap-most', vars: { t: of(LAP_MOST, v.units) }, ref: ref.lap, hard: true });
   return P;
@@ -31,7 +34,7 @@ export function ringOf(v, S, D) {
   const api = v.code === 'api650-10', sys = v.units, ref = REF[v.code], notes = [], c = S.courses[0], R = v.ring, W = RING_W[v.code], t1 = c.typed ?? c.plate, i = sys === 'us' ? 1 : 0;
   const P = { id: 'ring', asked: !!R, steps: [], rows: [], notes, status: 'none', need: null, typed: R?.t ?? null, plate: null, ref: api ? ref.ringT : ref.bottom, refCA: api ? ref.ringT : ref.corrosionBottom };
   let stress = null; if (api && t1 !== null && c.need !== null) { stress = stressStep('st', { sys, D, H: c.H, G: 1, t: t1, ref: ref.ringT }); P.steps.push(stress); }
-  if (api && !R) {   // must there be one? (3.5.1)
+  if (api && !R && v.method === 'basic') {   // must there be one? (3.5.1; with the one stress of Appendix A no steel of groups IV to VI is used as such)
     if (c.high === null) notes.push({ code: 'ring-group', vars: {}, ref: ref.ringNeed });
     else if (c.high) {
       const d = t1 === null ? null : stressStep('sd', { sys, D, H: c.H, G: S.G, t: t1 - c.CA, ref: ref.ringNeed }), free = d && stress && d.res[1] <= RING_FREE[sys][0] && stress.res[1] <= RING_FREE[sys][1]; if (d) P.steps.push(d);
@@ -39,11 +42,12 @@ export function ringOf(v, S, D) {
     }
   }
   if (!R && !P.must) { if (!c.high) P.steps = []; return P; }
-  const CA = allowance(v, R?.ca ?? v.bottom.ca, notes); let least = null;
+  const CA = allowance(v, R?.ca ?? v.bottom.ca, notes); P.CA = CA; let least = null;
   if (!api) least = of(LEAST_BOTTOM[v.code], sys);
   else if (stress) { const T = RING_T[sys], tn = sys === 'us' ? t1 / IN : t1, row = T.rows.find((r) => tn <= r[0] + (sys === 'us' ? 2e-4 : EPS)), col = T.cols.findIndex((x) => stress.res[1] <= x + 1e-6); if (row && col >= 0) least = row[1 + col] * (sys === 'us' ? IN : 1); }
   if (least === null) { P.status = 'unsaid'; notes.push({ code: stress ? 'ring-table' : 'ring-first', vars: {}, ref: ref.ringT }); }
   else Object.assign(P, thick(v, R?.t ?? null, least, CA));
+  under(v, P.typed ?? P.plate, notes);
   // widths: inside to the lapped joint of the bottom, or to its own edge; outside the shell
   const tb = P.typed ?? P.plate, by = api && tb ? ringWidthStep({ sys, tb, H: S.level.H0, G: v.liquid.G, k: W.k[sys], ref: ref.ringWide }) : null; if (by) P.steps.push(by);
   const inner = v.bottom.kind === 'lap' && v.bottom.out !== null ? v.bottom.out : R?.in ?? null, hasIn = inner === null || t1 === null ? null : D / 2 - t1 / 2 - inner, hasOut = R?.out == null || t1 === null ? null : R.out - (D / 2 + t1 / 2), row = (id, need, has, r) => ({ id, need, has, ok: has === null ? null : has + 0.05 >= need, ref: r });
