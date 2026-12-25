@@ -14,7 +14,7 @@
  * sheets are kept beside the state (model.js), so the copy is given the same ones.
  */
 import { t } from './i18n.js';
-import { Model, usesMany, OLD_FILE_MAX } from './model.js';
+import { Model, holdsMany, OLD_FILE_MAX } from './model.js';
 import { isOwn } from './conn-own.js';
 import { withoutOwn } from './own-older.js';
 import { usesNests } from './pnest-rec.js';
@@ -35,7 +35,7 @@ import { withoutRule } from './bolt-change.js';
 import { build } from './build.js';
 
 export function olderModel(model, { built, marks }) {
-  if (usesMany(model.state)) return { why: t('file.older.many', { n: model.state.connections.length, max: OLD_FILE_MAX.connections }) };   // it would leave the rest out
+  if (holdsMany(model.state)) return { why: t('file.older.many', { n: model.state.connections.length, max: OLD_FILE_MAX.connections }) };   // it would leave the rest out
   if (model.state.members.some((m) => m.shell)) return { why: t('file.older.shell', { n: model.state.members.filter((m) => m.shell).length }) };   // flat it would be another piece
   { const n = model.state.members.filter((m) => m.curve?.kind).length; if (n) return { why: t('file.older.curved', { n }) }; }   // curve-shape.js: straight it would be another piece
   { const n = model.state.stairs?.filter((x) => x.gen > 1).length || 0; if (n) return { why: t('file.older.stairs', { n }) }; }   // a turn or a storey left out would be another stair

@@ -100,7 +100,7 @@ export class PieceBatch extends THREE.BatchedMesh {
       else { runs.push({ first: n, n: 1, start: g.start, count: g.count }); last = q.geometryIndex; }
       n++;
     }
-    if (moved) pic.needsUpdate = true;
+    if (n && (moved || !pic.version)) pic.needsUpdate = true;   // never sent yet: the card has nothing, also when the first part in sight is number 0 as the empty list says
     to._multiDrawCount = many ? n : 0; to.inSight = n;
   }
   onBeforeRender(renderer, scene, camera, geometry, material) { this.fill(this, 0, renderer, camera, material); }

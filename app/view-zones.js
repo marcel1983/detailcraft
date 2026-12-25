@@ -16,7 +16,7 @@ import * as THREE from 'three';
 
 const GONE = 0.25, PLAIN = 3, NUTS = 1.5;   // pixels a 20 mm bolt is across: under it nothing; under it a plain shape; from it on heads, nuts and washers
 const PLUG_GONE = 0.75;                     // pixels a 20 mm hole is across
-const D = 20;
+const D = 20, MANY = 64;   // MANY: over these changes of a cell, all of it is sent
 
 export function cellSize(points, each = 250) {
   if (points.length < each) return 1e9;
@@ -82,7 +82,8 @@ const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 export class PlugZones {
   constructor(o) { Object.assign(this, o); this.cells = new Map(); this.changed = new Set(); }
   /** Room for the first ones at once, so nothing grows while a model is opened. */
-  addAll(recs) {
+  addAll(some) {
+    const recs = [...some];   // gone through twice: the values of a Map can be only once
     const n = new Map();
     for (const r of recs) for (const m of r.holes) { const k = this.key(m); n.set(k, (n.get(k) || 0) + 1); }
     for (const [k, c] of n) this.make(k, c + 16);
@@ -116,7 +117,8 @@ export class PlugZones {
   send() {
     for (const c of this.changed) {
       const a = c.mesh.instanceMatrix;
-      if (c.ranges && c.ranges.length < 64) for (const i of c.ranges) a.addUpdateRange(i * 16, 16); else a.clearUpdateRanges();
+      // what an earlier send() left stays until a frame draws the cell: many changes are one range over all of it, never an empty list, which the next range would turn into 'only this'
+      if (c.ranges && c.ranges.length + a.updateRanges.length < MANY) for (const i of c.ranges) a.addUpdateRange(i * 16, 16); else { a.clearUpdateRanges(); a.addUpdateRange(0, c.mesh.count * 16); }
       a.needsUpdate = true; c.ranges = null;
     }
     this.changed.clear();

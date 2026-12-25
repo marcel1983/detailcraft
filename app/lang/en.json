@@ -12871,6 +12871,8 @@
   "ver.err.gone": "That version is no longer there.",
   "ver.err.away": "What this version holds is not in this window.",
   "ver.err.read": "This version cannot be read.",
+  "ver.err.over": "This version holds more than this app opens. What is left out would look deleted, so nothing was done with it. “Open as a copy” opens what fits.",
+  "ver.err.over-keep": "This model holds more than a file opens with, so a version of it would not come back whole. Split it in two, by phase or by area, and keep a version of each part.",
   "ver.err.check": "Not done, nothing changed: {why}",
   "ver.err.lost": "{n} would be lost ({what}).",
   "ver.err.twice": "two things would have the same number.",

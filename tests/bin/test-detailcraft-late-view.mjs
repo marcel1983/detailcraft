@@ -65,11 +65,11 @@ function frame(bays) {
 { // an edit while a turn is waiting: that turn goes, and the wait is for the new picture; and a check that fails is told, with an empty list
   let waits = [], dropped = 0; const Q = L.lateChecks({ now: () => 0, wait: (f, first) => { const w = { f, first }; waits.push(w); return () => { dropped++; waits = waits.filter((x) => x !== w); }; } });
   const one = () => [{ id: 'a', run: function* () { yield; yield; return []; }, done: () => {} }]; Q.start(one()); Q.start(one()); same([waits.length, waits[0].first, dropped], [1, true, 1], 'one turn waits, for the picture of the last edit');
-  const { lateProblems } = await load('late-problems.js'), said = {}, none = { problems: () => [], problemSteps: () => [] }, set = (k) => (l) => { said[k] = l; }, err = console.error; console.error = () => {};
+  const { lateProblems } = await load('late-problems.js'), said = {}, none = { problems: () => [], problemSteps: () => [] }, set = (k) => (l, how) => { said[k] = l; if (how) said.how = how; }, err = console.error; console.error = () => {};
   const ST = { ...Object.fromEntries(['prodUi', 'nestUi', 'erection', 'foundation', 'corbel', 'framing', 'autopilot', 'congestion'].map((k) => [k, none])), corbel: { problems: () => { if (ST.bad) throw new Error('x'); return [{ id: 'c' }]; } }, model: { state: {} }, failSet: set('fail'), cbSet: set('cb'), consSet: set('cons') };
   const N = lateProblems({ ST, renderReport: () => {}, rcProblems: () => [], dcInterfaces: () => ({ problems: [] }), constructSteps: function* () { yield; return [1]; } });
   N.start(); await N.whenDone(); same([said.cb.length, said.fail.length, said.cons], [1, 0, [1]], 'all went well: nothing said of it'); ST.bad = true; N.start(); await N.whenDone(); console.error = err;
-  same([said.cb, said.fail.map((p) => [p.msg.vars.check, p.acceptable]), said.cons], [[], [['Corbel checks', false]], [1]], 'one that fails: its old list goes, and it is said to be not checked'); ST.bad = false; N.start(); await N.whenDone(); same([said.cb.length, said.fail], [1, []], 'and the word goes when it works again');
+  same([said.cb, said.fail.map((p) => [p.msg.vars.check, p.acceptable]), said.cons], [[], [['Corbel checks', false]], [1]], 'one that fails: its old list goes, and it is said to be not checked'); same(said.how, { failed: true }, 'and what was accepted of it stays'); ST.bad = false; N.start(); await N.whenDone(); same([said.cb.length, said.fail], [1, []], 'and the word goes when it works again');
 }
 
 // ---- 3. congestion kept by the footing's own values ----
@@ -94,6 +94,27 @@ function frame(bays) {
   look([13, 11, 30], [13, 13, 0]); const ray = new THREE.Raycaster(); let hits = 0, other = 0; for (let i = 0; i < 900; i++) { const x = (i % 30) / 15 - 0.97, y = Math.floor(i / 30) / 15 - 0.97; ray.setFromCamera(new THREE.Vector2(x, y), eye); const h = [a, b].map((q) => ray.intersectObject(q, false).map((k) => [k.batchId, Math.round(k.distance * 1e6)])); hits += h[0].length; if (JSON.stringify(h[0]) !== JSON.stringify(h[1])) other++; }
   ok(hits > 10 && !other, 'picked as the library picks', [hits, other]);
 
+  // what the card holds: it gets a list only when its version goes up, as the library sends it, and before that it holds nothing of use
+  const card = (t) => { const c = { v: 0, data: null }, pic = t._indirectTexture; return () => { if (pic.version !== c.v) { c.v = pic.version; c.data = pic.image.data.slice(); } return c.data ? [...c.data.slice(0, t.inSight)] : null; }; };
+  for (const many of [false, true]) {
+    const one = new V.PieceBatch(4, 100, 200, new THREE.MeshBasicMaterial()), g = one.addGeometry(new THREE.BoxGeometry(1, 1, 1)); one.setMatrixAt(one.addInstance(g), new THREE.Matrix4()); const tw = one.pickedTwin(new THREE.MeshBasicMaterial()), sent = card(one), sentTw = card(tw);
+    const fill = (t, mark) => one.fill(t, mark, { extensions: { has: () => many }, localClippingEnabled: false, domElement: { clientHeight: 800 } }, eye, new THREE.MeshBasicMaterial()); look([1, 1, 8], [0, 0, 0]);
+    fill(one, 0); same([one.inSight, sent()], [1, [0]], 'the only part of its color: its number is on the card, many orders ' + many); one.setPicked(0, true); fill(tw, 1); same([tw.inSight, sentTw()], [1, [0]], 'and the first part when it is picked, many orders ' + many);
+    const v = one._indirectTexture.version; one.setPicked(0, false); fill(one, 0); fill(one, 0); same(one._indirectTexture.version, v, 'not sent again when nothing changed');
+  }
+
+  // the plugs of the holes: all of a model at once, from the values of a Map as the view gives them, and every change on the card whatever is sent before a frame draws it
+  {
+    const root = new THREE.Group(), rec = (x, n) => ({ holes: Array.from({ length: n }, (_, i) => new THREE.Matrix4().makeTranslation(x, i * 60, 0)) }), parts = new Map(Array.from({ length: 12 }, (_, i) => [i, rec(i * 100, 8)])), R = [...parts.values()];
+    const plugs = new Z.PlugZones({ root, cell: 1e6, full: new THREE.BoxGeometry(1, 1, 1), plain: new THREE.BoxGeometry(1, 1, 1), material: new THREE.MeshBasicMaterial() }); plugs.addAll(parts.values()); plugs.send();
+    const cell = () => [...plugs.cells.values()][0], gpu = new Map(); same([plugs.cells.size, cell()?.mesh.count, R.every((r) => r.plugs?.length === 8)], [1, 96, true], 'every hole has its plug when a model is opened');
+    const frame = () => { const a = cell().mesh.instanceMatrix, had = gpu.get(a); if (!had) gpu.set(a, { v: a.version, d: a.array.slice() }); else if (had.v !== a.version) { if (!a.updateRanges.length) had.d.set(a.array); else { for (const { start, count } of a.updateRanges) had.d.set(a.array.subarray(start, start + count), start); a.clearUpdateRanges(); } had.v = a.version; } const d = gpu.get(a).d; let wrong = 0; for (let i = 0; i < cell().mesh.count * 16; i++) if (d[i] !== a.array[i]) wrong++; return wrong; };
+    const turn = (l, on) => { for (const r of l) plugs.show(r, on); plugs.send(); }; same(frame(), 0, 'the first frame');
+    turn(R.slice(0, 1), false); same(frame(), 0, 'a few changes'); turn(R.slice(0, 11), false); same(frame(), 0, 'many changes'); turn(R.slice(0, 11), true); turn(R.slice(11), false); same(frame(), 0, 'many put back and a few cut before the frame');
+    turn(R.slice(11), true); turn(R.slice(0, 10), false); turn(R.slice(0, 1), true); same(frame(), 0, 'a few, many, a few'); for (let i = 0; i < 40; i++) turn(R.slice(i % 12, i % 12 + 1), i % 2 > 0); ok(cell().mesh.instanceMatrix.updateRanges.length <= 64, 'a cell that is not drawn does not pile up what it has to send', cell().mesh.instanceMatrix.updateRanges.length); same(frame(), 0, 'and is right when it is drawn');
+    plugs.remove(R[3]); turn(R.slice(4, 5), true); plugs.add(rec(50, 200)); plugs.send(); turn(R.slice(0, 1), true); same(frame(), 0, 'after an edit that needs more room');
+  }
+
   // bolts by zones
   const bolts = Array.from({ length: 600 }, (_, i) => ({ head: [(i % 30) * 2000, Math.floor(i / 30) * 2000, 0], axis: [0, 0, 1], d: 20, length: 60 })), pick = [], root = new THREE.Group(), full = new THREE.CylinderGeometry(0.5, 0.5, 1, 12), plain = Z.plainBar();
   const place = (q, k) => k.makeScale(q.d, q.length, q.d).setPosition(...q.head), zones = new Z.BoltZones({ root, pickables: pick, cell: Z.cellSize(bolts.map((q) => q.head), 60), full, plain, numbers: (l) => l.flatMap((q) => [...q.head, q.d, q.length]), place, hardware: (l) => { const i = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), l.length); i.userData.bolts = l; return [i]; }, material: new THREE.MeshBasicMaterial() });
@@ -111,6 +132,12 @@ function frame(bays) {
   h.set(list(60007)); same([S.counts().total, S.leftOut()], [60000, 7], 'more than it holds: how many are left out is known'); same(S.report({ title: 't', t: (k) => k }).leftOut, 7, 'and the report has it'); h.set([]); same([S.counts().total, S.leftOut()], [0, 0], 'and goes with them');
   same(P.bare('Bolt 12 is 34.5 mm away'), P.bare('Bolt 7 is 1,2 mm away'), 'two sentences that say the same of two places');
 }
+{ // what was accepted of a check stays while that check has not come to its end
+  const S = P.createStore({ app: 'x' }), a = S.source({ id: 'x.a', kind: 'engine' }), b = S.source({ id: 'x.b', kind: 'engine' }), p = (id) => ({ id, code: 'k', severity: 'warning', text: id, about: [] }), kept = () => S.accepted({ prune: true }).map((q) => q.id);
+  a.set([p('1'), p('2')]); b.set([p('1')]); S.accept('x.a:1', { by: 'Ana' }); a.set([], { failed: true }); S.accept('x.b:1'); same([kept(), S.counts().total], [['x.a:1', 'x.b:1'], 1], 'a check that failed: what was accepted of it stays, its list does not');
+  a.set([p('1')]); same([kept(), S.counts().accepted], [['x.a:1', 'x.b:1'], 2], 'and holds when the check works again'); a.set([p('2')]); same(kept(), ['x.b:1'], 'one whose problem is gone is dropped as before');
+  S.accept('x.a:2'); a.set([...Array.from({ length: 60000 }, (_, i) => p('n' + i)), p('2')]); ok(S.leftOut() === 1 && kept().includes('x.a:2'), 'nor one that may be among those left out', kept());
+}
 
 // ---- 6. how much a file may hold ----
 {
@@ -119,6 +146,11 @@ function frame(bays) {
   const with_ = (n) => { const q = new M.Model(M.starterState('n')); q.state = { ...m.state, connections: many(n) }; return q; };
   same([JSON.parse(with_(20000).toJSON()).version, JSON.parse(with_(20001).toJSON()).version], [was.version, 18], 'over what older programs keep: a version they refuse');
   ok(Old.olderModel(with_(20001), { built: B.build(m.state), marks: Mk.markParts(B.build(m.state)) }).why?.includes('20001'), 'and no copy is made for them');
+  // a version kept with a name that has more, in a model that no longer does
+  const Ver = await load('ver-rec.js'), big = with_(20050), kept = await Ver.packVersion(big.state), S = new M.Model(M.starterState('s')); S.load(m.toJSON()); const plain = JSON.parse(S.toJSON()).version, keep = (n) => S.change('v', (tx) => Ver.addVersion(tx, { name: 'All ' + n, date: '2026-12-24 10:00', n: { members: 1, conns: n, kg: 1 } }, kept, S.refFiles));
+  keep(20000); const few = JSON.parse(S.toJSON()).version; keep(20050); same([plain < 12, few, JSON.parse(S.toJSON()).version, JSON.parse(S.toJSON({ refs: false })).version], [true, 12, 18, plain], 'a kept version with more: a file version older programs refuse; not the copy without the versions');
+  ok(!Old.olderModel(S, { built: B.build(S.state), marks: Mk.markParts(B.build(S.state)) }).why, 'and the copy for them, which has no versions, is still made'); S.change('drop', (tx) => { for (const v of [...tx.s.versions]) Ver.removeVersion(tx, v.id); }); same(JSON.parse(S.toJSON()).version, plain, 'as before when it is deleted');
+  same([(await Ver.openVersion(kept, M.readModel)).cut, (await Ver.openVersion(await Ver.packVersion(with_(M.FILE_MAX.connections + 1).state), M.readModel)).cut], [false, true], 'a kept version that holds more than this app opens says so');
   const r = new M.Model().load(JSON.stringify({ ...was, connections: many(M.FILE_MAX.connections + 3), levels: Array.from({ length: 205 }, (_, i) => ({ name: 'L' + i, z: i })) })); same([r.cut, r.left], [true, [{ what: 'connections', n: 3, max: M.FILE_MAX.connections }, { what: 'other', n: 5 }]], 'what does not fit, kind by kind'); same(new M.Model().load(m.toJSON()).left, [], 'nothing of an ordinary file');
   const words = JSON.parse(fs.readFileSync(path.join(APP, 'lang/en.json'), 'utf8')); ok([...Object.keys(M.FILE_MAX), 'other'].every((k) => words['file.over.' + k]), 'each kind has its words');
 }

@@ -8,8 +8,9 @@
  *   createStore({ app, now, timers, debounceMs, budgetMs }) → store
  *     store.source(def) → handle          def = { id, kind: check|regulation|engine|import, label?, run?(ctx), fix?(problem, fix),
  *                                                 incremental?, debounceMs?, budgetMs? }
- *       handle.set(list, { scope? })     → diff { added, removed, changed } (ids). scope = object keys ('kind:id'): only this source's
- *                                          problems about those objects are replaced (an incremental re-check), the rest stay
+ *       handle.set(list, { scope?, failed? })   → diff { added, removed, changed } (ids). scope = object keys ('kind:id'): only this source's
+ *                                          problems about those objects are replaced (an incremental re-check), the rest stay. failed: the check
+ *                                          stopped, the list says nothing: what was accepted of it is not dropped (accepted({ prune }))
  *       handle.invalidate(keys?)         the model changed: run() again after the debounce (keys = what changed; none = everything)
  *       handle.recheck() → Promise<diff> run now;  handle.clear();  handle.dispose()
  *     store.list(filter) · get(id) · counts() · groups(list, by) · sources() · stats()
@@ -243,7 +244,7 @@ export function createStore({ app = '', now = () => Date.now(), timers = null, d
   let order = null, tally = null;
   const ordered = () => (order ||= all().map((p) => [p, aboutKey(p.about[0])]).sort(([a, x], [b, y]) => RANK[a.severity] - RANK[b.severity] || (a.source.name < b.source.name ? -1 : a.source.name > b.source.name ? 1 : 0) || (x < y ? -1 : x > y ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).map(([p]) => p));
 
-  function apply(s, list, scope) {
+  function apply(s, list, scope, failed = false) {
     const t0 = now(), next = new Map(), diff = { added: [], removed: [], changed: [] };
     const inScope = scope ? (p) => p.about.some((r) => scope.has(aboutKey(r))) : () => true;
     if (scope) for (const p of s.problems.values()) if (!inScope(p)) next.set(p.id, p);
@@ -264,7 +265,7 @@ export function createStore({ app = '', now = () => Date.now(), timers = null, d
     for (const id of s.problems.keys()) if (!next.has(id)) diff.removed.push(id);
     s.problems = next; order = tally = null;
     const told = s.left !== left; s.left = left;
-    s.ran = true;
+    s.ran = !failed;
     if (diff.added.length || diff.removed.length || diff.changed.length || told) emit({ type: 'change', source: s.def.id, diff });
     return diff;
   }
@@ -312,7 +313,7 @@ export function createStore({ app = '', now = () => Date.now(), timers = null, d
       emit({ type: 'sources' });
       const handle = {
         id,
-        set: (list, { scope } = {}) => apply(s, list, scope ? new Set(scope) : null),
+        set: (list, { scope, failed } = {}) => apply(s, list, scope ? new Set(scope) : null, !!failed),
         clear: () => apply(s, [], null),
         invalidate(keys) {
           if (sources.get(id) !== s) return;
@@ -404,12 +405,12 @@ export function createStore({ app = '', now = () => Date.now(), timers = null, d
       return true;
     },
     unaccept(id) { const had = accepted.delete(id); if (had) emit({ type: 'accepted' }); return had; },
-    /** The list to save in the file. prune: drop acceptances whose problem is gone, for sources that have run since the file opened. */
+    /** The list to save in the file. prune: drop acceptances whose problem is gone, for sources that have run to their end since the file opened and whose problems are all here (leftOut: none). */
     accepted({ prune = false } = {}) {
       let list = [...accepted.values()];
       if (prune) {
         const live = new Set(all().map((p) => p.id));
-        list = list.filter((a) => { const src = [...sources.values()].find((s) => a.id.startsWith(s.def.id + ':')); return live.has(a.id) || !src || !src.ran; });
+        list = list.filter((a) => { const src = [...sources.values()].find((s) => a.id.startsWith(s.def.id + ':')); return live.has(a.id) || !src || !src.ran || src.left > 0; });
       }
       return list.map((a) => ({ ...a }));
     },

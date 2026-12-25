@@ -12750,6 +12750,8 @@
   "ver.err.gone": "Esa versión ya no está.",
   "ver.err.away": "El contenido de esta versión no está en esta ventana.",
   "ver.err.read": "Esta versión no se puede leer.",
+  "ver.err.over": "Esta versión trae más de lo que abre esta aplicación. Lo que queda fuera parecería borrado, así que no se hizo nada con ella. «Abrir como copia» abre lo que cabe.",
+  "ver.err.over-keep": "Este modelo tiene más de lo que se puede abrir de un archivo, así que una versión no volvería completa. Divídalo en dos, por fase o por zona, y guarde una versión de cada parte.",
   "ver.err.check": "No se hizo, nada cambió: {why}",
   "ver.err.lost": "se perderían {n} ({what}).",
   "ver.err.twice": "dos elementos tendrían el mismo número.",

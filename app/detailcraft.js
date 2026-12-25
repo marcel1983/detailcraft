@@ -2139,21 +2139,21 @@ async function start(root) {
       const frameSrc = P.source({ id: 'detailcraft.frame', kind: 'engine', label: tr('problems.src.frame') });
       const extraSrc = P.source({ id: 'detailcraft.erection', kind: 'engine', label: tr('problems.src.erection') });
       const prodSrc = P.source({ id: 'detailcraft.production', kind: 'engine', label: tr('prod.tab') });
-      ST.prodSet = (list) => prodSrc.set(list);
-      ST.extraSet = (list) => extraSrc.set(list);
+      ST.prodSet = (list, how) => prodSrc.set(list, how);
+      ST.extraSet = (list, how) => extraSrc.set(list, how);
       const autoSrc = P.source({ id: 'detailcraft.autopilot', kind: 'engine', label: tr('problems.src.autopilot') });
-      ST.autoSet = (list) => autoSrc.set(list);
+      ST.autoSet = (list, how) => autoSrc.set(list, how);
       const congSrc = P.source({ id: 'detailcraft.congestion', kind: 'engine', label: tr('problems.src.congestion') });
-      ST.congSet = (list) => congSrc.set(list);
+      ST.congSet = (list, how) => congSrc.set(list, how);
       const rcSrc = P.source({ id: 'detailcraft.rebar', kind: 'check', label: tr('problems.src.rebar') });   // 0.9 RC.1: laps, anchorage, cover, spacing, steel
-      ST.rcSet = (list) => rcSrc.set(list);
+      ST.rcSet = (list, how) => rcSrc.set(list, how);
       // 0.10 BK.20: the shared LOD 350 interface rules, read on DetailCraft's walls with openings (framed panels, concrete walls): advisory
       const ifaceSrc = P.source({ id: 'detailcraft.interfaces', kind: 'check', label: tr('problems.src.interfaces') });
-      ST.ifaceSet = (list) => ifaceSrc.set(list);
+      ST.ifaceSet = (list, how) => ifaceSrc.set(list, how);
       const fndSrc = P.source({ id: 'detailcraft.foundation', kind: 'engine', label: tr('problems.src.foundation') });
-      ST.fndSet = (list) => fndSrc.set(list);
+      ST.fndSet = (list, how) => fndSrc.set(list, how);
       const cbSrc = P.source({ id: 'detailcraft.corbel', kind: 'engine', label: tr('problems.src.corbel') });   // MW.1055
-      ST.cbSet = (list) => cbSrc.set(list);
+      ST.cbSet = (list, how) => cbSrc.set(list, how);
       const brkSrc = P.source({ id: 'detailcraft.breakit', kind: 'engine', label: tr('problems.src.breakit') });
       ST.breakSet = (list) => brkSrc.set(list);
       ST.breakSet(ST.breakProblems);
@@ -2161,9 +2161,9 @@ async function start(root) {
       ST.supplySet = (list) => supSrc.set(list);
       ST.supplySet(ST.supply ? ST.supply.problems() : []);
       const frmSrc = P.source({ id: 'detailcraft.framing', kind: 'engine', label: tr('problems.src.framing') });
-      ST.frmSet = (list) => frmSrc.set(list);
+      ST.frmSet = (list, how) => frmSrc.set(list, how);
       const consSrc = P.source({ id: 'detailcraft.constructability', kind: 'engine', label: tr('problems.src.constructability') });
-      ST.consSet = (list) => consSrc.set(list);
+      ST.consSet = (list, how) => consSrc.set(list, how);
       const failSrc = P.source({ id: 'detailcraft.late', kind: 'check', label: tr('problems.src.build') });
       ST.failSet = (list) => failSrc.set(list);
       ST.frameProblemsSet = (list) => frameSrc.set(list);

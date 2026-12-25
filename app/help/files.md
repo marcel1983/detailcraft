@@ -57,7 +57,7 @@ Its own model files (`.detailcraft`, or an older `.json`, up to 400 MB) and IFC 
 - Models you opened lately are listed on the start screen when the browser lets DetailCraft open them again; click one to reopen it.
 - In the desktop app, {{ui:Save}} writes the model back to the file you opened (in the browser it downloads a copy), and double-clicking a DetailCraft model or an IFC file opens it in DetailCraft.
 - DetailCraft opens up to 20,000 members, 40,000 connections, 5,000 footings and 200,000 loose bolts. With a larger file it says first how much would be left out and of what, and asks: {{ui:Cancel}} keeps the open model as it is, {{ui:Open without them}} opens the rest, and {{ui:Save}} then makes a new file, so the original stays whole. A model that grows past that is named in {{ui:Problems}} and when you save it: split it in two.
-- A model with more than 20,000 connections is saved in a newer file version. Earlier versions of DetailCraft opened 20,000 at most and would leave the rest out, so they say they cannot read it, and {{ui:Save for 0.10}} makes no copy of it.
+- A model with more than 20,000 connections, or one that keeps a named version with that many, is saved in a newer file version. Earlier versions of DetailCraft opened 20,000 at most and would leave the rest out, so they say they cannot read it, and {{ui:Save for 0.10}} makes no copy of a model that has more now.
 
 ## Exports
 

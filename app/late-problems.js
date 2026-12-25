@@ -8,6 +8,7 @@
  *   L.start() after an edit · L.fresh() when another file is opened: the lists of the last one go at once, its answers say nothing about this one
  *   L.busy() · L.settle() · L.whenDone(): late-checks.js
  * A check that fails says nothing of the model: its list is emptied and Problems says that it is not checked (ST.failSet), never that all is well.
+ * What was accepted of it stays in the file (`failed`: problems.js).
  * Each ST.…Set is there once the shell's Problems is (detailcraft.js); until then only the tab is drawn.
  */
 import { lateChecks, afterFrame } from './late-checks.js';
@@ -15,7 +16,7 @@ import { t } from './i18n.js';
 
 export function lateProblems({ ST, renderReport, rcProblems, dcInterfaces, constructSteps, onState = () => {} }) {
   const failed = new Set();
-  const L = lateChecks({ wait: afterFrame, onError: (id, e) => { console.error('late check ' + id, e); failed.add(id); if (LISTS[id]) ST[id]?.([]); },
+  const L = lateChecks({ wait: afterFrame, onError: (id, e) => { console.error('late check ' + id, e); failed.add(id); if (LISTS[id]) ST[id]?.([], { failed: true }); },
     onState: (on) => { if (!on) ST.failSet?.([...failed].map((id) => ({ id: 'late:' + id, code: 'late.failed', severity: 'warning', acceptable: false, msg: { key: 'problems.late.failed', vars: { check: t(NAMES[id] || 'problems.src.build') } } }))); onState(on); } });
   const NAMES = { prodSet: 'prod.tab', extraSet: 'problems.src.erection', fndSet: 'problems.src.foundation', cbSet: 'problems.src.corbel', frmSet: 'problems.src.framing', rcSet: 'problems.src.rebar', ifaceSet: 'problems.src.interfaces',
     autoSet: 'problems.src.autopilot', congSet: 'problems.src.congestion', consSet: 'problems.src.constructability' };

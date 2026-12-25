@@ -196,9 +196,10 @@ const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || [
 export const MAX_PHASE = 999;
 /** The most of each thing a file is read with. */
 export const FILE_MAX = Object.freeze({ members: 20000, connections: 40000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, gens: MAX_GENS, welds: MAX_HAND_WELDS });
-/** The most connections a build before file version 18 reads; more of them: usesMany. */
+/** The most connections a build before file version 18 reads; more of them, in the model or in a version kept with a name (ver-rec.js): usesMany. */
 export const OLD_FILE_MAX = Object.freeze({ connections: 20000 });
-export const usesMany = (s) => Object.entries(OLD_FILE_MAX).some(([k, max]) => (s[k]?.length || 0) > max);
+export const holdsMany = (s) => (s.connections?.length || 0) > OLD_FILE_MAX.connections;
+export const usesMany = (s) => holdsMany(s) || !!s.versions?.some((v) => v.n?.conns > OLD_FILE_MAX.connections);
 /** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
 export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
@@ -475,7 +476,7 @@ export class Model {
     if (this.state.members.some((m) => m.curve?.kind) || usesRollSet(this.state) || out.analysis?.curved) out.version = VERSION_CURVED;
     if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;
     if (usesSixteen(this.state)) out.version = VERSION_JOINTS;
-    if (usesMany(this.state)) out.version = VERSION_MANY;   // the highest last
+    if (usesMany(out)) out.version = VERSION_MANY;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
