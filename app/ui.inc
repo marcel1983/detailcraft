@@ -397,6 +397,7 @@ $__tools = [
         <button type="button" class="btn-line btn-sm-dc" data-issue-all></button>
         <button type="button" class="btn-line btn-sm-dc" data-issue-copies title="<?= Lang::e('issued.open.title') ?>"><?= Lang::e('issued.open') ?></button>
       </div>
+      <div class="dc-issue" data-dwg-tank hidden></div>
       <div class="dc-shop-body"><canvas data-dwg-canvas aria-label="<?= Lang::e('page.dlg.drawings.preview') ?>"></canvas></div>
       <div class="dc-dimbar" data-dimbar role="group" aria-label="<?= Lang::e('sheet.tab.label') ?>">
         <?php /* the groups of tools (sheet-tools.js): one at a time shows its buttons, and what was picked on the sheet brings its own */ ?>

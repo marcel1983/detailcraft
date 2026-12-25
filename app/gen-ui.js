@@ -24,8 +24,11 @@ import { SPIRAL_RULES } from './gen-spiral-rules.js';
 import { nodes } from './model.js';
 import { openTank, closeTank, tankWrongs, TANK_LISTS } from './tank-form.js';
 import { newTank } from './tank-rec.js';
+import { reportButtons } from './tank-report-ui.js';
+import { changed } from './gen-tank-sheet-kit.js';
+import { unrollTank, unrollPicture } from './tank-unroll.js';
 import { editionBox } from './tank-edition.js';
-import { tankWhy, tankRows, tankSaid, tankSum } from './tank-out-ui.js';
+import { tankWhy, tankJoint, tankRows, tankSaid, tankSum } from './tank-out-ui.js';
 
 const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', spiral: 'iso', shell: 'iso', tank: 'iso' }, WAIT = 350;
 /** '20\' 4x25\'' or '4x6000' as millimeters; null when a word of it is no length. Lengths with blanks in them are typed without. */
@@ -39,7 +42,7 @@ export function lengthsText(text) {
 }
 
 export function mountGen(ctx) {
-  const { ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus } = ctx;
+  const { ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus, download, safeName } = ctx;
   const profileOf = (q) => getProfile(q, ST.model.state.profiles), gens = () => ST.model.state.gens || [], kindWord = (k) => tr('gen.kind.' + k);
   const svg = (tag, at = {}) => { const q = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(at)) q.setAttribute(k, String(v)); return q; };
   const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, tr(key));
@@ -81,7 +84,7 @@ export function mountGen(ctx) {
       let view = FIRST[kind], last = null, choice = null; const opened = new Map();
       const fields = el('div', { className: 'dc-plant-fields' }), msgs = el('ul', { className: 'dc-msgs', dataset: { genMsgs: '' }, 'aria-live': 'polite' }), out = el('div', { className: 'dc-plant-out' }), asking = el('div', { dataset: { genAsk: '' } });
       const fig = svg('svg', { class: 'dc-plant-svg dc-gen-svg', role: 'img', 'aria-label': tr('gen.preview') }), cap = el('figcaption', { className: 'dc-note', dataset: { genCap: '' } });
-      const views = el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr('gen.view') }, ...VIEWS.map((v) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String(v === view), dataset: { genView: v }, onclick: () => { view = v; for (const q of views.children) q.setAttribute('aria-pressed', String(q.dataset.genView === v)); draw(); } }, tr('gen.view.' + v))));
+      const views = el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr('gen.view') }, ...[...VIEWS, ...(tank ? ['unroll'] : [])].map((v) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String(v === view), dataset: { genView: v }, onclick: () => { view = v; for (const q of views.children) q.setAttribute('aria-pressed', String(q.dataset.genView === v)); draw(); } }, tr('gen.view.' + v))));
       const btnOk = btn(had ? 'gen.btn.apply' : 'gen.btn.make', { genApply: '' }, () => commit(), 'btn-plot');
 
       const set = (k, v) => { const same = draft[k] === v; draft[k] = v; if (!same && draft.on && ['ox', 'oy', 'angle', 'spans', 'bays'].includes(k)) draft.on = ''; };
@@ -91,8 +94,8 @@ export function mountGen(ctx) {
         if (type === 'n') return numIn(draft[k], (v) => { set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
         if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); i.setAttribute('list', 'dc-gen-secs'); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }   // typed or picked from the list: a list of thousands in every field would be slow
         if (type === 'm') return selectIn(materialOptions(), draft[k], (v) => { set(k, v); soon(); });
-        if (type === 'c') return selectIn((opt.offer?.(draft) || opt.list).map((v) => [v, SPIRAL_RULES[v]?.name || tr(`gen.c.${kind}.${k}.${v}`)]), String(draft[k]), (v) => { set(k, v); redraw(); });
-        const i = textIn(draft[k], (v) => { const was = String(v).trim(), q = type === 'l' && was ? lengthsText(was) : was; if (q === null) { wrong(k, i, was, tr('gen.bad.list', { text: was })); return; } bad.delete(k); set(k, q); if (q !== was) i.value = q; redraw(); }, { max: type === 'l' ? 200 : 400 });
+        if (type === 'c') return selectIn((opt.offer?.(draft) || opt.list).map((v) => [v, SPIRAL_RULES[v]?.name || tr(`gen.c.${kind}.${k}.${v}`)]), String(draft[k]), (v) => { set(k, v); opt.then?.(draft); redraw(); });
+        const i = textIn(draft[k], (v) => { const was = String(v).trim(), q = type === 'l' && was ? lengthsText(was) : was; if (q === null) { wrong(k, i, was, tr('gen.bad.list', { text: was })); return; } bad.delete(k); set(k, q); if (q !== was) i.value = q; redraw(); }, { max: opt.max || (type === 'l' ? 200 : 400) });
         return i;
       }
       function fill() {   // the fields again; the one being left keeps the focus going
@@ -105,7 +108,7 @@ export function mountGen(ctx) {
             if (type === 'b') { const q = el('input', { type: 'checkbox', checked: !!draft[k], dataset: { genField: k } }); q.addEventListener('change', () => { set(k, q.checked); fill(); soon(); }); p.append(el('label', { className: 'dc-tick dc-gen-tick' }, q, ' ' + label)); continue; }
             const i = input(k, type, opt); i.dataset.genField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } p.append(...field(label, i));
           }
-          const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? !!g.open, dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
+          const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? !!g.open, dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && ['tank-vj', 'tank-hj'].includes(g.group) ? tankJoint(draft, g.group.slice(5)) : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
           d.addEventListener('toggle', () => opened.set(gi, d.open)); return d;
         }));
         if (at) fields.querySelector(`[data-gen-field="${at}"]`)?.focus();
@@ -172,12 +175,12 @@ export function mountGen(ctx) {
         }
         if (tank) rows.push(...tankRows(st));
         const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v', dataset: { genOut: k.slice(8) } }, v));
-        const q = kind === 'spiral' && SPIRAL_RULES[r.rule], c = q?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, tr('gen.cite.spiral', { ref: c.ref, w: lenText(q.width), r: lenText(q.riser), h: lenText(q.head), g: lenText(q.going), at: lenText(q.at) }) + ` (${tr('plant.checked.' + c.checked)})`)] : []), ...(tank ? tankSaid(st, r) : []));
+        const q = kind === 'spiral' && SPIRAL_RULES[r.rule], c = q?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, tr('gen.cite.spiral', { ref: c.ref, w: lenText(q.width), r: lenText(q.riser), h: lenText(q.head), g: lenText(q.going), at: lenText(q.at) }) + ` (${tr('plant.checked.' + c.checked)})`)] : []), ...(tank ? [el('div', { className: 'dc-actions', dataset: { tankReps: '' } }, ...reportButtons({ root, download, print, safeName }, () => ({ rec: r, r: m, id: gid, made: !!had && JSON.stringify(cleanRec(had.rec)) === JSON.stringify(r), hand: had ? changed(ST.model.state, had) : 0 }))), ...tankSaid(st, r)] : []));
         for (const d of doorsAt(T.model.state, r, m)) msgs.append(line('', tr(d.from && d.to ? 'gen.door.at' : 'gen.door.bay', { wall: tr('gen.wall.' + d.wall), bay: d.bay, from: d.from, to: d.to })));
         draw(); clashing(T);
       }
       function draw() {
-        if (!last?.ok) return;
+        if (!last?.ok) return; if (view === 'unroll') { unrolled(); return; }
         const P = picture(last.parts, view, rec().angle), [x0, y0, x1, y1] = P.box, big = Math.max(x1 - x0, (y1 - y0) * 4 / 3), pad = big * 0.09, f = big / 34; fig.replaceChildren();
         let box = [x0 - pad, y0 - pad * 0.5, x1 + pad, y1 + 1.1 * pad];
         for (const q of P.shapes) fig.append(svg('polygon', { points: q.pts.map((p) => p.map((v) => Math.round(v * 10) / 10).join(',')).join(' '), class: 'dc-gen-' + q.kind, 'vector-effect': 'non-scaling-stroke' }));
@@ -188,6 +191,14 @@ export function mountGen(ctx) {
         fig.setAttribute('viewBox', [box[0], box[1], box[2] - box[0], box[3] - box[1]].map((v) => Math.round(v * 10) / 10).join(' '));
         if (view !== 'iso') { const t = (x, y, text, turn) => { const q = svg('text', { x, y, 'font-size': f, 'text-anchor': 'middle', ...(turn ? { transform: `rotate(-90 ${x} ${y})` } : {}) }); q.textContent = text; fig.append(q); }; t((x0 + x1) / 2, y1 + f * 1.5, lenText(Math.round(x1 - x0))); t(x0 - f * 0.7, (y0 + y1) / 2, lenText(Math.round(y1 - y0)), true); }
         cap.textContent = tr('gen.preview.' + (view === 'iso' ? 'iso' : 'flat'));
+      }
+
+      /** The shell of the tank laid flat, as from outside: on each plate its course and its number. */
+      function unrolled() {
+        const r = rec(), P = unrollPicture(unrollTank(last.made, r, profileOf), { mark: (key) => key.slice(1) }), [x0, y0, x1, y1] = P.box, pad = (x1 - x0) * 0.03; fig.replaceChildren();
+        for (const q of P.shapes) fig.append(svg('polygon', { points: q.pts.map((p) => p.map((v) => Math.round(v * 10) / 10).join(',')).join(' '), class: 'dc-gen-' + q.kind, 'vector-effect': 'non-scaling-stroke' }));
+        for (const q of P.texts) { const i = svg('text', { x: q.x, y: q.y, 'font-size': q.size, 'text-anchor': 'middle' }); i.textContent = q.text; fig.append(i); }
+        fig.setAttribute('viewBox', [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad + P.foot].map((v) => Math.round(v * 10) / 10).join(' ')); cap.textContent = tr('gen.preview.unroll');
       }
 
       function commit() {

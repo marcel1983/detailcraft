@@ -2,6 +2,7 @@
 /**
  * tank-data.js — what the general sheet of a tank (gen-tank-sheet.js) says in words and figures: taken from its record, from what buildGen counted and from the calculation (tank/calc.js, in the words of tank/words.js).
  * Nothing is worked out here. No DOM.
+ *   failsOf(rec, res, t) → [[what, why]]      res: calcTank's answer
  *   wordsOf(rec, r) → { data [[what, value]], courses { heads, rows, note }, weights [[what, kg, sum]], notes [sentence], open [what nobody checked] }        r: buildGen's answer
  */
 import { t } from './i18n.js';
@@ -12,6 +13,13 @@ import { isApi } from './tank/values.js';
 
 const W = (k, o) => t('sheet.gen.tank.' + k, o), C = (k, o) => t('gen.tank.calc.' + k, o);
 const m3 = (v) => (v === null || v === undefined ? '-' : W('m3', { v: (Math.round(v * 10) / 10).toFixed(1), bbl: Math.round(v / 0.158987294928) }));
+
+/** What does not comply, piece by piece. */
+export function failsOf(rec, res, say) {
+  const w = inWords(say, rec.code), P = [...(rec.bottom ? [res.bottom, res.ring] : []), ...(rec.top || rec.cover ? [res.top] : [])], part = (p) => say('gen.tank.calc.part.' + p.id), out = res.courses.filter((c) => c.fails?.length).map((c) => [say('gen.tank.calc.part.courses', { n: 1, list: String(c.n) }), courseText(c, res, say)]);
+  for (const p of P) { if (p.status === 'short') out.push([part(p), pieceText(p, res, w)]); for (const q of p.rows || []) if (q.ok === false) out.push([part(p), rowText(q, res, w)]); }
+  if (rec.bottom && res.foot && !['enough', 'unsaid'].includes(res.foot.status)) out.push([part(res.foot), footText(res.foot, res, w)]); return out;
+}
 
 export function wordsOf(rec, r) {
   const st = r.stats, res = st.calc, sys = rec.units, L = rec.liquid, none = C('not-given'), g = rec.given, w = inWords(t, rec.code), rows = [];
@@ -30,9 +38,7 @@ export function wordsOf(rec, r) {
   const shell = st.courses.reduce((a, c) => a + c.kg, 0), weights = [[W('w.shell', { n: st.plates }), shell]], piece = (k, p) => { if (p) weights.push([W('w.' + k, { n: p.n }), p.kg]); };
   piece('bottom', st.bottom); piece('ring', st.ring); piece('strip', st.strip); piece('top', st.top); piece('rings', st.rings); weights.push([W('w.total'), weights.reduce((a, x) => a + x[1], 0), true]);
 
-  // what does not comply, piece by piece: the sheet has no table of the bottom
-  const parts = !res ? [] : [...(rec.bottom ? [res.bottom, res.ring] : []), ...(rec.top || rec.cover ? [res.top] : [])].flatMap((p) => [...(p.status === 'short' ? [[p.id, pieceText(p, res, w)]] : []), ...(p.rows || []).filter((q) => q.ok === false).map((q) => [p.id, rowText(q, res, w)])]); if (rec.bottom && res?.foot && !['enough', 'unsaid'].includes(res.foot.status)) parts.push(['foot', footText(res.foot, res, w)]);
-  const bad = res ? [...res.courses.filter((c) => c.fails?.length).map((c) => W('fails', { n: c.n, text: courseText(c, res, t) })), ...parts.map(([id, s]) => C('part.' + id) + ': ' + s.replace(/\.$/, '') + '.')] : [];
+  const bad = res ? failsOf(rec, res, t).map(([who, s]) => who + ': ' + s.replace(/\.$/, '') + '.') : [];
   const HERE = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum', 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, sums = { ...res, summary: { ...res?.summary, pieces: false, baseOpen: false } };   // as the form says it: a plate may be the calculation's own
   const notes = res ? [verdict(sums, (k, o) => t(HERE[k] || k, o)), ...bad, W('note.report')] : [W('note.none')];
   return { data: rows, courses: { heads, rows: table, note }, weights, notes, open: res ? res.open.map((o) => openText(o, res, t)) : [W('open.all')] };

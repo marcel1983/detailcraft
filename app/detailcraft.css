@@ -243,6 +243,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-phases li.is-hidden .dc-input { color: var(--ink-2); }
 /* drawing issue log (D17) */
 .dc-issue { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .4rem .9rem; border-bottom: var(--pen-1) solid var(--line); font-size: .875rem; }
+.dc-issue[hidden] { display: none; }
 .dc-issue-st { flex: 1 1 14rem; }
 .dc-issue-st.is-changed { color: var(--layer-red); font-weight: 600; }
 .dc-dimbar { display: grid; flex-shrink: 0; gap: .35rem; align-content: start; min-height: 5.4rem; padding: .35rem .9rem; border-top: var(--pen-1) solid var(--line); font-size: .875rem; }
@@ -393,6 +394,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-tank-table { overflow-x: auto; }
 .dc-tank-table td:last-child { white-space: normal; }
 .dc-tank-table .dc-tank-no { color: var(--layer-red); font-weight: 600; }
+.dc-tank-rep td { white-space: normal; vertical-align: top; }
 .dc-gen-ask { border-left: .25rem solid var(--layer-ochre); padding-left: .75rem; }
 .dc-gen [aria-invalid="true"] { border-color: var(--layer-red); }
 @media (min-width: 52rem) { .dc-gen .dc-plant-right { position: sticky; top: 0; align-self: start; } }
