@@ -230,6 +230,21 @@ The lists of bars have a step of their own. A project whose sheets are already w
 - **End plates that lean.** Seen along the beam, a leaning plate looks shorter than it is. The end views and sections then give neither its height nor its hole spacings; a view square to the plate has them, and so has its part drawing. Its holes are drawn as they are seen.
 - **Hole sizes.** A hole typed as 20.6375 reads Ø20.6, and plate names are rounded the same way. The model and the files for machines keep the exact number.
 
+### Choose what else the sheets say
+
+With the newer way on, {{ui:How the sheets are written}} has a tick for each further thing the sheets of this project can say. A new project starts with all of them ticked; an older one starts with none and keeps its sheets as they are. When you change a tick, the window lists the issued sheets that would then need a revision; {{ui:Update the sheets}} does it in one step that can be undone. What is new on an issued sheet gets a revision cloud.
+
+**Top of steel on plans and elevations.** On a plan, one note gives the level that most beams have. Beside the mark of each beam that differs is how far its top is above or below it: "B4 W14x22 (-75)" is 75 lower. A sloping beam has two figures, first the end at the left of the view, or at the bottom for one that runs up the sheet. On an elevation the figures count from the nearest level, whose name is added where it could be another one. A beam seen on end that slopes says which figure is near and which is far. Levels are rounded to a millimeter or 1/16 in. before they are compared, so the note and the figure beside the mark add up.
+
+- The top is the highest point of the section over the end of the beam's line, before end cuts and copes. Of a double angle it is the higher of the two angles. Pieces of one section welded end to end count as one beam. A camber is not added.
+- "(top of steel not given)" is printed where one figure would not be true: a beam steeper than 45°, one rolled out of level, one of pieces welded end to end that change slope, or one made of plates without flanges along its whole length. Work out those by hand.
+- A beam welded in the shop to another piece has no mark on the plan, so no figure either. When its top is at another level, the note says so: look at the sheet of the piece it is welded to.
+- Columns, braces, plates, sag rods, tank nozzles and stair rails have no level. An elevation on a grid that leans out of plumb has none at all, and says so.
+- Views you make yourself do not have these levels yet.
+- In the table of places the levels are those of the piece's line. Where the line is not at the top, the title of the table says "levels of its line".
+- If two people change ticks at the same moment in a shared model, the last one stays.
+- On a small sheet with many beams the words can overlap. Choose a larger sheet and look at the plan before you issue it.
+
 ## Issue drawings and revisions
 
 The line above the preview says where the sheet shown stands: **Not issued yet**, **Rev B, issued … ; unchanged since**, or, in red, **Changed since rev B: needs re-issue**. The sheet list marks issued sheets with their revision and the ones that need re-issue.

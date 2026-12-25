@@ -84,6 +84,8 @@ import { drawBracing, bracingChains, bracingWeldTip, bracingNotes } from './brac
 import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { boltsOf, looseFor } from './sheet-bolts.js';
 import { sheetGenOn, barListOn } from './sheet-gen.js';
+import { says } from './sheet-says.js';   // what else the sheets of the project say
+import { planTops, elevTops, planNote, elevNote, offLine } from './plan-says.js';   // the top of steel on plans and elevations
 import { turnedOver, turnedNotes, topMark, topOnCamber, secondNote } from './turned-over.js';   // a piece that goes the other way up than it is drawn
 import { isPartCut, cutForm, slotsOf, slotLines, notched } from './part-cuts.js';   // slots in tubes
 import { carveLook } from './carve-view.js';   // cuts of any shape
@@ -268,13 +270,16 @@ export function sheetBuilder() {
      * Places a label at the first candidate [x, y, o] clear of the labels placed before and of the lines drawn. With none,
      * and `at` (points of what it names), it goes to the nearest clear place with a leader line to one of them: within LEADER_NEAR,
      * or within LEADER_MAX when every candidate is on another label. Else the first candidate clear of labels, or the first.
+     * max: farther than LEADER_MAX, for one that must not be printed over another.
+     * tail: the end of the label that no line may run through while there is another place, near or by a leader up to max: a line over the sign of a level hides it.
      * `led1`: always with a leader where there is room for one: pieces side by side, whose mark could be read as that of its neighbor.
      */
-    labelFree(s, cands, h = 2.2, at = null, led1 = false) {
+    labelFree(s, cands, h = 2.2, at = null, led1 = false, max = LEADER_MAX, tail = '') {
       const clear = (b) => !S.taken.some((t) => overlap(t, b));
       const open = led1 ? [] : cands.filter(([x, y, o]) => clear(textBox(s, x, y, h, o)));
       const free = open.find(([x, y, o]) => !linesAt(S, s, x, y, h, o));
-      const led = !free && at ? leaderSpot(S, s, h, at, true, open.length ? LEADER_NEAR : LEADER_MAX) || (open.length ? null : leaderSpot(S, s, h, at, false, LEADER_MAX)) : null;
+      const seen = !free && tail && open.find(([x, y, o]) => !linesAt(S, s, x, y, h, o, 0, tail));
+      const led = !free && at ? leaderSpot(S, s, h, at, true, open.length ? LEADER_NEAR : LEADER_MAX) || (open.length ? (tail && !seen ? leaderSpot(S, s, h, at, true, max) || leaderSpot(S, s, h, at, true, max, true) : null) : (max > LEADER_MAX && leaderSpot(S, s, h, at, true, max, true)) || leaderSpot(S, s, h, at, false, max, max > LEADER_MAX)) : null;
       if (led) {
         const { at: p0, end } = led;
         S.C(p0, 0.4, { w: 0.18, fill: true });
@@ -282,10 +287,10 @@ export function sheetBuilder() {
         S.label(s, led.x, led.y, h, led.o);
         // later labels keep off the leader too
         const n = Math.ceil(led.r / 3), k = (i) => [p0[0] + (end[0] - p0[0]) * i / n, p0[1] + (end[1] - p0[1]) * i / n];
-        for (let i = 0; i < n; i++) { const [p, q] = [k(i), k(i + 1)]; S.taken.push({ x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), y0: Math.min(p[1], q[1]), y1: Math.max(p[1], q[1]) }); }
+        for (let i = 0; i < n; i++) { const [p, q] = [k(i), k(i + 1)]; S.taken.push({ x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), y0: Math.min(p[1], q[1]), y1: Math.max(p[1], q[1]), leader: true }); }
         return;
       }
-      const [x, y, o] = free || open[0] || cands[0];
+      const [x, y, o] = free || seen || open[0] || cands[0];
       S.label(s, x, y, h, o);
     },
     /**
@@ -413,7 +418,7 @@ function textBox(s, x, y, h, o = {}) {
 const onSheet = (b) => b.x0 > 11 && b.x1 < SHEET.w - 11 && b.y1 < SHEET.h - 26;
 const overlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-const LEADER_NEAR = 20, LEADER_MAX = 40;   // mm on the paper
+const LEADER_NEAR = 20, LEADER_MAX = 40, LEADER_LEVEL = 80;   // mm on the paper
 /** True when the segment p–q meets the box. */
 function crossesBox(p, q, b) {
   let t0 = 0, t1 = 1;
@@ -424,11 +429,11 @@ function crossesBox(p, q, b) {
   }
   return t1 > t0;
 }
-/** True when a line or circle of the sheet runs through the letters of a label put at x, y, or within pad mm of them. */
-function linesAt(S, s, x, y, h, o = {}, pad = 0) {
+/** True when a line or circle of the sheet runs through the letters of a label put at x, y, or within pad mm of them. tail: through those of its end only. */
+function linesAt(S, s, x, y, h, o = {}, pad = 0, tail = '') {
   // in the label's own axes, the letters alone: no descender or padding, so a label may stand close to its part
   const w = textWidth(s, h, o.bold), a = o.rot || 0, c = Math.cos(a), sn = Math.sin(a), dx = o.align === 'center' ? -w / 2 : o.align === 'right' ? -w : 0;
-  const L = ([px, py]) => [(px - x) * c + (py - y) * sn, (y - py) * -c - (px - x) * sn], box = { x0: dx - pad, x1: dx + w + pad, y0: -pad, y1: 0.72 * h + pad };
+  const L = ([px, py]) => [(px - x) * c + (py - y) * sn, (y - py) * -c - (px - x) * sn], box = { x0: dx + (tail ? w - textWidth(tail, h, o.bold) : 0) - pad, x1: dx + w + pad, y0: -pad, y1: 0.72 * h + pad };
   // that box on the sheet: what stays off it cannot run through it
   const xs = [box.x0, box.x1].flatMap((u) => [box.y0, box.y1].map((v) => x + u * c - v * sn)), ys = [box.x0, box.x1].flatMap((u) => [box.y0, box.y1].map((v) => y + u * sn + v * c));
   return itemsIn(S, Math.min(...xs) - 0.01, Math.min(...ys) - 0.01, Math.max(...xs) + 0.01, Math.max(...ys) + 0.01, (it) => {
@@ -452,19 +457,22 @@ function itemsIn(S, x0, y0, x1, y1, f) {
 /**
  * The shortest leader from one of the points `ats` to a place for a level label: the label and the leader clear of the
  * taken boxes, and with clearLines the label clear of the lines drawn. Null when there is none within reach.
+ * past: the leader may go over other leaders, but over no word of the sheet, those of its dimensions too.
  */
-function leaderSpot(S, s, h, ats, clearLines, reach) {
+function leaderSpot(S, s, h, ats, clearLines, reach, past = false) {
   const far = reach + textWidth(s, h) + 2, taken = S.taken.filter((t) => ats.some((q) => t.x0 < q[0] + far && t.x1 > q[0] - far && t.y0 < q[1] + far && t.y1 > q[1] - far));
   // those boxes by cells of the paper, for each try looks only at the ones by its label and its leader; a leader may start inside a box, and that one does not stop it
   const at8 = (v, lo, hi) => Math.floor(Math.max(lo, Math.min(hi, v)) / 8), xs = ats.map((q) => q[0]), ys = ats.map((q) => q[1]), X0 = Math.min(...xs) - far, X1 = Math.max(...xs) + far, Y0 = Math.min(...ys) - far, Y1 = Math.max(...ys) + far, cells = new Map(), w = textWidth(s, h);
   for (const t of taken) for (let i = at8(t.x0, X0, X1); i <= at8(t.x1, X0, X1); i++) for (let j = at8(t.y0, Y0, Y1); j <= at8(t.y1, Y0, Y1); j++) { const k = cellKey(i, j), l = cells.get(k); if (l) l.push(t); else cells.set(k, [t]); }
   const any = (x0, y0, x1, y1, f) => { for (let i = at8(x0 - 0.01, X0, X1), I = at8(x1 + 0.01, X0, X1); i <= I; i++) for (let j = at8(y0 - 0.01, Y0, Y1), J = at8(y1 + 0.01, Y0, Y1); j <= J; j++) { const l = cells.get(cellKey(i, j)); if (l && l.some(f)) return true; } return false; };
   const under = ats.map((q) => new Set(taken.filter((t) => overlap(t, { x0: q[0] - 0.01, x1: q[0] + 0.01, y0: q[1] - 0.01, y1: q[1] + 0.01 }))));
+  const words = past ? S.items.filter((q) => q.k === 'text' && q.dim).map((q) => textBox(q.s, q.x, q.y, q.h, q)).filter((t) => t.x0 < X1 && t.x1 > X0 && t.y0 < Y1 && t.y1 > Y0) : null;   // every other word is in taken
   for (let r = 5; r <= reach; r += 1.5) for (const [n, at] of ats.entries()) for (let i = 0; i < 24; i++) {
     const a = (i + 0.5) * Math.PI / 12, end = [at[0] + r * Math.cos(a), at[1] + r * Math.sin(a)], right = end[0] >= at[0];
     const x = end[0] + (right ? 0.6 : -0.6), y = end[1] - 0.36 * h, o = right ? {} : { align: 'right' }, x0 = x + (right ? 0 : -w), b = { x0: x0 - 0.4, x1: x + ((right ? 0 : -w) + w) + 0.4, y0: y + -0.25 * h - 0.4, y1: y + h + 0.4 };   // textBox's, to the last digit
     if (b.x0 < AREA.x0 || b.x1 > AREA.x1 || b.y0 < AREA.y0 || b.y1 > AREA.y1 || any(b.x0, b.y0, b.x1, b.y1, (t) => overlap(t, b))) continue;
-    if (any(Math.min(at[0], end[0]), Math.min(at[1], end[1]), Math.max(at[0], end[0]), Math.max(at[1], end[1]), (t) => !under[n].has(t) && crossesBox(at, end, t))) continue;
+    if (any(Math.min(at[0], end[0]), Math.min(at[1], end[1]), Math.max(at[0], end[0]), Math.max(at[1], end[1]), (t) => !under[n].has(t) && !(past && t.leader) && crossesBox(at, end, t))) continue;
+    if (words && words.some((t) => overlap(t, b) || crossesBox(at, end, t))) continue;
     if (clearLines && linesAt(S, s, x, y, h, o, 0.7)) continue;   // the margin keeps it from fitting inside another part
     return { x, y, o, at, end, r };
   }
@@ -552,6 +560,7 @@ let SECTIONS = false;             // lettered sections at each group of plates i
 let PLACES = null;                // the model state while assembly drawings list where each one goes (site-places.js)
 let MODEL = null;                 // { state } of the sheets being drawn: how the project has them written (sheet-gen.js)
 const written = () => !!MODEL && sheetGenOn(MODEL.state);
+const said = (word) => !!MODEL && says(MODEL.state, word);
 let APPROVAL = false;             // while the approval sheets are drawn: the plans and elevations with each member's section instead of its mark
 let ASM_DIMS = 'all';             // what assembly drawings dimension: 'all'; 'plates' = where the attached parts go, the holes being on each part's drawing; 'locate' = the same with one hole of each plate (plate-locate.js)
 let ASM_3D = true;                // a 3D view on assembly drawings with room for one
@@ -844,6 +853,7 @@ function drawPrims(S, prims, M, s) {
     const key = pr.part ? pr.part.id : pr.footing.id;
     if (done.has(key)) continue;
     done.add(key);
+    const from = S.items.length, reach = pr.tos ? LEADER_LEVEL : LEADER_MAX;   // a level must be readable
     const text = pr.part ? (APPROVAL ? '' : pr.tag + ' ') + saidName(pr.part) + (pr.more || '') + (pr.said || '') : pr.tag;
     if (pr.along) {
       const a = M(pr.along[0]), b = M(pr.along[1]);
@@ -864,14 +874,24 @@ function drawPrims(S, prims, M, s) {
       // a leader points at the part where no other part runs, so braces that cross are told apart
       const ats = [0, 0.25, -0.25, 0.4, -0.4].map(at);
       const alone = ats.filter((q) => !prims.some((o, i) => o.part && o.part !== pr.part && boxes[i][0] < q[0] + 1 && boxes[i][2] > q[0] - 1 && boxes[i][1] < q[1] + 1 && boxes[i][3] > q[1] - 1 && mapped[i].some((p, j) => j + 1 < mapped[i].length + (o.kind === 'loop' ? 1 : 0) && crossesBox(p, mapped[i][(j + 1) % mapped[i].length], { x0: q[0] - 1, x1: q[0] + 1, y0: q[1] - 1, y1: q[1] + 1 }))));
-      S.mark('mark', labelOf(pr), ats[0], () => S.labelFree(text, cands, 2.2, alone.length ? alone : ats));
+      S.mark('mark', labelOf(pr), ats[0], () => S.labelFree(text, cands, 2.2, alone.length ? alone : ats, false, reach, pr.tos ? pr.said.trim() : ''));
     } else {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const p of pr.pts.map(M)) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
       const mid = [(x0 + x1) / 2, (y0 + y1) / 2];
-      S.mark('mark', labelOf(pr), mid, () => S.labelFree(text, [[x1 + 1, y1 + 0.8, {}], [x0 - 1, y1 + 0.8, { align: 'right' }], [x1 + 1, y0 - 3, {}], [x0 - 1, y0 - 3, { align: 'right' }], [x1 + 1, y1 + 4, {}], [x0 - 1, y0 - 6, { align: 'right' }]], 2.2, [mid]));
+      S.mark('mark', labelOf(pr), mid, () => S.labelFree(text, [[x1 + 1, y1 + 0.8, {}], [x0 - 1, y1 + 0.8, { align: 'right' }], [x1 + 1, y0 - 3, {}], [x0 - 1, y0 - 3, { align: 'right' }], [x1 + 1, y1 + 4, {}], [x0 - 1, y0 - 6, { align: 'right' }]], 2.2, [mid], false, reach, pr.tos ? pr.said.trim() : ''));
     }
+    if (pr.tos) sayLevel(S, 'note:tos.' + dimStyle().units + '.' + pr.part.id, pr.tos, S.items.slice(from).filter((q) => q.k === 'text'));
   }
+}
+
+/** A level of the steel written on a plan or an elevation, or the note of them all: a cloud of its own when it changes. */
+const sayLevel = (S, key, print, items) => S.saying.push({ key, print: crc32(new TextEncoder().encode(print)).toString(16).toUpperCase().padStart(8, '0'), items });
+/** The note of the levels, under the title and before the marks, which keep off it. */
+function levelNote(S, q, s) {
+  if (!q || !s) return;
+  const from = S.items.length; S.label(s, AREA.x0 + 2, AREA.y1 + 0.2, 2.2); S.labels.pop();
+  sayLevel(S, 'note:tos.' + dimStyle().units, q.print, S.items.slice(from));
 }
 
 function gridBubble(S, c, label) {
@@ -928,6 +948,7 @@ export function planSheet(state, built, marks, level, i) {
   if (gx.length > 1) S.chainH(gx.map((g) => g.at), (v) => M([v, 0])[0], py1 + 19, py1 + 15, 7, 'grids');
   if (gy.length > 1) S.chainV(gy.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnPlan(state, prims), M, prims);
+  if (said('tos')) { const q = planTops({ state, built }, prims, view, level.z); levelNote(S, q, q && planNote(q)); }
   drawPrims(S, prims, M, s);
   all?.notes(S);
   S.T(t('sheet.plan.title', { level: level.name }) + ' (' + (level.z >= 0 ? '+' : '') + lenText(level.z) + ')  ' + ratio(s), AREA.x0 + 2, AREA.y1 + 8, 3.5, { bold: true });
@@ -982,6 +1003,7 @@ export function elevationSheet(state, built, marks, grid, axis, i) {
   if (levels.length > 1) S.chainV(levels.map((l) => l.z), (v) => M([0, v])[1], px0 - 14, px0 - 5, -7, 'levels');
   if (rows.length > 1) S.chainV(rows.map((g) => g.at), (v) => M([0, v])[1], px0 - 19, px0 - 15, -7, 'grids');
   if (wantsOffGrid(state, marks)) drawOffGrid(S, KIT, offOnElevation({ cross, rows, at: grid.at, leans: !!E && Math.abs(E.N[2]) > 1e-4 }, prims), M, prims);
+  if (said('tos')) { const q = elevTops({ state, built }, prims, view, E && Math.abs(E.N[2]) > 1e-4 ? [] : levels); levelNote(S, q, q && elevNote(q)); }
   drawPrims(S, prims, M, s);
   if (E) {
     const title = t(E.kind === 'plane' ? 'sheet.elev.title-plane' : 'sheet.elev.title', { grid: E.label }), past = mid !== undefined && bbox.x0 < mid - depth, left = past ? '' : E.ray ? t('sheet.elev.center') : cross[0]?.label;   // past: steel on the far side of a round grid's center
@@ -1268,12 +1290,14 @@ function holeSizes(holes, H) {
 
 /** Where each assembly of this mark goes (site-places.js), beside the part list (`beside`) when the whole table goes there, else in the
  *  smallest free room that takes it, else as many rows as fit. */
+/** Where the pieces of a mark go. With the levels of the steel on the plans, one whose top of steel is not on its line has the levels of the line in this table, and its title says so. */
+function placesOf(built, row, marks) { const rows = placeRows(PLACES, built, row.ids, marks); if (rows.length && said('tos') && offLine({ state: PLACES, built }, row.ids)) rows[0].line = true; return rows; }
 function placesTable(S, rows, mark, count, beside, only = false, named = written() && rows.some((r) => r.ends)) {
   if (!rows.length) return;
   const H = 2.2, lh = 4.4, lv = (z) => (z >= 0 ? '+' : '') + lenText(z), own = !!rows[0].pos, right = [false, !own, true, true];   // own: each with its position number
   // the levels go in the order the place names the ends, which is not the order the member was drawn in: so say the headings, and with the sheets written the newer way each level names its grid
   const plain = !named && !written() && !rows.some((r) => r.turned), head = (own ? ['pos', 'place', 'from', 'to'] : ['place', 'qty', 'from', 'to']).map((k, i) => t('sheet.places.' + k + (i < 2 || plain ? '' : '-name'))), cells = rows.map((r) => [...(own ? [r.pos, r.place] : [r.place, String(r.count)]), ...[r.from, r.to].map((z, i) => lv(z) + (named && r.ends ? ' (' + r.ends[i] + ')' : ''))]);
-  const ws = head.map((h, c) => Math.max(textWidth(h, H, true), ...cells.map((r) => textWidth(r[c], H)))), w = ws.reduce((a, x) => a + x + 4, -4), title = t('sheet.places.title', { mark, n: count });
+  const ws = head.map((h, c) => Math.max(textWidth(h, H, true), ...cells.map((r) => textWidth(r[c], H)))), w = ws.reduce((a, x) => a + x + 4, -4), title = t('sheet.places.title', { mark, n: count }) + (rows[0].line ? ', ' + t('sheet.tos.line') : '');
   const layout = (rw, rh) => { const per = Math.floor((rh - 12) / lh) - 1, cols = Math.min(6, Math.floor((rw + 6) / (w + 6))); return per < 1 || cols < 1 || rw < Math.max(textWidth(title, 2.6, true), textWidth(t('sheet.places.more', { n: count }), H)) + 2 ? null : { per, cols: Math.min(cols, Math.ceil(rows.length / per)), all: per * cols >= rows.length }; };
   const boxes = sheetBoxes(S).map((b) => ({ x0: b.x0 - 5, x1: b.x1 + 5, y0: b.y0 - 4, y1: b.y1 + 4 })), all = (rw, rh) => (layout(rw, rh)?.all ? 1e6 - Math.min(rw * rh, 9e5) / 1e3 : 0);
   const room = freeRoom(boxes, beside, (rw, rh) => (all(rw, rh) ? 1e3 + rh : 0)) || !only && freeRoom(boxes, { x0: 15, y0: 15, x1: SHEET.w - 15, y1: SHEET.h - 15 }, (rw, rh) => { const q = layout(rw, rh); return all(rw, rh) || (q ? Math.min((q.per - 1) * q.cols, rows.length) : 0); });
@@ -1438,7 +1462,7 @@ function stackedSheet(built, marks, row) {
     const list = partList(S, G, marks, row, (w) => W - 16 - w, Hs - 20);
     if (list.left < right + 4) return null;
     let low = list.y - 6;
-    if (PLACES) { const was = S.items.length; placesTable(S, placeRows(PLACES, built, row.ids, marks), asmMark, row.count, { x0: list.left - 6, y0: Math.max(60, TB.h + 18), x1: W - 13, y1: low }, true); if (S.items.length > was) low = Math.min(...S.items.slice(was).flatMap((q) => (q.k === 'text' ? [q.y] : q.pts ? q.pts.map((r) => r[1]) : []))) - 6; }
+    if (PLACES) { const was = S.items.length; placesTable(S, placesOf(built, row, marks), asmMark, row.count, { x0: list.left - 6, y0: Math.max(60, TB.h + 18), x1: W - 13, y1: low }, true); if (S.items.length > was) low = Math.min(...S.items.slice(was).flatMap((q) => (q.k === 'text' ? [q.y] : q.pts ? q.pts.map((r) => r[1]) : []))) - 6; }
     if (!nodeSections(S, cuts, { G, p, main, holes, noHoles: false, welds: G.welds, beside: { x0: right + 6, y0: Math.max(56, TB.h + 14), x1: W - 13, y1: low }, keep, axis: true })) return null;
     // the notes at the foot of the sheet, to the left of the title block, before the 3D view takes the room
     const nb = { x0: 20, x1: 20 + notesW, y0: 14, y1: 14 + notesH };
@@ -2004,7 +2028,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   S.T(t('sheet.asm.sub', { role: roleOf(main), profile: saidName(main), length: lenText(L), n: G.subs.filter((q) => !(main.pair && q.pair && q.member === main.member)).length, count: row.count }), 22, Hs - 24, 2.6);
   // no room for them all: the sheet again without sections, so no cut mark points at one that is not there
   if (cuts.length && !nodeSections(S, cuts, { G, p, main, holes, noHoles, welds: G.welds, beside: { x0: X(ex[1]) + 40, y0: band + 8, x1: W - 14, y1: Hs - 14 } })) return withSheet({ sections: false }, () => assemblySheet(built, marks, row, i, 0, apart, off));
-  if (PLACES) placesTable(S, placeRows(PLACES, built, row.ids, marks), asmMark, row.count, { x0: listRight + 8, y0: 15, x1: x0 - 6, y1: band + 7 });
+  if (PLACES) placesTable(S, placesOf(built, row, marks), asmMark, row.count, { x0: listRight + 8, y0: 15, x1: x0 - 6, y1: band + 7 });
   camberRoom(S, main, [{ x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], turned);   // not between the views and their dimensions
   if (roll && !away) {
     const keep = [{ x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], at = roomOf(roll.R, [...sheetBoxes(S), ...keep], { x0: 13, y0: 13, x1: W - 13, y1: Hs - 28 }, roll.page);

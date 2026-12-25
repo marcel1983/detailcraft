@@ -28,7 +28,7 @@ import { askIssue } from './notes-ui.js';
 import { sheetSteps, undoKey } from './sheet-undo.js';
 import { drawOptions } from './sheet-state.js';
 import { mountRules } from './dim-rules-ui.js';
-import { mountSheetGen, heldMarks } from './sheet-gen-ui.js';
+import { mountSheetGen, heldMarks, askUnbuilt } from './sheet-gen-ui.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
 import { ROLLED } from './roll-sheet.js';
@@ -143,7 +143,7 @@ export function mountDrawings(ctx) {
   async function issueCopies(o) {
     if (issuing) return;
     const m = ctx.model, v = m.version, list = planIssue(o.sheets, m.state.issues, o.ids, { date: localDay(), note: o.note, plain: o.plain() });
-    if (!list.length) return;
+    if (!list.length || !askUnbuilt(m.state)) return;
     issuing = true;
     try {
       if (!(await askIssue(ui.dwg.parentElement, { sheets: o.sheets, ids: list.map((x) => x.sheet), state: m.state, marks: ctx.marks, built: ctx.built }))) return;   // notes left out, weld symbols that are not the model's

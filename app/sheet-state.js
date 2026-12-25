@@ -15,7 +15,7 @@
  *   state.userViews   [{ id 'v4', kind: section|detail|saved, name, src: { sheet, own?, view }, on, onOwn?, line?, dir?, depth?, c?, r?, shape?, frame?, scale?, auto?, off?, at? }]
  *                     on: the sheet it is drawn on (null: a sheet of its own).
  *   state.partSheets  [{ id 'y3', number, parts: [part id, '' for a cell left empty], forms?: { part id: print of its form }, moved?: [part id], movedRev?: { part id: revision }, paper?, cols? }]
- *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, approval?, places?, nest?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds?, rollNote?, planConcrete?, sheetGen? }   sheetGen: 2 = the sheets are written the newer way, 3 = the lists of bars too (sheet-gen.js) · planConcrete: true = the concrete is drawn on the general plans, the project's only
+ *   state.sheetSetup  { v: 1, paper?, block?, dims?, asmDims?, layout?, sections?, below?, approval?, places?, nest?, fields?, values?, logo?, title?, dimRules?, pack?, memberWelds?, rollNote?, planConcrete?, sheetGen?, says?, north?, heights?, siteSpare? }   sheetGen: 2 = the sheets are written the newer way, 3 = the lists of bars too (sheet-gen.js) · planConcrete: true = the concrete is drawn on the general plans, the project's only · the four after it: what else the sheets say (sheet-says.js)
  *                     the project's own; it wins over the settings of the browser (drawOptions).
  *
  *   ANCHOR = { t:'part', part, mark, p:[x,u,v], from:'start'|'end', asm:[..], sig? } | { t:'view', view, m:[a,b] } | { t:'grid', x, y, z } | { t:'paper', at:[x,y] }
@@ -37,6 +37,7 @@
 import { cleanDims, saidCurves } from './dim-style.js';
 import { isPaperKey } from './paper.js';
 import { SETUP_KEYS, cleanNest } from './draw-setup.js';
+import { cleanSays } from './sheet-says.js';
 import { GENS } from './sheet-gen.js';
 
 export const ANNOT_KINDS = ['note', 'leader', 'weld', 'line', 'rect', 'cloud', 'circle'];
@@ -179,7 +180,7 @@ export function cleanSetup(o) {
   const rollNote = words(o.rollNote, 200), out = { ...drawing(o), ...Object.fromEntries(['approval', 'places'].filter((k) => flag(o[k]) !== null).map((k) => [k, o[k]])), ...(isObj(o.nest) ? { nest: cleanNest(o.nest) } : {}), ...(typeof o.block === 'string' && /^(side|corner|tpl:[\w-]{1,32})$/.test(o.block) ? { block: o.block } : {}), ...said({
     fields: list(o.fields, 60, (f) => { const key = isObj(f) ? words(f.key, 40) : ''; if (!KEY.test(key) || names.has(key)) return null; names.add(key); return { key, label: words(f.label, 60) || key, scope: f.scope === 'sheet' ? 'sheet' : 'project' }; }),
     values: texts(o.values, 400), logo: g && /^[\w-]{8,80}$/.test(g.hash) && vec(g.px, 2, 20000) ? { hash: g.hash, px: vec(g.px, 2, 20000), name: words(g.name, 120) } : null,
-    title: cleanLayout(o.title), dimRules: cleanRules(o.dimRules), pack: cleanPack(o.pack) }), ...(typeof o.memberWelds === 'boolean' ? { memberWelds: o.memberWelds } : {}), ...(rollNote ? { rollNote } : {}), ...(o.planConcrete === true ? { planConcrete: true } : {}), ...(GENS.includes(o.sheetGen) ? { sheetGen: o.sheetGen } : {}) };
+    title: cleanLayout(o.title), dimRules: cleanRules(o.dimRules), pack: cleanPack(o.pack) }), ...(typeof o.memberWelds === 'boolean' ? { memberWelds: o.memberWelds } : {}), ...(rollNote ? { rollNote } : {}), ...(o.planConcrete === true ? { planConcrete: true } : {}), ...(GENS.includes(o.sheetGen) ? { sheetGen: o.sheetGen } : {}), ...cleanSays(o) };
   return Object.keys(out).length ? { v: 1, ...out } : null;
 }
 
