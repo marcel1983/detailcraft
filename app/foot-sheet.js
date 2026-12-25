@@ -15,9 +15,9 @@
  */
 import { sheetKit, sketch } from './rc/sheets.js';
 import { tessellate } from './rc/bars.js';
-import { BARS, barPolyline, footingVolume, layout } from './rebar.js';
+import { BARS, barPolyline, footingVolume } from './rebar.js';
 import { inFoot, topOf, placesForm, usesMore } from './foot-rec.js';
-import { pedestal, lapOf } from './foot-more.js';
+import { pedestal, matsOf, lapPlan } from './foot-more.js';
 import { bandOf, rowsOf } from './foot-rows.js';
 import { footingsUnder } from './base-footing.js';
 import { sizeText } from './dim-style.js';
@@ -215,11 +215,11 @@ function notesOf(kind, o, own) {
   if (Rb) out.push(w('foot.sheet.note.band', { n: Rb.zones[Rb.band.zone].n, all: Rb.n, wide: fmt(band.wide), way: Rb.band.along === 'x' ? 'L' : 'B', list: listOf(Rb) }));
   else if (!band.why && short.set !== 'bs') out.push(w('foot.sheet.note.even', { pct: fmt(band.share * 100), wide: fmt(band.wide), way: band.along === 'x' ? 'L' : 'B' }));
   if (f.lap) {   // only the mats that are lapped, each by its name
-    const c = f.mat.cover, one = (key, bar, sp, run, across) => {
-      if (!kind.bars.some(({ group: g }) => g.key === key && g.dims.A < run - 2 * c - 1)) return [];
-      const b = BARS.get(bar), q = lapOf(f, bar, { clear: (key[0] === 'b' ? rowsOf(f, key[1]) : layout(across - 2 * c - b.db, sp)).spacing - b.db, top: key[0] === 'u' && f.H - c > 300 }); return [w(key[0] === 'u' ? 'foot.sheet.upper-half' : 'foot.sheet.lower-half') + ' ' + o.barLabel(bar) + ' ' + fmt(q.len)];
-    }, said = [['b', f.mat], ...(f.upper ? [['u', f.upper]] : [])].flatMap(([k, m]) => [...one(k + 'x', m.barX, m.sX, f.L, f.B), ...one(k + 'y', m.barY, m.sY, f.B, f.L)]);
-    if (said.length) out.push(w('foot.sheet.note.laps', { list: [...new Set(said)].join(', '), stock: fmt(f.lap.stock) }));
+    const all = matsOf(f).map((m) => [m, lapPlan(f, m)]).filter(([, p]) => p.at);
+    for (const apart of [true, false]) {
+      const list = all.filter(([, p]) => p.apart === apart).map(([m, p]) => w(m.key[0] === 'u' ? 'foot.sheet.upper-half' : 'foot.sheet.lower-half') + ' ' + o.barLabel(m.b.name) + ' ' + fmt(p.len));
+      if (list.length) out.push(w(apart ? 'foot.sheet.note.laps' : 'foot.sheet.note.laps-beside', { list: [...new Set(list)].join(', '), stock: fmt(f.lap.stock) }));
+    }
   }
   const groups = new Map(); for (const q of [...(f.starters.on ? [f.starters] : []), ...(f.more || [])]) { const text = w('foot.sheet.note.starters', { bar: o.barLabel(q.bar), n: q.nx + ' × ' + q.ny, at: fmt(q.sx) + ' × ' + fmt(q.sy), up: fmt(q.projection) }); groups.set(text, (groups.get(text) || 0) + 1); }
   for (const [text, m] of groups) out.push((m > 1 ? m + ' × ' : '') + text);

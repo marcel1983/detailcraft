@@ -4,18 +4,20 @@
  * further columns, pedestals. No DOM. mm. rebar.js footingBars asks for them; every group is as its own, and a set is either { origin, sDir, tDir }
  * or, for a tie or a crosstie, { pts } (the legs' vertices, bent at the group's `rc`).
  *
- *   lapOf(f, bar, { clear, top }) → { len, req, clause, auto, why }   the lap of a mat's bars; why: 'fc' (the concrete's strength cannot be read), 'big' (no laps)
- *   cutRun(f, b, run, legs, i, n, lap) → { pieces: [{ s, e, first, last }], issues }        one bar's pieces along its run
+ *   lapOf(f, bar, { clear, top, pct }) → { len, req, clause, auto, why }   the lap of a mat's bars; why: 'fc' (the concrete's strength cannot be read), 'big' (no laps)
+ *   matsOf(f) → [{ key: 'bx' | 'by' | 'ux' | 'uy', b, A (outside to outside), leg, n, clear, top }]       the mats' bars, as rebar.js puts them
+ *   lapPlan(f, mat) → { …lapOf, over, at, apart }       over: longer than the stock; at: the laps' centers of the even and of the odd bars, null: none can be made
+ *                    apart: neighbors lap at different places; false: there is no room for that and all lap at one place
+ *   cutRun(f, mat, plan, i) → [{ s, e, first, last }]    one bar's pieces along its run
  *   upperMat(f, K), pedestalBars(f, K)      K = { frame, P, put }: groups in the footing's own axes
  *   pedestal(f, p) → what is needed of one: { n, at (its bars), zs { low, main, top }, lapNeed, lap, stand, cage, held, clear, … }
  *
- * The lap of a mat: every other bar is lapped further along (rc/laps.js, 'stagger'), so no more than half are lapped at one place. ASTM bars: ACI 318-19
- * class B (25.5.2.1), whatever the steel's area, as that is not known here; H bars: EN 1992-1-1 8.7.3 with half of them lapped.
+ * The lap of a mat: every other bar is lapped further along (rc/laps.js lapShift) where the bar is long enough for it. ASTM bars: ACI 318-19 class B
+ * (25.5.2.1), whatever the steel's area, as that is not known here, and so also when all lap at one place; H bars: EN 1992-1-1 8.7.3 with the share lapped there.
  * Starters of a pedestal: the longer of the laps in tension (class B) and in compression (25.5.5.1), as the load is not known here.
  */
-import { BARS, hookLeg, cutLength } from './rebar.js';
-import { planRun, cleanLapPlan } from './rc/laps.js';
-import { pieces } from './rc/elements.js';
+import { BARS, hookLeg, cutLength, layout } from './rebar.js';
+import { planRun, cleanLapPlan, lapShare, lapShift } from './rc/laps.js';
 import { lap as lapLen, develop, roundUp } from './rc/anchorage.js';
 import { bend, hookTail, closedTie, outDims, centerLength } from './rc/bars.js';
 import { mpaOf } from './foot-rec.js';
@@ -26,21 +28,51 @@ const STAGGER = cleanLapPlan({ mode: 'stagger' });
 export const codeOf = (b) => (b.set === 'bs' ? 'ec2' : 'aci');
 const spread = (a, b, n) => (n <= 1 ? [(a + b) / 2] : Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1)));
 
-export function lapOf(f, name, { clear = Infinity, top = false, cover = f.mat.cover } = {}) {
+export function lapOf(f, name, { clear = Infinity, top = false, cover = f.mat.cover, pct = 50 } = {}) {
   const b = BARS.get(name), fc = mpaOf(f.concrete), typed = f.lap?.len > 0 ? f.lap.len : 0;
   if (!fc) return typed ? { len: typed, req: null, clause: '', auto: false, why: 'fc' } : { len: 0, req: null, clause: '', auto: true, why: 'fc' };
-  const r = lapLen(b, { code: codeOf(b), fc, fy: f.fy, cover, clear, top, lapClass: 'B', lapPct: 50 });
+  const r = lapLen(b, { code: codeOf(b), fc, fy: f.fy, cover, clear, top, lapClass: 'B', lapPct: pct });
   return { len: typed || roundUp(r.value), req: r.value, clause: r.clause, auto: !typed, why: r.noLap ? 'big' : null };
 }
-/** One bar's pieces along a run of `A` from outside to outside, its hooks' legs at both ends counted; the whole bar when it needs no lap or none can be made. */
-export function cutRun(f, b, A, leg, i, n, lap) {
-  const h = leg > 0 ? cutLength('L', { A: 1000, B: leg }, b) - 1000 : 0, whole = { pieces: [{ s: 0, e: A, first: true, last: true }], centres: [], issues: [] };
-  if (!f.lap || A + 2 * h <= f.lap.stock + 1e-6) return whole;
-  if (!lap.len || lap.why === 'big' || lap.len >= f.lap.stock - 1) return { ...whole, issues: [{ code: 'none' }] };
-  // the end pieces have the hooks: when one would be longer than the stock the middle ones are cut a little shorter, the same for every bar so the laps stay apart
-  const at = (stock, k) => planRun({ x0: 0, x1: A, stock, lapL: lap.len, h0: h, h1: h, plan: STAGGER, index: k, n, role: 'all', pieces }), long = (r) => r.pieces.some((p) => p.e - p.s + (p.first ? h : 0) + (p.last ? h : 0) > f.lap.stock + 1e-6);
-  for (let j = 0; j <= 10; j++) { const stock = f.lap.stock - j * h / 4, [a, b] = [at(stock, 0), at(stock, 1)]; if (!long(a) && !long(b)) return { ...(i % 2 ? b : a), issues: [] }; }
-  return at(f.lap.stock, i);
+export function matsOf(f) {
+  const c = f.mat.cover, one = (key, name, run, across, s, below) => {
+    const b = BARS.get(name), up = key[0] === 'u', lay = up ? layout(across - 2 * c - b.db, s) : rowsOf(f, key[1]);
+    return { key, b, A: run - 2 * c, leg: f.mat.hooks ? Math.min(hookLeg(b), f.H - 2 * c - below) : 0, n: lay.n, clear: lay.spacing - b.db, top: up && f.H - c > 300 };
+  };
+  const pair = (k, m) => [one(k + 'x', m.barX, f.L, f.B, m.sX, 0), one(k + 'y', m.barY, f.B, f.L, m.sY, BARS.get(m.barX).db)];
+  return [...pair('b', f.mat), ...(f.upper ? pair('u', f.upper) : [])];
+}
+/** What a hook at an end adds to a piece's cut length. */
+const hookOf = (m) => (m.leg > 0 ? cutLength('L', { A: 1000, B: m.leg }, m.b) - 1000 : 0);
+/**
+ * The laps' centers along a run A, for the even bars and for the odd ones, `shift` further along: as few laps as the stock allows, the two alike seen from either
+ * end, every lap straight (past the hooks' bends), and those of one bar at least `near` apart. null: it cannot be done.
+ */
+function lapPlaces({ A, L, stock, h, bend, shift, near }) {
+  const lo = A + shift + L - 2 * (stock - h), hi = A - shift - L - 2 * bend;   // from the first lap to the last: the end pieces no longer than the stock, the laps inside the run
+  for (let k = 1; hi >= (k - 1) * near; k++) {
+    const least = k > 1 ? Math.max(lo / (k - 1), near) : 0, most = k > 1 ? Math.min(hi / (k - 1), stock - L) : 0;
+    if (k > 1 && near > stock - L) return null;
+    if (k > 1 ? least > most : lo > 0) continue;
+    const P = Math.min(most, Math.max(least, (A - L) / (k + 1))), at = Array.from({ length: k }, (_, j) => (A - (k - 1) * P - shift) / 2 + j * P);
+    return [at, at.map((v) => v + shift)];
+  }
+  return null;
+}
+export function lapPlan(f, m) {
+  const { b, A, n } = m, stock = f.lap.stock, h = hookOf(m), over = A + 2 * h > stock + 1e-6, of = (pct) => lapOf(f, b.name, { clear: m.clear, top: m.top, pct }), lap = of(lapShare(STAGGER, n));
+  if (!over || !lap.len || lap.why === 'big') return { ...lap, over, at: null, apart: true };
+  const run = { A, stock, h, bend: m.leg > 0 ? b.bendD / 2 + b.db : 0 }, shift = lapShift(lap.len);
+  // the next bar's laps are 1.3 laps away; the ones after that no nearer with H bars, whose lap counts on it, and clear of each other with ASTM bars
+  const at = lapPlaces({ ...run, L: lap.len, shift, near: codeOf(b) === 'ec2' ? 2 * shift : shift + lap.len });
+  if (at) return { ...lap, over, at, apart: true };
+  const all = of(100), one = lapPlaces({ ...run, L: all.len, shift: 0, near: all.len + Math.max(25, b.db) });
+  return one ? { ...all, over, at: one, apart: false } : { ...lap, over, at: null, apart: true };
+}
+export function cutRun(f, m, plan, i) {
+  if (!plan?.at) return [{ s: 0, e: m.A, first: true, last: true }];
+  const h = hookOf(m);
+  return planRun({ x0: 0, x1: m.A, stock: f.lap.stock, lapL: plan.len, h0: h, h1: h, plan: cleanLapPlan({ mode: 'at', at: plan.at[i % 2] }) }).pieces;
 }
 
 /** The top mat: its bars along L outermost, those along B under them; legs down. A bar whose leg would stand in the leg of a bottom bar goes beside it. */

@@ -22,6 +22,7 @@ import { ownerOf } from './hand-welds.js';
 import { kindAsk } from './conn-kinds.js';
 import { cleanCustom } from './profiles.js';
 import { readModel, usedProfiles, FORMAT, VERSION_LAST } from './model.js';
+import { fyOps, fyKept, isFyDefault } from './foot-live.js';
 import { pngSize } from './areaclip.js';
 import { cleanIdsRef, idsHash } from './ids/record.js';
 import { cleanPicture } from './picture.js';
@@ -46,7 +47,7 @@ const whole = (s) => ({ ...s, ...Object.fromEntries(OPTIONAL.map((k) => [k, s[k]
 /** The ops on a state, which is left as the model keeps it: without what is empty. */
 function applyTo(s, ops) {
   if (!s.sheetSetup && ops.some((op) => op.path?.[0] === 'sheetSetup' && op.path.length > 1)) s.sheetSetup = {};
-  CORE.apply(s, ops);
+  CORE.apply(s, ops.filter((op) => !isFyDefault(op))); fyKept(s, ops);
   for (const k of OPTIONAL) if (Array.isArray(s[k]) && !s[k].length) delete s[k];
   if (s.sheetSetup && !Object.keys(s.sheetSetup).some((k) => k !== 'v')) delete s.sheetSetup; else if (s.sheetSetup) s.sheetSetup.v = 1;
   return s;
@@ -142,7 +143,7 @@ function readBack(s) {
 }
 
 /** What turns state `a` into `b`, and ops put on a state (central-join.js: a copy brought back to the shop's server). */
-export const stepsBetween = (a, b) => CORE.diff(whole(a), whole(b));
+export const stepsBetween = (a, b) => fyOps(CORE.diff(whole(a), whole(b)), b, a);
 export const putSteps = (state, ops) => applyTo(state, ops.filter(pathOk));
 
 export function createLive(getModel) {
@@ -211,8 +212,8 @@ export function createLive(getModel) {
       for (const op of ops) if (op.o === 'g') keepTexts(op.texts);
       adopt(); changed();
     },
-    invert(ops) { return CORE.invert(M().state, ops); },
-    touched: (ops) => CORE.touched(ops),
+    invert(ops) { const s = M().state; return fyOps(CORE.invert(s, ops.filter((op) => !isFyDefault(op))), s); },
+    touched: (ops) => CORE.touched(ops.filter((op) => !isFyDefault(op))),
     /** EG.41 (studio_PART_2; the adapter line from detail_PART_3): where a step landed. A DetailCraft model is one place, so the sheet is always ''
      *  (the model); the area is the plan extent (x, y in mm) of every member, footing, stair, connection or bolt group an op adds, changes or removes
      *  (an item that is gone, or a connection whose members are, is looked up as it is now; one that cannot be found is unbounded). A step with
@@ -304,9 +305,9 @@ export function createLive(getModel) {
       m.editRoom = ISSUE_ROOM;
       const orig = { change: m.change, undo: m.undo, redo: m.redo };
       const send = (label, a0, b0) => {
-        const a = whole(a0), b = whole(b0), ops = CORE.diff(a, b);
+        const ops = stepsBetween(a0, b0);
         if (!ops.length) return;
-        const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...CORE.diff(b, a)] };
+        const id = 's' + (++g), texts = textsOf(STEP_TEXT, ops), step = { label: label || '', ops: [{ o: 'g', g: id, ...(texts.length ? { texts } : {}) }, ...ops], inverse: [{ o: 'g', g: id }, ...stepsBetween(b0, a0)] };
         if (live.report) live.report(step); else client.localChange(step);   // `report`: the client's, or the class room's between them (live-classroom.js)
       };
       // In a class room nobody else edits the file open here, and the session's undo does not know it: the model's own steps do.

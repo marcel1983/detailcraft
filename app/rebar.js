@@ -29,7 +29,7 @@
  */
 import { t } from './i18n.js';
 import { cleanMore } from './foot-rec.js';   // what else a footing can have: pedestals, a top mat, laps, starters of further columns
-import { cutRun, lapOf, upperMat, pedestalBars } from './foot-more.js';
+import { cutRun, lapPlan, upperMat, pedestalBars } from './foot-more.js';
 import { rowsOf, zoneOf } from './foot-rows.js';
 import { moreProblems } from './foot-check.js';
 import { segments, tessellate } from './rc/bars.js';
@@ -212,10 +212,10 @@ export function footingBars(f) {
   const bx = BARS.get(f.mat.barX), by = BARS.get(f.mat.barY);
   // bottom layer: bars along local X (outermost), then bars along local Y on top of them
   const lapped = ({ b, along, run, across, s, z, down, role, key, leg, beside = null }) => {   // a mat's bars in pieces of the stock length, and the top mat's
-    const A = run - 2 * c, rows = down ? null : rowsOf(f, along), lay = rows || layout(across - 2 * c - b.db, s), lap = f.lap ? lapOf(f, b.name, { clear: lay.spacing - b.db, top: !!down && f.H - c > 300 }) : null, way = along === 'x' ? ex : ey, tDir = down ? [0, 0, -1] : ez, groups = new Map();
+    const A = run - 2 * c, rows = down ? null : rowsOf(f, along), lay = rows || layout(across - 2 * c - b.db, s), m = { b, A, leg, n: lay.n, clear: lay.spacing - b.db, top: !!down && f.H - c > 300 }, plan = f.lap ? lapPlan(f, m) : null, way = along === 'x' ? ex : ey, tDir = down ? [0, 0, -1] : ez, groups = new Map();
     for (let i = 0; i < lay.n; i++) {
       const at0 = rows ? rows.offs[i] : -across / 2 + c + b.db / 2 + i * lay.spacing, zone = rows?.band ? zoneOf(rows, i) : null, off = beside ? beside(at0, i, lay.n) : at0;
-      cutRun(f, b, A, leg, i, lay.n, lap).pieces.forEach((pc, k, all) => {
+      cutRun(f, m, plan, i).forEach((pc, k, all) => {
         const o = off + (k % 2 ? (i === lay.n - 1 ? -b.db : b.db) : 0), run0 = -run / 2 + c, one = all.length === 1, back = !one && pc.first && leg > 0, len = pc.e - pc.s;   // a first piece is drawn from its lap back to its hook
         const shape = !leg ? 'S' : one ? 'U' : pc.first || pc.last ? 'L' : 'S', dims = shape === 'U' ? { A: len, B: leg, C: leg } : shape === 'L' ? { A: len, B: leg } : { A: len }, u = run0 + (back ? pc.e : pc.s), id = shape + Math.round(len) + '|' + zone;
         const g = groups.get(id) || groups.set(id, { role, bar: b.name, shape, dims, count: 0, spacing: zone === null ? lay.spacing : rows.zones[zone].s, length: cutLength(shape, dims, b), sets: [], key, ...(zone === null ? {} : { zone }) }).get(id);

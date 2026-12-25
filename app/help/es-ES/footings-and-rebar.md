@@ -2,7 +2,7 @@
 title: Colocar zapatas con armadura
 summary: Colocar zapatas rectangulares con sus parrillas, pedestales y barras de arranque, comprobarlas y sacar sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, enano, parrilla superior, solape, longitud comercial, horquilla, plano de armado, cuadro de zapatas, cimentación, armadura, barras, losa de cimentación, arranques, espigas, tabla de doblado, lista de barras, hormigón, ganchos, recubrimiento
-from: f39ca1f5
+from: 48baa207
 ---
 
 Este tema trata de zapatas rectangulares bajo un pilar o varios. Las vigas, los pilares, los forjados y los muros se tratan en [Detallar hormigón armado](topic:reinforced-concrete). Cada zapata lleva una parrilla inferior en ambos sentidos y, si lo desea, barras de arranque que salen hacia arriba desde ella. Una zapata ya colocada también puede tener pedestales, parrilla superior, barras solapadas y arranques para más pilares. Las barras son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -79,11 +79,11 @@ Están en el panel de una zapata ya colocada, cada cosa bajo su título.
 
 **{{ui:Parrilla superior}}**: una segunda parrilla bajo la cara superior, con el recubrimiento y los ganchos de la inferior. Sus separadores no están en la lista.
 
-**{{ui:Solapes según la longitud comercial}}**: para zapatas largas. Las barras de las parrillas más largas que la longitud comercial se cortan y solapan, una sí y otra no más adelante. Un solape de 0 se calcula: clase B de ACI 318-19 25.5.2.1, mayor en una parrilla superior con más de 300 mm de hormigón debajo, o EN 1992-1-1 8.7.3 para barras H. DetailCraft necesita la resistencia del hormigón, escrita como 28 MPa, 4000 psi o C30/37. Sin ella no hace solapes y lo indica.
+**{{ui:Solapes según la longitud comercial}}**: para zapatas largas. Las barras de las parrillas más largas que la longitud comercial se cortan y solapan, con los solapes de barras vecinas alternados, en lugares distintos. Cada solape queda dentro de la zapata y fuera de los ganchos. Si la zapata es demasiado corta para eso, todas las barras se solapan en un mismo lugar y DetailCraft lo indica. Si la longitud comercial es demasiado corta para el solape, las barras quedan de una pieza y también lo indica. Un solape de 0 se calcula: clase B de ACI 318-19 25.5.2.1, mayor en una parrilla superior con más de 300 mm de hormigón debajo, o EN 1992-1-1 8.7.3 para barras H. DetailCraft necesita la resistencia del hormigón, escrita como 28 MPa, 4000 psi o C30/37. Sin ella no hace solapes y lo indica.
 
 **{{ui:Arranques de otros pilares}}**: para una zapata bajo varios pilares; cada grupo tiene su lugar, sus barras y su longitud sobre la zapata. Las {{ui:Barras de arranque}} de arriba siguen en el centro de la zapata; desactívelas si ahí no hay pilar.
 
-DetailCraft avisa si un pedestal tiene muy poca o demasiada armadura, cercos muy delgados o muy separados, barras que ningún cerco sujeta, poco recubrimiento, solapes cortos, barras que no entran lo suficiente en la zapata, y si hay barras más largas que la longitud comercial con los solapes desactivados. Con barras H indica cuáles de estas cosas no se comprueban. La resistencia de un pedestal nunca se comprueba.
+DetailCraft avisa si un pedestal tiene muy poca o demasiada armadura, cercos muy delgados, muy separados o unos dentro de otros, barras que ningún cerco sujeta, poco recubrimiento, solapes cortos, barras que no entran lo suficiente en la zapata, y si hay barras más largas que la longitud comercial: cualquiera con los solapes desactivados, y con ellos activados las que no llevan solape, como cercos y arranques. Con barras H indica cuáles de estas cosas no se comprueban. La resistencia de un pedestal nunca se comprueba.
 
 Un modelo con algo de esto se guarda para esta versión en adelante; {{ui:Guardar para 0.10}} lo indica y no guarda ninguna copia.
 

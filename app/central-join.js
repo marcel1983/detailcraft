@@ -15,6 +15,7 @@
  *        fit (its member is gone, it is another phase, …) is left out and named; the others still go in
  */
 import { stepsBetween } from './live.js';
+import { isFyDefault } from './foot-live.js';
 import { disagree } from './cmp-made.js';
 import { crossed, leftOn, without, marksOn, freeName, named, mayName } from './load-twice.js';
 
@@ -45,6 +46,11 @@ export function joinPlan(base, mine, theirs) {
   for (const x of trucks.values()) x.rest = without(x.load, x.on.flatMap((o) => o.ids));
   const inBase = (l, id) => (base[l] || []).find((x) => x.id === id), taken = (l, id) => (theirs[l] || []).filter((x) => x.id !== id).map((x) => x.name), fresh = (list, id, name) => { const has = new Set(taken(list, id).map((s) => s.toLowerCase())); if (!has.has(String(name).toLowerCase())) return name; const now = freeName(name, [...has]); names.push({ list, was: name, now }); return now; };
   for (let op of stepsBetween(base, mine)) {
+    if (isFyDefault(op)) {   // a footing's fy goes along with what needs it, wherever that went; it asks for nothing itself
+      const own = op.path.slice(0, 2).join('/'); groups.get(own)?.ops.push(op);
+      for (const c of clashes.values()) if (c.id.startsWith('both:' + own + '/')) c.ops.push(op);
+      continue;
+    }
     if (['lots', 'bundles', 'loads', 'plateNests', 'reportFormats'].includes(op.path[0])) {
       if (op.o === 'add' && op.path.length === 1 && !inBase(op.path[0], op.id) && !valueAt(theirs, [op.path[0], '#' + op.id])) op = { ...op, v: mayName(op.path[0], op.v) ? named(op.path[0], op.v, fresh(op.path[0], op.id, op.v.name)) : op.v }; else if (op.o === 'put' && op.path.length === 3 && op.path[2] === 'name') op = { ...op, v: fresh(op.path[0], op.path[1].slice(1), op.v) };
       const x = op.path[0] === 'loads' && trucks.get(op.o === 'add' ? op.id : op.path[1]?.slice(1));

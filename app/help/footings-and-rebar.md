@@ -80,11 +80,11 @@ These are in the panel of a placed footing, each under its own heading.
 
 **{{ui:Top mat}}** — a second mat under the top face, with the cover and hooks of the bottom one. Its chairs are not listed.
 
-**{{ui:Laps by the stock length}}** — for long footings. Bars of the mats longer than the stock are cut and lapped, every other bar further along. A lap of 0 is worked out: class B of ACI 318-19 25.5.2.1, longer for a top mat with more than 300 mm of concrete under it, or EN 1992-1-1 8.7.3 for H bars. DetailCraft needs the concrete's strength for it, written like 28 MPa, 4000 psi or C30/37. Without it no lap is made and it says so.
+**{{ui:Laps by the stock length}}** — for long footings. Bars of the mats longer than the stock are cut and lapped, with the laps of neighboring bars at different places. Every lap stays inside the footing and clear of the hooks. In a footing too short for that, all bars are lapped at one place, and DetailCraft says so. When the stock is too short for the lap, the bars stay in one piece and it says that too. A lap of 0 is worked out: class B of ACI 318-19 25.5.2.1, longer for a top mat with more than 300 mm of concrete under it, or EN 1992-1-1 8.7.3 for H bars. DetailCraft needs the concrete's strength for it, written like 28 MPa, 4000 psi or C30/37. Without it no lap is made and it says so.
 
 **{{ui:Starters of further columns}}** — for a footing under several columns: each group has its own place, bars and projection. The {{ui:Starter bars}} above stay in the middle of the footing; turn them off when no column stands there.
 
-DetailCraft warns about too little or too much steel in a pedestal, ties too thin or too far apart, bars no tie holds, little cover, short laps, bars that do not go deep enough into the footing, and bars longer than the stock when laps are off. With H bars it says which of these are not checked. The strength of a pedestal is never checked.
+DetailCraft warns about too little or too much steel in a pedestal, ties too thin, too far apart or standing in each other, bars no tie holds, little cover, short laps, bars that do not go deep enough into the footing, and bars longer than the stock: any of them when laps are off, and with laps on those that get none, such as ties and starters. With H bars it says which of these are not checked. The strength of a pedestal is never checked.
 
 A model with any of this is saved for this version on; {{ui:Save for 0.10}} says so and saves no copy.
 

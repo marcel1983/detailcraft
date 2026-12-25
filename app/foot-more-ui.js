@@ -8,7 +8,8 @@
  */
 import { BARS, FOOTING_DEFAULTS } from './rebar.js';
 import { PED_DEFAULTS, LAP_DEFAULTS, MAX_PEDS, MAX_MORE, inFoot, usesMore } from './foot-rec.js';
-import { pedestal, lapOf } from './foot-more.js';
+import { pedestal, matsOf, lapPlan } from './foot-more.js';
+import { lapStop } from './foot-check.js';
 import { bandOf, rowsOf } from './foot-rows.js';
 import { t } from './i18n.js';
 
@@ -44,6 +45,13 @@ export function mountFootMore(ui) {
   const fold = (id, key, title, nodes, force = false) => { const d = el('details', { className: 'dc-block', dataset: { footFold: key }, open: force || open.has(id + key) }, el('summary', { className: 'dc-sub' }, title), ...nodes); d.addEventListener('toggle', () => { if (d.open) open.add(id + key); else open.delete(id + key); }); return d; };
   const grid = (...rows) => el('div', { className: 'dc-props' }, ...rows.flat()), bar = (v, go) => selectIn(ui.barGroups(), v, go);
 
+  /** The laps the mats have, each by its name; why there are none. */
+  function lapWords(f) {
+    const all = matsOf(f).map((m) => [m, lapPlan(f, m)]), has = all.filter(([, p]) => p.at), stop = [...new Set(all.map(([m, p]) => lapStop(f, m, p)).filter(Boolean).map((x) => t(...x)))];
+    const list = (apart) => [...new Set(has.filter(([, p]) => p.apart === apart).map(([m, p]) => t(m.key[0] === 'u' ? 'foot.sheet.upper-half' : 'foot.sheet.lower-half') + ' ' + ui.label(m.b.name) + ' ' + mm(p.len) + (p.clause ? ' (' + p.clause + ')' : '')))].join(', ');
+    return [...[true, false].filter(list).map((apart) => t(apart ? 'foot.lap.says' : 'foot.lap.beside', { list: list(apart) })), ...stop].join(' ') || t('foot.lap.short');
+  }
+
   function form(f, set) {
     const out = [], id = f.id, put = (patch) => set(usesMore({ ...f, ...patch }) && f.fy === undefined ? { ...patch, fy: ui.fy() } : patch), num = (key, v, go, o) => field(t('foot.f.' + key), numIn(v, go, o));
     const list = (key) => ({ at: (i, patch) => put({ [key]: f[key].map((p, k) => (k === i ? { ...p, ...patch } : p)) }), out: (i) => put({ [key]: f[key].length > 1 ? f[key].filter((_, k) => k !== i) : null }) });
@@ -75,8 +83,8 @@ export function mountFootMore(ui) {
     out.push(fold(id, 'upper', t('foot.upper.title') + (u ? ' ✓' : ''), [grid(field(t('foot.upper.on'), check(!!u, (v) => { open.add(id + 'upper'); put({ upper: v ? { barX: f.mat.barX, sX: f.mat.sX, barY: f.mat.barY, sY: f.mat.sY } : null }); })), ...(u ? [field(t('foot.f.ux'), bar(u.barX, (v) => up({ barX: v }))), num('usx', u.sX, (v) => up({ sX: v }), { min: 50 }), field(t('foot.f.uy'), bar(u.barY, (v) => up({ barY: v }))), num('usy', u.sY, (v) => up({ sY: v }), { min: 50 })] : [])), ...(u ? [el('p', { className: 'dc-note' }, t('foot.upper.note'))] : [])]));
 
     // laps by the stock length
-    const l = f.lap, lap = (patch) => put({ lap: { ...l, ...patch } }), says = l ? [[f.mat.barX, 'x'], [f.mat.barY, 'y']].map(([b, way]) => { const q = lapOf(f, b, { clear: rowsOf(f, way).spacing - BARS.get(b).db }); return ui.label(b) + ' ' + mm(q.len) + (q.clause ? ' (' + q.clause + ')' : ''); }) : [];
-    out.push(fold(id, 'lap', t('foot.lap.title') + (l ? ' ✓' : ''), [grid(field(t('foot.lap.on'), check(!!l, (v) => { open.add(id + 'lap'); put({ lap: v ? { ...LAP_DEFAULTS, stock: ui.stock() } : null }); })), ...(l ? [num('stock', l.stock, (v) => lap({ stock: v }), { min: 3000 }), num('lap', l.len, (v) => lap({ len: v }), { min: 0 })] : [])), el('p', { className: 'dc-note' }, l ? t('foot.lap.says', { list: [...new Set(says)].join(', ') }) : t('foot.lap.none'))]));
+    const l = f.lap, lap = (patch) => put({ lap: { ...l, ...patch } }), says = l ? lapWords(f) : '';
+    out.push(fold(id, 'lap', t('foot.lap.title') + (l ? ' ✓' : ''), [grid(field(t('foot.lap.on'), check(!!l, (v) => { open.add(id + 'lap'); put({ lap: v ? { ...LAP_DEFAULTS, stock: ui.stock() } : null }); })), ...(l ? [num('stock', l.stock, (v) => lap({ stock: v }), { min: 3000 }), num('lap', l.len, (v) => lap({ len: v }), { min: 0 })] : [])), el('p', { className: 'dc-note' }, l ? says : t('foot.lap.none'))]));
 
     // starters of further columns
     const M = list('more'), more = (f.more || []).map((s, i) => fold(id, 'more' + i, t('foot.more.name', { n: i + 1, x: mm(s.x), y: mm(s.y) }), [grid(num('px', s.x, (v) => M.at(i, { x: v })), num('py', s.y, (v) => M.at(i, { y: v })), field(t('app.foot.bar'), bar(s.bar, (v) => M.at(i, { bar: v }))), ...['nx', 'ny'].map((k) => field(t('app.foot.' + k), numIn(s[k], (v) => M.at(i, { [k]: v }), { min: 1, step: 1 }))), ...['sx', 'sy'].map((k) => field(t('app.foot.' + k), numIn(s[k], (v) => M.at(i, { [k]: v }), { min: 50 }))), field(t('app.foot.projection'), numIn(s.projection, (v) => M.at(i, { projection: v }), { min: 0 })), field(t('app.foot.hook'), check(s.hook, (v) => M.at(i, { hook: v })))),

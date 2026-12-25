@@ -2,7 +2,7 @@
 title: Colocar zapatas con varillas
 summary: Coloque zapatas rectangulares con sus parrillas, pedestales y varillas de arranque, revíselas y saque sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, dado, parrilla superior, traslape, largo comercial, estribo suplementario, plano de armado, tabla de zapatas, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
-from: f39ca1f5
+from: 48baa207
 ---
 
 Este tema trata de zapatas rectangulares bajo una columna o varias. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Una zapata ya colocada también puede tener pedestales, parrilla superior, varillas traslapadas y arranques para más columnas. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -79,11 +79,11 @@ Están en el panel de una zapata ya colocada, cada cosa bajo su título.
 
 **{{ui:Parrilla superior}}**: una segunda parrilla bajo la cara superior, con el recubrimiento y los ganchos de la inferior. Sus silletas no están en la lista.
 
-**{{ui:Traslapes según el largo comercial}}**: para zapatas largas. Las varillas de las parrillas más largas que el largo comercial se cortan y traslapan, una sí y otra no más adelante. Un traslape de 0 se calcula: clase B de ACI 318-19 25.5.2.1, mayor en una parrilla superior con más de 300 mm de concreto debajo, o EN 1992-1-1 8.7.3 para varillas H. DetailCraft necesita la resistencia del concreto, escrita como 28 MPa, 4000 psi o C30/37. Sin ella no hace traslapes y lo dice.
+**{{ui:Traslapes según el largo comercial}}**: para zapatas largas. Las varillas de las parrillas más largas que el largo comercial se cortan y traslapan, con los traslapes de varillas vecinas alternados, en lugares distintos. Cada traslape queda dentro de la zapata y fuera de los ganchos. Si la zapata es muy corta para eso, todas las varillas se traslapan en un mismo lugar y DetailCraft lo dice. Si el largo comercial es muy corto para el traslape, las varillas quedan de una pieza y también lo dice. Un traslape de 0 se calcula: clase B de ACI 318-19 25.5.2.1, mayor en una parrilla superior con más de 300 mm de concreto debajo, o EN 1992-1-1 8.7.3 para varillas H. DetailCraft necesita la resistencia del concreto, escrita como 28 MPa, 4000 psi o C30/37. Sin ella no hace traslapes y lo dice.
 
 **{{ui:Arranques de otras columnas}}**: para una zapata bajo varias columnas; cada grupo tiene su lugar, sus varillas y su longitud sobre la zapata. Las {{ui:Varillas de arranque}} de arriba siguen en el centro de la zapata; desactívelas si ahí no hay columna.
 
-DetailCraft avisa si un pedestal tiene muy poco o demasiado acero, estribos muy delgados o muy separados, varillas que ningún estribo sujeta, poco recubrimiento, traslapes cortos, varillas que no entran lo suficiente en la zapata, y si hay varillas más largas que el largo comercial con los traslapes desactivados. Con varillas H dice cuáles de estas cosas no se revisan. La resistencia de un pedestal nunca se revisa.
+DetailCraft avisa si un pedestal tiene muy poco o demasiado acero, estribos muy delgados, muy separados o unos dentro de otros, varillas que ningún estribo sujeta, poco recubrimiento, traslapes cortos, varillas que no entran lo suficiente en la zapata, y si hay varillas más largas que el largo comercial: cualquiera con los traslapes desactivados, y con ellos activados las que no llevan traslape, como estribos y arranques. Con varillas H dice cuáles de estas cosas no se revisan. La resistencia de un pedestal nunca se revisa.
 
 Un modelo con algo de esto se guarda para esta versión en adelante; {{ui:Guardar para 0.10}} lo dice y no guarda ninguna copia.
 
