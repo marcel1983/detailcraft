@@ -70,6 +70,18 @@ body.app-shell.shell-zoomed .ccp.ccp-v2 { zoom: var(--shell-panel-zoom, 1); }
 .ccp-none { margin: .5rem 0; color: var(--ink-2); }
 .ccp-grp-h { margin: .5rem 0 .25rem; font-size: var(--fs-sm); font-weight: 700; text-transform: none; }
 .ccp-grp-n { color: var(--ink-2); font-weight: 400; }
+.ccp-grp-b { display: flex; align-items: baseline; gap: .35rem; width: 100%; padding: .2rem .25rem; font: inherit; font-weight: 500; text-align: left; color: var(--ink); background: transparent; border: 0; border-radius: var(--radius); cursor: pointer; }
+.ccp-grp-n { margin-left: auto; font-variant-numeric: tabular-nums; }
+.ccp-grp-b:hover { background: var(--sheet); }
+.ccp-grp-t { min-width: 0; overflow-wrap: anywhere; }
+.ccp-grp-c { transition: transform .12s; }
+.ccp-grp-b[aria-expanded="true"] .ccp-grp-c { transform: rotate(90deg); }
+.ccp-ico-error { color: var(--layer-red); }
+.ccp-ico-warning { color: var(--layer-ochre); }
+.ccp-ico-note { color: var(--layer-blue); }
+.ccp-more { margin: .25rem 0 .5rem .5rem; }
+.ccp-checking { margin: 0; color: var(--ink-2); font-style: italic; }
+@media (prefers-reduced-motion: reduce) { .ccp-grp-c { transition: none; } }
 .ccp-row { padding: .3rem 0 .4rem .5rem; border-left: 3px solid var(--line); margin-bottom: .25rem; }
 .ccp-row.ccp-error { border-left-color: var(--layer-red); }
 .ccp-row.ccp-warning { border-left-color: var(--layer-ochre); }
@@ -96,9 +108,10 @@ body.app-shell.shell-zoomed .ccp.ccp-v2 { zoom: var(--shell-panel-zoom, 1); }
 .ccp-reason { width: 100%; font: inherit; padding: .3rem .45rem; color: var(--ink); background: var(--sheet); border: var(--pen-1) solid var(--line); border-radius: var(--radius); }
 .ccp-err { margin: 0; color: var(--layer-red); }
 
+.ccp-mark[hidden], .ccp-mark-n[hidden] { display: none; }
 .ccp-marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
 .ccp-mark {
-  position: absolute; transform: translate(-50%, -100%); pointer-events: auto; display: inline-flex; align-items: center; gap: .15rem;
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: auto; display: inline-flex; align-items: center; gap: .15rem;
   min-width: 1.6rem; min-height: 1.6rem; padding: .1rem .25rem; font: inherit; font-size: .8125rem; font-weight: 700; line-height: 1;
   color: var(--ink); background: var(--sheet-2); border: var(--pen-2) solid currentColor; border-radius: var(--radius); cursor: pointer;
 }

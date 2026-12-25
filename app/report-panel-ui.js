@@ -9,6 +9,7 @@ import { dcProblems } from './problems-detailcraft.js';
 import { lazyStrings as langStrings } from './i18n.js';
 let langStringsOnce = null;
 import { el } from './ui-util.js';
+import { longList } from './long-list.js';
 import { t as tr } from './i18n.js';
 import { bomTables, fastenerNotes } from './marks.js';
 import { studList } from './studs.js';
@@ -32,12 +33,13 @@ export function mountReportPanel(ctx) {
       // 0.7.1 → 0.8: with the shell's Problems panel, a line that opens it, and the problems accepted there marked here
       const sharedIds = window.ccProblems && ST.problemsSync ? dcProblems(ST.built, ST.model.state, { strings: (langStringsOnce ||= langStrings()) }).map((p) => 'detailcraft.build:' + p.code + ':' + (p.about[0] ? p.about[0].kind + ':' + p.about[0].id : '') + (p.part ? '#' + p.part : '')) : null;
       if (sharedIds && ST.built.problems.length) out.push(el('p', { className: 'dc-note', dataset: { problemsShared: '' } }, tr('problems.tab.shared'), ' ', el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => window.ccProblems.open() }, tr('problems.tab.open'))));
+      out.push(el('p', { className: 'dc-note', role: 'status', hidden: !ST.late.busy(), dataset: { lateNote: '' } }, tr('problems.checking')));
       if (!ST.built.problems.length) out.push(el('p', { className: 'dc-note' }, tr('app.rep.problems.none')));
-      else out.push(el('ul', { className: 'dc-msgs' }, ...ST.built.problems.map((x, i) => {
+      else out.push(...longList(el('ul', { className: 'dc-msgs' }), ST.built.problems, (x, i) => {
         const ref = x.ref?.startsWith('m') ? { kind: 'member', id: x.ref } : x.ref?.startsWith('j') ? { kind: 'conn', id: x.ref } : x.ref?.startsWith('f') ? { kind: 'footing', id: x.ref } : x.ref?.startsWith('s') ? { kind: 'stair', id: x.ref } : x.ref?.startsWith('y') ? { kind: 'weld', id: x.ref } : null;
         const acc = sharedIds && window.ccProblems.store.get(sharedIds[i])?.accepted;
         return el('li', { className: (x.hard ? 'is-hard' : '') + (acc ? ' is-accepted' : '') }, byName(x.text, ST.model.state, ST.marks), acc ? el('span', { className: 'dc-note' }, ' ' + tr('problems.tab.accepted', { reason: acc.reason })) : null, ref ? el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { setTool('select'); select(ref); } }, tr('app.rep.select')) : null);
-      })));
+      }));
     } else if (ST.reportTab === 'bom') {
       const t = bomTables(ST.marks, ST.built.bolts, ST.inForce.dims, ST.built), w = withUnits(ST.inForce.dims, weightCols);
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, withUnits(ST.inForce.dims, () => headText(tr(w.gross ? 'app.rep.parts' : 'app.rep.parts.net', { kg: weightText(w.gross ? t.totalWeight : t.totalNet) })))), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBom }, tr('app.rep.csv')), excel(), ownReports()),

@@ -122,8 +122,20 @@ Warnings do not stop a connection or footing from building; they ask you to chec
 | This is not a DetailCraft model. | A JSON file from another program |
 | This model was saved by a newer DetailCraft (format 2). | Open it in the newer DetailCraft that saved it |
 | That file is too big to be a DetailCraft model. | Over 400 MB |
+| This file is larger than the app opens | It holds more members, connections or the like than fit; the message says how many would be left out. Cancel, and split it in two where it was made |
+| The check stopped with an error: not checked | One of the lists in {{ui:Problems}} could not be worked out. It is empty for that reason, not because all is well. Save, open the model again, and report it if it comes back |
 
 When a file opens with warnings such as "2 members were not valid and left out.", the rest of the model is fine. Do not save over the original until you have checked what was left out.
+
+## A large model
+
+With thousands of members the window goes on answering while it works:
+
+- After you open or change a model, the picture comes first. The lists in {{ui:Problems}} follow; while they do, a line says that the model is being checked. A report, PDF or CSV of the problems waits until the check has ended. If you change the model meanwhile, the check starts again and keeps what it had for the connections you did not touch.
+- {{ui:Problems}} are grouped by what is wrong. Press a group to see its lines; more are made as you scroll. The numbers on the view join problems that are close together; move closer to separate them.
+- Parts, bolts and holes that are too small to be seen from far off are not drawn until you come closer. They can still be selected.
+
+If it is still slow, hide the phases you are not working on or the bolts, close other tabs, and check that the browser uses hardware acceleration (see [The 3D view is missing](topic:troubleshooting#the-3d-view-is-missing)). Above about 5,000 members, a file for each phase or area is more comfortable to work in.
 
 ## Exports
 

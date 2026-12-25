@@ -182,7 +182,8 @@ export const VERSION_CURVED = 14;      // written only when a member is rolled t
 export const VERSION_STAIR = 15;       // written only when a stair has turns, landings and storeys (steelstair/stair-rec.js, gen: 2): an older build would leave it out. It says it cannot read the file
 export const VERSION_JOINTS = 16;      // written only when a model has something newer than the stairs above (sixteen.js): slotted holes and bolt tightening, newer end plates and splices, concrete round anchors or an embedded plate, welded miters, flanges on a tube, turned haunches, cuts of any shape. An older build would lose it or make another piece. It says it cannot read the file
 export const VERSION_REPORTS = 17;     // written only when the model has report formats of its own (orep-rec.js): an older build would lose them. It says it cannot read the file
-export const VERSION_FOOT = 18;        // written only when a footing has pedestals, a top mat, laps or starters of further columns (foot-rec.js usesFootings): an older build would leave them out. It says it cannot read the file
+export const VERSION_MANY = 18;        // written only when the model holds more connections than builds before it read of a file (OLD_FILE_MAX): they would leave the rest out. They say they cannot read the file
+export const VERSION_FOOT = 19;        // written only when a footing has pedestals, a top mat, laps or starters of further columns (foot-rec.js usesFootings): an older build would leave them out. It says it cannot read the file
 export const VERSION_LAST = VERSION_FOOT;   // the newest this build reads
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
@@ -199,7 +200,11 @@ function dropIds(connections, members, conns, footings, seen = () => {}) {
 const usesRules = (rc) => /"rule":/.test(JSON.stringify((rc && rc.elements) || []));
 export const MAX_PHASE = 999;
 /** The most of each thing a file is read with. */
-export const FILE_MAX = Object.freeze({ members: 20000, connections: 20000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, gens: MAX_GENS, welds: MAX_HAND_WELDS });
+export const FILE_MAX = Object.freeze({ members: 20000, connections: 40000, footings: 5000, bolts: 200000, stairs: 2000, plant: 2000, gens: MAX_GENS, welds: MAX_HAND_WELDS });
+/** The most connections a build before file version 18 reads; more of them, in the model or in a version kept with a name (ver-rec.js): usesMany. */
+export const OLD_FILE_MAX = Object.freeze({ connections: 20000 });
+export const holdsMany = (s) => (s.connections?.length || 0) > OLD_FILE_MAX.connections;
+export const usesMany = (s) => holdsMany(s) || !!s.versions?.some((v) => v.n?.conns > OLD_FILE_MAX.connections);
 /** How many things more than that the model holds: saved, they would be in the file and not come back from it. */
 export const overFile = (s) => Object.entries(FILE_MAX).reduce((n, [k, max]) => n + Math.max(0, (s[k]?.length || 0) - max), 0);
 export const MEMBER_TYPES = ['beam', 'column', 'brace', 'plate'];
@@ -232,14 +237,25 @@ function withUsedPhases(phases, state) {
 }
 /** Which phase a connection is in: its main member's. */
 export function connPhase(state, c) {
-  const main = state.members.find((m) => m.id === mainOf(c));
+  const id = mainOf(c), main = state.members.find((m) => m.id === id);
   return main?.phase || 1;
+}
+/** The same for many connections of one model: (c) => its phase, with the members listed once. */
+export function connPhases(state) {
+  const by = new Map(state.members.map((m) => [m.id, m.phase || 1]));
+  return (c) => by.get(mainOf(c)) || 1;
 }
 /** The phase a selected thing is shown with ({ kind, id }). A loose bar and a picture are in no phase (0): they are always shown. */
 export function refPhase(state, r) {
   if (r.kind === 'conn') return connPhase(state, state.connections.find((c) => c.id === r.id));
   const list = { member: state.members, footing: state.footings, stair: state.stairs, rc: state.rc?.elements }[r.kind];
   return list ? list.find((x) => x.id === r.id)?.phase || 1 : 0;
+}
+/** The same for many of them: (ref) => its phase, with each list gone through once. */
+export function refPhases(state) {
+  const ofConn = connPhases(state), conns = new Map(state.connections.map((c) => [c.id, c])), of = (l) => new Map((l || []).map((x) => [x.id, x.phase || 1]));
+  const by = { member: of(state.members), footing: of(state.footings), stair: of(state.stairs), rc: of(state.rc?.elements) };
+  return (r) => (r.kind === 'conn' ? ofConn(conns.get(r.id)) : by[r.kind] ? by[r.kind].get(r.id) || 1 : 0);
 }
 
 /** A starter model: 3 × 2 grid bays at 6 m, two levels. */
@@ -296,6 +312,21 @@ export function defaultsFor(type) {
     case 'plate': return { profile: 'PL20x200', material: 'A36', position: 'middle', rotation: 0 };
     default: return { profile: 'W16x26', material: 'A992', position: 'top', rotation: 0 };
   }
+}
+
+const PLACES = new WeakMap();   // a model's state → { members, connections: { at: id → its place when it was last seen, missed } }
+const SEEK = { members: (l, id) => l.findIndex((x) => x.id === id), connections: (l, id) => l.findIndex((x) => x.id === id) };   // one look for each list, on purpose: the engine is slower with one for both
+/**
+ * The member or connection with that id, or null (no two have one id). Its place is remembered and believed only while it is still the one there; else the list is looked
+ * through as ever. At every tenth one found that way the places of all are noted again: many asked for one after the other cost one look each, not one through the list.
+ * A number that is not in the list never makes them be noted: it has no place to remember, and noting them costs more than looking.
+ */
+function byNumber(state, name, id) {
+  const list = state[name]; let P = PLACES.get(state); if (!P) PLACES.set(state, P = {});
+  const K = P[name] ||= { at: new Map(), missed: 9 }, here = list[K.at.get(id)]; if (here?.id === id) return here;
+  const i = SEEK[name](list, id); if (i < 0) return null;
+  if (++K.missed >= 10) { K.missed = 0; K.at = new Map(list.map((x, j) => [x.id, j])); } else K.at.set(id, i);
+  return list[i];
 }
 
 /** Where the next model starts counting its versions: no two models share a number, so a panel that keeps a result by version never shows one model's for another. */
@@ -466,6 +497,7 @@ export class Model {
     if (this.state.stairs?.some((x) => x.gen > 1)) out.version = VERSION_STAIR;
     if (usesSixteen(this.state)) out.version = VERSION_JOINTS;
     if (usesFormats(out)) out.version = VERSION_REPORTS;
+    if (usesMany(out)) out.version = VERSION_MANY;
     if (usesFootings(this.state)) out.version = VERSION_FOOT;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
@@ -476,9 +508,9 @@ export class Model {
   }
   picture(id) { return (this.state.pictures || []).find((p) => p.id === id) || null; }
 
-  /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut }. Throws a plain message. */
+  /** Replaces the model with a file's contents (untrusted). Returns { warnings, cut, left }. Throws a plain message. */
   load(text) {
-    const { state, warnings, idsText, pictureSrcs, issueCopies, refFiles, cut } = readModel(text);   // cut: the file held more than this app opens
+    const { state, warnings, idsText, pictureSrcs, issueCopies, refFiles, cut, left } = readModel(text);   // cut: the file held more than this app opens; left: [{ what, n, max }], what a list of FILE_MAX or 'other'
     this.state = state;
     dropBlocks(this);   // 0.11 DC.27: the opener takes a new block (takeIdBlock)
     this.idsTexts = idsTextStore();
@@ -493,7 +525,7 @@ export class Model {
     this.version++; this.savedVersion = this.version;
     this._note(null);
     this.emit('load');
-    return { warnings, cut };
+    return { warnings, cut, left };
   }
   /** 0.11 DC.27: a file was opened: this session hands out its new ids from a random tag of its own (history/ids.js), so two people
    *  adding members to the same file do not make the same id. `seq` is the next number; the raise is not an undo step. */
@@ -512,8 +544,8 @@ export class Model {
     this.emit('load');
   }
 
-  member(id) { return this.state.members.find((m) => m.id === id) || null; }
-  connection(id) { return this.state.connections.find((c) => c.id === id) || null; }
+  member(id) { return byNumber(this.state, 'members', id); }
+  connection(id) { return byNumber(this.state, 'connections', id); }
   footing(id) { return this.state.footings.find((f) => f.id === id) || null; }
   stair(id) { return (this.state.stairs || []).find((x) => x.id === id) || null; }
   plant(id) { return (this.state.plant || []).find((x) => x.id === id) || null; }   // 0.13 FX.745
@@ -1032,7 +1064,7 @@ class Tx {
     return id;
   }
   updateConnection(id, params) {
-    const c = this._s.connections.find((x) => x.id === id);
+    const c = byNumber(this._s, 'connections', id);
     if (!c) throw new Error(t('model.err.conn-gone'));
     const next = { ...c.params }, later = laterParams(c.type), fresh = newParams(c.type);
     for (const [k, v] of Object.entries(params)) {
@@ -1050,7 +1082,7 @@ class Tx {
   }
   /** What a connection has beside its params, whole: { extra, design } (conn-kinds.js), each only if named; null takes it away. */
   setConnFields(id, fields) {
-    const c = this._s.connections.find((x) => x.id === id);
+    const c = byNumber(this._s, 'connections', id);
     if (!c) throw new Error(t('model.err.conn-gone'));
     const next = cleanFields(c, { extra: c.extra, design: c.design, ...fields });
     for (const k of ['extra', 'design']) { delete c[k]; if (next[k]) c[k] = next[k]; }
@@ -1079,7 +1111,7 @@ class Tx {
   removeTemplate(id) { this._s.connTemplates = (this._s.connTemplates || []).filter((x) => x.id !== id); }
   /** A connection that stays on the same steel when member `id` is turned end for end (conn-kinds.js turns). */
   swapConnectionEnd(cid, id) {
-    const c = this._s.connections.find((x) => x.id === cid), was = c && kindAsk(c, 'ends', c)?.find(([m]) => m === id)?.[1];
+    const c = byNumber(this._s, 'connections', cid), was = c && kindAsk(c, 'ends', c)?.find(([m]) => m === id)?.[1];
     if (was) { kindAsk(c, 'setEnd', c, id, was === 'start' ? 'end' : 'start'); this._ci = null; }
   }
   removeConnections(ids) { const set = new Set(ids); this._s.connections = this._s.connections.filter((c) => !set.has(c.id)); this._dropConnIds(); this._dropWelds(ids); }
@@ -1762,6 +1794,8 @@ export function readModel(text) {
   for (const id of ids) maxSeq = Math.max(maxSeq, Number(id.slice(1)) || 0);
   s.seq = Math.max(Number(j.seq) || 1, maxSeq + 1);
   if (twice) warnings.push(t('model.warn.twice', { n: twice }));
+  const left = Object.entries(FILE_MAX).filter(([k, max]) => Array.isArray(j[k]) && j[k].length > max).map(([k, max]) => ({ what: k, n: j[k].length - max, max }));
+  const rest = over - left.reduce((n, x) => n + x.n, 0); if (rest > 0) left.push({ what: 'other', n: rest });   // levels, sizes, holes of one member …
   if (over) warnings.unshift(t('model.warn.cut', { n: over }));
-  return { state: s, warnings, cut: over > 0, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refTexts };
+  return { state: s, warnings, cut: over > 0, left, idsText: idsRec ? idsRec.text : null, pictureSrcs: pics.srcs, issueCopies: j.issueCopies ? readCopies(j.issueCopies, s.issues, idsHash) : [], refFiles: refTexts };
 }

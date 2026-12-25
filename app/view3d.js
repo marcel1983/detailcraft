@@ -57,6 +57,8 @@ import { tessellate } from './rc/bars.js';
 import { meshWires, MESH_OUTLINE_ABOVE } from './rc/mesh.js';   // MW.407
 import { lassoMode, nextMode, thin } from './lasso-core.js';
 import { snapOffset } from './transform.js';
+import { PieceBatch, sightOf } from './view-batch.js';   // the parts of one color, only those in sight
+import { BoltZones, PlugZones, cellSize, plainBar } from './view-zones.js';   // bolts and hole plugs by cells
 import { TrueView } from './true-view.js';   // holes as real cuts, for the parts that are near
 import { drawMoreGrids, drawWorkPlane, drawElevationMarks, planeCuts, shownSpan } from './view3d-planes.js';   // the further grids, the work plane, elevations of any plane
 import { snapIn, fromPlane, toPlane } from './work-plane.js';
@@ -268,19 +270,16 @@ export class View3D {
 
   render() {
     if (this._raf) return;
-    this._raf = requestAnimationFrame(() => { this._raf = 0; this.boltLod(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); this.onRender?.(); this.trueCuts.settle(); });
+    this._raf = requestAnimationFrame(() => { this._raf = 0; if (this.small(10)) this.render(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); this.onRender?.(); this.trueCuts.settle(); });
   }
-  renderNow() { this.boltLod(); this.modelLayer?.detail(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); }
-  /** Heads, nuts and washers are drawn only while a 20 mm bolt is over BOLT_DETAIL_PX pixels across where the view looks: from far off
-   *  the bolts are the plain cylinders they were, so moving about a whole model costs what it did. */
-  boltLod() {
-    const hw = this.inc?.boltHw;
-    if (!hw || !hw.length) return;
-    const c = this.camera, H = this.renderer.domElement.clientHeight || 600;
-    const px = c.isOrthographicCamera ? 0.02 * H * c.zoom / (c.top - c.bottom)
-      : 0.02 * H / (2 * c.position.distanceTo(this.controls.target) * Math.tan(c.fov * Math.PI / 360));
-    const on = this.showBolts && px >= BOLT_DETAIL_PX;
-    for (const m of hw) m.visible = on;
+  renderNow() { this.small(Infinity); this.modelLayer?.detail(); this.cloudLayer?.detail(); this.renderer.render(this.scene, this.camera); }
+  /** Before a frame: what the cells of bolts and of hole plugs show (view-zones.js). True: heads and nuts are still to be made, `budget` ms were used. */
+  small(budget) {
+    if (!this.inc && !this.zones) return false;
+    this.camera.updateMatrixWorld();
+    const sight = sightOf(this.camera, this.root.matrixWorld, this.renderer.domElement.clientHeight || 600);
+    this.inc?.plugs.look(sight);
+    return !!this.zones?.look(sight, this.showBolts, budget);
   }
 
   clearGroup(g) {
@@ -338,13 +337,13 @@ export class View3D {
     // parts
     const holeGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
     holeGeo.rotateX(Math.PI / 2);          // axis along z
-    const holes = [];
+    const holes = [];   // only without batches: else each part's are in its record
     const shown = (ph) => !this.hiddenPhases.has(ph || 1);
-    // 0.10 PERF.36: a scene of one Mesh + one edge object per part is 2 draw calls a part (1,925 for 948 parts). With BatchedMesh the parts are one draw call per
-    // material and all the edges one object; a selected part is drawn by a mesh of its own (see applySelection), so every material and pick stays what it was.
+    // 0.10 PERF.36: a scene of one Mesh + one edge object per part is 2 draw calls a part (1,925 for 948 parts). With batches (view-batch.js) the parts are one object per
+    // material, a twin of it for the picked ones, and the edges one for each cell of the model.
     const batch = this.batchParts !== false && typeof THREE.BatchedMesh === 'function';
     const recs = [], edgeChunks = [], partBox = new THREE.Box3();
-    this.selMeshes = []; this.batches = [];
+    this.picked = []; this.batches = [];
     for (const p of built.parts) {
       if (!shown(p.phase)) continue;
       const ent = this.partEntry(p), geo = ent.geo;   // 0.10 PERF.36: one geometry (and its edges) per profile, length and cuts, shared by the parts that are alike and kept between rebuilds
@@ -379,37 +378,32 @@ export class View3D {
         if (p.bends) local = foldedLocal(p.bends, c, local);
         for (const off of slotPlugs(h)) {
           const hm = basis.clone().multiply(off.multiply(local));
-          holes.push(hm);
-          if (rec) rec.holes.push(hm);
+          if (rec) rec.holes.push(hm); else holes.push(hm);
         }
       }
     }
-    // the holes: room for more (an edit that adds parts draws their holes in it; PERF.36)
-    let holeMesh = null;
-    if (holes.length || batch) {
-      holeMesh = new THREE.InstancedMesh(holeGeo, this.mats.hole, Math.max(1, batch ? holes.length + Math.max(256, Math.ceil(holes.length * 0.05)) : holes.length));
+    if (holes.length) {
+      const holeMesh = new THREE.InstancedMesh(holeGeo, this.mats.hole, holes.length);
       holes.forEach((mx, i) => holeMesh.setMatrixAt(i, mx));
-      holeMesh.count = holes.length;
-      if (batch) holeMesh.frustumCulled = false;   // it grows in place (updateParts): no box worked once
       this.root.add(holeMesh);
     }
     // bolts and rods
-    const bolts = built.bolts.filter((b) => shown(b.phase));
-    let boltMesh = null;
-    if (bolts.length) {
-      const g = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
-      g.translate(0, 0.5, 0);               // from the head along +y
-      const im = new THREE.InstancedMesh(g, this.mats.bolt, bolts.length);
-      bolts.forEach((b, i) => {
-        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3(b.axis));
-        im.setMatrixAt(i, new THREE.Matrix4().compose(v3(b.head), q, new THREE.Vector3(b.d, b.length, b.d)));
-      });
+    const bolts = built.bolts.filter((b) => shown(b.phase)), g = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+    g.translate(0, 0.5, 0);               // from the head along +y
+    this.zones = null;
+    if (batch) {
+      const thin = plainBar(); thin.translate(0, 0.5, 0);
+      this.zones = new BoltZones({ root: this.root, pickables: this.pickables, cell: cellSize(bolts.map((b) => b.head)), full: g, plain: thin, numbers: boltNumbers, place: boltPlace, hardware: (l) => this.boltHardware(l), material: this.mats.bolt });
+      this.zones.set(bolts);
+    } else if (bolts.length) {
+      const im = new THREE.InstancedMesh(g, this.mats.bolt, bolts.length), M = new THREE.Matrix4();
+      bolts.forEach((b, i) => im.setMatrixAt(i, boltPlace(b, M)));
       im.userData.bolts = bolts;
       im.visible = this.showBolts;
       addPick(im, null, 'bolt');
-      boltMesh = im;
+      if (bolts.length <= BOLT_DETAIL_MAX) for (const m of this.boltHardware(bolts)) { m.visible = this.showBolts; this.pickables.push(m); this.root.add(m); }
     }
-    const boltHw = this.boltHardware(bolts), studIm = this.studMeshes(built);
+    const studIm = this.studMeshes(built);
     // footings and bars
     for (const ft of built.footings) {
       const f = ft.f;
@@ -520,10 +514,12 @@ export class View3D {
     this.box.union(partBox);
     if (batch && edgeLines) {
       // what updateParts needs to change only the parts an edit touched: each shown part's record, the batches by material, the box of everything but the parts
-      const parts = new Map();
-      let h = 0;
-      for (const r of recs) if (r.p) { r.holeOff = h; h += r.holes.length; parts.set(r.p, r); }
-      this.inc = { key: this.staticKey(state, built), mats: this.mats, parts, edgeLines, holeMesh, holeUsed: holes.length, boltMesh, boltHw, studIm, boltNums: boltMesh ? boltNumbers(bolts) : null,
+      const parts = new Map(), flat = plainBar(true), at = [];
+      flat.rotateX(Math.PI / 2);
+      for (const r of recs) if (r.p) { parts.set(r.p, r); for (const m of r.holes) at.push([m.elements[12], m.elements[13], m.elements[14]]); }
+      const plugs = new PlugZones({ root: this.root, cell: cellSize(at), full: holeGeo, plain: flat, material: this.mats.hole });
+      plugs.addAll(parts.values()); plugs.send();
+      this.inc = { key: this.staticKey(state, built), mats: this.mats, parts, edgeLines, plugs, studIm,
         byMat: new Map(this.batches.map((bm) => [bm.userData.mat, bm])), restBox, changes: 0 };
     }
     this.applySelection();
@@ -534,15 +530,14 @@ export class View3D {
   }
 
   /**
-   * The heads, nuts and washers of the bolts, in two instanced meshes (one hexagon for every head and nut, one disc for every washer):
-   * two more draw calls however many bolts there are. Those of a bolt whose length is its standard's are that standard's (bolt-size.js); of the others they follow the diameter d: a hexagon 1.6 d across flats, a head 0.65 d and a
+   * The heads, nuts and washers of these bolts, in two instanced meshes (one hexagon for every head and nut, one disc for every washer), for view-zones.js: made for the cells
+   * of the model that are near. Those of a bolt whose length is its standard's are that standard's (bolt-size.js); of the others they follow the diameter d: a hexagon 1.6 d across flats, a head 0.65 d and a
    * nut 0.9 d high, a washer 2 d across and 0.18 d thick. A bolt has its head outside at `head`, and its washer and nut past the grip;
    * an anchor rod (no head) has them on the base plate, `proj` below its top. A loose bolt with no grip has its head only.
-   * Over BOLT_DETAIL_MAX bolts they are left out and the bolts stay plain cylinders. `old`: the meshes this replaces.
+   * Without batches they are made for all at once, and over BOLT_DETAIL_MAX bolts left out.
    */
-  boltHardware(bolts, old = null) {
-    for (const m of old || []) { this.root.remove(m); const i = this.pickables.indexOf(m); if (i >= 0) this.pickables.splice(i, 1); m.geometry.dispose(); m.dispose(); }
-    if (!bolts.length || bolts.length > BOLT_DETAIL_MAX) return [];
+  boltHardware(bolts) {
+    if (!bolts.length) return [];
     const Y = new THREE.Vector3(0, 1, 0), hexes = [], discs = [];   // [bolt, at, toward, height, size across over that of the shape]
     for (const b of bolts) {
       const a = v3(b.axis), back = a.clone().negate(), at = (s) => v3(b.head).addScaledVector(a, s), H = hardware(b), hex = H ? H.across / 1.6 : b.d, disc = H?.washerOd ? H.washerOd / 2 : b.d, T = H ? H.washer : WASHER_T * b.d, N = H ? H.nut : NUT_H * b.d;
@@ -561,8 +556,6 @@ export class View3D {
       const im = new THREE.InstancedMesh(geo, this.mats.bolt, list.length), q = new THREE.Quaternion(), M = new THREE.Matrix4(), sc = new THREE.Vector3();
       list.forEach(([, p, dir, h, r], i) => { q.setFromUnitVectors(Y, dir); im.setMatrixAt(i, M.compose(p, q, sc.set(r, h, r))); });
       im.userData.bolts = list.map((x) => x[0]); im.userData.ref = null; im.userData.mat = 'bolt';
-      im.visible = this.showBolts;
-      this.pickables.push(im); this.root.add(im);
       return im;
     };
     return [make(seated(HEX_R, 6), hexes), make(seated(1, 12), discs)].filter(Boolean);
@@ -599,8 +592,8 @@ export class View3D {
   /**
    * 0.11 PERF.36: after an edit, change only the parts that changed. build() hands back the same part object for a part an edit did not touch (its cache),
    * so the parts that went are the old objects not in the new list and the new ones are those not in the old: their batch instances, edge lines and holes
-   * are taken out and put in; the rest of the scene (and every other instance) stays as it is. Bolts are compared number by number and only those that moved
-   * are set again. Returns false (and the caller rebuilds everything) when anything else changed (grids, levels, footings, concrete, pictures, phases shown,
+   * are taken out and put in; the rest of the scene (and every other instance) stays as it is. Bolts are compared number by number and only the cells of those that moved
+   * are made again. Returns false (and the caller rebuilds everything) when anything else changed (grids, levels, footings, concrete, pictures, phases shown,
    * the theme, the bolts switch), when there is no room left, or when the edit touched more than a quarter of the parts.
    * The picture is the same as a rebuild's: the same instances with the same matrices and geometry, the same edge segments and hole matrices; only their
    * order in the buffers differs (a part that went leaves a gap: its instance is deleted, its edge segments are folded to one point, its holes to nothing).
@@ -620,7 +613,7 @@ export class View3D {
     // room: instances in each batch, vertices for geometries not in it yet, edge floats, hole matrices
     const pos = inc.edgeLines.geometry.attributes.position, arr = pos.array;
     const prepared = [];
-    let edgeNeed = 0, holeNeed = 0;
+    let edgeNeed = 0;
     const needBy = new Map();
     for (const p of add) {
       const ent = this.partEntry(p);
@@ -632,7 +625,6 @@ export class View3D {
       if (!bm.userData.gids.has(ent.geo) && !nb.geos.has(ent.geo)) { nb.geos.add(ent.geo); nb.v += ent.geo.attributes.position.count; nb.i += ent.geo.index ? ent.geo.index.count : 0; }
       needBy.set(bm, nb);
       edgeNeed += ent.edges.length;
-      holeNeed += p.holes.reduce((n, h) => n + slotPlugs(h).length, 0);
       prepared.push({ p, ent, matKey, bm });
     }
     for (const [bm, nb] of needBy) {
@@ -641,25 +633,17 @@ export class View3D {
       if (nb.v > bm.unusedVertexCount || (bm.geometry.index && nb.i > bm.unusedIndexCount)) return false;
     }
     const usedE = inc.edgeLines.geometry.userData.used;
-    if (usedE + edgeNeed > arr.length || inc.holeUsed + holeNeed > inc.holeMesh.instanceMatrix.count) return false;
+    if (usedE + edgeNeed > arr.length) return false;
     const bolts = built.bolts.filter((b) => shown(b.phase));
-    if (!!inc.boltMesh !== !!bolts.length) return false;
-
-    // the selection's parts go back into their batches first (a deleted instance cannot be shown again)
-    for (const r of this.batchHidden || []) r.bm.setVisibleAt(r.iid, true);
-    this.batchHidden = [];
-    const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     // the bytes that go to the GPU: one range per part changed (a part that went sits anywhere in the buffer; one range from it to the end would send nearly all of it)
-    const eR = [], hR = [];
+    const eR = [];
     const touchE = (a, b) => eR.push([a, b - a]);
-    const touchH = (a, b) => hR.push([a * 16, (b - a) * 16]);
     for (const r of gone) {
       r.bm.deleteInstance(r.iid);
       r.bm.userData.refs[r.iid] = undefined;
       const len = r.edges.length;
       if (len) { const x = arr[r.edgeOff], y = arr[r.edgeOff + 1], z = arr[r.edgeOff + 2]; for (let i = r.edgeOff; i < r.edgeOff + len; i += 3) { arr[i] = x; arr[i + 1] = y; arr[i + 2] = z; } touchE(r.edgeOff, r.edgeOff + len); }
-      for (let i = 0; i < r.holes.length; i++) inc.holeMesh.setMatrixAt(r.holeOff + i, zero);
-      if (r.holes.length) touchH(r.holeOff, r.holeOff + r.holes.length);
+      inc.plugs.remove(r);
       inc.parts.delete(r.p);
       const k = r.ref.kind + ':' + r.ref.id, l = this.recByKey.get(k);
       if (l) { const j = l.indexOf(r); if (j >= 0) l.splice(j, 1); if (!l.length) this.recByKey.delete(k); }
@@ -677,7 +661,7 @@ export class View3D {
       bm.userData.refs[iid] = ref;
       const ch = transformed(ent.edges, basis);
       arr.set(ch, at);
-      const r = { p, ent, geo: null, basis, ref, matKey, shared: true, edges: ch, edgeOff: at, holes: [], holeOff: inc.holeUsed, wbox: ent.bbox.clone().applyMatrix4(basis), bm, iid };
+      const r = { p, ent, geo: null, basis, ref, matKey, shared: true, edges: ch, edgeOff: at, holes: [], wbox: ent.bbox.clone().applyMatrix4(basis), bm, iid };
       touchE(at, at + ch.length);
       at += ch.length;
       const pr = p.profile;
@@ -689,58 +673,20 @@ export class View3D {
         for (const off of slotPlugs(h)) {
           const hm = basis.clone().multiply(off.multiply(local));
           r.holes.push(hm);
-          inc.holeMesh.setMatrixAt(inc.holeUsed, hm);
-          inc.holeUsed++;
         }
       }
-      if (r.holes.length) touchH(r.holeOff, inc.holeUsed);
+      inc.plugs.add(r);
       inc.parts.set(p, r);
       const k = ref.kind + ':' + ref.id;
       if (!this.recByKey.has(k)) this.recByKey.set(k, []);
       this.recByKey.get(k).push(r);
     }
     inc.edgeLines.geometry.userData.used = at;
-    inc.edgeLines.geometry.setDrawRange(0, at / 3);
+    { const g = inc.edgeLines.geometry, from = g.userData.from; g.setDrawRange(from / 3, (at - from) / 3); }
     if (eR.length) { for (const [a, n] of eR) pos.addUpdateRange(a, n); pos.needsUpdate = true; }
-    inc.holeMesh.count = inc.holeUsed;
-    if (hR.length) { for (const [a, n] of hR) inc.holeMesh.instanceMatrix.addUpdateRange(a, n); inc.holeMesh.instanceMatrix.needsUpdate = true; }
-    // bolts: the ones whose head, axis, diameter or length moved are set again; a different count is a new bolt mesh
-    if (inc.boltMesh) {
-      const nums = boltNumbers(bolts), old = inc.boltNums, im = inc.boltMesh;
-      if (nums.length === old.length) {
-        const runs = [];   // runs of moved bolts, each sent on its own
-        for (let i = 0, n = bolts.length; i < n; i++) {
-          let same = true;
-          for (let k = i * BOLT_NUMS; k < (i + 1) * BOLT_NUMS; k++) if (nums[k] !== old[k]) { same = false; break; }
-          if (same) continue;
-          const b = bolts[i], q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3(b.axis));
-          im.setMatrixAt(i, new THREE.Matrix4().compose(v3(b.head), q, new THREE.Vector3(b.d, b.length, b.d)));
-          const last = runs[runs.length - 1];
-          if (last && last[1] === i) last[1] = i + 1; else runs.push([i, i + 1]);
-        }
-        if (runs.length) { for (const [a, b] of runs) im.instanceMatrix.addUpdateRange(a * 16, (b - a) * 16); im.instanceMatrix.needsUpdate = true; im.boundingSphere = null; im.boundingBox = null; }
-        im.userData.bolts = bolts;
-        if (runs.length) inc.boltHw = this.boltHardware(bolts, inc.boltHw);
-      } else {
-        const g = im.geometry;
-        const nm = new THREE.InstancedMesh(g, this.mats.bolt, bolts.length);
-        bolts.forEach((b, i) => {
-          const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3(b.axis));
-          nm.setMatrixAt(i, new THREE.Matrix4().compose(v3(b.head), q, new THREE.Vector3(b.d, b.length, b.d)));
-        });
-        nm.userData.bolts = bolts; nm.userData.ref = null; nm.userData.mat = 'bolt';
-        nm.visible = im.visible;
-        this.root.remove(im); im.dispose();
-        this.pickables[this.pickables.indexOf(im)] = nm;
-        this.root.add(nm);
-        inc.boltMesh = nm;
-        inc.boltHw = this.boltHardware(bolts, inc.boltHw);
-      }
-      inc.boltNums = nums;
-    }
+    inc.plugs.send();
+    this.zones.set(bolts);
     inc.studIm = this.studMeshes(built, inc.studIm);
-    for (const bm of needBy.keys()) { bm.boundingBox = null; bm.boundingSphere = null; }
-    for (const r of gone) { r.bm.boundingBox = null; r.bm.boundingSphere = null; }
     // the box: everything but the parts (kept from the rebuild) and every part shown now
     this.box.copy(inc.restBox);
     for (const r of inc.parts.values()) this.box.union(r.wbox);
@@ -785,14 +731,13 @@ export class View3D {
     const byMat = new Map();
     for (const r of recs) { if (!byMat.has(r.matKey)) byMat.set(r.matKey, []); byMat.get(r.matKey).push(r); }
     this.recByKey = new Map();
-    this.batchHidden = [];
+    this.picked = [];
     for (const [matKey, list] of byMat) {
       let nv = 0, ni = 0;
       const once = new Set();
       for (const r of list) { if (r.shared) { if (once.has(r.geo)) continue; once.add(r.geo); } nv += r.geo.attributes.position.count; ni += r.geo.index ? r.geo.index.count : 0; }
       const extra = room ? Math.max(64, Math.ceil(list.length * 0.05)) : 0, gx = (n) => (room ? n + Math.max(20000, Math.ceil(n * 0.05)) : n);
-      const bm = new THREE.BatchedMesh(list.length + extra, gx(nv), gx(ni), this.mats[matKey]);
-      bm.sortObjects = false;
+      const bm = new PieceBatch(list.length + extra, gx(nv), gx(ni), this.mats[matKey]);
       const refs = [], gids = new Map();
       for (const r of list) {
         let gid = r.shared ? gids.get(r.geo) : undefined;
@@ -807,22 +752,28 @@ export class View3D {
         this.recByKey.get(k).push(r);
       }
       bm.userData.refs = refs; bm.userData.mat = matKey; bm.userData.gids = gids;
-      this.root.add(bm); this.pickables.push(bm); this.batches.push(bm);
+      this.root.add(bm, bm.pickedTwin(this.mats.pick)); this.pickables.push(bm); this.batches.push(bm);
     }
     let n = 0;
     for (const c of edgeChunks) n += c.length;
-    const all = new Float32Array(room ? n + Math.max(60000, Math.ceil(n * 0.05 / 6) * 6) : n);   // room in whole segments (6 floats): a part-vertex tail would read as NaN
+    const all = new Float32Array(room ? n + Math.max(60000, Math.ceil(n * 0.25 / 6) * 6) : n);   // room for some dozens of edits before all is made again, in whole segments (6 floats): a part-vertex tail would read as NaN
+    // the edges of the parts of one cell of the model lie together: a piece of the buffer for each cell, drawn only when in sight
+    const withEdges = recs.filter((r) => r.edges), mid = (r) => r.wbox.getCenter(new THREE.Vector3()).toArray(), size = cellSize(withEdges.map(mid), 150), cells = new Map();
+    for (const r of withEdges) { const k = mid(r).map((v) => Math.floor(v / size)).join(); (cells.get(k) || cells.set(k, []).get(k)).push(r); }
+    const position = new THREE.BufferAttribute(all, 3), box = new THREE.Box3();
+    const lines = (from) => { const eg = new THREE.BufferGeometry(); eg.setAttribute('position', position); eg.setDrawRange(from / 3, 0); const l = new THREE.LineSegments(eg, this.mats.edge); this.root.add(l); return l; };
     let at = 0;
-    const withEdges = recs.filter((r) => r.edges);
-    for (let i = 0; i < edgeChunks.length; i++) { const c = edgeChunks[i]; all.set(c, at); if (withEdges[i]) { withEdges[i].edgeOff = at; } at += c.length; }
-    const eg = new THREE.BufferGeometry();
-    eg.setAttribute('position', new THREE.BufferAttribute(all, 3));
-    eg.setDrawRange(0, at / 3);
-    eg.userData.used = at;
-    const lines = new THREE.LineSegments(eg, this.mats.edge);
-    if (room) lines.frustumCulled = false;   // it grows in place (updateParts): no sphere worked once
-    this.root.add(lines);
-    return lines;
+    for (const l of cells.values()) {
+      const piece = lines(at), from = at;
+      box.makeEmpty();
+      for (const r of l) { all.set(r.edges, at); r.edgeOff = at; at += r.edges.length; box.union(r.wbox); }
+      piece.geometry.setDrawRange(from / 3, (at - from) / 3);
+      piece.geometry.boundingBox = box.clone(); piece.geometry.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    }
+    const more = lines(at);   // the edges of the parts that edits put in (updateParts): always drawn, as it grows in place
+    more.frustumCulled = false;
+    more.geometry.userData.from = more.geometry.userData.used = at;
+    return more;
   }
 
   /** Reference pictures (D8.15): a textured plane per picture, flat on its level, under everything else. */
@@ -904,19 +855,12 @@ export class View3D {
     if (!this.trueCuts.held) this.trueCuts.pause();
     const key = (r) => r && r.kind + ':' + r.id;
     const sel = new Set(this.selection.map(key));
-    if (this.recByKey) {   // batched parts: the picked ones leave their batch and are drawn, and picked, as meshes of their own
-      for (const r of this.batchHidden) r.bm.setVisibleAt(r.iid, true);
-      this.batchHidden = [];
-      for (const m of this.selMeshes) { this.root.remove(m); m.geometry.dispose(); }
-      this.pickables = this.pickables.filter((m) => !this.selMeshes.includes(m));
-      this.selMeshes = [];
-      for (const k of sel) for (const r of this.recByKey.get(k) || []) {
-        r.bm.setVisibleAt(r.iid, false); this.batchHidden.push(r);
-        const m = new THREE.Mesh(r.make ? r.make() : partGeometry(r.p), this.mats.pick);
-        m.applyMatrix4(r.basis);
-        m.userData.ref = r.ref; m.userData.mat = r.matKey; m.userData.rec = r;
-        this.root.add(m); this.pickables.push(m); this.selMeshes.push(m);
-      }
+    if (this.recByKey) {   // batched parts: a mark on each picked one, which their batch's twin draws in the picked color (view-batch.js)
+      const was = this.picked;
+      this.picked = [];
+      for (const r of was) r.was = true;
+      for (const k of sel) for (const r of this.recByKey.get(k) || []) { this.picked.push(r); if (r.was) r.was = false; else { r.picked = true; r.bm.setPicked(r.iid, true); } }
+      for (const r of was) if (r.was) { r.was = r.picked = false; if (r.bm.userData.refs[r.iid] === r.ref) r.bm.setPicked(r.iid, false); }
     }
     for (const m of this.pickables) {
       if (!m.userData.ref) continue;
@@ -1262,7 +1206,7 @@ export class View3D {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(l.x / l.w * 2 - 1, -(l.y / l.h) * 2 + 1), this.camera);
     const planes = this.clipPlanes;
-    const hits = ray.intersectObjects(this.pickables, false).filter((h) => h.object.visible && planes.every((pl) => pl.distanceToPoint(h.point) >= 0));
+    const hits = ray.intersectObjects(this.pickables, false).filter((h) => (h.object.visible || h.object.userData.far) && planes.every((pl) => pl.distanceToPoint(h.point) >= 0));
     if (this.debugPick) this.lastHits = hits.map((h) => ({ mat: h.object.userData.mat, ref: h.object.userData.refs ? h.object.userData.refs[h.batchId] : h.object.userData.ref, batchId: h.batchId, d: h.distance, p: [h.point.x / MM, h.point.y / MM, h.point.z / MM] }));   // for tests
     // solid steel before see-through concrete, and a reference picture (under everything) last
     const rank = (o) => (o.userData.mat === 'picture' ? 2 : o.userData.mat === 'concrete' ? 1 : 0);
@@ -1511,9 +1455,11 @@ function seated(r, n) {
 }
 /** Over this many bolts shown, heads, nuts and washers are left out (plain cylinders, as before): the extra triangles would be felt. */
 export const BOLT_DETAIL_MAX = 25000;
-const BOLT_DETAIL_PX = 1.5;
 const BOLT_NUMS = 15;
 /** A bolt's numbers that place it and its nut (head, axis, diameter, length, grip, projection, leveling nut, washers over slots, true sizes), BOLT_NUMS a bolt: an update sets again only the bolts whose numbers moved (0.11 PERF.36). */
+/** Where a bolt's shank stands, as the matrix of a bar of diameter 1 along +y from 0 to 1. */
+const BQ = new THREE.Quaternion(), BY = new THREE.Vector3(0, 1, 0), BS = new THREE.Vector3();
+const boltPlace = (b, m) => m.compose(v3(b.head), BQ.setFromUnitVectors(BY, v3(b.axis)), BS.set(b.d, b.length, b.d));
 function boltNumbers(bolts) {
   const out = new Float64Array(bolts.length * BOLT_NUMS);
   bolts.forEach((b, i) => { const k = i * BOLT_NUMS; out[k] = b.head[0]; out[k + 1] = b.head[1]; out[k + 2] = b.head[2]; out[k + 3] = b.axis[0]; out[k + 4] = b.axis[1]; out[k + 5] = b.axis[2]; out[k + 6] = b.d; out[k + 7] = b.length; out[k + 8] = b.grip || 0; out[k + 9] = b.proj || 0; out[k + 10] = b.level || 0; out[k + 11] = b.pack?.head || 0; out[k + 12] = b.pack?.nut || 0; const H = hardware(b); if (H) { out[k + 13] = H.across; out[k + 14] = H.nut; } });

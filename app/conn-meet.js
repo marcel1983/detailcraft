@@ -14,7 +14,7 @@
  * Nothing is moved: what cannot be made is said in words, on the joint it belongs to, and a joint with a problem is never "OK" in the strength check.
  */
 import { add, sub, mul, dot, norm, frame, toWorld } from './geom.js';
-import { membersOf, isBeamEnd, allParams } from './conn-kinds.js';
+import { membersOf, isBeamEnd, setting } from './conn-kinds.js';
 import { solids, straightSolid, obbOverlap, overlapOf } from './clash.js';
 import { num } from './connections.js';
 import { relength } from './bolt-rule.js';
@@ -73,7 +73,7 @@ export function weldsHeld(state, { byId, welds }) {
 }
 
 export function partsMeet(state, { parts }) {
-  const out = [], at = new Map(), stiffened = (c) => { const p = allParams(c); return p.cstSides > 0 || p.dblT > 0 || p.wTube === 2; }, through = (c) => c.type === 'sheartab' && allParams(c).tubeWay === 2, moving = state.connections.filter((c) => isBeamEnd(c) && (stiffened(c) || through(c)));
+  const out = [], at = new Map(), stiffened = (c) => setting(c, 'cstSides') > 0 || setting(c, 'dblT') > 0 || setting(c, 'wTube') === 2, through = (c) => c.type === 'sheartab' && setting(c, 'tubeWay') === 2, moving = state.connections.filter((c) => isBeamEnd(c) && (stiffened(c) || through(c)));
   if (!moving.length) return out;
   const holds = new Set(moving.map((c) => c.column)); for (const c of state.connections) for (const id of membersOf(c)) if (holds.has(id)) (at.get(id) || at.set(id, []).get(id)).push(c);
   const wanted = new Set([...at.values()].flat().map((c) => c.id)), beams = new Map(), by = new Map(), solid = new Map();
