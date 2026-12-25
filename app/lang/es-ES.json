@@ -17953,7 +17953,7 @@
   "foot.warn.ped-fit-tie": "Pedestal {n}: ganchos de sus cercos suplementarios de {bar} quedan {mm} mm unos dentro de otros: {which}. Estas barras no se cuentan como sujetas. Sujete solo una de cada dos, o use menos barras o un cerco más delgado.",
   "foot.warn.ped-ties-in": "Pedestal {n}: sus cercos u horquillas quedan unos dentro de otros. Dos juegos están a {has} mm entre centros y necesitan {min} mm. Use menos cercos, más finos, o un pedestal más alto.",
   "foot.warn.ped-ties-close": "Pedestal {n}: solo hay {gap} mm libres entre dos de sus cercos. Use menos cercos y más gruesos (ACI 318-19 25.7.2.1).",
-  "foot.warn.ped-low-bend": "Pedestal {n}: el cerco más bajo dentro de la zapata queda {mm} mm dentro de los dobleces de las barras, donde empiezan sus patillas. Pulse «Poner el cerco más bajo por encima de los dobleces» en las propiedades de la zapata, o avise al taller de dónde atarlo.",
+  "foot.warn.ped-low-bend": "Pedestal {n}: el cerco más bajo dentro de la zapata queda {mm} mm dentro de los dobleces de las barras, donde empiezan sus ganchos. Pulse «Poner el cerco más bajo por encima de los dobleces» en las propiedades de la zapata, o avise al taller de dónde atarlo.",
   "foot.warn.stock": "La barra más larga ({role}) mide {len} mm, más que la longitud comercial de {stock} mm. Active los solapes o pídala de ese largo.",
   "foot.warn.stock-other": "La barra más larga que no lleva solape propio ({role}) mide {len} mm, más que la longitud comercial de {stock} mm. Pídala en esa longitud, o reduzca el pedestal o los arranques.",
   "foot.warn.rod-cage": {
