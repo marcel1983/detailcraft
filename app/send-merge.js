@@ -8,16 +8,17 @@
  *   One mark that each sent for other pieces stays in both, as its steel may be cut: Problems says it (send-check.js).
  */
 import { build } from './build.js';
+import { sameThing } from './cmp-diff.js';
 import { asmOfBuilt } from './marks.js';
 import { membersOf } from './conn-kinds.js';
 import { steelOf } from './send-guard.js';
-import { frozenIds, live, inSendingOrder, nextNo, saySending } from './send-rec.js';
+import { frozenIds, onlyRow, live, inSendingOrder, nextNo, saySending } from './send-rec.js';
 import { localDay } from './numtext.js';
 import { t } from './i18n.js';
 
 const KEPT = new WeakMap(), builtOf = (s) => { let b = KEPT.get(s); if (!b) KEPT.set(s, b = build(s)); return b; }, idsOf = (x) => x.asm.flatMap((r) => r.ids), clone = (x) => structuredClone(x), ownerOf = (id) => String(id).split('.')[0];
 const marksOf = (x, ids) => [...new Set(x.asm.filter((r) => r.ids.some((id) => ids.includes(id))).map((r) => r.m))];
-const noKg = ({ kg, ...x }) => x, bodyOf = ({ rev, at, by, note, kg, asm, part, sheets, file }) => clone({ rev, at, ...(by ? { by } : {}), ...(note ? { note } : {}), ...(kg ? { kg } : {}), asm, part, sheets, file });
+const J = (x) => JSON.parse(JSON.stringify(x)), noKg = ({ kg, ...x }) => x, bodyOf = ({ rev, at, by, note, kg, asm, part, sheets, file }) => clone({ rev, at, ...(by ? { by } : {}), ...(note ? { note } : {}), ...(kg ? { kg } : {}), asm, part, sheets, file });
 
 /** The records that make these assemblies, as copy A has them, put into S. wide: with the members at the other end of their joints. */
 function putBack(S, A, ids, wide) {
@@ -34,17 +35,20 @@ function putBack(S, A, ids, wide) {
 
 export function joinSendings(S, mine, theirs, ask) {
   const names = []; if (!S.sendings?.length) return names;
-  const from = new Map([...(theirs.sendings || []).map((x) => [x.id, theirs]), ...(mine.sendings || []).map((x) => [x.id, mine])]), at = (x) => S.sendings.findIndex((q) => q.id === x.id);
+  // whose steel each was sent from: of one that is in both, revised in one of them, the copy its record was taken from
+  const inOf = (M, x) => (M.sendings || []).find((q) => q.id === x.id), from = new Map(S.sendings.map((x) => { const m = inOf(mine, x), y = inOf(theirs, x); return [x.id, m && (!y || sameThing(m, x)) ? mine : y ? theirs : mine]; })), shared = new Set(S.sendings.filter((x) => inOf(mine, x) && inOf(theirs, x)).map((x) => x.id)), at = (x) => S.sendings.findIndex((q) => q.id === x.id);
   // two that got the same number: theirs is the next one
-  for (const x of S.sendings) if (from.get(x.id) === theirs && S.sendings.some((q) => q !== x && q.no === x.no && from.get(q.id) === mine)) { const was = saySending(x); x.no = nextNo(S.sendings); names.push({ list: 'sendings', was, now: saySending(x) }); }
+  for (const x of S.sendings) if (from.get(x.id) === theirs && !shared.has(x.id) && S.sendings.some((q) => q !== x && q.no === x.no && inOf(mine, q))) { const was = saySending(x); x.no = nextNo(S.sendings); names.push({ list: 'sendings', was, now: saySending(x) }); }
   // the same pieces sent in both
   const l = live(S); for (const x of l) for (const y of l) if (from.get(x.id) === mine && from.get(y.id) === theirs) {
     const has = new Set(idsOf(y)), both = idsOf(x).filter((id) => has.has(id)); if (!both.length) continue;
     const c = ask({ key: 'sent2:' + x.id + ':' + y.id, why: 'sent2', list: 'sendings', id: x.id, other: y.id, a: null, m: x, t: y, options: ['mine', 'theirs'], pieces: both, marks: marksOf(x, both) }), lose = c === 'theirs' ? x : y, b = builtOf(from.get(lose.id)), asmOf = asmOfBuilt(b), off = new Set(both);
-    const cut = (rows, main) => rows.map((r) => { const keep = r.ids.map((id) => !off.has(main(id))); return { ...r, ids: r.ids.filter((q, i) => keep[i]), ...(r.n ? { n: r.n.filter((q, i) => keep[i]) } : {}) }; }).filter((r) => r.ids.length);
+    const cut = (rows, main) => rows.map((r) => J(onlyRow(r, (id) => !off.has(main(id))))).filter((r) => r.ids.length);
 
     S.sendings[at(lose)] = { ...noKg(lose), asm: cut(lose.asm, (id) => id), part: cut(lose.part, (id) => asmOf.get(id)), past: [...(lose.past || []), { ...bodyOf(lose), why: t('mrg.sent2.said', { n: both.length }) }], off: [...new Set([...(lose.off || []), ...both])] };
   }
+  // a piece that waits in the revision of one and went out with another sending is that one's; nor does one wait in two
+  const waits = new Set(); for (const x of live(S)) if (x.open?.add?.length) { const gone = new Set(live(S).flatMap((q) => (q === x ? [] : idsOf(q)))), add = x.open.add.filter((id) => !gone.has(id) && !waits.has(id)); for (const id of add) waits.add(id); if (add.length < x.open.add.length) S.sendings[at(x)] = { ...x, open: { ...x.open, add } }; }
   // what one sent, changed by the other
   const diff = () => { const now = build(S), out = []; for (const x of live(S)) { const A = from.get(x.id); if (!A) continue; const ids = idsOf(x).filter((id) => frozenIds(S).asm.get(id)?.id === x.id && !(A.sendings.find((q) => q.id === x.id)?.open?.ids || []).includes(id)), was = steelOf(A, builtOf(A), ids), is = steelOf(S, now, ids), bad = ids.filter((id) => was.get(id) !== is.get(id)); if (bad.length) out.push({ x, A, ids: bad }); } return out; };
   const said = new Map();

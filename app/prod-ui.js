@@ -57,7 +57,7 @@ export function mountProduction(ctx) {
   }
   /** Shows pieces in the model. */
   function find(pieces) { const refs = pieces.map((p) => { const q = ST.built.byId.get(p.id); return q?.stair ? { kind: 'stair', id: q.stair } : ctx.refForPart(p.id); }).filter(Boolean), seen = new Set(); if (ST.tool !== 'select') ctx.setTool('select'); ctx.setSelection(refs.filter((r) => { const k = r.kind + r.id; return !seen.has(k) && seen.add(k); })); }
-  const h = { ...ctx, now, btn, field, input, select, check, table, dialog, picked, find, len, kg, again, dims, last: (k, v) => (v === undefined ? typed.get(k) ?? '' : void typed.set(k, v)), who: () => typed.get('by') ?? ctx.author(), places: (l) => { const s = l.map((p) => p.pos + (p.place ? ' ' + p.place : '')); return s.slice(0, 8).join(', ') + (s.length > 8 ? ' … +' + (s.length - 8) : ''); } };
+  const h = { ...ctx, now, btn, field, input, select, check, table, dialog, picked, find, len, kg, again, dims, last: (k, v) => (v === undefined ? typed.get(k) ?? '' : void typed.set(k, v)), who: () => typed.get('by') ?? ctx.author(), may: (right) => !ST.central?.active || !ST.central.rights || ST.central.rights.includes(right), places: (l) => { const s = l.map((p) => p.pos + (p.place ? ' ' + p.place : '')); return s.slice(0, 8).join(', ') + (s.length > 8 ? ' … +' + (s.length - 8) : ''); } };
   h.painting = () => paintOn; h.paintBy = turn;
   const lots = mountLots(h), loads = mountLoads(h), files = mountProdFiles(h), sent = mountSendings(h);
 

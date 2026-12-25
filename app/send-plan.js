@@ -3,9 +3,9 @@
  * send-plan.js — sending pieces to production (send-rec.js): all of it worked out and shown before anything is written, then written as one edit. No DOM.
  *
  *   planSend(w, o) → a promise of the plan. Nothing of the model is touched.
- *     w = { state, built, marks, pieces (prod-state.js piecesOf), issueCopies, refFiles, make: { drawings(state, marks), shop(state, marks) → sets as the windows make them, lists(part) → workbook sheets, nc(part) → { files, notes } }, stem }
+ *     w = { state, built, marks, pieces (prod-state.js piecesOf), issueCopies, refFiles, may(right)? (on the shop's server: central-rights.js), make: { drawings(state, marks), shop(state, marks) → sets as the windows make them, lists(part) → workbook sheets, nc(part) → { files, notes } }, stem }
  *     o = { ids: assemblies (main part ids), name, at, by, note, eq, id: the sending whose revision this is, clock: [y, m, d, h, mi, s], stage: mark them as issued to the shop }
- *     plan = { why: words, when it cannot be done, or '' · rec: the sending · already: how many of ids were sent before · pieces, kg · asm, part: [{ m, name, n }]
+ *     plan = { why: words, when it cannot be done, or '' · rec: the sending · already: how many of ids were sent before · waiting: how many wait in the open revision of another sending · empty: a revision with no piece left: it says to the shop that they are all cancelled · pieces, kg · asm, part: [{ m, name, n }]
  *       moves: [{ of, from, to, n, issued }] equal pieces that stay and get another mark · others: the same of any other mark (there should be none)
  *       issue: [{ number, rev }] sheets that are issued · same: how many go as they were issued · again: [{ number, rev }] sheets of others that will have to be issued again
  *       joints: [{ id, went, stay }] · notes: sheet numbers · bare: marks without a drawing · nc: how many files · ncNotes · hard: [words] · near · chars
@@ -25,13 +25,13 @@ import { nextRev } from './issuelog/history.js';
 import { makeCopies, COPIES_ROOM } from './issue-copies.js';
 import { rehome, sheetOf } from './sheet-anchor.js';
 import { heldMarks } from './sheet-gen-ui.js';
-import { sheetRows } from './sent-marks.js';
+import { sheetRows, sameNow } from './sent-marks.js';
 import { partOf, boltHomes, sheetsOfPart, asmMarkOf } from './prod-part.js';
 import { piecesOf, revsOf, progress, mark as markStage, entryOf } from './prod-state.js';
 import { stagesOf } from './prod-rec.js';
 import { membersOf, kindAsk } from './conn-kinds.js';
 import { packParcel, clockNow } from './send-files.js';
-import { cleanSending, putSendings, nextNo, freshId, live, roomFor, partCount, saySending } from './send-rec.js';
+import { cleanSending, printsOf, frozenIds, putSendings, nextNo, freshId, live, roomFor, partCount, saySending } from './send-rec.js';
 import { t } from './i18n.js';
 
 /** The marks of a state whose steel is `built`. */
@@ -41,23 +41,23 @@ export function marksOf(state, built, pits = null) {
 }
 const rowsOf = (ids, map, marks, kind, order) => {
   const by = new Map(); for (const id of ids) { const m = map.get(id); if (m) (by.get(m) || by.set(m, []).get(m)).push(id); }
-  const no = kind === 'assembly' && marks.byRule?.no;
-  return [...by].sort((a, b) => order.get(a[0]) - order.get(b[0])).map(([m, l]) => ({ m, s: marks.print(kind, l[0]), ids: l, ...(no ? { n: l.map((id) => no.get(id)) } : {}) }));
+  const no = kind === 'assembly' && marks.byRule?.no, prints = (l) => { const o = l.map((id) => marks.print(kind, id)); return o.some((s) => s !== o[0]) ? { o } : {}; };
+  return [...by].sort((a, b) => order.get(a[0]) - order.get(b[0])).map(([m, l]) => ({ m, s: marks.print(kind, l[0]), ids: l, ...(no ? { n: l.map((id) => no.get(id)) } : {}), ...(marks.byRule ? prints(l) : {}) }));
 };
 function body(built, marks, ids) {
   const want = new Set(ids), order = (l) => new Map(l.map((r, i) => [r.mark, i]));
   return { asm: rowsOf(ids, marks.asmMark, marks, 'assembly', order(marks.assemblies)), part: rowsOf(built.parts.filter((p) => want.has(marks.asmOf.get(p.id))).map((p) => p.id), marks.partMark, marks, 'shop', order(marks.parts)) };
 }
 const pick = (marks, asm, part) => ({ ...marks, assemblies: marks.assemblies.filter((r) => asm.has(r.mark)), parts: marks.parts.filter((r) => part.has(r.mark)) });
-const wordsOf = (e) => String(e?.message || e);
+const idsOf = (x) => x.asm.flatMap((r) => r.ids), wordsOf = (e) => String(e?.message || e);
 
 export async function planSend(w, o) {
-  const { state, built, marks } = w, was = o.id ? (state.sendings || []).find((x) => x.id === o.id) : null, held = new Set(), at = new Map(w.pieces.map((p) => [p.id, p]));
-  for (const x of live(state)) if (x !== was) for (const r of x.asm) for (const id of r.ids) held.add(id);
-  const asked = was ? [...was.asm.flatMap((r) => r.ids), ...(was.open?.add || [])] : [...o.ids], ids = w.pieces.map((p) => p.id).filter((id) => asked.includes(id) && !held.has(id)), out = { why: '', already: asked.filter((id) => held.has(id)).length, state, ids, was };
+  const { state, built, marks } = w, was = o.id ? (state.sendings || []).find((x) => x.id === o.id) : null, held = new Set(), waits = new Set(), here = new Set(w.pieces.map((p) => p.id));
+  for (const x of live(state)) if (x !== was) { for (const r of x.asm) for (const id of r.ids) held.add(id); for (const id of x.open?.add || []) waits.add(id); }   // what was added to an open revision goes with it, and has its mark
+  const asked = was ? [...idsOf(was), ...(was.open?.add || [])] : [...o.ids], want0 = new Set(asked), ids = w.pieces.map((p) => p.id).filter((id) => want0.has(id) && !held.has(id) && !waits.has(id)), empty = !!was && !ids.length && idsOf(was).length > 0, out = { why: '', empty, already: asked.filter((id) => held.has(id)).length, waiting: asked.filter((id) => waits.has(id) && !held.has(id) && here.has(id)).length, state, ids, was };
   const no = (why) => ({ ...out, why });
   if (o.id && !was?.open) return no(t('send.err.not-open'));
-  if (!ids.length) return no(t(out.already ? 'send.err.all-sent' : 'send.err.none'));
+  if (!ids.length && !empty) return no(t(out.waiting ? 'send.err.waiting' : out.already ? 'send.err.all-sent' : 'send.err.none'));
   if (!o.at) return no(t('send.err.date'));
 
   // the marks: what goes keeps its own; what is equal and stays gets others, that hold from now on; nobody else's may move
@@ -75,6 +75,7 @@ export async function planSend(w, o) {
   const kg = w.pieces.reduce((n, p) => n + (want.has(p.id) ? p.kg || 0 : 0), 0), now = body(built, m2, ids); mine = rec({ ...now, kg: Math.round(kg * 10) / 10 });
   if (moved.some((q) => q.own)) return no(t('send.err.marks', { list: moved.filter((q) => q.own).map((q) => q.from + ' → ' + q.to).join(', ') }));
   s2 = leave(kept); m2 = marksOf(s2, built, marks.footingPits);
+  const taken = takenBy(state, mine, was, m2); if (taken) return no(t('send.err.taken', taken));   // whatever led to it: one mark never goes out for other pieces too
   const issuedMarks = new Set(state.issues?.length ? (state.keptMarks || []).map((k) => k.id) : []);
   out.moves = moved.filter(due).map((q) => ({ ...q, issued: issuedMarks.has(q.of + ':' + q.from) })); out.others = moved.filter((q) => !due(q));
 
@@ -94,7 +95,7 @@ export async function planSend(w, o) {
   const stem = w.stem + ' ' + saySending({ ...mine, name: '' }), p3 = partOf({ state: s3, built, marks: m3 }, ids, homes); let nc, parcel;
   try {
     nc = w.make.nc(p3);
-    parcel = await packParcel({ at: o.clock || clockNow(), lists: { name: stem + '.xlsx', sheets: [...w.make.lists(p3), { name: t('prod.x.about'), head: 0, rows: [[t('prod.x.project'), state.name || ''], [t('send.h'), saySending(mine)], [t('send.f.at'), mine.at], ...(mine.by ? [[t('send.f.by'), mine.by]] : []), ...(mine.note ? [[t('prod.col.note'), mine.note]] : [])] }] }, nc: { name: stem + ' NC.zip', files: nc.files } });   // i18n-ignore: a file name
+    parcel = await packParcel({ at: o.clock || clockNow(), lists: { name: stem + '.xlsx', sheets: [...w.make.lists(p3), { name: t('prod.x.about'), head: 0, rows: [[t('prod.x.project'), state.name || ''], [t('send.h'), saySending(mine)], [t('send.f.at'), mine.at], ...(mine.by ? [[t('send.f.by'), mine.by]] : []), ...(mine.note ? [[t('prod.col.note'), mine.note]] : []), ...goneRows(was, here)] }] }, nc: { name: stem + ' NC.zip', files: nc.files } });   // i18n-ignore: a file name
   } catch (e) { return no(t('prod.failed', { error: wordsOf(e) })); }
   const room2 = roomFor(state, w.refFiles, { ids: partCount([mine]), chars: parcel.length, more: was ? 0 : 1 }); if (room2.why) return no(room2.why);
 
@@ -106,7 +107,18 @@ export async function planSend(w, o) {
   const has = new Set([...drawn.filter((s) => s.kind === 'assembly').map((s) => 'a' + asmMarkOf(s)), ...drawn.flatMap((s) => (s.partMarks || []).map((m) => 'p' + m))]); out.bare = [...now.asm.filter((r) => !has.has('a' + r.m) && !(first.part.some((q) => q.ids.includes(r.ids[0]) && has.has('p' + q.m)) && w.pieces.find((p) => p.id === r.ids[0]).parts.length === 1)).map((r) => r.m), ...now.part.filter((r) => !has.has('p' + r.m)).map((r) => r.m)];
   const nameOf = (id) => built.byId.get(id)?.profileName || '';
   return { ...out, rec: mine, asm: now.asm.map((r) => ({ m: r.m, name: nameOf(r.ids[0]), n: r.ids.length })), part: now.part.map((r) => ({ m: r.m, name: nameOf(r.ids[0]), n: r.ids.length })), pieces: ids.length, kg, nc: nc.files.length, ncNotes: (nc.notes || '').trim(), near: room2.near || 0,
-    chars: parcel.length + [...C.copies.values()].reduce((n, q) => n + q.length, 0), issues, kept: keep, copies: C.copies, pictures: C.pictures, parcel, goes: drawn.map((s) => ({ id: s.id, no: s.number || s.mark, rev: news.get(s.id)?.rev || lastOf.get(s.id)?.rev || '', copy: old.find((q) => q.s.id === s.id)?.copy || '' })), stage: o.stage && stagesOf(state).some((s) => s.id === 'issued'), after: s3, marks3: m3, built, diff: was ? changesOf(state, was, w) : null };
+    chars: parcel.length + [...C.copies.values()].reduce((n, q) => n + q.length, 0), issues, kept: keep, copies: C.copies, pictures: C.pictures, parcel, goes: drawn.map((s) => ({ id: s.id, no: s.number || s.mark, rev: news.get(s.id)?.rev || lastOf.get(s.id)?.rev || '', copy: old.find((q) => q.s.id === s.id)?.copy || '' })), stage: !!o.stage && !!ids.length && (w.may?.('status') ?? true) && stagesOf(state).some((s) => s.id === 'issued'), after: s3, marks3: m3, built, diff: was ? changesOf(state, was, w) : null };
+}
+/** What a revision takes back, for the sheet about it in the lists: the shop has to know. */
+const goneRows = (was, here) => (was ? was.asm.map((r) => [r.m, r.ids.filter((id) => !here.has(id)).length]).filter((q) => q[1]).map(([m, n]) => [t('send.d.gone'), m, n]) : []);
+/** A mark of this sending that another live one has, closed to others or for pieces of another form: { list, send } | null. was: before the revision; what it had then stays its own. */
+function takenBy(state, mine, was, marks) {
+  for (const of of ['asm', 'part']) {
+    const map = of === 'asm' ? marks.asmMark : marks.partMark, kind = of === 'asm' ? 'assembly' : 'shop';
+    const had = new Set([was, ...(was?.past || [])].filter(Boolean).flatMap((b) => b[of].map((r) => r.m)));
+    for (const x of live(state)) if (x.id !== mine.id) { const l = x[of].filter((r) => { const q = mine[of].find((y) => y.m === r.m); return q && !had.has(q.m) && ((of === 'asm' ? x.eq < 2 : x.eq < 1) || r.ids.some((id) => map.get(id) === r.m && !sameNow(marks, kind, id, q.ids[0]))); }); if (l.length) return { list: l.map((r) => r.m).join(', '), send: saySending({ ...x, name: '' }) }; }
+  }
+  return null;
 }
 /** Characters the copies in the model take: those of issues and those of sendings. */
 function usedBy(w) { let n = 0; const seen = new Set([...(w.state.issues || []).map((x) => x.copy), ...(w.state.sendings || []).flatMap((x) => [x, ...(x.past || [])].flatMap((b) => b.sheets.map((q) => q.copy)))].filter(Boolean)); for (const h of seen) n += w.issueCopies.get(h)?.length || 0; return n; }
@@ -135,7 +147,8 @@ const swap = (state, id, fn) => (state.sendings || []).map((x) => (x.id === id ?
 const without = (x, k) => { const { [k]: _, ...rest } = x; return rest; };
 export function openRevision(state, id, { ids, add = [], at, by = '', why }) {
   if (!String(why || '').trim()) throw new Error(t('send.err.why'));
-  return swap(state, id, (x) => { if (x.void) throw new Error(t('send.err.void')); return { id, ...cleanSending({ ...x, open: { at, by: x.open?.by || by, why: x.open ? x.open.why : why, ids: [...new Set([...(x.open?.ids || []), ...ids])], add: [...new Set([...(x.open?.add || []), ...add])] } }).rec }; });
+  const other = new Set(live(state).flatMap((x) => (x.id === id ? [] : [...idsOf(x), ...(x.open?.add || [])])));   // those are another's
+  return swap(state, id, (x) => { if (x.void) throw new Error(t('send.err.void')); return { id, ...cleanSending({ ...x, open: { at, by: x.open?.by || by, why: x.open ? x.open.why : why, ids: [...new Set([...(x.open?.ids || []), ...ids])], add: [...new Set([...(x.open?.add || []), ...add.filter((q) => !other.has(q))])] } }).rec }; });
 }
 export const closeRevision = (state, id) => swap(state, id, (x) => without(x, 'open'));
 export function voidSending(state, id, { at, by = '', why }) {
@@ -143,8 +156,8 @@ export function voidSending(state, id, { at, by = '', why }) {
   return swap(state, id, (x) => ({ id, ...cleanSending({ ...without(x, 'open'), void: { at, by, why } }).rec }));
 }
 export function changesOf(state, x, { built, marks, pieces }) {
-  const here = new Map(pieces.map((p) => [p.id, p])), out = { gone: [], added: [], changed: [], same: false }, parts = new Map(x.part.flatMap((r) => r.ids.map((id) => [id, r]))), mains = new Set(x.asm.flatMap((r) => r.ids));
-  for (const r of x.asm) for (const id of r.ids) if (!here.has(id)) out.gone.push({ id, m: r.m }); else if (marks.print('assembly', id) !== r.s || marks.asmMark.get(id) !== r.m) out.changed.push({ id, m: r.m, now: marks.asmMark.get(id) });
+  const here = new Map(pieces.map((p) => [p.id, p])), out = { gone: [], added: [], changed: [], same: false }, parts = new Map(x.part.flatMap((r) => [...printsOf(r)].map(([id, s]) => [id, { m: r.m, s }]))), mains = new Set(x.asm.flatMap((r) => r.ids));
+  for (const r of x.asm) for (const [id, s] of printsOf(r)) if (!here.has(id)) out.gone.push({ id, m: r.m }); else if (marks.print('assembly', id) !== s || marks.asmMark.get(id) !== r.m) out.changed.push({ id, m: r.m, now: marks.asmMark.get(id) });
   for (const id of x.open?.add || []) if (here.has(id)) out.added.push({ id, m: marks.asmMark.get(id) });
   const said = new Set([...out.gone, ...out.changed].map((q) => q.id)), of = (id) => marks.asmOf.get(id);
   for (const p of built.parts) if (mains.has(of(p.id)) && !said.has(of(p.id))) { const r = parts.get(p.id); if (!r || marks.print('shop', p.id) !== r.s || marks.partMark.get(p.id) !== r.m) { said.add(of(p.id)); out.changed.push({ id: of(p.id), m: marks.asmMark.get(of(p.id)), now: marks.asmMark.get(of(p.id)), part: marks.partMark.get(p.id) }); } }
@@ -155,9 +168,10 @@ export function doneOf(state, prog, x) {
   const ids = x.asm.flatMap((r) => r.ids), n = new Map(); for (const id of ids) for (const s of entryOf(prog, id).st.keys()) n.set(s, (n.get(s) || 0) + 1);
   const l = stagesOf(state), from = l.findIndex((s) => s.id === 'issued'); return l.slice(Math.max(from, l.findIndex((s) => s.id === 'drawn')) + 1).filter((s) => n.has(s.id)).map((stage) => ({ stage, n: n.get(stage.id) }));
 }
-/** For a program from before the sendings (older-copy.js): the state without them, its sent marks kept as issued ones are → { state } | { moved: [marks another piece would share, or lose, there] }. */
+/** For a program from before the sendings (older-copy.js): the state without them, its sent marks kept as issued ones are and its frozen pieces locked → { state } | { moved: [marks another piece would share, or lose, there] }. */
 export function withoutSendings(state, built, marks) {
   const { sendings, ...rest } = state, sent = new Set(live(state).flatMap((x) => x.asm.map((r) => r.m))), parts = new Set(live(state).flatMap((x) => x.part.map((r) => r.m))), out = tried(rest, (tx) => tx.keepMarks(keptFrom(pick(marks, sent, parts), []))), now = marksOf(out, built, marks.footingPits), moved = new Set();
   for (const [a, b] of [[marks.asmMark, now.asmMark], [marks.partMark, now.partMark]]) for (const [id, m] of a) if (b.get(id) !== m) moved.add(m);
-  return moved.size ? { moved: [...moved] } : { state: out };
+  const hold = new Set(frozenIds(state).asm.keys()), lock = new Set(built.parts.filter((p) => p.member && hold.has(marks.asmOf.get(p.id))).map((p) => p.member));
+  return moved.size ? { moved: [...moved] } : { state: lock.size ? { ...out, members: out.members.map((m) => (lock.has(m.id) ? { ...m, locked: true } : m)) } : out };
 }

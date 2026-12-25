@@ -18,7 +18,8 @@ import { asmOfBuilt, markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
 import { shopBoltsOf } from './bolt-alike.js';
 import { shopStuds } from './studs.js';
-import { frozenIds, saySending, live } from './send-rec.js';
+import { sameNow } from './sent-marks.js';
+import { frozenIds, printsOf, saySending, live } from './send-rec.js';
 import { t } from './i18n.js';
 
 const OUT = new Set(['name', 'role', 'ifc', 'weight', 'setback', 'member', 'conn', 'where', 'whereKey', 'ref', 'area', 'mass', 'massFrom', 'label', 'source']);
@@ -39,6 +40,8 @@ export function steelOf(state, built, mains) {
 
 /** Those held before the edit and still held by the same sending after it. */
 const both = (a, b) => new Map([...a.asm].filter(([id, x]) => b.asm.get(id)?.id === x.id));
+/** The same, but for those whose sending says something else now: two copies were joined, and the other one had sent a revision; its steel comes with its record (send-merge.js). */
+const kept = (a, b) => { const same = new Map(), as = (x, y) => { if (!same.has(x.id)) same.set(x.id, said(x) === said(y)); return same.get(x.id); }; return new Map([...both(a, b)].filter(([id, x]) => as(x, b.asm.get(id)))); };
 const compare = (held, was, is) => [...held].filter(([id]) => was.get(id) !== is.get(id)).map(([id, x]) => ({ id, x }));
 export function changedIn(now, after, cache = {}) {
   const held = both(frozenIds(now), frozenIds(after)); if (!held.size) return [];
@@ -55,7 +58,7 @@ export function sendGuard(model) {
   return {
     check(tx) {
       if (tx.steel === false) { k.v = model.version + 1; return; }   // only drawings: the steel is as it was
-      const held = both(before, frozenIds(s)), is = steelOf(s, (model.made || model.makeNow?.(s))?.built || build(s, { cache: k.cache }), held.keys()), bad = compare(held, k.steel, is);
+      const held = kept(before, frozenIds(s)), is = steelOf(s, (model.made || model.makeNow?.(s))?.built || build(s, { cache: k.cache }), held.keys()), bad = compare(held, k.steel, is);
       if (bad.length) { k.v = -1; throw new Error(sayBroken(bad)); }
       const all = frozenIds(s).asm; if ([...all.keys()].join() === key) k.v = model.version + 1; else k.v = -1;
     },
@@ -64,7 +67,7 @@ export function sendGuard(model) {
 export function sayBroken(list) {
   const by = new Map(); for (const { id, x } of list) { const m = x.asm.find((r) => r.ids.includes(id))?.m || '?'; (by.get(x) || by.set(x, new Set()).get(x)).add(m); }
   const some = (l) => l.slice(0, 8).join(', ') + (l.length > 8 ? ' …' : '');
-  return t('send.err.held', { marks: some([...new Set([...by.values()].flatMap((q) => [...q]))]), send: some([...by.keys()].map(saySending)) });
+  return t([...by.keys()].every((x) => x.open) ? 'send.err.held-open' : 'send.err.held', { marks: some([...new Set([...by.values()].flatMap((q) => [...q]))]), send: some([...by.keys()].map(saySending)) });
 }
 
 /** The lists an edit can change sent steel with, or the sendings. */
@@ -73,19 +76,20 @@ export const mayReach = (ops) => ops.some((o) => REACH.has(o.path?.[0]));
 const said = (x) => JSON.stringify([x.no, x.eq, x.rev, x.at, x.asm, x.part, x.sheets, x.file, x.past || []]);
 export function sentWhy(now, after, cache = {}) {
   if (!now.sendings?.length && !after.sendings?.length) return null;
-  const was = new Map((now.sendings || []).map((x) => [x.id, x])), nos = new Set(), held = new Set(), names = { asm: new Map(), part: new Map() };
-  const fresh = [], had = new Set([...was.values()].map((x) => x.no));
+  const was = new Map((now.sendings || []).map((x) => [x.id, x])), nos = new Set(), held = new Map();
+  const fresh = [], goes = (x) => (!x || x.void ? [] : [...x.asm.flatMap((r) => r.ids), ...(x.open?.add || [])]);   // its pieces, and those that wait in its open revision
   for (const x of after.sendings || []) {
     const a = was.get(x.id), what = x.asm.map((r) => r.m).slice(0, 8).join(', '), send = saySending(x);
     if (!a || said(a) !== said(x)) fresh.push(x);
     if (nos.has(x.no) && !(a && a.no === x.no && [...was.values()].filter((q) => q.no === x.no).length > 1)) return { code: 'sendno', what, send };
     nos.add(x.no);
     if (a && !a.open && said(a) !== said(x)) return { code: 'sent', what, send };   // what was sent is not written again
-    if (x.void) continue;
-    for (const r of x.asm) for (const id of r.ids) { if (held.has(id) && !(was.has(x.id) && !fresh.includes(x))) return { code: 'twice', what: r.m, send }; held.add(id); }
+    if (a?.open && !x.void) { const has = new Set(goes(x)), free = new Set(a.open.ids), r = a.asm.find((q) => q.ids.some((id) => !free.has(id) && !has.has(id))); if (r) return { code: 'sent', what: r.m, send }; }   // a revision takes back what it opened, nothing else
+    const had = new Set(goes(a)); for (const id of goes(x)) { const o = held.get(id), isNew = !had.has(id); if (o && (isNew || o.isNew)) return { code: 'twice', what: x.asm.find((r) => r.ids.includes(id))?.m || o.x.asm.find((r) => r.ids.includes(id))?.m || '?', send: saySending(isNew ? o.x : x) }; held.set(id, { x, isNew }); }
   }
-  // a closed mark goes to nobody else
-  for (const x of fresh) for (const of of ['asm', 'part']) for (const r of x[of]) for (const q of after.sendings) if (q !== x && [q, ...(q.past || [])].some((b) => b[of].some((y) => y.m.toLowerCase() === r.m.toLowerCase()))) {
+  // a closed mark goes to nobody else; what a sending had already stays its own in a revision
+  const own = (x, of) => new Set([was.get(x.id), ...(was.get(x.id)?.past || [])].filter(Boolean).flatMap((b) => b[of].map((r) => r.m)));
+  for (const x of fresh) for (const of of ['asm', 'part']) for (const r of x[of].filter((r) => !own(x, of).has(r.m))) for (const q of after.sendings) if (q !== x && [q, ...(q.past || [])].some((b) => b[of].some((y) => y.m.toLowerCase() === r.m.toLowerCase()))) {
     const shut = (z) => (of === 'asm' ? z.eq < 2 : z.eq < 1);
     if (shut(q.no > x.no && fresh.includes(q) ? x : q) && !(q.void && r.ids.some((id) => q[of].some((y) => y.ids.includes(id))))) return { code: 'twice', what: r.m, send: saySending(q) };
   }
@@ -93,7 +97,9 @@ export function sentWhy(now, after, cache = {}) {
   if (bad.length) return { code: 'sent', what: [...new Set(bad.map((q) => q.x.asm.find((r) => r.ids.includes(q.id))?.m || '?'))].slice(0, 8).join(', '), send: saySending(bad[0].x) };
   if (fresh.some((x) => !x.void)) {   // its pieces are what the one who sent them saw: a colleague's change may have come in first
     const built = build(after, { cache }), marks = markParts(built, markOpts(after));
-    for (const x of fresh) if (!x.void) for (const [of, kind] of [['asm', 'assembly'], ['part', 'shop']]) for (const r of x[of]) if (r.ids.some((id) => marks.print(kind, id) !== r.s)) return { code: 'moved', what: r.m, send: saySending(x) };
+    for (const x of fresh) if (!x.void) for (const [of, kind] of [['asm', 'assembly'], ['part', 'shop']]) for (const r of x[of]) if ([...printsOf(r)].some(([id, s]) => marks.print(kind, id) !== s)) return { code: 'moved', what: r.m, send: saySending(x) };
+    // nor does one that others may have go out for another piece
+    const at = { asm: marks.asmMark, part: marks.partMark }; for (const x of fresh) if (!x.void) for (const [of, kind] of [['asm', 'assembly'], ['part', 'shop']]) for (const r of x[of].filter((r) => !own(x, of).has(r.m))) for (const q of live(after)) if (q !== x) for (const y of q[of]) if (y.m === r.m && y.ids.some((id) => at[of].get(id) === y.m && !sameNow(marks, kind, id, r.ids[0]))) return { code: 'twice', what: r.m, send: saySending(q) };
   }
   return null;
 }

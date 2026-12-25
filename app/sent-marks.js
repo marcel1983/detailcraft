@@ -6,7 +6,8 @@
  * 2. Every mark any sending ever had, one called off too, is taken, in capitals or not: nobody else gets it.
  * 3. An equal piece that was not sent does not join the mark, unless the sending says so (its `eq`).
  * 4. In a revision, and in a sending called off, a piece that is still as it was keeps its mark. When all the pieces of a mark were changed, and are alike, the mark goes with them; when only
- *    some were, those get another one. A piece added to the revision gets the mark of the pieces it is equal to.
+ *    some were, those get another one. All of them: of every sending the mark went in, as one mark may not name two different pieces that are both in the shop. A piece added to the revision
+ *    gets the mark of the pieces it is equal to.
  *
  *   sentMarks(state) → S, or undefined when nothing was sent (markOpts gives it to markParts as `sent`)
  *   pinned(S, of, { ids, print(id), mainOf(id) }) → { at: Map(piece → mark), closed(mark) }      of: 'asm' | 'part'; ids: the pieces there are; print: what one is now (marks.js print)
@@ -15,9 +16,10 @@
  *      where a mark went in several sendings, what the last of them says of equal pieces is what counts
  *   sheetRows(state, marks, id?) → marks for drawing sheets: where a mark is shared with later sendings (`eq`), its row has only the pieces of the sending `id`, and says so (row.sent); without id, those
  *       that were not sent yet, or, when all were, those of the last sending. The same marks when nothing is shared
+ *   sameNow(marks, kind, a, b) → are two pieces the same now, by the mark rules of the project where it has any     kind: 'assembly' | 'shop'
  *   countText(row) → '3', or '3 (Sending 1)'
  */
-import { saySending } from './send-rec.js';
+import { saySending, printsOf } from './send-rec.js';
 
 export function sentMarks(state) {
   const all = state.sendings; if (!all?.length) return undefined;
@@ -27,7 +29,7 @@ export function sentMarks(state) {
     const off = new Set(x.off || []), free = x.void ? null : new Set(x.open?.ids || []), add = x.void ? new Set() : new Set(x.open?.add || []);
     for (const of of ['asm', 'part']) {
       const closed = of === 'asm' ? x.eq < 2 : x.eq < 1;
-      for (const r of x[of]) { S[of].push({ m: r.m, s: r.s, ids: r.ids, free, add, off, closed }); for (const id of r.ids) S.ids[of].add(id); if (!x.void) S.open[closed ? 'delete' : 'add'](of + ':' + r.m); if (of === 'asm' && r.n && !x.void) r.ids.forEach((id, i) => S.no.set(id, r.n[i])); }
+      for (const r of x[of]) { S[of].push({ m: r.m, was: printsOf(r), ids: r.ids, free, add, off, closed }); for (const id of r.ids) S.ids[of].add(id); if (!x.void) S.open[closed ? 'delete' : 'add'](of + ':' + r.m); if (of === 'asm' && r.n && !x.void) r.ids.forEach((id, i) => S.no.set(id, r.n[i])); }
       for (const b of [x, ...(x.past || [])]) for (const r of b[of]) { S.taken[of].add(r.m.toLowerCase()); S.names[of].add(r.m); }
     }
   }
@@ -38,14 +40,15 @@ export function sentMarks(state) {
 
 export function pinned(S, of, { ids, print, mainOf }) {
   const at = new Map(), here = new Set(ids), is = new Map(), main = (id) => (of === 'asm' ? id : mainOf(id));
-  for (const r of S[of]) {
-    const loose = [], held = [];
-    for (const id of r.ids) if (here.has(id) && !at.has(id)) (!(r.free === null || r.free.has(main(id))) || print(id) === r.s ? held : loose).push(id);
-    if (!held.length && loose.length && loose.every((id) => print(id) === print(loose[0]))) held.push(...loose);
-    for (const id of held) at.set(id, r.m);
-    if (held.length) is.set(r, print(held[0]));
+  const by = new Map(), mine = new Set(); for (const r of S[of]) (by.get(r.m) || by.set(r.m, []).get(r.m)).push(r);
+  const pin = (r, ids) => { for (const id of ids) at.set(id, r.m); if (ids.length) is.set(r, new Set(ids.map(print))); };
+  for (const off of [false, true]) for (const [m, all] of by) {   // those called off last: what the shop has comes first
+    const rows = all.filter((r) => (r.free === null) === off).map((r) => { const q = { r, loose: [], held: [] }; for (const id of r.ids) if (here.has(id) && !mine.has(id)) { mine.add(id); (!(off || r.free.has(main(id))) || print(id) === r.was.get(id) ? q.held : q.loose).push(id); } return q; });
+    const went = off && all.find((r) => is.has(r)); if (went) { for (const q of rows) pin(q.r, [...q.held, ...q.loose].filter((id) => is.get(went).has(print(id)))); continue; }
+    const loose = rows.flatMap((q) => q.loose), follow = !rows.some((q) => q.held.length) && loose.every((id) => print(id) === print(loose[0]));
+    for (const q of rows) pin(q.r, follow ? q.loose : q.held);
   }
-  for (const [r, form] of is) if (r.add.size) for (const id of here) if (!at.has(id) && r.add.has(main(id)) && print(id) === form) at.set(id, r.m);
+  for (const [r, form] of is) if (r.add.size) for (const id of here) if (!at.has(id) && r.add.has(main(id)) && form.has(print(id))) at.set(id, r.m);
   return { at, closed: (m) => !S.open.has(of + ':' + m) };
 }
 export const freeOf = (S, kept) => (kept || []).filter((k) => !(k.id === 'asm:' + k.m ? S.taken.asm : k.id === 'part:' + k.m ? S.taken.part : new Set()).has(k.m.toLowerCase()));
@@ -62,5 +65,9 @@ export function sheetRows(state, marks, id = null) {
     });
   };
   return { ...marks, parts: rows('part', marks.parts), assemblies: rows('asm', marks.assemblies), sheetRows: true };
+}
+export function sameNow(marks, kind, a, b) {
+  if (marks.print(kind, a) === marks.print(kind, b)) return true; if (!marks.byRule) return false;
+  const x = marks.lies(a, kind === 'shop'), y = marks.lies(b, kind === 'shop'); return !!x && !!y && x.form === y.form;
 }
 export const countText = (row) => (row.sent ? row.count + ' (' + row.sent + ')' : row.count);

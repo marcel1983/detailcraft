@@ -501,7 +501,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   const piece = (id) => { const p = built.byId.get(id); return p ? p.profileName + ' x ' + Math.round(p.length) : ''; };
   const prints = new Map(), homes = {};
   /** What the piece of a drawing is ('shop': the part, 'assembly': the main part with all that is welded to it), whatever its marks are now; '' when it is not such a piece. */
-  const like = new Map(); if (!R) for (const a of asmRows) for (const q of a.ids) like.set(q, a.ids[0]);   // equal ones are worked out once
+  const like = new Map(); if (!R) for (const a of asmRows) { const l = pins ? a.ids.filter((id) => !pins.asm.at.has(id)) : a.ids; for (const q of l) like.set(q, l[0]); }   // equal ones are worked out once; what was sent has its mark whatever it is
   const print = (kind, id) => {
     if (kind === 'assembly' && like.has(id)) id = like.get(id);
     const key = kind + '|' + id;

@@ -4,7 +4,8 @@
  *
  *   state.sendings = [{ id: 'sn-<n>', no, name, at, by, note, eq, rev, asm, part, sheets, file, past?, open?, void?, off?, bad?, kg? }]      the oldest first; absent: nothing was sent
  *     no: 1, 2, 3 … · at: 'YYYY-MM-DD' ('': it could not be read) · rev: '' or 'A' the first time, then 'B', 'C' …
- *     asm, part: [{ m, s, ids, n? }]     a mark, the print of its form (marks.js print), the pieces that had it: how many is ids.length, never anything else. n: their position numbers (B5/2), where the project gives them
+ *     asm, part: [{ m, s, ids, n?, o? }]     a mark, the print of its form (marks.js print), the pieces that had it: how many is ids.length, never anything else. n: their position numbers (B5/2), where the project gives them.
+ *          o: the print of each, where the mark rules of the project count pieces that are not the same in all (steel, finish, camber, holes) as equal
  *     eq: what an equal piece that was not sent gets: 0 another mark · 1 another mark for assemblies, parts keep theirs · 2 the same mark
  *     sheets: [{ id, no, rev, copy }]     the sheets that went, as issued (issue-copies.js)
  *     file: the hash of its parcel in Model.refFiles (send-files.js): the lists and the NC files
@@ -18,6 +19,7 @@
  *   readSendings(j, s, warnings, have)    from a file into the state (have: Set of the hashes of its files)
  *   putSendings(tx, list) · nextNo(list) · freshId(tx, list) · live(state) → those that hold something · frozenIds(state) → { asm, part } (Map: piece → its sending) of what may not change
  *   sendingFiles(state) → hashes · sendingCopies(state) → hashes of copies · partCount(list) · roomFor(state, store, { ids, chars }) → { why?, near? }
+ *   printsOf(row) → Map(piece → the print it was sent with) · onlyRow(row, keep(id)) → the row of some of its pieces
  *   saySending(x) → 'Sending 1: Columns'     inSendingOrder(list)
  */
 import { t } from './i18n.js';
@@ -32,7 +34,13 @@ const said = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !==
 function cleanRow(x) {
   if (!x || typeof x !== 'object' || typeof x.m !== 'string' || !RULE_MARK_RE.test(x.m) || !PRINT.test(x.s) || !Array.isArray(x.ids) || !x.ids.length || x.ids.length > SENT_MAX.ids || !x.ids.every(isPiece) || new Set(x.ids).size !== x.ids.length) return null;
   const n = Array.isArray(x.n) && x.n.length === x.ids.length && x.n.every((v) => Number.isInteger(v) && v >= 1 && v <= 99999) ? [...x.n] : null;
-  return { m: x.m, s: x.s, ids: [...x.ids], ...(n ? { n } : {}) };
+  const o = Array.isArray(x.o) && x.o.length === x.ids.length && x.o.every((v) => PRINT.test(v)) && x.o.some((v) => v !== x.s) ? [...x.o] : null;
+  return { m: x.m, s: x.s, ids: [...x.ids], ...(n ? { n } : {}), ...(o ? { o } : {}) };
+}
+export const printsOf = (r) => new Map(r.ids.map((id, i) => [id, r.o ? r.o[i] : r.s]));
+export function onlyRow(r, keep) {
+  const at = r.ids.flatMap((id, i) => (keep(id) ? [i] : [])), some = (l) => at.map((i) => l[i]); if (at.length === r.ids.length) return r;
+  const o = r.o ? some(r.o) : null, s = o?.length && !o.includes(r.s) ? o[0] : r.s; return { ...r, s, ids: some(r.ids), ...(r.n ? { n: some(r.n) } : {}), ...(r.o ? { o: o.some((v) => v !== s) ? o : undefined } : {}) };
 }
 function cleanSheet(x) {
   if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !x.id || x.id.length > 120 || BAD.has(x.id) || !REV.test(x.rev ?? 'x!')) return null;
@@ -81,10 +89,14 @@ export function readSendings(j, s, warnings, have = new Set()) {
   for (const rec of out) if (!rec.void) {   // a piece goes out once: the first one has it
     const twice = [];
     for (const k of ['asm', 'part']) {
-      rec[k] = rec[k].map((r) => { const ok = r.ids.map((q) => !held[k].has(q)); if (ok.every(Boolean)) return r; if (k === 'asm') twice.push(...r.ids.filter((q, i) => !ok[i])); return { ...r, ids: r.ids.filter((q, i) => ok[i]), ...(r.n ? { n: r.n.filter((q, i) => ok[i]) } : {}) }; }).filter((r) => r.ids.length);
+      rec[k] = rec[k].map((r) => { if (k === 'asm') twice.push(...r.ids.filter((q) => held[k].has(q))); return cleanRow(onlyRow(r, (q) => !held[k].has(q))) || { ids: [] }; }).filter((r) => r.ids.length);
       for (const r of rec[k]) for (const q of r.ids) held[k].set(q, rec.id);
     }
     if (twice.length) { rec.off = [...new Set([...(rec.off || []), ...twice])]; warnings.push(t('send.warn.twice', { send: saySending(rec), n: twice.length })); }
+  }
+  const waits = new Set(); for (const rec of out) if (!rec.void && rec.open?.add.length) {   // nor does one wait in the revision of another
+    const add = rec.open.add.filter((q) => !held.asm.has(q) && !waits.has(q)), n = rec.open.add.length - add.length; for (const q of add) waits.add(q);
+    if (n) { rec.open = { ...rec.open, add }; warnings.push(t('send.warn.twice', { send: saySending(rec), n })); }
   }
   const lost = out.flatMap((x) => [x, ...(x.past || [])].filter((b) => b.file && !have.has(b.file)).map(() => x));
   for (const x of new Set(lost)) warnings.push(t('send.warn.parcel', { send: saySending(x) }));   // its hash stays: the file may come back from another copy
