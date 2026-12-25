@@ -12,6 +12,8 @@ const MM = new Set(['dia', 'liquid.level', 'stock.l', 'stock.w', 'stag']), SMALL
 const thin = (v) => plateName(v, 'si');   // whole millimeters would make 3/16 in. and 5 mm the same
 const listed = (v) => (Array.isArray(v) ? v : []);
 
+const PARTS = ['bottom', 'ring', 'foot', 'top', 'rings'], PLATE = new Set(['bottom.t', 'ring.t']), LONG = new Set(['bottom.beyond', 'bottom.lap', 'bottom.over', 'bottom.sw', 'ring.inside', 'ring.outside', 'bar']), LEG = new Set(['foot.in', 'foot.out', 'top.weld', 'rings.weld', 'bottom.ca', 'bottom.gap', 'bottom.st']), ASKED = new Set(['bottom.gap', 'bottom.t', 'ring.t', 'bottom.beyond', 'ring.inside', 'ring.outside', 'foot.in', 'foot.out']);
+
 export function tankWords(c, { pair, val, mm }) {
   const f = String(c.f || '').replace(/^rec\./, ''); if (f === c.f) return null;   // what is not of its record: the phase, what it made
   const thick = (v) => (v === null || v === undefined ? t('gen.tank.cmp.open') : typeof v === 'number' ? thin(v) : val(v)), size = (v) => (typeof v === 'number' ? mm(v) : val(v)), small = (v) => (typeof v === 'number' ? thin(v) : val(v));
@@ -27,6 +29,13 @@ export function tankWords(c, { pair, val, mm }) {
   }
   if (f === 'steels') { const say = (L) => listed(L).map((s) => `${val(s?.name)} ${val(s?.fy)}/${val(s?.fu)}`).join('; ') || val(null); return [pair(label('steels'), say(c.a), say(c.b))]; }
   if (f === 'stock.ts') { const say = (L) => listed(L).map((x) => small(x)).join(', ') || t('gen.tank.cmp.usual'); return [pair(label(f), say(c.a), say(c.b))]; }
+  if (PARTS.includes(f)) {   // a part that came or went, or one with several changes: each of its fields
+    const A = c.a || {}, B = c.b || {}, one = (k) => tankWords({ f: `rec.${f}.${k}`, a: A[k], b: B[k] }, { pair, val, mm }) || []; if (f === 'ring' && (!c.a || !c.b)) return [pair(label('ringOn'), t('gen.c.tank.ringOn.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.ringOn.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).flatMap(one) : [])];
+    return Object.keys(c.b ? B : f === 'rings' ? { at: 1 } : f === 'foot' ? {} : { [f === 'top' ? 'turn' : 'kind']: 1 }).flatMap((k) => (JSON.stringify(A[k]) === JSON.stringify(B[k]) ? [] : one(k)));
+  }
+  if (f === 'rings.at') { const say = (L) => listed(L).map(size).join(', ') || t('gen.tank.cmp.none'); return [pair(label(f), say(c.a), say(c.b))]; }
+  if (PLATE.has(f) || LONG.has(f) || LEG.has(f)) { const say = (v) => (v === null || v === undefined ? (ASKED.has(f) && v === null ? t('gen.tank.cmp.open') : val(null)) : LONG.has(f) ? size(v) : small(v)); return [pair(label(f), say(c.a), say(c.b))]; }
+  if (f === 'bottom.kind' || f === 'top.turn') { const say = (v) => t(`gen.c.tank.${f}.${v ?? 'none'}`); return [pair(label(f), say(c.a), say(c.b))]; }
   if (!has(F + f)) return null;
   const say = (v) => { const k = `gen.c.tank.${f}.${v === null || v === undefined ? 'unsaid' : v}`; return has(k) ? t(k) : MM.has(f) ? size(v) : SMALL.has(f) ? small(v) : f === 'plates' && v === 0 ? t('gen.tank.cmp.fewest') : val(v); };
   const name = f === 'stag' ? label('stagAt') : /^[vh]j\./.test(f) ? t('gen.g.tank-' + f.slice(0, 2)) + ', ' + label(f).replace(/^./u, (q) => q.toLowerCase()) : label(f); return [pair(name, say(c.a), say(c.b))];

@@ -47,6 +47,8 @@ The first time it asks for the name and the password of the first administrator.
 
 At first only the server's own computer can open it. To let in the others of your network, stop it, type `detailcraft-server open` and start it again. It writes the addresses to type on the other computers, such as `http://192.168.1.20:8210/`. If they do not get there, the firewall of the server's computer has to allow Node on your private network.
 
+The program goes out compressed to the browsers, so the first opening over a slow line takes about a third of the data. There is nothing to set; {{ui:State}} says how much was saved.
+
 If people use a name for that computer that is not in the list, say it: `detailcraft-server open shop.lan`. Any other name is refused, on purpose.
 
 ### What http and https mean here
@@ -152,11 +154,21 @@ The project's page lists its versions, with who and when. {{ui:Changes}} shows w
 
 Versions with a name are always kept. A project can have 500; {{ui:Need not stay}} lets one go. The version a copy was taken from is kept too, for the newest 300 copies. So are the newest 30 {{ui:Kept before a large change}}. Of the others the newest 100 stay, or fewer in a very large project.
 
+## Take a project off, and bring it back
+
+An administrator takes a finished project off the list in its page, with {{ui:Take the project off the server…}}, after typing its name. Nobody can open it then. The program deletes nothing: the project goes, whole, to the folder `removed` in the server's folder.
+
+Under the projects, {{ui:Projects}} shows administrators what was taken off, when and by whom. {{ui:Bring it back…}} puts one on the list again as it was, with its versions, its history and the same people with the same rights. It is still the same project: a copy taken before can be joined, and changes that waited in somebody's browser go in. If another project has its name by now, you are asked for a new one.
+
+Somebody who has the project open when it is taken off is told within seconds. What that person does afterwards waits in the browser and goes in only if the project comes back.
+
+If none of its model files is sound, it stays where it is and the page says so. To make room, delete its folder in `removed` by hand; the program never does that.
+
 ## Back it up
 
 The server copies everything once a day and keeps the newest 14 copies. At first they are on the same disk, which does not help if that disk fails. **Put them on another disk or on another computer**: `detailcraft-server copies E:\copies`. Look at {{ui:State}} now and then: it says when the last copy was made and how much space is left. {{ui:Make a copy now}} makes one at once.
 
-Each copy is a complete server folder: people and rights, and of each project the model, all its versions with their names, and the history. It is read back after it is written. If an earlier version was damaged in the project already, {{ui:State}} names it, and the rest is copied. What did not change since the copy before takes no more room, where the disk allows it; each copy can still be deleted by itself. Projects you took off the list are not in it, and neither is the file `server.json` with the address and the certificate.
+Each copy is a complete server folder: people and rights, and of each project the model, all its versions with their names, and the history. It is read back after it is written. If an earlier version was damaged in the project already, {{ui:State}} names it, and the rest is copied. What did not change since the copy before takes no more room, where the disk allows it; each copy can still be deleted by itself. Projects you took off are in it too, and a server started on the copy can bring them back. If the disk does not give some file of one of those, the copy has it from the copy before, where that had it, and {{ui:State}} says so: have the disk looked at. Only the file `server.json`, with the address and the certificate, is not in it.
 
 ## Go back to a copy, or move to another computer
 
@@ -175,7 +187,7 @@ Never run two servers on the same folder. The program refuses to.
 | The page does not open | Is the server's computer on, and does `detailcraft-server state` say that it is running? Then look at the firewall, and whether `detailcraft-server open` was typed |
 | It says that another program uses the port | `detailcraft-server port 8211`, and start again |
 | The power went out | Start it again. Every change that was written is there. If the last one was cut in half it is set aside, and {{ui:State}} says so |
-| The disk is full | Changes are refused with that reason and put back on the screen as they were. {{ui:Save my version as a file}}, behind the button beside the project's name, gives you what you had. People can still sign in and look. Make room; the server's folder and its copies are the first place to look |
+| The disk is full | Changes are refused with that reason and put back on the screen as they were. {{ui:Save my version as a file}}, behind the button beside the project's name, gives you what you had. People can still sign in and look. Make room; the server's folder, the projects in its folder `removed` and the copies are the first places to look |
 | It says that the program on the server changed | Open the page again. An old window and a new one cannot work in one project. What had not gone in yet is kept in the browser and goes in then |
 | Nobody knows the administrator's password | On the server's computer: `detailcraft-server password` and the name |
 | A project says it is damaged | The others go on. Stop the server, and go back to the newest copy |

@@ -15,7 +15,7 @@ import { bevelOf, coursePlate, fitsSheet } from './gen-shell.js';
 
 const MOST = 24, STEP = 3, SHORT = 20;   // plates round a course; a step between edges that is told; a length of level seam under which none has to be found
 /** A weld through the whole thickness between two edges, with the bevels each of them really has. */
-const groove = (j, bevels) => { const n = bevels.filter(Boolean).length; return { type: 'cjp', groove: { ...(n === 2 ? { angle: 2 * j.bev, vee: true } : n ? { angle: j.bev } : {}), ...(j.gap ? { root: j.gap } : {}) } }; };
+export const groove = (j, bevels) => { const n = bevels.filter(Boolean).length; return { type: 'cjp', groove: { ...(n === 2 ? { angle: 2 * j.bev, vee: true } : n ? { angle: j.bev } : {}), ...(j.gap ? { root: j.gap } : {}) } }; };
 
 export function buildTankShell(K, rec, { D, ts, by, stats }) {
   const nc = rec.courses.length, r = D / 2, sheet = { l: rec.stock.l, w: rec.stock.w, tl: 2 * rec.stock.trimL, tw: 2 * rec.stock.trimW }, ring = ts.map((t) => bevelOf(rec.hj, t)), seam = ts.map((t) => bevelOf(rec.vj, t)); let z = 0;
@@ -39,7 +39,7 @@ export function buildTankShell(K, rec, { D, ts, by, stats }) {
   if (!n) { const { k, V, q } = fail; if (V.bad) K.say('shape', { why: sayShell(V.bad) }, true); else K.say('tank-stock', { n: k + 1, p: q, l: mm(V.L), w: mm(V.w), sl: mm(sheet.l), sw: mm(sheet.w), al: mm(sheet.l - sheet.tl), aw: mm(sheet.w - sheet.tw) }, true); return; }
   if (n * nc > MAX_SHELLS) { K.say('tank-many', { n: n * nc, max: MAX_SHELLS }, true); return; }
   const step = 360 / n, pitch = Math.PI * D / n, move = rec.stag === 'half' ? step / 2 : rec.stag / r * 180 / Math.PI, turn = (i) => rec.seam + (i % 2 ? move : 0), rest = ((move % step) + step) % step, off = Math.min(rest, step - rest) / step * pitch;
-  Object.assign(stats, { n, pitch, stag: nc > 1 ? off : null, plates: n * nc });
+  Object.assign(stats, { n, step, turn, pitch, stag: nc > 1 ? off : null, plates: n * nc });
   if (nc > 1 && rec.code !== 'awwa-d100-21') { const need = 5 * Math.max(...ts); if (off < need - 0.05) K.say('tank-stag', { d: mm(off), min: mm(need) }); }
   const key = (i, j) => `C${i + 1}.${j + 1}`, out = (j) => (j.side === 'out' ? '+' : '-');
   rows.forEach((row, i) => {

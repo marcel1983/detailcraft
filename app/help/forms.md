@@ -6,9 +6,9 @@ order: 39
 keywords: form, generator, truss, pratt, howe, warren, fan, bowstring, joist, portal frame, rigid frame, shed, warehouse, haunch, knee, ridge, purlin, girt, sag rod, fly brace, eave strut, bracing, door, spiral stair, helical stair, center post, sleeve, tread template, camber, work point, tapered
 ---
 
-{{ui:From a form}} in the {{ui:Place}} group makes a whole piece of structure from a few numbers: a truss, a row of portal frames with their roof, or a spiral stair. It also makes [rolled, conical and twisted plates](topic:rolled-and-twisted-plates) and [the shell of a tank](topic:tanks). A picture shows the steel before it is made. What it makes is **ordinary steel**: it is numbered, drawn, listed and sent to files like steel you placed by hand.
+{{ui:From a form}} in the {{ui:Place}} group makes a whole piece of structure from a few numbers: a truss, a row of portal frames with their roof, or a spiral stair. It also makes [rolled, conical and twisted plates](topic:rolled-and-twisted-plates) and [a tank](topic:tanks). A picture shows the steel before it is made. What it makes is **ordinary steel**: it is numbered, drawn, listed and sent to files like steel you placed by hand.
 
-**No strength is checked here.** The sections, plates, bolts and welds in the form are yours or the engineer's. The values it opens with are only a place to start. Only the tank form calculates something: the thickness of its shell for the liquid.
+**No strength is checked here.** The sections, plates, bolts and welds in the form are yours or the engineer's. The values it opens with are only a place to start. Only the tank form calculates something: the thickness of its shell for the liquid, and the least sizes of its bottom, annular plates and top angle.
 
 ## Make one
 

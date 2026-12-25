@@ -12,7 +12,7 @@
  *   printsOf(state, entry)          the prints as the steel is now
  */
 import { build } from './build.js';
-import { seams } from './hand-welds.js';
+import { seams, seat, gapTo, pointAt, lengthOf, TOUCH } from './hand-welds.js';
 import { TWIN } from './double-angle.js';
 import { getProfile } from './profiles.js';
 import { membersOf, DEFAULTS_OF, newOne } from './conn-kinds.js';
@@ -107,7 +107,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   const order = [...want].sort((a, b) => !!a.attach - !!b.attach);
   for (const g of order) {
     const main = g.attach ? whose(g.attach) : null, body = { profile: g.profile, material: g.material || 'A36', start: g.start, end: g.end, rotation: g.rotation, position: g.position };
-    let mid = idOf.get(g.key); const old = mid ? { cuts: (have.get(g.key).cuts || []).map((q) => q.id), holes: (have.get(g.key).holes || []).map((q) => q.id) } : null;
+    let mid = idOf.get(g.key); const old = mid ? { cuts: (have.get(g.key).cuts || []).map((q) => q.id), holes: (have.get(g.key).holes || []).map((q) => q.id), preps: (have.get(g.key).preps || []).map((q) => q.id) } : null;
     if (mid && have.get(g.key).type !== g.type) { tx.removeMembers([mid]); mid = null; }
     if (mid) {
       const m = have.get(g.key);
@@ -117,7 +117,9 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
     idOf.set(g.key, mid);
     for (const c of g.cuts) tx.addCut(mid, c);
     for (const h of g.holes) tx.addHole(mid, h);
-    if (old && have.has(g.key)) { const m = have.get(g.key); if (idOf.get(g.key) === m.id) for (const list of ['cuts', 'holes']) (m[list] || []).forEach((q, i) => { if (old[list][i]) q.id = old[list][i]; }); }   // the same cut and hole keep their number
+    for (const q of g.preps || []) tx.addPrep(mid, q);
+    if (g.preps?.length) { const m = st.members.find((x) => x.id === mid), late = Object.keys(m).slice(Object.keys(m).indexOf('phase') + 1).filter((k) => k !== 'preps'); for (const k of late) { const v = m[k]; delete m[k]; m[k] = v; } }   // in the order a file is read in: saved again it is the same
+    if (old && have.has(g.key)) { const m = have.get(g.key); if (idOf.get(g.key) === m.id) for (const list of ['cuts', 'holes', 'preps']) (m[list] || []).forEach((q, i) => { if (old[list][i]) q.id = old[list][i]; }); }   // the same cut and hole keep their number
   }
   // the connections: the same one is changed in place, so its number, its loads and what is on the drawings stay
   const made = { m: {}, c: {}, w: {}, b: {}, h: {} }, at = (k) => idOf.get(k) || '', wantC = new Map(res.conns.map((c) => [c.key, c])), byId = new Map(st.connections.map((c) => [c.id, c]));
@@ -143,7 +145,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
         for (const at of placesOf(p, q, w, memberOf, found)) {
           const key = w.key + (n ? '.' + (n + 1) : ''); n++;
           if (stays('w', key)) continue;
-          try { made.w[key] = tx.addWeld({ on: [p.id, q.id], at, type: w.type || 'fillet', ...((w.type || 'fillet') === 'fillet' ? { size: w.size || 5 } : {}), ...(w.groove ? { groove: w.groove } : {}), ...(w.sides ? { sides: w.sides } : {}), ...(w.field ? { field: true } : {}) }); } catch (e) { out.notes.push(e.message); }
+          try { made.w[key] = tx.addWeld({ on: [p.id, q.id], at, type: w.type || 'fillet', ...((w.type || 'fillet') === 'fillet' ? { size: w.size || 5, ...(w.sizeFar ? { sizeFar: w.sizeFar } : {}) } : {}), ...(w.groove ? { groove: w.groove } : {}), ...(w.sides ? { sides: w.sides } : {}), ...(w.field ? { field: true } : {}), ...(w.len ? { len: w.len, pitch: w.pitch } : {}), ...(w.reach ? { reach: w.reach } : {}) }); } catch (e) { out.notes.push(e.message); }
         }
       }
       if (!n && !w.maybe && !stays('w', w.key)) missed++;
@@ -192,6 +194,7 @@ function keepNumbers(st, now, was, nos) {
 const PAIRS = new Map();
 function placesOf(p, q, w, memberOf, found = new Map()) {
   const names = [p.id, q.id], back = (l) => l.map((a) => ({ ...structuredClone(a), part: names[a.part] }));
+  if (w.path) { const L = lengthOf(w.path); return [0.02, 0.5, 0.98].every((k) => [p, q].every((x) => { const d = gapTo(x, pointAt(w.path, L * k)); return d !== null && d <= (w.reach || TOUCH); })) ? [seat(p, w.path, memberOf(p.id))] : []; }   // a line that is known: there it is, or nowhere
   if (w.like && found.has(w.like)) return back(found.get(w.like));   // the same joint, turned: the same seams
   const f = p.frame, local = (g) => [[dot(sub(g.o, f.o), f.x), dot(sub(g.o, f.o), f.u), dot(sub(g.o, f.o), f.v)], ...['x', 'u', 'v'].map((k) => ['x', 'u', 'v'].map((l) => dot(g[k], f[l])))].flat().map((v) => Math.round(v * 1000) / 1000 + 0);
   const look = (x) => { const { id, member, name, frame: g, mark, phase, start, end, weight, attachTo, rotation, type, role, ifc, material, conn, shellFrame, ...rest } = x, m = memberOf(member || id); return [rest, m && [m.outline || 0, m.position, m.curve || 0, m.bends || 0]]; }, near = (k, v) => (k === 'id' ? undefined : typeof v === 'number' ? Math.round(v * 1000) / 1000 + 0 : v);

@@ -115,7 +115,7 @@ function holdSize(client, tell) {
 
 export async function startCentral(app, fileHost, meta, { win = globalThis, box = null, get = (...a) => win.fetch(...a) } = {}) {
   const fns = new Set(), why = new Map(), base = '/api/p/' + meta.project;
-  let client = null, token = '', leftover = null, mine = null, tried = 0, kept = null, undoer = null, more = 0, last = null, hold = null, answer = null;
+  let client = null, token = '', leftover = null, mine = null, asks = null, kept = null, undoer = null, more = 0, last = null, hold = null, answer = null;
   const asker = new Promise((ok) => { answer = ok; });   // the window that asks is made a little later than the session
   const C = {
     ...meta, status: 'joining', reason: '', rights: null, phases: null, kinds: null, guard: null, refused: [], out: false, answerWith: (f) => answer(f), get asking() { return !!hold?.asking; },
@@ -184,7 +184,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
       else if (b.dc === 'need' && Array.isArray(b.hashes)) void sendTexts(b.hashes);
       else if (b.dc === 'text') { failed.clear(); void fetchTexts(); }
     }),
-    c.on('welcome', (b) => { tried = 0; if (b.dc) { C.guard = b.dc.guard || null; hold?.merge(b.dc.recent); } if (Array.isArray(b.done) && b.done.length) { const d = new Set(b.done); c.pending = c.pending.filter((p) => !d.has(p.n)); } }),
+    c.on('welcome', (b) => { if (b.dc) { C.guard = b.dc.guard || null; hold?.merge(b.dc.recent); } if (Array.isArray(b.done) && b.done.length) { const d = new Set(b.done); c.pending = c.pending.filter((p) => !d.has(p.n)); } }),
     c.on('applied', () => { track(); if (last && !c.pending.length && c.undoStack.at(-1)?.q > last.q) { const line = win.document?.querySelector('[data-status]'); if (line?.textContent === last.text) app.print(''); last = null; }   // he went on, and that went in: the list in the window of the server still has it
       void fetchTexts(); }),
     c.on('loaded', () => { asked.clear(); failed.clear(); void fetchTexts(); }),
@@ -197,8 +197,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
       } else if (s.status === 'reconnecting') {
         if (C.status !== 'away') { undoer?.gone(); proof.away = { q: c.q, n: c.n }; }
         if (!C.refused.length) mine = null;
-        if (++tried > 3 && tried % 5 === 0) void stillIn();
-        state('away');
+        state('away'); if (!asks) { asks = setInterval(() => (C.status === 'away' ? stillIn() : (asks = clearInterval(asks))), 8000); asks.unref?.(); }   // is it the line, or is it him or the project?
       } else if (c.final) { const r = s.status === 'left' ? 'left' : s.status === 'removed' ? 'removed' : s.reason || s.status; if (first && leftover) { state('out', 'kept'); } else state('out', r); }
     }),
   ];
@@ -211,7 +210,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
     clean(); say();
   }
   /** It answers, but does not let this window in: is one still signed in? */
-  async function stillIn() { try { const r = await get('/api/me'), j = await r.json(); if (r.ok && !j.user) state('away', 'signin'); else if (r.ok && j.token && j.token !== token) { token = j.token; proof.t = token; } } catch { /* it is not there */ } }
+  async function stillIn() { try { const r = await get('/api/me'), j = await r.json(); if (r.ok && !j.user) state('away', 'signin'); else if (r.ok && j.token && j.token !== token) { token = j.token; proof.t = token; } if (r.ok && j.user && C.status === 'away') { const l = await get('/api/projects'), there = l.ok && (await l.json()).projects.some((p) => p.id === meta.project); if (l.ok && C.status === 'away') state('away', there ? '' : 'off'); } } catch { if (C.reason === 'off') state('away'); /* it is not there */ } }
 
   let first = true, seen = null;
   const proof = { t: '', away: null };

@@ -171,8 +171,10 @@ function handSymbol(w, tail) {
   else if (w.kind === 'flare') { near = { type: 'flare-bevel', ...some({ S: g.depth, E: g.throat, ...run }) }; far = { ...near }; }
   else if (w.kind === 'plug') { near = { type: 'plug', ...some({ size: w.size, S: g.depth, ...run, round: !w.len }) }; far = { ...near }; if (!w.size) said.push(t('sheet.weld.tbd')); }
   else {
+    const back = () => (g.double ? { ...near } : w.kind === 'pjp' ? null : { type: g.bar ? 'backing' : 'back' });
     if (w.kind === 'cjp') said.push('CJP'); else if (weldPending(w)) said.push(t('sheet.weld.tbd'));
-    if (g.angle) { near = { type: g.vee ? 'v' : 'bevel', angle: g.angle, ...(w.kind === 'cjp' || g.root > 0 ? { root: g.root || 0 } : {}), ...some({ ...(w.kind === 'pjp' ? { S: g.depth, E: g.throat } : {}), ...run }) }; far = g.double ? { ...near } : w.kind === 'pjp' ? null : { type: g.bar ? 'backing' : 'back' }; }
+    if (g.angle) { near = { type: g.vee ? 'v' : 'bevel', angle: g.angle, ...(w.kind === 'cjp' || g.root > 0 ? { root: g.root || 0 } : {}), ...some({ ...(w.kind === 'pjp' ? { S: g.depth, E: g.throat } : {}), ...run }) }; far = back(); }
+    else if (g.square) { near = { type: 'square', ...(w.kind === 'cjp' || g.root > 0 ? { root: g.root || 0 } : {}), ...some({ ...(w.kind === 'pjp' ? { S: g.depth, E: g.throat } : {}), ...run }) }; far = back(); }   // only when it is said: a joint without an angle is as it was
   }
   const groove = w.kind === 'cjp' || w.kind === 'pjp', sides = w.sides || 'near', [arrow, other] = groove ? (sides === 'far' ? [far, near] : [near, far]) : [sides === 'far' ? null : near, sides === 'near' ? null : far];
   if (sides === 'stagger' && arrow && other) out.stagger = true;

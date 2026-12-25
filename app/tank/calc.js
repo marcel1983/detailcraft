@@ -5,7 +5,7 @@
  * not look at (wind, earthquake, pressure, roof, openings, foundation and more) is listed in `open`, always. No DOM, no language: words in tank/words.js, the report in tank/report.js.
  *
  *   calcTank(raw) → { ok: false, problems }                 raw: tank/input.js
- *                 | { ok: true, v, D, level, least, G, courses, bottom, ring, top, capacity: { top, level }, summary, notes, open: [{ id, clause, typed }], confirm: [key] }
+ *                 | { ok: true, v, D, level, least, G, courses, bottom, ring, top, foot (welds.js; only when its welds were given), capacity: { top, level }, summary, notes, open: [{ id, clause, typed }], confirm: [key] }
  *   A course: { n, z, h, H, mat, Sd, St, CA, steps, design, test, least, need, governs 'design' | 'test' | 'least', typed, status 'enough' | 'short' | 'over' | 'empty' | 'unsaid', short, fails: [{ by, short | over, ref }],
  *               plate (the next one that can be bought) | null, plateBy, noPlate 'list' | 'steel-limit' | 'appA-limit', most, stress, notes }
  *   summary: { status 'short' | 'pieces' | 'unsaid' | 'empty' | 'enough', short: [n], unsaid: [n], empty: [n], pieces (bottom, annular plates or top lacks something), baseOpen (bottom or annular plates have no answer yet), governs: { design, test, least } }
@@ -15,6 +15,7 @@ import { REF, D_MOST, steelId } from './values.js';
 import { readInput } from './input.js';
 import { shellOf, midDia, levelOf, volumeTo } from './shell.js';
 import { bottomOf, ringOf, topOf } from './base.js';
+import { footOf } from './welds.js';
 
 /** What this step of the program does not calculate, by standard, with where the standard treats it (null: not looked for). */
 const OPEN = {
@@ -50,11 +51,11 @@ export function calcTank(raw) {
   if (!v.stock.typed) say('stock');
   if (v.size) say('size', { size: v.size });
 
-  const bottom = bottomOf(v, S, D), ring = ringOf(v, S, D), top = topOf(v, S, D), T = S.courses.map((c) => c.typed ?? c.plate), vol = (to) => (T.some((t) => t === null) ? null : volumeTo(D, S.courses.map((c, k) => ({ h: c.h, t: T[k] })), to));
+  const bottom = bottomOf(v, S, D), ring = ringOf(v, S, D), top = topOf(v, S, D), foot = v.foot ? footOf(v, S, bottom, ring) : null, T = S.courses.map((c) => c.typed ?? c.plate), vol = (to) => (T.some((t) => t === null) ? null : volumeTo(D, S.courses.map((c, k) => ({ h: c.h, t: T[k] })), to));
   const pick = (s) => S.courses.filter((c) => c.status === s).map((c) => c.n), count = (k) => S.courses.filter((c) => c.governs === k).length;
-  const pieces = [bottom, ring, top], late = pieces.some((p) => p.status === 'short' || p.must || p.notes.some((x) => x.hard) || p.rows.some((r) => r.ok === false)), short = [...pick('short'), ...pick('over')].sort((a, b) => a - b), unsaid = pick('unsaid'), none = pick('empty');
+  const pieces = [bottom, ring, top, ...(foot ? [foot] : [])], late = pieces.some((p) => p.status === 'short' || (p.id === 'foot' && p.status === 'over') || p.must || p.notes.some((x) => x.hard) || p.rows.some((r) => r.ok === false)), short = [...pick('short'), ...pick('over')].sort((a, b) => a - b), unsaid = pick('unsaid'), none = pick('empty');
   return {
-    ok: true, v, D, level, least: S.least, G: S.G, courses: S.courses, bottom, ring, top, capacity: { top: vol(level.high), level: vol(level.H0) }, notes,
+    ok: true, v, D, level, least: S.least, G: S.G, courses: S.courses, bottom, ring, top, ...(foot ? { foot } : {}), capacity: { top: vol(level.high), level: vol(level.H0) }, notes,
     summary: { status: short.length ? 'short' : late ? 'pieces' : unsaid.length ? 'unsaid' : none.length ? 'empty' : 'enough', short, unsaid, empty: none, pieces: late, baseOpen: bottom.status === 'empty' || ((ring.asked || !!ring.must || !!ring.whole) && (ring.status === 'empty' || ring.status === 'unsaid' || !!ring.open)), governs: { design: count('design'), test: count('test'), least: count('least') } },
     open: OPEN[v.code].map(([id, clause]) => ({ id, clause, typed: !!v.loads[TYPED[id]] })),
     confirm: ['standard', 'level', 'liquid', 'steel', ...(api && v.method === 'basic' ? [] : ['joint']), ...(v.method === 'shop' ? ['shop'] : []), ...(v.method === 'appA' ? ['appA'] : []), 'units', 'plates'],

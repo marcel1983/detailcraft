@@ -12,7 +12,7 @@ import { reportCsv } from '../frame/frame-report.js';
 import { symbolic, numbers, fig } from './formulas.js';
 import { PSI } from './values.js';
 import { BBL } from './sizes.js';
-import { thick, small, angleName, len, stress, plateName, stdName, refText, noteText, courseText, buyText, pieceText, verdict, openText, rowText } from './words.js';
+import { thick, small, angleName, len, stress, plateName, stdName, refText, noteText, courseText, buyText, pieceText, footText, verdict, openText, rowText } from './words.js';
 
 const K = 'gen.tank.calc.';
 const clean = (rows) => rows.filter((r) => r && r[1] !== '' && r[1] !== null && r[1] !== undefined);
@@ -39,10 +39,11 @@ export function tankTables(res, { t, date = '' }) {
   T.push({ title: k('rep.base'), numeric: [1, 2, 3], head: [k('col.part'), k('col.least'), k('col.ca'), k('col.need'), k('col.typed'), k('col.result'), k('col.buy'), t('aisc.col.ref')], rows: P.map((p) => [k('part.' + p.id), thick(p.least, sys), small(p.CA, sys), thick(p.need, sys), p.typed === null ? '-' : plateName(p.typed, sys), pieceText(p, res, t), p.need === null ? '-' : p.plate === null ? k('buy.list', { v: thick(p.need, sys) }) : plateName(p.plate, sys), ref(p.ref)]) });
   const wide = P.flatMap((p) => p.rows.map((r) => [k('part.' + p.id), rowText(r, res, t), ref(r.ref)])); if (wide.length) T.push({ title: k('rep.wide'), head: [k('col.part'), k('col.what'), t('aisc.col.ref')], rows: wide });
   const more = [res.bottom, res.ring].flatMap((p) => p.steps.map((s) => { const r = step(k('part.' + p.id), s); return s.id === 'width' ? [...r.slice(0, 4), sys === 'us' ? s.res[1].toFixed(2) + ' in.' : s.mm.toFixed(1) + ' mm', r[5]] : r; })); if (more.length) T.push({ title: k('rep.ring-steps'), numeric: [4], head: [k('col.part'), ...head.slice(1)], rows: more });   // i18n-ignore: units
+  if (res.foot) { const f = res.foot; T.push({ title: k('rep.foot'), head: kv, rows: clean([[k('foot.out'), f.typed.out === null ? '-' : small(f.typed.out, sys)], [k('foot.in'), f.typed.in === null ? '-' : small(f.typed.in, sys)], [k('foot.need'), f.need === null ? k('st.unsaid') : thick(f.need, sys) + ': ' + ref(f.ref)], [t('aisc.rep.result'), footText(f, res, t)]]) }); }
   const top = res.top; T.push({ title: k('rep.top'), head: kv, rows: clean([[k('rep.roof'), v.roof ? k('roof.' + v.roof) : none], [k('rep.angle'), top.angle ? k('angle', { size: angleName(top.angle.leg, top.angle.leg, top.angle.t, sys) }) + ' ' + ref(top.ref) : k('st.unsaid')], [k('col.typed'), top.typed ? angleName(top.typed.a, top.typed.b, top.typed.t, sys) : '-'], [t('aisc.rep.result'), pieceText(top, res, t)]]) });
 
   // what has to be known, the same thing said once
-  const said = new Map(); for (const [who, list] of [['', res.notes], ...res.courses.map((c) => [c.n, c.notes]), ...[res.bottom, res.ring, top].map((p) => [k('part.' + p.id), p.notes])]) for (const n of list) { const s = noteText(n, t, sys), key = s + '|' + ref(n.ref), q = said.get(key) || { who: [], s, r: ref(n.ref) }; if (who) q.who.push(who); said.set(key, q); }
+  const said = new Map(); for (const [who, list] of [['', res.notes], ...res.courses.map((c) => [c.n, c.notes]), ...[res.bottom, res.ring, top, ...(res.foot ? [res.foot] : [])].map((p) => [k('part.' + p.id), p.notes])]) for (const n of list) { const s = noteText(n, t, sys), key = s + '|' + ref(n.ref), q = said.get(key) || { who: [], s, r: ref(n.ref) }; if (who) q.who.push(who); said.set(key, q); }
   const where = (who) => { const n = who.filter((x) => typeof x === 'number'); return [n.length ? k('part.courses', { n: n.length, list: n.join(', ') }) : '', ...who.filter((x) => typeof x !== 'number')].filter(Boolean).join(', '); };
   T.push({ title: k('rep.notes'), head: [k('col.where'), t('aisc.col.note'), t('aisc.col.ref')], rows: [...said.values()].map((q) => [where(q.who), q.s, q.r]) });
   T.push({ title: k('rep.open'), head: [k('col.what'), t('aisc.col.state'), t('aisc.col.ref')], rows: res.open.map((o) => [openText(o, res, t), t('aisc.row.open'), o.clause ? ref({ clause: o.clause }) : '-']) });
