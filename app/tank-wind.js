@@ -29,17 +29,17 @@ export function cleanWind(q, { num, word, text, no }) {
 let lists = null;
 /** The angles of the catalog as the calculation takes them, of the family the tank has already; else the usual one. */
 function anglesFor(rec, profileOf) {
-  if (!lists) { lists = new Map(); for (const p of CATALOG.values()) if (p.kind === 'L' && p.massPub) { const a = p.h ?? p.b, b = p.b, l = lists.get(p.source) || lists.set(p.source, []).get(p.source); l.push({ name: p.name, a: Math.min(a, b), b: Math.max(a, b), t: p.t, kg: p.massPub }); } }
+  if (!lists) { lists = new Map(); for (const p of CATALOG.values()) if (p.kind === 'L' && p.massPub) { const a = p.h ?? p.b, b = p.b, l = lists.get(p.source) || lists.set(p.source, []).get(p.source); l.push({ name: p.name, a: Math.min(a, b), b: Math.max(a, b), t: p.t, kg: p.massPub, first: a }); } }
   const now = [rec.rings?.sec, rec.top?.sec].map((s) => s && profileOf(s)?.source).find((s) => lists.has(s)); return lists.get(now || 'aisc') || [];
 }
 export function windFor(rec, profileOf) {
   if (!rec.wind) return null; const { speed: [kind, v, unit], ...rest } = rec.wind, G = rec.rings && ringLegs(profileOf(rec.rings.sec)), T = rec.top && legsOf(profileOf(rec.top.sec), rec.top.leg === 'up');
-  return { kind, v, unit, ...rest, rings: G ? { ...G, at: rec.rings.at, mat: rec.rings.mat } : null, top: T ? { ...T, mat: rec.top.mat, up: rec.top.weld } : null, angles: anglesFor(rec, profileOf) };
+  return { kind, v, unit, ...rest, rings: G ? { ...G, at: rec.rings.at, mat: rec.rings.mat } : null, top: T ? { ...T, mat: rec.top.mat, up: rec.top.weld, leg: rec.top.leg } : null, angles: anglesFor(rec, profileOf) };
 }
 
 export function windPut(d, res, profileOf) {
   const P = res?.wind?.plan, out = {}; if (!P || (!P.top && !P.rings)) return null; const ts = res.courses.map((c) => c.typed ?? c.plate), big = (now, sec, t) => { const p = profileOf(sec), w = leastFillet(res.v, Math.min(p.t, t)).size; return Math.max(Number(now) || 0, w ?? 0); };
-  if (P.top) Object.assign(out, { 'top.sec': P.top, 'top.weld': big(d['top.weld'], P.top, ts.at(-1)) }); if (P.rings) Object.assign(out, { 'rings.at': P.rings.at.join(' '), 'rings.sec': P.rings.sec, 'rings.weld': big(d['rings.weld'], P.rings.sec, Math.max(...ts)) });
+  if (P.top) Object.assign(out, { 'top.sec': P.top, ...(P.leg ? { 'top.leg': P.leg } : {}), 'top.weld': big(d['top.weld'], P.top, ts.at(-1)) }); if (P.rings) Object.assign(out, { 'rings.at': P.rings.at.join(' '), 'rings.sec': P.rings.sec, 'rings.weld': big(d['rings.weld'], P.rings.sec, Math.max(...ts)) });
   return Object.entries(out).some(([k, v]) => String(d[k]) !== String(v)) ? out : null;
 }
 

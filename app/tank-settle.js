@@ -14,7 +14,7 @@ import { t as tr } from './i18n.js';
 import { calcTank } from './tank/calc.js';
 import { plateName, small, thick, pieceText, footText, noteText, rowText } from './tank/words.js';
 import { leastFillet, filletFits, leastLap } from './tank/welds.js';
-import { isApi } from './tank/values.js';
+import { isApi, NEAR_TOP } from './tank/values.js';
 import { jointOf, gapFault, ROOT } from './tank-joint.js';
 import { mm } from './gen-kit.js';
 
@@ -22,7 +22,6 @@ import { mm } from './gen-kit.js';
 export const clausesOf = (code) => (code === 'api650-10' ? { lap: '3.1.5.4', butt: '3.1.5.5', fig: '3-3B', joints: '3-1' } : { lap: '5.1.5.4', butt: '5.1.5.5', fig: '5.3b', joints: '5.1' });
 
 export const legsOf = (P, up = true) => (P?.kind !== 'L' ? null : { a: up ? P.depth : P.width, b: up ? P.width : P.depth, t: P.t });
-const NEAR_TOP = 600;   // a ring no farther than this under the top is the one the standard asks for there (API 650, 13th ed. 5.9.5.2, 10th ed. 3.9.3.2); then its angle is the one compared
 const down5 = (v) => Math.floor(v / 5 + 1e-9) * 5, up5 = (v) => Math.ceil(v / 5 - 1e-9) * 5, unstop = (s) => s.replace(/\.$/, '');
 
 /** The angle nearest to what the standard asks for at the top: the one there, or a ring just under it. */

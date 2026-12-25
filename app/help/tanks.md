@@ -57,12 +57,12 @@ Each standard has its own kind of speed, and one typed for a standard is never u
 
 Choose also {{ui:Roof it will have (it is not made)}}: an open tank, a roof on rafters and one that carries itself are checked in different ways. Give the weight of the roof if you know it; what you leave blank counts as nothing. Then the form says:
 
-- **The top of an open tank.** The section modulus it asks for, what your angle or ring has together with the strip of shell the standard allows, and the lightest angle listed that has enough.
+- **The top of an open tank.** The section modulus it asks for, what your angle or ring has together with the strip of shell the standard allows, and the lightest angle listed that has enough, with which leg goes upright. A ring counts as the one at the top when it is in the top course and no more than 1225 mm (48 in.) under the edge; 1100 mm (42 in.) in the 10th edition and in AWWA D100. The standards only ask for it near the top: these figures are the most they name for a ring to walk on, and taking them is our reading.
 - **Rings lower down.** Whether the shell keeps its shape without them, and if not, how many it needs and at what height, away from the level seams.
-- **Overturning**, empty and with its liquid, and **sliding** of the empty tank. When friction does not hold it, how much liquid does.
+- **Overturning**, empty and with its liquid, and **sliding** of the empty tank. When friction does not hold it, how much liquid does. The weight of the top angle and of the rings counts against sliding and for the pull on the anchors; in the overturning of API 650 only the shell and the roof count.
 - **Anchors.** Whether the wind asks for them, how many and the uplift of each. The program does not draw anchors yet.
 
-{{ui:Put them in the tank}} writes in the form the angles and rings that hold. Look at the tank and make it, as always. All rings have one section, so with a ring at the top those lower down get the same angle.
+{{ui:Put them in the tank}} writes in the form the angles and rings that hold. The top angle keeps the position of its legs; only when no angle is enough that way is it turned, and the text says so. When something is needed that the program cannot put in, it says that too. Look at the tank and make it, as always. All rings have one section, so with a ring at the top those lower down get the same angle.
 
 The report gives each step with its clause and page, and who gave the wind. `TK-1.1` says it too, and what does not comply is in the table of what fails.
 
