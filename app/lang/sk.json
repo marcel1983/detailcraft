@@ -4112,8 +4112,6 @@
   "frame.eq.allowed-u": "Povolené ({u})",
   "frame.so.on": "Druhý rád (P-Delta): osové sily pôsobia na pretvorený rám",
   "frame.so.undo": "Analýza druhého rádu",
-  "frame.so.result": "Druhý rád: počet prechodov {n}, bočný posun {a} × posun z analýzy prvého rádu (počet častí na prút: {seg}).",
-  "frame.so.not-converged": "Druhý rád: osové sily sa neustálili ani po prechodoch (počet: {n}). Tieto výsledky považujte za nespoľahlivé.",
   "frame.so.note": "Pružná analýza druhého rádu (P-Delta rámu a P-delta každého prútu rozdeleného na časti, počet: {seg}): každá kombinácia je riešená s vlastnými osovými silami, nikdy sa nesčítavajú. Pružne, malé natočenia, bez zníženia tuhosti a bez fiktívnych zaťažení (samotná metóda priamej analýzy AISC nie je).",
   "frame.err.second-order-unstable": "Druhý rád: rám pri týchto zaťaženiach vybočí (pri {at}, {dof}): osové sily sú nad pružným kritickým zaťažením. Znížte zaťaženia alebo rám vystužte.",
   "frame.warn.second-order-plates": "Druhý rád sa nevykonáva pre dosky, steny a tuhé podlažia: tento výpočet je prvého rádu.",

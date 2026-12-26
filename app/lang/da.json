@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Tilladt ({u})",
   "frame.so.on": "Anden orden (P-Delta): de aksiale kræfter virker på den deformerede ramme",
   "frame.so.undo": "Analyse af anden orden",
-  "frame.so.result": "Anden orden: {n} gennemløb, sidesvaj {a} × sidesvajet i første orden ({seg} stykker pr. stav).",
-  "frame.so.not-converged": "Anden orden: de aksiale kræfter havde ikke stabiliseret sig efter {n} gennemløb. Betragt disse resultater som upålidelige.",
   "frame.so.note": "Elastisk analyse af anden orden (P-Delta for rammen, P-delta for hver stav opdelt i {seg} stykker): hver kombination løses med sine egne aksiale kræfter og lægges aldrig sammen. Elastisk, små rotationer, ingen stivhedsreduktion og ingen fiktive laster (ikke i sig selv AISC's direkte analysemetode).",
   "frame.err.second-order-unstable": "Anden orden: rammen knækker under disse laster (ved {at}, {dof}): de aksiale kræfter er over den elastiske kritiske last. Sænk lasterne eller gør rammen stivere.",
   "frame.warn.second-order-plates": "Anden orden udføres ikke for dæk, vægge og stive gulve: denne kørsel er i første orden.",

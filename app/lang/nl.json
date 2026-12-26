@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Toegestaan ({u})",
   "frame.so.on": "Tweede orde (P-Delta): de normaalkrachten werken op het vervormde portaal",
   "frame.so.undo": "Analyse van de tweede orde",
-  "frame.so.result": "Tweede orde: {n} doorlopen, zijdelingse uitwijking {a} × de uitwijking van de eerste orde ({seg} stukken per staaf).",
-  "frame.so.not-converged": "Tweede orde: de normaalkrachten waren na {n} doorlopen nog niet gestabiliseerd. Behandel deze resultaten als onbetrouwbaar.",
   "frame.so.note": "Elastische analyse van de tweede orde (P-Delta van het portaal, P-delta van elke staaf verdeeld in {seg} stukken): elke combinatie wordt opgelost met de eigen normaalkrachten en nooit opgeteld. Elastisch, kleine rotaties, geen stijfheidsreductie en geen fictieve belastingen (op zichzelf niet de directe analysemethode van AISC).",
   "frame.err.second-order-unstable": "Tweede orde: het raamwerk knikt onder deze belastingen (bij {at}, {dof}): de normaalkrachten liggen boven de elastische kritieke belasting. Verlaag de belastingen of verstijf het raamwerk.",
   "frame.warn.second-order-plates": "Tweede orde wordt niet uitgevoerd voor vloeren, wanden en stijve vloeren: deze berekening is van de eerste orde.",

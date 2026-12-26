@@ -41,6 +41,12 @@ export function breakConnections(state, frame) {
   }
   return out;
 }
+/** The drawn members with holes in them, their own or those a connection drills: in tension their net section is not checked. */
+export function boltedParts(built, state) {
+  const out = new Set((state?.members || []).filter((m) => m.holes?.length).map((m) => m.id));
+  for (const m of state?.members || []) if (built?.byId?.get(m.id)?.holes?.length) out.add(m.id);
+  return out;
+}
 const drawnId = (id) => String(id).replace(/\.\d+$/, '');
 /** Findings point at analytical ids: back to what the person drew (a split member's pieces → the member; a connection is a `conn`). */
 export function breakAbout(list) {
@@ -70,14 +76,16 @@ export function mountAnalysis(app) {
     memberLength: (id) => analysedLength(model().state, id),
     memberReach: (id) => analysedLength(model().state, id, true),
     select: (id) => app.select({ kind: 'member', id }),
+    selectMany: app.selectMany ? (ids) => app.selectMany(ids.map((id) => ({ kind: 'member', id }))) : null,
     print: app.print,
     download: app.download,
     fileName: app.safeName,
     show: (frame, sol, key, o) => showResults(app.getView(), frame, sol, key, o),
     hide: () => clearResults(app.getView()),
     design: true,       // sections carry an I shape (analysis.js shapeOf), so the Design checks block shows
-    showUtil: (frame, map) => (map ? showUtilisation(app.getView(), frame, map) : clearUtilisation(app.getView())),
+    showUtil: (frame, map, o) => (map ? showUtilisation(app.getView(), frame, map, o) : clearUtilisation(app.getView())),
     fem: { modal: modalOfFrame, modeSolution, note: MODAL_NOTE, dyn: DYN },   // 0.9 SU.908: the Finite elements block (natural frequencies)
+    bolted: () => boltedParts(app.getBuilt?.() || (typeof window !== 'undefined' ? window.detailcraft?.built : null) || null, model().state),
     concrete: true,     // 0.8 SU.1056: the Concrete and Seismic blocks
     sections: () => sectionsOf(model().state),
     problems: (list) => { lastFrameProblems = list || []; sendProblems(); },

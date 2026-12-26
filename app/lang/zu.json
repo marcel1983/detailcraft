@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Kuvumelekile ({u})",
   "frame.so.on": "Okwesibili (P-Delta): imikhosi eqondile isebenza ohlakeni olugobekile",
   "frame.so.undo": "Ukuhlaziywa kwesibili",
-  "frame.so.result": "Okwesibili: izikhathi {n}, ukunyakaza {a} × ukunyakaza kokuqala ({seg} izingcezu ngesitho ngasinye).",
-  "frame.so.not-converged": "Okwesibili: imikhosi eqondile ayizinzanga ngemva kwezikhathi {n}. Thatha lemiphumela njengengathembeki.",
   "frame.so.note": "Ukuhlaziywa okwesibili okuqinile (P-Delta yohlaka, P-delta yesitho ngasinye esinqunywe ngezingcezu {seg}): ngayinye imithwalo ixazululwa ngemikhosi yayo eqondile, ingeze ikhulisane ndawonye. Okuqinile, ukuzungeza okuncane, akukho ukwehliswa kokuqina noma imithwalo engakhonjwanga (hhayi indlela ye-AISC direct analysis ngokwayo).",
   "frame.err.second-order-unstable": "Okwesibili: uhlaka luyagoba ngaphansi kwalezi zimpahla ({at}, {dof}): imikhosi eqondile iphezulu kunomthwalo obucayi oqinile. Nciphisa imithwalo noma qinisa uhlaka.",
   "frame.warn.second-order-plates": "Okwesibili akwenziwa kumapuleti, odonga nezindawo ezingaguquki: lokhu kusebenza kokuqala.",

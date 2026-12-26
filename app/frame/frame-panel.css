@@ -46,3 +46,15 @@
 /* one total force over several members: the load line and the shares must fit a narrow side panel (cells and heads wrap) */
 .fa-totals .fa-table th, .fa-totals .fa-table td, [data-fa-total-preview] .fa-table th, [data-fa-total-preview] .fa-table td { white-space: normal; vertical-align: top; padding-left: .2rem; padding-right: .2rem; font-size: .8125rem; }
 .fa-totals .fa-table td.n, [data-fa-total-preview] .fa-table td.n { white-space: nowrap; }
+
+/* what the results leave out, over them; never green (frame-box.js) */
+.fa-box { margin: .4rem 0 .7rem; padding: .5rem .7rem; border: var(--pen-3, 2px) solid var(--layer-ochre); background: var(--sheet); color: var(--ink); font-size: .875rem; }
+.fa-box p { margin: 0; }
+.fa-box-over { color: var(--layer-red); font-weight: 700; }
+/* the key of the members' colours; hatched: checked only in part */
+.fa-key { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin: .35rem 0; padding: 0; list-style: none; font-size: .75rem; color: var(--ink); }
+.fa-key li { display: inline-flex; align-items: center; gap: .3rem; }
+.fa-swatch { display: inline-block; flex: none; width: 1.1rem; height: .7rem; background: var(--fa-util, currentColor); }
+.fa-swatch.is-partial { background: repeating-linear-gradient(135deg, var(--fa-util, currentColor) 0 3px, #222 3px 5px); }
+.fa-util.is-partial { border-left: 0; padding-left: 0; }
+.fa-util.is-partial::before { content: ''; display: inline-block; width: .6rem; height: .85em; margin-right: .35rem; vertical-align: -.1em; background: repeating-linear-gradient(135deg, var(--fa-util, currentColor) 0 3px, #222 3px 5px); }

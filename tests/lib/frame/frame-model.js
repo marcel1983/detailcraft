@@ -179,7 +179,8 @@ export function cleanFrame(obj) {
     if (!id(c?.id)) { warn('bad-combo'); return null; }
     const factors = arr(c.factors, LIMITS.cases).map((x) => ({ case: id(x?.case), f: fin(x?.f, -1e3, 1e3) })).filter((x) => caseIds.has(x.case) && x.f !== null);
     const out = { id: id(c.id), name: text(c.name) || id(c.id), factors };
-    if (c.limit === 'strength' || c.limit === 'service') { out.limit = c.limit; out.clause = text(c.clause, 120); }   // made by frame-combos.js
+    if (c.limit === 'strength' || c.limit === 'service') { out.limit = c.limit; out.clause = text(c.clause, 120); }
+    if (c.use === 'none') out.use = 'none';                          // typed, and said to be for no check (frame-made.js)   // made by frame-combos.js
     return out;
   }).filter(Boolean), 'combo');
 

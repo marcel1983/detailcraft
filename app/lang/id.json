@@ -3891,8 +3891,6 @@
   "frame.eq.allowed-u": "Diizinkan ({u})",
   "frame.so.on": "Orde kedua (P-Delta): gaya aksial bekerja pada rangka yang melendut",
   "frame.so.undo": "Analisis orde kedua",
-  "frame.so.result": "Orde kedua: {n} putaran, goyangan {a} × goyangan orde pertama ({seg} segmen per batang).",
-  "frame.so.not-converged": "Orde kedua: gaya aksial belum stabil setelah {n} putaran. Anggap hasil ini tidak andal.",
   "frame.so.note": "Analisis elastis orde kedua (P-Delta rangka, P-delta tiap batang yang dipotong menjadi {seg} segmen): setiap kombinasi diselesaikan dengan gaya aksialnya sendiri, tidak pernah dijumlahkan. Elastis, rotasi kecil, tanpa reduksi kekakuan atau beban notional (bukan metode analisis langsung AISC dengan sendirinya).",
   "frame.err.second-order-unstable": "Orde kedua: rangka menekuk di bawah beban ini (pada {at}, {dof}): gaya aksial di atas beban kritis elastis. Kurangi beban atau perkuat rangka.",
   "frame.warn.second-order-plates": "Orde kedua tidak dihitung untuk pelat lantai, dinding, dan lantai kaku: analisis ini adalah orde pertama.",

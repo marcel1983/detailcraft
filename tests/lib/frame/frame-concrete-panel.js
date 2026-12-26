@@ -9,13 +9,16 @@
  *   host (added to frame-panel.js's): concrete: true · sections() → [{ name, A, Iy, Iz }] (the sections the drawn members use)
  *     · problems(list) → the checks' problems for the app's shared ⚠ panel · showUtil(frame, Map|null)
  */
-import { cleanConcrete, rcOf, suggestFloors, floorWeights, seismicCases, rayleighPeriods, driftRows, problemsOf, concreteTables, replaceCases, SYSTEMS, RISKS, ROLES, GEN } from './frame-concrete.js';
+import { floorless } from './frame-stop.js';
+import { isMade, putMade, staleOf, useOf } from './frame-made.js';
+import { cleanConcrete, rcOf, suggestFloors, floorWeights, seismicCases, rayleighPeriods, driftRows, problemsOf, concreteTables, replaceCases, RC_WORDS, SYSTEMS, RISKS, ROLES, GEN } from './frame-concrete.js';
 import { checkRcFrame } from './rc-design.js';
 import { cleanSlab, slabDesign, slabProblems } from './slab-design.js';
 import { cleanPrestress, prestressCheck, prestressProblems, prestressValue, prestressLimit, prestressState, STRAND_TYPES } from './rc-prestress.js';
 import { utilRamp, utilByPart } from './frame-design.js';
+import { resultText, stateByPart } from './frame-status.js';
 import { generateCombos } from './frame-combos.js';
-import { seismicFactors } from './frame-loads-panel.js';
+import { seismicFactors, sdsText } from './frame-factors.js';
 
 const pct = (v) => (v === null || v === undefined || !Number.isFinite(v) ? '' : (Math.round(v * 1000) / 10).toFixed(1) + ' %');
 // the figure's name in the model → the end of its word's key (keys are lower case)
@@ -65,10 +68,10 @@ export function concretePanel(ui) {
     if (!r || r.error) return;
     const res = checkRcFrame(r.frame.model, r.sol, rcOf(c, r.frame.model));
     rc = { version: ui.version(), res };
-    if (!res.ok) { host.print(t('frame.rc.err.' + res.error)); host.showUtil?.(r.frame, null); publish(); ui.rerender(); return; }
+    if (!res.ok) { host.print(ui.stopText?.() || t('frame.rc.err.' + res.error)); host.showUtil?.(r.frame, null); publish(); ui.rerender(); return; }
     host.print(t('frame.rc.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }));
     const m = utilMap(res);
-    if (m) host.showUtil?.(r.frame, m);
+    if (m) host.showUtil?.(r.frame, m, { states: stateByPart(r.frame.parts, res.members) });
     publish();
     ui.rerender();
     void a;
@@ -84,8 +87,8 @@ export function concretePanel(ui) {
     const a = ui.current();
     const gen = generateCombos('asce-aisc', a.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), seismicFactors(a));
     if (!gen.combos.length) { host.print(t('frame.des.err.no-made')); return; }
-    ui.change(t('frame.des.undo-gen'), (x) => { x.combos = [...x.combos.filter((q) => !q.limit), ...gen.combos]; });
-    host.print(t('frame.des.made', { n: gen.combos.length, clause: 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + (gen.warnings.some((w) => w.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : '') + gen.warnings.filter((w) => w.code === 'too-many').map((w) => ' ' + t('frame.des.too-many', { n: w.n, max: w.max })).join(''));
+    ui.change(t('frame.des.undo-gen'), (x) => { x.combos = putMade(x.combos, gen.combos, 'asce7-16', x, (q) => !!q.limit); });
+    host.print(t('frame.des.made', { n: gen.combos.length, clause: 'ASCE 7' }) + sdsText(a, t) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + (gen.warnings.some((w) => w.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : '') + gen.warnings.filter((w) => w.code === 'too-many').map((w) => ' ' + t('frame.des.too-many', { n: w.n, max: w.max })).join(''));
   }
 
   // ---- seismic cases ----
@@ -97,16 +100,16 @@ export function concretePanel(ui) {
     if (!r.frame.model.diaphragms?.length) { host.print(t('frame.eq.err.no-floors')); return; }
     const made = seismicCases(r.frame, c, { name: (dir, sign) => t('frame.eq.case', { dir, sign: sign > 0 ? '+' : '−' }) });
     if (!made.ok) { host.print(t('frame.eq.err.' + made.error)); return; }
-    const had = ui.current().combos.filter((q) => q.limit), asce7 = had.some((q) => String(q.id).startsWith('A7-'));      // A7-: from the ASCE 7 combinations block, never made over here
+    const had = ui.current().combos.filter((q) => isMade(q) && q.limit), asce7 = had.some((q) => String(q.id).startsWith('A7-'));      // A7-: from the ASCE 7 combinations block, never made over here
     let gone = [], left = false;
     ui.change(t('frame.eq.undo-make'), (x) => {
       const put = replaceCases(x, GEN, made.cases);
       const renew = had.length > 0 && !asce7 && (put.added.length > 0 || put.removed.length > 0);
-      gone = put.removed.filter((q) => !renew || !q.limit);
+      gone = put.removed.filter((q) => !renew || !(isMade(q) && q.limit));
       left = !renew && put.added.length > 0 && x.combos.length > 0;
       if (renew) {
         const gen = generateCombos('asce-aisc', x.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), seismicFactors(x));
-        x.combos = [...x.combos.filter((q) => !q.limit), ...gen.combos];
+        x.combos = putMade(x.combos, gen.combos, 'asce7-16', x, (q) => !!q.limit);
       }
     });
     host.print(t('frame.eq.made', { n: made.cases.length, V: f1(made.elf.V / 1000, 0) }) + (made.skipped.length ? ' ' + t('frame.eq.skipped', { ids: made.skipped.join(', ') }) : '')
@@ -193,47 +196,71 @@ export function concretePanel(ui) {
     }
     out.push(ui.note(t('frame.rc.assume-note')));
     const a = ui.current(), res = rcNow();
-    const nStrength = a.combos.filter((q) => q.limit === 'strength').length;
-    out.push(ui.note(nStrength ? t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((q) => q.limit === 'service').length }) : t('frame.des.no-combos'), { 'data-fa-rc-combos': '' }));
+    const nStrength = a.combos.filter((q) => useOf(q) === 'strength').length;
+    const old = a.combos.some((q) => q.limit && staleOf(q, a));
+    out.push(ui.note(old ? t('frame.stop.cases-changed') : nStrength ? t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((q) => useOf(q) === 'service').length }) : t('frame.des.no-combos'), { 'data-fa-rc-combos': '' }));
     if (!res) { out.push(ui.note(rc && rc.version !== ui.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-rc-state': '' })); return el('div', { className: C.block + ' fa-concrete', 'data-fa-concrete': '' }, ...out); }
     out.push(ui.note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-rc-summary': '' }));
-    const r = ui.result(), map = drawnOf();
-    const rows = res.members.filter((m) => !m.more).sort((x, y) => (y.util ?? -1) - (x.util ?? -1));
+    const rows = [...res.drawn].sort((x, y) => (y.util ?? -1) - (x.util ?? -1));
     out.push(ui.table([t('frame.rep.member'), t('frame.rep.section'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs'), t('frame.des.set')], [2], rows.map((m) => {
-      const id = map.get(m.id) || null, lab = id ? host.member(id)?.label || id : m.id;
+      const id = host.member(m.id) ? m.id : null, lab = id ? host.member(id).label || id : m.id;
       const rgb = m.util === null ? null : utilRamp(m.util).map((v) => Math.round(v * 255)).join(',');
       return el('tr', { 'data-fa-rc-row': m.status },
         el('td', {}, id ? el('button', { type: 'button', className: C.link, onclick: () => host.select(id) }, lab) : lab), ui.td(m.section),
-        el('td', { className: 'n' }, rgb ? el('span', { className: 'fa-util', style: '--fa-util:rgb(' + rgb + ')' }, pct(m.util)) : ''),
+        el('td', { className: 'n' }, rgb ? el('span', { className: 'fa-util' + (m.status === 'partial' ? ' is-partial' : ''), style: '--fa-util:rgb(' + rgb + ')' }, pct(m.util)) : ''),
         ui.td(t('frame.des.st.' + m.status)),
-        ui.td(m.status === 'not-checked' ? t('frame.rc.why.' + m.why) : t('frame.rc.check.' + m.check.id) + ' · ' + m.check.clause + (m.partial?.length ? ' · ' + t('frame.des.partial', { why: t('frame.rc.why.' + m.partial[0]) }) : '')),
+        ui.td(resultText(m, t, RC_WORDS)),
         ui.td(m.status === 'not-checked' ? '' : (m.sets.find((q) => q.set === m.set)?.name || '')));
     }), { 'data-fa-rc-table': '' }));
-    void r;
     out.push(ui.note(t('frame.des.signs')));
     return el('div', { className: C.block + ' fa-concrete', 'data-fa-concrete': '' }, ...out);
   }
 
+  // ---- the floors: proposed, ticked by the person, never put in or taken away in silence ----
+  let offer = null;        // { rows: [{ z, on }] } the levels found that are no floor yet
+  let asked = null;        // the floor (id) whose removal waits for a yes: wind or earthquake forces act on it
+  /** The made cases whose forces would push single points without that floor. */
+  const forcedOn = (id) => { const a = ui.current(), c = conc(), was = new Set(floorless(a).map((q) => q.id)); return floorless({ ...a, concrete: { ...c, floors: c.floors.filter((f) => f.id !== id) } }).filter((q) => !was.has(q.id)); };
+  function findFloors() {
+    if (!ui.result() || ui.result().error || ui.stale()) ui.run();
+    const r = ui.result(); if (!r || r.error) return;
+    const found = suggestFloors(r.frame.model), have = conc().floors, rows = found.filter((f) => !have.some((o) => Math.abs(o.z - f.z) < 1)).map((f) => ({ z: f.z, on: false }));
+    offer = rows.length ? { rows } : null;
+    host.print(!found.length ? t('frame.eq.none-found') : rows.length ? t('frame.eq.offered', { n: rows.length }) : t('frame.eq.all-there'));
+    ui.rerender();
+  }
+  function putFloors() {
+    const zs = offer.rows.filter((q) => q.on).map((q) => q.z); if (!zs.length) { host.print(t('frame.eq.tick-first')); return; }
+    offer = null;
+    edit(t('frame.eq.undo-floors'), (q) => { for (const z of zs) { let k = 1; while (q.floors.some((f) => f.id === 'F' + k)) k++; q.floors.push({ id: 'F' + k, name: 'F' + k, z, w: 0 }); } q.floors.sort((a, b) => a.z - b.z); });
+  }
+  /** What "Find floors" found, each with a tick that starts off. */
+  function offerBlock() {
+    if (!offer) return null;
+    return el('div', { className: 'fa-offer', 'data-fa-eq-offer': String(offer.rows.length) }, el('p', { className: C.note + ' fa-warn' }, t('frame.eq.rigid')),
+      ...offer.rows.map((q, i) => el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: q.on, 'data-fa-eq-offer-row': i, onchange: (e) => { q.on = e.target.checked; } }), ' ', t('frame.eq.offer-row', { z: L ? L.text(q.z) : Math.round(q.z) + ' mm' }))),      // i18n-ignore: a unit
+      el('div', { className: 'fa-row' }, ui.btn(t('frame.eq.offer-take'), putFloors, { 'data-fa-eq-offer-take': '' }), ui.link(t('frame.eq.offer-leave'), () => { offer = null; ui.rerender(); }, { 'data-fa-eq-offer-leave': '' })));
+  }
+  function dropFloor(id, sure = false) {
+    if (!sure && forcedOn(id).length) { asked = id; ui.rerender(); return; }
+    asked = null; edit(t('frame.eq.undo-floors'), (q) => { q.floors = q.floors.filter((f) => f.id !== id); });
+  }
   function seismicBlock() {
     const c = conc(), s = c.seismic;
     const sv = (key, v) => edit(t('frame.eq.undo'), (q) => { q.seismic[key] = v; });
     const par = (key, label) => ui.field(label, num(s[key], (v) => sv(key, v), { 'data-fa-eq': key }));
-    const out = [ui.head(t('frame.eq.h'), ui.btn(t('frame.eq.find'), () => {
-        const r = ui.result();
-        if (!r || r.error || ui.stale()) ui.run();
-        const rr = ui.result();
-        if (!rr || rr.error) return;
-        const found = suggestFloors(rr.frame.model);
-        if (!found.length) { host.print(t('frame.eq.none-found')); return; }
-        edit(t('frame.eq.undo-floors'), (q) => { q.floors = found.map((f) => ({ ...f, w: q.floors.find((o) => Math.abs(o.z - f.z) < 1)?.w || 0 })); });
-      }, { 'data-fa-eq-find': '' }), ui.btn(t('frame.eq.make'), makeSeismic, { 'data-fa-eq-make': '' })),
+    const out = [ui.head(t('frame.eq.h'), ui.btn(t('frame.eq.find'), findFloors, { 'data-fa-eq-find': '' }), ui.btn(t('frame.eq.make'), makeSeismic, { 'data-fa-eq-make': '' })),
       el('p', { className: 'fa-aid', 'data-fa-eq-aid': '' }, t('frame.eq.aid'))];
     const floorRows = c.floors.map((f, i) => el('tr', {},
       el('td', {}, el('input', { type: 'text', className: C.input, value: f.name, 'aria-label': t('frame.eq.floor'), onchange: (e) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].name = e.target.value; }) })),
       el('td', {}, lenIn(f.z, (v) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].z = v; }), { 'data-fa-eq-floor': f.id + ':z', 'aria-label': zHead() })),
       el('td', {}, num(f.w, (v) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].w = v; }), { 'data-fa-eq-floor': f.id + ':w', 'aria-label': 'w (kN)' })),
-      el('td', {}, ui.link(t('frame.ui.remove'), () => edit(t('frame.eq.undo-floors'), (q) => { q.floors.splice(i, 1); })))));
+      el('td', {}, ui.link(t('frame.ui.remove'), () => dropFloor(f.id), { 'data-fa-eq-drop': f.id }))));
     out.push(c.floors.length ? ui.table([t('frame.eq.floor'), zHead(), t('frame.eq.weight'), ''], [1, 2], floorRows, { 'data-fa-eq-floors': '' }) : ui.note(t('frame.eq.no-floors')));
+    if (asked && c.floors.some((f) => f.id === asked)) out.push(el('div', { className: C.note + ' fa-warn', role: 'alert', 'data-fa-eq-ask': asked }, el('p', {}, t('frame.eq.ask-drop', { name: c.floors.find((f) => f.id === asked).name, list: forcedOn(asked).slice(0, 6).map((q) => q.name).join(', ') })),
+      el('div', { className: 'fa-row' }, ui.btn(t('frame.eq.ask-yes'), () => dropFloor(asked, true), { 'data-fa-eq-ask-yes': '' }), ui.btn(t('frame.eq.ask-no'), () => { asked = null; ui.rerender(); }, { 'data-fa-eq-ask-no': '' }))));
+    const lone = floorless(ui.current()); if (lone.length) out.push(ui.note(t('frame.stop.no-floor', { list: lone.slice(0, 6).map((q) => q.name).join(', ') }), { className: C.note + ' fa-warn', 'data-fa-eq-floorless': String(lone.length) }));
+    out.push(offerBlock());
     out.push(ui.btn(t('frame.eq.add-floor'), () => edit(t('frame.eq.undo-floors'), (q) => { let k = q.floors.length + 1; while (q.floors.some((f) => f.id === 'F' + k)) k++; q.floors.push({ id: 'F' + k, name: 'F' + k, z: (q.floors.at(-1)?.z || 0) + 3500, w: 0 }); }), { 'data-fa-eq-add': '' }));
     const a0 = ui.current();
     out.push(el('div', { className: 'fa-row', 'data-fa-eq-wcases': '' }, el('span', { className: 'fa-lead' }, t('frame.eq.weights-from')),
@@ -345,7 +372,7 @@ export function concretePanel(ui) {
   return {
     blocks: () => [concreteBlock(), seismicBlock(), slabBlock(), prestressBlock()].filter(Boolean),
     modelChanged() { if (psRes && psRes.version !== ui.version()) publish(); },
-    check, makeSeismic, makeCombos,
+    check, makeSeismic, makeCombos, findFloors, offerBlock,
     get rc() { return rcNow(); },
     clear() { rc = null; slabRes = null; psRes = null; publish(); },
     problems, publish,

@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Permès ({u})",
   "frame.so.on": "Segon ordre (P-Delta): les forces axials actuen sobre el marc deformat",
   "frame.so.undo": "Anàlisi de segon ordre",
-  "frame.so.result": "Segon ordre: {n} passades, desplaçament lateral {a} × el desplaçament de primer ordre ({seg} trossos per barra).",
-  "frame.so.not-converged": "Segon ordre: les forces axials no s'havien estabilitzat després de {n} passades. Considera aquests resultats com a no fiables.",
   "frame.so.note": "Anàlisi elàstica de segon ordre (P-Delta del marc, P-delta de cada barra dividida en {seg} trossos): cada combinació es resol amb les seves pròpies forces axials, mai sumades. Elàstica, rotacions petites, sense reducció de rigidesa ni càrregues nocionals (no és pel mètode d'anàlisi directa de l'AISC per si sol).",
   "frame.err.second-order-unstable": "Segon ordre: el marc es pandeja amb aquestes càrregues (a {at}, {dof}): les forces axials superen la càrrega crítica elàstica. Redueix les càrregues o rigidifica el marc.",
   "frame.warn.second-order-plates": "El segon ordre no es fa per a forjats, murs i plans rígids: aquesta execució és de primer ordre.",

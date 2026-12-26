@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Zulässig ({u})",
   "frame.so.on": "Theorie II. Ordnung (P-Delta): die Normalkräfte wirken am verformten Rahmen",
   "frame.so.undo": "Analyse nach Theorie II. Ordnung",
-  "frame.so.result": "Theorie II. Ordnung: {n} Durchläufe, Seitenverschiebung {a} × der Seitenverschiebung nach Theorie I. Ordnung ({seg} Teilstücke je Stab).",
-  "frame.so.not-converged": "Theorie II. Ordnung: Die Normalkräfte hatten sich nach {n} Durchläufen nicht stabilisiert. Diese Ergebnisse als unzuverlässig behandeln.",
   "frame.so.note": "Elastische Analyse nach Theorie II. Ordnung (P-Delta des Rahmens, P-Delta jedes Stabs, in {seg} Teilstücke geteilt): jede Kombination wird mit ihren eigenen Normalkräften gelöst, nie addiert. Elastisch, kleine Verdrehungen, keine Steifigkeitsabminderung und keine fiktiven Lasten (nicht allein die AISC-Methode der direkten Analyse).",
   "frame.err.second-order-unstable": "Theorie II. Ordnung: Der Rahmen knickt unter diesen Lasten aus (bei {at}, {dof}): Die Normalkräfte liegen über der elastischen Knicklast. Lasten verringern oder den Rahmen aussteifen.",
   "frame.warn.second-order-plates": "Theorie II. Ordnung wird nicht für Decken, Wände und starre Geschossscheiben berechnet: Dieser Lauf ist Theorie I. Ordnung.",

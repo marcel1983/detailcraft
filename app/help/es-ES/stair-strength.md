@@ -2,13 +2,13 @@
 title: Comprobar la resistencia de una escalera
 summary: Calcule las cargas, fuerzas y resistencia de una escalera de acero con sus descansillos según AISC 360-22 y la Guía de Diseño 34 del AISC, vea qué no alcanza, use tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: resistencia de escalera, comprobación de escalera, cálculo de escalera, zanca, flecha del peldaño, viga de descansillo, carga en barandilla, pasamanos, vibración, sobrecarga, LRFD, ASD, AISC 360, Guía de Diseño 34, ASCE 7, viento, sismo, informe, ingeniero
-from: 346b46ec
+from: 795e7cc4
 ---
 
 Una [escalera con giros, descansillos y niveles](topic:steel-stair#stairs-with-turns-landings-and-storeys) se puede comprobar con las cargas que usted da. DetailCraft forma un pórtico con sus zancas, descansillos, postes, tensores, ménsulas y riostras, con los apoyos propios de la escalera, y comprueba cada pieza y unión.
 
 :::warning
-Es una **ayuda hasta que un ingeniero la revise**. El ingeniero estructural responsable tiene que revisar las cargas, las suposiciones y los resultados. Lo que no se calcula dice **sin comprobar**, con el motivo, y una escalera con una línea así nunca aparece como aprobada.
+Es una **ayuda hasta que un ingeniero la revise**. El ingeniero estructural responsable tiene que revisar las cargas, las suposiciones y los resultados. Lo que no se calcula dice **sin comprobar**, con el motivo, y una escalera con una línea así nunca aparece como aprobada. Cuando una pieza que soporta carga no tiene comprobación de lo que soporta, como una zanca de un acero que el programa no conoce o un peldaño de rejilla, el resultado empieza con **Sin comprobar** y nombra esas piezas; la razón que va al lado es la de lo demás.
 :::
 
 ## Comprobar una escalera

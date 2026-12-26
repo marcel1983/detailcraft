@@ -3891,8 +3891,6 @@
   "frame.eq.allowed-u": "允許值（{u}）",
   "frame.so.on": "二階（P-Delta）：軸力作用於變形後的構架上",
   "frame.so.undo": "二階分析",
-  "frame.so.result": "二階：{n}次迭代，側移為一階側移的{a}倍（每根構件分為{seg}段）。",
-  "frame.so.not-converged": "二階：經{n}次迭代後軸力仍未收斂。請勿採信這些結果。",
   "frame.so.note": "二階彈性分析（構架的P-Delta，以及每根構件分為{seg}段的P-delta）：每個載重組合皆以其自身的軸力求解，不作疊加。彈性、小轉角，不折減勁度、不計假想載重（本身並非AISC直接分析法）。",
   "frame.err.second-order-unstable": "二階：構架在這些載重下會挫屈（位於{at}，{dof}）：軸力已超過彈性臨界載重。請降低載重或加強構架。",
   "frame.warn.second-order-plates": "二階分析不適用於樓板、牆與剛性樓板：本次計算為一階。",

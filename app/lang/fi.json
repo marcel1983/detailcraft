@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Sallittu ({u})",
   "frame.so.on": "Toinen kertaluku (P-Delta): aksiaalivoimat vaikuttavat taipuneeseen kehään",
   "frame.so.undo": "Toisen kertaluvun analyysi",
-  "frame.so.result": "Toinen kertaluku: {n} kierrosta, vaakasiirtymä {a} × ensimmäisen kertaluvun vaakasiirtymä ({seg} osaa sauvaa kohden).",
-  "frame.so.not-converged": "Toinen kertaluku: aksiaalivoimat eivät tasaantuneet {n} kierroksen jälkeen. Pidä näitä tuloksia epäluotettavina.",
   "frame.so.note": "Toisen kertaluvun elastinen analyysi (kehän P-Delta, jokaisen sauvan P-delta jaettuna {seg} osaan): jokainen kuormitusyhdistelmä ratkaistaan omilla aksiaalivoimillaan, eikä niitä koskaan lasketa yhteen. Elastinen, pienet kiertymät, ei jäykkyyden pienennystä eikä kuvitteellisia kuormia (ei yksinään AISC:n suoraa analyysimenetelmää).",
   "frame.err.second-order-unstable": "Toinen kertaluku: kehä nurjahtaa näillä kuormilla (kohdassa {at}, {dof}): aksiaalivoimat ylittävät elastisen kriittisen kuorman. Pienennä kuormia tai jäykistä kehää.",
   "frame.warn.second-order-plates": "Toista kertalukua ei tehdä laatoille, seinille eikä jäykille lattioille: tämä ajo on ensimmäisen kertaluvun ajo.",

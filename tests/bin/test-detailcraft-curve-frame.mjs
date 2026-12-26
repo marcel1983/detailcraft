@@ -138,7 +138,7 @@ console.log('what meets a rolled member along it, loads on it, and the member of
   ok(checkFrame(r.frame.model, { ...r.sol, results: { ...r.sol.results, 'combo:x': r.R } }, { code: 'asce-aisc', grade: 'A992' }).ok === false, 'no combination, no check');
   // the straight check does not judge it
   const a2 = settings({ cases: only([{ type: 'udl', member: o.r, dir: 'Z', w: -5 }], 1), combos: [{ id: 'k', name: 'k', limit: 'strength', clause: 'x', factors: [{ case: 'c', f: 1.4 }] }] }), r2 = A.analyse(m.state, a2), C = checkFrame(r2.frame.model, r2.sol, { code: 'asce-aisc', grade: 'A992' }), its = r2.frame.parts.get(o.r).map((q) => C.members[q.k]);
-  ok(C.ok && its.every((x) => x.status === 'not-checked' && x.why === 'curved') && C.counts.notChecked === 3, 'the check of straight members leaves it, and counts it as not checked: ' + C.counts.notChecked);
+  ok(C.ok && its.every((x) => x.status === 'not-checked' && x.why === 'curved') && C.counts.notChecked === 1, 'the check of straight members leaves it, and counts it as not checked: ' + C.counts.notChecked);
 }
 {
   // one arc of curve.js: positions on the chord, sizes by the true length

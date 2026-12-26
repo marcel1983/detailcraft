@@ -204,6 +204,7 @@ const PTS = 21;
 export function checkWelds(model, sol, groups, weldIn, { n = 0 } = {}) {
   const W = cleanWeldSettings(weldIn);
   if (!sol?.ok) return { ok: false, error: 'no-solution' };
+  if (model.stop) return { ok: false, error: model.stop.code };
   const strength = model.combos.filter((c) => c.limit === 'strength' && sol.results['combo:' + c.id]);
   if (!strength.length) return { ok: false, error: 'no-combos' };
   const mIdx = new Map(model.members.map((m, k) => [m.id, k]));
