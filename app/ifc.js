@@ -392,10 +392,10 @@ export function writeIfc(state, built, marks, schedule, { name = state.name || '
   /** Its shank; with its head, washer and nut when their sizes are its standard's (bolt-size.js). The shank is first: what a reader takes the bolt from. */
   const boltItems = (b, lift) => {
     const disc = (d) => w.add('IFCCIRCLEPROFILEDEF(.AREA.,$,' + pos2(0, 0) + ',' + R(d / 2) + ')'), H = hardware(b); if (!H) return [extrude(disc(b.d), b.length)];
-    const rod = b.kind === 'ANCHORBOLT', out = lift + (b.pack?.nut || 0), k = [b.kind, b.d, b.length, b.grade, rod ? b.proj : b.grip, out, rod && b.level > 0 ? b.level : 0, b.plateWasher ? 1 : 0].join('|'); if (kept.has(k)) return kept.get(k);
+    const rod = b.kind === 'ANCHORBOLT', out = lift + (b.pack?.nut || 0), k = [b.kind, b.d, b.length, b.grade, rod ? b.proj : b.grip, out, rod && b.level > 0 ? b.level : 0, b.plateWasher ? 1 : 0, ...(b.lock ? [2] : [])].join('|'); if (kept.has(k)) return kept.get(k);
     const hex = w.add('IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,' + loopCurve(Array.from({ length: 6 }, (_, i) => [H.corners / 2 * Math.cos(i * Math.PI / 3), H.corners / 2 * Math.sin(i * Math.PI / 3)])) + ')'), wash = H.washer ? disc(H.washerOd) : null, items = [extrude(disc(b.d), b.length)];
     if (!rod) { items.push(extrude(hex, H.head, -H.head)); if (b.grip > 0) items.push(extrude(wash, H.washer, b.grip + out), extrude(hex, H.nut, b.grip + out + H.washer)); }
-    else if (b.proj > 0) { const t = wash && !b.plateWasher ? H.washer : 0; if (t) items.push(extrude(wash, t, b.proj - t)); items.push(extrude(hex, H.nut, b.proj - t - H.nut)); if (b.level > 0) { if (wash) items.push(extrude(wash, H.washer, b.level)); items.push(extrude(hex, H.nut, b.level + H.washer)); } }
+    else if (b.proj > 0) { const t = wash && !b.plateWasher ? H.washer : 0; if (t) items.push(extrude(wash, t, b.proj - t)); items.push(extrude(hex, H.nut, b.proj - t - H.nut)); if (b.lock) items.push(extrude(hex, H.nut, b.proj - t - 2 * H.nut)); if (b.level > 0) { if (wash) items.push(extrude(wash, H.washer, b.level)); items.push(extrude(hex, H.nut, b.level + H.washer)); } }
     kept.set(k, items); return items;
   };
   const boltNo = new Map(), kept = new Map();   // kept: the solids of the bolts that are the same, written once   // numbered within its own connection or stair, so a change to another one leaves its id as it was

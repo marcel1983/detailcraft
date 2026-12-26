@@ -12,7 +12,7 @@ import { failsOf, toldAs, TAKEN } from './tank-data.js';
 import { speedText } from './tank/wind-words.js';
 import { groundText } from './tank/quake-words.js';
 
-const K = 'gen.tank.calc.', TOLD = new Set(['tank-short', 'tank-unsaid', 'tank-uncalc', 'tank-wind-bad', 'tank-wind-lack', 'tank-quake-bad', 'tank-quake-lack']);   // the tables say these by themselves
+const K = 'gen.tank.calc.', TOLD = new Set(['tank-short', 'tank-unsaid', 'tank-uncalc', 'tank-wind-bad', 'tank-wind-lack', 'tank-quake-bad', 'tank-quake-lack', 'tank-chair-bad']);   // the tables say these by themselves
 /** What nobody gave to the calculation: the load, and by which entry of "Not checked" it is known. */
 const LOADS = [['wind', 'wind-shell'], ['quake', 'quake'], ['press', 'press'], ['roof', 'roof'], ['pipe', 'pipe']];
 
@@ -26,6 +26,7 @@ export function reportOf({ rec, r, id = null, made = false, hand = 0 }, { t, dat
   loads.push(tested ? [k('load.test'), k('load.liquid.v', { G: '1', h: level }), k('by-std'), '-', used] : [k('load.test'), '-', '-', '-', k('load.test.no')], [k('load.ca'), small(L.ca, sys), by, doc, used]);
   const W = res.wind?.given; if (W) loads.push([k('load.wind'), speedText([W.kind, W.v, W.unit], t), W.by || none, W.doc || none, res.wind.why.length ? left : used]);
   const E = res.quake?.given; if (E) loads.push([k('load.quake'), groundText([E.kind, ...E.a, E.site], t), E.by || none, E.doc || none, res.quake.why.length ? left : used]);
+  const A = rec.chairs; if (A && A.pull !== null) loads.push([k('load.anchor'), k('load.anchor.v', { v: A.pull }), A.by || none, A.doc || none, res.chairs?.why.length ? left : used]);
   for (const [name, open] of LOADS) if (!(W && name === 'wind') && !(E && name === 'quake') && res.open.some((o) => o.id === open)) loads.push([k('load.' + name), none, '-', '-', left]);
   const fails = failsOf(rec, r, t), n = T[of('rep.shell')], end = T[0].rows.find((x) => x[0] === t('aisc.rep.result')); if (end && fails.length) end[1] = k('fails.see') + ' ' + end[1];   // the result speaks of the courses only
   if (n) { const c = n.head.indexOf(w(K + 'col.typed')); st.courses.forEach((q, i) => { if (q.by === 'calc') n.rows[i][c] += ' ' + k('proposed'); }); }

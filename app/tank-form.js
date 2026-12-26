@@ -14,6 +14,7 @@ import { RANGE } from './tank/input.js';
 import { isApi } from './tank/values.js';
 import { WIND_KINDS, WIND_UNITS, WIND_EXP, WIND_BARE, WIND_RANGE as WR, kindsFor, openWind, closeWind, changedKind } from './tank-wind.js';
 import { QUAKE_KINDS, QUAKE_RANGE as QR, QUAKE_VERT, QUAKE_ANCH, QUAKE_GROUPS, SITES, quakeKinds, groupsFor, openQuake, closeQuake, changedQuake } from './tank-quake.js';
+import { CHAIR_RANGE as CR, CHAIR_GRADES, CHAIR_ENDS, CHAIR_AS, ROD_NAMES, openChairs, closeChairs } from './tank-anchor.js';
 import { oneSteel, codesFor, TANK_CODES, TANK_METHODS, TANK_UNITS, TANK_WATER, TANK_AT, TANK_FROM, TANK_SHIP, TANK_BEVEL, TANK_COVER, TANK_TURN, TANK_LEG, TANK_GROOVE, TANK_BACK, PART_DEFAULTS, PART_KEYS, SPAN, MOST_COURSES, MOST_TS, MOST_RINGS } from './tank-rec.js';
 
 const n = (key, [min, max], o = {}) => [key, 'n', { min, max, ...o }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }];
@@ -21,6 +22,7 @@ const calc = (r) => r.code !== 'none', api = (r) => isApi(r.code), vee = (j) => 
 const base = (r) => r['bottom.kind'] !== 'none', rows = (r) => ['lap', 'strip', 'butt'].includes(r['bottom.kind']), ringed = (r) => rows(r) && r.ringOn === 'yes', lapped = (r) => r['bottom.kind'] === 'lap', grooved = (r) => ringed(r) || (rows(r) && !lapped(r)), strips = (r) => r['bottom.kind'] === 'strip' || (ringed(r) && r['ring.back'] === 'strip'), topped = (r) => r['top.turn'] !== 'none', stiff = (r) => !!String(r['rings.at'] ?? '').trim(), blank = (when) => ({ empty: true, when });
 const windy = (r) => r['wind.kind'] !== 'none', kind = (k) => (r) => r['wind.kind'] === k, roofed = (r) => windy(r) && ['supported', 'self'].includes(r.cover);
 const shaken = (r) => r['quake.kind'] !== 'none', way = (...l) => (r) => l.includes(r['quake.kind']), mapped = way('api-map', 'awwa-map'), quakeApi = way('api-map', 'api-peak'), overhead = (r) => shaken(r) && ['supported', 'self'].includes(r.cover);
+const chaired = (r) => base(r) && r['chairs.on'] === 'yes', held = (int) => ({ empty: true, when: chaired, ...(int ? { int: true } : {}) });
 export const TANK_FIELDS = [
   { group: 'place', open: true, fields: [x('name'), n('ox', [-1e7, 1e7]), n('oy', [-1e7, 1e7]), n('oz', [-1e7, 1e7]), n('angle', [-360, 360])] },
   { group: 'tank-calc', open: true, fields: [['code', 'c', { list: TANK_CODES, offer: (d) => codesFor(d.base) }], c('method', TANK_METHODS, api), c('units', TANK_UNITS, calc), n('liquid.G', RANGE.G, { empty: true, when: calc }), n('liquid.ca', RANGE.ca, { empty: true, when: calc }), c('liquid.from', TANK_FROM), n('liquid.level', RANGE.level, { empty: true, when: (r) => r['liquid.from'] !== 'top' }), c('water', TANK_WATER, calc), ['given.by', 'x', { when: calc, max: 40 }], ['given.doc', 'x', { when: calc, max: 40 }],
@@ -35,6 +37,8 @@ export const TANK_FIELDS = [
     n('wind.rise', WR.rise, blank((r) => roofed(r) && ['fastest', 'basic'].includes(r['wind.kind']))), n('wind.plate', WR.kg, blank(roofed)), n('wind.frame', WR.kg, blank(roofed)), c('wind.bare', WIND_BARE, (r) => windy(r) && !kind('basic')(r)), n('wind.n', WR.n, blank(windy))] },
   { group: 'tank-quake', fields: [['quake.kind', 'c', { list: ['none', ...QUAKE_KINDS], when: (r) => calc(r) || shaken(r), offer: quakeKinds, then: changedQuake }], n('quake.ss', QR.ss, blank(mapped)), n('quake.s1', QR.s1, blank(mapped)), n('quake.tl', QR.tl, blank(mapped)), n('quake.sp', QR.sp, blank(way('api-peak'))), n('quake.q', QR.q, blank(way('api-peak'))), c('quake.site', ['unsaid', ...SITES], shaken), ['quake.group', 'c', { list: ['unsaid', ...QUAKE_GROUPS], when: shaken, offer: groupsFor }], ['quake.by', 'x', { when: shaken, max: 40 }], ['quake.doc', 'x', { when: shaken, max: 40 }],
     c('quake.vert', QUAKE_VERT, quakeApi), n('quake.roof', QR.kg, blank(overhead)), n('quake.rest', QR.kg, blank((r) => shaken(r) && r.cover === 'supported')), n('quake.snow', QR.kg, blank((r) => overhead(r) && quakeApi(r))), n('quake.rise', QR.rise, blank((r) => overhead(r) && quakeApi(r))), c('quake.anch', QUAKE_ANCH, shaken), n('quake.n', QR.n, blank(shaken))] },
+  { group: 'tank-chairs', fields: [c('chairs.on', ['no', 'yes'], base), n('chairs.n', CR.n, held(1)), n('chairs.at', CR.at, held()), c('chairs.d', ['auto', ...ROD_NAMES], chaired), c('chairs.grade', CHAIR_GRADES, chaired), n('chairs.ca', CR.ca, held()), n('chairs.proj', CR.proj, held()), n('chairs.embed', CR.embed, held()), n('chairs.grout', CR.grout, held()), c('chairs.end', ['unsaid', ...CHAIR_ENDS], chaired), ['chairs.by', 'x', { when: chaired, max: 40 }], ['chairs.doc', 'x', { when: chaired, max: 40 }],
+    n('chairs.pull', CR.pull, held()), c('chairs.as', CHAIR_AS, (r) => chaired(r) && typeof r['chairs.pull'] === 'number'), n('chairs.dT', CR.dT, held()), ['chairs.mat', 'm', { when: chaired }], ...['e', 'a', 'b', 'c', 'g', 'h', 'j', 'k', 'w', 'wt'].map((k) => n('chairs.' + k, CR[k], held()))] },
 ];
 const DEEP = ['given.by', 'given.doc', 'liquid.G', 'liquid.ca', 'liquid.from', 'liquid.level', 'stock.l', 'stock.w', 'stock.trimL', 'stock.trimW', ...['vj', 'hj'].flatMap((j) => ['gap', 'bev', 'face', 'side'].map((k) => j + '.' + k))], FLAT = ['name', 'code', 'method', 'units', 'dia', 'diaAt', 'E', 'plates', 'seam', 'ship'];
 
@@ -66,7 +70,7 @@ export function openTank(rec) {
   const same = (k) => rec.courses.every((q) => q[k] === rec.courses[0][k]), d = { base: structuredClone(rec), origin: rec.origin, angle: rec.angle, water: rec.water || 'unsaid', stagAt: rec.stag === 'half' ? 'half' : 'mm', stag: rec.stag === 'half' ? 500 : rec.stag };
   for (const k of FLAT) d[k] = rec[k]; for (const k of DEEP) { const [a, b] = k.split('.'); d[k] = rec[a][b]; }
   for (const p of ['bottom', 'ring', 'foot', 'top', 'rings']) for (const k of Object.keys(PART_DEFAULTS[p])) d[p + '.' + k] = (rec[p] || PART_DEFAULTS[p])[k];
-  Object.assign(d, openWind(rec), openQuake(rec)); for (const j of ['vj', 'hj']) d[j + '.form'] = rec[j].bev > 0 ? 'v' : 'square';
+  Object.assign(d, openWind(rec), openQuake(rec), openChairs(rec)); for (const j of ['vj', 'hj']) d[j + '.form'] = rec[j].bev > 0 ? 'v' : 'square';
   Object.assign(d, { 'bottom.kind': rec.bottom?.kind ?? 'none', ringOn: rec.ring || !rec.bottom ? 'yes' : 'no', 'top.turn': rec.top?.turn ?? 'none', 'rings.at': rec.rings ? rec.rings.at.join(' ') : '', bar: rec.bar ?? PART_DEFAULTS.bar, cover: rec.cover ?? 'unsaid' });
   return Object.assign(d, { heights: packed(rec.courses.map((q) => q.h)), thicks: same('t') ? (rec.courses[0].t === null ? '' : String(rec.courses[0].t)) : packed(rec.courses.map((q) => q.t)), mats: same('mat') ? rec.courses[0].mat : rec.courses.map((q) => q.mat).join('; '), 'stock.ts': rec.stock.ts.join(' '), steels: rec.steels.map((s) => `${s.name} ${s.fy} ${s.fu}`).join('; ') });
 }
@@ -77,7 +81,7 @@ export function closeTank(d) {
   if (raw.liquid.from === 'top') raw.liquid.level = null;   // the box is not shown then
   const got = (p) => Object.fromEntries(Object.keys(PART_DEFAULTS[p]).map((k) => [k, num(d[p + '.' + k])])); for (const k of PART_KEYS) delete raw[k];   // a part that is not there leaves nothing behind
   if (base(d)) { raw.bottom = got('bottom'); raw.foot = got('foot'); if (ringed(d)) raw.ring = got('ring'); } if (topped(d)) raw.top = got('top'); if (stiff(d)) raw.rings = { ...got('rings'), at: ringsAt(d['rings.at']) || [] }; if (raw.top || raw.rings) raw.bar = num(d.bar); if (d.cover !== 'unsaid') raw.cover = d.cover;
-  delete raw.wind; const wind = closeWind(d, num); if (wind) raw.wind = wind; delete raw.quake; const quake = closeQuake(d, num); if (quake) raw.quake = quake;
+  delete raw.wind; const wind = closeWind(d, num); if (wind) raw.wind = wind; delete raw.quake; const quake = closeQuake(d, num); if (quake) raw.quake = quake; delete raw.chairs; const chairs = base(d) ? closeChairs(d, num) : null; if (chairs) raw.chairs = chairs;
   return Object.assign(raw, { origin: d.origin, angle: d.angle, water: d.water === 'unsaid' ? null : d.water, stag: d.stagAt === 'half' ? 'half' : d.stag, steels: strengths(d.steels) || [], courses: hs.map((h, i) => ({ h, t: T[i] ?? null, mat: M[i] ?? '', ...(d.base.courses[i]?.ca !== undefined ? { ca: d.base.courses[i].ca } : {}) })), stock: { ...raw.stock, ts: thicknesses(d['stock.ts'], false).list || [] } });
 }
 export const TANK_LISTS = ['heights', 'thicks', 'mats', 'stock.ts', 'steels', 'rings.at'];   // the fields it may name: only these are marked and unmarked by it, a number box looks after its own mark
