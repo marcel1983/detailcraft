@@ -62,7 +62,7 @@ export function cleanOne(e) { const r = cleanElement(e, barsMap); if (!r.ok) thr
 export function cleanRc(j, uid = (id, p) => id || p + '1') {
   if (!j || typeof j !== 'object') return null;
   const out = { settings: cleanSettings(j.settings), elements: [], loose: [] };
-  const warnings = [], unread = cleanBarSettings(j.settings).bad;
+  const warnings = [], unsaid = [], unread = cleanBarSettings(j.settings).bad;
   if (unread.length) warnings.push(t('rc.warn.settings', { what: unread.map((k) => t('rc.set.' + k)).join(', ') }));
   const mt = cleanMeshTypes(j.meshTypes);   // MW.407: saved mesh sheet types (kept with the structure; a file from before has none)
   if (mt.length) out.meshTypes = mt;
@@ -70,9 +70,11 @@ export function cleanRc(j, uid = (id, p) => id || p + '1') {
     const r = cleanElement(e, barsMap);
     if (!r.ok) { warnings.push(errText(r)); continue; }
     if (r.element.innerDropped > (Number.isInteger(e.innerDropped) && e.innerDropped > 0 ? e.innerDropped : 0)) warnings.push(t('rc.warn.inner', { name: r.element.name || t('rc.kind.' + e.kind), n: r.element.innerDropped }));
+    if (e.kind === 'beam' && e.under !== undefined && e.under !== null && r.element.under === undefined) unsaid.push(r.element.name || t('rc.kind.beam') + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
     const ph = Number(e.phase);
     out.elements.push({ id: uid(e.id, 'r'), phase: Number.isInteger(ph) && ph >= 1 && ph <= 999 ? ph : 1, ...r.element });
   }
+  if (unsaid.length) warnings.push(t('rc.warn.under', { n: unsaid.length, names: unsaid.slice(0, 3).join(', ') + (unsaid.length > 3 ? ', …' : '') }));
   let dropped = 0;
   for (const b of (Array.isArray(j.loose) ? j.loose : []).slice(0, MAX_LOOSE)) {
     const c = cleanLoose(b, BARS);
@@ -193,6 +195,7 @@ function checkVars(c) {
   const rnd = c.req?.unit === 'pct' ? (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v) : r1;   // 0.17 % against 0.18 % must not read as 0.2 and 0.2
   const vars = { ...c.vars, clause: c.clause, found: rnd(c.found?.value), req: rnd(c.req?.value), unit: c.req?.unit === 'pct' ? '%' : c.req?.unit || '' };
   if (vars.role) vars.role = t('rc.role.' + String(vars.role).replace(/:.*$/, '').replace(/^(f[12])-u$/, '$1-h'));   // a wall's u bars are its horizontal ones
+  if (vars.other) vars.other = t('rc.role.' + vars.other);
   if (vars.end !== undefined) vars.end = t(vars.end ? 'rc.end.end' : 'rc.end.start');
   if (vars.zone) vars.zone = t('rc.zone.' + vars.zone);
   if (vars.exposure) vars.exposure = t('rc.exposure.' + vars.exposure);
@@ -210,7 +213,7 @@ export function checkText(c) {
 /** What the shop has to know of a beam at its columns, for the notes of its sheet (rc/joints.js). */
 export function sheetNotes(it) {
   const of = (code) => it.checks.find((c) => c.code === code)?.vars, a = of('fit-top'), b = of('fit-bot');
-  return [...(of('joint') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : [])];
+  return [...(of('joint') || of('joint-one') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : [])];
 }
 /** The checks the Problems panel shows: failures, and anchorage nobody can check because the support is not known. */
 export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {

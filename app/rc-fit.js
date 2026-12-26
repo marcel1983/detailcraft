@@ -11,9 +11,9 @@
 import { t } from './i18n.js';
 import { rcBuild } from './rc-detail.js';
 
-const SHOWN = 8, LINE = { joint: 'joint', 'joint-lap': 'lap', 'joint-lap-ec': 'lap', 'fit-top': 'top', 'fit-bot': 'bot' };
+const SHOWN = 8, LINE = { joint: 'joint', 'joint-one': 'joint', 'fit-clash': 'clash', 'joint-lap': 'lap', 'joint-lap-ec': 'lap', 'fit-top': 'top', 'fit-bot': 'bot' };
 /** What is said of a beam in one line; the rest is in its checks. */
-const short = (checks) => { const l = checks.filter((c) => /^(joint|fit)/.test(c.code)); return [...new Set(l.map((c) => t('rc.fit.line.' + (LINE[c.code] || 'more'), c.vars)))]; };
+const short = (checks) => { const l = checks.filter((c) => /^(joint|fit)/.test(c.code)); return [...new Set(l.map((c) => t('rc.fit.line.' + (LINE[c.code] || 'more'), { ...c.vars, ...(c.vars.role ? { role: t('rc.role.' + c.vars.role) } : {}) })))]; };
 const counted = (it) => it.res.groups.reduce((n, g) => n + (g.role === 'stir' ? g.count : 0), 0), bars = (it) => JSON.stringify(it.res.groups.map((g) => [g.role, g.bar, g.polys]));
 
 export function fitNext(state, patch) {

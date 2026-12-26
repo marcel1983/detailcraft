@@ -105,7 +105,7 @@ Bars larger than #11 (H32) always keep the larger values. Ties round the hooks i
 
 {{ui:Beams at the columns}}, under {{ui:Design code and materials}} in the {{ui:Concrete}} tab, says what the bars do where a beam passes a column or crosses another beam. New projects have it on. A project that exists keeps its bars until you choose: a window then says which beams change, by how much, how many stirrups there are after, which checks turn and how many marks change. Nothing changes until you accept, and you can undo it.
 
-**Stirrups.** They stop at both faces of each column the beam passes, and each clear span has its own end zones, with the first stirrup at your distance from the face. The sheet of the beam dimensions each span. A column is passed when:
+**Stirrups.** They stop at both faces of each column the beam passes, and each clear span has its own end zones, with the first stirrup at your distance from the face. A piece too short for two gets one stirrup, and one without room for any is named in the checks. The sheet of the beam dimensions each span. A column is passed when:
 
 - it goes from under the beam up to the beam's top, and the beam goes on past both faces;
 - at least two thirds of the beam's width is over it, and the beam's middle line goes through its body, not only a corner;
@@ -115,11 +115,13 @@ In any other case the stirrups go on, and the checks of the beam say why. A beam
 
 **Beams that cross.** Bars of two beams cannot be in one place inside a column. At the top, the bars of one beam go under those of the other. If one beam is deeper, or its top is higher, its bars stay on top. Between equal beams, those that run along X stay on top, or those along Y if you choose it. At the bottom it is the other way about: the bars of one beam go over those of the other. A bar is straight, so it changes its level over its whole length, and the stirrups get shorter. To decide it for one beam, select it and use {{ui:Where it crosses another beam}}.
 
+**Bars that still share a place.** Only top bars against top bars, and bottom bars against bottom bars, are moved. The bottom bars of one beam can still be in one place with the top bars of another at a lower level, and side bars with any bars of the other beam. Nothing is moved for those: the checks of both beams warn, with the names, which bars they are and by how many mm. Change the level, the depth or the cover of one of the beams, or how many side bars it has, or ask the engineer which bars may stop or bend there.
+
 **What this does to the checks.** A beam whose bars moved has less effective depth. A beam of 600 mm with 40 mm of cover, #3 stirrups and #6 top bars has 541 mm at the top; under other #6 bars it has 522 mm. The checks say both figures, and the spacing of the stirrups goes by the lesser depth. Tell your engineer: the strength of the beam is not checked in this tab.
 
 Where a lap comes inside a column there are no stirrups round it, so to ACI 318-19 the laps of that face can be longer. The checks say so. It is better to move the lap: see [Where the laps go](topic:reinforced-concrete#where-the-laps-go).
 
-Not checked: whether the ties of the column are enough inside the joint (ACI 318-19 15.3.1), the strength of the joint, the hooks and the bars of the column against the bars of the beams, beams that are not level, and beams that cross where there is no column. Beams that cross at another angle than 90° are left as they are, with a warning.
+Not checked: whether the ties of the column are enough inside the joint (ACI 318-19 15.3.1), the strength of the joint, the hooks and the bars of the column against the bars of the beams, the bars of two beams in one line that end in the same column, beams that are not level, and beams that cross where there is no column. Beams that cross at another angle than 90° are left as they are, with a warning.
 
 ## The checks
 

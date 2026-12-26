@@ -8,15 +8,16 @@
  *     beam's width first and last touches it. ends: the beam starts or stops inside the column. unsure: a column the beam touches that is not taken for a support, so the stirrups go on over it:
  *       'low' it ends under the beam or inside its depth: its ties do not reach through the joint · 'above' nothing stands under it: the beam carries it · 'side' the column is under less than two thirds of the beam's width, or the beam cuts only its corner
  *   spansOf(from, to, joints) → [[t0, t1]]       the clear spans between the faces
- *   arrange(ctx, plan) → Map(id → { drop, raise, top: [id], bot: [id], angle: [id], lean: [id], room: ['top' | 'bot'] })
+ *   arrange(ctx, plan) → Map(id → { drop, raise, top: [id], bot: [id], angle: [id], lean: [id], room: ['top' | 'bot'], clash: [{ role, other, ids, mm }] })
  *     Two level beams at a right angle whose bars would lie in one place inside a column: at the top one of them goes down, by what it takes to lie under the other's bars; at the bottom the other one goes
  *     up. top, bot: whose bars those are. angle: beams that cross here at another angle, left as they are. lean: one of the two is not level, not looked at. room: it would not fit in the beam, left as it is.
- *     plan(el, role, { drop, raise }) → { z (axis, in the world), db, ys, pieces: [{ s, e, off }], room }       the straight parts of the bars of a face, as elements.js places them
+ *     clash: bars that still share a place, looked at last, bar by bar, with everything where it ends up: top against bottom (floors a little apart), side bars against any; nothing is moved for them. role: its own bars, other: those of `ids`, mm: by how much at most.
+ *     plan(el, role, { drop, raise }) → { z (axis, in the world, at its start), db, ys, pieces: [{ s, e, y, off }], room }       the straight parts of the bars of a face, as elements.js places them; role 'skin': the side bars, null without any
  *     Who is below at the top: the beam with `under: true`; then the one whose top is lower; then the shallower one; then the one that does not run the way of settings.fit ('x' or 'y': within 45° of it);
  *     `under: false` goes above all. At the bottom the order is the other way about, by the level of the soffit first. It never depends on which beam was placed first: a building keeps one way.
  *   A bar is straight, so its level is one for the whole length: what one column asks for holds in all of them.
  */
-const STEEP = 0.5, NEAR = 1, FOOT = 100, SQUARE = Math.sin(0.5 * Math.PI / 180), LEVEL = 0.005, ROOM = 25, HAIR = 0.01;
+const STEEP = 0.5, NEAR = 1, FOOT = 100, SQUARE = Math.sin(0.5 * Math.PI / 180), LEVEL = 0.005, ROOM = 25, HAIR = 0.01, SHARE = 0.1;
 const turn = (c) => { const a = (c.rot || 0) * Math.PI / 180; return [Math.cos(a), Math.sin(a)]; };
 
 /** The beam seen from above: o its start, u along, v across; k: how much of the length is horizontal. */
@@ -76,13 +77,38 @@ export function spansOf(from, to, joints) {
   return out;
 }
 
+const ROLES = ['top', 'bot', 'skin'];
+/** Notes in `adj` which bars of two beams that cross still share a place, each pair of bars where one goes over the other in plan. */
+function shared(crossing, { near, adj, plan, angleOf }) {
+  const layers = new Map(crossing.map((q) => [q, ROLES.map((role) => { const p = plan(q.el, role, adj.get(q)); if (!p) return null; const zs = p.pieces.flatMap((c) => [c.s, c.e].map((x) => p.z + c.off + x * q.B.rise)); return { role, p, lo: Math.min(...zs) - p.db / 2, hi: Math.max(...zs) + p.db / 2 }; }).filter(Boolean)]));
+  const say = (q, role, other, id, mm) => { const l = adj.get(q).clash, f = l.find((c) => c.role === role && c.other === other); if (!f) l.push({ role, other, ids: [id], mm }); else { if (!f.ids.includes(id)) f.ids.push(id); f.mm = Math.max(f.mm, mm); } };
+  for (const a of crossing) for (const b of near.get(a)) {
+    if (!(b.i > a.i) || !adj.has(b)) continue; const kind = angleOf(a, b); if (kind === 'same') continue;   // in one line: they do not cross
+    const [u0, v0] = at(a.B, b.B.o[0], b.B.o[1]), c = a.B.u[0] * b.B.u[0] + a.B.u[1] * b.B.u[1], s = a.B.u[0] * b.B.u[1] - a.B.u[1] * b.B.u[0];   // b in a's plan: where it starts, and the way it runs
+    for (const A of layers.get(a)) for (const C of layers.get(b)) {
+      if (Math.min(A.hi, C.hi) - Math.max(A.lo, C.lo) <= SHARE) continue;
+      let mm = 0; const ra = A.p.db / 2, rb = C.p.db / 2;
+      for (const p of A.p.pieces) for (const q of C.p.pieces) {
+        const y = (p.y - v0 - q.y * c) / s, x = u0 + y * c - q.y * s; if (x < p.s - rb || x > p.e + rb || y < q.s - ra || y > q.e + ra) continue;
+        mm = Math.max(mm, ra + rb - Math.abs(A.p.z + p.off + x * a.B.rise - C.p.z - q.off - y * b.B.rise));
+      }
+      if (mm <= SHARE) continue;
+      if (A.role === C.role && A.role !== 'skin') {   // said already: no room to move them, or an angle that is not worked out
+        if (kind === 'other') { for (const [f, g] of [[a, b], [b, a]]) if (!adj.get(f).angle.includes(g.el.id)) adj.get(f).angle.push(g.el.id); continue; }
+        if (adj.get(a).room.includes(A.role) || adj.get(b).room.includes(A.role)) continue;
+      }
+      say(a, A.role, C.role, b.el.id, mm); say(b, C.role, A.role, a.el.id, mm);
+    }
+  }
+}
+
 export function arrange(ctx, plan) {
   const out = new Map(), S = ctx.settings, beams = (ctx.elements || []).filter((e) => e.kind === 'beam' && e.bars !== 'imported').map((el, i) => ({ el, i, B: planOf(el) })), byCol = new Map();
   for (const q of beams) for (const c of ctx.placesOf(q.el).touch) byCol.set(c, [...(byCol.get(c) || []), q]);
   const near = new Map(), pair = (a, b) => { if (!near.has(a)) near.set(a, new Set()); near.get(a).add(b); };
   for (const l of byCol.values()) for (const a of l) for (const b of l) if (a !== b) pair(a, b);
   const level = (q) => Math.abs(q.B.rise) <= LEVEL, crossing = [...near.keys()].filter(level).sort((a, b) => a.i - b.i);
-  const adj = new Map(crossing.map((q) => [q, { drop: 0, raise: 0, top: [], bot: [], angle: [], lean: [], room: [] }]));
+  const adj = new Map(crossing.map((q) => [q, { drop: 0, raise: 0, top: [], bot: [], angle: [], lean: [], room: [], clash: [] }]));
   /** The place in plan that the bars of `a` and `b` share, along each of them; null where they do not meet. */
   const meet = (a, b, A, C) => {
     const wide = (P) => [Math.min(...P.ys) - P.db / 2, Math.max(...P.ys) + P.db / 2], long = (P) => [Math.min(...P.pieces.map((p) => p.s)), Math.max(...P.pieces.map((p) => p.e))];
@@ -91,7 +117,7 @@ export function arrange(ctx, plan) {
   };
   const span = (P, [t0, t1]) => { const l = P.pieces.filter((p) => p.s < t1 && p.e > t0).map((p) => P.z + p.off); return l.length ? [Math.min(...l) - P.db / 2, Math.max(...l) + P.db / 2] : null; };
   const angleOf = (a, b) => { const c = Math.abs(a.B.u[0] * b.B.u[0] + a.B.u[1] * b.B.u[1]); return c <= SQUARE ? 'square' : c >= Math.cos(0.5 * Math.PI / 180) ? 'same' : 'other'; };
-  for (const [q, l] of near) if (!level(q)) { const ids = [...l].filter((p) => angleOf(q, p) !== 'same').map((p) => p.el.id); if (ids.length) out.set(q.el.id, { drop: 0, raise: 0, top: [], bot: [], angle: [], lean: ids, room: [] }); }
+  for (const [q, l] of near) if (!level(q)) { const ids = [...l].filter((p) => angleOf(q, p) !== 'same').map((p) => p.el.id); if (ids.length) out.set(q.el.id, { drop: 0, raise: 0, top: [], bot: [], angle: [], lean: ids, room: [], clash: [] }); }
   const flag = (q) => (q.el.under === true ? 1 : q.el.under === false ? -1 : 0), way = (q) => { const a = Math.round(((Math.atan2(q.B.u[1], q.B.u[0]) * 180 / Math.PI + 45 + 360) % 180) * 1e4) / 1e4; return (a < 90 ? 'x' : 'y') === S.fit ? 0 : 1; }, r = Math.round;
   const by = (...keys) => (a, b) => { for (const k of keys) { const d = k(a) - k(b); if (d) return d; } return a.i - b.i; }, z = (q) => r(q.el.a[2]), h = (q) => q.el.h;
   const tops = [...crossing].sort(by(flag, (q) => -z(q), (q) => -h(q), way)), bots = [...crossing].sort(by((q) => -flag(q), (q) => r(q.el.a[2] - q.el.h), h, (q) => -way(q)));
@@ -119,6 +145,7 @@ export function arrange(ctx, plan) {
     const mine = plan(q.el, role, m); return [...near.get(q)].filter((p) => { if (!level(p) || angleOf(q, p) !== 'square') return false; const P = plan(p.el, role, adj.get(p)), x = meet(q, p, mine, P), a = x && span(mine, x.x), b = x && span(P, x.y); return a && b && (s < 0 ? b[0] - a[1] > -1 && b[0] - a[1] < m[key] + 1 : a[0] - b[1] > -1 && a[0] - b[1] < m[key] + 1); }).sort((a, b) => a.i - b.i).map((p) => p.el.id);
   };
   for (const [q, m] of adj) { if (m.drop) m.top = whose(q, m, 'top', 'drop', -1); if (m.raise) m.bot = whose(q, m, 'bot', 'raise', 1); }
-  for (const [q, m] of adj) if (m.drop || m.raise || m.angle.length || m.room.length) out.set(q.el.id, m);
+  shared(crossing, { near, adj, plan, angleOf });
+  for (const [q, m] of adj) if (m.drop || m.raise || m.angle.length || m.room.length || m.clash.length) out.set(q.el.id, m);
   return out;
 }

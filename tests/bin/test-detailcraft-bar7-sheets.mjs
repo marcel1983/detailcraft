@@ -41,5 +41,13 @@ const elevation = (s) => s.items.find((i) => i.k === 'text' && /^Elevation/.test
   m.change('back', (tx) => { tx.setRcSettings({ sheet: null }); return true; }); eq(m.state.rc.settings.sheet, undefined, 'the way back'); m.undo(); eq(m.toJSON(), j, 'undone'); const o = B2.withoutBars2(m.state); eq([o.left, o.state.rc.settings.sheet], [['how the sheets of the columns are laid out'], undefined], 'left out of the copy for 0.10, and said'); eq(Cw.plainly(2, 'settings.sheet'), 'names and figures clear of the bars', 'in words for the others');
   const e = Md.emptyState('t'), n = new Md.Model({ ...e, sheetSetup: newSetup(e.sheetSetup) }), v = JSON.parse(n.toJSON()).version; n.change('c', (tx) => { tx.addRc({ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000 }); return true; }); eq([n.state.rc.settings.sheet, v < Md.VERSION_BARS4], [2, true], 'a new project has it, from its first concrete on');
 }
+{ // 4. a beam over many columns: no figure of the stirrups or the spans over another, nor so near that two read as one ('50' and '50' as '5050'), on every paper
+  const flat = (s) => s.items.filter((i) => i.k === 'text' && !i.rot && !/#/.test(i.s)).map((t) => ({ s: t.s, b: box(t) })), tight = (s) => { const l = flat(s), out = []; l.forEach((a, i) => l.slice(i + 1).forEach((b) => { if (a.b[0] < b.b[2] + 1.2 && b.b[0] < a.b[2] + 1.2 && a.b[1] < b.b[3] && b.b[1] < a.b[3]) out.push(a.s + ' | ' + b.s); })); return out; };
+  for (const [n, p] of [[2, 6000], [3, 5000], [5, 6000], [5, 5000], [7, 5000], [9, 4000]]) for (const paper of ['A4', 'A3', 'A3-P', 'A1', 'ANSI-B']) {
+    const m = new Md.Model(Md.emptyState('t')); m.change('x', (tx) => { tx.setRcSettings({ fit: 'x' }); for (let i = 0; i <= n; i++) tx.addRc({ kind: 'column', x: i * p, y: 0, z0: 0, z1: 3000, w: 400, d: 400 }); tx.addRc({ kind: 'beam', a: [0, 0, 3000], b: [n * p, 0, 3000], w: 300, h: 600 }); return true; });
+    const rb = Rd.rcBuild(m.state), b = rb.items.at(-1), s = Sh.elementSheet({ el: b.el, res: b.res, marks: rb.schedule.byElement.get(b.el.id), notes: Rd.sheetNotes(b), n: 1, total: 1 }, { paper: P.paperOf(paper), textWidth: Pdf.textWidth, w: (k, v) => I.t(k, v), model: 'm', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: String, scheduleDims: (a, d) => d, codeName: 'c' });
+    eq(tight(s), [], n + ' spans of ' + p + ' on ' + paper); ok(s.dims.filter((d) => d.value === n * p).length === 1 && s.dims.filter((d) => d.value === 50).length === 2 * n, n + ' spans on ' + paper + ': every dimension is there');
+  }
+}
 console.log('detailcraft bar7 sheets: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

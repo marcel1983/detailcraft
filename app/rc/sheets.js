@@ -167,7 +167,7 @@ export function elementSheet(item, o) {
     meshNotes.push(o.w('rc.sheet.mesh.heights', { outer: fmt(L.heights.outer), inner: fmt(L.heights.inner) }));
   }
   // dimensions: overall, zones of stirrups / ties, laps
-  if (el.kind !== 'column') dimH(X0, X0 + U * sE, Y0 - (joined ? 30 : 16), Y0 - 1, U);
+  if (el.kind !== 'column' && !joined) dimH(X0, X0 + U * sE, Y0 - 16, Y0 - 1, U);
   if (long) dimV(Y0, Y0 + V * sE, X0 - 12, X0 - 1, V);
   if (el.kind === 'slab') dimV(Y0, Y0 + V * sE, X0 + U * sE + 10, X0 + U * sE + 1, V);
   const zl = el.kind === 'beam' ? el.stir : el.kind === 'column' ? el.ties : null;
@@ -189,9 +189,12 @@ export function elementSheet(item, o) {
     }
   };
   if (joined) {   // a beam over columns: the stirrups of each span, under them the columns and the clear spans
-    const row = new Map(), low = (x, w) => { for (const y of [-3.2, -6, -8.8]) { const l = row.get(y) || []; if (l.every(([p, q]) => x - w / 2 > q + 0.6 || x + w / 2 < p - 0.6)) { row.set(y, [...l, [x - w / 2, x + w / 2]]); return y; } } return -3.2; };
+    let rows = []; const low = (x, w) => { const a = x - w / 2 - 0.75, b = x + w / 2 + 0.75; let n = rows.findIndex((l) => l.every(([p, q]) => a >= q || b <= p)); if (n < 0) n = rows.push([]) - 1; rows[n].push([a, b]); return -3.2 - 2.8 * n; };   // a figure stands in the first row where it is clear of its neighbors by the width of a letter; as many rows as that takes
+    const deep = () => (rows.length ? 0.4 + 2.8 * rows.length : 0);   // how far the rows reach under their line
     for (const q of res.info.spans) if (q.stations.length) zones(q.stations, q.from, q.to, low);
-    const at = [0, ...res.info.spans.flatMap((q) => [q.from, q.to]), U].filter((v, i, l) => i === 0 || v > l[i - 1] + 0.5); row.clear(); at.slice(1).forEach((v, i) => dimH(X0 + at[i] * sE, X0 + v * sE, Y0 - 22, Y0 - 19, v - at[i], fmt(v - at[i]), low));
+    const y1 = Y0 - 8 - Math.max(14, deep() + 4.8), at = [0, ...res.info.spans.flatMap((q) => [q.from, q.to]), U].filter((v, i, l) => i === 0 || v > l[i - 1] + 0.5); rows = [];
+    at.slice(1).forEach((v, i) => dimH(X0 + at[i] * sE, X0 + v * sE, y1, y1 + 3, v - at[i], fmt(v - at[i]), low));
+    dimH(X0, X0 + U * sE, y1 - Math.max(8, deep() + 4.4), y1 - 3, U);
     for (const v of at.slice(1, -1)) P([[X0 + v * sE, Y0 - 1], [X0 + v * sE, Y0 + V * sE + 1]], { w: 0.25, dash: [2, 1] });
   } else if (zl && res.info.stations?.length) zones(res.info.stations, 0, el.kind === 'beam' ? U : V);
   for (const m of res.marks || []) P([[ex(m.pts[0]), ey(m.pts[0])], [ex(m.pts[1]), ey(m.pts[1])]], { w: 0.3 });   // MW.501: a tick at each end of a lap, or a lap mark
