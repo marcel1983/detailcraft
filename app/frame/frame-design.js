@@ -11,8 +11,9 @@
  * What the model must carry: each section's `shape` { kind: 'I', d, bf, tw, tf, r, welded? } (mm; the section's A, Iy, Iz, J
  * stay the analysis's own); the unbraced lengths run along the drawn member from one node something holds to the next (heldRuns: a load
  * holds nothing), times the design settings' share and K; the steel of each member is the one its own material
- * names (memberSteel), and the project's grade only where the material names none. A member whose section has no I shape, a welded shape,
- * a class-4 / slender part, or whose steel is not known is reported "not checked" with the reason — never a number.
+ * names (memberSteel), and the project's grade only where the material names none. A member whose section is not an I shape or a tube, a welded shape,
+ * one whose steel is not known or whose main force has no check (a slender or class-4 part) is reported "not checked" with the reason — never a number.
+ * What a member may be called, and what counts as its main force: frame-status.js.
  * Members carry `from.part` = the drawn member they are a piece of: the deflection is the drawn member's (partDeflection).
  *
  *   design = { code: 'none' | 'asce-aisc' | 'en', grade, ky, kz, lbRatio, deflLimit, eq, torsionFree, na: { combos, steel },
@@ -20,10 +21,13 @@
  *   GRADES[code] → { name: { fy, fu, fy40? } }            gradeProps(code, name, tmax, round) → { fy, fu } (EN: thickness > 40 mm lowers fy; A500: a round section has its own)
  *   memberSteel(model, member, design) → { grade, fy, fu } | { error }     jointsOf(model) → what else holds each node
  *   partDeflection(sol, key, list, joints?, { n }) → { value, L, x } the worst deflection / length of one drawn member
- *   checkFrame(model, sol, design, { n }) → { ok, code, edition, members: [...], notes, clauses, max }
- *     member: { id, ref, section, status 'ok' | 'fail' | 'not-checked', util, set, check { id, clause, ratio }, why?,
+ *   checkFrame(model, sol, design, { n, bolted }) → { ok, code, edition, members: [...], drawn: [...], counts, notes, clauses, max }
+ *     bolted: Set of the drawn members with holes (the app says it): in tension, their net section is said to be not checked
+ *     drawn, counts: by drawn member (frame-status.js drawnRows); members: by analysed piece
+ *     member: { id, part, ref, section, status 'ok' | 'partial' | 'fail' | 'not-checked', util, set, check { id, clause, ratio }, why?, partial: [what else is missing],
  *               sets: [{ set, name, util, checks: [{ id, clause, demand, capacity, ratio, unit, x }] }], info }
  *   utilRamp(u) → [r, g, b] (0–1): the colour a member gets in the view for its utilisation
+ *   utilKeyRows(of) → what each colour means
  *   designTables(result, t) → report tables (summary, clauses, assumptions, per-member checks of the governing set)
  */
 import { bentDeflection, goesOn, lengthOf } from './frame-arc.js';
@@ -32,6 +36,7 @@ import { cleanNA } from './frame-combos.js';
 import * as AISC from './frame-design-aisc.js';
 import * as EN from './frame-design-en.js';
 import * as HS from './frame-design-hollow.js';        // 0.10 SU.1811: rectangular and round hollow sections
+import { axialCounts, momentCounts, torsionCounts, drawnRows, countsOf, resultText, whyText } from './frame-status.js';
 
 export const GRADES = Object.freeze({
   'asce-aisc': Object.freeze({ A992: { fy: 345, fu: 450 }, A36: { fy: 250, fu: 400 }, 'A572 Gr 50': { fy: 345, fu: 450 }, 'A913 Gr 65': { fy: 450, fu: 550 },
@@ -326,11 +331,27 @@ function segmentsOf(S, d) {
   return out;
 }
 
+/**
+ * What the checks of one combination leave out: `partial` the reasons, `main` = { why, clause } when it is the member's main force. A compression left out takes the
+ * combined check with it, so bending about two axes where the member is pushed is left out too.
+ */
+function leftOut(S, d, { comp, bend }) {
+  const out = { partial: [], main: null }, sec = S.sec, sh = S.shape, dy = sh.d || sh.h || sh.D, dz = sh.bf || sh.b || sh.D;
+  if (bend) { out.partial.push(bend.why); out.main = bend; }
+  if (comp) {
+    if (!out.partial.includes(comp.why)) out.partial.push(comp.why);
+    const two = !bend && d.N.some((N, q) => N < 0 && momentCounts(d.My[q], sec.Iy / (dy / 2), S.fy) && momentCounts(d.Mz[q], sec.Iz / (dz / 2), S.fy));
+    if (two) out.partial.push('two-axes');
+    if (!out.main && (axialCounts(Math.min(...d.N), sec.A, S.fy) || two)) out.main = comp;
+  }
+  return out;
+}
+
 function checkAISC(S, d, R, design) {
   const p = AISC.props(S.shape, S.sec);
   const sl = AISC.slender(p, S.fy, S.E);
-  const skipComp = sl.compression && Math.min(...d.N) < -1;       // E7 not built: the compression checks are left out and the member is "partly checked"
-  if (sl.bending && Math.max(maxAbs(d.My), maxAbs(d.Mz)) > 1000) return { skip: sl.bending.why, clause: 'AISC 360-16 §' + sl.bending.clause };
+  const skipComp = sl.compression && Math.min(...d.N) < -1;       // E7 not built: the compression checks are left out and that is said
+  const skipBend = sl.bending && Math.max(maxAbs(d.My), maxAbs(d.Mz)) > 1000 ? sl.bending : null;      // the other rows still show a member that is over
   const out = [];
   const add = (id, clause, demand, capacity, unit, x = null) => out.push({ id, clause, demand, capacity, ratio: capacity > 0 ? demand / capacity : Infinity, unit, x });
   const Nmax = Math.max(...d.N), Nmin = Math.min(...d.N);
@@ -342,9 +363,9 @@ function checkAISC(S, d, R, design) {
   const Vmaj = AISC.shearMajor(p, S.fy, S.E), Vmin = AISC.shearMinor(p, S.fy, S.E);
   add('shear-z', 'AISC 360-16 §G2.1', maxAbs(d.Vz), Vmaj.phiVn, 'N');
   add('shear-y', 'AISC 360-16 §G4', maxAbs(d.Vy), Vmin.phiVn, 'N');
-  add('bending-z', 'AISC 360-16 §F6', maxAbs(d.Mz), minor.phiMn, 'N·mm');
+  if (!skipBend) add('bending-z', 'AISC 360-16 §F6', maxAbs(d.Mz), minor.phiMn, 'N·mm');
   const segs = [];
-  for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
+  if (!skipBend) for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
     const Cb = S.cant[s] ? 1 : AISC.cb(quart(all.x, all.My));
     const fl = AISC.flexureMajor(p, S.fy, S.E, Lb, Cb);
     const My = maxAbs(sg.My);
@@ -359,7 +380,7 @@ function checkAISC(S, d, R, design) {
     if (worst.ratio >= 0) add('interaction', 'AISC 360-16 §' + worst.eq, worst.ratio, 1, '', worst.x);
     segs.push({ Cb, Lb, Lp: fl.Lp, Lr: fl.Lr, zone: fl.zone, phiMn: fl.phiMn });
   }
-  return { checks: out, partial: skipComp ? [sl.compression.why] : [], info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, mode: c.mode, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
+  return { checks: out, ...leftOut(S, d, { comp: skipComp && { why: sl.compression.why, clause: 'AISC 360-16 §E7' }, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } }), info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, mode: c.mode, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
 }
 
 function checkEN(S, d, R, design, hasPoint) {
@@ -367,8 +388,8 @@ function checkEN(S, d, R, design, hasPoint) {
   const p = EN.props(S.shape, S.sec);
   const cl = EN.classify(p, S.fy);
   const hasN = Math.min(...d.N) < -1, hasM = Math.max(maxAbs(d.My), maxAbs(d.Mz)) > 1000;
-  if (hasM && cl.bending === 4) return { skip: 'class-4', clause: 'EN 1993-1-1 Table 5.2' };
-  const skipComp = hasN && cl.compression === 4;                  // no effective-section method: compression left out, "partly checked"
+  const skipBend = hasM && cl.bending === 4, class4 = { why: 'class-4', clause: 'EN 1993-1-1 Table 5.2' };
+  const skipComp = hasN && cl.compression === 4;                  // no effective-section method: compression left out, and that is said
   const cls = Math.max(hasM ? cl.bending : 1, hasN && !skipComp ? cl.compression : 1);
   const out = [];
   const add = (id, clause, demand, capacity, unit, x = null) => out.push({ id, clause, demand, capacity, ratio: capacity > 0 ? demand / capacity : Infinity, unit, x });
@@ -385,16 +406,16 @@ function checkEN(S, d, R, design, hasPoint) {
   const sz = EN.shearMajor(p, S.fy, na), sy = EN.shearMinor(p, S.fy, na);
   const Vz = maxAbs(d.Vz);
   add('shear-z', sz.buckling ? 'EN 1993-1-5 §5.2' : 'EN 1993-1-1 §6.2.6', Vz, sz.VRd, 'N');
-  const partial = skipComp ? ['class-4'] : [];
+  const partial = [];
   if (sz.buckling && Vz > 0.5 * sz.VbRd) partial.push('shear-buckling-interaction');      // EN 1993-1-5 §7.1 not built
   add('shear-y', 'EN 1993-1-1 §6.2.6', maxAbs(d.Vy), sy.VplRd, 'N');
   const bz = EN.bendingMinor(p, S.fy, na, cl.bending);
-  add('bending-z', 'EN 1993-1-1 §6.2.5', maxAbs(d.Mz), bz.McRd, 'N·mm');
+  if (!skipBend) add('bending-z', 'EN 1993-1-1 §6.2.5', maxAbs(d.Mz), bz.McRd, 'N·mm');
   const bv = EN.bendingWithShear(p, S.fy, na, cl.bending, Vz, sz.VplRd);
   const Wy = cls <= 2 ? p.Wply : p.Wely, Wz = cls <= 2 ? p.Wplz : p.Welz;
   const R2 = { NRk: p.A * S.fy, MyRk: Wy * S.fy, MzRk: Wz * S.fy };
   const segs = [];
-  for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
+  if (!skipBend) for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
     const C1 = S.cant[s] ? 1 : AISCCb(all);
     const rolled = na.ltbMethod === 'rolled';
     const lt = rolled ? EN.ltbRolled(p, S.fy, E, G, Lb, C1, cl.bending, na, S.cant[s] ? 1 : EN.kc(all.x, all.My, hasPoint)) : EN.ltb(p, S.fy, E, G, Lb, C1, cl.bending, na);
@@ -418,7 +439,8 @@ function checkEN(S, d, R, design, hasPoint) {
     if (wI.r >= 0) add('interaction', 'EN 1993-1-1 §6.3.3 (' + wI.which + ')', wI.r, 1, '', wI.x);
     segs.push({ Lb, C1, chiLT: lt.chiLT, Mcr: lt.Mcr, cmY, cmZ });
   }
-  return { checks: out, partial, info: { class: cls, classes: cl, Wpl: p.Wply, chi: bk.chi, mode: bk.mode, curves: bk.curves, segs, fy: S.fy, NbRd: bk.NbRd } };
+  const left = leftOut(S, d, { comp: skipComp && class4, bend: skipBend && class4 });
+  return { checks: out, ...left, partial: [...left.partial, ...partial], info: { class: cls, classes: cl, Wpl: p.Wply, chi: bk.chi, mode: bk.mode, curves: bk.curves, segs, fy: S.fy, NbRd: bk.NbRd } };
 }
 
 /** Hollow sections (RHS, CHS), AISC 360-16: tension, flexural compression, flexure of compact walls, shear, H1. Same result shape as checkAISC. */
@@ -426,7 +448,7 @@ function checkAISCHollow(S, d) {
   const p = HS.props(S.shape, S.sec);
   const sl = HS.AISC.slender(p, S.fy, S.E);
   const skipComp = sl.compression && Math.min(...d.N) < -1;
-  if (sl.bending && Math.max(maxAbs(d.My), maxAbs(d.Mz)) > 1000) return { skip: sl.bending.why, clause: 'AISC 360-16 §' + sl.bending.clause };
+  const skipBend = sl.bending && Math.max(maxAbs(d.My), maxAbs(d.Mz)) > 1000 ? sl.bending : null;
   const out = [];
   const add = (id, clause, demand, capacity, unit, x = null) => out.push({ id, clause, demand, capacity, ratio: capacity > 0 ? demand / capacity : Infinity, unit, x });
   const Nmax = Math.max(...d.N), Nmin = Math.min(...d.N);
@@ -436,11 +458,11 @@ function checkAISCHollow(S, d) {
   const V = HS.AISC.shear(p, S.fy, S.E);
   add('shear-z', 'AISC 360-16 §' + V.z.clause, maxAbs(d.Vz), V.z.phiVn, 'N');
   add('shear-y', 'AISC 360-16 §' + V.y.clause, maxAbs(d.Vy), V.y.phiVn, 'N');
-  const fl = HS.AISC.flexure(p, S.fy, S.E, S.lb), partial = skipComp ? [sl.compression.why] : [];
-  if (fl.ltb && maxAbs(d.My) > 1000) partial.push(fl.ltb.why);
-  add('bending-z', 'AISC 360-16 §' + (p.kind === 'CHS' ? 'F8' : 'F7'), maxAbs(d.Mz), fl.minor.phiMn, 'N·mm');
+  const fl = HS.AISC.flexure(p, S.fy, S.E, S.lb), partial = [];
+  if (!skipBend && fl.ltb && maxAbs(d.My) > 1000) partial.push(fl.ltb.why);
+  if (!skipBend) add('bending-z', 'AISC 360-16 §' + (p.kind === 'CHS' ? 'F8' : 'F7'), maxAbs(d.Mz), fl.minor.phiMn, 'N·mm');
   const segs = [];
-  for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
+  if (!skipBend) for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
     add('bending-y', 'AISC 360-16 §' + (p.kind === 'CHS' ? 'F8' : 'F7'), maxAbs(sg.My), fl.major.phiMn, 'N·mm', sg.x[0]);
     let worst = { ratio: -1 };
     sg.x.forEach((x, k) => {
@@ -452,14 +474,15 @@ function checkAISCHollow(S, d) {
     if (worst.ratio >= 0) add('interaction', 'AISC 360-16 §' + worst.eq, worst.ratio, 1, '', worst.x);
     segs.push({ Lb, phiMn: fl.major.phiMn });
   }
-  return { checks: out, partial, info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
+  const left = leftOut(S, d, { comp: skipComp && { why: sl.compression.why, clause: 'AISC 360-16 §E7' }, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } });
+  return { checks: out, ...left, partial: [...left.partial, ...partial], info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
 }
 
 /** Hollow sections (RHS, CHS), EN 1993-1-1. Same result shape as checkEN. */
 function checkENHollow(S, d, R, design, hasPoint) {
   const na = design.na.steel, p = HS.props(S.shape, S.sec), cl = HS.EN.classify(p, S.fy);
   const hasN = Math.min(...d.N) < -1, hasM = Math.max(maxAbs(d.My), maxAbs(d.Mz)) > 1000;
-  if (hasM && cl.bending === 4) return { skip: 'class-4', clause: 'EN 1993-1-1 Table 5.2' };
+  const skipBend = hasM && cl.bending === 4, class4 = { why: 'class-4', clause: 'EN 1993-1-1 Table 5.2' };
   const skipComp = hasN && cl.compression === 4;
   const cls = Math.max(hasM ? cl.bending : 1, hasN && !skipComp ? cl.compression : 1);
   const out = [];
@@ -473,13 +496,13 @@ function checkENHollow(S, d, R, design, hasPoint) {
   }
   add('shear-z', 'EN 1993-1-1 §6.2.6', maxAbs(d.Vz), rs.VzRd, 'N');
   add('shear-y', 'EN 1993-1-1 §6.2.6', maxAbs(d.Vy), rs.VyRd, 'N');
-  const partial = skipComp ? ['class-4'] : [];
+  const partial = [];
   if (maxAbs(d.Vz) > 0.5 * rs.VzRd || maxAbs(d.Vy) > 0.5 * rs.VyRd) partial.push('high-shear-hss');      // 6.2.8 for hollow sections is not built
-  add('bending-z', 'EN 1993-1-1 §6.2.5', maxAbs(d.Mz), rs.MzRd, 'N·mm');
+  if (!skipBend) add('bending-z', 'EN 1993-1-1 §6.2.5', maxAbs(d.Mz), rs.MzRd, 'N·mm');
   const lt = { chiLT: 1 }, R2 = { NRk: p.A * S.fy, MyRk: (cls <= 2 ? p.Zx : p.Sx) * S.fy, MzRk: (cls <= 2 ? p.Zy : p.Sy) * S.fy };
   const bkI = { chiY: bk.chiY, chiZ: bk.chiZ, lamY: bk.lamY, lamZ: bk.lamZ };
   const segs = [];
-  for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
+  if (!skipBend) for (const { s, sg, all, Lb } of segmentsOf(S, d)) {
     add('bending-section', 'EN 1993-1-1 §6.2.5', maxAbs(sg.My), rs.MyRd, 'N·mm', sg.x[0]);
     const cmLT = EN.cm(all.x, all.My, hasPoint), cmY = Math.max(S.cmY, cmLT), cmZ = EN.cm(all.x, all.Mz, hasPoint);
     let wCS = { ratio: -1 }, wI = { r: -1 };
@@ -498,13 +521,14 @@ function checkENHollow(S, d, R, design, hasPoint) {
     if (wI.r >= 0) add('interaction', 'EN 1993-1-1 §6.3.3 (' + wI.which + ')', wI.r, 1, '', wI.x);
     segs.push({ Lb, cmY, cmZ });
   }
-  return { checks: out, partial, info: { class: cls, classes: cl, Wpl: p.Zx, chi: Math.min(bk.chiY, bk.chiZ), curves: { y: bk.curve, z: bk.curve }, segs, fy: S.fy, NbRd: bk.NbRd } };
+  const left = leftOut(S, d, { comp: skipComp && class4, bend: skipBend && class4 });
+  return { checks: out, ...left, partial: [...left.partial, ...partial], info: { class: cls, classes: cl, Wpl: p.Zx, chi: Math.min(bk.chiY, bk.chiZ), curves: { y: bk.curve, z: bk.curve }, segs, fy: S.fy, NbRd: bk.NbRd } };
 }
 const AISCCb = (sg) => AISC.cb(quart(sg.x, sg.My));      // C1 of the moment diagram: the same quartile expression (see frame-design-en.js header)
 
 // ---------------------------------------------------------------------------------------------------------------- frame
 
-export function checkFrame(model, sol, design, { n = 48 } = {}) {
+export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
   const D = cleanDesign(design);
   if (D.code === 'none') return { ok: false, error: 'no-code' };
   if (!sol?.ok) return { ok: false, error: 'no-solution' };
@@ -527,11 +551,11 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
   model.members.forEach((m, k) => {
     if (partOf(m) !== kept) { diags.clear(); kept = partOf(m); }
     const S = memberSetup(model, prep, k, D, joints);
-    const row = { id: S.id, ref: S.ref, section: S.section, status: 'ok', util: 0, set: '', check: null, sets: [], info: null };
+    const row = { id: S.id, part: partOf(m), ref: S.ref, section: S.section, status: 'ok', util: 0, set: '', check: null, sets: [], info: null };
     if (S.skip) { members.push({ ...row, status: 'not-checked', why: S.skip, util: null, ...(S.more ? { more: true } : {}) }); return; }
     const off = Math.abs(S.Emodel - S.E) / S.E;
     if (off > 0.005 && (!modulus || off > Math.abs(modulus.model - modulus.design) / modulus.design)) modulus = { model: S.Emodel, design: S.E };
-    let skipped = null, maxT = 0;
+    let main = null, maxT = 0, pulled = false;
     const partial = new Set();
     for (const cb of strength) {
       const R = sol.results['combo:' + cb.id];
@@ -542,8 +566,9 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
       S.cmY = S.runY.L > S.run.L + 1 ? 1 : S.runY.L < S.run.L - 1 && D.code === 'en' ? ((q) => EN.cm(q.x, q.My, false))(joined(S.runY.list.map((q) => diagOf(cb.id, q)))) : 0;
       const hasPoint = S.run.list.length === 1 && (R.loads[k] || []).some((l) => l.kind === 'point');      // pieces joined: the line load's factors, the larger ones
       const r = S.hollow ? (D.code === 'en' ? checkENHollow(S, d, R, D, hasPoint) : checkAISCHollow(S, d)) : D.code === 'en' ? checkEN(S, d, R, D, hasPoint) : checkAISC(S, d, R, D);
-      if (r.skip) { skipped = r; break; }
+      main ||= r.main;
       for (const w of r.partial) partial.add(w);
+      if (Math.max(...d.N) > 1) pulled = true;
       const free = [0, 1].map((c) => S.free.i[c] || S.free.j[c]);
       // free to sway at one end: K = 1 of the full length is not its buckling length (2 is, for a fixed foot)
       if (Math.min(...d.N) < -1 && ((free[1] && S.Lcy < 1.999 * S.free.L) || (free[0] && S.Lcz < 1.999 * S.free.L))) partial.add('free-end-k');
@@ -554,7 +579,10 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
       if (!row.info) row.info = r.info;
       if (!row.check || worst.ratio > row.util) { row.util = worst.ratio; row.set = cb.id; row.check = { id: worst.id, clause: worst.clause, ratio: worst.ratio, x: worst.x }; row.info = r.info; }
     }
-    if (skipped) { members.push({ ...row, status: 'not-checked', why: skipped.skip, clause: skipped.clause, util: null, sets: [], check: null }); return; }
+    if (torsionCounts(S.shape, S.sec.J, maxT, S.fy)) partial.add('torsion');
+    if (pulled && bolted?.has(partOf(m))) partial.add('net-section');
+    // a force nobody looked at: no figure at all, unless what was looked at is over already
+    if (main && !(row.util > 1)) { members.push({ ...row, status: 'not-checked', why: main.why, clause: main.clause, util: null, sets: [], check: null, partial: [...partial].filter((w) => w !== main.why), torsion: maxT, defl: service.length ? deflOf.get(partOf(m)) : null, grade: S.grade }); return; }
     row.defl = service.length ? deflOf.get(partOf(m)) : null;
     row.torsion = maxT;
     row.fy = S.fy; row.grade = S.grade; row.L = S.L; row.lb = S.lb; row.Lcy = S.Lcy; row.Lcz = S.Lcz;
@@ -566,9 +594,10 @@ export function checkFrame(model, sol, design, { n = 48 } = {}) {
   const clauses = new Set();
   for (const m of checked) for (const s of m.sets) for (const c of s.checks) clauses.add(c.clause);
   for (const m of checked) for (const s of m.sets) if (s.clause) clauses.add(s.clause);
+  const drawn = drawnRows(members);
   return {
     ok: true, code: D.code, edition: D.code === 'en' ? EN.EDITION + ' + EN 1990' : AISC.EDITION + ' + ASCE 7-16', design: D,
-    members, max: checked.reduce((a, m) => Math.max(a, m.util), 0), counts: { checked: checked.length, failed: checked.filter((m) => m.status === 'fail').length, partial: checked.filter((m) => m.status === 'partial').length, notChecked: members.filter((m) => m.util === null && !m.more).length },
+    members, drawn, max: checked.reduce((a, m) => Math.max(a, m.util), 0), counts: countsOf(drawn),
     clauses: [...clauses].sort(), combos: strength.length, modulus, secondOrder: !!sol.secondOrder,
   };
 }
@@ -587,6 +616,12 @@ export function utilRamp(u) {
     }
   }
   return stops[4][1];
+}
+/** The key of those colours: [{ key, rgb: [0–255], hatched? }]. of: 'break' for the picture of what breaks first. */
+export function utilKeyRows(of = '') {
+  const q = (key, u, more) => ({ key: 'frame.key.' + key, rgb: utilRamp(u).map((v) => Math.round(v * 255)), ...more });
+  if (of === 'break') return [q('over', 1.5), q('weakest', 0.99), q('rest', NaN)];
+  return [q('low', 0.1), q('half', 0.5), q('near', 0.9), q('over', 1.5), q('partial', 0.5, { hatched: true }), q('none', NaN)];
 }
 const pc = (v) => (v === null || !Number.isFinite(v) ? '' : (Math.round(v * 1000) / 10).toFixed(1) + ' %');
 
@@ -623,7 +658,7 @@ export function designTables(res, t) {
     [t('frame.des.counts'), t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos })],
   ] });
   T.push({ title: t('frame.des.summary'), head: [t('frame.rep.member'), t('frame.rep.part'), t('frame.rep.section'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs'), t('frame.des.set')], numeric: [3],
-    rows: res.members.filter((m) => !m.more).map((m) => [m.id, m.ref, m.section, pc(m.util), t('frame.des.st.' + m.status), m.status === 'not-checked' ? t('frame.des.why.' + m.why) : t('frame.des.check.' + m.check.id) + ' · ' + m.check.clause + (m.partial?.length ? ' · ' + t('frame.des.partial', { why: t('frame.des.why.' + m.partial[0]) }) : ''), m.set ? (res.members.length ? (m.sets.find((s) => s.set === m.set)?.name || '') : '') : '']) });
+    rows: res.drawn.map((m) => [m.id, m.ref, m.section, pc(m.util), t('frame.des.st.' + m.status), resultText(m, t), m.set ? (res.members.length ? (m.sets.find((s) => s.set === m.set)?.name || '') : '') : '']) });
   /* i18n-ignore-end */
   const long = res.members.filter((m) => m.Lcy);
   if (long.length) T.push({ title: t('frame.des.lengths-used'), head: [t('frame.rep.member'), t('frame.des.len-strong') + ' (mm)', t('frame.des.len-weak') + ' (mm)', t('frame.des.len-lb') + ' (mm)'], numeric: [1, 2, 3], // i18n-ignore: unit
@@ -638,7 +673,8 @@ export function designTables(res, t) {
     if (!gov) continue;
     /* i18n-ignore-start: unit labels */
     T.push({ title: t('frame.des.member-title', { id: m.id, set: gov.name }), head: [t('frame.des.check-name'), t('frame.des.clause'), t('frame.des.demand'), t('frame.des.capacity'), t('frame.des.util')], numeric: [2, 3, 4],
-      rows: gov.checks.map((c) => [t('frame.des.check.' + c.id), c.clause, fmtF(c.demand, c.unit), c.capacity === 1 && !c.unit ? '1.00' : fmtF(c.capacity, c.unit), pc(c.ratio)]) });
+      rows: [...gov.checks.map((c) => [t('frame.des.check.' + c.id), c.clause, fmtF(c.demand, c.unit), c.capacity === 1 && !c.unit ? '1.00' : fmtF(c.capacity, c.unit), pc(c.ratio)]),
+        ...m.partial.map((w) => [whyText(m, w, t), '', '', '', t('frame.des.st.not-checked')])] });
     /* i18n-ignore-end */
   }
   return T;

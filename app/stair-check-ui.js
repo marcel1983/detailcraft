@@ -6,6 +6,7 @@
  *   mountStairCheck({ ST, print, field, numIn, textIn, selectIn, root, restoreFocus, download, safeName, profileOf, renderProps })
  *     → { openCheck({ rec, name, save(rec) → false when it was not taken }), stateText(rec) → what the last check of this very stair said, or null }
  */
+import { saidStatus } from './aisc/strength.js';
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { numBox, commitBoxes } from './num-box.js';
@@ -42,7 +43,7 @@ export function mountStairCheck({ ST, print, field, numIn, textIn, selectIn, roo
   const build = (r) => build2(r, { profileOf, steel: steelOf(ST.built?.parts) }), said = new Map(), sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v),
     // a stair joined to steel of the building is another one when it, or that steel, moves
     keyOf = ({ id: _i, phase: _p, no: _n, x, y, z, dir, lv: _l, ...r }) => { const ids = [...new Set([...Object.values(r.joints?.heads || {}), ...(r.joints?.up || []), ...(r.hold?.on || [])])]; return JSON.stringify(sorted(ids.length ? { ...r, at: [x, y, z, dir], steel: ST.model.state.members.filter((m) => ids.includes(m.id)) } : r)); };
-  const stateText = (rec) => { const s = said.get(keyOf(rec)); return s ? tr('stair.chk.st.' + s.status) + (s.worst === null ? '' : ` (${ratioText(s.worst)})`) : null; };
+  const stateText = (rec) => { const s = said.get(keyOf(rec)); return s ? tr('stair.chk.st.' + saidStatus(s)) + (s.worst === null ? '' : ` (${ratioText(s.worst)})`) : null; };
 
   function openCheck({ rec: given, name = '', save }) {
     let rec = structuredClone(given), set = cleanCheck(rec.check) || checkDefaults(useOf(rec.rule)), res = null, timer = 0, busy = false; const us = unitSet(ST.inForce?.dims), was = document.activeElement, folds = new Map(), bad = new Set();

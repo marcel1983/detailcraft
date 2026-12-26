@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * frame-box.js — what an analysis and its checks leave out, said before any result: the box over the results, the first lines of the report and of the tables. DOM-free.
+ * It never says that a frame is good: the holes and the connections are not looked at here, so it is never complete.
+ *
+ *   boxOf({ frame, sol, steel, concrete, cases, combos, code }) → [{ key, vars, level: 'head' | 'gap' | 'over' | 'none-over' }]     key: words frame.box.<key>
+ *     frame, sol      the solved frame ({ model, parts, skipped })        steel, concrete: results of checkFrame and checkRcFrame, or null while they have not run
+ *     cases, combos   those of the project
+ *   boxTexts(box, t, nameOf) → [text] (names of members put in)           boxTable(box, t, nameOf) → a table for the report
+ *   unusedCases(cases, combos) → { none: [names], weak: [names] }         loaded cases that no combination has, and those that no strength combination has
+ */
+import { crossings } from './frame-cross.js';
+import { countsOf } from './frame-status.js';
+
+const loaded = (c) => !!c.selfWeight || c.loads.some((l) => ['w', 'P', 'p', 'w2'].some((k) => l[k]) || (Array.isArray(l.F) ? l.F.some((v) => v) : l.F));
+export function unusedCases(cases, combos) {
+  const inOne = (list) => new Set(list.flatMap((c) => c.factors.filter((f) => f.f).map((f) => f.case))), any = inOne(combos), strong = inOne(combos.filter((c) => c.limit === 'strength'));
+  const on = cases.filter(loaded), names = (l) => l.map((c) => c.name || c.id);
+  return { none: names(on.filter((c) => !any.has(c.id))), weak: names(on.filter((c) => any.has(c.id) && !strong.has(c.id))) };
+}
+
+/** Each drawn member once: the steel check's row, or the concrete one's for a member that is concrete. */
+function together(steel, concrete) {
+  if (!steel) return concrete?.drawn || null;
+  const rc = new Map((concrete?.drawn || []).map((r) => [r.id, r]));
+  return steel.drawn.map((r) => (r.status === 'not-checked' && r.why === 'not-steel' && rc.has(r.id) ? rc.get(r.id) : r));
+}
+
+const crossed = new WeakMap();   // a frame's model → its crossings: the panel is drawn again at every touch
+const crossOf = (model) => { if (!crossed.has(model)) crossed.set(model, crossings(model)); return crossed.get(model); };
+
+export function boxOf({ frame, sol = null, steel = null, concrete = null, cases = frame.model.cases, combos = frame.model.combos }) {
+  const out = [], put = (key, vars = {}, level = 'gap') => out.push({ key, vars, level }), rows = together(steel, concrete);
+  put('head', {}, 'head');
+  if (rows) {
+    const n = countsOf(rows);
+    put(n.notChecked ? 'members' : 'members-all', { n: n.checked, of: rows.length, skip: n.notChecked });
+    if (n.partial) put('partly', { n: n.partial });
+  } else put('no-check', { n: frame.parts.size });
+  if (frame.skipped?.length) put('left-out', { n: frame.skipped.length });
+  const lone = unusedCases(cases, combos);
+  if (lone.none.length) put('no-combo', { n: lone.none.length, list: lone.none.slice(0, 6).join(', ') + (lone.none.length > 6 ? ' …' : '') });
+  if (steel && lone.weak.length) put('no-strength', { n: lone.weak.length, list: lone.weak.slice(0, 6).join(', ') + (lone.weak.length > 6 ? ' …' : '') });
+  const x = crossOf(frame.model);
+  for (const q of x.slice(0, 5)) put('cross', { a: q.a, b: q.b });
+  if (x.length > 5) put('cross-more', { n: x.length - 5 });
+  put('holes'); put('joints');
+  if (rows) { const bad = countsOf(rows).failed; if (bad) put('over', { n: bad }, 'over'); else if (countsOf(rows).checked) put('none-over', {}, 'none-over'); }
+  void sol;
+  return out;
+}
+
+export const boxTexts = (box, t, nameOf = (id) => id) => box.map((q) => t('frame.box.' + q.key, { ...q.vars, ...(q.vars.a ? { a: nameOf(q.vars.a), b: nameOf(q.vars.b) } : {}) }));
+export function boxTable(box, t, nameOf) {
+  const [title, ...rest] = boxTexts(box, t, nameOf);
+  return { title, head: [t('frame.box.col')], numeric: [], rows: rest.map((s) => [s]) };
+}

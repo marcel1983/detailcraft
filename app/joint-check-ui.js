@@ -92,7 +92,7 @@ export function jointBlock(ctx, conn) {
 
 const aiscRow = (row) => { const g = row.result?.summary.governing, open = row.result?.summary.open; return el('tr', { className: row.status === 'fail' ? 'is-hard' : '', 'data-joint-all-row': row.conn, 'data-status': row.status, 'data-util': row.util == null ? '' : row.util.toFixed(4), 'data-code': 'aisc' },
   el('td', { title: row.title || '' }, row.conn), el('td', {}, row.title || word('frame.joint.type.' + row.type, row.type)), el('td', { className: 'dc-num-cell' }, row.util == null ? '—' : Number.isFinite(row.util) ? row.util.toFixed(3) : '∞'),
-  el('td', {}, t('frame.joint.st.' + row.status) + (row.why ? ': ' + t('aisc.solved.' + row.why, { m: 'LRFD / ASD' }) : open ? ': ' + t('aisc.all.open', { n: open }) : '')), el('td', {}, row.comboName), el('td', {}, g ? lsText(g, t) + ', ' + placeText(g, t) + ' (' + t('aisc.all.code') + ')' : '')); };
+  el('td', {}, t('frame.joint.st.' + (row.status === 'not-checked' && row.util !== null && open ? 'open' : row.status)) + (row.why ? ': ' + t('aisc.solved.' + row.why, { m: 'LRFD / ASD' }) : open ? ': ' + t('aisc.all.open', { n: open }) : '')), el('td', {}, row.comboName), el('td', {}, g ? lsText(g, t) + ', ' + placeText(g, t) + ' (' + t('aisc.all.code') + ')' : '')); };
 let cached = null;      // the last "Check connections" table, kept while the panel redraws and the model has not changed
 export function jointAllBlock(app) {
   const box = el('div', { className: 'dc-block fa-joint-all', 'data-joint-all': '' });

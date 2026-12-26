@@ -41,6 +41,10 @@ import { cleanSlab } from './slab-design.js';
 import { cleanPrestress, prestressTable } from './rc-prestress.js';
 import { prepare, loadSet, equivalentLoads } from './frame-solve.js';
 import { G_ACC } from './frame-model.js';
+import { resultText, missingText } from './frame-status.js';
+
+/** The words of a concrete check's reasons and rows (frame-status.js resultText). */
+export const RC_WORDS = { why: 'frame.rc.why.', check: 'frame.rc.check.' };
 
 export const SYSTEMS = Object.keys(PERIOD_SYSTEMS);
 export const RISKS = Object.keys(DRIFT_LIMITS).filter((r) => r !== 'I');
@@ -290,7 +294,7 @@ export function problemsOf({ rc, drift, drawn = (id) => id, label = () => '', t 
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({ id: 'rc.partial:' + id, code: 'rc.partial', severity: 'note', source: src, about: [{ kind: 'member', id, label: label(id) }],
-        msg: { key: 'frame.rc.prob.partial', vars: { why: m.partial[0] } }, text: t('frame.rc.prob.partial', { why: t('frame.rc.why.' + m.partial[0]) }) });
+        msg: { key: 'frame.rc.prob.partial', vars: { why: m.partial[0] } }, text: t('frame.rc.prob.partial', { why: missingText(m, t, RC_WORDS.why) }) });
     }
   }
   for (const d of drift || []) {
@@ -317,8 +321,7 @@ export function concreteTables({ rc, elf: E, drift, concrete, slab, prestress, l
       [tr('frame.des.counts'), tr('frame.des.counts-text', { n: rc.counts.checked, partial: rc.counts.partial, bad: rc.counts.failed, skip: rc.counts.notChecked, combos: rc.combos })],
     ] });
     T.push({ title: tr('frame.rc.summary'), head: [tr('frame.rep.member'), tr('frame.rep.part'), tr('frame.rep.section'), tr('frame.des.util'), tr('frame.des.state'), tr('frame.des.governs'), tr('frame.des.set')], numeric: [3],
-      rows: rc.members.filter((m) => !m.more).map((m) => [m.id, m.ref, m.section, pc(m.util), tr('frame.des.st.' + m.status),
-        m.status === 'not-checked' ? tr('frame.rc.why.' + m.why) : tr('frame.rc.check.' + m.check.id) + ' · ' + m.check.clause + (m.partial?.length ? ' · ' + tr('frame.des.partial', { why: tr('frame.rc.why.' + m.partial[0]) }) : ''),
+      rows: rc.drawn.map((m) => [m.id, m.ref, m.section, pc(m.util), tr('frame.des.st.' + m.status), resultText(m, tr, RC_WORDS),
         m.set ? (m.sets.find((s) => s.set === m.set)?.name || '') : '']) });
     const slender = rc.members.filter((m) => m.mag && (m.mag.y || m.mag.z));
     if (slender.length) T.push({ title: tr('frame.rc.slender-title'), head: [tr('frame.rep.member'), tr('frame.rc.axis'), 'kℓu/r', tr('frame.rc.limit'), 'Pc (kN)', 'Cm', 'δns', 'M2,min (kN·m)', 'Mc (kN·m)'], numeric: [2, 3, 4, 5, 6, 7, 8],

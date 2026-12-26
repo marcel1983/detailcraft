@@ -24,9 +24,13 @@ import * as A from './arch.js';
 const PI = Math.PI, NONE = 1e-4;      // a force under a ten-thousandth of what yields the section is none
 const zero = { N: 0, Vy: 0, Vz: 0, T: 0, My: 0, Mz: 0 };
 
+const MAIN = new Set(['all', 'compress', 'bendX', 'bendY']);
+
 export function checkCurved(q) {
   const method = q.method === 'ASD' ? 'ASD' : 'LRFD', R = rowMaker(method), assume = new Set(['engineer', 'joints', 'warp', 'oval']), alpha = method === 'ASD' ? 1.6 : 1;
-  const end = (S = null) => ({ method, rows: R.rows, assume: [...assume], summary: summary(R.rows), S });
+  // the main force (axial or bending) with no check: no figure stands for the member, unless something is over already
+  const whole = () => { const s = summary(R.rows); return !s.over && R.rows.some((r) => r.status === 'not-checked' && MAIN.has(r.id)) ? { ...s, governing: null, worst: null, main: true } : s; };
+  const end = (S = null) => ({ method, rows: R.rows, assume: [...assume], summary: whole(), S });
   if (!q.cases?.length) { R.open('all', 'member', '', 'no-cases', { m: method }); return end(); }
   if (!q.mat) { R.open('all', 'member', 'A3.1', q.matWhy || 'grade'); return end(); }
   const S = X.sectionOf(q.shape, q.sec, q.mat); if (S.why === 'section') { R.open('all', 'member', '', 'section'); return end(); }

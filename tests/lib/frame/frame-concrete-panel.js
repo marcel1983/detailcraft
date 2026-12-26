@@ -9,11 +9,12 @@
  *   host (added to frame-panel.js's): concrete: true · sections() → [{ name, A, Iy, Iz }] (the sections the drawn members use)
  *     · problems(list) → the checks' problems for the app's shared ⚠ panel · showUtil(frame, Map|null)
  */
-import { cleanConcrete, rcOf, suggestFloors, floorWeights, seismicCases, rayleighPeriods, driftRows, problemsOf, concreteTables, replaceCases, SYSTEMS, RISKS, ROLES, GEN } from './frame-concrete.js';
+import { cleanConcrete, rcOf, suggestFloors, floorWeights, seismicCases, rayleighPeriods, driftRows, problemsOf, concreteTables, replaceCases, RC_WORDS, SYSTEMS, RISKS, ROLES, GEN } from './frame-concrete.js';
 import { checkRcFrame } from './rc-design.js';
 import { cleanSlab, slabDesign, slabProblems } from './slab-design.js';
 import { cleanPrestress, prestressCheck, prestressProblems, prestressValue, prestressLimit, prestressState, STRAND_TYPES } from './rc-prestress.js';
 import { utilRamp, utilByPart } from './frame-design.js';
+import { resultText, stateByPart } from './frame-status.js';
 import { generateCombos } from './frame-combos.js';
 import { seismicFactors } from './frame-loads-panel.js';
 
@@ -68,7 +69,7 @@ export function concretePanel(ui) {
     if (!res.ok) { host.print(t('frame.rc.err.' + res.error)); host.showUtil?.(r.frame, null); publish(); ui.rerender(); return; }
     host.print(t('frame.rc.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }));
     const m = utilMap(res);
-    if (m) host.showUtil?.(r.frame, m);
+    if (m) host.showUtil?.(r.frame, m, { states: stateByPart(r.frame.parts, res.members) });
     publish();
     ui.rerender();
     void a;
@@ -197,19 +198,17 @@ export function concretePanel(ui) {
     out.push(ui.note(nStrength ? t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((q) => q.limit === 'service').length }) : t('frame.des.no-combos'), { 'data-fa-rc-combos': '' }));
     if (!res) { out.push(ui.note(rc && rc.version !== ui.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-rc-state': '' })); return el('div', { className: C.block + ' fa-concrete', 'data-fa-concrete': '' }, ...out); }
     out.push(ui.note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-rc-summary': '' }));
-    const r = ui.result(), map = drawnOf();
-    const rows = res.members.filter((m) => !m.more).sort((x, y) => (y.util ?? -1) - (x.util ?? -1));
+    const rows = [...res.drawn].sort((x, y) => (y.util ?? -1) - (x.util ?? -1));
     out.push(ui.table([t('frame.rep.member'), t('frame.rep.section'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs'), t('frame.des.set')], [2], rows.map((m) => {
-      const id = map.get(m.id) || null, lab = id ? host.member(id)?.label || id : m.id;
+      const id = host.member(m.id) ? m.id : null, lab = id ? host.member(id).label || id : m.id;
       const rgb = m.util === null ? null : utilRamp(m.util).map((v) => Math.round(v * 255)).join(',');
       return el('tr', { 'data-fa-rc-row': m.status },
         el('td', {}, id ? el('button', { type: 'button', className: C.link, onclick: () => host.select(id) }, lab) : lab), ui.td(m.section),
-        el('td', { className: 'n' }, rgb ? el('span', { className: 'fa-util', style: '--fa-util:rgb(' + rgb + ')' }, pct(m.util)) : ''),
+        el('td', { className: 'n' }, rgb ? el('span', { className: 'fa-util' + (m.status === 'partial' ? ' is-partial' : ''), style: '--fa-util:rgb(' + rgb + ')' }, pct(m.util)) : ''),
         ui.td(t('frame.des.st.' + m.status)),
-        ui.td(m.status === 'not-checked' ? t('frame.rc.why.' + m.why) : t('frame.rc.check.' + m.check.id) + ' · ' + m.check.clause + (m.partial?.length ? ' · ' + t('frame.des.partial', { why: t('frame.rc.why.' + m.partial[0]) }) : '')),
+        ui.td(resultText(m, t, RC_WORDS)),
         ui.td(m.status === 'not-checked' ? '' : (m.sets.find((q) => q.set === m.set)?.name || '')));
     }), { 'data-fa-rc-table': '' }));
-    void r;
     out.push(ui.note(t('frame.des.signs')));
     return el('div', { className: C.block + ' fa-concrete', 'data-fa-concrete': '' }, ...out);
   }

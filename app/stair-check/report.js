@@ -7,6 +7,7 @@
  *   loadRows(rec, res, t, set) → [[item, value]]        what it was worked out with
  *   stairTables({ rec, res, t, set, date, name, len }) → [{ title, head, rows, numeric, sketch? }] · stairPdf(opts) → { bytes, missing } · stairCsv(opts)
  */
+import { saidStatus } from '../aisc/strength.js';
 import { show, unitName, toShown, typedName, refText, needText, availText, ratioText, inputsText } from '../aisc/report.js';
 import { reportPdf } from '../frame/frame-pdf.js';
 import { reportCsv } from '../frame/frame-report.js';
@@ -39,7 +40,7 @@ export function setText(r, res, t) {
 export const statusText = (s, t) => t('stair.chk.st.' + s);
 export function verdict(res, t) {
   const s = res.summary, g = s.governing;
-  return [t('stair.chk.st.' + s.status + '.long'), g ? t('stair.chk.worst', { r: ratioText(s.worst), what: whatText(g, t), who: whoText(g.who, t) }) : '', s.over ? t('stair.chk.over', { n: s.over }) : '', s.open ? t('stair.chk.open', { n: s.open }) : ''].filter(Boolean).join(' ');
+  return [t('stair.chk.st.' + saidStatus(s) + '.long'), g ? t('stair.chk.worst', { r: ratioText(s.worst), what: whatText(g, t), who: whoText(g.who, t) }) : '', s.over ? t('stair.chk.over', { n: s.over }) : '', s.open ? t('stair.chk.open', { n: s.open }) : ''].filter(Boolean).join(' ');
 }
 export const failText = (why, t) => t('stair.chk.bad.' + (['section', 'loose'].includes(why.code) ? why.code : 'solve'), { name: why.name || '', text: why.text || '', z: why.node ? Math.round(why.node.z) : '' });
 

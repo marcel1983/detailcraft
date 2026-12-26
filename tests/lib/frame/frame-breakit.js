@@ -12,6 +12,9 @@
  *               supplied by the app (DetailCraft: bolts × boltShearKN). Only what the app can state is checked; a joint with no resistance is
  *               left out and said in `notChecked`. Shear is the resultant of Vy and Vz at the member end; the axial force is checked against
  *               `axial` when given. Nothing else about a connection (bearing, block shear, welds, prying) is checked.
+ *   → also { total, unchecked: [{ id, ref, why }], partly }: how many drawn members there are, those with no figure (what is found is only among the others), and how many of
+ *     the others were checked in part
+ *     bolted    the drawn members with holes (frame-design.js checkFrame)
  *
  *     secondOrder  solve with the axial forces on the deflected frame, as the analysis did (frame-solve.js), the reserve too
  *
@@ -30,12 +33,12 @@ const comboScaled = (model, comboId, lam) => ({
   combos: model.combos.filter((c) => c.id === comboId).map((c) => ({ ...c, factors: c.factors.map((x) => ({ ...x, f: x.f * lam })) })),
 });
 
-export async function breakFrame(model, design, { B, connections = [], secondOrder = false, cancelled = () => false, onProgress = () => {} } = {}) {
+export async function breakFrame(model, design, { B, connections = [], secondOrder = false, bolted = null, cancelled = () => false, onProgress = () => {} } = {}) {
   if (!B) throw new Error('breakFrame needs study/breakit.js as B.');   // i18n-ignore: a programming error
   const so = secondOrder ? { secondOrder: true } : {};
   const sol = solveFrame(model, so);
   if (!sol.ok) return { ok: false, error: 'no-solution', detail: sol.error };
-  const chk = checkFrame(model, sol, design);
+  const chk = checkFrame(model, sol, design, { bolted });
   if (!chk.ok) return { ok: false, error: chk.error };
   const findings = [];
 
@@ -55,7 +58,7 @@ export async function breakFrame(model, design, { B, connections = [], secondOrd
   const checked = chk.members.filter((m) => m.util !== null).sort((a, b) => b.util - a.util);
   checked.forEach((m, i) => {
     if (i > 0 && m.util <= 1) return;
-    findings.push({ id: 'member:' + m.id, kind: 'member', subject: { kind: 'member', id: m.id, label: m.ref || m.id }, util: m.util, factor: m.util > 0 ? 1 / m.util : null, failing: m.util > 1,
+    findings.push({ id: 'member:' + m.id, kind: 'member', subject: { kind: 'member', id: m.id, label: m.ref || m.id }, util: m.util, factor: m.util > 0 ? 1 / m.util : null, failing: m.util > 1, status: m.status,
       what: { section: m.section, set: m.set, check: m.check && m.check.id, at: m.check && Number.isFinite(m.check.x) ? Math.round(m.check.x) : null },
       clause: m.check && m.check.clause, where: undefined });
   });
@@ -112,5 +115,6 @@ export async function breakFrame(model, design, { B, connections = [], secondOrd
     ...conn.filter((c) => c.util > 1).map((c) => ({ kind: 'connection', id: c.id, level: 'fail' })),
     ...(conn[0] && conn[0].util <= 1 ? [{ kind: 'connection', id: conn[0].id, level: 'weakest' }] : []),
   ];
-  return { ok: true, secondOrder: !!sol.secondOrder, code: chk.code, edition: chk.edition, findings: ranked, combo: gov, combos, members: checked, reserve, connections: conn, notChecked, highlight };
+  return { ok: true, secondOrder: !!sol.secondOrder, code: chk.code, edition: chk.edition, findings: ranked, combo: gov, combos, members: checked, reserve, connections: conn, notChecked, highlight,
+    total: chk.drawn.length, unchecked: chk.drawn.filter((r) => r.status === 'not-checked').map((r) => ({ id: r.id, ref: r.ref, why: r.why })), partly: chk.counts.partial };
 }

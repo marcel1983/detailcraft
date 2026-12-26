@@ -33,6 +33,7 @@
  *
  *   cleanRc(x) → rc · checkRcFrame(model, sol, rc, { n }) → { ok, code, edition, members, max, counts, clauses, combos }
  */
+import { drawnRows, countsOf } from './frame-status.js';
 import { goesOn } from './frame-arc.js';
 import { diagram } from './frame-solve.js';
 import { layersFor } from './rc-section.js';
@@ -134,7 +135,7 @@ export function checkRcFrame(model, sol, rcIn, { n = 24 } = {}) {
   const clauses = new Set();
   model.members.forEach((m, k) => {
     const sec = rc.sections[m.section];
-    const base = { id: m.id, ref: m.from?.ref || '', section: model.sections.find((s) => s.id === m.section)?.name || m.section, status: 'ok', util: 0, set: '', check: null, sets: [], partial: [] };
+    const base = { id: m.id, part: m.from?.part || m.id, ref: m.from?.ref || '', section: model.sections.find((s) => s.id === m.section)?.name || m.section, status: 'ok', util: 0, set: '', check: null, sets: [], partial: [] };
     if (!sec) { members.push({ ...base, status: 'not-checked', why: 'no-rc-section', util: null, ...(goesOn(model.members, k) ? { more: true } : {}) }); return; }
     if (m.bent) { members.push({ ...base, status: 'not-checked', why: 'curved', util: null, ...(goesOn(model.members, k) ? { more: true } : {}) }); return; }   // these formulas are of straight members
     if (!setups.has(m.section)) setups.set(m.section, sectionSetup(sec, rc));
@@ -227,8 +228,8 @@ export function checkRcFrame(model, sol, rcIn, { n = 24 } = {}) {
     base.L = L;
     members.push(base);
   });
-  const checked = members.filter((m) => m.util !== null);
-  return { ok: true, code: 'aci318', edition: ACI.EDITION, design: rc, members, max: checked.reduce((a, m) => Math.max(a, m.util), 0),
-    counts: { checked: checked.length, failed: checked.filter((m) => m.status === 'fail').length, partial: checked.filter((m) => m.status === 'partial').length, notChecked: members.filter((m) => m.util === null && !m.more).length },
+  const checked = members.filter((m) => m.util !== null), drawn = drawnRows(members);
+  return { ok: true, code: 'aci318', edition: ACI.EDITION, design: rc, members, drawn, max: checked.reduce((a, m) => Math.max(a, m.util), 0),
+    counts: countsOf(drawn),   // by drawn member, not by piece
     clauses: [...clauses].sort(), combos: strength.length };
 }
