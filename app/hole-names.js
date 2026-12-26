@@ -80,7 +80,7 @@ export function namesOf(X, row, holeGeom, plain = false) {
     const half = Math.max(...here.map((q) => q.half));
     return { x: (g.from + g.last) / 2, lo: g.from - half, hi: g.last + half, sure, word: sure ? words[0] : words.length > MOST ? t('sheet.names.various') : t('sheet.names.or', { what: words.join(t('sheet.names.or-join')) }) };
   });
-  return { list, off: said.off, slope: said.slope && list.length > 0, unknown, free };
+  return { list, off: said.off && list.some((g) => /\([+-]/.test(g.word)), slope: said.slope && list.length > 0, unknown, free };
 }
 
 const cross = ([a, b], [c, d]) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; };
