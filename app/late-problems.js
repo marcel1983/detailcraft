@@ -33,7 +33,7 @@ export function lateProblems({ ST, renderReport, rcProblems, dcInterfaces, const
     boltSet: () => boltWarnings(ST),
     autoSet: () => ST.autopilot.problemSteps(),
     congSet: () => ST.congestion.problemSteps(),
-    consSet: () => constructSteps(ST.model.state, ST.built, { cache: ST.consCache }),
+    consSet: () => constructSteps(ST.model.state, ST.built, { cache: ST.consCache, marks: ST.marks }),
   };
   const tasks = () => [
     ...(ST.problemsSync ? [{ id: 'build', run: () => ST.problemsSync(), done: () => {} }] : []),

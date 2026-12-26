@@ -4,12 +4,15 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: f1832184
+from: 9f460405
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **¿Se puede meter la viga?** {{ui:Problemas}} compara ahora cada viga a nivel con el espacio entre sus apoyos, y dice con cifras cuándo es demasiado larga, no tiene juego o no se puede girar para meterla. Vea [Se puede meter la viga](topic:constructability#can-the-beam-be-brought-in).
+- **Espacio para la llave en todos los pernos.** Ahora también se revisan los pernos de los marcos y las escaleras, y los que usted coloca sueltos, con un solo renglón para las uniones iguales. Vea [Un perno al que una llave no alcanza](topic:constructability#a-bolt-a-wrench-cannot-reach).
+- **Pernos en obra por lugar.** Una lista nueva para la cuadrilla de montaje dice cuántos pernos, anclas, tuercas y rondanas de cada medida enviar, con los de repuesto, y a dónde va cada uno: nivel, lugar en los ejes y marcas. Está en {{ui:Más}} de {{ui:Salida}}, en PDF, Excel o CSV, y al final del libro con todas las listas. Un reporte propio que use sus columnas nuevas necesita esta versión. Vea [Pernos en obra por lugar](topic:marks-and-bom#site-bolts-by-place).
 - **Las zapatas recuerdan de qué corrida y combinación del análisis vinieron sus cargas**, y lo dicen en la pestaña, en los problemas y en su hoja cuando el análisis cambió desde entonces. Ningún número cambia solo ([Revisiones de cimentación](topic:foundation-checks)).
 - **Un informe del análisis que un ingeniero puede revisar**, corto o completo, en A4 o carta: cada nudo, miembro, carga, apoyo y combinación con su valor, las cargas contra las reacciones caso por caso, y lo que no se revisó y por qué. Los informes de antes siguen como estaban ([El informe](topic:frame-analysis#the-report)).
 - **Lo que el análisis supuso, línea por línea.** Junto a los resultados hay una lista de lo que el programa dio por hecho, con {{ui:Mostrar}} y {{ui:Cambiar}} donde hay algo que mostrar o cambiar, y cada miembro dice qué sujeta las longitudes con que se revisó. **Algunas columnas que aparecían como *Cumple las revisiones listadas* ahora aparecen como *Cumple lo revisado*:** una columna comprimida con K = 1 en un marco que puede desplazarse, hasta que diga que el marco está arriostrado o escriba su K. Por ejemplo, las dos columnas de un pórtico articulado al 73 %. Ningún porcentaje cambia. Un proyecto donde diga que está arriostrado se guarda en una versión de archivo más nueva, que las versiones anteriores de DetailCraft se niegan a abrir. Vea [Revisar miembros de acero según un código de diseño](topic:design-checks).
