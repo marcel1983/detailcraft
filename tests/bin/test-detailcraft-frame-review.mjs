@@ -10,7 +10,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), APP = path.join(ROOT, 'public_html/assets/apps/detailcraft/dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href), oi = process.argv.indexOf('--out'), OUT = oi > 0 ? process.argv[oi + 1] : '';
-let bad = 0, n = 0; const ok = (v, what) => { n++; if (!v) { bad++; console.log('FAIL ' + what); } }, eq = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), `${what}: ${JSON.stringify(a)} for ${JSON.stringify(b)}`);
+const near = (a, b, what) => ok(Math.abs(a - b) < 1e-9, `${what}: ${a} for ${b}`); let bad = 0, n = 0; const ok = (v, what) => { n++; if (!v) { bad++; console.log('FAIL ' + what); } }, eq = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), `${what}: ${JSON.stringify(a)} for ${JSON.stringify(b)}`);
 const words = Object.fromEntries(['en', 'es-MX', 'es-ES'].map((l) => [l, JSON.parse(fs.readFileSync(path.join(APP, 'lang', l + '.json'), 'utf8'))]));
 const say = (l) => (k, v = {}) => { let s = words[l][k]; if (s === undefined) return '??' + k; if (typeof s === 'object') s = s[v.n === 1 ? 'one' : 'other']; return s.replace(/\{(\w+)\}/g, (m, q) => (v[q] ?? m)); };
 const AN = await load('analysis.js'), FD = await load('frame/frame-design.js'), FS = await load('frame/frame-solve.js'), GC = await load('frame/frame-combos.js'), FP = await load('frame/frame-panel.js'), PDF = await load('frame/frame-pdf.js'), RS = await load('frame/report-short.js');
@@ -36,9 +36,10 @@ const base = AN.cleanAnalysis({ ...AN.ANALYSIS_DEFAULTS((k) => k), bases: 'pinne
 
 /** The words of a PDF with where they are: [{ page, x, y (mm), s, size }], and its lines. Only what is in the bytes. */
 function readBack(bytes) {
-  const src = Buffer.from(bytes).toString('latin1'), WIN = { 0x96: '–', 0x97: '—', 0x85: '…', 0x92: '’', 0x95: '•' }, un = (s) => s.replace(/\\(\d{3})|\\(.)/g, (_, o, c) => (o ? WIN[parseInt(o, 8)] || String.fromCharCode(parseInt(o, 8)) : c)), out = []; let page = 0;
-  for (const m of src.matchAll(/stream\n([\s\S]*?)\nendstream/g)) { page++; for (const q of m[1].matchAll(/BT \/(F\d) ([\d.]+) Tf (-?[\d.]+) (-?[\d.]+) Td \(((?:\\.|[^\\)])*)\) Tj ET/g)) out.push({ page, bold: q[1] === 'F2', size: +q[2] * 25.4 / 72, x: +q[3] * 25.4 / 72, y: +q[4] * 25.4 / 72, s: un(q[5]) }); }
-  const box = /MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(src); return { words: out, pages: page, W: +box[1] * 25.4 / 72, H: +box[2] * 25.4 / 72 };
+  const src = Buffer.from(bytes).toString('latin1'), WIN = { 0x96: '–', 0x97: '—', 0x85: '…', 0x92: '’', 0x95: '•' }, un = (s) => s.replace(/\\(\d{3})|\\(.)/g, (_, o, c) => (o ? WIN[parseInt(o, 8)] || String.fromCharCode(parseInt(o, 8)) : c)), out = [], lines = new Map(); let page = 0;
+  for (const m of src.matchAll(/stream\n([\s\S]*?)\nendstream/g)) { page++; for (const q of m[1].matchAll(/BT \/(F\d) ([\d.]+) Tf (-?[\d.]+) (-?[\d.]+) Td \(((?:\\.|[^\\)])*)\) Tj ET/g)) out.push({ page, bold: q[1] === 'F2', size: +q[2] * 25.4 / 72, x: +q[3] * 25.4 / 72, y: +q[4] * 25.4 / 72, s: un(q[5]) });
+    const flat = [...m[1].matchAll(/^[\d.]+ w (-?[\d.]+) (-?[\d.]+) m (-?[\d.]+) (-?[\d.]+) l S$/gm)].map((q) => q.slice(1).map((v) => +v * 25.4 / 72)).filter((q) => Math.abs(q[1] - q[3]) > 0.01); if (flat.length) lines.set(page, flat); }
+  const box = /MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(src); return { words: out, lines, pages: page, W: +box[1] * 25.4 / 72, H: +box[2] * 25.4 / 72 };
 }
 const titles = (R) => (R.titles ||= R.words.filter((w) => w.bold && w.size > 3 && w.size < 3.9)), band = (R, r) => titles(R).filter((q) => q.page === r.page && q.y >= r.y - 0.01).length;
 /** Is this word in a table that goes in two columns: under a title whose first head is there twice, once in each half of the page. */
@@ -61,10 +62,12 @@ async function press(l, paper, full, o = {}) {
 }
 const NO = /\b(approv\w*|complies|compliant|aprob\w*|cumple\w*|passes|pasa la|homologad\w*|v[aá]lid[ao]s?)\b/i;
 function layout(R, what) {   // nothing over anything, nothing off the page
-  const wide = (w) => PDF.textWidth(w.s, w.size, w.bold); let over = [], off = [];
+  const wide = (w) => (PDF.printedWidth || PDF.textWidth)(w.s, w.size, w.bold); let over = [], off = [];
   for (const w of R.words) if (w.x < 10 || w.x + wide(w) > R.W - 10 || w.y < 8 || w.y > R.H - 8) off.push(w.s);
   const pages = new Map(); for (const w of R.words) { if (!pages.has(w.page)) pages.set(w.page, []); pages.get(w.page).push(w); }
   for (const l of pages.values()) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j]; if (a.x < b.x + wide(b) - 0.2 && b.x < a.x + wide(a) - 0.2 && a.y < b.y + b.size * 0.7 && b.y < a.y + a.size * 0.7) over.push(a.s + ' / ' + b.s); }
+  // the picture (its lines are the only ones that do not lie flat) has a band of its own: no word but its names in it
+  for (const [p, ls] of R.lines) { const lo = Math.min(...ls.flatMap((q) => [q[1], q[3]])), hi = Math.max(...ls.flatMap((q) => [q[1], q[3]])); for (const w of pages.get(p)) if (Math.abs(w.size - 2.2) > 0.05 && w.y < hi + 0.3 && w.y + w.size * 0.7 > lo - 0.3) over.push(`the picture (${lo.toFixed(1)} to ${hi.toFixed(1)}) / ${w.s} (${w.y.toFixed(1)})`); }
   eq([over.slice(0, 3), off.slice(0, 3)], [[], []], what + ': nothing over anything, nothing off the page');
 }
 for (const [l, paper, full] of [['en', 'a4', false], ['es-MX', 'a4', false], ['es-MX', 'letter', false], ['es-ES', 'a4', false], ['es-MX', 'letter', true]]) {
@@ -107,6 +110,18 @@ for (const [l, paper, full] of [['en', 'a4', false], ['es-MX', 'a4', false], ['e
   const st = { ...state, members: [{ ...X[0], id: 'k1', name: 'COL' }, { ...X[1], id: 'k2', name: 'COL' }, mem('V', 'beam', 'W16x26', [0, 0, 7400], [0, 6000, 7400])] }, a = AN.cleanAnalysis({ ...AN.ANALYSIS_DEFAULTS((k) => k), supports: [{ at: [0, 0, 0], fix: [true, true, false, false, false, true], k: [0, 0, 25000, 0, 0, 0] }], cases: [{ id: 'D', name: 'D', kind: 'dead', selfWeight: 0, loads: [{ type: 'point', member: 'k2', dir: 'Z', P: -5000, a: 7400 }] }], combos: [] });
   const M = await press('en', 'letter', false, { st, a, check: false }), s = M.R.words.map((w) => w.s).join(' '); ok(s.includes('COL (k1)') && s.includes('COL (k2)'), 'two with one name are told apart'); ok(s.includes('spring Z 25 kN/mm') && s.includes('held in: X, Y, turn about Z'), 'a spring and what is held'); ok(s.includes('There are no combinations.') && s.includes('was not checked in this run') && s.includes('Members that bend most') === (M.R.words.some((w) => /^L\//.test(w.s))), 'what there is not is said'); layout(M.R, 'the odd one');
   const wrong = structuredClone({ results: { 'case:D': { name: 'D', kind: 'case', applied: [0, 0, -1e5], reacted: [0, 0, 9.98e4] } } }); ok(/DIFFER by 0\.2 kN/.test(RS.balanceTable(wrong, M.t).rows[0].at(-1)), 'loads and reactions that differ are told');
+}
+{ // a building of 526 members, and one with long names: more names than the picture has room for. It stays under its title and over the list of them, and every name is somewhere
+  const tower = (nx, ny, nf, name = (q) => q) => { const X = [], ids = { C: 0, V: 0 }, put = (k, type, profile, a, b) => X.push({ ...mem(k + '-' + ++ids[k], type, profile, a, b), name: name(k + '-' + ids[k]) }), x = (i) => i * 6000, z = (k) => k * 3500; for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) for (let k = 0; k < nf; k++) put('C', 'column', 'W12x50', [x(i), x(j), z(k)], [x(i), x(j), z(k + 1)]); for (let k = 1; k <= nf; k++) { for (let i = 0; i < nx; i++) for (let j = 0; j <= ny; j++) if (X.length < 526) put('V', 'beam', 'W16x26', [x(i), x(j), z(k)], [x(i + 1), x(j), z(k)]); for (let i = 0; i <= nx; i++) for (let j = 0; j < ny; j++) if (X.length < 526) put('V', 'beam', 'W14x22', [x(i), x(j), z(k)], [x(i), x(j + 1), z(k)]); } return X; };
+  const long = (q) => q + ' marco del eje norte de la nave de pruebas'; for (const [what, X2, l, paper] of [['526 members', tower(10, 5, 4), 'es-MX', 'a4'], ['526 members, letter', tower(10, 5, 4), 'es-MX', 'letter'], ['60 long names', tower(3, 2, 2, long), 'es-MX', 'a4'], ['38 long names', tower(2, 1, 2, long), 'es-MX', 'letter'], ['7 long names', tower(1, 1, 1, long), 'en', 'a4']]) {
+    const M = await press(l, paper, false, { st: { ...state, members: X2 }, a: AN.cleanAnalysis({ ...base, beamEnds: 'rigid', cases: [{ id: 'D', name: 'D', kind: 'dead', selfWeight: 1, loads: [] }], combos: [{ id: 'U', name: 'U', limit: 'strength', factors: [{ case: 'D', f: 1.4 }] }] }) }); layout(M.R, what); if (OUT) fs.writeFileSync(path.join(OUT, what.replace(/\W+/g, '-') + '.pdf'), M.got.bytes);
+    const at = M.R.words.filter((w) => w.page <= 4).map((w) => w.s).join(' '), gone = X2.filter((m) => !at.includes(m.name)); eq(gone.map((m) => m.name).slice(0, 3), [], what + ': each name is in the picture or under it');
+  }
+}
+{ // names with letters this font does not have, or wide ones: they are measured as they are printed
+  const cs = ['Ω/Δ 0', 'Ω/Δ 3', 'ÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑÑ ÁÁÁÁÁÁÁÁÁÁÁÁ —— …………', '≤≥√φ '.repeat(6)].map((name, i) => ({ id: 'X' + i, name, kind: ['dead', 'live', 'roof', 'wind'][i], selfWeight: 0, loads: [{ type: 'udl', member: 'b1', dir: 'Z', w: -(2 + i) }] })), a = AN.cleanAnalysis({ ...base, cases: cs, combos: GC.generateCombos('asce-aisc', cs.map(({ id, name, kind }) => ({ id, name, kind }))).combos });
+  const st = { ...state, name: 'ΩÑ una obra de nombre muy largo '.repeat(8), members: X.map((m, i) => (i % 9 ? m : { ...m, name: 'Ωφ≤' + 'Ñ'.repeat(12) + i })) }; for (const full of [false, true]) { const M = await press('es-MX', 'letter', full, { st, a }); layout(M.R, 'letters of other alphabets, ' + (full ? 'full' : 'short')); }
+  near(PDF.printedWidth('Omega/D 0', 10), PDF.printedWidth('Ω/Δ 0', 10), 'spelled out'); near(PDF.printedWidth('Ñandú · 3', 10), (722 + 556 + 556 + 556 + 556 + 278 + 278 + 278 + 556) / 100, 'the widths of the font'); near(PDF.textWidth('Ω', 10), 5.56, 'the report of before measures as it did');
 }
 { // a long cell is cut into rows, never lost, and columns of words share the page
   const long = Array.from({ length: 1500 }, (_, i) => 'M' + i), q = PDF.reportPdf([{ title: 'T', head: ['A', 'B', 'C'], numeric: [2], rows: [[long.join(', '), 'w'.repeat(300), '12.5']] }], { title: 'x', fit: true, continued: '(more)' }), R = readBack(q.bytes), s = R.words.map((w) => w.s).join(' '); ok(long.every((m) => new RegExp(m + '\\b').test(s)), 'every name is there'); layout(R, 'a long row'); void FS;

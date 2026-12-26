@@ -453,7 +453,7 @@ export function mountRc(app) {
     const ref = modelRef(S());
     const date = localDay();
     const s = rb.settings;
-    const base = { paper, textWidth, w: (k, v) => t(k, v), model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: t('rc.code.' + s.code), apart: s.sheet >= 2, clear: s.sheet === 3, loadsFrom: (rows) => fromText(S(), rows, t) };
+    const base = { paper, textWidth, w: (k, v) => t(k, v), model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: t('rc.code.' + s.code), apart: s.sheet >= 2, clear: s.sheet === 3, loadsFrom: (rows) => fromText(S(), rows, t, app.getModel().version) };
     const kinds = (!only || foot) && S().footings?.length ? footingKinds({ state: S(), built: app.built(), marks: app.marks(), schedule: sch }, foot) : [], tables = kinds.length && !foot ? footingTables(kinds, base).length : 0;
     if (foot) return kinds.map((k, i) => footingSheet(k, { ...base, n: i + 1, total: kinds.length }));
     const items = rb.items.filter((it) => !only || it.el.id === only);

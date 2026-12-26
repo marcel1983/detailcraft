@@ -8,7 +8,8 @@
  *   cleanFrom(j, loads) → the records of a file (untrusted) that have loads, or null
  *   takenFrom(soil, result, f, loads, picked) → the record of loads just taken       picked = { service: { k, n, of }, strength }
  *   fromNow(state, id, version?) → null (typed by hand, or taken before this was kept) | { service, strength, old: the analysis has changed or is gone, typed, moved, sized }
- *   fromText(state, rows, t, version?) → [text] for a sheet: rows = [{ f, place }] of the footings drawn on it
+ *   fromText(state, rows, t, version?) → [text] for a sheet: rows = [{ f, place }] of the footings drawn on it. However many they are it stays short: from more than MANY different sets
+ *       it says from how many, and each thing that is no longer so is said once, with the places it is about
  */
 import { frameHash, frameNow, textHash } from './aisc/stale.js';
 
@@ -39,7 +40,13 @@ export function saysFrom(n, t) {
   const one = (k) => (n[k] ? t('fnd.from.' + k, { name: n[k].n }) + (n[k].of > 1 ? ' ' + t('fnd.from.worst', { n: n[k].of }) : '') : '');
   return { text: t('fnd.from.text', { list: KINDS.map(one).filter(Boolean).join('; ') }), warn: ['old', 'typed', 'moved', 'sized'].filter((k) => n[k]).map((k) => t('fnd.from.' + k)) };
 }
+const MANY = 2, SOME = 6;
 export function fromText(state, rows, t, version = null) {
-  const by = new Map(); for (const { f, place } of rows) { const n = fromNow(state, f.id, version); if (!n) continue; const s = saysFrom(n, t), text = [s.text, ...s.warn].join(' '); by.set(text, [...(by.get(text) || []), place]); }
-  return [...by].map(([text, places]) => (places.length < rows.length ? places.join(', ') + ': ' : '') + text);
+  const by = new Map(), warn = new Map(), add = (m, text, place) => m.set(text, [...(m.get(text) || []), place]);
+  for (const { f, place } of rows) { const q = fromNow(state, f.id, version); if (!q) continue; const s = saysFrom(q, t); add(by, s.text, place); for (const w of s.warn) add(warn, w, place); }
+  const named = (all) => ([text, places]) => (places.length < all ? (places.length > SOME + 1 ? t('fnd.from.places', { list: places.slice(0, SOME).join(', '), n: places.length - SOME }) : places.join(', ')) + ': ' : '') + text;
+  const from = by.size > MANY ? [named(rows.length)([t('fnd.from.many', { n: by.size }), [...by.values()].flat()])] : [...by].map(named(rows.length));
+  const all = [...warn].filter(([, places]) => places.length === rows.length).map(([text]) => text), some = [...warn].filter(([, places]) => places.length < rows.length).map(named(rows.length));
+  if (by.size === 1 && [...by.values()][0].length === rows.length) return [[...from, ...all].join(' '), ...some];
+  return [...from, ...all, ...some];
 }

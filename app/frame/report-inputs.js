@@ -17,6 +17,7 @@ import { memberSteel, partOf } from './frame-design.js';
 import { lengthEnds } from './frame-held.js';
 import { heldText } from './frame-assumed.js';
 import { useOf } from './frame-made.js';
+import { printedWidth } from './frame-pdf.js';
 
 export const num = (v, d = 3) => String(Number(Number(v).toFixed(d)) || 0);
 const xyz = (p) => '(' + p.map((v) => num(v, 1)).join(', ') + ')';
@@ -33,14 +34,24 @@ const placeOf = (model) => new Map(model.nodes.map((q) => [q.id, [q.x, q.y, q.z]
 /** Seen from the front and to the right, from above. */
 const view = ([x, y, z]) => { const a = 32 * Math.PI / 180, b = 24 * Math.PI / 180; return [x * Math.cos(a) + y * Math.sin(a), z * Math.cos(b) + (-x * Math.sin(a) + y * Math.cos(a)) * Math.sin(b)]; };
 export function pictures(ctx, room, first = 0) {
-  const small = first >= room.h * 0.55 ? draw(ctx, { ...room, h: first })[0] : null, big = draw(ctx, room); return small && !small.rows.length ? [small, big[1]] : big;
+  const small = first >= room.h * 0.55 ? draw(ctx, { ...room, h: first })[0] : null; if (small && !small.rows.length) return [small, fitted(ctx, room, 1)];
+  return [fitted(ctx, room, 0), fitted(ctx, room, 1)];
+}
+/** The picture and, under it, the names that found no place: it is drawn smaller to leave them room; when they are many they go on the next page instead. */
+function fitted(ctx, room, k) {
+  const LINE = 3.8, whole = draw(ctx, room)[k]; let q = whole;
+  for (let i = 0; i < 4 && q.rows.length; i++) {
+    const h = room.h - LINE * (Math.ceil(printedWidth(q.rows[0][0], 2.6) / (room.w * 0.92)) + 1); if (h < room.h * 0.75) return whole; if (q.sketch.height <= h + 1e-6) break;
+    q = draw(ctx, { ...room, h })[k];
+  }
+  return q;
 }
 function draw({ frame, names, t }, room) {
   const { model } = frame, P = placeOf(model), at = new Map([...P].map(([id, p]) => [id, view(p)])), us = [...at.values()], lo = [0, 1].map((k) => Math.min(...us.map((q) => q[k]))), hi = [0, 1].map((k) => Math.max(...us.map((q) => q[k])));
   const pad = 12, s = Math.min((room.w - 2 * pad) / Math.max(1, hi[0] - lo[0]), (room.h - 2 * pad) / Math.max(1, hi[1] - lo[1])), off = [0, 1].map((k) => ([room.w, room.h][k] - (hi[k] - lo[k]) * s) / 2), S = (id) => at.get(id).map((v, k) => off[k] + (v - lo[k]) * s);
   const bars = model.members.map((m) => [...S(m.i), ...S(m.j), 0.35]), feet = model.supports.flatMap((q) => { const [x, y] = S(q.node); return [[x, y, x - 1.6, y - 2.6, 0.25], [x, y, x + 1.6, y - 2.6, 0.25], [x - 2.2, y - 2.6, x + 2.2, y - 2.6, 0.25]]; });
   const O = [3, 3], arrows = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e, k) => { const [u, v] = view(e); return { line: [...O, O[0] + 8 * u, O[1] + 8 * v, 0.25], text: [O[0] + 9.5 * u, O[1] + 9.5 * v, AX[k]] }; });
-  const wide = (w) => w.length * 1.5 + 1, H = 3;
+  const wide = (w) => printedWidth(w, 2.2) + 1, H = 3;
   /** Each name at the first of its places where it covers no other. */
   const put = (list) => {
     const boxes = [...arrows.map((q) => [q.text[0] - 1, q.text[1] - 1, q.text[0] + 3, q.text[1] + 3]), ...model.supports.map((q) => { const [x, y] = S(q.node); return [x - 2.2, y - 2.8, x + 2.2, y]; })], texts = [], left = [];
@@ -50,7 +61,7 @@ function draw({ frame, names, t }, room) {
     }
     return { texts, left };
   };
-  const table = (key, list) => { const q = put(list), rest = q.left; return { title: t(key), head: [''], numeric: [], rows: rest.length ? [[t('frame.short.pic-left', { n: rest.length, list: rest.join(', ') })]] : [], sketch: { height: room.h - (rest.length ? 4.2 * (Math.ceil(rest.join(', ').length / 120) + 2) : 0), lines: [...bars, ...feet, ...arrows.map((a) => a.line)], texts: [...arrows.map((a) => a.text), ...q.texts] } }; };
+  const table = (key, list) => { const q = put(list), rest = q.left; return { title: t(key), head: [''], numeric: [], rows: rest.length ? [[t('frame.short.pic-left', { n: rest.length, list: rest.join(', ') })]] : [], sketch: { height: room.h, lines: [...bars, ...feet, ...arrows.map((a) => a.line)], texts: [...arrows.map((a) => a.text), ...q.texts] } }; };
   const members = [...frame.parts].filter(([, l]) => l.length).map(([id, l]) => {
     const name = names(id), ps = [model.members[l[0].k].i, ...l.map((q) => model.members[q.k].j)].map(S), n = ps.length - 1, w = wide(name);
     const spot = (f) => { const k = Math.min(n - 1, Math.floor(f * n)), g = f * n - k, a = ps[k], b = ps[k + 1]; return [a[0] + (b[0] - a[0]) * g - w / 2, a[1] + (b[1] - a[1]) * g - H / 2]; };

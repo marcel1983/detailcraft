@@ -37,7 +37,7 @@ import { cleanNA } from './frame-combos.js';
 import * as AISC from './frame-design-aisc.js';
 import * as EN from './frame-design-en.js';
 import * as HS from './frame-design-hollow.js';        // 0.10 SU.1811: rectangular and round hollow sections
-import { BRACED, heldBy, saidOf, swayAsk } from './frame-held.js';
+import { BRACED, heldBy, saidOf, softSpring, swayAsk } from './frame-held.js';
 import { axialCounts, momentCounts, torsionShare, SMALL, MOST, isMain, drawnRows, countsOf, resultText, whyText } from './frame-status.js';
 
 export const GRADES = Object.freeze({
@@ -156,7 +156,7 @@ export function jointsOf(model) {
   for (const d of [...(model.diaphragms || []), ...(model.plates || [])]) for (const nd of d.nodes || []) hold(nd, [1, 1, 0]);
   // what holds it, kept apart from the rest: frame-held.js says it
   const sup = new Map();
-  for (const s of model.supports) { const o = sup.get(s.node), f = (a) => !!s.fix[a] || s.k?.[a] > 0; sup.set(s.node, { move: [0, 1, 2].map((a) => f(a) || !!o?.move[a]), turn: [0, 1, 2].map((a) => f(a + 3) || !!o?.turn[a]) }); }
+  for (const s of model.supports) { const o = sup.get(s.node), f = (a) => !!s.fix[a] || s.k?.[a] > 0; sup.set(s.node, { move: [0, 1, 2].map((a) => f(a) || !!o?.move[a]), turn: [0, 1, 2].map((a) => f(a + 3) || !!o?.turn[a]), fix: [0, 1, 2].map((a) => !!s.fix[a] || !!o?.fix[a]), k: [0, 1, 2].map((a) => (s.k?.[a] > 0 ? s.k[a] : 0) + (o?.k[a] || 0)) }); }
   const slabs = new Set((model.plates || []).flatMap((p) => p.nodes || [])), floors = new Set([...slabs, ...(model.diaphragms || []).flatMap((d) => d.nodes || [])]);
   return { parts, held, pieces, sup, slabs, floors, members: model.members };
 }
@@ -596,6 +596,9 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
       // free to sway at one end: K = 1 of the full length is not its buckling length (2 is, for a fixed foot)
       if (Math.min(...d.N) < -1 && ((free[1] && S.Lcy < 1.999 * S.free.L) || (free[0] && S.Lcz < 1.999 * S.free.L))) partial.add('free-end-k');
       if (Math.min(...d.N) < -1 && S.lean.some(Boolean)) partial.add(sol.secondOrder ? 'sway-second' : 'sway');      // K = 1 in a frame that may sway, and nobody said it is braced
+      // held there only by a spring too soft to hold it: the true length is longer
+      const push = Math.max(0, -Math.min(...d.N)), bend = S.hollow ? 0 : maxAbs(d.My);
+      if ((push > 1 || bend > 1000) && (softSpring(S.run.ends, S.lb, push, bend, S.shape.d - S.shape.tf) || softSpring(S.runY.ends, S.runY.L, push))) partial.add('soft-spring');
       if (D.code === 'en' && !S.hollow && S.cant.includes(true) && maxAbs(d.My) > 1000) partial.add('free-end-ltb');      // EN 1993-1-1 gives no Mcr for a cantilever
       if (S.spliced && (Math.min(...d.N) < -1 || maxAbs(d.My) > 1000)) partial.add('spliced-length');
       const worst = r.checks.reduce((a, b) => (b.ratio > a.ratio ? b : a), { ratio: -1 });
