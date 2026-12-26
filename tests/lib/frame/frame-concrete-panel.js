@@ -10,6 +10,7 @@
  *     · problems(list) → the checks' problems for the app's shared ⚠ panel · showUtil(frame, Map|null)
  */
 import { floorless } from './frame-stop.js';
+import { isMade, putMade, useOf } from './frame-made.js';
 import { cleanConcrete, rcOf, suggestFloors, floorWeights, seismicCases, rayleighPeriods, driftRows, problemsOf, concreteTables, replaceCases, RC_WORDS, SYSTEMS, RISKS, ROLES, GEN } from './frame-concrete.js';
 import { checkRcFrame } from './rc-design.js';
 import { cleanSlab, slabDesign, slabProblems } from './slab-design.js';
@@ -86,7 +87,7 @@ export function concretePanel(ui) {
     const a = ui.current();
     const gen = generateCombos('asce-aisc', a.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), seismicFactors(a));
     if (!gen.combos.length) { host.print(t('frame.des.err.no-made')); return; }
-    ui.change(t('frame.des.undo-gen'), (x) => { x.combos = [...x.combos.filter((q) => !q.limit), ...gen.combos]; });
+    ui.change(t('frame.des.undo-gen'), (x) => { x.combos = putMade(x.combos, gen.combos, 'asce7-16', x.cases, (q) => !!q.limit); });
     host.print(t('frame.des.made', { n: gen.combos.length, clause: 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + (gen.warnings.some((w) => w.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : '') + gen.warnings.filter((w) => w.code === 'too-many').map((w) => ' ' + t('frame.des.too-many', { n: w.n, max: w.max })).join(''));
   }
 
@@ -99,16 +100,16 @@ export function concretePanel(ui) {
     if (!r.frame.model.diaphragms?.length) { host.print(t('frame.eq.err.no-floors')); return; }
     const made = seismicCases(r.frame, c, { name: (dir, sign) => t('frame.eq.case', { dir, sign: sign > 0 ? '+' : '−' }) });
     if (!made.ok) { host.print(t('frame.eq.err.' + made.error)); return; }
-    const had = ui.current().combos.filter((q) => q.limit), asce7 = had.some((q) => String(q.id).startsWith('A7-'));      // A7-: from the ASCE 7 combinations block, never made over here
+    const had = ui.current().combos.filter((q) => isMade(q) && q.limit), asce7 = had.some((q) => String(q.id).startsWith('A7-'));      // A7-: from the ASCE 7 combinations block, never made over here
     let gone = [], left = false;
     ui.change(t('frame.eq.undo-make'), (x) => {
       const put = replaceCases(x, GEN, made.cases);
       const renew = had.length > 0 && !asce7 && (put.added.length > 0 || put.removed.length > 0);
-      gone = put.removed.filter((q) => !renew || !q.limit);
+      gone = put.removed.filter((q) => !renew || !(isMade(q) && q.limit));
       left = !renew && put.added.length > 0 && x.combos.length > 0;
       if (renew) {
         const gen = generateCombos('asce-aisc', x.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), seismicFactors(x));
-        x.combos = [...x.combos.filter((q) => !q.limit), ...gen.combos];
+        x.combos = putMade(x.combos, gen.combos, 'asce7-16', x.cases, (q) => !!q.limit);
       }
     });
     host.print(t('frame.eq.made', { n: made.cases.length, V: f1(made.elf.V / 1000, 0) }) + (made.skipped.length ? ' ' + t('frame.eq.skipped', { ids: made.skipped.join(', ') }) : '')
@@ -195,8 +196,8 @@ export function concretePanel(ui) {
     }
     out.push(ui.note(t('frame.rc.assume-note')));
     const a = ui.current(), res = rcNow();
-    const nStrength = a.combos.filter((q) => q.limit === 'strength').length;
-    out.push(ui.note(nStrength ? t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((q) => q.limit === 'service').length }) : t('frame.des.no-combos'), { 'data-fa-rc-combos': '' }));
+    const nStrength = a.combos.filter((q) => useOf(q) === 'strength').length;
+    out.push(ui.note(nStrength ? t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((q) => useOf(q) === 'service').length }) : t('frame.des.no-combos'), { 'data-fa-rc-combos': '' }));
     if (!res) { out.push(ui.note(rc && rc.version !== ui.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-rc-state': '' })); return el('div', { className: C.block + ' fa-concrete', 'data-fa-concrete': '' }, ...out); }
     out.push(ui.note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-rc-summary': '' }));
     const rows = [...res.drawn].sort((x, y) => (y.util ?? -1) - (x.util ?? -1));

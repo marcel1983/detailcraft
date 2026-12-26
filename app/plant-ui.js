@@ -16,6 +16,7 @@ import { RULES, KINDS, defaults, clean, build as plantBuild } from './plantsteel
 import { propose as autoPropose, apply as autoApply, frameTabs } from './autopilot.js';
 import { membersOf, kindHas } from './conn-kinds.js';
 import { ANALYSIS_DEFAULTS, cleanAnalysis } from './analysis.js';
+import { freshOf, restamp } from './frame/frame-made.js';
 import { commitBoxes } from './num-box.js';
 import { readStockBy, stockFor } from './nest.js';
 
@@ -259,7 +260,7 @@ export function mountPlant(ctx) {
       }
     }
     const a = JSON.parse(JSON.stringify(s.analysis || ANALYSIS_DEFAULTS(tr)));
-    const had = a.cases.findIndex((c) => c.id === 'Piping');
+    const had = a.cases.findIndex((c) => c.id === 'Piping'), fresh = freshOf(a);
     if (!loads.length && had < 0) return;
     if (!loads.length) { a.cases.splice(had, 1); for (const cb of a.combos) cb.factors = cb.factors.filter((f) => f.case !== 'Piping'); }
     else {
@@ -270,6 +271,7 @@ export function mountPlant(ctx) {
         for (const cb of a.combos) { const p = cb.factors.find((f) => f.case === 'Piping'), d = cb.factors.find((f) => f.case === 'D'); if (cb.limit && p && p.f === 1 && d) p.f = d.f; }
       }
     }
+    restamp(a, fresh);                                 // the case was put into the combinations right here: the ones that were made from these cases still are
     tx.s.analysis = cleanAnalysis(a);
   }
 

@@ -2,7 +2,7 @@
 title: Comprobar miembros de acero según una norma de cálculo
 summary: Genere combinaciones de carga a partir de ASCE 7 o EN 1990, compruebe cada perfil en I y tubo de acero según AISC 360 o EN 1993-1-1 y vea cuánta capacidad utiliza cada miembro. Es una ayuda hasta que un ingeniero la haya revisado.
 keywords: cálculo, comprobación de cálculo, cálculo de acero, aprovechamiento, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral por torsión, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 696470d9
+from: 01af3e10
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Comprobaciones de cálculo}} de la pestaña {{ui:Análisis}} convierte sus esfuerzos en un veredicto para cada miembro de acero: qué parte de su capacidad utiliza la combinación más desfavorable.
@@ -15,14 +15,16 @@ Es una **ayuda hasta que un ingeniero la haya revisado**. Usa esfuerzos de prime
 
 {{ui:Norma de cálculo}} se guarda con el modelo; elija una de dos familias:
 
-- **ASCE 7 + AISC 360** (EE. UU., LRFD): las combinaciones de carga de ASCE 7-16 §2.3.1 y las comprobaciones de miembros de ANSI/AISC 360-16.
+- **ASCE 7 + AISC 360** (EE. UU., LRFD): las combinaciones de carga de ASCE 7-16 §2.3.1 (con sismo, §2.3.6) y las comprobaciones de miembros de ANSI/AISC 360-16.
 - **EN 1990 + EN 1993-1-1** (Eurocódigo): las combinaciones de EN 1990 (ec. 6.10, o 6.10a y 6.10b) y las comprobaciones de miembros de EN 1993-1-1.
 
 Después elija la {{ui:Calidad del acero}} (A992, A36 y otras; o S235 a S450, con la resistencia de límite elástico inferior por encima de 40 mm). Cada miembro se comprueba con el acero que dice su material; la calidad que elija es para los miembros que no dicen ninguna. Otros aceros de EE. UU. se toman de la tabla de las comprobaciones de uniones cuando el producto y el espesor corresponden: A53 Gr B, A588, A1085, A529, A913 y más grados de A572. Se conocen los tubos de A500 Gr B y Gr C. Uno **redondo** se comprueba con los límites elásticos del A500 anterior (290 y 315 MPa); si los certificados de fábrica son de la edición más nueva, márquelo junto a los resultados y se usan 315 y 345 MPa. El acero conformado en frío, como A653, no se comprueba.
 
 ## Genere las combinaciones
 
-Asigne a cada hipótesis de carga su **tipo** (permanente, sobrecarga de uso, sobrecarga de cubierta, nieve, viento, sísmica) en la lista de hipótesis, y pulse {{ui:Generar combinaciones}}. DetailCraft escribe las combinaciones de la norma como combinaciones de sus hipótesis: todas las combinaciones de resistencia que la norma indica para los tipos que tiene, y combinaciones de servicio para la flecha. Las que escribió usted mismo se mantienen; no se comprueban frente a la norma. Una hipótesis de tipo {{ui:Otra}} no se combina. Las hipótesis sísmicas entran con cada signo, porque el suelo se mueve en los dos sentidos. Con ASCE 7 toman el efecto vertical 0.2 SDS D y el factor de redundancia del bloque de emplazamiento sísmico; si no hay SDS, un mensaje dice que falta el efecto vertical. Cuando hay demasiadas combinaciones para hacerlas todas, un mensaje dice cuántas quedaron fuera.
+Asigne a cada hipótesis de carga su **tipo** (permanente, sobrecarga de uso, sobrecarga de cubierta, nieve, viento, sísmica) en la lista de hipótesis, y pulse {{ui:Generar combinaciones}}. DetailCraft escribe las combinaciones de la norma como combinaciones de sus hipótesis: todas las combinaciones de resistencia que la norma indica para los tipos que tiene, y combinaciones de servicio para la flecha. Generarlas de nuevo sustituye solo las que hizo el programa. Las que escribió usted mismo se mantienen; la última columna pregunta para qué es cada una: {{ui:resistencia}}, {{ui:servicio}} o {{ui:ninguna}}. Mientras no lo diga, ninguna comprobación la usa. Una hipótesis de tipo {{ui:Otra}} no se combina: no estará en ninguna combinación hasta que la ponga en una.
+
+Cada combinación generada recuerda de qué hipótesis salió y de qué tipo eran. Cuando añade o quita una hipótesis, o cambia su tipo, las comprobaciones se detienen con {{ui:Las hipótesis de carga cambiaron. Haz de nuevo las combinaciones.}} Un proyecto hecho antes de esto recibe un recordatorio y no se detiene. Las combinaciones de tensiones admisibles dicen {{ui:ASD: sin comprobar}}: las resistencias de las barras aquí son LRFD, y solo las uniones usan las ASD. Las hipótesis sísmicas entran con cada signo, porque el suelo se mueve en los dos sentidos. Con ASCE 7 toman el efecto vertical 0.2 SDS D y el factor de redundancia del bloque de emplazamiento sísmico; si no hay SDS, un mensaje dice que falta el efecto vertical. Cuando hay demasiadas combinaciones para hacerlas todas, un mensaje dice cuántas quedaron fuera.
 
 Para el Eurocódigo, los coeficientes son los **valores recomendados** del EN 1990 Anexo A1 (γG 1.35, γQ 1.5, los valores ψ de las cargas de uso, nieve y viento) y del EN 1993-1-1 (γM0 = γM1 = 1.0). Su país cambia algunos de ellos con su Anexo Nacional: abra {{ui:Valores del Anexo Nacional}}, escriba los suyos y vuelva a generar las combinaciones. Se guardan en el modelo. Las hipótesis de viento nunca actúan juntas: cada una tiene sus propias combinaciones. Una sobrecarga, nieve o viento que ayuda se deja fuera, así que cada una aparece también en combinaciones sin las demás. Tres o más casos de sobrecarga de uso junto a una carga principal entran todos juntos o ninguno.
 

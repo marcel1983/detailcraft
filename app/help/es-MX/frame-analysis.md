@@ -2,7 +2,7 @@
 title: Analizar el marco
 summary: Fuerzas, reacciones y deflexiones de vigas, columnas y contraventeos tal como están dibujados, bajo casos de carga y combinaciones que defina. Una ayuda de análisis, no una revisión de código; las revisiones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de marco, método de rigideces, cargas, caso de carga, combinación, carga muerta, carga viva, peso propio, reacciones, momento flector, cortante, fuerza axial, deflexión, forma deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: 026aa519
+from: 0176c3b4
 ---
 
 La pestaña {{ui:Análisis}} en la parte inferior encuentra las fuerzas en cada viga, columna y contraventeo del modelo, las reacciones en las bases de las columnas y cuánto se flexionan los miembros, para las cargas que usted indique.
@@ -38,7 +38,7 @@ Esto es estática por una regla simple, **no por rigidez**: un miembro más ríg
 
 ## Casos de carga y combinaciones
 
-El análisis empieza con tres: **Muerta** (el peso propio de los miembros, a partir de sus secciones dibujadas y 7850 kg/m³), **Viva** (vacía) y **Muerta + viva**. Agregue casos propios (viento, nieve …) y combinaciones: una combinación suma los casos con los factores que escriba. El análisis es lineal, así que cada caso se resuelve una vez y las combinaciones son sumas. Escriba los factores usted mismo, o elija un código de diseño y deje que {{ui:Generar combinaciones}} escriba los del código ([Revisar miembros de acero según un código de diseño](topic:design-checks)).
+El análisis empieza con tres: **Muerta** (el peso propio de los miembros, a partir de sus secciones dibujadas y 7850 kg/m³), **Viva** (vacía) y **Muerta + viva**. Agregue casos propios (viento, nieve …): {{ui:Agregar un caso}} pregunta de qué tipo es, porque el tipo decide las combinaciones. Agregue también combinaciones: una combinación suma los casos con los factores que escriba. El análisis es lineal, así que cada caso se resuelve una vez y las combinaciones son sumas. Escriba los factores usted mismo, o elija un código de diseño y deje que {{ui:Generar combinaciones}} escriba los del código ([Revisar miembros de acero según un código de diseño](topic:design-checks)).
 
 ## De qué está hecho el marco
 

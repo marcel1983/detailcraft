@@ -19,10 +19,11 @@ import { frameHash } from './stale.js';
 
 const r4 = (v) => { const q = Math.round(v * 1e4) / 1e4; return q === 0 ? 0 : q; };
 
+const stopFor = (frame, method) => (method === 'ASD' ? frame.model.stopAsd : frame.model.stop) || null;
 export function combosFor(frame, sol, method) {
   const has = (c) => !!sol?.results?.['combo:' + c.id];
-  if (frame.model.stop) return [];                    // frame/frame-stop.js: they are not the forces the joint has
-  return frame.model.combos.filter((c) => has(c) && (method === 'ASD' ? !c.limit && /^ASD\b/.test(c.name) && !/Ω/.test(c.name) : c.limit === 'strength' && !/^EN\b/.test(c.clause || '')));
+  if (stopFor(frame, method)) return [];                    // frame/frame-stop.js: they are not the forces the joint has
+  return frame.model.combos.filter((c) => has(c) && (method === 'ASD' ? !c.limit && c.use !== 'none' && /^ASD\b/.test(c.name) && !/Ω/.test(c.name) : c.limit === 'strength' && !/^EN\b/.test(c.clause || '')));
 }
 
 export function placeOf(state, conn) {
@@ -48,7 +49,7 @@ function braceForces(state, frame, sol, combo, conn, D) {
 
 export function solvedCases(state, conn, built, frame, sol, method) {
   const at = placeOf(state, conn), combos = combosFor(frame, sol, method); if (!at || !frame.parts.get(at[0])?.length) return { cases: [], of: 0, why: 'not-in-analysis' };
-  if (!combos.length) return { cases: [], of: 0, why: frame.model.stop?.code || 'no-combos' };
+  if (!combos.length) return { cases: [], of: 0, why: stopFor(frame, method)?.code || 'no-combos' };
   const D = describe(state, conn, built), seen = new Set(), cases = [];
   for (const cb of combos) {
     const f = conn.braces?.length ? braceForces(state, frame, sol, cb, conn, D) : forcesOf(state, frame, sol, cb, at, D); if (!f) continue; const key = JSON.stringify(f); if (seen.has(key)) continue; seen.add(key);

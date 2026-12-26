@@ -47,6 +47,7 @@ import { reportData, reportTables, reportCsv, totalDirection, KN, KNM } from './
 import { reportPdf } from './frame-pdf.js';
 import { toCraftScript } from './frame-craft.js';
 import { generateCombos } from './frame-combos.js';
+import { isMade, putMade, staleOf, useOf } from './frame-made.js';
 import { cleanDesign, checkFrame, designTables, deflRows, utilByPart, jointsOf, partDeflection, utilRamp, utilKeyRows, GRADES, DEFAULT_GRADE } from './frame-design.js';
 import { stateByPart, resultText } from './frame-status.js';
 import { boxOf, boxTexts, boxTable } from './frame-box.js';      // what is left out, over the results and first in the report
@@ -110,6 +111,8 @@ export function cleanAnalysis(a) {
     const factors = (Array.isArray(c.factors) ? c.factors : []).slice(0, 50).map((f) => ({ case: txt(f?.case, 20), f: fin(f?.f, -1000, 1000) })).filter((f) => ids.has(f.case) && f.f !== null);
     const cb = { id, name: txt(c.name) || id, factors };
     if (c.limit === 'strength' || c.limit === 'service') { cb.limit = c.limit; cb.clause = txt(c.clause, 120); }     // made by frame-combos.js
+    if (c.made === 'asce7-16' || c.made === 'en1990') { cb.made = c.made; if (/^[0-9a-f]{16}$/.test(c.of)) cb.of = c.of; }      // frame-made.js: only on those the program made
+    else if (!isMade(cb) && ['strength', 'service', 'none'].includes(c.use) && !cb.limit) cb.use = c.use;                       // and on the typed ones, what the person said they are for
     out.combos.push(cb);
   }
   for (const s of (Array.isArray(a.supports) ? a.supports : []).slice(0, 5000)) { const at = vec3(s?.at), fix = flags(s?.fix); if (at && fix) { const k = springs(s?.k); out.supports.push({ at, fix, ...(k ? { k } : {}), ...boundTo(s.on) }); } }
@@ -393,6 +396,22 @@ export function framePanel(host) {
       note(t('frame.ui.assume-note')));
   }
 
+  let newKind = null;                                   // the type of the case that is being added: '' while it is not chosen, null when none is
+  /** What the checks do with a combination: said for a made one, asked for a typed one. */
+  function comboUse(a, cb, i) {
+    if (staleOf(cb, a.cases)) return el('span', { className: 'fa-lead fa-warn', 'data-fa-combo-use': 'stale' }, t('frame.combo.stale'));
+    if (isMade(cb) || cb.limit) return el('span', { className: 'fa-lead', 'data-fa-combo-use': useOf(cb) }, t('frame.combo.use.' + useOf(cb)));
+    const said = cb.use || '', asd = !said && useOf(cb) === 'asd';
+    return sel(said, [['', t(asd ? 'frame.combo.use.asd' : 'frame.combo.use.unsaid')], ['strength', t('frame.combo.use.strength')], ['service', t('frame.combo.use.service')], ['none', t('frame.combo.use.none')]],
+      (v) => change(t('frame.ui.undo-combo'), (x) => { if (v) x.combos[i].use = v; else delete x.combos[i].use; }), { 'aria-label': t('frame.combo.for'), 'data-fa-combo-use': said || 'unsaid' });
+  }
+  function comboNote(a) {
+    const out = [], say = (key, kind) => out.push(note(t(key), { className: C.note + ' fa-warn', 'data-fa-combo-note': kind }));
+    if (a.combos.some((c) => staleOf(c, a.cases))) say('frame.stop.cases-changed', 'stale');
+    if (a.combos.some((c) => isMade(c) && !c.of)) say('frame.combo.old', 'old');
+    if (a.combos.some((c) => useOf(c) === 'asd')) say('frame.combo.asd', 'asd');
+    return out.length ? el('div', {}, ...out) : null;
+  }
   function casesBlock() {
     const a = current();
     const nextId = (list, p) => { let k = list.length + 1; while (list.some((x) => x.id === p + k)) k++; return p + k; };
@@ -401,6 +420,7 @@ export function framePanel(host) {
       el('td', {}, sel(c.kind, CASE_KINDS.map((k) => [k, t('frame.kind.' + k)]), (v) => change(t('frame.ui.undo-case'), (x) => { x.cases[i].kind = v; }), { 'aria-label': t('frame.ui.col-kind') })),
       el('td', {}, el('input', { type: 'checkbox', checked: !!c.selfWeight, 'aria-label': t('frame.ui.col-self'), onchange: (e) => change(t('frame.ui.undo-case'), (x) => { x.cases[i].selfWeight = e.target.checked ? 1 : 0; }) })),
       td(String(c.loads.length), true),
+      el('td', {}, c.kind === 'other' && !a.combos.some((q) => q.factors.some((f) => f.case === c.id && f.f)) ? el('span', { className: 'fa-lead', 'data-fa-case-alone': c.id }, t('frame.case.other-note')) : null),
       el('td', {}, a.cases.length > 1 ? link(t('frame.ui.remove'), () => change(t('frame.ui.undo-case-remove'), (x) => { const id = x.cases[i].id; x.cases.splice(i, 1); for (const cb of x.combos) cb.factors = cb.factors.filter((f) => f.case !== id); })) : null)));
     const comboRows = a.combos.map((cb, i) => el('tr', {},
       el('td', {}, el('input', { type: 'text', className: C.input, value: cb.name, 'aria-label': t('frame.ui.f-comboname'), onchange: (e) => change(t('frame.ui.undo-combo'), (x) => { x.combos[i].name = e.target.value; }) })),
@@ -414,13 +434,18 @@ export function framePanel(host) {
             x.combos[i].factors = fs;
           }) }));
       }),
+      el('td', {}, comboUse(a, cb, i)),
       el('td', {}, link(t('frame.ui.remove'), () => change(t('frame.ui.undo-combo-remove'), (x) => { x.combos.splice(i, 1); })))));
     return el('div', { className: C.block },
-      head(t('frame.ui.h-cases'), btn(t('frame.ui.case-add'), () => change(t('frame.ui.undo-case-add'), (x) => { x.cases.push({ id: nextId(x.cases, 'C'), name: t('frame.case.new', { n: x.cases.length + 1 }), kind: 'other', selfWeight: 0, loads: [] }); }), { 'data-fa-case-add': '' })),
-      table([t('frame.ui.col-case'), t('frame.ui.col-kind'), t('frame.ui.col-self'), t('frame.ui.col-loads'), ''], [3], caseRows, { 'data-fa-cases': '' }),
+      head(t('frame.ui.h-cases'), btn(t('frame.ui.case-add'), () => { newKind = newKind === null ? '' : null; rerender(); }, { 'data-fa-case-add': '', 'aria-expanded': String(newKind !== null) })),
+      newKind === null ? null : el('div', { className: 'fa-row', 'data-fa-case-new': '' },
+        field(t('frame.case.ask'), sel(newKind, [['', t('frame.case.pick')], ...CASE_KINDS.map((k) => [k, t('frame.kind.' + k)])], (v) => { newKind = v; rerender(); }, { 'data-fa-case-kind': '' })),
+        btn(t('frame.case.put'), () => { const kind = newKind; newKind = null; change(t('frame.ui.undo-case-add'), (x) => { x.cases.push({ id: nextId(x.cases, 'C'), name: t('frame.case.new', { n: x.cases.length + 1 }), kind, selfWeight: 0, loads: [] }); }); }, { 'data-fa-case-put': '', disabled: !newKind }),
+        newKind === 'other' ? el('span', { className: 'fa-lead fa-warn', 'data-fa-case-other': '' }, t('frame.case.other-note')) : null),
+      table([t('frame.ui.col-case'), t('frame.ui.col-kind'), t('frame.ui.col-self'), t('frame.ui.col-loads'), '', ''], [3], caseRows, { 'data-fa-cases': '' }),
       head(t('frame.ui.h-combos'), btn(t('frame.ui.combo-add'), () => change(t('frame.ui.undo-combo-add'), (x) => { x.combos.push({ id: nextId(x.combos, 'K'), name: t('frame.case.combo-new', { n: x.combos.length + 1 }), factors: x.cases.map((c) => ({ case: c.id, f: 1 })) }); }), { 'data-fa-combo-add': '' })),
-      a.combos.length ? table([t('frame.ui.col-combo'), ...a.cases.map((c) => c.name), ''], [], comboRows, { 'data-fa-combos': '' }) : note(t('frame.ui.combos-none')),
-      note(t('frame.ui.combos-note')));
+      a.combos.length ? table([t('frame.ui.col-combo'), ...a.cases.map((c) => c.name), t('frame.combo.for'), ''], [], comboRows, { 'data-fa-combos': '' }) : note(t('frame.ui.combos-none')),
+      comboNote(a), note(t('frame.ui.combos-note')));
   }
 
   function loadText(l) {
@@ -659,7 +684,7 @@ export function framePanel(host) {
     const gen = generateCombos(D.code, a.cases.map((c) => ({ id: c.id, name: c.name, kind: c.kind })), { na: D.na.combos, eq: D.eq, ...seismicFactors(a) });
     if (!gen.combos.length) { host.print(t('frame.des.err.no-made')); return; }
     change(t('frame.des.undo-gen'), (x) => {
-      x.combos = [...x.combos.filter((c) => !c.limit), ...gen.combos];
+      x.combos = putMade(x.combos, gen.combos, D.code === 'en' ? 'en1990' : 'asce7-16', x.cases, (c) => !!c.limit);
       x.design = D;
     });
     host.print(t('frame.des.made', { n: gen.combos.length, clause: D.code === 'en' ? 'EN 1990' : 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + (gen.warnings.some((w) => w.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : '') + tooMany(gen));
@@ -818,9 +843,9 @@ export function framePanel(host) {
           ...kinds.map((k) => el('td', {}, numIn(na.combos[key][k], (v) => set(t('frame.des.undo-settings'), (d) => { d.na.combos[key][k] = v; return d; }), { 'data-fa-psi': key + ':' + k }))))))));
     }
     const res = designNow();
-    const nStrength = a.combos.filter((c) => c.limit === 'strength').length;
+    const nStrength = a.combos.filter((c) => useOf(c) === 'strength').length;
     if (!nStrength) out.push(note(t('frame.des.no-combos'), { 'data-fa-des-nocombos': '' }));
-    else out.push(note(t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((c) => c.limit === 'service').length })));
+    else out.push(note(t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((c) => useOf(c) === 'service').length })));
     if (!res) { out.push(note(design && design.version !== host.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-des-state': '' })); return el('div', { className: C.block + ' fa-design' }, ...out); }
     out.push(note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-des-summary': '' }));
     if (res.modulus) out.push(note(t('frame.des.modulus-text', res.modulus)));

@@ -2,7 +2,7 @@
 title: Analizar el pórtico
 summary: Esfuerzos, reacciones y flechas de las vigas, pilares y riostras tal como están dibujados, bajo las hipótesis y combinaciones de carga que defina. Una ayuda para el análisis, no una comprobación normativa; las comprobaciones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de pórticos, método de la rigidez, cargas, hipótesis de carga, combinación, carga permanente, sobrecarga, peso propio, reacciones, momento flector, cortante, esfuerzo axil, flecha, deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: 026aa519
+from: 0176c3b4
 ---
 
 La pestaña {{ui:Análisis}} de la parte inferior calcula los esfuerzos de cada viga, pilar y riostra del modelo, las reacciones en las bases de los pilares y cuánto se flectan las barras, para las cargas que introduzca.
@@ -38,7 +38,7 @@ Esto es estática por una regla simple, **no por rigidez**: un elemento más rí
 
 ## Hipótesis y combinaciones
 
-El análisis empieza con tres: **Permanente** (el peso propio de las barras, según sus secciones dibujadas y 7850 kg/m³), **Sobrecarga** (vacía) y **Permanente + sobrecarga**. Añada hipótesis propias (viento, nieve…) y combinaciones: una combinación suma las hipótesis con los coeficientes que escriba. El análisis es lineal, así que cada hipótesis se resuelve una vez y las combinaciones son sumas. Escriba los coeficientes usted mismo, o elija un código de diseño y deje que {{ui:Generar combinaciones}} escriba los del código ([Comprobar barras de acero según un código de diseño](topic:design-checks)).
+El análisis empieza con tres: **Permanente** (el peso propio de las barras, según sus secciones dibujadas y 7850 kg/m³), **Sobrecarga** (vacía) y **Permanente + sobrecarga**. Añada hipótesis propias (viento, nieve…): {{ui:Añadir una hipótesis}} pregunta de qué tipo es, porque el tipo decide las combinaciones. Añada también combinaciones: una combinación suma las hipótesis con los coeficientes que escriba. El análisis es lineal, así que cada hipótesis se resuelve una vez y las combinaciones son sumas. Escriba los coeficientes usted mismo, o elija un código de diseño y deje que {{ui:Generar combinaciones}} escriba los del código ([Comprobar barras de acero según un código de diseño](topic:design-checks)).
 
 ## De qué está hecho el pórtico
 

@@ -13,6 +13,9 @@ import { windStories, windCase, EXPOSURES, ENCLOSURES, EDITIONS as WIND_EDITIONS
 import { designValues, SITE_CLASSES, SYSTEMS, systemById, IE, usgsUrl, parseUsgs } from './seismic-asce7.js';
 import { designSpectrum, spectrumPoints } from './spectrum-asce7.js';
 import { asce7Combos } from './combos-asce7.js';
+import { generateCombos } from './frame-combos.js';
+import { cleanDesign } from './frame-design.js';
+import { isMade, putMade, staleOf } from './frame-made.js';
 import { cleanConcrete, replaceCases } from './frame-concrete.js';
 import { SOURCES, UNCONFIRMED, DATE_READ } from './loads-sources.js';
 
@@ -250,7 +253,14 @@ export function loadsPanel(ui) {
     const a = ui.current(), c = cur(), { sys } = siteNow(), { SDS, rho } = seismicFactors(a);
     const gen = asce7Combos(a.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), { method: c.combos.method, SDS, rho, Omega0: sys ? sys.Omega0 : null });
     if (!gen.combos.length) { host.print(t('frame.des.err.no-made')); return; }
-    ui.change(t('frame.ld.c.undo'), (x) => { x.combos = [...x.combos.filter((q) => !String(q.id).startsWith('A7-') && !(c.combos.method === 'lrfd' && q.limit)), ...gen.combos]; });
+    ui.change(t('frame.ld.c.undo'), (x) => {
+      const lrfd = c.combos.method === 'lrfd', D = cleanDesign(x.design), en = x.combos.some((q) => q.made === 'en1990');
+      if (lrfd && x.combos.some((q) => isMade(q) && q.limit === 'service' && staleOf(q, x.cases))) {      // the service ones stay; made from other cases, they are made again with these
+        const again = generateCombos(en ? 'en' : 'asce-aisc', x.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), { na: D.na.combos, eq: D.eq, SDS, rho });
+        x.combos = putMade(x.combos, again.combos.filter((q) => q.limit === 'service'), en ? 'en1990' : 'asce7-16', x.cases, (q) => q.limit === 'service');
+      }
+      x.combos = putMade(x.combos, gen.combos, 'asce7-16', x.cases, (q) => String(q.id).startsWith('A7-') || (lrfd && q.limit === 'strength'));
+    });
     host.print(t('frame.ld.c.made', { n: gen.combos.length, m: c.combos.method === 'asd' ? 'ASD' : 'LRFD' }) + (gen.warnings.some((q) => q.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : ''));
   }
   function combosBlock() {

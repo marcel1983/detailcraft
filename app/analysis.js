@@ -52,6 +52,7 @@ import { isBeamEnd, holdsEnd, footed, kindHas, endsOf } from './conn-kinds.js';
 import { cleanFrame, sectionOf, STEEL, RELEASES, FORMAT, VERSION, totalLines, totalsOf, totalNotes } from './frame/frame-model.js';
 import { solveFrame } from './frame/frame-solve.js';
 import { stopOf } from './frame/frame-stop.js';
+import { forModel } from './frame/frame-made.js';
 import { useSteels } from './frame/frame-design.js';
 import { materialOf } from './aisc/materials.js';
 import { hollowRecord } from './frame/frame-members.js';
@@ -350,10 +351,10 @@ export function frameOf(state, analysis) {
     nodes: [...nodes, ...inner].map((n) => ({ id: n.id, x: n.p[0], y: n.p[1], z: n.p[2] })),
     materials: [...materials.values()].map(({ id, name, E, G, rho }) => ({ id, name, E, G, rho })),
     sections: [...sections.values()].map(({ id, name, A: Ar, Iy, Iz, J, shape }) => ({ id, name, A: Ar, Iy, Iz, J, ...(shape ? { shape } : {}) })),
-    members, supports: [...supports].map(([node, fix]) => ({ node, fix, ...(springs.has(node) ? { k: springs.get(node) } : {}) })), cases, combos: A.combos,
+    members, supports: [...supports].map(([node, fix]) => ({ node, fix, ...(springs.has(node) ? { k: springs.get(node) } : {}) })), cases, combos: forModel(A.combos, A.design?.code),
     diaphragms: diaphragmsOf(A.concrete?.floors),         // 0.8 SU.1056: the floors people set up are rigid diaphragms (none → frame-only, unchanged)
   };
-  const { model, warnings } = cleanFrame(raw), stop = stopOf(A); if (stop) model.stop = stop;
+  const { model, warnings } = cleanFrame(raw), stop = stopOf(A), stopAsd = stopOf(A, 'ASD'); if (stop) model.stop = stop; if (stopAsd) model.stopAsd = stopAsd;
   notes.push({ key: A.bases === 'pinned' ? 'frame.note.bases-pinned' : 'frame.note.bases-fixed', n: nBases });
   for (const type of new Set(['endplate', 'sheartab', 'moment', 'clipangle', ...counts.joints.keys()])) if (counts.joints.has(type)) notes.push({ key: 'frame.note.' + type, n: counts.joints.get(type) });
   if (counts.free) notes.push({ key: A.beamEnds === 'pinned' ? 'frame.note.free-pinned' : 'frame.note.free-rigid', n: counts.free });

@@ -15,6 +15,7 @@
  *   KN, KNM: number formatters (kN from N, kN·m from N·mm)
  */
 import { stretches, innerNodes, lengthOf } from './frame-arc.js';
+import { useOf } from './frame-made.js';
 import { diagram, memberExtremes } from './frame-solve.js';
 import { partOf, jointsOf, partDeflection } from './frame-design.js';
 
@@ -141,8 +142,8 @@ export function reportTables(data, t, { notes = [], model = null, totals = [] } 
     T.push({ title: t('frame.rep.cases'), head: [t('frame.rep.case'), t('frame.rep.kind'), t('frame.rep.self'), t('frame.rep.loads')], numeric: [2, 3],
       rows: model.cases.map((c) => [c.name, t('frame.kind.' + c.kind), c.selfWeight ? String(c.selfWeight) : '', String(c.loads.length)]) });
     T.push(...totalTables(totals, t));
-    if (model.combos.length) T.push({ title: t('frame.rep.combos'), head: [t('frame.rep.combo'), t('frame.rep.factors')], numeric: [],
-      rows: model.combos.map((c) => [c.name, c.factors.map((f) => fmt(f.f, 2) + ' × ' + (model.cases.find((x) => x.id === f.case)?.name || f.case)).join(' + ')]) });
+    if (model.combos.length) T.push({ title: t('frame.rep.combos'), head: [t('frame.rep.combo'), t('frame.rep.factors'), t('frame.combo.for')], numeric: [],
+      rows: model.combos.map((c) => [c.name, c.factors.map((f) => fmt(f.f, 2) + ' × ' + (model.cases.find((x) => x.id === f.case)?.name || f.case)).join(' + '), t('frame.combo.use.' + useOf(c))]) });
   }
   const inner = model ? innerNodes(model.members) : null;
   for (const s of data.sets) {

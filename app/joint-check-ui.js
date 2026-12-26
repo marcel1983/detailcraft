@@ -102,7 +102,8 @@ export function jointAllBlock(app) {
     const r = app.getResult();
     out.replaceChildren();
     if (!r || r.error || !r.sol?.ok) { out.append(el('p', { className: 'dc-note', 'data-joint-all-state': 'no-solution' }, t('frame.joint.all.no-solution'))); return; }
-    if (r.frame.model.stop) { out.append(el('p', { className: 'dc-note', 'data-joint-all-state': 'stop' }, t('frame.stop.' + r.frame.model.stop.code, { list: (r.frame.model.stop.cases || []).slice(0, 6).join(', ') }))); return; }
+    const M = r.frame.model, stop = M.stop || (M.combos.some((c) => c.limit === 'strength') ? null : M.stopAsd);
+    if (stop) { out.append(el('p', { className: 'dc-note', 'data-joint-all-state': 'stop' }, t('frame.stop.' + stop.code, { list: (stop.cases || []).slice(0, 6).join(', ') }))); return; }
     if (!r.frame.model.combos.some((c) => c.limit === 'strength' || /^ASD\b/.test(c.name))) { out.append(el('p', { className: 'dc-note', 'data-joint-all-state': 'no-combos' }, t('frame.joint.all.no-combos'))); return; }
     const model = app.getModel(), state = model.state;
     const rows = checkAll(state, app.getBuilt(), r.frame, r.sol);

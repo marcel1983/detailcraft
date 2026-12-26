@@ -2,7 +2,7 @@
 title: Revisar miembros de acero según un código de diseño
 summary: Genere combinaciones de carga según ASCE 7 o EN 1990, revise cada perfil I y tubo de acero según AISC 360 o EN 1993-1-1 y vea qué parte de su capacidad usa cada miembro. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: diseño, revisión de diseño, diseño de acero, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral-torsional, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 696470d9
+from: 01af3e10
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
@@ -15,14 +15,16 @@ Es una **ayuda hasta que un ingeniero lo haya revisado**. Usa fuerzas de primer 
 
 {{ui:Código de diseño}} se guarda con el modelo; elija una de dos familias:
 
-- **ASCE 7 + AISC 360** (EE. UU., LRFD): las combinaciones de carga de ASCE 7-16 §2.3.1 y las revisiones de miembros de ANSI/AISC 360-16.
+- **ASCE 7 + AISC 360** (EE. UU., LRFD): las combinaciones de carga de ASCE 7-16 §2.3.1 (con sismo, §2.3.6) y las revisiones de miembros de ANSI/AISC 360-16.
 - **EN 1990 + EN 1993-1-1** (Eurocódigo): las combinaciones de EN 1990 (Ec. 6.10, o 6.10a y 6.10b) y las revisiones de miembros de EN 1993-1-1.
 
 Luego elija el {{ui:Grado del acero}} (A992, A36 y otros; o S235 a S450, con la resistencia de fluencia inferior por encima de 40 mm). Cada miembro se revisa con el acero que dice su material; el grado que elija es para los miembros que no dicen ninguno. Otros aceros de EE. UU. se toman de la tabla de las revisiones de conexiones cuando el producto y el espesor corresponden: A53 Gr B, A588, A1085, A529, A913 y más grados de A572. Se conocen los tubos de A500 Gr B y Gr C. Uno **circular** se revisa con las fluencias del A500 anterior (290 y 315 MPa); si los certificados de la fábrica son de la edición más nueva, márquelo junto a los resultados y se usan 315 y 345 MPa. El acero formado en frío, como A653, no se revisa.
 
 ## Generar las combinaciones
 
-Asigne a cada caso de carga su **tipo** (muerta, viva, viva de techo, nieve, viento, sísmica) en la lista de casos y luego pulse {{ui:Generar combinaciones}}. DetailCraft escribe las combinaciones del código como combinaciones de sus casos: todas las combinaciones de resistencia que el código lista para los tipos que usted tiene, y combinaciones de servicio para la deflexión. Las que usted escribió por su cuenta se conservan; no se revisan contra el código. Un caso de tipo {{ui:Otra}} no se combina. Los casos sísmicos entran con cada signo, porque el suelo se mueve en los dos sentidos. Con ASCE 7 toman el efecto vertical 0.2 SDS D y el factor de redundancia del bloque de sitio sísmico; si no hay SDS, un mensaje dice que falta el efecto vertical. Cuando hay demasiadas combinaciones para hacerlas todas, un mensaje dice cuántas quedaron fuera.
+Asigne a cada caso de carga su **tipo** (muerta, viva, viva de techo, nieve, viento, sísmica) en la lista de casos y luego pulse {{ui:Generar combinaciones}}. DetailCraft escribe las combinaciones del código como combinaciones de sus casos: todas las combinaciones de resistencia que el código lista para los tipos que usted tiene, y combinaciones de servicio para la deflexión. Generarlas de nuevo reemplaza solo las que hizo el programa. Las que usted escribió por su cuenta se conservan; la última columna pregunta para qué es cada una: {{ui:resistencia}}, {{ui:servicio}} o {{ui:ninguna}}. Mientras no lo diga, ninguna revisión la usa. Un caso de tipo {{ui:Otra}} no se combina: no estará en ninguna combinación hasta que usted lo ponga en una.
+
+Cada combinación generada recuerda de qué casos salió y de qué tipo eran. Cuando agrega o quita un caso, o cambia su tipo, las revisiones se detienen con {{ui:Los casos de carga cambiaron. Haga de nuevo las combinaciones.}} Un proyecto hecho antes de esto recibe un recordatorio y no se detiene. Las combinaciones de esfuerzos permisibles dicen {{ui:ASD: sin revisar}}: las resistencias de los miembros aquí son LRFD, y solo las conexiones usan las ASD. Los casos sísmicos entran con cada signo, porque el suelo se mueve en los dos sentidos. Con ASCE 7 toman el efecto vertical 0.2 SDS D y el factor de redundancia del bloque de sitio sísmico; si no hay SDS, un mensaje dice que falta el efecto vertical. Cuando hay demasiadas combinaciones para hacerlas todas, un mensaje dice cuántas quedaron fuera.
 
 Para el Eurocódigo, los factores son los **valores recomendados** del Anexo A1 de EN 1990 (γG 1.35, γQ 1.5, los valores ψ de cargas impuestas, nieve y viento) y de EN 1993-1-1 (γM0 = γM1 = 1.0). El Anexo Nacional de su país cambia algunos de ellos: abra {{ui:Valores del Anexo Nacional}}, escriba los suyos y vuelva a generar las combinaciones. Se guardan en el modelo. Los casos de viento nunca actúan juntos: cada uno tiene sus propias combinaciones. Una carga viva, de nieve o de viento que ayuda se deja fuera, así que cada una aparece también en combinaciones sin las demás. Tres o más casos de carga viva junto a una carga principal entran todos juntos o ninguno.
 

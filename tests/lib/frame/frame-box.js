@@ -11,10 +11,11 @@
  */
 import { crossings } from './frame-cross.js';
 import { countsOf } from './frame-status.js';
+import { useOf } from './frame-made.js';
 
 const loaded = (c) => !!c.selfWeight || c.loads.some((l) => ['w', 'P', 'p', 'w2'].some((k) => l[k]) || (Array.isArray(l.F) ? l.F.some((v) => v) : l.F));
 export function unusedCases(cases, combos) {
-  const inOne = (list) => new Set(list.flatMap((c) => c.factors.filter((f) => f.f).map((f) => f.case))), any = inOne(combos), strong = inOne(combos.filter((c) => c.limit === 'strength'));
+  const inOne = (list) => new Set(list.flatMap((c) => c.factors.filter((f) => f.f).map((f) => f.case))), any = inOne(combos), strong = inOne(combos.filter((c) => useOf(c) === 'strength'));
   const on = cases.filter(loaded), names = (l) => l.map((c) => c.name || c.id);
   return { none: names(on.filter((c) => !any.has(c.id))), weak: names(on.filter((c) => any.has(c.id) && !strong.has(c.id))) };
 }
