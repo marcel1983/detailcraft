@@ -962,7 +962,7 @@ function sidesOn(S, X, prims, view, M) {
   return () => sideNotes(q).forEach((s, i) => { const from = S.items.length, out = i || !q.n; bandNote(S, KIT, s, true); sayLevel(S, 'note:side' + (out ? '-out' : ''), out ? q.out.join() : 'side', S.items.slice(from)); });
 }
 /** The marked end on the piece's own sheet: the sign at the left end of a view, or the right one of a column drawn from its head. */
-function endSign(S, built, marks, row, { x0, x1, y, top }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y, top, right: q.sheet !== 'start' }); }
+function endSign(S, built, marks, row, { x0, x1, y, top, over }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y, top, right: q.sheet !== 'start', over }); }
 const saidEnds = (built, marks, row) => { const X = { state: MODEL?.state, built, marks }; return [...(said('end') ? endNotes(X, row) : []), ...(said('face') ? faceNotes(X, row) : [])]; };   // and the faces of a column
 /** The heights of a beam's holes from one flange (one-flange.js), or null: the rows of heights as they were. */
 const oneOf = (built, marks, G, holes, n, edges = dimStyle().edges) => (said('one') ? heightsOf({ state: MODEL.state, built, marks }, G, { holes, edges, n }) : null);
@@ -1232,7 +1232,9 @@ function sideRow(S, all, at, line, from, view) {
 
 /** The depth of the shape once, in brackets, past the rows of heights; and over all, where something stands past it. */
 function oneDepth(S, Y, h2, [v0, v1], x, x1, view) {
-  let at = Math.max(x + far(3), x1 + 8); S.dimV(Y(-h2), Y(h2), at, x1 + 1, 2 * h2, view, 0, null, '(' + lenText(2 * h2) + ')');
+  let at = Math.max(x + far(3), x1 + 8); const label = '(' + lenText(2 * h2) + ')', w = textWidth(label, dimStyle().h) / 2 + 0.5, m = Y(0), words = S.items.filter((q) => q.k === 'text').map((q) => textBox(q.s, q.x, q.y, q.h, q));
+  for (let k = 0; k < 8 && words.some((b) => b.x0 < at + 0.5 && b.x1 > at - 4 && b.y0 < m + w && b.y1 > m - w); k++) at += 1.5;
+  S.dimV(Y(-h2), Y(h2), at, x1 + 1, 2 * h2, view, 0, null, label);
   if (v0 < -h2 - 0.6 || v1 > h2 + 0.6) S.dimV(Y(v0), Y(v1), at + far(5), at + 0.5, v1 - v0, view);
 }
 /** What is drawn on the sheet so far, for freeRoom: the frame left out, the title block's corner taken. */
@@ -1553,7 +1555,7 @@ function stackedSheet(built, marks, row, told = []) {   // told: the heights in 
   const joints = splicesOf(marks.partMark.get(main.id));
   if (!boxes.length && !joints.length) return null;
   const TY0 = typOf(G, marks), heightsAt = (n) => oneOf(built, marks, G, dimStyle().heights ? holes : [], n, false), HT = heightsAt(20);
-  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...(spanOf(built, marks, row, G)?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(TY0 ? typNotes(TY0, built, marks, G, row, true) : []), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G, row), ...(HT ? heightNotes(HT, told, Math.min(0, G.ext[0][0])) : []), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
+  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...(spanOf(built, marks, row, G)?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(TY0 ? typNotes(TY0, built, marks, G, row, true) : []), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G, row), ...(HT ? heightNotes(HT, told, 0, null, t('sheet.stack.F')) : []), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   // the notes as they are, and with those of the marked end in shorter lines, for a sheet whose title block leaves them less room
   const blocks = [notes, ...(ends.length ? [[...ends.flatMap((q) => wrapped(q, 100, 2.1)), ...notes.slice(ends.length)]] : [])].map((lines) => ({ lines, nb: { x0: 20, x1: 20 + (Math.max(...lines.map((q) => textWidth(q, 2.1))) + 4), y0: 14, y1: 14 + (lines.length * 4.4 + 8) } }));
@@ -1588,7 +1590,7 @@ function stackedSheet(built, marks, row, told = []) {   // told: the heights in 
     if (ASM_3D && !view3d(S, G, [...keep, nb]) && n < 40) return null;
     camberRoom(S, main, [...keep, nb], turned);
     let y = top, yF = 0;
-    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, HT: v.id === 'F' && HT ? heightsAt(n) : null, turned: v.id === 'F' ? turned : null, more: face4({ T: 'top', F: 'front', B: 'bottom' }[v.id]) }); if (v.id === 'F') endSign(S, built, marks, row, { x0: X(xa), x1: X(xb), y: y0, top: y0 + wide[i][1] / n }); if (v.id === 'F') yF = y0; y -= plan[i].h + plan[i].down; });
+    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n, sign = () => endSign(S, built, marks, row, { x0: X(xa), x1: X(xb), y: y0, top: y0 + wide[i][1] / n, over: v.id === 'F' && !!HT }), first = v.id === 'F' && HT; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, HT: first ? heightsAt(n) : null, sign, turned: v.id === 'F' ? turned : null, more: face4({ T: 'top', F: 'front', B: 'bottom' }[v.id]) }); if (v.id === 'F') if (!first) sign(); if (v.id === 'F') yF = y0; y -= plan[i].h + plan[i].down; });
     return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: ratio(n), n, S, sortKey: 0, asm: G, ...(TY ? { typ: { TY, X, Y: (v) => yF + v / n, lo: yF + wide[1][0] / n, hi: yF + wide[1][1] / n } } : {}) };
   };
   let out = null;
@@ -1619,7 +1621,7 @@ function spliceDetail(S, G, marks, joints, keep) {
 }
 
 /** One view of a stacked sheet: what it shows, its rows above and below, the chains beside each group of plates, the cut marks and the labels. */
-function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joints, lo, hi, NEAR, GAP, turned, more = '', HT = null }) {
+function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joints, lo, hi, NEAR, GAP, turned, more = '', HT = null, sign = null }) {
   const { main, boxes, holes } = G, p = G.section, L = main.length, h2 = (v.id === 'F' ? p.depth : p.width) / 2, I = p.kind === 'I' || p.kind === 'C', wall = p.kind === 'RHS' || p.kind === 'CHS' ? p.t : 0, own = edgeLines(p, v.id === 'F' ? 'front' : v.id === 'T' ? 'top' : 'bottom'), vw = 'stack:' + v.id, taken = [];
   const edge = [[0, -h2], [L, -h2], [L, h2], [0, h2]].map(([x, w]) => [X(x), Y(w)]), box = (b) => hull(b.pts.map((q) => [X(q[0]), Y(v.w(q))])), zs = (b) => { const l = b.pts.map(v.z); return [Math.min(...l), Math.max(...l)]; };
   S.track.frame(vw, X, Y, [X(xa), Y(lo), X(xb), Y(hi)]);
@@ -1653,8 +1655,8 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joint
   if (turned) topMark(S, turned, { x0: X(xa) + 26, x1: X(xa) + 26, y: y - 6.4 });
   S.T(name, tx, y - 6, 3.5, { align: 'center' }); S.P([[tx - tw / 2, y - 7], [tx + tw / 2, y - 7]], STYLE.thin); S.T(ratio(n), tx, y - 10.5, 2.6, { align: 'center' });
   // across the member: its own width at the left end, then beside each group of plates
-  if (HT) {   // the view of the web, heights from one flange: a row at each group of holes, the depth of the shape once
-    const q = putHeights(S, KIT, HT, { X, Y, n, xa, xb, id: vw, edge: [0, L], area: { x0: 11, x1: X(xb) + 30 }, taken }); S.heightsLost = [...(S.heightsLost || []), ...q.lost]; if (dimStyle().overall) oneDepth(S, Y, h2, [lo, hi], Math.max(q.x1, cuts.some((c) => c.nodes.some((nd) => nd.x1 > L - 700)) ? X(xb) + 9 : 0), X(xb), vw);
+  if (HT) {   // the view of the web, heights from one flange, after the sign of the marked end, which stands where they go: a row at each group of holes, the depth of the shape once
+    sign(); const q = putHeights(S, KIT, HT, { X, Y, n, xa, xb, id: vw, edge: [0, L], area: { x0: 11, x1: X(xb) + 30 }, taken }); S.heightsLost = [...(S.heightsLost || []), ...q.lost]; if (dimStyle().overall) oneDepth(S, Y, h2, [lo, hi], Math.max(q.x1, cuts.some((c) => c.nodes.some((nd) => nd.x1 > L - 700)) ? X(xb) + 9 : 0), X(xb), vw);
   } else colChain(S.row('v', vw), { vals: [-h2, h2], at: Y, line: X(xa) - 7, from: X(xa) - 1, taken, half: h2 });
   if (!HT) nodes.forEach((nd, i) => {
     const first = i === 0 && nd.x0 < L / 2, last = i === nodes.length - 1 && nd.x1 > L - 700, own = holes.filter((h) => h.part === main && h.c[0] > nd.x0 - 70 && h.c[0] < nd.x1 + 70).map((h) => h.c[0]), a = Math.min(nd.x0, ...own), z = Math.max(nd.x1, ...own);
@@ -1699,7 +1701,7 @@ function stackedView(S, G, marks, v, rows, { X, Y, n, xa, xb, nodes, cuts, joint
       if (tb.x0 < 12 || tb.x1 > X(xb) + 34) cost += 2000;
       const arms = [...l.tips.map((q) => [[kx, ky], q]), [[kx, ky], [kx + sd * 2.6, ky]]];
       for (const g of guides) { if (crossesBox(g[0], g[1], tb)) cost += 400; for (const a of arms) if (clash(a, g)) cost += 900; }
-      for (const [a, b] of arms.slice(0, -1)) { const e = [b[0] + (a[0] - b[0]) * 0.12, b[1] + (a[1] - b[1]) * 0.12]; if (crossesBox([kx + (e[0] - kx) * 0.05, ky + (e[1] - ky) * 0.05], e, tb)) cost += 400; for (const q of near) if (crossesBox(a, e, q)) cost += 60; }
+      for (const [a, b] of arms.slice(0, -1)) { const e = [b[0] + (a[0] - b[0]) * 0.12, b[1] + (a[1] - b[1]) * 0.12]; if (crossesBox([kx + (e[0] - kx) * 0.05, ky + (e[1] - ky) * 0.05], e, tb)) cost += 400; for (const q of near) if (crossesBox(a, e, q)) cost += q.figure ? 600 : 60; }
       for (const g of lines) if (crossesBox(g[0], g[1], tb)) cost += 90;
       if (!best || cost < best.cost) best = { cost, kx, ky, x0, yy, sd, tb };
       if (cost < 0.8) break;
@@ -1920,11 +1922,11 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   else if (!dense) { const at = { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }; S.mark('mark', main.id, [at.x, at.top], () => S.marksAt([mainMark], at, 2.6, { bold: true })); }
   drawHoles(S, holes, 0, 2, 1, X, Yf, 1 / nv);
   const turned = turnedFor(built, marks, row, G); if (turned) topMark(S, turned, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(ev[0]) });
-  endSign(S, built, marks, row, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(0), top: Yf(ev[1]) });
+  const HT = face ? null : oneOf(built, marks, G, DS.heights ? placed(drilled, 2) : [], nv, DS.edges && DS.heights);   // the heights from one flange, each group of holes with its own row
+  endSign(S, built, marks, row, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(0), top: Yf(ev[1]), over: !!HT?.groups.some((g) => X(g.x0) - X(ex[0]) < 14) });
   drawZones(S, main, { X, Y: Yf, h2 });
   // weld symbols: at each welded part's joint with the main part (the top corner where they meet), one per part
   const twice = new Set(), TY = typOf(G, marks); if (TY) claimTyp(TY, G, cuts);
-  const HT = face ? null : oneOf(built, marks, G, DS.heights ? placed(drilled, 2) : [], nv, DS.edges && DS.heights);   // the heights from one flange, each group of holes with its own row
   const putOne = () => {
     const past = (end, x) => pastCope(cope(end, HT.bottom ? 'bottom' : 'top'), L, x, inner + 1e-9), v0 = HT.at(0), keepRight = S.taken.filter((b) => b.held);
     const q = putHeights(S, KIT, HT, { X, Y: Yf, n: nv, xa: ex[0], xb: ex[1], id: 'front', edge: [past('start', xs0(v0)), past('end', xs1(v0))], area: { x0: 11, x1: X(ex[1]) + 34 }, free: keepRight });

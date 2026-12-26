@@ -19654,7 +19654,7 @@
   "wfill.sheet.other": "Metal de aporte {name}: {what}",
   "wfill.sheet.mixed": "Las piezas de esta marca no tienen todas el mismo metal de aporte: ver el informe de soldadura",
   "wfill.sheet.unset": "Metal de aporte sin definir: {what}",
-  "sheet.one.note": "Alturas de taladros y chapas: medidas desde {from}, como la muestra la vista de frente. La cifra entre paréntesis es el canto del perfil.",
+  "sheet.one.note": "Alturas de taladros y chapas: medidas desde {from}, como se dibuja en la vista del alma ({view}). La cifra entre paréntesis es el canto del perfil.",
   "sheet.one.top-flange": "el ala superior",
   "sheet.one.bottom-flange": "el ala inferior",
   "sheet.one.top": "el borde superior del perfil",

@@ -19775,7 +19775,7 @@
   "wfill.sheet.other": "Filler metal {name}: {what}",
   "wfill.sheet.mixed": "The pieces of this mark do not all have the same filler metal: see the weld report",
   "wfill.sheet.unset": "Filler metal not set: {what}",
-  "sheet.one.note": "Heights of holes and plates: measured from the {from}, as the front view shows it. The figure in brackets is the depth of the shape.",
+  "sheet.one.note": "Heights of holes and plates: measured from the {from} as drawn in the view of the web ({view}). The figure in brackets is the depth of the shape.",
   "sheet.one.top-flange": "top flange",
   "sheet.one.bottom-flange": "bottom flange",
   "sheet.one.top": "top edge of the shape",
