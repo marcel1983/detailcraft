@@ -172,7 +172,7 @@ import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen, barListOn } from './sheet-gen.js';
 import { usesSays, usesFace, saysFiller } from './sheet-says.js';
-import { usesBars2, usesBars3, usesBars4, usesBars5, usesBars6 } from './bars2.js';
+import { usesBars2, usesBars3, usesBars4, usesBars5, usesBars6, usesBars7 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { sendGuard } from './send-guard.js';
 import { readSendings, sendingCopies } from './send-rec.js';   // what was sent to production
@@ -222,7 +222,8 @@ export const VERSION_FRAME = 42;      // written only when the analysis says how
 export const VERSION_ANCHOR = 43;     // written only when a tank has anchor rods and chairs, or a rod keeps its nuts (tank-anchor.js usesTankAnchor): an older build would not take its form. It says it cannot read the file
 export const VERSION_BARS6 = 45;      // written only when the bars of the columns bend into the lap of a narrower one above, or their ties are set out by their joints with beams (bars2.js usesBars6): a build before it would drop it, and make other bars. It says it cannot read the file. (44 is of other work)
 export const VERSION_SAID = 46;       // written only when somebody said that the frame of the analysis is braced against sway, or loads of a footing were taken from the analysis (analysis-newer.js usesSaid): an older build would drop it without a word and tell the columns as not fully checked
-export const VERSION_LAST = VERSION_SAID, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_BARS7 = 49;      // written only when somebody chose the moment frame of the columns, gave a force for its checks, or a column begins its bars over its foot or lets them go on further (bars2.js usesBars7): an older build would drop it without a word, and make other bars. It says it cannot read the file. (47 and 48 are of other work)
+export const VERSION_LAST = VERSION_BARS7, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 47, 48];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -557,7 +558,8 @@ export class Model {
     if (usesNewerAnalysis(this.state)) out.version = VERSION_FRAME;
     if (usesTankAnchor(this.state)) out.version = VERSION_ANCHOR;
     if (usesBars6(this.state)) out.version = VERSION_BARS6;
-    if (usesSaid(this.state)) out.version = VERSION_SAID;   // the highest last
+    if (usesSaid(this.state)) out.version = VERSION_SAID;
+    if (usesBars7(this.state)) out.version = VERSION_BARS7;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
