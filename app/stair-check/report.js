@@ -7,6 +7,7 @@
  *   loadRows(rec, res, t, set) → [[item, value]]        what it was worked out with
  *   stairTables({ rec, res, t, set, date, name, len }) → [{ title, head, rows, numeric, sketch? }] · stairPdf(opts) → { bytes, missing } · stairCsv(opts)
  */
+import { saidStatus } from '../aisc/strength.js';
 import { show, unitName, toShown, typedName, refText, needText, availText, ratioText, inputsText } from '../aisc/report.js';
 import { reportPdf } from '../frame/frame-pdf.js';
 import { reportCsv } from '../frame/frame-report.js';
@@ -39,7 +40,7 @@ export function setText(r, res, t) {
 export const statusText = (s, t) => t('stair.chk.st.' + s);
 export function verdict(res, t) {
   const s = res.summary, g = s.governing;
-  return [t('stair.chk.st.' + s.status + '.long'), g ? t('stair.chk.worst', { r: ratioText(s.worst), what: whatText(g, t), who: whoText(g.who, t) }) : '', s.over ? t('stair.chk.over', { n: s.over }) : '', s.open ? t('stair.chk.open', { n: s.open }) : ''].filter(Boolean).join(' ');
+  return [t('stair.chk.st.' + saidStatus(s) + '.long', { list: (s.bare || []).map((k) => famTitle({ key: k }, t)).join(', ') }), g ? t(saidStatus(s) === 'main' ? 'stair.chk.worst-rest' : 'stair.chk.worst', { r: ratioText(s.worst), what: whatText(g, t), who: whoText(g.who, t) }) : '', s.over ? t('stair.chk.over', { n: s.over }) : '', s.open ? t('stair.chk.open', { n: s.open }) : ''].filter(Boolean).join(' ');
 }
 export const failText = (why, t) => t('stair.chk.bad.' + (['section', 'loose'].includes(why.code) ? why.code : 'solve'), { name: why.name || '', text: why.text || '', z: why.node ? Math.round(why.node.z) : '' });
 
@@ -60,7 +61,7 @@ export const famTitle = (f, t) => t('stair.chk.fam.' + f.key);
 export function stairTables({ rec, res, t, set = 'si', date = '', name = '', forCsv = false }) {
   const kv = [t('aisc.rep.item'), t('aisc.rep.value')], T = [{ title: t('stair.chk.rep.data'), head: kv, rows: [[t('stair.chk.rep.stair'), name || '-'], [t('stair.chk.rep.sizes'), sizes(rec, t)], [t('aisc.rep.result'), verdict(res, t)], [t('stair.chk.rep.code'), t('stair.chk.rep.codes')], ...(date ? [[t('aisc.rep.date'), date]] : []), [t('aisc.rep.reviewer'), '_'.repeat(60)]] }];
   if (!forCsv) T.push({ title: t('stair.chk.rep.sketch'), head: [], rows: [], sketch: paperSketch(sketchOf(res, (w) => shortWho(w, t)), { w: set === 'us' ? 249 : 267, h: 118 }) });
-  T.push({ title: t('stair.chk.rep.families'), head: [t('stair.chk.col.family'), t('stair.chk.col.worst'), t('stair.chk.col.who'), t('aisc.col.ratio'), t('aisc.col.state'), t('stair.chk.col.open')], numeric: [3, 5], rows: res.families.map((f) => { const g = f.summary.governing; return [famTitle(f, t), g ? whatText(g, t) : '-', g ? whoText(g.who, t) : '-', g ? ratioText(g.ratio) : '', statusText(f.summary.status, t), String(f.summary.open)]; }) });
+  T.push({ title: t('stair.chk.rep.families'), head: [t('stair.chk.col.family'), t('stair.chk.col.worst'), t('stair.chk.col.who'), t('aisc.col.ratio'), t('aisc.col.state'), t('stair.chk.col.open')], numeric: [3, 5], rows: res.families.map((f) => { const g = f.summary.governing; return [famTitle(f, t), g ? whatText(g, t) : '-', g ? whoText(g.who, t) : '-', g ? ratioText(g.ratio) : '', statusText(saidStatus(f.summary), t), String(f.summary.open)]; }) });
   T.push({ title: t('stair.chk.rep.loads'), head: kv, rows: loadRows(rec, res, t, set) });
   const refs = new Map(); for (const s of res.sets) { const r = refs.get(s.ref) || { say: s.say, n: 0 }; r.n++; refs.set(s.ref, r); }
   T.push({ title: t('stair.chk.rep.combos'), head: [t('stair.chk.col.combo'), t('stair.chk.col.factors'), t('stair.chk.col.ways')], numeric: [2], rows: [...refs].map(([k, r]) => ['ASCE 7-22 ' + k, r.say, String(r.n)]) });

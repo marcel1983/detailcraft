@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "La oggol yahay ({u})",
   "frame.so.on": "Dalool labaad (P-Delta): xoogagga tooska ah waxay saameeyaan qaab-dhismeedka oo foorarsan",
   "frame.so.undo": "Falanqaynta dalool labaad",
-  "frame.so.result": "Dalool labaad: {n} marwo, dhaqdhaqaaq {a} × dhaqdhaqaaqa dalool koowaad ({seg} qaybood xubin kasta).",
-  "frame.so.not-converged": "Dalool labaad: xoogagga tooska ah ma degin kadib {n} marwo. Ha u qaadan natiijooyinkan kuwo la isku halayn karo.",
   "frame.so.note": "Falanqaynta qaab-dhismeedka elastikada ah ee dalool labaad (P-Delta qaab-dhismeedka, P-delta xubin kasta oo loo gooyay {seg} qaybood): mid kasta oo isku-darka ah waxaa lagu xallinayaa xoogagga tooska ah ee u gaarka ah, marna lagama soo geliyo. Elastik, wareegyo yaryar, adkaanta lama yareeyo, culeys mala-awaal ah ma jiro (ma aha habka AISC ee falanqaynta tooska ah keligiis).",
   "frame.err.second-order-unstable": "Dalool labaad: qaab-dhismeedka culeysyadan hoostooda ayuu foorarsadaa ({at}, {dof}): xoogagga tooska ah way ka sarreeyaan culeyska kala-goynta elastikada ah. Culeysyada hoo u dhig ama qaab-dhismeedka adkee.",
   "frame.warn.second-order-plates": "Dalool labaad lama sameeyo sagxadaha, darbiyada iyo sagxadaha adag: orodkan waa dalool koowaad.",

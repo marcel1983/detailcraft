@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Admis ({u})",
   "frame.so.on": "Second ordre (P-Delta) : les efforts normaux agissent sur le cadre déformé",
   "frame.so.undo": "Analyse du second ordre",
-  "frame.so.result": "Second ordre : {n} itérations, déplacement latéral {a} × celui du premier ordre ({seg} segments par barre).",
-  "frame.so.not-converged": "Second ordre : les efforts normaux ne se sont pas stabilisés après {n} itérations. Considérez ces résultats comme non fiables.",
   "frame.so.note": "Analyse élastique du second ordre (P-Delta du cadre, P-delta de chaque barre découpée en {seg} segments) : chaque combinaison est résolue avec ses propres efforts normaux, jamais additionnée. Élastique, petites rotations, sans réduction de rigidité ni charges notionnelles (pas la méthode directe de l'AISC à elle seule).",
   "frame.err.second-order-unstable": "Second ordre : le cadre flambe sous ces charges (à {at}, {dof}) : les efforts normaux dépassent la charge critique élastique. Réduisez les charges ou rigidifiez le cadre.",
   "frame.warn.second-order-plates": "Le second ordre n'est pas calculé pour les dalles, les murs et les planchers rigides : ce calcul est du premier ordre.",

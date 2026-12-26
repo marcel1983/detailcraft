@@ -4224,8 +4224,6 @@
   "frame.eq.allowed-u": "Dopuszczalne ({u})",
   "frame.so.on": "Drugi rząd (P-Delta): siły osiowe działają na odkształconą ramę",
   "frame.so.undo": "Analiza drugiego rzędu",
-  "frame.so.result": "Drugi rząd: {n} przebiegów, przechył {a} × przechył pierwszego rzędu (odcinki: {seg} na element).",
-  "frame.so.not-converged": "Drugi rząd: siły osiowe nie ustabilizowały się po {n} przebiegach. Traktuj te wyniki jako niewiarygodne.",
   "frame.so.note": "Sprężysta analiza drugiego rzędu (P-Delta ramy i P-delta każdego elementu podzielonego na {seg} odcinków): każda kombinacja rozwiązana z własnymi siłami osiowymi, nigdy nie sumowana. Sprężyście, małe obroty, bez redukcji sztywności i obciążeń zastępczych (sama w sobie nie jest metodą bezpośredniej analizy AISC).",
   "frame.err.second-order-unstable": "Drugi rząd: rama wyboczy pod tymi obciążeniami (przy {at}, {dof}): siły osiowe przekraczają sprężyste obciążenie krytyczne. Zmniejsz obciążenia lub usztywnij ramę.",
   "frame.warn.second-order-plates": "Drugi rząd nie jest wykonywany dla płyt, ścian i sztywnych stropów: ten przebieg jest pierwszego rzędu.",

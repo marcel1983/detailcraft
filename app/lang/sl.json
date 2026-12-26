@@ -4229,8 +4229,6 @@
   "frame.eq.allowed-u": "Dovoljeno ({u})",
   "frame.so.on": "Teorija drugega reda (P-Delta): osne sile delujejo na deformirani okvir",
   "frame.so.undo": "Analiza drugega reda",
-  "frame.so.result": "Drugi red: {n} prehodov, zanihanje {a} × zanihanje prvega reda ({seg} kosov na element).",
-  "frame.so.not-converged": "Drugi red: osne sile se po {n} prehodih niso ustalile. Teh rezultatov ne upoštevajte kot zanesljivih.",
   "frame.so.note": "Elastična analiza drugega reda (P-Delta okvirja, P-delta vsakega elementa, razrezanega na {seg} kosov): vsaka kombinacija je rešena s svojimi osnimi silami in ni seštevana. Elastično, majhni zasuki, brez zmanjšanja togosti in brez fiktivnih obremenitev (sama po sebi ni metoda neposredne analize po AISC).",
   "frame.err.second-order-unstable": "Drugi red: okvir se pri teh obremenitvah zvije (pri {at}, {dof}): osne sile presegajo elastično kritično obremenitev. Zmanjšajte obremenitve ali okvir okrepite.",
   "frame.warn.second-order-plates": "Drugi red se ne izvaja za plošče, stene in toge etaže: ta zagon je prvega reda.",

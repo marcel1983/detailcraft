@@ -7,13 +7,16 @@
  *
  *   showResults(view, frame, sol, setKey, { mode, scale, labels }) → { max, scale }
  *   clearResults(view)
- *   showUtilisation(view, frame, Map(drawn member id → utilisation | null))   members as coloured bars (0.7 SU.878)
+ *   showUtilisation(view, frame, Map(drawn member id → utilisation | null), { states, of })   members as coloured bars (0.7 SU.878), with a key over the view.
+ *                       states (frame-status.js stateByPart): one checked only in part is hatched, one not checked is gray; of 'break': the key of what breaks first
  *   clearUtilisation(view)
  */
 import * as THREE from 'three';
 import { resultGeometry } from './frame/frame-draw.js';
 import { KN, KNM } from './frame/frame-report.js';
-import { utilRamp } from './frame/frame-design.js';
+import { utilRamp, utilKeyRows } from './frame/frame-design.js';
+import { el } from './ui-util.js';
+import { t } from './i18n.js';
 
 const MM = 0.001;
 
@@ -65,8 +68,8 @@ export function showResults(view, frame, sol, setKey, { mode = 'deflected', scal
   return { max: geo.max, scale: geo.scale };
 }
 
-/** The design check's utilisation on the model: each analysed piece as a bar coloured by frame-design.js utilRamp (grey = not checked). */
-export function showUtilisation(view, frame, map) {
+/** The design check's utilisation on the model: each analysed piece as a bar coloured by frame-design.js utilRamp (gray = not checked, hatched = checked in part). */
+export function showUtilisation(view, frame, map, { states = null, of = '' } = {}) {
   if (!view) return;
   const g = utilGroup(view);
   view.clearGroup(g);
@@ -74,21 +77,43 @@ export function showUtilisation(view, frame, map) {
   for (const [id, list] of frame.parts) {
     const u = map.get(id);
     const [r, gr, b] = utilRamp(u ?? NaN);
-    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, gr, b), transparent: true, opacity: 0.8, depthTest: false, depthWrite: false });
+    const part = states?.get(id)?.status === 'partial';
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(r, gr, b), transparent: true, opacity: part ? 0.95 : 0.8, depthTest: false, depthWrite: false, ...(part ? { map: hatch() } : {}) });
     for (const q of list) {
       const m = frame.model.members[q.k], a = nodes.get(m.i), c = nodes.get(m.j);
       if (!a || !c) continue;
       const A = new THREE.Vector3(a.x, a.y, a.z), B = new THREE.Vector3(c.x, c.y, c.z), len = A.distanceTo(B);
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(35, 35, len, 8, 1), mat);
+      const shape = new THREE.CylinderGeometry(35, 35, len, 8, 1);
+      if (part) { const uv = shape.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * len / 260); }   // the bands are the same size on every member
+      const bar = new THREE.Mesh(shape, mat);
       bar.position.copy(A).add(B).multiplyScalar(0.5);
       bar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
       bar.renderOrder = 9;
       g.add(bar);
     }
   }
+  showKey(view, utilKeyRows(of));
   view.render();
 }
+/** Slanted bands, white and dark: over the member's own colour. */
+let bands = null;
+function hatch() {
+  if (bands) return bands;
+  const n = 32, px = new Uint8Array(n * n * 4);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = (x + y) % n < n / 2 ? 255 : 45; px.set([v, v, v, 255], 4 * (y * n + x)); }
+  bands = new THREE.DataTexture(px, n, n); bands.wrapS = bands.wrapT = THREE.RepeatWrapping; bands.magFilter = THREE.LinearFilter; bands.needsUpdate = true;
+  bands.userData = { kept: true };                             // view3d.js clearGroup leaves it: every hatched member shares it
+  return bands;
+}
+/** The key of the colours, over the view's corner; null takes it away. */
+function showKey(view, rows) {
+  view._utilKey?.remove(); view._utilKey = null;
+  const box = view.canvas?.parentElement; if (!rows || !box) return;
+  view._utilKey = el('ul', { className: 'fa-key dc-utilkey', 'data-util-key': '' }, ...rows.map((q) => el('li', {}, el('span', { className: 'fa-swatch' + (q.hatched ? ' is-partial' : ''), style: '--fa-util:rgb(' + q.rgb.join(',') + ')' }), t(q.key))));
+  box.append(view._utilKey);
+}
 export function clearUtilisation(view) {
+  if (view) showKey(view, null);
   if (!view?._analysisUtil) return;
   view.clearGroup(view._analysisUtil);
   view.render();

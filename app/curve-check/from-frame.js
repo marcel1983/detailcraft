@@ -10,7 +10,7 @@
 import { diagram } from '../frame/frame-solve.js';
 import { getProfile } from '../profiles.js';
 import { materialOf } from '../aisc/materials.js';
-import { combosFor } from '../aisc/solved.js';
+import { combosFor, stopFor } from '../aisc/solved.js';
 import { tight } from '../curve-shape.js';
 import { checkCurved } from './check.js';
 import { heldOf } from './settings.js';
@@ -48,6 +48,7 @@ export function inputOf(state, frame, sol, id, method) {
     said, mat: mat.ok ? { name: mat.name, fy: mat.fy, fu: mat.fu } : null, matWhy: mat.ok ? null : 'grade', shape: sec?.shape || null, sec, method, line: lineOf(W), held: said.held, feet: said.feet, full: said.full,
     heldWhy: said.why, second: combos.length > 0 && combos.every((c) => sol.results['combo:' + c.id].second?.converged), tight: !!(p && tight(W.L, p, mat.ok ? mat.fy : undefined)),
     holes: !!(m.holes?.length || m.cuts?.length),
+    casesWhy: stopFor(frame, method)?.code || null,
     cases: combos.map((c) => ({ name: c.name || c.id, st: stationsOf(frame, sol, id, 'combo:' + c.id) })),
   };
 }

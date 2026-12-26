@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Pinapayagan ({u})",
   "frame.so.on": "Second order (P-Delta): kumikilos ang mga axial force sa frame na nakayuko",
   "frame.so.undo": "Second-order analysis",
-  "frame.so.result": "Second order: {n} na pass, sway {a} × ng first-order sway ({seg} na piraso bawat member).",
-  "frame.so.not-converged": "Second order: hindi pa nag-settle ang mga axial force pagkatapos ng {n} na pass. Ituring na hindi maaasahan ang mga resultang ito.",
   "frame.so.note": "Second-order elastic analysis (P-Delta ng frame, P-delta ng bawat member na hinati sa {seg} na piraso): bawat combination ay nilulutas gamit ang sarili nitong axial force, hindi kailanman pinagsasama. Elastic, maliliit na rotation, walang stiffness reduction o notional load (hindi ang AISC direct analysis method mismo).",
   "frame.err.second-order-unstable": "Second order: nag-buckle ang frame sa ilalim ng mga load na ito (sa {at}, {dof}): mas mataas ang mga axial force sa elastic critical load. Bawasan ang mga load o patibayin ang frame.",
   "frame.warn.second-order-plates": "Hindi ginagawa ang second order para sa slab, pader, at rigid floor: first order ang takbong ito.",

@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Leyfilegt ({u})",
   "frame.so.on": "Annars stigs (P-Delta): ásþrýstikraftarnir verka á bognu grindina",
   "frame.so.undo": "Greining annars stigs",
-  "frame.so.result": "Annað stig: {n} umferðir, hliðrun {a} × hliðrun fyrsta stigs ({seg} stykki á hverja stöng).",
-  "frame.so.not-converged": "Annað stig: ásþrýstikraftarnir voru ekki komnir á jafnvægi eftir {n} umferðir. Ekki treysta þessum niðurstöðum.",
   "frame.so.note": "Teygjanleg greining annars stigs (P-Delta grindarinnar, P-delta hverrar stangar skipt í {seg} stykki): hvert álag leyst með eigin ásþrýstikröftum, aldrei lagt saman. Teygjanlegt, litlir snúningar, engin lækkun á stífleika og engin hugtakaálög (ekki AISC beina greiningaraðferðin ein og sér).",
   "frame.err.second-order-unstable": "Annað stig: grindin hrynur undir þessum álögum (við {at}, {dof}): ásþrýstikraftarnir eru yfir teygjanlegu hnekkingarálagi. Lækkaðu álögin eða styrktu grindina.",
   "frame.warn.second-order-plates": "Annað stig er ekki reiknað fyrir plötur, veggi og stífar gólfplötur: þessi keyrsla er fyrsta stig.",

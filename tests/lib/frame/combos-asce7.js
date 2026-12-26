@@ -55,12 +55,12 @@ export function asce7Combos(cases, { method = 'lrfd', SDS = 0, rho = 1, Omega0 =
         for (const w of W) push(std + ' (4)', 'strength', [...dead(1.2), [w.id, 1], ...live(1), ...lrs(x, 0.5)], [w.name, x.name]);
       }
     }
-    for (const w of W) { push(std + ' (4)', 'strength', [...dead(1.2), [w.id, 1], ...live(1)], [w.name]); push(std + ' (6)', 'strength', [...dead(0.9), [w.id, 1]], [w.name]); }
+    for (const w of W) { push(std + ' (4)', 'strength', [...dead(1.2), [w.id, 1], ...live(1)], [w.name]); push(std + ' (5)', 'strength', [...dead(0.9), [w.id, 1]], [w.name]); }
     const sTerm = S.length ? [[S[0].id, 0.2]] : [];
     for (const s of (S.length ? S : [null])) {
       const ex = [...live(1), ...(s ? [[s.id, 0.2]] : [])];
-      seismic('E', 1.2 + ev, rho, ex, 'strength', 'ASCE 7 2.3.6 (5) 1.2D + Ev + Eh + L + 0.2S');
-      if (Omega0) seismic('Em', 1.2 + ev, Omega0, ex, null, 'ASCE 7 overstrength (5) 1.2D + Ev + Em + L + 0.2S');
+      seismic('E', 1.2 + ev, rho, ex, 'strength', 'ASCE 7 2.3.6 (6) 1.2D + Ev + Eh + L + 0.2S');
+      if (Omega0) seismic('Em', 1.2 + ev, Omega0, ex, null, 'ASCE 7 overstrength (6) 1.2D + Ev + Em + L + 0.2S');
     }
     void sTerm;
     seismic('E', 0.9 - ev, rho, [], 'strength', 'ASCE 7 2.3.6 (7) 0.9D − Ev + Eh');
@@ -79,9 +79,9 @@ export function asce7Combos(cases, { method = 'lrfd', SDS = 0, rho = 1, Omega0 =
       push(std + ' (6a)', null, [...dead(1), ...live(0.75), [w.id, 0.75 * 0.6]], [w.name]);
       push(std + ' (7)', null, [...dead(0.6), [w.id, 0.6]], [w.name]);
     }
-    seismic('E', 1 + 0.7 * ev, 0.7 * rho, [], null, 'ASCE 7 2.4.5 (5) D + 0.7 Ev + 0.7 Eh');
-    for (const s of (S.length ? S : [null])) seismic('E', 1 + 0.75 * 0.7 * ev, 0.75 * 0.7 * rho, [...live(0.75), ...(s ? [[s.id, 0.75]] : [])], null, 'ASCE 7 2.4.5 (6b) D + 0.75 L + 0.75 (0.7 E) + 0.75 S');
-    seismic('E', 0.6 - 0.7 * ev, 0.7 * rho, [], null, 'ASCE 7 2.4.5 (8) 0.6D − 0.7 Ev + 0.7 Eh');
+    seismic('E', 1 + 0.7 * ev, 0.7 * rho, [], null, 'ASCE 7 2.4.5 (8) D + 0.7 Ev + 0.7 Eh');
+    for (const s of (S.length ? S : [null])) seismic('E', 1 + 0.75 * 0.7 * ev, 0.75 * 0.7 * rho, [...live(0.75), ...(s ? [[s.id, 0.75]] : [])], null, 'ASCE 7 2.4.5 (9) D + 0.75 L + 0.75 (0.7 E) + 0.75 S');
+    seismic('E', 0.6 - 0.7 * ev, 0.7 * rho, [], null, 'ASCE 7 2.4.5 (10) 0.6D − 0.7 Ev + 0.7 Eh');
     if (Omega0) {
       seismic('Em', 1 + 0.7 * ev, 0.7 * Omega0, [], null, 'ASCE 7 overstrength D + 0.7 Ev + 0.7 Em');
       seismic('Em', 0.6 - 0.7 * ev, 0.7 * Omega0, [], null, 'ASCE 7 overstrength 0.6D − 0.7 Ev + 0.7 Em');

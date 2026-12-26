@@ -9,7 +9,7 @@ keywords: stair strength, stair check, structural check, stringer design, tread 
 A [stair with turns, landings and storeys](topic:steel-stair#stairs-with-turns-landings-and-storeys) can be checked with the loads you give. DetailCraft makes a frame of its stringers, landings, posts, hangers, brackets and braces, with the stair's own supports, and checks each piece and joint.
 
 :::warning
-It is an **aid until an engineer has reviewed it**. The structural engineer of record has to review the loads, the assumptions and the results. What is not worked out reads **not checked**, with the reason, and a stair with such a row never reads as passed.
+It is an **aid until an engineer has reviewed it**. The structural engineer of record has to review the loads, the assumptions and the results. What is not worked out reads **not checked**, with the reason, and a stair with such a row never reads as passed. When a piece that carries has no check of what it carries, such as a stringer of a steel the program does not know or a grating tread, the result begins with **Not checked** and names those pieces; the ratio beside it is of the rest.
 :::
 
 ## Check a stair

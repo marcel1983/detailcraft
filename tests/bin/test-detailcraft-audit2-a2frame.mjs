@@ -286,10 +286,10 @@ const box = () => {
   const g = (n, round) => FD.gradeProps('asce-aisc', n, 6, round);
   ok(g('A500 Gr B').fy === 315 && g('A500 Gr C').fy === 345 && g('A500 Gr B', true).fy === 290 && g('A500 Gr C', true).fy === 315 && g('A500 Gr B').fu === 400 && g('A500 Gr C', true).fu === 425, 'A500 yield and tensile strengths');
   const steel = (kind, name) => FD.memberSteel({ materials: [{ id: 'q', name, E: 200000 }], sections: [{ id: 's', shape: { kind, t: 6 } }] }, { id: 'b', material: 'q', section: 's' }, FD.cleanDesign({ code: 'asce-aisc', grade: 'A992' }));
-  // a drawn tube of 3 m, 200 kN down, K = 1: r 1.52 in = 38.6 mm, L / r 77.7, Fe = π² 200 000 / 77.7² = 327, Fcr = 0.658^(345 / 327) 345 = 222 MPa, φPn = 0.9 · 3.37 in² · 222 = 434 kN
-  const { frame: T, sol } = AN.analyse(st([mem('t', 'column', 'HSS4x4x1/4', [0, 0, 0], [0, 0, 3000], { material: 'A500 Gr C' })]), only([{ type: 'node', at: [0, 0, 3000], F: [0, 0, -200e3, 0, 0, 0] }]));
+  // a drawn tube of 3 m, 100 kN down (free at the top: with K = 2 it takes 141 kN; over that there is no figure with K = 1), K = 1: r 1.52 in = 38.6 mm, L / r 77.7, Fe = π² 200 000 / 77.7² = 327, Fcr = 0.658^(345 / 327) 345 = 222 MPa, φPn = 0.9 · 3.37 in² · 222 = 434 kN
+  const { frame: T, sol } = AN.analyse(st([mem('t', 'column', 'HSS4x4x1/4', [0, 0, 0], [0, 0, 3000], { material: 'A500 Gr C' })]), only([{ type: 'node', at: [0, 0, 3000], F: [0, 0, -100e3, 0, 0, 0] }]));
   const tube = FD.checkFrame(T.model, sol, US).members[0];
-  near(tube.util, 200 / 434, 0.005, 'a tube of the model is checked'); ok(tube.grade === 'A500 Gr C' && tube.partial.includes('free-end-k'), 'with its own steel; its free end is said');
+  near(tube.util, 100 / 434, 0.005, 'a tube of the model is checked'); ok(tube.grade === 'A500 Gr C' && tube.partial.includes('free-end-k'), 'with its own steel; its free end is said');
   ok(steel('RHS', 'A500 Gr C').fy === 345 && steel('CHS', 'A500 Gr C').fy === 315 && steel('CHS', 'A992').fy === 345, 'a round tube takes its own; other steels do not change');
 }
 

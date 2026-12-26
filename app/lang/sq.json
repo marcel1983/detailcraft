@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "E lejuar ({u})",
   "frame.so.on": "Rendi i dytë (P-Delta): forcat boshtore veprojnë mbi kornizën e deformuar",
   "frame.so.undo": "Analiza e rendit të dytë",
-  "frame.so.result": "Rendi i dytë: {n} përsëritje, lëkundja {a} × lëkundja e rendit të parë ({seg} copë për element).",
-  "frame.so.not-converged": "Rendi i dytë: forcat boshtore nuk u stabilizuan pas {n} përsëritjesh. Trajtoji këto rezultate si të pabesueshme.",
   "frame.so.note": "Analizë elastike e rendit të dytë (P-Delta e kornizës, P-delta e çdo elementi të ndarë në {seg} copë): çdo kombinim zgjidhet me forcat e veta boshtore, nuk mblidhen kurrë. Elastike, rrotullime të vogla, pa reduktim të ngurtësisë dhe pa ngarkesa nocionale (jo vetëm metoda e analizës direkte AISC).",
   "frame.err.second-order-unstable": "Rendi i dytë: korniza përkulet nën këto ngarkesa (te {at}, {dof}): forcat boshtore janë mbi ngarkesën kritike elastike. Ule ngarkesat ose forco kornizën.",
   "frame.warn.second-order-plates": "Rendi i dytë nuk bëhet për soleta, mure dhe dysheme të ngurta: kjo ekzekutim është i rendit të parë.",

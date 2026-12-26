@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Lubatud ({u})",
   "frame.so.on": "Teine järk (P-Delta): normaaljõud mõjuvad läbipaindunud raamile",
   "frame.so.undo": "Teise järgu analüüs",
-  "frame.so.result": "Teine järk: {n} käiku, võnkumine {a} × esimese järgu võnkumine ({seg} tükki elemendi kohta).",
-  "frame.so.not-converged": "Teine järk: normaaljõud ei stabiliseerunud pärast {n} käiku. Pea neid tulemusi ebausaldusväärseteks.",
   "frame.so.note": "Teise järgu elastne analüüs (raami P-Delta ning iga elemendi P-delta, lõigatud {seg} tükiks): iga koormuskombinatsioon lahendatakse oma normaaljõududega, neid ei liideta kokku. Elastne, väikesed pöörded, jäikuse vähendamist ega notionaalseid koormusi ei ole (mitte üksi AISC otseanalüüsi meetod).",
   "frame.err.second-order-unstable": "Teine järk: raam kõverdub nendes koormustes ({at}, {dof}): normaaljõud ületavad elastse kriitilise koormuse. Vähenda koormusi või jäiguta raami.",
   "frame.warn.second-order-plates": "Teine järk ei ole tehtud plaatidele, seintele ja jäikadele põrandatele: see arvutus on esimest järku.",
