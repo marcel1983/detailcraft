@@ -174,7 +174,7 @@ export function windOf(v, S, D, { level, bottom, ring }) {
   const no = rows.some((q) => q.ok === false), ok = no ? false : rows.some((q) => q.ok === null) ? null : true; out.over = { rows, ok, Mws, Mr, M, F, Fr, up: up2, hold }; if (ok === null) open.push('wind-over');
   if (no || w.n) {
     const dead = W.shellBare + W.plate + W.frame + W.stiff, U = up2 + 4 * M / m - dead, q = anchorsOf({ least: K.least, spacing: us ? K.spacing[1] * IN : K.spacing[0] }, { U, Do: D + T[0], n: w.n ?? null }); out.anchors = { ...q, asked: no, least: K.least, up: up2, M, dead, typed: w.n ?? null };
-    if (no) { if (U <= 0) say('anchor-none', {}, R.anchor); if (!api) say('circle', {}, R.uplift); fail('over', 'anchor', { n: q.n, U: q.U, each: q.each }, R.anchor); if (v.code === 'api650-10') say('least-10', { n: K.least }); } else if (rows.length && ok) say('anchor-idle', {}, R.anchor); if (q.few && no) fail('over', 'anchor-few', { n: q.n, need: q.need }, R.spacing);
+    if (no) { if (U <= 0) say('anchor-none', {}, R.anchor); if (!api) say('circle', {}, R.uplift); if (!w.made) fail('over', 'anchor', { n: q.n, U: q.U, each: q.each }, R.anchor); if (v.code === 'api650-10') say('least-10', { n: K.least }); } else if (rows.length && ok) say('anchor-idle', {}, R.anchor); if (q.few && no) fail('over', 'anchor-few', { n: q.n, need: q.need }, R.spacing);
   }
 
   // ---- sliding of the empty tank ----

@@ -17,7 +17,7 @@ import { t } from './i18n.js';
 import { word as plain, isDay, newId, putList } from './prod-rec.js';
 
 export const BAR_LISTS = Object.freeze({ lists: 200, rows: 5000, all: 50000 }), NOTE = 300;
-const SIZE = /^(#(?:[3-9]|1[01])|H(?:8|10|12|16|20|25|32|40)|Ø\d{1,3}(?:\.\d)?)$/, SHAPE = /^(S|L|U|X|X135|T|T90|K)$/, PRINT = /^[0-9A-F]{16}$/, DIM = /^([A-H]|X\d{1,3})$/;
+const SIZE = /^(#(?:[3-9]|1[01])|H(?:8|10|12|16|20|25|32|40)|Ø\d{1,3}(?:\.\d)?)$/, SHAPE = /^(S|L|U|X|X135|T|T90|K|Z)$/, PRINT = /^[0-9A-F]{16}$/, DIM = /^([A-H]|X\d{1,3})$/;
 const word = (v, n) => [...plain(v, Infinity).replace(/\p{Cs}/gu, ' ')].slice(0, n).join('').trim();
 const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 

@@ -141,7 +141,7 @@ function cuts({ nest }) {
 }
 function rebar({ schedule, codes = 'dc', naming = 'imperial', ...ctx }) {
   const names = schedule ? barNames(ctx, schedule) : null;
-  return { rows: (schedule?.rows || []).map((r) => { const d = scheduleDims(r.shape, r.dims, codes); return { mark: r.mark, rsize: barLabel(r.bar, naming), shape: shapeCode(r.shape, codes), a: num(d.A), b: num(d.B), c: num(d.C), count: r.count, length: r.length, run: r.totalLength, mass: r.mass, each: r.unitWeight, weight: r.totalWeight, role: r.roles.join('; '), element: names(r).join(', '), grade: r.grade || '' }; }), notes: [] };
+  return { rows: (schedule?.rows || []).map((r) => { const d = scheduleDims(r.shape, r.dims, codes); return { mark: r.mark, rsize: barLabel(r.bar, naming), shape: shapeCode(r.shape, codes), a: num(d.A), b: num(d.B), c: num(d.C), ...(r.shape === 'Z' ? { d: num(d.D) } : {}), count: r.count, length: r.length, run: r.totalLength, mass: r.mass, each: r.unitWeight, weight: r.totalWeight, role: r.roles.join('; '), element: names(r).join(', '), grade: r.grade || '' }; }), notes: [] };
 }
 function changes({ cmp }) {
   if (!cmp?.R) return { rows: [], notes: [t('orep.note.compare')] };

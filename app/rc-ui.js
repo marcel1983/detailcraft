@@ -14,8 +14,9 @@ import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { BARS, BAR_SETS, BAR_SOURCE, BAR_SOURCE_BS } from './rebar.js';
 import { hookWords } from './rc-hooks.js';
-import { GAP_MOST } from './rc/bar-settings.js';
+import { GAP_MOST, CRANK_MOST } from './rc/bar-settings.js';
 import { fitField, gapField, underField } from './rc-fit-ui.js';
+import { crankField, tiesField, crankOwn } from './rc-cols-ui.js';
 import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
@@ -70,7 +71,7 @@ export function mountRc(app) {
       ...app.field(t('rc.set.collap'), app.selectIn([['compression', t('rc.collap.compression')], ['tension', t('rc.collap.tension')]], s.colLap, (v) => set({ colLap: v }), { id: 'dc-rc-collap' })),
     ];
     rows.push(...app.field(t('rc.set.inner'), app.selectIn([['', t('bar2.tie.none')], ['rule', t('bar2.tie.by-rule')]], newInner() || '', (v) => set({ inner: v || null }), { id: 'dc-rc-inner-new' })));
-    rows.push(...fitField(app, set, barListOn(S()) ? 'x' : ''), ...gapField(app, set, barListOn(S()) ? GAP_MOST.usual : null));
+    rows.push(...fitField(app, set, barListOn(S()) ? 'x' : ''), ...gapField(app, set, barListOn(S()) ? GAP_MOST.usual : null), ...crankField(app, set, barListOn(S()) ? CRANK_MOST.usual : null), ...tiesField(app, set, barListOn(S()) ? 'put' : ''));
     const apart = String((S().rc ? s.sheet : barListOn(S()) && 3) || ''), anew = (v) => (S().rc?.elements || []).filter((e) => v === '3' || apart === '3' || e.kind === 'column').length;
     rows.push(...app.field(t('rc.set.sheet'), app.selectIn([['', t('rc.apart.off')], ['2', t('rc.apart.on')], ['3', t('rc.apart.beams')]], apart, (v) => { const n = anew(v); if (n && !window.confirm(t('rc.apart.ask', { n }))) app.rerender(); else set({ sheet: v ? Number(v) : null }); }, { id: 'dc-rc-sheet-way' })));
     if (s.grade && s.grade.fy !== s.fy) rows.push(...app.field(t('rc.set.grade'), el('span', { className: 'dc-note', dataset: { rcGradeOther: '' } }, t('bar2.grade.other', { name: s.grade.name, was: s.grade.fy, fy: s.fy }))));
@@ -226,7 +227,7 @@ export function mountRc(app) {
         ...B(t('rc.f.tie.bar'), e.ties.bar, (v) => set({ ties: { bar: v } }), 'tie-bar'), ...E(t('rc.f.stir.hook'), [['135', '135°'], ['90', '90°']], String(e.ties.hook), (v) => set({ ties: { hook: Number(v) } }), 'tie-hook'),
         ...N(t('rc.f.stir.first'), e.ties.first, (v) => set({ ties: { first: v } }), 'tie-first'), ...N(t('rc.f.stir.endlen'), e.ties.ends.len, (v) => set({ ties: { ends: { len: v } } }), 'tie-endlen'),
         ...zone(e.ties, 'ends', (o) => ({ ties: { ends: o } }), 'tie-ends'), ...zone(e.ties, 'mid', (o) => ({ ties: o }), 'tie-s'),
-        ...E(t('rc.f.coltop'), [['splice', t('rc.coltop.splice')], ['hook', t('rc.coltop.hook')], ['straight', t('rc.coltop.straight')]], e.top, (v) => set({ top: v }), 'top'),
+        ...E(t('rc.f.coltop'), [['splice', t('rc.coltop.splice')], ['hook', t('rc.coltop.hook')], ['straight', t('rc.coltop.straight')]], e.top, (v) => set({ top: v }), 'top'), ...crankOwn(app, e, set),
         ...N(t('rc.f.lap'), e.lap, (v) => set({ lap: v }), 'lap'));
       rows.push(...innerRows(e, it));
       if (e.innerDropped) rows.push(...app.field(t('rc.f.ties.inner'), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcInnerOk: '' }, onclick: () => set({ ties: { inner: e.ties.inner || null } }) }, t('bar2.keep-inner'))));
@@ -458,7 +459,7 @@ export function mountRc(app) {
     const items = rb.items.filter((it) => !only || it.el.id === only);
     const out = [], volume = items.length && barListOn(S()) ? volumeNote(S(), app.built(), app.marks()) : null;
     const rows = only ? rowsOf(sch, items[0]) : sch.rows;
-    const listNotes = tieNotes(rb, app.barLabel, only), total = items.length + tables + kinds.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
+    const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : [])], total = items.length + tables + kinds.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),

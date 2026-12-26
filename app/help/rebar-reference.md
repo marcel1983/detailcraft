@@ -59,6 +59,8 @@ Mat bars with {{ui:End hooks}} on are U; without, S. Starter bars with {{ui:Hook
 
 The closed stirrups and ties of beams and columns are shape T, or T90 when their hooks are 90° instead of 135°: A and B are the outside width and height, C the hook's straight tail. The ties of a pedestal are the same. Crossties, of a pedestal or a column, are shape X: A outside over both hooks, B the straight tail of the 135° hook, C that of the 90° hook. With 135° at both ends the shape is X135 and B and C are alike; the schedule says X135 with every choice of shape codes, because it is no standard's number.
 
+Column bars bent into the lap of a narrower column above are shape Z: A, B and C are the part below, the slope and the part above, along the axis of the bar from bend to bend, and D how far the end stands from the line of the part below, axis to axis. The schedule says Z with every choice of shape codes, for no standard's number was read for it. See [Column bars under a narrower column](topic:reinforced-concrete#column-bars-under-a-narrower-column).
+
 | DetailCraft | BS 8666:2020 | ACI 315-99 (Fig. 10) |
 |---|---|---|
 | S | 00, L = A | no type number |

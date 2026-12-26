@@ -40,7 +40,7 @@ const DEF = {
   stock: [text('profile'), text('material'), F('stock', 'size'), sum('bars'), sum('pieces'), sum('length-bought', 'run'), sum('used', 'run'), F('waste', 'pct', { after: (r) => (r['length-bought'] ? 1 - r.used / r['length-bought'] : null) }), sum('weight', 'kg')],
   bars: [text('profile'), text('material'), F('bar', 'n'), F('stock', 'size'), text('cuts'), sum('pieces'), sum('used', 'run'), F('drop', 'len'), one('keep', ['kept', 'scrap'], (v) => t('nest.' + v)), sum('count')],
   cuts: [text('profile'), text('material'), F('bar', 'n'), F('stock', 'size'), text('mark'), text('segment'), F('length', 'len'), sum('count'), sum('run', 'run')],
-  rebar: [text('mark'), text('rsize'), text('shape'), F('a', 'len'), F('b', 'len'), F('c', 'len'), sum('count'), F('length', 'len'), sum('run', 'run'), F('mass', 'num'), F('each', 'kg', { dec: 2 }), sum('weight', 'kg'), text('role'), text('element'), text('grade')],
+  rebar: [text('mark'), text('rsize'), text('shape'), F('a', 'len'), F('b', 'len'), F('c', 'len'), F('d', 'len'), sum('count'), F('length', 'len'), sum('run', 'run'), F('mass', 'num'), F('each', 'kg', { dec: 2 }), sum('weight', 'kg'), text('role'), text('element'), text('grade')],
   changes: [said('group'), one('state', CHANGE_STATES, (v) => t('cmp.s.' + v)), said('piece'), said('place'), said('change'), said('effect'), sum('diff', 'kg'), one('how', CHANGE_WAYS, (v) => t('cmp.how.' + v)), said('made'), sum('count')],
 };
 for (const l of Object.values(DEF)) Object.freeze(l);

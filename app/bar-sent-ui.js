@@ -25,9 +25,9 @@ const seen = (x) => (x.m === undefined ? { bar: x.bar, shape: x.shape, dims: x.d
 const signed = (n, plain = false) => plain ? String(n) : (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n), what = (x) => t('bar2.sent.k.' + x.k);
 
 export function changeTable(changes, { codes = 'dc', naming = 'imperial', plain = false } = {}) {
-  const mm = (v) => (v === undefined ? '' : String(Math.round(v)));
-  return [['mark', 'what', 'was', 'now', 'diff', 'size', 'shape', 'a', 'b', 'c', 'cut', 'steel'].map((k) => t('bar2.sent.col.' + k)),
-    ...changes.rows.map((x) => { const r = seen(x.row), d = scheduleDims(r.shape, r.dims, codes); return [x.m, what(x), String(x.was), String(x.now), signed(x.now - x.was, plain), barLabel(r.bar, naming), shapeCode(r.shape, codes), mm(d.A), mm(d.B), mm(d.C), mm(r.length), r.grade]; })];
+  const mm = (v) => (v === undefined ? '' : String(Math.round(v))), four = changes.rows.some((x) => seen(x.row).shape === 'Z');
+  return [['mark', 'what', 'was', 'now', 'diff', 'size', 'shape', 'a', 'b', 'c', 'cut', 'steel', ...(four ? ['d'] : [])].map((k) => t('bar2.sent.col.' + k)),
+    ...changes.rows.map((x) => { const r = seen(x.row), d = scheduleDims(r.shape, r.dims, codes); return [x.m, what(x), String(x.was), String(x.now), signed(x.now - x.was, plain), barLabel(r.bar, naming), shapeCode(r.shape, codes), mm(d.A), mm(d.B), mm(d.C), mm(r.length), r.grade, ...(four ? [r.shape === 'Z' ? mm(d.D) : ''] : [])]; })];
 }
 /** The last list sent and what changed since, over the list of now: List of bars 2, 2026-12-24 (…). Since then: … */
 export function sentHead(x, rows) {
@@ -39,7 +39,7 @@ export const changeHead = (x) => ({ title: t('bar2.sent.sheet-title', { no: x.no
 export function changeSheets(changes, o) {
   const own = { 'rc.sheet.bbs.title': o.title, 'rc.sheet.bbs.count': t('bar2.sent.col.diff'), 'rc.sheet.bbs.used': t('bar2.sent.col.what'), 'rc.sheet.bbs.none': t('bar2.sent.same') };
   const rows = changes.rows.map((x) => { const r = seen(x.row), n = x.now - x.was, unit = (barOf(r.bar)?.mass || 0) * r.length / 1000; return { ...r, mark: x.m, count: n, totalLength: r.length * n, totalWeight: unit * n, label: t('bar2.sent.row', { what: what(x), was: x.was, now: x.now }) + (r.grade ? ' · ' + r.grade : '') }; });
-  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, letters: true, codesName: '', listNotes: [] });
+  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, letters: true, codesName: '', listNotes: rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : [] });
 }
 
 export function mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) {
