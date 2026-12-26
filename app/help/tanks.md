@@ -3,7 +3,7 @@ title: Make a tank from a form
 summary: Give the diameter, the courses and the sheet you buy, and get the shell of a welded steel tank as rolled plates with staggered seams, welds, weights and capacity; also its bottom, annular plates, top angle and stiffening rings. With a standard chosen, the thicknesses you leave blank are calculated.
 section: tasks
 order: 41
-keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, edition, 13th edition, 2020, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate
+keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, wind, wind speed, overturning, sliding, anchors, edition, 13th edition, 2020, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate
 ---
 
 {{ui:From a form}} in the {{ui:Place}} group makes the **shell** of a welded tank that stands upright: courses of rolled plate, one over the other, each with its own height, thickness and steel. What it makes is ordinary steel, numbered, drawn and listed like any other [rolled plate](topic:rolled-and-twisted-plates).
@@ -40,8 +40,33 @@ With API 650 (13th edition, March 2020, with Errata 1) or ANSI/AWWA D100-21, the
 - Without a standard nothing is calculated, and the form says that nobody checked the thicknesses.
 
 :::warning
-This is an aid, not an approval. Wind, earthquake, pressure or vacuum, openings, foundation and more are **not checked**: the form lists them each time. The responsible engineer decides which edition of the standard the tank needs, and has to review the tank.
+This is an aid, not an approval. Earthquake, pressure or vacuum, openings, foundation and more are **not checked**, and [the wind](topic:tanks#the-wind) only when somebody gives it: the form lists them each time. The responsible engineer decides which edition of the standard the tank needs, and has to review the tank.
 :::
+
+## The wind
+
+The wind is a load that somebody gives. Open {{ui:Wind}} in the form and take the speed from the document of the project, **with its kind and its unit**. The program never proposes a speed, and without one the wind stays "not checked".
+
+Each standard has its own kind of speed, and one typed for a standard is never used for another nor converted:
+
+| Standard | Kinds of speed it takes |
+|---|---|
+| API 650, 13th edition (5.2.1 k) | {{ui:gust of 3 seconds}}; {{ui:basic speed of ASCE 7-05}} with its importance factor; {{ui:basic speed of ASCE 7-10}} |
+| API 650, 10th edition (3.9.7, 3.11) | {{ui:fastest mile}} |
+| AWWA D100-21 (3.1.6) | {{ui:basic speed of ASCE 7-16}}, with exposure and topographic factor |
+
+Choose also {{ui:Roof it will have (it is not made)}}: an open tank, a roof on rafters and one that carries itself are checked in different ways. Give the weight of the roof if you know it; what you leave blank counts as nothing. Then the form says:
+
+- **The top of an open tank.** The section modulus it asks for, what your angle or ring has together with the strip of shell the standard allows, and the lightest angle listed that has enough, with which leg goes upright. A ring counts as the one at the top when it is in the top course and no more than 1225 mm (48 in.) under the edge; 1100 mm (42 in.) in the 10th edition and in AWWA D100. The standards only ask for it near the top: these figures are the most they name for a ring to walk on, and taking them is our reading.
+- **Rings lower down.** Whether the shell keeps its shape without them, and if not, how many it needs and at what height, away from the level seams.
+- **Overturning**, empty and with its liquid, and **sliding** of the empty tank. When friction does not hold it, how much liquid does. The weight of the top angle and of the rings counts against sliding and for the pull on the anchors; in the overturning of API 650 only the shell and the roof count.
+- **Anchors.** Whether the wind asks for them, how many and the uplift of each. The program does not draw anchors yet.
+
+{{ui:Put them in the tank}} writes in the form the angles and rings that hold. The top angle keeps the position of its legs; only when no angle is enough that way is it turned, and the text says so. When something is needed that the program cannot put in, it says that too. Look at the tank and make it, as always. All rings have one section, so with a ring at the top those lower down get the same angle.
+
+The report gives each step with its clause and page, and who gave the wind. `TK-1.1` says it too, and what does not comply is in the table of what fails.
+
+**Not included:** pressure inside together with the wind, built-up rings, supports for a level leg wider than 16 times its thickness, the anchors with their chairs, and pressures by a national code. AWWA D100 gives no friction for sliding by wind: the form gives the coefficient the empty tank would need and leaves it as not checked.
 
 ## The calculation report
 
@@ -76,7 +101,7 @@ Each is made only when you ask for it.
 
 With a standard, thicknesses and widths left blank come from the calculation, and a line lists what was taken. What you type is kept; when it is less than the standard asks, the form says so. Without a standard you have to type them.
 
-The strength of these welds, of the top angle and of the rings against wind is **not checked**. The laps of the bottom have a fillet as large as the plate is thick, as the tank standards ask, and the sheet says so; the Problems panel does not hold the smaller maximum of AISC 360 against them.
+The strength of these welds is **not checked**. That of the top angle and of the rings against wind is, when [a wind is given](topic:tanks#the-wind). The laps of the bottom have a fillet as large as the plate is thick, as the tank standards ask, and the sheet says so; the Problems panel does not hold the smaller maximum of AISC 360 against them.
 
 **Not made yet:** a lapped bottom without annular plates, U grooves, a bottom with a slope or a sump, a top angle butt-welded on the edge of the shell, and rings of other sections.
 
@@ -119,4 +144,4 @@ The form gives the weight of each course and the capacity inside the shell to it
 
 - Up to 20 courses, 24 plates round each and 30 m across. A model holds at most 500 rolled plates.
 - Change it later like any other form: select a plate and press {{ui:Open its form}}. See [Change it later](topic:forms#change-it-later). Mirrored, the steel leaves the form.
-- A project with a tank cannot be opened by an older version of the program.
+- A project with a tank cannot be opened by an older version of the program. One with a wind given needs this version.
