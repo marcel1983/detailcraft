@@ -74,7 +74,8 @@ What each may do is set in the page of every project, under {{ui:What each may d
 | {{ui:unlock members}} | take off the lock of a member |
 | {{ui:manage the project}} | set these rights and rename the project; with {{ui:detail}} too, go back to a version |
 
-**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and a concrete element has the phase its form says. Grids, levels, loose bars, the settings of the concrete and of the project are left to the others. Who manages only some phases gives rights only in those. 
+**Only some phases.** Write the numbers in {{ui:Only these phases}}, such as `1 3`. That person then changes only what is wholly in those phases: a connection needs the phases of all the members it joins, and a concrete element has the phase its form says. Grids, levels, loose bars, the settings of the concrete and of the project are left to the others. Who manages only some phases gives rights only in those.
+
 **Only some kinds of work.** The button in the column {{ui:Kinds of work}} opens six ticks: {{ui:members}}, {{ui:joints}}, {{ui:concrete}}, {{ui:stairs and plant steel}}, {{ui:drawings}} and {{ui:grids, levels and settings}}. They limit {{ui:detail}}, and a change goes in only when everything it writes is ticked. Know these before you use them:
 
 - A joint cuts, drills and welds the members it is on. Who has only {{ui:joints}} does that, but cannot change a profile, move a beam or delete it.
@@ -91,10 +92,13 @@ What each may do is set in the page of every project, under {{ui:What each may d
 | Footing | at its middle; one that reaches more than 2 m from it, or stands more than 2 m high or deep, at its corners less those 2 m |
 | Stair, rack, handrail, platform | in all its pieces |
 | Joint, weld, base plate, shop record | in all the pieces it joins or names, a base plate in its footing too |
+| Part or assembly drawing, and its mark | in every piece that has the mark, not only the one that is drawn |
+| Plan, elevation | in every piece that is on it |
 
 - The {{ui:Edge that still counts as inside, mm}} is 300 at first, so a column on the border line is in both zones. You can type numbers as the page shows them: 12,000 is twelve meters, not 12 mm.
 - A beam from one zone into the next is only for a person who has both, and so is its joint. Let zones overlap by the bay on the border when two people need it.
 - A piece cannot be taken out of a zone, or fetched from another, with a move. Grids, levels, sheets, profiles and settings are of the whole job, and so is anything whose place cannot be told.
+- The server works out by itself which pieces a drawing is of, and phases follow the same rule. So a drawing of a plate that is also used in another zone is issued by a person who has both, or the whole job. Drawings that go over the whole model, such as anchors, site details and sheets of views, are of the whole job.
 - Moving a grid line does not move a zone. The page says which corners no longer lie on their lines.
 - When a change in one zone moves a joint that reaches a piece in the next, whoever works there is told, now or at the next opening.
 - A zone somebody works in cannot be taken away. When you change it, the rights of the people named change at once.
@@ -114,6 +118,28 @@ Make a project with {{ui:New project}}, empty or from a `.detailcraft` file, and
 When two people set the same thing at the same moment, the later one counts. The other is told who it was, which setting, and what counts now: in the line below, and in the list behind the button beside the project's name.
 
 The forms of the grid lines and of the levels show the whole list. If somebody changes it while you fill one in, only what you changed goes in, the rest stays as the other person left it, and the line below names it.
+
+## Reserve pieces while you work on them
+
+Pick the pieces, press the right button and choose {{ui:Reserve…}}, or use the same button in the properties. Say for how long, from 2 hours to 14 days, and write a note if you like. Until then only you change those pieces and the joints, welds and plates on them. The others see who has them and until when: in the properties, behind the button beside the project's name, on the project's page, and in the 3D view as a box with the person's letters. The button with a person and a lock over the view hides the boxes.
+
+- What is welded to a piece goes with it. A rack, a platform with its guards and ladders, or a structure made by the assistant (a truss, a frame, a spiral stair, a tank) goes together: one of its members reserves all of it, and what you add to it later is yours too. If some of the pieces are not free, nothing is reserved: you are told who has them, and may take the others.
+- A joint between your piece and somebody else's reserved piece can be changed by neither. {{ui:Let others in…}} lets a person change your pieces too. A base plate goes with its footing as well as with its column.
+- Loose bolts and loose bars do not say which piece they are in, so everybody can still change them.
+- {{ui:Ask for it…}} tells the person you need a piece. He cannot keep it longer then, and when it is free you have the first ten minutes to reserve it. {{ui:I no longer need it}} takes the request back, and whoever is let in waits no longer.
+- It ends by itself, also when a computer is off or the server was stopped. Half an hour before the end you are told. {{ui:Longer…}} counts from now, but nobody keeps a piece more than 14 days from the first time; giving it back and taking it again within a day does not start anew.
+- One person may have a quarter of the pieces of a project at once, 50 in any case and never more than 2,000. A rack, a platform or a structure made by the assistant counts as one.
+- Who manages the project can end a reservation on the project's page, under {{ui:Reserved pieces}}. The person is told why, and it is written in the history. It also ends when somebody is taken off the project or loses the right to detail.
+- To go back to an earlier version while others have pieces reserved, you are asked to end their reservations first.
+- If you worked without connection, or in a copy, on a piece that somebody has reserved, that change is left out and named. If somebody reserves a piece while you look at the list, you are shown the new list before anything goes in. Your copy stays, and you can join it when the piece is free.
+
+What still goes on: the shop status, issuing drawings (you are told when somebody is still working on a piece of the drawing), notes on drawings, grids and settings. A neighbor may also move a free piece whose joint reaches yours; you are told, so that you look at that end.
+
+| | Whom it stops | How it ends | Where it is kept |
+|---|---|---|---|
+| {{ui:Reserve…}} | everybody but you and those you let in | by itself, or you give it back | on the server only, not in the model file |
+| {{ui:Lock}} | everybody, you too, until it is unlocked | somebody with the right unlocks it | in the model |
+| [Sent to production](topic:send-to-production) | everybody, you too, for what would change what the shop was given | somebody with the rights opens a revision or calls it off | in the model |
 
 ## Large deletes
 

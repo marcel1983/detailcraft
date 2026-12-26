@@ -4,8 +4,8 @@
  * hundreds of changes outside somebody's part of the project is brought back: asking the whole check for each half of them held everybody up for many seconds.
  *
  *   lightCopy(state, ops) → a state that putSteps(copy, ops) may change: what the ops write in is copied, the rest is shared with `state`
- *   rightsWhy(who, ops, now, after) → null, or why his rights do not let this in: { code: 'right', right } or what limitWhy says
- *   sortOut(who, groups, now) → { stay, refused: [{ key, why }] }      of the groups of a plan (central-join.js), those his rights leave out in any case. What stays is still checked whole, all of it together
+ *   rightsWhy(who, ops, now, after, how) → null, or why his rights do not let this in: { code: 'right', right } or what limitWhy says (how: its `sheets`)
+ *   sortOut(who, groups, now, how) → { stay, refused: [{ key, why }] }      of the groups of a plan (central-join.js), those his rights leave out in any case. What stays is still checked whole, all of it together
  */
 import { limited, limitWhy, rightsNeeded, askMany } from './central-rights.js';
 import { putSteps } from './live.js';
@@ -24,18 +24,18 @@ export function lightCopy(state, ops) {
   return out;
 }
 
-export function rightsWhy(who, ops, now, after) { for (const right of rightsNeeded(ops)) if (!who.rights.includes(right)) return { code: 'right', right }; return limitWhy(who, ops, now, after); }
+export function rightsWhy(who, ops, now, after, how) { for (const right of rightsNeeded(ops)) if (!who.rights.includes(right)) return { code: 'right', right }; return limitWhy(who, ops, now, after, how); }
 
-export function sortOut(who, groups, now) {
+export function sortOut(who, groups, now, how) {
   const out = new Map(), right = (g) => { for (const r of rightsNeeded(g.ops)) if (!who.rights.includes(r)) return { code: 'right', right: r }; return null; };
   for (const g of groups) { const why = right(g); if (why) out.set(g, why); }
   const rest = groups.filter((g) => !out.has(g)), may = (list) => { const ops = list.flatMap((g) => g.ops); return ops.length ? putSteps(lightCopy(now, ops), ops) : now; };
   if (limited(who) && rest.length) try {
     // each by itself, but with all the others done: a new joint goes by a new beam that is a group of its own
-    const all = may(rest); askMany(() => { for (const g of rest) { const why = limitWhy(who, g.ops, now, all); if (why) out.set(g, why); } });
+    const all = may(rest); askMany(() => { for (const g of rest) { const why = limitWhy(who, g.ops, now, all, how); if (why) out.set(g, why); } });
     // one that was refused only for what another refused one does (that one moves the beam away) is looked at again with what stays
-    const stay = rest.filter((g) => !out.has(g)), no = askMany(() => rest.filter((g) => out.has(g) && !limitWhy(who, g.ops, now, now)));   // (what is outside already as it is now stays out)
-    if (no.length && no.length <= AGAIN) { const base = may(stay); for (const g of no) { const why = limitWhy(who, g.ops, now, may2(base, g.ops)); if (why) out.set(g, why); else out.delete(g); } }
+    const stay = rest.filter((g) => !out.has(g)), no = askMany(() => rest.filter((g) => out.has(g) && !limitWhy(who, g.ops, now, now, how)));   // (what is outside already as it is now stays out)
+    if (no.length && no.length <= AGAIN) { const base = may(stay); for (const g of no) { const why = limitWhy(who, g.ops, now, may2(base, g.ops), how); if (why) out.set(g, why); else out.delete(g); } }
   } catch { for (const g of rest) out.delete(g); }   // it cannot be told this way: the whole check does
   return { stay: groups.filter((g) => !out.has(g)), refused: [...out].map(([g, why]) => ({ key: g.key, why })) };
 }
