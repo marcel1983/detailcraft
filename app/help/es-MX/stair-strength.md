@@ -2,13 +2,13 @@
 title: Revisar la resistencia de una escalera
 summary: Calcule las cargas, fuerzas y resistencia de una escalera de acero con sus descansos según AISC 360-22 y la Guía de Diseño 34 del AISC, vea qué no alcanza, use tamaños mayores y entregue un informe al ingeniero. Es una ayuda hasta que un ingeniero la revise.
 keywords: resistencia de escalera, revisión de escalera, cálculo de escalera, zanca, flecha del peldaño, viga de descanso, carga en barandal, pasamanos, vibración, carga viva, LRFD, ASD, AISC 360, Guía de Diseño 34, ASCE 7, viento, sismo, informe, ingeniero
-from: 346b46ec
+from: 795e7cc4
 ---
 
 Una [escalera con giros, descansos y niveles](topic:steel-stair#stairs-with-turns-landings-and-storeys) se puede revisar con las cargas que usted da. DetailCraft arma un marco con sus zancas, descansos, postes, tensores, ménsulas y contravientos, con los apoyos propios de la escalera, y revisa cada pieza y conexión.
 
 :::warning
-Es una **ayuda hasta que un ingeniero la revise**. El ingeniero estructural responsable tiene que revisar las cargas, las suposiciones y los resultados. Lo que no se calcula dice **sin revisar**, con el motivo, y una escalera con un renglón así nunca aparece como aprobada.
+Es una **ayuda hasta que un ingeniero la revise**. El ingeniero estructural responsable tiene que revisar las cargas, las suposiciones y los resultados. Lo que no se calcula dice **sin revisar**, con el motivo, y una escalera con un renglón así nunca aparece como aprobada. Cuando una pieza que carga no tiene revisión de lo que carga, como una zanca de un acero que el programa no conoce o un peldaño de rejilla, el resultado empieza con **Sin revisar** y nombra esas piezas; la razón que va al lado es la de lo demás.
 :::
 
 ## Revisar una escalera

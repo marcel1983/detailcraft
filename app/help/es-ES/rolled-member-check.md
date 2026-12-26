@@ -2,13 +2,13 @@
 title: Comprobar elementos curvados
 summary: Esfuerzos sobre la curva real de arcos, vigas curvas y zancas helicoidales, y su resistencia según AISC 360-22 con la Guía de Diseño 33 del AISC. Lo que tiene que decir usted, lo que se comprueba y lo que no. Una ayuda para la revisión del ingeniero.
 keywords: elemento curvado, barra curva, arco, viga curva, hélice, zanca helicoidal, escalera de caracol, análisis, comprobación de resistencia, torsión, pandeo, AISC 360, Guía de Diseño 33, LRFD, ASD, nieve, carga desbalanceada, empuje
-from: df82e1eb
+from: c86d5969
 ---
 
 La pestaña {{ui:Análisis}} sigue por su curva real a un elemento hecho con {{ui:Curva…}} o con {{ui:Curva: flecha (0 = recto)}}, y el bloque {{ui:Comprobación de elementos curvados}} comprueba su resistencia.
 
 :::warning
-Es una **ayuda de cálculo**. El ingeniero responsable tiene que revisar las normas, los apoyos, las cargas, las combinaciones y dónde está sujeto cada elemento. Un estado límite que no está programado, o al que le falta algo de usted, dice **sin comprobar** y por qué, y entonces el elemento nunca aparece como dentro de su resistencia.
+Es una **ayuda de cálculo**. El ingeniero responsable tiene que revisar las normas, los apoyos, las cargas, las combinaciones y dónde está sujeto cada elemento. Un estado límite que no está programado, o al que le falta algo de usted, dice **sin comprobar** y por qué, y entonces el elemento nunca aparece como dentro de su resistencia. Cuando lo que falta es la comprobación de su esfuerzo principal, como el pandeo de un arco del que no ha dicho cómo está sujeto, o la torsión de un perfil I, ninguna razón representa al elemento: las líneas que sí se calcularon se siguen listando.
 :::
 
 ## Qué hace el análisis con una curva

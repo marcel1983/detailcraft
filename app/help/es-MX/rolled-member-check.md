@@ -2,13 +2,13 @@
 title: Revisar miembros rolados
 summary: Fuerzas sobre la curva real de arcos, vigas curvas y zancas helicoidales, y su resistencia según AISC 360-22 con la Guía de Diseño 33 del AISC. Lo que usted tiene que decir, lo que se revisa y lo que no. Una ayuda para la revisión del ingeniero.
 keywords: miembro rolado, miembro curvo, arco, viga curva, hélice, zanca helicoidal, escalera de caracol, análisis, revisión de resistencia, torsión, pandeo, AISC 360, Guía de Diseño 33, LRFD, ASD, nieve, carga desbalanceada, empuje
-from: df82e1eb
+from: c86d5969
 ---
 
 La pestaña {{ui:Análisis}} sigue por su curva real a un miembro hecho con {{ui:Curva…}} o con {{ui:Curva: flecha (0 = recto)}}, y el bloque {{ui:Revisión de miembros rolados}} revisa su resistencia.
 
 :::warning
-Es una **ayuda de cálculo**. El ingeniero responsable tiene que revisar las normas, los apoyos, las cargas, las combinaciones y dónde está sujeto cada miembro. Un estado límite que no está programado, o al que le falta algo de usted, dice **sin revisar** y por qué, y entonces el miembro nunca aparece como dentro de su resistencia.
+Es una **ayuda de cálculo**. El ingeniero responsable tiene que revisar las normas, los apoyos, las cargas, las combinaciones y dónde está sujeto cada miembro. Un estado límite que no está programado, o al que le falta algo de usted, dice **sin revisar** y por qué, y entonces el miembro nunca aparece como dentro de su resistencia. Cuando lo que falta es la revisión de su fuerza principal, como el pandeo de un arco del que no ha dicho cómo está sujeto, o la torsión de un perfil I, ninguna razón representa al miembro: los renglones que sí se calcularon se siguen listando.
 :::
 
 ## Qué hace el análisis con una curva
