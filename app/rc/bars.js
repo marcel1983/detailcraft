@@ -8,7 +8,7 @@
  *   hookTail(bar, deg, code, kind)    → straight extension past a hook's bend (mm) + clause
  *   segments(pts, rc)                 → [{ k:'L', a, b } | { k:'A', a, m, b, c, r, angle }]   tangent points and mid-arc points
  *   centerLength(pts, rc)             → exact centre-line length (straight legs shortened at each bend + the arcs)
- *   outDims(shape, pts, bar, rc)      → out-to-out schedule dimensions { A, B, C } (as rebar.js measures footing bars)
+ *   outDims(shape, pts, bar, rc)      → out-to-out schedule dimensions { A, B, C }, with D for Z (as rebar.js measures footing bars)
  *   cutLength(shape, pts, bar)        → ASTM bars: the centre line; BS bars with shapes S / L / U: BS 8666:2020 shape codes 00 / 11 / 21
  *   closedTie(…, rc)                  → vertices of a closed tie: sides on the outside size, each hook round the corner bar, then its tail
  *   hookMissing(shape, pts, rc)       → mm a 135° tie lacks because its hooks begin before the corner (a file of an earlier version)
@@ -26,7 +26,8 @@
  *
  * Shapes (DetailCraft's codes): S straight · L one 90° bend · U two 90° bends the same way · T closed tie / stirrup with two 135°
  * hooks (A, B outside width and height, C the hook tail) · T90 the same with two 90° hooks, each tail along the next side · X a crosstie, 135° at one end and 90° at the other, X135 with 135° at both (A outside to outside of the
- * hooks, B and C their straight tails) · K a bar with any other bends (dims are the leg lengths).
+ * hooks, B and C their straight tails) · Z a bar bent to one side and back, its ends side by side (a column's bar that goes in to the lap: A, B, C its legs on the axis,
+ * from bend to bend, D how far one end runs from the line of the other, axis to axis) · K a bar with any other bends (dims are the leg lengths).
  */
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -98,6 +99,8 @@ export function legs(pts) { const o = []; for (let i = 1; i < pts.length; i++) o
 /** How far the bar turns at vertex i (radians). */
 function turnAt(pts, i) { return Math.acos(Math.max(-1, Math.min(1, dot(norm(sub(pts[i], pts[i - 1])), norm(sub(pts[i + 1], pts[i])))))); }
 
+/** How far the last leg of a bar bent to one side and back runs from the line of the first: between their axes. */
+function offsetOf(pts) { const a = norm(sub(pts[1], pts[0])), d = sub(pts[3], pts[0]); return len(sub(d, mul(a, dot(d, a)))); }
 /** Out-to-out schedule dimensions. */
 export function outDims(shape, pts, bar, rc = 0) {
   const L = legs(pts), h = bar.db / 2;
@@ -112,6 +115,7 @@ export function outDims(shape, pts, bar, rc = 0) {
     const t1 = turnAt(pts, 1), t2 = turnAt(pts, 2), past = (t) => (t > 0.6 * Math.PI ? Math.SQRT2 * rc : 0);
     return { A: L[1] - past(t1) - past(t2) + 2 * h, B: L[0] - rc * Math.tan(t1 / 2), C: L[2] - rc * Math.tan(t2 / 2) };
   }
+  if (shape === 'Z' && L.length === 3) return { A: L[0], B: L[1], C: L[2], D: offsetOf(pts) };
   const o = {}; L.forEach((v, i) => { o['ABCDEFGH'[i] || 'X' + i] = v; }); return o;
 }
 

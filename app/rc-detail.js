@@ -8,7 +8,7 @@
  *   rcBuild(state)            → { items: [{ el, res, checks }], loose: { groups, byGroup }, schedule: { rows, byElement }, byId, labels }
  *   mergeSchedule(foot, rc)   → the schedule detailcraft.js keeps: footing rows then the structure's rows (one table, one CSV, one total)
  *   rcProblems(rb, labelOf)   → [problem]                                  the checks that fail (and supports nobody gave), shared shape
- *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams, or whose bars stand beside those of its columns
+ *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams, or whose bars stand beside those of its columns; and of a column whose bars bend into the lap above
  *   checkText(c)              → the check in words (rc.chk.<code>)
  *   anchorsWith(state, el, settings) → the element's anchorages with other settings: what a change of them would do
  *   barOf(name)               → a bar of rebar.js, or a size read from a file (Ø<d>)
@@ -23,6 +23,7 @@ import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { outDims, centerLength } from './rc/bars.js';
 import { cleanBarSettings } from './rc/bar-settings.js';
+import { heightsToSay } from './rc/column-sheet.js';
 import { barsWords } from './rc-ties.js';
 import { hookWords } from './rc-hooks.js';
 import { bookOf } from './bar-sent.js';
@@ -62,7 +63,7 @@ export function cleanOne(e) { const r = cleanElement(e, barsMap); if (!r.ok) thr
 export function cleanRc(j, uid = (id, p) => id || p + '1') {
   if (!j || typeof j !== 'object') return null;
   const out = { settings: cleanSettings(j.settings), elements: [], loose: [] };
-  const warnings = [], unsaid = [], unread = cleanBarSettings(j.settings).bad;
+  const warnings = [], unsaid = [], unbent = [], unread = cleanBarSettings(j.settings).bad;
   if (unread.length) warnings.push(t('rc.warn.settings', { what: unread.map((k) => t('rc.set.' + k)).join(', ') }));
   const mt = cleanMeshTypes(j.meshTypes);   // MW.407: saved mesh sheet types (kept with the structure; a file from before has none)
   if (mt.length) out.meshTypes = mt;
@@ -71,10 +72,12 @@ export function cleanRc(j, uid = (id, p) => id || p + '1') {
     if (!r.ok) { warnings.push(errText(r)); continue; }
     if (r.element.innerDropped > (Number.isInteger(e.innerDropped) && e.innerDropped > 0 ? e.innerDropped : 0)) warnings.push(t('rc.warn.inner', { name: r.element.name || t('rc.kind.' + e.kind), n: r.element.innerDropped }));
     if (e.kind === 'beam' && e.under !== undefined && e.under !== null && r.element.under === undefined) unsaid.push(r.element.name || t('rc.kind.beam') + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
+    if (e.kind === 'column' && e.crank !== undefined && e.crank !== null && r.element.crank === undefined) unbent.push(r.element.name || t('rc.kind.column') + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
     const ph = Number(e.phase);
     out.elements.push({ id: uid(e.id, 'r'), phase: Number.isInteger(ph) && ph >= 1 && ph <= 999 ? ph : 1, ...r.element });
   }
   if (unsaid.length) warnings.push(t('rc.warn.under', { n: unsaid.length, names: unsaid.slice(0, 3).join(', ') + (unsaid.length > 3 ? ', …' : '') }));
+  if (unbent.length) warnings.push(t('rc.warn.crank', { n: unbent.length, names: unbent.slice(0, 3).join(', ') + (unbent.length > 3 ? ', …' : '') }));
   let dropped = 0;
   for (const b of (Array.isArray(j.loose) ? j.loose : []).slice(0, MAX_LOOSE)) {
     const c = cleanLoose(b, BARS);
@@ -215,6 +218,7 @@ export function checkText(c) {
 /** What the shop has to know of a beam at its columns, for the notes of its sheet (rc/joints.js). */
 export function sheetNotes(it) {
   const of = (code) => it.checks.find((c) => c.code === code)?.vars, a = of('fit-top'), b = of('fit-bot');
+  const k = it.res.info?.crank, R = it.res.info?.runs, ties = R ? [t(R.joints.every((j) => j.left) ? 'rc.sheet.jt.left' : R.joints.some((j) => j.left) ? 'rc.sheet.jt.some' : 'rc.sheet.jt')] : []; if (it.el.kind === 'column') { const at = heightsToSay({ el: it.el, info: it.res.info }); if (at.length) ties.push(t('rc.sheet.ties.at', { list: at.join(', ') })); } if (it.el.kind === 'column' && !k?.shift) return ties; if (k?.shift) { const v = of('crank'); return [...ties, t('rc.sheet.crank', { up: v.up, low: Math.round(k.low), high: Math.round(k.high), by: v.by }), t('rc.sheet.crank.ties')]; }
   return [...(of('joint') || of('joint-one') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : []),
     ...['top', 'bot'].filter((r) => it.res.info?.aside?.[r]?.moved.length).map((r) => t('rc.sheet.aside', { role: t('rc.role.' + r), at: it.res.info[r].ys.map((y) => Math.round(it.el.w / 2 + y)).join(', ') }))];
 }

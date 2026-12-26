@@ -67,7 +67,7 @@ export const barLabel = (name, naming = 'imperial') => { const b = BARS.get(name
 /** A shape's code in a schedule: 'dc' (S / L / U), 'aci' (ACI 315-99 Fig. 10), 'bs8666'. */
 export function shapeCode(shape, standard = 'dc') {
   if (standard === 'bs8666') return { S: '00', L: '11', U: '21' }[shape] || shape;
-  if (standard === 'aci') return shape === 'U' ? '2' : shape === 'X135' ? shape : '';   // X135 has the same A, B and C as X: its own name tells the bender of the second hook of 135°
+  if (standard === 'aci') return shape === 'U' ? '2' : shape === 'X135' || shape === 'Z' ? shape : '';   // X135 has the same A, B and C as X: its own name tells the bender of the second hook of 135°; Z has a D
   return shape;
 }
 /** The schedule's A, B, C in the chosen standard's order (BS 8666 shape 21 has the middle as B). */
@@ -342,18 +342,18 @@ export function bendingSchedule(footings, { settings = null, book = null } = {})
 }
 
 /** What the list cannot say of a bar in its three dimensions: it has a shape without a name, and maybe more sides than A, B and C. '' for any other. */
-export const beyondList = (r) => (/^(S|L|U|T|T90|X|X135)$/.test(r.shape) ? '' : t(Object.keys(r.dims).filter((k) => r.dims[k] !== undefined).length > 3 ? 'bar2.list.more-sides' : 'bar2.list.no-form'));
+export const beyondList = (r) => (/^(S|L|U|T|T90|X|X135|Z)$/.test(r.shape) ? '' : t(Object.keys(r.dims).filter((k) => r.dims[k] !== undefined).length > 3 ? 'bar2.list.more-sides' : 'bar2.list.no-form'));
 
 /**
  * Bending schedule as CSV rows (header first). names (a project that writes its lists of bars the newer way, sheet-gen.js barListOn): (row) → the elements a bar is in, in words; the list then has the
  * element, the steel and what it cannot say as further columns, after all it had before, so that who reads it by place still can.
  */
 export function scheduleTable(rows, { codes = 'dc', naming = 'imperial', names = null } = {}) {
-  const mm = (v) => v === undefined ? '' : String(Math.round(v));
-  const head = ['mark', 'size', 'shape', 'a', 'b', 'c', 'count', 'cut', 'total-length', 'kg-m', 'weight-each', 'total-weight', 'used-for', ...(names ? ['element', 'steel', 'note'] : [])].map((k) => t('rebar.col.' + k));
+  const mm = (v) => v === undefined ? '' : String(Math.round(v)), four = rows.some((r) => r.shape === 'Z');   // the fourth dimension of a bar bent to one side and back, last of all and only in a list that has one
+  const head = ['mark', 'size', 'shape', 'a', 'b', 'c', 'count', 'cut', 'total-length', 'kg-m', 'weight-each', 'total-weight', 'used-for', ...(names ? ['element', 'steel', 'note'] : []), ...(four ? ['d'] : [])].map((k) => t('rebar.col.' + k));
   const body = rows.map((r) => { const d = scheduleDims(r.shape, r.dims, codes); return [r.mark, barLabel(r.bar, naming), shapeCode(r.shape, codes), mm(d.A), mm(d.B), mm(d.C), String(r.count), mm(r.length),
-    (r.totalLength / 1000).toFixed(2), r.mass.toFixed(3), r.unitWeight.toFixed(2), r.totalWeight.toFixed(1), r.roles.join('; '), ...(names ? [names(r), r.grade || t('bar2.list.no-steel'), beyondList(r)] : [])]; });
+    (r.totalLength / 1000).toFixed(2), r.mass.toFixed(3), r.unitWeight.toFixed(2), r.totalWeight.toFixed(1), r.roles.join('; '), ...(names ? [names(r), r.grade || t('bar2.list.no-steel'), beyondList(r)] : []), ...(four ? [r.shape === 'Z' ? mm(d.D) : ''] : [])]; });
   const total = rows.reduce((s, r) => s + r.totalWeight, 0);
-  body.push([t('rebar.total'), '', '', '', '', '', String(rows.reduce((s, r) => s + r.count, 0)), '', (rows.reduce((s, r) => s + r.totalLength, 0) / 1000).toFixed(2), '', '', total.toFixed(1), '', ...(names ? ['', '', ''] : [])]);
+  body.push([t('rebar.total'), '', '', '', '', '', String(rows.reduce((s, r) => s + r.count, 0)), '', (rows.reduce((s, r) => s + r.totalLength, 0) / 1000).toFixed(2), '', '', total.toFixed(1), '', ...(names ? ['', '', ''] : []), ...(four ? [''] : [])]);
   return [head, ...body];
 }

@@ -172,7 +172,7 @@ import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen, barListOn } from './sheet-gen.js';
 import { usesSays, usesFace, saysFiller } from './sheet-says.js';
-import { usesBars2, usesBars3, usesBars4, usesBars5 } from './bars2.js';
+import { usesBars2, usesBars3, usesBars4, usesBars5, usesBars6 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { sendGuard } from './send-guard.js';
 import { readSendings, sendingCopies } from './send-rec.js';   // what was sent to production
@@ -220,7 +220,8 @@ export const VERSION_QUAKE = 40;      // written only when an earthquake was giv
 export const VERSION_BARS5 = 41;      // written only when the sheets of the beams are laid out clear of the bars or their bars are set beside those of the columns (bars2.js usesBars5): a build before it would drop it, and make other bars. It says it cannot read the file
 export const VERSION_FRAME = 42;      // written only when the analysis says how fine the frequencies are, which edition the round tubes are of, or which combinations were made and what the typed ones are for (analysis-newer.js): an older build would drop it without a word, and check other combinations. It says it cannot read the file.
 export const VERSION_ANCHOR = 43;     // written only when a tank has anchor rods and chairs, or a rod keeps its nuts (tank-anchor.js usesTankAnchor): an older build would not take its form. It says it cannot read the file
-export const VERSION_LAST = VERSION_ANCHOR, NOT_HERE = [25, 27, 32, 33, 36, 37, 39];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_BARS6 = 45;      // written only when the bars of the columns bend into the lap of a narrower one above, or their ties are set out by their joints with beams (bars2.js usesBars6): a build before it would drop it, and make other bars. It says it cannot read the file. (44 is of other work)
+export const VERSION_LAST = VERSION_BARS6, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -553,7 +554,8 @@ export class Model {
     if (usesTankQuake(this.state)) out.version = VERSION_QUAKE;
     if (usesBars5(this.state)) out.version = VERSION_BARS5;
     if (usesNewerAnalysis(this.state)) out.version = VERSION_FRAME;
-    if (usesTankAnchor(this.state)) out.version = VERSION_ANCHOR;   // the highest last
+    if (usesTankAnchor(this.state)) out.version = VERSION_ANCHOR;
+    if (usesBars6(this.state)) out.version = VERSION_BARS6;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1199,7 +1201,7 @@ class Tx {
   removeFootings(ids) { const set = new Set(ids); this._s.footings = this._s.footings.filter((f) => !set.has(f.id)); this._dropConnIds(); }
 
   // ---- reinforced concrete (0.9 RC.1, rc-detail.js) ----
-  rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc(barListOn(this._s) ? { inner: 'rule', hookR: 'auto', hookO: 'auto', fit: 'x', fitGap: 5, sheet: 3 } : {}), elements: [], loose: [] }; return this._s.rc; }
+  rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc(barListOn(this._s) ? { inner: 'rule', hookR: 'auto', hookO: 'auto', fit: 'x', fitGap: 5, crank: 50, jointTies: 'put', sheet: 3 } : {}), elements: [], loose: [] }; return this._s.rc; }
   dropRcIfEmpty() { const r = this._s.rc; if (r && !r.elements.length && !r.loose.length && !r.touched) delete this._s.rc; }
   addRc(e) {
     const rc = this.rcState();
