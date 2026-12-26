@@ -2,7 +2,7 @@
 title: Analizar el pórtico
 summary: Esfuerzos, reacciones y flechas de las vigas, pilares y riostras tal como están dibujados, bajo las hipótesis y combinaciones de carga que defina. Una ayuda para el análisis, no una comprobación normativa; las comprobaciones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de pórticos, método de la rigidez, cargas, hipótesis de carga, combinación, carga permanente, sobrecarga, peso propio, reacciones, momento flector, cortante, esfuerzo axil, flecha, deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: f6c852de
+from: d3bc3154
 ---
 
 La pestaña {{ui:Análisis}} de la parte inferior calcula los esfuerzos de cada viga, pilar y riostra del modelo, las reacciones en las bases de los pilares y cuánto se flectan las barras, para las cargas que introduzca.
@@ -13,11 +13,13 @@ Es una **ayuda para el análisis, no una comprobación normativa**. El análisis
 
 ## Ejecutarlo
 
+La pestaña tiene cinco pasos, en el orden en que se usan: {{ui:Pórtico}} (cómo sujetan los extremos, las bases y los apoyos), {{ui:Cargas}}, {{ui:Combinaciones}}, {{ui:Resultados}} (calcular y comprobar) e {{ui:Informe}}. El título de cada uno dice cómo está, en rojo cuando falta algo. Abra los que necesite: se quedan abiertos, y lo que tenía a medio escribir no se pierde cuando cambia otra cosa.
+
 1. Abra la pestaña {{ui:Análisis}}.
 2. Seleccione una o más barras en la vista, elija una {{ui:Hipótesis}}, una {{ui:Carga}} y una {{ui:Dirección}}, escriba el valor y pulse {{ui:Añadir carga}}. Una carga repartida a lo largo de una barra se da en kN/m, una carga puntual en kN. {{ui:Hacia abajo (gravedad)}} es la habitual.
 3. Pulse {{ui:Calcular el análisis}}.
 
-La tabla enumera para cada barra el mayor esfuerzo axil N, los cortantes Vz y Vy, los momentos flectores My y Mz, el momento torsor T y su flecha, con el mayor momento primero; haga clic en el nombre de una barra para seleccionarla. Debajo están las reacciones en cada apoyo. {{ui:Sobre el modelo}} dibuja la deformada, o un esfuerzo como diagrama junto a cada barra con su mayor valor escrito en su posición. Los resultados quedan obsoletos en cuanto cambia el modelo: vuelva a calcular. Las cargas y los apoyos siguen al extremo de la barra donde se pusieron; los que se quedan sin sitio aparecen con los resultados.
+La tabla enumera para cada barra el mayor esfuerzo axil N, los cortantes Vz y Vy, los momentos flectores My y Mz, el momento torsor T y su flecha, con el mayor momento primero; haga clic en el nombre de una barra para seleccionarla. Debajo están las reacciones en cada apoyo. {{ui:Sobre el modelo}} dibuja la deformada, o un esfuerzo como diagrama junto a cada barra con su mayor valor escrito en su posición. Los resultados quedan obsoletos en cuanto cambia el modelo: vuelva a calcular. Las cargas y los apoyos siguen a la barra donde se pusieron; los que se quedan sin sitio aparecen con los resultados.
 
 Cada carga, hipótesis y ajuste es un paso de deshacer ({{key:Mod+Z}}) y se guarda en el archivo del modelo.
 
@@ -50,9 +52,22 @@ El análisis empieza con tres: **Permanente** (el peso propio de las barras, seg
 - **Extremos de vigas**: una placa de testa es rígida, una cartela de cortante es articulada. {{ui:Extremos de viga sin conexión}} define el resto. Las **riostras** están articuladas en ambos extremos.
 - Seleccione uno o varios elementos (toda una planta de vigas) para dar a sus extremos, o a las bases de los pilares, una regla propia. Un campo muestra **Mixto** cuando los elementos seleccionados difieren y no cambia nada hasta que elija; una elección se escribe en cada elemento seleccionado en un paso de deshacer (en la compilación de laboratorio).
 - La distancia de una carga puntual desde el inicio de su elemento se puede escribir: seleccione el elemento y cambie el campo junto a la carga en la lista bajo el bloque Cargas (en la compilación de laboratorio).
+- **Apoyos suyos y miembros fuera**: vea [Apoyos y miembros fuera del análisis](topic:frame-analysis#supports-and-members-left-out).
 - Acero en todos los elementos: E = 200 GPa, G = 77 GPa.
 
-Si el pórtico puede moverse sin flectar nada (un mecanismo, como bases articuladas sin arriostramiento en una dirección), el cálculo se detiene e indica dónde y en qué dirección. Primero lista los extremos que no tocan nada, cada uno con el miembro más cercano y a qué distancia está, y {{ui:Mostrarlos}} selecciona sus miembros: una correa que termina junto a un dintel no sostiene nada, y esa es la causa más común. Una primero esos extremos, porque un apoyo puesto ahí escondería la separación. Si no hay extremos sueltos, sujete ese punto con un apoyo, un nudo rígido o una riostra.
+Si el pórtico puede moverse sin flectar nada (un mecanismo, como bases articuladas sin arriostramiento en una dirección), el cálculo se detiene e indica dónde y en qué dirección. Primero lista los extremos que no tocan nada, cada uno con el miembro más cercano y a qué distancia está, y {{ui:Mostrarlos}} selecciona sus miembros: una correa que termina junto a un dintel no sostiene nada, y esa es la causa más común. Una primero esos extremos, porque un apoyo puesto ahí escondería la separación; o deje fuera los que solo están dibujados, con el botón en {{ui:Pórtico}}. Si no hay extremos sueltos, sujete ese punto con un apoyo, un nudo rígido o una riostra.
+
+## Apoyos y miembros fuera del análisis {#supports-and-members-left-out}
+
+**Un apoyo en cualquier lugar.** Las bases de las pilares siguen la regla de arriba. Para sujetar un miembro en otro lugar, abra {{ui:Pórtico}}, seleccione uno o varios miembros y, en {{ui:Apoyos puestos a mano}}, elija el inicio, el final o {{ui:A una distancia}} (mm desde su inicio) y {{ui:Qué sujeta}}: empotrado, articulado, deslizante en X, Y o Z, o libre, que quita la base que dan las reglas. Pulse {{ui:Poner apoyo}}. La lista los muestra todos; ahí puede cambiar o quitar cada uno.
+
+En medio de un miembro, el cálculo lo corta en el apoyo y el modelo no cambia. Las fuerzas, la flecha y las comprobaciones se siguen dando para el miembro completo. El apoyo va con su miembro cuando usted lo mueve, gira, hace su simétrico o copia, y se queda en el mismo lugar de él cuando el miembro se corta o se recorta. Si su miembro o su lugar ya no existen, los resultados lo dicen y dan la forma de quitarlo. Ejemplo: una viga de 6 m con 10 kN/m, sujeta en sus extremos y a 2 m del inicio, da 2,5, 41,25 y 16,25 kN cuando los tres apoyos no se hunden.
+
+**Dejar fuera un miembro.** Selecciónelo y pulse {{ui:Dejar fuera los miembros seleccionados}}: un pasamanos o una correa que solo está dibujada no tiene por qué detener el pórtico. Sigue en el modelo, en los planos y en las listas, pero el cálculo se hace sin su rigidez, su peso, sus cargas, su base ni sus comprobaciones, y sin los apoyos puestos en él. No se inventa nada en su lugar: un pilar que se apoyaba en él no recibe una base. Una carga en un nudo se queda mientras haya ahí otro miembro. {{ui:Reincorporar}} lo deshace.
+
+Un miembro fuera del análisis **nunca cuenta como comprobado**. Se nombra sobre los resultados y en los informes, con las cargas que se fueron con él, hipótesis por hipótesis; sus conexiones dicen «sin comprobar»; la vista 3D lo dibuja con una línea de trazos siempre que se ven resultados o colores; y la pestaña de cimentación dice que faltan sus cargas. Marque {{ui:Mostrar en el modelo los apoyos y los miembros fuera}} para ver ambos en la vista 3D, también antes de calcular.
+
+Un proyecto con un apoyo en medio de un miembro o con un miembro fuera del análisis necesita esta versión para abrirse. La copia para 0.10 va sin ellos, y lo dice.
 
 ## Signos
 

@@ -21075,7 +21075,7 @@
   "frame.leave.about": "Un miembro fuera del análisis sigue en el modelo y en los planos, pero el cálculo se hace sin él: sin su rigidez, su peso, sus cargas, su base ni sus comprobaciones. No queda comprobado.",
   "frame.leave.means": "El cálculo se hace sin ellos: sin su rigidez, peso, cargas, bases ni comprobaciones. Ninguno queda comprobado.",
   "frame.leave.pick": "Seleccione los miembros que quiere dejar fuera.",
-  "frame.leave.all-back": "Devolver todos",
+  "frame.leave.all-back": "Reincorporar todos",
   "frame.leave.with": "Lo que se fue con ellos",
   "frame.leave.sum": "{case}: {what} ({F})",
   "frame.leave.n-loads": {

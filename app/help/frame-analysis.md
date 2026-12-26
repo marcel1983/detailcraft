@@ -14,11 +14,13 @@ It is an **analysis aid, not a code check**. The analysis applies no design code
 
 ## Run it
 
+The tab has five steps, in the order they are used: {{ui:Frame}} (how the ends, bases and supports hold), {{ui:Loads}}, {{ui:Combinations}}, {{ui:Results}} (run it and check it) and {{ui:Report}}. The heading of each one says how it stands, in red when something is missing. Open the ones you need: they stay open, and what you had half typed is not lost when something else changes.
+
 1. Open the {{ui:Analysis}} tab.
 2. Select one or more members in the view, pick a {{ui:Case}}, a {{ui:Load}} and a {{ui:Direction}}, type the value and press {{ui:Add load}}. A load spread along a member is in kN/m, a point load in kN. {{ui:Down (gravity)}} is the usual one.
 3. Press {{ui:Run analysis}}.
 
-The table lists each member's largest axial force N, shears Vz and Vy, bending moments My and Mz, torsion T and its deflection, largest moment first; click a member's name to select it. Below are the reactions at each support. {{ui:On the model}} draws the deflected shape, or one action as a diagram beside each member with its largest value written at its place. The results go out of date as soon as the model changes: run it again. Loads and supports follow the member end they were put on; those left with no place are listed with the results.
+The table lists each member's largest axial force N, shears Vz and Vy, bending moments My and Mz, torsion T and its deflection, largest moment first; click a member's name to select it. Below are the reactions at each support. {{ui:On the model}} draws the deflected shape, or one action as a diagram beside each member with its largest value written at its place. The results go out of date as soon as the model changes: run it again. Loads and supports follow the member they were put on; those left with no place are listed with the results.
 
 Every load, case and setting is one undo step ({{key:Mod+Z}}) and is saved in the model file.
 
@@ -51,9 +53,22 @@ The analysis starts with three: **Dead** (the members' own weight, from their dr
 - **Beam ends**: an end plate is rigid, a shear tab is pinned. {{ui:Beam ends with no connection}} sets the rest. **Braces** are pinned at both ends.
 - Select one member, or several (a whole floor of beams), to give their ends, or the bases of columns, a rule of their own. A field reads **Mixed** when the picked members differ and changes nothing until you choose; a choice is written to every picked member in one undo step (in the lab build).
 - A point load's distance from the start of its member can be typed: select the member and change the field beside the load in the list under the Loads block (in the lab build).
+- **Supports of your own and members left out**: see [Supports and members left out](topic:frame-analysis#supports-and-members-left-out).
 - Steel everywhere: E = 200 GPa, G = 77 GPa.
 
-If the frame can move without bending anything — a mechanism, such as pinned bases with no bracing in one direction — the run stops and says where and which way. It first lists the ends that touch nothing, each with the nearest member and how far away it is, and {{ui:Show them}} selects their members: a purlin that ends beside a rafter holds nothing, and that is the usual cause. Join those first, for a support put there would hide the gap. When no end is loose, hold that place with a support, a rigid joint or a brace.
+If the frame can move without bending anything — a mechanism, such as pinned bases with no bracing in one direction — the run stops and says where and which way. It first lists the ends that touch nothing, each with the nearest member and how far away it is, and {{ui:Show them}} selects their members: a purlin that ends beside a rafter holds nothing, and that is the usual cause. Join those first, for a support put there would hide the gap; or leave out the ones that are only drawn, with the button in {{ui:Frame}}. When no end is loose, hold that place with a support, a rigid joint or a brace.
+
+## Supports and members left out
+
+**A support on any place.** Column bases follow the rule above. To hold a member somewhere else, open {{ui:Frame}}, select one member or several, and under {{ui:Supports put by hand}} choose the start, the end or {{ui:At a distance}} (mm from its start) and {{ui:What it holds}}: fixed, pinned, a slide along X, Y or Z, or free, which takes away the base the rules give. Press {{ui:Put support}}. The list shows them all; change or remove each one there.
+
+In the middle of a member, the calculation cuts it at the support and the model does not change. Forces, deflection and checks are still given for the whole member. The support goes with its member when you move, turn, mirror or copy it, and stays at the same place of it when the member is cut or trimmed. If its member or its place is gone, the results say so, with a way to remove it. Example: a beam of 6 m with 10 kN/m, held at its ends and at 2 m from the start, gives 2.5, 41.25 and 16.25 kN when the three supports do not sink.
+
+**Leave a member out.** Select it and press {{ui:Leave out the selected members}}: a handrail or a purlin that is only drawn need not stop the frame. It stays in the model, the drawings and the lists, but the calculation goes without its stiffness, weight, loads, base and checks, and without the supports put on it. Nothing is made up in its place: a column that stood on it gets no base. A load at a joint stays while another member is there. {{ui:Bring back}} undoes it.
+
+A member left out is **never counted as checked**. It is named above the results and in the reports, with the loads that went with it, case by case; its connections read "not checked"; the 3D view draws it with a dashed line whenever results or colors show; and the Foundation tab says that its loads are missing. Tick {{ui:Show the supports and the members left out on the model}} to see both on the 3D view, before a run too.
+
+A project with a support in the middle of a member or with a member left out needs this version to be opened. The copy for 0.10 goes without them, and says so.
 
 ## Signs
 

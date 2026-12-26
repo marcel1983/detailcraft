@@ -4,12 +4,13 @@ summary: Refuerzo colocado según una regla, malla soldada, plantillas de conexi
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, traslapes, traslapes escalonados, separación de varillas, montaje, grúas, vista 3D, placas de extremo, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: 9f460405
+from: 05f33e01
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **El análisis en cinco pasos, apoyos en cualquier lugar y miembros fuera.** La pestaña de análisis va de {{ui:Marco}} a {{ui:Informe}} y cada paso dice cómo está. Un apoyo puede ir en cualquier lugar de cualquier miembro, y va con él. Un miembro que solo está dibujado se puede dejar fuera del cálculo: se nombra como no revisado, con las cargas que se fueron con él. Las copias de un miembro ahora llevan sus apoyos. Un proyecto que use esto necesita esta versión ([Apoyos y miembros fuera del análisis](topic:frame-analysis#supports-and-members-left-out)).
 - **¿Se puede meter la viga?** {{ui:Problemas}} compara ahora cada viga a nivel con el espacio entre sus apoyos, y dice con cifras cuándo es demasiado larga, no tiene juego o no se puede girar para meterla. Vea [Se puede meter la viga](topic:constructability#can-the-beam-be-brought-in).
 - **Espacio para la llave en todos los pernos.** Ahora también se revisan los pernos de los marcos y las escaleras, y los que usted coloca sueltos, con un solo renglón para las uniones iguales. Vea [Un perno al que una llave no alcanza](topic:constructability#a-bolt-a-wrench-cannot-reach).
 - **Pernos en obra por lugar.** Una lista nueva para la cuadrilla de montaje dice cuántos pernos, anclas, tuercas y rondanas de cada medida enviar, con los de repuesto, y a dónde va cada uno: nivel, lugar en los ejes y marcas. Está en {{ui:Más}} de {{ui:Salida}}, en PDF, Excel o CSV, y al final del libro con todas las listas. Un reporte propio que use sus columnas nuevas necesita esta versión. Vea [Pernos en obra por lugar](topic:marks-and-bom#site-bolts-by-place).

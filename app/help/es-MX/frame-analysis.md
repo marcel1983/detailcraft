@@ -2,7 +2,7 @@
 title: Analizar el marco
 summary: Fuerzas, reacciones y deflexiones de vigas, columnas y contraventeos tal como están dibujados, bajo casos de carga y combinaciones que defina. Una ayuda de análisis, no una revisión de código; las revisiones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de marco, método de rigideces, cargas, caso de carga, combinación, carga muerta, carga viva, peso propio, reacciones, momento flector, cortante, fuerza axial, deflexión, forma deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: f6c852de
+from: d3bc3154
 ---
 
 La pestaña {{ui:Análisis}} en la parte inferior encuentra las fuerzas en cada viga, columna y contraventeo del modelo, las reacciones en las bases de las columnas y cuánto se flexionan los miembros, para las cargas que usted indique.
@@ -13,11 +13,13 @@ Es una **ayuda de análisis, no una revisión de código**. El análisis no apli
 
 ## Ejecutarlo
 
+La pestaña tiene cinco pasos, en el orden en que se usan: {{ui:Marco}} (cómo sujetan los extremos, las bases y los apoyos), {{ui:Cargas}}, {{ui:Combinaciones}}, {{ui:Resultados}} (ejecutar y revisar) e {{ui:Informe}}. El título de cada uno dice cómo está, en rojo cuando falta algo. Abra los que necesite: se quedan abiertos, y lo que tenía a medio escribir no se pierde cuando cambia otra cosa.
+
 1. Abra la pestaña {{ui:Análisis}}.
 2. Seleccione uno o más miembros en la vista, elija un {{ui:Caso}}, una {{ui:Carga}} y una {{ui:Dirección}}, escriba el valor y pulse {{ui:Agregar carga}}. Una carga repartida a lo largo de un miembro va en kN/m; una carga puntual, en kN. {{ui:Hacia abajo (gravedad)}} es la habitual.
 3. Pulse {{ui:Ejecutar análisis}}.
 
-La tabla enumera para cada miembro la fuerza axial N mayor, los cortantes Vz y Vy, los momentos flectores My y Mz, la torsión T y su deflexión, con el momento mayor primero; haga clic en el nombre de un miembro para seleccionarlo. Debajo están las reacciones en cada apoyo. {{ui:Sobre el modelo}} dibuja la forma deformada, o una acción como diagrama junto a cada miembro con su valor mayor escrito en su lugar. Los resultados quedan desactualizados en cuanto cambia el modelo: vuelva a ejecutarlo. Las cargas y los apoyos siguen al extremo del miembro donde se pusieron; los que se quedan sin lugar aparecen con los resultados.
+La tabla enumera para cada miembro la fuerza axial N mayor, los cortantes Vz y Vy, los momentos flectores My y Mz, la torsión T y su deflexión, con el momento mayor primero; haga clic en el nombre de un miembro para seleccionarlo. Debajo están las reacciones en cada apoyo. {{ui:Sobre el modelo}} dibuja la forma deformada, o una acción como diagrama junto a cada miembro con su valor mayor escrito en su lugar. Los resultados quedan desactualizados en cuanto cambia el modelo: vuelva a ejecutarlo. Las cargas y los apoyos siguen al miembro donde se pusieron; los que se quedan sin lugar aparecen con los resultados.
 
 Cada carga, caso y ajuste es un paso de deshacer ({{key:Mod+Z}}) y se guarda en el archivo del modelo.
 
@@ -50,9 +52,22 @@ El análisis empieza con tres: **Muerta** (el peso propio de los miembros, a par
 - **Extremos de viga**: una placa de extremo es rígida; una placa de cortante es articulada. {{ui:Extremos de viga sin conexión}} define el resto. Los **contraventeos** están articulados en ambos extremos.
 - Seleccione uno o varios miembros (todo un piso de vigas) para dar a sus extremos, o a las bases de las columnas, una regla propia. Un campo muestra **Mixto** cuando los miembros seleccionados difieren y no cambia nada hasta que elija; una elección se escribe en cada miembro seleccionado en un paso de deshacer (en la compilación de laboratorio).
 - La distancia de una carga puntual desde el inicio de su miembro se puede escribir: seleccione el miembro y cambie el campo junto a la carga en la lista bajo el bloque Cargas (en la compilación de laboratorio).
+- **Apoyos suyos y miembros fuera**: vea [Apoyos y miembros fuera del análisis](topic:frame-analysis#supports-and-members-left-out).
 - Acero en todo: E = 200 GPa, G = 77 GPa.
 
-Si el marco puede moverse sin flexionar nada (un mecanismo, como bases articuladas sin contraventeo en una dirección), la ejecución se detiene y dice dónde y en qué dirección. Primero lista los extremos que no tocan nada, cada uno con el miembro más cercano y a qué distancia está, y {{ui:Mostrarlos}} selecciona sus miembros: una correa que termina junto a una viga de marco no sostiene nada, y esa es la causa más común. Una primero esos extremos, porque un apoyo puesto ahí escondería la separación. Si no hay extremos sueltos, sujete ese punto con un apoyo, una unión rígida o un contraventeo.
+Si el marco puede moverse sin flexionar nada (un mecanismo, como bases articuladas sin contraventeo en una dirección), la ejecución se detiene y dice dónde y en qué dirección. Primero lista los extremos que no tocan nada, cada uno con el miembro más cercano y a qué distancia está, y {{ui:Mostrarlos}} selecciona sus miembros: una correa que termina junto a una viga de marco no sostiene nada, y esa es la causa más común. Una primero esos extremos, porque un apoyo puesto ahí escondería la separación; o deje fuera los que solo están dibujados, con el botón en {{ui:Marco}}. Si no hay extremos sueltos, sujete ese punto con un apoyo, una unión rígida o un contraventeo.
+
+## Apoyos y miembros fuera del análisis {#supports-and-members-left-out}
+
+**Un apoyo en cualquier lugar.** Las bases de las columnas siguen la regla de arriba. Para sujetar un miembro en otro lugar, abra {{ui:Marco}}, seleccione uno o varios miembros y, en {{ui:Apoyos puestos a mano}}, elija el inicio, el final o {{ui:A una distancia}} (mm desde su inicio) y {{ui:Qué sujeta}}: empotrado, articulado, deslizante en X, Y o Z, o libre, que quita la base que dan las reglas. Pulse {{ui:Poner apoyo}}. La lista los muestra todos; ahí puede cambiar o quitar cada uno.
+
+En medio de un miembro, el cálculo lo corta en el apoyo y el modelo no cambia. Las fuerzas, la deflexión y las revisiones se siguen dando para el miembro completo. El apoyo va con su miembro cuando usted lo mueve, gira, refleja o copia, y se queda en el mismo lugar de él cuando el miembro se corta o se recorta. Si su miembro o su lugar ya no existen, los resultados lo dicen y dan la forma de quitarlo. Ejemplo: una viga de 6 m con 10 kN/m, sujeta en sus extremos y a 2 m del inicio, da 2.5, 41.25 y 16.25 kN cuando los tres apoyos no se hunden.
+
+**Dejar fuera un miembro.** Selecciónelo y pulse {{ui:Dejar fuera los miembros seleccionados}}: un pasamanos o una correa que solo está dibujada no tiene por qué detener el marco. Sigue en el modelo, en los planos y en las listas, pero el cálculo se hace sin su rigidez, su peso, sus cargas, su base ni sus revisiones, y sin los apoyos puestos en él. No se inventa nada en su lugar: una columna que se apoyaba en él no recibe una base. Una carga en un nudo se queda mientras haya ahí otro miembro. {{ui:Devolver}} lo deshace.
+
+Un miembro fuera del análisis **nunca cuenta como revisado**. Se nombra sobre los resultados y en los informes, con las cargas que se fueron con él, caso por caso; sus conexiones dicen «sin revisar»; la vista 3D lo dibuja con una línea de trazos siempre que se ven resultados o colores; y la pestaña de cimentación dice que faltan sus cargas. Marque {{ui:Mostrar en el modelo los apoyos y los miembros fuera}} para ver ambos en la vista 3D, también antes de ejecutar.
+
+Un proyecto con un apoyo en medio de un miembro o con un miembro fuera del análisis necesita esta versión para abrirse. La copia para 0.10 va sin ellos, y lo dice.
 
 ## Signos
 
