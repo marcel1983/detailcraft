@@ -11,7 +11,7 @@
  */
 import { spot, deckOf } from './stair-path.js';
 import { landOf } from './stair-rec.js';
-import { r1, filletOf, roundOf } from './stair-kit.js';
+import { r1, filletOf, roundOf, roundCut } from './stair-kit.js';
 import { beamWidth } from './stair-steps.js';
 
 // i18n-ignore: part roles and weld notes: written into marks, cut list, NC, IFC and matched by name
@@ -151,7 +151,7 @@ export function makeLanding(kit, G, l, Z) {
     for (let i = 0; i < n; i++) {
       const y = 100 + (wide - 200) * i / (n - 1), drop = Math.max(300, Math.min(arm * 0.8, z - bdp / 2 - 50)), ak = kit.beam({ key: l.id + 'arm' + (i + 1), group, role: ROLE.arm, sec: H.bracket, a: at(...Q(0, y)), b: at(...Q(arm, y)), za: z, attachTo: l.main }), zu = z - bdp / 2, x1 = arm - bdp;
       const sk = kit.beam({ key: l.id + 'strut' + (i + 1), group, role: ROLE.strut, sec: H.bracket, a: at(...Q(0, y)), b: at(...Q(x1, y)), za: zu - drop, zb: zu, planes: { start: kit.plane(dirIn.map((v) => -v), at(...Q(0, y)), zu - drop), end: kit.plane([0, 0, 1], at(...Q(x1, y)), zu) }, attachTo: l.main });
-      kit.weld({ between: [ak, sk], size: filletOf(B, B), length: roundOf(B), allRound: true, where: 'bracket strut to arm' }); for (const k of side === 'far' ? ['F', 'N'] : ['L', 'R']) kit.weld({ between: [ak, l.beams[k]], size: filletOf(B, pb), length: 2 * bw, where: 'landing beam to bracket' });   // i18n-ignore
+      kit.weld({ between: [ak, sk], size: filletOf(B, B), length: roundOf(B), laid: roundCut(B, drop / Math.hypot(x1, drop)), allRound: true, where: 'bracket strut to arm' }); for (const k of side === 'far' ? ['F', 'N'] : ['L', 'R']) kit.weld({ between: [ak, l.beams[k]], size: filletOf(B, pb), length: 2 * bw, where: 'landing beam to bracket' });   // i18n-ignore
       for (const [k, zz, part] of [['top', z, ak], ['foot', zu - drop, sk]]) G.supports.push({ key: l.id + 'bracket' + (i + 1) + k, land: l.id, kind: 'wall', p: kit.W(at(...Q(0, y)), zz), beam: part, on: null });
     }
   }

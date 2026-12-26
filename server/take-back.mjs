@@ -84,7 +84,7 @@ export class TakeBack {
   list(who, { u = '', from = '', to = '', join = false, most = LIMIT.list } = {}) {
     const { list, stop } = this._reach(), every = who.rights.includes('manage') && !limited(who), a = Date.parse(from), b = Date.parse(to), people = new Map(), taken = new Map(), undone = new Set();
     for (const e of [...list].reverse()) if (e.undoes && !undone.has(e.q)) { const left = inRanges(e.undoes.left), some = inRanges(e.undoes.part); for (const q of inRanges(e.undoes.qs)) if (!left.has(q)) { const part = some.has(q) || !!taken.get(e.q)?.part; if (!part) undone.add(q); if (!taken.has(q)) taken.set(q, { by: e.by, at: e.at, ...(part ? { part } : {}) }); } }   // a taking back that was itself taken back does not count, and an edit that was left as it was is not marked
-    const isJoin = (e) => e.c === 0 && !e.undoes; let hit = list.filter((e) => (every || e.u === who.id) && (!join || isJoin(e)) && !(Date.parse(e.at) < a) && !(Date.parse(e.at) > b));
+    const isJoin = (e) => e.c === 0 && !e.undoes && !e.let; let hit = list.filter((e) => (every || e.u === who.id) && (!join || isJoin(e)) && !(Date.parse(e.at) < a) && !(Date.parse(e.at) > b));
     for (const e of hit) { const p = people.get(e.u) || { u: e.u, name: '', n: 0 }; p.name = e.by; p.n++; people.set(e.u, p); }
     if (u) hit = hit.filter((e) => e.u === u); const more = hit.length > most; if (more) hit = hit.slice(-most);
     const first = list.length ? list[0].at : '', told = hit.length ? this.R.told(list.slice(list.indexOf(hit[0])), new Set(hit.map((e) => e.q)), 3e3) : [];
@@ -206,7 +206,7 @@ export class TakeBack {
     const above = new Set(), seen = new Map(); for (const t of touched) { const p = t.split('/'); for (let i = 1; i < p.length; i++) above.add(p.slice(0, i).join('/')); }
     const hit = (path) => { for (let i = 1; i <= path.length; i++) if (touched.has(path.slice(0, i).join('/'))) return true; return above.has(path.join('/')); };
     const holds = (op, path) => { const v = Object.hasOwn(WHOLE, op.path[0]) ? after[op.path[0]] : valueAt(after, path, seen); return op.o === 'add' ? v !== undefined : op.o === 'del' ? v === undefined : same(v, op.x ? null : op.v); };
-    for (const J of new Set(P.picked.flatMap((e) => (e.undoes ? Object.keys(e.undoes.join || {}).map(Number) : e.c === 0 ? [e.q] : [])))) {
+    for (const J of new Set(P.picked.flatMap((e) => (e.undoes ? Object.keys(e.undoes.join || {}).map(Number) : e.c === 0 && !e.let ? [e.q] : [])))) {
       const all = R.store.opsOfJoin(J); if (!all) continue; const had = un.has(J) ? inRanges(un.get(J)) : null;
       join[J] = ranges(all.map((op, i) => i).filter((i) => { const op = all[i]; if (!op.path || op.o === 'ord') return false; const path = pathOf(op), is = holds(op, path); return !had || had.has(i) ? is || !hit(path) : is; }));
     }

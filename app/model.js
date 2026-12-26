@@ -135,6 +135,7 @@ import { cleanSheetType } from './rc/mesh.js';   // 0.9 RC.1: reinforced concret
 import { t } from './i18n.js';
 import { cleanTemplate, withTemplate, MAX_TEMPLATES } from './conn-templates.js';   // 0.14 MW.502: connection templates kept in the project
 import { cleanOutline, fitOutline, isRectangle, rectOutline } from './plate.js';   // FX.852: plates with any outline
+import { usesFiller, cleanFiller, MAX_FILLERS } from './weld-filler.js';   // the filler metal of the welds
 import { cleanWeldQc, cleanSpot, cleanTreatments, CLASSES, MAX_SPOTS } from './weld-list.js';   // MW.659: execution class, treatment, spot welds
 import { cleanPrep, cleanCone, prepProblem, coneProblem, coneWall, MAX_PREPS } from './prep.js';   // FX.1153/FX.1154: weld edge preparation and cone holes
 import { followPreps } from './prep-follow.js';
@@ -169,7 +170,7 @@ import { cleanCopyOf } from './central-rights.js';   // a copy taken from the sh
 import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen, barListOn } from './sheet-gen.js';
-import { usesSays, usesFace } from './sheet-says.js';
+import { usesSays, usesFace, saysFiller } from './sheet-says.js';
 import { usesBars2, usesBars3, usesBars4 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { sendGuard } from './send-guard.js';
@@ -212,8 +213,9 @@ export const VERSION_SENT = 30;       // written only when something was sent to
 export const VERSION_BARS3 = 31;      // written only when a column or a pedestal has further closed ties between its corners, or a strength was given for the footings whose text says none (bars2.js usesBars3): a build before it would list the bars without those ties, and take 28 MPa. It says it cannot read the file
 export const VERSION_WIND = 34;       // written only when a wind was given to a tank (tank-wind.js usesTankWind): an older build would not take its form. It says it cannot read the file
 export const VERSION_BARS4 = 35;      // written only when the project says how the sheets of its columns are laid out or how its beams meet columns, or a beam says that it goes below or above (bars2.js usesBars4): a build before it would drop it without a word, and make other bars. It says it cannot read the file
+export const VERSION_FILLER = 38;     // written only when something is said of the filler metal of the welds or of its efficiency (weld-filler.js): an older build would drop it without a word. It says it cannot read the file. (32, 33, 36 and 37 are of other work)
 export const VERSION_QUAKE = 40;      // written only when an earthquake was given to a tank (tank-quake.js usesTankQuake): an older build would not take its form. It says it cannot read the file
-export const VERSION_LAST = VERSION_QUAKE, NOT_HERE = [25, 27, 32, 33, 36, 37, 38, 39];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_LAST = VERSION_QUAKE, NOT_HERE = [25, 27, 32, 33, 36, 37, 39];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -542,6 +544,7 @@ export class Model {
     if (usesBars3(this.state)) out.version = VERSION_BARS3;
     if (usesTankWind(this.state)) out.version = VERSION_WIND;
     if (usesBars4(this.state)) out.version = VERSION_BARS4;
+    if (usesFiller(this.state) || saysFiller(this.state)) out.version = VERSION_FILLER;
     if (usesTankQuake(this.state)) out.version = VERSION_QUAKE;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
@@ -721,10 +724,14 @@ class Tx {
   }
   /** The project's execution class ('' = not said). */
   setWeldClass(cls) { this._weldQc((q) => { if (CLASSES.includes(cls)) q.cls = cls; else delete q.cls; }); }
-  /** scope 'conn' (a connection id) or 'asm' (an assembly's main part id); patch { cls?, treatment? }, '' = as above it. */
+  /** The project's filler metal: patch { fill?, fsf?, fsg?, fff?, ffg?, eff? }, '' or null = not said (weld-filler.js). */
+  setWeldFiller(patch) { this._weldQc((q) => { Object.assign(q, patch); }); }
+  /** One filler of the project's list: { own?, eff? }, null = off the list. The welds that name it keep it. */
+  setFiller(name, o) { const n = cleanFiller(name); this._weldQc((q) => { const l = q.fillers || [], i = l.findIndex((x) => x.name === n), x = o && { ...l[i], ...o, name: n }; q.fillers = i < 0 ? [...l, ...(x ? [x] : [])] : l.flatMap((y, j) => (j !== i ? [y] : x ? [x] : [])); if (i < 0 && q.fillers.filter((y) => y.own || y.eff).length > MAX_FILLERS) throw new Error(t('wfill.full', { n: MAX_FILLERS, name: n })); }); }
+  /** scope 'conn' (a connection id), 'asm' (an assembly's main part id) or 'weld' (a weld put in by hand: its filler alone); patch { cls?, treatment?, fill?… }, '' = as above it. */
   setWeldOverride(scope, id, patch) {
     this._weldQc((q) => {
-      const all = q[scope === 'asm' ? 'asm' : 'conn'] || (q[scope === 'asm' ? 'asm' : 'conn'] = {});
+      const k = scope === 'asm' || scope === 'weld' ? scope : 'conn', all = q[k] || (q[k] = {});
       all[id] = { ...all[id], ...patch };
     });
   }
@@ -732,7 +739,7 @@ class Tx {
   setWeldOverrides(list, patch) {
     this._weldQc((q) => {
       for (const { scope, id } of list) {
-        const k = scope === 'asm' ? 'asm' : 'conn', all = q[k] || (q[k] = {});
+        const k = scope === 'asm' || scope === 'weld' ? scope : 'conn', all = q[k] || (q[k] = {});
         all[id] = { ...all[id], ...patch };
       }
     });

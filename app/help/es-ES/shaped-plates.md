@@ -2,7 +2,7 @@
 title: Chapas de cualquier forma
 summary: Dibuje una chapa por su contorno, con arcos, taladros y recortes, cambie sus esquinas después y envíela al taller.
 keywords: chapa, contorno, forma, chapa de forma libre, polígono, trapecio, cartela, arco, radio, recorte, esquina, puntos, chapa por contorno, dxf, archivo de corte, nc
-from: d2297729
+from: d036198b
 ---
 
 Una chapa puede ser cualquier contorno cerrado: bordes rectos y arcos, taladros redondos y recortes. Su peso se toma de la forma real, y dos chapas reciben la misma marca de pieza solo cuando son la misma pieza.
@@ -33,7 +33,7 @@ Los taladros se añaden en {{ui:Taladros}} como en cualquier chapa: x desde el i
 
 ## Soldar chapas en un solo conjunto
 
-Seleccione las piezas ({{key:Shift}}+clic), fije la {{ui:Soldadura en ángulo (mm)}} y elija {{ui:Soldar en un solo conjunto}}. La pieza más pesada manda: el conjunto tiene una marca y un plano de conjunto. {{ui:Desmonte el conjunto}} lo deshace. Para una viga en I soldada con el alma inclinada, use [Viga de canto variable](topic:tapered-beam).
+Seleccione las piezas ({{key:Shift}}+clic), fije la {{ui:Soldadura en ángulo (mm)}} y elija {{ui:Soldar en un solo conjunto}}. La pieza más pesada manda: el conjunto tiene una marca y un plano de conjunto. La soldadura se cuenta donde cada pieza toca la principal; sus propiedades dicen cuánto mide, o por qué no se cuenta ninguna. {{ui:Desmonte el conjunto}} lo deshace. Para una viga en I soldada con el alma inclinada, use [Viga de canto variable](topic:tapered-beam).
 
 ## Al taller
 

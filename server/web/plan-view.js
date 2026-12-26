@@ -6,13 +6,12 @@
  *   const V = planView(box, project, { undo })      V.show(plan)   as the server gave it      V.plan      await V.join(say) → what was done, or false: shown again or said why not
  *   did(d), didList(list, n)      what an edit did, in the reader's language
  */
-import { el, put, t, has, api, tell, when } from './parts.js';
-import { thing, FIELD, TRUCK, plainly, sayBars, value, whyMore } from '/assets/apps/detailcraft/dev/central-words.js';
+import { el, put, t, has, api, tell, when, field } from './parts.js';
+import { NOTE } from '/assets/apps/detailcraft/dev/reserve-ask.js';
+import { thing, FIELD, plainly, sayBars, value, whyMore, did, fieldsText as fields } from '/assets/apps/detailcraft/dev/central-words.js';
 import { clashList } from './clashes.js';
 
-const fields = (l, list) => [...new Set(l.map((f) => { const name = FIELD(f.field, list); return 'to' in f && !(list === 'loads' && TRUCK.includes(f.field)) ? t(f.lost ? 'central.did.set.lost' : 'central.did.set', { field: name, from: f.lost ? '' : plainly(f.from, f.field), to: plainly(f.to, f.field) }) : name; }))].join('; ');
-/** One thing an edit did, in the reader's language. */
-export const did = (d) => (d.how === 'set' ? (d.fields.length ? t('central.did.of', { what: thing(d.what), did: fields(d.fields, d.what.list) }) : thing(d.what)) : t('central.did.' + d.how, { what: thing(d.what) }));
+export { did };
 export const didList = (l, n, say = did) => [...l.map((d) => el('div', {}, say(d))), n > l.length ? el('div', { className: 'note' }, t('central.did.more', { n: n - l.length })) : null];
 const NAMES = new Map();   // the names the shop gave its stages
 /** Stages of the shop, and what an entry of its log says. */
@@ -50,12 +49,15 @@ export function planView(box, project, { undo = false } = {}) {
       plan.numbersN ? el('p', { className: 'note', dataset: { numbers: '' } }, t('central.join.numbers', { n: plan.numbersN }) + ' ' + [...new Set(plan.numbers.slice(0, 8).map(thing))].join('; ') + (plan.numbersN > 8 ? ' …' : '.')) : null);
     if (head.querySelector('.into')) head.querySelector('.into').scrollTop = into; for (const [k, y] of tops) { const n = head.querySelector(`[data-list=${k}]`); if (n) n.scrollTop = y; }
     list.show(plan);
-    put(foot, ...(plan.refused.length ? [el('h3', {}, word('refused', { n: plan.refused.length })), el('ul', { className: 'scroll' }, ...plan.refused.map((r) => el('li', {}, (undo ? whyNot : why)(r))))] : []));
+    put(foot, ...(plan.refused.length ? [el('h3', {}, word('refused', { n: plan.refused.length })), el('ul', { className: 'scroll' }, ...plan.refused.map((r) => el('li', {}, (undo ? whyNot : why)(r)))), ...askToo(plan.refused.filter((r) => r.code === 'reserved' || r.code === 'after').length)] : []));
     if (!list.node.isConnected) put(box, head, list.node, foot);
     const go = box.closest('form')?.querySelector('[type=submit]'); if (go) go.textContent = plan.gone ? word(plan.goneG === 'joints' ? 'do.gone.joints' : 'do.gone', { n: plan.gone }) : word('do');   // how many pieces go is said on the button
   }
+  // what somebody's reservation stops can be asked for, together with the joining (server/requests.mjs)
+  const tick = el('input', { type: 'checkbox' }), noteFor = el('textarea', { rows: 2, maxLength: NOTE }), noteAt = field(t('reserve.req.note'), noteFor); noteAt.hidden = true; tick.addEventListener('change', () => { noteAt.hidden = !tick.checked; if (tick.checked) noteFor.focus(); });
+  const askToo = (n) => (!undo && n ? [el('label', { className: 'check', dataset: { askToo: '' } }, tick, ' ', t('reserve.req.join.tick', { n })), noteAt] : []);
   async function join(say) {
-    clearTimeout(timer); asked++;
+    clearTimeout(timer); asked++; if (!undo && plan.refused.some((r) => r.code === 'reserved')) await api(base + '/asks/plan', { plan: plan.id, on: tick.checked, note: noteFor.value });
     const r = await api(base + '/join', { id: plan.id, take: list.take, q: plan.q, big: plan.big });
     if (r.again) { show(r); say(word('again')); return false; }
     if (r.failed) { say(undo && has('central.undo.why.' + r.failed) ? t('central.undo.why.' + r.failed, { what: '', n: plan.gone, of: plan.goneOf }) : t(has('central.why.' + r.failed) ? 'central.why.' + r.failed : 'central.why.invalid', { what: t(undo ? 'central.undo' : 'central.join'), by: '', n: plan.gone, of: plan.goneOf })); return false; }

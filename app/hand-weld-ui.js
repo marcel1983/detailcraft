@@ -203,7 +203,7 @@ export function mountHandWeldUi(ctx) {
       .flatMap(([k, v]) => [el('dt', { className: 'k' }, tr('hweld.f.' + k)), el('dd', { className: 'v' }, v)])));
     const whole = w.at.kind === 'edge' && w.at.edge >= 0 && partOf(w.at.part) ? placeOf(partOf(w.at.part), { ...w.at, from: 0, to: null }, memberOf(w.at.part)) : null;
     const range = whole && !whole.lost ? [...field(tr('hweld.f.from'), numIn(w.at.from, (v) => set({ at: { ...w.at, from: v } }), { id: 'dc-hw-from', min: Math.min(0, w.at.from) })), ...field(tr('hweld.f.to'), numIn(w.at.to ?? r3(whole.length), (v) => set({ at: { ...w.at, to: Math.abs(v - whole.length) < 0.5 ? null : v } }), { id: 'dc-hw-to', min: 1 }))] : [];
-    out.push(el('div', { className: 'dc-props dc-block', dataset: { hweldFields: '' } }, el('p', { className: 'dc-sub' }, tr('hweld.block.weld')), ...fields({ ...w, sides: w.sides || 'near' }, set, oneSided(w.type, P)), ...range));
+    out.push(el('div', { className: 'dc-props dc-block', dataset: { hweldFields: '' } }, el('p', { className: 'dc-sub' }, tr('hweld.block.weld')), ...fields({ ...w, sides: w.sides || 'near' }, set, oneSided(w.type, P)), ...range), ...(ST.welds?.handBlock(id) || []));
     out.push(el('p', { className: 'dc-note' }, tr('hweld.note')));
     out.push(el('div', { className: 'dc-actions' }, button('hweld.btn.again', () => placeAgain(id), '', { hweldAgain: '' }), button('app.btn.delete', () => ctx.deleteSelection(), ' btn-danger', { hweldDelete: '' })));
     return out;
