@@ -54,7 +54,7 @@ function figure(kit, S, g, b, n, x0, y1) {
   // across: the edges, the holes and the middle of the web; up: on the left the holes, on the right the beam's flanges at its web
   const chain = (vals, dim) => { for (let i = 1; i < vals.length; i++) dim(vals[i - 1], vals[i], i === 1 ? -1 : i === vals.length - 1 ? 1 : 0); }, us = uniq([-w2, ...g.holes.map((h) => h.at[0]), w2]), y0 = Y(b0), xr = X(a1), xl = X(a0);
   chain(us, (a, c, o) => S.dimH(X(a), X(c), y0 - 5, Y(-h2) - 1, c - a, id, o)); if (us.length > 2) S.dimH(X(-w2), X(w2), y0 - 15, y0 - 5.5, g.W, id);
-  S.dimH(X(-w2), X(g.top[0]), y0 - 10, y0 - 5.5, g.top[0] + w2, id); S.P([[X(g.top[0]), y0 - 11], [X(g.top[0]), Y(h2) + 1]], kit.STYLE.center);
+  S.dimH(X(-w2), X(g.top[0]), y0 - 10, y0 - 5.5, Math.abs(g.top[0] + w2), id); S.P([[X(g.top[0]), y0 - 11], [X(g.top[0]), Y(h2) + 1]], kit.STYLE.center);
   const F = fromFlange(kit, g), own = uniq([-h2, ...g.holes.map((h) => h.at[1]), h2]);
   if (F) {   // from one flange on the left; the plate's own spaces on the right
     chain(own, (a, c, o) => S.dimV(Y(a), Y(c), xr + 6, X(w2) + 1, c - a, id, o)); S.dimV(Y(-h2), Y(h2), xr + 13, xr + 6.5, g.H, id);

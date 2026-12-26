@@ -1487,8 +1487,8 @@ function looseThere(made, built, marks, row) {
 
 /** Does the piece go the other way up than its sheet draws it (turned-over.js)? */
 const turnedFor = (built, marks, row, G) => (written() ? turnedOver({ built, marks }, row.ids, { face: G.face }) : null);
-/** Where the true figures of a leaning end plate are; views: this kind of sheet has a view square to it; off: the ids of those whose view is on `sheet`. */
-const saidLean = (G, views, off = null, sheet = '') => { if (!written()) return []; const own = new Set(views ? leanPlates(G, true) : []); return [...new Map(G.boxes.filter((b) => leaning(b).some(Boolean)).map((b) => [b.mark, t(!own.has(b) ? 'sheet.lean.part' : off?.has(b.part.id) ? 'sheet.lean.see-on' : 'sheet.lean.see', { mark: b.mark, sheet })])).values()]; };
+/** Where the true figures of a leaning end plate are ('.wide': with the word 'one' a plate that is only at an angle in plan has its heights in the view of the web, so only its width is short); views: this kind of sheet has a view square to it; off: the ids of those whose view is on `sheet`. */
+const saidLean = (G, views, off = null, sheet = '') => { if (!written()) return []; const own = new Set(views ? leanPlates(G, true) : []); return [...new Map(G.boxes.filter((b) => leaning(b).some(Boolean)).map((b) => [b.mark, t((!own.has(b) ? 'sheet.lean.part' : off?.has(b.part.id) ? 'sheet.lean.see-on' : 'sheet.lean.see') + (said('one') && !leaning(b)[1] ? '.wide' : ''), { mark: b.mark, sheet })])).values()]; };
 const saidTurned = (q, built, marks, G) => turnedNotes(q, G.main, (ids) => { const l = placeRows(MODEL.state, built, ids, marks); return l.slice(0, 6).map((r) => r.place).join(', ') + (l.length > 6 ? ' ' + t('sheet.field.more', { n: l.length - 6 }) : ''); });
 
 /** How the members of a part mark are spliced: [] when they are not. */
