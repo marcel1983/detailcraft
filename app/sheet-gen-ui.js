@@ -8,6 +8,7 @@
  *   steady({ state, built, marks }, next) → [kept marks] the marks of assemblies to keep with a change of how the sheets are written, so that none changes by it in a project with something issued:
  *                                         first the marks that stand for pieces with other shop bolts (mark-rules.js shopBoltsWay), then any other that would be another one
  *   heldMarks(state, marks) → [kept marks] of those that stand for pieces with other shop bolts and are not kept yet: issuing any sheet keeps them
+ *   lostDims(state, next, draw, marks) → { n, sheets: [number] }     the dimensions that a person moved, hid or added and that are drawn now and would find nothing to hold on to
  *   planChange(state, next, draw, marks) → { changed: [{ number, rev }], numbers: [{ was, now, rev }], fresh: [number], gone: [number] }      what another setup does to the plans and to the numbers
  *                                         of the sheets: changed and numbers are of issued sheets only. A project with concrete has the choice to draw it on the general plans here (rc-plan.js)
  * With the newer way on, the window also has a tick for each thing its sheets can say besides (sheet-says.js), and which issued sheets would change with the ticks as they stand. Both
@@ -54,6 +55,12 @@ export function wouldChange(state, next, draw, marks, nextMarks = marks) {
     const was = draw(kind, state, marks), now = draw(kind, next, nextMarks), a = sheetStatus(was, state.issues), b = sheetStatus(now, state.issues);
     for (const s of was) { const x = a.get(s.id), y = b.get(s.id); if (x.issued && !x.changed && (!y || y.changed)) out.push({ number: s.number || s.mark, rev: x.rev }); }
   }
+  return out;
+}
+export function lostDims(state, next, draw, marks) {
+  const out = { n: 0, sheets: [] }; if (!state.dimEdits?.length) return out;
+  const lost = (l) => new Map(l.map((s) => [s.id, s])), was = lost(draw('dwg', state, marks)), now = lost(draw('dwg', next, marks));
+  for (const [id, s] of was) { const had = new Set(s.adjust?.lost || []), z = now.get(id), gone = z ? (z.adjust?.lost || []).filter((k) => !had.has(k)).length : (s.adjust?.groups || []).filter((g) => g.edit).length; if (gone) { out.n += gone; out.sheets.push(s.number || s.mark || s.id); } }
   return out;
 }
 export function planChange(state, next, draw, marks) {
@@ -108,14 +115,16 @@ export function mountSheetGen({ ctx, root, edit, draw, after, dialogs }) {
     /** What else the sheets say: a tick each, and what the ticks as they stand would do to the issued sheets. The words this version cannot draw stay as they are. */
     function ticks() {
       const had = state.sheetSetup.says || [], box = new Map(BUILT.map((w) => [w, el('input', { type: 'checkbox', checked: had.includes(w), dataset: { says: w }, onchange: look })])), told = el('div', { role: 'status', dataset: { saysTold: '' } }, note(tr('says.same')));
-      const list = () => [...had.filter((w) => !BUILT.includes(w)), ...BUILT.filter((w) => box.get(w).checked)], was = state.sheetSetup.north, north = northField(was, look), more = () => ({ says: list(), north: north.value() ?? null }), same = () => (north.value() ?? undefined) === was && BUILT.every((w) => box.get(w).checked === had.includes(w));
+      const list = () => [...had.filter((w) => !BUILT.includes(w)), ...BUILT.filter((w) => box.get(w).checked)], was = state.sheetSetup.north, north = northField(was, look), from = el('select', { className: 'dc-input', dataset: { saysHeights: '' }, onchange: look }, ...['top', 'bottom'].map((v) => el('option', { value: v, selected: v === (state.sheetSetup.heights || 'top') }, tr('says.one.' + v)))),
+        more = () => ({ says: list(), north: north.value() ?? null, heights: from.value === 'bottom' ? 'bottom' : null }), same = () => (north.value() ?? undefined) === was && from.value === (state.sheetSetup.heights || 'top') && BUILT.every((w) => box.get(w).checked === had.includes(w));
       const go = act('says', tr('sgen.go'), (tx) => tx.setSheetSetup(more()), () => 'go'); go.disabled = true; let turn = 0;
       function look() {
         const now = ++turn, bad = north.value() === undefined; go.disabled = bad || same(); if (bad) { told.replaceChildren(); return; } if (same()) { told.replaceChildren(note(tr('says.same'))); return; }
         told.replaceChildren(note(tr('says.busy')));
-        setTimeout(() => { if (now === turn && dlg) told.replaceChildren(...issued(wouldChange(state, withSetup(state, more()), draw, marks), 'sgen.issued.none')); }, 30);   // once the words are on the screen: a large model takes a while
+        setTimeout(() => { if (now !== turn || !dlg) return; const next = withSetup(state, more()), gone = lostDims(state, next, draw, marks);
+          told.replaceChildren(...issued(wouldChange(state, next, draw, marks), 'sgen.issued.none'), ...(gone.n ? [el('p', { dataset: { saysLost: '' } }, tr('says.lost', { n: gone.n, sheets: gone.sheets.slice(0, SHOWN).join(', ') + (gone.sheets.length > SHOWN ? ' …' : '') }))] : [])); }, 30);   // once the words are on the screen: a large model takes a while
       }
-      return [el('h3', { className: 'dc-h' }, tr('says.title')), p(tr('says.what')), el('div', { className: 'dc-says' }, ...BUILT.flatMap((w) => [el('label', { className: 'dc-check' }, box.get(w), ' ', tr('says.' + w)), ...(w === 'dir' ? [north.box] : [])])), told, go];
+      return [el('h3', { className: 'dc-h' }, tr('says.title')), p(tr('says.what')), el('div', { className: 'dc-says' }, ...BUILT.flatMap((w) => [el('label', { className: 'dc-check' }, box.get(w), ' ', tr('says.' + w)), ...(w === 'dir' ? [north.box] : w === 'one' ? [el('label', { className: 'dc-says-from' }, tr('says.one.from') + ' ', from)] : [])])), told, go];
     }
     /** The concrete on the general plans: what it does to the issued sheets, and then the choice. */
     function plans() {
