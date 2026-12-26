@@ -12,6 +12,7 @@
  *     tools say has lost its hold (host.lost()), and the weld symbols changed on this sheet, with those the model says otherwise now.
  *   askIssue(root, { sheets, ids, state, built, marks }) → Promise<go on?>: what an issue of these sheets leaves out or contradicts, asked first (drawings-ui.js issueCopies)
  */
+import { plainTail } from './weld-typ.js';
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { toPaper } from './sheet-canvas.js';
@@ -156,8 +157,8 @@ export function noteTool(host) {
     const was = editOf(mark.key), info = weldEdit(was || { key: mark.key }, sheet(), world(), weldId), w = info.welds[0], conn = w?.conn && ctx.connName(w.conn) ? w.conn : null;
     if (!w) { passing = tr('note.weld.unknown'); sync(); return; }
     const changed = was && (was.over || was.tail || was.ends || was.hide), parts = w.between.map((id) => ctx.marks.partMark.get(id) || id).join(' – ');
-    const got = await askDialog(root(), { title: tr('note.dlg.change'), text: [tr('note.weld.of', { parts }), ...(info.stale ? [tr('note.weld.stale')] : []), tr(conn ? 'note.weld.how' : 'note.weld.how-none')],
-      buttons: [[null, tr('note.cancel')], ...(changed ? [['back', tr('note.weld.back')]] : []), ['hide', tr('note.weld.hide')], ['arrow', tr('note.arrow.add')], ['sheet', tr('note.weld.sheet')], ...(conn ? [['model', tr('note.weld.model'), true]] : [])] });
+    const got = await askDialog(root(), { title: tr('note.dlg.change'), text: [tr('note.weld.of', { parts }), ...(info.stale ? [tr('note.weld.stale')] : []), ...(mark.stands?.length > 1 ? [mark.bare ? tr('typ.edit.bare', { n: mark.stands.length, place: mark.place }) : tr('typ.edit', { n: mark.stands.length })] : []), tr(conn ? 'note.weld.how' : 'note.weld.how-none')],
+      buttons: [[null, tr('note.cancel')], ...(changed ? [['back', tr('note.weld.back')]] : []), ['hide', tr('note.weld.hide')], ...(mark.bare ? [] : [['arrow', tr('note.arrow.add')]]), ['sheet', tr('note.weld.sheet')], ...(conn ? [['model', tr('note.weld.model'), true]] : [])] });
     if (!got || !sheet()) { canvas.focus(); return; }
     if (got === 'model') {
       const params = state().connections.find((c) => c.id === conn)?.params || {}, names = Object.keys(params).filter((k) => /weld/i.test(k)), same = names.filter((k) => params[k] === w.size && w.size);
@@ -165,10 +166,13 @@ export function noteTool(host) {
       return;
     }
     if (got === 'back') setWeld(mark, { over: null, was: null, tail: null, ends: null, hide: false }, 'note.undo.weld-back');
-    if (got === 'hide') setWeld(mark, { hide: true });
+    if (got === 'hide' && mark.stands?.length > 1) {   // one symbol for many: all of them, in one step
+      const rec = (key) => { const had = editOf(key); return [{ ...(had || {}), ...here(), old: null, kind: 'weld', key, hide: true }, had?.id || null]; }, all = mark.stands.map(rec);
+      if (host.commit(tr('note.undo.weld'), (tx) => { for (const r of all) tx.setSheetRecord('sheetEdits', ...r); })) { paint(); sync(); }
+    } else if (got === 'hide') setWeld(mark, { hide: true });
     if (got === 'arrow') { take({ do: 'weld-arrow', mark }); passing = ''; paint(); sync(); }
     if (got === 'sheet') {
-      const seen = autoWeld(sheet().items, mark.key), begin = !info.stale && was?.over || { ...weldFrom(w, seen?.tail || ''), ...(seen?.flag ? { field: true } : {}) };
+      const seen = autoWeld(sheet().items, mark.key, mark.bare), begin = !info.stale && was?.over || { ...weldFrom(w, plainTail(seen?.tail || '', mark.typ)), ...(seen?.flag ? { field: true } : {}) };
       const r = await weldDialog(root(), begin, { title: tr('note.dlg.change'), units: units(), words: [tr('note.weld.sheet.note')], fixedH: true });
       if (r && sheet()) setWeld(mark, { over: r.weld, was: formOf(info.welds), tail: null });
     }

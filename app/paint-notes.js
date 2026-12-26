@@ -25,9 +25,10 @@ import { onFace } from './sheet-anchor.js';
 import { placeWords, wordLines } from './place-words.js';
 import { dimStyle, lenText } from './dim-style.js';
 import { says } from './sheet-says.js';
+import { zincOf } from './finish-words.js';
 import { t } from './i18n.js';
 
-const NEAR = 1.5, GALV = /galv/i, DONE = new WeakMap(), ONE = 25.4, ALONG = 0.98, CLEAR = 0.8, OPEN = 8;   // NEAR: two pieces of one mark may be this much apart, mm
+const NEAR = 1.5, DONE = new WeakMap(), ONE = 25.4, ALONG = 0.98, CLEAR = 0.8, OPEN = 8;   // NEAR: two pieces of one mark may be this much apart, mm
 const inches = () => dimStyle().units === 'ftin';
 export const bareEdge = (d) => { const r = Math.max(d, ONE), s = inches() ? ONE / 16 : 1; return Math.ceil(r / s - 1e-6) * s; };
 const strip = () => (inches() ? 2 * ONE : 50), size = (v) => lenText(v) + (inches() ? '' : ' mm');
@@ -96,7 +97,7 @@ function ofPiece(X, id, C) {
   if (!loose && !ways?.length) { out.set('unknown', null); return out; }
   const finishOf = (p) => p.finish || main.finish || '';   // of the part whose face it is; one that says none has that of the piece it is on
   const snap = (x) => { const had = seen.find((v) => Math.abs(v - x) <= NEAR); if (had !== undefined) return had; seen.push(x); return x; };
-  const say = (p, kind, key, what, span) => { const f = finishOf(p), n = JSON.stringify(GALV.test(f) ? [kind + '-zinc', key, 1, f] : [kind, key, f ? 1 : 0, '']); let m = out.get(n); if (!m) out.set(n, m = new Map()); const l = m.get(what); if (l) { if (span) l.push(span); } else m.set(what, span ? [span] : []); };
+  const say = (p, kind, key, what, span) => { const f = finishOf(p), z = zincOf(f), n = JSON.stringify(z.zinc ? [kind + '-zinc', key, 1, f] : [kind, key, z.coat ? 1 : 0, '']); let m = out.get(n); if (!m) out.set(n, m = new Map()); const l = m.get(what); if (l) { if (span) l.push(span); } else m.set(what, span ? [span] : []); };
   const L = main.length, kindOf = (p) => p.profile.kind, name = (p) => (p === main ? '' : marks.partMark.get(p.id) || '');
   /** One way the piece can lie: every place on the sheet. */
   const lay = (w) => {
