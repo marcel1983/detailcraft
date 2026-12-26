@@ -6230,6 +6230,7 @@
   "live.cr.student.joined": "Se unió, aún no ha aceptado",
   "live.cr.student.big": "Archivo demasiado grande para mirarlo; solo imagen y hora de edición",
   "live.cr.student.nocopy": "Esperando el archivo",
+  "live.cr.student.look": "Solo puede ver en esta sesión: usted no recibe su archivo hasta que le permita editar",
   "live.cr.last": "última edición {ago}",
   "live.cr.noedit": "sin ediciones todavía",
   "live.cr.edits": "{n} ediciones",

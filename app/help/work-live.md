@@ -36,6 +36,17 @@ Pointers, cameras, names and selections are only for the session: they are never
 
 A teammate without Studio can scan the picture under the host's code with a phone, tablet or computer on the same network. DetailCraft opens in the browser and fills with the host's model once the host lets you in. An invite link lets someone join from another network: the host needs a Team Cloud Plan seat for the app, everyone else joins free, and the link works only while the host's session is open.
 
+## In a class room
+
+The host of a session can start a class room before anyone joins. Then everyone keeps a file of their own: what a student draws goes sealed to the teacher only, and nothing goes out before the student joins the class.
+
+- **{{ui:Look in}}** shows the teacher a copy that follows the student's work. **{{ui:Help}}** lets both edit the student's file. Edits made at the same time both stay; the same setting goes to the later change.
+- **Undo** works in your own file as when you are alone. While the teacher helps, each of you undoes only what you did since the help started. Afterwards the student can undo earlier steps too, but none from before an edit of the teacher.
+- **A student who may only look** in the session works in their own file, but the teacher does not get it until the host lets them edit.
+- The others in the session can see that somebody edited, and when, but not what. They also see pointers, cameras and the boxes round what is selected.
+
+A project on [the shop's server](topic:shop-server) has no class room.
+
 ## When the session ends
 
 Only the host saves the model. Everyone else keeps an unsaved copy: save it if you want to keep it.

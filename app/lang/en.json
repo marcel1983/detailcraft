@@ -6417,6 +6417,7 @@
   "live.cr.student.joined": "Joined, has not accepted yet",
   "live.cr.student.big": "File too large to look in; picture and edit time only",
   "live.cr.student.nocopy": "Waiting for the file",
+  "live.cr.student.look": "May only look in this session: you do not get their file until you let them edit",
   "live.cr.last": "last edit {ago}",
   "live.cr.noedit": "no edits yet",
   "live.cr.edits": "{n} edits",
