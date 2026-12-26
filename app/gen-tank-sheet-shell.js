@@ -10,7 +10,7 @@ import { lenText, sizeText, plateText, dimStyle } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { textWidth } from './pdf.js';
 import { splitAt } from './tank-unroll.js';
-import { openFlat, openRows, openBolts } from './gen-tank-sheet-open.js';
+import { openFlat, openRows, openBolts, openUnread } from './gen-tank-sheet-open.js';
 import { shellJoints, CELL } from './gen-tank-sheet-joints.js';
 import { LINE, THIN, AXIS, chain, has, tankPart, nearest, rows, lines, letter, spread, endsOf, courseGroups, idOf, markOf, changed, deg, r1 } from './gen-tank-sheet-kit.js';
 
@@ -67,7 +67,7 @@ export function shellSheets(kit, ctx, g, i) {
   const fits = Math.max(1, Math.floor((low - 14 - LOW) / 4)), shown = list.slice(0, fits); S.T(W('where'), tx, low, 2.6, { bold: true }); let y = rows(S, tx, low - 5, heads, shown, over ? endsOf(heads, list, { h: H, air: 2 * space / ends.at(-1) }) : ends, H);
   if (shown.length < list.length) { S.T(W('more', { n: list.length - shown.length }), tx, y, 2); y -= 4; }
   // the openings: under it when there is room for them and the notes, else on a sheet of their own number
-  const O = r.stats.open?.length ? openRows(r.stats, marks) : null, sayO = O ? [W('open.note'), ...openBolts(r.stats), W('open.note-sizes')] : [], putO = (Q, x, y1, room, name = true) => { const e = endsOf(O.heads, O.rows, { h: 2, air: 2 }), k = Math.min(1, room / e.at(-1)); if (name) Q.T(W('open.title'), x, y1, 2.6, { bold: true }); return rows(Q, x, y1 - (name ? 5 : 0), O.heads, O.rows, k < 1 ? endsOf(O.heads, O.rows, { h: 2 * k, air: 2 * k }) : e, 2 * k) - 2; };
+  const O = r.stats.open?.length ? openRows(r.stats, marks) : null, sayO = O ? [W('open.note'), ...openBolts(r.stats), ...openUnread(r.stats)] : [], putO = (Q, x, y1, room, name = true) => { const e = endsOf(O.heads, O.rows, { h: 2, air: 2 }), k = Math.min(1, room / e.at(-1)); if (name) Q.T(W('open.title'), x, y1, 2.6, { bold: true }); return rows(Q, x, y1 - (name ? 5 : 0), O.heads, O.rows, k < 1 ? endsOf(O.heads, O.rows, { h: 2 * k, air: 2 * k }) : e, 2 * k) - 2; };
   const under1 = !!O && y - 14 - O.rows.length * 4 > LOW + 26, idO = no + '.2-' + (small ? 3 : 2); if (under1) y = putO(S, tx, y - 4, space); else if (O) { S.T(W('open.else', { id: idO }), tx, y - 2, 2, { bold: true }); y -= 5; }
   const off = r.stats.stag, need = 5 * Math.max(...U.courses.map((c) => c.t)), by = BY[rec.code], api = by === 'api' || by === 'api13', near2 = r.problems.find((p) => p.code === 'tank-stag'), hand = changed(ctx.state, g);
   const say = [...sayO, W('note.side'), W('note.arc'), ...(last !== U.courses[0] ? [W('note.seams', { n: last.n })] : []), ...(tag ? [W('note.marks')] : []), ...(U.n > 1 ? [W('note.pitch')] : []), ...(off !== null ? [W('note.stag', { d: lenText(Math.floor(off + 0.05)) }) + (near2 ? ' ' + W('note.stag.short', { d: lenText(r1(near2.fills.min)), clause: near2.fills.clause + ' b' }) : api ? ' ' + W('note.stag.api', { d: lenText(r1(need)), clause: by === 'api' ? '3.1.5.2 b' : '5.1.5.2 b' }) : '')] : []), W('note.prep'), ...(by ? [W('note.shell.' + by) + (api && rec.hj.bev && last !== U.courses[0] ? ' ' + W('note.level-v', { fig: by === 'api' ? '3-2' : '5.2' }) : '')] : []), ...(ctx.state.gens && hand ? [W('note.hand', { n: hand })] : []), W('note.cut')];
