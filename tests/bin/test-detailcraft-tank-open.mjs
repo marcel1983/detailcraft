@@ -41,6 +41,7 @@ console.log('the steel');
   const V = shellOf(p1.shell, 2400 - 1, 8), at = V.ops[0]; ok(at.width >= 623 && at.width < 630 && Math.abs(at.height - 623) < 0.6, 'wider in the flat than across: ' + at.width);
   const K = markParts(b), mark = (k) => K.partMark.get(part(k).id); eq(mark('O.M1.V'), mark('O.M2.V'), 'two covers that are the same have one mark'); eq(mark('O.M1.P'), mark('O.M2.P'), 'and their pads'); eq(mark('O.M1.F'), mark('O.M2.F'), 'and their flanges'); ok(mark('O.M1.F') !== mark('O.M1.V'), 'a flange is not a cover');
   const cl = clashCheck(m.state, b), list = (cl.clashes || cl.items || []).filter((q) => JSON.stringify(q).includes('gen') || true); eq(list.length, 0, 'nothing runs into anything: ' + JSON.stringify(list).slice(0, 300));
+  { const { constructability } = await app('constructability.js'), notes = constructability(m.state, b); eq(notes.filter((q) => q.code === 'cons.water'), [], 'an open neck is no tube closed at both ends'); }
   const kg = b.parts.reduce((a, p) => a + p.weight, 0), told = st.courses.reduce((a, c) => a + c.kg, 0) + st.bottom.kg + st.open.reduce((a, q) => a + q.kg, 0); near(kg, told, 1, 'the form weighs what the model weighs');
   // identical ones at R 15 000
   const wide = rec([op('N1', 'noz', '3', 400, 7)], { dia: 29980, courses: [{ h: 2400, t: 10, mat: 'A36' }], bottom: undefined, foot: undefined, cover: undefined }); ok(wide && !hard(plan(wide)).length, 'a small pad on a large tank ' + (wide && hard(plan(wide)))); if (wide) eq(build(make(wide).state).problems.filter((p) => p.hard), [], 'is made');

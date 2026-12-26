@@ -20628,7 +20628,7 @@
   "sample.tank.undo": "Tanque de ejemplo",
   "page.tool.sample-tank": "Tanque de ejemplo",
   "page.tool.sample-tank.title": "Abrir el tanque de ejemplo con sus anclajes",
-  "app.file.sample-tank": "Tanque de ejemplo: 6 m de diámetro interior, 4 anillos, 12 anclajes con sus silletas para un sismo. Todos sus datos son inventados.",
+  "app.file.sample-tank": "Tanque de ejemplo: 6 m de diámetro interior, 4 anillos, 12 anclajes con sus silletas para un sismo, un registro y dos boquillas. Todos sus datos son inventados.",
   "ui.hint.trytank": "Pruebe el tanque de ejemplo con anclajes",
   "sheet.gen.tank.anchor.title": "{id}: plano de anclajes",
   "sheet.gen.tank.anchor.sub": "Anclajes por su ángulo, y su silleta",

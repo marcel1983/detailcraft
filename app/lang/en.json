@@ -20756,7 +20756,7 @@
   "sample.tank.undo": "Sample tank",
   "page.tool.sample-tank": "Sample tank",
   "page.tool.sample-tank.title": "Open the sample tank with its anchors",
-  "app.file.sample-tank": "Sample tank: 6 m inside, 4 courses, 12 anchor rods with their chairs for an earthquake. All its data are made up.",
+  "app.file.sample-tank": "Sample tank: 6 m inside, 4 courses, 12 anchor rods with their chairs for an earthquake, a manhole and two nozzles. All its data are made up.",
   "ui.hint.trytank": "Try the sample tank with anchors",
   "sheet.gen.tank.anchor.title": "{id}: anchor plan",
   "sheet.gen.tank.anchor.sub": "Anchors by their angle, and their chair",

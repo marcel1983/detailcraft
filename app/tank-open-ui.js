@@ -37,7 +37,7 @@ export function openList(d, { selectIn, numIn, textIn, field, materialOptions, p
 
 export function openBox(list, sys) {
   const cell = (v, cls = '') => el('td', cls ? { className: cls } : {}, v), fails = openFails(list, sys, tr);
-  return el('details', { className: 'dc-fold', open: true, dataset: { tankOpen: '' } }, el('summary', {}, tr(U + 'table')), el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...['tag', 'what', 'where', 'steel', 'gaps', 'ok'].map((k) => el('th', { scope: 'col' }, tr(U + 'col.' + k))))),
-    el('tbody', {}, ...list.map((q) => { const r = openRow(q, sys, tr); return el('tr', { dataset: { opening: r.tag } }, el('th', { scope: 'row' }, r.tag), cell(first(r.what)), cell(r.where), cell(r.steel), cell(r.gaps), cell(tr(U + 'ok.' + (r.ok === null ? 'unread' : r.ok ? 'yes' : 'no')), r.ok === false ? 'dc-tank-no' : '')); })))),
+  return el('details', { className: 'dc-fold', open: true, dataset: { tankOpen: '' } }, el('summary', {}, tr(U + 'table')), el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...['tag', 'what', 'ok', 'where', 'gaps', 'steel'].map((k) => el('th', { scope: 'col' }, tr(U + 'col.' + k))))),
+    el('tbody', {}, ...list.map((q) => { const r = openRow(q, sys, tr); return el('tr', { dataset: { opening: r.tag } }, el('th', { scope: 'row' }, r.tag), cell(first(r.what)), cell(tr(U + 'ok.' + (r.ok === null ? 'unread' : r.ok ? 'yes' : 'no')), r.ok === false ? 'dc-tank-no' : ''), cell(r.where), cell(r.gaps), cell(r.steel)); })))),
     ...(fails.length ? [el('ul', { className: 'dc-msgs' }, ...fails.map(([who, s]) => el('li', { className: 'is-warn' }, `${who}: ${s}`)))] : []));
 }
