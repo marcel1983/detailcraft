@@ -128,6 +128,7 @@ DetailCraft builds these connections:
 | Not yet | Instead, today |
 |---|---|
 | Cloud saving and sync between computers | Save `.detailcraft` files and share them like any file, or keep the models on one computer of your own network, where everybody works in them ([The shop's server](topic:shop-server)). Cloud saving is not available yet |
+| On the shop's server: a second step at sign-in, such as a code on the phone; accounts that end on a date; making the https certificate | From outside, let people in only through a VPN with a key for each device; take the person off under {{ui:People}}; bring a certificate of your own ([Work from another town](topic:shop-server#work-from-another-town)) |
 | Other people's cursors and "is editing" labels in a TeamWork session; the list of phases merged phase by phase | Edits still merge (the list of phases goes whole, the later change wins); see [Detail one structure together, live](topic:work-live) |
 | Comparing two versions of a drawing line by line, or concrete bar by bar; mixing what two people changed in one piece; who made each change, except on the shop's server | The {{ui:Compare}} tab tells what changed in the steel and which drawings that touches; in a merge each piece is taken whole from one copy ([Keep versions, compare and merge](topic:versions-and-compare)) |
 
