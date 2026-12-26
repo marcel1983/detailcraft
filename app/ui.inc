@@ -60,6 +60,7 @@ $__groupMore = [
         ['loads', Lang::t('prod.menu.loads'), Lang::t('prod.menu.loads.title')],   // loads-ui.js
         ['xlsx', Lang::t('xlsx.menu'), Lang::t('xlsx.menu.title')],   // every list in one workbook (lists-xlsx.js)
         ['ownreports', Lang::t('orep.menu'), Lang::t('orep.menu.title')],   // orep-ui.js
+        ['sitebolts', Lang::t('sbolt.menu'), Lang::t('sbolt.menu.title')],   // site-bolts-ui.js
         ['kiss', Lang::t('tool.kiss'), Lang::t('tool.kiss.title')],
         ['exchange', Lang::t('xch.menu'), Lang::t('xch.menu.title')],   // xch-ui.js
         ['bcf', Lang::t('bcf.menu'), Lang::t('bcf.menu.title')],   // bcf-ui.js

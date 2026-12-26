@@ -162,7 +162,7 @@ import { cleanRules as cleanClashRules, isCloud } from './clash-rules.js';
 import { cleanBook } from './clash-book.js';
 import { PROD_KEYS, readProduction, usesProduction } from './prod-rec.js';   // the production: stages, lots, truck loads
 import { readRefFiles, fileHash } from './ref-rec.js';
-import { readFormats, usesFormats } from './orep-rec.js';   // the project's own report formats
+import { readFormats, usesFormats, usesSiteFields } from './orep-rec.js';   // the project's own report formats
 import { readNests, usesNests } from './pnest-rec.js';   // plates laid on sheets
 import { readVersions } from './ver-rec.js';   // versions kept with a name
 import { readTopics } from './bcf-rec.js';   // issues exchanged with other programs
@@ -222,8 +222,9 @@ export const VERSION_FRAME = 42;      // written only when the analysis says how
 export const VERSION_ANCHOR = 43;     // written only when a tank has anchor rods and chairs, or a rod keeps its nuts (tank-anchor.js usesTankAnchor): an older build would not take its form. It says it cannot read the file
 export const VERSION_BARS6 = 45;      // written only when the bars of the columns bend into the lap of a narrower one above, or their ties are set out by their joints with beams (bars2.js usesBars6): a build before it would drop it, and make other bars. It says it cannot read the file. (44 is of other work)
 export const VERSION_SAID = 46;       // written only when somebody said that the frame of the analysis is braced against sway, or loads of a footing were taken from the analysis (analysis-newer.js usesSaid): an older build would drop it without a word and tell the columns as not fully checked
-export const VERSION_BARS7 = 49;      // written only when somebody chose the moment frame of the columns, gave a force for its checks, or a column begins its bars over its foot or lets them go on further (bars2.js usesBars7): an older build would drop it without a word, and make other bars. It says it cannot read the file. (47 and 48 are of other work)
-export const VERSION_LAST = VERSION_BARS7, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 47, 48];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_SITE = 47;       // written only when a report format has a field of the site bolts (orep-rec.js usesSiteFields): an older build would take the column, the filter or the group out of it without a word. It says it cannot read the file
+export const VERSION_BARS7 = 49;      // written only when somebody chose the moment frame of the columns, gave a force for its checks, or a column begins its bars over its foot or lets them go on further (bars2.js usesBars7): an older build would drop it without a word, and make other bars. It says it cannot read the file. (48 is of other work)
+export const VERSION_LAST = VERSION_BARS7, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 48];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -559,6 +560,7 @@ export class Model {
     if (usesTankAnchor(this.state)) out.version = VERSION_ANCHOR;
     if (usesBars6(this.state)) out.version = VERSION_BARS6;
     if (usesSaid(this.state)) out.version = VERSION_SAID;
+    if (usesSiteFields(this.state)) out.version = VERSION_SITE;
     if (usesBars7(this.state)) out.version = VERSION_BARS7;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
