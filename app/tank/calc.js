@@ -10,6 +10,7 @@
  *               plate (the next one that can be bought) | null, plateBy, noPlate 'list' | 'steel-limit' | 'appA-limit', most, stress, notes }
  *   summary: { status 'short' | 'pieces' | 'unsaid' | 'empty' | 'enough', short: [n], unsaid: [n], empty: [n], pieces (bottom, annular plates or top lacks something), baseOpen (bottom or annular plates have no answer yet), governs: { design, test, least } }
  *   wind: only when a wind was given (wind.js); then what it answered leaves `open`, and summary.wind says that something of it does not comply
+ *   quake: the same for an earthquake (quake.js), and summary.quake. What stays to be looked at by others is then `quake-rest`
  *   'enough' is about the courses, the liquid and the least thickness, and nothing else.
  */
 import { REF, STANDARDS, isApi, D_MOST, steelId } from './values.js';
@@ -19,6 +20,8 @@ import { bottomOf, ringOf, topOf } from './base.js';
 import { footOf } from './welds.js';
 import { windOf } from './wind.js';
 import { WREF } from './wind-values.js';
+import { quakeOf } from './quake.js';
+import { QREF } from './quake-values.js';
 
 /** What this step of the program does not calculate, by standard, with where the standard treats it (null: not looked for). */
 const OPEN = {
@@ -28,6 +31,9 @@ const OPEN = {
 };
 const WINDS = new Set(['wind-shell', 'wind-top', 'wind-over']);
 const TYPED = { 'wind-shell': 'wind', 'wind-top': 'wind', 'wind-over': 'wind', quake: 'quake', wave: 'quake', press: 'press', roof: 'roof' };
+
+/** What is left to look at once an earthquake was worked out: what could not be, and what this program does not do at all. */
+const shook = (q, id, clause, code) => (id === 'wave' ? (q.open.includes('wave') ? [{ id, clause, typed: false }] : []) : q.free ? [] : [...['over', 'shell', 'slide'].filter((k) => q.open.includes('quake-' + k)).map((k) => ({ id: 'quake-' + k, clause: QREF[code][{ over: 'J', shell: 'comp', slide: 'slide' }[k]].clause, typed: false })), { id: 'quake-rest', clause: code === 'api650-13' ? 'E.6.1.6, E.6.2.3, E.7' : '13.5.4.5, 13.7, 13.8', typed: false }]);
 
 export function calcTank(raw) {
   const { v, problems } = readInput(raw); if (!v) return { ok: false, problems };
@@ -58,13 +64,15 @@ export function calcTank(raw) {
 
   const bottom = bottomOf(v, S, D), ring = ringOf(v, S, D), top = topOf(v, S, D), foot = v.foot ? footOf(v, S, bottom, ring) : null, T = S.courses.map((c) => c.typed ?? c.plate), vol = (to) => (T.some((t) => t === null) ? null : volumeTo(D, S.courses.map((c, k) => ({ h: c.h, t: T[k] })), to));
   const pick = (s) => S.courses.filter((c) => c.status === s).map((c) => c.n), count = (k) => S.courses.filter((c) => c.governs === k).length;
-  const wind = windOf(v, S, D, { level, bottom, ring }), blown = !!wind && !wind.why.length;
+  const wind = windOf(v, S, D, { level, bottom, ring }), blown = !!wind && !wind.why.length, quake = quakeOf(v, S, D, { level, bottom, ring, wind: blown ? wind : null }), shaken = !!quake && !quake.why.length;
   if (blown && wind.top && wind.top.ok !== null) { top.notes.splice(0, top.notes.length, ...top.notes.filter((n) => n.code !== 'open-wind')); if (top.status === 'wind') top.status = wind.top.ok ? 'enough' : 'blown'; }
+  // an earthquake that asks for annular plates: what was said for the liquid alone, that the standard asks for none, no longer holds
+  if (shaken && quake.plates) { ring.notes.splice(0, ring.notes.length, ...ring.notes.filter((n) => !/^ring-free/.test(n.code)).map((n) => (n.code === 'ring-own' ? { ...n, code: 'ring-quake', ref: QREF[v.code].butt } : n))); for (const q of ring.rows) if (q.free) q.free = 'quake'; }
   const pieces = [bottom, ring, top, ...(foot ? [foot] : [])], late = pieces.some((p) => p.status === 'short' || (p.id === 'foot' && (p.status === 'over' || p.status === 'groove')) || p.must || p.notes.some((x) => x.hard) || p.rows.some((r) => r.ok === false)), short = [...pick('short'), ...pick('over')].sort((a, b) => a - b), unsaid = pick('unsaid'), none = pick('empty');
   return {
     ok: true, v, D, level, least: S.least, G: S.G, courses: S.courses, bottom, ring, top, ...(foot ? { foot } : {}), capacity: { top: vol(level.high), level: vol(level.H0) }, notes,
-    summary: { status: short.length ? 'short' : late ? 'pieces' : unsaid.length ? 'unsaid' : none.length ? 'empty' : 'enough', short, unsaid, empty: none, pieces: late, baseOpen: bottom.status === 'empty' || ((ring.asked || !!ring.must || !!ring.whole) && (ring.status === 'empty' || ring.status === 'unsaid' || !!ring.open)), ...(blown && wind.fails.length ? { wind: true } : {}), governs: { design: count('design'), test: count('test'), least: count('least') } },
-    open: OPEN[v.code].flatMap(([id, clause]) => [...(blown && WINDS.has(id) && !wind.open.includes(id) ? [] : [{ id, clause, typed: !!v.loads[TYPED[id]] }]), ...(blown && id === 'wind-over' && wind.open.includes('wind-slide') ? [{ id: 'wind-slide', clause: WREF[v.code].slide.clause, typed: false }] : [])]), ...(wind ? { wind } : {}),
+    summary: { status: short.length ? 'short' : late ? 'pieces' : unsaid.length ? 'unsaid' : none.length ? 'empty' : 'enough', short, unsaid, empty: none, pieces: late, baseOpen: bottom.status === 'empty' || ((ring.asked || !!ring.must || !!ring.whole) && (ring.status === 'empty' || ring.status === 'unsaid' || !!ring.open)), ...(blown && wind.fails.length ? { wind: true } : {}), ...(shaken && quake.fails.length ? { quake: true } : {}), governs: { design: count('design'), test: count('test'), least: count('least') } },
+    open: OPEN[v.code].flatMap(([id, clause]) => (shaken && (id === 'quake' || id === 'wave') ? shook(quake, id, clause, v.code) : [...(blown && WINDS.has(id) && !wind.open.includes(id) ? [] : [{ id, clause, typed: !!v.loads[TYPED[id]] }]), ...(blown && id === 'wind-over' && wind.open.includes('wind-slide') ? [{ id: 'wind-slide', clause: WREF[v.code].slide.clause, typed: false }] : [])])), ...(wind ? { wind } : {}), ...(quake ? { quake } : {}),
     confirm: ['standard', 'level', 'liquid', 'steel', ...(api && v.method === 'basic' ? [] : ['joint']), ...(v.method === 'shop' ? ['shop'] : []), ...(S.courses.some((c) => c.notes.some((q) => q.code.startsWith('approve'))) ? ['approve'] : []), ...(v.method === 'appA' ? ['appA'] : []), 'units', 'plates'],
   };
 }
