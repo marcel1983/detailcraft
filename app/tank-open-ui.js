@@ -2,8 +2,9 @@
 /**
  * tank-open-ui.js — the openings of a tank in its form (gen-ui.js): the list where they are put in, changed and taken out, with the usual ones ready to add, and the table of what was made of them.
  *
- *   openList(draft, { selectIn, textIn, field, materialOptions, print, change, spot, bad, refuse }) → [nodes] for the group 'tank-open'      draft.openings: the list as it is kept (tank-open.js), draft['open.mat'], draft['open.pipe']
+ *   openList(draft, { selectIn, textIn, field, materialOptions, print, change, spot, plate, bad, refuse }) → [nodes] for the group 'tank-open'      draft.openings: the list as it is kept (tank-open.js), draft['open.mat'], draft['open.pipe']
  *       change(focus): the form again after a change; focus: the field that gets it          spot(kind, size) → openPlace's answer (gen-tank-open.js), false when the form cannot be read
+ *       plate() → the first course as it is worked out, for the table by family
  *       bad, refuse(key, input, text, why): what was typed that is no figure for its field, as gen-ui.js keeps it: the field shows it again, and nothing is made while there is one
  *       each opening is a row that opens with its fields: it stays open or closed while the form is changed. The table of sizes by family: tank-open-table.js
  *   openBox(list, sys) → the table of stats.open (gen-tank-open.js), and the one of their area of reinforcement
@@ -23,14 +24,14 @@ const ROWS = new WeakMap(), FEW = 2;
 /** The usual ones: one button each. */
 const USUAL = [['man', '600'], ['noz', '3'], ['noz', '4'], ['noz', '6'], ['cpl', '1']];
 
-export function openList(d, { selectIn, textIn, field, materialOptions, print, change, spot, bad = new Map(), refuse = () => {} }) {
+export function openList(d, { selectIn, textIn, field, materialOptions, print, change, spot, plate, bad = new Map(), refuse = () => {} }) {
   const list = d.openings, shown = ROWS.get(list) || ROWS.set(list, Object.create(null)).get(list), out = [], mark = (i, key) => { i.dataset.genField = 'open.' + key; return i; };
   const button = (label, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, label);
   const add = (kind, size) => { if (list.length >= MOST_OPEN) { print(tr(U + 'most', { max: MOST_OPEN })); return; } const got = spot(kind, size); if (!got) { print(tr(U + 'bad-form')); return; } const { o, how } = got; if (!o) { print(tr(U + 'full')); return; } list.push(o); shown[o.tag] = true; print(tr(U + 'added', { name: openName(o, tr) }) + (how === 'free' ? '' : ' ' + tr(U + 'added-' + how))); change(`open.${o.tag}.z`); };
   /** A box of figures that keeps what it could not read. */
   const box = (o, key, label, value, put, opt) => { const k = `open.${o.tag}.${key}`, i = mark(numSaid(refuse, k, `${o.tag}, ${label}`, value, (v) => { bad.delete(k); put(v); change(); }, opt), `${o.tag}.${key}`); if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } return i; }, forget = (o, more = '') => { for (const k of [...bad.keys()]) if (k.startsWith(`open.${o.tag}.${more}`)) bad.delete(k); };
   out.push(el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr(U + 'add'), dataset: { openAdd: '' } }, ...USUAL.map(([kind, size]) => button(`+ ${first(kindName({ kind, size }, tr))}`, { openAdd: `${kind}.${size}` }, () => add(kind, size)))));
-  const fam = openFamilies(d, add); if (fam) out.push(fam);
+  const fam = openFamilies(d, add, plate); if (fam) out.push(fam);
   if (!list.length) { out.push(el('p', { className: 'dc-note' }, tr(U + 'none'))); return out; }
   for (const o of list) {
     const p = el('div', { className: 'dc-props' }), put = (key, i, k = key) => p.append(...field(tr(U + k), mark(i, `${o.tag}.${key}`))), num = (key, o2 = {}) => put(key, box(o, key, tr(U + key), o[key], (v) => { o[key] = Number.isFinite(v) ? v : null; }, { min: OPEN_RANGE[key][0], max: OPEN_RANGE[key][1], ...o2 }));

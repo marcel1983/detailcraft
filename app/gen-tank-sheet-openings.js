@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * gen-tank-sheet-openings.js — the sheets of the openings in the shell of a tank, TK-n.7: each one cut through its center and seen from outside, with its neck, pad, flange, cover, bolts, telltale hole, measures and weld symbols,
- * those alike drawn once with how many there are; then a schedule with their sizes and their reinforcement. No DOM. Where each one is stands on TK-n.2.
+ * those alike drawn once with how many there are, and those that would come out small in a wider and taller place of their own, after the others; then a schedule with their sizes and their reinforcement. No DOM. Where each one is stands on TK-n.2.
  *   openingSheets(kit, ctx, g, i) → its sheets, none for a tank without openings      kit, ctx: as gen-sheet.js genSheet          openingSheetId(g) → 'gen:z1:openings' or ''
  *   openGroups(st, rec) → [{ q (stats.open, one of them), tags }] those alike
  * It shows what the form says; how many pieces were changed by hand is told.
@@ -16,7 +16,7 @@ import { area, caseName } from './tank/open-area-words.js';
 import { TELLTALE } from './tank/openings.js';
 import { LINE, THIN, HID, AXIS, tankPart, nearest, rows, lines, endsOf, wrapTo, broken, markOf, weldIn, changed, r1 } from './gen-tank-sheet-kit.js';
 
-const W = (k, o) => t('sheet.gen.tank.nozzles.' + k, o), CELL = 126, VIEW = 72, TALL = 153, GAP = 3, LOW = 60, D2R = Math.PI / 180, dia = (v) => 'Ø' + sizeText(Math.round(v * 100) / 100);   // i18n-ignore: a sign
+const W = (k, o) => t('sheet.gen.tank.nozzles.' + k, o), CELL = 126, WIDE = 190, VIEW = 72, TALL = 153, SMALL = 25, GAP = 3, LOW = 60, D2R = Math.PI / 180, dia = (v) => 'Ø' + sizeText(Math.round(v * 100) / 100);   // i18n-ignore: a sign
 export const openingSheetId = (g) => (g?.kind === 'tank' && g.rec.open?.list?.length ? `gen:${g.id}:openings` : '');
 
 export function openGroups(st, rec) {
@@ -24,12 +24,20 @@ export function openGroups(st, rec) {
   return [...by.values()].map(({ q, all }) => ({ q, all, tags: all.map((o) => o.tag) }));
 }
 
+/** The names of those alike: three or more in a row as 'N1 to N5', so that all of them stand there. */
+export function namesOf(tags) {
+  const out = []; for (const tag of tags) { const [, a, n] = /^([A-Z]+)([1-9]\d*)$/.exec(tag) || [], r = out.at(-1); if (a && r?.a === a && r.to + 1 === Number(n)) { r.to++; r.tags.push(tag); } else out.push({ a, to: Number(n), tags: [tag] }); }
+  return out.flatMap((r) => (r.tags.length > 2 ? [W('run', { a: r.tags[0], b: r.tags.at(-1) })] : r.tags));
+}
+/** Half of what its views take, up and down, and the shell round it. */
+const reachOf = ({ size0: P }) => { const half = Math.max(P.pad?.d ?? 0, P.flange?.od ?? 0, P.od + 6 * P.weld.neck, P.hole) / 2; return { half, E: half + Math.max(20, half * 0.12) }; };
+
 /** One opening in its cell: x0 its left edge, y1 its top. */
-function detail(S, { ratio, mark, weld }, st, rec, G, x0, y1, tall) {
-  const less = TALL - tall;   // a low sheet has less for each view
-  const { q } = G, P = q.size0, F = P.flange, V = P.cover, B = P.pad, ts = st.courses[q.course].t, T = B?.t ?? 0, half = Math.max(B?.d ?? 0, F?.od ?? 0, P.od + 6 * P.weld.neck, P.hole) / 2, xf = P.proj, end = xf + (V ? GAP + V.t : 0), inner = q.kind === 'cpl' || !P.need.big ? -ts - P.weld.neck - 2 : -ts, k = (p) => `O.${q.tag}.${p}`;
-  const rim = Math.max(20, half * 0.12), E = half + rim, left = B ? 17 : 11, right = 6 + 6.5 * (F ? 3 : 1), n = sheetScale('details', Math.max(nearest(2 * E, VIEW - less), nearest(end - inner, 38))), cy = y1 - 27 - E / n, ox = x0 + left + 2 - inner / n, xs = ox + end / n + right + 4, free = x0 + CELL - 5 - xs, m = sheetScale('details', nearest(2 * half, Math.min(52 - less * 0.6, free))), fx = xs + Math.max(half / m, free / 2), fy = y1 - 30 - half / m, X = (v) => ox + v / n, Z = (v) => cy + v / n;
-  const name = `${G.tags.length > 6 ? G.tags.slice(0, 5).join(', ') + ' ...' : G.tags.join(', ')}: ${kindName(q, t)}`; S.T(name + (G.tags.length > 1 ? '  ' + W('many', { n: G.tags.length }) : ''), x0, y1, 2.8, { bold: true }); S.T(W('views', { a: ratio(n), b: ratio(m) }), x0, y1 - 4.4, 2.1); S.toView('opening-' + q.tag, n);
+function detail(S, { ratio, mark, weld }, st, rec, G, x0, y1, tall, cell = CELL) {
+  const less = TALL - tall, more = cell - CELL;   // a low sheet has less for each view, a tall place more
+  const { q } = G, P = q.size0, F = P.flange, V = P.cover, B = P.pad, ts = st.courses[q.course].t, T = B?.t ?? 0, { half, E } = reachOf(q), xf = P.proj, end = xf + (V ? GAP + V.t : 0), inner = q.kind === 'cpl' || !P.need.big ? -ts - P.weld.neck - 2 : -ts, k = (p) => `O.${q.tag}.${p}`;
+  const left = B ? 17 : 11, right = 6 + 6.5 * (F ? 3 : 1), n = sheetScale('details', Math.max(nearest(2 * E, VIEW - less), nearest(end - inner, 38 + more * 0.3))), cy = y1 - 27 - E / n, ox = x0 + left + 2 - inner / n, xs = ox + end / n + right + 4, free = x0 + cell - 5 - xs, m = sheetScale('details', nearest(2 * half, Math.min(52 - less * 0.6, free))), fx = xs + Math.max(half / m, free / 2), fy = y1 - 30 - half / m, X = (v) => ox + v / n, Z = (v) => cy + v / n;
+  const names = namesOf(G.tags), name = `${names.length > 6 ? names.slice(0, 5).join(', ') + ' ...' : names.join(', ')}: ${kindName(q, t)}`; S.T(name + (G.tags.length > 1 ? '  ' + W('many', { n: G.tags.length }) : ''), x0, y1, 2.8, { bold: true }); S.T(W('views', { a: ratio(n), b: ratio(m) }), x0, y1 - 4.4, 2.1); S.toView('opening-' + q.tag, n);
   const box = (a, b, lo, hi, o = LINE) => S.P([[X(a), Z(lo)], [X(b), Z(lo)], [X(b), Z(hi)], [X(a), Z(hi)]], { ...o, closed: true }), tri = (...p) => S.P(p.map(([a, b]) => [X(a), Z(b)]), { ...LINE, closed: true, fill: true });
   // ---- cut through the center: the shell on the left, the outside on the right ----
   const ro = P.od / 2, ri = P.bore / 2, back = xf - (F?.back ?? 0);
@@ -61,15 +69,16 @@ function detail(S, { ratio, mark, weld }, st, rec, G, x0, y1, tall) {
   symbol('wn', [U(T + w1 / 2), Y(ro + w1 / 2)], [U(T + w1) + 6, Y(ro) + 9], 1); symbol(bevel ? 'ws' : 'wi', bevel ? [U(-ts), Y(ro + (P.hole / 2 + slope - ro) / 2)] : [U(-ts - w1 / 2), Y(ro + w1 / 2)], [U(-ts) - 5, Y(ri) - 5], 1);
   S.toView(null);
   // ---- its thicknesses and its marks ----
-  const thick = [[W('shell'), ts], ...(B ? [[W('pad'), B.t]] : []), [W('neck'), P.tn], ...(F ? [[W('flange'), F.t]] : []), ...(V ? [[W('cover'), V.t]] : [])].map(([a, v]) => `${a} ${sizeText(r1(v * 10) / 10)}`).join(', '), marks = [['P', 'pad'], ['N', 'neck'], ['F', 'flange'], ['V', 'cover']].map(([p, w]) => [w, [...new Set(G.tags.map((tag) => mark(`O.${tag}.${p}`)).filter(Boolean))]]).filter(([, l]) => l.length).map(([w, l]) => `${W(w)} ${l.join(', ')}`).join('; ');
-  let y = y1 - tall + 14 - less * 0.2; for (const s of [W('thick', { list: thick }), ...(marks ? [W('marks', { list: marks })] : [])]) for (const l of wrapTo(s, CELL - 6, 2)) { S.T(l, x0, y, 2); y -= 3.1; } return { name, thick, marks };
+  const thick = [[W('shell'), ts], ...(B ? [[W('pad'), B.t]] : []), [W('neck'), P.tn], ...(F ? [[W('flange'), F.t]] : []), ...(V ? [[W('cover'), V.t]] : [])].map(([a, v]) => `${a} ${sizeText(r1(v * 10) / 10)}`).join(', '), bores = [...(B ? [[W('pad'), B.bore]] : []), ...(F ? [[W('flange'), F.bore]] : [])].map(([a, v]) => `${a} ${dia(v)}`).join(', '), marks = [['P', 'pad'], ['N', 'neck'], ['F', 'flange'], ['V', 'cover']].map(([p, w]) => [w, [...new Set(G.tags.map((tag) => mark(`O.${tag}.${p}`)).filter(Boolean))]]).filter(([, l]) => l.length).map(([w, l]) => `${W(w)} ${l.join(', ')}`).join('; ');
+  let y = y1 - tall + 14 - less * 0.2; for (const s of [W('thick', { list: thick }) + (bores ? ' ' + W('bores', { list: bores }) : ''), ...(marks ? [W('marks', { list: marks })] : [])]) for (const l of wrapTo(s, cell - 6, 2)) { S.T(l, x0, y, 2); y -= 3.1; } return { name, thick, bores, marks };
 }
 
 function schedule(rec, groups) {
   const heads = ['tag', 'qty', 'what', 'neck', 'hole', 'pad', 'flange', 'holes', 'cover', 'bolts', 'proj', 'need', 'has', 'result'].map((k) => W('col.' + k)), sys = rec.units, x = ' x ';
-  const list = groups.map(({ q, all, tags }) => {
+  const blank = heads.slice(1).map(() => ''), list = groups.flatMap(({ q, all, tags }) => {
     const P = q.size0, F = P.flange, bad = all.find((o) => openRow(o, sys, t).ok === false) || all.find((o) => openRow(o, sys, t).ok === null) || null, by = all.filter((o) => o.area?.asked).sort((a, b) => a.area.worst.has / a.area.worst.need - b.area.worst.has / b.area.worst.need)[0], w = by?.area.worst, ok = openRow(bad || q, sys, t).ok;
-    return [tags.length > 5 ? tags.slice(0, 4).join(', ') + ' ... ' + tags.at(-1) : tags.join(', '), String(tags.length), kindName(q, t), `${dia(P.od)}${x}${sizeText(P.tn)}`, dia(P.hole), P.pad ? `${dia(P.pad.d)}${x}${sizeText(P.pad.t)}` : '-', F ? `${dia(F.od)}${x}${sizeText(F.t)}` : '-', F ? `${F.n}${x}${dia(F.hole)} / ${dia(F.bc)}` : '-', P.cover ? sizeText(P.cover.t) : '-', P.cover ? `${F.n}${x}${dia(P.cover.bolt)} A307` : '-', lenText(r1(P.proj)), w ? area(w.need, sys) : '-', w ? area(w.has, sys) : '-', ok === false ? okText({ ok, left: '' }, t) : ok === null ? t('gen.tank.openui.ok.unread') : W(w ? 'ok' : 'ok-small')];   // i18n-ignore: units
+    const names = namesOf(tags), line = (k) => names.slice(k, k + 5).join(', ') + (k + 5 < names.length ? ',' : ''), rest = []; for (let k = 5; k < names.length; k += 5) rest.push([line(k), ...blank]);
+    return [[line(0), String(tags.length), kindName(q, t), `${dia(P.od)}${x}${sizeText(P.tn)}`, dia(P.hole), P.pad ? `${dia(P.pad.d)}${x}${sizeText(P.pad.t)}` : '-', F ? `${dia(F.od)}${x}${sizeText(F.t)}` : '-', F ? `${F.n}${x}${dia(F.hole)} / ${dia(F.bc)}` : '-', P.cover ? sizeText(P.cover.t) : '-', P.cover ? `${F.n}${x}${dia(P.cover.bolt)} A307` : '-', lenText(r1(P.proj)), w ? area(w.need, sys) : '-', w ? area(w.has, sys) : '-', ok === false ? okText({ ok, left: '' }, t) : ok === null ? t('gen.tank.openui.ok.unread') : W(w ? 'ok' : 'ok-small')], ...rest];   // i18n-ignore: units
   }); return { heads, list };
 }
 
@@ -77,13 +86,16 @@ export function openingSheets(kit, ctx, g, i) {
   if (!openingSheetId(g)) return []; const part = tankPart(ctx.state, g), st = part?.r.stats; if (!st?.open?.length) return [];
   const { SHEET, ratio } = kit, rec = g.rec, w = SHEET.w, h = SHEET.h, no = 'TK-' + g.id.slice(1), id = openingSheetId(g), groups = openGroups(st, rec), pages = [], tools = { ratio, mark: markOf(ctx, g), weld: weldIn(ctx, g) }, across = Math.max(1, Math.floor((w - 32) / CELL)), tall = Math.max(118, Math.min(TALL, h - 28 - LOW)), title = W('title', { id: no });
   const page = () => { const S = kit.sheetBuilder(); kit.frameOfSheet(S); S.T(title + (rec.name ? ' (' + rec.name + ')' : ''), 22, h - 18, 4.2, { bold: true }); pages.push({ S, y: h - 28 }); return pages.at(-1); };
-  let P = null; const draw = (j) => { if (!P || P.y - tall < 16) P = page(); const from = P.S.items.length, said = groups.slice(j, j + across).map((G, x) => detail(P.S, tools, st, rec, G, 22 + x * CELL, P.y, tall)); P.S.says('openings', said, from); P.y -= tall; }; draw(0);
+  // the large ones, two to a sheet: at the scale of the others their plates would be a line and their bolt holes dots; a low sheet has no more room for them
+  const high = h - 28 - LOW, wideAcross = Math.max(1, Math.floor((w - 32) / WIDE)), large = ({ q }) => high > TALL + 20 && w - 32 >= WIDE && nearest(2 * reachOf(q).E, VIEW) > SMALL;
+  const cut = (l, n, o) => Array.from({ length: Math.ceil(l.length / n) }, (_, k) => ({ list: l.slice(k * n, k * n + n), ...o })), drawn = [...cut(groups.filter((G) => !large(G)), across, { cell: CELL, tall }), ...cut(groups.filter(large), wideAcross, { cell: WIDE, tall: high })];
+  let P = null; const draw = (R) => { if (!P || P.y - R.tall < 16) P = page(); const from = P.S.items.length, said = R.list.map((G, x) => detail(P.S, tools, st, rec, G, 22 + x * R.cell, P.y, R.tall, R.cell)); P.S.says('openings', said, from); P.y -= R.tall; }; draw(drawn[0]);
   // ---- the schedule: under the first ones, or on the next sheet; the other ones after it ----
   const { heads, list } = schedule(rec, groups), wide = w - 38, full = endsOf(heads, list, { h: 2, air: 2.6 }), k = Math.min(1, wide / full.at(-1)), z = 2 * k, ends = full.map((v) => v * k), step = Math.max(2.9, 3.6 * k); let from = 0;
   while (from < list.length) { let fit = Math.floor((P.y - 12 - LOW) / step); if (fit < Math.min(3, list.length - from)) { P = page(); fit = Math.floor((P.y - 12 - LOW) / step); } const some = list.slice(from, from + fit), at = P.S.items.length; P.S.T(W('schedule'), 22, P.y, 2.8, { bold: true }); P.y = rows(P.S, 22, P.y - 5, heads, some, ends, z, step) - 2; P.S.says('schedule', some, at); from += some.length; }
   // ---- what has to be known ----
-  const worst = st.open.filter((q) => q.area?.asked).map((q) => q.area.worst.id), hand = changed(ctx.state, g), left = st.open.filter((q) => !q.area || q.area.ok === null).map((q) => q.tag), says = [...openFails(st.open, rec.units, t).map(([who, why]) => `${who}: ${why}`), W('note.where', { id: no + '.2' }), ...(st.open.some((q) => q.size0.pad) ? [W('note.telltale', { d: dia(TELLTALE) })] : []), ...(st.open.some((q) => q.size0.flange) ? [W('note.straddle')] : []), W('note.steel', { pipe: rec.open.pipe, mat: rec.open.mat }), ...(worst.length ? [W('note.area', { list: [...new Set(worst)].map((q) => caseName(q, t)).join(', ') })] : []), ...(left.length ? [t('sheet.gen.tank.open.note-sizes', { list: left.join(', ') })] : []), W('note.pipes'), ...(hand ? [t('sheet.gen.tank.note.hand', { n: hand })] : [])];
+  const worst = st.open.filter((q) => q.area?.asked).map((q) => q.area.worst.id), hand = changed(ctx.state, g), left = st.open.filter((q) => !q.area || q.area.ok === null).map((q) => q.tag), says = [...openFails(st.open, rec.units, t, { form: false }).map(([who, why]) => `${who}: ${why}`), W('note.where', { id: no + '.2' }), ...(st.open.some((q) => q.size0.pad) ? [W('note.telltale', { d: dia(TELLTALE) })] : []), ...(st.open.some((q) => q.size0.flange) ? [W('note.straddle')] : []), W('note.steel', { pipe: rec.open.pipe, mat: rec.open.mat }), ...(worst.length ? [W('note.area', { list: [...new Set(worst)].map((q) => caseName(q, t)).join(', ') })] : []), ...(left.length ? [t('sheet.gen.tank.open.note-sizes', { list: left.join(', ') })] : []), W('note.pipes'), ...(hand ? [t('sheet.gen.tank.note.hand', { n: hand })] : [])];
   const at = P.S.items.length, l = lines(P.S, 22, P.y - 1, Math.max(90, w - 230), says, { h: 2, gap: 0.5, floor: 13 }); if (l.left) P.S.T(t('sheet.gen.tank.more-notes', { n: l.left }), 22, 11.4, 1.9, { bold: true }); P.S.says('notes', says, at);
-  P = null; for (let j = across; j < groups.length; j += across) draw(j);
+  P = null; for (const R of drawn.slice(1)) draw(R);
   return pages.map(({ S }, j) => ({ id: id + (j ? ':' + (j + 1) : ''), kind: 'gen', title, subtitle: W('sub'), number: no + '.7' + (j ? '-' + (j + 1) : ''), scale: t('sheet.gen.tank.as-shown'), S, sortKey: i + j }));
 }

@@ -11,17 +11,18 @@
  *            shell and its wall in shear, with the stresses of 5.7.2.8. That is every way the force can take: out of the pad, out of the neck, and out of both into the shell.
  *   When the zones of two openings meet, no metal is counted for both: each keeps its part of the distance between them. A rule of this program, stricter than 5.7.2.9.
  *
- *   strengthOf(name, v, pipe) → { fy, fu, by 'std' | 'typed' | 'pipe' | 'unread' } | null      v { code, units, steels }; 'unread': the usual strength of that pipe, not read in its own specification
+ *   strengthOf(name, v, pipe) → { fy, fu, by 'std' | 'typed' | 'pipe' | 'unread' } | null      the least known of a neck; v { code, units, steels }; 'unread': the usual strength of that pipe, not read in its own specification
+ *   shellStrength(name, t, v) → { fy, fu } | null      the most known of a shell plate t thick: a neck is compared with it, and against a figure that is too low a weak neck would count
  *   shellNeeds(calc, i) → { liquid, test, quake } mm, corrosion included, null: that load has none; or null when nothing was calculated of that course
  *   areaOf({ S (openings.js sizeOf), z, plates [{ z0, z1, t, CA, needs }], i (its course), Sd, St, fy, fu (of the shell), neck (strengthOf), most (the pad is no thicker), limit { h, with } | null }) → {
  *       asked: is reinforcement asked for      by 'calc' | 'plate'
  *       cases [{ id 'liquid' | 'test' | 'quake' | 'plate', t, need, half, shell, bits [{ h, t, n }] (its heights with their plate and what it needs), pad, neck, f (part of the neck's area that counts), has, short, ok, welds [{ id 'pad' | 'neck' | 'both' | 'wall', force, holds, ok }] | null }]
  *       Dp, limit, neckWhy 'weak' | 'steel' (of the neck, not known) | 'shell' (of the shell) | null, weldWhy 'neck' | 'steel' | null
- *       ok true | false | null, fails [{ id 'area' | 'weld' | 'thick', … }], why null | 'load' | 'near' | 'weld', worst (the case with the least to spare), free (the largest hole that would need no pad here, mm; Infinity: any) }
- *   improve(x) → [{ pd, pt, by 'thick' | 'wide' | 'both' }] pads that would do: the thinnest of its diameter, the smallest of its thickness, or the thinnest that reaches as far as counts; x: what areaOf takes, S with a pad; from: the
- *       thickness to begin with, when it has none yet
+ *       ok true | false | null, fails [{ id 'area' | 'weld' | 'thick', … }], why null | 'load' | 'near' | 'weld' | 'steel' (enough only if the neck counts, and a steel is not known), worst (the case with the least to spare), free (the largest hole that would need no pad here, mm; Infinity: any) }
+ *   improve(x) → [{ pd, pt, by 'thick' | 'wide' | 'both' | 'room', tight? }] pads that would do: the thinnest of its diameter, the smallest of its thickness, or the thinnest that reaches as far as counts; x: what areaOf takes, S with a pad; from: the
+ *       thickness to begin with, when it has none yet; fits(d, t): is there room for that pad where it stands. When none of those fits, the widest that does ('room'); when none does at all, the first ones with tight: true
  */
-import { apiOf, findSteel, gradeOf, steelId } from './values.js';
+import { PSI, apiOf, findSteel, gradeOf, steelId, yieldOf } from './values.js';
 import { materialOf } from '../aisc/materials.js';
 import { realPlate } from '../gen-kit.js';
 
@@ -30,6 +31,8 @@ export const RAREA = Object.freeze({ need: '5.7.2.1', limit: '5.7.2.3', shell: '
 export const PART = Object.freeze({ fillet: 0.6, groove: 0.875 * 0.7, neck: 0.8 * 0.875, throat: 0.707 });
 const WEAK = Object.freeze({ fy: 0.7, fu: 0.8 }), TOL = 1e-6, NEAR = 0.002;   // A53 Gr B on a steel of 50 ksi is 0.70 of it, and 0.6995 in rounded MPa
 export const THINNEST = 5;   // the table of pads begins with it (5.7a)
+/** A pad is wider than its own hole by this at least, or it is no pad (gen-tank-open.js). */
+export const LEAST_RING = 40;
 const THICKEST = 40;   // the fillet round a pad grows no more than this (5.7.2.7)
 const KSI = 6.894757, PIPES = /^(A106|API ?5L)( ?GR\.?)? ?B$/i;
 
@@ -39,6 +42,11 @@ export function strengthOf(name, v, pipe = false) {
   if (own) return { fy: own.fy, fu: own.fu, by: 'typed' };
   if (!pipe) return null; const q = materialOf(name, { product: 'pipe' }); if (q.ok) return { fy: q.fy, fu: q.fu, by: 'pipe' };
   return PIPES.test(String(name).trim()) ? { fy: 35 * KSI, fu: 60 * KSI, by: 'unread' } : null;
+}
+
+export function shellStrength(name, t, v) {
+  const fy = yieldOf(name, t, { ...v, steels: v.steels || [] }), q = apiOf(findSteel(name, v.code), v.code) || gradeOf(name, v.code), own = (v.steels || []).find((s) => steelId(s.name) === steelId(name)), fu = Math.max(q?.fu[0] ?? 0, own?.fu ?? 0); if (!(q || own) || !(fy > 0) || !(fu > 0)) return null;
+  return { fy: v.units === 'us' ? fy * PSI : fy, fu };
 }
 
 export function shellNeeds(calc, i) {
@@ -72,20 +80,24 @@ export function areaOf(x) {
   if (out.by === 'calc') { if (!x.neck) out.neckWhy = 'steel'; else if (!(x.fy > 0 && x.fu > 0)) out.neckWhy = 'shell'; else if (out.cases.some((c) => c.f === 0)) out.neckWhy = 'weak'; }
   const welds = out.cases.filter((c) => c.id !== 'quake'), blind = welds.some((c) => !c.welds || c.welds.some((w) => w.ok === null)); if (blind) out.weldWhy = x.Sd > 0 ? 'neck' : 'steel';
   out.worst = out.cases.reduce((a, c) => (!a || c.has / Math.max(c.need, 1e-9) < a.has / Math.max(a.need, 1e-9) ? c : a), null);
-  const bad = out.cases.filter((c) => !c.ok).sort((a, b) => b.short - a.short)[0], apart = bad && half < Dp ? !run(Dp).some((c) => !c.ok) : false;
-  if (bad) { if (out.by === 'plate') { out.ok = null; out.why = 'load'; } else if (apart) { out.ok = null; out.why = 'near'; } else out.fails.push({ id: 'area', case: bad.id, short: bad.short, need: bad.need, has: bad.has }); }
+  const blindNeck = ['steel', 'shell'].includes(out.neckWhy), lacks = (c) => !c.ok && c.short > (blindNeck ? c.full : 0) + c.need * TOL + 0.05;   // a neck of a strength nobody knows may count whole
+  const byShort = (a, b) => b.short - a.short, all = out.cases.filter((c) => !c.ok).sort(byShort), sure = all.filter(lacks)[0], bad = sure || all[0], apart = bad && half < Dp ? !run(Dp).some((c) => !c.ok) : false;
+  if (bad) { if (out.by === 'plate') { out.ok = null; out.why = 'load'; } else if (apart) { out.ok = null; out.why = 'near'; } else if (!sure) { out.ok = null; out.why = 'steel'; } else out.fails.push({ id: 'area', case: bad.id, short: bad.short, need: bad.need, has: bad.has }); }
   for (const w of ['pad', 'wall', 'neck', 'both']) { const all = welds.flatMap((c) => (c.welds || []).filter((k) => k.id === w && k.ok === false).map((k) => ({ ...k, case: c.id }))).sort((a, b) => b.force / b.holds - a.force / a.holds); if (all.length) out.fails.push({ id: 'weld', weld: w, case: all[0].case, force: all[0].force, holds: all[0].holds }); }
   if (x.most && S.pad && S.pad.t > x.most + 0.05) out.fails.push({ id: 'thick', t: S.pad.t, most: x.most });
   if (out.fails.length) { out.ok = false; out.why = null; } else if (out.ok && blind) { out.ok = null; out.why = 'weld'; }
   // the largest hole that this plate and this neck make good by themselves
-  if (out.by === 'calc') out.free = Math.min(...out.cases.map((c) => { const spare = Math.max(0, me.t - c.t); return c.t <= spare + 1e-9 ? Infinity : c.neck / (c.t - spare); })); return out;
+  if (out.by === 'calc' && !(blindNeck && out.cases.some((c) => c.t > me.t - c.t + 1e-9))) out.free = Math.min(...out.cases.map((c) => { const spare = Math.max(0, me.t - c.t); return c.t <= spare + 1e-9 ? Infinity : c.neck / (c.t - spare); })); return out;
 }
 
 export function improve(x) {
-  const { S, from = null } = x, me = x.plates[x.i], P = S.pad, most = Math.min(THICKEST, x.most ?? Infinity), far = Math.ceil(2 * S.hole / 5) * 5, out = [];
+  const { S, from = null, fits = null } = x, me = x.plates[x.i], P = S.pad, most = Math.min(THICKEST, x.most ?? Infinity), far = Math.ceil(2 * S.hole / 5) * 5, out = [];
   const does = (d, t) => areaOf({ ...x, S: { ...S, pad: { d, t, bore: P.bore }, weld: { ...S.weld, pad: Math.min(THICKEST, me.t, t) } } }).ok === true, plates = (v) => { const l = []; for (let t = realPlate(v); t <= most + 0.05; t = realPlate(t + 0.2)) l.push(t); return l; }, put = (pd, pt, by) => out.push({ pd, pt, by });
   const least = Math.max(from ?? (P.t > most ? THINNEST : P.t), THINNEST), t1 = plates(least)   // none thinner than the table has
     .find((t) => does(P.d, t)); if (t1 !== undefined) put(P.d, t1, 'thick');
   if (from === null && P.t >= THINNEST - 0.25 && P.t <= most + 0.05) for (let d = Math.ceil((P.d + 1) / 5) * 5; d <= far; d += 5) if (does(d, P.t)) { put(d, P.t, 'wide'); break; }
-  if (!out.length && (P.d < far || P.t > most)) { const d = Math.max(P.d, far), t = plates(least).find((q) => does(d, q)); if (t !== undefined) put(d, t, 'both'); } return out;
+  if (!out.length && (P.d < far || P.t > most)) { const d = Math.max(P.d, far), t = plates(least).find((q) => does(d, q)); if (t !== undefined) put(d, t, 'both'); }
+  if (!fits || !out.length) return out; const good = out.filter((b) => fits(b.pd, b.pt)); if (good.length) return good;
+  for (let d = Math.floor((Math.max(...out.map((b) => b.pd)) - 1) / 5) * 5; d >= P.bore + LEAST_RING; d -= 5) { const l = plates(least), k = l.findIndex((q) => does(d, q)), t = k < 0 ? undefined : l.slice(k, k + 3).find((q) => fits(d, q)); if (t !== undefined) return [{ pd: d, pt: t, by: 'room' }]; }
+  return out.map((b) => ({ ...b, tight: true }));
 }

@@ -23,7 +23,7 @@ const m3 = (v) => (v === null || v === undefined ? '-' : W('m3', { v: (Math.roun
 export const TAKEN = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum' };
 /** What does not comply, piece by piece. Chairs and openings are looked at also where nothing was calculated. */
 export function failsOf(rec, r, say) {
-  const res = r.stats?.calc, chairs = (res?.chairs || r.stats?.chairs)?.fails || [], out = [...(res ? shortOf(rec, res, say) : []), ...chairs.map((q) => [say('gen.tank.chair.part'), chairFail(q, { v: rec }, say)]), ...openFails(r.stats?.open || [], rec.units, say)], had = new Set(out.map(([, why]) => bare(why))), put = (part, why) => { if (!out.some((q) => q[0] === part && bare(q[1]) === bare(why))) out.push([part, why]); };
+  const res = r.stats?.calc, chairs = (res?.chairs || r.stats?.chairs)?.fails || [], out = [...(res ? shortOf(rec, res, say) : []), ...chairs.map((q) => [say('gen.tank.chair.part'), chairFail(q, { v: rec }, say)]), ...openFails(r.stats?.open || [], rec.units, say, { form: false })], had = new Set(out.map(([, why]) => bare(why))), put = (part, why) => { if (!out.some((q) => q[0] === part && bare(q[1]) === bare(why))) out.push([part, why]); };
   if (res) for (const [list, n] of byText(res, say, (n) => UNLESS.has(n.code))) put(list, n);
   for (const p of r.problems) { if (p.code === 'tank-piece') { if (!had.has(bare(p.fills.why))) put(first(p.fills.part), p.fills.why + '.'); } else if (AGAINST[p.code]) put(say(AGAINST[p.code]), say('gen.prob.' + p.code, p.fills)); }
   return out;

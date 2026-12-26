@@ -4,6 +4,7 @@
  *
  *   area(mm2, sys) → '1671 mm²' | '2.590 in²'
  *   areaFails(q, sys, t) → [sentence] what of it does not comply, with how much is missing and the pads that would do      areaDo(q, sys, t) → the last part alone
+ *       { form: false }: for a sheet or the report, where nobody can choose or type anything
  *   areaLeft(q, sys, t) → what of it nobody could check and why, or ''
  *   areaRows(list, sys, t) → { head, rows [{ tag, cells, ok }] } one row for each opening and load, for the report
  *   areaBrief(list, sys, t) → { title, head, rows [{ tag, cells, ok }], notes } one row for each opening that asks for reinforcement, by the load it has least to spare for, for the form
@@ -14,24 +15,30 @@ import { fig } from './formulas.js';
 import { force } from './wind-words.js';
 import { IN, PSI } from './values.js';
 import { RAREA, PART } from './open-area.js';
+import { gapText, hitText } from './open-gap-words.js';
 
-const K = 'gen.tank.area.', LBF = 4.4482216, ANY = 1000;   // over the largest hole of the tables, 950 mm
+const K = 'gen.tank.area.', O = 'gen.tank.open.', LBF = 4.4482216, ANY = 1000;   // over the largest hole of the tables, 950 mm
 export const area = (v, sys) => (sys === 'us' ? (v / IN / IN).toFixed(3) + ' in²' : Math.round(v) + ' mm²');   // i18n-ignore: units
 /** What is missing, as the two areas are printed. */
 const missing = (c, sys) => (sys === 'us' ? area(c.short, sys) : area(Math.max(1, Math.round(c.need) - Math.round(c.has)), sys));
 export const caseName = (id, t) => t(K + 'case.' + id);
-const first = (s) => s.charAt(0).toUpperCase() + s.slice(1), pad = (p, sys, t) => t(K + 'pad', { d: small(p.pd, sys), t: small(p.pt, sys) });
-export function areaDo(q, sys, t) {
-  const B = q.better || []; if (!B.length) return t(K + 'do.none', { most: small(q.area.mostPad, sys) });
-  return (B.length > 1 ? t(K + 'do.two', { a: pad(B[0], sys, t), b: pad(B[1], sys, t) }) : t(K + 'do.one', { a: pad(B[0], sys, t) })) + ' ' + t(K + (q.size0.pad ? 'do.own' : 'do.choose'));
+const first = (s) => s.charAt(0).toUpperCase() + s.slice(1), pad = (p, sys, t) => t(K + 'pad', { d: small(p.pd, sys), t: small(p.pt, sys) }) + (sys === 'us' ? ` (${fig(p.pd)} x ${fig(p.pt)} mm)` : '');   // i18n-ignore: units; the fields take millimeters, also in a tank in feet
+/** What is in the way of a pad where its opening stands. */
+function inWay(m, sys, t) {
+  if (m.bad) return t(O + 'odd.' + m.bad[0], { d: small(m.bad[1], 'si').replace(/ mm$/, '') }); const l = m.gaps.map((g) => gapText(g, sys, t)).join('; ');   // i18n-ignore: units
+  return [...m.hits.map((g) => hitText(g, sys, t)), ...(l ? [first(l) + '.'] : [])].join(' ') || t(K + 'do.shared');
 }
-export function areaFails(q, sys, t) {
-  if (q.area?.ok !== false) return []; const doIt = areaDo(q, sys, t);
+export function areaDo(q, sys, t, { form = true } = {}) {
+  const B = q.better || [], m = q.move; if (!B.length) return t(K + 'do.none', { most: small(q.area.mostPad, sys) });
+  return [m ? t(K + 'do.tight', { a: pad(B[0], sys, t), why: inWay(m, sys, t) }) + ' ' + (m.at === null ? t(K + 'do.nowhere') : t(K + 'do.move', { at: String(m.at) })) : B.length > 1 ? t(K + 'do.two', { a: pad(B[0], sys, t), b: pad(B[1], sys, t) }) : t(K + 'do.one', { a: pad(B[0], sys, t) }), ...(form && m?.at !== null ? [t(K + (q.size0.pad ? 'do.own' : 'do.choose'))] : [])].join(' ');
+}
+export function areaFails(q, sys, t, o) {
+  if (q.area?.ok !== false) return []; const doIt = areaDo(q, sys, t, o);
   return q.area.fails.map((f) => (f.id === 'area' ? t(K + 'fail.area', { need: area(f.need, sys), has: area(f.has, sys), short: missing(f, sys), case: caseName(f.case, t), do: doIt }) : f.id === 'thick' ? t(K + 'fail.thick', { v: small(f.t, sys), most: small(f.most, sys), do: doIt }) : t(K + 'fail.' + f.weld, { force: force(f.force, sys), holds: force(f.holds, sys), case: caseName(f.case, t), do: doIt })));
 }
 export function areaLeft(q, sys, t) {
   const A = q.area; if (!A || A.ok !== null) return ''; const w = A.worst;
-  return t(K + 'left.' + A.why, { has: w ? area(w.has, sys) : '', need: w ? area(w.need, sys) : '', with: A.limit?.with ?? '', d: q.apart ? small(q.apart, sys) : '', steel: A.weldWhy === 'steel' ? q.area.shellSteel : q.area.neckSteel });
+  return t(K + 'left.' + A.why, { has: w ? area(w.has, sys) : '', need: w ? area(w.need, sys) : '', with: A.limit?.with ?? '', d: q.apart ? small(q.apart, sys) : '', steel: A.weldWhy === 'steel' || A.neckWhy === 'shell' ? q.area.shellSteel : q.area.neckSteel });
 }
 const freeText = (A, sys, t) => (A.free === null ? '-' : A.free > ANY ? t(K + 'free.any') : A.free < 80 ? t(K + 'free.none') : small(Math.floor(A.free), sys));
 export function areaRows(list, sys, t) {
@@ -58,7 +65,7 @@ function steps(q, c, sys, t) {
   if (P) put(k('pad', { h: at }), 'A2 = (min(do, 2 h) - di) T', `(min(${L(P.d)}, ${L(2 * c.half)}) - ${L(P.bore)}) × ${L(P.t)}`, area(c.pad, sys), RAREA.pad);
   if (c.id !== 'plate') {
     if (c.f === 0) put(k(A.neckWhy === 'weak' ? 'neck-weak' : 'neck-steel', { steel: A.neckWhy === 'shell' ? A.shellSteel : A.neckSteel }), '-', '-', area(0, sys), RAREA.neck);
-    else { if (A.neckOf) put(k('ratio', { neck: A.neckSteel, fy: stress(us ? A.neckOf.fy / PSI : A.neckOf.fy, sys), fu: stress(us ? A.neckOf.fu / PSI : A.neckOf.fu, sys) }) + (A.neckOf.by === 'unread' ? '; ' + k('unread') : ''), `f = min(1, ${s}n / ${s})`, `${E(c.may)} / ${E(c.base)}`, fig(Math.round(c.f * 1000) / 1000), RAREA.neck); put(k('neck', { out: small(c.out, sys) }), 'A3 = 2 (tn - CA) (4 (tn - CA) + t - CA) f'.replace(c.CA ? '' : / - CA/g, '').replace(c.CA ? '' : /\((tn)\)/g, '$1'), `2 × ${L(c.wall)} × (${L(c.out)} + ${L(c.inside)}) × ${fig(Math.round(c.f * 1000) / 1000)}`, area(c.neck, sys), RAREA.neck); }
+    else { if (A.neckOf) put(k('ratio', { neck: A.neckSteel, fy: stress(us ? A.neckOf.fy / PSI : A.neckOf.fy, sys), fu: stress(us ? A.neckOf.fu / PSI : A.neckOf.fu, sys) }) + (A.neckOf.by === 'unread' ? '; ' + k('unread') : ''), `f = min(1, ${s}n / ${s})`, `${E(c.may)} / ${E(c.base)}`, fig(Math.round(c.f * 1000) / 1000), RAREA.neck); put(k('neck', { out: small(c.out, sys) }), c.CA ? 'A3 = 2 (tn - CA) (4 (tn - CA) + t - CA) f' : 'A3 = 2 tn (4 tn + t) f', `2 × ${L(c.wall)} × (${L(c.out)} + ${L(c.inside)}) × ${fig(Math.round(c.f * 1000) / 1000)}`, area(c.neck, sys), RAREA.neck); }
   }
   put(k('has', { result: c.ok ? t(K + 'yes') : t('gen.tank.openui.ok.no') }), P ? 'A1 + A2 + A3 ≥ A' : 'A1 + A3 ≥ A', `${area(c.has, sys)} ${c.ok ? '≥' : '<'} ${area(c.need, sys)}`, c.ok ? '-' : '-' + missing(c, sys), RAREA.need);
   if (c.id === 'quake') { put(k('no-weld'), '-', '-', '-', RAREA.stress); return out; } if (!c.welds?.length) return out;
