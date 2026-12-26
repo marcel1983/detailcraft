@@ -16,7 +16,7 @@ import { rcBuild } from './rc-detail.js';
 const SHOWN = 8, KEYS = ['crank', 'jointTies'];
 const bars = (it) => JSON.stringify(it.res.groups.map((g) => [g.role, g.bar, g.shape, g.polys])), QUIET = new Set(['crank-same', 'crank-no', 'crank-force', 'crank-ec', 'jt-ec']);
 /** What is said of a column in one line; the rest is in its checks. */
-const LINE = { crank: 'crank', 'crank-below': 'below', jt: 'jt', 'jt-left': 'jt-left', 'jt-tight': 'jt-tight' }, kept = (c) => !/^jt-/.test(c.code) || LINE[c.code];
+const LINE = { crank: 'crank', 'crank-below': 'below', jt: 'jt', 'jt-left': 'jt-left', 'jt-tight': 'jt-tight', 'jt-few': 'jt-few', 'crank-cover': 'crank-cover' }, kept = (c) => !/^jt-/.test(c.code) || LINE[c.code];
 const short = (checks) => [...new Set(checks.filter((c) => c.status !== 'ok' && /^(crank|jt)/.test(c.code) && !QUIET.has(c.code) && kept(c)).map((c) => t('rc.cols.line.' + (LINE[c.code] || 'refused'), c.vars)))];
 const without = (o, k) => { const { [k]: was, ...rest } = o; return rest; };
 

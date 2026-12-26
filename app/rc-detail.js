@@ -23,6 +23,7 @@ import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
 import { outDims, centerLength } from './rc/bars.js';
 import { cleanBarSettings } from './rc/bar-settings.js';
+import { heightsToSay } from './rc/column-sheet.js';
 import { barsWords } from './rc-ties.js';
 import { hookWords } from './rc-hooks.js';
 import { bookOf } from './bar-sent.js';
@@ -217,7 +218,7 @@ export function checkText(c) {
 /** What the shop has to know of a beam at its columns, for the notes of its sheet (rc/joints.js). */
 export function sheetNotes(it) {
   const of = (code) => it.checks.find((c) => c.code === code)?.vars, a = of('fit-top'), b = of('fit-bot');
-  const k = it.res.info?.crank, R = it.res.info?.runs, ties = R ? [t(R.joints.every((j) => j.left) ? 'rc.sheet.jt.left' : R.joints.some((j) => j.left) ? 'rc.sheet.jt.some' : 'rc.sheet.jt')] : []; if (it.el.kind === 'column' && !k?.shift) return ties; if (k?.shift) { const v = of('crank'); return [...ties, t('rc.sheet.crank', { up: v.up, low: Math.round(k.low), high: Math.round(k.high), by: v.by }), t('rc.sheet.crank.ties')]; }
+  const k = it.res.info?.crank, R = it.res.info?.runs, ties = R ? [t(R.joints.every((j) => j.left) ? 'rc.sheet.jt.left' : R.joints.some((j) => j.left) ? 'rc.sheet.jt.some' : 'rc.sheet.jt')] : []; if (it.el.kind === 'column') { const at = heightsToSay({ el: it.el, info: it.res.info }); if (at.length) ties.push(t('rc.sheet.ties.at', { list: at.join(', ') })); } if (it.el.kind === 'column' && !k?.shift) return ties; if (k?.shift) { const v = of('crank'); return [...ties, t('rc.sheet.crank', { up: v.up, low: Math.round(k.low), high: Math.round(k.high), by: v.by }), t('rc.sheet.crank.ties')]; }
   return [...(of('joint') || of('joint-one') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : []),
     ...['top', 'bot'].filter((r) => it.res.info?.aside?.[r]?.moved.length).map((r) => t('rc.sheet.aside', { role: t('rc.role.' + r), at: it.res.info[r].ys.map((y) => Math.round(it.el.w / 2 + y)).join(', ') }))];
 }

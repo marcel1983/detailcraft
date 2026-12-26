@@ -41,7 +41,7 @@ import { bend, hookTail, outDims, cutLength, closedTie } from './bars.js';
 import { crankOf, bendTies, columnsAbove } from './crank.js';
 import { columnCage } from './column-cage.js';
 import { crankNotes, belowNotes, tieNotes } from './column-notes.js';
-import { jointsOfColumn, tieRuns, JOINT_S } from './joint-ties.js';
+import { jointsOfColumn, tieRuns, topOfTies, moreTies, JOINT_S } from './joint-ties.js';
 import { cleanRule, setOut } from './setout.js';   // 0.14 MW.586
 import { cleanBarSettings, CRANK_MOST } from './bar-settings.js';
 import { hookFactors, coreAt } from './hook-factors.js';
@@ -418,7 +418,8 @@ function skinLayer(el, ctx, { st, c, x0, x1, joints }, adj) {
   return { b, y, zs, inJoint, aside: (k) => (LP.draw === 'side' && k % 2 ? b.db : 0), ...q };
 }
 /** Where the bars of a beam lie (in the world, at its start), and whether its bars and its stirrups are those of a beam that confines a joint: ACI 318-19 15.2.8 with 9.6.1.2, 9.6.3.4 and 9.7.6.2.2. */
-function levelsOf(el, ctx) {
+function levelsOf(el, ctx) { const m = (ctx.levels ||= new Map()); if (!m.has(el)) m.set(el, levelsIn(el, ctx)); return m.get(el); }   // once for all the columns it meets
+function levelsIn(el, ctx) {
   const S = ctx.settings, base = beamBase(el, ctx), adj = fitOf(ctx)?.get(el.id) || FLAT, st = base.st, k = Math.hypot(el.b[0] - el.a[0], el.b[1] - el.a[1]) / base.F.L, at = (lo, hi) => [el.a[2] + lo / k, el.a[2] + hi / k], side = (el.lapPlan?.draw || 'side') === 'side';
   const [top, bot] = ['top', 'bot'].map((r) => beamLayer(el, ctx, base, r, adj)), W = skinLayer(el, ctx, base, adj), low = (q, up) => { const more = side && q.runs.some((r) => r.pieces.length > 1) ? q.b.db : 0; return at(q.zc - q.b.db / 2 - (up ? 0 : more), q.zc + q.b.db / 2 + (up ? more : 0)); };
   const d = el.h - el.cover - st.db - Math.max(top.b.db, bot.b.db) / 2 - Math.max(adj.drop, adj.raise), least = Math.max(0.25 * Math.sqrt(S.fc) / S.fy, 1.4 / S.fy) * el.w * d, s = Math.max(el.stir.s, el.stir.ends.s);
@@ -573,12 +574,12 @@ function made(el, ctx) {
     const xs = spread(-xm, xm, el.long.nw), ys = spread(-ym, ym, el.long.nd), shifted = sideBySide && kMax > 1 ? pos.map(([x, y]) => { const v = inward(x, y); return { x: x + v[0] * lb.db, y: y + v[1] * lb.db, db: lb.db }; }) : [];
     const cage = (at) => columnCage({ P, ex, ey, ez, el, lb, tb, rc: rcS, tail: tail.value, code: S.code, xs, ys, clear: [clearW, clearD], bars: [...pos.map(([x, y]) => ({ x, y, db: lb.db })), ...shifted], hi: el.top === 'hook' ? H - c - lb.db / 2 - rcB : H, zs: at, K });
     if (joints.length) {   // the clear heights with their own end zones, and between them the joints with the beams
-      const over = startersOver(el, ctx), limit = S.code === 'ec2' ? Infinity : Math.min(16 * lb.db, 48 * tb.db, el.w, el.d);
-      info.runs = tieRuns(el, joints, { H, s: Math.min(JOINT_S, el.ties.s, limit), first: el.ties.first, deep: (cage([H / 2]).X?.deep || 0) + tb.db / 2, dt: tb.db, open: S.jointTies === 'open' && S.code !== 'ec2', next: over ? H + over.ties.first : null, clear: (from, to, a, b) => lay(a, b) });
-      info.runs.limit = limit; zs = [...info.runs.parts.flatMap((p) => p.zs), ...info.runs.joints.flatMap((j) => j.zs)].sort((a, b) => a - b); if (K?.shift) zs = bendTies(zs, K);
+      const over = startersOver(el, ctx), on = columnsAbove(el, ctx.elements), limit = S.code === 'ec2' ? Infinity : Math.min(16 * lb.db, 48 * tb.db, el.w, el.d);
+      info.runs = tieRuns(el, joints, { H, s: Math.min(JOINT_S, el.ties.s, limit), first: el.ties.first, deep: (cage([H / 2]).X?.deep || 0) + tb.db / 2, dt: tb.db, open: S.jointTies === 'open' && S.code !== 'ec2', next: over ? H + over.ties.first : null, on: on.length > 0, cap: topOfTies(el, { H, over: on, K, lb, rc: rcB, dt: tb.db }), clear: (from, to, a, b) => lay(a, b) });
+      info.runs.limit = limit; zs = [...info.runs.parts.flatMap((p) => p.zs), ...info.runs.joints.flatMap((j) => j.zs)].sort((a, b) => a - b); if (K?.shift) { zs = bendTies(zs, K); info.runs = moreTies(info.runs, zs); }
     }
     if (K) info.crank = K;
-    const { closed, X, size } = cage(zs); for (const pts of closed) C.add('tie', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', pts, rcS);
+    const { closed, X, size, cover } = cage(zs); if (K?.shift) info.crankCover = cover; for (const pts of closed) C.add('tie', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', pts, rcS);
     info.cross = (X?.ties || []).map((q) => ({ ...q, group: q.ring ? C.add('hoop', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', q.pts, rcS) : C.add('cross', el.ties.bar, el.ties.inner?.ends === 135 ? 'X135' : 'X', q.pts, rcS) }));
     info.held = X || { want: { w: [], d: [] }, held: { w: [], d: [] }, free: { w: freeBars(xs.length, clearW, []), d: freeBars(ys.length, clearD, []) }, fit: {}, rings: {}, bent: [], stack: 0, top: null };
     info.crossGaps = [clearW, clearD]; info.stations = zs; info.setIssues = setIssues.filter((q, i) => !joints.length || setIssues.findIndex((x) => x.where === q.where && x.code === q.code) === i); info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.zoneLen = zoneReach(zs, el.ties.ends.len);
@@ -898,7 +899,7 @@ export function checkElement(el, res, ctx) {
     // the bars from below: a footing's starters or the column under this one
     const below = startersBelow(el, ctx);
     const say = { H: el.z1 - el.z0, stations: info.stations, aci, clause: (a) => ACI + ' ' + a, name: (id) => ctx.names?.get(id) || id, mk, note }, under = below?.from === 'column' && (ctx.elements || []).find((c) => c.id === below.id);
-    out.push(...tieNotes(info.runs, { ...say, ends: el.ties.ends.s }), ...crankNotes(info.crank, say), ...(under && (S.crank > 0 || under.crank === true) ? belowNotes(drawn(under, ctx).info.crank, say, under.id) : []));
+    out.push(...tieNotes(info.runs, { ...say, ends: el.ties.ends.s }), ...crankNotes(info.crank, { ...say, cover: el.cover, has: info.crankCover }), ...(under && (S.crank > 0 || under.crank === true) ? belowNotes(drawn(under, ctx).info.crank, say, under.id) : []));
     if (below) {
       const sb = B(below.bar);
       const o = { ...codeOpts(S, { cover: el.cover + tb.db, clear: info.clear, confined: true, compression: S.colLap === 'compression' }), lapPct: 100 };

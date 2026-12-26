@@ -16,7 +16,7 @@ let pass = 0, fail = 0;
 const ok = (c, m, x) => { if (c) pass++; else { fail++; if (fail < 40) console.log('  FAIL ' + m + (x === undefined ? '' : ': ' + JSON.stringify(x))); } return !!c; }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, a), near = (a, b, m, e = 0.06) => ok(Math.abs(a - b) <= e, m, [a, b]);
 const I = await load('i18n.js'), say = (l) => I.init({ strings: { ...strings('en'), ...strings(l) } }); say('en');
 const Md = await load('model.js'), Rd = await load('rc-detail.js'), Co = await load('rc-cols.js'), B2 = await load('bars2.js'), Rb = await load('rebar.js'), Sh = await load('rc/sheets.js'), Pa = await load('paper.js'), Pdf = await load('pdf.js'), Cw = await load('central-words.js'), Bs = await load('bar-sent.js'), Br = await load('bar-list-rec.js'), { newSetup } = await load('sheet-says.js');
-const DB = { '#3': 9.525, '#4': 12.7, '#6': 19.05, '#8': 25.4 }, col = (o = {}) => ({ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000, w: 400, d: 400, ...o }), above = (o = {}) => col({ z0: 3000, z1: 6000, w: 300, d: 300, ...o });
+const DB = { '#5': 15.875, '#10': 32.26, '#11': 35.81, '#3': 9.525, '#4': 12.7, '#6': 19.05, '#8': 25.4 }, col = (o = {}) => ({ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000, w: 400, d: 400, ...o }), above = (o = {}) => col({ z0: 3000, z1: 6000, w: 300, d: 300, ...o });
 const model = (els, set = { crank: 50 }) => { const m = new Md.Model(Md.emptyState('t')); m.change('x', (tx) => { tx.setRcSettings(set); for (const e of els) tx.addRc(e); return true; }); return m; };
 const made = (...a) => { const m = model(...a), rb = Rd.rcBuild(m.state); return { m, rb, low: rb.items[0], up: rb.items[1] }; }, code = (it, re) => it.checks.filter((c) => re.test(c.code)).map((c) => c.code);
 const long = (it) => it.res.groups.filter((g) => g.role === 'long').flatMap((g) => g.polys.map((p) => ({ p, r: DB[g.bar] / 2, shape: g.shape }))), ties = (it) => it.res.groups.filter((g) => g.role === 'tie').flatMap((g) => g.polys.map((p) => ({ p: p.slice(2, -2), z: p[1][2], r: DB[g.bar] / 2 })));
@@ -94,5 +94,18 @@ const H = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), at = (p, z) => { for (
   const a = change((tx) => tx.updateRc(id, { crank: true })), b = change((tx) => { tx.setRcSettings({ crank: 80, jointTies: 'put' }); tx.updateRc(was.rc.elements[1].id, { name: 'C-9' }); });
   for (const [x, y] of [[a, b], [b, a]]) { const r = Me.merge3(structuredClone(was), structuredClone(x), structuredClone(y)), q = r.state.rc; eq([r.asks.length, q.settings.crank, q.settings.jointTies, q.elements[0].crank, q.elements[1].name], [0, 80, 'put', true, 'C-9'], 'merged, nothing lost'); }
   const c = Di.compareModels(look(was), look(a)); ok(c.rows.some((r) => r.id === id), 'the change of one column is seen', c.rows.map((r) => r.id)); ok(Di.compareModels(look(was), look(b)).rows.length > 0, 'and that of the settings');
+}
+// ---- bars that go out toward a face: the cover over their ties, measured on the drawn ties
+{
+  const least = (it) => Math.min(...ties(it).flatMap((q) => q.p.map((v) => Math.min(it.el.w / 2 - Math.abs(v[0]), it.el.d / 2 - Math.abs(v[1])) - q.r))), said = (it) => it.checks.find((c) => c.code === 'crank-cover');
+  const a = made([col({ w: 300, d: 600, long: { bar: '#11', nw: 2, nd: 2 }, ties: { bar: '#4' } }), above({ w: 250, d: 600, x: 25, long: { bar: '#6', nw: 2, nd: 2 }, ties: { bar: '#3' } })]).low; near(least(a), 35.8, 'one face flush: 35.8', 0.1); eq(said(a)?.status, 'fail', 'said'); near(said(a)?.found.value ?? 0, least(a), 'as measured', 0.1); ok(/35\.8 mm.*40 mm/.test(Rd.checkText(said(a))), 'its figures', Rd.checkText(said(a)));
+  const b = made([col({ w: 300, d: 600, cover: 50, long: { bar: '#10', nw: 2, nd: 2 }, ties: { bar: '#4' } }), above({ w: 250, d: 600, x: 25, cover: 40, long: { bar: '#6', nw: 2, nd: 2 }, ties: { bar: '#3' } })]).low; ok(least(b) < 50 && Math.abs((said(b)?.found.value ?? 0) - least(b)) < 0.1, 'less cover above', [least(b), said(b)?.found]); eq(said(made([col(), above()]).low), undefined, 'inward: nothing to say');
+}
+// ---- the crossties hang under their tie, where the bars have gone in less: none in a bar
+{
+  const { tessellate } = await load('rc/bars.js'), C = { w: 500, d: 300, cover: 50, long: { bar: '#5', nw: 4, nd: 4 }, ties: { bar: '#4', s: 250, ends: { len: 600, s: 75 }, inner: { k: 'each' } } }; let most = 0, n = 0;
+  for (const inner of [{ k: 'each' }, { k: 'hoops', w: [1, 2], d: [1, 2] }]) for (const w of [360, 400, 450]) { const { low } = made([col({ ...C, w: inner.w ? 600 : 500, d: inner.w ? 600 : 300, ties: { ...C.ties, inner } }), above({ w: inner.w ? w + 120 : w, d: inner.w ? 500 : 300, long: { bar: '#6', nw: 4, nd: 4 }, ties: { bar: '#4' } })]), L = long(low); if (L[0].shape !== 'Z' && !L.some((b) => b.shape === 'Z')) continue; n++;
+    for (const g of low.res.groups.filter((q) => q.role === 'cross' || q.role === 'hoop')) for (const p of g.polys) for (const v of tessellate(p, g.rc, 8)) for (const b of L) { const c = at(b.p, v[2]); if (c) most = Math.max(most, b.r + DB[g.bar] / 2 - H(c, v)); } }
+  ok(n >= 4 && most < 1.5, 'no crosstie in a bar', [n, most]);
 }
 console.log(`bar9-crank: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
