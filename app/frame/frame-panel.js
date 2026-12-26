@@ -845,6 +845,7 @@ export function framePanel(host) {
     const res = designNow();
     const nStrength = a.combos.filter((c) => useOf(c) === 'strength').length;
     if (!nStrength) out.push(note(t('frame.des.no-combos'), { 'data-fa-des-nocombos': '' }));
+    else if (a.combos.some((c) => c.limit && staleOf(c, a.cases))) out.push(note(t('frame.stop.cases-changed'), { className: C.note + ' fa-warn', 'data-fa-des-stale': '' }));
     else out.push(note(t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((c) => useOf(c) === 'service').length })));
     if (!res) { out.push(note(design && design.version !== host.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-des-state': '' })); return el('div', { className: C.block + ' fa-design' }, ...out); }
     out.push(note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-des-summary': '' }));

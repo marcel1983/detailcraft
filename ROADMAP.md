@@ -121,6 +121,7 @@ Actualizado: 25 de diciembre de 2026.
 
 **Velocidad del cálculo en modelos grandes**
 - Con unos 5,000 miembros, medido con otros programas trabajando a la vez: el cálculo de un cambio tarda unas 3 veces menos, las plantas unas 10 veces menos, el análisis unas 15 veces menos, y el archivo IFC y la unión de dos copias cerca de la mitad ([ayuda](app/help/whats-new.md)).
+- **Análisis que no engaña:** un miembro cuya fuerza principal no se revisó no muestra porcentaje, y el que se revisó en parte lo dice con lo que falta, en tablas, colores, conteos e informe. Cuando la estructura puede moverse se listan primero los extremos que no tocan nada; los pisos rígidos se proponen y usted los marca; el segundo orden da el desplazamiento lateral verdadero. Las combinaciones recuerdan de qué casos salieron y las revisiones se detienen si cambiaron ([ayuda](app/help/design-checks.md)).
 - Las mismas piezas, marcas, planos y archivos que antes, comparados con la versión anterior en los ejemplos y en modelos inventados de unos 1,000 y 5,000 miembros. Una prueba fija cuenta el trabajo hecho, no los segundos, para que no vuelva a empeorar sin que se note.
 - Falta que los trabajos largos (interferencias, juego completo de planos, IFC) se hagan aparte, con avance y con la opción de cancelar.
 
@@ -178,7 +179,7 @@ Además del asistente de escaleras, sale de la página [What is not built yet](a
 - **Planos de acero: lo que queda.** Caras de las columnas y norte en las vistas propias, distancias a los ejes y lado de las placas en las plantas, niveles del acero en las vistas propias, símbolos de soldadura con TYP y la hoja de viga a la manera de AISC.
 - **Soldadura: lo que queda.** El electrodo en la cola del símbolo de soldadura y en los reportes con formato propio; las soldaduras de obra en la nota de los planos; el refuerzo del cordón en el metal; y los electrodos inoxidables contra su norma (AWS A5.4), que hoy quedan sin verificar.
 - **Planos y archivos:** acero en 3D y objetos anotativos en el DWG; las copias emitidas como presentaciones; los archivos NC que todavía se rechazan.
-- **Análisis:** revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
+- **Análisis:** torsión, almas y alas esbeltas en compresión, el desplazamiento lateral con K = 1, la sección neta en los agujeros; revisión de ángulos, canales, tes, perfiles formados en frío y secciones soldadas; pandeo; cargas de piso y de nieve a partir de áreas; excentricidades y arriostres solo a tensión.
 - **Acero de refuerzo:** columnas redondas y espirales; vigas inclinadas o curvas; losas y muros de otras formas; detallado sísmico (ACI 318, capítulo 18); refuerzo por punzonamiento y en esquinas de aberturas; más formas de doblado y barras métricas.
 - **Otras escaleras:** peldaños en abanico y descansos de la escalera de caracol unidos al piso.
 - **Trabajo en equipo: lo que queda.** Apartar piezas mientras alguien las trabaja y ver qué está editando cada persona; una primera carga más ligera para líneas lentas; y guardado en la nube.

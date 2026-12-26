@@ -10,7 +10,7 @@
  *     · problems(list) → the checks' problems for the app's shared ⚠ panel · showUtil(frame, Map|null)
  */
 import { floorless } from './frame-stop.js';
-import { isMade, putMade, useOf } from './frame-made.js';
+import { isMade, putMade, staleOf, useOf } from './frame-made.js';
 import { cleanConcrete, rcOf, suggestFloors, floorWeights, seismicCases, rayleighPeriods, driftRows, problemsOf, concreteTables, replaceCases, RC_WORDS, SYSTEMS, RISKS, ROLES, GEN } from './frame-concrete.js';
 import { checkRcFrame } from './rc-design.js';
 import { cleanSlab, slabDesign, slabProblems } from './slab-design.js';
@@ -197,7 +197,8 @@ export function concretePanel(ui) {
     out.push(ui.note(t('frame.rc.assume-note')));
     const a = ui.current(), res = rcNow();
     const nStrength = a.combos.filter((q) => useOf(q) === 'strength').length;
-    out.push(ui.note(nStrength ? t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((q) => useOf(q) === 'service').length }) : t('frame.des.no-combos'), { 'data-fa-rc-combos': '' }));
+    const old = a.combos.some((q) => q.limit && staleOf(q, a.cases));
+    out.push(ui.note(old ? t('frame.stop.cases-changed') : nStrength ? t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((q) => useOf(q) === 'service').length }) : t('frame.des.no-combos'), { 'data-fa-rc-combos': '' }));
     if (!res) { out.push(ui.note(rc && rc.version !== ui.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-rc-state': '' })); return el('div', { className: C.block + ' fa-concrete', 'data-fa-concrete': '' }, ...out); }
     out.push(ui.note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-rc-summary': '' }));
     const rows = [...res.drawn].sort((x, y) => (y.util ?? -1) - (x.util ?? -1));

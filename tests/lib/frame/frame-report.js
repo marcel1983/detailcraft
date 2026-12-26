@@ -143,7 +143,7 @@ export function reportTables(data, t, { notes = [], model = null, totals = [] } 
       rows: model.cases.map((c) => [c.name, t('frame.kind.' + c.kind), c.selfWeight ? String(c.selfWeight) : '', String(c.loads.length)]) });
     T.push(...totalTables(totals, t));
     if (model.combos.length) T.push({ title: t('frame.rep.combos'), head: [t('frame.rep.combo'), t('frame.rep.factors'), t('frame.combo.for')], numeric: [],
-      rows: model.combos.map((c) => [c.name, c.factors.map((f) => fmt(f.f, 2) + ' × ' + (model.cases.find((x) => x.id === f.case)?.name || f.case)).join(' + '), t('frame.combo.use.' + useOf(c))]) });
+      rows: model.combos.map((c) => [c.name, c.factors.map((f) => fmt(f.f, 2) + ' × ' + (model.cases.find((x) => x.id === f.case)?.name || f.case)).join(' + '), t('frame.combo.use.' + (useOf(c) === 'none' && c.use !== 'none' ? 'unsaid' : useOf(c)))]) });
   }
   const inner = model ? innerNodes(model.members) : null;
   for (const s of data.sets) {
