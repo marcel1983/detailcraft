@@ -2,7 +2,7 @@
 title: Armar un pilar rectangular de hormigón
 summary: Ejemplo resuelto de detallado de un pilar rectangular de hormigón en DetailCraft: colóquelo, dele barras longitudinales y cercos, lea las comprobaciones, el solape encima y las marcas de barras, y dibuje su hoja de taller.
 keywords: pilar de hormigón, pilar rectangular, armadura de pilar, barras longitudinales, barras verticales, cercos, estribos, cercos suplementarios, cercos transversales, empalme por solape, solape, barras de arranque, cuantía de pilar, 1 por ciento, 8 por ciento, separación de cercos, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de barras, 8C1, 3C2
-from: 6f44456c
+from: 87aea1e4
 ---
 
 Este tema lleva un pilar cuadrado desde cero hasta un detalle comprobado, dibujado y con su lista de barras. Las reglas generales de vigas, losas y muros están en [Detallar hormigón armado](topic:reinforced-concrete); esto es la parte del pilar, con números que puede reproducir.
@@ -105,7 +105,7 @@ Algunos límites dependen de una fuerza. Mientras no dé {{ui:Mayor compresión 
 
 Nada se corrige solo. Lo hacen dos botones, y ambos dicen antes qué cambiaría, qué comprobaciones fallarían o cumplirían, y qué seguiría sin cumplir:
 
-- {{ui:Poner estas zonas…}} cambia solo los cercos del pilar: sus ganchos, las zonas extremas, las separaciones y el primer cerco. Nunca añade cercos suplementarios ni toma un cerco más grueso: eso lo elige el ingeniero. {{ui:Poner las zonas en todos los pilares…}} lo hace en todos los pilares de un pórtico intermedio o especial. Las zonas empiezan en las vigas solo donde {{ui:Cercos de pilar dentro de los nudos con vigas}} está en {{ui:en todos los nudos}}; en un proyecto donde los cercos suben por el pilar sin tener en cuenta las vigas, el botón y las comprobaciones lo dicen cuando una zona no cumple por eso.
+- {{ui:Poner estas zonas…}} cambia solo los cercos del pilar: sus ganchos, las zonas extremas, las separaciones y el primer cerco. Nunca añade cercos suplementarios ni toma un cerco más grueso: eso lo elige el ingeniero. {{ui:Poner las zonas en todos los pilares…}} lo hace en todos los pilares de un pórtico intermedio o especial. Las zonas empiezan en las vigas solo donde {{ui:Cercos de pilar dentro de los nudos con vigas}} está en {{ui:en todos los nudos}}; en un proyecto donde los cercos suben por el pilar sin tener en cuenta las vigas, las comprobaciones lo dicen cuando ahí no cumple una zona, y cuando las zonas ya están bien escritas el botón ofrece cambiar ese ajuste.
 - {{ui:Poner el solape a media altura…}} es para pórticos especiales. Las barras del pilar empiezan más arriba ({{ui:Sus barras empiezan, mm sobre el pie}}), y las de abajo, de un pilar o de una zapata, suben hasta ellas. Dice que no donde el solape no cabe. Un solape en el forjado nunca cumple en un pórtico especial.
 
 Por ejemplo, un pilar de 600 × 600 mm con 12 barras #8, recubrimiento de 40 mm, f'c 28 MPa y 3000 mm libres en un pórtico especial necesita zonas extremas de 600 mm. Cuatro ramas de #3 cada 100 mm son 284 mm², menos que los 345 mm² necesarios; cuatro ramas de #4 sí bastan.

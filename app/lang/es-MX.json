@@ -4943,7 +4943,7 @@
   "rc.fr.to.rule": "los estribos van por estas separaciones y ya no por su propia regla",
   "rc.fr.left": "Lo que seguirá sin cumplir para el marco ({n}):",
   "rc.fr.left.none": "Con esto no falla ninguna verificación del marco. Lo que espera una fuerza, y lo que no se verifica, sigue igual.",
-  "rc.fr.cure": "Lo que falla en las zonas de {names} se corrige con otro ajuste del proyecto: ahora los estribos suben por la columna sin tomar en cuenta las vigas, y ninguna zona empieza en una viga. En «{setting}» elija «{put}». Cambia todas las columnas con vigas, y antes de hacerlo pregunta.",
+  "rc.fr.cure": "Lo que falla en las zonas de {names} se corrige con otro ajuste del proyecto: ahora los estribos suben por la columna sin tomar en cuenta las vigas, y ninguna zona empieza en una viga. En «{setting}» elija «{put}». Eso cambia todas las columnas con vigas.",
   "rc.fr.engineer": "El diseño es del ingeniero.",
   "rc.fr.lap": "Poner el traslape a media altura…",
   "rc.fr.lap.undo": "Traslape a media altura",

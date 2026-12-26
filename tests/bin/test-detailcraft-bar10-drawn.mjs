@@ -40,10 +40,10 @@ function press(m, answer = true) {
 { // a project whose ties run up past the beams: the button says that something is left, and what cures it
   for (const l of LANGS) {
     say(l); const m = model([col(), thru(4500, 300, 600)]), set = I.t('rc.set.jointTies'), put = I.t('rc.jointties.put'), one = press(m), it = first(m.state);
-    ok(fails(it).includes('fr-zone'), l + ': the zones are still not so, as drawn', fails(it)); ok(one.ask[0]?.includes(set) && one.ask[0].includes(put), l + ': asked first, with the setting that cures it', one.ask); const two = press(m);
-    same(two.ask, [], l + ': nothing more to change'); ok(two.print[0] && two.print[0] !== I.t('rc.fr.zones.same') && two.print[0].includes('C-1') && two.print[0].includes(set) && two.print[0].includes(put), l + ': it does not say that all is well', two.print);
+    ok(fails(it).includes('fr-zone'), l + ': the zones are still not so, as drawn', fails(it)); ok(one.ask[0]?.includes(set) && one.ask[0].includes(put), l + ': asked first, with the setting that cures it', one.ask); const was = JSON.stringify(m.state), two = press(m, false);
+    same([two.print, JSON.stringify(m.state) === was], [[], true], l + ': it does not say that all is well, and a no changes nothing'); ok(two.ask[0]?.includes('C-1') && two.ask[0].includes(set) && two.ask[0].includes(put) && two.ask[0].includes(I.t('rc.fit.change.ask')), l + ': it offers the cure', two.ask);
     const c = has(it, 'fr-joint-off'); ok(c?.status === 'note' && Rd.checkText(c).includes(set) && Rd.checkText(c).includes(put), l + ': and so do the checks', c && Rd.checkText(c));
-    m.change('j', (tx) => { tx.setRcSettings({ jointTies: 'put' }); return true; }); const cured = first(m.state); same(fails(cured).filter((k) => ZONE.includes(k)), [], l + ': the cure is one'); same(has(cured, 'fr-joint-off'), undefined, l + ': not said any more'); same(press(m).print, [I.t('rc.fr.zones.same')], l + ': now it may');
+    press(m); same(m.state.rc.settings.jointTies, 'put', l + ': a yes puts it'); const cured = first(m.state); same(fails(cured).filter((k) => ZONE.includes(k)), [], l + ': the cure is one'); same(has(cured, 'fr-joint-off'), undefined, l + ': not said any more'); same(press(m).print, [I.t('rc.fr.zones.same')], l + ': now it may');
   }
   say('en'); const free = model([col()]); press(free); same(press(free).print, [I.t('rc.fr.zones.same')], 'a column without beams'); same(has(first(free.state), 'fr-joint-off'), undefined, 'nothing said of joints there');
 }

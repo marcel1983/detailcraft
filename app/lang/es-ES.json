@@ -4950,7 +4950,7 @@
   "rc.fr.to.rule": "los cercos van por estas separaciones y ya no por su propia regla",
   "rc.fr.left": "Lo que seguirá sin cumplir para el pórtico ({n}):",
   "rc.fr.left.none": "Con esto no falla ninguna comprobación del pórtico. Lo que espera una fuerza, y lo que no se comprueba, sigue igual.",
-  "rc.fr.cure": "Lo que falla en las zonas de {names} se corrige con otro ajuste del proyecto: ahora los cercos suben por el pilar sin tener en cuenta las vigas, y ninguna zona empieza en una viga. En «{setting}» elija «{put}». Cambia todos los pilares con vigas, y antes de hacerlo pregunta.",
+  "rc.fr.cure": "Lo que falla en las zonas de {names} se corrige con otro ajuste del proyecto: ahora los cercos suben por el pilar sin tener en cuenta las vigas, y ninguna zona empieza en una viga. En «{setting}» elija «{put}». Eso cambia todos los pilares con vigas.",
   "rc.fr.engineer": "El diseño es del ingeniero.",
   "rc.fr.lap": "Poner el solape a media altura…",
   "rc.fr.lap.undo": "Solape a media altura",

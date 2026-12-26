@@ -5128,7 +5128,7 @@
   "rc.fr.to.rule": "the ties go by these spacings and no longer by their own rule",
   "rc.fr.left": "What will still not be so for the frame ({n}):",
   "rc.fr.left.none": "After this no check of the frame fails. What waits for a force, and what is not checked, stays as it is.",
-  "rc.fr.cure": "What fails in the zones of {names} is cured with another setting of the project: now the ties run up the column without regard to the beams, so no zone begins at a beam. In “{setting}” choose “{put}”. It changes every column with beams, and it is asked about before it does.",
+  "rc.fr.cure": "What fails in the zones of {names} is cured with another setting of the project: now the ties run up the column without regard to the beams, so no zone begins at a beam. In “{setting}” choose “{put}”. That changes every column with beams.",
   "rc.fr.engineer": "The design is the engineer’s.",
   "rc.fr.lap": "Put the lap at mid-height…",
   "rc.fr.lap.undo": "Lap at mid-height",

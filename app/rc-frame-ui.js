@@ -9,16 +9,24 @@
 import { t } from './i18n.js';
 import { el } from './ui-util.js';
 import { zonesNext, zonesWords, leftWords, lapNext, lapWords, opposed } from './rc-frame.js';
+import { colsNext, colsChange, colsWords } from './rc-cols.js';
 import { barChange } from './sheet-gen-ui.js';
 import { FRAMES, FORCE_MOST, frameOf } from './rc/seismic.js';
 
 const note = (app, key, vars, data = {}) => app.field('', el('span', { className: 'dc-note', dataset: data }, t(key, vars)));
 const button = (key, data, onclick) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: data, onclick }, t(key));
 
+/** What is typed is within the limits and what is drawn is not: said in a window, as the line at the foot of the page has no room for it; where ties in the joints cure it, that change is offered, with all it does. */
+function stillLeft(app, s, r, labels) {
+  const words = leftWords(r, labels).join('\n'), patch = { jointTies: 'put' }; if (!r.cure.length) { window.alert(words); return; }
+  if (!window.confirm(words + '\n\n' + colsWords(colsChange(s, colsNext(s, patch), barChange), labels))) return;
+  if (app.edit(t('rc.fr.zones.undo'), (tx) => { tx.setRcSettings(patch); return true; }) !== undefined) app.print(t('rc.fr.zones.done', { n: r.cure.length }));
+}
 /** ids: the columns to look at; null: every column of the model. */
 function putZones(app, ids) {
   const s = app.getModel().state, r = zonesNext(s, ids), labels = app.rb().labels;
-  if (!r.edits.length) { app.print(r.left.length ? leftWords(r, labels).join(' ') : t(r.why.some((q) => q.why === 'fy') ? 'rc.fr.zones.fy' : r.why.length ? 'rc.fr.zones.none' : 'rc.fr.zones.same')); return; }
+  if (!r.edits.length && r.left.length) return stillLeft(app, s, r, labels);
+  if (!r.edits.length) { app.print(t(r.why.some((q) => q.why === 'fy') ? 'rc.fr.zones.fy' : r.why.length ? 'rc.fr.zones.none' : 'rc.fr.zones.same')); return; }
   if (!window.confirm(zonesWords(s, r, barChange, labels))) return;
   if (app.edit(t('rc.fr.zones.undo'), (tx) => { for (const q of r.edits) tx.updateRc(q.id, q.patch); return true; }) !== undefined) app.print(t('rc.fr.zones.done', { n: r.edits.length }));
 }
