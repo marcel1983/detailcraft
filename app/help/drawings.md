@@ -282,7 +282,10 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 
 - Two welds are the same only when their pieces have the same marks and they have the same kind, size, length, sides, preparation, tail, class and treatment, both made in the shop or both on site, on the same edge of the piece. One that differs in anything has its own symbol, and a note says where it is.
 - A symbol with both its sides counts the places: "TYP. (2)" with a triangle above and one below the line is two places, each welded on both sides.
-- A symbol goes where it is clear of the views, the words and the other symbols. The ones that find no such place go on a sheet of their own, numbered like A-B1 W, with the places of each. A note on the assembly sheet sends to it.
+- A symbol goes where it is clear of the views, the words and the other symbols. The ones that find no such place go on a sheet of their own, numbered like A-B1 W, with the places of each. A note on the assembly sheet sends to it, also when its other notes are on a sheet of their own.
+- On the sheet of symbols you can change, move or hide a symbol as on any other. The symbols there have no arrow, so the window says at which place the weld is that you change. The change stays on that sheet.
+- Two symbols point at one place only when the marks in their tails tell them apart. Where the model cannot say that, one of them goes on the sheet of symbols.
+- When equal pieces share a sheet and some of them have welds of another class or treatment, a note says how many. See them in the weld list.
 - What you change on the sheet for one of them, such as its tail, gives that one its own symbol, and the others are counted again. When you move the symbol, it still stands for all of them. When you hide it, the symbol of all of them is hidden.
 - Drawings of single parts, the sheets of railings, stairs and tank shells, and the views you add keep their symbols as they were.
 

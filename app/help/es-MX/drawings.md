@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, concreto en las plantas, vigas de concreto en planta, dc-concrete, sin pintura, superficie de contacto, enmascarar, descuento, centro a centro
-from: 640f6032
+from: e1c63056
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -281,7 +281,10 @@ Con la forma nueva activa, {{ui:Cómo se escriben los planos}} tiene una casilla
 
 - Dos soldaduras son iguales solo cuando sus piezas tienen las mismas marcas y coinciden en tipo, tamaño, longitud, lados, preparación, cola, clase y tratamiento, las dos de taller o las dos de obra, en el mismo borde de la pieza. La que difiere en algo lleva su propio símbolo, y una nota dice dónde está.
 - Un símbolo con sus dos lados cuenta los lugares: "TÍP. (2)" con un triángulo arriba y otro abajo de la línea son dos lugares, cada uno soldado por los dos lados.
-- El símbolo va donde no estorba a las vistas, a los textos ni a otros símbolos. Los que no encuentran un lugar así van en una hoja aparte, con número como A-B1 W, con los lugares de cada uno. Una nota del plano de ensamble envía a ella.
+- El símbolo va donde no estorba a las vistas, a los textos ni a otros símbolos. Los que no encuentran un lugar así van en una hoja aparte, con número como A-B1 W, con los lugares de cada uno. Una nota del plano de ensamble envía a ella, también cuando sus demás notas están en una hoja aparte.
+- En la hoja de símbolos puede cambiar, mover u ocultar un símbolo como en cualquier otra. Allí los símbolos no tienen flecha, así que la ventana dice en qué lugar está la soldadura que cambia. El cambio se queda en esa hoja.
+- Dos símbolos señalan un mismo lugar solo cuando las marcas de sus colas los distinguen. Donde el modelo no permite decirlo, uno de ellos va en la hoja de símbolos.
+- Cuando varias piezas iguales comparten un plano y algunas tienen soldaduras de otra clase o tratamiento, una nota dice cuántas. Véalas en la lista de soldaduras.
 - Lo que usted cambia en el plano para una de ellas, como su cola, le da a esa su propio símbolo, y las demás se cuentan de nuevo. Si mueve el símbolo, sigue valiendo para todas. Si lo oculta, se oculta el de todas.
 - Los planos de piezas sueltas, los de barandales, escaleras y envolventes de tanques, y las vistas que usted agrega conservan sus símbolos como estaban.
 

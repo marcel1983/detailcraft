@@ -13,7 +13,7 @@ import { sheetModels } from '../lib/sheet-models.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, '..'), APP = path.join(ROOT, 'public_html/assets/apps/detailcraft/dev');
 const load = (f) => import(pathToFileURL(path.join(APP, f)).href), text = (l) => JSON.parse(fs.readFileSync(path.join(APP, 'lang/' + l + '.json'), 'utf8')), I = await load('i18n.js'), EN = text('en'), speak = (l) => I.init({ strings: l === 'en' ? EN : { ...EN, ...text(l) }, locale: l });
 speak('en');
-const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), { markOpts } = await load('mark-rules.js'), D = await load('drawings.js'), W = await load('weld-typ.js'), { itemBox, strokes, through } = await load('sheet-moves.js'), { formOf } = await load('weld-symbol.js');
+const Md = await load('model.js'), { build } = await load('build.js'), Mk = await load('marks.js'), { markOpts } = await load('mark-rules.js'), D = await load('drawings.js'), W = await load('weld-typ.js'), { itemBox, strokes, through, itemsOf, markOffset, placeMark, frameOf } = await load('sheet-moves.js'), { formOf } = await load('weld-symbol.js');
 let pass = 0, fail = 0; const ok = (c, m) => { if (c) pass++; else { fail++; if (fail < 40) console.log('  FAIL ' + m); } }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + ': ' + JSON.stringify(a) + ' not ' + JSON.stringify(b));
 const SAY = { sheetGen: 3, says: ['typ'] }, model = (fn) => { const m = new Md.Model(Md.starterState('x')); m.change('made', fn); m.change('s', (tx) => tx.setSheetSetup(SAY)); return m; };
 const look = (m) => { const built = build(m.state); return { state: m.state, built, marks: Mk.markParts(built, markOpts(m.state)) }; }, set = (m, o = {}, x = look(m)) => D.drawingSet(m.state, x.built, x.marks, { date: '2026-12-25', ...o }).sheets, isAsm = (s) => /^assembly:/.test(s.id);
@@ -41,6 +41,10 @@ const many = (n = 24, kinds = 12) => model((tx) => { const b = tx.addMember({ ty
       const b = itemBox(p.items.find((z) => z.mk === q.key)); ok(b.x0 - at.x0 > 15, q.key + ': it is where it was put'); m.undo();
       m.change('h', (tx) => { for (const key of q.stands) tx.setSheetRecord('sheetEdits', { sheet: s.id, own: m.state.members[0].id, kind: 'weld', key, hide: true }); }); const l = set(m, A4); p = l.find((z) => z.id === s.id); ok(!p.items.some((z) => q.stands.includes(z.mk)), q.key + ' hidden: gone'); ok(!l.filter(isAsm).some((z) => welds(z).some((o) => o.stands.some((v) => q.stands.map((g) => g.split('|').slice(2).join('|')).includes(v.split('|').slice(2).join('|'))))), q.key + ' hidden: not back on another sheet'); eq(l.filter(isAsm).flatMap((z) => z.orphans || []), [], q.key + ' hidden: nothing left over'); m.undo();
     }
+  }
+  { // moved on the screen, and once more from where it is: the place it is asked for is the place it says it has
+    const s = W0[0], q = welds(s)[0], its = itemsOf(s, q.key), d0 = markOffset(its, q.tip, 'weld'), once = placeMark(its, q.tip, 'weld', [20, -3], frameOf(s)), again = placeMark(once, q.tip, 'weld', [25, 4], frameOf(s)), near = (a, b) => !!a && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01;
+    ok(near(d0, [0, 0]) && near(markOffset(once, q.tip, 'weld'), [20, -3]) && near(markOffset(again, q.tip, 'weld'), [25, 4]), 'a symbol without an arrow says where it is: ' + JSON.stringify([d0, markOffset(once, q.tip, 'weld'), markOffset(again, q.tip, 'weld')])); ok(again.every((z, i) => Math.abs(itemBox(z).x0 - itemBox(its[i]).x0 - 25) < 0.01), 'and all of it goes along');
   }
   // a change stays when others make the sheet longer or shorter, and in a saved file
   const s = W0[0], q = welds(s).find((z) => z.stands.length > 1) || welds(s)[0]; rec(s.id, q.key, { tail: 'WPS-3' }); const back = new Md.Model(Md.readModel(m.toJSON()).state); ok(words(set(back, A4).find((z) => z.id === s.id), q.key).includes('WPS-3'), 'saved and read back');
