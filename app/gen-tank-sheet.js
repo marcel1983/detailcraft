@@ -55,9 +55,9 @@ export function generalSheet(kit, ctx, g, i) {
   S.T(W('plan', { s: ratio(n) }), cx - far / n - 8, h - 25, 2.8, { bold: true }); S.toView('plan', n); const at = (R, a) => [cx + R / n * Math.cos(a * D2R), cy + R / n * Math.sin(a * D2R)];
   S.C([cx, cy], Ro / n, LINE); S.C([cx, cy], (st.D / 2 - t1 / 2) / n, THIN); if (st.across) { S.C([cx, cy], (st.across.Ro ?? st.across.R) / n, LINE); if (st.across.Ri) S.C([cx, cy], st.across.R / n, THIN); } for (const a of U.base) S.P([at(st.across.R, a), at(st.across.Ro, a)], LINE);
   for (const a of turns) { const b = Q.size.a / 2 / Ro / D2R, g0 = a / D2R; S.P([at(Ro, g0 - b), at(Ro + Q.size.b, g0 - b), at(Ro + Q.size.b, g0 + b), at(Ro, g0 + b)], THIN); } for (const s of U.courses[0].seams) S.P([at(Ro - 2.4 * n, s.a), at(Ro + 0.6 * n, s.a)], { w: 0.5 });
-  openPlan(S, st, { at, n });
   for (let a = 0; a < 360; a += 10) { const R = far + 1.2 * n; S.P([at(R, a), at(R + (a % 90 === 0 ? 3 : a % 30 === 0 ? 2 : 1) * n, a)], a % 90 === 0 ? LINE : THIN); if (a % 30 === 0) { const q = at(far + 7.6 * n, a); S.T(a + '°', q[0], q[1] - 0.8, a ? 2.1 : 2.6, { align: 'center', bold: a % 90 === 0 }); } }
   S.P([at(far, 180), at(far, 0)], AXIS); S.P([at(far, 270), at(far, 90)], AXIS); S.P([at(Ro * 0.5, 0), at(Ro * 0.72, 0)], LINE); S.P([at(Ro * 0.72, 0), [at(Ro * 0.72, 0)[0] - 2.2, cy + 0.9], [at(Ro * 0.72, 0)[0] - 2.2, cy - 0.9]], { ...LINE, closed: true, fill: true });
+  openPlan(S, st, { at, n });
   // north, turned with the plan: 0° of the tank lies level on the sheet however it stands in the model
   const said = ctx.state.sheetSetup?.north, sign = northSign(said), turn = -rec.angle * D2R, spin = ([x, y]) => [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)];
   if (Ro / n > 26) {

@@ -34,7 +34,7 @@ export function tankWords(c, { pair, val, mm }) {
   }
   if (f === 'steels') { const say = (L) => listed(L).map((s) => `${val(s?.name)} ${val(s?.fy)}/${val(s?.fu)}`).join('; ') || val(null); return [pair(label('steels'), say(c.a), say(c.b))]; }
   if (f === 'stock.ts') { const say = (L) => listed(L).map((x) => small(x)).join(', ') || t('gen.tank.cmp.usual'); return [pair(label(f), say(c.a), say(c.b))]; }
-  if (f === 'open' || f.startsWith('open.')) { const k = f.slice(5), of = (v) => (k ? (k === 'list' ? { list: v } : { list: [], [k]: v }) : v); return openChanges(of(c.a), of(c.b), { t, pair, size }); }
+  if (f === 'open' || f.startsWith('open.')) { const k = f.slice(5); if (k && k !== 'list' && (c.a ?? c.b) !== undefined && (c.a === undefined || c.b === undefined || c.a === null || c.b === null)) return []; const of = (v) => (k ? (k === 'list' ? { list: v } : { list: [], [k]: v }) : v); return openChanges(of(c.a), of(c.b), { t, pair, size }); }
   if (PARTS.includes(f)) {   // a part that came or went, or one with several changes: each of its fields
     const A = c.a || {}, B = c.b || {}, one = (k) => tankWords({ f: `rec.${f}.${k}`, a: A[k], b: B[k] }, { pair, val, mm }) || []; if (f === 'ring' && (!c.a || !c.b)) return [pair(label('ringOn'), t('gen.c.tank.ringOn.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.ringOn.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).flatMap(one) : [])];
     if (f === 'chairs' && (!c.a || !c.b)) return [pair(label('chairs.on'), t('gen.c.tank.chairs.on.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.chairs.on.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).filter((k) => B[k] !== null && B[k] !== '').flatMap(one) : [])];

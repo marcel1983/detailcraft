@@ -37,9 +37,9 @@ const RAD = Math.PI / 180, FINE = 0.25, MAX_LEN = 60000, MAX_R = 15000;
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, r4 = (v) => Math.round(v * 1e4) / 1e4 + 0;
 const num = (v, lo, hi) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
 
-function cleanSection(q) {
+function cleanSection(q, most = MAX_R) {
   if (!q || typeof q !== 'object') return null;
-  const r = num(q.r, 0.5, MAX_R); if (r === null) return null;
+  const r = num(q.r, 0.5, most); if (r === null) return null;
   if (q.a === undefined && q.b === undefined) return { r: r3(r) };
   const a = num(q.a, 1, 2 * MAX_R), b = num(q.b, 1, 2 * MAX_R); if (a === null || b === null || 2 * r > Math.min(a, b) + 1e-6) return null;
   return Math.abs(a - 2 * r) < 1e-3 && Math.abs(b - 2 * r) < 1e-3 ? { r: r3(r) } : { a: r3(a), b: r3(b), r: r3(r) };
@@ -53,7 +53,8 @@ export function cleanShell(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const lim = raw.lim === undefined ? null : num(raw.lim, 0.05, LIMIT_MAX), withLim = lim !== null && Math.abs(lim - LIMIT) > 1e-9 ? { lim: r4(lim) } : {};
   if (raw.kind === 'cone') {
-    const s0 = cleanSection(raw.s0), s1 = cleanSection(raw.s1), from = num(raw.from ?? 0, -720, 720), to = num(raw.to ?? 360, -720, 1080);
+    const rMost = MAX_R + (raw.rim ? 100 : 0);   // a round pad lies on the outside of the largest cylinder
+    const s0 = cleanSection(raw.s0, rMost), s1 = cleanSection(raw.s1, rMost), from = num(raw.from ?? 0, -720, 720), to = num(raw.to ?? 360, -720, 1080);
     if (!s0 || !s1 || from === null || to === null || !(to - from >= 1) || to - from > 360.0001) return null;
     const off = Array.isArray(raw.off) ? raw.off.slice(0, 2).map((v) => num(v, -MAX_R, MAX_R)) : [], k = num(raw.k, 0.3, 0.5), gap = num(raw.gap, 0, 25), turn = 360 * Math.floor(from / 360);
     const ops = (Array.isArray(raw.ops) ? raw.ops.slice(0, MAX_OPS) : []).map((o) => { const at = num(o?.at, -720, 720), z = num(o?.z, 0, MAX_LEN), d = num(o?.d, 1, 2 * MAX_R); return at === null || z === null || d === null ? null : { at: r4(((at % 360) + 360) % 360), z: r3(z), d: r3(d), aim: AIMS.includes(o.aim) ? o.aim : 'flat' }; }).filter(Boolean);
