@@ -85,6 +85,7 @@ End plates, splices, the gussets of one brace and of a node, flange plates, mome
 - **Base plates:** {{ui:Slots for the rods, overall length (0: round)}} needs the plate washers turned on, wide enough to cover the slots.
 - The [strength check](topic:connection-checks-aisc) takes the holes into account in bearing, tearout, slip, the net section and block shear. What it does not work out reads not checked.
 - The kind of hole, the tightening and the washers are on the assembly drawing or the site detail and in the lists; each slot is on the plate's own drawing and in the NC, DXF, IFC, STEP and KISS files.
+- With slip critical bolts, the sheets of both pieces say which faces get no paint, when the project [has that tick](topic:drawings#choose-what-else-the-sheets-say).
 - A model that uses these settings is saved in a newer file version, and is refused by {{ui:Save for 0.10}} with the reason.
 
 ## How holes and copes affect marks
