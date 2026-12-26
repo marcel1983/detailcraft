@@ -4,7 +4,7 @@
  *
  *   planRoof(q) → { why: [code, fills] } what cannot be made, or
  *       { t, tan, sin, cos, top (upper face of the angle), Rb (radius where the underside of the lowest plates touches it), rm (the same at the middle of the plate), S (length along the slope), n, step, lap, cap { r, tip }, ri (where the petals end),
- *         k, cuts [low, high]: how many pieces a petal has, and the pieces of a petal, [[from, to]] along the slope from its edge, z(r) the underside of the low plates at a radius, up: how much higher the next layer lies, L, w: the largest pattern, rise }
+ *         k, sizes [low, high] of the flat pieces, [[long, wide]], cuts [low, high]: how many pieces a petal has, and the pieces of a petal, [[from, to]] along the slope from its edge, z(r) the underside of the low plates at a radius, up: how much higher the next layer lies, L, w: the largest pattern, rise }
  *       q: { D, ts (of the last course), high, legs { a, b, t }, turn 'out' | 'in', weld (of the angle), sheet { l, w, tl, tw }, gap (of butt joints), roof: rec.roof with t given }
  *   roofRows(P, { v, roof, CA }) → [{ id, v, least | most, ok true | false | null (nobody read it), ref }]      v: tank/input.js
  *   thinRoof(v, CA) → the least plate, mm      SLOPE: the most a roof goes in for 1 of rise
@@ -34,7 +34,7 @@ export function planRoof({ D, ts, high, legs, turn, weld, sheet, gap, roof, fits
     let k = 1; while (k <= MOST_ROWS && (k === 1 ? S : S / k + STAGGER) > long + 1e-6) k++; if (k > MOST_ROWS) return { why: ['long', { s: S, l: long }] };
     const cuts = (s) => { const at = [0, ...Array.from({ length: k - 1 }, (_, i) => S * (i + 1) / k + s * STAGGER), S]; return at.slice(1).map((e, i) => [at[i] + (i ? gap / 2 : 0), e - (i < k - 1 ? gap / 2 : 0)]); };
     P.cuts = [cuts(-1), cuts(1)]; P.k = k; const all = k === 1 ? [P.cuts[0][0]] : P.cuts.flat(), V = all.map((q) => shellOf(petalPlate(P, q), petalHeight(P, q), t)), bad = V.find((q) => q.bad); if (bad) return { why: ['shape', { bad: bad.bad }] };
-    P.fit = V.every((q) => fits(q, sheet)); P.L = Math.max(...V.map((q) => q.L)); P.w = Math.max(...V.map((q) => q.w)); if (P.w > 5000) P.fit = false; if (!P.fit) return { why: ['stock', { n, l: P.L, w: P.w, sl: sheet.l, sw: sheet.w }] }; return P;
+    P.fit = V.every((q) => fits(q, sheet)); P.sizes = P.cuts.map((l, i) => l.map((_, j) => { const q = k === 1 ? V[0] : V[i * k + j]; return [q.L, q.w]; })); P.L = Math.max(...V.map((q) => q.L)); P.w = Math.max(...V.map((q) => q.w)); if (P.w > 5000) P.fit = false; if (!P.fit) return { why: ['stock', { n, l: P.L, w: P.w, sl: sheet.l, sw: sheet.w }] }; return P;
   };
   if (roof.n && (roof.n < 2 || roof.n % 2)) return no('odd', { n: roof.n });
   let P = null; if (roof.n) P = plan(roof.n); else for (let n = 2; n <= MOST_N; n += 2) { P = plan(n); if (!P.why || P.why[0] !== 'stock') break; } if (P.why) return P;
@@ -43,7 +43,7 @@ export function planRoof({ D, ts, high, legs, turn, weld, sheet, gap, roof, fits
 
 /** What the standard asks of the plates; of another standard, or without one, nobody read it. */
 export function roofRows(P, { v, roof, CA }) {
-  const api = v?.code === 'api650-13', out = [], put = (id, val, o) => out.push({ id, v: val, ...o });
+  const api = v?.code === 'api650-13', out = [], put = (id, val, o) => out.push({ id, v: val, ...o, ...(v ? {} : { lacks: 'std' }) });
   put('slope', roof.run, api ? { most: SLOPE.run, ok: roof.run <= SLOPE.run + 1e-6, ref: SLOPE.ref } : { ok: null });
   if (!api) put('t', P.t, { ok: null }); else if (CA === null) put('t', P.t, { least: thinRoof(v, 0), ok: P.t + 0.01 >= THIN.inch ? null : false, ref: THIN.ref, lacks: 'ca' }); else put('t', P.t, { least: thinRoof(v, CA), ok: P.t + 0.01 >= THIN.inch + CA, ref: THIN.ref });
   const l = api ? leastLap(v, P.t) : null; put('lap', P.lap, api ? { least: l.mm, ok: P.lap + 0.05 >= l.mm, ref: '5.1.3.5' } : { ok: null }); return out;

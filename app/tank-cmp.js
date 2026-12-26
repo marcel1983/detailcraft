@@ -39,6 +39,7 @@ export function tankWords(c, { pair, val, mm }) {
     const A = c.a || {}, B = c.b || {}, one = (k) => tankWords({ f: `rec.${f}.${k}`, a: A[k], b: B[k] }, { pair, val, mm }) || []; if (f === 'ring' && (!c.a || !c.b)) return [pair(label('ringOn'), t('gen.c.tank.ringOn.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.ringOn.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).flatMap(one) : [])];
     if (f === 'chairs' && (!c.a || !c.b)) return [pair(label('chairs.on'), t('gen.c.tank.chairs.on.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.chairs.on.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).filter((k) => B[k] !== null && B[k] !== '').flatMap(one) : [])];
     if (f === 'roof' && (!c.a || !c.b)) return [pair(label('roof.on'), t('gen.c.tank.roof.on.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.roof.on.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).filter((k) => B[k] !== null).flatMap(one) : [])];
+    if (f === 'roof') return [...new Set([...Object.keys(A), ...Object.keys(B)])].flatMap((k) => (JSON.stringify(A[k]) === JSON.stringify(B[k]) ? [] : one(k)));
     return Object.keys(c.b ? B : f === 'rings' ? { at: 1 } : f === 'foot' ? {} : f === 'wind' ? { speed: 1 } : f === 'quake' ? { ground: 1 } : f === 'chairs' ? { n: 1 } : { [f === 'top' ? 'turn' : 'kind']: 1 }).flatMap((k) => (JSON.stringify(A[k]) === JSON.stringify(B[k]) ? [] : one(k)));
   }
   if (f === 'wind.speed') { const say = (v) => (Array.isArray(v) ? speedText(v, t) : t('gen.tank.cmp.none')); return [pair(t('gen.tank.wind.rep.speed'), say(c.a), say(c.b))]; }
@@ -46,6 +47,14 @@ export function tankWords(c, { pair, val, mm }) {
   if (f === 'chairs.d') { const say = (v) => (typeof v === 'number' ? rodName(v) : t('gen.c.tank.chairs.d.auto')); return [pair(label(f), say(c.a), say(c.b))]; }
   if (CHAIR_LEN.has(f)) { const say = (v) => (v === null || v === undefined ? t('gen.tank.cmp.open') : small(v)); return [pair(label(f), say(c.a), say(c.b))]; }
   if (f === 'roof.n') { const say = (v) => (v ? String(v) : t('gen.tank.cmp.fewest')); return [pair(label(f), say(c.a), say(c.b))]; }
+  if (f === 'roof.frame' || f === 'roof.loads') {   // what carries it, and its loads
+    const A = c.a || {}, B = c.b || {}, frame = f === 'roof.frame', on = (v) => t('gen.c.tank.raf.on.' + (v ? 'yes' : 'no')), keys = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => (A[k] ?? null) !== (B[k] ?? null)), one = (k) => tankWords({ f: `rec.${f}.${k}`, a: A[k], b: B[k] }, { pair, val, mm }) || [];
+    return frame && (!c.a || !c.b) ? [pair(label('raf.on'), on(c.a), on(c.b)), ...(c.b ? keys.flatMap(one) : [])] : keys.flatMap(one);
+  }
+  if (/^roof\.(frame|loads)\./.test(f)) {
+    const k = f.split('.')[2], load = f.startsWith('roof.loads.'), size0 = new Set(['d', 'clip', 'crown', 'load', 'wear']), say = (v) => (v === null || v === undefined ? (load ? t('gen.tank.calc.not-given') : t('gen.tank.cmp.usual-size')) : load ? v + ' kPa' : k === 'n' ? (v ? String(v) : t('gen.tank.cmp.by-spacing')) : k === 'at' ? v + '°' : size0.has(k) ? small(v) : val(v));   // i18n-ignore: units
+    return [pair(t(F + (load ? 'rload.' : 'raf.') + k).replace(/\s*\([^)]*\)/, ''), say(c.a), say(c.b))];
+  }
   if (f === 'rings.at') { const say = (L) => listed(L).map(size).join(', ') || t('gen.tank.cmp.none'); return [pair(label(f), say(c.a), say(c.b))]; }
   if (PLATE.has(f) || LONG.has(f) || LEG.has(f)) { const say = (v) => (v === null || v === undefined ? (ASKED.has(f) && v === null ? t('gen.tank.cmp.open') : val(null)) : LONG.has(f) ? size(v) : small(v)); return [pair(label(f), say(c.a), say(c.b))]; }
   if (f === 'bottom.kind' || f === 'top.turn') { const say = (v) => t(`gen.c.tank.${f}.${v ?? 'none'}`); return [pair(label(f), say(c.a), say(c.b))]; }

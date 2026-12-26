@@ -15,7 +15,7 @@ import { windFail, windPart, windLines, speedText } from './tank/wind-words.js';
 import { quakeFail, quakePart, quakeLines, groundText, groupText } from './tank/quake-words.js';
 import { chairFail, chairLines } from './tank/anchor-words.js';
 import { openFails, openLeft } from './tank/open-words.js';
-import { roofFails, roofLeft, roofLines, roofOpen, weightText } from './tank/roof-words.js';
+import { roofFails, roofLeft, roofLines, roofOpen, weightText as roofWeights } from './tank/roof-words.js';
 
 const W = (k, o) => t('sheet.gen.tank.' + k, o), C = (k, o) => t('gen.tank.calc.' + k, o);
 const m3 = (v) => (v === null || v === undefined ? '-' : W('m3', { v: (Math.round(v * 10) / 10).toFixed(1), bbl: Math.round(v / 0.158987294928) }));
@@ -57,7 +57,7 @@ export function wordsOf(rec, r) {
   if (res?.wind) { const q = res.wind.given; add('wind', speedText([q.kind, q.v, q.unit], t) + (res.wind.why.length ? ': ' + t('gen.tank.wind.unsaid') : '')); add('wind-by', [q.by || none, q.doc].filter(Boolean).join('; ')); for (const [id, , text, good] of windLines(res, t)) if (good !== false) add('wind-' + id, text); }
   if (res?.quake) { const q = res.quake.given; add('quake', groundText([q.kind, ...q.a, q.site], t) + (res.quake.why.length ? ': ' + t('gen.tank.quake.unsaid') : '')); add('quake-group', groupText(q.group, t)); add('quake-by', [q.by || none, q.doc].filter(Boolean).join('; ')); for (const [id, , text, good] of quakeLines(res, t)) if (good !== false) add('quake-' + id, text); }
   if (res?.chairs) { for (const [id, , text, good] of chairLines(res, t)) if (good !== false) add('chair-' + id, text); add('chair-by', [rec.chairs.by || none, rec.chairs.doc].filter(Boolean).join('; ')); }
-  add('loads', W('loads.' + (res?.wind ? (res.quake ? 'both' : 'wind') : res?.quake ? 'quake' : 'none'))); if (rec.cover) add('roof', W('cover.' + rec.cover)); if (st.roof) for (const [id, , text] of roofLines(st.roof, rec, t)) add('roof-' + id, text); add('ship', W('ship.' + rec.ship));
+  add('loads', W('loads.' + (res?.wind ? (res.quake ? 'both' : 'wind') : res?.quake ? 'quake' : 'none') + (st.roof && rec.roof.loads ? '-roof' : ''))); if (rec.cover) add('roof', W('cover.' + (st.roof ? (st.roof.frame ? 'made' : 'plates') : rec.cover))); if (st.roof) for (const [id, , text] of roofLines(st.roof, rec, t)) add('roof-' + id, text); add('ship', W('ship.' + rec.ship));
 
   const q = res?.courses, two = q?.some((c) => c.St !== null && c.St !== undefined), taken = st.courses.some((c) => c.by === 'calc');
   const heads = ['n', 'height', 'plate', 'steel', ...(q ? ['design', ...(two ? ['test'] : []), 'least', 'need', 'Sd', ...(two ? ['St'] : [])] : []), 'kg'].map((k) => W('col.' + k)); const plain = (s) => String(s).replace(/ (mm|in\.|MPa|psi)$/, '');
@@ -65,11 +65,11 @@ export function wordsOf(rec, r) {
   const note = [q ? W('courses.units', { t: sys === 'us' ? 'in.' : 'mm', s: sys === 'us' ? 'psi' : 'MPa' }) : W('courses.none'), taken ? W('courses.taken') : ''].filter(Boolean).join(' ');   // i18n-ignore: units
 
   const shell = st.courses.reduce((a, c) => a + c.kg, 0), weights = [[W('w.shell', { n: st.plates }), shell]], piece = (k, p) => { if (p) weights.push([W('w.' + k, { n: p.n }), p.kg]); };
-  piece('bottom', st.bottom); piece('ring', st.ring); piece('strip', st.strip); piece('top', st.top); piece('rings', st.rings); if (st.chairs) weights.push([W('w.chairs', { n: st.chairs.n }), st.chairs.kg]); if (st.open?.length) weights.push([W('w.open', { n: st.open.length }), st.open.reduce((a, q) => a + q.kg, 0)]); if (st.roof) weights.push([W('w.roof', { n: st.roof.plates }), st.roof.kg + st.roof.kgCap]); weights.push([W('w.total'), weights.reduce((a, x) => a + x[1], 0), true]);
+  piece('bottom', st.bottom); piece('ring', st.ring); piece('strip', st.strip); piece('top', st.top); piece('rings', st.rings); if (st.chairs) weights.push([W('w.chairs', { n: st.chairs.n }), st.chairs.kg]); if (st.open?.length) weights.push([W('w.open', { n: st.open.length }), st.open.reduce((a, q) => a + q.kg, 0)]); if (st.roof) weights.push([W('w.roof', { n: st.roof.plates }), st.roof.kg + st.roof.kgCap]); if (st.roof?.frame) weights.push([W('w.frame'), st.roof.frame.kg]); weights.push([W('w.total'), weights.reduce((a, x) => a + x[1], 0), true]);
 
   const bad = failsOf(rec, r, t).map(([who, s]) => who + ': ' + bare(s) + '.'), courseNotes = res ? byText(res, t, (n) => !UNLESS.has(n.code)).map(([who, s]) => who + ': ' + s) : [];   // such as the inch plate that the buyer has to approve
   const HERE = { ...TAKEN, 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, sums = { ...res, summary: { ...res?.summary, pieces: false, baseOpen: false, wind: false, quake: false, chairs: false, openings: false, roof: false } };   // as the form says it: what fails follows here
-  const roofSaid = st.roof ? [...roofOpen(st.roof, sys, t), weightText(st.roof, rec, t)].filter(Boolean) : [];
+  const roofSaid = st.roof ? [...roofOpen(st.roof, sys, t), roofWeights(st.roof, rec, t)].filter(Boolean) : [];
   const notes = res ? [verdict(sums, (k, o) => t(HERE[k] || k, o)), ...bad, ...roofSaid, ...courseNotes, W('note.report')] : [W('note.none'), ...bad, ...roofSaid];
   return { data: rows, courses: { heads, rows: table, note }, weights, notes, open: res ? res.open.map((o) => openText(o, res, t)) : [W('open.all'), ...openLeft(st.open || []).filter(() => st.open?.length).map((o) => openText(o, res, t)), ...(st.roof ? roofLeft(st.roof).map((o) => openText(o, res, t)) : [])] };
 }

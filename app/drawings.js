@@ -137,6 +137,7 @@ import { tankSheets, tankSheetId } from './gen-tank-sheet-bottom.js';
 import { sheetOfTank, tankSheetsOf } from './gen-tank-sheet.js';
 import { chairSheet, chairSheetId } from './gen-tank-sheet-anchor.js';
 import { openingSheets, openingSheetId } from './gen-tank-sheet-openings.js';
+import { roofSheet, roofSheetId } from './gen-tank-sheet-roof.js';
 import { railSheet } from './rail-sheet.js';   // a railing's shop piece
 import { stairSheets } from './stair-sheet.js';   // a stair with turns, landings and storeys
 import { oneSheet } from './gen-one-sheet.js';   // a rail the shop makes in one
@@ -3049,6 +3050,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   for (const g of state.gens || []) if (tankSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(tankSheetId(g), { kind: 'gen' }, () => tankSheets(FORM_KIT, { state, built, marks }, g, raw.length)));
   for (const g of state.gens || []) if (chairSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(chairSheetId(g), { kind: 'gen' }, () => chairSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // the anchors of a tank, after its other sheets
   for (const g of state.gens || []) if (openingSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(openingSheetId(g), { kind: 'gen' }, () => openingSheets(FORM_KIT, { state, built, marks }, g, raw.length)));   // and its openings
+  for (const g of state.gens || []) if (roofSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(roofSheetId(g), { kind: 'gen' }, () => roofSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // and its roof
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
   const printSets = partPrints(built, marks, state.connections);
   // an office's own block: one size for all the sheets on one paper, the largest (up to its own) that clears every drawing
