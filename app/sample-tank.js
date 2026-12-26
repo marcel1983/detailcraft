@@ -4,7 +4,7 @@
  * invented and says EXAMPLE where it asks who gave it. Built only through Model.change, like any edit. The help topic tank-anchors.md works it from start to end: change both together.
  *   sampleTank() → Model          tankOfSample(t) → its record, before it is cleaned
  */
-import { Model } from './model.js';
+import { Model, gridsFromSpacings } from './model.js';
 import { t } from './i18n.js';
 import { putGen } from './gen-make.js';
 
@@ -16,6 +16,7 @@ export const tankOfSample = (tr = t) => { const said = tr('sample.tank.said'); r
 }; };
 export function sampleTank() {
   const model = new Model();
-  model.change(t('sample.tank.undo'), (tx) => { tx.setName(t('sample.tank.name')); putGen(tx, { rec: tankOfSample(), tr: t }); });
+  model.change(t('sample.tank.undo'), (tx) => { tx.setName(t('sample.tank.name')); tx.setGrids(gridsFromSpacings('1 2 3', '4000 4000', 'A B C', '4000 4000')); tx.setLevels([{ name: t('model.level', { n: 1 }), z: 0 }, { name: t('model.level', { n: 2 }), z: 9600 }]); putGen(tx, { rec: { ...tankOfSample(), origin: [4000, 4000, 0] }, tr: t });   // its middle on B/2, its top the second level
+  });
   model.undoStack = []; model.markSaved(); return model;
 }

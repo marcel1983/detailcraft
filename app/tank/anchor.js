@@ -37,6 +37,8 @@ const ET = 12e-6, NEAR = 10, THREE = 3, OVER = 10, OVER_MOST = 12.7;   // steel,
 const INCH_PLATES = [1 / 2, 5 / 8, 3 / 4, 7 / 8, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3].map((v) => Math.round(v * IN * 100) / 100);
 /** From the center of a hole to a cut edge, AISC 360-22 table J3.4, by the rod: the model warns of less. */
 const free = (d) => (d < 1.27 * IN ? 1.34 : 1.25) * d;
+/** The least fillet for the thinner of two plates, AISC 360-22 table J2.4, from 5 mm up. */
+const leg = (t) => (t <= 12.75 ? 5 : t <= 19.1 ? 6 : 8);
 const plateOver = (t) => INCH_PLATES.find((p) => p >= t - 0.05) ?? Math.ceil(t), up5 = (v) => Math.ceil(v / 5 - 1e-6) * 5;
 
 export function shellStress({ P, e, a: w, h, t, m, R }) {
@@ -70,8 +72,8 @@ function answer(X, n, rod, over = {}) {
   const L = us ? IN : 1, F = us ? 4448.2216 : 1, uL = us ? 'in.' : 'mm', uF = us ? 'kip' : 'N', uS = us ? 'ksi' : 'MPa', kS = F / (L * L), q = (v, k = us ? 3 : 1) => String(Math.round(v * 10 ** k) / 10 ** k), lq = (v) => q(v / L), fq = (v) => (us ? q(v / F, 2) : q(v, 0)), step = (id, f, num, v, u, ref) => steps.push({ id, f, n: num, v, u, ref }), one = (v) => v / kS;
   if (X.api) {
     put('count', n, { least: LIMIT.count }, 'count', AREF.count); put('apart', out.apart, { most: LIMIT.apart }, 'len', AREF.apart); put('least', rod.d - (C.ca ?? 0), { least: LIMIT.least }, 'len', AREF.least);
-    step('root', rod.sys === 'us' ? 'Ar = π/4 (d - 1.3 / n)²' : 'Ar = π/4 (d - 1.22687 p)²', rod.sys === 'us' ? `π/4 (${lq(rod.d)} - ${lq(1.3 / rod.n * IN)})²` : `π/4 (${lq(rod.d)} - ${lq(1.22687 * rod.p)})²`, rod.area / L / L, us ? 'in²' : 'mm²', AREF.rod);
-    if (C.ca) step('shank', 'As = π/4 (d - CA)²', `π/4 (${lq(rod.d)} - ${lq(C.ca)})²`, shank / L / L, us ? 'in²' : 'mm²', AREF.least);
+    step('root', rod.sys === 'us' ? 'Ar = 0.7854 (d - 1.3 / n)²' : 'Ar = 0.7854 (d - 1.22687 p)²', rod.sys === 'us' ? `0.7854 (${lq(rod.d)} - ${lq(1.3 / rod.n * IN)})²` : `0.7854 (${lq(rod.d)} - ${lq(1.22687 * rod.p)})²`, rod.area / L / L, us ? 'in²' : 'mm²', AREF.rod);
+    if (C.ca) step('shank', 'As = 0.7854 (d - CA)²', `0.7854 (${lq(rod.d)} - ${lq(C.ca)})²`, shank / L / L, us ? 'in²' : 'mm²', AREF.least);
     for (const p of pulls) {
       if (!p.typed) step('pull-' + p.id, 'Tb = U / N', `${fq(p.U)} / ${n}`, p.T / F, uF, AREF.pull);
       step('rod-' + p.id, 'ft = Tb / A', `${fq(p.T)} / ${q(use / L / L, us ? 3 : 0)}`, one(p.T / use), uS, AREF.rod); put('rod-' + p.id, p.T / use, { most: LIMIT.rod * Fy }, 'stress', AREF.rod);
@@ -83,16 +85,16 @@ function answer(X, n, rod, over = {}) {
   if (C.end === 'hook' && pulls.some((p) => p.id === 'quake')) rows.push({ id: 'hooked', v: null, ok: false, kind: 'said', ref: AREF.hooked });
   put('foot', Z.kf, { most: X.beyond }, 'len', null, { own: true }); put('side', Z.j, { least: Math.max(IN / 2, 0.04 * (Z.h - Z.c)) }, 'len', AREF.side); if (OVER > OVER_MOST) put('over', OVER, { most: OVER_MOST }, 'len', AREF.over);
   if (P !== null) {
-    const ft = topStress({ P, f: Math.max(Z.f, 1), c: Z.c, g: Z.g, d: rod.d }), R = X.D / 2, bend = t > 0 ? shellStress({ P, e: Z.e, a: Z.a, h: Z.h, t, m: Math.max(0, m), R }) : { S: Infinity, Z: 1 }, W = weldLoads({ P, e: Z.e, a: Z.a, h: Z.h }), need = W.W / LINE, legs = [6, 8, 10, 12, 14, 16], w = C.w ?? legs.find((s) => s >= need - 1e-6) ?? 16, jk = P / (Z.j * Z.k);
-    Object.assign(out, { S: bend.S, Z: bend.Z, ...W, need }); Object.assign(Z, { w, wTop: C.wt ?? 5 });
+    const ft = topStress({ P, f: Math.max(Z.f, 1), c: Z.c, g: Z.g, d: rod.d }), R = X.D / 2, bend = t > 0 ? shellStress({ P, e: Z.e, a: Z.a, h: Z.h, t, m: Math.max(0, m), R }) : { S: Infinity, Z: 1 }, W = weldLoads({ P, e: Z.e, a: Z.a, h: Z.h }), need = W.W / LINE, legs = [6, 8, 10, 12, 14, 16], w = C.w ?? legs.find((s) => s >= Math.max(need, leg(Math.min(X.t1, Z.j))) - 1e-6) ?? 16, jk = P / (Z.j * Z.k);
+    Object.assign(out, { S: bend.S, Z: bend.Z, ...W, need }); Object.assign(Z, { w, wTop: C.wt ?? leg(Math.min(Z.c, Z.j)) });
     step('top', 'S = P / (f c²) (0.375 g - 0.22 d)', `${fq(P)} / (${lq(Z.f)} × ${lq(Z.c)}²) (0.375 × ${lq(Z.g)} - 0.22 × ${lq(rod.d)})`, one(ft), uS, AREF.top); put('top', ft, { most: PLATE }, 'stress', AREF.top);
     step('side', 'S = P / (j k)', `${fq(P)} / (${lq(Z.j)} × ${lq(Z.k)})`, one(jk), uS, AREF.side); put('side-area', jk, { most: PLATE }, 'stress', AREF.side);
     if (t > 0) { step('Z', `Z = 1 / (${us ? '0.177' : '0.00697'} a m / √(R t) (m / t)² + 1)`, `1 / (${us ? '0.177' : '0.00697'} × ${lq(Z.a)} × ${lq(m)} / √(${lq(R)} × ${lq(t)}) (${lq(m)} / ${lq(t)})² + 1)`, bend.Z, '', AREF.Z);
-      step('S', 'S = P e / t² [1.32 Z / (1.43 a h² / (R t) + ∛(4 a h²)) + 0.031 / √(R t)]', `${fq(P)} × ${lq(Z.e)} / ${lq(t)}² [1.32 × ${q(bend.Z, 3)} / (1.43 × ${lq(Z.a)} × ${lq(Z.h)}² / (${lq(R)} × ${lq(t)}) + ∛(4 × ${lq(Z.a)} × ${lq(Z.h)}²)) + 0.031 / √(${lq(R)} × ${lq(t)})]`, one(bend.S), uS, AREF.S); }
+      step('S', 'S = P e / t² [1.32 Z / (1.43 a h² / (R t) + (4 a h²)^(1/3)) + 0.031 / √(R t)]', `${fq(P)} × ${lq(Z.e)} / ${lq(t)}² [1.32 × ${q(bend.Z, 3)} / (1.43 × ${lq(Z.a)} × ${lq(Z.h)}² / (${lq(R)} × ${lq(t)}) + (4 × ${lq(Z.a)} × ${lq(Z.h)}²)^(1/3)) + 0.031 / √(${lq(R)} × ${lq(t)})]`, one(bend.S), uS, AREF.S); }
     if (X.Fty === null) rows.push({ id: 'shell', v: bend.S, most: null, ok: null, kind: 'stress', ref: AREF.shell }); else put('shell', bend.S, { most: LIMIT.shell * X.Fty }, 'stress', AREF.shell);
     const uW = us ? 'kip/in.' : 'N/mm', lw = (v) => v / F * L; step('Wv', 'Wv = P / (a + 2 h)', `${fq(P)} / (${lq(Z.a)} + 2 × ${lq(Z.h)})`, lw(W.Wv), uW, AREF.W); step('Wh', 'Wh = P e / (a h + 0.667 h²)', `${fq(P)} × ${lq(Z.e)} / (${lq(Z.a)} × ${lq(Z.h)} + 0.667 × ${lq(Z.h)}²)`, lw(W.Wh), uW, AREF.W); step('W', 'W = √(Wv² + Wh²)', `√(${q(lw(W.Wv), us ? 3 : 1)}² + ${q(lw(W.Wh), us ? 3 : 1)}²)`, lw(W.W), uW, AREF.W);
     step('w', us ? 'w = W / 9.6' : 'w = W / 66.2', `${q(lw(W.W), us ? 3 : 1)} / ${us ? '9.6' : '66.2'}`, need / L, uL, AREF.w); put('weld', w, { least: Math.max(need, 6) }, 'len', AREF.w);
-  } else Object.assign(Z, { w: C.w ?? 6, wTop: C.wt ?? 5 });
+  } else Object.assign(Z, { w: C.w ?? Math.max(6, leg(Math.min(X.t1, Z.j))), wTop: C.wt ?? leg(Math.min(Z.c, Z.j)) });
   out.fails = rows.filter((x) => x.ok === false); return out;
 }
 

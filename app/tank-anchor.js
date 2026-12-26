@@ -27,6 +27,11 @@ const nameOf = (q) => (q.sys === 'us' ? 'i' + q.name : q.name.toLowerCase());
 export const ROD_NAMES = RODS.map(nameOf);
 export const usesTankAnchor = (state) => (state.gens || []).some((g) => g.kind === 'tank' && g.rec?.chairs !== undefined) || (state.bolts || []).some((b) => b.proj !== undefined);
 
+/** For a file that an earlier version reads: the rods without their nuts, which it does not know (older-copy.js) → { state, n } or null when there is none. */
+export function withoutRodTops(state) {
+  let n = 0; const bolts = (state.bolts || []).map((b) => { if (b.proj === undefined) return b; n++; const { proj, onPlate, lock, ...q } = b; return q; }); return n ? { state: { ...state, bolts }, n } : null;
+}
+
 export function cleanChairs(q, { num, word, text, steel, no }) {
   const out = {}; for (const k of Object.keys(CHAIR_DEFAULTS)) if (CHAIR_RANGE[k]) out[k] = num(q[k], CHAIR_RANGE[k], null);
   if ((out.n !== null && !Number.isInteger(out.n)) || (out.d !== null && !rodOf(out.d))) return no(null); if (out.d !== null) out.d = Math.round(rodOf(out.d).d * 1e4) / 1e4;
