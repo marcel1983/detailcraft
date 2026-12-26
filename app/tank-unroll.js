@@ -31,7 +31,7 @@ export function unrollTank(r, rec, profileOf) {
   const P = rec.top && profileOf(rec.top.sec), Q = rec.rings && profileOf(rec.rings.sec), a = P && legsOf(P, rec.top.leg === 'up'), b = Q && ringLegs(Q);
   return { D: st.D, high: st.high, n, step, round: Math.PI * st.D, courses,
     rings: b ? rec.rings.at.map((h, i) => ({ z: h, low: h - b.a, name: rec.rings.sec, joints: joints(new RegExp(`^GS${i + 1}\\.`)) })) : [],
-    top: a ? { z: st.high + rec.top.weld, low: st.high + rec.top.weld - a.a, name: rec.top.sec, out: rec.top.turn === 'out', joints: joints(/^TS\d/) } : null, base: joints(/^R\d/) };
+    top: a ? { z: st.high + rec.top.weld, low: st.high + rec.top.weld - a.a, name: rec.top.sec, out: rec.top.turn === 'out', joints: joints(/^TS\d/) } : null, base: joints(/^R\d/), ...(st.open ? { open: st.open.map((q) => ({ tag: q.tag, at: mod(q.at), z: q.z, d: q.size0.hole, pad: q.size0.pad?.d || 0, out: courses[q.course].out })) } : {}) };
 }
 
 export function unrollPicture(U, { mark = () => '' } = {}) {
@@ -40,6 +40,11 @@ export function unrollPicture(U, { mark = () => '' } = {}) {
   const angles = [...U.rings, ...(U.top ? [U.top] : [])], place = (c) => { let at = c.z0, best = [c.z0, c.z0]; for (const [lo, hi] of [...angles.map((g) => [g.low, g.z]).sort((a, b) => a[0] - b[0]), [c.z1, c.z1]]) { if (hi < c.z0) continue; const end = Math.min(lo, c.z1); if (end - at > best[1] - best[0]) best = [at, end]; at = Math.max(at, hi); } return best; };
   for (const c of U.courses) for (const p of c.plates) { const parts = splitAt(p.from, p.to), m = mark(p.key), big = parts.reduce((q, s) => (s[1] - s[0] > q[1] - q[0] ? s : q)); for (const [a, b] of parts) rect(a, b, c.z0, c.z1, 'plate'); const [lo, hi] = place(c), s = Math.min(size, (hi - lo) * 0.6, x(big[1] - big[0]) / Math.max(1, m.length) * 1.4); if (m) texts.push({ x: x((big[0] + big[1]) / 2), y: -(lo + hi) / 2 + s * 0.35, text: m, size: s }); }
   for (const g of angles) { rect(0, 360, g.low, g.z, 'brace'); for (const a of g.joints) shapes.push({ pts: [[x(a), -g.low], [x(a), -g.z], [x(a), -g.z], [x(a), -g.low]], kind: 'brace' }); }
+  // the openings: the pad and the hole; one that lies over 0° shows at both ends
+  for (const q of U.open || []) {
+    const k = U.round / q.out, far = Math.max(q.d, q.pad) / 2 * k; for (const move of [0, U.round, -U.round]) { const c = x(q.at) + move; if (c + far <= 0 || c - far >= U.round) continue; for (const d of [q.pad, q.d]) if (d) shapes.push({ pts: Array.from({ length: 32 }, (_, i) => { const a = i * Math.PI / 16; return [Math.min(U.round, Math.max(0, c + d / 2 * k * Math.cos(a))), -(q.z + d / 2 * Math.sin(a))]; }), kind: 'column' }); }
+    const s = size * 0.8, up = Math.max(q.d, q.pad) / 2, top = q.z + up + s * 0.3; texts.push({ x: Math.min(U.round - s, Math.max(s, x(q.at))), y: top + s > U.high ? -(q.z - up - s) : -top, text: q.tag, size: s });
+  }
   const f = size * 0.9; for (let a = 0; a <= 360; a += 30) { shapes.push({ pts: [[x(a), f * 0.2], [x(a), f * 0.7], [x(a), f * 0.7], [x(a), f * 0.2]], kind: 'plate' }); texts.push({ x: x(a), y: f * 1.7, text: a + '°', size: f }); }
   return { shapes, texts, box: [0, -Math.max(U.high, U.top?.z || 0), U.round, 0], foot: f * 2 };
 }

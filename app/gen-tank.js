@@ -6,7 +6,7 @@
  *   buildTank(rec, { profileOf }) → gen-kit.js done()
  *     stats: { D, high, n (plates round a course), pitch, stag (how far apart the seams of two courses are, along the shell), courses [{ t, by 'typed' | 'calc', kg, L, w }], plates, cap { top, level } in m³,
  *              level (mm, null: not given), calc (the answer of calcTank for the thicknesses made, or null), why [text] (why nothing was calculated) }
- *     and of the parts beside the shell, when there are: ring { n, kg, l, w, joint }, bottom { n, rows, kg, l, w, apart }, top and rings { n, kg, l, joint }, chairs (gen-tank-anchor.js)
+ *     and of the parts beside the shell, when there are: ring { n, kg, l, w, joint }, bottom { n, rows, kg, l, w, apart }, top and rings { n, kg, l, joint }, chairs (gen-tank-anchor.js), open (gen-tank-open.js)
  *   PARTS: the parts and who builds them; those that are not built yet stop the form when a record asks for them
  */
 import { Kit, mm } from './gen-kit.js';
@@ -27,12 +27,13 @@ import { chairsFor, loadsWith } from './tank-anchor.js';
 import { withChairs } from './tank/anchor-words.js';
 import { force } from './tank/wind-words.js';
 import { buildTankChairs } from './gen-tank-anchor.js';
+import { buildTankOpen } from './gen-tank-open.js';
 import { whyText } from './tank/wind-words.js';
 import { quakeWhyText } from './tank/quake-words.js';
 
 export const DIA_MOST = 30000;
 const later = (K, rec, S, part) => { if (rec[part]) K.say('tank-later', { part }, true); };
-export const PARTS = Object.freeze([['shell', buildTankShell], ['bottom', buildTankBottom], ['top', buildTankTop], ['rings', buildTankRings], ['chairs', buildTankChairs], ...LATER.map((k) => [k, later])]);
+export const PARTS = Object.freeze([['shell', buildTankShell], ['bottom', buildTankBottom], ['top', buildTankTop], ['rings', buildTankRings], ['chairs', buildTankChairs], ['open', buildTankOpen], ...LATER.map((k) => [k, later])]);
 
 /** What ends in 'in.' or 'Gr.' stands before a full stop of its own. */
 const unstop = (s) => s.replace(/\.$/, '');

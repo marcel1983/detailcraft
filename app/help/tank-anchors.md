@@ -12,7 +12,7 @@ Nothing is put in unasked. When a tank needs anchors and has none, the form says
 
 ## The sample tank
 
-Choose {{ui:Sample tank}} in the {{ui:File}} group, or the button on the empty screen. It is a small water tank with anchors, worked below. **All its data are made up**, and it says EXAMPLE where a name or a document is asked: do not use its figures for a real tank.
+Choose {{ui:Sample tank}} in the {{ui:File}} group, or the button on the empty screen. It is a small water tank with anchors, a manhole and two nozzles, worked below. **All its data are made up**, and it says EXAMPLE where a name or a document is asked: do not use its figures for a real tank.
 
 | What | In the sample |
 |---|---|
@@ -20,6 +20,7 @@ Choose {{ui:Sample tank}} in the {{ui:File}} group, or the button on the empty s
 | Courses, from the bottom | four of 2400 mm: 8, 8, 6 and 6 mm, A36 |
 | Bottom | butt-welded, 8 mm, A36 |
 | Roof | one that carries itself, 2500 kg; not modeled |
+| Openings | a manhole of 600 mm, M1, at 60°; an outlet of NPS 4, N1, at 140°, and an inlet of NPS 3 near the top, N2, at 225° |
 | Standard | API 650, 13th edition |
 | Earthquake | SS = 1.0 g, S1 = 0.4 g, TL = 4 s, soil D, use group I |
 
@@ -59,6 +60,8 @@ The shell is the tightest, at 97 %. That is why the chair is 365 mm high and not
 **7. The rod, whole.** 100 mm over the top plate for the washer and two nuts, 365 mm of chair, 8 mm of bottom, 25 mm of grout and 600 mm in the concrete: 1098 mm.
 
 **8. What is left.** Every check of the rods and chairs complies. These read **not checked** and are for the engineer: the concrete, the 600 mm of embedment and the foundation; the plate washer; how the shell grows with liquid and heat; pressure inside; the wind, which nobody gave; and the top angle, which comes from the design of the roof. The tank is full to the top, and the form says that 450 mm free is recommended for the wave.
+
+**9. The openings.** The sample has a [manhole and two nozzles](topic:tanks#manholes-nozzles-and-couplings) that stand clear of the chairs: the pad of M1 is 177 mm from the nearest one, and that of N1 is 36 mm. The program gives those distances and API 650 asks for none; look whether the nut can be turned there. M1 weighs 60 kg in its cover alone, so it needs a hinge or a davit, which is not made here.
 
 ## Put anchors in your tank
 

@@ -72,7 +72,7 @@ export function shellForm(p, tol) {
 /** The mirror image, u turned over (the member's frame is right-handed again after a mirror when v goes along and u does not). */
 export function mirrorShell(rec) {
   const a = (d) => 180 - d;
-  if (rec.kind === 'cone') return cleanShell({ ...rec, ...(rec.off ? { off: [-rec.off[0], rec.off[1]] } : {}), from: a(rec.to), to: a(rec.from), ...(rec.cut0 ? { cut0: { ...rec.cut0, dir: a(rec.cut0.dir) } } : {}), ...(rec.cut1 ? { cut1: { ...rec.cut1, dir: a(rec.cut1.dir) } } : {}), ...(rec.ops ? { ops: rec.ops.map((o) => ({ ...o, at: a(o.at) })) } : {}) });
+  if (rec.kind === 'cone') return cleanShell({ ...rec, ...(rec.off ? { off: [-rec.off[0], rec.off[1]] } : {}), from: a(rec.to), to: a(rec.from), ...(rec.cut0 ? { cut0: { ...rec.cut0, dir: a(rec.cut0.dir) } } : {}), ...(rec.cut1 ? { cut1: { ...rec.cut1, dir: a(rec.cut1.dir) } } : {}), ...(rec.ops ? { ops: rec.ops.map((o) => ({ ...o, at: a(o.at) })) } : {}), ...(rec.rim ? { rim: { ...rec.rim, at: a(rec.rim.at) } } : {}) });
   if (rec.kind === 'twist') return cleanShell({ ...rec, turn: -rec.turn });
   if (rec.kind === 'helix') return cleanShell({ ...rec, from: a(rec.from), to: a(rec.to) });
   const e = ([u, v, z]) => [u, -v, -z]; return cleanShell({ ...rec, e0: e(rec.e0), e1: e(rec.e1) });
@@ -80,12 +80,13 @@ export function mirrorShell(rec) {
 
 /** The distance from a point of the model to the steel: 0 inside or on it. near: farther than that is Infinity. */
 export const shellGap = (part, w, near = Infinity) => meshGap(worldMesh(part), w, near);
-/** The lines of it a weld can follow, in the frame of its member [x, u, v]: its edges and its openings, on the outer ('A+') and the inner face ('A-'). want: only the ones with this tag. */
+/** The lines of it a weld can follow, in the frame of its member [x, u, v]: its edges and its openings (of a disc: 'R', the whole rim), on the outer ('A+') and the inner face ('A-'). want: only the ones with this tag. */
 export function shellLines(part, want = null) {
   const V = part.shell; if (V.bad) return []; const { s0, s1 } = V.edges, out = [], lerp = (a, b, k) => a + (b - a) * k, to = (p) => [p[2], p[0], p[1]], N = 96;
   const along = (P, tag, whole = false) => { for (const v of [V.t / 2, -V.t / 2]) if (!want || want === tag + (v > 0 ? '+' : '-')) out.push({ tag: tag + (v > 0 ? '+' : '-'), ...(whole ? { whole: true } : {}), line: P.map((p) => to(V.at(p[0], p[1], v))) }); };
-  for (const [tag, f, a, b] of [['A', 0, s0.sA, s1.sA], ['B', 1, s0.sB, s1.sB]]) along(Array.from({ length: N + 1 }, (_, i) => V.flat(lerp(a, b, i / N), f)), tag);
-  for (const [tag, e] of [['0', s0], ['1', s1]]) { const p = V.flat(e.sA, 0), q = V.flat(e.sB, 1), n = V.flatWays && e.sA === e.sB ? 1 : N; along(Array.from({ length: n + 1 }, (_, i) => [lerp(p[0], q[0], i / n), lerp(p[1], q[1], i / n)]), tag); }
+  if (V.rim) { const { c, r } = V.rim; along(Array.from({ length: 73 }, (_, i) => [c[0] + r * Math.cos(i * Math.PI / 36), c[1] + r * Math.sin(i * Math.PI / 36)]), 'R', true); }
+  else for (const [tag, f, a, b] of [['A', 0, s0.sA, s1.sA], ['B', 1, s0.sB, s1.sB]]) along(Array.from({ length: N + 1 }, (_, i) => V.flat(lerp(a, b, i / N), f)), tag);
+  if (!V.rim) for (const [tag, e] of [['0', s0], ['1', s1]]) { const p = V.flat(e.sA, 0), q = V.flat(e.sB, 1), n = V.flatWays && e.sA === e.sB ? 1 : N; along(Array.from({ length: n + 1 }, (_, i) => [lerp(p[0], q[0], i / n), lerp(p[1], q[1], i / n)]), tag); }
   for (const o of V.ops) { const l = tessellate(o.loop, 5), k = Math.ceil(l.length / 150), p = l.filter((_, i) => i % k === 0); along([...p, p[0]], 'op', true); }
   return out;
 }
