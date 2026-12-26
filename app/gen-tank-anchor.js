@@ -8,7 +8,7 @@
  *     stats.chairs: the plan, with at (the angle of the first), clear { shell, base } (mm from the nearest seams), up (the top of the rod over the concrete), long (its length), kg (of the chairs; washers: of their plate washers)
  *   z = 0 is the upper face of what the shell stands on: the height of a chair counts from there
  */
-import { mm } from './gen-kit.js';
+import { mm, cutKg } from './gen-kit.js';
 import { arcPath } from './gen-tank-plan.js';
 import { turnFor, seamsAt, SEAM_CLEAR } from './tank-anchor.js';
 
@@ -20,7 +20,9 @@ export function buildTankChairs(K, rec, { D, ts, stats, set, chairs }) {
   if (s.e - d / 2 <= stats.beyond + (set.ring ? set.ring.Ro - set.bottom.R : 0) + 0.5) { K.say('tank-chair-rod', { e: mm(s.e), min: mm(chairs.size.least.bottom) }, true); return; }
   if (s.f < d / 4 || s.a < 2 * y1 + 5 || h0 < 60 || s.g < d + 6) { K.say('tank-chair-size', { a: mm(s.a), b: mm(s.b), g: mm(s.g), h: mm(s.h) }, true); return; }
   if (s.ws / 2 > s.e - 3 || s.kf < s.clip + 3) { K.say('tank-chair-room', { e: mm(s.e), k: mm(s.kf), min: mm(s.clip + 3) }, true); return; }
-  const top = rec.courses[0].h, high = rec.rings?.at[0] ?? Infinity; if (s.h + s.proj > (rec.rings ? high - 20 - (K.sec(rec.rings.sec)?.depth ?? 0) : Infinity) || s.h > top - 20) { K.say('tank-chair-high', { h: mm(s.h), most: mm(Math.min(top - 20, high - 120)) }, true); return; }
+  if (s.proj < s.least.proj - 0.05) { K.say('tank-chair-short', { v: mm(s.proj), min: mm(s.least.proj) }, true); return; }
+  const top = rec.courses[0].h - 20, ring = rec.rings ? rec.rings.at[0] - 20 - (K.sec(rec.rings.sec)?.depth ?? 0) : Infinity;   // under the ring the rod has to go in too
+  if (s.h > top) { K.say('tank-chair-high', { h: mm(s.h), most: mm(top) }, true); return; } if (s.h + s.proj > ring) { K.say('tank-chair-ring', { h: mm(s.h), p: mm(s.proj), v: mm(s.h + s.proj), most: mm(ring) }, true); return; }
   if (step * D2R * Ro < s.a + 50) { K.say('tank-chair-many', { n, a: mm(s.a) }, true); return; }
   const first = turnFor(n, [...seams.shell, ...seams.base], Ro, s.a / 2, C.at), from = (l) => turnFor(n, l, Ro, s.a / 2, first.at).clear, clear = { shell: from(seams.shell), base: from(seams.base) }, hold = rec.ship === 'one' ? 'C1.1' : null, field = rec.ship === 'one' ? {} : { field: true };
   const t0 = first.at * D2R, X = [Math.cos(t0), Math.sin(t0)], Y = [-X[1], X[0]], at = (x, y, z) => [X[0] * x + Y[0] * y, X[1] * x + Y[1] * y, z], face = (y) => Math.sqrt(Ro * Ro - y * y), xo = Ro + s.b;
@@ -43,7 +45,7 @@ export function buildTankChairs(K, rec, { D, ts, stats, set, chairs }) {
   function baseAt(i, y) { const a = (first.at + i * step) * D2R + Math.atan2(y, Ro + s.kf), r = Ro + (s.clip + s.kf) / 2;
     if (stats.ring) { const w = ((a / D2R - stats.ring.turn) % 360 + 360) % 360; return `A${Math.min(stats.ring.n, Math.floor(w * stats.ring.n / 360) + 1)}`; } if (!stats.bottom?.at) return 'B1.1';
     const b = a - (rec.bottom.dir ?? 0) * D2R, x = r * Math.cos(b), z = r * Math.sin(b), row = stats.bottom.at.find((q) => z <= q.y1 + 5) || stats.bottom.at.at(-1), j = row.xs.filter((v) => x > v).length; return `B${row.i + 1}.${j + 1}`; }
-  for (const m of K.members) if (/^Q[TABW]/.test(m.key)) { const p = K.profileOf(m.profile), o = m.outline?.pts, L = Math.hypot(...m.end.map((v, i) => v - m.start[i])), w = (o ? Math.abs(o.reduce((q, v, i) => { const r = o[(i + 1) % o.length]; return q + v[0] * r[1] - r[0] * v[1]; }, 0)) / 2 : L * p.width) * p.t * STEEL; kg += w; if (m.key[1] === 'W') washers += w; }
+  for (const m of K.members) if (/^Q[TABW]/.test(m.key)) { const p = K.profileOf(m.profile), o = m.outline?.pts, L = Math.hypot(...m.end.map((v, i) => v - m.start[i])), w = o ? cutKg(o, p.t) : L * p.width * p.t * STEEL; kg += w; if (m.key[1] === 'W') washers += w; }
   const up = s.proj + s.h + low + (C.grout ?? 0), long = up + (C.embed ?? 0), rods = n * Math.PI / 4 * d * d * long * STEEL; stats.chairs = { ...chairs, at: first.at, clear, up, long, kg, washers, rodsKg: rods, low };
   if (Math.min(clear.shell, clear.base) < SEAM_CLEAR - 0.5) K.say('tank-chair-seam', { d: mm(Math.max(0, Math.min(clear.shell, clear.base))), min: String(SEAM_CLEAR) });
   if (C.embed === null) K.say('tank-chair-embed'); if (C.grout === null) K.say('tank-chair-grout');

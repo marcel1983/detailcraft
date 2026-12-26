@@ -2,7 +2,7 @@
 title: Anclar un tanque: anclajes y silletas
 summary: Los anclajes de un tanque y las silletas que unen su cuerpo a ellos: medidas según el tirón del viento o del sismo, cada paso con su cláusula, un plano de anclajes para colocarlos y hacer las silletas, y un tanque de ejemplo resuelto de principio a fin.
 keywords: anclaje de tanque, anclajes de tanques verticales, ancla, perno de anclaje, varilla de anclaje, silleta, silla de anclaje, tirón, levantamiento, volteo, plano de anclajes, círculo de anclajes, proyección, empotramiento, f1554, api 650, aisi, tanque de ejemplo, ejemplo, sismo, viento
-from: 193b8a47
+from: 8df7ebb5
 ---
 
 Un tanque vacío con viento, o lleno en un sismo, puede voltearse o levantar su borde. Entonces los **anclajes** lo sujetan a la cimentación, y una **silleta** soldada al cuerpo le pasa el tirón de cada anclaje. El [formulario del tanque](topic:tanks) hace los dos: anclajes, placas superiores, placas laterales, arandelas de placa y soldaduras, con sus marcas, pesos, formas de corte y un plano de anclajes.
@@ -61,9 +61,9 @@ Lo más justo es el cuerpo, al 97 %. Por eso la silleta tiene 365 mm de alto y n
 
 ## Poner anclajes en su tanque
 
-1. Dé al tanque su [viento](topic:tanks#the-wind) o su [sismo](topic:tanks#the-earthquake), o escriba {{ui:Tirón en cada anclaje, si alguien lo da (kN; vacío: del viento y del sismo)}} y de qué es. Un tirón que alguien da va antes que el calculado.
+1. Dé al tanque su [viento](topic:tanks#the-wind) o su [sismo](topic:tanks#the-earthquake), o escriba {{ui:Tirón en cada anclaje, si alguien lo da (kN; vacío: del viento y del sismo)}} y de qué es. Toma el lugar del tirón calculado de esa misma carga; la otra carga se sigue revisando. Si es menor que el calculado, el formulario dice las dos cifras.
 2. Presione {{ui:Agregar anclajes y silletas}}, o abra {{ui:Anclajes y silletas}} y elija {{ui:Sí}}. El tanque necesita un fondo, o placas anulares, que salga del cuerpo.
-3. Dé el acero de los anclajes y, del ingeniero, {{ui:Empotramiento en el concreto, dado por el ingeniero (mm)}}, el mortero y el extremo en el concreto. Diga quién los dio y en qué documento.
+3. Dé el acero de los anclajes y, del ingeniero, {{ui:Empotramiento en el concreto, dado por el ingeniero (mm)}}, el mortero y el extremo en el concreto. Dé también la rosca, si alguien la dio: el programa no la calcula, y el plano de anclajes dice cuándo falta. Diga quién los dio y en qué documento.
 4. Deje vacías las medidas y el formulario las calcula. Lo que usted escribe nunca se cambia: cuando no cumple, el formulario dice qué, por cuánto y qué hacer.
 5. Mire la lista de medidas y revisiones, y presione {{ui:Hacerla}}.
 
@@ -72,7 +72,7 @@ Lo más justo es el cuerpo, al 97 %. Por eso la silleta tiene 365 mm de alto y n
 - **Número y diámetro:** los menos anclajes, de cuatro en cuatro, que alcanzan con una silleta cercana a su medida usual. Empiezan en 1 in., lo mínimo de API 650 después de la corrosión.
 - **Del cuerpo al anclaje:** lo mayor entre lo que necesita la tuerca, lo que pide API 650 (5.12.4) y lo que libra el fondo.
 - **Altura:** desde 305 mm (12 in.) hasta tres veces el ancho de la placa superior. Crece hasta que el cuerpo resiste, y queda bajo la primera costura horizontal y bajo un anillo rigidizador.
-- **Placas y soldaduras:** según el tirón, en espesores de pulgada. Los filetes nunca son menores que lo que AISC 360 pide para sus placas (tabla J2.4).
+- **Placas y soldaduras:** según el tirón, en espesores de pulgada. Los filetes nunca son menores que lo que AISC 360 pide para sus placas (tabla J2.4). Si el acero de las silletas fluye por debajo de 36 ksi, se permite menos esfuerzo en sus placas; si el programa no conoce su resistencia, dicen sin revisar.
 - **Ángulo del primero:** lejos de las costuras verticales y de las del fondo o de las placas anulares. Si escribe uno que acerca una silleta a una costura, el formulario lo dice.
 
 El viento y el sismo nunca se suman: cada uno se revisa con sus límites.
@@ -94,6 +94,7 @@ Esto es una ayuda, no una aprobación. El concreto, el empotramiento y la ciment
 :::
 
 - Solo se calcula con API 650, 13.ª edición. Con AWWA D100-21, la 10.ª edición o sin norma, los anclajes y las silletas se hacen con medidas de partida, y dicen sin revisar.
+- Si se dio un viento o un sismo pero le faltan datos, su tirón dice sin revisar, y lo que cumplen los anclajes es solo lo demás.
 - Con sismo, los anclajes sujetos solo por un gancho no cumplen (E.6.2.1.2).
 - No se hace: un anillo que una todas las silletas, flejes, agujeros alargados, anclajes movidos uno por uno, ni la placa o la tuerca al final del anclaje en el concreto, que solo se escribe.
 - El filete entre la placa superior y las laterales toma el mínimo para sus placas; su resistencia no se calcula.

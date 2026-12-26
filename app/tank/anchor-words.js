@@ -21,7 +21,7 @@ export const chairRef = (r, ref, t) => { if (!r) return t(K + 'ref.own'); if (r.
 export const chairWhy = (plan, t) => plan.why.map((k) => t(K + 'why.' + k));
 export const rowName = (q, t) => t(K + 'row.' + q.id);
 export function rowValues(q, sys, t) {
-  if (q.kind === 'said') return ['-', '-']; const say = (v) => (v === null ? '-' : q.kind === 'count' ? String(v) : q.kind === 'stress' ? stress(sys === 'us' ? v / 6.894757e-3 : v, sys) : v > 1000 ? len(v, sys) : small(v, sys)), lim = q.most !== undefined ? q.most : q.least;
+  if (q.kind === 'said') return ['-', '-']; const say = (v) => (v === null ? '-' : q.kind === 'count' ? String(v) : q.kind === 'force' ? force(v, sys) : q.kind === 'stress' ? stress(sys === 'us' ? v / 6.894757e-3 : v, sys) : v > 1000 ? len(v, sys) : small(v, sys)), lim = q.most !== undefined ? q.most : q.least;
   return [say(q.v), lim === null ? '-' : t(K + (q.most !== undefined ? 'most' : 'least'), { v: say(lim) })];
 }
 export function chairFail(q, res, t) { const [v, lim] = rowValues(q, res.v.units, t); return q.kind === 'said' ? t(K + 'fail.' + q.id) : t(K + 'fail', { what: rowName(q, t), v, lim, do: t(K + 'do.' + (q.id.startsWith('rod-') ? 'rod' : q.id)) }); }
@@ -30,6 +30,8 @@ export function chairLines(res, t) {
   put('set', t(K + 'set', { n: c.n, rod: rodName(c.d), dia: len(c.bolt, sys), apart: len(c.apart, sys) }));
   if (c.why.length) { put('result', chairWhy(c, t).join(' ')); return out; }
   for (const p of c.pulls) put('pull-' + p.id, t(K + (p.typed ? 'pull.typed' : 'pull'), { T: force(p.T, sys), P: force(p.P, sys) }));
+  for (const q of c.rows) if (q.id.startsWith('lost-')) put(q.id, t(K + 'lost')); else if (q.id.startsWith('less-')) put(q.id, t(K + 'less', { T: force(q.v, sys), calc: force(q.least, sys) }));
+  if (c.strong !== true) put('steel', t(K + (c.strong ? 'steel.low' : 'steel.none'), { mat: c.given.mat }));
   const worst = c.rows.filter((q) => q.kind === 'stress' && q.most).reduce((a, q) => (!a || q.v / q.most > a.v / a.most ? q : a), null), blind = c.rows.some((q) => q.ok === null);
   put('result', c.fails.length ? t(K + 'no', { n: c.fails.length }) : blind ? t(K + 'some') : t(K + 'yes', { what: rowName(worst, t).toLowerCase(), k: Math.round(worst.v / worst.most * 100) }), c.fails.length ? false : blind ? null : true); return out;
 }

@@ -12,7 +12,7 @@ import { rodName } from './tank/anchor-words.js';
 
 const F = 'gen.f.tank.', label = (k) => t(F + k).replace(/\s*\((mm|°|kg\/m³|MPa)[^)]*\)\s*$/, '').trim();
 const MM = new Set(['dia', 'liquid.level', 'stock.l', 'stock.w', 'stag', 'wind.rise', 'quake.rise']), SMALL = new Set(['liquid.ca', 'stock.trimL', 'stock.trimW', 'vj.gap', 'vj.face', 'hj.gap', 'hj.face']);
-const CHAIR_LEN = new Set(['proj', 'embed', 'grout', 'ca', 'e', 'a', 'b', 'c', 'g', 'h', 'j', 'k', 'w', 'wt'].map((k) => 'chairs.' + k));
+const CHAIR_LEN = new Set(['proj', 'embed', 'grout', 'thread', 'threadIn', 'ca', 'e', 'a', 'b', 'c', 'g', 'h', 'j', 'k', 'w', 'wt'].map((k) => 'chairs.' + k));
 const thin = (v) => plateName(v, 'si');   // whole millimeters would make 3/16 in. and 5 mm the same
 const listed = (v) => (Array.isArray(v) ? v : []);
 

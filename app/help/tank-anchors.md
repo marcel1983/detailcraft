@@ -62,9 +62,9 @@ The shell is the tightest, at 97 %. That is why the chair is 365 mm high and not
 
 ## Put anchors in your tank
 
-1. Give the tank its [wind](topic:tanks#the-wind) or its [earthquake](topic:tanks#the-earthquake), or type {{ui:Pull on each anchor, if somebody gives it (kN; blank: from wind and earthquake)}} with what it is of. A pull that somebody gives goes before the calculated one.
+1. Give the tank its [wind](topic:tanks#the-wind) or its [earthquake](topic:tanks#the-earthquake), or type {{ui:Pull on each anchor, if somebody gives it (kN; blank: from wind and earthquake)}} with what it is of. It takes the place of the calculated pull of that same load; the other load is still checked. If it is less than the calculated one, the form says both figures.
 2. Press {{ui:Add anchors and chairs}}, or open {{ui:Anchor rods and chairs}} and choose {{ui:Yes}}. The tank needs a bottom, or annular plates, that stands out past the shell.
-3. Give the steel of the rods and, from the engineer, {{ui:Embedment in the concrete, given by the engineer (mm)}}, the grout and the end in the concrete. Say who gave them and in which document.
+3. Give the steel of the rods and, from the engineer, {{ui:Embedment in the concrete, given by the engineer (mm)}}, the grout and the end in the concrete. Give the thread too, if somebody has: the program does not work it out, and the anchor plan says when it is missing. Say who gave them and in which document.
 4. Leave the sizes blank and the form works them out. What you type is never changed: when it does not comply, the form says what, by how much and what to do.
 5. Look at the list of sizes and checks, and press {{ui:Make it}}.
 
@@ -73,7 +73,7 @@ The shell is the tightest, at 97 %. That is why the chair is 365 mm high and not
 - **Number and diameter:** the fewest rods, in fours, that hold with a chair near its usual size. Rods start at 1 in., the least of API 650 after corrosion.
 - **Shell to rod:** the most of what the nut needs, what API 650 asks (5.12.4) and what clears the bottom.
 - **Height:** from 305 mm (12 in.), up to three times the width of the top plate. It grows until the shell holds, and stays under the first level seam and under a stiffening ring.
-- **Plates and welds:** from the pull, in inch thicknesses. The fillets are never less than AISC 360 asks for their plates (table J2.4).
+- **Plates and welds:** from the pull, in inch thicknesses. The fillets are never less than AISC 360 asks for their plates (table J2.4). With a steel of the chairs that yields under 36 ksi, less stress is allowed in its plates; with one whose strength the program does not know, they read not checked.
 - **Angle of the first one:** clear of the upright seams and of those of the bottom or the annular plates. If you type one that brings a chair near a seam, the form says it.
 
 Wind and earthquake are never added: each is checked with its own limits.
@@ -95,6 +95,7 @@ This is an aid, not an approval. The concrete, the embedment and the foundation 
 :::
 
 - Only API 650, 13th edition, is calculated. With AWWA D100-21, the 10th edition or no standard, the rods and chairs are made with sizes to start with, and read not checked.
+- If a wind or an earthquake was given but lacks data, its pull reads not checked, and what the anchors comply with is only the rest.
 - With an earthquake, rods held only by a hook do not comply (E.6.2.1.2).
 - Not made: a ring that joins all the chairs, straps, slotted holes, rods moved one by one, and the plate or nut at the end of the rod in the concrete, which is only written.
 - The fillet between the top plate and the side plates takes the least size for its plates; its strength is not calculated.
