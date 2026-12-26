@@ -47,3 +47,6 @@ th .note { font-weight: 400; } .clashes .filters { display: flex; flex-wrap: wra
 .asks > li { border: 1px solid var(--line, #bbb); padding: .6rem .8rem; }
 .asks p, .asks ul { margin: 0 0 .4rem; }
 .asks h4 { margin: .4rem 0 .2rem; font-size: .95rem; }
+.mark { display: inline-block; min-width: 1.1rem; font-weight: 700; text-align: center; } .mark.good { color: light-dark(#1a7f37, #56d364); } .mark.bad { color: var(--red); } .mark.see { color: light-dark(#8a5a00, #e3b341); } tr[data-is] td:first-child { white-space: nowrap; }
+@media (max-width: 40rem) { tr[data-is] td:first-child { white-space: normal; } }
+[data-part=door] .scroll { max-height: none; }

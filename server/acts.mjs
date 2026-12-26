@@ -30,7 +30,7 @@ export function cleanAct(v) {
   if (o.k === 'rights') { const z = v.zones && typeof v.zones === 'object' ? Object.fromEntries(Object.keys(v.zones).filter((k) => ZONE.test(k)).slice(0, 200).map((k) => [k, cleanLine(v.zones[k], 40)])) : null; return { ...o, who: cleanLine(v.who, 40), name: cleanLine(v.name, 80), from: rights(v.from), to: rights(v.to), ...(z ? { zones: z } : {}) }; }   // the names they had then
   if (o.k === 'zone') { const of = (x) => cleanZone(x).zone, a = of(v.from), b = of(v.to), form = (z) => (z ? { name: z.name, pts: z.pts, z: z.z, edge: z.edge } : null); return { ...o, id: ZONE.test(v.id) ? v.id : '', from: form(a), to: form(b) }; }
   if (o.k === 'guard') return { ...o, from: guard(v.from), to: guard(v.to) };
-  if (o.k === 'user') return { ...o, name: cleanLine(v.name, 80), what: (Array.isArray(v.what) ? v.what : []).filter((x) => ['admin', 'noadmin', 'off', 'on', 'shown', 'password'].includes(x)) };
+  if (o.k === 'user') return { ...o, name: cleanLine(v.name, 80), what: (Array.isArray(v.what) ? v.what : []).filter((x) => ['admin', 'noadmin', 'off', 'on', 'shown', 'password', 'out'].includes(x)) };
   if (['reserve', 'relonger', 'freed'].includes(o.k)) return { ...o, name: cleanLine(v.name, 80), count: num(v.count) ?? 0, until: num(v.until) ?? 0, label: cleanLine(v.label, 120), ...(o.k === 'freed' ? { how: ['time', 'own', 'manage', 'off', 'limits', 'back'].includes(v.how) ? v.how : 'time' } : {}) };
   if (['asked', 'letin', 'askno'].includes(o.k)) return { ...o, name: cleanLine(v.name, 200), count: num(v.count) ?? 0, label: cleanLine(v.label, 300), ...(num(v.q) ? { q: v.q } : {}), ...(o.k === 'letin' ? { how: ['in', 'free', 'with', 'self'].includes(v.how) ? v.how : 'in' } : {}) };
   if (o.k === 'other') return o;

@@ -7,6 +7,7 @@
  *   mayText({ rights, phases, kinds, zones, places }) → what a person may do      zonesText(names) → 'North, Stair tower'      nearText({ by, n, list }) → a line for each joint that follows (server/near.mjs)
  *   whyMore(b, what, base) → the words for a refusal by zone or because somebody has reserved the piece (reserve.js), or '' for any other (central-rights.js limitWhy)
  *   did(d) → one thing an edit did      fieldsText(fields, list) → 'section: W16X31 → W18X35'
+ *   errText(e) → why the server did not do what a window asked for; e: { code, more } with what it answered, or an error of the line
  *   dot(s) → 'until 4:21 p.m.', not 'p.m..'
  *   sortsText([[sort, n]]) → '180 × Beam, 60 × Column' (central-guard.js judge)      kindsText(kinds) → 'members, joints'
  */
@@ -63,3 +64,8 @@ export function nearText(b) {
   if (b.n > list.length) l.push(t('central.near.rest', { by, n: b.n - list.length })); return l;
 }
 export const mayText = (p) => t('central.may', { what: p.rights.length ? p.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look') }) + (p.phases ? ' ' + t('central.may.phases', { list: p.phases.join(', ') || '—' }) : '') + (p.kinds ? ' ' + t('central.may.kinds', { list: kindsText(p.kinds) }) : '') + (p.zones ? ' ' + t('central.may.zones', { list: zonesText((p.places || []).map((z) => z.name)) }) : '');
+/** Why the server did not do it. What it says of the matter (from where one comes, for example) is in the sentence. */
+export function errText(e) {
+  const m = e?.more || {}, k = 'central.err.' + (e?.code || (e instanceof TypeError ? 'net' : 'failed'));
+  return t(has(k) ? k : 'central.err.failed', { n: m.seconds ?? m.n ?? 0, why: m.say || '', at: m.at ? till(m.at) : '' });
+}
