@@ -19,7 +19,6 @@ export function whereText(row, t, set = 'si') {
   if (Number.isFinite(v.a)) out.push(t('curve.chk.span', { a: long(v.a, set), b: long(v.b, set) }));
   return out.join(', ') || t('curve.chk.whole');
 }
-const stOf = (s) => (s.main ? 'main' : saidStatus(s));
 export const whyText = (row, t) => t('curve.chk.why.' + row.why, { m: row.vars?.m || '', r: Number.isFinite(row.vars?.r) ? row.vars.r.toFixed(1) : '' });
 export function saidText({ said, len }, t, set = 'si') {
   if (said.why) return t('curve.chk.said.' + said.why);
@@ -27,14 +26,14 @@ export function saidText({ said, len }, t, set = 'si') {
 }
 export function verdict(res, t, set) {
   const s = res.summary, g = s.governing;
-  return [t('curve.chk.st.' + stOf(s)) + '.', g ? t('curve.chk.worst', { r: ratioText(s.worst), ls: lsText(g, t), where: whereText(g, t, set) }) : '', s.open ? t('curve.chk.open', { n: s.open }) : ''].filter(Boolean).join(' ');
+  return [t('curve.chk.st.' + saidStatus(s)) + '.', g ? t('curve.chk.worst', { r: ratioText(s.worst), ls: lsText(g, t), where: whereText(g, t, set) }) : '', s.open ? t('curve.chk.open', { n: s.open }) : ''].filter(Boolean).join(' ');
 }
 
 export function rolledTables({ members, method, t, set = 'si', date = '', full = false }) {
   const T = [{ title: t('curve.chk.rep.data'), head: [t('aisc.rep.item'), t('aisc.rep.value')], rows: [
     [t('aisc.f.method'), t('aisc.f.method.' + method)], [t('curve.chk.rep.code'), t('curve.chk.rep.codes')], [t('curve.chk.full.short'), t(full ? 'curve.chk.yes' : 'curve.chk.no')],
     [t('aisc.col.req') + ', ' + t('aisc.col.avail'), t('aisc.rep.units', { f: unitName('N', set), m: unitName('Nmm', set), s: unitName('MPa', set), l: unitName('mm', set) })], ...(date ? [[t('aisc.rep.date'), date]] : []), [t('aisc.rep.reviewer'), '_'.repeat(60)]] },
-  { title: t('curve.chk.rep.all'), head: [t('curve.chk.col.member'), t('curve.chk.col.profile'), t('aisc.col.state'), t('aisc.col.ratio')], numeric: [3], rows: members.map((x) => [x.name, x.profile + ' ' + x.grade, t('curve.chk.st.' + stOf(x.res.summary)), x.res.summary.worst === null ? '' : ratioText(x.res.summary.worst)]) }];
+  { title: t('curve.chk.rep.all'), head: [t('curve.chk.col.member'), t('curve.chk.col.profile'), t('aisc.col.state'), t('aisc.col.ratio')], numeric: [3], rows: members.map((x) => [x.name, x.profile + ' ' + x.grade, t('curve.chk.st.' + saidStatus(x.res.summary)), x.res.summary.worst === null ? '' : ratioText(x.res.summary.worst)]) }];
   for (const x of members) {
     const done = x.res.rows.filter((r) => r.status !== 'not-checked'), open = x.res.rows.filter((r) => r.status === 'not-checked'), title = x.name + ', ' + x.profile;
     T.push({ title, head: [t('aisc.rep.item'), t('aisc.rep.value')], rows: [[t('aisc.rep.result'), verdict(x.res, t, set)], [t('curve.chk.rep.said'), saidText(x, t, set)]] });

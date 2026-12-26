@@ -214,7 +214,7 @@ await part('SDS of the seismic block, and the looked-up spectrum', async () => {
 
 await part('what breaks first, second order', async () => {
   const BF = await load('frame/frame-breakit.js'), B = await load('study/breakit.js');
-  const r = run([mem('c', 'column', 'W8X31', [0, 0, 0], [0, 0, 5000])], one([{ type: 'node', at: [0, 0, 5000], F: [8000, 0, -3e5, 0, 0, 0] }]));
+  const r = run([mem('c', 'column', 'W8X31', [0, 0, 0], [0, 0, 5000])], one([{ type: 'node', at: [0, 0, 5000], F: [8000, 0, -2e5, 0, 0, 0] }]));
   const so = FD.checkFrame(r.frame.model, FS.solveFrame(r.frame.model, { secondOrder: true }), US);
   const b = await BF.breakFrame(r.frame.model, US, { B, secondOrder: true }), first = await BF.breakFrame(r.frame.model, US, { B });
   near(b.combo.util, so.max, 1e-9, 'with P-Delta it finds what the checks say'); ok(b.combo.util > first.combo.util * 1.05 && b.reserve.factor < first.reserve.factor, 'and less in reserve');

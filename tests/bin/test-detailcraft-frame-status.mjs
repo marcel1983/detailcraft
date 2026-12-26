@@ -27,9 +27,9 @@ const push = (x, F, y = 0, z = 0) => ({ type: 'node', at: [x, y, z], F });
 
 { // a beam that is twisted
   const q = run([mem('T', 'beam', 'W12x50', [0, 0, 0], [3000, 0, 0])], { ...one([push(3000, [0, 0, -5000, 5e6, 0, 0])]), supports: [at(0, FIX)] }), m = q.c.members[0];
-  near(q.sol.results['combo:U0'].u[9], 0.273013, 1e-4, 'the twist is what it was'); near(m.util, 0.043785873604075085, 1e-9, 'and so is the ratio');
-  ok(m.status === 'partial' && m.partial.join() === 'torsion', 'its torsion is not checked, so it passes only what was checked: ' + m.status + ' ' + m.partial);
-  ok(ST.resultText(q.c.drawn[0], say('en')).endsWith('not checked: torsion 5 kN·m'), 'and how much torsion is said: ' + ST.resultText(q.c.drawn[0], say('en')));
+  near(q.sol.results['combo:U0'].u[9], 0.273013, 1e-4, 'the twist is what it was'); near(m.util ?? run([mem('T', 'beam', 'W12x50', [0, 0, 0], [3000, 0, 0])], { ...one([push(3000, [0, 0, -5000, 5e4, 0, 0])]), supports: [at(0, FIX)] }).c.members[0].util, 0.043785873604075085, 1e-9, 'and so is the ratio of its bending');
+  ok(m.status === 'not-checked' && m.why === 'torsion' && m.util === null, 'its torsion is not checked and is over a fifth of what yields it, so there is no figure: ' + m.status + ' ' + m.why);
+  ok(ST.resultText(q.c.drawn[0], say('en')) === 'torsion 5 kN·m', 'and how much torsion is said: ' + ST.resultText(q.c.drawn[0], say('en')));
   const small = run([mem('T', 'beam', 'W12x50', [0, 0, 0], [3000, 0, 0])], { ...one([push(3000, [0, 0, -5000, 5e4, 0, 0])]), supports: [at(0, FIX)] }).c.members[0];
   ok(small.status === 'ok', 'a torsion of no account is not told: ' + small.status);
   // T t / J at 1 % of 0.6 Fy: 2.07 MPa

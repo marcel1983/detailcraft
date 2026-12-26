@@ -12,7 +12,7 @@
  * stay the analysis's own); the unbraced lengths run along the drawn member from one node something holds to the next (heldRuns: a load
  * holds nothing), times the design settings' share and K; the steel of each member is the one its own material
  * names (memberSteel), and the project's grade only where the material names none. A member whose section is not an I shape or a tube, a welded shape,
- * one whose steel is not known or whose main force has no check (a slender or class-4 part) is reported "not checked" with the reason — never a number.
+ * one whose steel is not known or whose main force has no check (a slender or class-4 part, torsion) is reported "not checked" with the reason — never a number.
  * What a member may be called, and what counts as its main force: frame-status.js.
  * Members carry `from.part` = the drawn member they are a piece of: the deflection is the drawn member's (partDeflection).
  *
@@ -36,7 +36,7 @@ import { cleanNA } from './frame-combos.js';
 import * as AISC from './frame-design-aisc.js';
 import * as EN from './frame-design-en.js';
 import * as HS from './frame-design-hollow.js';        // 0.10 SU.1811: rectangular and round hollow sections
-import { axialCounts, momentCounts, torsionCounts, drawnRows, countsOf, resultText, whyText } from './frame-status.js';
+import { axialCounts, momentCounts, torsionShare, SMALL, MOST, isMain, drawnRows, countsOf, resultText, whyText } from './frame-status.js';
 
 export const GRADES = Object.freeze({
   'asce-aisc': Object.freeze({ A992: { fy: 345, fu: 450 }, A36: { fy: 250, fu: 400 }, 'A572 Gr 50': { fy: 345, fu: 450 }, 'A913 Gr 65': { fy: 450, fu: 550 },
@@ -339,19 +339,24 @@ function segmentsOf(S, d) {
 
 /**
  * What the checks of one combination leave out: `partial` the reasons, `main` = { why, clause } when it is the member's main force. A compression left out takes the
- * combined check with it, so bending about two axes where the member is pushed is left out too.
+ * combined check with it, so bending about two axes where the member is pushed is left out too. `share`: the compression over the buckling strength of the whole
+ * section (comp.Pn), which is no less than that of a slender one: how little of the force can be told to be of no account (checkFrame).
  */
 function leftOut(S, d, { comp, bend }) {
-  const out = { partial: [], main: null }, sec = S.sec, sh = S.shape, dy = sh.d || sh.h || sh.D, dz = sh.bf || sh.b || sh.D;
+  const out = { partial: [], main: null, maybe: null }, sec = S.sec, sh = S.shape, dy = sh.d || sh.h || sh.D, dz = sh.bf || sh.b || sh.D;
   if (bend) { out.partial.push(bend.why); out.main = bend; }
   if (comp) {
     if (!out.partial.includes(comp.why)) out.partial.push(comp.why);
     const two = !bend && d.N.some((N, q) => N < 0 && momentCounts(d.My[q], sec.Iy / (dy / 2), S.fy) && momentCounts(d.Mz[q], sec.Iz / (dz / 2), S.fy));
     if (two) out.partial.push('two-axes');
     if (!out.main && (axialCounts(Math.min(...d.N), sec.A, S.fy) || two)) out.main = comp;
+    out.maybe = { why: comp.why, clause: comp.clause, share: -Math.min(...d.N) / comp.Pn };
   }
   return out;
 }
+
+/** A buckling strength with K = 2 over the free length where an end is free to sway: what the real one is no more than (a fixed foot). `fn` takes the strong and the weak length. */
+const sway = (S, fn) => fn(Math.max(S.Lcy, S.free.i[1] || S.free.j[1] ? 2 * S.free.L : 0), Math.max(S.Lcz, S.free.i[0] || S.free.j[0] ? 2 * S.free.L : 0));
 
 function checkAISC(S, d, R, design) {
   const p = AISC.props(S.shape, S.sec);
@@ -386,7 +391,7 @@ function checkAISC(S, d, R, design) {
     if (worst.ratio >= 0) add('interaction', 'AISC 360-16 §' + worst.eq, worst.ratio, 1, '', worst.x);
     segs.push({ Cb, Lb, Lp: fl.Lp, Lr: fl.Lr, zone: fl.zone, phiMn: fl.phiMn });
   }
-  return { checks: out, ...leftOut(S, d, { comp: skipComp && { why: sl.compression.why, clause: 'AISC 360-16 §E7' }, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } }), info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, mode: c.mode, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
+  return { checks: out, ...leftOut(S, d, { comp: skipComp && { why: sl.compression.why, clause: 'AISC 360-16 §E7', Pn: Math.min(c.phiPn, sway(S, (y, z) => AISC.compression(p, S.fy, S.E, S.G, y, z, S.Lt).phiPn)) }, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } }), swayed: Nmin < 0 && !skipComp ? -Nmin / sway(S, (y, z) => AISC.compression(p, S.fy, S.E, S.G, y, z, S.Lt).phiPn) : 0, info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, mode: c.mode, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
 }
 
 function checkEN(S, d, R, design, hasPoint) {
@@ -445,8 +450,8 @@ function checkEN(S, d, R, design, hasPoint) {
     if (wI.r >= 0) add('interaction', 'EN 1993-1-1 §6.3.3 (' + wI.which + ')', wI.r, 1, '', wI.x);
     segs.push({ Lb, C1, chiLT: lt.chiLT, Mcr: lt.Mcr, cmY, cmZ });
   }
-  const left = leftOut(S, d, { comp: skipComp && class4, bend: skipBend && class4 });
-  return { checks: out, ...left, partial: [...left.partial, ...partial], info: { class: cls, classes: cl, Wpl: p.Wply, chi: bk.chi, mode: bk.mode, curves: bk.curves, segs, fy: S.fy, NbRd: bk.NbRd } };
+  const Pk = sway(S, (y, z) => EN.buckling(p, S.fy, E, G, y, z, S.Lt, na).NbRd), left = leftOut(S, d, { comp: skipComp && { ...class4, Pn: Pk }, bend: skipBend && class4 });
+  return { checks: out, ...left, partial: [...left.partial, ...partial], swayed: Nmin < 0 && !skipComp ? -Nmin / Pk : 0, info: { class: cls, classes: cl, Wpl: p.Wply, chi: bk.chi, mode: bk.mode, curves: bk.curves, segs, fy: S.fy, NbRd: bk.NbRd } };
 }
 
 /** Hollow sections (RHS, CHS), AISC 360-16: tension, flexural compression, flexure of compact walls, shear, H1. Same result shape as checkAISC. */
@@ -480,8 +485,8 @@ function checkAISCHollow(S, d) {
     if (worst.ratio >= 0) add('interaction', 'AISC 360-16 §' + worst.eq, worst.ratio, 1, '', worst.x);
     segs.push({ Lb, phiMn: fl.major.phiMn });
   }
-  const left = leftOut(S, d, { comp: skipComp && { why: sl.compression.why, clause: 'AISC 360-16 §E7' }, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } });
-  return { checks: out, ...left, partial: [...left.partial, ...partial], info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
+  const Pk = sway(S, (y, z) => HS.AISC.compression(p, S.fy, S.E, y, z).phiPn), left = leftOut(S, d, { comp: skipComp && { why: sl.compression.why, clause: 'AISC 360-16 §E7', Pn: Pk }, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } });
+  return { checks: out, ...left, partial: [...left.partial, ...partial], swayed: Nmin < 0 && !skipComp ? -Nmin / Pk : 0, info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
 }
 
 /** Hollow sections (RHS, CHS), EN 1993-1-1. Same result shape as checkEN. */
@@ -527,8 +532,8 @@ function checkENHollow(S, d, R, design, hasPoint) {
     if (wI.r >= 0) add('interaction', 'EN 1993-1-1 §6.3.3 (' + wI.which + ')', wI.r, 1, '', wI.x);
     segs.push({ Lb, cmY, cmZ });
   }
-  const left = leftOut(S, d, { comp: skipComp && class4, bend: skipBend && class4 });
-  return { checks: out, ...left, partial: [...left.partial, ...partial], info: { class: cls, classes: cl, Wpl: p.Zx, chi: Math.min(bk.chiY, bk.chiZ), curves: { y: bk.curve, z: bk.curve }, segs, fy: S.fy, NbRd: bk.NbRd } };
+  const Pk = sway(S, (y, z) => HS.EN.buckling(p, S.fy, S.E, y, z, na, !!S.shape.hot).NbRd), left = leftOut(S, d, { comp: skipComp && { ...class4, Pn: Pk }, bend: skipBend && class4 });
+  return { checks: out, ...left, partial: [...left.partial, ...partial], swayed: Nmin < 0 && !skipComp ? -Nmin / Pk : 0, info: { class: cls, classes: cl, Wpl: p.Zx, chi: Math.min(bk.chiY, bk.chiZ), curves: { y: bk.curve, z: bk.curve }, segs, fy: S.fy, NbRd: bk.NbRd } };
 }
 const AISCCb = (sg) => AISC.cb(quart(sg.x, sg.My));      // C1 of the moment diagram: the same quartile expression (see frame-design-en.js header)
 
@@ -563,7 +568,7 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
     if (S.skip) { members.push({ ...row, status: 'not-checked', why: S.skip, util: null, ...(S.more ? { more: true } : {}) }); return; }
     const off = Math.abs(S.Emodel - S.E) / S.E;
     if (off > 0.005 && (!modulus || off > Math.abs(modulus.model - modulus.design) / modulus.design)) modulus = { model: S.Emodel, design: S.E };
-    let main = null, maxT = 0, pulled = false;
+    let main = null, maybe = null, swayed = 0, maxT = 0, pulled = false;
     const partial = new Set();
     for (const cb of strength) {
       const R = sol.results['combo:' + cb.id];
@@ -575,6 +580,8 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
       const hasPoint = S.run.list.length === 1 && (R.loads[k] || []).some((l) => l.kind === 'point');      // pieces joined: the line load's factors, the larger ones
       const r = S.hollow ? (D.code === 'en' ? checkENHollow(S, d, R, D, hasPoint) : checkAISCHollow(S, d)) : D.code === 'en' ? checkEN(S, d, R, D, hasPoint) : checkAISC(S, d, R, D);
       main ||= r.main;
+      if (r.maybe && !(r.maybe.share <= maybe?.share)) maybe = r.maybe;
+      swayed = Math.max(swayed, r.swayed || 0);
       for (const w of r.partial) partial.add(w);
       if (Math.max(...d.N) > 1) pulled = true;
       const free = [0, 1].map((c) => S.free.i[c] || S.free.j[c]);
@@ -587,7 +594,13 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
       if (!row.info) row.info = r.info;
       if (!row.check || worst.ratio > row.util) { row.util = worst.ratio; row.set = cb.id; row.check = { id: worst.id, clause: worst.clause, ratio: worst.ratio, x: worst.x }; row.info = r.info; }
     }
-    if (torsionCounts(S.shape, S.sec.J, maxT, S.fy)) partial.add('torsion');
+    const twist = torsionShare(S.shape, S.sec.J, maxT, S.fy);
+    if (twist > SMALL) partial.add('torsion');
+    // what has no check and uses the member more than what has one, or a good part of it, is its main force (frame-status.js isMain)
+    if (maybe && isMain(maybe.share, row.util, MOST.compression)) main ||= maybe;
+    if (isMain(twist, row.util, MOST.torsion)) main ||= { why: 'torsion', clause: D.code === 'en' ? 'EN 1993-1-1 §6.2.7' : 'AISC 360-16 §H3' };
+    // an end free to sway: over its strength with K = 2 it is not said to pass with a smaller one, but where the forces are of second order (AISC 360-16 C3, EN 1993-1-1 5.2.2)
+    if (partial.has('free-end-k') && !sol.secondOrder && swayed > 1) main ||= { why: 'free-end-k', clause: D.code === 'en' ? 'EN 1993-1-1 §6.3.1' : 'AISC 360-16 §E2' };
     if (pulled && bolted?.has(partOf(m))) partial.add('net-section');
     // a force nobody looked at: no figure at all, unless what was looked at is over already
     if (main && !(row.util > 1)) { members.push({ ...row, status: 'not-checked', why: main.why, clause: main.clause, util: null, sets: [], check: null, partial: [...partial].filter((w) => w !== main.why), torsion: maxT, defl: service.length ? deflOf.get(partOf(m)) : null, grade: S.grade }); return; }

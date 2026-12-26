@@ -43,7 +43,7 @@ export function mountStairCheck({ ST, print, field, numIn, textIn, selectIn, roo
   const build = (r) => build2(r, { profileOf, steel: steelOf(ST.built?.parts) }), said = new Map(), sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v),
     // a stair joined to steel of the building is another one when it, or that steel, moves
     keyOf = ({ id: _i, phase: _p, no: _n, x, y, z, dir, lv: _l, ...r }) => { const ids = [...new Set([...Object.values(r.joints?.heads || {}), ...(r.joints?.up || []), ...(r.hold?.on || [])])]; return JSON.stringify(sorted(ids.length ? { ...r, at: [x, y, z, dir], steel: ST.model.state.members.filter((m) => ids.includes(m.id)) } : r)); };
-  const stateText = (rec) => { const s = said.get(keyOf(rec)); return s ? tr('stair.chk.st.' + saidStatus(s)) + (s.worst === null ? '' : ` (${ratioText(s.worst)})`) : null; };
+  const stateText = (rec) => { const s = said.get(keyOf(rec)); return s ? tr('stair.chk.st.' + saidStatus(s)) + (s.worst === null || saidStatus(s) === 'main' ? '' : ` (${ratioText(s.worst)})`) : null; };
 
   function openCheck({ rec: given, name = '', save }) {
     let rec = structuredClone(given), set = cleanCheck(rec.check) || checkDefaults(useOf(rec.rule)), res = null, timer = 0, busy = false; const us = unitSet(ST.inForce?.dims), was = document.activeElement, folds = new Map(), bad = new Set();
@@ -102,7 +102,7 @@ export function mountStairCheck({ ST, print, field, numIn, textIn, selectIn, roo
     function families() {
       return el('div', { dataset: { sccFamilies: '' } }, ...res.families.map((f) => {
         const g = f.summary, done = f.rows.filter((r) => r.status !== 'not-checked').sort((a, b) => b.ratio - a.ratio), hot = g.over ? 'fail' : g.status; if (!done.length) return null;
-        const d = el('details', { className: 'dc-fold', open: folds.get('f-' + f.key) ?? !!g.over, dataset: { sccFamily: f.key, state: hot } }, el('summary', { className: g.over ? 'is-hard' : '' }, `${R.famTitle(f, tr)}: ${ratioText(g.worst)}${g.over ? ', ' + tr('stair.chk.st.fail') : ''}${g.open ? ', ' + tr('stair.chk.n-open', { n: g.open }) : ''}`), table(done)); d.addEventListener('toggle', () => folds.set('f-' + f.key, d.open)); return d;
+        const d = el('details', { className: 'dc-fold', open: folds.get('f-' + f.key) ?? !!g.over, dataset: { sccFamily: f.key, state: hot } }, el('summary', { className: g.over ? 'is-hard' : '' }, `${R.famTitle(f, tr)}: ${ratioText(g.worst)}${g.over ? ', ' + tr('stair.chk.st.fail') : ''}${saidStatus(g) === 'main' ? ', ' + tr('stair.chk.st.main') : ''}${g.open ? ', ' + tr('stair.chk.n-open', { n: g.open }) : ''}`), table(done)); d.addEventListener('toggle', () => folds.set('f-' + f.key, d.open)); return d;
       }).filter(Boolean));
     }
     const table = (rows) => el('div', { className: 'dc-joint-scroll' }, el('table', { className: 'dc-table fa-table dc-joint-table' }, el('thead', {}, el('tr', {}, ...[['aisc.col.ls'], ['aisc.col.ratio'], ['aisc.col.ref', 1], ['aisc.col.req', 1], ['aisc.col.avail', 1]].map(([k, w]) => el('th', { scope: 'col', className: w ? 'dc-joint-wide' : '' }, tr(k))))),

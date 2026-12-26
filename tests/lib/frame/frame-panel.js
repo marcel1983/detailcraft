@@ -56,7 +56,8 @@ import { PLATE_MODES, plateTables } from './plate-draw.js';
 import { concretePanel } from './frame-concrete-panel.js';
 import { analyticalPanel } from './frame-analytical-panel.js';      // 0.14 MW.388: Analytical model block (show before a run, locks, JSON)
 import { normalLocks } from './frame-analytical.js';
-import { loadsPanel, cleanLoads, seismicFactors } from './frame-loads-panel.js';      // 0.9 SU.1056b: Wind, Seismic site and ASCE 7 combinations blocks
+import { seismicFactors, sdsText } from './frame-factors.js';
+import { loadsPanel, cleanLoads } from './frame-loads-panel.js';      // 0.9 SU.1056b: Wind, Seismic site and ASCE 7 combinations blocks
 import { breakFrame } from './frame-breakit.js';
 import { checkWelds, weldTables, FEXX_E70 } from './frame-weld.js';      // 0.10 SU.1811: Weld checks block
 import { jointWelds } from './frame-members.js';
@@ -399,7 +400,7 @@ export function framePanel(host) {
   let newKind = null;                                   // the type of the case that is being added: '' while it is not chosen, null when none is
   /** What the checks do with a combination: said for a made one, asked for a typed one. */
   function comboUse(a, cb, i) {
-    if (staleOf(cb, a.cases)) return el('span', { className: 'fa-lead fa-warn', 'data-fa-combo-use': 'stale' }, t('frame.combo.stale'));
+    if (staleOf(cb, a)) return el('span', { className: 'fa-lead fa-warn', 'data-fa-combo-use': 'stale' }, t('frame.combo.stale'));
     if (isMade(cb) || cb.limit) return el('span', { className: 'fa-lead', 'data-fa-combo-use': useOf(cb) }, t('frame.combo.use.' + useOf(cb)));
     const said = cb.use || '', asd = !said && useOf(cb) === 'asd';
     return sel(said, [['', t(asd ? 'frame.combo.use.asd' : 'frame.combo.use.unsaid')], ['strength', t('frame.combo.use.strength')], ['service', t('frame.combo.use.service')], ['none', t('frame.combo.use.none')]],
@@ -407,7 +408,7 @@ export function framePanel(host) {
   }
   function comboNote(a) {
     const out = [], say = (key, kind) => out.push(note(t(key), { className: C.note + ' fa-warn', 'data-fa-combo-note': kind }));
-    if (a.combos.some((c) => staleOf(c, a.cases))) say('frame.stop.cases-changed', 'stale');
+    if (a.combos.some((c) => staleOf(c, a))) say('frame.stop.cases-changed', 'stale');
     if (a.combos.some((c) => isMade(c) && !c.of)) say('frame.combo.old', 'old');
     if (a.combos.some((c) => useOf(c) === 'asd')) say('frame.combo.asd', 'asd');
     return out.length ? el('div', {}, ...out) : null;
@@ -684,10 +685,10 @@ export function framePanel(host) {
     const gen = generateCombos(D.code, a.cases.map((c) => ({ id: c.id, name: c.name, kind: c.kind })), { na: D.na.combos, eq: D.eq, ...seismicFactors(a) });
     if (!gen.combos.length) { host.print(t('frame.des.err.no-made')); return; }
     change(t('frame.des.undo-gen'), (x) => {
-      x.combos = putMade(x.combos, gen.combos, D.code === 'en' ? 'en1990' : 'asce7-16', x.cases, (c) => !!c.limit);
+      x.combos = putMade(x.combos, gen.combos, D.code === 'en' ? 'en1990' : 'asce7-16', { ...x, design: D }, (c) => !!c.limit);
       x.design = D;
     });
-    host.print(t('frame.des.made', { n: gen.combos.length, clause: D.code === 'en' ? 'EN 1990' : 'ASCE 7' }) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + (gen.warnings.some((w) => w.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : '') + tooMany(gen));
+    host.print(t('frame.des.made', { n: gen.combos.length, clause: D.code === 'en' ? 'EN 1990' : 'ASCE 7' }) + (D.code === 'en' ? '' : sdsText(a, t)) + (gen.warnings.some((w) => w.code === 'other-skipped') ? ' ' + t('frame.des.other-skipped') : '') + (gen.warnings.some((w) => w.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : '') + tooMany(gen));
   }
   const tooMany = (gen) => { const w = gen.warnings.find((q) => q.code === 'too-many'); return w ? ' ' + t('frame.des.too-many', { n: w.n, max: w.max }) : ''; };
   function runDesign() {
@@ -845,7 +846,7 @@ export function framePanel(host) {
     const res = designNow();
     const nStrength = a.combos.filter((c) => useOf(c) === 'strength').length;
     if (!nStrength) out.push(note(t('frame.des.no-combos'), { 'data-fa-des-nocombos': '' }));
-    else if (a.combos.some((c) => c.limit && staleOf(c, a.cases))) out.push(note(t('frame.stop.cases-changed'), { className: C.note + ' fa-warn', 'data-fa-des-stale': '' }));
+    else if (a.combos.some((c) => c.limit && staleOf(c, a))) out.push(note(t('frame.stop.cases-changed'), { className: C.note + ' fa-warn', 'data-fa-des-stale': '' }));
     else out.push(note(t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((c) => useOf(c) === 'service').length })));
     if (!res) { out.push(note(design && design.version !== host.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-des-state': '' })); return el('div', { className: C.block + ' fa-design' }, ...out); }
     out.push(note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-des-summary': '' }));

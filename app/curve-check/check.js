@@ -12,11 +12,13 @@
  *     full         true: the user says the forces have the effects of 360-22 Chapter C (second order, less stiffness, out of plumb); second: they come from a second-order run
  *     tight        true when it is bent tighter than the usual limit
  *     holes        true when it has holes or cuts of its own
+ *     casesWhy     why there are none, when the analysis has combinations that may not be used: 'cases-changed' | 'no-floor' (frame/frame-stop.js)
  *     cases        [{ name, st: [{ s, N, Vy, Vz, T, My, Mz }] }]     N > 0 pulls; My > 0 presses the +z side, Mz > 0 the +y side
  *
  * Rows are aisc/strength.js rows (rowMaker): the worst place and combination of each limit state, vars { s, a, b, case } saying where. What is not coded is a row that says
  * "not checked" and why, and then the member's verdict cannot be a pass.
  */
+import { torsionShare, isMain, MOST } from '../frame/frame-status.js';
 import { rowMaker, available, summary } from '../aisc/strength.js';
 import * as X from './section.js';
 import * as A from './arch.js';
@@ -24,14 +26,16 @@ import * as A from './arch.js';
 const PI = Math.PI, NONE = 1e-4;      // a force under a ten-thousandth of what yields the section is none
 const zero = { N: 0, Vy: 0, Vz: 0, T: 0, My: 0, Mz: 0 };
 
-const MAIN = new Set(['all', 'compress', 'bendX', 'bendY']);
+/** Rows that are about a main force: with one of them not checked no figure stands for the member. Buckling (archIn, archOut) and torsion (flange, torsion) are, when that force is of account. */
+const MAIN = new Set(['all', 'compress', 'bendX', 'bendY']), PUSHED = new Set(['archIn', 'archOut']), TWISTED = new Set(['flange', 'torsion']);
 
 export function checkCurved(q) {
   const method = q.method === 'ASD' ? 'ASD' : 'LRFD', R = rowMaker(method), assume = new Set(['engineer', 'joints', 'warp', 'oval']), alpha = method === 'ASD' ? 1.6 : 1;
   // the main force (axial or bending) with no check: no figure stands for the member, unless something is over already
-  const whole = () => { const s = summary(R.rows); return !s.over && R.rows.some((r) => r.status === 'not-checked' && MAIN.has(r.id)) ? { ...s, governing: null, worst: null, main: true } : s; };
+  const share = { push: 0, twist: 0 }, main = (id, worst) => MAIN.has(id) || (PUSHED.has(id) && isMain(share.push, worst, MOST.compression)) || (TWISTED.has(id) && isMain(share.twist, worst, MOST.torsion));
+  const whole = () => { const s = summary(R.rows); return !s.over && R.rows.some((r) => r.status === 'not-checked' && main(r.id, s.worst)) ? { ...s, governing: null, worst: null, main: true } : s; };
   const end = (S = null) => ({ method, rows: R.rows, assume: [...assume], summary: whole(), S });
-  if (!q.cases?.length) { R.open('all', 'member', '', 'no-cases', { m: method }); return end(); }
+  if (!q.cases?.length) { R.open('all', 'member', '', q.casesWhy || 'no-cases', { m: method }); return end(); }
   if (!q.mat) { R.open('all', 'member', 'A3.1', q.matWhy || 'grade'); return end(); }
   const S = X.sectionOf(q.shape, q.sec, q.mat); if (S.why === 'section') { R.open('all', 'member', '', 'section'); return end(); }
   const can = (s) => available(method, s), L = q.line.L, runs = q.line.runs, bends = runs.filter((r) => r.kind !== 'line');
@@ -40,6 +44,10 @@ export function checkCurved(q) {
   const cases = q.cases.map((c) => ({ name: c.name, st: c.st.map((p) => { const o = { s: p.s, ...zero }; for (const k of Object.keys(zero)) o[k] = Math.abs(p[k]) > (small[k] || 0) ? p[k] : 0; return o; }) }));
   const any = (k) => cases.some((c) => c.st.some((p) => p[k])), has = { T: any('T'), My: any('My'), Mz: any('Mz') };
   const pressed = cases.some((c) => c.st.some((p) => p.N < 0)), pulled = cases.some((c) => c.st.some((p) => p.N > 0));
+
+  // how much of the member the forces use that may be left without a check (frame/frame-status.js isMain): the push over the strength of a straight one as long as all of it, pinned; the twist over 0.6 Fy
+  for (const c of cases) for (const p of c.st) share.push = Math.max(share.push, -p.N / can(X.compressionE(S, PI * PI * S.E / (L / Math.min(S.x.r, S.y.r)) ** 2)));
+  share.twist = Math.max(...cases.flatMap((c) => c.st.map((p) => torsionShare(q.shape, q.sec.J, p.T, S.fy))));
 
   /** The worst of a limit state: { ratio, put } of every place and combination. */
   const worst = new Map();

@@ -5,7 +5,7 @@
  *   stopOf(analysis) → null | { code: 'no-floor', cases: [names] }
  *       analysis   the settings of the project: { cases, combos, concrete: { floors } }. A made wind or earthquake case (gen) whose forces act at a height where there is no
  *                  rigid floor any more: the floor was taken away or moved, and each force pushes one point
- *       code 'cases-changed': the combinations that the checks compare were made from other load cases (frame-made.js). One of an older file does not say from which: only a
+ *       code 'cases-changed': the combinations that the checks compare were made from other load cases, or with other earthquake or National Annex numbers (frame-made.js). One of an older file does not say from which: only a
  *       reminder on the screen, no stop
  *   stopOf(analysis, 'ASD')   the same for the allowable stress combinations, which only the connections compare
  *   The app puts it on the model it hands to the checks (model.stop, model.stopAsd); each of them returns { ok: false, error: code }.
@@ -21,5 +21,5 @@ export function stopOf(analysis, method = '') {
   const used = new Set((analysis?.combos || []).flatMap((q) => q.factors.filter((f) => f.f).map((f) => f.case))), lone = floorless(analysis).filter((c) => used.has(c.id));
   if (lone.length) return { code: 'no-floor', cases: lone.map((c) => c.name || c.id) };
   const mine = (c) => (method === 'ASD' ? useOf(c) === 'asd' : ['strength', 'service'].includes(useOf(c)));
-  return (analysis?.combos || []).some((c) => mine(c) && staleOf(c, analysis.cases)) ? { code: 'cases-changed', cases: [] } : null;
+  return (analysis?.combos || []).some((c) => mine(c) && staleOf(c, analysis)) ? { code: 'cases-changed', cases: [] } : null;
 }

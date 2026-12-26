@@ -19,7 +19,8 @@ import { frameHash } from './stale.js';
 
 const r4 = (v) => { const q = Math.round(v * 1e4) / 1e4; return q === 0 ? 0 : q; };
 
-const stopFor = (frame, method) => (method === 'ASD' ? frame.model.stopAsd : frame.model.stop) || null;
+/** Why the combinations of a method may not be used, { code } of frame/frame-stop.js, or null. */
+export const stopFor = (frame, method) => (method === 'ASD' ? frame.model.stopAsd : frame.model.stop) || null;
 export function combosFor(frame, sol, method) {
   const has = (c) => !!sol?.results?.['combo:' + c.id];
   if (stopFor(frame, method)) return [];                    // frame/frame-stop.js: they are not the forces the joint has

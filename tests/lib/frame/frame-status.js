@@ -5,7 +5,7 @@
  *
  * The state of a member, worst first:
  *   'fail'         a row that was checked is over 1, whatever else is missing
- *   'not-checked'  its main force (axial, bending, shear) has no check: there is no figure (util null) and `why` says what is missing
+ *   'not-checked'  its main force (axial, bending, shear, torsion) has no check: there is no figure (util null) and `why` says what is missing
  *   'partial'      all that was checked is within 1 and something is missing: `partial` lists what
  *   'ok'           every check of the list was made and is within 1
  *
@@ -14,6 +14,11 @@
  *   axialCounts(N, A, fy) → is an axial force (N) more than of no account?       momentCounts(M, S, fy) → the same for a moment (S elastic modulus)
  *   torsionStress(shape, J, T) → N/mm²            of Saint-Venant: T t / J (I), T / (2 Am t) (rectangular tube), T D / 2 J (round tube)
  *   torsionCounts(shape, J, T, fy) → boolean      over SMALL of 0.6 Fy: then the member says its torsion is not checked
+ *   torsionShare(shape, J, T, fy) → that stress / 0.6 Fy
+ *   isMain(share, util, most) → is a force that has no check the main one? `share`: how much of the member it uses, as far as can be told without that check; `util`: the ratio of what
+ *                                                was checked. It is when it uses more than all that was checked, or more than `most` of the member; never under SMALL
+ *   MOST = { torsion, compression }              torsion: over a fifth of the torsional strength AISC 360-16 H3.2 asks for a combined check; compression: 0.05 of the buckling
+ *                                                strength of the whole section (H1-1b then leaves out at most 0.025)
  *   drawnRows(rows) → one row per drawn member (`part`), with the state of its worst piece: { …the piece that governs, id, piece, pieces, status, util, why, partial, torsion }
  *   countsOf(drawn) → { checked, failed, partial, notChecked }
  *   stateByPart(parts, rows) → Map(drawn member → { status, util })               for the colours of the model
@@ -35,6 +40,10 @@ export function torsionStress(shape, J, T) {
 }
 /** A turn left over by the arithmetic (under 1 N·m) is no torsion. */
 export const torsionCounts = (shape, J, T, fy) => Math.abs(T) > 1000 && torsionStress(shape, J, T) > SMALL * 0.6 * fy;
+
+export const torsionShare = (shape, J, T, fy) => (Math.abs(T) > 1000 ? torsionStress(shape, J, T) / (0.6 * fy) : 0);
+export const MOST = Object.freeze({ torsion: 0.2, compression: 0.05 });
+export const isMain = (share, util, most) => share > SMALL && (share > Math.max(0, util || 0) || share > most);
 
 export function drawnRows(rows) {
   const by = new Map();

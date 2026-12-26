@@ -57,8 +57,8 @@ export function rowMaker(method) {
 }
 
 /** What a list of rows says: the worst ratio, how many are not checked. ok is true only with every row checked and none over 1. */
-/** How the answer is worded: 'partial' when all that was worked out is within 1 and something was not looked at. It is never 'ok' then. */
-export const saidStatus = (s) => (s.status === 'not-checked' && s.done && !s.main ? 'partial' : s.status);
+/** How the answer is worded: 'main' when something that carries was left without any check and nothing is over (whoever makes the summary says so, `main`); 'partial' when all that was worked out is within 1 and something was not looked at. It is never 'ok' then. */
+export const saidStatus = (s) => (s.status !== 'not-checked' ? s.status : s.main ? 'main' : s.done ? 'partial' : s.status);
 export function summary(rows) {
   const done = rows.filter((r) => r.status !== 'not-checked'), open = rows.length - done.length, over = done.filter((r) => r.status === 'fail').length;
   const sized = done.filter((r) => r.id !== 'preqCount' || r.status === 'fail');   // what has to be there and is there has no ratio of its own

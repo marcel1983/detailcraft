@@ -15,6 +15,7 @@ import { designSpectrum, spectrumPoints } from './spectrum-asce7.js';
 import { asce7Combos } from './combos-asce7.js';
 import { generateCombos } from './frame-combos.js';
 import { cleanDesign } from './frame-design.js';
+import { DEFAULT_SITE, cleanSite, seismicFactors, sdsText } from './frame-factors.js';
 import { isMade, putMade, staleOf } from './frame-made.js';
 import { cleanConcrete, replaceCases } from './frame-concrete.js';
 import { SOURCES, UNCONFIRMED, DATE_READ } from './loads-sources.js';
@@ -28,7 +29,7 @@ export const SPEED_UNITS = Object.freeze({ ms: 1, mph: 0.44704, kmh: 1 / 3.6 });
 
 export const DEFAULT_LOADS = Object.freeze({
   wind: { edition: '7-16', V: 0, vUnit: 'mph', exposure: 'C', Kzt: 1, Kd: 0.85, ze: 0, G: 0.85, enclosure: 'enclosed', h: null, cpLee: null, ecc: 0, dir: 'both' },
-  site: { edition: '7-16', Ss: 0, S1: 0, SMS: 0, SM1: 0, siteClass: 'D', d1exception: false, TL: 8, risk: 'II', system: 'rc-smf', Ie: 1, rho: 1, lat: '', lon: '', mp: null },
+  site: DEFAULT_SITE,
   combos: { method: 'lrfd' },
 });
 
@@ -36,26 +37,16 @@ export const DEFAULT_LOADS = Object.freeze({
 export function cleanLoads(x) {
   if (!x || typeof x !== 'object') return null;
   const w = x.wind || {}, s = x.site || {}, c = x.combos || {}, D = DEFAULT_LOADS;
-  const mp = s.mp && Array.isArray(s.mp.periods) && Array.isArray(s.mp.ordinates) && s.mp.periods.length === s.mp.ordinates.length && s.mp.periods.length >= 2 && s.mp.periods.length <= 60
-    && s.mp.periods.every((v, k) => Number.isFinite(v) && v >= 0 && (k === 0 || v > s.mp.periods[k - 1])) && s.mp.ordinates.every((v) => Number.isFinite(v) && v >= 0)
-    ? { periods: s.mp.periods.map(Number), ordinates: s.mp.ordinates.map(Number) } : null;
   return {
     wind: { edition: WIND_EDITIONS.includes(w.edition) ? w.edition : D.wind.edition, V: n(w.V, 0, 0, 120), vUnit: SPEED_UNITS[w.vUnit] ? w.vUnit : 'mph', exposure: EXPOSURES[w.exposure] ? w.exposure : 'C',
       Kzt: n(w.Kzt, 1, 0.5, 5), Kd: n(w.Kd, 0.85, 0.5, 1.2), ze: n(w.ze, 0, 0, 6000), G: n(w.G, 0.85, 0.5, 3), enclosure: ENCLOSURES[w.enclosure] !== undefined ? w.enclosure : 'enclosed',
       h: n(w.h, null, 1, 1e6), cpLee: n(w.cpLee, null, -2, 0), ecc: n(w.ecc, 0, 0, 0.5), dir: ['X', 'Y', 'both'].includes(w.dir) ? w.dir : 'both' },
-    site: { edition: ['7-16', '7-22'].includes(s.edition) ? s.edition : '7-16', Ss: n(s.Ss, 0, 0, 5), S1: n(s.S1, 0, 0, 3), SMS: n(s.SMS, 0, 0, 6), SM1: n(s.SM1, 0, 0, 4),
-      siteClass: SITE_CLASSES.includes(s.siteClass) ? s.siteClass : 'D', d1exception: s.d1exception === true, TL: n(s.TL, 8, 1, 30), risk: ['I', 'II', 'III', 'IV'].includes(s.risk) ? s.risk : 'II',
-      system: systemById(s.system) ? s.system : 'rc-smf', Ie: n(s.Ie, 1, 1, 1.5), rho: n(s.rho, 1, 1, 1.5), lat: String(s.lat ?? '').slice(0, 12), lon: String(s.lon ?? '').slice(0, 12), mp },
+    site: cleanSite(s),
     combos: { method: c.method === 'asd' ? 'asd' : 'lrfd' },
   };
 }
 
-/** The seismic numbers every "make combinations" button of the panel uses: SDS from the site values, else the Seismic block's; rho from the site block. */
-export function seismicFactors(a) {
-  const s = (cleanLoads(a?.loads) || cleanLoads({})).site;
-  const v = designValues(s.edition === '7-22' ? { edition: '7-22', SMS: s.SMS, SM1: s.SM1 } : { edition: '7-16', Ss: s.Ss, S1: s.S1, siteClass: s.siteClass, d1exception: s.d1exception });
-  return { SDS: v && !v.error && v.SDS > 0 ? v.SDS : cleanConcrete(a?.concrete)?.seismic.SDS || 0, rho: s.rho };      // no site values typed: those of the Seismic block
-}
+export { seismicFactors };
 
 export function loadsPanel(ui) {
   const { el, t, C, host } = ui;
@@ -255,13 +246,13 @@ export function loadsPanel(ui) {
     if (!gen.combos.length) { host.print(t('frame.des.err.no-made')); return; }
     ui.change(t('frame.ld.c.undo'), (x) => {
       const lrfd = c.combos.method === 'lrfd', D = cleanDesign(x.design), en = x.combos.some((q) => q.made === 'en1990');
-      if (lrfd && x.combos.some((q) => isMade(q) && q.limit === 'service' && staleOf(q, x.cases))) {      // the service ones stay; made from other cases, they are made again with these
+      if (lrfd && x.combos.some((q) => isMade(q) && q.limit === 'service' && staleOf(q, x))) {      // the service ones stay; made from other cases or factors, they are made again with these
         const again = generateCombos(en ? 'en' : 'asce-aisc', x.cases.map((q) => ({ id: q.id, name: q.name, kind: q.kind })), { na: D.na.combos, eq: D.eq, SDS, rho });
-        x.combos = putMade(x.combos, again.combos.filter((q) => q.limit === 'service'), en ? 'en1990' : 'asce7-16', x.cases, (q) => q.limit === 'service');
+        x.combos = putMade(x.combos, again.combos.filter((q) => q.limit === 'service'), en ? 'en1990' : 'asce7-16', x, (q) => q.limit === 'service');
       }
-      x.combos = putMade(x.combos, gen.combos, 'asce7-16', x.cases, (q) => String(q.id).startsWith('A7-') || (lrfd && q.limit === 'strength'));
+      x.combos = putMade(x.combos, gen.combos, 'asce7-16', x, (q) => String(q.id).startsWith('A7-') || (lrfd && q.limit === 'strength'));
     });
-    host.print(t('frame.ld.c.made', { n: gen.combos.length, m: c.combos.method === 'asd' ? 'ASD' : 'LRFD' }) + (gen.warnings.some((q) => q.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : ''));
+    host.print(t('frame.ld.c.made', { n: gen.combos.length, m: c.combos.method === 'asd' ? 'ASD' : 'LRFD' }) + sdsText(a, t) + (gen.warnings.some((q) => q.code === 'no-sds') ? ' ' + t('frame.ld.c.no-sds') : ''));
   }
   function combosBlock() {
     const c = cur();
