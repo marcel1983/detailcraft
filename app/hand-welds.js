@@ -43,6 +43,7 @@ import { shellGap, shellLines, otherFace, closesOnItself } from './shell-part.js
 import { worldMesh } from './shell-mesh.js';
 import { boxOf, farFrom } from './shell-near.js';
 import { shellOf } from './shell.js';
+import { elementAt } from './weld-thick.js';
 import { slotsOf, slotEdges, slotDepth } from './part-cuts.js';   // slots in tubes
 import { t } from './i18n.js';
 
@@ -371,7 +372,8 @@ export function buildHandWelds(state, built) {
     const plate = isPlate(on) ? on : isPlate(other) ? other : null, both = sides === 'both' || sides === 'stagger';
     const rec = {
       hand: w.id, conn: a.conn || b.conn || null, kind: w.type, ...(w.size ? { size: w.size } : {}), ...(w.sizeFar && !single ? { sizeFar: w.sizeFar } : {}), between: up ? [b.id, a.id] : [a.id, b.id],
-      length: w.type === 'plug' ? runs.plugs * (w.len || 0) : nearL + farL, lineLength: L, where: w.tail || '', sides, both: both && !groove, thick: plate ? plate.profile.t : on.profile.tf || on.profile.t || 0,
+      length: w.type === 'plug' ? runs.plugs * (w.len || 0) : nearL + farL, lineLength: L, where: w.tail || '', sides, both: both && !groove, thick: plate ? plate.profile.t : elementAt(on, pointAt(P.near, L / 2)) || on.profile.tf || on.profile.t || 0,   // the wall of the section it is on: its web is not its flange
+     
       ...(w.allRound ? { allRound: true } : {}), ...(w.groove ? { groove: { ...w.groove } } : {}), ...(w.field ? { field: true } : {}), ...(w.len ? { len: w.len } : {}), ...(w.pitch ? { pitch: w.pitch } : {}), ...(w.tail ? { tail: w.tail } : {}),
       sideLengths: [nearL, farL], ...(w.type === 'plug' ? { count: runs.plugs } : {}), path: P.near, ...(P.far ? { pathFar: P.far } : {}),
     };

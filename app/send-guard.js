@@ -22,7 +22,7 @@ import { sameNow } from './sent-marks.js';
 import { frozenIds, printsOf, saySending, live } from './send-rec.js';
 import { t } from './i18n.js';
 
-const OUT = new Set(['name', 'role', 'ifc', 'weight', 'setback', 'member', 'conn', 'where', 'whereKey', 'ref', 'area', 'mass', 'massFrom', 'label', 'source']);
+const OUT = new Set(['name', 'role', 'ifc', 'weight', 'setback', 'member', 'conn', 'where', 'whereKey', 'ref', 'area', 'mass', 'massFrom', 'label', 'source', 'oneSide', 'laid']);
 const plain = (k, v) => (OUT.has(k) ? undefined : typeof v === 'number' ? Math.round(v * 1e4) / 1e4 + 0 : v), text = (v) => JSON.stringify(v, plain);
 const partText = (p) => { const { holes, cuts, ...rest } = p, own = (l) => (l || []).map(({ id, ...q }) => text(q)).sort(); return text(rest) + own(holes).join() + '|' + own(cuts).join(); };
 
