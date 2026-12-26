@@ -21095,6 +21095,69 @@
   "frame.held.weak": "Weak axis {L}; held by: {held}.",
   "frame.held.lb": "Against twisting sideways (Lb) {L}.",
   "frame.held.more": "{n} more stretches.",
+  "frame.step.h-frame": "Frame",
+  "frame.step.h-loads": "Loads",
+  "frame.step.h-combos": "Combinations",
+  "frame.step.h-results": "Results",
+  "frame.step.h-report": "Report",
+  "frame.step.members": {
+    "one": "1 member",
+    "other": "{n} members"
+  },
+  "frame.step.supports": {
+    "one": "1 support",
+    "other": "{n} supports"
+  },
+  "frame.step.no-supports": "no support",
+  "frame.step.loose": {
+    "one": "1 loose end",
+    "other": "{n} loose ends"
+  },
+  "frame.step.left": {
+    "one": "1 member left out",
+    "other": "{n} members left out"
+  },
+  "frame.step.lost-supports": {
+    "one": "1 support without a place",
+    "other": "{n} supports without a place"
+  },
+  "frame.step.cases": {
+    "one": "1 case",
+    "other": "{n} cases"
+  },
+  "frame.step.empty": {
+    "one": "one empty",
+    "other": "{n} empty"
+  },
+  "frame.step.lost-loads": {
+    "one": "1 load without a place",
+    "other": "{n} loads without a place"
+  },
+  "frame.step.combos": {
+    "one": "1 combination",
+    "other": "{n} combinations"
+  },
+  "frame.step.no-combos": "none yet",
+  "frame.step.combos-stale": "the cases changed: make them again",
+  "frame.step.no-strength": "none for strength",
+  "frame.step.not-run": "not run yet",
+  "frame.step.stale": "the model changed: run it again",
+  "frame.step.error": "the analysis stopped",
+  "frame.step.stopped": "no check may be made with these forces",
+  "frame.step.forces-only": "forces found, members not checked",
+  "frame.step.checked": "{n} of {of} members checked",
+  "frame.step.over": "{n} over the limit",
+  "frame.step.can-print": "can be made",
+  "frame.step.after-run": "run the analysis first",
+  "frame.step.ends": "Member ends and column bases",
+  "frame.step.ends-pick": "Select a beam, a brace or a column to say how its ends or its base are held.",
+  "frame.step.code": "Design code and its combinations",
+  "frame.step.na-combos": "National Annex values of the combinations",
+  "frame.step.no-code": "No design code is chosen, so no steel member is checked.",
+  "frame.step.to-code": "Choose it in Combinations",
+  "frame.step.review": "Report for the reviewing engineer",
+  "frame.step.other-files": "Other files",
+  "frame.step.report-first": "Run the analysis in Results first: the report is made from its figures.",
   "frame.fem.f-pieces": "Pieces per member",
   "frame.fem.finer": "Use 4 pieces per member",
   "frame.fem.note": "Note",

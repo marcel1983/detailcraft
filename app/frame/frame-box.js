@@ -7,6 +7,7 @@
  *     frame, sol      the solved frame ({ model, parts, skipped })        steel, concrete: results of checkFrame and checkRcFrame, or null while they have not run
  *     cases, combos   those of the project       ends: looseEnds of the frame, len: mm → text       stop: why the checks do not run (frame-stop.js), in words
  *   boxTexts(box, t, nameOf) → [text] (names of members put in)           boxTable(box, t, nameOf) → a table for the report
+ *   together(steel, concrete) → [row]                                     each drawn member once, from the check it belongs to
  *   unusedCases(cases, combos) → { none: [names], weak: [names] }         loaded cases that no combination has, and those that no strength combination has
  */
 import { crossings } from './frame-cross.js';
@@ -21,7 +22,7 @@ export function unusedCases(cases, combos) {
 }
 
 /** Each drawn member once: the steel check's row, or the concrete one's for a member that is concrete. */
-function together(steel, concrete) {
+export function together(steel, concrete) {
   if (!steel) return concrete?.drawn || null;
   const rc = new Map((concrete?.drawn || []).map((r) => [r.id, r]));
   return steel.drawn.map((r) => (r.status === 'not-checked' && r.why === 'not-steel' && rc.has(r.id) ? rc.get(r.id) : r));

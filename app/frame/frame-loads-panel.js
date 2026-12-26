@@ -293,8 +293,9 @@ export function loadsPanel(ui) {
     return out;
   }
 
+  const parts = () => ({ wind: windBlock(), site: siteBlock(), combos: combosBlock(), sources: sourcesBlock() });
   return {
-    blocks: () => [windBlock(), siteBlock(), combosBlock(), sourcesBlock()],
+    parts, blocks: () => Object.values(parts()),
     tables,
     clear() { usgsMsg = ''; pending = false; },
     get windResult() { return windNow(); },

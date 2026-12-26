@@ -4,7 +4,7 @@
  * session concrete-08). Shown when the host says `concrete: true` (DetailCraft). Imports only lib/frame; the page's DOM helper,
  * words and undo come from frame-panel.js through `ui`. The pretensioned beam block (rc-prestress.js) works from typed figures alone. An aid until an engineer has reviewed it — the blocks say so first.
  *
- *   concretePanel(ui) → { blocks() → [nodes], check(), makeSeismic(), makeCombos(), clear(), tables() → [report tables], problems() }
+ *   concretePanel(ui) → { parts() → { concrete, seismic, slab, prestress }, blocks() → [nodes], check(), makeSeismic(), makeCombos(), clear(), tables() → [report tables], problems() }
  *   ui = { el, t, C, host, sel, btn, link, head, field, note, table, td, current(), change(label, fn), rerender(), result(), stale(), run(), version() }
  *   host (added to frame-panel.js's): concrete: true · sections() → [{ name, A, Iy, Iz }] (the sections the drawn members use)
  *     · problems(list) → the checks' problems for the app's shared ⚠ panel · showUtil(frame, Map|null)
@@ -369,8 +369,9 @@ export function concretePanel(ui) {
     return el('div', { className: C.block + ' fa-prestress', 'data-fa-ps-block': '' }, ...out);
   }
 
+  const parts = () => ({ concrete: concreteBlock(), seismic: seismicBlock(), slab: slabBlock(), prestress: prestressBlock() });      // each null where it does not apply
   return {
-    blocks: () => [concreteBlock(), seismicBlock(), slabBlock(), prestressBlock()].filter(Boolean),
+    parts, blocks: () => Object.values(parts()).filter(Boolean),
     modelChanged() { if (psRes && psRes.version !== ui.version()) publish(); },
     check, makeSeismic, makeCombos, findFloors, offerBlock,
     get rc() { return rcNow(); },

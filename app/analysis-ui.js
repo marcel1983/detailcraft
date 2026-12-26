@@ -11,7 +11,7 @@
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { VERSION_LAST } from './model.js';
-import { ANALYSIS_DEFAULTS, cleanAnalysis, analyse, analysedLength, placePoints, bindPoints, sectionsOf, MEMBER_KINDS } from './analysis.js';
+import { ANALYSIS_DEFAULTS, cleanAnalysis, analyse, frameOf, analysedLength, placePoints, bindPoints, sectionsOf, MEMBER_KINDS } from './analysis.js';
 import { framePanel } from './frame/frame-panel.js';
 import { modalOfFrame, modeSolution, MODAL_NOTE } from './fem/frame-fem.js';
 import { DYN } from './fem/frame-dyn.js';   // 0.9 SU.1056: response spectrum, time history, pushover (lib/fem)   // 0.9 SU.908: natural frequencies (lib/fem)
@@ -62,6 +62,13 @@ export function mountAnalysis(app) {
   const sendProblems = () => app.setFrameProblems?.([...lastFrameProblems, ...jointProblemList(), ...rolledProblemList()]);
   onRolledProblems(sendProblems);
   onJointProblems(sendProblems);
+  const builtNow = () => app.getBuilt?.() || (typeof window !== 'undefined' ? window.detailcraft?.built : null) || null;
+  let made = { version: -1, of: null, frame: null };      // the frame as the model is now, not solved: made once for each version of it
+  const frameNow = () => { const m = model(); if (made.version !== m.version || made.of !== m) made = { version: m.version, of: m, frame: frameOf(m.state, m.state.analysis || ANALYSIS_DEFAULTS(t)) }; return made.frame; };
+  // the checks this app adds after those of the welds (0.13 FX.745, P3): the rolled members and every connection, with the forces of the frame
+  const moreChecks = () => [
+    rolledBlock({ getResult: () => panelObj.result, getMarks: app.getMarks, getModel: model, version: () => model().version, edit: app.edit, print: app.print, download: app.download, fileName: app.safeName, getDims: app.getDims, select: (id) => app.select({ kind: 'member', id }) }),
+    jointAllBlock({ getResult: () => panelObj.result, getDims: app.getDims, getMarks: app.getMarks, getModel: model, getBuilt: builtNow, version: () => model().version })];
   const panelObj = framePanel({
     el, t,
     cls: { block: 'dc-block', note: 'dc-note', head: 'dc-rep-head', table: 'dc-table fa-table', btn: 'btn-line btn-sm-dc', primary: 'btn-plot btn-sm-dc', link: 'dc-linkbtn', select: 'select-cc fa-select', input: 'form-control fa-input', error: 'fa-error' },
@@ -88,7 +95,8 @@ export function mountAnalysis(app) {
     design: true,       // sections carry an I shape (analysis.js shapeOf), so the Design checks block shows
     showUtil: (frame, map, o) => (map ? showUtilisation(app.getView(), frame, map, o) : clearUtilisation(app.getView())),
     fem: { modal: modalOfFrame, modeSolution, note: MODAL_NOTE, dyn: DYN },   // 0.9 SU.908: the Finite elements block (natural frequencies)
-    bolted: () => boltedParts(app.getBuilt?.() || (typeof window !== 'undefined' ? window.detailcraft?.built : null) || null, model().state),
+    bolted: () => boltedParts(builtNow(), model().state),
+    frame: frameNow, moreChecks,
     concrete: true,     // 0.8 SU.1056: the Concrete and Seismic blocks
     sections: () => sectionsOf(model().state),
     problems: (list) => { lastFrameProblems = list || []; sendProblems(); },
@@ -96,18 +104,7 @@ export function mountAnalysis(app) {
     live: { frameLive },
     rerender: app.rerender,
   });
-  // 0.13 FX.745 (P3): "Check connections" sits right after the Weld checks block
-  const basePanel = panelObj.panel;
-  panelObj.panel = () => {
-    const nodes = basePanel();
-    const block = jointAllBlock({ getResult: () => panelObj.result, getDims: app.getDims, getMarks: app.getMarks, getModel: model, getBuilt: () => app.getBuilt?.() || (typeof window !== 'undefined' ? window.detailcraft?.built : null) || null, version: () => model().version });
-    const i = nodes.findIndex((n) => n?.classList?.contains('fa-weld'));
-    if (i >= 0) nodes.splice(i + 1, 0, block); else nodes.push(block);
-    const rolled = rolledBlock({ getResult: () => panelObj.result, getMarks: app.getMarks, getModel: model, version: () => model().version, edit: app.edit, print: app.print, download: app.download, fileName: app.safeName, getDims: app.getDims, select: (id) => app.select({ kind: 'member', id }) });
-    if (rolled) nodes.splice(i >= 0 ? i + 1 : nodes.length, 0, rolled);
-    return nodes;
-  };
   /** Another file was opened: its members have the same ids, so nothing worked out for the last one may stay. */
-  panelObj.fileOpened = () => { panelObj.clear(); lastFrameProblems = []; clearJoints(); clearRolled(); app.setBreakProblems?.([]); sendProblems(); };
+  panelObj.fileOpened = () => { made = { version: -1, of: null, frame: null }; panelObj.clear(); lastFrameProblems = []; clearJoints(); clearRolled(); app.setBreakProblems?.([]); sendProblems(); };
   return panelObj;
 }

@@ -20967,6 +20967,69 @@
   "frame.held.weak": "Eje débil {L}; lo sujetan: {held}.",
   "frame.held.lb": "Contra pandeo lateral (Lb) {L}.",
   "frame.held.more": "{n} tramos más.",
+  "frame.step.h-frame": "Marco",
+  "frame.step.h-loads": "Cargas",
+  "frame.step.h-combos": "Combinaciones",
+  "frame.step.h-results": "Resultados",
+  "frame.step.h-report": "Informe",
+  "frame.step.members": {
+    "one": "1 miembro",
+    "other": "{n} miembros"
+  },
+  "frame.step.supports": {
+    "one": "1 apoyo",
+    "other": "{n} apoyos"
+  },
+  "frame.step.no-supports": "sin apoyos",
+  "frame.step.loose": {
+    "one": "1 extremo suelto",
+    "other": "{n} extremos sueltos"
+  },
+  "frame.step.left": {
+    "one": "1 miembro fuera",
+    "other": "{n} miembros fuera"
+  },
+  "frame.step.lost-supports": {
+    "one": "1 apoyo sin lugar",
+    "other": "{n} apoyos sin lugar"
+  },
+  "frame.step.cases": {
+    "one": "1 caso",
+    "other": "{n} casos"
+  },
+  "frame.step.empty": {
+    "one": "uno vacío",
+    "other": "{n} vacíos"
+  },
+  "frame.step.lost-loads": {
+    "one": "1 carga sin lugar",
+    "other": "{n} cargas sin lugar"
+  },
+  "frame.step.combos": {
+    "one": "1 combinación",
+    "other": "{n} combinaciones"
+  },
+  "frame.step.no-combos": "ninguna todavía",
+  "frame.step.combos-stale": "los casos cambiaron: genérelas de nuevo",
+  "frame.step.no-strength": "ninguna de resistencia",
+  "frame.step.not-run": "sin analizar todavía",
+  "frame.step.stale": "el modelo cambió: analice de nuevo",
+  "frame.step.error": "el análisis se detuvo",
+  "frame.step.stopped": "con estas fuerzas no se puede revisar nada",
+  "frame.step.forces-only": "fuerzas obtenidas, miembros sin revisar",
+  "frame.step.checked": "{n} de {of} miembros revisados",
+  "frame.step.over": "{n} por encima del límite",
+  "frame.step.can-print": "se puede generar",
+  "frame.step.after-run": "primero analice",
+  "frame.step.ends": "Extremos de miembros y bases de columnas",
+  "frame.step.ends-pick": "Seleccione una viga, un arriostramiento o una columna para indicar cómo se sujetan sus extremos o su base.",
+  "frame.step.code": "Código de diseño y sus combinaciones",
+  "frame.step.na-combos": "Valores del Anexo Nacional de las combinaciones",
+  "frame.step.no-code": "No hay código de diseño elegido, así que no se revisa ningún miembro de acero.",
+  "frame.step.to-code": "Elíjalo en Combinaciones",
+  "frame.step.review": "Informe para el ingeniero que revisa",
+  "frame.step.other-files": "Otros archivos",
+  "frame.step.report-first": "Primero analice en Resultados: el informe se hace con esas cifras.",
   "frame.fem.f-pieces": "Piezas por miembro",
   "frame.fem.finer": "Usar 4 piezas por miembro",
   "frame.fem.note": "Nota",

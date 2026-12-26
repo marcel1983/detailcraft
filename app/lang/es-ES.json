@@ -20974,6 +20974,69 @@
   "frame.held.weak": "Eje débil {L}; la sujetan: {held}.",
   "frame.held.lb": "Contra pandeo lateral (Lb) {L}.",
   "frame.held.more": "{n} tramos más.",
+  "frame.step.h-frame": "Pórtico",
+  "frame.step.h-loads": "Cargas",
+  "frame.step.h-combos": "Combinaciones",
+  "frame.step.h-results": "Resultados",
+  "frame.step.h-report": "Informe",
+  "frame.step.members": {
+    "one": "1 miembro",
+    "other": "{n} miembros"
+  },
+  "frame.step.supports": {
+    "one": "1 apoyo",
+    "other": "{n} apoyos"
+  },
+  "frame.step.no-supports": "sin apoyos",
+  "frame.step.loose": {
+    "one": "1 extremo suelto",
+    "other": "{n} extremos sueltos"
+  },
+  "frame.step.left": {
+    "one": "1 miembro fuera",
+    "other": "{n} miembros fuera"
+  },
+  "frame.step.lost-supports": {
+    "one": "1 apoyo sin sitio",
+    "other": "{n} apoyos sin sitio"
+  },
+  "frame.step.cases": {
+    "one": "1 hipótesis",
+    "other": "{n} hipótesis"
+  },
+  "frame.step.empty": {
+    "one": "una vacía",
+    "other": "{n} vacías"
+  },
+  "frame.step.lost-loads": {
+    "one": "1 carga sin sitio",
+    "other": "{n} cargas sin sitio"
+  },
+  "frame.step.combos": {
+    "one": "1 combinación",
+    "other": "{n} combinaciones"
+  },
+  "frame.step.no-combos": "ninguna todavía",
+  "frame.step.combos-stale": "las hipótesis cambiaron: genérelas de nuevo",
+  "frame.step.no-strength": "ninguna de resistencia",
+  "frame.step.not-run": "sin analizar todavía",
+  "frame.step.stale": "el modelo cambió: analice de nuevo",
+  "frame.step.error": "el análisis se detuvo",
+  "frame.step.stopped": "con estos esfuerzos no se puede comprobar nada",
+  "frame.step.forces-only": "esfuerzos obtenidos, miembros sin comprobar",
+  "frame.step.checked": "{n} de {of} miembros comprobados",
+  "frame.step.over": "{n} por encima del límite",
+  "frame.step.can-print": "se puede generar",
+  "frame.step.after-run": "primero analice",
+  "frame.step.ends": "Extremos de miembros y bases de pilares",
+  "frame.step.ends-pick": "Seleccione una viga, un arriostramiento o un pilar para indicar cómo se sujetan sus extremos o su base.",
+  "frame.step.code": "Norma de cálculo y sus combinaciones",
+  "frame.step.na-combos": "Valores del Anexo Nacional de las combinaciones",
+  "frame.step.no-code": "No hay norma de cálculo elegida, así que no se comprueba ningún miembro de acero.",
+  "frame.step.to-code": "Elíjala en Combinaciones",
+  "frame.step.review": "Informe para el ingeniero que revisa",
+  "frame.step.other-files": "Otros archivos",
+  "frame.step.report-first": "Primero analice en Resultados: el informe se hace con esas cifras.",
   "frame.fem.f-pieces": "Piezas por miembro",
   "frame.fem.finer": "Usar 4 piezas por miembro",
   "frame.fem.note": "Nota",

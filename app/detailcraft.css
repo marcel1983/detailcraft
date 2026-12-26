@@ -971,3 +971,17 @@ body:has(.dc-ask-bar:not([hidden])) .nh-offer { display: none; }
 .dc-send-help { min-width: 2rem; font-weight: 700; }
 /* the key of the members' colours over the view (analysis-view.js) */
 .dc-utilkey { position: absolute; left: .5rem; bottom: .5rem; z-index: 5; flex-direction: column; margin: 0; padding: .4rem .55rem; background: var(--sheet); border: var(--pen-1, 1px) solid var(--grid); pointer-events: none; }
+/* the analysis panel in five steps (frame/frame-steps-panel.js) */
+.fa-step { margin: 0 0 .5rem; border: 1px solid var(--line); background: var(--sheet); }
+.fa-step > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; padding: .55rem .6rem; cursor: pointer; list-style: none; }
+.fa-step > summary::-webkit-details-marker { display: none; }
+.fa-step > summary:focus-visible { outline: var(--pen-2) solid var(--action); outline-offset: 2px; }
+.fa-step > summary h3 { margin: 0; font-size: .9375rem; font-weight: 700; }
+.fa-step > summary h3::after { content: ' ▸'; color: var(--ink-2); font-weight: 400; }
+.fa-step[open] > summary h3::after { content: ' ▾'; }
+.fa-step[open] > summary { border-bottom: 1px solid var(--line); }
+.fa-step-no { min-width: 1.1em; font-weight: 700; color: var(--ink-2); }
+.fa-step-state { flex: 1 1 12rem; min-width: 0; font-size: .8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.fa-step-state.is-warn { color: var(--layer-red); }
+.fa-step-body { padding: .5rem .6rem; }
+.fa-step-body > .dc-block:last-child { margin-bottom: 0; }

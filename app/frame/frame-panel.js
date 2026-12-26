@@ -49,8 +49,8 @@ import { toCraftScript } from './frame-craft.js';
 import { generateCombos } from './frame-combos.js';
 import { isMade, putMade, staleOf, useOf } from './frame-made.js';
 import { cleanDesign, checkFrame, designTables, deflRows, utilByPart, jointsOf, partDeflection, utilRamp, utilKeyRows, GRADES, DEFAULT_GRADE } from './frame-design.js';
-import { stateByPart, resultText } from './frame-status.js';
-import { boxOf, boxTexts, boxTable } from './frame-box.js';      // what is left out, over the results and first in the report
+import { countsOf, stateByPart, resultText } from './frame-status.js';
+import { boxOf, boxTexts, boxTable, together } from './frame-box.js';      // what is left out, over the results and first in the report
 import { cleanConcrete } from './frame-concrete.js';
 import { PLATE_MODES, plateTables } from './plate-draw.js';
 import { concretePanel } from './frame-concrete-panel.js';
@@ -61,10 +61,12 @@ import { loadsPanel, cleanLoads } from './frame-loads-panel.js';      // 0.9 SU.
 import { breakFrame } from './frame-breakit.js';
 import { assumedOf } from './frame-assumed.js';
 import { reviewTables, closing } from './report-short.js';
-import { assumedBlock, lengthCell } from './frame-assumed-panel.js';
+import { assumedBlock, lengthCell, goTo } from './frame-assumed-panel.js';
 import { BRACED, lengthEnds } from './frame-held.js';
 import { checkWelds, weldTables, FEXX_E70 } from './frame-weld.js';      // 0.10 SU.1811: Weld checks block
 import { jointWelds } from './frame-members.js';
+import { stepStates } from './frame-steps.js';
+import { stepsPanel } from './frame-steps-panel.js';      // the five steps, and what is kept when the panel is drawn again
 import { dynamicsPanel, cleanDyn } from './frame-dynamics-panel.js';      // 0.9 SU.1056: Response spectrum, Time history and Pushover blocks
 
 export const MODES = ['deflected', 'My', 'Mz', 'N', 'Vz', 'Vy', 'T', 'off'];
@@ -435,7 +437,8 @@ export function framePanel(host) {
     if (a.combos.some((c) => useOf(c) === 'asd')) say('frame.combo.asd', 'asd');
     return out.length ? el('div', {}, ...out) : null;
   }
-  function casesBlock() {
+  /** The table of the load cases, and that of the combinations. */
+  function casesBlocks() {
     const a = current();
     const nextId = (list, p) => { let k = list.length + 1; while (list.some((x) => x.id === p + k)) k++; return p + k; };
     const caseRows = a.cases.map((c, i) => el('tr', {},
@@ -459,16 +462,17 @@ export function framePanel(host) {
       }),
       el('td', {}, comboUse(a, cb, i)),
       el('td', {}, link(t('frame.ui.remove'), () => change(t('frame.ui.undo-combo-remove'), (x) => { x.combos.splice(i, 1); })))));
-    return el('div', { className: C.block },
+    const cases = el('div', { className: C.block },
       head(t('frame.ui.h-cases'), btn(t('frame.ui.case-add'), () => { newKind = newKind === null ? '' : null; rerender(); }, { 'data-fa-case-add': '', 'aria-expanded': String(newKind !== null) })),
       newKind === null ? null : el('div', { className: 'fa-row', 'data-fa-case-new': '' },
         field(t('frame.case.ask'), sel(newKind, [['', t('frame.case.pick')], ...CASE_KINDS.map((k) => [k, t('frame.kind.' + k)])], (v) => { newKind = v; rerender(); }, { 'data-fa-case-kind': '' })),
         btn(t('frame.case.put'), () => { const kind = newKind; newKind = null; change(t('frame.ui.undo-case-add'), (x) => { x.cases.push({ id: nextId(x.cases, 'C'), name: t('frame.case.new', { n: x.cases.length + 1 }), kind, selfWeight: 0, loads: [] }); }); }, { 'data-fa-case-put': '', disabled: !newKind }),
         newKind === 'other' ? el('span', { className: 'fa-lead fa-warn', 'data-fa-case-other': '' }, t('frame.case.other-note')) : null),
-      table([t('frame.ui.col-case'), t('frame.ui.col-kind'), t('frame.ui.col-self'), t('frame.ui.col-loads'), '', ''], [3], caseRows, { 'data-fa-cases': '' }),
-      head(t('frame.ui.h-combos'), btn(t('frame.ui.combo-add'), () => change(t('frame.ui.undo-combo-add'), (x) => { x.combos.push({ id: nextId(x.combos, 'K'), name: t('frame.case.combo-new', { n: x.combos.length + 1 }), factors: x.cases.map((c) => ({ case: c.id, f: 1 })) }); }), { 'data-fa-combo-add': '' })),
+      table([t('frame.ui.col-case'), t('frame.ui.col-kind'), t('frame.ui.col-self'), t('frame.ui.col-loads'), '', ''], [3], caseRows, { 'data-fa-cases': '' }));
+    const combos = el('div', { className: C.block }, head(t('frame.ui.h-combos'), btn(t('frame.ui.combo-add'), () => change(t('frame.ui.undo-combo-add'), (x) => { x.combos.push({ id: nextId(x.combos, 'K'), name: t('frame.case.combo-new', { n: x.combos.length + 1 }), factors: x.cases.map((c) => ({ case: c.id, f: 1 })) }); }), { 'data-fa-combo-add': '' })),
       a.combos.length ? table([t('frame.ui.col-combo'), ...a.cases.map((c) => c.name), t('frame.combo.for'), ''], [], comboRows, { 'data-fa-combos': '' }) : note(t('frame.ui.combos-none')),
       comboNote(a), note(t('frame.ui.combos-note')));
+    return { cases, combos };
   }
 
   function loadText(l) {
@@ -644,8 +648,7 @@ export function framePanel(host) {
         td(c.name), td(host.member(id)?.label || id), td(l.type === 'point' ? el('span', {}, loadText(l), atField(c, l, i, id)) : loadText(l)),
         el('td', {}, link(t('frame.ui.remove'), () => change(t('frame.ui.undo-load-remove'), (x) => { x.cases.find((q) => q.id === c.id).loads.splice(i, 1); })))))) : null,
       nodeLoads(a),
-      host.floorLoads ? floorBlock(a) : null,
-      endsBlock(ids));
+      host.floorLoads ? floorBlock(a) : null);
   }
   /** A pressure on every slab (0.9 SU.1056): kN/m² down, per case; listed with a way to take it off. */
   const floorForm = { value: '' };
@@ -682,9 +685,8 @@ export function framePanel(host) {
   }
   /** One selected member's own end releases and, for a column, its own base. */
   function endsBlock(ids) {
-    if (!ids.length) return null;
-    const a = current(), ms = ids.map((id) => host.member(id)).filter(Boolean);
-    if (!ms.length) return null;
+    const a = current(), ms = ids.map((id) => host.member(id)).filter(Boolean), block = (...x) => el('div', { className: C.block + ' fa-ends' }, head(t('frame.step.ends')), ...x);
+    if (!ms.length) return block(note(t('frame.step.ends-pick')));
     const many = ms.length > 1;
     const withMixed = (v, opts) => v === 'mixed' ? [['mixed', t('frame.ui.end-mixed')], ...opts] : opts;
     const out = ['start', 'end'].map((end) => field(t('frame.ui.f-' + end), sel(endShared(a, ids, end), withMixed(endShared(a, ids, end), ['rule', 'rigid', 'pinned'].map((v) => [v, t('frame.ui.end-' + v)])), (v) => { if (v === 'mixed') return; change(t(many ? 'frame.ui.undo-ends-many' : 'frame.ui.undo-ends'), (x) => setEnds(x, ids, end, v, ids.filter((id) => host.member(id)))); }, { 'data-fa-end': end })));
@@ -696,7 +698,7 @@ export function framePanel(host) {
       const ks = footSpring(a, cols[0]) || [0, 0, 0], same = cols.every((m) => (footSpring(a, m) || [0, 0, 0]).every((v, i) => v === ks[i]));
       out.push(field(t('frame.ui.f-spring'), el('span', { className: 'fa-spring' }, ...[0, 1, 2].map((d) => numIn(same ? Number((ks[d] / 1000).toPrecision(6)) : '', (v) => { if (v < 0) { rerender(); return; } const k3 = same ? ks.slice() : [0, 0, 0]; k3[d] = v * 1000; change(t('frame.ui.undo-spring'), (x) => setFeetSpring(x, cols, k3)); }, { 'data-fa-spring': 'XYZ'[d], title: t('frame.ui.spring-dir', { dir: 'XYZ'[d] }), 'aria-label': t('frame.ui.spring-dir', { dir: 'XYZ'[d] }) })))));
     }
-    return el('div', { className: 'fa-row' }, el('span', { className: 'fa-lead' }, many ? t('frame.ui.ends-of-many', { n: ms.length }) : t('frame.ui.ends-of', { name: ms[0].label })), ...out);
+    return block(el('div', { className: 'fa-row' }, el('span', { className: 'fa-lead' }, many ? t('frame.ui.ends-of-many', { n: ms.length }) : t('frame.ui.ends-of', { name: ms[0].label })), ...out));
   }
 
   // ---- design checks (0.7 SU.878) ----
@@ -830,20 +832,33 @@ export function framePanel(host) {
   const pct = (v) => (v === null || v === undefined || !Number.isFinite(v) ? '' : (Math.round(v * 1000) / 10).toFixed(1) + ' %');
   /** What the colours of the members mean, beside the table too (the app puts the same over its view: utilKeyRows). */
   const utilKey = () => el('ul', { className: 'fa-key', 'data-fa-key': '' }, ...utilKeyRows().map((q) => el('li', {}, el('span', { className: 'fa-swatch' + (q.hatched ? ' is-partial' : ''), style: '--fa-util:rgb(' + q.rgb.join(',') + ')' }), t(q.key))));
-  function designBlock() {
+  /** part 'code': the code and the combinations made with it (step 3); else the check of the members (step 4). */
+  function designBlock(part = '') {
     if (!host.design) return null;
     const a = current(), D = cleanDesign(a.design);
     const set = (label, fn) => change(label, (x) => { x.design = cleanDesign(fn(cleanDesign(x.design))); });
     const grades = D.code === 'none' ? [] : Object.keys(GRADES[D.code]);
     const na = D.na;
     const naRow = (label, get, put) => field(label, numIn(get, (v) => set(t('frame.des.undo-settings'), (d) => put(d, v))));
-    const out = [head(t('frame.des.h'), btn(t('frame.des.make'), makeCombos, { 'data-fa-des-make': '', disabled: D.code === 'none' }), btn(t('frame.des.check'), runDesign, { 'data-fa-des-run': '', disabled: D.code === 'none' })),
-      el('p', { className: 'fa-aid', 'data-fa-des-aid': '' }, t('frame.des.aid')),
+    const kinds = ['live', 'roof', 'snow', 'wind'], nStrength = a.combos.filter((c) => useOf(c) === 'strength').length;
+    // how the combinations stand, said where they are made and again where they are used
+    const state = () => (!nStrength ? note(t('frame.des.no-combos'), { 'data-fa-des-nocombos': '' }) : a.combos.some((c) => c.limit && staleOf(c, a)) ? note(t('frame.stop.cases-changed'), { className: C.note + ' fa-warn', 'data-fa-des-stale': '' })
+      : note(t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((c) => useOf(c) === 'service').length })));
+    if (part === 'code') return el('div', { className: C.block + ' fa-code' }, head(t('frame.step.code'), btn(t('frame.des.make'), makeCombos, { 'data-fa-des-make': '', disabled: D.code === 'none' })),
       el('div', { className: 'fa-row' },
         field(t('frame.des.f-code'), sel(D.code, ['none', 'asce-aisc', 'en'].map((v) => [v, t('frame.des.code-' + v)]), (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, code: v, grade: DEFAULT_GRADE[v] || '' })), { 'data-fa-des': 'code' })),
-        D.code === 'none' ? null : field(t('frame.des.f-grade'), sel(D.grade, grades.map((g) => [g, g]), (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, grade: v })), { 'data-fa-des': 'grade' })),
-        D.code === 'en' ? field(t('frame.des.f-eq'), sel(D.eq, [['6.10', t('frame.des.eq-610')], ['6.10ab', t('frame.des.eq-610ab')]], (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, eq: v })), { 'data-fa-des': 'eq' })) : null)];
-    if (D.code === 'none') { out.push(note(t('frame.des.pick'))); return el('div', { className: C.block + ' fa-design' }, ...out); }
+        D.code === 'en' ? field(t('frame.des.f-eq'), sel(D.eq, [['6.10', t('frame.des.eq-610')], ['6.10ab', t('frame.des.eq-610ab')]], (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, eq: v })), { 'data-fa-des': 'eq' })) : null),
+      D.code === 'none' ? note(t('frame.des.pick')) : state(),
+      D.code === 'en' ? el('details', { className: 'fa-na', 'data-fa-na': 'combos' }, el('summary', {}, t('frame.step.na-combos')), note(t('frame.des.na-note')),
+        el('div', { className: 'fa-row' },
+          naRow('γG', na.combos.gammaG, (d, v) => { d.na.combos.gammaG = v; return d; }), naRow('γG,inf', na.combos.gammaGinf, (d, v) => { d.na.combos.gammaGinf = v; return d; }),
+          naRow('γQ', na.combos.gammaQ, (d, v) => { d.na.combos.gammaQ = v; return d; }), naRow('ξ', na.combos.xi, (d, v) => { d.na.combos.xi = v; return d; })),
+        table([t('frame.des.psi'), ...kinds.map((k) => t('frame.kind.' + k))], [1, 2, 3, 4], ['psi0', 'psi1', 'psi2'].map((key) => el('tr', {}, td('ψ' + key.slice(3)),
+          ...kinds.map((k) => el('td', {}, numIn(na.combos[key][k], (v) => set(t('frame.des.undo-settings'), (d) => { d.na.combos[key][k] = v; return d; }), { 'data-fa-psi': key + ':' + k }))))))) : null);
+    const out = [head(t('frame.des.h'), btn(t('frame.des.check'), runDesign, { 'data-fa-des-run': '', disabled: D.code === 'none' })),
+      el('p', { className: 'fa-aid', 'data-fa-des-aid': '' }, t('frame.des.aid')),
+      D.code === 'none' ? null : el('div', { className: 'fa-row' }, field(t('frame.des.f-grade'), sel(D.grade, grades.map((g) => [g, g]), (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, grade: v })), { 'data-fa-des': 'grade' })))];
+    if (D.code === 'none') { out.push(note(t('frame.step.no-code')), link(t('frame.step.to-code'), (e) => goTo(e.currentTarget || e.target, '[data-fa-des="code"]'), { 'data-fa-to-code': '' })); return el('div', { className: C.block + ' fa-design' }, ...out); }
     out.push(el('div', { className: 'fa-row' },
       field(t('frame.des.f-ky'), numIn(D.ky, (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, ky: v })), { 'data-fa-des': 'ky' })),
       field(t('frame.des.f-kz'), numIn(D.kz, (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, kz: v })), { 'data-fa-des': 'kz' })),
@@ -852,25 +867,17 @@ export function framePanel(host) {
       field(t('frame.des.f-defl'), numIn(D.deflLimit, (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, deflLimit: v })), { 'data-fa-des': 'defl' }))));
     out.push(note(t('frame.des.lengths-note')), note(t('frame.des.braced-note'), { 'data-fa-des-braced': '' }));
     if (D.code === 'en') {
-      const kinds = ['live', 'roof', 'snow', 'wind'];
-      out.push(el('details', { className: 'fa-na', 'data-fa-na': '' }, el('summary', {}, t('frame.des.na-h')),
+      out.push(el('details', { className: 'fa-na', 'data-fa-na': 'steel' }, el('summary', {}, t('frame.des.na-h')),
         note(t('frame.des.na-note')),
         el('div', { className: 'fa-row' },
-          naRow('γG', na.combos.gammaG, (d, v) => { d.na.combos.gammaG = v; return d; }), naRow('γG,inf', na.combos.gammaGinf, (d, v) => { d.na.combos.gammaGinf = v; return d; }),
-          naRow('γQ', na.combos.gammaQ, (d, v) => { d.na.combos.gammaQ = v; return d; }), naRow('ξ', na.combos.xi, (d, v) => { d.na.combos.xi = v; return d; }),
           naRow('γM0', na.steel.gammaM0, (d, v) => { d.na.steel.gammaM0 = v; return d; }), naRow('γM1', na.steel.gammaM1, (d, v) => { d.na.steel.gammaM1 = v; return d; }),
           naRow('γM2', na.steel.gammaM2, (d, v) => { d.na.steel.gammaM2 = v; return d; }), naRow('η', na.steel.eta, (d, v) => { d.na.steel.eta = v; return d; })),
         el('div', { className: 'fa-row' },
           field(t('frame.des.f-ltb'), sel(na.steel.ltbMethod, [['general', t('frame.des.ltb-general')], ['rolled', t('frame.des.ltb-rolled')]], (v) => set(t('frame.des.undo-settings'), (d) => { d.na.steel.ltbMethod = v; return d; }), { 'data-fa-des': 'ltb' })),
-          ...(na.steel.ltbMethod === 'rolled' ? [naRow('λ̄LT,0', na.steel.lamLT0, (d, v) => { d.na.steel.lamLT0 = v; return d; }), naRow('β', na.steel.beta, (d, v) => { d.na.steel.beta = v; return d; })] : [])),
-        table([t('frame.des.psi'), ...kinds.map((k) => t('frame.kind.' + k))], [1, 2, 3, 4], ['psi0', 'psi1', 'psi2'].map((key) => el('tr', {}, td('ψ' + key.slice(3)),
-          ...kinds.map((k) => el('td', {}, numIn(na.combos[key][k], (v) => set(t('frame.des.undo-settings'), (d) => { d.na.combos[key][k] = v; return d; }), { 'data-fa-psi': key + ':' + k }))))))));
+          ...(na.steel.ltbMethod === 'rolled' ? [naRow('λ̄LT,0', na.steel.lamLT0, (d, v) => { d.na.steel.lamLT0 = v; return d; }), naRow('β', na.steel.beta, (d, v) => { d.na.steel.beta = v; return d; })] : []))));
     }
     const res = designNow();
-    const nStrength = a.combos.filter((c) => useOf(c) === 'strength').length;
-    if (!nStrength) out.push(note(t('frame.des.no-combos'), { 'data-fa-des-nocombos': '' }));
-    else if (a.combos.some((c) => c.limit && staleOf(c, a))) out.push(note(t('frame.stop.cases-changed'), { className: C.note + ' fa-warn', 'data-fa-des-stale': '' }));
-    else out.push(note(t('frame.des.have-combos', { n: nStrength, m: a.combos.filter((c) => useOf(c) === 'service').length })));
+    out.push(state());
     if (!res) { out.push(note(design && design.version !== host.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-des-state': '' })); return el('div', { className: C.block + ' fa-design' }, ...out); }
     out.push(note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-des-summary': '' }));
     if (res.modulus) out.push(note(t('frame.des.modulus-text', res.modulus)));
@@ -948,17 +955,18 @@ export function framePanel(host) {
     return el('div', { className: C.block + ' fa-fem' }, ...out);
   }
 
+  /** Step 5: the report to review, the older one, the tables and the script. */
+  function reportBlock() {
+    const ok = result && !result.error && !stale();
+    return el('div', { className: C.block + ' fa-report' }, head(t('frame.step.review')), ok ? null : note(t('frame.step.report-first')), reviewBlock(ok), head(t('frame.step.other-files')),
+      el('div', { className: 'fa-row' }, link(t('frame.ui.pdf'), exportPdf, { disabled: !ok, 'data-fa-pdf': '' }), link(t('frame.ui.csv'), exportCsv, { disabled: !ok, 'data-fa-csv': '' }), link(t('frame.ui.craft'), exportCraft, { 'data-fa-craft': '' })));
+  }
   function resultsBlock() {
     const out = [];
-    const ok = result && !result.error && !stale();
     out.push(el('div', { className: C.head }, el('h3', {}, t('frame.ui.h-results')),
-      el('button', { type: 'button', className: C.primary, onclick: run, 'data-fa-run': '' }, t('frame.ui.run')),
-      link(t('frame.ui.pdf'), exportPdf, { disabled: !ok, 'data-fa-pdf': '' }),
-      link(t('frame.ui.csv'), exportCsv, { disabled: !ok, 'data-fa-csv': '' }),
-      link(t('frame.ui.craft'), exportCraft, { 'data-fa-craft': '' })));
+      el('button', { type: 'button', className: C.primary, onclick: run, 'data-fa-run': '' }, t('frame.ui.run'))));
     out.push(el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: !!current().secondOrder, 'data-fa-second': '', onchange: (e) => change(t('frame.so.undo'), (a) => { if (e.target.checked) a.secondOrder = true; else delete a.secondOrder; }) }), ' ', t('frame.so.on')));
     if (host.live) out.push(el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: liveOn, 'data-fa-live': '', onchange: (e) => setLive(e.target.checked) }), ' ', t('frame.live.on'), liveOn && liveState ? ' · ' + t('frame.live.state-' + (liveState.replace(/-running$/, '') === liveState ? liveState : 'running')) : ''));
-    out.push(reviewBlock(ok));
     if (!result) { out.push(note(t('frame.ui.results-none'))); return out; }
     if (stale()) { out.push(note(t('frame.ui.results-stale'), { 'data-fa-stale': '' })); return out; }
     for (const q of lostNow()) out.push(el('p', { className: C.note + (q.level === 'note' ? '' : ' fa-warn'), 'data-fa-lost': q.kind }, q.text,
@@ -1010,8 +1018,27 @@ export function framePanel(host) {
 
   const am = host.analytical ? analyticalPanel({ el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender }) : null;      // 0.14 MW.388
 
+  const steps = stepsPanel({ el, t });
+  /** The frame as it is now: the one that was solved, or made again without solving it when the model changed (host.frame). */
+  function frameNow() { if (result?.frame && !stale()) return result.frame; try { return host.frame?.() || null; } catch { return null; } }
+  function statesNow() {
+    const frame = frameNow(), des = designNow(), rc = conc?.rc, both = des ? countsOf(together(des, rc)) : rc?.drawn ? countsOf(rc.drawn) : null;
+    return stepStates({ analysis: current(), frame, loose: looseEnds(frame), lost: frame?.lost || [], run: !result ? 'none' : stale() ? 'stale' : result.error ? 'error' : 'ok', counts: both, stop: !!frame?.model.stop });
+  }
+  /** Every block of the panel in its step. */
+  function bodies() {
+    const { cases, combos } = casesBlocks(), con = conc?.parts() || {}, ld = lp?.parts() || {}, more = host.moreChecks?.() || [];
+    return {
+      frame: [settingsBlock(), endsBlock(host.selection()), ...(am ? am.blocks() : [])],
+      loads: [cases, loadsBlock(), ld.wind, con.seismic, ld.site, ld.sources],
+      combos: [host.design ? designBlock('code') : null, combos, ld.combos],
+      results: [el('div', { className: C.block }, ...resultsBlock()), designBlock(), weldBlock(), ...more, breakBlock(), con.concrete, con.slab, con.prestress, femBlock(), ...(dp ? dp.blocks() : [])],
+      report: [reportBlock()],
+    };
+  }
+
   return {
-    panel() { return [el('p', { className: 'fa-aid', 'data-fa-aid': '' }, t('frame.ui.aid')), ...(am ? am.blocks() : []), ...resultsBlock(), femBlock(), ...(dp ? dp.blocks() : []), designBlock(), weldBlock(), breakBlock(), ...(conc ? conc.blocks() : []), ...(lp ? lp.blocks() : []), loadsBlock(), casesBlock(), settingsBlock()].filter(Boolean); },
+    panel() { return steps.draw(bodies(), statesNow(), [el('p', { className: 'fa-aid', 'data-fa-aid': '' }, t('frame.ui.aid'))]); },
     modelChanged() { am?.modelChanged(); dp?.modelChanged(); conc?.modelChanged(); if (modalRes && modalRes.version !== host.version()) { modalRes = null; modeShown = 0; } if (result && stale()) { host.hide(); host.showUtil?.(null, null); conc?.publish(); host.breakit?.setProblems?.([]); } if (liveOn && liveCtl) liveCtl.change(host.version()); },
     clear() { result = null; modalRes = null; modeShown = 0; design = null; weld = null; brk = null; liveCtl?.stop(); liveOn = false; host.hide(); host.showUtil?.(null, null); conc?.clear(); lp?.clear(); dp?.clear(); am?.clear(); },
     get concrete() { return conc; },
