@@ -3,7 +3,7 @@ title: The shop's server: one model for everybody, with permissions
 summary: Keep the models on one computer of the shop, give each person a name, a password and only the rights they need, work on together, go on without connection, and get back to an earlier version. How to install it, open it to the network, back it up and move it.
 section: tasks
 order: 136
-keywords: server, central model, shared model, multi-user, multiuser, permissions, rights, users, password, administrator, network, project, versions, history, backup, copies, offline, merge, join, https, certificate
+keywords: vpn, outside, remote, from home, internet, proxy, server, central model, shared model, multi-user, multiuser, permissions, rights, users, password, administrator, network, project, versions, history, backup, copies, offline, merge, join, https, certificate
 ---
 
 ## What you will learn
@@ -38,6 +38,8 @@ The first time it asks for the name and the password of the first administrator.
 | `detailcraft-server state` | Says whether it runs, its addresses, the free disk space and the last copy |
 | `detailcraft-server open` | From the next start, other computers may open it |
 | `detailcraft-server close` | From the next start, only this computer |
+| `detailcraft-server from 192.168.1.0/24` | Lets in only that network, and this computer; `from private` goes back to all private networks |
+| `detailcraft-server check` | Says how the server stands towards the outside, and what to do. It changes nothing |
 | `detailcraft-server port 8211` | Another number after the address, if 8210 is taken |
 | `detailcraft-server copies E:\copies 14` | Where the automatic copies go, and how many are kept |
 | `detailcraft-server password ana` | A new password for ana, typed there |
@@ -57,7 +59,53 @@ If people use a name for that computer that is not in the list, say it: `detailc
 
 - **An address that starts with http:// is not encrypted.** Whoever can listen on your network can read the passwords and the models on their way. That may be acceptable on a cable network where you know every computer. It is not on a Wi-Fi that visitors use.
 - **With a certificate the address starts with https:// and everything is encrypted.** Whoever looks after your network can make one for the server's name. Type `detailcraft-server https shop.crt shop.key`; `detailcraft-server https off` goes back.
-- **Never open the server to the internet**, by a port of the router for example. To work from outside, use your shop's private network connection (VPN), or take a copy with you.
+- **Never open the server to the internet**, by a port of the router for example. The next section says how to work from another town.
+
+## Work from another town
+
+The server answers only its own computer and private networks: those of a shop, and those of a private network connection (VPN). Whoever comes from the internet gets a page that says so, with nothing of the shop on it. The program itself opens nothing: no port in the router, no way through the firewall, no call to the internet.
+
+There are three ways to work from outside:
+
+| Way | What it takes |
+|---|---|
+| Take a copy with you, and [join it later](topic:shop-server#work-somewhere-else-with-a-copy) | Nothing to set up. The safest |
+| Connect to the shop through a VPN | Somebody sets it up once. Then you work live, as in the shop |
+| Open the server to the internet | Never. Strangers try passwords on every open port, day and night, and one weak password is enough to lose the models |
+
+For the second way, you or whoever looks after your network do this once:
+
+1. Set up a VPN: in the router if it has one, or with a program on a computer that is always on. It is not part of DetailCraft.
+2. Give each person and each device an own key or account in it. Take it away when somebody leaves or a computer is lost.
+3. Let the VPN reach only the server's address and port 8210.
+4. In the router, leave no port open to the server, and turn off the automatic opening of ports (UPnP).
+5. In the firewall of the server's computer, allow port 8210 only from the shop's network and the VPN's.
+6. Stop the server, type `detailcraft-server open`, then `detailcraft-server from` with both networks, for example `detailcraft-server from 192.168.1.0/24 10.8.0.0/24`. Start it again and type `detailcraft-server check`.
+7. Prove it with a phone on its own internet, not on the shop's Wi-Fi. With the VPN on, the server's address opens. **With the VPN off it must not open.**
+
+Over a VPN the way is encrypted already, also with an http:// address. In the shop's own Wi-Fi, https is still better.
+
+### What `check` tells you
+
+`detailcraft-server check`, and {{ui:From outside}} under {{ui:State}}, go through the addresses, the certificate and its last day, first passwords nobody changed, people who have not come for 90 days, the copies and the clock. Each line is good, needs a look, has to be put right, or cannot be known from here. Whether the router lets the internet in can only be seen in the router. But when somebody opened the server by an address of the internet, that is a sign of an open port, and the line is red.
+
+A person who writes a false address by hand can get past that sign if the router hides where he comes from. Then only the passwords are left, so shut the port.
+
+### If somebody of the shop is not let in
+
+The page that person sees says why. On the server's computer, `detailcraft-server check` shows who was refused and the command that lets him in. Stop the server, type it, and start again. This door is new: before, the server answered whoever could reach it. If a computer that came in before is refused after an update, this is the way back. When the server starts, its window also says which of its own addresses are shut.
+
+| Why | Command |
+|---|---|
+| His network is private, but not among those you gave with `from` | `detailcraft-server from`, with all the networks |
+| The shop's own network uses addresses of the internet, which is rare | `detailcraft-server inside 203.0.113.0/24`; `inside none` goes back |
+| A program between him and the server passes requests on (a proxy) | `detailcraft-server behind 192.168.1.5`; `behind none` goes back |
+
+Say `behind` only for a program of your own that lets nobody in from the internet: the server cannot see who comes through it.
+
+### Who is signed in
+
+{{ui:My sign-ins}}, at the top of the server's page, lists every browser you are signed in with, from which address and since when. {{ui:Sign out}} ends one, {{ui:Sign out everywhere else}} all but this one. Administrators see everybody's under {{ui:State}}, {{ui:Who is signed in}}. What had not gone in yet stays in that browser until the person signs in again.
 
 ## People and rights
 
@@ -231,7 +279,7 @@ If none of its model files is sound, it stays where it is and the page says so. 
 
 The server copies everything once a day and keeps the newest 14 copies. At first they are on the same disk, which does not help if that disk fails. **Put them on another disk or on another computer**: `detailcraft-server copies E:\copies`. Look at {{ui:State}} now and then: it says when the last copy was made and how much space is left. {{ui:Make a copy now}} makes one at once.
 
-Each copy is a complete server folder: people and rights, and of each project the model, all its versions with their names, and the history. It is read back after it is written. If an earlier version was damaged in the project already, {{ui:State}} names it, and the rest is copied. What did not change since the copy before takes no more room, where the disk allows it; each copy can still be deleted by itself. Projects you took off are in it too, and a server started on the copy can bring them back. If the disk does not give some file of one of those, the copy has it from the copy before, where that had it, and {{ui:State}} says so: have the disk looked at. Only the file `server.json`, with the address and the certificate, is not in it.
+Each copy is a complete server folder: people and rights, and of each project the model, all its versions with their names, and the history. It is read back after it is written. If an earlier version was damaged in the project already, {{ui:State}} names it, and the rest is copied. What did not change since the copy before takes no more room, where the disk allows it; each copy can still be deleted by itself. Projects you took off are in it too, and a server started on the copy can bring them back. If the disk does not give some file of one of those, the copy has it from the copy before, where that had it, and {{ui:State}} says so: have the disk looked at. Only the file `server.json`, with the address, the certificate and whom the server lets in, is not in it.
 
 ## Go back to a copy, or move to another computer
 
@@ -239,7 +287,7 @@ Each copy is a complete server folder: people and rights, and of each project th
 2. Install DetailCraft on the new computer, as above.
 3. Copy the server's folder there. It is `detailcraft-server` in your own user folder, and `detailcraft-server state` says where. To go back to a copy, take the folder of that copy, such as `copy-20270115-120000`, and leave the original copy where it is.
 4. Start with that folder: `detailcraft-server start --data D:\detailcraft-server`. Every other command needs the same `--data`, unless the folder is in the usual place.
-5. On a new computer the address changes: type `detailcraft-server open` there too.
+5. On a new computer the address changes: type `detailcraft-server open` there too, and `from`, `inside` or `behind` if you used them: they are kept in `server.json`, which is not in the copies.
 
 Never run two servers on the same folder. The program refuses to.
 
@@ -248,6 +296,7 @@ Never run two servers on the same folder. The program refuses to.
 | What you see | What to do |
 |---|---|
 | The page does not open | Is the server's computer on, and does `detailcraft-server state` say that it is running? Then look at the firewall, and whether `detailcraft-server open` was typed |
+| A page says that the server answers only private networks, or that you opened it by an address of the internet | You are outside the shop's network: connect to its VPN and use the address the server has in the shop. In the shop, see “If somebody of the shop is not let in” above |
 | It says that another program uses the port | `detailcraft-server port 8211`, and start again |
 | The power went out | Start it again. Every change that was written is there. If the last one was cut in half it is set aside, and {{ui:State}} says so |
 | The disk is full | Changes are refused with that reason and put back on the screen as they were. {{ui:Save my version as a file}}, behind the button beside the project's name, gives you what you had. People can still sign in and look. Make room; the server's folder, the projects in its folder `removed` and the copies are the first places to look |

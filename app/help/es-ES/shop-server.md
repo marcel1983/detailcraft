@@ -1,8 +1,8 @@
 ---
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
-keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 0e15179b
+keywords: vpn, desde fuera, remoto, desde casa, internet, proxy, servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
+from: 2fdaf6d2
 ---
 
 ## Qué aprenderá
@@ -37,6 +37,8 @@ La primera vez pide el nombre y la contraseña del primer administrador. Eso sol
 | `detailcraft-server state` | Dice si está en marcha, sus direcciones, el espacio libre en el disco y la última copia |
 | `detailcraft-server open` | Desde el próximo arranque, otros ordenadores lo pueden abrir |
 | `detailcraft-server close` | Desde el próximo arranque, solo este ordenador |
+| `detailcraft-server from 192.168.1.0/24` | Deja entrar solo a esa red, y a este ordenador; `from private` vuelve a todas las redes privadas |
+| `detailcraft-server check` | Dice cómo está el servidor hacia fuera, y qué hacer. No cambia nada |
 | `detailcraft-server port 8211` | Otro número al final de la dirección, si el 8210 está ocupado |
 | `detailcraft-server copies E:\copias 14` | A dónde van las copias automáticas y cuántas se guardan |
 | `detailcraft-server password ana` | Una contraseña nueva para ana, escrita ahí |
@@ -56,7 +58,53 @@ Si la gente usa un nombre para ese ordenador que no está en la lista, dígalo: 
 
 - **Una dirección que empieza con http:// no va cifrada.** Quien pueda escuchar en su red puede leer las contraseñas y los modelos en el camino. Puede ser aceptable en una red de cable donde usted conoce cada ordenador. No lo es en un Wi-Fi que usan las visitas.
 - **Con un certificado la dirección empieza con https:// y todo va cifrado.** Quien cuida su red puede hacer uno para el nombre del servidor. Escriba `detailcraft-server https taller.crt taller.key`; `detailcraft-server https off` vuelve a como estaba.
-- **Nunca abra el servidor a internet**, por ejemplo mediante un puerto del router. Para trabajar desde fuera use la conexión privada (VPN) de su taller, o llévese una copia.
+- **Nunca abra el servidor a internet**, por ejemplo con un puerto del router. La sección siguiente dice cómo trabajar desde otra ciudad.
+
+## Trabajar desde otra ciudad
+
+El servidor solo responde a su propio ordenador y a redes privadas: las de un taller, y las de una conexión privada (VPN). Quien llega de internet recibe una página que lo dice, sin nada del taller en ella. El programa no abre nada por sí mismo: ni un puerto del router, ni un paso en el cortafuegos, ni una llamada a internet.
+
+Hay tres maneras de trabajar desde fuera:
+
+| Manera | Qué pide |
+|---|---|
+| Llevarse una copia y [unirla después](topic:shop-server#trabajar-en-otro-lugar-con-una-copia) | No hay que preparar nada. Es la más segura |
+| Conectarse al taller por una VPN | Alguien la prepara una vez. Después trabaja en vivo, como en el taller |
+| Abrir el servidor a internet | Nunca. Hay desconocidos que prueban contraseñas en todo puerto abierto, de día y de noche, y basta una contraseña débil para perder los modelos |
+
+Para la segunda, usted o quien cuida su red hacen esto una vez:
+
+1. Preparen una VPN: en el router si la trae, o con un programa en un ordenador siempre encendido. No es parte de DetailCraft.
+2. Den a cada persona y a cada aparato su propia clave o cuenta en ella. Quítenla cuando alguien se va o se pierde un ordenador.
+3. Que la VPN llegue solo a la dirección del servidor y al puerto 8210.
+4. En el router, no dejen ningún puerto abierto hacia el servidor, y apaguen la apertura automática de puertos (UPnP).
+5. En el cortafuegos del ordenador del servidor, permitan el puerto 8210 solo desde la red del taller y la de la VPN.
+6. Paren el servidor, escriban `detailcraft-server open` y luego `detailcraft-server from` con las dos redes, por ejemplo `detailcraft-server from 192.168.1.0/24 10.8.0.0/24`. Arránquenlo de nuevo y escriban `detailcraft-server check`.
+7. Pruébenlo con un teléfono en su propio internet, no en la Wi-Fi del taller. Con la VPN encendida, la dirección del servidor se abre. **Con la VPN apagada no se debe abrir.**
+
+Por una VPN el camino ya va cifrado, también con una dirección http://. En la Wi-Fi del propio taller, https sigue siendo mejor.
+
+### Lo que le dice `check`
+
+`detailcraft-server check`, y {{ui:Desde fuera}} en {{ui:Estado}}, repasan las direcciones, el certificado y su último día, las primeras contraseñas que nadie cambió, las personas que no entran desde hace 90 días, las copias y el reloj. Cada línea está bien, pide una revisión, se tiene que corregir, o no se puede saber desde aquí. Si el router deja entrar a internet solo se puede ver en el router. Pero cuando alguien abrió el servidor por una dirección de internet, es señal de un puerto abierto, y la línea sale en rojo.
+
+Quien escribe a mano una dirección falsa puede pasar esa señal si el router oculta de dónde viene. Entonces solo quedan las contraseñas, así que cierre el puerto.
+
+### Si no deja entrar a alguien del taller
+
+La página que ve esa persona dice por qué. En el ordenador del servidor, `detailcraft-server check` muestra a quién se rechazó y la orden que lo deja entrar. Pare el servidor, escríbala y arránquelo de nuevo. Esta puerta es nueva: antes el servidor respondía a cualquiera que pudiera llegar a él. Si tras actualizar rechaza a un ordenador que antes entraba, este es el camino de vuelta. Al arrancar, su ventana dice también cuáles de sus propias direcciones quedan cerradas.
+
+| Por qué | Orden |
+|---|---|
+| Su red es privada, pero no está entre las que usted dio con `from` | `detailcraft-server from`, con todas las redes |
+| La propia red del taller usa direcciones de internet, cosa rara | `detailcraft-server inside 203.0.113.0/24`; `inside none` vuelve atrás |
+| Un programa entre esa persona y el servidor pasa las peticiones (un proxy) | `detailcraft-server behind 192.168.1.5`; `behind none` vuelve atrás |
+
+Diga `behind` solo de un programa suyo que no deje entrar a nadie de internet: el servidor no puede ver quién llega por él.
+
+### Quién ha entrado
+
+{{ui:Mis entradas}}, arriba en la página del servidor, muestra cada navegador en el que usted ha entrado, desde qué dirección y desde cuándo. {{ui:Sacar}} termina una, {{ui:Salir en todos los demás}} todas menos esta. Los administradores ven las de todos en {{ui:Estado}}, {{ui:Quién ha entrado}}. Lo que aún no había entrado al proyecto se queda en ese navegador hasta que la persona entre otra vez.
 
 ## Personas y permisos
 
@@ -231,7 +279,7 @@ Si ninguno de sus archivos de modelo está sano, se queda donde está y la pági
 
 El servidor copia todo una vez al día y guarda las 14 copias más recientes. Al principio están en el mismo disco, lo que no ayuda si ese disco falla. **Póngalas en otro disco o en otro ordenador**: `detailcraft-server copies E:\copias`. Mire {{ui:Estado}} de vez en cuando: dice cuándo se hizo la última copia y cuánto espacio queda. {{ui:Hacer una copia ahora}} hace una enseguida.
 
-Cada copia es una carpeta de servidor completa: las personas y sus permisos, y de cada proyecto el modelo, todas sus versiones con sus nombres y el historial. Se lee de nuevo después de escribirla. Si una versión anterior ya estaba dañada en el proyecto, {{ui:Estado}} dice cuál es, y lo demás se copia. Lo que no cambió desde la copia anterior no ocupa más espacio, donde el disco lo permite; aun así cada copia se puede borrar por separado. También están los proyectos que se quitaron, y un servidor arrancado con la copia los puede recuperar. Si el disco no entrega algún archivo de uno de esos, la copia lo toma de la copia anterior, si esa lo tenía, y {{ui:Estado}} lo dice: haga revisar el disco. Solo falta el archivo `server.json`, con la dirección y el certificado.
+Cada copia es una carpeta de servidor completa: las personas y sus permisos, y de cada proyecto el modelo, todas sus versiones con sus nombres y el historial. Se lee de nuevo después de escribirla. Si una versión anterior ya estaba dañada en el proyecto, {{ui:Estado}} dice cuál es, y lo demás se copia. Lo que no cambió desde la copia anterior no ocupa más espacio, donde el disco lo permite; aun así cada copia se puede borrar por separado. También están los proyectos que se quitaron, y un servidor arrancado con la copia los puede recuperar. Si el disco no entrega algún archivo de uno de esos, la copia lo toma de la copia anterior, si esa lo tenía, y {{ui:Estado}} lo dice: haga revisar el disco. Solo falta el archivo `server.json`, con la dirección, el certificado y a quién deja entrar el servidor.
 
 ## Volver a una copia, o mudarse a otro ordenador
 
@@ -239,7 +287,7 @@ Cada copia es una carpeta de servidor completa: las personas y sus permisos, y d
 2. Instale DetailCraft en el ordenador nuevo, como arriba.
 3. Copie ahí la carpeta del servidor. Es `detailcraft-server` en su carpeta de usuario, y `detailcraft-server state` dice dónde está. Para volver a una copia, tome la carpeta de esa copia, como `copy-20270115-120000`, y deje la copia original donde está.
 4. Arranque con esa carpeta: `detailcraft-server start --data D:\detailcraft-server`. Todos los demás comandos necesitan el mismo `--data`, salvo que la carpeta esté en el lugar de siempre.
-5. En un ordenador nuevo cambia la dirección: escriba ahí también `detailcraft-server open`.
+5. En un ordenador nuevo cambia la dirección: escriba ahí también `detailcraft-server open`, y `from`, `inside` o `behind` si los usaba: se guardan en `server.json`, que no va en las copias.
 
 Nunca ponga en marcha dos servidores sobre la misma carpeta. El programa se niega.
 
@@ -248,6 +296,7 @@ Nunca ponga en marcha dos servidores sobre la misma carpeta. El programa se nieg
 | Lo que ve | Qué hacer |
 |---|---|
 | La página no abre | ¿Está encendido el ordenador del servidor, y dice `detailcraft-server state` que está en marcha? Después mire el cortafuegos, y si se escribió `detailcraft-server open` |
+| Una página dice que el servidor solo responde a redes privadas, o que usted lo abrió por una dirección de internet | Usted está fuera de la red del taller: conéctese a su VPN y use la dirección que el servidor tiene en el taller. En el taller, vea arriba «Si no deja entrar a alguien del taller» |
 | Dice que otro programa usa el puerto | `detailcraft-server port 8211`, y arranque de nuevo |
 | Se fue la luz | Arránquelo de nuevo. Todo cambio escrito está ahí. Si el último quedó cortado a la mitad, se aparta y {{ui:Estado}} lo dice |
 | El disco está lleno | Los cambios se rechazan con ese motivo y en la pantalla todo vuelve a como estaba. {{ui:Guardar mi versión como archivo}}, en el botón junto al nombre del proyecto, le da lo que usted tenía. Se puede seguir entrando y mirando. Haga espacio; lo primero que hay que mirar es la carpeta del servidor, los proyectos de su carpeta `removed` y las copias |
