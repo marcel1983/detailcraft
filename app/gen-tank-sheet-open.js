@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * gen-tank-sheet-open.js — the openings in the shell of a tank on its sheets: in the elevation and the plan of TK-n.1 (gen-tank-sheet.js), on the shell laid flat of TK-n.2 with a table of where each one is and what is cut for
- * it (gen-tank-sheet-shell.js), and in the form's own view of it (tank-unroll.js). No DOM. Paper millimeters. A sheet of their own, with their details and the area of reinforcement, is not made yet.
+ * it (gen-tank-sheet-shell.js), and in the form's own view of it (tank-unroll.js). No DOM. Paper millimeters. A sheet of their own, with their details, is gen-tank-sheet-openings.js.
  *   openElevation(S, st, { X, Z, D2R }) · openPlan(S, st, { at, n, Ro })          at(R, a) → the point of the paper
  *   openFlat(S, st, { X, Y, n, round, x0, end })      X(angle), Y(height)          openRows(st, mark) → { heads, rows }      openFar(st, Ro) → how far the farthest stands out from the axis
- *   openBolts(st) → [the note with the bolt circles]
+ *   openBolts(st) → [the note with the bolt circles]      openUnread(st) → [the note with those whose reinforcement nobody checked]
  *   tagAt(S, tag, [x, y], off) writes a tag where nothing is written
  */
 import { t } from './i18n.js';
@@ -55,6 +55,7 @@ export function openBolts(st) {
   const by = new Map(); for (const q of st.open || []) { const F = q.size0.flange; if (!F) continue; const k = W('open.bolts', { bc: sizeText(F.bc), n: F.n, hole: sizeText(F.hole) }); by.set(k, [...(by.get(k) || []), q.tag]); }
   return by.size ? [W('open.note-bolts', { list: [...by].map(([k, l]) => `${l.join(', ')}: ${k}`).join('; ') })] : [];
 }
+export const openUnread = (st) => { const l = (st.open || []).filter((q) => !q.area || q.area.ok === null).map((q) => q.tag); return l.length ? [W('open.note-sizes', { list: l.join(', ') })] : []; };
 export function openRows(st, mark) {
   const heads = ['tag', 'what', 'inplate', 'angle', 'outarc', 'center', 'inshell', 'padmark', 'neckmark', 'flangemark', 'stand'].map((k) => W('open.' + k)), w = (q, p) => mark(`O.${q.tag}.${p}`) || '-';
   return { heads, rows: st.open.map((q) => [q.tag, kindName(q, t), mark(q.plate) || q.plate, deg(((q.at % 360) + 360) % 360), lenText(Math.round(((q.at % 360) + 360) % 360 * D2R * shellR(st, q))), lenText(r1(q.z)), sizeText(q.size0.hole), q.size0.pad ? `${w(q, 'P')}  ${sizeText(q.size0.pad.d)}` : '-', w(q, 'N'), q.size0.flange ? w(q, 'F') + (q.size0.cover ? ', ' + w(q, 'V') : '') : '-', lenText(r1(q.size0.proj))]) };

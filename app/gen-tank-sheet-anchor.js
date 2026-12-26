@@ -11,7 +11,7 @@ import { sheetScale } from './sheet-context.js';
 import { hardware } from './bolt-size.js';
 import { textWidth } from './pdf.js';
 import { drawWeld, weldFrom } from './weld-symbol.js';
-import { rodName, chairLines } from './tank/anchor-words.js';
+import { rodName, chairLines, chairFail } from './tank/anchor-words.js';
 import { LINE, THIN, HID, AXIS, tankPart, nearest, rows, lines, endsOf, idOf, markOf, weldIn, changed, r1 } from './gen-tank-sheet-kit.js';
 
 const D2R = Math.PI / 180, W = (k, o) => t('sheet.gen.tank.anchor.' + k, o), round = (v) => String(Math.round(v * 100) / 100);
@@ -77,7 +77,7 @@ export function chairSheet(kit, ctx, g, i) {
   const asm = new Set([...Array(n).keys()].map((j) => ctx.marks.asmMark.get(ids('QT' + (j + 1)))).filter(Boolean)); if (rec.ship !== 'one' && asm.size) { S.T(W('asm', { list: [...asm].join(', '), kg: String(Math.round((c.kg - c.washers) / n * 10) / 10) }), x0, y, 2); y -= 4; }
 
   // ---- what they hold, and how they are set ----
-  const says = [], q = st.calc?.chairs ? chairLines(st.calc, t) : []; for (const [, what, text] of q) says.push(what + ': ' + text); if (!st.calc) says.push(t('gen.prob.tank-chair-std')); if (C.by || C.doc) says.push(W('by', { v: [C.by, C.doc].filter(Boolean).join(', ') }));
+  const says = [], bare = !st.calc && c.why[0] === 'std', q = bare ? [] : chairLines(st.calc?.chairs ? st.calc : { v: rec, chairs: c }, t); for (const [, what, text] of q) says.push(what + ': ' + text); if (bare) says.push(t('gen.prob.tank-chair-std')); if (!st.calc?.chairs) says.push(...c.fails.map((f) => chairFail(f, { v: rec }, t))); if (C.by || C.doc) says.push(W('by', { v: [C.by, C.doc].filter(Boolean).join(', ') }));
   says.push(C.embed === null ? t('gen.prob.tank-chair-embed') : W('note.engineer'), W('note.up', { v: lenText(r1(c.up)), g: C.grout === null ? W('no-grout') : W('grout', { v: lenText(gr) }) }), C.thread === null && C.threadIn === null ? W('note.no-thread', { v: lenText(Math.ceil(s.proj - s.wt)) }) : W('note.thread', { a: C.thread === null ? none : lenText(C.thread), b: C.threadIn === null ? none : lenText(C.threadIn) }), W('note.template'), ...(c.why.length ? [] : [t('gen.tank.chair.note.snug')]), W('note.weld'), W('note.curve', { b: lenText(r1(s.b)), v: lenText(blank) }), W('note.seams', { d: lenText(Math.floor(Math.min(c.clear.shell, c.clear.base))) })); const hand = changed(ctx.state, g); if (hand) says.push(t('sheet.gen.tank.note.hand', { n: hand }));
   const ny = cy - far / k - 16; S.T(t('sheet.notes'), 22, ny, 2.6, { bold: true }); const l = lines(S, 22, ny - 4.4, half + 6, says, { h: 2, gap: 0.7, floor: 14 }); if (l.left) S.T(t('sheet.gen.tank.more-notes', { n: l.left }), 22, 11.6, 1.9, { bold: true });
   S.says('anchor', [inside, rodRow, pl, says], from);

@@ -76,5 +76,14 @@ for (const l of ['en', 'es-MX', 'es-ES']) {
   }
   const m = sampleTank(), text = m.toJSON(), b = build(m.state); ok(m.state.gens.length === 1 && m.state.bolts.filter((q) => q.lock).length === 12 && m.state.bolts.length === 40 && !b.problems.length && !m.undoStack.length, l + ': the sample opens, clean'); ok(text.includes(l === 'en' ? 'EXAMPLE' : 'EJEMPLO') && !/undefined|sample\./.test(text), l + ': and says that it is an example'); const again = new Model(); again.load(text); eq(again.toJSON(), text, l + ': and is saved the same'); ok(!sampleModel().state.gens?.length, 'the first sample has no tank');
 }
+// chairs that fail in a tank of which nothing was calculated: on the general sheet, on their own, and in the form's list, in the three languages
+for (const l of ['en', 'es-MX', 'es-ES']) {
+  I.init({ strings: { ...words('en'), ...words(l) }, locale: l }); const bare = { bottom: { ...S0.bottom, beyond: 120 }, courses: S0.courses.map((c) => ({ ...c, t: c.t ?? 8 })) }, bad = { chairs: { ...S0.chairs, j: 8, h: 500 } };
+  for (const [name, o, n] of [['no standard', { code: 'none', ...bad }, 2], ['no density', { liquid: { ...S0.liquid, G: null }, ...bad }, 2], ['a pull that somebody gave', { liquid: { ...S0.liquid, G: null }, chairs: { ...S0.chairs, j: 8, pull: 60 } }, null], ['good ones', { code: 'none' }, 0]]) {
+    const rec = cleanTank({ ...S0, ...bare, ...o }), r = made(rec), had = r.stats.chairs.fails.length, said = failsOf(rec, r, I.t).filter((q) => q[0] === I.t('gen.tank.chair.part')); ok(!r.stats.calc && (n === null ? had > 0 : had === n), `${l} ${name}: ${had}`); eq(said.length, had, `${l} ${name}: all of them in the list of failures`); eq(wordsOf(rec, r).notes.filter((q) => said.some((k) => q.includes(k[1].slice(0, 40)))).length, had, `${l} ${name}: and on the general sheet`);
+    const m = new Model(); put(m, rec); const b = build(m.state), sh = (await app('drawings.js')).drawingSet(m.state, b, markParts(b), { date: '2026-12-26', paper: 'A3' }).sheets, txt = (k) => sh.find((s) => s.id === `gen:${m.state.gens[0].id}:${k}`).items.filter((i) => i.k === 'text').map((i) => i.s).join(' '); for (const k of ['general', 'anchor']) ok(said.every((q) => txt(k).includes(q[1].slice(0, 30))), `${l} ${name}: printed on ${k}`); ok(!/gen\.|undefined|NaN|\{\w+\}/.test(txt('anchor')), `${l} ${name}: words`);
+  }
+}
+I.init({ strings: words('en') });
 { const ui = fs.readFileSync(path.join(HERE, 'app/ui.inc'), 'utf8'), a = ui.indexOf("['sample',"), b = ui.indexOf("['sample-tank',"); ok(a > 0 && b > a && ui.indexOf('data-sample-open>') < ui.indexOf('data-sample-open="tank"'), 'the old sample is still the first'); }
 console.log(`tank-anchor-app: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
