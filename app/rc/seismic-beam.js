@@ -40,17 +40,17 @@ function meets(el, box, L) {
   return b.t1 <= 3 * PAD ? { ...b, t0: 0, t1: 0 } : b.t0 >= L - 3 * PAD ? { ...b, t0: L, t1: L } : null;
 }
 
-/** What a building has that can hold a beam or go with it, found once for all its beams: each with its box seen from above, and how far that goes from its middle. */
+/** What a building has that can hold a beam or go with it, found once for all its beams: each with its box seen from above, how far that goes from its middle, and between which heights it is. */
 function thingsOf(ctx) {
-  if (ctx.holders) return ctx.holders; const out = { posts: [], beams: [], slabs: [], byId: new Map() }, put = (l, q, box) => l.push({ q, box, x: box.x, y: box.y, r: Math.hypot(box.w, box.d) / 2 });
-  for (const e of ctx.elements || []) { out.byId.set(e.id, e); if (e.kind === 'column') put(out.posts, e, e); else if (e.kind === 'wall') put(out.posts, e, planBox(e.a, e.b, e.t)); else if (e.kind === 'beam') put(out.beams, e, planBox(e.a, e.b, e.w)); else if (e.kind === 'slab') put(out.slabs, e, { x: e.x, y: e.y, w: e.L, d: e.B, rot: e.rot }); }
-  for (const f of ctx.footings || []) for (const p of f.peds || []) { const k = (f.rotation || 0) * Math.PI / 180; put(out.posts, { kind: 'ped', id: 'ped', z0: f.top, z1: f.top + p.h }, { x: f.x + p.x * Math.cos(k) - p.y * Math.sin(k), y: f.y + p.x * Math.sin(k) + p.y * Math.cos(k), w: p.w, d: p.d, rot: f.rotation || 0 }); }
+  if (ctx.holders) return ctx.holders; const out = { posts: [], beams: [], slabs: [], byId: new Map() }, put = (l, q, box, lo, hi) => l.push({ q, box, x: box.x, y: box.y, r: Math.hypot(box.w, box.d) / 2, lo, hi });
+  for (const e of ctx.elements || []) { out.byId.set(e.id, e); if (e.kind === 'column') put(out.posts, e, e, e.z0, e.z1); else if (e.kind === 'wall') put(out.posts, e, planBox(e.a, e.b, e.t), e.z0, e.z1); else if (e.kind === 'beam') put(out.beams, e, planBox(e.a, e.b, e.w), Math.min(e.a[2], e.b[2]) - e.h, Math.max(e.a[2], e.b[2])); else if (e.kind === 'slab') put(out.slabs, e, { x: e.x, y: e.y, w: e.L, d: e.B, rot: e.rot }, e.z - e.t, e.z); }
+  for (const f of ctx.footings || []) for (const p of f.peds || []) { const k = (f.rotation || 0) * Math.PI / 180; put(out.posts, { kind: 'ped', id: 'ped', z0: f.top, z1: f.top + p.h }, { x: f.x + p.x * Math.cos(k) - p.y * Math.sin(k), y: f.y + p.x * Math.sin(k) + p.y * Math.cos(k), w: p.w, d: p.d, rot: f.rotation || 0 }, f.top, f.top + p.h); }
   return (ctx.holders = out);
 }
 
 export function beamSpans(el, ctx, { supInfo, joints, L }) {
   const list = [], unsure = [], cross = [], T = thingsOf(ctx), put = (t0, t1, kind, id, more = {}) => list.push({ t0: Math.max(0, t0), t1: Math.min(L, t1), kind, ids: id ? [id] : [], ...more }), free = (a) => !list.some((s) => a.t0 < s.t1 && a.t1 > s.t0), later = [];
-  const cx = (el.a[0] + el.b[0]) / 2, cy = (el.a[1] + el.b[1]) / 2, around = (l) => l.filter((q) => Math.hypot(cx - q.x, cy - q.y) <= L / 2 + el.w + q.r + 10), holds = (a) => a.over || a.all, seen = new Set();   // all: a beam wider than its columns stands on them too
+  const cx = (el.a[0] + el.b[0]) / 2, cy = (el.a[1] + el.b[1]) / 2, z0 = Math.min(el.a[2], el.b[2]) - el.h - 10, z1 = Math.max(el.a[2], el.b[2]) + 10, far = L / 2 + el.w + 10, around = (l) => l.filter((q) => q.hi >= z0 && q.lo <= z1 && (cx - q.x) ** 2 + (cy - q.y) ** 2 <= (far + q.r) ** 2), holds = (a) => a.over || a.all, seen = new Set();   // all: a beam wider than its columns stands on them too
   for (const j of joints) j.cols.forEach((id) => { put(j.t0, j.t1, 'column', id, { full: true, joint: true }); seen.add(id); });
   supInfo.forEach((s, i) => {   // the column its end lies in: by the same rules as those between
     if (!s.col || seen.has(s.col)) return; seen.add(s.col); const c = T.byId.get(s.col), z = (i ? el.b : el.a)[2], a = across(el, c) || { t0: Math.min(s.near, s.far), t1: Math.max(s.near, s.far), all: true, top: z, low: z - el.h };

@@ -46,10 +46,10 @@ export function zonesNext(state, ids = null, kind = 'column') {
     seen.push({ el, set: r.set, patch: r.patch }); }
   // The ties are shared out evenly, so what is drawn is a little closer than what is typed, and half of that is less: look at the drawn ones, as they are with ties in the joints, and bring the first one nearer until it is so.
   const make = () => { out.edits = seen.filter((q) => q.set.length).map((q) => ({ id: q.el.id, patch: q.patch })); out.next = out.edits.length ? withEdits(state, out.edits) : state; };
-  const inJoints = (st) => (beam ? (S.fit ? st : { ...st, rc: { ...st.rc, settings: { ...st.rc.settings, fit: 'x' } } }) : S.jointTies ? st : { ...st, rc: { ...st.rc, settings: { ...st.rc.settings, jointTies: 'put' } } }), off = (it) => it.checks.filter((c) => c.status === 'fail' && codes.includes(c.code)), cured = beam ? S.fit : S.jointTies;
+  const inJoints = (st) => (beam ? (S.fit ? st : { ...st, rc: { ...st.rc, settings: { ...st.rc.settings, fit: 'x' } } }) : S.jointTies ? st : { ...st, rc: { ...st.rc, settings: { ...st.rc.settings, jointTies: 'put' } } }), off = (it) => it.checks.filter((c) => c.status === 'fail' && codes.includes(c.code)), cured = beam ? S.fit : S.jointTies, drawn = () => (cured ? now : rcBuild(inJoints(out.next)));   // as they are where the zones can begin at the faces
   make(); let now = out.edits.length ? rcBuild(out.next) : rb, best = null; const bad = () => seen.filter((q) => off(now.byId.get(q.el.id)).length);
   for (let i = 0; !beam && i < 6 && bad().length; i++) {
-    best = rcBuild(inJoints(out.next)); let more = false;
+    best = drawn(); let more = false;
     for (const q of bad()) {
       const c = off(best.byId.get(q.el.id)).filter((x) => x.code === 'fr-first'); if (!c.length) continue;
       const T = q.el.ties, was = q.patch.ties.first ?? T.first, first = Math.max(10, Math.min(was, Math.floor(Math.min(...c.map((x) => x.req.value)) / 5 + 1e-6) * 5)); if (first >= was) continue;
@@ -58,15 +58,15 @@ export function zonesNext(state, ids = null, kind = 'column') {
     if (!more) break; make(); now = rcBuild(out.next); best = null;
   }
   // A lap may begin inside a zone that reaches further than twice the depth: the stirrups of the zones are then over a lap too, and that asks for less between them.
-  if (beam && bad().length) {
-    best = rcBuild(inJoints(out.next)); let more = false;
+  if (beam && bad().some((q) => off(now.byId.get(q.el.id)).some((c) => c.code === 'fr-b-lap-s'))) {
+    best = drawn(); let more = false;
     for (const q of bad()) {
       const c = off(best.byId.get(q.el.id)).filter((x) => x.code === 'fr-b-lap-s'), T = q.el.stir, now_ = q.patch.stir.ends || T.ends, most = Math.min(...c.map((x) => x.req.value)), s = Math.max(40, Math.floor(most / 5 + 1e-6) * 5); if (!c.length || now_.s <= s || !c.some((x) => x.found.value <= now_.s + 1)) continue;
       q.patch.stir.ends = { ...now_, s }; q.set = [...q.set.filter((x) => x.key !== 'ends'), { key: 'ends-lap', from: T.ends.s, to: s }]; more = true;
     }
     if (more) { make(); now = rcBuild(out.next); best = null; }
   }
-  if (bad().length) { best ||= rcBuild(inJoints(out.next)); for (const { el } of bad()) { out.left.push({ id: el.id, said: off(now.byId.get(el.id)).map((c) => checkText(c)) }); if (!cured && !off(best.byId.get(el.id)).length) out.cure.push(el.id); } }
+  if (bad().length) { best ||= drawn(); for (const { el } of bad()) { out.left.push({ id: el.id, said: off(now.byId.get(el.id)).map((c) => checkText(c)) }); if (!cured && !off(best.byId.get(el.id)).length) out.cure.push(el.id); } }
   out.list = seen.filter((q) => q.set.length).map((q) => ({ id: q.el.id, set: q.set })); out.built = { was: rb, now };
   return out;
 }

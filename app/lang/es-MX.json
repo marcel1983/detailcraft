@@ -5029,7 +5029,7 @@
   "rc.fr.zones.done-b": "Vigas con zonas de estribos nuevas: {n}.",
   "rc.fr.zones.same-b": "Las zonas extremas y la separación de los estribos ya están dentro de los límites: no hay nada que cambiar. Lo demás que no cumple está en las verificaciones.",
   "rc.fr.zones.still-b": "Lo que está escrito para los estribos ya está dentro de los límites, así que este botón no tiene nada que cambiar, pero los estribos como se dibujan no cumplen ({n}):",
-  "rc.fr.zones.none-b": "No se pueden poner zonas en {names}: ninguna columna, muro ni viga del modelo la sostiene, y no se dio ninguna longitud de apoyo.",
+  "rc.fr.zones.none-b": "No se pueden poner zonas en {names}: nada del modelo se toma como su apoyo, o no queda claro libre (sus verificaciones dicen cuál), y no se dio la longitud de apoyo.",
   "rc.fr.zones.head-b": "Vigas cuyos estribos cambiarían: {n}.",
   "rc.fr.to.b-hook": "ganchos de los estribos {from}° → {to}°",
   "rc.fr.to.b-first": "primer estribo {from} → {to} mm de la cara",

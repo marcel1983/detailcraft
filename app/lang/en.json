@@ -5214,7 +5214,7 @@
   "rc.fr.zones.done-b": "Beams with new zones of stirrups: {n}.",
   "rc.fr.zones.same-b": "The end zones and the spacing of the stirrups are already within the limits: nothing to change. What else fails is in the checks.",
   "rc.fr.zones.still-b": "What is typed for the stirrups is already within the limits, so this button has nothing to change, but the stirrups as drawn are not ({n}):",
-  "rc.fr.zones.none-b": "No zones can be put in {names}: no column, wall or beam of the model holds it, and no length of support was given.",
+  "rc.fr.zones.none-b": "No zones can be put in {names}: nothing of the model is taken as its support, or no clear span is left (its checks say which), and no length of support was given.",
   "rc.fr.zones.head-b": "Beams whose stirrups would change: {n}.",
   "rc.fr.to.b-hook": "hooks of the stirrups {from}° → {to}°",
   "rc.fr.to.b-first": "first stirrup {from} → {to} mm from the face",
