@@ -84,7 +84,8 @@ export function areaOf(x) {
 export function improve(x) {
   const { S, from = null } = x, me = x.plates[x.i], P = S.pad, most = Math.min(THICKEST, x.most ?? Infinity), far = Math.ceil(2 * S.hole / 5) * 5, out = [];
   const does = (d, t) => areaOf({ ...x, S: { ...S, pad: { d, t, bore: P.bore }, weld: { ...S.weld, pad: Math.min(THICKEST, me.t, t) } } }).ok === true, plates = (v) => { const l = []; for (let t = realPlate(v); t <= most + 0.05; t = realPlate(t + 0.2)) l.push(t); return l; }, put = (pd, pt, by) => out.push({ pd, pt, by });
-  const t1 = plates(from ?? P.t).find((t) => does(P.d, t)); if (t1 !== undefined) put(P.d, t1, 'thick');
-  if (from === null && P.t <= most + 0.05) for (let d = Math.ceil((P.d + 1) / 5) * 5; d <= far; d += 5) if (does(d, P.t)) { put(d, P.t, 'wide'); break; }
-  if (!out.length && (P.d < far || P.t > most)) { const d = Math.max(P.d, far), t = plates(from ?? (P.t > most ? THINNEST : P.t)).find((q) => does(d, q)); if (t !== undefined) put(d, t, 'both'); } return out;
+  const least = Math.max(from ?? (P.t > most ? THINNEST : P.t), THINNEST), t1 = plates(least)   // none thinner than the table has
+    .find((t) => does(P.d, t)); if (t1 !== undefined) put(P.d, t1, 'thick');
+  if (from === null && P.t >= THINNEST - 0.25 && P.t <= most + 0.05) for (let d = Math.ceil((P.d + 1) / 5) * 5; d <= far; d += 5) if (does(d, P.t)) { put(d, P.t, 'wide'); break; }
+  if (!out.length && (P.d < far || P.t > most)) { const d = Math.max(P.d, far), t = plates(least).find((q) => does(d, q)); if (t !== undefined) put(d, t, 'both'); } return out;
 }

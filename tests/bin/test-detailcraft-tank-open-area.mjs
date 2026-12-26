@@ -72,4 +72,8 @@ console.log('the sizes by family, and the short table of the form');
     for (const [i, size] of SIZES[kind].entries()) { const q = sizeOf({ kind, size, pad: 'auto', proj: null }, { code: 'api650-13', t: 8, CA: 0 }), at = (k) => rows[i].cells[keys.indexOf(k)]; eq([at('od'), at('hole'), at('low'), at('pd')].map((v) => (v === '-' ? null : Number(v))), [q.od, q.hole, q.low, q.pad?.d ?? null], `${kind} ${size}: what is made when it is put in`); } }
   const L = [{ tag: 'B1', area: { asked: true, ok: false, free: 100, worst: { id: 'liquid', ok: false, need: 1000, shell: 100, pad: 200, neck: 50, has: 350, lack: 650, parts: [] } } }, { tag: 'S1', area: { asked: false } }], b = areaBrief(L, 'si', I.t); eq(b.rows.map((r) => [r.tag, r.ok, r.cells.length]), [['B1', false, b.head.length]], 'only those that ask for reinforcement'); ok(b.title.includes('mm²') && b.rows[0].cells.includes('1000') && b.notes.length === 1, 'its unit is in the title');
 }
+{   // a pad of 3 mm that is not enough: what is proposed is never thinner than the 5 mm the table of pads begins with
+  const { open: o0, ...B0 } = tankOfSample(), { chairs: c0, quake: q0, ...C0 } = B0, rec = cleanRec({ ...C0, dia: 22000, open: { list: [{ tag: 'M1', kind: 'man', size: '600', z: 900, at: 70, own: { pt: 3 } }] }, bottom: { ...C0.bottom, beyond: 120 } }), q = buildGen(rec, { profileOf: getProfile }).stats.open[0];
+  eq(q.area.ok, false, '3 mm is not enough'); ok(q.better.length > 0 && q.better.every((b) => b.pt >= 4.99), 'pads of 5 mm or more: ' + JSON.stringify(q.better));
+}
 console.log(`tank-open-area: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
