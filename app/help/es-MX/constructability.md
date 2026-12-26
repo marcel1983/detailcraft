@@ -2,7 +2,7 @@
 title: Revisiones de constructibilidad
 summary: Problemas de lo que un detallista detecta a simple vista: un perno al que una llave no llega, pernos demasiado juntos para el dado, soldaduras de filete fuera de sus límites de tamaño, soldaduras que una antorcha no alcanza y tubos que retienen agua.
 keywords: constructibilidad, llave de tuercas, dado, acceso a pernos, apriete, tamaño de soldadura, soldadura de filete, soldadura mínima, soldadura máxima, agua, agujero de ventilación, agujero de drenaje, galvanizado, sección hueca, problemas
-from: 26102abf
+from: bc2066f9
 ---
 
 DetailCraft busca cinco tipos de problemas que ninguna revisión de resistencia encuentra, y los lista en el panel {{ui:Problemas}}. Son advertencias y notas para revisar, no errores: el modelo se sigue construyendo.
@@ -12,6 +12,10 @@ La revisión corre después de la imagen, poco a poco, para que usted siga traba
 ## Un perno al que una llave no alcanza
 
 Para cada perno, DetailCraft coloca un dado sobre la cabeza y sobre la tuerca. El dado es un cilindro tan ancho como la tuerca de esquina a esquina más una pared de 4 mm, de 60 mm de largo. Si un alma de viga, un patín, una placa o un contraventeo se mete dentro de ese cilindro, el problema indica la conexión, cuántos pernos, qué pieza estorba y a qué distancia está del perno.
+
+También se revisan los pernos de los marcos y las escaleras, y los que usted coloca sueltos. Sus uniones no tienen una conexión que nombrar, así que el renglón da las marcas de las piezas que unen, el lugar y el nivel. Las uniones iguales van en un solo renglón, que dice de cuántos pernos se trata. En estos pernos DetailCraft revisa cada 5 mm a lo largo del dado; en los de una conexión, cada cuarta parte de él, así que puede no ver una placa delgada que esté atravesada fuera de esos cuatro lugares.
+
+No se revisan las anclas ni un perno suelto que atraviesa una sola pieza, porque el modelo no dice a dónde va su tuerca. Una nota dice cuántos de estos hay.
 
 El dado es un dado de impacto típico. Una llave de tuercas necesita menos espacio, y una herramienta más grande, más. Pida a su asistente conectado que ejecute `constructability_check` con otro `socketLength` para ver cómo cambia la respuesta.
 

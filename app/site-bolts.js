@@ -4,7 +4,8 @@
  *
  *   jointPlaces(X) → { list, of }            X: { state, built, marks }. list: boltJoints (bolt-joints.js) with { joined: the marks of what it holds, place: on the grid, level: its name or null, z }
  *                                            of a joint between members the place is that of the joint's own name (conn-names.js), of any other the middle of its bolts, or the grids of the column among
- *                                            what they hold. of: Map(bolt → its joint). Kept while the model is the same
+ *                                            what they hold. of: Map(bolt → its joint). Kept while the model is the same.
+ *                                            With holes, for some of the bolts: built with only those, and their boltedHoles(); not kept
  *   levelText(joint) → the level's name, or how high it is
  *   siteBolts(X, { spare }) → { rows, total, count, spare }
  *     rows   [{ joint, level, place, joined, item: 'bolt' | 'rod', d, length, grade, std?, tight, n }] a size of a joint each, by level, place and what is joined; the anchor rods after all the others.
@@ -31,18 +32,18 @@ import { boltLen, rowLen } from './bolt-text.js';
 export const SPARE = 2, SPARE_MAX = 20;
 const KEPT = new WeakMap(), byWord = new Intl.Collator('en', { numeric: true }).compare;
 
-export function jointPlaces({ state, built, marks }) {
-  const had = KEPT.get(built); if (had && had.marks === marks && had.state === state) return had.out;
+export function jointPlaces({ state, built, marks }, holes = undefined) {
+  const had = !holes && KEPT.get(built); if (had && had.marks === marks && had.state === state) return had.out;
   const members = new Map(state.members.map((m) => [m.id, m])), conns = new Map(state.connections.map((c) => [c.id, c])), look = { member: (id) => members.get(id) || null, connection: (id) => conns.get(id) || null }, of = new Map();
   const markOf = (id) => marks.asmMark.get(id) || marks.partMark.get(id) || '';
   // those through nothing are one joint there; here each by itself, where it is
-  const list = boltJoints({ built, marks }).flatMap((g) => (g.key === 'none' ? g.bolts.map((b, i) => ({ ...g, key: 'none' + (i ? '#' + (i + 1) : ''), bolts: [b], at: b.head })) : [g])).map((g) => {
+  const list = boltJoints({ built, marks, holes }).flatMap((g) => (g.key === 'none' ? g.bolts.map((b, i) => ({ ...g, key: 'none' + (i ? '#' + (i + 1) : ''), bolts: [b], at: b.head })) : [g])).map((g) => {
     const c = g.conn && conns.get(g.conn), ids = g.pieces.length || !c ? g.pieces : [...new Set(membersOf(c).map((id) => marks.asmOf.get(id) || id))];
     let at = c && jointAt(state, c, look);
     if (!at) { const col = ids.map((id) => built.byId.get(id)).find((p) => p?.type === 'column'), m = col && (members.get(col.member ?? col.id) || col), p = m && Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1]) < 1 ? [m.start[0], m.start[1], g.at[2]] : g.at; at = { place: placeOf(state, p, p), level: levelAt(state, g.at[2]), z: g.at[2] }; }
     const q = { ...g, joined: ids.map(markOf).filter(Boolean).sort(byWord).join(' / '), place: at.place, level: at.level?.name ?? null, z: at.level ? at.level.z : at.z }; for (const b of g.bolts) of.set(b, q); return q;
   });
-  const out = { list, of }; KEPT.set(built, { marks, state, out }); return out;
+  const out = { list, of }; if (!holes) KEPT.set(built, { marks, state, out }); return out;
 }
 export const levelText = (q) => q.level ?? lenText(Math.round(q.z));
 export const sparePercent = (state) => state.sheetSetup?.siteSpare ?? SPARE;

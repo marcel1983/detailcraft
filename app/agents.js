@@ -295,7 +295,7 @@ export function detailTools(app) {
       inputSchema: obj({ socketLength: { description: 'Room a socket and wrench need along the bolt, millimeters (default 60).', type: 'number', minimum: 10, maximum: 500 }, socketWall: { description: 'Socket wall around the nut\'s corners, millimeters (default 4).', type: 'number', minimum: 0, maximum: 20 },
         rules: { description: 'Only these rules: access, bolts, weld, weldaccess, water.', type: 'array', maxItems: 5, items: { description: 'A rule name.', type: 'string', enum: ['access', 'bolts', 'weld', 'weldaccess', 'water'] } },
         torchRadius: { description: 'Radius of the welding torch\'s nozzle path for the weld access rule, millimeters (default 10).', type: 'number', minimum: 2, maximum: 50 }, torchReach: { description: 'How far past the nozzle\'s start the path runs, millimeters (default 30).', type: 'number', minimum: 2, maximum: 200 } }),
-      run: (a) => ({ problems: constructability(M().state, app.built(), a).slice(0, LIMIT).map((p) => ({ code: p.code, severity: p.severity, about: p.about, ...p.msg.vars })) }),
+      run: (a) => ({ problems: constructability(M().state, app.built(), { ...a, marks: app.marks() }).slice(0, LIMIT).map((p) => ({ code: p.code, severity: p.severity, about: p.about, ...p.msg.vars })) }),
     },
     {
       name: 'frame_break', group: 'read', title: 'What breaks first',

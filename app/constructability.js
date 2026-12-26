@@ -6,11 +6,13 @@
  *
  *   constructability(state, built, opts) → [problem]
  *   constructSteps(state, built, opts)       the same as a generator that stops after each joint, for who has other things to do in between (late-checks.js): its
- *                                            return value is the list; what it has worked out before it is left stays in opts.cache
+ *                                            return value is the list; what it has worked out before it is left stays in opts.cache. opts.marks: the marks, when who
+ *                                            calls has them, for the bolts no connection made
  *
  * Five rules:
  *   cons.access   a bolt or nut a wrench cannot reach: the socket's cylinder, outward for the socket's length from the head's bearing face or the nut's outer
- *                 face, runs into another part (the beam's web or flange, the column's other flange, a plate).
+ *                 face, runs into another part (the beam's web or flange, the column's other flange, a plate). Every bolt is looked at: also those of
+ *                 frames, stairs and the ones put in by hand (cons-gens.js), but for loose ones through one piece only, which are counted in a note.
  *   cons.bolts    bolts so close that the socket over one touches the head of the next.
  *   cons.weld     fillet weld sizes outside the limits of AISC 360-16 J2.2b and Table J2.4: the smallest by the thinner part's thickness
  *                 (3 mm to 6.35 mm thick, 5 mm to 12.7, 6 mm to 19.05, 8 mm above) and, along an edge of material under 6.35 mm, no bigger than
@@ -33,6 +35,9 @@ import { solidsHeld, seesOf, depthIn, solidIndex } from './clash.js';
 import { Prints, rodMeets, boxOfRod } from './cons-print.js';
 import { mainOf, endAt, kindHas } from './conn-kinds.js';
 import { hardware } from './bolt-size.js';
+import { someLoose, looseJoints, alikeLines } from './cons-gens.js';   // the bolts no connection made
+import { markParts } from './marks.js';
+import { markOpts } from './mark-rules.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
 export const CONS_DEFAULTS = Object.freeze({ socketLength: 60, socketWall: 4, nutRatio: 0.8, headRatio: 0.65, cornersRatio: 1.96, torchRadius: 10, torchReach: 30, rules: ['access', 'bolts', 'weld', 'weldaccess', 'water'] });
@@ -94,12 +99,12 @@ export function* constructSteps(state, built, optsIn = {}) {
   // The answers of joints and welds, by what each hangs on (cons-print.js): equal joints are worked out once, and with `optsIn.cache` (a Map the caller keeps) an edit
   // works out only what it touched. Other options change the answer, so they clear it.
   const cache = optsIn.cache instanceof Map ? optsIn.cache : new Map();
-  const optKey = JSON.stringify({ ...o, cache: undefined });
+  const optKey = JSON.stringify({ ...o, cache: undefined, marks: undefined });
   if (cache.get('opts') !== optKey) { cache.clear(); cache.set('opts', optKey); cache.set('prints', new Prints()); cache.set('joints', new Map()); cache.set('welds', new Map()); }
   const prints = cache.get('prints'), joints = cache.get('joints'), weldsKept = cache.get('welds'), asked = new Set();
   const partLabel = (id) => id;
-  const discs = new Map();
-  const push = (code, severity, vars, about, key) => out.push({ id: 'cons:' + code + ':' + key, code: 'cons.' + code, severity, msg: { key: 'cons.prob.' + code, vars }, about, source });
+  const discs = new Map(), fine = Array.from({ length: Math.ceil(o.socketLength / FINE) + 1 }, (_, i) => Math.min(o.socketLength, i * FINE));
+  const push = (code, severity, vars, about, key, words = '') => out.push({ id: 'cons:' + code + ':' + key, code: 'cons.' + code, severity, msg: { key: 'cons.prob.' + code + (words && '-' + words), vars }, about, source });
 
   if (on.has('access') || on.has('bolts')) {
     const byConn = new Map();
@@ -113,6 +118,21 @@ export function* constructSteps(state, built, optsIn = {}) {
       if (on.has('access')) for (const h of hits) push('access', 'warning', { conn, n: h.n, side: h.side, part: partLabel(h.part), free: r1(h.free), need: o.socketLength }, [{ kind: 'conn', id: conn }], conn + ':' + h.side + ':' + h.part);
       if (on.has('bolts') && worst) push('bolts', 'warning', { conn, spacing: r1(worst.lat), need: r1(worst.need), d: worst.d }, [{ kind: 'conn', id: conn }], conn);
       yield;
+    }
+    if (someLoose(built)) {   // a generator's, a stair's and those put in by hand (cons-gens.js): equal joints are one line
+      const marks = optsIn.marks || markParts(built, markOpts(state)), { joints: list, out: left } = yield* looseJoints({ state, built, marks }), met = [], close = [], markOf = (id) => marks.partMark.get(id) || id; yield;
+      for (const j of list) {
+        const { hits, worst } = jointAnswer(undefined, j.bolts);
+        for (const h of hits) met.push({ joint: j, ...h });
+        if (worst) close.push({ joint: j, n: j.bolts.length, free: worst.lat, need: worst.need, d: worst.d });
+        yield;
+      }
+      const whose = (l) => l.joint.pieces.join('+') + (l.joint.key.match(/#\d+$/)?.[0] || '');
+      if (on.has('access')) {
+        for (const l of alikeLines(met, markOf)) push('access', 'warning', { n: l.n, all: l.all, k: l.k, joined: l.joint.joined, where: l.where, part: l.mark, free: r1(l.free), need: o.socketLength }, l.joint.about, 'gen:' + whose(l) + ':' + l.side + ':' + l.part, 'gen-' + l.side);
+        if (left.length) push('access', 'note', { n: left.length }, left.slice(0, 20).map((b) => ({ kind: 'bolt', id: b.loose })), 'gen:out', 'gen-out');
+      }
+      if (on.has('bolts')) for (const l of alikeLines(close, markOf)) push('bolts', 'warning', { n: l.n, k: l.k, joined: l.joint.joined, where: l.where, spacing: r1(l.free), need: r1(l.need), d: l.d }, l.joint.about, 'gen:' + whose(l), 'gen');
     }
   }
   if (on.has('weld')) {
@@ -189,7 +209,7 @@ export function* constructSteps(state, built, optsIn = {}) {
   /** The bolts of one joint: the parts a socket meets on each side, and the two bolts that are too close. */
   function jointAnswer(conn, list) {
     const org = list[0].head, rods = [], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-    let reach = 0, sig = 'j';
+    let reach = 0, sig = conn ? 'j' : 'k';
     for (const b of list) {
       const ax = unit(b.axis), H = hardware(b), corners = H ? H.corners : o.cornersRatio * b.d, Rs = corners / 2 + o.socketWall, nutT = H ? H.nut + H.washer : o.nutRatio * b.d;
       const sides = on.has('access') ? [
@@ -214,8 +234,9 @@ export function* constructSteps(state, built, optsIn = {}) {
       const hits = new Map();   // side|part → { n, free }
       for (const { side, from, dir, Rs, here } of rods) {
         if (!here.length) continue;
-        const f = firstMet(here, from, dir, Rs);
-        if (!f) continue;
+        const f = firstMet(here, from, dir, Rs, conn ? undefined : fine);
+        if (f && !conn) f.s = justMet(f, here, from, dir, Rs);
+        if (!f || (!conn && f.s >= o.socketLength)) continue;
         const k = side + '|' + f.q.id, h = hits.get(k) || { n: 0, free: Infinity, side, at: no.get(f.q) };
         h.n++; h.free = Math.min(h.free, f.s);
         hits.set(k, h);
@@ -224,8 +245,14 @@ export function* constructSteps(state, built, optsIn = {}) {
     }
     return { worst: a.worst, hits: a.hits.map((h) => ({ ...h, part: near[h.at].id })) };
   }
-  /** The first solid a socket of radius Rs meets, going out from the bolt. */
-  function firstMet(here, from, dir, Rs) {
+  /** Where that is to a millimeter. Only for the bolts no connection made, which are looked at every 5 mm, so that a plate right across is met: the others, at every quarter of the
+      socket, keep the answers people have. */
+  function justMet(f, here, from, dir, Rs) {
+    for (let s = Math.max(0, Math.floor(f.s - FINE) + 1); s < f.s; s++) { const q = firstMet(here, from, dir, Rs, [s]); if (q) { f.q = q.q; return s; } }
+    return f.s;
+  }
+  /** The first solid a socket of radius Rs meets, going out from the bolt; at: how far out it is looked at. */
+  function firstMet(here, from, dir, Rs, at = [0, 1, 2, 3, 4].map((k) => o.socketLength * k / 4)) {
     const [u, v] = perp(dir), p = [0, 0, 0];
     let pts = discs.get(Rs);   // a grid over the socket's disc, an eighth of its radius apart: fine enough to meet a 6 mm web for bolts up to 36 mm; one per radius
     if (!pts) {
@@ -233,9 +260,9 @@ export function* constructSteps(state, built, optsIn = {}) {
       for (let gx = -Rs; gx <= Rs; gx += step) for (let gy = -Rs; gy <= Rs; gy += step) if ((gx || gy) && gx * gx + gy * gy <= Rs * Rs) pts.push([gx, gy]);
       discs.set(Rs, pts);
     }
-    for (let k = 0; k <= 4; k++) {
-      const s = k === 0 ? 0 : (o.socketLength * k) / 4, x = from[0] + dir[0] * s, y = from[1] + dir[1] * s, z = from[2] + dir[2] * s;
-      for (const [gx, gy] of (k === 0 ? [[0, 0]] : pts)) {
+    for (const s of at) {
+      const x = from[0] + dir[0] * s, y = from[1] + dir[1] * s, z = from[2] + dir[2] * s;
+      for (const [gx, gy] of (s === 0 ? [[0, 0]] : pts)) {
         p[0] = x + (u[0] * gx + v[0] * gy); p[1] = y + (u[1] * gx + v[1] * gy); p[2] = z + (u[2] * gx + v[2] * gy);
         for (const q of here) if (inBox(q, p) && depthIn(q, p) > 0.5) return { q, s };
       }
@@ -308,4 +335,5 @@ export function* constructSteps(state, built, optsIn = {}) {
 }
 /** Which of the list before it has its id: the pieces of one rolled member count as one. */
 const same = (list, i) => { const k = list.findIndex((q) => q.id === list[i].id); return k < i ? '=' + k : ''; };
+const FINE = 5;
 const b2grip = (b) => b.grip + 0;

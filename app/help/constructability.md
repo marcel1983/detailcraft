@@ -14,6 +14,10 @@ The check runs after the picture, a little at a time, so you can go on working. 
 
 For every bolt, DetailCraft puts a socket over the head and over the nut. The socket is a cylinder as wide as the nut across its corners plus a wall of 4 mm, 60 mm long. If a beam web, a flange, a plate or a brace stands inside that cylinder, the problem names the connection, how many bolts, which part is in the way and how far from the bolt it is.
 
+The bolts of frames and stairs, and those you place yourself, are looked at too. Their joints have no connection to name, so the line gives the marks of the pieces they join, the place and the level. Joints that are alike are one line that says how many bolts it is about. For these bolts DetailCraft looks every 5 mm along the socket; for those of a connection it looks at every quarter of it, so a thin plate that lies right across, away from those four places, can be missed.
+
+Not looked at: anchor rods, and a loose bolt that goes through only one piece, because the model does not say where its nut goes. One note gives how many of those there are.
+
 The socket is a typical impact socket. A spanner needs less room and a bigger tool more. Ask your connected assistant to run `constructability_check` with another `socketLength` to see how the answer changes.
 
 ## Bolts too close for the socket

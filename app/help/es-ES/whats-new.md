@@ -4,12 +4,13 @@ summary: Armaduras colocadas según una regla, mallas soldadas, plantillas de co
 section: start
 order: 5
 keywords: novedades, whats new, 0.14, 0.14.2, notas de versión, changelog, cambios, versión, funciones nuevas, malla soldada, plantillas de conexión, rigidizadores, solapes, solapes escalonados, separación de barras, montaje, grúas, vista 3D, chapas de testa, soldaduras, lista de soldaduras, lua, scripting, archivos recientes
-from: bcdd33eb
+from: c9bec946
 ---
 
 Esto es lo que cambió en DetailCraft 0.14 respecto a 0.13 y, después, lo nuevo que hay en el laboratorio desde entonces. Notas anteriores: Novedades de la versión 0.12.1 (anterior).
 
 ## En la versión de laboratorio (0.16)
+- **Espacio para la llave en todos los tornillos.** Ahora también se comprueban los tornillos de los pórticos y las escaleras, y los que usted coloca sueltos, con una sola línea para las uniones iguales. Vea [Un tornillo al que una llave no llega](topic:constructability#a-bolt-a-wrench-cannot-reach).
 - **Tornillos en obra por lugar.** Una lista nueva para el equipo de montaje dice cuántos tornillos, pernos de anclaje, tuercas y arandelas de cada medida enviar, con los de repuesto, y a dónde va cada uno: nivel, lugar en los ejes y marcas. Está en {{ui:Más}} de {{ui:Salida}}, en PDF, Excel o CSV, y al final del libro con todas las listas. Un informe propio que use sus columnas nuevas necesita esta versión. Vea [Tornillos en obra por lugar](topic:marks-and-bom#site-bolts-by-place).
 - **Combinaciones de carga fiables.** Generarlas de nuevo sustituye solo las que hizo el programa, y las de servicio ya no desaparecen. Cuando una hipótesis cambia de tipo, las comprobaciones se detienen hasta generar de nuevo las combinaciones. Una combinación escrita dice para qué es, una hipótesis nueva pregunta su tipo, y las que llevan sismo tienen sus números correctos de ASCE 7. Un proyecto guardado con estas marcas necesita esta versión. Véase [Comprobar barras de acero según un código de diseño](topic:design-checks).
 - **El análisis dice qué está mal en el modelo.** Cuando una estructura puede moverse, lista los extremos que no tocan nada, con el miembro más cercano y la separación, antes de hablar de apoyos. El botón de buscar pisos propone solo niveles donde las vigas cierran un recuadro, y usted marca los verdaderos. El segundo orden da el desplazamiento lateral del peor nivel (el número que se mostraba antes podía ser demasiado bajo), no da resultado cuando no se estabiliza y dice cuándo se pidió y no se hizo. Las frecuencias naturales se pueden calcular con varias piezas por miembro. La comprobación de miembros conoce A53, A588 y A1085. Véase [Analizar el pórtico](topic:frame-analysis).

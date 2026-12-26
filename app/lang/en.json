@@ -3191,6 +3191,19 @@
   "nest.summary": "Summary",
   "nest.note": "Beams, columns, braces and stringers by part mark, cut from bars of each profile and material: longest pieces first into the first bar they fit, then each bar bought as the shortest stock length that takes its cuts. Each cut takes the kerf; each bar loses the end trim. A drop at least the keep length goes back to stock, shorter is scrap. Plates are cut from sheet and not nested here.",
   "cons.prob.access": "Connection {conn}: {n} bolts cannot be tightened from the {side} side: {part} is {free} mm from the bolt and a socket needs {need} mm.",
+  "cons.prob.access-gen-head": {
+    "one": "1 of the {all} bolts that join {joined} ({where}): a socket over its head meets {part} after {free} mm, and it needs {need} mm. Look at how it will be tightened.",
+    "other": "{n} of the {all} bolts that join {joined} ({where}): a socket over their heads meets {part} after {free} mm, and it needs {need} mm. Look at how they will be tightened."
+  },
+  "cons.prob.access-gen-nut": {
+    "one": "1 of the {all} bolts that join {joined} ({where}): a socket over its nut meets {part} after {free} mm, and it needs {need} mm. Look at how it will be tightened.",
+    "other": "{n} of the {all} bolts that join {joined} ({where}): a socket over their nuts meets {part} after {free} mm, and it needs {need} mm. Look at how they will be tightened."
+  },
+  "cons.prob.access-gen-out": {
+    "one": "1 loose bolt goes through one piece only, or none, so the room for a wrench was not checked there.",
+    "other": "{n} loose bolts go through one piece only, or none, so the room for a wrench was not checked there."
+  },
+  "cons.prob.bolts-gen": "Bolts that join {joined} ({where}): two of them are {spacing} mm apart, and a socket over one touches the next under {need} mm ({d} mm bolts). Look at how they will be tightened.",
   "cons.prob.bolts": "Connection {conn}: bolts {spacing} mm apart are too close for a socket over one not to touch the next ({need} mm needed for {d} mm bolts).",
   "cons.prob.weld": "{n} connections ({conns}): a {size} mm fillet weld on {t} mm material is outside {limit} mm (AISC 360-16 {which}).",
   "cons.prob.water": "Member {member}: an open upper end of a hollow section lets rain run in. Cap it or give it a drain, or close the tube.",

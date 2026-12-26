@@ -2,7 +2,7 @@
 title: Comprobaciones de constructibilidad
 summary: Problemas de lo que un detallista detecta a simple vista: un tornillo al que una llave no llega, tornillos demasiado juntos para la llave de vaso, soldaduras en ángulo fuera de sus límites de tamaño, soldaduras a las que un soplete no llega y tubos que retienen agua.
 keywords: constructibilidad, llave, llave de vaso, acceso a tornillos, apriete, tamaño de soldadura, soldadura en ángulo, soldadura mínima, soldadura máxima, agua, orificio de ventilación, orificio de drenaje, galvanizado, sección hueca, problemas
-from: 26102abf
+from: bc2066f9
 ---
 
 DetailCraft busca cinco tipos de problema que ninguna comprobación de resistencia encuentra, y los enumera en el panel {{ui:Problemas}}. Son avisos y notas que revisar, no errores: el modelo se construye igualmente.
@@ -12,6 +12,10 @@ La comprobación se hace después de la imagen, poco a poco, para que usted siga
 ## Un tornillo al que una llave no llega
 
 Para cada tornillo, DetailCraft pone un vaso sobre la cabeza y sobre la tuerca. El vaso es un cilindro tan ancho como la tuerca entre sus esquinas más una pared de 4 mm, de 60 mm de largo. Si un alma de viga, un ala, una placa o una diagonal queda dentro de ese cilindro, el problema indica la unión, cuántos tornillos, qué pieza estorba y a qué distancia está del tornillo.
+
+También se comprueban los tornillos de los pórticos y las escaleras, y los que usted coloca sueltos. Sus uniones no tienen una conexión que nombrar, así que la línea da las marcas de las piezas que unen, el lugar y el nivel. Las uniones iguales van en una sola línea, que dice de cuántos tornillos se trata. En estos tornillos DetailCraft mira cada 5 mm a lo largo del vaso; en los de una conexión, cada cuarta parte de él, así que puede no ver una placa delgada que esté atravesada fuera de esos cuatro lugares.
+
+No se comprueban los pernos de anclaje ni un tornillo suelto que atraviesa una sola pieza, porque el modelo no dice a dónde va su tuerca. Una nota dice cuántos de estos hay.
 
 El vaso es una llave de impacto típica. Una llave de boca necesita menos espacio, y una herramienta mayor, más. Pida a su asistente conectado que ejecute `constructability_check` con otro `socketLength` para ver cómo cambia la respuesta.
 
