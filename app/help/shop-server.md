@@ -131,13 +131,37 @@ Pick the pieces, press the right button and choose {{ui:Reserve…}}, or use the
 - One person may have a quarter of the pieces of a project at once, 50 in any case and never more than 2,000. A rack, a platform or a structure made by the assistant counts as one.
 - Who manages the project can end a reservation on the project's page, under {{ui:Reserved pieces}}. The person is told why, and it is written in the history. It also ends when somebody is taken off the project or loses the right to detail.
 - To go back to an earlier version while others have pieces reserved, you are asked to end their reservations first.
-- If you worked without connection, or in a copy, on a piece that somebody has reserved, that change is left out and named. If somebody reserves a piece while you look at the list, you are shown the new list before anything goes in. Your copy stays, and you can join it when the piece is free.
+- If you worked without connection, or in a copy, on a piece that somebody has reserved, that change is left out and named, and you can ask for it from the same list. If somebody reserves a piece while you look at the list, you are shown the new list before anything goes in. Your copy stays, and you can join it when the piece is free.
 
-What still goes on: the shop status, issuing drawings (you are told when somebody is still working on a piece of the drawing), notes on drawings, grids and settings. A neighbor may also move a free piece whose joint reaches yours; you are told, so that you look at that end.
+What still goes on: the shop status, issuing drawings (you are told when somebody is still working on a piece of the drawing), notes on drawings, grids and settings. A neighbor may also move a free piece whose joint reaches yours, as long as nothing made on your piece changes; you are told, so that you look at that end.
+
+### Ask for a change on a reserved piece
+
+A change by somebody else does not go in when it touches a reserved piece, or when it alters what is made on it: a hole, a plate, a cut or a weld, also through a joint with a free neighbor. The change is put back at once and kept, and you can ask for it.
+
+An example: Ana has reserved column C-4, and you connect a beam to it.
+
+1. The joint is put back. The line at the bottom says that Ana has the column and until when. Press the button beside it, **Ask Ana…**
+2. The window shows your change and what is made otherwise on the column: one more plate, one more weld. Write why you need it, if you like, and press {{ui:Ask}}. You can go on working or close the window.
+3. Ana reads the request at the bottom of her window, or the next time she opens the project. The button beside the project's name counts what waits for her. She presses {{ui:Answer…}}, and {{ui:Show it}} takes her to the column.
+4. She chooses one of three:
+   - {{ui:Let this change in}}: what she saw goes in, and nothing else. Her reservation stays.
+   - {{ui:Release the piece}}: the change goes in and her piece is free for everybody.
+   - {{ui:No, say why…}}: nothing changes. She has to write the reason, and you read it as she wrote it.
+5. You are told the answer, also if you come back another day.
+
+- **The yes is checked again.** If the model changed meanwhile and your change would now do something else on her piece, it does not go in: she is shown what is different and answers again. If the change no longer fits, for example because the beam was deleted, both of you are told.
+- **Several changes together.** Changes on the same place that were put back one after another are asked for as one. They go in all or none. A change that touches pieces of two people needs the yes of both.
+- **No answer.** When the reservation ends, your request says so and offers {{ui:Put it in now}}. It never goes in by itself.
+- **Who may answer.** The owner, those let in with {{ui:Let others in…}}, and who manages the project, under {{ui:Requests about reserved pieces}} on its page. The history says who asked, who answered and the reason. Nobody answers a request of his own.
+- **Without connection, or from a copy.** What could not go in stays in the list behind the button beside the project's name, where you can ask for it. When you join a copy, tick the box under what cannot go in.
+- **Limits.** 20 of your requests can wait at once. The same change can be asked for again only with a new note, and three times a day at most. A very large change is refused: ask for it in parts.
+- What was let in on a piece that is still reserved is not undone by you alone: ask for that too.
+- What is made is compared by the program from the model. When a change is too large to compare, the request says that it could not be worked out: look at it together before you say yes.
 
 | | Whom it stops | How it ends | Where it is kept |
 |---|---|---|---|
-| {{ui:Reserve…}} | everybody but you and those you let in | by itself, or you give it back | on the server only, not in the model file |
+| {{ui:Reserve…}} | everybody but you and those you let in; the others can ask you to let a change in | by itself, or you give it back | on the server only, not in the model file |
 | {{ui:Lock}} | everybody, you too, until it is unlocked | somebody with the right unlocks it | in the model |
 | [Sent to production](topic:send-to-production) | everybody, you too, for what would change what the shop was given | somebody with the rights opens a revision or calls it off | in the model |
 
