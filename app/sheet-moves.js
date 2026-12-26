@@ -88,12 +88,14 @@ const head = (tip, from, l, w, like) => { const a = Math.atan2(from[1] - tip[1],
 function symbolOf(items, tip) {
   const lead = items.find((it) => it.k === 'path' && !it.closed && near(it.pts[0], tip) && it.pts.length > 1);
   if (!lead) return null;
+  if (lead.pts.length === 2 && Math.abs(lead.pts[0][1] - lead.pts[1][1]) < 0.01 && !items.some((it) => (it.k === 'path' && it.closed && it.fill && near(it.pts[0], tip)) || (it !== lead && it.k === 'path' && !it.closed && it.pts.length === 2 && near(it.pts[0], lead.pts[1])))) return { bare: true, ref: lead, knee: tip };   // without an arrow (weld-typ.js typSheet)
   const p = lead.pts, z = p[p.length - 1], ref = items.find((it) => it !== lead && it.k === 'path' && !it.closed && it.pts.length === 2 && near(it.pts[0], z) && Math.abs(it.pts[1][1] - z[1]) < 0.01);
   const knee = ref ? z : p.length === 3 ? p[1] : null, end = ref ? ref.pts[1] : z;   // a site weld's leader and line are one stroke
   if (!knee) return null;
   return { lead, ref, knee, broken: ref && p.length === 4, arrow: items.find((it) => it.k === 'path' && it.closed && it.fill && near(it.pts[0], tip)), dir: end[0] < knee[0] ? -1 : 1, run: Math.abs(end[0] - knee[0]) };
 }
 function placeSymbol(items, tip, q, d) {
+  if (q.bare) return items.map((it) => by(it, ...d));
   const l = Math.hypot(...d), k = l < 3 ? (l < 0.01 ? [q.dir * 2, 2.5] : d.map((v) => v * 3 / l)) : d;
   const knee = [tip[0] + k[0], tip[1] + k[1]], dir = Math.abs(k[0]) < 0.01 ? q.dir : k[0] < 0 ? -1 : 1, turn = dir !== q.dir, dy = knee[1] - q.knee[1], dx = knee[0] - q.knee[0];
   const left = (x, s) => (s > 0 ? x : x - q.run), body = left(knee[0], dir) - left(q.knee[0], q.dir), far = q.knee[0] + q.dir * q.run, mirror = (x) => knee[0] - (x - q.knee[0]);

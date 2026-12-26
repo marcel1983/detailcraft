@@ -85,7 +85,7 @@ import { drawBracing, bracingChains, bracingWeldTip, bracingNotes } from './brac
 import { endCutNotes, trimNotes, elevationOutline, saddleNotes, slotNotes } from './end-cut.js';
 import { boltsOf, looseFor } from './sheet-bolts.js';
 import { sheetGenOn, barListOn } from './sheet-gen.js';
-import { typGroups, claimTyp, inSection, placeTyp, typSheet, lookOf, said as saidOnce, weldsNo } from './weld-typ.js';   // alike welds said once
+import { typGroups, claimTyp, inSection, placeTyp, typSheet, apartInSection, unclear, lookOf, said as saidOnce, weldsNo, otherQuality } from './weld-typ.js';   // alike welds said once
 import { sizeOf } from './member-welds.js';
 import { says } from './sheet-says.js';   // what else the sheets of the project say
 import { planTops, elevTops, planNote, elevNote, offLine, isBeam, lineOf } from './plan-says.js';   // the top of steel on plans and elevations
@@ -582,11 +582,13 @@ let AWAY = null;                  // keys of the weld groups (weld-typ.js) that 
 /** The welds of an assembly sheet, those alike together; null without the word 'typ'. */
 function typOf(G, marks) {
   if (!said('typ')) return null;
-  const TY = typGroups(G, { marks, state: MODEL.state, weldId, edits: sheetNow().weldEdits || [], own: G.main.id });
-  for (const g of TY.groups) if (AWAY?.has(g.key)) g.away = true;
+  const TY = typGroups(G, { marks, state: MODEL.state, weldId, edits: sheetNow().weldEdits || [], own: G.main.id, shown: sheetNow().welds });
+  for (const g of TY.groups) if (AWAY?.has(g.key) && !g.by) g.away = true;
   return TY;
 }
-const typNotes = (TY, marks, G, stacked) => { const before = stacked ? 0 : Math.max(0, -G.ext[0][0]), away = TY.groups.filter((g) => g.away); return [...TY.kinNotes((w) => weldWords(w, marks), before), ...(away.length ? [t('typ.sheet.see', { n: away.reduce((n, g) => n + g.n, 0), sheet: '{typ}' })] : [])]; };
+const typNotes = (TY, built, marks, G, row, stacked) => [...TY.kinNotes((w) => weldWords(w, marks), stacked ? 0 : Math.max(0, -G.ext[0][0])), ...otherQuality(MODEL.state, built, marks, row), ...typSee(TY, row)];
+/** Which sheet has the symbols that this one has no clear place for: it stays on this one when the other notes go. */
+const typSee = (TY, row) => { const away = TY.groups.filter((g) => g.away); return away.length ? [t('typ.sheet.see', { n: away.reduce((n, g) => n + g.n, 0), sheet: weldsNo(row.mark) })] : []; };
 /** The sheet drawn again with those groups on a sheet of their own, `more` besides the ones that are there already. */
 function withAway(more, fn) { const was = AWAY; AWAY = new Set([...(was || []), ...more.map((g) => g.key)]); try { return fn(); } finally { AWAY = was; } }
 const typRoom = () => ({ x0: 13, x1: SHEET.w - 13, y0: 13, y1: SHEET.h - 28, fixed: true, far: true, boxes: SHEET.strip ? [] : [{ x0: SHEET.w - TB.w - 122, x1: SHEET.w, y0: 0, y1: Math.max(54, TB.h + 12) }] });
@@ -617,7 +619,7 @@ export function withSheet(o, fn) {
     if (has('asmDims')) ASM_DIMS = o.asmDims;
     if (has('asm3d')) ASM_3D = o.asm3d;
     if (has('hiddenLines')) HIDDEN = o.hiddenLines;
-    const run = has('scale') ? () => drawnOn({ scale: o.scale, said: o.said || null, letters: o.letters || null, welds: o.welds || null, rollNote: o.rollNote || '', weldEdits: o.weldEdits || null }, fn) : fn;
+    const run = has('scale') ? () => drawnOn({ scale: o.scale, said: o.said || null, letters: o.letters || null, welds: o.welds || null, rollNote: o.rollNote || '', weldEdits: o.weldEdits || null, weldPages: o.weldPages || null }, fn) : fn;
     return o.dims ? withDims(o.dims, run) : run();
   } finally {
     Object.assign(SHEET, was[0]); Object.assign(TB, was[1]);
@@ -1145,7 +1147,7 @@ export function assemblyGeometry(built, marks, mainId) {
     const at = new Map(welds.filter((w) => w.hand).map((w) => [w, loc(handTip(w)).map((v) => Math.round(v))]));
     welds.sort((p, q) => { const a = at.get(p), b = at.get(q); return !a || !b ? !!a - !!b : a[0] - b[0] || a[2] - b[2] || a[1] - b[1]; });
   }
-  return { main, asBuilt, subs, placed, boxes, holes, bolts, welds, ext, face, section: pd, studs, fieldStuds, shift: (id) => moved.get(id) || 0, handAt: (w) => loc(w.spot || handTip(w)), handEnds: (w) => { const p = w.sides === 'far' && w.pathFar ? w.pathFar : w.path; return [loc(p[0]), loc(p[p.length - 1])]; } };   // shift: how far along the member a part is drawn from its place, on a rolled one
+  return { main, asBuilt, subs, placed, boxes, holes, bolts, welds, ext, face, section: pd, studs, fieldStuds, shift: (id) => moved.get(id) || 0, at: loc, handAt: (w) => loc(w.spot || handTip(w)), handEnds: (w) => { const p = w.sides === 'far' && w.pathFar ? w.pathFar : w.path; return [loc(p[0]), loc(p[p.length - 1])]; } };   // shift: how far along the member a part is drawn from its place, on a rolled one
 }
 /** How a view of an assembly looks at it (S.view): R and U in the assembly's own [x, u, v]; ids the parts it shows (all). */
 const asmLook = (G, R, U, ids = [G.main, ...G.subs].map((p) => p.id)) => {
@@ -1254,7 +1256,7 @@ function nodeSections(S, cuts, { G, p, main, holes, noHoles, welds, beside, keep
     for (const b of c.boxes) { const at = Math.max(...b.pts.map((q) => q[1])); if (!names.has(b.mark) || names.get(b.mark).at < at) names.set(b.mark, { at, b }); }
     const [u0, u1] = rg(0), [v0, v1] = rg(1), dm = trueReach(c.boxes, (b) => b.pts.map((q) => [q[1], q[2]]), [[-b2, -d2], [b2, d2]], [u0, u1, v0, v1]);
     const tubes = DS.edges ? c.boxes : [], tu = acrossStations(G, tubes, 1), tv = acrossStations(G, tubes, 2);
-    return { c, u0, u1, v0, v1, dm, hs, tu, tv, names, ws: sectionWelds(c.boxes, welds, p, G.handAt, TY && ((w) => inSection(TY, w, c.letter))), hl: axis ? holeSizes(holes.filter((h) => h.part !== main && Math.abs(h.a[0]) > 0.99 && c.boxes.some((b) => b.part === h.part)), H) : [], us: uniq([dm[0], -b2, b2, dm[1], ...tu, ...hs.map((h) => h.c[1])]), vs: uniq([dm[2], -d2, d2, dm[3], ...tv, ...hs.map((h) => h.c[2])]), wide: Math.max(...[...names.keys()].map((m) => textWidth(m, H))) };
+    return { c, u0, u1, v0, v1, dm, hs, tu, tv, names, ws: sectionWelds(c.boxes, welds, p, G.handAt, TY && ((w) => inSection(TY, w, c.letter)), G), hl: axis ? holeSizes(holes.filter((h) => h.part !== main && Math.abs(h.a[0]) > 0.99 && c.boxes.some((b) => b.part === h.part)), H) : [], us: uniq([dm[0], -b2, b2, dm[1], ...tu, ...hs.map((h) => h.c[1])]), vs: uniq([dm[2], -d2, d2, dm[3], ...tv, ...hs.map((h) => h.c[2])]), wide: Math.max(...[...names.keys()].map((m) => textWidth(m, H))) };
   });
   for (const s of list) { s.wide = Math.max(s.wide, ...s.ws.map((q) => q.wide), ...s.hl.map((q) => q.wide)); s.tall = (s.names.size + s.hl.length) * 4 + s.ws.reduce((a, q) => a + q.tall, 0); }
   const left = far(20) + 4, under = far(20) + 2, need = (s, n) => ({ w: left + (s.u1 - s.u0) / n + 10 + s.wide, h: 9 + (axis && (s.hs.length || s.tu.length) ? 8 : 0) + Math.max((s.v1 - s.v0) / n, s.tall) + (axis ? 17 : under) });
@@ -1315,6 +1317,7 @@ function nodeSections(S, cuts, { G, p, main, holes, noHoles, welds, beside, keep
     }
     S.T(s.c.letter + '–' + s.c.letter + '  ' + ratio(n), U((s.u0 + s.u1) / 2), y - 5, 2.6, { bold: true, align: 'center' });
     });
+    if (TY) unclear(S, TY, fr, true);
   });
   return true;
 }
@@ -1322,7 +1325,7 @@ function nodeSections(S, cuts, { G, p, main, holes, noHoles, welds, beside, keep
  * The welds of a section's parts to the member: [{ w, at: [u, v], wide, tall }], the same weld of parts with one mark once, its arrow at the
  * joint: the flange a grooved weld belongs to, where a plate meets the section, or the section's own edge on an end plate.
  */
-function sectionWelds(boxes, welds, p, where = null, typ = null) {   // where: a weld put in by hand → its place, [x, u, v]; typ: a weld → its group (weld-typ.js), or null when it is said elsewhere
+function sectionWelds(boxes, welds, p, where = null, typ = null, G = null) {   // where: a weld put in by hand → its place, [x, u, v]; typ: a weld → its group (weld-typ.js), or null when it is said elsewhere
   const out = new Map(), edge = p.loops[0], b2 = p.width / 2, d2 = p.depth / 2, off = (q) => Math.min(...edge.map((a, i) => { const b = edge[(i + 1) % edge.length], dx = b[0] - a[0], dy = b[1] - a[1], f = Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(q[0] - a[0] - f * dx, q[1] - a[1] - f * dy); }));
   for (const b of boxes) for (const w of welds) {
     const own0 = typ && typ(w); if (!w.between.includes(b.part.id) || (typ && !own0)) continue;
@@ -1337,12 +1340,13 @@ function sectionWelds(boxes, welds, p, where = null, typ = null) {   // where: a
       const on = loop.flatMap((q, i) => { const r = loop[(i + 1) % loop.length]; return [0.1, 0.3, 0.5, 0.7, 0.9].map((f) => [q[0] + (r[0] - q[0]) * f, q[1] + (r[1] - q[1]) * f]); }).map((q) => ({ q, d: off(q) })), least = Math.min(...on.map((o) => o.d)), by = on.filter((o) => o.d < least + 1).map((o) => o.q);
       at = by.reduce((a, q) => (q[0] > a[0] + 0.5 || (Math.abs(q[0] - a[0]) <= 0.5 && q[1] > a[1]) ? q : a));
     }
-    if (typ) { if (out.has(own0) && out.get(own0).at[0] >= at[0] - 0.5) continue; const [wide, [down, up]] = sizeOf({ w, look: lookOf(KIT, own0, w) }, KIT); out.set(own0, { w, g: own0, at, wide: wide + 2, tall: 2 * Math.max(down, up) + 1.4 }); continue; }
+    if (typ) { if (out.has(own0) && out.get(own0).at[0] >= at[0] - 0.5) continue; out.set(own0, { w, g: own0, at }); continue; }
     const k = b.mark + '|' + JSON.stringify([w.kind, w.size, w.zone || 0, weldLook(w)]) + (w.hand || w.spot ? '|' + at.map((n) => Math.round(n / 5)) : ''), g = w.groove?.angle;
     if (out.has(k) && out.get(k).at[0] >= at[0] - 0.5) continue;
     const own = w.hand ? drawWeld({ P() {}, C() {}, T() {} }, { knee: [0, 0], dir: 1, h: 2 }, weldFrom(w)) : null;
     out.set(k, { w, at, tall: own ? own.y1 - own.y0 + 2.5 : g ? 13 : 8, wide: own ? own.x1 + 8 : g ? 42 : w.size ? 16 : 8 + textWidth(t('sheet.weld.tbd'), 2) });
   }
+  if (typ) { apartInSection(G, out); for (const q of out.values()) { const [wide, [down, up]] = sizeOf({ w: q.w, look: lookOf(KIT, q.g, q.w) }, KIT); Object.assign(q, { wide: wide + 2, tall: 2 * Math.max(down, up) + 1.4 }); } }
   return [...out.values()];
 }
 /** What two parts must share to stand in one section besides their mark and place: the holes as the section shows them, and their welds. */
@@ -1483,7 +1487,8 @@ function shopNotes(G, marks, stacked = false, rollOn = '') {   // stacked: the v
   const own = sheetNow().welds, byHand = (w) => !!own?.has(weldId(w));   // a symbol changed on this sheet only: the notes send to it, not to the model's weld
   for (const [weld, n] of count(G.welds.filter((w) => !byHand(w)).map((w) => weldWords(w, marks))))
     notes.push(t('sheet.weld.note', { weld, n }));
-  for (const what of new Set(G.welds.filter(byHand).map((w) => [...new Set(w.between)].map((id) => marks.partMark.get(id)).join(' + ')))) notes.push(t('sheet.weld.here', { marks: what }));
+  const onPage = sheetNow().weldPages, saidThere = new Set(G.welds.filter(byHand).map((w) => { const names = [...new Set(w.between)].map((id) => marks.partMark.get(id)).join(' + '); return onPage?.has(weldId(w)) ? t('typ.sheet.here', { marks: names, sheet: weldsNo(marks.asmMark.get(main.id)) }) : t('sheet.weld.here', { marks: names }); }));
+  notes.push(...saidThere);
   for (const note of new Set(G.welds.filter((w) => w.slot && !slotsOf([main, ...G.subs].find((q) => q.id === w.between[0]) || {}).some((c) => c.end)).map((w) => t('sheet.tube-slot', { mark: marks.partMark.get(w.between[0]), plate: marks.partMark.get(w.between[1]), t: fmt1(w.slot.t), lap: lenText(w.slot.lap) })))) notes.push(note);
   for (const q of new Map([main, ...G.subs].map((x) => [marks.partMark.get(x.id), x])).values()) for (const n of [...endCutNotes(q), ...trimNotes(q), ...saddleNotes(q), ...slotNotes(q, q === main ? before : 0)]) notes.push(marks.partMark.get(q.id) + ': ' + n);
   for (const q of new Map([main, ...G.subs].filter((x) => x.curve || x.bends || x.shell).map((x) => [marks.partMark.get(x.id), x])).values()) notes.push(t(q.shell ? 'sheet.formed-on' : q.curve ? (q === main ? 'roll.asm.main' : 'roll.asm.sub') : q === main ? 'sheet.bent' : 'sheet.bent-on', { mark: marks.partMark.get(q.id), r: q.curve?.kind ? radiiText(q) : lenText(q.curve ? q.curve.R : 0), n: q.bends ? q.bends.bends.length : 0, where: rollOn }));   // curve.js / bend.js: the views show the main part as cut, the 3D view formed
@@ -1527,7 +1532,7 @@ function stackedSheet(built, marks, row) {
   const joints = splicesOf(marks.partMark.get(main.id));
   if (!boxes.length && !joints.length) return null;
   const TY0 = typOf(G, marks);
-  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...(spanOf(built, marks, row, G)?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(TY0 ? typNotes(TY0, marks, G, true).map((q) => q.replace('{typ}', weldsNo(row.mark))) : []), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G, row), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
+  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...(spanOf(built, marks, row, G)?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(TY0 ? typNotes(TY0, built, marks, G, row, true) : []), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G, row), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   // the notes as they are, and with those of the marked end in shorter lines, for a sheet whose title block leaves them less room
   const blocks = [notes, ...(ends.length ? [[...ends.flatMap((q) => wrapped(q, 100, 2.1)), ...notes.slice(ends.length)]] : [])].map((lines) => ({ lines, nb: { x0: 20, x1: 20 + (Math.max(...lines.map((q) => textWidth(q, 2.1))) + 4), y0: 14, y1: 14 + (lines.length * 4.4 + 8) } }));
@@ -1575,7 +1580,7 @@ function stackedSheet(built, marks, row) {
     const xs = b ? b.pts.map((r) => r[0]) : [], vs = b ? b.pts.map((r) => r[2]) : [], x = q ? q[0] : Math.min(...xs) >= L - 2 ? L : Math.max(...xs) <= 2 ? 0 : (Math.min(...xs) + Math.max(...xs)) / 2, v = q ? q[2] : w.zone ? w.zone * h2 : Math.max(-h2, Math.min(h2, Math.max(...vs))), faced = shaped(w.groove) && w.open ? dot(w.open, main.frame.x) : 0;
     return { tip: [X(x), Y(v)], right: Math.abs(faced) > 0.7 ? faced > 0 : x < L / 2, view: 'stack:F', top: hi, low: lo };
   };
-  const noClear = placeTyp(KIT, own.S, TY, tipOf, { ...typRoom(), force: true }); if (noClear.length) return withAway(noClear, () => stackedSheet(built, marks, row));
+  const noClear = placeTyp(KIT, own.S, TY, tipOf, { ...typRoom(), to: ([x, , v]) => ({ tip: [X(x), Y(v)] }), force: true }); if (noClear.length) return withAway(noClear, () => stackedSheet(built, marks, row));
   return TY.groups.some((g) => g.away) ? [own, ...typSheet({ ...FORM_KIT, weldId }, { mark: row.mark, TY, words: (w) => weldWords(w, marks) })] : own;
 }
 
@@ -1985,7 +1990,8 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     const q = tipAt(w, b); if (w.hand && !w.allRound) alongHand(w, q.tip, q.right);
     return { ...q, view: 'front', top: frontTop, low: q.tip[1] < Yf(-h2) + 0.6 ? frontLow : null };
   };
-  if (TY) placeTyp(KIT, S, TY, typTip, { x0: 13, x1: X(ex[1]) + 40, y1: Hs - 28, title: fHead, away: 45 });
+  const typTo = ([x, , v]) => ({ tip: [X(x), Yf(v)] });
+  if (TY) placeTyp(KIT, S, TY, typTip, { to: typTo, x0: 13, x1: X(ex[1]) + 40, y1: Hs - 28, title: fHead, away: 45 });
   if (dense) { S.taken.push(textBox(fTitle, X0, fHead.y, 2.8, { bold: true })); 
     for (const q of places) { const w = textWidth(q.marks.join(', '), 2.2) / 2, y = q.y > Yf(-h2) + 0.1 && q.y < Yf(h2) + 0.1 ? Yf(h2) : q.y; S.mark('mark', q.ids[0], [q.x, q.y], () => S.labelFree(q.marks.join(', '), [[q.x, y + 1.5, { align: 'center' }], [q.x - w - 1, y + 1.5, { align: 'center' }], [q.x + w + 1, y + 1.5, { align: 'center' }]], 2.2, [[q.x, q.y - 0.6]])); }
     const at = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].map((f) => X(L * f)); S.mark('mark', main.id, [at[0], Yf(h2)], () => S.labelFree(mainMark, at.map((x) => [x, Yf(h2) + 2, { align: 'center', bold: true }]), 2.6, [[at[0], Yf(h2)]])); }
@@ -2118,7 +2124,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   }
   const notes = shopNotes(G, marks, false, !roll ? '' : !away ? t('roll.where.here') : roll.page.plan ? t('roll.where.sheet', { sheet: onPage('A-' + asmMark) }) : t('roll.small'));
   notes.unshift(...saidEnds(built, marks, row), ...(spanned ? [spans.sloped].filter(Boolean) : spans?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, true, off, leanNo(asmMark)));
-  if (TY) notes.push(...typNotes(TY, marks, G, false).map((q) => q.replace('{typ}', weldsNo(asmMark))));
+  if (TY) notes.push(...typNotes(TY, built, marks, G, row, false));
   if (unseen) notes.push(t('sheet.field.no-room', { n: unseen }));
   if (ASM_DIMS === 'plates') { if (holes.length) notes.push(t('sheet.dims-holes')); }
   else if (LOCATE) { if (holes.some((h) => h.part !== main) && DS.holes) notes.push(t('sheet.dims-locate')); if (leans.size) notes.push(t('sheet.dims-lean')); }
@@ -2135,10 +2141,11 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   const pitch = Math.min(4.4, Math.max(2.3, (band - 55) / each));
   // still too many for a small sheet: all of them wherever the sheet has room, rather than over the title block
   const deep = 5 + 3 * notes.length, room = band - pitch * each < 53 && freeRoom(sheetBoxes(S), { x0: 13, y0: 13, x1: W - 13, y1: Hs - 30 }, (w, h) => (w >= colW && h >= deep + 3 ? 1e6 - w * h : 0));
-  const noted = S.items.length, moved = (newStair || written()) && !room && band - pitch * each < 53 ? notes.splice(0, notes.length, t('sheet.asm.more.see', { mark: notesNo(asmMark) })) : null;   // a stair's landing, and any piece with the sheets written the newer way: they go on a sheet of their own
+  const noted = S.items.length, see = TY ? typSee(TY, row).flatMap((q) => wrapped(q, 150, 2.1)) : [], moved = (newStair || written()) && !room && band - pitch * each < 53 ? notes.splice(0, notes.length, t('sheet.asm.more.see', { mark: notesNo(asmMark) }), ...see).filter((q) => !see.includes(q)) : null;   // a stair's landing, and any piece with the sheets written the newer way: they go on a sheet of their own
   if (room) { S.T(t('sheet.notes'), room.x0 + 2, room.y1 - 4, 2.6, { bold: true }); notes.forEach((n, i) => S.T(n, room.x0 + 2, room.y1 - 5 - 3 * (i + 1), 2.1)); }
   else S.T(t('sheet.notes'), x0, band + 2, 2.6, { bold: true });
-  if (!room) notes.forEach((n, i) => S.T(n, x0 + Math.floor(i / each) * colW, band - pitch * (i % each + 1), 2.1));
+  if (moved && see.length) notes.forEach((n, i) => S.T(n, x0, band - Math.min(4.4, Math.max(2.6, (band - 53) / notes.length)) * (i + 1), 2.1));
+  else if (!room) notes.forEach((n, i) => S.T(n, x0 + Math.floor(i / each) * colW, band - pitch * (i % each + 1), 2.1));
   S.says('notes', notes, noted);
 
   S.T(t('sheet.asm.title', { mark: asmMark }), 22, Hs - 18, 4.2, { bold: true });
@@ -2157,7 +2164,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   if (homeless.length && written()) return assemblySheet(built, marks, row, i, atLeast, apart, new Set([...(off || []), ...homeless.map((b) => b.part.id)]));   // the notes above say on which sheet to look
   const noRoom = slant.length ? leanSheet(leanKit, G, written() ? slant.filter((b) => off?.has(b.part.id)) : homeless, asmMark) : [];
   if (ASM_3D && G.subs.length) view3d(S, G);
-  const noClear = TY ? placeTyp(KIT, S, TY, typTip, { ...typRoom(), force: true }) : [];   // farther off, with a longer leader
+  const noClear = TY ? placeTyp(KIT, S, TY, typTip, { ...typRoom(), to: typTo, force: true }) : [];   // farther off, with a longer leader
   if (noClear.length) return withAway(noClear, () => assemblySheet(built, marks, row, i, atLeast, apart, off));
   const typMore = TY?.groups.some((g) => g.away) ? typSheet({ ...FORM_KIT, weldId }, { mark: asmMark, TY, words: (w) => weldWords(w, marks), before: Math.max(0, -ex[0]) }) : [];
   const own = { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: nx !== nv ? ratio(nx) + ' / ' + ratio(nv) : ratio(nx), S, sortKey: i, asm: G };
