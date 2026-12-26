@@ -24,7 +24,7 @@ export class Near {
     for (const op of ops) if (op.path?.[0] === 'members' && op.path[1]?.[0] === '#' && !QUIET.has(op.path[2])) out.add(op.path[1].slice(1));
     return out.size ? out : null;
   }
-  after(who, moved) {
+  after(who, moved, know = null) {   // know: who has just let it in
     if (!moved) return;
     const V = this.R.reserve.held, t = this.R.now(), held = this._held(who), zoned = !!who.zones && this.people.length > 0;
     const { state } = this.R.model, by = new Map(state.members.map((m) => [m.id, m])), pairs = new Map(), place = new Map(), at = (m) => { if (!place.has(m.id)) place.set(m.id, placeIn(state, 'members', m)); return place.get(m.id); };
@@ -34,7 +34,7 @@ export class Near {
     if (this.told.size > 5000) this.told.clear();
     const zones = new Map(zoned ? this.people.map((p) => [p.id, p.zones]) : []);
     for (const id of new Set([...zones.keys(), ...[...pairs.values()].map((x) => x[2]).filter(Boolean)])) {
-      if (id === who.id) continue; const p = { id, zones: zones.get(id) };
+      if (id === who.id || know?.has(id)) continue; const p = { id, zones: zones.get(id) };
       const l = [...pairs].filter(([k, [, m, other]]) => { const key = [who.id, p.id, k].join(' '); if (t - (this.told.get(key) ?? -Infinity) < AGAIN || !(other === id || (p.zones && !covered(who.places || [], at(m)) && covered(p.zones, at(m))))) return false; this.told.set(key, t); return true; }); if (!l.length) continue;
       const b = { dc: 'near', by: who.name, n: l.length, at: new Date(t).toISOString(), list: l.slice(0, MOST).map(([, [m, on, other]]) => ({ what: of(m), on: of(on), ...(other === id ? { res: true } : {}) })) }, to = [...this.R.conns].filter(([, x]) => x.who.id === p.id);
       if (to.length) for (const [conn] of to) this.R.send(conn, { t: 'warn', b }); else this.R.large.tell(p.id, b);

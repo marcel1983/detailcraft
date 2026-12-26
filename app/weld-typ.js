@@ -2,7 +2,7 @@
 /**
  * weld-typ.js — the welds of an assembly sheet, those alike said once with how many they are (the word 'typ' of sheet-says.js). No DOM.
  * A weld of the assembly is in one group and a group has one symbol, so the counts of a sheet add up to its welds. Two welds are alike when all that the model says of them is the same but where they are:
- * the pieces by their marks, the kind of place, kind, size, length, sides, preparation and which way it opens, shop or site, what its tail says, its class and its treatment. What this file does not know
+ * the pieces by their marks, the kind of place, kind, size, length, sides, preparation and which way it opens, shop or site, what its tail says, its class, its treatment and its filler metal. What this file does not know
  * tells two welds apart; it never puts them together. AISC Detailing for Steel Construction, 3rd ed., p. 4-29 and 7-42: one symbol with "Typ" in its tail holds for all pieces with that mark on the
  * shipping piece, unless another one is shown.
  *
@@ -31,12 +31,14 @@ import { crc32 } from './zip.js';
 import { weldFrom, drawWeld } from './weld-symbol.js';
 import { handTip, seams } from './hand-welds.js';
 import { effective } from './weld-list.js';
+import { fillerOf } from './weld-filler.js';
 import { placedSymbols, sizeOf } from './member-welds.js';
 import { itemBox, strokes, through } from './sheet-moves.js';
 
 export const WELDS = ':r7', weldsNo = (mark) => 'A-' + mark + ' W';   // after the assembly's id, as asm-more-sheet.js has ':r3'
 /** Which sheet of symbols of its assembly an id is of: 0 the first, or null. */
 export const pageOf = (id) => { const q = /^assembly:.*:r7([1-9]\d{0,2})?$/.exec(id); return q ? +(q[1] || 0) : null; };
+const fillOf = (state, w, asm) => (state ? fillerOf(state, { hand: w.hand, conn: w.conn, asm }, { field: !!w.field, kind: w.kind }).name : '');
 /** What says which weld it is or where, not what: `hand` the id of one put in by hand, `where` its words in a language. */
 const PLACE = new Set(['conn', 'between', 'where', 'whereKey', 'hand', 'id', 'key', 'member', 'at', 'tip', 'spot', 'path', 'pathFar', 'open', 'length', 'lineLength', 'zone', 'also', 'gen', 'stair', 'plant']);
 const round = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 + 0 : Array.isArray(v) ? v.map(round) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, round(v[k])])) : v);
@@ -44,7 +46,7 @@ const crc = (o) => crc32(new TextEncoder().encode(JSON.stringify(o))).toString(1
 
 export function strictKey(w, state = null, asm = null) {
   const q = state ? effective(state, { conn: w.conn || null, asm }) : { cls: '', treatment: '' };
-  return JSON.stringify([!!w.hand, ...Object.keys(w).filter((k) => !PLACE.has(k) && w[k] !== undefined && w[k] !== false && w[k] !== null && w[k] !== '').sort().map((k) => [k, round(w[k])]), Math.round(w.length || 0), Math.round(w.lineLength || 0), q.cls, q.treatment]);
+  return JSON.stringify([!!w.hand, ...Object.keys(w).filter((k) => !PLACE.has(k) && w[k] !== undefined && w[k] !== false && w[k] !== null && w[k] !== '').sort().map((k) => [k, round(w[k])]), Math.round(w.length || 0), Math.round(w.lineLength || 0), q.cls, q.treatment, ...[fillOf(state, w, asm)].filter(Boolean)]);
 }
 
 /** Of a weld in its assembly: the pieces it joins but for the main one, the kind of place, and its middle along it. */
@@ -118,6 +120,7 @@ export function typGroups(G, { marks, state = null, weldId, edits = [], own = G.
     if (unlike((v) => !!v.field)) out.push(t(w.field ? 'typ.field' : 'typ.shop'));
     if (unlike((v) => q(v).cls)) out.push(q(w).cls ? t('typ.class', { c: q(w).cls }) : t('typ.class.none'));
     if (unlike((v) => q(v).treatment)) out.push(q(w).treatment || t('typ.treat.none'));
+    if (unlike((v) => fillOf(state, v, own))) { const f = fillOf(state, w, own); out.push(f ? t('typ.fill', { f }) : t('typ.fill.none')); }
     return out.length ? ', ' + out.join(', ') : '';
   };
   const kinNotes = (words, before = 0) => [...same.values()].flatMap((all) => {

@@ -34,13 +34,14 @@ const DO = {
     Store.make(dir, m.toJSON(), { by: who.name, byId: who.id });
     return { warnings };
   },
-  open({ guard, zoned = [], people = null }) { room = new Room(new Store(dir, { keep }), { guard, act: (act) => parentPort.postMessage({ act }), send: (c, m) => post(c, m), all: (m, except) => post(null, m, except ?? null), drop: (c) => parentPort.postMessage({ drop: c }) }); const r = room.open(); room.near.people = zoned; room.reserve.setPeople(people); setInterval(() => { try { room.reserve.tick(); } catch (e) { parentPort.postMessage({ trouble: String(e?.stack || e).slice(0, 2000) }); } }, 10e3).unref(); return { ...r, warnings: room.warnings }; },
+  open({ guard, zoned = [], people = null }) { room = new Room(new Store(dir, { keep }), { guard, act: (act) => parentPort.postMessage({ act }), send: (c, m) => post(c, m), all: (m, except) => post(null, m, except ?? null), drop: (c) => parentPort.postMessage({ drop: c }) }); const r = room.open(); room.near.people = zoned; room.reserve.setPeople(people); setInterval(() => { try { room.reserve.tick(); room.asks.tick(); } catch (e) { parentPort.postMessage({ trouble: String(e?.stack || e).slice(0, 2000) }); } }, 10e3).unref(); return { ...r, warnings: room.warnings }; },
   leave: ({ conn }) => room.leave(conn),
   who: ({ conn, who }) => room.setWho(conn, who),
   guard: ({ guard }) => room.setGuard(guard),
-  people: ({ people }) => { room.reserve.setPeople(people); return true; },
+  people: ({ people }) => { room.reserve.setPeople(people); room.asks.changed(); return true; },
   reserveList: ({ who }) => room.reserve.list(who), reserve: ({ who, ...how }) => room.reserve.take(who, how),
   reserveDo: ({ who, id, what, ...a }) => { const V = room.reserve; return what === 'longer' ? V.longer(who, id, a.hours) : what === 'end' ? V.end(who, id, a.why) : what === 'give' ? V.give(who, id, a.ids) : what === 'with' ? V.share(who, id, a.with) : what === 'unask' ? V.unask(who, id) : V.ask(who, id, a.note); },
+  asks: async ({ who, what, id, rs, user, ids, ...a }) => { const A = room.asks; if (what === 'look' || what === 'add') await A.soon(who, a.sets); return what === 'list' ? A.list(who) : what === 'look' ? A.look(who, a.sets) : what === 'add' ? A.add(who, a) : what === 'plan' ? A.plan(who, a.plan, a.on ? a.note : null) : what === 'answer' ? A.answer(who, id, a) : what === 'go' ? A.go(who, id) : what === 'drop' ? A.drop(who, id) : what === 'all' ? A.full(who, id) : what === 'seen' ? A.seen(who, ids) : A.whole(who, rs, user, a); },
   zoned: ({ zoned }) => { room.near.people = zoned; return true; }, zones: ({ zones }) => zonePlan(room.model.state, zones), lineUp: ({ zone }) => lineUp(room.model.state, zone), reach: ({ people }) => reachOf(() => ({ state: room.model.state, q: room.q }), people),
   info: () => ({ q: room.q, people: [...room.conns.values()].map((x) => x.who.name), members: room.model.state.members.length, name: room.model.state.name, phases: room.model.state.phases }),
   versions: () => room.versions(), edits: ({ q }) => room.edits(q),

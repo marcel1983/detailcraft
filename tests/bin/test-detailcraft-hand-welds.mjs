@@ -123,8 +123,8 @@ g.m.undo(); g.m.undo();
 ({ built, marks } = g.made());
 {
   const rows = W.weldRows(g.m.state, built, marks), r = rows.find((x) => x.hand === id);
-  ok(W.columnsOf(rows).length === W.COLUMNS.length + 7 && r.length === 600 && r.line === 300 && r.sides === 'both' && r.field === 'shop', 'its row: ' + JSON.stringify(r));
-  const csv = W.weldCsv(rows).split('\r\n'); ok(csv[0].startsWith(W.weldCsv([]).split('\r\n')[0] + ','), 'the new columns are the last');
+  ok(W.columnsOf(rows).slice(0, W.COLUMNS.length + 7).join() === [...W.COLUMNS, ...W.HAND_COLUMNS].join() && r.length === 600 && r.line === 300 && r.sides === 'both' && r.field === 'shop', 'its row: ' + JSON.stringify(r));
+  const csv = W.weldCsv(rows).split('\r\n'); ok(csv[0].startsWith(W.weldCsv([]).split('\r\n')[0].split(',Size that counts')[0] + ','), 'the new columns are the last');
   ok(r.id === '1' && csv.some((l) => l.includes(',1,300,')), 'called by its number, not by its id: ' + r.id);
   ok(JSON.parse(W.weldJson(rows, 'x')).welds.some((x) => x.id === id && x.line === 300), 'and in the JSON');
 }
@@ -269,7 +269,7 @@ const pathOf = (a, y = a.y) => a.made().built.welds.find((x) => x.hand === y)?.p
 {
   const m = new Md.Model(Md.starterState('Made up')); let c, r, j; m.change('a', (tx) => { c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, 0, 0], end: [0, 0, 5000] }); r = tx.addMember({ type: 'brace', profile: 'HSS4x4x1/4', start: [0, 0, 500], end: [4000, 0, 3500] }); j = tx.addConnection({ type: 'gusset', brace: r, end: 'start', support: c, params: { slotCut: 0 } }); });
   ok(!('slotCut' in m.connection(j).params) && JSON.parse(m.toJSON()).version === JSON.parse(m.toJSON()).version && JSON.parse(m.toJSON()).version < 8, 'a setting at what it is without it is not kept: the file stays readable by older builds');
-  const g0 = m.state.connections[0], row = () => { const b = build(m.state), k = markParts(b); return W.weldRows(m.state, b, k); }; ok(row().every((x) => !('field' in x)) && W.columnsOf(row()).length === W.COLUMNS.length, 'without welds put in by hand the list is as it was');
+  const g0 = m.state.connections[0], row = () => { const b = build(m.state), k = markParts(b); return W.weldRows(m.state, b, k); }; ok(row().every((x) => !('field' in x)) && W.columnsOf(row()).join() === [...W.COLUMNS, ...W.MORE_COLUMNS].join(), 'without welds put in by hand the list is as it was');
   const b = build(m.state), gp = b.parts.find((p) => p.conn === g0.id), s = H.seams(gp, b.byId.get(c), { memberOf: memberOf(m) })[0]; m.change('w', (tx) => tx.addWeld({ on: [gp.id, c], at: s.at, type: 'fillet', size: 6 }));
   const rows = row().filter((x) => !x.hand).map((x) => x.field); ok(rows.includes('field') && rows.includes('shop') && rows.every(Boolean), 'with one, every weld says where it is made: ' + rows);
 }

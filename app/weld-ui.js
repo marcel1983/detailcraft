@@ -7,12 +7,16 @@
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { CLASSES, SPOT_TOL, treatmentsOf, effective, weldRows, unlisted, weldCsv, weldJson, planSpots, manyTargets, fmt, cellText, metalNote, columnsOf } from './weld-list.js';
+import { mountFiller } from './weld-filler-ui.js';
+import { mountWeldReport } from './weld-report-ui.js';
 import { dimStyle, withUnits, headText, lenText } from './dim-style.js';
 
 const SHOWN = 500;   // rows drawn in the tab; the files always hold them all
 
 export function mountWelds(ctx) {
   const { ST, print, edit, selectIn, field, download, safeName, fileHost, rerender, describe } = ctx;
+  const filler = mountFiller({ ST, print, edit, selectIn, field, redraw: (scope) => (scope === 'project' ? rerender() : ctx.renderProps()), say: (s) => repWin.tell(s) });   // weld-filler-ui.js
+  const repWin = mountWeldReport({ ST, print, edit, download, safeName, selected: () => ctx.selected(), describe, filler });
   let tol = SPOT_TOL;
   let last = null;   // { model, file, added, refused } of the latest import
 
@@ -20,7 +24,7 @@ export function mountWelds(ctx) {
   const rows = () => weldRows(state(), ST.built, ST.marks);
 
   /** Class and treatment selects for one override (scope 'conn'|'asm'), with what applies now when nothing is chosen. */
-  function overrideFields(scope, id, above) {
+  function overrideFields(scope, id, above, ref = '') {   // ref: the assembly a connection's welds are in
     const own = state().weldQc?.[scope]?.[id] || {};
     const set = (patch) => edit(tr('weld.undo.override'), (tx) => tx.setWeldOverride(scope, id, patch));
     const cls = selectIn([['', above.cls ? tr('weld.above', { value: above.cls }) : tr('weld.not-set')], ...CLASSES.map((c) => [c, c])], own.cls || '', (v) => set({ cls: v }));
@@ -28,14 +32,19 @@ export function mountWelds(ctx) {
     const list = treatmentsOf(state());
     const treat = selectIn([['', above.treatment ? tr('weld.above', { value: above.treatment }) : tr('weld.treat.none')], ...list.map((x) => [x, x])], own.treatment || '', (v) => set({ treatment: v }));
     treat.dataset.weldTreatment = scope;
-    return [...field(tr('weld.f.class'), cls), ...field(tr('weld.f.treatment'), treat)];
+    return [...field(tr('weld.f.class'), cls), ...field(tr('weld.f.treatment'), treat), ...filler.fields(scope, id, scope === 'conn' ? { asm: ref } : {})];
   }
 
   function connBlock(c) {
     if (!ST.built.welds.some((w) => w.conn === c.id)) return [];
     const main = ST.built.welds.find((w) => w.conn === c.id).between[1];
     const above = effective(state(), { conn: null, asm: ST.marks.asmOf.get(main) });
-    return [el('div', { className: 'dc-props dc-block', dataset: { weldBlock: 'conn' } }, el('p', { className: 'dc-sub' }, tr('weld.block.conn')), ...overrideFields('conn', c.id, above))];
+    return [el('div', { className: 'dc-props dc-block', dataset: { weldBlock: 'conn' } }, el('p', { className: 'dc-sub' }, tr('weld.block.conn')), ...overrideFields('conn', c.id, above, ST.marks.asmOf.get(main)), ...filler.jointNotes(ST.built.welds.filter((w) => w.conn === c.id)))];
+  }
+  /** The filler metal of a weld put in by hand: its class and its treatment are those of its joint or its assembly. */
+  function handBlock(id) {
+    const w = ST.built.welds.find((x) => x.hand === id); if (!w) return [];
+    return [el('div', { className: 'dc-props dc-block', dataset: { weldBlock: 'weld' } }, ...filler.fields('weld', id, { conn: w.conn, asm: ST.marks.asmOf.get(w.between[1]) }), ...filler.jointNotes([w]))];
   }
   /** One block per welded assembly these parts belong to. */
   function assemblyBlocks(partIds) {
@@ -78,7 +87,7 @@ export function mountWelds(ctx) {
       return field(label, s);
     };
     return [el('div', { className: 'dc-props dc-block', dataset: { weldBlock: 'many' } }, el('p', { className: 'dc-sub' }, tr('weld.block.many', { n: targets.length })),
-      ...fieldFor('cls', tr('weld.f.class'), CLASSES), ...fieldFor('treatment', tr('weld.f.treatment'), list),
+      ...fieldFor('cls', tr('weld.f.class'), CLASSES), ...fieldFor('treatment', tr('weld.f.treatment'), list), ...filler.manyFields(targets, (label, n) => print(tr('weld.many.done', { field: label, n }))),
       el('p', { className: 'dc-note span' }, tr('weld.block.many.note')))];
   }
 
@@ -117,11 +126,13 @@ export function mountWelds(ctx) {
   const inUnits = (fn) => withUnits(ST.inForce.dims, fn);   // the list follows the drawings' units
   function panel() {
     const s = state(), list = rows(), out = [];
-    out.push(head(tr('weld.title', { n: list.length }), button(tr('weld.export.csv'), 'weldCsv', () => exportList('csv')), button(tr('weld.export.json'), 'weldJson', () => exportList('json')), button(tr('xlsx.link'), 'listsXlsx', () => ctx.exportXlsx()), button(tr('orep.link'), 'ownReportsOpen', () => ST.ownReports.open())));
+    out.push(head(tr('weld.title', { n: list.length }), button(tr('wrep.open') + '…', 'weldReportOpen', () => repWin.open(), 'btn-line btn-sm-dc'), button(tr('weld.export.csv'), 'weldCsv', () => exportList('csv')), button(tr('weld.export.json'), 'weldJson', () => exportList('json')), button(tr('xlsx.link'), 'listsXlsx', () => ctx.exportXlsx()), button(tr('orep.link'), 'ownReportsOpen', () => ST.ownReports.open())));
     const cls = selectIn([['', tr('weld.not-set')], ...CLASSES.map((c) => [c, c])], s.weldQc?.cls || '', (v) => { if (edit(tr('weld.undo.class'), (tx) => tx.setWeldClass(v)) !== null) print(v ? tr('weld.class.set', { cls: v }) : tr('weld.class.cleared')); });
     cls.dataset.weldProjectClass = '';
     out.push(el('div', { className: 'dc-props' }, ...field(tr('weld.f.project-class'), cls)));
     out.push(el('p', { className: 'dc-note' }, tr('weld.class.note')));
+
+    out.push(...filler.panel());
 
     const names = treatmentsOf(s);
     const setList = (v) => edit(tr('weld.undo.treatments'), (tx) => tx.setWeldTreatments(v));
@@ -158,7 +169,7 @@ export function mountWelds(ctx) {
     { const n = unlisted(ST.built); if (n) out.push(el('p', { className: 'dc-note' }, tr('weld.unlisted', { n }))); }
     if (!list.length) out.push(el('p', { className: 'dc-note' }, tr('weld.none')));
     else {
-      const numeric = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch']), cols = columnsOf(list);
+      const numeric = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch', 'dim', 'thin', 'thick']), cols = columnsOf(list);
       out.push(el('table', { className: 'dc-table', dataset: { weldTable: '' } },
         el('thead', {}, el('tr', {}, ...cols.map((c) => el('th', { scope: 'col', className: numeric.has(c) ? 'n' : '' }, inUnits(() => headText(tr('weld.col.' + c))))))),
         el('tbody', {}, ...list.slice(0, SHOWN).map((r) => el('tr', {}, ...cols.map((c) => el('td', { className: numeric.has(c) ? 'n' : '' }, inUnits(() => cellText(r, c)))))))));
@@ -173,5 +184,5 @@ export function mountWelds(ctx) {
   /** The marks the 3D view draws, hidden phases left out. */
   const marksFor = (hidden) => (state().spotWelds || []).filter((w) => !hidden.has(ST.built.byId.get(w.on)?.phase)).map((w) => ({ p: w.p, label: w.name || '' }));
 
-  return { panel, connBlock, assemblyBlocks, manyBlock, exportList, readSpots, marksFor };
+  return { panel, handBlock, openReport: () => repWin.open(), changed: () => repWin.changed(), connBlock, assemblyBlocks, manyBlock, exportList, readSpots, marksFor };
 }

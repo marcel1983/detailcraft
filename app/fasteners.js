@@ -19,6 +19,7 @@
  */
 import { STEEL_DENSITY } from './profiles.js';
 import { handMetal } from './hand-welds.js';
+import { grooveThick, laidLength } from './weld-thick.js';
 
 const LB = 0.45359237, IN = 25.4;
 /** By sixteenths of an inch: the first row's length in inches, then pounds per 100 every 1/4 in.; pounds per 100 for each inch more; 100 washers. */
@@ -71,20 +72,20 @@ export const fastenerGaps = (bolts) => ({ unweighed: bolts.filter((b) => b.kind 
 /**
  * The metal a weld lays down, from its size and length in the model: the weld's theoretical cross-section times its length times the steel's
  * density. No reinforcement, no gaps, no spatter or stub ends: what to order is more, by the shop's own factor.
- *   fillet            leg² / 2 for each run (the length already counts both sides where it says so; a part welded on by hand names one side)
+ *   fillet            leg² / 2 for each run (the length already counts both sides where it says so; a part made one assembly with another has what touches, weld-contact.js)
  *   groove, beveled   root · T + T² tan(angle) / 2 (complete penetration, T the beveled edge's thickness), from both faces T² tan(angle) / 4
  *   partial           the same to the depth of its bevel, once or twice
  * null when the model does not say enough: a complete penetration weld with no bevel given, a weld with no size yet, a spot weld.
  */
 export function weldMetal(w, built) {
   if (w.hand) { const v = handMetal(w), length = w.length || w.lineLength; return v > 0 ? { area: v / length, length, kg: v * STEEL_DENSITY * 1e-9 } : null; }   // hand-welds.js: both sides are in its length
-  const length = w.length * (w.member && w.both ? 2 : 1), g = w.groove, tan = g?.angle > 0 ? Math.tan(g.angle * Math.PI / 180) : 0;
+  const length = laidLength(w, built), g = w.groove, tan = g?.angle > 0 ? Math.tan(g.angle * Math.PI / 180) : 0;
   let area = 0;
   if (w.kind === 'fillet') area = w.size > 0 ? w.size * w.size / 2 : 0;
   else if (w.kind === 'pjp') area = tan && g.depth > 0 ? (g.double ? 2 : 1) * ((g.root || 0) * g.depth + g.depth * g.depth * tan / 2) : 0;
   else if (w.kind === 'cjp' && tan) {
-    const from = w.zone && built.byId.get(w.between[0]), T = from ? from.profile.tf : built.byId.get(w.between[1])?.profile.t;   // the member's flange (zone: which one), or the plate
-    if (T > 0) area = (g.root || 0) * T + T * T * tan / (g.double ? 4 : 2);
+    const L = grooveThick(w, built) || [], sum = L.reduce((s, q) => s + q.length, 0);   // what is welded through: the member's flange or web, or the plate; round a channel each for its length
+    for (const { t: T, length: l } of L) area += ((g.root || 0) * T + T * T * tan / (g.double ? 4 : 2)) * l / sum;
   }
   return area > 0 && length > 0 ? { area, length, kg: area * length * STEEL_DENSITY * 1e-9 } : null;
 }

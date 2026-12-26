@@ -90,4 +90,9 @@ for (const [name, mark] of [['shed, tapered', 'P1'], ['shed, tapered', 'P2'], ['
   const m = models.shed, x = look(m), row = x.marks.assemblies.find((a) => a.ids.length > 1 && x.built.welds.some((w) => w.between.includes(a.ids[0]))), sheet = () => all(set(m).find((s) => s.id === 'assembly:' + row.mark)), more = () => set(m).filter((s) => s.id.startsWith('assembly:' + row.mark)).map(all).join(' '), say = (n) => new RegExp(n + ' of the ' + row.ids.length + ' pieces ' + row.mark + ' ');
   ok(!/of the \d+ pieces/.test(more()), 'all alike: nothing said'); m.change('q', (tx) => tx.setWeldOverride('asm', row.ids[1], { cls: 'B', treatment: 'Ground flush' })); ok(say(1).test(more()), 'one of ' + row.mark + ' has a class and a treatment: said'); m.undo(); ok(!/of the \d+ pieces/.test(more()), 'undone');
 }
+{ // two welds alike in all but the filler metal said for one of them: two symbols, and a note that says which
+  const m = many(8, 1), b = m.state.members[0].id, count = () => set(m).filter(isAsm).flatMap((s) => welds(s)).length; eq(count(), 1, 'eight alike: one symbol');
+  const HW = await load('hand-welds.js'), bt = build(m.state), beam = bt.byId.get(b); m.change('w', (tx) => { for (const p of m.state.members.slice(1)) tx.updateMember(p.id, { weld: null }); for (const p of m.state.members.slice(1)) { const s = HW.seams(bt.byId.get(p.id), beam, { memberOf: (k) => m.member(k) })[0]; tx.addWeld({ on: [p.id, b], at: s.at, type: 'fillet', size: 6, sides: 'both' }); } });
+  const n0 = count(), id = m.state.welds[3].id; m.change('f', (tx) => tx.setWeldOverride('weld', id, { fill: 'E8018-C3' })); eq(count(), n0 + 1, 'another filler metal for one: a symbol more'); const said = set(m).filter(isAsm).map(all).join(' '); ok(/filler metal E8018-C3/.test(said), 'and a note says which: ' + said.slice(-400));
+}
 console.log((fail ? 'FAILED ' : 'ok ') + pass + ' passed, ' + fail + ' failed; ' + arrows + ' arrows'); process.exit(fail ? 1 : 0);
