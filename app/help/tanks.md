@@ -91,7 +91,12 @@ Give also the class of the soil, the use of the tank and who gave the data. A ro
 
 If the tank will have anchors, choose {{ui:Yes, the tank will have anchors}}. The program does not draw them yet, so their number and their pull go in the report for the engineer. Wind and earthquake are never added; when both ask for anchors, the notes say which one pulls more.
 
-What the program had to read for itself is said in the notes of the report. One is left to the engineer: for seismic use group III, API 650 can be read in two ways for the height over the liquid, and between both figures the form says neither yes nor no.
+What the program had to read for itself is said in the notes of the report. Two are left to the engineer, and there the form says neither yes nor no:
+
+- **Height for the wave.** For seismic use group III, API 650 can be read in two ways for the height over the liquid. Between both figures it is not decided.
+- **Anchors with AWWA D100-21.** When the plate under the shell is so thick that by its equation it would reach further in than 3.5 % of the diameter, the tank may hold itself by the figures, but section 13.5.4.1.2 then asks for anchors. The form gives both widths. If the engineer wants anchors, say in the form that the tank will have them.
+
+When the weight or the height of the roof given for the wind does not agree with the one given for the earthquake, the notes say so: correct the wrong one.
 
 **Not included:** a spectrum of the site or of a national code, and factors of a rule other than those of the standard; soil F; soil that moves together with the tank; the foundation; piping; the framing and columns of the roof; pressure inside together with the earthquake; and the anchors with their chairs.
 

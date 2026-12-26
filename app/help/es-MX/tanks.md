@@ -2,7 +2,7 @@
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la hoja que compra, y obtenga el cuerpo de un tanque de acero soldado en placas roladas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior y anillos rigidizadores. Con una norma elegida, se calculan los espesores que deje vacíos.
 keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, viento, velocidad del viento, sismo, sísmico, terremoto, anexo e, oleaje, volteo, deslizamiento, anclajes, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa rolada
-from: 40b0da66
+from: e12d1ddd
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa rolada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa rolada](topic:rolled-and-twisted-plates).
@@ -90,7 +90,12 @@ Dé también la clase del suelo, el uso del tanque y quién dio los datos. Un te
 
 Si el tanque llevará anclajes, elija {{ui:Sí, el tanque llevará anclajes}}. El programa todavía no los dibuja, así que su número y su tirón van en la memoria para el ingeniero. El viento y el sismo nunca se suman; cuando los dos piden anclajes, las notas dicen cuál tira más.
 
-Lo que el programa tuvo que interpretar está dicho en las notas de la memoria. Una cosa queda al ingeniero: para el grupo de uso sísmico III, API 650 se puede leer de dos maneras en la altura sobre el líquido, y entre las dos cifras el formulario no dice ni sí ni no.
+Lo que el programa tuvo que interpretar está dicho en las notas de la memoria. Dos cosas quedan al ingeniero, y en ellas el formulario no dice ni sí ni no:
+
+- **La altura para la ola.** Para el grupo de uso sísmico III, API 650 se puede leer de dos maneras en la altura sobre el líquido. Entre las dos cifras queda sin decidir.
+- **Los anclajes con AWWA D100-21.** Cuando la placa bajo el cuerpo es tan gruesa que según su ecuación entraría más del 3.5 % del diámetro, el tanque puede sostenerse solo por las cuentas, pero la sección 13.5.4.1.2 pide entonces anclajes. El formulario da los dos anchos. Si el ingeniero quiere anclajes, diga en el formulario que el tanque los llevará.
+
+Cuando el peso o la altura del techo que se dio para el viento no concuerda con el del sismo, las notas lo dicen: corrija el que esté mal.
 
 **No incluye:** un espectro del sitio o de un código nacional, ni factores de un reglamento distintos de los de la norma; el suelo F; el suelo que se mueve junto con el tanque; la cimentación; las tuberías; la estructura y las columnas del techo; la presión interior junto con el sismo; ni los anclajes con sus silletas.
 

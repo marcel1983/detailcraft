@@ -12,7 +12,7 @@ import { thick, small, stress, stdName, verdict, noteText, openText, courseText,
 import { fig } from './tank/formulas.js';
 import { isApi } from './tank/values.js';
 import { windFail, windPart, windLines, speedText } from './tank/wind-words.js';
-import { quakeFail, quakePart, quakeLines, groundText } from './tank/quake-words.js';
+import { quakeFail, quakePart, quakeLines, groundText, groupText } from './tank/quake-words.js';
 
 const W = (k, o) => t('sheet.gen.tank.' + k, o), C = (k, o) => t('gen.tank.calc.' + k, o);
 const m3 = (v) => (v === null || v === undefined ? '-' : W('m3', { v: (Math.round(v * 10) / 10).toFixed(1), bbl: Math.round(v / 0.158987294928) }));
@@ -52,7 +52,7 @@ export function wordsOf(rec, r) {
   add('dia', lenText(rec.dia) + ' ' + W('at.' + rec.diaAt)); add('inside', lenText(Math.round((st.D - st.courses[0].t) * 10) / 10)); add('high', lenText(st.high)); add('level', L.from === 'top' ? W('d.level.top') : st.level === null || st.level === undefined ? none : W('d.level.v', { h: lenText(st.level), free: lenText(st.high - st.level) }));
   add('G', L.G === null ? none : fig(L.G)); add('ca', L.ca === null ? none : small(L.ca, sys)); add('cap-top', m3(st.cap.top)); if (st.cap.level !== null && st.level < st.high) add('cap-level', m3(st.cap.level));
   if (res?.wind) { const q = res.wind.given; add('wind', speedText([q.kind, q.v, q.unit], t) + (res.wind.why.length ? ': ' + t('gen.tank.wind.unsaid') : '')); add('wind-by', [q.by || none, q.doc].filter(Boolean).join('; ')); for (const [id, , text, good] of windLines(res, t)) if (good !== false) add('wind-' + id, text); }
-  if (res?.quake) { const q = res.quake.given; add('quake', groundText([q.kind, ...q.a, q.site], t) + (res.quake.why.length ? ': ' + t('gen.tank.quake.unsaid') : '')); add('quake-by', [q.by || none, q.doc].filter(Boolean).join('; ')); for (const [id, , text, good] of quakeLines(res, t)) if (good !== false) add('quake-' + id, text); }
+  if (res?.quake) { const q = res.quake.given; add('quake', groundText([q.kind, ...q.a, q.site], t) + (res.quake.why.length ? ': ' + t('gen.tank.quake.unsaid') : '')); add('quake-group', groupText(q.group, t)); add('quake-by', [q.by || none, q.doc].filter(Boolean).join('; ')); for (const [id, , text, good] of quakeLines(res, t)) if (good !== false) add('quake-' + id, text); }
   add('loads', W('loads.' + (res?.wind ? (res.quake ? 'both' : 'wind') : res?.quake ? 'quake' : 'none'))); if (rec.cover) add('roof', W('cover.' + rec.cover)); add('ship', W('ship.' + rec.ship));
 
   const q = res?.courses, two = q?.some((c) => c.St !== null && c.St !== undefined), taken = st.courses.some((c) => c.by === 'calc');
