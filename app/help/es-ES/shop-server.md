@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en un ordenador del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: vpn, desde fuera, remoto, desde casa, internet, proxy, servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 2fdaf6d2
+from: 4f80123a
 ---
 
 ## Qué aprenderá
@@ -57,12 +57,12 @@ Si la gente usa un nombre para ese ordenador que no está en la lista, dígalo: 
 ### Qué significan aquí http y https
 
 - **Una dirección que empieza con http:// no va cifrada.** Quien pueda escuchar en su red puede leer las contraseñas y los modelos en el camino. Puede ser aceptable en una red de cable donde usted conoce cada ordenador. No lo es en un Wi-Fi que usan las visitas.
-- **Con un certificado la dirección empieza con https:// y todo va cifrado.** Quien cuida su red puede hacer uno para el nombre del servidor. Escriba `detailcraft-server https taller.crt taller.key`; `detailcraft-server https off` vuelve a como estaba.
+- **Con un certificado la dirección empieza con https:// y todo va cifrado.** Quien cuida su red puede hacer uno para el nombre del servidor. Escriba `detailcraft-server https taller.crt taller.key`; `detailcraft-server https off` vuelve a como estaba. Cuando cambie los archivos más adelante, pare el servidor y arránquelo de nuevo: en marcha sigue con el certificado que tenía al arrancar.
 - **Nunca abra el servidor a internet**, por ejemplo con un puerto del router. La sección siguiente dice cómo trabajar desde otra ciudad.
 
 ## Trabajar desde otra ciudad
 
-El servidor solo responde a su propio ordenador y a redes privadas: las de un taller, y las de una conexión privada (VPN). Quien llega de internet recibe una página que lo dice, sin nada del taller en ella. El programa no abre nada por sí mismo: ni un puerto del router, ni un paso en el cortafuegos, ni una llamada a internet.
+El servidor solo responde a su propio ordenador y a redes privadas: las de un taller, y las de una conexión privada (VPN). Quien llega con una dirección de internet recibe una página que lo dice, sin nada del taller en ella. El programa no abre nada por sí mismo: ni un puerto del router, ni un paso en el cortafuegos, ni una llamada a internet.
 
 Hay tres maneras de trabajar desde fuera:
 
@@ -88,7 +88,7 @@ Por una VPN el camino ya va cifrado, también con una dirección http://. En la 
 
 `detailcraft-server check`, y {{ui:Desde fuera}} en {{ui:Estado}}, repasan las direcciones, el certificado y su último día, las primeras contraseñas que nadie cambió, las personas que no entran desde hace 90 días, las copias y el reloj. Cada línea está bien, pide una revisión, se tiene que corregir, o no se puede saber desde aquí. Si el router deja entrar a internet solo se puede ver en el router. Pero cuando alguien abrió el servidor por una dirección de internet, es señal de un puerto abierto, y la línea sale en rojo.
 
-Quien escribe a mano una dirección falsa puede pasar esa señal si el router oculta de dónde viene. Entonces solo quedan las contraseñas, así que cierre el puerto.
+Esa señal tiene un hueco. Algunos routers ocultan de dónde viene una visita. Si uno de ellos tiene un puerto abierto, cualquiera de internet que abra el servidor por un nombre que lleva a su router llega con un navegador normal hasta la página de entrada, y también quien escribe a mano una dirección falsa. Entonces solo quedan las contraseñas, así que cierre el puerto. `check` muestra los nombres que usted dio con `open` y que internet puede conocer, como algo que no se puede saber desde aquí. Un nombre que solo conoce su red, como `taller.lan`, evita la duda.
 
 ### Si no deja entrar a alguien del taller
 

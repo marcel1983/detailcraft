@@ -35,6 +35,6 @@ export const takenLines = (more, now) => (Array.isArray(more?.taken) ? more.take
 export function resErr(e) {
   const m = e?.more || {}, k = 'central.err.' + (e?.code || (e instanceof TypeError ? 'net' : 'failed'));
   if (e?.code === 'res-taken') return [m.takenN ? t('reserve.taken', { n: m.takenN }) : '', m.not ? t('reserve.not', { n: m.not }) : ''].filter(Boolean).join(' ');
-  return say(has(k) ? k : 'central.err.failed', { n: m.n ?? 0, most: m.most ?? 0, by: someone(m.by), at: m.at ? until(+new Date(m.at)) : '—', why: '' });
+  return say(has(k) ? k : 'central.err.failed', { n: m.n ?? 0, most: m.most ?? 0, by: someone(m.by), at: m.at ? until(+new Date(m.at)) : '—', why: m.say || '' });
 }
 export const notLines = (r) => [r.short ? say('reserve.short', { until: until(r.until) }) : '', r.left ? t('reserve.left', { n: r.left }) : ''].filter(Boolean);

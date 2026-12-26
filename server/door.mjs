@@ -15,7 +15,8 @@
  *   D.refused() → [{ code, from, host, by, n, first, last }]     since the start, the newest first; ten of a kind. 'passed': let in through a program said with `behind`, for somebody with an address of the internet
  *
  * server.json: from: [networks] narrows PRIVATE; inside: [networks] addresses of the internet a shop uses in its own network (rare); behind: [addresses] programs that may pass requests on. Without them: PRIVATE, none, none.
- * A Host is written by whoever asks, and so is a header: the first can only shut the door here, never open it; what stays then is the password.
+ * A Host is written by whoever asks, and so is a header: the first can only shut the door here, never open it; what stays then is the password. A name in it says nothing: where a router hides who comes,
+ * somebody from the internet who uses a public name that leads there looks like the router, and is let in. check.mjs says so of such names.
  */
 import net from 'node:net';
 import os from 'node:os';
@@ -61,6 +62,11 @@ export const ownNets = (ifaces = os.networkInterfaces()) => Object.values(ifaces
 
 /** Headers a program puts in that passes requests on. A browser sends none of them by itself. */
 const PASSED = /^(?:forwarded|via|x-forwarded(?:-[a-z-]+)?|x-original-(?:forwarded-for|host)|x-real-ip|x-(?:cluster-)?client-ip|(?:true-)?client-ip|cf-(?:connecting-ip|ray)|cdn-loop)$/;
+/** The addresses those headers give for who asks: the last one of each, which is what the program itself saw. Only told, never trusted. */
+const askers = (heads) => Object.keys(heads).filter((h) => PASSED.test(h) && !/^via$|-(?:host|proto|port|by|server|ray|loop|prefix|path|uri|ssl|scheme)$/.test(h)).map((h) => {
+  let s = String(heads[h]).split(',').at(-1).trim(); if (h === 'forwarded') s = /(?:^|;)\s*for\s*=\s*("[^"]*"|[^;]*)/i.exec(s)?.[1] || '';
+  s = s.trim().replace(/^"|"$/g, ''); return ip(s) || ip(/^\[([^\]]+)\](?::\d+)?$/.exec(s)?.[1] ?? /^([\d.]+):\d+$/.exec(s)?.[1]);
+}).filter(Boolean);
 const HOUR = 3600e3, SAY = { 'door-outside': 'its address is not in a private network', 'door-net': 'its network is not among those of `from`', 'door-through': 'passed on by another program', 'door-public': 'asked for by an address of the internet: is a port open in the router?', passed: 'let in through `behind`, for an address of the internet' };
 
 export class Door {
@@ -79,7 +85,7 @@ export class Door {
     const by = Object.keys(req.headers).find((h) => PASSED.test(h));
     if (by) {
       if (!any(a, this.behind) && !(here && this.behind.some((b) => this.here(b)))) return this._no('door-through', { from, by }, `${from}, ${by}`);
-      const last = ip(String(req.headers['x-forwarded-for'] || '').split(',').at(-1)); if (last && !isPrivate(last) && !any(last, this.inside)) this._no('passed', { from, by: last.text }, '');
+      const far = askers(req.headers).find((x) => !isPrivate(x) && !any(x, this.inside)); if (far) this._no('passed', { from, by: far.text }, '');
     }
     const host = hostOf(req.headers.host), h = host && ip(host);
     if (h && !isPrivate(h) && !any(h, this.inside) && !(here && (any(h, NONE) || this.here(h)))) return this._no('door-public', { from, host: h.text }, h.text);

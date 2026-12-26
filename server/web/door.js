@@ -4,7 +4,7 @@ import { el, put, t, api, btn, table, dialog, status, tell, when } from './parts
 
 const at = (v, k) => (Number.isFinite(v[k]) ? { [k]: when(v[k]) } : {}), MARK = { good: '✓', see: '!', bad: '✕', dark: '?' };
 function row(r) {
-  const v = { ...r, ...at(r, 'to'), ...at(r, 'at'), ...at(r, 'last') }, words = (k) => t(k, v).replace(/ {2,}/g, ' '), todo = r.is === 'good' && r.k !== 'from-all' ? '' : words('central.check.' + r.k + '.do');
+  const v = { ...r, ...at(r, 'to'), ...at(r, 'at'), ...at(r, 'last') }, words = (k) => t(k, v).replace(/ {2,}/g, ' '), todo = r.is === 'good' && r.k !== 'from-all' ? '' : words('central.check.' + (r.do || r.k) + '.do');
   return el('tr', { dataset: { check: r.k, is: r.is } }, el('td', {}, el('span', { className: 'mark ' + r.is, 'aria-hidden': 'true' }, MARK[r.is]), ' ', t('central.check.' + r.is)), el('td', {}, words('central.check.' + r.k), todo ? el('p', { className: 'note' }, todo) : null));
 }
 /** What needs doing first, then the rest. */

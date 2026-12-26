@@ -31,7 +31,7 @@ import { makeWeb } from './web.mjs';
 import { Acts } from './acts.mjs';
 import { lackingVendor } from './vendor.mjs';
 import { sortNets, ip, network, isPrivate, within, LARGEST, PRIVATE } from './door.mjs';
-import { look, text } from './check.mjs';
+import { look, text, asStarted, outerNames } from './check.mjs';
 
 const args = process.argv.slice(2), option = (name) => { const i = args.indexOf(name); return i < 0 ? null : args.splice(i, 2)[1] || ''; };
 const given = option('--data'), asked = option('--lang'), env = (process.env.LC_ALL || process.env.LC_MESSAGES || process.env.LANG || Intl.DateTimeFormat().resolvedOptions().locale || '').split('.')[0].replace('_', '-');
@@ -76,8 +76,8 @@ const change = (f) => { if (!notWhileOn()) return; makeDir(dir); const c = loadC
 /** Whom it lets in, said wherever it opens. */
 const lets = (c) => { if (!isLocal(c.host)) out(t(c.from ? 'central.cli.lets-some' : 'central.cli.lets-private', { list: (c.from || []).concat(c.inside || []).join(', ') || '—' })); };
 const when = (ms) => new Date(ms).toLocaleString(lang);
-/** The lines of `check`. What the running server refused since its start is in run.json. */
-function rows(c) { return look({ dir, config: c, people: new Users(dir).list(), copies: new Copies(dir, { list: () => [] }, c.copies).list(), refused: running(dir)?.shut || [] }).map((r) => ({ ...r, ...text(r, t, when) })); }
+/** The lines of `check`. What the running server refused since its start, and what it holds from then on, is in run.json. */
+function rows(c) { const r = running(dir); return look({ dir, config: c, people: new Users(dir).list(), copies: new Copies(dir, { list: () => [] }, c.copies).list(), refused: r?.shut || [], run: r && (r.as || {}) }).map((r) => ({ ...r, ...text(r, t, when) })); }
 /** Of those, what can shut somebody out who came in before. */
 const toldAtStart = (c) => rows(c).filter((r) => ['own-public', 'name-public', 'from-none', 'from-not-own', 'wrong'].includes(r.k));
 /** from, inside, behind: said anew, or (without anything) shown as they are. */
@@ -104,10 +104,10 @@ async function start() {
   const config = loadConfig(dir), users = new Users(dir);
   if (running(dir)) return stop(t('central.cli.running', { at: addresses(config)[0] }));
   if (!users.list().some((u) => u.admin && !u.off)) { out(t('central.cli.first')); if (!(await makeAdmin(users, ''))) return stop(t('central.cli.no-admin')); }
-  if (config.cert) { try { tls.createSecureContext({ cert: fs.readFileSync(config.cert), key: fs.readFileSync(config.key) }); } catch (e) { return stop(t('central.cli.cert-bad', { why: e.message })); } }
-  let lock, web = null;
-  try { lock = takeLock(dir, { port: config.port, get shut() { return web?.door.refused() || []; } }); } catch { return stop(t('central.cli.running', { at: addresses(config)[0] })); }
-  const say = logger(), projects = new Projects(dir, { strings, say }), copies = new Copies(dir, projects, config.copies, say); web = makeWeb({ config, dir, users, projects, copies, say });
+  let pem = null; if (config.cert) { try { pem = { cert: fs.readFileSync(config.cert), key: fs.readFileSync(config.key) }; tls.createSecureContext(pem); } catch (e) { return stop(t('central.cli.cert-bad', { why: e.message })); } }
+  let lock, web = null; const as = asStarted(dir, config, pem?.cert);
+  try { lock = takeLock(dir, { port: config.port, as, get shut() { return web?.door.refused() || []; } }); } catch { return stop(t('central.cli.running', { at: addresses(config)[0] })); }
+  const say = logger(), projects = new Projects(dir, { strings, say }), copies = new Copies(dir, projects, config.copies, say); web = makeWeb({ config, dir, users, projects, copies, say, pem, run: as });
   try { await new Promise((ok, bad) => { web.server.once('error', bad); web.server.listen(config.port, config.host, ok); }); }
   catch (e) { lock.free(); web.close(); await projects.stop(); return stop(e.code === 'EADDRINUSE' ? t('central.cli.port-taken', { port: config.port }) : e.code === 'EACCES' ? t('central.cli.port-low', { port: config.port }) : String(e.message)); }
   web.server.on('error', (e) => say('error: ' + e));
@@ -148,7 +148,7 @@ const DO = {
   },
   open() {
     for (const n of rest) { if (!NAME.test(n)) return stop(t('central.cli.bad-name', { name: n })); const a = ip(n); if (a && !isPrivate(a) && !(loadConfig(dir).inside || []).some((N) => within(a, network(N)))) return stop(t('central.cli.open-public', { name: n })); }
-    change((c) => { c.host = '0.0.0.0'; c.names = [...new Set([...c.names, ...rest])]; out(t(c.cert ? 'central.cli.open-https' : 'central.cli.open-http')); for (const a of addresses(c)) out('  ' + a); lets(c); out(t('central.cli.next-start')); }); },
+    change((c) => { c.host = '0.0.0.0'; c.names = [...new Set([...c.names, ...rest])]; out(t(c.cert ? 'central.cli.open-https' : 'central.cli.open-http')); for (const a of addresses(c)) out('  ' + a); lets(c); const far = outerNames(rest); if (far.length) out(t('central.check.name-outer', { list: far.join(', ') }) + ' ' + t('central.check.name-outer.do')); out(t('central.cli.next-start')); }); },
   from() { nets('from', 'private'); }, inside() { nets('inside', 'none'); }, behind() { nets('behind', 'none'); },
   check() { for (const r of rows(loadConfig(dir))) out(`${t('central.check.' + r.is)}: ${r.say}${r.todo ? '\n    ' + r.todo : ''}`); },
   close() { change((c) => { c.host = '127.0.0.1'; out(t('central.cli.only-here')); out(t('central.cli.next-start')); }); },

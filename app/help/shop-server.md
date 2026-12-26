@@ -58,12 +58,12 @@ If people use a name for that computer that is not in the list, say it: `detailc
 ### What http and https mean here
 
 - **An address that starts with http:// is not encrypted.** Whoever can listen on your network can read the passwords and the models on their way. That may be acceptable on a cable network where you know every computer. It is not on a Wi-Fi that visitors use.
-- **With a certificate the address starts with https:// and everything is encrypted.** Whoever looks after your network can make one for the server's name. Type `detailcraft-server https shop.crt shop.key`; `detailcraft-server https off` goes back.
+- **With a certificate the address starts with https:// and everything is encrypted.** Whoever looks after your network can make one for the server's name. Type `detailcraft-server https shop.crt shop.key`; `detailcraft-server https off` goes back. When you replace the files later, stop the server and start it again: a running server keeps the certificate it started with.
 - **Never open the server to the internet**, by a port of the router for example. The next section says how to work from another town.
 
 ## Work from another town
 
-The server answers only its own computer and private networks: those of a shop, and those of a private network connection (VPN). Whoever comes from the internet gets a page that says so, with nothing of the shop on it. The program itself opens nothing: no port in the router, no way through the firewall, no call to the internet.
+The server answers only its own computer and private networks: those of a shop, and those of a private network connection (VPN). Whoever comes with an address of the internet gets a page that says so, with nothing of the shop on it. The program itself opens nothing: no port in the router, no way through the firewall, no call to the internet.
 
 There are three ways to work from outside:
 
@@ -89,7 +89,7 @@ Over a VPN the way is encrypted already, also with an http:// address. In the sh
 
 `detailcraft-server check`, and {{ui:From outside}} under {{ui:State}}, go through the addresses, the certificate and its last day, first passwords nobody changed, people who have not come for 90 days, the copies and the clock. Each line is good, needs a look, has to be put right, or cannot be known from here. Whether the router lets the internet in can only be seen in the router. But when somebody opened the server by an address of the internet, that is a sign of an open port, and the line is red.
 
-A person who writes a false address by hand can get past that sign if the router hides where he comes from. Then only the passwords are left, so shut the port.
+That sign has a gap. Some routers hide where a visitor comes from. If a port is open in one of those, anybody on the internet who opens the server by a name that leads to your router gets as far as the sign-in page with an ordinary browser, and so does a person who writes a false address by hand. Then only the passwords are left, so shut the port. `check` lists the names you gave with `open` that the internet may know, under “cannot be known from here”. A name that only your network knows, such as `shop.lan`, avoids the doubt.
 
 ### If somebody of the shop is not let in
 

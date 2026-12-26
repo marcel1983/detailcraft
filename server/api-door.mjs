@@ -2,10 +2,10 @@
 /** api-door.mjs — what the state page asks about the outside, and who is signed in where (server/web.mjs has the checks before it: the door, signed in, the page's token, the sizes). Everybody sees and ends his own; administrators everybody's. */
 import { look } from './check.mjs';
 
-export function doorApi({ admin, text, users, acts, say, no, SMALL, config, dir, copies, door, shut }) {
+export function doorApi({ admin, text, users, acts, say, no, SMALL, config, dir, copies, door, run, shut }) {
   const by = (s) => ({ u: s.user.id, by: s.user.shown });
   return [
-    ['GET', /^door$/, 0, async ({ s }) => { admin(s); return { rows: look({ dir, config, people: users.list(), copies: copies.list(), copiesDir: copies.to, refused: door.refused() }) }; }],
+    ['GET', /^door$/, 0, async ({ s }) => { admin(s); return { rows: look({ dir, config, people: users.list(), copies: copies.list(), copiesDir: copies.to, refused: door.refused(), run }) }; }],
     ['GET', /^sessions$/, 0, async ({ s }) => ({ here: users.placeOf(s.key), list: users.places(s.user.id) })],
     ['GET', /^sessions\/all$/, 0, async ({ s }) => { admin(s); return { here: users.placeOf(s.key), list: users.places() }; }],
     ['POST', /^sessions\/out$/, SMALL, async ({ s, body }) => {

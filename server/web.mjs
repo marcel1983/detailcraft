@@ -3,7 +3,7 @@
  * web.mjs — what the server answers (server/). The program's own files are given to anybody who can reach the computer (they are the same everywhere); everything about the shop needs a person
  * who is signed in, and every change needs in addition the page's own token, so that no other site can have a browser make one.
  *
- *   const W = makeWeb({ config, users, projects, copies, say, started });  W.server (http or https; listen on it) · W.close()
+ *   const W = makeWeb({ config, users, projects, copies, say, started, pem });  W.server (http or https; listen on it) · W.close()      pem: { cert, key } as read, when the caller did that
  *
  * Before all that the door (door.mjs): whoever comes from outside this computer and the private networks gets one page that says so, and nothing else.
  *
@@ -30,6 +30,7 @@ import { removedApi } from './api-removed.mjs';
 import { historyApi } from './api-history.mjs';
 import { reserveApi } from './api-reserve.mjs';
 import { doorApi } from './api-door.mjs';
+import { asStarted } from './check.mjs';
 import { Door, ip } from './door.mjs';
 import { Acts } from './acts.mjs';
 import { program, fileOf } from './program.mjs';
@@ -68,7 +69,7 @@ const text = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
 const edit = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null);
 const choices = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of Object.keys(v).slice(0, 20000)) if (['mine', 'theirs', 'both'].includes(v[k])) o[k] = v[k]; return o; };
 
-export function makeWeb({ config, dir, users, projects, copies, say = () => {}, started = Date.now(), prog = program(), acts = new Acts({ dir, projects, say }), door = new Door(config, { say }) }) {
+export function makeWeb({ config, dir, users, projects, copies, say = () => {}, started = Date.now(), prog = program(), acts = new Acts({ dir, projects, say }), door = new Door(config, { say }), pem = config.cert ? { cert: fs.readFileSync(config.cert), key: fs.readFileSync(config.key) } : null, run = asStarted(dir, config, pem?.cert) }) {
   const secure = !!config.cert, scheme = secure ? 'https' : 'http', conns = new Map(), files = new PackedFiles(), apiPace = new Pace(400, 10e3), wsPace = new Pace(60, 10e3);
   let nextConn = 0, toldOf = false;
   /** The program's files on the disk are others than when this server started: nothing new is begun with them, and who is in is told once. */
@@ -118,7 +119,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
   const ofProject = (s) => (p) => { const who = projects.whoIn(s.user, p); return who && { id: p.id, name: p.name, rights: who.rights, phases: who.phases, kinds: who.kinds, ...(who.zones ? { zones: who.zones, places: who.places.map((z) => ({ id: z.id, name: z.name })) } : {}), in: projects.peopleIn(p.id) }; };
 
   /** What a part of the server that has a file of its own (api-….mjs) needs to answer; it gives rows like those below, so what is checked before every one of them stays in one place. */
-  const tools = { inProject, admin, text, edit, file, projects, users, acts, say, no, refresh, SMALL, lang, words: (req) => strings(lang(req)), config, dir, copies, door, shut: (which) => { for (const c of conns.values()) if (which(c)) c.close(4011); } };
+  const tools = { inProject, admin, text, edit, file, projects, users, acts, say, no, refresh, SMALL, lang, words: (req) => strings(lang(req)), config, dir, copies, door, run, shut: (which) => { for (const c of conns.values()) if (which(c)) c.close(4011); } };
   /** method, path pattern, how large the body may be (0: none), what it does. `open`: without being signed in. */
   const by = (s) => ({ u: s.user.id, by: s.user.shown });
   const API = [
@@ -240,7 +241,7 @@ export function makeWeb({ config, dir, users, projects, copies, say = () => {}, 
     if (req.url.startsWith('/api/')) reply(res, status, { error: status === 500 ? 'failed' : e.code, ...(e.more || {}), ...(e.seconds ? { seconds: e.seconds } : {}), ...(e.say ? { say: String(e.say).slice(0, 300) } : {}) });
     else { res.writeHead(status, { ...heads, 'Content-Type': 'text/plain; charset=utf-8' }); res.end(status === 404 ? 'Not found\n' : status === 409 || status === 410 ? 'The program on the server changed. Open the page again.\n' : 'Not possible\n'); }
   }); };
-  const server = secure ? https.createServer({ ...options, cert: fs.readFileSync(config.cert), key: fs.readFileSync(config.key), minVersion: 'TLSv1.2' }, on) : http.createServer(options, on);
+  const server = secure ? https.createServer({ ...options, ...pem, minVersion: 'TLSv1.2' }, on) : http.createServer(options, on);
   server.maxConnections = 1000;
   let strangers = 0;   // who is not let in may not take the places of those who are
   server.on('connection', (socket) => { if (door.lets(ip(socket.remoteAddress))) return; if (strangers >= 50) return socket.destroy(); strangers++; socket.once('close', () => { strangers--; }); });
