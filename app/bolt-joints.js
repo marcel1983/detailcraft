@@ -5,6 +5,7 @@
  *   boltJoints({ built, marks }) → [{ key, conn?, stair?, pieces: [main part id of each assembly it goes through], bolts, at: [x, y, z] }]
  *     a connection's bolts by the connection; a stair's by the stair and what they go through; the rest by what they go through, in two groups where one lies more than APART from
  *     the nearest of the others. Bolts through nothing are the group 'none'. Every bolt is in one group; the groups are in the order of the first bolt of each in built.bolts.
+ *     holes: boltedHoles() of these bolts, when who calls has it
  *     key: the same between two runs over the same model
  */
 import { boltedHoles } from './bolt-limits.js';
@@ -20,9 +21,9 @@ function near(list) {
   }
   return out;
 }
-export function boltJoints({ built, marks }) {
+export function boltJoints({ built, marks, holes = boltedHoles(built, () => true) }) {
   const through = new Map(built.bolts.map((b) => [b, new Set()])), at = new Map(built.bolts.map((b, i) => [b, i])), by = new Map(), out = [];
-  for (const { part, bolt } of boltedHoles(built, () => true)) through.get(bolt).add(marks.asmOf.get(part.id) || part.id);
+  for (const { part, bolt } of holes) through.get(bolt).add(marks.asmOf.get(part.id) || part.id);
   for (const b of built.bolts) {
     const pieces = [...through.get(b)].sort(), key = b.conn ? 'conn:' + b.conn : b.stair ? ['stair', b.stair, ...pieces].join(':') : pieces.length ? 'by:' + pieces.join('+') : 'none';
     const g = by.get(key); if (g) g.push(b); else by.set(key, [b]);

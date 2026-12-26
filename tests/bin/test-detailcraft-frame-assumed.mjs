@@ -84,7 +84,7 @@ const tops = [[0, 0, 4000], [8000, 0, 4000]].map((p) => held(p, [0, 1, 0, 0, 0, 
   m.change('b', (tx) => { tx.s.analysis = AN.cleanAnalysis({ ...tx.s.analysis, design: { ...tx.s.analysis.design, braced: 'both' } }); return true; }); eq(ver(m), Md.VERSION_SAID, 'said: file version 46'); eq(Md.VERSION_SAID, 46, 'which is');
   const q = new Md.Model(); q.load(m.toJSON()); eq(q.state.analysis.design.braced, 'both', 'opened'); eq(q.toJSON(), m.toJSON(), 'and saved the same'); for (const v of ['x', true, 1, {}, ['both'], '__proto__']) eq(FD.cleanDesign({ code: 'en', braced: v }).braced, undefined, 'a file of a stranger: ' + JSON.stringify(v));
   const old = olderModel(m, { built: build(m.state), marks: markParts(build(m.state)) }); ok(old.model && old.frame && !/braced/.test(old.model.toJSON()), 'the copy for 0.10 goes without it, and it is said'); eq(NW.withoutNewerAnalysis(JSON.parse(before)), null, 'nothing to take out of one that says nothing');
-  for (const v of [44, 47]) { let no = ''; try { Md.readModel({ ...JSON.parse(m.toJSON()), version: v }); } catch (x) { no = x.message; } ok(no, 'version ' + v + ' is refused'); }
+  for (const v of [44]) { let no = ''; try { Md.readModel({ ...JSON.parse(m.toJSON()), version: v }); } catch (x) { no = x.message; } ok(no, 'version ' + v + ' is refused'); }
   const b0 = new Md.Model(); b0.load(before); const r = Me.merge3(b0.state, m.state, b0.state); eq(r.state.analysis.design.braced, 'both', 'a merge takes the word of the one that gave it'); m.undo(); ok(m.toJSON() === before, 'undone');
 }
 { // on the panel

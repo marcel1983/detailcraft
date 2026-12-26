@@ -1,18 +1,22 @@
 ---
 title: Constructability checks
-summary: Problems for the things a detailer catches by eye: a bolt a wrench cannot reach, bolts too close for the socket, fillet welds outside their size limits, welds a torch cannot reach, and tubes that hold water.
+summary: Problems for the things a detailer catches by eye: a bolt a wrench cannot reach, bolts too close for the socket, fillet welds outside their size limits, welds a torch cannot reach, tubes that hold water, and beams that cannot be brought in between their supports.
 section: reference
 order: 30
-keywords: constructability, wrench, socket, bolt access, tightening, weld size, fillet weld, minimum weld, maximum weld, water, vent hole, drain hole, galvanising, hollow section, problems, galvanizing
+keywords: constructability, erection clearance, swing, tight fit, play, beam between columns, wrench, socket, bolt access, tightening, weld size, fillet weld, minimum weld, maximum weld, water, vent hole, drain hole, galvanising, hollow section, problems, galvanizing
 ---
 
-DetailCraft looks for five kinds of trouble that no strength check finds, and lists them in the {{ui:Problems}} panel. They are warnings and notes to look at, not errors: the model still builds.
+DetailCraft looks for six kinds of trouble that no strength check finds, and lists them in the {{ui:Problems}} panel. They are warnings and notes to look at, not errors: the model still builds.
 
 The check runs after the picture, a little at a time, so you can go on working. Until it has ended, {{ui:Problems}} says that the model is being checked; a report made meanwhile waits for it.
 
 ## A bolt a wrench cannot reach
 
 For every bolt, DetailCraft puts a socket over the head and over the nut. The socket is a cylinder as wide as the nut across its corners plus a wall of 4 mm, 60 mm long. If a beam web, a flange, a plate or a brace stands inside that cylinder, the problem names the connection, how many bolts, which part is in the way and how far from the bolt it is.
+
+The bolts of frames and stairs, and those you place yourself, are looked at too. Their joints have no connection to name, so the line gives the marks of the pieces they join, the place and the level. Joints that are alike are one line that says how many bolts it is about. For these bolts DetailCraft looks along the whole socket, so a sheet of any thickness is met. For those of a connection it looks at every quarter of it, so a thin plate that lies right across, away from those four places, can be missed.
+
+Not looked at: anchor rods, and a loose bolt that goes through only one piece, because the model does not say where its nut goes. One note gives how many of those there are.
 
 The socket is a typical impact socket. A spanner needs less room and a bigger tool more. Ask your connected assistant to run `constructability_check` with another `socketLength` to see how the answer changes.
 
@@ -45,6 +49,21 @@ The smallest size uses the thinnest part named by the weld. The largest is only 
 
 - An **open upper end** of a hollow section that stands upright or slopes by more than 10° lets rain in.
 - A hollow section **closed at both ends** needs a vent and a drain hole; hot-dip galvanizing and the pressure of heated air both ask for one.
+
+## Can the beam be brought in
+
+For each level beam held at both ends, DetailCraft compares its length, with the plates and angles the shop fixes to it, with the clear distance between the faces of its two supports. The beams of one mark are one line, with the figures of the worst. Those that only lack play are one line for the whole job.
+
+| What it finds | What to look at |
+|---|---|
+| The beam is longer than the room between its supports | A warning. Its length and its joints, before it is cut |
+| Less than 1.5 mm of play | A note. How it will be brought in, and the tolerances. The joints put plates and angles right against the support, so this is common until you leave a gap |
+| Between two beams, longer than the room when it is swung in level, measured from corner to corner | A note. It goes in only if it is forced, or with the angles of one end left loose; a beam with no angles needs another joint at one end |
+| Between the webs of two columns, longer than the room less 3 mm when it is let down tilted | A note. Leaving loose the top angle of the seat or the angles of one end, where it has them, or another joint |
+
+Between the flanges of two columns the beam can come in from the side, so only its length and its play are looked at. The same is done where its two supports are of different kinds. The corner-to-corner rules follow AISC, *Detailing for Steel Construction*, 3rd edition, pages 7-80 to 7-82. The 1.5 mm is our own figure.
+
+This is advice about the figures of the model, not a plan to erect it. Beams that slope, are curved or meet a support at an angle are not looked at. Neither is a beam with an end that no connection holds, or other steel that stands in the way.
 
 ## Can the welder reach it
 
