@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * test-detailcraft-bar8-sheets.mjs — the sheet of a concrete beam with its names, laps, figures and notes clear of the bars, of one another and of the title block (rc.settings.sheet 3,
+ * app/rc/beam-sheet.js), in three languages, on every paper, for 1 to 8 spans; a project that does not say so keeps its sheets; the record of the choice.
+ * Run: node tests/bin/test-detailcraft-bar8-sheets.mjs
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), HERE = fs.existsSync(path.join(REPO, '..', 'server')) ? path.join(REPO, '..') : path.join(REPO, '..', '..');
+const load = (f) => import(pathToFileURL(path.join(HERE, 'app', f)).href), strings = (l) => JSON.parse(fs.readFileSync(path.join(HERE, 'app/lang', l + '.json'), 'utf8'));
+let pass = 0, fail = 0;
+const ok = (c, m, x) => { if (c) pass++; else { fail++; if (fail < 40) console.log('  FAIL ' + m + (x === undefined ? '' : ': ' + JSON.stringify(x))); } return !!c; }, eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, a);
+const I = await load('i18n.js'), say = (l) => I.init({ strings: { ...strings('en'), ...(l === 'en' ? {} : strings(l)) } }); say('en');
+const Md = await load('model.js'), Rd = await load('rc-detail.js'), Sh = await load('rc/sheets.js'), P = await load('paper.js'), Pdf = await load('pdf.js'), B2 = await load('bars2.js'), Cw = await load('central-words.js'), { newSetup } = await load('sheet-says.js');
+const model = (els, set) => { const m = new Md.Model(Md.emptyState('t')); m.change('x', (tx) => { tx.setRcSettings(set); for (const e of els) tx.addRc(e); return true; }); return m; };
+const line = (n, p, o = {}) => [...Array.from({ length: n + 1 }, (x, i) => ({ kind: 'column', x: i * p, y: 0, z0: 0, z1: 3000, w: 400, d: 400 })), { kind: 'beam', a: [0, 0, 3000], b: [n * p, 0, 3000], w: 300, h: 600, ...o }, ...Array.from({ length: n + 1 }, (x, i) => ({ kind: 'beam', a: [i * p, -3000, 3000], b: [i * p, 3000, 3000], w: 300, h: 600 }))];
+const NOTE = 'Notes of a project are now and then longer than a sheet is wide, and the shop still has to be able to read every one of the words in them.';
+const sheet = (m, paper, more = {}) => { const rb = Rd.rcBuild(m.state), it = rb.items.find((i) => i.el.kind === 'beam'), s = m.state.rc.settings; return Sh.elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks: rb.schedule.byElement.get(it.el.id), notes: ['Cover 40 mm', NOTE, ...Rd.sheetNotes(it)], n: 1, total: 1, ...more }, { paper: P.paperOf(paper), textWidth: Pdf.textWidth, w: (k, v) => I.t(k, v), model: 'm', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: String, scheduleDims: (a, d) => d, codeName: 'c', apart: s.sheet >= 2, clear: s.sheet === 3 }); };
+const box = (t) => { const w = Pdf.textWidth(t.s, t.h, t.bold), u = t.align === 'center' ? -w / 2 : t.align === 'right' ? -w : 0, q = [[u, 0], [u + w, 0], [u + w, t.h * 0.72], [u, t.h * 0.72]].map(([a, b]) => [t.x + a * Math.cos(t.rot) - b * Math.sin(t.rot), t.y + a * Math.sin(t.rot) + b * Math.cos(t.rot)]); return [Math.min(...q.map((p) => p[0])), Math.min(...q.map((p) => p[1])), Math.max(...q.map((p) => p[0])), Math.max(...q.map((p) => p[1]))]; };
+const cuts = (b, s) => { let t0 = 0, t1 = 1; for (const k of [0, 1]) { const d = s[1][k] - s[0][k]; if (Math.abs(d) < 1e-9) { if (s[0][k] <= b[k] || s[0][k] >= b[k + 2]) return false; continue; } const a = (b[k] - s[0][k]) / d, c = (b[k + 2] - s[0][k]) / d; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); } return t0 < t1; };
+const segs = (s) => s.items.filter((i) => i.k === 'path').flatMap((i) => i.pts.slice(1).map((p, n) => [i.pts[n], p]).concat(i.closed ? [[i.pts.at(-1), i.pts[0]]] : [])), texts = (s) => s.items.filter((i) => i.k === 'text' && i.s);
+/** Texts with a line through them (but the figures under their own ticks, which the first releases have too), and texts over one another. */
+const crossed = (s) => { const g = segs(s); return texts(s).filter((t) => { const b = box(t); return g.some((q) => cuts(b, q)); }).map((t) => t.s); }, over = (s) => { const l = texts(s).map((t) => [t.s, box(t)]), out = []; l.forEach(([a, x], i) => l.slice(i + 1).forEach(([b, y]) => { if (x[0] < y[2] && y[0] < x[2] && x[1] < y[3] && y[1] < x[3]) out.push(a + ' / ' + b); })); return out; };
+const size = (s, re) => { const t = texts(s).find((i) => re.test(i.s)); return Number(/1:(\d+)/.exec(t.s)[1]); };
+{ // 1. what was wrong stays where nobody asked for more
+  const m = model(line(2, 5000), { fit: 'x', sheet: 2 }), was = sheet(m, 'A3'), c = crossed(was); ok(c.some((s) => /6B1/.test(s)) && c.some((s) => /3B1/.test(s)), 'as it was: the marks over the bars', c); const now = sheet(model(line(2, 5000), { fit: 'x', sheet: 3 }), 'A3'); eq([crossed(now), over(now)], [[], []], 'and now none');
+  eq(now.dims.map((d) => d.dir + d.value).sort(), was.dims.map((d) => d.dir + d.value).sort(), 'the same dimensions'); eq(now.labels, was.labels, 'and marks'); const all = (s) => texts(s).map((t) => t.s).filter((x) => !/^(Elevation|Section|Bottom|Top|Notes|and the|in them)/.test(x)).sort(); ok(all(now).filter((x) => /#/.test(x)).join() === all(was).filter((x) => /#/.test(x)).join(), 'the same words about the bars', [all(now), all(was)]);
+  eq(JSON.stringify(sheet(model(line(2, 5000), { fit: 'x' }), 'A3')), JSON.stringify(sheet(m, 'A3')), 'the sheets of columns alone changed nothing of a beam');
+}
+{ // 2. all of it, everywhere
+  const kinds = { plain: {}, side: { h: 1000, skin: { bar: '#4', n: 3 } }, many: { top: { bar: '#8', n: 4 }, bot: { bar: '#9', n: 4 }, w: 450 }, stagger: { lapPlan: { mode: 'staggered' } }, flat: { h: 300, w: 600 } }; let least = Infinity;
+  for (const lang of ['en', 'es-MX', 'es-ES']) { say(lang); for (const [k, o] of Object.entries(lang === 'en' ? kinds : { plain: {}, side: kinds.side })) for (const n of [1, 2, 5, 8]) for (const fit of lang === 'en' ? ['x', null] : ['x']) {
+    const m = model(line(n, 5000, o), { fit, sheet: 3 }), old = model(line(n, 5000, o), { fit, sheet: 2 }); for (const paper of ['A4', 'A3', 'A3-P', 'A1', 'ANSI-B']) {
+      const s = sheet(m, paper), of = [lang, k, n, fit, paper].join(' '); eq(crossed(s), [], of + ': no line through a word'); eq(over(s), [], of + ': no word over another'); const L = texts(s).map(box); ok(L.every((q) => q[0] > 10 && q[2] < s.w - 10 && q[1] > 10 && q[3] < s.h - 10), of + ': on the sheet');
+      const T = [s.w - 190, 46], inside = texts(s).filter((t) => { const b = box(t); return b[2] > T[0] && b[1] < T[1]; }).length; eq(inside, 10, of + ': in the title block only its own'); ok(segs(s).filter(([a, b]) => Math.max(a[0], b[0]) > T[0] + 0.01 && Math.min(a[1], b[1]) < T[1] - 0.01 && Math.min(a[0], b[0]) < T[0] - 0.01 && Math.max(a[1], b[1]) > 10.01 && Math.max(a[1], b[1]) < T[1] - 0.01).length === 0, of + ': nor a line into it');
+      const words = texts(s).filter((t) => t.x === 30).map((t) => t.s).join(' '); ok(words.includes(NOTE), of + ': the notes whole', words); if (paper !== 'A1') least = Math.min(least, ...texts(s).map((t) => t.h)); const was = sheet(old, paper); ok(size(s, /1:/) <= size(was, /1:/), of + ': the elevation no smaller than before', [size(s, /1:/), size(was, /1:/)]);
+      const marks = Rd.rcBuild(m.state).items.find((i) => i.el.kind === 'beam').res; const leaders = s.items.filter((i) => i.k === 'circle' && Math.abs(i.r - 0.45) < 1e-9).length; ok(leaders >= marks.groups.length, of + ': a dot on the bar of each mark', [leaders, marks.groups.length]);
+    } } } say('en'); ok(least >= 1.6, 'no letter under 1.6 mm', least);
+}
+{ // 3. each line ends on the bar it names: read back from the sheet
+  const m = model(line(5, 5000, { h: 1000, skin: { bar: '#4', n: 2 } }), { fit: 'x', sheet: 3 }), rb = Rd.rcBuild(m.state), it = rb.items.find((i) => i.el.kind === 'beam'), s = sheet(m, 'A3'), sc = size(s, /^Elevation/), body = s.items.find((i) => i.k === 'path' && i.closed && i.w === 0.5 && Math.abs(i.pts[1][0] - i.pts[0][0] - 25000 / sc) < 0.01).pts[0];
+  for (const { group: g, mark } of rb.schedule.byElement.get(it.el.id)) { const t = texts(s).find((x) => x.s.endsWith(' ' + mark)), b = box(t), ln = s.items.filter((i) => i.k === 'path' && i.w === 0.13 && i.pts.length === 2 && i.pts[0][0] === i.pts[1][0]).find((i) => i.pts[0][0] > b[0] - 0.9 && i.pts[0][0] < b[2] + 0.9 && i.pts[1][1] > b[1] - 0.6), p = [(ln.pts[0][0] - body[0]) * sc, (ln.pts[0][1] - body[1]) * sc]; ok(g.polys.some((q) => q.slice(1).some((e, i) => { const a = q[i], [x0, x1] = [a[0], e[0]].sort((u, v) => u - v), [z0, z1] = [a[2] - 2000, e[2] - 2000].sort((u, v) => u - v); return p[0] > x0 - 2 && p[0] < x1 + 2 && p[1] > z0 - 2 && p[1] < z1 + 2; })), mark + ' points at one of its bars', p); }
+}
+{ // 4. a column and a slab: only their notes move
+  const c = model([{ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000 }], { sheet: 3 }), d = model([{ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000 }], { sheet: 2 }), one = (m) => { const rb = Rd.rcBuild(m.state), it = rb.items[0], s = m.state.rc.settings; return Sh.elementSheet({ el: it.el, res: it.res, marks: rb.schedule.byElement.get(it.el.id), notes: [NOTE], n: 1, total: 1 }, { paper: P.paperOf('A4'), textWidth: Pdf.textWidth, w: (k, v) => I.t(k, v), model: 'm', ref: 'r', date: 'd', bar: Rd.barOf, barLabel: String, shapeCode: String, scheduleDims: (a, q) => q, codeName: 'c', apart: true, clear: s.sheet === 3 }); }, [x, y] = [one(c), one(d)], not = (s) => JSON.stringify(s.items.filter((i) => i.k !== 'text' || (i.x !== 30 && !NOTE.includes(i.s)))); eq(not(x), not(y), 'the views as they were'); ok(crossed(y).some((t) => t === NOTE) && !crossed(x).length, 'a long note was through the title block');
+}
+{ // 5. the record
+  const m = model(line(1, 5000), { sheet: 3 }), j = m.toJSON(); eq(JSON.parse(j).version, Md.VERSION_BARS5, 'a version of its own'); const q = new Md.Model(); q.load(j); eq(q.toJSON(), j, 'read as it was saved'); eq(JSON.parse(model(line(1, 5000), { sheet: 2 }).toJSON()).version, Md.VERSION_BARS4, 'the way of before keeps its own'); m.change('b', (tx) => { tx.setRcSettings({ sheet: null }); return true; }); m.undo(); eq(m.toJSON(), j, 'undone');
+  const o = B2.withoutBars2(model([{ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000 }], { sheet: 3 }).state); eq([o.left, o.state.rc.settings.sheet], [['how the sheets of the concrete are laid out'], undefined], 'left out of the copy for 0.10, and said'); ok(Cw.plainly(3, 'settings.sheet') !== Cw.plainly(2, 'settings.sheet') && /beams/.test(Cw.plainly(3, 'settings.sheet')), 'in words for the others');
+  const e = Md.emptyState('t'), n = new Md.Model({ ...e, sheetSetup: newSetup(e.sheetSetup) }); n.change('c', (tx) => { tx.addRc({ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000 }); return true; }); eq(n.state.rc.settings.sheet, 3, 'a new project has it');
+  for (const v of [36, 40, 42]) { const k = JSON.parse(j); k.version = v; let no = ''; try { new Md.Model().load(JSON.stringify(k)); } catch (x) { no = x.message; } ok(no, 'a file of version ' + v + ' is refused'); }
+}
+console.log('detailcraft bar8 sheets: ' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

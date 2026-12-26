@@ -13,7 +13,8 @@
  *
  *   fit        'x' | 'y'                             how beams meet columns (joints.js): stirrups stop at each column a beam passes, and of two beams of one depth that cross, those that run this way have
  *                                                    their top bars above; absent: as they were before file version 35, stirrups through the columns and all bars at one level
- *   sheet      2                                     the sheets of the columns are laid out with their names and figures clear of the bars (sheets.js apart); absent: as they were before file version 35
+ *   sheet      2 | 3                                 the sheets of the columns are laid out with their names and figures clear of the bars (sheets.js apart); absent: as they were before file version 35. 3: those of
+ *                                                    the beams too, and the notes of all broken clear of the title block (sheets.js clear); file version 41
  *
  *   steelNamed(text, fy) → what setRcSettings keeps for a name somebody typed, null for an empty one
  *   cleanBarSettings(s) → { out, bad: [key] }    out: the keys above that s says, cleaned · bad: the keys with something in them that could not be read
@@ -50,7 +51,7 @@ function cleanGrade(x) {
 export const steelNamed = (text, fy) => (line(String(text)) ? { name: line(String(text)), fy } : null);
 const word = (...may) => (x) => ({ v: may.includes(x) ? x : null, bad: !may.includes(x) });
 const CLEAN = {
-  fit: word('x', 'y'), sheet: word(2), inner: word('rule'), hookR: word('auto', 'one'), hookO: word('auto', 'one'), barStock: cleanStock, barCut: cleanCut, grade: cleanGrade,
+  fit: word('x', 'y'), sheet: word(2, 3), inner: word('rule'), hookR: word('auto', 'one'), hookO: word('auto', 'one'), barStock: cleanStock, barCut: cleanCut, grade: cleanGrade,
 };
 
 export function cleanBarSettings(s) {

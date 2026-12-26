@@ -14,6 +14,7 @@
  *         names(row, most) → text, no more than `most` of its elements (a project with the newer lists of bars: element and steel on the bending sheets),
  *         apart: true (rc.settings.sheet 2, bar-settings.js: on a column's sheet the name of the elevation stands over the bars that go up into the lap, a figure with no room between its ticks
  *                stands past them, and elevation and section are side by side in the middle of the sheet),
+ *         clear: true (rc.settings.sheet 3: the same for beams, beam-sheet.js, and the notes of every element broken clear of the title block); at: { scale, section }: one of its trials, not for others,
  *         letters: true (the letters of the dimensions on the sketches; a shape without a name is not drawn) }
  *   sheet = { w, h, paper, items: [{ k: 'path', pts, w, dash, closed } | { k: 'text', s, x, y, h, align, rot, bold } | { k: 'circle', c, r, w }],
  *             title, kind: 'rc-element' | 'rc-bending', scale, labels: [mark…], dims: [{ value, label }] }
@@ -21,8 +22,8 @@
  */
 import { tessellate, closedTie } from './bars.js';
 import { beamFrame, columnFrame, panelFrame } from './elements.js';
+import { SCALES, beamSheet, overBeam, noteLines, wrapped } from './beam-sheet.js';
 
-const SCALES = [1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 200, 250, 500];
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const fmt = (v) => String(Math.round(v));
@@ -38,7 +39,7 @@ export function sheetKit(o) {
     P([[x1, from], [x1, y - 1.5]], thin); P([[x2, from], [x2, y - 1.5]], thin); P([[x1, y], [x2, y]], thin);
     for (const x of [x1, x2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
     const tw = o.textWidth(label, 2.2);
-    T(label, (x1 + x2) / 2, y + (Math.abs(x2 - x1) >= tw + 1 ? 0.8 : low ? low((x1 + x2) / 2, tw) : -3.2), 2.2, { align: 'center' });
+    T(label, (x1 + x2) / 2, y + (Math.abs(x2 - x1) >= tw + (o.at ? 2 : 1) ? 0.8 : low ? low((x1 + x2) / 2, tw) : -3.2), 2.2, { align: 'center' });
     dims.push({ dir: 'h', value: Math.round(value), label });
   };
   /** past: 1 or -1: a figure without room between the ticks stands over the upper one, or under the lower one; 'up' or 'down': beside them, from the lower tick up or from the upper one down; 0: beside them. Absent: between them always. */
@@ -81,13 +82,20 @@ function placer() {
   };
 }
 
+/** Where a figure without room between its ticks goes: under the line, in the first row where it is clear of its neighbors by the width of a letter; as many rows as that takes. */
+const fewRows = (all) => (x, w) => { const rows = all(), a = x - w / 2 - 0.75, b = x + w / 2 + 0.75; let n = rows.findIndex((l) => l.every(([p, q]) => a >= q || b <= p)); if (n < 0) n = rows.push([]) - 1; rows[n].push([a, b]); return -3.2 - 2.8 * n; };
+
 /** One element's shop drawing. */
 export function elementSheet(item, o) {
+  if (o.clear && item.el.kind === 'beam' && !o.at) return finished(item, o, beamSheet({ ...o, size: [beamFrame(item.el).L, item.el.h], section: [item.el.w, item.el.h] }, { notes: item.notes || [], draw: (at) => drawn(item, { ...o, at }) }));
+  return finished(item, o, drawn(item, o));
+}
+/** The views of an element. { K, cut: how many of K.items are of the elevation, scaleE, labels, meshNotes } */
+function drawn(item, o) {
   const K = sheetKit(o), { S, P, T, C, dimH, dimV } = K;
   const { el, res } = item, k = S.k || 1;
   const markOf = new Map((item.marks || []).map((m) => [m.group, m.mark]));
   const kindWord = o.w('rc.kind.' + el.kind);
-  const title = (el.name || kindWord) + ' — ' + o.w('rc.sheet.title');
   // views: [projection axes, origin, size u × v]
   let A, Bx, O, U, V, secA, secB, secO, secU, secV, secAt, secN, secLabel;
   if (el.kind === 'beam') {
@@ -113,10 +121,10 @@ export function elementSheet(item, o) {
   const roomW = S.w - 60 - 110 * Math.max(k, 1), roomH = S.h - 110 * k;
   const apart = o.apart && el.kind === 'column', rise = apart ? Math.max(0, ...res.groups.flatMap((g) => g.polys.flatMap((q) => q.map((p) => dot(sub(p, O), Bx)))).map((v) => v - V)) : 0;   // how far the bars go up over the column
   const foot = apart ? Math.max(70 * k, 55) : 70 * k, joined = el.kind === 'beam' && !!res.info?.joints?.length, tall = apart ? Math.min(roomH, S.h - 45 - foot) : joined ? roomH - 14 : roomH;   // over the title block, under the title of the sheet
-  const scaleE = SCALES.find((n) => U / n <= roomW && (V + rise) / n <= tall) || SCALES[SCALES.length - 1];
-  const sE = 1 / scaleE, side = apart ? sideBySide(o, { el, res, item, S, k, U, V, sE, secU, secV }) : null, X0 = side ? side.x0 : 30, Y0 = foot + (long ? 0 : Math.max(joined ? 14 : 0, (roomH - V * sE) / 2));
+  const scaleE = o.at?.scale || SCALES.find((n) => U / n <= roomW && (V + rise) / n <= tall) || SCALES[SCALES.length - 1];
+  const sE = 1 / scaleE, side = apart ? sideBySide(o, { el, res, item, S, k, U, V, sE, secU, secV }) : null, X0 = o.at ? 0 : side ? side.x0 : 30, Y0 = o.at ? 0 : foot + (long ? 0 : Math.max(joined ? 14 : 0, (roomH - V * sE) / 2));
   const ex = (p) => X0 + dot(sub(p, O), A) * sE, ey = (p) => Y0 + dot(sub(p, O), Bx) * sE;
-  T(o.w(el.kind === 'slab' ? 'rc.sheet.view.plan' : 'rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, Y0 + (V + rise) * sE + (rise ? 4 : 8), 3, { bold: true });
+  if (!o.at) T(o.w(el.kind === 'slab' ? 'rc.sheet.view.plan' : 'rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, Y0 + (V + rise) * sE + (rise ? 4 : 8), 3, { bold: true });
   // outline (+ openings)
   P([[X0, Y0], [X0 + U * sE, Y0], [X0 + U * sE, Y0 + V * sE], [X0, Y0 + V * sE]], { w: 0.5, closed: true });
   if (res.body.openings) for (const [u0, v0, u1, v1] of res.body.openings) {
@@ -132,6 +140,7 @@ export function elementSheet(item, o) {
     for (const pts of g.polys) P(tessellate(pts, g.rc, 3).map((p) => [ex(p), ey(p)]), { w: isTie(g.shape) ? 0.18 : 0.35, dash: dashed ? [2, 1] : null });
     const mark = markOf.get(g) || '';
     if (!mark) continue;
+    if (o.at) { labels.push(mark); continue; }   // overBeam, further down
     const pts = g.polys[Math.floor(g.polys.length / 2)];
     const mid = [(pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2, (pts[0][2] + pts[pts.length - 1][2]) / 2];
     const s = g.count + ' ' + o.barLabel(g.bar) + ' ' + mark;
@@ -167,7 +176,7 @@ export function elementSheet(item, o) {
     meshNotes.push(o.w('rc.sheet.mesh.heights', { outer: fmt(L.heights.outer), inner: fmt(L.heights.inner) }));
   }
   // dimensions: overall, zones of stirrups / ties, laps
-  if (el.kind !== 'column' && !joined) dimH(X0, X0 + U * sE, Y0 - 16, Y0 - 1, U);
+  if (el.kind !== 'column' && !joined && !o.at) dimH(X0, X0 + U * sE, Y0 - 16, Y0 - 1, U);
   if (long) dimV(Y0, Y0 + V * sE, X0 - 12, X0 - 1, V);
   if (el.kind === 'slab') dimV(Y0, Y0 + V * sE, X0 + U * sE + 10, X0 + U * sE + 1, V);
   const zl = el.kind === 'beam' ? el.stir : el.kind === 'column' ? el.ties : null;
@@ -188,17 +197,18 @@ export function elementSheet(item, o) {
       if (!long) dimH(X0 + v0 * sE, X0 + v1 * sE, Y0 - 8, Y0 - 1, v1 - v0, lab, low); else dimV(Y0 + v0 * sE, Y0 + v1 * sE, X0 - 5, X0 - 1, v1 - v0, lab, !apart ? null : i === 1 ? -1 : i === chain.length - 1 ? 1 : chain.length === 5 ? (i === 2 ? 'down' : 'up') : i === 2 ? 'up' : i === chain.length - 2 ? 'down' : 0);   // two zones without a middle: apart from each other
     }
   };
+  let rows = []; const low = fewRows(() => rows), deep = () => (rows.length ? 0.4 + 2.8 * rows.length : 0);   // how far the rows of figures reach under their line
   if (joined) {   // a beam over columns: the stirrups of each span, under them the columns and the clear spans
-    let rows = []; const low = (x, w) => { const a = x - w / 2 - 0.75, b = x + w / 2 + 0.75; let n = rows.findIndex((l) => l.every(([p, q]) => a >= q || b <= p)); if (n < 0) n = rows.push([]) - 1; rows[n].push([a, b]); return -3.2 - 2.8 * n; };   // a figure stands in the first row where it is clear of its neighbors by the width of a letter; as many rows as that takes
-    const deep = () => (rows.length ? 0.4 + 2.8 * rows.length : 0);   // how far the rows reach under their line
     for (const q of res.info.spans) if (q.stations.length) zones(q.stations, q.from, q.to, low);
     const y1 = Y0 - 8 - Math.max(14, deep() + 4.8), at = [0, ...res.info.spans.flatMap((q) => [q.from, q.to]), U].filter((v, i, l) => i === 0 || v > l[i - 1] + 0.5); rows = [];
     at.slice(1).forEach((v, i) => dimH(X0 + at[i] * sE, X0 + v * sE, y1, y1 + 3, v - at[i], fmt(v - at[i]), low));
-    dimH(X0, X0 + U * sE, y1 - Math.max(8, deep() + 4.4), y1 - 3, U);
+    dimH(X0, X0 + U * sE, y1 - Math.max(8, deep() + 4.4), y1 - (o.at ? Math.max(3, deep() + 0.6) : 3), U);
     for (const v of at.slice(1, -1)) P([[X0 + v * sE, Y0 - 1], [X0 + v * sE, Y0 + V * sE + 1]], { w: 0.25, dash: [2, 1] });
-  } else if (zl && res.info.stations?.length) zones(res.info.stations, 0, el.kind === 'beam' ? U : V);
+  } else if (zl && res.info.stations?.length) zones(res.info.stations, 0, el.kind === 'beam' ? U : V, o.at ? low : null);
+  if (o.at && !joined) dimH(X0, X0 + U * sE, Y0 - Math.max(16, deep() + 12.4), Y0 - Math.max(9.5, deep() + 8.6), U);
   for (const m of res.marks || []) P([[ex(m.pts[0]), ey(m.pts[0])], [ex(m.pts[1]), ey(m.pts[1])]], { w: 0.3 });   // MW.501: a tick at each end of a lap, or a lap mark
-  res.laps.forEach((l, i) => {
+  if (o.at) T(o.w('rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, overBeam(K, o, { el, res, markOf, ex, ey, X0, U, sE, V, Y0 }) + 2.4, 3, { bold: true });
+  else res.laps.forEach((l, i) => {
     const s = o.w('rc.sheet.lap', { len: fmt(l.provided), bar: o.barLabel(l.bar) });
     if (!long) T(s, X0 + l.at * sE, Y0 + V * sE + 2 + (i % 3) * 2.8, 2, { align: 'center' });
     else T(s, X0 + U * sE + 3, Y0 + Math.min(l.at, V) * sE + (i % 3) * 2.8, 2);
@@ -212,9 +222,10 @@ export function elementSheet(item, o) {
       P([p, [R + 1.5, y], [R + 2.5, y]], { w: 0.13 }); C(p, 0.35, { fill: true, w: 0.13 }); T(s, R + 3, y - 0.8, 2.2); y += 3.6;
     }
   }
+  const cut = K.items.length;
   // section at the middle
   {
-    const ns = SCALES.find((n) => secU / n <= 80 * k && secV / n <= 80 * k) || 500, ss = 1 / ns;
+    const ns = o.at?.section || SCALES.find((n) => secU / n <= 80 * k && secV / n <= 80 * k) || 500, ss = 1 / ns;
     const CX = side ? side.cx : S.w - 70 * Math.max(k, 1), CY = S.h / 2 + 10 * k;
     const sx = (p) => CX + (dot(sub(p, secO), secA) - secU / 2) * ss, sy = (p) => CY + (dot(sub(p, secO), secB) - secV / 2) * ss;
     T(o.w(joined ? 'rc.sheet.view.section-span' : 'rc.sheet.view.section', { scale: '1:' + ns }), CX, CY + secV * ss / 2 + 8, 3, { bold: true, align: 'center' });
@@ -257,9 +268,13 @@ export function elementSheet(item, o) {
     dimH(CX - secU * ss / 2, CX + secU * ss / 2, CY - secV * ss / 2 - 8, CY - secV * ss / 2 - 1, secU);
     dimV(CY - secV * ss / 2, CY + secV * ss / 2, CX - secU * ss / 2 - 6, CX - secU * ss / 2 - 1, secV);
   }
-  // notes: cover, materials, the check list's state
-  const notes = [...(item.notes || []), ...meshNotes];
-  notes.slice(0, 12).forEach((s, i) => T(s, 30, 58 * k - i * 3.6, 2.3));
+  return { K, cut, scaleE, labels, meshNotes };
+}
+/** The notes (cover, materials, the check list's state), the frame and the title block. */
+function finished(item, o, { K, scaleE, labels, meshNotes }) {
+  const { S, T } = K, k = S.k || 1, kindWord = o.w('rc.kind.' + item.el.kind), title = (item.el.name || kindWord) + ' — ' + o.w('rc.sheet.title'), notes = [...(item.notes || []), ...meshNotes];
+  if (o.clear) { const N = noteLines(notes, o), top = Math.max(N.top - N.h, 13 + (N.lines.length - 1) * N.step); N.lines.forEach((s, i) => T(s, 30, top - i * N.step, N.h)); }
+  else notes.slice(0, 12).forEach((s, i) => T(s, 30, 58 * k - i * 3.6, 2.3));
   K.frameAndTitle(title, o.w('rc.sheet.sub', { kind: kindWord, code: o.codeName }), item.n || 1, item.total || 1);
   return { w: S.w, h: S.h, paper: S.key, items: K.items, dims: K.dims, title, kind: 'rc-element', scale: scaleE, labels };
 }
@@ -284,16 +299,6 @@ function listNotes(K, o, x, under) {
   let h = 2.2, lines;
   for (; ; h -= 0.1) { lines = wrapped(o.listNotes, max, h, o.textWidth); if (h < 1.45 || (lines.length - 1) * h * 1.35 <= room) break; }
   lines.forEach((s, i) => K.T(s, x, top - i * h * 1.35, h, { bold: true }));
-}
-/** Texts broken into lines no wider than `max` mm. */
-function wrapped(texts, max, h, textWidth) {
-  const out = [];
-  for (const s of texts) {
-    let line = '';
-    for (const word of String(s).split(' ')) { const next = line ? line + ' ' + word : word; if (line && textWidth(next, h, true) > max) { out.push(line); line = word; } else line = next; }
-    if (line) out.push(line);
-  }
-  return out;
 }
 
 /**

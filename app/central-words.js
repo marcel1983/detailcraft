@@ -36,7 +36,7 @@ export function sayBars(f, v) {
   if (k === 'barStock' && o) return Object.entries(o).map(([size, l]) => (size === '*' ? t('bar2.say.every') : size) + ': ' + bars(Array.isArray(l) ? l : [])).join('; ');
   if (k === 'barCut' && o) return t('bar2.say.cut', { kerf: o.kerf ?? 0, extra: o.extra ?? 0, keep: o.keep ?? 0 });
   if (k === 'under' && typeof v === 'boolean') return t('rc.under.' + (v ? 'yes' : 'no'));
-  if (k === 'sheet' && v === 2) return t('rc.apart.on');
+  if (k === 'sheet' && (v === 2 || v === 3)) return t(v === 2 ? 'rc.apart.on' : 'rc.apart.beams');
   if ((k === 'hookR' || k === 'hookO') && (v === 'auto' || v === 'one')) return t('bar2.hook.' + v);
   if ((k === 'inner' || k === 'ties.inner.k') && typeof v === 'string' && has('bar2.k.' + v)) return t('bar2.k.' + v);
   if ((k === 'ties.inner.w' || k === 'ties.inner.d') && Array.isArray(v)) return bars(v) || t('central.join.empty');
