@@ -19616,7 +19616,7 @@
   "gen.tank.calc.open.quake-over": "Sismo: si el tanque se sostiene solo o necesita anclajes",
   "gen.tank.calc.open.quake-shell": "Sismo: esfuerzos en algunos anillos del cuerpo",
   "gen.tank.calc.open.quake-slide": "Sismo: deslizamiento",
-  "gen.tank.calc.open.quake-rest": "Sismo: cimentación y suelo, tuberías, estructura y columnas del techo, y los anclajes con sus sillas",
+  "gen.tank.calc.open.quake-rest": "Sismo: cimentación y suelo, tuberías, estructura y columnas del techo, y los anclajes con sus silletas",
   "sheet.gen.tank.d.quake": "Sismo",
   "sheet.gen.tank.d.quake-by": "Sismo dado por",
   "sheet.gen.tank.d.quake-free": "Sismo, diseño",
