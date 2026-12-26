@@ -1,8 +1,8 @@
 ---
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la hoja que compra, y obtenga el cuerpo de un tanque de acero soldado en placas roladas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior y anillos rigidizadores. Con una norma elegida, se calculan los espesores que deje vacíos.
-keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa rolada
-from: f8362513
+keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, viento, velocidad del viento, volteo, deslizamiento, anclajes, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa rolada
+from: 55f1eb88
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa rolada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa rolada](topic:rolled-and-twisted-plates).
@@ -39,8 +39,33 @@ Con API 650 (13.ª edición, marzo de 2020, con la errata 1) o ANSI/AWWA D100-21
 - Sin norma no se calcula nada, y el formulario dice que nadie revisó los espesores.
 
 :::warning
-Es una ayuda, no una aprobación. El viento, el sismo, la presión o el vacío, las aberturas, la cimentación y más quedan **sin revisar**: el formulario los lista cada vez. El ingeniero responsable decide qué edición de la norma necesita el tanque, y tiene que revisarlo.
+Es una ayuda, no una aprobación. El sismo, la presión o el vacío, las aberturas, la cimentación y más quedan **sin revisar**, y [el viento](topic:tanks#the-wind) solo se revisa cuando alguien lo da: el formulario los lista cada vez. El ingeniero responsable decide qué edición de la norma necesita el tanque, y tiene que revisarlo.
 :::
+
+## El viento
+
+El viento es una carga que alguien da. Abra {{ui:Viento}} en el formulario y tome la velocidad del documento del proyecto, **con su clase y su unidad**. El programa nunca propone una velocidad, y sin ella el viento queda «sin revisar».
+
+Cada norma tiene su propia clase de velocidad. La que se escribió para una nunca se usa con otra ni se convierte:
+
+| Norma | Clases de velocidad que admite |
+|---|---|
+| API 650, 13.ª edición (5.2.1 k) | {{ui:ráfaga de 3 segundos}}; {{ui:velocidad básica de ASCE 7-05}} con su factor de importancia; {{ui:velocidad básica de ASCE 7-10}} |
+| API 650, 10.ª edición (3.9.7, 3.11) | {{ui:milla más rápida}} |
+| AWWA D100-21 (3.1.6) | {{ui:velocidad básica de ASCE 7-16}}, con exposición y factor topográfico |
+
+Elija también {{ui:Techo que llevará (no se hace)}}: un tanque abierto, un techo sobre vigas y uno autosoportado se revisan de maneras distintas. Dé el peso del techo si lo conoce; lo que deje vacío cuenta como nada. El formulario dice entonces:
+
+- **El borde superior de un tanque abierto.** El módulo de sección que se pide, el que tiene su ángulo o anillo junto con la franja de cuerpo que la norma permite, y el ángulo más ligero de la lista que alcanza, con el ala que va vertical. Un anillo cuenta como el de arriba si está en el último anillo de placa y a no más de 1225 mm (48 in) bajo el borde; 1100 mm (42 in) en la 10.ª edición y en AWWA D100. Las normas solo lo piden cerca del borde: estas cifras son las mayores que nombran para un anillo que sirve de pasillo, y tomarlas es nuestra lectura.
+- **Anillos más abajo.** Si el cuerpo conserva su forma sin ellos y, si no, cuántos hacen falta y a qué altura, lejos de las costuras horizontales.
+- **Volteo**, vacío y con su líquido, y **deslizamiento** del tanque vacío. Si la fricción no lo sostiene, cuánto líquido lo logra. El peso del ángulo superior y de los anillos cuenta contra el deslizamiento y para el tirón de los anclajes; en el volteo de API 650 solo cuentan el cuerpo y el techo.
+- **Anclajes.** Si el viento los pide, cuántos y el tirón de cada uno. El programa todavía no dibuja anclajes.
+
+{{ui:Ponerlos en el tanque}} escribe en el formulario los ángulos y anillos que alcanzan. El ángulo superior conserva la posición de sus alas; solo si ninguno alcanza así se gira, y el texto lo dice. Si hace falta algo que el programa no puede poner, también lo dice. Revise el tanque y créelo, como siempre. Todos los anillos son de un mismo perfil: con un anillo arriba, los de más abajo llevan el mismo ángulo.
+
+La memoria de cálculo da cada paso con su cláusula y su página, y quién dio el viento. `TK-1.1` también lo dice, y lo que no cumple está en la tabla de lo que no cumple.
+
+**No incluye:** la presión interior junto con el viento, anillos armados, apoyos para un ala horizontal de más de 16 veces su espesor, los anclajes con sus silletas, ni presiones de un código nacional. AWWA D100 no da fricción para el deslizamiento por viento: el formulario da el coeficiente que necesitaría el tanque vacío y lo deja como no revisado.
 
 ## La memoria de cálculo
 
@@ -75,7 +100,7 @@ Cada uno se hace solo si usted lo pide.
 
 Con una norma, los espesores y anchos vacíos salen del cálculo, y una línea dice qué se tomó. Lo que usted escribe se respeta; si es menos de lo que pide la norma, el formulario lo dice. Sin norma, tiene que escribirlos.
 
-La resistencia de estas soldaduras, y la del ángulo superior y los anillos al viento, quedan **sin revisar**. Los traslapes del fondo llevan un filete tan grande como el espesor de la placa, como piden las normas de tanques, y el plano lo dice; el panel de problemas no les aplica el máximo de AISC 360, que es menor.
+La resistencia de estas soldaduras queda **sin revisar**. La del ángulo superior y los anillos al viento se revisa cuando [se da un viento](topic:tanks#the-wind). Los traslapes del fondo llevan un filete tan grande como el espesor de la placa, como piden las normas de tanques, y el plano lo dice; el panel de problemas no les aplica el máximo de AISC 360, que es menor.
 
 **Todavía no se hacen:** un fondo traslapado sin placas anulares, bordes en U, un fondo con pendiente o con sumidero, un ángulo superior soldado a tope sobre el borde del cuerpo, ni anillos de otros perfiles.
 
@@ -118,4 +143,4 @@ El formulario da el peso de cada anillo y la capacidad dentro del cuerpo hasta s
 
 - Hasta 20 anillos, 24 placas en cada uno y 30 m de diámetro. Un modelo admite 500 placas roladas como máximo.
 - Se cambia después como cualquier otro formulario: seleccione una placa y elija {{ui:Abrir su formulario}}. Vea [Cambiarla después](topic:forms#change-it-later). Con simetría, el acero deja el formulario.
-- Una versión anterior del programa no puede abrir un proyecto con un tanque.
+- Una versión anterior del programa no puede abrir un proyecto con un tanque. Uno con un viento dado necesita esta versión.

@@ -19,6 +19,8 @@
  *     rings { at [height of the upper face], sec, mat, weld }      stiffening rings outside, one section          bar      the longest bar they are rolled from
  *     cover 'open' | 'supported' | 'self'      the roof it will have: said for the check of the top angle, not made
  *
+ *     wind      only when a wind was given (file version 34): tank-wind.js
+ *
  *   TANK_DEFAULTS      cleanTank(raw) → the record, or null when a value is there that it cannot have: a tank of other sizes than those written is never made
  *   newTank() → the record a new tank opens with      codesFor(rec) → the standards its form offers      NEWEST, isOld(code)
  *   oneSteel(name) → is it one steel, not a list of them
@@ -30,6 +32,7 @@
 import { place } from './gen-kit.js';
 import { RANGE, text as plain } from './tank/input.js';
 import { STANDARDS } from './tank/values.js';
+import { cleanWind } from './tank-wind.js';
 
 export const TANK_CODES = ['none', ...Object.keys(STANDARDS)], TANK_METHODS = ['basic', 'appA', 'shop'], TANK_UNITS = ['si', 'us'], TANK_WATER = ['unsaid', 'drinking', 'other'], TANK_AT = ['mid', 'out', 'in'], TANK_FROM = ['top', 'overflow', 'given'], TANK_SHIP = ['plates', 'courses', 'one'], TANK_BEVEL = ['out', 'in'];
 export const LATER = ['roof', 'open', 'rests', 'chairs', 'loads', 'order'];
@@ -40,7 +43,7 @@ export const MOST_COURSES = 20, MOST_TS = 40, MOST_STEELS = 20, MOST_RINGS = 6;
 export const TANK_BOTTOM = ['disc', 'lap', 'strip', 'butt'], TANK_GROOVE = ['v', 'square', 'x'], TANK_BACK = ['strip', 'none'], TANK_COVER = ['open', 'supported', 'self'], TANK_TURN = ['out', 'in'], TANK_LEG = ['up', 'level'];
 /** What a part has when it is first asked for; null: taken from the calculation (tank-settle.js). */
 export const PART_DEFAULTS = Object.freeze({ bottom: { kind: 'butt', t: null, ca: null, mat: 'A36', beyond: null, dir: 0, over: 40, lap: 50, groove: 'v', gap: null, bev: 30, st: 6, sw: 50 }, ring: { t: null, mat: 'A36', inside: null, outside: null, back: 'strip' }, foot: { in: null, out: null }, top: { sec: 'L3x3x1/4', mat: 'A36', turn: 'out', leg: 'up', weld: 5 }, rings: { at: [], sec: 'L4x3x1/4', mat: 'A36', weld: 5 }, bar: 6000 });
-export const PART_KEYS = ['bottom', 'ring', 'foot', 'top', 'rings', 'bar', 'cover'];
+export const PART_KEYS = ['bottom', 'ring', 'foot', 'top', 'rings', 'bar', 'cover'];   // the wind is no part of it (tank-wind.js)
 
 const joint = () => ({ gap: 2, bev: 30, face: 2, side: 'out' });
 export const TANK_DEFAULTS = Object.freeze({
@@ -82,6 +85,7 @@ export function cleanTank(raw) {
   if (has('top')) { const q = part(raw.top), d = P.top; out.top = { sec: name(q.sec, d.sec), mat: steel(q.mat, d.mat), turn: word(q.turn, TANK_TURN, d.turn), leg: word(q.leg, TANK_LEG, d.leg), weld: num(q.weld, SPAN.weld, d.weld) }; }
   if (has('rings')) { const q = part(raw.rings), d = P.rings, at = [...new Set(list(q.at, MOST_RINGS).map((z) => num(z, SPAN.z, null, true)))].sort((a, b) => a - b); if (!at.length) no(null); out.rings = { at, sec: name(q.sec, d.sec), mat: steel(q.mat, d.mat), weld: num(q.weld, SPAN.weld, d.weld) }; }
   if (has('bar')) out.bar = num(raw.bar, SPAN.bar, P.bar); else if (out.top || out.rings) out.bar = P.bar;
+  if (has('wind')) out.wind = cleanWind(part(raw.wind), { num, word, text, no });
   if (has('cover')) out.cover = word(raw.cover, TANK_COVER, null);
   if ((out.foot && !out.bottom) || (out.bar !== undefined && !out.top && !out.rings)) no(null);   // they say something of a part that is not there
   return ok ? out : null;

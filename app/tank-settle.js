@@ -2,11 +2,11 @@
 /**
  * tank-settle.js — what the record of a tank (tank-rec.js) leaves empty of its bottom, annular plates, their weld to the shell and its top angle, taken from the calculation (tank/calc.js) and nowhere else. No DOM.
  *
- *   asCalc(rec, { ts, base, legs }) → the record as tank/input.js reads it: a record without these parts goes as it is
+ *   asCalc(rec, { ts, base, legs, wind }) → the record as tank/input.js reads it: a record without these parts goes as it is
  *   nearLegs(rec, profileOf) · ringLegs(P)      the angle at the top, and one lying as a stiffening ring does
  *   clausesOf(code) → { lap, butt, fig, joints }      the clauses and figures of API 650 the form names
  *   legsOf(P, up) → { a (upright leg), b (level leg), t } of an angle section, or null when it is no angle
- *   settle(K, rec, { D, ts, profileOf }) → { bottom { t, R }, ring { t, Ri, Ro }, foot { in, out }, up, legs, calc, taken [[part, text]] }; what cannot be settled is said and stops the form
+ *   settle(K, rec, { D, ts, profileOf, wind }) → { bottom { t, R }, ring { t, Ri, Ro }, foot { in, out }, up, legs, calc, taken [[part, text]] }; what cannot be settled is said and stops the form
  *       and joint { bottom, ring }: their butt joints (tank-joint.js jointOf), null where there are none
  *       R: the radius of the bottom · up: how far a top angle at the side stands over the shell, room for its upper weld
  */
@@ -14,7 +14,7 @@ import { t as tr } from './i18n.js';
 import { calcTank } from './tank/calc.js';
 import { plateName, small, thick, pieceText, footText, noteText, rowText } from './tank/words.js';
 import { leastFillet, filletFits, leastLap } from './tank/welds.js';
-import { isApi } from './tank/values.js';
+import { isApi, NEAR_TOP } from './tank/values.js';
 import { jointOf, gapFault, ROOT } from './tank-joint.js';
 import { mm } from './gen-kit.js';
 
@@ -22,7 +22,6 @@ import { mm } from './gen-kit.js';
 export const clausesOf = (code) => (code === 'api650-10' ? { lap: '3.1.5.4', butt: '3.1.5.5', fig: '3-3B', joints: '3-1' } : { lap: '5.1.5.4', butt: '5.1.5.5', fig: '5.3b', joints: '5.1' });
 
 export const legsOf = (P, up = true) => (P?.kind !== 'L' ? null : { a: up ? P.depth : P.width, b: up ? P.width : P.depth, t: P.t });
-const NEAR_TOP = 600;   // a ring no farther than this under the top is the one the standard asks for there (API 650, 13th ed. 5.9.5.2, 10th ed. 3.9.3.2); then its angle is the one compared
 const down5 = (v) => Math.floor(v / 5 + 1e-9) * 5, up5 = (v) => Math.ceil(v / 5 - 1e-9) * 5, unstop = (s) => s.replace(/\.$/, '');
 
 /** The angle nearest to what the standard asks for at the top: the one there, or a ring just under it. */
@@ -32,7 +31,8 @@ export function nearLegs(rec, profileOf) {
 /** A stiffening ring lies with its longer leg level. */
 export const ringLegs = (P) => legsOf(P, (P?.depth ?? 0) <= (P?.width ?? 0));
 
-export function asCalc(rec, { ts = null, base = {}, legs = null } = {}) {
+export function asCalc(given, { ts = null, base = {}, legs = null, wind = null } = {}) {
+  let rec = given; if (rec.wind) { const { wind: _, ...rest } = rec; rec = wind ? { ...rest, wind } : rest; }   // the wind goes in as tank-wind.js hands it over, or not at all
   if (!rec.bottom && !rec.ring && !rec.top && !rec.rings && !rec.cover) return ts ? { ...rec, courses: rec.courses.map((c, i) => ({ ...c, t: ts[i] })) } : rec;
   const { bottom: B, ring: R, foot: F, top: T, rings, cover, ...rest } = rec, high = rec.courses.reduce((a, c) => a + c.h, 0), near = !T && rings?.at.some((z) => high - z <= NEAR_TOP), kind = B?.kind === 'lap' ? 'lap' : R ? 'edge' : B?.kind === 'disc' ? 'disc' : 'butt';   // on annular plates the edge of the bottom is lapped, however its own joints are
   return { ...rest, ...(ts ? { courses: rec.courses.map((c, i) => ({ ...c, t: ts[i] })) } : {}),
@@ -40,7 +40,7 @@ export function asCalc(rec, { ts = null, base = {}, legs = null } = {}) {
     ...(legs && (T || near) ? { top: { ...legs, at: 'side', up: T ? T.weld : 0 } } : {}), ...(cover ? { roof: { kind: cover } } : {}) };
 }
 
-export function settle(K, rec, { D, ts, profileOf }) {
+export function settle(K, rec, { D, ts, profileOf, wind = null }) {
   const B = rec.bottom, R = rec.ring, F = rec.foot || { in: null, out: null }, out = { bottom: null, ring: null, foot: null, joint: null, up: 0, legs: null, calc: null, taken: [] }, sys = rec.units, word = (k) => tr('gen.tank.base.' + k), take = (k, text) => out.taken.push([k, text]);
   if (isApi(rec.code) && rec.method === 'shop' && B && (R || B.kind === 'lap')) { K.say(rec.code === 'api650-10' ? 'tank-shop-lap' : 'tank-shop-lap-13', {}, true); return out; } if (B?.kind === 'lap' && !R) { K.say('tank-lap-ring', clausesOf(rec.code), true); return out; }
   if (R && !B) { K.say('tank-ring-alone', {}, true); return out; } if (R && B.kind === 'disc') { K.say('tank-ring-disc', {}, true); return out; }
@@ -52,7 +52,7 @@ export function settle(K, rec, { D, ts, profileOf }) {
     if (J.some(([, j]) => j.back === 'none')) K.say('tank-two-sides');
   }
   const T = rec.top; out.legs = nearLegs(rec, profileOf); out.up = T ? T.weld : 0;
-  const base = {}, ask = () => { if (rec.code === 'none') return null; const r = calcTank(asCalc(rec, { ts, base, legs: out.legs })); return r.ok ? r : null; };
+  const base = {}, ask = () => { if (rec.code === 'none') return null; const r = calcTank(asCalc(rec, { ts, base, legs: out.legs, wind })); return r.ok ? r : null; };
   let res = ask();
   if (B) {
     const rIn = D / 2 - ts[0] / 2, rOut = D / 2 + ts[0] / 2, need = [];
