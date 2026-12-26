@@ -29,6 +29,7 @@
  */
 import { BARS, hookLeg, layout } from './rebar.js';
 import { concreteOf } from './foot-rec.js';
+import { cleanFrom } from './foundation-from.js';
 import { requiredAs, beamShear } from './frame/rc-aci318.js';
 import { FORMAT as FRAME_FORMAT, VERSION as FRAME_VERSION, cleanFrame } from './frame/frame-model.js';
 import { solveFrame } from './frame/frame-solve.js';
@@ -765,7 +766,7 @@ export function cleanFoundation(j) {
     const clean = (Array.isArray(list) ? list : []).slice(0, 100).map(cleanLoad).filter(Boolean);
     if (clean.length && /^[A-Za-z0-9_-]{1,40}$/.test(id)) loads[id] = clean;
   }
-  const out = { soil, loads };
+  const out = { soil, loads }, from = cleanFrom(j.from, loads); if (from) out.from = from;   // which of them were taken from the analysis, and from what of it
   // 0.8 round 3 (EG.5): footings analysed as a flexible mat, pile groups and retaining walls kept in the file
   const mats = {};
   for (const [id, v] of Object.entries(j.mats && typeof j.mats === 'object' ? j.mats : {}).slice(0, 5000)) if (v === true && /^[A-Za-z0-9_-]{1,40}$/.test(id)) mats[id] = true;

@@ -10,6 +10,7 @@
  */
 import { el } from './ui-util.js';
 import { t } from './i18n.js';
+import { VERSION_LAST } from './model.js';
 import { ANALYSIS_DEFAULTS, cleanAnalysis, analyse, analysedLength, placePoints, bindPoints, sectionsOf, MEMBER_KINDS } from './analysis.js';
 import { framePanel } from './frame/frame-panel.js';
 import { modalOfFrame, modeSolution, MODAL_NOTE } from './fem/frame-fem.js';
@@ -80,6 +81,8 @@ export function mountAnalysis(app) {
     print: app.print,
     download: app.download,
     fileName: app.safeName,
+    program: 'DetailCraft ' + (/\/detailcraft\/([\w.-]+)\//.exec(import.meta.url)?.[1] || ''),      // the build it is
+    fileVersion: VERSION_LAST,
     show: (frame, sol, key, o) => showResults(app.getView(), frame, sol, key, o),
     hide: () => clearResults(app.getView()),
     design: true,       // sections carry an I shape (analysis.js shapeOf), so the Design checks block shows
