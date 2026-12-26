@@ -42,6 +42,7 @@ import { withoutCurved } from './curve-check/settings.js';
 import { withoutRule } from './bolt-change.js';
 import { build } from './build.js';
 import { withoutSheetGen } from './sheet-gen.js';
+import { withoutRodTops } from './tank-anchor.js';
 import { withoutFiller } from './weld-filler.js';
 import { withoutSays } from './sheet-says.js';
 import { usesMore } from './foot-rec.js';
@@ -70,6 +71,7 @@ export function olderModel(model, { built, marks }) {
   const lengths = withoutRule(out.state, out === model ? built : build(out.state)); if (lengths) out = new Model(lengths.state);   // the lengths of the bolts written as numbers it reads (bolt-rule.js)
   let forms = 0;
   if (out.state.gens?.length) { forms = out.state.gens.length; const { gens, ...rest } = out.state, ids = new Set(gens.map((g) => g.id)); out = new Model({ ...rest, members: rest.members.map((m) => { if (!m.gen || !ids.has(m.gen.split(':')[0])) return m; const { gen, ...q } = m; return q; }) }); }
+  const rods = withoutRodTops(out.state); if (rods) out = new Model(rods.state);   // the nuts of the anchor rods of a tank (tank-anchor.js)
   if (usesProduction(out.state)) out = new Model(withoutProduction(out.state));   // what was marked done, the lots and the loads: said by detailcraft.js saveOlder
   const rolled = withoutCurved(out.state); if (rolled) out = new Model(rolled);   // what was said for the check of rolled members (the frame analysis)
   const quake = withoutSeismic(out.state); if (quake) out = new Model(quake.state);
@@ -83,5 +85,5 @@ export function olderModel(model, { built, marks }) {
   const written = withoutSheetGen(out.state); if (written) out = new Model(written);   // drawn there the way it knows (sheet-gen.js)
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0 };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0, rods: rods?.n || 0 };
 }

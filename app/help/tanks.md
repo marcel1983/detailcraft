@@ -8,7 +8,7 @@ keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 
 
 {{ui:From a form}} in the {{ui:Place}} group makes the **shell** of a welded tank that stands upright: courses of rolled plate, one over the other, each with its own height, thickness and steel. What it makes is ordinary steel, numbered, drawn and listed like any other [rolled plate](topic:rolled-and-twisted-plates).
 
-It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top** and **stiffening rings**. It draws [three sheets of the tank](topic:tanks#the-sheets-of-the-tank) and writes its [calculation report](topic:tanks#the-calculation-report). The roof, openings and ladders are not built yet.
+It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top**, **stiffening rings** and [anchor rods with their chairs](topic:tank-anchors). It draws [three sheets of the tank](topic:tanks#the-sheets-of-the-tank) and writes its [calculation report](topic:tanks#the-calculation-report). The roof, openings and ladders are not built yet.
 
 ## Make one
 
@@ -60,13 +60,13 @@ Choose also {{ui:Roof it will have (it is not made)}}: an open tank, a roof on r
 - **The top of an open tank.** The section modulus it asks for, what your angle or ring has together with the strip of shell the standard allows, and the lightest angle listed that has enough, with which leg goes upright. A ring counts as the one at the top when it is in the top course and no more than 1225 mm (48 in.) under the edge; 1100 mm (42 in.) in the 10th edition and in AWWA D100. The standards only ask for it near the top: these figures are the most they name for a ring to walk on, and taking them is our reading.
 - **Rings lower down.** Whether the shell keeps its shape without them, and if not, how many it needs and at what height, away from the level seams.
 - **Overturning**, empty and with its liquid, and **sliding** of the empty tank. When friction does not hold it, how much liquid does. The weight of the top angle and of the rings counts against sliding and for the pull on the anchors; in the overturning of API 650 only the shell and the roof count.
-- **Anchors.** Whether the wind asks for them, how many and the uplift of each. The program does not draw anchors yet.
+- **Anchors.** Whether the wind asks for them, how many and the uplift of each. The form adds them with their chairs: see [Anchor a tank](topic:tank-anchors).
 
 {{ui:Put them in the tank}} writes in the form the angles and rings that hold. The top angle keeps the position of its legs; only when no angle is enough that way is it turned, and the text says so. When something is needed that the program cannot put in, it says that too. Look at the tank and make it, as always. All rings have one section, so with a ring at the top those lower down get the same angle.
 
 The report gives each step with its clause and page, and who gave the wind. `TK-1.1` says it too, and what does not comply is in the table of what fails.
 
-**Not included:** pressure inside together with the wind, built-up rings, supports for a level leg wider than 16 times its thickness, the anchors with their chairs, and pressures by a national code. AWWA D100 gives no friction for sliding by wind: the form gives the coefficient the empty tank would need and leaves it as not checked.
+**Not included:** pressure inside together with the wind, built-up rings, supports for a level leg wider than 16 times its thickness, and pressures by a national code. AWWA D100 gives no friction for sliding by wind: the form gives the coefficient the empty tank would need and leaves it as not checked.
 
 ## The earthquake
 
@@ -89,7 +89,7 @@ Give also the class of the soil, the use of the tank and who gave the data. A ro
 - **Sliding**, and **anchors**: the fewest allowed, the pull on each and what its chair has to hold.
 - **The wave.** How high it rises and the height that is asked or recommended over the liquid.
 
-If the tank will have anchors, choose {{ui:Yes, the tank will have anchors}}. The program does not draw them yet, so their number and their pull go in the report for the engineer. Wind and earthquake are never added; when both ask for anchors, the notes say which one pulls more.
+If the tank will have anchors, choose {{ui:Yes, the tank will have anchors}}. That only calculates their number and their pull. To make them, press the button that the form offers: see [Anchor a tank](topic:tank-anchors). Wind and earthquake are never added; when both ask for anchors, the notes say which one pulls more.
 
 What the program had to read for itself is said in the notes of the report. Two are left to the engineer, and there the form says neither yes nor no:
 
@@ -98,7 +98,7 @@ What the program had to read for itself is said in the notes of the report. Two 
 
 When the weight or the height of the roof given for the wind does not agree with the one given for the earthquake, the notes say so: correct the wrong one.
 
-**Not included:** a spectrum of the site or of a national code, and factors of a rule other than those of the standard; soil F; soil that moves together with the tank; the foundation; piping; the framing and columns of the roof; pressure inside together with the earthquake; and the anchors with their chairs.
+**Not included:** a spectrum of the site or of a national code, and factors of a rule other than those of the standard; soil F; soil that moves together with the tank; the foundation; piping; the framing and columns of the roof; and pressure inside together with the earthquake.
 
 ## The calculation report
 
@@ -163,6 +163,7 @@ They come with the other drawings. For tank 1:
 - **`TK-1.1`, general.** The elevation seen from 270°, and the plan with its degrees, the north arrow and the upright seams of the first course. Beside them, the data and who gave it, the table of the courses, the weights and the capacity; below, the notes, what fails, what the buyer has to approve (such as an inch plate in place of a metric one) and what was not checked.
 - **`TK-1.2`, shell unrolled.** The shell laid flat, **seen from outside**: every plate with its mark, the seams, the heights and thicknesses, the top angle, the rings and a scale of degrees. Angles go counterclockwise from above, so they grow to the right. The distance of each seam from 0° is measured along the outside face of its own course, to the middle of the seam: mark it there with a tape. The joints are cut through, with the symbols of their welds. The figures under the shell are the seams of the first course, and those over it the seams of the top one; the rest are in the table. A mark that has no room on its plate is at the right, beside its course. On a small sheet the joints and the notes with no room go on a second one, `TK-1.2-2`, and the first says so.
 - **`TK-1.3`, bottom**, only when the tank has one.
+- **`TK-1.6`, anchor plan**, only when it has anchors: see [The anchor plan](topic:tank-anchors#the-anchor-plan).
 
 A tank made with an older version gets the first two sheets when you open {{ui:Drawings}}. The other sheets keep their number and their revision.
 

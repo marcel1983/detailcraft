@@ -2,12 +2,12 @@
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la chapa que compra, y obtenga el cuerpo de un tanque de acero soldado en placas curvadas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior y anillos rigidizadores. Con una norma elegida, se calculan los espesores que deje vacíos.
 keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, viento, velocidad del viento, sismo, sísmico, terremoto, anexo e, oleaje, volteo, deslizamiento, anclajes, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa curvada
-from: e12d1ddd
+from: 10b3c2e1
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa curvada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa curvada](topic:rolled-and-twisted-plates).
 
-También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo superior** y los **anillos rigidizadores**. Dibuja [tres planos del tanque](topic:tanks#the-sheets-of-the-tank) y escribe su [memoria de cálculo](topic:tanks#the-calculation-report). La cubierta, las aberturas y las escaleras todavía no están.
+También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo superior**, los **anillos rigidizadores** y los [anclajes con sus silletas](topic:tank-anchors). Dibuja [tres planos del tanque](topic:tanks#the-sheets-of-the-tank) y escribe su [memoria de cálculo](topic:tanks#the-calculation-report). La cubierta, las aberturas y las escaleras todavía no están.
 
 ## Hacer uno
 
@@ -59,13 +59,13 @@ Elija también {{ui:Techo que llevará (no se hace)}}: un tanque abierto, un tec
 - **El borde superior de un tanque abierto.** El módulo de sección que se pide, el que tiene su ángulo o anillo junto con la franja de cuerpo que la norma permite, y el ángulo más ligero de la lista que alcanza, con el ala que va vertical. Un anillo cuenta como el de arriba si está en el último anillo de placa y a no más de 1225 mm (48 in) bajo el borde; 1100 mm (42 in) en la 10.ª edición y en AWWA D100. Las normas solo lo piden cerca del borde: estas cifras son las mayores que nombran para un anillo que sirve de pasillo, y tomarlas es nuestra lectura.
 - **Anillos más abajo.** Si el cuerpo conserva su forma sin ellos y, si no, cuántos hacen falta y a qué altura, lejos de las costuras horizontales.
 - **Volteo**, vacío y con su líquido, y **deslizamiento** del tanque vacío. Si la fricción no lo sostiene, cuánto líquido lo logra. El peso del ángulo superior y de los anillos cuenta contra el deslizamiento y para el tirón de los anclajes; en el volteo de API 650 solo cuentan el cuerpo y el techo.
-- **Anclajes.** Si el viento los pide, cuántos y el tirón de cada uno. El programa todavía no dibuja anclajes.
+- **Anclajes.** Si el viento los pide, cuántos y el tirón de cada uno. El formulario los agrega con sus silletas: véase [Anclar un tanque](topic:tank-anchors).
 
 {{ui:Ponerlos en el tanque}} escribe en el formulario los ángulos y anillos que alcanzan. El ángulo superior conserva la posición de sus alas; solo si ninguno alcanza así se gira, y el texto lo dice. Si hace falta algo que el programa no puede poner, también lo dice. Revise el tanque y créelo, como siempre. Todos los anillos son de un mismo perfil: con un anillo arriba, los de más abajo llevan el mismo ángulo.
 
 La memoria de cálculo da cada paso con su cláusula y su página, y quién dio el viento. `TK-1.1` también lo dice, y lo que no cumple está en la tabla de lo que no cumple.
 
-**No incluye:** la presión interior junto con el viento, anillos armados, apoyos para un ala horizontal de más de 16 veces su espesor, los anclajes con sus silletas, ni presiones de un código nacional. AWWA D100 no da fricción para el deslizamiento por viento: el formulario da el coeficiente que necesitaría el tanque vacío y lo deja como no revisado.
+**No incluye:** la presión interior junto con el viento, anillos armados, apoyos para un ala horizontal de más de 16 veces su espesor, ni presiones de un código nacional. AWWA D100 no da fricción para el deslizamiento por viento: el formulario da el coeficiente que necesitaría el tanque vacío y lo deja como no revisado.
 
 ## El sismo
 
@@ -88,7 +88,7 @@ Dé también la clase del suelo, el uso del tanque y quién dio los datos. Un te
 - **Deslizamiento**, y **anclajes**: los menos que se permiten, el tirón de cada uno y lo que tiene que resistir su silleta.
 - **La ola.** Cuánto sube y la altura que se pide o se recomienda sobre el líquido.
 
-Si el tanque llevará anclajes, elija {{ui:Sí, el tanque llevará anclajes}}. El programa todavía no los dibuja, así que su número y su tirón van en la memoria para el ingeniero. El viento y el sismo nunca se suman; cuando los dos piden anclajes, las notas dicen cuál tira más.
+Si el tanque llevará anclajes, elija {{ui:Sí, el tanque llevará anclajes}}. Eso solo calcula su número y su tirón. Para hacerlos, use el botón que ofrece el formulario: véase [Anclar un tanque](topic:tank-anchors). El viento y el sismo nunca se suman; cuando los dos piden anclajes, las notas dicen cuál tira más.
 
 Lo que el programa tuvo que interpretar está dicho en las notas de la memoria. Dos cosas quedan al ingeniero, y en ellas el formulario no dice ni sí ni no:
 
@@ -97,7 +97,7 @@ Lo que el programa tuvo que interpretar está dicho en las notas de la memoria. 
 
 Cuando el peso o la altura del techo que se dio para el viento no concuerda con el del sismo, las notas lo dicen: corrija el que esté mal.
 
-**No incluye:** un espectro del sitio o de un código nacional, ni factores de un reglamento distintos de los de la norma; el suelo F; el suelo que se mueve junto con el tanque; la cimentación; las tuberías; la estructura y las columnas del techo; la presión interior junto con el sismo; ni los anclajes con sus silletas.
+**No incluye:** un espectro del sitio o de un código nacional, ni factores de un reglamento distintos de los de la norma; el suelo F; el suelo que se mueve junto con el tanque; la cimentación; las tuberías; la estructura y las columnas del techo; ni la presión interior junto con el sismo.
 
 ## La memoria de cálculo
 
@@ -162,6 +162,7 @@ Salen con los demás planos. Para el tanque 1:
 - **`TK-1.1`, general.** El alzado visto desde 270°, y la planta con sus grados, la flecha del norte y las costuras verticales del primer anillo. Al lado, los datos y quién los dio, la tabla de los anillos, los pesos y la capacidad; debajo, las notas, lo que no cumple, lo que el comprador tiene que aprobar (como una placa en pulgadas en lugar de una métrica) y lo que no se revisó.
 - **`TK-1.2`, cuerpo desarrollado.** El cuerpo extendido, **visto desde fuera**: cada placa con su marca, las costuras, las alturas y los espesores, el ángulo superior, los anillos rigidizadores y una escala de grados. Los ángulos van en sentido antihorario vistos desde arriba, así que crecen hacia la derecha. La distancia de cada costura desde 0° se mide por la cara exterior de su propio anillo, al centro de la costura: márquela ahí con una cinta. Las juntas van en corte, con los símbolos de sus soldaduras. Las cifras debajo del cuerpo son las costuras del primer anillo, y las de encima, las del anillo superior; las demás están en la tabla. La marca que no cabe en su placa está a la derecha, junto a su anillo. En una hoja pequeña las juntas y las notas que no caben van en una segunda, `TK-1.2-2`, y la primera lo dice.
 - **`TK-1.3`, fondo**, solo si el tanque lo tiene.
+- **`TK-1.6`, plano de anclajes**, solo si los tiene: véase [El plano de anclajes](topic:tank-anchors#the-anchor-plan).
 
 Un tanque hecho con una versión anterior recibe los dos primeros al abrir {{ui:Planos}}. Los demás planos conservan su número y su revisión.
 

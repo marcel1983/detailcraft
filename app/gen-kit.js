@@ -32,6 +32,9 @@ export const MOST = Object.freeze({ members: 5000, conns: 5000 });   // what one
 /** Twice the area between an arc of an outline and its chord: q [x, y, bulge], bulge the tangent of a quarter of its sweep. */
 const bow = (q, r) => { if (!q[2]) return 0; const a = 4 * Math.atan(q[2]), R = Math.hypot(r[0] - q[0], r[1] - q[1]) / 2 / Math.sin(a / 2); return R * R * (a - Math.sin(a)); };
 
+/** What a plate cut to these points weighs, kg: a piece out of round weighs what the lists say of it. */
+export const cutKg = (pts, t) => Math.abs(pts.reduce((s, q, i) => { const r = pts[(i + 1) % pts.length]; return s + q[0] * r[1] - r[0] * q[1] + bow(q, r); }, 0)) / 2 * t * 7.85e-6;
+
 /** Plates as they are bought, mm: the next one no thinner than t. */
 const BOUGHT = [3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30, 32, 35, 38, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100];
 export const realPlate = (t) => BOUGHT.find((b) => b >= t - 0.05) || Math.ceil(t);
@@ -90,7 +93,8 @@ export class Kit {
     const was = like && this.by.get(like.of);
     if (was) {
       const o = this.W([0, 0, 0]), c = Math.cos(like.turn), s = Math.sin(like.turn), go = (p) => [o[0] + (p[0] - o[0]) * c - (p[1] - o[1]) * s, o[1] + (p[0] - o[0]) * s + (p[1] - o[1]) * c, p[2] + like.up].map(r3);
-      return this.put({ ...structuredClone(was), key, start: go(was.start), end: go(was.end), ...more });
+      const start = go(was.start), end = go(was.end), f = frame(was.start, was.end, was.rotation), up = Math.abs(f.x[2]) > 0.9998;   // one that stands upright is turned by its rotation, not by its line
+      return this.put({ ...structuredClone(was), key, start, end, ...(up ? { rotation: turn360(rotationFor(start, end, [f.v[0] * c - f.v[1] * s, f.v[0] * s + f.v[1] * c, f.v[2]])) } : {}), ...more });
     }
     const g = plateFromWorld({ loops3: [loop.map((p) => [...this.W(p), ...(p[3] ? [p[3]] : [])])], normal: this.D(n), thickness: t, holes: holes.map((h) => ({ at: this.W(h.at), d: h.d })) });
     if (g.error) { this.say('plate', { key }, true); return null; }
@@ -147,7 +151,7 @@ export class Kit {
       const p = this.profileOf(m.profile); if (!p) continue;
       if (m.shell) { kg += shellOf(m.shell, len(sub(m.end, m.start)), p.t).area * p.t * 7.85e-6; continue; }
       if (m.curve?.kind) { kg += p.mass * lineOf(m.curve).dev / 1000; continue; }   // rolled: as long as its line, not as the chord
-      const pts = m.outline?.pts; kg += pts ? Math.abs(pts.reduce((s, q, i) => { const r = pts[(i + 1) % pts.length]; return s + q[0] * r[1] - r[0] * q[1] + bow(q, r); }, 0)) / 2 * p.t * 7.85e-6 : p.mass * len(sub(m.end, m.start)) / 1000;
+      const pts = m.outline?.pts; kg += pts ? cutKg(pts, p.t) : p.mass * len(sub(m.end, m.start)) / 1000;
     }
     return { members: this.members, conns: this.conns, welds: this.welds, bolts: this.bolts, unders: this.unders, problems: this.problems, ...(this.notes.length ? { notes: this.notes } : {}), stats: { ...stats, kg: Math.round(kg), members: this.members.length } };
   }

@@ -8,13 +8,15 @@ import { t, has } from './i18n.js';
 import { plateName } from './tank/words.js';
 import { speedText } from './tank/wind-words.js';
 import { groundText } from './tank/quake-words.js';
+import { rodName } from './tank/anchor-words.js';
 
 const F = 'gen.f.tank.', label = (k) => t(F + k).replace(/\s*\((mm|°|kg\/m³|MPa)[^)]*\)\s*$/, '').trim();
 const MM = new Set(['dia', 'liquid.level', 'stock.l', 'stock.w', 'stag', 'wind.rise', 'quake.rise']), SMALL = new Set(['liquid.ca', 'stock.trimL', 'stock.trimW', 'vj.gap', 'vj.face', 'hj.gap', 'hj.face']);
+const CHAIR_LEN = new Set(['proj', 'embed', 'grout', 'thread', 'threadIn', 'ca', 'e', 'a', 'b', 'c', 'g', 'h', 'j', 'k', 'w', 'wt'].map((k) => 'chairs.' + k));
 const thin = (v) => plateName(v, 'si');   // whole millimeters would make 3/16 in. and 5 mm the same
 const listed = (v) => (Array.isArray(v) ? v : []);
 
-const PARTS = ['bottom', 'ring', 'foot', 'top', 'rings', 'wind', 'quake'], PLATE = new Set(['bottom.t', 'ring.t']), LONG = new Set(['bottom.beyond', 'bottom.lap', 'bottom.over', 'bottom.sw', 'ring.inside', 'ring.outside', 'bar']), LEG = new Set(['foot.in', 'foot.out', 'top.weld', 'rings.weld', 'bottom.ca', 'bottom.gap', 'bottom.st']), ASKED = new Set(['bottom.gap', 'bottom.t', 'ring.t', 'bottom.beyond', 'ring.inside', 'ring.outside', 'foot.in', 'foot.out']);
+const PARTS = ['bottom', 'ring', 'foot', 'top', 'rings', 'wind', 'quake', 'chairs'], PLATE = new Set(['bottom.t', 'ring.t']), LONG = new Set(['bottom.beyond', 'bottom.lap', 'bottom.over', 'bottom.sw', 'ring.inside', 'ring.outside', 'bar']), LEG = new Set(['foot.in', 'foot.out', 'top.weld', 'rings.weld', 'bottom.ca', 'bottom.gap', 'bottom.st']), ASKED = new Set(['bottom.gap', 'bottom.t', 'ring.t', 'bottom.beyond', 'ring.inside', 'ring.outside', 'foot.in', 'foot.out']);
 
 export function tankWords(c, { pair, val, mm }) {
   const f = String(c.f || '').replace(/^rec\./, ''); if (f === c.f) return null;   // what is not of its record: the phase, what it made
@@ -33,10 +35,13 @@ export function tankWords(c, { pair, val, mm }) {
   if (f === 'stock.ts') { const say = (L) => listed(L).map((x) => small(x)).join(', ') || t('gen.tank.cmp.usual'); return [pair(label(f), say(c.a), say(c.b))]; }
   if (PARTS.includes(f)) {   // a part that came or went, or one with several changes: each of its fields
     const A = c.a || {}, B = c.b || {}, one = (k) => tankWords({ f: `rec.${f}.${k}`, a: A[k], b: B[k] }, { pair, val, mm }) || []; if (f === 'ring' && (!c.a || !c.b)) return [pair(label('ringOn'), t('gen.c.tank.ringOn.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.ringOn.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).flatMap(one) : [])];
-    return Object.keys(c.b ? B : f === 'rings' ? { at: 1 } : f === 'foot' ? {} : f === 'wind' ? { speed: 1 } : f === 'quake' ? { ground: 1 } : { [f === 'top' ? 'turn' : 'kind']: 1 }).flatMap((k) => (JSON.stringify(A[k]) === JSON.stringify(B[k]) ? [] : one(k)));
+    if (f === 'chairs' && (!c.a || !c.b)) return [pair(label('chairs.on'), t('gen.c.tank.chairs.on.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.chairs.on.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).filter((k) => B[k] !== null && B[k] !== '').flatMap(one) : [])];
+    return Object.keys(c.b ? B : f === 'rings' ? { at: 1 } : f === 'foot' ? {} : f === 'wind' ? { speed: 1 } : f === 'quake' ? { ground: 1 } : f === 'chairs' ? { n: 1 } : { [f === 'top' ? 'turn' : 'kind']: 1 }).flatMap((k) => (JSON.stringify(A[k]) === JSON.stringify(B[k]) ? [] : one(k)));
   }
   if (f === 'wind.speed') { const say = (v) => (Array.isArray(v) ? speedText(v, t) : t('gen.tank.cmp.none')); return [pair(t('gen.tank.wind.rep.speed'), say(c.a), say(c.b))]; }
   if (f === 'quake.ground') { const say = (v) => (Array.isArray(v) ? groundText(v, t) : t('gen.tank.cmp.none')); return [pair(t('gen.tank.quake.rep.ground'), say(c.a), say(c.b))]; }
+  if (f === 'chairs.d') { const say = (v) => (typeof v === 'number' ? rodName(v) : t('gen.c.tank.chairs.d.auto')); return [pair(label(f), say(c.a), say(c.b))]; }
+  if (CHAIR_LEN.has(f)) { const say = (v) => (v === null || v === undefined ? t('gen.tank.cmp.open') : small(v)); return [pair(label(f), say(c.a), say(c.b))]; }
   if (f === 'rings.at') { const say = (L) => listed(L).map(size).join(', ') || t('gen.tank.cmp.none'); return [pair(label(f), say(c.a), say(c.b))]; }
   if (PLATE.has(f) || LONG.has(f) || LEG.has(f)) { const say = (v) => (v === null || v === undefined ? (ASKED.has(f) && v === null ? t('gen.tank.cmp.open') : val(null)) : LONG.has(f) ? size(v) : small(v)); return [pair(label(f), say(c.a), say(c.b))]; }
   if (f === 'bottom.kind' || f === 'top.turn') { const say = (v) => t(`gen.c.tank.${f}.${v ?? 'none'}`); return [pair(label(f), say(c.a), say(c.b))]; }

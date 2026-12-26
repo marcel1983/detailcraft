@@ -180,6 +180,7 @@ import { cleanBarSettings, steelNamed, NAME_MOST } from './rc/bar-settings.js';
 import { usesTank, usesTankParts, usesTank13 } from './tank-rec.js';
 import { usesTankWind } from './tank-wind.js';
 import { usesTankQuake } from './tank-quake.js';
+import { usesTankAnchor } from './tank-anchor.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings, usesAbove } from './foot-rec.js';
@@ -218,7 +219,8 @@ export const VERSION_FILLER = 38;     // written only when something is said of 
 export const VERSION_QUAKE = 40;      // written only when an earthquake was given to a tank (tank-quake.js usesTankQuake): an older build would not take its form. It says it cannot read the file
 export const VERSION_BARS5 = 41;      // written only when the sheets of the beams are laid out clear of the bars or their bars are set beside those of the columns (bars2.js usesBars5): a build before it would drop it, and make other bars. It says it cannot read the file
 export const VERSION_FRAME = 42;      // written only when the analysis says how fine the frequencies are, which edition the round tubes are of, or which combinations were made and what the typed ones are for (analysis-newer.js): an older build would drop it without a word, and check other combinations. It says it cannot read the file.
-export const VERSION_LAST = VERSION_FRAME, NOT_HERE = [25, 27, 32, 33, 36, 37, 39];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_ANCHOR = 43;     // written only when a tank has anchor rods and chairs, or a rod keeps its nuts (tank-anchor.js usesTankAnchor): an older build would not take its form. It says it cannot read the file
+export const VERSION_LAST = VERSION_ANCHOR, NOT_HERE = [25, 27, 32, 33, 36, 37, 39];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -550,7 +552,8 @@ export class Model {
     if (usesFiller(this.state) || saysFiller(this.state)) out.version = VERSION_FILLER;
     if (usesTankQuake(this.state)) out.version = VERSION_QUAKE;
     if (usesBars5(this.state)) out.version = VERSION_BARS5;
-    if (usesNewerAnalysis(this.state)) out.version = VERSION_FRAME;   // the highest last
+    if (usesNewerAnalysis(this.state)) out.version = VERSION_FRAME;
+    if (usesTankAnchor(this.state)) out.version = VERSION_ANCHOR;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -1488,6 +1491,8 @@ function shapeMember(m, custom) {
 export function cleanText(s, max) {
   return String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max);
 }
+/** What an anchor rod of a tank says of its nuts (gen-tank-anchor.js): how far it stands over what the nut is on, whether that is a plate washer, and whether there is a second nut. */
+const rodTop = (b) => (b.kind === 'ANCHORBOLT' && typeof b.proj === 'number' && b.proj >= 1 && b.proj <= 1000 ? { proj: Math.round(b.proj * 1000) / 1000, ...(b.onPlate === true ? { onPlate: true } : {}), ...(b.lock === true ? { lock: true } : {}) } : {});
 /** A loose bolt (untrusted): d 3–100, length 5–5000 mm, head anywhere within 10 km, axis any non-zero direction. */
 function cleanBolt(b) {
   if (!b || typeof b !== 'object') return null;
@@ -1497,7 +1502,7 @@ function cleanBolt(b) {
   const n = Math.hypot(...ax);
   if (n < 1e-9) return null;
   const r = (v) => Math.round(v * 1000) / 1000;
-  return { d: r(d), length: r(L), grade: cleanText(b.grade, 20), kind: b.kind === 'ANCHORBOLT' ? 'ANCHORBOLT' : 'BOLT', head: head.map(r), axis: ax.map((v) => Math.round(v / n * 1e6) / 1e6), phase: cleanPhase(b.phase) || 1 };
+  return { d: r(d), length: r(L), grade: cleanText(b.grade, 20), kind: b.kind === 'ANCHORBOLT' ? 'ANCHORBOLT' : 'BOLT', head: head.map(r), axis: ax.map((v) => Math.round(v / n * 1e6) / 1e6), phase: cleanPhase(b.phase) || 1, ...rodTop(b) };
 }
 /** Gives issues their ids, one after the other: sheet|rev, the same in every window; one said twice gets a number. */
 function issueIds(had = []) {

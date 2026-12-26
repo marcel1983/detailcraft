@@ -20,6 +20,7 @@
  *     cover 'open' | 'supported' | 'self'      the roof it will have: said for the check of the top angle, not made
  *
  *     wind      only when a wind was given (file version 34): tank-wind.js          quake      only when an earthquake was given (file version 40): tank-quake.js
+ *     chairs    only when it has anchor rods and chairs (file version 43): tank-anchor.js
  *
  *   TANK_DEFAULTS      cleanTank(raw) → the record, or null when a value is there that it cannot have: a tank of other sizes than those written is never made
  *   newTank() → the record a new tank opens with      codesFor(rec) → the standards its form offers      NEWEST, isOld(code)
@@ -34,9 +35,10 @@ import { RANGE, text as plain } from './tank/input.js';
 import { STANDARDS } from './tank/values.js';
 import { cleanWind } from './tank-wind.js';
 import { cleanQuake } from './tank-quake.js';
+import { cleanChairs } from './tank-anchor.js';
 
 export const TANK_CODES = ['none', ...Object.keys(STANDARDS)], TANK_METHODS = ['basic', 'appA', 'shop'], TANK_UNITS = ['si', 'us'], TANK_WATER = ['unsaid', 'drinking', 'other'], TANK_AT = ['mid', 'out', 'in'], TANK_FROM = ['top', 'overflow', 'given'], TANK_SHIP = ['plates', 'courses', 'one'], TANK_BEVEL = ['out', 'in'];
-export const LATER = ['roof', 'open', 'rests', 'chairs', 'loads', 'order'];
+export const LATER = ['roof', 'open', 'rests', 'loads', 'order'];
 /** The least and the most of what the calculation does not read. */
 export const SPAN = Object.freeze({ l: [500, 30000], w: [300, 6000], trim: [0, 50], plates: [0, 24], stag: [0, 60000], seam: [-360, 360], gap: [0, 4], bev: [0, 60], face: [0, 200],
   beyond: [5, 500], lap: [10, 300], root: [0, 12], angle: [5, 60], st: [3, 20], sw: [25, 150], inside: [50, 5000], weld: [3, 25], z: [50, 60000], bar: [1000, 15000] });
@@ -88,6 +90,7 @@ export function cleanTank(raw) {
   if (has('bar')) out.bar = num(raw.bar, SPAN.bar, P.bar); else if (out.top || out.rings) out.bar = P.bar;
   if (has('wind')) out.wind = cleanWind(part(raw.wind), { num, word, text, no });
   if (has('quake')) out.quake = cleanQuake(part(raw.quake), { num, word, text, no });
+  if (has('chairs')) out.chairs = cleanChairs(part(raw.chairs), { num, word, text, steel, no });
   if (has('cover')) out.cover = word(raw.cover, TANK_COVER, null);
   if ((out.foot && !out.bottom) || (out.bar !== undefined && !out.top && !out.rings)) no(null);   // they say something of a part that is not there
   return ok ? out : null;

@@ -152,7 +152,7 @@ export function* stepSteps(built, marks, { ids = null, bolts = false, name = 'mo
       if (bolts !== true && !bolts.has(b)) continue;   // a Set: only those
       const hw = hardwareOf(b), H = hardware(b), rod = b.kind === 'ANCHORBOLT', key = [b.kind, b.d, b.length, b.grade, rod ? b.proj : b.grip, hw.nuts, ...(b.pack ? [b.pack.head, b.pack.nut] : []), ...(H ? ['std'] : [])].join('|');
       if (!kinds.has(key)) {
-        const nut = hw.nuts ? H?.nut || b.d : 0, W = H && nut && !rod ? H.washer : 0, id = (rod ? 'ROD ' : 'BOLT ') + Math.round(b.d * 100) / 100 + 'x' + Math.round(b.length * 10) / 10;
+        const nut = hw.nuts ? (H?.nut || b.d) * (rod && b.lock ? 2 : 1) : 0, W = H && nut && !rod ? H.washer : 0, id = (rod ? 'ROD ' : 'BOLT ') + Math.round(b.d * 100) / 100 + 'x' + Math.round(b.length * 10) / 10;
         kinds.set(key, shape(closed(boltSolid(b, { head: rod ? 0 : H ? H.head : 0.625 * b.d, nut, across: H ? H.across : 1.5 * b.d + 3.2, length: b.length, washer: W, washerOd: H?.washerOd || 0, nutAt: rod ? Math.min(0, -(b.proj || 0) + nut) : -(b.grip || 0) - (b.pack?.head || 0) - (b.pack?.nut || 0) - W })), id, id + ' ' + b.grade, b.grade || '', 'bolt'));
       }
       const Z = b.axis.map((v) => -v);

@@ -6,7 +6,7 @@
  *   buildTank(rec, { profileOf }) → gen-kit.js done()
  *     stats: { D, high, n (plates round a course), pitch, stag (how far apart the seams of two courses are, along the shell), courses [{ t, by 'typed' | 'calc', kg, L, w }], plates, cap { top, level } in m³,
  *              level (mm, null: not given), calc (the answer of calcTank for the thicknesses made, or null), why [text] (why nothing was calculated) }
- *     and of the parts beside the shell, when there are: ring { n, kg, l, w, joint }, bottom { n, rows, kg, l, w, apart }, top and rings { n, kg, l, joint }
+ *     and of the parts beside the shell, when there are: ring { n, kg, l, w, joint }, bottom { n, rows, kg, l, w, apart }, top and rings { n, kg, l, joint }, chairs (gen-tank-anchor.js)
  *   PARTS: the parts and who builds them; those that are not built yet stop the form when a record asks for them
  */
 import { Kit, mm } from './gen-kit.js';
@@ -23,12 +23,16 @@ import { buildTankTop, buildTankRings } from './gen-tank-top.js';
 import { asCalc, nearLegs, settle } from './tank-settle.js';
 import { windFor } from './tank-wind.js';
 import { quakeFor } from './tank-quake.js';
+import { chairsFor, loadsWith } from './tank-anchor.js';
+import { withChairs } from './tank/anchor-words.js';
+import { force } from './tank/wind-words.js';
+import { buildTankChairs } from './gen-tank-anchor.js';
 import { whyText } from './tank/wind-words.js';
 import { quakeWhyText } from './tank/quake-words.js';
 
 export const DIA_MOST = 30000;
 const later = (K, rec, S, part) => { if (rec[part]) K.say('tank-later', { part }, true); };
-export const PARTS = Object.freeze([['shell', buildTankShell], ['bottom', buildTankBottom], ['top', buildTankTop], ['rings', buildTankRings], ...LATER.map((k) => [k, later])]);
+export const PARTS = Object.freeze([['shell', buildTankShell], ['bottom', buildTankBottom], ['top', buildTankTop], ['rings', buildTankRings], ['chairs', buildTankChairs], ...LATER.map((k) => [k, later])]);
 
 /** What ends in 'in.' or 'Gr.' stands before a full stop of its own. */
 const unstop = (s) => s.replace(/\.$/, '');
@@ -60,7 +64,7 @@ function strangers(K, rec) {
 }
 
 export function buildTank(rec, { profileOf }) {
-  const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), stop = () => K.problems.some((p) => p.hard), high = rec.courses.reduce((a, c) => a + c.h, 0), level = levelOf({ liquid: rec.liquid }, high), wind = windFor(rec, profileOf), quake = quakeFor(rec, profileOf), T = thicknesses(K, rec, nearLegs(rec, profileOf), wind, quake), stats = { high, courses: [], plates: 0, calc: T.calc, why: T.why };
+  const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), stop = () => K.problems.some((p) => p.hard), high = rec.courses.reduce((a, c) => a + c.h, 0), level = levelOf({ liquid: rec.liquid }, high), wind = loadsWith(rec, windFor(rec, profileOf)), quake = loadsWith(rec, quakeFor(rec, profileOf)), T = thicknesses(K, rec, nearLegs(rec, profileOf), wind, quake), stats = { high, courses: [], plates: 0, calc: T.calc, why: T.why };
   // a level over the shell is refused with a standard and without one: nothing was calculated of it, and what is free above it would be less than nothing
   if (level.over) { const why = problemText({ code: 'level-over', vars: { H: level.H0, most: level.top } }, tr, rec.units); K.problems = K.problems.filter((p) => p.fills.why !== why); K.say('tank-no-calc', { why }, true); }
   strangers(K, rec); if (stop()) return K.done(stats);
@@ -70,7 +74,13 @@ export function buildTank(rec, { profileOf }) {
   const list = rec.courses.map((c, i) => ({ h: c.h, t: T.ts[i] }));
   stats.level = level.from === 'top' ? null : level.H0; stats.cap = { top: volumeTo(D, list), level: stats.level === null ? null : volumeTo(D, list, stats.level) };
   let set = null; if (rec.bottom || rec.ring || rec.foot || rec.top || rec.rings || rec.cover) { set = settle(K, rec, { D, ts: T.ts, profileOf, wind, quake }); if (stop()) return K.done(stats); if (set.calc) stats.calc = set.calc; }
+  // the anchors: how many there are is known only when the pull is, and then the wind and the earthquake are told of them
+  let chairs = null; if (rec.chairs) {
+    if (!set?.bottom) { K.say('tank-chair-bottom', {}, true); return K.done(stats); } chairs = chairsFor(rec, { D, ts: T.ts, set, calc: stats.calc, profileOf });
+    if (stats.calc && rec.chairs.n === null) stats.calc = set.again(loadsWith(rec, wind, chairs.n), loadsWith(rec, quake, chairs.n)) || stats.calc; if (stats.calc) stats.calc = withChairs(stats.calc, chairs);
+    if (chairs.why.length) K.say(`tank-chair-${chairs.why[0]}`); else { if (chairs.fails.length) K.say('tank-chair-bad', { n: chairs.fails.length }); const less = chairs.rows.find((q) => q.id.startsWith('less-')); if (less) K.say('tank-chair-less', { v: force(less.v, rec.units), calc: force(less.least, rec.units) }); if (!chairs.strong) K.say('tank-chair-steel', { mat: rec.chairs.mat }); }
+  }
   const blows = stats.calc?.wind?.fails?.length; if (blows) K.say('tank-wind-bad', { n: blows }); const shakes = stats.calc?.quake?.fails?.length; if (shakes) K.say('tank-quake-bad', { n: shakes });
-  for (const [part, build] of PARTS) { build(K, rec, { D, ts: T.ts, by: T.by, stats, set }, part); if (stop()) break; }
+  for (const [part, build] of PARTS) { build(K, rec, { D, ts: T.ts, by: T.by, stats, set, chairs }, part); if (stop()) break; }
   return K.done(stats);
 }
