@@ -7,6 +7,7 @@
  *   openPart(part, st)  → [[S, z] …] loops: the outline of a part as seen square to the railing, S along its line in plan   (st = a strip of steelstair/rail-line.js)
  */
 import { t } from './i18n.js';
+import { paintNotes } from './paint-notes.js';
 import { lenText, sizeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { wrap, steps } from './gen-sheet-more.js';
@@ -89,7 +90,7 @@ export function railSheet(kit, { state, built, marks }, row) {
   const bent = all.filter((p) => p.curve && !p.bought), tubes = all.filter((p) => is(p, 'top') || is(p, 'hand')), line = pointsOf(tubes, (p) => along(st, p)), plan = turnsIn(line), field = siteWelds(built, marks, p0.id), anchored = built.bolts.some((b) => b.kind === 'ANCHORBOLT' && b.on?.some?.((q) => marks.asmOf.get(q) === p0.id)) || all.some((p) => is(p, 'base'));
   const notes = [t(hand ? 'sheet.rail.how.hand' : 'sheet.rail.how'), ...(low ? [t('sheet.rail.height', { h: lenText(Math.round(run.h)) })] : []), ...(!hand && st.V.some((v) => v.kind === 'post' && Math.abs(v.turn) > 5 && v.S > x0 - 60 && v.S < x1 + 60) ? [t('sheet.rail.grind')] : []), ...(slopes.length ? [t('sheet.rail.slope', { a: slopes.map(deg).join(', ') })] : []), ...bays.map((b) => b.edge ? t('sheet.rail.bars.' + b.edge, { at: b.at, list: b.say }) : t('sheet.rail.bars', { at: b.at.map((i) => i + '–' + (i + 1)).join(', '), list: b.say })),
     ...(bent.length ? [t('sheet.rail.bent', { list: [...new Set(bent.map((p) => mk(p) + ': ' + bendsOf(p)))].join('; ') })] : []), ...(all.some((p) => is(p, 'splice')) ? [t('sheet.rail.splice')] : []), ...(field.length ? [t('sheet.rail.field.list', { list: field.join('; ') })] : []), ...(anchored ? [t('sheet.rail.field.anchors')] : []), ...(plan ? [t('sheet.rail.plan', { mark: 'A-' + row.mark + ' P' })] : []),
-    ...(all.some((p) => p.bought) ? [t('sheet.rail.bought', { list: [...new Set(all.filter((p) => p.bought).map((p) => p.profileName))].join(', ') })] : []), ...(rec.rail.vent === 'tell' ? [t('sheet.rail.vent', { d: sizeText(rec.rail.ventD) })] : rec.rail.vent === 'draw' ? [t('sheet.rail.vent-drawn')] : []), ...(marks.assemblies.some((a) => a !== row && a.ids.some((q) => q.startsWith(p0.stair + '.r'))) ? [t('sheet.rail.hand-of')] : [])];
+    ...(all.some((p) => p.bought) ? [t('sheet.rail.bought', { list: [...new Set(all.filter((p) => p.bought).map((p) => p.profileName))].join(', ') })] : []), ...(rec.rail.vent === 'tell' ? [t('sheet.rail.vent', { d: sizeText(rec.rail.ventD) })] : rec.rail.vent === 'draw' ? [t('sheet.rail.vent-drawn')] : []), ...(marks.assemblies.some((a) => a !== row && a.ids.some((q) => q.startsWith(p0.stair + '.r'))) ? [t('sheet.rail.hand-of')] : []), ...paintNotes({ state, built, marks }, row, { plain: true })];
   const nx = Math.max(list.left, W * 0.56), i0 = S.items.length; let y = list.y - 8; S.T(t('sheet.notes'), nx, y, 2.6, { bold: true }); y -= 4.6;
   for (const q of notes) { for (const l of wrap(q, Math.floor((W - 16 - nx) / 1.35))) { S.T(l, nx, y, 2.1); y -= 3.6; } y -= 1; }
   S.says('notes', notes, i0);
