@@ -12,6 +12,7 @@ import { textWidth } from './pdf.js';
 import { wordsOf } from './tank-data.js';
 import { northSign } from './sheet-dir.js';
 import { shellSheets } from './gen-tank-sheet-shell.js';
+import { openElevation, openPlan, openFar } from './gen-tank-sheet-open.js';
 import { LINE, THIN, HID, AXIS, chain, has, tankPart, nearest, rows, lines, endsOf, wrapTo, wordBox, free, idOf, changed, deg, r1 } from './gen-tank-sheet-kit.js';
 
 const D2R = Math.PI / 180, W = (k, o) => t('sheet.gen.tank.' + k, o), LOW = 58;
@@ -23,7 +24,7 @@ export function generalSheet(kit, ctx, g, i) {
   kit.frameOfSheet(S); S.T(title + (rec.name ? ' (' + rec.name + ')' : ''), 22, h - 18, 4.2, { bold: true });
   // ---- how much room each has: the words on the right as wide as they need, the two views beside each other in what is left ----
   const D = wordsOf(rec, r), courses = D.courses, cEnds = endsOf(courses.heads, courses.rows, { h: 2, air: 2.2 }), colW = Math.max(118, Math.min(cEnds.at(-1), w * 0.45)), rx = w - 14 - colW, high = Math.max(U.high, U.top?.z || 0), low = st.ring ? st.ring.t : st.bottom ? st.bottom.t : 0;
-  const t1 = U.courses[0].t, Ro = st.D / 2 + t1 / 2, far = Math.max(st.across ? st.across.Ro ?? st.across.R : Ro, U.rings.length ? Ro + part.profileOf(rec.rings.sec).depth : 0, st.chairs ? Ro + st.chairs.size.b : 0), named = [...U.rings.map((q) => [q.z, `${rec.rings.sec}  ${lenText(r1(q.z))}`]), ...(U.top ? [[U.top.z, rec.top.sec]] : []), ...(st.level !== null && st.level !== undefined ? [[st.level, W('liquid', { h: lenText(st.level) }), true]] : [])].sort((a, b) => a[0] - b[0]);
+  const t1 = U.courses[0].t, Ro = st.D / 2 + t1 / 2, far = Math.max(st.across ? st.across.Ro ?? st.across.R : Ro, U.rings.length ? Ro + part.profileOf(rec.rings.sec).depth : 0, st.chairs ? Ro + st.chairs.size.b : 0, openFar(st)), named = [...U.rings.map((q) => [q.z, `${rec.rings.sec}  ${lenText(r1(q.z))}`]), ...(U.top ? [[U.top.z, rec.top.sec]] : []), ...(st.level !== null && st.level !== undefined ? [[st.level, W('liquid', { h: lenText(st.level) }), true]] : [])].sort((a, b) => a[0] - b[0]);
   const says = Math.max(0, ...named.map(([, q]) => textWidth(q, 2))), left = rx - 22 - 6, n = sheetScale('views', Math.max(nearest(4 * far, left - 24 - 6 - says - 14 - 14), nearest(high, h - 38 - LOW - 74), nearest(2 * far, h - 38 - LOW - 60)));
   const ex = 22 + 24 + far / n, top = h - 38, ey = top - high / n, X = (x) => ex + x / n, Z = (z) => ey + z / n;
 
@@ -47,11 +48,14 @@ export function generalSheet(kit, ctx, g, i) {
   // the anchors and their chairs, small: their own sheet shows them
   const Q = st.chairs, turns = Q ? Array.from({ length: Q.n }, (_, j) => (Q.at + j * 360 / Q.n) * D2R) : []; for (const a of turns) if (Math.sin(a) < 1e-6) { const x = Math.cos(a) * (Ro + Q.size.e), b = Math.max(3, Q.size.a / 2 * Math.abs(Math.sin(a)) + Q.size.b / 2 * Math.abs(Math.cos(a))); S.P([[X(x - b), Z(0)], [X(x + b), Z(0)], [X(x + b), Z(Q.size.h)], [X(x - b), Z(Q.size.h)]], { ...THIN, closed: true }); S.P([[X(x), Z(Q.size.h)], [X(x), Z(Q.size.h + Q.size.proj)]], THIN); }
 
+  if (st.open) { S.toView('elevation', n); openElevation(S, st, { X, Z }); S.toView(null); }
+
   // ---- plan: 0° on the right, counterclockwise ----
   const cx = ex + far / n + 6 + says + 14 + far / n, cy = top - far / n - 2;
   S.T(W('plan', { s: ratio(n) }), cx - far / n - 8, h - 25, 2.8, { bold: true }); S.toView('plan', n); const at = (R, a) => [cx + R / n * Math.cos(a * D2R), cy + R / n * Math.sin(a * D2R)];
   S.C([cx, cy], Ro / n, LINE); S.C([cx, cy], (st.D / 2 - t1 / 2) / n, THIN); if (st.across) { S.C([cx, cy], (st.across.Ro ?? st.across.R) / n, LINE); if (st.across.Ri) S.C([cx, cy], st.across.R / n, THIN); } for (const a of U.base) S.P([at(st.across.R, a), at(st.across.Ro, a)], LINE);
   for (const a of turns) { const b = Q.size.a / 2 / Ro / D2R, g0 = a / D2R; S.P([at(Ro, g0 - b), at(Ro + Q.size.b, g0 - b), at(Ro + Q.size.b, g0 + b), at(Ro, g0 + b)], THIN); } for (const s of U.courses[0].seams) S.P([at(Ro - 2.4 * n, s.a), at(Ro + 0.6 * n, s.a)], { w: 0.5 });
+  openPlan(S, st, { at, n });
   for (let a = 0; a < 360; a += 10) { const R = far + 1.2 * n; S.P([at(R, a), at(R + (a % 90 === 0 ? 3 : a % 30 === 0 ? 2 : 1) * n, a)], a % 90 === 0 ? LINE : THIN); if (a % 30 === 0) { const q = at(far + 7.6 * n, a); S.T(a + '°', q[0], q[1] - 0.8, a ? 2.1 : 2.6, { align: 'center', bold: a % 90 === 0 }); } }
   S.P([at(far, 180), at(far, 0)], AXIS); S.P([at(far, 270), at(far, 90)], AXIS); S.P([at(Ro * 0.5, 0), at(Ro * 0.72, 0)], LINE); S.P([at(Ro * 0.72, 0), [at(Ro * 0.72, 0)[0] - 2.2, cy + 0.9], [at(Ro * 0.72, 0)[0] - 2.2, cy - 0.9]], { ...LINE, closed: true, fill: true });
   // north, turned with the plan: 0° of the tank lies level on the sheet however it stands in the model
@@ -74,7 +78,7 @@ export function generalSheet(kit, ctx, g, i) {
 
   // ---- notes and what nobody checked, under the views: two columns, clear of the title block and the revisions ----
   // what fails or has to be approved goes before what can be read elsewhere, for a small sheet has no room for all
-  const notes = [W('note.zero', { a: deg(rec.angle) }), W('note.az.' + (said === undefined ? 'unsaid' : 'said'), { a: deg(((90 - rec.angle - (said || 0)) % 360 + 360) % 360) }), ...D.notes, W('note.engineer'), ...(hand ? [W('note.hand', { n: hand })] : []), W('note.seam', { a: deg(U.courses[0].seams[0].a) }), W('note.capacity'), W('note.weights')];
+  const notes = [W('note.zero', { a: deg(rec.angle) }), W('note.az.' + (said === undefined ? 'unsaid' : 'said'), { a: deg(((90 - rec.angle - (said || 0)) % 360 + 360) % 360) }), ...D.notes, W('note.engineer'), ...(st.open ? [W('open.note-seen')] : []), ...(hand ? [W('note.hand', { n: hand })] : []), W('note.seam', { a: deg(U.courses[0].seams[0].a) }), W('note.capacity'), W(st.open ? 'note.weights-open' : 'note.weights')];
   const ny0 = side ? below - 4 : under, half = (wide - 8) / 2; S.T(t('sheet.notes'), 22, ny0, 2.6, { bold: true }); S.T(W('open'), 22 + half + 8, ny0, 2.6, { bold: true });
   const a = lines(S, 22, ny0 - 4.4, half, notes, { h: 1.9, floor: half > 118 ? LOW : 14 }), b = lines(S, 22 + half + 8, ny0 - 4.4, half, D.open.map((s) => '- ' + s), { h: 1.9, gap: 0.5, floor: LOW - 2 });
   if (a.left || b.left) S.T(W('more-notes', { n: a.left + b.left }), 22, 11.6, 1.9, { bold: true });

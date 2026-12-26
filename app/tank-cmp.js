@@ -9,6 +9,7 @@ import { plateName } from './tank/words.js';
 import { speedText } from './tank/wind-words.js';
 import { groundText } from './tank/quake-words.js';
 import { rodName } from './tank/anchor-words.js';
+import { openChanges } from './tank/open-words.js';
 
 const F = 'gen.f.tank.', label = (k) => t(F + k).replace(/\s*\((mm|°|kg\/m³|MPa)[^)]*\)\s*$/, '').trim();
 const MM = new Set(['dia', 'liquid.level', 'stock.l', 'stock.w', 'stag', 'wind.rise', 'quake.rise']), SMALL = new Set(['liquid.ca', 'stock.trimL', 'stock.trimW', 'vj.gap', 'vj.face', 'hj.gap', 'hj.face']);
@@ -33,6 +34,7 @@ export function tankWords(c, { pair, val, mm }) {
   }
   if (f === 'steels') { const say = (L) => listed(L).map((s) => `${val(s?.name)} ${val(s?.fy)}/${val(s?.fu)}`).join('; ') || val(null); return [pair(label('steels'), say(c.a), say(c.b))]; }
   if (f === 'stock.ts') { const say = (L) => listed(L).map((x) => small(x)).join(', ') || t('gen.tank.cmp.usual'); return [pair(label(f), say(c.a), say(c.b))]; }
+  if (f === 'open' || f.startsWith('open.')) { const k = f.slice(5), of = (v) => (k ? (k === 'list' ? { list: v } : { list: [], [k]: v }) : v); return openChanges(of(c.a), of(c.b), { t, pair, size }); }
   if (PARTS.includes(f)) {   // a part that came or went, or one with several changes: each of its fields
     const A = c.a || {}, B = c.b || {}, one = (k) => tankWords({ f: `rec.${f}.${k}`, a: A[k], b: B[k] }, { pair, val, mm }) || []; if (f === 'ring' && (!c.a || !c.b)) return [pair(label('ringOn'), t('gen.c.tank.ringOn.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.ringOn.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).flatMap(one) : [])];
     if (f === 'chairs' && (!c.a || !c.b)) return [pair(label('chairs.on'), t('gen.c.tank.chairs.on.' + (c.a ? 'yes' : 'no')), t('gen.c.tank.chairs.on.' + (c.b ? 'yes' : 'no'))), ...(c.b ? Object.keys(B).filter((k) => B[k] !== null && B[k] !== '').flatMap(one) : [])];

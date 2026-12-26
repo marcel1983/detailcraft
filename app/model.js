@@ -182,6 +182,7 @@ import { usesTankWind } from './tank-wind.js';
 import { usesTankQuake } from './tank-quake.js';
 import { usesTankAnchor } from './tank-anchor.js';
 import { usesDisc } from './shell-disc.js';
+import { usesTankOpen } from './tank-open.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings, usesAbove } from './foot-rec.js';
@@ -558,7 +559,7 @@ export class Model {
     if (usesNewerAnalysis(this.state)) out.version = VERSION_FRAME;
     if (usesTankAnchor(this.state)) out.version = VERSION_ANCHOR;
     if (usesBars6(this.state)) out.version = VERSION_BARS6;
-    if (usesDisc(this.state)) out.version = VERSION_OPEN;   // the highest last
+    if (usesDisc(this.state) || usesTankOpen(this.state)) out.version = VERSION_OPEN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

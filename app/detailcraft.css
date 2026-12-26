@@ -393,6 +393,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen-tick { grid-column: 1 / -1; }
 .dc-tank-table { overflow-x: auto; }
 .dc-tank-table td:last-child { white-space: normal; }
+.dc-table [data-opening] td { white-space: normal; min-width: 8em; }
 .dc-tank-table .dc-tank-no { color: var(--layer-red); font-weight: 600; }
 .dc-tank-rep td { white-space: normal; vertical-align: top; }
 .dc-wrep .dc-dlg { display: flex; flex-direction: column; max-height: 88vh; }

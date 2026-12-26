@@ -10,6 +10,7 @@ import { lenText, sizeText, plateText, dimStyle } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { textWidth } from './pdf.js';
 import { splitAt } from './tank-unroll.js';
+import { openFlat, openRows } from './gen-tank-sheet-open.js';
 import { shellJoints, CELL } from './gen-tank-sheet-joints.js';
 import { LINE, THIN, AXIS, chain, has, tankPart, nearest, rows, lines, letter, spread, endsOf, courseGroups, idOf, markOf, changed, deg, r1 } from './gen-tank-sheet-kit.js';
 
@@ -43,6 +44,8 @@ export function shellSheets(kit, ctx, g, i) {
   for (const c of U.courses) { for (const s of c.seams) for (const a of at0(c) && s.a < 1e-6 ? [0, 360] : [s.a]) S.P([[X(a), Y(c.z0)], [X(a), Y(c.z1)]], LINE); if (!at0(c)) for (const a of [0, 360]) S.P([[X(a), Y(c.z0)], [X(a), Y(c.z1)]], AXIS); }
   for (const q of angles) { for (const z of [q.z, q.low]) S.P([[x0, Y(z)], [end, Y(z)]], THIN); for (const a of q.joints) S.P([[X(a), Y(q.low)], [X(a), Y(q.z)]], LINE); }
 
+  if (r.stats.open) openFlat(S, r.stats, { X, Y, n, round: U.round, x0, end });
+
   // ---- degrees: a scale under it, and the seams of the course they stand beside: the first one under the shell, the top one over it ----
   const flat = U.round / U.n / n > 15, seams = (c, y, up) => { for (const s of c.seams) { const x = X(s.a), l = [deg(r1(s.a * 100) / 100), lenText(Math.round(s.arc))]; S.P([[x, y], [x, y + up * 2]], THIN); if (flat) l.forEach((v, k) => S.T(v, x, y + (up > 0 ? 3 + (1 - k) * 2.9 : -4.6 - k * 2.9), 2, { align: 'center' })); else S.T(l.join('  '), x + 0.7, up > 0 ? y + 2.8 : y - 2.8 - textWidth(l.join('  '), 2), 2, { rot: Math.PI / 2 }); } };
   const foot = flat ? 9 : 5 + Math.max(...U.courses[0].seams.map((s) => textWidth(deg(s.a) + '  ' + lenText(Math.round(s.arc)), 2))); seams(U.courses[0], y0, -1); if (last !== U.courses[0]) seams(last, Y(tall), 1);
@@ -63,8 +66,11 @@ export function shellSheets(kit, ctx, g, i) {
   const list = groups.map(({ list: l, c }) => [short(l), markIn(c), lenText(c.h), sizeText(c.t), c.mat, String(U.n * l.length), `${lenText(r1(c.w))} x ${lenText(r1(c.L))}`, lenText(r1(c.out)), deg(c.seams[0].a), lenText(r1(c.first)), lenText(r1(c.pitch))]), space = w - 14 - tx, ends = endsOf(heads, list, { h: 2, air: 2 }), over = ends.at(-1) > space, H = over ? 2 * space / ends.at(-1) : 2;
   const fits = Math.max(1, Math.floor((low - 14 - LOW) / 4)), shown = list.slice(0, fits); S.T(W('where'), tx, low, 2.6, { bold: true }); let y = rows(S, tx, low - 5, heads, shown, over ? endsOf(heads, list, { h: H, air: 2 * space / ends.at(-1) }) : ends, H);
   if (shown.length < list.length) { S.T(W('more', { n: list.length - shown.length }), tx, y, 2); y -= 4; }
+  // the openings: under it when there is room for them and the notes, else on a sheet of their own number
+  const O = r.stats.open?.length ? openRows(r.stats, marks) : null, sayO = O ? [W('open.note'), W('open.note-sizes')] : [], putO = (Q, x, y1, room, name = true) => { const e = endsOf(O.heads, O.rows, { h: 2, air: 2 }), k = Math.min(1, room / e.at(-1)); if (name) Q.T(W('open.title'), x, y1, 2.6, { bold: true }); return rows(Q, x, y1 - (name ? 5 : 0), O.heads, O.rows, k < 1 ? endsOf(O.heads, O.rows, { h: 2 * k, air: 2 * k }) : e, 2 * k) - 2; };
+  const under1 = !!O && y - 14 - O.rows.length * 4 > LOW + 26, idO = no + '.2-' + (small ? 3 : 2); if (under1) y = putO(S, tx, y - 4, space); else if (O) { S.T(W('open.else', { id: idO }), tx, y - 2, 2, { bold: true }); y -= 5; }
   const off = r.stats.stag, need = 5 * Math.max(...U.courses.map((c) => c.t)), by = BY[rec.code], api = by === 'api' || by === 'api13', near2 = r.problems.find((p) => p.code === 'tank-stag'), hand = changed(ctx.state, g);
-  const say = [W('note.side'), W('note.arc'), ...(last !== U.courses[0] ? [W('note.seams', { n: last.n })] : []), ...(tag ? [W('note.marks')] : []), ...(U.n > 1 ? [W('note.pitch')] : []), ...(off !== null ? [W('note.stag', { d: lenText(Math.floor(off + 0.05)) }) + (near2 ? ' ' + W('note.stag.short', { d: lenText(r1(near2.fills.min)), clause: near2.fills.clause + ' b' }) : api ? ' ' + W('note.stag.api', { d: lenText(r1(need)), clause: by === 'api' ? '3.1.5.2 b' : '5.1.5.2 b' }) : '')] : []), W('note.prep'), ...(by ? [W('note.shell.' + by) + (api && rec.hj.bev && last !== U.courses[0] ? ' ' + W('note.level-v', { fig: by === 'api' ? '3-2' : '5.2' }) : '')] : []), ...(ctx.state.gens && hand ? [W('note.hand', { n: hand })] : []), W('note.cut')];
+  const say = [...sayO, W('note.side'), W('note.arc'), ...(last !== U.courses[0] ? [W('note.seams', { n: last.n })] : []), ...(tag ? [W('note.marks')] : []), ...(U.n > 1 ? [W('note.pitch')] : []), ...(off !== null ? [W('note.stag', { d: lenText(Math.floor(off + 0.05)) }) + (near2 ? ' ' + W('note.stag.short', { d: lenText(r1(near2.fills.min)), clause: near2.fills.clause + ' b' }) : api ? ' ' + W('note.stag.api', { d: lenText(r1(need)), clause: by === 'api' ? '3.1.5.2 b' : '5.1.5.2 b' }) : '')] : []), W('note.prep'), ...(by ? [W('note.shell.' + by) + (api && rec.hj.bev && last !== U.courses[0] ? ' ' + W('note.level-v', { fig: by === 'api' ? '3-2' : '5.2' }) : '')] : []), ...(ctx.state.gens && hand ? [W('note.hand', { n: hand })] : []), W('note.cut')];
   const others = small ? [] : joints; others.forEach((j, k) => j.draw(S, 'ABCD'[k], [jx + (k % across1) * CELL[0], jy - Math.floor(k / across1) * CELL[1]], ratio));
   const under = y - 3, told = notes(S, say, small ? { x: 22, y: under, w: w - 36, floor: LOW + 2 } : null);
   S.says('notes', [list, say], from);
@@ -73,10 +79,11 @@ export function shellSheets(kit, ctx, g, i) {
     const A = box || { x: tx, y: under, w: space, floor: LOW + 2 }; Q.T(t('sheet.notes'), A.x, A.y, 2.6, { bold: true }); const { left, y: ends1 } = lines(Q, A.x, A.y - 4.4, A.w, texts, { floor: A.floor }), py = Math.min(LOW - 5, ends1); if (box) { const rest = left ? lines(Q, 22, py - 4.4, Math.max(60, w - 200), texts.slice(-left), { floor: 14 }).left : 0; Q.T(W(rest ? 'next-notes' : 'next', { id: no + '.2-2', list: joints.map((j, k) => 'ABCD'[k]).join(', ') }), 22, py, 2, { bold: true }); return rest; } if (!left) return 0;
     return lines(Q, 22, Math.min(LOW - 6, (beside ? ys : jy - rowsJ * CELL[1]) - 6), w - 22 - 290 > 60 ? w - 22 - 290 : 112, texts.slice(-left), { floor: 14 }).left;
   }
-  const sheet = (Q, k, scale) => ({ id: has(g, 'shell') + (k ? ':2' : ''), kind: 'gen', title, subtitle: W('sub.shell'), number: no + '.2' + (k ? '-2' : ''), scale, S: Q, sortKey: i });
-  if (!small) return [sheet(S, 0, ratio(n))];
+  const sheet = (Q, k, scale) => ({ id: has(g, 'shell') + (k ? ':' + (k + 1) : ''), kind: 'gen', title, subtitle: W('sub.shell'), number: no + '.2' + (k ? '-' + (k + 1) : ''), scale, S: Q, sortKey: i });
+  const more = O && !under1 ? (() => { const Q = page(W('open.title')), y1 = putO(Q, 22, h - 34, w - 36, false); lines(Q, 22, y1 - 2, Math.min(w - 36, 260), sayO, { floor: LOW }); return [{ ...sheet(Q, small ? 2 : 1, W('as-shown')), subtitle: W('open.title') }]; })() : [];
+  if (!small) return [sheet(S, 0, ratio(n)), ...more];
   const S2 = page(W('joints')), across = Math.max(1, Math.floor((w - 30) / CELL[0])); joints.forEach((j, k) => j.draw(S2, 'ABCD'[k], [22 + (k % across) * CELL[0], h - 36 - Math.floor(k / across) * CELL[1]], ratio)); const f2 = S2.items.length; if (told) lines(S2, 22, LOW - 6, Math.max(60, w - 200), say.slice(-told), { floor: 14 }); S2.says('notes', say, f2);
-  return [sheet(S, 0, ratio(n)), sheet(S2, 1, W('as-shown'))];
+  return [sheet(S, 0, ratio(n)), sheet(S2, 1, W('as-shown')), ...more];
 }
 const rowWord = (c) => `${c.n}   ${plateText('PL' + sizeText(c.t))}  ${c.mat}`, ringWord = (q) => `${q.name}  ${lenText(r1(q.z))}`;
 /** [1, 3, 5] → '1, 3, 5'; many of them → '1, 3 ... 19' */
