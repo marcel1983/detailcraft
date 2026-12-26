@@ -280,6 +280,10 @@ const fill = (tx) => {
   canvas.fire('pointerdown', at(300, 300)); ok(log.at(-1)[0] === 'leave' && st.textContent === I18n.t('dwg.adj.hint') && painted.at(-1) === null, 'a press on nothing lets go of it');
   parts['[data-dimbar-add]'].click(); same(st.textContent, I18n.t('dwg.adj.add.first'), 'adding a dimension'); log.length = 0; canvas.fire('pointerdown', at(2, 5)); same(log, [], 'has every press'); ok(canvas.fire('keydown', { key: 'Escape' }).used && st.textContent === I18n.t('dwg.adj.hint'), 'until Escape');
   T.clear(); T.shown(); same(painted.at(-1), null, 'another sheet starts with nothing picked');
+  // a record taken away gives null (model.js setSheetRecord), as a weld symbol put back as in the model: the sheet is made again all the same; an edit refused does not
+  const had = [], h2 = {}, edit = (l, f) => { try { const r = f(tx); return r === undefined ? true : r; } catch { return null; } };   // as detailcraft.js edit()
+  Tl.mountTools({ canvas: Object.assign(El(), { getBoundingClientRect: () => ({ left: 0, top: 0 }), _map: { k: 1, ox: 0, oy: 0, dpr: 1 } }), bar: { querySelector: (q) => (h2[q] ||= El()), closest: () => null }, kind: 'dwg', sheet: () => sheet, refill() { had.push('made'); }, edit, ctx: { model: { state: {} }, connName: () => '' }, draw() {}, makers: [(host) => { h2.host = host; return { id: 'note' }; }] });
+  ok(h2.host.commit('back', () => null) === true && had.length === 1, 'a record taken away: the sheet is made again'); ok(h2.host.commit('no', () => { throw Error('x'); }) === false && had.length === 1, 'an edit refused: it is not');
 }
 
 console.log(`${pass} ok, ${fail} failed`);
