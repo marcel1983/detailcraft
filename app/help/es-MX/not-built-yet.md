@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 6ec3163c
+from: 290c89d7
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -83,7 +83,7 @@ DetailCraft construye estas conexiones:
 | Varillas de vigas, losas y muros dobladas hacia un traslape; varillas de espera dibujadas donde una cara de la columna está desalineada 75 mm o más; lo que pide el Eurocódigo 2 para varillas de columna dobladas | [Varillas de columna dobladas hacia el traslape de una más angosta](topic:reinforced-concrete#column-bars-under-a-narrower-column); traslapes escalonados, a intervalos iguales o en las posiciones que escriba (o arrastrados a lo largo de la varilla de una viga), con zonas libres de traslapes ([Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go)) |
 | Estribos en rombo dentro de una columna o un pedestal | [Estribos suplementarios](topic:concrete-column-reinforcement#crossties), u [otros estribos cerrados](topic:concrete-column-reinforcement#further-closed-ties) |
 | Ganchos de las varillas de la columna que se bajan, y varillas de esquina o laterales que se mueven, para no estorbar las de una viga, vigas que se cruzan sin columna o inclinadas, y la resistencia de un nudo | [Estribos que paran en las columnas, varillas de vigas junto a las de columnas, y vigas que se cruzan con las varillas de una por debajo de las de la otra; estribos de la columna dentro del nudo](topic:reinforced-concrete#beams-at-the-columns); el ingeniero revisa el nudo |
-| Varillas de esquina en aberturas, refuerzo de cortante por punzonado, detallado sísmico (ACI 318-19 capítulo 18) | Refuerzos de borde a cada lado de una abertura; revise el resto usted mismo |
+| Varillas de esquina en aberturas, refuerzo de cortante por punzonado, detallado sísmico (ACI 318-19 capítulo 18) de vigas, nudos y muros | Refuerzos de borde a cada lado de una abertura. Las columnas de marcos a momento sí se revisan ([Refuerce una columna rectangular de concreto](topic:concrete-column-reinforcement)); revise el resto usted mismo |
 | Leer los archivos propios de un programa de diseño estructural | Exporte IFC desde ese programa: sus IfcReinforcingBar entran como varillas ([Varillas de un archivo IFC](topic:reinforced-concrete#bars-from-an-ifc-file)) |
 | Códigos de forma de una norma más allá de recta, un doblez y en U; tipos ACI 315 para varillas rectas y con un gancho | Las tres formas se imprimen como BS 8666 00, 11, 21 o ACI tipo 2; vea [Referencia de varillas](topic:rebar-reference) |
 | Códigos propios para las formas de las varillas; lo que se estira una varilla al doblarla; precios y pedidos de varillas | El [plan de corte](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold): cuántas comprar de cada largo, con una longitud que usted agrega a cada varilla |

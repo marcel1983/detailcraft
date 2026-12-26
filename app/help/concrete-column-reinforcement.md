@@ -88,6 +88,35 @@ Ties in the form of a diamond are not made: use crossties. A project with furthe
 - Give your own {{ui:Lap length (mm, 0 = as needed)}} to override; one shorter than needed is a problem and is marked * in the table.
 - Compression laps are used by default ({{ui:Compression lap}} in the settings); choose {{ui:Tension lap}} when the column can be in tension.
 
+## Columns of moment frames
+
+The engineer says whether the columns are part of an ordinary, an intermediate or a special moment frame. The program cannot know it and never chooses. Say it for the project in {{ui:Moment frame the columns are part of (ACI 318, chapter 18)}}, in the {{ui:Concrete}} tab, or for one column in {{ui:Moment frame}}, where a column can also be {{ui:no part of the frame that resists earthquakes}}. Saying it changes no bar. The checks of the column then look at more, all of it measured on the bars as drawn:
+
+| | Intermediate (18.4.3) | Special (18.7) |
+| --- | --- | --- |
+| End zones, from the face of each beam | the most of a sixth of the clear height, the larger side and 450 mm | the same |
+| Ties there | the least of 8 bar diameters, 200 mm and half the smaller side (Grade 550: 6 and 150 mm) | the least of a quarter of the smaller side, 6 bar diameters (Grade 550: 5) and 100 to 150 mm by the distance between held bars |
+| First tie | half that spacing | half that spacing |
+| Ties in the middle | by the shear they carry | 6 bar diameters (5) and 150 mm |
+| Held bars and quantity of ties | | no more than 350 mm between held bars; the area of the legs both ways |
+| Laps | anywhere | only in the middle half of the clear height, as laps in tension, with close ties |
+| Size, concrete, steel ratio, thickness of the bars | | 300 mm and 0.4, 21 MPa, 6%, 1.25 development lengths in half the height |
+
+Some limits depend on a force. Until you give {{ui:Largest axial compression with earthquake, Pu (kN)}} or {{ui:Shear carried by the ties, Vs (kN)}}, the check says "not checked" and from what force on it matters.
+
+Nothing is corrected by itself. Two buttons do it, and both first say what would change, which checks would fail or pass, and what would still not be so:
+
+- {{ui:Put these zones…}} changes only the ties of the column: their hooks, the end zones, the spacings and the first tie. It never adds crossties and never takes a thicker tie: those are the engineer's to choose. {{ui:Put the zones in all the columns…}} does it for every column of an intermediate or special frame.
+- {{ui:Put the lap at mid-height…}} is for special frames. The bars of the column begin higher ({{ui:Its bars begin, mm over the foot}}), and the ones below, of a column or a footing, come up to meet them. It says no where the lap does not fit. A lap at the floor never passes in a special frame.
+
+For example, a 600 × 600 mm column with 12 #8 bars, cover 40 mm, f'c 28 MPa and 3000 mm clear in a special frame needs end zones of 600 mm. Four legs of #3 every 100 mm are 284 mm², less than the 345 mm² needed; four legs of #4 do.
+
+Every sheet of a concrete element, of a footing and of the bar list then says which frame was chosen and that the design is the engineer's.
+
+:::warning
+Not checked, and always said: the shear that the strengths of the ends bring, that the columns are stronger than the beams, the joints, columns under walls that stop above, and that the steel is ASTM A706. Beams of these frames are not looked at yet. With Eurocode 2 nothing of this is checked: these rules are of ACI 318. Where no beam is in the model, the whole height is taken as clear, and the check says so.
+:::
+
 ## Marks, schedule and the shop sheet
 
 Identical bars share one mark: the longitudinal bars of the column above are 8C1, its ties 17C2 (the number first, then the kind letter C for column and the running number). They appear in the {{ui:Bending schedule}} tab, with the cut length and the weight, and in the CSV from {{ui:Output}} › {{ui:More}} › {{ui:Bending}}.
@@ -97,6 +126,6 @@ Choose {{ui:Shop drawing}} beside the column for a sheet with the column in elev
 ## What this does not do
 
 - Round columns and spirals, and columns that are not rectangular: not built.
-- Diamond ties and seismic detailing (ACI 318-19 chapter 18): not built. That includes the spacing and the hooks chapter 18 asks of crossties and of further closed ties.
+- Diamond ties: not built. Of ACI 318 chapter 18 only what the part "Columns of moment frames" of this topic says is checked; seismic hooks at both ends of the crossties are yours to choose.
 - A staggered lap at the floor: there every bar laps at one section. Bars longer than the stock length can lap at equal steps, staggered or at positions you choose: see [Where the laps go](topic:reinforced-concrete#where-the-laps-go).
 - Whether the bars are enough for the load: that is the engineer's design.

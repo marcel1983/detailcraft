@@ -2,7 +2,7 @@
 title: Refuerce una columna rectangular de concreto
 summary: Un ejemplo resuelto de detallado de una columna rectangular de concreto en DetailCraft: colóquela, dele varillas longitudinales y amarres, lea las revisiones, el traslape encima y las marcas de varilla, y dibuje su hoja de taller.
 keywords: columna de concreto, columna rectangular, refuerzo de columna, varillas longitudinales, varillas verticales, amarres, estribos, ganchos, estribos suplementarios, amarres transversales, traslape, empalme, varillas de arranque, cuantía de acero de columna, 1 por ciento, 8 por ciento, separación de amarres, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de varilla, 8C1, 3C2
-from: 1028be7f
+from: 7d2e8962
 ---
 
 Este tema toma una columna cuadrada desde cero hasta un detalle revisado, dibujado y listado. Las reglas generales para vigas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete); esta es la parte de la columna, con números que usted puede reproducir.
@@ -87,6 +87,35 @@ Los estribos en rombo no se hacen: use suplementarios. Un proyecto con otros est
 - Dé su propia {{ui:Longitud de traslape (mm, 0 = según se requiera)}} para sustituirla; una más corta de lo necesario es un problema y se marca con * en la tabla.
 - Los traslapes a compresión se usan por defecto ({{ui:Traslape a compresión}} en la configuración); elija {{ui:Traslape a tensión}} cuando la columna pueda quedar en tensión.
 
+## Columnas de marcos a momento
+
+El ingeniero dice si las columnas son parte de un marco ordinario, intermedio o especial a momento. El programa no puede saberlo y nunca lo elige. Dígalo para el proyecto en {{ui:Marco a momento del que son parte las columnas (ACI 318, capítulo 18)}}, en la pestaña {{ui:Concreto}}, o para una columna en {{ui:Marco a momento}}, donde una columna también puede ser {{ui:no es parte del marco que resiste sismos}}. Decirlo no cambia ninguna varilla. Las revisiones de la columna miran entonces más cosas, todas medidas en las varillas como se dibujan:
+
+| | Intermedio (18.4.3) | Especial (18.7) |
+| --- | --- | --- |
+| Zonas extremas, desde la cara de cada viga | lo mayor entre un sexto de la altura libre, el lado mayor y 450 mm | lo mismo |
+| Estribos ahí | lo menor entre 8 diámetros de varilla, 200 mm y la mitad del lado menor (Grado 550: 6 y 150 mm) | lo menor entre un cuarto del lado menor, 6 diámetros de varilla (Grado 550: 5) y de 100 a 150 mm según la distancia entre varillas sujetas |
+| Primer estribo | la mitad de esa separación | la mitad de esa separación |
+| Estribos en el centro | según el cortante que resisten | 6 diámetros de varilla (5) y 150 mm |
+| Varillas sujetas y cantidad de estribos | | no más de 350 mm entre varillas sujetas; el área de las ramas en los dos sentidos |
+| Traslapes | en cualquier lugar | solo en la mitad central de la altura libre, como traslapes a tensión, con estribos juntos |
+| Tamaño, concreto, cuantía y grosor de las varillas | | 300 mm y 0.4, 21 MPa, 6%, 1.25 longitudes de desarrollo en la mitad de la altura |
+
+Algunos límites dependen de una fuerza. Mientras no dé {{ui:Mayor compresión axial con sismo, Pu (kN)}} o {{ui:Cortante que resisten los estribos, Vs (kN)}}, la revisión dice "no se verifica" y desde qué fuerza importa.
+
+Nada se corrige solo. Lo hacen dos botones, y ambos dicen antes qué cambiaría, qué revisiones fallarían o cumplirían, y qué seguiría sin cumplir:
+
+- {{ui:Poner estas zonas…}} cambia solo los estribos de la columna: sus ganchos, las zonas extremas, las separaciones y el primer estribo. Nunca agrega estribos suplementarios ni toma un estribo más grueso: eso lo elige el ingeniero. {{ui:Poner las zonas en todas las columnas…}} lo hace en todas las columnas de un marco intermedio o especial.
+- {{ui:Poner el traslape a media altura…}} es para marcos especiales. Las varillas de la columna empiezan más arriba ({{ui:Sus varillas empiezan, mm sobre el pie}}), y las de abajo, de una columna o de una zapata, suben hasta ellas. Dice que no donde el traslape no cabe. Un traslape en el piso nunca cumple en un marco especial.
+
+Por ejemplo, una columna de 600 × 600 mm con 12 varillas #8, recubrimiento de 40 mm, f'c 28 MPa y 3000 mm libres en un marco especial necesita zonas extremas de 600 mm. Cuatro ramas de #3 cada 100 mm son 284 mm², menos que los 345 mm² necesarios; cuatro ramas de #4 sí bastan.
+
+Cada hoja de un elemento de concreto, de una zapata y de la lista de varillas dice entonces qué marco se eligió y que el diseño es del ingeniero.
+
+:::warning
+No se verifica, y siempre se dice: el cortante que producen las resistencias de los extremos, que las columnas sean más resistentes que las vigas, los nudos, las columnas bajo muros que se interrumpen, y que el acero sea ASTM A706. Las vigas de estos marcos todavía no se revisan. Con el Eurocódigo 2 no se verifica nada de esto: estas reglas son de ACI 318. Donde no hay vigas en el modelo, se toma como libre toda la altura, y la revisión lo dice.
+:::
+
 ## Marcas, listado y hoja de taller
 
 Las varillas idénticas comparten una marca: las varillas longitudinales de la columna de arriba son 8C1, y sus amarres 17C2 (primero el número, luego la letra del tipo C de columna y el número consecutivo). Aparecen en la pestaña {{ui:Tabla de doblado}}, con la longitud de corte y el peso, y en el CSV de {{ui:Salida}} › {{ui:Más}} › {{ui:Doblado}}.
@@ -96,6 +125,6 @@ Elija {{ui:Plano de taller}} junto a la columna para obtener una hoja con la col
 ## Lo que esto no hace
 
 - Columnas redondas y espirales, y columnas que no son rectangulares: no construidas.
-- Estribos en rombo y detallado sísmico (ACI 318-19 capítulo 18): no construidos. Eso incluye la separación y los ganchos que el capítulo 18 pide a los estribos suplementarios.
+- Estribos en rombo: no construidos. Del capítulo 18 de ACI 318 solo se revisa lo que dice la parte "Columnas de marcos a momento" de este tema; los ganchos sísmicos en los dos extremos de los estribos suplementarios los elige usted.
 - Un traslape escalonado en el piso: allí todas las varillas se traslapan en una misma sección. Las varillas más largas que la longitud comercial pueden traslaparse a separaciones iguales, escalonadas o en las posiciones que usted elija: vea [Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go).
 - Si las varillas bastan para la carga: eso es el diseño del ingeniero.
