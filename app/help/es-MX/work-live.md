@@ -35,6 +35,17 @@ Los punteros, las cámaras, los nombres y las selecciones existen solo durante l
 
 Un compañero de equipo sin Studio puede escanear la imagen bajo el código del anfitrión con un teléfono, una tableta o una computadora en la misma red. DetailCraft se abre en el navegador y se llena con el modelo del anfitrión cuando el anfitrión le permite entrar. Un enlace de invitación permite que alguien se una desde otra red: el anfitrión necesita un asiento del Plan Team Cloud para la aplicación, los demás se unen gratis, y el enlace solo funciona mientras la sesión del anfitrión esté abierta.
 
+## En un aula
+
+El anfitrión de una sesión puede iniciar un aula antes de que alguien se una. Entonces cada quien conserva su propio archivo: lo que dibuja un alumno va cifrado solo al profesor, y nada sale antes de que el alumno se una al aula.
+
+- **{{ui:Mirar}}** le muestra al profesor una copia que sigue el trabajo del alumno. **{{ui:Ayudar}}** permite que los dos editen el archivo del alumno. Si editan al mismo tiempo, se quedan los dos cambios; si es la misma configuración, queda el más reciente.
+- **Deshacer** funciona en su propio archivo como cuando trabaja solo. Mientras el profesor ayuda, cada uno deshace solo lo que hizo desde que empezó la ayuda. Después el alumno también puede deshacer pasos anteriores, pero ninguno de antes de un cambio del profesor.
+- **Un alumno que solo puede ver** en la sesión trabaja en su propio archivo, pero el profesor no lo recibe hasta que el anfitrión le permita editar.
+- Los demás de la sesión pueden ver que alguien editó y cuándo, pero no qué. También ven los punteros, las cámaras y los recuadros de lo que está seleccionado.
+
+Un proyecto en [el servidor del taller](topic:shop-server) no tiene aula.
+
 ## Cuando termina la sesión
 
 Solo el anfitrión guarda el modelo. Los demás conservan una copia sin guardar: guárdela si quiere conservarla.
