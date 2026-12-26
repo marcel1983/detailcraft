@@ -2,7 +2,7 @@
 title: Revisar miembros de acero según un código de diseño
 summary: Genere combinaciones de carga según ASCE 7 o EN 1990, revise cada perfil I y tubo de acero según AISC 360 o EN 1993-1-1 y vea qué parte de su capacidad usa cada miembro. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: diseño, revisión de diseño, diseño de acero, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral-torsional, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 38989619
+from: 0e91fa51
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
@@ -28,18 +28,29 @@ Para el Eurocódigo, los factores son los **valores recomendados** del Anexo A1 
 
 ## Revisar los miembros
 
-Pulse {{ui:Revisar miembros}}. Para cada perfil I y tubo de acero, la tabla muestra su **utilización** (demanda sobre capacidad: 100 % es el límite), si cumple, qué revisión rige y qué combinación la determina. Los miembros se colorean en el modelo: azul poco utilizado, verde cerca de la mitad, ocre cerca del límite, rojo por encima del límite, gris sin revisar. Haga clic en el nombre de un miembro para seleccionarlo.
+Pulse {{ui:Revisar miembros}}. Para cada perfil I y tubo de acero, la tabla muestra su **utilización** (demanda sobre capacidad: 100 % es el límite), su resultado, qué revisión rige y qué combinación la determina. Los miembros se colorean en el modelo: azul poco utilizado, verde cerca de la mitad, ocre cerca del límite, rojo por encima del límite, gris sin revisar y **con rayas** cuando cumple lo revisado pero algo suyo no se revisó. Una clave junto a la vista dice lo mismo. Haga clic en el nombre de un miembro para seleccionarlo.
+
+Los resultados significan:
+
+- **Cumple las revisiones listadas**: se hicieron todas las revisiones de la lista para sus fuerzas y ninguna pasa de 100 %.
+- **Cumple lo revisado**: algo suyo no se revisó, y se nombra junto al resultado, por ejemplo *sin revisar: torsión 5 kN·m*. El porcentaje es de lo demás.
+- **Sin revisar**: su fuerza principal no tiene revisión aquí, por eso no se muestra ningún porcentaje.
+- **Sobre su capacidad**: algo pasa de 100 %, falte lo que falte por revisar.
+
+Cada miembro se cuenta una vez, como usted lo dibujó, aunque otros lo corten en piezas para el análisis.
+
+**El cuadro sobre los resultados** dice lo que falta antes de que lea un número: cuántos miembros se revisaron, qué casos de carga no están en ninguna combinación, los miembros que se cruzan sin estar unidos (no pasa fuerza entre ellos), y que los agujeros y las conexiones no se revisan aquí. También es lo primero del informe.
 
 Las revisiones, con la cláusula que sigue cada una (se listan en el informe):
 
 - tensión, compresión con pandeo por flexión y por torsión, flexión alrededor de ambos ejes con pandeo lateral-torsional, cortante, y flexión con fuerza axial;
 - deflexión de las combinaciones de servicio contra el {{ui:Límite de deflexión}} que defina (L/360 para empezar; es un valor del proyecto, no del código). Se mide en todo el miembro dibujado, claro por claro; un extremo libre, desde el punto del que cuelga. Uno más corto que un décimo del miembro no se juzga por separado: una viga que pasa un poco de su apoyo se mide por su claro.
 
-**Longitudes.** La longitud arriostrada es una proporción de la longitud entre los puntos que sujetan al miembro (1 = sin más arriostramientos); los arriostramientos se toman equidistantes desde el inicio. Un miembro cuenta como sujeto donde otro miembro lo cruza y a su vez está apoyado o unido más allá, o donde lo sujeta un apoyo o un piso, y solo en la dirección en que lo sujetan. Una carga sola no sujeta nada, así que una columna con una carga a media altura conserva toda su longitud. Los factores K multiplican la longitud para el pandeo. La tabla y el reporte muestran las longitudes usadas; no se verifica si esos miembros la sujetan de verdad, así que confírmelas. Donde la pieza siguiente sigue en línea más allá del extremo de un miembro y nada sujeta esa unión, o las vigas de una columna van ahí en una sola dirección, la longitud termina en esa unión y el miembro queda como revisado en parte. Un voladizo no recibe ventaja por la forma de su diagrama de momentos (AISC 360 F1: Cb = 1.0).
+**Longitudes.** La longitud arriostrada es una proporción de la longitud entre los puntos que sujetan al miembro (1 = sin más arriostramientos); los arriostramientos se toman equidistantes desde el inicio. Un miembro cuenta como sujeto donde otro miembro lo cruza y a su vez está apoyado o unido más allá, o donde lo sujeta un apoyo o un piso, y solo en la dirección en que lo sujetan. Una carga sola no sujeta nada, así que una columna con una carga a media altura conserva toda su longitud. Los factores K multiplican la longitud para el pandeo. La tabla y el reporte muestran las longitudes usadas; no se verifica si esos miembros la sujetan de verdad, así que confírmelas. Donde la pieza siguiente sigue en línea más allá del extremo de un miembro y nada sujeta esa unión, o las vigas de una columna van ahí en una sola dirección, la longitud termina en esa unión y el miembro aparece como *cumple lo revisado*. Un voladizo no recibe ventaja por la forma de su diagrama de momentos (AISC 360 F1: Cb = 1.0).
 
 ## Lo que no se revisa
 
-Un miembro muestra **no revisado**, con la razón, en lugar de un número cuando su sección no es una forma que conocen las revisiones (ángulos, canales, tes, C y Z formadas en frío; los tubos rectangulares y circulares se revisan cuando sus paredes son compactas), cuando es una forma personalizada (soldada), cuando su acero no está en la lista, o cuando una parte es esbelta (AISC) o de clase 4 (Eurocódigo) en flexión. Una parte esbelta en compresión deja fuera las revisiones de compresión, y el miembro aparece como *cumple, revisado parcialmente*. Igual aparece un miembro comprimido con un extremo libre y K menor que 2 y, en el Eurocódigo, un voladizo por pandeo lateral. Las soldaduras en las uniones tienen [su propia revisión](topic:weld-checks). Tampoco están incluidos: torsión, pandeo por cortante combinado con flexión, conexiones atornilladas, fatiga, incendio y detallado sísmico. Los miembros rolados tienen [una revisión propia](topic:rolled-member-check). Los miembros de concreto y las cargas sísmicas tienen [sus propias revisiones](topic:concrete-and-seismic). Vea [Aún no disponible](topic:not-built-yet).
+Un miembro muestra **sin revisar**, con la razón, en lugar de un número cuando su sección no es una forma que conocen las revisiones (ángulos, canales, tes, C y Z formadas en frío; los tubos rectangulares y circulares se revisan cuando sus paredes son compactas), cuando es una forma personalizada (soldada), cuando su acero no está en la lista, o cuando una parte es esbelta (AISC) o de clase 4 (Eurocódigo) en flexión. Una parte esbelta en compresión no tiene revisión de compresión: con más del 1 % de la fluencia en compresión el miembro aparece *sin revisar*; con menos, *cumple lo revisado*. Las mismas dos respuestas recibe la flexión alrededor de los dos ejes a la vez con compresión en una sección esbelta. Un miembro aparece como *cumple lo revisado* cuando está torcido (torsión de más del 1 % de su fluencia por cortante), cuando tiene tornillos y tensión (no se revisa la sección neta en sus agujeros), cuando está comprimido con un extremo libre y K menor que 2 y, en el Eurocódigo, cuando es un voladizo, por pandeo lateral. Las soldaduras en las uniones tienen [su propia revisión](topic:weld-checks). Tampoco están incluidos: torsión, pandeo por cortante combinado con flexión, conexiones atornilladas, fatiga, incendio y detallado sísmico. Los miembros rolados tienen [una revisión propia](topic:rolled-member-check). Los miembros de concreto y las cargas sísmicas tienen [sus propias revisiones](topic:concrete-and-seismic). Vea [Aún no disponible](topic:not-built-yet).
 
 ## El informe
 

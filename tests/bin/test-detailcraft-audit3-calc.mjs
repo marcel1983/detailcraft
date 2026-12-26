@@ -241,7 +241,7 @@ await part('buckling lengths', () => {
   ok(point.length === 2, 'the node load cuts it'); near(point[0].info.segs[0].Cb, 1.316, 0.01, 'Cb = 12.5 / (2.5 + 1.5 + 4 + 1.5)'); near(point[0].util, line.util, 1e-3, 'the same beam, the same number');
   near(point[0].info.segs[0].Lb, 6000, 1e-6, 'over 6 m');
   // two pieces in line with nothing else at the joint: the length past it is not known, and that is no plain pass
-  const inline = get(check([mem('c', 'column', 'W12X26', [0, 0, 0], [0, 0, 3000]), mem('d', 'column', 'W12X26', [0, 0, 3000], [0, 0, 6000])], [at([0, 0, 6000], 0, 0, -200)], pin), 'c')[0];
+  const inline = get(check([mem('c', 'column', 'W12X50', [0, 0, 0], [0, 0, 3000]), mem('d', 'column', 'W12X50', [0, 0, 3000], [0, 0, 6000])], [at([0, 0, 6000], 0, 0, -200)], pin), 'c')[0];
   ok(inline.status === 'partial' && inline.partial.includes('spliced-length'), 'a splice in line: ' + inline.status + ' ' + inline.partial);
   // the same with a beam that runs one way: the other way the column goes on unheld
   const bent = [0, 5000].flatMap((x, i) => [mem('l' + i, 'column', 'W14X90', [x, 0, 0], [x, 0, 3000]), mem('u' + i, 'column', 'W14X90', [x, 0, 3000], [x, 0, 6000])]).concat([3000, 6000].map((z) => mem('b' + z, 'beam', 'W12X26', [0, 0, z], [5000, 0, z])));
@@ -259,7 +259,7 @@ await part('buckling lengths', () => {
 // ---- many members and many combinations: the diagrams of one drawn member at a time are kept (all 300 x 100 take over 200 MB); 150 MB are enough
 await part('memory', async () => {
   const work = async (load) => {
-    const AN = await load('analysis.js'), FD = await load('frame/frame-design.js'), members = Array.from({ length: 300 }, (_, i) => ({ id: 'm' + i, name: 'm', type: 'column', profile: 'W12X26', material: 'A992', start: [3000 * i, 0, 0], end: [3000 * i, 0, 3000], rotation: 0 }));
+    const AN = await load('analysis.js'), FD = await load('frame/frame-design.js'), members = Array.from({ length: 300 }, (_, i) => ({ id: 'm' + i, name: 'm', type: 'column', profile: 'W12X50', material: 'A992', start: [3000 * i, 0, 0], end: [3000 * i, 0, 3000], rotation: 0 }));
     const cases = [{ id: 'L', name: 'L', kind: 'dead', selfWeight: 0, loads: members.map((m) => ({ type: 'node', at: m.end, F: [1e3, 0, -1e5, 0, 0, 0] })) }], combos = Array.from({ length: 100 }, (_, i) => ({ id: 's' + i, name: 's', limit: 'strength', factors: [{ case: 'L', f: 1 + i / 100 }] }));
     const r = AN.analyse({ name: 't', members, connections: [], profiles: [], plates: [] }, AN.cleanAnalysis({ ...AN.ANALYSIS_DEFAULTS(), cases, combos }));
     return FD.checkFrame(r.frame.model, r.sol, { code: 'asce-aisc', grade: 'A992' }).members.filter((m) => m.sets.length === 100).length;
