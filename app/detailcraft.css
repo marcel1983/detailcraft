@@ -193,7 +193,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-report-body p { margin: 0 0 .5rem; }
 .dc-report-body .dc-table { min-width: 0; }
 .dc-report-body .dc-table td { white-space: normal; }
-.dc-report-body .dc-warn { padding-left: .5rem; border-left: var(--pen-2) solid var(--layer-red); }
+.dc-report-body .dc-warn, .dc-props .dc-warn { padding-left: .5rem; border-left: var(--pen-2) solid var(--layer-red); }
 
 /* ---- Status bar ---- */
 .dc-status { grid-area: status; display: flex; align-items: center; gap: 1rem; padding: .2rem 1rem; font-size: .8125rem; background: var(--sheet-2); border-top: var(--pen-1) solid var(--line); min-width: 0; }

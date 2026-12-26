@@ -53,7 +53,7 @@ export function mountFiller(ctx) {
   /** What is said of some welds and their fillers, in lines. */
   function jointNotes(welds) {
     const list = welds.map((w) => ({ weld: w, kind: w.kind, mark: '', filler: fillerOf(state(), { hand: w.hand, conn: w.conn, asm: ST.marks.asmOf.get(w.between[1]) }, { field: onSite(w, ST.marks), kind: w.kind }).name })), { told, unread } = tellFillers({ state: state(), built: ST.built }, list);
-    return [...told.map((w) => el('p', { className: 'dc-note is-warn span', dataset: { fillerWarn: w.code } }, toldText(w))), ...(unread.n ? [el('p', { className: 'dc-note span', dataset: { fillerUnread: '' } }, tr('wrep.unread', { list: unread.fillers.join(', ') }))] : [])];
+    return [...told.map((w) => el('p', { className: 'dc-warn dc-note span', dataset: { fillerWarn: w.code } }, toldText(w))), ...(unread.n ? [el('p', { className: 'dc-note span', dataset: { fillerUnread: '' } }, tr('wrep.unread', { list: unread.fillers.join(', ') }))] : [])];
   }
 
   // ---- the efficiency
@@ -71,7 +71,7 @@ export function mountFiller(ctx) {
     const add = () => { const n = cleanFiller(input.value); if (!n || names.includes(n) || known(n)) return; input.value = ''; input.blur(); edit(tr('wfill.undo'), (tx) => { tx.setFiller(n, { own: true }); return true; }); }; input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
     return [el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('wfill.title'))),
       el('div', { className: 'dc-props', dataset: { fillerProject: '' } }, ...fields('project')),
-      ...(ST.built.welds.length ? [el('p', { className: 'dc-note' + (unset ? ' is-warn' : ''), dataset: { fillerUnset: String(unset) } }, unset ? tr('wfill.unset', { n: unset }) : tr('wfill.allset'))] : []),
+      ...(ST.built.welds.length ? [el('p', { className: 'dc-note', dataset: { fillerUnset: String(unset) } }, unset ? tr('wfill.unset', { n: unset }) : tr('wfill.allset'))] : []),
       el('p', { className: 'dc-note' }, tr('wfill.note')),
       el('div', { className: 'dc-props' }, ...efficiency()), el('p', { className: 'dc-note' }, tr('wfill.eff.note')),
       ...(names.length ? [el('p', { className: 'dc-sub' }, tr('wfill.eff.for')), el('div', { className: 'dc-props', dataset: { fillerList: '' } }, ...names.flatMap((n) => { const x = rec.find((y) => y.name === n); return field(label(n), el('span', { className: 'dc-row' }, percentBox(x?.eff, tr('wfill.eff.as'), (v) => edit(tr('wfill.undo.eff'), (tx) => { tx.setFiller(n, { eff: v === null ? undefined : v }); return true; }), { fillerEffOf: n, }), x?.own ? el('button', { type: 'button', className: 'shell-x', title: tr('wfill.remove', { name: n }), 'aria-label': tr('wfill.remove', { name: n }), onclick: () => edit(tr('wfill.undo'), (tx) => { tx.setFiller(n, null); return true; }) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' })) : null)); }))] : []),

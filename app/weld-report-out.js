@@ -63,7 +63,7 @@ export function reportTables(R, ctx, { parts = PARTS } = {}) {
     if (on('filler')) {
       const lines = R.fillers.map((f) => ({ row: [fillerText(f.name), f.process ? t('weld.proc.' + f.process.toLowerCase()) : '', f.spec, f.n, f.mm, cut(f), { v: f.eff }, t('wrep.from.' + f.from), { v: f.none.n && !f.kg ? null : f.buy, more: f.none.n > 0 }] })), buy = R.fillers.reduce((s, f) => s + f.buy, 0);
       lines.push({ total: t('rep.total'), row: ['', '', '', R.total.n, R.total.mm, cut(R.total), null, '', { v: R.total.none.n && !buy ? null : buy, more: R.total.none.n > 0 }] }); const p = efficiencyOf(state, '').v;
-      out.push(table('filler', t('wrep.t.filler'), [taken, ...effText(R, state), t('wrep.eff.means', { v: String(p), rest: String(Math.round((100 - p) * 10) / 10) })], [W('filler'), W('process'), W('spec'), N('n'), M('m'), KG('kg', dec), W('eff', { num: true, dec: R.fillers.some((f) => f.eff % 1) ? 1 : 0, of: '%' }), W('from'), KG('buy', dec)], lines, metal));
+      out.push(table('filler', t('wrep.t.filler'), [taken, ...effText(R, state), t('wrep.eff.means', { v: String(p), u: inch() ? 'lb' : 'kg', rest: String(Math.round((100 - p) * 10) / 10) })], [W('filler'), W('process'), W('spec'), N('n'), M('m'), KG('kg', dec), W('eff', { num: true, dec: R.fillers.some((f) => f.eff % 1) ? 1 : 0, of: '%' }), W('from'), KG('buy', dec)], lines, metal));
     }
     if (on('marks')) {
       const lines = [], one = (r, k) => (r.one ? (k === 'kg' && r.none.n && !r.kg ? { v: null } : { v: r.one[k], more: k === 'kg' && r.none.n > 0 }) : t('wrep.differ'));
