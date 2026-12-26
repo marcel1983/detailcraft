@@ -49,7 +49,7 @@ export function planView(box, project, { undo = false } = {}) {
       plan.numbersN ? el('p', { className: 'note', dataset: { numbers: '' } }, t('central.join.numbers', { n: plan.numbersN }) + ' ' + [...new Set(plan.numbers.slice(0, 8).map(thing))].join('; ') + (plan.numbersN > 8 ? ' …' : '.')) : null);
     if (head.querySelector('.into')) head.querySelector('.into').scrollTop = into; for (const [k, y] of tops) { const n = head.querySelector(`[data-list=${k}]`); if (n) n.scrollTop = y; }
     list.show(plan);
-    put(foot, ...(plan.refused.length ? [el('h3', {}, word('refused', { n: plan.refused.length })), el('ul', { className: 'scroll' }, ...plan.refused.map((r) => el('li', {}, (undo ? whyNot : why)(r)))), ...askToo(plan.refused.filter((r) => r.code === 'reserved').length)] : []));
+    put(foot, ...(plan.refused.length ? [el('h3', {}, word('refused', { n: plan.refused.length })), el('ul', { className: 'scroll' }, ...plan.refused.map((r) => el('li', {}, (undo ? whyNot : why)(r)))), ...askToo(plan.refused.filter((r) => r.code === 'reserved' || r.code === 'after').length)] : []));
     if (!list.node.isConnected) put(box, head, list.node, foot);
     const go = box.closest('form')?.querySelector('[type=submit]'); if (go) go.textContent = plan.gone ? word(plan.goneG === 'joints' ? 'do.gone.joints' : 'do.gone', { n: plan.gone }) : word('do');   // how many pieces go is said on the button
   }

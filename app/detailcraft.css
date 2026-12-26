@@ -856,6 +856,8 @@ html.cc-phone .dc-stage .cc-live-people { top: 3.5rem !important; left: auto !im
 .dc-ask-bar > span:first-child { flex: 1 1 20rem; }
 .dc-status:has(> .dc-ask-bar:not([hidden])) { flex-wrap: wrap; row-gap: .2rem; }
 .dc-status:has(> .dc-ask-bar:not([hidden])) > .dc-status-msg { flex-basis: 0; }
+/* The card for who is new lies over the buttons of that line: it waits until the line is read. */
+body:has(.dc-ask-bar:not([hidden])) .nh-offer { display: none; }
 /* On a phone the status line is put away: a request still shows, by itself. */
 .dc .dc-status.shell-phone-status:has(> .dc-ask-bar:not([hidden])) { display: flex !important; }
 .dc .dc-status.shell-phone-status > .dc-ask-bar > span:first-child { flex-basis: 100%; }

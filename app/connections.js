@@ -251,7 +251,7 @@ const PARAM_LABEL_KEYS = {
   flangeT: 'conn.param.flange-t', flangeRows: 'conn.param.flange-rows', flangePitch: 'conn.param.flange-pitch', flangeGauge: 'conn.param.flange-gauge', flangeEdge: 'conn.param.flange-edge',
   webT: 'conn.param.web-t', webRows: 'conn.param.web-rows', webCols: 'conn.param.web-cols', webPitch: 'conn.param.web-pitch', webPitchX: 'conn.param.web-pitch-x', webEdge: 'conn.param.web-edge', webH: 'conn.param.web-h',
 };
-export const PARAM_LABELS = byKey({
+const LABEL_KEYS = {
   ...PARAM_LABEL_KEYS,
   haunchD: 'conn.param.haunch-d', haunchL: 'conn.param.haunch-l', haunchTw: 'conn.param.haunch-tw', haunchTf: 'conn.param.haunch-tf', haunchBf: 'conn.param.haunch-bf',
   seat: 'conn.param.seat', seatAngle: 'conn.param.seat-angle', seatLen: 'conn.param.seat-len', seatRows: 'conn.param.seat-rows', seatGauge: 'conn.param.seat-gauge', seatG: 'conn.param.seat-g', topAngle: 'conn.param.top-angle', topLen: 'conn.param.top-len', seatStiff: 'conn.param.seat-stiff', seatStT: 'conn.param.seat-st-t', seatStWeld: 'conn.param.seat-st-weld',
@@ -271,7 +271,8 @@ export const PARAM_LABELS = byKey({
   lugD: 'conn.param.lug-d', lugT: 'conn.param.lug-t', lugW: 'conn.param.lug-w', washers: 'conn.param.washers', washerSize: 'conn.param.washer-size', washerT: 'conn.param.washer-t',
   edge: 'conn.param.edge', slot: 'conn.param.slot', slotCol: 'conn.param.slot-col', slotSeat: 'conn.param.slot-seat', slotPu: 'conn.param.slot-pu', ev: 'conn.param.ev', gap: 'conn.param.gap', eh: 'conn.param.eh',
   boltClass: 'conn.param.bolt-class', anchorFuk: 'conn.param.anchor-fuk', concrete: 'conn.param.concrete', concMargin: 'conn.param.conc-margin', concDepth: 'conn.param.conc-depth',
-});
+};
+export const PARAM_LABELS = byKey(LABEL_KEYS);
 export const PARAM_HELP = byKey({
   pad: 'conn.help.pad',
   haunchD: 'conn.help.haunch-d', haunchL: 'conn.help.haunch-l', haunchBf: 'conn.help.haunch-bf',
@@ -303,7 +304,7 @@ export const PARAM_HELP = byKey({
 export function defineParams(list) {
   for (const [k, q] of Object.entries(list)) {
     if (Object.hasOwn(PARAM_LABELS, k)) throw new Error('connections: the setting "' + k + '" is there already');
-    Object.defineProperty(PARAM_LABELS, k, { get: () => t(q.label), enumerable: true });
+    LABEL_KEYS[k] = q.label; Object.defineProperty(PARAM_LABELS, k, { get: () => t(q.label), enumerable: true });
     if (q.help) Object.defineProperty(PARAM_HELP, k, { get: () => t(q.help), enumerable: true });
     if (q.choices) PARAM_CHOICES[k] = q.choices;
     if (q.signed) SIGNED_KEYS.add(k);
@@ -314,6 +315,9 @@ export function defineParams(list) {
 
 /** A setting's name on a connection of a kind: a few read otherwise there (`labels` of extendKind). */
 export const paramLabel = (type, k) => { const q = type && kindHas({ type, params: {} }, 'labels')?.[k]; return q ? t(q) : PARAM_LABELS[k] || k; };
+
+/** The key of that name in the language files, or '': for who says it somewhere else (server/naming.mjs). */
+export const paramKey = (type, k) => (type && kindHas({ type, params: {} }, 'labels')?.[k]) || (Object.hasOwn(LABEL_KEYS, k) ? LABEL_KEYS[k] : '');
 
 const TOL = 1;   // mm
 export { DEFAULTS_OF, isBeamEnd, membersOf, mainOf, connKind };

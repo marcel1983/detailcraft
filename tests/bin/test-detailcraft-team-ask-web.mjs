@@ -37,8 +37,8 @@ for (const w of ['dan', 'eva']) await give(w, D); await ask(`p/${p}/reserve`, S.
 }
 { // a copy that is brought back: what is reserved is asked for
   const file = await ask(`p/${p}/copy`, S.eva, {}), c = openAt(file.t); go(c, (tx) => { tx.updateMember(M.b, { profile: 'W21X44' }); tx.updateMember(M.free, { profile: 'W12X26' }); }); const plan = await ask(`p/${p}/plan`, S.eva, JSON.stringify({ q: null }) + '\n' + c.toJSON()); eq([plan.s, plan.j.refused.map((r) => r.code)], [200, ['reserved']], 'one is reserved', plan.j);
-  eq([(await asks('dan', '/plan', { plan: plan.j.id, on: true, note: 'x' })).e, (await asks('eva', '/plan', { plan: plan.j.id, on: true, note: 'from the site' })).s], ['old', 200], 'to be asked for'); const j = await ask(`p/${p}/join`, S.eva, { id: plan.j.id, take: {}, q: plan.j.q, big: 0 }); eq([j.j.done, j.j.things, j.j.asked], [true, 1, { made: 1, bad: 0 }], 'joined, and asked', j);
+  eq([(await asks('dan', '/plan', { plan: plan.j.id, on: true, note: 'x' })).e, (await asks('eva', '/plan', { plan: plan.j.id, on: true, note: 'from the site' })).s], ['old', 200], 'to be asked for'); const j = await ask(`p/${p}/join`, S.eva, { id: plan.j.id, take: {}, q: plan.j.q, big: 0 }); eq([j.j.done, j.j.things, j.j.asked], [true, 1, { made: 1, bad: 0, late: 0, why: [] }], 'joined, and asked', j);
   const q = (await asks('dan')).j.to.find((x) => x.state === 'wait'); eq([q.note, (await asks('dan', `/${q.id}/answer`, { how: 'in', rev: q.rev, print: q.need[0].print })).j.state], ['from the site', 'in'], 'he lets it in');
 }
-for (const e of ['ask-over', 'ask-again', 'ask-fit', 'ask-note', 'ask-often']) ok(!/central\.err/.test(W.askErr({ code: e, more: { by: 'dan', n: 3 } })), 'there are words for ' + e);
+for (const e of ['ask-over', 'ask-again', 'ask-fit', 'ask-note', 'ask-often', 'ask-back']) ok(!/central\.err/.test(W.askErr({ code: e, more: { by: 'dan', n: 3 } })), 'there are words for ' + e);
 done('team-ask-web');

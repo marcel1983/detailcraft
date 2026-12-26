@@ -9,7 +9,7 @@ import { showZones } from './zones.js';
 import { showGuard } from './guard.js';
 import { showReserve } from './reserve.js';
 import { showAsks } from './asks.js';
-import { askErr } from '/assets/apps/detailcraft/dev/asks-words.js';
+import { joinedText } from '/assets/apps/detailcraft/dev/asks-words.js';
 import { showHistory } from './history.js';
 export { thing };
 
@@ -64,5 +64,5 @@ async function bring(id, versions, again) {
     if (!V.plan) { say(t('central.wait')); try { await look(); } finally { say(''); } if (V.plan) file.disabled = true; return false; }
     return V.join(say);
   } });
-  if (done) { await again(); status((done.things ? t('central.join.done', { n: done.things }) : t('central.join.nothing')) + (done.asked?.made ? ' ' + t('reserve.req.join.done', { n: done.asked.made }) : done.asked?.failed ? ' ' + t('reserve.req.join.bad', { why: askErr({ code: done.asked.failed, more: done.asked }) }) : '')); }
+  if (done) { await again(); status((done.things ? t('central.join.done', { n: done.things }) : t('central.join.nothing')) + (done.asked ? ' ' + joinedText(done.asked) : '')); }
 }

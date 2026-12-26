@@ -24,6 +24,7 @@ import { refuseEarly } from './central-early.js';
 import { Model } from './model.js';
 import { readZones } from './zone-shape.js';
 import { Held } from './reserve.js';
+import { follows, makes } from './reserve-ask.js';
 import { saysRes } from './reserve-words.js';
 
 const HASH = /^cc53-[0-9a-f]{14}$/, MESSAGE = 30e6, BEAT = 5000, STALE = 16000;
@@ -135,7 +136,9 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
     dropLeft: async () => { if (leftover) await kept.box.drop(leftover.id); leftover = null; say(); },
   };
   /** An edit that somebody's reservation stopped is still whole when the reason comes: its steps are what is asked for. */
-  const because = (n, b) => { const p = b?.code === 'reserved' ? client?.pending.find((x) => x.n === n) : null; why.set(n, p ? { ...b, ops: p.ops } : b); };
+  const because = (n, b) => { const p = ['reserved', 'deleted', 'renamed', 'invalid'].includes(b?.code) ? client?.pending.find((x) => x.n === n) : null; why.set(n, p ? { ...b, ops: p.ops } : b); };
+  /** One that is about something an earlier one of his made, and that one was put back for a reservation: it goes with it, and nobody deleted anything. */
+  const goesWith = (b) => { if (b.code === 'reserved' || !b.ops) return b; const x = C.refused.find((r) => r.ask && follows(b.ops, makes(r.ask.ops))); return x ? { code: 'after', by: x.ask.by, until: x.ask.until, what: x.ask.what, near: x.ask.near, ops: b.ops } : { ...b, ops: null }; };
   const say = () => { for (const f of fns) { try { f(C); } catch (e) { console.warn(e); } } };
   const state = (s, reason = '') => { if (C.status === s && C.reason === reason) return; C.status = s; C.reason = reason; say(); };
   async function post(path, body, type = 'json') {
@@ -176,7 +179,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
   // ---- the session ----
   const messages = (c) => [
     c.on('refused', (r) => {
-      const b = r.reason === 'role' ? { code: 'look' } : why.get(r.n) || { code: r.reason, by: r.byName }, text = whyText(b, r.label); why.delete(r.n);
+      const b = r.reason === 'role' ? { code: 'look' } : goesWith(why.get(r.n) || { code: r.reason, by: r.byName }), text = whyText(b, r.label); why.delete(r.n);
       if (b.code === 'asked') { app.print(t('central.big.not')); return; }   // he said so himself
       if (b.code === 'big') hold?.merge(b.recent);
       app.print(text); last = { text, q: c.q };

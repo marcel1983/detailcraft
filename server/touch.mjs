@@ -6,11 +6,12 @@
  *
  *   const T = new Touch(room)
  *   T.why(who, ops, now, after) → null, or why it does not go in now: { code: 'reserved', by, until, rs, what, near: true when it is only what is made on it }
- *   T.of(who, ops, now, after) → { list: [{ r, keys: [key ..], print, on: [{ key, gone: [item], come: [item], unsure? }] }], most: the first of them as `why` says it }       r: of reserve.js. One entry for each reservation touched
- *        print: a short sum of all it does to those pieces; another one means that it does something else to them now
+ *   T.of(who, ops, now, after, limit) → { list: [{ r, keys: [key ..], print, on: [{ key, gone: [item], come: [item], unsure?, bolts? }] }], from, most: the first of them as `why` says it }       r: of reserve.js. One entry for each reservation touched
+ *        print: a short sum of all it does to those pieces; another one means that it does something else to them now. limit: as of `made`
+ *   T.owners(who, sets, from, now, after) → [Set of users]      whose pieces each of these edits, done together, touches; one too many rather than one too few
  *   T.sort(who, groups, now, after) → [{ g, key, why }]       those of many changes that alter what is made on a reserved piece (a copy that is joined); the direct ones are said by Reserve.sort before
- *   made(now, after, ops, held, { most, ms, clock }) → { on: Map key → { gone, come, unsure }, from: Map key → Set of nodes }      held(key) → is it to be compared       the core, for tests: nothing of rooms or people in it
- *   lines(on) → [{ k: 'hole' | 'plate' | 'cut' | 'weld' | 'form' | 'unsure', a, b, … }]       the same in few words: how many before and after
+ *   made(now, after, ops, held, { most, ms, all, chunk, clock }) → { on: Map key → { gone, come, unsure }, from: Map key → Set of nodes }      held(key) → is it to be compared. ms, all: the time, or how many members, for all of it. chunk: changed members that are looked at together; more of them are halved when there is too much round them       the core, for tests: nothing of rooms or people in it
+ *   lines(on)      the same in few facts (made-lines.mjs)
  */
 import crypto from 'node:crypto';
 import { build } from '../app/build.js';
@@ -18,6 +19,8 @@ import { heldAsker, keyOf, mayTouch } from '../app/reserve.js';
 import { askMany, calledAs } from '../app/central-rights.js';
 import { listedMembers, mapExtra } from '../app/conn-kinds.js';
 import { split, listAt } from '../app/state-lists.js';
+import { lines } from './made-lines.mjs';
+export { lines };
 
 /** Of a member: changes nothing that is made on another piece. */
 const QUIET = new Set(['name', 'locked', 'note', 'color', 'finish']);
@@ -73,43 +76,39 @@ function piece(web, nodes) {
   const own = (w) => (Array.isArray(w.on) ? w.on : []).every((p) => { const id = String(p).split('.')[0]; return has('m' + id) || ids.has(id); });
   return { ...s, members: s.members.filter((m) => has('m' + m.id)), connections: (s.connections || []).filter((c) => ids.has(c.id)), footings: (s.footings || []).filter((f) => has('f' + f.id)), stairs: (s.stairs || []).filter((q) => has('s' + q.id)), welds: (s.welds || []).filter(own), bolts: [], plant: [], gens: [], rc: undefined, spotWelds: [] };
 }
-/** What is made on each of these pieces: Map key → [item]. An item: { k, s: its text, … what is said of it }. */
-function madeOn(built, keys) {
+const name = (v) => String(v ?? '').slice(0, 40), tally = (l, f) => { const m = new Map(); for (const x of l) { const v = f(x), k = JSON.stringify(v), e = m.get(k) || m.set(k, [0, ...v]).get(k); e[0]++; } return [...m.values()].sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1)).slice(0, 12); };
+/** What is made on each of these pieces, and the bolts of its joints: Map key → [item]. An item: { k, s: its text, … what is said of it }. */
+function madeOn(built, keys, conns) {
   const out = new Map([...keys].map((k) => [k, []])), put = (k, x) => out.get(k)?.push(x), root = new Map();
   const of = (id, n = 0) => { if (root.has(id)) return root.get(id); const p = built.byId.get(id), r = !p || n > 8 ? '' : p.member ? 'members/#' + p.member : p.attachTo ? of(p.attachTo, n + 1) : ''; root.set(id, r); return r; };
   for (const p of built.parts) {
     const k = of(p.id); if (!out.has(k)) continue; const { holes = [], cuts = [], ...rest } = p;
-    if (p.member) { put(k, { k: 'form', s: text(rest), len: Math.round(p.length || 0) }); for (const h of holes) { const { id, ...q } = h; put(k, { k: 'hole', s: text(q), face: String(h.face || ''), d: h.d }); } for (const c of cuts) put(k, { k: 'cut', s: text(c) }); }
-    else put(k, { k: 'plate', s: text(p), size: `${String(p.profileName || '').slice(0, 40)}${p.length ? ' × ' + Math.round(p.length) : ''}`, n: holes.length });
+    if (p.member) { const { profile, profileName, material, length, start, end, frame, voff, setback, position, rotation, ...more } = rest; put(k, { k: 'form', s: text(rest), len: Math.round(length || 0), prof: name(profileName), mat: name(material), place: text([start, end, frame, voff, setback, position, rotation]), shape: text(more) }); for (const h of holes) { const { id, ...q } = h; put(k, { k: 'hole', s: text(q), face: String(h.face || ''), d: h.d, x: h.x }); } for (const c of cuts) put(k, { k: 'cut', s: text(c), where: [c.kind, c.end, c.side, c.edge].map((v) => v || '').join('|'), size: [c.length, c.depth].filter(Number.isFinite).map((v) => Math.round(v * 10) / 10) }); }
+    else put(k, { k: 'plate', s: text(p), id: p.id, size: `${name(p.profileName)}${p.length ? ' × ' + Math.round(p.length) : ''}`, mat: name(p.material), holes: tally(holes, (h) => [h.d]), at: p.start });
   }
-  for (const w of built.welds || []) for (const k of new Set((w.between || []).map((id) => of(id)))) put(k, { k: 'weld', s: text({ ...w, between: undefined }) });
-  for (const f of built.footings || []) if (out.has('footings/#' + f.id)) put('footings/#' + f.id, { k: 'form', s: text(f) });
-  return out;
+  for (const w of built.welds || []) for (const k of new Set((w.between || []).map((id) => of(id)))) put(k, { k: 'weld', s: text({ ...w, between: undefined }), conn: w.conn || '', where: String(w.whereKey || ''), kind: String(w.kind || ''), size: w.size ?? null, len: Math.round(w.length || 0) });
+  for (const f of built.footings || []) if (out.has('footings/#' + f.id)) put('footings/#' + f.id, { k: 'form', s: text(f), shape: text(f) });
+  const on = new Map(); for (const c of conns) for (const id of listedMembers(c)) (on.get(c.id) || on.set(c.id, []).get(c.id)).push('members/#' + id); const through = new Map(); for (const b of built.bolts || []) for (const k of on.get(b.conn) || []) if (out.has(k)) (through.get(k) || through.set(k, []).get(k)).push(b);
+  return { on: out, bolts: (k) => tally(through.get(k) || [], (b) => [b.d, name(b.grade)]) };
 }
 /** What is in one list and not in the other, each as often as it is there. */
 const less = (a, b) => { const n = new Map(); for (const x of b) n.set(x.k + x.s, (n.get(x.k + x.s) || 0) + 1); return a.filter((x) => { const k = x.k + x.s, c = n.get(k) || 0; if (c) n.set(k, c - 1); return !c; }); };
 
-export function made(now, after, ops, held, { most = MOST, ms = MS, clock = () => performance.now() } = {}) {
+export function made(now, after, ops, held, { most = MOST, ms = MS, all = Infinity, chunk = CHUNK, clock = () => performance.now() } = {}) {
+  let load = 0;
   const on = new Map(), from = new Map(), start = started(now, after, ops); if (!start.size) return { on, from };
   const A = new Web(now), B = new Web(after), t0 = clock(), first = [...start], both = (f) => new Set([...f(A), ...f(B)]);
-  for (let i = 0; i < first.length; i += CHUNK) {
-    const go = new Set(first.slice(i, i + CHUNK)), near = both((w) => w.near(go)), side = both((w) => w.round(go)), look = new Set([...go, ...side, ...near]), keys = new Set([...look].map(keyFor).filter((k) => k && held(k))); if (!keys.size) continue;
+  const step = (part) => {
+    const go = new Set(part), near = both((w) => w.near(go)), side = both((w) => w.round(go)), look = new Set([...go, ...side, ...near]), keys = new Set([...look].map(keyFor).filter((k) => k && held(k))); if (!keys.size) return;
     const beside = new Map(), about = (g) => beside.get(g) || beside.set(g, both((w) => new Set([...w.round([g]), ...w.near([g])]))).get(g);
-    const ring = both((w) => w.round(look)), nodes = new Set([...look, ...ring]), hit = (k, x) => { const had = on.get(k); on.set(k, had ? { gone: had.gone.length ? had.gone : x.gone, come: had.come.length ? had.come : x.come, ...(had.unsure || x.unsure ? { unsure: true } : {}) } : x); const n = nodeOf(k), s = from.get(k) || from.set(k, new Set()).get(k); for (const g of go) if (g === n || about(g).has(n)) s.add(g); };
-    if (nodes.size > most || clock() - t0 > ms) { for (const k of keys) hit(k, { gone: [], come: [], unsure: true }); continue; }
-    try { const [a, b] = [A, B].map((w) => madeOn(build(piece(w, nodes)), keys)); for (const k of keys) { const gone = less(a.get(k), b.get(k)), come = less(b.get(k), a.get(k)); if (gone.length || come.length) hit(k, { gone, come }); } }
+    const ring = both((w) => w.round(look)), nodes = new Set([...look, ...ring]), hit = (k, x) => { const had = on.get(k); on.set(k, had ? { gone: had.gone.length ? had.gone : x.gone, come: had.come.length ? had.come : x.come, ...(had.bolts || x.bolts ? { bolts: had.bolts || x.bolts } : {}), ...(had.unsure || x.unsure ? { unsure: true } : {}) } : x); const n = nodeOf(k), s = from.get(k) || from.set(k, new Set()).get(k); for (const g of go) if (g === n || about(g).has(n)) s.add(g); };
+    if (nodes.size > most && part.length > CHUNK) { step(part.slice(0, part.length >> 1)); step(part.slice(part.length >> 1)); return; }
+    load += nodes.size; if (nodes.size > most || load > all || clock() - t0 > ms) { for (const k of keys) hit(k, { gone: [], come: [], unsure: true }); return; }
+    try { const [a, b] = [A, B].map((w) => { const s = piece(w, nodes); return madeOn(build(s), keys, s.connections); }); for (const k of keys) { const gone = less(a.on.get(k), b.on.get(k)), come = less(b.on.get(k), a.on.get(k)); if (gone.length || come.length) { const l = [a, b].map((m) => m.bolts(k)); hit(k, { gone, come, ...(same(l[0], l[1]) ? {} : { bolts: l }) }); } } }
     catch { for (const k of keys) hit(k, { gone: [], come: [], unsure: true }); }
-  }
+  };
+  for (let i = 0; i < first.length; i += chunk) step(first.slice(i, i + chunk));
   return { on, from };
-}
-
-export function lines(x) {
-  if (x.unsure) return [{ k: 'unsure' }]; const out = [], n = (l, k) => l.filter((q) => q.k === k).length, by = (f) => { const m = new Map(); for (const [i, l] of [x.gone, x.come].entries()) for (const q of l) { const k = f(q); if (k !== null) { const e = m.get(k) || m.set(k, { q, a: 0, b: 0 }).get(k); e[i ? 'b' : 'a']++; } } return [...m.values()]; };
-  for (const { q, a, b } of by((h) => (h.k === 'hole' ? h.face + '|' + h.d : null))) out.push({ k: 'hole', face: q.face, d: q.d, a, b });
-  for (const { q, a, b } of by((p) => (p.k === 'plate' ? p.size : null))) out.push({ k: 'plate', size: q.size, a, b });
-  for (const k of ['cut', 'weld']) if (n(x.gone, k) || n(x.come, k)) out.push({ k, a: n(x.gone, k), b: n(x.come, k) });
-  const a = x.gone.find((q) => q.k === 'form'), b = x.come.find((q) => q.k === 'form'); if (a || b) out.push({ k: 'form', ...(a?.len && b?.len && a.len !== b.len ? { from: a.len, to: b.len } : {}), ...(!a ? { fresh: true } : !b ? { gone: true } : {}) });
-  return out.slice(0, 20);
 }
 
 export class Touch {
@@ -120,13 +119,17 @@ export class Touch {
     const t = this.R.now(); if (!this.held.others(who.id, t)) return null; const { on } = made(now, after, ops, this._others(who)), k = on.keys().next().value; return k ? this._says(k, now, after) : null;
   }
   _says(k, now, after) { const r = this.held.of(k, this.R.now()), [list, id] = k.split('/#'), at = (s) => (listAt(s, list) || []).find((x) => x.id === id), x = at(now), y = x || at(after); return { code: 'reserved', by: r.by, until: r.until, rs: r.id, what: y ? calledAs(x ? now : after, list, y) : { list, id }, near: true }; }
-  of(who, ops, now, after) {
+  of(who, ops, now, after, limit) {
     const t = this.R.now(), H = this.held, by = new Map(), put = (k, x = null) => { const r = H.of(k, t); if (!r || mayTouch(r, who.id)) return; const e = by.get(r.id) || by.set(r.id, { r, keys: new Set(), on: [], own: [] }).get(r.id); e.keys.add(k); if (x) e.on.push({ key: k, ...x }); return e; };
-    if (!H.others(who.id, t)) return { list: [], most: null };
-    const most = askMany(() => { heldAsker(H, who.id, now, after, t, (r, k, x) => put(k)?.own.push(x))(ops); return heldAsker(H, who.id, now, after, t)(ops); }), { on } = made(now, after, ops, this._others(who)); for (const [k, x] of on) put(k, x);
+    if (!H.others(who.id, t)) return { list: [], from: new Map(), most: null };
+    const most = askMany(() => { heldAsker(H, who.id, now, after, t, (r, k, x) => put(k)?.own.push(x))(ops); return heldAsker(H, who.id, now, after, t)(ops); }), { on, from } = made(now, after, ops, this._others(who), limit); for (const [k, x] of on) put(k, x);
     const things = (l) => [...new Set(l)].sort().map((key) => { const [list, id] = key.split('/#'), [a, b] = [now, after].map((s) => (listAt(s, list) || []).find((x) => x.id === id)), k = a && b ? Object.keys({ ...a, ...b }).filter((f) => !same(a[f], b[f])) : null; return [key, k ? k.sort().map((f) => [f, a[f] ?? null, b[f] ?? null]) : [a ?? null, b ?? null]]; });
-    const list = [...by.values()].map((e) => ({ r: e.r, keys: [...e.keys].sort(), on: e.on, print: sum(JSON.stringify([e.r.u, [...e.keys].sort(), things(e.own), e.on.map((x) => [x.key, x.gone.map((q) => q.k + q.s).sort(), x.come.map((q) => q.k + q.s).sort(), ...(x.unsure ? [this._round(ops, now, after)] : [])]).sort((a, b) => (a[0] < b[0] ? -1 : 1))])) }));
-    return { list, most: most || (on.size ? this._says([...on.keys()].find((k) => H.of(k, t)), now, after) : null) };
+    const list = [...by.values()].map((e) => ({ r: e.r, keys: [...e.keys].sort(), on: e.on, print: sum(JSON.stringify([e.r.u, [...e.keys].sort(), things(e.own), e.on.map((x) => [x.key, x.gone.map((q) => q.k + q.s).sort(), x.come.map((q) => q.k + q.s).sort(), ...(x.bolts ? [x.bolts] : []), ...(x.unsure ? [this._round(ops, now, after)] : [])]).sort((a, b) => (a[0] < b[0] ? -1 : 1))])) }));
+    return { list, from, most: most || (on.size ? this._says([...on.keys()].find((k) => H.of(k, t)), now, after) : null) };
+  }
+  owners(who, sets, from, now, after) {
+    const t = this.R.now(), H = this.held, by = new Map(); for (const [k, s] of from) { const r = H.of(k, t); if (r) for (const n of s) (by.get(n) || by.set(n, new Set()).get(n)).add(r.u); }
+    return askMany(() => { let own; const ask = heldAsker(H, who.id, now, after, t, (r) => own.add(r.u)); return sets.map((ops) => { own = new Set(); ask(ops); for (const n of started(now, after, ops)) for (const u of by.get(n) || []) own.add(u); return own; }); });
   }
   /** When it cannot be told what it does: all that is near what it changes, so that another model than the one the owner was shown is seen. */
   _round(ops, now, after) { return [now, after].map((s) => { const w = new Web(s), go = started(now, after, ops), l = new Set([...go, ...w.round(go)]); return sum(JSON.stringify([s.members.filter((m) => l.has('m' + m.id)), (s.connections || []).filter((c) => listedMembers(c).some((id) => l.has('m' + id)))])); }); }
