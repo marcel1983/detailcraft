@@ -143,8 +143,9 @@ export function columnTies({ P, ex, ey, xs, ys, box, clear, b, q, rc, code, hook
     const over = z - n * q.db - q.db / 2 < 0, top = Math.min(z - q.db, hi - q.db / 2), at = ({ under, high }) => (over ? z + (2 + under) * q.db : top - (under + high - 1) * q.db);   // a tie goes up by its own diameter from one hook to the other
     // under the bends of hooked bars, where they still stand at the face; not twice in one place
     const none = z - q.db / 2 > hi && spans.length > 0 && hi - n * q.db < spans.at(-1)[1]; if (none) { bare++; spans.push([z - q.db / 2, z + 1.5 * q.db]); return; } if (over && n) above++;
+    const low = place?.(Math.min(...layers.map(at)));   // all of one level as long as the lowest needs: one bar in the list and not two that differ by a millimeter or three
     layers.forEach((l) => {
-      const h = at(l), W = place?.(h), S = W ? { ...l.S, at: l.S.side === 'w' ? W.xs : W.ys, half: W.box[l.S.side === 'w' ? 1 : 0], run: 2 * W.box[l.S.side === 'w' ? 1 : 0] - q.db } : l.S, o = (W?.P || P)(0, 0, h);
+      const h = at(l), W = place?.(h), half = low?.box[l.S.side === 'w' ? 1 : 0], S = W ? { ...l.S, at: l.S.side === 'w' ? W.xs : W.ys, half, run: 2 * half - q.db } : l.S, o = (W?.P || P)(0, 0, h);
       for (const i of l.list) ties.push(l.ring ? { level: k, side: S.side, i: i[0], ring: i, pts: ringPts(o, up, ex, ey, S, i, K) } : { level: k, side: S.side, i, pts: one(S, i, k, o) });
     });
     const all = [z, z + q.db, ...layers.flatMap((l) => [at(l), at(l) + (l.high - 1) * q.db])]; spans.push([Math.min(...all) - q.db / 2, Math.max(...all) + q.db / 2]);

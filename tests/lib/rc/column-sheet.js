@@ -6,7 +6,7 @@
  *     segs: from tie to tie: the ends and the middle of each clear height, and each joint: from the last tie under it to the first over it; s: what stands there · row: 0 on the line, 1 and more: beside it,
  *     where a text is longer than what it measures and another one stands there · heights: the soffits and the tops of the beams, from the foot · width: mm of paper it takes at the left of the column
  *   drawLeft(K, plan, { X0, Y0, U, V, sE }) → nothing; three rows of dimensions: ties, clear heights and joints, bends; and the beams as broken lines across the column
- *   ownSize(group, el, info) → is this mark of a tie among the bars on their way in to a narrower column: it has one height, or a few · withHeight(text, group, el, o) → text with those heights, from the foot
+ *   ownSize(group, el, info) → is this mark of a tie, a crosstie or a further closed tie among the bars on their way in to a narrower column: it has one height, or a few · withHeight(text, group, el, o) → text with those heights, from the foot
  *   heightsToSay({ el, info }) → [text]           the heights no dimension gives: of the ties of a joint that are not evenly apart, and of those with a size of their own
  */
 const LINE = 5, STEP = 2.7, NEXT = 7, fmt = (v) => String(Math.round(v));
@@ -31,7 +31,7 @@ export function leftPlan({ el, info, V, sE }, o) {
 const said = (j, o) => (j.left || !j.zs.length ? o.w('rc.sheet.zone.none') : o.w('rc.sheet.zone.joint', { n: j.zs.length, s: (j.tight || !j.even ? '≤ ' : '') + fmt(j.s) }));
 
 const heights = (g, el) => g.polys.map((p) => p[1][2] - el.z0).sort((a, b) => a - b);
-export const ownSize = (g, el, info) => !!info?.crank?.shift && el.kind === 'column' && /^T/.test(g.shape) && g.role === 'tie' && heights(g, el).every((z) => z > info.crank.low);
+export const ownSize = (g, el, info) => !!info?.crank?.shift && el.kind === 'column' && ['tie', 'cross', 'hoop'].includes(g.role) && heights(g, el).every((z) => z > info.crank.low);
 export const withHeight = (s, g, el, o) => o.w('rc.sheet.tie.at', { tie: s, z: heights(g, el).map(fmt).join(', ') });
 export function heightsToSay({ el, info }) {
   const low = info?.crank?.shift ? info.crank.low : Infinity, zs = [...(info?.runs?.joints || []).filter((j) => !j.left && (j.tight || !j.even)).flatMap((j) => j.zs), ...(info?.stations || []).filter((z) => z > low)];

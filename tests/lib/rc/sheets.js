@@ -146,7 +146,7 @@ function drawn(item, o) {
     const pts = g.polys[Math.floor(g.polys.length / 2)];
     const mid = [(pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2, (pts[0][2] + pts[pts.length - 1][2]) / 2];
     const s = g.count + ' ' + o.barLabel(g.bar) + ' ' + mark;
-    if (aside) { aside.push({ g, s }); labels.push(mark); continue; }
+    if (aside) { aside.push({ g, s: ownSize(g, el, res.info) ? withHeight(s, g, el, o) : s }); labels.push(mark); continue; }
     const x = Math.min(Math.max(ex(mid), X0 + 2), X0 + U * sE - 2), y0 = ey(mid);
     const y = place(x, y0 + 1.2, o.textWidth(s, 2.2));
     if (Math.abs(y - y0) > 2) P([[x, y0], [x, y - 0.6]], { w: 0.13 });
@@ -219,13 +219,13 @@ function drawn(item, o) {
   if (aside) {   // from the middle of the height up, clear of the laps' texts; a line from each to its bar, the nearest to the right side
     const R = X0 + U * sE, taken = res.laps.map((l, i) => Y0 + Math.min(l.at, V) * sE + (i % 3) * 2.8); let y = Y0 + V * sE / 2 - aside.length * 1.8;
     // the ties on the way in to a narrower column have a mark each: beside their own height, not at the end of a long line
-    const own = bent ? aside.filter(({ g }) => ownSize(g, el, res.info)).map(({ g, s }) => ({ g, s: withHeight(s, g, el, o) })).sort((p, q) => ey(p.g.polys[0][0]) - ey(q.g.polys[0][0])) : [];
+    const own = bent ? aside.filter(({ g }) => g.role === 'tie' && ownSize(g, el, res.info)).sort((p, q) => ey(p.g.polys[0][0]) - ey(q.g.polys[0][0])) : [];
     let last = -Infinity; for (const { g, s } of own) {
       const v = ey(g.polys[0][0]); let yy = Math.max(v, last + 3); while (taken.some((q) => Math.abs(q - yy) < 3)) yy += 0.5; last = yy;
       const p = [Math.max(...g.polys[0].map(ex)), v]; P([p, [R + 1.5, yy], [R + 2.5, yy]], { w: 0.13 }); C(p, 0.35, { fill: true, w: 0.13 }); T(s, R + 3, yy - 0.8, 2.2);
     }
     if (own.length) taken.push(...own.map(({ g }) => ey(g.polys[0][0])));
-    for (const { g, s } of aside.filter((q) => !own.some((p) => p.g === q.g))) {
+    for (const { g, s } of aside.filter((q) => !own.includes(q))) {
       while (taken.some((v) => Math.abs(v - y) < 3)) y += 1;
       const at = (pts) => pts.slice(1).map((b, i) => { const a = pts[i], f = Math.abs(b[1] - a[1]) < 1e-6 ? (b[0] > a[0] ? 1 : 0) : Math.max(0, Math.min(1, (y - a[1]) / (b[1] - a[1]))); return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; });
       const p = g.polys.flatMap((q) => at(q.map((v) => [ex(v), ey(v)]))).reduce((a, b) => { const d = Math.abs(a[1] - y) - Math.abs(b[1] - y); return d > 0.05 || (d > -0.05 && b[0] > a[0]) ? b : a; });
