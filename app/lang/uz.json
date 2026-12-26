@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Ruxsat etilgan ({u})",
   "frame.so.on": "Ikkinchi tartib (P-Delta): oʻqli kuchlar egilgan ramaga taʼsir qiladi",
   "frame.so.undo": "Ikkinchi tartibli tahlil",
-  "frame.so.result": "Ikkinchi tartib: {n} ta takrorlash, siljish {a} × birinchi tartib siljishi ({seg} boʻlak har bir elementda).",
-  "frame.so.not-converged": "Ikkinchi tartib: oʻqli kuchlar {n} ta takrorlashdan keyin barqarorlashmadi. Bu natijalarga ishonmang.",
   "frame.so.note": "Elastik ikkinchi tartibli tahlil (rama uchun P-Delta, har bir element {seg} boʻlakka boʻlinib P-delta): har bir kombinatsiya oʻz oʻqli kuchlari bilan yechiladi, hech qachon qoʻshilmaydi. Elastik, kichik burilishlar, bikrlikni kamaytirishsiz va nominal yuklamalarsiz (oʻzicha AISC bevosita tahlil usuli emas).",
   "frame.err.second-order-unstable": "Ikkinchi tartib: bu yuklamalar ostida rama buklanadi ({at}, {dof}): oʻqli kuchlar elastik kritik yuklamadan katta. Yuklamalarni kamaytiring yoki ramani mustahkamlang.",
   "frame.warn.second-order-plates": "Ikkinchi tartib plitalar, devorlar va qattiq qavatlar uchun bajarilmaydi: bu hisoblash birinchi tartibli.",

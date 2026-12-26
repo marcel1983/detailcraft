@@ -4113,8 +4113,6 @@
   "frame.eq.allowed-u": "Admis ({u})",
   "frame.so.on": "Ordinul doi (P-Delta): forțele axiale acționează asupra cadrului deformat",
   "frame.so.undo": "Analiză de ordinul doi",
-  "frame.so.result": "Ordinul doi: {n} treceri, balans {a} × balansul de ordinul întâi ({seg} bucăți pe element).",
-  "frame.so.not-converged": "Ordinul doi: forțele axiale nu s-au stabilizat după {n} treceri. Considerați aceste rezultate nesigure.",
   "frame.so.note": "Analiză elastică de ordinul doi (P-Delta al cadrului, P-delta al fiecărui element tăiat în {seg} bucăți): fiecare combinație rezolvată cu propriile forțe axiale, niciodată adunate. Elastic, rotiri mici, fără reducerea rigidității și fără încărcări notionale (nu este singură metoda directă AISC).",
   "frame.err.second-order-unstable": "Ordinul doi: cadrul flambează sub aceste încărcări (la {at}, {dof}): forțele axiale depășesc sarcina critică elastică. Reduceți încărcările sau rigidizați cadrul.",
   "frame.warn.second-order-plates": "Ordinul doi nu se face pentru plăci, pereți și planșee rigide: această rulare este de ordinul întâi.",

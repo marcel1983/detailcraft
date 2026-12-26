@@ -13,6 +13,7 @@ import { readNum } from './numtext.js';
 import { frame } from './geom.js';
 import { SOIL_DEFAULTS, checkFooting, toFootingAxes, columnOnFooting, worstSet, flexibleMat, pileGroup, retainingWall, strengthOf, FC_OFFER, FC_SPAN } from './foundation.js';
 import { topOf } from './foot-rec.js';
+import { setStop, takeStop } from './foundation-take.js';
 
 const SET_KEYS = ['P', 'Vx', 'Vy', 'Mx', 'My'];
 const base = (id) => id.replace(/-[xy]$/, '');
@@ -84,6 +85,7 @@ export function mountFoundation(app) {
     let got = 0;
     const next = {}, unsized = [], picked = [], lifts = [], blind = [];
     const all = sets(), many = { service: keysOf(serviceKey, all), strength: keysOf(strengthKey, all) }, nameOf = (k) => all.find((x) => x.key === k)?.name || k;
+    const stop = takeStop(model().state, res, [...many.service, ...many.strength], model().version); if (stop) { app.print(stopText(stop)); app.rerender(); return; }
     for (const f of model().state.footings) {
       const a = (f.rotation || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
       const list = [];
@@ -130,6 +132,8 @@ export function mountFoundation(app) {
     i.addEventListener('change', () => { const r = readNum(i.value); if (!r.ok || r.value < lo || r.value > hi) { i.setAttribute('aria-invalid', 'true'); app.print(t('app.num.bad')); return; } i.removeAttribute('aria-invalid'); onSet(r.value); });
     return i;
   };
+  /** Why loads are not taken (foundation-take.js). The footings keep the ones they have. */
+  const stopText = (s) => (s.code === 'old' ? t('fnd.err.old') : t('frame.stop.' + s.code, { list: s.cases.slice(0, 6).join(', ') }) + ' ' + t('fnd.err.not-taken'));
   const sel = { service: null, strength: null };
   function sets() {
     const res = app.analysisResult?.();
@@ -162,6 +166,7 @@ export function mountFoundation(app) {
       const mkSel = (kind) => { const { list, key } = choices(kind), e = el('select', { className: 'select-cc', dataset: { fndSet: kind } }, ...list.map((x) => el('option', { value: x.key, selected: x.key === key }, x.name))); e.addEventListener('change', () => { sel[kind] = e.value; }); return e; };
       out.push(el('div', { className: 'dc-props' }, ...field(t('fnd.set-service'), mkSel('service')), ...field(t('fnd.set-strength'), mkSel('strength')),
         el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { fndTake: '' }, onclick: () => takeFromAnalysis(choices('service').key, choices('strength').key) }, t('fnd.take'))));
+      const stop = ['service', 'strength'].flatMap((k) => keysOf(choices(k).key, ss)).map((k) => setStop(model().state.analysis, k)).find(Boolean); if (stop) out.push(el('p', { className: 'dc-note fa-warn', role: 'alert', dataset: { fndStop: stop.code } }, stopText(stop)));
     } else out.push(el('p', { className: 'dc-note' }, t('fnd.take.none')));
     app.setProblems?.(problems());
     const footings = model().state.footings;

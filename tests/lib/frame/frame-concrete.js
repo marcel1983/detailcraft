@@ -41,6 +41,10 @@ import { cleanSlab } from './slab-design.js';
 import { cleanPrestress, prestressTable } from './rc-prestress.js';
 import { prepare, loadSet, equivalentLoads } from './frame-solve.js';
 import { G_ACC } from './frame-model.js';
+import { resultText, missingText } from './frame-status.js';
+
+/** The words of a concrete check's reasons and rows (frame-status.js resultText). */
+export const RC_WORDS = { why: 'frame.rc.why.', check: 'frame.rc.check.' };
 
 export const SYSTEMS = Object.keys(PERIOD_SYSTEMS);
 export const RISKS = Object.keys(DRIFT_LIMITS).filter((r) => r !== 'I');
@@ -109,7 +113,13 @@ export function rcOf(concrete, model) {
   return cleanRc({ code: 'aci318', ...c.mat, sections });
 }
 
-/** Heights where at least two beam/brace ends meet (above the lowest support): the floors a plan would have. */
+/** Whether these pairs of points close a ring: lines that only cross a level, or run along it, hold no floor. */
+function closes(pairs) {
+  const up = new Map(), root = (n) => { while (up.has(n) && up.get(n) !== n) n = up.get(n); return n; }, seen = new Set();
+  for (const [i, j] of pairs) { const key = [i, j].sort().join('|'); if (seen.has(key)) continue; seen.add(key); const a = root(i), b = root(j); if (a === b) return true; up.set(a, b); up.set(b, b); }
+  return false;
+}
+/** Levels above the lowest support where the horizontal members close at least one bay: what may be a floor. Only a person knows whether a slab or a diaphragm is there. */
 export function suggestFloors(model) {
   const at = new Map(model.nodes.map((q) => [q.id, q]));
   const base = Math.min(...model.supports.map((s) => at.get(s.node)?.z ?? 0), Infinity);
@@ -118,9 +128,9 @@ export function suggestFloors(model) {
     const a = at.get(m.i), b = at.get(m.j);
     if (Math.abs(a.z - b.z) > 1) continue;                                   // only members lying in a level
     const z = (a.z + b.z) / 2, hit = levels.find((l) => Math.abs(l.z - z) <= 1);
-    if (hit) hit.nodes.add(m.i).add(m.j); else levels.push({ z, nodes: new Set([m.i, m.j]) });
+    if (hit) hit.pairs.push([m.i, m.j]); else levels.push({ z, pairs: [[m.i, m.j]] });
   }
-  return levels.filter((l) => Number.isFinite(base) && l.z > base + 1 && l.nodes.size >= 2).sort((p, q) => p.z - q.z)
+  return levels.filter((l) => Number.isFinite(base) && l.z > base + 1 && closes(l.pairs)).sort((p, q) => p.z - q.z)
     .map((l, k) => ({ id: 'F' + (k + 1), name: 'F' + (k + 1), z: Math.round(l.z * 10) / 10, w: 0 }));
 }
 
@@ -290,7 +300,7 @@ export function problemsOf({ rc, drift, drawn = (id) => id, label = () => '', t 
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({ id: 'rc.partial:' + id, code: 'rc.partial', severity: 'note', source: src, about: [{ kind: 'member', id, label: label(id) }],
-        msg: { key: 'frame.rc.prob.partial', vars: { why: m.partial[0] } }, text: t('frame.rc.prob.partial', { why: t('frame.rc.why.' + m.partial[0]) }) });
+        msg: { key: 'frame.rc.prob.partial', vars: { why: m.partial[0] } }, text: t('frame.rc.prob.partial', { why: missingText(m, t, RC_WORDS.why) }) });
     }
   }
   for (const d of drift || []) {
@@ -317,8 +327,7 @@ export function concreteTables({ rc, elf: E, drift, concrete, slab, prestress, l
       [tr('frame.des.counts'), tr('frame.des.counts-text', { n: rc.counts.checked, partial: rc.counts.partial, bad: rc.counts.failed, skip: rc.counts.notChecked, combos: rc.combos })],
     ] });
     T.push({ title: tr('frame.rc.summary'), head: [tr('frame.rep.member'), tr('frame.rep.part'), tr('frame.rep.section'), tr('frame.des.util'), tr('frame.des.state'), tr('frame.des.governs'), tr('frame.des.set')], numeric: [3],
-      rows: rc.members.filter((m) => !m.more).map((m) => [m.id, m.ref, m.section, pc(m.util), tr('frame.des.st.' + m.status),
-        m.status === 'not-checked' ? tr('frame.rc.why.' + m.why) : tr('frame.rc.check.' + m.check.id) + ' · ' + m.check.clause + (m.partial?.length ? ' · ' + tr('frame.des.partial', { why: tr('frame.rc.why.' + m.partial[0]) }) : ''),
+      rows: rc.drawn.map((m) => [m.id, m.ref, m.section, pc(m.util), tr('frame.des.st.' + m.status), resultText(m, tr, RC_WORDS),
         m.set ? (m.sets.find((s) => s.set === m.set)?.name || '') : '']) });
     const slender = rc.members.filter((m) => m.mag && (m.mag.y || m.mag.z));
     if (slender.length) T.push({ title: tr('frame.rc.slender-title'), head: [tr('frame.rep.member'), tr('frame.rc.axis'), 'kℓu/r', tr('frame.rc.limit'), 'Pc (kN)', 'Cm', 'δns', 'M2,min (kN·m)', 'Mc (kN·m)'], numeric: [2, 3, 4, 5, 6, 7, 8],

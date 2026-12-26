@@ -4005,8 +4005,6 @@
   "frame.eq.allowed-u": "Tillåten ({u})",
   "frame.so.on": "Andra ordningen (P-Delta): normalkrafterna verkar på den deformerade ramen",
   "frame.so.undo": "Analys av andra ordningen",
-  "frame.so.result": "Andra ordningen: {n} iterationer, sidoförskjutning {a} × sidoförskjutningen i första ordningen ({seg} delar per stång).",
-  "frame.so.not-converged": "Andra ordningen: normalkrafterna hade inte stabiliserats efter {n} iterationer. Betrakta dessa resultat som opålitliga.",
   "frame.so.note": "Elastisk analys av andra ordningen (P-Delta för ramen, P-delta för varje stång uppdelad i {seg} delar): varje kombination löses med sina egna normalkrafter, aldrig adderade. Elastisk, små rotationer, ingen styvhetsreduktion och inga fiktiva laster (inte AISC:s direkta analysmetod i sig).",
   "frame.err.second-order-unstable": "Andra ordningen: ramen knäcker under dessa laster (vid {at}, {dof}): normalkrafterna ligger över den elastiska kritiska lasten. Minska lasterna eller styv upp ramen.",
   "frame.warn.second-order-plates": "Andra ordningen görs inte för bjälklag, väggar och stela golv: den här körningen är av första ordningen.",

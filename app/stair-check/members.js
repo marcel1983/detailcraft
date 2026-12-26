@@ -10,6 +10,7 @@
  */
 import { S as strength, E, available, SHEAR } from '../aisc/strength.js';
 import * as X from './section.js';
+import { axialCounts, torsionStress, MOST } from '../frame/frame-status.js';
 import { treadHeld } from './model.js';
 
 const R = Math.PI / 180;
@@ -22,6 +23,11 @@ export function ladder({ S, Mr, L, n, width, tread, method, step }) {
   const Mbr = Math.max(0.02 * Mr, 3.6 * L / (n * E * Iy) * Mr ** 2 * step / (500 * S.ho));
   return { ok: bTb >= need, need, has: bTb, Mbr, inputs: [['M_r', Mr, 'Nmm'], ['L', L, 'mm'], ['n', n, ''], ['I_{yeff}', Iy, ''], ['\\beta_T', need0, ''], ['\\beta_{sec}', sec, ''], ['\\beta_{Tb}', bTb, '']] };
 }
+
+/** Is a push without a check of account? Over 1 % of what yields the section, or 5 % of what buckles it whole about its weak axis (frame/frame-status.js). */
+const pushes = (S, N, L) => N > 0 && (axialCounts(N, S.A, S.fy) || N / (0.877 * Math.PI ** 2 * E / (L / Math.min(S.x.r, S.y.r)) ** 2 * S.A) > MOST.compression);
+/** And a twist: its shear stress over a fifth of 0.6 Fy. */
+const twists = (S, T) => torsionStress(S.kind === 'RHS' ? { kind: 'RHS', h: S.H, b: S.B, t: S.t } : S.kind === 'CHS' ? { kind: 'CHS', D: S.D } : { kind: S.kind, tf: S.tf || S.t || 0, tw: S.tw || 0 }, S.J, T) > MOST.torsion * 0.6 * S.fy;
 
 const slice = (st, a, b) => st.filter((q) => q.s >= a - 1 && q.s <= b + 1);
 
@@ -41,8 +47,8 @@ export function checkMembers(cx) {
     /** The set and the station where fn is greatest. */
     const worst = (fn, a = -Infinity, b = Infinity) => { let v = 0, at = null, k = 0; stations.forEach((st, i) => { for (const q of slice(st, a, b)) { const x = fn(q); if (x > v) { v = x; at = q; k = i; } } }); return { v, at, k }; };
     if (ch.kind === 'brace') { const w = worst((q) => Math.abs(q.N)); assume.add('brace'); Q.add('tens', 'gross', X.tense(S), w.v, { vars: say(w.k) }); return; }
-    if (ch.kind === 'hanger') { const w = worst((q) => q.N), c0 = worst((q) => -q.N); Q.add('tens', 'thread', X.thread(S), w.v, { vars: say(w.k) }); if (c0.v > 50) Q.open('comp', 'member', '', 'rod-pushed'); return; }
-    if (ch.kind === 'strut') { const w = worst((q) => -q.N), s = X.compress(S, { Lx: ch.len }); if (s) Q.add('comp', 'member', s, w.v, { vars: say(w.k) }); else Q.open('comp', 'member', 'E7', 'slender'); return; }
+    if (ch.kind === 'hanger') { const w = worst((q) => q.N), c0 = worst((q) => -q.N); Q.add('tens', 'thread', X.thread(S), w.v, { vars: say(w.k) }); if (c0.v > 50) Q.open('comp', 'member', '', 'rod-pushed', { main: axialCounts(c0.v, S.A, S.fy) }); return; }
+    if (ch.kind === 'strut') { const w = worst((q) => -q.N), s = X.compress(S, { Lx: ch.len }); if (s) Q.add('comp', 'member', s, w.v, { vars: say(w.k) }); else Q.open('comp', 'member', 'E7', 'slender', { main: pushes(S, w.v, ch.len) }); return; }
     // the spans: from one place that carries it to the next
     const spans = sol.sag(ch).filter((q) => q.len > 5);
     if (ch.kind === 'arm' && spans.length) { spans.length = 0; spans.push({ len: ch.len, a: 0, b: ch.len }); }
@@ -57,7 +63,7 @@ export function checkMembers(cx) {
       if (!bx) { Q.open('bend', 'strong', S.kind === 'C' ? 'F3' : '', 'slender-flange'); continue; }
       Q.add('bend', 'strong', bx, M.v, { unit: 'Nmm', vars: { ...say(M.k), Lb } });
       const W = worst((q) => Math.abs(q.Mz), sp.a, sp.b); if (W.v > 1e4 && by) Q.add('bend', 'weak', by, W.v, { unit: 'Nmm', vars: say(W.k) });
-      if (!pc) { Q.open('comp', 'member', 'E7', 'slender'); }
+      if (!pc) { Q.open('comp', 'member', 'E7', 'slender', { main: pushes(S, worst((q) => -q.N, sp.a, sp.b).v, Math.max(all, Ly)) }); }
       else {
         const C = worst((q) => -q.N, sp.a, sp.b); if (C.v > 100) Q.add('comp', 'member', pc, C.v, { vars: say(C.k) });
         const Mcx = cap(bx), Mcy = cap(by), v = (q) => interact({ N: q.N, Mx: q.My, My: q.Mz, Pc: cap(q.N < 0 ? pc : pt), Mcx, Mcy }), H = worst((q) => v(q).v, sp.a, sp.b);
@@ -87,7 +93,7 @@ export function checkMembers(cx) {
   function twisted(c, ch, S, Q, { sp, worst, say, cap, v, Lb }) {
     const T = worst((q) => Math.abs(q.T), sp.a, sp.b);
     if (S.kind === 'RHS' || S.kind === 'CHS') {
-      const s = X.twist(S, sp.len); if (!s) return void Q.open('twist', 'member', 'H3-1', 'slender'); const Tc = cap(s); if (T.v / Tc > 0.02) Q.add('twist', 'member', s, T.v, { unit: 'Nmm', vars: say(T.k) });
+      const s = X.twist(S, sp.len); if (!s) return void Q.open('twist', 'member', 'H3-1', 'slender', { main: twists(S, T.v) }); const Tc = cap(s); if (T.v / Tc > 0.02) Q.add('twist', 'member', s, T.v, { unit: 'Nmm', vars: say(T.k) });
       const Vc = cap(X.shear(S, 'z')), f = (q) => (Math.abs(q.T) <= 0.2 * Tc ? 0 : v(q).v + (Math.abs(q.Vz) / Vc + Math.abs(q.T) / Tc) ** 2), W = worst(f, sp.a, sp.b);
       if (W.v) Q.limit('comb', 'twist', 'H3-6', W.v, 1, { inputs: [['T_r', W.at.T, 'Nmm'], ['T_c', Tc, 'Nmm'], ['V_r', W.at.Vz, 'N'], ['V_c', Vc, 'N']], vars: say(W.k) });
       return;
@@ -95,7 +101,7 @@ export function checkMembers(cx) {
     const t = S.tf || S.t || 0, Aw = S.kind === 'PL' ? S.A : S.d * S.tw, tau = (q) => Math.abs(q.T) * t / S.J + (S.kind === 'PL' ? 1.5 : 1) * Math.abs(q.Vz) / Aw, W = worst(tau, sp.a, sp.b);
     if (W.at && Math.abs(W.at.T) * t / S.J > 5) Q.add('twist', 'shear', strength('H3-8', 0.6 * S.fy, 0.9, 1.67, [['F_y', S.fy, 'MPa'], ['T_r', W.at.T, 'Nmm'], ['J', S.J, ''], ['t', t, 'mm'], ['V_r', W.at.Vz, 'N']]), W.v, { unit: 'MPa', vars: say(W.k) });
     if (ch.kind !== 'stringer') return;
-    if (!c.G.Z.two) return void Q.open('twist', 'member', 'H3.3', 'open-twist');
+    if (!c.G.Z.two) return void Q.open('twist', 'member', 'H3.3', 'open-twist', { main: twists(S, T.v) });
     if (S.kind !== 'C') return;
     const f = c.G.flights.find((q) => q.n === ch.flights[0]), load = c.F.loads.flights.find((q) => q.n === f.n), e = c.rec.toes === 'in' ? S.eo + S.tw / 2 : Math.abs(S.eo - S.tw / 2), pairs = set.method === 'ASD' ? [1, 1] : [1.2, 1.6], w = (pairs[0] * load.dead + pairs[1] * load.live) / 1000 * c.rec.width / 2 * Math.cos(f.angle * R);
     if (treadHeld(c.G, f.id + 'tread1') === 'weld') { assume.add('shear-center'); return; }   // the treads hold it straight: their welds get the moment (plates.js)

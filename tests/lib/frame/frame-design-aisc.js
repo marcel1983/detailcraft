@@ -41,7 +41,7 @@ export function props(shape, sec) {
 export function slender(p, fy, E) {
   const k = Math.sqrt(E / fy);
   const out = { compression: null, bending: null };
-  if (p.bt > 0.56 * k || p.htw > 1.49 * k) out.compression = { why: 'slender-compression', clause: 'E7' };       // Table B4.1a cases 1, 5
+  if (p.bt > 0.56 * k || p.htw > 1.49 * k) out.compression = { why: p.bt > 0.56 * k ? 'slender-compression' : 'slender-web-compression', clause: 'E7' };       // Table B4.1a cases 1, 5
   if (p.bt > 1.0 * k) out.bending = { why: 'slender-flange', clause: 'F3' };                                     // Table B4.1b case 10 (λr)
   else if (p.htw > 3.76 * k) out.bending = { why: 'noncompact-web', clause: 'F4' };                              // case 15 (λp)
   return out;

@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Inaruhusiwa ({u})",
   "frame.so.on": "Mpangilio wa pili (P-Delta): nguvu za mhimili zinafanya kazi kwenye fremu iliyopinda",
   "frame.so.undo": "Uchambuzi wa mpangilio wa pili",
-  "frame.so.result": "Mpangilio wa pili: mizunguko {n}, mtikisiko {a} × mtikisiko wa mpangilio wa kwanza ({seg} vipande kwa kila kipengele).",
-  "frame.so.not-converged": "Mpangilio wa pili: nguvu za mhimili hazikutulia baada ya mizunguko {n}. Chukulia matokeo haya kuwa si ya kuaminika.",
   "frame.so.note": "Uchambuzi wa elastiki wa mpangilio wa pili (P-Delta ya fremu, P-delta ya kila kipengele kilichokatwa vipande {seg}): kila mchanganyiko unatatuliwa kwa nguvu zake za mhimili, si kujumlishwa. Elastiki, mizunguko midogo, bila kupunguza ugumu wala mizigo ya dhana (si mbinu ya AISC direct analysis yenyewe).",
   "frame.err.second-order-unstable": "Mpangilio wa pili: fremu inajipinda chini ya mizigo hii (katika {at}, {dof}): nguvu za mhimili ziko juu ya mzigo muhimu wa elastiki. Punguza mizigo au imarisha fremu.",
   "frame.warn.second-order-plates": "Mpangilio wa pili haufanywi kwa sakafu, kuta na sakafu ngumu: uendeshaji huu ni wa mpangilio wa kwanza.",

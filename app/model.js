@@ -98,6 +98,7 @@
  * Every edit goes through `change(label, fn)` — one undo step (JSON snapshots, 200 deep).
  * `load(json)` checks an untrusted file field by field.
  */
+import { usesNewerAnalysis } from './analysis-newer.js';
 import { MATERIALS } from './materials.js';
 import { boltsWith } from './bolt-holes.js';
 import { phaseCount } from './phase-use.js';
@@ -216,8 +217,9 @@ export const VERSION_BARS4 = 35;      // written only when the project says how 
 export const VERSION_FILLER = 38;     // written only when something is said of the filler metal of the welds or of its efficiency (weld-filler.js): an older build would drop it without a word. It says it cannot read the file. (32, 33, 36 and 37 are of other work)
 export const VERSION_QUAKE = 40;      // written only when an earthquake was given to a tank (tank-quake.js usesTankQuake): an older build would not take its form. It says it cannot read the file
 export const VERSION_BARS5 = 41;      // written only when the sheets of the beams are laid out clear of the bars or their bars are set beside those of the columns (bars2.js usesBars5): a build before it would drop it, and make other bars. It says it cannot read the file
-export const VERSION_BARS6 = 45;      // written only when the bars of the columns bend into the lap of a narrower one above, or their ties are set out by their joints with beams (bars2.js usesBars6): a build before it would drop it, and make other bars. It says it cannot read the file. (42 to 44 are of other work)
-export const VERSION_LAST = VERSION_BARS6, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 42, 43, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_FRAME = 42;      // written only when the analysis says how fine the frequencies are, which edition the round tubes are of, or which combinations were made and what the typed ones are for (analysis-newer.js): an older build would drop it without a word, and check other combinations. It says it cannot read the file.
+export const VERSION_BARS6 = 45;      // written only when the bars of the columns bend into the lap of a narrower one above, or their ties are set out by their joints with beams (bars2.js usesBars6): a build before it would drop it, and make other bars. It says it cannot read the file. (43 and 44 are of other work)
+export const VERSION_LAST = VERSION_BARS6, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 43, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -549,6 +551,7 @@ export class Model {
     if (usesFiller(this.state) || saysFiller(this.state)) out.version = VERSION_FILLER;
     if (usesTankQuake(this.state)) out.version = VERSION_QUAKE;
     if (usesBars5(this.state)) out.version = VERSION_BARS5;
+    if (usesNewerAnalysis(this.state)) out.version = VERSION_FRAME;
     if (usesBars6(this.state)) out.version = VERSION_BARS6;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));

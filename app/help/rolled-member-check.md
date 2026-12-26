@@ -9,7 +9,7 @@ keywords: rolled member, curved member, arch, curved beam, bow girder, helix, he
 The {{ui:Analysis}} tab follows a member made with {{ui:Curve…}}, or with {{ui:Curve: rise (0 = straight)}}, along its true curve, and the {{ui:Check of rolled members}} block checks its strength.
 
 :::warning
-It is a **calculation aid**. The engineer of record has to review the codes, the supports, the loads, the combinations and where each member is held. A limit state that is not coded, or that lacks something from you, says **not checked** and why, and then the member is never shown as within its strength.
+It is a **calculation aid**. The engineer of record has to review the codes, the supports, the loads, the combinations and where each member is held. A limit state that is not coded, or that lacks something from you, says **not checked** and why, and then the member is never shown as within its strength. When what is missing is the check of its main force, such as the buckling of an arch that you have not said how it is held, or the twist of an I-shape, no ratio stands for the member: the rows that were worked out are still listed.
 :::
 
 ## What the analysis does with a curve

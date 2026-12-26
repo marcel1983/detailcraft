@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Megengedett ({u})",
   "frame.so.on": "Másodrendű (P-Delta): a normálerők az elhajló vázra hatnak",
   "frame.so.undo": "Másodrendű számítás",
-  "frame.so.result": "Másodrendű: {n} iteráció, oldalirány-elmozdulás {a} × az elsőrendű oldalirány-elmozdulás ({seg} darab rúdonként).",
-  "frame.so.not-converged": "Másodrendű: a normálerők {n} iteráció után sem álltak be. Ezeket az eredményeket ne tekintse megbízhatónak.",
   "frame.so.note": "Másodrendű rugalmas számítás (a váz P-Delta-ja, minden rúd P-delta-ja {seg} darabra osztva): minden teherkombinációt a saját normálerőivel old meg, nem adódnak össze. Rugalmas, kis elfordulások, nincs merevségcsökkentés és nincs fiktív teher (önmagában nem az AISC közvetlen analízis módszere).",
   "frame.err.second-order-unstable": "Másodrendű: a váz kihajlik ezeken a terheken ({at}, {dof}): a normálerők meghaladják a rugalmas kritikus terhet. Csökkentse a terheket, vagy merevítse a vázat.",
   "frame.warn.second-order-plates": "A másodrendű számítás nem készül födémekre, falakra és merev padlókra: ez a futtatás elsőrendű.",
