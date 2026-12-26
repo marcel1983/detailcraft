@@ -66,6 +66,8 @@ export function calcTank(raw) {
   const pick = (s) => S.courses.filter((c) => c.status === s).map((c) => c.n), count = (k) => S.courses.filter((c) => c.governs === k).length;
   const wind = windOf(v, S, D, { level, bottom, ring }), blown = !!wind && !wind.why.length, quake = quakeOf(v, S, D, { level, bottom, ring, wind: blown ? wind : null }), shaken = !!quake && !quake.why.length;
   if (blown && wind.top && wind.top.ok !== null) { top.notes.splice(0, top.notes.length, ...top.notes.filter((n) => n.code !== 'open-wind')); if (top.status === 'wind') top.status = wind.top.ok ? 'enough' : 'blown'; }
+  // an earthquake that asks for annular plates: what was said for the liquid alone, that the standard asks for none, no longer holds
+  if (shaken && quake.plates) { ring.notes.splice(0, ring.notes.length, ...ring.notes.filter((n) => !/^ring-free/.test(n.code)).map((n) => (n.code === 'ring-own' ? { ...n, code: 'ring-quake', ref: QREF[v.code].butt } : n))); for (const q of ring.rows) if (q.free) q.free = 'quake'; }
   const pieces = [bottom, ring, top, ...(foot ? [foot] : [])], late = pieces.some((p) => p.status === 'short' || (p.id === 'foot' && (p.status === 'over' || p.status === 'groove')) || p.must || p.notes.some((x) => x.hard) || p.rows.some((r) => r.ok === false)), short = [...pick('short'), ...pick('over')].sort((a, b) => a - b), unsaid = pick('unsaid'), none = pick('empty');
   return {
     ok: true, v, D, level, least: S.least, G: S.G, courses: S.courses, bottom, ring, top, ...(foot ? { foot } : {}), capacity: { top: vol(level.high), level: vol(level.H0) }, notes,

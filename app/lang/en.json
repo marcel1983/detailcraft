@@ -19745,6 +19745,8 @@
   "gen.tank.calc.open.quake-shell": "Earthquake: stresses in some courses of the shell",
   "gen.tank.calc.open.quake-slide": "Earthquake: sliding",
   "gen.tank.calc.open.quake-rest": "Earthquake: foundation and soil, piping, framing and columns of the roof, and the anchors with their chairs",
+  "gen.tank.calc.row.free-quake": "It has {v}. The earthquake asks for annular plates here and gives no width for them, so this is not judged: the engineer has to say.",
+  "gen.tank.calc.note.ring-quake": "The liquid does not ask for annular plates here, but the earthquake that was given does, welded butt to butt. They are checked only as bottom plates: whether the least width and thickness of annular plates bind them too is for the engineer to say.",
   "sheet.gen.tank.d.quake": "Earthquake",
   "sheet.gen.tank.d.quake-by": "Earthquake given by",
   "sheet.gen.tank.d.quake-free": "Earthquake, design",

@@ -10,6 +10,7 @@
  *     { given, why: [], free (the standard asks for no design), steps, notes, courses, over, slide, anchors, wave, base, fails: [{ part, code, vars, ref }], open: [what stays under "Not checked"] }
  *       acc      { Fa, Fv, SDS, SD1, Tc, I, Av }          W { wp, wi, wc, shell, roof, floor } N          how 'self' | 'anchored'
  *       base     { V (N), M (at the shell), slab (under the whole bottom) in N m }
+ *       plates   does this earthquake ask for annular plates under the shell (seismic use group III)
  *       over     { J, ok, lift: does its edge rise, why 'lift' | 'shell' | 'asked' | 'wind' | null: what the anchors are for, more { t, L } | null: thicker plates under the shell that would do without anchors }
  *       courses  [{ n, comp { s, most, ok }, hoop { s, most, ok } }] in MPa or psi, at the bottom of each; ok null: it could not be looked at
  *       slide    { F, most, ok, by 'anchors' | null }          anchors { n, need, apart, U, each, few, chair (N, what its chair has to hold), typed } | null          wave { d (mm), ask: 'none' | 'rec' | 'must', need, have, ok }
@@ -43,7 +44,7 @@ export function quakeOf(v, S, D, { level, bottom, ring, wind }) {
   const api = isApi(v.code), K = QUAKE[v.code], R = QREF[v.code], us = v.units === 'us', i = us ? 1 : 0, L = us ? FT : 1000, Th = us ? IN : 1, Fo = us ? LBF : 1, notes = [], steps = [], fails = [], open = [], C = Math.cosh, roofed = v.roof !== 'open';
   const say = (code, vars = {}, ref = null) => notes.push({ code, vars, ref }), fail = (part, code, vars = {}, ref = null) => fails.push({ part, code, vars, ref }), step = (id, f, n, val, u, ref) => { steps.push({ id, f, n, v: val, u, ref }); return val; };
   const d = D / L, H = level.H0 / L, high = level.high, G = v.liquid.G, DH = d / H, uF = us ? 'lbf' : 'kN', uM = us ? 'lbf-ft' : 'kN m', uN = us ? 'lbf/ft' : 'N/m', uS = us ? 'psi' : 'MPa', uL = us ? 'ft' : 'm', uH = us ? 'lbf/in' : 'N/mm', kF = us ? 1 : 1000;   // i18n-ignore: units
-  const out = { given: w, why: [], free: false, how: null, steps, notes, fails, open, acc: null, W: null, base: null, over: null, courses: [], slide: null, anchors: null, wave: null, ref: { slide: R.slide, anchor: R.U, chair: R.pull, wave: R.wave, J: R.J, comp: R.comp, hoop: R.hoopMost } };
+  const out = { given: w, why: [], free: false, how: null, steps, notes, fails, open, acc: null, plates: false, W: null, base: null, over: null, courses: [], slide: null, anchors: null, wave: null, ref: { slide: R.slide, anchor: R.U, chair: R.pull, wave: R.wave, J: R.J, comp: R.comp, hoop: R.hoopMost } };
   if (!w.by) say('nobody');
 
   // ---- the ground, and the accelerations before the factor of the tank ----
@@ -116,7 +117,7 @@ export function quakeOf(v, S, D, { level, bottom, ring, wind }) {
   if (asks === 'lift' || asks === 'shell') {
     const mat = A ? v.ring.mat : B.mat, y1 = yieldLow(mat, v), ca = A ? A.CA : plate?.CA ?? 0, now = seat.t + ca; if (y1 !== null) for (const t of v.stock.ts) { if (t <= now + 0.005 || t - ca > t1 + 0.005) continue; const q = hold(t - ca, y1), j = ratio(self, q), s = press(self, q, j); if (j <= 1.54 && s !== null && Fc.self && s <= Fc.self.v) { out.over.more = { t, L: q.wide }; break; } }
   }
-  if (third && api && SDS >= K.butt - 1e-9 && plate && !A && B.kind !== 'disc') fail('over', 'ring', {}, R.butt);
+  out.plates = third && api && SDS >= K.butt - 1e-9 && B.kind !== 'disc'; if (out.plates && plate && !A) fail('over', 'ring', {}, R.butt);
 
   // ---- anchors ----
   if (asks) {
