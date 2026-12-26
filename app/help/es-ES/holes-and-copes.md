@@ -2,7 +2,7 @@
 title: Añadir taladros y cortes
 summary: Escriba taladros en almas, alas y placas, y corte las alas en el extremo de una viga, medidos desde el extremo de corte de la pieza.
 keywords: taladro, taladros, taladro de tornillo, corte, cortes, recorte, muesca, cortar, perforar, punzonar, taladro en alma, taladro en ala
-from: c196b237
+from: 47680df4
 ---
 
 Los taladros y los cortes se escriben por posición. Pertenecen a la barra y se mueven con ella.
@@ -84,6 +84,7 @@ Las chapas de testa, los empalmes, las cartelas de una diagonal y de un nudo, la
 - **Placas de base:** {{ui:Rasgados para los pernos de anclaje, longitud total (0: redondos)}} necesita las arandelas de chapa activadas, con ancho suficiente para cubrir los rasgados.
 - La [comprobación de resistencia](topic:connection-checks-aisc) tiene en cuenta los taladros en aplastamiento, desgarro, deslizamiento, sección neta y desgarro en bloque. Lo que no calcula dice no comprobado.
 - El tipo de taladro, el apriete y las arandelas van en el plano de conjunto o en el detalle de obra y en las listas; cada rasgado está en el plano de su chapa y en los archivos NC, DXF, IFC, STEP y KISS.
+- Con tornillos de deslizamiento crítico, los planos de las dos piezas dicen qué caras van sin pintura, si el proyecto [tiene esa casilla](topic:drawings#choose-what-else-the-sheets-say).
 - Un modelo que usa estos ajustes se guarda en una versión de archivo más nueva, y {{ui:Guardar para 0.10}} lo rechaza y dice por qué.
 
 ## Cómo afectan los taladros y los cortes a las marcas
