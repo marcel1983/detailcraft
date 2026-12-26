@@ -53,7 +53,7 @@ export function phaseReport(state, built, marks, schedule) {
     const r = rows.get(key);
     r.count++; r.weight += part.weight; r.net += r.unitNet; r.paint += paintArea(part);
   }
-  const bars = phaseBars(state, schedule, (n) => byN.get(n) || null);
+  const bars = phaseBars(state, schedule, (n) => byN.get(n) || null, phases[0]);
   const order = { column: 0, beam: 1, brace: 2, stringer: 3, plate: 4 };
   for (const ph of phases) {
     ph.rows.sort((a, b) => order[a.type] - order[b.type] || a.mark.localeCompare(b.mark, 'en', { numeric: true }));

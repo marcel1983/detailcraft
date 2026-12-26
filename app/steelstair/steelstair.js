@@ -270,7 +270,7 @@ export function build(rec0, { profileOf = () => null } = {}) {
         add({ key, type: 'plate', group: asm, role: roleOf.tread, profileName: 'PL' + tEff + 'x' + r1(rec.width), material: rec.material, start: P(back, 0, top - tEff / 2), end: P(back - flat, 0, top - tEff / 2), bends: [{ at, angle: -90, r: radius }], attachTo: mainKey });
       } else add({ key, type: 'plate', group: asm, role: roleOf.tread, profileName: 'PL' + tEff + 'x' + r1(depth), material: rec.material, start: P(mid, rec.width / 2, top - tEff / 2), end: P(mid, -rec.width / 2, top - tEff / 2), attachTo: mainKey, ...bought(depth) });
       // i18n-ignore: part role and weld note: written into marks, cut list, NC, IFC and matched by name
-      if (!fixBolt) for (const sg of [fk + 'stringerL', fk + 'stringerR']) welds.push({ between: [sg, key], size: Math.min(6, tr.t), length: 2 * depth, where: 'treads to stringers' });
+      if (!fixBolt) for (const sg of [fk + 'stringerL', fk + 'stringerR']) welds.push({ between: [sg, key], size: Math.min(6, tr.t), length: 2 * depth, where: 'treads to stringers', both: true });
       // bolted treads: a plate on edge under each end of the tread, against the stringer's web, and two bolts through both (boltsAt).
       // A grating tread is bought with its end plates on, so they are not parts here; its bolts are
       if (fixBolt) for (const sign of [1, -1]) {
