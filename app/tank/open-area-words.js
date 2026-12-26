@@ -5,7 +5,8 @@
  *   area(mm2, sys) → '1671 mm²' | '2.590 in²'
  *   areaFails(q, sys, t) → [sentence] what of it does not comply, with how much is missing and the pads that would do      areaDo(q, sys, t) → the last part alone
  *   areaLeft(q, sys, t) → what of it nobody could check and why, or ''
- *   areaRows(list, sys, t) → { head, rows [{ tag, cells, ok }] } one row for each opening and load, for the form, and with areaNote for the report
+ *   areaRows(list, sys, t) → { head, rows [{ tag, cells, ok }] } one row for each opening and load, for the report
+ *   areaBrief(list, sys, t) → { title, head, rows [{ tag, cells, ok }], notes } one row for each opening that asks for reinforcement, by the load it has least to spare for, for the form
  *   areaTables(res, t, ref) → the tables of the calculation report: that one, and every step with its formula, figures and clause, those alike once      caseName(id, t)
  */
 import { small, thick, stress } from './words.js';
@@ -39,6 +40,12 @@ export function areaRows(list, sys, t) {
     const A = q.area, why = [A.ok === null ? t('gen.tank.openui.ok.part', { list: areaLeft(q, sys, t) }) : A.ok ? t(K + (q.bare ? 'bare' : 'yes')) : t('gen.tank.openui.ok.no')].join('') + '.';
     A.cases.forEach((c, i) => rows.push({ tag: q.tag, ok: A.ok, cells: [i ? '' : q.tag, caseName(c.id, t), thick(c.t, sys), area(c.need, sys), area(c.shell, sys), area(c.pad, sys), area(c.neck, sys), area(c.has, sys), c.ok ? '-' : missing(c, sys), i ? '' : why + (A.free === null ? '' : ` ${t(K + 'col.free')}: ${freeText(A, sys, t)}.`)] }));
   } return { head: [t('gen.tank.openui.col.tag'), ...['case', 't', 'need', 'shell', 'pad', 'neck', 'has', 'short'].map((k) => t(K + 'col.' + k)), t('gen.tank.openui.col.ok')], rows };
+}
+
+export function areaBrief(list, sys, t) {
+  const v = (x) => area(x, sys).replace(/ (mm|in)²$/, ''), big = list.filter((q) => q.area?.asked); return { title: t(K + 'table') + (sys === 'us' ? ' (in²)' : ' (mm²)'), head: [t('gen.tank.openui.col.tag'), t('gen.tank.openui.col.ok'), ...['case', 'need', 'shell', 'pad', 'neck', 'has', 'short'].map((k) => t(K + 'col.' + k))],   // i18n-ignore: units
+    rows: big.map((q) => { const A = q.area, c = A.worst; return { tag: q.tag, ok: A.ok, cells: [q.tag, A.ok === null ? t('gen.tank.openui.ok.unread') : t(A.ok ? K + 'yes' : 'gen.tank.openui.ok.no'), caseName(c.id, t), v(c.need), v(c.shell), v(c.pad), v(c.neck), v(c.has), c.ok ? '-' : missing(c, sys).replace(/ (mm|in)²$/, '')] }; }),
+    notes: big.flatMap((q) => { const A = q.area, s = [...(A.ok === null ? [t('gen.tank.openui.ok.part', { list: areaLeft(q, sys, t) }) + '.'] : []), ...(q.bare ? [t(K + 'bare') + '.'] : []), ...(A.free !== null ? [`${t(K + 'col.free')}: ${freeText(A, sys, t)}.`] : [])]; return s.length ? [`${q.tag}: ${s.join(' ')}`] : []; }) };
 }
 
 /* The steps. The symbols are the same in every language; the figures are in the unit of the tank. */
