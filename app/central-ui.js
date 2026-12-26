@@ -10,6 +10,7 @@ import { t } from './i18n.js';
 import { openDialog } from './notes-dialogs.js';
 import { sortsText, mayText, errText } from './central-words.js';
 import { mountReserve } from './reserve-ui.js';
+import { mountAsks } from './asks-ui.js';
 
 const ICON = { on: 'bi-cloud-check', going: 'bi-cloud-arrow-up', away: 'bi-cloud-slash', out: 'bi-cloud-slash', joining: 'bi-cloud' };
 /** What a person may do, in words. */
@@ -38,7 +39,7 @@ export function mountCentral(app, C, { root, fileHost, print, again = () => {}, 
   const icon = el('i', { className: 'bi bi-cloud', 'aria-hidden': 'true' }), word = el('span', { className: 'app-bar-btn-label' }), button = el('button', { type: 'button', className: 'app-bar-btn dc-central', dataset: { central: '' }, 'aria-haspopup': 'dialog', onclick: () => open() }, icon, word);
   const bar = document.querySelector('.app-bar'); if (!bar) return;
   bar.insertBefore(button, bar.querySelector('.app-bar-links, .app-bar-btn, .app-bar-fs'));
-  let shown = null, told = '', soon = 0; mountReserve(app, C, { root, print, again });
+  let shown = null, told = '', soon = 0; mountReserve(app, C, { root, print, again }); mountAsks(app, C, { root, print, open: () => open(), shut: () => shown?.close(null) });
   const btn = (label, onclick, key, main = false) => el('button', { type: 'button', className: (main ? 'btn-plot' : 'btn-line') + ' btn-sm-dc', dataset: { centralDo: key }, onclick }, label);
   const save = (data, name) => fileHost.save({ target: null, data, name, types: [{ description: 'DetailCraft', extensions: ['.detailcraft'] }] });
   const stamp = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}.${z(d.getMinutes())}`; };
@@ -63,7 +64,7 @@ export function mountCentral(app, C, { root, fileHost, print, again = () => {}, 
     if (shown) return;
     const body = el('div', { className: 'dc-central-body' }), d = shown = openDialog(root, { title: C.name, body: [body], buttons: [[null, t('note.close'), true]] });
     d.dlg.dataset.centralWindow = ''; d.fill = () => body.replaceChildren(...rows());
-    d.fill(); d.done.then(() => { shown = null; });
+    d.fill(); d.done.then(() => { shown = null; C.askSeen(); });
   }
   function rows() {
     const out = [el('p', { className: 'dc-central-say', dataset: { centralState: C.status } }, statusText(C))], left = C.leftover(), one = picked(app.selected);
@@ -75,11 +76,11 @@ export function mountCentral(app, C, { root, fileHost, print, again = () => {}, 
     if (C.reason === 'signin') out.push(el('p', {}, el('a', { href: '/?p=' + C.project, target: '_blank', rel: 'noopener' }, t('central.signin.link'))));
     if (C.rights) out.push(el('p', {}, rightsText(C)));
     if (C.status !== 'out') out.push(el('p', {}, C.people.length ? t('central.people', { list: [...new Set(C.people)].join(', ') }) : t('central.people.none')));
-    out.push(...C.reserveRows());
+    out.push(...C.askRows(), ...C.reserveRows());
     if (C.others) out.push(el('p', {}, t('central.more', { n: C.others }), ' ', btn(t('central.more.do'), () => C.again(), 'more')));
     if (C.told.length) out.push(el('h3', {}, t('central.told', { n: C.told.length })), el('ul', { className: 'dc-central-list', tabIndex: 0, dataset: { centralTold: '' } }, ...C.told.slice(0, 50).map((r) => el('li', {}, r.text))), C.refused.length ? '' : el('p', { className: 'dc-central-do' }, btn(t('central.refused.clear'), () => { C.clearRefused(); shown?.fill(); }, 'clear')));
     if (C.refused.length) {
-      out.push(el('h3', {}, t('central.refused', { n: C.refused.length })), el('ul', { className: 'dc-central-list', tabIndex: 0 }, ...C.refused.slice(0, 50).map((r) => el('li', {}, r.text))));
+      out.push(el('h3', {}, t('central.refused', { n: C.refused.length })), el('ul', { className: 'dc-central-list', tabIndex: 0 }, ...C.refused.slice(0, 50).map((r) => el('li', {}, r.text))), ...C.askDo());
       const mine = C.copyOfMine();
       if (mine) out.push(el('p', {}, t('central.mine.text')));
       out.push(el('p', { className: 'dc-central-do' }, mine ? btn(t('central.mine.save'), async () => { if ((await save(mine, file(stamp()))).ok) print(t('central.mine.saved')); }, 'save-mine') : null, btn(t('central.refused.clear'), () => { C.clearRefused(); shown?.fill(); }, 'clear')));
@@ -91,7 +92,7 @@ export function mountCentral(app, C, { root, fileHost, print, again = () => {}, 
     const going = C.status === 'on' && C.waiting > 0, key = going ? 'going' : C.status, n = new Set(C.people).size;
     // an edit is answered at once: the word changes only when it takes longer, so it does not flicker
     icon.className = 'bi ' + ICON[key]; button.dataset.state = key;
-    word.textContent = t('central.bar.' + key, { n: C.waiting }) + (n && C.status === 'on' ? ' · ' + t('central.bar.people', { n }) : '');
+    word.textContent = t('central.bar.' + key, { n: C.waiting }) + (n && C.status === 'on' ? ' · ' + t('central.bar.people', { n }) : '') + C.askCount();
     button.title = C.name + '. ' + statusText(C);
     shown?.fill();
     if ((C.status === 'away' || C.status === 'out') && told !== C.status + C.reason) { told = C.status + C.reason; print(statusText(C)); if (C.status === 'out' && C.reason !== 'left' && !shown) open(); }

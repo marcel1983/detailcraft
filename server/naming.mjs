@@ -6,8 +6,8 @@
  *   const N = new Names(state, { marks })       marks (true, false, or a Map that somebody has made already) and places as they are in this state; what it does not have any more is said by its profile and place
  *   N.of(list, id, x) → { list, id, type?, mark?, profile?, name?, word?, place?, n?, stages? }      x: the thing as it was, when the state has it no longer. word: a key of the language files
  *   N.called(word) → Set of 'list/#id'          every thing that goes by that mark, or by that name or number: in this state, as `of` says it
- *   describe(ops, before, N, { most, fields, left }) → { list: [{ what, how: 'add' | 'del' | 'set', fields: [{ field, from, to }] }], n }     what these ops do to a state; n: to how many things in all. most, fields, left: things, settings of one, steps looked at.
- *        before null: the state is not known. Then a field has `lost: true` instead of what it was
+ *   describe(ops, before, N, { most, fields, left, deep }) → { list: [{ what, how: 'add' | 'del' | 'set', fields: [{ field, from, to, word? }], more? }], n }     what these ops do to a state; n: to how many things in all. most, fields, left: things, settings of one, steps looked at.
+ *        deep: each setting by itself (values.mjs), and `more`: how many of them are not here.   before null: the state is not known. Then a field has `lost: true` instead of what it was
  *   between(a, b) → [{ field, from, to }]      what is other in one thing
  */
 import { build } from '../app/build.js';
@@ -19,6 +19,7 @@ import { valueAt } from '../app/central-join.js';
 import { split, listAt } from '../app/state-lists.js';
 import { rcAnchor } from '../app/rc-detail.js';
 import { ownerOf } from '../app/hand-welds.js';
+import { settings, all } from './values.mjs';
 
 /** The list of a piece that has a mark, by the first letter of its number. */
 const PART = { m: 'members', j: 'connections', s: 'stairs', w: 'plant', f: 'footings' };
@@ -65,18 +66,19 @@ export class Names {
   }
 }
 
-export function describe(ops, before, N, { most = 12, fields = FIELDS, left = 4000 } = {}) {
-  const by = new Map();
+export function describe(ops, before, N, { most = 12, fields = FIELDS, left = 4000, deep = false } = {}) {
+  const by = new Map(), tell = (e, l) => { for (const f of l) if (e.fields.length < fields) e.fields.push(f); else e.more = (e.more || 0) + 1; };
   for (const op of ops) {
     if (op.o === 'g' || op.o === 'ord') continue;
     const { list: at, id, rest } = split(op.path, op.o === 'add' || op.o === 'del' ? op.id : undefined), own = [...at.split('/'), '#' + id], whole = !!id && !rest.length && op.o !== 'put', key = at + '/' + id;
     let e = by.get(key); if (!e) by.set(key, e = by.size < most ? { list: at, id, how: 'set', fields: [], x: undefined } : null); if (!e || --left < 0) continue;
-    if (whole) { e.how = op.o === 'add' ? (e.how === 'del' ? 'set' : 'add') : 'del'; e.x = op.o === 'add' ? op.v : valueAt(before, own); continue; }
+    if (whole) { e.how = op.o === 'add' ? (e.how === 'del' ? 'set' : 'add') : 'del'; const had = valueAt(before, own); e.x = op.o === 'add' ? op.v : had; if (deep && e.how === 'set') tell(e, all(at, had, op.v, op.v)); continue; }
+    if (deep) { tell(e, settings(op, before, e.x || valueAt(before, own))); continue; }
     if (e.fields.length >= fields) continue;
     if (op.path[0] === 'loads' && op.path[2] === 'snap') continue;   // the list a sent load keeps goes with 'sent'
     const field = rest.filter((s) => s[0] !== '#').join('.'); if (e.fields.some((f) => f.field === field)) continue;
     if (op.o !== 'put') e.fields.push({ field }); else if (before) e.fields.push(fieldOf(field, valueAt(before, op.path), op.v)); else { const to = small(op.v); e.fields.push(to === undefined ? { field } : { field, to, lost: true }); }
   }
-  const list = [...by.values()].filter(Boolean).map((e) => ({ what: N.of(e.list, e.id, e.x || valueAt(before, [...e.list.split('/'), '#' + e.id])), how: e.how, fields: e.how === 'set' ? e.fields : [] }));
+  const list = [...by.values()].filter(Boolean).map((e) => ({ what: N.of(e.list, e.id, e.x || valueAt(before, [...e.list.split('/'), '#' + e.id])), how: e.how, fields: e.how === 'set' ? e.fields : [], ...(e.how === 'set' && e.more ? { more: e.more } : {}) }));
   return { list, n: by.size };
 }

@@ -16,7 +16,7 @@
  *   mayTouch(r, u)
  *   heldWhy(held, u, ops, now, after, t) → null, or { code: 'reserved', by, until, rs, what } for the first piece of somebody else that the edit changes, or takes something off or puts something on. now, after: the model before
  *                              and after. Notes, drawing issues, the shop's status, grids and settings are not stopped, nor what a change of a neighbor does to a joint between them (server/near.mjs tells the other)
- *   heldAsker(…), onWhat(state, list, x)      the same for many edits at once; what a thing is on
+ *   heldAsker(…, each), onWhat(state, list, x)      the same for many edits at once; what a thing is on. each(r, key, thing): every one is told, instead of only the first (server/touch.mjs)
  *   countOn(held, u, ops, state, t, sheets) → [{ by, n }]     how many pieces others have reserved are on the drawings these ops issue or send. sheets: whose pieces a sheet shows (server/sheet-owners.mjs); an issue does not say it
  *   cleanReserve(file, t) → { n, list, last, turns, lost }      strict, from the disk; `last` and `turns` are the server's own (server/reserve.mjs)
  */
@@ -60,7 +60,7 @@ const steps = (list, now, after) => { const text = (s) => new Map((listAt(s, lis
 /** The keys of what a thing is, or is on: a base plate is on its footing too, a member of a rack or of a truss belongs to it, a guard is on its platform. → [[key, { list, x }] ..] */
 export const onWhat = (state, list, x) => placedBy(state, list, x).filter(Boolean).flatMap((o) => [keyOf(o.list, o.id), o.list === 'members' ? formOf(o.x) : o.list === 'plant' ? hostOf(o.x) : ''].filter(Boolean).map((k) => [k, o]));
 /** The same question for many edits of the same two states: ask(ops) → as heldWhy. What is looked up for one stays for the next; to be used inside askMany, and only while the states stay as they are. */
-export function heldAsker(held, u, now, after, t) {
+export function heldAsker(held, u, now, after, t, each = null) {
   const maps = new Map(), kept = new Map(), once = (k, f) => { if (!kept.has(k)) kept.set(k, f()); return kept.get(k); };
   const get = (state, list, id) => { let of = maps.get(state); if (!of) maps.set(state, of = new Map()); let m = of.get(list); if (!m) of.set(list, m = new Map((listAt(state, list) || []).map((x) => [String(x?.id), x]))); return m.get(id); };
   return (ops) => {
@@ -72,7 +72,7 @@ export function heldAsker(held, u, now, after, t) {
       if (op.o === 'ord') continue;   // only their order
       if (list === 'plant') for (const s of once('plant', () => plantSteps(now, after))) note('plant', s.path[1].slice(1)); else for (const l of list === 'rc' ? ['rc/elements'] : ON.has(list) ? [list] : []) for (const [q, i] of once(l, () => steps(l, now, after))) note(q, i);
     }
-    for (const state of now === after ? [now] : [now, after]) for (const [list, id] of things.values()) { const x = get(state, list, id); if (x) for (const [k, o] of onWhat(state, list, x)) { const r = held.of(k, t); if (r && !mayTouch(r, u)) return { code: 'reserved', by: r.by, until: r.until, rs: r.id, what: calledAs(state, o.list, o.x) }; } }
+    for (const state of now === after ? [now] : [now, after]) for (const [list, id] of things.values()) { const x = get(state, list, id); if (x) for (const [k, o] of onWhat(state, list, x)) { const r = held.of(k, t); if (r && !mayTouch(r, u) && each) each(r, k, keyOf(list, id)); else if (r && !mayTouch(r, u)) return { code: 'reserved', by: r.by, until: r.until, rs: r.id, what: calledAs(state, o.list, o.x) }; } }
     return null;
   };
 }

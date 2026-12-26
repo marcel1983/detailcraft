@@ -11,7 +11,7 @@
  *   A.waiting() → { n, since, of: [{ project } | {}] } | null      the lines that wait, for the state page. They are also in acts-late.json in the data folder, where that can be written, so that a restart does not lose them
  *   A.list(project | null, { before, from, to, u, kinds, most }) → [act]     the newest first, clean, with their n; { k: 'lost', lines, n, at } stands where lines cannot be read
  *   A.people(project) → [{ u, name }]
- *   KINDS of a project: made, name, rights, guard, zone, keep, letgo, copy, file, removed, restored, and of pieces reserved for a time (reserve.mjs): reserve, relonger, freed    of the server: signin, user, useradd, password, made, removed, restored, copynow
+ *   KINDS of a project: made, name, rights, guard, zone, keep, letgo, copy, file, removed, restored, and of pieces reserved for a time (reserve.mjs): reserve, relonger, freed, and of changes on them (requests.mjs): asked, letin, askno    of the server: signin, user, useradd, password, made, removed, restored, copynow
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,7 +20,7 @@ import { cleanLine } from './users.mjs';
 import { cleanRights } from '../app/central-rights.js';
 import { cleanZone } from '../app/zone-shape.js';
 
-export const ROLL = 2e6, KINDS = new Set(['made', 'name', 'rights', 'guard', 'zone', 'keep', 'letgo', 'copy', 'file', 'removed', 'restored', 'signin', 'user', 'useradd', 'password', 'copynow', 'reserve', 'relonger', 'freed']);
+export const ROLL = 2e6, KINDS = new Set(['made', 'name', 'rights', 'guard', 'zone', 'keep', 'letgo', 'copy', 'file', 'removed', 'restored', 'signin', 'user', 'useradd', 'password', 'copynow', 'reserve', 'relonger', 'freed', 'asked', 'letin', 'askno']);
 const NOW = 'acts.log', WAIT = 'acts-late.json', LATE = 1000, FULL = new Set(['ENOSPC', 'EDQUOT']);
 const ZONE = /^zn-[1-9]\d{0,8}$/, num = (v) => (Number.isSafeInteger(v) && v >= 0 ? v : null), bool = (v) => v === true;
 const rights = (v) => (v && typeof v === 'object' ? (v.newer ? { newer: true } : cleanRights(v)) : null), guard = (v) => (v && typeof v === 'object' ? { on: bool(v.on), who: v.who === 'manage' ? 'manage' : 'ask' } : null);
@@ -32,6 +32,7 @@ export function cleanAct(v) {
   if (o.k === 'guard') return { ...o, from: guard(v.from), to: guard(v.to) };
   if (o.k === 'user') return { ...o, name: cleanLine(v.name, 80), what: (Array.isArray(v.what) ? v.what : []).filter((x) => ['admin', 'noadmin', 'off', 'on', 'shown', 'password', 'out'].includes(x)) };
   if (['reserve', 'relonger', 'freed'].includes(o.k)) return { ...o, name: cleanLine(v.name, 80), count: num(v.count) ?? 0, until: num(v.until) ?? 0, label: cleanLine(v.label, 120), ...(o.k === 'freed' ? { how: ['time', 'own', 'manage', 'off', 'limits', 'back'].includes(v.how) ? v.how : 'time' } : {}) };
+  if (['asked', 'letin', 'askno'].includes(o.k)) return { ...o, name: cleanLine(v.name, 200), count: num(v.count) ?? 0, label: cleanLine(v.label, 300), ...(num(v.q) ? { q: v.q } : {}), ...(o.k === 'letin' ? { how: ['in', 'free', 'with', 'self'].includes(v.how) ? v.how : 'in' } : {}) };
   if (o.k === 'other') return o;
   for (const [k, max] of [['name', 80], ['was', 80], ['label', 120], ['from', 64], ['when', 40]]) if (typeof v[k] === 'string' && v[k]) o[k] = cleanLine(v[k], max);
   if (num(v.q) !== null) o.q = v.q; if (bool(v.admin)) o.admin = true; if (bool(v.file)) o.file = true;

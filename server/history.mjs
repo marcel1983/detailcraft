@@ -12,7 +12,7 @@
  *        whole: the project went back to an earlier version; with a filter of things `did` says what that changed in them, and it is no row when that is nothing
  *        A row whose edit comes after some that cannot be read has `lost` in a field instead of what it was before (naming.mjs describe)
  *        gone: there is nothing older although the project has older edits. people: [{ u, name }] who wrote in the journals seen so far
- *   a row: { q, u, by, at, label, did, things (that fit what was asked), others (that do not), join?, undid?, whole?, big? { n, of }, unsure? (it cannot be told whether it fits: what was there before it is not kept) }, or { gap: 'damaged' | 'gone', at (what there is before it), until (after it) }: edits that cannot be read, or that went with an old version (store.mjs prune)
+ *   a row: { q, u, by, at, label, did, things (that fit what was asked), others (that do not), join?, let? (who let it in on a reserved piece), undid?, whole?, big? { n, of }, unsure? (it cannot be told whether it fits: what was there before it is not kept) }, or { gap: 'damaged' | 'gone', at (what there is before it), until (after it) }: edits that cannot be read, or that went with an old version (store.mjs prune)
  */
 import { stepsBetween } from '../app/live.js';
 import { Model } from '../app/model.js';
@@ -78,7 +78,7 @@ export class History {
     if (keys && !keys.size) return end({ done: true, next: null, unknown: true });
     const logs = store.logs().filter((x) => x + 1 < hi).reverse(), big = new Map(store.versions().filter((v) => v.before?.what === 'del').map((v) => [v.q + 1, { n: Number(v.before.n) || 0, of: Number(v.before.of) || 0 }]));
     const thing = !!(keys || kind || phase || zone || DID.has(how) || RIGHT[how]), light = (e) => (!u || e.u === u) && !(Date.parse(e.at) < a) && !(Date.parse(e.at) > b)
-      && (how === 'back' ? e.whole !== undefined : how === 'taken' ? !!e.undoes : how === 'joined' ? e.c === 0 && !e.undoes && e.whole === undefined : true);
+      && (how === 'back' ? e.whole !== undefined : how === 'taken' ? !!e.undoes : how === 'joined' ? e.c === 0 && !e.undoes && !e.let && e.whole === undefined : true);
     const fits = (t) => (!keys || keys.has(t.list + '/#' + t.id)) && (!kind || kindOf(t.list) === kind) && (RIGHT[how] ? RIGHT_OF[t.list.split('/')[0]] === RIGHT[how] : !DID.has(how) || t.how === how);
     for (const base of logs) {
       const lines = readLines(logOf(store.dir, base)), all = lines.filter((x) => x.v && isEdit(x.v)).map((x) => x.v), bad = lines.some((x) => x.bad); this._people(base, all);
@@ -108,7 +108,7 @@ export class History {
 
   /** One edit, and whether it is what was asked. `m` is the model as it was before it, or null; go(): the state with it. */
   _row(e, m, go, { fits, thing, phase, zone, full, N }) {
-    const o = { q: e.q, u: text(e.u, 40), by: text(e.by, 80), at: text(e.at, 40), label: text(e.label, 200), ...(e.undoes ? { undid: true } : e.whole === undefined && e.c === 0 ? { join: true } : {}) };
+    const o = { q: e.q, u: text(e.u, 40), by: text(e.by, 80), at: text(e.at, 40), label: text(e.label, 200), ...(e.undoes ? { undid: true } : e.whole === undefined && e.let ? { let: text(e.let.by, 200) } : e.whole === undefined && e.c === 0 ? { join: true } : {}) };
     const whole = e.whole !== undefined; if (whole) { o.whole = true; if (!thing) return { row: { ...o, did: [], things: 0, others: 0 } }; if (!m) return { row: { ...o, did: [], things: 0, others: 0, unsure: true } }; }
     try {
       const state = m?.state || {}, ops = steps(whole ? wentBack(m, e.whole) : e.ops, m?.state), all = [...about(ops).values()]; let mine = thing ? all.filter(fits) : all;

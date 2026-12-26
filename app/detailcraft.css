@@ -851,6 +851,21 @@ html.cc-phone .dc-stage .cc-live-people { top: 3.5rem !important; left: auto !im
 .dc-reserve-who { display: inline-grid; place-content: center; width: 1.6em; height: 1.6em; margin-inline-end: .4em; border-radius: 50%; color: #fff; font-size: .7rem; font-weight: 700; line-height: 1; vertical-align: middle; }
 .dc-reserve-list { max-height: 14rem; overflow: auto; list-style: none; padding: 0; display: grid; gap: .6rem; }
 .dc-reserve-with { max-height: 10rem; overflow: auto; border: 1px solid var(--line, currentColor); padding: .4rem .6rem; margin: 0 0 .75rem; display: grid; gap: .25rem; }
+.dc-ask-bar { flex: 1 0 100%; min-width: 0; max-width: 100%; white-space: normal; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .3rem 0; border-bottom: 1px solid var(--line); font-size: .875rem; }
+.dc-ask-bar[hidden] { display: none; }
+.dc-ask-bar > span:first-child { flex: 1 1 20rem; }
+.dc-status:has(> .dc-ask-bar:not([hidden])) { flex-wrap: wrap; row-gap: .2rem; }
+.dc-status:has(> .dc-ask-bar:not([hidden])) > .dc-status-msg { flex-basis: 0; }
+/* The card for who is new lies over the buttons of that line: it waits until the line is read. */
+body:has(.dc-ask-bar:not([hidden])) .nh-offer { display: none; }
+/* On a phone the status line is put away: a request still shows, by itself. */
+.dc .dc-status.shell-phone-status:has(> .dc-ask-bar:not([hidden])) { display: flex !important; }
+.dc .dc-status.shell-phone-status > .dc-ask-bar > span:first-child { flex-basis: 100%; }
+.dc-ask-list { max-height: 18rem; overflow: auto; list-style: none; padding: 0; display: grid; gap: .6rem; }
+.dc-ask-list > li { border: 1px solid var(--line); padding: .5rem .6rem; }
+.dc-ask-list p { margin: 0 0 .35rem; }
+.dc-ask-note { margin: 0 0 .75rem; padding: .35rem .6rem; border-inline-start: 4px solid var(--line); overflow-wrap: anywhere; }
+[data-ask-new] textarea, [data-ask-no] textarea { width: 100%; }
 
 /* the window of a member's curve (curve-ui.js) */
 .dc-curve .dc-props { max-width: 40rem; }
