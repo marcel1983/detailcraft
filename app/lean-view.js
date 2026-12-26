@@ -6,7 +6,8 @@
  *   leanPlates(G, all) → [box]      of assemblyGeometry's boxes, the end plates it is drawn for: leaning both ways, with slots, or over a haunch that is made at an angle.
  *                              One that only slopes, or only stands at an angle, is drawn as it always was, unless `all` (sheet-gen.js): then every one that leans
  *   leaning(b) → [across, up]  does a plate seen from the member's end look narrower, or lower, than it is? A box of assemblyGeometry's
- *   leanViews(kit, S, G, list, room) → [box]      drawn on S, each in the room(best) it finds; back come those that found none
+ *   leanViews(kit, S, G, list, room) → [box]      drawn on S, each in the room(best) it finds; back come those that found none. kit.words: the title is part of its room; kit.whole: and so is the beam behind it;
+ *                              kit.from (heights of one-flange.js): the holes count from that flange, along the plate, and nothing goes to the other one; without a clear place they go to S.heightsLost
  *   leanSheet(kit, G, list, mark) → [sheet]       a sheet of their own for these; leanNo(mark): its number
  */
 import { t } from './i18n.js';
@@ -14,6 +15,7 @@ import { add, sub, mul, dot, cross, toWorld } from './geom.js';
 import { lenText } from './dim-style.js';
 import { slotRing } from './slot.js';
 import { textWidth } from './pdf.js';
+import { putAcross, setsWide } from './one-flange.js';
 
 export const LEAN = ':r5', leanNo = (mark) => 'A-' + mark + ' V';   // after the assembly's id, as asm-more-sheet.js has ':r3'
 const plates = (G) => G.boxes.filter((b) => b.part.conn && b.part.id === b.part.conn + '.plate' && b.part.profile.kind === 'PL' && !b.part.outline && G.main.profile.kind === 'I' && G.main.type !== 'column' && Math.abs(b.n[0]) > 0.5 && Math.abs(b.n[0]) < 0.9999);
@@ -31,11 +33,16 @@ function lookAt(G, b) {
 }
 const uniq = (l) => [...l].sort((a, b) => a - b).filter((v, i, q) => !i || v - q[i - 1] > 0.5), LEFT = 14, RIGHT = 20, UNDER = 17, OVER = 11;
 const titleOf = (kit, g, b, n) => t('sheet.lean.title', { mark: b.mark, end: t('shopdwg.end.' + g.end) }) + '  ' + kit.ratio(n);
+/** What is drawn round the plate's middle, [left, right, low, high]: the plate, and with kit.whole the beam behind it. */
+const reach = (kit, g) => { const l = kit.whole ? g.sec.flat() : [], v = [0, 1].map((k) => [...l.map((q) => q[k]), (k ? g.H : g.W) / 2, -(k ? g.H : g.W) / 2]); return v.flatMap((q) => [Math.min(...q), Math.max(...q)]); };
+/** Its heights from the flange that kit.from counts from, along the plate: those of its holes, or of its edge when it has none. */
+const fromFlange = (kit, g) => { if (!kit.from) return null; const { bottom } = kit.from, zero = bottom ? g.low[1] : g.top[1], of = (v) => (bottom ? v - zero : zero - v), at = (d) => (bottom ? zero + d : zero - d), l = g.holes.length ? g.holes.map((h) => [h.at[0], h.at[1], h.r]) : [[-g.W / 2, (bottom ? -1 : 1) * g.H / 2, 0]]; return { H: { of, at }, sets: [{ vals: uniq(l.map((q) => of(q[1]))), at: l, side: -1, marks: [] }] }; };
+const leftOf = (kit, g) => { const q = fromFlange(kit, g); return q ? setsWide(q.sets) + 3 : LEFT; };
 /** The room it takes; with kit.words (sheet-gen.js) its title is part of it, in whatever language. */
-const size = (kit, g, b, n) => [Math.max(g.W / n + LEFT + RIGHT, ...(kit.words ? [textWidth(titleOf(kit, g, b, n), 2.4, true), textWidth(t('sheet.lean.sub2'), 1.9)] : [])), g.H / n + UNDER + OVER];
+const size = (kit, g, b, n) => [Math.max(((r) => (r[1] - r[0]) / n)(reach(kit, g)) + leftOf(kit, g) + RIGHT, ...(kit.words ? [textWidth(titleOf(kit, g, b, n), 2.4, true), textWidth(t('sheet.lean.sub2'), 1.9)] : [])), ((r) => (r[3] - r[2]) / n)(reach(kit, g)) + UNDER + OVER];
 
 function figure(kit, S, g, b, n, x0, y1) {
-  const cx = x0 + LEFT + g.W / 2 / n, cy = y1 - OVER - g.H / 2 / n, X = (v) => cx + v / n, Y = (v) => cy + v / n, pt = ([x, y]) => [X(x), Y(y)], id = 'lean:' + g.end, w2 = g.W / 2, h2 = g.H / 2;
+  const [a0, a1, b0, b1] = reach(kit, g), cx = x0 + leftOf(kit, g) - a0 / n, cy = y1 - OVER - b1 / n, X = (v) => cx + v / n, Y = (v) => cy + v / n, pt = ([x, y]) => [X(x), Y(y)], id = 'lean:' + g.end, w2 = g.W / 2, h2 = g.H / 2;
   S.toView(id);
   S.T(titleOf(kit, g, b, n), x0, y1 - 3, 2.4, { bold: true }); S.T(t(kit.words ? 'sheet.lean.sub2' : 'sheet.lean.sub'), x0, y1 - 6.4, 1.9);
   S.rect(X(-w2), Y(-h2), X(w2), Y(h2), { w: 0.5 });
@@ -45,10 +52,16 @@ function figure(kit, S, g, b, n, x0, y1) {
     S.P([[c[0] - r - 1 - a * Math.abs(e[0]), c[1]], [c[0] + r + 1 + a * Math.abs(e[0]), c[1]]], kit.STYLE.center); S.P([[c[0], c[1] - r - 1 - a * Math.abs(e[1])], [c[0], c[1] + r + 1 + a * Math.abs(e[1])]], kit.STYLE.center);
   }
   // across: the edges, the holes and the middle of the web; up: on the left the holes, on the right the beam's flanges at its web
-  const chain = (vals, dim) => { for (let i = 1; i < vals.length; i++) dim(vals[i - 1], vals[i], i === 1 ? -1 : i === vals.length - 1 ? 1 : 0); }, us = uniq([-w2, ...g.holes.map((h) => h.at[0]), w2]), y0 = Y(-h2), xr = X(w2), xl = X(-w2);
-  chain(us, (a, c, o) => S.dimH(X(a), X(c), y0 - 5, y0 - 1, c - a, id, o)); if (us.length > 2) S.dimH(X(-w2), X(w2), y0 - 15, y0 - 5.5, g.W, id);
-  S.dimH(X(-w2), X(g.top[0]), y0 - 10, y0 - 5.5, g.top[0] + w2, id); S.P([[X(g.top[0]), y0 - 11], [X(g.top[0]), Y(h2) + 1]], kit.STYLE.center);
-  chain(uniq([-h2, ...g.holes.map((h) => h.at[1]), h2]), (a, c, o) => S.dimV(Y(a), Y(c), xl - 6, xl - 1, c - a, id, o));
+  const chain = (vals, dim) => { for (let i = 1; i < vals.length; i++) dim(vals[i - 1], vals[i], i === 1 ? -1 : i === vals.length - 1 ? 1 : 0); }, us = uniq([-w2, ...g.holes.map((h) => h.at[0]), w2]), y0 = Y(b0), xr = X(a1), xl = X(a0);
+  chain(us, (a, c, o) => S.dimH(X(a), X(c), y0 - 5, Y(-h2) - 1, c - a, id, o)); if (us.length > 2) S.dimH(X(-w2), X(w2), y0 - 15, y0 - 5.5, g.W, id);
+  S.dimH(X(-w2), X(g.top[0]), y0 - 10, y0 - 5.5, Math.abs(g.top[0] + w2), id); S.P([[X(g.top[0]), y0 - 11], [X(g.top[0]), Y(h2) + 1]], kit.STYLE.center);
+  const F = fromFlange(kit, g), own = uniq([-h2, ...g.holes.map((h) => h.at[1]), h2]);
+  if (F) {   // from one flange on the left; the plate's own spaces on the right
+    chain(own, (a, c, o) => S.dimV(Y(a), Y(c), xr + 6, X(w2) + 1, c - a, id, o)); S.dimV(Y(-h2), Y(h2), xr + 13, xr + 6.5, g.H, id);
+    const q = putAcross(S, kit, F.H, F.sets, { U: X, V: Y, x0: xl, x1: xr, id, n, zero: -Math.min(...g.sec.flat().map((p) => p[0])), wall: { x0: x0 - 1, x1: Infinity } }); if (q.lost.length) (S.heightsLost ||= []).push(...q.lost.map((s) => ({ ...s, kind: 'across', marks: [b.mark], where: id })));
+    S.toView(null); return;
+  }
+  chain(own, (a, c, o) => S.dimV(Y(a), Y(c), xl - 6, xl - 1, c - a, id, o));
   const vs = uniq([-h2, g.low[1], g.top[1], h2]); if (vs.length > 2) chain(vs, (a, c, o) => S.dimV(Y(a), Y(c), xr + 6, xr + 1, c - a, id, o)); S.dimV(Y(-h2), Y(h2), xr + 13, xr + 6.5, g.H, id);
   S.toView(null);
 }

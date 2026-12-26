@@ -122,10 +122,10 @@ function figures(texts) {
   return out;
 }
 
-/** A chain's or row's spaces between its stations (its sig 'c…' or 'r…'), so a running dimension still shows its spacings. */
+/** A chain's or row's spaces between its stations (its sig 'c…' or 'r…'; what follows '@' tells it from another alike, one-flange.js), so a running dimension still shows its spacings. */
 function gaps(sig) {
   if (!/^[cr]/.test(sig)) return [];
-  const v = sig.slice(1).split(',').map(Number).filter(Number.isFinite), out = [];
+  const v = sig.slice(1).replace(/@.*$/, '').split(',').map(Number).filter(Number.isFinite), out = [];
   for (let i = 1; i < v.length; i++) out.push(String(Math.round((v[i] - v[i - 1]) * 10) / 10));
   return out;
 }
@@ -136,7 +136,7 @@ function gaps(sig) {
  */
 function stationsOf(g, frames, box) {
   if (!/^[cr]/.test(g.sig)) return {};
-  const f = frames.find((q) => q.view === g.view), v = g.sig.slice(1).split(',').map(Number);
+  const f = frames.find((q) => q.view === g.view), v = g.sig.slice(1).replace(/@.*$/, '').split(',').map(Number);
   if (!f || v.length < 2 || !v.every(Number.isFinite)) return {};
   const at = v.map((s) => (g.dir === 'h' ? f.ax + f.bx * s : f.ay + f.by * s)), lo = g.dir === 'h' ? box.x0 : box.y0, hi = g.dir === 'h' ? box.x1 : box.y1;
   return at.every((p) => p >= lo - 0.5 && p <= hi + 0.5) ? { stations: v, at: at.map(r3) } : {};

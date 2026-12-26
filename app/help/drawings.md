@@ -299,6 +299,23 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 
 **Filler metal of the welds.** The notes of each assembly drawing say which electrode or wire its shop welds take: "Filler metal: E7018 unless said otherwise", and the welds that take another one are named below it. It is what you gave in the [weld list](topic:weld-list#filler-metal). A weld with none reads "not set". Welds made on site are not in these notes, and the symbols on the views do not show the filler metal.
 
+**Heights from one flange.** On the sheet of a beam, each group of holes has its own row of heights beside it, and all of them count from the top flange. A small open circle marks where a row starts. No figure goes to the other flange: a rolled beam is seldom exactly as deep as the tables say. The depth is on the view once, in brackets.
+
+- Choose {{ui:the bottom flange}} beside the tick to count from there. The notes of each sheet say which one it is.
+- The holes of the flanges are measured across from the center line of the web, or from the back of a channel or an angle. In the view from above, the ones that are only in the bottom flange are dashed and have a row of their own, and a note says where holes are in both flanges.
+- A group with no clear place for its row is given in the notes, with its distance from the left end.
+- Plates welded on are given in the same way, by their holes or by their edge. With many holes, the plate has only the ones that place it, and its own drawing has the rest. A plate at an angle to the beam has its heights in the view of the web and in the view square to it. On one that also leans up or down, they run along the plate, and a note says so.
+- The rows take room, and so do the names of the next tick. When the lettered sections no longer fit, the sheet has the views from the ends instead, and a note says so. A larger paper has more room.
+- **Dimensions you moved, hid or added by hand can lose their hold** when you change this tick, since the rows are other ones. The window says how many and on which sheets before you update. They stay in the project and come back if you take the tick away.
+- As before: columns, braces, trusses, round tubes, curved pieces and girders made of plates. Drawings of single parts still give their holes from the lower edge. The two walls of a tube are not told apart.
+
+**What comes to the holes.** On the sheet of a girder or a column, over each group of holes or plates, is the piece fixed there on site: "B12 W14x22 (-75)" is beam B12 with its top 75 below the top of this one. A column, and a piece that slopes, have the marks without levels.
+
+- Every piece with the mark is looked at. When they do not all carry the same, the name reads "B12 W14x22 or B13 W14x22: see the plan", and with more than three, "various: see the plan".
+- It is read from the joints, and from the bolts of the model where there is no joint. What is welded on site without a joint is not named. Holes with no bolt in the model are listed in a note.
+- A name without a clear place is in the notes, and on sheets with three stacked views they all are.
+- When the mark, the profile or the level of the other piece changes, this sheet changes too and shows as changed since its issue.
+
 **Top of steel on plans and elevations.** On a plan, one note gives the level that most beams have. Beside the mark of each beam that differs is how far its top is above or below it: "B4 W14x22 (-75)" is 75 lower. A sloping beam has two figures, first the end at the left of the view, or at the bottom for one that runs up the sheet. On an elevation the figures count from the nearest level, whose name is added where it could be another one. A beam seen on end that slopes says which figure is near and which is far. Levels are rounded to a millimeter or 1/16 in. before they are compared, so the note and the figure beside the mark add up.
 
 - The top is the highest point of the section over the end of the beam's line, before end cuts and copes. Of a double angle it is the higher of the two angles. Pieces of one section welded end to end count as one beam. A camber is not added.

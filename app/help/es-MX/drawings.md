@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, concreto en las plantas, vigas de concreto en planta, dc-concrete, sin pintura, superficie de contacto, enmascarar, descuento, centro a centro
-from: a2998ba4
+from: 917e446a
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -297,6 +297,23 @@ Con la forma nueva activa, {{ui:Cómo se escriben los planos}} tiene una casilla
 - Las zonas van en palabras, sin achurado en las vistas. En los planos de barandales, escaleras y tanques la nota nombra las piezas, sin distancias. En el plano propio de una parte la nota va donde hay espacio. Si no lo hay, un renglón dice en qué plano está.
 
 **Metal de aporte de las soldaduras.** Las notas de cada plano de ensamble dicen qué electrodo o alambre llevan sus soldaduras de taller: "Metal de aporte: E7018 salvo que se indique otro", y debajo se nombran las que llevan otro. Es el que dio en la [lista de soldaduras](topic:weld-list#filler-metal). Una soldadura sin él dice "sin definir". Las soldaduras de obra no van en estas notas, y los símbolos de las vistas no muestran el metal de aporte.
+
+**Alturas desde un solo patín.** En el plano de una viga, cada grupo de agujeros tiene a su lado su propia fila de alturas, y todas se cuentan desde el patín superior. Un pequeño círculo abierto marca dónde empieza la fila. Ninguna cifra va al otro patín: una viga laminada casi nunca tiene exactamente el peralte de las tablas. El peralte está una vez en la vista, entre paréntesis.
+
+- Elija {{ui:el patín inferior}} junto a la casilla para contar desde ahí. Las notas de cada plano dicen cuál es.
+- Los agujeros de los patines se miden a lo ancho desde el eje del alma, o desde la espalda de una canal o un ángulo. En la vista superior, los que están solo en el patín inferior van con línea discontinua y tienen su propia fila, y una nota dice dónde hay agujeros en los dos patines.
+- El grupo cuya fila no tiene un lugar libre va en las notas, con su distancia desde el extremo izquierdo.
+- Las placas soldadas se dan igual, por sus agujeros o por su borde. Si tienen muchos agujeros, llevan solo los que ubican la placa, y su propio plano tiene los demás. Una placa en ángulo con la viga tiene sus alturas en la vista del alma y en la vista de frente a ella. Si además se inclina hacia arriba o hacia abajo, van a lo largo de la placa, y una nota lo dice.
+- Las filas ocupan lugar, y también los nombres de la casilla siguiente. Cuando las secciones con letra ya no caben, el plano tiene en su lugar las vistas de los extremos, y una nota lo dice. Un papel más grande tiene más lugar.
+- **Las cotas que usted movió, ocultó o agregó a mano pueden quedarse sin apoyo** al cambiar esta casilla, porque las filas son otras. La ventana dice cuántas y en qué planos antes de actualizar. Se quedan en el proyecto y vuelven si quita la casilla.
+- Como antes: columnas, arriostres, armaduras, tubos redondos, piezas curvas y trabes hechas de placas. Los planos de piezas sueltas todavía dan sus agujeros desde el borde inferior. Las dos paredes de un tubo no se distinguen.
+
+**Qué llega a los agujeros.** En el plano de una trabe o columna, sobre cada grupo de agujeros o placas está la pieza que se fija ahí en obra: "B12 W14x22 (-75)" es la viga B12, con su cara superior 75 abajo de la de esta. En una columna, y en una pieza inclinada, van las marcas sin niveles.
+
+- Se revisan todas las piezas de la marca. Cuando no todas reciben lo mismo, el nombre dice "B12 W14x22 o B13 W14x22: ver la planta", y si son más de tres, "varias: ver la planta".
+- Se lee de las conexiones, y de los pernos del modelo donde no hay conexión. Lo que se suelda en obra sin una conexión no se nombra. Los agujeros sin perno en el modelo se listan en una nota.
+- El nombre sin un lugar libre va en las notas, y en los planos con tres vistas apiladas van todos ahí.
+- Cuando cambia la marca, el perfil o el nivel de la otra pieza, este plano también cambia y aparece como cambiado desde su emisión.
 
 **Nivel superior del acero en plantas y elevaciones.** En una planta, una nota da el nivel que tiene la mayoría de las vigas. Junto a la marca de cada viga que difiere está cuánto queda arriba o abajo de él: "B4 W14x22 (-75)" está 75 más abajo. Una viga inclinada lleva dos cifras: primero el extremo de la izquierda de la vista, o el de abajo si la viga sube por la hoja. En una elevación las cifras se cuentan desde el nivel más cercano, y se agrega su nombre donde podría ser otro. Una viga inclinada vista de punta dice qué cifra es la de cerca y cuál la de lejos. Los niveles se redondean a un milímetro o a 1/16 de pulgada antes de compararlos, así que la nota y la cifra junto a la marca suman bien.
 

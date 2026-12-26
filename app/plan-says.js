@@ -13,6 +13,7 @@
  *                                        welded: a beam welded to another piece has no mark, so no words of its own, and its top is another one than the note says
  *   elevTops(X, prims, view, levels)       the same against `levels` ([{ name, z }]; none: the levels are not given there) → { given, slopes, deep, welded, print } | null
  *   planNote(q) elevNote(q)                those notes in words
+ *   stepOf() round(z, step) signed(n, step)   the step levels are written in, a level in whole steps, and a difference as it is written
  *   lineOf(X, part) → [start, end]   the ends of a member's line in the model, not of the cut steel
  *   offLine(X, ids)            is the top of steel of some of these beams not on its line? The table of places gives the levels of the line
  *
@@ -89,8 +90,9 @@ function topsOne(X, part) {
   return over(part, line[0]) === null ? null : { start: top(line[0]), end: top(line[1]) };
 }
 
-const stepOf = () => (dimStyle().units === 'ftin' ? SIXTEENTH : 1), round = (z, step) => Math.round(Math.round(z / step * 1e4) / 1e4) + 0;   // 4000.4999999 and 4000.5 are one level
-const signed = (n, step) => (n > 0 ? '+' : '') + lenText(n * step);
+export const stepOf = () => (dimStyle().units === 'ftin' ? SIXTEENTH : 1);
+export const round = (z, step) => Math.round(Math.round(z / step * 1e4) / 1e4) + 0;   // 4000.4999999 and 4000.5 are one level
+export const signed = (n, step) => (n > 0 ? '+' : '') + lenText(n * step);
 export function planBase(tops, z) {
   const level = tops.filter(([a, b]) => a === b).map(([a]) => a), n = new Map(); for (const v of level.length ? level : tops.flat()) n.set(v, (n.get(v) || 0) + 1);
   return [...n].sort((p, q) => q[1] - p[1] || Math.abs(p[0] - z) - Math.abs(q[0] - z) || q[0] - p[0])[0]?.[0] ?? null;
