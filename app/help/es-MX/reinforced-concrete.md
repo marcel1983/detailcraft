@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: e71ea3f3
+from: 62c02a85
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -155,6 +155,38 @@ Donde la columna termina en el nudo, como bajo una azotea, ningún estribo queda
 El reglamento permite un nudo sin estribos solo cuando se cumplen tres cosas: las vigas lo confinan por sus cuatro lados, el marco no es parte de lo que resiste sismos y el edificio no está en la categoría sísmica D, E ni F (15.3.1.1). DetailCraft solo puede ver la primera. Al elegir {{ui:no donde las vigas confinan el nudo por sus cuatro lados}} usted declara las otras dos; si no tiene certeza de ambas, pregunte al ingeniero. Una viga confina un lado cuando cubre tres cuartos de él, sigue más allá de la columna al menos su propio peralte, la atraviesa sin terminar en ella y tiene las varillas y los estribos mínimos (15.2.8). Donde alguna no cumple, el nudo conserva sus estribos y las verificaciones dicen por qué. Sin estribos en el nudo, el último de abajo queda a no más de 75 mm bajo el refuerzo más bajo de la viga menos peraltada (10.7.6.2.2).
 
 No se verifica: la resistencia del nudo, los estribos y amarres contra las varillas de otro elemento (se amarran donde quepan), los traslapes de una columna contra las esperas o la columna de abajo, el tamaño del agregado, que 25.2.1 también pide, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay columna. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
+
+## Vigas de marcos a momento {#beams-of-moment-frames}
+
+La clase de marco la dice el ingeniero, en {{ui:Marco a momento del que son parte las columnas y las vigas (ACI 318, capítulo 18)}} de la pestaña {{ui:Concreto}}, o para una viga en {{ui:Marco a momento}}. El programa nunca la elige, y decirla no cambia ninguna varilla. Las verificaciones de la viga miran entonces más cosas, todas medidas en las varillas como se dibujan:
+
+| Qué | Marco intermedio | Marco especial |
+| --- | --- | --- |
+| Varillas a todo lo largo, arriba y abajo | 2 en cada cara (18.4.2.1) | 2 en cada cara, y el acero mínimo en las dos (18.6.3.1) |
+| Zonas extremas | 2 h desde cada cara (18.4.2.4) | 2 h desde cada cara (18.6.4.1) |
+| Estribos en las zonas | d/4, 8 db de la varilla menor, 24 db del estribo, 300 mm | d/4, 150 mm, 6 db con Grado 420 o 5 db con Grado 550 (18.6.4.4) |
+| Primer estribo | a 50 mm de la cara | a 50 mm de la cara |
+| Entre las zonas | d/2 (18.4.2.5) | d/2 (18.6.4.6) |
+| Ganchos de los estribos | 135° | 135° |
+| Traslapes | sin límite aquí | fuera de los nudos y de 2 h a sus lados, con estribos a d/4 o 100 mm (18.6.3.3) |
+| Tamaño | sin límite aquí | claro libre 4 d, ancho, y cuánto sobresale de la columna (18.6.2.1) |
+| Acero máximo, varillas sujetas | sin límite aquí | 2.5% o 2% (18.6.3.1), y esquinas o estribos suplementarios (18.6.4.2) |
+| Resistencias en las caras | abajo 1/3 de arriba, 1/5 en cualquier lugar (18.4.2.2) | abajo 1/2 de arriba, 1/4 en cualquier lugar (18.6.3.2) |
+
+Por ejemplo, una viga de 300 × 600 mm con 3 #7 abajo, 2 #6 arriba, recubrimiento de 40 mm y estribos #3 necesita zonas de 1200 mm. En un marco especial sus estribos van ahí a no más de 114.3 mm, 6 veces la #6, así que 125 mm no cumple; en un marco intermedio el límite es 134.8 mm, un cuarto del peralte efectivo, y 125 mm basta.
+
+Las zonas empiezan en las caras de lo que sostiene la viga en el modelo: columnas, muros y otras vigas en las que termina o se apoya. Donde descansa en otra viga la verificación lo dice, porque las vigas de un marco especial llegan a columnas. Un extremo que nada sostiene se toma como la punta libre de un voladizo, sin zona ahí, y también se dice. Donde nada sostiene la viga, o dos vigas se cruzan sin columna, la verificación dice qué no se sabe.
+
+Dos botones cambian la viga, cada uno como un solo paso que se puede deshacer, después de decir qué cambiaría y qué fallaría entonces:
+
+- {{ui:Poner estas zonas…}} cambia los ganchos, las zonas y las separaciones de los estribos, y la longitud de apoyo donde un muro o una viga sostiene un extremo. Donde hay traslapes entre las zonas de un marco especial, lleva los estribos de todo ese tramo a 100 mm o menos. {{ui:Poner las zonas en todas las vigas…}} lo hace en todas las vigas de un marco intermedio o especial. Sobre columnas dentro del largo de la viga, las zonas empiezan en las caras solo donde {{ui:Vigas en las columnas}} hace que los estribos paren ahí; eso lo elige usted y el botón solo se lo dice.
+- {{ui:Sacar los traslapes de nudos y zonas…}} es para marcos especiales. Marca los lugares sin traslapes y, donde los pasos iguales no caben entre ellos, escribe los lugares de los traslapes. Dice que no donde un traslape no cabe.
+
+Las resistencias en las caras se calculan solo con las varillas de la viga. Con una losa en el modelo, o con varillas que no consta que estén ancladas, aparecen como no verificadas. La fuerza axial se pide en {{ui:Mayor compresión axial con sismo, Pu (kN)}}: sin ella, esa verificación queda abierta.
+
+:::warning
+No se verifica, y siempre se dice: el cortante que producen las resistencias de los extremos, los nudos y cómo entran en ellos las varillas, los lugares lejos de los extremos donde la viga podría fluir, y que el acero sea ASTM A706. En las vigas no se dibujan más ramas que las dos del estribo, así que una viga de marco especial con cuatro varillas o más en una cara no cumple la verificación de varillas sujetas. Dos límites de ACI 318-25 son más estrictos, el ancho y cuánto sobresale la viga de la columna: una nota lo dice donde solo se cumple una edición. Con el Eurocódigo 2 no se verifica nada de esto. El diseño lo firma un ingeniero.
+:::
 
 ## Varillas de columna bajo una columna más angosta {#column-bars-under-a-narrower-column}
 

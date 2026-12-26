@@ -2,7 +2,7 @@
 title: Armar un pilar rectangular de hormigón
 summary: Ejemplo resuelto de detallado de un pilar rectangular de hormigón en DetailCraft: colóquelo, dele barras longitudinales y cercos, lea las comprobaciones, el solape encima y las marcas de barras, y dibuje su hoja de taller.
 keywords: pilar de hormigón, pilar rectangular, armadura de pilar, barras longitudinales, barras verticales, cercos, estribos, cercos suplementarios, cercos transversales, empalme por solape, solape, barras de arranque, cuantía de pilar, 1 por ciento, 8 por ciento, separación de cercos, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de barras, 8C1, 3C2
-from: 87aea1e4
+from: c8938a0a
 ---
 
 Este tema lleva un pilar cuadrado desde cero hasta un detalle comprobado, dibujado y con su lista de barras. Las reglas generales de vigas, losas y muros están en [Detallar hormigón armado](topic:reinforced-concrete); esto es la parte del pilar, con números que puede reproducir.
@@ -89,7 +89,7 @@ Los cercos en rombo no se hacen: use suplementarios. Un proyecto con otros cerco
 
 ## Pilares de pórticos de momentos
 
-El ingeniero dice si los pilares forman parte de un pórtico ordinario, intermedio o especial de momentos. El programa no puede saberlo y nunca lo elige. Dígalo para el proyecto en {{ui:Pórtico de momentos del que forman parte los pilares (ACI 318, capítulo 18)}}, en la pestaña {{ui:Hormigón}}, o para un pilar en {{ui:Pórtico de momentos}}, donde un pilar también puede ser {{ui:no forma parte del pórtico que resiste sismos}}. Decirlo no cambia ninguna barra. Las comprobaciones del pilar miran entonces más cosas, todas medidas en las barras como se dibujan:
+El ingeniero dice si los pilares forman parte de un pórtico ordinario, intermedio o especial de momentos. El programa no puede saberlo y nunca lo elige. Dígalo para el proyecto en {{ui:Pórtico de momentos del que forman parte los pilares y las vigas (ACI 318, capítulo 18)}}, en la pestaña {{ui:Hormigón}}, o para un pilar en {{ui:Pórtico de momentos}}, donde un pilar también puede ser {{ui:no forma parte del pórtico que resiste sismos}}. Decirlo no cambia ninguna barra. Las comprobaciones del pilar miran entonces más cosas, todas medidas en las barras como se dibujan:
 
 | | Intermedio (18.4.3) | Especial (18.7) |
 | --- | --- | --- |
@@ -115,7 +115,7 @@ Cada hoja de un elemento de hormigón, de una zapata y de la lista de barras, la
 Los nudos sin cercos no van con un pórtico intermedio o especial: esa opción declara que el pórtico no es parte de lo que resiste sismos. La comprobación de cada uno de esos pilares falla entonces y dice qué elegir.
 
 :::warning
-No se comprueba, y siempre se dice: el cortante que producen las resistencias de los extremos, que los pilares sean más resistentes que las vigas, los nudos, los pilares bajo muros que se interrumpen, y que el acero sea ASTM A706. En categoría sísmica D, E o F tampoco se comprueba, para un pilar de pórtico especial sobre una zapata: que sus cercos sigan dentro de la zapata donde está cerca de su borde (18.13.2.4), ni que los ganchos de sus barras miren hacia el centro del pilar (18.13.2.3); las esperas se dibujan hacia fuera. Las vigas de estos pórticos todavía no se revisan. Con el Eurocódigo 2 no se comprueba nada de esto: estas reglas son de ACI 318. Donde no hay vigas en el modelo, se toma como libre toda la altura, y la comprobación lo dice.
+No se comprueba, y siempre se dice: el cortante que producen las resistencias de los extremos, que los pilares sean más resistentes que las vigas, los nudos, los pilares bajo muros que se interrumpen, y que el acero sea ASTM A706. En categoría sísmica D, E o F tampoco se comprueba, para un pilar de pórtico especial sobre una zapata: que sus cercos sigan dentro de la zapata donde está cerca de su borde (18.13.2.4), ni que los ganchos de sus barras miren hacia el centro del pilar (18.13.2.3); las esperas se dibujan hacia fuera. Las vigas de estos pórticos tienen [su propia parte](topic:reinforced-concrete#beams-of-moment-frames). Con el Eurocódigo 2 no se comprueba nada de esto: estas reglas son de ACI 318. Donde no hay vigas en el modelo, se toma como libre toda la altura, y la comprobación lo dice.
 :::
 
 ## Marcas, lista y hoja de taller

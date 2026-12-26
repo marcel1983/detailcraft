@@ -141,6 +141,38 @@ The code lets a joint go without ties only when three things are true: beams hol
 
 Not checked: the strength of the joint, ties and stirrups against the bars of another element (they are tied where they fit), the laps of a column against the starters or the column below, the size of the aggregate, which 25.2.1 asks for too, beams that are not level, and beams that cross where there is no column. Beams that cross at another angle than 90° are left as they are, with a warning.
 
+## Beams of moment frames
+
+The kind of frame is said by the engineer, in {{ui:Moment frame the columns and beams are part of (ACI 318, chapter 18)}} of the {{ui:Concrete}} tab, or for one beam in {{ui:Moment frame}}. The program never chooses it, and saying it changes no bar. The checks of the beam then look at more, all of it measured on the bars as drawn:
+
+| What | Intermediate frame | Special frame |
+| --- | --- | --- |
+| Bars all along, top and bottom | 2 each (18.4.2.1) | 2 each, and the least steel at both faces (18.6.3.1) |
+| End zones | 2 h from each face (18.4.2.4) | 2 h from each face (18.6.4.1) |
+| Stirrups in the zones | d/4, 8 db of the smallest bar, 24 db of the stirrup, 300 mm | d/4, 150 mm, 6 db for Grade 420 or 5 db for Grade 550 (18.6.4.4) |
+| First stirrup | 50 mm from the face | 50 mm from the face |
+| Between the zones | d/2 (18.4.2.5) | d/2 (18.6.4.6) |
+| Hooks of the stirrups | 135° | 135° |
+| Laps | not limited here | outside the joints and 2 h beside them, stirrups at d/4 or 100 mm (18.6.3.3) |
+| Size | not limited here | clear span 4 d, width, and how far it goes past the column (18.6.2.1) |
+| Most steel, bars held | not limited here | 2.5% or 2% (18.6.3.1), and corners or crossties (18.6.4.2) |
+| Strengths at the faces | bottom 1/3 of top, 1/5 anywhere (18.4.2.2) | bottom 1/2 of top, 1/4 anywhere (18.6.3.2) |
+
+For example, a 300 × 600 mm beam with 3 #7 below, 2 #6 above, cover 40 mm and #3 stirrups needs zones of 1200 mm. In a special frame its stirrups there stand no more than 114.3 mm apart, 6 times the #6, so 125 mm fails; in an intermediate frame the limit is 134.8 mm, a quarter of the depth, and 125 mm is enough.
+
+The zones begin at the faces of what holds the beam in the model: columns, walls, and other beams it ends in or lies on. Where it rests on another beam the check says so, because the beams of a special frame go into columns. An end that nothing holds is taken as the free end of a cantilever, with no zone there, and that is said too. Where nothing at all holds the beam, or two beams cross with no column, the check says what is not known.
+
+Two buttons change the beam, each as one step that can be undone, after saying what would change and what would then fail:
+
+- {{ui:Put these zones…}} changes the hooks, the zones and the spacings of the stirrups, and the length of support where a wall or a beam holds an end. Where laps lie between the zones of a special frame, it brings the stirrups there to 100 mm or less all along. {{ui:Put the zones in all the beams…}} does it for every beam of an intermediate or special frame. Over columns inside the length of the beam the zones begin at the faces only where {{ui:Beams at the columns}} makes the stirrups stop there; that choice is yours and the button only tells you.
+- {{ui:Keep the laps out of joints and zones…}} is for special frames. It marks the places without laps and, where equal steps do not fit between them, types the places of the laps. It says no where a lap does not fit.
+
+The strengths at the faces are worked out from the bars of the beam alone. With a slab in the model, or bars that are not known to be anchored, they read as not checked. The axial force is asked for in {{ui:Largest axial compression with earthquake, Pu (kN)}}: without it, that check stays open.
+
+:::warning
+Not checked, and always said: the shear that the strengths of the ends bring, the joints and how the bars go into them, places away from the ends where the beam could yield, and that the steel is ASTM A706. More legs than the two of the stirrup are not drawn in beams, so a special frame beam with four or more bars in one face fails the check of the held bars. Two limits of ACI 318-25 are stricter, the width and how far the beam goes past the column: a note says so where only one edition is met. With Eurocode 2 nothing of this is checked. An engineer signs the design.
+:::
+
 ## Column bars under a narrower column
 
 Where a column stands on a wider one, the bars of the lower column have to come in to lap with those above. {{ui:Column bars under a narrower column}}, under {{ui:Design code and materials}}, says how. With {{ui:bent into the lap with the bars above}}, which new projects have, each bar is bent twice: it slopes in and goes on straight, against its bar of the column above and on the inner side of it. A project that exists keeps its straight bars until you choose. A window first names the columns that would change, those whose bars cannot be bent, and the marks that would be other bars.

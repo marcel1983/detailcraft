@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: e71ea3f3
+from: 62c02a85
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -153,6 +153,38 @@ Donde el pilar termina en el nudo, como bajo una cubierta, ningún cerco queda e
 La norma permite un nudo sin cercos solo cuando se cumplen tres cosas: las vigas lo confinan por sus cuatro lados, el pórtico no es parte de lo que resiste sismos y el edificio no está en la categoría sísmica D, E ni F (15.3.1.1). DetailCraft solo puede ver la primera. Al elegir {{ui:no donde las vigas confinan el nudo por sus cuatro lados}} usted declara las otras dos; si no está seguro de ambas, pregunte al ingeniero. Una viga confina un lado cuando cubre tres cuartos de él, sigue más allá del pilar al menos su propio canto, lo atraviesa sin terminar en él y tiene las barras y los cercos mínimos (15.2.8). Donde alguna no cumple, el nudo conserva sus cercos y las comprobaciones dicen por qué. Sin cercos en el nudo, el último de abajo queda a no más de 75 mm bajo la armadura más baja de la viga de menor canto (10.7.6.2.2).
 
 No se comprueba: la resistencia del nudo, los cercos y estribos contra las barras de otro elemento (se atan donde quepan), los solapes de un pilar contra las esperas o el pilar de abajo, el tamaño del árido, que 25.2.1 también pide, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay pilar. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
+
+## Vigas de pórticos de momentos {#beams-of-moment-frames}
+
+La clase de pórtico la dice el ingeniero, en {{ui:Pórtico de momentos del que forman parte los pilares y las vigas (ACI 318, capítulo 18)}} de la pestaña {{ui:Hormigón}}, o para una viga en {{ui:Pórtico de momentos}}. El programa nunca la elige, y decirla no cambia ninguna barra. Las comprobaciones de la viga miran entonces más cosas, todas medidas en las barras tal como se dibujan:
+
+| Qué | Pórtico intermedio | Pórtico especial |
+| --- | --- | --- |
+| Barras a todo lo largo, arriba y abajo | 2 en cada cara (18.4.2.1) | 2 en cada cara, y el acero mínimo en las dos (18.6.3.1) |
+| Zonas extremas | 2 h desde cada cara (18.4.2.4) | 2 h desde cada cara (18.6.4.1) |
+| Estribos en las zonas | d/4, 8 db de la barra menor, 24 db del estribo, 300 mm | d/4, 150 mm, 6 db con Grado 420 o 5 db con Grado 550 (18.6.4.4) |
+| Primer estribo | a 50 mm de la cara | a 50 mm de la cara |
+| Entre las zonas | d/2 (18.4.2.5) | d/2 (18.6.4.6) |
+| Ganchos de los estribos | 135° | 135° |
+| Solapes | sin límite aquí | fuera de los nudos y de 2 h a sus lados, con estribos a d/4 o 100 mm (18.6.3.3) |
+| Tamaño | sin límite aquí | luz libre 4 d, ancho, y cuánto sobresale del pilar (18.6.2.1) |
+| Acero máximo, barras sujetas | sin límite aquí | 2,5 % o 2 % (18.6.3.1), y esquinas o cercos suplementarios (18.6.4.2) |
+| Resistencias en las caras | abajo 1/3 de arriba, 1/5 en cualquier lugar (18.4.2.2) | abajo 1/2 de arriba, 1/4 en cualquier lugar (18.6.3.2) |
+
+Por ejemplo, una viga de 300 × 600 mm con 3 #7 abajo, 2 #6 arriba, recubrimiento de 40 mm y estribos #3 necesita zonas de 1200 mm. En un pórtico especial sus estribos van ahí a no más de 114,3 mm, 6 veces la #6, así que 125 mm no cumple; en un pórtico intermedio el límite es 134,8 mm, un cuarto del canto útil, y 125 mm basta.
+
+Las zonas empiezan en las caras de lo que sostiene la viga en el modelo: pilares, muros y otras vigas en las que termina o se apoya. Donde descansa en otra viga la comprobación lo dice, porque las vigas de un pórtico especial llegan a pilares. Un extremo que nada sostiene se toma como el extremo libre de un voladizo, sin zona ahí, y también se dice. Donde nada sostiene la viga, o dos vigas se cruzan sin pilar, la comprobación dice qué no se sabe.
+
+Dos botones cambian la viga, cada uno como un solo paso que se puede deshacer, después de decir qué cambiaría y qué fallaría entonces:
+
+- {{ui:Poner estas zonas…}} cambia los ganchos, las zonas y las separaciones de los estribos, y la longitud de apoyo donde un muro o una viga sostiene un extremo. Donde hay solapes entre las zonas de un pórtico especial, lleva los estribos de todo ese tramo a 100 mm o menos. {{ui:Poner las zonas en todas las vigas…}} lo hace en todas las vigas de un pórtico intermedio o especial. Sobre pilares dentro del largo de la viga, las zonas empiezan en las caras solo donde {{ui:Vigas en los pilares}} hace que los estribos paren ahí; eso lo elige usted y el botón solo se lo dice.
+- {{ui:Sacar los solapes de nudos y zonas…}} es para pórticos especiales. Marca los lugares sin solapes y, donde los pasos iguales no caben entre ellos, escribe los lugares de los solapes. Dice que no donde un solape no cabe.
+
+Las resistencias en las caras se calculan solo con las barras de la viga. Con una losa en el modelo, o con barras que no consta que estén ancladas, aparecen como no comprobadas. La fuerza axial se pide en {{ui:Mayor compresión axial con sismo, Pu (kN)}}: sin ella, esa comprobación queda abierta.
+
+:::warning
+No se comprueba, y siempre se dice: el cortante que producen las resistencias de los extremos, los nudos y cómo entran en ellos las barras, los lugares lejos de los extremos donde la viga podría plastificar, y que el acero sea ASTM A706. En las vigas no se dibujan más ramas que las dos del estribo, así que una viga de pórtico especial con cuatro barras o más en una cara no cumple la comprobación de barras sujetas. Dos límites de ACI 318-25 son más estrictos, el ancho y cuánto sobresale la viga del pilar: una nota lo dice donde solo se cumple una edición. Con el Eurocódigo 2 no se comprueba nada de esto. El diseño lo firma un ingeniero.
+:::
 
 ## Barras de pilar bajo un pilar más estrecho {#column-bars-under-a-narrower-column}
 
