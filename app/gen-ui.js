@@ -8,7 +8,7 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { getProfile } from './profiles.js';
-import { commitBoxes } from './num-box.js';
+import { commitBoxes, numSaid } from './num-box.js';
 import { readNum } from './numtext.js';
 import { lenText } from './dim-style.js';
 import { GEN_KINDS, cleanRec, buildGen } from './gen-kinds.js';
@@ -31,7 +31,7 @@ import { editionBox } from './tank-edition.js';
 import { tankWhy, tankJoint, tankRows, tankSaid, tankSum, windButton, quakeButton, quakeWhy, chairButton } from './tank-out-ui.js';
 import { offerChairs } from './tank-anchor.js';
 import { openList } from './tank-open-ui.js';
-import { openSpot } from './gen-tank-open.js';
+import { openPlace } from './gen-tank-open.js';
 import { windPut } from './tank-wind.js';
 import { quakePut } from './tank-quake-put.js';
 
@@ -96,7 +96,7 @@ export function mountGen(ctx) {
       const wrong = (k, i, text, why) => { bad.set(k, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); };
       function input(k, type, opt) {
         const redraw = () => { fill(); soon(); };
-        if (type === 'n') return numIn(draft[k], (v) => { set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
+        if (type === 'n') return numSaid((_, i, text, why) => wrong(k, i, text, why), k, tr(`gen.f.${kind}.${k}`), draft[k], (v) => { bad.delete(k); set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
         if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); i.setAttribute('list', 'dc-gen-secs'); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }   // typed or picked from the list: a list of thousands in every field would be slow
         if (type === 'm') return selectIn(materialOptions(), draft[k], (v) => { set(k, v); soon(); });
         if (type === 'c') return selectIn((opt.offer?.(draft) || opt.list).map((v) => [v, SPIRAL_RULES[v]?.name || tr(`gen.c.${kind}.${k}.${v}`)]), String(draft[k]), (v) => { set(k, v); opt.then?.(draft); redraw(); });
@@ -120,8 +120,9 @@ export function mountGen(ctx) {
       }
       /** The openings of the tank, as a list. */
       function openings() {
-        return openList(draft, { selectIn, numIn, textIn, field, materialOptions, print, change: (at) => { fill(); soon(); if (at) fields.querySelector(at === 'add' ? '[data-open-add] button' : `[data-gen-field="${at}"]`)?.focus(); },
-          spot: (k, size) => { const r = rec(); return !!r && openSpot(k, size, r, buildGen(r, buildOpts(s, r, profileOf)), profileOf); } });
+        return openList(draft, { selectIn, textIn, field, materialOptions, print, change: (at) => { fill(); soon(); if (at) fields.querySelector(at === 'add' ? '[data-open-add] button' : `[data-gen-field="${at}"]`)?.focus(); },
+          bad, refuse: wrong,
+          spot: (k, size) => { const r = rec(); return !!r && openPlace(k, size, r, (q) => buildGen(q, buildOpts(s, q, profileOf)), profileOf); } });
       }
       /** The place from the model's own lines: two crossings for a truss, a grid for frames. */
       function placing() {

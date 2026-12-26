@@ -14,7 +14,7 @@ import { isApi } from './tank/values.js';
 import { windFail, windPart, windLines, speedText } from './tank/wind-words.js';
 import { quakeFail, quakePart, quakeLines, groundText, groupText } from './tank/quake-words.js';
 import { chairFail, chairLines } from './tank/anchor-words.js';
-import { openFails } from './tank/open-words.js';
+import { openFails, openLeft } from './tank/open-words.js';
 
 const W = (k, o) => t('sheet.gen.tank.' + k, o), C = (k, o) => t('gen.tank.calc.' + k, o);
 const m3 = (v) => (v === null || v === undefined ? '-' : W('m3', { v: (Math.round(v * 10) / 10).toFixed(1), bbl: Math.round(v / 0.158987294928) }));
@@ -23,7 +23,7 @@ const m3 = (v) => (v === null || v === undefined ? '-' : W('m3', { v: (Math.roun
 export const TAKEN = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum' };
 /** What does not comply, piece by piece. */
 export function failsOf(rec, r, say) {
-  const res = r.stats?.calc, out = res ? shortOf(rec, res, say) : [], had = new Set(out.map(([, why]) => bare(why))), put = (part, why) => { if (!out.some((q) => q[0] === part && bare(q[1]) === bare(why))) out.push([part, why]); };
+  const res = r.stats?.calc, out = [...(res ? shortOf(rec, res, say) : []), ...openFails(r.stats?.open || [], rec.units, say)], had = new Set(out.map(([, why]) => bare(why))), put = (part, why) => { if (!out.some((q) => q[0] === part && bare(q[1]) === bare(why))) out.push([part, why]); };
   if (res) for (const [list, n] of byText(res, say, (n) => UNLESS.has(n.code))) put(list, n);
   for (const p of r.problems) { if (p.code === 'tank-piece') { if (!had.has(bare(p.fills.why))) put(first(p.fills.part), p.fills.why + '.'); } else if (AGAINST[p.code]) put(say(AGAINST[p.code]), say('gen.prob.' + p.code, p.fills)); }
   return out;
@@ -43,7 +43,7 @@ function shortOf(rec, res, say) {
   const w = inWords(say, rec.code), P = [...(rec.bottom ? [res.bottom, res.ring] : []), ...(rec.top || rec.cover ? [res.top] : [])], part = (p) => say('gen.tank.calc.part.' + p.id), out = res.courses.filter((c) => c.fails?.length).map((c) => [say('gen.tank.calc.part.courses', { n: 1, list: String(c.n) }), courseText(c, res, say)]);
   for (const p of P) { if (p.status === 'short') out.push([part(p), pieceText(p, res, w)]); for (const q of p.rows || []) if (q.ok === false) out.push([part(p), rowText(q, res, w)]); }
   if (rec.bottom && res.foot && !['enough', 'unsaid'].includes(res.foot.status)) out.push([part(res.foot), footText(res.foot, res, w)]);
-  for (const f of res.wind?.fails || []) out.push([windPart(f.part, say), windFail(f, res, say)]); for (const f of res.quake?.fails || []) out.push([quakePart(f.part, say), quakeFail(f, res, say)]); for (const q of res.chairs?.fails || []) out.push([say('gen.tank.chair.part'), chairFail(q, res, say)]); out.push(...openFails(res.openings || [], res.v.units, say)); return out;
+  for (const f of res.wind?.fails || []) out.push([windPart(f.part, say), windFail(f, res, say)]); for (const f of res.quake?.fails || []) out.push([quakePart(f.part, say), quakeFail(f, res, say)]); for (const q of res.chairs?.fails || []) out.push([say('gen.tank.chair.part'), chairFail(q, res, say)]); return out;
 }
 
 export function wordsOf(rec, r) {
@@ -69,5 +69,5 @@ export function wordsOf(rec, r) {
   const bad = failsOf(rec, r, t).map(([who, s]) => who + ': ' + bare(s) + '.'), courseNotes = res ? byText(res, t, (n) => !UNLESS.has(n.code)).map(([who, s]) => who + ': ' + s) : [];   // such as the inch plate that the buyer has to approve
   const HERE = { ...TAKEN, 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, sums = { ...res, summary: { ...res?.summary, pieces: false, baseOpen: false, wind: false, quake: false, chairs: false, openings: false } };   // as the form says it: what fails follows here
   const notes = res ? [verdict(sums, (k, o) => t(HERE[k] || k, o)), ...bad, ...courseNotes, W('note.report')] : [W('note.none'), ...bad];
-  return { data: rows, courses: { heads, rows: table, note }, weights, notes, open: res ? res.open.map((o) => openText(o, res, t)) : [W('open.all')] };
+  return { data: rows, courses: { heads, rows: table, note }, weights, notes, open: res ? res.open.map((o) => openText(o, res, t)) : [W('open.all'), ...openLeft(st.open || []).filter(() => st.open?.length).map((o) => openText(o, res, t))] };
 }

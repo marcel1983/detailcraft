@@ -61,6 +61,12 @@ export function standing({ z, at }, me, all) {
   return { gaps, hits };
 }
 export const wrongIn = (s) => s.hits.length > 0 || s.gaps.some((g) => g.least !== null && g.v < g.least - 0.05);
-/** The nearest angle, by whole steps of 1 degree, or of a quarter in a crowded shell; and the nearest height, by 5 mm in the same course. */
+/** The nearest angle, by whole steps of 1 degree, or of a quarter in a crowded shell; and the nearest height, by 5 mm; there(z) → { me, all } at another height, null where it cannot be: another course has another plate. */
 export function freeAngle(o, me, all) { for (const by of [5, 1, 0.25]) for (let d = by; d <= 180; d += by) for (const s of [1, -1]) { const at = by === 5 ? Math.round(o.at / 5) * 5 + s * d : o.at + s * d, a = ((at % 360) + 360) % 360; if (!wrongIn(standing({ z: o.z, at: a }, me, all))) return Math.round(a * 100) / 100; } return null; }
-export function freeHeight(o, me, all, least = 0) { const from = Math.round(o.z / 5) * 5; for (let d = 0; d <= all.high; d += 5) for (const s of [1, -1]) { const z = from + s * d; if (z >= Math.max(50, least) && z < all.high && !wrongIn(standing({ z, at: o.at }, me, all))) return z; } return null; }
+export function freeHeight(o, me, all, least = 0, there = null) {
+  const from = Math.round(o.z / 5) * 5, course = (z) => all.rows.findIndex((r) => z < r.z1), by = new Map([[course(o.z), { me, all }]]);
+  for (let d = 0; d <= all.high; d += 5) for (const s of [1, -1]) {
+    const z = from + s * d; if (z < Math.max(50, least) || z >= all.high) continue; const c = course(z); if (!by.has(c)) by.set(c, there ? there(z) : { me, all }); const q = by.get(c);   // its pad, welds and distances are those of the plate it would be in
+    if (q && !wrongIn(standing({ z, at: o.at }, q.me, q.all))) return z;
+  } return null;
+}

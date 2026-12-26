@@ -259,7 +259,7 @@ function make(rec, H, t) {
   // ---- the openings ----
   const inner = [], ops = [];
   for (const [i, o] of (rec.ops || []).entries()) { const q = opening(V, o, tessellate(fit0.outline.pts, 2)); if (q.code) return bad(q.code, { n: i + 1, ...q }); ops.push(q); inner.push(q.loop); }
-  for (let i = 0; i < ops.length; i++) for (let j = i + 1; j < ops.length; j++) if (Math.hypot(ops[i].c[0] - ops[j].c[0], ops[i].c[1] - ops[j].c[1]) < ops[i].r + ops[j].r + 2 * t) return bad('op-near', { n: i + 1, m: j + 1 });
+  for (let i = 0; i < ops.length; i++) for (let j = i + 1; j < ops.length; j++) if (Math.hypot(ops[i].c[0] - ops[j].c[0], ops[i].c[1] - ops[j].c[1]) < ops[i].r + ops[j].r + (telltale(rec, ops[i]) || telltale(rec, ops[j]) ? 5 : 2 * t)) return bad('op-near', { n: i + 1, m: j + 1 });
   V.ops = ops; V.outline = inner.length ? { pts: fit0.outline.pts, inner } : fit0.outline; V.sides = tags; V.L = fit0.L; V.w = fit0.w; V.ring = fit0.outline.pts;
   // ---- the plane that touches it in the middle, with the pattern's own directions ----
   const Pm = V.mid(m, 0.5), Nm = V.normal(m, 0.5), Rm = norm(sub(R[m].B, R[m].A)), Tm = cross(Rm, Nm), fr = dir2(lie[m]), ft = [fr[1], -fr[0]], xx = norm(add(mul(Tm, ft[0]), mul(Rm, fr[0]))), uu = norm(add(mul(Tm, ft[1]), mul(Rm, fr[1]))), pm = V.flat(m, 0.5);
@@ -304,6 +304,9 @@ function coarse(R, F, t) {
   return [...new Set(out)];
 }
 
+/** The telltale hole of a round pad: drilled, and only to let a leak be seen. What is asked between openings, by the thickness, is not asked of it. */
+const telltale = (rec, o) => !!rec.rim && o.d <= 10;
+
 /** One opening on the plate: { loop, c, r, s, f, poly: the same in (s, f), axis: [point, direction] } or { code }. */
 function opening(V, o, ring) {
   const { rec, H, t, n, R } = V, z = o.z, off = rec.off || [0, 0], C = [off[0] * z / H, off[1] * z / H, z], want = cs(o.at), fz = (i) => { const g = R[i]; return (z - g.A[2]) / (g.B[2] - g.A[2]); };
@@ -329,7 +332,7 @@ function opening(V, o, ring) {
     // what the pipe needs through the whole thickness: the farthest of the three, all round
     polar = Array.from({ length: K }, (_, j) => { const a = 2 * Math.PI * j / K; return Math.max(...loops.map((l) => rayTo(l, c, a))); });
   }
-  const poly = polar ? polar.map((q, j) => { const a = 2 * Math.PI * j / polar.length; return [c[0] + q * Math.cos(a), c[1] + q * Math.sin(a)]; }) : null, r = polar ? Math.max(...polar) : rp, keep = Math.max(t, 5);
+  const poly = polar ? polar.map((q, j) => { const a = 2 * Math.PI * j / polar.length; return [c[0] + q * Math.cos(a), c[1] + q * Math.sin(a)]; }) : null, r = polar ? Math.max(...polar) : rp, keep = telltale(rec, o) ? 5 : Math.max(t, 5);
   const loop = poly ? smooth(poly) : [[r3(c[0] - rp), r3(c[1]), 1], [r3(c[0] + rp), r3(c[1]), 1]], pts = tessellate(loop, 5);
   if (pts.some((p) => !inPolygon(p, ring)) || pts.some((p) => ring.some((a, j) => segDist(p, a, ring[(j + 1) % ring.length]) < keep))) return { code: 'op-edge', keep };
   return { loop, c, r, s, f, P, axis, d: o.d, aim: o.aim, width: Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0])), height: Math.max(...pts.map((p) => p[1])) - Math.min(...pts.map((p) => p[1])) };

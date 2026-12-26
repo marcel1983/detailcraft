@@ -52,7 +52,7 @@ export function tankTables(res, { t: plain, date = '' }) {
   if (res.wind) T.push(...windTables(res, t, ref));
   if (res.quake) T.push(...quakeTables(res, t, ref));
   if (res.chairs) T.push(...chairTables(res, t, ref));
-  if (res.openings) T.push(...openTables(res, t));
+  if (res.openings) T.push(...openTables(res, t, ref));
 
   // what has to be known, the same thing said once
   const said = new Map(); for (const [who, list] of [['', res.notes], ...res.courses.map((c) => [c.n, c.notes]), ...[res.bottom, res.ring, top, ...(res.foot ? [res.foot] : [])].map((p) => [k('part.' + p.id), p.notes])]) for (const n of list) { const s = noteText(n, t, sys, v.code), key = s + '|' + ref(n.ref), q = said.get(key) || { who: [], s, r: ref(n.ref) }; if (who) q.who.push(who); said.set(key, q); }
