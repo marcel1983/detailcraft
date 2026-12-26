@@ -24,6 +24,8 @@ const FIELD = {
   bolts: { d: 'cmp.f.d', length: 'cmp.k.cut', grade: 'cmp.f.grade' }, welds: { size: 'cmp.f.size', type: 'cmp.f.type', sizeFar: 'cmp.f.far', len: 'cmp.f.len', pitch: 'cmp.f.pitch', sides: 'cmp.f.sides' }, levels: { z: 'cmp.f.z', name: 'app.f.name' }, grids: { at: 'cmp.f.at', label: 'app.f.name', depth: 'cmp.f.depth' }, phases: { name: 'app.f.name' },
 };
 const ANY = { phase: 'cmp.k.phase', name: 'app.f.name', label: 'app.f.name', hidden: 'cmp.f.hidden' }, PLAIN = new Set(['no', 'rotation', 'dir', 'starters.nx', 'starters.ny', 'n']);
+/** The key of a setting's name, or '': for who says it somewhere else (server/naming.mjs). */
+export const fieldKey = (list, f) => (Object.hasOwn(FIELD, list) && Object.hasOwn(FIELD[list], f) ? FIELD[list][f] : Object.hasOwn(ANY, f) ? ANY[f] : '');
 const num = (v) => String(Math.round(v * 1000) / 1000), mm = (v) => (Number.isFinite(v) ? lenText(Math.round(v * 10) / 10) : String(v)), signed = (v) => (v > 0 ? '+' : '\u2212') + mm(Math.abs(v)), none = () => t('cmp.none'), val = (v) => (v === null || v === undefined || v === '' ? none() : typeof v === 'boolean' ? t(v ? 'cmp.yes' : 'cmp.no') : typeof v === 'number' ? num(v) : String(v).slice(0, 80));
 export const kgText = (kg, sign = false) => (sign ? (kg > 0 ? '+' : kg < 0 ? '\u2212' : '') : '') + weightText(sign ? Math.abs(kg) : kg) + ' ' + weightUnit();
 const by = (d) => ['x', 'y', 'z'].map((a, i) => (Math.abs(d[i]) > 0.5 ? a + ' ' + signed(d[i]) : '')).filter(Boolean).join(', ');

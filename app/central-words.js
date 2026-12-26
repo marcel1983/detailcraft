@@ -6,6 +6,7 @@
  *   thing(what) → 'Beam b3 (W16X31), A/1–2' · FIELD(field, list) · ofConcrete(field) → 'width', '' when there is no word · plainly(value, field) · value(json)
  *   mayText({ rights, phases, kinds, zones, places }) → what a person may do      zonesText(names) → 'North, Stair tower'      nearText({ by, n, list }) → a line for each joint that follows (server/near.mjs)
  *   whyMore(b, what, base) → the words for a refusal by zone or because somebody has reserved the piece (reserve.js), or '' for any other (central-rights.js limitWhy)
+ *   did(d) → one thing an edit did      fieldsText(fields, list) → 'section: W16X31 → W18X35'
  *   errText(e) → why the server did not do what a window asked for; e: { code, more } with what it answered, or an error of the line
  *   dot(s) → 'until 4:21 p.m.', not 'p.m..'
  *   sortsText([[sort, n]]) → '180 × Beam, 60 × Column' (central-guard.js judge)      kindsText(kinds) → 'members, joints'
@@ -45,13 +46,21 @@ export function sayBars(f, v) {
 export const plainly = (v, f) => sayBars(f, v) || (typeof v === 'string' && f === 'position' && has('app.pos.' + v) ? t('app.pos.' + v) : value(v === null || v === undefined ? null : JSON.stringify(v)));
 /** A value as people read it. */
 export const value = (s) => { if (s === null) return t('central.join.empty'); let v; try { v = JSON.parse(s); } catch { return s + '…'; } return typeof v === 'string' ? v || t('central.join.empty') : typeof v === 'number' ? v.toLocaleString(document.documentElement.lang, { maximumFractionDigits: 3 }) : typeof v === 'boolean' ? t(v ? 'central.yes' : 'central.no') : Array.isArray(v) && v.every((x) => typeof x === 'number') ? v.map((x) => +x.toFixed(2)).join('; ') : s; };
+/** A label of a form inside a sentence: without its unit, and small. */
+const inline = (s) => { const w = s.replace(/ \([^()]*\)$/, ''); return /^\p{Lu}\p{Ll}/u.test(w) ? w[0].toLowerCase() + w.slice(1) : w; };
+/** A setting that brings the key of its own name (server/values.mjs), or that is inside another: 'cuts (length)'. */
+const nameOf = (f, list) => { if (f.word && has(f.word)) return inline(t(f.word)); const s = String(f.field), i = s.indexOf('.'); return i > 0 && !String(list).startsWith('rc') && !has('central.field.' + s) && has('central.field.' + s.slice(0, i)) ? t('central.field.in', { field: t('central.field.' + s.slice(0, i)), part: s.slice(i + 1) }) : FIELD(s, list); };
+const chosen = (f, v) => { const k = typeof v === 'number' && String(f.field).startsWith('params.') ? 'app.conn.choice.' + f.field.slice(7).toLowerCase() + '.' + v : ''; return k && has(k) ? inline(t(k)) : f.field === 'type' && typeof v === 'string' && has('app.type.' + v) ? inline(t('app.type.' + v)) : plainly(v, f.field); };
+/** Settings that are other now, and one thing an edit did (server/naming.mjs describe). */
+export const fieldsText = (l, list) => [...new Set(l.map((f) => { const name = nameOf(f, list); if (f.part) return t('central.did.part.' + (f.part === 'del' ? 'del' : 'add'), { field: name }) + (f.what ? ' (' + f.what + ')' : ''); return 'to' in f && !(list === 'loads' && TRUCK.includes(f.field)) ? t(f.lost ? 'central.did.set.lost' : 'central.did.set', { field: name, from: f.lost ? '' : chosen(f, f.from), to: chosen(f, f.to) }) : name; }))].join('; ');
+export const did = (d) => (d.how === 'set' ? (d.fields.length ? t('central.did.of', { what: thing(d.what), did: fieldsText(d.fields, d.what.list) + (d.more ? '; ' + t('central.did.more', { n: d.more }) : '') }) : thing(d.what)) : t('central.did.' + d.how, { what: thing(d.what) }));
 export const sortsText = (l) => l.map(([s, n]) => { const k = s.startsWith('m:') ? 'app.type.' + s.slice(2) : 'central.thing.' + s; return `${n} × ${t(has(k) ? k : 'central.thing.members')}`; }).join(', ');
 export const kindsText = (l) => (l.length ? l.map((k) => t(has('central.kind.' + k) ? 'central.kind.' + k : 'central.kinds.none')).join(', ') : t('central.kinds.none'));
 export const zonesText = (l) => (l?.length ? l.map((s) => '“' + s + '”').join(', ') : t('central.kinds.none'));
 /** “p.m.” at the end of a sentence has its period already. */
 export const dot = (s) => s.replace(/\.\.(?=\s|$)/g, '.');
 const till = (ms) => { const d = new Date(ms); return Number.isNaN(+d) ? '—' : d.toLocaleString(globalThis.document?.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }); };
-export const whyMore = (b, what, base = 'central.why') => (b?.code === 'reserved' ? dot(t(base + '.reserved', { what, piece: b.what && typeof b.what === 'object' ? thing(b.what) : '—', by: b.by || t('live.someone'), until: till(b.until) })) : b?.code === 'zone' ? t(base + '.zone' + (!b.zones?.length ? '.none' : b.left ? '.left' : ''), { what, piece: b.what && typeof b.what === 'object' ? thing(b.what) : '—', zones: zonesText(b.zones) }) : b?.code === 'whole' && b.of === 'zones' ? t(base + '.whole.zones', { what }) : '');
+export const whyMore = (b, what, base = 'central.why') => (b?.code === 'reserved' ? dot(t(base + '.reserved' + (b.near ? '.near' : ''), { what, piece: b.what && typeof b.what === 'object' ? thing(b.what) : '—', by: b.by || t('live.someone'), until: till(b.until) })) : b?.code === 'zone' ? t(base + '.zone' + (!b.zones?.length ? '.none' : b.left ? '.left' : ''), { what, piece: b.what && typeof b.what === 'object' ? thing(b.what) : '—', zones: zonesText(b.zones) }) : b?.code === 'whole' && b.of === 'zones' ? t(base + '.whole.zones', { what }) : '');
 export function nearText(b) {
   const by = String(b.by || '') || t('live.someone'), list = (Array.isArray(b.list) ? b.list.slice(0, 20) : []).filter((x) => x?.what && x.on && typeof x.what === 'object' && typeof x.on === 'object'), l = list.map((x) => t(x.res ? 'central.near.res' : 'central.near', { by, what: thing(x.what), on: thing(x.on) }));
   if (b.n > list.length) l.push(t('central.near.rest', { by, n: b.n - list.length })); return l;
