@@ -33,6 +33,7 @@ export const COMMANDS = [
   C('file.close', 'file', 'bi-x-square', T('close')),   // 0.12 FX.666 (m-1711): close the open model
   C('file.save-older', 'file', 'bi-clock-history', T('save-older')),   // 0.11 DC.27
   C('file.sample', 'file', 'bi-buildings', T('sample')),
+  C('file.sample-tank', 'file', 'bi-database', T('sample-tank')),
 
   C('place.select', 'place', 'bi-cursor', T('tool:select'), { defKeys: ['V'] }),
   C('place.beam', 'place', 'bi-dash-lg', T('tool:beam'), { defKeys: ['B'] }),
@@ -145,7 +146,7 @@ const m = (label, items) => ({ label: 'input.m.' + label, items });
 const tab = (label, panels) => ({ label: 'input.m.' + label, panels: panels.map(([l, items, more]) => ({ label: 'input.m.' + l, items, ...(more ? { more } : {}) })) });
 const sm = (id) => ({ id, size: 'sm' });
 
-const FILE_MENU = ['file.new', 'file.open', 'file.import', 'place.background', 'place.refmodel', 'place.cloud', 'file.sample', '-', 'file.save', 'file.save-older', 'file.close', '-', 'app.settings', 'app.palette', 'app.help', 'app.about'];
+const FILE_MENU = ['file.new', 'file.open', 'file.import', 'place.background', 'place.refmodel', 'place.cloud', 'file.sample', 'file.sample-tank', '-', 'file.save', 'file.save-older', 'file.close', '-', 'app.settings', 'app.palette', 'app.help', 'app.about'];
 
 export const STYLES = {
   detailcraft: {
@@ -180,7 +181,7 @@ export const STYLES = {
       'output.ifc': ['IFCOUT', 'IFC'], 'output.ids': ['IDS', 'IDSCHECK'], 'output.usd': ['USDOUT', 'USD'], 'output.nc': ['NC', 'DSTV'], 'output.bom': ['BOM'], 'output.shop': ['SHOP', 'SHOPDRAWING'],
       'output.drawings': ['DRAWINGS', 'PLOT'], 'output.bending': ['BENDING'], 'output.report': ['REPORT'], 'output.xlsx': ['XLSX'], 'output.weldlist': ['WELDLIST'], 'output.kiss': ['KISS'], 'output.exchange': ['EXCHANGE'], 'output.bcf': ['BCF'], 'output.cutdxf': ['CUTDXF'], 'output.nc-check': ['NCCHECK'],
       'view.3d': ['3D'], 'view.plan': ['PLAN'], 'view.elevation': ['ELEVATION', 'ELEV'], 'view.fit': ['ZOOM', 'Z', 'ZE'],
-      'file.new': ['NEW'], 'file.open': ['OPEN'], 'file.import': ['IMPORT', 'IFCIN'], 'file.save': ['SAVE', 'QSAVE'], 'file.sample': ['SAMPLE'],
+      'file.new': ['NEW'], 'file.open': ['OPEN'], 'file.import': ['IMPORT', 'IFCIN'], 'file.save': ['SAVE', 'QSAVE'], 'file.sample': ['SAMPLE'], 'file.sample-tank': ['SAMPLETANK'],
       'app.settings': ['OPTIONS', 'SETTINGS'], 'app.help': ['HELP'],
     },
     // the classic program: the middle button pans the plan and elevations; in 3D the middle button pans, Shift + middle orbits

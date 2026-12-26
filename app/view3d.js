@@ -544,7 +544,7 @@ export class View3D {
       const a = v3(b.axis), back = a.clone().negate(), at = (s) => v3(b.head).addScaledVector(a, s), H = hardware(b), hex = H ? H.across / 1.6 : b.d, disc = H?.washerOd ? H.washerOd / 2 : b.d, T = H ? H.washer : WASHER_T * b.d, N = H ? H.nut : NUT_H * b.d;
       if (b.kind === 'ANCHORBOLT') {
         if (!(b.proj > 0)) continue;
-        const w = H && b.plateWasher ? 0 : T; if (w) discs.push([b, at(b.proj), back, w, disc]); hexes.push([b, at(b.proj - w), back, N, hex]);   // under a plate washer there is no round one
+        const w = H && b.plateWasher ? 0 : T; if (w) discs.push([b, at(b.proj), back, w, disc]); hexes.push([b, at(b.proj - w), back, N, hex]); if (b.lock) hexes.push([b, at(b.proj - w - N), back, N, hex]);   // under a plate washer there is no round one; a second nut on the first
         if (b.level > 0) { if (T) discs.push([b, at(b.level), a, T, disc]); hexes.push([b, at(b.level + T), a, N, hex]); }   // the leveling nut under the plate
       } else {
         const under = b.pack?.head || 0, far = b.grip + (b.pack?.nut || 0);   // washers over slots (conn-slots.js)

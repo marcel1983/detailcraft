@@ -377,7 +377,7 @@ export function build(state, opts = {}) {
     finish(madeP);
     if (plk !== null) { if (!plSeen.has(p.r)) plSeen.set(p.r, []); plSeen.get(p.r)[p.i] = { plk, part: madeP }; }
   }
-  for (const b of state.bolts || []) bolts.push({ conn: null, loose: b.id, d: b.d, length: b.length, grip: 0, grade: b.grade, head: b.head, axis: b.axis, kind: b.kind, phase: b.phase || 1 });
+  for (const b of state.bolts || []) bolts.push({ conn: null, loose: b.id, d: b.d, length: b.length, grip: 0, grade: b.grade, head: b.head, axis: b.axis, kind: b.kind, phase: b.phase || 1, ...(b.proj > 0 ? { proj: b.proj, std: 1, ...(b.onPlate ? { plateWasher: true } : {}), ...(b.lock ? { lock: true } : {}) } : {}) });   // a tank's rod knows its nuts (tank-anchor.js)
   let rooms = null;
   for (const st of state.stairs || []) {
     const g = stairGeometry(st, (name) => getProfile(name, state.profiles), st.joints ? steelOf(parts) : null), idOf = (k) => (k[0] === '@' ? k.slice(1) : st.id + '.' + k);   // '@': a part of the model its joints go to

@@ -7,7 +7,7 @@
  *     the grade of the bolt they go on. kg = what the row weighs, an estimate, or null where the table below has no such fastener;
  *     a bolt's has its nut in it, so a nut's row says none.
  *   hardwareOf(bolt) → { nuts, washers }   what the model has on a bolt, the same the 3D view draws: one nut and one washer where a
- *     connection or a stair gives it its grip, or an anchor rod its projection over the plate. An anchor rod under a plate washer has no
+ *     connection or a stair gives it its grip, or an anchor rod its projection over the plate. An anchor rod with a lock nut (a tank's) has two. An anchor rod under a plate washer has no
  *     other (the plate washer is a part of its own, in the parts list). A loose bolt says nothing of what it holds: none.
  *   boltKg(d, length, grade) → kg of one bolt with its nut, or null; washerKg(d, grade) → kg of one washer, or null
  *   weldMetal(weld, built) → { kg, area, length } or null      see below
@@ -49,7 +49,7 @@ export const washerKg = (d, grade) => { const r = rowOf(d, grade); return r ? r.
 export function hardwareOf(b) {
   const held = b.kind === 'ANCHORBOLT' ? b.proj > 0 : b.grip > 0;
   const below = held && b.level > 0 ? 1 : 0;   // a leveling nut and its washer under the base plate (conn-base.js)
-  return { nuts: (held ? 1 : 0) + below, washers: (held && !b.plateWasher ? 1 : 0) + below + (b.rounds || 0), ...(b.thick ? { thick: b.thick } : {}) };   // rounds, thick: over a slot or an oversize hole (conn-slots.js)
+  return { nuts: (held ? (b.lock ? 2 : 1) : 0) + below, washers: (held && !b.plateWasher ? 1 : 0) + below + (b.rounds || 0), ...(b.thick ? { thick: b.thick } : {}) };   // rounds, thick: over a slot or an oversize hole (conn-slots.js)
 }
 
 export function fastenerRows(bolts) {

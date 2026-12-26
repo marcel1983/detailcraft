@@ -28,7 +28,8 @@ import { reportButtons } from './tank-report-ui.js';
 import { changed } from './gen-tank-sheet-kit.js';
 import { unrollTank, unrollPicture } from './tank-unroll.js';
 import { editionBox } from './tank-edition.js';
-import { tankWhy, tankJoint, tankRows, tankSaid, tankSum, windButton, quakeButton, quakeWhy } from './tank-out-ui.js';
+import { tankWhy, tankJoint, tankRows, tankSaid, tankSum, windButton, quakeButton, quakeWhy, chairButton } from './tank-out-ui.js';
+import { offerChairs } from './tank-anchor.js';
 import { windPut } from './tank-wind.js';
 import { quakePut } from './tank-quake-put.js';
 
@@ -177,7 +178,7 @@ export function mountGen(ctx) {
         }
         if (tank) rows.push(...tankRows(st));
         const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v', dataset: { genOut: k.slice(8) } }, v));
-        const q = kind === 'spiral' && SPIRAL_RULES[r.rule], c = q?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, tr('gen.cite.spiral', { ref: c.ref, w: lenText(q.width), r: lenText(q.riser), h: lenText(q.head), g: lenText(q.going), at: lenText(q.at) }) + ` (${tr('plant.checked.' + c.checked)})`)] : []), ...(tank ? [el('div', { className: 'dc-actions', dataset: { tankReps: '' } }, ...reportButtons({ root, download, print, safeName }, () => ({ rec: r, r: m, id: gid, made: !!had && JSON.stringify(cleanRec(had.rec)) === JSON.stringify(r), hand: had ? changed(ST.model.state, had) : 0 }))), ...windButton(st.calc, windPut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.wind.put.done')); }), ...quakeButton(st.calc, quakePut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.quake.put.done')); }), ...tankSaid(st, r)] : []));
+        const q = kind === 'spiral' && SPIRAL_RULES[r.rule], c = q?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, tr('gen.cite.spiral', { ref: c.ref, w: lenText(q.width), r: lenText(q.riser), h: lenText(q.head), g: lenText(q.going), at: lenText(q.at) }) + ` (${tr('plant.checked.' + c.checked)})`)] : []), ...(tank ? [el('div', { className: 'dc-actions', dataset: { tankReps: '' } }, ...reportButtons({ root, download, print, safeName }, () => ({ rec: r, r: m, id: gid, made: !!had && JSON.stringify(cleanRec(had.rec)) === JSON.stringify(r), hand: had ? changed(ST.model.state, had) : 0 }))), ...windButton(st.calc, windPut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.wind.put.done')); }), ...chairButton(st.calc, offerChairs(st.calc, r), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.chair.put.done')); }), ...quakeButton(st.calc, quakePut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.quake.put.done')); }), ...tankSaid(st, r)] : []));
         for (const d of doorsAt(T.model.state, r, m)) msgs.append(line('', tr(d.from && d.to ? 'gen.door.at' : 'gen.door.bay', { wall: tr('gen.wall.' + d.wall), bay: d.bay, from: d.from, to: d.to })));
         draw(); clashing(T);
       }
@@ -238,4 +239,4 @@ export function mountGen(ctx) {
   }
   return { openGen };
 }
-const HINTS = new Set(['truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-quake']);
+const HINTS = new Set(['truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake']);
