@@ -2,7 +2,7 @@
 title: Planos de disposición general y de ensamble
 summary: Genere plantas, elevaciones y un plano de ensamble por marca de ensamble a partir del modelo, en hojas A4 a A0, ANSI B a E o de tamaño personalizado, emítalos con letras de revisión y descárguelos en PDF, DWG o DXF.
 keywords: presentaciones, espacio modelo, espacio papel, ventanas gráficas, xref, fondo para otras oficinas, capas, nombres de capas, ncs, ctb, stb, estilos de impresión, líneas ocultas, eliminación de líneas ocultas, discontinua, nube de revisión, nubes, triángulo de revisión, planta de anclajes, barras de anclaje, cuadro de barras, cuadro de placas base, trazado de ejes, emitir, revisión, rev, tabla de revisiones, reemisión, registro de emisiones, como se emitió, revisión anterior, reimprimir, copia de una hoja, transmisión, dwg, dxf, archivo CAD, exportar planos, planos, disposición general, ga, planta, elevación, plano de ensamble, tamaño de hoja, tamaño de papel, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, imprimir, escala, cajetín, referencia de modelo, sección, corte, detalle ampliado, vista propia, marca de corte, nota, notas, flecha, anotación, símbolo de soldadura, nube, rectángulo, sin sujetar, notas estándar, concreto en las plantas, vigas de concreto en planta, dc-concrete, sin pintura, superficie de contacto, enmascarar, descuento, centro a centro
-from: d98ec9e7
+from: 640f6032
 ---
 
 Elija {{ui:Planos}} en el grupo {{ui:Salida}}. DetailCraft genera el conjunto completo a partir del modelo tal como está ahora. No se guarda nada salvo las [copias de las hojas emitidas](topic:drawings#see-and-print-a-sheet-as-it-was-issued): cambie el modelo, abra {{ui:Planos}} otra vez, y el conjunto se vuelve a generar.
@@ -277,11 +277,19 @@ Con la forma nueva activa, {{ui:Cómo se escriben los planos}} tiene una casilla
 - Un descuento menor que 0 o mayor que 600 mm no lleva cifra. La nota pide revisar el modelo.
 - Las vigas inclinadas las llevan medidas por la pendiente, cuando se conocen los dos apoyos. Las columnas, los arriostres, las armaduras y las vigas curvas no las llevan.
 
+**Soldaduras iguales, una vez.** En un plano de ensamble, las soldaduras que son iguales llevan un solo símbolo, con la marca de la pieza y cuántas son en su cola: "p7 TÍP. (4)". Los números de un plano, junto con su hoja de símbolos de soldadura, suman todas las soldaduras de taller del ensamble.
+
+- Dos soldaduras son iguales solo cuando sus piezas tienen las mismas marcas y coinciden en tipo, tamaño, longitud, lados, preparación, cola, clase y tratamiento, las dos de taller o las dos de obra, en el mismo borde de la pieza. La que difiere en algo lleva su propio símbolo, y una nota dice dónde está.
+- Un símbolo con sus dos lados cuenta los lugares: "TÍP. (2)" con un triángulo arriba y otro abajo de la línea son dos lugares, cada uno soldado por los dos lados.
+- El símbolo va donde no estorba a las vistas, a los textos ni a otros símbolos. Los que no encuentran un lugar así van en una hoja aparte, con número como A-B1 W, con los lugares de cada uno. Una nota del plano de ensamble envía a ella.
+- Lo que usted cambia en el plano para una de ellas, como su cola, le da a esa su propio símbolo, y las demás se cuentan de nuevo. Si mueve el símbolo, sigue valiendo para todas. Si lo oculta, se oculta el de todas.
+- Los planos de piezas sueltas, los de barandales, escaleras y envolventes de tanques, y las vistas que usted agrega conservan sus símbolos como estaban.
+
 **Zonas sin pintura.** El plano de cada pieza dice dónde deja el taller el acero sin pintar: las caras de contacto de los pernos de deslizamiento crítico, 50 mm (2 pulg.) a ambos lados de cada soldadura de obra, y el patín que recibe sus conectores de cortante en obra. Las dos piezas de una unión llevan la nota, también la columna o la trabe. Cada lugar tiene su pieza, su lado y su distancia desde el extremo izquierdo de la hoja: "alma, lado lejano, a 52". Una placa que va soldada se indica en el plano de la pieza a la que va soldada.
 
 - En pernos de deslizamiento crítico, la zona sin pintura es todo el grupo de pernos y, desde el borde de cada agujero, un diámetro del perno, pero no menos de 1 pulg. (RCSC 2020, 3.2.2). Una pintura calificada para uniones de deslizamiento crítico puede quedarse: pregunte al ingeniero. En soldaduras de obra es AISC 360-22, M3.5.
 - Cuando las piezas de una marca no son iguales en esto, cada lugar tiene su renglón. La pieza que se puede montar en los dos sentidos se deja sin pintura para ambos, y la nota lo dice, también cuando solo cambiaría el lado de las cabezas de sus pernos de taller.
-- Un acabado con "galv" en su nombre se entiende como galvanizado: la nota dice que no se cepillen con alambre las caras de contacto y que se pregunte cómo se quita el zinc junto a las soldaduras de obra. Sin acabado, la nota empieza con "Si se pinta". Cuenta el acabado de la parte que tiene la cara sin pintar. Una placa sin acabado toma el de la pieza a la que va soldada.
+- Un acabado con "galv" en su nombre se entiende como galvanizado, salvo el que dice que no lo es, como "Sin galvanizar": la nota dice que no se cepillen con alambre las caras de contacto y que se pregunte cómo se quita el zinc junto a las soldaduras de obra. Sin acabado, la nota empieza con "Si se pinta". Cuenta el acabado de la parte que tiene la cara sin pintar. Una placa sin acabado toma el de la pieza a la que va soldada.
 - Solo se indican los pernos cuya conexión dice {{ui:Deslizamiento crítico}}, o cuya revisión se pidió por deslizamiento. **Los pernos puestos a mano y los de los generadores no dicen cómo se aprietan: la nota no dice nada de ellos.** Revíselos usted.
 - Las zonas van en palabras, sin achurado en las vistas. En los planos de barandales, escaleras y tanques la nota nombra las piezas, sin distancias. En el plano propio de una parte la nota va donde hay espacio. Si no lo hay, un renglón dice en qué plano está.
 
