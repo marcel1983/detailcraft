@@ -37,6 +37,7 @@ const wayOf = (F, G) => (Math.abs(dot(F.ex, G.ex)) >= Math.cos(0.5 * Math.PI / 1
 /** Where a bar may not lie: the piece s of it, moved across the beam, against another bar's piece q with less than `far` between their axes. [y0, y1] or null: the distance to a straight piece is convex, so it is one stretch. */
 function ban(s, q, far) {
   const lo = Math.min(q[0][1], q[1][1]) - far, hi = Math.max(q[0][1], q[1][1]) + far; for (const k of [0, 2]) if (Math.min(s[0][k], s[1][k]) - far >= Math.max(q[0][k], q[1][k]) || Math.max(s[0][k], s[1][k]) + far <= Math.min(q[0][k], q[1][k])) return null;
+  if (Math.abs(q[0][1] - q[1][1]) < EPS) { const y = (q[0][1] + q[1][1]) / 2, d = between([[s[0][0], y, s[0][2]], [s[1][0], y, s[1][2]]], q), w = d < far - EPS ? Math.sqrt(far * far - d * d) : 0; return w ? [y - w, y + w] : null; }   // upright, or along the beam: all of it at one place across
   const at = (y) => between([[s[0][0], y, s[0][2]], [s[1][0], y, s[1][2]]], q); let a = lo, b = hi;
   for (let n = 0; n < 60 && b - a > 1e-7; n++) { const m = a + (b - a) / 3, k = b - (b - a) / 3; if (at(m) <= at(k)) b = k; else a = m; }
   const mid = (a + b) / 2; if (at(mid) >= far - EPS) return null;
@@ -73,13 +74,14 @@ export function sideways(ctx, { placesOf, plan, barsOf }) {
   const solve = (b, role, again) => {
     const L = b.rows[role], ys = L.ys, n = ys.length, r = L.db / 2, F = b.F, posts = b.cols.flatMap((c) => postsOf(c)).map((q) => ({ s: q.s.map((p) => into(F, p)), far: r + q.r + gap, hit: r + q.r - SHARE }));
     const others = [...new Set(b.cols.flatMap((c) => at.get(c)))].filter((q) => q !== b).flatMap((q) => ['bot', 'top'].map((k) => {
-      const M = q.rows[k], same = wayOf(F, q.F) === 'same', bars = M.now.flatMap((y, i) => bits(M, i, y).map((p) => ({ s: world(q.F, p.s).map((v) => into(F, v)), leg: p.leg, r: M.db / 2 })));
+      const M = q.rows[k], same = wayOf(F, q.F) === 'same', wait = same && !M.out, bars = M.now.flatMap((y, i) => (wait && i && i < M.now.length - 1 ? [] : bits(M, i, y))   // what a beam in the same line has between its corners will be set after this one, and beside it
+        .map((p) => ({ s: world(q.F, p.s).map((v) => into(F, v)), leg: p.leg, r: M.db / 2 })));
       if (!same) return bars.map((p) => ({ ...p, far: r + p.r + gap, hit: r + p.r - SHARE, legOnly: !p.leg }));   // two level bars: one over the other or not at all (joints.js)
       const clear = Math.max(aci ? 25 : 20, L.db, M.db), ends = [0, n - 1].flatMap((i) => bits(L, i, ys[i])); if (ends.some((e) => bars.some((p) => between(e.s, p.s) < r + p.r - SHARE))) return [];   // its corner bars are in one place with the other's and cannot leave it: moving the rest would help nobody
       return bars.map((p) => ({ ...p, far: r + p.r + clear, hit: r + p.r - SHARE }));
     }).flat()), hard = [...posts, ...others];
     const pitch = n > 1 ? Math.min(...ys.slice(1).map((y, i) => y - ys[i])) : 0, wide = n > 1 ? Math.max(...ys.slice(1).map((y, i) => y - ys[i])) : 0, fs = S.fy * 2 / 3, least = Math.max(aci ? 25 : 20, L.db), most = aci ? Math.min(380 * 280 / fs - 2.5 * L.cc, 300 * 280 / fs) : Infinity;
-    const bans = (i) => bits(L, i, 0).flatMap((e) => hard.filter((q) => !q.legOnly || e.leg).flatMap((q) => { const a = ban(e.s, q.s, q.far); if (!a) return []; const h = ban(e.s, q.s, q.hit); return h ? [[...a, CLOSE], [...h, STUCK]] : [[...a, CLOSE]]; })), memo = [], bansOf = (i) => (memo[i] ||= bans(i));
+    const same = new Map(), shape = (i) => JSON.stringify(L.pieces.filter((p) => p.i === i).map((p) => [p.x0, p.x1, p.z, p.legs])), bans = (i) => bits(L, i, 0).flatMap((e) => hard.filter((q) => !q.legOnly || e.leg).flatMap((q) => { const a = ban(e.s, q.s, q.far); if (!a) return []; const h = ban(e.s, q.s, q.hit); return h ? [[...a, CLOSE], [...h, STUCK]] : [[...a, CLOSE]]; })), memo = [], bansOf = (i) => { if (!memo[i]) { const k = shape(i); if (!same.has(k)) same.set(k, bans(i)); memo[i] = same.get(k); } return memo[i]; };
     const blocked = (i, y, c = CLOSE) => bansOf(i).some(([p, q, k]) => k >= c && y > p + EPS && y < q - EPS); if (again && !L.now.some((y, i) => i && i < n - 1 && blocked(i, y))) return;
     if (n > 2 && ys.some((y, i) => i && i < n - 1 && blocked(i, y))) L.now = settle(ys, { pmin: Math.min(pitch, least + L.db), pmax: Math.max(wide, most), bans: bansOf, lean: F.ey[0] + 1.0001 * F.ey[1] >= 0 ? 1 : -1 }); else L.now = ys;
     const moved = L.now.flatMap((y, i) => (Math.abs(y - ys[i]) > 1e-3 ? [{ i, from: ys[i], to: y }] : [])), stay = L.now.map((y, i) => i).filter((i) => Math.abs(L.now[i] - ys[i]) <= 1e-3); L.out = { ys: L.now, moved, tight: stay.filter((i) => i && i < n - 1 && blocked(i, ys[i], STUCK)).length, min: least };
@@ -95,7 +97,8 @@ export function shares(ctx, { placesOf, barsOf, infoOf }) {
   const piecesOf = (id) => {
     if (cache.has(id)) return cache.get(id); const el = byId.get(id), beam = el.kind === 'beam', F = beam ? axes(el) : null, info = beam ? infoOf(el) : null, l = [];
     for (const g of barsOf(el)) { if (!(beam ? ['top', 'bot', 'skin'] : ['long']).includes(g.role)) continue; const r = ctx.bars.get(g.bar).db / 2;
-      g.polys.forEach((pts, n) => { const y = beam ? into(F, pts[0])[1] : 0, ends = beam && g.role !== 'skin' ? info[g.role]?.ys : null, corner = !!ends && (Math.abs(y - ends[0]) < 0.5 || Math.abs(y - ends.at(-1)) < 0.5); for (const s of pairs(tessellate(pts, g.rc, 6))) { const d = unit(sub(s[1], s[0])), leg = beam ? Math.abs(dot(d, F.ex)) < 0.5 : Math.abs(d[2]) < 0.5; l.push({ s, r, role: g.role, bar: beam ? g.role + '|' + (ends ? ends.findIndex((v) => Math.abs(v - y) < 0.5) : g.bar + n) : g.bar + g.shape + n, corner, leg, box: [0, 1, 2].flatMap((k) => [Math.min(s[0][k], s[1][k]) - r, Math.max(s[0][k], s[1][k]) + r]) }); } }); }
+      g.polys.forEach((pts, n) => { const y = beam ? into(F, pts[0])[1] : 0, ends = beam && g.role !== 'skin' ? info[g.role]?.ys : null, corner = !!ends && (Math.abs(y - ends[0]) < 0.5 || Math.abs(y - ends.at(-1)) < 0.5); for (const s of pairs(tessellate(pts, g.rc, 6))) { const d = unit(sub(s[1], s[0])), leg = Math.abs(beam ? dot(d, F.ex) : d[2]) < 0.999;   // with the bend
+           l.push({ s, r, role: g.role, bar: beam ? g.role + '|' + (ends ? ends.findIndex((v) => Math.abs(v - y) < 0.5) : g.bar + n) : g.bar + g.shape + n, corner, leg, box: [0, 1, 2].flatMap((k) => [Math.min(s[0][k], s[1][k]) - r, Math.max(s[0][k], s[1][k]) + r]) }); } }); }
     cache.set(id, l); return l;
   };
   const beams = (ctx.elements || []).filter((e) => e.kind === 'beam' && e.bars !== 'imported'), at = new Map(); for (const b of beams) for (const c of colsOf(ctx, placesOf, b)) at.set(c, [...(at.get(c) || []), b.id]);
