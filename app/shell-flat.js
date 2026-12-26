@@ -24,6 +24,7 @@ function stations(V) {
   return [...out].sort((a, b) => a - b);
 }
 export function layoutOf(V) {
+  if (V.rim) return discRows(V);
   const { s0, s1 } = V.edges, A0 = s0.sA, A1 = s1.sA, B0 = s0.sB, B1 = s1.sB, half = V.w / 2; let list = stations(V).filter((s) => (s === 0 || s === V.n) || (s > Math.max(A0, B0) + 1e-6 && s < Math.min(A1, B1) - 1e-6)), run = 0, was = null;
   const rows = list.map((s, i) => {
     const sA = i === 0 ? A0 : i === list.length - 1 ? A1 : s, sB = i === 0 ? B0 : i === list.length - 1 ? B1 : s, a = V.flat(sA, 0), b = V.flat(sB, 1), m = [lerp(a[0], b[0], 0.5), lerp(a[1], b[1], 0.5)]; if (was) run += dist(was, m); was = m; const q = V.R[Math.round(s)].q;
@@ -32,6 +33,11 @@ export function layoutOf(V) {
   // two rows in one place say nothing twice (a line that is at the end and at a quarter)
   list = rows.filter((r, i) => !i || dist(r.a, rows[i - 1].a) > 0.05 || dist(r.b, rows[i - 1].b) > 0.05).map((r, i) => ({ ...r, n: i + 1 }));
   return { rows: list, fan: fanOf(V) };
+}
+/** A disc: lines from its left side to its right one, evenly, no more than 15 degrees between them; the first and the last are its ends, a point each. */
+function discRows(V) {
+  const lo = V.edges.s0.sA, hi = V.edges.s1.sA, r = V.rec, deg = (s) => (((r.from + (r.to - r.from) * s / V.n) % 360) + 360) % 360, n = Math.max(6, 2 * Math.ceil((r.to - r.from) * (hi - lo) / V.n / 30)), half = V.w / 2;
+  return { rows: Array.from({ length: n + 1 }, (_, i) => { const s = lo + (hi - lo) * i / n, [f, g] = V.rim.at(s), a = V.flat(s, f), b = V.flat(s, g); return { n: i + 1, deg: deg(s), a: [a[0], a[1] + half], b: [b[0], b[1] + half], len: dist(a, b), s: [s, s] }; }), fan: null };
 }
 function fanOf(V) {
   const r = V.rec; if (r.kind !== 'cone' || r.s0.a !== undefined || r.s1.a !== undefined || r.off || r.cut0 || r.cut1 || Math.abs(r.s0.r - r.s1.r) < 1e-6) return null;

@@ -22,7 +22,7 @@ const own = (V) => (p) => { const q = sub(p, V.frame.o); return [dot(q, V.frame.
 const turnedAll = (rec) => rec.kind === 'cone' && !rec.gap && Math.abs(rec.to - rec.from - 360) < 1e-6;
 
 export function shellFacets(S, part) {
-  const V = part.shell, { rec, H, t } = V, m = meshOf(V), at = own(V), P = m.P.map(at), out = [], round = rec.kind === 'cone' && rec.s0.a === undefined && rec.s1.a === undefined && !rec.off && !rec.cut0 && !rec.cut1 && !rec.ops;
+  const V = part.shell, { rec, H, t } = V, m = meshOf(V), at = own(V), P = m.P.map(at), out = [], round = rec.kind === 'cone' && rec.s0.a === undefined && rec.s1.a === undefined && !rec.off && !rec.cut0 && !rec.cut1 && !rec.ops && !rec.rim;
   const whole = turnedAll(rec), planes = [];   // a whole turn closed on itself: its two seam faces touch, so it is one ring
   let on = () => null;
   if (round) {   // a whole turn is two halves, as step-solid.js makes a tube: a face never closes on itself

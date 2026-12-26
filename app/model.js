@@ -181,6 +181,7 @@ import { usesTank, usesTankParts, usesTank13 } from './tank-rec.js';
 import { usesTankWind } from './tank-wind.js';
 import { usesTankQuake } from './tank-quake.js';
 import { usesTankAnchor } from './tank-anchor.js';
+import { usesDisc } from './shell-disc.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings, usesAbove } from './foot-rec.js';
@@ -221,7 +222,8 @@ export const VERSION_BARS5 = 41;      // written only when the sheets of the bea
 export const VERSION_FRAME = 42;      // written only when the analysis says how fine the frequencies are, which edition the round tubes are of, or which combinations were made and what the typed ones are for (analysis-newer.js): an older build would drop it without a word, and check other combinations. It says it cannot read the file.
 export const VERSION_ANCHOR = 43;     // written only when a tank has anchor rods and chairs, or a rod keeps its nuts (tank-anchor.js usesTankAnchor): an older build would not take its form. It says it cannot read the file
 export const VERSION_BARS6 = 45;      // written only when the bars of the columns bend into the lap of a narrower one above, or their ties are set out by their joints with beams (bars2.js usesBars6): a build before it would drop it, and make other bars. It says it cannot read the file. (44 is of other work)
-export const VERSION_LAST = VERSION_BARS6, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_OPEN = 48;      // written only when the model has a round plate rolled to a cylinder (shell-disc.js usesDisc) or a tank with openings (tank-open.js usesTankOpen): an older build would make the plate four-sided and not take the form. It says it cannot read the file. (46 and 47 are of other work)
+export const VERSION_LAST = VERSION_OPEN, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 46, 47];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -555,7 +557,8 @@ export class Model {
     if (usesBars5(this.state)) out.version = VERSION_BARS5;
     if (usesNewerAnalysis(this.state)) out.version = VERSION_FRAME;
     if (usesTankAnchor(this.state)) out.version = VERSION_ANCHOR;
-    if (usesBars6(this.state)) out.version = VERSION_BARS6;   // the highest last
+    if (usesBars6(this.state)) out.version = VERSION_BARS6;
+    if (usesDisc(this.state)) out.version = VERSION_OPEN;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

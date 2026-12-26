@@ -65,7 +65,7 @@ export function shellSheet(kit, { state, built, marks }, row) {
   if (!lies) {
     S.toView('top'); const o = c(f.o), R = Math.max(box.top.w, box.top.h) / 2 / n, say = (a, words, r0 = 0) => { const e = a * Math.PI / 180, d = [Math.cos(e), Math.sin(e)], r = R + 4; S.P([[o[0] + d[0] * r0, o[1] + d[1] * r0], [o[0] + d[0] * r, o[1] + d[1] * r]], AXIS); S.labelFree(words, [[o[0] + d[0] * (r + 1.5), o[1] + d[1] * (r + 1.5) - 0.8, { align: d[0] > 0.3 ? 'left' : d[0] < -0.3 ? 'right' : 'center' }], [o[0] + d[0] * (r + 5), o[1] + d[1] * (r + 5) - 0.8, { align: 'center' }]], 2.2); };
     S.P([[o[0] - 3, o[1]], [o[0] + 3, o[1]]], AXIS); S.P([[o[0], o[1] - 3], [o[0], o[1] + 3]], AXIS);
-    if (round.length && round.length <= 40) for (const p of round) { const turn = Math.atan2(dot(p.shellFrame.u, f.v), dot(p.shellFrame.u, f.u)) * 180 / Math.PI, a = turn + p.shell.rec.from; if (!ring.some((q) => Math.abs(((q - a + 540) % 360) - 180) < 0.1)) ring.push(a); }
+    if (round.length && round.length <= 40) for (const p of round) { if (p.shell.rec.rim) continue; const turn = Math.atan2(dot(p.shellFrame.u, f.v), dot(p.shellFrame.u, f.u)) * 180 / Math.PI, a = turn + p.shell.rec.from; if (!ring.some((q) => Math.abs(((q - a + 540) % 360) - 180) < 0.1)) ring.push(a); }
     for (const a of ring.slice(0, 12)) say(a, t('shell.asm.seam', { a: deg(a) }), R * 0.55);
     S.toView(null);
   }

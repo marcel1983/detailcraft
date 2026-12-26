@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * shell-mesh.js — a formed plate (shell.js) as a closed solid of plane faces, for the views, the files and the clash check. No DOM. Millimeters.
- *   meshOf(V) → { P: [[u, v, z]], faces: [{ v: [index], kind: 'out' | 'in' | 'A' | 'B' | '0' | '1' | 'hole', n }], edges: [{ a, b, f: [face, face], sharp }] }
+ *   meshOf(V) → { P: [[u, v, z]], faces: [{ v: [index], kind: 'out' | 'in' | 'A' | 'B' | '0' | '1' | 'R' (the rim of a disc) | 'hole', n }], edges: [{ a, b, f: [face, face], sharp }] }
  *       points in the member's frame as in shell.js; a face's points run counter-clockwise seen from outside the steel; kept with V
  *   worldMesh(part) → the same with its points in the model, for a part of build.js
  *   volumeOf(mesh) → mm³
@@ -23,8 +23,9 @@ export function meshOf(V) {
     return { lo: lo.s, hi: hi.s, xs, at: (s) => { if (s <= lo.s + 1e-9) return [lo.f, lo.f]; if (s >= hi.s - 1e-9) return [hi.f, hi.f]; const [a, b] = ruling(s), fs = []; poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], d = [b[0] - a[0], b[1] - a[1]], e = [q[0] - p[0], q[1] - p[1]], den = d[0] * e[1] - d[1] * e[0]; if (Math.abs(den) < 1e-12) return; const w = [p[0] - a[0], p[1] - a[1]], k = (w[0] * d[1] - w[1] * d[0]) / den; if (k >= -1e-9 && k <= 1 + 1e-9) fs.push((w[0] * e[1] - w[1] * e[0]) / den); }); return [Math.min(...fs), Math.max(...fs)]; } };
   });
   const seen = new Set([first, last]); for (const b of V.breaks) if (b > first && b < last) seen.add(b); for (const s of [s0.sA, s0.sB, s1.sA, s1.sB]) seen.add(s); for (const h of holes) for (const s of h.xs) seen.add(s);
+  if (V.rim) { const k = 2 * Math.max(8, Math.min(24, Math.ceil(Math.PI / 4 / Math.acos(1 - 0.25 / Math.max(1, V.rim.r))))); for (let i = 1; i < k; i++) seen.add((first + last) / 2 - (last - first) / 2 * Math.cos(Math.PI * i / k)); }
   const X = [...seen].sort((a, b) => a - b).filter((s, i, l) => !i || s - l[i - 1] > 1e-7 || holes.some((h) => s === h.lo || s === h.hi)).filter((s, i, l) => !i || s > l[i - 1]);
-  const bounds = (s) => { let lo = 0, hi = 1; for (const [e, sg] of [[s0, 1], [s1, -1]]) { const a = Math.min(e.sA, e.sB), b = Math.max(e.sA, e.sB); if (b - a < 1e-9 || s < a - 1e-9 || s > b + 1e-9) continue; const f = s <= a + 1e-9 ? (e.sA === a ? 0 : 1) : s >= b - 1e-9 ? (e.sA === b ? 0 : 1) : lineAt(e, s); if ((e.sB - e.sA) * sg > 0) hi = Math.min(hi, f); else lo = Math.max(lo, f); } return [lo, hi]; };
+  const bounds = (s) => { if (V.rim) return V.rim.at(s); let lo = 0, hi = 1; for (const [e, sg] of [[s0, 1], [s1, -1]]) { const a = Math.min(e.sA, e.sB), b = Math.max(e.sA, e.sB); if (b - a < 1e-9 || s < a - 1e-9 || s > b + 1e-9) continue; const f = s <= a + 1e-9 ? (e.sA === a ? 0 : 1) : s >= b - 1e-9 ? (e.sA === b ? 0 : 1) : lineAt(e, s); if ((e.sB - e.sA) * sg > 0) hi = Math.min(hi, f); else lo = Math.max(lo, f); } return [lo, hi]; };
   const cols = X.map((s) => { const [lo, hi] = bounds(s), on = holes.map((h) => (s >= h.lo && s <= h.hi ? h.at(s) : null)), fs = [...base.filter((f) => f > lo + 1e-9 && f < hi - 1e-9), lo, hi, ...on.filter(Boolean).flat()].sort((a, b) => a - b).filter((f, i, l) => !i || f - l[i - 1] > 1e-9); return { s, lo, hi, on, fs }; });
   const P = [], ids = new Map(), spots = new Map(), middle = (k, f) => V.mid(cols[k].s, f), id = (k, f, out) => { const c = cols[k], g = c.fs.reduce((a, b) => (Math.abs(b - f) < Math.abs(a - f) ? b : a)), key = k + '|' + g + '|' + out; let i = ids.get(key); if (i === undefined) { const p = V.place(c.s, g, out ? t / 2 : -t / 2), at = p.map((v) => Math.round(v * 1e4)).join() + out + (k > 0.7 * cols.length ? 'z' : k < 0.3 * cols.length ? 'a' : ''); i = spots.get(at); if (i === undefined) { i = P.length; P.push(p); spots.set(at, i); } ids.set(key, i); } return i; };   // the rulings of a flat side may all start at one point
   const faces = [], put = (v, kind) => {
@@ -43,7 +44,7 @@ export function meshOf(V) {
   const between = (c, a, b) => c.fs.filter((f) => f >= a - 1e-10 && f <= b + 1e-10);
   for (let k = 0; k + 1 < cols.length; k++) {
     const a = cols[k], b = cols[k + 1], mid = (a.s + b.s) / 2, on = holes.map((h, i) => (mid > h.lo && mid < h.hi ? { a: a.on[i], b: b.on[i] } : null)).filter(Boolean).sort((p, q) => p.a[0] + p.b[0] - q.a[0] - q.b[0]);
-    const edge = (up) => { for (const [e, tag] of [[s0, '0'], [s1, '1']]) { const x = Math.min(e.sA, e.sB), y = Math.max(e.sA, e.sB); if (mid > x && mid < y && ((e.sB - e.sA) * (tag === '0' ? 1 : -1) > 0) === up) return tag; } return up ? 'B' : 'A'; };
+    const edge = (up) => { if (V.rim) return 'R'; for (const [e, tag] of [[s0, '0'], [s1, '1']]) { const x = Math.min(e.sA, e.sB), y = Math.max(e.sA, e.sB); if (mid > x && mid < y && ((e.sB - e.sA) * (tag === '0' ? 1 : -1) > 0) === up) return tag; } return up ? 'B' : 'A'; };
     let lo = [a.lo, b.lo], kind = edge(false);
     for (const h of [...on, null]) {
       const hi = h ? [h.a[0], h.b[0]] : [a.hi, b.hi], top = h ? 'hole' : edge(true), L = between(a, lo[0], hi[0]), R = between(b, lo[1], hi[1]);
