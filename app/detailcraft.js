@@ -1121,7 +1121,7 @@ async function start(root) {
     takeLike(got, none, (n) => tr('app.sel.same.done', { what: n, by: got.by.map((v) => (what === 'phase' ? phaseName(v) : v)).join(', ') }) + (what === 'phase' ? '' : hiddenNote()));
   }
   function describeRef(r) {
-    if (r.kind === 'member') { const m = ST.model.member(r.id); const mk = ST.marks.partMark.get(r.id); return mk ? tr('app.ref.member.marked', { type: typeName(m.type), profile: m.profile, part: mk, asm: ST.marks.asmMark.get(r.id) || '' }) : tr('app.ref.member', { type: typeName(m.type), profile: m.profile }); }
+    if (r.kind === 'member') { const m = ST.model.member(r.id); const mk = ST.marks.partMark.get(r.id); return mk ? tr('app.ref.member.marked', { type: typeName(m.type), profile: m.profile, part: mk, asm: ST.marks.asmMark.get(ST.marks.asmOf.get(r.id) || r.id) || '' }) : tr('app.ref.member', { type: typeName(m.type), profile: m.profile }); }
     if (r.kind === 'conn') { const c = ST.model.connection(r.id); return tr('app.ref.' + connKind(c), { id: c.id }); }
     if (r.kind === 'stair') { const x = ST.model.stair(r.id); if (x.gen === 3) return tr('stair.rl.own.ref', { mark: stairName(ST.model.state, x), len: mm(Math.round(x.pts.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - x.pts[i][0], p[1] - x.pts[i][1]), 0))) }); return tr('app.ref.stair', { mark: x.gen > 1 ? stairName(ST.model.state, x) : ST.marks.asmMark.get(r.id + '.' + mainKey(x)) || '', rise: mm(riseOf(x)), width: mm(x.width) }); }
     if (r.kind === 'picture') { const p = ST.model.picture(r.id), [w, h] = pictureSizeMm(p); return tr('pic.ref', { name: p.name || tr('pic.unnamed'), w: mm(w), h: mm(h) }); }

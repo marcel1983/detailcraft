@@ -430,7 +430,7 @@ export function build(state, opts = {}) {
       for (const q of F.on) if (byId.has(q.on) && byId.has(st.id + '.' + q.key)) welds.push({ stair: st.id, kind: 'fillet', size: q.size, between: [q.on, st.id + '.' + q.key], length: q.length, where: t('stair.sc.weld.rail-post-to-steel'), allRound: true });
     }
     bolts.push(...ruledStair(st, (g.gen?.bolts || []).map((b) => ({ conn: null, stair: st.id, ...b, kind: b.kind || 'BOLT', phase: st.phase || 1 }))));
-    for (const w of g.welds) if (w.between.every((k) => byId.has(idOf(k)))) welds.push({ stair: st.id, kind: w.kind || 'fillet', size: w.size, between: w.between.map(idOf), length: w.length, where: w.where, ...(w.whereKey ? { whereKey: w.whereKey } : {}), ...(w.both ? { both: true } : {}), ...(w.oneSide ? { oneSide: true } : {}), ...(w.allRound ? { allRound: true } : {}) });
+    for (const w of g.welds) if (w.between.every((k) => byId.has(idOf(k)))) welds.push({ stair: st.id, kind: w.kind || 'fillet', size: w.size, between: w.between.map(idOf), length: w.length, where: w.where, ...(w.whereKey ? { whereKey: w.whereKey } : {}), ...(w.both ? { both: true } : {}), ...(w.oneSide ? { oneSide: true } : {}), ...(w.laid ? { laid: w.laid } : {}), ...(w.allRound ? { allRound: true } : {}) });
   }
   // 0.13 FX.745: plant steel. A rack's and a platform's members are real members (above); a platform's deck panels, every guard rail and every ladder are parts made here from the record.
   if (state.plant && state.plant.length) {

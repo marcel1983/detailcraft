@@ -22,6 +22,7 @@ import { formed } from './bend.js';   // a plate bent on a press brake
 import { cell } from './csv.js';
 import { weldMetal } from './fasteners.js';
 import { jointThick, grooveThick, runsOf, laidLength } from './weld-thick.js';
+import { contactGaps } from './weld-contact.js';
 import { handTip, weldName } from './hand-welds.js';
 import { t } from './i18n.js';
 import { dimStyle, withUnits, lenText, headText, weightText, weightUnit } from './dim-style.js';
@@ -145,10 +146,11 @@ const FROM = new WeakMap();
 export const weldSource = (row) => FROM.get(row) || {};
 /** Is a weld made on site: one said to be, or one between two assemblies, as the site details say (field-details.js). */
 export const onSite = (w, marks) => !!w.field || (marks.asmOf.get(w.between[0]) || '') !== (marks.asmOf.get(w.between[1]) || '');
-/** What a weld's size is and of what: { dim: mm or null, of: 'leg' | 'throat' | 'thickness' | 'hole', parts } (parts: a complete groove round walls that are not alike). */
+/** What a weld's size is and of what: { dim: mm or null, of: 'leg' | 'throat' | 'depth' | 'thickness' | 'hole', parts } (parts: a complete groove round walls that are not alike). A partial or a flare groove put in by hand has its throat, or the depth of its bevel, with its groove. */
 export function sizeSaid(w, built) {
   if (w.kind === 'cjp') { const l = grooveThick(w, built); return { dim: l ? l[0].t : null, of: 'thickness', ...(l?.length > 1 ? { parts: l } : {}) }; }
-  return { dim: w.size > 0 ? w.size : null, of: w.kind === 'pjp' || w.kind === 'flare' ? 'throat' : w.kind === 'plug' ? 'hole' : 'leg' };
+  if (w.kind === 'pjp' || w.kind === 'flare') { const g = w.groove || {}, deep = !(w.size > 0) && !(g.throat > 0) && g.depth > 0; return { dim: [w.size, g.throat, g.depth].find((v) => v > 0) ?? null, of: deep ? 'depth' : 'throat' }; }
+  return { dim: w.size > 0 ? w.size : null, of: w.kind === 'plug' ? 'hole' : 'leg' };
 }
 const SAID = new WeakMap();   // worked out when it is asked for, once for each row
 /** The later columns of a row (MORE_COLUMNS), and the numbers they are made of: { dim, of, parts?, thin, thick, runs: { n, each } or null, field, phase, filler, from, process }. */
@@ -171,7 +173,7 @@ export function weldRows(state, built, marks) {
     if (!on) continue;
     const q = effective(state, { conn: w.conn || null, asm: asmOf(on.id) });
     const [x, y, z] = w.hand ? handTip(w) : partMiddle(on);
-    welds.push({ mark: markOf(on.id), parts: [...new Set(w.between)].map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: laidLength(w), class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: weldMetal(w, built)?.kg ?? '', ...(w.dc ? { dc: true } : {}), ...(w.hand ? { hand: w.hand, id: names.get(w.hand) || w.hand, line: w.lineLength, sides: w.sides, size2: w.sizeFar || '', len: w.len || '', pitch: w.pitch || '', field: w.field ? 'field' : 'shop' } : any ? { field: asmOf(w.between[0]) === asmOf(w.between[1]) ? 'shop' : 'field' } : {}) });   // one between two assemblies is made on site, as the site details say (field-details.js)
+    welds.push({ mark: markOf(on.id), parts: [...new Set(w.between)].map((id) => marks.partMark.get(id) || '').filter(Boolean).join(' + '), kind: w.kind, size: w.size || '', length: laidLength(w, built), class: q.cls, treatment: q.treatment, x, y, z, name: '', kg: weldMetal(w, built)?.kg ?? '', ...(w.dc ? { dc: true } : {}), ...(w.hand ? { hand: w.hand, id: names.get(w.hand) || w.hand, line: w.lineLength, sides: w.sides, size2: w.sizeFar || '', len: w.len || '', pitch: w.pitch || '' } : {}), ...(any ? { field: onSite(w, marks) ? 'field' : 'shop' } : {}) });
     FROM.set(welds.at(-1), { weld: w, on: on.id, state, built, marks });
   }
   const spots = [];
@@ -207,7 +209,12 @@ export const cellText = (r, c) => (LATER.has(c) && r[c] === undefined ? moreText
 /** What the list says of its weld metal: the total, the rule it is worked out by, and how many welds have none. */
 export function metalNote(rows) {
   const have = rows.filter((r) => typeof r.kg === 'number'), none = rows.length - have.length;
-  return !rows.length ? [] : [t('weld.metal.note', { w: weightText(have.reduce((s, r) => s + r.kg, 0), 2) + ' ' + weightUnit() }), ...(none ? [t('weld.metal.none', { n: none })] : [])];
+  return !rows.length ? [] : [t('weld.metal.note', { w: weightText(have.reduce((s, r) => s + r.kg, 0), 2) + ' ' + weightUnit() }), ...(none ? [t('weld.metal.none', { n: none })] : []), ...touchNotes(rows)];
+}
+/** What is said of pieces made one assembly whose weld is not measured where the two touch (weld-contact.js), each kind with the pieces. */
+function touchNotes(rows) {
+  const of = new Map(rows.map((r) => [weldSource(r).weld, r])), built = rows.length && weldSource(rows[0]).built; if (!built) return [];
+  return Object.entries(contactGaps([...of.keys()].filter(Boolean), built)).filter(([, l]) => l.length).map(([k, l]) => t('weld.touch.' + k) + ': ' + l.slice(0, 12).map((w) => of.get(w).parts).join(', ') + (l.length > 12 ? ' ' + t('wrep.more', { n: l.length - 12 }) : '') + '.');
 }
 export const fmt = (v) => (typeof v === 'number' ? String(Number(v.toFixed(3))) : String(v ?? ''));
 export const kindText = (k) => (k === 'spot' ? t('weld.kind.spot') : k === 'fillet' ? t('weld.kind.fillet') : k === 'cjp' ? t('weld.kind.cjp') : k === 'pjp' ? t('weld.kind.pjp') : k === 'plug' ? t('weld.kind.plug') : k === 'flare' ? t('weld.kind.flare') : k);

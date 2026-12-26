@@ -58,12 +58,12 @@ export function mountFiller(ctx) {
   }
 
   // ---- the efficiency
-  function percentBox(now, holder, put, data) {
+  function percentBox(now, holder, put, data, what) {   // what: how the value is called, for the status line
     const i = el('input', { type: 'text', inputMode: 'decimal', className: 'dc-input dc-num', value: now === undefined ? '' : String(now), placeholder: holder, autocomplete: 'off', spellcheck: false, dataset: data });
-    i.addEventListener('change', () => { const s = i.value.trim(), v = s ? readPercent(s) : null; if (v === undefined) { i.setAttribute('aria-invalid', 'true'); print(tr('wfill.eff.bad', { v: s.slice(0, 20) })); ctx.say?.(tr('wfill.eff.bad', { v: s.slice(0, 20) })); return; } i.removeAttribute('aria-invalid'); put(v); });
+    i.addEventListener('change', () => { const s = i.value.trim(), v = s ? readPercent(s) : null; if (v === undefined) { i.setAttribute('aria-invalid', 'true'); print(tr('wfill.eff.bad', { v: s.slice(0, 20) })); ctx.say?.(tr('wfill.eff.bad', { v: s.slice(0, 20) })); return; } i.removeAttribute('aria-invalid'); ctx.say?.(''); if (put(v) !== null) print(what + ': ' + (v ?? holder)); });
     return i;
   }
-  const efficiency = () => field(tr('wfill.eff'), percentBox(state().weldQc?.eff, tr('wfill.eff.typical'), (v) => edit(tr('wfill.undo.eff'), (tx) => { tx.setWeldFiller({ eff: v }); return true; }), { fillerEff: '' }));
+  const efficiency = () => field(tr('wfill.eff'), percentBox(state().weldQc?.eff, tr('wfill.eff.typical'), (v) => edit(tr('wfill.undo.eff'), (tx) => { tx.setWeldFiller({ eff: v }); return true; }), { fillerEff: '' }, tr('wfill.eff')));
 
   function panel() {
     const s = state(), used = new Map(); let unset = 0;
@@ -75,7 +75,7 @@ export function mountFiller(ctx) {
       ...(ST.built.welds.length ? [el('p', { className: 'dc-note', dataset: { fillerUnset: String(unset) } }, unset ? tr('wfill.unset', { n: unset }) : tr('wfill.allset'))] : []),
       el('p', { className: 'dc-note' }, tr('wfill.note')),
       el('div', { className: 'dc-props' }, ...efficiency()), el('p', { className: 'dc-note' }, tr('wfill.eff.note')),
-      ...(names.length ? [el('p', { className: 'dc-sub' }, tr('wfill.eff.for')), el('div', { className: 'dc-props', dataset: { fillerList: '' } }, ...names.flatMap((n) => { const x = rec.find((y) => y.name === n); return field(label(n), el('span', { className: 'dc-row' }, percentBox(x?.eff, tr('wfill.eff.as'), (v) => edit(tr('wfill.undo.eff'), (tx) => { tx.setFiller(n, { eff: v === null ? undefined : v }); return true; }), { fillerEffOf: n, }), x?.own ? el('button', { type: 'button', className: 'shell-x', title: tr('wfill.remove', { name: n }), 'aria-label': tr('wfill.remove', { name: n }), onclick: () => edit(tr('wfill.undo'), (tx) => { tx.setFiller(n, null); return true; }) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' })) : null)); }))] : []),
+      ...(names.length ? [el('p', { className: 'dc-sub' }, tr('wfill.eff.for')), el('div', { className: 'dc-props', dataset: { fillerList: '' } }, ...names.flatMap((n) => { const x = rec.find((y) => y.name === n); return field(label(n), el('span', { className: 'dc-row' }, percentBox(x?.eff, tr('wfill.eff.as'), (v) => edit(tr('wfill.undo.eff'), (tx) => { tx.setFiller(n, { eff: v === null ? undefined : v }); return true; }), { fillerEffOf: n }, tr('wfill.eff.of', { name: n })), x?.own ? el('button', { type: 'button', className: 'shell-x', title: tr('wfill.remove', { name: n }), 'aria-label': tr('wfill.remove', { name: n }), onclick: () => edit(tr('wfill.undo'), (tx) => { tx.setFiller(n, null); return true; }) }, el('i', { className: 'bi bi-x-lg', 'aria-hidden': 'true' })) : null)); }))] : []),
       el('div', { className: 'dc-row' }, input, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { fillerAdd: '' }, onclick: add }, tr('wfill.add')))];
   }
   return { panel, fields, manyFields, jointNotes, efficiency, FILL_KEYS, TYPICAL };

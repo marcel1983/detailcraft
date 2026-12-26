@@ -17,6 +17,8 @@ export const thin = (p) => (p ? p.t ?? p.tw ?? Math.min(p.width, p.depth) : 6);
 /** A fillet between two sections: as thick as the thinner of them, 6 mm at most, whole millimeters. A starting value, not design. */
 export const filletOf = (a, b) => Math.max(3, Math.floor(Math.min(6, thin(a), thin(b)) + 1e-6));
 export const roundOf = (p) => (p ? (p.kind === 'CHS' ? Math.PI * p.width : 2 * (p.width + p.depth)) : 0);
+/** The same round an end cut on a slope across its depth: k is the cosine between the piece and what its cut faces (a round one: an ellipse, by Ramanujan's rule). */
+export const roundCut = (p, k) => { if (!p) return 0; const a = p.depth / k, b = p.width; if (p.kind !== 'CHS') return 2 * (a + b); return Math.PI / 2 * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b))); };
 
 export function sizesOf(rec, profileOf) {
   const p = profileOf(rec.stringer), two = rec.sides === 2, plate = p?.kind === 'PL';

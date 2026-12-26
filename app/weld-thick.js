@@ -10,6 +10,7 @@
  *   elementAt(part, point) → the thickness of the flange or the web nearest a place in the model
  */
 import { toWorld, toLocal, endX } from './geom.js';
+import { contactOf } from './weld-contact.js';
 
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 const same = (l) => l.every((v) => Math.abs(v - l[0]) < 1e-6);
@@ -102,7 +103,7 @@ const TIMES = { 'sj.weld.sp-bar': 1, 'conn.weld.mo-cjp': 1, 'stiff.weld.doubler-
 /** Welds on both sides whose runs are not all as long: to a web and to flanges in one, or through both walls. */
 const UNEVEN = new Set(['conn.weld.col-stiffener', 'conn.weld.mitre-stiffener', 'conn.weld.mo-web', 'conn.weld.stiffener', 'conn.weld.seat-stiff', 'mitre.weld.to-flange']);
 export function runsOf(w, built) {
-  if (!(w.length > 0)) return null;
+  if (!(w.length > 0)) return null; if (w.member) return contactOf(w, built).runs;
   if (w.hand) {
     const [a, b] = w.sideLengths || [w.length, 0]; if (w.kind === 'plug') return w.count ? { n: w.count, each: w.len } : null;
     if (w.pitch > 0 && w.len > 0) { const n = (a + b) / w.len; return Math.abs(n - Math.round(n)) < 1e-3 ? { n: Math.round(n), each: w.len } : null; }
@@ -110,7 +111,7 @@ export function runsOf(w, built) {
   }
   if (UNEVEN.has(w.whereKey) || (w.stair && w.both && !w.whereKey && !w.oneSide)) return null;
   if (w.whereKey === 'conn.weld.tab') { const p = built?.byId.get(w.between[1]); if (!p || w.length / 2 > Math.max(p.length, p.profile.width || 0) + 1) return null; }   // a full depth tab is welded to the flanges as well
-  const n = TIMES[w.whereKey] || (w.both ? 2 : w.allRound ? 1 : 0); return n ? { n, each: laidLength(w) / n } : null;
+  const n = TIMES[w.whereKey] || (w.both ? 2 : w.allRound ? 1 : 0); return n ? { n, each: laidLength(w, built) / n } : null;
 }
-/** The whole length of a weld, every side of it: what is laid down. A piece welded on by hand (build.js) and three welds of the stairs (stair.js) name one side of the two. */
-export const laidLength = (w) => w.length * (w.both && (w.member || w.oneSide) ? 2 : 1);
+/** The whole length of a weld, every side of it: what is laid down. A piece made one assembly with another has what touches (weld-contact.js); three welds of the stairs (stair.js) name one side of the two; `laid`: a weld whose length is told for its strength in another way (stair-landing.js). */
+export const laidLength = (w, built) => (w.member ? contactOf(w, built).mm : (w.laid || w.length) * (w.both && w.oneSide ? 2 : 1));

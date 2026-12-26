@@ -135,7 +135,7 @@ import { cleanSheetType } from './rc/mesh.js';   // 0.9 RC.1: reinforced concret
 import { t } from './i18n.js';
 import { cleanTemplate, withTemplate, MAX_TEMPLATES } from './conn-templates.js';   // 0.14 MW.502: connection templates kept in the project
 import { cleanOutline, fitOutline, isRectangle, rectOutline } from './plate.js';   // FX.852: plates with any outline
-import { usesFiller, cleanFiller } from './weld-filler.js';   // the filler metal of the welds
+import { usesFiller, cleanFiller, MAX_FILLERS } from './weld-filler.js';   // the filler metal of the welds
 import { cleanWeldQc, cleanSpot, cleanTreatments, CLASSES, MAX_SPOTS } from './weld-list.js';   // MW.659: execution class, treatment, spot welds
 import { cleanPrep, cleanCone, prepProblem, coneProblem, coneWall, MAX_PREPS } from './prep.js';   // FX.1153/FX.1154: weld edge preparation and cone holes
 import { followPreps } from './prep-follow.js';
@@ -719,7 +719,7 @@ class Tx {
   /** The project's filler metal: patch { fill?, fsf?, fsg?, fff?, ffg?, eff? }, '' or null = not said (weld-filler.js). */
   setWeldFiller(patch) { this._weldQc((q) => { Object.assign(q, patch); }); }
   /** One filler of the project's list: { own?, eff? }, null = off the list. The welds that name it keep it. */
-  setFiller(name, o) { const n = cleanFiller(name); this._weldQc((q) => { const l = q.fillers || [], i = l.findIndex((x) => x.name === n), x = o && { ...l[i], ...o, name: n }; q.fillers = i < 0 ? [...l, ...(x ? [x] : [])] : l.flatMap((y, j) => (j !== i ? [y] : x ? [x] : [])); }); }
+  setFiller(name, o) { const n = cleanFiller(name); this._weldQc((q) => { const l = q.fillers || [], i = l.findIndex((x) => x.name === n), x = o && { ...l[i], ...o, name: n }; q.fillers = i < 0 ? [...l, ...(x ? [x] : [])] : l.flatMap((y, j) => (j !== i ? [y] : x ? [x] : [])); if (i < 0 && q.fillers.filter((y) => y.own || y.eff).length > MAX_FILLERS) throw new Error(t('wfill.full', { n: MAX_FILLERS, name: n })); }); }
   /** scope 'conn' (a connection id), 'asm' (an assembly's main part id) or 'weld' (a weld put in by hand: its filler alone); patch { cls?, treatment?, fill?… }, '' = as above it. */
   setWeldOverride(scope, id, patch) {
     this._weldQc((q) => {

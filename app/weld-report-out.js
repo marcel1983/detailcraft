@@ -17,6 +17,7 @@ import { pagesOf } from './orep-pages.js';
 import { tableSheet } from './orep-out.js';
 
 export const PARTS = Object.freeze(['summary', 'filler', 'marks', 'phases', 'list', 'missing']);
+const HAND = 60;   // lines of welds put in by hand; the rest are counted
 const inch = () => dimStyle().units === 'ftin', NONE = '\u2014';
 export const percent = (v) => String(v) + ' %';
 
@@ -49,14 +50,17 @@ export function filterText(R, { state, picked = '' }) {
 }
 const placeText = (p) => t('hweld.where.' + p), fillerText = (s) => s || t('weld.not-set');
 const sizeSaid = (r) => (r.sizes.includes('/') ? r.sizes.split('/').map((v) => mmText(Number(v))).join(' / ') : r.dim === null ? t('wrep.no-size') : { v: r.dim }), ofText = (r) => (r.of ? t('weld.of.' + r.of) : '');
+/** The kind in words, with how many plugs or slots its welds are. */
+const kindSaid = (kind, list) => { const n = list.reduce((s, r) => s + (r.plugs || 0), 0); return n ? t('wrep.plugs', { kind: kindText(kind), n }) : kindText(kind); };
 const some = (l, n = 24) => l.slice(0, n).join(', ') + (l.length > n ? ' ' + t('wrep.more', { n: l.length - n }) : '');
 
 export function reportTables(R, ctx, { parts = PARTS } = {}) {
   return withUnits(ctx.dims, () => {
     const { state } = ctx, taken = filterText(R, ctx), dec = R.total.kg < 10 ? 3 : 2, out = [], on = (k) => parts.includes(k);
     const metal = [t('wrep.note.metal'), ...(R.total.none.n ? [t('wrep.note.none', { n: R.total.none.n, l: scale('m', R.total.none.mm).toFixed(2), u: inch() ? 'ft' : 'm' })] : [])];
+    if (R.list.some((r, i) => i && r.weld === R.list[i - 1].weld)) metal.push(t('wrep.note.two'));
     if (on('summary')) {
-      const lines = []; for (const p of R.summary) { lines.push({ group: placeText(p.place) }); for (const r of p.rows) lines.push({ row: [kindText(r.kind), sizeSaid(r), ofText(r), fillerText(r.filler), r.n, r.mm, cut(r)] }); lines.push({ sub: t('wrep.sum', { what: placeText(p.place) }), row: ['', '', '', '', p.n, p.mm, cut(p)] }); }
+      const lines = []; for (const p of R.summary) { lines.push({ group: placeText(p.place) }); for (const r of p.rows) lines.push({ row: [kindSaid(r.kind, r.list), sizeSaid(r), ofText(r), fillerText(r.filler), r.n, r.mm, cut(r)] }); lines.push({ sub: t('wrep.sum', { what: placeText(p.place) }), row: ['', '', '', '', p.n, p.mm, cut(p)] }); }
       lines.push({ total: t('rep.total'), row: ['', '', '', '', R.total.n, R.total.mm, cut(R.total)] });
       out.push(table('summary', t('wrep.t.summary'), [taken], [W('kind'), MM('size'), W('of'), W('filler'), N('n'), M('m'), KG('kg', dec)], lines, metal));
     }
@@ -68,7 +72,7 @@ export function reportTables(R, ctx, { parts = PARTS } = {}) {
     if (on('marks')) {
       const lines = [], one = (r, k) => (r.one ? (k === 'kg' && r.none.n && !r.kg ? { v: null } : { v: r.one[k], more: k === 'kg' && r.none.n > 0 }) : t('wrep.differ'));
       for (const g of R.marks) {
-        lines.push({ group: t('wrep.mark', { mark: g.mark || t('wrep.no-mark'), n: g.pieces, profile: g.main }) }); for (const r of g.rows) lines.push({ row: [placeText(r.place), kindText(r.kind), sizeSaid(r), ofText(r), fillerText(r.filler), one(r, 'mm'), r.mm, one(r, 'kg'), cut(r)] });
+        lines.push({ group: t('wrep.mark', { mark: g.mark || t('wrep.no-mark'), n: g.pieces, profile: g.main }) }); for (const r of g.rows) lines.push({ row: [placeText(r.place), kindSaid(r.kind, r.list), sizeSaid(r), ofText(r), fillerText(r.filler), one(r, 'mm'), r.mm, one(r, 'kg'), cut(r)] });
         lines.push({ sub: t('wrep.sum', { what: g.mark || t('wrep.no-mark') }), row: ['', '', '', '', '', one(g, 'mm'), g.mm, one(g, 'kg'), cut(g)] });
       }
       lines.push({ total: t('rep.total'), row: ['', '', '', '', '', null, R.total.mm, null, cut(R.total)] }); const each = (c) => ({ ...c, sum: false });
@@ -80,13 +84,15 @@ export function reportTables(R, ctx, { parts = PARTS } = {}) {
       out.push(table('phases', t('wrep.t.phases'), [taken], [W('phase'), M('m-shop'), KG('kg-shop', dec), M('m-site'), KG('kg-site', dec), M('m'), KG('kg', dec)], lines, metal));
     }
     if (on('list')) {
-      const lines = R.list.map((r) => ({ row: [r.mark, r.parts, kindText(r.kind), sizeSaid(r), ofText(r), r.thin, r.thick, runsText(r.runs), r.length, placeText(r.place), String(r.phase), fillerText(r.filler), r.process, r.kg === null ? { v: null } : r.kg] }));
+      const lines = R.list.map((r) => ({ row: [r.mark, r.parts, kindSaid(r.kind, [r]), sizeSaid(r), ofText(r), r.thin, r.thick, runsText(r.runs), r.length, placeText(r.place), String(r.phase), fillerText(r.filler), r.process, r.kg === null ? { v: null } : r.kg] }));
       lines.push({ total: t('rep.total'), row: ['', '', '', '', '', null, null, '', R.total.mm, '', '', '', '', cut(R.total)] });
       out.push(table('list', t('wrep.t.list'), [taken], [W('mark'), W('parts'), W('kind'), MM('size'), W('of'), MM('thin'), MM('thick'), W('runs'), M('m', 3), W('place'), W('ph'), W('filler'), W('process'), KG('kg', 3)], lines, [...metal, t('wrep.note.list')]));
     }
     if (on('missing')) {
       const X = R.missing, lines = [], sum = (l) => l.reduce((s, r) => s + r.length, 0), marksOf = (l) => some([...new Set(l.map((r) => r.mark || t('wrep.no-mark')))]);
       for (const k of ['size', 'filler', 'metal']) if (X[k].length) lines.push({ row: [t('wrep.miss.' + k), X[k].length, sum(X[k]), marksOf(X[k])] });
+      for (const k of ['apart', 'into', 'shape']) if (R.touch[k].length) lines.push({ row: [t('weld.touch.' + k), R.touch[k].length, sum(R.touch[k]), some(R.touch[k].map((r) => (r.mark ? r.mark + ': ' : '') + r.parts))] });
+      for (const w of R.hand.slice(0, HAND)) lines.push({ row: [w.text, 1, null, some(w.marks)] }); if (R.hand.length > HAND) lines.push({ row: [t('wrep.hand.more'), R.hand.length - HAND, null, ''] });
       const parts = (l) => some([...new Set(l.map((p) => (p.asm ? p.asm + ': ' : '') + (p.mark || p.id)))]), bolted = X.bare.filter((p) => p.holes), bare = X.bare.filter((p) => !p.holes);
       if (bare.length) lines.push({ row: [t('wrep.miss.bare'), bare.length, null, parts(bare)] }); if (bolted.length) lines.push({ row: [t('wrep.miss.bolted'), bolted.length, null, parts(bolted)] });
       if (X.spots) lines.push({ row: [t('wrep.miss.spots'), X.spots, null, ''] });
