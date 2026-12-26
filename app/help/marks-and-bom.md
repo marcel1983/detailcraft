@@ -71,11 +71,24 @@ When a beam has [camber](topic:place-members#camber-a-beam), the parts table has
 Weights are gross at the start: holes and copes are not taken off. A line over the table says which weight is shown. For net weights, beside the gross ones or instead of them, use {{ui:Weights on the lists and drawings}} in [DetailCraft settings](topic:settings#drawings). Bolts, nuts, washers and welds are not in the steel weight. Shear studs welded in the shop count in the weight of their assembly, not in that of the part.
 :::
 
+## Site bolts by place
+
+{{ui:Site bolts by place…}}, in the {{ui:More}} menu of {{ui:Output}} and beside the bolt list, is for the crew that puts the steel up. It has two lists:
+
+- **To send, by size:** how many bolts, anchor rods, nuts and washers of each size the model has, how many spares, and how many to send.
+- **Site bolts, by place:** one line for each joint and size, with the level, the place on the grid, the marks of the pieces it joins, how the bolts are tightened when the model says it, and how many. Anchor rods come last.
+
+Type the spares, a whole percentage from 0 to 20; it is 2 until you change it, and the project keeps it. It is the same figure as the spares on the assembly sheets. It is rounded up once on all the bolts of a size: 25 joints with 4 bolts each take 102, not 125.
+
+Each bolt is in the list once. One that holds a beam at each side of a girder is under the three marks. Bolts put in at the shop are not in the list, and a line says how many they are. A bolt of a frame or one you place on its own has no nut or washer in the model: a line says how many, so that you add them before you order.
+
+Where the project has no level within 300 mm of a joint, the list gives the height of the joint instead. Save it as PDF, Excel or CSV. To choose the columns yourself, start from {{ui:Site bolts by joint}} in [Lists in your own format](topic:own-reports).
+
 ## Download it
 
 Choose {{ui:Download CSV}} in the tab, or {{ui:BOM}} in the {{ui:Output}} group. The file `<name> BOM.csv` holds the three tables one after another, each under its title, with a blank line between, and notes that say what the weights are. It opens in any spreadsheet program.
 
-{{ui:Excel, every list}}, beside it, saves one workbook, `<name> lists.xlsx`, with every list on its own sheet: parts, assemblies, bolts, the weight report by phase, welds, the cut list, the plates to cut and, when your mark rules ask for it, every piece on site, with the numbers as numbers and notes on the last sheet. In feet and inches, lengths go in as decimal inches.
+{{ui:Excel, every list}}, beside it, saves one workbook, `<name> lists.xlsx`, with every list on its own sheet: parts, assemblies, bolts, the weight report by phase, welds, the cut list, the plates to cut and, when your mark rules ask for it, every piece on site; then the site bolts by place and how many to send, with the numbers as numbers and notes on the last sheet. In feet and inches, lengths go in as decimal inches.
 
 For a list with your own columns, order, totals and page, see [Lists in your own format](topic:own-reports).
 

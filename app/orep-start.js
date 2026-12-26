@@ -23,6 +23,7 @@ const LIST = () => [
   ['rebar', 'rebar', ['mark', 'rsize', 'shape', 'a', 'b', 'c', 'count', 'length', 'run', 'weight', 'role'], {}],
   ['status', 'asm', ['mark', 'profile', 'place', 'stage', 'again', 'count', 'weight'], { group: [{ f: 'lot' }] }],
   ['changes', 'changes', ['state', 'piece', 'place', 'change', 'effect', 'diff'], { group: [{ f: 'group' }] }],
+  ['site-bolts', 'bolts', ['grid', 'item', 'dia', 'length', 'grade', 'tight', 'count', { f: 'tick', label: t('orep.s.ok'), w: 14 }], { where: [{ f: 'site', op: 'is', v: 'y' }, { f: 'item', op: 'is', v: 'bolt; rod' }], group: [{ f: 'level' }, { f: 'joined' }], subs: false }],   // new ones after it: the ids go by the order
 ];
 export const starts = () => LIST().map(([key, list, cols, more = {}], i) => ({ id: 'rf-' + i, name: t('orep.start.' + key), list, cols: colsOf(cols), page: { ...(cols.length > 8 ? {} : { up: true }), ...more.page }, ...Object.fromEntries(Object.entries(more).filter(([k]) => k !== 'page')) })).map((f) => cleanFormat(f).fmt);
 export const isStart = (id) => /^rf-\d{1,2}$/.test(id);

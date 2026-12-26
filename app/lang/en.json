@@ -3192,8 +3192,71 @@
   "nest.summary": "Summary",
   "nest.note": "Beams, columns, braces and stringers by part mark, cut from bars of each profile and material: longest pieces first into the first bar they fit, then each bar bought as the shortest stock length that takes its cuts. Each cut takes the kerf; each bar loses the end trim. A drop at least the keep length goes back to stock, shorter is scrap. Plates are cut from sheet and not nested here.",
   "cons.prob.access": "Connection {conn}: {n} bolts cannot be tightened from the {side} side: {part} is {free} mm from the bolt and a socket needs {need} mm.",
+  "cons.prob.access-gen-head": {
+    "one": "1 of the {all} bolts that join {joined} ({where}): a socket over its head meets {part} after {free} mm, and it needs {need} mm. Look at how it will be tightened.",
+    "other": "{n} of the {all} bolts that join {joined} ({where}): a socket over their heads meets {part} after {free} mm, and it needs {need} mm. Look at how they will be tightened."
+  },
+  "cons.prob.access-gen-nut": {
+    "one": "1 of the {all} bolts that join {joined} ({where}): a socket over its nut meets {part} after {free} mm, and it needs {need} mm. Look at how it will be tightened.",
+    "other": "{n} of the {all} bolts that join {joined} ({where}): a socket over their nuts meets {part} after {free} mm, and it needs {need} mm. Look at how they will be tightened."
+  },
+  "cons.prob.access-gen-one-head": "The bolt that joins {joined} ({where}): a socket over its head meets {part} after {free} mm, and it needs {need} mm. Look at how it will be tightened.",
+  "cons.prob.access-gen-one-nut": "The bolt that joins {joined} ({where}): a socket over its nut meets {part} after {free} mm, and it needs {need} mm. Look at how it will be tightened.",
+  "cons.prob.access-gen-out": {
+    "one": "1 loose bolt goes through one piece only, or none, so the room for a wrench was not checked there.",
+    "other": "{n} loose bolts go through one piece only, or none, so the room for a wrench was not checked there."
+  },
+  "cons.prob.bolts-gen": "Bolts that join {joined} ({where}): two of them are {spacing} mm apart, and a socket over one touches the next under {need} mm ({d} mm bolts). Look at how they will be tightened.",
   "cons.prob.bolts": "Connection {conn}: bolts {spacing} mm apart are too close for a socket over one not to touch the next ({need} mm needed for {d} mm bolts).",
   "cons.prob.weld": "{n} connections ({conns}): a {size} mm fillet weld on {t} mm material is outside {limit} mm (AISC 360-16 {which}).",
+  "cons.prob.swing-long": {
+    "one": "{mark} ({where}): with what the shop fixes to it the beam is {l} mm long, {play} mm more than the {b} mm between its supports. Look at its length and at the joints before it is cut.",
+    "other": "{mark} ({n} beams: {where}): with what the shop fixes to it the beam is {l} mm long, {play} mm more than the {b} mm between its supports. Look at its length and at the joints before it is cut."
+  },
+  "cons.prob.swing-tight": {
+    "one": "{mark} ({where}): the beam is {l} mm long over all and there are {b} mm between its supports, so {play} mm of play. Look at how it will be brought in, and at the tolerances.",
+    "other": "{n} beams ({marks}) have less than 1.5 mm of play between their supports. The tightest, {mark}, is {l} mm long over all and has {b} mm, so {play} mm of play. Look at how they will be brought in, and at the tolerances."
+  },
+  "cons.prob.swing-turn": {
+    "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose.",
+    "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose."
+  },
+  "cons.prob.swing-turn-plain": {
+    "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with another joint at one end.",
+    "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with another joint at one end."
+  },
+  "cons.prob.swing-tilt": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the angles of one end, or at another joint.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the angles of one end, or at another joint."
+  },
+  "cons.prob.swing-tilt-seat": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat until the beam is in place, or at another joint.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat until the beam is in place, or at another joint."
+  },
+  "cons.prob.swing-tilt-plain": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at another joint for one of the ends.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at another joint for one of the ends."
+  },
+  "cons.prob.swing-tight-turn": {
+    "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose. It is {l} mm long over all, so it has only {play} mm of play."
+  },
+  "cons.prob.swing-tight-turn-plain": {
+    "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with another joint at one end. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with another joint at one end. It is {l} mm long over all, so it has only {play} mm of play."
+  },
+  "cons.prob.swing-tight-tilt": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the angles of one end, or at another joint. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the angles of one end, or at another joint. It is {l} mm long over all, so it has only {play} mm of play."
+  },
+  "cons.prob.swing-tight-tilt-seat": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat until the beam is in place, or at another joint. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat until the beam is in place, or at another joint. It is {l} mm long over all, so it has only {play} mm of play."
+  },
+  "cons.prob.swing-tight-tilt-plain": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at another joint for one of the ends. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at another joint for one of the ends. It is {l} mm long over all, so it has only {play} mm of play."
+  },
   "cons.prob.water": "Member {member}: an open upper end of a hollow section lets rain run in. Cap it or give it a drain, or close the tube.",
   "problems.src.constructability": "Constructability",
   "cons.prob.water-closed": "Member {member}: a hollow section closed at both ends needs a vent and a drain hole, as hot-dip galvanizing and pressure from heating ask.",
@@ -19303,6 +19366,8 @@
   "stiff.note.haunch": "The column has no stiffener in line with the haunch's flange, where the haunch pushes on it. Set {where} to a choice with the haunch's flange, or have the column checked there.",
   "file.older.stiff-haunch": "{n} end plates have column stiffeners at the haunch's flange. Version 0.10 cannot make them. Change them first, or save the file for this version.",
   "sheet.lean.title": "{end}: {mark} seen square to it, from outside",
+  "sheet.lean.at": "Plate {mark}, {x} from the left end, seen square to it, from outside",
+  "sheet.lean.at-side": "Plate {mark}, {x} from the left end, {side}, seen square to it, from outside",
   "sheet.lean.sub2": "True size. The beam behind it is dashed.",
   "sheet.lean.see.wide": "Plate {mark} is at an angle. The views along the beam draw it narrower than it is: take its width and its edge distances from the view square to the plate or from part drawing {mark}.",
   "sheet.lean.see": "Plate {mark} leans. The views along the beam draw it shorter than it is, so its height and its hole spacings are not given there: take them from the view square to the plate or from part drawing {mark}.",
@@ -21167,5 +21232,62 @@
   "gen.tank.quake.a.chair": "What fixes each to the shell has to hold",
   "gen.tank.quake.f.V": "Push",
   "gen.tank.quake.f.M": "Moment on a ring wall, under the shell",
-  "gen.tank.quake.f.slab": "Moment on a slab, under the whole bottom"
+  "gen.tank.quake.f.slab": "Moment on a slab, under the whole bottom",
+  "xlsx.site-bolts": "Site bolts by place",
+  "xlsx.site-bolts-total": "Site bolts to send",
+  "orep.start.site-bolts": "Site bolts by joint",
+  "orep.f.site": "Put in on site",
+  "orep.f.joined": "What it joins, by marks",
+  "orep.f.grid": "Place on the grid",
+  "orep.f.level": "Level or height",
+  "orep.f.tight": "Tightening",
+  "sbolt.menu": "Site bolts by place…",
+  "sbolt.menu.title": "Where each bolt that is put in on site goes, and how many of each size to send with spares, as PDF, Excel or CSV",
+  "sbolt.link": "Site bolts by place",
+  "sbolt.title": "Site bolts by place",
+  "sbolt.file": "site bolts",
+  "sbolt.t.total": "To send, by size",
+  "sbolt.t.rows": "Site bolts, by place",
+  "sbolt.c.level": "Level or height",
+  "sbolt.c.place": "Place",
+  "sbolt.c.joined": "Joins",
+  "sbolt.c.tight": "Tightening",
+  "sbolt.c.model": "In the model",
+  "sbolt.c.spare": "Spares",
+  "sbolt.c.send": "To send",
+  "sbolt.high": "At height {z}",
+  "sbolt.rods": "Anchor rods",
+  "sbolt.all": "All the site bolts and anchor rods",
+  "sbolt.spare": "Spares, % of each size",
+  "sbolt.spare.bad": "The spares are a whole number from 0 to {max}.",
+  "sbolt.spare.set": "Spares: {p} % of each size, for this project.",
+  "sbolt.undo.spare": "spares of site bolts: {p} %",
+  "sbolt.now": {
+    "one": "1 bolt or anchor rod is put in on site.",
+    "other": "{n} bolts and anchor rods are put in on site, in {k} lines."
+  },
+  "sbolt.none": "The model has no bolts.",
+  "sbolt.none.shop": "All the bolts of the model are put in at the shop.",
+  "sbolt.note.bare": {
+    "one": "1 loose bolt has no nut or washer in the model, so none is counted for it here: add them before you order.",
+    "other": "{n} loose bolts (those of a frame, and those put in by hand) have no nut or washer in the model, so none are counted for them here: add them before you order."
+  },
+  "sbolt.note.spare": "Spares: {p} % of each size, rounded up once on all of that size, not joint by joint.",
+  "sbolt.note.level": "Level: the one of the project within 300 mm of the joint; where there is none, the height of the joint.",
+  "sbolt.note.shop": {
+    "one": "1 bolt is put in at the shop and is not in this list.",
+    "other": "{n} bolts are put in at the shop and are not in this list."
+  },
+  "sbolt.note.shared": {
+    "one": "1 bolt holds two beams, one at each side: it is listed once, with the three marks.",
+    "other": "{n} bolts hold two beams, one at each side: they are listed once, with the three marks."
+  },
+  "sbolt.note.tight": {
+    "one": "The model does not say how 1 bolt is tightened: its place in that column is empty.",
+    "other": "The model does not say how {n} bolts are tightened: their place in that column is empty."
+  },
+  "sbolt.note.none": {
+    "one": "1 bolt goes through no piece of the model: look at it.",
+    "other": "{n} bolts go through no piece of the model: look at them."
+  }
 }
