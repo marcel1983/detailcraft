@@ -130,7 +130,7 @@ export function placedSymbols(S, kit, all, room, most = SYMBOLS) {
     if (room.quick && orders.length > 12) orders.splice(1, orders.length - 9, ...[0.2, 0.5, 0.8].map((f) => orders[1 + Math.round(f * (l.length - 1))]));   // many symbols (weld-typ.js): the orders that differ most
     const title = room.fixed ? null : room.title || S.items.find((it) => it.k === 'text' && it.bold && it.vw === view), others = S.items.filter((it) => it !== title), still = { words: [...others.filter((it) => it.k === 'text').map(wordBox), ...(room.boxes || []), ...(room.quick ? S.marks.filter((m) => m.kind === 'weld').map((m) => markBox(S.items.filter((it) => it.mk === m.key))).filter(Boolean) : [])], holes: others.filter((it) => !it.dim && !it.mk && (it.k === 'circle' || (it.k === 'path' && it.closed && it.pts.length > 8))).map(itemBox).filter((b) => b.x1 - b.x0 < 25), lines: others.filter((it, i) => i && it.k !== 'text').flatMap((it) => strokes(it).map((s) => ({ s, dim: !!it.dim || (!!room.quick && !!it.mk?.startsWith('weld|')) }))) };
     let best = null;
-    for (let up = 0; up <= (title ? room.away || AWAY : 0) && best?.length !== mine.length; up += room.quick ? 4 * ROW : ROW) {
+    for (let up = 0; up <= (title ? room.away || AWAY : 0) && best?.length !== mine.length; up += room.quick ? 1.5 * ROW : ROW) {
       const box = title && wordBox({ ...title, y: title.y + up });
       if (up && (box.y1 > room.y1 || still.words.some((b) => meet(b, box)) || still.lines.some(({ s }) => through(...s, box)))) break;
       for (const order of orders) { const got = fitted(order, { ...still, title: box }, room, kit); if (!best || got.length > best.length) best = Object.assign(got, { up }); if (best.length === mine.length) break; }
