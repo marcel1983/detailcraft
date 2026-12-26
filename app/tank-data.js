@@ -13,6 +13,7 @@ import { fig } from './tank/formulas.js';
 import { isApi } from './tank/values.js';
 import { windFail, windPart, windLines, speedText } from './tank/wind-words.js';
 import { quakeFail, quakePart, quakeLines, groundText, groupText } from './tank/quake-words.js';
+import { chairFail, chairLines } from './tank/anchor-words.js';
 
 const W = (k, o) => t('sheet.gen.tank.' + k, o), C = (k, o) => t('gen.tank.calc.' + k, o);
 const m3 = (v) => (v === null || v === undefined ? '-' : W('m3', { v: (Math.round(v * 10) / 10).toFixed(1), bbl: Math.round(v / 0.158987294928) }));
@@ -41,7 +42,7 @@ function shortOf(rec, res, say) {
   const w = inWords(say, rec.code), P = [...(rec.bottom ? [res.bottom, res.ring] : []), ...(rec.top || rec.cover ? [res.top] : [])], part = (p) => say('gen.tank.calc.part.' + p.id), out = res.courses.filter((c) => c.fails?.length).map((c) => [say('gen.tank.calc.part.courses', { n: 1, list: String(c.n) }), courseText(c, res, say)]);
   for (const p of P) { if (p.status === 'short') out.push([part(p), pieceText(p, res, w)]); for (const q of p.rows || []) if (q.ok === false) out.push([part(p), rowText(q, res, w)]); }
   if (rec.bottom && res.foot && !['enough', 'unsaid'].includes(res.foot.status)) out.push([part(res.foot), footText(res.foot, res, w)]);
-  for (const f of res.wind?.fails || []) out.push([windPart(f.part, say), windFail(f, res, say)]); for (const f of res.quake?.fails || []) out.push([quakePart(f.part, say), quakeFail(f, res, say)]); return out;
+  for (const f of res.wind?.fails || []) out.push([windPart(f.part, say), windFail(f, res, say)]); for (const f of res.quake?.fails || []) out.push([quakePart(f.part, say), quakeFail(f, res, say)]); for (const q of res.chairs?.fails || []) out.push([say('gen.tank.chair.part'), chairFail(q, res, say)]); return out;
 }
 
 export function wordsOf(rec, r) {
@@ -53,6 +54,7 @@ export function wordsOf(rec, r) {
   add('G', L.G === null ? none : fig(L.G)); add('ca', L.ca === null ? none : small(L.ca, sys)); add('cap-top', m3(st.cap.top)); if (st.cap.level !== null && st.level < st.high) add('cap-level', m3(st.cap.level));
   if (res?.wind) { const q = res.wind.given; add('wind', speedText([q.kind, q.v, q.unit], t) + (res.wind.why.length ? ': ' + t('gen.tank.wind.unsaid') : '')); add('wind-by', [q.by || none, q.doc].filter(Boolean).join('; ')); for (const [id, , text, good] of windLines(res, t)) if (good !== false) add('wind-' + id, text); }
   if (res?.quake) { const q = res.quake.given; add('quake', groundText([q.kind, ...q.a, q.site], t) + (res.quake.why.length ? ': ' + t('gen.tank.quake.unsaid') : '')); add('quake-group', groupText(q.group, t)); add('quake-by', [q.by || none, q.doc].filter(Boolean).join('; ')); for (const [id, , text, good] of quakeLines(res, t)) if (good !== false) add('quake-' + id, text); }
+  if (res?.chairs) { for (const [id, , text, good] of chairLines(res, t)) if (good !== false) add('chair-' + id, text); add('chair-by', [rec.chairs.by || none, rec.chairs.doc].filter(Boolean).join('; ')); }
   add('loads', W('loads.' + (res?.wind ? (res.quake ? 'both' : 'wind') : res?.quake ? 'quake' : 'none'))); if (rec.cover) add('roof', W('cover.' + rec.cover)); add('ship', W('ship.' + rec.ship));
 
   const q = res?.courses, two = q?.some((c) => c.St !== null && c.St !== undefined), taken = st.courses.some((c) => c.by === 'calc');
@@ -61,10 +63,10 @@ export function wordsOf(rec, r) {
   const note = [q ? W('courses.units', { t: sys === 'us' ? 'in.' : 'mm', s: sys === 'us' ? 'psi' : 'MPa' }) : W('courses.none'), taken ? W('courses.taken') : ''].filter(Boolean).join(' ');   // i18n-ignore: units
 
   const shell = st.courses.reduce((a, c) => a + c.kg, 0), weights = [[W('w.shell', { n: st.plates }), shell]], piece = (k, p) => { if (p) weights.push([W('w.' + k, { n: p.n }), p.kg]); };
-  piece('bottom', st.bottom); piece('ring', st.ring); piece('strip', st.strip); piece('top', st.top); piece('rings', st.rings); weights.push([W('w.total'), weights.reduce((a, x) => a + x[1], 0), true]);
+  piece('bottom', st.bottom); piece('ring', st.ring); piece('strip', st.strip); piece('top', st.top); piece('rings', st.rings); if (st.chairs) weights.push([W('w.chairs', { n: st.chairs.n }), st.chairs.kg]); weights.push([W('w.total'), weights.reduce((a, x) => a + x[1], 0), true]);
 
   const bad = failsOf(rec, r, t).map(([who, s]) => who + ': ' + bare(s) + '.'), courseNotes = res ? byText(res, t, (n) => !UNLESS.has(n.code)).map(([who, s]) => who + ': ' + s) : [];   // such as the inch plate that the buyer has to approve
-  const HERE = { ...TAKEN, 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, sums = { ...res, summary: { ...res?.summary, pieces: false, baseOpen: false, wind: false, quake: false } };   // as the form says it: what fails follows here
+  const HERE = { ...TAKEN, 'gen.tank.calc.sum.open': 'gen.tank.out.sum-open' }, sums = { ...res, summary: { ...res?.summary, pieces: false, baseOpen: false, wind: false, quake: false, chairs: false } };   // as the form says it: what fails follows here
   const notes = res ? [verdict(sums, (k, o) => t(HERE[k] || k, o)), ...bad, ...courseNotes, W('note.report')] : [W('note.none'), ...bad];
   return { data: rows, courses: { heads, rows: table, note }, weights, notes, open: res ? res.open.map((o) => openText(o, res, t)) : [W('open.all')] };
 }

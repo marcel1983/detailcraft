@@ -2,10 +2,12 @@
 title: Explorar el marco de ejemplo
 summary: Abra el marco de dos vanos incluido y úselo para aprender lo que genera DetailCraft, desde las marcas hasta los archivos NC.
 keywords: ejemplo, muestra, demo, marco, aprender, recorrido, probar
-from: ca8c77a3
+from: c89fbb50
 ---
 
 El marco de ejemplo es un modelo pequeño y completo: pilares, vigas, una diagonal, placas, dos tipos de unión y zapatas con armadura. Es la forma más rápida de conocer la aplicación y de probar una exportación antes de confiar en ella.
+
+Hay un segundo ejemplo, {{ui:Tanque de ejemplo}}: un tanque pequeño con sus anclajes. Véase [Anclar un tanque](topic:tank-anchors).
 
 ## Abrirlo
 

@@ -6,7 +6,7 @@
  *   nearLegs(rec, profileOf) · ringLegs(P)      the angle at the top, and one lying as a stiffening ring does
  *   clausesOf(code) → { lap, butt, fig, joints }      the clauses and figures of API 650 the form names
  *   legsOf(P, up) → { a (upright leg), b (level leg), t } of an angle section, or null when it is no angle
- *   settle(K, rec, { D, ts, profileOf, wind, quake }) → { bottom { t, R }, ring { t, Ri, Ro }, foot { in, out }, up, legs, calc, taken [[part, text]] }; what cannot be settled is said and stops the form
+ *   settle(K, rec, { D, ts, profileOf, wind, quake }) → { bottom { t, R }, ring { t, Ri, Ro }, foot { in, out }, up, legs, calc, again(wind, quake) → the same calculation for other loads, taken [[part, text]] }; what cannot be settled is said and stops the form
  *       and joint { bottom, ring }: their butt joints (tank-joint.js jointOf), null where there are none
  *       R: the radius of the bottom · up: how far a top angle at the side stands over the shell, room for its upper weld
  */
@@ -34,6 +34,7 @@ export const ringLegs = (P) => legsOf(P, (P?.depth ?? 0) <= (P?.width ?? 0));
 export function asCalc(given, { ts = null, base = {}, legs = null, wind = null, quake = null } = {}) {
   let rec = given; if (rec.wind) { const { wind: _, ...rest } = rec; rec = wind ? { ...rest, wind } : rest; }   // the wind goes in as tank-wind.js hands it over, or not at all
   if (rec.quake) { const { quake: _, ...rest } = rec; rec = quake ? { ...rest, quake } : rest; }   // and the earthquake as tank-quake.js does
+  if (rec.chairs) { const { chairs: _, ...rest } = rec; rec = rest; }   // the anchors are calculated by themselves (tank/anchor.js)
   if (!rec.bottom && !rec.ring && !rec.top && !rec.rings && !rec.cover) return ts ? { ...rec, courses: rec.courses.map((c, i) => ({ ...c, t: ts[i] })) } : rec;
   const { bottom: B, ring: R, foot: F, top: T, rings, cover, ...rest } = rec, high = rec.courses.reduce((a, c) => a + c.h, 0), near = !T && rings?.at.some((z) => high - z <= NEAR_TOP), kind = B?.kind === 'lap' ? 'lap' : R ? 'edge' : B?.kind === 'disc' ? 'disc' : 'butt';   // on annular plates the edge of the bottom is lapped, however its own joints are
   return { ...rest, ...(ts ? { courses: rec.courses.map((c, i) => ({ ...c, t: ts[i] })) } : {}),
@@ -53,7 +54,7 @@ export function settle(K, rec, { D, ts, profileOf, wind = null, quake = null }) 
     if (J.some(([, j]) => j.back === 'none')) K.say('tank-two-sides');
   }
   const T = rec.top; out.legs = nearLegs(rec, profileOf); out.up = T ? T.weld : 0;
-  const base = {}, ask = () => { if (rec.code === 'none') return null; const r = calcTank(asCalc(rec, { ts, base, legs: out.legs, wind, quake })); return r.ok ? r : null; };
+  const base = {}, ask = (w = wind, q = quake) => { if (rec.code === 'none') return null; const r = calcTank(asCalc(rec, { ts, base, legs: out.legs, wind: w, quake: q })); return r.ok ? r : null; };
   let res = ask();
   if (B) {
     const rIn = D / 2 - ts[0] / 2, rOut = D / 2 + ts[0] / 2, need = [];
@@ -74,7 +75,7 @@ export function settle(K, rec, { D, ts, profileOf, wind = null, quake = null }) 
     if (R && base.Ri < 200) { K.say('tank-ring-wide', { r: mm(base.R) }, true); return out; } if (R && rIn - base.R < base.fin + base.bt + 5) { K.say('tank-ring-narrow', { d: mm(rIn - base.R) }, true); return out; }
     Object.assign(out, { bottom: { t: base.bt, R: base.R }, ring: R ? { t: base.rt, Ri: base.Ri, Ro: base.Ro } : null, foot: { in: base.fin, out: base.fout } }); res = ask();
   }
-  out.calc = res; if (out.taken.length) K.say('tank-base-taken', { list: unstop(out.taken.map(([k, v]) => `${word(k)}: ${unstop(v)}`).join('; ')) });
+  out.calc = res; out.again = ask; if (out.taken.length) K.say('tank-base-taken', { list: unstop(out.taken.map(([k, v]) => `${word(k)}: ${unstop(v)}`).join('; ')) });
   if (res) judge(K, rec, res, { base, ts, legs: out.legs, profileOf });
   return out;
 }

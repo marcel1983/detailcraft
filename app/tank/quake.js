@@ -147,7 +147,7 @@ export function quakeOf(v, S, D, { level, bottom, ring, wind }) {
     const m = D / 1000, dead = (Wb + heldDead) * Fo, U = 4 * out.base.M / m - dead * (1 - 0.4 * Av), typed = w.n ?? wind?.given?.n ?? null, q = anchorsOf({ least: K.least4, spacing: us ? K.spacing[1] * IN : K.spacing[0] }, { U, Do: D + T[0], n: typed }), chair = U <= 0 ? 0 : api ? K.pull * q.each : Math.max(0, K.pull * 4 * out.base.M / (q.n * m) - dead * (1 - 0.4 * Av) / q.n);
     out.anchors = { ...q, typed, chair, least: K.least4 }; step('U', 'U = 4 M / D - W (1 - 0.4 Av)', `4 × ${k0(F.M)} / ${f2(d)} - ${k0(Wb + heldDead)} × (1 - 0.4 × ${f3(Av)})`, U / Fo / kF, uF, R.U); say(api ? 'chair' : 'chair-d100', { F: chair }, R.pull); if (api) say('hooked', {}, R.hooked); say('circle', {}, R.U);
     if (U <= 0) say('anchor-none', {}, R.anchor); if (w.n && wind?.given?.n && w.n !== wind.given.n) say('two-n', { a: w.n, b: wind.given.n });
-    if (asks === 'lift' || asks === 'shell') { if (w.anch !== 'yes') fail('over', 'anchor-' + asks, { n: q.n, U: q.U, each: q.each, J: J }, R.anchor); } if (q.few) fail('over', 'anchor-few', { n: q.n, need: q.need }, R.spacing); say('anchor-draw');
+    if (asks === 'lift' || asks === 'shell') { if (w.anch !== 'yes') fail('over', 'anchor-' + asks, { n: q.n, U: q.U, each: q.each, J: J }, R.anchor); } if (q.few) fail('over', 'anchor-few', { n: q.n, need: q.need }, R.spacing); if (!w.made) say('anchor-draw');
     const W = wind?.anchors?.asked ? wind.anchors : null; if (W) { const we = W.U / q.n; say(we > q.each ? 'pull-wind' : 'pull-quake', { a: we, b: q.each }, R.apart); if (!api) say('pull-both', {}, R.apart); }
   }
 

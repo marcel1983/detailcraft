@@ -2,12 +2,12 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: f4b67f3f
+from: 89591472
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
 
-**Aquí no se comprueba la resistencia.** Los perfiles, placas, tornillos y soldaduras del formulario son los suyos o los del ingeniero. Los valores con que abre son solo un punto de partida. Solo el formulario del tanque calcula algo: el espesor de su cuerpo por el líquido, los tamaños mínimos de su fondo, placas anulares y ángulo superior, y lo que piden un viento o un sismo que usted dé, con su [memoria](topic:tanks#the-calculation-report).
+**Aquí no se comprueba la resistencia.** Los perfiles, placas, tornillos y soldaduras del formulario son los suyos o los del ingeniero. Los valores con que abre son solo un punto de partida. Solo el formulario del tanque calcula algo: el espesor de su cuerpo por el líquido, los tamaños mínimos de su fondo, placas anulares y ángulo superior, lo que piden un viento o un sismo que usted dé, y sus [anclajes](topic:tank-anchors), con su [memoria](topic:tanks#the-calculation-report).
 
 ## Crear una
 
