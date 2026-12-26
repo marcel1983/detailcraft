@@ -2,7 +2,7 @@
 title: Revisar miembros de acero según un código de diseño
 summary: Genere combinaciones de carga según ASCE 7 o EN 1990, revise cada perfil I y tubo de acero según AISC 360 o EN 1993-1-1 y vea qué parte de su capacidad usa cada miembro. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: diseño, revisión de diseño, diseño de acero, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral-torsional, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 4c1db8ab
+from: ccdae003
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
@@ -36,7 +36,7 @@ Los resultados significan:
 
 - **Cumple las revisiones listadas**: se hicieron todas las revisiones de la lista para sus fuerzas y ninguna pasa de 100 %.
 - **Cumple lo revisado**: algo suyo no se revisó, y se nombra junto al resultado, por ejemplo *sin revisar: torsión 5 kN·m*. El porcentaje es de lo demás.
-- **Sin revisar**: su fuerza principal no tiene revisión aquí, por eso no se muestra ningún porcentaje. Así pasa con una torsión que usa el miembro más que todo lo revisado, o más de un quinto de lo que lo hace fluir; con una compresión en una sección demasiado esbelta para esa revisión, de más de 1 % de su fluencia o 5 % de su resistencia al pandeo, o mayor que todo lo revisado; y con un miembro que tiene un extremo libre de moverse de lado, si cumple con su K y no cumpliría con K = 2: escriba K = 2, o ejecute el análisis con segundo orden.
+- **Sin revisar**: su fuerza principal no tiene revisión aquí, por eso no se muestra ningún porcentaje. Así pasa con una torsión que usa el miembro más que todo lo revisado, o más de un quinto de lo que lo hace fluir; con una compresión en una sección demasiado esbelta para esa revisión, de más de 1 % de su fluencia o 5 % de su resistencia al pandeo, o mayor que todo lo revisado; y con un miembro que tiene un extremo libre de moverse de lado, si cumple con su K y no cumpliría con K = 2: escriba K = 2 o más. Un análisis de segundo orden no lo cambia, porque no tiene las imperfecciones ni la rigidez menor que pide K = 1. Un extremo cuenta como libre en cada dirección por separado: una columna sujeta en un solo sentido a media altura sigue libre en el otro en toda su longitud. El extremo de una columna sobre su última viga, con 1 % de su resistencia o menos, se deja aparte.
 - **Sobre su capacidad**: algo pasa de 100 %, falte lo que falte por revisar.
 
 Cada miembro se cuenta una vez, como usted lo dibujó, aunque otros lo corten en piezas para el análisis.

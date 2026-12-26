@@ -148,7 +148,7 @@ function strip(field, axis, cut, n = 200) {
   const len = axis === 'x' ? Lm : Bm, wid = axis === 'x' ? Bm : Lm;
   const t0 = Math.max(cut, -len / 2), t1 = len / 2;
   if (t1 <= t0) return { V: 0, M: 0 };
-  const ds = (t1 - t0) / n, m = 80, dw = wid / m;
+  const ds = (t1 - t0) / n, m = field.partial ? 80 : 1, dw = wid / m;      // with all of the base in contact the middle of a row is its mean
   let V = 0, M = 0;
   for (let i = 0; i < n; i++) {
     const t = t0 + (i + 0.5) * ds;
@@ -316,24 +316,14 @@ const SERVICE_IDS = new Set(['bearing', 'liftoff', 'settlement', 'sliding', 'ove
 /**
  * Of several load sets for one footing (each the footing's list of column loads, with `kind` = 'service' | 'strength' filled in), the one the checks
  * go worst with: { i, uplift: [i] }, uplift = the strength sets that pull the footing up, the hardest first, which have no strength checks. With no allowable pressure
- * entered the pressures are ranked all the same. Over 24 sets, only the ones that are the extreme of something are checked: the vertical load (all and
- * each column's), the pressure at a corner, the horizontal force, the moments, and force or eccentricity against the vertical load.
+ * entered the pressures are ranked all the same. Every set is checked, however many there are.
  */
 export function worstSet(f, sets, soilIn = {}, kind = 'strength') {
-  const soil = { ...SOIL_DEFAULTS, ...soilIn }, h = f.H / 1000, W = kind === 'service' ? soil.gammaConc * f.L * f.B * h / 1e6 + soil.gammaSoil * f.L * f.B * soil.fill / 1e9 : 0;
+  const soil = { ...SOIL_DEFAULTS, ...soilIn };
   const total = (list) => list.reduce((a, l) => a + (l[kind]?.P || 0), 0);
   const uplift = kind === 'strength' ? sets.map((s, i) => i).filter((i) => total(sets[i]) < 0).sort((a, b) => total(sets[a]) - total(sets[b])) : [];
-  let pick = sets.map((s, i) => i).filter((i) => !uplift.includes(i));
+  const pick = sets.map((s, i) => i).filter((i) => !uplift.includes(i));
   if (!pick.length) return { i: uplift[0] ?? -1, uplift };
-  if (pick.length > 24) {
-    const traits = pick.map((i) => {
-      const s = sets[i].map((l) => ({ x: l.x / 1000, y: l.y / 1000, P: 0, Vx: 0, Vy: 0, Mx: 0, My: 0, ...l[kind] })), sum = (fn) => s.reduce((a, l) => a + fn(l), 0);
-      const N = sum((l) => l.P) + W, Vx = sum((l) => l.Vx), Vy = sum((l) => l.Vy), mx = sum((l) => l.P * l.x + l.My) + h * Vx, my = sum((l) => l.P * l.y - l.Mx) + h * Vy;
-      const kx = 6 * mx / (f.L / 1000), ky = 6 * my / (f.B / 1000), n = Math.max(N, 1e-9);
-      return [N, -N, N + kx + ky, N + kx - ky, N - kx + ky, N - kx - ky, Math.hypot(Vx, Vy), Math.hypot(Vx, Vy) / n, Math.abs(mx) / n, Math.abs(my) / n, ...s.flatMap((l) => [l.P, l.Mx, -l.Mx, l.My, -l.My])];
-    });
-    pick = [...new Set(traits[0].map((_, c) => pick[traits.reduce((b, q, r) => (q[c] > traits[b][c] ? r : b), 0)]))].sort((a, b) => a - b);
-  }
   const score = (i) => {
     const { checks } = checksWith(f, sets[i], soil, strengthOf(f, soil).fc || FC_OFFER), own = checks.filter((c) => c.status !== 'note' && SERVICE_IDS.has(c.id) === (kind === 'service')).map((c) => c.ratio).sort((a, b) => b - a);
     // no allowable pressure: a set that fails for another reason first, then the highest pressure

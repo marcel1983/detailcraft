@@ -50,7 +50,7 @@ await part('a combined footing', () => {
   // at the outer face of a column 0.8 m stand out: 146.55 · 0.8² / 2 = 46.9
   near(by(r, 'flexure-x').vars.Mu, 46.9, 0.3, 'the bottom bars have their own moment');
   ok(!by(r, 'hogging-y') && !by(F.checkFooting(foot({ L: 2000, B: 2000, H: 500 }), [col(700)], {}), 'hogging-x'), 'none across, nor under one column');
-  ok(t('fnd.chk.hogging', { ...top.vars, dir: 'X', status: 'x' }).includes('191.2'), 'and it has words');
+  ok(t('fnd.chk.hogging', { ...top.vars, dir: 'X', status: 'x' }).includes(String(top.vars.Mu)), 'and it has words');
 });
 
 await part('minimum steel and anchorage of a footing', () => {

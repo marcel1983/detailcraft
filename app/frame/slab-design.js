@@ -82,13 +82,13 @@ export function slabDesign(model, sol, slabIn, { sets = null } = {}) {
     const min = rhoMin * 1000 * h;
     const prov = area(b.d) * 1000 / b.s;
     // the bars given, by strain compatibility: with too much steel φ falls below 0.90 (Table 21.2.2) and more bars add little, so
-    // the areas alone do not show the strength; a slab must also be tension-controlled (7.3.3.1)
+    // the areas do not show the strength (they may even ask for more steel, which does not help); a slab must also be tension-controlled (7.3.3.1)
     const flex = Mu > 1e3 ? beamFlexure({ b: 1000, h, layers: [{ d, As: prov }], fc, fy }) : null;
     const over = !!flex && !(flex.ok && flex.tensionControlled);
     const strength = !over ? 0 : !flex.ok ? Infinity : Mu > flex.phiMn ? Mu / flex.phiMn : (flex.epsTy + 0.003) / Math.max(flex.epsT, 1e-9);
     const areas = req === null ? Infinity : Math.max(req, min) / prov;
-    const row = { key, layer: field, bar: b.d, s: b.s, d, Mu: Mu / 1e6, req: req === null ? Infinity : req, min, need: req === null ? Infinity : Math.max(req, min), prov, ratio: Math.max(areas, strength), over: over && strength >= areas, phiMn: flex?.ok ? flex.phiMn / 1e6 : null, plate: worst[key].plate, set: worst[key].set,
-      clause: over && strength >= areas ? 'ACI 318-19 7.3.3.1 + Table 21.2.2' : 'ACI 318-19 22.3 + 7.6.1.1', top };
+    const row = { key, layer: field, bar: b.d, s: b.s, d, Mu: Mu / 1e6, req: req === null ? Infinity : req, min, need: req === null ? Infinity : Math.max(req, min), prov, ratio: over ? strength : areas, over, phiMn: flex?.ok ? flex.phiMn / 1e6 : null, plate: worst[key].plate, set: worst[key].set,
+      clause: over ? 'ACI 318-19 7.3.3.1 + Table 21.2.2' : 'ACI 318-19 22.3 + 7.6.1.1', top };
     out.rows.push(row);
     out.max[key] = row;
   }
