@@ -221,7 +221,7 @@ export async function startCentral(app, fileHost, meta, { win = globalThis, box 
     clean(); say();
   }
   /** It answers, but does not let this window in: is one still signed in? */
-  async function stillIn() { try { const r = await get('/api/me'), j = await r.json(); if (r.ok && !j.user) state('away', 'signin'); else if (r.ok && j.token && j.token !== token) { token = j.token; proof.t = token; } if (r.ok && j.user && C.status === 'away') { const l = await get('/api/projects'), there = l.ok && (await l.json()).projects.some((p) => p.id === meta.project); if (l.ok && C.status === 'away') state('away', there ? '' : 'off'); } } catch { if (C.reason === 'off') state('away'); /* it is not there */ } }
+  async function stillIn() { try { const r = await get('/api/me'), j = await r.json(); if (/^door-/.test(j.error)) return state('away', 'door'); if (r.ok && !j.user) state('away', 'signin'); else if (r.ok && j.token && j.token !== token) { token = j.token; proof.t = token; } if (r.ok && j.user && C.status === 'away') { const l = await get('/api/projects'), there = l.ok && (await l.json()).projects.some((p) => p.id === meta.project); if (l.ok && C.status === 'away') state('away', there ? '' : 'off'); } } catch { if (C.reason === 'off' || C.reason === 'door') state('away'); /* it is not there */ } }
 
   let first = true, seen = null;
   const proof = { t: '', away: null };

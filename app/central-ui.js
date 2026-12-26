@@ -6,20 +6,18 @@
  *   mountCentral(app, central, { root, fileHost, print, cover })      coverUp(root, name) → { say(text), done(), gone } while the project is on its way
  */
 import { el } from './ui-util.js';
-import { t, has } from './i18n.js';
+import { t } from './i18n.js';
 import { openDialog } from './notes-dialogs.js';
-import { sortsText, mayText } from './central-words.js';
+import { sortsText, mayText, errText } from './central-words.js';
 import { mountReserve } from './reserve-ui.js';
 
 const ICON = { on: 'bi-cloud-check', going: 'bi-cloud-arrow-up', away: 'bi-cloud-slash', out: 'bi-cloud-slash', joining: 'bi-cloud' };
 /** What a person may do, in words. */
 export const rightsText = (C) => (C.rights ? mayText(C) : '');
-/** Why the server did not do it, in words. */
-const errText = (e) => { const k = 'central.err.' + (e?.code || (e instanceof TypeError ? 'net' : 'failed')); return t(has(k) ? k : 'central.err.failed', { n: 0, why: '' }); };
 const FINAL = { removed: 'removed', kept: 'kept', left: 'left', version: 'version', 'room-closed': 'damaged' };
 export function statusText(C) {
   if (C.status === 'on') return C.waiting ? t('central.state.going', { n: C.waiting }) : t('central.state.on');
-  if (C.status === 'away') return t(['signin', 'off'].includes(C.reason) ? 'central.state.' + C.reason : 'central.state.away') + (C.waiting ? ' ' + t(C.unkept ? 'central.state.unkept' : 'central.state.waits', { n: C.waiting }) : '');
+  if (C.status === 'away') return t(['signin', 'off', 'door'].includes(C.reason) ? 'central.state.' + C.reason : 'central.state.away') + (C.waiting ? ' ' + t(C.unkept ? 'central.state.unkept' : 'central.state.waits', { n: C.waiting }) : '');
   if (C.status === 'out') return t('central.state.' + (FINAL[C.reason] || 'other'), { name: C.name });
   return t('central.state.joining');
 }

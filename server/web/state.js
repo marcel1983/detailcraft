@@ -1,13 +1,15 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /** state.js — how the server is (server/web/, administrators only): where it answers, who is in, the copies, the room on the disk, and what it had to mend. */
 import { showActs } from './history.js';
+import { showDoor, showPlaces } from './door.js';
 import { el, put, t, api, btn, table, status, tell, when, size, has } from './parts.js';
 
 export async function showState(box) {
-  const s = await api('state'), k = s.copies, acts = el('div', {}), dl = (rows) => el('dl', {}, ...rows.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, ...[].concat(b))])), low = (d) => d && (d.free < 2e9 || d.free < d.total * 0.03);
+  const s = await api('state'), k = s.copies, acts = el('div', {}), door = el('section', { className: 'card', dataset: { part: 'door' } }), places = el('section', { className: 'card', dataset: { part: 'places' } }), dl = (rows) => el('dl', {}, ...rows.flatMap(([a, b]) => [el('dt', {}, a), el('dd', {}, ...[].concat(b))])), low = (d) => d && (d.free < 2e9 || d.free < d.total * 0.03);
   const again = () => showState(box), open = s.projects.filter((p) => p.in.length), last = k.last && !k.last.ok ? k.last : null;
   put(box, el('div', { className: 'head' }, el('h1', {}, t('central.state.title')), btn(t('central.refresh'), () => again().catch(tell), { key: 'refresh' })),
     el('section', { className: 'card' }, el('h2', {}, t('central.st.server')), dl([[t('central.st.since'), when(s.since)], [t('central.st.computer'), s.computer], [t('central.st.addresses'), s.addresses.map((a) => el('div', {}, a))], [t('central.st.who'), t(s.local ? 'central.cli.only-here' : s.secure ? 'central.cli.open-https' : 'central.cli.open-http')], [t('central.st.version'), `${s.version} · Node ${s.node}`], [t('central.st.files'), s.packed.files ? t('central.st.packed', { to: size(s.packed.to), from: size(s.packed.from) }) : t('central.st.packed.none')], [t('central.st.folder'), s.dir]])),
+    door, places,
     el('section', { className: 'card' }, el('h2', {}, t('central.st.people')), open.length ? el('ul', {}, ...open.map((p) => el('li', {}, `${p.name}: ${p.in.join(', ')}`))) : el('p', {}, t('central.in.none')), el('p', { className: 'note' }, t('central.st.people.n', { n: s.people }))),
     el('section', { className: 'card' }, el('h2', {}, t('central.st.disk')), el('p', { className: low(s.disk) ? 'warn' : '' }, s.disk ? t(low(s.disk) ? 'central.st.disk.low' : 'central.st.disk.free', { free: size(s.disk.free), total: size(s.disk.total) }) : t('central.st.disk.unknown')),
       table([t('central.project'), t('central.size')], s.projects.map((p) => el('tr', {}, el('th', { scope: 'row' }, p.name), el('td', { className: 'num' }, size(p.bytes)))).concat(s.removed.n ? [el('tr', {}, el('th', { scope: 'row' }, t('central.off', { n: s.removed.n })), el('td', { className: 'num' }, size(s.removed.bytes)))] : []), t('central.st.disk'))),
@@ -16,5 +18,5 @@ export async function showState(box) {
       k.list.length ? table([t('central.when'), t('central.st.copy.name'), t('central.projects'), t('central.size')], k.list.map((c) => el('tr', {}, el('td', {}, when(c.at)), el('td', {}, c.name), el('td', {}, String(c.projects), c.removed ? el('div', { className: 'note' }, t('central.off', { n: c.removed })) : null, c.missing?.length ? el('span', { className: 'warn' }, ' ' + t('central.st.copy.missing', { list: c.missing.join(', ') })) : null, c.lost?.length ? el('div', { className: 'warn' }, t('central.st.copy.lost', { list: c.lost.slice(0, 8).map((v) => `${v.project}: ${v.label || when(v.at)}`).join('; ') + (c.lost.length > 8 ? '; …' : '') })) : null, c.unread?.length ? el('div', { className: 'warn' }, t('central.st.copy.unread', { list: c.unread.slice(0, 8).map((v) => `${v.project} (${v.files})`).join('; ') + (c.unread.length > 8 ? '; …' : '') })) : null), el('td', { className: 'num' }, size(c.bytes)))), t('central.st.copies')) : el('p', {}, t('central.st.copies.none'))),
     s.notes.length ? el('section', { className: 'card' }, el('h2', {}, t('central.st.notes')), el('ul', {}, ...s.notes.map((n) => el('li', {}, when(n.at) + ' — ' + n.name + ': ' + t(has('central.note.' + n.code) ? 'central.note.' + n.code : 'central.note.file'))))) : null,
     el('section', { className: 'card', dataset: { part: 'acts' } }, el('h2', {}, t('central.acts')), s.acts ? el('p', { className: 'warn', dataset: { waiting: String(s.acts.n) } }, t('central.acts.waiting', { n: s.acts.n, at: when(s.acts.since), list: s.acts.of.map((x) => (x.project ? '“' + (s.projects.find((p) => p.id === x.project)?.name || x.project) + '”' : t('central.st.server'))).join(', ') })) : null, acts));
-  showActs(acts);
+  showActs(acts); await Promise.all([showDoor(door), showPlaces(places)]).catch(tell);
 }
