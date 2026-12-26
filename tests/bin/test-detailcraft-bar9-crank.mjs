@@ -87,4 +87,12 @@ const H = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), at = (p, z) => { for (
     const [p] = Sh.bendingSheets(rb.schedule.rows.map((r) => ({ ...r, roles: [...r.roles] })), { ...base, letters: false }), W = p.items.filter((o) => o.s).map((o) => o.s); ok(W.filter((q) => q === 'D').length >= 3 && W.includes('96') && W.includes('75'), of + ': the column D and its letters');
   } } say('en');
 }
+// ---- two versions compared, and the work of two people put together
+{
+  const Di = await load('cmp-diff.js'), Me = await load('cmp-merge.js'), Bu = await load('build.js'), Mk = await load('marks.js'), look = (s) => { const built = Bu.build(s); return { state: s, built, marks: Mk.markParts(built, {}) }; };
+  const m = model([col(), above()], {}), was = structuredClone(m.state), id = was.rc.elements[0].id, change = (f) => { const k = new Md.Model(structuredClone(was)); k.change('x', (tx) => { f(tx); return true; }); return k.state; };
+  const a = change((tx) => tx.updateRc(id, { crank: true })), b = change((tx) => { tx.setRcSettings({ crank: 80, jointTies: 'put' }); tx.updateRc(was.rc.elements[1].id, { name: 'C-9' }); });
+  for (const [x, y] of [[a, b], [b, a]]) { const r = Me.merge3(structuredClone(was), structuredClone(x), structuredClone(y)), q = r.state.rc; eq([r.asks.length, q.settings.crank, q.settings.jointTies, q.elements[0].crank, q.elements[1].name], [0, 80, 'put', true, 'C-9'], 'merged, nothing lost'); }
+  const c = Di.compareModels(look(was), look(a)); ok(c.rows.some((r) => r.id === id), 'the change of one column is seen', c.rows.map((r) => r.id)); ok(Di.compareModels(look(was), look(b)).rows.length > 0, 'and that of the settings');
+}
 console.log(`bar9-crank: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
