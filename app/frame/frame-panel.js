@@ -44,7 +44,7 @@ import { localDay } from '../numtext.js';
 import { CASE_KINDS, LOAD_DIRS, SHARES, TOTAL_DIRS, totalRows } from './frame-model.js';
 import { memberExtremes, solveFrame } from './frame-solve.js';
 import { reportData, reportTables, reportCsv, totalDirection, KN, KNM } from './frame-report.js';
-import { reportPdf } from './frame-pdf.js';
+import { reportPdf, pageRoom } from './frame-pdf.js';
 import { toCraftScript } from './frame-craft.js';
 import { generateCombos } from './frame-combos.js';
 import { isMade, putMade, staleOf, useOf } from './frame-made.js';
@@ -60,6 +60,7 @@ import { seismicFactors, sdsText } from './frame-factors.js';
 import { loadsPanel, cleanLoads } from './frame-loads-panel.js';      // 0.9 SU.1056b: Wind, Seismic site and ASCE 7 combinations blocks
 import { breakFrame } from './frame-breakit.js';
 import { assumedOf } from './frame-assumed.js';
+import { reviewTables, closing } from './report-short.js';
 import { assumedBlock, lengthCell } from './frame-assumed-panel.js';
 import { BRACED, lengthEnds } from './frame-held.js';
 import { checkWelds, weldTables, FEXX_E70 } from './frame-weld.js';      // 0.10 SU.1811: Weld checks block
@@ -365,6 +366,24 @@ export function framePanel(host) {
     if ((await host.download(host.fileName() + '-analysis.pdf', bytes, 'application/pdf')) === false) return;   // false: it was not saved (the host said why)
     host.print(missing ? t('frame.ui.pdf-missing', { n: missing }) : t('frame.ui.pdf-done'));
   }
+  /** The report to review (report-short.js): what went in and what came out, whole. The other one stays as it was. */
+  const rep = { kind: 'short', paper: 'a4' };
+  function reviewNow() {
+    const weldRes = weldNow(), groups = [conc?.tables() || [], lp?.tables() || [], dp?.tables() || [], weldRes ? weldTables(weldRes, t) : [], result.frame.model.plates?.length ? plateTables(result.frame.model, result.sol, setKey, t) : [], modalOk() ? modalTables() : []];
+    const others = groups.flatMap((g, i) => (g.length ? [{ name: g[0].title, failed: i === 3 ? weldRes.counts.failed : 0 }] : [])), notes = [...lostNow().map((q) => q.text), ...(result.frame.warnings || []).map((w) => frameWarn(w)), ...result.sol.warnings.map((w) => frameWarn(w)), ...result.frame.notes.map((x) => t(x.key, { n: x.n }))];
+    return reviewTables({ frame: result.frame, sol: result.sol, analysis: current(), steel: designNow(), concrete: conc?.rc || null, box: boxTable(boxNow(), t, nameOf), assumed: assumedOf({ frame: result.frame, sol: result.sol, analysis: current(), steel: designNow() }), notes, nameOf, t,
+      full: rep.kind === 'full', room: pageRoom(rep.paper), others, more: groups.flat(), about: { program: host.program || '', file: host.fileVersion || '', date: localDay() } });
+  }
+  async function exportReview() {
+    if (!result || result.error || stale()) return;
+    const { bytes, missing, pages } = reportPdf(reviewNow(), { title: t('frame.short.title'), sub: [result.frame.model.name, localDay()].filter(Boolean).join('   '), paper: rep.paper, page: (n, of) => t('frame.ui.page', { n, of }), continued: t('frame.ui.continued'), fit: true, foot: closing(t) });
+    if ((await host.download(host.fileName() + '-' + (rep.kind === 'full' ? 'analysis-full' : 'analysis-short') + '.pdf', bytes, 'application/pdf')) === false) return;
+    host.print(missing ? t('frame.ui.pdf-missing', { n: missing }) : t('frame.short.done', { n: pages }));
+  }
+  const reviewBlock = (ok) => el('div', { className: 'fa-row fa-review', 'data-fa-review': '' },
+    field(t('frame.short.f-kind'), sel(rep.kind, [['short', t('frame.short.kind-short')], ['full', t('frame.short.kind-full')]], (v) => { rep.kind = v; }, { 'data-fa-review-kind': '' })),
+    field(t('frame.short.f-paper'), sel(rep.paper, [['a4', 'A4'], ['letter', t('frame.short.paper-letter')]], (v) => { rep.paper = v; }, { 'data-fa-review-paper': '' })),      // i18n-ignore: the name of a size
+    btn(t('frame.short.make'), exportReview, { disabled: !ok, 'data-fa-review-pdf': '' }));
   async function exportCsv() {
     if ((await host.download(host.fileName() + '-analysis.csv', '﻿' + reportCsv(tablesNow()), 'text/csv')) === false) return;
     host.print(t('frame.ui.csv-done'));
@@ -939,6 +958,7 @@ export function framePanel(host) {
       link(t('frame.ui.craft'), exportCraft, { 'data-fa-craft': '' })));
     out.push(el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: !!current().secondOrder, 'data-fa-second': '', onchange: (e) => change(t('frame.so.undo'), (a) => { if (e.target.checked) a.secondOrder = true; else delete a.secondOrder; }) }), ' ', t('frame.so.on')));
     if (host.live) out.push(el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: liveOn, 'data-fa-live': '', onchange: (e) => setLive(e.target.checked) }), ' ', t('frame.live.on'), liveOn && liveState ? ' · ' + t('frame.live.state-' + (liveState.replace(/-running$/, '') === liveState ? liveState : 'running')) : ''));
+    out.push(reviewBlock(ok));
     if (!result) { out.push(note(t('frame.ui.results-none'))); return out; }
     if (stale()) { out.push(note(t('frame.ui.results-stale'), { 'data-fa-stale': '' })); return out; }
     for (const q of lostNow()) out.push(el('p', { className: C.note + (q.level === 'note' ? '' : ' fa-warn'), 'data-fa-lost': q.kind }, q.text,
