@@ -21100,6 +21100,11 @@
   "frame.leave.loose-about": "Únalos al miembro que no alcanzan, ponga ahí un apoyo o deje el miembro fuera del análisis. El extremo libre de un voladizo está bien así.",
   "frame.leave.marks": "Mostrar en el modelo los apoyos y los miembros fuera",
   "frame.step.to-loose": "Vea cuáles extremos en Marco",
+  "frame.leave.key": "Línea de trazos: fuera del análisis",
+  "fnd.left-out": {
+    "one": "1 miembro está fuera del análisis: su peso y sus cargas no están en estas cargas de columna.",
+    "other": "{n} miembros están fuera del análisis: su peso y sus cargas no están en estas cargas de columna."
+  },
   "frame.box.left": {
     "one": "1 miembro está fuera del análisis y sin revisar: {list}.",
     "other": "{n} miembros están fuera del análisis y sin revisar: {list}."

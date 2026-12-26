@@ -56,6 +56,7 @@
 .fa-key li { display: inline-flex; align-items: center; gap: .3rem; }
 .fa-swatch { display: inline-block; flex: none; width: 1.1rem; height: .7rem; background: var(--fa-util, currentColor); }
 .fa-swatch.is-partial { background: repeating-linear-gradient(135deg, var(--fa-util, currentColor) 0 3px, #222 3px 5px); }
+.fa-swatch.is-left { height: 3px; align-self: center; background: repeating-linear-gradient(90deg, var(--fa-util, currentColor) 0 6px, transparent 6px 9px); }
 .fa-util.is-partial { border-left: 0; padding-left: 0; }
 .fa-util.is-partial::before { content: ''; display: inline-block; width: .6rem; height: .85em; margin-right: .35rem; vertical-align: -.1em; background: repeating-linear-gradient(135deg, var(--fa-util, currentColor) 0 3px, #222 3px 5px); }
 /* what the program assumed, and what holds a member (frame-assumed-panel.js) */
@@ -72,7 +73,7 @@
 .fa-step[open] > summary { border-bottom: 1px solid var(--line); }
 .fa-step-no { display: inline-block; min-width: 1.3em; font-weight: 700; color: var(--ink-2); }
 .fa-step-state { font-size: .8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
-.fa-step-state.is-warn { color: var(--layer-red); }
+.fa-step-state .is-warn { color: var(--layer-red); }
 .fa-step-body { padding: .5rem .6rem; }
 .fa-supports .fa-held .fa-check { display: block; }
 .fa-supports:focus { outline: none; }

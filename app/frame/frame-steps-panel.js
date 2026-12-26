@@ -64,8 +64,8 @@ export function stepsPanel({ el, t }) {
   function draw(bodies, states, head = []) {
     const was = take();
     const steps = STEPS.map((k, i) => {
-      const q = states[k], warn = q.some((x) => x.warn);
-      return el('details', { className: 'fa-step', 'data-fa-step': k }, el('summary', {}, el('span', { className: 'fa-step-no', 'aria-hidden': 'true' }, String(i + 1)), el('h3', {}, t('frame.step.h-' + k)), ' ', el('span', { className: 'fa-step-state' + (warn ? ' is-warn' : ''), 'data-fa-step-state': k }, stepText(q, t))),
+      const q = states[k];
+      return el('details', { className: 'fa-step', 'data-fa-step': k }, el('summary', {}, el('span', { className: 'fa-step-no', 'aria-hidden': 'true' }, String(i + 1)), el('h3', {}, t('frame.step.h-' + k)), ' ', el('span', { className: 'fa-step-state', 'data-fa-step-state': k }, ...q.flatMap((x, j) => [...(j ? [' · '] : []), x.warn ? el('span', { className: 'is-warn' }, stepText([x], t)) : stepText([x], t)]))),
         el('div', { className: 'fa-step-body' }, ...bodies[k].filter(Boolean)));
     });
     const nodes = [...head, ...steps];

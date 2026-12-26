@@ -71,6 +71,7 @@ import { checkWelds, weldTables, FEXX_E70 } from './frame-weld.js';      // 0.10
 import { jointWelds } from './frame-members.js';
 import { stepStates } from './frame-steps.js';
 import { supportsPanel } from './frame-supports-panel.js';      // supports on any place of a member
+import { leftText } from './frame-leave.js';
 import { leaveBlock, leaveButton } from './frame-leave-panel.js';      // members left out of the analysis
 import { stepsPanel } from './frame-steps-panel.js';      // the five steps, and what is kept when the panel is drawn again
 import { dynamicsPanel, cleanDyn } from './frame-dynamics-panel.js';      // 0.9 SU.1056: Response spectrum, Time history and Pushover blocks
@@ -326,7 +327,7 @@ export function framePanel(host) {
   }
   const dropLost = (q) => change(t(q.leave ? 'frame.leave.forget' : 'frame.ui.undo-load-remove'), (x) => { if (q.leave) x.leave = (x.leave || []).filter((id) => id !== q.leave); else if (q.support !== undefined) x.supports.splice(q.support, 1); else x.cases.find((c) => c.id === q.case)?.loads.splice(q.i, 1); });
   const pointOf = (nodeId) => { const n = result?.frame?.nodes?.find((x) => x.id === nodeId); return n ? ptText(n.p) : nodeId || ''; };
-  const loose = () => looseEnds(result?.frame), leftNow = () => result?.frame?.left || null, distText = (mm) => lenText(mm) + ' ' + (L ? L.mark() : 'mm');      // i18n-ignore: a unit
+  const loose = () => looseEnds(result?.frame), leftNow = () => result?.frame?.left?.members.length || 0, leftWords = () => leftText(result?.frame?.left, t, nameOf), distText = (mm) => lenText(mm) + ' ' + (L ? L.mark() : 'mm');      // i18n-ignore: a unit
   /** The loose ends, nearest first, each with the member it stops short of. Only shown: nothing is joined for the person. */
   function looseBlock() {
     const list = looseEnds(frameNow()); if (!list.length) return null;
@@ -732,7 +733,7 @@ export function framePanel(host) {
     const res = checkFrame(result.frame.model, result.sol, D, { bolted: host.bolted?.() || null });
     design = { version: host.version(), res };
     if (!res.ok) { host.print(stopText() || t('frame.des.err.' + res.error)); host.showUtil?.(result.frame, null); rerender(); return; }
-    host.print(t('frame.des.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }));
+    host.print(t('frame.des.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }) + (leftWords() && ' ' + leftWords()));
     showUtil();
     rerender();
   }
@@ -786,7 +787,7 @@ export function framePanel(host) {
     brk = { version: v, res };
     if (!res.ok) { host.print(stopText() || t('frame.break.err.' + res.error)); host.breakit.setProblems?.([]); rerender(); return res; }
     const top = res.findings[0];
-    host.print(t('frame.break.done', { n: res.findings.length, first: top ? (top.subject.label || top.subject.id) : '' }));
+    host.print(t('frame.break.done', { n: res.findings.length, first: top ? (top.subject.label || top.subject.id) : '' }) + (leftWords() && ' ' + leftWords()));
     host.breakit.setProblems?.(host.breakit.B.findingProblems(res.findings, { source: host.breakit.source || 'breakit' }));
     // colour: the members over 1 and the weakest one
     const m = new Map();
@@ -804,8 +805,9 @@ export function framePanel(host) {
     const out = [head(t('frame.break.h'), btn(t('frame.break.run'), runBreak, { 'data-fa-break-run': '', disabled: D.code === 'none' })), el('p', { className: 'fa-aid' }, t('frame.break.aid'))];
     const res = brkNow();
     if (!res) { out.push(note(brk && brk.version !== host.version() ? t('frame.des.stale') : t('frame.break.none-yet'), { 'data-fa-break-state': '' })); return el('div', { className: C.block + ' fa-break' }, ...out); }
-    const r = res.reserve;
-    out.push(note(t(res.unchecked.length ? 'frame.break.among' : 'frame.break.among-all', { n: res.total - res.unchecked.length, of: res.total, skip: res.unchecked.length }) + (res.partly ? ' ' + t('frame.box.partly', { n: res.partly }) : ''), { 'data-fa-break-among': '' }));
+    const r = res.reserve, away = leftNow();      // the members left out count among those not looked at
+    out.push(note(t(res.unchecked.length + away ? 'frame.break.among' : 'frame.break.among-all', { n: res.total - res.unchecked.length, of: res.total + away, skip: res.unchecked.length + away }) + (res.partly ? ' ' + t('frame.box.partly', { n: res.partly }) : ''), { 'data-fa-break-among': '' }));
+    if (away) out.push(note(leftWords(), { className: C.note + ' fa-warn', 'data-fa-break-left': '' }));
     if (res.unchecked.length) out.push(note(t('frame.break.unchecked', { list: res.unchecked.slice(0, 20).map((q) => nameOf(q.id)).join(', ') + (res.unchecked.length > 20 ? ' …' : '') }), { className: C.note + ' fa-warn', 'data-fa-break-unchecked': '' }));
     if (result?.frame?.model.members.some((m) => m.bent)) out.push(note(t('frame.break.curved'), { 'data-fa-break-curved': '' }));
     if (res.combo) out.push(note(t('frame.break.combo', { name: res.combo.name, util: pct(res.combo.util), member: host.member(res.combo.member)?.label || res.combo.member || '' }), { 'data-fa-break-combo': '' }));
@@ -892,7 +894,7 @@ export function framePanel(host) {
     if (res.modulus) out.push(note(t('frame.des.modulus-text', res.modulus)));
     if (res.a500Low || D.a500New) out.push(el('div', { className: C.note + (res.a500Low ? ' fa-warn' : ''), 'data-fa-a500': res.a500Low ? 'low' : 'new' }, res.a500Low ? el('p', {}, t('frame.des.a500-low')) : null,
       el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: !!D.a500New, 'data-fa-a500-new': '', onchange: (e) => { set(t('frame.des.undo-settings'), (d) => { const { a500New: _was, ...rest } = d; return e.target.checked ? { ...rest, a500New: true } : rest; }); runDesign(); } }), ' ', t('frame.des.a500-new'))));
-    if (leftNow()?.members.length) out.push(note(t('frame.box.left', { n: leftNow().members.length, list: leftNow().members.slice(0, 8).map(nameOf).join(', ') + (leftNow().members.length > 8 ? ' …' : '') }), { className: C.note + ' fa-warn', 'data-fa-des-left': '' }));
+    if (leftWords()) out.push(note(leftWords(), { className: C.note + ' fa-warn', 'data-fa-des-left': '' }));
     const nLost = lostNow().filter((q) => q.level === 'error').length;
     if (nLost) out.push(note(t('frame.lost.results', { n: nLost }), { className: C.note + ' fa-warn', 'data-fa-des-lost': '' }));
     const bent = deflRows(res).filter((m) => m.defl.ratio > 1).sort((x, y) => y.defl.ratio - x.defl.ratio);
@@ -1020,7 +1022,7 @@ export function framePanel(host) {
   }
 
   // the Concrete and Seismic blocks (0.8 SU.1056; frame-concrete-panel.js), for apps that set up concrete sections and floors
-  const conc = host.concrete ? concretePanel({ lost: lostNow, stopText, el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;
+  const conc = host.concrete ? concretePanel({ lost: lostNow, stopText, nameOf, el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;
 
   // the Wind, Seismic site and ASCE 7 combinations blocks (0.9 SU.1056b; frame-loads-panel.js), beside the Seismic block
   const dp = host.fem?.dyn ? dynamicsPanel({ el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;      // 0.9 SU.1056

@@ -16,12 +16,13 @@ import { pointOn } from './analysis-held.js';
 import { framePanel } from './frame/frame-panel.js';
 import { modalOfFrame, modeSolution, MODAL_NOTE } from './fem/frame-fem.js';
 import { DYN } from './fem/frame-dyn.js';   // 0.9 SU.1056: response spectrum, time history, pushover (lib/fem)   // 0.9 SU.908: natural frequencies (lib/fem)
+import { leftIn } from './analysis-left.js';
 import { showMarks, clearMarks } from './analysis-marks.js';
 import { showResults, clearResults, showUtilisation, clearUtilisation } from './analysis-view.js';
 import * as B from './study/breakit.js';   // 0.8 round 3 (EG.31): findings, reserve, Problems (lib/study, copied by tools/study/sync.mjs)
 import { frameLive } from './study/live.js';   // 0.8 round 3 (EG.29): live re-solve
 import { boltShearKN } from './autopilot.js';
-import { kindHas } from './conn-kinds.js';
+import { kindHas, membersOf } from './conn-kinds.js';
 import { rolledBlock, rolledProblemList, onRolledProblems, clearRolled } from './curve-check-ui.js';
 import { jointAllBlock, jointProblemList, onJointProblems, clearJoints } from './joint-check-ui.js';   // 0.13 FX.745 (P3): Check connections, forces from the solved frame
 
@@ -37,7 +38,7 @@ export function breakConnections(state, frame) {
     const p = c.params || {}, rows = Math.round(p.rows);
     if (!(rows > 0) || !(p.boltD > 0)) continue;
     const list = frame.parts.get(c.beam);
-    if (!list || !list.length) continue;
+    if (!list || !list.length || leftIn(frame, membersOf(c))) continue;      // with one of its members left out, its forces say nothing
     const start = c.end === 'start', piece = start ? list[0] : list[list.length - 1], mem = frame.model.members[piece.k];
     if (!mem) continue;
     out.push({ id: c.id, label: c.id, ends: [{ member: mem.id, end: start ? 'i' : 'j' }], shear: across * rows * boltShearKN(p.boltD, p.grade) * 1000 });

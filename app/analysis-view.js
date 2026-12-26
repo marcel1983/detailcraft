@@ -92,7 +92,7 @@ export function showUtilisation(view, frame, map, { states = null, of = '' } = {
       g.add(bar);
     }
   }
-  showKey(view, [...utilKeyRows(of), ...(frame.left?.members.length ? [{ key: 'frame.leave.tag3d', rgb: [196, 18, 47] }] : [])]);
+  showKey(view, [...utilKeyRows(of), ...(frame.left?.members.length ? [{ key: 'frame.leave.key', rgb: [176, 0, 140], dashed: true }] : [])]);
   view.render();
 }
 /** Slanted bands, white and dark: over the member's own colour. */
@@ -109,7 +109,7 @@ function hatch() {
 function showKey(view, rows) {
   view._utilKey?.remove(); view._utilKey = null;
   const box = view.canvas?.parentElement; if (!rows || !box) return;
-  view._utilKey = el('ul', { className: 'fa-key dc-utilkey', 'data-util-key': '' }, ...rows.map((q) => el('li', {}, el('span', { className: 'fa-swatch' + (q.hatched ? ' is-partial' : ''), style: '--fa-util:rgb(' + q.rgb.join(',') + ')' }), t(q.key))));
+  view._utilKey = el('ul', { className: 'fa-key dc-utilkey', 'data-util-key': '' }, ...rows.map((q) => el('li', {}, el('span', { className: 'fa-swatch' + (q.hatched ? ' is-partial' : q.dashed ? ' is-left' : ''), style: '--fa-util:rgb(' + q.rgb.join(',') + ')' }), t(q.key))));
   box.append(view._utilKey);
 }
 export function clearUtilisation(view) {

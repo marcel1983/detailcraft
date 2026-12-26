@@ -126,7 +126,7 @@ export function mountFoundation(app) {
     const skipped = unsized.length ? t('fnd.err.nosize', { list: unsized.join(', ') }) : '';
     if (!got) { app.print(skipped || t('fnd.err.nosupports')); return; }
     again(t('fnd.undo.take'), (x) => { x.loads = { ...x.loads, ...next }; x.from = { ...x.from }; for (const id of Object.keys(next)) { delete x.from[id]; if (from[id]) x.from[id] = from[id]; } });
-    app.print(t('fnd.took', { n: got }) + ' ' + t('fnd.took-sets', { list: picked.slice(0, 6).join('; ') + (picked.length > 6 ? ' …' : '') }) + (lifts.length ? ' ' + t('fnd.took-uplift', { list: lifts.slice(0, 6).join('; ') + (lifts.length > 6 ? ' …' : '') }) : '') + (blind.length ? ' ' + t('fnd.took-blind', { list: blind.slice(0, 6).join(', ') + (blind.length > 6 ? ' …' : ''), fc: FC_OFFER }) : '') + (skipped ? ' ' + skipped : ''));
+    app.print(t('fnd.took', { n: got }) + ' ' + t('fnd.took-sets', { list: picked.slice(0, 6).join('; ') + (picked.length > 6 ? ' …' : '') }) + (lifts.length ? ' ' + t('fnd.took-uplift', { list: lifts.slice(0, 6).join('; ') + (lifts.length > 6 ? ' …' : '') }) : '') + (blind.length ? ' ' + t('fnd.took-blind', { list: blind.slice(0, 6).join(', ') + (blind.length > 6 ? ' …' : ''), fc: FC_OFFER }) : '') + leftOut() + (skipped ? ' ' + skipped : ''));
   }
   // ---- the panel ----
   let fid = 0;
@@ -138,6 +138,8 @@ export function mountFoundation(app) {
   };
   /** Why loads are not taken (foundation-take.js). The footings keep the ones they have. */
   const stopText = (s) => (s.code === 'old' ? t('fnd.err.old') : t('frame.stop.' + s.code, { list: s.cases.slice(0, 6).join(', ') }) + ' ' + t('fnd.err.not-taken'));
+  /** The reactions lack what stood on, and what weighed, a member left out of the analysis: said before and after they are taken. */
+  const leftOut = () => { const n = app.analysisResult?.()?.frame?.left?.members.length; return n ? ' ' + t('fnd.left-out', { n }) : ''; };
   const sel = { service: null, strength: null };
   function sets() {
     const res = app.analysisResult?.();
@@ -171,6 +173,7 @@ export function mountFoundation(app) {
       out.push(el('div', { className: 'dc-props' }, ...field(t('fnd.set-service'), mkSel('service')), ...field(t('fnd.set-strength'), mkSel('strength')),
         el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { fndTake: '' }, onclick: () => takeFromAnalysis(choices('service').key, choices('strength').key) }, t('fnd.take'))));
       const stop = ['service', 'strength'].flatMap((k) => keysOf(choices(k).key, ss)).map((k) => setStop(model().state.analysis, k)).find(Boolean); if (stop) out.push(el('p', { className: 'dc-note fa-warn', role: 'alert', dataset: { fndStop: stop.code } }, stopText(stop)));
+      if (leftOut()) out.push(el('p', { className: 'dc-note fa-warn', dataset: { fndLeft: '' } }, leftOut().trim()));
     } else out.push(el('p', { className: 'dc-note' }, t('fnd.take.none')));
     app.setProblems?.(problems());
     const footings = model().state.footings;

@@ -11,6 +11,8 @@ const parts = (F) => { const l = ['X', 'Y', 'Z'].flatMap((d, k) => (Math.abs(F[k
 const whatOf = (q, t) => [q.n ? t('frame.leave.n-loads', { n: q.n }) : '', q.own ? t('frame.leave.own') : ''].filter(Boolean).join(', ');
 
 export const leftSums = (left, t) => (left?.sums || []).map((q) => t('frame.leave.sum', { case: q.name || q.case, what: whatOf(q, t), F: parts(q.F) }));
+/** "1 member is left out of the analysis and not checked: B4." or '' */
+export const leftText = (left, t, nameOf = (id) => id) => (left?.members.length ? t('frame.box.left', { n: left.members.length, list: left.members.slice(0, 8).map(nameOf).join(', ') + (left.members.length > 8 ? ' …' : '') }) : '');
 export const leftName = (name, t) => name + ' (' + t('frame.leave.tag') + ')';
 export function leftTables(left, t, nameOf = (id) => id) {
   if (!left?.members.length) return [];

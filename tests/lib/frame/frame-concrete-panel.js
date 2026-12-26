@@ -9,6 +9,7 @@
  *   host (added to frame-panel.js's): concrete: true · sections() → [{ name, A, Iy, Iz }] (the sections the drawn members use)
  *     · problems(list) → the checks' problems for the app's shared ⚠ panel · showUtil(frame, Map|null)
  */
+import { leftText } from './frame-leave.js';
 import { floorless } from './frame-stop.js';
 import { isMade, putMade, staleOf, useOf } from './frame-made.js';
 import { cleanConcrete, rcOf, suggestFloors, floorWeights, seismicCases, rayleighPeriods, driftRows, problemsOf, concreteTables, replaceCases, RC_WORDS, SYSTEMS, RISKS, ROLES, GEN } from './frame-concrete.js';
@@ -69,7 +70,7 @@ export function concretePanel(ui) {
     const res = checkRcFrame(r.frame.model, r.sol, rcOf(c, r.frame.model));
     rc = { version: ui.version(), res };
     if (!res.ok) { host.print(ui.stopText?.() || t('frame.rc.err.' + res.error)); host.showUtil?.(r.frame, null); publish(); ui.rerender(); return; }
-    host.print(t('frame.rc.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }));
+    host.print(t('frame.rc.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }) + (r.frame.left?.members.length ? ' ' + leftText(r.frame.left, t, ui.nameOf) : ''));
     const m = utilMap(res);
     if (m) host.showUtil?.(r.frame, m, { states: stateByPart(r.frame.parts, res.members) });
     publish();

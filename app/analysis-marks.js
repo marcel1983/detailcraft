@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * analysis-marks.js — on the 3D view, over the steel: the members that are left out of the analysis (a dashed red line with "not in the analysis"), whenever results or the colours of the
+ * analysis-marks.js — on the 3D view, over the steel: the members that are left out of the analysis (a dashed magenta line with "not in the analysis"), whenever results or the colours of the
  * checks are shown, and with them the supports of the frame when they are asked for. In a group of its own, as analysis-view.js.
  *
  *   showMarks(view, frame, { supports, name(id) })            clearMarks(view)
@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { t } from './i18n.js';
 
-const RED = 0xc4122f, BLUE = 0x5b34c4, SIZE = 260;
+const LEFT = 0xb0008c, BLUE = 0x5b34c4, SIZE = 260;
 function group(view) { if (!view._analysisMarks) { view._analysisMarks = new THREE.Group(); view._analysisMarks.scale.setScalar(0.001); view.scene.add(view._analysisMarks); } return view._analysisMarks; }
 function lines(g, pts, colour, dashed = false) {
   if (!pts.length) return;
@@ -29,8 +29,8 @@ export function showMarks(view, frame, { supports = false, name = (id) => id } =
   const at = new Map(frame.model.nodes.map((n) => [n.id, [n.x, n.y, n.z]])), label = (text, p) => { const sp = view.label?.(text, p, 'center', 300); if (sp?.material) { sp.material.depthTest = false; sp.renderOrder = 14; } if (sp) g.add(sp); };
   for (const [i, q] of (frame.left?.lines || []).entries()) {
     // three lines side by side: one alone is a hair on a screen of many dots
-    for (const d of [0, 14, -14]) lines(g, q.pts.slice(1).flatMap((p, k) => [q.pts[k], p].map((v) => [v[0], v[1] + d, v[2] + d])), RED, true);
-    if (i < 100) { const k = q.pts.length >> 1, a = q.pts[k - (q.pts.length > 2 ? 0 : 1)], b = q.pts[k]; label(name(q.id) + ': ' + t('frame.leave.tag3d'), [0, 1, 2].map((d) => (a[d] + b[d]) / 2 + (d === 2 ? 200 : 0))); }
+    for (const d of [0, 14, -14]) lines(g, q.pts.slice(1).flatMap((p, k) => [q.pts[k], p].map((v) => [v[0], v[1] + d, v[2] + d])), LEFT, true);
+    if (i < 100) { const k = q.pts.length >> 1, a = q.pts[k - (q.pts.length > 2 ? 0 : 1)], b = q.pts[k]; label(name(q.id) + ': ' + t('frame.leave.tag3d'), [0, 1, 2].map((d) => (a[d] + b[d]) / 2 + (d === 2 ? 450 : 0))); }
   }
   if (supports) lines(g, frame.model.supports.flatMap((s) => (at.has(s.node) ? supportSign(at.get(s.node), s.fix) : [])), BLUE);
   view.render();

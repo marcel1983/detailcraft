@@ -21228,6 +21228,11 @@
   "frame.leave.loose-about": "Join them to the member they stop short of, put a support there, or leave the member out of the analysis. The free end of a cantilever is right as it is.",
   "frame.leave.marks": "Show the supports and the members left out on the model",
   "frame.step.to-loose": "See which ends in Frame",
+  "frame.leave.key": "Dashed line: left out of the analysis",
+  "fnd.left-out": {
+    "one": "1 member is left out of the analysis: its weight and its loads are not in these column loads.",
+    "other": "{n} members are left out of the analysis: their weight and their loads are not in these column loads."
+  },
   "frame.box.left": {
     "one": "1 member is left out of the analysis and not checked: {list}.",
     "other": "{n} members are left out of the analysis and not checked: {list}."
