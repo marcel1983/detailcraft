@@ -58,3 +58,9 @@
 .fa-swatch.is-partial { background: repeating-linear-gradient(135deg, var(--fa-util, currentColor) 0 3px, #222 3px 5px); }
 .fa-util.is-partial { border-left: 0; padding-left: 0; }
 .fa-util.is-partial::before { content: ''; display: inline-block; width: .6rem; height: .85em; margin-right: .35rem; vertical-align: -.1em; background: repeating-linear-gradient(135deg, var(--fa-util, currentColor) 0 3px, #222 3px 5px); }
+/* what the program assumed, and what holds a member (frame-assumed-panel.js) */
+.fa-assume { margin: .35rem 0; padding: 0; list-style: none; font-size: .8125rem; }
+.fa-assume li { padding: .2rem 0; border-top: 1px solid var(--grid); }
+.fa-assume li:first-child { border-top: 0; }
+.fa-held summary { cursor: pointer; }
+.fa-held p { margin: .2rem 0; text-align: left; white-space: normal; min-width: 16rem; max-width: 26rem; font-size: .75rem; }

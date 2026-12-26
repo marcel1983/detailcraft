@@ -14,6 +14,7 @@ import { frame } from './geom.js';
 import { SOIL_DEFAULTS, checkFooting, toFootingAxes, columnOnFooting, worstSet, flexibleMat, pileGroup, retainingWall, strengthOf, FC_OFFER, FC_SPAN } from './foundation.js';
 import { topOf } from './foot-rec.js';
 import { setStop, takeStop } from './foundation-take.js';
+import { takenFrom, fromNow, saysFrom } from './foundation-from.js';
 
 const SET_KEYS = ['P', 'Vx', 'Vy', 'Mx', 'My'];
 const base = (id) => id.replace(/-[xy]$/, '');
@@ -25,6 +26,8 @@ export function mountFoundation(app) {
   const save = (label, fn) => app.edit(label, (tx) => {
     const cur = JSON.parse(JSON.stringify(fnd()));
     fn(cur);
+    for (const id of Object.keys(cur.from || {})) if (!cur.loads[id]) delete cur.from[id];
+    if (cur.from && !Object.keys(cur.from).length) delete cur.from;
     tx.s.foundation = cur;
   });
   const again = (label, fn) => { save(label, fn); app.rerender(); };
@@ -55,7 +58,8 @@ export function mountFoundation(app) {
     for (const f of model().state.footings) {
       const r = check(f.id);
       if (!r) continue;
-      const label = app.label(f.id);
+      const label = app.label(f.id), n = fromNow(model().state, f.id, model().version);
+      if (n?.old) out.push({ id: 'fnd:from:' + f.id, code: 'fnd.from', severity: 'warning', msg: { key: 'fnd.from.old', vars: {} }, text: label + ': ' + t('fnd.from.old'), about: [{ kind: 'footing', id: f.id, label }], source: { kind: 'engine', name: 'detailcraft.foundation' } });
       for (const c of r.checks) {
         if (c.status !== 'fail' && !['liftoff', 'strength-low', 'strength-uplift'].includes(c.id) && !(c.id === 'concrete' && open(c))) continue;
         out.push({ id: 'fnd:' + c.id + ':' + f.id + (c.vars?.n ? ':' + c.vars.n : ''), code: 'fnd.' + base(c.id), severity: c.status === 'fail' ? 'error' : 'warning', msg: msgOf(c),
@@ -83,7 +87,7 @@ export function mountFoundation(app) {
     if (!res?.sol?.results) { app.print(t('fnd.err.noanalysis')); return; }
     const nodes = new Map(res.frame.model.nodes.map((n) => [n.id, n])), idx = new Map(res.frame.model.nodes.map((n, k) => [n.id, k]));
     let got = 0;
-    const next = {}, unsized = [], picked = [], lifts = [], blind = [];
+    const next = {}, from = {}, unsized = [], picked = [], lifts = [], blind = [];
     const all = sets(), many = { service: keysOf(serviceKey, all), strength: keysOf(strengthKey, all) }, nameOf = (k) => all.find((x) => x.key === k)?.name || k;
     const stop = takeStop(model().state, res, [...many.service, ...many.strength], model().version); if (stop) { app.print(stopText(stop)); app.rerender(); return; }
     for (const f of model().state.footings) {
@@ -105,23 +109,23 @@ export function mountFoundation(app) {
       }
       if (!sized) unsized.push(app.label(f.id));
       else if (list.length) {
-        const load = list.map(({ at, ...l }) => l), used = {};
+        const load = list.map(({ at, ...l }) => l), used = {}, chosen = {};
         for (const kind of ['service', 'strength']) {
           const keys = many[kind].filter((k) => list.every((l) => l.at(k))), cand = keys.map((k) => list.map(({ at, ...l }) => ({ ...l, [kind]: at(k) })));
           if (!keys.length) continue;
           const { i, uplift } = keys.length > 1 ? worstSet(f, cand, soil(), kind) : { i: 0, uplift: [] };
           load.forEach((l, q) => { l[kind] = cand[i][q][kind]; });
-          used[kind] = nameOf(keys[i]);
+          used[kind] = nameOf(keys[i]); chosen[kind] = { k: keys[i], n: nameOf(keys[i]), of: keys.length };
           if (kind === 'strength' && keys.length > 1 && !strengthOf(f, soil()).fc) blind.push(app.label(f.id));
           if (uplift.length) lifts.push(app.label(f.id) + ' (' + nameOf(keys[uplift[0]]) + ')');
         }
-        next[f.id] = load; got += list.length;
+        next[f.id] = load; if (chosen.service || chosen.strength) from[f.id] = takenFrom(soil(), res, f, load, chosen); got += list.length;
         picked.push(app.label(f.id) + ': ' + Object.values(used).join(' / '));
       }
     }
     const skipped = unsized.length ? t('fnd.err.nosize', { list: unsized.join(', ') }) : '';
     if (!got) { app.print(skipped || t('fnd.err.nosupports')); return; }
-    again(t('fnd.undo.take'), (x) => { x.loads = { ...x.loads, ...next }; });
+    again(t('fnd.undo.take'), (x) => { x.loads = { ...x.loads, ...next }; x.from = { ...x.from }; for (const id of Object.keys(next)) { delete x.from[id]; if (from[id]) x.from[id] = from[id]; } });
     app.print(t('fnd.took', { n: got }) + ' ' + t('fnd.took-sets', { list: picked.slice(0, 6).join('; ') + (picked.length > 6 ? ' …' : '') }) + (lifts.length ? ' ' + t('fnd.took-uplift', { list: lifts.slice(0, 6).join('; ') + (lifts.length > 6 ? ' …' : '') }) : '') + (blind.length ? ' ' + t('fnd.took-blind', { list: blind.slice(0, 6).join(', ') + (blind.length > 6 ? ' …' : ''), fc: FC_OFFER }) : '') + (skipped ? ' ' + skipped : ''));
   }
   // ---- the panel ----
@@ -219,6 +223,8 @@ export function mountFoundation(app) {
       out.push(...wallRows);
       if (rows.length) out.push(el('table', { className: 'dc-table', dataset: { fndLoads: f.id } },
         el('thead', {}, el('tr', {}, el('th', {}), ...SET_KEYS.map((k) => el('th', {}, t('fnd.col.' + k.toLowerCase()))), ...['x', 'y', 'cx', 'cy'].map((k) => el('th', {}, t('fnd.col.' + k))), el('th', {}))), el('tbody', {}, ...rows)));
+      const src = fromNow(model().state, f.id, model().version), says = src && saysFrom(src, t);
+      if (says) out.push(el('p', { className: 'dc-note', dataset: { fndFrom: f.id } }, says.text), ...(says.warn.length ? [el('p', { className: 'dc-note fa-warn', role: 'alert', dataset: { fndFromOld: f.id } }, says.warn.join(' '))] : []));
       out.push(el('button', { type: 'button', className: 'dc-linkbtn', dataset: { fndAdd: f.id }, onclick: () => again(t('fnd.undo.load-add'), (x) => { (x.loads[f.id] ||= []).push({ x: 0, y: 0, cx: 300, cy: 300, service: { P: 0, Vx: 0, Vy: 0, Mx: 0, My: 0 }, strength: { P: 0, Vx: 0, Vy: 0, Mx: 0, My: 0 } }); }) }, t('fnd.load.add')));
       const r = check(f.id);
       if (!r) { out.push(el('p', { className: 'dc-note' }, t('fnd.noloads'))); continue; }
