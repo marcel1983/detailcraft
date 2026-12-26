@@ -3,7 +3,7 @@ title: Make a tank from a form
 summary: Give the diameter, the courses and the sheet you buy, and get the shell of a welded steel tank as rolled plates with staggered seams, welds, weights and capacity; also its bottom, annular plates, top angle and stiffening rings. With a standard chosen, the thicknesses you leave blank are calculated.
 section: tasks
 order: 41
-keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, wind, wind speed, overturning, sliding, anchors, edition, 13th edition, 2020, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate
+keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, wind, wind speed, earthquake, seismic, annex e, sloshing, freeboard, overturning, sliding, anchors, edition, 13th edition, 2020, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate
 ---
 
 {{ui:From a form}} in the {{ui:Place}} group makes the **shell** of a welded tank that stands upright: courses of rolled plate, one over the other, each with its own height, thickness and steel. What it makes is ordinary steel, numbered, drawn and listed like any other [rolled plate](topic:rolled-and-twisted-plates).
@@ -40,7 +40,7 @@ With API 650 (13th edition, March 2020, with Errata 1) or ANSI/AWWA D100-21, the
 - Without a standard nothing is calculated, and the form says that nobody checked the thicknesses.
 
 :::warning
-This is an aid, not an approval. Earthquake, pressure or vacuum, openings, foundation and more are **not checked**, and [the wind](topic:tanks#the-wind) only when somebody gives it: the form lists them each time. The responsible engineer decides which edition of the standard the tank needs, and has to review the tank.
+This is an aid, not an approval. Pressure or vacuum, openings, foundation and more are **not checked**, and [the wind](topic:tanks#the-wind) and [the earthquake](topic:tanks#the-earthquake) only when somebody gives them: the form lists them each time. The responsible engineer decides which edition of the standard the tank needs, and has to review the tank.
 :::
 
 ## The wind
@@ -67,6 +67,38 @@ Choose also {{ui:Roof it will have (it is not made)}}: an open tank, a roof on r
 The report gives each step with its clause and page, and who gave the wind. `TK-1.1` says it too, and what does not comply is in the table of what fails.
 
 **Not included:** pressure inside together with the wind, built-up rings, supports for a level leg wider than 16 times its thickness, the anchors with their chairs, and pressures by a national code. AWWA D100 gives no friction for sliding by wind: the form gives the coefficient the empty tank would need and leaves it as not checked.
+
+## The earthquake
+
+The earthquake is a load that somebody gives. Open {{ui:Earthquake}} in the form and take its figures from the soil study or the document of the project. **The program never proposes one and never takes it from the country**; without them the earthquake stays "not checked".
+
+Each standard has its own figures, and those typed for one are never used for the other:
+
+| Standard | What it takes |
+|---|---|
+| API 650, 13th edition (Annex E) | {{ui:mapped accelerations, SS and S1 (API 650)}}, with TL; or {{ui:only the peak acceleration of the ground (API 650)}}; and the seismic use group |
+| AWWA D100-21 (Section 13) | {{ui:mapped accelerations, SS and S1 (AWWA D100)}}, with TL; and the risk category |
+
+The 10th edition of API 650 works with the zones of an older code, and this program does not: [change the tank to the 2020 edition](topic:tanks#tanks-of-the-10th-edition) to check it.
+
+Give also the class of the soil, the use of the tank and who gave the data. A roof has to have its weight, and with API 650 its height over the shell, because it moves with the tank: with the weight blank nothing is checked, for leaving it out would not be safe. Say how much of a supported roof rests on the shell. If you leave that blank, it counts on the bad side: as nothing where it holds the tank down, and all of it where it presses the shell. Then the form says:
+
+- **At the bottom.** The push and the moment, to give to whoever designs the foundation.
+- **Overturning.** Whether the tank holds itself, whether its edge rises, and if it does not hold, that it needs anchors. When thicker plates under the shell would do instead, it says which, and how far in they reach.
+- **The shell.** Each course pressed by the moment and stretched by the liquid, against what the standard allows. {{ui:Put them in the tank}} writes in the form the thicker courses that hold, with their welds.
+- **Sliding**, and **anchors**: the fewest allowed, the pull on each and what its chair has to hold.
+- **The wave.** How high it rises and the height that is asked or recommended over the liquid.
+
+If the tank will have anchors, choose {{ui:Yes, the tank will have anchors}}. The program does not draw them yet, so their number and their pull go in the report for the engineer. Wind and earthquake are never added; when both ask for anchors, the notes say which one pulls more.
+
+What the program had to read for itself is said in the notes of the report. Two are left to the engineer, and there the form says neither yes nor no:
+
+- **Height for the wave.** For seismic use group III, API 650 can be read in two ways for the height over the liquid. Between both figures it is not decided.
+- **Anchors with AWWA D100-21.** When the plate under the shell is so thick that by its equation it would reach further in than 3.5 % of the diameter, the tank may hold itself by the figures, but section 13.5.4.1.2 then asks for anchors. The form gives both widths. If the engineer wants anchors, say in the form that the tank will have them.
+
+When the weight or the height of the roof given for the wind does not agree with the one given for the earthquake, the notes say so: correct the wrong one.
+
+**Not included:** a spectrum of the site or of a national code, and factors of a rule other than those of the standard; soil F; soil that moves together with the tank; the foundation; piping; the framing and columns of the roof; pressure inside together with the earthquake; and the anchors with their chairs.
 
 ## The calculation report
 
@@ -144,4 +176,4 @@ The form gives the weight of each course and the capacity inside the shell to it
 
 - Up to 20 courses, 24 plates round each and 30 m across. A model holds at most 500 rolled plates.
 - Change it later like any other form: select a plate and press {{ui:Open its form}}. See [Change it later](topic:forms#change-it-later). Mirrored, the steel leaves the form.
-- A project with a tank cannot be opened by an older version of the program. One with a wind given needs this version.
+- A project with a tank cannot be opened by an older version of the program. One with a wind or an earthquake given needs this version.

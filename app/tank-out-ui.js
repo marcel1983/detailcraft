@@ -10,6 +10,8 @@ import { el } from './ui-util.js';
 import { lenText, weightText, weightUnit } from './dim-style.js';
 import { clausesOf } from './tank-settle.js';
 import { windFail, windLines, windNote, whyText, speedText, putText, windPart } from './tank/wind-words.js';
+import { quakeFail, quakeLines, quakeNote, quakeWhyText, groundText, quakePart, platesText } from './tank/quake-words.js';
+import { thicker } from './tank-quake-put.js';
 import { thick, small, angleName, pieceText, footText, rowText, plateName, noteText, courseText, verdict, openText, stdName } from './tank/words.js';
 
 const m3 = (v) => tr('gen.tank.out.m3', { v: (Math.round(v * 10) / 10).toFixed(1) }), kg = (v) => weightText(v) + ' ' + weightUnit();
@@ -54,6 +56,18 @@ function windBox(res) {
 export function windButton(res, values, put) {
   const P = res?.wind?.plan; if (!P) return []; return [el('div', { className: 'dc-block', dataset: { tankWindPut: '' } }, el('p', { className: 'dc-note' }, tr('gen.tank.wind.put.' + (values ? 'text' : 'none'), { what: putText(P, tr, res.v.units) }) + (values && P.lacks ? ' ' + tr('gen.tank.wind.put.lacks') : '')), ...(values ? [el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tankWindBtn: '' }, onclick: () => put(values) }, tr('gen.tank.wind.put'))] : []))];
 }
+/** The earthquake: the same. Of an edition whose earthquake is not built, its boxes say why and what to do. */
+export const quakeWhy = (d) => (d.code === 'api650-10' ? [el('p', { className: 'dc-note', dataset: { tankQuakeOld: '' } }, tr('gen.tank.quake.why.old', { std: stdName(d.code, tr) }))] : []);
+function quakeBox(res) {
+  const w = res.quake, g = w.given, li = (l) => el('ul', { className: 'dc-msgs' }, ...l), more = (w.fails || []).filter((f) => ['ring', 'anchor-few'].includes(f.code));
+  return el('details', { className: 'dc-fold', open: true, dataset: { tankQuake: '' } }, el('summary', {}, tr('gen.tank.quake.title', { v: groundText([g.kind, ...g.a, g.site], tr) })), ...(w.why.length ? [li(w.why.map((q) => el('li', { className: 'is-warn' }, quakeWhyText(q, tr))))] : [
+    el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table' }, el('tbody', {}, ...quakeLines(res, tr).map(([id, what, text, good]) => el('tr', { dataset: { quake: id } }, el('th', { scope: 'row' }, what), el('td', good === false ? { className: 'dc-tank-no' } : {}, text)))))),
+    ...(more.length ? [li(more.map((f) => el('li', { className: 'is-warn' }, quakePart(f.part, tr) + ': ' + quakeFail(f, res, tr))))] : []), li(w.notes.map((n) => el('li', {}, quakeNote(n, res, tr))))]));
+}
+/** The button of the earthquake: thicker courses, or why there is none. */
+export function quakeButton(res, values, put) {
+  const P = res?.ok ? thicker(res) : null; if (!P) return []; return [el('div', { className: 'dc-block', dataset: { tankQuakePut: '' } }, el('p', { className: 'dc-note' }, (values ? tr('gen.tank.quake.put.text', { what: platesText(P.ts, res.v.units) }) : tr('gen.tank.quake.put.none')) + (values && P.lacks ? ' ' + tr('gen.tank.quake.put.lacks') : '')), ...(values ? [el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { tankQuakeBtn: '' }, onclick: () => put(values) }, tr('gen.tank.quake.put'))] : []))];
+}
 /** Which of the parts beside the shell nobody checked. */
 const open = (rec, res) => { const top = rec.top || rec.rings || rec.cover; return !rec.bottom && !top ? ['open-parts'] : [...(rec.bottom ? [] : ['open-bottom']), ...(rec.cover && res.top.typed ? [] : ['open-top']), ...(top && (!res.wind || res.open.some((o) => o.id === 'wind-top' || o.id === 'wind-shell')) ? ['open-ring'] : [])]; };
 export function tankSaid(st, rec) {
@@ -64,8 +78,8 @@ export function tankSaid(st, rec) {
       ...(q ? [cell(thick(q.need, sys)), cell(q.governs ? tr('gen.tank.calc.by.' + q.governs) : '-'), cell((good ? tr('gen.tank.out.enough') : courseText(q, res, tr)) + (q.status === 'unsaid' ? ': ' + tr('gen.tank.out.see') : ''), good ? '' : 'dc-tank-no')] : [])); }).reverse()))));   // the top course first, as it stands
   if (!res) { out.push(p(tr('gen.tank.out.none'), 'is-warn')); return out; }
   const more = partRows(res, rec); if (more.length) out.push(el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table', dataset: { tankParts: '' } }, el('thead', {}, el('tr', {}, ...['part', 'made', 'needed', 'result'].map(head))), el('tbody', {}, ...more.map(([id, made, need, text, good, wide]) => el('tr', { dataset: { part: id } }, cell(tr('gen.tank.calc.part.' + id)), cell(made), cell(need), el('td', good ? {} : { className: 'dc-tank-no' }, text, ...wide.map((w) => el('div', {}, w)))))))));
-  out.push(p(stdName(res.v.code, tr)), p(verdict({ ...res, summary: { ...res.summary, pieces: false, baseOpen: false, wind: false } }, here), res.summary.short.length || res.summary.unsaid.length ? 'is-warn' : ''));
+  out.push(p(stdName(res.v.code, tr)), p(verdict({ ...res, summary: { ...res.summary, pieces: false, baseOpen: false, wind: false, quake: false } }, here), res.summary.short.length || res.summary.unsaid.length ? 'is-warn' : ''));
   const said = [...new Set([...res.notes.map((n) => noteText(n, tr, sys, res.v.code)), ...res.courses.flatMap((c) => c.notes.map((n) => tr('gen.tank.out.of', { n: c.n, text: noteText(n, tr, sys, res.v.code) }))), ...(rec.bottom || rec.top || rec.rings || rec.cover ? [...(rec.bottom ? [res.bottom, res.ring, res.foot].filter(Boolean) : []), ...(rec.top || rec.rings || rec.cover ? [res.top] : [])].flatMap((q) => q.notes.map((n) => tr('gen.tank.calc.part.' + q.id) + ': ' + noteText(n, tr, sys, res.v.code))) : [])])]; if (said.length) out.push(el('ul', { className: 'dc-msgs' }, ...said.slice(0, 40).map((s) => el('li', {}, s))));
-  if (res.wind) out.push(windBox(res));
+  if (res.wind) out.push(windBox(res)); if (res.quake) out.push(quakeBox(res));
   out.push(el('details', { className: 'dc-fold', open: true }, el('summary', {}, tr('gen.tank.out.open')), el('ul', { className: 'dc-msgs' }, ...open(rec, res).map((k) => el('li', {}, tr('gen.tank.out.' + k))), ...res.open.map((o) => el('li', {}, openText(o, res, tr)))))); return out;
 }

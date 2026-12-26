@@ -19,6 +19,7 @@
  *     bottom { t, ca, kind 'lap' | 'edge' (butt joints, and its edge lapped on annular plates) | 'butt' | 'disc', out, mat }, ring { t, ca, in, out, mat (its yield strength gives the width, 13th ed.) }, top { a, b, t, at 'side' | 'edge', up }      in, out: radii; up: how far an angle at the side stands over the shell
  *     foot { in, out }                        the fillets between shell and bottom; without it they are not looked at
  *     roof { kind 'open' | 'supported' | 'self' }, water 'drinking' | 'other', size, name
+ *     quake { kind, a, site, group, ... }     the earthquake somebody gave, as tank/quake.js has it: the same
  *     loads { wind, quake, press, roof }      kept only to say that they were typed and are not used yet
  *     wind { kind, v, unit, ... }             the wind somebody gave, as tank/wind.js has it: what is wrong or missing in it is said there, and does not keep the rest from being calculated
  *   }
@@ -76,6 +77,6 @@ export function readInput(raw) {
   const F = q.foot && typeof q.foot === 'object' ? obj(q.foot) : null, foot = F && { in: num(F.in, 'weld', 'foot.in'), out: num(F.out, 'weld', 'foot.out') };
   const roof = empty(obj(q.roof).kind) ? null : word(obj(q.roof).kind, ['open', 'supported', 'self'], 'roof.kind');
   const loads = Object.fromEntries(['wind', 'quake', 'press', 'roof'].map((k) => { const o = obj(q.loads)[k]; return [k, !!o && (typeof o !== 'object' || Object.values(o).some((x) => !empty(x) && x !== 0))]; }));
-  const v = { code, method, units, dia, diaAt, liquid, courses, E, given, steels, stock: { ts, typed }, bottom, ring, top, ...(foot ? { foot } : {}), roof, water: empty(q.water) ? null : word(q.water, ['drinking', 'other'], 'water'), size: text(q.size), name: text(q.name, 80), loads, ...(q.wind && typeof q.wind === 'object' && !Array.isArray(q.wind) ? { wind: q.wind } : {}) };
+  const v = { code, method, units, dia, diaAt, liquid, courses, E, given, steels, stock: { ts, typed }, bottom, ring, top, ...(foot ? { foot } : {}), roof, water: empty(q.water) ? null : word(q.water, ['drinking', 'other'], 'water'), size: text(q.size), name: text(q.name, 80), loads, ...(q.wind && typeof q.wind === 'object' && !Array.isArray(q.wind) ? { wind: q.wind } : {}), ...(q.quake && typeof q.quake === 'object' && !Array.isArray(q.quake) ? { quake: q.quake } : {}) };
   return { v: problems.length ? null : v, problems };
 }
