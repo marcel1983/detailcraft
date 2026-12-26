@@ -41,6 +41,7 @@ export function mountFiller(ctx) {
     const above = (c) => (scope === 'project' ? '' : fillerOf(state(), ref, AS[c]).name), four = [...new Set(CELLS.map(above))];
     const put = (k) => (name) => { if (edit(tr('wfill.undo'), (tx) => { keepName(tx, name); if (scope === 'project') tx.setWeldFiller({ [k]: name }); else tx.setWeldOverride(scope, id, { [k]: name }); return true; }) !== null && scope === 'project' && k === 'fill') print(name ? tr('wfill.set', { name }) : tr('wfill.cleared')); };
     const none = (v) => (v ? tr('weld.above', { value: v }) : tr('weld.not-set')), out = [...field(tr('wfill.f.all'), picker(own.fill || '', four.length > 1 ? tr('weld.many.above') : none(four[0]), put('fill'), { weldFiller: scope }))];
+    if (scope === 'weld') return out;   // one weld is one of the four
     const box = el('input', { type: 'checkbox', checked: split, disabled: CELLS.some((c) => own[c]), dataset: { fillerApart: scope }, onchange: () => { if (box.checked) apart.add(key); else apart.delete(key); ctx.redraw(scope); } });
     out.push(el('label', { className: 'dc-check span' }, box, ' ', tr('wfill.split')));
     if (split) for (const c of CELLS) out.push(...field(tr('wfill.f.' + c), picker(own[c] || '', none(own.fill || above(c)), put(c), { weldFiller: scope, cell: c })));
