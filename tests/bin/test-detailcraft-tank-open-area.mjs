@@ -65,4 +65,11 @@ for (const l of ['en', 'es-MX', 'es-ES']) {
   say(l); const p = plan(TANK(), [op('M1', 'man', '600', 900, 70, { own: { pt: 4 } }), op('N1', 'noz', '8', 500, 20, { pad: 'no' }), op('N2', 'noz', '8', 500, 40, { pad: 'no' }), op('C1', 'cpl', '1', 500, 100)]), T = tankTables(p.r.stats.calc, { t: I.t }), text = JSON.stringify(T) + told(p); ok(!/gen\.tank|\{[a-z]+\}|undefined|NaN/.test(text), l + ': every word is there ' + (text.match(/.{30}(gen\.tank|\{[a-z]+\}|undefined|NaN).{30}/) || [''])[0]); const st = T.find((x) => x.title === I.t('gen.tank.area.steps')); ok(st.rows.some((r) => r[0] === 'N1, N2'), l + ': those alike once');
   ok(st.rows.some((r) => r[4] === '623 × 7.1691' || r[4].startsWith('623 × ')), 'with the figures'); ok(okText(openRow(of(p, 'N1'), 'si', I.t), I.t) === I.t('gen.tank.openui.ok.yes'), l + ': the ones that comply say so');
 }
+console.log('the sizes by family, and the short table of the form');
+{
+  const { familyRows } = await app('tank-open-table.js'), { SIZES, sizeOf } = await app('tank/openings.js'), { areaBrief } = await app('tank/open-area-words.js');
+  for (const kind of ['man', 'noz', 'cpl']) { const { keys, rows } = familyRows(kind, { t: 8 }); eq(rows.map((r) => r.size), SIZES[kind], kind + ': every size'); ok(rows.every((r) => r.cells.length === keys.length && !/NaN|undefined|null/.test(r.cells.join())), kind + ': every cell');
+    for (const [i, size] of SIZES[kind].entries()) { const q = sizeOf({ kind, size, pad: 'auto', proj: null }, { code: 'api650-13', t: 8, CA: 0 }), at = (k) => rows[i].cells[keys.indexOf(k)]; eq([at('od'), at('hole'), at('low'), at('pd')].map((v) => (v === '-' ? null : Number(v))), [q.od, q.hole, q.low, q.pad?.d ?? null], `${kind} ${size}: what is made when it is put in`); } }
+  const L = [{ tag: 'B1', area: { asked: true, ok: false, free: 100, worst: { id: 'liquid', ok: false, need: 1000, shell: 100, pad: 200, neck: 50, has: 350, lack: 650, parts: [] } } }, { tag: 'S1', area: { asked: false } }], b = areaBrief(L, 'si', I.t); eq(b.rows.map((r) => [r.tag, r.ok, r.cells.length]), [['B1', false, b.head.length]], 'only those that ask for reinforcement'); ok(b.title.includes('mm²') && b.rows[0].cells.includes('1000') && b.notes.length === 1, 'its unit is in the title');
+}
 console.log(`tank-open-area: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
