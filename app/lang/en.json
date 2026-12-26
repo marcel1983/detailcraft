@@ -9730,6 +9730,7 @@
   "aisc.solved.title": "Replaces the load cases with the {m} combinations of the solved frame",
   "aisc.solved.done": "{n} load cases taken from {of} combinations of the solved frame.",
   "aisc.solved.none": "Run the analysis first (Analysis tab).",
+  "aisc.solved.left-out": "A member of this connection is left out of the analysis: bring it back and run again, or type the forces.",
   "aisc.solved.not-in-analysis": "This connection is not at the end of a member of the analysis: type the forces.",
   "aisc.solved.no-combos": "The solved frame has no {m} combinations. Make them first in the Analysis tab.",
   "aisc.solved.stale": "The model changed after the analysis: run it again first.",

@@ -9609,6 +9609,7 @@
   "aisc.solved.title": "Reemplaza los casos de carga por las combinaciones {m} del pórtico resuelto",
   "aisc.solved.done": "{n} casos de carga tomados de {of} combinaciones del pórtico resuelto.",
   "aisc.solved.none": "Ejecute primero el análisis (pestaña Análisis).",
+  "aisc.solved.left-out": "Un elemento de esta unión está fuera del análisis: reincorpórelo y vuelva a calcular, o escriba los esfuerzos.",
   "aisc.solved.not-in-analysis": "Esta unión no está en el extremo de una barra del análisis: escriba las fuerzas.",
   "aisc.solved.no-combos": "El pórtico resuelto no tiene combinaciones {m}. Hágalas primero en la pestaña Análisis.",
   "aisc.solved.stale": "El modelo cambió después del análisis: ejecútelo de nuevo primero.",

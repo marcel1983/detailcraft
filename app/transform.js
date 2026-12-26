@@ -309,7 +309,7 @@ export function transformRefs(tx, state, refs, xf) {
     if (out.turned) turned.add(m.id);
     n++;
   }
-  if (tx.s.analysis?.supports?.some((x) => x.on && memberIds.has(x.on.member))) {   // the supports of the analysis turn with their members (analysis-held.js)
+  if (tx.s?.analysis?.supports?.some((x) => x.on && memberIds.has(x.on.member))) {   // the supports of the analysis turn with their members (analysis-held.js)
     const of = (list) => new Map(list.filter((m) => memberIds.has(m.id)).map((m) => [m.id, m])), q = turnHeld(tx.s.analysis.supports, [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => applyDir(xf, e)), was, of(tx.s.members), turned);
     if (q.supports !== tx.s.analysis.supports) tx.s.analysis = { ...tx.s.analysis, supports: q.supports };
     if (q.askew) notes.push({ key: 'xf.note.held-askew', n: q.askew });
