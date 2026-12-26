@@ -285,7 +285,7 @@ export function mountRc(app) {
     };
     return [el('h4', { className: 'dc-sub' }, t('rc.lp.title')), el('div', { className: 'dc-props', dataset: { rcLapPlan: e.id } }, ...rows),
       el('h4', { className: 'dc-sub' }, t('rc.lp.free.title', { n: lp.free.length })),
-      lp.free.length ? el('table', { className: 'dc-table', dataset: { rcLapFree: e.id } }, el('thead', {}, el('tr', {}, ...['from', 'to', 'role'].map((k) => el('th', { scope: 'col' }, t('rc.lp.free.' + k))), el('th', {}, ''))), el('tbody', {}, ...zrows)) : null,
+      ...(lp.free.length ? [el('table', { className: 'dc-table', dataset: { rcLapFree: e.id } }, el('thead', {}, el('tr', {}, ...['from', 'to', 'role'].map((k) => el('th', { scope: 'col' }, t('rc.lp.free.' + k))), el('th', {}, ''))), el('tbody', {}, ...zrows))] : []),
       el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcLapFreeAdd: '' }, onclick: addZone }, t('rc.lp.free.add'))),
       el('p', { className: 'dc-note' }, t('rc.lp.note'))];
   }
@@ -457,12 +457,13 @@ export function mountRc(app) {
     const date = localDay();
     const s = rb.settings;
     const base = { paper, textWidth, w: (k, v) => t(k, v), model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: t('rc.code.' + s.code), apart: s.sheet >= 2, clear: s.sheet === 3, loadsFrom: (rows) => fromText(S(), rows, t, app.getModel().version) };
+    base.frame = listFrame(S());
     const kinds = (!only || foot) && S().footings?.length ? footingKinds({ state: S(), built: app.built(), marks: app.marks(), schedule: sch }, foot) : [], tables = kinds.length && !foot ? footingTables(kinds, base).length : 0;
     if (foot) return kinds.map((k, i) => footingSheet(k, { ...base, n: i + 1, total: kinds.length }));
     const items = rb.items.filter((it) => !only || it.el.id === only);
     const out = [], volume = items.length && barListOn(S()) ? volumeNote(S(), app.built(), app.marks()) : null;
     const rows = only ? rowsOf(sch, items[0]) : sch.rows;
-    const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...listFrame(S())], total = items.length + tables + kinds.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
+    const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...base.frame], total = items.length + tables + kinds.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),

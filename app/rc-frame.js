@@ -57,8 +57,10 @@ export function lapNext(state, id) {
 /** Pairs of what it was and what it would be, one line for each column. */
 const changeText = (set) => set.map((q) => t('rc.fr.to.' + q.key, { from: num(Number(q.from) || 0), to: num(Number(q.to) || 0) })).join('; ');
 function endWords(state, r, marks, ids, labels) {
-  const c = colsChange(state, r.next, marks), rb = rcBuild(r.next), left = ids.flatMap((id) => { const it = rb.byId.get(id); return it ? failing(it).map((s) => (labels.get(id) || id) + ': ' + s) : []; });
-  return ['', t('rc.fit.change.checks', { fail: c.fail, pass: c.pass }), t('rc.fit.change.marks', { n: c.marks.n, changed: c.marks.changed }), ...(c.sent ? [t('rc.fit.change.sent', { n: c.sent })] : []),
+  const c = colsChange(state, r.next, marks), rb = rcBuild(r.next), old = rcBuild(state), name = (id) => labels.get(id) || id, bad = (it) => it.checks.filter((q) => q.status === 'fail' && !ofFrame(q));
+  const fresh = rb.items.flatMap((it) => { const had = new Set(bad(old.byId.get(it.el.id)).map((q) => q.code)); return bad(it).filter((q) => !had.has(q.code)).map((q) => name(it.el.id) + ': ' + checkText(q)); });   // what else would not be so any more, in words
+  const left = ids.flatMap((id) => { const it = rb.byId.get(id); return it ? failing(it).map((s) => name(id) + ': ' + s) : []; });
+  return ['', t('rc.fit.change.checks', { fail: c.fail, pass: c.pass }), ...fresh.slice(0, SHOWN).map((s) => s + '.'), ...(fresh.length > SHOWN ? [t('rc.cols.more', { n: fresh.length - SHOWN })] : []), t('rc.fit.change.marks', { n: c.marks.n, changed: c.marks.changed }), ...(c.sent ? [t('rc.fit.change.sent', { n: c.sent })] : []),
     '', ...(left.length ? [t('rc.fr.left', { n: left.length }), ...left.slice(0, SHOWN).map((s) => s + '.'), ...(left.length > SHOWN ? [t('rc.cols.more', { n: left.length - SHOWN })] : [])] : [t('rc.fr.left.none')]), t('rc.fr.engineer'), '', t('rc.fit.change.ask')];
 }
 export function zonesWords(state, r, marks, labels) {

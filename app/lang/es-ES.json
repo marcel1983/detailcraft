@@ -5401,7 +5401,7 @@
   "rc.sheet.frame.none": "Se dijo que no forma parte del pórtico que resiste sismos. El diseño es del ingeniero.",
   "rc.sheet.frame.ec": "Pórtico de momentos elegido: {frame}. Sus reglas no son del Eurocódigo 2 y no se comprueban. El diseño es del ingeniero.",
   "rc.sheet.frame.list": "Pórtico de momentos elegido para los pilares: {frame}. El diseño es del ingeniero.",
-  "rc.sheet.frame.tol": "Colocación de los cercos: separación +{up} / −{down} mm como máximo (ACI 318-19 26.6.2.1 (c)).",
+  "rc.sheet.frame.tol": "Colocación de los cercos: separación +{up} / -{down} mm como máximo (ACI 318-19 26.6.2.1 (c)).",
   "rc.sheet.start": "Sus barras empiezan {mm} mm sobre el pie; las de abajo suben {to} mm: solape de {lap} mm entre ambas.",
   "rc.sheet.start.alone": "Sus barras empiezan {mm} mm sobre el pie. Las de abajo no están en el modelo.",
   "rc.sheet.rise": "Sus barras siguen {mm} mm sobre la cabeza del pilar.",

@@ -5579,7 +5579,7 @@
   "rc.sheet.frame.none": "Said to be no part of the frame that resists earthquakes. The design is the engineer’s.",
   "rc.sheet.frame.ec": "Moment frame chosen: {frame}. Its rules are not of Eurocode 2 and are not checked. The design is the engineer’s.",
   "rc.sheet.frame.list": "Moment frame chosen for the columns: {frame}. The design is the engineer’s.",
-  "rc.sheet.frame.tol": "Placing the ties: spacing +{up} / −{down} mm at most (ACI 318-19 26.6.2.1 (c)).",
+  "rc.sheet.frame.tol": "Placing the ties: spacing +{up} / -{down} mm at most (ACI 318-19 26.6.2.1 (c)).",
   "rc.sheet.start": "Its bars begin {mm} mm over the foot; those from below come up {to} mm: lap of {lap} mm between.",
   "rc.sheet.start.alone": "Its bars begin {mm} mm over the foot. The bars from below are not in the model.",
   "rc.sheet.rise": "Its bars go on {mm} mm over the top of the column.",
