@@ -9,7 +9,7 @@
  *                                            return value is the list; what it has worked out before it is left stays in opts.cache. opts.marks: the marks, when who
  *                                            calls has them, for the bolts no connection made
  *
- * Five rules:
+ * Six rules:
  *   cons.access   a bolt or nut a wrench cannot reach: the socket's cylinder, outward for the socket's length from the head's bearing face or the nut's outer
  *                 face, runs into another part (the beam's web or flange, the column's other flange, a plate). Every bolt is looked at: also those of
  *                 frames, stairs and the ones put in by hand (cons-gens.js), but for loose ones through one piece only, which are counted in a note.
@@ -24,6 +24,8 @@
  * the socket adds a wall of `socketWall` mm to that and is `socketLength` mm long. Defaults: 60 mm long, 4 mm wall (an impact socket). A bolt tightened
  * by hand with a spanner needs less room; one tightened by a bigger tool, more.
  *
+ *   cons.swing    a beam that is longer than the room between its supports, has no play there, or cannot be turned in between them (cons-swing.js).
+ *
  *   cons.weldaccess  a fillet weld the welder cannot reach (0.8 round 3). The model does not keep a weld's line in space, so only an all-round fillet
  *                 weld (an end plate, a base plate, a mitre plate: the weld runs round the member's section where the plate meets it) is located: its
  *                 line is the member's section outline at the end nearest the plate. A fillet is made with the torch on the bisector of the angle it
@@ -36,11 +38,12 @@ import { Prints, rodMeets, boxOfRod } from './cons-print.js';
 import { mainOf, endAt, kindHas } from './conn-kinds.js';
 import { hardware } from './bolt-size.js';
 import { someLoose, looseJoints, alikeLines } from './cons-gens.js';   // the bolts no connection made
+import { swingSteps } from './cons-swing.js';   // can a beam be brought in between its supports
 import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
 import { add3 as add, cross3 as cross, dot3 as dot, scale3 as mul, sub3 as sub } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
-export const CONS_DEFAULTS = Object.freeze({ socketLength: 60, socketWall: 4, nutRatio: 0.8, headRatio: 0.65, cornersRatio: 1.96, torchRadius: 10, torchReach: 30, rules: ['access', 'bolts', 'weld', 'weldaccess', 'water'] });
+export const CONS_DEFAULTS = Object.freeze({ socketLength: 60, socketWall: 4, nutRatio: 0.8, headRatio: 0.65, cornersRatio: 1.96, torchRadius: 10, torchReach: 30, rules: ['access', 'bolts', 'weld', 'weldaccess', 'water', 'swing'] });
 const unit = (a) => { const n = Math.hypot(...a) || 1; return mul(a, 1 / n); };
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -100,8 +103,8 @@ export function* constructSteps(state, built, optsIn = {}) {
   // works out only what it touched. Other options change the answer, so they clear it.
   const cache = optsIn.cache instanceof Map ? optsIn.cache : new Map();
   const optKey = JSON.stringify({ ...o, cache: undefined, marks: undefined });
-  if (cache.get('opts') !== optKey) { cache.clear(); cache.set('opts', optKey); cache.set('prints', new Prints()); cache.set('joints', new Map()); cache.set('welds', new Map()); }
-  const prints = cache.get('prints'), joints = cache.get('joints'), weldsKept = cache.get('welds'), asked = new Set();
+  if (cache.get('opts') !== optKey) { cache.clear(); cache.set('opts', optKey); cache.set('prints', new Prints()); cache.set('joints', new Map()); cache.set('welds', new Map()); cache.set('swings', new Map()); }
+  const prints = cache.get('prints'), joints = cache.get('joints'), weldsKept = cache.get('welds'), swings = cache.get('swings'), asked = new Set();
   const partLabel = (id) => id;
   const discs = new Map(), fine = Array.from({ length: Math.ceil(o.socketLength / FINE) + 1 }, (_, i) => Math.min(o.socketLength, i * FINE));
   const push = (code, severity, vars, about, key, words = '') => out.push({ id: 'cons:' + code + ':' + key, code: 'cons.' + code, severity, msg: { key: 'cons.prob.' + code + (words && '-' + words), vars }, about, source });
@@ -203,7 +206,11 @@ export function* constructSteps(state, built, optsIn = {}) {
       else if (!upClosed && slope > 10) push('water', 'note', { member: m.id, kind: 'open' }, [{ kind: 'member', id: m.id }], m.id + ':open');
     }
   }
-  for (const kept of [joints, weldsKept]) if (kept.size > asked.size + KEPT) for (const k of kept.keys()) if (!asked.has(k)) kept.delete(k);
+  if (on.has('swing')) {
+    const list = yield* swingSteps({ state, built, marks: optsIn.marks || markParts(built, markOpts(state)) }, (id) => byPartId.get(id), swings, prints, asked), r2 = (v) => Math.round(v * 100) / 100;
+    for (const q of list) push('swing', q.find === 'long' ? 'warning' : 'note', { mark: q.mark, n: q.n, where: q.where, ...(q.find === 'tight' ? { marks: q.marks } : {}), l: r2(q.L), b: r2(q.B), play: r2(Math.abs(q.play)), ...(q.D ? { d: r2(q.D) } : {}) }, q.ids.slice(0, 50).map((id) => ({ kind: 'member', id })), (q.find === 'tight' ? '' : q.ids[0] + ':') + q.find, q.find);
+  }
+  for (const kept of [joints, weldsKept, swings]) if (kept.size > asked.size + KEPT) for (const k of kept.keys()) if (!asked.has(k)) kept.delete(k);
   return out;
 
   /** The bolts of one joint: the parts a socket meets on each side, and the two bolts that are too close. */

@@ -1,11 +1,11 @@
 ---
 title: Revisiones de constructibilidad
-summary: Problemas de lo que un detallista detecta a simple vista: un perno al que una llave no llega, pernos demasiado juntos para el dado, soldaduras de filete fuera de sus límites de tamaño, soldaduras que una antorcha no alcanza y tubos que retienen agua.
-keywords: constructibilidad, llave de tuercas, dado, acceso a pernos, apriete, tamaño de soldadura, soldadura de filete, soldadura mínima, soldadura máxima, agua, agujero de ventilación, agujero de drenaje, galvanizado, sección hueca, problemas
-from: bc2066f9
+summary: Problemas de lo que un detallista detecta a simple vista: un perno al que una llave no llega, pernos demasiado juntos para el dado, soldaduras de filete fuera de sus límites de tamaño, soldaduras que una antorcha no alcanza, tubos que retienen agua y vigas que no se pueden meter entre sus apoyos.
+keywords: constructibilidad, holgura de montaje, juego, girar la viga, viga entre columnas, llave de tuercas, dado, acceso a pernos, apriete, tamaño de soldadura, soldadura de filete, soldadura mínima, soldadura máxima, agua, agujero de ventilación, agujero de drenaje, galvanizado, sección hueca, problemas
+from: 20459a8a
 ---
 
-DetailCraft busca cinco tipos de problemas que ninguna revisión de resistencia encuentra, y los lista en el panel {{ui:Problemas}}. Son advertencias y notas para revisar, no errores: el modelo se sigue construyendo.
+DetailCraft busca seis tipos de problemas que ninguna revisión de resistencia encuentra, y los lista en el panel {{ui:Problemas}}. Son advertencias y notas para revisar, no errores: el modelo se sigue construyendo.
 
 La revisión corre después de la imagen, poco a poco, para que usted siga trabajando. Hasta que termina, {{ui:Problemas}} dice que se está revisando el modelo; un informe pedido entretanto la espera.
 
@@ -48,6 +48,21 @@ El tamaño mínimo usa la parte más delgada que nombra la soldadura. El máximo
 
 - Un **extremo superior abierto** de una sección hueca que está vertical o inclinada más de 10° deja entrar la lluvia.
 - Una sección hueca **cerrada en ambos extremos** necesita un agujero de ventilación y uno de drenaje; el galvanizado por inmersión en caliente y la presión del aire calentado los exigen.
+
+## Se puede meter la viga
+
+Para cada viga a nivel sujeta en sus dos extremos, DetailCraft compara su longitud, con las placas y ángulos que el taller le fija, con la distancia libre entre las caras de sus dos apoyos. Las vigas de una misma marca van en un solo renglón, con las cifras de la peor. A las que solo les falta juego les toca un renglón para toda la obra.
+
+| Lo que encuentra | Qué revisar |
+|---|---|
+| La viga es más larga que el espacio entre sus apoyos | Una advertencia. Su longitud y sus uniones, antes de cortarla |
+| Menos de 1.5 mm de juego | Una nota. Cómo se va a meter, y las tolerancias. Las uniones ponen placas y ángulos pegados al apoyo, así que es común mientras no se deje una separación |
+| Entre dos vigas, más larga que el espacio al meterla girada a nivel, medida de esquina a esquina | Una nota. Solo entra forzándola, o con los ángulos de un extremo sueltos |
+| Entre las almas de dos columnas, más larga que el espacio menos 3 mm al bajarla inclinada | Una nota. Dejar suelto el ángulo superior del asiento o los ángulos de un extremo, u otra unión |
+
+Entre los patines de dos columnas la viga puede entrar de lado, así que solo se revisan su longitud y su juego. Lo mismo se hace donde sus dos apoyos son de distinto tipo. Las reglas de esquina a esquina siguen el manual de AISC *Detailing for Steel Construction*, 3.ª edición, páginas 7-80 a 7-82. Los 1.5 mm son una cifra nuestra.
+
+Son consejos sobre las cifras del modelo, no un plan de montaje. No se revisan las vigas inclinadas, curvas o que llegan a un apoyo en ángulo, ni las que tienen un extremo que ninguna conexión sujeta, ni otro acero que estorbe en el camino.
 
 ## ¿Puede el soldador alcanzarla?
 

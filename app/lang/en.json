@@ -3206,6 +3206,30 @@
   "cons.prob.bolts-gen": "Bolts that join {joined} ({where}): two of them are {spacing} mm apart, and a socket over one touches the next under {need} mm ({d} mm bolts). Look at how they will be tightened.",
   "cons.prob.bolts": "Connection {conn}: bolts {spacing} mm apart are too close for a socket over one not to touch the next ({need} mm needed for {d} mm bolts).",
   "cons.prob.weld": "{n} connections ({conns}): a {size} mm fillet weld on {t} mm material is outside {limit} mm (AISC 360-16 {which}).",
+  "cons.prob.swing-long": {
+    "one": "{mark} ({where}): with what the shop fixes to it the beam is {l} mm long, {play} mm more than the {b} mm between its supports. Look at its length and at the joints before it is cut.",
+    "other": "{mark} ({n} beams: {where}): with what the shop fixes to it the beam is {l} mm long, {play} mm more than the {b} mm between its supports. Look at its length and at the joints before it is cut."
+  },
+  "cons.prob.swing-tight": {
+    "one": "{mark} ({where}): the beam is {l} mm long over all and there are {b} mm between its supports, so {play} mm of play. Look at how it will be brought in, and at the tolerances.",
+    "other": "{n} beams ({marks}) have less than 1.5 mm of play between their supports. The tightest, {mark}, is {l} mm long over all and has {b} mm, so {play} mm of play. Look at how they will be brought in, and at the tolerances."
+  },
+  "cons.prob.swing-turn": {
+    "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose.",
+    "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose."
+  },
+  "cons.prob.swing-tilt": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat or the angles of one end, or at another joint.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat or the angles of one end, or at another joint."
+  },
+  "cons.prob.swing-tight-turn": {
+    "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose. It is {l} mm long over all, so it has only {play} mm of play."
+  },
+  "cons.prob.swing-tight-tilt": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat or the angles of one end, or at another joint. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat or the angles of one end, or at another joint. It is {l} mm long over all, so it has only {play} mm of play."
+  },
   "cons.prob.water": "Member {member}: an open upper end of a hollow section lets rain run in. Cap it or give it a drain, or close the tube.",
   "problems.src.constructability": "Constructability",
   "cons.prob.water-closed": "Member {member}: a hollow section closed at both ends needs a vent and a drain hole, as hot-dip galvanizing and pressure from heating ask.",

@@ -1,12 +1,12 @@
 ---
 title: Constructability checks
-summary: Problems for the things a detailer catches by eye: a bolt a wrench cannot reach, bolts too close for the socket, fillet welds outside their size limits, welds a torch cannot reach, and tubes that hold water.
+summary: Problems for the things a detailer catches by eye: a bolt a wrench cannot reach, bolts too close for the socket, fillet welds outside their size limits, welds a torch cannot reach, tubes that hold water, and beams that cannot be brought in between their supports.
 section: reference
 order: 30
-keywords: constructability, wrench, socket, bolt access, tightening, weld size, fillet weld, minimum weld, maximum weld, water, vent hole, drain hole, galvanising, hollow section, problems, galvanizing
+keywords: constructability, erection clearance, swing, tight fit, play, beam between columns, wrench, socket, bolt access, tightening, weld size, fillet weld, minimum weld, maximum weld, water, vent hole, drain hole, galvanising, hollow section, problems, galvanizing
 ---
 
-DetailCraft looks for five kinds of trouble that no strength check finds, and lists them in the {{ui:Problems}} panel. They are warnings and notes to look at, not errors: the model still builds.
+DetailCraft looks for six kinds of trouble that no strength check finds, and lists them in the {{ui:Problems}} panel. They are warnings and notes to look at, not errors: the model still builds.
 
 The check runs after the picture, a little at a time, so you can go on working. Until it has ended, {{ui:Problems}} says that the model is being checked; a report made meanwhile waits for it.
 
@@ -49,6 +49,21 @@ The smallest size uses the thinnest part named by the weld. The largest is only 
 
 - An **open upper end** of a hollow section that stands upright or slopes by more than 10° lets rain in.
 - A hollow section **closed at both ends** needs a vent and a drain hole; hot-dip galvanizing and the pressure of heated air both ask for one.
+
+## Can the beam be brought in
+
+For each level beam held at both ends, DetailCraft compares its length, with the plates and angles the shop fixes to it, with the clear distance between the faces of its two supports. The beams of one mark are one line, with the figures of the worst. Those that only lack play are one line for the whole job.
+
+| What it finds | What to look at |
+|---|---|
+| The beam is longer than the room between its supports | A warning. Its length and its joints, before it is cut |
+| Less than 1.5 mm of play | A note. How it will be brought in, and the tolerances. The joints put plates and angles right against the support, so this is common until you leave a gap |
+| Between two beams, longer than the room when it is swung in level, measured from corner to corner | A note. It goes in only if it is forced, or with the angles of one end left loose |
+| Between the webs of two columns, longer than the room less 3 mm when it is let down tilted | A note. Leaving loose the top angle of the seat or the angles of one end, or another joint |
+
+Between the flanges of two columns the beam can come in from the side, so only its length and its play are looked at. The same is done where its two supports are of different kinds. The corner-to-corner rules follow AISC, *Detailing for Steel Construction*, 3rd edition, pages 7-80 to 7-82. The 1.5 mm is our own figure.
+
+This is advice about the figures of the model, not a plan to erect it. Beams that slope, are curved or meet a support at an angle are not looked at. Neither is a beam with an end that no connection holds, or other steel that stands in the way.
 
 ## Can the welder reach it
 

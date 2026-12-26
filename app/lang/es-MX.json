@@ -3101,6 +3101,30 @@
   "cons.prob.bolts-gen": "Pernos que unen {joined} ({where}): dos de ellos están a {spacing} mm entre sí, y con menos de {need} mm un dado sobre uno toca al siguiente (pernos de {d} mm). Revise cómo se van a apretar.",
   "cons.prob.bolts": "Conexión {conn}: pernos separados {spacing} mm están demasiado juntos para que un dado sobre uno no toque al siguiente (se necesitan {need} mm para pernos de {d} mm).",
   "cons.prob.weld": "{n} conexiones ({conns}): una soldadura de filete de {size} mm sobre material de {t} mm queda fuera de {limit} mm (AISC 360-16 {which}).",
+  "cons.prob.swing-long": {
+    "one": "{mark} ({where}): con lo que el taller le fija, la viga mide {l} mm, {play} mm más que los {b} mm que hay entre sus apoyos. Revise su longitud y las uniones antes de cortarla.",
+    "other": "{mark} ({n} vigas: {where}): con lo que el taller le fija, la viga mide {l} mm, {play} mm más que los {b} mm que hay entre sus apoyos. Revise su longitud y las uniones antes de cortarla."
+  },
+  "cons.prob.swing-tight": {
+    "one": "{mark} ({where}): la viga mide {l} mm en total y entre sus apoyos hay {b} mm: quedan {play} mm de juego. Revise cómo se va a meter, y las tolerancias.",
+    "other": "{n} vigas ({marks}) tienen menos de 1.5 mm de juego entre sus apoyos. La más justa, {mark}, mide {l} mm en total y tiene {b} mm: quedan {play} mm de juego. Revise cómo se van a meter, y las tolerancias."
+  },
+  "cons.prob.swing-turn": {
+    "one": "{mark} ({where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con los ángulos de un extremo sueltos.",
+    "other": "{mark} ({n} vigas: {where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con los ángulos de un extremo sueltos."
+  },
+  "cons.prob.swing-tilt": {
+    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento o los ángulos de un extremo, o si se usa otra unión.",
+    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento o los ángulos de un extremo, o si se usa otra unión."
+  },
+  "cons.prob.swing-tight-turn": {
+    "one": "{mark} ({where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con los ángulos de un extremo sueltos. Mide {l} mm en total, así que solo tiene {play} mm de juego.",
+    "other": "{mark} ({n} vigas: {where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con los ángulos de un extremo sueltos. Mide {l} mm en total, así que solo tiene {play} mm de juego."
+  },
+  "cons.prob.swing-tight-tilt": {
+    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento o los ángulos de un extremo, o si se usa otra unión. Mide {l} mm en total, así que solo tiene {play} mm de juego.",
+    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento o los ángulos de un extremo, o si se usa otra unión. Mide {l} mm en total, así que solo tiene {play} mm de juego."
+  },
   "cons.prob.water": "Miembro {member}: el extremo superior abierto de una sección hueca deja entrar la lluvia. Tápelo o póngale un drenaje, o cierre el tubo.",
   "problems.src.constructability": "Constructabilidad",
   "cons.prob.water-closed": "Miembro {member}: una sección hueca cerrada en ambos extremos necesita un respiradero y un orificio de drenaje, como lo exigen el galvanizado en caliente y la presión por calentamiento.",
