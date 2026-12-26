@@ -6,14 +6,15 @@
  *   settings.frame   'ordinary' | 'intermediate' | 'special'      what somebody chose for the project; absent: nothing was said and nothing of this is looked at
  *   column.frame     the same for one column, or 'none': it is no part of the frame that resists earthquakes · pu: its largest factored compression with earthquake, kN · vs: the shear its ties carry, kN
  *   column.start     its bars begin this far over its foot: the bars from below come up past it and the lap lies higher · column.rise: its bars go on this far over its top (absent: the length of a lap)
- *   The program never chooses a frame, a force or a lap, and changes no bar because of a frame: it says what is so, what is not, and what was not checked. Beams of frames are not looked at here yet.
+ *   The program never chooses a frame, a force or a lap, and changes no bar because of a frame: it says what is so, what is not, and what was not checked. The beams of frames: seismic-beam.js.
  *
  *   frameOf(el, settings) → null | 'ordinary' | 'intermediate' | 'special' | 'none'
  *   clearParts(joints, H) → { parts: [[from, to]], stubs: [[from, to]] }     between the faces of the joints (joint-ties.js jointsOfColumn), heights from the foot; stubs: under 300 mm, no clear height of a column
  *   gradeOf(fy) → 420 | 550 | null                                           60 ksi or 4200 kg/cm² are Grade 420, 80 ksi Grade 550
  *   heldSpan(info, el, lb) → { hx, each, seismic, n }                        hx: the most between two held bars, centers · each: is every bar held · seismic: with hooks of 135° at both ends · n: bars held by a corner or such a hook
  *   limitsOf(kind, { el, lb, least, fy, hx, lu }) → { lo, s, mid, lap, so }  lo: the end zone; s: ties in it; mid: beyond it (special); lap: over a lap (special) · least: the thinnest upright bar inside the ties
- *   measure(zs, from, to, lo, s) → { zone, first, mid, all, reach }          what the ties drawn at the heights zs have between two faces
+ *   measure(zs, from, to, lo, s, ends?) → { zone, first, mid, all, reach }   what the ties drawn at the heights zs have between two faces; ends: is there a face at each end, or is one of them free (a cantilever)
+ *   frameIntro(el, ctx, words) → { out, kind, stop }                         what is said first of a column or a beam: the frame chosen, and what is not checked; stop: nothing else is looked at
  *   legsAt(info, level) → { w, d }                                           legs of ties across the depth (they hold the bars along the width) and across the width
  *   lapLeast(bar, other, o) → { value, clause }                              a lap in tension, Class B (bars of two sizes: 25.5.2.2)
  *   frameChecks(el, info, ctx, { mk, note, clause, below, lapOf }) → [check]   the checks; a note with ask: true was not checked because somebody has to say something first
@@ -35,7 +36,7 @@ export const FRAMES = Object.freeze(['ordinary', 'intermediate', 'special']), OW
 export const FORCE_MOST = 1e6, SHORT = 300, ZONES = Object.freeze(['fr-s', 'fr-zone', 'fr-first', 'fr-mid', 'fr-shear', 'fr-lap-s']);
 const EPS = 1, r1 = (v) => Math.round(v * 10) / 10, clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), most = (l) => Math.max(0, ...l);
 
-export const frameOf = (el, settings) => (el.kind === 'column' ? el.frame || settings.frame || null : null);
+export const frameOf = (el, settings) => (el.kind === 'column' || el.kind === 'beam' ? el.frame || settings.frame || null : null);
 export const gradeOf = (fy) => (fy >= 410 && fy <= 425 ? 420 : fy >= 545 && fy <= 555 ? 550 : null);
 
 export function clearParts(joints, H) {
@@ -62,9 +63,9 @@ export function limitsOf(kind, { el, lb, least = lb.db, fy, hx = 350, lu }) {
   const so = clamp(100 + (350 - hx) / 3, 100, 150), k = (g === 420 ? 6 : 5) * least, s = Math.min(small / 4, k, so); return { lo, s, mid: Math.min(150, k), lap: s, so };
 }
 
-export function measure(all, from, to, lo, s) {
+export function measure(all, from, to, lo, s, ends = [true, true]) {
   const zs = all.filter((z) => z >= from - 0.5 && z <= to + 0.5); if (!zs.length) return { zone: to - from, first: [Infinity, Infinity], mid: 0, all: to - from, reach: [0, 0], none: true };
-  const gaps = zs.slice(1).map((z, i) => ({ a: zs[i] - from, b: to - z, g: z - zs[i] })), in_ = (q) => q.a < lo - EPS || q.b < lo - EPS;   // it begins inside the zone of one of the two faces
+  const gaps = zs.slice(1).map((z, i) => ({ a: zs[i] - from, b: to - z, g: z - zs[i] })), in_ = (q) => (ends[0] && q.a < lo - EPS) || (ends[1] && q.b < lo - EPS);   // it begins inside the zone of one of the two faces
   const chain = (l) => { let d = l[0]; for (let i = 1; i < l.length && l[i] - l[i - 1] <= s + 0.5; i++) d = l[i]; return d; };
   return { zone: most(gaps.filter(in_).map((q) => q.g)), mid: most(gaps.filter((q) => !in_(q)).map((q) => q.g)), all: most(gaps.map((q) => q.g)), first: [zs[0] - from, to - zs.at(-1)], reach: [chain(zs.map((z) => z - from)), chain(zs.map((z) => to - z).reverse())] };
 }
@@ -94,12 +95,16 @@ export function lapsIn(el, info, below, bars) {
   return [...(below ? [{ a: info.start || 0, b: below.provided, other: bars.get(below.bar), foot: true }] : []), ...own];
 }
 
+export function frameIntro(el, ctx, { note, clause }) {
+  const S = ctx.settings, kind = frameOf(el, S), b = el.kind === 'beam' ? 'b-' : ''; if (!kind) return { out: [], kind, stop: true };
+  if (S.code === 'ec2') return { out: [note('frame', 'frame-ec', '', { frame: kind })], kind, stop: true };
+  if (kind === 'none') return { out: [note('frame', b ? 'frame-b-none' : 'frame-none', clause('18.14'), {})], kind, stop: true };
+  return { out: [note('frame', 'frame', '', { frame: kind, own: el.frame ? 'own' : 'project' }), note('frame-not', 'frame-not-' + b + kind, '', {})], kind, stop: false };
+}
+
 export function frameChecks(el, info, ctx, { mk, note, clause, below, lapOf }) {
-  const S = ctx.settings, kind = frameOf(el, S); if (!kind) return [];
-  const own = el.frame ? 'own' : 'project', ask = (id, code, cl, vars = {}) => ({ ...note(id, code, cl ? clause(cl) : '', vars), ask: true });
-  if (S.code === 'ec2') return [note('frame', 'frame-ec', '', { frame: kind })];
-  if (kind === 'none') return [note('frame', 'frame-none', clause('18.14'), {})];
-  const out = [note('frame', 'frame', '', { frame: kind, own }), note('frame-not', 'frame-not-' + kind, '', {})], open = S.jointTies === 'open' && !!info.runs?.joints.length;   // 15.3.1.1: only of a frame that resists no earthquake
+  const { out, kind, stop } = frameIntro(el, ctx, { note, clause }); if (stop) return out; const S = ctx.settings, ask = (id, code, cl, vars = {}) => ({ ...note(id, code, cl ? clause(cl) : '', vars), ask: true });
+  const open = S.jointTies === 'open' && !!info.runs?.joints.length;   // 15.3.1.1: only of a frame that resists no earthquake
   if (kind === 'ordinary') return out;   // the joint left without ties says already of what frames that holds (joint-ties.js)
   const special = kind === 'special', c = (a, b) => clause(special ? a : b), F = info.frame, lb = ctx.bars.get(el.long.bar), tb = ctx.bars.get(el.ties.bar), pct = (v) => v * 100, H = el.z1 - el.z0;
   const fail = (id, code, cl, vars = {}) => ({ id, code, clause: cl ? clause(cl) : '', status: 'fail', severity: 'warning', vars });

@@ -19,6 +19,7 @@
  *   Bars run between the supports' far faces less cover (or the beam ends less cover), hooked or straight; longer than the stock
  *   length → lapped at equal steps (every bar lapped at the same section: ACI Class B unless set, EN α6 for 100 %).
  *   under: true | false: below or above the beams it crosses in a column, whatever the rule says (joints.js; only with settings.fit)
+ *   frame, pu: what somebody said of it for the rules of moment frames (seismic-beam.js)
  *   With settings.fitGap its main bars between the corners are set beside the bars of the columns (aside.js), and what still shares a place is said.
  *   With settings.fit the stirrups stop at the faces of each column the beam passes, with the end zones of every span, and beams that cross have their bars one under the other.
  *   Stirrups are closed ties with two 135° hooks (or 90°), first at `first` from each support face, at ends.s over ends.len, s between.
@@ -43,6 +44,7 @@ import { crankOf, bendTies, columnsAbove } from './crank.js';
 import { columnCage } from './column-cage.js';
 import { crankNotes, belowNotes, tieNotes } from './column-notes.js';
 import { frameOf, clearParts, frameChecks, FORCE_MOST, SHORT, OWN } from './seismic.js';
+import { beamSpans, beamChecks } from './seismic-beam.js';
 import { jointsOfColumn, tieRuns, topOfTies, moreTies, JOINT_S } from './joint-ties.js';
 import { cleanRule, setOut } from './setout.js';   // 0.14 MW.586
 import { cleanBarSettings, CRANK_MOST } from './bar-settings.js';
@@ -130,6 +132,7 @@ export function cleanElement(e, bars) {
     const lp = { top: num(e.lap?.top ?? 0, 0, 20000) ?? 0, bot: num(e.lap?.bot ?? 0, 0, 20000) ?? 0 };
     Object.assign(out, { a, b, w, h, cover: c, top, bot, skin, stir, ends, sup, lap: lp });
     if (typeof e.under === 'boolean') out.under = e.under;
+    if (OWN.includes(e.frame)) out.frame = e.frame; if (typeof e.pu === 'number' && num(e.pu, 0, FORCE_MOST) !== null) out.pu = e.pu;
   } else if (e.kind === 'column') {
     const x = num(e.x, -1e7, 1e7), y = num(e.y, -1e7, 1e7), z0 = num(e.z0, -1e6, 1e6), z1 = num(e.z1, -1e6, 1e6);
     if ([x, y, z0, z1].some((v) => v === null)) return bad('position');
@@ -524,6 +527,7 @@ function made(el, ctx) {
     const seen = sets.map((q) => trueSpacing(q.xs, q.a, q.b, el.stir.ends.len));
     if (S.fit) { info.joints = joints; info.unsure = base.unsure; info.spans = spans.map(([from, to], i) => ({ from, to, stations: sets[i].xs })); if (fit) info.fit = fit; if (aside) info.aside = aside; }
     info.stations = xs; info.setIssues = setIssues.filter((q, i) => setIssues.findIndex((x) => x.where === q.where && x.code === q.code) === i || !joints.length); info.trueS = { ends: Math.max(...seen.map((q) => q.ends)), mid: Math.max(...seen.map((q) => q.mid)) }; info.tail = tail; info.tieRoom = tieRoom(st, el.stir.hook, wc, hc, tail.value, rcS); info.tieSide = tieSide(st, wc, hc, rcS);
+    if (frameOf(el, S) && S.code !== 'ec2') info.frame = beamSpans(el, ctx, { supInfo, joints: placesOf(ctx)(el).joints, L: base.F.L });
     info.d = el.h - c - st.db - bb.db / 2 - adj.raise; info.dTop = el.h - c - st.db - tb.db / 2 - adj.drop;
   } else if (el.kind === 'column') {
     const F = columnFrame(el), { ex, ey, ez, H } = F;
@@ -830,7 +834,7 @@ function jointNotes(el, info, ctx, aci) {
 export function checkElement(el, res, ctx) {
   const S = ctx.settings, bars = ctx.bars, aci = S.code !== 'ec2', out = [];
   const B = (n) => bars.get(n);
-  if (el.bars === 'imported') return [note('imported', 'imported', ''), ...(el.kind === 'column' && frameOf(el, S) ? [{ ...note('frame', 'frame-file', ''), ask: true }] : [])];
+  if (el.bars === 'imported') return [note('imported', 'imported', ''), ...(frameOf(el, S) ? [{ ...note('frame', el.kind === 'beam' ? 'frame-b-file' : 'frame-file', ''), ask: true }] : [])];
   const cl = (a, e) => (aci ? ACI + ' ' + a : EC2 + ' ' + e);
   // laps and anchorage, every code
   res.laps.forEach((l, i) => {
@@ -866,7 +870,7 @@ export function checkElement(el, res, ctx) {
     if (aci && el.h > 900 && el.skin.n === 0) out.push({ id: 'skin', code: 'skin', clause: ACI + ' 9.7.2.3', status: 'fail', severity: 'warning', vars: { h: el.h } });
     out.push(...tieRoomCheck(info, B(el.stir.bar)));
     out.push(...jointNotes(el, info, ctx, aci));
-    if (S.frame) out.push(note('frame', aci ? 'frame-beam' : 'frame-ec', '', { frame: S.frame }));
+    out.push(...beamChecks(el, res, ctx, { mk, note, clause: (a) => ACI + ' ' + a }));
     out.push(note('ties-hooks', aci ? 'tail' : 'tail', info.tail.clause, { tail: r1(info.tail.value), hook: el.stir.hook }));
   } else if (el.kind === 'column') {
     out.push(...asideNotes(el, res.info, ctx, aci));

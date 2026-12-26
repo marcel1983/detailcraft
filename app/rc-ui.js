@@ -17,7 +17,7 @@ import { hookWords } from './rc-hooks.js';
 import { GAP_MOST, CRANK_MOST } from './rc/bar-settings.js';
 import { fitField, gapField, underField } from './rc-fit-ui.js';
 import { crankField, tiesField, crankOwn } from './rc-cols-ui.js';
-import { frameField, frameOwn } from './rc-frame-ui.js';
+import { frameField, frameOwn, frameOwnBeam } from './rc-frame-ui.js';
 import { sheetFrame, listFrame } from './rc-frame.js';
 import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
@@ -223,7 +223,7 @@ export function mountRc(app) {
         ...N(t('rc.f.stir.first'), e.stir.first, (v) => set({ stir: { first: v } }), 'stir-first'), ...N(t('rc.f.stir.endlen'), e.stir.ends.len, (v) => set({ stir: { ends: { len: v } } }), 'stir-endlen'),
         ...zone(e.stir, 'ends', (o) => ({ stir: { ends: o } }), 'stir-ends'), ...zone(e.stir, 'mid', (o) => ({ stir: o }), 'stir-s'),
         ...N(t('rc.f.sup0'), e.sup[0], (v) => set({ sup: [v, e.sup[1]] }), 'sup0'), ...N(t('rc.f.sup1'), e.sup[1], (v) => set({ sup: [e.sup[0], v] }), 'sup1'),
-        ...N(t('rc.f.lap.top'), e.lap.top, (v) => set({ lap: { top: v } }), 'lap-top'), ...N(t('rc.f.lap.bot'), e.lap.bot, (v) => set({ lap: { bot: v } }), 'lap-bot'));
+        ...N(t('rc.f.lap.top'), e.lap.top, (v) => set({ lap: { top: v } }), 'lap-top'), ...N(t('rc.f.lap.bot'), e.lap.bot, (v) => set({ lap: { bot: v } }), 'lap-bot'), ...frameOwnBeam(app, e, set));
     } else if (e.kind === 'column') {
       rows.push(...N(t('rc.f.w'), e.w, (v) => set({ w: v }), 'w'), ...N(t('rc.f.d'), e.d, (v) => set({ d: v }), 'd'), ...N(t('rc.f.rot'), e.rot, (v) => set({ rot: v }), 'rot'), ...N(t('rc.f.cover'), e.cover, (v) => set({ cover: v }), 'cover'),
         ...B(t('rc.f.long.bar'), e.long.bar, (v) => set({ long: { bar: v } }), 'long-bar'), ...N(t('rc.f.long.nw'), e.long.nw, (v) => set({ long: { nw: v } }), 'long-nw'), ...N(t('rc.f.long.nd'), e.long.nd, (v) => set({ long: { nd: v } }), 'long-nd'),
