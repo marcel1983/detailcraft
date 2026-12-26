@@ -21192,6 +21192,48 @@
   "frame.sup.undo-add": "Put a support",
   "frame.sup.undo-change": "Change a support",
   "frame.sup.undo-remove": "Remove a support",
+  "frame.leave.h": "Members left out of the analysis",
+  "frame.leave.about": "A member that is left out stays in the model and in the drawings, but the calculation goes without it: without its stiffness, its weight, its loads, its base and its checks. It is not checked.",
+  "frame.leave.means": "The calculation goes without them: without their stiffness, weight, loads, bases and checks. None of them is checked.",
+  "frame.leave.pick": "Select the members to leave out.",
+  "frame.leave.all-back": "Bring all back",
+  "frame.leave.with": "What went with them",
+  "frame.leave.sum": "{case}: {what} ({F})",
+  "frame.leave.n-loads": {
+    "one": "1 load",
+    "other": "{n} loads"
+  },
+  "frame.leave.own": "own weight",
+  "frame.leave.n-supports": {
+    "one": "1 support",
+    "other": "{n} supports"
+  },
+  "frame.leave.supports": {
+    "one": "1 support put by hand is not in the analysis because its member is left out.",
+    "other": "{n} supports put by hand are not in the analysis because their members are left out."
+  },
+  "frame.leave.gone": {
+    "one": "1 member that was left out is no longer in the model ({list}): there is nothing to leave out.",
+    "other": "{n} members that were left out are no longer in the model ({list}): there is nothing to leave out."
+  },
+  "frame.leave.forget": "Forget it",
+  "frame.leave.tag": "left out of the analysis",
+  "frame.leave.tag3d": "not in the analysis",
+  "frame.leave.not-applied": "Not applied: its member is left out of the analysis",
+  "frame.leave.reason": "Left out of the analysis by the person who made it",
+  "frame.leave.loose": {
+    "one": "Leave this member out",
+    "other": "Leave these {n} members out"
+  },
+  "frame.leave.loose-about": "Join them to the member they stop short of, put a support there, or leave the member out of the analysis. The free end of a cantilever is right as it is.",
+  "frame.leave.marks": "Show the supports and the members left out on the model",
+  "frame.step.to-loose": "See which ends in Frame",
+  "frame.box.left": {
+    "one": "1 member is left out of the analysis and not checked: {list}.",
+    "other": "{n} members are left out of the analysis and not checked: {list}."
+  },
+  "frame.box.left-with": "Not applied, because they went with them: {list}.",
+  "frame.lost.leave-gone": "Member {member} was left out of the analysis, but it is no longer in the model.",
   "xf.note.held-askew": {
     "one": "1 support of the analysis holds directions that are no longer along X, Y or Z: it was left as it was. Look at it in Analysis, Frame.",
     "other": "{n} supports of the analysis hold directions that are no longer along X, Y or Z: they were left as they were. Look at them in Analysis, Frame."

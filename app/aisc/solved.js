@@ -9,7 +9,8 @@
  *   checkSolved(state, conn, built, frame, sol) → { why } | checkCases' answer
  */
 import { dot, cross, mul, add } from '../geom.js';
-import { endsOf, endAt } from '../conn-kinds.js';
+import { endsOf, endAt, membersOf } from '../conn-kinds.js';
+import { leftIn } from '../analysis-left.js';      // with one of its members left out, what is left of its forces says nothing
 import { memberAxes } from '../frame/frame-model.js';
 import { describe } from './describe.js';
 import { endOfMember } from './kinds.js';
@@ -49,7 +50,7 @@ function braceForces(state, frame, sol, combo, conn, D) {
 }
 
 export function solvedCases(state, conn, built, frame, sol, method) {
-  const at = placeOf(state, conn), combos = combosFor(frame, sol, method); if (!at || !frame.parts.get(at[0])?.length) return { cases: [], of: 0, why: 'not-in-analysis' };
+  const at = placeOf(state, conn), combos = combosFor(frame, sol, method); if (!at || !frame.parts.get(at[0])?.length || leftIn(frame, membersOf(conn))) return { cases: [], of: 0, why: 'not-in-analysis' };
   if (!combos.length) return { cases: [], of: 0, why: stopFor(frame, method)?.code || 'no-combos' };
   const D = describe(state, conn, built), seen = new Set(), cases = [];
   for (const cb of combos) {

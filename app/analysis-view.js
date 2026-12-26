@@ -92,7 +92,7 @@ export function showUtilisation(view, frame, map, { states = null, of = '' } = {
       g.add(bar);
     }
   }
-  showKey(view, utilKeyRows(of));
+  showKey(view, [...utilKeyRows(of), ...(frame.left?.members.length ? [{ key: 'frame.leave.tag3d', rgb: [196, 18, 47] }] : [])]);
   view.render();
 }
 /** Slanted bands, white and dark: over the member's own colour. */

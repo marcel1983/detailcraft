@@ -64,3 +64,15 @@
 .fa-assume li:first-child { border-top: 0; }
 .fa-held summary { cursor: pointer; }
 .fa-held p { margin: .2rem 0; text-align: left; white-space: normal; min-width: 16rem; max-width: 26rem; font-size: .75rem; }
+/* the five steps (frame-steps-panel.js): the arrow and the hidden marker are those of every folded part of the page */
+.fa-step { margin: 0 0 .5rem; border: 1px solid var(--line); background: var(--sheet); }
+.fa-step > summary { padding: .55rem 2rem .55rem .6rem; cursor: pointer; }
+.fa-step > summary:focus-visible { outline: var(--pen-2) solid var(--action); outline-offset: 2px; }
+.fa-step > summary h3 { display: inline; margin: 0 .5rem 0 0; font-size: .9375rem; font-weight: 700; }
+.fa-step[open] > summary { border-bottom: 1px solid var(--line); }
+.fa-step-no { display: inline-block; min-width: 1.3em; font-weight: 700; color: var(--ink-2); }
+.fa-step-state { font-size: .8125rem; color: var(--ink-2); overflow-wrap: anywhere; }
+.fa-step-state.is-warn { color: var(--layer-red); }
+.fa-step-body { padding: .5rem .6rem; }
+.fa-supports .fa-held .fa-check { display: block; }
+.fa-supports:focus { outline: none; }

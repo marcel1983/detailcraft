@@ -13,6 +13,7 @@
 import { crossings } from './frame-cross.js';
 import { countsOf } from './frame-status.js';
 import { useOf } from './frame-made.js';
+import { leftSums } from './frame-leave.js';
 
 const loaded = (c) => !!c.selfWeight || c.loads.some((l) => ['w', 'P', 'p', 'w2'].some((k) => l[k]) || (Array.isArray(l.F) ? l.F.some((v) => v) : l.F));
 export function unusedCases(cases, combos) {
@@ -32,15 +33,16 @@ const crossed = new WeakMap();   // a frame's model → its crossings: the panel
 const crossOf = (model) => { if (!crossed.has(model)) crossed.set(model, crossings(model)); return crossed.get(model); };
 
 export function boxOf({ ends = [], len = String, stop = '', frame, sol = null, steel = null, concrete = null, cases = frame.model.cases, combos = frame.model.combos }) {
-  const out = [], put = (key, vars = {}, level = 'gap') => out.push({ key, vars, level }), rows = together(steel, concrete);
+  const out = [], put = (key, vars = {}, level = 'gap') => out.push({ key, vars, level }), rows = together(steel, concrete), out_ = frame.left?.members.length || 0;
   put('head', {}, 'head');
   if (stop) put('stop', { text: stop });
   if (sol?.warnings?.some((w) => w.code === 'second-order-plates')) put('second-not-done');
   if (rows) {
     const n = countsOf(rows);
-    put(n.notChecked ? 'members' : 'members-all', { n: n.checked, of: rows.length, skip: n.notChecked });
+    put(n.notChecked || out_ ? 'members' : 'members-all', { n: n.checked, of: rows.length + out_, skip: n.notChecked + out_ });      // those left out count among the not checked
     if (n.partial) put('partly', { n: n.partial });
-  } else put('no-check', { n: frame.parts.size });
+  } else put('no-check', { n: frame.parts.size + out_ });
+  if (out_) { put('left', { n: out_, ids: frame.left.members }); if (frame.left.sums.length || frame.left.supports.length) put('left-with', { sums: frame.left.sums, supports: frame.left.supports.length }); }
   if (frame.skipped?.length) put('left-out', { n: frame.skipped.length });
   const lone = unusedCases(cases, combos);
   if (lone.none.length) put('no-combo', { n: lone.none.length, list: lone.none.slice(0, 6).join(', ') + (lone.none.length > 6 ? ' …' : '') });
@@ -55,7 +57,9 @@ export function boxOf({ ends = [], len = String, stop = '', frame, sol = null, s
   return out;
 }
 
-export const boxTexts = (box, t, nameOf = (id) => id) => box.map((q) => t('frame.box.' + q.key, { ...q.vars, ...(q.vars.a ? { a: nameOf(q.vars.a), b: nameOf(q.vars.b) } : {}) }));
+const some = (ids, nameOf) => ids.slice(0, 8).map(nameOf).join(', ') + (ids.length > 8 ? ' …' : '');
+const withLeft = (q, t) => ({ list: [...leftSums(q, t), ...(q.supports ? [t('frame.leave.n-supports', { n: q.supports })] : [])].join('; ') });
+export const boxTexts = (box, t, nameOf = (id) => id) => box.map((q) => t('frame.box.' + q.key, { ...q.vars, ...(q.vars.ids ? { list: some(q.vars.ids, nameOf) } : q.vars.sums ? withLeft(q.vars, t) : {}), ...(q.vars.a ? { a: nameOf(q.vars.a), b: nameOf(q.vars.b) } : {}) }));
 export function boxTable(box, t, nameOf) {
   const [title, ...rest] = boxTexts(box, t, nameOf);
   return { title, head: [t('frame.box.col')], numeric: [], rows: rest.map((s) => [s]) };

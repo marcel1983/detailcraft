@@ -6576,13 +6576,13 @@
   "frame.ui.am-col-moved": "Desplazado ({u})",
   "frame.ui.am-end-start": "inicio",
   "frame.ui.am-end-end": "fin",
-  "frame.ui.am-leave": "Excluir las barras seleccionadas",
+  "frame.ui.am-leave": "Dejar fuera los miembros seleccionados",
   "frame.ui.am-left-out": "Barras excluidas del análisis (pulse una para localizarla):",
   "frame.ui.am-bring-back": "Reincorporar",
   "frame.ui.am-save": "Guardar modelo analítico (JSON)",
   "frame.ui.am-undo-lock": "Bloquear nudo analítico",
   "frame.ui.am-undo-free": "Liberar nudos analíticos",
-  "frame.ui.am-undo-leave": "Excluir barras analíticas",
+  "frame.ui.am-undo-leave": "Dejar fuera miembros del análisis",
   "frame.note.left-out": {
     "one": "1 barra se excluyó del análisis por elección propia.",
     "other": "{n} barras se excluyeron del análisis por elección propia."
@@ -21071,6 +21071,48 @@
   "frame.sup.undo-add": "Poner un apoyo",
   "frame.sup.undo-change": "Cambiar un apoyo",
   "frame.sup.undo-remove": "Quitar un apoyo",
+  "frame.leave.h": "Miembros fuera del análisis",
+  "frame.leave.about": "Un miembro fuera del análisis sigue en el modelo y en los planos, pero el cálculo se hace sin él: sin su rigidez, su peso, sus cargas, su base ni sus comprobaciones. No queda comprobado.",
+  "frame.leave.means": "El cálculo se hace sin ellos: sin su rigidez, peso, cargas, bases ni comprobaciones. Ninguno queda comprobado.",
+  "frame.leave.pick": "Seleccione los miembros que quiere dejar fuera.",
+  "frame.leave.all-back": "Devolver todos",
+  "frame.leave.with": "Lo que se fue con ellos",
+  "frame.leave.sum": "{case}: {what} ({F})",
+  "frame.leave.n-loads": {
+    "one": "1 carga",
+    "other": "{n} cargas"
+  },
+  "frame.leave.own": "peso propio",
+  "frame.leave.n-supports": {
+    "one": "1 apoyo",
+    "other": "{n} apoyos"
+  },
+  "frame.leave.supports": {
+    "one": "1 apoyo puesto a mano no está en el análisis porque su miembro quedó fuera.",
+    "other": "{n} apoyos puestos a mano no están en el análisis porque sus miembros quedaron fuera."
+  },
+  "frame.leave.gone": {
+    "one": "1 miembro que estaba fuera ya no está en el modelo ({list}): no hay nada que dejar fuera.",
+    "other": "{n} miembros que estaban fuera ya no están en el modelo ({list}): no hay nada que dejar fuera."
+  },
+  "frame.leave.forget": "Olvidarlo",
+  "frame.leave.tag": "fuera del análisis",
+  "frame.leave.tag3d": "fuera del análisis",
+  "frame.leave.not-applied": "No aplicada: su miembro está fuera del análisis",
+  "frame.leave.reason": "Fuera del análisis por decisión de quien lo hizo",
+  "frame.leave.loose": {
+    "one": "Dejar fuera este miembro",
+    "other": "Dejar fuera estos {n} miembros"
+  },
+  "frame.leave.loose-about": "Únalos al miembro que no alcanzan, ponga ahí un apoyo o deje el miembro fuera del análisis. El extremo libre de un voladizo está bien así.",
+  "frame.leave.marks": "Mostrar en el modelo los apoyos y los miembros fuera",
+  "frame.step.to-loose": "Vea qué extremos en Pórtico",
+  "frame.box.left": {
+    "one": "1 miembro está fuera del análisis y sin comprobar: {list}.",
+    "other": "{n} miembros están fuera del análisis y sin comprobar: {list}."
+  },
+  "frame.box.left-with": "No se aplicó, porque se fue con ellos: {list}.",
+  "frame.lost.leave-gone": "El miembro {member} estaba fuera del análisis, pero ya no está en el modelo.",
   "xf.note.held-askew": {
     "one": "1 apoyo del análisis sujeta direcciones que ya no van según X, Y o Z: se dejó como estaba. Revíselo en Análisis, Pórtico.",
     "other": "{n} apoyos del análisis sujetan direcciones que ya no van según X, Y o Z: se dejaron como estaban. Revíselos en Análisis, Pórtico."

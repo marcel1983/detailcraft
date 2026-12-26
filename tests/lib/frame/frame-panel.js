@@ -18,6 +18,9 @@
  *     selection() → [id]                                           selected drawn members that can carry loads
  *     member(id) → { label, type: beam|column|brace, profile, start, end } | null
  *     pointOn(id, a) → [x, y, z] of the place `a` (mm from its start) of a member, or null past its end (optional: with it, supports go on any place of a member: frame-supports-panel.js)
+ *     leaveOut: true          the app's builder leaves out the members named in analysis.leave and says what went with them (frame.left: frame-leave.js); the first step offers it
+ *     marks: { on, set(on) }   (optional) the supports and the members left out drawn on the model            frame() → the frame as the model is now, not solved
+ *     moreChecks() → [node]    (optional) checks of the app's own, put after those of the welds
  *     memberReach(id) → mm along which loads of it are placed, when that is not its length (optional)
  *     memberLength(id) → mm of the member as analysed, or null when it is not in the analysis (optional; else start → end)
  *     select(id), print(text), download(name, data, type), fileName()
@@ -68,6 +71,7 @@ import { checkWelds, weldTables, FEXX_E70 } from './frame-weld.js';      // 0.10
 import { jointWelds } from './frame-members.js';
 import { stepStates } from './frame-steps.js';
 import { supportsPanel } from './frame-supports-panel.js';      // supports on any place of a member
+import { leaveBlock, leaveButton } from './frame-leave-panel.js';      // members left out of the analysis
 import { stepsPanel } from './frame-steps-panel.js';      // the five steps, and what is kept when the panel is drawn again
 import { dynamicsPanel, cleanDyn } from './frame-dynamics-panel.js';      // 0.9 SU.1056: Response spectrum, Time history and Pushover blocks
 
@@ -320,15 +324,15 @@ export function framePanel(host) {
       return { ...q, vars, key: 'frame.lost.' + q.kind, text: t('frame.lost.' + q.kind, vars) };
     });
   }
-  const dropLost = (q) => change(t('frame.ui.undo-load-remove'), (x) => { if (q.support !== undefined) x.supports.splice(q.support, 1); else x.cases.find((c) => c.id === q.case)?.loads.splice(q.i, 1); });
+  const dropLost = (q) => change(t(q.leave ? 'frame.leave.forget' : 'frame.ui.undo-load-remove'), (x) => { if (q.leave) x.leave = (x.leave || []).filter((id) => id !== q.leave); else if (q.support !== undefined) x.supports.splice(q.support, 1); else x.cases.find((c) => c.id === q.case)?.loads.splice(q.i, 1); });
   const pointOf = (nodeId) => { const n = result?.frame?.nodes?.find((x) => x.id === nodeId); return n ? ptText(n.p) : nodeId || ''; };
-  const loose = () => looseEnds(result?.frame), distText = (mm) => lenText(mm) + ' ' + (L ? L.mark() : 'mm');      // i18n-ignore: a unit
+  const loose = () => looseEnds(result?.frame), leftNow = () => result?.frame?.left || null, distText = (mm) => lenText(mm) + ' ' + (L ? L.mark() : 'mm');      // i18n-ignore: a unit
   /** The loose ends, nearest first, each with the member it stops short of. Only shown: nothing is joined for the person. */
   function looseBlock() {
-    const list = loose(); if (!list.length) return null;
+    const list = looseEnds(frameNow()); if (!list.length) return null;
     const ids = [...new Set(list.map((q) => q.part))];
-    return el('div', { className: C.note + ' fa-warn', 'data-fa-loose': String(list.length) },
-      host.selectMany ? btn(t('frame.loose.show'), () => host.selectMany(ids), { 'data-fa-loose-show': '' }) : null,
+    return el('div', { className: C.block + ' fa-loose', 'data-fa-loose': String(list.length), tabIndex: -1 }, head(looseText(list, t, distText)), note(t('frame.leave.loose-about')),
+      host.selectMany ? btn(t('frame.loose.show'), () => host.selectMany(ids), { 'data-fa-loose-show': '' }) : null, host.leaveOut ? ' ' : null, host.leaveOut ? leaveButton(leaveUi, ids, t('frame.leave.loose', { n: ids.length }), { 'data-fa-loose-leave': '' }) : null,
       el('ul', {}, ...list.slice(0, 8).map((q) => el('li', {}, link(nameOf(q.part), () => host.select(q.part)), ' ' + (q.gap === null ? t('frame.loose.alone') : t('frame.loose.row', { d: distText(q.gap), near: nameOf(q.near) })))), list.length > 8 ? el('li', {}, t('frame.loose.more', { n: list.length - 8 })) : null));
   }
   function errorText(r) {
@@ -398,7 +402,8 @@ export function framePanel(host) {
     const fm0 = result?.frame ? result.frame.model : host.analyse().frame.model;
     if (fm0.plates?.length || fm0.diaphragms?.length) { host.print(t('frame.ui.craft-plates')); return; }       // frame3d has no plates or floors: a file without them would mislead
     const fm = result?.frame ? result.frame.model : host.analyse().frame.model;
-    const text = toCraftScript(fm, { title: t('frame.ui.craft-title', { name: fm.name || '' }), note: t('frame.ui.craft-note') });
+    const left = (result?.frame || host.analyse().frame).left?.members || [];
+    const text = toCraftScript(fm, { title: t('frame.ui.craft-title', { name: fm.name || '' }), note: t('frame.ui.craft-note') + (left.length ? ' ' + t('frame.box.left', { n: left.length, list: left.map(nameOf).join(', ') }) : '') });
     if ((await host.download(host.fileName() + '-frame.craft', text, 'text/plain')) === false) return;
     host.print(t('frame.ui.craft-done'));
   }
@@ -887,6 +892,7 @@ export function framePanel(host) {
     if (res.modulus) out.push(note(t('frame.des.modulus-text', res.modulus)));
     if (res.a500Low || D.a500New) out.push(el('div', { className: C.note + (res.a500Low ? ' fa-warn' : ''), 'data-fa-a500': res.a500Low ? 'low' : 'new' }, res.a500Low ? el('p', {}, t('frame.des.a500-low')) : null,
       el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: !!D.a500New, 'data-fa-a500-new': '', onchange: (e) => { set(t('frame.des.undo-settings'), (d) => { const { a500New: _was, ...rest } = d; return e.target.checked ? { ...rest, a500New: true } : rest; }); runDesign(); } }), ' ', t('frame.des.a500-new'))));
+    if (leftNow()?.members.length) out.push(note(t('frame.box.left', { n: leftNow().members.length, list: leftNow().members.slice(0, 8).map(nameOf).join(', ') + (leftNow().members.length > 8 ? ' …' : '') }), { className: C.note + ' fa-warn', 'data-fa-des-left': '' }));
     const nLost = lostNow().filter((q) => q.level === 'error').length;
     if (nLost) out.push(note(t('frame.lost.results', { n: nLost }), { className: C.note + ' fa-warn', 'data-fa-des-lost': '' }));
     const bent = deflRows(res).filter((m) => m.defl.ratio > 1).sort((x, y) => y.defl.ratio - x.defl.ratio);
@@ -974,8 +980,8 @@ export function framePanel(host) {
     if (!result) { out.push(note(t('frame.ui.results-none'))); return out; }
     if (stale()) { out.push(note(t('frame.ui.results-stale'), { 'data-fa-stale': '' })); return out; }
     for (const q of lostNow()) out.push(el('p', { className: C.note + (q.level === 'note' ? '' : ' fa-warn'), 'data-fa-lost': q.kind }, q.text,
-      ...(q.case !== undefined || q.support !== undefined ? [' ', link(t('frame.ui.remove'), () => dropLost(q), { 'data-fa-lost-drop': '' })] : [])));
-    if (result.error) { out.push(el('p', { className: C.error, role: 'alert', 'data-fa-error': '' }, errorText(result))); const ends = looseBlock(); if (ends) out.push(ends); return out; }
+      ...(q.case !== undefined || q.support !== undefined || q.leave ? [' ', link(t('frame.ui.remove'), () => dropLost(q), { 'data-fa-lost-drop': '' })] : [])));
+    if (result.error) { out.push(el('p', { className: C.error, role: 'alert', 'data-fa-error': '' }, errorText(result))); if (loose().length) out.push(note(link(t('frame.step.to-loose'), (e) => goTo(e.currentTarget || e.target, '[data-fa-loose]'), { 'data-fa-to-loose': '' }))); return out; }
     out.push(boxBlock(), assumedBlock({ el, t, C, host, head, link, note, nameOf }, assumedOf({ frame: result.frame, sol: result.sol, analysis: current(), steel: designNow() })));
     const sol = result.sol, keys = Object.keys(sol.results);
     out.push(el('div', { className: 'fa-row' },
@@ -1022,6 +1028,9 @@ export function framePanel(host) {
 
   const am = host.analytical ? analyticalPanel({ el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender }) : null;      // 0.14 MW.388
 
+  const leaveUi = { el, t, C, host, head, btn, link, note, table, change, nameOf };
+  /** The supports and the members left out, drawn on the model, before any run too. */
+  const marksBlock = () => (host.marks ? el('label', { className: 'fa-check' }, el('input', { type: 'checkbox', checked: host.marks.on, 'data-fa-marks': '', onchange: (e) => host.marks.set(e.target.checked) }), ' ' + t('frame.leave.marks')) : null);
   const steps = stepsPanel({ el, t }), sup = host.pointOn ? supportsPanel({ el, t, C, host, head, btn, link, sel, field, note, table, td, current, change, rerender, nameOf, lenText, ptText,
     lenNum: (mm) => (L ? L.num(mm) : String(Number(mm.toFixed(1)))), parse: (s) => (String(s).trim() === '' ? NaN : L ? L.parse(s) : Number(String(s).replace(',', '.'))), mark: L ? L.mark() : 'mm' }) : null;      // i18n-ignore: a unit
   /** The frame as it is now: the one that was solved, or made again without solving it when the model changed (host.frame). */
@@ -1034,7 +1043,7 @@ export function framePanel(host) {
   function bodies() {
     const { cases, combos } = casesBlocks(), con = conc?.parts() || {}, ld = lp?.parts() || {}, more = host.moreChecks?.() || [];
     return {
-      frame: [settingsBlock(), endsBlock(host.selection()), sup?.block(frameNow()), ...(am ? am.blocks() : [])],
+      frame: [settingsBlock(), endsBlock(host.selection()), sup?.block(frameNow()), looseBlock(), host.leaveOut ? leaveBlock(leaveUi, frameNow()) : null, marksBlock(), ...(am ? am.blocks() : [])],
       loads: [cases, loadsBlock(), ld.wind, con.seismic, ld.site, ld.sources],
       combos: [host.design ? designBlock('code') : null, combos, ld.combos],
       results: [el('div', { className: C.block }, ...resultsBlock()), designBlock(), weldBlock(), ...more, breakBlock(), con.concrete, con.slab, con.prestress, femBlock(), ...(dp ? dp.blocks() : [])],

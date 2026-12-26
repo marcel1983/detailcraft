@@ -16,6 +16,7 @@ import { pointOn } from './analysis-held.js';
 import { framePanel } from './frame/frame-panel.js';
 import { modalOfFrame, modeSolution, MODAL_NOTE } from './fem/frame-fem.js';
 import { DYN } from './fem/frame-dyn.js';   // 0.9 SU.1056: response spectrum, time history, pushover (lib/fem)   // 0.9 SU.908: natural frequencies (lib/fem)
+import { showMarks, clearMarks } from './analysis-marks.js';
 import { showResults, clearResults, showUtilisation, clearUtilisation } from './analysis-view.js';
 import * as B from './study/breakit.js';   // 0.8 round 3 (EG.31): findings, reserve, Problems (lib/study, copied by tools/study/sync.mjs)
 import { frameLive } from './study/live.js';   // 0.8 round 3 (EG.29): live re-solve
@@ -70,6 +71,12 @@ export function mountAnalysis(app) {
   const moreChecks = () => [
     rolledBlock({ getResult: () => panelObj.result, getMarks: app.getMarks, getModel: model, version: () => model().version, edit: app.edit, print: app.print, download: app.download, fileName: app.safeName, getDims: app.getDims, select: (id) => app.select({ kind: 'member', id }) }),
     jointAllBlock({ getResult: () => panelObj.result, getDims: app.getDims, getMarks: app.getMarks, getModel: model, getBuilt: builtNow, version: () => model().version })];
+  // what is drawn over the steel beside the results: the members left out whenever results or colours show, and the supports too when they are asked for (analysis-marks.js)
+  const marks = { on: false, res: false, util: false, set(v) { this.on = v; this.draw(); }, draw() {
+    const view = app.getView(); if (!view) return; if (!this.on && !this.res && !this.util) { clearMarks(view); return; }
+    const frame = frameNow(); if (this.on || frame.left?.members.length) showMarks(view, frame, { supports: this.on, name: (id) => model().member(id)?.name || id }); else clearMarks(view);
+  } };
+  const seen = (k, on, out) => { marks[k] = on; marks.draw(); return out; };
   const panelObj = framePanel({
     el, t,
     cls: { block: 'dc-block', note: 'dc-note', head: 'dc-rep-head', table: 'dc-table fa-table', btn: 'btn-line btn-sm-dc', primary: 'btn-plot btn-sm-dc', link: 'dc-linkbtn', select: 'select-cc fa-select', input: 'form-control fa-input', error: 'fa-error' },
@@ -92,10 +99,11 @@ export function mountAnalysis(app) {
     fileName: app.safeName,
     program: 'DetailCraft ' + (/\/detailcraft\/([\w.-]+)\//.exec(import.meta.url)?.[1] || ''),      // the build it is
     fileVersion: VERSION_LAST,
-    show: (frame, sol, key, o) => showResults(app.getView(), frame, sol, key, o),
-    hide: () => clearResults(app.getView()),
+    show: (frame, sol, key, o) => seen('res', true, showResults(app.getView(), frame, sol, key, o)),
+    hide: () => seen('res', false, clearResults(app.getView())),
+    leaveOut: true, marks,
     design: true,       // sections carry an I shape (analysis.js shapeOf), so the Design checks block shows
-    showUtil: (frame, map, o) => (map ? showUtilisation(app.getView(), frame, map, o) : clearUtilisation(app.getView())),
+    showUtil: (frame, map, o) => seen('util', !!map, map ? showUtilisation(app.getView(), frame, map, o) : clearUtilisation(app.getView())),
     fem: { modal: modalOfFrame, modeSolution, note: MODAL_NOTE, dyn: DYN },   // 0.9 SU.908: the Finite elements block (natural frequencies)
     bolted: () => boltedParts(builtNow(), model().state),
     frame: frameNow, moreChecks,
@@ -107,6 +115,7 @@ export function mountAnalysis(app) {
     rerender: app.rerender,
   });
   /** Another file was opened: its members have the same ids, so nothing worked out for the last one may stay. */
-  panelObj.fileOpened = () => { made = { version: -1, of: null, frame: null }; panelObj.clear(); lastFrameProblems = []; clearJoints(); clearRolled(); app.setBreakProblems?.([]); sendProblems(); };
+  { const changed = panelObj.modelChanged; panelObj.modelChanged = () => { changed(); marks.draw(); }; }
+  panelObj.fileOpened = () => { marks.on = false; made = { version: -1, of: null, frame: null }; panelObj.clear(); lastFrameProblems = []; clearJoints(); clearRolled(); app.setBreakProblems?.([]); sendProblems(); };
   return panelObj;
 }

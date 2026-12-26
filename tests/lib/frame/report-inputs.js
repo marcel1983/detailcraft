@@ -122,19 +122,19 @@ export function ownWeight(model) {
   return model.members.reduce((w, m) => { const p = P.get(m.i), q = P.get(m.j); return w + sec.get(m.section).A * 1e-9 * mat.get(m.material).rho * G_ACC * lengthOf(m, Math.hypot(...p.map((v, k) => q[k] - v))); }, 0);
 }
 export function loadTables({ frame, analysis, names, t }) {
-  const { model, parts } = frame, W = ownWeight(model), long = (id) => parts.get(id)?.at(-1)?.s1 ?? 0, lost = new Map((frame.lost || []).filter((q) => q.case !== undefined).map((q) => [q.case + ':' + q.i, q.kind]));
+  const { model, parts } = frame, W = ownWeight(model), long = (id) => parts.get(id)?.at(-1)?.s1 ?? frame.left?.long[id] ?? 0, away = new Set((frame.left?.loads || []).map((q) => q.case + ':' + q.i)), out = new Set(frame.left?.members || []), lost = new Map((frame.lost || []).filter((q) => q.case !== undefined).map((q) => [q.case + ':' + q.i, q.kind]));
   const near = (p) => { let best = null, d = 1; for (const q of nodesOf(model)) { const e = Math.hypot(q.x - p[0], q.y - p[1], q.z - p[2]); if (e <= d) { d = e; best = q; } } return best; };
   const dirOf = (dir, v) => (dir === 'Z' && v < 0 ? [t('frame.ui.dir-down'), -1] : [t('frame.ui.dir-' + DIR[dir]), 1]);
   /* i18n-ignore-start: units */
   const line = (l, where, tag = '') => { const [d, s] = dirOf(l.dir, l.w || l.w2 || 0), two = l.w2 !== undefined && l.w2 !== l.w, end = l.b ?? null; return [tag + where, d, (two ? t('frame.short.varies', { a: num(s * l.w, 4), b: num(s * l.w2, 4) }) : num(s * l.w, 4)) + ' kN/m', l.a === undefined && end === null ? t('frame.short.whole') : num(l.a ?? 0, 1) + ' – ' + (end === null ? t('frame.short.to-end') : num(end, 1))]; };
   const rowsOf = (c, l, i) => {
-    const why = lost.get(c.id + ':' + i), mark = (r) => (why === 'part' ? [...r.slice(0, 3), r[3] + '. ' + t('frame.short.in-part')] : why ? [...r.slice(0, 3), r[3] + '. ' + t('frame.short.not-applied')] : r);
+    const why = lost.get(c.id + ':' + i), gone = away.has(c.id + ':' + i) && l.type !== 'total', mark = (r) => (why === 'part' ? [...r.slice(0, 3), r[3] + '. ' + t('frame.short.in-part')] : why ? [...r.slice(0, 3), r[3] + '. ' + t('frame.short.not-applied')] : gone ? [...r.slice(0, 3), r[3] + '. ' + t('frame.leave.not-applied')] : r);
     if (l.type === 'udl') return [mark(line(l, names(l.member)))];
     if (l.type === 'point') { const [d, s] = dirOf(l.dir, l.P); return [mark([names(l.member), d, num(s * l.P / 1000, 4) + ' kN', t('frame.short.at', { a: num(l.a, 1) })])]; }
     if (l.type === 'node') { const q = near(l.at); return l.F.flatMap((v, k) => { if (!v) return []; const [d, s] = k < 3 ? dirOf(AX[k], v) : [t('frame.short.about', { dir: AX[k - 3] }), 1]; return [mark([t('frame.short.at-joint', { id: q?.id || '?' }), d, num(s * v / (k < 3 ? 1000 : 1e6), 4) + (k < 3 ? ' kN' : ' kN·m'), xyz(l.at)])]; }); }
     if (l.type === 'total') {
       const rows = totalRows(l, long), [d, s] = dirOf(l.dir, l.F), gone = l.members.length - rows.length;
-      return [mark([t('frame.short.total', { n: rows.length }), d, num(s * l.F / 1000, 4) + ' kN', t('frame.total.share-' + l.share) + (gone ? '. ' + t('frame.short.total-gone', { n: gone }) : '')]), ...rows.map((r) => line({ dir: l.dir, w: r.w }, names(r.member), '· '))];
+      return [mark([t('frame.short.total', { n: rows.length }), d, num(s * l.F / 1000, 4) + ' kN', t('frame.total.share-' + l.share) + (gone ? '. ' + t('frame.short.total-gone', { n: gone }) : '')]), ...rows.map((r) => { const q = line({ dir: l.dir, w: r.w }, names(r.member), '· '); return out.has(r.member) ? [...q.slice(0, 3), q[3] + '. ' + t('frame.leave.not-applied')] : q; })];
     }
     if (l.type === 'floor') return [[t('frame.short.slabs'), t('frame.ui.dir-down'), num(-l.p * 1000, 4) + ' kN/m²', model.plates?.length ? t('frame.short.whole') : t('frame.short.not-applied')]];
     return [];

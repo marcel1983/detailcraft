@@ -62,6 +62,8 @@ import { diaphragmsOf, cleanConcrete, concreteMaterial, stiffnessFactor } from '
 import { lineOfMember } from './curve-shape.js';
 import { pointCells } from './cells.js';
 import { curvedPieces, jointsOn, loadPlace, loadReach } from './frame-curve.js';
+import { leftOf, whole, reached, cut, forceOf, weightOf } from './analysis-left.js';
+import { leftName } from './frame/frame-leave.js';
 import { isMid, pointOn, midsOf, cutHeld } from './analysis-held.js';
 import { t } from './i18n.js';
 
@@ -132,6 +134,7 @@ export function frameOf(state, analysis) {
     if (dist(m.start, m.end) < 1) { skipped.push({ id: m.id, why: 'short' }); continue; }
     drawn.push({ m, p });
   }
+  const left = leftOf(A.leave, state, drawn), out = left?.out || new Set();      // out: the members a person left out (analysis-left.js)
   // nodes: one per point (merged within MERGE_TOL)
   const nodes = [];
   const spots = pointCells(100), box = (a, b, tol) => [a.map((v, i) => Math.min(v, b[i]) - tol), a.map((v, i) => Math.max(v, b[i]) + tol)];
@@ -168,16 +171,16 @@ export function frameOf(state, analysis) {
   for (const c of state.connections || []) {
     if (!holdsEnd(c)) continue;
     const k = c.beam + ':' + c.end;
-    endKind.set(k, c.type === 'embed' && c.params?.emJoin === 1 ? 'rigid' : kindHas(c, 'analysis')); counts.joints.set(c.type, (counts.joints.get(c.type) || 0) + 1);
+    endKind.set(k, c.type === 'embed' && c.params?.emJoin === 1 ? 'rigid' : kindHas(c, 'analysis')); if (!out.has(c.beam)) counts.joints.set(c.type, (counts.joints.get(c.type) || 0) + 1);
   }
   for (const c of state.connections || []) if (!isBeamEnd(c) && kindHas(c, 'analysis') === 'rigid') for (const [id, end] of endsOf(c)) endKind.set(id + ':' + end, 'rigid');   // plates on the flanges, beside the web's own connection
   for (const { m } of drawn) for (const end of ['start', 'end']) {
     const k = m.id + ':' + end;
-    if (m.type === 'brace') { endKind.set(k, A.braces); counts.brace++; }
-    else if (m.type === 'beam' && !endKind.has(k)) { endKind.set(k, A.beamEnds); counts.free++; }
+    if (m.type === 'brace') { endKind.set(k, A.braces); if (!out.has(m.id)) counts.brace++; }
+    else if (m.type === 'beam' && !endKind.has(k)) { endKind.set(k, A.beamEnds); if (!out.has(m.id)) counts.free++; }
   }
   const drawnIds = new Set(drawn.map((d) => d.m.id));
-  for (const e of A.ends) if (drawnIds.has(e.member)) { endKind.set(e.member + ':' + e.end, e.kind); counts.own++; }
+  for (const e of A.ends) if (drawnIds.has(e.member)) { endKind.set(e.member + ':' + e.end, e.kind); if (!out.has(e.member)) counts.own++; }
   // split every drawn member at the points on it
   const members = [], parts = new Map(), bent = new Map(), inner = [];      // inner: the nodes inside curved members and under a support in the middle of one, no one else's
   const mids = midsOf(A.supports), midAt = new Map();      // midAt: number of a support in the middle of a member → its node
@@ -201,7 +204,7 @@ export function frameOf(state, analysis) {
     const cc = isConc(p);
     const vertical = Math.abs(m.end[2] - m.start[2]) > 0.999999 * L;
     const f = cc ? stiffnessFactor(conc.mat, vertical) : 1;
-    if (cc) { nConc++; if (f !== 1) nCracked++; }
+    if (cc && !out.has(m.id)) { nConc++; if (f !== 1) nCracked++; }
     const sec = secOf(p, f), mat = cc ? concOf() : matOf(m.material);
     const list = [];
     for (let k = 0; k + 1 < at.length; k++) {
@@ -229,7 +232,7 @@ export function frameOf(state, analysis) {
     cuts.push(W.dev);
     const { at: stops, own, spots } = cutHeld(cuts, mids.get(m.id), loadPlace(m, W), loadReach(m, W), W.dev);
     const cc = isConc(p), f = cc ? stiffnessFactor(conc.mat, m.type === 'column') : 1;
-    if (cc) { nConc++; if (f !== 1) nCracked++; }
+    if (cc && !out.has(m.id)) { nConc++; if (f !== 1) nCracked++; }
     const sec = secOf(p, f), mat = cc ? concOf() : matOf(m.material), C = curvedPieces(W, stops, { roll: sec.roll || 0 }), joint = new Set(cuts), list = [];
     const ids = C.nodes.map((n, i) => {
       if (joint.has(n.s)) return nodeAt(i === 0 ? m.start : i === C.nodes.length - 1 ? m.end : n.p);
@@ -278,8 +281,9 @@ export function frameOf(state, analysis) {
   const supports = new Map(), springs = new Map();
   const baseFix = A.bases === 'pinned' ? [true, true, true, false, false, true] : [true, true, true, true, true, true];
   let nBases = 0, nShared = 0;
+  const used = out.size ? reached(members, out) : null;      // the nodes that stay when some members are left out
   for (const { m } of drawn) {
-    if (m.type !== 'column') continue;
+    if (m.type !== 'column' || out.has(m.id)) continue;
     const foot = m.start[2] <= m.end[2] ? m.start : m.end;
     const n = nodeNear(foot);
     if (!n || supports.has(n.id)) continue;
@@ -293,15 +297,18 @@ export function frameOf(state, analysis) {
   }
   // a beam held by a plate cast into concrete: the concrete holds that end in place, and only a weld to it holds it from turning (endKind)
   let nCast = 0;
-  for (const c of state.connections || []) if (c.type === 'embed') { const q = drawn.find((d) => d.m.id === c.beam), n = q && nodeNear(q.m[c.end]); if (n && !supports.has(n.id)) { supports.set(n.id, [true, true, true, true, true, true]); nCast++; } }
+  for (const c of state.connections || []) if (c.type === 'embed') { const q = drawn.find((d) => d.m.id === c.beam), n = q && !out.has(c.beam) && nodeNear(q.m[c.end]); if (n && !supports.has(n.id)) { supports.set(n.id, [true, true, true, true, true, true]); nCast++; } }
   let nOwn = 0;
+  const goneSup = [];
   for (const [i, s] of A.supports.entries()) {
     const n = heldAt(s, i);
+    if (used && (out.has(s.on?.member) || (n && !used.has(n)))) { goneSup.push(i); continue; }      // it goes with the member that is left out
     if (!n) { lost.push(isMid(s) ? { kind: parts.get(s.on.member)?.length ? 'support-beyond' : 'support-gone', level: 'error', support: i, member: s.on.member, a: s.on.a, L: analysedLength(state, s.on.member, true) } : { kind: 'support', level: 'error', support: i, at: s.at }); continue; }
     nOwn++;
     if (s.fix.some(Boolean) || s.k) supports.set(n, s.fix); else supports.delete(n);
     if (s.k) springs.set(n, s.k); else springs.delete(n);   // 0.15 MW.634: springs on the dofs not held
   }
+  const all = used ? whole(members, parts) : null, bentAll = used ? new Map(bent) : bent; if (used) cut(out, used, { members, parts, bent, nodes, inner });
   // beam and brace ends that touch no other member and no support
   const meet = new Map(), freeEnds = [], loose = [], open = [];        // open: every end that touches nothing, for frame-ends.js
   for (const q of members) for (const n of [q.i, q.j]) meet.set(n, (meet.get(n) || 0) + 1);
@@ -315,28 +322,30 @@ export function frameOf(state, analysis) {
   const names = (list) => [...new Set(list)].slice(0, 8).join(', ') + (new Set(list).size > 8 ? ' …' : '');
   const ends = [['loose-end', loose], ['free-end', freeEnds]].filter(([, list]) => list.length).map(([code, list]) => ({ code, id: names(list) }));
   // loads (a total force over several members becomes a line load on each, then goes the way of any line load)
-  const lengthOf = (id) => parts.get(id)?.at(-1)?.s1 ?? 0;
-  const reachOf = (id) => bent.get(id)?.reach ?? lengthOf(id), placeOf = (id) => bent.get(id)?.place || ((x) => x);     // where along it a load is put (frame-curve.js)
-  const totals = totalsOf(A.cases, lengthOf, (id) => state.members.find((m) => m.id === id)?.name || id);
+  const lengthOf = (id) => (all?.parts || parts).get(id)?.at(-1)?.s1 ?? 0;      // a member that is left out too: its share of a total load goes with it, the others keep theirs
+  const reachOf = (id) => bentAll.get(id)?.reach ?? lengthOf(id), placeOf = (id) => bentAll.get(id)?.place || ((x) => x);     // where along it a load is put (frame-curve.js)
+  const totals = totalsOf(A.cases, lengthOf, (id) => { const name = state.members.find((m) => m.id === id)?.name || id; return out.has(id) ? leftName(name, t) : name; });
   for (const c of A.cases) for (const [i, l] of c.loads.entries()) {
     const at = { level: 'error', case: c.id, name: c.name, i };
     if (l.type === 'node') { if (!nodeNear(l.at)) lost.push({ kind: 'node', ...at, at: l.at }); continue; }
     if (l.type === 'total') { if (!l.members.some((id) => lengthOf(id) > 0)) lost.push({ kind: 'total', ...at }); continue; }
-    if (l.type !== 'udl' && l.type !== 'point') continue;
+    if ((l.type !== 'udl' && l.type !== 'point') || out.has(l.member)) continue;
     const L = reachOf(l.member);
     if (!L) lost.push({ kind: 'member', ...at, member: l.member });
     else if (l.type === 'point' ? l.a > L + END_TOL : (l.a ?? 0) > L - END_TOL) lost.push({ kind: 'beyond', ...at, member: l.member, a: l.a, L });
     else if (l.type === 'udl' && l.b > L + END_TOL) lost.push({ kind: 'part', ...at, member: l.member, a: l.b, L });
   }
+  const frameMembers = members, goneLoads = [];
   const cases = A.cases.map((c) => {
-    const loads = [];
-    for (const l of totalLines(c.loads, lengthOf)) {
+    const kept = [], gone = [];
+    for (const [i, own] of c.loads.entries()) for (const l of totalLines([own], lengthOf)) {
       if (l.type === 'node') {
         const n = nodeNear(l.at);
-        if (n) loads.push({ type: 'node', node: n.id, F: l.F });
+        if (n) (used && !used.has(n.id) ? gone : kept).push({ type: 'node', node: n.id, F: l.F, i });
         continue;
       }
-      const list = parts.get(l.member);
+      // the loads of a member that is left out are worked out in the same way, to say how much went with it
+      const away = out.has(l.member), list = (away ? all.parts : parts).get(l.member), members = away ? all.members : frameMembers, loads = away ? { push: (q) => gone.push({ ...q, i, piece: q.member }) } : kept;
       if (!list || !list.length) continue;
       if (l.type === 'point') {
         if (l.a > reachOf(l.member) + END_TOL) continue;
@@ -353,8 +362,17 @@ export function frameOf(state, analysis) {
         loads.push({ type: 'udl', member: members[q.k].id, dir: l.dir, w: wAt(s0), w2: wAt(s1), a: s0 - q.s0, b: s1 - q.s0 });
       }
     }
-    return { id: c.id, name: c.name, kind: c.kind, selfWeight: c.selfWeight, loads };
+    if (left?.out.size) goneLoads.push([c, gone]);
+    return { id: c.id, name: c.name, kind: c.kind, selfWeight: c.selfWeight, loads: kept.map(({ i: _i, ...l }) => l) };
   });
+  if (left) {
+    const W = used ? weightOf(all, out, new Map([...sections.values()].map((s) => [s.id, s])), new Map([...materials.values()].map((q) => [q.id, q]))) : 0, piece = new Map((all?.members || []).map((m) => [m.id, m]));
+    left.sums = goneLoads.map(([c, list]) => { const F = [0, 0, -c.selfWeight * W]; for (const l of list) forceOf(l, piece.get(l.piece), byId).forEach((v, k) => { F[k] += v; }); return { case: c.id, name: c.name, n: new Set(list.map((l) => l.i)).size, own: c.selfWeight * W, F }; }).filter((q) => q.n || q.own);
+    left.loads = goneLoads.flatMap(([c, list]) => [...new Set(list.map((l) => l.i))].map((i) => ({ case: c.id, i })));
+    left.lines = [...out].flatMap((id) => { const l = all.parts.get(id) || []; return l.length ? [{ id, pts: [byId.get(all.members[l[0].k].i), ...l.map((q) => byId.get(all.members[q.k].j))].map((n) => n.p) }] : []; });
+    if (used) { const on = new Set(members.flatMap((m) => [m.section, m.material])); for (const map of [sections, materials]) for (const [key, q] of map) if (!on.has(q.id)) map.delete(key); }
+    for (const id of left.gone) lost.push({ kind: 'leave-gone', level: 'note', leave: id, member: id });
+  }
   const raw = {
     format: FORMAT, version: VERSION, name: state.name || '',
     nodes: [...nodes, ...inner].map((n) => ({ id: n.id, x: n.p[0], y: n.p[1], z: n.p[2] })),
@@ -373,11 +391,11 @@ export function frameOf(state, analysis) {
   if (nOwn) notes.push({ key: 'frame.note.own-supports', n: nOwn });
   if (nShared) notes.push({ key: 'frame.note.bases-shared', n: nShared });
   if (bent.size) notes.push({ key: 'frame.note.curved', n: bent.size });
-  notes.push({ key: 'frame.note.worklines', n: drawn.length }, { key: nConc < drawn.length || !nConc ? 'frame.note.steel' : 'frame.note.concrete', n: 0 });
+  notes.push({ key: 'frame.note.worklines', n: drawn.length - out.size }, { key: nConc < drawn.length - out.size || !nConc ? 'frame.note.steel' : 'frame.note.concrete', n: 0 });
   if (nConc) notes.push({ key: nCracked ? 'frame.note.concrete-cracked' : 'frame.note.concrete-gross', n: nConc });
   if (skipped.length) notes.push({ key: 'frame.note.skipped', n: skipped.length });
   notes.push(...totalNotes(totals));
-  return { model, parts, bent, nodes: [...nodes, ...inner], skipped, notes, warnings: [...ends, ...warnings], totals, lost, loose: open };
+  return { ...(left ? { left: { members: [...out], gone: left.gone, supports: goneSup, loads: left.loads, sums: left.sums, lines: left.lines, long: Object.fromEntries([...out].map((id) => [id, lengthOf(id)])) } } : {}), model, parts, bent, nodes: [...nodes, ...inner], skipped, notes, warnings: [...ends, ...warnings], totals, lost, loose: open };
 }
 
 /** The length (mm) a drawn member has in the analysis (a rolled one: along its line), or null when it is not part of it (frameOf's own rules). With `reach`: how far
