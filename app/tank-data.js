@@ -21,9 +21,9 @@ const m3 = (v) => (v === null || v === undefined ? '-' : W('m3', { v: (Math.roun
 
 /** The verdict on the courses when a plate may be the calculation's own, and not one that somebody typed. */
 export const TAKEN = { 'gen.tank.calc.sum.enough': 'gen.tank.out.sum' };
-/** What does not comply, piece by piece. */
+/** What does not comply, piece by piece. Chairs and openings are looked at also where nothing was calculated. */
 export function failsOf(rec, r, say) {
-  const res = r.stats?.calc, out = [...(res ? shortOf(rec, res, say) : []), ...openFails(r.stats?.open || [], rec.units, say)], had = new Set(out.map(([, why]) => bare(why))), put = (part, why) => { if (!out.some((q) => q[0] === part && bare(q[1]) === bare(why))) out.push([part, why]); };
+  const res = r.stats?.calc, chairs = (res?.chairs || r.stats?.chairs)?.fails || [], out = [...(res ? shortOf(rec, res, say) : []), ...chairs.map((q) => [say('gen.tank.chair.part'), chairFail(q, { v: rec }, say)]), ...openFails(r.stats?.open || [], rec.units, say)], had = new Set(out.map(([, why]) => bare(why))), put = (part, why) => { if (!out.some((q) => q[0] === part && bare(q[1]) === bare(why))) out.push([part, why]); };
   if (res) for (const [list, n] of byText(res, say, (n) => UNLESS.has(n.code))) put(list, n);
   for (const p of r.problems) { if (p.code === 'tank-piece') { if (!had.has(bare(p.fills.why))) put(first(p.fills.part), p.fills.why + '.'); } else if (AGAINST[p.code]) put(say(AGAINST[p.code]), say('gen.prob.' + p.code, p.fills)); }
   return out;
@@ -43,7 +43,7 @@ function shortOf(rec, res, say) {
   const w = inWords(say, rec.code), P = [...(rec.bottom ? [res.bottom, res.ring] : []), ...(rec.top || rec.cover ? [res.top] : [])], part = (p) => say('gen.tank.calc.part.' + p.id), out = res.courses.filter((c) => c.fails?.length).map((c) => [say('gen.tank.calc.part.courses', { n: 1, list: String(c.n) }), courseText(c, res, say)]);
   for (const p of P) { if (p.status === 'short') out.push([part(p), pieceText(p, res, w)]); for (const q of p.rows || []) if (q.ok === false) out.push([part(p), rowText(q, res, w)]); }
   if (rec.bottom && res.foot && !['enough', 'unsaid'].includes(res.foot.status)) out.push([part(res.foot), footText(res.foot, res, w)]);
-  for (const f of res.wind?.fails || []) out.push([windPart(f.part, say), windFail(f, res, say)]); for (const f of res.quake?.fails || []) out.push([quakePart(f.part, say), quakeFail(f, res, say)]); for (const q of res.chairs?.fails || []) out.push([say('gen.tank.chair.part'), chairFail(q, res, say)]); return out;
+  for (const f of res.wind?.fails || []) out.push([windPart(f.part, say), windFail(f, res, say)]); for (const f of res.quake?.fails || []) out.push([quakePart(f.part, say), quakeFail(f, res, say)]); return out;
 }
 
 export function wordsOf(rec, r) {
