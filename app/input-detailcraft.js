@@ -113,6 +113,7 @@ export const COMMANDS = [
   C('output.rc-sheets', 'output', 'bi-file-earmark-break', M('data-output-menu', 'rc-sheets')),   // 0.9 RC.1
   C('output.rc-mesh', 'output', 'bi-grid-3x3', M('data-output-menu', 'rc-mesh')),   // MW.407
   C('output.weldlist', 'output', 'bi-lightning-charge', M('data-output-menu', 'weldlist')),   // MW.659: the Welds tab (weld-ui.js)
+  C('output.weldreport', 'output', 'bi-file-earmark-text', M('data-output-menu', 'weldreport')),   // weld-report-ui.js
   C('output.report', 'output', 'bi-clipboard-data', M('data-output-menu', 'report')),
   C('output.xlsx', 'output', 'bi-file-earmark-spreadsheet', M('data-output-menu', 'xlsx')),
   C('output.ownreports', 'output', 'bi-table', M('data-output-menu', 'ownreports')),   // orep-ui.js

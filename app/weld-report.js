@@ -33,8 +33,20 @@ function pickedOf({ built, marks }, refs) {
   return { asm, takes: (w) => (w.hand && hand.has(w.hand)) || (w.conn && conn.has(w.conn)) || w.between.some((id) => asm.has(marks.asmOf.get(id))) };
 }
 
+/** What does not go together, of some welds: list [{ weld, kind, filler, mark }] → { told, unread } as in the report. */
+export function tellFillers({ state, built }, list) {
+  const told = new Map(), unread = { n: 0, fillers: new Set() }, conns = new Map(state.connections.map((c) => [c.id, c]));
+  for (const r of list) {
+    if (!r.filler) continue; const D = r.weld.conn && conns.get(r.weld.conn)?.design, fexx = D && (D.fexx || D.cases?.length) ? D.fexx || 482.63 : 0;   // what the check of the joint takes when nothing else was said
+    const W = fillerWarnings(r.filler, { kind: r.kind, fexx, parts: r.weld.between.map((id) => built.byId.get(id)).map((p) => ({ material: p?.material, t: p?.profile.tf || p?.profile.t || 0 })) });
+    if (!W.checked) { unread.n++; unread.fillers.add(r.filler); }
+    for (const x of W.list) { const k = [x.code, r.filler, x.a && Math.round(x.a), x.b && Math.round(x.b)].join('|'), q = told.get(k) || told.set(k, { ...x, filler: r.filler, n: 0, marks: new Set() }).get(k); q.n++; if (r.mark) q.marks.add(r.mark); }
+  }
+  return { told: [...told.values()].map((q) => ({ ...q, marks: [...q.marks].sort(natural) })), unread: { n: unread.n, fillers: [...unread.fillers].sort(natural) } };
+}
+
 export function weldReport(ctx, { phase = null, mark = '', refs = null, place = '' } = {}) {
-  const { state, built, marks } = ctx, P = refs && pickedOf(ctx, refs), conns = new Map(state.connections.map((c) => [c.id, c])), list = []; let spots = 0;
+  const { state, built, marks } = ctx, P = refs && pickedOf(ctx, refs), list = []; let spots = 0;
   for (const row of weldRows(state, built, marks)) {
     const { weld: w, on } = weldSource(row), m = moreOf(row), asm = marks.asmOf.get(on) || '';
     if ((phase !== null && m.phase !== phase) || (mark && row.mark !== mark)) continue;
@@ -62,13 +74,7 @@ export function weldReport(ctx, { phase = null, mark = '', refs = null, place = 
   // ---- what is missing, and what does not go together
   const held = new Set(built.welds.flatMap((w) => w.between));
   const bare = place === 'field' ? [] : built.parts.filter((p) => p.attachTo && !held.has(p.id) && (phase === null || (p.phase || 1) === phase) && (!mark || marks.asmMark.get(marks.asmOf.get(p.id)) === mark) && (!P || P.asm.has(marks.asmOf.get(p.id)))).map((p) => ({ id: p.id, mark: marks.partMark.get(p.id) || '', asm: marks.asmMark.get(marks.asmOf.get(p.id)) || '', holes: !!p.holes?.length }));
-  const told = new Map(), unread = { n: 0, fillers: new Set() };
-  for (const r of list) {
-    if (!r.filler) continue; const D = r.weld.conn && conns.get(r.weld.conn)?.design, fexx = D && (D.fexx || D.cases?.length) ? D.fexx || 482.63 : 0;   // what the check of the joint took when nothing else was said
-    const W = fillerWarnings(r.filler, { kind: r.kind, fexx, parts: r.weld.between.map((id) => built.byId.get(id)).map((p) => ({ material: p?.material, t: p?.profile.tf || p?.profile.t || 0 })) });
-    if (!W.checked) { unread.n++; unread.fillers.add(r.filler); }
-    for (const x of W.list) { const k = [x.code, r.filler, x.a && Math.round(x.a), x.b && Math.round(x.b)].join('|'), q = told.get(k) || told.set(k, { ...x, filler: r.filler, n: 0, marks: new Set() }).get(k); q.n++; if (r.mark) q.marks.add(r.mark); }
-  }
+  const { told, unread } = tellFillers(ctx, list);
   return { filter: { phase, mark, refs, place }, list, total, summary, fillers, marks: byMark, phases,
-    missing: { size: list.filter((r) => r.dim === null), filler: list.filter((r) => !r.filler), metal: list.filter((r) => r.kg === null), bare, spots }, told: [...told.values()].map((q) => ({ ...q, marks: [...q.marks].sort(natural) })), unread: { n: unread.n, fillers: [...unread.fillers].sort(natural) } };
+    missing: { size: list.filter((r) => r.dim === null), filler: list.filter((r) => !r.filler), metal: list.filter((r) => r.kg === null), bare, spots }, told, unread };
 }

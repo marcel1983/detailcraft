@@ -52,6 +52,7 @@ $__groupMore = [
         ['rc-sheets', Lang::t('rc.menu.sheets'), Lang::t('rc.menu.sheets.title')],   // 0.9 RC.1: reinforcement shop drawings (rc-ui.js)
         ['rc-mesh', Lang::t('rc.mesh.menu'), Lang::t('rc.mesh.menu.title')],   // MW.407: the mesh list as CSV
         ['weldlist', Lang::t('weld.menu'), Lang::t('weld.menu.title')],   // MW.659: the Welds tab (weld-ui.js)
+        ['weldreport', Lang::t('wrep.menu'), Lang::t('wrep.menu.title')],   // weld-report-ui.js
         ['report', Lang::t('tool.report'), Lang::t('tool.report.title')],
         ['production', Lang::t('prod.menu'), Lang::t('prod.menu.title')],   // prod-ui.js
         ['send', Lang::t('send.menu'), Lang::t('send.menu.title')],   // send-ui.js

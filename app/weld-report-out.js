@@ -23,8 +23,10 @@ export const percent = (v) => String(v) + ' %';
 const W = (key, o = {}) => ({ key, num: false, ...o });
 const M = (key, dec = 2) => W(key, { num: true, dec, sum: true, of: 'm' }), KG = (key, dec) => W(key, { num: true, dec, sum: true, of: 'kg' }), N = (key) => W(key, { num: true, dec: 0, sum: true, of: 'n' }), MM = (key) => W(key, { num: true, dec: null, of: 'mm' });
 const scale = (of, v) => (of === 'm' ? v / 1000 / (inch() ? 0.3048 : 1) : of === 'kg' ? v * (inch() ? LB : 1) : of === 'mm' && inch() ? v / 25.4 : v);
+/** A size as it is read: to a hundredth, or in inches. The workbook has all of it. */
+const mmText = (v) => sizeText(inch() ? v : Math.round(v * 100) / 100);
 /** A cell: text as it is; a number of the model { v, more } (more: some of what is in it is not worked out). */
-const cell = (c, x) => (x === null || x === undefined ? { s: '', raw: null } : typeof x === 'string' ? { s: x, raw: null } : typeof x === 'number' ? cell(c, { v: x }) : x.v === null ? { s: NONE, raw: null } : { s: (c.of === 'mm' ? sizeText(x.v) : scale(c.of, x.v).toFixed(c.dec ?? 0)) + (x.more ? ' *' : ''), raw: scale(c.of, x.v) });
+const cell = (c, x) => (x === null || x === undefined ? { s: '', raw: null } : typeof x === 'string' ? { s: x, raw: null } : typeof x === 'number' ? cell(c, { v: x }) : x.v === null ? { s: NONE, raw: null } : { s: (c.of === 'mm' ? mmText(x.v) : scale(c.of, x.v).toFixed(c.dec ?? 0)) + (x.more ? ' *' : ''), raw: scale(c.of, x.v) });
 const cut = (s) => ({ v: s.kg || !s.none.n ? s.kg : null, more: s.none.n > 0 });
 
 /** table(key, title, sub, columns, lines) → T. lines: { group } | { row: [...] } | { sub: text, row } | { total: text, row } */
@@ -46,7 +48,7 @@ export function filterText(R, { state, picked = '' }) {
   return t('wrep.taken', { what: l.length ? l.join('; ') : t('wrep.f.all') });
 }
 const placeText = (p) => t('hweld.where.' + p), fillerText = (s) => s || t('weld.not-set');
-const sizeSaid = (r) => (r.sizes.includes('/') ? r.sizes.split('/').map((v) => sizeText(Number(v))).join(' / ') : r.dim === null ? t('wrep.no-size') : { v: r.dim }), ofText = (r) => (r.of ? t('weld.of.' + r.of) : '');
+const sizeSaid = (r) => (r.sizes.includes('/') ? r.sizes.split('/').map((v) => mmText(Number(v))).join(' / ') : r.dim === null ? t('wrep.no-size') : { v: r.dim }), ofText = (r) => (r.of ? t('weld.of.' + r.of) : '');
 const some = (l, n = 24) => l.slice(0, n).join(', ') + (l.length > n ? ' ' + t('wrep.more', { n: l.length - n }) : '');
 
 export function reportTables(R, ctx, { parts = PARTS } = {}) {
@@ -103,7 +105,7 @@ export function toldText(w) {
 }
 
 export function reportPages(tables, { size = 'A4', logo = null, values = {} } = {}) {
-  const fmt = { page: { size, up: false }, foot: { left: '{model}', right: '' } }, warns = [];
+  const fmt = { page: { size, up: false }, head: { left: '{company}\n' + t('wrep.title') }, foot: { left: '{model}', right: '' } }, warns = [];
   const pages = tables.flatMap((T) => { const P = pagesOf(T, fmt, { logo, values }); warns.push(...P.warns); return P.pages; });
   pages.forEach((p, i) => p.items.push({ k: 'text', x: p.w - 12, y: 9, s: (i + 1) + ' / ' + pages.length, h: 2.2, align: 'right', rot: 0, bold: false }));
   return { pages, warns, cut: pages.length > 1000 };

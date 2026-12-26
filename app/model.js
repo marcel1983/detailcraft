@@ -170,7 +170,7 @@ import { cleanCopyOf } from './central-rights.js';   // a copy taken from the sh
 import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen, barListOn } from './sheet-gen.js';
-import { usesSays, usesFace } from './sheet-says.js';
+import { usesSays, usesFace, saysFiller } from './sheet-says.js';
 import { usesBars2, usesBars3 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { sendGuard } from './send-guard.js';
@@ -537,7 +537,7 @@ export class Model {
     if (usesFace(this.state)) out.version = VERSION_FACE;
     if (out.sendings?.length) out.version = VERSION_SENT;
     if (usesBars3(this.state)) out.version = VERSION_BARS3;
-    if (usesFiller(this.state)) out.version = VERSION_FILLER;   // the highest last
+    if (usesFiller(this.state) || saysFiller(this.state)) out.version = VERSION_FILLER;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
