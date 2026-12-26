@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: daa5c8b8
+from: 9e2d63f7
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -106,6 +106,8 @@ La capa inferior o superior de una losa, y la cara cercana o lejana de un muro, 
 
 Escriba la hoja: el diámetro y la separación de los alambres a lo largo y a lo ancho, su longitud y ancho, cuánto sobresale cada juego de alambres más allá del último alambre del otro juego, y qué alambres quedan más cerca de la cara. Los valores empiezan como ejemplos sencillos (alambres de 8 mm a 200 mm en ambos sentidos, una hoja de 4800 por 2400 mm, traslapes de 250 mm). Ajústelos a la hoja y a los traslapes que haya elegido su ingeniero: DetailCraft no tiene una tabla de hojas estándar ni aplica ninguna regla de código al traslape, así que lo que escribe es lo que se coloca. {{ui:Guardar como}} guarda un tipo de hoja con la estructura para la próxima capa; {{ui:Eliminar}} lo elimina.
 
+En una viga que pasa por columnas se acota cada claro libre, y la sección es del primer claro. {{ui:Planos de las columnas}}, en {{ui:Norma de diseño y materiales}}, acomoda el plano de una columna con sus nombres y medidas fuera de las varillas, y las dos vistas juntas. Los proyectos nuevos lo traen; en uno anterior, elíjalo usted.
+
 Las hojas se colocan desde la {{ui:Esquina de inicio}} en filas, cada una traslapada con la anterior por el traslape a lo largo y a lo ancho. Se cortan en el borde del concreto menos el recubrimiento. Un vano dentro de una hoja se recorta de ella y la hoja queda de una pieza; uno que la cruza por completo deja dos piezas, y una pieza más angosta que una separación de alambre se omite (la pestaña dice cuántas). {{ui:Cada segunda fila empieza con media hoja}} escalona las juntas; {{ui:Desfase de todas las hojas}} mueve todas las hojas, y los bordes se vuelven a cortar. El centro del alambre exterior queda a un recubrimiento más la mitad de su diámetro de la cara, y el alambre interior queda contra él.
 
 El plano bajo el formulario muestra el contorno de cada hoja, una diagonal y su marca: M1 para una hoja completa, M1a, M1b para los tamaños cortados. Haga clic en una hoja para {{ui:Mover}}la una distancia escrita o {{ui:Retirar}}la; {{ui:Regresar}} devuelve una hoja retirada. Cada cambio es un paso de deshacer. La vista 3D dibuja cada alambre como una línea fina, o solo el contorno de cada hoja por encima de 500 hojas.
@@ -113,6 +115,28 @@ El plano bajo el formulario muestra el contorno de cada hoja, una diagonal y su 
 {{ui:Hojas de malla por pedir}} enumera las hojas completas y las piezas cortadas por tamaño con la cantidad, el área colocada, el área comprada (cada pieza sale de una hoja entera; los recortes no se reutilizan) y el peso de los alambres colocados a 7,850 kg/m³. {{ui:Lista de malla como CSV}} o {{ui:Salida}} › {{ui:Más}} › {{ui:Lista de malla (CSV)}} la guarda como archivo de hoja de cálculo. El plano de taller de la losa o el muro muestra las hojas con sus marcas, los traslapes acotados una vez a lo largo y una vez a lo ancho, y el recubrimiento. La tabla de doblado no enumera la malla.
 
 La verificación de recubrimiento lee la malla en su cara y en los bordes y nombra la capa. Las verificaciones de separación y traslape del código de diseño no se aplican a la malla: los traslapes quedan como se escriben. No cubierto: losas que no son rectangulares, losas inclinadas, malla y jaulas dobladas, malla en vigas, columnas y zapatas, malla en la exportación IFC (las hojas se omiten).
+
+## Vigas en las columnas {#beams-at-the-columns}
+
+{{ui:Vigas en las columnas}}, en {{ui:Norma de diseño y materiales}} de la pestaña {{ui:Concreto}}, dice qué hacen las varillas donde una viga pasa por una columna o se cruza con otra viga. Los proyectos nuevos lo traen puesto. Un proyecto que ya existe conserva sus varillas hasta que usted elija: entonces una ventana dice qué vigas cambian, cuánto, cuántos estribos quedan, qué verificaciones cambian y cuántas marcas cambian. Nada cambia hasta que usted acepta, y se puede deshacer.
+
+**Estribos.** Paran en las dos caras de cada columna por la que pasa la viga, y cada claro libre tiene sus zonas de extremo, con el primer estribo a la distancia de la cara que usted puso. Un tramo en el que no caben dos lleva un solo estribo, y si no cabe ninguno las verificaciones lo dicen. El plano de la viga acota cada claro. Se toma que la viga pasa por una columna cuando:
+
+- la columna va desde abajo de la viga hasta la cara de arriba de la viga, y la viga sigue más allá de las dos caras;
+- al menos dos tercios del ancho de la viga quedan sobre ella, y la línea del centro de la viga cruza su cuerpo, no solo una esquina;
+- hay algo que la sostiene: la columna o la zapata de abajo.
+
+En cualquier otro caso los estribos siguen, y las verificaciones de la viga dicen por qué. Una viga que empieza o termina dentro de una columna se trata como antes. Un muro no se toma como columna.
+
+**Vigas que se cruzan.** Las varillas de dos vigas no pueden ocupar el mismo lugar dentro de una columna. Arriba, las varillas de una viga van por debajo de las de la otra. Si una viga tiene más peralte, o su cara de arriba está más alta, sus varillas se quedan arriba. Entre vigas iguales se quedan arriba las que van en X, o las que van en Y si usted lo elige. Abajo es al revés: las varillas de una viga van por encima de las de la otra. Una varilla es recta, así que cambia de nivel en todo su largo, y los estribos quedan más cortos. Para decidirlo en una viga, selecciónela y use {{ui:Donde se cruza con otra viga}}.
+
+**Varillas que siguen en el mismo lugar.** Solo se mueven las varillas de arriba respecto a las de arriba, y las de abajo respecto a las de abajo. Las de abajo de una viga todavía pueden quedar en el mismo lugar que las de arriba de otra que está a un nivel más bajo, y las laterales en el de cualquier varilla de la otra viga. Por esas no se mueve nada: las verificaciones de las dos vigas advierten, con los nombres, cuáles varillas son y por cuántos mm. Cambie el nivel, el peralte o el recubrimiento de una de las vigas, o cuántas varillas laterales lleva, o pregunte al ingeniero qué varillas pueden parar o doblarse ahí.
+
+**Qué cambia en las verificaciones.** Una viga cuyas varillas se movieron tiene menos peralte efectivo. Una viga de 600 mm con 40 mm de recubrimiento, estribos #3 y varillas #6 arriba tiene 541 mm arriba; por debajo de otras varillas #6 tiene 522 mm. Las verificaciones dicen las dos cifras, y la separación de los estribos va por el menor de los dos peraltes. Dígaselo a su ingeniero: la resistencia de la viga no se verifica en esta pestaña.
+
+Donde un traslape cae dentro de una columna no hay estribos alrededor, así que con ACI 318-19 los traslapes de esa cara pueden ser más largos. Las verificaciones lo dicen. Es mejor mover el traslape: vea [Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go).
+
+No se verifica: si los estribos de la columna bastan dentro del nudo (ACI 318-19 15.3.1), la resistencia del nudo, los ganchos y las varillas de la columna contra las varillas de las vigas, las varillas de dos vigas en una misma línea que terminan en la misma columna, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay columna. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
 
 ## Las verificaciones
 
