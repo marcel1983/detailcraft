@@ -77,7 +77,7 @@ export function buildTank(rec, { profileOf }) {
   let chairs = null; if (rec.chairs) {
     if (!set?.bottom) { K.say('tank-chair-bottom', {}, true); return K.done(stats); } chairs = chairsFor(rec, { D, ts: T.ts, set, calc: stats.calc, profileOf });
     if (stats.calc && rec.chairs.n === null) stats.calc = set.again(loadsWith(rec, wind, chairs.n), loadsWith(rec, quake, chairs.n)) || stats.calc; if (stats.calc) stats.calc = withChairs(stats.calc, chairs);
-    if (chairs.why.length) K.say('tank-chair-' + chairs.why[0]); else if (chairs.fails.length) K.say('tank-chair-bad', { n: chairs.fails.length });
+    if (chairs.why.length) K.say(`tank-chair-${chairs.why[0]}`); else if (chairs.fails.length) K.say('tank-chair-bad', { n: chairs.fails.length });
   }
   const blows = stats.calc?.wind?.fails?.length; if (blows) K.say('tank-wind-bad', { n: blows }); const shakes = stats.calc?.quake?.fails?.length; if (shakes) K.say('tank-quake-bad', { n: shakes });
   for (const [part, build] of PARTS) { build(K, rec, { D, ts: T.ts, by: T.by, stats, set, chairs }, part); if (stop()) break; }
