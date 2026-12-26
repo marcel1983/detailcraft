@@ -17,6 +17,7 @@
  *     analyse() → { frame, sol }                                   frame = { model, parts, nodes, skipped, notes, warnings }
  *     selection() → [id]                                           selected drawn members that can carry loads
  *     member(id) → { label, type: beam|column|brace, profile, start, end } | null
+ *     pointOn(id, a) → [x, y, z] of the place `a` (mm from its start) of a member, or null past its end (optional: with it, supports go on any place of a member: frame-supports-panel.js)
  *     memberReach(id) → mm along which loads of it are placed, when that is not its length (optional)
  *     memberLength(id) → mm of the member as analysed, or null when it is not in the analysis (optional; else start → end)
  *     select(id), print(text), download(name, data, type), fileName()
@@ -66,6 +67,7 @@ import { BRACED, lengthEnds } from './frame-held.js';
 import { checkWelds, weldTables, FEXX_E70 } from './frame-weld.js';      // 0.10 SU.1811: Weld checks block
 import { jointWelds } from './frame-members.js';
 import { stepStates } from './frame-steps.js';
+import { supportsPanel } from './frame-supports-panel.js';      // supports on any place of a member
 import { stepsPanel } from './frame-steps-panel.js';      // the five steps, and what is kept when the panel is drawn again
 import { dynamicsPanel, cleanDyn } from './frame-dynamics-panel.js';      // 0.9 SU.1056: Response spectrum, Time history and Pushover blocks
 
@@ -93,6 +95,8 @@ const six = (a) => (Array.isArray(a) && a.length === 6 ? a.map((x) => fin(x ?? 0
 const springs = (a) => { if (!Array.isArray(a) || a.length !== 6) return null; const k = a.map((x) => { const v = Number(x); return Number.isFinite(v) && v > 0 ? Math.min(v, 1e15) : 0; }); return k.some((v) => v > 0) ? k : null; };
 /** The member end a support or a point load was put on, or null. */
 const boundTo = (o) => { const member = txt(o?.member, 40); return member && (o.end === 'start' || o.end === 'end') ? { on: { member, end: o.end } } : null; };
+/** A support's member, with the place along it when it is not at an end (frame-supports.js), or null. */
+const heldBy = (o) => { const member = txt(o?.member, 40), a = o?.end === undefined ? fin(o?.a ?? NaN, 0, 1e7) : null; return member && a !== null ? { on: { member, a } } : boundTo(o); };
 const flags = (a) => (Array.isArray(a) && a.length === 6 ? a.map((x) => x === true || x === 1) : null);
 
 /** Untrusted analysis settings (from a model file, an IFC property, the clipboard) → clean, or null. Members are named
@@ -122,7 +126,7 @@ export function cleanAnalysis(a) {
     else if (!isMade(cb) && ['strength', 'service', 'none'].includes(c.use) && !cb.limit) cb.use = c.use;                       // and on the typed ones, what the person said they are for
     out.combos.push(cb);
   }
-  for (const s of (Array.isArray(a.supports) ? a.supports : []).slice(0, 5000)) { const at = vec3(s?.at), fix = flags(s?.fix); if (at && fix) { const k = springs(s?.k); out.supports.push({ at, fix, ...(k ? { k } : {}), ...boundTo(s.on) }); } }
+  for (const s of (Array.isArray(a.supports) ? a.supports : []).slice(0, 5000)) { const at = vec3(s?.at), fix = flags(s?.fix); if (at && fix) { const k = springs(s?.k); out.supports.push({ at, fix, ...(k ? { k } : {}), ...heldBy(s.on) }); } }
   for (const e of (Array.isArray(a.ends) ? a.ends : []).slice(0, 20000)) {
     const member = txt(e?.member, 40);
     if (member && (e.end === 'start' || e.end === 'end') && (e.kind === 'rigid' || e.kind === 'pinned')) out.ends.push({ member, end: e.end, kind: e.kind });
@@ -1018,7 +1022,8 @@ export function framePanel(host) {
 
   const am = host.analytical ? analyticalPanel({ el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender }) : null;      // 0.14 MW.388
 
-  const steps = stepsPanel({ el, t });
+  const steps = stepsPanel({ el, t }), sup = host.pointOn ? supportsPanel({ el, t, C, host, head, btn, link, sel, field, note, table, td, current, change, rerender, nameOf, lenText, ptText,
+    lenNum: (mm) => (L ? L.num(mm) : String(Number(mm.toFixed(1)))), parse: (s) => (String(s).trim() === '' ? NaN : L ? L.parse(s) : Number(String(s).replace(',', '.'))), mark: L ? L.mark() : 'mm' }) : null;      // i18n-ignore: a unit
   /** The frame as it is now: the one that was solved, or made again without solving it when the model changed (host.frame). */
   function frameNow() { if (result?.frame && !stale()) return result.frame; try { return host.frame?.() || null; } catch { return null; } }
   function statesNow() {
@@ -1029,7 +1034,7 @@ export function framePanel(host) {
   function bodies() {
     const { cases, combos } = casesBlocks(), con = conc?.parts() || {}, ld = lp?.parts() || {}, more = host.moreChecks?.() || [];
     return {
-      frame: [settingsBlock(), endsBlock(host.selection()), ...(am ? am.blocks() : [])],
+      frame: [settingsBlock(), endsBlock(host.selection()), sup?.block(frameNow()), ...(am ? am.blocks() : [])],
       loads: [cases, loadsBlock(), ld.wind, con.seismic, ld.site, ld.sources],
       combos: [host.design ? designBlock('code') : null, combos, ld.combos],
       results: [el('div', { className: C.block }, ...resultsBlock()), designBlock(), weldBlock(), ...more, breakBlock(), con.concrete, con.slab, con.prestress, femBlock(), ...(dp ? dp.blocks() : [])],

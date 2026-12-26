@@ -47,6 +47,7 @@ import { outline2 } from './steelstair/stair-make.js';
 import { lineOfMember, turnedOver, placeAt } from './curve-shape.js';   // a member rolled to runs or a helix
 import { turnedAngles } from './conn-slots.js';   // slots typed by angle
 import { mirrorShell } from './shell-part.js';   // a plate rolled, conical or twisted
+import { turnHeld } from './analysis-held.js';   // the supports of the analysis
 import { mirrored, pedSeat } from './foot-rec.js';   // the places of a footing's pedestals and starters
 
 const R = Math.PI / 180;
@@ -294,6 +295,7 @@ export function transformRefs(tx, state, refs, xf) {
   // slots typed by angle: the frames of the pieces their angles are measured from, before they move (conn-slots.js)
   const angled = state.connections.filter((c) => ['shDir', 'shfDir', 'shwDir', 'shbDir'].some((k) => c.params[k] === 2)), seen = (list) => { const by = new Map(list.map((m) => [m.id, m])); return (id) => { const m = by.get(id); return m && { m, frame: frame(m.start, m.end, m.rotation) }; }; }, before = angled.length ? seen(state.members.map((m) => ({ ...m }))) : null, axesOf = new Map(angled.map((c) => [c.id, structuredClone(c)]));
   const depths = new Map(xf.det < 0 ? state.members.filter((m) => memberIds.has(m.id)).map((m) => [m.id, frame(m.start, m.end, m.rotation).v]) : []);   // where each one's depth pointed
+  const was = new Map(state.members.filter((m) => memberIds.has(m.id)).map((m) => [m.id, { start: m.start, end: m.end }]));
   for (const m of state.members) {
     if (!memberIds.has(m.id)) continue;
     const prof = getProfile(m.profile, state.profiles);
@@ -306,6 +308,11 @@ export function transformRefs(tx, state, refs, xf) {
     if (out.turned) for (const c of state.connections) if (kindHas(c, 'turns') && endsOf(c).some(([id]) => id === m.id)) tx.swapConnectionEnd(c.id, m.id);   // its gusset stays on the same physical end
     if (out.turned) turned.add(m.id);
     n++;
+  }
+  if (tx.s.analysis?.supports?.some((x) => x.on && memberIds.has(x.on.member))) {   // the supports of the analysis turn with their members (analysis-held.js)
+    const of = (list) => new Map(list.filter((m) => memberIds.has(m.id)).map((m) => [m.id, m])), q = turnHeld(tx.s.analysis.supports, [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => applyDir(xf, e)), was, of(tx.s.members), turned);
+    if (q.supports !== tx.s.analysis.supports) tx.s.analysis = { ...tx.s.analysis, supports: q.supports };
+    if (q.askew) notes.push({ key: 'xf.note.held-askew', n: q.askew });
   }
   // what a mirror puts on the other side of a connection (conn-kinds.js mirrored)
   if (xf.det < 0) for (const c of state.connections) { const p = kindAsk(c, 'mirrored', c, { moved: memberIds, turned, image: (id) => footImage(depths.get(id), tx.s.members.find((q) => q.id === id), xf) }); if (p) { const { extra, design, ...params } = p; tx.updateConnection(c.id, params); if (extra || design) tx.setConnFields(c.id, { ...(extra ? { extra } : {}), ...(design ? { design } : {}) }); } }

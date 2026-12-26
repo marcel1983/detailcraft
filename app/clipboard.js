@@ -31,12 +31,14 @@ import { stairOutline } from './transform.js';
 import { sections3 } from './steelstair/rail-own.js';
 import { sectionsOf2 } from './steelstair/stair-rec.js';
 import { mapPicked } from './stair-model.js';
+import { ANALYSIS_DEFAULTS, cleanAnalysis } from './analysis.js';
+import { carryHeld, bringHeld } from './analysis-held.js';   // the supports of the analysis on its members, and which are left out of it
 import { add3 as add } from './geom-vec.js';   // shared helpers (0.11 PERF.74; tools/perf/util-copies.mjs)
 
 export const CLIP_FORMAT = 'detailcraft-clip';
 export const CLIP_VERSION = 1;
 export const CLIP_KEY = 'detailcraft.clipboard';
-const MAX = { gens: 500, bolts: 20000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
+const MAX = { supports: 5000, leave: 20000, gens: 500, bolts: 20000, ownConns: 200, welds: 20000, members: 20000, connections: 40000, footings: 5000, stairs: 2000, profiles: 500 };
 
 const copy = (o) => JSON.parse(JSON.stringify(o));
 
@@ -62,7 +64,7 @@ export function copyClip(state, refs, { connections = true } = {}) {
     format: CLIP_FORMAT, version: CLIP_VERSION,
     source: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8),
     from: state.name, base,
-    members: copy(members), connections: copy(conns), footings: copy(footings), stairs: copy(stairs), profiles: copy(profiles), ...(owns.length ? { ownConns: copy(owns) } : {}), ...(welds.length ? { welds: copy(welds) } : {}), ...(gens.length ? { gens } : {}), ...(bolts.length ? { bolts: copy(bolts) } : {}),
+    members: copy(members), connections: copy(conns), footings: copy(footings), stairs: copy(stairs), profiles: copy(profiles), ...(owns.length ? { ownConns: copy(owns) } : {}), ...(welds.length ? { welds: copy(welds) } : {}), ...(gens.length ? { gens } : {}), ...(bolts.length ? { bolts: copy(bolts) } : {}), ...copy(carryHeld(state.analysis, mIds)),
   };
   return { clip, counts: { members: members.length, connections: conns.length, footings: footings.length, stairs: stairs.length, leftOut, plant: new Set(members.filter((m) => m.gen && !isGenTag(m.gen)).map((m) => m.gen.split(':')[0])).size } };   // plant: racks and platforms its members are of: they are copied as members, without the deck and the rails
 }
@@ -87,12 +89,13 @@ export function readClip(obj) {
     format: 'detailcraft', version: 1, name: 'Clipboard', grids: { x: [], y: [] }, levels: [{ name: 'Clipboard', z: 0 }],
     members: list('members'), connections: list('connections'), footings: list('footings'), stairs: list('stairs'), profiles: list('profiles'), welds: list('welds'), ownConns: list('ownConns'), gens: list('gens'), bolts: list('bolts'), seq: 1,
   });
+  const held = j.supports || j.leave ? carryHeld(cleanAnalysis({ supports: list('supports'), leave: list('leave') }), new Set(state.members.map((m) => m.id))) : {};
   if (!state.members.length && !state.footings.length && !state.stairs.length) throw new Error(t('clip.err.empty'));
   return {
     format: CLIP_FORMAT, version: CLIP_VERSION,
     source: String(j.source ?? '').replace(/[^\w-]/g, '').slice(0, 40),
     from: String(j.from ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 80),
-    base, members: state.members, connections: state.connections, footings: state.footings, stairs: state.stairs, profiles: state.profiles, ...(state.welds ? { welds: state.welds } : {}), ...(state.gens ? { gens: state.gens.map((g) => { const h = j.gens.find((x) => x?.id === g.id)?.hand; return Array.isArray(h) ? { ...g, hand: h.slice(0, 20000).filter((k) => typeof k === 'string' && k.length < 50) } : g; }) } : {}), ...(state.bolts?.length ? { bolts: state.bolts } : {}), ...(state.ownConns ? { ownConns: state.ownConns } : {}), warnings,
+    base, ...held, members: state.members, connections: state.connections, footings: state.footings, stairs: state.stairs, profiles: state.profiles, ...(state.welds ? { welds: state.welds } : {}), ...(state.gens ? { gens: state.gens.map((g) => { const h = j.gens.find((x) => x?.id === g.id)?.hand; return Array.isArray(h) ? { ...g, hand: h.slice(0, 20000).filter((k) => typeof k === 'string' && k.length < 50) } : g; }) } : {}), ...(state.bolts?.length ? { bolts: state.bolts } : {}), ...(state.ownConns ? { ownConns: state.ownConns } : {}), warnings,
   };
 }
 
@@ -140,6 +143,7 @@ export function pasteInto(tx, clip, offset = [0, 0, 0]) {
   const welds = (clip.welds || []).filter((q) => q.on.every((id) => to(ownerOf(id)))), more = new Map();
   renameWelds(welds, (own, part) => to(own) + part.slice(own.length)).forEach((w, i) => more.set(welds[i].id, tx.addWeld(w)));
   for (const b of clip.bolts || []) more.set(b.id, tx.addBolt({ ...b, head: add(b.head, off) }));
+  if (clip.supports || clip.leave) { const A = structuredClone(tx.s.analysis || ANALYSIS_DEFAULTS(t)), by = new Map(tx.s.members.map((m) => [m.id, m])); bringHeld(A, clip, ids, (id) => by.get(id)); tx.s.analysis = A; }
   if (clip.gens?.length) pasteGens(tx, clip.gens.map((g) => ({ ...g, members: clip.members.filter((m) => m.gen?.startsWith(g.id + ':')) })), off, (id) => to(id) || more.get(id));
   return { refs, profilesKept };
 }

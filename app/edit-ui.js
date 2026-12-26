@@ -62,7 +62,7 @@ export function mountEdit(ctx) {
     const r = run(tr('edit.undo.trim'), ids, (tx) => trimMembers(tx, ids, target, { end: f.end, gap: f.gap, fit: f.fit, conn: f.conn }));
     if (!r) return;
     setSelection(refs(ids));
-    print(tr('edit.done.trim', { n: r.done.length }) + (r.holes ? ' ' + tr('edit.done.trim.holes', { n: r.holes }) : '') + (r.loads ? ' ' + tr('edit.done.trim.loads', { n: r.loads }) : '') + (r.kept.length ? ' ' + tr('edit.done.trim.kept', { n: r.kept.length, id: r.kept[0] }) : '') + (r.dropped.length ? ' ' + tr('edit.done.trim.dropped', { n: r.dropped.length, list: r.dropped.join(', ') }) : '') + (r.preps ? ' ' + tr('edit.done.trim.preps', { n: r.preps }) : '') + beams(r, 'trim') + more(r));
+    print(tr('edit.done.trim', { n: r.done.length }) + (r.holes ? ' ' + tr('edit.done.trim.holes', { n: r.holes }) : '') + (r.loads ? ' ' + tr('edit.done.trim.loads', { n: r.loads }) : '') + (r.held ? ' ' + tr('edit.done.trim.held', { n: r.held }) : '') + (r.kept.length ? ' ' + tr('edit.done.trim.kept', { n: r.kept.length, id: r.kept[0] }) : '') + (r.dropped.length ? ' ' + tr('edit.done.trim.dropped', { n: r.dropped.length, list: r.dropped.join(', ') }) : '') + (r.preps ? ' ' + tr('edit.done.trim.preps', { n: r.preps }) : '') + beams(r, 'trim') + more(r));
   }
   function split(ids, how) {
     const r = run(tr('edit.undo.split'), ids, (tx) => splitMembers(tx, ids, how, { gap: forms.split.gap }));

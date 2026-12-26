@@ -62,6 +62,7 @@ import { diaphragmsOf, cleanConcrete, concreteMaterial, stiffnessFactor } from '
 import { lineOfMember } from './curve-shape.js';
 import { pointCells } from './cells.js';
 import { curvedPieces, jointsOn, loadPlace, loadReach } from './frame-curve.js';
+import { isMid, pointOn, midsOf, cutHeld } from './analysis-held.js';
 import { t } from './i18n.js';
 
 // the steels of the connection checks, for the names the member check has no values of its own for (A53 Gr B, A588, A1085 …)
@@ -97,7 +98,7 @@ const endPoint = (m, end) => (end === 'start' ? m.start : m.end);
 /** The settings with every bound support and point load at the place its member end has now. */
 export function placePoints(state, A) {
   const by = new Map(state.members.map((m) => [m.id, m]));
-  const place = (x) => { const m = x.on && by.get(x.on.member); return m && dist(endPoint(m, x.on.end), x.at) > 0 ? { ...x, at: [...endPoint(m, x.on.end)] } : x; };
+  const place = (x) => { const m = x.on && by.get(x.on.member); if (m && isMid(x)) { const at = pointOn(m, x.on.a); return at && dist(at, x.at) > 0 ? { ...x, at } : x; } return m && dist(endPoint(m, x.on.end), x.at) > 0 ? { ...x, at: [...endPoint(m, x.on.end)] } : x; };
   return { ...A, supports: A.supports.map(place), cases: A.cases.map((c) => ({ ...c, loads: c.loads.map((l) => (l.type === 'node' ? place(l) : l)) })) };
 }
 /** Bind the supports and point loads that name no member yet to a member end at their place: a column first (a support: its foot), then a beam. */
@@ -178,7 +179,11 @@ export function frameOf(state, analysis) {
   const drawnIds = new Set(drawn.map((d) => d.m.id));
   for (const e of A.ends) if (drawnIds.has(e.member)) { endKind.set(e.member + ':' + e.end, e.kind); counts.own++; }
   // split every drawn member at the points on it
-  const members = [], parts = new Map(), bent = new Map(), inner = [];      // inner: the nodes inside curved members, no one else's
+  const members = [], parts = new Map(), bent = new Map(), inner = [];      // inner: the nodes inside curved members and under a support in the middle of one, no one else's
+  const mids = midsOf(A.supports), midAt = new Map();      // midAt: number of a support in the middle of a member → its node
+  /** The node at the place s of member m, where only a support is. */
+  const held = new Map(), heldNode = (m, s, p) => { const key = m.id + ':' + s; if (!held.has(key)) { const q = { id: 'S' + (held.size + 1), p, inner: true }; held.set(key, q); inner.push(q); } return held.get(key); };
+  const nodesHeld = (m, list, spots) => { for (const [i, s] of spots) { const q = list.find((x) => Math.abs(x.s0 - s) <= SPLIT_TOL), z = q || list.at(-1); if (z) midAt.set(i, q ? members[z.k].i : members[z.k].j); } };
   for (const { m, p } of drawn) {
     if (m.curve) { curved(m, p); continue; }
     const d = sub(m.end, m.start), L = Math.hypot(...d), ux = d.map((v) => v / L);
@@ -190,8 +195,9 @@ export function frameOf(state, analysis) {
       if (dist(foot, q) <= SPLIT_TOL) cuts.push(s);
     }
     cuts.sort((a, b) => a - b);
-    const at = cuts.filter((s, i) => i === 0 || s - cuts[i - 1] > MERGE_TOL);
-    if (L - at[at.length - 1] > MERGE_TOL) at.push(L); else at[at.length - 1] = L;
+    const joints = cuts.filter((s, i) => i === 0 || s - cuts[i - 1] > MERGE_TOL);
+    if (L - joints[joints.length - 1] > MERGE_TOL) joints.push(L); else joints[joints.length - 1] = L;
+    const { at, own, spots } = cutHeld(joints, mids.get(m.id), (a) => a, L, L);
     const cc = isConc(p);
     const vertical = Math.abs(m.end[2] - m.start[2]) > 0.999999 * L;
     const f = cc ? stiffnessFactor(conc.mat, vertical) : 1;
@@ -201,7 +207,7 @@ export function frameOf(state, analysis) {
     for (let k = 0; k + 1 < at.length; k++) {
       const s0 = at[k], s1 = at[k + 1];
       const pa = k === 0 ? m.start : m.start.map((v, i) => v + ux[i] * s0), pb = k + 2 === at.length ? m.end : m.start.map((v, i) => v + ux[i] * s1);
-      const ni = nodeAt(pa), nj = nodeAt(pb);
+      const ni = own.has(s0) ? heldNode(m, s0, pa) : nodeAt(pa), nj = own.has(s1) ? heldNode(m, s1, pb) : nodeAt(pb);
       if (ni === nj) continue;
       const rel = { i: [...RELEASES.rigid], j: [...RELEASES.rigid] };
       // a brace pinned at both ends is also free to twist at its start (else it could spin about its own axis); a beam
@@ -213,20 +219,22 @@ export function frameOf(state, analysis) {
       members.push({ id, i: ni.id, j: nj.id, section: sec.id, material: mat.id, roll: (m.rotation || 0) + (sec.roll || 0), rel, from: { app: 'detailcraft', ref: m.name || m.id, part: m.id } });
       list.push({ k: members.length - 1, s0, s1 });
     }
-    parts.set(m.id, list);
+    parts.set(m.id, list); nodesHeld(m, list, spots);
   }
   /** A rolled member: short straight elements with their nodes on its true line (frame-curve.js), a joint wherever another member, a load or a support is on it. */
   function curved(m, p) {
     const W = lineOfMember(m), cuts = [0], B = W.bounds();
-    for (const s of jointsOn(W, [...pointsBy.at(...box(B.min, B.max, 2 * SPLIT_TOL)), ...A.supports.map((q) => q.at)], SPLIT_TOL).sort((a, b) => a - b)) if (s - cuts[cuts.length - 1] > MERGE_TOL) cuts.push(s);
+    for (const s of jointsOn(W, [...pointsBy.at(...box(B.min, B.max, 2 * SPLIT_TOL)), ...A.supports.filter((q) => !isMid(q)).map((q) => q.at)], SPLIT_TOL).sort((a, b) => a - b)) if (s - cuts[cuts.length - 1] > MERGE_TOL) cuts.push(s);
     if (W.dev - cuts[cuts.length - 1] <= MERGE_TOL) cuts.pop();
     cuts.push(W.dev);
+    const { at: stops, own, spots } = cutHeld(cuts, mids.get(m.id), loadPlace(m, W), loadReach(m, W), W.dev);
     const cc = isConc(p), f = cc ? stiffnessFactor(conc.mat, m.type === 'column') : 1;
     if (cc) { nConc++; if (f !== 1) nCracked++; }
-    const sec = secOf(p, f), mat = cc ? concOf() : matOf(m.material), C = curvedPieces(W, cuts, { roll: sec.roll || 0 }), joint = new Set(cuts), list = [];
+    const sec = secOf(p, f), mat = cc ? concOf() : matOf(m.material), C = curvedPieces(W, stops, { roll: sec.roll || 0 }), joint = new Set(cuts), list = [];
     const ids = C.nodes.map((n, i) => {
       if (joint.has(n.s)) return nodeAt(i === 0 ? m.start : i === C.nodes.length - 1 ? m.end : n.p);
-      const own = { id: 'm' + m.id + '-' + i, p: n.p, inner: true }; inner.push(own); return own;       // its own, whatever else passes there
+      if (own.has(n.s)) return heldNode(m, n.s, n.p);
+      const mine = { id: 'm' + m.id + '-' + i, p: n.p, inner: true }; inner.push(mine); return mine;       // its own, whatever else passes there
     });
     const pinS = endKind.get(m.id + ':start') === 'pinned', pinE = endKind.get(m.id + ':end') === 'pinned';
     C.pieces.forEach((q, k) => {
@@ -236,7 +244,7 @@ export function frameOf(state, analysis) {
       members.push({ id: m.id + '.' + (k + 1), i: ids[q.i].id, j: ids[q.j].id, section: sec.id, material: mat.id, roll: q.roll, rel, bent: q.bent, ...(q.arc ? { arc: q.arc } : {}), from: { app: 'detailcraft', ref: m.name || m.id, part: m.id } });
       list.push({ k: members.length - 1, s0: q.s0, s1: q.s1 });
     });
-    parts.set(m.id, list); bent.set(m.id, { W, place: loadPlace(m, W), reach: loadReach(m, W) });
+    parts.set(m.id, list); nodesHeld(m, list, spots); bent.set(m.id, { W, place: loadPlace(m, W), reach: loadReach(m, W) });
   }
   // supports: the foot of each column that has a base plate, or that no member at that node goes below
   const byId = new Map([...nodes, ...inner].map((n) => [n.id, n]));
@@ -246,7 +254,8 @@ export function frameOf(state, analysis) {
     lowest.set(mb.i, Math.min(lowest.get(mb.i) ?? Infinity, b)); lowest.set(mb.j, Math.min(lowest.get(mb.j) ?? Infinity, a));
   }
   // a column that stands on a beam: along the near-level beams from its foot (one in ten at most) something carries on down, or holds one of them
-  const ownAt = new Set(A.supports.filter((s) => s.fix.some(Boolean) || s.k).map((s) => nodeNear(s.at)?.id));
+  const heldAt = (s, i) => (isMid(s) ? midAt.get(i) : nodeNear(s.at)?.id);      // the node of a support of the project
+  const ownAt = new Set(A.supports.map((s, i) => (s.fix.some(Boolean) || s.k ? heldAt(s, i) : undefined)));
   const level = new Map();          // node id → the nodes a near-level beam joins it to
   for (const { m } of drawn) {
     if (m.type !== 'beam' || Math.abs(m.end[2] - m.start[2]) > 0.1 * dist(m.start, m.end)) continue;
@@ -287,11 +296,11 @@ export function frameOf(state, analysis) {
   for (const c of state.connections || []) if (c.type === 'embed') { const q = drawn.find((d) => d.m.id === c.beam), n = q && nodeNear(q.m[c.end]); if (n && !supports.has(n.id)) { supports.set(n.id, [true, true, true, true, true, true]); nCast++; } }
   let nOwn = 0;
   for (const [i, s] of A.supports.entries()) {
-    const n = nodeNear(s.at);
-    if (!n) { lost.push({ kind: 'support', level: 'error', support: i, at: s.at }); continue; }
+    const n = heldAt(s, i);
+    if (!n) { lost.push(isMid(s) ? { kind: parts.get(s.on.member)?.length ? 'support-beyond' : 'support-gone', level: 'error', support: i, member: s.on.member, a: s.on.a, L: analysedLength(state, s.on.member, true) } : { kind: 'support', level: 'error', support: i, at: s.at }); continue; }
     nOwn++;
-    if (s.fix.some(Boolean) || s.k) supports.set(n.id, s.fix); else supports.delete(n.id);
-    if (s.k) springs.set(n.id, s.k); else springs.delete(n.id);   // 0.15 MW.634: springs on the dofs not held
+    if (s.fix.some(Boolean) || s.k) supports.set(n, s.fix); else supports.delete(n);
+    if (s.k) springs.set(n, s.k); else springs.delete(n);   // 0.15 MW.634: springs on the dofs not held
   }
   // beam and brace ends that touch no other member and no support
   const meet = new Map(), freeEnds = [], loose = [], open = [];        // open: every end that touches nothing, for frame-ends.js

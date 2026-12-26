@@ -16,7 +16,7 @@ import { partOf } from './frame-design.js';
 
 export const WHERE = Object.freeze({
   ends: '[data-fa-setting="beamEnds"]', bases: '[data-fa-setting="bases"]', foot: '[data-fa-base]', k: '[data-fa-des="ky"]', braced: '[data-fa-des="braced"]', lb: '[data-fa-des="lb"]',
-  second: '[data-fa-second]', floors: '[data-fa-eq-floors], [data-fa-eq-add]', pieces: '[data-fa-pieces]', code: '[data-fa-des="code"]',
+  second: '[data-fa-second]', support: '[data-fa-supports]', floors: '[data-fa-eq-floors], [data-fa-eq-add]', pieces: '[data-fa-pieces]', code: '[data-fa-des="code"]',
 });
 
 /** How each end of each drawn member is joined where it meets another, and how each support holds. */

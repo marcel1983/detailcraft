@@ -12,6 +12,7 @@ import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { VERSION_LAST } from './model.js';
 import { ANALYSIS_DEFAULTS, cleanAnalysis, analyse, frameOf, analysedLength, placePoints, bindPoints, sectionsOf, MEMBER_KINDS } from './analysis.js';
+import { pointOn } from './analysis-held.js';
 import { framePanel } from './frame/frame-panel.js';
 import { modalOfFrame, modeSolution, MODAL_NOTE } from './fem/frame-fem.js';
 import { DYN } from './fem/frame-dyn.js';   // 0.9 SU.1056: response spectrum, time history, pushover (lib/fem)   // 0.9 SU.908: natural frequencies (lib/fem)
@@ -82,6 +83,7 @@ export function mountAnalysis(app) {
       return m ? { label: m.name || id, type: m.type, profile: m.profile, start: m.start, end: m.end } : null;
     },
     memberLength: (id) => analysedLength(model().state, id),
+    pointOn: (id, a) => { const m = model().member(id); return m ? pointOn(m, a) : null; },
     memberReach: (id) => analysedLength(model().state, id, true),
     select: (id) => app.select({ kind: 'member', id }),
     selectMany: app.selectMany ? (ids) => app.selectMany(ids.map((id) => ({ kind: 'member', id }))) : null,
