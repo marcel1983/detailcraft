@@ -42,6 +42,7 @@ import { placeRows } from './site-places.js';
 import { netWeight } from './net-weight.js';
 import { sigOf } from './dim-adjust.js';
 import { contentHash, sheetLog, cloudBase, saidQty } from './issues.js';
+import { itemBox } from './sheet-moves.js';
 import { issuedElsewhere, issuedHash, plainHashes, roleOf, whereOf } from './sheet-lang.js';
 import { endX, toLocal, toWorld, mul, dot } from './geom.js';
 import { recordsOf, optionsFor, onSheet, sheetScale } from './sheet-context.js';
@@ -87,8 +88,23 @@ export function shopRefusal(part) {
 
 export function shopDrawing(part, info = {}) {
   if (info.dims) return withDims(info.dims, () => shopDrawing(part, { ...info, dims: null }));   // the set's dimension style (dim-style.js)
-  const id = info.id || 'shop:' + (info.mark || ''), ctx = info.ctx || contextOf(info, id), said = [];
-  const r = roundSizes(sheetGenOn(ctx.state), () => onSheet({ scale: info.scale, said }, () => drawPart(part, { ...info, rollNote: ctx.state?.sheetSetup?.rollNote || '', turned: turnedPart(part, info, ctx) })));
+  const id = info.id || 'shop:' + (info.mark || ''), ctx = info.ctx || contextOf(info, id), first = drawnShop(part, info, id, ctx);
+  if (first.refused || !sheetGenOn(ctx.state) || !intoTitle(first) || asIssued(first, info.issues || ctx.info?.issues, id)) return first;
+  let best = first, least = intoTitle(first);   // its views run into the title block: closer together, then at smaller depth scales, until they are clear of it
+  for (let step = 1; step <= FITS && least; step++) { const s = drawnShop(part, { ...info, fit: step }, id, ctx), n = intoTitle(s); if (n < least) [best, least] = [s, n]; }
+  return best;
+}
+const FITS = 9;
+/** How many words and lines of the views of a finished part drawing are on its title block, or off the sheet at its foot. */
+function intoTitle(s) {
+  const at = s.cad?.titleAt; if (at === undefined || !s.views.some((v) => v.id === 'flange')) return 0;
+  const tb = s.items.slice(at).filter((it) => it.k === 'path').map(itemBox), b = { x0: Math.min(...tb.map((q) => q.x0)) - 1, x1: Math.max(...tb.map((q) => q.x1)), y0: Math.min(...tb.map((q) => q.y0)), y1: Math.max(...tb.map((q) => q.y1)) + 1 };
+  return s.items.slice(0, at).filter((it) => it.vw === 'part' || it.vw === 'flange').map(itemBox).filter((q) => (q.x0 < b.x1 && q.x1 > b.x0 && q.y0 < b.y1 && q.y1 > b.y0) || q.y0 < 11).length;
+}
+/** Is it the sheet that was issued last? Then it stays as it is until something else changes it. */
+const asIssued = (s, issues, id) => { const last = sheetLog(issues, id).at(-1); return !!last && [last.hash, last.plain].some((h) => h && (h === s.hash || h === s.drawnHash)); };
+function drawnShop(part, info, id, ctx) {
+  const said = [], r = roundSizes(sheetGenOn(ctx.state), () => onSheet({ scale: info.scale, said }, () => drawPart(part, { ...info, rollNote: ctx.state?.sheetSetup?.rollNote || '', turned: turnedPart(part, info, ctx) })));
   if (r.refused) return r;
   if (info.paint?.length) onPaper(info, () => { const P = withStrip(paperOf(info.paper), info.block, info.office?.block); notesInRoom(r.S, KIT, info.paint, { w: P.w, h: P.h, corner: cornerOf(P, info.office), short: info.paintSee }); });
   return KIT.withSheet({ paper: info.paper || DEFAULT_PAPER, block: info.block || 'corner', office: info.office || null }, () => finished({ id, kind: 'shop', own: part.id, ...r, said }, ctx));   // what the hooks draw is on this sheet
@@ -181,14 +197,17 @@ function drawPart(part0, info) {
   const slotted = !isPlate && slotsOf(part).length > 0, slotsUp = slotted ? slotsSeen(part, 'top') : [];   // slots in a tube (part-cuts.js), and those the plan shows straight on
 
   // scales
-  const X0 = 30, Y0 = SHEET.h - 122 * k;                            // elevation: left end, bottom of part
+  const X0 = 30, fit = info.fit || 0;   // fit: the views closer together, and more so each step (shopDrawing)
+  let Y0 = SHEET.h - 122 * k;                                       // elevation: left end, bottom of part
+  const smaller = (n, by) => { const i = SCALES.indexOf(n); return i < 0 || by <= 0 ? n : SCALES[Math.min(SCALES.length - 1, i + by)]; };
   const roomH = SHEET.h - 52 - Y0;                                  // up to the view title, under the sheet heading
   let nx = pickScale(L, SHEET.w - 30 - 55 * k - 70);
   if (H / nx > roomH) nx = pickScale(H, roomH);                     // a wide plate: its height decides
   nx = sheetScale('views', nx);
   let ny = nx;
   if (H / nx < 30 * Math.min(k, 1)) ny = pickScale(H, Math.min(60 * k, roomH));
-  ny = sheetScale('depth', ny, (n) => H / n <= roomH);
+  ny = sheetScale('depth', smaller(ny, fit >> 1), (n) => H / n <= roomH);
+  if (fit) Y0 = SHEET.h - 52 - H / ny;
   const sx = 1 / nx, sy = 1 / ny;
   const ex = (x) => X0 + x * sx, ey = (y) => Y0 + (y + H / 2) * sy;
   if (part.shell) { const r = formedDrawing(part, info, { S, SHEET, k, track, P, T, dimH, dimV, thin, center, welds: (ex, ey) => weldMarks(S, part, info, ex, ey) }); return { ...r, title: (ctx, id) => titleBlock(part, { ...info, scale: ratio(r.n) }, { S, SHEET, k, items, dims, track, P, T, C, thin, ctx, id }) }; }   // shell.js
@@ -297,8 +316,8 @@ function drawPart(part0, info) {
 
   // top flange plan (members with flange holes)
   if (flangeHoles.length || slant || slotsUp.length) {
-    const bf = p.width, nf = sheetScale('width', pickScale(bf, 40 * k)), sf = p.kind === 'T' ? 1 / nf : Math.max(sy, 1 / nf);   // a tee's flange can be wider than it is deep: at the elevation's scale it would run into it
-    const Y1 = Y0 - 80 * k;
+    const bf = p.width, nf = sheetScale('width', smaller(pickScale(bf, 40 * k), (fit - 1) >> 1)), sf = p.kind === 'T' ? 1 / nf : Math.max(sy, 1 / nf);   // a tee's flange can be wider than it is deep: at the elevation's scale it would run into it
+    const Y1 = fit ? Math.min(...items.filter((it) => it.vw === 'part').map((it) => itemBox(it).y0)) - (slant ? 13 : 9) - bf * sf : Y0 - 80 * k;
     const fy = (u) => Y1 + (u + bf / 2) * sf;
     track.frame('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)]);
     S.view('flange', ex, fy, [ex(0), fy(-bf / 2), ex(L), fy(bf / 2)], partLook(part, 'u'));
