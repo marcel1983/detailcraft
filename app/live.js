@@ -231,10 +231,9 @@ export function createLive(getModel) {
     app: 'detailcraft', schema: SCHEMA,
     get client() { return client; },
     onLocalChange(cb) { live.report = cb; if (!client) bound = null; },   // a new session starts on the model open now, not on the last one's
-    apply(ops, origin) {
-      const m = M(), top = m.undoStack.at(-1) || m.redoStack.at(-1);
-      if (top?.own && origin === 'remote') { m.undoStack = []; m.redoStack = []; }   // someone else is in this file now: its own steps would take their edits back
-      applyTo(m.state, ops.filter(pathOk));
+    apply(ops) {
+      const m = M(); applyTo(m.state, ops.filter(pathOk));
+      for (const st of [...m.undoStack, ...m.redoStack]) st.stale = true;   // the model's own step would take back what came in since
       for (const op of ops) if (op.o === 'g') keepTexts(op.texts);
       adopt(); changed();
     },
@@ -339,8 +338,9 @@ export function createLive(getModel) {
       };
       // In a class room nobody else edits the file open here, and the session's undo does not know it: the model's own steps do.
       const own = () => !!client?.adapter?.ownSteps;
+      const can = (st) => m[st].length > 0 && !m[st].at(-1).stale;
       const step = (k, st) => {
-        if (!m[st].at(-1)?.own) return null;
+        if (!can(st)) return null;
         const a = JSON.parse(JSON.stringify(m.state)), l = orig[k].call(m);
         if (l !== null) send(l, a, m.state);
         return l;
@@ -351,7 +351,7 @@ export function createLive(getModel) {
         const r = orig.change.call(m, label, fn);
         const top = m.undoStack[m.undoStack.length - 1];
         if (client && top && top !== top0 && !top.live) {
-          top.live = true; top.own = own();
+          top.live = true;
           send(label, JSON.parse(top.before), m.state);
         }
         return r;
@@ -359,8 +359,8 @@ export function createLive(getModel) {
       const topLabel = (st) => (st.length ? st[st.length - 1].label || '' : '');
       m.undo = () => { if (own()) return step('undo', 'undoStack'); const l = topLabel(client.undoStack); m.stepSaid = !!client.undoClient?.().undoStack.length; if (!client.undo()) return null; m.emit('undo'); return l; };
       m.redo = () => { if (own()) return step('redo', 'redoStack'); const l = topLabel(client.redoStack); m.stepSaid = !!client.undoClient?.().redoStack.length; if (!client.redo()) return null; m.emit('redo'); return l; };
-      Object.defineProperty(m, 'canUndo', { configurable: true, get: () => (own() ? !!m.undoStack.at(-1)?.own : !!client && (client.canUndo() || client.pending.some((p) => p.kind === 'do'))) });
-      Object.defineProperty(m, 'canRedo', { configurable: true, get: () => (own() ? !!m.redoStack.at(-1)?.own : !!client && client.canRedo()) });
+      Object.defineProperty(m, 'canUndo', { configurable: true, get: () => (own() ? can('undoStack') : !!client && (client.canUndo() || client.pending.some((p) => p.kind === 'do'))) });
+      Object.defineProperty(m, 'canRedo', { configurable: true, get: () => (own() ? can('redoStack') : !!client && client.canRedo()) });
       live.restore = () => { for (const k of ['editRoom', 'change', 'undo', 'redo', 'canUndo', 'canRedo', 'stepSaid']) delete m[k]; };
       return live;
     },
