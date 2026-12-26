@@ -9,7 +9,7 @@
  */
 import { t } from './i18n.js';
 import { el } from './ui-util.js';
-import { zonesNext, zonesWords, leftWords, lapNext, lapWords, beamLapNext, beamLapWords, beamsIn, opposed } from './rc-frame.js';
+import { zonesNext, zonesWords, outOf, leftWords, lapNext, lapWords, beamLapNext, beamLapWords, beamsIn, opposed } from './rc-frame.js';
 import { colsNext, colsChange, colsWords } from './rc-cols.js';
 import { barChange } from './sheet-gen-ui.js';
 import { FRAMES, FORCE_MOST, frameOf } from './rc/seismic.js';
@@ -27,7 +27,7 @@ function stillLeft(app, s, r, labels) {
 function putZones(app, ids, kind = 'column') {
   const s = app.getModel().state, r = zonesNext(s, ids, kind), labels = app.rb().labels, b = kind === 'beam' ? '-b' : '';
   if (!r.edits.length && r.left.length) return stillLeft(app, s, r, labels);
-  if (!r.edits.length) { app.print(t(r.why.some((q) => q.why === 'fy') ? 'rc.fr.zones.fy' : r.why.length ? 'rc.fr.zones.none' + b : 'rc.fr.zones.same' + b)); return; }
+  if (!r.edits.length) { app.print(b && r.why.length ? outOf(r, labels) : t(r.why.some((q) => q.why === 'fy') ? 'rc.fr.zones.fy' : r.why.length ? 'rc.fr.zones.none' : 'rc.fr.zones.same' + b)); return; }
   if (!window.confirm(zonesWords(s, r, barChange, labels))) return;
   if (app.edit(t('rc.fr.zones.undo'), (tx) => { for (const q of r.edits) tx.updateRc(q.id, q.patch); return true; }) !== undefined) app.print(t('rc.fr.zones.done' + b, { n: r.edits.length }));
 }

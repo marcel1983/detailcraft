@@ -71,9 +71,12 @@ function lapCentres(L, free, lap, most) {
 export function beamLapNext(state, id) {
   const el = state.rc.elements.find((e) => e.id === id), it = rcBuild(state).byId.get(id), of = (q) => q.checks.filter((c) => /^fr-b-lap-(joint|zone)$/.test(c.code)); if (!it?.res.info?.frame) return { why: 'none' };
   const r = beamLapFree(el, it.res.info), laps = it.res.laps.filter((l) => !l.above); if (r.why) return r; if (!laps.length) return { why: 'laps' }; if (!of(it).length) return { why: 'same' };
-  const attempt = (more) => { const edits = [{ id, patch: { lapPlan: { ...cleanLapPlan(el.lapPlan), free: r.free, ...more } } }], next = withEdits(state, edits), now = rcBuild(next).byId.get(id); return { edits, next, left: [...of(now), ...now.checks.filter((c) => ['lap-long', 'lap-past', 'lap-out', 'stock'].includes(c.code) && c.status !== 'ok' && !it.checks.some((q) => q.id === c.id))] }; };
+  const attempt = (more) => { const edits = [{ id, patch: { lapPlan: { ...cleanLapPlan(el.lapPlan), free: r.free, ...more } } }], next = withEdits(state, edits), now = rcBuild(next).byId.get(id); return { edits, next, laps: now.res.laps.filter((l) => !l.above), left: [...of(now), ...now.checks.filter((c) => ['lap-long', 'lap-past', 'lap-out', 'stock'].includes(c.code) && c.status !== 'ok' && !it.checks.some((q) => q.id === c.id))] }; };
   const L = it.res.info.frame.L, stock = state.rc.settings.stock || rcBuild(state).settings.stock, first = attempt({}); let best = first, at = null;
-  for (const spare of first.left.length ? [0, 300, 600, 1000] : []) { const c = lapCentres(L, r.free.filter((z) => z.role === 'all'), Math.max(...laps.map((l) => l.provided)), stock - spare), q = c && attempt({ mode: 'at', at: c }); if (q && !q.left.length) { best = q; at = c; break; } }   // spare: for the hooks at the ends of the first and the last piece
+  if (first.left.length) {
+    const free = r.free.filter((z) => z.role === 'all'), longest = (l) => Math.max(0, ...l.map((q) => q.provided)), was = longest(laps), short = lapCentres(L, free, Math.min(was, 300), stock - 1000), out = short && longest(attempt({ mode: 'at', at: short }).laps);   // a lap inside a column is longer than one between stirrups: its length away from the joints
+    search: for (const lap of [...new Set([out, was])].filter((v) => v > 0)) for (const spare of [0, 300, 600, 1000]) { const c = lapCentres(L, free, lap, stock - spare), q = c && attempt({ mode: 'at', at: c }); if (q && !q.left.length) { best = q; at = c; break search; } }   // spare: for the hooks at the ends of the first and the last piece
+  }
   if (best.left.length) return { why: 'fit', vars: { said: [...new Set(best.left.map((c) => checkText(c)))].slice(0, 2).join('; ') } };
   return { next: best.next, edits: best.edits, said: { lo: 2 * el.h, at, list: r.free.filter((z) => z.role === 'all').map((z) => Math.max(0, Math.round(z.from)) + '–' + Math.round(Math.min(z.to, L))).join(', ') } };
 }
@@ -103,8 +106,10 @@ function endWords(state, r, marks, ids, labels) {
   return ['', t('rc.fit.change.checks', { fail: c.fail, pass: c.pass }), ...fresh.slice(0, SHOWN).map((s) => s + '.'), ...(fresh.length > SHOWN ? [t('rc.cols.more', { n: fresh.length - SHOWN })] : []), t('rc.fit.change.marks', { n: c.marks.n, changed: c.marks.changed }), ...(c.sent ? [t('rc.fit.change.sent', { n: c.sent })] : []),
     '', ...(left.length ? [t('rc.fr.left', { n: left.length }), ...left.slice(0, SHOWN).map((s) => s + '.'), ...(left.length > SHOWN ? [t('rc.cols.more', { n: left.length - SHOWN })] : [])] : [t('rc.fr.left.none')]), ...cureWords(r, labels), t('rc.fr.engineer'), '', t('rc.fit.change.ask')];
 }
+/** The beams in which no zones can be put, and why. */
+export const outOf = (r, labels) => ['none', 'fy'].map((w) => [w, r.why.filter((q) => q.why === w).map((q) => labels.get(q.id) || q.id)]).filter(([, l]) => l.length).map(([w, l]) => t(w === 'fy' ? 'rc.fr.zones.fy' : 'rc.fr.zones.none-b', { names: l.slice(0, 6).join(', ') + (l.length > 6 ? ', +' + (l.length - 6) : '') })).join('\n');
 export function zonesWords(state, r, marks, labels) {
-  return [t(r.kind === 'beam' ? 'rc.fr.zones.head-b' : 'rc.fr.zones.head', { n: r.list.length }), '', ...r.list.slice(0, SHOWN).map((q) => (labels.get(q.id) || q.id) + ': ' + changeText(q.set, r.kind === 'beam') + '.'), ...(r.list.length > SHOWN ? [t('rc.cols.more', { n: r.list.length - SHOWN })] : []), ...endWords(state, r, marks, r.list.map((q) => q.id), labels)].join('\n');
+  return [t(r.kind === 'beam' ? 'rc.fr.zones.head-b' : 'rc.fr.zones.head', { n: r.list.length }), '', ...r.list.slice(0, SHOWN).map((q) => (labels.get(q.id) || q.id) + ': ' + changeText(q.set, r.kind === 'beam') + '.'), ...(r.list.length > SHOWN ? [t('rc.cols.more', { n: r.list.length - SHOWN })] : []), ...(r.kind === 'beam' && r.why.length ? ['', outOf(r, labels)] : []), ...endWords(state, r, marks, r.list.map((q) => q.id), labels)].join('\n');
 }
 export function lapWords(state, id, r, marks, labels, footName) {
   const s = r.said, name = labels.get(id) || id, low = s.column ? labels.get(s.under) || s.under : footName(s.under), long = (st, el) => Math.max(0, ...(rcBuild(st).byId.get(el)?.res.groups || []).filter((g) => g.role === 'long').map((g) => g.length));
@@ -123,7 +128,8 @@ export function sheetFrame(it, S) {
     const frame = t('rc.frame.' + kind); if (S.code === 'ec2') out.push(t('rc.sheet.frame.ec', { frame })); else if (kind === 'none') out.push(t('rc.sheet.frame.none')); else if ((!column && !beam) || el.bars === 'imported') out.push(t('rc.sheet.frame.other', { frame }));
     else {
       out.push(kind === 'ordinary' ? t('rc.sheet.frame.plain', { frame }) : t(beam ? 'rc.sheet.frame-b' : 'rc.sheet.frame', { frame, n: checks.filter((c) => ofFrame(c) && c.status === 'fail').length, ask: asked(it) }));
-      if (kind !== 'ordinary') { const lb = beam ? Math.min(barOf(el.top.bar).db, barOf(el.bot.bar).db) : barOf(el.long.bar).db, w = Math.min(el.w, beam ? el.h : el.d); out.push(t('rc.sheet.frame.tol', { up: Math.floor(Math.min(40, 1.5 * lb)), down: Math.floor(Math.min(75, 25 * w / 300)) })); }
+      if (beam && kind === 'special') { const at = [...new Set(res.laps.filter((l) => !l.above).map((l) => Math.round(l.at)))].sort((p, q) => p - q); if (at.length) out.push(t('rc.sheet.frame.laps-b', { list: at.slice(0, 12).join(', ') + (at.length > 12 ? ', +' + (at.length - 12) : '') })); }
+      if (kind !== 'ordinary') { const lb = beam ? Math.min(barOf(el.top.bar).db, barOf(el.bot.bar).db) : barOf(el.long.bar).db, w = Math.min(el.w, beam ? el.h : el.d); out.push(t(beam ? 'rc.sheet.frame.tol-b' : 'rc.sheet.frame.tol', { up: Math.floor(Math.min(40, 1.5 * lb)), down: Math.floor(Math.min(75, 25 * w / 300)) })); }
     }
   }
   if (column && res.info?.start) out.push(res.info.footLap ? t('rc.sheet.start', { mm: num(res.info.start), to: num(res.info.footLap.provided), lap: num(res.info.footLap.provided - res.info.start) }) : t('rc.sheet.start.alone', { mm: num(res.info.start) }));
