@@ -2,7 +2,7 @@
 title: Comprobar interferencias
 summary: Encuentre miembros, placas y zapatas que se introducen unos en otros, dejando fuera las piezas que una unión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, comprobación de interferencias, colisión, solapamiento, interferencia dura, coordinación, comprobar modelo
-from: 24f95317
+from: cc349a10
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Comprobar ahora}}. DetailCraft examina cada par de piezas en las fases mostradas: acero contra acero, acero contra una zapata y tornillos. Lo que encuentra se agrupa **conjunto por conjunto** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -46,7 +46,7 @@ El título de la pestaña indica cuántas interferencias encontró la última co
 | {{ui:Sitio para la llave}} | Un tornillo con menos largo libre que el número dado detrás de su cabeza o de su tuerca |
 | {{ui:Pieza repetida}} | La misma pieza dos veces en un lugar |
 
-Una regla puede ser para todo el acero o solo para sus elementos, chapas o escaleras; para tornillos, anclajes, zapatas, hormigón y varillas; y para todos los modelos de referencia, uno de ellos, o un tipo, capa o sistema de él. Al empezar hay 15 reglas activas. El espacio libre hasta los modelos de referencia está ahí, desactivado: actívelo y dé su distancia. Aquí las zapatas se revisan entre sí.
+Una regla puede ser para todo el acero o solo para sus elementos, chapas o escaleras; para tornillos, anclajes, zapatas, hormigón y varillas; y para todos los modelos de referencia, uno de ellos, o un tipo, capa o sistema de él. Al empezar hay 15 reglas activas. El espacio libre hasta los modelos de referencia está ahí, desactivado: actívelo y dé su distancia. Aquí las zapatas se revisan entre sí. En un proyecto con las [barras de vigas junto a las de pilares](topic:reinforced-concrete#beams-at-the-columns) hay una más, armaduras contra armaduras. Deja fuera los cercos y estribos contra las barras de otro elemento, y las barras que se solapan en un pilar o sobre una zapata.
 
 Las distancias se miden entre los sólidos, no entre las cajas que los rodean. Una tubería que pasa entre las alas de una viga no es una interferencia.
 
