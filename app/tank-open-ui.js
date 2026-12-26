@@ -5,13 +5,14 @@
  *   openList(draft, { selectIn, textIn, field, materialOptions, print, change, spot, bad, refuse }) → [nodes] for the group 'tank-open'      draft.openings: the list as it is kept (tank-open.js), draft['open.mat'], draft['open.pipe']
  *       change(focus): the form again after a change; focus: the field that gets it          spot(kind, size) → openPlace's answer (gen-tank-open.js), false when the form cannot be read
  *       bad, refuse(key, input, text, why): what was typed that is no figure for its field, as gen-ui.js keeps it: the field shows it again, and nothing is made while there is one
- *   openBox(list, sys) → the table of stats.open (gen-tank-open.js)
+ *   openBox(list, sys) → the table of stats.open (gen-tank-open.js), and the one of their area of reinforcement
  */
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { numSaid } from './num-box.js';
 import { SIZES, OWN, bigger } from './tank/openings.js';
 import { OPEN_KINDS, OPEN_PADS, OPEN_RANGE, MOST_OPEN, PIPE_STEELS, TAG, nextTag } from './tank-open.js';
+import { areaRows } from './tank/open-area-words.js';
 import { kindName, openName, openRow, openFails, okText, partName } from './tank/open-words.js';
 
 const U = 'gen.tank.openui.', first = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -40,8 +41,9 @@ export function openList(d, { selectIn, textIn, field, materialOptions, print, c
 }
 
 export function openBox(list, sys) {
-  const cell = (v, cls = '') => el('td', cls ? { className: cls } : {}, v), fails = openFails(list, sys, tr);
+  const cell = (v, cls = '') => el('td', cls ? { className: cls } : {}, v), fails = openFails(list, sys, tr), A = areaRows(list, sys, tr);
   return el('details', { className: 'dc-fold', open: true, dataset: { tankOpen: '' } }, el('summary', {}, tr(U + 'table')), el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...['tag', 'what', 'ok', 'where', 'gaps', 'steel'].map((k) => el('th', { scope: 'col' }, tr(U + 'col.' + k))))),
     el('tbody', {}, ...list.map((q) => { const r = openRow(q, sys, tr); return el('tr', { dataset: { opening: r.tag } }, el('th', { scope: 'row' }, r.tag), cell(first(r.what)), cell(okText(r, tr), r.ok === false ? 'dc-tank-no' : ''), cell(r.where), cell(r.gaps), cell(r.steel)); })))),
+    ...(A.rows.length ? [el('h4', { className: 'dc-sub' }, tr('gen.tank.area.table')), el('div', { className: 'dc-tank-table', dataset: { tankOpenArea: '' } }, el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...A.head.map((k) => el('th', { scope: 'col' }, k)))), el('tbody', {}, ...A.rows.map((r) => el('tr', {}, el('th', { scope: 'row' }, r.cells[0]), ...r.cells.slice(1).map((v, i, l) => cell(v, r.ok === false && i === l.length - 1 ? 'dc-tank-no' : '')))))))] : []),
     ...(fails.length ? [el('ul', { className: 'dc-msgs' }, ...fails.map(([who, s]) => el('li', { className: 'is-warn' }, `${who}: ${s}`)))] : []));
 }

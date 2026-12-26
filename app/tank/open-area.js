@@ -15,13 +15,13 @@
  *   shellNeeds(calc, i) → { liquid, test, quake } mm, corrosion included, null: that load has none; or null when nothing was calculated of that course
  *   areaOf({ S (openings.js sizeOf), z, plates [{ z0, z1, t, CA, needs }], i (its course), Sd, St, fy, fu (of the shell), neck (strengthOf), most (the pad is no thicker), limit { h, with } | null }) → {
  *       asked: is reinforcement asked for      by 'calc' | 'plate'
- *       cases [{ id 'liquid' | 'test' | 'quake' | 'plate', t, need, half, shell, pad, neck, f (part of the neck's area that counts), has, short, ok, welds [{ id 'pad' | 'neck' | 'both' | 'wall', force, holds, ok }] | null }]
+ *       cases [{ id 'liquid' | 'test' | 'quake' | 'plate', t, need, half, shell, bits [{ h, t, n }] (its heights with their plate and what it needs), pad, neck, f (part of the neck's area that counts), has, short, ok, welds [{ id 'pad' | 'neck' | 'both' | 'wall', force, holds, ok }] | null }]
  *       Dp, limit, neckWhy 'weak' | 'steel' (of the neck, not known) | 'shell' (of the shell) | null, weldWhy 'neck' | 'steel' | null
  *       ok true | false | null, fails [{ id 'area' | 'weld' | 'thick', … }], why null | 'load' | 'near' | 'weld', worst (the case with the least to spare), free (the largest hole that would need no pad here, mm; Infinity: any) }
  *   improve(x) → [{ pd, pt, by 'thick' | 'wide' | 'both' }] pads that would do: the thinnest of its diameter, the smallest of its thickness, or the thinnest that reaches as far as counts; x: what areaOf takes, S with a pad; from: the
  *       thickness to begin with, when it has none yet
  */
-import { apiOf, findSteel, gradeOf, steelId, PSI } from './values.js';
+import { apiOf, findSteel, gradeOf, steelId } from './values.js';
 import { materialOf } from '../aisc/materials.js';
 import { realPlate } from '../gen-kit.js';
 
@@ -29,6 +29,8 @@ export const RAREA = Object.freeze({ need: '5.7.2.1', limit: '5.7.2.3', shell: '
 /** Parts of the design stress for the welds and for the neck in shear (5.7.2.8), and of a fillet's leg that is its throat. */
 export const PART = Object.freeze({ fillet: 0.6, groove: 0.875 * 0.7, neck: 0.8 * 0.875, throat: 0.707 });
 const WEAK = Object.freeze({ fy: 0.7, fu: 0.8 }), TOL = 1e-6, NEAR = 0.002;   // A53 Gr B on a steel of 50 ksi is 0.70 of it, and 0.6995 in rounded MPa
+export const THINNEST = 5;   // the table of pads begins with it (5.7a)
+const THICKEST = 40;   // the fillet round a pad grows no more than this (5.7.2.7)
 const KSI = 6.894757, PIPES = /^(A106|API ?5L)( ?GR\.?)? ?B$/i;
 
 export function strengthOf(name, v, pipe = false) {
@@ -51,10 +53,10 @@ export const outerArc = (d, Dp) => (Dp >= d ? 0 : d * Math.acos(Dp / d));
 
 function caseOf(x, id, half) {
   const { S, z, plates, i, Sd, St, neck } = x, me = plates[i], Dp = S.hole, need = (p) => (id === 'plate' ? p.t : p.needs?.[id] ?? null), t = need(me), CA = id === 'test' || id === 'plate' ? 0 : me.CA, P = S.pad; if (t === null) return null;
-  let shell = 0; for (const [a, b] of [[z + Dp / 2, z + half], [z - half, z - Dp / 2]]) for (const p of plates) { const h = Math.min(b, p.z1) - Math.max(a, p.z0), n = need(p); if (h > 0 && n !== null) shell += h * Math.max(0, p.t - n); }
+  let shell = 0; const bits = []; for (const [a, b] of [[z + Dp / 2, z + half], [z - half, z - Dp / 2]]) for (const p of plates) { const h = Math.min(b, p.z1) - Math.max(a, p.z0), n = need(p); if (h > 1e-6 && n !== null && p.t > n) { shell += h * (p.t - n); const same = bits.find((q) => q.t === p.t && q.n === n); if (same) same.h += h; else bits.push({ h, t: p.t, n }); } }
   const pad = P ? Math.max(0, Math.min(P.d, 2 * half) - P.bore) * P.t : 0, wall = Math.max(0, S.tn - CA), inside = Math.max(0, me.t - CA), out = Math.min(4 * wall, S.proj - (S.flange?.t ?? 0)), steel = x.fy > 0 && x.fu > 0 ? { fy: x.fy, fu: x.fu } : null;
   const weak = !neck || !steel ? null : neck.fy < (WEAK.fy - NEAR) * steel.fy || neck.fu < (WEAK.fu - NEAR) * steel.fu, base = id === 'test' ? St : id === 'quake' && steel ? Math.min(1.33 * Sd, 0.9 * steel.fy) : Sd, may = neck ? allowed(neck, id, x.ceil) : null, f = id === 'plate' || weak !== false || !(base > 0) ? 0 : Math.min(1, may / base);
-  const full = 2 * wall * (out + inside), nk = full * f, ask = Dp * t, has = shell + pad + nk, short = Math.max(0, ask - has), q = { id, t, need: ask, half, shell, pad, neck: nk, full, wall, inside, out, f, has, short, ok: short <= ask * TOL + 0.05, base, may, CA, welds: null };
+  const full = 2 * wall * (out + inside), nk = full * f, ask = Dp * t, has = shell + pad + nk, short = Math.max(0, ask - has), q = { id, t, need: ask, half, shell, bits, pad, neck: nk, full, wall, inside, out, f, has, short, ok: short <= ask * TOL + 0.05, base, may, CA, welds: null };
   if (id === 'quake' || !(Sd > 0) || !(base > 0)) return q;   // the welds have no stress of their own for an earthquake in 5.7.2.8
   // what goes through each: its part of the force of the whole reinforcement
   const part = has > 0 ? Math.min(1, ask / has) : 1, Fp = base * pad * part, Fn = base * nk * part, Sn = neck ? Math.min(Sd, allowed(neck, 'liquid', x.ceil)) : null, A = S.weld.neck, B = S.weld.pad, side = Math.PI * S.od / 2, arc = P ? outerArc(P.d, Dp) : 0;
@@ -65,7 +67,7 @@ function caseOf(x, id, half) {
 }
 
 export function areaOf(x) {
-  const { S, plates, i, limit = null } = x, Dp = S.hole, me = plates[i], out = { asked: S.need.big, by: me.needs ? 'calc' : 'plate', Dp, limit: null, cases: [], neckWhy: null, weldWhy: null, ok: true, fails: [], why: null, worst: null, free: null, quake: !!me.needs?.quake, lost: !!me.needs?.lost }; if (!out.asked) return out;
+  const { S, plates, i, limit = null } = x, Dp = S.hole, me = plates[i], out = { asked: S.need.big, by: me.needs ? 'calc' : 'plate', Dp, limit: null, cases: [], neckWhy: null, weldWhy: null, ok: true, fails: [], why: null, worst: null, free: null, Sd: x.Sd ?? null, neckOf: x.neck, mostPad: Math.min(THICKEST, x.most ?? Infinity), quake: !!me.needs?.quake, lost: !!me.needs?.lost }; if (!out.asked) return out;
   const ids = out.by === 'calc' ? ['liquid', 'test', 'quake'] : ['plate'], half = limit && limit.h < Dp - 0.05 ? Math.max(Dp / 2, limit.h) : Dp, run = (h) => ids.map((id) => caseOf(x, id, h)).filter(Boolean); out.cases = run(half); if (half < Dp) out.limit = { ...limit, h: half };
   if (out.by === 'calc') { if (!x.neck) out.neckWhy = 'steel'; else if (!(x.fy > 0 && x.fu > 0)) out.neckWhy = 'shell'; else if (out.cases.some((c) => c.f === 0)) out.neckWhy = 'weak'; }
   const welds = out.cases.filter((c) => c.id !== 'quake'), blind = welds.some((c) => !c.welds || c.welds.some((w) => w.ok === null)); if (blind) out.weldWhy = x.Sd > 0 ? 'neck' : 'steel';
@@ -79,11 +81,10 @@ export function areaOf(x) {
   if (out.by === 'calc') out.free = Math.min(...out.cases.map((c) => { const spare = Math.max(0, me.t - c.t); return c.t <= spare + 1e-9 ? Infinity : c.neck / (c.t - spare); })); return out;
 }
 
-const THICKEST = 40;   // the fillet round a pad grows no more than this (5.7.2.7)
 export function improve(x) {
   const { S, from = null } = x, me = x.plates[x.i], P = S.pad, most = Math.min(THICKEST, x.most ?? Infinity), far = Math.ceil(2 * S.hole / 5) * 5, out = [];
   const does = (d, t) => areaOf({ ...x, S: { ...S, pad: { d, t, bore: P.bore }, weld: { ...S.weld, pad: Math.min(THICKEST, me.t, t) } } }).ok === true, plates = (v) => { const l = []; for (let t = realPlate(v); t <= most + 0.05; t = realPlate(t + 0.2)) l.push(t); return l; }, put = (pd, pt, by) => out.push({ pd, pt, by });
   const t1 = plates(from ?? P.t).find((t) => does(P.d, t)); if (t1 !== undefined) put(P.d, t1, 'thick');
   if (from === null && P.t <= most + 0.05) for (let d = Math.ceil((P.d + 1) / 5) * 5; d <= far; d += 5) if (does(d, P.t)) { put(d, P.t, 'wide'); break; }
-  if (!out.length && (P.d < far || P.t > most)) { const d = Math.max(P.d, far), t = plates(from ?? Math.min(P.t, most)).find((q) => does(d, q)); if (t !== undefined) put(d, t, 'both'); } return out;
+  if (!out.length && (P.d < far || P.t > most)) { const d = Math.max(P.d, far), t = plates(from ?? (P.t > most ? THINNEST : P.t)).find((q) => does(d, q)); if (t !== undefined) put(d, t, 'both'); } return out;
 }
