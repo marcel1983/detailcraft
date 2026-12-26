@@ -59,6 +59,9 @@ import { normalLocks } from './frame-analytical.js';
 import { seismicFactors, sdsText } from './frame-factors.js';
 import { loadsPanel, cleanLoads } from './frame-loads-panel.js';      // 0.9 SU.1056b: Wind, Seismic site and ASCE 7 combinations blocks
 import { breakFrame } from './frame-breakit.js';
+import { assumedOf } from './frame-assumed.js';
+import { assumedBlock, lengthCell } from './frame-assumed-panel.js';
+import { BRACED, lengthEnds } from './frame-held.js';
 import { checkWelds, weldTables, FEXX_E70 } from './frame-weld.js';      // 0.10 SU.1811: Weld checks block
 import { jointWelds } from './frame-members.js';
 import { dynamicsPanel, cleanDyn } from './frame-dynamics-panel.js';      // 0.9 SU.1056: Response spectrum, Time history and Pushover blocks
@@ -825,9 +828,10 @@ export function framePanel(host) {
     out.push(el('div', { className: 'fa-row' },
       field(t('frame.des.f-ky'), numIn(D.ky, (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, ky: v })), { 'data-fa-des': 'ky' })),
       field(t('frame.des.f-kz'), numIn(D.kz, (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, kz: v })), { 'data-fa-des': 'kz' })),
+      field(t('frame.des.f-braced'), sel(D.braced || '', ['', ...BRACED].map((v) => [v, t('frame.des.braced-' + (v || 'unsaid'))]), (v) => set(t('frame.des.undo-settings'), (d) => { const { braced: _was, ...rest } = d; return v ? { ...rest, braced: v } : rest; }), { 'data-fa-des': 'braced' })),
       field(t('frame.des.f-lb'), numIn(D.lbRatio, (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, lbRatio: v })), { 'data-fa-des': 'lb' })),
       field(t('frame.des.f-defl'), numIn(D.deflLimit, (v) => set(t('frame.des.undo-settings'), (d) => ({ ...d, deflLimit: v })), { 'data-fa-des': 'defl' }))));
-    out.push(note(t('frame.des.lengths-note')));
+    out.push(note(t('frame.des.lengths-note')), note(t('frame.des.braced-note'), { 'data-fa-des-braced': '' }));
     if (D.code === 'en') {
       const kinds = ['live', 'roof', 'snow', 'wind'];
       out.push(el('details', { className: 'fa-na', 'data-fa-na': '' }, el('summary', {}, t('frame.des.na-h')),
@@ -858,7 +862,7 @@ export function framePanel(host) {
     const bent = deflRows(res).filter((m) => m.defl.ratio > 1).sort((x, y) => y.defl.ratio - x.defl.ratio);
     if (bent.length) out.push(note(t('frame.des.defl-over', { n: bent.length, lim: res.design.deflLimit, list: bent.slice(0, 8).map((m) => (host.member(m.defl.part)?.label || m.defl.part) + ' ' + (L ? L.small(m.defl.value) + ' ' + L.smallMark() : f2(m.defl.value) + ' mm') + ' (' + pct(m.defl.ratio) + ')').join(', ') }), { className: C.note + ' fa-warn', 'data-fa-des-defl': '' }));
     out.push(utilKey());
-    const rows = [...res.drawn].sort((x, y) => (y.util ?? -1) - (x.util ?? -1));
+    const rows = [...res.drawn].sort((x, y) => (y.util ?? -1) - (x.util ?? -1)), held = lengthEnds(res.members);
     out.push(table([t('frame.rep.member'), t('frame.rep.section'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs'), t('frame.des.set'), t('frame.des.len-both') + ' (' + (L ? L.mark() : 'mm') + ')'], [2, 6], rows.map((m) => {
       const id = host.member(m.id) ? m.id : null, lab = nameOf(m.id);
       const rgb = m.util === null ? null : utilRamp(m.util).map((v) => Math.round(v * 255)).join(',');
@@ -869,7 +873,7 @@ export function framePanel(host) {
         td(t('frame.des.st.' + m.status)),
         td(resultText(m, t)),
         td(m.status === 'not-checked' ? '' : (m.sets.find((q) => q.set === m.set)?.name || '')),
-        td(m.Lcy ? [m.Lcy, m.Lcz].map((v) => (L ? L.num(v) : String(Math.round(v)))).join(' / ') : '', 1));
+        el('td', { className: 'n' }, lengthCell({ el, t, nameOf, len: distText }, held.get(m.id), m.Lcy ? [m.Lcy, m.Lcz].map((v) => (L ? L.num(v) : String(Math.round(v)))).join(' / ') : '')));
     }), { 'data-fa-des-table': '' }));
     out.push(note(t('frame.des.lengths-unverified'), { 'data-fa-des-lengths': '' }));
     out.push(note(t('frame.des.signs')));
@@ -940,7 +944,7 @@ export function framePanel(host) {
     for (const q of lostNow()) out.push(el('p', { className: C.note + (q.level === 'note' ? '' : ' fa-warn'), 'data-fa-lost': q.kind }, q.text,
       ...(q.case !== undefined || q.support !== undefined ? [' ', link(t('frame.ui.remove'), () => dropLost(q), { 'data-fa-lost-drop': '' })] : [])));
     if (result.error) { out.push(el('p', { className: C.error, role: 'alert', 'data-fa-error': '' }, errorText(result))); const ends = looseBlock(); if (ends) out.push(ends); return out; }
-    out.push(boxBlock());
+    out.push(boxBlock(), assumedBlock({ el, t, C, host, head, link, note, nameOf }, assumedOf({ frame: result.frame, sol: result.sol, analysis: current(), steel: designNow() })));
     const sol = result.sol, keys = Object.keys(sol.results);
     out.push(el('div', { className: 'fa-row' },
       field(t('frame.ui.f-show'), sel(setKey, keys.map((k) => [k, (k.startsWith('combo:') ? t('frame.ui.combo-prefix') : '') + sol.results[k].name]), (v) => { setKey = v; modeShown = 0; draw(); rerender(); }, { 'data-fa-set': '' })),

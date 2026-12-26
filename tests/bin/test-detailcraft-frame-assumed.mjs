@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+/* SPDX-License-Identifier: Apache-2.0 */
+/**
+ * test-detailcraft-frame-assumed.mjs — what the program assumed, line by line; what holds each end of the lengths used; and a column with K = 1 in a frame that may sway, which is told
+ * as checked only in part until somebody says that the frame is braced or gives its K. The worked portal is held against figures got another way: the closed equations of a pushed bar
+ * (sine and cosine), worked apart from this program. The word kept in the file, undone, merged, and taken out of the copy for 0.10. No browser but a small stand-in, invented models only.
+ *   node bin/test-detailcraft-frame-assumed.mjs
+ */
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), APP = path.join(ROOT, 'public_html/assets/apps/detailcraft/dev'), load = (f) => import(pathToFileURL(path.join(APP, f)).href);
+let bad = 0, n = 0; const ok = (v, what) => { n++; if (!v) { bad++; console.log('FAIL ' + what); } }, eq = (a, b, what) => ok(JSON.stringify(a) === JSON.stringify(b), `${what}: ${JSON.stringify(a)} for ${JSON.stringify(b)}`), near = (a, b, tol, what) => ok(Math.abs(a - b) <= tol * Math.abs(b), `${what}: ${a} for ${b}`);
+class Node { constructor(tag) { Object.assign(this, { tag, tagName: tag.toUpperCase(), children: [], dataset: {}, attrs: {}, style: {}, on: {}, parentNode: null, classList: { add() {}, remove() {}, toggle() {}, contains: () => false } }); } append(...x) { for (const c of x.flat()) if (c != null && c !== false) { this.children.push(c); if (c instanceof Node) c.parentNode = this; } } replaceChildren(...x) { this.children = []; this.append(...x); } setAttribute(k, v) { this.attrs[k] = v; } removeAttribute(k) { delete this.attrs[k]; } addEventListener(k, f) { this.on[k] = f; } focus() { Node.focused = this; }
+  get text() { return this.children.map((c) => (c instanceof Node ? c.text : String(c))).join(''); } all(f, out = []) { for (const c of this.children) if (c instanceof Node) { if (f(c)) out.push(c); c.all(f, out); } return out; }
+  querySelector(s) { const p = s.split(',').map((q) => /\[([\w-]+)(?:="([^"]*)")?\]/.exec(q)); return this.all((c) => p.some(([, k, v]) => c.attrs[k] !== undefined && (v === undefined || c.attrs[k] === v)))[0] || null; } }
+globalThis.document ??= { createElement: (t) => new Node(t), createElementNS: (_, t) => new Node(t), createTextNode: (t) => String(t), addEventListener() {} }; globalThis.Node ??= Node;
+const el = (tag, props, ...kids) => { const e = new Node(tag); for (const [k, v] of Object.entries(props || {})) { if (k.startsWith('on')) e.on[k.slice(2)] = v; else e.attrs[k] = v; } e.append(...kids); return e; };
+const words = Object.fromEntries(['en', 'es-MX', 'es-ES'].map((l) => [l, JSON.parse(fs.readFileSync(path.join(APP, 'lang', l + '.json'), 'utf8'))]));
+const say = (l) => (k, v = {}) => { let s = words[l][k]; if (s === undefined) return '??' + k; if (typeof s === 'object') s = s[v.n === 1 ? 'one' : 'other']; return s.replace(/\{(\w+)\}/g, (m, q) => (v[q] ?? m)); }, t = say('en');
+const I18n = await load('i18n.js'); I18n.init({ strings: words.en });
+const AN = await load('analysis.js'), FD = await load('frame/frame-design.js'), FS = await load('frame/frame-solve.js'), FH = await load('frame/frame-held.js'), FA = await load('frame/frame-assumed.js'), FP = await load('frame/frame-panel.js'), Md = await load('model.js'), NW = await load('analysis-newer.js'), Me = await load('cmp-merge.js'), { olderModel } = await load('older-copy.js'), { build } = await load('build.js'), { markParts } = await load('marks.js');
+
+const mem = (id, type, profile, start, end, more = {}) => ({ id, name: id, type, profile, start, end, rotation: 0, material: 'A992', ...more }), state = (members) => ({ name: 't', members, connections: [], profiles: [], plates: [] });
+const an = (o = {}) => AN.cleanAnalysis({ ...AN.ANALYSIS_DEFAULTS((k) => k), beamEnds: 'rigid', ...o }), push = (at, F) => ({ type: 'node', at, F }), held = (at, bits) => ({ at, fix: bits.map(Boolean) });
+const D = (loads) => [{ id: 'D', name: 'Dead', kind: 'dead', selfWeight: 0, loads }], U = [{ id: 'U', name: 'U', limit: 'strength', clause: 'x', factors: [{ case: 'D', f: 1 }] }];
+const run = (X, a, design = {}) => { const r = AN.analyse(state(X), a), sol = a.secondOrder ? FS.solveFrame(r.frame.model, { secondOrder: true }) : r.sol, code = design.code || 'asce-aisc'; return { frame: r.frame, sol, res: FD.checkFrame(r.frame.model, sol, { code, ...design }) }; };
+const row = (r, id) => r.res.drawn.find((m) => m.id === id), sways = (m) => (m.partial || []).some((w) => w.startsWith('sway'));
+
+// the worked portal: pinned bases, W12x50 columns of 4 m, W16x26 beam of 8 m, 1,200 kN on each column, 15 kN sideways; out of its plane the tops are held
+const portal = [mem('A', 'column', 'W12x50', [0, 0, 0], [0, 0, 4000]), mem('C', 'column', 'W12x50', [8000, 0, 0], [8000, 0, 4000]), mem('B', 'beam', 'W16x26', [0, 0, 4000], [8000, 0, 4000])];
+const tops = [[0, 0, 4000], [8000, 0, 4000]].map((p) => held(p, [0, 1, 0, 0, 0, 0])), loads = [push([0, 0, 4000], [15000, 0, -12e5, 0, 0, 0]), push([8000, 0, 4000], [0, 0, -12e5, 0, 0, 0])], P = (more = {}) => an({ bases: 'pinned', supports: tops, cases: D(loads), combos: U, ...more });
+{
+  // K from x tan x = 6 (Ib / Lb) / (Ic / Lc), x = π / K
+  const I = (p) => ({ W12x50: 391, W16x26: 301 })[p], G = 6 * (I('W16x26') / 8000) / (I('W12x50') / 4000); let lo = 1e-6, hi = Math.PI / 2 - 1e-9; for (let k = 0; k < 90; k++) { const m = (lo + hi) / 2; if (m * Math.tan(m) < G) lo = m; else hi = m; } const K = Math.PI / lo; near(K, 2.8064, 1e-3, 'K of the portal');
+  const one = run(portal, P()), two = run(portal, P({ secondOrder: true })), full = run(portal, P({ secondOrder: true }), { ky: 2.81 });
+  for (const [r, u, what] of [[one, 0.7338, 'first order, K = 1'], [two, 0.7959, 'second order, K = 1'], [full, 0.8389, 'second order, K = 2.81']]) near(Math.max(row(r, 'A').util, row(r, 'C').util), u, 0.006, what);
+  for (const id of ['A', 'C']) { eq([row(one, id).status, row(one, id).partial], ['partial', ['sway']], id + ': not told to pass'); eq([row(two, id).status, row(two, id).partial], ['partial', ['sway-second']], id + ': nor with second order alone'); eq(row(full, id).status, 'ok', id + ': with its K it is'); }
+  ok(!sways(row(one, 'B')), 'the beam is not asked'); ok(/sway of the frame: not included/.test(t('frame.des.why.sway')), 'in the words of it');
+  eq(run(portal, P(), { braced: 'both' }).res.counts.partial, 0, 'somebody said that it is braced'); eq(row(run(portal, P(), { braced: 'strong' }), 'A').status, 'ok', 'braced for the strong axis is enough: supports hold the tops the other way'); eq(row(run(portal, P(), { braced: 'weak' }), 'A').status, 'partial', 'the other way is not');
+  eq(row(run(portal, P(), { overrides: { A: { ky: 1 } } }), 'A').status, 'ok', 'K = 1 given to the column itself is somebody\'s word'); eq(row(run(portal, P(), { overrides: { A: { ky: 1 } } }), 'C').status, 'partial', 'and only for that one');
+  eq(row(one, 'A').util, row(run(portal, P(), { braced: 'both' }), 'A').util, 'the figure is the same said or not');
+  const loose = run(portal, P({ supports: tops.concat([held([0, 0, 0], [1, 1, 1, 1, 0, 1]), held([8000, 0, 0], [1, 1, 1, 1, 0, 1])]) }), { ky: 2.81 }); eq(row(loose, 'A').status, 'ok', 'tops and feet held sideways');
+  const en = run(portal, P(), { code: 'en', overrides: { A: { grade: 'S355' } } }); eq(row(en, 'A').partial.filter((w) => w.startsWith('sway')), ['sway'], 'the Eurocode too');
+  const pulled = run(portal, P({ cases: D([push([0, 0, 4000], [0, 0, 1e5, 0, 0, 0]), push([8000, 0, 4000], [0, 0, 1e5, 0, 0, 0])]) })); ok(!sways(row(pulled, 'A')), 'a pulled column is not asked');
+}
+{ // columns that cannot lean, or whose own K is 1
+  const top = [[0, 0, 4000], [8000, 0, 4000]], fix = (bits) => P({ supports: top.map((p) => held(p, bits)) });
+  ok(!sways(row(run(portal, fix([1, 1, 0, 0, 0, 0])), 'A')), 'both ends held by supports both ways'); ok(sways(row(run(portal, fix([0, 0, 0, 0, 0, 0]).supports ? P({ supports: [], bases: 'fixed' }) : null), 'A')), 'held only at the foot');
+  // a column pinned at both ends leans on the fixed ones beside it: they are asked, it is not
+  const X = [mem('A', 'column', 'W12x50', [0, 0, 0], [0, 0, 4000]), mem('L', 'column', 'W12x50', [8000, 0, 0], [8000, 0, 4000]), mem('B', 'beam', 'W16x26', [0, 0, 4000], [8000, 0, 4000])], a = an({ bases: 'fixed', supports: [...top.map((p) => held(p, [0, 1, 0, 0, 0, 0])), held([8000, 0, 0], [1, 1, 1, 0, 0, 1])], ends: [{ member: 'B', end: 'end', kind: 'pinned' }], cases: D(loads), combos: U }), r = run(X, a); ok(sways(row(r, 'A')) && !sways(row(r, 'L')), 'the one that leans on it: ' + JSON.stringify([row(r, 'A').partial, row(r, 'L').partial]));
+  const mast = run([X[0]], an({ cases: D([push([0, 0, 4000], [0, 0, -1e5, 0, 0, 0])]), combos: U })); eq(row(mast, 'A').partial, ['free-end-k'], 'a free end has its own words, once');
+  const rake = run([mem('A', 'beam', 'W12x50', [0, 0, 0], [6000, 0, 3000]), mem('Q', 'beam', 'W12x50', [6000, 0, 3000], [12000, 0, 0])], an({ supports: [held([0, 0, 0], [1, 1, 1, 1, 0, 0]), held([12000, 0, 0], [1, 1, 1, 1, 0, 0])], cases: D([push([6000, 0, 3000], [0, 0, -1e5, 0, 0, 0])]), combos: U })); ok(!rake.res.drawn.some(sways), 'a sloped beam is no column');
+}
+{ // what holds each end
+  const X = [mem('A', 'column', 'W12x50', [0, 0, 0], [0, 0, 6000]), mem('G', 'beam', 'W12x26', [0, 0, 3000], [0, 5000, 3000]), mem('H', 'column', 'W12x50', [0, 5000, 0], [0, 5000, 6000]), mem('B', 'beam', 'W16x26', [0, 0, 6000], [8000, 0, 6000]), mem('C', 'column', 'W12x50', [8000, 0, 0], [8000, 0, 6000]), mem('E', 'beam', 'W16x26', [0, 0, 6000], [0, 5000, 6000])];
+  const r = run(X, an({ cases: D([push([0, 0, 6000], [0, 0, -3e5, 0, 0, 0])]), combos: U })), L = FH.lengthEnds(r.res.members), a = L.get('A'); ok(r.res.ok, 'it is checked: ' + r.res.error);
+  const flat = a.map((q) => [Math.round(q.Lcy), Math.round(q.Lcz), q.strong.map((e) => e.map((h) => h.kind + ':' + (h.kind === 'member' ? h.id : ''))), q.weak.map((e) => e.map((h) => h.kind + ':' + (h.kind === 'member' ? h.id : '')))]);
+  const long = flat.filter((f) => f.slice(0, 2).includes(6000)); eq(long.length, 2, 'the column in two pieces: ' + JSON.stringify(flat)); for (const f of flat) { const whole = f[0] === 6000 ? 2 : 3, half = 5 - whole; eq(f[whole], [['support:'], ['member:' + (f[0] === 6000 ? 'B' : 'B')].map((s) => (f[whole][1][0] === 'member:E' ? 'member:E' : s))], 'the long way: from the support to the beam at the top'); ok(f[half].flat().includes('member:G'), 'the short way stops at the girt'); }
+  const w = FA.lengthText(a[0], t, (id) => 'n-' + id, (v) => Math.round(v) + ' mm'); ok(/held by: a support – n-|held by: n-G – /.test(w.strong + w.weak) && /3000 mm/.test(w.strong + w.weak) && /Lb/.test(w.lb), 'in words: ' + JSON.stringify(w));
+  const beam = L.get('B')[0]; ok(beam.weak.flat().every((h) => ['member', 'end'].includes(h.kind)), 'a beam is held at the columns it ends on: ' + JSON.stringify(beam.weak));
+  const fl = run(X, an({ concrete: { floors: [{ id: 'F1', name: 'F1', z: 6000, w: 0 }] }, cases: D([push([0, 0, 6000], [0, 0, -3e5, 0, 0, 0])]), combos: U })); ok(FH.lengthEnds(fl.res.members).get('A').some((q) => q.strong.flat().some((h) => h.kind === 'floor')), 'a floor');
+  const A = FA.assumedOf({ frame: r.frame, sol: r.sol, analysis: an(), steel: r.res }), keys = A.map((q) => q.key); eq(keys, ['rigid', 'base-fixed', 'k', 'sway', 'lengths', 'lb-whole', 'first', 'no-floors'], 'the lines');
+  eq([A[0].vars.n, A[1].vars.n, A[3].parts.sort()], [9, 3, ['A', 'C', 'H']], 'rigid ends counted by hand (three beams of two ends, three tops), three bases, the columns that are pushed'); ok(FA.assumedOf({ frame: fl.frame, sol: fl.sol, analysis: an({ fem: { pieces: 4 } }), steel: null }).map((q) => q.key).join().endsWith('no-check,first,floors,pieces'), 'a floor, the pieces, and no check yet');
+  const pin = run(X, an({ ends: [{ member: 'B', end: 'start', kind: 'pinned' }], bases: 'pinned', supports: [held([0, 0, 0], [1, 1, 1, 1, 1, 1])], cases: D([]), combos: U })), e = FA.endsOf(pin.frame.model, pin.frame.parts); eq([e.pinned, e.supports.n], [[['B', 'start']], { fixed: 1, pinned: 2, other: 0 }], 'one end pinned, one base fixed');
+  for (const l of ['en', 'es-MX', 'es-ES']) { const T = FA.assumedTable(FA.assumedOf({ frame: fl.frame, sol: fl.sol, analysis: an({ fem: { pieces: 1 } }), steel: fl.res }), say(l)), s = JSON.stringify(T); ok(!/\?\?|\{\w+\}/.test(s), l + ': ' + s); ok(!/approv|complies|aprob|cumple/i.test(s), l + ': approves nothing'); }
+}
+{ // kept
+  const m = new Md.Model(); const a = an({ design: { code: 'asce-aisc' } }); m.change('a', (tx) => { tx.s.analysis = a; return true; }); const before = m.toJSON(), ver = (x) => JSON.parse(x.toJSON()).version; ok(!/braced/.test(before) && ver(m) < 42, 'not said: the file is as it was, ' + ver(m));
+  m.change('b', (tx) => { tx.s.analysis = AN.cleanAnalysis({ ...tx.s.analysis, design: { ...tx.s.analysis.design, braced: 'both' } }); return true; }); eq(ver(m), Md.VERSION_SAID, 'said: file version 46'); eq(Md.VERSION_SAID, 46, 'which is');
+  const q = new Md.Model(); q.load(m.toJSON()); eq(q.state.analysis.design.braced, 'both', 'opened'); eq(q.toJSON(), m.toJSON(), 'and saved the same'); for (const v of ['x', true, 1, {}, ['both'], '__proto__']) eq(FD.cleanDesign({ code: 'en', braced: v }).braced, undefined, 'a file of a stranger: ' + JSON.stringify(v));
+  const old = olderModel(m, { built: build(m.state), marks: markParts(build(m.state)) }); ok(old.model && old.frame && !/braced/.test(old.model.toJSON()), 'the copy for 0.10 goes without it, and it is said'); eq(NW.withoutNewerAnalysis(JSON.parse(before)), null, 'nothing to take out of one that says nothing');
+  for (const v of [43, 44, 45, 47]) { let no = ''; try { Md.readModel({ ...JSON.parse(m.toJSON()), version: v }); } catch (x) { no = x.message; } ok(no, 'version ' + v + ' is refused'); }
+  const b0 = new Md.Model(); b0.load(before); const r = Me.merge3(b0.state, m.state, b0.state); eq(r.state.analysis.design.braced, 'both', 'a merge takes the word of the one that gave it'); m.undo(); ok(m.toJSON() === before, 'undone');
+}
+{ // on the panel
+  let a = P({ design: { code: 'asce-aisc' } }), v = 1, picked = null, said = ''; const X = portal, names = { A: 'C-1', C: 'C-2', B: 'V-1' };
+  const host = { el, t, cls: { block: 'b', note: 'n', head: 'h', table: 't', btn: 'x', primary: 'p', link: 'l', select: 's', input: 'i', error: 'e' }, version: () => v, analysis: () => structuredClone(a), setAnalysis: (_, next) => { a = AN.cleanAnalysis(next); v++; return true; }, analyse: () => AN.analyse(state(X), a), selection: () => [], member: (id) => { const m = X.find((q) => q.id === id); return m ? { ...m, label: names[id] } : null; }, select: (id) => { picked = [id]; }, selectMany: (ids) => { picked = ids; }, print: (s) => { said = s; }, download: () => true, fileName: () => 'f', show: () => ({}), hide() {}, rerender() {}, design: true };
+  const panel = FP.framePanel(host), draw = () => { const root = new Node('div'); root.append(...panel.panel()); return root; }, hit = (root, k, val) => { const b = root.querySelector(val === undefined ? `[${k}]` : `[${k}="${val}"]`); b.on.click({ target: b, currentTarget: b }); return b; };
+  ok(!draw().querySelector('[data-fa-assumed]'), 'nothing before a run'); panel.runDesign(); let root = draw(); const list = root.querySelector('[data-fa-assumed]'); ok(list && list.text.includes('What the program assumed'), 'the list is beside the results'); eq(list.all((c) => c.attrs['data-fa-assume']).map((c) => c.attrs['data-fa-assume']), ['rigid', 'base-pinned', 'base-other', 'k', 'sway', 'lengths', 'lb-whole', 'first', 'no-floors'], 'its lines');
+  hit(root, 'data-fa-assume-show', 'sway'); eq([picked.sort(), said], [['A', 'C'], '2 members selected: C-1, C-2.'], 'Show selects the columns');
+  for (const [k, key, val] of [['sway', 'data-fa-des', 'braced'], ['k', 'data-fa-des', 'ky'], ['rigid', 'data-fa-setting', 'beamEnds'], ['base-pinned', 'data-fa-setting', 'bases'], ['lb-whole', 'data-fa-des', 'lb'], ['first', 'data-fa-second', '']]) { Node.focused = null; hit(root, 'data-fa-assume-change', k); eq(Node.focused?.attrs[key], val, 'Change goes to the setting of ' + k); }
+  said = ''; hit(root, 'data-fa-assume-change', 'no-floors'); ok(said === t('frame.assume.no-field'), 'where the app has no such setting it says so');
+  ok(root.querySelector('[data-fa-held="A"]').text.includes('held by: a support – V-1') && /4000 mm/.test(root.querySelector('[data-fa-held="A"]').text), 'the lengths of a result say what holds them: ' + root.querySelector('[data-fa-held="A"]').text);
+  const s = root.querySelector('[data-fa-des="braced"]'); s.on.change({ target: { value: 'both' } }); eq(a.design.braced, 'both', 'said'); panel.runDesign(); root = draw(); ok(!root.querySelector('[data-fa-assume="sway"]') && root.querySelector('[data-fa-assume="braced-both"]') && panel.design.counts.partial === 0, 'and the columns are whole'); root.querySelector('[data-fa-des="braced"]').on.change({ target: { value: '' } }); ok(!('braced' in a.design), 'taken back');
+}
+console.log(bad ? `${bad} of ${n} failed` : `ok, ${n} checks`); process.exit(bad ? 1 : 0);
