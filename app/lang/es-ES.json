@@ -19727,7 +19727,7 @@
   "gen.tank.quake.note.circle": "El círculo de los anclajes se toma igual al diámetro del tanque; uno mayor tira menos.",
   "gen.tank.quake.note.anchor-none": "Las cuentas no dejan tirón en los anclajes.",
   "gen.tank.quake.note.two-n": "Se escribieron {a} anclajes para el sismo y {b} para el viento: el tanque lleva un solo juego. Ponga el mismo número.",
-  "gen.tank.quake.note.anchor-draw": "Los anclajes, sus sillas y su lugar todavía no se dibujan ni se revisan.",
+  "gen.tank.quake.note.anchor-draw": "Los anclajes, sus silletas y su lugar todavía no se dibujan ni se revisan.",
   "gen.tank.quake.note.pull-wind": "El viento tira más de cada anclaje: {a}, contra {b} del sismo. No se suman.",
   "gen.tank.quake.note.pull-quake": "El sismo tira más de cada anclaje: {b}, contra {a} del viento. No se suman.",
   "gen.tank.quake.note.pull-both": "El esfuerzo que se permite en un anclaje no es el mismo para el viento y para el sismo: cada tirón se revisa con el suyo.",
