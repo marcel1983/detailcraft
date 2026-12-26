@@ -20816,7 +20816,7 @@
   "gen.tank.area.step.no-weld": "Welds: not checked, API 650 gives them no stress of their own for an earthquake",
   "gen.tank.area.step.unread": "its strengths are the usual ones of that steel, not read in its own specification",
   "gen.tank.area.note": "Not counted: the welds, the flange and what the neck reaches inside the shell. Dp: hole in the shell; h: how far counts over and under the center; tr: thickness that the course needs; the forces are those of one side of the upright line through the center.",
-  "sheet.gen.tank.nozzles.title": "Openings in the shell {id}",
+  "sheet.gen.tank.nozzles.title": "Tank {id}: openings in the shell",
   "sheet.gen.tank.nozzles.sub": "Openings",
   "sheet.gen.tank.nozzles.many": "({n} alike)",
   "sheet.gen.tank.nozzles.views": "Cut through its center, {a}; seen from outside, {b}",

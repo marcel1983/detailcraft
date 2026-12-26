@@ -8,7 +8,7 @@ keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 
 
 {{ui:From a form}} in the {{ui:Place}} group makes the **shell** of a welded tank that stands upright: courses of rolled plate, one over the other, each with its own height, thickness and steel. What it makes is ordinary steel, numbered, drawn and listed like any other [rolled plate](topic:rolled-and-twisted-plates).
 
-It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top**, **stiffening rings** and [anchor rods with their chairs](topic:tank-anchors). It draws [three sheets of the tank](topic:tanks#the-sheets-of-the-tank) and writes its [calculation report](topic:tanks#the-calculation-report). [Manholes, nozzles and couplings](topic:tanks#manholes-nozzles-and-couplings) go in from a list. The roof and ladders are not built yet.
+It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top**, **stiffening rings** and [anchor rods with their chairs](topic:tank-anchors). It draws [the sheets of the tank](topic:tanks#the-sheets-of-the-tank) and writes its [calculation report](topic:tanks#the-calculation-report). [Manholes, nozzles and couplings](topic:tanks#manholes-nozzles-and-couplings) go in from a list. The roof and ladders are not built yet.
 
 ## Make one
 
@@ -40,7 +40,7 @@ With API 650 (13th edition, March 2020, with Errata 1) or ANSI/AWWA D100-21, the
 - Without a standard nothing is calculated, and the form says that nobody checked the thicknesses.
 
 :::warning
-This is an aid, not an approval. Pressure or vacuum, the reinforcement of openings, foundation and more are **not checked**, and [the wind](topic:tanks#the-wind) and [the earthquake](topic:tanks#the-earthquake) only when somebody gives them: the form lists them each time. The responsible engineer decides which edition of the standard the tank needs, and has to review the tank.
+This is an aid, not an approval. Pressure or vacuum, the loads of the pipes on the openings, foundation and more are **not checked**, and [the wind](topic:tanks#the-wind) and [the earthquake](topic:tanks#the-earthquake) only when somebody gives them: the form lists them each time. The responsible engineer decides which edition of the standard the tank needs, and has to review the tank.
 :::
 
 ## The wind
@@ -158,7 +158,7 @@ The strength of these welds is **not checked**. That of the top angle and of the
 
 ## Manholes, nozzles and couplings
 
-Open {{ui:Openings: manholes, nozzles, couplings}} in the form and press one of the buttons, such as **+ Manhole 600 mm** or **+ Nozzle NPS 4**. It goes in where there is room for it: at the least height of its size, and at the free angle nearest to 0°. In a form that is not filled in yet the place is looked for with what is known so far, and the line below says so: look at it again at the end. Then give each one its name, size, height, angle and projection.
+Open {{ui:Openings: manholes, nozzles, couplings}} in the form and press one of the buttons, such as **+ Manhole 600 mm** or **+ Nozzle NPS 4**. It goes in where there is room for it: at the least height of its size, and at the free angle nearest to 0°. In a form that is not filled in yet the place is looked for with what is known so far, and the line below says so: look at it again at the end. Then give each one its name, size, height, angle and projection. {{ui:Sizes by family}} lists every size of the tables with its hole, pad, flange and least height, and its **+** puts one in. Each opening has its own row: press it to open or close its fields.
 
 - **Heights** go from the underside of the shell to the center. **Angles** go counterclockwise from 0° of the tank. The **projection** goes from the outside of the shell to the face of the flange; blank, it takes the usual one.
 - With **API 650, 13th edition**, everything else comes from its metric tables: neck, hole in the shell, reinforcing pad, flange, bolts, cover and fillets. The cover of a manhole is calculated for the liquid (5.7.5.6). You can type any of them under {{ui:Own sizes (blank: from the table)}}; when one is less than the standard asks, the form says so.
@@ -170,15 +170,28 @@ For each one the program makes the hole in the shell plate, the round pad rolled
 **Where it stands.** The table under the form, also in the calculation report, gives the clear distance from the edge of its weld to the upright seam, the level seams, the weld at the bottom, the nearest chair, ring and opening, beside what the standard asks. When one is too near a seam, the form says by how much and which angle or height is free, and makes it as you typed it. What cannot be made is refused, also with the free place: across a seam, in a chair or a ring, over another opening, or past the edge of the shell.
 
 :::warning
-The **area of reinforcement is not checked**, nor the loads of the pipes, the bolts and the gaskets. The pads have the sizes of the tables. The engineer has to review them.
+The loads of the pipes, the bolts and the gaskets are **not checked**. The engineer has to review them, and the reinforcement below.
 :::
+
+### The area of reinforcement
+
+A hole takes steel away from the shell, and the steel around it has to make up for it. With **API 650, 13th edition**, the program works this out for each opening over NPS 2 (5.7.2), and shows it in the form, in the calculation report with its steps, and on the sheet of the openings:
+
+- **What is asked:** the diameter of the hole times the thickness the shell needs at that height, for the liquid, for the water test and for an earthquake when you give one. The corrosion allowance is taken off first.
+- **What there is:** what the shell has to spare beside the hole, the pad, and the neck near the shell. Each counts only within the limits of the clause, and a weaker steel counts for less.
+- **The welds** that carry the pad and the neck have to bring that load. With an earthquake their strength is not checked, and the list of what is not checked says so.
+- **The largest hole without a pad** is told for each one.
+
+When it is not enough, the form says how much is missing and what thickness or diameter of pad would do. **It never changes what you typed**: write it under {{ui:Own sizes (blank: from the table)}} yourself. When it can only be said in part, because the steel of the shell or a size is not known, it reads {{ui:Not checked}}.
+
+When the reinforcement of two openings meets, none is counted twice: the one that lacks it is told to move away.
 
 - The report also lists what API 650 asks at least of each opening, with its table or clause, and how the cover and flange of a manhole come out (5.7.5.6).
 - With a pad, the hole in the shell is at least 13 mm wider than the neck (figure 5.7b). The symbol of the weld between them gives that real opening as its root: the pad stays behind it.
 - The flanges of the nozzles are rings cut from plate with the sizes of API 650 (table 5.8a). The standard takes those of ASME B16.5 unless the buyer says otherwise (5.7.6.1): confirm it before you cut or buy them.
 - Two pads too near each other need one pad for both, and this is not made: move one.
 - A shell over a certain thickness needs heat treatment of the plate with its opening (5.7.4). The form says when, and its welding is for the engineer.
-- **Not made yet:** handles, gaskets, the hinge or davit of a heavy cover, raised faces, threads of couplings, low nozzles that touch the bottom, cleanout doors, openings over a seam, nozzles over NPS 24, and a sheet with the details of each opening.
+- **Not made yet:** handles, gaskets, the hinge or davit of a heavy cover, raised faces, threads of couplings, low nozzles that touch the bottom, cleanout doors, openings over a seam, and nozzles over NPS 24. The 5-hole flange of 4 in. of bolted tanks (API 12B, AWWA D103) is not in the table.
 - Up to 40 openings in a tank and 12 in one plate.
 
 ## The sheets of the tank
@@ -188,6 +201,7 @@ They come with the other drawings. For tank 1:
 - **`TK-1.1`, general.** The elevation seen from 270°, and the plan with its degrees, the north arrow and the upright seams of the first course. Beside them, the data and who gave it, the table of the courses, the weights and the capacity; below, the notes, what fails, what the buyer has to approve (such as an inch plate in place of a metric one) and what was not checked.
 - **`TK-1.2`, shell unrolled.** The shell laid flat, **seen from outside**: every plate with its mark, the seams, the heights and thicknesses, the top angle, the rings, the openings and a scale of degrees. Angles go counterclockwise from above, so they grow to the right. The distance of each seam from 0° is measured along the outside face of its own course, to the middle of the seam: mark it there with a tape. The joints are cut through, with the symbols of their welds. The figures under the shell are the seams of the first course, and those over it the seams of the top one; the rest are in the table. A mark that has no room on its plate is at the right, beside its course. On a small sheet the joints and the notes with no room go on a second one, `TK-1.2-2`, and the first says so. With openings, their table gives the plate, angle, distance from 0°, height and hole of each, with the marks of its pieces; when it does not fit it goes on a sheet of its own.
 - **`TK-1.3`, bottom**, only when the tank has one.
+- **`TK-1.7`, openings**, only when it has any, with one more sheet when they do not fit (`TK-1.7-2`). Each one is cut through its center and seen from outside, with its neck, pad, telltale hole, flange, cover, bolt holes, welds and dimensions, and a larger detail of the neck at the shell. Equal ones are drawn once with their names and how many. The table gives sizes, bolts, the area asked and the area there is.
 - **`TK-1.6`, anchor plan**, only when it has anchors: see [The anchor plan](topic:tank-anchors#the-anchor-plan).
 
 A tank made with an older version gets the first two sheets when you open {{ui:Drawings}}. The other sheets keep their number and their revision.

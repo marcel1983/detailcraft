@@ -20688,7 +20688,7 @@
   "gen.tank.area.step.no-weld": "Soldaduras: sin revisar, API 650 no les da un esfuerzo propio para el sismo",
   "gen.tank.area.step.unread": "sus resistencias son las usuales de ese acero, no leídas en su propia especificación",
   "gen.tank.area.note": "No se cuentan las soldaduras, la brida ni lo que el cuello entra en el tanque. Dp: agujero del cuerpo; h: hasta dónde cuenta arriba y abajo del centro; tr: espesor que necesita el anillo; las fuerzas son las de un lado de la línea vertical que pasa por el centro.",
-  "sheet.gen.tank.nozzles.title": "Aberturas del cuerpo {id}",
+  "sheet.gen.tank.nozzles.title": "Tanque {id}: aberturas del cuerpo",
   "sheet.gen.tank.nozzles.sub": "Aberturas",
   "sheet.gen.tank.nozzles.many": "({n} iguales)",
   "sheet.gen.tank.nozzles.views": "Corte por su centro, {a}; vista desde fuera, {b}",
