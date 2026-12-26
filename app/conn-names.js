@@ -7,6 +7,7 @@
  *   jointWhere(state, marks, conn)  'b1–c1, A/2, Level 1', also for a place that has no joint yet
  *   byName(text, state, marks)      a message with the numbers in it replaced: 'm14' by the mark 'b3', 'j42' by 'j42 (Shear tab b3–c1, A/2, Level 1)'. A number that is
  *                                   no member or connection of the model, or has no mark, stays
+ *   jointAt(state, conn, look?)     { place, level, z } the same place in parts · levelAt(state, z)
  *   namer(state, marks, t)          t(key, vars) whose words went through byName
  */
 import { t, has as hasKey } from './i18n.js';
@@ -19,11 +20,16 @@ export function kindWords(conn) {
   const own = ['sheet.field.' + (kindHas(conn, 'called') || connKind(conn)), 'app.props.' + connKind(conn)].find(hasKey);
   return own ? t(own) : conn.type;
 }
-/** Where it is: the grids of its column, else of the joint itself, and the level there. */
+/** The level a height is at: the one of the project within 300 mm, the nearest; else null. */
+export const levelAt = (state, z) => (state.levels || []).reduce((b, l) => (Math.abs(l.z - z) <= 300 && (!b || Math.abs(l.z - z) < Math.abs(b.z - z)) ? l : b), null);
+/** Where it is: { place: the grids of its column, else of the joint itself, level: that of levelAt or null, z }; look (anchorOf's): for who asks for many. */
+export function jointAt(state, conn, look = null) {
+  const P = anchorOf(state, { kind: 'conn', id: conn.id }, look); if (!P) return null;
+  const c = look ? look.member(conn.column) : state.members.find((m) => m.id === conn.column), at = c?.type === 'column' ? [c.start[0], c.start[1], P[2]] : P;
+  return { place: placeOf(state, at, at), level: levelAt(state, P[2]), z: P[2] };
+}
 function placeWords(state, conn) {
-  const P = anchorOf(state, { kind: 'conn', id: conn.id }); if (!P) return '';
-  const col = state.members.find((m) => m.id === conn.column && m.type === 'column'), at = col ? [col.start[0], col.start[1], P[2]] : P, lv = (state.levels || []).reduce((b, l) => (Math.abs(l.z - P[2]) <= 300 && (!b || Math.abs(l.z - P[2]) < Math.abs(b.z - P[2])) ? l : b), null);
-  return placeOf(state, at, at) + ', ' + (lv ? lv.name : (P[2] >= 0 ? '+' : '−') + lenText(Math.abs(Math.round(P[2]))));
+  const q = jointAt(state, conn); return q ? q.place + ', ' + (q.level ? q.level.name : (q.z >= 0 ? '+' : '\u2212') + lenText(Math.abs(Math.round(q.z)))) : '';
 }
 export function connTitle(state, marks, conn) {
   const who = [...new Set(membersOf(conn))].map((id) => marks?.partMark?.get(id)).filter(Boolean).join('–');

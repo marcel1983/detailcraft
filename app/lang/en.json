@@ -20636,5 +20636,62 @@
   "gen.tank.quake.a.chair": "What fixes each to the shell has to hold",
   "gen.tank.quake.f.V": "Push",
   "gen.tank.quake.f.M": "Moment on a ring wall, under the shell",
-  "gen.tank.quake.f.slab": "Moment on a slab, under the whole bottom"
+  "gen.tank.quake.f.slab": "Moment on a slab, under the whole bottom",
+  "xlsx.site-bolts": "Site bolts by place",
+  "xlsx.site-bolts-total": "Site bolts to send",
+  "orep.start.site-bolts": "Site bolts by joint",
+  "orep.f.site": "Put in on site",
+  "orep.f.joined": "What it joins, by marks",
+  "orep.f.grid": "Place on the grid",
+  "orep.f.level": "Level or height",
+  "orep.f.tight": "Tightening",
+  "sbolt.menu": "Site bolts by place…",
+  "sbolt.menu.title": "Where each bolt that is put in on site goes, and how many of each size to send with spares, as PDF, Excel or CSV",
+  "sbolt.link": "Site bolts by place",
+  "sbolt.title": "Site bolts by place",
+  "sbolt.file": "site bolts",
+  "sbolt.t.total": "To send, by size",
+  "sbolt.t.rows": "Site bolts, by place",
+  "sbolt.c.level": "Level or height",
+  "sbolt.c.place": "Place",
+  "sbolt.c.joined": "Joins",
+  "sbolt.c.tight": "Tightening",
+  "sbolt.c.model": "In the model",
+  "sbolt.c.spare": "Spares",
+  "sbolt.c.send": "To send",
+  "sbolt.high": "At height {z}",
+  "sbolt.rods": "Anchor rods",
+  "sbolt.all": "All the site bolts and anchor rods",
+  "sbolt.spare": "Spares, % of each size",
+  "sbolt.spare.bad": "The spares are a whole number from 0 to {max}.",
+  "sbolt.spare.set": "Spares: {p} % of each size, for this project.",
+  "sbolt.undo.spare": "spares of site bolts: {p} %",
+  "sbolt.now": {
+    "one": "1 bolt or anchor rod is put in on site.",
+    "other": "{n} bolts and anchor rods are put in on site, in {k} lines."
+  },
+  "sbolt.none": "The model has no bolts.",
+  "sbolt.none.shop": "All the bolts of the model are put in at the shop.",
+  "sbolt.note.bare": {
+    "one": "1 loose bolt has no nut or washer in the model, so none is counted for it here: add them before you order.",
+    "other": "{n} loose bolts (those of a frame, and those put in by hand) have no nut or washer in the model, so none are counted for them here: add them before you order."
+  },
+  "sbolt.note.spare": "Spares: {p} % of each size, rounded up once on all of that size, not joint by joint.",
+  "sbolt.note.level": "Level: the one of the project within 300 mm of the joint; where there is none, the height of the joint.",
+  "sbolt.note.shop": {
+    "one": "1 bolt is put in at the shop and is not in this list.",
+    "other": "{n} bolts are put in at the shop and are not in this list."
+  },
+  "sbolt.note.shared": {
+    "one": "1 bolt holds two beams, one at each side: it is listed once, with the three marks.",
+    "other": "{n} bolts hold two beams, one at each side: they are listed once, with the three marks."
+  },
+  "sbolt.note.tight": {
+    "one": "The model does not say how 1 bolt is tightened: its place in that column is empty.",
+    "other": "The model does not say how {n} bolts are tightened: their place in that column is empty."
+  },
+  "sbolt.note.none": {
+    "one": "1 bolt goes through no piece of the model: look at it.",
+    "other": "{n} bolts go through no piece of the model: look at them."
+  }
 }

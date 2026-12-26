@@ -2,7 +2,7 @@
 title: Revisar marcas y la lista de materiales
 summary: Lea las marcas de pieza y de ensamble que DetailCraft asigna a cada pieza, revise la lista de materiales y descárguela como CSV.
 keywords: marcas, numeración, marca de pieza, marca de ensamble, marca de pieza, lista de materiales, bom, lista de materiales, pesos, lista de pernos, csv, numeración
-from: 9634003c
+from: 111b930b
 ---
 
 DetailCraft marca el modelo por sí mismo. No hay nada que ejecutar: después de cada cambio determina qué piezas son el mismo elemento de acero y les asigna una sola marca. Para otros prefijos, números o series, [defina sus propias reglas de marcas](topic:set-mark-rules).
@@ -70,11 +70,24 @@ Cuando una viga lleva [contraflecha](topic:place-members#camber-a-beam), la tabl
 Al inicio los pesos son brutos: no se descuentan los agujeros ni los recortes. Una línea sobre la tabla dice qué peso se muestra. Para pesos netos, junto a los brutos o en su lugar, use {{ui:Pesos en las listas y los planos}} en la [configuración de DetailCraft](topic:settings#drawings). Los pernos, tuercas, rondanas y soldaduras no están incluidos en el peso del acero. Los pernos de cortante soldados en taller cuentan en el peso de su ensamble, no en el de la pieza.
 :::
 
+## Pernos en obra por lugar
+
+{{ui:Pernos en obra por lugar…}}, en el menú {{ui:Más}} de {{ui:Salida}} y junto a la lista de pernos, es para la cuadrilla que monta el acero. Tiene dos listas:
+
+- **Por enviar, por medida:** cuántos pernos, anclas, tuercas y rondanas de cada medida tiene el modelo, cuántos de repuesto y cuántos enviar.
+- **Pernos en obra, por lugar:** un renglón por cada unión y medida, con el nivel, el lugar en los ejes, las marcas de las piezas que une, cómo se aprietan cuando el modelo lo dice, y cuántos son. Las anclas van al final.
+
+Escriba el repuesto, un porcentaje entero de 0 a 20; es 2 mientras no lo cambie, y el proyecto lo guarda. Es la misma cifra que el repuesto de los planos de ensamble. Se redondea hacia arriba una sola vez sobre todos los pernos de una medida: 25 uniones con 4 pernos cada una llevan 102, no 125.
+
+Cada perno está en la lista una sola vez. El que sujeta una viga a cada lado de una trabe va con las tres marcas. Los pernos que se colocan en taller no están en la lista, y una línea dice cuántos son. Un perno de un marco o uno que usted coloca suelto no tiene tuerca ni rondana en el modelo: una línea dice cuántos son, para que las agregue antes de pedir.
+
+Donde el proyecto no tiene ningún nivel a 300 mm o menos de una unión, la lista da la altura de la unión. Guárdela en PDF, Excel o CSV. Para elegir usted las columnas, parta de {{ui:Pernos en obra por unión}} en [Listas con su propio formato](topic:own-reports).
+
 ## Descárguela
 
 Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Materiales}} en el grupo {{ui:Salida}}. El archivo `<name> BOM.csv` contiene las tres tablas una tras otra, cada una bajo su título, con una línea en blanco entre ellas, y notas que dicen qué pesos son. Se abre en cualquier programa de hojas de cálculo.
 
-{{ui:Excel, todas las listas}}, al lado, guarda un libro, `<name> listas.xlsx`, con cada lista en su hoja: piezas, ensambles, pernos, el reporte de peso por fase, soldaduras, la lista de corte, las placas por cortar y, cuando sus reglas de marcas lo piden, cada pieza en obra, con los números como números y las notas en la última hoja. En pies y pulgadas, las longitudes van en pulgadas decimales.
+{{ui:Excel, todas las listas}}, al lado, guarda un libro, `<name> listas.xlsx`, con cada lista en su hoja: piezas, ensambles, pernos, el reporte de peso por fase, soldaduras, la lista de corte, las placas por cortar y, cuando sus reglas de marcas lo piden, cada pieza en obra; después los pernos en obra por lugar y cuántos enviar, con los números como números y las notas en la última hoja. En pies y pulgadas, las longitudes van en pulgadas decimales.
 
 Para una lista con sus propias columnas, orden, totales y hoja, vea [Listas con su propio formato](topic:own-reports).
 

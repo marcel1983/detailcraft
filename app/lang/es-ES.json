@@ -20515,5 +20515,62 @@
   "gen.tank.quake.a.chair": "Lo que une cada uno al cuerpo tiene que resistir",
   "gen.tank.quake.f.V": "Empuje",
   "gen.tank.quake.f.M": "Momento en un muro anular, bajo el cuerpo",
-  "gen.tank.quake.f.slab": "Momento en una losa, bajo todo el fondo"
+  "gen.tank.quake.f.slab": "Momento en una losa, bajo todo el fondo",
+  "xlsx.site-bolts": "Tornillos en obra por lugar",
+  "xlsx.site-bolts-total": "Tornillos por enviar a obra",
+  "orep.start.site-bolts": "Tornillos en obra por unión",
+  "orep.f.site": "Se coloca en obra",
+  "orep.f.joined": "Lo que une, por marcas",
+  "orep.f.grid": "Lugar en los ejes",
+  "orep.f.level": "Nivel o altura",
+  "orep.f.tight": "Apriete",
+  "sbolt.menu": "Tornillos en obra por lugar…",
+  "sbolt.menu.title": "A dónde va cada tornillo que se coloca en obra y cuántos de cada medida enviar con los de repuesto, en PDF, Excel o CSV",
+  "sbolt.link": "Tornillos en obra por lugar",
+  "sbolt.title": "Tornillos en obra por lugar",
+  "sbolt.file": "tornillos en obra",
+  "sbolt.t.total": "Por enviar, por medida",
+  "sbolt.t.rows": "Tornillos en obra, por lugar",
+  "sbolt.c.level": "Nivel o altura",
+  "sbolt.c.place": "Lugar",
+  "sbolt.c.joined": "Une",
+  "sbolt.c.tight": "Apriete",
+  "sbolt.c.model": "En el modelo",
+  "sbolt.c.spare": "De repuesto",
+  "sbolt.c.send": "Por enviar",
+  "sbolt.high": "A la altura {z}",
+  "sbolt.rods": "Pernos de anclaje",
+  "sbolt.all": "Todos los tornillos en obra y los pernos de anclaje",
+  "sbolt.spare": "De repuesto, % de cada medida",
+  "sbolt.spare.bad": "El repuesto es un número entero de 0 a {max}.",
+  "sbolt.spare.set": "De repuesto: {p} % de cada medida, en este proyecto.",
+  "sbolt.undo.spare": "repuesto de tornillos en obra: {p} %",
+  "sbolt.now": {
+    "one": "Se coloca en obra 1 tornillo o perno de anclaje.",
+    "other": "Se colocan en obra {n} tornillos y pernos de anclaje, en {k} líneas."
+  },
+  "sbolt.none": "El modelo no tiene tornillos.",
+  "sbolt.none.shop": "Todos los tornillos del modelo se colocan en taller.",
+  "sbolt.note.bare": {
+    "one": "1 tornillo suelto no tiene tuerca ni arandela en el modelo, así que aquí no se cuentan: añádalas antes de pedir.",
+    "other": "{n} tornillos sueltos (los de un pórtico y los puestos a mano) no tienen tuerca ni arandela en el modelo, así que aquí no se cuentan: añádalas antes de pedir."
+  },
+  "sbolt.note.spare": "Repuesto: {p} % de cada medida, redondeado hacia arriba una sola vez sobre el total de esa medida, no unión por unión.",
+  "sbolt.note.level": "Nivel: el del proyecto que esté a 300 mm o menos de la unión; donde no hay ninguno, la altura de la unión.",
+  "sbolt.note.shop": {
+    "one": "1 tornillo se coloca en taller y no está en esta lista.",
+    "other": "{n} tornillos se colocan en taller y no están en esta lista."
+  },
+  "sbolt.note.shared": {
+    "one": "1 tornillo sujeta dos vigas, una a cada lado: está una sola vez, con las tres marcas.",
+    "other": "{n} tornillos sujetan dos vigas, una a cada lado: están una sola vez, con las tres marcas."
+  },
+  "sbolt.note.tight": {
+    "one": "El modelo no dice cómo se aprieta 1 tornillo: su lugar en esa columna está vacío.",
+    "other": "El modelo no dice cómo se aprietan {n} tornillos: su lugar en esa columna está vacío."
+  },
+  "sbolt.note.none": {
+    "one": "1 tornillo no atraviesa ninguna pieza del modelo: revíselo.",
+    "other": "{n} tornillos no atraviesan ninguna pieza del modelo: revíselos."
+  }
 }

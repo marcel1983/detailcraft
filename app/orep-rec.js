@@ -11,6 +11,7 @@
  *   What is as usual is left out, so two formats that say the same are the same text.
  *   cleanFormat(x) → { fmt, left } or null       left: how many columns, filters, … of it could not be used
  *   cleanFormats(list) → { list, dropped, left } readFormats(j, s, warnings), usesFormats(state) for model.js
+ *   usesSiteFields(state)     has a format one of SITE_FIELDS (site-bolts.js), which builds before them would take out: file version 47 of a model, and 2 of a file of formats
  *   toFile(formats) → the object of the file to give to others     fromFile(text) → { list, dropped, left } or { error: key }
  *   newFormat(list) → a format of its own columns, to start from   freeName(list, name), freeId(list)
  * The office's logo, its name and the project's data are not in a format: they are the Title blocks window's (title-block-ui.js).
@@ -20,7 +21,7 @@ import { word } from './prod-rec.js';
 import { LISTS, EXTRA, UNITS, STAGE, knownField, extraField, unitsFor, isNumber } from './orep-fields.js';
 import { compile } from './orep-formula.js';
 
-export const FILE_FORMAT = 'detailcraft-reports', FILE_VERSION = 1;
+export const FILE_FORMAT = 'detailcraft-reports', FILE_VERSION = 2, SITE_FIELDS = Object.freeze(['site', 'joined', 'grid', 'level', 'tight']);
 export const REP_MAX = Object.freeze({ formats: 200, cols: 40, where: 12, group: 3, sort: 5, sign: 4, lines: 5, bytes: 2e6 });
 export const LANGS = Object.freeze(['en', 'es-MX', 'es-ES']);
 export const SIZES = Object.freeze({ A4: [210, 297], letter: [215.9, 279.4], legal: [215.9, 355.6], A3: [297, 420], tabloid: [279.4, 431.8] });
@@ -74,12 +75,14 @@ export function cleanFormats(list) {
   return { list: out, dropped, left };
 }
 export const usesFormats = (s) => s.reportFormats?.length > 0;
+const ofSite = (f) => f?.list === 'bolts' && [f.cols, f.where, f.group].some((l) => Array.isArray(l) && l.some((q) => SITE_FIELDS.includes(q?.f)));   // also before cleaning
+export const usesSiteFields = (s) => Array.isArray(s.reportFormats) && s.reportFormats.some(ofSite);
 export function readFormats(j, s, warnings) {
   if (j.reportFormats === undefined || j.reportFormats === null) return;
   const r = cleanFormats(j.reportFormats), n = r.dropped + r.left + (Array.isArray(j.reportFormats) ? 0 : 1); if (r.list.length) s.reportFormats = r.list; if (n) warnings.push(t('orep.warn.dropped', { n }));
 }
 
-export const toFile = (list) => ({ format: FILE_FORMAT, version: FILE_VERSION, reports: list });
+export const toFile = (list) => ({ format: FILE_FORMAT, version: list.some(ofSite) ? FILE_VERSION : 1, reports: list });
 export function fromFile(text) {
   if (typeof text !== 'string' || text.length > REP_MAX.bytes) return { error: 'orep.file.big' };
   let j; try { j = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { return { error: 'orep.file.bad' }; }

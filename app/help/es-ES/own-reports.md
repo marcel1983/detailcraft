@@ -2,7 +2,7 @@
 title: Listas con su propio formato
 summary: Haga una lista de materiales, de compra, de taller, de embarque, de tornillos o de soldaduras con sus columnas, su orden, sus totales y su hoja, véala con el modelo abierto y guárdela en PDF, hoja de cálculo o CSV.
 keywords: informe, informes, informe propio, informe a medida, reporte, plantilla, lista, columnas, filtro, grupo, subtotal, total, ordenar, fórmula, columna calculada, lista de compra, lista de taller, casillas, lista de embarque, lista de tornillos, lista de soldaduras, inspector, resumen de pesos, libras, pies, hoja de cálculo, pdf, csv, logotipo, firma
-from: 1a5f3b71
+from: 002d648a
 ---
 
 {{ui:Informes propios}} hace la lista como la quiere su taller. Elija {{ui:Informes propios…}} en el menú {{ui:Más}} del grupo {{ui:Salida}}, o {{ui:Informes propios}} junto a {{ui:Excel, todas las listas}} en las pestañas de las listas.
@@ -11,7 +11,7 @@ Las cifras son las de las listas usuales: las mismas piezas, marcas, longitudes 
 
 ## Use un formato listo
 
-Los formatos están a la izquierda y la lista a la derecha, como va a salir impresa, con el modelo abierto. En {{ui:Listos para usar}} hay catorce: lista de materiales, de compra con longitudes comerciales, de taller con casillas para marcar, de embarque por camión, de tornillos por unión, de soldaduras para el inspector, pesos, placas, lista para la sierra, escaleras, barras de hormigón, producción por lote y cambios entre versiones.
+Los formatos están a la izquierda y la lista a la derecha, como va a salir impresa, con el modelo abierto. En {{ui:Listos para usar}} hay quince: lista de materiales, de compra con longitudes comerciales, de taller con casillas para marcar, de embarque por camión, de tornillos por unión, de soldaduras para el inspector, pesos, placas, lista para la sierra, escaleras, barras de hormigón, producción por lote, cambios entre versiones y tornillos en obra por unión.
 
 1. Elija un formato y mire la lista.
 2. Elija {{ui:Guardar PDF}}, {{ui:Guardar Excel}} o {{ui:Guardar CSV}}.

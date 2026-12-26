@@ -14,6 +14,8 @@ import { plateText, lenText, withUnits } from './dim-style.js';
 import { netWeight, netAssemblies } from './net-weight.js';
 import { paintArea } from './report.js';
 import { fastenerRows, fastenerGaps } from './fasteners.js';
+import { jointPlaces, levelText } from './site-bolts.js';
+import { tightWord } from './slot-notes.js';
 import { looseNuts } from './gen-shop.js';
 import { weldRows, weldSource } from './weld-list.js';
 import { plateRows } from './nest.js';
@@ -85,17 +87,17 @@ function joints({ state, marks }) {
   return (id) => names.get(id) || '';
 }
 function bolts(ctx) {
-  const { state, built, marks } = ctx, I = pieceInfo(ctx), homes = boltHomes(state, built, I.pieces), joint = joints(ctx), of = new Map(I.pieces.map((p) => [p.id, p])), rows = [];
+  const { state, built, marks } = ctx, I = pieceInfo(ctx), homes = boltHomes(state, built, I.pieces), joint = joints(ctx), of = new Map(I.pieces.map((p) => [p.id, p])), spots = jointPlaces(ctx).of, rows = [];
   const where = (piece, phase) => { const f = I.facts(piece); return { asm: of.get(piece)?.mark || '', phase: I.phase(phase), lot: f.lot, truck: f.truck, place: f.place }; };
-  const put = (item, d, length, grade, count, kg, more) => rows.push({ item, dia: d, length: num(length), grade: grade || '', grip: null, count, weight: num(kg), joint: '', ...more, ...(/nut$/.test(item) ? { $in: { weight: true } } : {}) });
+  const put = (item, d, length, grade, count, kg, more) => rows.push({ item, dia: d, length: num(length), grade: grade || '', grip: null, count, weight: num(kg), joint: '', site: 'y', joined: '', grid: '', level: '', tight: '', ...more, ...(/nut$/.test(item) ? { $in: { weight: true } } : {}) });
   for (const b of built.bolts) {
-    const w = { joint: joint(b.conn) || (b.stair ? I.stair(b.stair) : ''), ...where(homes.of.get(b), b.phase) };
+    const g = spots.get(b), w = { joint: joint(b.conn) || (b.stair ? I.stair(b.stair) : ''), ...where(homes.of.get(b), b.phase), site: yn(!b.shop), joined: g.joined, grid: g.place, level: levelText(g), tight: tightWord(b.tight) };
     for (const r of fastenerRows([b])) put(r.item, r.d, r.length, r.grade, r.count, r.kg, { ...w, ...(r.length !== null && b.grip > 0 ? { grip: b.grip } : {}) });
   }
   // the nuts of rods with no bolt of their own (gen-shop.js): asked for the rods that go to the same place together
   const rods = new Map(); looseNuts(built, (p) => { const piece = I.home.get(p.id)?.id, w = where(piece, p.phase), k = JSON.stringify(w); (rods.get(k) || rods.set(k, { w, ids: new Set() }).get(k)).ids.add(p.id); return false; });
   for (const { w, ids } of rods.values()) for (const q of looseNuts(built, (p) => ids.has(p.id))) put((q.of || 'sag') + '.' + q.item, q.d, null, '', q.count, null, w);
-  for (const [id, q] of built.studs || []) put('stud.' + q.spec.where, q.spec.d, q.spec.length, '', q.at.length, q.at.length * q.weight, where(I.home.get(id)?.id, q.phase));
+  for (const [id, q] of built.studs || []) put('stud.' + q.spec.where, q.spec.d, q.spec.length, '', q.at.length, q.at.length * q.weight, { ...where(I.home.get(id)?.id, q.phase), site: yn(q.spec.where === 'field') });
   const rank = (r) => ['bolt', 'rod', 'nut', 'washer'].indexOf(r.item) + 1 || ({ 'stud.shop': 8, 'stud.field': 9 }[r.item] || 5), kind = (r) => (r.item === 'rod' ? 0 : r.item === 'bolt' ? 1 : rank(r));   // the rods first, as marks.js boltList has them
   rows.sort((a, b) => kind(a) - kind(b) || a.item.localeCompare(b.item) || a.dia - b.dia || (a.length || 0) - (b.length || 0) || String(a.grade).localeCompare(String(b.grade)));
   const gaps = fastenerGaps(built.bolts);
