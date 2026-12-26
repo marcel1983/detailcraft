@@ -35,6 +35,8 @@ const PLATE = 25 * 6.894757, WELD = 13.6 * 6.894757, LINE = 9.6 * 6.894757;   //
 export const ALLOWED = Object.freeze({ plate: PLATE, weld: WELD });
 const ET = 12e-6, NEAR = 10, THREE = 3, OVER = 10, OVER_MOST = 12.7;   // steel, 1/°C; what the rod keeps from the bottom, and the least of API; how far the top plate stands over the sides, and the most
 const INCH_PLATES = [1 / 2, 5 / 8, 3 / 4, 7 / 8, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 3].map((v) => Math.round(v * IN * 100) / 100);
+/** From the center of a hole to a cut edge, AISC 360-22 table J3.4, by the rod: the model warns of less. */
+const free = (d) => (d < 1.27 * IN ? 1.34 : 1.25) * d;
 const plateOver = (t) => INCH_PLATES.find((p) => p >= t - 0.05) ?? Math.ceil(t), up5 = (v) => Math.ceil(v / 5 - 1e-6) * 5;
 
 export function shellStress({ P, e, a: w, h, t, m, R }) {
@@ -51,10 +53,10 @@ const edgeOf = (d) => Math.max(d / 2 + IN / 8, ({ 1.5: 7 / 8, 1.75: 1, 2: 9 / 8,
 function sizes(X, rod, P, { h = null, a: w0 = null } = {}) {
   const { C } = X, d = rod.d, Ro = X.D / 2 + X.t1 / 2, hole = d + IN / 4, f0 = edgeOf(d), grow = X.dT ? 500 * ET * X.D / 1000 * X.dT : 0, least = { nut: 0.886 * d + 0.572 * IN, api: (X.shop ? 41 : 54) + d / 2 + grow, bottom: X.beyond + THREE + d / 2 + grow };
   const e = C.e ?? up5(Ro + Math.max(least.nut, X.api ? least.api : 0, X.beyond + NEAR + d / 2 + grow)) - Ro, g = C.g ?? up5(d + IN), high = h ?? C.h ?? X.start;
-  let c = C.c, j = C.j; const b = C.b ?? up5(e + hole / 2 + f0), f = b - e - hole / 2;
+  let c = C.c, j = C.j; const b = C.b ?? up5(e + Math.max(hole / 2 + f0, free(d) + IN / 8)), f = b - e - hole / 2;
   if (c === null) c = plateOver(Math.max(IN / 2, P === null ? ({ 1.5: 0.734, 1.75: 0.919, 2: 1.025, 2.25: 1.145 }[Math.round(d / IN * 1000) / 1000] ?? 0.5 * d / IN) * IN : topNeed({ P, f: Math.max(f, 1), g, d })));
   const kt = b - OVER, clip = X.fillet + 4, kf = C.k ?? Math.max(clip + 5, Math.min(kt, X.beyond - 5)), k = (kt + kf) / 2; if (j === null) j = plateOver(Math.max(IN / 2, 0.04 * (high - c), P === null ? 0 : P / (PLATE * k)));
-  const w = w0 ?? C.a ?? up5(g + 2 * j + IN), ws = up5(Math.max(2.25 * d, hole + 20)), wt = plateOver(Math.max(d / 3.5, 9.5)), proj = C.proj ?? up5(wt + 2 * d + (X.code === 'awwa-d100-21' ? 50.8 : 20));
+  const w = w0 ?? C.a ?? up5(g + 2 * j + IN), ws = up5(Math.max(2 * free(d), hole + 20)), wt = plateOver(Math.max(d / 3.5, 9.5)), proj = C.proj ?? up5(wt + 2 * d + (X.code === 'awwa-d100-21' ? 50.8 : 20));
   return { e, a: w, b, c, f, g, h: high, j, kt, kf, k, clip, ws, wt, proj, hole, least };
 }
 

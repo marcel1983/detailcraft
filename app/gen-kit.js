@@ -90,7 +90,8 @@ export class Kit {
     const was = like && this.by.get(like.of);
     if (was) {
       const o = this.W([0, 0, 0]), c = Math.cos(like.turn), s = Math.sin(like.turn), go = (p) => [o[0] + (p[0] - o[0]) * c - (p[1] - o[1]) * s, o[1] + (p[0] - o[0]) * s + (p[1] - o[1]) * c, p[2] + like.up].map(r3);
-      return this.put({ ...structuredClone(was), key, start: go(was.start), end: go(was.end), ...more });
+      const start = go(was.start), end = go(was.end), f = frame(was.start, was.end, was.rotation), up = Math.abs(f.x[2]) > 0.9998;   // one that stands upright is turned by its rotation, not by its line
+      return this.put({ ...structuredClone(was), key, start, end, ...(up ? { rotation: turn360(rotationFor(start, end, [f.v[0] * c - f.v[1] * s, f.v[0] * s + f.v[1] * c, f.v[2]])) } : {}), ...more });
     }
     const g = plateFromWorld({ loops3: [loop.map((p) => [...this.W(p), ...(p[3] ? [p[3]] : [])])], normal: this.D(n), thickness: t, holes: holes.map((h) => ({ at: this.W(h.at), d: h.d })) });
     if (g.error) { this.say('plate', { key }, true); return null; }
