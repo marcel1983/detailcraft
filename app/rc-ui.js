@@ -16,7 +16,7 @@ import { BARS, BAR_SETS, BAR_SOURCE, BAR_SOURCE_BS } from './rebar.js';
 import { hookWords } from './rc-hooks.js';
 import { GAP_MOST, CRANK_MOST } from './rc/bar-settings.js';
 import { fitField, gapField, underField } from './rc-fit-ui.js';
-import { crankField, crankOwn } from './rc-cols-ui.js';
+import { crankField, tiesField, crankOwn } from './rc-cols-ui.js';
 import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
@@ -71,7 +71,7 @@ export function mountRc(app) {
       ...app.field(t('rc.set.collap'), app.selectIn([['compression', t('rc.collap.compression')], ['tension', t('rc.collap.tension')]], s.colLap, (v) => set({ colLap: v }), { id: 'dc-rc-collap' })),
     ];
     rows.push(...app.field(t('rc.set.inner'), app.selectIn([['', t('bar2.tie.none')], ['rule', t('bar2.tie.by-rule')]], newInner() || '', (v) => set({ inner: v || null }), { id: 'dc-rc-inner-new' })));
-    rows.push(...fitField(app, set, barListOn(S()) ? 'x' : ''), ...gapField(app, set, barListOn(S()) ? GAP_MOST.usual : null), ...crankField(app, set, barListOn(S()) ? CRANK_MOST.usual : null));
+    rows.push(...fitField(app, set, barListOn(S()) ? 'x' : ''), ...gapField(app, set, barListOn(S()) ? GAP_MOST.usual : null), ...crankField(app, set, barListOn(S()) ? CRANK_MOST.usual : null), ...tiesField(app, set, barListOn(S()) ? 'put' : ''));
     const apart = String((S().rc ? s.sheet : barListOn(S()) && 3) || ''), anew = (v) => (S().rc?.elements || []).filter((e) => v === '3' || apart === '3' || e.kind === 'column').length;
     rows.push(...app.field(t('rc.set.sheet'), app.selectIn([['', t('rc.apart.off')], ['2', t('rc.apart.on')], ['3', t('rc.apart.beams')]], apart, (v) => { const n = anew(v); if (n && !window.confirm(t('rc.apart.ask', { n }))) app.rerender(); else set({ sheet: v ? Number(v) : null }); }, { id: 'dc-rc-sheet-way' })));
     if (s.grade && s.grade.fy !== s.fy) rows.push(...app.field(t('rc.set.grade'), el('span', { className: 'dc-note', dataset: { rcGradeOther: '' } }, t('bar2.grade.other', { name: s.grade.name, was: s.grade.fy, fy: s.fy }))));

@@ -23,6 +23,7 @@
 import { tessellate, closedTie } from './bars.js';
 import { beamFrame, columnFrame, panelFrame } from './elements.js';
 import { SCALES, beamSheet, overBeam, noteLines, wrapped } from './beam-sheet.js';
+import { leftPlan, drawLeft } from './column-sheet.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -178,8 +179,8 @@ function drawn(item, o) {
   }
   // dimensions: overall, zones of stirrups / ties, laps
   if (el.kind !== 'column' && !joined && !o.at) dimH(X0, X0 + U * sE, Y0 - 16, Y0 - 1, U);
-  if (long) dimV(Y0, Y0 + V * sE, X0 - 12, X0 - 1, V);
-  const bent = res.info?.crank?.shift ? res.info.crank : null; if (bent) for (const [a, b] of [[0, bent.low], [bent.low, bent.high], [bent.high, V]]) dimV(Y0 + a * sE, Y0 + b * sE, X0 - 19, X0 - 13, b - a, fmt(b - a), b === V ? 1 : 0);   // where its bars bend into the lap above, from its foot
+  const runs = el.kind === 'column' && !!res.info?.runs; if (long && !runs) dimV(Y0, Y0 + V * sE, X0 - 12, X0 - 1, V);
+  const beside = el.kind === 'column' ? leftPlan({ el, info: res.info, V, sE }, o) : null, bent = res.info?.crank?.shift ? res.info.crank : null; if (beside) drawLeft({ ...K, wide: (s) => o.textWidth(s, 2.2) }, beside, { X0, Y0, U, V, sE });   // clear heights and joints; where its bars bend into the lap above
   if (el.kind === 'slab') dimV(Y0, Y0 + V * sE, X0 + U * sE + 10, X0 + U * sE + 1, V);
   const zl = el.kind === 'beam' ? el.stir : el.kind === 'column' ? el.ties : null;
   const zones = (st, from, to, low = null) => {   // the stirrups of one length, from a face to the next
@@ -206,7 +207,7 @@ function drawn(item, o) {
     at.slice(1).forEach((v, i) => dimH(X0 + at[i] * sE, X0 + v * sE, y1, y1 + 3, v - at[i], fmt(v - at[i]), low));
     dimH(X0, X0 + U * sE, y1 - Math.max(8, deep() + 4.4), y1 - (o.at ? Math.max(3, deep() + 0.6) : 3), U);
     for (const v of at.slice(1, -1)) P([[X0 + v * sE, Y0 - 1], [X0 + v * sE, Y0 + V * sE + 1]], { w: 0.25, dash: [2, 1] });
-  } else if (zl && res.info.stations?.length) zones(res.info.stations, 0, el.kind === 'beam' ? U : V, o.at ? low : null);
+  } else if (zl && !runs && res.info.stations?.length) zones(res.info.stations, 0, el.kind === 'beam' ? U : V, o.at ? low : null);
   if (o.at && !joined) dimH(X0, X0 + U * sE, Y0 - Math.max(16, deep() + 12.4), Y0 - Math.max(9.5, deep() + 8.6), U);
   for (const m of res.marks || []) P([[ex(m.pts[0]), ey(m.pts[0])], [ex(m.pts[1]), ey(m.pts[1])]], { w: 0.3 });   // MW.501: a tick at each end of a lap, or a lap mark
   if (o.at) T(o.w('rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, overBeam(K, o, { el, res, markOf, ex, ey, X0, U, sE, V, Y0 }) + 2.4, 3, { bold: true });
@@ -293,7 +294,7 @@ function sideBySide(o, { el, res, item, S, k, U, sE, secU, secV }) {
   const wide = (s, h, bold) => o.textWidth(s, h, bold), ns = SCALES.find((n) => secU / n <= 80 * k && secV / n <= 80 * k) || 500, half = secU / ns / 2;
   const marks = (item.marks || []).map(({ group: g, mark }) => wide(g.count + ' ' + o.barLabel(g.bar) + ' ' + mark, 2.2)), beside = Math.max(0, ...marks);
   const right = 3 + Math.max(0, ...res.laps.map((l) => wide(o.w('rc.sheet.lap', { len: fmt(l.provided), bar: o.barLabel(l.bar) }), 2)), beside);
-  const left = res.info?.crank?.shift ? 23 : 16, head = wide(o.w('rc.sheet.view.elevation', { scale: '1:' + Math.round(1 / sE) }), 3, true), name = wide(o.w('rc.sheet.view.section', { scale: '1:' + ns }), 3, true) / 2;
+  const left = Math.max(16, leftPlan({ el, info: res.info, V: el.z1 - el.z0, sE }, o)?.width || 0), head = wide(o.w('rc.sheet.view.elevation', { scale: '1:' + Math.round(1 / sE) }), 3, true), name = wide(o.w('rc.sheet.view.section', { scale: '1:' + ns }), 3, true) / 2;
   const mine = left + Math.max(U * sE + right, head), gap = 14, a = Math.max(half + 9, name), b = Math.max(half + (res.info?.cross?.length ? 5 + beside : 2), name), all = mine + gap + a + b, x = Math.max(20, (S.w - all) / 2);
   return { x0: x + left, cx: x + mine + gap + a };
 }

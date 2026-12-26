@@ -15,7 +15,7 @@
  *   usesBars5(state)             has it what programs before file version 41 do not know of it: the sheets of the beams laid out clear of the bars too (settings.sheet 3), their bars set
  *                                beside those of the columns (settings.fitGap)
  *   usesBars6(state)             has it what programs before file version 45 do not know of it: the bars of the columns bent into the lap of a narrower one above (settings.crank, crank of a
- *                                column), or a list that was sent with such bars
+ *                                column), the ties of the columns in their joints with beams (settings.jointTies), or a list that was sent with such bars
  *   withoutBars2(state) → null (it has none) | { why } (no copy can be made without it) | { state, left: [what stayed behind, in words] }      older-copy.js; the state given stays as it is
  *   barWays(state) → { on, settings, sent, book }      what the schedule of bars goes by (rebar.js bendingSchedule, rc/schedule.js rcSchedule)
  */
@@ -30,7 +30,7 @@ import { usesFcGiven } from './foundation.js';
 
 const hoops = (x) => x?.ties?.inner?.k === 'hoops';
 export const usesBars3 = (s) => usesFcGiven(s) || !!s.rc?.elements?.some(hoops) || !!s.footings?.some((f) => f.peds?.some(hoops));
-export const usesBars6 = (s) => s.rc?.settings?.crank !== undefined || !!s.rc?.elements?.some((x) => x.crank !== undefined) || !!s.barLists?.some((l) => l.rows?.some((r) => r.s === 'Z'));
+export const usesBars6 = (s) => s.rc?.settings?.crank !== undefined || s.rc?.settings?.jointTies !== undefined || !!s.rc?.elements?.some((x) => x.crank !== undefined) || !!s.barLists?.some((l) => l.rows?.some((r) => r.s === 'Z'));
 export const usesBars5 = (s) => s.rc?.settings?.sheet === 3 || s.rc?.settings?.fitGap !== undefined;
 export const usesBars4 = (s) => s.rc?.settings?.sheet !== undefined || s.rc?.settings?.fit !== undefined || !!s.rc?.elements?.some((x) => x.under !== undefined);
 const tied = (x) => !!(x?.ties?.inner || x?.innerDropped);

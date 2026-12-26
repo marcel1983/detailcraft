@@ -216,7 +216,7 @@ export const VERSION_BARS4 = 35;      // written only when the project says how 
 export const VERSION_FILLER = 38;     // written only when something is said of the filler metal of the welds or of its efficiency (weld-filler.js): an older build would drop it without a word. It says it cannot read the file. (32, 33, 36 and 37 are of other work)
 export const VERSION_QUAKE = 40;      // written only when an earthquake was given to a tank (tank-quake.js usesTankQuake): an older build would not take its form. It says it cannot read the file
 export const VERSION_BARS5 = 41;      // written only when the sheets of the beams are laid out clear of the bars or their bars are set beside those of the columns (bars2.js usesBars5): a build before it would drop it, and make other bars. It says it cannot read the file
-export const VERSION_BARS6 = 45;      // written only when the bars of the columns bend into the lap of a narrower one above (bars2.js usesBars6): a build before it would drop it, and make other bars. It says it cannot read the file. (42 to 44 are of other work)
+export const VERSION_BARS6 = 45;      // written only when the bars of the columns bend into the lap of a narrower one above, or their ties are set out by their joints with beams (bars2.js usesBars6): a build before it would drop it, and make other bars. It says it cannot read the file. (42 to 44 are of other work)
 export const VERSION_LAST = VERSION_BARS6, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 42, 43, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
@@ -1195,7 +1195,7 @@ class Tx {
   removeFootings(ids) { const set = new Set(ids); this._s.footings = this._s.footings.filter((f) => !set.has(f.id)); this._dropConnIds(); }
 
   // ---- reinforced concrete (0.9 RC.1, rc-detail.js) ----
-  rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc(barListOn(this._s) ? { inner: 'rule', hookR: 'auto', hookO: 'auto', fit: 'x', fitGap: 5, crank: 50, sheet: 3 } : {}), elements: [], loose: [] }; return this._s.rc; }
+  rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc(barListOn(this._s) ? { inner: 'rule', hookR: 'auto', hookO: 'auto', fit: 'x', fitGap: 5, crank: 50, jointTies: 'put', sheet: 3 } : {}), elements: [], loose: [] }; return this._s.rc; }
   dropRcIfEmpty() { const r = this._s.rc; if (r && !r.elements.length && !r.loose.length && !r.touched) delete this._s.rc; }
   addRc(e) {
     const rc = this.rcState();

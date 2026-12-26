@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * rc-cols.js — what it would change in the bars, the checks and the marks when a project says that the bars of its columns bend into the lap of a narrower column above (rc/crank.js: settings.crank),
- * or one column that it does so or not. No DOM.
+ * rc-cols.js — what it would change in the bars, the checks and the marks when a project says that the bars of its columns bend into the lap of a narrower column above (rc/crank.js: settings.crank) or
+ * what ties they have in their joints with beams (rc/joint-ties.js: settings.jointTies), or one column that it does so or not. No DOM.
  *
- *   colsNext(state, { crank } | { id, crank }) → the state as it would be; the one given stays as it is. null: not said
+ *   colsNext(state, { crank } | { jointTies } | { id, crank }) → the state as it would be; the one given stays as it is. null: not said
  *   colsChange(state, next, marks?) → { list: [{ id, kind, said: [text] }], told: [{ id, said }], pass, fail, marks: { n, changed }, sent }
  *        list: columns and beams with other bars or lengths, and what is said of each; told: those that keep their bars and are told that something has no answer; pass and fail: checks that would turn;
  *        marks(state, next) = sheet-gen-ui.js barChange; sent: lists of bars that went out
@@ -13,11 +13,11 @@
 import { t } from './i18n.js';
 import { rcBuild } from './rc-detail.js';
 
-const SHOWN = 8, KEYS = ['crank'];
-const bars = (it) => JSON.stringify(it.res.groups.map((g) => [g.role, g.bar, g.shape, g.polys])), QUIET = new Set(['crank-same', 'crank-no', 'crank-force', 'crank-ec']);
+const SHOWN = 8, KEYS = ['crank', 'jointTies'];
+const bars = (it) => JSON.stringify(it.res.groups.map((g) => [g.role, g.bar, g.shape, g.polys])), QUIET = new Set(['crank-same', 'crank-no', 'crank-force', 'crank-ec', 'jt-ec']);
 /** What is said of a column in one line; the rest is in its checks. */
-const LINE = { crank: 'crank', 'crank-below': 'below' };
-const short = (checks) => [...new Set(checks.filter((c) => c.status !== 'ok' && /^crank/.test(c.code) && !QUIET.has(c.code)).map((c) => t('rc.cols.line.' + (LINE[c.code] || 'refused'), c.vars)))];
+const LINE = { crank: 'crank', 'crank-below': 'below', jt: 'jt', 'jt-left': 'jt-left', 'jt-tight': 'jt-tight' }, kept = (c) => !/^jt-/.test(c.code) || LINE[c.code];
+const short = (checks) => [...new Set(checks.filter((c) => c.status !== 'ok' && /^(crank|jt)/.test(c.code) && !QUIET.has(c.code) && kept(c)).map((c) => t('rc.cols.line.' + (LINE[c.code] || 'refused'), c.vars)))];
 const without = (o, k) => { const { [k]: was, ...rest } = o; return rest; };
 
 export function colsNext(state, patch) {

@@ -217,7 +217,7 @@ export function checkText(c) {
 /** What the shop has to know of a beam at its columns, for the notes of its sheet (rc/joints.js). */
 export function sheetNotes(it) {
   const of = (code) => it.checks.find((c) => c.code === code)?.vars, a = of('fit-top'), b = of('fit-bot');
-  const k = it.res.info?.crank; if (k?.shift) { const v = of('crank'); return [t('rc.sheet.crank', { up: v.up, low: Math.round(k.low), high: Math.round(k.high), by: v.by }), t('rc.sheet.crank.ties')]; }
+  const k = it.res.info?.crank, R = it.res.info?.runs, ties = R ? [t(R.joints.every((j) => j.left) ? 'rc.sheet.jt.left' : R.joints.some((j) => j.left) ? 'rc.sheet.jt.some' : 'rc.sheet.jt')] : []; if (it.el.kind === 'column' && !k?.shift) return ties; if (k?.shift) { const v = of('crank'); return [...ties, t('rc.sheet.crank', { up: v.up, low: Math.round(k.low), high: Math.round(k.high), by: v.by }), t('rc.sheet.crank.ties')]; }
   return [...(of('joint') || of('joint-one') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : []),
     ...['top', 'bot'].filter((r) => it.res.info?.aside?.[r]?.moved.length).map((r) => t('rc.sheet.aside', { role: t('rc.role.' + r), at: it.res.info[r].ys.map((y) => Math.round(it.el.w / 2 + y)).join(', ') }))];
 }
