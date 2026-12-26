@@ -10,6 +10,7 @@
  *   endOf(X, id) → END | null     the same of one main part, whatever its mark
  *   isColumn(part)                 a column, one made of plates too
  *   endWay({ built, marks }, id, END) → where the marked end goes: 'foot' | 'head' for a piece steeper than 45°, else the direction 0 to 7 (sheet-dir.js wayOf) from the other end to it, by project north
+ *   asDrawn(part, ways, top, turned)     the ways of lies-on.js that have the piece lying as its sheet draws it
  *   endNotes(X, row) → [text]     what the piece's own sheet says of it: every place, by what differs (place-words.js)
  *   signOnSheet(S, kit, { x, y, top, right }) the sign beside the end of the view: a triangle that points at it, and its name. right: the end is at the right, its heights beside it: the name goes over them, above top
  *   signsOnView(S, X, prims, view, M) → how many pieces of a plan or an elevation could have a sign; draws a triangle inside each, by its marked end and pointing to it
@@ -53,15 +54,22 @@ function work({ built, marks }, row) {
   const one = (id) => {
     const p = built.byId.get(id), all = lay(id); if (!all) return { unknown: true };
     if (bare) return { both: true };
-    // each way it can be laid on the first one: is it end for end, and is its upper side then the upper side of the sheet
-    const up = [p.frame.x[2], p.frame.u[2], p.frame.v[2]], use = best(all).map((w) => ({ s: w.to([1, 0, 0])[0], up: w.to(up)[top] }));
-    if (use.some((w) => Math.abs(w.s) < 0.99)) return { unknown: true };
-    const high = Math.max(...use.map((w) => w.up)), ways = new Set(use.filter((w) => w.up >= high - 0.05).map((w) => Math.sign(w.s)));   // lying as the sheet has it, where it can
+    const use = asDrawn(p, all, top); if (!use) return { unknown: true };
+    const ways = new Set(use.map((w) => Math.sign(w.to([1, 0, 0])[0])));
     if (ways.size > 1) return all.some((w) => w.bolts) ? { both: true } : { unknown: true };
     return { at: ways.has(1) ? sheet : other[sheet] };
   };
   const of = new Map(row.ids.map((id) => [id, one(id)]));
   return { sheet, any: [...of.values()].some((e) => e.at), of };
+}
+
+/** Of the ways a piece can be laid on the first one (lies-on.js), those that have it lying as the sheet has it, its upper side up, where it can. top: up on the sheet, 1 its u, 2 its v. Null: it cannot be told.
+ *  turned: also those that only the heads of its shop bolts tell from them: the same steel, that goes in there too; and end for end with its upper side down, when it goes no other way. */
+export function asDrawn(p, all, top, turned = false) {
+  const up = [p.frame.x[2], p.frame.u[2], p.frame.v[2]], good = best(all), use = (turned ? all : good).map((w) => ({ w, s: w.to([1, 0, 0])[0], up: w.to(up)[top] }));
+  if (use.some((q) => Math.abs(q.s) < 0.99)) return null;
+  const high = Math.max(...use.filter((q) => good.includes(q.w)).map((q) => q.up)); if (turned) { const l = use.filter((q) => Math.abs(q.up - high) <= 0.05), one = l.every((q) => q.s * l[0].s > 0); return (one ? [...l, ...use.filter((q) => q.s * l[0].s < 0)] : l).map((q) => q.w); }
+  return use.filter((q) => q.up >= high - 0.05).map((q) => q.w);
 }
 
 export function endWay({ built }, id, end) {

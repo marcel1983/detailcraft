@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: aa8c28f2
+from: 3921acde
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -94,6 +94,7 @@ DetailCraft construye estas conexiones:
 |---|---|
 | Hojas verticales de menos de 297 mm de ancho (A4, ANSI B) | A4 y ANSI B en horizontal, en vertical desde A3 y ANSI C, A0, ANSI E o un tamaño propio ([Dibujos de disposición general y de ensamble](topic:drawings)) |
 | Soldaduras de ranura del modelo que no sean de bisel | Los planos de ensamble llevan símbolos de filete, CJP y PJP (bisel sencillo o doble). El plano propio de una placa lleva el símbolo de cada una de sus soldaduras, con la flecha en el borde o en la cara donde se hace la soldadura y la pieza a la que se suelda en la cola; el plano de un miembro indica la soldadura como texto, y lleva los símbolos cuando el proyecto los activa ([Símbolos de soldadura en el plano de un miembro](topic:shop-drawings#weld-symbols-on-a-members-drawing)). Cualquier otro símbolo se puede [poner a mano en una hoja](topic:drawings#put-notes-weld-symbols-and-shapes-on-a-sheet) |
+| Las zonas sin pintura marcadas en las vistas, el apriete de un perno puesto a mano, y los descuentos de columnas, arriostres y armaduras | Las notas del plano de cada pieza nombran las zonas sin pintura, con su lado y su distancia, y cada viga lleva sus descuentos ([Elegir qué más dicen los planos](topic:drawings#choose-what-else-the-sheets-say)) |
 | Símbolos de soldadura y cotas automáticas en las secciones, detalles y vistas que usted agrega; un corte que dobla en esquina | Agregue en la vista las cotas que necesite ([Mover u ocultar una cota](topic:drawings#move-or-hide-a-dimension)); las vistas principales y las secciones con letra de un plano de ensamble llevan los símbolos de soldadura; trace una sección por cada tramo del corte |
 | Desde dónde se cuentan las posiciones, cadena u ordenadas, y el espacio entre cifras en las tres vistas apiladas; cajetín, tabla de ubicaciones o empalmes de taller de una sola hoja | Esas filas siguen la altura de las cifras y las unidades; lo demás vale para todo el juego ([Reglas por tipo de pieza y de hoja](topic:drawings#rules-by-kind-of-part-and-sheet)) |
 | Pasar a mano una pieza a otro espacio o a otra hoja de piezas pequeñas; dos tamaños de espacio en una hoja | {{ui:Agrupar piezas pequeñas…}} llena las hojas por marca, espesor, perfil o tamaño ([Agrupar piezas pequeñas en una hoja](topic:shop-drawings#put-small-parts-together-on-a-sheet)) |
