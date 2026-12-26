@@ -92,6 +92,9 @@ export const OPEN_ANGLE = Object.freeze({ 'api650-13': [[65, 2.5], [6, 1 / 4]], 
 /** Curb angle (for a shell of 5 mm the 13th prints 6 mm in one system and 3/16 in. in the other: each is given as it is) when the ring is more than 600 mm (2 ft) under the top: shell of 5 mm (3/16 in.), thicker. */
 export const CURB = Object.freeze({ 'api650-13': { far: [600, 24], thin: [[65, 2.5], [6, 3 / 16]], thick: [[75, 3], [6, 1 / 4]] }, 'api650-10': { far: [600, 24], thin: [[64, 2.5], [4.8, 3 / 16]], thick: [[76, 3], [6.4, 1 / 4]] } });
 
+/** A ring no farther than this under the top has its angle compared with the one the standard asks for there (API 650, 13th ed. 5.9.5.2, 10th ed. 3.9.3.2). */
+export const NEAR_TOP = 600;
+
 /** Fillet between shell and bottom, each side: [shell plate to mm, in, whether the limit itself belongs to this row, [least mm, in]]; most: no larger than this, and the bottom or annular plate it holds for. */
 const FOOT_650 = [[5, 3 / 16, true, [5, 3 / 16]], [20, 3 / 4, true, [6, 1 / 4]], [32, 1.25, true, [8, 5 / 16]], [45, 1.75, true, [10, 3 / 8]]];
 export const FOOT = Object.freeze({

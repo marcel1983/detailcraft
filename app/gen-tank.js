@@ -21,6 +21,8 @@ import { buildTankShell } from './gen-tank-shell.js';
 import { buildTankBottom } from './gen-tank-bottom.js';
 import { buildTankTop, buildTankRings } from './gen-tank-top.js';
 import { asCalc, nearLegs, settle } from './tank-settle.js';
+import { windFor } from './tank-wind.js';
+import { whyText } from './tank/wind-words.js';
 
 export const DIA_MOST = 30000;
 const later = (K, rec, S, part) => { if (rec[part]) K.say('tank-later', { part }, true); };
@@ -29,22 +31,23 @@ export const PARTS = Object.freeze([['shell', buildTankShell], ['bottom', buildT
 /** What ends in 'in.' or 'Gr.' stands before a full stop of its own. */
 const unstop = (s) => s.replace(/\.$/, '');
 /** The thickness of every course: { ts [mm], by, calc, why }; what cannot be settled stops the form. */
-function thicknesses(K, rec, legs) {
+function thicknesses(K, rec, legs, wind) {
   const typed = rec.courses.map((c) => c.t), empty = typed.flatMap((t, i) => (t === null ? [i + 1] : [])), by = typed.map((t) => (t === null ? 'calc' : 'typed')), sys = rec.units;
   if (rec.code === 'none') { if (empty.length) K.say('tank-thick', { list: empty.join(', ') }, true); else K.say('tank-uncalc'); return { ts: typed, by, calc: null, why: [] }; }
-  const first = calcTank(asCalc(rec, { legs })); if (!first.ok) { const why = first.problems.map((p) => problemText(p, tr, sys)); for (const w of why) K.say(empty.length ? 'tank-need' : 'tank-no-calc', { why: w }, empty.length > 0); return { ts: typed, by, calc: null, why }; }
+  const first = calcTank(asCalc(rec, { legs, wind })); if (!first.ok) { const why = first.problems.map((p) => problemText(p, tr, sys)); for (const w of why) K.say(empty.length ? 'tank-need' : 'tank-no-calc', { why: w }, empty.length > 0); return { ts: typed, by, calc: null, why }; }
   if (!empty.length) { told(K, first); return { ts: typed, by, calc: first, why: [] }; }
   const ts = typed.map((t, i) => t ?? first.courses[i].plate), lacks = first.courses.filter((c, i) => ts[i] === null);
   for (const c of lacks) K.say('tank-no-plate', { n: c.n, why: unstop(c.status === 'unsaid' ? tr('gen.tank.calc.st.unsaid') : buyText(c, first, tr)) }, true);
   if (lacks.length) return { ts, by, calc: first, why: [] };
   K.say('tank-taken', { list: unstop(empty.map((n) => `${n}: ${plateName(ts[n - 1], sys)}`).join('; ')) });
-  const calc = calcTank(asCalc(rec, { ts, legs })); told(K, calc); return { ts, by, calc: calc.ok ? calc : null, why: [] };   // the answer for the plates that are made
+  const calc = calcTank(asCalc(rec, { ts, legs, wind })); told(K, calc); return { ts, by, calc: calc.ok ? calc : null, why: [] };   // the answer for the plates that are made
 }
 /** What the calculation says against the plates that are made. */
 const told = (K, r) => {
   const why = (k) => tr('gen.tank.calc.sum.' + k, { n: r.summary[k].length, list: r.summary[k].join(', ') }); if (!r.ok) return;
   if (r.summary.short.length) K.say('tank-short', { why: why('short') }); if (r.summary.unsaid.length) K.say('tank-unsaid', { why: why('unsaid') });
-  K.say('tank-open', { std: stdName(r.v.code, tr) });   // never 'nothing to say' of a tank whose wind and earthquake nobody looked at
+  const w = r.wind; if (w?.why.length) K.say('tank-wind-lack', { why: w.why.map((q) => whyText(q, tr)).join(' ') });
+  K.say(w && !w.why.length ? 'tank-open-wind' : 'tank-open', { std: stdName(r.v.code, tr) });   // never 'nothing to say' of a tank whose wind and earthquake nobody looked at
 };
 
 /** A steel the program has nowhere, neither in its list of materials nor in the calculation's, nor among those typed with their strength: any name is taken, and it is said. */
@@ -54,7 +57,7 @@ function strangers(K, rec) {
 }
 
 export function buildTank(rec, { profileOf }) {
-  const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), stop = () => K.problems.some((p) => p.hard), high = rec.courses.reduce((a, c) => a + c.h, 0), level = levelOf({ liquid: rec.liquid }, high), T = thicknesses(K, rec, nearLegs(rec, profileOf)), stats = { high, courses: [], plates: 0, calc: T.calc, why: T.why };
+  const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), stop = () => K.problems.some((p) => p.hard), high = rec.courses.reduce((a, c) => a + c.h, 0), level = levelOf({ liquid: rec.liquid }, high), wind = windFor(rec, profileOf), T = thicknesses(K, rec, nearLegs(rec, profileOf), wind), stats = { high, courses: [], plates: 0, calc: T.calc, why: T.why };
   // a level over the shell is refused with a standard and without one: nothing was calculated of it, and what is free above it would be less than nothing
   if (level.over) { const why = problemText({ code: 'level-over', vars: { H: level.H0, most: level.top } }, tr, rec.units); K.problems = K.problems.filter((p) => p.fills.why !== why); K.say('tank-no-calc', { why }, true); }
   strangers(K, rec); if (stop()) return K.done(stats);
@@ -63,7 +66,8 @@ export function buildTank(rec, { profileOf }) {
   if (stop()) return K.done(stats);
   const list = rec.courses.map((c, i) => ({ h: c.h, t: T.ts[i] }));
   stats.level = level.from === 'top' ? null : level.H0; stats.cap = { top: volumeTo(D, list), level: stats.level === null ? null : volumeTo(D, list, stats.level) };
-  let set = null; if (rec.bottom || rec.ring || rec.foot || rec.top || rec.rings || rec.cover) { set = settle(K, rec, { D, ts: T.ts, profileOf }); if (stop()) return K.done(stats); if (set.calc) stats.calc = set.calc; }
+  let set = null; if (rec.bottom || rec.ring || rec.foot || rec.top || rec.rings || rec.cover) { set = settle(K, rec, { D, ts: T.ts, profileOf, wind }); if (stop()) return K.done(stats); if (set.calc) stats.calc = set.calc; }
+  const blows = stats.calc?.wind?.fails?.length; if (blows) K.say('tank-wind-bad', { n: blows });
   for (const [part, build] of PARTS) { build(K, rec, { D, ts: T.ts, by: T.by, stats, set }, part); if (stop()) break; }
   return K.done(stats);
 }

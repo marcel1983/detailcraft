@@ -9,8 +9,9 @@ import { tankTables, tankPdf, tankCsv } from './tank/report.js';
 import { small, len, inWords, verdict } from './tank/words.js';
 import { fig } from './tank/formulas.js';
 import { failsOf, toldAs, TAKEN } from './tank-data.js';
+import { speedText } from './tank/wind-words.js';
 
-const K = 'gen.tank.calc.', TOLD = new Set(['tank-short', 'tank-unsaid', 'tank-uncalc']);   // the tables say these by themselves
+const K = 'gen.tank.calc.', TOLD = new Set(['tank-short', 'tank-unsaid', 'tank-uncalc', 'tank-wind-bad', 'tank-wind-lack']);   // the tables say these by themselves
 /** What nobody gave to the calculation: the load, and by which entry of "Not checked" it is known. */
 const LOADS = [['wind', 'wind-shell'], ['quake', 'quake'], ['press', 'press'], ['roof', 'roof'], ['pipe', 'pipe']];
 
@@ -22,7 +23,8 @@ export function reportOf({ rec, r, id = null, made = false, hand = 0 }, { t, dat
 
   const by = g.by || none, doc = g.doc || none, used = k('used'), left = t('aisc.row.open'), tested = res.courses.some((c) => c.test !== null && c.test !== undefined), level = len(res.level.H0, sys), L = rec.liquid, loads = [[k('load.liquid'), k('load.liquid.g', { G: fig(L.G) }), by, doc, used], L.from === 'top' ? [k('load.level'), k('load.level.top', { h: level }), k('by-prog'), '-', used] : [k('load.level'), level, by, doc, used]];   // the program takes the top of the shell when nobody gives a level
   loads.push(tested ? [k('load.test'), k('load.liquid.v', { G: '1', h: level }), k('by-std'), '-', used] : [k('load.test'), '-', '-', '-', k('load.test.no')], [k('load.ca'), small(L.ca, sys), by, doc, used]);
-  for (const [name, open] of LOADS) if (res.open.some((o) => o.id === open)) loads.push([k('load.' + name), none, '-', '-', left]);
+  const W = res.wind?.given; if (W) loads.push([k('load.wind'), speedText([W.kind, W.v, W.unit], t), W.by || none, W.doc || none, res.wind.why.length ? left : used]);
+  for (const [name, open] of LOADS) if (!(W && name === 'wind') && res.open.some((o) => o.id === open)) loads.push([k('load.' + name), none, '-', '-', left]);
   const fails = failsOf(rec, r, t), n = T[of('rep.shell')], end = T[0].rows.find((x) => x[0] === t('aisc.rep.result')); if (end && fails.length) end[1] = k('fails.see') + ' ' + end[1];   // the result speaks of the courses only
   if (n) { const c = n.head.indexOf(w(K + 'col.typed')); st.courses.forEach((q, i) => { if (q.by === 'calc') n.rows[i][c] += ' ' + k('proposed'); }); }
   T.splice(1, 0, { title: k('fails'), head: [t(K + 'col.part'), t('aisc.col.note')], rows: fails.length ? fails : [['-', k('fails.none')]] }, { title: k('loads'), head: ['load', 'value', 'by', 'doc', 'state'].map((q) => k('col.' + q)), rows: loads });
