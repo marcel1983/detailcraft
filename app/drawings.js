@@ -107,7 +107,7 @@ import { leanPlates, leanViews, leanSheet, leaning, leanNo } from './lean-view.j
 import { worldCorners, worldLoops, tessellate } from './plate.js';   // FX.852
 import { pastCope, copeIn, copeSloped } from './cope.js';
 import { namesOf, putNames, nameNotes } from './hole-names.js';
-import { heightsOf, gaugesOf, putHeights, acrossSets, setsWide, putAcross, heightNotes } from './one-flange.js';
+import { heightsOf, gaugesOf, flangeSets, clearLevel, putHeights, acrossSets, setsWide, putAcross, heightNotes } from './one-flange.js';
 import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
 import { elevDepthOf } from './elevdepth.js';   // DC.132: the depth of an elevation, each side of its grid line
@@ -595,6 +595,8 @@ const typNotes = (TY, built, marks, G, row, stacked) => [...TY.kinNotes((w) => w
 const typSee = (TY, row) => { const away = TY.groups.filter((g) => g.away); return away.length ? [t('typ.sheet.see', { n: away.reduce((n, g) => n + g.n, 0), sheet: weldsNo(row.mark) })] : []; };
 /** The sheet drawn again with those groups on a sheet of their own, `more` besides the ones that are there already. */
 function withAway(more, fn) { const was = AWAY; AWAY = new Set([...(was || []), ...more.map((g) => g.key)]); try { return fn(); } finally { AWAY = was; } }
+let UNCUT = false;               // the lettered sections had no room: the sheet has its end views, and with the words that take room it says so
+function withoutCuts(fn) { const was = UNCUT; UNCUT = true; try { return withSheet({ sections: false }, fn); } finally { UNCUT = was; } }
 /** What is fixed along a girder or a column (hole-names.js), where the project says it. */
 const fixedOf = (built, marks, row) => (said('names') ? namesOf({ state: MODEL.state, built, marks }, row, holeGeom, APPROVAL) : null);
 const heightKeys = (l) => (l || []).map((g) => g.vals + '@' + (g.x0 ?? '') + (g.where || '')).join();
@@ -965,10 +967,10 @@ function sidesOn(S, X, prims, view, M) {
   return () => sideNotes(q).forEach((s, i) => { const from = S.items.length, out = i || !q.n; bandNote(S, KIT, s, true); sayLevel(S, 'note:side' + (out ? '-out' : ''), out ? q.out.join() : 'side', S.items.slice(from)); });
 }
 /** The marked end on the piece's own sheet: the sign at the left end of a view, or the right one of a column drawn from its head. */
-function endSign(S, built, marks, row, { x0, x1, y, top, over }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y, top, right: q.sheet !== 'start', over }); }
+function endSign(S, built, marks, row, { x0, x1, y, top, over, level = null }) { const q = said('end') && markedEnds({ built, marks }, row); if (q?.any) signOnSheet(S, KIT, { x: q.sheet === 'start' ? x0 : x1, y: level ? level(q.sheet !== 'start') : y, top, right: q.sheet !== 'start', over }); }
 const saidEnds = (built, marks, row) => { const X = { state: MODEL?.state, built, marks }; return [...(said('end') ? endNotes(X, row) : []), ...(said('face') ? faceNotes(X, row) : [])]; };   // and the faces of a column
 /** The heights of a beam's holes from one flange (one-flange.js), or null: the rows of heights as they were. */
-const oneOf = (built, marks, G, holes, n, edges = dimStyle().edges) => (said('one') ? heightsOf({ state: MODEL.state, built, marks }, G, { holes, edges, n }) : null);
+const oneOf = (built, marks, G, holes, n, edges = dimStyle().edges, lean = null) => (said('one') ? heightsOf({ state: MODEL.state, built, marks }, G, { holes, edges, n, lean }) : null);
 const spanOf = (built, marks, row, G) => (said('cc') && !APPROVAL ? spanNotes({ state: MODEL.state, built, marks }, row, G.ext[0]) : null);
 const facing = (built, marks, row) => { const q = said('face') ? columnFaces({ built, marks }, row) : null; return (view) => faceTitle(q, view); };
 /** Which way an elevation looks, after its subtitle where the sheet is wide enough for it. */
@@ -1557,11 +1559,11 @@ function stackedSheet(built, marks, row, told = []) {   // told: the heights in 
   if (face || G.studs || main.curve || main.bends || main.endCuts || (main.cuts || []).length || main.type === 'plate') return null;
   const joints = splicesOf(marks.partMark.get(main.id));
   if (!boxes.length && !joints.length) return null;
-  const TY0 = typOf(G, marks), heightsAt = (n) => oneOf(built, marks, G, dimStyle().heights ? holes : [], n, false), HT = heightsAt(20), NAMES = fixedOf(built, marks, row);   // the three views have their rows of dimensions over them: the names are in the notes
-  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...(spanOf(built, marks, row, G)?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(TY0 ? typNotes(TY0, built, marks, G, row, true) : []), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G, row), ...(HT ? heightNotes(HT, told, 0, null, t('sheet.stack.F')) : []), ...(NAMES ? nameNotes(NAMES, NAMES.list, 0) : []), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
+  const TY0 = typOf(G, marks), heightsAt = (n) => oneOf(built, marks, G, dimStyle().heights ? holes : [], n, dimStyle().edges && dimStyle().heights), HT = heightsAt(20), NAMES = fixedOf(built, marks, row);   // the three views have their rows of dimensions over them: the names are in the notes
+  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), whole = [...ends, ...(spanOf(built, marks, row, G)?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(TY0 ? typNotes(TY0, built, marks, G, row, true) : []), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G, row), ...(HT ? heightNotes(HT, told, 0, null, t('sheet.stack.F')) : []), ...(NAMES ? nameNotes(NAMES, NAMES.list, 0) : []), t('sheet.stack.from')], notes = whole.flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
-  // the notes as they are, and with those of the marked end in shorter lines, for a sheet whose title block leaves them less room
-  const blocks = [notes, ...(ends.length ? [[...ends.flatMap((q) => wrapped(q, 100, 2.1)), ...notes.slice(ends.length)]] : [])].map((lines) => ({ lines, nb: { x0: 20, x1: 20 + (Math.max(...lines.map((q) => textWidth(q, 2.1))) + 4), y0: 14, y1: 14 + (lines.length * 4.4 + 8) } }));
+  // the notes as they are, with those of the marked end in shorter lines, and with the words 'one' and 'names' all of them, for a sheet whose title block leaves them less room
+  const blocks = [notes, ...(ends.length ? [[...ends.flatMap((q) => wrapped(q, 100, 2.1)), ...notes.slice(ends.length)]] : []), ...(HT || NAMES ? [[...whole.flatMap((q) => wrapped(q, 100, 2.1)), ...notes.slice(notes.length - (loose.length ? loose.length + 2 : 0))]] : [])].map((lines) => ({ lines, nb: { x0: 20, x1: 20 + (Math.max(...lines.map((q) => textWidth(q, 2.1))) + 4), y0: 14, y1: 14 + (lines.length * 4.4 + 8) } }));
   const DS = dimStyle(), [xa, xb] = [Math.min(0, G.ext[0][0]), Math.max(L, G.ext[0][1])], nodes = nodesOf(boxes), cuts = sectionsOf(boxes, (b) => b.mark, undefined, sectionPrint(G), sheetNow().letters), asmMark = row.mark;
   const NEAR = 15, GAP = DS.h + 1.5, W = SHEET.w, Hs = SHEET.h, X0 = 38, top = Hs - 14, floor = 14;
   const rows = VIEWS.map((v) => { const r = viewRows(G, v); return { ...r, totals: joints.length ? joints.map((q) => [...new Set([...r.total, ...q.at])].sort((a, b) => a - b)) : [r.total] }; }), wide = VIEWS.map((v) => { const h = (v.id === 'F' ? p.depth : p.width) / 2, w = boxes.flatMap((b) => b.pts.map(v.w)); return [Math.min(-h, ...w), Math.max(h, ...w)]; });
@@ -1593,7 +1595,7 @@ function stackedSheet(built, marks, row, told = []) {   // told: the heights in 
     if (ASM_3D && !view3d(S, G, [...keep, nb]) && n < 40) return null;
     camberRoom(S, main, [...keep, nb], turned);
     let y = top, yF = 0;
-    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n, sign = () => endSign(S, built, marks, row, { x0: X(xa), x1: X(xb), y: y0, top: y0 + wide[i][1] / n, over: v.id === 'F' && !!HT }), first = v.id === 'F' && HT; stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, HT: first ? heightsAt(n) : null, sign, turned: v.id === 'F' ? turned : null, more: face4({ T: 'top', F: 'front', B: 'bottom' }[v.id]) }); if (v.id === 'F') if (!first) sign(); if (v.id === 'F') yF = y0; y -= plan[i].h + plan[i].down; });
+    VIEWS.forEach((v, i) => { y -= plan[i].up; const y0 = y - wide[i][1] / n, first = v.id === 'F' && HT ? heightsAt(n) : null, sign = () => endSign(S, built, marks, row, { x0: X(xa), x1: X(xb), y: y0, top: y0 + wide[i][1] / n, over: !!first, level: first && ((right) => clearLevel(first, { X, Y: (w) => y0 + w / n, n, xa, xb, right })) }); stackedView(S, G, marks, v, rows[i], { X, Y: (w) => y0 + w / n, n, xa, xb, nodes: groupsOf(G, nodes), cuts, joints, lo: wide[i][0], hi: wide[i][1], NEAR, GAP, HT: first, sign, turned: v.id === 'F' ? turned : null, more: face4({ T: 'top', F: 'front', B: 'bottom' }[v.id]) }); if (v.id === 'F') if (!first) sign(); if (v.id === 'F') yF = y0; y -= plan[i].h + plan[i].down; });
     return { id: 'assembly:' + asmMark, kind: 'assembly', title: t('sheet.asm.title', { mark: asmMark }), scale: ratio(n), n, S, sortKey: 0, asm: G, ...(TY ? { typ: { TY, X, Y: (v) => yF + v / n, lo: yF + wide[1][0] / n, hi: yF + wide[1][1] / n } } : {}) };
   };
   let out = null;
@@ -1925,8 +1927,8 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   else if (!dense) { const at = { x: X((ex[0] + ex[1]) / 2), top: Yf(ev[1]) + 0.5 }; S.mark('mark', main.id, [at.x, at.top], () => S.marksAt([mainMark], at, 2.6, { bold: true })); }
   drawHoles(S, holes, 0, 2, 1, X, Yf, 1 / nv);
   const turned = turnedFor(built, marks, row, G); if (turned) topMark(S, turned, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(ev[0]) });
-  const HT = face ? null : oneOf(built, marks, G, DS.heights ? placed(drilled, 2) : [], nv, DS.edges && DS.heights);   // the heights from one flange, each group of holes with its own row
-  endSign(S, built, marks, row, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(0), top: Yf(ev[1]), over: !!HT?.groups.some((g) => X(g.x0) - X(ex[0]) < 14) });
+  const HT = face ? null : oneOf(built, marks, G, DS.heights ? placed(drilled, 2) : [], nv, DS.edges && DS.heights, new Set(leanPlates(G, true).map((b) => b.part)));   // the heights from one flange, each group of holes with its own row
+  endSign(S, built, marks, row, { x0: X(ex[0]), x1: X(ex[1]), y: Yf(0), top: Yf(ev[1]), over: !!HT?.groups.some((g) => X(g.x0) - X(ex[0]) < 14), level: HT && ((right) => clearLevel(HT, { X, Y: Yf, n: nv, xa: ex[0], xb: ex[1], right })) });
   drawZones(S, main, { X, Y: Yf, h2 });
   // weld symbols: at each welded part's joint with the main part (the top corner where they meet), one per part
   const twice = new Set(), TY = typOf(G, marks); if (TY) claimTyp(TY, G, cuts);
@@ -2048,13 +2050,13 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   const topOcc = flangeUnder === null ? [] : [[[X(0), Yt(-p.width / 2)], [X(L), Yt(-p.width / 2)], [X(L), Yt(p.width / 2)], [X(0), Yt(p.width / 2)]]];
   const underFlange = (b) => flangeUnder !== null && Math.max(...b.pts.map((q) => q[2])) <= flangeUnder + 0.01;
   for (const b of boxes) { for (const q of outlinesOf(b, 0, 1, X, Yt)) drawHidden(S, q, STYLE.outline, true, underFlange(b) ? topOcc : [], STYLE.hidden); S.region('part:' + b.part.id, projBox(b, 0, 1, X, Yt)); }
-  drawHoles(S, holes, 0, 1, 2, X, Yt, 1 / nu);
+  const FL = HT ? flangeSets(G, holes) : null; drawHoles(S, FL ? holes.map((h) => (FL.far.has(h) ? { ...h, far: true } : h)) : holes, 0, 1, 2, X, Yt, 1 / nu);
   if (ST) for (const a of ST.at) for (const [d, st] of [[STUD_HEADS[ST.spec.d].D, STYLE.outline], [ST.spec.d, STYLE.thin]]) S.C([X(a.x), Yt(a.u)], d / 2 / nu, ST.side > 0 ? { w: st.w } : { w: 0.18, dash: STYLE.hidden.dash });
   const usTop = uniq([eu[0], eu[1], ...(ST && DS.edges ? [-p.width / 2, p.width / 2, ...studRows(ST.spec)] : []), ...(HT ? [] : drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main).map((h) => h.c[1])), ...acrossStations(G, edges, 1)]);
   const yu = yt - (eu[1] - eu[0]) / nu - far(16), Yu = (u) => yu - (u - eu[0]) / nu, below = BELOW && !face && Yu(eu[1]) - 8 >= band + 6;
   let wide = null, right = X(ex[1]); if (HT && DS.heights) {   // the holes of the flanges, each group with its own row
-    const hs = drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main), of = (l, Y, id, under) => { const H = gaugesOf(G, l, nu, under), q = putHeights(S, KIT, H, { X, Y, n: nu, xa: ex[0], xb: ex[1], id, edge: [ex[0], ex[1]], area: { x0: 11, x1: X(ex[1]) + 34 } }); (S.heightsLost ||= []).push(...q.lost); if (l.length) wide = H; return q.x1; };
-    right = of(below ? hs.filter((h) => h.c[2] > 0) : hs, Yt, 'top', false); if (below) S.gaugesBelow = () => of(hs.filter((h) => h.c[2] < 0), Yu, 'bottom', true);
+    const hs = drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main), of = (l, Y, id, under, back = []) => { const on = !FL ? '' : under ? 'back' : 'own', H = gaugesOf(G, l, nu, under, on); if (back.length) { H.groups.push(...gaugesOf(G, back, nu, false, 'back').groups); H.any = true; } const q = putHeights(S, KIT, H, { X, Y, n: nu, xa: ex[0], xb: ex[1], id, edge: [ex[0], ex[1]], area: { x0: 11, x1: X(ex[1]) + 34 } }); (S.heightsLost ||= []).push(...q.lost); if (l.length || back.length) wide = H; return q.x1; };
+    right = FL && !below ? of(hs.filter((h) => FL.own.includes(h)), Yt, 'top', false, hs.filter((h) => FL.back.includes(h))) : of(below ? hs.filter((h) => h.c[2] > 0) : hs, Yt, 'top', false); if (below) S.gaugesBelow = () => of(hs.filter((h) => h.c[2] < 0), Yu, 'bottom', true);
   }
   S.track.using(connsAt(usTop, 1, drilled.filter((h) => Math.abs(h.a[2]) > 0.99 && h.part === main), edges.filter((b) => b.tube || b.own || b.legs)));
   sideRow(S, usTop, Yt, Math.max(X(ex[1]) + 8, right + 3), X(ex[1]) + 1, 'top');
@@ -2178,7 +2180,9 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   else if (tight && across.some((h) => h.part !== main) && band - 4.4 * (notes.length + 2) > 55) notes.push(t('sheet.dims-plates'));   // a small sheet has no room for it
   for (const k of offNotes(holes.length > 0)) notes.push(t(k));   // what the set's dimension style leaves out
   notes.push(...finishNotes(built, marks, G, row, Math.max(0, -G.ext[0][0])));
-  if (HT) notes.push(...heightNotes(HT, [...(HT.lost || []), ...(S.heightsLost || []), ...(UNPLACED?.list || [])], ex[0], wide)); S.heightsLost = [];
+  if (HT) notes.push(...heightNotes(HT, [...(HT.lost || []), ...(S.heightsLost || []), ...(UNPLACED?.list || [])], ex[0], wide, undefined, FL && { ...FL, apart: below })); S.heightsLost = [];
+  if (HT) for (const mark of new Set(leanPlates(G, true).filter((b) => Math.abs(b.n[2]) > 0.01).map((b) => b.mark))) notes.push(t('sheet.heights.along', { mark, from: HT.name }));   // up a plate that leans, not up the beam
+  if (UNCUT && (said('one') || said('names'))) notes.push(t('sheet.uncut'));
   if (NAMES) notes.push(...nameNotes(NAMES, unnamed, ex[0]));
   notes.push(t({ end: 'drule.sheet.from-end', center: 'drule.sheet.from-center' }[dimStyle().ord] || 'sheet.dims-from'));
   for (let i = notes.length - 1; i >= 0; i--) notes.splice(i, 1, ...wrapped(notes[i], 150, 2.1));   // a long note goes on under itself, clear of the sheet's edge
@@ -2200,7 +2204,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   S.T(t('sheet.asm.title', { mark: asmMark }), 22, Hs - 18, 4.2, { bold: true });
   S.T(t('sheet.asm.sub', { role: roleOf(main), profile: saidName(main), length: lenText(L), n: G.subs.filter((q) => !(main.pair && q.pair && q.member === main.member)).length, count: countText(row) }), 22, Hs - 24, 2.6);
   // no room for them all: the sheet again without sections, so no cut mark points at one that is not there
-  if (cuts.length && !nodeSections(S, cuts, { G, p, main, holes, noHoles, welds: G.welds, beside: { x0: X(ex[1]) + 40, y0: band + 8, x1: W - 14, y1: Hs - 14 }, TY, HT })) return withSheet({ sections: false }, () => assemblySheet(built, marks, row, i, 0, apart, off));
+  if (cuts.length && !nodeSections(S, cuts, { G, p, main, holes, noHoles, welds: G.welds, beside: { x0: X(ex[1]) + 40, y0: band + 8, x1: W - 14, y1: Hs - 14 }, TY, HT })) return withoutCuts(() => assemblySheet(built, marks, row, i, 0, apart, off));
   const again = HT && S.heightsLost?.length ? withUnplaced(S.heightsLost, () => assemblySheet(built, marks, row, i, atLeast, apart, off)) : null; if (again) return again;
   if (PLACES) placesTable(S, placesOf(built, row, marks), asmMark, row.count, { x0: listRight + 8, y0: 15, x1: x0 - 6, y1: band + 7 });
   camberRoom(S, main, [{ x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], turned);   // not between the views and their dimensions
@@ -2209,10 +2213,11 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     if (!at) return assemblySheet(built, marks, row, i, atLeast, true, off);
     drawRolled(S, roll.R, at.box, at.plan);
   }
-  const slant = leanPlates(G, written()), leanKit = { ...FORM_KIT, words: written() }, seenOn = (kept) => leanViews(leanKit, S, G, kept, (best) => freeRoom([...sheetBoxes(S), { x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], { x0: 13, y0: 13, x1: W - 13, y1: Hs - 28 }, best));
+  const slant = leanPlates(G, written()), leanKit = { ...KIT, ...FORM_KIT, words: written(), whole: said('one') || said('names'), from: HT && DS.heights ? HT : null }, seenOn = (kept) => leanViews(leanKit, S, G, kept, (best) => freeRoom([...sheetBoxes(S), { x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], { x0: 13, y0: 13, x1: W - 13, y1: Hs - 28 }, best));
   const homeless = seenOn(slant.filter((b) => !off?.has(b.part.id)));
   if (homeless.length && written()) return assemblySheet(built, marks, row, i, atLeast, apart, new Set([...(off || []), ...homeless.map((b) => b.part.id)]));   // the notes above say on which sheet to look
   const noRoom = slant.length ? leanSheet(leanKit, G, written() ? slant.filter((b) => off?.has(b.part.id)) : homeless, asmMark) : [];
+  const unsaid = HT && withUnplaced([S, ...noRoom.map((q) => q.S)].flatMap((q) => q.heightsLost || []), () => assemblySheet(built, marks, row, i, atLeast, apart, off)); if (unsaid) return unsaid;
   if (ASM_3D && G.subs.length) view3d(S, G);
   const noClear = TY ? placeTyp(KIT, S, TY, typTip, { ...typRoom(), to: typTo, force: true }) : [];   // farther off, with a longer leader
   if (noClear.length) return withAway(noClear, () => assemblySheet(built, marks, row, i, atLeast, apart, off));
@@ -2301,7 +2306,7 @@ function drawHoles(S, holes, i, j, k, Fi, Fj, r) {
     if (Math.abs(a[k]) > 0.99) {
       const rr = Math.max(0.5, h.d / 2 * r);
       const half = h.run ? h.run / 2 * r : 0, e = h.run ? [h.along[i], h.along[j]] : [0, 0], rx = rr + 1 + half * Math.abs(e[0]), ry = rr + 1 + half * Math.abs(e[1]);
-      const hole = { d: h.d, ...(h.run ? { run: h.run, e } : {}) }; if (h.run) S.P(slotRing(c, rr, half, e), { w: 0.3, closed: true, hole }); else S.C(c, rr, { w: 0.3, hole });
+      const hole = { d: h.d, ...(h.run ? { run: h.run, e } : {}) }; const pen = h.far ? { w: 0.25, dash: STYLE.hidden.dash } : { w: 0.3 }; if (h.run) S.P(slotRing(c, rr, half, e), { ...pen, closed: true, hole }); else S.C(c, rr, { ...pen, hole });   // far: in the flange behind, one-flange.js
       S.P([[c[0] - rx, c[1]], [c[0] + rx, c[1]]], STYLE.center);
       S.P([[c[0], c[1] - ry], [c[0], c[1] + ry]], STYLE.center);
     } else if (Math.abs(a[k]) < 0.01) {

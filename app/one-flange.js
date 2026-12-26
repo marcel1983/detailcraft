@@ -4,17 +4,21 @@
  * A row counts from the top flange as the sheet shows it (sheetSetup.heights 'bottom': from the other) and ends at its last hole: a rolled shape is not as deep as the tables say, so nothing is
  * measured from the other flange. The depth of the shape stands once, in brackets. A figure that finds no clear place is written in the notes, never left out.
  *
- *   heightsOf(X, G, { holes, edges, n }) → HEIGHTS | null    X: { state, built, marks }, G: the assembly (drawings.js assemblyGeometry); holes: those to give; edges: are the plates' too; n: the scale of the
+ *   heightsOf(X, G, { holes, edges, n, lean }) → HEIGHTS | null    X: { state, built, marks }, G: the assembly (drawings.js assemblyGeometry); holes: those to give; edges: are the plates' too; n: the scale of the
  *                                                 heights, 1:n. Null: the sheet stays as it was (a column, a brace, a web seen face on, a truss, a round tube, a rolled or a bent piece)
+ *                                                 lean: the parts that a view square to them gives from the flange (lean-view.js). A hole of a plate that stands at an angle in plan has its true height in the view of the web
  *                                                 HEIGHTS: { bottom, half, of(v) → from the flange, at(d) → v, name, groups }
  *                                                 group: { kind: 'holes' | 'plate' | 'edge', x0, x1, at: [[x, v, r]], vals: [mm from the flange], marks, conns }
  *   putHeights(S, kit, H, view) → { lost: [group], x0, x1 }    draws the rows in the view of the web. view: { X, Y, n, xa, xb, id, edge: [x, x] where the flange starts and ends, area: { x0, x1 }, free: [boxes not to mind] };
  *                                                 lost: the groups without a clear place; x0, x1: how far the rows go on the paper
- *   gaugesOf(G, holes, n, below) → HEIGHTS        the holes of the flanges in the view from above or from below, across the beam: a row at each group, from the middle of the shape or from its back
+ *   clearLevel(H, { X, Y, n, xa, xb, right }) → y      where the sign of the marked end goes, on the paper: at mid depth, or the nearest height that no line of the rows at that end runs through
+ *   gaugesOf(G, holes, n, below, on) → HEIGHTS        the holes of the flanges in the view from above or from below, across the beam: a row at each group, from the middle of the shape or from its back; on: which flange they are in, for the notes
+ *   flangeSets(G, holes) → { far: Set, own, back, both } | null      a view from above shows the holes of both flanges: far: those drawn dashed (in the lower flange and not in the upper); own, back: the upper's and those of
+ *                                                 the lower one alone, each to have rows of its own; both: [{ x, us, all }] the ones in both, one over the other. Null: a shape with one flange
  *   acrossSets(H, holes, more) → [{ vals, at: [[u, v, r]], side }]     the heights to give in a view along the beam: of the plates seen face on there, alike ones once. more: other heights (v)
  *   setsWide(sets)                                the room they take beside a section, paper mm
  *   putAcross(S, kit, H, sets, { U, V, x0, x1, id, both, n, wall }) → [set]     draws them, to the left of x0 or, with `both`, to either side; → those without room before `wall`
- *   heightNotes(H, lost, from, wide, view) → [text]     the notes on where the heights, and the gauges `wide`, count from in the view of the web, by its name, and the groups in `lost` in words; from: where the sheet's dimensions along the beam start
+ *   heightNotes(H, lost, from, wide, view, flanges) → [text]     the notes on where the heights, and the gauges `wide`, count from in the view of the web, by its name, and the groups in `lost` in words; from: where the sheet's dimensions along the beam start; flanges: flangeSets', with `apart` where the lower flange has a view of its own
  *   inkOf(S, kit) → () → { words, lines }, through(line, box), hit(box, box)     what is on the sheet, does a line run through a box, do two boxes meet: also for hole-names.js
  */
 import { dimStyle, dimRec, lenText } from './dim-style.js';
@@ -38,9 +42,11 @@ function groupsAlong(holes, k, n) {
   return out;
 }
 
-export function heightsOf(X, G, { holes, edges, n }) {
+/** Does a hole have its true place in a view along the beam? As drawings.js square(). */
+const onEnd = (h) => Math.abs(h.a[0]) > (h.part.profile.kind === 'PL' ? 0.9999 : 0.99);
+export function heightsOf(X, G, { holes, edges, n, lean = null }) {
   const { main, boxes } = G, p = G.section; if (G.face || !KINDS.has(p.kind) || !isBeam(X, G.asBuilt || main) || main.type !== 'beam' || G.asBuilt?.curve || main.bends || main.shell || inTruss(X, main.member ?? main.id)) return null;
-  const bottom = X.state.sheetSetup?.heights === 'bottom', half = p.depth / 2, of = (v) => (bottom ? v + half : half - v), at = (d) => (bottom ? d - half : half - d), groups = [], face = holes.filter((h) => Math.abs(h.a[1]) > 0.99), own = face.filter((h) => h.part === main);
+  const bottom = X.state.sheetSetup?.heights === 'bottom', half = p.depth / 2, of = (v) => (bottom ? v + half : half - v), at = (d) => (bottom ? d - half : half - d), groups = [], face = holes.filter((h) => Math.abs(h.a[1]) > 0.99 || (h.part !== main && Math.abs(h.a[2]) < 0.01 && !onEnd(h))), own = face.filter((h) => h.part === main);
   const put = (kind, l, x0, x1, marks = []) => groups.push({ kind, x0, x1, at: l.map((h) => [h.c[0], h.c[2], h.d / 2]), vals: uniq(l.map((h) => of(h.c[2]))), marks, conns: [...new Set(l.map((h) => h.conn).filter(Boolean))] });
   for (const g of groupsAlong(own, 2, n)) put('holes', g.l, g.x0, g.x1);
   // plates seen face on whose holes are not the beam's: each plate's own; too many: the hole or two that place it, the rest are on its drawing
@@ -51,7 +57,7 @@ export function heightsOf(X, G, { holes, edges, n }) {
   }
   // the others by their edge on the side the heights count from. Not one that fits between the flanges, lies on one, or stands past it: its place is there to see
   if (edges) for (const b of boxes) {
-    if (shown.has(b) || holes.some((h) => h.part === b.part && Math.abs(h.a[0]) > 0.5)) continue; const [lo, hi] = span(b.pts.map((q) => q[2])), [x0, x1] = span(b.pts.map((q) => q[0])), v = bottom ? lo : hi, d = of(v), tf = p.tf || p.t || 0; if (Math.abs(d) < SAME || Math.abs(d - tf) < 1.1 || lo >= half - SAME || hi <= -half + SAME) continue;
+    if (shown.has(b) || holes.some((h) => h.part === b.part && (onEnd(h) || lean?.has(b.part)))) continue; const [lo, hi] = span(b.pts.map((q) => q[2])), [x0, x1] = span(b.pts.map((q) => q[0])), v = bottom ? lo : hi, d = of(v), tf = p.tf || p.t || 0; if (Math.abs(d) < SAME || Math.abs(d - tf) < 1.1 || lo >= half - SAME || hi <= -half + SAME) continue;
     const twin = groups.find((q) => q.kind === 'edge' && Math.abs(q.x0 - x0) < 30 && Math.abs(q.x1 - x1) < 30 && Math.abs(q.vals[0] - d) < SAME); if (twin) { if (!twin.marks.includes(b.mark)) twin.marks.push(b.mark); continue; }
     groups.push({ kind: 'edge', x0, x1, at: [[x0, v, 0], [x1, v, 0]], vals: [d], marks: [b.mark], conns: b.part.conn ? [b.part.conn] : [] });
   }
@@ -59,10 +65,24 @@ export function heightsOf(X, G, { holes, edges, n }) {
 }
 
 /** The same for the holes of its flanges in a view from above or from below, across the beam: from the middle of the shape, or from the back of one that has its web at an edge. holes: those the view shows. */
-export function gaugesOf(G, holes, n, below = false) {
+export function gaugesOf(G, holes, n, below = false, on = '') {
   const p = G.section, back = ['C', 'L', 'LC', 'RHS'].includes(p.kind), zero = back ? -p.width / 2 : 0, of = (u) => u - zero;
   return { half: p.width / 2, of, at: (d) => zero + d, frame: below ? (u) => -u : (u) => u, back, name: t(p.kind === 'RHS' ? 'sheet.heights.side' : back ? 'sheet.heights.back' : 'sheet.heights.axis'), any: holes.length > 0,
-    groups: groupsAlong(holes, 1, n).map((g) => ({ kind: 'flange', x0: g.x0, x1: g.x1, at: g.l.map((h) => [h.c[0], h.c[1], h.d / 2]), vals: uniq(g.l.map((h) => of(h.c[1]))), marks: [], conns: [...new Set(g.l.map((h) => h.conn).filter(Boolean))] })) };
+    groups: groupsAlong(holes, 1, n).map((g) => ({ kind: 'flange', on, flange: on ? flangeName(G, on === 'own' ? 1 : -1) : '', x0: g.x0, x1: g.x1, at: g.l.map((h) => [h.c[0], h.c[1], h.d / 2]), vals: uniq(g.l.map((h) => of(h.c[1]))), marks: [], conns: [...new Set(g.l.map((h) => h.conn).filter(Boolean))] })) };
+}
+
+const FLANGES = { I: ['top-flange', 'bottom-flange'], C: ['top-flange', 'bottom-flange'], LC: ['top-flange', 'bottom-flange'], Z: ['top-flange', 'bottom-flange'], RHS: ['top-wall', 'bottom-wall'] };
+export const flangeName = (G, v) => (FLANGES[G.section.kind] ? t('sheet.heights.' + FLANGES[G.section.kind][v > 0 ? 0 : 1]) : '');
+export function flangeSets(G, holes) {
+  if (!FLANGES[G.section.kind]) return null; const same = (a, b) => Math.hypot(a.c[0] - b.c[0], a.c[1] - b.c[1]) <= SAME, alike = (a, b) => same(a, b) && Math.abs(a.d - b.d) < 0.1 && Math.abs((a.run || 0) - (b.run || 0)) < 0.1 && (!a.run || Math.abs(a.along[0] - b.along[0]) < 0.01 || Math.abs(a.along[0] + b.along[0]) < 0.01);
+  const flat = holes.filter((h) => Math.abs(h.a[2]) > 0.99), main = flat.filter((h) => h.part === G.main), own = main.filter((h) => h.c[2] > 0), low = main.filter((h) => h.c[2] <= 0), back = low.filter((h) => !own.some((o) => alike(o, h))), pairs = low.filter((h) => !back.includes(h));
+  const far = new Set([...back, ...flat.filter((h) => h.part !== G.main && h.c[2] < 0 && back.some((o) => same(o, h)) && !own.some((o) => same(o, h)))]);   // with the plate under it, whose hole is the same one
+  const both = uniq(pairs.map((h) => h.c[0])).map((x) => ({ x, us: uniq(pairs.filter((h) => Math.abs(h.c[0] - x) <= SAME).map((h) => h.c[1])), all: main.filter((h) => Math.abs(h.c[0] - x) <= SAME).every((h) => !back.includes(h) && (h.c[2] <= 0 || pairs.some((o) => alike(o, h)))) }));
+  return { far, own, back, both, low: flangeName(G, -1) };
+}
+export function clearLevel(H, { X, Y, n, xa, xb, right }) {
+  const mid = Y(0), at = [...H.groups.filter((g) => (right ? X(xb) - X(g.x1) < 14 : X(g.x0) - X(xa) < 14)).flatMap((g) => g.vals), 0].map((v) => Y(H.at(v))), room = H.half / n - 2, clear = (y) => at.every((v) => Math.abs(v - y) > 1.7);
+  for (let d = 0; d <= room; d += 0.5) for (const y of d ? [mid + d, mid - d] : [mid]) if (clear(y)) return y; return mid;
 }
 
 export const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, ROWS = new WeakMap();
@@ -128,7 +148,7 @@ export function putHeights(S, kit, H, view) {
     if (g.vals.some((v) => Math.abs(v) > SAME && Math.abs(v) / n < 1.2)) { lost.push(g); continue; }   // too near the flange to be read at this scale
     const tries = [], a = X(g.x0), b = X(g.x1), r = Math.max(...g.at.map((q) => q[2])) / n + 1.4, ends = g === L ? [-1] : g === R ? [1] : g.kind === 'edge' && a - X(xa) < 6 ? [-1] : g.kind === 'edge' && X(xb) - b < 6 ? [1] : [];
     for (const side of ends) for (const chain of styles()) for (const d of chain ? [7, 8.5, 10] : [3.6, 5, 7, 9, 12]) tries.push({ side, chain, x: side < 0 ? out.x0 - d : out.x1 + d, zero: side < 0 ? Math.min(X(edge[0]), X(xa)) === X(edge[0]) ? X(xa) - 1 : X(edge[0]) - 1 : Math.max(X(edge[1]), X(xb)) === X(edge[1]) ? X(xb) + 1 : X(edge[1]) + 1, end: true });
-    for (let k = 0; k <= 12; k += 0.75) for (const side of [1, -1]) tries.push({ side, chain: false, x: side > 0 ? b + r + k : a - r - k, zero: null });
+    for (let k = 0; k <= 12; k += 0.75) for (const side of g.on === 'back' ? [-1, 1] : [1, -1]) tries.push({ side, chain: false, x: side > 0 ? b + r + k : a - r - k, zero: null });
     let q = null, o = null; for (const c of tries) {
       const start = (v) => { const l = g.at.filter((e) => Math.abs(H.of(e[1]) - v) <= SAME), s = c.side; const e = l.reduce((m, w) => (s * w[0] > s * m[0] ? w : m)); return X(e[0]) + s * (e[2] / n + (e[2] ? 1.2 : 0.8)); };
       q = ladder({ vals: g.vals, y, x: c.x, side: c.side, from: start, zero: c.zero, chain: c.chain, rows }, ink, taken(), area); if (q) { o = { c, from: start(g.vals[0]) }; break; }
@@ -165,11 +185,14 @@ export function putAcross(S, kit, H, sets, { U, V, x0, x1, id, both = false, n, 
 }
 
 const list = (l) => l.map((v) => lenText(Math.abs(v))).join(', ');
-export function heightNotes(H, lost, from, wide = null, view = t('sheet.view.front')) {
+export function heightNotes(H, lost, from, wide = null, view = t('sheet.view.front'), flanges = null) {
   const X = (g) => uniq(g.at.map((q) => q[0])).map((x) => lenText(x - from)).join(', '), out = H.any ? [t('sheet.heights.note', { from: H.name, view })] : []; if (wide) out.push(t(wide.back ? 'sheet.heights.gauges-back' : 'sheet.heights.gauges', { from: wide.name }));
+  const across = (l) => l.map((v) => (l.some((w) => w < 0) ? t(v < 0 ? 'sheet.heights.near' : 'sheet.heights.away', { v: lenText(Math.abs(v)) }) : lenText(v))).join(', '), where = (l) => l.map((q) => lenText(q.x - from)).join(', ');
+  if (flanges?.far.size) out.push(t('sheet.heights.dashed', { flange: flanges.low }));
+  if (flanges && !flanges.apart) { const all = flanges.both.filter((q) => q.all); if (all.length) out.push(t('sheet.heights.both', { at: where(all) })); if (wide) for (const q of flanges.both.filter((e) => !e.all)) out.push(t('sheet.heights.both-some', { at: where([q]), h: across(q.us.map(wide.of)), from: wide.name })); }
   const parted = lost.flatMap((g) => {   // each set of heights with the places that have it: holes in rows that are not alike are not said together
     if (g.kind !== 'holes' && g.kind !== 'flange') return [g]; const by = new Map(); for (const x of uniq(g.at.map((q) => q[0]))) { const at = g.at.filter((q) => Math.abs(q[0] - x) <= SAME), vals = uniq(at.map((q) => (g.kind === 'flange' ? wide : H).of(q[1]))), k = vals.map((v) => Math.round(v * 2)).join(), e = by.get(k); if (e) e.at.push(...at); else by.set(k, { ...g, at, vals }); } return [...by.values()];
   });
-  for (const g of parted) out.push(t(g.kind === 'edge' ? 'sheet.heights.edge' : g.kind === 'plate' ? 'sheet.heights.plate' : g.kind === 'across' ? 'sheet.heights.across' : g.kind === 'flange' ? 'sheet.heights.flange' : 'sheet.heights.holes', { at: g.kind === 'across' ? '' : g.kind === 'edge' ? lenText(g.x0 - from) : X(g), mark: g.marks?.join(', ') || '', from: g.kind === 'flange' ? wide.name : H.name, h: g.kind === 'flange' ? g.vals.map((v) => (g.vals.some((w) => w < 0) ? t(v < 0 ? 'sheet.heights.near' : 'sheet.heights.away', { v: lenText(Math.abs(v)) }) : lenText(v))).join(', ') : list(g.vals) }) + (g.kind !== 'flange' && g.vals.some((v) => v < 0) ? ' ' + t(H.bottom ? 'sheet.heights.under' : 'sheet.heights.over') : ''));
+  for (const g of parted) out.push(t(g.kind === 'edge' ? 'sheet.heights.edge' : g.kind === 'plate' ? 'sheet.heights.plate' : g.kind === 'across' ? 'sheet.heights.across' : g.kind === 'flange' ? (g.flange ? 'sheet.heights.flange-of' : 'sheet.heights.flange') : 'sheet.heights.holes', { flange: g.flange || '', at: g.kind === 'across' ? '' : g.kind === 'edge' ? lenText(g.x0 - from) : X(g), mark: g.marks?.join(', ') || '', from: g.kind === 'flange' ? wide.name : H.name, h: g.kind === 'flange' ? across(g.vals) : list(g.vals) }) + (g.kind !== 'flange' && g.vals.some((v) => v < 0) ? ' ' + t(H.bottom ? 'sheet.heights.under' : 'sheet.heights.over') : ''));
   return out;
 }
