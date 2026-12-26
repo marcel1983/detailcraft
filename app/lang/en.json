@@ -5086,7 +5086,7 @@
   "rc.under.yes": "its top bars go below",
   "rc.under.no": "its top bars go on top",
   "rc.fit.change": "Beams whose bars change: {n}. Stirrups in all the beams: {was} now, {now} after.",
-  "rc.fit.change.share": "Beams with bars that share a place with others, which will be told of: {n}. They cannot be placed as drawn today either.",
+  "rc.fit.change.share": "Beams with bars that share a place with others, which will be told of: {n} ({names}). They cannot be placed as drawn today either.",
   "rc.fit.change.checks": "Checks that would fail and do not now: {fail}. Checks that would pass and do not now: {pass}.",
   "rc.fit.change.marks": "Marks in the bar list that would be of other bars, new or gone: {changed}. The list has now: {n}.",
   "rc.fit.change.sent": "Lists of bars were already sent from this project: {n}. Tell the shop before you change anything that is cut.",

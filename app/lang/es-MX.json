@@ -4901,7 +4901,7 @@
   "rc.under.yes": "sus varillas de arriba van por debajo",
   "rc.under.no": "sus varillas de arriba van por encima",
   "rc.fit.change": "Vigas en que cambian las varillas: {n}. Estribos en todas las vigas: {was} ahora, {now} después.",
-  "rc.fit.change.share": "Vigas con varillas que ocupan el mismo lugar que otras, y que se van a avisar: {n}. Hoy tampoco se pueden colocar como están dibujadas.",
+  "rc.fit.change.share": "Vigas con varillas que ocupan el mismo lugar que otras, y que se van a avisar: {n} ({names}). Hoy tampoco se pueden colocar como están dibujadas.",
   "rc.fit.change.checks": "Verificaciones que fallarían y hoy no fallan: {fail}. Verificaciones que cumplirían y hoy no cumplen: {pass}.",
   "rc.fit.change.marks": "Marcas de la lista de varillas que serían de otras varillas, nuevas o ya sin uso: {changed}. La lista tiene ahora: {n}.",
   "rc.fit.change.sent": "De este proyecto ya se enviaron listas de varillas: {n}. Avise al taller antes de cambiar algo que ya esté cortado.",

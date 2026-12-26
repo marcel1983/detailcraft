@@ -4,7 +4,7 @@
  *
  *   fitNext(state, { fit } | { fitGap } | { id, under }) → the state as it would be; the one given stays as it is
  *   fitChange(state, next, marks?) → { stirrups: [was, now], beams: [{ id, said: [text] }], share, pass, fail, marks: { n, changed }, sent }
- *        beams: those with other bars or lengths, and what is said of each; share: beams told of bars in one place with others; pass and fail: checks that would turn; marks(state, next) = sheet-gen-ui.js barChange; sent: lists of bars that went out
+ *        beams: those with other bars or lengths, and what is said of each; share: [id] beams told of bars in one place with others; pass and fail: checks that would turn; marks(state, next) = sheet-gen-ui.js barChange; sent: lists of bars that went out
  *   fitWords(change, labels) → the question asked first, '' when nothing would change
  *   fitMakes(state) → how many beams have other bars because of it: without it they would be other beams (bars2.js, the copy for 0.10)
  */
@@ -24,20 +24,21 @@ export function fitNext(state, patch) {
 }
 
 export function fitChange(state, next, marks = null) {
-  const a = rcBuild(state), b = rcBuild(next), out = { stirrups: [0, 0], beams: [], share: 0, pass: 0, fail: 0, marks: { n: 0, changed: 0 }, sent: state.barLists?.length || 0 };
+  const a = rcBuild(state), b = rcBuild(next), out = { stirrups: [0, 0], beams: [], share: [], pass: 0, fail: 0, marks: { n: 0, changed: 0 }, sent: state.barLists?.length || 0 };
   for (const it of a.items) {
     if (it.el.kind !== 'beam') continue; const now = b.byId.get(it.el.id); out.stirrups[0] += counted(it); out.stirrups[1] += counted(now);
-    const had = new Map(it.checks.map((c) => [c.id, c.status])); for (const c of now.checks) { const w = had.get(c.id) || 'ok'; if (w === 'fail' && c.status === 'ok') out.pass++; if (w !== 'fail' && c.status === 'fail') out.fail++; }
-    if (now.checks.some((c) => c.code.startsWith('share-') && !had.has(c.id))) out.share++;
-    if (bars(it) !== bars(now)) out.beams.push({ id: it.el.id, said: short(now.checks) });
+    const had = new Map(it.checks.map((c) => [c.id, c.status])), told = new Map(it.checks.map((c) => [c.id, JSON.stringify(c.vars)]));   // what it says already is no news
+    for (const c of now.checks) { const w = had.get(c.id) || 'ok'; if (w === 'fail' && c.status === 'ok') out.pass++; if (w !== 'fail' && c.status === 'fail') out.fail++; }
+    if (now.checks.some((c) => c.code.startsWith('share-') && !had.has(c.id))) out.share.push(it.el.id);
+    if (bars(it) !== bars(now)) out.beams.push({ id: it.el.id, said: short(now.checks.filter((c) => told.get(c.id) !== JSON.stringify(c.vars))) });
   }
   if (marks && out.beams.length) out.marks = marks(state, next);
   return out;
 }
 
 export function fitWords(c, labels) {
-  if (!c.beams.length && !c.share) return '';
-  return [t('rc.fit.change', { n: c.beams.length, was: c.stirrups[0], now: c.stirrups[1] }), t('rc.fit.change.checks', { fail: c.fail, pass: c.pass }), t('rc.fit.change.marks', { n: c.marks.n, changed: c.marks.changed }), ...(c.share ? [t('rc.fit.change.share', { n: c.share })] : []), ...(c.sent ? [t('rc.fit.change.sent', { n: c.sent })] : []), '',
+  if (!c.beams.length && !c.share.length) return '';
+  return [t('rc.fit.change', { n: c.beams.length, was: c.stirrups[0], now: c.stirrups[1] }), t('rc.fit.change.checks', { fail: c.fail, pass: c.pass }), t('rc.fit.change.marks', { n: c.marks.n, changed: c.marks.changed }), ...(c.share.length ? [t('rc.fit.change.share', { n: c.share.length, names: c.share.slice(0, SHOWN).map((id) => labels.get(id) || id).join(', ') + (c.share.length > SHOWN ? ', +' + (c.share.length - SHOWN) : '') })] : []), ...(c.sent ? [t('rc.fit.change.sent', { n: c.sent })] : []), '',
     ...c.beams.slice(0, SHOWN).map((q) => (labels.get(q.id) || q.id) + ': ' + (q.said.length ? q.said.join('; ') : t('rc.fit.change.plain')) + '.'), ...(c.beams.length > SHOWN ? [t('rc.hook.change.more', { n: c.beams.length - SHOWN })] : []), '', t('rc.fit.change.ask')].join('\n');
 }
 

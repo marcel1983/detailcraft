@@ -4908,7 +4908,7 @@
   "rc.under.yes": "sus barras superiores van por debajo",
   "rc.under.no": "sus barras superiores van por encima",
   "rc.fit.change": "Vigas en que cambian las barras: {n}. Cercos en todas las vigas: {was} ahora, {now} después.",
-  "rc.fit.change.share": "Vigas con barras que ocupan el mismo lugar que otras, y de las que se va a avisar: {n}. Hoy tampoco se pueden colocar como están dibujadas.",
+  "rc.fit.change.share": "Vigas con barras que ocupan el mismo lugar que otras, y de las que se va a avisar: {n} ({names}). Hoy tampoco se pueden colocar como están dibujadas.",
   "rc.fit.change.checks": "Comprobaciones que fallarían y hoy no fallan: {fail}. Comprobaciones que cumplirían y hoy no cumplen: {pass}.",
   "rc.fit.change.marks": "Marcas de la lista de barras que serían de otras barras, nuevas o ya sin uso: {changed}. La lista tiene ahora: {n}.",
   "rc.fit.change.sent": "De este proyecto ya se enviaron listas de barras: {n}. Avise al taller antes de cambiar algo que ya esté cortado.",
