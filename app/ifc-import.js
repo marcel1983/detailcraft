@@ -671,7 +671,7 @@ function convert(W, api, mid, fallbackName) {
   const rcReport = { elements: 0, openings: 0, regenerated, loose: 0, sizes: {}, unknownSize: 0, lengthDiff: 0, hosts: new Map() };
   model.change(t('ifcimp.undo'), (tx) => {
     if (levels.length) tx.setLevels(levels);
-    if (rcSettings.size) tx.setRcSettings([...rcSettings.values()][0]);   // one set for the model: the bars below are worked out with it
+    if (rcSettings.size) tx.setRcSettings({ fit: null, ...[...rcSettings.values()][0] });   // one set for the model: the bars below are worked out with it, and stay as they were in the file where it says nothing of beams over columns
     if (rcDefs.size) {
       const used = tx.rcState().settings, same = (s) => !!s && Object.keys({ ...used, ...s }).every((k) => k === 'inner' || JSON.stringify(s[k]) === JSON.stringify(used[k]));
       const n = [...rcDefs.keys()].filter((id) => !same(rcSettings.get(id))).length;

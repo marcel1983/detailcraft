@@ -6,6 +6,7 @@
  *   thing(what) → 'Beam b3 (W16X31), A/1–2' · FIELD(field, list) · ofConcrete(field) → 'width', '' when there is no word · plainly(value, field) · value(json)
  *   mayText({ rights, phases, kinds, zones, places }) → what a person may do      zonesText(names) → 'North, Stair tower'      nearText({ by, n, list }) → a line for each joint that follows (server/near.mjs)
  *   whyMore(b, what, base) → the words for a refusal by zone or because somebody has reserved the piece (reserve.js), or '' for any other (central-rights.js limitWhy)
+ *   errText(e) → why the server did not do what a window asked for; e: { code, more } with what it answered, or an error of the line
  *   dot(s) → 'until 4:21 p.m.', not 'p.m..'
  *   sortsText([[sort, n]]) → '180 × Beam, 60 × Column' (central-guard.js judge)      kindsText(kinds) → 'members, joints'
  */
@@ -34,6 +35,8 @@ export function sayBars(f, v) {
   if (k !== String(f) && (typeof v === 'string' || k === 'lambda')) { const w = k === 'lambda' ? v === 1 ? 'normal' : v === 0.75 ? 'light' : '' : v, key = 'rc.' + (k + '.' + w).toLowerCase(); if (w && has(key)) return t(key); }   // a choice of the concrete's settings, as its form says it
   if (k === 'barStock' && o) return Object.entries(o).map(([size, l]) => (size === '*' ? t('bar2.say.every') : size) + ': ' + bars(Array.isArray(l) ? l : [])).join('; ');
   if (k === 'barCut' && o) return t('bar2.say.cut', { kerf: o.kerf ?? 0, extra: o.extra ?? 0, keep: o.keep ?? 0 });
+  if (k === 'under' && typeof v === 'boolean') return t('rc.under.' + (v ? 'yes' : 'no'));
+  if (k === 'sheet' && v === 2) return t('rc.apart.on');
   if ((k === 'hookR' || k === 'hookO') && (v === 'auto' || v === 'one')) return t('bar2.hook.' + v);
   if ((k === 'inner' || k === 'ties.inner.k') && typeof v === 'string' && has('bar2.k.' + v)) return t('bar2.k.' + v);
   if ((k === 'ties.inner.w' || k === 'ties.inner.d') && Array.isArray(v)) return bars(v) || t('central.join.empty');
@@ -54,3 +57,8 @@ export function nearText(b) {
   if (b.n > list.length) l.push(t('central.near.rest', { by, n: b.n - list.length })); return l;
 }
 export const mayText = (p) => t('central.may', { what: p.rights.length ? p.rights.map((r) => t('central.right.' + r)).join(', ') : t('central.right.look') }) + (p.phases ? ' ' + t('central.may.phases', { list: p.phases.join(', ') || '—' }) : '') + (p.kinds ? ' ' + t('central.may.kinds', { list: kindsText(p.kinds) }) : '') + (p.zones ? ' ' + t('central.may.zones', { list: zonesText((p.places || []).map((z) => z.name)) }) : '');
+/** Why the server did not do it. What it says of the matter (from where one comes, for example) is in the sentence. */
+export function errText(e) {
+  const m = e?.more || {}, k = 'central.err.' + (e?.code || (e instanceof TypeError ? 'net' : 'failed'));
+  return t(has(k) ? k : 'central.err.failed', { n: m.seconds ?? m.n ?? 0, why: m.say || '', at: m.at ? till(m.at) : '' });
+}

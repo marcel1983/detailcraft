@@ -2,7 +2,7 @@
 title: Lo que todavía no está desarrollado
 summary: Lo que esta versión temprana de DetailCraft todavía no puede hacer, y qué hacer en su lugar hoy.
 keywords: límites, limitaciones, faltantes, hoja de ruta, no compatible, próximamente, planeado, solución alterna, pendiente
-from: 3921acde
+from: d9aea69a
 ---
 
 DetailCraft es una versión temprana. Esta página enumera lo que todavía no hace, para que pueda planear alrededor de ello. Nada aquí es una promesa de fecha.
@@ -82,6 +82,7 @@ DetailCraft construye estas conexiones:
 | Varillas colocadas a mano en 3D, o repartidas a lo largo de una trayectoria 3D | Varillas colocadas según una regla sobre un ancho o una zona: número fijo, separación máxima, número a una separación, luz libre mínima; las varillas principales de una viga por luz libre mínima ([Colocar según una regla](topic:reinforced-concrete#set-out-by-a-rule)) |
 | Varillas dobladas para formar un traslape | Traslapes escalonados, a intervalos iguales o en las posiciones que escriba (o arrastrados a lo largo de la varilla de una viga), con zonas libres de traslapes ([Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go)) |
 | Estribos en rombo dentro de una columna o un pedestal | [Estribos suplementarios](topic:concrete-column-reinforcement#crossties), u [otros estribos cerrados](topic:concrete-column-reinforcement#further-closed-ties) |
+| Estribos de la columna verificados o agregados dentro del nudo con sus vigas, varillas que se mueven de lado para no estorbarse, vigas que se cruzan sin columna o inclinadas, y la resistencia de un nudo | [Estribos que paran en las columnas, y vigas que se cruzan con las varillas de una por debajo de las de la otra](topic:reinforced-concrete#beams-at-the-columns); el ingeniero revisa el nudo |
 | Varillas de esquina en aberturas, refuerzo de cortante por punzonado, detallado sísmico (ACI 318-19 capítulo 18) | Refuerzos de borde a cada lado de una abertura; revise el resto usted mismo |
 | Leer los archivos propios de un programa de diseño estructural | Exporte IFC desde ese programa: sus IfcReinforcingBar entran como varillas ([Varillas de un archivo IFC](topic:reinforced-concrete#bars-from-an-ifc-file)) |
 | Códigos de forma más allá de recta, un doblez y en U; tipos ACI 315 para varillas rectas y con un gancho | Las tres formas se imprimen como BS 8666 00, 11, 21 o ACI tipo 2; vea [Referencia de varillas](topic:rebar-reference) |
@@ -127,6 +128,7 @@ DetailCraft construye estas conexiones:
 | Todavía no | En su lugar, hoy |
 |---|---|
 | Guardado en la nube y sincronización entre computadoras | Guarde archivos `.detailcraft` y compártalos como cualquier archivo, o tenga los modelos en una computadora de su propia red, donde todos trabajan en ellos ([El servidor del taller](topic:shop-server)). El guardado en la nube todavía no está disponible |
+| En el servidor del taller: un segundo paso al entrar, como un código en el teléfono; cuentas que terminan en una fecha; hacer el certificado de https | Desde fuera, deje entrar solo por una VPN con una clave para cada aparato; quite a la persona en {{ui:Personas}}; traiga un certificado propio ([Trabajar desde otra ciudad](topic:shop-server#trabajar-desde-otra-ciudad)) |
 | Cursores de otras personas y etiquetas de "está editando" en una sesión de TeamWork en vivo; la lista de fases fusionada fase por fase | Las ediciones siguen fusionándose (la lista de fases se reemplaza completa, gana el cambio más reciente); vea [Detallar una estructura juntos, en vivo](topic:work-live) |
 | Comparar dos versiones de un plano línea por línea, o el concreto varilla por varilla; mezclar lo que dos personas cambiaron en una pieza; quién hizo cada cambio, salvo en el servidor del taller | La pestaña {{ui:Comparar}} dice qué cambió en el acero y a qué planos afecta; al unir, cada pieza se toma entera de una copia ([Guardar versiones, comparar y unir](topic:versions-and-compare)) |
 

@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: 3921acde
+from: d9aea69a
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -82,6 +82,7 @@ DetailCraft construye estas uniones:
 | Barras colocadas a mano en 3D, o repartidas a lo largo de una trayectoria 3D | Barras colocadas según una regla sobre un ancho o una zona: número fijo, separación máxima, número a una separación, luz libre mínima; las barras principales de una viga por luz libre mínima ([Colocar según una regla](topic:reinforced-concrete#set-out-by-a-rule)) |
 | Barras acodadas para formar un solape | Solapes escalonados, a intervalos iguales o en las posiciones que escriba (o arrastrados a lo largo de la barra de una viga), con zonas libres de solapes ([Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go)) |
 | Cercos en rombo dentro de un pilar o un pedestal | [Cercos suplementarios](topic:concrete-column-reinforcement#crossties), u [otros cercos cerrados](topic:concrete-column-reinforcement#further-closed-ties) |
+| Cercos del pilar comprobados o añadidos dentro del nudo con sus vigas, barras que se mueven de lado para no estorbarse, vigas que se cruzan sin pilar o inclinadas, y la resistencia de un nudo | [Cercos que paran en los pilares, y vigas que se cruzan con las barras de una por debajo de las de la otra](topic:reinforced-concrete#beams-at-the-columns); el ingeniero revisa el nudo |
 | Barras de esquina en huecos, armadura de punzonamiento, armado sísmico (ACI 318-19 capítulo 18) | Refuerzos (trimmers) a cada lado de un hueco; compruebe el resto usted mismo |
 | Leer los archivos propios de un programa de cálculo estructural | Exporte IFC desde él: sus IfcReinforcingBar entran como barras ([Barras de un archivo IFC](topic:reinforced-concrete#bars-from-an-ifc-file)) |
 | Códigos de forma distintos de recta, un doblez y en U; tipos de ACI 315 para barras rectas y con un gancho | Las tres formas se imprimen como BS 8666 00, 11, 21 o ACI tipo 2; consulte [Referencia de armaduras](topic:rebar-reference) |
@@ -127,6 +128,7 @@ DetailCraft construye estas uniones:
 | Aún no | Alternativa, hoy |
 |---|---|
 | Guardado en la nube y sincronización entre ordenadores | Guarde los archivos `.detailcraft` y compártalos como cualquier otro archivo, o tenga los modelos en un ordenador de su propia red, donde todos trabajan en ellos ([El servidor del taller](topic:shop-server)). El guardado en la nube todavía no está disponible |
+| En el servidor del taller: un segundo paso al entrar, como un código en el teléfono; cuentas que terminan en una fecha; hacer el certificado de https | Desde fuera, deje entrar solo por una VPN con una clave para cada aparato; quite a la persona en {{ui:Personas}}; traiga un certificado propio ([Trabajar desde otra ciudad](topic:shop-server#trabajar-desde-otra-ciudad)) |
 | Cursores de otras personas y etiquetas de «está editando» en una sesión de TeamWork; la lista de fases combinada fase a fase | Las ediciones siguen combinándose (la lista de fases se sustituye entera; gana el cambio más reciente); consulte [Detallar una estructura en equipo, en directo](topic:work-live) |
 | Comparar dos versiones de un plano línea por línea, o el hormigón barra por barra; mezclar lo que dos personas cambiaron en una pieza; quién hizo cada cambio, salvo en el servidor del taller | La pestaña {{ui:Comparar}} dice qué cambió en el acero y a qué planos afecta; al unir, cada pieza se toma entera de una copia ([Guardar versiones, comparar y unir](topic:versions-and-compare)) |
 

@@ -5,6 +5,7 @@ import { showProject } from './project.js';
 import { showPeople } from './people.js';
 import { showState } from './state.js';
 import { showRemoved } from './removed.js';
+import { myPlaces } from './door.js';
 import { mayText } from '/assets/apps/detailcraft/dev/central-words.js';
 
 const main = document.getElementById('shop'), wanted = () => { const p = new URLSearchParams(location.search).get('p'); return /^[0-9a-f]{16}$/.test(p || '') ? p : null; };
@@ -14,7 +15,7 @@ function langPick() {
   const now = S.data.lang, s = el('select', { 'aria-label': t('central.lang'), onchange: () => { document.cookie = 'cc_lang=' + encodeURIComponent(s.value) + '; path=/; SameSite=Lax; max-age=31536000'; location.reload(); } }, ...Object.entries({ ...S.data.langs, ...(S.data.langs[now] ? {} : { [now]: new Intl.DisplayNames([now], { type: 'language' }).of(now) }) }).map(([k, v]) => el('option', { value: k, lang: k, selected: k === now }, v)));
   return s;
 }
-const plainWarning = () => (S.data.secure || S.data.local ? null : el('p', { className: 'warn' }, t('central.plain')));
+const plainWarning = () => (S.data.secure || S.data.local ? null : el('p', { className: 'warn' }, t(S.data.far ? 'central.plain.far' : 'central.plain')));
 
 function signIn(why = '') {
   document.title = t('central.title');
@@ -60,7 +61,7 @@ async function route() {
   if (!S.user || S.user.mustChange) return;
   const mine = ++run, here = at(), box = el('div', { className: 'page' }, el('p', {}, t('central.wait'))), tab = (hash, label) => el('a', { href: '#' + hash, 'aria-current': here.split('/')[0] === hash || (hash === 'projects' && /^(p\/|$)/.test(here)) ? 'page' : null }, label);
   put(main, el('header', {}, el('strong', {}, t('central.title')), el('nav', { 'aria-label': t('central.title') }, tab('projects', t('central.projects')), S.user.admin ? tab('people', t('central.people.title')) : null, S.user.admin ? tab('state', t('central.state.title')) : null),
-    el('span', { className: 'who' }, S.user.shown), langPick(), btn(t('central.password.change'), () => changePassword(), { key: 'password' }), btn(t('central.signout'), signOut, { key: 'signout' })), el('p', { id: 'say', role: 'status' }), box);
+    el('span', { className: 'who' }, S.user.shown), langPick(), btn(t('central.places.mine'), () => myPlaces(), { key: 'places' }), btn(t('central.password.change'), () => changePassword(), { key: 'password' }), btn(t('central.signout'), signOut, { key: 'signout' })), el('p', { id: 'say', role: 'status' }), box);
   document.title = t('central.title');
   try {
     const p = /^p\/([0-9a-f]{16})(?:\?piece=([^&?]{1,200}))?$/.exec(here), inner = el('div', { className: 'page' });
