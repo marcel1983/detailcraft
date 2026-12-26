@@ -33,13 +33,13 @@ export function sheetKit(o) {
   const P = (pts, st = {}) => items.push({ k: 'path', pts, w: st.w ?? 0.35, dash: st.dash || null, closed: !!st.closed, fill: !!st.fill });
   const T = (s, x, y, h = 2.5, st = {}) => items.push({ k: 'text', s: String(s), x, y, h, align: st.align || 'left', rot: st.rot || 0, bold: !!st.bold });
   const C = (c, r, st = {}) => items.push({ k: 'circle', c, r, w: st.w ?? 0.3, fill: !!st.fill });
-  const thin = { w: 0.18 };
+  const thin = { w: 0.18 }, under = o.at ? UNDER : 0;
   /** low(x, width): how far under the line a figure without room goes, where many stand side by side. */
   const dimH = (x1, x2, y, from, value, label = fmt(value), low = null) => {
     P([[x1, from], [x1, y - 1.5]], thin); P([[x2, from], [x2, y - 1.5]], thin); P([[x1, y], [x2, y]], thin);
     for (const x of [x1, x2]) P([[x - 0.9, y - 0.9], [x + 0.9, y + 0.9]], { w: 0.35 });
     const tw = o.textWidth(label, 2.2);
-    T(label, (x1 + x2) / 2, y + (Math.abs(x2 - x1) >= tw + (o.at ? 2 : 1) ? 0.8 : low ? low((x1 + x2) / 2, tw) : -3.2), 2.2, { align: 'center' });
+    T(label, (x1 + x2) / 2, y + (Math.abs(x2 - x1) >= tw + (o.at ? 2 : 1) ? 0.8 : low ? low((x1 + x2) / 2, tw) : -3.2 - under), 2.2, { align: 'center' });
     dims.push({ dir: 'h', value: Math.round(value), label });
   };
   /** past: 1 or -1: a figure without room between the ticks stands over the upper one, or under the lower one; 'up' or 'down': beside them, from the lower tick up or from the upper one down; 0: beside them. Absent: between them always. */
@@ -83,7 +83,8 @@ function placer() {
 }
 
 /** Where a figure without room between its ticks goes: under the line, in the first row where it is clear of its neighbors by the width of a letter; as many rows as that takes. */
-const fewRows = (all) => (x, w) => { const rows = all(), a = x - w / 2 - 0.75, b = x + w / 2 + 0.75; let n = rows.findIndex((l) => l.every(([p, q]) => a >= q || b <= p)); if (n < 0) n = rows.push([]) - 1; rows[n].push([a, b]); return -3.2 - 2.8 * n; };
+const UNDER = 0.8;   // where the sheet is laid out clear of everything: the lines of a dimension go down to 1.5 under it, and a figure under them stands off as far as from any other line
+const fewRows = (all, under) => (x, w) => { const rows = all(), a = x - w / 2 - 0.75, b = x + w / 2 + 0.75; let n = rows.findIndex((l) => l.every(([p, q]) => a >= q || b <= p)); if (n < 0) n = rows.push([]) - 1; rows[n].push([a, b]); return -3.2 - under - 2.8 * n; };
 
 /** One element's shop drawing. */
 export function elementSheet(item, o) {
@@ -197,7 +198,7 @@ function drawn(item, o) {
       if (!long) dimH(X0 + v0 * sE, X0 + v1 * sE, Y0 - 8, Y0 - 1, v1 - v0, lab, low); else dimV(Y0 + v0 * sE, Y0 + v1 * sE, X0 - 5, X0 - 1, v1 - v0, lab, !apart ? null : i === 1 ? -1 : i === chain.length - 1 ? 1 : chain.length === 5 ? (i === 2 ? 'down' : 'up') : i === 2 ? 'up' : i === chain.length - 2 ? 'down' : 0);   // two zones without a middle: apart from each other
     }
   };
-  let rows = []; const low = fewRows(() => rows), deep = () => (rows.length ? 0.4 + 2.8 * rows.length : 0);   // how far the rows of figures reach under their line
+  let rows = []; const off = o.at ? UNDER : 0, low = fewRows(() => rows, off), deep = () => (rows.length ? 0.4 + off + 2.8 * rows.length : 0);   // how far the rows of figures reach under their line
   if (joined) {   // a beam over columns: the stirrups of each span, under them the columns and the clear spans
     for (const q of res.info.spans) if (q.stations.length) zones(q.stations, q.from, q.to, low);
     const y1 = Y0 - 8 - Math.max(14, deep() + 4.8), at = [0, ...res.info.spans.flatMap((q) => [q.from, q.to]), U].filter((v, i, l) => i === 0 || v > l[i - 1] + 0.5); rows = [];
