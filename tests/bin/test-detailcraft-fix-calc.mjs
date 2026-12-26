@@ -205,9 +205,9 @@ await part('a column on a beam; loads with no place', () => {
 await part('one call for a whole frame', async () => {
   const P = await load('frame/frame-part.js'), SH = await import(pathToFileURL(path.join(ROOT, 'lib/shapes/sections.js')).href);
   // two posts and a beam; the beam an angle, which the member checks do not know
-  const go = (beam) => P.checkThisFrame({ members: [{ id: 'p1', a: [0, 0, 0], b: [0, 0, 2000], section: 'HSS4X4X1/4' }, { id: 'p2', a: [2000, 0, 0], b: [2000, 0, 2000], section: 'HSS4X4X1/4' }, { id: 'b', a: [0, 0, 2000], b: [2000, 0, 2000], section: beam }],
-    supports: [0, 2000].map((x) => ({ at: [x, 0, 0], fix: 'fixed' })), equipment: [{ id: 'q', mass: 100, cg: [1000, 0, 2200], mounts: [[500, 0, 2000], [1500, 0, 2000]] }] }, { findSection: SH.findSection, outline: SH.outline }, { code: 'asce-aisc' }).summary;
-  ok(go('HSS4X4X1/4').pass, 'all checked: it passes'); const s = go('L4X4X1/4'); ok(s.memberNotChecked > 0 && !s.pass, 'a member not checked: no pass, ' + s.memberNotChecked);
+  const go = (beam, said = {}) => P.checkThisFrame({ members: [{ id: 'p1', a: [0, 0, 0], b: [0, 0, 2000], section: 'HSS4X4X1/4' }, { id: 'p2', a: [2000, 0, 0], b: [2000, 0, 2000], section: 'HSS4X4X1/4' }, { id: 'b', a: [0, 0, 2000], b: [2000, 0, 2000], section: beam }],
+    supports: [0, 2000].map((x) => ({ at: [x, 0, 0], fix: 'fixed' })), equipment: [{ id: 'q', mass: 100, cg: [1000, 0, 2200], mounts: [[500, 0, 2000], [1500, 0, 2000]] }] }, { findSection: SH.findSection, outline: SH.outline }, { code: 'asce-aisc', ...said }).summary;
+  ok(go('HSS4X4X1/4', { braced: 'both' }).pass, 'all checked, and the frame said to be braced: it passes'); ok(!go('HSS4X4X1/4').pass, 'with K = 1 that nobody confirmed it does not'); const s = go('L4X4X1/4', { braced: 'both' }); ok(s.memberNotChecked > 0 && !s.pass, 'a member not checked: no pass, ' + s.memberNotChecked);
 });
 
 await part('the moment under a point load', () => {

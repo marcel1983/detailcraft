@@ -47,6 +47,7 @@
 import { withOwn, badOwn } from './conn-bracing.js';
 import { constructability } from './constructability.js';   // 0.8 EG.43
 import { panelOf, cutList as framingCutList, cleanPanelSpec, newPanelId } from './framing.js';   // 0.8 EG.6
+import { fromNow } from './foundation-from.js';
 import { SOIL_DEFAULTS, checkFooting, pileGroup, retainingWall } from './foundation.js';   // 0.8 EG.5
 import { congestion, tightShare } from './congestion.js';   // 0.8 EG.74
 import { propose as autopilotPropose, apply as autopilotApply } from './autopilot.js';   // 0.8 EG.73
@@ -248,7 +249,8 @@ export function detailTools(app) {
           const loads = fd?.loads?.[f.id];
           if (!loads?.length) continue;
           const r = checkFooting(f, loads, { ...SOIL_DEFAULTS, ...(fd.soil || {}) });
-          out.push({ id: f.id, mark: app.marks().footingMark?.get(f.id) || null, checks: r.checks.map((c) => ({ id: c.id, clause: c.clause, status: c.status, demand: Number.isFinite(c.demand) ? Math.round(c.demand * 100) / 100 : null, capacity: Math.round(c.capacity * 100) / 100, unit: c.unit, ratio: Number.isFinite(c.ratio) ? Math.round(c.ratio * 1000) / 1000 : null, vars: c.vars })) });
+          const n = fromNow(st, f.id, M().version);
+          out.push({ id: f.id, mark: app.marks().footingMark?.get(f.id) || null, ...(n ? { loadsFrom: { service: n.service?.n || null, strength: n.strength?.n || null, analysisChangedSince: n.old, changedByHand: n.typed, footingMoved: n.moved, sizeOrSoilChanged: n.sized } } : {}), checks: r.checks.map((c) => ({ id: c.id, clause: c.clause, status: c.status, demand: Number.isFinite(c.demand) ? Math.round(c.demand * 100) / 100 : null, capacity: Math.round(c.capacity * 100) / 100, unit: c.unit, ratio: Number.isFinite(c.ratio) ? Math.round(c.ratio * 1000) / 1000 : null, vars: c.vars })) });
         }
         if (!out.length) throw new Error('No footing has column loads yet: type them in the Foundation tab or take them from the Analysis.');
         return { footings: out };

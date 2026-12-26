@@ -2,7 +2,7 @@
 title: Analizar el marco
 summary: Fuerzas, reacciones y deflexiones de vigas, columnas y contraventeos tal como están dibujados, bajo casos de carga y combinaciones que defina. Una ayuda de análisis, no una revisión de código; las revisiones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de marco, método de rigideces, cargas, caso de carga, combinación, carga muerta, carga viva, peso propio, reacciones, momento flector, cortante, fuerza axial, deflexión, forma deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: 0176c3b4
+from: f6c852de
 ---
 
 La pestaña {{ui:Análisis}} en la parte inferior encuentra las fuerzas en cada viga, columna y contraventeo del modelo, las reacciones en las bases de las columnas y cuánto se flexionan los miembros, para las cargas que usted indique.
@@ -60,7 +60,9 @@ N > 0 es tensión. My > 0 pone en tensión el lado −z local del miembro: una v
 
 ## El informe
 
-{{ui:Informe (PDF)}} e {{ui:Informe (CSV)}} contienen todo: los supuestos en que se construyó el marco, secciones, casos y combinaciones y, luego, para cada caso y combinación, las reacciones (con las sumas de cargas y reacciones, que se equilibran), las fuerzas de los miembros y los desplazamientos, y una envolvente de todos los casos. {{ui:Exportar como CraftScript}} escribe el mismo marco como un script para el espacio de trabajo Script de PartCraft, donde la función de biblioteca `frame3d` lo resuelve paso a paso en código legible.
+**Un informe para el ingeniero que revisa.** Elija {{ui:Corto}} o {{ui:Completo, con las fuerzas de cada miembro}} en {{ui:Informe para revisar}}, el papel (A4 o carta) y presione {{ui:Hacerlo (PDF)}}. Trae, en este orden: lo que falta, un dibujo con los nombres de los miembros y otro con los de los nudos, lo que el programa supuso, materiales y secciones, cada nudo con sus coordenadas y su apoyo, cada miembro con sus extremos y longitudes, **cada carga con su valor, dirección y lugar, caso por caso**, las combinaciones con sus factores y su cláusula, la suma de las cargas contra las reacciones de cada caso, las reacciones mayores y menores, los miembros más usados y todos los que pasan de su capacidad, lo que no se revisó y por qué, y los desplazamientos. Una carga que no encontró lugar en el marco aparece en la lista con {{ui:NO APLICADA: no tiene lugar en el marco}}. El completo agrega las fuerzas, reacciones y desplazamientos de cada caso y las tablas de cada revisión. Es una ayuda: la última línea de cada página dice quién debe revisarlo. Un marco de unos 70 miembros ocupa menos de 12 páginas en el corto.
+
+{{ui:Informe (PDF)}} e {{ui:Informe (CSV)}} siguen como estaban y contienen todo: los supuestos en que se construyó el marco, secciones, casos y combinaciones y, luego, para cada caso y combinación, las reacciones (con las sumas de cargas y reacciones, que se equilibran), las fuerzas de los miembros y los desplazamientos, y una envolvente de todos los casos. {{ui:Exportar como CraftScript}} escribe el mismo marco como un script para el espacio de trabajo Script de PartCraft, donde la función de biblioteca `frame3d` lo resuelve paso a paso en código legible.
 
 ## Método
 

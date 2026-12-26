@@ -6,7 +6,7 @@
  * (frame-weld.js), and return the numbers plus the tables for a report. DOM-free; the section table comes in as an argument like buildFrame's.
  * An aid until an engineer has reviewed it: `notReviewed` is always true and the host prints it beside the result.
  *
- *   checkThisFrame(input, shapes, { code = 'asce-aisc' | 'en', grade?, weldSize?, fexx?, na? })
+ *   checkThisFrame(input, shapes, { code = 'asce-aisc' | 'en', grade?, weldSize?, fexx?, na?, braced? })
  *     input = buildFrame's input (members [{ id, a, b, section, roll? }] in mm +Z up, supports, equipment, nodeLoads, selfWeight)
  *   → { ok, error?, code, build, sol, design, welds, summary, warnings, notReviewed: true }
  *     summary = { members, memberMax, memberFailed, memberNotChecked, memberPartly, welds, weldMax, weldFailed, weldNotChecked, worst: { kind, id, util } | null, pass }
@@ -24,7 +24,7 @@ export function checkThisFrame(input, shapes, opts = {}) {
   if (!build.ok) return { ok: false, error: build.error, code, notReviewed: true };
   const sol = solveFrame(build.model);
   if (!sol.ok) return { ok: false, error: 'no-solution', code, build, warnings: build.warnings, notReviewed: true };
-  const D = { code, ...(opts.grade ? { grade: opts.grade } : {}), ...(opts.na ? { na: opts.na } : {}) };
+  const D = { code, ...(opts.grade ? { grade: opts.grade } : {}), ...(opts.braced ? { braced: opts.braced } : {}), ...(opts.na ? { na: opts.na } : {}) };
   const design = checkFrame(build.model, sol, D);
   const groups = jointWelds(build.model, { size: opts.weldSize ?? null });
   const welds = checkWelds(build.model, sol, groups, { code, ...(opts.grade ? { grade: opts.grade } : {}), ...(opts.na ? { na: opts.na } : {}), ...(opts.fexx ? { fexx: opts.fexx } : {}) });

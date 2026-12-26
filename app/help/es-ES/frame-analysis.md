@@ -2,7 +2,7 @@
 title: Analizar el pórtico
 summary: Esfuerzos, reacciones y flechas de las vigas, pilares y riostras tal como están dibujados, bajo las hipótesis y combinaciones de carga que defina. Una ayuda para el análisis, no una comprobación normativa; las comprobaciones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de pórticos, método de la rigidez, cargas, hipótesis de carga, combinación, carga permanente, sobrecarga, peso propio, reacciones, momento flector, cortante, esfuerzo axil, flecha, deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: 0176c3b4
+from: f6c852de
 ---
 
 La pestaña {{ui:Análisis}} de la parte inferior calcula los esfuerzos de cada viga, pilar y riostra del modelo, las reacciones en las bases de los pilares y cuánto se flectan las barras, para las cargas que introduzca.
@@ -60,7 +60,9 @@ N > 0 es tracción. My > 0 pone en tracción el lado local −z de la barra: una
 
 ## El informe
 
-{{ui:Informe (PDF)}} e {{ui:Informe (CSV)}} recogen todo: las hipótesis en que se basó el pórtico, secciones, hipótesis y combinaciones; luego, para cada hipótesis y combinación, las reacciones (con las sumas de cargas y reacciones, que se equilibran), los esfuerzos de las barras y los desplazamientos, y una envolvente de todas las hipótesis. {{ui:Exportar como CraftScript}} escribe el mismo pórtico como un script para el área de trabajo Script de PartCraft, donde la función de biblioteca `frame3d` lo resuelve paso a paso en código legible.
+**Un informe para el ingeniero que revisa.** Elija {{ui:Corto}} o {{ui:Completo, con los esfuerzos de cada barra}} en {{ui:Informe para revisar}}, el papel (A4 o carta) y pulse {{ui:Hacerlo (PDF)}}. Trae, en este orden: lo que falta, un dibujo con los nombres de las barras y otro con los de los nudos, lo que el programa supuso, materiales y secciones, cada nudo con sus coordenadas y su apoyo, cada barra con sus extremos y longitudes, **cada carga con su valor, dirección y posición, hipótesis por hipótesis**, las combinaciones con sus factores y su cláusula, la suma de las cargas frente a las reacciones de cada hipótesis, las reacciones mayores y menores, las barras más aprovechadas y todas las que superan su resistencia, lo que no se comprobó y por qué, y los desplazamientos. Una carga que no encontró sitio en el pórtico aparece en la lista con {{ui:NO APLICADA: no tiene sitio en el pórtico}}. El completo añade los esfuerzos, reacciones y desplazamientos de cada hipótesis y las tablas de cada comprobación. Es una ayuda: la última línea de cada página dice quién debe revisarlo. Un pórtico de unas 70 barras ocupa menos de 12 páginas en el corto.
+
+{{ui:Informe (PDF)}} e {{ui:Informe (CSV)}} siguen como estaban y recogen todo: las hipótesis en que se basó el pórtico, secciones, hipótesis y combinaciones; luego, para cada hipótesis y combinación, las reacciones (con las sumas de cargas y reacciones, que se equilibran), los esfuerzos de las barras y los desplazamientos, y una envolvente de todas las hipótesis. {{ui:Exportar como CraftScript}} escribe el mismo pórtico como un script para el área de trabajo Script de PartCraft, donde la función de biblioteca `frame3d` lo resuelve paso a paso en código legible.
 
 ## Método
 
