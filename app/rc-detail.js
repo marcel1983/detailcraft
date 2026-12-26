@@ -63,7 +63,7 @@ export function cleanOne(e) { const r = cleanElement(e, barsMap); if (!r.ok) thr
 export function cleanRc(j, uid = (id, p) => id || p + '1') {
   if (!j || typeof j !== 'object') return null;
   const out = { settings: cleanSettings(j.settings), elements: [], loose: [] };
-  const warnings = [], unsaid = [], unbent = [], unread = cleanBarSettings(j.settings).bad;
+  const warnings = [], unsaid = [], unbent = [], unframed = [], unread = cleanBarSettings(j.settings).bad;
   if (unread.length) warnings.push(t('rc.warn.settings', { what: unread.map((k) => t('rc.set.' + k)).join(', ') }));
   const mt = cleanMeshTypes(j.meshTypes);   // MW.407: saved mesh sheet types (kept with the structure; a file from before has none)
   if (mt.length) out.meshTypes = mt;
@@ -73,11 +73,13 @@ export function cleanRc(j, uid = (id, p) => id || p + '1') {
     if (r.element.innerDropped > (Number.isInteger(e.innerDropped) && e.innerDropped > 0 ? e.innerDropped : 0)) warnings.push(t('rc.warn.inner', { name: r.element.name || t('rc.kind.' + e.kind), n: r.element.innerDropped }));
     if (e.kind === 'beam' && e.under !== undefined && e.under !== null && r.element.under === undefined) unsaid.push(r.element.name || t('rc.kind.beam') + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
     if (e.kind === 'column' && e.crank !== undefined && e.crank !== null && r.element.crank === undefined) unbent.push(r.element.name || t('rc.kind.column') + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
+    if (e.kind === 'column' && ['frame', 'pu', 'vs', 'start', 'rise'].some((k) => e[k] !== undefined && e[k] !== null && r.element[k] === undefined)) unframed.push(r.element.name || t('rc.kind.column') + (e.id ? ' ' + String(e.id).slice(0, 12) : ''));
     const ph = Number(e.phase);
     out.elements.push({ id: uid(e.id, 'r'), phase: Number.isInteger(ph) && ph >= 1 && ph <= 999 ? ph : 1, ...r.element });
   }
   if (unsaid.length) warnings.push(t('rc.warn.under', { n: unsaid.length, names: unsaid.slice(0, 3).join(', ') + (unsaid.length > 3 ? ', …' : '') }));
   if (unbent.length) warnings.push(t('rc.warn.crank', { n: unbent.length, names: unbent.slice(0, 3).join(', ') + (unbent.length > 3 ? ', …' : '') }));
+  if (unframed.length) warnings.push(t('rc.warn.frame', { n: unframed.length, names: unframed.slice(0, 3).join(', ') + (unframed.length > 3 ? ', …' : '') }));
   let dropped = 0;
   for (const b of (Array.isArray(j.loose) ? j.loose : []).slice(0, MAX_LOOSE)) {
     const c = cleanLoose(b, BARS);
@@ -139,7 +141,7 @@ export function looseGroups(list) {
   return groups;
 }
 
-const ctxOf = (state, settings, names) => ({ bars: barsMap, settings, elements: state.rc?.elements || [], footings: state.footings || [], ...(names ? { names } : {}) });
+export const ctxOf = (state, settings, names) => ({ bars: barsMap, settings, elements: state.rc?.elements || [], footings: state.footings || [], ...(names ? { names } : {}) });
 let kept = null;
 /** The ctx of elementBars for other settings than the project's. How beams meet is found over the whole structure: kept from one element to the next while nothing of it changed. */
 function ctxWith(state, settings) {
@@ -206,6 +208,7 @@ function checkVars(c) {
   if (vars.exposure) vars.exposure = t('rc.exposure.' + vars.exposure);
   if (vars.from) vars.from = t('rc.from.' + vars.from);
   if (vars.dir) vars.dir = vars.dir.toUpperCase();
+  if (vars.frame) vars.frame = t('rc.frame.' + vars.frame);
   if (vars.kind) vars.kind = t('rc.lapkind.' + vars.kind);
   if (vars.which) vars.which = barsWords(Object.fromEntries(String(vars.which).split(' ').map((s) => [s[0], s.slice(1).split(',')])));
   if (vars.layer && /^(bottom|top|near|far)$/.test(vars.layer)) vars.layer = t('rc.mesh.layer.' + vars.layer);
@@ -228,7 +231,7 @@ export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {
   for (const { el, checks } of rb.items) {
     const label = labelOf(el.id);
     for (const c of checks) {
-      if (c.status === 'ok' || (c.status === 'note' && c.code !== 'anchor-unknown')) continue;
+      if (c.status === 'ok' || (c.status === 'note' && c.code !== 'anchor-unknown' && !c.ask)) continue;
       out.push({
         id: 'rc:' + el.id + ':' + c.id, code: 'rc.' + c.code, severity: c.status === 'note' ? 'note' : c.severity,
         msg: { key: 'rc.chk.' + c.code, vars: Object.fromEntries(Object.entries(c.vars || {}).filter(([, v]) => typeof v === 'number' || (typeof v === 'string' && v.length < 60))), words: wordsOf(checkVars(c), c.vars) },

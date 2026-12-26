@@ -190,7 +190,7 @@ function edgeDist(p, loop) {
   return best;
 }
 /** The section of a solid at station x (copes cut away), as loops. */
-function loopsAt(S, x) {
+export function loopsAt(S, x) {
   let loops = S.loops;
   for (const c of S.cuts) {
     const inCope = c.end === 'start' ? x < c.length : x > S.L - c.length;

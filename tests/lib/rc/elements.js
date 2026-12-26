@@ -26,6 +26,7 @@
  *        on both), ties { bar, hook, s, ends { len, s }, first }; top: 'splice' (bars go on a lap length above z1 for the column
  *        above) | 'hook' (90° hooks into the floor) | 'straight'; lap (0 = auto) }
  *        ties.inner, innerDropped: the ties of the bars between the corners (inner-ties.js); absent = none
+ *        frame, pu, vs, start, rise: what somebody said of it for the rules of moment frames, and where its bars begin and how far they go on over its top (seismic.js)
  *        crank: true | false: its bars are bent into the lap of a narrower column above, or not, whatever the project says (settings.crank, crank.js)
  * Slab { x, y (middle), L (local x), B, rot, z (top), t, cover { bot, top }; bot { u, v } and top { on, u, v } mats ({ bar, s });
  *        edges { on, bar, s } U-bars round the free edges; open [{ x, y (middle, from the slab's middle), w, h }]; trim { bar }; lap }
@@ -41,6 +42,7 @@ import { bend, hookTail, outDims, cutLength, closedTie } from './bars.js';
 import { crankOf, bendTies, columnsAbove } from './crank.js';
 import { columnCage } from './column-cage.js';
 import { crankNotes, belowNotes, tieNotes } from './column-notes.js';
+import { frameOf, clearParts, frameChecks, FORCE_MOST, SHORT, OWN } from './seismic.js';
 import { jointsOfColumn, tieRuns, topOfTies, moreTies, JOINT_S } from './joint-ties.js';
 import { cleanRule, setOut } from './setout.js';   // 0.14 MW.586
 import { cleanBarSettings, CRANK_MOST } from './bar-settings.js';
@@ -140,6 +142,8 @@ export function cleanElement(e, bars) {
     const held = cleanInner(e.ties?.inner, long.nw, long.nd, e.innerDropped); if (held.inner) ties.inner = held.inner; if (held.dropped) out.innerDropped = held.dropped;
     Object.assign(out, { x, y, z0, z1, w, d, rot, cover: c, long, ties, top, lap: num(e.lap ?? 0, 0, 20000) ?? 0 });
     if (typeof e.crank === 'boolean') out.crank = e.crank;
+    if (OWN.includes(e.frame)) out.frame = e.frame;
+    for (const [k, lo, hi] of [['pu', 0, FORCE_MOST], ['vs', 0, FORCE_MOST], ['start', 1, 20000], ['rise', 1, 20000]]) if (typeof e[k] === 'number' && num(e[k], lo, hi) !== null) out[k] = e[k];
   } else if (e.kind === 'slab') {
     const x = num(e.x, -1e7, 1e7), y = num(e.y, -1e7, 1e7), z = num(e.z, -1e6, 1e6), L = num(e.L, 300, 1e5), B = num(e.B, 300, 1e5), t = num(e.t ?? D.t, 80, 3000), rot = num(e.rot ?? 0, -360, 360);
     if ([x, y, z, rot].some((v) => v === null)) return bad('position'); if (L === null || B === null || t === null) return bad('size');
@@ -535,11 +539,12 @@ function made(el, ctx) {
     const lapReq = withShare(lapLen(lb, { ...o, lapPct: share }), share, S.code !== 'ec2');
     const lapUse = el.lap > 0 ? el.lap : roundUp(lapReq.value);
     const rcB = bend(lb, 'main').rc;
-    const zTop = el.top === 'splice' ? H + lapUse : H - c - (el.top === 'hook' ? 0 : 0);
+    const rise = el.rise || lapUse, begin = el.start > 0 && el.start <= H - SHORT ? el.start : 0;   // seismic.js: where its bars begin, and how far they go on
+    const zTop = el.top === 'splice' ? H + rise : H - c - (el.top === 'hook' ? 0 : 0);
     const legV = el.top === 'hook' ? hookLegOut(lb) - lb.db / 2 : 0;
     // bent into the lap of a narrower column above: along the slope a bar is a little longer than the column, so it is cut from that much less
     const bendAs = el.top === 'splice' && (el.crank === true || S.crank > 0) ? { starts: pos, lb, rc: rcB, H, top: S.crank || CRANK_MOST.usual } : null, first = bendAs && crankOf(el, ctx, bendAs), longer = first?.shift ? Math.hypot(first.run, first.most) - first.run : 0;
-    const runs = pos.map((q, bi) => planRun({ x0: 0, x1: zTop, stock: S.stock - longer, lapL: lapUse, h0: 0, h1: legV, plan: LP, index: bi, n: pos.length, role: 'all', pieces }));
+    const runs = pos.map((q, bi) => planRun({ x0: begin, x1: zTop, stock: S.stock - longer, lapL: lapUse, h0: 0, h1: legV, plan: LP, index: bi, n: pos.length, role: 'all', pieces }));
     runs.forEach((r) => noteIssues(longer ? r.issues.map((q) => (q.stock ? { ...q, stock: S.stock, ...(q.code === 'lap-long' ? { len: r1(q.len + longer) } : {}) } : q)) : r.issues, 'long'));
     const inward = (x, y) => norm([-(x || 1e-9), -(y || 1e-9), 0]), aside = (x, y, k) => { const v = sideBySide && k % 2 ? inward(x, y) : [0, 0]; return [v[0] * lb.db, v[1] * lb.db]; };
     const K = first && crankOf(el, ctx, { ...bendAs, starts: pos.map(([x, y], bi) => { const [dx, dy] = aside(x, y, runs[bi].pieces.length - 1); return [x + dx, y + dy]; }), foot: Math.max(0, startersBelow(el, ctx)?.provided || 0, ...runs.filter((r) => r.pieces.length > 1).map((r) => r.pieces.at(-1).s + lapUse)) });
@@ -565,12 +570,15 @@ function made(el, ctx) {
       noteLap({ role: 'long', bar: el.long.bar, req: lapReq.value, provided: lapUse, auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind, noLap: lapReq.noLap, share }, cz);
       if (!sideBySide) { const side = Math.abs(x) >= Math.abs(y) ? ey : ex; marks.push(...lapMarks(LP.draw, P(x, y, cz - lapUse / 2), P(x, y, cz + lapUse / 2), side, 1.5 * lb.db)); }
     }));
-    if (el.top === 'splice') laps.push({ role: 'long', bar: el.long.bar, at: r1(H + lapUse / 2), above: true, req: lapReq.value, provided: lapUse, auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind: o.compression ? 'compression' : 'tension', noLap: lapReq.noLap });
+    info.ownLaps = [...laps]; const next = el.rise || begin || frameOf(el, S) || (ctx.elements || []).some((x) => x.start) ? startersOver(el, ctx) : null, past = next?.start && next.start <= next.z1 - next.z0 - SHORT ? next.start : 0;
+    if (begin) info.start = begin; if (el.start > 0 && !begin) info.startLost = el.start; info.rise = el.top === 'splice' ? rise : 0; info.over = !!next; if (begin) info.footLap = startersBelow(el, ctx);
+    if (el.top === 'splice') laps.push({ role: 'long', bar: el.long.bar, at: r1(H + (rise + past) / 2), above: true, req: lapReq.value, provided: Math.max(0, rise - past), auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind: o.compression ? 'compression' : 'tension', noLap: lapReq.noLap });
     const rcS = bend(tb, 'tie').rc, tail = hookTail(tb, el.ties.hook, S.code, 'tie');
     const lay = (a, b) => stations(a, b, el.ties.ends.len, el.ties.ends.s, el.ties.s, { ends: el.ties.ends.rule, mid: el.ties.rule }, tb.db, setIssues), joints = S.jointTies ? jointsOfColumn(el, ctx, { placesOf: placesOf(ctx), levelsOf: (b) => levelsOf(b, ctx) }) : [];
     let zs = joints.length ? [] : lay(el.ties.first, H - el.ties.first);
     if (joints.length === 0 && K?.shift) zs = bendTies(zs, K);
     // the closed tie at each height; the bars between the corners: their crossties, and which of them are held
+    if (frameOf(el, S) && S.code !== 'ec2') { const all = joints.length ? joints : jointsOfColumn(el, ctx, { placesOf: placesOf(ctx), levelsOf: (b) => levelsOf(b, ctx) }); info.frame = { ...clearParts(all, H), beams: all.length > 0 }; }
     const xs = spread(-xm, xm, el.long.nw), ys = spread(-ym, ym, el.long.nd), shifted = sideBySide && kMax > 1 ? pos.map(([x, y]) => { const v = inward(x, y); return { x: x + v[0] * lb.db, y: y + v[1] * lb.db, db: lb.db }; }) : [];
     const cage = (at) => columnCage({ P, ex, ey, ez, el, lb, tb, rc: rcS, tail: tail.value, code: S.code, xs, ys, clear: [clearW, clearD], bars: [...pos.map(([x, y]) => ({ x, y, db: lb.db })), ...shifted], hi: el.top === 'hook' ? H - c - lb.db / 2 - rcB : H, zs: at, K });
     if (joints.length) {   // the clear heights with their own end zones, and between them the joints with the beams
@@ -822,7 +830,7 @@ function jointNotes(el, info, ctx, aci) {
 export function checkElement(el, res, ctx) {
   const S = ctx.settings, bars = ctx.bars, aci = S.code !== 'ec2', out = [];
   const B = (n) => bars.get(n);
-  if (el.bars === 'imported') return [note('imported', 'imported', '')];
+  if (el.bars === 'imported') return [note('imported', 'imported', ''), ...(el.kind === 'column' && frameOf(el, S) ? [{ ...note('frame', 'frame-file', ''), ask: true }] : [])];
   const cl = (a, e) => (aci ? ACI + ' ' + a : EC2 + ' ' + e);
   // laps and anchorage, every code
   res.laps.forEach((l, i) => {
@@ -858,6 +866,7 @@ export function checkElement(el, res, ctx) {
     if (aci && el.h > 900 && el.skin.n === 0) out.push({ id: 'skin', code: 'skin', clause: ACI + ' 9.7.2.3', status: 'fail', severity: 'warning', vars: { h: el.h } });
     out.push(...tieRoomCheck(info, B(el.stir.bar)));
     out.push(...jointNotes(el, info, ctx, aci));
+    if (S.frame) out.push(note('frame', aci ? 'frame-beam' : 'frame-ec', '', { frame: S.frame }));
     out.push(note('ties-hooks', aci ? 'tail' : 'tail', info.tail.clause, { tail: r1(info.tail.value), hook: el.stir.hook }));
   } else if (el.kind === 'column') {
     out.push(...asideNotes(el, res.info, ctx, aci));
@@ -908,10 +917,12 @@ export function checkElement(el, res, ctx) {
         const [small, big] = sb.db < lb.db ? [sb, lb] : [lb, sb], a = lapLen(small, o), b = aci ? develop(big, o) : lapLen(big, o);
         req = b.value > a.value ? b : a;
       }
-      out.push(mk('lap-base', 'lap-base', req.clause, below.provided, req.value, '>=', 'mm', { from: below.from, id: below.id, bar: below.bar }));
+      out.push(mk('lap-base', 'lap-base', req.clause, Math.max(0, below.provided - (info.start || 0)), req.value, '>=', 'mm', { from: below.from, id: below.id, bar: below.bar }));
       const steel = 2 * (el.long.nw + el.long.nd - 2) * lb.area, from = below.n * sb.area;
       if (from < steel - 1e-6) out.push(mk('lap-base-n', 'lap-base-n', '', from, steel, '>=', 'mm²', { n: below.n, bar: below.bar }));
     } else out.push(note('lap-base', 'lap-base-none', '', {}));
+    if (info.startLost) out.push({ id: 'start', code: 'start-high', clause: '', status: 'fail', severity: 'warning', vars: { mm: r1(info.startLost), most: Math.round(el.z1 - el.z0 - SHORT) } }); else if (info.start) out.push(note('start', 'start', '', { mm: r1(info.start) }));
+    out.push(...frameChecks(el, info, ctx, { ...say, below, lapOf: codeOpts(S, { cover: el.cover + tb.db, clear: info.clear, confined: true }) }));
   } else {
     const wall = el.kind === 'wall', info = res.info, t = el.t;
     for (const L of info.layers) {
@@ -987,15 +998,15 @@ export function startersBelow(el, ctx) {
       return { from: 'footing', id: f.id, bar: f.starters.bar, n: nx * ny - inner, provided: f.starters.projection };
     }
   }
-  for (const f of ctx.footings || []) for (const s of f.more || []) {   // the starters of a further column (foot-rec.js): the column stands over them
+  for (const f of ctx.footings || []) for (const [k, s] of (f.more || []).entries()) {   // the starters of a further column (foot-rec.js): the column stands over them
     if (Math.abs(f.top - el.z0) > 1) continue;
     const r = (f.rotation || 0) * Math.PI / 180, dx = f.x + Math.cos(r) * s.x - Math.sin(r) * s.y - el.x, dy = f.y + Math.sin(r) * s.x + Math.cos(r) * s.y - el.y;
-    if (Math.hypot(dx, dy) <= Math.min(el.w, el.d) / 2) return { from: 'footing', id: f.id, bar: s.bar, n: s.nx * s.ny - Math.max(0, s.nx - 2) * Math.max(0, s.ny - 2), provided: s.projection };
+    if (Math.hypot(dx, dy) <= Math.min(el.w, el.d) / 2) return { from: 'footing', id: f.id, bar: s.bar, n: s.nx * s.ny - Math.max(0, s.nx - 2) * Math.max(0, s.ny - 2), provided: s.projection, more: k };
   }
   for (const c of ctx.elements || []) {
     if (c.kind !== 'column' || c === el || c.top !== 'splice' || Math.abs(c.z1 - el.z0) > 1 || Math.hypot(c.x - el.x, c.y - el.y) > Math.min(el.w, el.d) / 2) continue;
     const lapUse = c.lap > 0 ? c.lap : roundUp(lapLen(ctx.bars.get(c.long.bar), { ...codeOpts(ctx.settings, { cover: c.cover, clear: 50, confined: true, compression: ctx.settings.colLap === 'compression' }), lapPct: 100 }).value);
-    return { from: 'column', id: c.id, bar: c.long.bar, n: 2 * (c.long.nw + c.long.nd - 2), provided: lapUse };
+    return { from: 'column', id: c.id, bar: c.long.bar, n: 2 * (c.long.nw + c.long.nd - 2), provided: c.rise || lapUse };
   }
   return null;
 }

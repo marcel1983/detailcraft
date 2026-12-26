@@ -33,6 +33,7 @@ import { barLabel, scheduleTable } from './rebar.js';
 import { barNames } from './bar-rows.js';
 import { barListOn } from './sheet-gen.js';
 import { tieNotes, unbendable } from './rc-ties.js';
+import { frameRows } from './rc-frame.js';
 
 /** Is there anything an IFC file would hold: a part, a footing, concrete or a loose bar? */
 export const hasSolid = ({ built, model, rcb }) => !!(built.parts.length || model.state.footings.length || rcb?.items.length || rcb?.loose.length);
@@ -206,7 +207,8 @@ export function mountExports(ctx) {
   async function exportBending() {
     if (!ctx.schedule.rows.length) { print(tr('app.export.bending.none')); return; }
     const names = barListOn(ctx.model.state) ? barNames({ state: ctx.model.state, marks: ctx.marks, built: ctx.built }, ctx.schedule) : null;
-    if (!(await download(safeName() + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv(scheduleTable(ctx.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames, names: names && ((r) => names(r).join(', ')) })), 'text/csv'))) return;
+    const rows = scheduleTable(ctx.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames, names: names && ((r) => names(r).join(', ')) });
+    if (!(await download(safeName() + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv([...rows, ...frameRows(ctx.model.state, rows[0].length)]), 'text/csv'))) return;   // under the total, and only where a frame was chosen
     print([tr('app.export.bending', { n: ctx.schedule.rows.length }), ...tieNotes(ctx.rcb, (n) => barLabel(n, ctx.settings.barNames))].join(' '));   // the file itself stays as it is: machines read it
   }
 

@@ -12,7 +12,7 @@ import { failsOf, toldAs, TAKEN } from './tank-data.js';
 import { speedText } from './tank/wind-words.js';
 import { groundText } from './tank/quake-words.js';
 
-const K = 'gen.tank.calc.', TOLD = new Set(['tank-short', 'tank-unsaid', 'tank-uncalc', 'tank-wind-bad', 'tank-wind-lack', 'tank-quake-bad', 'tank-quake-lack', 'tank-chair-bad']);   // the tables say these by themselves
+const K = 'gen.tank.calc.', TOLD = new Set(['tank-short', 'tank-unsaid', 'tank-uncalc', 'tank-wind-bad', 'tank-wind-lack', 'tank-quake-bad', 'tank-quake-lack', 'tank-chair-bad', 'tank-opening-bad']);   // the tables say these by themselves
 /** What nobody gave to the calculation: the load, and by which entry of "Not checked" it is known. */
 const LOADS = [['wind', 'wind-shell'], ['quake', 'quake'], ['press', 'press'], ['roof', 'roof'], ['pipe', 'pipe']];
 

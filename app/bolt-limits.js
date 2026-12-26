@@ -182,6 +182,12 @@ function toEdges(part, h, d, base, edges) {
   return { near, beside, bad };
 }
 
+/** Five bolts or more on one circle, as in a round flange: their row goes round it, and two that face each other are not neighbors. In order, the first one again at the end; or null. */
+function circled(group) {
+  const n = group.length; if (n < 5) return null; const x = group.reduce((a, q) => a + q.h.x, 0) / n, y = group.reduce((a, q) => a + q.h.y, 0) / n, r = group.map((q) => Math.hypot(q.h.x - x, q.h.y - y)); if (Math.max(...r) - Math.min(...r) > 0.5) return null;
+  const l = [...group].sort((a, b) => Math.atan2(a.h.y - y, a.h.x - x) - Math.atan2(b.h.y - y, b.h.x - x)); return [...l, l[0]];
+}
+
 export function boltLimits(state, built) {
   const conns = new Map((state.connections || []).map((c) => [c.id, c])), codes = new Map();
   const codeOf = (b) => { if (!b.conn) return boltCode(state, b.grade); if (!codes.has(b.conn)) codes.set(b.conn, connCode(state, conns.get(b.conn))); return codes.get(b.conn); };
@@ -245,9 +251,9 @@ export function boltLimits(state, built) {
       if (named.has(by)) continue;
       const lines = (across, along) => { const m = new Map(); for (const x of group) { const k = Math.round(x.h[across]); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return [...m.values()].map((l) => l.sort((a, b) => a.h[along] - b.h[along])); };
       const xs = lines('y', 'x'), ys = lines('x', 'y'), most = (l) => Math.max(...l.map((q) => q.length)), long = most(xs) >= most(ys) ? 'x' : 'y';   // the row runs the way it has more bolts
-      for (const l of long === 'x' ? xs : ys) for (let i = 1; i < l.length; i++) {
+      const ring = circled(group); for (const l of ring ? [ring] : long === 'x' ? xs : ys) for (let i = 1; i < l.length; i++) {
         const A = thin.get(l[i - 1].q.bolt).in; if (!thin.get(l[i].q.bolt).in.some((id) => id !== part.id && A.includes(id))) continue;   // the same two parts: a stringer's bolts from one tread to the next hold nothing together
-        const s = l[i].h[long] - l[i - 1].h[long], th = Math.min(thin.get(l[i].q.bolt).t, thin.get(l[i - 1].q.bolt).t), cap = minEdge(l[i].d).table === 'J3.4' ? 12 * IN : 300, max = Math.min(24 * th, cap);
+        const s = ring ? Math.hypot(l[i].h.x - l[i - 1].h.x, l[i].h.y - l[i - 1].h.y) : l[i].h[long] - l[i - 1].h[long], th = Math.min(thin.get(l[i].q.bolt).t, thin.get(l[i - 1].q.bolt).t), cap = minEdge(l[i].d).table === 'J3.4' ? 12 * IN : 300, max = Math.min(24 * th, cap);
         if (s > max + TOL) say(l[i].q, 'space-max', s / max, 'conn.warn.aisc-space-max', { s: r1(s), max: r1(max), t: r1(th), cap: r1(cap) });
       }
     }

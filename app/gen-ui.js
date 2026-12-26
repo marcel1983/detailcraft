@@ -8,7 +8,7 @@
 import { t as tr } from './i18n.js';
 import { el } from './ui-util.js';
 import { getProfile } from './profiles.js';
-import { commitBoxes } from './num-box.js';
+import { commitBoxes, numSaid } from './num-box.js';
 import { readNum } from './numtext.js';
 import { lenText } from './dim-style.js';
 import { GEN_KINDS, cleanRec, buildGen } from './gen-kinds.js';
@@ -30,6 +30,8 @@ import { unrollTank, unrollPicture } from './tank-unroll.js';
 import { editionBox } from './tank-edition.js';
 import { tankWhy, tankJoint, tankRows, tankSaid, tankSum, windButton, quakeButton, quakeWhy, chairButton } from './tank-out-ui.js';
 import { offerChairs } from './tank-anchor.js';
+import { openList } from './tank-open-ui.js';
+import { openPlace } from './gen-tank-open.js';
 import { windPut } from './tank-wind.js';
 import { quakePut } from './tank-quake-put.js';
 
@@ -94,7 +96,7 @@ export function mountGen(ctx) {
       const wrong = (k, i, text, why) => { bad.set(k, [text, why]); i.setAttribute('aria-invalid', 'true'); print(why); soon(); };
       function input(k, type, opt) {
         const redraw = () => { fill(); soon(); };
-        if (type === 'n') return numIn(draft[k], (v) => { set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
+        if (type === 'n') return numSaid((_, i, text, why) => wrong(k, i, text, why), k, tr(`gen.f.${kind}.${k}`), draft[k], (v) => { bad.delete(k); set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
         if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); i.setAttribute('list', 'dc-gen-secs'); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }   // typed or picked from the list: a list of thousands in every field would be slow
         if (type === 'm') return selectIn(materialOptions(), draft[k], (v) => { set(k, v); soon(); });
         if (type === 'c') return selectIn((opt.offer?.(draft) || opt.list).map((v) => [v, SPIRAL_RULES[v]?.name || tr(`gen.c.${kind}.${k}.${v}`)]), String(draft[k]), (v) => { set(k, v); opt.then?.(draft); redraw(); });
@@ -111,10 +113,16 @@ export function mountGen(ctx) {
             if (type === 'b') { const q = el('input', { type: 'checkbox', checked: !!draft[k], dataset: { genField: k } }); q.addEventListener('change', () => { set(k, q.checked); fill(); soon(); }); p.append(el('label', { className: 'dc-tick dc-gen-tick' }, q, ' ' + label)); continue; }
             const i = input(k, type, opt); i.dataset.genField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } p.append(...field(label, i));
           }
-          const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? !!g.open, dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && ['tank-vj', 'tank-hj'].includes(g.group) ? tankJoint(draft, g.group.slice(5)) : []), ...(tank && g.group === 'tank-quake' ? quakeWhy(draft) : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
+          const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? !!g.open, dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && ['tank-vj', 'tank-hj'].includes(g.group) ? tankJoint(draft, g.group.slice(5)) : []), ...(tank && g.group === 'tank-quake' ? quakeWhy(draft) : []), ...(tank && g.group === 'tank-open' ? openings() : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
           d.addEventListener('toggle', () => opened.set(gi, d.open)); return d;
         }));
         if (at) fields.querySelector(`[data-gen-field="${at}"]`)?.focus();
+      }
+      /** The openings of the tank, as a list. */
+      function openings() {
+        return openList(draft, { selectIn, textIn, field, materialOptions, print, change: (at) => { fill(); soon(); if (at) fields.querySelector(at === 'add' ? '[data-open-add] button' : `[data-gen-field="${at}"]`)?.focus(); },
+          bad, refuse: wrong,
+          spot: (k, size) => { const r = rec(); return !!r && openPlace(k, size, r, (q) => buildGen(q, buildOpts(s, q, profileOf)), profileOf); } });
       }
       /** The place from the model's own lines: two crossings for a truss, a grid for frames. */
       function placing() {
@@ -239,4 +247,4 @@ export function mountGen(ctx) {
   }
   return { openGen };
 }
-const HINTS = new Set(['truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake']);
+const HINTS = new Set(['truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);

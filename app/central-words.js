@@ -38,6 +38,7 @@ export function sayBars(f, v) {
   if (k === 'barCut' && o) return t('bar2.say.cut', { kerf: o.kerf ?? 0, extra: o.extra ?? 0, keep: o.keep ?? 0 });
   if (k === 'under' && typeof v === 'boolean') return t('rc.under.' + (v ? 'yes' : 'no'));
   if (k === 'crank' && typeof v === 'boolean') return t('rc.crank.' + (v ? 'yes' : 'no'));
+  if (k === 'frame' && typeof v === 'string' && has('rc.frame.' + v)) return t('rc.frame.' + v);
   if (k === 'sheet' && (v === 2 || v === 3)) return t(v === 2 ? 'rc.apart.on' : 'rc.apart.beams');
   if ((k === 'hookR' || k === 'hookO') && (v === 'auto' || v === 'one')) return t('bar2.hook.' + v);
   if ((k === 'inner' || k === 'ties.inner.k') && typeof v === 'string' && has('bar2.k.' + v)) return t('bar2.k.' + v);

@@ -17,6 +17,7 @@ import { byName } from './conn-names.js';
 import { reportTables, phaseReport } from './report.js';
 import { barLabel, scheduleTable } from './rebar.js';
 import { tieNotes } from './rc-ties.js';
+import { listFrame } from './rc-frame.js';
 
 export function mountReportPanel(ctx) {
   const { ST, ui, setTool, select, refForPart, nestPanel, root } = ctx;
@@ -50,7 +51,7 @@ export function mountReportPanel(ctx) {
       if (all) out.push(el('p', { className: 'dc-note' }, link('markRules', all, tr('mrule.menu'), tr('mrule.menu.title'), () => ST.markRules.open()), ' · ', tr('marks.kept.' + (kept ? 'some' : 'none'), { n: all - free, all }), ' ', ...(free ? [link('marksKeep', free, tr('marks.kept.keep'), tr('marks.kept.keep.hint'), () => ctx.keepMarks(true)), ' '] : []), ...(kept ? [link('marksRenumber', kept, tr('marks.kept.release'), tr('marks.kept.release.hint'), () => ctx.keepMarks(false))] : [])));
       out.push(table(t.parts, t.numeric.parts, (row) => { const p = ST.marks.parts.find((x) => x.mark === row[0]); return p ? refForPart(p.ids[0]) : null; }));
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.assemblies'))), table(t.assemblies, t.numeric.assemblies));
-      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts'))), table(t.bolts, t.numeric.bolts), ...fastenerNotes(ST.built.bolts, studList(ST.built)).map((n) => el('p', { className: 'dc-note' }, n)));
+      out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bolts')), ST.built.bolts.length ? el('button', { type: 'button', className: 'dc-linkbtn', dataset: { siteBoltsOpen: '' }, title: tr('sbolt.menu.title'), onclick: () => ST.siteBolts.open() }, tr('sbolt.link')) : ''), table(t.bolts, t.numeric.bolts), ...fastenerNotes(ST.built.bolts, studList(ST.built)).map((n) => el('p', { className: 'dc-note' }, n)));
     } else if (ST.reportTab === 'welds') {
       out.push(...(ST.welds ? ST.welds.panel() : []));   // MW.659
     } else if (ST.reportTab === 'clashes') {
@@ -108,6 +109,7 @@ export function mountReportPanel(ctx) {
       const rows = scheduleTable(ST.schedule.rows, { codes: ST.settings.shapeCodes, naming: ST.settings.barNames, names: ST.barTables?.names() });
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bending2', { codes: tr('app.codes.' + ST.settings.shapeCodes) })), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBending }, tr('app.rep.csv')), ...(ST.barTables?.links() || [])));
       out.push(...tieNotes(ST.rcb, (n) => barLabel(n, ST.settings.barNames)).map((s) => el('p', { className: 'dc-note', dataset: { tieNote: '' } }, el('strong', {}, s))));   // before the list: it is read first
+      if (ST.schedule.rows.length) out.push(...listFrame(ST.model.state).map((s) => el('p', { className: 'dc-note', dataset: { listFrame: '' } }, s)));
       out.push(...(ST.barSent?.lines() || []));   // the lists of bars that were sent
       if (ST.schedule.rows.length) out.push(table(rows, [3, 4, 5, 6, 7, 8, 9, 10, 11]), ...(ST.barTables?.more(table) || []));
       else out.push(el('p', { className: 'dc-note' }, tr('app.rep.bending.none')));

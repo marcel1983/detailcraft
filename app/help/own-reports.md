@@ -12,7 +12,7 @@ The figures are those of the usual lists: the same pieces, marks, lengths and we
 
 ## Use a ready format
 
-The formats are at the left and the list is at the right, as it will be printed, with the open model. Under {{ui:Ready to use}} there are fourteen: material list, purchase list with stock lengths, shop list with places to tick, shipping list by truck, bolt list by joint, weld list for the inspector, weights, plates, saw list, stairs, concrete bars, production by lot and changes between versions.
+The formats are at the left and the list is at the right, as it will be printed, with the open model. Under {{ui:Ready to use}} there are fifteen: material list, purchase list with stock lengths, shop list with places to tick, shipping list by truck, bolt list by joint, weld list for the inspector, weights, plates, saw list, stairs, concrete bars, production by lot, changes between versions and site bolts by joint.
 
 1. Press a format and look at the list.
 2. Press {{ui:Save PDF}}, {{ui:Save Excel}} or {{ui:Save CSV}}.

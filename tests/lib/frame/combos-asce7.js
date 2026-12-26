@@ -3,7 +3,7 @@
  * combos-asce7.js — ASCE 7 chapter 2 load combinations, LRFD (2.3) and ASD (2.4), with the wind and seismic cases of the panel (0.9 SU.1056b).
  * DOM-free, imports nothing. The factors are the 7-10 / 7-16 forms that at least two independent public pages print (loads-sources.js:
  * combo.lrfd, combo.asd, combo.Ev; the standard is not held here, and the 7-22 section 2.3.6 was not read). An aid until an engineer has
- * reviewed it; the combinations a project needs are the engineer's to set.
+ * reviewed it; the combinations a project needs are the engineer's to set. The numbers in the clause names are those of 7-16.
  *
  *   LRFD   1.4D · 1.2D+1.6L+0.5(Lr|S) · 1.2D+1.6(Lr|S)+(L|0.5W) · 1.2D+1.0W+L+0.5(Lr|S) · 1.2D+Ev+Eh+L+0.2S · 0.9D+1.0W · 0.9D−Ev+Eh
  *   ASD    D · D+L · D+(Lr|S) · D+0.75L+0.75(Lr|S) · D+0.6W · D+0.7E · D+0.75L+0.75(0.6W)+0.75(Lr|S) · D+0.75L+0.75(0.7E)+0.75S · 0.6D+0.6W · 0.6D+0.7E
@@ -71,12 +71,12 @@ export function asce7Combos(cases, { method = 'lrfd', SDS = 0, rho = 1, Omega0 =
     for (const x of LrS) {
       push(std + ' (3)', null, [...dead(1), ...lrs(x, 1)], [x.name]);
       push(std + ' (4)', null, [...dead(1), ...live(0.75), ...lrs(x, 0.75)], [x.name]);
-      for (const w of W) push(std + ' (6a)', null, [...dead(1), ...live(0.75), [w.id, 0.75 * 0.6], ...lrs(x, 0.75)], [w.name, x.name]);
+      for (const w of W) push(std + ' (6)', null, [...dead(1), ...live(0.75), [w.id, 0.75 * 0.6], ...lrs(x, 0.75)], [w.name, x.name]);
     }
     push(std + ' (4)', null, [...dead(1), ...live(0.75)], []);
     for (const w of W) {
       push(std + ' (5)', null, [...dead(1), [w.id, 0.6]], [w.name]);
-      push(std + ' (6a)', null, [...dead(1), ...live(0.75), [w.id, 0.75 * 0.6]], [w.name]);
+      push(std + ' (6)', null, [...dead(1), ...live(0.75), [w.id, 0.75 * 0.6]], [w.name]);
       push(std + ' (7)', null, [...dead(0.6), [w.id, 0.6]], [w.name]);
     }
     seismic('E', 1 + 0.7 * ev, 0.7 * rho, [], null, 'ASCE 7 2.4.5 (8) D + 0.7 Ev + 0.7 Eh');

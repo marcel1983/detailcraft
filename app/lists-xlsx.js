@@ -2,7 +2,7 @@
 /**
  * lists-xlsx.js — every list of the reports in one workbook (xlsx.js), one sheet each: the bill of materials' parts, assemblies and
  * bolts, the weight report (by phase, then its parts and its bolts with the phase in the first column), the welds, the bars to buy and
- * how they are cut, the shop splices and the plates to cut, and last the notes that go with them. No DOM.
+ * how they are cut, the shop splices, the plates to cut, the site bolts by place and how many of each size to send (site-bolts.js), and last the notes that go with them. No DOM.
  *
  *   listSheets({ state, built, marks, schedule, nest, dims }) → [{ name, rows }] for writeXlsx; a list with nothing in it has no sheet
  *   hasLists({ built, schedule }) → is there anything to list: steel, bolts, or the bars or welded mesh of footings and concrete
@@ -16,6 +16,7 @@ import { bomTables } from './marks.js';
 import { phaseReport, reportTables } from './report.js';
 import { cutListTables, plateCutTable } from './nest.js';
 import { siteRows } from './mark-notes.js';
+import { siteBolts, siteTables } from './site-bolts.js';
 import { weldRows, cellText, metalNote, columnsOf } from './weld-list.js';
 
 /** A figure as a list writes it → the number it is: 1234.5, or 1'-3 1/2" and 5/8" in decimal inches; text when it is not a figure. */
@@ -54,6 +55,9 @@ export function listSheets({ state, built, marks, schedule, nest, dims = null })
     if (nest.groups.length) { add('xlsx.stock', C.summary, [2, 4, 5, 6]); add('xlsx.bars', C.bars, [1, 2, 4]); }
     add('xlsx.splices', C.splices, [1, 3]);
     add('xlsx.plates', P, [1, 3, 4, 6, 7, 8, 9]);
+    if (!marks.all && built.bolts.some((b) => !b.shop)) {   // the newest lists go after those there were; not of a lot or a load (prod-part.js partOf): what its pieces are bolted to is not in it
+      const T = siteTables(siteBolts({ state, built, marks })); add('xlsx.site-bolts', T.rows, T.numeric.rows); add('xlsx.site-bolts-total', T.total, T.numeric.total); out.at(-1).rows.push([], ...T.notes.map((s) => [s]));
+    }
     out.push({ name: t('xlsx.notes'), head: 0, rows: [...R.notes, ...(R.volume?.notes || []), ...metalNote(welds), ...(P.length ? [t('xlsx.note.plates')] : [])].map((n) => [n]) });
     return out;
   });

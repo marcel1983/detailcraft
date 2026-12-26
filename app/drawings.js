@@ -461,7 +461,13 @@ const CELL = 8;   // mm
 /** Is `f` true of one of the line segments { p, q } and circles drawn so far whose box meets x0 … y1? They are kept by paper cells, filled as the sheet grows; one in several cells may be asked again. */
 function itemsIn(S, x0, y0, x1, y1, f) {
   const at = (v) => Math.floor(v / CELL), ix = S.index || (S.index = { done: 0, cells: new Map() });
-  const put = (o, x0, y0, x1, y1) => { o.box = [x0, y0, x1, y1]; for (let i = at(x0); i <= at(x1); i++) for (let j = at(y0); j <= at(y1); j++) { const k = cellKey(i, j), l = ix.cells.get(k); if (l) l.push(o); else ix.cells.set(k, [o]); } };
+  const put = (o, x0, y0, x1, y1) => {
+    o.box = [x0, y0, x1, y1]; const slant = o.p && x1 - x0 > CELL && y1 - y0 > CELL, y = (x) => o.p[1] + (o.q[1] - o.p[1]) * Math.max(0, Math.min(1, (x - o.p[0]) / (o.q[0] - o.p[0])));
+    for (let i = at(x0); i <= at(x1); i++) {      // a long slanting line: only the cells it goes through, not all of its box
+      const u = slant && y(i * CELL), v = slant && y((i + 1) * CELL), a = slant ? Math.min(u, v) - 0.01 : y0, b = slant ? Math.max(u, v) + 0.01 : y1;
+      for (let j = at(a); j <= at(b); j++) { const k = cellKey(i, j), l = ix.cells.get(k); if (l) l.push(o); else ix.cells.set(k, [o]); }
+    }
+  };
   for (; ix.done < S.items.length; ix.done++) {
     const it = S.items[ix.done];
     if (it.k === 'circle') put({ k: 'circle', c: it.c, r: it.r }, it.c[0] - it.r, it.c[1] - it.r, it.c[0] + it.r, it.c[1] + it.r);
@@ -2214,7 +2220,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     if (!at) return assemblySheet(built, marks, row, i, atLeast, true, off);
     drawRolled(S, roll.R, at.box, at.plan);
   }
-  const slant = leanPlates(G, written()), leanKit = { ...KIT, ...FORM_KIT, words: written(), whole: said('one') || said('names'), from: HT && DS.heights ? HT : null }, seenOn = (kept) => leanViews(leanKit, S, G, kept, (best) => freeRoom([...sheetBoxes(S), { x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], { x0: 13, y0: 13, x1: W - 13, y1: Hs - 28 }, best));
+  const slant = leanPlates(G, written()), leanKit = { ...KIT, ...FORM_KIT, words: written(), whole: said('one') || said('names'), zero: ex[0], given: near, from: HT && DS.heights ? HT : null }, seenOn = (kept) => leanViews(leanKit, S, G, kept, (best) => freeRoom([...sheetBoxes(S), { x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], { x0: 13, y0: 13, x1: W - 13, y1: Hs - 28 }, best));
   const homeless = seenOn(slant.filter((b) => !off?.has(b.part.id)));
   if (homeless.length && written()) return assemblySheet(built, marks, row, i, atLeast, apart, new Set([...(off || []), ...homeless.map((b) => b.part.id)]));   // the notes above say on which sheet to look
   const noRoom = slant.length ? leanSheet(leanKit, G, written() ? slant.filter((b) => off?.has(b.part.id)) : homeless, asmMark) : [];

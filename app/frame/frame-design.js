@@ -168,31 +168,6 @@ function freeAt(joints, node, part, ax) {
   return [ax.ey, ax.ez].map((e) => e.reduce((s, v, a) => s + (h[a] ? 0 : v * v), 0) > 0.01);
 }
 
-/** The free end piece k reaches with nothing on the way: { i: [y, z], j: [y, z] } free directions, and `L` from the free end to the first thing that holds. */
-function freeEnds(joints, prep, k) {
-  const m = joints.members[k], part = partOf(m), out = { i: [false, false], j: [false, false], L: 0 };
-  for (const [end, step] of [['i', -1], ['j', 1]]) {
-    let q = k, f = freeAt(joints, joints.members[q][end], part, prep.mem[q].ax);
-    while (f[0] || f[1]) {
-      const next = joints.members[q + step];
-      if (!next || partOf(next) !== part || next[end === 'i' ? 'j' : 'i'] !== joints.members[q][end]) { out[end] = f; break; }
-      q += step;
-      f = freeAt(joints, joints.members[q][end], part, prep.mem[q].ax);
-    }
-    if (out[end][0] || out[end][1]) {
-      let p = k, len = prep.mem[q].ax.L;
-      for (let r = q; r !== p; r -= step) len += prep.mem[r - step].ax.L;
-      for (;;) {                                               // on past this piece to what holds it
-        const nd = joints.members[p][end === 'i' ? 'j' : 'i'], prev = joints.members[p - step];
-        if (!freeAt(joints, nd, part, prep.mem[p].ax).some(Boolean) || !prev || partOf(prev) !== part || prev[end] !== nd) break;
-        p -= step; len += prep.mem[p].ax.L;
-      }
-      out.L = Math.max(out.L, len);
-    }
-  }
-  return out;
-}
-
 /** The other members at this node that hold it in the local directions y, z: those that run near enough that way (60° or less off it) and are themselves held or joined on beyond. */
 function crossed(joints, prep, node, part, ax) {
   const out = [[], []];
@@ -209,7 +184,8 @@ function crossed(joints, prep, node, part, ax) {
 /**
  * The lengths a piece can buckle over, sideways (local y: weak axis, lateral-torsional) and in depth (local z: strong axis): from one node of the drawn
  * member that is held that way to the next. A node made by a load alone, or by a member that runs another way, holds nothing.
- *   → [y, z] of { list: the pieces, L, x0: where the piece starts in it, spliced, ends: what holds each end (frame-held.js heldBy) }
+ *   → [y, z] of { list: the pieces, L, x0: where the piece starts in it, spliced, free, bare, ends: what holds each end (frame-held.js heldBy) }
+ * free: one end is the member's own and nothing holds it that way, whatever holds it the other way or holds a point of it below. bare: [i, j] nothing holds that end in either way.
  * spliced: it ends at a joint that nothing holds and the member goes on in line, so the true length runs on into that one and is not known here. A beam
  * that ends on a column is taken as held by it; a column that goes on past a beam is not held the way the beam does not run.
  */
@@ -230,7 +206,8 @@ function heldRuns(joints, prep, k) {
     while (b + 1 < mine.length && joints.members[mine[b + 1]].i === joints.members[mine[b]].j && !stop(joints.members[mine[b]].j, c)) b++;
     const list = mine.slice(a, b + 1), sum = (l) => l.reduce((s, q) => s + prep.mem[q].ax.L, 0);
     const ends = [joints.members[mine[a]].i, joints.members[mine[b]].j].map((nd) => heldBy(joints, nd, part, c ? ax.ez : ax.ey, crossed(joints, prep, nd, part, ax)[c]));
-    return { list, L: sum(list), x0: sum(mine.slice(a, at)), ends, spliced: inline(joints.members[mine[a]].i, c) || inline(joints.members[mine[b]].j, c) };
+    const tips = [joints.members[mine[a]].i, joints.members[mine[b]].j], loose = tips.map((nd) => freeAt(joints, nd, part, ax));
+    return { list, L: sum(list), x0: sum(mine.slice(a, at)), ends, free: loose.some((f) => f[c]), bare: loose.map((f) => f.every(Boolean)), spliced: inline(joints.members[mine[a]].i, c) || inline(joints.members[mine[b]].j, c) };
   });
 }
 
@@ -328,11 +305,10 @@ function memberSetup(model, prep, k, design, joints) {
   const nseg = Math.max(1, Math.ceil(long / lb - 1e-9));
   const bounds = Array.from({ length: nseg + 1 }, (_, i) => Math.min(long, i * lb));
   const ky = ov.ky ?? design.ky, kz = ov.kz ?? design.kz;
-  const free = freeEnds(joints, prep, k);
   // the segments at an end free both ways: their moment diagram gives no credit (AISC 360-16 §F1: Cb = 1.0 where the free end is unbraced)
-  const cant = bounds.slice(1).map((_, s) => (s === 0 && free.i.every(Boolean)) || (s === nseg - 1 && free.j.every(Boolean)));
-  const lean = swayAsk(joints, prep, k, [weak, strong], { free: [0, 1].map((c) => free.i[c] || free.j[c]), said: saidOf(design, ov) });
-  return { ...base, lean, shape, hollow: !!hollow, sec, L, run: weak, runY: strong, spliced: weak.spliced || strong.spliced, lb, bounds, ky, kz, free, cant, Emodel: mat.E, grade: g.grade, low: !!g.low, fy: g.fy, fu: g.fu, E, G, Lcy: ky * strong.L, Lcz: kz * lb, Lt: lb };
+  const cant = bounds.slice(1).map((_, s) => (s === 0 && weak.bare[0]) || (s === nseg - 1 && weak.bare[1]));
+  const lean = swayAsk(joints, prep, k, [weak, strong], { free: [weak.free, strong.free], said: saidOf(design, ov) });
+  return { ...base, lean, shape, hollow: !!hollow, sec, L, run: weak, runY: strong, spliced: weak.spliced || strong.spliced, lb, bounds, ky, kz, cant, Emodel: mat.E, grade: g.grade, low: !!g.low, fy: g.fy, fu: g.fu, E, G, Lcy: ky * strong.L, Lcz: kz * lb, Lt: lb };
 }
 
 /** The braced lengths the piece d lies in: { s, sg = the piece's own part of it (what is checked), all = the diagram of the whole length (what Cb, C1 and Cm go by), Lb }. */
@@ -364,7 +340,7 @@ function leftOut(S, d, { comp, bend }) {
 }
 
 /** A buckling strength with K = 2 over the free length where an end is free to sway: what the real one is no more than (a fixed foot). `fn` takes the strong and the weak length. */
-const sway = (S, fn) => fn(Math.max(S.Lcy, S.free.i[1] || S.free.j[1] ? 2 * S.free.L : 0), Math.max(S.Lcz, S.free.i[0] || S.free.j[0] ? 2 * S.free.L : 0));
+const sway = (S, fn) => fn(Math.max(S.Lcy, S.runY.free ? 2 * S.runY.L : 0), Math.max(S.Lcz, S.run.free ? 2 * S.run.L : 0));
 
 function checkAISC(S, d, R, design) {
   const p = AISC.props(S.shape, S.sec);
@@ -391,8 +367,7 @@ function checkAISC(S, d, R, design) {
     add('bending-y', 'AISC 360-16 §F2' + (fl.flb ? ', F3' : ''), My, fl.phiMn, 'N·mm', sg.x[0]);
     let worst = { ratio: -1 };
     sg.x.forEach((x, k) => {
-      const N = sg.N[k], Pc = N < 0 ? c.phiPn : t.phiPn;
-      if (N < 0 && skipComp) return;
+      const N = skipComp ? Math.max(0, sg.N[k]) : sg.N[k], Pc = N < 0 ? c.phiPn : t.phiPn;      // with no compression check the two moments still add up: over 1 already, it fails
       const h = AISC.interaction(Math.abs(N), Pc, Math.abs(sg.My[k]), fl.phiMn, Math.abs(sg.Mz[k]), minor.phiMn);
       if (h.ratio > worst.ratio) worst = { ...h, x };
     });
@@ -444,8 +419,7 @@ function checkEN(S, d, R, design, hasPoint) {
     const cmLT = EN.cm(all.x, all.My, hasPoint), cmY = Math.max(S.cmY, cmLT), cmZ = EN.cm(all.x, all.Mz, hasPoint);
     let wCS = { ratio: -1 }, wI = { r: -1 };
     sg.x.forEach((x, k) => {
-      const N = sg.N[k], My_ = Math.abs(sg.My[k]), Mz_ = Math.abs(sg.Mz[k]);
-      if (N < 0 && skipComp) return;
+      const N = skipComp ? Math.max(0, sg.N[k]) : sg.N[k], My_ = Math.abs(sg.My[k]), Mz_ = Math.abs(sg.Mz[k]);
       const ma = EN.momentAxial(p, S.fy, na, cls, N, My_, Mz_);
       if (ma.ratio > wCS.ratio) wCS = { ...ma, x };
       if (N < 0) {
@@ -485,8 +459,7 @@ function checkAISCHollow(S, d) {
     add('bending-y', 'AISC 360-16 §' + (p.kind === 'CHS' ? 'F8' : 'F7'), maxAbs(sg.My), fl.major.phiMn, 'N·mm', sg.x[0]);
     let worst = { ratio: -1 };
     sg.x.forEach((x, k) => {
-      const N = sg.N[k], Pc = N < 0 ? c.phiPn : t.phiPn;
-      if (N < 0 && skipComp) return;
+      const N = skipComp ? Math.max(0, sg.N[k]) : sg.N[k], Pc = N < 0 ? c.phiPn : t.phiPn;      // with no compression check the two moments still add up: over 1 already, it fails
       const h = AISC.interaction(Math.abs(N), Pc, Math.abs(sg.My[k]), fl.major.phiMn, Math.abs(sg.Mz[k]), fl.minor.phiMn);
       if (h.ratio > worst.ratio) worst = { ...h, x };
     });
@@ -526,8 +499,7 @@ function checkENHollow(S, d, R, design, hasPoint) {
     const cmLT = EN.cm(all.x, all.My, hasPoint), cmY = Math.max(S.cmY, cmLT), cmZ = EN.cm(all.x, all.Mz, hasPoint);
     let wCS = { ratio: -1 }, wI = { r: -1 };
     sg.x.forEach((x, k) => {
-      const N = sg.N[k], My_ = Math.abs(sg.My[k]), Mz_ = Math.abs(sg.Mz[k]);
-      if (N < 0 && skipComp) return;
+      const N = skipComp ? Math.max(0, sg.N[k]) : sg.N[k], My_ = Math.abs(sg.My[k]), Mz_ = Math.abs(sg.Mz[k]);
       const ma = HS.EN.momentAxial(p, S.fy, na, cls, N, My_, Mz_);
       if (ma.ratio > wCS.ratio) wCS = { ...ma, x };
       if (N < 0) {
@@ -592,9 +564,6 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
       swayed = Math.max(swayed, r.swayed || 0);
       for (const w of r.partial) partial.add(w);
       if (Math.max(...d.N) > 1) pulled = true;
-      const free = [0, 1].map((c) => S.free.i[c] || S.free.j[c]);
-      // free to sway at one end: K = 1 of the full length is not its buckling length (2 is, for a fixed foot)
-      if (Math.min(...d.N) < -1 && ((free[1] && S.Lcy < 1.999 * S.free.L) || (free[0] && S.Lcz < 1.999 * S.free.L))) partial.add('free-end-k');
       if (Math.min(...d.N) < -1 && S.lean.some(Boolean)) partial.add(sol.secondOrder ? 'sway-second' : 'sway');      // K = 1 in a frame that may sway, and nobody said it is braced
       // held there only by a spring too soft to hold it: the true length is longer
       const push = Math.max(0, -Math.min(...d.N)), bend = S.hollow ? 0 : maxAbs(d.My);
@@ -606,13 +575,16 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
       if (!row.info) row.info = r.info;
       if (!row.check || worst.ratio > row.util) { row.util = worst.ratio; row.set = cb.id; row.check = { id: worst.id, clause: worst.clause, ratio: worst.ratio, x: worst.x }; row.info = r.info; }
     }
+    // free to sway at one end: K = 1 of the full length is not its buckling length (2 is, for a fixed foot). Not said of the end of a column over its top beam, with its own weight only
+    if (Math.max(swayed, maybe?.share || 0) > SMALL && ((S.runY.free && S.Lcy < 1.999 * S.runY.L) || (S.run.free && S.Lcz < 1.999 * S.run.L))) partial.add('free-end-k');
     const twist = torsionShare(S.shape, S.sec.J, maxT, S.fy);
     if (twist > SMALL) partial.add('torsion');
     // what has no check and uses the member more than what has one, or a good part of it, is its main force (frame-status.js isMain)
     if (maybe && isMain(maybe.share, row.util, MOST.compression)) main ||= maybe;
     if (isMain(twist, row.util, MOST.torsion)) main ||= { why: 'torsion', clause: D.code === 'en' ? 'EN 1993-1-1 §6.2.7' : 'AISC 360-16 §H3' };
-    // an end free to sway: over its strength with K = 2 it is not said to pass with a smaller one, but where the forces are of second order (AISC 360-16 C3, EN 1993-1-1 5.2.2)
-    if (partial.has('free-end-k') && !sol.secondOrder && swayed > 1) main ||= { why: 'free-end-k', clause: D.code === 'en' ? 'EN 1993-1-1 §6.3.1' : 'AISC 360-16 §E2' };
+    // an end free to sway: over its strength with K = 2 it is not said to pass with a smaller one. Nor after a second-order run: ours has neither the
+    // imperfections nor the lower stiffness that K = 1 asks for (AISC 360-16 C2, C3; EN 1993-1-1 5.2.2)
+    if (partial.has('free-end-k') && swayed > 1) main ||= { why: 'free-end-k', clause: D.code === 'en' ? 'EN 1993-1-1 §6.3.1' : 'AISC 360-16 §E2' };
     if (pulled && bolted?.has(partOf(m))) partial.add('net-section');
     // a force nobody looked at: no figure at all, unless what was looked at is over already
     if (main && !(row.util > 1)) { members.push({ ...row, status: 'not-checked', why: main.why, clause: main.clause, util: null, sets: [], check: null, partial: [...partial].filter((w) => w !== main.why), torsion: maxT, defl: service.length ? deflOf.get(partOf(m)) : null, grade: S.grade }); return; }
