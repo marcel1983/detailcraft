@@ -17,7 +17,7 @@
  * State `rc` is optional (an older build drops the key; same file version 2), so every older model opens unchanged.
  */
 import { BARS } from './rebar.js';
-import { cleanElement, cleanSettings, elementBars, checkElement, bodyOf, SETTINGS_DEFAULTS, DEFAULTS, KINDS } from './rc/elements.js';
+import { cleanElement, cleanSettings, elementBars, checkElement, sharesIn, bodyOf, SETTINGS_DEFAULTS, DEFAULTS, KINDS } from './rc/elements.js';
 import { rcSchedule } from './rc/schedule.js';
 import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
@@ -152,6 +152,8 @@ export function barsWith(state, el, settings) {
 export function anchorsWith(state, el, settings) {
   try { return elementBars(el, ctxWith(state, settings)).anchors; } catch { return []; }
 }
+/** Which bars share a place in the joints as they are, also in a project that is not told of it: Map(id → [{ role, kind, other }]) (rc/aside.js). */
+export const sharedBars = (state) => sharesIn(ctxOf(state, state.rc?.settings || cleanSettings({})));
 export function rcBuild(state) {
   const rc = state.rc || null;
   const settings = rc ? rc.settings : cleanSettings({});

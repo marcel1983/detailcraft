@@ -50,7 +50,7 @@ const size = (s, re) => { const t = texts(s).find((i) => re.test(i.s)); return N
   const m = model(line(1, 5000), { sheet: 3 }), j = m.toJSON(); eq(JSON.parse(j).version, Md.VERSION_BARS5, 'a version of its own'); const q = new Md.Model(); q.load(j); eq(q.toJSON(), j, 'read as it was saved'); eq(JSON.parse(model(line(1, 5000), { sheet: 2 }).toJSON()).version, Md.VERSION_BARS4, 'the way of before keeps its own'); m.change('b', (tx) => { tx.setRcSettings({ sheet: null }); return true; }); m.undo(); eq(m.toJSON(), j, 'undone');
   const o = B2.withoutBars2(model([{ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000 }], { sheet: 3 }).state); eq([o.left, o.state.rc.settings.sheet], [['how the sheets of the concrete are laid out'], undefined], 'left out of the copy for 0.10, and said'); ok(Cw.plainly(3, 'settings.sheet') !== Cw.plainly(2, 'settings.sheet') && /beams/.test(Cw.plainly(3, 'settings.sheet')), 'in words for the others');
   const e = Md.emptyState('t'), n = new Md.Model({ ...e, sheetSetup: newSetup(e.sheetSetup) }); n.change('c', (tx) => { tx.addRc({ kind: 'column', x: 0, y: 0, z0: 0, z1: 3000 }); return true; }); eq(n.state.rc.settings.sheet, 3, 'a new project has it');
-  for (const v of [36, 40, 42]) { const k = JSON.parse(j); k.version = v; let no = ''; try { new Md.Model().load(JSON.stringify(k)); } catch (x) { no = x.message; } ok(no, 'a file of version ' + v + ' is refused'); }
+  for (const v of [...Md.NOT_HERE, Md.VERSION_LAST + 1]) { const k = JSON.parse(j); k.version = v; let no = ''; try { new Md.Model().load(JSON.stringify(k)); } catch (x) { no = x.message; } ok(no, 'a file of version ' + v + ' is refused'); }
 }
 console.log('detailcraft bar8 sheets: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

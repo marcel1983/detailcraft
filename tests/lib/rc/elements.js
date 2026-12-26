@@ -358,7 +358,9 @@ function asideOf(ctx) {
 }
 /** An element's bars, once for each ctx where others look at them; none where they cannot be made (rc-detail.js says that). */
 function drawn(el, ctx) { const m = (ctx.drawn ||= new Map()); if (!m.has(el)) { let r; try { r = made(el, ctx); } catch { r = { groups: [], laps: [], anchors: [], body: bodyOf(el), info: {} }; } m.set(el, r); } return m.get(el); }
-const sharesOf = (ctx) => (ctx.settings.fit && ctx.settings.fitGap > 0 ? (ctx.shares ||= shares(ctx, { placesOf: placesOf(ctx), barsOf: (el) => drawn(el, ctx).groups, infoOf: (el) => drawn(el, ctx).info })) : null);
+/** Which bars share a place in the joints of a ctx, whatever its project asks for (rc-fit.js looks before and after a change). */
+export const sharesIn = (ctx) => (ctx.shares ||= shares(ctx, { placesOf: placesOf(ctx), barsOf: (el) => drawn(el, ctx).groups, infoOf: (el) => drawn(el, ctx).info }));
+const sharesOf = (ctx) => (ctx.settings.fit && ctx.settings.fitGap > 0 ? sharesIn(ctx) : null);
 function beamBase(el, ctx) {
   const F = beamFrame(el), { ex, ey, ez, L } = F, st = ctx.bars.get(el.stir.bar), c = el.cover;
   const P = (x, y, z) => add(add(add(el.a, mul(ex, x)), mul(ey, y)), mul(ez, z));
@@ -760,11 +762,11 @@ function asideNotes(el, info, ctx, aci) {
   const all = sharesOf(ctx); if (!all) return []; const out = [], named = (ids) => { const l = [...new Set(ids)].map((i) => ctx.names?.get(i) || i); return l.slice(0, 3).join(', ') + (l.length > 3 ? ', +' + (l.length - 3) : ''); }, S = ctx.settings, mine = all.get(el.id) || [];
   if (el.kind === 'beam') for (const role of ['top', 'bot']) {
     const a = info.aside?.[role]; if (!a) continue; const by = Math.max(0, ...a.moved.map((m) => Math.abs(m.to - m.from)));
-    if (a.moved.length) out.push(note('aside:' + role, aci ? 'aside' : 'aside-ec', aci ? ACI + ' 25.2.1, 24.3.2' : EC2 + ' 8.2 (2)', { role, n: a.moved.length, mm: r1(by), gap: S.fitGap, clear: r1(info[role].clear) }));
+    if (a.moved.length) out.push(note('aside:' + role, aci ? 'aside' : 'aside-ec', aci ? ACI + ' 25.2.1, 24.3.2' : EC2 + ' 8.2 (2)', { role, n: a.moved.length, mm: r1(by), gap: r1(a.room), clear: r1(info[role].clear) }));
     const near = mine.filter((q) => q.kind === 'near' && q.role === role); if (near.length) out.push(note('aside-near:' + role, 'aside-near', '', { role, n: Math.max(...near.map((q) => q.n)), names: named(near.map((q) => q.other)), mm: r1(Math.min(...near.map((q) => q.mm))), gap: S.fitGap }));
   }
   const seen = new Map(); for (const q of mine) { if (q.kind === 'near') continue; const k = q.role + ':' + q.kind, f = seen.get(k); if (!f) seen.set(k, { ...q, ids: [q.other] }); else { f.ids.push(q.other); f.n = Math.max(f.n, q.n); f.mm = Math.max(f.mm, q.mm); } }
-  for (const [k, q] of seen) out.push({ id: 'share:' + k, code: 'share-' + q.kind, clause: aci && q.kind === 'corner' ? ACI + ' 25.7.1.2' : aci && q.kind === 'inner' ? ACI + ' 25.2.1, 24.3.2' : '', status: 'fail', severity: 'warning', vars: { role: q.role, n: q.n, names: named(q.ids), mm: r1(q.mm), gap: S.fitGap } });
+  for (const [k, q] of seen) { const far = q.kind === 'inner' ? info.aside?.[q.role]?.apart : null; out.push({ id: 'share:' + k, code: far ? 'share-spread' : 'share-' + q.kind, clause: aci && q.kind === 'corner' ? ACI + ' 25.7.1.2' : far ? ACI + ' 24.3.2' : aci && q.kind === 'inner' ? ACI + ' 25.2.1, 24.3.2' : '', status: 'fail', severity: 'warning', vars: { role: q.role, n: q.n, names: named(q.ids), mm: r1(q.mm), gap: S.fitGap, ...(far ? { wide: Math.round(far.wide), most: Math.floor(far.most) } : {}) } }); }
   return out;
 }
 /** What the checks of a beam gain and lose where it meets columns and other beams (joints.js), in codes; only in a project with settings.fit. */
