@@ -15,7 +15,7 @@
  *   setsWide(sets)                                the room they take beside a section, paper mm
  *   putAcross(S, kit, H, sets, { U, V, x0, x1, id, both, n, wall }) → [set]     draws them, to the left of x0 or, with `both`, to either side; → those without room before `wall`
  *   heightNotes(H, lost, from, wide, view) → [text]     the notes on where the heights, and the gauges `wide`, count from in the view of the web, by its name, and the groups in `lost` in words; from: where the sheet's dimensions along the beam start
- *   nearRow(S)                                    → the rows drawn: [{ x, y0, y1, side, group }], for what is written beside them (hole-names.js)
+ *   inkOf(S, kit) → () → { words, lines }, through(line, box), hit(box, box)     what is on the sheet, does a line run through a box, do two boxes meet: also for hole-names.js
  */
 import { dimStyle, dimRec, lenText } from './dim-style.js';
 import { spacings } from './dimrows.js';
@@ -55,24 +55,23 @@ export function heightsOf(X, G, { holes, edges, n }) {
     const twin = groups.find((q) => q.kind === 'edge' && Math.abs(q.x0 - x0) < 30 && Math.abs(q.x1 - x1) < 30 && Math.abs(q.vals[0] - d) < SAME); if (twin) { if (!twin.marks.includes(b.mark)) twin.marks.push(b.mark); continue; }
     groups.push({ kind: 'edge', x0, x1, at: [[x0, v, 0], [x1, v, 0]], vals: [d], marks: [b.mark], conns: b.part.conn ? [b.part.conn] : [] });
   }
-  return { bottom, half, of, at, markOf: new Map(boxes.map((b) => [b.part, b.mark])), any: groups.length > 0 || holes.some((h) => Math.abs(h.a[0]) > 0.99), name: t(p.kind === 'I' || p.kind === 'C' || (p.kind === 'T' && !bottom) ? (bottom ? 'sheet.one.bottom-flange' : 'sheet.one.top-flange') : bottom ? 'sheet.one.bottom' : 'sheet.one.top'), groups };
+  return { bottom, half, of, at, markOf: new Map(boxes.map((b) => [b.part, b.mark])), any: groups.length > 0 || holes.some((h) => Math.abs(h.a[0]) > 0.99), name: t(p.kind === 'I' || p.kind === 'C' || (p.kind === 'T' && !bottom) ? (bottom ? 'sheet.heights.bottom-flange' : 'sheet.heights.top-flange') : bottom ? 'sheet.heights.bottom' : 'sheet.heights.top'), groups };
 }
 
 /** The same for the holes of its flanges in a view from above or from below, across the beam: from the middle of the shape, or from the back of one that has its web at an edge. holes: those the view shows. */
 export function gaugesOf(G, holes, n, below = false) {
   const p = G.section, back = ['C', 'L', 'LC', 'RHS'].includes(p.kind), zero = back ? -p.width / 2 : 0, of = (u) => u - zero;
-  return { half: p.width / 2, of, at: (d) => zero + d, frame: below ? (u) => -u : (u) => u, back, name: t(p.kind === 'RHS' ? 'sheet.one.side' : back ? 'sheet.one.back' : 'sheet.one.axis'), any: holes.length > 0,
+  return { half: p.width / 2, of, at: (d) => zero + d, frame: below ? (u) => -u : (u) => u, back, name: t(p.kind === 'RHS' ? 'sheet.heights.side' : back ? 'sheet.heights.back' : 'sheet.heights.axis'), any: holes.length > 0,
     groups: groupsAlong(holes, 1, n).map((g) => ({ kind: 'flange', x0: g.x0, x1: g.x1, at: g.l.map((h) => [h.c[0], h.c[1], h.d / 2]), vals: uniq(g.l.map((h) => of(h.c[1]))), marks: [], conns: [...new Set(g.l.map((h) => h.conn).filter(Boolean))] })) };
 }
 
-const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, ROWS = new WeakMap();
-export const nearRow = (S) => ROWS.get(S.items) || [];
+export const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1, ROWS = new WeakMap();
 /** What is on the sheet: its words and its lines, as they grow. */
-function inkOf(S, kit) {
+export function inkOf(S, kit) {
   const words = [], lines = []; let k = 0;
   return () => { for (; k < S.items.length; k++) { const it = S.items[k]; if (it.k === 'text') words.push(kit.textBox(it.s, it.x, it.y, it.h, it)); else if (it.k === 'circle') { const [x, y] = it.c, r = it.r, on = (a) => [x + r * Math.cos(a), y + r * Math.sin(a)]; lines.push([[x - r, y], [x + r, y]], [[x, y - r], [x, y + r]]); for (let i = 0; i < 8; i++) lines.push([on((i + 0.5) * Math.PI / 4), on((i + 1.5) * Math.PI / 4)]); } else if (it.k === 'path') it.pts.forEach((p, i) => { const q = it.pts[i + 1] || (it.closed ? it.pts[0] : null); if (q) lines.push([p, q]); }); } return { words, lines }; };
 }
-function through([p, q], b) {
+export function through([p, q], b) {
   let s = 0, e = 1; for (const [v, d, lo, hi] of [[p[0], q[0] - p[0], b.x0, b.x1], [p[1], q[1] - p[1], b.y0, b.y1]]) { if (Math.abs(d) < 1e-9) { if (v <= lo || v >= hi) return false; continue; } const m = (lo - v) / d, n = (hi - v) / d; s = Math.max(s, Math.min(m, n)); e = Math.min(e, Math.max(m, n)); }
   return e > s;
 }
@@ -167,10 +166,10 @@ export function putAcross(S, kit, H, sets, { U, V, x0, x1, id, both = false, n, 
 
 const list = (l) => l.map((v) => lenText(Math.abs(v))).join(', ');
 export function heightNotes(H, lost, from, wide = null, view = t('sheet.view.front')) {
-  const X = (g) => uniq(g.at.map((q) => q[0])).map((x) => lenText(x - from)).join(', '), out = H.any ? [t('sheet.one.note', { from: H.name, view })] : []; if (wide) out.push(t(wide.back ? 'sheet.one.gauges-back' : 'sheet.one.gauges', { from: wide.name }));
+  const X = (g) => uniq(g.at.map((q) => q[0])).map((x) => lenText(x - from)).join(', '), out = H.any ? [t('sheet.heights.note', { from: H.name, view })] : []; if (wide) out.push(t(wide.back ? 'sheet.heights.gauges-back' : 'sheet.heights.gauges', { from: wide.name }));
   const parted = lost.flatMap((g) => {   // each set of heights with the places that have it: holes in rows that are not alike are not said together
     if (g.kind !== 'holes' && g.kind !== 'flange') return [g]; const by = new Map(); for (const x of uniq(g.at.map((q) => q[0]))) { const at = g.at.filter((q) => Math.abs(q[0] - x) <= SAME), vals = uniq(at.map((q) => (g.kind === 'flange' ? wide : H).of(q[1]))), k = vals.map((v) => Math.round(v * 2)).join(), e = by.get(k); if (e) e.at.push(...at); else by.set(k, { ...g, at, vals }); } return [...by.values()];
   });
-  for (const g of parted) out.push(t(g.kind === 'edge' ? 'sheet.one.edge' : g.kind === 'plate' ? 'sheet.one.plate' : g.kind === 'across' ? 'sheet.one.across' : g.kind === 'flange' ? 'sheet.one.flange' : 'sheet.one.holes', { at: g.kind === 'across' ? '' : g.kind === 'edge' ? lenText(g.x0 - from) : X(g), mark: g.marks?.join(', ') || '', from: g.kind === 'flange' ? wide.name : H.name, h: g.kind === 'flange' ? g.vals.map((v) => (g.vals.some((w) => w < 0) ? t(v < 0 ? 'sheet.one.near' : 'sheet.one.away', { v: lenText(Math.abs(v)) }) : lenText(v))).join(', ') : list(g.vals) }) + (g.kind !== 'flange' && g.vals.some((v) => v < 0) ? ' ' + t(H.bottom ? 'sheet.one.under' : 'sheet.one.over') : ''));
+  for (const g of parted) out.push(t(g.kind === 'edge' ? 'sheet.heights.edge' : g.kind === 'plate' ? 'sheet.heights.plate' : g.kind === 'across' ? 'sheet.heights.across' : g.kind === 'flange' ? 'sheet.heights.flange' : 'sheet.heights.holes', { at: g.kind === 'across' ? '' : g.kind === 'edge' ? lenText(g.x0 - from) : X(g), mark: g.marks?.join(', ') || '', from: g.kind === 'flange' ? wide.name : H.name, h: g.kind === 'flange' ? g.vals.map((v) => (g.vals.some((w) => w < 0) ? t(v < 0 ? 'sheet.heights.near' : 'sheet.heights.away', { v: lenText(Math.abs(v)) }) : lenText(v))).join(', ') : list(g.vals) }) + (g.kind !== 'flange' && g.vals.some((v) => v < 0) ? ' ' + t(H.bottom ? 'sheet.heights.under' : 'sheet.heights.over') : ''));
   return out;
 }

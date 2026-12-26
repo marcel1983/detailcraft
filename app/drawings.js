@@ -106,6 +106,7 @@ import { freeRoom } from './freeroom.js';
 import { leanPlates, leanViews, leanSheet, leaning, leanNo } from './lean-view.js';   // an end plate that leans, square to itself
 import { worldCorners, worldLoops, tessellate } from './plate.js';   // FX.852
 import { pastCope, copeIn, copeSloped } from './cope.js';
+import { namesOf, putNames, nameNotes } from './hole-names.js';
 import { heightsOf, gaugesOf, putHeights, acrossSets, setsWide, putAcross, heightNotes } from './one-flange.js';
 import { paintArea } from './report.js';
 import { assemblyNotes } from './prep-draw.js';   // FX.1153 / FX.1154
@@ -594,6 +595,8 @@ const typNotes = (TY, built, marks, G, row, stacked) => [...TY.kinNotes((w) => w
 const typSee = (TY, row) => { const away = TY.groups.filter((g) => g.away); return away.length ? [t('typ.sheet.see', { n: away.reduce((n, g) => n + g.n, 0), sheet: weldsNo(row.mark) })] : []; };
 /** The sheet drawn again with those groups on a sheet of their own, `more` besides the ones that are there already. */
 function withAway(more, fn) { const was = AWAY; AWAY = new Set([...(was || []), ...more.map((g) => g.key)]); try { return fn(); } finally { AWAY = was; } }
+/** What is fixed along a girder or a column (hole-names.js), where the project says it. */
+const fixedOf = (built, marks, row) => (said('names') ? namesOf({ state: MODEL.state, built, marks }, row, holeGeom, APPROVAL) : null);
 const heightKeys = (l) => (l || []).map((g) => g.vals + '@' + (g.x0 ?? '') + (g.where || '')).join();
 /** The sheet drawn again with those heights in its notes; null after a few tries, or when nothing is new. */
 function withUnplaced(lost, fn) { const was = UNPLACED, l = [...(was?.list || []), ...lost.filter((g) => !(was?.list || []).some((q) => heightKeys([q]) === heightKeys([g])))]; if (l.length === (was?.list.length || 0)) return null; UNPLACED = { list: l }; try { return fn(); } finally { UNPLACED = was; } }
@@ -1554,8 +1557,8 @@ function stackedSheet(built, marks, row, told = []) {   // told: the heights in 
   if (face || G.studs || main.curve || main.bends || main.endCuts || (main.cuts || []).length || main.type === 'plate') return null;
   const joints = splicesOf(marks.partMark.get(main.id));
   if (!boxes.length && !joints.length) return null;
-  const TY0 = typOf(G, marks), heightsAt = (n) => oneOf(built, marks, G, dimStyle().heights ? holes : [], n, false), HT = heightsAt(20);
-  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...(spanOf(built, marks, row, G)?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(TY0 ? typNotes(TY0, built, marks, G, row, true) : []), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G, row), ...(HT ? heightNotes(HT, told, 0, null, t('sheet.stack.F')) : []), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
+  const TY0 = typOf(G, marks), heightsAt = (n) => oneOf(built, marks, G, dimStyle().heights ? holes : [], n, false), HT = heightsAt(20), NAMES = fixedOf(built, marks, row);   // the three views have their rows of dimensions over them: the names are in the notes
+  const loose = looseOf(built, marks, row, () => ({ face, x0: 0 })).flatMap((q) => wrapped(q, 150, 2.1)), turned = turnedFor(built, marks, row, G), bent = G.boxes.some((b) => leanStations(b, p)), ends = saidEnds(built, marks, row), face4 = facing(built, marks, row), notes = [...ends, ...(spanOf(built, marks, row, G)?.notes || []), ...saidTurned(turned, built, marks, G), ...saidLean(G, false), ...shopNotes(G, marks, true), ...(TY0 ? typNotes(TY0, built, marks, G, row, true) : []), ...(holes.some((h) => h.part !== main) ? [t('sheet.dims-locate')] : []), ...(bent ? [t('sheet.dims-lean')] : []), ...finishNotes(built, marks, G, row), ...(HT ? heightNotes(HT, told, 0, null, t('sheet.stack.F')) : []), ...(NAMES ? nameNotes(NAMES, NAMES.list, 0) : []), t('sheet.stack.from')].flatMap((q) => wrapped(q, 150, 2.1));
   if (loose.length) notes.push('', t('sheet.loose.title') + ':', ...loose);
   // the notes as they are, and with those of the marked end in shorter lines, for a sheet whose title block leaves them less room
   const blocks = [notes, ...(ends.length ? [[...ends.flatMap((q) => wrapped(q, 100, 2.1)), ...notes.slice(ends.length)]] : [])].map((lines) => ({ lines, nb: { x0: 20, x1: 20 + (Math.max(...lines.map((q) => textWidth(q, 2.1))) + 4), y0: 14, y1: 14 + (lines.length * 4.4 + 8) } }));
@@ -2012,6 +2015,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     sideRow(S, vsFront, Yf, X(ex[1]) + 8, X(ex[1]) + 1, 'front');
     S.track.using(null);
   }
+  const NAMES = fixedOf(built, marks, row), unnamed = NAMES ? putNames(S, KIT, NAMES, { X, y: Yf(ev[1]), x0: 12, x1: X(ex[1]) + 30, y1: Hs - 31 * Math.min(k, 1) - 3 }) : [];
   const face4 = facing(built, marks, row), fTitle = t('sheet.view.front') + '  ' + (nx === nv ? ratio(nx) : t('sheet.view.two-scales', { length: ratio(nx), depth: ratio(nv) })) + face4('front');
   // over the marks and weld symbols that stand where it goes
   const yTitle = Yf(ev[1]) + 4 + 5 * Math.min(k, 1), over = S.taken.filter((b) => b.x0 < X0 + textWidth(fTitle, 2.8, true) + 3 && b.y1 > yTitle - 2).map((b) => b.y1 + 2.5);
@@ -2175,6 +2179,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   for (const k of offNotes(holes.length > 0)) notes.push(t(k));   // what the set's dimension style leaves out
   notes.push(...finishNotes(built, marks, G, row, Math.max(0, -G.ext[0][0])));
   if (HT) notes.push(...heightNotes(HT, [...(HT.lost || []), ...(S.heightsLost || []), ...(UNPLACED?.list || [])], ex[0], wide)); S.heightsLost = [];
+  if (NAMES) notes.push(...nameNotes(NAMES, unnamed, ex[0]));
   notes.push(t({ end: 'drule.sheet.from-end', center: 'drule.sheet.from-center' }[dimStyle().ord] || 'sheet.dims-from'));
   for (let i = notes.length - 1; i >= 0; i--) notes.splice(i, 1, ...wrapped(notes[i], 150, 2.1));   // a long note goes on under itself, clear of the sheet's edge
   // above the title block (its top is at 52); what does not fit starts in a column of its own to the left, beside the part list
