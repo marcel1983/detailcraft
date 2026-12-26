@@ -2,8 +2,8 @@
 /**
  * rc-phases.js — the weight of the bars of the whole structure by phase, for the report of report.js. No DOM.
  *
- *   phaseBars(state, schedule, phaseOf) → { kg: Map(phase → kg), concrete: Set(phase), loose }
- *     phaseOf(n) → the report's phase a number belongs to, or null when the project has no such phase
+ *   phaseBars(state, schedule, phaseOf, first) → { kg: Map(phase → kg), concrete: Set(phase), loose }
+ *     phaseOf(n) → the report's phase a number belongs to, or null when the project has no such phase (its footings and elements then go in `first`, as its steel does)
  *     kg         the bars of footings and of concrete beams, columns, slabs and walls, each in the phase of its element
  *     concrete   the phases that have bars of such an element, not only of footings
  *     loose      kg of the bars read from a file that are in no phase of the project: they are told apart, never put in the first one
@@ -16,9 +16,9 @@
 
 export const NO_BARS = Object.freeze({ rows: [], byFooting: new Map(), byElement: new Map() });
 
-export function phaseBars(state, schedule, phaseOf) {
+export function phaseBars(state, schedule, phaseOf, first = phaseOf(1)) {
   const kg = new Map(), concrete = new Set(), byMark = (rows) => new Map((rows || []).map((r) => [r.mark, r.unitWeight]));
-  const add = (ph, v) => kg.set(ph, (kg.get(ph) || 0) + v), first = phaseOf(1), at = (n) => phaseOf(n || 1) || first;
+  const add = (ph, v) => kg.set(ph, (kg.get(ph) || 0) + v), at = (n) => phaseOf(n || 1) || first;
   // footings and the rest are marked apart: a mark read from a file may be one a footing has too
   const feet = byMark(schedule?.footRows || schedule?.rows), rest = byMark(schedule?.rcRows);
   const sum = (list, unit) => (list || []).reduce((s, { group, mark }) => s + (unit.get(mark) || 0) * group.count, 0);

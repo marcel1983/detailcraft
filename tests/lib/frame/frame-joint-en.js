@@ -13,7 +13,7 @@
  *
  * Not built (every result says so in `notes`): preloaded and slip-resistant bolts (§3.9), long joints (§3.8), packing, countersunk and oversized or
  * slotted holes, prying in bolted tension joints, the component method for moment joints (JRC chapter 3: a moment end plate is "not checked"),
- * axial force on a shear tab or an end plate, a base moment about the column's weak axis, the hold of the anchors in the concrete, splices and mitres, the directional weld method (§4.5.3.2), the column web and flange at a beam joint, the base plate stiffness.
+ * axial force on a shear tab or an end plate, a base moment about the column's weak axis, the hold of the anchors in the concrete and their tension with shear, splices and mitres, the directional weld method (§4.5.3.2), the column web and flange at a beam joint, the base plate stiffness.
  *
  *   cleanJointNA(x)                         → the steel National Annex (frame-design-en.js) plus gammaC (1.5) and betaJ (2/3)
  *   boltClass(name)                         → { name, fub, fyb, alphaV } (JRC Table 2.1 and 2.4)         boltStressArea(d)  As, mm²

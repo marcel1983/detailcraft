@@ -40,7 +40,7 @@ export const EN_NA = Object.freeze({
   psi1: Object.freeze({ live: 0.5, roof: 0, snow: 0.2, wind: 0.2 }),
   psi2: Object.freeze({ live: 0.3, roof: 0, snow: 0, wind: 0 }),
 });
-const VAR = ['live', 'roof', 'snow', 'wind'];
+const VAR = ['live', 'roof', 'snow', 'wind'], GRAV = ['live', 'roof', 'snow'];
 
 export function cleanNA(x) {
   const n = (v, d, lo = 0, hi = 3) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : d);
@@ -68,13 +68,13 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
   if (cases.some((c) => c.kind === 'other')) warnings.push({ code: 'other-skipped' });
   const rows = [];   // { name, clause, limit, terms: [[caseId, f, kind]] }
   const seen = new Set();
-  const add = (clause, limit, terms, mixed = 0) => {
+  const add = (clause, limit, terms, rank = 0) => {      // rank: the highest are left out first when there are more than `max`
     const t = terms.map(([c, f]) => [c, Math.round(f * 1e6) / 1e6]).filter(([, f]) => f !== 0);
     if (!t.length) return;
     const key = limit + '|' + t.map(([c, f]) => c + '*' + f).sort().join('+');
     if (seen.has(key)) return;
     seen.add(key);
-    rows.push({ clause, limit, terms: t, mixed });
+    rows.push({ clause, limit, terms: t, rank });
   };
 
   if (code === 'asce-aisc') {
@@ -119,13 +119,16 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
     const T = cleanNA(na);
     const G = of('dead'), Q = VAR.flatMap((k) => of(k).map((id) => ({ id, kind: k }))), E = of('seismic');
     const g = (f) => G.map((c) => [c, f]);
-    /** What may stand beside the leading action: all the live cases (the ones left), none, and each alone when they are two, and one or none of the wind, snow and roof cases; f(kind) = 0 leaves a kind out. */
+    /** What may stand beside the leading action: all the live cases (the ones left), none, and each alone when they are two, and one or none of the wind, snow and roof cases; f(kind) = 0 leaves a kind out.
+     * `rank`, for when there are too many: 0 everything or nothing beside, 1 all the gravity or only a wind, 2 the rest. */
     const beside = (lead, f) => {
       const one = (k) => (lead?.kind === k || !f(k) ? [null] : [...of(k), null]), live = Q.filter((q) => q.kind === 'live' && q.id !== lead?.id && f('live')).map((q) => q.id);
       return product([['live', live.length ? [live, ...(live.length === 2 ? live.map((id) => [id]) : []), null] : [null]], ['roof', one('roof')], ['snow', one('snow')], ['wind', one('wind')]])
         .map((p) => {
           const terms = VAR.flatMap((k) => (p[k] ? [].concat(p[k]).map((id) => [id, f(k)]) : []));
-          return Object.assign(terms, { mixed: p.live?.length < live.length ? 2 : terms.length > 0 && VAR.some((k) => !p[k] && k !== lead?.kind && f(k) && of(k).length) ? 1 : 0 });
+          const has = { live: live.length > 0, roof: one('roof').length > 1, snow: one('snow').length > 1, wind: one('wind').length > 1 }, less = (k) => has[k] && (!p[k] || (k === 'live' && p[k].length < live.length));
+          const some = GRAV.some(less), none = GRAV.every((k) => !p[k]);
+          return Object.assign(terms, { rank: !terms.length ? 0 : some && !none ? 2 : some !== less('wind') ? 1 : 0 });
         });
     };
     const inOrder = (t) => t.sort((a, b) => Q.findIndex((q) => q.id === a[0]) - Q.findIndex((q) => q.id === b[0]));
@@ -135,19 +138,19 @@ export function generateCombos(code, cases, { na = null, eq = '6.10', service = 
     for (const [name, mode, xi] of variants) {
       for (const [gf, gname] of [[T.gammaG * xi, 'sup'], [T.gammaGinf, 'inf']]) {
         if (gname === 'inf' && mode === 'all0') continue;      // (6.10a) is written for the unfavourable permanent actions
-        for (const lead of mode === 'lead' ? Q : [null]) for (const more of beside(lead, (k) => T.gammaQ * T.psi0[k])) add('EN 1990 Eq. (' + name + ')', 'strength', [...g(gf), ...inOrder([...(lead ? [[lead.id, T.gammaQ]] : []), ...more])], more.mixed);
+        for (const lead of mode === 'lead' ? Q : [null]) for (const more of beside(lead, (k) => T.gammaQ * T.psi0[k])) add('EN 1990 Eq. (' + name + ')', 'strength', [...g(gf), ...inOrder([...(lead ? [[lead.id, T.gammaQ]] : []), ...more])], more.rank < 2 ? more.rank : lead?.kind !== 'wind' ? 4 : gname === 'inf' ? 2 : 3);      // of the rest, uplift stays the longest
         if (G.length) add('EN 1990 Eq. (' + name + ')', 'strength', g(gf));      // every variable action helps, or there is none
       }
     }
-    for (const e of E) for (const sg of [1, -1]) for (const more of beside(null, (k) => T.psi2[k])) add('EN 1990 Eq. (6.12b)', 'strength', [...g(1), [e, sg], ...more], more.mixed);
+    for (const e of E) for (const sg of [1, -1]) for (const more of beside(null, (k) => T.psi2[k])) add('EN 1990 Eq. (6.12b)', 'strength', [...g(1), [e, sg], ...more], more.rank);
     if (service) {
-      for (const lead of Q) for (const more of beside(lead, (k) => T.psi0[k])) add('EN 1990 Eq. (6.14)', 'service', [...g(1), ...inOrder([[lead.id, 1], ...more])], more.mixed);
+      for (const lead of Q) for (const more of beside(lead, (k) => T.psi0[k])) add('EN 1990 Eq. (6.14)', 'service', [...g(1), ...inOrder([[lead.id, 1], ...more])], more.rank < 2 ? more.rank : 5);
       if (!Q.length) add('EN 1990 Eq. (6.14)', 'service', g(1));
     }
   } else warnings.push({ code: 'bad-code' });
 
   let rowsOut = rows;
-  if (rowsOut.length > max) { warnings.push({ code: 'too-many', n: rowsOut.length, max }); rowsOut = [0, 1, 2].flatMap((n) => rowsOut.filter((r) => r.mixed === n)).slice(0, max); }      // EN: those with every companion and those with none first, one of two live cases alone last
+  if (rowsOut.length > max) { warnings.push({ code: 'too-many', n: rowsOut.length, max }); rowsOut = [0, 1, 2, 3, 4, 5].flatMap((n) => rowsOut.filter((r) => r.rank === n)).slice(0, max); }      // EN: the partial service ones go first, then the strength ones that no wind leads; uplift the last
   // strength first, then service; stable numbering
   rowsOut = [...rowsOut.filter((r) => r.limit === 'strength'), ...rowsOut.filter((r) => r.limit !== 'strength')];
   const combos = rowsOut.map((r, k) => ({
