@@ -198,7 +198,8 @@ export function moveMarks(sheet, ctx) {
   if (!recs.length) return;
   const S = sheet.S, moves = movesOf(sheet), frame = frameOf(sheet), taken = new Set(), gone = new Set();
   for (const r of recs) {
-    const key = keyNow(r, sheet, ctx), m = key && !taken.has(key) && S.marks.find((q) => q.key === key), items = m ? itemsOf(sheet, key) : [];
+    const key = keyNow(r, sheet, ctx), m = key && !taken.has(key) && S.marks.find((q) => q.key === key), all = r.hide && !m && S.marks.find((q) => q.stands?.length > 1 && q.stands.includes(key || r.key)), items = m ? itemsOf(sheet, key) : [];
+    if (all) { moves.hidden.push({ rec: r.id, kind: r.kind, key: r.key, label: wordsOf(itemsOf(sheet, all.key)) }); continue; }   // it stands for no others now: the symbol of those alike says it, or is hidden by its own record
     if (!items.length) { orphan(sheet, 'sheetEdits', r.id, 'mark'); continue; }
     taken.add(key);
     if (r.hide) { gone.add(key); moves.hidden.push({ rec: r.id, kind: r.kind, key, label: wordsOf(items) }); continue; }

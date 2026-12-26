@@ -45,6 +45,7 @@
 import { sheetOf, onOf } from './sheet-anchor.js';
 import { dimsFor } from './dim-rules.js';
 import { formOf } from './weld-symbol.js';
+import { says } from './sheet-says.js';
 
 export function recordsOf(state, marks) {
   const by = (list, id = (x) => sheetOf(x, marks)) => { const m = new Map(); for (const x of list || []) { const k = id(x); if (k === null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
@@ -70,6 +71,8 @@ export function optionsFor(ctx, id, what) {
   if (own.length) out.letters = new Set(own);
   const welds = weldsChanged(ctx, id);
   if (welds.size) out.welds = welds;
+  const moved = says(ctx.state, 'typ') ? (ctx.recs?.sheetEdits.get(id) || []).filter((r) => r.kind === 'weld') : [];   // alike welds said once (weld-typ.js): a symbol that a person changed, moved or hid is asked for by its weld
+  if (moved.length) out.weldEdits = moved;
   if (ctx.state?.sheetSetup?.rollNote) out.rollNote = ctx.state.sheetSetup.rollNote;
   if (dims) { out.dims = dims; if (dims.asmDims && !out.asmDims) out.asmDims = dims.asmDims; }
   return out;

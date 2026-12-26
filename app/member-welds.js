@@ -22,7 +22,9 @@ import { weldForm, turnsOnto } from './marks.js';
 import { handTip } from './hand-welds.js';
 import { textWidth } from './pdf.js';
 import { DEFAULT_PAPER } from './paper.js';
-import { itemBox, strokes, meet, through, cross } from './sheet-moves.js';
+import { says } from './sheet-says.js';
+import { strictKey } from './weld-typ.js';
+import { itemBox, markBox, strokes, meet, through, cross } from './sheet-moves.js';
 import { t } from './i18n.js';
 
 export const memberWeldsOn = (state) => state?.sheetSetup?.memberWelds === true;
@@ -125,15 +127,16 @@ export function placedSymbols(S, kit, all, room, most = SYMBOLS) {
     const l = [...mine].sort((a, b) => a.tip[0] - b.tip[0]), orders = [[...l.filter((q) => q.dir > 0).reverse(), ...l.filter((q) => q.dir < 0)], ...l.map((_, k) => [...l.slice(0, k).map((q) => ({ ...q, dir: -1, from: q })), ...l.slice(k).reverse().map((q) => ({ ...q, dir: 1, from: q }))])];
     if (room.away) l.forEach((_, k) => orders.push([l[k], ...l.filter((q, i) => i !== k)], [...l.slice(k), ...l.slice(0, k)].reverse()));
     if (room.away) for (const dn of [1, -1]) for (const s of [1, -1]) orders.push([...l].sort((a, b) => s * (a.tip[0] - b.tip[0]) || dn * (a.tip[1] - b.tip[1])), [...l].sort((a, b) => (b.look.cjp?.angle ? 1 : 0) - (a.look.cjp?.angle ? 1 : 0) || dn * (a.tip[1] - b.tip[1]) || s * (a.tip[0] - b.tip[0])), [...l].sort((a, b) => (a.look.cjp?.angle ? 1 : 0) - (b.look.cjp?.angle ? 1 : 0) || dn * (a.tip[1] - b.tip[1]) || s * (a.tip[0] - b.tip[0])));   // welds one over the other
-    const title = room.title || S.items.find((it) => it.k === 'text' && it.bold && it.vw === view), others = S.items.filter((it) => it !== title), still = { words: others.filter((it) => it.k === 'text').map(wordBox), holes: others.filter((it) => !it.dim && !it.mk && (it.k === 'circle' || (it.k === 'path' && it.closed && it.pts.length > 8))).map(itemBox).filter((b) => b.x1 - b.x0 < 25), lines: others.filter((it, i) => i && it.k !== 'text').flatMap((it) => strokes(it).map((s) => ({ s, dim: !!it.dim }))) };
+    if (room.quick && orders.length > 12) orders.splice(1, orders.length - 9, ...[0.2, 0.5, 0.8].map((f) => orders[1 + Math.round(f * (l.length - 1))]));   // many symbols (weld-typ.js): the orders that differ most
+    const title = room.fixed ? null : room.title || S.items.find((it) => it.k === 'text' && it.bold && it.vw === view), others = S.items.filter((it) => it !== title), still = { words: [...others.filter((it) => it.k === 'text').map(wordBox), ...(room.boxes || []), ...(room.quick ? S.marks.filter((m) => m.kind === 'weld').map((m) => markBox(S.items.filter((it) => it.mk === m.key))).filter(Boolean) : [])], holes: others.filter((it) => !it.dim && !it.mk && (it.k === 'circle' || (it.k === 'path' && it.closed && it.pts.length > 8))).map(itemBox).filter((b) => b.x1 - b.x0 < 25), lines: others.filter((it, i) => i && it.k !== 'text').flatMap((it) => strokes(it).map((s) => ({ s, dim: !!it.dim || (!!room.quick && !!it.mk?.startsWith('weld|')) }))) };
     let best = null;
-    for (let up = 0; up <= (title ? room.away || AWAY : 0) && best?.length !== mine.length; up += ROW) {
+    for (let up = 0; up <= (title ? room.away || AWAY : 0) && best?.length !== mine.length; up += room.quick ? 4 * ROW : ROW) {
       const box = title && wordBox({ ...title, y: title.y + up });
       if (up && (box.y1 > room.y1 || still.words.some((b) => meet(b, box)) || still.lines.some(({ s }) => through(...s, box)))) break;
-      for (const order of orders) { const got = fitted(order, { ...still, words: box ? [...still.words, box] : still.words }, room, kit); if (!best || got.length > best.length) best = Object.assign(got, { up }); if (best.length === mine.length) break; }
+      for (const order of orders) { const got = fitted(order, { ...still, title: box }, room, kit); if (!best || got.length > best.length) best = Object.assign(got, { up }); if (best.length === mine.length) break; }
     }
     if (best.length && best.up) title.y += best.up;
-    for (const { q: own, at } of best) { const q = own.tips ? { ...own, tip: at.tip } : own; S.inView(view, () => S.mark('weld', kit.weldId(q.w), q.tip, () => symbolAt(S, kit, q, at))); done.push(own.from || own); S.taken.push(at.box); for (let i = 1; i < 20; i++) { const x = q.tip[0] + at.dir * at.reach * i / 20, y = q.tip[1] + at.up * i / 20; S.taken.push({ x0: x - 0.4, x1: x + 0.4, y0: y - 0.8, y1: y + 0.8 }); } }
+    for (const { q: own, at } of best) { const q = own.tips ? { ...own, tip: at.tip, ...(own.ws ? { w: own.ws[own.tips.indexOf(at.tip)] } : {}) } : own; S.inView(view, () => S.mark('weld', kit.weldId(q.w), q.tip, () => symbolAt(S, kit, q, at))); done.push(own.from || own); S.taken.push(at.box); for (let i = 1; i < 20; i++) { const x = q.tip[0] + at.dir * at.reach * i / 20, y = q.tip[1] + at.up * i / 20; S.taken.push({ x0: x - 0.4, x1: x + 0.4, y0: y - 0.8, y1: y + 0.8 }); } }
   }
   return done;
 }
@@ -142,23 +145,41 @@ const wordBox = (it) => { const b = itemBox(it); return it.bold && !it.rot ? { .
 /** The symbol just there: the drawing of it would look for a place of its own. */
 const symbolAt = (S, kit, q, { dir, reach, up }) => { const g = q.look.cjp?.angle || q.look.pjp?.angle; kit.drawWeldSymbol({ P: S.P, T: S.T, C: S.C, welds: S.welds, taken: [], open: () => true }, q.tip, q.w.size, { ...q.look, dir, reach, lift: up - (g ? 9.5 : 6) }); };
 function fitted(list, still, room, kit) {
-  const step = room.away ? ROW / 2 : ROW, reaches = room.away ? [...REACH, 8, 12.5] : REACH, out = [], pad = (b, n) => ({ x0: b.x0 - n, y0: b.y0 - n, x1: b.x1 + n, y1: b.y1 + n });
+  const step = room.far ? 1.5 * ROW : room.away ? ROW / 2 : ROW, reaches = room.far ? [...REACH, 48, 62, 80, 100] : room.away ? [...REACH, 8, 12.5] : REACH, out = [], pad = (b, n) => ({ x0: b.x0 - n, y0: b.y0 - n, x1: b.x1 + n, y1: b.y1 + n });
   for (const q of list) {
-    const ways = [], g = q.look.cjp?.angle || q.look.pjp?.angle, first = g ? 7.8 : 4;
-    for (const tip of q.tips || [q.tip]) for (let i = 0; i < (room.away ? 32 : ROWS); i++) for (const side of q.low === null ? [1] : [1, -1]) for (const reach of reaches) for (const dir of [q.dir, -q.dir]) { const up = side > 0 ? Math.max(q.top + first - tip[1], first + 1) + step * i : q.low - first - tip[1] - step * i; if (Math.abs(up) >= reach * 0.4) ways.push({ tip, dir, reach, up, cost: Math.hypot(reach, up) + reach * 0.5 + (dir === q.dir ? 0 : 3) }); }
-    for (const at of ways) if (still.holes.some((b) => through(at.tip, [at.tip[0] + at.dir * at.reach, at.tip[1] + at.up], pad(b, 0.4)))) at.cost += 60;   // an arrow through a hole reads as pointing at it: only when there is nothing else
-    for (const at of ways.sort((a, b) => a.cost - b.cost)) {
-      const knee = [at.tip[0] + at.dir * at.reach, at.tip[1] + at.up], [w, h] = q.size ||= sizeOf(q, kit), box = { x0: at.dir > 0 ? knee[0] : knee[0] - w, x1: at.dir > 0 ? knee[0] + w : knee[0], y0: knee[1] - h[0], y1: knee[1] + h[1] }, wide = pad(box, 0.7);
-      if (box.x0 < room.x0 || box.x1 > room.x1 || box.y1 > room.y1 || box.y0 < (room.y0 ?? -Infinity)) continue;
-      if (still.words.some((b) => meet(b, wide) || through(at.tip, knee, pad(b, 0.5))) || still.lines.some(({ s, dim }) => through(...s, wide) || (dim && cross(at.tip, knee, ...s)))) continue;
+    const g = q.look.cjp?.angle || q.look.pjp?.angle, first = g ? 7.8 : 4, own = (q.from || q).seen ||= {};   // own: what does not hang on the order, kept from one to the next: every place there is, and whether it is clear of all but the title and the other symbols
+    if (!own.ways) {
+      own.ways = [];
+      for (const tip of q.tips || [q.tip]) for (let i = 0; i < (room.far ? 28 : room.away ? 32 : ROWS); i++) for (const side of q.low === null ? [1] : [1, -1]) for (const reach of reaches) for (const dir of [1, -1]) { const up = side > 0 ? Math.max(q.top + first - tip[1], first + 1) + step * i : q.low - first - tip[1] - step * i; if (Math.abs(up) >= reach * 0.4) own.ways.push({ tip, dir, reach, up, n: own.ways.length >> 1, cost: Math.hypot(reach, up) + reach * 0.5 }); }
+      for (const at of own.ways) if (still.holes.some((b) => through(at.tip, [at.tip[0] + at.dir * at.reach, at.tip[1] + at.up], pad(b, 0.4)))) at.cost += 60;   // an arrow through a hole reads as pointing at it: only when there is nothing else
+    }
+    const price = (at) => at.cost + (at.dir === q.dir ? 0 : 3), ways = own[q.dir] ||= [...own.ways].sort((a, b) => price(a) - price(b) || a.n - b.n || (a.dir === q.dir ? 0 : 1) - (b.dir === q.dir ? 0 : 1)), [w, h] = own.size ||= sizeOf(q, kit), title = still.title;
+    for (const at of ways) {
+      if (at.ok === false) continue;
+      if (at.ok === undefined) {
+        const knee = [at.tip[0] + at.dir * at.reach, at.tip[1] + at.up], box = { x0: at.dir > 0 ? knee[0] : knee[0] - w, x1: at.dir > 0 ? knee[0] + w : knee[0], y0: knee[1] - h[0], y1: knee[1] + h[1] }, wide = pad(box, 0.7);
+        at.ok = !(box.x0 < room.x0 || box.x1 > room.x1 || box.y1 > room.y1 || box.y0 < (room.y0 ?? -Infinity)) && !still.words.some((b) => meet(b, wide) || through(at.tip, knee, pad(b, 0.5))) && !linesMeet(still.lines, at.tip, knee, wide);
+        Object.assign(at, { knee, box, wide }); if (!at.ok) continue;
+      }
+      const { knee, box, wide } = at;
+      if (title && (meet(title, wide) || through(at.tip, knee, pad(title, 0.5)))) continue;
       if (out.some((o) => meet(o.at.box, wide) || through(at.tip, knee, pad(o.at.box, 0.7)) || through(o.at.tip, o.at.knee, wide) || cross(at.tip, knee, o.at.tip, o.at.knee))) continue;
-      out.push({ q, at: { ...at, box, knee } }); break;
+      out.push({ q, at: { tip: at.tip, dir: at.dir, reach: at.reach, up: at.up, cost: at.cost, box, knee } }); break;
     }
   }
   return out;
 }
+/** Does a line run through the symbol's box, or a dimension's line across its leader? */
+function linesMeet(lines, tip, knee, wide) {
+  const x0 = Math.min(tip[0], wide.x0), x1 = Math.max(tip[0], wide.x1), y0 = Math.min(tip[1], wide.y0), y1 = Math.max(tip[1], wide.y1);
+  for (const { s, dim } of lines) {
+    const [a, b] = s; if ((a[0] < x0 && b[0] < x0) || (a[0] > x1 && b[0] > x1) || (a[1] < y0 && b[1] < y0) || (a[1] > y1 && b[1] > y1)) continue;
+    if (through(a, b, wide) || (dim && cross(tip, knee, a, b))) return true;
+  }
+  return false;
+}
 /** How long a symbol is from its knee on, and how far it goes under and over its line. */
-function sizeOf(q, kit) {
+export function sizeOf(q, kit) {
   const S = kit.sheetBuilder(), at = { dir: 1, reach: 6, up: 12 }, tip = [0, 0];
   symbolAt(S, kit, { ...q, tip }, at);
   const own = S.items.filter((it) => !(it.k === 'path' && it.pts.some((p) => p[0] === 0 && p[1] === 0))).map(itemBox);
@@ -191,7 +212,7 @@ export function drawMemberWelds(S, part, { ex, ey, fy, info }) {
     for (const q of traces) S.inView(q.view, () => S.P(q.pts, { ...(q.both || q.spot.side !== 'F' ? NEAR : FAR), closed: q.pts.length > 2 }));
     // the symbols: those alike (one weld, one mark, one kind of place) once, over the leftmost
     const groups = new Map();
-    for (const q of [...joins].sort((a, b) => a.spot.tip[0] - b.spot.tip[0] || b.spot.tip[1] - a.spot.tip[1])) { const k = [inPlan(q.spot) ? 1 : 0, q.spot.on === 'end' ? 1 : 0, q.mark, JSON.stringify(weldForm(q.w))].join('|'); (groups.get(k) || groups.set(k, []).get(k)).push(q); }
+    for (const q of [...joins].sort((a, b) => a.spot.tip[0] - b.spot.tip[0] || b.spot.tip[1] - a.spot.tip[1])) { const k = [inPlan(q.spot) ? 1 : 0, q.spot.on === 'end' ? 1 : 0, q.mark, JSON.stringify(weldForm(q.w)), ...(says(info.ctx.state, 'typ') ? [strictKey(q.w, info.ctx.state, info.ctx.marks.asmOf.get(part.id)), q.w.open ? Math.round(dot(q.w.open, part.frame.x) * 10) * (q.spot.end || 1) : ''] : [])].join('|'); (groups.get(k) || groups.set(k, []).get(k)).push(q); }
     const list = [...groups.values()], SY = placedSymbols(S, kit, list.map((g) => {
       const { w, mark, spot } = g[0], plan = inPlan(spot), under = spot.on === 'bottom' && !plan;
       return { g, view: plan ? 'flange' : 'part', w, tip: plan ? [ex(spot.planTip[0]), fy(Math.min(spot.planTip[1], w2))] : [ex(spot.tip[0]), ey(spot.tip[1]) + (spot.plan ? Math.sign(spot.tip[1]) * 0.8 : 0)], top: plan ? fy(w2) : ey(h2), low: under ? ey(-h2) : null,

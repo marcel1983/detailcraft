@@ -167,7 +167,8 @@ function changeWelds(sheet, ctx, recs) {
   for (const rec of recs) {
     if (hidden.has(rec.id)) continue;   // sheet-moves.js took it off
     const { mark, stale } = weldEdit(rec, sheet, ctx), known = S.orphans.some((o) => o.id === rec.id);
-    if (!mark || taken.has(mark.key)) { if (!known) orphan(sheet, 'sheetEdits', rec.id, 'mark'); continue; }
+    if (!mark || taken.has(mark.key) || (mark.stands?.length > 1 && !rec.hide)) {   // one symbol for many (weld-typ.js) never says what was changed for one of them
+      if (!known) orphan(sheet, 'sheetEdits', rec.id, 'mark'); continue; }
     const unsure = !stale && rec.over && !here.has(mark.id);   // the words of the sheet would not say what this symbol does: the model's is drawn, and the change is listed
     if (stale || unsure) orphan(sheet, 'sheetEdits', rec.id, stale ? 'stale' : 'mark');   // stale: the model says another weld now, and that one is drawn
     taken.add(mark.key);
