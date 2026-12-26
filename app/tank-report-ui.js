@@ -33,5 +33,5 @@ function show(ctx, R, { pdf, csv }) {
 }
 
 export function reportAt(ctx, bar, sheet) {
-  const m = /^gen:(z\d+):(?:general|shell|bottom)(?::2)?$/.exec(sheet?.id || ''); bar.hidden = !m; bar.replaceChildren(...(m ? [el('span', { className: 'dc-note' }, t('gen.tank.rep.bar', { id: 'TK-' + m[1].slice(1) })), ...reportButtons(ctx, () => tankOf(ctx.state(), m[1]))] : []));
+  const m = /^gen:(z\d+):(?:general|shell|bottom|anchor)(?::2)?$/.exec(sheet?.id || ''); bar.hidden = !m; bar.replaceChildren(...(m ? [el('span', { className: 'dc-note' }, t('gen.tank.rep.bar', { id: 'TK-' + m[1].slice(1) })), ...reportButtons(ctx, () => tankOf(ctx.state(), m[1]))] : []));
 }

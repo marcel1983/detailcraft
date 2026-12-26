@@ -131,6 +131,7 @@ import { usesNests } from './pnest-rec.js';
 import { genSheet, hasGenSheet } from './gen-sheet.js';
 import { tankSheets, tankSheetId } from './gen-tank-sheet-bottom.js';
 import { sheetOfTank, tankSheetsOf } from './gen-tank-sheet.js';
+import { chairSheet, chairSheetId } from './gen-tank-sheet-anchor.js';
 import { railSheet } from './rail-sheet.js';   // a railing's shop piece
 import { stairSheets } from './stair-sheet.js';   // a stair with turns, landings and storeys
 import { oneSheet } from './gen-one-sheet.js';   // a rail the shop makes in one
@@ -2930,6 +2931,7 @@ function makeSet(state, built, marks, date, ptb = null, approval = false, noRoom
   for (const g of state.gens || []) if (hasGenSheet(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make('gen:' + g.id, { kind: 'gen' }, () => genSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // a spiral stair's tread, a truss's work points, a roof's purlins
   for (const g of state.gens || []) if (state.members.some((m) => m.gen?.startsWith(g.id + ':'))) for (const what of tankSheetsOf(g)) raw.push(...make(`gen:${g.id}:${what}`, { kind: 'gen' }, () => sheetOfTank(FORM_KIT, { state, built, marks }, g, what, raw.length)));   // before TK-n.3: nobody else's number moves
   for (const g of state.gens || []) if (tankSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(tankSheetId(g), { kind: 'gen' }, () => tankSheets(FORM_KIT, { state, built, marks }, g, raw.length)));
+  for (const g of state.gens || []) if (chairSheetId(g) && state.members.some((m) => m.gen?.startsWith(g.id + ':'))) raw.push(...make(chairSheetId(g), { kind: 'gen' }, () => chairSheet(FORM_KIT, { state, built, marks }, g, raw.length)));   // the anchors of a tank, after its other sheets
   raw.push(...extraSheets(ctx).map((s) => ({ opts: {}, ...s })));   // last: a GA sheet's number is its place
   const printSets = partPrints(built, marks, state.connections);
   // an office's own block: one size for all the sheets on one paper, the largest (up to its own) that clears every drawing
