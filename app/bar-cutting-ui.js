@@ -16,6 +16,7 @@ import { readStockBy } from './nest.js';
 import { cleanBarSettings, STOCK_MOST } from './rc/bar-settings.js';
 import { cleanSettingsRc } from './rc-detail.js';
 import { sayBarList } from './bar-list-rec.js';
+import { listFrame, frameRows } from './rc-frame.js';
 import { phaseTitle } from './report.js';
 import { localDay } from './numtext.js';
 import { toCsv } from './csv.js';
@@ -43,9 +44,9 @@ export function mountBarTables({ ST, root, print, edit, download, safeName, rest
 
   // ---------------------------------------------------------------- by element, to buy
   const TABLES = { element: { make: () => elementTable(places(), { codes: ST.settings.shapeCodes, naming: naming() }), num: [1, 2, 6, 7, 8, 9] }, buy: { make: () => buyTable(ST.schedule.rows, { naming: naming() }), num: [2, 3, 4] } };
-  async function csv(kind) { if (await download(file(kind) + '.csv', '\ufeff' + toCsv(TABLES[kind].make()), 'text/csv')) print(t('bar2.list.saved')); }
+  async function csv(kind) { const rows = TABLES[kind].make(); if (await download(file(kind) + '.csv', '\ufeff' + toCsv([...rows, ...frameRows(S(), rows[0].length)]), 'text/csv')) print(t('bar2.list.saved')); }
   async function pdf(kind) {
-    const T = TABLES[kind], { bytes, missing } = await toPdf(tablePages([pageTable(t('bar2.list.t.' + kind), T.make(), kind === 'element' ? T.num.filter((v) => v > 1) : T.num, { total: true, notes: [t('bar2.list.note.' + kind)] })], { model: S().name, date: localDay(), paper: ST.settings.paper }), { title: t('bar2.list.t.' + kind) });
+    const T = TABLES[kind], { bytes, missing } = await toPdf(tablePages([pageTable(t('bar2.list.t.' + kind), T.make(), kind === 'element' ? T.num.filter((v) => v > 1) : T.num, { total: true, notes: [t('bar2.list.note.' + kind), ...listFrame(S())] })], { model: S().name, date: localDay(), paper: ST.settings.paper }), { title: t('bar2.list.t.' + kind) });
     if (await download(file(kind) + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(t('bar2.list.saved') + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : ''));
   }
   function more(table) {
@@ -129,7 +130,7 @@ export function mountBarTables({ ST, root, print, edit, download, safeName, rest
         if (advised.of !== ST.schedule || advised.key !== k) { const of = ST.schedule, tell = await lapAdvice({ state: S(), schedule: of, S: C, phase: phaseOf(scope), pause }); if (!tell || !live()) return; advised = { key: k, of, tell }; }
         ways = advised.tell;
       }
-      const plan = kept.plan, T = cutTables(plan, { naming: naming() }), told = says(plan, C, rows, ways), title = t('bar2.cut.title-for', { what: sel.selectedOptions?.[0]?.textContent || sel.value }); now = { plan, title, heads: [lengthsOf(C), ...told.map((x) => x.text)] };
+      const plan = kept.plan, T = cutTables(plan, { naming: naming() }), told = says(plan, C, rows, ways), title = t('bar2.cut.title-for', { what: sel.selectedOptions?.[0]?.textContent || sel.value }); now = { plan, title, heads: [lengthsOf(C), ...told.map((x) => x.text), ...listFrame(S())] };
       const table = ([head, ...body], num, total) => el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...head.map((h, i) => el('th', { className: num.includes(i) ? 'n' : '', scope: 'col' }, h)))), el('tbody', {}, ...body.map((r, k) => el('tr', { className: total && k === body.length - 1 ? 'total' : '' }, ...r.map((v, i) => el('td', { className: num.includes(i) ? 'n' : '' }, v))))));
       out.replaceChildren(...told.map((x) => el('p', { className: 'dc-note', ...(x.alert ? { role: 'alert' } : {}), dataset: { barCutSay: '' } }, x.alert ? el('strong', {}, x.text) : x.text, ...(x.act ? [' ', el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { barCutAct: '' }, onclick: () => { if (x.act[1]() !== null) { sel.focus(); fill(); } } }, x.act[0])] : []))),
         ...(plan.totals.bars ? [el('h3', { className: 'dc-h' }, t('bar2.cut.t.sum')), table(T.sum, NUMERIC.sum, true), el('h3', { className: 'dc-h' }, t('bar2.cut.t.cuts')), table(T.cuts, NUMERIC.cuts), ...(T.rests.length ? [el('h3', { className: 'dc-h' }, t('bar2.cut.t.rests')), table(T.rests, NUMERIC.rests)] : [])] : [el('p', { className: 'dc-note' }, t('bar2.cut.none'))]));

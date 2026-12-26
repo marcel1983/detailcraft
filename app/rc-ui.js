@@ -17,6 +17,8 @@ import { hookWords } from './rc-hooks.js';
 import { GAP_MOST, CRANK_MOST } from './rc/bar-settings.js';
 import { fitField, gapField, underField } from './rc-fit-ui.js';
 import { crankField, tiesField, crankOwn } from './rc-cols-ui.js';
+import { frameField, frameOwn } from './rc-frame-ui.js';
+import { sheetFrame, listFrame } from './rc-frame.js';
 import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
@@ -72,7 +74,7 @@ export function mountRc(app) {
       ...app.field(t('rc.set.collap'), app.selectIn([['compression', t('rc.collap.compression')], ['tension', t('rc.collap.tension')]], s.colLap, (v) => set({ colLap: v }), { id: 'dc-rc-collap' })),
     ];
     rows.push(...app.field(t('rc.set.inner'), app.selectIn([['', t('bar2.tie.none')], ['rule', t('bar2.tie.by-rule')]], newInner() || '', (v) => set({ inner: v || null }), { id: 'dc-rc-inner-new' })));
-    rows.push(...fitField(app, set, barListOn(S()) ? 'x' : ''), ...gapField(app, set, barListOn(S()) ? GAP_MOST.usual : null), ...crankField(app, set, barListOn(S()) ? CRANK_MOST.usual : null), ...tiesField(app, set, barListOn(S()) ? 'put' : ''));
+    rows.push(...fitField(app, set, barListOn(S()) ? 'x' : ''), ...gapField(app, set, barListOn(S()) ? GAP_MOST.usual : null), ...crankField(app, set, barListOn(S()) ? CRANK_MOST.usual : null), ...tiesField(app, set, barListOn(S()) ? 'put' : ''), ...frameField(app, set));
     const apart = String((S().rc ? s.sheet : barListOn(S()) && 3) || ''), anew = (v) => (S().rc?.elements || []).filter((e) => v === '3' || apart === '3' || e.kind === 'column').length;
     rows.push(...app.field(t('rc.set.sheet'), app.selectIn([['', t('rc.apart.off')], ['2', t('rc.apart.on')], ['3', t('rc.apart.beams')]], apart, (v) => { const n = anew(v); if (n && !window.confirm(t('rc.apart.ask', { n }))) app.rerender(); else set({ sheet: v ? Number(v) : null }); }, { id: 'dc-rc-sheet-way' })));
     if (s.grade && s.grade.fy !== s.fy) rows.push(...app.field(t('rc.set.grade'), el('span', { className: 'dc-note', dataset: { rcGradeOther: '' } }, t('bar2.grade.other', { name: s.grade.name, was: s.grade.fy, fy: s.fy }))));
@@ -230,7 +232,7 @@ export function mountRc(app) {
         ...zone(e.ties, 'ends', (o) => ({ ties: { ends: o } }), 'tie-ends'), ...zone(e.ties, 'mid', (o) => ({ ties: o }), 'tie-s'),
         ...E(t('rc.f.coltop'), [['splice', t('rc.coltop.splice')], ['hook', t('rc.coltop.hook')], ['straight', t('rc.coltop.straight')]], e.top, (v) => set({ top: v }), 'top'), ...crankOwn(app, e, set),
         ...N(t('rc.f.lap'), e.lap, (v) => set({ lap: v }), 'lap'));
-      rows.push(...innerRows(e, it));
+      rows.push(...innerRows(e, it), ...frameOwn(app, e, set));
       if (e.innerDropped) rows.push(...app.field(t('rc.f.ties.inner'), el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcInnerOk: '' }, onclick: () => set({ ties: { inner: e.ties.inner || null } }) }, t('bar2.keep-inner'))));
     } else if (e.kind === 'slab') {
       rows.push(...N(t('rc.f.t'), e.t, (v) => set({ t: v }), 't'), ...N(t('rc.f.len'), e.L, (v) => set({ L: v }), 'L'), ...N(t('rc.f.wid'), e.B, (v) => set({ B: v }), 'B'), ...N(t('rc.f.z'), e.z, (v) => set({ z: v }), 'z'),
@@ -283,7 +285,7 @@ export function mountRc(app) {
     };
     return [el('h4', { className: 'dc-sub' }, t('rc.lp.title')), el('div', { className: 'dc-props', dataset: { rcLapPlan: e.id } }, ...rows),
       el('h4', { className: 'dc-sub' }, t('rc.lp.free.title', { n: lp.free.length })),
-      lp.free.length ? el('table', { className: 'dc-table', dataset: { rcLapFree: e.id } }, el('thead', {}, el('tr', {}, ...['from', 'to', 'role'].map((k) => el('th', { scope: 'col' }, t('rc.lp.free.' + k))), el('th', {}, ''))), el('tbody', {}, ...zrows)) : null,
+      ...(lp.free.length ? [el('table', { className: 'dc-table', dataset: { rcLapFree: e.id } }, el('thead', {}, el('tr', {}, ...['from', 'to', 'role'].map((k) => el('th', { scope: 'col' }, t('rc.lp.free.' + k))), el('th', {}, ''))), el('tbody', {}, ...zrows))] : []),
       el('div', { className: 'dc-actions' }, el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcLapFreeAdd: '' }, onclick: addZone }, t('rc.lp.free.add'))),
       el('p', { className: 'dc-note' }, t('rc.lp.note'))];
   }
@@ -455,16 +457,17 @@ export function mountRc(app) {
     const date = localDay();
     const s = rb.settings;
     const base = { paper, textWidth, w: (k, v) => t(k, v), model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: t('rc.code.' + s.code), apart: s.sheet >= 2, clear: s.sheet === 3, loadsFrom: (rows) => fromText(S(), rows, t, app.getModel().version) };
+    base.frame = listFrame(S());
     const kinds = (!only || foot) && S().footings?.length ? footingKinds({ state: S(), built: app.built(), marks: app.marks(), schedule: sch }, foot) : [], tables = kinds.length && !foot ? footingTables(kinds, base).length : 0;
     if (foot) return kinds.map((k, i) => footingSheet(k, { ...base, n: i + 1, total: kinds.length }));
     const items = rb.items.filter((it) => !only || it.el.id === only);
     const out = [], volume = items.length && barListOn(S()) ? volumeNote(S(), app.built(), app.marks()) : null;
     const rows = only ? rowsOf(sch, items[0]) : sch.rows;
-    const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : [])], total = items.length + tables + kinds.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
+    const listNotes = [...tieNotes(rb, app.barLabel, only), ...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...base.frame], total = items.length + tables + kinds.length + Math.max(1, Math.ceil(rows.length / bendingRows(paper, listNotes)));
     items.forEach((it, i) => {
       const marks = sch.byElement.get(it.el.id) || [];
       const notes = [t('rc.sheet.note.cover', { cover: it.el.kind === 'slab' ? mm(it.el.cover.bot) + ' / ' + mm(it.el.cover.top) : mm(it.el.cover) }), t('rc.sheet.note.mat', { code: t('rc.code.' + s.code), fc: s.fc, fy: s.fy }), ...(volume?.(it.el.id) ? [volume(it.el.id)] : []),
-        t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length }), ...(it.res.info?.cross?.some((q) => q.ring) ? [t(it.res.info.held?.over ? 'rc.sheet.note.hoops-over' : 'rc.sheet.note.hoops')] : []), ...(it.res.info?.cross?.some((q) => !q.ring) ? [t(it.el.ties.inner.ends ? 'rc.sheet.note.cross-both' : 'rc.sheet.note.cross')] : []), ...sheetNotes(it)];
+        t('rc.sheet.note.checks', { n: it.checks.filter((c) => c.status === 'fail').length }), ...(it.res.info?.cross?.some((q) => q.ring) ? [t(it.res.info.held?.over ? 'rc.sheet.note.hoops-over' : 'rc.sheet.note.hoops')] : []), ...(it.res.info?.cross?.some((q) => !q.ring) ? [t(it.el.ties.inner.ends ? 'rc.sheet.note.cross-both' : 'rc.sheet.note.cross')] : []), ...sheetNotes(it), ...sheetFrame(it, s)];
       out.push(elementSheet({ el: { ...it.el, name: rb.labels.get(it.el.id) }, res: it.res, marks, notes, n: i + 1, total }, base));
     });
     if (tables) out.push(...footingTables(kinds, { ...base, first: items.length, total }), ...kinds.map((k, i) => footingSheet(k, { ...base, n: items.length + tables + i + 1, total })));

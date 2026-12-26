@@ -2,7 +2,7 @@
 title: Armar un pilar rectangular de hormigón
 summary: Ejemplo resuelto de detallado de un pilar rectangular de hormigón en DetailCraft: colóquelo, dele barras longitudinales y cercos, lea las comprobaciones, el solape encima y las marcas de barras, y dibuje su hoja de taller.
 keywords: pilar de hormigón, pilar rectangular, armadura de pilar, barras longitudinales, barras verticales, cercos, estribos, cercos suplementarios, cercos transversales, empalme por solape, solape, barras de arranque, cuantía de pilar, 1 por ciento, 8 por ciento, separación de cercos, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de barras, 8C1, 3C2
-from: 1028be7f
+from: 87aea1e4
 ---
 
 Este tema lleva un pilar cuadrado desde cero hasta un detalle comprobado, dibujado y con su lista de barras. Las reglas generales de vigas, losas y muros están en [Detallar hormigón armado](topic:reinforced-concrete); esto es la parte del pilar, con números que puede reproducir.
@@ -87,6 +87,37 @@ Los cercos en rombo no se hacen: use suplementarios. Un proyecto con otros cerco
 - Introduzca su propia {{ui:Longitud de solape (mm, 0 = según necesidad)}} para anularlo; uno menor que el necesario es un problema y se marca con * en la tabla.
 - Por defecto se usan solapes a compresión ({{ui:Solape a compresión}} en los ajustes); elija {{ui:Solape a tracción}} cuando el pilar pueda estar en tracción.
 
+## Pilares de pórticos de momentos
+
+El ingeniero dice si los pilares forman parte de un pórtico ordinario, intermedio o especial de momentos. El programa no puede saberlo y nunca lo elige. Dígalo para el proyecto en {{ui:Pórtico de momentos del que forman parte los pilares (ACI 318, capítulo 18)}}, en la pestaña {{ui:Hormigón}}, o para un pilar en {{ui:Pórtico de momentos}}, donde un pilar también puede ser {{ui:no forma parte del pórtico que resiste sismos}}. Decirlo no cambia ninguna barra. Las comprobaciones del pilar miran entonces más cosas, todas medidas en las barras como se dibujan:
+
+| | Intermedio (18.4.3) | Especial (18.7) |
+| --- | --- | --- |
+| Zonas extremas, desde la cara de cada viga | lo mayor entre un sexto de la altura libre, el lado mayor y 450 mm | lo mismo |
+| Cercos ahí | lo menor entre 8 diámetros de barra, 200 mm y la mitad del lado menor (Grado 550: 6 y 150 mm) | lo menor entre un cuarto del lado menor, 6 diámetros de barra (Grado 550: 5) y de 100 a 150 mm según la distancia entre barras sujetas |
+| Primer cerco | la mitad de esa separación | la mitad de esa separación |
+| Cercos en el centro | según el cortante que resisten | 6 diámetros de barra (5) y 150 mm |
+| Barras sujetas y cantidad de cercos | | no más de 350 mm entre barras sujetas; el área de las ramas en los dos sentidos |
+| Solapes | en cualquier lugar | solo en la mitad central de la altura libre, como solapes en tracción, con cercos juntos |
+| Tamaño, hormigón, cuantía y grosor de las barras | | 300 mm y 0,4, 21 MPa, 6%, 1,25 longitudes de anclaje en la mitad de la altura |
+
+Algunos límites dependen de una fuerza. Mientras no dé {{ui:Mayor compresión axial con sismo, Pu (kN)}} o {{ui:Cortante que resisten los cercos, Vs (kN)}}, la comprobación dice "no se comprueba" y desde qué fuerza importa.
+
+Nada se corrige solo. Lo hacen dos botones, y ambos dicen antes qué cambiaría, qué comprobaciones fallarían o cumplirían, y qué seguiría sin cumplir:
+
+- {{ui:Poner estas zonas…}} cambia solo los cercos del pilar: sus ganchos, las zonas extremas, las separaciones y el primer cerco. Nunca añade cercos suplementarios ni toma un cerco más grueso: eso lo elige el ingeniero. {{ui:Poner las zonas en todos los pilares…}} lo hace en todos los pilares de un pórtico intermedio o especial. Las zonas empiezan en las vigas solo donde {{ui:Cercos de pilar dentro de los nudos con vigas}} está en {{ui:en todos los nudos}}; en un proyecto donde los cercos suben por el pilar sin tener en cuenta las vigas, las comprobaciones lo dicen cuando ahí no cumple una zona, y cuando las zonas ya están bien escritas el botón ofrece cambiar ese ajuste.
+- {{ui:Poner el solape a media altura…}} es para pórticos especiales. Las barras del pilar empiezan más arriba ({{ui:Sus barras empiezan, mm sobre el pie}}), y las de abajo, de un pilar o de una zapata, suben hasta ellas. Dice que no donde el solape no cabe. Un solape en el forjado nunca cumple en un pórtico especial.
+
+Por ejemplo, un pilar de 600 × 600 mm con 12 barras #8, recubrimiento de 40 mm, f'c 28 MPa y 3000 mm libres en un pórtico especial necesita zonas extremas de 600 mm. Cuatro ramas de #3 cada 100 mm son 284 mm², menos que los 345 mm² necesarios; cuatro ramas de #4 sí bastan.
+
+Cada hoja de un elemento de hormigón, de una zapata y de la lista de barras, la lista en la pantalla y sus archivos CSV dicen entonces qué pórtico se eligió y que el diseño es del ingeniero.
+
+Los nudos sin cercos no van con un pórtico intermedio o especial: esa opción declara que el pórtico no es parte de lo que resiste sismos. La comprobación de cada uno de esos pilares falla entonces y dice qué elegir.
+
+:::warning
+No se comprueba, y siempre se dice: el cortante que producen las resistencias de los extremos, que los pilares sean más resistentes que las vigas, los nudos, los pilares bajo muros que se interrumpen, y que el acero sea ASTM A706. En categoría sísmica D, E o F tampoco se comprueba, para un pilar de pórtico especial sobre una zapata: que sus cercos sigan dentro de la zapata donde está cerca de su borde (18.13.2.4), ni que los ganchos de sus barras miren hacia el centro del pilar (18.13.2.3); las esperas se dibujan hacia fuera. Las vigas de estos pórticos todavía no se revisan. Con el Eurocódigo 2 no se comprueba nada de esto: estas reglas son de ACI 318. Donde no hay vigas en el modelo, se toma como libre toda la altura, y la comprobación lo dice.
+:::
+
 ## Marcas, lista y hoja de taller
 
 Las barras idénticas comparten una marca: las barras longitudinales del pilar de arriba son 8C1, y sus cercos, 17C2 (primero el número, luego la letra C de pilar y el número correlativo). Aparecen en la pestaña {{ui:Tabla de doblado}}, con la longitud de corte y el peso, y en el CSV de {{ui:Salida}} › {{ui:Más}} › {{ui:Doblado}}.
@@ -96,6 +127,6 @@ Elija {{ui:Plano de taller}} junto al pilar para obtener una hoja con el pilar e
 ## Lo que no hace esto
 
 - Pilares redondos, espirales y pilares que no son rectangulares: no construidos.
-- Cercos en rombo y detallado sísmico (ACI 318-19 capítulo 18): no construidos. Eso incluye la separación y los ganchos que el capítulo 18 pide a los cercos suplementarios.
+- Cercos en rombo: no construidos. Del capítulo 18 de ACI 318 solo se comprueba lo que dice la parte "Pilares de pórticos de momentos" de este tema; los ganchos sísmicos en los dos extremos de los cercos suplementarios los elige usted.
 - Un solape escalonado en el forjado: allí todas las barras se solapan en una misma sección. Las barras más largas que la longitud comercial pueden solaparse a separaciones iguales, escalonadas o en las posiciones que usted elija: véase [Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go).
 - Si las barras bastan para la carga: eso es el diseño del ingeniero.

@@ -12,6 +12,7 @@ import { addBarList, dropBarList, sayBarList, NOTE } from './bar-list-rec.js';
 import { listRows, twiceNow, since, sentTwice } from './bar-sent.js';
 import { barLabel, scheduleDims, shapeCode } from './rebar.js';
 import { barOf } from './rc-detail.js';
+import { listFrame, frameRows } from './rc-frame.js';
 import { bendingSheets } from './rc/sheets.js';
 import { paperOf } from './paper.js';
 import { modelRef } from './drawings.js';
@@ -39,7 +40,7 @@ export const changeHead = (x) => ({ title: t('bar2.sent.sheet-title', { no: x.no
 export function changeSheets(changes, o) {
   const own = { 'rc.sheet.bbs.title': o.title, 'rc.sheet.bbs.count': t('bar2.sent.col.diff'), 'rc.sheet.bbs.used': t('bar2.sent.col.what'), 'rc.sheet.bbs.none': t('bar2.sent.same') };
   const rows = changes.rows.map((x) => { const r = seen(x.row), n = x.now - x.was, unit = (barOf(r.bar)?.mass || 0) * r.length / 1000; return { ...r, mark: x.m, count: n, totalLength: r.length * n, totalWeight: unit * n, label: t('bar2.sent.row', { what: what(x), was: x.was, now: x.now }) + (r.grade ? ' · ' + r.grade : '') }; });
-  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, letters: true, codesName: '', listNotes: rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : [] });
+  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, letters: true, codesName: '', listNotes: [...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...(o.frame || [])] });
 }
 
 export function mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) {
@@ -90,10 +91,10 @@ export function mountBarSent({ ST, root, print, edit, ask, download, safeName, a
     const x = lists().at(-1); if (!x) return;
     const c = since(x, ST.schedule.rows), rows = changeTable(c, names()), title = t('bar2.sent.title', { list: sayBarList(x) }), file = safeName() + ' ' + t('bar2.sent.file', { no: x.no || '?' });
     const pdf = async () => {
-      const pages = changeSheets(c, { paper: paperOf(ST.settings.paper), textWidth, ...changeHead(x), model: S().name, ref: modelRef(S()), date: localDay(), bar: barOf, barLabel: (b) => barLabel(b, names().naming), shapeCode: (s) => shapeCode(s, names().codes) || s, scheduleDims: (s, d) => scheduleDims(s, d, names().codes) });
+      const pages = changeSheets(c, { paper: paperOf(ST.settings.paper), textWidth, ...changeHead(x), frame: listFrame(S()), model: S().name, ref: modelRef(S()), date: localDay(), bar: barOf, barLabel: (b) => barLabel(b, names().naming), shapeCode: (s) => shapeCode(s, names().codes) || s, scheduleDims: (s, d) => scheduleDims(s, d, names().codes) });
       const { bytes, missing } = await toPdf(pages, { title }); if (await download(file + '.pdf', new Blob([bytes], { type: 'application/pdf' }))) print(t('rc.sheets.saved', { n: pages.length }) + (missing ? ' ' + t('app.pdf.missing', { n: missing }) : ''));
     };
-    const csv = async () => { if (await download(file + '.csv', '\ufeff' + toCsv(changeTable(c, { ...names(), plain: true })), 'text/csv')) print(t('bar2.sent.saved')); };
+    const csv = async () => { if (await download(file + '.csv', '\ufeff' + toCsv([...changeTable(c, { ...names(), plain: true }), ...frameRows(S(), rows[0].length)]), 'text/csv')) print(t('bar2.sent.saved')); };
     const [head, ...body] = rows, right = (i) => (i >= 2 && i <= 4) || (i >= 7 && i <= 10) ? 'n' : '';
     const dlg = dialog('barSentChanges', title, el('div', { className: 'dlg-body-cc', style: 'overflow:auto;max-height:65vh' }, ...(body.length ? [el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...head.map((h, i) => el('th', { className: right(i), scope: 'col' }, h)))), el('tbody', {}, ...body.map((r) => el('tr', {}, ...r.map((v, i) => el('td', { className: right(i) }, v))))))] : [el('p', {}, t('bar2.sent.same'))])),
       (close) => [...(body.length ? [button('barSentCsv', t('app.rep.csv'), false, csv), button('barSentPdf', t('bar2.sent.pdf'), false, pdf)] : []), button('barSentClose', t('page.dlg.close'), true, close)], true);

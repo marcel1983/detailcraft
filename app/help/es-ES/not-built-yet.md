@@ -2,7 +2,7 @@
 title: Lo que todavía no está disponible
 summary: Lo que esta versión temprana de DetailCraft aún no puede hacer y qué hacer hoy en su lugar.
 keywords: límites, limitaciones, falta, hoja de ruta, no compatible, próximamente, previsto, alternativa, pendiente
-from: fd77e268
+from: 6199fc9a
 ---
 
 DetailCraft es una versión temprana. Esta página indica lo que todavía no hace, para que pueda planificar. Nada de lo que aquí se indica es una promesa de fecha.
@@ -83,7 +83,7 @@ DetailCraft construye estas uniones:
 | Barras de vigas, losas y muros dobladas hacia un solape; barras de espera dibujadas donde una cara del pilar está desalineada 75 mm o más; lo que pide el Eurocódigo 2 para barras de pilar dobladas | [Barras de pilar dobladas hacia el solape de uno más estrecho](topic:reinforced-concrete#column-bars-under-a-narrower-column); solapes escalonados, a intervalos iguales o en las posiciones que escriba (o arrastrados a lo largo de la barra de una viga), con zonas libres de solapes ([Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go)) |
 | Cercos en rombo dentro de un pilar o un pedestal | [Cercos suplementarios](topic:concrete-column-reinforcement#crossties), u [otros cercos cerrados](topic:concrete-column-reinforcement#further-closed-ties) |
 | Patillas de las barras del pilar que se bajan, y barras de esquina o de piel que se mueven, para no estorbar las de una viga, vigas que se cruzan sin pilar o inclinadas, y la resistencia de un nudo | [Cercos que paran en los pilares, barras de vigas junto a las de pilares, y vigas que se cruzan con las barras de una por debajo de las de la otra; cercos del pilar dentro del nudo](topic:reinforced-concrete#beams-at-the-columns); el ingeniero revisa el nudo |
-| Barras de esquina en huecos, armadura de punzonamiento, armado sísmico (ACI 318-19 capítulo 18) | Refuerzos (trimmers) a cada lado de un hueco; compruebe el resto usted mismo |
+| Barras de esquina en huecos, armadura de punzonamiento, armado sísmico (ACI 318-19 capítulo 18) de vigas, nudos y muros | Refuerzos (trimmers) a cada lado de un hueco. Los pilares de pórticos de momentos sí se comprueban ([Armar un pilar rectangular de hormigón](topic:concrete-column-reinforcement)); compruebe el resto usted mismo |
 | Leer los archivos propios de un programa de cálculo estructural | Exporte IFC desde él: sus IfcReinforcingBar entran como barras ([Barras de un archivo IFC](topic:reinforced-concrete#bars-from-an-ifc-file)) |
 | Códigos de forma de una norma distintos de recta, un doblez y en U; tipos de ACI 315 para barras rectas y con un gancho | Las tres formas se imprimen como BS 8666 00, 11, 21 o ACI tipo 2; consulte [Referencia de armaduras](topic:rebar-reference) |
 | Códigos propios para las formas de las barras; lo que se estira una barra al doblarla; precios y pedidos de barras | El [plan de corte](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold): cuántas comprar de cada longitud, con una longitud que usted añade a cada barra |
