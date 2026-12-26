@@ -5,14 +5,15 @@
  *   checkStair(rec, G, { profileOf, set })     G = build2(rec, …), set = rec.check (steelstair/stair-check-rec.js)
  *     → { ok: true, families: [{ key, rows, summary, parts }], summary, assume: [key], confirm: [key], frame, sol, sets, reactions, wind, seis, drift }
  *       or { ok: false, why: { code, … } } when the stair has no frame that stands
- *   A family keeps, of the rows of one limit state in one place, the one with the greatest ratio (family.js). `summary.ok` is true only with every row checked.
+ *   A family keeps, of the rows of one limit state in one place, the one with the greatest ratio (family.js). `summary.ok` is true only with every row checked;
+ *   `summary.main` when a piece that carries has no check of what it carries, `summary.bare` the families it is of (family.js).
  */
 import { summary } from '../aisc/strength.js';
 import { materialOf } from '../aisc/materials.js';
 import { stairFrame } from './model.js';
 import { solveStair } from './solve.js';
 import { holdSway } from './sway.js';
-import { families } from './family.js';
+import { families, bare } from './family.js';
 import { checkMembers } from './members.js';
 import { checkPlates } from './plates.js';
 import { checkJoints } from './joints.js';
@@ -40,6 +41,6 @@ export function checkStair(rec, G, { profileOf, set = rec.check }) {
   if (cx.seen.size && ![...cx.seen.keys()].some((k) => !set.anc[k]) && !fam.all().some((f) => f.rows.some((r) => r.why === 'breakout'))) confirm.delete('breakout');
   if (!set.wind) assume.add('no-wind'); if (!set.seis) assume.add('no-seis'); else confirm.add('seis');
   if (rec.tread.kind === 'pan' || rec.land.deck === 'pan') confirm.add('fill'); if (rec.tread.kind === 'grating' || rec.land.deck === 'grating') confirm.add('maker'); confirm.add('weld');
-  const list = fam.all().sort((a, b) => FAMILIES.indexOf(a.key) - FAMILIES.indexOf(b.key)), rows = list.flatMap((f) => f.rows);
-  return { ok: true, families: list, rows, summary: summary(rows), assume: [...assume], confirm: [...confirm], frame: F, sol, sets: sol.sets, reactions: sol.reactions, amp: sol.amp, wind: F.wind, seis: set.seis ? seismicOf(set.seis) : null, drift: set.seis ? { ...driftOf(set.seis), slip: slipOf(rec, set) } : null, set, ...(cx.seen.size ? { anchors: Object.fromEntries(cx.seen) } : {}) };
+  const list = fam.all().sort((a, b) => FAMILIES.indexOf(a.key) - FAMILIES.indexOf(b.key)), rows = list.flatMap((f) => f.rows), open = bare(list); for (const f of list) if (open.includes(f.key) && !f.summary.over) f.summary.main = true;
+  return { ok: true, families: list, rows, summary: { ...summary(rows), ...(open.length ? { main: true, bare: open } : {}) }, assume: [...assume], confirm: [...confirm], frame: F, sol, sets: sol.sets, reactions: sol.reactions, amp: sol.amp, wind: F.wind, seis: set.seis ? seismicOf(set.seis) : null, drift: set.seis ? { ...driftOf(set.seis), slip: slipOf(rec, set) } : null, set, ...(cx.seen.size ? { anchors: Object.fromEntries(cx.seen) } : {}) };
 }

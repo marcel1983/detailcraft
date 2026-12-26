@@ -4113,8 +4113,6 @@
   "frame.eq.allowed-u": "Dovoleno ({u})",
   "frame.so.on": "Analýza 2. řádu (P-Delta): osové síly působí na deformovaný rám",
   "frame.so.undo": "Analýza 2. řádu",
-  "frame.so.result": "Analýza 2. řádu: počet průchodů {n}, výchylka {a} × výchylka 1. řádu (počet dílů na prvek: {seg}).",
-  "frame.so.not-converged": "Analýza 2. řádu: osové síly se po {n} průchodech neustálily. Tyto výsledky berte jako nespolehlivé.",
   "frame.so.note": "Pružná analýza 2. řádu (P-Delta rámu a P-delta každého prvku rozděleného na {seg} dílů): každá kombinace se řeší se svými vlastními osovými silami, nikdy se nesčítá. Pružně, malá natočení, bez redukce tuhosti a bez smyšlených zatížení (samo o sobě není metodou přímé analýzy podle AISC).",
   "frame.err.second-order-unstable": "Analýza 2. řádu: rám při těchto zatíženích ztrácí stabilitu (při {at}, {dof}): osové síly převyšují pružné kritické zatížení. Snižte zatížení nebo rám ztuhněte.",
   "frame.warn.second-order-plates": "Analýza 2. řádu se neprovádí pro desky, stěny a tuhé stropy: tento výpočet je 1. řádu.",

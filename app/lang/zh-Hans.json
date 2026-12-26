@@ -3891,8 +3891,6 @@
   "frame.eq.allowed-u": "允许值（{u}）",
   "frame.so.on": "二阶（P-Delta）：轴力作用于变形后的框架",
   "frame.so.undo": "二阶分析",
-  "frame.so.result": "二阶：{n} 轮迭代，侧移为一阶侧移的 {a} 倍（每根构件划分为 {seg} 段）。",
-  "frame.so.not-converged": "二阶：经过 {n} 轮迭代，轴力仍未稳定。请勿采信这些结果。",
   "frame.so.note": "二阶弹性分析（框架的 P-Delta，以及每根构件划分为 {seg} 段后的 P-delta）：每个荷载组合均以其自身的轴力求解，不做叠加。弹性、小转角，不做刚度折减，不加名义荷载（本身不是 AISC 直接分析法）。",
   "frame.err.second-order-unstable": "二阶：框架在这些荷载下失稳（位于 {at}，{dof}）：轴力超过弹性临界荷载。请降低荷载或加强框架刚度。",
   "frame.warn.second-order-plates": "楼板、墙和刚性楼板不做二阶分析：本次计算为一阶。",

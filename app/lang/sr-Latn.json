@@ -4113,8 +4113,6 @@
   "frame.eq.allowed-u": "Dozvoljeno ({u})",
   "frame.so.on": "Drugi red (P-Delta): aksijalne sile deluju na ugnuti ram",
   "frame.so.undo": "Analiza drugog reda",
-  "frame.so.result": "Drugi red: {n} prolaza, pomeraj {a} × pomeraj prvog reda ({seg} delova po štapu).",
-  "frame.so.not-converged": "Drugi red: aksijalne sile se nisu ustalile posle {n} prolaza. Ove rezultate treba smatrati nepouzdanim.",
   "frame.so.note": "Elastična analiza drugog reda (P-Delta rama, P-delta svakog štapa podeljenog na {seg} delova): svaka kombinacija se rešava sa sopstvenim aksijalnim silama, nikad se ne sabira. Elastično, male rotacije, bez redukcije krutosti i fiktivnih opterećenja (sama po sebi nije AISC metoda direktne analize).",
   "frame.err.second-order-unstable": "Drugi red: ram izvija pod ovim opterećenjima (kod {at}, {dof}): aksijalne sile su veće od elastične kritične sile. Smanji opterećenja ili ukruti ram.",
   "frame.warn.second-order-plates": "Drugi red se ne računa za ploče, zidove i krute spratove: ovo izračunavanje je prvog reda.",

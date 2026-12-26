@@ -3891,8 +3891,6 @@
   "frame.eq.allowed-u": "허용치 ({u})",
   "frame.so.on": "2차 (P-Delta): 축력이 변형된 골조에 작용합니다",
   "frame.so.undo": "2차 해석",
-  "frame.so.result": "2차 해석: 반복 {n}회, 횡변위 {a} × 1차 횡변위 (부재당 {seg}개 요소).",
-  "frame.so.not-converged": "2차 해석: {n}회 반복 후에도 축력이 안정되지 않았습니다. 이 결과는 신뢰할 수 없습니다.",
   "frame.so.note": "2차 탄성 해석 (골조의 P-Delta, 각 부재를 {seg}개 요소로 나눈 부재별 P-delta): 각 하중 조합은 자체 축력으로 풀며 합산하지 않습니다. 탄성, 미소 회전이며 강성 저감과 명목 하중은 없습니다 (AISC 직접 해석법 자체는 아님).",
   "frame.err.second-order-unstable": "2차 해석: 이 하중에서 골조가 좌굴합니다 ({at}, {dof}). 축력이 탄성 임계 하중을 넘었습니다. 하중을 낮추거나 골조를 보강하십시오.",
   "frame.warn.second-order-plates": "2차 해석은 슬래브, 벽, 강체 바닥에는 적용되지 않습니다: 이번 실행은 1차 해석입니다.",

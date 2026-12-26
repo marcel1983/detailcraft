@@ -3893,8 +3893,6 @@
   "frame.eq.allowed-u": "Dibenarkan ({u})",
   "frame.so.on": "Tertib kedua (P-Delta): daya paksi bertindak pada rangka yang terpesong",
   "frame.so.undo": "Analisis tertib kedua",
-  "frame.so.result": "Tertib kedua: {n} laluan, goyangan {a} × goyangan tertib pertama ({seg} keping setiap anggota).",
-  "frame.so.not-converged": "Tertib kedua: daya paksi belum stabil selepas {n} laluan. Anggap keputusan ini tidak boleh dipercayai.",
   "frame.so.note": "Analisis elastik tertib kedua (P-Delta rangka, P-delta setiap anggota dipotong kepada {seg} keping): setiap gabungan diselesaikan dengan daya paksinya sendiri, tidak ditambah bersama. Elastik, putaran kecil, tanpa pengurangan kekukuhan atau beban konseptual (bukan kaedah analisis langsung AISC dengan sendirinya).",
   "frame.err.second-order-unstable": "Tertib kedua: rangka melengkok di bawah beban ini (pada {at}, {dof}): daya paksi melebihi beban genting elastik. Kurangkan beban atau kukuhkan rangka.",
   "frame.warn.second-order-plates": "Tertib kedua tidak dilakukan untuk papak, dinding dan lantai tegar: larian ini ialah tertib pertama.",

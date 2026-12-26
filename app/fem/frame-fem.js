@@ -6,24 +6,28 @@
  * the deflected shape. One engine: the frame's static results stay lib/frame's (beams and plates); this file adds the modal analysis.
  * An analysis aid, not a code check; your engineer reviews the results.
  *
- *   modalOfFrame(model, { n = 6, bending = 'mitc4' }) → { ok, error?, rows: [{ n, hz, period, omega, mass: [X, Y, Z], cum: [X, Y, Z] }], total: [X, Y, Z] (kg),
+ *   modalOfFrame(model, { n = 6, bending = 'mitc4', pieces = 1 }) → { ok, error?, rows: [{ n, hz, period, omega, mass: [X, Y, Z], cum: [X, Y, Z] }], total: [X, Y, Z] (kg),
  *       mass (kg, all elements), dofs, warnings: [{ code, … }], sys, modal }
  *   modeSolution(sol, out, k) → { sol, key } a copy of the frame solution holding mode k (0-based) as a result set `mode:k+1`, for the panel's drawing
  *   MODAL_NOTE
  * Carried from the model: members with their end releases, slabs and walls as flat four-node shells, supports (fixed and springs), rigid floors
  * (in plane). Mass: the density of each material times its volume (no applied loads are turned into mass: a load is not mass here). Warnings:
  *   'no-mass'   nothing has a density, so there is nothing to vibrate;  'few-modes' fewer modes than asked for exist
+ *   'coarse'  one element for each member: the first frequency of a beam can be about 11 % high (pieces: into how many each straight member is cut)
  *   'not-converged'  the eigen-solve did not settle in the passes allowed
  */
 import { fromFrame } from './bim.js';
+import { subdivide, prepare } from '../frame/frame-solve.js';
 import { build, modal as solveModal, beamEnds, NOTE } from './model.js';
 
 export const MODAL_NOTE = NOTE;
 const AXES = [0, 1, 2];
 
-export function modalOfFrame(model, { n = 6, bending = 'mitc4', masses = null } = {}) {
+export function modalOfFrame(model, { n = 6, bending = 'mitc4', masses = null, pieces = 1 } = {}) {
   const warnings = [];
-  const conv = fromFrame(model);
+  const cut = pieces > 1 ? subdivide(model, pieces) : null;        // the nodes of the model come first, so the masses keep theirs
+  if (!cut && model.members.length) warnings.push({ code: 'coarse' });
+  const conv = fromFrame(cut ? cut.model : model);
   for (const s of conv.model.shells) s.bending = bending === 'dkq' ? 'dkq' : 'mitc4';
   if (masses && masses.length) conv.model.masses = masses;         // 0.9 dynamics: lumped masses made from load cases (frame-dyn.js massesFromCases)
   const hasMass = conv.model.beams.some((b) => b.rho) || conv.model.shells.some((s) => s.rho) || !!(masses && masses.length);
@@ -56,11 +60,18 @@ export function modalOfFrame(model, { n = 6, bending = 'mitc4', masses = null } 
   let mass = 0;
   for (const e of sys.el) { const m = e.m(); if (!m) continue; const nn = e.dofs.length; for (let a = 0; a < nn; a++) if (e.dofs[a] % 6 === 0) for (let b = 0; b < nn; b++) if (e.dofs[b] % 6 === 0) mass += m[a * nn + b]; }
   for (const q of conv.model.masses || []) if (sys.red[6 * q.node] >= 0 || sys.slave.has(6 * q.node)) mass += q.m[0];
-  return { ok: true, rows, total, mass: mass * 1000, dofs: sys.ndof, warnings, sys, modal: res, conv };
+  return { ok: true, rows, total, mass: mass * 1000, dofs: sys.ndof, warnings, sys, modal: res, conv, cut };
+}
+
+/** The solution's frame cut as the modes were, so that a member is drawn bent between its ends too. Made once. */
+function finer(sol, out) {
+  out.fine ||= prepare(out.cut.model);
+  return { ...sol, prep: out.fine };
 }
 
 /** A copy of the frame solution with mode k (0-based) as the result set `mode:k+1`: its displacements, and the end forces of the members it bends. */
-export function modeSolution(sol, out, k) {
+export function modeSolution(sol0, out, k) {
+  const sol = out.cut ? finer(sol0, out) : sol0;
   const full = out.modal.modes[k], key = 'mode:' + (k + 1);
   const nn = out.conv.model.nodes.length, u = new Float64Array(6 * nn);
   for (let d = 0; d < u.length; d++) u[d] = full[d] || 0;

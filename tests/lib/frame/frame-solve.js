@@ -491,7 +491,7 @@ function totals(prep, nodeF, memLoads) {
 // ---------------------------------------------------------------------------------------------------------- second order (0.9 SU.1056)
 /** The model with every member cut into `seg` collinear pieces (internal nodes `<member>~k`, pieces `<member>~sk`), the original
  *  nodes first in their order; member loads go to the pieces they fall on; end releases stay at the member's ends. */
-function subdivide(model, most) {
+export function subdivide(model, most) {
   const idx = nodeIndex(model), P = model.nodes.map((n) => [n.x, n.y, n.z]);
   const nodes = model.nodes.slice(), members = [], chain = [], mLen = new Map();
   for (const m of model.members) {
@@ -557,7 +557,8 @@ function secondOrderSet(fine, nMem, entriesOf, opts) {
 /** Every case and combination of a model. secondOrder: true | { segments (pieces per member, default 4), maxIter, tol } — a
  *  second-order elastic analysis (P-Delta of the frame, P-delta of each member through the pieces): each set is solved with its own
  *  axial forces (sets are never added up), results keep the shape of the first-order ones (per member, original nodes), plus
- *  R.second = { iterations, converged, segments, amplification (largest node translation over the first-order one), sub }. */
+ *  R.second = { iterations, converged, segments, amplification (largest node translation over the first-order one), sway (swayOf), sub }.
+ *  A set whose axial forces do not settle is an error of the run ('second-order-unsettled'), never a result. */
 export function solveFrame(model, { sets = null, secondOrder = null } = {}) {
   const prep = prepare(model);
   if (prep.error) return { ok: false, error: prep.error, warnings: prep.warnings };
@@ -607,9 +608,23 @@ function secondOrderMapped(prep, fine, so, entries) {
     sub.push({ L: e.ax.L, st, rel: [prep.model.members[m].rel.i, prep.model.members[m].rel.j] });
   });
   const { memLoads } = loadSet(prep, entries);
+  if (!out.converged) return { error: { code: 'second-order-unsettled', passes: out.iterations } };      // axial forces that never settled are no result
   let a1 = 0, a2 = 0; for (let q = 0; q < nn; q++) { const t1 = Math.hypot(first.u[6 * q], first.u[6 * q + 1], first.u[6 * q + 2]), t2 = Math.hypot(u[6 * q], u[6 * q + 1], u[6 * q + 2]); if (t1 > a1) { a1 = t1; a2 = t2; } }
   return { u, ends, reactions, loads: memLoads, applied: R.applied, reacted: R.reacted,
-    second: { iterations: out.iterations, converged: out.converged, segments: piecesOf(fine), amplification: a1 > 0 ? a2 / a1 : 1, sub } };
+    second: { iterations: out.iterations, converged: out.converged, segments: piecesOf(fine), amplification: a1 > 0 ? a2 / a1 : 1, sway: swayOf(prep, first.u, u), sub } };
+}
+
+/** How much the second order makes a frame sway more: per level, the horizontal movement along X or along Y over the first-order one, at the point of the level that moves
+ *  most that way. → { ratio, z, dir, first, second } (mm) of the level where it is greatest, or null when nothing moves sideways by 0.1 mm. */
+function swayOf(prep, u1, u2) {
+  const at = prep.P.slice(0, prep.nn).map((p, k) => ({ z: p[2], k })).sort((a, b) => a.z - b.z), levels = [];
+  for (const q of at) { const l = levels.at(-1); if (l && q.z - l.z <= 1) l.ks.push(q.k); else levels.push({ z: q.z, ks: [q.k] }); }
+  let best = null;
+  for (const l of levels) for (const d of [0, 1]) {
+    const k = l.ks.reduce((a, b) => (Math.abs(u1[6 * b + d]) > Math.abs(u1[6 * a + d]) ? b : a)), first = Math.abs(u1[6 * k + d]), second = Math.abs(u2[6 * k + d]);
+    if (first >= 0.1 && (!best || second / first > best.ratio)) best = { ratio: second / first, z: l.z, dir: 'XY'[d], first, second };
+  }
+  return best;
 }
 
 /** Local transverse displacement [v, w] at x along a member of a second-order result (cubic Hermite between the piece ends; at a

@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Admisible ({u})",
   "frame.so.on": "Segunda orde (P-Delta): os esforzos axiais actúan sobre o pórtico deformado",
   "frame.so.undo": "Análise de segunda orde",
-  "frame.so.result": "Segunda orde: {n} pasadas, balance {a} × o balance de primeira orde ({seg} piezas por barra).",
-  "frame.so.not-converged": "Segunda orde: os esforzos axiais non se estabilizaron despois de {n} pasadas. Considere estes resultados pouco fiables.",
   "frame.so.note": "Análise elástica de segunda orde (P-Delta do pórtico, P-delta de cada barra dividida en {seg} piezas): cada combinación resólvese cos seus propios esforzos axiais, nunca sumados. Elástica, pequenas rotacións, sen redución de rixidez nin cargas nocionais (non é por si soa o método de análise directa AISC).",
   "frame.err.second-order-unstable": "Segunda orde: o pórtico pandea baixo estas cargas (en {at}, {dof}): os esforzos axiais superan a carga crítica elástica. Reduza as cargas ou rigidice o pórtico.",
   "frame.warn.second-order-plates": "A segunda orde non se fai para lallas, muros nin pisos rixidos: esta execución é de primeira orde.",
