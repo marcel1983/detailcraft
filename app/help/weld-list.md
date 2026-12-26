@@ -32,7 +32,7 @@ The filler metal is the electrode or wire of the weld, such as E7018. It is a te
 2. If the shop and the site, or fillets and grooves, use different ones, tick {{ui:Shop and site, fillet and groove apart}} and pick each.
 3. For one connection, one welded assembly or one weld put in by hand that differs, select it and pick its {{ui:Filler metal}} in Properties. Several connections or members picked together take the same choice in one undo step.
 
-A weld put in by hand takes its own filler, else its connection's, else its assembly's, else the project's. The list has the usual AWS classifications. {{ui:Other…}} takes any other text of up to 40 letters, and keeps it on the project's list.
+A weld put in by hand takes its own filler, else its connection's, else its assembly's, else the project's. The list has the usual AWS classifications. {{ui:Other…}} takes any other text of up to 40 letters, and keeps it on the project's list. The list holds 40 fillers with something of their own.
 
 DetailCraft warns, and changes nothing, when the strength read from the classification is:
 
@@ -53,10 +53,13 @@ A field reads {{ui:Several}} when the picked items differ; it is left as it is u
 
 ## The weld list
 
-{{ui:Export CSV}} and {{ui:Export JSON}} download one line per weld: the assembly mark, the part marks, the kind, size, length, class, treatment, x, y, z and, for a spot weld, its name. In the tab and the CSV file, sizes, lengths and places follow {{ui:Units on the drawings and lists}} in the settings (millimeters, or feet and inches to 1/16 in.); the JSON file is always in millimeters. For a fillet weld, x, y, z is the middle of the welded part (the second part named); for a spot weld it is the point itself. The next column is the weld metal, an estimate: for a fillet, its leg squared over 2 by its length; for a groove with its bevel given, from the bevel and the root opening; by 7850 kg/m³, with no reinforcement and no waste. A line under the list gives the total and how many welds have no estimate. The tab shows the first 500 lines; the files hold them all. In the JSON file the keys are always in English. After those come the columns for the report: the size that counts and of what it is (the leg of a fillet, the effective throat, or the thickness of a complete penetration weld), the thinner and the thicker part, the runs ("2 x 742" is two of 742 mm), shop or site, the phase, the filler metal and the process. Runs are empty when only their sum is known.
+{{ui:Export CSV}} and {{ui:Export JSON}} download one line per weld: the assembly mark, the part marks, the kind, size, length, class, treatment, x, y, z and, for a spot weld, its name. In the tab and the CSV file, sizes, lengths and places follow {{ui:Units on the drawings and lists}} in the settings (millimeters, or feet and inches to 1/16 in.); the JSON file is always in millimeters. For a fillet weld, x, y, z is the middle of the welded part (the second part named); for a spot weld it is the point itself. The next column is the weld metal, an estimate: for a fillet, its leg squared over 2 by its length; for a groove with its bevel given, from the bevel and the root opening; by 7850 kg/m³, with no reinforcement and no waste. A line under the list gives the total and how many welds have no estimate. The tab shows the first 500 lines; the files hold them all. In the JSON file the keys are always in English. After those come the columns for the report: the size that counts and of what it is (the leg of a fillet, the effective throat, or the thickness of a complete penetration weld), the thinner and the thicker part, the runs ("2 x 742" is two of 742 mm), shop or site, the phase, the filler metal and the process. Runs are empty when only their sum is known. A weld between two assemblies reads site, also when it was not marked so.
 
 :::note
-Two lengths are longer than in earlier lists, because only one side of the weld was given (the weld metal of the first already had both): plates and members you made part of a welded assembly, welded along both sides, and three welds of stairs (treads to stringers, tabs to beams, gussets to posts). If you ordered or billed from an earlier list, make it again and compare.
+Some lengths are not those of earlier lists. If you ordered or billed from an earlier list, make it again and compare.
+
+- Pieces you made one assembly with {{ui:Weld into one assembly}} are counted where the two touch, on every side that is welded. Earlier lists took the length of the piece, whatever touched: a post standing on a beam had the length of the post and not the round of its section.
+- Three welds of stairs have both sides now, not one: treads to stringers, tabs to beams, gussets to posts. The weld of a sloped bracket strut goes round its cut.
 :::
 
 The welds of stairs, guard rails and ladders are starting values: the thinner part's thickness, 6 mm at most, rounded down to a whole millimeter, not a design. A part of them that goes to the shop with an assembly and has no weld in the list, such as a stringer whose treads are bolted, is counted in a line over the list.
@@ -88,6 +91,11 @@ One meter of 8 mm fillet is 0.251 kg laid down and 0.386 kg to buy.
 
 - The metal is the cross-section of the weld by its length and 7850 kg/m³. What stands over the face, the reinforcement, is not in it. A shop that lays down more than the drawing asks buys more.
 - A weld with no bevel, no size, or a flare groove is in the lengths and not in the metal, and the report says how many there are.
+- A piece made one assembly is measured where it touches the main part: both sides of a plate on edge or of a piece that lies along the other, all round the end of a post or under a cap plate. Where it touches other pieces is not counted: put those welds in by hand.
+- When the two do not touch along a line (5 mm apart is still touching), or one runs into the steel of the other, no weld is counted, and the report and the properties of the piece say so. A rolled, bent or formed piece is not measured: twice its length is taken, and that is said too. Copes and holes of the other part are not looked at.
+- A fillet with a different size on each side is told as two welds, each with its size and length. A partial groove or flare weld put in by hand is told by its throat, or by the depth of its bevel when it has no throat.
+- A groove weld made from both faces is one length. A plug weld says how many plugs it has.
+- What the model warns of a weld put in by hand is in the report too: counted twice, not marked as site, or not made because its pieces moved apart.
 - A weld between two assemblies is made on site and is listed once, under one of the two.
 - Spot welds are in neither. Pieces that go welded and have no weld in the model are named under {{ui:What is missing, and warnings}}.
 - The lengths of stairs, railings and ladders are those of their starting values.

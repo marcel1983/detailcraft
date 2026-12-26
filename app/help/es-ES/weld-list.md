@@ -2,7 +2,7 @@
 title: Lista de soldaduras, clase de ejecución y soldaduras puntuales
 summary: Asigne al proyecto, a un conjunto o a una conexión una clase de ejecución y un tratamiento de soldadura, diga el metal de aporte, descargue la lista de soldaduras y un informe con el metal por comprar, y lea soldaduras puntuales desde un archivo CSV de puntos.
 keywords: soldadura, soldaduras, lista de soldaduras, clase de ejecución, EXC1, EXC2, EXC3, EXC4, tratamiento, esmerilada a ras, pie de soldadura repasado, martillada, calidad, inspección, exportar, CSV, JSON, soldadura puntual, soldaduras puntuales, importar puntos, soldadura por resistencia, electrodo, metal de aporte, E7018, alambre, informe de soldadura, rendimiento, metal depositado, espesor
-from: 4a50b178
+from: d3f206c3
 ---
 
 La pestaña {{ui:Soldaduras}} bajo la vista reúne lo que pide la comprobación de calidad de un fabricante sobre las soldaduras. {{ui:Lista de soldaduras y soldaduras por puntos}} en el menú {{ui:Más}} del grupo {{ui:Salida}} también la abre.
@@ -31,7 +31,7 @@ El metal de aporte es el electrodo o el alambre de la soldadura, como E7018. Es 
 2. Si el taller y la obra, o los cordones de ángulo y las soldaduras a tope, usan distintos, marque {{ui:Taller y obra, cordón de ángulo y a tope por separado}} y elija cada uno.
 3. Para una conexión, un conjunto soldado o una soldadura puesta a mano que sea distinta, selecciónela y elija su {{ui:Electrodo / metal de aporte}} en Propiedades. Varias conexiones o elementos seleccionados juntos toman la misma elección en un solo paso de deshacer.
 
-Una soldadura puesta a mano toma el suyo o, si no tiene, el de su conexión, el de su conjunto o el del proyecto, en ese orden. La lista trae las clasificaciones AWS usuales. {{ui:Otro…}} acepta cualquier otro texto de hasta 40 letras y lo deja en la lista del proyecto.
+Una soldadura puesta a mano toma el suyo o, si no tiene, el de su conexión, el de su conjunto o el del proyecto, en ese orden. La lista trae las clasificaciones AWS usuales. {{ui:Otro…}} acepta cualquier otro texto de hasta 40 letras y lo deja en la lista del proyecto. La lista admite 40 metales de aporte con algo propio.
 
 DetailCraft avisa, sin cambiar nada, cuando la resistencia que se lee de la clasificación es:
 
@@ -52,10 +52,13 @@ Un campo muestra {{ui:Varios}} cuando los elementos seleccionados difieren; se d
 
 ## La lista de soldaduras
 
-{{ui:Exportar CSV}} y {{ui:Exportar JSON}} descargan una línea por soldadura: la marca del conjunto, las marcas de las piezas, el tipo, el tamaño, la longitud, la clase, el tratamiento, x, y, z y, para una soldadura puntual, su nombre. En la pestaña y en el archivo CSV, los tamaños, las longitudes y las posiciones siguen las unidades de los planos y listas elegidas en los ajustes (milímetros, o pies y pulgadas a 1/16 pulg.); el archivo JSON va siempre en milímetros. Para una soldadura en ángulo, x, y, z es el punto medio de la parte soldada (la segunda pieza nombrada); para una soldadura puntual es el punto mismo. La columna que sigue es el metal de soldadura, un estimado: en una soldadura en ángulo, su cateto al cuadrado entre 2 por su longitud; en una soldadura a tope con su bisel definido, según el bisel y la abertura de raíz; por 7850 kg/m³, sin sobreespesor ni desperdicio. Una línea bajo la lista da el total y cuántas soldaduras no tienen estimado. La pestaña muestra las primeras 500 líneas; los archivos las incluyen todas. En el archivo JSON las claves están siempre en inglés. Después van las columnas para el informe: el tamaño que cuenta y de qué es (el cateto de un cordón de ángulo, la garganta efectiva o el espesor de una soldadura de penetración completa), la parte más delgada y la más gruesa, los cordones ("2 x 742" son dos de 742 mm), si se hace en taller o en obra, la fase, el metal de aporte y el proceso. Los cordones van vacíos cuando solo se conoce la suma.
+{{ui:Exportar CSV}} y {{ui:Exportar JSON}} descargan una línea por soldadura: la marca del conjunto, las marcas de las piezas, el tipo, el tamaño, la longitud, la clase, el tratamiento, x, y, z y, para una soldadura puntual, su nombre. En la pestaña y en el archivo CSV, los tamaños, las longitudes y las posiciones siguen las unidades de los planos y listas elegidas en los ajustes (milímetros, o pies y pulgadas a 1/16 pulg.); el archivo JSON va siempre en milímetros. Para una soldadura en ángulo, x, y, z es el punto medio de la parte soldada (la segunda pieza nombrada); para una soldadura puntual es el punto mismo. La columna que sigue es el metal de soldadura, un estimado: en una soldadura en ángulo, su cateto al cuadrado entre 2 por su longitud; en una soldadura a tope con su bisel definido, según el bisel y la abertura de raíz; por 7850 kg/m³, sin sobreespesor ni desperdicio. Una línea bajo la lista da el total y cuántas soldaduras no tienen estimado. La pestaña muestra las primeras 500 líneas; los archivos las incluyen todas. En el archivo JSON las claves están siempre en inglés. Después van las columnas para el informe: el tamaño que cuenta y de qué es (el cateto de un cordón de ángulo, la garganta efectiva o el espesor de una soldadura de penetración completa), la parte más delgada y la más gruesa, los cordones ("2 x 742" son dos de 742 mm), si se hace en taller o en obra, la fase, el metal de aporte y el proceso. Los cordones van vacíos cuando solo se conoce la suma. Una soldadura entre dos conjuntos dice obra, aunque no se haya marcado así.
 
 :::note
-Dos longitudes son mayores que en las listas anteriores, porque solo se daba un lado de la soldadura (el metal de la primera ya tenía los dos): la de chapas y elementos que usted hizo parte de un conjunto soldado, soldados por ambos lados, y tres soldaduras de escaleras (peldaños con zancas, chapas con vigas y cartelas con montantes). Si compró o cobró con una lista anterior, hágala de nuevo y compare.
+Algunas longitudes no son las de las listas anteriores. Si compró o cobró con una lista anterior, hágala de nuevo y compare.
+
+- Las piezas que usted unió con {{ui:Soldar en un solo conjunto}} se cuentan donde las dos se tocan, por cada lado que se suelda. Las listas anteriores tomaban la longitud de la pieza, tocara lo que tocara: un poste parado sobre una viga tenía la longitud del poste y no el contorno de su sección.
+- Tres soldaduras de escaleras tienen ahora los dos lados y no uno: peldaños con zancas, chapas con vigas y cartelas con montantes. La soldadura del puntal inclinado de una ménsula va alrededor de su corte.
 :::
 
 Las soldaduras de escaleras y barandillas son valores de partida: el espesor de la pieza más delgada, 6 mm como máximo, redondeado a la baja al milímetro, no un cálculo. Una pieza de ellas que va al taller con un conjunto y no tiene soldadura en la lista, como una zanca con los peldaños atornillados, se cuenta en una línea sobre la lista.
@@ -87,6 +90,11 @@ Un metro de cordón de ángulo de 8 mm son 0.251 kg depositados y 0.386 kg por c
 
 - El metal es la sección de la soldadura por su longitud y por 7850 kg/m³. No incluye el refuerzo, lo que sobresale de la cara. Un taller que deposita más de lo que pide el plano compra más.
 - Una soldadura sin bisel, sin tamaño, o un bisel abocinado está en las longitudes y no en el metal, y el informe dice cuántas son.
+- Una pieza unida en un solo conjunto se mide donde toca la pieza principal: los dos lados de una chapa de canto o de una pieza que va a lo largo de la otra, y todo el contorno en el extremo de un poste o bajo una chapa de tapa. Donde toca otras piezas no se cuenta: ponga esas soldaduras a mano.
+- Cuando las dos no se tocan a lo largo de una línea (a 5 mm todavía se tocan), o una se mete en el acero de la otra, no se cuenta soldadura, y lo dicen el informe y las propiedades de la pieza. Una pieza curvada, plegada o conformada no se mide: se toma el doble de su longitud, y también se dice. No se miran los destajes ni los agujeros de la otra pieza.
+- Un cordón de ángulo con tamaño distinto en cada lado se dice como dos soldaduras, cada una con su tamaño y su longitud. Una soldadura de penetración parcial o de bisel abocinado puesta a mano se dice por su garganta, o por la profundidad del bisel cuando no tiene garganta.
+- Una soldadura a tope hecha por las dos caras es una sola longitud. Una soldadura de tapón dice cuántos tapones tiene.
+- Lo que el modelo avisa de una soldadura puesta a mano está también en el informe: contada dos veces, sin marcar como de obra, o no hecha porque sus piezas se separaron.
 - Una soldadura entre dos conjuntos se hace en obra y va una sola vez, en uno de los dos.
 - Las soldaduras por puntos no están en ninguna de las dos cosas. Las piezas que van soldadas y no tienen soldadura en el modelo se nombran en {{ui:Lo que falta, y avisos}}.
 - Las longitudes de escaleras, barandillas y escalas son las de sus valores de partida.
