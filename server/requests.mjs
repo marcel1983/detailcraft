@@ -25,7 +25,7 @@ import { describe } from './naming.mjs';
 import { lines } from './touch.mjs';
 
 const fail = (code, more) => Object.assign(new Error(code), { code, more }), clone = (x) => JSON.parse(JSON.stringify(x)), sum = (v) => (v === undefined ? '' : crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex').slice(0, 24));
-const SHOW = 200, WINDOW = { c: -1, away: null };   // pieces of one owner named to a window; a session of nobody: the rules of an edit hold, without what one window had seen
+const SLOW = 20e3, SHOW = 200, WINDOW = { c: -1, away: null };   // pieces of one owner named to a window; a session of nobody: the rules of an edit hold, without what one window had seen
 
 export class Requests {
   constructor(room, read) { this.R = room; this.read = read; this.S = { n: 0, list: [], said: [] }; this.late = false; }
@@ -58,12 +58,14 @@ export class Requests {
   }
   _thing(op) { try { const a = split(op.path, op.id); return this.R.quickNames().of(a.list, a.id, op.o === 'add' ? op.v : undefined); } catch { return null; } }
   _until(d, t = this.R.now()) { const l = d.keys.map((k) => this.R.reserve.held.of(k, t)).filter((r) => r?.u === d.u).map((r) => r.until); return l.length ? Math.max(...l) : 0; }
-  _sets(sets) { if (!Array.isArray(sets) || !sets.length || sets.length > 500) throw fail('body'); const st = this.R.model.state; let left = SIZE * 4; const sized = (l) => { left -= JSON.stringify(l).length; if (left < 0) throw fail('ask-large'); return true; }; return sets.map((l) => { let ops; try { ops = asSteps(this.read(l), st); } catch { throw fail('body'); } return ops.filter((o) => o.o !== 'g'); }).filter((l) => l.length && sized(l)); }
+  _sets(sets) { if (!Array.isArray(sets) || !sets.length || sets.length > 5000) throw fail('body'); const st = this.R.model.state; let left = SIZE * 4; const sized = (l) => { left -= JSON.stringify(l).length; if (left < 0) throw fail('ask-large'); return true; }; return sets.map((l) => { let ops; try { ops = asSteps(this.read(l), st); } catch { throw fail('body'); } return ops.filter((o) => o.o !== 'g'); }).filter((l) => l.length && sized(l)); }
   /** Edits with the same owners go together; what somebody did on one place in many steps is one step. */
   _groups(who, sets) {
     const bad = [], by = new Map(), all = this._sets(sets); if (!all.length) throw fail('body');
     const one = gather(all), whole = all.length > 1 ? this._check(who, one) : null; if (whole && !whole.why && whole.need.length < 2) return { bad, list: [{ ops: one, C: whole }] };   // the usual: one owner, and one thing after another
-    all.forEach((ops, i) => { const C = this._check(who, ops); if (C.why) return bad.push({ i, ...C.why }); const k = C.need.map((d) => d.u).sort().join(); (by.get(k) || by.set(k, []).get(k)).push({ i, ops, C }); });
+    if (whole && !whole.why && all.length > 200) return { bad, list: [{ ops: one, C: whole }] };   // hundreds of changes of a copy: one request to all of them
+    const t0 = performance.now();   // and the thread has others to answer
+    all.forEach((ops, i) => { if (performance.now() - t0 > SLOW) return bad.push({ i, code: 'invalid' }); const C = this._check(who, ops); if (C.why) return bad.push({ i, ...C.why }); const k = C.need.map((d) => d.u).sort().join(); (by.get(k) || by.set(k, []).get(k)).push({ i, ops, C }); });
     const list = []; for (const l of by.values()) { if (l.length === 1) { list.push(l[0]); continue; } const ops = gather(l.map((x) => x.ops)), C = this._check(who, ops); if (!C.why) list.push({ ops, C }); else list.push(...l); }
     return { bad, list };
   }
@@ -93,6 +95,14 @@ export class Requests {
       }
       return { made, bad, to: [...new Set(plan.flatMap((p) => p.C.need.map((d) => d.by)))], free: plan.filter((p) => !p.C.need.length).length };
     });
+  }
+
+  /** A copy that is brought back: what others' reservations keep out of it is asked for when the rest is joined. note: a text, or null when he does not want that. */
+  plan(who, id, note) { const P = this.R.plans.get(id); if (!P || P.who !== who.id || P.back) throw fail('old'); P.ask = typeof note === 'string' ? note : null; return true; }
+  /** → { made, bad … } or { failed: code } for the answer to the joining, which is done by then. */
+  joined(who, P, refused, label) {
+    const sets = typeof P.ask === 'string' ? refused.filter((g) => g.why?.code === 'reserved').map((g) => g.ops || g.g?.ops).filter(Array.isArray).map(clone) : []; if (!sets.length) return null;
+    try { const r = this.add(who, { sets, label, note: P.ask }); return { made: r.made.length, bad: r.bad.length }; } catch (e) { return { failed: e.code || 'failed', bad: (e.more?.bad || []).slice(0, 3), n: e.more?.n, most: e.more?.most }; }
   }
 
   // ---- the answers ----

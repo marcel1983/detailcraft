@@ -8,6 +8,8 @@ import { showRights } from './rights.js';
 import { showZones } from './zones.js';
 import { showGuard } from './guard.js';
 import { showReserve } from './reserve.js';
+import { showAsks } from './asks.js';
+import { askErr } from '/assets/apps/detailcraft/dev/asks-words.js';
 import { showHistory } from './history.js';
 export { thing };
 
@@ -29,13 +31,14 @@ export async function showProject(box, id, piece = '') {
   async function remove() { const name = el('input', { type: 'text', required: true, maxLength: 80, autocomplete: 'off' }); if (await dialog({ title: t('central.remove'), danger: true, ok: t('central.remove.do'), body: [el('p', {}, t('central.remove.text')), field(t('central.remove.name', { name: p.name }), name)], submit: async (say) => { if (name.value !== p.name) { say(t('central.remove.differs')); return false; } await api(base + '/remove', { name: name.value }); return true; } })) location.hash = 'projects'; }
 
   // the page, one part under the other: [its title, who sees it, what makes it]; a new part is a line here and a file of its own
-  let rightsAt = null, zonesAt = null, hist = null;   // each shows something of the others, and the history what was done in all of them
+  let rightsAt = null, zonesAt = null, heldAt = null, hist = null;   // each shows something of the others, and the history what was done in all of them
   const onRights = () => { void hist?.again(); if (zonesAt) showZones(zonesAt, id, p, onZones).catch(tell); }, onZones = () => { void hist?.again(); if (rightsAt) showRights(rightsAt, id, p, onRights).catch(tell); };
   const parts = [
     ['central.copies', true, (at) => put(at, el('p', {}, t('central.copies.text')), el('div', { className: 'foot start' }, btn(t('central.copy'), async () => { await get(base + '/copy', p.name + '.detailcraft'); await again(); }, { key: 'copy' }), p.rights.length ? btn(t('central.join'), () => bring(id, versions, again), { key: 'join' }) : null))],
     ['central.rights', manage, (at) => { rightsAt = at; return showRights(at, id, p, onRights); }],
     ['central.zones', true, (at) => { zonesAt = at; return showZones(at, id, p, onZones); }],
-    ['reserve.page', true, (at) => showReserve(at, id, p, () => void hist?.again())],
+    ['reserve.req.page', true, (at) => showAsks(at, id, () => { void hist?.again(); if (heldAt) showReserve(heldAt, id, p, () => void hist?.again()).catch(tell); })],
+    ['reserve.page', true, (at) => { heldAt = at; return showReserve(at, id, p, () => void hist?.again()); }],
     ['central.guard', whole, (at) => showGuard(at, id, guard, () => void hist?.again())],
     ['central.versions', true, (at) => put(at, el('p', {}, t('central.versions.text')), p.rights.length ? el('div', { className: 'foot start' }, btn(t('central.undo'), () => takeBack(id, again), { key: 'undo' })) : null, table([t('central.when'), t('central.who'), t('central.v.what'), t('central.size'), t('central.v.do')], rows, t('central.versions')))],
     ['central.hist', true, async (at) => { hist = await showHistory(at, id, p, again, piece); }],
@@ -61,5 +64,5 @@ async function bring(id, versions, again) {
     if (!V.plan) { say(t('central.wait')); try { await look(); } finally { say(''); } if (V.plan) file.disabled = true; return false; }
     return V.join(say);
   } });
-  if (done) { await again(); status(done.things ? t('central.join.done', { n: done.things }) : t('central.join.nothing')); }
+  if (done) { await again(); status((done.things ? t('central.join.done', { n: done.things }) : t('central.join.nothing')) + (done.asked?.made ? ' ' + t('reserve.req.join.done', { n: done.asked.made }) : done.asked?.failed ? ' ' + t('reserve.req.join.bad', { why: askErr({ code: done.asked.failed, more: done.asked }) }) : '')); }
 }

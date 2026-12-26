@@ -501,7 +501,7 @@ export class Room {
     const r = this._work(id, take, who);
     if (!r) return null;
     if (r.P.shown !== leftOut(r.s)) { const l = this.look(id, take, who); return l && { again: true, ...l }; }   // no edit came in, but somebody reserved a piece, or gave one back, or his rights are others: not everything he was shown goes in now
-    if (!r.s.ops.length) { this.plans.delete(id); return { done: true, things: 0 }; }
+    if (!r.s.ops.length) { this.plans.delete(id); return { done: true, things: 0, asked: this.asks.joined(who, r.P, r.s.refused, label) }; }
     const { W } = this._goes(r, who), stop = this.large.stop(who, W, big);
     if (stop) { if (stop.code !== 'big') return { failed: stop.code }; const l = this.look(id, take, who); return l && { again: true, ...l }; }
     const undoes = r.P.back ? this.back.note(r.P, r.s.ops) : null;
@@ -514,7 +514,7 @@ export class Room {
     this.live.give(this.live.lacking().map((h) => { const t = createLive(() => r.P.mine).textOf(h); try { if (t) this.store.keepText(h, t); } catch { /* the next model file has it */ } return t; }).filter(Boolean));
     this._tryRoll('joined', who);
     this.plans.delete(id);
-    return { done: true, things: r.s.taken.length };
+    return { done: true, things: r.s.taken.length, asked: this.asks.joined(who, r.P, r.s.refused, label) };
   }
   /** After changes were taken back: a version of its own, and those whose changes they were are told, now or when they come in. */
   _tookBack(r, who, undoes, id) {
