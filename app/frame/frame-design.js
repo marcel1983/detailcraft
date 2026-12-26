@@ -17,7 +17,7 @@
  * Members carry `from.part` = the drawn member they are a piece of: the deflection is the drawn member's (partDeflection).
  *
  *   design = { code: 'none' | 'asce-aisc' | 'en', grade, ky, kz, lbRatio, deflLimit, eq, torsionFree, na: { combos, steel },
- *              overrides: { <memberId>: { ky?, kz?, lb?, grade? } } }       cleanDesign(untrusted) → design
+ *              overrides: { <memberId>: { ky?, kz?, lb?, grade? } }, braced?: 'both' | 'strong' | 'weak' }       cleanDesign(untrusted) → design
  *   GRADES[code] → { name: { fy, fu, fy40? } }            gradeProps(code, name, tmax, round) → { fy, fu } (EN: thickness > 40 mm lowers fy; A500: a round section has its own)
  *   memberSteel(model, member, design) → { grade, fy, fu } | { error }     jointsOf(model) → what else holds each node
  *   partDeflection(sol, key, list, joints?, { n }) → { value, L, x } the worst deflection / length of one drawn member
@@ -25,6 +25,7 @@
  *     bolted: Set of the drawn members with holes (the app says it): in tension, their net section is said to be not checked
  *     drawn, counts: by drawn member (frame-status.js drawnRows); members: by analysed piece
  *     member: { id, part, ref, section, status 'ok' | 'partial' | 'fail' | 'not-checked', util, set, check { id, clause, ratio }, why?, partial: [what else is missing],
+ *               held: [weak, strong] what holds the two ends of its length each way, lean: [weak, strong] K = 1 there needs somebody's word (both: frame-held.js),
  *               sets: [{ set, name, util, checks: [{ id, clause, demand, capacity, ratio, unit, x }] }], info }
  *   utilRamp(u) → [r, g, b] (0–1): the colour a member gets in the view for its utilisation
  *   utilKeyRows(of) → what each colour means
@@ -36,6 +37,7 @@ import { cleanNA } from './frame-combos.js';
 import * as AISC from './frame-design-aisc.js';
 import * as EN from './frame-design-en.js';
 import * as HS from './frame-design-hollow.js';        // 0.10 SU.1811: rectangular and round hollow sections
+import { BRACED, heldBy, saidOf, softSpring, swayAsk } from './frame-held.js';
 import { axialCounts, momentCounts, torsionShare, SMALL, MOST, isMain, drawnRows, countsOf, resultText, whyText } from './frame-status.js';
 
 export const GRADES = Object.freeze({
@@ -74,7 +76,7 @@ export function cleanDesign(x) {
   return {
     code, grade, ky: n(o.ky, 1, 0.1, 10), kz: n(o.kz, 1, 0.1, 10), lbRatio: n(o.lbRatio, 1, 0.01, 1), deflLimit: n(o.deflLimit, 360, 10, 5000),
     eq: o.eq === '6.10ab' ? '6.10ab' : '6.10', torsionFree: o.torsionFree !== false,
-    na: { combos: cleanNA(o.na?.combos), steel: EN.cleanSteelNA(o.na?.steel) }, overrides, ...(o.a500New === true ? { a500New: true } : {}),
+    na: { combos: cleanNA(o.na?.combos), steel: EN.cleanSteelNA(o.na?.steel) }, overrides, ...(o.a500New === true ? { a500New: true } : {}), ...(BRACED.includes(o.braced) ? { braced: o.braced } : {}),
   };
 }
 
@@ -152,7 +154,11 @@ export function jointsOf(model) {
   for (const s of model.supports) hold(s.node, [0, 1, 2].map((a) => s.fix[a] || s.k?.[a] > 0));
   // a floor or a slab keeps a point in plan; it does not carry it
   for (const d of [...(model.diaphragms || []), ...(model.plates || [])]) for (const nd of d.nodes || []) hold(nd, [1, 1, 0]);
-  return { parts, held, pieces, members: model.members };
+  // what holds it, kept apart from the rest: frame-held.js says it
+  const sup = new Map();
+  for (const s of model.supports) { const o = sup.get(s.node), f = (a) => !!s.fix[a] || s.k?.[a] > 0; sup.set(s.node, { move: [0, 1, 2].map((a) => f(a) || !!o?.move[a]), turn: [0, 1, 2].map((a) => f(a + 3) || !!o?.turn[a]), fix: [0, 1, 2].map((a) => !!s.fix[a] || !!o?.fix[a]), k: [0, 1, 2].map((a) => (s.k?.[a] > 0 ? s.k[a] : 0) + (o?.k[a] || 0)) }); }
+  const slabs = new Set((model.plates || []).flatMap((p) => p.nodes || [])), floors = new Set([...slabs, ...(model.diaphragms || []).flatMap((d) => d.nodes || [])]);
+  return { parts, held, pieces, sup, slabs, floors, members: model.members };
 }
 
 /** The local directions (y, z) in which nothing holds a node of one drawn member. */
@@ -187,15 +193,15 @@ function freeEnds(joints, prep, k) {
   return out;
 }
 
-/** Does another member at this node hold it in the local directions y, z? One that runs near enough that way (60° or less off it) and is itself held or joined on beyond. */
+/** The other members at this node that hold it in the local directions y, z: those that run near enough that way (60° or less off it) and are themselves held or joined on beyond. */
 function crossed(joints, prep, node, part, ax) {
-  const out = [false, false];
+  const out = [[], []];
   for (const q of joints.parts.get(node) || []) {
     if (q === part) continue;
     const list = joints.pieces.get(q), ends = new Set(list.flatMap((k) => [joints.members[k].i, joints.members[k].j]));
     if (![...ends].some((nd) => nd !== node && (joints.held.has(nd) || [...joints.parts.get(nd)].some((p) => p !== q && p !== part)))) continue;
     const near = joints.members[list[0]].bent ? list.find((k) => joints.members[k].i === node || joints.members[k].j === node) : list[0], u = prep.mem[near].ax.ex;   // a curved one: the way it runs here
-    [ax.ey, ax.ez].forEach((e, c) => { if (Math.abs(u[0] * e[0] + u[1] * e[1] + u[2] * e[2]) >= 0.5) out[c] = true; });
+    [ax.ey, ax.ez].forEach((e, c) => { if (Math.abs(u[0] * e[0] + u[1] * e[1] + u[2] * e[2]) >= 0.5) out[c].push(q); });
   }
   return out;
 }
@@ -203,7 +209,7 @@ function crossed(joints, prep, node, part, ax) {
 /**
  * The lengths a piece can buckle over, sideways (local y: weak axis, lateral-torsional) and in depth (local z: strong axis): from one node of the drawn
  * member that is held that way to the next. A node made by a load alone, or by a member that runs another way, holds nothing.
- *   → [y, z] of { list: the pieces, L, x0: where the piece starts in it, spliced }
+ *   → [y, z] of { list: the pieces, L, x0: where the piece starts in it, spliced, ends: what holds each end (frame-held.js heldBy) }
  * spliced: it ends at a joint that nothing holds and the member goes on in line, so the true length runs on into that one and is not known here. A beam
  * that ends on a column is taken as held by it; a column that goes on past a beam is not held the way the beam does not run.
  */
@@ -211,7 +217,7 @@ function heldRuns(joints, prep, k) {
   const m = joints.members[k], part = partOf(m), mine = joints.pieces.get(part), at = mine.indexOf(k), ax = prep.mem[k].ax;
   const stop = (nd, c) => {
     const h = joints.held.get(nd) || [false, false, false], e = c ? ax.ez : ax.ey;
-    return e.reduce((s, v, a) => s + (h[a] ? 0 : v * v), 0) <= 0.01 || crossed(joints, prep, nd, part, ax)[c];
+    return e.reduce((s, v, a) => s + (h[a] ? 0 : v * v), 0) <= 0.01 || crossed(joints, prep, nd, part, ax)[c].length > 0;
   };
   const inline = (nd, c) => {
     const others = [...joints.parts.get(nd)].filter((p) => p !== part);
@@ -223,7 +229,8 @@ function heldRuns(joints, prep, k) {
     while (a > 0 && joints.members[mine[a - 1]].j === joints.members[mine[a]].i && !stop(joints.members[mine[a]].i, c)) a--;
     while (b + 1 < mine.length && joints.members[mine[b + 1]].i === joints.members[mine[b]].j && !stop(joints.members[mine[b]].j, c)) b++;
     const list = mine.slice(a, b + 1), sum = (l) => l.reduce((s, q) => s + prep.mem[q].ax.L, 0);
-    return { list, L: sum(list), x0: sum(mine.slice(a, at)), spliced: inline(joints.members[mine[a]].i, c) || inline(joints.members[mine[b]].j, c) };
+    const ends = [joints.members[mine[a]].i, joints.members[mine[b]].j].map((nd) => heldBy(joints, nd, part, c ? ax.ez : ax.ey, crossed(joints, prep, nd, part, ax)[c]));
+    return { list, L: sum(list), x0: sum(mine.slice(a, at)), ends, spliced: inline(joints.members[mine[a]].i, c) || inline(joints.members[mine[b]].j, c) };
   });
 }
 
@@ -324,7 +331,8 @@ function memberSetup(model, prep, k, design, joints) {
   const free = freeEnds(joints, prep, k);
   // the segments at an end free both ways: their moment diagram gives no credit (AISC 360-16 §F1: Cb = 1.0 where the free end is unbraced)
   const cant = bounds.slice(1).map((_, s) => (s === 0 && free.i.every(Boolean)) || (s === nseg - 1 && free.j.every(Boolean)));
-  return { ...base, shape, hollow: !!hollow, sec, L, run: weak, runY: strong, spliced: weak.spliced || strong.spliced, lb, bounds, ky, kz, free, cant, Emodel: mat.E, grade: g.grade, low: !!g.low, fy: g.fy, fu: g.fu, E, G, Lcy: ky * strong.L, Lcz: kz * lb, Lt: lb };
+  const lean = swayAsk(joints, prep, k, [weak, strong], { free: [0, 1].map((c) => free.i[c] || free.j[c]), said: saidOf(design, ov) });
+  return { ...base, lean, shape, hollow: !!hollow, sec, L, run: weak, runY: strong, spliced: weak.spliced || strong.spliced, lb, bounds, ky, kz, free, cant, Emodel: mat.E, grade: g.grade, low: !!g.low, fy: g.fy, fu: g.fu, E, G, Lcy: ky * strong.L, Lcz: kz * lb, Lt: lb };
 }
 
 /** The braced lengths the piece d lies in: { s, sg = the piece's own part of it (what is checked), all = the diagram of the whole length (what Cb, C1 and Cm go by), Lb }. */
@@ -587,6 +595,10 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
       const free = [0, 1].map((c) => S.free.i[c] || S.free.j[c]);
       // free to sway at one end: K = 1 of the full length is not its buckling length (2 is, for a fixed foot)
       if (Math.min(...d.N) < -1 && ((free[1] && S.Lcy < 1.999 * S.free.L) || (free[0] && S.Lcz < 1.999 * S.free.L))) partial.add('free-end-k');
+      if (Math.min(...d.N) < -1 && S.lean.some(Boolean)) partial.add(sol.secondOrder ? 'sway-second' : 'sway');      // K = 1 in a frame that may sway, and nobody said it is braced
+      // held there only by a spring too soft to hold it: the true length is longer
+      const push = Math.max(0, -Math.min(...d.N)), bend = S.hollow ? 0 : maxAbs(d.My);
+      if ((push > 1 || bend > 1000) && (softSpring(S.run.ends, S.lb, push, bend, S.shape.d - S.shape.tf) || softSpring(S.runY.ends, S.runY.L, push))) partial.add('soft-spring');
       if (D.code === 'en' && !S.hollow && S.cant.includes(true) && maxAbs(d.My) > 1000) partial.add('free-end-ltb');      // EN 1993-1-1 gives no Mcr for a cantilever
       if (S.spliced && (Math.min(...d.N) < -1 || maxAbs(d.My) > 1000)) partial.add('spliced-length');
       const worst = r.checks.reduce((a, b) => (b.ratio > a.ratio ? b : a), { ratio: -1 });
@@ -606,7 +618,7 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
     if (main && !(row.util > 1)) { members.push({ ...row, status: 'not-checked', why: main.why, clause: main.clause, util: null, sets: [], check: null, partial: [...partial].filter((w) => w !== main.why), torsion: maxT, defl: service.length ? deflOf.get(partOf(m)) : null, grade: S.grade }); return; }
     row.defl = service.length ? deflOf.get(partOf(m)) : null;
     row.torsion = maxT;
-    row.fy = S.fy; row.grade = S.grade; row.L = S.L; row.lb = S.lb; row.Lcy = S.Lcy; row.Lcz = S.Lcz;
+    row.fy = S.fy; row.grade = S.grade; row.L = S.L; row.lb = S.lb; row.Lcy = S.Lcy; row.Lcz = S.Lcz; row.held = [S.run.ends, S.runY.ends]; row.lean = S.lean;
     row.partial = [...partial];
     row.status = row.util > 1 ? 'fail' : partial.size ? 'partial' : 'ok';
     members.push(row);
