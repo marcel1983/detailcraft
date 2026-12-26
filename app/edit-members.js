@@ -570,6 +570,7 @@ export function joinMembers(tx, ids) {
   if (order.some((m) => !m)) throw new Error(t('model.err.member-gone'));
   order.sort((p, q) => key(p) - key(q) || list.indexOf(p.id) - list.indexOf(q.id));
   let keep = order[0].id, splices = 0;
+  const out = new Set(tx.s.analysis?.leave || []), back = order.filter((m) => out.has(m.id)).length;      // joined with one that is in the analysis, a member left out of it is in it again
   const bent = order.filter((m) => m.camber).map((m) => ({ c: m.camber, l: len(sub(m.end, m.start)) })), had = bent.map((q) => q.c);
   if (order.some(isRolled)) {   // there is no one line to put them in order by: each time the one that is nearest to an end of what is joined already
     const ends = (m) => [m.start, m.end], near = (m) => { const K = tx.s.members.find((q) => q.id === keep); return Math.min(...ends(K).flatMap((p) => ends(m).map((q) => len(sub(p, q))))); }, left = order.slice(1);
@@ -580,7 +581,7 @@ export function joinMembers(tx, ids) {
     tx.updateMember(keep, { camber: wholeCamber(c, 0.0005 * bent.length * k) });
   }
   const now = tx.s.members.find((m) => m.id === keep).camber;
-  return { id: keep, joined: order.length, splices, camber: had.length ? [{ id: keep, was: had[0], now: [now] }] : [] };
+  return { id: keep, joined: order.length, splices, back: tx.s.analysis?.leave?.includes(keep) ? 0 : back, camber: had.length ? [{ id: keep, was: had[0], now: [now] }] : [] };
 }
 
 /** Built-up beams, bent plates and plates with an outline: one after another, each time one that meets what is joined already. Null: these are none of them. */
@@ -674,7 +675,7 @@ function joinTwo(tx, aId, bId) {
   }
   for (const [S, e] of [[A, eA], [B, eB]]) if (S.m.cuts.some((c) => c.end === e)) throw no('join-cut');
   const start = eA === 'end' ? a.start : b[other(eB)], end = eA === 'end' ? b[other(eB)] : a.end, zero = J ? 0 : along(start), L = J ? A.L + B.L + R.gap : along(end) - zero, b0 = J && (eA === 'end' ? A.L + R.gap : 0);
-  const shiftA = J ? (eA === 'end' ? 0 : B.L + R.gap) : -zero, toB = J ? (x) => b0 + (sx > 0 ? x : B.L - x) : (x) => along(b.start) - zero + sx * x;   // a place along b, along the joined line
+  const shiftA = J ? (eA === 'end' ? 0 : B.L + R.gap) : -zero, fromB = J ? 0 : along(b.start) - zero, toB = J ? (x) => b0 + (sx > 0 ? x : B.L - x) : (x) => fromB + sx * x;   // a place along b, along the joined line. Worked out now: `along` reads the line of a, which is another one once a is changed
   const newA = eA === 'end' ? A.a : eB === 'end' ? B.a : B.L - B.b;     // how far the steel starts behind the line, as at that end now
   const holes = a.holes.map((h) => ({ ...h, x: tidy(shiftA + A.a + h.x - newA) }));
   const turnA = (s) => (s.a === undefined ? s : { ...s, a: (180 - s.a) % 180 });
@@ -711,7 +712,7 @@ function joinTwo(tx, aId, bId) {
     if (xs.length && !(beam.studs = studsAt(a.studs && b.studs && a.studs.mode !== b.studs.mode ? { ...a.studs, mode: 'zones' } : a.studs || b.studs, xs, steel))) throw no('studs-fit');
     if (!xs.length) beam.studs = a.studs || b.studs;
   }
-  const loadsOf = joinLoads(state.analysis, a, b, A.L, B.L, shiftA, toB, L, apart, { x: sx, y: su, z: sv });
+  const ends = (m) => ({ id: m.id, start: [...m.start], end: [...m.end] }), loadsOf = joinLoads(state.analysis, ends(a), ends(b), A.L, B.L, shiftA, toB, L, apart, { x: sx, y: su, z: sv });
 
   const between = (w) => w.on.includes(a.id) && w.on.includes(b.id), hand = (state.welds || []).filter((w) => w.on.some((id) => id === a.id || id === b.id)), lines = new Map(hand.map((w) => [w.id, lineIn(w, state)]));
   for (const w of hand) if (w.on.includes(b.id) && !between(w)) { const l = lockedOther(state, locked, w.on.find((id) => id !== b.id).split('.')[0]); if (l) throw l; }
@@ -793,7 +794,7 @@ function joinLoads(analysis, a, b, LA, LB, shiftA, toB, L, apart, sign) {
       const m = x.on.member === a.id ? a : x.on.member === b.id ? b : null;
       if (!m) continue;
       if (x.on.a !== undefined) { x.on = { member: a.id, a: tidy(Math.max(0, m === b ? toB(x.on.a) : shiftA + x.on.a)) }; continue; }
-      if (x.fix && x.on.end === (m === a ? eA : eB) && (x.k || x.fix.some(Boolean))) { x.at = [...m[x.on.end]]; x.on = { member: a.id, a: tidy(joint) }; continue; }      // a support at the joint is in the middle of the joined one now
+      if (x.fix && x.on.end === (m === a ? eA : eB) && (x.k || x.fix.some(Boolean))) { x.at = [...m[x.on.end]]; x.on = { member: a.id, a: tidy(m === a ? joint : toB(eB === 'start' ? 0 : LB)) }; continue; }      // a support at the joint is in the middle of the joined one now
       if (x.on.end === (m === a ? eA : eB)) { x.at = [...m[x.on.end]]; delete x.on; } else if (m === b) x.on = { member: a.id, end: eA };   // one at the joint stays at that place
     }
     if (An.leave) { const both = An.leave.includes(a.id) && An.leave.includes(b.id); An.leave = An.leave.filter((k) => k !== b.id && (both || k !== a.id)); if (!An.leave.length) delete An.leave; }      // out only when both were

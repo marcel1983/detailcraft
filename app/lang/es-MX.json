@@ -8181,6 +8181,7 @@
   "edit.done.split": {"one": "Se dividió 1 miembro. Piezas: {pieces}.", "other": "Se dividieron {n} miembros. Piezas: {pieces}."},
   "edit.done.join": "Se unieron {n} miembros en uno de {len} mm.",
   "edit.done.join.splices": {"one": "Se quitó el empalme que había entre ellos.", "other": "Se quitaron {n} empalmes que había entre ellos."},
+  "edit.done.join.back": {"one": "1 de ellos estaba fuera del análisis: el miembro unido sí entra, con su peso y sus cargas. Si no debe entrar, déjelo fuera en Análisis, Marco.", "other": "{n} de ellos estaban fuera del análisis: el miembro unido sí entra, con su peso y sus cargas. Si no debe entrar, déjelo fuera en Análisis, Marco."},
   "edit.done.camber.trim": "Revise la contraflecha: queda como se dio ({list} mm), para una viga de otra longitud.",
   "edit.done.camber.split": "Revise la contraflecha: era de la viga completa, y cada pieza conserva su parte de la curva ({list} mm).",
   "edit.done.camber.join": "Revise la contraflecha: {now} mm, la misma curva en toda la longitud.",

@@ -97,6 +97,32 @@ const BEFORE = {"button": ["\"B1, W8x18\"", "\"Remove\"", "fa-assume-change=base
   await draw(); await draw(); eq(name().value, 'Dead lo', 'and once');
   m.undo(); P.modelChanged(); await draw(); eq(name().value, 'Dead', 'undone: what was typed before does not come back');
 }
+// ---- a colleague takes away the row before, or the row itself: what is half typed is never put in another one ----
+{
+  const { P, m, ids, put, choose } = T, root = document.body, draw = async () => { P.modelChanged(); root.replaceChildren(...P.panel()); await tick(); }, all = (s) => root.querySelectorAll(s), type = (e, v) => { e.focus(); e.value = v; e.dispatchEvent({ type: 'input', bubbles: true }); }, leave = () => { const e = document.activeElement; e?.dispatchEvent?.({ type: 'blur' }); }, A = () => m.state.analysis;
+  const change = (fn) => m.change('colleague', (tx) => { const a = structuredClone(tx.s.analysis); fn(a); tx.s.analysis = a; }), named = (k) => all('input').filter((q) => q.attrs['aria-label'] === k), blurAll = () => { for (const e of all('input')) e.dispatchEvent({ type: 'blur' }); };
+  const sup = (i, a) => ({ at: [0, 0, 0], fix: [false, false, true, false, false, false], on: { member: ids[i], a } }), pt = (i, P_, a) => ({ type: 'point', member: ids[i], dir: 'Z', P: P_, a });
+  const start = async () => { put({ supports: [sup(4, 2000), sup(5, 3000)], cases: [{ id: 'D', name: 'Dead', kind: 'dead', selfWeight: 1, loads: [pt(4, -1000, 1000), pt(4, -2000, 2000)] }, { id: 'L', name: 'Live', kind: 'live', selfWeight: 0, loads: [] }], combos: [{ id: 'C1', name: 'one', factors: [{ case: 'D', f: 1 }, { case: 'L', f: 1 }] }, { id: 'C2', name: 'two', factors: [{ case: 'D', f: 1.4 }] }], design: { code: 'none' } }); choose([ids[4]]); root.replaceChildren(); await draw(); };
+  const rows = [
+    ['the place of a support', () => all('[data-fa-sup-a]'), '2500', (a) => a.supports.splice(0, 1), () => A().supports.map((s) => s.on.a), [3000], [2500]],
+    ['a factor', () => named('Factor on Dead'), '5', (a) => a.combos.splice(0, 1), () => A().combos.map((c) => c.factors[0].f), [1.4], [5]],
+    ['the name of a combination', () => named('Combination name'), 'mine', (a) => a.combos.splice(0, 1), () => A().combos.map((c) => c.name), ['two'], ['mine']],
+    ['the name of a case', () => named('Case name'), 'mine', (a) => { a.cases.splice(0, 1); }, () => A().cases.map((c) => c.name), ['Live'], ['mine']],
+    ['the place of a load', () => all('[data-fa-point-at]'), '1500', (a) => a.cases[0].loads.splice(0, 1), () => A().cases[0].loads.map((l) => l.a), [2000], [1500]],
+  ];
+  for (const [what, fields, v, drop, now, kept, taken] of rows) {
+    await start(); eq(fields().length, 2, what + ': two rows'); type(fields()[0], v); change(drop); await draw(); ok(document.activeElement !== fields()[0], what + ': the keyboard is not put in the other one'); blurAll(); eq(now(), kept, what + ': its row is gone, the other one keeps its own');
+    await start(); type(fields()[1], v); change(drop); await draw(); eq(fields()[0].value, v, what + ': the row before is gone, what is typed is still there'); ok(document.activeElement === fields()[0], what + ': with the keyboard'); blurAll(); eq(now(), taken, what + ': and is taken for it');
+  }
+  // the factor of a case that is taken away, beside that of another one with the same name
+  await start(); change((a) => { a.cases[1].name = 'Dead'; }); await draw(); type(named('Factor on Dead')[0], '7'); change((a) => { a.cases.splice(0, 1); for (const c of a.combos) c.factors = c.factors.filter((f) => f.case !== 'D'); }); await draw(); blurAll(); eq(A().combos[0].factors, [{ case: 'L', f: 1 }], 'nor in the column of another case');
+  // the springs of the column that is selected
+  await start(); choose([ids[0]]); await draw(); type(all('[data-fa-spring]')[0], '9'); choose([ids[1]]); await draw(); blurAll(); ok(!A().supports.some((s) => s.k), 'a spring half typed for one column is not given to the next one selected');
+  // an edit of one's own keeps the keyboard in its row, though the row now says something else
+  await start(); { const f = all('[data-fa-sup-a]')[1]; type(f, '3500'); f.dispatchEvent({ type: 'change', bubbles: true }); await draw(); eq(A().supports[1].on.a, 3500, 'moved'); ok(document.activeElement === all('[data-fa-sup-a]')[1], 'the keyboard is still there'); }
+  // what is open in a row stays with it
+  await start(); all('[data-fa-sup-holds]')[1].open = true; change((a) => a.supports.splice(0, 1)); await draw(); ok(all('[data-fa-sup-holds]')[0].open, 'what a support holds is still open'); await start(); all('[data-fa-sup-holds]')[1].open = false; all('[data-fa-sup-holds]')[0].open = true; change((a) => a.supports.splice(0, 1)); await draw(); ok(!all('[data-fa-sup-holds]')[0].open, 'and that of another one is not opened');
+}
 // the words are in the three languages
 for (const l of ['es-MX', 'es-ES']) eq(Object.keys(words.en).filter((k) => k.startsWith('frame.step.') && !words[l][k]), [], 'words in ' + l);
 

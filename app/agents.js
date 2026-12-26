@@ -301,18 +301,19 @@ export function detailTools(app) {
     },
     {
       name: 'frame_break', group: 'read', title: 'What breaks first',
-      description: 'Finds what gives way first in the analyzed frame: the strength combination that governs, the weakest member, how far the loads can grow before the first member reaches its limit, and the weakest end plate or shear tab where its bolts\' shear strength is known (AISC 360-16 J3.6). Needs a design code and strength combinations in the Analysis tab; runs the analysis if needed. Findings come worst first. Changes nothing.',
+      description: 'Finds what gives way first in the analyzed frame: the strength combination that governs, the weakest member, how far the loads can grow before the first member reaches its limit, and the weakest end plate or shear tab where its bolts\' shear strength is known (AISC 360-16 J3.6). Needs a design code and strength combinations in the Analysis tab; runs the analysis if needed. Findings come worst first. notChecked counts the connections and members that nothing was found about; membersLeftOut are those the person left out of the analysis: they are not in it. Changes nothing.',
       inputSchema: obj({}),
       run: async () => {
         const an = app.analysis ? app.analysis() : null;
         if (!an || !an.runBreak) throw new ToolError('unsupported', 'Break it is not available in this window.', { next: ['Open the Analysis tab in DetailCraft.'] });
         const r = await an.runBreak();
         if (!r || r.ok === false) throw new ToolError('invalid_argument', 'Break it could not run: ' + String((r && r.error) || 'no result') + '.', { next: ['Choose a design code and make the strength combinations in the Analysis tab (Design checks), then try again.'] });
-        const f = r.findings.slice(0, LIMIT);
+        const f = r.findings.slice(0, LIMIT), open = r.unchecked || [], left = (an.result?.frame?.left?.members || []).map((id) => { const m = M().state.members.find((q) => q.id === id); return m?.name || id; });
         return { first: f[0] ? { kind: f[0].kind, subject: f[0].subject.label || f[0].subject.id, util: r1(f[0].util), factor: r1(f[0].factor) } : null,
           findings: f.map((x) => ({ kind: x.kind, subject: x.subject.label || x.subject.id, util: x.util === null || x.util === undefined ? null : Math.round(x.util * 1000) / 1000, factor: x.factor === null || x.factor === undefined ? null : Math.round(x.factor * 100) / 100, failing: !!x.failing, clause: x.clause || null })),
-          combo: r.combo ? { name: r.combo.name, util: Math.round(r.combo.util * 1000) / 1000, member: r.combo.member } : null,
-          reserve: r.reserve ? { factor: r.reserve.factor === null ? null : Math.round(r.reserve.factor * 100) / 100, bounded: r.reserve.bounded !== false } : null, notChecked: r.notChecked.length };
+          combo: r.combo ? { name: r.combo.name, util: Math.round(r.combo.util * 1000) / 1000, member: r.combo.part || r.combo.member } : null,
+          reserve: r.reserve ? { factor: r.reserve.factor === null ? null : Math.round(r.reserve.factor * 100) / 100, bounded: r.reserve.bounded !== false } : null, notChecked: r.notChecked.length + open.length + left.length,
+          ...(open.length ? { membersNotChecked: open.slice(0, LIMIT).map((q) => q.ref || q.id) } : {}), ...(left.length ? { membersLeftOut: left.slice(0, LIMIT) } : {}) };
       },
     },
     {
@@ -585,7 +586,7 @@ export function detailTools(app) {
       name: 'member_join', group: 'edit', rollbackPreview: true, title: 'Join members',
       description: 'Makes one member of two or more that lie end to end in one line with the same type, profile, material, phase and rotation. A splice between them is removed; any other connection, cope or end cut at the joint must be removed first. Shear studs stay in place when both have the same kind. Two cambers are joined when they are one curve (camberToCheck), else refused. One undo step.',
       inputSchema: obj({ ids: { ...IDS, minItems: 2 } }, ['ids']),
-      run: (a) => { known(a.ids); const r = step('join members', (tx) => joinMembers(tx, a.ids)); return { member: describeRef({ kind: 'member', id: r.id }), joined: r.joined, splicesRemoved: r.splices, ...beamNotes(r) }; },
+      run: (a) => { known(a.ids); const r = step('join members', (tx) => joinMembers(tx, a.ids)); return { member: describeRef({ kind: 'member', id: r.id }), joined: r.joined, splicesRemoved: r.splices, ...(r.back ? { backInAnalysis: r.back } : {}), ...beamNotes(r) }; },
     },
     {
       name: 'hole_array_add', group: 'edit', rollbackPreview: true, title: 'Add an array of holes',

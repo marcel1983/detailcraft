@@ -77,7 +77,7 @@ export function mountEdit(ctx) {
     if (!r) return;
     setSelection(refs([r.id]));
     const m = ST.model.member(r.id);
-    print(tr('edit.done.join', { n: r.joined, len: mm(isRolled(m) ? lookOn(m).L : Math.hypot(...[0, 1, 2].map((i) => m.end[i] - m.start[i]))) }) + (r.splices ? ' ' + tr('edit.done.join.splices', { n: r.splices }) : '') + beams(r, 'join') + ' ' + tr('xf.undo.hint'));
+    print(tr('edit.done.join', { n: r.joined, len: mm(isRolled(m) ? lookOn(m).L : Math.hypot(...[0, 1, 2].map((i) => m.end[i] - m.start[i]))) }) + (r.splices ? ' ' + tr('edit.done.join.splices', { n: r.splices }) : '') + (r.back ? ' ' + tr('edit.done.join.back', { n: r.back }) : '') + beams(r, 'join') + ' ' + tr('xf.undo.hint'));
   }
   function holes(ids) {
     const f = forms.holes;

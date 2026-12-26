@@ -8,17 +8,34 @@
  *
  * Kept: which <details> are open; what is typed and not yet taken (a field is taken when it is left, so it is taken then); the field or button that has the keyboard, with its
  * cursor; how far a wide table is moved sideways. A control is known again by its data marks, its name or its words, and its place among those that are the same.
+ *
+ * What is typed is never put in a field of something else. Where a field is one of a row (or of what is selected), the row has `data-fa-of`: what it is about (the id of a case, a support with its place), not its
+ * number in the list. When that row is gone, or another one of the same words came or went, what was half typed goes with it, and the keyboard is not put in the field that took its place.
  */
 import { STEPS, stepText } from './frame-steps.js';
 
 const CONTROL = 'button, input, select, textarea, summary, a', all = (nodes, s) => nodes.flatMap((q) => [...(q.matches?.(s) ? [q] : []), ...(q.querySelectorAll?.(s) || [])]);
-/** What an element is known by, before its place among the same ones. */
-function nameOf(e) {
-  const marks = [...(e.attributes ? [...e.attributes].map((q) => [q.name, q.value]) : Object.entries(e.attrs || {}))].filter(([k]) => k.startsWith('data-') && k !== 'data-fa-step-state').map(([k, v]) => k + '=' + v).sort().join('|');
+/** A data mark in a row that says what it is about: without the number of the row, which is another one when a row before it goes. */
+const bare = (k, v) => (k === 'data-fa-point-at' ? '' : v.replace(/^\d+/, ''));
+/** What an element is known by, before its place among the same ones. of: what its row is about. */
+function nameOf(e, of = null) {
+  const marks = [...(e.attributes ? [...e.attributes].map((q) => [q.name, q.value]) : Object.entries(e.attrs || {}))].filter(([k]) => k.startsWith('data-') && k !== 'data-fa-step-state').map(([k, v]) => k + '=' + (of === null ? v : bare(k, v))).sort().join('|');
   if (marks) return e.tagName + ':' + marks;
   if (e.tagName === 'SUMMARY') return 'SUMMARY:' + nameOf(e.parentNode);
   if (e.tagName === 'DETAILS') return 'DETAILS:' + (e.querySelector('summary')?.textContent || '');
   return e.tagName + ':' + (e.getAttribute('aria-label') || (e.closest('label') || e).textContent || '');
+}
+/** Map(what it is → element), for controls: { e, key, same (how many are called so), place, n (its place in the list whatever its row is about, and how many there are) }. */
+function controls(list) {
+  const out = new Map(), n = new Map(), up = (k) => { n.set(k, (n.get(k) || 0) + 1); return n.get(k) - 1; };
+  for (const e of list) { const of = e.closest('[data-fa-of]')?.getAttribute('data-fa-of') ?? null, name = nameOf(e, of), own = 'of ' + of + ' ' + name, q = { e, of, own, name, key: own + '#' + up(own), place: name + '#' + up(name) }; out.set(q.key, q); }
+  for (const q of out.values()) Object.assign(q, { same: n.get(q.own), n: n.get(q.name) });
+  return out;
+}
+/** The control that is `was` now: the one of the same thing; for the keyboard also (loose) the one in its place, when no row came or went or it is a button; and for what is open. */
+function sameOne(ctl, was, loose = false) {
+  const q = ctl.get(was.key); if (q && q.same === was.same) return q.e;
+  return loose ? [...ctl.values()].find((x) => x.place === was.place && (x.n === was.n || x.e.tagName === 'BUTTON' || (x.e.tagName === 'DETAILS' && was.of === null)))?.e : undefined;
 }
 function named(list) { const n = new Map(), out = new Map(); for (const e of list) { const k = nameOf(e), i = n.get(k) || 0; n.set(k, i + 1); out.set(k + '#' + i, e); } return out; }
 
@@ -30,11 +47,12 @@ export function stepsPanel({ el, t }) {
 
   function take() {
     if (!last.length || !last[0].querySelectorAll) return null;
-    const open = new Map([...named(all(last, 'details'))].map(([k, e]) => [k, e.open])), ctl = named(all(last, CONTROL)), wide = new Map([...named(all(last, '.fa-wrap'))].filter(([, e]) => e.scrollLeft).map(([k, e]) => [k, e.scrollLeft]));
+    const open = [...controls(all(last, 'details')).values()].map((q) => ({ ...q, open: q.e.open })), ctl = controls(all(last, CONTROL)), wide = new Map([...named(all(last, '.fa-wrap'))].filter(([, e]) => e.scrollLeft).map(([k, e]) => [k, e.scrollLeft]));
     let at = null; const half = [], on = doc?.activeElement;
-    for (const [key, e] of ctl) {
-      if (typed.has(e)) { half.push({ key, value: e.value }); typed.delete(e); }
-      if (e === on && (!hand || e === hand || e.contains(hand))) { at = { key }; try { at.sel = [e.selectionStart, e.selectionEnd]; } catch { /* no cursor in this kind of field */ } }
+    for (const q of ctl.values()) {
+      const { e } = q, was = typed.has(e);
+      if (was) { half.push({ ...q, value: e.value }); typed.delete(e); }
+      if (e === on && (!hand || e === hand || e.contains(hand))) { at = { ...q, half: was }; try { at.sel = [e.selectionStart, e.selectionEnd]; } catch { /* no cursor in this kind of field */ } }
     }
     return { open, half, wide, at };
   }
@@ -44,20 +62,20 @@ export function stepsPanel({ el, t }) {
     e.addEventListener('blur', () => { if (typed.has(e)) { typed.delete(e); e.dispatchEvent(new Event('change', { bubbles: true })); } });
   }
   function put(nodes, was) {
-    for (const [k, e] of named(all(nodes, 'details'))) if (was?.open.has(k)) e.open = was.open.get(k);
+    if (was) { const now = controls(all(nodes, 'details')); for (const o of was.open) { const e = sameOne(now, o, true); if (e) e.open = o.open; } }
     if (!last.length) { const d = nodes.find((q) => q.getAttribute?.('data-fa-step') === STEPS[0]); if (d) d.open = true; }
     for (const q of nodes) { q.addEventListener?.('input', (e) => typed.add(e.target)); q.addEventListener?.('change', (e) => typed.delete(e.target), true); }      // before the field's own: it may draw the panel again at once
     if (!was) return;
-    const ctl = was.half.length || was.at ? named(all(nodes, CONTROL)) : null;
-    for (const h of was.half) { const e = ctl.get(h.key); if (e && e.value !== h.value) again(e, h.value); }
+    const ctl = was.half.length || was.at ? controls(all(nodes, CONTROL)) : null, on = was.at && sameOne(ctl, was.at, !was.at.half);
+    for (const h of was.half) { const e = sameOne(ctl, h); if (e && e.value !== h.value) again(e, h.value); }
     if (!was.at && !was.wide.size) return;
     const way = tab;
     queueMicrotask(() => {      // now it is on the page
       for (const [k, e] of was.wide.size ? named(all(nodes, '.fa-wrap')) : []) if (was.wide.has(k)) e.scrollLeft = was.wide.get(k);
-      let e = was.at && ctl.get(was.at.key); if (!e || !e.isConnected || (doc.activeElement && doc.activeElement !== doc.body)) return;
-      if (way) { const shown = [...ctl.values()].filter((q) => !q.disabled && (q === e || q.offsetParent)), next = shown[shown.indexOf(e) + way]; if (next) e = next; }      // it was left with Tab: go on to the next one
+      let e = on; if (!e || !e.isConnected || (doc.activeElement && doc.activeElement !== doc.body)) return;
+      if (way) { const shown = [...ctl.values()].map((q) => q.e).filter((q) => !q.disabled && (q === e || q.offsetParent)), next = shown[shown.indexOf(e) + way]; if (next) e = next; }      // it was left with Tab: go on to the next one
       e.focus({ preventScroll: !way });
-      if (e === ctl.get(was.at.key) && was.at.sel?.[0] !== null && was.at.sel) try { e.setSelectionRange(...was.at.sel); } catch { /* as above */ }
+      if (e === on && was.at.sel?.[0] !== null && was.at.sel) try { e.setSelectionRange(...was.at.sel); } catch { /* as above */ }
     });
   }
 

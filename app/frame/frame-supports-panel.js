@@ -47,7 +47,7 @@ export function supportsPanel({ el, t, C, host, head, btn, link, sel, field, not
         put((o) => { o.at = q.at; o.on = q.on; });
       } }), ' ' + mark + ' ' + ptText(s.at));
     const names = DOF.map((_, d) => t('frame.dof.' + d)), held = names.filter((_, d) => s.fix[d]);
-    return el('tr', { 'data-fa-sup-row': String(i), ...(why ? { 'data-fa-sup-why': why.kind } : {}) },
+    return el('tr', { 'data-fa-sup-row': String(i), 'data-fa-of': JSON.stringify(s.on || s.at), ...(why ? { 'data-fa-sup-why': why.kind } : {}) },
       td(m ? link(nameOf(id), () => host.select(id)) : id || '–'),
       el('td', {}, place, why ? el('p', { className: 'fa-warn' }, why.text) : null),
       el('td', {}, sel(kind, [...KINDS.filter((k) => k !== 'free' || !mid).map((k) => [k, kindName(k)]), ...(kind === 'own' || kind === 'spring' || (mid && kind === 'free') ? [[kind, kindName(kind)]] : [])], (v) => { if (v !== 'own' && v !== 'spring') put((o) => { o.fix = fixOf(v, dir); delete o.k; }); }, { 'aria-label': t('frame.sup.kind') + ' · ' + nameOf(id || ''), 'data-fa-sup-kind': String(i) }),

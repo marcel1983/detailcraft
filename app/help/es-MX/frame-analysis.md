@@ -2,7 +2,7 @@
 title: Analizar el marco
 summary: Fuerzas, reacciones y deflexiones de vigas, columnas y contraventeos tal como están dibujados, bajo casos de carga y combinaciones que defina. Una ayuda de análisis, no una revisión de código; las revisiones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de marco, método de rigideces, cargas, caso de carga, combinación, carga muerta, carga viva, peso propio, reacciones, momento flector, cortante, fuerza axial, deflexión, forma deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: d3bc3154
+from: d444afad
 ---
 
 La pestaña {{ui:Análisis}} en la parte inferior encuentra las fuerzas en cada viga, columna y contraventeo del modelo, las reacciones en las bases de las columnas y cuánto se flexionan los miembros, para las cargas que usted indique.
@@ -61,7 +61,7 @@ Si el marco puede moverse sin flexionar nada (un mecanismo, como bases articulad
 
 **Un apoyo en cualquier lugar.** Las bases de las columnas siguen la regla de arriba. Para sujetar un miembro en otro lugar, abra {{ui:Marco}}, seleccione uno o varios miembros y, en {{ui:Apoyos puestos a mano}}, elija el inicio, el final o {{ui:A una distancia}} (mm desde su inicio) y {{ui:Qué sujeta}}: empotrado, articulado, deslizante en X, Y o Z, o libre, que quita la base que dan las reglas. Pulse {{ui:Poner apoyo}}. La lista los muestra todos; ahí puede cambiar o quitar cada uno.
 
-En medio de un miembro, el cálculo lo corta en el apoyo y el modelo no cambia. Las fuerzas, la deflexión y las revisiones se siguen dando para el miembro completo. El apoyo va con su miembro cuando usted lo mueve, gira, refleja o copia, y se queda en el mismo lugar de él cuando el miembro se corta o se recorta. Si su miembro o su lugar ya no existen, los resultados lo dicen y dan la forma de quitarlo. Ejemplo: una viga de 6 m con 10 kN/m, sujeta en sus extremos y a 2 m del inicio, da 2.5, 41.25 y 16.25 kN cuando los tres apoyos no se hunden.
+En medio de un miembro, el cálculo lo corta en el apoyo y el modelo no cambia. Las fuerzas, la deflexión y las revisiones se siguen dando para el miembro completo. El apoyo va con su miembro cuando usted lo mueve, gira, refleja o copia, y se queda en el mismo lugar de él cuando el miembro se corta, se une o se recorta. Un apoyo sujeta en X, Y y Z: si gira un miembro a otro ángulo, lo que sujetan sus apoyos queda como estaba y el programa le avisa que los revise. Si su miembro o su lugar ya no existen, los resultados lo dicen y dan la forma de quitarlo. Ejemplo: una viga de 6 m con 10 kN/m, sujeta en sus extremos y a 2 m del inicio, da 2.5, 41.25 y 16.25 kN cuando los tres apoyos no se hunden.
 
 **Dejar fuera un miembro.** Selecciónelo y pulse {{ui:Dejar fuera los miembros seleccionados}}: un pasamanos o una correa que solo está dibujada no tiene por qué detener el marco. Sigue en el modelo, en los planos y en las listas, pero el cálculo se hace sin su rigidez, su peso, sus cargas, su base ni sus revisiones, y sin los apoyos puestos en él. No se inventa nada en su lugar: una columna que se apoyaba en él no recibe una base. Una carga en un nudo se queda mientras haya ahí otro miembro. {{ui:Devolver}} lo deshace.
 

@@ -101,7 +101,7 @@ const springs = (a) => { if (!Array.isArray(a) || a.length !== 6) return null; c
 /** The member end a support or a point load was put on, or null. */
 const boundTo = (o) => { const member = txt(o?.member, 40); return member && (o.end === 'start' || o.end === 'end') ? { on: { member, end: o.end } } : null; };
 /** A support's member, with the place along it when it is not at an end (frame-supports.js), or null. */
-const heldBy = (o) => { const member = txt(o?.member, 40), a = o?.end === undefined ? fin(o?.a ?? NaN, 0, 1e7) : null; return member && a !== null ? { on: { member, a } } : boundTo(o); };
+const heldBy = (o) => { const member = txt(o?.member, 40), a = o?.end === undefined && typeof o?.a === 'number' ? fin(o.a, 0, 1e7) : null; return member && a !== null ? { on: { member, a } } : boundTo(o); };
 const flags = (a) => (Array.isArray(a) && a.length === 6 ? a.map((x) => x === true || x === 1) : null);
 
 /** Untrusted analysis settings (from a model file, an IFC property, the clipboard) → clean, or null. Members are named
@@ -303,7 +303,7 @@ export function framePanel(host) {
     const keys = Object.keys(out.sol.results);
     if (!keys.includes(setKey)) setKey = keys.find((k) => k.startsWith('combo:')) || keys[0] || '';
     draw();
-    host.print(t('frame.ui.ran', { members: out.frame.model.members.length, dofs: out.sol.dofs, ms: result.ms }));
+    host.print(t('frame.ui.ran', { members: drawnIn(out.frame), dofs: out.sol.dofs, ms: result.ms }) + (leftWords() && ' ' + leftWords()));
     conc?.publish();
     rerender();
     return result;
@@ -327,6 +327,7 @@ export function framePanel(host) {
   }
   const dropLost = (q) => change(t(q.leave ? 'frame.leave.forget' : 'frame.ui.undo-load-remove'), (x) => { if (q.leave) x.leave = (x.leave || []).filter((id) => id !== q.leave); else if (q.support !== undefined) x.supports.splice(q.support, 1); else x.cases.find((c) => c.id === q.case)?.loads.splice(q.i, 1); });
   const pointOf = (nodeId) => { const n = result?.frame?.nodes?.find((x) => x.id === nodeId); return n ? ptText(n.p) : nodeId || ''; };
+  const drawnIn = (frame) => [...frame.parts.values()].filter((l) => l.length).length;      // the members as drawn: one cut at a joint or at a support in its middle is one
   const loose = () => looseEnds(result?.frame), leftNow = () => result?.frame?.left?.members.length || 0, leftWords = () => leftText(result?.frame?.left, t, nameOf), distText = (mm) => lenText(mm) + ' ' + (L ? L.mark() : 'mm');      // i18n-ignore: a unit
   /** The loose ends, nearest first, each with the member it stops short of. Only shown: nothing is joined for the person. */
   function looseBlock() {
@@ -451,18 +452,18 @@ export function framePanel(host) {
   function casesBlocks() {
     const a = current();
     const nextId = (list, p) => { let k = list.length + 1; while (list.some((x) => x.id === p + k)) k++; return p + k; };
-    const caseRows = a.cases.map((c, i) => el('tr', {},
+    const caseRows = a.cases.map((c, i) => el('tr', { 'data-fa-of': c.id },
       el('td', {}, el('input', { type: 'text', className: C.input, value: c.name, 'aria-label': t('frame.ui.f-casename'), onchange: (e) => change(t('frame.ui.undo-case'), (x) => { x.cases[i].name = e.target.value; }) })),
       el('td', {}, sel(c.kind, CASE_KINDS.map((k) => [k, t('frame.kind.' + k)]), (v) => change(t('frame.ui.undo-case'), (x) => { x.cases[i].kind = v; }), { 'aria-label': t('frame.ui.col-kind') })),
       el('td', {}, el('input', { type: 'checkbox', checked: !!c.selfWeight, 'aria-label': t('frame.ui.col-self'), onchange: (e) => change(t('frame.ui.undo-case'), (x) => { x.cases[i].selfWeight = e.target.checked ? 1 : 0; }) })),
       td(String(c.loads.length), true),
       el('td', {}, c.kind === 'other' && !a.combos.some((q) => q.factors.some((f) => f.case === c.id && f.f)) ? el('span', { className: 'fa-lead', 'data-fa-case-alone': c.id }, t('frame.case.other-note')) : null),
       el('td', {}, a.cases.length > 1 ? link(t('frame.ui.remove'), () => change(t('frame.ui.undo-case-remove'), (x) => { const id = x.cases[i].id; x.cases.splice(i, 1); for (const cb of x.combos) cb.factors = cb.factors.filter((f) => f.case !== id); })) : null)));
-    const comboRows = a.combos.map((cb, i) => el('tr', {},
+    const comboRows = a.combos.map((cb, i) => el('tr', { 'data-fa-of': cb.id + ' ' + cb.name },
       el('td', {}, el('input', { type: 'text', className: C.input, value: cb.name, 'aria-label': t('frame.ui.f-comboname'), onchange: (e) => change(t('frame.ui.undo-combo'), (x) => { x.combos[i].name = e.target.value; }) })),
       ...a.cases.map((c) => {
         const f = cb.factors.find((x) => x.case === c.id);
-        return el('td', {}, el('input', { type: 'text', inputMode: 'decimal', className: C.input + ' fa-factor', value: f ? String(f.f) : '', 'aria-label': t('frame.ui.f-factor', { name: c.name }),
+        return el('td', { 'data-fa-of': cb.id + ' ' + cb.name + ' ' + c.id }, el('input', { type: 'text', inputMode: 'decimal', className: C.input + ' fa-factor', value: f ? String(f.f) : '', 'aria-label': t('frame.ui.f-factor', { name: c.name }),
           onchange: (e) => change(t('frame.ui.undo-combo'), (x) => {
             const v = Number(String(e.target.value).replace(',', '.'));
             const fs = x.combos[i].factors.filter((q) => q.case !== c.id);
@@ -655,7 +656,7 @@ export function framePanel(host) {
       total ? note(t('frame.total.about')) : null,
       totalLoads(a),
       listed.length ? table([t('frame.ui.col-case'), t('frame.ui.col-member'), t('frame.ui.col-load'), ''], [], listed.map(({ c, l, i, id }) => el('tr', {},
-        td(c.name), td(host.member(id)?.label || id), td(l.type === 'point' ? el('span', {}, loadText(l), atField(c, l, i, id)) : loadText(l)),
+        td(c.name), td(host.member(id)?.label || id), td(l.type === 'point' ? el('span', { 'data-fa-of': c.id + ' ' + JSON.stringify(l) }, loadText(l), atField(c, l, i, id)) : loadText(l)),
         el('td', {}, link(t('frame.ui.remove'), () => change(t('frame.ui.undo-load-remove'), (x) => { x.cases.find((q) => q.id === c.id).loads.splice(i, 1); })))))) : null,
       nodeLoads(a),
       host.floorLoads ? floorBlock(a) : null);
@@ -695,7 +696,7 @@ export function framePanel(host) {
   }
   /** One selected member's own end releases and, for a column, its own base. */
   function endsBlock(ids) {
-    const a = current(), ms = ids.map((id) => host.member(id)).filter(Boolean), block = (...x) => el('div', { className: C.block + ' fa-ends' }, head(t('frame.step.ends')), ...x);
+    const a = current(), ms = ids.map((id) => host.member(id)).filter(Boolean), block = (...x) => el('div', { className: C.block + ' fa-ends', 'data-fa-of': ids.join(' ') }, head(t('frame.step.ends')), ...x);
     if (!ms.length) return block(note(t('frame.step.ends-pick')));
     const many = ms.length > 1;
     const withMixed = (v, opts) => v === 'mixed' ? [['mixed', t('frame.ui.end-mixed')], ...opts] : opts;
@@ -749,7 +750,7 @@ export function framePanel(host) {
     const res = checkWelds(result.frame.model, result.sol, groups, { code: D.code, grade: D.grade, na: D.na, fexx: wset.fexx });
     weld = { version: host.version(), res };
     if (!res.ok) { host.print(stopText() || t('frame.weld.err.' + res.error)); rerender(); return; }
-    host.print(t('frame.weld.counts-text', { n: res.counts.groups - res.counts.notChecked, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.counts.combos }));
+    host.print(t('frame.weld.counts-text', { n: res.counts.groups - res.counts.notChecked, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.counts.combos }) + (leftWords() && ' ' + leftWords()));
     rerender();
   }
   function weldBlock() {
@@ -763,6 +764,7 @@ export function framePanel(host) {
     const res = weldNow();
     if (!res) { out.push(note(weld && weld.version !== host.version() ? t('frame.des.stale') : t('frame.weld.none-yet'), { 'data-fa-weld-state': '' })); return el('div', { className: C.block + ' fa-weld' }, ...out); }
     out.push(note(t('frame.weld.counts-text', { n: res.counts.groups - res.counts.notChecked, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.counts.combos }), { 'data-fa-weld-summary': '' }));
+    if (leftWords()) out.push(note(leftWords(), { className: C.note + ' fa-warn', 'data-fa-weld-left': '' }));      // its welds are not in the table
     const rows = [...res.groups].sort((x, y) => (y.util ?? -1) - (x.util ?? -1));
     out.push(table([t('frame.weld.group'), t('frame.rep.member'), t('frame.weld.end'), t('frame.des.util'), t('frame.des.state'), t('frame.des.governs')], [3], rows.map((g) => el('tr', { 'data-fa-weld-row': g.status },
       td(g.id), td(g.member), td(g.end), el('td', { className: 'n' }, pct(g.util)), td(t('frame.des.st.' + g.status)),
@@ -810,7 +812,7 @@ export function framePanel(host) {
     if (away) out.push(note(leftWords(), { className: C.note + ' fa-warn', 'data-fa-break-left': '' }));
     if (res.unchecked.length) out.push(note(t('frame.break.unchecked', { list: res.unchecked.slice(0, 20).map((q) => nameOf(q.id)).join(', ') + (res.unchecked.length > 20 ? ' …' : '') }), { className: C.note + ' fa-warn', 'data-fa-break-unchecked': '' }));
     if (result?.frame?.model.members.some((m) => m.bent)) out.push(note(t('frame.break.curved'), { 'data-fa-break-curved': '' }));
-    if (res.combo) out.push(note(t('frame.break.combo', { name: res.combo.name, util: pct(res.combo.util), member: host.member(res.combo.member)?.label || res.combo.member || '' }), { 'data-fa-break-combo': '' }));
+    if (res.combo) out.push(note(t('frame.break.combo', { name: res.combo.name, util: pct(res.combo.util), member: nameOf(res.combo.part || res.combo.member || '') }), { 'data-fa-break-combo': '' }));
     if (r && r.factor !== null) out.push(note(t(r.bounded === false ? 'frame.break.reserve-unbounded' : 'frame.break.reserve', { f: Number((r.bounded === false ? r.atLeast : r.factor).toPrecision(3)) }), { 'data-fa-break-reserve': '' }));
     out.push(table([t('frame.break.col-what'), t('frame.des.util'), t('frame.break.col-factor'), t('frame.des.state')], [1, 2], res.findings.map((f) => el('tr', { 'data-fa-break-row': f.kind + ':' + (f.failing ? 'fail' : 'ok') },
       el('td', {}, t('frame.break.kind-' + f.kind) + ': ' + (f.subject.label || f.subject.id)), el('td', { className: 'n' }, f.util === null || f.util === undefined ? '' : pct(f.util)),
@@ -992,7 +994,7 @@ export function framePanel(host) {
       mode === 'deflected' ? field(t('frame.ui.f-scale'), sel(String(scale), [['0', t('frame.ui.scale-auto')], ...[1, 10, 50, 100, 500].map((s) => [String(s), t('frame.ui.scale-times', { s })])], (v) => { scale = Number(v); draw(); rerender(); }, { 'data-fa-scale': '' })) : null));
     const R = sol.results[setKey];
     const shown = result.shown;
-    out.push(note(t('frame.ui.summary', { nodes: result.frame.model.nodes.length, members: result.frame.model.members.length, dofs: sol.dofs, ms: result.ms, fz: KN(-R.applied[2]), rz: KN(R.reacted[2]) })
+    out.push(note(t('frame.ui.summary', { nodes: result.frame.model.nodes.length, members: drawnIn(result.frame), dofs: sol.dofs, ms: result.ms, fz: KN(-R.applied[2]), rz: KN(R.reacted[2]) })
       + (mode === 'deflected' && shown?.scale ? ' ' + t('frame.ui.scale-used', { s: shown.scale >= 10 ? Math.round(shown.scale) : Number(shown.scale.toPrecision(2)) }) : ''), { 'data-fa-summary': '' }));
     if (R.second) out.push(note(t('frame.so.passes', { n: R.second.iterations, seg: R.second.segments }) + ' ' + (R.second.sway ? t('frame.so.sway', { a: R.second.sway.ratio.toFixed(3), z: distText(R.second.sway.z), dir: R.second.sway.dir }) : t('frame.so.no-sway')), { 'data-fa-second-result': R.second.sway ? R.second.sway.ratio.toFixed(3) : '' }));
     for (const w of [...(result.frame.warnings || []).slice(0, 8), ...sol.warnings.slice(0, 6)]) out.push(note(frameWarn(w), { 'data-fa-warn': w.code, className: C.note + ' fa-warn' }));

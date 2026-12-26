@@ -8309,6 +8309,7 @@
   "edit.done.split": {"one": "Split 1 member. Pieces: {pieces}.", "other": "Split {n} members. Pieces: {pieces}."},
   "edit.done.join": "Joined {n} members into one, {len} mm long.",
   "edit.done.join.splices": {"one": "The splice between them was removed.", "other": "{n} splices between them were removed."},
+  "edit.done.join.back": {"one": "1 of them was left out of the analysis: the joined member is in it, with its weight and its loads. If it should not be, leave it out in Analysis, Frame.", "other": "{n} of them were left out of the analysis: the joined member is in it, with its weight and its loads. If it should not be, leave it out in Analysis, Frame."},
   "edit.done.camber.trim": "Check the camber: it stays as it was given ({list} mm), for a beam of another length.",
   "edit.done.camber.split": "Check the camber: it was for the whole beam, and each piece keeps its part of the curve ({list} mm).",
   "edit.done.camber.join": "Check the camber: {now} mm, the same curve over the whole length.",

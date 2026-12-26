@@ -2,7 +2,7 @@
 title: Analizar el pórtico
 summary: Esfuerzos, reacciones y flechas de las vigas, pilares y riostras tal como están dibujados, bajo las hipótesis y combinaciones de carga que defina. Una ayuda para el análisis, no una comprobación normativa; las comprobaciones de diseño son un paso aparte.
 keywords: análisis, análisis estructural, análisis de pórticos, método de la rigidez, cargas, hipótesis de carga, combinación, carga permanente, sobrecarga, peso propio, reacciones, momento flector, cortante, esfuerzo axil, flecha, deformada, apoyos, articulado, empotrado, liberación, informe, pdf, csv, craftscript, frame3d
-from: d3bc3154
+from: d444afad
 ---
 
 La pestaña {{ui:Análisis}} de la parte inferior calcula los esfuerzos de cada viga, pilar y riostra del modelo, las reacciones en las bases de los pilares y cuánto se flectan las barras, para las cargas que introduzca.
@@ -59,9 +59,9 @@ Si el pórtico puede moverse sin flectar nada (un mecanismo, como bases articula
 
 ## Apoyos y miembros fuera del análisis {#supports-and-members-left-out}
 
-**Un apoyo en cualquier lugar.** Las bases de las pilares siguen la regla de arriba. Para sujetar un miembro en otro lugar, abra {{ui:Pórtico}}, seleccione uno o varios miembros y, en {{ui:Apoyos puestos a mano}}, elija el inicio, el final o {{ui:A una distancia}} (mm desde su inicio) y {{ui:Qué sujeta}}: empotrado, articulado, deslizante en X, Y o Z, o libre, que quita la base que dan las reglas. Pulse {{ui:Poner apoyo}}. La lista los muestra todos; ahí puede cambiar o quitar cada uno.
+**Un apoyo en cualquier lugar.** Las bases de los pilares siguen la regla de arriba. Para sujetar un miembro en otro lugar, abra {{ui:Pórtico}}, seleccione uno o varios miembros y, en {{ui:Apoyos puestos a mano}}, elija el inicio, el final o {{ui:A una distancia}} (mm desde su inicio) y {{ui:Qué sujeta}}: empotrado, articulado, deslizante en X, Y o Z, o libre, que quita la base que dan las reglas. Pulse {{ui:Poner apoyo}}. La lista los muestra todos; ahí puede cambiar o quitar cada uno.
 
-En medio de un miembro, el cálculo lo corta en el apoyo y el modelo no cambia. Las fuerzas, la flecha y las comprobaciones se siguen dando para el miembro completo. El apoyo va con su miembro cuando usted lo mueve, gira, hace su simétrico o copia, y se queda en el mismo lugar de él cuando el miembro se corta o se recorta. Si su miembro o su lugar ya no existen, los resultados lo dicen y dan la forma de quitarlo. Ejemplo: una viga de 6 m con 10 kN/m, sujeta en sus extremos y a 2 m del inicio, da 2,5, 41,25 y 16,25 kN cuando los tres apoyos no se hunden.
+En medio de un miembro, el cálculo lo corta en el apoyo y el modelo no cambia. Las fuerzas, la flecha y las comprobaciones se siguen dando para el miembro completo. El apoyo va con su miembro cuando usted lo mueve, gira, hace su simétrico o copia, y se queda en el mismo lugar de él cuando el miembro se corta, se une o se recorta. Un apoyo sujeta según X, Y y Z: si gira un miembro a otro ángulo, lo que sujetan sus apoyos queda como estaba y el programa le avisa de que los revise. Si su miembro o su lugar ya no existen, los resultados lo dicen y dan la forma de quitarlo. Ejemplo: una viga de 6 m con 10 kN/m, sujeta en sus extremos y a 2 m del inicio, da 2,5, 41,25 y 16,25 kN cuando los tres apoyos no se hunden.
 
 **Dejar fuera un miembro.** Selecciónelo y pulse {{ui:Dejar fuera los miembros seleccionados}}: un pasamanos o una correa que solo está dibujada no tiene por qué detener el pórtico. Sigue en el modelo, en los planos y en las listas, pero el cálculo se hace sin su rigidez, su peso, sus cargas, su base ni sus comprobaciones, y sin los apoyos puestos en él. No se inventa nada en su lugar: un pilar que se apoyaba en él no recibe una base. Una carga en un nudo se queda mientras haya ahí otro miembro. {{ui:Reincorporar}} lo deshace.
 

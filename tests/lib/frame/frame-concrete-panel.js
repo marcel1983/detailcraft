@@ -252,7 +252,7 @@ export function concretePanel(ui) {
     const par = (key, label) => ui.field(label, num(s[key], (v) => sv(key, v), { 'data-fa-eq': key }));
     const out = [ui.head(t('frame.eq.h'), ui.btn(t('frame.eq.find'), findFloors, { 'data-fa-eq-find': '' }), ui.btn(t('frame.eq.make'), makeSeismic, { 'data-fa-eq-make': '' })),
       el('p', { className: 'fa-aid', 'data-fa-eq-aid': '' }, t('frame.eq.aid'))];
-    const floorRows = c.floors.map((f, i) => el('tr', {},
+    const floorRows = c.floors.map((f, i) => el('tr', { 'data-fa-of': f.id },
       el('td', {}, el('input', { type: 'text', className: C.input, value: f.name, 'aria-label': t('frame.eq.floor'), onchange: (e) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].name = e.target.value; }) })),
       el('td', {}, lenIn(f.z, (v) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].z = v; }), { 'data-fa-eq-floor': f.id + ':z', 'aria-label': zHead() })),
       el('td', {}, num(f.w, (v) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].w = v; }), { 'data-fa-eq-floor': f.id + ':w', 'aria-label': 'w (kN)' })),

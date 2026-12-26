@@ -12,7 +12,6 @@
  */
 import { lineOfMember } from './curve-shape.js';
 import { loadPlace, loadReach } from './frame-curve.js';
-import { fixOf, kindOf, alongOf } from './frame/frame-supports.js';
 
 const TOL = 2, END = 0.5;      // as SPLIT_TOL and END_TOL of analysis.js
 export const isMid = (s) => s.on?.a !== undefined;
@@ -56,13 +55,12 @@ function turned3(v, d) {
 export function turnHeld(supports, d, was, now, flipped = new Set()) {
   let askew = 0, changed = false;
   const out = supports.map((s) => {
-    const m = s.on && now.get(s.on.member), o = m && was.get(s.on.member); if (!m || !o) return s;
+    const m = s.on && now.get(s.on.member); if (!m || !was.has(s.on.member)) return s;
     const q = { ...s, fix: [...s.fix] };
     if (flipped.has(m.id)) q.on = isMid(s) ? { member: m.id, a: mm(Math.max(0, reachOf(m) - s.on.a)) } : { member: m.id, end: s.on.end === 'start' ? 'end' : 'start' };
-    const kind = kindOf(s.fix, alongOf(o.start, o.end)), a = turned3(s.fix.slice(0, 3), d), b = turned3(s.fix.slice(3), d), k = s.k ? [turned3(s.k.slice(0, 3), d), turned3(s.k.slice(3), d)] : null;
+    const a = turned3(s.fix.slice(0, 3), d), b = turned3(s.fix.slice(3), d), k = s.k ? [turned3(s.k.slice(0, 3), d), turned3(s.k.slice(3), d)] : null;
     if (a && b && (!k || k.every(Boolean))) { q.fix = [...a, ...b].map((v) => v > 0.5); if (k) q.k = k.flat().map((v) => (v < 1e-9 ? 0 : Number(v.toPrecision(12)))); }
-    else if (!s.k && ['fixed', 'pinned', 'free'].includes(kind)) q.fix = fixOf(kind, alongOf(m.start, m.end));
-    else askew++;
+    else askew++;      // a pin too: without the turn it holds, a beam on pins alone would spin and the frame would not stand
     if (JSON.stringify([q.fix, q.on, q.k]) === JSON.stringify([s.fix, s.on, s.k])) return s;
     changed = true; return q;
   });
