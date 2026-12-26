@@ -84,9 +84,11 @@ export function footText(p, res, t) {
   const sys = res.v.units; if (p.status === 'unsaid') return t(K + 'pc.unsaid'); if (p.status === 'empty') return t(K + 'foot.empty', { v: thick(p.need, sys) });
   return t(K + 'foot.' + p.status, { v: thick(p.need, sys), most: p.most === null ? '' : small(p.most, sys), ...(p.groove ? { leg: small(p.groove.leg, sys), depth: small(p.groove.depth, sys) } : {}) });
 }
+/** Was all of the wind looked at: then it is not named among what is left. */
+const windDone = (res) => !!res.wind && !res.open?.some((o) => o.id.startsWith('wind-'));
 export function verdict(res, t) {
   const s = res.summary, some = (k) => (s[k].length ? t(K + 'sum.' + k, { n: s[k].length, list: s[k].join(', ') }) : ''), all = !s.short.length && !s.unsaid.length && !s.empty.length;
-  return [all ? t(K + 'sum.enough') : some('short'), s.pieces ? t(K + 'sum.pieces') : '', s.baseOpen ? t(K + 'sum.base-open') : '', some('unsaid'), some('empty'), t(K + 'sum.open')].filter(Boolean).join(' ');
+  return [all ? t(K + 'sum.enough') : some('short'), s.pieces ? t(K + 'sum.pieces') : '', s.baseOpen ? t(K + 'sum.base-open') : '', some('unsaid'), some('empty'), s.wind ? t(K + 'sum.wind') : '', t(K + (windDone(res) ? 'sum.open-wind' : 'sum.open'))].filter(Boolean).join(' ');
 }
 export const openText = (o, res, t) => t(K + 'open.' + o.id) + (o.typed ? ' ' + t(K + 'open.typed') : '');
 export const rowText = (r, res, t) => { t = say(t); const sys = res.v.units; return t(K + 'row.' + r.id + (r.id === 'beyond' && r.has !== null ? '.has' : ''), { v: width(r.need, sys) }) + (r.has === null ? (r.id === 'inside' || r.id === 'outside' || r.id === 'face' ? ' ' + t(K + 'row.none') : '') : ' ' + (r.free ? t(K + 'row.free', { v: width(r.has, sys) }) : r.ok === null ? t(K + 'row.blind', { v: width(r.has, sys) }) : t(K + (r.ok ? 'row.ok' : 'row.no'), { v: width(r.has, sys) }))); };
