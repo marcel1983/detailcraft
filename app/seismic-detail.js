@@ -6,6 +6,8 @@
  *   isLarge(g) → is this detail (field-details.js) one of them?
  *   detailWelds(kit, S, g, r, view, { view: its name, x0, x1, y0, y1 }) → how many welds have no symbol: the notes have them all. r: { X, Y, loc } of drawings.js detailView
  *   isSeismicAssembly(G, built) → has this shop assembly (drawings.js assemblyGeometry) a part of such a connection? Its joints are crowded the same way.
+ *       room.typ: the state, with the word 'typ' of sheet-says.js: only welds alike in all are one, and it says how many they are
+ *   asmTip(G, w, at) → where a weld of such an assembly is pointed at
  *   assemblyWelds(kit, S, G, { X, Y, h2, tf, L, marks, view, x1, y1, title }) → how many places have no symbol; alike welds share one, which says whose it is and how many there are
  *   figures(S, dir, vals, at, line) → how far out the row reaches: the figures of a row of bolts, none of them beside a space that is not its own
  */
@@ -18,6 +20,7 @@ import { handTip } from './hand-welds.js';
 import { rowH, rowV } from './dimrows.js';
 import { seismicOf } from './conn-seismic.js';
 import { placedSymbols } from './member-welds.js';
+import { strictKey } from './weld-typ.js';
 
 export const isLarge = (g) => !!seismicOf(g.conn);
 const MOST = 14;
@@ -48,12 +51,12 @@ export function detailWelds(kit, S, g, r, view, room) {
   for (const w of [...g.fieldWelds, ...g.shopWelds]) {
     const tip = tipOf(w, g, r, view); if (!tip) { left++; continue; }
     const field = site.has(w), sym = !w.zone && !g.parts.some((p) => w.between.every((id) => id === p.id)) && g.plates.some((p) => w.between.includes(p.id) && (Math.abs(dot(p.frame.v, view.U)) > 0.9 || /stiff/.test(w.whereKey || '')));
-    const k = JSON.stringify([field, weldForm(w), w.whereKey?.replace(/top|bottom/, '') || '', !(ends || sym) && (w.zone || 0), ...(w.hand ? [w.hand] : [])]);   // above and below alike: one symbol, typical
+    const k = JSON.stringify([field, weldForm(w), w.whereKey?.replace(/top|bottom/, '') || '', !(ends || sym) && (w.zone || 0), ...(w.hand ? [w.hand] : []), ...(room.typ ? [strictKey(w, room.typ)] : [])]);   // above and below alike: one symbol, typical
     (by.get(k) || by.set(k, []).get(k)).push({ w, tip, field });
   }
   const [x0, x1, y0, y1] = [r.X(view.win[0]), r.X(view.win[1]), r.Y(view.win[2]), r.Y(view.win[3])], mid = (view.win[2] + view.win[3]) / 2;
   const list = [...by.values()].map((l) => {
-    const { w, tip, field } = l.sort((a, b) => b.tip[1] - a.tip[1])[0], typ = l.length > 1 ? t('sheet.weld.typ') : '', p = [r.X(tip[0]), r.Y(tip[1])];
+    const { w, tip, field } = l.sort((a, b) => b.tip[1] - a.tip[1])[0], typ = l.length > 1 ? t('sheet.weld.typ') + (room.typ ? ' (' + l.length + ')' : '') : '', p = [r.X(tip[0]), r.Y(tip[1])];
     const look = field ? { hand: { ...weldFrom(w), field: true }, ...(typ ? { tail: typ } : {}) } : { ...kit.weldLook(w), ...(typ ? { tail: typ } : {}) };
     return { n: l.length, view: room.view, w, tip: p, top: y1, low: tip[1] < mid ? y0 : null, look, dir: tip[0] < 0 && !w.between.some((id) => g.parts.some((q) => q.id === id && q.type === 'beam')) ? -1 : 1 };
   });
@@ -63,10 +66,9 @@ export function detailWelds(kit, S, g, r, view, room) {
 
 export const isSeismicAssembly = (G, built) => { const ids = new Set(built.welds.filter((w) => w.dc && w.conn && !w.hand).map((w) => w.conn)); return G.welds.some((w) => ids.has(w.conn)); };   // each of them has a demand critical weld, the others none
 
-export function assemblyWelds(kit, S, G, { X, Y, h2, tf, L, marks, view, x1, y1, title }) {
-  const by = new Map(), box = (id) => G.boxes.find((b) => b.part.id === id); let left = 0;
-  for (const w of G.welds) {
-    const on = w.between.map(box).filter(Boolean); if (!on.length) { left++; continue; }
+/** Where a weld of such an assembly is pointed at in its front view, and the mark of the piece: { tip, name }; null when it is on none. */
+export function asmTip(G, w, { X, Y, h2, tf, L, marks }) {
+    const on = w.between.map((id) => G.boxes.find((b) => b.part.id === id)).filter(Boolean); if (!on.length) return null;
     let tip, name = marks.partMark.get(on[on.length - 1].part.id);
     if (w.hand || w.spot) { const q = G.handAt(w); tip = [X(q[0]), Y(q[2])]; }
     else {
@@ -80,6 +82,13 @@ export function assemblyWelds(kit, S, G, { X, Y, h2, tf, L, marks, view, x1, y1,
       else if (w.kind !== 'cjp') v = v0 + (v1 - v0) * 0.6;   // to the web; to the flanges: at the corner
       tip = [X(x), Y(v)];
     }
+    return { tip, name };
+}
+export function assemblyWelds(kit, S, G, { X, Y, h2, tf, L, marks, view, x1, y1, title }) {
+  const by = new Map(); let left = 0;
+  for (const w of G.welds) {
+    const at = asmTip(G, w, { X, Y, h2, tf, L, marks }); if (!at) { left++; continue; }
+    const { tip, name } = at;
     const k = JSON.stringify([name, weldForm(w), w.whereKey || '', !!w.zone, ...(w.hand ? [w.id] : [])]);
     (by.get(k) || by.set(k, []).get(k)).push({ w, tip, name });
   }

@@ -36,8 +36,10 @@ export function cleanRule(x) {
   const name = word(x.name, 120); return { id: x.id, kind: x.kind, a: x.a, b: x.b, gap: x.gap, ...(x.off === true ? { off: true } : {}), ...(name ? { name } : {}) };
 }
 export function cleanRules(list) { const out = [], seen = new Set(); let dropped = 0; for (const x of Array.isArray(list) ? list : []) { const c = out.length < MAX_RULES ? cleanRule(x) : null; if (c && !seen.has(c.id)) { seen.add(c.id); out.push(c); } else dropped++; } return { list: out, dropped }; }
+/** Bar against bar, in a project that sets the bars of its beams beside those of the columns (rc/aside.js); older projects would wake up with a thousand of them. */
+export const BAR_RULES = Object.freeze([R('rebar-rebar', 'touch', 'rebar', 'rebar', 1)]), besideBars = (s) => !!s.rc?.settings?.fit && s.rc.settings.fitGap > 0;
 /** The set to start with for this model. */
-export const firstRules = (s) => (s.pointClouds?.length ? [...DEFAULT_RULES, ...CLOUD_RULES] : DEFAULT_RULES);
+export const firstRules = (s) => (s.pointClouds?.length || besideBars(s) ? [...DEFAULT_RULES, ...(s.pointClouds?.length ? CLOUD_RULES : []), ...(besideBars(s) ? BAR_RULES : [])] : DEFAULT_RULES);
 export const rulesOf = (s) => (s.clashRules?.length ? s.clashRules : firstRules(s));
 /** Puts the rules in the model; the set to start with is not written. */
 export function setRules(tx, list) { const c = cleanRules(list); if (!c.list.length || c.dropped) throw new Error(t('clash.rule.err')); if (JSON.stringify(c.list) === JSON.stringify(firstRules(tx.s))) delete tx.s.clashRules; else tx.s.clashRules = c.list; }

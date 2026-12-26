@@ -62,7 +62,7 @@ export function mountTools({ canvas, bar, kind, sheet, refill, edit, ctx, draw, 
       status.textContent = words.get(held || now) || words.get(tools[0]) || '';
     },
     commit(label, fn) {
-      if (!edit(label, fn)) return false;
+      if (!edit(label, (tx) => fn(tx) ?? true)) return false;   // a record that says nothing more is taken away and gives null: that is a change too
       refill();
       for (const x of tools) x.changed?.();
       host.paint(); host.sync();

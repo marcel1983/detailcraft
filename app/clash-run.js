@@ -21,7 +21,7 @@ import { holeSpot } from './profiles.js';
 import { hardware } from './bolt-size.js';
 import { boxTree, inBox } from './rmod-tree.js';
 import { clashId, signOf } from './clash-book.js';
-import { isCloud } from './clash-rules.js';
+import { isCloud, besideBars } from './clash-rules.js';
 import { membersOf } from './conn-kinds.js';
 import { laidCloud } from './pc-geo.js';
 import { runCloud, boxLimit } from './pc-check.js';
@@ -39,7 +39,7 @@ export function runNow(o) { const g = clashRun(o); for (;;) { const r = g.next()
 export function* clashRun({ state, built, marks = null, phases = null, rules, models = [], clouds = [] }) {
   const t0 = Date.now(), ours = ourPieces(state, built, { phases, marks }), sets = [ours, ...models.map(({ r, flat }) => refPieces(r, flat))], items = [], checked = [], notes = [], had = new Map(), opened = new Set(), torn = new Set(), byKey = new Map(ours.list.map((p) => [p.key, p])), byPart = new Map(ours.list.filter((p) => p.part).map((p) => [p.part, p]));
   const note = (key, fills = {}) => { if (!notes.some((n) => n.key === key && JSON.stringify(n.fills) === JSON.stringify(fills))) notes.push({ key, fills }); };
-  const on = rules.filter((r) => !r.off), order = ['twice', 'touch', 'clear', 'wrench'], list = [...on].sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind)), pick = new Map(), old = new Map(); let cut = false, meant = null;
+  const on = rules.filter((r) => !r.off), order = ['twice', 'touch', 'clear', 'wrench'], list = [...on].sort((p, q) => order.indexOf(p.kind) - order.indexOf(q.kind)), pick = new Map(), old = new Map(), beside = besideBars(state); let cut = false, meant = null;
   /** The pieces of a group: { at: [[set, i]], tree }. */
   const group = (g) => { let q = pick.get(g); if (!q) { const at = []; for (const s of sets) for (let i = 0; i < s.n; i++) if (s.is(i, g)) at.push([s, i]); const B = new Float64Array(6 * at.length); at.forEach(([s, i], j) => B.set(s.boxes.subarray(6 * i, 6 * i + 6), 6 * j)); pick.set(g, q = { at, B, tree: boxTree(B, at.length) }); } return q; };
   const pairKey = (a, b) => (a.key < b.key ? a.key + '\u0001' + b.key : b.key + '\u0001' + a.key);
@@ -48,6 +48,7 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
   function together(a, b, kind) {
     if (a.group === 'ref' || b.group === 'ref') return false; const G = [a.group, b.group];
     if (G.includes('anchors') && G.some((g) => CAST.has(g))) { note('anchors'); return true; } if (G.includes('rebar') && G.some((g) => CAST.has(g))) { note('bars'); return true; } if (a.group === 'rebar' && b.group === 'rebar' && a.host === b.host) { note('bars'); return true; }
+    if (beside && a.role && b.role) { if ([a, b].some((p) => p.role === 'tie')) { note('bar-ties'); return true; } if ([a, b].every((p) => p.role === 'post' || p.role === 'foot')) { note('bar-laps'); return true; } }
     if ((a.lug && CAST.has(b.group)) || (b.lug && CAST.has(a.group))) { note('lug'); return true; } if (a.conn && a.conn === b.conn) return true;
     if (STEEL.has(a.group) && STEEL.has(b.group)) { meant ||= intended(state, built); return meant.has(a.part + '|' + b.part) || (a.stair && a.stair === b.stair); }
     if (G.some((g) => g === 'bolts' || g === 'anchors') && G.some((g) => STEEL.has(g))) { const [f, s] = STEEL.has(a.group) ? [b, a] : [a, b]; if (f.conn && s.part) { meant ||= intended(state, built); const c = state.connections.find((q) => q.id === f.conn); if (c && s.member && JSON.stringify(c).includes('"' + s.member + '"')) return true; } if (f.bolt?.stair && f.bolt.stair === s.stair && inHole(f.bolt, built.byId.get(s.part))) return true; return kind === 'clear' && !!f.bolt?.stair; }

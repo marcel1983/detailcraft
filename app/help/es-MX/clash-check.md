@@ -2,7 +2,7 @@
 title: Revisar interferencias
 summary: Encuentre miembros, placas y zapatas que se meten unos en otros, dejando fuera las partes que una conexión pretende unir, y vaya a cada interferencia.
 keywords: espacio libre, reglas de interferencias, sitio para la llave, interferencia aceptada, informe de interferencias, piezas repetidas, interferencia, revisión de interferencias, colisión, solapamiento, intersección, interferencia dura, coordinación, revisar modelo
-from: 24f95317
+from: cc349a10
 ---
 
 Abra la pestaña {{ui:Interferencias}} bajo la vista y elija {{ui:Revisar ahora}}. DetailCraft revisa cada par de partes en las fases mostradas: acero contra acero, acero contra una zapata y pernos. Lo que encuentra se agrupa **ensamblaje por ensamblaje** y por causa, lo más grave primero. Los lugares parecidos son una línea, con cuántos hay. Cada línea tiene:
@@ -46,7 +46,7 @@ El título de la pestaña muestra cuántas interferencias encontró la última r
 | {{ui:Sitio para la llave}} | Un perno con menos largo libre que el número dado detrás de su cabeza o de su tuerca |
 | {{ui:Pieza repetida}} | La misma pieza dos veces en un lugar |
 
-Una regla puede ser para todo el acero o solo para sus miembros, placas o escaleras; para pernos, anclas, zapatas, concreto y varillas; y para todos los modelos de referencia, uno de ellos, o un tipo, capa o sistema de él. Al empezar hay 15 reglas activas. El espacio libre hasta los modelos de referencia está ahí, desactivado: actívelo y dé su distancia. Aquí las zapatas se revisan entre sí.
+Una regla puede ser para todo el acero o solo para sus miembros, placas o escaleras; para pernos, anclas, zapatas, concreto y varillas; y para todos los modelos de referencia, uno de ellos, o un tipo, capa o sistema de él. Al empezar hay 15 reglas activas. El espacio libre hasta los modelos de referencia está ahí, desactivado: actívelo y dé su distancia. Aquí las zapatas se revisan entre sí. En un proyecto con las [varillas de vigas junto a las de columnas](topic:reinforced-concrete#beams-at-the-columns) hay una más, varillas contra varillas. Deja fuera los estribos y amarres contra las varillas de otro elemento, y las varillas que se traslapan en una columna o sobre una zapata.
 
 Las distancias se miden entre los sólidos, no entre las cajas que los rodean. Una tubería que pasa entre los patines de una viga no es una interferencia.
 

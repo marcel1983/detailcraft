@@ -45,6 +45,14 @@
 import { sheetOf, onOf } from './sheet-anchor.js';
 import { dimsFor } from './dim-rules.js';
 import { formOf } from './weld-symbol.js';
+import { says } from './sheet-says.js';
+
+const PAGE = /^(assembly:.*):r7([1-9]\d{0,2})?$/;   // weld-typ.js pageOf: the sheets of symbols of an assembly
+/** What a person changed on the sheets of symbols of each assembly: Map its id → [{ …record, page }]. */
+function symbolPages(recs) {
+  if (!recs.pages) { recs.pages = new Map(); for (const [id, l] of recs.sheetEdits) { const q = PAGE.exec(id); if (q) recs.pages.set(q[1], [...(recs.pages.get(q[1]) || []), ...l.filter((r) => r.kind === 'weld').map((r) => ({ ...r, page: +(q[2] || 0) }))]); } }
+  return recs.pages;
+}
 
 export function recordsOf(state, marks) {
   const by = (list, id = (x) => sheetOf(x, marks)) => { const m = new Map(); for (const x of list || []) { const k = id(x); if (k === null) continue; if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; };
@@ -68,8 +76,11 @@ export function optionsFor(ctx, id, what) {
   if (rec) for (const k of ['paper', 'asmDims', 'layout', 'sections', 'below', 'scale']) if (rec[k] !== undefined) out[k] = rec[k];
   const own = [...(ctx.recs?.userCuts.get(id) || []), ...(ctx.recs?.userViews.get(id) || [])].filter((v) => v.kind === 'section').map((v) => v.name);
   if (own.length) out.letters = new Set(own);
-  const welds = weldsChanged(ctx, id);
+  const typ = says(ctx.state, 'typ'), pages = (typ && ctx.recs && symbolPages(ctx.recs).get(id)) || [], welds = weldsChanged(ctx, id);
+  for (const page of new Set(pages.map((r) => r.page))) for (const w of weldsChanged(ctx, id + ':r7' + (page || ''))) { if (!welds.has(w)) (out.weldPages ||= new Set()).add(w); welds.add(w); }
   if (welds.size) out.welds = welds;
+  const moved = typ ? [...(ctx.recs?.sheetEdits.get(id) || []).filter((r) => r.kind === 'weld'), ...pages] : [];   // alike welds said once (weld-typ.js): a symbol that a person changed, moved or hid is asked for by its weld
+  if (moved.length) out.weldEdits = moved;
   if (ctx.state?.sheetSetup?.rollNote) out.rollNote = ctx.state.sheetSetup.rollNote;
   if (dims) { out.dims = dims; if (dims.asmDims && !out.asmDims) out.asmDims = dims.asmDims; }
   return out;

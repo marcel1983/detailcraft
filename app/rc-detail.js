@@ -8,7 +8,7 @@
  *   rcBuild(state)            → { items: [{ el, res, checks }], loose: { groups, byGroup }, schedule: { rows, byElement }, byId, labels }
  *   mergeSchedule(foot, rc)   → the schedule detailcraft.js keeps: footing rows then the structure's rows (one table, one CSV, one total)
  *   rcProblems(rb, labelOf)   → [problem]                                  the checks that fail (and supports nobody gave), shared shape
- *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams
+ *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams, or whose bars stand beside those of its columns
  *   checkText(c)              → the check in words (rc.chk.<code>)
  *   anchorsWith(state, el, settings) → the element's anchorages with other settings: what a change of them would do
  *   barOf(name)               → a bar of rebar.js, or a size read from a file (Ø<d>)
@@ -17,7 +17,7 @@
  * State `rc` is optional (an older build drops the key; same file version 2), so every older model opens unchanged.
  */
 import { BARS } from './rebar.js';
-import { cleanElement, cleanSettings, elementBars, checkElement, bodyOf, SETTINGS_DEFAULTS, DEFAULTS, KINDS } from './rc/elements.js';
+import { cleanElement, cleanSettings, elementBars, checkElement, sharesIn, bodyOf, SETTINGS_DEFAULTS, DEFAULTS, KINDS } from './rc/elements.js';
 import { rcSchedule } from './rc/schedule.js';
 import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
@@ -152,6 +152,8 @@ export function barsWith(state, el, settings) {
 export function anchorsWith(state, el, settings) {
   try { return elementBars(el, ctxWith(state, settings)).anchors; } catch { return []; }
 }
+/** Which bars share a place in the joints as they are, also in a project that is not told of it: Map(id → [{ role, kind, other }]) (rc/aside.js). */
+export const sharedBars = (state) => sharesIn(ctxOf(state, state.rc?.settings || cleanSettings({})));
 export function rcBuild(state) {
   const rc = state.rc || null;
   const settings = rc ? rc.settings : cleanSettings({});
@@ -213,7 +215,8 @@ export function checkText(c) {
 /** What the shop has to know of a beam at its columns, for the notes of its sheet (rc/joints.js). */
 export function sheetNotes(it) {
   const of = (code) => it.checks.find((c) => c.code === code)?.vars, a = of('fit-top'), b = of('fit-bot');
-  return [...(of('joint') || of('joint-one') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : [])];
+  return [...(of('joint') || of('joint-one') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : []),
+    ...['top', 'bot'].filter((r) => it.res.info?.aside?.[r]?.moved.length).map((r) => t('rc.sheet.aside', { role: t('rc.role.' + r), at: it.res.info[r].ys.map((y) => Math.round(it.el.w / 2 + y)).join(', ') }))];
 }
 /** The checks the Problems panel shows: failures, and anchorage nobody can check because the support is not known. */
 export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {

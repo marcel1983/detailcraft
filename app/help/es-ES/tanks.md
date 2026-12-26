@@ -1,8 +1,8 @@
 ---
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la chapa que compra, y obtenga el cuerpo de un tanque de acero soldado en placas curvadas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior y anillos rigidizadores. Con una norma elegida, se calculan los espesores que deje vacíos.
-keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, viento, velocidad del viento, volteo, deslizamiento, anclajes, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa curvada
-from: 55f1eb88
+keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, viento, velocidad del viento, sismo, sísmico, terremoto, anexo e, oleaje, volteo, deslizamiento, anclajes, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa curvada
+from: e12d1ddd
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa curvada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa curvada](topic:rolled-and-twisted-plates).
@@ -39,7 +39,7 @@ Con API 650 (13.ª edición, marzo de 2020, con la errata 1) o ANSI/AWWA D100-21
 - Sin norma no se calcula nada, y el formulario dice que nadie revisó los espesores.
 
 :::warning
-Es una ayuda, no una aprobación. El sismo, la presión o el vacío, las aberturas, la cimentación y más quedan **sin revisar**, y [el viento](topic:tanks#the-wind) solo se revisa cuando alguien lo da: el formulario los lista cada vez. El ingeniero responsable decide qué edición de la norma necesita el tanque, y tiene que revisarlo.
+Es una ayuda, no una aprobación. La presión o el vacío, las aberturas, la cimentación y más quedan **sin revisar**, y [el viento](topic:tanks#the-wind) y [el sismo](topic:tanks#the-earthquake) solo se revisan cuando alguien los da: el formulario los lista cada vez. El ingeniero responsable decide qué edición de la norma necesita el tanque, y tiene que revisarlo.
 :::
 
 ## El viento
@@ -66,6 +66,38 @@ Elija también {{ui:Techo que llevará (no se hace)}}: un tanque abierto, un tec
 La memoria de cálculo da cada paso con su cláusula y su página, y quién dio el viento. `TK-1.1` también lo dice, y lo que no cumple está en la tabla de lo que no cumple.
 
 **No incluye:** la presión interior junto con el viento, anillos armados, apoyos para un ala horizontal de más de 16 veces su espesor, los anclajes con sus silletas, ni presiones de un código nacional. AWWA D100 no da fricción para el deslizamiento por viento: el formulario da el coeficiente que necesitaría el tanque vacío y lo deja como no revisado.
+
+## El sismo
+
+El sismo es una carga que alguien da. Abra {{ui:Sismo}} en el formulario y tome sus cifras del estudio de suelos o del documento del proyecto. **El programa nunca propone una ni la deduce del país**; sin ellas el sismo queda «sin revisar».
+
+Cada norma tiene sus propias cifras. Las que se escribieron para una nunca se usan con la otra:
+
+| Norma | Qué admite |
+|---|---|
+| API 650, 13.ª edición (anexo E) | {{ui:aceleraciones de mapa, SS y S1 (API 650)}}, con TL; o {{ui:solo la aceleración máxima del terreno (API 650)}}; y el grupo de uso sísmico |
+| AWWA D100-21 (sección 13) | {{ui:aceleraciones de mapa, SS y S1 (AWWA D100)}}, con TL; y la categoría de riesgo |
+
+La 10.ª edición de API 650 trabaja con las zonas de un código más antiguo, y este programa no: [pase el tanque a la edición de 2020](topic:tanks#tanks-of-the-10th-edition) para revisarlo.
+
+Dé también la clase del suelo, el uso del tanque y quién dio los datos. Un techo tiene que llevar su peso, y con API 650 su altura sobre el cuerpo, porque se mueve con el tanque: con el peso vacío no se revisa nada, pues dejarlo fuera no sería seguro. Diga cuánto de un techo soportado descansa en el cuerpo. Si lo deja vacío, cuenta por el lado malo: como nada donde sujeta el tanque, y todo donde comprime el cuerpo. El formulario dice entonces:
+
+- **En la base.** El empuje y el momento, para dárselos a quien diseñe la cimentación.
+- **Vuelco.** Si el tanque se sostiene solo, si su borde se levanta y, si no se sostiene, que necesita anclajes. Cuando bastarían chapas más gruesas bajo el cuerpo, dice cuáles y cuánto entran.
+- **El cuerpo.** Cada anillo comprimido por el momento y tensionado por el líquido, contra lo que la norma permite. {{ui:Ponerlas en el tanque}} escribe en el formulario los anillos más gruesos que alcanzan, con sus soldaduras.
+- **Deslizamiento**, y **anclajes**: los menos que se permiten, el tirón de cada uno y lo que tiene que resistir su silleta.
+- **La ola.** Cuánto sube y la altura que se pide o se recomienda sobre el líquido.
+
+Si el tanque llevará anclajes, elija {{ui:Sí, el tanque llevará anclajes}}. El programa todavía no los dibuja, así que su número y su tirón van en la memoria para el ingeniero. El viento y el sismo nunca se suman; cuando los dos piden anclajes, las notas dicen cuál tira más.
+
+Lo que el programa tuvo que interpretar está dicho en las notas de la memoria. Dos cosas quedan al ingeniero, y en ellas el formulario no dice ni sí ni no:
+
+- **La altura para la ola.** Para el grupo de uso sísmico III, API 650 se puede leer de dos maneras en la altura sobre el líquido. Entre las dos cifras queda sin decidir.
+- **Los anclajes con AWWA D100-21.** Cuando la chapa bajo el cuerpo es tan gruesa que según su ecuación entraría más del 3.5 % del diámetro, el tanque puede sostenerse solo por los cálculos, pero la sección 13.5.4.1.2 pide entonces anclajes. El formulario da los dos anchos. Si el ingeniero quiere anclajes, diga en el formulario que el tanque los llevará.
+
+Cuando el peso o la altura del techo que se dio para el viento no concuerda con el del sismo, las notas lo dicen: corrija el que esté mal.
+
+**No incluye:** un espectro del sitio o de un código nacional, ni factores de un reglamento distintos de los de la norma; el suelo F; el suelo que se mueve junto con el tanque; la cimentación; las tuberías; la estructura y las columnas del techo; la presión interior junto con el sismo; ni los anclajes con sus silletas.
 
 ## La memoria de cálculo
 
@@ -143,4 +175,4 @@ El formulario da el peso de cada anillo y la capacidad dentro del cuerpo hasta s
 
 - Hasta 20 anillos, 24 placas en cada uno y 30 m de diámetro. Un modelo admite 500 placas curvadas como máximo.
 - Se cambia después como cualquier otro formulario: seleccione una placa y elija {{ui:Abrir su formulario}}. Véase [Cambiarla después](topic:forms#change-it-later). Con simetría, el acero deja el formulario.
-- Una versión anterior del programa no puede abrir un proyecto con un tanque. Uno con un viento dado necesita esta versión.
+- Una versión anterior del programa no puede abrir un proyecto con un tanque. Uno con un viento o un sismo dado necesita esta versión.
