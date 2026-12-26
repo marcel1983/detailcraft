@@ -74,6 +74,9 @@ const stiff = (sizes, more = () => {}) => model((tx) => {
 eq(tails(stiff(Array(8).fill(6))), [8], 'four pairs alike: one symbol, 8');
 eq(tails(stiff([6, 6, 6, 6, 8, 8, 6, 6])), [6, 2], 'one pair of 8 mm: 6 and 2');
 eq(tails(stiff([6, 6, 6, 6, 6, 6, 6, 8])), [7, 1], 'one of 8 mm: 7, and its own');
+{ // the arrow of the seven is not at the place where the other one is
+  const m = stiff([6, 6, 6, 6, 6, 6, 6, 8]), l = set(m).find((s) => s.id === 'assembly:B1').marks.filter((q) => q.kind === 'weld'); ok(l.length === 2 && Math.abs(l[0].tip[0] - l[1].tip[0]) > 5, 'two arrows at two places: ' + JSON.stringify(l.map((q) => q.tip)));
+}
 { // what sets two hand welds apart, one thing at a time
   const base = { size: 6, sides: 'both' }, pair = (more) => { const m = stiff([undefined, undefined, undefined, undefined]), b = build(m.state), beam = m.state.members[0].id; m.change('w', (tx) => m.state.members.slice(1).forEach((p, i) => { const s = H.seams(b.byId.get(p.id), b.byId.get(beam), { memberOf: (k) => m.member(k) })[0]; tx.addWeld({ on: [p.id, beam], at: s.at, type: 'fillet', ...base, ...(i === 3 ? more : {}) }); })); return m; };
   eq(tails(pair({})), [4], 'four welds put in by hand alike'); for (const more of [{ size: 8 }, { sizeFar: 8 }, { sides: 'near' }, { sides: 'far' }, { field: true }, { tail: 'E70' }, { allRound: true }, { len: 50, pitch: 150 }, { sides: 'stagger', len: 50, pitch: 150 }, { type: 'cjp', size: undefined, sides: undefined, groove: { angle: 45, root: 3 } }]) eq(tails(pair(more)), [3, 1], 'three, and the one with ' + JSON.stringify(more));
@@ -106,5 +109,9 @@ for (const name of ['shed', 'truss of tees', 'joint frame']) { const m = models[
 {
   const m = put(stiff(Array(8).fill(6)), { sheetGen: 3, says: null }), l = set(m); m.change('i', (tx) => tx.addIssues(planIssue(l, [], l.map((s) => s.id), { date: '2026-12-25', note: 'x' }))); const changed = () => [...sheetStatus(set(m), m.state.issues)].filter(([, q]) => q.changed).map(([k]) => k); eq(changed(), [], 'issued: as it was');
   const plain = m.toJSON(); put(m, { says: ['typ'] }); eq(changed(), ['assembly:B1'], 'ticked: the assembly sheet differs, no other'); const back = new Md.Model(Md.readModel(m.toJSON()).state); eq(back.state.sheetSetup.says, ['typ'], 'saved and read back'); eq(hash(set(back)), hash(set(m)), 'the same sheets'); eq(JSON.parse(m.toJSON()).version, 23, 'the file version that has the words'); m.undo(); eq(changed(), [], 'undone: as issued'); eq(m.toJSON(), plain, 'and the same file');
+}
+{ // a weld that changes after the issue: a cloud at the symbols it changes
+  const m = stiff(Array(8).fill(6)), one = () => set(m).find((s) => s.id === 'assembly:B1'); { const l = set(m); m.change('i', (tx) => tx.addIssues(planIssue(l, [], l.map((s) => s.id), { date: '2026-12-25', note: 'x' }))); } eq((one().clouds || []).length, 0, 'issued: no cloud');
+  m.change('w', (tx) => tx.updateMember(m.state.members[8].id, { weld: 8 })); const k = (one().clouds || []).map((c) => c.key); ok(k.filter((q) => /typ_/.test(q)).length === 2, 'one weld larger: clouds at both symbols: ' + k);
 }
 console.log((fail ? 'FAILED ' : 'ok ') + pass + ' passed, ' + fail + ' failed; ' + (W0 + RW) + ' welds in ' + (S0 + RS) + ' symbols'); process.exit(fail ? 1 : 0);

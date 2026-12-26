@@ -2861,11 +2861,11 @@ function revisionClouds(S, prints, base, welds, { main = '', whole = '' } = {}) 
     (byKey.get(g.key) || byKey.set(g.key, []).get(g.key)).push(g);
   }
   // what the sheet says in words: the anchor plan's tables always, as no part shows them; an assembly's list, notes and length when nothing else shows what changed, or a part is gone from the list
-  const alone = !byKey.size;
+  const alone = !byKey.size, typed = Object.keys(base.parts).some((k) => SAY.exec(k)?.[1].startsWith('typ_'));   // typed: that issue said alike welds once, so a symbol it did not have is a change
   for (const g of S.regions) {
     const name = SAY.exec(g.key)?.[1]; if (!name) continue;
     if (alone && name === 'span' && base.parts[g.key] === undefined && base.parts[g.key.replace(/span$/, 'length')] !== undefined) { byKey.set(g.key, [g]); continue; }   // the figures of the supports, new beside a length that was there
-    if (gone && (name === 'list' || name === 'plates') || base.parts[g.key] !== undefined && base.parts[g.key] !== prints.get(g.key) && (alone || name === 'rods' || name === 'plates' || name.startsWith('end_') || name.startsWith('side_'))) byKey.set(g.key, [g]);
+    if (gone && (name === 'list' || name === 'plates') || base.parts[g.key] !== undefined && base.parts[g.key] !== prints.get(g.key) && (alone || name === 'rods' || name === 'plates' || name.startsWith('end_') || name.startsWith('side_') || name.startsWith('typ_')) || typed && name.startsWith('typ_') && base.parts[g.key] === undefined) byKey.set(g.key, [g]);
   }
   const words = byKey.size ? S.items.filter((it) => it.k === 'text').map((it) => { const b = textBox(it.s, it.x, it.y, it.h, it); return { x0: b.x0 - 1, y0: b.y0 - 1, x1: b.x1 + 1, y1: b.y1 + 1 }; }) : [];
   const clouds = [];

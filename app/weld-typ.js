@@ -99,7 +99,7 @@ export function typGroups(G, { marks, state = null, weldId, edits = [], own = G.
     groups.splice(groups.indexOf(g), 1, ...parts);
   }
   const same = new Map(); for (const g of groups) { g.n = g.welds.length; for (const w of g.welds) of.set(w, g); (same.get(g.kin) || same.set(g.kin, []).get(g.kin)).push(g); }
-  for (const g of groups) g.others = new Set(same.get(g.kin).map((o) => o.base)).size - 1;
+  for (const l of same.values()) l.forEach((g, i) => { g.others = new Set(l.map((o) => o.base)).size - 1; g.region = 'typ_' + crc([g.kin, i]); g.print = [crc(g.base), g.n]; });   // region: the same name when what it says changes, so a revision clouds it
   const spots = (g, before) => { const m = new Map(); for (const w of g.pair ? g.welds.slice(0, g.n / 2) : g.welds) { const q = at.get(w), s = lenText(q.x + before) + (q.side ? ' (' + q.side + '/S)' : ''); m.set(s, { x: q.x, n: (m.get(s)?.n || 0) + 1 }); } return [...m].sort((a, b) => a[1].x - b[1].x).map(([s, q]) => (q.n > 1 ? q.n + ' x ' : '') + s).join(', '); };
   const more = (g, l) => {   // what its symbol does not show and the others have otherwise
     const w = g.welds[0], q = (v) => effective(state || {}, { conn: v.conn || null, asm: own }), unlike = (f) => l.some((o) => String(f(o.welds[0])) !== String(f(w))), out = [];
@@ -132,7 +132,7 @@ export const plainTail = (text, typ) => (typ && text?.endsWith(typ) ? text.slice
 export function said(S, TY, g, w, from = S.items.length, weldId = null) {
   const m = S.marks.at(-1), view = m.view;
   m.typ = typText(g); m.n = g.n; m.stands = g.welds.map((q) => ['weld', view, TY.idOf(q)].join('|')); m.id = weldId ? weldId(w) : m.id.replace(/#\d+$/, ''); g.done = true;
-  S.says('typ.' + crc(g.key), [m.typ, g.n, ...(g.pair ? [2] : [])], from);
+  S.says(g.region, g.print, from);
 }
 
 const shaped = (w) => !!w.groove?.angle;
@@ -145,8 +145,10 @@ export function claimTyp(TY, G, cuts) {
 /** Is a weld one of those that this section says? */
 export const inSection = (TY, w, letter) => { const g = TY.of.get(w); return g.sec === letter && stands(g, w) ? g : null; };
 export function placeTyp(kit, S, TY, tipOf, room) {
-  const left = TY.groups.filter((g) => !g.done && !g.away && !g.sec), one = { ...kit, weldId: TY.idOf }, list = left.map((g) => {
-    const seen = g.welds.filter((w) => stands(g, w)).map((w) => ({ w, at: tipOf(w) })).filter((q) => q.at); if (!seen.length) return null;
+  const left = TY.groups.filter((g) => !g.done && !g.away && !g.sec), one = { ...kit, weldId: TY.idOf }, ends = new Map(TY.groups.map((g) => [g, g.welds.map((w) => tipOf(w)?.tip).filter(Boolean)])), list = left.map((g) => {
+    const all = g.welds.filter((w) => stands(g, w)).map((w) => ({ w, at: tipOf(w) })).filter((q) => q.at); if (!all.length) return null;
+    // two arrows at one point do not say which is which: where it can, it points at a place that no other group has
+    const alone = all.filter((q) => ![...ends].some(([o, l]) => o !== g && l.some((p) => Math.hypot(p[0] - q.at.tip[0], p[1] - q.at.tip[1]) < 1.5))), seen = alone.length ? alone : all;
     const apart = seen.filter((q, i) => seen.findIndex((o) => Math.hypot(o.at.tip[0] - q.at.tip[0], o.at.tip[1] - q.at.tip[1]) < 1 && (!shaped(q.w) || o.at.right === q.at.right)) === i), pick = apart.length > 4 ? [0, 1, 2, 3].map((i) => apart[Math.round(i * (apart.length - 1) / 3)]) : apart, q = pick[0];
     const only = shaped(q.w) ? pick.filter((o) => o.at.right === q.at.right) : pick;   // a groove's arrow comes from the side it opens to
     return { g, view: q.at.view || room.view, w: q.w, tip: q.at.tip, ...(only.length > 1 ? { tips: only.map((o) => o.at.tip), ws: only.map((o) => o.w) } : {}), top: q.at.top ?? room.top, low: q.at.low ?? null, look: lookOf(kit, g, q.w), dir: q.at.right ? 1 : -1 };
@@ -155,7 +157,7 @@ export function placeTyp(kit, S, TY, tipOf, room) {
   // what placedSymbols drew: each symbol's entry gets its count
   for (const m of S.marks.slice(marksFrom)) {
     const w = [...TY.of.keys()].find((q) => TY.idOf(q) === m.id), g = TY.of.get(w), items = S.items.filter((it) => it.mk === m.key); m.typ = typText(g); m.n = g.n; m.stands = g.welds.map((q) => ['weld', m.view, TY.idOf(q)].join('|')); m.id = kit.weldId(w); g.done = true;
-    S.says('typ.' + crc(g.key), [m.typ, g.n, ...(g.pair ? [2] : [])], S.items.length); S.saying.at(-1).items = items;
+    S.says(g.region, g.print, S.items.length); S.saying.at(-1).items = items;
   }
   if (room.force) for (const q of list) if (!q.g.done && q.g.by) {   // changed, moved or hidden by a person: it is drawn, and goes where that person put it
     const n = S.items.length; S.inView(q.view, () => S.mark('weld', TY.idOf(q.w), q.tip, () => S.weldSymbol(q.tip, q.w.size, { ...q.look, dir: q.dir }))); said(S, TY, q.g, q.w, n, kit.weldId);
