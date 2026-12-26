@@ -115,13 +115,25 @@ In any other case the stirrups go on, and the checks of the beam say why. A beam
 
 **Beams that cross.** Bars of two beams cannot be in one place inside a column. At the top, the bars of one beam go under those of the other. If one beam is deeper, or its top is higher, its bars stay on top. Between equal beams, those that run along X stay on top, or those along Y if you choose it. At the bottom it is the other way about: the bars of one beam go over those of the other. A bar is straight, so it changes its level over its whole length, and the stirrups get shorter. To decide it for one beam, select it and use {{ui:Where it crosses another beam}}.
 
-**Bars that still share a place.** Only top bars against top bars, and bottom bars against bottom bars, are moved. The bottom bars of one beam can still be in one place with the top bars of another at a lower level, and side bars with any bars of the other beam. Nothing is moved for those: the checks of both beams warn, with the names, which bars they are and by how many mm. Change the level, the depth or the cover of one of the beams, or how many side bars it has, or ask the engineer which bars may stop or bend there.
+**Where the levels do not match.** Only top bars against top bars, and bottom bars against bottom bars, are moved. The bottom bars of one beam can still be in one place with the top bars of another at a lower level, and side bars with any bars of the other beam. Nothing is moved for those: the checks of both beams warn, with the names, which bars they are and by how many mm. Change the level, the depth or the cover of one of the beams, or how many side bars it has, or ask the engineer which bars may stop or bend there.
+
+**Beam bars beside the column bars.** With {{ui:Beam bars beside the column bars}} on, a bar of a beam that would run into an upright bar of a column is moved sideways, the least there is, until {{ui:Free room to the column bars, mm}} is left. It starts at 5 mm. That figure is yours, for the ribs and the tolerances: the code gives none. New projects have it on; in an older one, choose it, and the window says first which bars move and how far. Three things never change: the corner bars, which hold the bends of the stirrups; the clear distance the code asks for between bars of a layer (ACI 318-19 25.2.1, the larger of 25 mm and the bar); and, to ACI 318-19, the greatest spacing of table 24.3.2. Example: a beam of 300 mm with three #7 at the bottom, on columns of 400 with three #8 on each face. The middle bar moves 28.8 mm, and 38.3 mm are left to the next one. If the free room you ask for does not fit but less does, the bar passes with the most there is, and the checks say how much. The checks say it, and the sheet of the beam gives the place of each bar from the left side of the section. As the bars are then closer together at one side, a lap or a hook can need more length: the window says so before you accept.
+
+**What still shares a place.** Where no place is good, nothing is moved, and the checks of both elements say which bars, with which element, by how many mm, and what to decide:
+
+- a corner bar against a column bar: change the width or the cover of the beam, or the bars of the column;
+- a bar between them with no room: make the beam wider, or use fewer bars. If what stops it is the greatest spacing of table 24.3.2, the check says so: use more bars, not fewer;
+- side bars, and the hooks at the top of the column bars against the top bars of the beam: ask the engineer;
+- side bars that run through the 90° hooks of their own beam, at its ends: ask the engineer whether they may end before the hook or pass inside it. The program does not draw them so yet;
+- two beams in one line that end in the same column: their bars go to the far side of it in the same corners. If the bars are meant to run through, make it one beam: delete one and take the end of the other to the last column.
+
+The [clash check](topic:clash-check) then has a rule more, rebar against rebar, that lists them bar by bar, each with its mark, and goes to each one. In an older project with rules of its own, add that rule yourself.
 
 **What this does to the checks.** A beam whose bars moved has less effective depth. A beam of 600 mm with 40 mm of cover, #3 stirrups and #6 top bars has 541 mm at the top; under other #6 bars it has 522 mm. The checks say both figures, and the spacing of the stirrups goes by the lesser depth. Tell your engineer: the strength of the beam is not checked in this tab.
 
 Where a lap comes inside a column there are no stirrups round it, so to ACI 318-19 the laps of that face can be longer. The checks say so. It is better to move the lap: see [Where the laps go](topic:reinforced-concrete#where-the-laps-go).
 
-Not checked: whether the ties of the column are enough inside the joint (ACI 318-19 15.3.1), the strength of the joint, the hooks and the bars of the column against the bars of the beams, the bars of two beams in one line that end in the same column, beams that are not level, and beams that cross where there is no column. Beams that cross at another angle than 90° are left as they are, with a warning.
+Not checked: whether the ties of the column are enough inside the joint (ACI 318-19 15.3.1), the strength of the joint, ties and stirrups against the bars of another element (they are tied where they fit), the laps of a column against the starters or the column below, the size of the aggregate, which 25.2.1 asks for too, beams that are not level, and beams that cross where there is no column. Beams that cross at another angle than 90° are left as they are, with a warning.
 
 ## The checks
 
@@ -220,7 +232,7 @@ An element's drawing has its volume too, with what is counted in the elements it
 
 Choose {{ui:Output}} › {{ui:More}} › {{ui:Reinforcement drawings}}, {{ui:Reinforcement drawings}} in the {{ui:Concrete}} tab, or {{ui:Shop drawing}} beside one element. Each element gets a sheet with an elevation (a plan for a slab) showing every bar and its mark, the stirrup or tie zones and the laps dimensioned, and a section at the middle; then bar-bending sheets list every mark with a sketch of its shape, its dimensions, the number, the cut length and the weight.
 
-In a beam that passes columns, each clear span is dimensioned and the section is in the first span. {{ui:Sheets of the columns}}, under {{ui:Design code and materials}}, sets the sheet of a column with its names and figures clear of the bars, and the two views side by side. New projects have it; in an older one, choose it yourself.
+In a beam that passes columns, each clear span is dimensioned and the section is in the first span. {{ui:Sheets of the concrete}}, under {{ui:Design code and materials}}, sets the sheet of a column with its names and figures clear of the bars and the two views side by side, and that of a beam with its names, laps, dimensions and notes clear of one another. New projects have it; in an older one, choose it yourself.
 
 The sheets are made from the model each time, and again after every change while the window is open: the title block carries the model ref. Save {{ui:This sheet as PDF}} or {{ui:All sheets as PDF}}.
 

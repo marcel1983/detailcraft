@@ -47,7 +47,7 @@ The tab's title shows how many clashes the last check found. The check does not 
 | {{ui:Room for a wrench}} | A bolt with less free length than the number given behind its head or its nut |
 | {{ui:There twice}} | The same piece twice in one place |
 
-A rule can be for all the steel or only its members, plates or stairs; for bolts, anchor rods, footings, concrete and rebar; and for all reference models, one of them, or one type, layer or system of it. To start, 15 rules are on. Clear space to reference models is there and off: turn it on and give your distance. Footings are checked against each other here.
+A rule can be for all the steel or only its members, plates or stairs; for bolts, anchor rods, footings, concrete and rebar; and for all reference models, one of them, or one type, layer or system of it. To start, 15 rules are on. Clear space to reference models is there and off: turn it on and give your distance. Footings are checked against each other here. In a project whose [beam bars are set beside the column bars](topic:reinforced-concrete#beams-at-the-columns) there is one more, rebar against rebar. It leaves out ties and stirrups against the bars of another element, and the bars that lap in a column or on a footing.
 
 Distances are measured between the solids, not between boxes around them. A pipe that passes between the flanges of a beam is not a clash.
 

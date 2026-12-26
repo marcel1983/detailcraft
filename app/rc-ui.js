@@ -14,7 +14,8 @@ import { el } from './ui-util.js';
 import { t } from './i18n.js';
 import { BARS, BAR_SETS, BAR_SOURCE, BAR_SOURCE_BS } from './rebar.js';
 import { hookWords } from './rc-hooks.js';
-import { fitField, underField } from './rc-fit-ui.js';
+import { GAP_MOST } from './rc/bar-settings.js';
+import { fitField, gapField, underField } from './rc-fit-ui.js';
 import { hookFields } from './rc-hooks-ui.js';
 import { DEFAULTS, checkText, sheetNotes, barOf, meshTable, roleText } from './rc-detail.js';
 import { SHEET_EXAMPLE, MESH_EXAMPLE, MESH_LAYERS } from './rc/mesh.js';
@@ -69,9 +70,9 @@ export function mountRc(app) {
       ...app.field(t('rc.set.collap'), app.selectIn([['compression', t('rc.collap.compression')], ['tension', t('rc.collap.tension')]], s.colLap, (v) => set({ colLap: v }), { id: 'dc-rc-collap' })),
     ];
     rows.push(...app.field(t('rc.set.inner'), app.selectIn([['', t('bar2.tie.none')], ['rule', t('bar2.tie.by-rule')]], newInner() || '', (v) => set({ inner: v || null }), { id: 'dc-rc-inner-new' })));
-    rows.push(...fitField(app, set, barListOn(S()) ? 'x' : ''));
-    const apart = S().rc ? s.sheet === 2 : barListOn(S()), cols = (S().rc?.elements || []).filter((e) => e.kind === 'column').length;
-    rows.push(...app.field(t('rc.set.sheet'), app.selectIn([['', t('rc.apart.off')], ['2', t('rc.apart.on')]], apart ? '2' : '', (v) => { if (cols && !window.confirm(t('rc.apart.ask', { n: cols }))) app.rerender(); else set({ sheet: v ? 2 : null }); }, { id: 'dc-rc-sheet-way' })));
+    rows.push(...fitField(app, set, barListOn(S()) ? 'x' : ''), ...gapField(app, set, barListOn(S()) ? GAP_MOST.usual : null));
+    const apart = String((S().rc ? s.sheet : barListOn(S()) && 3) || ''), anew = (v) => (S().rc?.elements || []).filter((e) => v === '3' || apart === '3' || e.kind === 'column').length;
+    rows.push(...app.field(t('rc.set.sheet'), app.selectIn([['', t('rc.apart.off')], ['2', t('rc.apart.on')], ['3', t('rc.apart.beams')]], apart, (v) => { const n = anew(v); if (n && !window.confirm(t('rc.apart.ask', { n }))) app.rerender(); else set({ sheet: v ? Number(v) : null }); }, { id: 'dc-rc-sheet-way' })));
     if (s.grade && s.grade.fy !== s.fy) rows.push(...app.field(t('rc.set.grade'), el('span', { className: 'dc-note', dataset: { rcGradeOther: '' } }, t('bar2.grade.other', { name: s.grade.name, was: s.grade.fy, fy: s.fy }))));
     if (aci) rows.push(
       ...app.field(t('rc.set.lambda'), app.selectIn([['1', t('rc.lambda.normal')], ['0.75', t('rc.lambda.light')]], String(s.lambda), (v) => set({ lambda: Number(v) }), { id: 'dc-rc-lambda' })),
@@ -451,7 +452,7 @@ export function mountRc(app) {
     const ref = modelRef(S());
     const date = localDay();
     const s = rb.settings;
-    const base = { paper, textWidth, w: (k, v) => t(k, v), model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: t('rc.code.' + s.code), apart: s.sheet === 2 };
+    const base = { paper, textWidth, w: (k, v) => t(k, v), model: S().name, ref, date, bar: barOf, barLabel: app.barLabel, shapeCode: app.shapeCode, scheduleDims: app.scheduleDims, codeName: t('rc.code.' + s.code), apart: s.sheet >= 2, clear: s.sheet === 3 };
     const kinds = (!only || foot) && S().footings?.length ? footingKinds({ state: S(), built: app.built(), marks: app.marks(), schedule: sch }, foot) : [], tables = kinds.length && !foot ? footingTables(kinds, base).length : 0;
     if (foot) return kinds.map((k, i) => footingSheet(k, { ...base, n: i + 1, total: kinds.length }));
     const items = rb.items.filter((it) => !only || it.el.id === only);

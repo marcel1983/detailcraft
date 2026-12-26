@@ -12,6 +12,8 @@
  *   usesBars3(state)             has it what programs before file version 31 do not know of it: ties.inner 'hoops' (the further closed ties), foundation.soil.fc (the strength given for footings whose text says none)
  *   usesBars4(state)             has it what programs before file version 35 do not know of it: the sheets of the columns laid out clear of the bars, stirrups that stop at the columns and beams that cross with
  *                                their bars one under the other (settings.fit), a beam that is said to go below or above (under)
+ *   usesBars5(state)             has it what programs before file version 41 do not know of it: the sheets of the beams laid out clear of the bars too (settings.sheet 3), their bars set
+ *                                beside those of the columns (settings.fitGap)
  *   withoutBars2(state) → null (it has none) | { why } (no copy can be made without it) | { state, left: [what stayed behind, in words] }      older-copy.js; the state given stays as it is
  *   barWays(state) → { on, settings, sent, book }      what the schedule of bars goes by (rebar.js bendingSchedule, rc/schedule.js rcSchedule)
  */
@@ -25,6 +27,7 @@ import { usesFcGiven } from './foundation.js';
 
 const hoops = (x) => x?.ties?.inner?.k === 'hoops';
 export const usesBars3 = (s) => usesFcGiven(s) || !!s.rc?.elements?.some(hoops) || !!s.footings?.some((f) => f.peds?.some(hoops));
+export const usesBars5 = (s) => s.rc?.settings?.sheet === 3 || s.rc?.settings?.fitGap !== undefined;
 export const usesBars4 = (s) => s.rc?.settings?.sheet !== undefined || s.rc?.settings?.fit !== undefined || !!s.rc?.elements?.some((x) => x.under !== undefined);
 const tied = (x) => !!(x?.ties?.inner || x?.innerDropped);
 const settings = (s) => BAR_KEYS.filter((k) => s.rc?.settings?.[k] !== undefined);
