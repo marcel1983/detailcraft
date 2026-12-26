@@ -3,6 +3,8 @@
  * gen-tank-roof.js — the plates of the cone roof of a tank (gen-tank.js): petals that lie on the angle at the top of the shell, low and high by turns, and the cap over their inner ends, with their welds. No DOM. Millimeters.
  * Where they lie and how they are divided is worked out in tank/roof.js; what is asked for is in tank-roof.js.
  *
+ * What carries it, when it is asked for: gen-tank-roof-frame.js.
+ *
  * Plates that lap lie flat on one another in the model: every second petal is one thickness higher all along, and the cap one more. At the angle the high ones stand over it by a thickness: on site they are drawn down before
  * they are welded, as the lapped plates of a bottom are, and their weld has a reach for it (hand-welds.js).
  *
@@ -21,6 +23,7 @@ import { legsOf } from './tank-settle.js';
 import { planRoof, roofRows, thinRoof, petalPlate, petalHeight } from './tank/roof.js';
 import { nextPlate } from './tank/shell.js';
 import { withRoof, roofFails } from './tank/roof-words.js';
+import { buildRoofFrame } from './gen-tank-roof-frame.js';
 
 const D2R = Math.PI / 180, STEEL = 7.85e-6, SHORT = 20;
 const one = (v) => String(Math.round(v * 10) / 10), two = (v) => String(Math.round(v * 100) / 100);
@@ -63,6 +66,6 @@ export function buildTankRoof(K, rec, { D, ts, stats }) {
   K.weld('YK', 'YC', 'YC', { ...groove({ ...rec.vj, gap: Cg }, [bev, bev]), edge: '1+', tol: Math.min(5, Cg + 1.5), most: 1, ...field });
   { const r = rc - t / 2 * sin, z = zc - t / 2 * cos, o = off((P.rm - rc) / cos); for (let i = 0; i < n; i++) { const a = (turn(i) - step / 2) * D2R, b = (turn(i) + step / 2) * D2R, l = low(i), s = l ? [a + o, b - o] : [a - o, b + o]; if ((s[1] - s[0]) * r > 1) K.weld(`YR${i + 1}`, 'YC', key(i, k - 1), { type: 'fillet', size: t, path: arcPath(r, s[0], s[1], z), ...field, ...(l ? { reach: Math.max(6, Math.ceil(up + 1)) } : {}) }); } }
 
-  stats.roof = { ...P, plates: n * k + 1, kg, kgCap: V.area * profile.t * STEEL, CA: CA ?? null, by: R.t === null ? 'calc' : 'typed', rows: roofRows(P, { v, roof, CA: CA ?? null }) }; if (stats.calc) stats.calc = withRoof(stats.calc, stats.roof);
+  stats.roof = { ...P, plates: n * k + 1, kg, kgCap: V.area * profile.t * STEEL, CA: CA ?? null, by: R.t === null ? 'calc' : 'typed', rows: roofRows(P, { v, roof, CA: CA ?? null }) }; if (roof.frame && !buildRoofFrame(K, rec, { D, ts, stats, legs }, stats.roof, roof)) return; if (stats.calc) stats.calc = withRoof(stats.calc, stats.roof);
   K.say('tank-roof-made', { n, l: one(P.L), w: one(P.w), t: two(t) }); const bad = roofFails(stats.roof, rec.units, (q) => q).length; if (bad) K.say('tank-roof-bad', { n: bad }); if (!api) K.say('tank-roof-unread');
 }
