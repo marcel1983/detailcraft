@@ -38,4 +38,3 @@ export async function heightModels(load) {
     const r = tx.addMember({ type: 'brace', profile: 'L4x4x3/8', start: [0, 0, 500], end: [3000, 0, 4000], position: 'middle' }); try { tx.addConnection({ type: 'gusset', brace: r, end: 'end', support: b, params: {} }); } catch { /* the kind asks for something else: the beam stays */ } });
   return out;
 }
-export { };
