@@ -317,6 +317,7 @@ export class LiveClient {
     this.redoStack = [];
     this.revs = new Map();         // key → seq of its last write
     this.propRevs = new Map();     // key\0field → [seq, client]
+    this.goneRevs = new Map();     // the same, of an object that was deleted and came back: what it came back with was written then
     this.backTo = new Map();       // 'key @ seq' of an undo or redo of mine → the seq whose value it put back there (sameAs)
     this.edits = [];               // DC.23 edit log, oldest first: {q, c, name, of, label, keys[], more, at}; memory only
     this.lastEdits = new Map();    // DC.23: key → its newest entry in this.edits
@@ -781,7 +782,7 @@ export class LiveClient {
       if (t.m === 'p' && t.f && !was.has(keyOf(t.k, t.f))) was.set(keyOf(t.k, t.f), this.propRevs.get(keyOf(t.k, t.f))?.[0] || 0);
       this.revs.set(t.k, cm.q);
       if (t.m === 'p' && t.f) this.propRevs.set(keyOf(t.k, t.f), [cm.q, cm.c]);
-      if (t.m === 'c') for (const k of [...this.propRevs.keys()]) if (k.startsWith(t.k + '\u0000')) this.propRevs.delete(k);
+      if (t.m === 'c') for (const k of [...this.propRevs.keys()]) if (k.startsWith(t.k + '\u0000')) { this.goneRevs.set(k, this.propRevs.get(k)); this.propRevs.delete(k); }
       if (t.m === 'd') { this.myHolds.delete(t.k); }
     }
   }
@@ -912,7 +913,7 @@ export class LiveClient {
   record(cm, p, inverse) {
     const entry = { label: cm.label, ops: cm.ops, inverse, touched: cm.touched || [], q: cm.q, was: cm.was || new Map() };
     const kind = p ? p.kind : 'do', back = (this.person || this).backTo;
-    if (p?.of?.was && kind !== 'do') for (const [k, r] of entry.was) if (p.of.was.has(k) && this.sameAs(k, r, p.of.q)) back.set(k + ' @ ' + cm.q, p.of.was.get(k));   // nobody wrote between them
+    if (p?.of?.was && kind !== 'do') for (const [k, r] of entry.was) if (p.of.was.has(k) && (!r || this.sameAs(k, r, p.of.q))) back.set(k + ' @ ' + cm.q, p.of.was.get(k));   // nobody wrote between them (0: not since the object came back)
     if (back.size > 200000) back.clear();
     if (kind === 'undo') this.redoStack.push(Object.assign(entry, { label: p.of ? p.of.label : cm.label }));
     else {
@@ -992,7 +993,7 @@ export class LiveClient {
     // A property I wrote that someone wrote over since: skip, and say who (spec § 5).
     for (const t of e.touched) {
       if (t.m !== 'p' || !t.f) continue;
-      const cur = R.propRevs.get(keyOf(t.k, t.f));
+      const cur = R.propRevs.get(keyOf(t.k, t.f)) || R.goneRevs.get(keyOf(t.k, t.f));
       if (cur && !this.sameAs(keyOf(t.k, t.f), cur[0], e.q, true)) {
         const by = this.peers.get(cur[1]);
         this.emit('undo-skipped', { label: e.label, reason: 'changed', by: cur[1], byName: (by && by.name) || '' });

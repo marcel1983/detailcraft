@@ -34,7 +34,7 @@ For a shear tab the table starts with the bolt group resistance VRd: the number 
 - [Flange plates](topic:flange-plates), clip angles, purlin cleats, splices and miters. They say "not checked".
 - A base plate with tension and moment together, or with a moment the method does not cover. It says "not checked", unless a part that was checked fails.
 - A base plate with a moment about the column's weak axis. It says "not checked".
-- In uplift, the weld of the column to the base plate and how the rods hold in the concrete.
+- In uplift, the weld of the column to the base plate, how the rods hold in the concrete, and the rods in tension and shear at once.
 - An axial force on a shear tab or an end plate. When it is more than a small part (5 %) of the connection's resistance, it says "not checked".
 - Preloaded bolts, long joints, packing, oversized holes, slotted holes (a shear tab with them is not checked), prying, and the column or beam the connection is made to.
 - A single angle bolted through one leg loses strength by its eccentricity; that reduction is not built.

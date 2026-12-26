@@ -833,30 +833,38 @@ function rolledPage(part, info, roll, ctx, id) {
 
 /**
  * A part's welds are its assembly's, not its mark's: pieces with one mark can be welded differently. The ways they are, the first being the drawn
- * piece's: [{ asm: their assembly marks, welds }]; one way = nothing to add to the sheet.
+ * piece's: [{ asm: their assembly marks, welds, in: Set of them all, first: Set of what the first weld of its pieces is (weldLine names that one) }];
+ * one way = nothing to add to the sheet.
  */
 export function weldWays(weldsOf, marks, row) {
   const ways = new Map();
   for (const id of row.ids) {
     const welds = weldsOf.get(id) || [], key = welds.map((w) => JSON.stringify(weldForm(w))).sort().join();
-    if (!ways.has(key)) ways.set(key, { asm: new Set(), welds });
+    if (!ways.has(key)) ways.set(key, { asm: new Set(), welds, first: new Set() });
+    if (welds.length) ways.get(key).first.add(JSON.stringify(weldForm(welds[0])));
     ways.get(key).asm.add(marks.asmMark.get(marks.asmOf.get(id)) || '');
   }
   const names = (s) => { const l = [...s].sort((a, b) => a.localeCompare(b, 'en', { numeric: true })); return l.slice(0, 4).join(', ') + (l.length > 4 ? ' …' : ''); };
-  return [...ways.values()].map((w) => ({ asm: names(w.asm), welds: w.welds }));
+  return [...ways.values()].map((w) => ({ asm: names(w.asm), welds: w.welds, in: w.asm, first: w.first }));
 }
 const WAY_LINES = 6;   // lines of welds on a plate's sheet, 3 on a small one, 1 beside a list of its bevels; the assembly drawings have them all
 /** Those ways in words, for a plate each; a member's sheet only says that they differ. here: Set of the weldIds whose symbol is changed on this sheet only (sheet-context.js optionsFor): the words send to it. */
 export function weldLines(ways, marks, plate, w, most, here = null) {
-  if (!plate) return new Set(ways.filter((w) => w.welds.length).map((w) => w.welds.map((x) => JSON.stringify(weldForm(x))).sort().join())).size > 1 ? [t('shopdwg.weld.differ')] : [];
+  if (!plate) {
+    if (new Set(ways.filter((w) => w.welds.length).map((w) => w.welds.map((x) => JSON.stringify(weldForm(x))).sort().join())).size > 1) return [t('shopdwg.weld.differ')];
+    return new Set(ways.flatMap((w) => [...w.first])).size > 1 ? [t('shopdwg.weld.unlike')] : [];   // the same welds, drawn in another order: the line of the first one is not true of every piece
+  }
   if (ways.length < 2) return [];
+  const twice = (m) => ways.filter((w) => w.in.has(m)).length > 1, mixed = ways.some((w) => [...w.in].some(twice)), tail = mixed ? [t('shopdwg.weld.unlike')] : [];   // two ways in one assembly: its mark does not tell them apart
+  if (mixed && ways.every((w) => [...w.in].every(twice))) return tail;
+  if (mixed) most--;
   const out = [];
   for (const [i, q] of ways.entries()) {
     const l = wrapped(unitText(t('shopdwg.weld.in', { asm: q.asm, weld: [...new Set(q.welds.map((x) => (here?.has(weldId(x)) ? t('shopdwg.weld.here') : weldWords(x, marks))))].join('; ') || '-' })), w, 2.3);
-    if (i && out.length + l.length > most) return [...out, t('shopdwg.weld.differ')];
+    if (i && out.length + l.length > most) return [...out, t(mixed ? 'shopdwg.weld.unlike' : 'shopdwg.weld.differ')];
     out.push(...l);
   }
-  return out;
+  return [...out, ...tail];
 }
 /** The first weld of a part in words, for the notes of its drawing. That of a plate with itself has no words for its place: then no comma hangs after its kind. */
 export function shopWeldText(w) {
