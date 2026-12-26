@@ -70,6 +70,11 @@ export function moveTool(host) {
     if (!pick) return;
     if (pick.view && !canHide(pick.view)) { note = tr('move.keep', { name: name() }); sync(); return; }
     const m = mark(), id = recId();
+    if (m?.stands?.length > 1) {   // one symbol for many (weld-typ.js) is hidden with all that it stands for, in one step
+      const had = (key) => (host.state().sheetEdits || []).find((r) => r.kind === 'weld' && r.key === key && r.sheet === sheet().id)?.id;
+      commit(tr('move.undo.hide', { name: name() }), (tx) => { for (const key of m.stands) { const own = key === m.key ? id : had(key); write(tx, 'weld', key, own, { hide: true, d: record(own)?.d }); } });
+      return;
+    }
     commit(tr('move.undo.hide', { name: name() }), (tx) => (pick.view ? write(tx, 'view', pick.view, id, { hide: true, d: record(id)?.d }) : write(tx, m.kind === 'weld' ? 'weld' : 'mark', m.key, id, { hide: true, d: record(id)?.d })));
   }
   /** What was moved on this sheet and now runs over something: [{ pick, at }]. */

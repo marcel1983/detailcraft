@@ -10,7 +10,7 @@
  *       else its place in `ends`; the points not found are null)
  *   drawNote(S, rec, at, ends) → draws a record on S (P, T, C) and returns how many items its arrows take; at: its anchor's paper point
  *   textLines(rec) → its text as printed, broken at `wrap`
- *   autoWeld(items, key) → what a weld symbol drawn by the sheet looks like now: { tip, knee, end, dir, tail, at: [places of its items] } or null
+ *   autoWeld(items, key, bare) → what a weld symbol drawn by the sheet looks like now: { tip, knee, end, dir, tail, at: [places of its items] } or null; bare: it has no arrow (weld-typ.js typSheet)
  *   weldEdit(rec, sheet, ctx) → { mark, welds, now, stale }: the symbol and the welds of the model a sheetEdits record is about; mark null: not on the sheet any more
  */
 import { textWidth } from './pdf.js';
@@ -102,9 +102,10 @@ function printOf(rec) {
   return crc([Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)), bare(anchor), (ends || []).map(bare)]);
 }
 
-export function autoWeld(items, key) {
+export function autoWeld(items, key, bare = false) {
   const at = items.flatMap((it, i) => (it.mk === key ? [i] : [])), own = at.map((i) => items[i]), lead = own.find((it) => it.k === 'path' && !it.closed);
   if (!lead) return null;
+  if (bare) { const [knee, end] = lead.pts, i = own.findIndex((it, n) => it.k === 'path' && !it.closed && it.pts.length === 3 && Math.hypot(it.pts[1][0] - end[0], it.pts[1][1] - end[1]) < 0.01 && own[n + 1]?.k === 'text'); return { tip: knee, knee, end, dir: end[0] < knee[0] ? -1 : 1, tail: i >= 0 ? own[i + 1].s : '', tailAt: i >= 0 ? at[i + 1] : -1, flag: own.some((it) => it.fill && it.closed), at }; }
   // the arrow's line first (drawings.js drawWeldSymbol; the site symbol draws it and the reference line in one)
   const one = lead.pts.length === 3 && Math.abs(lead.pts[1][1] - lead.pts[2][1]) < 1e-6, knee = one ? lead.pts[1] : lead.pts.at(-1);
   const ref = one ? lead.pts.slice(1) : own.find((it) => it !== lead && it.k === 'path' && it.pts.length === 2 && Math.hypot(it.pts[0][0] - knee[0], it.pts[0][1] - knee[1]) < 0.01 && Math.abs(it.pts[1][1] - knee[1]) < 1e-6)?.pts;
@@ -167,11 +168,12 @@ function changeWelds(sheet, ctx, recs) {
   for (const rec of recs) {
     if (hidden.has(rec.id)) continue;   // sheet-moves.js took it off
     const { mark, stale } = weldEdit(rec, sheet, ctx), known = S.orphans.some((o) => o.id === rec.id);
-    if (!mark || taken.has(mark.key)) { if (!known) orphan(sheet, 'sheetEdits', rec.id, 'mark'); continue; }
+    if (!mark || taken.has(mark.key) || (mark.stands?.length > 1 && !rec.hide)) {   // one symbol for many (weld-typ.js) never says what was changed for one of them
+      if (!known) orphan(sheet, 'sheetEdits', rec.id, 'mark'); continue; }
     const unsure = !stale && rec.over && !here.has(mark.id);   // the words of the sheet would not say what this symbol does: the model's is drawn, and the change is listed
     if (stale || unsure) orphan(sheet, 'sheetEdits', rec.id, stale ? 'stale' : 'mark');   // stale: the model says another weld now, and that one is drawn
     taken.add(mark.key);
-    const seen = autoWeld(S.items, mark.key);
+    const seen = autoWeld(S.items, mark.key, mark.bare);
     if (!seen) continue;   // hidden already
     const drop = (which) => { const rest = S.items.filter((_, i) => !which.has(i)); S.items.length = 0; for (const it of rest) S.items.push(it); };
     if (rec.hide) { drop(new Set(seen.at)); continue; }
@@ -182,7 +184,7 @@ function changeWelds(sheet, ctx, recs) {
     if (over) drop(new Set(seen.at));
     const n0 = S.items.length;
     S.inView(mark.view || null, () => {
-      if (over) drawWeld(S, { tips: [seen.tip, ...found], ...(rec.d ? inFrame(sheet, seen, over) : (({ knee, dir }) => ({ knee, dir }))(roomFor(S, seen, over, ctx.kit?.SHEET))), h: WELD_H }, over);
+      if (over) drawWeld(S, { tips: mark.bare ? found : [seen.tip, ...found], ...(mark.bare && !rec.d ? { knee: seen.knee, dir: seen.dir } : rec.d ? inFrame(sheet, seen, over) : (({ knee, dir }) => ({ knee, dir }))(roomFor(S, seen, over, ctx.kit?.SHEET))), h: WELD_H }, over);
       else {
         for (const tip of found) drawArrow(S, tip, seen.knee, WELD_H);
         if (rec.tail && seen.tailAt >= 0) S.items[seen.tailAt] = { ...S.items[seen.tailAt], s: rec.tail };
