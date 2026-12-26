@@ -5,6 +5,7 @@
  *   shellSheet(kit, { state, built, marks }, row) → a sheet for drawings.js, or null for an assembly whose main part is no formed plate
  */
 import { t } from './i18n.js';
+import { paintNotes } from './paint-notes.js';
 import { lenText, spread as far } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { viewOf, partSolid } from './solidview.js';
@@ -15,7 +16,7 @@ import { handTip } from './hand-welds.js';
 
 const deg = (a) => String(Math.round((((a % 360) + 360) % 360) * 10) / 10) + '°', LINE = { w: 0.35 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] };
 
-export function shellSheet(kit, { built, marks }, row) {
+export function shellSheet(kit, { state, built, marks }, row) {
   const main = built.byId.get(row.ids[0]); if (!main?.shell) return null;
   const { SHEET, ratio, pickScale, partList, assemblyGeometry, weldWords, weldLook, weldId, wrapped } = kit, W = SHEET.w, H = SHEET.h, S = kit.sheetBuilder(), G = assemblyGeometry(built, marks, row.ids[0]); kit.frameOfSheet(S);
   const parts = [main, ...G.subs], f = main.shellFrame, lies = main.shell.rec.kind === 'twist' || main.shell.rec.kind === 'warp', solids = parts.map(partSolid), pts = solids.flatMap((s) => s.faces.flatMap((q) => q.loops[0])), title = t('sheet.asm.title', { mark: row.mark });
@@ -82,7 +83,7 @@ export function shellSheet(kit, { built, marks }, row) {
   // ---- in words ----
   let y = list.y - 8; const most = W - 16 - nx, put = (text, h = 2.2, o = {}) => { for (const l of wrapped(text, most, h)) { S.T(l, nx, y, h, o); y -= h * 1.65; } }, from = S.items.length;
   if (others.length) { put(t('shell.asm.places'), 2.6, { bold: true }); const heads = [t('shell.tab.mark'), t('shell.tab.deg'), t('shell.tab.high'), t('shell.tab.from-axis')], x = [0, 22, 40, 66]; heads.forEach((h, i) => S.T(h, nx + x[i], y, 2, { bold: true })); y -= 3.8; for (const p of others.slice(0, 24)) { place(p).forEach((v, i) => S.T(v, nx + x[i], y, 2.2)); y -= 3.6; } if (others.length > 24) put(t('shell.tab.more', { n: others.length - 24 })); y -= 3; }
-  const notes = [marks.partMark.get(main.id) + ': ' + shapeWords(main.shell)[0], ...(offBy ? [t('shell.asm.off', { x: lenText(Math.round(offBy.u * 10) / 10 + 0), y: lenText(Math.round(offBy.v * 10) / 10 + 0) })] : []), t('shell.asm.flat'), ...[...kinds.values()].map((l) => t('sheet.weld.note', { weld: weldWords(l[0], marks), n: l.length })), ...(alike.size && G.welds.length > alike.size ? [t('shell.asm.typ')] : []), ...(ring.length ? [t('shell.asm.zero')] : [])];
+  const notes = [marks.partMark.get(main.id) + ': ' + shapeWords(main.shell)[0], ...(offBy ? [t('shell.asm.off', { x: lenText(Math.round(offBy.u * 10) / 10 + 0), y: lenText(Math.round(offBy.v * 10) / 10 + 0) })] : []), t('shell.asm.flat'), ...[...kinds.values()].map((l) => t('sheet.weld.note', { weld: weldWords(l[0], marks), n: l.length })), ...(alike.size && G.welds.length > alike.size ? [t('shell.asm.typ')] : []), ...(ring.length ? [t('shell.asm.zero')] : []), ...paintNotes({ state, built, marks }, row, { plain: true })];
   put(t('sheet.notes'), 2.6, { bold: true }); for (const q of notes) { put(q, 2.1); y -= 0.8; } S.says('notes', notes, from);
   return { id: 'assembly:' + row.mark, kind: 'assembly', title, scale: ratio(n), S, sortKey: 0, asm: G };
 }

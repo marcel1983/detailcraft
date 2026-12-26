@@ -7,6 +7,7 @@
  *     kit: { sheetBuilder, frameOfSheet, SHEET, ratio, pickScale, partList, assemblyGeometry } of drawings.js
  */
 import { t } from './i18n.js';
+import { paintNotes } from './paint-notes.js';
 import { r3 } from './gen-kit.js';
 import { lenText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
@@ -49,7 +50,7 @@ export function oneSheet(kit, { state, built, marks }, row) {
   // ---- the parts, and what is to be known ----
   const list = partList(S, G, marks, row, (w) => W - 16 - w, H - 20), nx = Math.max(W * 0.6, list.left), notes = [
     t('sheet.one.how.' + (stringer ? 'stringer' : 'rail'), { n: ms.length, a: deg(g.rec.step), k: ms.length - 1 }), ...(!stringer && round.length > 2 ? [t('sheet.one.roll' + (legs ? '-part' : ''), { p: lenText(r3(R)), turn: deg(turn) })] : []), ...(Math.abs(rise) > 1 ? [t('sheet.one.slope', { a: deg(pitch), l: lenText(Math.round(long)), rise: lenText(Math.round(rise)) })] : [t('sheet.one.level', { l: lenText(Math.round(long)) })]),
-    ...(stringer ? [t('sheet.one.joint.stringer')] : [t('sheet.one.joint.rail', { n: ms.length - 1 }), t('sheet.one.ends')]), t('sheet.gen.see', { no: sheetNo(g) }), t('sheet.one.places', { at: placeOf(state, g.rec.origin, [ox, oy, oz + 1]), n: row.count, a: deg(stringer ? g.rec.angle : (Math.atan2(P[0][1], P[0][0]) * 180 / Math.PI + 360) % 360) })];
+    ...(stringer ? [t('sheet.one.joint.stringer')] : [t('sheet.one.joint.rail', { n: ms.length - 1 }), t('sheet.one.ends')]), t('sheet.gen.see', { no: sheetNo(g) }), t('sheet.one.places', { at: placeOf(state, g.rec.origin, [ox, oy, oz + 1]), n: row.count, a: deg(stringer ? g.rec.angle : (Math.atan2(P[0][1], P[0][0]) * 180 / Math.PI + 360) % 360) }), ...paintNotes({ state, built, marks }, row, { plain: true })];
   let y = list.y - 8; const from = S.items.length; S.T(t('sheet.notes'), nx, y, 2.6, { bold: true }); y -= 4.6;
   for (const n of notes) { for (const l of wrap(n, Math.floor((W - 16 - nx) / 1.35))) { S.T(l, nx, y, 2.1); y -= 3.6; } y -= 1; }
   S.says('notes', notes, from);

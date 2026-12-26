@@ -54,6 +54,8 @@ import { drawTitle } from './title-layout.js';
 import { weldForm } from './marks.js';
 import { handTip } from './hand-welds.js';
 import { partLines } from './mark-notes.js';
+import { paintLines, paintSee } from './paint-notes.js';   // areas without paint
+import { notesInRoom } from './note-room.js';
 import { drawWeldSymbol, weldLook, weldWords, weldId, wrapped, sheetBuilder, KIT } from './drawings.js';   // the AWS symbol the assembly sheets draw
 import { formedDrawing } from './shell-sheet.js';   // a plate rolled, conical or twisted
 import { inShell, nearFlat } from './shell-part.js';
@@ -88,6 +90,7 @@ export function shopDrawing(part, info = {}) {
   const id = info.id || 'shop:' + (info.mark || ''), ctx = info.ctx || contextOf(info, id), said = [];
   const r = roundSizes(sheetGenOn(ctx.state), () => onSheet({ scale: info.scale, said }, () => drawPart(part, { ...info, rollNote: ctx.state?.sheetSetup?.rollNote || '', turned: turnedPart(part, info, ctx) })));
   if (r.refused) return r;
+  if (info.paint?.length) onPaper(info, () => { const P = withStrip(paperOf(info.paper), info.block, info.office?.block); notesInRoom(r.S, KIT, info.paint, { w: P.w, h: P.h, corner: cornerOf(P, info.office), short: info.paintSee }); });
   return KIT.withSheet({ paper: info.paper || DEFAULT_PAPER, block: info.block || 'corner', office: info.office || null }, () => finished({ id, kind: 'shop', own: part.id, ...r, said }, ctx));   // what the hooks draw is on this sheet
 }
 /**
@@ -874,8 +877,9 @@ function shopSheets(built, marks, info, plain) {
     const id = 'shop:' + r.mark, o = optionsFor(ctx, id, { kind: 'shop', part }), paper = o.paper ?? info.paper, dims = o.dims || info.dims || null, log = sheetLog(info.issues, id), rev = log.length ? log[log.length - 1].rev : '';
     const ways = weldWays(weldsOf, marks, r), welds = shopWelds(part, { weldsOf, byId, marks, ways, state: ctx.state }), lines = withDims(dims, () => weldLines(ways, marks, part.profile.kind === 'PL', Math.min(150, withStrip(paperOf(paper), info.block, info.office?.block).w - 206), paperOf(paper).h >= 250 ? WAY_LINES : part.preps?.length ? 1 : 3, o.welds));
     const said = withDims(dims, () => [...(r.sent ? [t('send.sheet.qty', { send: r.sent, n: r.count })] : []), ...partLines(ctx, r, part)]).flatMap((q) => wrapped(q, 105, 2.3));   // the finish, what is mixed, where it goes (mark-notes.js)
+    const bare = ctx.state ? withDims(dims, () => paintLines(ctx, r)) : [];   // where it gets no paint: long, so where the sheet has room
     if (lines.length) for (const q of welds) q.mark = (q.mark + ' (' + ways[0].asm + ')').trim();   // a plate's welds, for their symbols
-    const drawn = marks.byRule?.asRow(part) ?? part, { roll, ...sheet } = shopDrawing(drawn, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: asmsOf(marks, r), count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: lines.length ? '' : weldLine(info, part, weldsOf.get(part.id), o.welds), weldLines: said.length ? [...lines, ...said] : lines, sheet: i + 1, sheets: pack?.total || good.length });
+    const drawn = marks.byRule?.asRow(part) ?? part, { roll, ...sheet } = shopDrawing(drawn, { id, ctx, scale: o.scale, issues: info.issues, welds, dims, rev, mark: r.mark, asmMark: asmsOf(marks, r), count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, log, weld: lines.length ? '' : weldLine(info, part, weldsOf.get(part.id), o.welds), weldLines: said.length ? [...lines, ...said] : lines, ...(bare.length ? { paint: bare, paintSee: paintSee(ctx, r) } : {}), sheet: i + 1, sheets: pack?.total || good.length });
     const own = { ...sheet, id, number: r.mark, title: t('shopdwg.title', { mark: r.mark }), rev, partMarks: [r.mark], mark: r.mark, partId: part.id, ids: r.ids, count: r.count, profileName: part.profileName, length: part.curve ? part.curve.dev : part.length };
     // a round tube's saddle cuts: their full-size templates follow its drawing
     const tpls = saddleSheets(part, { dims, mark: r.mark, asmMark: own.asmMark, count: r.count, model: info.model, date: info.date, paper, block: info.block, office: info.office, rev })
