@@ -2,7 +2,7 @@
 title: El servidor del taller: un modelo para todos, con permisos
 summary: Guarde los modelos en una computadora del taller, dé a cada persona un nombre, una contraseña y solo los permisos que necesita, trabajen juntos, sigan sin conexión y vuelvan a una versión anterior. Cómo instalarlo, abrirlo a la red, respaldarlo y mudarlo.
 keywords: servidor, modelo central, modelo compartido, multiusuario, permisos, derechos, usuarios, contraseña, administrador, red, proyecto, versiones, historial, respaldo, copias, sin conexión, unir, https, certificado
-from: 65c16399
+from: 71fca256
 ---
 
 ## Qué aprenderá
@@ -142,8 +142,8 @@ El cambio de otra persona no entra cuando toca una pieza reservada, ni cuando mo
 Un ejemplo: Ana tiene reservada la columna C-4 y usted le conecta una viga.
 
 1. La conexión se deshace. La línea de abajo dice que Ana tiene la columna y hasta cuándo. Pulse el botón que está al lado, **Pedírselo a Ana…**
-2. La ventana muestra su cambio y lo que cambia en la fabricación de la columna: una placa más, una soldadura más. Si quiere, escriba para qué lo necesita, y pulse {{ui:Pedir}}. Puede seguir trabajando o cerrar la ventana.
-3. Ana lee la solicitud en la parte de abajo de su ventana, o la próxima vez que abra el proyecto. El botón junto al nombre del proyecto cuenta lo que espera su respuesta. Ella pulsa {{ui:Contestar…}}, y {{ui:Mostrarla}} la lleva a la columna.
+2. La ventana muestra su cambio y lo que cambia en la fabricación de la columna: placas, agujeros, soldaduras y pernos, con sus medidas y su acero, antes y después. Si quiere, escriba para qué lo necesita, y pulse {{ui:Pedir}}. Puede seguir trabajando o cerrar la ventana.
+3. Ana lee la solicitud en la parte de abajo de su ventana, o la próxima vez que abra el proyecto. El botón junto al nombre del proyecto cuenta lo que espera su respuesta. Ella pulsa {{ui:Contestar…}}, y {{ui:Mostrarla}} la lleva a la columna. Cuando una lista es larga, dice cuántas líneas faltan, y {{ui:Ver la lista completa}} las muestra.
 4. Elige una de tres:
    - {{ui:Dejar entrar este cambio}}: entra lo que ella vio y nada más. Su reserva sigue.
    - {{ui:Soltar la pieza}}: el cambio entra y la pieza queda libre para todos.
@@ -151,11 +151,13 @@ Un ejemplo: Ana tiene reservada la columna C-4 y usted le conecta una viga.
 5. A usted se le avisa la respuesta, también si vuelve otro día.
 
 - **El sí se revisa otra vez.** Si el modelo cambió mientras tanto y su cambio ahora haría otra cosa en la pieza de ella, no entra: se le muestra lo que es distinto y contesta de nuevo. Si el cambio ya no cabe, por ejemplo porque se borró la viga, se les avisa a los dos.
-- **Varios cambios juntos.** Los cambios en el mismo lugar que se deshicieron uno tras otro se piden como uno solo. Entran todos o ninguno. Un cambio que toca piezas de dos personas necesita el sí de las dos.
+- **Varios cambios juntos.** Los cambios en el mismo lugar que se deshicieron uno tras otro se piden como uno solo. Entran todos o ninguno. Un cambio que toca piezas de dos personas necesita el sí de las dos. Lo que no se puede pedir queda en su lista, con el motivo.
+- **Una segunda solicitud sobre las mismas piezas.** Se junta con la que está en espera, y no se pierde nada de la primera. Si las dos no caben juntas, vale la última, y se le avisa antes de enviarla.
+- **Un extremo ocupado.** Si otra persona ya puso una conexión en ese mismo extremo de la viga, la suya no entra al lado: no se puede dejar entrar, y se le avisa.
 - **Si nadie contesta.** Cuando termina la reserva, su solicitud lo dice y ofrece {{ui:Ponerlo ahora}}. Nunca entra por sí sola.
-- **Quién puede contestar.** Quien tiene la reserva, las personas que dejó entrar con {{ui:Dejar entrar a otros…}} y quien administra el proyecto, en {{ui:Solicitudes sobre piezas reservadas}}, en su página. El historial dice quién pidió, quién contestó y el motivo. Nadie contesta su propia solicitud.
+- **Quién puede contestar.** Quien tiene la reserva, las personas que dejó entrar con {{ui:Dejar entrar a otros…}} y quien administra el proyecto, en {{ui:Solicitudes sobre piezas reservadas}}, en su página. El historial dice quién pidió, quién contestó y el motivo. Nadie contesta su propia solicitud. Mientras falte la respuesta de otra persona, quien ya dijo que sí puede cambiarla por un no.
 - **Sin conexión, o desde una copia.** Lo que no pudo entrar queda en la lista del botón junto al nombre del proyecto, y desde ahí puede pedirlo. Al unir una copia, marque la casilla que está debajo de lo que no puede entrar.
-- **Límites.** Puede tener 20 solicitudes en espera a la vez. El mismo cambio se puede volver a pedir solo con una nota nueva, y tres veces al día como máximo. Un cambio muy grande se rechaza: pídalo por partes.
+- **Límites.** Puede tener 20 solicitudes en espera a la vez. El mismo cambio se puede volver a pedir solo con una nota nueva, y tres veces al día como máximo. Después de diez solicitudes en un día sobre las mismas piezas que usted retiró, cambió o le negaron, tiene que esperar hasta el día siguiente. Un cambio muy grande se rechaza: pídalo por partes.
 - Lo que se dejó entrar en una pieza que sigue reservada no lo deshace usted solo: pídalo también.
 - El programa compara lo que se fabrica a partir del modelo. Cuando un cambio es demasiado grande para compararlo, la solicitud dice que no se pudo calcular: véanlo juntos antes de decir que sí.
 

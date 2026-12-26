@@ -26,7 +26,7 @@ export function mountAsks(app, C, { root, print, open, shut }) {
 
   // ---- the line over the status bar ----
   const foot = root.querySelector('.dc-status'), text = el('span', { role: 'status', 'aria-live': 'polite' }), does = el('span', { className: 'dc-central-do' }), bar = el('div', { className: 'dc-ask-bar', hidden: true, dataset: { askBar: '' } }, text, does); foot?.prepend(bar);
-  const hide = () => { bar.hidden = true; text.textContent = ''; does.replaceChildren(); }, tell = (s, ...b) => { text.textContent = s; does.replaceChildren(...b, btn(t('note.close'), hide, 'hide')); bar.hidden = false; };
+  const hide = () => { bar.hidden = true; text.textContent = ''; does.replaceChildren(); }, tell = (s, ...b) => { text.textContent = s; does.replaceChildren(...b, btn(t('note.close'), hide, 'hide')); bar.dataset.askBar = ''; bar.hidden = false; };
   C.onAsk = (x) => {
     if (x) {   // a change was put back: with the ones just before it, or made on the same places, it is one thing to ask
       const same = (a, b) => { const l = new Set(targets(a.ask.ops)); return targets(b.ask.ops).some((k) => l.has(k)) || follows(b.ask.ops, makes(a.ask.ops)); }; burst = [...burst.filter((b) => C.refused.includes(b) && (x.at - b.at < BURST || same(b, x))), x];
@@ -34,7 +34,7 @@ export function mountAsks(app, C, { root, print, open, shut }) {
     }
     const fresh = [...C.asks.to, ...C.asks.mine].filter((q) => q.news && !told.has(q.id + q.state + q.rev)), whole = C.asks.whole.filter((w) => !told.has('w' + w.id + w.u + w.at)); if (!fresh.length && !whole.length) { if (bar.dataset.askBar === 'news' && !C.asks.to.length && !C.asks.mine.some((q) => q.news)) hide(); return; }
     for (const q of fresh) told.add(q.id + q.state + q.rev); for (const w of whole) told.add('w' + w.id + w.u + w.at); const n = fresh.length + whole.length, s = fresh.length ? newsText(fresh[0]) : saysWhole(whole[0]);
-    bar.dataset.askBar = 'news'; const q = fresh[0]; tell(n > 1 ? t('reserve.req.news.many', { n, first: s }) : s, n > 1 || !q ? btn(t('reserve.req.see'), () => { hide(); open(); }, 'see', true) : q.mine ? (q.state === 'free' ? btn(t('reserve.req.go'), () => void go(q), 'go', true) : btn(t('reserve.req.read'), () => void read(q), 'read')) : q.state === 'wait' ? btn(t('reserve.req.answer'), () => answer(q), 'answer', true) : btn(t('reserve.req.read'), () => void read(q), 'read'));
+    const q = fresh[0]; tell(n > 1 ? t('reserve.req.news.many', { n, first: s }) : s, n > 1 || !q ? btn(t('reserve.req.see'), () => { hide(); open(); }, 'see', true) : q.mine ? (q.state === 'free' ? btn(t('reserve.req.go'), () => void go(q), 'go', true) : btn(t('reserve.req.read'), () => void read(q), 'read')) : q.state === 'wait' ? btn(t('reserve.req.answer'), () => answer(q), 'answer', true) : btn(t('reserve.req.read'), () => void read(q), 'read')); bar.dataset.askBar = 'news';
   };
   const read = async (q) => { hide(); try { await run('/seen', { ids: [q.id] }); } catch { /* it is said again when he comes in */ } };
 
@@ -43,7 +43,9 @@ export function mountAsks(app, C, { root, print, open, shut }) {
   // ---- asking ----
   async function ask(entries) {
     entries = entries.filter((x) => C.refused.includes(x) && x.ask); if (!entries.length) return; const sets = entries.map((x) => x.ask.ops); let r; try { r = await run('/look', { sets }); } catch (e) { return print(askErr(e)); }
-    const done = (left) => { const no = new Map((left || []).map((b) => [entries[b.i], b.code])); for (const [x, code] of no) if (x && code !== 'late') delete x.ask; C.refused = C.refused.filter((x) => !entries.includes(x) || no.has(x)); hide(); C.onAsk(null); }, bad = r.bad?.length ? lines(t('reserve.req.bad'), badLines(r.bad), 'bad') : [],   // what was not asked for stays in his list by = r.to.map((x) => x.by || t('central.someone')).join(', '), label = entries.at(-1).label || '';
+    // what was not asked for stays in his list, with its reason; what there was no time for can be asked for again
+    const done = (left) => { const no = new Map((left || []).map((b) => [entries[b.i], b.code])); for (const [x, code] of no) if (x && code !== 'late') delete x.ask; C.refused = C.refused.filter((x) => !entries.includes(x) || no.has(x)); hide(); C.onAsk(null); }, bad = r.bad?.length ? lines(t('reserve.req.bad'), badLines(r.bad), 'bad') : [],
+      by = r.to.map((x) => x.by || t('central.someone')).join(', '), label = entries.at(-1).label || '';
     if (!r.asks && !r.free) { openDialog(root, { title: t('reserve.req.ask.title'), body: [el('p', {}, t('central.err.ask-fit')), ...bad], buttons: [[null, t('note.close'), true]] }); return; }
     const note = el('textarea', { className: 'dc-input', rows: 2, maxLength: NOTE }), send = async () => {
       try { const q = await run('', { sets, label, note: note.value }); d.close(true); done(q.bad); if (q.free) for (const id of q.made) { const x = C.asks.mine.find((m) => m.id === id); if (!x || x.state === 'free') await go({ id }); } if (q.to.length) print([t('reserve.req.done', { by: q.to.join(', ') }), oldText(q.old), q.bad.length ? t('reserve.req.done.not', { n: q.bad.length }) : ''].filter(Boolean).join(' ')); }

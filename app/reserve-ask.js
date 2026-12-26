@@ -53,7 +53,7 @@ export function covers(ops, old) {
   const to = new Set(targets(ops)), made = new Set(ops.filter((o) => o.o === 'add').flatMap((o) => ['#' + at(o), sameKey([o])])), new_ = makes(old), inside = (k) => { for (let n = k.length; n > 0; n = k.lastIndexOf('/', n - 1)) if (to.has(k.slice(0, n))) return true; return false; };
   return old.every((o) => (o.o === 'ord' ? true : o.o === 'add' ? made.has('#' + at(o)) || made.has(sameKey([o])) || inside(at(o)) : inside(at(o)) || o.path.some((s) => s[0] === '#' && new_.has(s.slice(1)) && made.has('#' + o.path.slice(0, o.path.indexOf(s) + 1).join('/')))));
 }
-export const targets = (ops) => [...new Set(ops.filter((o) => o.o !== 'ord' && o.o !== 'add').map(at))].sort();
+export const targets = (ops) => [...new Set(ops.filter((o) => o.path && o.o !== 'ord' && o.o !== 'add').map(at))].sort();
 export function sameKey(ops) {
   const to = new Map(ops.filter((o) => o.o === 'add').map((o, i) => [o.id, 'new' + i])), put = (v) => (typeof v === 'string' ? to.get(v) || (v[0] === '#' && to.has(v.slice(1)) ? '#' + to.get(v.slice(1)) : v) : Array.isArray(v) ? v.map(put) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, put(v[k])])) : v), s = ops.filter((o) => o.o !== 'ord').map((o) => JSON.stringify(put(o))).sort().join('\n');
   let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }

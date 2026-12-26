@@ -142,8 +142,8 @@ A change by somebody else does not go in when it touches a reserved piece, or wh
 An example: Ana has reserved column C-4, and you connect a beam to it.
 
 1. The joint is put back. The line at the bottom says that Ana has the column and until when. Press the button beside it, **Ask Ana…**
-2. The window shows your change and what is made otherwise on the column: one more plate, one more weld. Write why you need it, if you like, and press {{ui:Ask}}. You can go on working or close the window.
-3. Ana reads the request at the bottom of her window, or the next time she opens the project. The button beside the project's name counts what waits for her. She presses {{ui:Answer…}}, and {{ui:Show it}} takes her to the column.
+2. The window shows your change and what is made otherwise on the column: plates, holes, welds and bolts, with their sizes and steel, before and after. Write why you need it, if you like, and press {{ui:Ask}}. You can go on working or close the window.
+3. Ana reads the request at the bottom of her window, or the next time she opens the project. The button beside the project's name counts what waits for her. She presses {{ui:Answer…}}, and {{ui:Show it}} takes her to the column. When a list is long, it says how many lines are missing, and {{ui:See the whole list}} shows them.
 4. She chooses one of three:
    - {{ui:Let this change in}}: what she saw goes in, and nothing else. Her reservation stays.
    - {{ui:Release the piece}}: the change goes in and her piece is free for everybody.
@@ -151,11 +151,13 @@ An example: Ana has reserved column C-4, and you connect a beam to it.
 5. You are told the answer, also if you come back another day.
 
 - **The yes is checked again.** If the model changed meanwhile and your change would now do something else on her piece, it does not go in: she is shown what is different and answers again. If the change no longer fits, for example because the beam was deleted, both of you are told.
-- **Several changes together.** Changes on the same place that were put back one after another are asked for as one. They go in all or none. A change that touches pieces of two people needs the yes of both.
+- **Several changes together.** Changes on the same place that were put back one after another are asked for as one. They go in all or none. A change that touches pieces of two people needs the yes of both. What cannot be asked for stays in your list with the reason.
+- **A second request on the same pieces.** It is joined with the one that waits, and nothing of the first is lost. If the two do not fit together, the last one counts, and you are told so before you send it.
+- **An end that is taken.** If somebody else has put a joint at the same end of the beam meanwhile, yours does not go in beside it: it cannot be let in, and you are told.
 - **No answer.** When the reservation ends, your request says so and offers {{ui:Put it in now}}. It never goes in by itself.
-- **Who may answer.** The owner, those let in with {{ui:Let others in…}}, and who manages the project, under {{ui:Requests about reserved pieces}} on its page. The history says who asked, who answered and the reason. Nobody answers a request of his own.
+- **Who may answer.** The owner, those let in with {{ui:Let others in…}}, and who manages the project, under {{ui:Requests about reserved pieces}} on its page. The history says who asked, who answered and the reason. Nobody answers a request of his own. While another owner still has to answer, whoever said yes can say no instead.
 - **Without connection, or from a copy.** What could not go in stays in the list behind the button beside the project's name, where you can ask for it. When you join a copy, tick the box under what cannot go in.
-- **Limits.** 20 of your requests can wait at once. The same change can be asked for again only with a new note, and three times a day at most. A very large change is refused: ask for it in parts.
+- **Limits.** 20 of your requests can wait at once. The same change can be asked for again only with a new note, and three times a day at most. After ten requests in a day on the same pieces that you took back, changed or were told no to, you have to wait until the next day. A very large change is refused: ask for it in parts.
 - What was let in on a piece that is still reserved is not undone by you alone: ask for that too.
 - What is made is compared by the program from the model. When a change is too large to compare, the request says that it could not be worked out: look at it together before you say yes.
 
