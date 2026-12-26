@@ -16,17 +16,18 @@ let pass = 0, fail = 0;
 const ok = (c, m, x) => { if (c) pass++; else { fail++; console.log('FAIL ' + m + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 const part = async (name, fn) => { try { await fn(); } catch (e) { ok(false, name + ': ' + String(e.stack).split('\n').slice(0, 3).join(' | ')); } };
 
-/** A session, the first name its host. Everyone starts with a file of their own: one beam, of the profile given. `look`: who may only look, whose edits the server refuses. */
+/** A session, the first name its host. Everyone starts with a file of their own: one beam, of the profile given. `look`: who may only look. */
 function session(files, look = []) {
-  const jobs = [], at = new Map(), late = new Set();   // late: whose presence is still on its way
-  let q = 0;
+  const jobs = [], at = new Map(), log = [], late = new Set();   // late: whose presence is still on its way
+  let q = 0, saved = { q: 0, hash: '' };
+  const s = { refuse: null };                                    // refuse: whose edits the server refuses now
   const send = (c, m) => { const b = pack(m); jobs.push(() => at.get(c).h.message(b)); };
   const inside = (but) => [...at.keys()].filter((c) => at.get(c).in && c !== but);
   const people = Object.entries(files).map(([name, profile], i) => {
     const c = i + 1, m = new Model(starterState(name)), got = [];
     m.change('b', (tx) => { tx.addMember({ type: 'beam', profile, start: [0, 0, 4000], end: [6000, 0, 4000] }); });
     const live = createLive(() => m);
-    const transport = (h) => { at.set(c, { h, name, role: look.includes(name) ? 'viewer' : i ? 'editor' : 'host', got }); jobs.push(() => h.open()); return { close() {}, send: (b) => { const x = unpack(b); jobs.push(() => take(c, x)); } }; };
+    const transport = (h) => { at.set(c, { h, name, role: !i ? 'host' : look.includes(name) ? 'viewer' : 'editor', got, told: [] }); jobs.push(() => h.open()); return { close() {}, send: (b) => { const x = unpack(b); x.no = x.t === 'edit' && s.refuse?.(c); jobs.push(() => take(c, x)); } }; };
     const client = new LiveClient({ adapter: live, transport, name, secure: false, now: () => 0, setTimeout: () => 0, clearTimeout() {}, schedule: (f) => jobs.push(f) });
     live.bind(client);
     const room = attachClassroom(client, {}, { ui: false, timers: { set: () => 0, clear() {} }, thumb: async () => null }).api;
@@ -34,32 +35,32 @@ function session(files, look = []) {
     client.connect();
     return { c, m, live, client, room, got, refused };
   });
-  /** Let in: the host at once, anyone else when the host says so. `log`: with the very file the host saved, so that no snapshot is sent. */
-  function letIn(c, log = false) {
-    const w = at.get(c); w.in = true;
-    send(c, { t: 'welcome', q, b: { c, role: w.role, prefix: 'p' + c, token: 't', session: 's', catchup: c === 1 ? 'none' : log ? 'log' : 'snapshot', saved: { q: 0, hash: '' }, peers: inside().map((k) => ({ c: k, name: at.get(k).name, role: at.get(k).role })) } });
+  const commit = (k, x) => { if (k !== x.b.c) at.get(k).got.push(x.b); send(k, x); };
+  /** Let in: the host at once, anyone else when the host says so. Who comes with the file the host saved last (`hash`, or true: whichever that was) gets the edits since, and no snapshot. */
+  function letIn(c, hash = '') {
+    const w = at.get(c), same = hash === true || !!hash && hash === saved.hash; w.in = true;
+    send(c, { t: 'welcome', q, b: { c, role: w.role, prefix: 'p' + c, token: 't', session: 's', catchup: c === 1 ? 'none' : same ? 'log' : 'snapshot', saved, peers: inside().map((k) => ({ c: k, name: at.get(k).name, role: at.get(k).role })) } });
     for (const k of inside(c)) send(k, { t: 'peer', b: { c, name: w.name, role: w.role, state: 'in' } });
-    if (c !== 1 && !log) send(1, { t: 'snapreq', b: { for: c } });
+    if (same) log.filter((x) => x.q > saved.q).forEach((x) => commit(c, x)); else if (c !== 1) send(1, { t: 'snapreq', b: { for: c } });
   }
   function take(c, x) {
     if (x.t === 'hello') return c === 1 ? letIn(c) : send(c, { t: 'waiting' });
     if (x.t === 'snap') return send(x.b.for, { t: 'snap', q: x.b.q, b: { ...x.b, i: 0, of: 1 } });
-    if (x.t === 'presence') { const w = at.get(c); (w.told ||= []).push(x.b); if (late.has(c)) return undefined; }
-    if (x.t === 'presence') return inside(c).forEach((k) => send(k, { t: 'presence', b: { peers: { [c]: x.b } } }));
+    if (x.t === 'save') { saved = x.b; return undefined; }
+    if (x.t === 'presence') { at.get(c).told.push(x.b); return late.has(c) ? undefined : comes(c); }
     if (x.t !== 'edit') return undefined;
-    const no = at.get(c).role === 'viewer' ? 'role' : people[0].client.adapter.validate(x.b.ops);
+    const no = x.no ? 'changed' : at.get(c).role === 'viewer' ? 'role' : people[0].client.adapter.validate(x.b.ops);
     if (no) return send(c, { t: 'refuse', n: x.n, b: { n: x.n, reason: no } });
-    q++;
-    for (const k of inside()) { if (k !== c) at.get(k).got.push(x.b); send(k, { t: 'commit', q, b: { c, n: x.n, label: x.b.label, ops: x.b.ops, touched: x.b.touched } }); }
-    return undefined;
+    log.push({ t: 'commit', q: ++q, b: { c, n: x.n, label: x.b.label, ops: x.b.ops, touched: x.b.touched } });
+    return inside().forEach((k) => commit(k, log.at(-1)));
   }
-  /** Until nothing moves any more. */
-  const go = async () => { for (let still = 0; still < 4; still++) { while (jobs.length) { still = 0; jobs.shift()(); } await new Promise((r) => setTimeout(r, 5)); } };
+  /** What someone last said of himself reaches the others. */
+  function comes(c) { late.delete(c); const b = at.get(c).told.at(-1); if (b) for (const k of inside(c)) send(k, { t: 'presence', b: { peers: { [c]: b } } }); }
   /** The host says what someone may do from now on. */
   const role = (c, r) => { at.get(c).role = r; for (const k of inside()) send(k, { t: 'peer', b: { c, role: r, state: 'role' } }); };
-  /** What someone says of himself comes now. */
-  const comes = (c) => { late.delete(c); const b = at.get(c).told?.at(-1); if (b) for (const k of inside(c)) send(k, { t: 'presence', b: { peers: { [c]: b } } }); };
-  return { people, go, letIn, role, late, comes, told: (c) => at.get(c).told || [], send };
+  /** Until nothing moves any more. */
+  const go = async () => { for (let still = 0; still < 4; still++) { while (jobs.length) { still = 0; jobs.shift()(); } await new Promise((r) => setTimeout(r, 5)); } };
+  return Object.assign(s, { people, go, letIn, late, comes, role, told: (c) => at.get(c).told, send });
 }
 /** A class with everybody in it. */
 async function classOf(files, look) {
@@ -184,6 +185,21 @@ await part('one who may only look, alone with the teacher', async () => {
   const { people: [T, a], go, role } = await classOf({ Teacher: 'W12X40', Ana: 'W14X90' }, ['Ana']);
   role(2, 'editor'); await go(); ok(copyOf(T, a) === 'W14X90', 'the teacher gets the file when she may edit', copyOf(T, a));
 });
+await part('with the file the host saved', async () => {
+  for (const cls of [true, false]) {
+    const s = session(FILES), { people: [T, a, b], go, letIn } = s; await go(); T.client.savedFile('first'); await go(); set(T, 'W24X55'); await go();
+    if (cls) await T.room.start(); await go(); letIn(2, 'first'); await go();
+    ok(says(a, 'W24X55') === !cls && profs(a) === (cls ? 'W14X90' : 'W24X55'), cls ? 'what the teacher changed before the class goes to nobody' : 'in an ordinary session the edits since come', [readable(a), profs(a)]);
+    if (cls) await Promise.all([a.room.accept(), go()]); else T.client.setPresence({ at: 1 }); await go(); a.room.tick(); await go();
+    T.client.savedFile('later'); await go(); set(b, 'W18X35'); s.late.add(1); letIn(3, 'later'); await go(); add(b, 'W21X44'); await go();   // saved again, and given out
+    const before = readable(a); b.room.tick(); await go(); s.comes(1); await go(); b.room.tick(); await go();
+    if (!cls) { ok(!b.client.pending.length && profs(T).includes('W21X44') && profs(a) === profs(T), 'edits go out once it is known that this is no class', [b.client.pending.length, profs(T)]); continue; }
+    ok(b.room.mode === 'pending' && !before && !readable(a) && !readable(T), 'nothing goes out before it is known that this is a class', [b.room.mode, before, readable(a)]);
+    await Promise.all([b.room.accept(), go()]); await go(); ok(copyOf(T, b) === 'W18X35,W21X44', 'and the teacher has it after joining', copyOf(T, b));
+  }
+  const s = session({ Teacher: 'W12X40', Ana: 'W14X90' }), [T, a] = s.people; await s.go(); T.client.savedFile('first'); await s.go(); set(a, 'W18X35'); s.letIn(2, 'first'); await s.go();
+  for (let k = 0; k < 3; k++) a.room.tick(); await s.go(); ok(!a.client.pending.length && profs(T) === 'W18X35', 'nor are they held for ever when the host says nothing', [a.client.pending.length, profs(T)]);
+});
 await part("in with the file the host saved", async () => {
   for (const cls of [true, false]) {
     const s = session(FILES), { people: [T, a, b], go, letIn } = s; await go(); if (cls) await T.room.start(); else T.client.setPresence({ at: 1 }); await go();
@@ -202,7 +218,8 @@ await part('keys', async () => {
   s.late.add(3); letIn(3); await go(); await Promise.all([b.room.accept(), go()]); await go(); s.comes(3); await go(); set(b, 'W10X33'); await go(); await b.room.sendSnapshot(); await go(); T.room.tick(); await go();
   ok(copyOf(T, b) === 'W10X33', 'an older copy that waited for the key does not come in after a newer one', copyOf(T, b));
   // the teacher was away and knows nobody's key
-  T.client.presence.delete(2); s.send(2, { t: 'peer', b: { c: 1, state: 'in', role: 'host' } }); await go(); set(a, 'W18X35'); await go(); ok(copyOf(T, a) === 'W18X35', 'who is in says the key again when the teacher comes back', copyOf(T, a));
+  const said = s.told(2).length; T.client.presence.delete(2); s.send(2, { t: 'peer', b: { c: 1, state: 'in', role: 'host' } }); await go(); set(a, 'W18X35'); await go();   // the teacher was away and knows nobody's key
+  ok(s.told(2).length > said && copyOf(T, a) === 'W18X35', 'who is in says the key again when the teacher comes back', [said, s.told(2).length, copyOf(T, a)]);
   const x = T.room.store.rooms.get('s2'); x.wantSnap = true; x.asked = Date.now() - 6000; T.room.tick(); await go(); ok(!x.wantSnap, 'a copy that is missing is asked for again');
 });
 await part("the teacher's key comes late", async () => {
@@ -218,6 +235,24 @@ await part('edits that cross with the beginning and the end of help', async () =
   // the next student: the teacher's edits are counted for each
   await T.room.lookIn('s3'); T.room.helpOn('s3'); await go(); set(T, 'W21X44'); await go(); b.room.sendSnapshot(); set(T, 'W10X33'); set(T, 'W12X40'); await go();
   ok(copyOf(T, b) === 'W12X40' && profs(b) === 'W12X40', 'the copy of the next student keeps what is on its way to him', [copyOf(T, b), profs(b)]);
+});
+await part('from one student to the next', async () => {
+  const { people: [T, a, b], go } = await classOf(FILES);
+  await T.room.lookIn('s2'); T.room.helpOn('s2'); await go(); set(T, 'W24X55'); await T.room.lookIn('s3'); T.room.helpOn('s3'); await go(); T.m.undo(); await go();
+  ok(profs(a) === 'W24X55' && profs(b) === 'W16X31' && profs(T) === 'W16X31', 'undo does not reach the file helped before', [profs(a), profs(b), profs(T)]);
+});
+await part('a lost line', async () => {
+  const s = await classOf({ Teacher: 'W12X40', Ana: 'W14X90' }), { people: [T, a], go } = s, gone = (w, state) => s.send(w.c === 1 ? 2 : 1, { t: 'peer', b: { c: w.c, role: w.c === 1 ? 'host' : 'editor', state } });
+  await T.room.lookIn('s2'); T.room.helpOn('s2'); await go(); gone(a, 'gone'); await go(); set(T, 'W24X55'); await go();
+  ok(profs(a) === 'W24X55', "what the teacher does while the student's line is down is not lost", [profs(a), profs(T)]);
+  gone(a, 'in'); gone(T, 'gone'); await go(); set(a, 'W18X35'); await go(); ok(profs(T) === 'W18X35', "nor what the student does while the teacher's is", [profs(a), profs(T)]);
+  const o = session({ Teacher: 'W12X40', Ana: 'W14X90' }), [H] = o.people; await o.go(); o.letIn(2); await o.go(); o.send(1, { t: 'peer', b: { c: 2, role: 'editor', state: 'gone' } }); await o.go();
+  const r = await H.room.start(); ok(!r.ok && r.reason === 'busy' && !H.room.canStart(), 'no class starts while somebody may come back who was in before it', r);
+});
+await part("an edit of the teacher's that is refused", async () => {
+  const s = await classOf({ Teacher: 'W12X40', Ana: 'W14X90' }), { people: [T, a], go } = s; await T.room.lookIn('s2'); T.room.helpOn('s2'); await go();
+  s.refuse = (c) => c === 1; set(T, 'W24X55'); s.refuse = null; await go(); T.room.helpOff(); await go();
+  ok(profs(a) === 'W14X90' && copyOf(T, a) === 'W14X90' && profs(T) === 'W14X90', 'is not in the copy after helping', [profs(a), copyOf(T, a), profs(T)]);
 });
 await part('what an edit touches, during help', async () => {
   const { people: [T, a, b], go } = await classOf(FILES); await T.room.lookIn('s2'); T.room.helpOn('s2'); await go(); set(T, 'W24X55'); set(a, 'W18X35'); a.m.change('turn', (tx) => { tx.updateMember(a.m.state.members[0].id, { rotation: 90 }); }); await go();
