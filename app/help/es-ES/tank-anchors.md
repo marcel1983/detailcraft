@@ -2,7 +2,7 @@
 title: Anclar un tanque: anclajes y silletas
 summary: Los anclajes de un tanque y las silletas que unen su cuerpo a ellos: medidas según el tirón del viento o del sismo, cada paso con su cláusula, un plano de anclajes para colocarlos y hacer las silletas, y un tanque de ejemplo resuelto de principio a fin.
 keywords: anclaje de tanque, anclajes de tanques verticales, ancla, perno de anclaje, varilla de anclaje, silleta, silla de anclaje, tirón, levantamiento, vuelco, plano de anclajes, círculo de anclajes, proyección, empotramiento, f1554, api 650, aisi, tanque de ejemplo, ejemplo, sismo, viento
-from: 8df7ebb5
+from: d8e7b598
 ---
 
 Un tanque vacío con viento, o lleno en un sismo, puede volcar o levantar su borde. Entonces los **anclajes** lo sujetan a la cimentación, y una **silleta** soldada al cuerpo le pasa el tirón de cada anclaje. El [formulario del tanque](topic:tanks) hace los dos: anclajes, placas superiores, placas laterales, arandelas de placa y soldaduras, con sus marcas, pesos, formas de corte y un plano de anclajes.
@@ -11,7 +11,7 @@ Nada se agrega sin que lo pida. Cuando un tanque necesita anclajes y no tiene, e
 
 ## El tanque de ejemplo
 
-Elija {{ui:Tanque de ejemplo}} en el grupo {{ui:Archivo}}, o el botón de la pantalla vacía. Es un tanque pequeño para agua, con anclajes, resuelto aquí abajo. **Todos sus datos son inventados**, y dice EJEMPLO donde se pide un nombre o un documento: no use sus cifras para un tanque real.
+Elija {{ui:Tanque de ejemplo}} en el grupo {{ui:Archivo}}, o el botón de la pantalla vacía. Es un tanque pequeño para agua, con anclajes, una boca de hombre y dos boquillas, resuelto aquí abajo. **Todos sus datos son inventados**, y dice EJEMPLO donde se pide un nombre o un documento: no use sus cifras para un tanque real.
 
 | Qué | En el ejemplo |
 |---|---|
@@ -19,6 +19,7 @@ Elija {{ui:Tanque de ejemplo}} en el grupo {{ui:Archivo}}, o el botón de la pan
 | Anillos, desde abajo | cuatro de 2400 mm: 8, 8, 6 y 6 mm, A36 |
 | Fondo | a tope, de 8 mm, A36 |
 | Cubierta | autoportante, de 2500 kg; no se modela |
+| Aberturas | una boca de hombre de 600 mm, M1, a 60°; una salida de NPS 4, N1, a 140°, y una entrada de NPS 3 cerca del borde, N2, a 225° |
 | Norma | API 650, 13.ª edición |
 | Sismo | SS = 1.0 g, S1 = 0.4 g, TL = 4 s, suelo D, grupo de uso I |
 
@@ -58,6 +59,8 @@ Lo más justo es el cuerpo, al 97 %. Por eso la silleta tiene 365 mm de alto y n
 **7. El anclaje completo.** 100 mm sobre la placa superior para la arandela y dos tuercas, 365 mm de silleta, 8 mm de fondo, 25 mm de mortero y 600 mm en el hormigón: 1098 mm.
 
 **8. Lo que queda.** Todas las revisiones de los anclajes y las silletas cumplen. Esto dice **sin revisar** y le toca al ingeniero: el hormigón, los 600 mm de empotramiento y la cimentación; la arandela de placa; cuánto crece el cuerpo con el líquido y el calor; la presión interior; el viento, que nadie dio; y el ángulo superior, que sale del diseño de la cubierta. El tanque está lleno hasta el borde, y el formulario dice que se recomiendan 450 mm libres para el oleaje.
+
+**9. Las aberturas.** El ejemplo tiene una [boca de hombre y dos boquillas](topic:tanks#manholes-nozzles-and-couplings) que libran las silletas: el refuerzo de M1 queda a 177 mm de la más cercana, y el de N1, a 36 mm. El programa da esas distancias y API 650 no pide ninguna; vea si ahí se puede girar la tuerca. Solo la tapa de M1 pesa 60 kg, así que necesita bisagra o pescante, que aquí no se hacen.
 
 ## Poner anclajes en su tanque
 

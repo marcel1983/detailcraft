@@ -16,6 +16,14 @@ import { handTip } from './hand-welds.js';
 
 const deg = (a) => String(Math.round((((a % 360) + 360) % 360) * 10) / 10) + '°', LINE = { w: 0.35 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] };
 
+/** The center of a round pad: half way up its line, out on the plate at the angle of its circle. */
+const padCenter = (p) => { const F = p.shellFrame, q = p.shell.rec, a = q.rim.at * Math.PI / 180, r = q.s0.r; return [0, 1, 2].map((i) => F.o[i] + F.x[i] * q.rim.z + (F.u[i] * Math.cos(a) + F.v[i] * Math.sin(a)) * r); };
+/** [the center] of a round plate whose line runs up its middle from its lower edge, along the axis of the sheet; else null. */
+function discCenter(p, f) {
+  const l = p.outline?.pts; if (p.type !== 'plate' || l?.length !== 4 || !l.every((q) => Math.abs(q[2] - (Math.SQRT2 - 1)) < 1e-6) || Math.abs(dot(p.frame.x, f.x)) < 0.9999) return null; const r = Math.hypot(...sub(p.end, p.start)) / 2, c = [0, 1].map((i) => l.reduce((s, q) => s + q[i], 0) / 4);
+  return Math.abs(c[0] - r) < 0.01 && Math.abs(c[1]) < 0.01 && l.every((q) => Math.abs(Math.hypot(q[0] - c[0], q[1] - c[1]) - r) < 0.01) ? [[0, 1, 2].map((i) => (p.start[i] + p.end[i]) / 2)] : null;
+}
+
 export function shellSheet(kit, { state, built, marks }, row) {
   const main = built.byId.get(row.ids[0]); if (!main?.shell) return null;
   const { SHEET, ratio, pickScale, partList, assemblyGeometry, weldWords, weldLook, weldId, wrapped } = kit, W = SHEET.w, H = SHEET.h, S = kit.sheetBuilder(), G = assemblyGeometry(built, marks, row.ids[0]); kit.frameOfSheet(S);
@@ -61,17 +69,18 @@ export function shellSheet(kit, { state, built, marks }, row) {
   // how far its top stands off the center of its foot, over all its courses
   const topEnd = round.map((p) => { const o = p.shell.rec.off || [0, 0], F0 = p.shellFrame; return toLocal(f, [0, 1, 2].map((i) => F0.o[i] + F0.x[i] * p.shell.H + F0.u[i] * o[0] + F0.v[i] * o[1])); }).reduce((b, q) => (!b || q.x > b.x ? q : b), null), offBy = !lies && topEnd && (Math.abs(topEnd.u) > 0.5 || Math.abs(topEnd.v) > 0.5) ? topEnd : null;
   // ---- round the axis: the seams and the other pieces ----
-  const ring = [], others = G.subs.filter((p) => !p.shell), c = to('top');
+  const ring = [], others = G.subs.filter((p) => !p.shell || p.shell.rec.rim), c = to('top');
   if (!lies) {
     S.toView('top'); const o = c(f.o), R = Math.max(box.top.w, box.top.h) / 2 / n, say = (a, words, r0 = 0) => { const e = a * Math.PI / 180, d = [Math.cos(e), Math.sin(e)], r = R + 4; S.P([[o[0] + d[0] * r0, o[1] + d[1] * r0], [o[0] + d[0] * r, o[1] + d[1] * r]], AXIS); S.labelFree(words, [[o[0] + d[0] * (r + 1.5), o[1] + d[1] * (r + 1.5) - 0.8, { align: d[0] > 0.3 ? 'left' : d[0] < -0.3 ? 'right' : 'center' }], [o[0] + d[0] * (r + 5), o[1] + d[1] * (r + 5) - 0.8, { align: 'center' }]], 2.2); };
     S.P([[o[0] - 3, o[1]], [o[0] + 3, o[1]]], AXIS); S.P([[o[0], o[1] - 3], [o[0], o[1] + 3]], AXIS);
-    if (round.length && round.length <= 40) for (const p of round) { const turn = Math.atan2(dot(p.shellFrame.u, f.v), dot(p.shellFrame.u, f.u)) * 180 / Math.PI, a = turn + p.shell.rec.from; if (!ring.some((q) => Math.abs(((q - a + 540) % 360) - 180) < 0.1)) ring.push(a); }
+    if (round.length && round.length <= 40) for (const p of round) { if (p.shell.rec.rim) continue; const turn = Math.atan2(dot(p.shellFrame.u, f.v), dot(p.shellFrame.u, f.u)) * 180 / Math.PI, a = turn + p.shell.rec.from; if (!ring.some((q) => Math.abs(((q - a + 540) % 360) - 180) < 0.1)) ring.push(a); }
     for (const a of ring.slice(0, 12)) say(a, t('shell.asm.seam', { a: deg(a) }), R * 0.55);
     S.toView(null);
   }
   // round the center of the section at that height: a cone may lean
   const center = (w) => { const s = round.find((p) => { const x = toLocal(p.shellFrame, w).x; return x >= -1 && x <= p.shell.H + 1; }), o = s?.shell.rec.off; if (!o) return [0, 0]; const k = toLocal(s.shellFrame, w).x / s.shell.H, F0 = s.shellFrame, q = toLocal(f, [0, 1, 2].map((i) => F0.o[i] + F0.u[i] * o[0] * k + F0.v[i] * o[1] * k)); return [q.u, q.v]; };
-  const place = (p) => { const e = [p.start, p.end].map((w) => { const q = toLocal(f, w), g = center(w); q.u -= g[0]; q.v -= g[1]; return { r: Math.hypot(q.u, q.v), a: Math.atan2(q.v, q.u) * 180 / Math.PI, x: q.x }; }).sort((a, b) => b.r - a.r)[0]; return [marks.partMark.get(p.id) || '', deg(e.a), lenText(Math.round(e.x)), lenText(Math.round(e.r))]; };
+  // a round plate that stands upright, and a round pad: by their center
+  const place = (p) => { const e = (p.shell?.rec.rim ? [padCenter(p)] : discCenter(p, f) || [p.start, p.end]).map((w) => { const q = toLocal(f, w), g = center(w); q.u -= g[0]; q.v -= g[1]; return { r: Math.hypot(q.u, q.v), a: Math.atan2(q.v, q.u) * 180 / Math.PI, x: q.x }; }).sort((a, b) => b.r - a.r)[0]; return [marks.partMark.get(p.id) || '', deg(e.a), lenText(Math.round(e.x)), lenText(Math.round(e.r))]; };
   // ---- marks and welds ----
   const told = new Set();
   for (const k of ['front', 'side', 'top']) { S.toView(k); const shown = new Map(seen[k].tips.map((q) => [q.part.id, M(k)(q.p)])); for (const p of parts) { const m = marks.partMark.get(p.id); if (told.has(m)) continue; const same = parts.filter((q) => marks.partMark.get(q.id) === m && shown.has(q.id)), mid = (q) => { const i = parts.indexOf(q), l = solids[i].faces.filter((r) => dot(r.n, LOOKS[k].N) > 0.2).flatMap((r) => r.loops[0]); if (!l.length) return null; const g = l.reduce((a, r) => a.map((v, j) => v + r[j] / l.length), [0, 0, 0]); return { q, g, d: dot(sub(g, f.o), LOOKS[k].N) }; }, best = same.map(mid).filter(Boolean).sort((a, b) => b.d - a.d)[0]; if (!best || (best.q.shell && best.d < 0 && k !== 'top')) continue; told.add(m); const q = best.q.shell ? to(k)(best.g) : shown.get(best.q.id); S.mark('mark', m, q, () => S.labelFree(m, best.q.shell ? [[q[0], q[1], { align: 'center' }], [q[0], q[1] + 5, { align: 'center' }], [q[0], q[1] - 5, { align: 'center' }]] : [[q[0] + 3, q[1] + 3], [q[0] - 3, q[1] + 3, { align: 'right' }], [q[0] + 3, q[1] - 5]], 2.6, [q])); } }

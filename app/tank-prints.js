@@ -9,12 +9,12 @@ import { changed, idOf, weldIn } from './gen-tank-sheet-kit.js';
 import { weldFrom } from './weld-symbol.js';
 
 /** The pieces and the welds each sheet draws, by the first letters of their keys in the form (gen-tank-shell.js, gen-tank-bottom.js, gen-tank-top.js). */
-const SHELL = { p: /^C/, w: /^(S|J|T[AB]|G[AB])\d/ }, CHAIR = /^Q/;
+const SHELL = { p: /^(C|O\.)/, w: /^((S|J|T[AB]|G[AB])\d|O\.)/ }, CHAIR = /^Q/;
 
 export function tankPrints(S, g) {
   const id = idOf(S, g), weld = weldIn(S, g), hand = changed(S.state, g), keys = Object.keys(g.made?.m || {}), secs = [g.rec.top?.sec, g.rec.rings?.sec].filter(Boolean), own = (S.state.profiles || []).filter((p) => secs.includes(p.name));
   const side = (k, on, own) => (own ? CHAIR.test(k) : !CHAIR.test(k) && on(k)), marks = (on, own) => keys.filter((k) => side(k, (q) => SHELL.p.test(q) === on, own)).map((k) => k + ' ' + (S.marks.partMark.get(id(k)) || '')).join();
-  const welds = (on, own) => [...new Set(Object.keys(g.made?.w || {}).filter((k) => side(k, (q) => SHELL.w.test(q) === on, own)).map((k) => { const w = weld(k); return k.replace(/\d.*$/, '') + ' ' + (w ? JSON.stringify(weldFrom(w)) : ''); }))].sort().join();
+  const welds = (on, own) => [...new Set(Object.keys(g.made?.w || {}).filter((k) => side(k, (q) => SHELL.w.test(q) === on, own)).map((k) => { const w = weld(k); return (k.startsWith('O.') ? k : k.replace(/\d.*$/, '')) + ' ' + (w ? JSON.stringify(weldFrom(w)) : ''); }))].sort().join();
   return { general: { says: JSON.stringify([S.state.sheetSetup?.north ?? null, hand, own]), marks: '' }, shell: { says: JSON.stringify([hand, own, welds(true)]), marks: marks(true) }, bottom: { says: welds(false), marks: marks(false) }, ...(g.rec.chairs ? { anchor: { says: JSON.stringify([hand, welds(false, true)]), marks: marks(false, true) } } : {}) };
 }
 
