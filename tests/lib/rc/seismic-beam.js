@@ -6,11 +6,11 @@
  *   beam.frame       'ordinary' | 'intermediate' | 'special' | 'none' of one beam, where it is not what the project says (settings.frame, seismic.js frameOf) · beam.pu: its largest factored compression with earthquake, kN
  *   The program never chooses a frame or a force, and changes no bar because of a frame: it says what is so, what is not, and what was not checked.
  *
- *   beamSpans(el, ctx, { supInfo, joints, L }) → { L, supports: [{ t0, t1, kind, ids, low }], parts: [{ from, to, ends: [bool, bool] }], stubs: [[from, to]], unsure: [{ id, why }], cross: [id], sup: [mm | null, mm | null], slab }     mm along the beam from its start
- *        supports: columns; walls; other beams this one ends in or lies on; 'typed': only the length of support was typed (kind: the firmest of those in one place) · low: a column that ends under the beam's top: its joint is not drawn
- *        parts: from face to face, or from a face to the free end of a cantilever (ends: is there a face at that end) · stubs: pieces under 300 mm · slab: a slab of the model lies on it or in it
- *        unsure: what touches the beam and is not taken: 'side' under less than two thirds of its width · 'above' it stands on the beam · 'open' a wall with an opening there · 'corner' two beams that both end there
- *        cross: beams that cross this one where nothing holds either: which carries which is not known · sup: the length of support to type where a wall or a beam holds an end, for the stirrups to begin at its face; null: nothing to type
+ *   beamSpans(el, ctx, { supInfo, joints, L }) → { L, supports: [{ t0, t1, kind, ids, low, full, joint }], parts: [{ from, to, ends: [bool, bool] }], stubs: [[from, to]], unsure: [{ id, why }], cross: [id], dim: [bool, bool], sup: [mm | null, mm | null], slab }     mm along the beam from its start
+ *        supports: columns; walls; pedestals of footings (kind and id 'ped': ctx.names has the word); other beams this one ends in or lies on; 'typed': only the length of support was typed (kind: the firmest of those in one place) · low: a column that ends under the beam's top: its joint is not drawn · full: one that does not · joint: joints.js draws its joint, so the stirrups can stop there
+ *        parts: from face to face, or from a face to the free end of a cantilever (ends: is there a face at that end) · stubs: pieces under 300 mm · slab: a slab of the model lies on it, in it or against its side
+ *        unsure: what touches the beam and is not taken: 'side' under less than two thirds of its width, and not all of it under the beam · 'above' it stands on the beam · 'open' a wall with an opening there · 'corner' two beams that both end there
+ *        cross: beams that cross this one where nothing holds either: which carries which is not known · dim: at that end there is something of `unsure`, which may hold it · sup: the length of support to type where a wall or a beam holds an end, for the stirrups to begin at its face; null: nothing to type
  *   beamLimits(kind, el, info, ctx) → { lo, s, mid, lap, first, d }       lo: the end zone; s: stirrups in it (null: no limit for this steel); mid: beyond it; lap: over a lap (special)
  *   beamChecks(el, res, ctx, { mk, note, clause }) → [check]               a note with ask: true was not checked because somebody has to say something first
  *   beamZones(el, res, ctx) → { patch: { stir, sup? }, set: [{ key, from, to }] } | { why }       what would have to change for the zones to be so, and only what is not so yet
@@ -25,11 +25,11 @@
  *   Strengths at the faces: nominal, of the bars of this beam alone in a rectangle of its width, without the steel in compression: As fy (d - As fy / (1.7 f'c b)).
  * Not checked, and always said: shear from the strengths of the ends (18.4.2.3, 18.6.5), the joints and what of the bars goes into them (18.4.4, 18.8), sections away from the ends that could yield (18.6.3.3 (c), 18.6.4.1 (b)), the kind of steel (20.2.2.5).
  */
-import { across } from './joints.js';
+import { across, stands } from './joints.js';
 import { frameOf, frameIntro, gradeOf, measure, SHORT } from './seismic.js';
 
 export const BEAM_ZONES = Object.freeze(['fr-b-s', 'fr-b-zone', 'fr-b-first', 'fr-b-mid', 'fr-b-lap-s']), FIRST = 50;
-const EPS = 1, FOOT = 100, PAD = 2, ALONG = Math.cos(20 * Math.PI / 180), FREE_MOST = 40, r1 = (v) => Math.round(v * 10) / 10, sum = (l) => l.reduce((a, b) => a + b, 0), RANK = ['typed', 'beam', 'wall', 'column'];
+const EPS = 1, FOOT = 100, PAD = 2, ALONG = Math.cos(20 * Math.PI / 180), FREE_MOST = 40, r1 = (v) => Math.round(v * 10) / 10, sum = (l) => l.reduce((a, b) => a + b, 0), RANK = ['typed', 'beam', 'wall', 'ped', 'column'];
 
 // ---- what holds the beam
 const planBox = (a, b, d) => ({ x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, w: Math.hypot(b[0] - a[0], b[1] - a[1]), d, rot: Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI });
@@ -40,31 +40,44 @@ function meets(el, box, L) {
   return b.t1 <= 3 * PAD ? { ...b, t0: 0, t1: 0 } : b.t0 >= L - 3 * PAD ? { ...b, t0: L, t1: L } : null;
 }
 
+/** What a building has that can hold a beam or go with it, found once for all its beams: each with its box seen from above, and how far that goes from its middle. */
+function thingsOf(ctx) {
+  if (ctx.holders) return ctx.holders; const out = { posts: [], beams: [], slabs: [], byId: new Map() }, put = (l, q, box) => l.push({ q, box, x: box.x, y: box.y, r: Math.hypot(box.w, box.d) / 2 });
+  for (const e of ctx.elements || []) { out.byId.set(e.id, e); if (e.kind === 'column') put(out.posts, e, e); else if (e.kind === 'wall') put(out.posts, e, planBox(e.a, e.b, e.t)); else if (e.kind === 'beam') put(out.beams, e, planBox(e.a, e.b, e.w)); else if (e.kind === 'slab') put(out.slabs, e, { x: e.x, y: e.y, w: e.L, d: e.B, rot: e.rot }); }
+  for (const f of ctx.footings || []) for (const p of f.peds || []) { const k = (f.rotation || 0) * Math.PI / 180; put(out.posts, { kind: 'ped', id: 'ped', z0: f.top, z1: f.top + p.h }, { x: f.x + p.x * Math.cos(k) - p.y * Math.sin(k), y: f.y + p.x * Math.sin(k) + p.y * Math.cos(k), w: p.w, d: p.d, rot: f.rotation || 0 }); }
+  return (ctx.holders = out);
+}
+
 export function beamSpans(el, ctx, { supInfo, joints, L }) {
-  const list = [], unsure = [], cross = [], all = ctx.elements || [], put = (t0, t1, kind, id, more = {}) => list.push({ t0: Math.max(0, t0), t1: Math.min(L, t1), kind, ids: id ? [id] : [], ...more }), free = (a) => !list.some((s) => a.t0 < s.t1 && a.t1 > s.t0), later = [];
-  supInfo.forEach((s) => { if (s.col) put(Math.min(s.near, s.far), Math.max(s.near, s.far), 'column', s.col); }); for (const j of joints) j.cols.forEach((id) => put(j.t0, j.t1, 'column', id));
-  const taken = new Set(list.flatMap((s) => s.ids));
-  for (const c of all) {
-    const wall = c.kind === 'wall'; if ((!wall && c.kind !== 'column') || taken.has(c.id)) continue;
-    const a = wall ? meets(el, planBox(c.a, c.b, c.t), L) : across(el, c); if (!a || c.z1 < a.low - EPS || c.z0 > a.top + EPS) continue;
-    if (c.z0 >= a.low - (wall ? EPS : FOOT)) { later.push({ a, id: c.id, why: 'above' }); continue; }
-    if (!a.over && !(wall && a.t1 - a.t0 < EPS)) { later.push({ a, id: c.id, why: 'side' }); continue; }
+  const list = [], unsure = [], cross = [], T = thingsOf(ctx), put = (t0, t1, kind, id, more = {}) => list.push({ t0: Math.max(0, t0), t1: Math.min(L, t1), kind, ids: id ? [id] : [], ...more }), free = (a) => !list.some((s) => a.t0 < s.t1 && a.t1 > s.t0), later = [];
+  const cx = (el.a[0] + el.b[0]) / 2, cy = (el.a[1] + el.b[1]) / 2, around = (l) => l.filter((q) => Math.hypot(cx - q.x, cy - q.y) <= L / 2 + el.w + q.r + 10), holds = (a) => a.over || a.all, seen = new Set();   // all: a beam wider than its columns stands on them too
+  for (const j of joints) j.cols.forEach((id) => { put(j.t0, j.t1, 'column', id, { full: true, joint: true }); seen.add(id); });
+  supInfo.forEach((s, i) => {   // the column its end lies in: by the same rules as those between
+    if (!s.col || seen.has(s.col)) return; seen.add(s.col); const c = T.byId.get(s.col), z = (i ? el.b : el.a)[2], a = across(el, c) || { t0: Math.min(s.near, s.far), t1: Math.max(s.near, s.far), all: true, top: z, low: z - el.h };
+    if (c.z0 >= a.low - FOOT && !stands(c, ctx)) later.push({ a, id: c.id, why: 'above' }); else if (!holds(a)) later.push({ a, id: c.id, why: 'side' }); else put(Math.min(s.near, s.far), Math.max(s.near, s.far), 'column', c.id, c.z1 < a.top - EPS ? { low: true } : { full: true });
+  });
+  for (const { q: c, box } of around(T.posts)) {
+    const wall = c.kind === 'wall', col = c.kind === 'column'; if (col && seen.has(c.id)) continue;
+    const a = col ? across(el, c) : meets(el, box, L); if (!a || c.z1 < a.low - EPS || c.z0 > a.top + EPS) continue;
+    if (c.kind !== 'ped' && c.z0 >= a.low - (wall ? EPS : FOOT)) { later.push({ a, id: c.id, why: 'above' }); continue; }
+    if (!holds(a) && !(!col && a.t1 - a.t0 < EPS)) { later.push({ a, id: c.id, why: 'side' }); continue; }
     if (wall && c.open.some((o) => { const k = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]), at = (v) => [c.a[0] + (c.b[0] - c.a[0]) * v / k, c.a[1] + (c.b[1] - c.a[1]) * v / k], z = a.low - EPS - c.z0; return o.sill < z && o.sill + o.h > z - EPS && meets(el, planBox(at(o.at), at(o.at + o.w), c.t), L); })) { later.push({ a, id: c.id, why: 'open' }); continue; }
-    put(a.t0, a.t1, c.kind, c.id, !wall && c.z1 < a.top - EPS ? { low: true } : {});
+    put(a.t0, a.t1, c.kind, c.id, !col ? {} : c.z1 < a.top - EPS ? { low: true } : { full: true });
   }
-  const beams = all.filter((g) => g.kind === 'beam' && g !== el && g.id !== el.id).map((g) => { const Lg = Math.hypot(...g.b.map((v, i) => v - g.a[i])), a = meets(el, planBox(g.a, g.b, g.w), L); if (!a || Math.abs(a.cos) > ALONG) return null; const q = planBox(el.a, el.b, el.w), b = across(g, q) || across(g, { ...q, w: q.w + 2 * PAD }) || meets(g, q, Lg); return b && { g, a, ends: b.t0 <= EPS || b.t1 >= Lg - EPS, top: b.top, low: b.low }; }).filter(Boolean);
-  for (const { g, a, ends, top, low } of beams) {
+  for (const { q: g, box } of around(T.beams)) {
+    if (g === el || g.id === el.id) continue; const Lg = Math.hypot(...g.b.map((v, i) => v - g.a[i])), a = meets(el, box, L); if (!a || Math.abs(a.cos) > ALONG) continue; const q = planBox(el.a, el.b, el.w), b = across(g, q) || across(g, { ...q, w: q.w + 2 * PAD }) || meets(g, q, Lg); if (!b) continue; const { top, low } = b, ends = b.t0 <= EPS || b.t1 >= Lg - EPS;
     if (low >= a.top - EPS || top < a.low - EPS) continue;   // it lies on this one, or passes clear under it
     if (top <= a.low + EPS) { put(a.t0, a.t1, 'beam', g.id); continue; }   // this one lies on it
     const mine = a.t0 <= EPS || a.t1 >= L - EPS; if (mine && !ends) put(a.t0, a.t1, 'beam', g.id); else if (mine) later.push({ a, id: g.id, why: 'corner' }); else if (!ends) later.push({ a, id: g.id, why: 'cross' });   // else it ends in this one, which carries it
   }
-  const typed = [0, 1].map((i) => (el.sup[i] > 0 && !supInfo[i].col ? el.sup[i] : 0)), at = (i) => list.filter((s) => (i ? s.t1 >= L - EPS : s.t0 <= EPS)), sup = [null, null];
-  typed.forEach((v, i) => { const l = at(i); if (l.length) { if (l.some((s) => s.kind === 'column') && supInfo[i].col) return; const face = i ? L - Math.min(...l.map((s) => s.t0)) : Math.max(...l.map((s) => s.t1)), to = Math.floor(face * 10 + 1e-6) / 10; if (Math.abs(to - el.sup[i]) > 0.5 && to <= 5000) sup[i] = to; } else if (v) put(i ? L - v : 0, i ? L : v, 'typed', null); });
-  for (const { a, id, why } of later) if (free(a) || why === 'open') { if (why === 'cross') cross.push(id); else unsure.push({ id, why }); }
-  const supports = []; for (const s of list.sort((p, q) => p.t0 - q.t0)) { const l = supports.at(-1); if (l && s.t0 <= l.t1 + EPS) { l.t1 = Math.max(l.t1, s.t1); l.ids = [...new Set([...l.ids, ...s.ids])]; if (RANK.indexOf(s.kind) > RANK.indexOf(l.kind)) l.kind = s.kind; if (s.low) l.low = true; } else supports.push({ ...s, ids: [...s.ids] }); }
+  const at = (i) => list.filter((s) => (i ? s.t1 >= L - EPS : s.t0 <= EPS)), sup = [null, null], held = [0, 1].map((i) => at(i).some((s) => s.ids.includes(supInfo[i].col)));
+  [0, 1].forEach((i) => { const v = held[i] ? 0 : el.sup[i], l = at(i); if (l.length) { if (supInfo[i].col) return; const face = i ? L - Math.min(...l.map((s) => s.t0)) : Math.max(...l.map((s) => s.t1)), to = Math.floor(face * 10 + 1e-6) / 10; if (Math.abs(to - el.sup[i]) > 0.5 && to <= 5000) sup[i] = to; } else if (v > 0) put(i ? L - v : 0, i ? L : v, 'typed', null); });
+  const dim = [false, false]; for (const { a, id, why } of later.sort((p, q) => p.a.t0 - q.a.t0)) if (free(a) || why === 'open') { if (why === 'cross') cross.push(id); else unsure.push({ id, why }); if (why !== 'cross' && why !== 'above') { if (a.t0 <= EPS) dim[0] = true; if (a.t1 >= L - EPS) dim[1] = true; } }
+  const supports = []; for (const s of list.sort((p, q) => p.t0 - q.t0)) { const l = supports.at(-1); if (l && s.t0 <= l.t1 + EPS) { l.t1 = Math.max(l.t1, s.t1); l.ids = [...new Set([...l.ids, ...s.ids])]; if (RANK.indexOf(s.kind) > RANK.indexOf(l.kind)) l.kind = s.kind; for (const k of ['low', 'full', 'joint']) if (s[k]) l[k] = true; } else supports.push({ ...s, ids: [...s.ids] }); }
+  for (const s of supports) if (s.full) delete s.low;   // a column in two lengths: the upper one goes up beside the beam
   const parts = [], stubs = []; let from = 0; supports.forEach((s, i) => { if (s.t0 - from > EPS) parts.push({ from, to: s.t0, ends: [i > 0, true] }); from = s.t1; }); if (supports.length && L - from > EPS) parts.push({ from, to: L, ends: [true, false] });
-  const slab = all.some((s) => { if (s.kind !== 'slab') return false; const a = across(el, { x: s.x, y: s.y, w: s.L, d: s.B, rot: s.rot }); return a && s.z > a.low + EPS && s.z - s.t < a.top + EPS; });
-  return { L, supports, parts: parts.filter((p) => p.to - p.from >= SHORT || (stubs.push([p.from, p.to]), false)), stubs, unsure, cross, sup, slab };
+  const slab = around(T.slabs).some(({ q: s, box }) => { let a = across(el, box); if (!a) { a = across(el, { ...box, w: box.w + 2 * PAD, d: box.d + 2 * PAD }); if (!a || Math.min(a.t1, L) - Math.max(a.t0, 0) <= 3 * PAD) return false; } return s.z > a.low + EPS && s.z - s.t < a.top + EPS; });   // drawn over the beam or up to its side
+  return { L, supports, parts: parts.filter((p) => p.to - p.from >= SHORT || (stubs.push([p.from, p.to]), false)), stubs, unsure, cross, dim, sup, slab };
 }
 
 // ---- the limits
@@ -89,17 +102,18 @@ export function beamChecks(el, res, ctx, { mk, note, clause }) {
   const special = kind === 'special', plain = kind === 'ordinary', c = (a, b) => clause(special ? a : b), B = (n) => ctx.bars.get(n), named = (ids) => { const l = [...new Set(ids)].map((i) => ctx.names?.get(i) || i); return l.slice(0, 3).join(', ') + (l.length > 3 ? ', +' + (l.length - 3) : ''); };
   const ask = (id, code, cl, vars = {}) => ({ ...note(id, code, cl ? clause(cl) : '', vars), ask: true }), fail = (id, code, cl, vars = {}) => ({ id, code, clause: cl ? clause(cl) : '', status: 'fail', severity: 'warning', vars }), n = { top: info.top.n, bot: info.bot.n }, As = (r) => n[r] * B(el[r].bar).area, d = { top: info.dTop, bot: info.d };
   // what it stands on
-  const spans = F.parts.filter((p) => p.ends[0] && p.ends[1]), tips = F.parts.filter((p) => !p.ends[0] || !p.ends[1]), long = (l) => l.map((p) => Math.round(p.to - p.from)).join(', '), onBeam = F.supports.filter((s) => s.kind === 'beam'), first = F.supports[0], last = F.supports.at(-1);
+  const spans = F.parts.filter((p) => p.ends[0] && p.ends[1]), tips = F.parts.filter((p) => (!p.ends[0] && !F.dim[0]) || (!p.ends[1] && !F.dim[1])), long = (l) => l.map((p) => Math.round(p.to - p.from)).join(', '), onBeam = F.supports.filter((s) => s.kind === 'beam'), first = F.supports[0], last = F.supports.at(-1);
   if (first) {
     const thick = Math.max(B(el.top.bar).db, B(el.bot.bar).db), start = first.t0 <= EPS ? first.t1 : info.top.x0 + thick, stop_ = last.t1 >= F.L - EPS ? last.t0 : info.top.x1 - thick, few = stop_ - start > EPS ? ['top', 'bot'].map((role) => ({ role, n: fewest(el, res, role, start, stop_) })).reduce((p, q) => (q.n < p.n ? q : p)) : null;
     if (few) out.push(mk('fr-b-two', 'fr-b-two', clause(special ? '18.6.3.1' : plain ? '18.3.2' : '18.4.2.1'), few.n, 2, '>=', 'bars', { role: few.role }));
   }
   if (plain) return out;
-  if (!first) out.push(ask('fr-b-none', 'fr-b-none', ''));
+  if (!first) out.push(ask('fr-b-none', F.cross.length || F.unsure.some((q) => q.why !== 'above') ? 'fr-b-none-sure' : 'fr-b-none', ''));
   else {
     if (spans.length) { const names = named(F.supports.flatMap((s) => s.ids)); out.push(note('fr-b-spans', names ? 'fr-b-spans' : 'fr-b-spans-typed', '', { list: long(spans), names })); }
     if (tips.length) out.push(note('fr-b-tip', tips.length > 1 ? 'fr-b-tips' : 'fr-b-tip', '', { list: long(tips), end: tips[0].ends[0] ? 1 : 0 }));
     if (onBeam.length) out.push(note('fr-b-on', special ? 'fr-b-on-special' : 'fr-b-on', c('18.6.1.2, 18.6.4.1', '18.4.2.4'), { names: named(onBeam.flatMap((s) => s.ids)) }));
+    if (F.supports.some((s) => s.kind === 'ped')) out.push(note('fr-b-ped', 'fr-b-ped', clause('18.13.3, 18.13.4'), {}));
     if (F.supports.some((s) => s.kind === 'typed')) out.push(note('fr-b-typed', 'fr-b-typed', ''));
     if (F.supports.some((s) => s.low)) out.push(note('fr-b-low', 'fr-b-low', '', { names: named(F.supports.filter((s) => s.low).flatMap((s) => s.ids)) }));
     if (!F.parts.length) out.push(ask('fr-b-no-span', 'fr-b-no-span', ''));
@@ -140,7 +154,7 @@ export function beamChecks(el, res, ctx, { mk, note, clause }) {
   });
   if (special && first) out.push(...lapPlaces(el, res, { L, F, mk, fail, clause }));
   if (out.some((q) => q.status === 'fail' && BEAM_ZONES.includes(q.code))) {   // the stirrups begin where the program has them begin, whatever is typed
-    const inside = F.supports.filter((s) => s.t0 > EPS && s.t1 < F.L - EPS), byFit = inside.filter((s) => s.kind === 'column' && !s.low), rest = inside.filter((s) => !byFit.includes(s));
+    const inside = F.supports.filter((s) => s.t0 > EPS && s.t1 < F.L - EPS), byFit = inside.filter((s) => s.joint), rest = inside.filter((s) => !byFit.includes(s));
     if (byFit.length && !S.fit) out.push(note('fr-b-fit', 'fr-b-fit', '', { names: named(byFit.flatMap((s) => s.ids)) })); if (rest.length) out.push(note('fr-b-thru', 'fr-b-thru', '', { names: named(rest.flatMap((s) => s.ids)) }));
     F.sup.forEach((v, i) => { if (v !== null) out.push(note('fr-b-sup:' + i, 'fr-b-sup', '', { end: i, mm: v, was: r1(el.sup[i]) })); });
   }
@@ -152,8 +166,10 @@ function faces(el, res, ctx, { special, As, d, mk, ask, fail, c }) {
   const S = ctx.settings, F = res.info.frame, P = strength(As('bot'), d.bot, el, S), N = strength(As('top'), d.top, el, S), part = special ? 1 / 2 : 1 / 3, any = special ? 1 / 4 : 1 / 5, cl = c('18.6.3.2', '18.4.2.2'); if (P === null || N === null) return [ask('fr-b-face', 'fr-b-face-rich', special ? '18.6.3.2' : '18.4.2.2')];
   const v = { neg: r1(N), pos: r1(P), part: special ? '1/2' : '1/3', any: special ? '1/4' : '1/5' }, short = P < part * N - 1e-9, face = mk('fr-b-face', 'fr-b-face', cl, P, part * N, '>=', 'kN·m', v);
   if (F.slab) return [short && As('bot') * S.fy * d.bot / 1e6 < part * N - 1e-9 ? face : ask('fr-b-face', 'fr-b-face-slab', special ? '18.6.3.2' : '18.4.2.2', v)];   // its bars make the strength over the support more than what is read here
-  const out = [], loose = res.anchors.filter((a) => a.role === 'bot' && (a.end ? F.supports.at(-1).t1 >= F.L - EPS : F.supports[0].t0 <= EPS) && (a.provided === null || a.provided < a.req - 1e-6));
-  out.push(short || !loose.length ? face : ask('fr-b-face', loose.length > 1 ? 'fr-b-face-anchors' : 'fr-b-face-anchor', special ? '18.6.3.2' : '18.4.2.2', { ...v, end: loose[0].end }));
+  // bars that are not known to carry their yield strength at the face: too short in the support at an end, or from the last face to a free end
+  const first = F.supports[0], last = F.supports.at(-1), loose = res.anchors.filter((a) => { const held = a.end ? last.t1 >= F.L - EPS : first.t0 <= EPS, has = held ? a.provided : a.end ? res.info[a.role].x1 - last.t1 : first.t0 - res.info[a.role].x0; return has === null || has < a.req - 1e-6; });
+  const out = [], roles = new Set(loose.map((a) => a.role)), ends = new Set(loose.map((a) => a.end)), code = 'fr-b-face-anchor' + (ends.size > 1 ? 's' : '') + (roles.size > 1 ? '-both' : roles.has('top') ? '-top' : '');
+  out.push(short || !loose.length ? face : ask('fr-b-face', code, special ? '18.6.3.2' : '18.4.2.2', { ...v, end: loose[0].end }));   // too little even with all of the bars: it stays so once they are anchored
   if (Math.min(P, N) < any * Math.max(P, N) - 1e-9 || !loose.length) out.push(mk('fr-b-along', 'fr-b-along', cl, Math.min(P, N), any * Math.max(P, N), '>=', 'kN·m', v)); return out;
 }
 

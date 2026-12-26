@@ -163,7 +163,7 @@ export function rcBuild(state) {
   const rc = state.rc || null;
   const settings = rc ? rc.settings : cleanSettings({});
   const elements = rc?.elements || [];
-  const labels = rcLabels(rc), ctx = ctxOf(state, settings, labels);
+  const labels = rcLabels(rc), ctx = ctxOf(state, settings, new Map(labels).set('ped', t('rc.fr.ped')));
   const items = [], byId = new Map();
   for (const el of elements) {
     let res, checks;

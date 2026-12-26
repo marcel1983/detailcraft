@@ -498,7 +498,7 @@ function made(el, ctx) {
         const avail = s.len > 0 ? s.len - c - st.db : null;
         anchors.push({ role, end: i, bar: spec.bar, req: req.value, provided: avail, hooked: hk, clause: req.clause, terms: req.terms, col: s.col || null, legShort: hk && hookLegOut(b) > room + 1e-6, ...(F2 ? { why: F2.why } : {}) });
       }
-      info[role] = { ys, z: zc, clear, bar: spec.bar, n: nUse, spacing: nUse > 1 ? (aside?.[role].moved.length ? clear + b.db : (2 * yMax) / (nUse - 1)) : 0, x0, x1, lapL: lapUse, o: P(0, 0, zc) };   // x0, x1, lapL, o: where a lap may go and the bar's axis (MW.631 lap grip)
+      info[role] = { ys, z: zc, clear, bar: spec.bar, n: nUse, leg: hk ? legV + b.db / 2 : 0, spacing: nUse > 1 ? (aside?.[role].moved.length ? clear + b.db : (2 * yMax) / (nUse - 1)) : 0, x0, x1, lapL: lapUse, o: P(0, 0, zc) };   // leg: what a hook adds to its piece; x0, x1, lapL, o: where a lap may go and the bar's axis (MW.631 lap grip)
     };
     const bb = bars.get(el.bot.bar), tb = bars.get(el.top.bar);
     layer('bot');

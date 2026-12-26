@@ -8,8 +8,8 @@
  *     beam's width first and last touches it. ends: the beam starts or stops inside the column. unsure: a column the beam touches that is not taken for a support, so the stirrups go on over it:
  *       'low' it ends under the beam or inside its depth: its ties do not reach through the joint · 'above' nothing stands under it: the beam carries it · 'side' the column is under less than two thirds of the beam's width, or the beam cuts only its corner
  *   spansOf(from, to, joints) → [[t0, t1]]       the clear spans between the faces
- *   across(el, box) → null | { t0, t1, over, top, low, m, n, cos }     where a beam meets an upright box { x, y, w, d, rot } (a column, a wall, another beam seen from above): t0, t1 along the beam as above; over: under two thirds
- *     of its width and not only at a corner; top, low: the beam's top and soffit there; m, n: the middle of the box along and across the beam, in plan; cos: how far the box's w runs along the beam. null: they do not meet, or the beam is nearly upright
+ *   across(el, box) → null | { t0, t1, over, all, top, low, m, n, cos }     where a beam meets an upright box { x, y, w, d, rot } (a column, a wall, another beam seen from above): t0, t1 along the beam as above; over: under two thirds
+ *     of its width and not only at a corner; all: the whole width of the box is under the beam, and not only at a corner; top, low: the beam's top and soffit there; m, n: the middle of the box along and across the beam, in plan; cos: how far the box's w runs along the beam. null: they do not meet, or the beam is nearly upright
  *   arrange(ctx, plan) → Map(id → { drop, raise, top: [id], bot: [id], angle: [id], lean: [id], room: ['top' | 'bot'], clash: [{ role, other, ids, mm }] })
  *     Two level beams at a right angle whose bars would lie in one place inside a column: at the top one of them goes down, by what it takes to lie under the other's bars; at the bottom the other one goes
  *     up. top, bot: whose bars those are. angle: beams that cross here at another angle, left as they are. lean: one of the two is not level, not looked at. room: it would not fit in the beam, left as it is.
@@ -36,11 +36,11 @@ function cover(B, el, c) {
   const strip = side(side(box, el.w / 2, 1), -el.w / 2, -1); if (strip.length < 3) return null;
   const [u0, u1] = range(strip, 0), [v0, v1] = range(strip, 1); if (u1 - u0 < NEAR || v1 - v0 < NEAR || u1 < 0 || u0 > B.H) return null;
   const axis = [...side(side(box, HAIR, 1), -HAIR, -1)], chord = axis.length < 2 ? 0 : range(axis, 0)[1] - range(axis, 0)[0];
-  return { u0, u1, wide: v1 - v0, chord };
+  const [w0, w1] = range(box, 1); return { u0, u1, wide: v1 - v0, chord, all: v1 - v0 >= w1 - w0 - HAIR };
 }
 const inPlan = (x, y, c, more = 0) => { const [cs, sn] = turn(c), p = x - c.x, q = y - c.y; return Math.abs(p * cs + q * sn) <= c.w / 2 + more && Math.abs(-p * sn + q * cs) <= c.d / 2 + more; };
 /** Does something of the model stand right under a column: a footing, its pedestal, or another column. */
-function stands(c, ctx) {
+export function stands(c, ctx) {
   for (const f of ctx.footings || []) {
     const a = (f.rotation || 0) * Math.PI / 180, p = c.x - f.x, q = c.y - f.y, x = p * Math.cos(a) + q * Math.sin(a), y = -p * Math.sin(a) + q * Math.cos(a); if (Math.abs(x) > f.L / 2 || Math.abs(y) > f.B / 2) continue;
     if (Math.abs(f.top - c.z0) <= NEAR || (f.peds || []).some((d) => Math.abs(x - d.x) <= d.w / 2 && Math.abs(y - d.y) <= d.d / 2 && Math.abs(f.top + d.h - c.z0) <= NEAR)) return true;
@@ -73,8 +73,8 @@ export function beamPlaces(el, ctx) {
 }
 
 export function across(el, c) {
-  const B = planOf(el), q = B.k > STEEP ? cover(B, el, c) : null; if (!q) return null; const lean = el.h * B.rise, mid = Math.min(B.H, Math.max(0, (q.u0 + q.u1) / 2)), top = B.o[2] + mid * B.rise / B.k, [m, n] = at(B, c.x, c.y), [cs, sn] = turn(c);
-  return { t0: (q.u0 - Math.max(0, lean)) / B.k, t1: (q.u1 - Math.min(0, lean)) / B.k, over: q.wide >= el.w * 2 / 3 - HAIR && q.chord >= Math.min(c.w, c.d) / 2 - HAIR, top, low: top - el.h * B.k, m, n, cos: cs * B.u[0] + sn * B.u[1] };
+  const B = planOf(el), q = B.k > STEEP ? cover(B, el, c) : null; if (!q) return null; const lean = el.h * B.rise, mid = Math.min(B.H, Math.max(0, (q.u0 + q.u1) / 2)), top = B.o[2] + mid * B.rise / B.k, [m, n] = at(B, c.x, c.y), [cs, sn] = turn(c), deep = q.chord >= Math.min(c.w, c.d) / 2 - HAIR;
+  return { t0: (q.u0 - Math.max(0, lean)) / B.k, t1: (q.u1 - Math.min(0, lean)) / B.k, over: deep && q.wide >= el.w * 2 / 3 - HAIR, all: deep && q.all, top, low: top - el.h * B.k, m, n, cos: cs * B.u[0] + sn * B.u[1] };
 }
 
 export function spansOf(from, to, joints) {
