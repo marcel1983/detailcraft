@@ -94,7 +94,7 @@ function linesOf(g) {
 }
 export function looseFor(X, row) {
   const groups = boltGroups(X, row); if (groups.length < 2) return linesOf(groups[0]);
-  const of = boltsOf(X), site = (g) => g.bolts.filter((b) => !b.shop).length, most = Math.max(...groups.map(site)), lv = (z) => (z >= 0 ? '+' : '') + lenText(z), out = [t('sheet.loose.differ')];
+  const of = boltsOf(X), site = (g) => g.bolts.filter((b) => !b.shop).length, most = Math.max(...groups.map(site)), lv = (z) => (z >= 0 ? '+' : '') + lenText(z), out = [t(groups.some((g) => g.bolts.some((b) => b.kind === 'ANCHORBOLT')) ? 'sheet.loose.differ-rods' : 'sheet.loose.differ')];
   for (const g of groups) {
     const at = placeRows(X.state, X.built, g.ids, X.marks), more = at.length - PLACES_SAID;
     out.push(t('sheet.loose.at', { n: g.ids.length, places: at.slice(0, PLACES_SAID).map((r) => (r.pos ? r.pos + ' ' : '') + r.place + ' (' + (r.from === r.to ? lv(r.from) : lv(r.from) + ' / ' + lv(r.to)) + ')').join(', ') + (more > 0 ? ' ' + t('sheet.field.more', { n: more }) : '') }));

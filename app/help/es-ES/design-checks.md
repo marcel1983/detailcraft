@@ -2,7 +2,7 @@
 title: Comprobar miembros de acero según una norma de cálculo
 summary: Genere combinaciones de carga a partir de ASCE 7 o EN 1990, compruebe cada perfil en I y tubo de acero según AISC 360 o EN 1993-1-1 y vea cuánta capacidad utiliza cada miembro. Es una ayuda hasta que un ingeniero la haya revisado.
 keywords: cálculo, comprobación de cálculo, cálculo de acero, aprovechamiento, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral por torsión, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 4c1db8ab
+from: ccdae003
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Comprobaciones de cálculo}} de la pestaña {{ui:Análisis}} convierte sus esfuerzos en un veredicto para cada miembro de acero: qué parte de su capacidad utiliza la combinación más desfavorable.
@@ -36,7 +36,7 @@ Los resultados significan:
 
 - **Cumple las comprobaciones listadas**: se hicieron todas las comprobaciones de la lista para sus esfuerzos y ninguna pasa de 100 %.
 - **Cumple lo comprobado**: algo suyo no se comprobó, y se nombra junto al resultado, por ejemplo *sin comprobar: torsión 5 kN·m*. El porcentaje es de lo demás.
-- **Sin comprobar**: su esfuerzo principal no tiene comprobación aquí, por eso no se muestra ningún porcentaje. Así ocurre con una torsión que usa la barra más que todo lo comprobado, o más de un quinto de lo que la plastifica; con una compresión en una sección demasiado esbelta para esa comprobación, de más del 1 % de su límite elástico o el 5 % de su resistencia a pandeo, o mayor que todo lo comprobado; y con una barra que tiene un extremo libre de desplazarse, si cumple con su K y no cumpliría con K = 2: escriba K = 2, o ejecute el análisis con segundo orden.
+- **Sin comprobar**: su esfuerzo principal no tiene comprobación aquí, por eso no se muestra ningún porcentaje. Así ocurre con una torsión que usa la barra más que todo lo comprobado, o más de un quinto de lo que la plastifica; con una compresión en una sección demasiado esbelta para esa comprobación, de más del 1 % de su límite elástico o el 5 % de su resistencia a pandeo, o mayor que todo lo comprobado; y con una barra que tiene un extremo libre de desplazarse, si cumple con su K y no cumpliría con K = 2: escriba K = 2 o más. Un análisis de segundo orden no lo cambia, porque no tiene las imperfecciones ni la rigidez menor que pide K = 1. Un extremo cuenta como libre en cada dirección por separado: un pilar sujeto en un solo sentido a media altura sigue libre en el otro en toda su longitud. El extremo de un pilar sobre su última viga, con el 1 % de su resistencia o menos, se deja aparte.
 - **Supera la resistencia**: algo pasa de 100 %, falte lo que falte por comprobar.
 
 Cada miembro se cuenta una vez, como usted lo dibujó, aunque otros lo corten en piezas para el análisis.

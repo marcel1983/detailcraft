@@ -292,6 +292,12 @@ export function weldForm(w) {
     ...(w.hand ? [{ hand: [w.sides === 'far' ? 'near' : w.sides, r(w.sizeFar || 0, 0.01), r(w.len || 0, 0.1), r(w.pitch || 0, 0.1), w.field ? 1 : 0, g?.bar ? 1 : 0, w.tail || '', ...(g?.vee ? ['v'] : g?.square ? ['s'] : [])] }] : [])];   // put in by hand: what its symbol says besides
 }
 
+/**
+ * What a mark is kept and a piece is sent to production by. The treads of a generator stair (gen: 1) were said to be welded on one side until their symbol was set right, though their length
+ * counted two: the piece is the same steel, so its form says what it said, and a stair sent before does not read as another one. Those of the later stairs carry `oneSide` (stair.js).
+ */
+const keptForm = (w) => weldForm(w.both && w.stair && !w.oneSide && w.where === 'treads to stringers' ? { ...w, both: false } : w);   // i18n-ignore
+
 /** Where a weld put in by hand lies in its assembly: the ends and the middle of its line on each side that has one, whichever end it was drawn from. */
 function linesOfHand(w, at) {
   const line = (pts) => { const q = [pts[0], pts[Math.floor((pts.length - 1) / 2)], pts[Math.ceil((pts.length - 1) / 2)], pts[pts.length - 1]].map(at).map((a) => [r(a.x, 1), r(a.u, 1), r(a.v, 1)].join()), back = [...q].reverse(); return [q.join(' '), back.join(' ')].sort()[0]; };
@@ -388,7 +394,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       // each weld by the two parts it joins, the flange it is on and the side its groove opens to, turned over with the assembly
       const welds = own.map((w) => {
         const up = w.zone ? w.zone * Math.sign(turn({ x: 0, u: 0, v: 1 }).v - o.v) : 0, c = w.groove && !w.groove.double && w.open ? turn({ x: dot(w.open, M.x), u: dot(w.open, M.u), v: dot(w.open, M.v) }).x - o.x : 0;
-        return JSON.stringify([w.between.map((id) => spots.get(id)).sort(), weldForm(w), up, Math.abs(c) > 0.7 ? Math.sign(c) : 0, ...(w.hand ? [linesOfHand(w, (q) => turn(toLocal(M, q, p.voff)))] : [])]);
+        return JSON.stringify([w.between.map((id) => spots.get(id)).sort(), keptForm(w), up, Math.abs(c) > 0.7 ? Math.sign(c) : 0, ...(w.hand ? [linesOfHand(w, (q) => turn(toLocal(M, q, p.voff)))] : [])]);
       }).sort();
       // shop studs: their size and every place, turned over with the beam; those welded on site are not on the piece
       const studs = st ? [{ studs: [st.spec.d, r(st.spec.length, tol), st.at.map((a) => { const q = turn({ x: a.x, u: a.u, v: st.side }); return [r(q.x, tol), r(q.u, tol), Math.sign(q.v - o.v)]; }).sort(cmpArr)] }] : [];

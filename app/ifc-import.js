@@ -615,14 +615,16 @@ function convert(W, api, mid, fallbackName) {
     return localCut({ ...base, kind: 'wallslot', at, length: r2(long), ...(hi && lo ? {} : { side: hi ? e.ext : mul(e.ext, -1) }) }, { frame: f, voff, length: L, profile: pr });
   };
 
-  /** The bolts in a fastener of several bodies: a round extrusion each, those on one line taken as one bolt (its shank, the longest). */
+  /** The bolts in a fastener of several bodies: its round extrusions longer than thick (a head, a nut or a washer is not), those that touch on one line taken as one. None when they do not all run the same way: a bent rod. */
   const rodsOf = (el, all) => {
-    const rods = [];
-    for (const f of all) {
-      const e = f.solid && !f.tapered ? extrusionAt(el, f) : null;
-      if (e?.prof?.kind !== 'circle') continue;
-      const i = rods.findIndex((r) => Math.abs(dot(r.ext, e.ext)) > 0.9999 && len(cross(sub(e.O, r.O), r.ext)) < 1);
-      if (i < 0) rods.push(e); else if (e.depth > rods[i].depth) rods[i] = e;
+    const rods = [], round = all.filter((f) => f.solid && !f.tapered).map((f) => extrusionAt(el, f)).filter((x) => x.prof?.kind === 'circle' && x.depth > 2 * x.prof.r).sort((a, b) => b.depth - a.depth);
+    if (round.some((e) => Math.abs(dot(e.ext, round[0].ext)) < 0.9999)) return rods;
+    for (const e of round) {
+      const same = (r) => {
+        const v = sub(e.O, r.O), from = dot(v, r.ext), to = from + e.depth * dot(e.ext, r.ext);
+        return len(cross(v, r.ext)) < 1 && Math.min(from, to) < r.depth + 1 && Math.max(from, to) > -1;
+      };
+      if (!rods.some(same)) rods.push(e);
     }
     return rods;
   };
