@@ -19,7 +19,7 @@
  *   claimTyp(TY, G, cuts), inSection(TY, w, letter) → group or null    which lettered section says which
  *   placeTyp(kit, S, TY, tipOf, room) → the groups with no clear place. tipOf(w) → { tip, right, view?, top?, low? } or null
  *   typSheet(kit, { mark, groups, words, before }) → the sheet with the symbols that the assembly sheet has no clear place for, each with its pieces and places
- *   pageOf(id) → which sheet of symbols that is, from 0, or null · spotsOf(G, w) → points on the seam a weld runs along, as G has them; none when its length fits no seam of its two pieces
+ *   pageOf(id) → which sheet of symbols that is, from 0, or null · spotsOf(G, w) → points on the seam a weld runs along, as G has them; none when its length does not say which seams of its two pieces it has
  *   otherQuality(state, built, marks, row) → the note of an assembly some of whose pieces have welds of another class or treatment than the one that is drawn, or []
  *   plainTail(text, typ) → what the tail says without the count
  */
@@ -165,12 +165,22 @@ export function claimTyp(TY, G, cuts) {
 /** Is a weld one of those that this section says? */
 export const inSection = (TY, w, letter) => { const g = TY.of.get(w); return g.sec === letter && stands(g, w) ? g : null; };
 const SEAMS = new WeakMap(), near = (p, q, d = 1.5) => Math.hypot(p[0] - q[0], p[1] - q[1]) < d;
-/** Points on the seams that a weld of a connection or of a stair runs along: those of its two pieces that are as long as it is, once or for each of their sides. */
+/**
+ * Of the seams between two pieces, those that a weld of this length must have. The model gives such a weld its length, not its lines: the seams are taken by their lengths, and only those count that are in
+ * every way of making up the length, all of that length together. 454 mm of 191, 191, 36, 36, 36, 36 has both of 191; 72 mm has two of 36, and nobody can say which.
+ */
+export function surely(all, L) {
+  const by = []; for (const s of [...all].sort((a, b) => b.length - a.length)) { const l = by.at(-1); if (l && l[0].length - s.length < 0.7) l.push(s); else by.push([s]); }
+  const most = by.slice(0, 7), ways = (want) => { const out = []; let steps = 0; (function add(i, rest, n) { if (++steps > 20000) return; if (i === most.length) { if (Math.abs(rest) <= 3) out.push({ n, off: Math.abs(rest) }); return; } for (let c = 0; c <= most[i].length && rest - c * most[i][0].length > -3.01; c++) add(i + 1, rest - c * most[i][0].length, [...n, c]); })(0, want, []); const least = Math.min(...out.map((q) => q.off)); return steps > 20000 ? [] : out.filter((q) => q.off <= least + 1); };
+  const one = ways(L), l = one.length ? one : ways(L / 2);   // a line that stands for both sides of a plate
+  return l.length ? most.filter((q, i) => l.every((o) => o.n[i] === q.length)).flat() : [];
+}
+/** Points on the seams that a weld of a connection or of a stair is sure to run along (surely). */
 export function spotsOf(G, w) {
   if (w.hand || w.spot || w.between.length !== 2 || w.between[0] === w.between[1] || G.asBuilt.curve || !w.length) return [];
   if (!SEAMS.has(w)) {
-    const [a, b] = w.between.map((id) => (id === G.main.id ? G.main : G.placed.find((p) => p.id === id))), all = a && b ? seams(a, b) : [];
-    SEAMS.set(w, all.filter((s) => s.path.length === 2 && [1, 2, 4].some((k) => Math.abs(k * s.length - w.length) < Math.max(3, w.length * 0.01))).flatMap(({ path: [p, q] }) => [0.5, 0.3, 0.7].map((f) => p.map((v, i) => v + (q[i] - v) * f))));
+    const [a, b] = w.between.map((id) => (id === G.main.id ? G.main : G.placed.find((p) => p.id === id)));
+    SEAMS.set(w, a && b ? surely(seams(a, b), w.length).filter((s) => s.path.length === 2).flatMap(({ path: [p, q] }) => [0.5, 0.3, 0.7].map((f) => p.map((v, i) => v + (q[i] - v) * f))) : []);
   }
   return SEAMS.get(w).map(G.at);
 }
