@@ -197,7 +197,7 @@ export function checkAll(state, built, frame, sol, na = null) {
     const r = checkSolved(state, conn, built, frame, sol), g = r.summary?.governing, c = g ? r.cases[g.case] : null;
     return { conn: conn.id, type: conn.type, aisc: true, status: r.summary?.status || 'not-checked', util: r.summary?.worst ?? null, combo: '', comboName: c?.name || '', forces: c?.force || null, result: r.summary ? r : null, notes: r.why === 'not-in-analysis' ? ['notInAnalysis'] : [], why: r.why || null };
   };
-  const strength = frame.model.combos.filter((c) => c.limit === 'strength' && sol.results['combo:' + c.id]);
+  const strength = frame.model.stop ? [] : frame.model.combos.filter((c) => c.limit === 'strength' && sol.results['combo:' + c.id]);
   const out = [];
   for (const conn of state.connections || []) {
     if (connCode(state, conn) === 'aisc') { out.push(aisc(conn)); continue; }

@@ -13,7 +13,7 @@ import { windStories, windCase, EXPOSURES, ENCLOSURES, EDITIONS as WIND_EDITIONS
 import { designValues, SITE_CLASSES, SYSTEMS, systemById, IE, usgsUrl, parseUsgs } from './seismic-asce7.js';
 import { designSpectrum, spectrumPoints } from './spectrum-asce7.js';
 import { asce7Combos } from './combos-asce7.js';
-import { cleanConcrete, suggestFloors, replaceCases } from './frame-concrete.js';
+import { cleanConcrete, replaceCases } from './frame-concrete.js';
 import { SOURCES, UNCONFIRMED, DATE_READ } from './loads-sources.js';
 
 const WGEN = 'wind';
@@ -124,19 +124,13 @@ export function loadsPanel(ui) {
     const dirs = w.dir === 'both' ? ['X', 'Y'] : [w.dir];
     return { by: Object.fromEntries(dirs.map((d) => [d, windFor(w, floors, geo, d)])), dirs, geo, floors, w };
   }
-  function findFloors() {
-    const r = needRun();
-    if (!r) return;
-    const found = suggestFloors(r.frame.model);
-    if (!found.length) { host.print(t('frame.eq.none-found')); return; }
-    editConc(t('frame.eq.undo-floors'), (q) => { q.floors = found.map((f) => ({ ...f, w: q.floors.find((o) => Math.abs(o.z - f.z) < 1)?.w || 0 })); });
-  }
   const kPa = (pa) => f1(pa / 1000, 3);
   function windBlock() {
     const w = cur().wind, set = (key, v) => edit(t('frame.ld.undo'), (l) => { l.wind[key] = v; });
     const par = (key, label, extra = {}) => ui.field(label, num(w[key], (v) => set(key, v), { 'data-fa-wind': key, ...extra }));
-    const out = [ui.head(t('frame.ld.w.h'), ui.btn(t('frame.eq.find'), findFloors, { 'data-fa-wind-find': '' }), ui.btn(t('frame.ld.w.make'), makeWind, { 'data-fa-wind-make': '' })),
+    const out = [ui.head(t('frame.ld.w.h'), ui.btn(t('frame.eq.find'), () => ui.floors?.findFloors(), { 'data-fa-wind-find': '' }), ui.btn(t('frame.ld.w.make'), makeWind, { 'data-fa-wind-make': '' })),
       el('p', { className: 'fa-aid', 'data-fa-wind-aid': '' }, t('frame.ld.w.aid'))];
+    out.push(ui.floors?.offerBlock() || null);
     out.push(el('div', { className: 'fa-row' },
       ui.field(t('frame.ld.edition'), ui.sel(w.edition, WIND_EDITIONS.map((v) => [v, 'ASCE 7-' + v.slice(2)]), (v) => set('edition', v), { 'data-fa-wind': 'edition' })),
       par('V', t('frame.ld.w.speed')),

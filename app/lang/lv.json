@@ -4112,8 +4112,6 @@
   "frame.eq.allowed-u": "Pieļaujamais ({u})",
   "frame.so.on": "Otrās kārtas (P-Delta): aksiālie spēki iedarbojas uz deformēto rāmi",
   "frame.so.undo": "Otrās kārtas analīze",
-  "frame.so.result": "Otrā kārta: {n} iterācijas, nobīde {a} × pirmās kārtas nobīde ({seg} posmi katrā elementā).",
-  "frame.so.not-converged": "Otrā kārta: aksiālie spēki pēc {n} iterācijām nebija nostabilizējušies. Uzskatiet šos rezultātus par neuzticamiem.",
   "frame.so.note": "Elastīgā otrās kārtas analīze (rāmja P-Delta, katra elementa P-delta, sadalot to {seg} posmos): katra kombinācija atrisināta ar savu aksiālo spēku, nekad nav saskaitīta. Elastīga, nelielas rotācijas, bez stinguma samazinājuma un nominālām slodzēm (pati par sevi nav AISC tiešās analīzes metode).",
   "frame.err.second-order-unstable": "Otrā kārta: rāmis izliecas šajās slodzēs ({at}, {dof}): aksiālie spēki pārsniedz elastīgo kritisko slodzi. Samaziniet slodzes vai pastipriniet rāmi.",
   "frame.warn.second-order-plates": "Otrā kārta netiek aprēķināta plātnēm, sienām un stingrām grīdām: šis aprēķins ir pirmās kārtas.",

@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "İcazə verilən ({u})",
   "frame.so.on": "İkinci tərtib (P-Delta): oxboyu qüvvələr əyilmiş çərçivəyə təsir edir",
   "frame.so.undo": "İkinci tərtibli hesablama",
-  "frame.so.result": "İkinci tərtib: {n} keçid, yırğalanma {a} × birinci tərtib yırğalanması ({seg} parça hər elementə).",
-  "frame.so.not-converged": "İkinci tərtib: oxboyu qüvvələr {n} keçiddən sonra sabitləşmədi. Bu nəticələri etibarsız sayın.",
   "frame.so.note": "İkinci tərtibli elastik hesablama (çərçivənin P-Delta-sı, hər elementin {seg} hissəyə bölünmüş P-delta-sı): hər kombinasiya öz oxboyu qüvvələri ilə həll olunur, heç vaxt toplanmır. Elastik, kiçik fırlanmalar, sərtliyin azalması və ya fiktiv yüklər yoxdur (tək başına AISC birbaşa analiz üsulu deyil).",
   "frame.err.second-order-unstable": "İkinci tərtib: çərçivə bu yüklər altında burulur ({at}, {dof}): oxboyu qüvvələr elastik kritik yükdən yuxarıdır. Yükləri azaldın və ya çərçivəni möhkəmləndirin.",
   "frame.warn.second-order-plates": "İkinci tərtib plitələr, divarlar və sərt döşəmələr üçün aparılmır: bu hesablama birinci tərtibdədir.",

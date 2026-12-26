@@ -2,7 +2,7 @@
 title: Comprobar miembros de acero según una norma de cálculo
 summary: Genere combinaciones de carga a partir de ASCE 7 o EN 1990, compruebe cada perfil en I y tubo de acero según AISC 360 o EN 1993-1-1 y vea cuánta capacidad utiliza cada miembro. Es una ayuda hasta que un ingeniero la haya revisado.
 keywords: cálculo, comprobación de cálculo, cálculo de acero, aprovechamiento, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral por torsión, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 0e91fa51
+from: 696470d9
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Comprobaciones de cálculo}} de la pestaña {{ui:Análisis}} convierte sus esfuerzos en un veredicto para cada miembro de acero: qué parte de su capacidad utiliza la combinación más desfavorable.
@@ -18,7 +18,7 @@ Es una **ayuda hasta que un ingeniero la haya revisado**. Usa esfuerzos de prime
 - **ASCE 7 + AISC 360** (EE. UU., LRFD): las combinaciones de carga de ASCE 7-16 §2.3.1 y las comprobaciones de miembros de ANSI/AISC 360-16.
 - **EN 1990 + EN 1993-1-1** (Eurocódigo): las combinaciones de EN 1990 (ec. 6.10, o 6.10a y 6.10b) y las comprobaciones de miembros de EN 1993-1-1.
 
-Después elija la {{ui:Calidad del acero}} (A992, A36 y otras; o S235 a S450, con la resistencia de límite elástico inferior por encima de 40 mm). Cada miembro se comprueba con el acero que dice su material; la calidad que elija es para los miembros que no dicen ninguna. Se conocen los tubos de A500 Gr B y Gr C; los redondos, con su límite elástico menor.
+Después elija la {{ui:Calidad del acero}} (A992, A36 y otras; o S235 a S450, con la resistencia de límite elástico inferior por encima de 40 mm). Cada miembro se comprueba con el acero que dice su material; la calidad que elija es para los miembros que no dicen ninguna. Otros aceros de EE. UU. se toman de la tabla de las comprobaciones de uniones cuando el producto y el espesor corresponden: A53 Gr B, A588, A1085, A529, A913 y más grados de A572. Se conocen los tubos de A500 Gr B y Gr C. Uno **redondo** se comprueba con los límites elásticos del A500 anterior (290 y 315 MPa); si los certificados de fábrica son de la edición más nueva, márquelo junto a los resultados y se usan 315 y 345 MPa. El acero conformado en frío, como A653, no se comprueba.
 
 ## Genere las combinaciones
 

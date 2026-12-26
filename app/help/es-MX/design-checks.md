@@ -2,7 +2,7 @@
 title: Revisar miembros de acero según un código de diseño
 summary: Genere combinaciones de carga según ASCE 7 o EN 1990, revise cada perfil I y tubo de acero según AISC 360 o EN 1993-1-1 y vea qué parte de su capacidad usa cada miembro. Es una ayuda hasta que un ingeniero lo haya revisado.
 keywords: diseño, revisión de diseño, diseño de acero, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral-torsional, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 0e91fa51
+from: 696470d9
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Revisiones de diseño}} de la pestaña {{ui:Análisis}} convierte sus fuerzas en un veredicto para cada miembro de acero: qué parte de su capacidad usa la combinación más desfavorable.
@@ -18,7 +18,7 @@ Es una **ayuda hasta que un ingeniero lo haya revisado**. Usa fuerzas de primer 
 - **ASCE 7 + AISC 360** (EE. UU., LRFD): las combinaciones de carga de ASCE 7-16 §2.3.1 y las revisiones de miembros de ANSI/AISC 360-16.
 - **EN 1990 + EN 1993-1-1** (Eurocódigo): las combinaciones de EN 1990 (Ec. 6.10, o 6.10a y 6.10b) y las revisiones de miembros de EN 1993-1-1.
 
-Luego elija el {{ui:Grado del acero}} (A992, A36 y otros; o S235 a S450, con la resistencia de fluencia inferior por encima de 40 mm). Cada miembro se revisa con el acero que dice su material; el grado que elija es para los miembros que no dicen ninguno. Se conocen los tubos de A500 Gr B y Gr C; los circulares, con su fluencia menor.
+Luego elija el {{ui:Grado del acero}} (A992, A36 y otros; o S235 a S450, con la resistencia de fluencia inferior por encima de 40 mm). Cada miembro se revisa con el acero que dice su material; el grado que elija es para los miembros que no dicen ninguno. Otros aceros de EE. UU. se toman de la tabla de las revisiones de conexiones cuando el producto y el espesor corresponden: A53 Gr B, A588, A1085, A529, A913 y más grados de A572. Se conocen los tubos de A500 Gr B y Gr C. Uno **circular** se revisa con las fluencias del A500 anterior (290 y 315 MPa); si los certificados de la fábrica son de la edición más nueva, márquelo junto a los resultados y se usan 315 y 345 MPa. El acero formado en frío, como A653, no se revisa.
 
 ## Generar las combinaciones
 

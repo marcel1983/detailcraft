@@ -43,6 +43,8 @@ export const GRADES = Object.freeze({
     'A500 Gr B': { fy: 315, fu: 400, fyRound: 290 }, 'A500 Gr C': { fy: 345, fu: 425, fyRound: 315 } }),      // hollow sections: a round one yields lower (AISC Manual, 15th ed., Table 2-4)
   en: Object.freeze({ S235: { fy: 235, fu: 360, fy40: 215, fu40: 360 }, S275: { fy: 275, fu: 430, fy40: 255, fu40: 410 }, S355: { fy: 355, fu: 490, fy40: 335, fu40: 470 }, S450: { fy: 440, fu: 550, fy40: 410, fu40: 550 } }),
 });
+/** Round tubes of the newer A500 yield at 46 and 50 ksi (AISC Manual, 16th ed., Table 2-4): only when the person says the tubes are of that edition (design.a500New). */
+const ROUND_NEW = Object.freeze({ 'A500 Gr B': { fy: 315 }, 'A500 Gr C': { fy: 345 } });
 export const DEFAULT_GRADE = Object.freeze({ 'asce-aisc': 'A992', en: 'S355' });
 // SI values as rounded in AISC 360 (A36 36 ksi → 250 MPa, 50 ksi grades → 345 MPa)
 
@@ -72,7 +74,7 @@ export function cleanDesign(x) {
   return {
     code, grade, ky: n(o.ky, 1, 0.1, 10), kz: n(o.kz, 1, 0.1, 10), lbRatio: n(o.lbRatio, 1, 0.01, 1), deflLimit: n(o.deflLimit, 360, 10, 5000),
     eq: o.eq === '6.10ab' ? '6.10ab' : '6.10', torsionFree: o.torsionFree !== false,
-    na: { combos: cleanNA(o.na?.combos), steel: EN.cleanSteelNA(o.na?.steel) }, overrides,
+    na: { combos: cleanNA(o.na?.combos), steel: EN.cleanSteelNA(o.na?.steel) }, overrides, ...(o.a500New === true ? { a500New: true } : {}),
   };
 }
 
@@ -83,6 +85,10 @@ export function shapeOf(sec) {
   const ok = ['d', 'bf', 'tw', 'tf'].every((k) => Number.isFinite(s[k]) && s[k] > 0);
   return ok ? { d: s.d, bf: s.bf, tw: s.tw, tf: s.tf, r: Number.isFinite(s.r) && s.r >= 0 ? s.r : 0, welded: !!s.welded } : null;
 }
+
+/** Another table of steels, for the names GRADES does not have: (name, shape record, section name) → { grade, fy, fu } | { error } | null. The app gives it (analysis.js). */
+let more = null;
+export const useSteels = (fn) => { more = fn; };
 
 /** The code's grade a material's name stands for ('S355J2' → 'S355'), '' when the name states no steel, null when it is not in the code's list. */
 function gradeNamed(code, mat) {
@@ -96,14 +102,14 @@ function gradeNamed(code, mat) {
 
 /** The steel one member is checked with: its own override, else the grade its material names, else the project's grade. */
 export function memberSteel(model, m, design) {
-  const mat = model.materials.find((q) => q.id === m.material), shape = model.sections.find((s) => s.id === m.section)?.shape;
+  const mat = model.materials.find((q) => q.id === m.material), sec = model.sections.find((s) => s.id === m.section), shape = sec?.shape;
   if (mat && !(mat.E > 150000)) return { error: 'not-steel' };
   const grade = design.overrides?.[m.id]?.grade || gradeNamed(design.code, mat);
-  if (grade === null) return { error: 'grade-other' };
+  if (grade === null) return (design.code === 'asce-aisc' && more?.(String(mat.name || ''), shape || null, sec?.name || '')) || { error: 'grade-other' };
   const use = grade || design.grade;
   const t = !shape ? 0 : shape.kind === 'I' ? Math.max(shape.tf, shape.tw) : shape.t;
-  const g = gradeProps(design.code, use, t, shape?.kind === 'CHS');
-  return g ? { grade: use, ...g } : { error: 'no-grade' };
+  const g = gradeProps(design.code, use, t, shape?.kind === 'CHS'), low = g && shape?.kind === 'CHS' && ROUND_NEW[use] && design.code === 'asce-aisc';
+  return g ? { grade: use, ...g, ...(low ? (design.a500New ? ROUND_NEW[use] : { low: true }) : {}) } : { error: 'no-grade' };
 }
 
 /** The drawn member an analysed one is a piece of (itself when it was not split). */
@@ -318,7 +324,7 @@ function memberSetup(model, prep, k, design, joints) {
   const free = freeEnds(joints, prep, k);
   // the segments at an end free both ways: their moment diagram gives no credit (AISC 360-16 §F1: Cb = 1.0 where the free end is unbraced)
   const cant = bounds.slice(1).map((_, s) => (s === 0 && free.i.every(Boolean)) || (s === nseg - 1 && free.j.every(Boolean)));
-  return { ...base, shape, hollow: !!hollow, sec, L, run: weak, runY: strong, spliced: weak.spliced || strong.spliced, lb, bounds, ky, kz, free, cant, Emodel: mat.E, grade: g.grade, fy: g.fy, fu: g.fu, E, G, Lcy: ky * strong.L, Lcz: kz * lb, Lt: lb };
+  return { ...base, shape, hollow: !!hollow, sec, L, run: weak, runY: strong, spliced: weak.spliced || strong.spliced, lb, bounds, ky, kz, free, cant, Emodel: mat.E, grade: g.grade, low: !!g.low, fy: g.fy, fu: g.fu, E, G, Lcy: ky * strong.L, Lcz: kz * lb, Lt: lb };
 }
 
 /** The braced lengths the piece d lies in: { s, sg = the piece's own part of it (what is checked), all = the diagram of the whole length (what Cb, C1 and Cm go by), Lb }. */
@@ -532,11 +538,12 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
   const D = cleanDesign(design);
   if (D.code === 'none') return { ok: false, error: 'no-code' };
   if (!sol?.ok) return { ok: false, error: 'no-solution' };
+  if (model.stop) return { ok: false, error: model.stop.code };         // frame-stop.js
   const prep = sol.prep;
   const strength = model.combos.filter((c) => c.limit === 'strength' && sol.results['combo:' + c.id]);
   if (!strength.length) return { ok: false, error: 'no-combos' };
   const service = model.combos.filter((c) => c.limit === 'service' && sol.results['combo:' + c.id]);
-  let modulus = null;                                          // the member whose analysis E is furthest from the one its capacity uses
+  let low = false, modulus = null;                                          // the member whose analysis E is furthest from the one its capacity uses
   const joints = jointsOf(model), members = [];
   const deflOf = new Map([...joints.pieces].map(([p, list]) => {      // serviceability: the drawn member's deflection against the project's L/n limit
     const defl = { set: '', ratio: 0, value: 0, L: list.reduce((a, k) => a + lengthOf(model.members[k], prep.mem[k].ax.L), 0), limit: D.deflLimit, part: p };
@@ -552,6 +559,7 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
     if (partOf(m) !== kept) { diags.clear(); kept = partOf(m); }
     const S = memberSetup(model, prep, k, D, joints);
     const row = { id: S.id, part: partOf(m), ref: S.ref, section: S.section, status: 'ok', util: 0, set: '', check: null, sets: [], info: null };
+    if (S.low) low = true;
     if (S.skip) { members.push({ ...row, status: 'not-checked', why: S.skip, util: null, ...(S.more ? { more: true } : {}) }); return; }
     const off = Math.abs(S.Emodel - S.E) / S.E;
     if (off > 0.005 && (!modulus || off > Math.abs(modulus.model - modulus.design) / modulus.design)) modulus = { model: S.Emodel, design: S.E };
@@ -598,7 +606,7 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
   return {
     ok: true, code: D.code, edition: D.code === 'en' ? EN.EDITION + ' + EN 1990' : AISC.EDITION + ' + ASCE 7-16', design: D,
     members, drawn, max: checked.reduce((a, m) => Math.max(a, m.util), 0), counts: countsOf(drawn),
-    clauses: [...clauses].sort(), combos: strength.length, modulus, secondOrder: !!sol.secondOrder,
+    clauses: [...clauses].sort(), combos: strength.length, modulus, a500Low: low, secondOrder: !!sol.secondOrder,
   };
 }
 
@@ -652,6 +660,7 @@ export function designTables(res, t) {
     [t('frame.des.grade'), ([...new Set(res.members.map((m) => m.grade).filter(Boolean))].join(', ') || D.grade) + (D.code === 'en' ? ' (EN 10025-2)' : '')],
     [t('frame.des.first-order'), t(res.secondOrder ? 'frame.des.second-order-text' : 'frame.des.first-order-text')],
     [t('frame.des.lengths'), t('frame.des.lengths-text', { ky: D.ky, kz: D.kz, lb: D.lbRatio })],
+    ...(res.a500Low ? [[t('frame.des.a500'), t('frame.des.a500-low')]] : res.design.a500New ? [[t('frame.des.a500'), t('frame.des.a500-new')]] : []),
     ...(res.modulus ? [[t('frame.des.modulus'), t('frame.des.modulus-text', res.modulus)]] : []),
     [t('frame.des.not-built'), t('frame.des.not-built-text')],
     ...(D.code === 'en' ? [[t('frame.des.na'), 'γM0 ' + D.na.steel.gammaM0 + ', γM1 ' + D.na.steel.gammaM1 + ', γM2 ' + D.na.steel.gammaM2 + ', η ' + D.na.steel.eta + (D.na.steel.ltbMethod === 'rolled' ? ', ' + t('frame.des.ltb-rolled') + ' (λ̄LT,0 ' + D.na.steel.lamLT0 + ', β ' + D.na.steel.beta + ')' : '') + ' · γG ' + D.na.combos.gammaG + ', γQ ' + D.na.combos.gammaQ]] : []),

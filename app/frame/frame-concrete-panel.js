@@ -9,6 +9,7 @@
  *   host (added to frame-panel.js's): concrete: true · sections() → [{ name, A, Iy, Iz }] (the sections the drawn members use)
  *     · problems(list) → the checks' problems for the app's shared ⚠ panel · showUtil(frame, Map|null)
  */
+import { floorless } from './frame-stop.js';
 import { cleanConcrete, rcOf, suggestFloors, floorWeights, seismicCases, rayleighPeriods, driftRows, problemsOf, concreteTables, replaceCases, RC_WORDS, SYSTEMS, RISKS, ROLES, GEN } from './frame-concrete.js';
 import { checkRcFrame } from './rc-design.js';
 import { cleanSlab, slabDesign, slabProblems } from './slab-design.js';
@@ -66,7 +67,7 @@ export function concretePanel(ui) {
     if (!r || r.error) return;
     const res = checkRcFrame(r.frame.model, r.sol, rcOf(c, r.frame.model));
     rc = { version: ui.version(), res };
-    if (!res.ok) { host.print(t('frame.rc.err.' + res.error)); host.showUtil?.(r.frame, null); publish(); ui.rerender(); return; }
+    if (!res.ok) { host.print(ui.stopText?.() || t('frame.rc.err.' + res.error)); host.showUtil?.(r.frame, null); publish(); ui.rerender(); return; }
     host.print(t('frame.rc.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }));
     const m = utilMap(res);
     if (m) host.showUtil?.(r.frame, m, { states: stateByPart(r.frame.parts, res.members) });
@@ -213,26 +214,50 @@ export function concretePanel(ui) {
     return el('div', { className: C.block + ' fa-concrete', 'data-fa-concrete': '' }, ...out);
   }
 
+  // ---- the floors: proposed, ticked by the person, never put in or taken away in silence ----
+  let offer = null;        // { rows: [{ z, on }] } the levels found that are no floor yet
+  let asked = null;        // the floor (id) whose removal waits for a yes: wind or earthquake forces act on it
+  const forcedOn = () => ui.current().cases.filter((q) => q.gen);
+  function findFloors() {
+    if (!ui.result() || ui.result().error || ui.stale()) ui.run();
+    const r = ui.result(); if (!r || r.error) return;
+    const found = suggestFloors(r.frame.model), have = conc().floors, rows = found.filter((f) => !have.some((o) => Math.abs(o.z - f.z) < 1)).map((f) => ({ z: f.z, on: false }));
+    offer = rows.length ? { rows } : null;
+    host.print(!found.length ? t('frame.eq.none-found') : rows.length ? t('frame.eq.offered', { n: rows.length }) : t('frame.eq.all-there'));
+    ui.rerender();
+  }
+  function putFloors() {
+    const zs = offer.rows.filter((q) => q.on).map((q) => q.z); if (!zs.length) { host.print(t('frame.eq.tick-first')); return; }
+    offer = null;
+    edit(t('frame.eq.undo-floors'), (q) => { for (const z of zs) { let k = 1; while (q.floors.some((f) => f.id === 'F' + k)) k++; q.floors.push({ id: 'F' + k, name: 'F' + k, z, w: 0 }); } q.floors.sort((a, b) => a.z - b.z); });
+  }
+  /** What "Find floors" found, each with a tick that starts off. */
+  function offerBlock() {
+    if (!offer) return null;
+    return el('div', { className: 'fa-offer', 'data-fa-eq-offer': String(offer.rows.length) }, el('p', { className: C.note + ' fa-warn' }, t('frame.eq.rigid')),
+      ...offer.rows.map((q, i) => el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: q.on, 'data-fa-eq-offer-row': i, onchange: (e) => { q.on = e.target.checked; } }), ' ', t('frame.eq.offer-row', { z: L ? L.text(q.z) : Math.round(q.z) + ' mm' }))),      // i18n-ignore: a unit
+      el('div', { className: 'fa-row' }, ui.btn(t('frame.eq.offer-take'), putFloors, { 'data-fa-eq-offer-take': '' }), ui.link(t('frame.eq.offer-leave'), () => { offer = null; ui.rerender(); }, { 'data-fa-eq-offer-leave': '' })));
+  }
+  function dropFloor(id, sure = false) {
+    if (!sure && forcedOn().length) { asked = id; ui.rerender(); return; }
+    asked = null; edit(t('frame.eq.undo-floors'), (q) => { q.floors = q.floors.filter((f) => f.id !== id); });
+  }
   function seismicBlock() {
     const c = conc(), s = c.seismic;
     const sv = (key, v) => edit(t('frame.eq.undo'), (q) => { q.seismic[key] = v; });
     const par = (key, label) => ui.field(label, num(s[key], (v) => sv(key, v), { 'data-fa-eq': key }));
-    const out = [ui.head(t('frame.eq.h'), ui.btn(t('frame.eq.find'), () => {
-        const r = ui.result();
-        if (!r || r.error || ui.stale()) ui.run();
-        const rr = ui.result();
-        if (!rr || rr.error) return;
-        const found = suggestFloors(rr.frame.model);
-        if (!found.length) { host.print(t('frame.eq.none-found')); return; }
-        edit(t('frame.eq.undo-floors'), (q) => { q.floors = found.map((f) => ({ ...f, w: q.floors.find((o) => Math.abs(o.z - f.z) < 1)?.w || 0 })); });
-      }, { 'data-fa-eq-find': '' }), ui.btn(t('frame.eq.make'), makeSeismic, { 'data-fa-eq-make': '' })),
+    const out = [ui.head(t('frame.eq.h'), ui.btn(t('frame.eq.find'), findFloors, { 'data-fa-eq-find': '' }), ui.btn(t('frame.eq.make'), makeSeismic, { 'data-fa-eq-make': '' })),
       el('p', { className: 'fa-aid', 'data-fa-eq-aid': '' }, t('frame.eq.aid'))];
     const floorRows = c.floors.map((f, i) => el('tr', {},
       el('td', {}, el('input', { type: 'text', className: C.input, value: f.name, 'aria-label': t('frame.eq.floor'), onchange: (e) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].name = e.target.value; }) })),
       el('td', {}, lenIn(f.z, (v) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].z = v; }), { 'data-fa-eq-floor': f.id + ':z', 'aria-label': zHead() })),
       el('td', {}, num(f.w, (v) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].w = v; }), { 'data-fa-eq-floor': f.id + ':w', 'aria-label': 'w (kN)' })),
-      el('td', {}, ui.link(t('frame.ui.remove'), () => edit(t('frame.eq.undo-floors'), (q) => { q.floors.splice(i, 1); })))));
+      el('td', {}, ui.link(t('frame.ui.remove'), () => dropFloor(f.id), { 'data-fa-eq-drop': f.id }))));
     out.push(c.floors.length ? ui.table([t('frame.eq.floor'), zHead(), t('frame.eq.weight'), ''], [1, 2], floorRows, { 'data-fa-eq-floors': '' }) : ui.note(t('frame.eq.no-floors')));
+    if (asked && c.floors.some((f) => f.id === asked)) out.push(el('div', { className: C.note + ' fa-warn', role: 'alert', 'data-fa-eq-ask': asked }, el('p', {}, t('frame.eq.ask-drop', { name: c.floors.find((f) => f.id === asked).name, list: forcedOn().slice(0, 6).map((q) => q.name).join(', ') })),
+      el('div', { className: 'fa-row' }, ui.btn(t('frame.eq.ask-yes'), () => dropFloor(asked, true), { 'data-fa-eq-ask-yes': '' }), ui.btn(t('frame.eq.ask-no'), () => { asked = null; ui.rerender(); }, { 'data-fa-eq-ask-no': '' }))));
+    const lone = floorless(ui.current()); if (lone.length) out.push(ui.note(t('frame.stop.no-floor', { list: lone.slice(0, 6).map((q) => q.name).join(', ') }), { className: C.note + ' fa-warn', 'data-fa-eq-floorless': String(lone.length) }));
+    out.push(offerBlock());
     out.push(ui.btn(t('frame.eq.add-floor'), () => edit(t('frame.eq.undo-floors'), (q) => { let k = q.floors.length + 1; while (q.floors.some((f) => f.id === 'F' + k)) k++; q.floors.push({ id: 'F' + k, name: 'F' + k, z: (q.floors.at(-1)?.z || 0) + 3500, w: 0 }); }), { 'data-fa-eq-add': '' }));
     const a0 = ui.current();
     out.push(el('div', { className: 'fa-row', 'data-fa-eq-wcases': '' }, el('span', { className: 'fa-lead' }, t('frame.eq.weights-from')),
@@ -344,7 +369,7 @@ export function concretePanel(ui) {
   return {
     blocks: () => [concreteBlock(), seismicBlock(), slabBlock(), prestressBlock()].filter(Boolean),
     modelChanged() { if (psRes && psRes.version !== ui.version()) publish(); },
-    check, makeSeismic, makeCombos,
+    check, makeSeismic, makeCombos, findFloors, offerBlock,
     get rc() { return rcNow(); },
     clear() { rc = null; slabRes = null; psRes = null; publish(); },
     problems, publish,

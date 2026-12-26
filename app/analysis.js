@@ -51,6 +51,9 @@ import { getProfile, outline } from './profiles.js';
 import { isBeamEnd, holdsEnd, footed, kindHas, endsOf } from './conn-kinds.js';
 import { cleanFrame, sectionOf, STEEL, RELEASES, FORMAT, VERSION, totalLines, totalsOf, totalNotes } from './frame/frame-model.js';
 import { solveFrame } from './frame/frame-solve.js';
+import { stopOf } from './frame/frame-stop.js';
+import { useSteels } from './frame/frame-design.js';
+import { materialOf } from './aisc/materials.js';
 import { hollowRecord } from './frame/frame-members.js';
 import { defaultAnalysis, cleanAnalysis as cleanShared, footOf } from './frame/frame-panel.js';
 import { cleanCurved } from './curve-check/settings.js';
@@ -59,6 +62,14 @@ import { lineOfMember } from './curve-shape.js';
 import { pointCells } from './cells.js';
 import { curvedPieces, jointsOn, loadPlace, loadReach } from './frame-curve.js';
 import { t } from './i18n.js';
+
+// the steels of the connection checks, for the names the member check has no values of its own for (A53 Gr B, A588, A1085 …)
+useSteels((name, shape, section) => {
+  if (/^\s*(ASTM\s*)?A(653|1003|1008|1011)\b/i.test(name)) return { error: 'cold-formed' };
+  if (!shape) return null;
+  const q = materialOf(name, { product: shape.kind === 'RHS' ? 'hss-rect' : shape.kind === 'CHS' ? (/^PIPE/i.test(section) ? 'pipe' : 'hss-round') : 'shape', thickness: shape.tf || shape.t });
+  return q.ok ? { grade: q.name, fy: q.fy, fu: q.fu } : null;
+});
 
 export const SPLIT_TOL = 2;        // mm: a point this close to a member's line splits it
 export const MERGE_TOL = 1;        // mm: points this close are one node
@@ -282,13 +293,14 @@ export function frameOf(state, analysis) {
     if (s.k) springs.set(n.id, s.k); else springs.delete(n.id);   // 0.15 MW.634: springs on the dofs not held
   }
   // beam and brace ends that touch no other member and no support
-  const meet = new Map(), freeEnds = [], loose = [];
+  const meet = new Map(), freeEnds = [], loose = [], open = [];        // open: every end that touches nothing, for frame-ends.js
   for (const q of members) for (const n of [q.i, q.j]) meet.set(n, (meet.get(n) || 0) + 1);
+  for (const { m } of drawn) if (m.type === 'column') for (const [end, q, k] of [['start', parts.get(m.id)?.[0], 'i'], ['end', parts.get(m.id)?.at(-1), 'j']]) if (q && meet.get(members[q.k][k]) === 1 && !supports.has(members[q.k][k])) open.push({ part: m.id, end, node: members[q.k][k], column: true });
   const joinedEnds = new Set((state.connections || []).flatMap(endsOf).map(([id, end]) => id + ':' + end));
   for (const { m } of drawn) if (m.type !== 'column') for (const [end, q] of [['start', parts.get(m.id)?.[0]], ['end', parts.get(m.id)?.at(-1)]]) {
     if (!q) continue;
     const n = end === 'start' ? members[q.k].i : members[q.k].j;
-    if (meet.get(n) === 1 && !supports.has(n)) (joinedEnds.has(m.id + ':' + end) ? loose : freeEnds).push(m.name || m.id);
+    if (meet.get(n) === 1 && !supports.has(n)) { (joinedEnds.has(m.id + ':' + end) ? loose : freeEnds).push(m.name || m.id); open.push({ part: m.id, end, node: n }); }
   }
   const names = (list) => [...new Set(list)].slice(0, 8).join(', ') + (new Set(list).size > 8 ? ' …' : '');
   const ends = [['loose-end', loose], ['free-end', freeEnds]].filter(([, list]) => list.length).map(([code, list]) => ({ code, id: names(list) }));
@@ -341,7 +353,7 @@ export function frameOf(state, analysis) {
     members, supports: [...supports].map(([node, fix]) => ({ node, fix, ...(springs.has(node) ? { k: springs.get(node) } : {}) })), cases, combos: A.combos,
     diaphragms: diaphragmsOf(A.concrete?.floors),         // 0.8 SU.1056: the floors people set up are rigid diaphragms (none → frame-only, unchanged)
   };
-  const { model, warnings } = cleanFrame(raw);
+  const { model, warnings } = cleanFrame(raw), stop = stopOf(A); if (stop) model.stop = stop;
   notes.push({ key: A.bases === 'pinned' ? 'frame.note.bases-pinned' : 'frame.note.bases-fixed', n: nBases });
   for (const type of new Set(['endplate', 'sheartab', 'moment', 'clipangle', ...counts.joints.keys()])) if (counts.joints.has(type)) notes.push({ key: 'frame.note.' + type, n: counts.joints.get(type) });
   if (counts.free) notes.push({ key: A.beamEnds === 'pinned' ? 'frame.note.free-pinned' : 'frame.note.free-rigid', n: counts.free });
@@ -355,7 +367,7 @@ export function frameOf(state, analysis) {
   if (nConc) notes.push({ key: nCracked ? 'frame.note.concrete-cracked' : 'frame.note.concrete-gross', n: nConc });
   if (skipped.length) notes.push({ key: 'frame.note.skipped', n: skipped.length });
   notes.push(...totalNotes(totals));
-  return { model, parts, bent, nodes: [...nodes, ...inner], skipped, notes, warnings: [...ends, ...warnings], totals, lost };
+  return { model, parts, bent, nodes: [...nodes, ...inner], skipped, notes, warnings: [...ends, ...warnings], totals, lost, loose: open };
 }
 
 /** The length (mm) a drawn member has in the analysis (a rolled one: along its line), or null when it is not part of it (frameOf's own rules). With `reach`: how far

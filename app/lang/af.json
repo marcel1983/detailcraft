@@ -4005,8 +4005,6 @@
   "frame.eq.allowed-u": "Toegelaat ({u})",
   "frame.so.on": "Tweede orde (P-Delta): die aksiale kragte werk op die vervormde raamwerk",
   "frame.so.undo": "Tweede-orde-analise",
-  "frame.so.result": "Tweede orde: {n} deurgange, swaai {a} × die eerste-orde-swaai ({seg} stukke per lid).",
-  "frame.so.not-converged": "Tweede orde: die aksiale kragte het nie na {n} deurgange gestabiliseer nie. Beskou hierdie resultate as onbetroubaar.",
   "frame.so.note": "Elastiese tweede-orde-analise (P-Delta van die raamwerk, P-delta van elke lid wat in {seg} stukke gesny is): elke kombinasie word opgelos met sy eie aksiale kragte, nooit opgetel nie. Elasties, klein rotasies, geen styfheidsvermindering of noosionale laste nie (nie die AISC direkte analisemetode op sy eie nie).",
   "frame.err.second-order-unstable": "Tweede orde: die raamwerk buig onder hierdie laste (by {at}, {dof}): die aksiale kragte is bo die elastiese kritieke las. Verlaag die laste of versterk die raamwerk.",
   "frame.warn.second-order-plates": "Tweede orde word nie gedoen vir plate, mure en starre vloere nie: hierdie lopie is eerste orde.",

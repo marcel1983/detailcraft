@@ -19,7 +19,7 @@ It is an **aid until an engineer has reviewed it**. It uses first-order forces u
 - **ASCE 7 + AISC 360** (US, LRFD): the load combinations of ASCE 7-16 §2.3.1 and the member checks of ANSI/AISC 360-16.
 - **EN 1990 + EN 1993-1-1** (Eurocode): the combinations of EN 1990 (Eq. 6.10, or 6.10a and 6.10b) and the member checks of EN 1993-1-1.
 
-Then pick the {{ui:Steel grade}} (A992, A36 and others; or S235 to S450, with the lower yield strength above 40 mm). Each member is checked with the steel its material names; the grade you pick is for the members that name none. Tubes of A500 Gr B and Gr C are known, a round one with its lower yield strength.
+Then pick the {{ui:Steel grade}} (A992, A36 and others; or S235 to S450, with the lower yield strength above 40 mm). Each member is checked with the steel its material names; the grade you pick is for the members that name none. Other US steels are taken from the table of the connection checks when the product and thickness fit: A53 Gr B, A588, A1085, A529, A913 and more grades of A572. Tubes of A500 Gr B and Gr C are known. A **round** one is checked with the yield strengths of the older A500 (290 and 315 MPa); if your mill certificates are of the newer edition, tick it beside the results and 315 and 345 MPa are used. Cold-formed steel such as A653 is not checked.
 
 ## Make the combinations
 

@@ -5,7 +5,7 @@
  *
  *   boxOf({ frame, sol, steel, concrete, cases, combos, code }) → [{ key, vars, level: 'head' | 'gap' | 'over' | 'none-over' }]     key: words frame.box.<key>
  *     frame, sol      the solved frame ({ model, parts, skipped })        steel, concrete: results of checkFrame and checkRcFrame, or null while they have not run
- *     cases, combos   those of the project
+ *     cases, combos   those of the project       ends: looseEnds of the frame, len: mm → text       stop: why the checks do not run (frame-stop.js), in words
  *   boxTexts(box, t, nameOf) → [text] (names of members put in)           boxTable(box, t, nameOf) → a table for the report
  *   unusedCases(cases, combos) → { none: [names], weak: [names] }         loaded cases that no combination has, and those that no strength combination has
  */
@@ -29,9 +29,11 @@ function together(steel, concrete) {
 const crossed = new WeakMap();   // a frame's model → its crossings: the panel is drawn again at every touch
 const crossOf = (model) => { if (!crossed.has(model)) crossed.set(model, crossings(model)); return crossed.get(model); };
 
-export function boxOf({ frame, sol = null, steel = null, concrete = null, cases = frame.model.cases, combos = frame.model.combos }) {
+export function boxOf({ ends = [], len = String, stop = '', frame, sol = null, steel = null, concrete = null, cases = frame.model.cases, combos = frame.model.combos }) {
   const out = [], put = (key, vars = {}, level = 'gap') => out.push({ key, vars, level }), rows = together(steel, concrete);
   put('head', {}, 'head');
+  if (stop) put('stop', { text: stop });
+  if (sol?.warnings?.some((w) => w.code === 'second-order-plates')) put('second-not-done');
   if (rows) {
     const n = countsOf(rows);
     put(n.notChecked ? 'members' : 'members-all', { n: n.checked, of: rows.length, skip: n.notChecked });
@@ -44,9 +46,10 @@ export function boxOf({ frame, sol = null, steel = null, concrete = null, cases 
   const x = crossOf(frame.model);
   for (const q of x.slice(0, 5)) put('cross', { a: q.a, b: q.b });
   if (x.length > 5) put('cross-more', { n: x.length - 5 });
+  const short = ends.filter((q) => q.gap !== null && q.gap <= 1000);          // one that ends far from everything may be meant to
+  if (short.length) put('loose', { n: short.length, d: len(short[0].gap) });
   put('holes'); put('joints');
   if (rows) { const bad = countsOf(rows).failed; if (bad) put('over', { n: bad }, 'over'); else if (countsOf(rows).checked) put('none-over', {}, 'none-over'); }
-  void sol;
   return out;
 }
 

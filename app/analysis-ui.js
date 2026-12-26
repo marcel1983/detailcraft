@@ -76,6 +76,7 @@ export function mountAnalysis(app) {
     memberLength: (id) => analysedLength(model().state, id),
     memberReach: (id) => analysedLength(model().state, id, true),
     select: (id) => app.select({ kind: 'member', id }),
+    selectMany: app.selectMany ? (ids) => app.selectMany(ids.map((id) => ({ kind: 'member', id }))) : null,
     print: app.print,
     download: app.download,
     fileName: app.safeName,

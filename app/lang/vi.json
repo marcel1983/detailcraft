@@ -3893,8 +3893,6 @@
   "frame.eq.allowed-u": "Cho phép ({u})",
   "frame.so.on": "Bậc hai (P-Delta): lực dọc trục tác động lên khung đã biến dạng",
   "frame.so.undo": "Phân tích bậc hai",
-  "frame.so.result": "Bậc hai: {n} lượt, độ lệch ngang {a} × độ lệch ngang bậc nhất ({seg} đoạn mỗi thanh).",
-  "frame.so.not-converged": "Bậc hai: lực dọc trục chưa ổn định sau {n} lượt. Hãy coi các kết quả này là không đáng tin cậy.",
   "frame.so.note": "Phân tích đàn hồi bậc hai (P-Delta của khung, P-delta của mỗi thanh chia thành {seg} đoạn): mỗi tổ hợp được giải với lực dọc trục riêng, không cộng dồn. Đàn hồi, góc xoay nhỏ, không giảm độ cứng và không có tải danh định (không phải riêng phương pháp phân tích trực tiếp AISC).",
   "frame.err.second-order-unstable": "Bậc hai: khung bị oằn dưới các tải này (tại {at}, {dof}): lực dọc trục vượt tải tới hạn đàn hồi. Hãy giảm tải hoặc gia cường khung.",
   "frame.warn.second-order-plates": "Chưa thực hiện bậc hai cho sàn, tường và sàn cứng: lần chạy này là bậc nhất.",

@@ -11,6 +11,7 @@
  *                                         written: true when the sheets are written the newer way here (sheet-gen.js) and that stayed behind,
  *                                         barsLeft: what it said of its bars and its concrete that stayed behind, in words (bars2.js),
  *                                         said: true when what else the sheets say (sheet-says.js) stayed behind,
+ *                                         frame: true when what the analysis says beside its loads stayed behind (analysis-newer.js),
  *                                         filler: true when what was said of the filler metal of the welds stayed behind (weld-filler.js),
  *                                         rolls: true when the settings of the drawings of rolled members stayed behind (roll-set.js)
  *
@@ -22,6 +23,7 @@ import { Model, holdsMany, OLD_FILE_MAX } from './model.js';
 import { isOwn } from './conn-own.js';
 import { withoutOwn } from './own-older.js';
 import { usesNests } from './pnest-rec.js';
+import { withoutNewerAnalysis } from './analysis-newer.js';
 import { usesFormats } from './orep-rec.js';
 import { usesProduction, withoutProduction } from './prod-rec.js';
 import { withoutRollSet } from './roll-set.js';
@@ -73,6 +75,7 @@ export function olderModel(model, { built, marks }) {
   const quake = withoutSeismic(out.state); if (quake) out = new Model(quake.state);
   if (usesNests(out.state)) { const { plateNests, ...rest } = out.state; out = new Model(rest); }   // the plates laid on sheets, likewise
   if (usesFormats(out.state)) { const { reportFormats, ...rest } = out.state; out = new Model(rest); }   // the report formats, likewise
+  const frame = withoutNewerAnalysis(out.state); if (frame) out = new Model(frame);   // which combinations were made, and the like (analysis-newer.js): what is worked out from them stays
   const rolls = withoutRollSet(out.state); if (rolls) out = new Model(rolls);
   const said = withoutSays(out.state); if (said) out = new Model(said);   // what else its sheets say (sheet-says.js)
   const filler = withoutFiller(out.state); if (filler) out = new Model(filler);   // the filler metal of the welds (weld-filler.js)
@@ -80,5 +83,5 @@ export function olderModel(model, { built, marks }) {
   const written = withoutSheetGen(out.state); if (written) out = new Model(written);   // drawn there the way it knows (sheet-gen.js)
   const bare = withoutGrids(out.state); if (bare) out = bare.model;
   if (out !== model) for (const k of ['idsTexts', 'pictureSrcs', 'issueCopies']) out[k] = model[k];
-  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0 };
+  return { model: out, marks: plain, own, bare, forms, seismic: quake?.n || 0, rolls: !!rolls, written: !!written, said: !!said, filler: !!filler, barsLeft: rest?.left || [], curved: !!rolled, frame: !!frame, anchors: cast ? cast.n : 0, bolts: lengths?.n || 0 };
 }

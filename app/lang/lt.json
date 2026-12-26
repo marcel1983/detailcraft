@@ -4224,8 +4224,6 @@
   "frame.eq.allowed-u": "Leidžiama ({u})",
   "frame.so.on": "Antros eilės (P-Delta): ašinės jėgos veikia išlinkusį rėmą",
   "frame.so.undo": "Antros eilės analizė",
-  "frame.so.result": "Antra eilė: kartojimų {n}, šoninis poslinkis {a} × pirmos eilės šoninio poslinkio ({seg} dalių kiekviename elemente).",
-  "frame.so.not-converged": "Antra eilė: ašinės jėgos po {n} kartojimų nenusistovėjo. Laikykite šiuos rezultatus nepatikimais.",
   "frame.so.note": "Antros eilės elastinė analizė (rėmo P-Delta, kiekvieno elemento P-delta, suskaidyto į {seg} dalis): kiekvienas apkrovų derinys sprendžiamas su savomis ašinėmis jėgomis, niekada nesumuojamas. Elastinė, maži posūkiai, be standumo mažinimo ir be pagalbinių (notional) apkrovų (pati savaime nėra AISC tiesioginio analizės metodas).",
   "frame.err.second-order-unstable": "Antra eilė: rėmas išlinksta veikiant šioms apkrovoms ({at}, {dof}): ašinės jėgos viršija elastinę kritinę apkrovą. Sumažinkite apkrovas arba sustiprinkite rėmą.",
   "frame.warn.second-order-plates": "Antra eilė neskaičiuojama perdangoms, sienoms ir standiems perdangų diskams: šis skaičiavimas yra pirmos eilės.",

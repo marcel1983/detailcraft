@@ -39,6 +39,7 @@
  * Words: keys frame.ui.*, frame.case.*, frame.note.*, frame.err.*, frame.warn.*, frame.dof.*, frame.kind.*, frame.rep.*
  * (tools/frame/lang.mjs is the one table; tools/frame/sync.mjs writes it into both apps' language files).
  */
+import { looseEnds, looseText } from './frame-ends.js';
 import { localDay } from '../numtext.js';
 import { CASE_KINDS, LOAD_DIRS, SHARES, TOTAL_DIRS, totalRows } from './frame-model.js';
 import { memberExtremes, solveFrame } from './frame-solve.js';
@@ -121,7 +122,7 @@ export function cleanAnalysis(a) {
   const leave = [...new Set((Array.isArray(a.leave) ? a.leave : []).slice(0, 20000).map((g) => txt(g, 40)).filter(Boolean))];
   if (leave.length) out.leave = leave;
   if (a.secondOrder === true) out.secondOrder = true;    // 0.9 SU.1056: second-order (P-Delta) runs; only when set, so an older analysis is unchanged
-  if (a.fem && typeof a.fem === 'object') out.fem = { modes: [3, 6, 10, 20].includes(Number(a.fem.modes)) ? Number(a.fem.modes) : 6, bending: a.fem.bending === 'dkq' ? 'dkq' : 'mitc4' };   // 0.9 SU.908: only when the file has it
+  if (a.fem && typeof a.fem === 'object') out.fem = { modes: [3, 6, 10, 20].includes(Number(a.fem.modes)) ? Number(a.fem.modes) : 6, bending: a.fem.bending === 'dkq' ? 'dkq' : 'mitc4', ...([2, 4, 8].includes(Number(a.fem.pieces)) ? { pieces: Number(a.fem.pieces) } : {}) };   // 0.9 SU.908: only when the file has it
   const loads = cleanLoads(a.loads);                    // 0.9 SU.1056b: wind, seismic site and combination settings; only when the file has them
   if (loads) out.loads = loads;
   const dyn = cleanDyn(a.dyn);                          // 0.9 SU.1056: response spectrum, time history, pushover settings; only when the file has them
@@ -307,18 +308,30 @@ export function framePanel(host) {
   }
   const dropLost = (q) => change(t('frame.ui.undo-load-remove'), (x) => { if (q.support !== undefined) x.supports.splice(q.support, 1); else x.cases.find((c) => c.id === q.case)?.loads.splice(q.i, 1); });
   const pointOf = (nodeId) => { const n = result?.frame?.nodes?.find((x) => x.id === nodeId); return n ? ptText(n.p) : nodeId || ''; };
+  const loose = () => looseEnds(result?.frame), distText = (mm) => lenText(mm) + ' ' + (L ? L.mark() : 'mm');      // i18n-ignore: a unit
+  /** The loose ends, nearest first, each with the member it stops short of. Only shown: nothing is joined for the person. */
+  function looseBlock() {
+    const list = loose(); if (!list.length) return null;
+    const ids = [...new Set(list.map((q) => q.part))];
+    return el('div', { className: C.note + ' fa-warn', 'data-fa-loose': String(list.length) },
+      host.selectMany ? btn(t('frame.loose.show'), () => host.selectMany(ids), { 'data-fa-loose-show': '' }) : null,
+      el('ul', {}, ...list.slice(0, 8).map((q) => el('li', {}, link(nameOf(q.part), () => host.select(q.part)), ' ' + (q.gap === null ? t('frame.loose.alone') : t('frame.loose.row', { d: distText(q.gap), near: nameOf(q.near) })))), list.length > 8 ? el('li', {}, t('frame.loose.more', { n: list.length - 8 })) : null));
+  }
   function errorText(r) {
     const e = r.error;
     if (!e) return '';
     if (e.code === 'internal') return t('frame.err.internal', { message: e.message });
-    return t('frame.err.' + e.code, { at: pointOf(e.node), dof: e.dof !== undefined ? t('frame.dof.' + e.dof) : '', member: e.member || '' });
+    if (e.code === 'mechanism' && loose().length) return looseText(loose(), t, distText) + ' ' + t('frame.err.mechanism-loose', { at: pointOf(e.node), dof: e.dof !== undefined ? t('frame.dof.' + e.dof) : '' });
+    return t('frame.err.' + e.code, { passes: e.passes ?? '', at: pointOf(e.node), dof: e.dof !== undefined ? t('frame.dof.' + e.dof) : '', member: e.member || '' });
   }
 
   const frameWarn = (w) => t('frame.warn.' + w.code, { node: pointOf(w.node), dof: w.dof !== undefined ? t('frame.dof.' + w.dof) : '', id: w.id ?? '' });
 
   const nameOf = (id) => host.member(id)?.label || id;
   /** What this run and its checks leave out (frame-box.js). */
-  const boxNow = () => boxOf({ frame: result.frame, sol: result.sol, steel: designNow(), concrete: conc?.rc || null, cases: current().cases, combos: current().combos });
+  /** Why the checks do not run on these forces (frame-stop.js), or ''. */
+  const stopText = () => { const s = result?.frame?.model.stop; return s ? t('frame.stop.' + s.code, { list: (s.cases || []).slice(0, 6).join(', ') }) : ''; };
+  const boxNow = () => boxOf({ ends: loose(), len: distText, stop: stopText(), frame: result.frame, sol: result.sol, steel: designNow(), concrete: conc?.rc || null, cases: current().cases, combos: current().combos });
   function boxBlock() {
     const box = boxNow(), [title, ...rest] = boxTexts(box, t, nameOf);
     return el('div', { className: 'fa-box', role: 'note', 'data-fa-box': '' }, el('p', {}, el('strong', {}, title), ' ', ...rest.map((s, i) => el('span', { className: box[i + 1].level === 'over' ? 'fa-box-over' : '', 'data-fa-box-line': box[i + 1].key }, s + ' '))));
@@ -659,7 +672,7 @@ export function framePanel(host) {
     if (!result || result.error) return;
     const res = checkFrame(result.frame.model, result.sol, D, { bolted: host.bolted?.() || null });
     design = { version: host.version(), res };
-    if (!res.ok) { host.print(t('frame.des.err.' + res.error)); host.showUtil?.(result.frame, null); rerender(); return; }
+    if (!res.ok) { host.print(stopText() || t('frame.des.err.' + res.error)); host.showUtil?.(result.frame, null); rerender(); return; }
     host.print(t('frame.des.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }));
     showUtil();
     rerender();
@@ -675,7 +688,7 @@ export function framePanel(host) {
     if (!groups.length) { weld = null; host.print(t('frame.weld.err.no-joints')); rerender(); return; }
     const res = checkWelds(result.frame.model, result.sol, groups, { code: D.code, grade: D.grade, na: D.na, fexx: wset.fexx });
     weld = { version: host.version(), res };
-    if (!res.ok) { host.print(t('frame.weld.err.' + res.error)); rerender(); return; }
+    if (!res.ok) { host.print(stopText() || t('frame.weld.err.' + res.error)); rerender(); return; }
     host.print(t('frame.weld.counts-text', { n: res.counts.groups - res.counts.notChecked, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.counts.combos }));
     rerender();
   }
@@ -712,7 +725,7 @@ export function framePanel(host) {
     catch (err) { host.print(t('frame.break.err.internal', { error: err?.message || String(err) })); return { ok: false, error: 'internal' }; }
     if (v !== host.version()) return { ok: false, error: 'stale' };      // the model changed while it ran: not wanted
     brk = { version: v, res };
-    if (!res.ok) { host.print(t('frame.break.err.' + res.error)); host.breakit.setProblems?.([]); rerender(); return res; }
+    if (!res.ok) { host.print(stopText() || t('frame.break.err.' + res.error)); host.breakit.setProblems?.([]); rerender(); return res; }
     const top = res.findings[0];
     host.print(t('frame.break.done', { n: res.findings.length, first: top ? (top.subject.label || top.subject.id) : '' }));
     host.breakit.setProblems?.(host.breakit.B.findingProblems(res.findings, { source: host.breakit.source || 'breakit' }));
@@ -811,6 +824,8 @@ export function framePanel(host) {
     if (!res) { out.push(note(design && design.version !== host.version() ? t('frame.des.stale') : t('frame.des.none-yet'), { 'data-fa-des-state': '' })); return el('div', { className: C.block + ' fa-design' }, ...out); }
     out.push(note(t('frame.des.counts-text', { n: res.counts.checked, partial: res.counts.partial, bad: res.counts.failed, skip: res.counts.notChecked, combos: res.combos }), { 'data-fa-des-summary': '' }));
     if (res.modulus) out.push(note(t('frame.des.modulus-text', res.modulus)));
+    if (res.a500Low || D.a500New) out.push(el('div', { className: C.note + (res.a500Low ? ' fa-warn' : ''), 'data-fa-a500': res.a500Low ? 'low' : 'new' }, res.a500Low ? el('p', {}, t('frame.des.a500-low')) : null,
+      el('label', { className: 'fa-live' }, el('input', { type: 'checkbox', checked: !!D.a500New, 'data-fa-a500-new': '', onchange: (e) => { set(t('frame.des.undo-settings'), (d) => { const { a500New: _was, ...rest } = d; return e.target.checked ? { ...rest, a500New: true } : rest; }); runDesign(); } }), ' ', t('frame.des.a500-new'))));
     const nLost = lostNow().filter((q) => q.level === 'error').length;
     if (nLost) out.push(note(t('frame.lost.results', { n: nLost }), { className: C.note + ' fa-warn', 'data-fa-des-lost': '' }));
     const bent = deflRows(res).filter((m) => m.defl.ratio > 1).sort((x, y) => y.defl.ratio - x.defl.ratio);
@@ -842,7 +857,7 @@ export function framePanel(host) {
     const f = current().fem || { modes: 6, bending: 'mitc4' };
     if (!result || result.error || stale()) { run(); if (!result || result.error) return; }
     let out;
-    try { out = host.fem.modal(result.frame.model, { n: f.modes, bending: f.bending }); }
+    try { out = host.fem.modal(result.frame.model, { n: f.modes, bending: f.bending, pieces: f.pieces || 1 }); }
     catch (err) { out = { ok: false, error: { code: 'internal', message: err?.message || String(err) } }; }
     modalRes = { version: host.version(), out };
     modeShown = out.ok && out.rows.length ? 1 : 0;
@@ -855,22 +870,24 @@ export function framePanel(host) {
     /* i18n-ignore-start: column heads that are symbols / units */
     return [{ title: t('frame.fem.title'), head: [t('frame.fem.col-mode'), 'f (Hz)', 'T (s)', 'X (%)', 'Y (%)', 'Z (%)'], numeric: [0, 1, 2, 3, 4, 5],
       rows: o.rows.map((q) => [String(q.n), q.hz.toFixed(3), q.period.toFixed(4), pctOf(q.mass[0], tot[0]), pctOf(q.mass[1], tot[1]), pctOf(q.mass[2], tot[2])]) },
-    { title: t('frame.pl.about'), head: [t('frame.rep.item'), t('frame.rep.value')], numeric: [], rows: [[t('frame.pl.method'), t('frame.fem.method')], [t('frame.pl.limits'), t('frame.fem.limits')]] }];
+    { title: t('frame.pl.about'), head: [t('frame.rep.item'), t('frame.rep.value')], numeric: [], rows: [[t('frame.pl.method'), t('frame.fem.method')], [t('frame.pl.limits'), t('frame.fem.limits')], ...o.warnings.map((w) => [t('frame.fem.note'), t('frame.fem.warn.' + w.code, { n: w.n ?? '' })])] }];
     /* i18n-ignore-end */
   }
+  const setPieces = (n) => change(t('frame.fem.undo'), (x) => { x.fem = { modes: 6, bending: 'mitc4', ...(x.fem || {}), pieces: n }; });
   function femBlock() {
     if (!host.fem) return null;
     const f = current().fem || { modes: 6, bending: 'mitc4' };
     const out = [head(t('frame.fem.h'), el('button', { type: 'button', className: C.primary, onclick: runModal, 'data-fa-modal-run': '' }, t('frame.fem.run')))];
     out.push(el('div', { className: 'fa-row' },
       field(t('frame.fem.f-modes'), sel(String(f.modes), [3, 6, 10, 20].map((n) => [String(n), String(n)]), (v) => change(t('frame.fem.undo'), (x) => { x.fem = { ...(x.fem || { bending: 'mitc4' }), modes: Number(v) }; }), { 'data-fa-modes': '' })),
-      field(t('frame.fem.f-slab'), sel(f.bending, [['mitc4', t('frame.fem.slab-mitc4')], ['dkq', t('frame.fem.slab-dkq')]], (v) => change(t('frame.fem.undo'), (x) => { x.fem = { ...(x.fem || { modes: 6 }), bending: v }; }), { 'data-fa-slab': '' }))));
+      field(t('frame.fem.f-slab'), sel(f.bending, [['mitc4', t('frame.fem.slab-mitc4')], ['dkq', t('frame.fem.slab-dkq')]], (v) => change(t('frame.fem.undo'), (x) => { x.fem = { ...(x.fem || { modes: 6 }), bending: v }; }), { 'data-fa-slab': '' })),
+      field(t('frame.fem.f-pieces'), sel(String(f.pieces || 1), [1, 2, 4, 8].map((n) => [String(n), String(n)]), (v) => setPieces(Number(v)), { 'data-fa-pieces': '' }))));
     out.push(note(t('frame.fem.about')));
     if (!modalRes) return el('div', { className: C.block + ' fa-fem' }, ...out);
     if (modalRes.version !== host.version()) { out.push(note(t('frame.ui.results-stale'), { 'data-fa-modal-stale': '' })); return el('div', { className: C.block + ' fa-fem' }, ...out); }
     const o = modalRes.out;
     if (!o.ok) { out.push(el('p', { className: C.error, role: 'alert', 'data-fa-modal-error': '' }, t('frame.fem.err.' + o.error.code, { message: o.error.message || '' }))); return el('div', { className: C.block + ' fa-fem' }, ...out); }
-    for (const w of o.warnings) out.push(note(t('frame.fem.warn.' + w.code, { n: w.n ?? '' }), { className: C.note + ' fa-warn' }));
+    for (const w of o.warnings) out.push(el('p', { className: C.note + ' fa-warn', 'data-fa-modal-warn': w.code }, t('frame.fem.warn.' + w.code, { n: w.n ?? '' }), ...(w.code === 'coarse' ? [' ', link(t('frame.fem.finer'), () => { setPieces(4); runModal(); }, { 'data-fa-finer': '' })] : [])));
     out.push(el('div', { className: 'fa-row' }, field(t('frame.fem.f-show'), sel(String(modeShown), [['0', t('frame.fem.show-none')], ...o.rows.map((q) => [String(q.n), t('frame.fem.show-mode', { n: q.n, hz: q.hz.toFixed(2) })])], (v) => { modeShown = Number(v); draw(); rerender(); }, { 'data-fa-modal-show': '' }))));
     const tot = o.total;
     out.push(table([t('frame.fem.col-mode'), 'f (Hz)', 'T (s)', 'X (%)', 'Y (%)', 'Z (%)', t('frame.fem.col-cum')], [0, 1, 2, 3, 4, 5, 6], o.rows.map((q) =>
@@ -895,7 +912,7 @@ export function framePanel(host) {
     if (stale()) { out.push(note(t('frame.ui.results-stale'), { 'data-fa-stale': '' })); return out; }
     for (const q of lostNow()) out.push(el('p', { className: C.note + (q.level === 'note' ? '' : ' fa-warn'), 'data-fa-lost': q.kind }, q.text,
       ...(q.case !== undefined || q.support !== undefined ? [' ', link(t('frame.ui.remove'), () => dropLost(q), { 'data-fa-lost-drop': '' })] : [])));
-    if (result.error) { out.push(el('p', { className: C.error, role: 'alert', 'data-fa-error': '' }, errorText(result))); return out; }
+    if (result.error) { out.push(el('p', { className: C.error, role: 'alert', 'data-fa-error': '' }, errorText(result))); const ends = looseBlock(); if (ends) out.push(ends); return out; }
     out.push(boxBlock());
     const sol = result.sol, keys = Object.keys(sol.results);
     out.push(el('div', { className: 'fa-row' },
@@ -906,7 +923,7 @@ export function framePanel(host) {
     const shown = result.shown;
     out.push(note(t('frame.ui.summary', { nodes: result.frame.model.nodes.length, members: result.frame.model.members.length, dofs: sol.dofs, ms: result.ms, fz: KN(-R.applied[2]), rz: KN(R.reacted[2]) })
       + (mode === 'deflected' && shown?.scale ? ' ' + t('frame.ui.scale-used', { s: shown.scale >= 10 ? Math.round(shown.scale) : Number(shown.scale.toPrecision(2)) }) : ''), { 'data-fa-summary': '' }));
-    if (R.second) out.push(note(R.second.converged ? t('frame.so.result', { n: R.second.iterations, a: R.second.amplification.toFixed(3), seg: R.second.segments }) : t('frame.so.not-converged', { n: R.second.iterations }), { className: C.note + (R.second.converged ? '' : ' fa-warn'), 'data-fa-second-result': '' }));
+    if (R.second) out.push(note(t('frame.so.passes', { n: R.second.iterations, seg: R.second.segments }) + ' ' + (R.second.sway ? t('frame.so.sway', { a: R.second.sway.ratio.toFixed(3), z: distText(R.second.sway.z), dir: R.second.sway.dir }) : t('frame.so.no-sway')), { 'data-fa-second-result': R.second.sway ? R.second.sway.ratio.toFixed(3) : '' }));
     for (const w of [...(result.frame.warnings || []).slice(0, 8), ...sol.warnings.slice(0, 6)]) out.push(note(frameWarn(w), { 'data-fa-warn': w.code, className: C.note + ' fa-warn' }));
     if (result.frame.skipped.length) out.push(note(t('frame.ui.skipped', { n: result.frame.skipped.length, ids: result.frame.skipped.slice(0, 8).map((s) => host.member(s.id)?.label || s.id).join(', ') }), { className: C.note + ' fa-warn' }));
     const res = partResults(result.frame.parts, sol, setKey, result.frame.model);
@@ -934,11 +951,11 @@ export function framePanel(host) {
   }
 
   // the Concrete and Seismic blocks (0.8 SU.1056; frame-concrete-panel.js), for apps that set up concrete sections and floors
-  const conc = host.concrete ? concretePanel({ lost: lostNow, el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;
+  const conc = host.concrete ? concretePanel({ lost: lostNow, stopText, el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;
 
   // the Wind, Seismic site and ASCE 7 combinations blocks (0.9 SU.1056b; frame-loads-panel.js), beside the Seismic block
   const dp = host.fem?.dyn ? dynamicsPanel({ el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;      // 0.9 SU.1056
-  const lp = host.concrete ? loadsPanel({ el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;
+  const lp = host.concrete ? loadsPanel({ floors: conc, el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender, result: () => result, stale, run, version: () => host.version() }) : null;
 
   const am = host.analytical ? analyticalPanel({ el, t, C, host, sel, btn, link, head, field, note, table, td, current, change, rerender }) : null;      // 0.14 MW.388
 

@@ -113,7 +113,13 @@ export function rcOf(concrete, model) {
   return cleanRc({ code: 'aci318', ...c.mat, sections });
 }
 
-/** Heights where at least two beam/brace ends meet (above the lowest support): the floors a plan would have. */
+/** Whether these pairs of points close a ring: lines that only cross a level, or run along it, hold no floor. */
+function closes(pairs) {
+  const up = new Map(), root = (n) => { while (up.has(n) && up.get(n) !== n) n = up.get(n); return n; }, seen = new Set();
+  for (const [i, j] of pairs) { const key = [i, j].sort().join('|'); if (seen.has(key)) continue; seen.add(key); const a = root(i), b = root(j); if (a === b) return true; up.set(a, b); up.set(b, b); }
+  return false;
+}
+/** Levels above the lowest support where the horizontal members close at least one bay: what may be a floor. Only a person knows whether a slab or a diaphragm is there. */
 export function suggestFloors(model) {
   const at = new Map(model.nodes.map((q) => [q.id, q]));
   const base = Math.min(...model.supports.map((s) => at.get(s.node)?.z ?? 0), Infinity);
@@ -122,9 +128,9 @@ export function suggestFloors(model) {
     const a = at.get(m.i), b = at.get(m.j);
     if (Math.abs(a.z - b.z) > 1) continue;                                   // only members lying in a level
     const z = (a.z + b.z) / 2, hit = levels.find((l) => Math.abs(l.z - z) <= 1);
-    if (hit) hit.nodes.add(m.i).add(m.j); else levels.push({ z, nodes: new Set([m.i, m.j]) });
+    if (hit) hit.pairs.push([m.i, m.j]); else levels.push({ z, pairs: [[m.i, m.j]] });
   }
-  return levels.filter((l) => Number.isFinite(base) && l.z > base + 1 && l.nodes.size >= 2).sort((p, q) => p.z - q.z)
+  return levels.filter((l) => Number.isFinite(base) && l.z > base + 1 && closes(l.pairs)).sort((p, q) => p.z - q.z)
     .map((l, k) => ({ id: 'F' + (k + 1), name: 'F' + (k + 1), z: Math.round(l.z * 10) / 10, w: 0 }));
 }
 

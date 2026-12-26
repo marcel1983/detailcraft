@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "Ammesso ({u})",
   "frame.so.on": "Secondo ordine (P-Delta): le forze assiali agiscono sul telaio deformato",
   "frame.so.undo": "Analisi del secondo ordine",
-  "frame.so.result": "Secondo ordine: {n} passaggi, spostamento laterale {a} × lo spostamento del primo ordine ({seg} parti per asta).",
-  "frame.so.not-converged": "Secondo ordine: le forze assiali non si sono stabilizzate dopo {n} passaggi. Considerare questi risultati non affidabili.",
   "frame.so.note": "Analisi elastica del secondo ordine (P-Delta del telaio, P-delta di ogni asta suddivisa in {seg} parti): ogni combinazione risolta con le proprie forze assiali, mai sommate. Elastica, piccole rotazioni, nessuna riduzione di rigidezza né carichi nozionali (non il metodo diretto AISC di per sé).",
   "frame.err.second-order-unstable": "Secondo ordine: il telaio si instabilizza sotto questi carichi (a {at}, {dof}): le forze assiali superano il carico critico elastico. Ridurre i carichi o irrigidire il telaio.",
   "frame.warn.second-order-plates": "Il secondo ordine non è eseguito per solai, muri e impalcati rigidi: questa esecuzione è del primo ordine.",

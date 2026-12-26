@@ -127,6 +127,7 @@ export function checkRcFrame(model, sol, rcIn, { n = 24 } = {}) {
   const rc = cleanRc(rcIn);
   if (rc.code === 'none') return { ok: false, error: 'no-code' };
   if (!sol?.ok) return { ok: false, error: 'no-solution' };
+  if (model.stop) return { ok: false, error: model.stop.code };
   const prep = sol.prep;
   const strength = model.combos.filter((c) => c.limit === 'strength' && sol.results['combo:' + c.id]);
   if (!strength.length) return { ok: false, error: 'no-combos' };

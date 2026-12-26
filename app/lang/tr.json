@@ -4002,8 +4002,6 @@
   "frame.eq.allowed-u": "İzin verilen ({u})",
   "frame.so.on": "İkinci mertebe (P-Delta): eksenel kuvvetler sehimli çerçeve üzerinde etki eder",
   "frame.so.undo": "İkinci mertebe analizi",
-  "frame.so.result": "İkinci mertebe: {n} geçiş, yanal ötelenme birinci mertebe ötelenmesinin {a} katı ({seg} parça her eleman için).",
-  "frame.so.not-converged": "İkinci mertebe: eksenel kuvvetler {n} geçişten sonra oturmadı. Bu sonuçları güvenilir değil olarak değerlendirin.",
   "frame.so.note": "Elastik ikinci mertebe analizi (çerçevenin P-Delta'sı, her elemanın {seg} parçaya bölünmüş P-delta'sı): her yük kombinasyonu kendi eksenel kuvvetleriyle çözülür, asla toplanmaz. Elastik, küçük dönmeler, rijitlik azaltması veya nosyonel yük yok (tek başına AISC doğrudan analiz yöntemi değil).",
   "frame.err.second-order-unstable": "İkinci mertebe: çerçeve bu yükler altında burkulur ({at}, {dof}): eksenel kuvvetler elastik kritik yükün üzerinde. Yükleri azaltın veya çerçeveyi güçlendirin.",
   "frame.warn.second-order-plates": "İkinci mertebe döşemeler, perdeler ve rijit kat diyaframları için yapılmadı: bu çalıştırma birinci mertebedir.",

@@ -52,6 +52,7 @@ export function slabDesign(model, sol, slabIn, { sets = null } = {}) {
   if (!slab) return { ok: false, error: 'no-slab' };
   if (!sol?.ok || !model.plates?.length) return { ok: false, error: 'no-plates' };
   const combos = (sets || model.combos.filter((c) => c.limit === 'strength').map((c) => c.id)).filter((id) => sol.results['combo:' + id]);
+  if (model.stop) return { ok: false, error: model.stop.code };
   if (!combos.length) return { ok: false, error: 'no-combos' };
   const prep = sol.prep;
   const fc = slab.fc, fy = slab.fy;

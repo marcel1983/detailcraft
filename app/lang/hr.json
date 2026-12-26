@@ -4113,8 +4113,6 @@
   "frame.eq.allowed-u": "Dopušteno ({u})",
   "frame.so.on": "Drugi red (P-Delta): uzdužne sile djeluju na deformirani okvir",
   "frame.so.undo": "Analiza drugog reda",
-  "frame.so.result": "Drugi red: broj prolaza: {n}, pomak {a} × pomak prvog reda (dijelova po štapu: {seg}).",
-  "frame.so.not-converged": "Drugi red: uzdužne sile nisu se ustalile nakon prolaza: {n}. Te rezultate treba smatrati nepouzdanima.",
   "frame.so.note": "Elastična analiza drugog reda (P-Delta okvira i P-delta svakog štapa podijeljenog na {seg} dijelova): svaka kombinacija rješava se s vlastitim uzdužnim silama, nikad se ne zbrajaju. Elastično, male rotacije, bez redukcije krutosti i fiktivnih opterećenja (sama po sebi nije metoda izravne analize AISC).",
   "frame.err.second-order-unstable": "Drugi red: okvir izvija pod ovim opterećenjima (kod {at}, {dof}): uzdužne sile su iznad elastične kritične sile. Smanjite opterećenja ili ukrutite okvir.",
   "frame.warn.second-order-plates": "Drugi red nije proveden za ploče, zidove i krute etaže: ovaj proračun je prvog reda.",
