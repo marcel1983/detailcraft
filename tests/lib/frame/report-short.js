@@ -53,10 +53,10 @@ export function unchecked(rows, names, t) {
   return [...by.values()].sort((a, b) => b.ids.length - a.ids.length).map((q) => [q.code === 'torsion' ? t('frame.short.torsion') : t(q.pre + q.code, { t: '' }), String(q.ids.length), q.ids.join(', ')]);
 }
 
-/** The tables of the checks say what a member may be called on the screen; here it is said of the checks alone. */
+/** The tables of the checks say what a member may be called on the screen; here it is said of the checks alone, in letters that the font of a PDF has. */
 export function plainStates(tables, t) {
   const by = new Map(); for (const k of ['ok', 'partial', 'fail', 'not-checked']) by.set(t('frame.des.st.' + k), t('frame.short.st.' + k));
-  return tables.map((tb) => ({ ...tb, rows: tb.rows.map((r) => r.map((c) => by.get(c) ?? c)) }));
+  return tables.map((tb) => ({ ...tb, rows: tb.rows.map((r) => r.map((c) => by.get(c) ?? (typeof c === 'string' ? c.replace(/P-Δ/g, 'P-Delta').replace(/P-δ/g, 'P-delta') : c))) }));
 }
 
 function moved(model, sol, steel, names, t) {
