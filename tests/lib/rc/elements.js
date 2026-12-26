@@ -19,6 +19,7 @@
  *   Bars run between the supports' far faces less cover (or the beam ends less cover), hooked or straight; longer than the stock
  *   length → lapped at equal steps (every bar lapped at the same section: ACI Class B unless set, EN α6 for 100 %).
  *   under: true | false: below or above the beams it crosses in a column, whatever the rule says (joints.js; only with settings.fit)
+ *   With settings.fitGap its main bars between the corners are set beside the bars of the columns (aside.js), and what still shares a place is said.
  *   With settings.fit the stirrups stop at the faces of each column the beam passes, with the end zones of every span, and beams that cross have their bars one under the other.
  *   Stirrups are closed ties with two 135° hooks (or 90°), first at `first` from each support face, at ends.s over ends.len, s between.
  * Column { x, y, z0, z1, w (local x), d (local y), rot, cover, long { bar, nw, nd } (bars on a w face and a d face, corners counted
@@ -41,6 +42,7 @@ import { cleanBarSettings } from './bar-settings.js';
 import { hookFactors, coreAt } from './hook-factors.js';
 import { cleanInner, columnTies, freeBars } from './inner-ties.js';
 import { beamPlaces, spansOf, arrange } from './joints.js';
+import { sideways, shares } from './aside.js';
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 
 export const KINDS = ['beam', 'column', 'slab', 'wall'];
@@ -346,6 +348,17 @@ function fitOf(ctx) {
   if (!ctx.fit) { const memo = new Map(); ctx.fit = arrange({ ...ctx, placesOf: placesOf(ctx) }, (el, role, adj) => { const k = [el.id, role, adj.drop, adj.raise].join('|'); if (!memo.has(k)) memo.set(k, layerPlan(el, ctx, role, adj)); return memo.get(k); }); }
   return ctx.fit;
 }
+/** Where the main bars lie across each beam, beside the bars of the columns (aside.js); null in a project that does not ask for it. */
+function asideOf(ctx) {
+  if (!ctx.settings.fit || !(ctx.settings.fitGap > 0)) return null;
+  return (ctx.aside ||= sideways(ctx, { placesOf: placesOf(ctx), barsOf: (el) => drawn(el, ctx).groups, plan: (el, role) => {
+    const b = beamBase(el, ctx), adj = fitOf(ctx)?.get(el.id) || FLAT, w = beamLayer(el, ctx, b, role, adj), side = (el.lapPlan?.draw || 'side') === 'side', up = role === 'bot' ? 1 : -1, r = w.b.db / 2;
+    return { db: w.b.db, ys: w.ys, cc: b.c + b.st.db, pieces: w.runs.flatMap((q, i) => q.pieces.map((p, k) => { const z = w.zc + (side && k % 2 ? up * w.b.db : 0), top = w.zc + up * Math.min(w.legV + Math.abs(z - w.zc), w.room - r); return { i, x0: p.s + (w.hk && p.first ? r : 0), x1: p.e - (w.hk && p.last ? r : 0), z, legs: w.hk ? [...(p.first ? [[p.s + r, z, top]] : []), ...(p.last ? [[p.e - r, z, top]] : [])] : [] }; })) };
+  } }));
+}
+/** An element's bars, once for each ctx where others look at them; none where they cannot be made (rc-detail.js says that). */
+function drawn(el, ctx) { const m = (ctx.drawn ||= new Map()); if (!m.has(el)) { let r; try { r = made(el, ctx); } catch { r = { groups: [], laps: [], anchors: [], body: bodyOf(el), info: {} }; } m.set(el, r); } return m.get(el); }
+const sharesOf = (ctx) => (ctx.settings.fit && ctx.settings.fitGap > 0 ? (ctx.shares ||= shares(ctx, { placesOf: placesOf(ctx), barsOf: (el) => drawn(el, ctx).groups, infoOf: (el) => drawn(el, ctx).info })) : null);
 function beamBase(el, ctx) {
   const F = beamFrame(el), { ex, ey, ez, L } = F, st = ctx.bars.get(el.stir.bar), c = el.cover;
   const P = (x, y, z) => add(add(add(el.a, mul(ex, x)), mul(ey, y)), mul(ez, z));
@@ -362,7 +375,7 @@ function beamBase(el, ctx) {
   return { F, ex, ey, P, st, c, supInfo, x0: supInfo[0].far + c + st.db, x1: supInfo[1].far - c - st.db, joints, unsure };   // x0, x1: bar ends (outside of a hook leg), inside the stirrups' cover line
 }
 /** The main bars of one face (role 'top' | 'bot'): across the beam, their level, hooks, laps and pieces. adj: how much the top bars are lowered and the bottom ones raised. */
-function beamLayer(el, ctx, { st, c, x0, x1, joints }, role, adj) {
+function beamLayer(el, ctx, { st, c, x0, x1, joints }, role, adj, across = null) {
   const S = ctx.settings, spec = el[role], b = ctx.bars.get(spec.bar), LP = el.lapPlan || cleanLapPlan(null), out = {};
   const zc = role === 'bot' ? -el.h + c + st.db + b.db / 2 + adj.raise : -c - st.db - b.db / 2 - adj.drop;
   const yMax = el.w / 2 - c - st.db - b.db / 2;
@@ -371,9 +384,10 @@ function beamLayer(el, ctx, { st, c, x0, x1, joints }, role, adj) {
     const r = setOut(spec.rule, { length: 2 * yMax, s: 0, db: b.db, min: 2 });
     if (r.ok) ys = r.pos.map((p) => -yMax + p); else out.refused = { code: r.code, vars: r.vars };
   }
+  if (across) ys = across;   // beside the bars of the columns
   const nUse = ys.length;
   const topBar = role === 'top' && castAbove(S, el.h - (c + st.db + b.db / 2) - adj.drop, el.h);
-  const clear = nUse > 1 ? (2 * yMax) / (nUse - 1) - b.db : Infinity;
+  const clear = nUse > 1 ? (across ? Math.min(...ys.slice(1).map((y, i) => y - ys[i])) : (2 * yMax) / (nUse - 1)) - b.db : Infinity;
   const o = codeOpts(S, { top: topBar, cover: c + st.db, clear, confined: true });
   const share = lapShare(LP, nUse), hk = el.ends[role] === 'hook';
   const room = el.h - 2 * c - 2 * st.db - b.db - adj.drop - adj.raise;
@@ -404,6 +418,10 @@ function layerPlan(el, ctx, role, adj) {
 const withShare = (req, share, aci) => (share < 100 && aci ? { ...req, terms: { ...req.terms, '% lapped': r1(share) } } : req);
 
 export function elementBars(el, ctx) {
+  if (!(ctx.settings.fit && ctx.settings.fitGap > 0)) return made(el, ctx);
+  const m = (ctx.drawn ||= new Map()); if (!m.has(el)) m.set(el, made(el, ctx)); return m.get(el);
+}
+function made(el, ctx) {
   const bars = ctx.bars, S = ctx.settings;
   const C = collector(bars, S);
   const laps = [], anchors = [], info = {};
@@ -419,10 +437,10 @@ export function elementBars(el, ctx) {
     if (f) f.n++; else laps.push({ ...base, at: r1(c), n: 1 });
   };
   if (el.kind === 'beam') {
-    const base = beamBase(el, ctx), { ex, ey, P, st, c, supInfo, x0, x1, joints } = base, fit = fitOf(ctx)?.get(el.id) || null, adj = fit || FLAT;
+    const base = beamBase(el, ctx), { ex, ey, P, st, c, supInfo, x0, x1, joints } = base, fit = fitOf(ctx)?.get(el.id) || null, adj = fit || FLAT, aside = asideOf(ctx)?.get(el.id) || null;
     info.supports = supInfo; info.ex = ex;
     const layer = (role) => {
-      const spec = el[role], hookDir = role === 'bot' ? 1 : -1, w = beamLayer(el, ctx, base, role, adj), { b, ys, yMax, zc, nUse, clear, o, share, lapReq, lapUse, hk, room, legV, runs } = w;
+      const spec = el[role], hookDir = role === 'bot' ? 1 : -1, w = beamLayer(el, ctx, base, role, adj, aside?.[role].moved.length ? aside[role].ys : null), { b, ys, yMax, zc, nUse, clear, o, share, lapReq, lapUse, hk, room, legV, runs } = w;
       if (w.refused) setIssues.push({ where: role, ...w.refused });
       const rcB = bend(b, 'main').rc;
       runs.forEach((r) => noteIssues(r.issues, role));
@@ -456,7 +474,7 @@ export function elementBars(el, ctx) {
         const avail = s.len > 0 ? s.len - c - st.db : null;
         anchors.push({ role, end: i, bar: spec.bar, req: req.value, provided: avail, hooked: hk, clause: req.clause, terms: req.terms, col: s.col || null, legShort: hk && hookLegOut(b) > room + 1e-6, ...(F2 ? { why: F2.why } : {}) });
       }
-      info[role] = { ys, z: zc, clear, bar: spec.bar, n: nUse, spacing: nUse > 1 ? (2 * yMax) / (nUse - 1) : 0, x0, x1, lapL: lapUse, o: P(0, 0, zc) };   // x0, x1, lapL, o: where a lap may go and the bar's axis (MW.631 lap grip)
+      info[role] = { ys, z: zc, clear, bar: spec.bar, n: nUse, spacing: nUse > 1 ? (aside?.[role].moved.length ? clear + b.db : (2 * yMax) / (nUse - 1)) : 0, x0, x1, lapL: lapUse, o: P(0, 0, zc) };   // x0, x1, lapL, o: where a lap may go and the bar's axis (MW.631 lap grip)
     };
     const bb = bars.get(el.bot.bar), tb = bars.get(el.top.bar);
     layer('bot');
@@ -483,7 +501,7 @@ export function elementBars(el, ctx) {
       C.add('stir', el.stir.bar, el.stir.hook === 90 ? 'T90' : 'T', pts, rcS);
     }
     const seen = sets.map((q) => trueSpacing(q.xs, q.a, q.b, el.stir.ends.len));
-    if (S.fit) { info.joints = joints; info.unsure = base.unsure; info.spans = spans.map(([from, to], i) => ({ from, to, stations: sets[i].xs })); if (fit) info.fit = fit; }
+    if (S.fit) { info.joints = joints; info.unsure = base.unsure; info.spans = spans.map(([from, to], i) => ({ from, to, stations: sets[i].xs })); if (fit) info.fit = fit; if (aside) info.aside = aside; }
     info.stations = xs; info.setIssues = setIssues.filter((q, i) => setIssues.findIndex((x) => x.where === q.where && x.code === q.code) === i || !joints.length); info.trueS = { ends: Math.max(...seen.map((q) => q.ends)), mid: Math.max(...seen.map((q) => q.mid)) }; info.tail = tail; info.tieRoom = tieRoom(st, el.stir.hook, wc, hc, tail.value, rcS); info.tieSide = tieSide(st, wc, hc, rcS);
     info.d = el.h - c - st.db - bb.db / 2 - adj.raise; info.dTop = el.h - c - st.db - tb.db / 2 - adj.drop;
   } else if (el.kind === 'column') {
@@ -737,6 +755,18 @@ export function aciCover(kind, exposure, db) {
   return 40;
 }
 
+/** The main bars that were set beside those of the columns, and what still shares a place in a joint (aside.js), in codes; only with settings.fitGap. Of a beam, or of a column. */
+function asideNotes(el, info, ctx, aci) {
+  const all = sharesOf(ctx); if (!all) return []; const out = [], named = (ids) => { const l = [...new Set(ids)].map((i) => ctx.names?.get(i) || i); return l.slice(0, 3).join(', ') + (l.length > 3 ? ', +' + (l.length - 3) : ''); }, S = ctx.settings, mine = all.get(el.id) || [];
+  if (el.kind === 'beam') for (const role of ['top', 'bot']) {
+    const a = info.aside?.[role]; if (!a) continue; const by = Math.max(0, ...a.moved.map((m) => Math.abs(m.to - m.from)));
+    if (a.moved.length) out.push(note('aside:' + role, aci ? 'aside' : 'aside-ec', aci ? ACI + ' 25.2.1, 24.3.2' : EC2 + ' 8.2 (2)', { role, n: a.moved.length, mm: r1(by), gap: S.fitGap, clear: r1(info[role].clear) }));
+    const near = mine.filter((q) => q.kind === 'near' && q.role === role); if (near.length) out.push(note('aside-near:' + role, 'aside-near', '', { role, n: Math.max(...near.map((q) => q.n)), names: named(near.map((q) => q.other)), mm: r1(Math.min(...near.map((q) => q.mm))), gap: S.fitGap }));
+  }
+  const seen = new Map(); for (const q of mine) { if (q.kind === 'near') continue; const k = q.role + ':' + q.kind, f = seen.get(k); if (!f) seen.set(k, { ...q, ids: [q.other] }); else { f.ids.push(q.other); f.n = Math.max(f.n, q.n); f.mm = Math.max(f.mm, q.mm); } }
+  for (const [k, q] of seen) out.push({ id: 'share:' + k, code: 'share-' + q.kind, clause: aci && q.kind === 'corner' ? ACI + ' 25.7.1.2' : aci && q.kind === 'inner' ? ACI + ' 25.2.1, 24.3.2' : '', status: 'fail', severity: 'warning', vars: { role: q.role, n: q.n, names: named(q.ids), mm: r1(q.mm), gap: S.fitGap } });
+  return out;
+}
 /** What the checks of a beam gain and lose where it meets columns and other beams (joints.js), in codes; only in a project with settings.fit. */
 function jointNotes(el, info, ctx, aci) {
   const out = [], named = (ids) => { const l = [...new Set(ids)].map((i) => ctx.names?.get(i) || i); return l.slice(0, 3).join(', ') + (l.length > 3 ? ', +' + (l.length - 3) : ''); }, warn = (id, code, vars) => out.push({ id, code, clause: '', status: 'fail', severity: 'warning', vars });
@@ -747,6 +777,7 @@ function jointNotes(el, info, ctx, aci) {
   }
   for (const role of new Set(info.lapJoint || [])) out.push(note('joint-lap:' + role, aci ? 'joint-lap' : 'joint-lap-ec', '', { role }));
   for (const why of ['low', 'above', 'side']) { const l = (info.unsure || []).filter((q) => q.why === why); if (l.length) out.push(note('joint-' + why, 'joint-' + why, '', { cols: named(l.map((q) => q.col)) })); }
+  asideNotes(el, info, ctx, aci).forEach((c) => out.push(c));
   const f = info.fit; if (!f) return out;
   if (f.drop) out.push(note('fit-top', 'fit-top', '', { by: r1(f.drop), beams: named(f.top), d: Math.round(info.dTop), was: Math.round(info.dTop + f.drop) }));
   if (f.raise) out.push(note('fit-bot', 'fit-bot', '', { by: r1(f.raise), beams: named(f.bot), d: Math.round(info.d), was: Math.round(info.d + f.raise) }));
@@ -798,6 +829,7 @@ export function checkElement(el, res, ctx) {
     out.push(...jointNotes(el, info, ctx, aci));
     out.push(note('ties-hooks', aci ? 'tail' : 'tail', info.tail.clause, { tail: r1(info.tail.value), hook: el.stir.hook }));
   } else if (el.kind === 'column') {
+    out.push(...asideNotes(el, res.info, ctx, aci));
     const lb = B(el.long.bar), tb = B(el.ties.bar), info = res.info, n = info.positions.length, Ag = el.w * el.d, Ast = n * lb.area;
     out.push(...tieRoomCheck(info, B(el.ties.bar)));
     if (el.innerDropped) out.push({ id: 'inner-dropped', code: 'inner-dropped', clause: '', status: 'fail', severity: 'warning', vars: { n: el.innerDropped } });

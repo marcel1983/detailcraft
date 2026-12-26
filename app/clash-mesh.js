@@ -9,6 +9,7 @@
  *   piece = { key (the same from one day to the next: the seed of its IFC GlobalId, or 'ref:<id>:<its own id>'), group: 'members' | 'plates' | 'stairs' | 'bolts' | 'anchors' | 'footings' | 'concrete' |
  *     'rebar' | 'ref', name, mark, sort (what else tells it apart in a list), ref ({ kind, id } of the model, or { kind: 'refmodel', id, i }), part (its id in built), conn, host, box: { lo, hi }, guid,
  *     formed (the thickness of a plate that is bent, rolled or twisted: the outline around it is not what it is made of), around() (a rolled member: the outline of its section along its bend, curve-part.js),
+ *     role (bars, only where bar is laid against bar: clash-rules.js besideBars): 'tie' | 'post' the bars of a column | 'foot' those of a footing | 'bar',
  *     size: [x, y, z, volume], solid() → clash-dist.js S }
  */
 import { partSolid, boltSolids, extrude } from './solidview.js';
@@ -26,6 +27,7 @@ import { guidFor, guidSeed } from './ifc.js';
 import { laid, boxOfPiece, shownOf } from './rmod-geo.js';
 import { solid } from './clash-dist.js';
 import { tidyBody } from './rmod-flat.js';
+import { besideBars } from './clash-rules.js';
 
 /** Plane faces → triangles. */
 export function trianglesOf(faces) { const pos = [], idx = []; for (const f of faces) { const b = pos.length / 3, t = planeTriangulate(f.loops); for (const l of f.loops) for (const p of l) pos.push(p[0], p[1], p[2]); for (const i of t) idx.push(b + i); } return { pos, idx }; }
@@ -62,14 +64,14 @@ export function ourPieces(state, built, { phases = null, marks = null } = {}) {
   for (const { f, bars } of built.footings || []) {
     if (!keep(f.phase)) continue; const cast = all.filter((s) => s.id === 'footing:' + f.id), s = cast[0], mark = marks?.footingMark?.get(f.id) || '';
     if (s) put({ key: 'footing' + f.id, group: 'footings', name: '', mark, sort: mark, ref: s.ref, part: s.id, host: 'footing' + f.id }, () => { const body = (b) => boxFaces({ o: add(b.c, add(mul(b.ax[0], -b.h[0]), add(mul(b.ax[1], -b.h[1]), mul(b.ax[2], -b.h[2])))), ex: b.ax[0], ey: b.ax[1], ez: b.ax[2], size: b.h.map((v) => 2 * v) }); return cast.length > 1 ? joined(cast.map((q) => body(q.box))) : trianglesOf(body(s.box)); }, cast.map((q) => obb(q.box)).reduce((a, b) => ({ lo: a.lo.map((v, k) => Math.min(v, b.lo[k])), hi: a.hi.map((v, k) => Math.max(v, b.hi[k])) })));
-    (bars || []).forEach((g, gi) => g.sets.forEach((set, si) => put({ key: 'bar' + f.id + ':' + gi + ':' + si, group: 'rebar', name: g.bar, mark, sort: mark, ref: { kind: 'footing', id: f.id }, host: 'footing' + f.id }, () => tube(barPolyline(g, set), BARS.get(g.bar).db / 2))));
+    (bars || []).forEach((g, gi) => g.sets.forEach((set, si) => put({ key: 'bar' + f.id + ':' + gi + ':' + si, group: 'rebar', name: g.bar, mark, sort: mark, ref: { kind: 'footing', id: f.id }, host: 'footing' + f.id, ...(besideBars(state) ? { role: 'foot' } : {}) }, () => tube(barPolyline(g, set), BARS.get(g.bar).db / 2))));
   }
   if (state.rc?.elements?.length || state.rc?.loose?.length) {
-    const rb = rcBuild(state);
+    const rb = rcBuild(state), beside = besideBars(state), marked = beside ? new Map([...rb.schedule.byElement.values()].flat().map((q) => [q.group, q.mark])) : null, roleOf = (g) => (/^(tie|stir|cross|hoop)$/.test(g.role) ? 'tie' : g.role === 'long' ? 'post' : 'bar');   // with it each bar says its mark, and what it is
     for (const { el, res } of rb.items) {
       if (!keep(el.phase)) continue; const label = rb.labels.get(el.id) || el.kind, ref = { kind: 'rc', id: el.id };
       put({ key: 'rc' + el.id, group: 'concrete', name: el.kind, mark: label, sort: label, ref, host: 'rc' + el.id }, () => trianglesOf(boxFaces(bodyOf(el))));
-      res.groups.forEach((g, gi) => g.polys.forEach((pts, pi) => put({ key: 'rcbar' + el.id + ':' + gi + ':' + pi, group: 'rebar', name: g.bar, mark: label, sort: label, ref, host: 'rc' + el.id }, () => tube(tessellate(pts, g.rc), (barOf(g.bar)?.db || 10) / 2))));
+      res.groups.forEach((g, gi) => g.polys.forEach((pts, pi) => put({ key: 'rcbar' + el.id + ':' + gi + ':' + pi, group: 'rebar', name: g.bar + (marked?.get(g) ? ' ' + marked.get(g) : ''), mark: label, sort: label, ref, host: 'rc' + el.id, ...(beside ? { role: roleOf(g) } : {}) }, () => tube(tessellate(pts, g.rc), (barOf(g.bar)?.db || 10) / 2))));
     }
     for (const g of rb.loose) g.polys.forEach((pts, i) => put({ key: 'loose' + g.ids[i], group: 'rebar', name: g.bar, mark: g.mark || g.hostName || '', ref: { kind: 'rc', id: g.ids[i] }, host: g.host?.name ? 'host:' + g.host.name : 'loose' }, () => tube(tessellate(pts, g.rc), (barOf(g.bar)?.db || 10) / 2)));
   }

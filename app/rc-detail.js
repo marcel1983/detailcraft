@@ -8,7 +8,7 @@
  *   rcBuild(state)            → { items: [{ el, res, checks }], loose: { groups, byGroup }, schedule: { rows, byElement }, byId, labels }
  *   mergeSchedule(foot, rc)   → the schedule detailcraft.js keeps: footing rows then the structure's rows (one table, one CSV, one total)
  *   rcProblems(rb, labelOf)   → [problem]                                  the checks that fail (and supports nobody gave), shared shape
- *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams
+ *   sheetNotes(it)            → lines for the sheet of a beam that passes columns or crosses beams, or whose bars stand beside those of its columns
  *   checkText(c)              → the check in words (rc.chk.<code>)
  *   anchorsWith(state, el, settings) → the element's anchorages with other settings: what a change of them would do
  *   barOf(name)               → a bar of rebar.js, or a size read from a file (Ø<d>)
@@ -213,7 +213,8 @@ export function checkText(c) {
 /** What the shop has to know of a beam at its columns, for the notes of its sheet (rc/joints.js). */
 export function sheetNotes(it) {
   const of = (code) => it.checks.find((c) => c.code === code)?.vars, a = of('fit-top'), b = of('fit-bot');
-  return [...(of('joint') || of('joint-one') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : [])];
+  return [...(of('joint') || of('joint-one') ? [t('rc.sheet.joint')] : []), ...(a ? [t('rc.sheet.fit.top', a)] : []), ...(b ? [t('rc.sheet.fit.bot', b)] : []),
+    ...['top', 'bot'].filter((r) => it.res.info?.aside?.[r]?.moved.length).map((r) => t('rc.sheet.aside', { role: t('rc.role.' + r), at: it.res.info[r].ys.map((y) => Math.round(it.el.w / 2 + y)).join(', ') }))];
 }
 /** The checks the Problems panel shows: failures, and anchorage nobody can check because the support is not known. */
 export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {
