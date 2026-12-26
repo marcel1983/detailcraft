@@ -80,6 +80,9 @@ await part('a slab with too much steel says its strength', async () => {
   };
   // 25 mm at 100, d = 102.5: phi Mn = 51.9 kN·m/m by hand (c = 74.2 mm, phi 0.65). With 14 kPa Mu is about 105: no area of steel is enough, and the message asked for an endless one
   const m = run(14, b(25, 100)); near(m.ty.phiMn, 51.9, 0.3, 'phi Mn'); near(m.ty.ratio, m.ty.Mu / m.ty.phiMn, 1e-9, 'the ratio is Mu / phi Mn'); ok(m.ty.over && m.list[0]?.code === 'concrete.slab-over' && /thicker/.test(m.list[0].text), 'what to do is said', m.list.map((x) => x.text));
+  // 12 mm at 150: phi Mn = 0.9 · 754 · 420 · (109 - 754 · 420 / (2 · 0.85 · 21 · 1000)) = 28.5 kN·m/m. Those bars do yield; at 20 kPa Mu is over what any steel gives at this depth, and an endless area was asked for
+  const thin = run(20, b(12, 150)); ok(!thin.ty.over && !Number.isFinite(thin.ty.need), 'no area is enough'); near(thin.ty.phiMn, 28.5, 0.1, 'phi Mn of ordinary bars'); near(thin.ty.ratio, thin.ty.Mu / thin.ty.phiMn, 1e-9, 'its ratio too');
+  ok(thin.list.length === 1 && /thicker/.test(thin.list[0].text) && !/Infinity|too much/.test(thin.list[0].text), 'and it says so', thin.list.map((x) => x.text)); ok(['en', 'es-MX', 'es-ES'].every((l) => /φMn/.test(strings(l)['frame.slab.prob.thin'])), 'in each language');
   ok(run(4, b(25, 100)).ty.ratio > 1 && !run(4, b(16, 150)).ty.over, 'strong enough but not tension-controlled is still a fault; an ordinary slab is left alone');
 });
 
@@ -99,6 +102,14 @@ await part('the worst of many combinations for a footing', () => {
   const f = foot(), many = Array.from({ length: 1000 }, (_, k) => [{ x: 0, y: 0, cx: 350, cy: 350, strength: { P: 700 + k / 10, Mx: 10 * Math.sin(k), My: 10 * Math.cos(k) } }]); t0 = performance.now(); F.worstSet(f, many); const ms = performance.now() - t0; ok(ms < 4000, '1,000 combinations in ' + Math.round(ms) + ' ms');
   // 950 kN on 3 x 2.4 m, no moment, plain statics: q = 131.94 kPa; d along x = 500 - 75 - 7.94 = 417: V = 131.94 · 2.4 · (1.5 - 0.175 - 0.417) = 287.5 kN
   near(F.checkFooting(f, [{ x: 0, y: 0, cx: 350, cy: 350, strength: { P: 950 } }], {}).checks.find((c) => c.id === 'shear-x').demand, 287.5, 0.3, 'the shear by hand');
+  // a base that lifts at one side: the soil's push past the cut, added up here point by point. With 200 kN at 1.65 m the load falls outside, and 0.9 of the weight of footing and fill presses too and hangs from it
+  const past = (P, My, Mx, w = 0) => { const N = P + w * 7.2, p = F.pressureField(N, My / N * 1000, -Mx / N * 1000, 3000, 2400), cut = 0.175 + 0.4170625, n = 600; let V = 0; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) V += (p.q(cut + (i + 0.5) * (1.5 - cut) / n, -1.2 + (j + 0.5) * 2.4 / n) - w) * (1.5 - cut) * 2.4 / n / n; return [p.partial, V]; };
+  const shear = (P, My, Mx) => F.checkFooting(f, [{ x: 0, y: 0, cx: 350, cy: 350, strength: { P, My, Mx } }], {}), W = (r) => 0.9 * r.info.W / 7.2;
+  for (const [P, My, Mx] of [[600, 450, 0], [600, 450, 100], [600, 100, -400], [200, 330, 40]]) {
+    const r = shear(P, My, Mx), hung = r.checks.some((c) => c.id === 'strength-weight'), [lifts, V] = past(P, My, Mx, hung ? W(r) : 0);
+    ok(lifts && hung === (P === 200), 'it lifts: ' + [P, My, Mx]); near(r.checks.find((c) => c.id === 'shear-x').demand / V, 1, 0.004, 'its shear, ' + [P, My, Mx]);
+  }
+  const tilted = Array.from({ length: 300 }, (_, k) => [{ x: 0, y: 0, cx: 350, cy: 350, strength: { P: 600 + k / 10, Mx: 200 * Math.sin(k), My: 420 } }]); t0 = performance.now(); F.worstSet(f, tilted); const long = performance.now() - t0; ok(long < 4000, '300 that lift it in ' + Math.round(long) + ' ms');
 });
 
 console.log(`${pass} passed, ${fail} failed`);

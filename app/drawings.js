@@ -461,7 +461,7 @@ const CELL = 8;   // mm
 /** Is `f` true of one of the line segments { p, q } and circles drawn so far whose box meets x0 … y1? They are kept by paper cells, filled as the sheet grows; one in several cells may be asked again. */
 function itemsIn(S, x0, y0, x1, y1, f) {
   const at = (v) => Math.floor(v / CELL), ix = S.index || (S.index = { done: 0, cells: new Map() });
-  const put = (o, x0, y0, x1, y1) => { 
+  const put = (o, x0, y0, x1, y1) => {
     o.box = [x0, y0, x1, y1]; const slant = o.p && x1 - x0 > CELL && y1 - y0 > CELL, y = (x) => o.p[1] + (o.q[1] - o.p[1]) * Math.max(0, Math.min(1, (x - o.p[0]) / (o.q[0] - o.p[0])));
     for (let i = at(x0); i <= at(x1); i++) {      // a long slanting line: only the cells it goes through, not all of its box
       const u = slant && y(i * CELL), v = slant && y((i + 1) * CELL), a = slant ? Math.min(u, v) - 0.01 : y0, b = slant ? Math.max(u, v) + 0.01 : y1;

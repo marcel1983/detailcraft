@@ -148,13 +148,12 @@ function strip(field, axis, cut, n = 200) {
   const len = axis === 'x' ? Lm : Bm, wid = axis === 'x' ? Bm : Lm;
   const t0 = Math.max(cut, -len / 2), t1 = len / 2;
   if (t1 <= t0) return { V: 0, M: 0 };
-  const ds = (t1 - t0) / n, m = field.partial ? 80 : 1, dw = wid / m;      // with all of the base in contact the middle of a row is its mean
+  const ds = (t1 - t0) / n, m = 80, dw = wid / m, [along, across] = axis === 'x' ? [field.b, field.c] : [field.c, field.b], up = Math.abs(across) * dw;
   let V = 0, M = 0;
   for (let i = 0; i < n; i++) {
-    const t = t0 + (i + 0.5) * ds;
-    let q = 0;
-    for (let j = 0; j < m; j++) { const w = -wid / 2 + (j + 0.5) * dw; q += axis === 'x' ? field.q(t, w) : field.q(w, t); }
-    const f = q * dw * ds;
+    // the m points across go up evenly: those over zero are the k at one end of the row, `top` the highest of them, and their sum is k times their middle; `less`: the footing's own weight, which hangs from it all over
+    const t = t0 + (i + 0.5) * ds, top = field.a + along * t + Math.abs(across) * (wid / 2 - dw / 2), k = top <= 0 ? 0 : up * (m - 1) < top ? m : Math.ceil(top / up);
+    const f = (k * (top - up * (k - 1) / 2) - m * (field.less || 0)) * dw * ds;
     V += f; M += f * (t - cut);
   }
   return { V, M };
@@ -243,7 +242,7 @@ function checksWith(f, loads, soilIn, fc) {
   let fu = pressureField(Nu, exu, eyu, L, B);
   if (!fu.ok) {   // the column loads alone would tip it: what the footing and the fill weigh, times 0.9, presses too, and hangs from the footing where the soil does not
     const w = WEIGHT_HELPS * W, all = pressureField(Nu + w, exu * Nu / (Nu + w), eyu * Nu / (Nu + w), L, B);
-    if (all.ok) { fu = { ...all, q: (x, y) => all.q(x, y) - w / A }; checks.push(note('strength-weight', 'ACI 318-19 13.2.6.1', { W: r1(w) })); }
+    if (all.ok) { fu = { ...all, less: w / A, q: (x, y) => all.q(x, y) - w / A }; checks.push(note('strength-weight', 'ACI 318-19 13.2.6.1', { W: r1(w) })); }
   }
   if (!fu.ok) { checks.push({ id: 'strength-pressure', clause: 'ACI 318-19 13.2.6.1', status: 'fail', unit: '', demand: Infinity, capacity: 0, ratio: Infinity, vars: { reason: fu.reason } }); return { checks, pressure: field.ok ? field : null, info, soil }; }
   // moment per metre and one-way shear from statics on cuts across the full width, in each direction

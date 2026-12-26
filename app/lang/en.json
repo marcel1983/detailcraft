@@ -7608,6 +7608,7 @@
   "frame.joint.note.notchecked.basemoment": "Not checked: the moment on this base. The method used here does not cover this mix of compression and moment.",
   "frame.joint.note.notchecked.basetensionmoment": "Not checked: tension and moment together on this base. The anchors of one side carry more than their share.",
   "frame.slab.prob.over": "Slab, {layer}: {bar} mm bars at {s} mm are too much steel for this thickness (φMn {phiMn}, Mu {Mu} kN·m/m; plate {plate}, {set}). Make the slab thicker.",
+  "frame.slab.prob.thin": "Slab, {layer}: no amount of steel carries this moment at this thickness (Mu {Mu} kN·m/m; {bar} mm bars at {s} mm give φMn {phiMn}; plate {plate}, {set}). Make the slab thicker.",
   "frame.ld.combos-left": "Some new cases are in no combination yet: make the combinations again.",
   "frame.note.bases-shared": {"one": "Beams also meet {n} held column base: it is taken as standing on the ground.", "other": "Beams also meet {n} held column bases: they are taken as standing on the ground."},
   "frame.lost.on-beam": "Column {member} stands on a beam, so its base is not held. If it has its own footing, set its base to Fixed or Pinned.",

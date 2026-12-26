@@ -49,6 +49,10 @@ const beam = (tx, y, plates) => {
 {
   const { b } = look(model((tx) => tx.addStair({ ...STAIR_DEFAULTS, gen: 1, x: 0, y: 0, z: 0, rise: 3000, fix: 'weld' }))), l = b.welds.filter((w) => /^treads/i.test(w.where));
   ok(l.length > 10 && l.every((w) => w.both), 'treads: the symbol of both sides', l.length + ' ' + l.filter((w) => w.both).length);
+  // what a stair was sent to production or its mark kept by, before that symbol was set right: the steel is the same, and so is its print. A weld of any other piece on one side and on both are two forms
+  const asIt = (b, is) => markParts({ ...b, welds: b.welds.map((w) => (is(w) ? { ...w, both: false } : w)) }, {}), now = markParts(b, {}), was = asIt(b, (w) => /^treads/i.test(w.where)), ids = now.assemblies.flatMap((a) => a.ids);
+  ok(ids.length && ids.every((id) => now.print('assembly', id) === was.print('assembly', id) && now.asmMark.get(id) === was.asmMark.get(id)), 'a stair sent before does not read as another one', ids.filter((id) => now.print('assembly', id) !== was.print('assembly', id)).join());
+  let A; const two = look(model((tx) => { A = beam(tx, 0, [[1000, 6]]); })); ok(two.k.print('assembly', A.id) !== asIt(two.b, () => true).print('assembly', A.id), 'of a plate on a beam it does count');
 }
 
 // ---- rods that are not the same under one mark

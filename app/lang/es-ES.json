@@ -7487,6 +7487,7 @@
   "frame.joint.note.notchecked.basemoment": "Sin comprobar: el momento en esta base. El método usado aquí no cubre esta combinación de compresión y momento.",
   "frame.joint.note.notchecked.basetensionmoment": "Sin comprobar: tracción y momento juntos en esta base. Los anclajes de un lado llevan más de su parte.",
   "frame.slab.prob.over": "Losa, {layer}: barras de {bar} mm cada {s} mm son demasiado acero para este espesor (φMn {phiMn}, Mu {Mu} kN·m/m; placa {plate}, {set}). Haz la losa más gruesa.",
+  "frame.slab.prob.thin": "Losa, {layer}: con este espesor ninguna cantidad de acero resiste este momento (Mu {Mu} kN·m/m; barras de {bar} mm cada {s} mm dan φMn {phiMn}; placa {plate}, {set}). Haz la losa más gruesa.",
   "frame.ld.combos-left": "Algunos casos nuevos no están en ninguna combinación: haz las combinaciones de nuevo.",
   "frame.note.bases-shared": {"one": "También llegan vigas a {n} base de pilar apoyada: se toma como apoyada en el suelo.", "other": "También llegan vigas a {n} bases de pilar apoyadas: se toman como apoyadas en el suelo."},
   "frame.lost.on-beam": "El pilar {member} se apoya en una viga, así que su base no se sujeta. Si tiene su propia zapata, pon su base en Empotrada o Articulada.",
