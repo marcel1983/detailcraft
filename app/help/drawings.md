@@ -302,9 +302,10 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 **Heights from one flange.** On the sheet of a beam, each group of holes has its own row of heights beside it, and all of them count from the top flange. A small open circle marks where a row starts. No figure goes to the other flange: a rolled beam is seldom exactly as deep as the tables say. The depth is on the view once, in brackets.
 
 - Choose {{ui:the bottom flange}} beside the tick to count from there. The notes of each sheet say which one it is.
-- The holes of the flanges are measured across from the center line of the web, or from the back of a channel or an angle.
+- The holes of the flanges are measured across from the center line of the web, or from the back of a channel or an angle. In the view from above, the ones that are only in the bottom flange are dashed and have a row of their own, and a note says where holes are in both flanges.
 - A group with no clear place for its row is given in the notes, with its distance from the left end.
-- Plates welded on are given in the same way, by their holes or by their edge. With many holes, the plate has only the ones that place it, and its own drawing has the rest.
+- Plates welded on are given in the same way, by their holes or by their edge. With many holes, the plate has only the ones that place it, and its own drawing has the rest. A plate at an angle to the beam has its heights in the view of the web and in the view square to it. On one that also leans up or down, they run along the plate, and a note says so.
+- The rows take room, and so do the names of the next tick. When the lettered sections no longer fit, the sheet has the views from the ends instead, and a note says so. A larger paper has more room.
 - **Dimensions you moved, hid or added by hand can lose their hold** when you change this tick, since the rows are other ones. The window says how many and on which sheets before you update. They stay in the project and come back if you take the tick away.
 - As before: columns, braces, trusses, round tubes, curved pieces and girders made of plates. Drawings of single parts still give their holes from the lower edge. The two walls of a tube are not told apart.
 
