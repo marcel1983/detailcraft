@@ -12312,7 +12312,7 @@
   "gen.dlg.title": "Estructura desde un formulario",
   "gen.dlg.close": "Cerrar",
   "gen.dlg.lede": "Un formulario crea una parte completa de la estructura con elementos, uniones y soldaduras normales, en un solo paso que Deshacer quita. Abra de nuevo el formulario para cambiarla.",
-  "gen.dlg.note": "Aquí no se calcula la resistencia: los perfiles, chapas, tornillos y soldaduras son los que da usted o el ingeniero. Solo el formulario del tanque calcula algo: el espesor de sus chapas por el líquido.",
+  "gen.dlg.note": "Aquí no se calcula la resistencia: los perfiles, chapas, tornillos y soldaduras son los que da usted o el ingeniero. Solo el formulario del tanque calcula algo: el espesor de sus chapas por el líquido, y lo que pide el viento cuando alguien lo da.",
   "gen.dlg.check": "Las medidas son suyas o del ingeniero: nada aquí dice que resistan.",
   "gen.none": "Todavía no hay formularios en este modelo.",
   "gen.nothing": "ninguno",

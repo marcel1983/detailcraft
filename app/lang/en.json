@@ -12433,7 +12433,7 @@
   "gen.dlg.title": "Structure from a form",
   "gen.dlg.close": "Close",
   "gen.dlg.lede": "A form makes a whole piece of structure as ordinary members, connections and welds, in one step that Undo takes back. Open the form again to change it.",
-  "gen.dlg.note": "No strength is worked out here: the sections, plates, bolts and welds are yours or the engineer's. Only the tank form calculates something: the thickness of its plates for the liquid.",
+  "gen.dlg.note": "No strength is worked out here: the sections, plates, bolts and welds are yours or the engineer's. Only the tank form calculates something: the thickness of its plates for the liquid, and what the wind asks for when someone gives it.",
   "gen.dlg.check": "The sizes are yours or the engineer's: nothing here says that they are strong enough.",
   "gen.none": "No form in this model yet.",
   "gen.nothing": "none",
