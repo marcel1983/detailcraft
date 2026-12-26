@@ -6,6 +6,7 @@
  *     paper: the drawings' sheet, for a format that does not say its own (Letter beside inch sheets, else A4)       logo: { data, w, h } of the office or null
  *     values: what the {fields} of the heading and the foot stand for (FIELDS); page and pages are filled in here
  *     cut: true when the list is longer than MOST pages, or has more than MOST_TEXTS on them: the pages stop there, it is said, and no PDF is made of them
+ *     T.sub: lines under the title, on every page (weld-report-out.js)
  *   FIELDS, fillLines(text, values) → the lines, without those whose fields are all empty
  *
  * Every page has the heading, the column headings and the group it is in. A text with no room is carried to the next line, never cut; when a column is narrower than a word of it, that is said.
@@ -48,7 +49,7 @@ export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
   // ---- a page
   let pg, y; const mark = logo && head.logo && logo.w > 0 && logo.h > 0 ? (() => { const k = Math.min(45 / logo.w, 15 / logo.h); return { w: logo.w * k, h: logo.h * k }; })() : null;
   const text = (s, x, yy, o = {}) => pg.items.push({ k: 'text', x, y: yy, s: String(s), h, align: 'left', rot: 0, bold: false, ...o }), rule = (a, b, w) => pg.items.push({ k: 'path', pts: [a, b], closed: false, w, dash: null, fill: false }), flat = (yy, w, x1 = right) => rule([M, yy], [x1, yy], w);
-  const L = fillLines(head.left, V).flatMap((s, i) => wrap(s, room / 2 - (mark ? mark.w + 4 : 0), i ? 2.6 : 3.2).map((q) => [q, i ? 2.6 : 3.2, !i])), R = fillLines(head.right, V).flatMap((s) => wrap(s, room / 2 - 4, 2.6)), title = wrap(T.title, room, 4.2), top = Math.max(mark ? mark.h : 0, L.reduce((a, [, z]) => a + z * 1.45, 0), R.length * 3.8);
+  const L = fillLines(head.left, V).flatMap((s, i) => wrap(s, room / 2 - (mark ? mark.w + 4 : 0), i ? 2.6 : 3.2).map((q) => [q, i ? 2.6 : 3.2, !i])), R = fillLines(head.right, V).flatMap((s) => wrap(s, room / 2 - 4, 2.6)), title = [...wrap(T.title, room, 4.2), ...(T.sub || []).flatMap((s) => wrap(s, room, 3).map((q) => ({ q })))], top = Math.max(mark ? mark.h : 0, L.reduce((a, [, z]) => a + z * 1.45, 0), R.length * 3.8);
   const headLines = T.cols.map((c, i) => wrap(c.head, ws[i] - GAP + 0.01, h)), tallest = Math.max(2, Math.floor((H - 2 * M - 14 - top - title.length * 5) * 0.4 / line));
   if (headLines.some((l) => l.length > tallest)) { warns.push(t('orep.warn.heads', { names: some(T.cols.filter((c, i) => headLines[i].length > tallest)) })); headLines.forEach((l, i) => { if (l.length > tallest) headLines[i] = [...l.slice(0, tallest - 1), '…']; }); }   // a heading that leaves no room for the list
   const headH = Math.max(...headLines.map((l) => l.length)) * line + 1.6, bottom = M + 6;
@@ -60,7 +61,7 @@ export function pagesOf(T, fmt, { paper = '', logo = null, values = {} } = {}) {
     pg = { w: W, h: H, items: [] }; pages.push(pg); let yy = H - M + 2;
     if (mark) pg.items.push({ k: 'image', x: M, y: yy - mark.h, w: mark.w, h: mark.h, data: logo.data, pw: logo.w, ph: logo.h, alt: '' });
     { let a = yy; for (const [s, z, bold] of L) { a -= z * 1.2; text(s, M + (mark ? mark.w + 4 : 0), a, { h: z, bold }); a -= z * 0.25; } a = yy; for (const s of R) { a -= 3.1; text(s, W - M, a, { h: 2.6, align: 'right' }); a -= 0.7; } }
-    yy -= top + 1; for (const s of title) { yy -= 5; text(s, M, yy, { h: 4.2, bold: true }); } y = yy - 3;
+    yy -= top + 1; for (const s of title) { yy -= 5; text(s.q ?? s, M, yy, { h: s.q === undefined ? 4.2 : 3, bold: true }); } y = yy - 3;
   }
   function heads() {
     flat(y, 0.35); const a = y; headLines.forEach((l, i) => l.forEach((s, j) => put(s, i, a - (j + 1) * line + h * 0.3, true))); y -= headH; flat(y, 0.25); walls(a, y);

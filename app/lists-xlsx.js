@@ -33,7 +33,7 @@ export function numbered(rows, numeric) {
   return [head.map((h, i) => (n.has(i) ? String(h).replace('(ft-in)', '(in)') : h)), ...body.map((r) => r.map((c, i) => (n.has(i) ? toNumber(c) : c)))];
 }
 
-const WELD_NUMBERS = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch']);
+const WELD_NUMBERS = new Set(['size', 'length', 'x', 'y', 'z', 'kg', 'line', 'size2', 'len', 'pitch', 'dim', 'thin', 'thick']);
 
 export const hasLists = ({ built, schedule }) => !!(built.parts.length || built.bolts.length || schedule?.rows.length || built.rc?.mesh?.totals?.weight);
 

@@ -135,6 +135,7 @@ import { cleanSheetType } from './rc/mesh.js';   // 0.9 RC.1: reinforced concret
 import { t } from './i18n.js';
 import { cleanTemplate, withTemplate, MAX_TEMPLATES } from './conn-templates.js';   // 0.14 MW.502: connection templates kept in the project
 import { cleanOutline, fitOutline, isRectangle, rectOutline } from './plate.js';   // FX.852: plates with any outline
+import { usesFiller, cleanFiller } from './weld-filler.js';   // the filler metal of the welds
 import { cleanWeldQc, cleanSpot, cleanTreatments, CLASSES, MAX_SPOTS } from './weld-list.js';   // MW.659: execution class, treatment, spot welds
 import { cleanPrep, cleanCone, prepProblem, coneProblem, coneWall, MAX_PREPS } from './prep.js';   // FX.1153/FX.1154: weld edge preparation and cone holes
 import { followPreps } from './prep-follow.js';
@@ -208,7 +209,8 @@ export const VERSION_TANK13 = 28;       // written only when a tank is calculate
 export const VERSION_FACE = 29;       // written only when the sheets letter the faces of the columns (sheet-says.js usesFace), a word a build before it does not know: it would drop it without a word. It says it cannot read the file
 export const VERSION_SENT = 30;       // written only when something was sent to production (send-rec.js): an older build would let its pieces change and give its marks away. It says it cannot read the file
 export const VERSION_BARS3 = 31;      // written only when a column or a pedestal has further closed ties between its corners, or a strength was given for the footings whose text says none (bars2.js usesBars3): a build before it would list the bars without those ties, and take 28 MPa. It says it cannot read the file
-export const VERSION_LAST = VERSION_BARS3, NOT_HERE = [25, 27];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_FILLER = 38;     // written only when something is said of the filler metal of the welds or of its efficiency (weld-filler.js): an older build would drop it without a word. It says it cannot read the file. (32 to 37 are of other work)
+export const VERSION_LAST = VERSION_FILLER, NOT_HERE = [25, 27, 32, 33, 34, 35, 36, 37];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -534,7 +536,8 @@ export class Model {
     if (usesTank13(this.state)) out.version = VERSION_TANK13;
     if (usesFace(this.state)) out.version = VERSION_FACE;
     if (out.sendings?.length) out.version = VERSION_SENT;
-    if (usesBars3(this.state)) out.version = VERSION_BARS3;   // the highest last
+    if (usesBars3(this.state)) out.version = VERSION_BARS3;
+    if (usesFiller(this.state)) out.version = VERSION_FILLER;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -713,10 +716,14 @@ class Tx {
   }
   /** The project's execution class ('' = not said). */
   setWeldClass(cls) { this._weldQc((q) => { if (CLASSES.includes(cls)) q.cls = cls; else delete q.cls; }); }
-  /** scope 'conn' (a connection id) or 'asm' (an assembly's main part id); patch { cls?, treatment? }, '' = as above it. */
+  /** The project's filler metal: patch { fill?, fsf?, fsg?, fff?, ffg?, eff? }, '' or null = not said (weld-filler.js). */
+  setWeldFiller(patch) { this._weldQc((q) => { Object.assign(q, patch); }); }
+  /** One filler of the project's list: { own?, eff? }, null = off the list. The welds that name it keep it. */
+  setFiller(name, o) { const n = cleanFiller(name); this._weldQc((q) => { const l = q.fillers || [], i = l.findIndex((x) => x.name === n), x = o && { ...l[i], ...o, name: n }; q.fillers = i < 0 ? [...l, ...(x ? [x] : [])] : l.flatMap((y, j) => (j !== i ? [y] : x ? [x] : [])); }); }
+  /** scope 'conn' (a connection id), 'asm' (an assembly's main part id) or 'weld' (a weld put in by hand: its filler alone); patch { cls?, treatment?, fill?… }, '' = as above it. */
   setWeldOverride(scope, id, patch) {
     this._weldQc((q) => {
-      const all = q[scope === 'asm' ? 'asm' : 'conn'] || (q[scope === 'asm' ? 'asm' : 'conn'] = {});
+      const k = scope === 'asm' || scope === 'weld' ? scope : 'conn', all = q[k] || (q[k] = {});
       all[id] = { ...all[id], ...patch };
     });
   }
@@ -724,7 +731,7 @@ class Tx {
   setWeldOverrides(list, patch) {
     this._weldQc((q) => {
       for (const { scope, id } of list) {
-        const k = scope === 'asm' ? 'asm' : 'conn', all = q[k] || (q[k] = {});
+        const k = scope === 'asm' || scope === 'weld' ? scope : 'conn', all = q[k] || (q[k] = {});
         all[id] = { ...all[id], ...patch };
       }
     });

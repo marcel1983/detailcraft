@@ -42,6 +42,8 @@ export function sayProblem(p) {
 }
 
 /** What the engine calls a part or a weld, in the language in use: its English words are the key. */
+/** Welds on both sides whose length the generator gives for one of them, as their strength is worked out by (stair-check); the others name both. weld-thick.js laidLength counts the two. */
+const ONE_SIDE = new Set(['treads to stringers', 'tab to beam', 'gusset to post']);   // i18n-ignore
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z]+/g, '-');
 const word = (kind, s) => { const k = `stair.sc.${kind}.${slug(s)}`, w = t(k); return w === k ? s : w; };
 
@@ -85,7 +87,7 @@ export const steelOf = (parts) => (id, p) => {
 export function stairGeometry(s, profileOf, steel = null) {
   if (s.gen > 1) {
     const g = (s.gen === 3 ? build3 : build2)(s, { profileOf: (n) => profileOf(n) || rodProfile(n), steel }), st = g.storeys[0] || {};
-    return { n: g.stats.risers, riser: st.riser || 0, treads: g.stats.treadCount, going: g.going || 0, run: g.stats.run, pitch: g.pitch || 0, blondel: 2 * (st.riser || 0) + (g.going || 0), parts: g.parts.map((p) => ({ ...p, role: word('role', p.role) })), welds: g.welds.map((w) => (w.where ? { ...w, where: word('weld', w.where) } : w)), gen: g,
+    return { n: g.stats.risers, riser: st.riser || 0, treads: g.stats.treadCount, going: g.going || 0, run: g.stats.run, pitch: g.pitch || 0, blondel: 2 * (st.riser || 0) + (g.going || 0), parts: g.parts.map((p) => ({ ...p, role: word('role', p.role) })), welds: g.welds.map((w) => (w.where ? { ...w, where: word('weld', w.where), ...(w.both && ONE_SIDE.has(w.where) ? { oneSide: true } : {}) } : w)), gen: g,
       problems: g.problems.map(sayProblem) };
   }
   if (s.gen) {   // 0.10 SU.1814c: flights, landings, treads, rails and balusters from lib/steelstair; the same shape of answer

@@ -52,6 +52,7 @@ import { isRolled, lookOn, nearestOf, planeOn, touchingAt, piece, joined } from 
 import { alongLegs, bentPiece, clipOutline, crosswise, joinBent, joinShaped, legsOf } from './edit-plates.js';   // bent plates and plates with an outline
 import { builtupOf } from './builtup.js';
 import { joinBuiltup, splitBuiltup, trimBuiltup } from './edit-builtup.js';   // the three plates of a tapered beam as one
+import { fillsClash } from './weld-filler.js';
 import { t } from './i18n.js';
 
 export const MIN_PIECE = 10;        // mm: a shorter piece is a slip of the pointer
@@ -691,7 +692,7 @@ function joinTwo(tx, aId, bId) {
   const preps = joinPreps(a, b, eA, eB, su, sv), weldedOn = state.members.filter((w) => w.attach === b.id && w.id !== a.id).map((w) => [w.id, w.weld || 0]);
   for (const [id] of weldedOn) { const w = lockedOther(state, locked, id); if (w) throw w; }
   const qa = state.weldQc?.asm?.[a.id], qb = state.weldQc?.asm?.[b.id];   // what is said of their welds: one of them may say nothing, but not the opposite
-  if (qa && qb && Object.keys(qb).some((k) => qa[k] && qb[k] && qa[k] !== qb[k])) throw no('join-weld');
+  if (qa && qb && (Object.keys(qb).some((k) => qa[k] && qb[k] && qa[k] !== qb[k]) || fillsClash(qa, qb))) throw no('join-weld');
   const beam = {};
   if (a.camber || b.camber) {   // one curve, or it is not said which the joined beam has; a piece too short to have a camber of its own agrees with any
     const [S, T] = (a.camber || 0) * B.L ** 2 >= (b.camber || 0) * A.L ** 2 ? [A, B] : [B, A], c = S.m.camber * (L / S.L) ** 2;
@@ -727,7 +728,7 @@ function joinTwo(tx, aId, bId) {
   tx.removeMembers([b.id]);
   if (loadsOf) withAnalysis(tx, loadsOf);
   if (qb) tx.setWeldOverride('asm', a.id, { ...qb, ...Object.fromEntries(Object.entries(qa || {}).filter(([, v]) => v)) });
-  if (qb) tx.setWeldOverride('asm', b.id, { cls: '', treatment: '' });
+  if (qb) tx.setWeldOverride('asm', b.id, Object.fromEntries(Object.keys(qb).map((k) => [k, ''])));
   return splices.length;
 }
 

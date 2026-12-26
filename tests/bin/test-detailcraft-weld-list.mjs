@@ -82,9 +82,9 @@ ok(W.snapPoint(W.plateShapes(lb.parts), G.toWorld(lp.frame, 150, 50, 5, lp.voff)
 rows = W.weldRows(m.state, built, marks);
 ok(rows.length === built.welds.length + 4 && rows.slice(-4).every((r) => r.kind === 'spot' && r.size === 6 && r.length === '' && r.mark && r.class && r.name), 'spot welds follow with mark, size and class');
 const table = parseCsv(W.weldCsv(rows));
-ok(table.length === rows.length + 1 && table[0].join() === 'Mark,Parts,Kind,Size (mm),Length (mm),Class,Treatment,x,y,z,Name,"Weld metal, estimate (kg)"'.replace(/"/g, '') && table.every((r) => r.length === 12), 'CSV: a header and one line per weld');
+ok(table.length === rows.length + 1 && table[0].slice(0, 12).join() === 'Mark,Parts,Kind,Size (mm),Length (mm),Class,Treatment,x,y,z,Name,"Weld metal, estimate (kg)"'.replace(/"/g, '') && table.every((r) => r.length === 12 + W.MORE_COLUMNS.length), 'CSV: a header and one line per weld');
 const j = JSON.parse(W.weldJson(rows, m.state.name));
-ok(j.units === 'mm' && j.welds.length === rows.length && Object.keys(j.welds[0]).join() === W.COLUMNS.join() && typeof j.welds[0].x === 'number' && j.welds.at(-1).length === null, 'JSON: the same lines, numbers as numbers');
+ok(j.units === 'mm' && j.welds.length === rows.length && Object.keys(j.welds[0]).join() === [...W.COLUMNS, ...W.MORE_COLUMNS].join() && typeof j.welds[0].x === 'number' && j.welds.at(-1).length === null, 'JSON: the same lines, numbers as numbers');
 
 // file round trip, and an untrusted file
 const file = m.toJSON(), back = new Md.Model();
