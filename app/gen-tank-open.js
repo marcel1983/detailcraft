@@ -22,6 +22,7 @@ import { getProfile, plateName } from './profiles.js';
 import { sizeOf, gapsFor, GASKET, TELLTALE } from './tank/openings.js';
 import { standing, wrongIn, freeAngle, freeHeight, pipeName, newOpening } from './tank-open.js';
 import { openName, hitText, wayOut, partName, withOpenings, openFails, unreadText } from './tank/open-words.js';
+import { openAreas } from './tank-open-area.js';
 import { chairYield } from './tank-anchor.js';
 import { legsOf, ringLegs } from './tank-settle.js';
 import { apiOf, findSteel } from './tank/values.js';
@@ -105,7 +106,7 @@ export function buildTankOpen(K, rec, { D, ts, stats, set }) {
     if (wrongIn(at) || (S.low !== null && o.z < S.low - 0.05)) q.free = free(); out.push(q);
   }
   for (const [key, b] of before) { const q = K.by.get(key), V = shellOf(q.shell, b.len, b.t); if (!V.bad) stats.courses[b.c].kg -= (b.A - V.area) * K.profileOf(q.profile).t * STEEL; }
-  stats.open = out; if (!out.length || K.problems.some((p) => p.hard)) return; if (stats.calc) stats.calc = withOpenings(stats.calc, out);
+  stats.open = out; if (!out.length || K.problems.some((p) => p.hard)) return; openAreas(out, rec, { D, ts, stats, sizeAt: (o) => openSize(o, rec, { ts, stats }).S }); if (stats.calc) stats.calc = withOpenings(stats.calc, out);
   const fails = openFails(out, sys, (k) => k).length; if (fails) K.say('tank-opening-bad', { n: fails }); const typed = out.filter((q) => unreadText(q, tr)); if (typed.length) K.say('tank-opening-own', { list: typed.map((q) => `${q.tag} (${unreadText(q, tr)})`).join('; ') }); if (!api) K.say('tank-opening-unread');
   K.say('tank-opening-left', {}); if (out.some((q) => q.kind === 'noz') && api) K.say('tank-opening-flange'); if (out.some((q) => q.kind === 'cpl')) K.say('tank-opening-coupling'); const heavy = out.filter((q) => q.coverKg > COVER_KG); if (heavy.length) K.say('tank-opening-heavy', { list: heavy.map((q) => `${q.tag} (${Math.round(q.coverKg)} kg)`).join(', '), max: COVER_KG });
   const heat = out.filter((q) => q.heat); if (heat.length) K.say('tank-opening-heat', { list: heat.map((q) => q.tag).join(', ') });
