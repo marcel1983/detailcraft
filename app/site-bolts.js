@@ -12,6 +12,7 @@
  *            Every bolt of the model that is not put in at the shop (`shop`) is in one row, and once: one that holds a beam at each side of a web has the three marks
  *     total  [{ item, d, l, g, n, more }] of prod-part.js boltRows, made of all of them at once: spares are of each size, not of each joint; the nuts and washers with them, those of rods without a bolt too
  *     count  { site, rods, shop, all, shared: held at two sides of a web, loose: with no nut in the model, none: through no piece, plain: with no tightening said }
+ *   heights(joints) → Map(levelText → the lowest height it is said of), what goes by level is put in order with
  *   siteTables(R) → { rows, total: [[text]] header first, numeric: { rows, total }, notes }      in the units in use
  *   sitePages(R) → [T, T]      the same for paper: what orep-pages.js pagesOf takes, how many to send first, then by place under a line for each level, the anchor rods last
  *   sparePercent(state) → what the project says (sheet-says.js siteSpare), or SPARE
@@ -46,11 +47,13 @@ export function jointPlaces({ state, built, marks }, holes = undefined) {
   const out = { list, of }; if (!holes) KEPT.set(built, { marks, state, out }); return out;
 }
 export const levelText = (q) => q.level ?? lenText(Math.round(q.z));
+/** The lowest height each text of levelText is said of: two joints that read the same are at one height, and the order goes by it. */
+export function heights(list) { const m = new Map(); for (const q of list) { const k = levelText(q), had = m.get(k); if (had === undefined || q.z < had) m.set(k, q.z); } return m; }
 export const sparePercent = (state) => state.sheetSetup?.siteSpare ?? SPARE;
 
 export function siteBolts(X, { spare = sparePercent(X.state) } = {}) {
   const { built } = X, rows = [], site = built.bolts.filter((b) => !b.shop), isRod = (b) => b.kind === 'ANCHORBOLT';
-  const list = [...jointPlaces(X).list].sort((a, b) => a.z - b.z || byWord(a.place, b.place) || byWord(a.joined, b.joined));
+  const all = jointPlaces(X).list, high = heights(all), list = [...all].sort((a, b) => high.get(levelText(a)) - high.get(levelText(b)) || byWord(a.place, b.place) || byWord(a.joined, b.joined));
   for (const g of list) {
     const by = new Map();
     for (const b of g.bolts) if (!b.shop) { const k = [b.kind, b.d, b.length, b.grade, b.tight || 0, b.std ? 1 : 0].join('|'), had = by.get(k); if (had) had.n++; else by.set(k, { joint: g, level: g.level, place: g.place, joined: g.joined, item: isRod(b) ? 'rod' : 'bolt', kind: b.kind, d: b.d, length: b.length, grade: b.grade || '', ...(b.std ? { std: 1 } : {}), tight: b.tight || 0, n: 1 }); }
@@ -83,5 +86,5 @@ export function sitePages(R) {
   const T = siteTables(R), rows = [], cut = (r) => r.slice(1); let was = null;
   R.rows.forEach((r, i) => { const g = (r.item === 'rod' ? t('sbolt.rods') + ': ' : '') + (r.level ?? t('sbolt.high', { z: levelText(r.joint) })); if (g !== was) rows.push({ group: was = g }); rows.push({ row: cut(T.rows[i + 1]) }); });
   if (rows.length) rows.push({ total: t('sbolt.all'), row: ['', '', '', '', '', '', '', String(R.count.site)] });
-  return [paged(t('sbolt.t.total'), T.total[0], T.numeric.total, T.total.slice(1).map((row) => ({ row })), T.notes), paged(t('sbolt.t.rows'), cut(T.rows[0]), T.numeric.rows.map((i) => i - 1), rows)];
+  return [paged(t('sbolt.title') + ': ' + t('sbolt.t.total'), T.total[0], T.numeric.total, T.total.slice(1).map((row) => ({ row })), T.notes), paged(t('sbolt.t.rows'), cut(T.rows[0]), T.numeric.rows.map((i) => i - 1), rows)];
 }

@@ -38,6 +38,7 @@ import { Prints, rodMeets, boxOfRod } from './cons-print.js';
 import { mainOf, endAt, kindHas } from './conn-kinds.js';
 import { hardware } from './bolt-size.js';
 import { someLoose, looseJoints, alikeLines } from './cons-gens.js';   // the bolts no connection made
+import { linesMeet } from './cons-rays.js';   // steel of any thickness across a socket
 import { swingSteps } from './cons-swing.js';   // can a beam be brought in between its supports
 import { markParts } from './marks.js';
 import { markOpts } from './mark-rules.js';
@@ -132,7 +133,7 @@ export function* constructSteps(state, built, optsIn = {}) {
       }
       const whose = (l) => l.joint.pieces.join('+') + (l.joint.key.match(/#\d+$/)?.[0] || '');
       if (on.has('access')) {
-        for (const l of alikeLines(met, markOf)) push('access', 'warning', { n: l.n, all: l.all, k: l.k, joined: l.joint.joined, where: l.where, part: l.mark, free: r1(l.free), need: o.socketLength }, l.joint.about, 'gen:' + whose(l) + ':' + l.side + ':' + l.part, 'gen-' + l.side);
+        for (const l of alikeLines(met, markOf)) push('access', 'warning', { n: l.n, all: l.all, k: l.k, joined: l.joint.joined, where: l.where, part: l.mark, free: r1(l.free), need: o.socketLength }, l.joint.about, 'gen:' + whose(l) + ':' + l.side + ':' + l.part, (l.all === 1 ? 'gen-one-' : 'gen-') + l.side);
         if (left.length) push('access', 'note', { n: left.length }, left.slice(0, 20).map((b) => ({ kind: 'bolt', id: b.loose })), 'gen:out', 'gen-out');
       }
       if (on.has('bolts')) for (const l of alikeLines(close, markOf)) push('bolts', 'warning', { n: l.n, k: l.k, joined: l.joint.joined, where: l.where, spacing: r1(l.free), need: r1(l.need), d: l.d }, l.joint.about, 'gen:' + whose(l), 'gen');
@@ -208,7 +209,7 @@ export function* constructSteps(state, built, optsIn = {}) {
   }
   if (on.has('swing')) {
     const list = yield* swingSteps({ state, built, marks: optsIn.marks || markParts(built, markOpts(state)) }, (id) => byPartId.get(id), swings, prints, asked), r2 = (v) => Math.round(v * 100) / 100;
-    for (const q of list) push('swing', q.find === 'long' ? 'warning' : 'note', { mark: q.mark, n: q.n, where: q.where, ...(q.find === 'tight' ? { marks: q.marks } : {}), l: r2(q.L), b: r2(q.B), play: r2(Math.abs(q.play)), ...(q.D ? { d: r2(q.D) } : {}) }, q.ids.slice(0, 50).map((id) => ({ kind: 'member', id })), (q.find === 'tight' ? '' : q.ids[0] + ':') + q.find, q.find);
+    for (const q of list) push('swing', q.find === 'long' ? 'warning' : 'note', { mark: q.mark, n: q.n, where: q.where, ...(q.find === 'tight' ? { marks: q.marks } : {}), l: r2(q.L), b: r2(q.B), play: r2(Math.abs(q.play)), ...(q.D ? { d: r2(q.D) } : {}) }, q.ids.slice(0, 50).map((id) => ({ kind: 'member', id })), (q.find === 'tight' ? '' : q.ids[0] + ':') + q.find, q.find + (q.advice ? '-' + q.advice : ''));
   }
   for (const kept of [joints, weldsKept, swings]) if (kept.size > asked.size + KEPT) for (const k of kept.keys()) if (!asked.has(k)) kept.delete(k);
   return out;
@@ -241,8 +242,7 @@ export function* constructSteps(state, built, optsIn = {}) {
       const hits = new Map();   // side|part → { n, free }
       for (const { side, from, dir, Rs, here } of rods) {
         if (!here.length) continue;
-        const f = firstMet(here, from, dir, Rs, conn ? undefined : fine);
-        if (f && !conn) f.s = justMet(f, here, from, dir, Rs);
+        const f = conn ? firstMet(here, from, dir, Rs) : anyMet(here, from, dir, Rs);
         if (!f || (!conn && f.s >= o.socketLength)) continue;
         const k = side + '|' + f.q.id, h = hits.get(k) || { n: 0, free: Infinity, side, at: no.get(f.q) };
         h.n++; h.free = Math.min(h.free, f.s);
@@ -252,21 +252,31 @@ export function* constructSteps(state, built, optsIn = {}) {
     }
     return { worst: a.worst, hits: a.hits.map((h) => ({ ...h, part: near[h.at].id })) };
   }
-  /** Where that is to a millimeter. Only for the bolts no connection made, which are looked at every 5 mm, so that a plate right across is met: the others, at every quarter of the
-      socket, keep the answers people have. */
+  /** The same for the bolts no connection made: also steel too thin to be met by looking every so often (cons-rays.js), and how far out it is. Those of connections, looked at at every quarter
+      of the socket, keep the answers people have. */
+  function anyMet(here, from, dir, Rs) {
+    const [u, v] = perp(dir), f = firstMet(here, from, dir, Rs, fine), r = linesMeet(here, disc(Rs).map(([a, b]) => [0, 1, 2].map((i) => from[i] + u[i] * a + v[i] * b)), dir, o.socketLength);
+    if (f) f.s = justMet(f, here, from, dir, Rs);
+    return r && (!f || r.s < f.s) ? r : f;
+  }
+  /** Where the solid met by looking every FINE mm begins, to a millimeter. */
   function justMet(f, here, from, dir, Rs) {
     for (let s = Math.max(0, Math.floor(f.s - FINE) + 1); s < f.s; s++) { const q = firstMet(here, from, dir, Rs, [s]); if (q) { f.q = q.q; return s; } }
     return f.s;
   }
-  /** The first solid a socket of radius Rs meets, going out from the bolt; at: how far out it is looked at. */
-  function firstMet(here, from, dir, Rs, at = [0, 1, 2, 3, 4].map((k) => o.socketLength * k / 4)) {
-    const [u, v] = perp(dir), p = [0, 0, 0];
-    let pts = discs.get(Rs);   // a grid over the socket's disc, an eighth of its radius apart: fine enough to meet a 6 mm web for bolts up to 36 mm; one per radius
+  /** A grid over the socket's disc, an eighth of its radius apart: fine enough to meet a 6 mm web for bolts up to 36 mm; one per radius. */
+  function disc(Rs) {
+    let pts = discs.get(Rs);
     if (!pts) {
       const step = Math.max(2.5, Rs / 8); pts = [[0, 0]];
       for (let gx = -Rs; gx <= Rs; gx += step) for (let gy = -Rs; gy <= Rs; gy += step) if ((gx || gy) && gx * gx + gy * gy <= Rs * Rs) pts.push([gx, gy]);
       discs.set(Rs, pts);
     }
+    return pts;
+  }
+  /** The first solid a socket of radius Rs meets, going out from the bolt; at: how far out it is looked at. */
+  function firstMet(here, from, dir, Rs, at = [0, 1, 2, 3, 4].map((k) => o.socketLength * k / 4)) {
+    const [u, v] = perp(dir), p = [0, 0, 0], pts = disc(Rs);
     for (const s of at) {
       const x = from[0] + dir[0] * s, y = from[1] + dir[1] * s, z = from[2] + dir[2] * s;
       for (const [gx, gy] of (s === 0 ? [[0, 0]] : pts)) {

@@ -2,7 +2,7 @@
 title: Comprobaciones de constructibilidad
 summary: Problemas de lo que un detallista detecta a simple vista: un tornillo al que una llave no llega, tornillos demasiado juntos para la llave de vaso, soldaduras en ángulo fuera de sus límites de tamaño, soldaduras a las que un soplete no llega, tubos que retienen agua y vigas que no se pueden meter entre sus apoyos.
 keywords: constructibilidad, holgura de montaje, girar la viga, viga entre pilares, llave, llave de vaso, acceso a tornillos, apriete, tamaño de soldadura, soldadura en ángulo, soldadura mínima, soldadura máxima, agua, orificio de ventilación, orificio de drenaje, galvanizado, sección hueca, problemas
-from: 20459a8a
+from: 5a70c329
 ---
 
 DetailCraft busca seis tipos de problema que ninguna comprobación de resistencia encuentra, y los enumera en el panel {{ui:Problemas}}. Son avisos y notas que revisar, no errores: el modelo se construye igualmente.
@@ -13,7 +13,7 @@ La comprobación se hace después de la imagen, poco a poco, para que usted siga
 
 Para cada tornillo, DetailCraft pone un vaso sobre la cabeza y sobre la tuerca. El vaso es un cilindro tan ancho como la tuerca entre sus esquinas más una pared de 4 mm, de 60 mm de largo. Si un alma de viga, un ala, una placa o una diagonal queda dentro de ese cilindro, el problema indica la unión, cuántos tornillos, qué pieza estorba y a qué distancia está del tornillo.
 
-También se comprueban los tornillos de los pórticos y las escaleras, y los que usted coloca sueltos. Sus uniones no tienen una conexión que nombrar, así que la línea da las marcas de las piezas que unen, el lugar y el nivel. Las uniones iguales van en una sola línea, que dice de cuántos tornillos se trata. En estos tornillos DetailCraft mira cada 5 mm a lo largo del vaso; en los de una conexión, cada cuarta parte de él, así que puede no ver una placa delgada que esté atravesada fuera de esos cuatro lugares.
+También se comprueban los tornillos de los pórticos y las escaleras, y los que usted coloca sueltos. Sus uniones no tienen una conexión que nombrar, así que la línea da las marcas de las piezas que unen, el lugar y el nivel. Las uniones iguales van en una sola línea, que dice de cuántos tornillos se trata. En estos tornillos DetailCraft mira todo el largo del vaso, así que encuentra una chapa de cualquier espesor. En los de una conexión mira cada cuarta parte de él, así que puede no ver una placa delgada que esté atravesada fuera de esos cuatro lugares.
 
 No se comprueban los pernos de anclaje ni un tornillo suelto que atraviesa una sola pieza, porque el modelo no dice a dónde va su tuerca. Una nota dice cuántos de estos hay.
 
@@ -57,8 +57,8 @@ Para cada viga a nivel sujeta en sus dos extremos, DetailCraft compara su longit
 |---|---|
 | La viga es más larga que el espacio entre sus apoyos | Un aviso. Su longitud y sus uniones, antes de cortarla |
 | Menos de 1.5 mm de holgura | Una nota. Cómo se va a meter, y las tolerancias. Las uniones ponen placas y angulares pegados al apoyo, así que es común mientras no se deje una separación |
-| Entre dos vigas, más larga que el espacio al meterla girada a nivel, medida de esquina a esquina | Una nota. Solo entra forzándola, o con los angulares de un extremo sueltos |
-| Entre las almas de dos pilares, más larga que el espacio menos 3 mm al bajarla inclinada | Una nota. Dejar suelto el angular superior del asiento o los angulares de un extremo, u otra unión |
+| Entre dos vigas, más larga que el espacio al meterla girada a nivel, medida de esquina a esquina | Una nota. Solo entra forzándola, o con los angulares de un extremo sueltos; una viga sin angulares necesita otra unión en un extremo |
+| Entre las almas de dos pilares, más larga que el espacio menos 3 mm al bajarla inclinada | Una nota. Dejar suelto el angular superior del asiento o los angulares de un extremo, donde los tenga, u otra unión |
 
 Entre las alas de dos pilares la viga puede entrar de lado, así que solo se comprueban su longitud y su holgura. Lo mismo se hace donde sus dos apoyos son de distinto tipo. Las reglas de esquina a esquina siguen el manual de AISC *Detailing for Steel Construction*, 3.ª edición, páginas 7-80 a 7-82. Los 1.5 mm son una cifra nuestra.
 

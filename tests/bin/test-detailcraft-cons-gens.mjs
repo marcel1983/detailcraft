@@ -41,6 +41,27 @@ const stack = (more = () => {}, y = 45, opt = {}) => { const top = 3000 + D, m =
   const tw = X.built.parts[0].profile.tw, near = stack(() => {}, Math.ceil(tw / 2 + Rs) - 3), clear = stack(() => {}, Math.ceil(tw / 2 + Rs) + 3); ok(gen(check(near)).length > 0, 'beside the web, under its radius'); eq(gen(check(clear)), [], 'and over it');
   eq(gen(check(near), 'bolts'), [], '70 mm apart: room for the socket'); const tight = stack(() => {}, 45, { at: [500, 535] }), w = gen(check(tight), 'bolts'); eq([w.length, w[0]?.msg.vars.spacing], [1, 35], '35 mm apart: said once'); ok(Math.abs(w[0].msg.vars.need - Math.round((H.corners + 4) * 10) / 10) < 0.11, 'with what it needs', w[0].msg.vars);
 }
+// ---- steel of any thickness lying across the socket is met, wherever it is in it, and how far out it begins is exact
+{
+  const over = (spec, z, more = {}) => { const m = new Md.Model(Md.starterState('x')); m.change('made', (tx) => {
+    for (const [p, c] of [['PL10x200', 1005], ['PL12x200', 1016]]) { const id = tx.addMember({ type: 'plate', profile: p, start: [0, 0, c], end: [400, 0, c], rotation: 0 }); tx.addHole(id, { x: 200, y: 0, d: 22, face: 'top' }); }
+    tx.addBolt({ d: 20, length: 60, grade: 'A325', head: [200, 0, 1000], axis: [0, 0, 1] }); if (spec) tx.addMember({ type: 'plate', profile: spec, start: [100, 0, z], end: [300, 0, z + (more.rise || 0)], rotation: 0 }); }); return look(m); };
+  const X = over(null), b = joints(X).joints[0]?.bolts[0]; ok(b && Math.abs(b.grip - 22) < 0.02, 'two plates and their bolt', b?.grip); eq(gen(check(X)), [], 'with nothing over them'); const from = 1022 + 16 + 2, bad = [], off = [];
+  for (const [spec, t] of [['PL0.9x200', 0.9], ['PL1.5x200', 1.5], ['PL2x200', 2], ['PL3x200', 3], ['PL4.76x200', 4.76], ['PL6x200', 6], ['PL12x200', 12]]) for (let gap = 1.5; gap < 59; gap += 2.25) { const r = gen(check(over(spec, from + gap + t / 2))); if (r.length !== 1) bad.push([spec, gap]); else if (Math.abs(r[0].msg.vars.free - gap) > 0.1) off.push([spec, gap, r[0].msg.vars.free]); }
+  eq(bad, [], 'a plate of any thickness, at any height in the socket'); eq(off, [], 'and how far it is'); eq(gen(check(over('PL3x200', from + 62))), [], 'past the socket: nothing');
+  let low = 0; for (let gap = 12; gap < 50; gap += 3.7) low += gen(check(over('PL2x200', from + gap - 20, { rise: 40 }))).length; eq(low, 11, 'a thin plate that slopes');
+  const one = gen(check(over('PL3x200', from + 23)))[0]; ok(/^The bolt that joins .*: a socket over its nut meets /.test(I.t(one.msg.key, one.msg.vars)), 'a bolt alone: not one of the one', I.t(one.msg.key, one.msg.vars)); eq(one.id.includes(':nut:'), true, 'its name says the side');
+}
+{ // the lines against looking every tenth of a millimeter, on pieces of every kind and way of lying
+  const R = await load('cons-rays.js'), { solids, depthIn } = await load('clash.js'); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, span = (a, b) => a + (b - a) * rnd(), kinds = ['W12x26', 'PL3x200', 'PL1.5x120', 'L3x3x1/4', 'HSS6x6x1/4', 'C8x11.5'];
+  const m = new Md.Model(Md.starterState('x')); m.change('made', (tx) => kinds.forEach((k, i) => { tx.addMember({ type: 'beam', profile: k, start: [0, i * 1000, 0], end: [600, i * 1000 + 200, i % 2 ? 0 : 150] }); })); const S = solids(m.state, build(m.state)), wrong = []; let hits = 0;
+  for (const q of S) for (let k = 0; k < 150; k++) {
+    const c = q.box.c.map((v) => v + span(-70, 70)), a = span(0, 6.28), z = span(-1, 1), w = Math.sqrt(1 - z * z), dir = [w * Math.cos(a), w * Math.sin(a), z], at = (s) => depthIn(q, c.map((v, i) => v + dir[i] * s)); if (at(0) > 0) continue;
+    let first = null, begin = null; for (let s = 0; s < 59.4; s += 0.1) { const d = at(s); if (d <= 0) begin = null; else { begin ??= s; if (d > 0.55) { first = begin; break; } } }
+    const r = R.linesMeet([q], [c], dir, 60); if (r) hits++; if (first !== null && (!r || r.s > first + 0.15)) wrong.push(['missed', q.id, first, r?.s]); if (r && ![0.02, 0.05, 0.1, 0.2, 0.4, 0.7].some((d) => at(r.s + d) > 0)) wrong.push(['not steel', q.id, r.s]);
+  }
+  ok(hits > 80, 'enough lines meet steel', hits); eq(wrong.slice(0, 5), [], 'the same as looking closely');
+}
 // ---- through one piece: left out, in one note
 { const X = stack(() => {}, 45, { alone: true }), r = gen(check(X)); eq([r.length, r[0]?.severity, r[0]?.msg.vars.n, r[0]?.id], [1, 'note', 2, 'cons:access:gen:out'], 'one note with how many'); }
 // ---- alike joints in one line, with how many; each its own when they are not

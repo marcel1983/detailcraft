@@ -3200,6 +3200,8 @@
     "one": "1 of the {all} bolts that join {joined} ({where}): a socket over its nut meets {part} after {free} mm, and it needs {need} mm. Look at how it will be tightened.",
     "other": "{n} of the {all} bolts that join {joined} ({where}): a socket over their nuts meets {part} after {free} mm, and it needs {need} mm. Look at how they will be tightened."
   },
+  "cons.prob.access-gen-one-head": "The bolt that joins {joined} ({where}): a socket over its head meets {part} after {free} mm, and it needs {need} mm. Look at how it will be tightened.",
+  "cons.prob.access-gen-one-nut": "The bolt that joins {joined} ({where}): a socket over its nut meets {part} after {free} mm, and it needs {need} mm. Look at how it will be tightened.",
   "cons.prob.access-gen-out": {
     "one": "1 loose bolt goes through one piece only, or none, so the room for a wrench was not checked there.",
     "other": "{n} loose bolts go through one piece only, or none, so the room for a wrench was not checked there."
@@ -3219,17 +3221,41 @@
     "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose.",
     "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose."
   },
+  "cons.prob.swing-turn-plain": {
+    "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with another joint at one end.",
+    "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with another joint at one end."
+  },
   "cons.prob.swing-tilt": {
-    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat or the angles of one end, or at another joint.",
-    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat or the angles of one end, or at another joint."
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the angles of one end, or at another joint.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the angles of one end, or at another joint."
+  },
+  "cons.prob.swing-tilt-seat": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat until the beam is in place, or at another joint.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat until the beam is in place, or at another joint."
+  },
+  "cons.prob.swing-tilt-plain": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at another joint for one of the ends.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at another joint for one of the ends."
   },
   "cons.prob.swing-tight-turn": {
     "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose. It is {l} mm long over all, so it has only {play} mm of play.",
     "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with the angles of one end left loose. It is {l} mm long over all, so it has only {play} mm of play."
   },
+  "cons.prob.swing-tight-turn-plain": {
+    "one": "{mark} ({where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with another joint at one end. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): swung in level, the beam takes {d} mm from corner to corner and there are {b} mm between its supports. It goes in only if it is forced, or with another joint at one end. It is {l} mm long over all, so it has only {play} mm of play."
+  },
   "cons.prob.swing-tight-tilt": {
-    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat or the angles of one end, or at another joint. It is {l} mm long over all, so it has only {play} mm of play.",
-    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat or the angles of one end, or at another joint. It is {l} mm long over all, so it has only {play} mm of play."
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the angles of one end, or at another joint. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the angles of one end, or at another joint. It is {l} mm long over all, so it has only {play} mm of play."
+  },
+  "cons.prob.swing-tight-tilt-seat": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat until the beam is in place, or at another joint. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at leaving loose the top angle of the seat until the beam is in place, or at another joint. It is {l} mm long over all, so it has only {play} mm of play."
+  },
+  "cons.prob.swing-tight-tilt-plain": {
+    "one": "{mark} ({where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at another joint for one of the ends. It is {l} mm long over all, so it has only {play} mm of play.",
+    "other": "{mark} ({n} beams: {where}): let down tilted between the column webs, the beam takes {d} mm from corner to corner and there are {b} mm, of which about 3 mm should be left over. Look at another joint for one of the ends. It is {l} mm long over all, so it has only {play} mm of play."
   },
   "cons.prob.water": "Member {member}: an open upper end of a hollow section lets rain run in. Cap it or give it a drain, or close the tube.",
   "problems.src.constructability": "Constructability",

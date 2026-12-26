@@ -2,7 +2,7 @@
 title: Revisiones de constructibilidad
 summary: Problemas de lo que un detallista detecta a simple vista: un perno al que una llave no llega, pernos demasiado juntos para el dado, soldaduras de filete fuera de sus límites de tamaño, soldaduras que una antorcha no alcanza, tubos que retienen agua y vigas que no se pueden meter entre sus apoyos.
 keywords: constructibilidad, holgura de montaje, juego, girar la viga, viga entre columnas, llave de tuercas, dado, acceso a pernos, apriete, tamaño de soldadura, soldadura de filete, soldadura mínima, soldadura máxima, agua, agujero de ventilación, agujero de drenaje, galvanizado, sección hueca, problemas
-from: 20459a8a
+from: 5a70c329
 ---
 
 DetailCraft busca seis tipos de problemas que ninguna revisión de resistencia encuentra, y los lista en el panel {{ui:Problemas}}. Son advertencias y notas para revisar, no errores: el modelo se sigue construyendo.
@@ -13,7 +13,7 @@ La revisión corre después de la imagen, poco a poco, para que usted siga traba
 
 Para cada perno, DetailCraft coloca un dado sobre la cabeza y sobre la tuerca. El dado es un cilindro tan ancho como la tuerca de esquina a esquina más una pared de 4 mm, de 60 mm de largo. Si un alma de viga, un patín, una placa o un contraventeo se mete dentro de ese cilindro, el problema indica la conexión, cuántos pernos, qué pieza estorba y a qué distancia está del perno.
 
-También se revisan los pernos de los marcos y las escaleras, y los que usted coloca sueltos. Sus uniones no tienen una conexión que nombrar, así que el renglón da las marcas de las piezas que unen, el lugar y el nivel. Las uniones iguales van en un solo renglón, que dice de cuántos pernos se trata. En estos pernos DetailCraft revisa cada 5 mm a lo largo del dado; en los de una conexión, cada cuarta parte de él, así que puede no ver una placa delgada que esté atravesada fuera de esos cuatro lugares.
+También se revisan los pernos de los marcos y las escaleras, y los que usted coloca sueltos. Sus uniones no tienen una conexión que nombrar, así que el renglón da las marcas de las piezas que unen, el lugar y el nivel. Las uniones iguales van en un solo renglón, que dice de cuántos pernos se trata. En estos pernos DetailCraft revisa todo el largo del dado, así que encuentra una lámina de cualquier espesor. En los de una conexión revisa cada cuarta parte de él, así que puede no ver una placa delgada que esté atravesada fuera de esos cuatro lugares.
 
 No se revisan las anclas ni un perno suelto que atraviesa una sola pieza, porque el modelo no dice a dónde va su tuerca. Una nota dice cuántos de estos hay.
 
@@ -57,8 +57,8 @@ Para cada viga a nivel sujeta en sus dos extremos, DetailCraft compara su longit
 |---|---|
 | La viga es más larga que el espacio entre sus apoyos | Una advertencia. Su longitud y sus uniones, antes de cortarla |
 | Menos de 1.5 mm de juego | Una nota. Cómo se va a meter, y las tolerancias. Las uniones ponen placas y ángulos pegados al apoyo, así que es común mientras no se deje una separación |
-| Entre dos vigas, más larga que el espacio al meterla girada a nivel, medida de esquina a esquina | Una nota. Solo entra forzándola, o con los ángulos de un extremo sueltos |
-| Entre las almas de dos columnas, más larga que el espacio menos 3 mm al bajarla inclinada | Una nota. Dejar suelto el ángulo superior del asiento o los ángulos de un extremo, u otra unión |
+| Entre dos vigas, más larga que el espacio al meterla girada a nivel, medida de esquina a esquina | Una nota. Solo entra forzándola, o con los ángulos de un extremo sueltos; una viga sin ángulos necesita otra unión en un extremo |
+| Entre las almas de dos columnas, más larga que el espacio menos 3 mm al bajarla inclinada | Una nota. Dejar suelto el ángulo superior del asiento o los ángulos de un extremo, donde los tenga, u otra unión |
 
 Entre los patines de dos columnas la viga puede entrar de lado, así que solo se revisan su longitud y su juego. Lo mismo se hace donde sus dos apoyos son de distinto tipo. Las reglas de esquina a esquina siguen el manual de AISC *Detailing for Steel Construction*, 3.ª edición, páginas 7-80 a 7-82. Los 1.5 mm son una cifra nuestra.
 

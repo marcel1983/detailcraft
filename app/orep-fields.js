@@ -9,6 +9,7 @@
  *              kg | area m² | pct a part of 1
  *       add    a quantity: added up when lines alike are joined in one, and in the totals
  *       after  worked out from the added quantities of a line, a subtotal or the total
+ *       by     the key of a row's number that puts this text in order: a level by how high it is
  *       words  a text the program writes itself, in the language of the list: a filter on it remembers the language it was typed in
  *   fieldName(list, key, state)  its name in the language in use
  *   UNITS                       { len, kg, area } → the units a format may choose; '' = as the drawings
@@ -34,7 +35,7 @@ const WHERE = [F('phase', 'enum', { opts: [], phase: true }), ...['lot', 'truck'
 const DEF = {
   parts: [text('mark'), type, text('profile'), text('material'), text('steel'), text('finish'), F('length', 'len'), sum('count'), sum('run', 'run'), F('each', 'kg'), sum('weight', 'kg'), F('neach', 'kg'), sum('net', 'kg'), sum('paint', 'area'), F('camber', 'size'), text('asm'), yes('main'), yes('bought'), text('stair'), ...WHERE, ...WORK],
   asm: [text('mark'), text('pos'), text('mainpart'), said('members'), type, text('profile'), F('length', 'len'), F('nparts', 'n'), sum('count'), F('each', 'kg'), sum('weight', 'kg'), F('neach', 'kg'), sum('net', 'kg'), sum('paint', 'area'), text('stair'), ...WHERE, text('bundle'), ...WORK, yes('again')],
-  bolts: [item, F('dia', 'size'), F('length', 'size'), text('grade'), F('grip', 'len'), sum('count'), sum('weight', 'kg', { dec: 2 }), said('joint'), text('asm'), ...WHERE, yes('site'), said('joined'), said('grid'), text('level'), said('tight')],
+  bolts: [item, F('dia', 'size'), F('length', 'size'), text('grade'), F('grip', 'len'), sum('count'), sum('weight', 'kg', { dec: 2 }), said('joint'), text('asm'), ...WHERE, yes('site'), said('joined'), said('grid'), F('level', 'text', { by: '$level' }), said('tight')],
   welds: [text('mark'), text('parts'), one('kind', ['fillet', 'cjp', 'pjp', 'plug', 'flare', 'spot'], kindText), F('size', 'size'), F('length', 'size'), F('line', 'size'), sum('run', 'run'), sum('count'), text('class'), text('treatment'), one('field', ['shop', 'field'], (v) => t('hweld.where.' + v)), one('sides', ['near', 'far', 'both', 'stagger'], (v) => t('hweld.side.' + v)), F('size2', 'size'), F('len', 'size'), F('pitch', 'size'), text('id'), yes('dc'), sum('weight', 'kg', { dec: 3 }), F('x', 'size'), F('y', 'size'), F('z', 'size'), text('name'), said('joint'), ...WHERE],
   plates: [text('mark'), F('thick', 'size'), text('material'), F('length', 'len'), F('width', 'len'), one('shape', ['formed', 'shaped', 'rect'], (v) => t('nest.plate.' + v)), sum('count'), F('aeach', 'area', { dec: 4 }), sum('area', 'area', { dec: 4 }), F('each', 'kg', { dec: 2 }), sum('weight', 'kg', { dec: 2 }), text('finish'), text('asm'), text('stair'), ...WHERE],
   stock: [text('profile'), text('material'), F('stock', 'size'), sum('bars'), sum('pieces'), sum('length-bought', 'run'), sum('used', 'run'), F('waste', 'pct', { after: (r) => (r['length-bought'] ? 1 - r.used / r['length-bought'] : null) }), sum('weight', 'kg')],

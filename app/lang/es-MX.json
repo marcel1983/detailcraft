@@ -3095,6 +3095,8 @@
     "one": "1 de los {all} pernos que unen {joined} ({where}): un dado sobre su tuerca topa con {part} a los {free} mm, y necesita {need} mm. Revise cómo se va a apretar.",
     "other": "{n} de los {all} pernos que unen {joined} ({where}): un dado sobre su tuerca topa con {part} a los {free} mm, y necesita {need} mm. Revise cómo se van a apretar."
   },
+  "cons.prob.access-gen-one-head": "El perno que une {joined} ({where}): un dado sobre su cabeza topa con {part} a los {free} mm, y necesita {need} mm. Revise cómo se va a apretar.",
+  "cons.prob.access-gen-one-nut": "El perno que une {joined} ({where}): un dado sobre su tuerca topa con {part} a los {free} mm, y necesita {need} mm. Revise cómo se va a apretar.",
   "cons.prob.access-gen-out": {
     "one": "1 perno suelto atraviesa una sola pieza, o ninguna, así que ahí no se revisó el espacio para la llave.",
     "other": "{n} pernos sueltos atraviesan una sola pieza, o ninguna, así que ahí no se revisó el espacio para la llave."
@@ -3114,17 +3116,41 @@
     "one": "{mark} ({where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con los ángulos de un extremo sueltos.",
     "other": "{mark} ({n} vigas: {where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con los ángulos de un extremo sueltos."
   },
+  "cons.prob.swing-turn-plain": {
+    "one": "{mark} ({where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con otra unión en un extremo.",
+    "other": "{mark} ({n} vigas: {where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con otra unión en un extremo."
+  },
   "cons.prob.swing-tilt": {
-    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento o los ángulos de un extremo, o si se usa otra unión.",
-    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento o los ángulos de un extremo, o si se usa otra unión."
+    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se dejan sueltos los ángulos de un extremo, o si se usa otra unión.",
+    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se dejan sueltos los ángulos de un extremo, o si se usa otra unión."
+  },
+  "cons.prob.swing-tilt-seat": {
+    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento hasta que la viga esté en su lugar, o si se usa otra unión.",
+    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento hasta que la viga esté en su lugar, o si se usa otra unión."
+  },
+  "cons.prob.swing-tilt-plain": {
+    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se usa otra unión en uno de los extremos.",
+    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se usa otra unión en uno de los extremos."
   },
   "cons.prob.swing-tight-turn": {
     "one": "{mark} ({where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con los ángulos de un extremo sueltos. Mide {l} mm en total, así que solo tiene {play} mm de juego.",
     "other": "{mark} ({n} vigas: {where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con los ángulos de un extremo sueltos. Mide {l} mm en total, así que solo tiene {play} mm de juego."
   },
+  "cons.prob.swing-tight-turn-plain": {
+    "one": "{mark} ({where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con otra unión en un extremo. Mide {l} mm en total, así que solo tiene {play} mm de juego.",
+    "other": "{mark} ({n} vigas: {where}): al meterla girada a nivel, la viga ocupa {d} mm de esquina a esquina y entre sus apoyos hay {b} mm. Solo entra forzándola, o con otra unión en un extremo. Mide {l} mm en total, así que solo tiene {play} mm de juego."
+  },
   "cons.prob.swing-tight-tilt": {
-    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento o los ángulos de un extremo, o si se usa otra unión. Mide {l} mm en total, así que solo tiene {play} mm de juego.",
-    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento o los ángulos de un extremo, o si se usa otra unión. Mide {l} mm en total, así que solo tiene {play} mm de juego."
+    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se dejan sueltos los ángulos de un extremo, o si se usa otra unión. Mide {l} mm en total, así que solo tiene {play} mm de juego.",
+    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se dejan sueltos los ángulos de un extremo, o si se usa otra unión. Mide {l} mm en total, así que solo tiene {play} mm de juego."
+  },
+  "cons.prob.swing-tight-tilt-seat": {
+    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento hasta que la viga esté en su lugar, o si se usa otra unión. Mide {l} mm en total, así que solo tiene {play} mm de juego.",
+    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se deja suelto el ángulo superior del asiento hasta que la viga esté en su lugar, o si se usa otra unión. Mide {l} mm en total, así que solo tiene {play} mm de juego."
+  },
+  "cons.prob.swing-tight-tilt-plain": {
+    "one": "{mark} ({where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se usa otra unión en uno de los extremos. Mide {l} mm en total, así que solo tiene {play} mm de juego.",
+    "other": "{mark} ({n} vigas: {where}): al bajarla inclinada entre las almas de las columnas, la viga ocupa {d} mm de esquina a esquina y hay {b} mm, de los que conviene que sobren unos 3 mm. Vea si se usa otra unión en uno de los extremos. Mide {l} mm en total, así que solo tiene {play} mm de juego."
   },
   "cons.prob.water": "Miembro {member}: el extremo superior abierto de una sección hueca deja entrar la lluvia. Tápelo o póngale un drenaje, o cierre el tubo.",
   "problems.src.constructability": "Constructabilidad",

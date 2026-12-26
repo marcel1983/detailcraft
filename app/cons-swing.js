@@ -2,11 +2,12 @@
 /**
  * cons-swing.js — can a beam be brought in between its two supports (rule 'swing' of constructability.js)? Advice with figures, no verdict: how it is put up is for the one who erects it. No DOM. mm.
  *
- *   swingSteps(X, solid, kept) → a generator that stops after each beam; its return value: [{ find, mark, marks, ids, n, where, L, B, play, D? }]      X: { state, built, marks }; solid(id): the solid of clash.js of a
+ *   swingSteps(X, solid, kept) → a generator that stops after each beam; its return value: [{ find, mark, marks, ids, n, where, L, B, play, D?, advice? }]      X: { state, built, marks }; solid(id): the solid of clash.js of a
  *                                part; kept: a Map with the answers of alike beams, by what they hang on: the prints of the beam, of what the shop fixes to it and of both supports
  *     find   'long' longer than the room between its supports · 'tight' it has under PLAY to spare · 'turn' swung in level, corner to corner it is longer than the room · 'tilt' let down tilted, it is
  *            longer than the room less UNDER · 'tight-turn', 'tight-tilt' both. One for all the beams of a mark with the same finding, with the figures of the worst; for 'tight' alone one for all marks (marks), since
  *            joints are made right against their support and in a large job nearly every beam has it
+ *     advice what could be left loose at an end is not the angles the shop fixes to the beam: 'seat' it sits on a seat, whose top angle can wait · 'plain' it has neither, only another joint helps
  *   wayIn({ start, end, B, how }) → { find, L, play, D? } | null       start, end: the points [along, across, up] of the steel at each end. how: 'level' | 'tilted' | 'side'
  *
  * L: over all that the shop fixes to the beam, along it. B: the clear distance between the faces of the supports where the beam's axis meets them. How it comes in is known by what holds it:
@@ -18,6 +19,7 @@
  * Not looked at: a beam that slopes, is curved, or meets its support at an angle; one with an end that no connection of the program holds, or two supports at one end; and what else is in the way.
  */
 import { supportAt } from './beam-ends.js';
+import { isBeamEnd, allParams } from './conn-kinds.js';
 import { isBeam } from './plan-says.js';
 import { depthIn, loopsAt } from './clash.js';
 import { endX } from './geom.js';
@@ -72,6 +74,13 @@ function between(X, p, S, solid) {
   return { how: kinds.every((k) => k === 'beam') ? 'level' : kinds.every((k) => k === 'web') ? 'tilted' : 'side', B: faces[1] - faces[0], from: faces[0] };
 }
 
+/** What the advice of a beam that cannot be turned in may speak of: '' the angles fixed to it. */
+function adviceOf({ state, built }, id, find, parts) {
+  if (!/turn|tilt/.test(find)) return '';
+  const held = state.connections.filter((c) => isBeamEnd(c) && c.beam === id); if (find.endsWith('tilt') && held.some((c) => c.type === 'clipangle' && allParams(c).seat === 1)) return 'seat';
+  const of = new Set(held.map((c) => c.id)); return parts.some((k) => { const p = built.byId.get(k); return p?.type === 'angle' && of.has(p.conn); }) ? '' : 'plain';
+}
+
 export function* swingSteps(X, solid, kept, prints, asked) {
   const { state, built, marks } = X, by = new Map(), parts = new Map(); for (const p of built.parts) { const a = marks.asmOf.get(p.id) || p.id, l = parts.get(a); if (l) l.push(p.id); else parts.set(a, [p.id]); }
   for (const m of state.members) {
@@ -89,9 +98,9 @@ export function* swingSteps(X, solid, kept, prints, asked) {
     }
     yield;
     if (!r) continue;
-    const mark = marks.asmMark.get(a) || marks.partMark.get(m.id) || m.id, k = r.find === 'tight' ? 'tight' : mark + '|' + r.find, z = Math.max(m.start[2], m.end[2]), lv = levelAt(state, z), where = placeOf(state, m.start, m.end) + ', ' + (lv?.name ?? t('sbolt.high', { z: lenText(Math.round(z)) }).toLowerCase()), had = by.get(k);
+    const mark = marks.asmMark.get(a) || marks.partMark.get(m.id) || m.id, advice = adviceOf(X, m.id, r.find, parts.get(a)), k = r.find === 'tight' ? 'tight' : [mark, r.find, advice].join('|'), z = Math.max(m.start[2], m.end[2]), lv = levelAt(state, z), where = placeOf(state, m.start, m.end) + ', ' + (lv?.name ?? t('sbolt.high', { z: lenText(Math.round(z)) }).toLowerCase()), had = by.get(k);
     const worse = (f, g) => (f.find === 'long' || f.find === 'tight' ? f.play < g.play : f.D - f.B > g.D - g.B);
-    if (!had) by.set(k, { ...r, mark, ids: [m.id], places: [where], marks: new Set([mark]) }); else { had.ids.push(m.id); had.marks.add(mark); if (!had.places.includes(where)) had.places.push(where); if (worse(r, had)) Object.assign(had, r, { mark }); }
+    if (!had) by.set(k, { ...r, advice, mark, ids: [m.id], places: [where], marks: new Set([mark]) }); else { had.ids.push(m.id); had.marks.add(mark); if (!had.places.includes(where)) had.places.push(where); if (worse(r, had)) Object.assign(had, r, { mark }); }
   }
   return [...by.values()].map((r) => ({ ...r, n: r.ids.length, marks: [...r.marks].slice(0, 6).join(', ') + (r.marks.size > 6 ? ', …' : ''), where: r.places.slice(0, 3).join('; ') + (r.places.length > 3 ? '; …' : '') }));
 }
