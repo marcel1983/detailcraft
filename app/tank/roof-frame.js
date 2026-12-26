@@ -23,8 +23,8 @@ export function spacingOf({ t, CA, Fy, loads }) {
   if (CA === null) return { lacks: 'ca' }; if (!Fy) return { lacks: 'fy' }; if (!loads || loads.dead === null || (loads.live === null && loads.snow === null) || loads.ext === null) return { lacks: 'loads' };
   const top = Math.max(loads.live ?? 0, loads.snow ?? 0), p = Math.max(loads.dead + top + 0.4 * loads.ext, loads.dead + loads.ext + 0.4 * top) / 1000; return { p: p * 1000, b: (t - CA) * Math.sqrt(1.5 * Fy / p) };
 }
-/** The marks compare the holes of plates to a whole millimeter: one that falls on a half would round one way here and the other way in the next plate, turned. The first of some hundredths that keeps them all off it. */
-const NUDGE = [0, 0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.08, 0.1], half = (v) => Math.abs(v - Math.floor(v) - 0.5) < 0.015, nudge = (places) => NUDGE.find((d) => places(d).every((v) => !half(v))) ?? 0;
+/** The marks compare the holes of plates to a whole millimeter: from an edge or from the middle: one that falls on a half would round one way here and the other way in the next plate, turned. The first of some hundredths that keeps them all off it. */
+const NUDGE = [0, 0.02, -0.02, 0.04, -0.04, 0.06, -0.06, 0.08, 0.1], half = (v) => Math.abs(2 * v - Math.round(2 * v)) < 0.03, nudge = (places) => NUDGE.find((d) => places(d).every((v) => !half(v))) ?? 0;
 const slimOf = (S, L) => { const D = S.D ?? S.width, d = D - 2 * S.t; return L / (Math.sqrt(D * D + d * d) / 4); };
 
 export function planFrame({ P, D, ts, high, legs, turn, over, F, sys, floor, sec, spacing = null }) {

@@ -3,12 +3,12 @@ title: Make a tank from a form
 summary: Give the diameter, the courses and the sheet you buy, and get the shell of a welded steel tank as rolled plates with staggered seams, welds, weights and capacity; also its bottom, annular plates, top angle, stiffening rings, manholes and nozzles. With a standard chosen, the thicknesses you leave blank are calculated.
 section: tasks
 order: 41
-keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, wind, wind speed, earthquake, seismic, annex e, sloshing, freeboard, overturning, sliding, anchors, edition, 13th edition, 2020, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate, manhole, nozzle, coupling, opening, flange, cover, reinforcing pad
+keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, wind, wind speed, earthquake, seismic, annex e, sloshing, freeboard, overturning, sliding, anchors, edition, 13th edition, 2020, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate, manhole, nozzle, coupling, opening, flange, cover, reinforcing pad, roof, cone roof, petal, rafter, rafter clip, column, guides, wear plate
 ---
 
 {{ui:From a form}} in the {{ui:Place}} group makes the **shell** of a welded tank that stands upright: courses of rolled plate, one over the other, each with its own height, thickness and steel. What it makes is ordinary steel, numbered, drawn and listed like any other [rolled plate](topic:rolled-and-twisted-plates).
 
-It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top**, **stiffening rings** and [anchor rods with their chairs](topic:tank-anchors). It draws [the sheets of the tank](topic:tanks#the-sheets-of-the-tank) and writes its [calculation report](topic:tanks#the-calculation-report). [Manholes, nozzles and couplings](topic:tanks#manholes-nozzles-and-couplings) go in from a list. The roof and ladders are not built yet.
+It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top**, **stiffening rings** and [anchor rods with their chairs](topic:tank-anchors). It draws [the sheets of the tank](topic:tanks#the-sheets-of-the-tank) and writes its [calculation report](topic:tanks#the-calculation-report). [Manholes, nozzles and couplings](topic:tanks#manholes-nozzles-and-couplings) go in from a list. A [cone roof](topic:tanks#the-roof) with its rafters and column goes on with one button. Ladders, railings and vents are not built yet.
 
 ## Make one
 
@@ -55,7 +55,7 @@ Each standard has its own kind of speed, and one typed for a standard is never u
 | API 650, 10th edition (3.9.7, 3.11) | {{ui:fastest mile}} |
 | AWWA D100-21 (3.1.6) | {{ui:basic speed of ASCE 7-16}}, with exposure and topographic factor |
 
-Choose also {{ui:Roof it will have (it is not made)}}: an open tank, a roof on rafters and one that carries itself are checked in different ways. Give the weight of the roof if you know it; what you leave blank counts as nothing. Then the form says:
+Choose also the {{ui:Roof}} it will have: an open tank, a roof on rafters and one that carries itself are checked in different ways. Give the weight of the roof if you know it; what you leave blank counts as nothing. Then the form says:
 
 - **The top of an open tank.** The section modulus it asks for, what your angle or ring has together with the strip of shell the standard allows, and the lightest angle listed that has enough, with which leg goes upright. A ring counts as the one at the top when it is in the top course and no more than 1225 mm (48 in.) under the edge; 1100 mm (42 in.) in the 10th edition and in AWWA D100. The standards only ask for it near the top: these figures are the most they name for a ring to walk on, and taking them is our reading.
 - **Rings lower down.** Whether the shell keeps its shape without them, and if not, how many it needs and at what height, away from the level seams.
@@ -194,6 +194,26 @@ When the reinforcement of two openings meets, none is counted twice: the one tha
 - **Not made yet:** handles, gaskets, the hinge or davit of a heavy cover, raised faces, threads of couplings, low nozzles that touch the bottom, cleanout doors, openings over a seam, and nozzles over NPS 24. The 5-hole flange of 4 in. of bolted tanks (API 12B, AWWA D103) is not in the table.
 - Up to 40 openings in a tank and 12 in one plate.
 
+## The roof
+
+Press {{ui:Put a roof on it}} in the form. It puts in a **cone roof on rafters** with usual values: slope 1:16, plates that fit your sheet, a center cap, rafters with a column in the middle when the tank has a bottom, and the top angle if there is none. Change any of them in the group {{ui:Roof}}; a blank box takes a usual size.
+
+**The plates.** The roof is made of petals, as few as your sheet allows, and a cap in the middle. Every second petal lies on its two neighbors, so one shape does for all. On a large tank each petal is made of two or more pieces, with their joints apart from those of the petal beside it. The edge rests on the top angle, with room for its weld. Each piece has its mark, weight, flat pattern and cutting file; the cap is rolled with a small hole at its tip, which is closed with weld.
+
+**Rafters and column.** The rafters are channels with square ends, two bolts at each end, a clip on the shell and another on the round plate over the column. The program keeps the clips clear of the upright seams and the openings, or says how near they are when you type the angle. The column is a pipe that **stands** on a wear plate between four guides. Only the wear plate is welded to the bottom and only the guides to the wear plate, so that the bottom can go up and down under the column. The roof plates are not welded to the rafters.
+
+**What API 650 asks.** With the 13th edition the form compares slope, thickness, laps, number of rafters, least thicknesses, slenderness of the column and its foot with section 5.10, and says what does not comply. With the loads of the roof given (dead, live, snow and external pressure) it also works out how far apart the rafters may be for these plates (5.10.4.4), and takes more rafters when they are needed. With another standard, or none, no figure is borrowed: it reads not checked.
+
+:::warning
+The strength of the rafters, their clips and bolts, the column, and what they put on the shell and the bottom is **not checked** yet. A usual size is where one starts, not a proof. The engineer has to calculate them. The loads you give are kept for that.
+:::
+
+**Its weight.** The form gives the weight of the plates and of what carries them. The checks for wind, earthquake and anchors use only the weight **you type** there: when it is not the one that is made, the form and the report say both, and nothing is changed by itself.
+
+- The sheet `TK-1.5` shows the roof from above, half with its plates and half with its rafters, the edge, the middle and the foot of the column, the pieces and the notes for assembly.
+- **Refused**, with the reason: a rafter over 12.2 m (it needs rings of columns), a clip that meets an opening, rafters that are not channels, a column that is not a round pipe, and a roof that carries itself.
+- **Not made yet:** openings, vents, ladders and railings of the roof; roofs that carry themselves; a roof joint that gives way first (frangible); and rings of columns.
+
 ## The sheets of the tank
 
 They come with the other drawings. For tank 1:
@@ -201,6 +221,7 @@ They come with the other drawings. For tank 1:
 - **`TK-1.1`, general.** The elevation seen from 270°, and the plan with its degrees, the north arrow and the upright seams of the first course. Beside them, the data and who gave it, the table of the courses, the weights and the capacity; below, the notes, what fails, what the buyer has to approve (such as an inch plate in place of a metric one) and what was not checked.
 - **`TK-1.2`, shell unrolled.** The shell laid flat, **seen from outside**: every plate with its mark, the seams, the heights and thicknesses, the top angle, the rings, the openings and a scale of degrees. Angles go counterclockwise from above, so they grow to the right. The distance of each seam from 0° is measured along the outside face of its own course, to the middle of the seam: mark it there with a tape. The joints are cut through, with the symbols of their welds. The figures under the shell are the seams of the first course, and those over it the seams of the top one; the rest are in the table. A mark that has no room on its plate is at the right, beside its course. On a small sheet the joints and the notes with no room go on a second one, `TK-1.2-2`, and the first says so. With openings, their table gives the plate, angle, distance from 0°, height and hole of each, with the marks of its pieces; when it does not fit it goes on a sheet of its own.
 - **`TK-1.3`, bottom**, only when the tank has one.
+- **`TK-1.5`, roof**, only when it is made: see [The roof](topic:tanks#the-roof).
 - **`TK-1.7`, openings**, only when it has any, with one more sheet when they do not fit (`TK-1.7-2`). Each one is cut through its center and seen from outside, with its neck, pad, telltale hole, flange, cover, bolt holes, welds and dimensions, and a larger detail of the neck at the shell. Equal ones are drawn once with how many there are, and the table names every one. The largest, such as a 900 mm manhole, are drawn larger on a sheet after the others. The table gives sizes, bolts, the area asked and the area there is.
 - **`TK-1.6`, anchor plan**, only when it has anchors: see [The anchor plan](topic:tank-anchors#the-anchor-plan).
 
@@ -216,4 +237,4 @@ The form gives the weight of each course and the capacity inside the shell to it
 
 - Up to 20 courses, 24 plates round each and 30 m across. A model holds at most 500 rolled plates.
 - Change it later like any other form: select a plate and press {{ui:Open its form}}. See [Change it later](topic:forms#change-it-later). Mirrored, the steel leaves the form.
-- A project with a tank cannot be opened by an older version of the program. One with openings, or with a wind or an earthquake given, needs this version.
+- A project with a tank cannot be opened by an older version of the program. One with a roof or openings, or with a wind or an earthquake given, needs this version.

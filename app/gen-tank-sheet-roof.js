@@ -34,13 +34,13 @@ export function roofSheet(kit, ctx, g, i) {
   }
   { const c = at(P.cap.r * 0.45, 90); S.T(mark('YC'), c[0], c[1] - 0.8, 2.2, { align: 'center', bold: true }); }
   if (F) {
-    S.P([at(P.Rb + 5 * n, 180), at(P.Rb + 5 * n, 0)], AXIS); let named = 0;
+    S.P([at(P.Rb + 5 * n, 180), at(P.Rb + 5 * n, 0)], AXIS); let named = 0; const clearOf = (x, tw) => { const d = Math.abs(x - cx) - P.Rb / n, room = tw / 2 + 0.6; return Math.abs(d) < room ? cx + Math.sign(x - cx) * (P.Rb / n + (d < -tw / 4 ? -room : room)) : x; };   // off the lines of the diameter
     for (let j = 0; j < F.n; j++) {
       const a = F.at + j * F.step, d = mod(a); if (d <= 180 + 1e-6) continue; const u = [Math.cos(a * D2R), Math.sin(a * D2R)], p = (r, y) => [cx + (r * u[0] - y * u[1]) / n, cy + (r * u[1] + y * u[0]) / n];
       S.P([p(F.a[0], F.y), p(F.b[0], F.y), p(F.b[0], F.y + F.w), p(F.a[0], F.y + F.w)], { ...THIN, closed: true }); S.P([p(F.a[0], F.y), p(F.b[0], F.y)], LINE); S.P([p(F.ro.pts[0][0], 0), p(F.r, 0)], { w: 0.4 }); const id = ids('X' + (j + 1)); if (id) S.region('part:' + id, [p(F.a[0], 0), p(F.b[0], 0), p(F.b[0], F.y + F.w), p(F.a[0], F.y + F.w)]);
-      const e = at(P.Rb + 2 * n, a), f = at(P.Rb + 5 * n, a), words = round(d) + '°', tw = textWidth(words, 2); S.P([e, f], THIN); if (F.step * D2R * P.Rb / n > 7 || named++ % 2 === 0) S.T(words, f[0] + Math.sign(u[0]) * Math.min(1, 1.6 * Math.abs(u[0])) * (1 + tw / 2), f[1] + u[1] * 2 - 0.8, 2, { align: 'center' });
+      const e = at(P.Rb + 2 * n, a), f = at(P.Rb + 5 * n, a), words = round(d) + '°', tw = textWidth(words, 2); S.P([e, f], THIN); if (F.step * D2R * P.Rb / n > 7 || named++ % 2 === 0) S.T(words, clearOf(f[0] + Math.sign(u[0]) * Math.min(1, 1.6 * Math.abs(u[0])) * (1 + tw / 2), tw), f[1] + u[1] * 2 - 0.8, 2, { align: 'center' });
     }
-    arc(F.crown.r, 180, 360, LINE); arc(F.col.r, 180, 360, HID); const k = Math.max(1, [...Array(F.n).keys()].map((j) => [j + 1, Math.abs(mod(F.at + j * F.step) - 250)]).sort((x, y) => x[1] - y[1])[0][0]), a = F.at + (k - 1) * F.step, c = at((F.a[0] + F.b[0]) / 2, a + Math.min(4, F.step * 0.4)); S.T(mark('X' + k), c[0], c[1] - 0.8, 2.4, { align: 'center', bold: true });
+    arc(F.crown.r, 180, 360, LINE); arc(F.col.r, 180, 360, HID); const k = Math.max(1, [...Array(F.n).keys()].map((j) => [j + 1, Math.abs(mod(F.at + j * F.step) - 250)]).sort((x, y) => x[1] - y[1])[0][0]), a = F.at + (k - 1) * F.step, r = 0.7 * P.Rb, y = (F.y + F.w) + Math.min(4 * n, F.step * D2R * r / 2), u = [Math.cos(a * D2R), Math.sin(a * D2R)], c = [cx + (r * u[0] - y * u[1]) / n, cy + (r * u[1] + y * u[0]) / n]; S.T(mark('X' + k), c[0], c[1] - 0.8, 2.4, { align: 'center', bold: true });
   } else S.P([at(P.Rb + 5 * n, 180), at(P.Rb + 5 * n, 0)], AXIS);
   for (const a of [90, 270]) S.P([at(P.Rb + 5 * n, a), at(P.Rb + n, a)], AXIS); for (const a of F ? [0, 90, 180] : [0, 90, 180, 270]) { const q = at(P.Rb + 9 * n, a); S.T(a + '°', q[0], q[1] - 0.9, 2.4, { bold: true, align: 'center' }); }
   { const s = one(/^YS/), j = P.n > 2 ? Math.max(1, Math.round(130 / P.step)) : 1, tip = at((P.Rb + P.cap.r) / 2, rec.seam + j * P.step); sym(s, tip, [tip[0] - P.Rb / n * 0.55 - 6, h - 33], -1); }
