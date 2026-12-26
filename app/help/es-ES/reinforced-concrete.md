@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: a0c33087
+from: adde5a07
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -82,7 +82,7 @@ Las barras más largas que la {{ui:Longitud comercial de barra (mm)}} (12000 par
 
 {{ui:Las barras solapadas se dibujan}} elige {{ui:Lado a lado}} (la pieza solapada queda a un diámetro de barra junto a la otra), {{ui:Una línea, con una marca en cada extremo del solape}} o {{ui:Una línea, con una marca de solape}}. Esto también fija dónde se sitúan las barras en la vista 3D y en el archivo IFC, y las marcas se dibujan en la vista y en el plano de taller; las longitudes de corte y los pesos no cambian.
 
-No cubierto: barras acodadas en un solape, empalmes mecánicos y soldados, solapes en barras que siguen una curva o una forma libre.
+No cubierto: barras de vigas, losas y muros dobladas hacia un solape (las de pilares sí: vea [Barras de pilar bajo un pilar más estrecho](topic:reinforced-concrete#column-bars-under-a-narrower-column)), empalmes mecánicos y soldados, solapes en barras que siguen una curva o una forma libre.
 
 **ACI 318-19** (SI): barras rectas en tracción 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 ([sus dos factores](topic:reinforced-concrete#the-two-factors-of-a-hook) según la tabla 25.4.3.2), barras en compresión 25.4.9.2, solapes en tracción 25.5.2.1 (Clase B, o Clase A en los ajustes), solapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el solape en tracción).
 
@@ -98,7 +98,7 @@ La longitud que una barra con gancho necesita dentro de su apoyo depende de dos 
 
 Antes de cambiar las longitudes de las vigas que ya están en el proyecto, DetailCraft las enumera con la longitud que se pedía y la que se pediría. Las barras no se mueven. La tabla {{ui:Solapes y anclajes}}, junto a cada viga, dice qué se ha medido. Ejemplo: una viga de 300 mm de ancho con dos barras #6 arriba, 28 MPa, en un pilar de 400 × 400: las barras están a 182 mm y tienen 99.5 mm a su lado, así que el gancho necesita 249 mm, no 497, y tiene 350.
 
-Las barras mayores que la #11 (H32) conservan siempre los valores mayores. Los cercos alrededor de los ganchos dentro del nudo, otro camino a ψr 1.0, no se cuentan: no se dibujan. ACI 318-25 trae otra fórmula para los ganchos, que aquí no se usa.
+Las barras mayores que la #11 (H32) conservan siempre los valores mayores. Los cercos alrededor de los ganchos dentro del nudo, otro camino a ψr 1.0, no se cuentan, aunque el nudo los tenga. ACI 318-25 trae otra fórmula para los ganchos, que aquí no se usa.
 
 ## Paneles de malla
 
@@ -146,7 +146,30 @@ La [comprobación de interferencias](topic:clash-check) tiene entonces una regla
 
 Donde un solape cae dentro de un pilar no hay cercos alrededor, así que con ACI 318-19 los solapes de esa cara pueden ser más largos. Las comprobaciones lo dicen. Es mejor mover el solape: vea [Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go).
 
-No se comprueba: si los cercos del pilar bastan dentro del nudo (ACI 318-19 15.3.1), la resistencia del nudo, los cercos y estribos contra las barras de otro elemento (se atan donde quepan), los solapes de un pilar contra las esperas o el pilar de abajo, el tamaño del árido, que 25.2.1 también pide, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay pilar. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
+**Cercos del pilar dentro del nudo.** {{ui:Cercos de pilar dentro de los nudos con vigas}} dice qué hacen los cercos de un pilar donde le llegan vigas. Con {{ui:en todos los nudos}}, que traen los proyectos nuevos, cada altura libre tiene sus propias zonas de extremo y el nudo lleva sus propios cercos: a no más de 200 mm, al menos dos dentro del canto de la viga de menor canto (ACI 318-19 15.3.1.3 y 15.3.1.4), y a alturas donde pasan libres de las barras de las vigas. Si no hay tal altura, se dibujan a distancias iguales y las comprobaciones lo advierten. Ejemplo: una viga de 600 mm de canto lleva tres cercos dentro del nudo, a 175 mm. El plano del pilar acota cada altura libre y cada nudo, y dice cuántos cercos lleva el nudo.
+
+La norma permite un nudo sin cercos solo cuando se cumplen tres cosas: las vigas lo confinan por sus cuatro lados, el pórtico no es parte de lo que resiste sismos y el edificio no está en la categoría sísmica D, E ni F (15.3.1.1). DetailCraft solo puede ver la primera. Al elegir {{ui:no donde las vigas confinan el nudo por sus cuatro lados}} usted declara las otras dos; si no está seguro de ambas, pregunte al ingeniero. Una viga confina un lado cuando cubre tres cuartos de él, sigue más allá del pilar al menos su propio canto, lo atraviesa sin terminar en él y tiene las barras y los cercos mínimos (15.2.8). Donde alguna no cumple, el nudo conserva sus cercos y las comprobaciones dicen por qué. Sin cercos en el nudo, el último de abajo queda a no más de 75 mm bajo la armadura más baja de la viga de menor canto (10.7.6.2.2).
+
+No se comprueba: la resistencia del nudo, los cercos y estribos contra las barras de otro elemento (se atan donde quepan), los solapes de un pilar contra las esperas o el pilar de abajo, el tamaño del árido, que 25.2.1 también pide, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay pilar. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
+
+## Barras de pilar bajo un pilar más estrecho {#column-bars-under-a-narrower-column}
+
+Donde un pilar se apoya en otro más ancho, las barras del de abajo tienen que entrar para solapar con las de arriba. {{ui:Barras de pilar bajo un pilar más estrecho}}, en {{ui:Norma de cálculo y materiales}}, dice cómo. Con {{ui:dobladas hacia el solape con las de arriba}}, que traen los proyectos nuevos, cada barra se dobla dos veces: entra inclinada y sigue recta, junto a su barra del pilar de arriba y por su lado interior. Un proyecto que ya existe conserva sus barras rectas hasta que usted elija. Una ventana nombra antes los pilares que cambiarían, aquellos cuyas barras no se pueden doblar y las marcas que serían de otras barras.
+
+- **Pendiente.** Nunca más de 1 en 6 (ACI 318-19 10.7.4.1). Una barra de esquina entra en los dos sentidos, así que se desplaza más que una del centro de una cara; todas las del pilar toman la longitud de la que más se desplaza, y así los doblados quedan a dos alturas. Ejemplo: 400 mm bajo 300 mm, barras #8, cercos #3, 40 mm de recubrimiento. La barra del centro de una cara se desplaza 75,4 mm y la de esquina 96,1 mm, así que todas se inclinan en 577 mm de altura.
+- **Dónde van los doblados.** El de arriba queda según {{ui:Doblado superior, mm bajo la cabeza del pilar}}: 50 mm al comenzar. La norma no dice dónde, así que la cifra es suya. Cuanto más abajo, más barras de las vigas puede encontrar: lea después las comprobaciones de las vigas.
+- **Cercos.** Entre los doblados cada cerco tiene la medida de su altura, para sujetar ahí las barras de esquina, y lleva marca propia. Hay uno a no más de 150 mm de cada doblado (10.7.6.4.2). Deben resistir una vez y media la parte horizontal de la fuerza en las barras; DetailCraft no conoce esa fuerza, así que no se comprueba: pregunte al ingeniero.
+- **En las listas.** La forma es Z: A, B y C son sus tres tramos, medidos sobre el eje de la barra de doblado a doblado, y D lo que un extremo se aparta de la línea del otro. D tiene su columna en la tabla de doblado, en su CSV y en la hoja de doblado, solo cuando hay una barra de esta forma.
+
+**Cuándo no se doblan.** Suben rectas, y las comprobaciones de los dos pilares lo dicen con las cifras:
+
+- una cara está desalineada 75 mm o más: la norma no permite barras dobladas (10.7.4.2). Hacen falta barras de espera aparte, y las da el ingeniero; DetailCraft no las dibuja;
+- los dos pilares tienen distinto número de barras, o uno está girado, o el de arriba sobresale de una cara del de abajo, o hay dos pilares sobre uno;
+- el doblado no cabe entre el solape del pie del pilar y su cabeza, o entre las barras del solape quedaría menos del espacio libre mínimo (25.5.1.2).
+
+Un pilar igual de ancho que el de arriba conserva sus barras rectas, dibujadas en el mismo lugar que aquellas con que solapan, y sus comprobaciones lo dicen. Para doblarlas un diámetro hacia dentro, o para dejar un pilar como está, selecciónelo y use {{ui:Dobladas hacia el solape de arriba}}.
+
+Con el Eurocódigo 2 las cifras siguen siendo las del ACI 318, y las comprobaciones lo dicen: no se comprueba lo que pide aquí el Eurocódigo 2.
 
 ## Las comprobaciones
 

@@ -83,7 +83,7 @@ Bars longer than the {{ui:Stock bar length (mm)}} (12000 to start with) are cut 
 
 {{ui:Lapped bars are drawn}} chooses {{ui:Side by side}} (the lapped piece sits one bar diameter beside the other), {{ui:One line, a tick at each end of the lap}} or {{ui:One line, a lap mark}}. This also sets where the bars sit in the 3-D view and the IFC file, and the marks are drawn in the view and on the shop drawing; cut lengths and weights do not change.
 
-Not covered: bars cranked into a lap, mechanical couplers and welded splices, laps in bars that follow a curve or a free shape.
+Not covered: bars of beams, slabs and walls cranked into a lap (those of columns are: see [Column bars under a narrower column](topic:reinforced-concrete#column-bars-under-a-narrower-column)), mechanical couplers and welded splices, laps in bars that follow a curve or a free shape.
 
 **ACI 318-19** (SI): straight bars in tension 25.4.2.3 (the table, with ψt, ψe, ψg, λ), standard hooks 25.4.3.1 ([their two factors](topic:reinforced-concrete#the-two-factors-of-a-hook) by Table 25.4.3.2), bars in compression 25.4.9.2, tension laps 25.5.2.1 (Class B, or Class A in the settings), compression laps 25.5.5.1 (over fy 550 MPa, not less than the tension lap).
 
@@ -99,7 +99,7 @@ How long a hooked bar has to be inside its support goes by two factors. {{ui:Hoo
 
 Before it changes the lengths of beams already in the project, DetailCraft lists them with the length asked for before and after. The bars are not moved. {{ui:Laps and anchorage}}, beside each beam, says what was measured. Example: a beam 300 mm wide with two #6 bars at the top, 28 MPa, in a column of 400 × 400: the bars are 182 mm apart and have 99.5 mm at their side, so the hook needs 249 mm, not 497, and has 350.
 
-Bars larger than #11 (H32) always keep the larger values. Ties round the hooks inside the joint, another way to ψr 1.0, are not counted: they are not drawn. ACI 318-25 has another formula for hooks, which is not used here.
+Bars larger than #11 (H32) always keep the larger values. Ties round the hooks inside the joint, another way to ψr 1.0, are not counted, even where the joint has them. ACI 318-25 has another formula for hooks, which is not used here.
 
 ## Beams at the columns
 
@@ -133,7 +133,30 @@ The [clash check](topic:clash-check) then has a rule more, rebar against rebar, 
 
 Where a lap comes inside a column there are no stirrups round it, so to ACI 318-19 the laps of that face can be longer. The checks say so. It is better to move the lap: see [Where the laps go](topic:reinforced-concrete#where-the-laps-go).
 
-Not checked: whether the ties of the column are enough inside the joint (ACI 318-19 15.3.1), the strength of the joint, ties and stirrups against the bars of another element (they are tied where they fit), the laps of a column against the starters or the column below, the size of the aggregate, which 25.2.1 asks for too, beams that are not level, and beams that cross where there is no column. Beams that cross at another angle than 90° are left as they are, with a warning.
+**Ties of the column inside the joint.** {{ui:Ties of columns inside the joints with beams}} says what the ties of a column do where beams meet it. With {{ui:in every joint}}, which new projects have, each clear height has its own end zones, and the joint has its own ties: no more than 200 mm apart, two at least within the depth of the shallowest beam (ACI 318-19 15.3.1.3 and 15.3.1.4), and at heights where they pass clear of the bars of the beams. If there is no such height, they are drawn at even distances and the checks warn you. Example: a beam 600 mm deep gets three ties inside the joint, 175 mm apart. The sheet of the column dimensions each clear height and each joint, and says how many ties the joint has.
+
+The code lets a joint go without ties only when three things are true: beams hold it on its four sides, the frame is no part of what resists earthquakes, and the building is not in seismic category D, E or F (15.3.1.1). DetailCraft can only see the first. By choosing {{ui:not where beams hold the joint on its four sides}} you state the other two; if you are not sure of both, ask the engineer. A beam holds a side when it covers three quarters of it, goes on past the column by its own depth, runs through without stopping in the column, and has the least bars and stirrups (15.2.8). Where one does not, the joint keeps its ties and the checks say why. Without ties in the joint, the last tie under it stands no more than 75 mm below the lowest bars of the shallowest beam (10.7.6.2.2).
+
+Not checked: the strength of the joint, ties and stirrups against the bars of another element (they are tied where they fit), the laps of a column against the starters or the column below, the size of the aggregate, which 25.2.1 asks for too, beams that are not level, and beams that cross where there is no column. Beams that cross at another angle than 90° are left as they are, with a warning.
+
+## Column bars under a narrower column
+
+Where a column stands on a wider one, the bars of the lower column have to come in to lap with those above. {{ui:Column bars under a narrower column}}, under {{ui:Design code and materials}}, says how. With {{ui:bent into the lap with the bars above}}, which new projects have, each bar is bent twice: it slopes in and goes on straight, against its bar of the column above and on the inner side of it. A project that exists keeps its straight bars until you choose. A window first names the columns that would change, those whose bars cannot be bent, and the marks that would be other bars.
+
+- **Slope.** Never steeper than 1 in 6 (ACI 318-19 10.7.4.1). A corner bar moves in both ways, so it moves further than one in the middle of a face; all bars of the column take the length of the one that moves most, so the bends are at two heights. Example: 400 mm under 300 mm, #8 bars, #3 ties, 40 mm of cover. The bar in the middle of a face moves 75.4 mm and a corner bar 96.1 mm, so all of them slope over 577 mm of height.
+- **Where the bends are.** The upper bend stands {{ui:Upper bend, mm under the top of the column}}: 50 mm to begin with. The code does not say where, so the figure is yours. The deeper it is, the more bars of the beams it can meet: read the checks of the beams afterwards.
+- **Ties.** Between the bends each tie has the size of its height, so it holds the corner bars there, and each has a mark of its own. One stands no more than 150 mm from each bend (10.7.6.4.2). They have to resist one and a half times the sideways part of the force in the bars; DetailCraft does not know that force, so it is not checked: ask the engineer.
+- **In the lists.** The shape is Z: A, B and C are its three parts, measured along the axis of the bar from bend to bend, and D how far one end stands from the line of the other. D has a column in the bending schedule, its CSV and the bar-bending sheet, only when there is a bar of this shape.
+
+**When the bars are not bent.** They go straight up, and the checks of both columns say it with the figures:
+
+- a face is 75 mm or more out of line: the code allows no bent bars (10.7.4.2). Separate dowels are needed, and the engineer has to give them; DetailCraft does not draw them;
+- the two columns have another number of bars, or one is turned, or the upper one goes out over a face of the lower one, or two columns stand on one;
+- the bend does not fit between the lap at the foot of the column and its top, or less than the least free room would be left between the bars in the lap (25.5.1.2).
+
+A column as wide as the one above keeps straight bars, drawn in the same place as those they lap with, and its checks say so. To bend them in by one diameter, or to leave one column as it is, select it and use {{ui:Bent into the lap above}}.
+
+With Eurocode 2 the figures are still those of ACI 318, and the checks say so: what Eurocode 2 asks for here is not checked.
 
 ## The checks
 

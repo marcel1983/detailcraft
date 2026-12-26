@@ -2,7 +2,7 @@
 title: Detallar vigas, columnas, losas y muros de concreto reforzado
 summary: Agregue vigas, columnas, losas y muros de concreto por ejes, asigne estribos, amarres y barras, verifique traslapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, hojas de malla, malla de alambre, malla, concreto reforzado, varilla, armado, viga, columna, losa, muro, estribos, amarres, ligas, ganchos, traslapes, empalme por traslape, anclaje, longitud de desarrollo, ld, ldh, lbd, recubrimiento, separación, refuerzos de abertura, mallas, marcas de barra, tabla de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación de IFC, volumen de concreto, concreto por pedir, metros cúbicos, m3, yardas cúbicas
-from: a0c33087
+from: adde5a07
 ---
 
 La pestaña {{ui:Concreto}} debajo de la vista detalla las barras de vigas, columnas, losas y muros de concreto. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, verifica los traslapes, el anclaje, el recubrimiento y la separación contra la cláusula de la que provienen, y la dibuja.
@@ -82,7 +82,7 @@ Las barras más largas que la {{ui:Longitud de varilla comercial (mm)}} (12000 d
 
 {{ui:Las barras traslapadas se dibujan}} elige {{ui:Lado a lado}} (la pieza traslapada queda a un diámetro de barra junto a la otra), {{ui:Una línea, con una marca en cada extremo del traslape}} o {{ui:Una línea, con una marca de traslape}}. Esto también fija dónde se sitúan las barras en la vista 3D y en el archivo IFC, y las marcas se dibujan en la vista y en el plano de taller; las longitudes de corte y los pesos no cambian.
 
-No cubierto: barras acodadas en un traslape, empalmes mecánicos y soldados, traslapes en barras que siguen una curva o una forma libre.
+No cubierto: varillas de vigas, losas y muros dobladas hacia un traslape (las de columnas sí: vea [Varillas de columna bajo una columna más angosta](topic:reinforced-concrete#column-bars-under-a-narrower-column)), empalmes mecánicos y soldados, traslapes en barras que siguen una curva o una forma libre.
 
 **ACI 318-19** (SI): barras rectas en tensión 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 ([sus dos factores](topic:reinforced-concrete#the-two-factors-of-a-hook) según la tabla 25.4.3.2), barras en compresión 25.4.9.2, traslapes en tensión 25.5.2.1 (Clase B, o Clase A en la configuración), traslapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el traslape en tensión).
 
@@ -98,7 +98,7 @@ El largo que una varilla con gancho necesita dentro de su apoyo depende de dos f
 
 Antes de cambiar los largos de las vigas que ya están en el proyecto, DetailCraft las lista con el largo que se pedía y el que se pediría. Las varillas no se mueven. La tabla {{ui:Traslapes y anclaje}}, junto a cada viga, dice qué se midió. Ejemplo: una viga de 300 mm de ancho con dos varillas #6 arriba, 28 MPa, en una columna de 400 × 400: las varillas están a 182 mm y tienen 99.5 mm a su lado, así que el gancho necesita 249 mm, no 497, y tiene 350.
 
-Las varillas mayores que la #11 (H32) conservan siempre los valores mayores. Los estribos alrededor de los ganchos dentro del nudo, otro camino a ψr 1.0, no se cuentan: no se dibujan. ACI 318-25 trae otra fórmula para los ganchos, que aquí no se usa.
+Las varillas mayores que la #11 (H32) conservan siempre los valores mayores. Los estribos alrededor de los ganchos dentro del nudo, otro camino a ψr 1.0, no se cuentan, aunque el nudo los tenga. ACI 318-25 trae otra fórmula para los ganchos, que aquí no se usa.
 
 ## Hojas de malla
 
@@ -148,7 +148,30 @@ La [revisión de interferencias](topic:clash-check) tiene entonces una regla má
 
 Donde un traslape cae dentro de una columna no hay estribos alrededor, así que con ACI 318-19 los traslapes de esa cara pueden ser más largos. Las verificaciones lo dicen. Es mejor mover el traslape: vea [Dónde van los traslapes](topic:reinforced-concrete#where-the-laps-go).
 
-No se verifica: si los estribos de la columna bastan dentro del nudo (ACI 318-19 15.3.1), la resistencia del nudo, los estribos y amarres contra las varillas de otro elemento (se amarran donde quepan), los traslapes de una columna contra las esperas o la columna de abajo, el tamaño del agregado, que 25.2.1 también pide, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay columna. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
+**Estribos de la columna dentro del nudo.** {{ui:Estribos de columna dentro de los nudos con vigas}} dice qué hacen los estribos de una columna donde le llegan vigas. Con {{ui:en todos los nudos}}, que traen los proyectos nuevos, cada altura libre tiene sus propias zonas de extremo y el nudo lleva sus propios estribos: a no más de 200 mm, al menos dos dentro del peralte de la viga menos peraltada (ACI 318-19 15.3.1.3 y 15.3.1.4), y a alturas donde pasan libres de las varillas de las vigas. Si no hay tal altura, se dibujan a distancias iguales y las verificaciones lo advierten. Ejemplo: una viga de 600 mm de peralte lleva tres estribos dentro del nudo, a 175 mm. El plano de la columna acota cada altura libre y cada nudo, y dice cuántos estribos lleva el nudo.
+
+El reglamento permite un nudo sin estribos solo cuando se cumplen tres cosas: las vigas lo confinan por sus cuatro lados, el marco no es parte de lo que resiste sismos y el edificio no está en la categoría sísmica D, E ni F (15.3.1.1). DetailCraft solo puede ver la primera. Al elegir {{ui:no donde las vigas confinan el nudo por sus cuatro lados}} usted declara las otras dos; si no tiene certeza de ambas, pregunte al ingeniero. Una viga confina un lado cuando cubre tres cuartos de él, sigue más allá de la columna al menos su propio peralte, la atraviesa sin terminar en ella y tiene las varillas y los estribos mínimos (15.2.8). Donde alguna no cumple, el nudo conserva sus estribos y las verificaciones dicen por qué. Sin estribos en el nudo, el último de abajo queda a no más de 75 mm bajo el refuerzo más bajo de la viga menos peraltada (10.7.6.2.2).
+
+No se verifica: la resistencia del nudo, los estribos y amarres contra las varillas de otro elemento (se amarran donde quepan), los traslapes de una columna contra las esperas o la columna de abajo, el tamaño del agregado, que 25.2.1 también pide, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay columna. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
+
+## Varillas de columna bajo una columna más angosta {#column-bars-under-a-narrower-column}
+
+Donde una columna se apoya en otra más ancha, las varillas de la de abajo tienen que entrar para traslapar con las de arriba. {{ui:Varillas de columna bajo una columna más angosta}}, en {{ui:Norma de diseño y materiales}}, dice cómo. Con {{ui:dobladas hacia el traslape con las de arriba}}, que traen los proyectos nuevos, cada varilla se dobla dos veces: entra inclinada y sigue recta, junto a su varilla de la columna de arriba y por su lado interior. Un proyecto que ya existe conserva sus varillas rectas hasta que usted elija. Una ventana nombra antes las columnas que cambiarían, aquellas cuyas varillas no se pueden doblar y las marcas que serían de otras varillas.
+
+- **Pendiente.** Nunca más de 1 en 6 (ACI 318-19 10.7.4.1). Una varilla de esquina entra en los dos sentidos, así que se corre más que una del centro de una cara; todas las de la columna toman el largo de la que más se corre, y así los dobleces quedan a dos alturas. Ejemplo: 400 mm bajo 300 mm, varillas #8, estribos #3, 40 mm de recubrimiento. La varilla del centro de una cara se corre 75.4 mm y la de esquina 96.1 mm, así que todas se inclinan en 577 mm de altura.
+- **Dónde van los dobleces.** El de arriba queda según {{ui:Doblez superior, mm bajo el extremo superior de la columna}}: 50 mm al comenzar. El reglamento no dice dónde, así que la cifra es suya. Cuanto más abajo, más varillas de las vigas puede encontrar: lea después las verificaciones de las vigas.
+- **Estribos.** Entre los dobleces cada estribo tiene la medida de su altura, para sujetar ahí las varillas de esquina, y lleva marca propia. Hay uno a no más de 150 mm de cada doblez (10.7.6.4.2). Deben resistir una vez y media la parte horizontal de la fuerza en las varillas; DetailCraft no conoce esa fuerza, así que no se verifica: pregunte al ingeniero.
+- **En las listas.** La forma es Z: A, B y C son sus tres tramos, medidos sobre el eje de la varilla de doblez a doblez, y D lo que un extremo se aparta de la línea del otro. D tiene su columna en la tabla de doblado, en su CSV y en la hoja de doblado, solo cuando hay una varilla de esta forma.
+
+**Cuándo no se doblan.** Suben rectas, y las verificaciones de las dos columnas lo dicen con las cifras:
+
+- una cara está desalineada 75 mm o más: el reglamento no permite varillas dobladas (10.7.4.2). Hacen falta varillas de espera aparte, y las da el ingeniero; DetailCraft no las dibuja;
+- las dos columnas tienen distinto número de varillas, o una está girada, o la de arriba sobresale de una cara de la de abajo, o hay dos columnas sobre una;
+- el doblez no cabe entre el traslape del pie de la columna y su extremo superior, o entre las varillas del traslape quedaría menos del espacio libre mínimo (25.5.1.2).
+
+Una columna igual de ancha que la de arriba conserva sus varillas rectas, dibujadas en el mismo lugar que aquellas con que traslapan, y sus verificaciones lo dicen. Para doblarlas un diámetro hacia adentro, o para dejar una columna como está, selecciónela y use {{ui:Dobladas hacia el traslape de arriba}}.
+
+Con el Eurocódigo 2 las cifras siguen siendo las del ACI 318, y las verificaciones lo dicen: no se verifica lo que pide aquí el Eurocódigo 2.
 
 ## Las verificaciones
 
