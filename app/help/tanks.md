@@ -1,14 +1,14 @@
 ---
 title: Make a tank from a form
-summary: Give the diameter, the courses and the sheet you buy, and get the shell of a welded steel tank as rolled plates with staggered seams, welds, weights and capacity; also its bottom, annular plates, top angle and stiffening rings. With a standard chosen, the thicknesses you leave blank are calculated.
+summary: Give the diameter, the courses and the sheet you buy, and get the shell of a welded steel tank as rolled plates with staggered seams, welds, weights and capacity; also its bottom, annular plates, top angle, stiffening rings, manholes and nozzles. With a standard chosen, the thicknesses you leave blank are calculated.
 section: tasks
 order: 41
-keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, wind, wind speed, earthquake, seismic, annex e, sloshing, freeboard, overturning, sliding, anchors, edition, 13th edition, 2020, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate
+keywords: tank, storage tank, water tank, shell, course, ring, shell plate, api 650, awwa d100, shell thickness, stagger, vertical joint, horizontal joint, capacity, volume, corrosion allowance, water test, tank bottom, annular plate, sketch plate, top angle, curb angle, wind girder, wind, wind speed, earthquake, seismic, annex e, sloshing, freeboard, overturning, sliding, anchors, edition, 13th edition, 2020, stiffening ring, lapped bottom, lap joint, butt joint, cjp, backing strip, fillet weld, rolled plate, manhole, nozzle, coupling, opening, flange, cover, reinforcing pad
 ---
 
 {{ui:From a form}} in the {{ui:Place}} group makes the **shell** of a welded tank that stands upright: courses of rolled plate, one over the other, each with its own height, thickness and steel. What it makes is ordinary steel, numbered, drawn and listed like any other [rolled plate](topic:rolled-and-twisted-plates).
 
-It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top**, **stiffening rings** and [anchor rods with their chairs](topic:tank-anchors). It draws [three sheets of the tank](topic:tanks#the-sheets-of-the-tank) and writes its [calculation report](topic:tanks#the-calculation-report). The roof, openings and ladders are not built yet.
+It also makes the **bottom**, the **annular plates** under the shell, the **angle at the top**, **stiffening rings** and [anchor rods with their chairs](topic:tank-anchors). It draws [three sheets of the tank](topic:tanks#the-sheets-of-the-tank) and writes its [calculation report](topic:tanks#the-calculation-report). [Manholes, nozzles and couplings](topic:tanks#manholes-nozzles-and-couplings) go in from a list. The roof and ladders are not built yet.
 
 ## Make one
 
@@ -40,7 +40,7 @@ With API 650 (13th edition, March 2020, with Errata 1) or ANSI/AWWA D100-21, the
 - Without a standard nothing is calculated, and the form says that nobody checked the thicknesses.
 
 :::warning
-This is an aid, not an approval. Pressure or vacuum, openings, foundation and more are **not checked**, and [the wind](topic:tanks#the-wind) and [the earthquake](topic:tanks#the-earthquake) only when somebody gives them: the form lists them each time. The responsible engineer decides which edition of the standard the tank needs, and has to review the tank.
+This is an aid, not an approval. Pressure or vacuum, the reinforcement of openings, foundation and more are **not checked**, and [the wind](topic:tanks#the-wind) and [the earthquake](topic:tanks#the-earthquake) only when somebody gives them: the form lists them each time. The responsible engineer decides which edition of the standard the tank needs, and has to review the tank.
 :::
 
 ## The wind
@@ -156,12 +156,34 @@ The strength of these welds is **not checked**. That of the top angle and of the
 - **Lapped plates lie flat in the model**, one, two or three thicknesses over what is under them, so that none runs into another. On site they are pressed down before they are welded. Their cut size, laps and weight are right.
 - Not made: a lapped bottom **without** annular plates. The ends of its laps under the shell have to be hammered to one level (API 650, Figure 5.3b), and the program cannot give that shape. The form refuses it. It also refuses any lap in the bottom of a tank by Annex J (J.3.1.1), so there choose butt joints without annular plates.
 
+## Manholes, nozzles and couplings
+
+Open {{ui:Openings: manholes, nozzles, couplings}} in the form and press one of the buttons, such as **+ Manhole 600 mm** or **+ Nozzle NPS 4**. It goes in where there is room for it: at the least height of its size, and at the free angle nearest to 0°. Then give each one its name, size, height, angle and projection.
+
+- **Heights** go from the underside of the shell to the center. **Angles** go counterclockwise from 0° of the tank. The **projection** goes from the outside of the shell to the face of the flange; blank, it takes the usual one.
+- With **API 650, 13th edition**, everything else comes from its metric tables: neck, hole in the shell, reinforcing pad, flange, bolts, cover and fillets. The cover of a manhole is calculated for the liquid (5.7.5.6). You can type any of them under {{ui:Own sizes (blank: from the table)}}; when one is less than the standard asks, the form says so.
+- With **AWWA D100, the 10th edition or no standard**, no table was read. The form asks for each size, takes none from API 650, and the openings read not checked.
+
+For each one the program makes the hole in the shell plate, the round pad rolled to the shell with its small telltale hole, the neck, the flange with its bore and holes, and the welds. A manhole also has its cover and bolts. All have a mark, weight, drawing and cutting file, and the plate of the shell is cut flat **with its hole**. The bolts of a nozzle come with its pipe.
+
+**Where it stands.** The table under the form gives the clear distance from the edge of its weld to the upright seam, the level seams, the weld at the bottom, the nearest chair, ring and opening, beside what the standard asks. When one is too near a seam, the form says by how much and which angle or height is free, and makes it as you typed it. What cannot be made is refused, also with the free place: across a seam, in a chair or a ring, over another opening, or past the edge of the shell.
+
+:::warning
+The **area of reinforcement is not checked**, nor the loads of the pipes, the bolts and the gaskets. The pads have the sizes of the tables. The engineer has to review them.
+:::
+
+- The flanges of the nozzles are rings cut from plate with the sizes of API 650 (table 5.8a). The standard takes those of ASME B16.5 unless the buyer says otherwise (5.7.6.1): confirm it before you cut or buy them.
+- Two pads too near each other need one pad for both, and this is not made: move one.
+- A shell over a certain thickness needs heat treatment of the plate with its opening (5.7.4). The form says when, and its welding is for the engineer.
+- **Not made yet:** handles, gaskets, the hinge or davit of a heavy cover, raised faces, threads of couplings, low nozzles that touch the bottom, cleanout doors, openings over a seam, nozzles over NPS 24, and a sheet with the details of each opening.
+- Up to 40 openings in a tank and 12 in one plate.
+
 ## The sheets of the tank
 
 They come with the other drawings. For tank 1:
 
 - **`TK-1.1`, general.** The elevation seen from 270°, and the plan with its degrees, the north arrow and the upright seams of the first course. Beside them, the data and who gave it, the table of the courses, the weights and the capacity; below, the notes, what fails, what the buyer has to approve (such as an inch plate in place of a metric one) and what was not checked.
-- **`TK-1.2`, shell unrolled.** The shell laid flat, **seen from outside**: every plate with its mark, the seams, the heights and thicknesses, the top angle, the rings and a scale of degrees. Angles go counterclockwise from above, so they grow to the right. The distance of each seam from 0° is measured along the outside face of its own course, to the middle of the seam: mark it there with a tape. The joints are cut through, with the symbols of their welds. The figures under the shell are the seams of the first course, and those over it the seams of the top one; the rest are in the table. A mark that has no room on its plate is at the right, beside its course. On a small sheet the joints and the notes with no room go on a second one, `TK-1.2-2`, and the first says so.
+- **`TK-1.2`, shell unrolled.** The shell laid flat, **seen from outside**: every plate with its mark, the seams, the heights and thicknesses, the top angle, the rings, the openings and a scale of degrees. Angles go counterclockwise from above, so they grow to the right. The distance of each seam from 0° is measured along the outside face of its own course, to the middle of the seam: mark it there with a tape. The joints are cut through, with the symbols of their welds. The figures under the shell are the seams of the first course, and those over it the seams of the top one; the rest are in the table. A mark that has no room on its plate is at the right, beside its course. On a small sheet the joints and the notes with no room go on a second one, `TK-1.2-2`, and the first says so. With openings, their table gives the plate, angle, distance from 0°, height and hole of each, with the marks of its pieces; when it does not fit it goes on a sheet of its own.
 - **`TK-1.3`, bottom**, only when the tank has one.
 - **`TK-1.6`, anchor plan**, only when it has anchors: see [The anchor plan](topic:tank-anchors#the-anchor-plan).
 
@@ -177,4 +199,4 @@ The form gives the weight of each course and the capacity inside the shell to it
 
 - Up to 20 courses, 24 plates round each and 30 m across. A model holds at most 500 rolled plates.
 - Change it later like any other form: select a plate and press {{ui:Open its form}}. See [Change it later](topic:forms#change-it-later). Mirrored, the steel leaves the form.
-- A project with a tank cannot be opened by an older version of the program. One with a wind or an earthquake given needs this version.
+- A project with a tank cannot be opened by an older version of the program. One with openings, or with a wind or an earthquake given, needs this version.
