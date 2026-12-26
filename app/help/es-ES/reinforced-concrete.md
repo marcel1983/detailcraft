@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: 9e2d63f7
+from: 8eb6fb04
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -128,13 +128,24 @@ En cualquier otro caso los cercos siguen, y las comprobaciones de la viga dicen 
 
 **Vigas que se cruzan.** Las barras de dos vigas no pueden ocupar el mismo lugar dentro de un pilar. Arriba, las barras de una viga van por debajo de las de la otra. Si una viga tiene más canto, o su cara superior está más alta, sus barras se quedan arriba. Entre vigas iguales se quedan arriba las que van en X, o las que van en Y si usted lo elige. Abajo es al revés: las barras de una viga van por encima de las de la otra. Una barra es recta, así que cambia de nivel en toda su longitud, y los cercos quedan más cortos. Para decidirlo en una viga, selecciónela y use {{ui:Donde se cruza con otra viga}}.
 
-**Barras que siguen en el mismo lugar.** Solo se mueven las barras superiores respecto a las superiores, y las inferiores respecto a las inferiores. Las inferiores de una viga todavía pueden quedar en el mismo lugar que las superiores de otra que está a un nivel más bajo, y las de piel en el de cualquier barra de la otra viga. Por esas no se mueve nada: las comprobaciones de las dos vigas advierten, con los nombres, qué barras son y por cuántos mm. Cambie el nivel, el canto o el recubrimiento de una de las vigas, o cuántas barras de piel lleva, o pregunte al ingeniero qué barras pueden parar o doblarse ahí.
+**Donde los niveles no coinciden.** Solo se mueven las barras superiores respecto a las superiores, y las inferiores respecto a las inferiores. Las inferiores de una viga todavía pueden quedar en el mismo lugar que las superiores de otra que está a un nivel más bajo, y las de piel en el de cualquier barra de la otra viga. Por esas no se mueve nada: las comprobaciones de las dos vigas advierten, con los nombres, qué barras son y por cuántos mm. Cambie el nivel, el canto o el recubrimiento de una de las vigas, o cuántas barras de piel lleva, o pregunte al ingeniero qué barras pueden parar o doblarse ahí.
+
+**Barras de vigas junto a las de pilares.** Con {{ui:Barras de vigas junto a las de pilares}} puesto, una barra de viga que toparía con una barra vertical de un pilar se desplaza a un lado, lo menos posible, hasta dejar {{ui:Espacio libre a las barras del pilar, mm}}. Empieza en 5 mm. Ese dato es suyo, por las corrugas y las tolerancias: la norma no da ninguno. Los proyectos nuevos lo traen puesto; en uno anterior, elíjalo, y la ventana dice primero qué barras se desplazan y cuánto. Tres cosas no cambian nunca: las barras de esquina, que sostienen los dobleces de los cercos; la distancia libre que pide la norma entre las barras de una capa (ACI 318-19 25.2.1, lo mayor entre 25 mm y la barra); y, con ACI 318-19, la separación máxima de la tabla 24.3.2. Ejemplo: una viga de 300 mm con tres #7 abajo, sobre pilares de 400 con tres #8 en cada cara. La barra de en medio se desplaza 28.8 mm, y quedan 38.3 mm hasta la siguiente. Las comprobaciones lo dicen, y el plano de la viga da el lugar de cada barra desde el lado izquierdo de la sección. Como las barras quedan más juntas de un lado, un solape o una patilla puede pedir más longitud: la ventana lo dice antes de que usted acepte.
+
+**Lo que todavía ocupa el mismo lugar.** Donde ningún lugar sirve, no se mueve nada, y las comprobaciones de los dos elementos dicen qué barras, con qué elemento, cuántos mm y qué hay que decidir:
+
+- una barra de esquina contra una del pilar: cambie el ancho o el recubrimiento de la viga, o las barras del pilar;
+- una barra de en medio sin sitio: haga más ancha la viga o use menos barras;
+- las barras de piel, y las patillas de arriba de las barras del pilar contra las de arriba de la viga: pregunte al ingeniero;
+- dos vigas en una misma línea que terminan en el mismo pilar: sus barras llegan al lado opuesto en las mismas esquinas. Si deben seguir de largo, haga una sola viga: borre una y lleve el extremo de la otra hasta el último pilar.
+
+La [comprobación de interferencias](topic:clash-check) tiene entonces una regla más, armaduras contra armaduras, que las pone en lista una a una, con su marca, y va a cada una. En un proyecto anterior con reglas propias, añada usted esa regla.
 
 **Qué cambia en las comprobaciones.** Una viga cuyas barras se movieron tiene menos canto útil. Una viga de 600 mm con 40 mm de recubrimiento, cercos #3 y barras #6 arriba tiene 541 mm arriba; por debajo de otras barras #6 tiene 522 mm. Las comprobaciones dicen las dos cifras, y la separación de los cercos va por el menor de los dos cantos. Dígaselo a su ingeniero: la resistencia de la viga no se comprueba en esta pestaña.
 
 Donde un solape cae dentro de un pilar no hay cercos alrededor, así que con ACI 318-19 los solapes de esa cara pueden ser más largos. Las comprobaciones lo dicen. Es mejor mover el solape: vea [Dónde van los solapes](topic:reinforced-concrete#where-the-laps-go).
 
-No se comprueba: si los cercos del pilar bastan dentro del nudo (ACI 318-19 15.3.1), la resistencia del nudo, los ganchos y las barras del pilar contra las barras de las vigas, las barras de dos vigas en una misma línea que terminan en el mismo pilar, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay pilar. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
+No se comprueba: si los cercos del pilar bastan dentro del nudo (ACI 318-19 15.3.1), la resistencia del nudo, los cercos y estribos contra las barras de otro elemento (se atan donde quepan), los solapes de un pilar contra las esperas o el pilar de abajo, el tamaño del árido, que 25.2.1 también pide, las vigas que no están a nivel, ni las vigas que se cruzan donde no hay pilar. Las vigas que se cruzan a un ángulo que no es de 90° se dejan como están, con una advertencia.
 
 ## Las comprobaciones
 
@@ -219,7 +230,7 @@ El plano de cada elemento también da su volumen, con lo que se cuenta en los el
 
 Elija {{ui:Salida}} › {{ui:Más}} › {{ui:Planos de armado}}, {{ui:Planos de armado}} en la pestaña {{ui:Hormigón}}, o {{ui:Plano de taller}} junto a un elemento. Cada elemento obtiene una hoja con un alzado (una planta, en el caso de una losa) que muestra cada barra y su marca, las zonas de estribos o cercos y los solapes acotados, y una sección en el centro; después, las hojas de tablas de doblado enumeran cada marca con un croquis de su forma, sus dimensiones, la cantidad, la longitud de corte y el peso.
 
-En una viga que pasa por pilares se acota cada vano libre, y la sección es del primer vano. {{ui:Planos de los pilares}}, en {{ui:Norma de cálculo y materiales}}, coloca el plano de un pilar con sus nombres y cotas fuera de las barras, y las dos vistas juntas. Los proyectos nuevos lo traen; en uno anterior, elíjalo usted.
+En una viga que pasa por pilares se acota cada vano libre, y la sección es del primer vano. {{ui:Planos del hormigón}}, en {{ui:Norma de cálculo y materiales}}, coloca el plano de un pilar con sus nombres y cotas fuera de las barras y las dos vistas juntas, y el de una viga con sus nombres, solapes, cotas y notas sin encimarse. Los proyectos nuevos lo traen; en uno anterior, elíjalo usted.
 
 Las hojas se generan a partir del modelo cada vez, y de nuevo tras cada cambio mientras la ventana esté abierta: el cajetín lleva la referencia del modelo. Guarde {{ui:Esta hoja en PDF}} o {{ui:Todas las hojas en PDF}}.
 
