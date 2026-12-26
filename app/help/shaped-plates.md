@@ -34,7 +34,7 @@ Holes are added under {{ui:Holes}} as on any plate: x from the plate's start, y 
 
 ## Weld plates into one assembly
 
-Select the parts ({{key:Shift}}+click), set {{ui:Fillet weld (mm)}} and choose {{ui:Weld into one assembly}}. The heaviest part leads: the assembly has one mark and one assembly drawing. {{ui:Take the assembly apart}} undoes it. For a welded I-beam with a sloping web, use [Tapered beam](topic:tapered-beam).
+Select the parts ({{key:Shift}}+click), set {{ui:Fillet weld (mm)}} and choose {{ui:Weld into one assembly}}. The heaviest part leads: the assembly has one mark and one assembly drawing. The weld is counted where each part touches the leading one; its properties say how long that is, or why none is counted. {{ui:Take the assembly apart}} undoes it. For a welded I-beam with a sloping web, use [Tapered beam](topic:tapered-beam).
 
 ## To the shop
 

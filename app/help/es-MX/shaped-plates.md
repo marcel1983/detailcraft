@@ -2,7 +2,7 @@
 title: Placas de cualquier forma
 summary: Dibuje una placa por su contorno, con arcos, agujeros y recortes, cambie sus esquinas después y envíela al taller.
 keywords: placa, contorno, forma, placa de forma libre, polígono, trapecio, placa de nudo, arco, radio, recorte, esquina, puntos, placa por contorno, dxf, archivo de corte, nc
-from: d2297729
+from: d036198b
 ---
 
 Una placa puede ser cualquier contorno cerrado: bordes rectos y arcos, agujeros redondos y recortes. Su peso se toma de la forma real, y dos placas reciben la misma marca de parte solo cuando son la misma pieza.
@@ -33,7 +33,7 @@ Los agujeros se agregan en {{ui:Agujeros}} como en cualquier placa: x desde el i
 
 ## Soldar placas en un solo ensamblaje
 
-Seleccione las piezas ({{key:Shift}}+clic), fije la {{ui:Soldadura de filete (mm)}} y elija {{ui:Soldar en un solo ensamblaje}}. La pieza más pesada manda: el ensamblaje tiene una marca y un plano de ensamblaje. {{ui:Desarme el ensamblaje}} lo deshace. Para una viga en I soldada con el alma inclinada, use [Viga de canto variable](topic:tapered-beam).
+Seleccione las piezas ({{key:Shift}}+clic), fije la {{ui:Soldadura de filete (mm)}} y elija {{ui:Soldar en un solo ensamblaje}}. La pieza más pesada manda: el ensamblaje tiene una marca y un plano de ensamblaje. La soldadura se cuenta donde cada pieza toca la principal; sus propiedades dicen cuánto mide, o por qué no se cuenta ninguna. {{ui:Desarme el ensamblaje}} lo deshace. Para una viga en I soldada con el alma inclinada, use [Viga de canto variable](topic:tapered-beam).
 
 ## Al taller
 

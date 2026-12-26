@@ -123,6 +123,7 @@ import { bandOf, besideArc, curvedPrims, laidStraight } from './curve-view.js'; 
 import { formed, sideLoop, turnAt } from './bend.js';   // a plate bent on a press brake
 import { idNumbers } from './history/ids.js';
 import { saysOf } from './mark-notes.js';
+import { fillerNotes } from './weld-notes.js';   // the filler metal of the welds
 import { paintNotes } from './paint-notes.js';   // where a piece gets no paint
 import { spanNotes, putSpan } from './beam-ends.js';   // how far a beam's supports are apart, and its set-backs
 import { usesProduction, withoutProduction } from './prod-rec.js';
@@ -1495,7 +1496,7 @@ const formNotes = (built, marks, G) => (built.forms ? [...[...new Map([G.main, .
 /** The notes on material and finish, once per mark, and where the pieces of the row get no paint. before: how far the sheet's dimensions start before the main part. */
 function finishNotes(built, marks, G, row, before) {   // before: none on the stacked views, whose figures start at the cut end
   const { main } = G;
-  return [...[...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => saysOf(marks, q, mark).map((s) => mark + ': ' + s)).concat(assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark })))), ...formNotes(built, marks, G), ...(said('paint') ? paintNotes({ state: MODEL.state, built, marks }, row, { before, cut: before === undefined }) : [])];
+  return [...[...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].flatMap(([mark, q]) => saysOf(marks, q, mark).map((s) => mark + ': ' + s)).concat(assemblyNotes([...new Map([main, ...G.subs].map((q) => [marks.partMark.get(q.id), q]))].map(([mark]) => ({ part: built.byId.get(marks.parts.find((g) => g.mark === mark)?.ids[0]) || main, mark })))), ...formNotes(built, marks, G), ...(said('filler') ? fillerNotes({ state: MODEL.state, built, marks }, row) : []), ...(said('paint') ? paintNotes({ state: MODEL.state, built, marks }, row, { before, cut: before === undefined }) : [])];
 }
 
 /**

@@ -4,6 +4,7 @@
  * the tapered welded I-beam tool and its sizes, and welding parts into one assembly. mountPlateUi(ctx) is called once by
  * start(); every edit goes through ctx.edit (one undo step).
  */
+import { contactOf } from './weld-contact.js';
 import { el } from './ui-util.js';
 import { t as tr } from './i18n.js';
 import { commitBoxes } from './num-box.js';
@@ -246,6 +247,8 @@ export function mountPlateUi(ctx) {
   }
 
   // ---- assemblies and the tapered beam's sizes ----
+  /** How long that weld is taken to be, or why it is not (weld-contact.js). */
+  const touchNote = (m) => { const w = ST.built.welds.find((x) => x.member && x.between[1] === m.id); if (!w) return []; const c = contactOf(w, ST.built); return [el('p', { className: 'dc-note span' + (c.why ? ' dc-warn' : ''), dataset: { asmTouch: c.why || 'ok' } }, c.why ? tr('weld.touch.' + c.why) + '.' : tr('asm.weld.length', { l: String(Math.round(c.mm)) }))]; };
   const mainOfAsm = (m) => m.attach || m.id;
   const partsOfAsm = (mainId) => ST.model.state.members.filter((q) => q.id === mainId || q.attach === mainId);
   function assemblyProps(m) {
@@ -270,7 +273,7 @@ export function mountPlateUi(ctx) {
       out.push(el('div', { className: 'dc-block', dataset: { assembly: '' } },
         el('p', { className: 'dc-sub' }, tr('asm.title', { mark: ST.marks.asmMark.get(mainId) || '', n: parts.length, kg: kg.toFixed(2) })),
         // the weld "Weld into one assembly" gave it; a built-up member's are among its own sizes
-        ...(m.attach && !m.role ? [el('div', { className: 'dc-props' }, ...field(tr('asm.f.weld'), numIn(m.weld || 0, (v) => { if (edit(tr('asm.undo.weld'), (tx) => tx.setAttach([m.id], m.attach, v))) print(v > 0 ? tr('asm.weld.set', { size: v }) : tr('asm.weld.none')); }, { id: 'dc-asm-own-weld', min: 0, max: 100 })))] : []),
+        ...(m.attach && !m.role ? [el('div', { className: 'dc-props' }, ...field(tr('asm.f.weld'), numIn(m.weld || 0, (v) => { if (edit(tr('asm.undo.weld'), (tx) => tx.setAttach([m.id], m.attach, v))) print(v > 0 ? tr('asm.weld.set', { size: v }) : tr('asm.weld.none')); }, { id: 'dc-asm-own-weld', min: 0, max: 100 })), ...touchNote(m))] : []),
         el('div', { className: 'dc-actions' },
           button(tr('asm.select'), () => setSelection(parts.map((q) => ({ kind: 'member', id: q.id }))), { data: { asmSelect: '' } }),
           button(tr(m.attach ? 'asm.leave' : 'asm.apart'), () => { if (edit(tr('asm.undo.apart'), (tx) => tx.setAttach(m.attach ? [m.id] : parts.map((q) => q.id).filter((id) => id !== mainId), null))) print(tr('asm.apart.done')); }))));
