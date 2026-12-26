@@ -2,12 +2,12 @@
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la hoja que compra, y obtenga el cuerpo de un tanque de acero soldado en placas roladas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior, anillos rigidizadores y aberturas. Con una norma elegida, se calculan los espesores que deje vacíos.
 keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, viento, velocidad del viento, sismo, sísmico, terremoto, anexo e, oleaje, volteo, deslizamiento, anclajes, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa rolada, registro, boca de hombre, manhole, boquilla, cople, manguito, abertura, brida, tapa, placa de refuerzo
-from: ddf1e823
+from: 39f9cd7c
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa rolada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa rolada](topic:rolled-and-twisted-plates).
 
-También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo superior**, los **anillos rigidizadores** y los [anclajes con sus silletas](topic:tank-anchors). Dibuja [tres planos del tanque](topic:tanks#the-sheets-of-the-tank) y escribe su [memoria de cálculo](topic:tanks#the-calculation-report). Las [aberturas](topic:tanks#manholes-nozzles-and-couplings) (registros, boquillas y coples) se agregan desde una lista. El techo y las escaleras todavía no están.
+También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo superior**, los **anillos rigidizadores** y los [anclajes con sus silletas](topic:tank-anchors). Dibuja [los planos del tanque](topic:tanks#the-sheets-of-the-tank) y escribe su [memoria de cálculo](topic:tanks#the-calculation-report). Las [aberturas](topic:tanks#manholes-nozzles-and-couplings) (registros, boquillas y coples) se agregan desde una lista. El techo y las escaleras todavía no están.
 
 ## Hacer uno
 
@@ -39,7 +39,7 @@ Con API 650 (13.ª edición, marzo de 2020, con la errata 1) o ANSI/AWWA D100-21
 - Sin norma no se calcula nada, y el formulario dice que nadie revisó los espesores.
 
 :::warning
-Es una ayuda, no una aprobación. La presión o el vacío, el refuerzo de las aberturas, la cimentación y más quedan **sin revisar**, y [el viento](topic:tanks#the-wind) y [el sismo](topic:tanks#the-earthquake) solo se revisan cuando alguien los da: el formulario los lista cada vez. El ingeniero responsable decide qué edición de la norma necesita el tanque, y tiene que revisarlo.
+Es una ayuda, no una aprobación. La presión o el vacío, las cargas de la tubería en las aberturas, la cimentación y más quedan **sin revisar**, y [el viento](topic:tanks#the-wind) y [el sismo](topic:tanks#the-earthquake) solo se revisan cuando alguien los da: el formulario los lista cada vez. El ingeniero responsable decide qué edición de la norma necesita el tanque, y tiene que revisarlo.
 :::
 
 ## El viento
@@ -157,7 +157,7 @@ La resistencia de estas soldaduras queda **sin revisar**. La del ángulo superio
 
 ## Registros, boquillas y coples
 
-Abra {{ui:Aberturas: registros, boquillas, coples}} en el formulario y elija uno de los botones, como **+ Registro de 600 mm** o **+ Boquilla NPS 4**. Entra donde hay lugar: a la altura mínima de su tamaño y en el ángulo libre más cercano a 0°. Si el formulario todavía no está completo, el lugar se busca con lo que ya se sabe, y la línea de abajo lo dice: véalo otra vez al final. Después dé a cada una su nombre, tamaño, altura, ángulo y saliente.
+Abra {{ui:Aberturas: registros, boquillas, coples}} en el formulario y elija uno de los botones, como **+ Registro de 600 mm** o **+ Boquilla NPS 4**. Entra donde hay lugar: a la altura mínima de su tamaño y en el ángulo libre más cercano a 0°. Si el formulario todavía no está completo, el lugar se busca con lo que ya se sabe, y la línea de abajo lo dice: véalo otra vez al final. Después dé a cada una su nombre, tamaño, altura, ángulo y saliente. {{ui:Medidas por familia}} da cada medida de las tablas con su agujero, placa de refuerzo, brida y altura mínima, para el primer anillo y su sobreespesor por corrosión, y su **+** agrega una. Cada abertura tiene su renglón: púlselo para abrir o cerrar sus datos.
 
 - Las **alturas** van del borde inferior del cuerpo al centro. Los **ángulos** van contra las agujas del reloj desde el 0° del tanque. El **saliente** va de la cara exterior del cuerpo a la cara de la brida; vacío, toma el usual.
 - Con **API 650, 13.ª edición**, lo demás sale de sus tablas métricas: cuello, agujero del cuerpo, placa de refuerzo, brida, pernos, tapa y filetes. La tapa de un registro se calcula con el líquido (5.7.5.6). Puede escribir cualquiera en {{ui:Medidas propias (vacío: las de la tabla)}}; si alguna es menor que lo que pide la norma, el formulario lo dice.
@@ -169,15 +169,28 @@ Para cada una el programa hace el agujero en la placa del cuerpo, la placa de re
 **Dónde queda.** La tabla debajo del formulario, que también está en la memoria de cálculo, da la distancia libre desde el borde de su soldadura hasta la costura vertical, las horizontales, la soldadura del fondo, y la silleta, el anillo y la abertura más cercanos, junto a lo que pide la norma. Si queda muy cerca de una costura, el formulario dice por cuánto y qué ángulo o altura está libre, y la hace como usted la escribió. Lo que no se puede hacer se rechaza, también con el lugar libre: sobre una costura, en una silleta o un anillo, encima de otra abertura o fuera del borde del cuerpo.
 
 :::warning
-El **área de refuerzo no se revisa**, tampoco las cargas de la tubería, los pernos ni los empaques. Las placas de refuerzo tienen las medidas de las tablas. El ingeniero tiene que revisarlas.
+Las cargas de la tubería, los pernos y los empaques **no se revisan**. El ingeniero tiene que revisarlos, y también el refuerzo que sigue.
 :::
+
+### El área de refuerzo
+
+Un agujero le quita acero al cuerpo, y el acero que lo rodea tiene que compensarlo. Con **API 650, 13.ª edición**, el programa lo calcula para cada abertura de más de NPS 2 (5.7.2), y lo muestra en el formulario, en la memoria de cálculo con sus pasos y en el plano de las aberturas:
+
+- **Lo que se pide:** el diámetro del agujero por el espesor que el cuerpo necesita a esa altura, con el líquido, en la prueba con agua y en un sismo si usted lo da. Antes se quita el sobreespesor por corrosión.
+- **Lo que hay:** lo que le sobra al cuerpo junto al agujero, la placa de refuerzo, y el cuello cerca del cuerpo. Cada uno cuenta solo dentro de los límites del artículo, y un acero más débil cuenta menos.
+- **Las soldaduras** que unen la placa de refuerzo y el cuello tienen que llevar esa carga. Con un sismo su resistencia no se revisa, y la lista de lo que no se revisó lo dice.
+- **El agujero más grande sin placa de refuerzo** se dice para cada una.
+
+Si no alcanza, el formulario dice cuánto falta y qué espesor o diámetro de placa de refuerzo bastaría. Esa placa se probó antes donde está la abertura: si ahí no cabe por las costuras, el fondo, las silletas u otras aberturas, el formulario dice qué estorba y en qué ángulo cabe. **Nunca cambia lo que usted escribió**: escríbalo usted en {{ui:Medidas propias (vacío: las de la tabla)}}. Si solo se puede decir en parte, porque no se conoce el acero del cuerpo o del cuello, o una medida, dice {{ui:Sin revisar}}.
+
+Si el refuerzo de dos aberturas se junta, nada se cuenta dos veces: a la que le falta se le dice que se aleje.
 
 - La memoria da también lo mínimo que pide API 650 para cada abertura, con su tabla o artículo, y cómo salen la tapa y la brida de un registro (5.7.5.6).
 - Con placa de refuerzo, el agujero del cuerpo es al menos 13 mm más ancho que el cuello (figura 5.7b). El símbolo de la soldadura entre los dos da esa abertura real como su raíz: la placa de refuerzo queda detrás.
 - Las bridas de las boquillas son anillos cortados de placa con las medidas de API 650 (tabla 5.8a). La norma toma las de ASME B16.5 si el comprador no dice otra cosa (5.7.6.1): confírmelo antes de cortarlas o comprarlas.
 - Dos placas de refuerzo muy juntas necesitan una sola para las dos, y eso no se hace: mueva una.
 - A partir de cierto espesor, la placa con su abertura necesita tratamiento térmico (5.7.4). El formulario dice cuándo, y eso queda para el ingeniero.
-- **Todavía no se hacen:** manijas, empaques, la bisagra o el pescante de una tapa pesada, caras realzadas, roscas de los coples, boquillas bajas que tocan el fondo, puertas de limpieza, aberturas sobre una costura, boquillas de más de NPS 24, ni un plano con los detalles de cada abertura.
+- **Todavía no se hacen:** manijas, empaques, la bisagra o el pescante de una tapa pesada, caras realzadas, roscas de los coples, boquillas bajas que tocan el fondo, puertas de limpieza, aberturas sobre una costura, ni boquillas de más de NPS 24. La brida de 5 agujeros de 4 in. de los tanques atornillados (API 12B, AWWA D103) no está en la tabla.
 - Hasta 40 aberturas en un tanque y 12 en una placa.
 
 ## Los planos del tanque
@@ -187,6 +200,7 @@ Salen con los demás planos. Para el tanque 1:
 - **`TK-1.1`, general.** La elevación vista desde 270°, y la planta con sus grados, la flecha del norte y las costuras verticales del primer anillo. Al lado, los datos y quién los dio, la tabla de los anillos, los pesos y la capacidad; debajo, las notas, lo que no cumple, lo que el comprador tiene que aprobar (como una placa en pulgadas en lugar de una métrica) y lo que no se revisó.
 - **`TK-1.2`, cuerpo desarrollado.** El cuerpo extendido, **visto desde afuera**: cada placa con su marca, las costuras, las alturas y los espesores, el ángulo superior, los anillos rigidizadores, las aberturas y una escala de grados. Los ángulos van contra las agujas del reloj vistos desde arriba, así que crecen hacia la derecha. La distancia de cada costura desde 0° se mide por la cara exterior de su propio anillo, al centro de la costura: márquela ahí con una cinta. Las juntas van en corte, con los símbolos de sus soldaduras. Las cifras debajo del cuerpo son las costuras del primer anillo, y las de encima, las del anillo superior; las demás están en la tabla. La marca que no cabe en su placa está a la derecha, junto a su anillo. En una hoja pequeña las juntas y las notas que no caben van en una segunda, `TK-1.2-2`, y la primera lo dice. Con aberturas, su tabla da la placa, el ángulo, la distancia desde 0°, la altura y el agujero de cada una, con las marcas de sus piezas; si no cabe, va en una hoja aparte.
 - **`TK-1.3`, fondo**, solo si el tanque lo tiene.
+- **`TK-1.7`, aberturas**, solo si las tiene, con un plano más si no caben (`TK-1.7-2`). Cada una va en corte por su centro y vista desde afuera, con su cuello, placa de refuerzo, agujero testigo, brida, tapa, agujeros de pernos, soldaduras y cotas, y un detalle más grande del cuello en el cuerpo. Las iguales se dibujan una vez, con cuántas son, y el cuadro las nombra todas. Las más grandes, como un registro de 900 mm, se dibujan más grandes en un plano después de los otros. El cuadro da las medidas, los pernos, el área pedida y la que hay.
 - **`TK-1.6`, plano de anclajes**, solo si los tiene: vea [El plano de anclajes](topic:tank-anchors#the-anchor-plan).
 
 Un tanque hecho con una versión anterior recibe los dos primeros al abrir {{ui:Planos}}. Los demás planos conservan su número y su revisión.

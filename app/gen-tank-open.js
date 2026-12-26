@@ -22,6 +22,8 @@ import { getProfile, plateName } from './profiles.js';
 import { sizeOf, gapsFor, GASKET, TELLTALE } from './tank/openings.js';
 import { standing, wrongIn, freeAngle, freeHeight, pipeName, newOpening } from './tank-open.js';
 import { openName, hitText, wayOut, partName, withOpenings, openFails, unreadText } from './tank/open-words.js';
+import { openAreas } from './tank-open-area.js';
+import { LEAST_RING } from './tank/open-area.js';
 import { chairYield } from './tank-anchor.js';
 import { legsOf, ringLegs } from './tank-settle.js';
 import { apiOf, findSteel } from './tank/values.js';
@@ -42,6 +44,12 @@ export function openSize(o, rec, { ts, stats }) {
 /** One opening as the others see it: how far it reaches. */
 const reach = (o, S, t, rec) => { const leg = S.pad ? S.weld.pad : S.weld.neck, R = (S.pad ? S.pad.d : S.od) / 2 + leg, W = Math.max(S.weld.pad, S.weld.neck), padded = !!S.pad; return { tag: o.tag, z: o.z, at: o.at, R, F: S.flange ? S.flange.od / 2 : S.od / 2, J: S.flange ? S.proj - S.flange.t : 0, W, padded, gaps: gapsFor({ code: rec.code, method: rec.method, t, W, padded }) }; };
 
+/** Sizes that cannot be put together, whoever gave them, in a shell of this inside radius: [key of 'gen.tank.open.odd.', the least projection], or null. */
+function oddOf(S, Rin) {
+  const F = S.flange, P = S.pad, R0 = S.od / 2, least = (P?.t ?? 0) + S.weld.neck + (F ? S.weld.back + F.t : 0) + 5;
+  const odd = S.bore < 5 ? 'bore' : R0 > Rin * 0.6 || (P && P.d > Rin * 1.6) ? 'wide' : P && P.d < P.bore + LEAST_RING ? 'pad' : F && (F.bc + F.hole + 6 > F.od || F.bc - F.hole < F.bore + 2 * S.weld.back) ? 'flange' : F && F.bc * Math.sin(Math.PI / F.n) < F.hole * 1.5 ? 'bolts' : F && F.back >= F.t ? 'thin' : S.proj < least ? 'short' : ''; return odd ? [odd, least] : null;
+}
+
 export function openWays(rec, stats, { D, ts, profileOf, foot = 0 }) {
   const list = rec.open?.list || [], all = list.map((o) => { const q = openSize(o, rec, { ts, stats }); return q.S.lacks.length ? null : reach(o, q.S, q.t, rec); }); let z = 0;
   const rows = rec.courses.map((c, i) => { const z0 = z; z += c.h; return { z0, z1: z, seams: Array.from({ length: stats.n }, (_, j) => stats.turn(i) + stats.step * j) }; }), bands = [], C = stats.chairs;
@@ -59,9 +67,7 @@ export function buildTankOpen(K, rec, { D, ts, stats, set }) {
     function free() { if (known) return known; if (!w.me) return { at: null, z: null }; const low = S.low ?? 0, ok = o.z >= low - 0.05, at = ok ? freeAngle(o, w.me, w.all) : null; if (at !== null) return (known = { at, z: null }); const h = freeHeight(o, w.me, w.all, low, there); if (h !== null) return (known = { at: null, z: h }); for (let q = Math.ceil(Math.max(low, w.me.R, 50) / 50) * 50; q < stats.high; q += 50) { const p = there(q), a = p ? freeAngle({ ...o, z: q }, p.me, p.all) : null; if (a !== null) return (known = { at: a, z: q }); } return (known = { at: null, z: null }); }
     if (S.lacks.length) { K.say('tank-opening', { name, why: lacking(S.lacks, api, stats), do: '' }, true); continue; }
     const Ro = r + w.t / 2, Rin = r - w.t / 2, R0 = S.od / 2, F = S.flange, P = S.pad, tp = P?.t ?? 0;
-    // sizes that cannot be put together, whoever gave them
-    const odd = S.bore < 5 ? 'bore' : R0 > Rin * 0.6 || (P && P.d > Rin * 1.6) ? 'wide' : P && P.d < P.bore + 40 ? 'pad' : F && (F.bc + F.hole + 6 > F.od || F.bc - F.hole < F.bore + 2 * S.weld.back) ? 'flange' : F && F.bc * Math.sin(Math.PI / F.n) < F.hole * 1.5 ? 'bolts' : F && F.back >= F.t ? 'thin' : S.proj - (F?.t ?? 0) < tp + S.weld.neck + (F ? S.weld.back : 0) + 5 ? 'short' : '';
-    if (odd) { stop(tr('gen.tank.open.odd.' + odd, { d: mm(tp + S.weld.neck + (F ? S.weld.back + F.t : 0) + 5) }), ''); continue; }
+    const odd = oddOf(S, Rin); if (odd) { stop(tr('gen.tank.open.odd.' + odd[0], { d: mm(odd[1]) }), ''); continue; }
     const at = standing(o, w.me, w.all); if (at.hits.length) { stop(at.hits.map((g) => hitText(g, sys, tr)).join(' ')); continue; }
     // the plate it is in, its hole there
     const j = Math.floor(mod(o.at - stats.turn(w.c), 360) / stats.step + 1e-9) % stats.n, plate = `C${w.c + 1}.${j + 1}`, M = K.by.get(plate), len = rows[w.c].z1 - rows[w.c].z0, inside = mod(o.at - stats.turn(w.c), 360) - j * stats.step, ops = M.shell.ops ||= [];
@@ -105,9 +111,9 @@ export function buildTankOpen(K, rec, { D, ts, stats, set }) {
     if (wrongIn(at) || (S.low !== null && o.z < S.low - 0.05)) q.free = free(); out.push(q);
   }
   for (const [key, b] of before) { const q = K.by.get(key), V = shellOf(q.shell, b.len, b.t); if (!V.bad) stats.courses[b.c].kg -= (b.A - V.area) * K.profileOf(q.profile).t * STEEL; }
-  stats.open = out; if (!out.length || K.problems.some((p) => p.hard)) return; if (stats.calc) stats.calc = withOpenings(stats.calc, out);
+  stats.open = out; if (!out.length || K.problems.some((p) => p.hard)) return; openAreas(out, rec, { D, ts, stats, placeAt: (o) => { const q = ways(o); return { ...q, odd: q.me ? oddOf(q.S, r - q.t / 2) : null }; } }); if (stats.calc) stats.calc = withOpenings(stats.calc, out);
   const fails = openFails(out, sys, (k) => k).length; if (fails) K.say('tank-opening-bad', { n: fails }); const typed = out.filter((q) => unreadText(q, tr)); if (typed.length) K.say('tank-opening-own', { list: typed.map((q) => `${q.tag} (${unreadText(q, tr)})`).join('; ') }); if (!api) K.say('tank-opening-unread');
-  K.say('tank-opening-left', {}); if (out.some((q) => q.kind === 'noz') && api) K.say('tank-opening-flange'); if (out.some((q) => q.kind === 'cpl')) K.say('tank-opening-coupling'); const heavy = out.filter((q) => q.coverKg > COVER_KG); if (heavy.length) K.say('tank-opening-heavy', { list: heavy.map((q) => `${q.tag} (${Math.round(q.coverKg)} kg)`).join(', '), max: COVER_KG });
+  const left = out.filter((q) => !q.area || q.area.ok === null); K.say(left.length ? 'tank-opening-left' : 'tank-opening-left-made', left.length ? { list: left.map((q) => q.tag).join(', ') } : {}); if (out.some((q) => q.kind === 'noz') && api) K.say('tank-opening-flange'); if (out.some((q) => q.kind === 'cpl')) K.say('tank-opening-coupling'); const heavy = out.filter((q) => q.coverKg > COVER_KG); if (heavy.length) K.say('tank-opening-heavy', { list: heavy.map((q) => `${q.tag} (${Math.round(q.coverKg)} kg)`).join(', '), max: COVER_KG });
   const heat = out.filter((q) => q.heat); if (heat.length) K.say('tank-opening-heat', { list: heat.map((q) => q.tag).join(', ') });
 }
 /**

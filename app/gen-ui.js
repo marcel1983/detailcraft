@@ -122,6 +122,7 @@ export function mountGen(ctx) {
       function openings() {
         return openList(draft, { selectIn, textIn, field, materialOptions, print, change: (at) => { fill(); soon(); if (at) fields.querySelector(at === 'add' ? '[data-open-add] button' : `[data-gen-field="${at}"]`)?.focus(); },
           bad, refuse: wrong,
+          plate: () => { const r = rec(); return (r && buildGen(r, buildOpts(s, r, profileOf)).stats?.courses?.[0]?.t) || null; },
           spot: (k, size) => { const r = rec(); return !!r && openPlace(k, size, r, (q) => buildGen(q, buildOpts(s, q, profileOf)), profileOf); } });
       }
       /** The place from the model's own lines: two crossings for a truss, a grid for frames. */
