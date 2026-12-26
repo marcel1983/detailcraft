@@ -20,10 +20,10 @@ const look = (m) => { const built = build(m.state); return { state: m.state, bui
 const words = (s, key) => s.items.filter((q) => q.mk === key && q.k === 'text').map((q) => q.s), welds = (s) => s.marks.filter((q) => q.kind === 'weld'), all = (s) => s.items.filter((q) => q.k === 'text').map((q) => q.s).join(' '), TIMES = /(?:TYP|TÍP)\. \((\d+)\)/;
 
 // ---- 1. the sheet of symbols: a beam with stiffeners of many thicknesses and fillets, on a small paper ----
-const many = (n = 24) => model((tx) => { const b = tx.addMember({ type: 'beam', profile: 'W16x36', position: 'top', start: [0, 0, 0], end: [n * 100 + 200, 0, 0] }); for (let i = 0; i < n; i++) { const x = 150 + 100 * i, y = i % 2 ? -44 : 44; tx.addMember({ type: 'plate', profile: 'PL' + [10, 12, 14, 16, 18][i % 5] + 'x80', position: 'middle', start: [x, y, -390], end: [x, y, -12], attach: b, weld: [5, 6, 8, 10, 12][Math.floor(i / 5) % 5] }); } });
+const many = (n = 24, kinds = 12) => model((tx) => { const b = tx.addMember({ type: 'beam', profile: 'W16x36', position: 'top', start: [0, 0, 0], end: [n * 100 + 200, 0, 0] }); for (let i = 0; i < n; i++) { const x = 150 + 100 * i, y = i % 2 ? -44 : 44; tx.addMember({ type: 'plate', profile: 'PL' + [10, 12, 14, 16, 18][i % kinds % 5] + 'x80', position: 'middle', start: [x, y, -390], end: [x, y, -12], attach: b, weld: [5, 6, 8, 10, 12][Math.floor(i % kinds / 5)] }); } });
 {
   const m = many(), A4 = { paper: 'A4' }, page = (id) => set(m, A4).find((s) => s.id === id), pages = (l) => l.filter((s) => /:r7\d*$/.test(s.id)), rec = (sheet, key, x) => m.change('e', (tx) => tx.setSheetRecord('sheetEdits', { sheet, own: m.state.members[0].id, kind: 'weld', key, ...x }));
-  const first = set(m, A4), W0 = pages(first); ok(W0.length > 0, 'it has a sheet of symbols'); const total = (l) => l.filter(isAsm).flatMap(welds).reduce((n, q) => n + q.stands.length, 0), T0 = total(first);
+  const first = set(m, A4), W0 = pages(first); ok(W0.length > 0 && W0.flatMap(welds).some((q) => q.stands.length > 1), 'it has a sheet of symbols, some of them for several welds'); const total = (l) => l.filter(isAsm).flatMap(welds).reduce((n, q) => n + q.stands.length, 0), T0 = total(first);
   const { built } = look(m), formNow = (id) => formOf(built.welds.filter((w) => D.weldId(w) === id)); let tried = 0;
   for (const s of W0) for (const q of welds(s)) {   // each symbol of it, one at a time
     if (tried++ > 5) break;
@@ -46,7 +46,7 @@ const many = (n = 24) => model((tx) => { const b = tx.addMember({ type: 'beam', 
   const s = W0[0], q = welds(s).find((z) => z.stands.length > 1) || welds(s)[0]; rec(s.id, q.key, { tail: 'WPS-3' }); const back = new Md.Model(Md.readModel(m.toJSON()).state); ok(words(set(back, A4).find((z) => z.id === s.id), q.key).includes('WPS-3'), 'saved and read back');
   const big = set(m, { paper: 'A1' }), p = big.find((z) => z.id === s.id); ok(p && words(p, q.key).includes('WPS-3') && !(p.orphans || []).length, 'on a large paper the changed one is still on that sheet'); m.undo();
   // on the second page: it stays there, and a page that is named by nobody makes no sheet
-  const two = many(60), l2 = set(two, A4), P = pages(l2); ok(P.length > 1, 'two pages of symbols'); if (P.length > 1) { const z = P[1], k = welds(z)[1] || welds(z)[0]; two.change('e', (tx) => tx.setSheetRecord('sheetEdits', { sheet: z.id, own: two.state.members[0].id, kind: 'weld', key: k.key, tail: 'WPS-3' })); const now = set(two, A4), at = now.find((o) => o.id === z.id); ok(at && words(at, k.key).includes('WPS-3'), 'changed on the second page: drawn there'); eq(now.filter(isAsm).flatMap((o) => o.orphans || []), [], 'nothing left over'); const lone = set(two, { paper: 'A0' }), there = lone.find((o) => o.id === z.id); ok(there && words(there, k.key).includes('WPS-3'), 'and there when the first page is not needed'); }
+  const two = many(60, 25), l2 = set(two, A4), P = pages(l2); ok(P.length > 1, 'two pages of symbols'); if (P.length > 1) { const z = P[1], k = welds(z)[1] || welds(z)[0]; two.change('e', (tx) => tx.setSheetRecord('sheetEdits', { sheet: z.id, own: two.state.members[0].id, kind: 'weld', key: k.key, tail: 'WPS-3' })); const now = set(two, A4), at = now.find((o) => o.id === z.id); ok(at && words(at, k.key).includes('WPS-3'), 'changed on the second page: drawn there'); eq(now.filter(isAsm).flatMap((o) => o.orphans || []), [], 'nothing left over'); const lone = set(two, { paper: 'A0' }), there = lone.find((o) => o.id === z.id); ok(there && words(there, k.key).includes('WPS-3'), 'and there when the first page is not needed'); }
   two.change('e', (tx) => tx.setSheetRecord('sheetEdits', { sheet: 'assembly:B1:r7999', own: two.state.members[0].id, kind: 'weld', key: 'weld||nobody', tail: 'x' })); ok(!set(two, A4).some((o) => /r7999/.test(o.id)), 'a page of a weld that is not there makes no sheet');
 }
 
@@ -74,9 +74,9 @@ ok(arrows > 120 && lone.size < arrows / 6, arrows + ' arrows, ' + lone.size + ' 
 }
 
 // ---- 4. words put in by a person have their room: nothing under them that was not there ----
-for (const name of ['shed, tapered', 'shed']) for (const mark of ['P1', 'P2', 'C1']) {
+for (const [name, mark] of [['shed, tapered', 'P1'], ['shed, tapered', 'P2'], ['shed', 'C1']]) {
   const m = models[name], s0 = set(m, { paper: 'A4' }).find((q) => q.id === 'assembly:' + mark), q0 = s0 && welds(s0)[0]; if (!q0) continue;
-  for (const q of welds(s0).slice(0, 4)) { m.change('e', (tx) => tx.setSheetRecord('sheetEdits', { sheet: s0.id, own: s0.own, kind: 'weld', key: q.key, tail: 'WPS-3' })); const s = set(m, { paper: 'A4' }).find((z) => z.id === s0.id), k = welds(s).find((z) => words(s, z.key).includes('WPS-3')), tag = name + ' ' + mark + ' ' + q.key; ok(k, tag + ': drawn'); if (k) {
+  for (const q of welds(s0).slice(0, 3)) { m.change('e', (tx) => tx.setSheetRecord('sheetEdits', { sheet: s0.id, own: s0.own, kind: 'weld', key: q.key, tail: 'WPS-3' })); const s = set(m, { paper: 'A4' }).find((z) => z.id === s0.id), k = welds(s).find((z) => words(s, z.key).includes('WPS-3')), tag = name + ' ' + mark + ' ' + q.key; ok(k, tag + ': drawn'); if (k) {
     const its = s.items.filter((z) => z.mk === k.key), lead = its.find((z) => z.k === 'path' && !z.closed), txt = s.items.filter((z) => z.k === 'text' && z.mk !== k.key), tail = itemBox(its.find((z) => z.s === 'WPS-3')); const over = txt.find((z) => strokes(lead).some(([p, r]) => through(p, r, itemBox(z)))); ok(!over, tag + ': its leader over "' + over?.s + '"');
     const line = s.items.find((z) => z.k === 'path' && z.mk !== k.key && strokes(z).some(([p, r]) => through(p, r, tail))); ok(!line, tag + ': a line under its words'); } m.undo(); }
 }

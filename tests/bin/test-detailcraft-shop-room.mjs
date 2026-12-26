@@ -38,4 +38,9 @@ const FLANGE = [['top', 2925, -70], ['top', 2925, 70], ['top', 3075, -70], ['top
   const m = made(...shapes.flatMap(([p, L], i) => [FLANGE, BOTH].map((h, j) => column(p, L, h.map(([f, x, y]) => [f, x * L / 6000, /^(C|HSS|W8)/.test(p) ? Math.sign(y) * 25 : y]), (2 * i + j) * 2000)))); newer(m, true);
   for (const l of ['en', 'es-MX']) { speak(l); for (const paper of papers) for (const block of ['corner', 'side']) for (const s of shop(m, { paper, block })) { n++; const r = runsIn(s); ok(!r.length, [l, paper, block, s.title, s.profileName, s.length, JSON.stringify(s.scale)].join(' ') + ': ' + r); } } speak('en'); ok(n > 500, n + ' sheets');
 }
+{ // the words of the two views clear of each other: an angle with holes in both legs, where the title of the second leg stood over the total length on an upright sheet
+  const over = (s) => { const w = (v) => s.items.slice(0, s.cad.titleAt).filter((q) => q.k === 'text' && q.vw === v); return w('part').flatMap((a) => w('flange').filter((b) => { const p = itemBox(a), q = itemBox(b); return Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0) > 0.3 && Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0) > 0.3; }).map((b) => a.s + ' / ' + b.s)); };
+  const m = made(...[4000, 9000].map((L, i) => column('L6x6x1/2', L, [['web', 500, 20], ['web', L - 500, 20], ['bottom', 900, 20], ['bottom', L - 900, 20]], 1500 * i))); let was = 0; newer(m, true);
+  for (const l of ['en', 'es-MX']) { speak(l); for (const paper of PAPER_KEYS) for (const s of shop(m, { paper })) { const r = over(s); ok(!r.length && !runsIn(s).length, l + ' ' + paper + ' ' + s.length + ': ' + r + runsIn(s)); } } speak('en'); newer(m, false); for (const s of shop(m, { paper: 'A3-P' })) was += over(s).length; ok(was > 0, 'with the older way it stays as it was: ' + was);
+}
 console.log((fail ? 'FAILED ' : 'ok ') + pass + ' passed, ' + fail + ' failed'); process.exit(fail ? 1 : 0);

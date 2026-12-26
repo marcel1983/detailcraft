@@ -95,11 +95,12 @@ export function shopDrawing(part, info = {}) {
   return best;
 }
 const FITS = 9;
-/** How many words and lines of the views of a finished part drawing are on its title block, or off the sheet at its foot. */
+/** How many words and lines of the views of a finished part drawing are on its title block, off the sheet at its foot, or on words of the other view. */
 function intoTitle(s) {
   const at = s.cad?.titleAt; if (at === undefined || !s.views.some((v) => v.id === 'flange')) return 0;
   const tb = s.items.slice(at).filter((it) => it.k === 'path').map(itemBox), b = { x0: Math.min(...tb.map((q) => q.x0)) - 1, x1: Math.max(...tb.map((q) => q.x1)), y0: Math.min(...tb.map((q) => q.y0)), y1: Math.max(...tb.map((q) => q.y1)) + 1 };
-  return s.items.slice(0, at).filter((it) => it.vw === 'part' || it.vw === 'flange').map(itemBox).filter((q) => (q.x0 < b.x1 && q.x1 > b.x0 && q.y0 < b.y1 && q.y1 > b.y0) || q.y0 < 11).length;
+  const words = (vw) => s.items.slice(0, at).filter((it) => it.vw === vw && it.k === 'text').map(itemBox), under = words('flange');
+  return s.items.slice(0, at).filter((it) => it.vw === 'part' || it.vw === 'flange').map(itemBox).filter((q) => (q.x0 < b.x1 && q.x1 > b.x0 && q.y0 < b.y1 && q.y1 > b.y0) || q.y0 < 11).length + words('part').reduce((n, a) => n + under.filter((c) => a.x0 < c.x1 - 0.2 && a.x1 > c.x0 + 0.2 && a.y0 < c.y1 - 0.2 && a.y1 > c.y0 + 0.2).length, 0);
 }
 /** Is it the sheet that was issued last? Then it stays as it is until something else changes it. */
 const asIssued = (s, issues, id) => { const last = sheetLog(issues, id).at(-1); return !!last && [last.hash, last.plain].some((h) => h && (h === s.hash || h === s.drawnHash)); };
