@@ -61,9 +61,9 @@ export function quakeOf(v, S, D, { level, bottom, ring, wind }) {
     const lim = third ? TL : K.wave.at, imp = third && !api ? 1 : I, q = waveOf(lim, imp), dw = step('wave', `d = 0.42 D Af, Af = 1.5 SD1 ${imp === 1 && third ? '' : 'I '}/ Tc${q.long ? ` × ${third ? 'TL' : 4} / Tc` : ''}`, `0.42 × ${f2(d)} × 1.5 × ${f3(SD1)} ${imp === 1 && third ? '' : `× ${f2(imp)} `}/ ${f2(Tc)}${q.long ? ` × ${f2(lim)} / ${f2(Tc)}` : ''}`, 0.42 * d * q.A, uL, R.wave) * L;
     const strong = SDS >= K.wave.sds, first = w.group === 'sug1' || w.group === 'rc2', ask = third ? 'must' : first ? (api ? 'rec' : 'none') : strong ? 'must' : api ? 'rec' : 'none', part = third ? 1 : K.wave.part, need = ask === 'none' ? 0 : part * dw, have = Math.max(0, high - level.H0), s = { d: dw, ask, part, need, have, ok: ask !== 'must' || have + 0.5 >= need };
     if (api && third) { s.low = 0.42 * d * waveOf(lim, 1).A * L; if (!s.ok && have + 0.5 >= s.low) { s.ok = null; open.push('wave'); say('wave-doubt', { a: s.low, b: s.need }, R.wave); } }   // its equation has the factor of the group and its clause E.4.6.1 says 1.0
-    if (ask === 'rec' && have + 0.5 < need) say('wave-rec', { need, have }, R.wave); if (s.ok === false) { fail('wave', 'wave', { need, have }, R.wave); say('wave-else', {}, R.wave); } if (!api && ask !== 'none') say('wave-roof', {}, R.wave); out.wave = s;
+    if (ask === 'rec' && have + 0.5 < need) say('wave-rec', { need, have }, R.wave); if (s.ok === false) { fail('wave', 'wave', { need, have }, R.wave); say(api ? 'wave-else' : 'wave-else-d100', {}, R.wave); } if (!api && ask !== 'none') say('wave-roof', {}, R.wave); out.wave = s;
   };
-  if (free) { say('free', {}, R.free); if (api && third) sway(); return out; }
+  if (free) { if (api && v.roof === 'supported') say('free', {}, R.free); if (api && third) sway(); return out; }
 
   // ---- what moves: shell, roof, bottom, and the two parts of the liquid ----
   const stiff = w.stiff || [], z0 = []; let up = 0; for (const c of S.courses) { z0.push(up); up += c.h; }
@@ -149,7 +149,7 @@ export function quakeOf(v, S, D, { level, bottom, ring, wind }) {
 
   // ---- sliding of the full tank, the wave, and what is left to others ----
   const down = api ? Wb + perm + WfB + wp : Wb + perm + Wi + Wc, limit = K.slide * down * (1 - 0.4 * Av), s = { F: V * Fo, most: limit * Fo, by: api && asks ? 'anchors' : null, ok: api && asks ? true : !plate ? (V > limit ? false : null) : V <= limit }; out.slide = s; step('Vs', api ? 'Vs = 0.4 (Ws + Wr + Wf + Wp) (1 - 0.4 Av)' : 'V = 0.7 tan(30°) (Ws + Wr + Wi + Wc) (1 - 0.4 Av)', `${api ? '0.4' : '0.404'} × ${k0(down)} × (1 - 0.4 × ${f3(Av)})`, limit / kF, uF, R.slide);
-  if (s.ok === false) fail('slide', api ? 'slide' : 'slide-d100', { F: s.F, most: s.most }, R.slide); else if (s.ok === null) open.push('quake-slide'); if (api && !asks) say('friction', {}, R.slide); if (!api) say('slide-asked', {}, R.slide);
+  if (s.ok === false) fail('slide', api ? 'slide' : 'slide-d100', { F: s.F, most: s.most }, R.slide); else if (s.ok === null) open.push('quake-slide'); if (api && !asks && s.ok !== null) say('friction', {}, R.slide); if (!api) say('slide-asked', {}, R.slide);
   if (api && SDS >= K.weld) say('weld', { V: 2 * V * Fo / (Math.PI * D / 1000) }, R.weld);
   sway(); say('found', { M: out.base.slab, V: out.base.V }, R.found); return out;
 }

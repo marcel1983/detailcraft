@@ -177,6 +177,7 @@ import { readSendings, sendingCopies } from './send-rec.js';   // what was sent 
 import { cleanBarSettings, steelNamed, NAME_MOST } from './rc/bar-settings.js';
 import { usesTank, usesTankParts, usesTank13 } from './tank-rec.js';
 import { usesTankWind } from './tank-wind.js';
+import { usesTankQuake } from './tank-quake.js';
 import { usesSixteen } from './sixteen.js';   // what only the newest file version can say
 import { usesOwn, readOwns, putOwn, dropOwn, agree, ownRow } from './own-state.js';   // connections of the user's
 import { usesFootings, usesAbove } from './foot-rec.js';
@@ -210,7 +211,8 @@ export const VERSION_FACE = 29;       // written only when the sheets letter the
 export const VERSION_SENT = 30;       // written only when something was sent to production (send-rec.js): an older build would let its pieces change and give its marks away. It says it cannot read the file
 export const VERSION_BARS3 = 31;      // written only when a column or a pedestal has further closed ties between its corners, or a strength was given for the footings whose text says none (bars2.js usesBars3): a build before it would list the bars without those ties, and take 28 MPa. It says it cannot read the file
 export const VERSION_WIND = 34;       // written only when a wind was given to a tank (tank-wind.js usesTankWind): an older build would not take its form. It says it cannot read the file
-export const VERSION_LAST = VERSION_WIND, NOT_HERE = [25, 27, 32, 33];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_QUAKE = 40;      // written only when an earthquake was given to a tank (tank-quake.js usesTankQuake): an older build would not take its form. It says it cannot read the file
+export const VERSION_LAST = VERSION_QUAKE, NOT_HERE = [25, 27, 32, 33, 35, 36, 37, 38, 39];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -537,7 +539,8 @@ export class Model {
     if (usesFace(this.state)) out.version = VERSION_FACE;
     if (out.sendings?.length) out.version = VERSION_SENT;
     if (usesBars3(this.state)) out.version = VERSION_BARS3;
-    if (usesTankWind(this.state)) out.version = VERSION_WIND;   // the highest last
+    if (usesTankWind(this.state)) out.version = VERSION_WIND;
+    if (usesTankQuake(this.state)) out.version = VERSION_QUAKE;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
