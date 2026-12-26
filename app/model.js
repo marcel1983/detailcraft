@@ -171,7 +171,7 @@ import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen, barListOn } from './sheet-gen.js';
 import { usesSays, usesFace, saysFiller } from './sheet-says.js';
-import { usesBars2, usesBars3 } from './bars2.js';
+import { usesBars2, usesBars3, usesBars4 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { sendGuard } from './send-guard.js';
 import { readSendings, sendingCopies } from './send-rec.js';   // what was sent to production
@@ -211,8 +211,9 @@ export const VERSION_FACE = 29;       // written only when the sheets letter the
 export const VERSION_SENT = 30;       // written only when something was sent to production (send-rec.js): an older build would let its pieces change and give its marks away. It says it cannot read the file
 export const VERSION_BARS3 = 31;      // written only when a column or a pedestal has further closed ties between its corners, or a strength was given for the footings whose text says none (bars2.js usesBars3): a build before it would list the bars without those ties, and take 28 MPa. It says it cannot read the file
 export const VERSION_WIND = 34;       // written only when a wind was given to a tank (tank-wind.js usesTankWind): an older build would not take its form. It says it cannot read the file
-export const VERSION_FILLER = 38;     // written only when something is said of the filler metal of the welds or of its efficiency (weld-filler.js): an older build would drop it without a word. It says it cannot read the file. (32, 33 and 35 to 37 are of other work)
-export const VERSION_LAST = VERSION_FILLER, NOT_HERE = [25, 27, 32, 33, 35, 36, 37];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_BARS4 = 35;      // written only when the project says how the sheets of its columns are laid out or how its beams meet columns, or a beam says that it goes below or above (bars2.js usesBars4): a build before it would drop it without a word, and make other bars. It says it cannot read the file
+export const VERSION_FILLER = 38;     // written only when something is said of the filler metal of the welds or of its efficiency (weld-filler.js): an older build would drop it without a word. It says it cannot read the file. (32, 33, 36 and 37 are of other work)
+export const VERSION_LAST = VERSION_FILLER, NOT_HERE = [25, 27, 32, 33, 36, 37];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -540,6 +541,7 @@ export class Model {
     if (out.sendings?.length) out.version = VERSION_SENT;
     if (usesBars3(this.state)) out.version = VERSION_BARS3;
     if (usesTankWind(this.state)) out.version = VERSION_WIND;
+    if (usesBars4(this.state)) out.version = VERSION_BARS4;
     if (usesFiller(this.state) || saysFiller(this.state)) out.version = VERSION_FILLER;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
@@ -1186,7 +1188,7 @@ class Tx {
   removeFootings(ids) { const set = new Set(ids); this._s.footings = this._s.footings.filter((f) => !set.has(f.id)); this._dropConnIds(); }
 
   // ---- reinforced concrete (0.9 RC.1, rc-detail.js) ----
-  rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc(barListOn(this._s) ? { inner: 'rule', hookR: 'auto', hookO: 'auto' } : {}), elements: [], loose: [] }; return this._s.rc; }
+  rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc(barListOn(this._s) ? { inner: 'rule', hookR: 'auto', hookO: 'auto', fit: 'x', sheet: 2 } : {}), elements: [], loose: [] }; return this._s.rc; }
   dropRcIfEmpty() { const r = this._s.rc; if (r && !r.elements.length && !r.loose.length && !r.touched) delete this._s.rc; }
   addRc(e) {
     const rc = this.rcState();
