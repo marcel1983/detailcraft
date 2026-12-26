@@ -91,7 +91,7 @@ export function shares(ctx, { placesOf, barsOf, infoOf }) {
   const piecesOf = (id) => {
     if (cache.has(id)) return cache.get(id); const el = byId.get(id), beam = el.kind === 'beam', F = beam ? axes(el) : null, info = beam ? infoOf(el) : null, l = [];
     for (const g of barsOf(el)) { if (!(beam ? ['top', 'bot', 'skin'] : ['long']).includes(g.role)) continue; const r = ctx.bars.get(g.bar).db / 2;
-      g.polys.forEach((pts, n) => { const [, y, z] = beam ? into(F, pts[0]) : [0, 0, 0], lv = Math.round(z * 10), ends = beam && g.role !== 'skin' ? info[g.role]?.ys : null, corner = !!ends && (Math.abs(y - ends[0]) < 0.5 || Math.abs(y - ends.at(-1)) < 0.5); for (const s of pairs(tessellate(pts, g.rc, 6))) { const d = unit(sub(s[1], s[0])), leg = Math.abs(beam ? dot(d, F.ex) : d[2]) < 0.999;   // with the bend
+      g.polys.forEach((pts, n) => { const [, y, z] = beam ? into(F, pts[0]) : [0, 0, 0], lv = Math.round(z * 10), ends = beam && g.role !== 'skin' ? info[g.role]?.ys : null, corner = !!ends && (Math.abs(y - ends[0]) < 0.5 || Math.abs(y - ends.at(-1)) < 0.5); for (const s of pairs(tessellate(pts, g.rc, 6))) { const d = unit(sub(s[1], s[0])), leg = g.shape !== 'Z' && Math.abs(beam ? dot(d, F.ex) : d[2]) < 0.999;   // with the bend
            l.push({ s, r, role: g.role, lv, bar: beam ? g.role + '|' + (ends ? ends.findIndex((v) => Math.abs(v - y) < 0.5) : (y < 0 ? 'a' : 'b') + lv) : g.bar + g.shape + n, corner, leg, box: [0, 1, 2].flatMap((k) => [Math.min(s[0][k], s[1][k]) - r, Math.max(s[0][k], s[1][k]) + r]) }); } }); }
     cache.set(id, l); return l;
   };

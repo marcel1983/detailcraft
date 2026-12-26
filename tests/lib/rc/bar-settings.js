@@ -15,16 +15,19 @@
  *                                                    their top bars above; absent: as they were before file version 35, stirrups through the columns and all bars at one level
  *   fitGap     mm, 1 to 50                           with fit: the main bars of beams are set beside the bars of the columns, this far from them, and bars that share a place are said (aside.js). The figure is
  *                                                    the project's own: no clause gives it. Absent: bars stay evenly spread, whatever they meet; file version 41
+ *   crank      mm, 1 to 600                          the bars of a column are bent into the lap where the column above is narrower (crank.js), with the upper bend this far under its top. The place is a custom
+ *                                                    and no rule of the code, so the figure is the project's own. Absent: they go straight up; file version 45
  *   sheet      2 | 3                                 the sheets of the columns are laid out with their names and figures clear of the bars (sheets.js apart); absent: as they were before file version 35. 3: those of
  *                                                    the beams too, and the notes of all broken clear of the title block (sheets.js clear); file version 41
  *
  *   steelNamed(text, fy) → what setRcSettings keeps for a name somebody typed, null for an empty one
  *   cleanBarSettings(s) → { out, bad: [key] }    out: the keys above that s says, cleaned · bad: the keys with something in them that could not be read
  */
-export const BAR_KEYS = Object.freeze(['inner', 'grade', 'barStock', 'barCut', 'hookR', 'hookO', 'fit', 'fitGap', 'sheet']);
+export const BAR_KEYS = Object.freeze(['inner', 'grade', 'barStock', 'barCut', 'hookR', 'hookO', 'fit', 'fitGap', 'crank', 'sheet']);
 export const CUT_USUAL = Object.freeze({ kerf: 0, extra: 0, keep: 500 });
 export const STOCK_MOST = Object.freeze({ lo: 1000, hi: 24000, lengths: 8, names: 40 }), NAME_MOST = 40;
 export const GAP_MOST = Object.freeze({ lo: 1, hi: 50, usual: 5 });
+export const CRANK_MOST = Object.freeze({ lo: 1, hi: 600, usual: 50 });
 const CUT_MOST = { kerf: 20, extra: 100, keep: 6000 };
 const SIZE = /^(\*|#(?:[3-9]|1[01])|H(?:8|10|12|16|20|25|32|40))$/;
 const isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -55,6 +58,7 @@ export const steelNamed = (text, fy) => (line(String(text)) ? { name: line(Strin
 const word = (...may) => (x) => ({ v: may.includes(x) ? x : null, bad: !may.includes(x) });
 const CLEAN = {
   fitGap: (x) => ({ v: within(x, GAP_MOST.lo, GAP_MOST.hi) ? x : null, bad: !within(x, GAP_MOST.lo, GAP_MOST.hi) }),
+  crank: (x) => ({ v: within(x, CRANK_MOST.lo, CRANK_MOST.hi) ? x : null, bad: !within(x, CRANK_MOST.lo, CRANK_MOST.hi) }),
   fit: word('x', 'y'), sheet: word(2, 3), inner: word('rule'), hookR: word('auto', 'one'), hookO: word('auto', 'one'), barStock: cleanStock, barCut: cleanCut, grade: cleanGrade,
 };
 
