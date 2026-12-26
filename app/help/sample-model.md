@@ -8,6 +8,8 @@ keywords: sample, example, demo, frame, learn, tour, try
 
 The sample frame is a small, complete model: columns, beams, a brace, plates, two kinds of connection and footings with rebar. It is the quickest way to learn the app and to test an export before you rely on it.
 
+There is a second sample, {{ui:Sample tank}}: a small tank with its anchors. See [Anchor a tank](topic:tank-anchors).
+
 ## Open it
 
 1. Choose {{ui:Sample}} in the {{ui:File}} group.
