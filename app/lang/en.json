@@ -5224,6 +5224,7 @@
   "rc.fr.lap-b.undo": "Laps out of the joints and zones",
   "rc.fr.lap-b.done": "The laps are out of the joints and zones. Undo brings them back.",
   "rc.fr.lap-b.head": "The laps of {name} would keep out of the joints and of {lo} mm at each side of them. Places without laps, from the start of the beam: {list} mm.",
+  "rc.fr.lap-b.at": "With equal steps they do not fit there, so the places of the laps would be typed: their middles at {list} mm from the start of the beam, for the top bars and the bottom ones.",
   "rc.fr.lap-b.longest": "Longest bar of {name}: {from} → {to} mm. Bars along it: {was} → {now}.",
   "rc.fr.lap-b.no-none": "Nothing of the model holds this beam, so there are no joints to keep the laps out of.",
   "rc.fr.lap-b.no-laps": "This beam has no laps: its bars fit in the stock length.",

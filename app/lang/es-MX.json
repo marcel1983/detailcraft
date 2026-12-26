@@ -5039,6 +5039,7 @@
   "rc.fr.lap-b.undo": "Traslapes fuera de nudos y zonas",
   "rc.fr.lap-b.done": "Los traslapes están fuera de los nudos y las zonas. Deshacer los devuelve.",
   "rc.fr.lap-b.head": "Los traslapes de {name} quedarían fuera de los nudos y de {lo} mm a cada lado de ellos. Lugares sin traslapes, desde el inicio de la viga: {list} mm.",
+  "rc.fr.lap-b.at": "Con pasos iguales no caben ahí, así que los lugares de los traslapes quedarían escritos: sus centros a {list} mm desde el inicio de la viga, para las varillas de arriba y las de abajo.",
   "rc.fr.lap-b.longest": "Varilla más larga de {name}: {from} → {to} mm. Varillas a lo largo: {was} → {now}.",
   "rc.fr.lap-b.no-none": "Nada del modelo sostiene esta viga, así que no hay nudos de los cuales sacar los traslapes.",
   "rc.fr.lap-b.no-laps": "Esta viga no tiene traslapes: sus varillas caben en el largo comercial.",

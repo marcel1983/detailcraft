@@ -5046,6 +5046,7 @@
   "rc.fr.lap-b.undo": "Solapes fuera de nudos y zonas",
   "rc.fr.lap-b.done": "Los solapes están fuera de los nudos y las zonas. Deshacer los devuelve.",
   "rc.fr.lap-b.head": "Los solapes de {name} quedarían fuera de los nudos y de {lo} mm a cada lado de ellos. Lugares sin solapes, desde el inicio de la viga: {list} mm.",
+  "rc.fr.lap-b.at": "Con pasos iguales no caben ahí, así que los lugares de los solapes quedarían escritos: sus centros a {list} mm desde el inicio de la viga, para las barras de arriba y las de abajo.",
   "rc.fr.lap-b.longest": "Barra más larga de {name}: {from} → {to} mm. Barras a lo largo: {was} → {now}.",
   "rc.fr.lap-b.no-none": "Nada del modelo sostiene esta viga, así que no hay nudos de los que sacar los solapes.",
   "rc.fr.lap-b.no-laps": "Esta viga no tiene solapes: sus barras caben en la longitud comercial.",

@@ -62,12 +62,20 @@ export function zonesNext(state, ids = null, kind = 'column') {
   return out;
 }
 
+/** Centres for the laps of a beam between the places without laps: the fewest pieces no longer than `most`, each lap in the middle of its place where the piece before it reaches so far; null: none. */
+function lapCentres(L, free, lap, most) {
+  const gaps = []; let s = 0; for (const z of [...free].sort((a, b) => a.from - b.from)) { if (z.from - s >= lap) gaps.push([s + lap / 2, z.from - lap / 2]); s = Math.max(s, z.to); } if (L - s >= lap) gaps.push([s + lap / 2, L - lap / 2]);
+  const at = []; let from = 0; while (L - from > most) { const far = from + most - lap / 2, g = gaps.filter((q) => q[0] <= far && q[1] > (at.at(-1) ?? 0) + lap).at(-1); if (!g || at.length > 60) return null; const c = Math.floor(Math.min(far, Math.max(g[0], (g[0] + g[1]) / 2)) / 5) * 5; if (c < g[0] - 5 || c <= (at.at(-1) ?? 0) + lap) return null; at.push(Math.max(g[0], c)); from = at.at(-1) - lap / 2; }
+  return at.length ? at : null;
+}
 export function beamLapNext(state, id) {
   const el = state.rc.elements.find((e) => e.id === id), it = rcBuild(state).byId.get(id), of = (q) => q.checks.filter((c) => /^fr-b-lap-(joint|zone)$/.test(c.code)); if (!it?.res.info?.frame) return { why: 'none' };
-  const r = beamLapFree(el, it.res.info); if (r.why) return r; if (!it.res.laps.some((l) => !l.above)) return { why: 'laps' }; if (!of(it).length) return { why: 'same' };
-  const edits = [{ id, patch: { lapPlan: { ...cleanLapPlan(el.lapPlan), free: r.free } } }], next = withEdits(state, edits), now = rcBuild(next).byId.get(id), left = [...of(now), ...now.checks.filter((c) => ['lap-long', 'lap-past', 'lap-out'].includes(c.code) && !it.checks.some((q) => q.id === c.id))];
-  if (left.length) return { why: 'fit', vars: { said: [...new Set(left.map((c) => checkText(c)))].slice(0, 2).join('; ') } };
-  return { next, edits, said: { lo: 2 * el.h, list: r.free.filter((z) => z.role === 'all').map((z) => Math.max(0, z.from) + '–' + Math.round(Math.min(z.to, it.res.info.frame.L))).join(', ') } };
+  const r = beamLapFree(el, it.res.info), laps = it.res.laps.filter((l) => !l.above); if (r.why) return r; if (!laps.length) return { why: 'laps' }; if (!of(it).length) return { why: 'same' };
+  const attempt = (more) => { const edits = [{ id, patch: { lapPlan: { ...cleanLapPlan(el.lapPlan), free: r.free, ...more } } }], next = withEdits(state, edits), now = rcBuild(next).byId.get(id); return { edits, next, left: [...of(now), ...now.checks.filter((c) => ['lap-long', 'lap-past', 'lap-out', 'stock'].includes(c.code) && c.status !== 'ok' && !it.checks.some((q) => q.id === c.id))] }; };
+  const L = it.res.info.frame.L, stock = state.rc.settings.stock || rcBuild(state).settings.stock, first = attempt({}); let best = first, at = null;
+  for (const spare of first.left.length ? [0, 300, 600, 1000] : []) { const c = lapCentres(L, r.free.filter((z) => z.role === 'all'), Math.max(...laps.map((l) => l.provided)), stock - spare), q = c && attempt({ mode: 'at', at: c }); if (q && !q.left.length) { best = q; at = c; break; } }   // spare: for the hooks at the ends of the first and the last piece
+  if (best.left.length) return { why: 'fit', vars: { said: [...new Set(best.left.map((c) => checkText(c)))].slice(0, 2).join('; ') } };
+  return { next: best.next, edits: best.edits, said: { lo: 2 * el.h, at, list: r.free.filter((z) => z.role === 'all').map((z) => Math.max(0, Math.round(z.from)) + '–' + Math.round(Math.min(z.to, L))).join(', ') } };
 }
 
 export function lapNext(state, id) {
@@ -106,7 +114,7 @@ export function lapWords(state, id, r, marks, labels, footName) {
 
 export function beamLapWords(state, id, r, marks, labels) {
   const name = labels.get(id) || id, bars = (st) => { const l = (rcBuild(st).byId.get(id)?.res.groups || []).filter((g) => ['top', 'bot', 'skin'].includes(g.role)); return [Math.round(Math.max(0, ...l.map((g) => g.length))), l.reduce((n, g) => n + g.count, 0)]; }, [from, was] = bars(state), [to, now] = bars(r.next);
-  return [t('rc.fr.lap-b.head', { name, lo: r.said.lo, list: r.said.list }), t('rc.fr.lap-b.longest', { name, from, to, was, now }), ...endWords(state, r, marks, [id], labels)].join('\n');
+  return [t('rc.fr.lap-b.head', { name, lo: r.said.lo, list: r.said.list }), ...(r.said.at ? [t('rc.fr.lap-b.at', { list: r.said.at.map(Math.round).join(', ') })] : []), t('rc.fr.lap-b.longest', { name, from, to, was, now }), ...endWords(state, r, marks, [id], labels)].join('\n');
 }
 
 export function sheetFrame(it, S) {

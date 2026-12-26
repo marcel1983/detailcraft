@@ -52,7 +52,7 @@ export function beamSpans(el, ctx, { supInfo, joints, L }) {
     if (wall && c.open.some((o) => { const k = Math.hypot(c.b[0] - c.a[0], c.b[1] - c.a[1]), at = (v) => [c.a[0] + (c.b[0] - c.a[0]) * v / k, c.a[1] + (c.b[1] - c.a[1]) * v / k], z = a.low - EPS - c.z0; return o.sill < z && o.sill + o.h > z - EPS && meets(el, planBox(at(o.at), at(o.at + o.w), c.t), L); })) { later.push({ a, id: c.id, why: 'open' }); continue; }
     put(a.t0, a.t1, c.kind, c.id, !wall && c.z1 < a.top - EPS ? { low: true } : {});
   }
-  const beams = all.filter((g) => g.kind === 'beam' && g !== el && g.id !== el.id).map((g) => { const Lg = Math.hypot(...g.b.map((v, i) => v - g.a[i])), a = meets(el, planBox(g.a, g.b, g.w), L); if (!a || Math.abs(a.cos) > ALONG) return null; const b = meets(g, planBox(el.a, el.b, el.w), Lg); return b && { g, a, ends: b.t0 <= EPS || b.t1 >= Lg - EPS, top: b.top, low: b.low }; }).filter(Boolean);
+  const beams = all.filter((g) => g.kind === 'beam' && g !== el && g.id !== el.id).map((g) => { const Lg = Math.hypot(...g.b.map((v, i) => v - g.a[i])), a = meets(el, planBox(g.a, g.b, g.w), L); if (!a || Math.abs(a.cos) > ALONG) return null; const q = planBox(el.a, el.b, el.w), b = across(g, q) || across(g, { ...q, w: q.w + 2 * PAD }) || meets(g, q, Lg); return b && { g, a, ends: b.t0 <= EPS || b.t1 >= Lg - EPS, top: b.top, low: b.low }; }).filter(Boolean);
   for (const { g, a, ends, top, low } of beams) {
     if (low >= a.top - EPS || top < a.low - EPS) continue;   // it lies on this one, or passes clear under it
     if (top <= a.low + EPS) { put(a.t0, a.t1, 'beam', g.id); continue; }   // this one lies on it
