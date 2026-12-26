@@ -278,11 +278,22 @@ With the newer way on, {{ui:How the sheets are written}} has a tick for each fur
 - A set-back under 0 or over 600 mm gets no figure. The note asks you to check the model.
 - Sloping beams have them along the slope, when both supports are known. Columns, braces, trusses and curved beams have none.
 
+**Alike welds once.** On an assembly sheet, welds that are the same get one symbol, with the mark of the piece and how many they are in its tail: "p7 TYP. (4)". The numbers of one sheet, with its sheet of weld symbols, add up to all the shop welds of the assembly.
+
+- Two welds are the same only when their pieces have the same marks and they have the same kind, size, length, sides, preparation, tail, class, treatment and filler metal, both made in the shop or both on site, on the same edge of the piece. One that differs in anything has its own symbol, and a note says where it is.
+- A symbol with both its sides counts the places: "TYP. (2)" with a triangle above and one below the line is two places, each welded on both sides.
+- A symbol goes where it is clear of the views, the words and the other symbols. The ones that find no such place go on a sheet of their own, numbered like A-B1 W, with the places of each. A note on the assembly sheet sends to it, also when its other notes are on a sheet of their own.
+- On the sheet of symbols you can change, move or hide a symbol as on any other. The symbols there have no arrow, so the window says at which place the weld is that you change. The change stays on that sheet.
+- Two symbols point at one place only when the marks in their tails tell them apart. Where the model cannot say that, one of them goes on the sheet of symbols.
+- When equal pieces share a sheet and some of them have welds of another class or treatment, a note says how many. See them in the weld list.
+- What you change on the sheet for one of them, such as its tail, gives that one its own symbol, and the others are counted again. When you move the symbol, it still stands for all of them. When you hide it, the symbol of all of them is hidden.
+- Drawings of single parts, the sheets of railings, stairs and tank shells, and the views you add keep their symbols as they were.
+
 **Areas without paint.** The sheet of each piece says where the shop leaves the steel bare: the contact faces of slip-critical bolts, 50 mm (2 in.) at both sides of each weld made on site, and the flange that gets its shear studs on site. Both pieces of a joint have the note, the column or the girder too. Each place has its part, its side and its distance from the left end of the sheet: "web, far side, at 52". A plate that is welded on is told on the sheet of the piece it is welded to.
 
 - For slip-critical bolts the bare area is all of the bolt group and, from the edge of every hole, a bolt's diameter but not less than 1 in. (RCSC 2020, 3.2.2). A paint that is qualified for slip-critical joints may stay on: ask the engineer. For site welds it is AISC 360-22, M3.5.
 - When the pieces of one mark are not alike, each place has its own line. A piece that goes in either way round is left bare for both ways, and the note says so, also when only the side of its shop bolt heads would differ.
-- A finish with "galv" in its name is read as galvanized: the note says not to wire brush the contact faces, and to ask how the zinc comes off beside site welds. Without a finish the note begins with "If it is painted". The finish that counts is that of the part with the bare face. A plate without one has that of the piece it is welded to.
+- A finish with "galv" in its name is read as galvanized, but not one that says it is not, such as "not galvanized": the note says not to wire brush the contact faces, and to ask how the zinc comes off beside site welds. Without a finish the note begins with "If it is painted". The finish that counts is that of the part with the bare face. A plate without one has that of the piece it is welded to.
 - Only bolts whose connection says {{ui:Slip critical}}, or whose check was asked for slip, are told. **Bolts put in by hand, and those of frame makers, do not say how they are tightened: the note says nothing of them.** Look at those yourself.
 - The areas are in words, not hatched on the views. On the sheets of railings, stairs and tanks the note names the pieces, without distances. On a part's own sheet the note stands where there is room. When there is none, one line says which sheet has it.
 
