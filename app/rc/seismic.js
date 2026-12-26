@@ -18,6 +18,7 @@
  *   lapLeast(bar, other, o) → { value, clause }                              a lap in tension, Class B (bars of two sizes: 25.5.2.2)
  *   frameChecks(el, info, ctx, { mk, note, clause, below, lapOf }) → [check]   the checks; a note with ask: true was not checked because somebody has to say something first
  *   zonesFor(el, info, ctx, lapped) → { patch, set: [{ key, from, to }] } | { why }     what would have to change for the zones to be so: nothing but the ties, and only what is not so yet
+ *   ZONES the checks those zones answer to; they are measured on the drawn ties, so what was typed can be within the limits and what is drawn not (rc-frame.js zonesNext looks again)
  *   lapPlace(el, info, need) → { start, lap, rise } | { why, … }              a lap of `need` mm in the middle half of the lowest clear height
  *
  * Read in ACI 318-19 (SI, Spanish edition; the printed page in brackets), and in 318-25 (SI), where these clauses have the same numbers and figures but for 18.7.4.3:
@@ -25,12 +26,13 @@
  *   Special: 18.7.2.1 least side 300 mm and 0.4 of the other (316), 18.7.4.1 steel 1 to 6 %, 18.7.4.3 1.25 ld in half the clear height, 18.7.4.4 laps (317, 318), 18.7.5.1 zone, 18.7.5.2 (e) 350 mm between held bars and (f) with
  *   Pu over 0.3 Ag f'c or f'c over 70 MPa each bar held, 200 mm (318), 18.7.5.3 spacing (319), Table 18.7.5.4 quantity, 18.7.5.5 beyond the zone (320), 18.7.5.7 cover over 100 mm; 19.2.1.1 f'c of 21 MPa or more, lightweight 35 at most (367).
  *   Over a floor the first tie at half the spacing: 10.7.6.2 (166). 318-25 lets 18.7.4.3 be met also with Ktr of 1.2 db (336): that is not worked out here.
- * Not checked, and always said: shear from the strengths of the ends (18.4.3.1, 18.7.6), strong column and weak beam (18.7.3), the joints (18.4.4, 18.8), columns under walls that stop (18.4.3.6, 18.7.5.6), the kind of steel (20.2.2.5).
+ * Not checked, and always said: shear from the strengths of the ends (18.4.3.1, 18.7.6), strong column and weak beam (18.7.3), the joints (18.4.4, 18.8), columns under walls that stop (18.4.3.6, 18.7.5.6), the kind of steel (20.2.2.5),
+ *   the foot in a footing: ties that go on into it near its edge, hooks turned to the axis (18.13.2.3, 18.13.2.4; categories D, E and F, 18.13.2.1).
  */
 import { develop, lap as lapLen } from './anchorage.js';
 
 export const FRAMES = Object.freeze(['ordinary', 'intermediate', 'special']), OWN = Object.freeze([...FRAMES, 'none']);
-export const FORCE_MOST = 1e6, SHORT = 300;
+export const FORCE_MOST = 1e6, SHORT = 300, ZONES = Object.freeze(['fr-s', 'fr-zone', 'fr-first', 'fr-mid', 'fr-shear', 'fr-lap-s']);
 const EPS = 1, r1 = (v) => Math.round(v * 10) / 10, clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), most = (l) => Math.max(0, ...l);
 
 export const frameOf = (el, settings) => (el.kind === 'column' ? el.frame || settings.frame || null : null);
@@ -76,6 +78,11 @@ export function legsAt(info, level) {
 /** The depth to the middle of the bars beyond the middle of the section, for each way of bending: less than to the farthest bars, as those at the sides count too. */
 const depths = (info, el) => [[0, el.w, el.d], [1, el.d, el.w]].map(([k, h, b]) => { const far = info.positions.map((p) => p[k]).filter((v) => v > EPS); return { d: h / 2 + far.reduce((s, v) => s + v, 0) / far.length, b }; });
 
+/** The two limits of the ties for shear (Table 10.7.6.5.2) and up to what shear carried by them the wide one does, kN. */
+function shearLimits(info, el, fc) {
+  const D = depths(info, el), d = Math.min(...D.map((q) => q.d)); return { d, wide: Math.min(d / 2, 600), tight: Math.min(d / 4, 300), V: Math.min(...D.map((q) => 0.33 * Math.min(Math.sqrt(fc), 8.3) * q.b * q.d)) / 1000 };
+}
+
 export function lapLeast(bar, other, o) {
   const opts = { ...o, compression: false, lapClass: 'B', lapPct: 100 }, a = lapLen(bar, opts); if (!other || other.db === bar.db) return a;
   const [small, big] = other.db < bar.db ? [other, bar] : [bar, other], l = lapLen(small, opts), d = develop(big, opts); return d.value > l.value ? { ...d } : l;
@@ -92,9 +99,11 @@ export function frameChecks(el, info, ctx, { mk, note, clause, below, lapOf }) {
   const own = el.frame ? 'own' : 'project', ask = (id, code, cl, vars = {}) => ({ ...note(id, code, cl ? clause(cl) : '', vars), ask: true });
   if (S.code === 'ec2') return [note('frame', 'frame-ec', '', { frame: kind })];
   if (kind === 'none') return [note('frame', 'frame-none', clause('18.14'), {})];
-  const out = [note('frame', 'frame', '', { frame: kind, own }), note('frame-not', 'frame-not-' + kind, '', {})]; if (kind === 'ordinary') return out;
+  const out = [note('frame', 'frame', '', { frame: kind, own }), note('frame-not', 'frame-not-' + kind, '', {})], open = S.jointTies === 'open' && !!info.runs?.joints.length;   // 15.3.1.1: only of a frame that resists no earthquake
+  if (kind === 'ordinary') return out;   // the joint left without ties says already of what frames that holds (joint-ties.js)
   const special = kind === 'special', c = (a, b) => clause(special ? a : b), F = info.frame, lb = ctx.bars.get(el.long.bar), tb = ctx.bars.get(el.ties.bar), pct = (v) => v * 100, H = el.z1 - el.z0;
   const fail = (id, code, cl, vars = {}) => ({ id, code, clause: cl ? clause(cl) : '', status: 'fail', severity: 'warning', vars });
+  if (open) { const vars = { frame: kind }; out.push(info.runs.joints.some((j) => j.left) ? fail('fr-open', 'fr-open', '15.3.1.1', vars) : note('fr-open', 'fr-open', clause('15.3.1.1'), vars)); }
   out.push(note('fr-clear', F.beams ? 'fr-clear' : 'fr-clear-none', '', { list: F.parts.map(([a, b]) => Math.round(b - a)).join(', ') })); if (!F.parts.length) return [...out, ask('fr-no-clear', 'fr-no-clear', '')];
   if (F.stubs.length) out.push(ask('fr-stub', 'fr-stub', '', { n: F.stubs.length, mm: Math.round(Math.max(...F.stubs.map(([a, b]) => b - a))) }));
   const g = gradeOf(S.fy), lapped = lapsIn(el, info, below, ctx.bars), least = Math.min(lb.db, ...lapped.map((l) => l.other?.db ?? Infinity)), held = heldSpan(info, el, lb), low = Math.min(...F.parts.map(([a, b]) => b - a));
@@ -112,7 +121,9 @@ export function frameChecks(el, info, ctx, { mk, note, clause, below, lapOf }) {
     if (high && !(held.each && held.seismic)) out.push(fail('fr-each', held.each ? 'fr-each-hook' : 'fr-each', '18.7.5.2 (f)'));
     if (pu === null) out.push(ask('fr-pu', S.fc > 70 ? 'fr-pu-high' : 'fr-pu', 'Table 18.7.5.4, 18.7.5.2 (f)', { limit: Math.round(limP) }));
   }
-  const ratio = [0.3 * (Ag / Ach - 1) * S.fc / S.fy, 0.09 * S.fc / S.fy, ...(high && pu !== null ? [0.2 * Math.max(1, S.fc / 175 + 0.6) * (held.n > 2 ? held.n / (held.n - 2) : Infinity) * pu * 1000 / (S.fy * Ach)] : [])], need = Math.max(...ratio);
+  const axial = high && pu !== null, loose = axial && held.n <= 2;   // kn has no value with two or fewer bars held by a corner or a hook of 135°: what the force asks for is not known then, and said so
+  const need = Math.max(0.3 * (Ag / Ach - 1) * S.fc / S.fy, 0.09 * S.fc / S.fy, axial && !loose ? 0.2 * Math.max(1, S.fc / 175 + 0.6) * held.n / (held.n - 2) * pu * 1000 / (S.fy * Ach) : 0);
+  if (loose) out.push(ask('fr-ash-loose', 'fr-ash-loose', 'Table 18.7.5.4', { n: held.n }));
   F.parts.forEach(([from, to], i) => {
     const L = limitsOf(kind, { el, lb, least, fy: S.fy, hx: held.hx, lu: to - from }), M = measure(info.stations, from, to, L.lo, Math.max(L.s || 0, el.ties.ends.s)), at = { z0: Math.round(from), z1: Math.round(to) };
     if (L.s) out.push(mk('fr-s:' + i, 'fr-s', c('18.7.5.3', '18.4.3.3'), M.zone, L.s, '<=', 'mm', { ...at, lo: Math.round(L.lo) }));
@@ -121,14 +132,15 @@ export function frameChecks(el, info, ctx, { mk, note, clause, below, lapOf }) {
     if (special) {
       if (L.mid) out.push(mk('fr-mid:' + i, 'fr-mid', clause('18.7.5.5'), M.mid, L.mid, '<=', 'mm', at));
       const levels = info.stations.map((z, k) => ({ z, k })).filter(({ z }) => z >= from - 0.5 && z <= to + 0.5 && (z - from < L.lo + EPS || to - z < L.lo + EPS)), legs = levels.map(({ k }) => legsAt(info, k));
-      for (const side of ['w', 'd']) { const n = legs.length ? Math.min(...legs.map((l) => l[side])) : 0, A = n * tb.area; out.push(mk('fr-ash-' + side + ':' + i, 'fr-ash-' + side, clause('Table 18.7.5.4'), A, need * M.zone * bc[side], '>=', 'mm²', { ...at, n, bar: el.ties.bar, s: r1(M.zone), enough: Math.floor(A / (need * bc[side])) })); }
+      for (const side of ['w', 'd']) { const n = legs.length ? Math.min(...legs.map((l) => l[side])) : 0, A = n * tb.area; if (!loose || A < need * M.zone * bc[side] - 1e-6) out.push(mk('fr-ash-' + side + ':' + i, 'fr-ash-' + side, clause('Table 18.7.5.4'), A, need * M.zone * bc[side], '>=', 'mm²', { ...at, n, bar: el.ties.bar, s: r1(M.zone), enough: Math.floor(A / (need * bc[side])) })); }
     } else {
-      const D = depths(info, el), d = Math.min(...D.map((q) => q.d)), wide = Math.min(d / 2, 600), tight = Math.min(d / 4, 300), V = Math.min(...D.map((q) => 0.33 * Math.min(Math.sqrt(S.fc), 8.3) * q.b * q.d)) / 1000, vars = { ...at, d: Math.round(d), v: Math.round(V) }, vs = Number.isFinite(el.vs) ? el.vs : null;
+      const { d, wide, tight, V } = shearLimits(info, el, S.fc), vars = { ...at, d: Math.round(d), v: Math.round(V) }, vs = Number.isFinite(el.vs) ? el.vs : null;
       if (M.all <= wide + EPS && M.all > tight + 1e-6 && vs === null) out.push(ask('fr-shear:' + i, 'fr-shear-ask', '18.4.3.5, Table 10.7.6.5.2', { ...vars, s: r1(M.all), wide: r1(wide), tight: r1(tight) }));
       else out.push(mk('fr-shear:' + i, 'fr-shear', clause('18.4.3.5, Table 10.7.6.5.2'), M.all, M.all > wide ? wide : vs !== null && vs <= V ? wide : tight, '<=', 'mm', vars));
     }
   });
   if (special) out.push(...lapChecks(el, info, ctx, { mk, clause, ask, fail, below, lapOf, lapped, held, least }));
+  if (F.beams && !S.jointTies && out.some((q) => q.status === 'fail' && ZONES.includes(q.code))) out.push(note('fr-joint-off', 'fr-joint-off', '', {}));   // the ties run from end to end of the column, whatever is typed: no zone begins at a beam
   return out;
 }
 
@@ -152,8 +164,8 @@ const down = (v, step = 5) => Math.max(40, Math.floor(v / step + 1e-6) * step), 
 export function zonesFor(el, info, ctx, below) {
   const S = ctx.settings, kind = frameOf(el, S), F = info.frame; if (S.code === 'ec2' || !F?.parts.length || (kind !== 'intermediate' && kind !== 'special')) return { why: 'none' }; if (!gradeOf(S.fy)) return { why: 'fy' };
   const lb = ctx.bars.get(el.long.bar), lapped = lapsIn(el, info, below, ctx.bars), least = Math.min(lb.db, ...lapped.map((l) => l.other?.db ?? Infinity)), hx = heldSpan(info, el, lb).hx, T = el.ties, set = [], ties = {}, put = (key, from, to) => { if (from !== to) set.push({ key, from, to }); };
-  const all = F.parts.map(([a, b]) => limitsOf(kind, { el, lb, least, fy: S.fy, hx, lu: b - a })), lo = Math.max(...all.map((l) => l.lo)), s = Math.min(...all.map((l) => l.s)), es = T.ends.s > s + 1e-6 ? down(s) : T.ends.s, len = T.ends.len < lo - 1e-6 ? up(lo) : T.ends.len;
-  const D = depths(info, el), beyond = kind === 'special' ? (lapped.length ? all[0].lap : all[0].mid) : Math.min(Math.min(...D.map((q) => q.d)) / 2, 600, 16 * lb.db, 48 * ctx.bars.get(T.bar).db, el.w, el.d), ms = T.s > beyond + 1e-6 ? down(beyond) : T.s, first = T.first > Math.min(es, s) / 2 + 1e-6 ? Math.max(10, Math.floor(Math.min(es, s) / 10 + 1e-6) * 5) : T.first;
+  const all = F.parts.map(([a, b]) => limitsOf(kind, { el, lb, least, fy: S.fy, hx, lu: b - a })), lo = Math.max(...all.map((l) => l.lo)), H = kind === 'intermediate' ? shearLimits(info, el, S.fc) : null, shear = !H ? Infinity : el.vs > H.V ? H.tight : H.wide, s = Math.min(shear, ...all.map((l) => l.s)), es = T.ends.s > s + 1e-6 ? down(s) : T.ends.s, len = T.ends.len < lo - 1e-6 ? up(lo) : T.ends.len;
+  const beyond = kind === 'special' ? (lapped.length ? all[0].lap : all[0].mid) : Math.min(shear, 16 * lb.db, 48 * ctx.bars.get(T.bar).db, el.w, el.d), ms = T.s > beyond + 1e-6 ? down(beyond) : T.s, first = T.first > Math.min(es, s) / 2 + 1e-6 ? Math.max(10, Math.floor(Math.min(es, s) / 10 + 1e-6) * 5) : T.first;
   put('hook', T.hook, 135); put('len', T.ends.len, len); put('ends', T.ends.s, es); put('mid', T.s, ms); put('first', T.first, first);
   if (T.hook !== 135) ties.hook = 135; if (len !== T.ends.len || es !== T.ends.s || T.ends.rule) ties.ends = { len, s: es, ...(T.ends.rule ? { rule: null } : {}) }; if (ms !== T.s) ties.s = ms; if (first !== T.first) ties.first = first;
   if (T.rule) ties.rule = null; if (T.rule || T.ends.rule) set.push({ key: 'rule', from: '', to: '' });

@@ -123,8 +123,10 @@ function drawn(item, o) {
   const roomW = S.w - 60 - 110 * Math.max(k, 1), roomH = S.h - 110 * k;
   const apart = o.apart && el.kind === 'column', rise = apart ? Math.max(0, ...res.groups.flatMap((g) => g.polys.flatMap((q) => q.map((p) => dot(sub(p, O), Bx)))).map((v) => v - V)) : 0;   // how far the bars go up over the column
   const foot = apart ? Math.max(70 * k, 55) : 70 * k, joined = el.kind === 'beam' && !!res.info?.joints?.length, tall = apart ? Math.min(roomH, S.h - 45 - foot) : joined ? roomH - 14 : roomH;   // over the title block, under the title of the sheet
-  const scaleE = o.at?.scale || SCALES.find((n) => U / n <= roomW && (V + rise) / n <= tall) || SCALES[SCALES.length - 1];
-  const sE = 1 / scaleE, side = apart ? sideBySide(o, { el, res, item, S, k, U, V, sE, secU, secV }) : null, X0 = o.at ? 0 : side ? side.x0 : 30, Y0 = o.at ? 0 : foot + (long ? 0 : Math.max(joined ? 14 : 0, (roomH - V * sE) / 2));
+  // written the older way a column stands 30 mm from the edge: further in where the rows of dimensions at its left would lie on the frame of the sheet or past it
+  const inset = (n) => { const w = apart || el.kind !== 'column' ? 0 : leftPlan({ el, info: res.info, V, sE: 1 / n }, o)?.width || 0; return w > 18 ? w + 13 : 30; };
+  const scaleE = o.at?.scale || SCALES.find((n) => U / n <= roomW + 30 - inset(n) && (V + rise) / n <= tall) || SCALES[SCALES.length - 1];
+  const sE = 1 / scaleE, side = apart ? sideBySide(o, { el, res, item, S, k, U, V, sE, secU, secV }) : null, X0 = o.at ? 0 : side ? side.x0 : inset(scaleE), Y0 = o.at ? 0 : foot + (long ? 0 : Math.max(joined ? 14 : 0, (roomH - V * sE) / 2));
   const ex = (p) => X0 + dot(sub(p, O), A) * sE, ey = (p) => Y0 + dot(sub(p, O), Bx) * sE;
   if (!o.at) T(o.w(el.kind === 'slab' ? 'rc.sheet.view.plan' : 'rc.sheet.view.elevation', { scale: '1:' + scaleE }), X0, Y0 + (V + rise) * sE + (rise ? 4 : 8), 3, { bold: true });
   // outline (+ openings)

@@ -10,6 +10,7 @@
 import { t } from './i18n.js';
 import { el } from './ui-util.js';
 import { colsNext, colsChange, colsWords } from './rc-cols.js';
+import { opposed } from './rc-frame.js';
 import { barChange } from './sheet-gen-ui.js';
 import { CRANK_MOST } from './rc/bar-settings.js';
 
@@ -30,7 +31,7 @@ export function crankField(app, set, startsWith) {
 }
 export function tiesField(app, set, startsWith) {
   const s = app.getModel().state, now = (s.rc ? s.rc.settings.jointTies : startsWith) || '', aci = (s.rc?.settings || app.rb().settings).code !== 'ec2';
-  return [...app.field(t('rc.set.jointTies'), list(app, [['put', t('rc.jointties.put')], ...(aci || now === 'open' ? [['open', t('rc.jointties.open')]] : []), ['', t('rc.jointties.off')]], now, (v) => ({ jointTies: v || null }), set, 'dc-rc-jointties')), ...(now ? note(app, now === 'open' ? 'rc.jointties.open.note' : 'rc.jointties.note') : [])];
+  return [...app.field(t('rc.set.jointTies'), list(app, [['put', t('rc.jointties.put')], ...(aci || now === 'open' ? [['open', t('rc.jointties.open')]] : []), ['', t('rc.jointties.off')]], now, (v) => ({ jointTies: v || null }), set, 'dc-rc-jointties')), ...(now ? note(app, now === 'open' ? 'rc.jointties.open.note' : 'rc.jointties.note') : []), ...(opposed(s) ? note(app, 'rc.frame.note.open') : [])];
 }
 export function crankOwn(app, e, set) {
   if (e.top !== 'splice') return [];

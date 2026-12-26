@@ -106,15 +106,17 @@ Some limits depend on a force. Until you give {{ui:Largest axial compression wit
 
 Nothing is corrected by itself. Two buttons do it, and both first say what would change, which checks would fail or pass, and what would still not be so:
 
-- {{ui:Put these zones…}} changes only the ties of the column: their hooks, the end zones, the spacings and the first tie. It never adds crossties and never takes a thicker tie: those are the engineer's to choose. {{ui:Put the zones in all the columns…}} does it for every column of an intermediate or special frame.
+- {{ui:Put these zones…}} changes only the ties of the column: their hooks, the end zones, the spacings and the first tie. It never adds crossties and never takes a thicker tie: those are the engineer's to choose. {{ui:Put the zones in all the columns…}} does it for every column of an intermediate or special frame. The zones begin at the beams only where {{ui:Ties of columns inside the joints with beams}} is {{ui:in every joint}}; in a project where the ties run up the column without regard to the beams, the button and the checks say so when that is why a zone fails.
 - {{ui:Put the lap at mid-height…}} is for special frames. The bars of the column begin higher ({{ui:Its bars begin, mm over the foot}}), and the ones below, of a column or a footing, come up to meet them. It says no where the lap does not fit. A lap at the floor never passes in a special frame.
 
 For example, a 600 × 600 mm column with 12 #8 bars, cover 40 mm, f'c 28 MPa and 3000 mm clear in a special frame needs end zones of 600 mm. Four legs of #3 every 100 mm are 284 mm², less than the 345 mm² needed; four legs of #4 do.
 
-Every sheet of a concrete element, of a footing and of the bar list then says which frame was chosen and that the design is the engineer's.
+Every sheet of a concrete element, of a footing and of the bar list, the list on the screen and its CSV files then say which frame was chosen and that the design is the engineer's.
+
+Joints left without ties do not go with an intermediate or special frame: that choice states that the frame is no part of what resists earthquakes. The check of each such column then fails and says what to choose.
 
 :::warning
-Not checked, and always said: the shear that the strengths of the ends bring, that the columns are stronger than the beams, the joints, columns under walls that stop above, and that the steel is ASTM A706. Beams of these frames are not looked at yet. With Eurocode 2 nothing of this is checked: these rules are of ACI 318. Where no beam is in the model, the whole height is taken as clear, and the check says so.
+Not checked, and always said: the shear that the strengths of the ends bring, that the columns are stronger than the beams, the joints, columns under walls that stop above, and that the steel is ASTM A706. In seismic category D, E or F, also not checked for a column of a special frame on a footing: that its ties go on into the footing where it is near its edge (18.13.2.4), and that the hooks of its bars turn toward the center of the column (18.13.2.3); the starters are drawn turned outward. Beams of these frames are not looked at yet. With Eurocode 2 nothing of this is checked: these rules are of ACI 318. Where no beam is in the model, the whole height is taken as clear, and the check says so.
 :::
 
 ## Marks, schedule and the shop sheet

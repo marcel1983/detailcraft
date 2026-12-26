@@ -2,7 +2,7 @@
 title: Refuerce una columna rectangular de concreto
 summary: Un ejemplo resuelto de detallado de una columna rectangular de concreto en DetailCraft: colóquela, dele varillas longitudinales y amarres, lea las revisiones, el traslape encima y las marcas de varilla, y dibuje su hoja de taller.
 keywords: columna de concreto, columna rectangular, refuerzo de columna, varillas longitudinales, varillas verticales, amarres, estribos, ganchos, estribos suplementarios, amarres transversales, traslape, empalme, varillas de arranque, cuantía de acero de columna, 1 por ciento, 8 por ciento, separación de amarres, ACI 318-19 25.7.2, EN 1992-1-1 9.5, plano de taller, marcas de varilla, 8C1, 3C2
-from: 7d2e8962
+from: 6f44456c
 ---
 
 Este tema toma una columna cuadrada desde cero hasta un detalle revisado, dibujado y listado. Las reglas generales para vigas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete); esta es la parte de la columna, con números que usted puede reproducir.
@@ -105,15 +105,17 @@ Algunos límites dependen de una fuerza. Mientras no dé {{ui:Mayor compresión 
 
 Nada se corrige solo. Lo hacen dos botones, y ambos dicen antes qué cambiaría, qué revisiones fallarían o cumplirían, y qué seguiría sin cumplir:
 
-- {{ui:Poner estas zonas…}} cambia solo los estribos de la columna: sus ganchos, las zonas extremas, las separaciones y el primer estribo. Nunca agrega estribos suplementarios ni toma un estribo más grueso: eso lo elige el ingeniero. {{ui:Poner las zonas en todas las columnas…}} lo hace en todas las columnas de un marco intermedio o especial.
+- {{ui:Poner estas zonas…}} cambia solo los estribos de la columna: sus ganchos, las zonas extremas, las separaciones y el primer estribo. Nunca agrega estribos suplementarios ni toma un estribo más grueso: eso lo elige el ingeniero. {{ui:Poner las zonas en todas las columnas…}} lo hace en todas las columnas de un marco intermedio o especial. Las zonas empiezan en las vigas solo donde {{ui:Estribos de columna dentro de los nudos con vigas}} está en {{ui:en todos los nudos}}; en un proyecto donde los estribos suben por la columna sin tomar en cuenta las vigas, el botón y las verificaciones lo dicen cuando una zona no cumple por eso.
 - {{ui:Poner el traslape a media altura…}} es para marcos especiales. Las varillas de la columna empiezan más arriba ({{ui:Sus varillas empiezan, mm sobre el pie}}), y las de abajo, de una columna o de una zapata, suben hasta ellas. Dice que no donde el traslape no cabe. Un traslape en el piso nunca cumple en un marco especial.
 
 Por ejemplo, una columna de 600 × 600 mm con 12 varillas #8, recubrimiento de 40 mm, f'c 28 MPa y 3000 mm libres en un marco especial necesita zonas extremas de 600 mm. Cuatro ramas de #3 cada 100 mm son 284 mm², menos que los 345 mm² necesarios; cuatro ramas de #4 sí bastan.
 
-Cada hoja de un elemento de concreto, de una zapata y de la lista de varillas dice entonces qué marco se eligió y que el diseño es del ingeniero.
+Cada hoja de un elemento de concreto, de una zapata y de la lista de varillas, la lista en la pantalla y sus archivos CSV dicen entonces qué marco se eligió y que el diseño es del ingeniero.
+
+Los nudos sin estribos no van con un marco intermedio o especial: esa opción declara que el marco no es parte de lo que resiste sismos. La verificación de cada una de esas columnas falla entonces y dice qué elegir.
 
 :::warning
-No se verifica, y siempre se dice: el cortante que producen las resistencias de los extremos, que las columnas sean más resistentes que las vigas, los nudos, las columnas bajo muros que se interrumpen, y que el acero sea ASTM A706. Las vigas de estos marcos todavía no se revisan. Con el Eurocódigo 2 no se verifica nada de esto: estas reglas son de ACI 318. Donde no hay vigas en el modelo, se toma como libre toda la altura, y la revisión lo dice.
+No se verifica, y siempre se dice: el cortante que producen las resistencias de los extremos, que las columnas sean más resistentes que las vigas, los nudos, las columnas bajo muros que se interrumpen, y que el acero sea ASTM A706. En categoría sísmica D, E o F tampoco se verifica, para una columna de marco especial sobre una zapata: que sus estribos sigan dentro de la zapata donde está cerca de su borde (18.13.2.4), ni que los ganchos de sus varillas miren hacia el centro de la columna (18.13.2.3); los arranques se dibujan hacia afuera. Las vigas de estos marcos todavía no se revisan. Con el Eurocódigo 2 no se verifica nada de esto: estas reglas son de ACI 318. Donde no hay vigas en el modelo, se toma como libre toda la altura, y la revisión lo dice.
 :::
 
 ## Marcas, listado y hoja de taller
