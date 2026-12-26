@@ -19,13 +19,15 @@
  *                                                    and no rule of the code, so the figure is the project's own. Absent: they go straight up; file version 45
  *   jointTies  'put' | 'open'                        the ties of a column in its joints with beams (joint-ties.js): 'put' in all of them; 'open' the person says that the frame is no part of what resists
  *                                                    earthquakes and that the building is in no seismic category D, E or F, so joints confined by beams go without. Absent: as before; file version 45
+ *   frame      'ordinary' | 'intermediate' | 'special'   the kind of moment frame (ACI 318 chapter 18) somebody says that the columns are of (seismic.js); one column can say another. Never set by the program;
+ *                                                    absent: nothing was said, and nothing is checked of it; file version 49
  *   sheet      2 | 3                                 the sheets of the columns are laid out with their names and figures clear of the bars (sheets.js apart); absent: as they were before file version 35. 3: those of
  *                                                    the beams too, and the notes of all broken clear of the title block (sheets.js clear); file version 41
  *
  *   steelNamed(text, fy) → what setRcSettings keeps for a name somebody typed, null for an empty one
  *   cleanBarSettings(s) → { out, bad: [key] }    out: the keys above that s says, cleaned · bad: the keys with something in them that could not be read
  */
-export const BAR_KEYS = Object.freeze(['inner', 'grade', 'barStock', 'barCut', 'hookR', 'hookO', 'fit', 'fitGap', 'crank', 'jointTies', 'sheet']);
+export const BAR_KEYS = Object.freeze(['inner', 'grade', 'barStock', 'barCut', 'hookR', 'hookO', 'fit', 'fitGap', 'crank', 'jointTies', 'frame', 'sheet']);
 export const CUT_USUAL = Object.freeze({ kerf: 0, extra: 0, keep: 500 });
 export const STOCK_MOST = Object.freeze({ lo: 1000, hi: 24000, lengths: 8, names: 40 }), NAME_MOST = 40;
 export const GAP_MOST = Object.freeze({ lo: 1, hi: 50, usual: 5 });
@@ -62,6 +64,7 @@ const CLEAN = {
   fitGap: (x) => ({ v: within(x, GAP_MOST.lo, GAP_MOST.hi) ? x : null, bad: !within(x, GAP_MOST.lo, GAP_MOST.hi) }),
   crank: (x) => ({ v: within(x, CRANK_MOST.lo, CRANK_MOST.hi) ? x : null, bad: !within(x, CRANK_MOST.lo, CRANK_MOST.hi) }),
   jointTies: word('put', 'open'),
+  frame: word('ordinary', 'intermediate', 'special'),
   fit: word('x', 'y'), sheet: word(2, 3), inner: word('rule'), hookR: word('auto', 'one'), hookO: word('auto', 'one'), barStock: cleanStock, barCut: cleanCut, grade: cleanGrade,
 };
 

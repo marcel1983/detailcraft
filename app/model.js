@@ -172,7 +172,7 @@ import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen, barListOn } from './sheet-gen.js';
 import { usesSays, usesFace, saysFiller } from './sheet-says.js';
-import { usesBars2, usesBars3, usesBars4, usesBars5, usesBars6 } from './bars2.js';
+import { usesBars2, usesBars3, usesBars4, usesBars5, usesBars6, usesBars7 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { sendGuard } from './send-guard.js';
 import { readSendings, sendingCopies } from './send-rec.js';   // what was sent to production
@@ -226,7 +226,8 @@ export const VERSION_BARS6 = 45;      // written only when the bars of the colum
 export const VERSION_SAID = 46;       // written only when somebody said that the frame of the analysis is braced against sway, or loads of a footing were taken from the analysis (analysis-newer.js usesSaid): an older build would drop it without a word and tell the columns as not fully checked
 export const VERSION_SITE = 47;       // written only when a report format has a field of the site bolts (orep-rec.js usesSiteFields): an older build would take the column, the filter or the group out of it without a word. It says it cannot read the file
 export const VERSION_OPEN = 48;      // written only when the model has a round plate rolled to a cylinder (shell-disc.js usesDisc) or a tank with openings (tank-open.js usesTankOpen): an older build would make the plate four-sided and not take the form. It says it cannot read the file.
-export const VERSION_LAST = VERSION_OPEN, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_BARS7 = 49;      // written only when somebody chose the moment frame of the columns, gave a force for its checks, or a column begins its bars over its foot or lets them go on further (bars2.js usesBars7): an older build would drop it without a word, and make other bars. It says it cannot read the file.
+export const VERSION_LAST = VERSION_BARS7, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -563,7 +564,8 @@ export class Model {
     if (usesBars6(this.state)) out.version = VERSION_BARS6;
     if (usesSaid(this.state)) out.version = VERSION_SAID;
     if (usesSiteFields(this.state)) out.version = VERSION_SITE;
-    if (usesDisc(this.state) || usesTankOpen(this.state)) out.version = VERSION_OPEN;   // the highest last
+    if (usesDisc(this.state) || usesTankOpen(this.state)) out.version = VERSION_OPEN;
+    if (usesBars7(this.state)) out.version = VERSION_BARS7;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
