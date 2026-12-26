@@ -51,7 +51,7 @@ console.log('where they stand');
 }
 console.log('the steel');
 {
-  const S0 = tankOfSample(), make = (o = {}, more = {}) => { const m = new Model(); let out; m.change('x', (tx) => { out = putGen(tx, { rec: { ...S0, ...more, chairs: { ...S0.chairs, ...o } }, tr: I.t }); }); return { m, out, g: m.state.gens?.[0], b: build(m.state) }; };
+  const S0 = (({ open, ...q }) => q)(tankOfSample()), make = (o = {}, more = {}) => { const m = new Model(); let out; m.change('x', (tx) => { out = putGen(tx, { rec: { ...S0, ...more, chairs: { ...S0.chairs, ...o } }, tr: I.t }); }); return { m, out, g: m.state.gens?.[0], b: build(m.state) }; };
   const cases = { sample: [{}], 'wide gap': [{ g: 65 }], 'thick sides': [{ c: 15, j: 20, g: 75 }], sixteen: [{ n: 16, d: null }], nine: [{ n: 9, d: null, h: 400, a: 150 }], turned: [{}, { angle: 33.3, origin: [1234, 567, 100] }], 'annular plates': [{}, { bottom: { kind: 'lap', t: 6, mat: 'A36' }, ring: { t: 8, mat: 'A36' } }], 'a ring over them': [{}, { rings: { at: [600], sec: 'L3x3x1/4' } }] };
   for (const [name, [o, more]] of Object.entries(cases)) {
     const { m, out, g, b } = make(o, more); if (!g) { ok(false, name + ': not made'); continue; } const n = out.stats.chairs.n, k = markParts(b), of = (re) => m.state.members.filter((x) => re.test(x.gen || '')), one = (l, f) => new Set(l.map((x) => f.get(x.id))).size;
@@ -70,7 +70,7 @@ for (const l of ['en', 'es-MX', 'es-ES']) {
 }
 console.log('the help works the sample with the figures of the program');
 {
-  const S0 = tankOfSample(), run = (o) => buildGen(cleanRec({ ...S0, chairs: { ...S0.chairs, ...o } }), { profileOf }).stats, s = run({}), c = s.chairs, k = (v, n = 0) => (v / 1000).toFixed(n), q = s.calc.quake, mm = (v) => String(Math.round(v)), said = [`J = ${q.over.J.toFixed(2)}`, `${k(c.pulls[0].U)} kN`, `${c.S.toFixed(1)} MPa`, `${c.rows.find((x) => x.id === 'top').v.toFixed(1)} MPa`, `${c.rows.find((x) => x.id === 'side-area').v.toFixed(1)} MPa`, `${c.rows.find((x) => x.id === 'rod-quake').v.toFixed(1)} MPa`, `${c.area.root.toFixed(1)} mm²`, `${mm(c.long)} mm`, `${mm(c.bolt)} mm`, `${Math.floor(Math.min(c.clear.shell, c.clear.base))} mm`, `${k(c.pulls[0].U / 7)} kN`, `${mm(c.size.h)} mm`, `${mm(c.size.e)} mm`];
+  const S0 = (({ open, ...q }) => q)(tankOfSample()), run = (o) => buildGen(cleanRec({ ...S0, chairs: { ...S0.chairs, ...o } }), { profileOf }).stats, s = run({}), c = s.chairs, k = (v, n = 0) => (v / 1000).toFixed(n), q = s.calc.quake, mm = (v) => String(Math.round(v)), said = [`J = ${q.over.J.toFixed(2)}`, `${k(c.pulls[0].U)} kN`, `${c.S.toFixed(1)} MPa`, `${c.rows.find((x) => x.id === 'top').v.toFixed(1)} MPa`, `${c.rows.find((x) => x.id === 'side-area').v.toFixed(1)} MPa`, `${c.rows.find((x) => x.id === 'rod-quake').v.toFixed(1)} MPa`, `${c.area.root.toFixed(1)} mm²`, `${mm(c.long)} mm`, `${mm(c.bolt)} mm`, `${Math.floor(Math.min(c.clear.shell, c.clear.base))} mm`, `${k(c.pulls[0].U / 7)} kN`, `${mm(c.size.h)} mm`, `${mm(c.size.e)} mm`];
   const rows = [8, 12, 16].map((n) => { const x = run({ n, d: null }).chairs; return `${x.rod.name} in. | ${k(x.pulls[0].T, n === 8 ? 0 : 1)} kN | ${k(x.P)} kN | ${mm(x.size.h)} mm`; });
   for (const l of ['', 'es-MX/', 'es-ES/']) { const h = fs.readFileSync(path.join(HERE, `app/help/${l}tank-anchors.md`), 'utf8').replaceAll('**', ''); for (const w of [...said, ...rows]) ok(h.includes(w), `${l || 'en'}: the help says ${w}`); }
 }

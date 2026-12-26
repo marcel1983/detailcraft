@@ -186,11 +186,13 @@ export function* constructSteps(state, built, optsIn = {}) {
       if (++k % 50 === 0) yield;
       if (kindHas(c, 'closes') && !c.extra?.adds) closed.add(mainOf(c) + ':' + endAt(state, c, mainOf(c)));
     }
+    /** Has this piece an opening as wide as the tube: a flange with its bore, a rolled plate with the hole of a pipe. The tube goes through it, and it shuts nothing. */
+    const lets = (id, p) => { const q = built.byId.get(id), m = q && state.members.find((x) => x.id === q.member), wide = (l) => { const x = l.map((v) => v[0]); return Math.max(...x) - Math.min(...x); }; return !!m && (!!m.shell?.ops?.some((o) => o.d >= p.width - 1) || !!m.outline?.inner?.some((l) => wide(l) >= p.width - 1)); };
     for (const w of built.welds) {   // an end welded all round by hand to another piece is shut by it (a truss's web on its chord)
       if (!w.hand || !w.allRound || !w.path?.length) continue;
       const mid = [0, 1, 2].map((k) => { const v = w.path.map((q) => q[k]); return (Math.min(...v) + Math.max(...v)) / 2; });
       for (const id of w.between) {
-        const m = built.byId.get(id), p = m?.profile; if (!p || (p.kind !== 'RHS' && p.kind !== 'CHS')) continue;
+        const m = built.byId.get(id), p = m?.profile; if (!p || (p.kind !== 'RHS' && p.kind !== 'CHS') || w.between.some((o) => o !== id && lets(o, p))) continue;
         for (const e of ['start', 'end']) if (Math.hypot(...m[e].map((v, k) => v - mid[k])) < Math.max(p.width, p.depth)) closed.add(id + ':' + e);
       }
     }

@@ -19,6 +19,7 @@ import { SPIRAL_DEFAULTS, cleanSpiral, buildSpiral } from './gen-spiral.js';
 import { SHELL_DEFAULTS, cleanShellForm, buildShell } from './gen-shell.js';
 import { TANK_DEFAULTS, cleanTank } from './tank-rec.js';
 import { buildTank } from './gen-tank.js';
+import { PIPE_NAME } from './tank-open.js';
 
 export const GEN_KINDS = Object.freeze({
   truss: { defaults: TRUSS_DEFAULTS, clean: cleanTruss, build: buildTruss },
@@ -43,7 +44,7 @@ export function cleanGen(raw) {
   const det = [...new Set((Array.isArray(raw.detached) ? raw.detached : []).slice(0, MOST).filter((k) => typeof k === 'string' && KEY.test(k)))];
   if (det.length) out.detached = det;
   const loose = rows(raw.loose, (v) => typeof v === 'string' && /^m\d{1,16}$/.test(v)); if (Object.keys(loose).length) out.loose = loose;
-  const own = [...new Set((Array.isArray(raw.sections) ? raw.sections : []).slice(0, 20).filter((k) => typeof k === 'string' && /^ROD \d{1,3}(\.\d)?$/.test(k)))]; if (own.length) out.sections = own;
+  const own = [...new Set((Array.isArray(raw.sections) ? raw.sections : []).slice(0, 60).filter((k) => typeof k === 'string' && (/^ROD \d{1,3}(\.\d)?$/.test(k) || PIPE_NAME.test(k))))]; if (own.length) out.sections = own;
   if (raw.boltStd === true) out.boltStd = true;   // its bolts have the lengths of their standard (bolt-rule.js); one made before says nothing
   return out;
 }

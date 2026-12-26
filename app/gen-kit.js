@@ -15,6 +15,7 @@
  *     .drill(key, at, axis, d)                                                  a hole in a member where the line through `at` along `axis` goes through it
  *     .through(key, { at, axis, grip, d, hole, on })                            a bolt from its head's face `at` along `axis`, and its hole in each member of `on`
  *     .bolt(key, { ... })   a bolt put in one by one      .under(key, { ... })   holes in what the piece stands on, found in the model
+ *     .profiles             sections that no catalog has, of the form's own: [{ name, kind, D, t }] (gen-make.js adds those that are used)
  *     .note(code, fills)    what the model around it lacks: gen.note.<code>
  *     .say(code, fills, hard)                                                   a problem, in words of the language file: gen.prob.<code>
  *     .done(stats) → { members, conns, welds, bolts, unders, problems, stats }
@@ -71,7 +72,7 @@ export class Kit {
     const a = angle * Math.PI / 180;
     this.o = origin; this.c = Math.cos(a); this.s = Math.sin(a); this.profileOf = profileOf;
     if (Math.abs(this.c) < 1e-12) this.c = 0; if (Math.abs(this.s) < 1e-12) this.s = 0;
-    this.members = []; this.by = new Map(); this.conns = []; this.welds = []; this.bolts = []; this.unders = []; this.problems = []; this.notes = []; this.missing = new Set(); this.drills = [];
+    this.members = []; this.by = new Map(); this.conns = []; this.welds = []; this.bolts = []; this.unders = []; this.problems = []; this.notes = []; this.missing = new Set(); this.drills = []; this.profiles = [];
   }
   D(d) { return [this.c * d[0] - this.s * d[1], this.s * d[0] + this.c * d[1], d[2]]; }
   W(p) { return add(this.o, this.D(p)); }
@@ -87,16 +88,16 @@ export class Kit {
     if (v) rotation = rotationFor(start, end, this.D(v)); else if (u) { const w = this.D(u); rotation = turn360(Math.round(Math.atan2(dot(w, f0.v), dot(w, f0.u)) * 180 / Math.PI * 1e6) / 1e6); }
     return this.put({ key, type, start, end, rotation, position: 'middle', holes, cuts: [...cuts], ...more });
   }
-  /** loop: [[x, y, z, bulge?]] on the middle plane; n across it. Holes: [{ at: [x, y, z], d, slot? }]. */
+  /** loop: [[x, y, z, bulge?]] on the middle plane, inner: loops cut out of it; n across it. Holes: [{ at: [x, y, z], d, slot? }]. */
   /** like: { of, turn, up }: the same as plate `of` turned about the vertical through the origin and raised, exactly, so that the pieces number as one. */
-  plate(key, { loop, n, t, holes = [], like = null, ...more }) {
+  plate(key, { loop, inner = [], n, t, holes = [], like = null, ...more }) {
     const was = like && this.by.get(like.of);
     if (was) {
       const o = this.W([0, 0, 0]), c = Math.cos(like.turn), s = Math.sin(like.turn), go = (p) => [o[0] + (p[0] - o[0]) * c - (p[1] - o[1]) * s, o[1] + (p[0] - o[0]) * s + (p[1] - o[1]) * c, p[2] + like.up].map(r3);
       const start = go(was.start), end = go(was.end), f = frame(was.start, was.end, was.rotation), up = Math.abs(f.x[2]) > 0.9998;   // one that stands upright is turned by its rotation, not by its line
       return this.put({ ...structuredClone(was), key, start, end, ...(up ? { rotation: turn360(rotationFor(start, end, [f.v[0] * c - f.v[1] * s, f.v[0] * s + f.v[1] * c, f.v[2]])) } : {}), ...more });
     }
-    const g = plateFromWorld({ loops3: [loop.map((p) => [...this.W(p), ...(p[3] ? [p[3]] : [])])], normal: this.D(n), thickness: t, holes: holes.map((h) => ({ at: this.W(h.at), d: h.d })) });
+    const g = plateFromWorld({ loops3: [loop, ...inner].map((l) => l.map((p) => [...this.W(p), ...(p[3] ? [p[3]] : [])])), normal: this.D(n), thickness: t, holes: holes.map((h) => ({ at: this.W(h.at), d: h.d })) });
     if (g.error) { this.say('plate', { key }, true); return null; }
     return this.put({ key, type: 'plate', profile: plateName(g.t, g.w), start: g.start, end: g.end, rotation: g.rotation, position: 'middle', outline: g.outline || null, holes: g.holes.map((h, i) => ({ ...h, ...(holes[i].slot ? { slot: holes[i].slot } : {}) })), cuts: [], ...more });
   }
@@ -151,9 +152,9 @@ export class Kit {
       const p = this.profileOf(m.profile); if (!p) continue;
       if (m.shell) { kg += shellOf(m.shell, len(sub(m.end, m.start)), p.t).area * p.t * 7.85e-6; continue; }
       if (m.curve?.kind) { kg += p.mass * lineOf(m.curve).dev / 1000; continue; }   // rolled: as long as its line, not as the chord
-      const pts = m.outline?.pts; kg += pts ? cutKg(pts, p.t) : p.mass * len(sub(m.end, m.start)) / 1000;
+      const pts = m.outline?.pts; kg += pts ? cutKg(pts, p.t) - (m.outline.inner || []).reduce((s, l) => s + cutKg(l, p.t), 0) : p.mass * len(sub(m.end, m.start)) / 1000;
     }
-    return { members: this.members, conns: this.conns, welds: this.welds, bolts: this.bolts, unders: this.unders, problems: this.problems, ...(this.notes.length ? { notes: this.notes } : {}), stats: { ...stats, kg: Math.round(kg), members: this.members.length } };
+    return { ...(this.profiles.length ? { profiles: this.profiles } : {}), members: this.members, conns: this.conns, welds: this.welds, bolts: this.bolts, unders: this.unders, problems: this.problems, ...(this.notes.length ? { notes: this.notes } : {}), stats: { ...stats, kg: Math.round(kg), members: this.members.length } };
   }
 }
 export { add, sub, mul, dot, cross, norm, len };

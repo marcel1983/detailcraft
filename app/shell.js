@@ -12,6 +12,8 @@
  *       gap      the opening left at each seam (half is taken off each edge)      k   the K factor of the bend allowance (0.5 when left out)
  *       ops      [{ at, z, d, aim }] openings: at angle `at` and height z; aim 'flat' a round hole cut in the flat plate, 'level' for a pipe of
  *                diameter d that points at the axis, 'square' for one square to the plate
+ *       rim      { kind: 'round', at, z, d } the plate is a disc, a circle d across on the flat pattern with its center at angle `at` and height z: a pad that lies on a cylinder
+ *                (file version 48). Only on a cylinder with square ends, without a gap or bevels; the rest of the record has to reach round it
  *       bev      bevels: bev on the seam edges, bev0 and bev1 on the start and end edges { a (degrees), face (root face), side 'out' | 'in' | 'both' }
  *   { kind: 'twist', w, turn, lim? }                  a strip w wide that turns `turn` degrees about its middle line
  *   { kind: 'helix', r0, r1, h, from, to, low?, lim? }    a band round the axis from angle `from` to `to` while it climbs H: r0 = r1 upright and h high (up
@@ -22,7 +24,7 @@
  *
  *   cleanShell(raw) → the record or null            checkShell(rec, H, t) → null or { code, … } (shell.err.*)
  *   shellOf(rec, H, t) → the formed plate and its pattern, kept for the next time it is asked:
- *     outline (as plate.js, x along the girth or the length, seen from outside), sides (which edge each stretch of it is: 'A' start, 'B' end, '0' '1' seams),
+ *     outline (as plate.js, x along the girth or the length, seen from outside), sides (which edge each stretch of it is: 'A' start, 'B' end, '0' '1' seams, 'R' the rim of a disc), rim { c, r, at(s) → [f, f] } of a disc,
  *     L, w, place(s, f, v) → local, flat(s, f) → [x, y], find(x, y) → { s, f }, at(x, y, v) → local, breaks (stations that need an edge),
  *     frame { o, x, u, v } the plane that touches it at its middle, area, area3, err (mm), strain { max, min, mm }, roll { R, eps }, lens
  */
@@ -35,9 +37,9 @@ const RAD = Math.PI / 180, FINE = 0.25, MAX_LEN = 60000, MAX_R = 15000;
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0, r4 = (v) => Math.round(v * 1e4) / 1e4 + 0;
 const num = (v, lo, hi) => { const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : NaN; return Number.isFinite(n) && n >= lo && n <= hi ? n : null; };
 
-function cleanSection(q) {
+function cleanSection(q, most = MAX_R) {
   if (!q || typeof q !== 'object') return null;
-  const r = num(q.r, 0.5, MAX_R); if (r === null) return null;
+  const r = num(q.r, 0.5, most); if (r === null) return null;
   if (q.a === undefined && q.b === undefined) return { r: r3(r) };
   const a = num(q.a, 1, 2 * MAX_R), b = num(q.b, 1, 2 * MAX_R); if (a === null || b === null || 2 * r > Math.min(a, b) + 1e-6) return null;
   return Math.abs(a - 2 * r) < 1e-3 && Math.abs(b - 2 * r) < 1e-3 ? { r: r3(r) } : { a: r3(a), b: r3(b), r: r3(r) };
@@ -51,13 +53,18 @@ export function cleanShell(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const lim = raw.lim === undefined ? null : num(raw.lim, 0.05, LIMIT_MAX), withLim = lim !== null && Math.abs(lim - LIMIT) > 1e-9 ? { lim: r4(lim) } : {};
   if (raw.kind === 'cone') {
-    const s0 = cleanSection(raw.s0), s1 = cleanSection(raw.s1), from = num(raw.from ?? 0, -720, 720), to = num(raw.to ?? 360, -720, 1080);
+    const rMost = MAX_R + (raw.rim ? 100 : 0);   // a round pad lies on the outside of the largest cylinder
+    const s0 = cleanSection(raw.s0, rMost), s1 = cleanSection(raw.s1, rMost), from = num(raw.from ?? 0, -720, 720), to = num(raw.to ?? 360, -720, 1080);
     if (!s0 || !s1 || from === null || to === null || !(to - from >= 1) || to - from > 360.0001) return null;
     const off = Array.isArray(raw.off) ? raw.off.slice(0, 2).map((v) => num(v, -MAX_R, MAX_R)) : [], k = num(raw.k, 0.3, 0.5), gap = num(raw.gap, 0, 25), turn = 360 * Math.floor(from / 360);
     const ops = (Array.isArray(raw.ops) ? raw.ops.slice(0, MAX_OPS) : []).map((o) => { const at = num(o?.at, -720, 720), z = num(o?.z, 0, MAX_LEN), d = num(o?.d, 1, 2 * MAX_R); return at === null || z === null || d === null ? null : { at: r4(((at % 360) + 360) % 360), z: r3(z), d: r3(d), aim: AIMS.includes(o.aim) ? o.aim : 'flat' }; }).filter(Boolean);
     const c0 = cleanCut(raw.cut0), c1 = cleanCut(raw.cut1), b = cleanBevel(raw.bev), b0 = cleanBevel(raw.bev0), b1 = cleanBevel(raw.bev1);
+    let rim = null; if (raw.rim !== undefined && raw.rim !== null) {   // one that is not right is not made into a plate with four sides
+      const q = raw.rim, at = num(q?.at, -720, 720), z = num(q?.z, 0, MAX_LEN), d = num(q?.d, 10, 2 * MAX_R); if (q?.kind !== 'round' || at === null || z === null || d === null || s0.a !== undefined || s1.a !== undefined || s0.r !== s1.r || off.some((v) => v) || gap || c0 || c1 || b || b0 || b1) return null;
+      rim = { kind: 'round', at: r4(((at % 360) + 360) % 360), z: r3(z), d: r3(d) };
+    }
     return { kind: 'cone', s0, s1, ...(off.length === 2 && off.every((v) => v !== null) && off.some((v) => Math.abs(v) >= 5e-4) ? { off: off.map(r3) } : {}), from: r4(from - turn), to: r4(Math.min(to, from + 360) - turn),
-      ...(c0 ? { cut0: c0 } : {}), ...(c1 ? { cut1: c1 } : {}), ...(gap ? { gap: r3(gap) } : {}), ...(k !== null && k < 0.5 ? { k: r4(k) } : {}), ...(ops.length ? { ops } : {}), ...(b ? { bev: b } : {}), ...(b0 ? { bev0: b0 } : {}), ...(b1 ? { bev1: b1 } : {}) };
+      ...(c0 ? { cut0: c0 } : {}), ...(c1 ? { cut1: c1 } : {}), ...(gap ? { gap: r3(gap) } : {}), ...(k !== null && k < 0.5 ? { k: r4(k) } : {}), ...(ops.length ? { ops } : {}), ...(b ? { bev: b } : {}), ...(b0 ? { bev0: b0 } : {}), ...(b1 ? { bev1: b1 } : {}), ...(rim ? { rim } : {}) };
   }
   if (raw.kind === 'twist') { const w = num(raw.w, 5, 6000), turn = num(raw.turn, -3600, 3600); return w === null || !turn ? null : { kind: 'twist', w: r3(w), turn: r4(turn), ...withLim }; }
   if (raw.kind === 'helix') {
@@ -236,6 +243,7 @@ function make(rec, H, t) {
   for (let i = 0; i < loop.length && loop.length > 4;) { const q = loop[(i + 1) % loop.length]; if (Math.hypot(q[0] - loop[i][0], q[1] - loop[i][1]) < 0.01) { loop.splice(i, 1); tags.splice(i, 1); } else i++; }   // where the lines of a flat side meet in one point
   // straight stretches that go on in one line are one
   for (let i = 0; i < loop.length && loop.length > 4;) { const p = loop[(i + loop.length - 1) % loop.length], q = loop[i], r = loop[(i + 1) % loop.length], j = (i + loop.length - 1) % loop.length; if (tags[j] === tags[i] && !p[2] && !q[2] && Math.abs((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) < 0.002 * Math.hypot(r[0] - p[0], r[1] - p[1])) { loop.splice(i, 1); tags.splice(i, 1); } else i++; }
+  const disc = rec.rim ? discOf(rec, H, n, V, s0, s1) : null; if (disc === undefined) return bad('rim-off'); if (disc) { loop.splice(0, loop.length, ...disc.loop); tags.splice(0, tags.length, 'R', 'R', 'R', 'R'); }
   const fit0 = fitOutline({ pts: loop }), move = (l) => l.map(([x, y]) => [x - fit0.dx, y - fit0.dy]); lie = lie.map(move);
   // ---- where a point of the flat is on the formed plate ----
   V.breaks = coarse(R, F, t);
@@ -247,11 +255,11 @@ function make(rec, H, t) {
     return { s: best.s, f: best.f };
   };
   V.at = (x, y, v = 0) => { const q = V.find(x, y); return V.place(q.s, q.f, v); };
-  V.edges = { s0, s1 };
+  V.edges = disc ? disc.edges : { s0, s1 }; if (disc) V.rim = { c: [disc.c[0] - fit0.dx, disc.c[1] - fit0.dy], r: disc.r, at: disc.at };
   // ---- the openings ----
   const inner = [], ops = [];
   for (const [i, o] of (rec.ops || []).entries()) { const q = opening(V, o, tessellate(fit0.outline.pts, 2)); if (q.code) return bad(q.code, { n: i + 1, ...q }); ops.push(q); inner.push(q.loop); }
-  for (let i = 0; i < ops.length; i++) for (let j = i + 1; j < ops.length; j++) if (Math.hypot(ops[i].c[0] - ops[j].c[0], ops[i].c[1] - ops[j].c[1]) < ops[i].r + ops[j].r + 2 * t) return bad('op-near', { n: i + 1, m: j + 1 });
+  for (let i = 0; i < ops.length; i++) for (let j = i + 1; j < ops.length; j++) if (Math.hypot(ops[i].c[0] - ops[j].c[0], ops[i].c[1] - ops[j].c[1]) < ops[i].r + ops[j].r + (telltale(rec, ops[i]) || telltale(rec, ops[j]) ? 5 : 2 * t)) return bad('op-near', { n: i + 1, m: j + 1 });
   V.ops = ops; V.outline = inner.length ? { pts: fit0.outline.pts, inner } : fit0.outline; V.sides = tags; V.L = fit0.L; V.w = fit0.w; V.ring = fit0.outline.pts;
   // ---- the plane that touches it in the middle, with the pattern's own directions ----
   const Pm = V.mid(m, 0.5), Nm = V.normal(m, 0.5), Rm = norm(sub(R[m].B, R[m].A)), Tm = cross(Rm, Nm), fr = dir2(lie[m]), ft = [fr[1], -fr[0]], xx = norm(add(mul(Tm, ft[0]), mul(Rm, fr[0]))), uu = norm(add(mul(Tm, ft[1]), mul(Rm, fr[1]))), pm = V.flat(m, 0.5);
@@ -263,6 +271,13 @@ function make(rec, H, t) {
   if (F.flat && !(Math.abs(V.areaErr) < 2e-3)) return bad('unsure', { is: Math.abs(V.areaErr) * 100, lim: 0.2 });   // the pattern and the formed plate, worked out apart, have to be the same
   V.bad = null; const out = { rec, H, t }; for (const [k, v] of Object.entries(V)) if (!(k in out)) Object.defineProperty(out, k, { value: v, writable: true });   // only what it is made from is compared, copied or written
   return Object.defineProperty(out, 'mesh', { value: null, writable: true });
+}
+/** The circle of a disc on the pattern: its center, four quarters of it, the rulings it begins and ends at and how far along each it goes. undefined: it does not lie on the plate. */
+function discOf(rec, H, n, V, s0, s1) {
+  const { at, z, d } = rec.rim, a = (((at - rec.from) % 360) + 360) % 360, s = a / (rec.to - rec.from) * n, r = d / 2; if (!(s <= n)) return undefined;
+  const c = V.flat(s, z / H), p = V.flat(0, 0), q = V.flat(n, 0), one = (q[0] - p[0]) / n, half = r / one, k = Math.SQRT2 - 1; if (s - half < s0.sA - 1e-6 || s + half > s1.sA + 1e-6 || z - r < -1e-3 || z + r > H + 1e-3) return undefined;
+  const lo = Math.max(0, s - half), hi = Math.min(n, s + half), end = (e) => ({ sA: e, sB: e, line: [] }), keep = (f) => Math.max(0, Math.min(1, f));
+  return { c, r, loop: [[c[0] - r, c[1], k], [c[0], c[1] - r, k], [c[0] + r, c[1], k], [c[0], c[1] + r, k]], edges: { s0: end(lo), s1: end(hi) }, at: (e) => { const w = (e - s) * one, h = Math.sqrt(Math.max(0, r * r - w * w)); return e <= lo || e >= hi ? [keep(z / H), keep(z / H)] : [keep((z - h) / H), keep((z + h) / H)]; } };
 }
 const sided2 = (rec) => rec.kind === 'cone' && sided(rec);
 const lerp2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], sq2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
@@ -289,6 +304,9 @@ function coarse(R, F, t) {
   return [...new Set(out)];
 }
 
+/** The telltale hole of a round pad: drilled, and only to let a leak be seen. What is asked between openings, by the thickness, is not asked of it. */
+const telltale = (rec, o) => !!rec.rim && o.d <= 10;
+
 /** One opening on the plate: { loop, c, r, s, f, poly: the same in (s, f), axis: [point, direction] } or { code }. */
 function opening(V, o, ring) {
   const { rec, H, t, n, R } = V, z = o.z, off = rec.off || [0, 0], C = [off[0] * z / H, off[1] * z / H, z], want = cs(o.at), fz = (i) => { const g = R[i]; return (z - g.A[2]) / (g.B[2] - g.A[2]); };
@@ -314,7 +332,7 @@ function opening(V, o, ring) {
     // what the pipe needs through the whole thickness: the farthest of the three, all round
     polar = Array.from({ length: K }, (_, j) => { const a = 2 * Math.PI * j / K; return Math.max(...loops.map((l) => rayTo(l, c, a))); });
   }
-  const poly = polar ? polar.map((q, j) => { const a = 2 * Math.PI * j / polar.length; return [c[0] + q * Math.cos(a), c[1] + q * Math.sin(a)]; }) : null, r = polar ? Math.max(...polar) : rp, keep = Math.max(t, 5);
+  const poly = polar ? polar.map((q, j) => { const a = 2 * Math.PI * j / polar.length; return [c[0] + q * Math.cos(a), c[1] + q * Math.sin(a)]; }) : null, r = polar ? Math.max(...polar) : rp, keep = telltale(rec, o) ? 5 : Math.max(t, 5);
   const loop = poly ? smooth(poly) : [[r3(c[0] - rp), r3(c[1]), 1], [r3(c[0] + rp), r3(c[1]), 1]], pts = tessellate(loop, 5);
   if (pts.some((p) => !inPolygon(p, ring)) || pts.some((p) => ring.some((a, j) => segDist(p, a, ring[(j + 1) % ring.length]) < keep))) return { code: 'op-edge', keep };
   return { loop, c, r, s, f, P, axis, d: o.d, aim: o.aim, width: Math.max(...pts.map((p) => p[0])) - Math.min(...pts.map((p) => p[0])), height: Math.max(...pts.map((p) => p[1])) - Math.min(...pts.map((p) => p[1])) };
@@ -359,12 +377,16 @@ function measure(V, F, shift, lie) {
   if (rec.kind === 'cone') { const flat = sided(rec), st = [rec.from]; for (let k = Math.ceil(rec.from / 90 + 1e-9); 90 * k < rec.to - 1e-9; k++) st.push(90 * k); st.push(rec.to); st.forEach((d, i) => { if (flat) piece((e) => F.at({ deg: d, e }), i ? 0 : 0.5, i < st.length - 1 ? 1 : 0.5, 2); if (i < st.length - 1) { const q = st[i + 1]; piece((x) => F.at({ deg: d + (q - d) * x, ...(flat ? { k: ((Math.floor((d + q) / 180) % 4) + 4) % 4 } : {}) }), 0, 1, 2 * Math.max(8, Math.ceil((q - d) / 1.7))); } }); }
   else [0, ...(F.kinks || []), 1].forEach((k, i, l) => { if (i) piece(F.at, l[i - 1], k, 2 * Math.min(1200, Math.max(60, Math.ceil(n * (k - l[i - 1]) / 7)))); });
   const whole = R.reduce((s, q, i) => (i ? [s[0] + len2(lie[i][0], lie[i - 1][0]), s[1] + len2(lie[i][1], lie[i - 1][1])] : s), [0, 0]), Aflat = Math.abs(loopArea([...lie.map((q) => q[0]), ...lie.map((q) => q[1]).reverse()]));
+  if (V.rim) {   // a disc: its middle is where the band has it, nearer to the axis by what it is curved
+    const w = V.rim.r * mass / Aflat, a = rec.rim.at * RAD, m = 200; let up = 0, all = 0; for (let i = 0; i <= m; i++) { const u = -1 + 2 * i / m, q = Math.sqrt(Math.max(0, 1 - u * u)); all += q; up += q * Math.cos(u * w / rec.s0.r); }
+    const x = rec.s0.r * up / all; mass = Math.PI * V.rim.r ** 2 * mass / Aflat; M = mul([x * Math.cos(a), x * Math.sin(a), rec.rim.z], mass);
+  }
   V.lens = { a: eA, b: eB }; V.area3 = area; V.areaFlat = Aflat; V.c = mul(M, 1 / mass); V.areaMid = mass;
   V.area = Math.abs(loopArea(V.ring)) - V.ops.reduce((s, o) => s + Math.abs(loopArea(o.loop)), 0);
   const ops = V.ops.reduce((s, o) => { const a = Math.abs(loopArea(o.loop)); return { a: s.a + a, m: add(s.m, mul(o.P, a)) }; }, { a: 0, m: [0, 0, 0] }); if (ops.a) V.c = mul(sub(mul(V.c, mass), ops.m), 1 / (mass - ops.a));
   // the outline as it is cut, against the two lengths (when no gap was taken off)
   const cutLen = (tag) => V.ring.reduce((s, p, i) => (V.sides[i] === tag ? s + edgeLen(p, V.ring[(i + 1) % V.ring.length]) : s), 0);
-  V.err = F.flat ? Math.max(Math.abs(whole[0] - eA), Math.abs(whole[1] - eB), ...(rec.gap ? [] : [Math.abs(cutLen('A') - eA), Math.abs(cutLen('B') - eB)])) : null; V.areaErr = (Aflat - area) / area;
+  V.err = F.flat ? Math.max(Math.abs(whole[0] - eA), Math.abs(whole[1] - eB), ...(rec.gap || rec.rim ? [] : [Math.abs(cutLen('A') - eA), Math.abs(cutLen('B') - eB)])) : null; V.areaErr = (Aflat - area) / area;
   V.strain = F.flat ? { max: 0, min: 0, mm: 0 } : { max: hi, min: lo, mm: Math.max(...long.map(([a, b]) => a - b)), press: Math.max(...long.map(([a, b]) => b - a)) };
   V.roll = { R: roll, eps: roll < Infinity ? t / (2 * roll) : 0 };
 }
