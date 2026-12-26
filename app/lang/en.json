@@ -20449,6 +20449,7 @@
   "sheet.gen.tank.anchor.deep.none": "embedment: by the engineer",
   "input.cmd.file.sample-tank": "Open the sample tank with its anchors",
   "gen.tank.older.rods": "The nuts of {n} anchor rods of the tank stay behind: that version draws the rods without them.",
+  "sheet.gen.tank.anchor.note.curve": "The edge of the top plate against the shell is cut to its curve: {b} at the middle, from a plate of {v}.",
   "gen.g.tank-quake": "Earthquake",
   "gen.f.tank.quake.kind": "Earthquake given as",
   "gen.f.tank.quake.ss": "SS, acceleration for short periods (g)",

@@ -2,7 +2,7 @@
 title: Anclar un tanque: anclajes y silletas
 summary: Los anclajes de un tanque y las silletas que unen su cuerpo a ellos: medidas según el tirón del viento o del sismo, cada paso con su cláusula, un plano de anclajes para colocarlos y hacer las silletas, y un tanque de ejemplo resuelto de principio a fin.
 keywords: anclaje de tanque, anclajes de tanques verticales, ancla, perno de anclaje, varilla de anclaje, silleta, silla de anclaje, tirón, levantamiento, volteo, plano de anclajes, círculo de anclajes, proyección, empotramiento, f1554, api 650, aisi, tanque de ejemplo, ejemplo, sismo, viento
-from: e7f52d47
+from: 193b8a47
 ---
 
 Un tanque vacío con viento, o lleno en un sismo, puede voltearse o levantar su borde. Entonces los **anclajes** lo sujetan a la cimentación, y una **silleta** soldada al cuerpo le pasa el tirón de cada anclaje. El [formulario del tanque](topic:tanks) hace los dos: anclajes, placas superiores, placas laterales, arandelas de placa y soldaduras, con sus marcas, pesos, formas de corte y un plano de anclajes.
@@ -28,7 +28,7 @@ Para verlo en el programa, elija {{ui:Desde un formulario}} y {{ui:Abrir su form
 
 **1. ¿Necesita anclajes?** El sismo empuja la base del cuerpo con 451 kN y la voltea con 1952 kN m. La medida del volteo es J = 3.95. Un tanque sin anclajes puede tener 1.54 como máximo (E.6.2.1.1), así que este los necesita.
 
-**2. ¿Cuántos?** La norma pide 4 como mínimo, a no más de 3 m entre sí sobre el cuerpo. Aquí son 7. Entre todos sujetan 1194 kN: 170 kN cada uno si son 7. Un diseñador rara vez se queda ahí: un número que se divide entre 4 es más fácil de trazar, y con más anclajes las silletas son más pequeñas. El programa da esto:
+**2. ¿Cuántos?** La norma pide 4 como mínimo, a no más de 3 m entre sí sobre el cuerpo. Aquí son 7. Entre todos sujetan 1194 kN: 171 kN cada uno si son 7. Un diseñador rara vez se queda ahí: un número que se divide entre 4 es más fácil de trazar, y con más anclajes las silletas son más pequeñas. El programa da esto:
 
 | Anclajes | Diámetro | Tirón en cada uno | Lo que resiste cada silleta | Altura de la silleta |
 |---|---|---|---|---|

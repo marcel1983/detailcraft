@@ -20328,6 +20328,7 @@
   "sheet.gen.tank.anchor.deep.none": "empotramiento: del ingeniero",
   "input.cmd.file.sample-tank": "Abrir el tanque de ejemplo con sus anclajes",
   "gen.tank.older.rods": "Las tuercas de {n} anclajes del tanque se quedan aquí: esa versión dibuja los anclajes sin ellas.",
+  "sheet.gen.tank.anchor.note.curve": "El borde de la chapa superior contra el cuerpo se corta con su curva: {b} en el centro, de una chapa de {v}.",
   "gen.g.tank-quake": "Sismo",
   "gen.f.tank.quake.kind": "Sismo dado como",
   "gen.f.tank.quake.ss": "SS, aceleración de período corto (g)",

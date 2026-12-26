@@ -53,4 +53,10 @@ console.log('the sheet');
 for (const l of ['en', 'es-MX', 'es-ES']) {
   I.init({ strings: { ...words('en'), ...words(l) }, locale: l }); const m = new Model(); m.change('x', (tx) => putGen(tx, { rec: tankOfSample(I.t), tr: I.t })); const b = build(m.state), S = drawingSet(m.state, b, markParts(b), { date: '2026-12-26' }).sheets, s = S.find((q) => q.id === 'gen:z1:anchor'), text = JSON.stringify(s?.items); ok(!!s, l + ': there is one'); ok(!/undefined|NaN|gen\.|\{\w+\}/.test(text), l + ': its words ' + (text?.match(/.{30}(undefined|NaN|gen\.|\{\w+\}).{20}/) || [''])[0]); for (const q of ['6180', '365', '125', '130', '15°', '345°', 'F1554 Gr 36', l === 'en' ? 'EXAMPLE' : 'EJEMPLO']) ok(text.includes(q), `${l}: it says ${q}`);
 }
+console.log('the help works the sample with the figures of the program');
+{
+  const S0 = tankOfSample(), run = (o) => buildGen(cleanRec({ ...S0, chairs: { ...S0.chairs, ...o } }), { profileOf }).stats, s = run({}), c = s.chairs, k = (v, n = 0) => (v / 1000).toFixed(n), q = s.calc.quake, mm = (v) => String(Math.round(v)), said = [`J = ${q.over.J.toFixed(2)}`, `${k(c.pulls[0].U)} kN`, `${c.S.toFixed(1)} MPa`, `${c.rows.find((x) => x.id === 'top').v.toFixed(1)} MPa`, `${c.rows.find((x) => x.id === 'side-area').v.toFixed(1)} MPa`, `${c.rows.find((x) => x.id === 'rod-quake').v.toFixed(1)} MPa`, `${c.area.root.toFixed(1)} mm²`, `${mm(c.long)} mm`, `${mm(c.bolt)} mm`, `${Math.floor(Math.min(c.clear.shell, c.clear.base))} mm`, `${k(c.pulls[0].U / 7)} kN`, `${mm(c.size.h)} mm`, `${mm(c.size.e)} mm`];
+  const rows = [8, 12, 16].map((n) => { const x = run({ n, d: null }).chairs; return `${x.rod.name} in. | ${k(x.pulls[0].T, n === 8 ? 0 : 1)} kN | ${k(x.P)} kN | ${mm(x.size.h)} mm`; });
+  for (const l of ['', 'es-MX/', 'es-ES/']) { const h = fs.readFileSync(path.join(HERE, `app/help/${l}tank-anchors.md`), 'utf8').replaceAll('**', ''); for (const w of [...said, ...rows]) ok(h.includes(w), `${l || 'en'}: the help says ${w}`); }
+}
 console.log(`tank-anchor: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -29,7 +29,7 @@ To see it in the program, choose {{ui:From a form}} and {{ui:Open its form}}.
 
 **1. Does it need anchors?** The earthquake pushes the bottom of the shell with 451 kN and turns it with 1952 kN m. The measure of overturning is J = 3.95. A tank with no anchors may have 1.54 at most (E.6.2.1.1), so this one needs them.
 
-**2. How many?** The standard asks for at least 4, no more than 3 m apart along the shell. Here that is 7. All together they hold 1194 kN: 170 kN each with 7. A designer rarely stops there: a number that divides by 4 is easier to set out, and more rods make smaller chairs. The program gives these:
+**2. How many?** The standard asks for at least 4, no more than 3 m apart along the shell. Here that is 7. All together they hold 1194 kN: 171 kN each with 7. A designer rarely stops there: a number that divides by 4 is easier to set out, and more rods make smaller chairs. The program gives these:
 
 | Rods | Diameter | Pull on each | What each chair has to hold | Height of the chair |
 |---|---|---|---|---|
