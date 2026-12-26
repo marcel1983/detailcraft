@@ -35,6 +35,7 @@ export function asCalc(given, { ts = null, base = {}, legs = null, wind = null, 
   let rec = given; if (rec.wind) { const { wind: _, ...rest } = rec; rec = wind ? { ...rest, wind } : rest; }   // the wind goes in as tank-wind.js hands it over, or not at all
   if (rec.quake) { const { quake: _, ...rest } = rec; rec = quake ? { ...rest, quake } : rest; }   // and the earthquake as tank-quake.js does
   if (rec.open) { const { open: _, ...rest } = rec; rec = rest; }   // the openings have sizes of their own (tank/openings.js)
+  if (rec.roof) { const { roof: _, ...rest } = rec; rec = rest; }   // so has the steel of the roof (tank/roof.js)
   if (rec.chairs) { const { chairs: _, ...rest } = rec; rec = rest; }   // the anchors are calculated by themselves (tank/anchor.js)
   if (!rec.bottom && !rec.ring && !rec.top && !rec.rings && !rec.cover) return ts ? { ...rec, courses: rec.courses.map((c, i) => ({ ...c, t: ts[i] })) } : rec;
   const { bottom: B, ring: R, foot: F, top: T, rings, cover, ...rest } = rec, high = rec.courses.reduce((a, c) => a + c.h, 0), near = !T && rings?.at.some((z) => high - z <= NEAR_TOP), kind = B?.kind === 'lap' ? 'lap' : R ? 'edge' : B?.kind === 'disc' ? 'disc' : 'butt';   // on annular plates the edge of the bottom is lapped, however its own joints are

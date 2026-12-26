@@ -14,6 +14,7 @@ import { quakeFail, quakeLines, quakeNote, quakeWhyText, groundText, quakePart, 
 import { thicker } from './tank-quake-put.js';
 import { chairFail, chairLines, chairSizes } from './tank/anchor-words.js';
 import { openBox } from './tank-open-ui.js';
+import { roofBox } from './tank-roof-ui.js';
 import { thick, small, angleName, pieceText, footText, rowText, plateName, noteText, courseText, verdict, openText, stdName } from './tank/words.js';
 
 const m3 = (v) => tr('gen.tank.out.m3', { v: (Math.round(v * 10) / 10).toFixed(1) }), kg = (v) => weightText(v) + ' ' + weightUnit();
@@ -86,10 +87,10 @@ export function tankSaid(st, rec) {
   out.push(el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table', dataset: { tankCourses: '' } }, el('thead', {}, el('tr', {}, ...cols.map(head))), el('tbody', {}, ...st.courses.map((c, i) => {
     const q = res?.courses[i], good = q && q.status === 'enough'; return el('tr', { dataset: { course: i + 1 } }, cell(String(i + 1)), cell(lenText(rec.courses[i].h)), cell(plateName(c.t, sys) + (c.by === 'calc' ? ' ' + tr('gen.tank.out.taken') : '')), cell(kg(c.kg)),
       ...(q ? [cell(thick(q.need, sys)), cell(q.governs ? tr('gen.tank.calc.by.' + q.governs) : '-'), cell((good ? tr('gen.tank.out.enough') : courseText(q, res, tr)) + (q.status === 'unsaid' ? ': ' + tr('gen.tank.out.see') : ''), good ? '' : 'dc-tank-no')] : [])); }).reverse()))));   // the top course first, as it stands
-  if (st.open?.length) out.push(openBox(st.open, sys));
+  if (st.open?.length) out.push(openBox(st.open, sys)); if (st.roof) out.push(roofBox(st.roof, rec));
   if (!res) { out.push(p(tr('gen.tank.out.none'), 'is-warn')); if (st.chairs) out.push(chairBox({ v: rec, chairs: st.chairs })); return out; }
   const more = partRows(res, rec); if (more.length) out.push(el('div', { className: 'dc-tank-table' }, el('table', { className: 'dc-table', dataset: { tankParts: '' } }, el('thead', {}, el('tr', {}, ...['part', 'made', 'needed', 'result'].map(head))), el('tbody', {}, ...more.map(([id, made, need, text, good, wide]) => el('tr', { dataset: { part: id } }, cell(tr('gen.tank.calc.part.' + id)), cell(made), cell(need), el('td', good ? {} : { className: 'dc-tank-no' }, text, ...wide.map((w) => el('div', {}, w)))))))));
-  out.push(p(stdName(res.v.code, tr)), p(verdict({ ...res, summary: { ...res.summary, pieces: false, baseOpen: false, wind: false, quake: false, chairs: false, openings: false } }, here), res.summary.short.length || res.summary.unsaid.length ? 'is-warn' : ''));
+  out.push(p(stdName(res.v.code, tr)), p(verdict({ ...res, summary: { ...res.summary, pieces: false, baseOpen: false, wind: false, quake: false, chairs: false, openings: false, roof: false } }, here), res.summary.short.length || res.summary.unsaid.length ? 'is-warn' : ''));
   const said = [...new Set([...res.notes.map((n) => noteText(n, tr, sys, res.v.code)), ...res.courses.flatMap((c) => c.notes.map((n) => tr('gen.tank.out.of', { n: c.n, text: noteText(n, tr, sys, res.v.code) }))), ...(rec.bottom || rec.top || rec.rings || rec.cover ? [...(rec.bottom ? [res.bottom, res.ring, res.foot].filter(Boolean) : []), ...(rec.top || rec.rings || rec.cover ? [res.top] : [])].flatMap((q) => q.notes.map((n) => tr('gen.tank.calc.part.' + q.id) + ': ' + noteText(n, tr, sys, res.v.code))) : [])])]; if (said.length) out.push(el('ul', { className: 'dc-msgs' }, ...said.slice(0, 40).map((s) => el('li', {}, s))));
   if (res.wind) out.push(windBox(res)); if (res.quake) out.push(quakeBox(res)); if (res.chairs) out.push(chairBox(res));
   out.push(el('details', { className: 'dc-fold', open: true }, el('summary', {}, tr('gen.tank.out.open')), el('ul', { className: 'dc-msgs' }, ...open(rec, res).map((k) => el('li', {}, tr('gen.tank.out.' + k))), ...res.open.map((o) => el('li', {}, openText(o, res, tr)))))); return out;
