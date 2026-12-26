@@ -4,6 +4,7 @@
  * without covering the drawing or taking the keyboard; the list is in the window of the server. The server decides (server/requests.mjs). Loaded with central-ui.js.
  *
  *   mountAsks(app, C, { root, print, open, shut })      open(), shut(): the window of the server
+ *   C.askSeen()   the list was looked at
  *   C.askRows() → the requests, for the window of the server      C.askDo() → what to do with the changes that were put back      C.askCount() → ' · 2 to answer' for its button
  */
 import { el } from './ui-util.js';
@@ -31,10 +32,12 @@ export function mountAsks(app, C, { root, print, open, shut }) {
       const by = x.ask.by || t('central.someone'), set = burst; return tell(say('reserve.req.bar' + (x.ask.near ? '.near' : ''), { by, piece: x.ask.what && typeof x.ask.what === 'object' ? thing(x.ask.what) : '—', until: until(x.ask.until, now()) }), btn(t('reserve.req.ask.of', { by }), () => void ask(set), 'ask', true, { disabled: !online() }));
     }
     const fresh = [...C.asks.to, ...C.asks.mine].filter((q) => q.news && !told.has(q.id + q.state + q.rev)), whole = C.asks.whole.filter((w) => !told.has('w' + w.id + w.u + w.at)); if (!fresh.length && !whole.length) { if (bar.dataset.askBar === 'news' && !C.asks.to.length && !C.asks.mine.some((q) => q.news)) hide(); return; }
-    for (const q of fresh) told.add(q.id + q.state + q.rev); for (const w of whole) told.add('w' + w.id + w.u + w.at); const n = fresh.length + whole.length, s = fresh.length ? newsText(fresh[0]) : saysWhole(whole[0]); print(s);
+    for (const q of fresh) told.add(q.id + q.state + q.rev); for (const w of whole) told.add('w' + w.id + w.u + w.at); const n = fresh.length + whole.length, s = fresh.length ? newsText(fresh[0]) : saysWhole(whole[0]);
     bar.dataset.askBar = 'news'; const q = fresh[0]; tell(n > 1 ? t('reserve.req.news.many', { n, first: s }) : s, n > 1 || !q ? btn(t('reserve.req.see'), () => { hide(); open(); }, 'see', true) : q.mine ? (q.state === 'free' ? btn(t('reserve.req.go'), () => void go(q), 'go', true) : btn(t('reserve.req.read'), () => void read(q), 'read')) : q.state === 'wait' ? btn(t('reserve.req.answer'), () => answer(q), 'answer', true) : btn(t('reserve.req.read'), () => void read(q), 'read'));
   };
   const read = async (q) => { hide(); try { await run('/seen', { ids: [q.id] }); } catch { /* it is said again when he comes in */ } };
+
+  C.on(() => { for (const b of does.querySelectorAll('[data-ask-do="ask"], [data-ask-do="go"]')) b.disabled = !online(); });
 
   // ---- asking ----
   async function ask(entries) {
@@ -86,5 +89,7 @@ export function mountAsks(app, C, { root, print, open, shut }) {
   };
   /** The changes that a reservation stopped and that were not asked for yet: one button for each owner. */
   C.askDo = () => { const by = new Map(); for (const x of C.refused) if (x.ask) (by.get(x.ask.by) || by.set(x.ask.by, []).get(x.ask.by)).unshift(x); return by.size && online() ? [el('p', { className: 'dc-central-do' }, ...[...by].slice(0, 10).map(([who, l]) => btn(t('reserve.req.ask.all', { by: who || t('central.someone'), n: l.length }), () => void ask(l), 'ask-all', true)))] : []; };
+  /** What the list has shown is no news any more. */
+  C.askSeen = () => { const ids = [...C.asks.to, ...C.asks.mine].filter((q) => q.news && q.state !== 'wait' && q.state !== 'free').map((q) => q.id); if (ids.length && online()) void run('/seen', { ids }).catch(() => {}); };
   C.askCount = () => { const n = C.asks.to.filter((q) => q.state === 'wait').length + C.asks.whole.length, m = C.asks.mine.filter((q) => q.news && q.state !== 'wait').length; return (n ? ' · ' + t('reserve.req.count', { n }) : '') + (m ? ' · ' + t('reserve.req.count.mine', { n: m }) : ''); };
 }

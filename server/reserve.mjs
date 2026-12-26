@@ -40,8 +40,10 @@ export class Reserve {
     const S = clone(this.S), T = { acts: [], says: [], set: new Set(), gone: [] }, r = job(S, T);
     if (!T.set.size && !T.gone.length && !T.dirty) return r;
     try { writeJson(this.file, { v: 1, ...S }); this.late = false; } catch (e) { if (!force) throw ['ENOSPC', 'EDQUOT'].includes(e.code) ? fail('space') : e; this.late = true; }
+    const asked = (l) => new Map(l.map((q) => [q.id, q.asked.map((p) => p.u + p.at).join()])), was = asked(this.S.list), now = asked(S.list), who = new Set([...this.S.list, ...S.list].filter((q) => was.get(q.id) !== now.get(q.id)).flatMap((q) => [q.u, ...q.with.map((p) => p.u)]));
     this.S = S; this.held.set(S.list);
     if (T.set.size || T.gone.length) this.R.all({ t: 'warn', b: { dc: 'res', now: this.R.now(), set: S.list.filter((q) => T.set.has(q.id)), gone: T.gone } }, null);
+    if (who.size) this.R.asks?._say(who);   // whom somebody asks for a whole piece answers it in the same list
     for (const [u, b] of T.says) this._tell(u, b); for (const a of T.acts) this.R.act?.(a); this.R.asks?.changed();
     return r;
   }

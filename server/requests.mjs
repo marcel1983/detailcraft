@@ -100,8 +100,8 @@ export class Requests {
   /** A copy that is brought back: what others' reservations keep out of it is asked for when the rest is joined. note: a text, or null when he does not want that. */
   plan(who, id, note) { const P = this.R.plans.get(id); if (!P || P.who !== who.id || P.back) throw fail('old'); P.ask = typeof note === 'string' ? note : null; return true; }
   /** → { made, bad … } or { failed: code } for the answer to the joining, which is done by then. */
-  joined(who, P, refused, label) {
-    const sets = typeof P.ask === 'string' ? refused.filter((g) => g.why?.code === 'reserved').map((g) => g.ops || g.g?.ops).filter(Array.isArray).map(clone) : []; if (!sets.length) return null;
+  joined(who, { P, s, groups = [] }, label) {
+    const sets = typeof P.ask === 'string' ? s.refused.filter((g) => g.why?.code === 'reserved').map((g) => (g.g || groups.find((x) => x.key === g.key))?.ops).filter(Array.isArray).map(clone) : []; if (!sets.length) return null;
     try { const r = this.add(who, { sets, label, note: P.ask }); return { made: r.made.length, bad: r.bad.length }; } catch (e) { return { failed: e.code || 'failed', bad: (e.more?.bad || []).slice(0, 3), n: e.more?.n, most: e.more?.most }; }
   }
 

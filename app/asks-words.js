@@ -24,7 +24,7 @@ function line(x) {
   const n = { a: Number(x.a) || 0, b: Number(x.b) || 0 }, k = 'reserve.req.does.' + x.k, count = { ...n, n: turn(x) === 'gone' ? n.a : n.b };
   if (x.k === 'hole') return t(k + '.' + turn(x), { ...count, d: typeof x.d === 'number' ? x.d : 0, face: t(has('reserve.req.face.' + x.face) ? 'reserve.req.face.' + x.face : 'reserve.req.face.other') });
   if (x.k === 'plate') return t(k + '.' + turn(x), { ...count, size: String(x.size || '') });
-  if (x.k === 'cut' || x.k === 'weld') return t(k + (n.a === n.b ? '.same' : ''), count);
+  if (x.k === 'cut' || x.k === 'weld') return t(k + '.' + turn(x), count);
   if (x.k === 'form') return t(x.fresh ? 'reserve.req.does.fresh' : x.gone ? 'reserve.req.does.out' : x.from && x.to ? 'reserve.req.does.length' : 'reserve.req.does.form', { from: x.from || 0, to: x.to || 0 });
   return t('reserve.req.does.unsure');
 }
@@ -47,7 +47,7 @@ export function stateText(row, now = Date.now()) {
   }
 }
 /** To the one who asked: what became of it. To the others: that it is there, or that it is over. */
-export const newsText = (row) => (row.mine ? t('reserve.req.news.mine', { what: didLines(row)[0] || t('central.edit'), state: stateText(row) }) : row.state === 'wait' ? saysAsk(row) + (row.note ? ' “' + row.note + '”' : '') : t('reserve.req.news.over', { by: someone(row.by), state: stateText(row) }));
+export const newsText = (row) => (row.mine ? t('reserve.req.news.mine', { what: (row.did?.[0]?.what ? of(row.did[0].what) : t('central.edit')) + (row.didN > 1 ? ' …' : ''), state: stateText(row) }) : row.state === 'wait' ? saysAsk(row) + (row.note ? ' “' + row.note + '”' : '') : t('reserve.req.news.over', { by: someone(row.by), state: stateText(row) }));
 export const REASONS = () => ['place', 'issued', 'end'].map((k) => t('reserve.req.why.' + k));
 export function askErr(e) {
   const m = e?.more || {}; if (e?.code === 'ask-over') return t('central.err.ask-over', { by: someone(m.by) }); if (e?.code === 'ask-again' && m.by) return t('central.err.ask-again.by', { by: String(m.by) });

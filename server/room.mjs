@@ -470,7 +470,7 @@ export class Room {
     for (const D of P.doubt) { const own = [], rest = []; for (const g of plan.groups) { const mine = g.ops.filter((o) => D.keys.has(aboutOf(o))), other = g.ops.filter((o) => !D.keys.has(aboutOf(o))); if (mine.length) own.push({ key: g.key, ops: mine }); if (other.length) rest.push({ key: g.key, ops: other }); } plan.groups = rest; if (own.length) plan.clashes.unshift({ id: 'lacks:' + D.q, why: 'lacks', what: { list: '', id: '', n: own.length }, by: D.by, day: D.at, field: '', mine: null, theirs: null, groups: own, ops: own.flatMap((g) => g.ops) }); }
     const mine = plan.clashes.filter((c) => take[c.id] === 'mine' && c.ops), groups = [...plan.groups, ...mine.flatMap((c) => c.groups || [{ key: 'clash:' + c.id, ops: c.ops }])];
     const s = settle(groups, (ops) => { try { return this._decide(null, plain(ops), [], 0, who); } catch { return { code: 'invalid' }; } }, { first: (l) => this.sorted(who, l) });
-    return { P, plan, s, numbers: two.other };
+    return { P, plan, s, groups, numbers: two.other };
   }
   /** Those of many groups that cannot go in in any case, each told quickly by itself. */
   sorted(who, l) { const a = sortOut(who, l, this.model.state, { sheets: this.sheets.of(this.model.state) }), b = this.reserve.sort(who, a.stay), no = new Set(b.map((x) => x.g)); return { stay: a.stay.filter((g) => !no.has(g)), refused: [...a.refused, ...b] }; }
@@ -501,7 +501,7 @@ export class Room {
     const r = this._work(id, take, who);
     if (!r) return null;
     if (r.P.shown !== leftOut(r.s)) { const l = this.look(id, take, who); return l && { again: true, ...l }; }   // no edit came in, but somebody reserved a piece, or gave one back, or his rights are others: not everything he was shown goes in now
-    if (!r.s.ops.length) { this.plans.delete(id); return { done: true, things: 0, asked: this.asks.joined(who, r.P, r.s.refused, label) }; }
+    if (!r.s.ops.length) { this.plans.delete(id); return { done: true, things: 0, asked: this.asks.joined(who, r, label) }; }
     const { W } = this._goes(r, who), stop = this.large.stop(who, W, big);
     if (stop) { if (stop.code !== 'big') return { failed: stop.code }; const l = this.look(id, take, who); return l && { again: true, ...l }; }
     const undoes = r.P.back ? this.back.note(r.P, r.s.ops) : null;
@@ -514,7 +514,7 @@ export class Room {
     this.live.give(this.live.lacking().map((h) => { const t = createLive(() => r.P.mine).textOf(h); try { if (t) this.store.keepText(h, t); } catch { /* the next model file has it */ } return t; }).filter(Boolean));
     this._tryRoll('joined', who);
     this.plans.delete(id);
-    return { done: true, things: r.s.taken.length, asked: this.asks.joined(who, r.P, r.s.refused, label) };
+    return { done: true, things: r.s.taken.length, asked: this.asks.joined(who, r, label) };
   }
   /** After changes were taken back: a version of its own, and those whose changes they were are told, now or when they come in. */
   _tookBack(r, who, undoes, id) {

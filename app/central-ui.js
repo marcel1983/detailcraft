@@ -66,7 +66,7 @@ export function mountCentral(app, C, { root, fileHost, print, again = () => {}, 
     if (shown) return;
     const body = el('div', { className: 'dc-central-body' }), d = shown = openDialog(root, { title: C.name, body: [body], buttons: [[null, t('note.close'), true]] });
     d.dlg.dataset.centralWindow = ''; d.fill = () => body.replaceChildren(...rows());
-    d.fill(); d.done.then(() => { shown = null; });
+    d.fill(); d.done.then(() => { shown = null; C.askSeen(); });
   }
   function rows() {
     const out = [el('p', { className: 'dc-central-say', dataset: { centralState: C.status } }, statusText(C))], left = C.leftover(), one = picked(app.selected);
