@@ -4,6 +4,7 @@
  * it (gen-tank-sheet-shell.js), and in the form's own view of it (tank-unroll.js). No DOM. Paper millimeters. A sheet of their own, with their details and the area of reinforcement, is not made yet.
  *   openElevation(S, st, { X, Z, D2R }) · openPlan(S, st, { at, n, Ro })          at(R, a) → the point of the paper
  *   openFlat(S, st, { X, Y, n, round, x0, end })      X(angle), Y(height)          openRows(st, mark) → { heads, rows }      openFar(st, Ro) → how far the farthest stands out from the axis
+ *   openBolts(st) → [the note with the bolt circles]
  *   tagAt(S, tag, [x, y], off) writes a tag where nothing is written
  */
 import { t } from './i18n.js';
@@ -48,6 +49,11 @@ export function openFlat(S, st, { X, Y, n, round, x0, end }) {
     if (P.pad) ring(P.pad.d, HID); ring(P.hole, LINE); const e = P.hole / 2 / n + 1.5; S.P([[cx, cy - e], [cx, cy + e]], AXIS); for (const l of pieces([[cx - e, cy], [cx, cy], [cx + e, cy]], x0, end)) S.P(l, AXIS);
   }
   for (const q of list) tagAt(S, q.tag, [Math.min(end - 4, Math.max(x0 + 4, X(((q.at % 360) + 360) % 360))), Y(q.z)], (q.size0.pad?.d || q.size0.hole) / 2 / n + 2);
+}
+/** The bolt circles of the flanges in one note, those alike together: a drawing of a flange gives its holes one by one. */
+export function openBolts(st) {
+  const by = new Map(); for (const q of st.open || []) { const F = q.size0.flange; if (!F) continue; const k = W('open.bolts', { bc: sizeText(F.bc), n: F.n, hole: sizeText(F.hole) }); by.set(k, [...(by.get(k) || []), q.tag]); }
+  return by.size ? [W('open.note-bolts', { list: [...by].map(([k, l]) => `${l.join(', ')}: ${k}`).join('; ') })] : [];
 }
 export function openRows(st, mark) {
   const heads = ['tag', 'what', 'inplate', 'angle', 'outarc', 'center', 'inshell', 'padmark', 'neckmark', 'flangemark', 'stand'].map((k) => W('open.' + k)), w = (q, p) => mark(`O.${q.tag}.${p}`) || '-';

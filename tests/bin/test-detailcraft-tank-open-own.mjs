@@ -74,6 +74,7 @@ for (const l of ['en', 'es-MX', 'es-ES']) {
 I.init({ strings: words('en'), locale: 'en' });
 {
   const m = make(cleanRec(S0)), b = build(m.state), K = markParts(b), sh = drawingSet(m.state, b, K, { date: '2026-12-26', paper: 'A3' }).sheets.filter((s) => s.kind === 'assembly' && s.items.some((i) => i.k === 'text' && i.s === I.t('shell.asm.places'))); ok(sh.length > 0, 'the assembly of a plate with openings'); const by = (k) => K.partMark.get(b.parts.find((p) => m.state.members.find((q) => q.id === p.member)?.gen?.endsWith(':O.' + k)).id);
+  { const all = drawingSet(m.state, b, K, { date: '2026-12-26', paper: 'A3' }).sheets.filter((s) => /^gen:.*:shell/.test(s.id)).flatMap((s) => s.items.filter((i) => i.k === 'text').map((i) => i.s)).join(' '); ok(/M1: 28 holes of 23 on Ø 768/.test(all), 'the bolt circle is on the sheet of the shell'); }
   const at = (mark) => { for (const s of sh) { const t = s.items.filter((i) => i.k === 'text'), h = t.find((i) => i.s === I.t('shell.asm.places')), r = t.find((i) => i.s === mark && Math.abs(i.x - h.x) < 0.1 && i.y < h.y); if (r) return t.filter((i) => Math.abs(i.y - r.y) < 0.05 && i.x > r.x).sort((a, c) => a.x - c.x).map((i) => i.s); } return null; };
   for (const k of ['M1.F', 'M1.P', 'N1.F', 'N1.P']) { const z = S0.open.list.find((o) => o.tag === k.slice(0, 2)).z, x = at(by(k)); ok(x && Math.abs(Number(x[1]) - z) <= 1, `${k} by its center, ${z}: ${x}`); }
 }

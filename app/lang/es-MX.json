@@ -20547,6 +20547,8 @@
   "sheet.gen.tank.open.stand": "Saliente",
   "sheet.gen.tank.open.note": "Aberturas: en línea llena, el agujero de la placa del cuerpo; en línea de trazos, la placa de refuerzo por fuera. Las alturas se cuentan desde el borde inferior del cuerpo, y \"Desde 0°\" por la cara exterior de su anillo. Cada agujero va acotado también desde los bordes de su placa en el plano de esa placa.",
   "sheet.gen.tank.open.note-sizes": "El área de refuerzo de las aberturas no está revisada.",
+  "sheet.gen.tank.open.note-bolts": "Círculos de pernos. {list}. Los agujeros quedan a los dos lados de la línea vertical del centro.",
+  "sheet.gen.tank.open.bolts": "{n} agujeros de {hole} en Ø {bc}",
   "gen.tank.openui.bad-form": "Complete antes el formulario: algo de él no se puede leer.",
   "gen.tank.openui.usual": "la usual",
   "gen.tank.openui.cmp.added": "Se agregó la abertura {name}, a {at}° y a una altura de {z}",

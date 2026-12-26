@@ -20675,6 +20675,8 @@
   "sheet.gen.tank.open.stand": "Projection",
   "sheet.gen.tank.open.note": "Openings: solid, the hole in the shell plate; dashed, the reinforcing pad outside it. Heights count from the underside of the shell, and \"From 0°\" along the outside face of its course. Each hole is also measured from the edges of its plate on the sheet of that plate.",
   "sheet.gen.tank.open.note-sizes": "The area of reinforcement of the openings is not checked.",
+  "sheet.gen.tank.open.note-bolts": "Bolt circles. {list}. The holes straddle the upright line through the center.",
+  "sheet.gen.tank.open.bolts": "{n} holes of {hole} on Ø {bc}",
   "gen.tank.openui.bad-form": "Fill in the form first: something of it cannot be read.",
   "gen.tank.openui.usual": "the usual",
   "gen.tank.openui.cmp.added": "Opening {name} added, at {at}° and a height of {z}",

@@ -2,7 +2,7 @@
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la chapa que compra, y obtenga el cuerpo de un tanque de acero soldado en placas curvadas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior, anillos rigidizadores y aberturas. Con una norma elegida, se calculan los espesores que deje vacíos.
 keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, viento, velocidad del viento, sismo, sísmico, terremoto, anexo e, oleaje, volteo, deslizamiento, anclajes, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa curvada, registro, boca de hombre, manhole, boquilla, cople, manguito, abertura, brida, tapa, placa de refuerzo
-from: 72508d6b
+from: ddf1e823
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa curvada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa curvada](topic:rolled-and-twisted-plates).
@@ -157,20 +157,23 @@ La resistencia de estas soldaduras queda **sin revisar**. La del ángulo superio
 
 ## Bocas de hombre, boquillas y manguitos
 
-Abra {{ui:Aberturas: bocas de hombre, boquillas, manguitos}} en el formulario y elija uno de los botones, como **+ Boca de hombre de 600 mm** o **+ Boquilla NPS 4**. Entra donde hay lugar: a la altura mínima de su tamaño y en el ángulo libre más cercano a 0°. Después dé a cada una su nombre, tamaño, altura, ángulo y saliente.
+Abra {{ui:Aberturas: bocas de hombre, boquillas, manguitos}} en el formulario y elija uno de los botones, como **+ Boca de hombre de 600 mm** o **+ Boquilla NPS 4**. Entra donde hay lugar: a la altura mínima de su tamaño y en el ángulo libre más cercano a 0°. Si el formulario todavía no está completo, el lugar se busca con lo que ya se sabe, y la línea de abajo lo dice: véalo otra vez al final. Después dé a cada una su nombre, tamaño, altura, ángulo y saliente.
 
 - Las **alturas** van del borde inferior del cuerpo al centro. Los **ángulos** van en sentido antihorario desde el 0° del tanque. El **saliente** va de la cara exterior del cuerpo a la cara de la brida; vacío, toma el usual.
 - Con **API 650, 13.ª edición**, lo demás sale de sus tablas métricas: cuello, agujero del cuerpo, placa de refuerzo, brida, pernos, tapa y filetes. La tapa de una boca de hombre se calcula con el líquido (5.7.5.6). Puede escribir cualquiera en {{ui:Medidas propias (vacío: las de la tabla)}}; si alguna es menor que lo que pide la norma, el formulario lo dice.
+- **Lo que usted escribe se juzga por sí mismo, no por el nombre del tamaño.** Un cuello más ancho que su tamaño toma la placa de refuerzo, la pared y la altura mínima del tamaño siguiente de la tabla, y la tapa se calcula con el círculo de pernos que escribió. Una medida que no es la de la tabla y que no tiene límite ahí, como otro círculo de pernos u otro diámetro de brida, dice {{ui:Sin revisar}} con su nombre, nunca que cumple.
 - Con **AWWA D100, la 10.ª edición o sin norma** no se leyó ninguna tabla. El formulario pide cada medida, no toma ninguna de API 650, y las aberturas quedan sin revisar.
 
 Para cada una el programa hace el agujero en la placa del cuerpo, la placa de refuerzo redonda, curvada según el cuerpo y con su agujero testigo, el cuello, la brida con su paso y sus agujeros, y las soldaduras. Una boca de hombre lleva además su tapa y sus pernos. Todo tiene marca, peso, plano y archivo de corte, y la placa del cuerpo se corta plana **con su agujero**. Los pernos de una boquilla vienen con su tubería.
 
-**Dónde queda.** La tabla debajo del formulario da la distancia libre desde el borde de su soldadura hasta la costura vertical, las horizontales, la soldadura del fondo, y la silleta, el anillo y la abertura más cercanos, junto a lo que pide la norma. Si queda muy cerca de una costura, el formulario dice por cuánto y qué ángulo o altura está libre, y la hace como usted la escribió. Lo que no se puede hacer se rechaza, también con el lugar libre: sobre una costura, en una silleta o un anillo, encima de otra abertura o fuera del borde del cuerpo.
+**Dónde queda.** La tabla debajo del formulario, que también está en la memoria de cálculo, da la distancia libre desde el borde de su soldadura hasta la costura vertical, las horizontales, la soldadura del fondo, y la silleta, el anillo y la abertura más cercanos, junto a lo que pide la norma. Si queda muy cerca de una costura, el formulario dice por cuánto y qué ángulo o altura está libre, y la hace como usted la escribió. Lo que no se puede hacer se rechaza, también con el lugar libre: sobre una costura, en una silleta o un anillo, encima de otra abertura o fuera del borde del cuerpo.
 
 :::warning
-El **área de refuerzo no se revisa**, tampoco las cargas de la tubería, los pernos ni los juntas. Las placas de refuerzo tienen las medidas de las tablas. El ingeniero tiene que revisarlas.
+El **área de refuerzo no se revisa**, tampoco las cargas de la tubería, los pernos ni las juntas. Las placas de refuerzo tienen las medidas de las tablas. El ingeniero tiene que revisarlas.
 :::
 
+- La memoria da también lo mínimo que pide API 650 para cada abertura, con su tabla o artículo, y cómo salen la tapa y la brida de una boca de hombre (5.7.5.6).
+- Con placa de refuerzo, el agujero del cuerpo es al menos 13 mm más ancho que el cuello (figura 5.7b). El símbolo de la soldadura entre los dos da esa abertura real como su raíz: la placa de refuerzo queda detrás.
 - Las bridas de las boquillas son anillos cortados de placa con las medidas de API 650 (tabla 5.8a). La norma toma las de ASME B16.5 si el comprador no dice otra cosa (5.7.6.1): confírmelo antes de cortarlas o comprarlas.
 - Dos placas de refuerzo muy juntas necesitan una sola para las dos, y eso no se hace: mueva una.
 - A partir de cierto espesor, la placa con su abertura necesita tratamiento térmico (5.7.4). El formulario dice cuándo, y eso queda para el ingeniero.

@@ -158,20 +158,23 @@ The strength of these welds is **not checked**. That of the top angle and of the
 
 ## Manholes, nozzles and couplings
 
-Open {{ui:Openings: manholes, nozzles, couplings}} in the form and press one of the buttons, such as **+ Manhole 600 mm** or **+ Nozzle NPS 4**. It goes in where there is room for it: at the least height of its size, and at the free angle nearest to 0°. Then give each one its name, size, height, angle and projection.
+Open {{ui:Openings: manholes, nozzles, couplings}} in the form and press one of the buttons, such as **+ Manhole 600 mm** or **+ Nozzle NPS 4**. It goes in where there is room for it: at the least height of its size, and at the free angle nearest to 0°. In a form that is not filled in yet the place is looked for with what is known so far, and the line below says so: look at it again at the end. Then give each one its name, size, height, angle and projection.
 
 - **Heights** go from the underside of the shell to the center. **Angles** go counterclockwise from 0° of the tank. The **projection** goes from the outside of the shell to the face of the flange; blank, it takes the usual one.
 - With **API 650, 13th edition**, everything else comes from its metric tables: neck, hole in the shell, reinforcing pad, flange, bolts, cover and fillets. The cover of a manhole is calculated for the liquid (5.7.5.6). You can type any of them under {{ui:Own sizes (blank: from the table)}}; when one is less than the standard asks, the form says so.
+- **What you type is judged by itself, not by the name of the size.** A neck wider than its size gets the pad, wall and least height of the next size of the table, and the cover is worked out with the bolt circle you typed. A figure that is not the one of the table and has no limit there, such as another bolt circle or flange diameter, reads {{ui:Not checked}} with its name, never as complying.
 - With **AWWA D100, the 10th edition or no standard**, no table was read. The form asks for each size, takes none from API 650, and the openings read not checked.
 
 For each one the program makes the hole in the shell plate, the round pad rolled to the shell with its small telltale hole, the neck, the flange with its bore and holes, and the welds. A manhole also has its cover and bolts. All have a mark, weight, drawing and cutting file, and the plate of the shell is cut flat **with its hole**. The bolts of a nozzle come with its pipe.
 
-**Where it stands.** The table under the form gives the clear distance from the edge of its weld to the upright seam, the level seams, the weld at the bottom, the nearest chair, ring and opening, beside what the standard asks. When one is too near a seam, the form says by how much and which angle or height is free, and makes it as you typed it. What cannot be made is refused, also with the free place: across a seam, in a chair or a ring, over another opening, or past the edge of the shell.
+**Where it stands.** The table under the form, also in the calculation report, gives the clear distance from the edge of its weld to the upright seam, the level seams, the weld at the bottom, the nearest chair, ring and opening, beside what the standard asks. When one is too near a seam, the form says by how much and which angle or height is free, and makes it as you typed it. What cannot be made is refused, also with the free place: across a seam, in a chair or a ring, over another opening, or past the edge of the shell.
 
 :::warning
 The **area of reinforcement is not checked**, nor the loads of the pipes, the bolts and the gaskets. The pads have the sizes of the tables. The engineer has to review them.
 :::
 
+- The report also lists what API 650 asks at least of each opening, with its table or clause, and how the cover and flange of a manhole come out (5.7.5.6).
+- With a pad, the hole in the shell is at least 13 mm wider than the neck (figure 5.7b). The symbol of the weld between them gives that real opening as its root: the pad stays behind it.
 - The flanges of the nozzles are rings cut from plate with the sizes of API 650 (table 5.8a). The standard takes those of ASME B16.5 unless the buyer says otherwise (5.7.6.1): confirm it before you cut or buy them.
 - Two pads too near each other need one pad for both, and this is not made: move one.
 - A shell over a certain thickness needs heat treatment of the plate with its opening (5.7.4). The form says when, and its welding is for the engineer.
