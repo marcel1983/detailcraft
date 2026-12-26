@@ -66,6 +66,7 @@ const WORDS = {
   'live.cr.student.away': 'Away',
   'live.cr.student.big': 'File too large to look in; picture and edit time only',
   'live.cr.student.nocopy': 'Waiting for the file',
+  'live.cr.student.look': 'May only look in this session: you do not get their file until you let them edit',
   'live.cr.last': 'last edit {ago}',
   'live.cr.noedit': 'no edits yet',
   'live.cr.edits': '{n} edits',
@@ -306,9 +307,25 @@ export function attachClassroom(client, view, opts = {}) {
   // ---- sending -------------------------------------------------------------------------------------------------------------------
   // Streams that are not edits (snapshots, pictures, controls) go out as pending edits of kind 'cls': no undo entry, no redo reset.
   const origRecord = client.record;
-  client.record = function record(cm, p, inv) { if (p && p.kind === 'cls') return undefined; return origRecord.call(this, cm, p, inv); };
+  client.record = function record(cm, p, inv) { if (p && p.kind === 'cls' || mode === 'host' && !helping) return undefined; return origRecord.call(this, cm, p, inv); };
   offs.push(() => { client.record = origRecord; });
+  // Until the host's snapshot is in, this window does not know whether it is a class room's: what was edited while waiting is held back.
+  const origSend = client.sendEdit;
+  // Let go as soon as it is in, before what an app holds back itself (it wraps sendEdit too): those edits come after, and none goes twice.
+  const held = new Set();
+  client.sendEdit = function sendEdit(p) { if (mode === 'off' && client.loading) { held.add(p); return undefined; } return origSend.call(this, p); };
+  offs.push(() => { client.sendEdit = origSend; });
+  const letGo = () => { const l = [...held]; held.clear(); for (const p of l) if (client.pending.includes(p)) origSend.call(client, p); };
+  offs.push(client.on('loaded', letGo));
+  offs.push(client.on('status', ({ status }) => { if (status === 'live') letGo(); else held.clear(); }));   // cut off meanwhile: the next welcome sends them
+  // Snapshots, pictures and controls are no edits: the list of who edited what, and when, does not count them.
+  const origLog = client.logEdit;
+  client.logEdit = function logEdit(cm) { if (cm.ops?.length && cm.ops.every((o) => isClsOp(o) && o.k !== 'O')) { if (client.logBase === null) client.logBase = cm.q - 1; return undefined; } return origLog.call(this, cm); };
+  offs.push(() => { client.logEdit = origLog; });
+  /** The session's undo starts afresh: what it held is of another file, or of before the class room (and would go out readable). */
+  const freshUndo = () => { client.undoStack = []; client.redoStack = []; };
   function sendQuiet(ops, touched) {
+    if (client.role === 'viewer') return;                            // who may only look sends nothing: the session would refuse it
     const p = { n: ++client.n, label: '', ops, inverse: [], touched: touched || [{ k: 'room:' + (mode === 'host' ? looking || '' : myRoom()), m: 'r' }], applied: true, kind: 'cls', of: null, sent: false };
     client.pending.push(p); client.sendEdit(p);
   }
@@ -352,21 +369,21 @@ export function attachClassroom(client, view, opts = {}) {
         emit('readonly', { room: looking });
         return null;
       }
-    } else if (mode !== 'in') return null;                          // pending / left: stays in this window, shared with no one
+    } else if (mode !== 'in' || client.role === 'viewer') return null;   // pending / left, or one who may only look in the session: stays in this window, shared with no one
     const c = sharedC(); if (!c) return null;
     const dir = sharedDir();
     const fwd = sealedEdit(c, dir, step.ops);
     const inv = sealedEdit(c, dir, step.inverse);
-    keep.get(fwd.x).inv = inv;
+    keep.get(fwd.x).inv = inv; keep.get(inv.x).of = keep.get(fwd.x);
     if (dir === 's') maybeSnapshot();
     return client.localChange({ label: '', ops: [fwd], inverse: [inv] });
   }
 
-  // x numbers are per window: an op is ours only when its direction is the one this window sends
-  const isOwn = (o) => !!(o.x && keep.has(o.x) && o.d === sharedDir());
+  // x numbers are per window: an op is ours only when its room and direction are the ones this window sends
+  const isOwn = (o) => !!(o.x && keep.has(o.x) && o.d === sharedDir() && o.r === (mode === 'in' ? myRoom() : looking));
   const wrapped = {
     __cls: true, app: inner.app, schema: inner.schema,
-    /** True while the file open here is this window's own and nobody else edits it: an app undoes there with its own steps. */
+    /** True while the file open here is this window's own and nobody else edits it: the app undoes there with its own steps. */
     get ownSteps() { return mode !== 'off' && !helpActive() && !looking; },
     onLocalChange() {},                                              // LiveClient registered with the app's adapter before we were here
     touched(ops) {
@@ -384,10 +401,10 @@ export function attachClassroom(client, view, opts = {}) {
       for (const o of ops) {
         if (!isClsOp(o) || !isOwn(o)) continue;
         const e = keep.get(o.x);
-        if (!helpActive() && e.inv) { inv.unshift(e.inv); continue; }       // nothing else touches this model: its inverse still holds
+        if ((!helpActive() || !e.out) && e.inv) { inv.unshift(e.inv); continue; }       // nothing else touches this model, or the edit is in it already: its inverse still holds
         let innerInv = []; try { innerInv = inner.invert(e.ops); } catch { innerInv = []; }
         const w = sealedEdit(o.r === myRoom() ? client.c : (store.rooms.get(o.r) || {}).c || 0, o.d, innerInv);
-        e.inv = w; inv.unshift(w);
+        e.inv = w; keep.get(w.x).of = e; inv.unshift(w);
       }
       return inv;
     },
@@ -401,8 +418,9 @@ export function attachClassroom(client, view, opts = {}) {
         if (!isClsOp(o)) continue;
         if (isOwn(o)) {                                               // one of ours
           const e = keep.get(o.x);
-          if (origin === 'own') continue;                              // the commit of an edit already applied here
-          if (!helpActive()) continue;                                 // nothing else changes this model: a rollback and a re-apply cancel out
+          if (origin === 'own' || origin === 'rebase') { if (!e.out) continue; e.out = false; }   // in the file already, unless it was rolled back below
+          else if (!helpActive()) continue;                            // nothing else changes this model: a rollback and a re-apply cancel out
+          else if (origin === 'rollback' && e.of) e.of.out = true;
           try { inner.apply(e.ops, origin); } catch { /* it no longer applies */ }
           continue;
         }
@@ -480,8 +498,8 @@ export function attachClassroom(client, view, opts = {}) {
     if (p.k === 'O' && Array.isArray(p.ops) && Number.isSafeInteger(p.j) && p.j > tApplied) {
       tApplied = p.j;
       try { inner.apply(p.ops, 'remote'); thumbDirty = true; } catch { /* the file no longer takes it */ }
-    } else if (p.k === 'H') { helperOn = !!p.on; emit('helper', { on: helperOn, name: hostName }); emit('change'); }
-    else if (p.k === 'R') sendSnapshot();
+    } else if (p.k === 'H') { helperOn = !!p.on; freshUndo(); if (!helperOn) setTimeout(sendSnapshot, 0); emit('helper', { on: helperOn, name: hostName }); emit('change'); }
+    else if (p.k === 'R') setTimeout(sendSnapshot, 0);   // once the edits waiting are back in the file
   }
   function retryStash() {
     for (const [r, list] of [...stash]) {
@@ -506,7 +524,7 @@ export function attachClassroom(client, view, opts = {}) {
   // ---- the student ----------------------------------------------------------------------------------------------------------------
   async function enterPending() {
     if (mode !== 'off') return;
-    mode = 'pending'; inner.__pendingSince = now();
+    mode = 'pending'; inner.__pendingSince = now(); client.pending = []; freshUndo();
     const h = hostPeer(); hostName = h ? clean(h.p.name, 24) : '';
     emit('notice', { name: hostName || T('live.cr.someone') }); emit('change');
     try { await loadCrypto(); keys = newKeyPair(); publish(); } catch (e) { emit('error', e); }
@@ -608,7 +626,7 @@ export function attachClassroom(client, view, opts = {}) {
       out.push({
         r, c, name: clean(p.name, 24) || '?', state: p.state === 'gone' ? 'away' : inClass ? 'in' : 'joined',
         lastEdit: room ? room.lastEdit : 0, edits: room ? room.edits : 0, thumb: room ? room.thumb : null, big: !!(pr && pr.big) || !!(room && room.big),
-        hasCopy: !!(room && room.snap), helping: helping && looking === r, looking: looking === r,
+        hasCopy: !!(room && room.snap), look: p.role === 'viewer', helping: helping && looking === r, looking: looking === r,
       });
     }
     out.sort((a, b) => a.name.localeCompare(b.name) || a.c - b.c);
@@ -627,7 +645,7 @@ export function attachClassroom(client, view, opts = {}) {
       for (const ops of cp.ops) inner.apply(ops, 'remote');
       if (inner.afterApply) inner.afterApply({ commits: 1 });
     } catch (e) { if (own) { try { inner.load(own, 0); } catch { /* nothing more to do */ } } own = null; looking = null; globalThis.ccClassLookIn = null; return { ok: false, reason: 'load' }; }
-    looking = r; helping = false;
+    looking = r; helping = false; freshUndo();
     const f = globalThis.ccLiveFollow; if (f && f.follow) f.follow(room.c);
     emit('change');
     return { ok: true };
@@ -652,7 +670,7 @@ export function attachClassroom(client, view, opts = {}) {
   }
   function helpOff() {
     if (!helping) return;
-    const room = store.rooms.get(looking); helping = false;
+    const room = store.rooms.get(looking); helping = false; freshUndo();
     if (room) { const b = sealPayload(room.c, 't', { k: 'H', on: 0 }); if (b) sendQuiet([wireOp(looking, 't', 'H', b)], [{ k: 'room:' + looking, m: 'r' }]); }
     emit('change');
   }
@@ -678,6 +696,8 @@ export function attachClassroom(client, view, opts = {}) {
     if (mode === 'in') { setTimeout(sendSnapshot, 0); }          // after a drop the teacher may have missed a stretch: a fresh copy
     emit('change');                                               // the role is known now: the teacher's button can show
   }));
+  let wasViewer = false;
+  offs.push(client.on('peer', () => { const v = client.role === 'viewer', may = wasViewer && !v; wasViewer = v; if (may && mode === 'in') setTimeout(() => { sendSnapshot(); sendThumb(true); }, 0); }));   // may edit from now on: the teacher gets the file
   // the server hands a newcomer no earlier presence: the host says again, once, when someone arrives
   offs.push(client.on('peer', (p) => { if (mode === 'host' && p && p.state === 'in') publish(true); emit('change'); }));
   offs.push(client.on('status', () => { if (client.final && mode === 'host') backToClassSilently(); }));   // left, lost or removed: the own file comes back as when it ends
@@ -763,7 +783,7 @@ function mountUi(ctl, client, view, T) {
     else {
       bits.push(s.lastEdit ? T('live.cr.last', { ago: ago(Date.now() - s.lastEdit) }) : T('live.cr.noedit'));
       if (s.edits) bits.push(T('live.cr.edits', { n: s.edits }));
-      if (s.big) bits.push(T('live.cr.student.big')); else if (!s.hasCopy) bits.push(T('live.cr.student.nocopy'));
+      if (s.look) bits.push(T('live.cr.student.look')); else if (s.big) bits.push(T('live.cr.student.big')); else if (!s.hasCopy) bits.push(T('live.cr.student.nocopy'));
     }
     side.append(mk('div', { opacity: '.8' }, bits.join(' · ')));
     const acts = mk('div', { display: 'flex', gap: '4px', flexWrap: 'wrap', marginTop: '4px' });
