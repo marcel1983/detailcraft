@@ -228,6 +228,7 @@ function notesOf(kind, o, own) {
   if (kind.untied) out.push(w('foot.sheet.note.untied', { n: kind.untied }));
   out.push(w('foot.sheet.note.amount', { m3: kind.volume.toFixed(2), kg: kg.toFixed(1), n, m3all: (kind.volume * n).toFixed(2), kgall: (kg * n).toFixed(1) }));
   out.push(w('foot.sheet.note.places', { list: kind.rows.map((r) => r.place + (r.turn > 0.05 && r.turn < 359.95 ? ' (' + r1(r.turn) + '°)' : '')).join('; ') }));
+  if (o.frame) out.push(...o.frame);      // the moment frame said of the columns (rc-frame.js listFrame)
   if (o.loadsFrom) out.push(...o.loadsFrom(kind.rows));      // only of loads taken from the analysis (foundation-from.js)
   if (kind.problems) out.push(w('foot.sheet.note.problems', { n: kind.problems }));
   return out;
