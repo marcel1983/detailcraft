@@ -19224,6 +19224,8 @@
   "stiff.note.haunch": "The column has no stiffener in line with the haunch's flange, where the haunch pushes on it. Set {where} to a choice with the haunch's flange, or have the column checked there.",
   "file.older.stiff-haunch": "{n} end plates have column stiffeners at the haunch's flange. Version 0.10 cannot make them. Change them first, or save the file for this version.",
   "sheet.lean.title": "{end}: {mark} seen square to it, from outside",
+  "sheet.lean.at": "Plate {mark}, {x} from the left end, seen square to it, from outside",
+  "sheet.lean.at-side": "Plate {mark}, {x} from the left end, {side}, seen square to it, from outside",
   "sheet.lean.sub2": "True size. The beam behind it is dashed.",
   "sheet.lean.see.wide": "Plate {mark} is at an angle. The views along the beam draw it narrower than it is: take its width and its edge distances from the view square to the plate or from part drawing {mark}.",
   "sheet.lean.see": "Plate {mark} leans. The views along the beam draw it shorter than it is, so its height and its hole spacings are not given there: take them from the view square to the plate or from part drawing {mark}.",

@@ -2213,7 +2213,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     if (!at) return assemblySheet(built, marks, row, i, atLeast, true, off);
     drawRolled(S, roll.R, at.box, at.plan);
   }
-  const slant = leanPlates(G, written()), leanKit = { ...KIT, ...FORM_KIT, words: written(), whole: said('one') || said('names'), from: HT && DS.heights ? HT : null }, seenOn = (kept) => leanViews(leanKit, S, G, kept, (best) => freeRoom([...sheetBoxes(S), { x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], { x0: 13, y0: 13, x1: W - 13, y1: Hs - 28 }, best));
+  const slant = leanPlates(G, written()), leanKit = { ...KIT, ...FORM_KIT, words: written(), whole: said('one') || said('names'), zero: ex[0], given: near, from: HT && DS.heights ? HT : null }, seenOn = (kept) => leanViews(leanKit, S, G, kept, (best) => freeRoom([...sheetBoxes(S), { x0: 10, x1: X(ex[1]) + 34, y0: Yt(eu[0]) - 2, y1: Yf(ev[1]) + 12 }], { x0: 13, y0: 13, x1: W - 13, y1: Hs - 28 }, best));
   const homeless = seenOn(slant.filter((b) => !off?.has(b.part.id)));
   if (homeless.length && written()) return assemblySheet(built, marks, row, i, atLeast, apart, new Set([...(off || []), ...homeless.map((b) => b.part.id)]));   // the notes above say on which sheet to look
   const noRoom = slant.length ? leanSheet(leanKit, G, written() ? slant.filter((b) => off?.has(b.part.id)) : homeless, asmMark) : [];

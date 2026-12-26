@@ -19096,6 +19096,8 @@
   "stiff.note.haunch": "La columna no tiene rigidizador en línea con el patín de la cartela, donde la cartela la empuja. Ponga {where} en una opción con el patín de la cartela, o haga revisar la columna ahí.",
   "file.older.stiff-haunch": "{n} placas de extremo tienen rigidizadores de columna en el patín de la cartela. La versión 0.10 no puede hacerlos. Cámbielas primero, o guarde el archivo para esta versión.",
   "sheet.lean.title": "{end}: {mark} vista de frente, desde fuera",
+  "sheet.lean.at": "Placa {mark}, a {x} del extremo izquierdo, vista de frente, desde fuera",
+  "sheet.lean.at-side": "Placa {mark}, a {x} del extremo izquierdo, {side}, vista de frente, desde fuera",
   "sheet.lean.sub2": "Tamaño real. La viga, detrás, en línea de trazos.",
   "sheet.lean.see.wide": "La placa {mark} está en ángulo. Las vistas a lo largo de la viga la muestran más angosta de lo que es: tome su ancho y sus distancias a los bordes de la vista de frente a la placa o del plano de pieza {mark}.",
   "sheet.lean.see": "La placa {mark} va inclinada. Las vistas a lo largo de la viga la muestran más corta de lo que es; por eso ahí no se dan su altura ni la separación de sus agujeros: tómelas de la vista de frente a la placa o del plano de pieza {mark}.",
