@@ -37,6 +37,7 @@ import { windPut } from './tank-wind.js';
 import { quakePut } from './tank-quake-put.js';
 import { portalChecker } from './portal-check-ui.js';
 import { checkPurlins, proposePurlins } from './purlins-check.js';
+import { END_DEFAULTS } from './gen-portal-ends.js';
 import { firstHosts, standFields } from './gen-stand-ui.js';
 
 const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', purlins: 'iso', spiral: 'iso', shell: 'iso', tank: 'iso' }, WAIT = 350;
@@ -84,7 +85,7 @@ export function mountGen(ctx) {
     }
 
     function form(gid, kind) {
-      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? structuredClone(had.rec) : { ...GEN_KINDS[kind].defaults };
+      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? { ...(kind === 'portal' ? END_DEFAULTS : {}), ...structuredClone(had.rec) } : { ...GEN_KINDS[kind].defaults };
       const o = draft.origin; draft.ox = o[0]; draft.oy = o[1]; draft.oz = had ? o[2] : s.levels[0]?.z ?? 0;
       if (!had && kind !== 'truss') { const g = gridsOf(s)[0]; draft.ox = g.x?.[0]?.at ?? 0; draft.oy = g.y?.[0]?.at ?? 0; }
       if (kind === 'spiral') draft.hand = String(draft.hand);
@@ -257,4 +258,4 @@ export function mountGen(ctx) {
   }
   return { openGen };
 }
-const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);
+const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.endwalls', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);

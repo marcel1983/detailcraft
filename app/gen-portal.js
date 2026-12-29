@@ -7,7 +7,7 @@
  *   build 'rolled'   I sections. Without a haunch the program's own connections hold them: 'endplate' at the columns, 'mitre' at the ridge (and at the
  *                    outside eaves when asked), 'baseplate' at the feet. With a haunch the end plates are plates of the piece itself (gen-portal-joints.js)
  *   build 'tapered'  every member is a web and two flange plates; inside columns stay rolled
- * What stands on the frames is in gen-portal-roof.js: purlins, girts, doors, sag rods, fly braces, eave struts, bracing.
+ * What stands on the frames is in gen-portal-roof.js: purlins, girts, doors, sag rods, fly braces, eave struts, bracing. The end walls are in gen-portal-ends.js.
  * No size is worked out here: they are the user's or the engineer's.
  *
  *   PORTAL_DEFAULTS, cleanPortal(raw) → record or null, buildPortal(rec, { profileOf }) → what gen-kit.js done() gives, with `lines` { x, y } for a grid
@@ -18,6 +18,7 @@ import { joint, taperedColumn, taperedRafter, haunch, stiffeners, footPlate, mee
 import { ON } from './gen-grid.js';
 import { roofAndWalls, readDoors, bayList } from './gen-portal-roof.js';
 import { rodName } from './rod-section.js';
+import { END_DEFAULTS, cleanEnds, splitDoors, endWalls } from './gen-portal-ends.js';
 
 export const ROOFS = ['duo', 'gable', 'mono'], PURLIN_RUNS = ['gap', 'lap', 'through'], GIRT_WALLS = ['both', 'left', 'right', 'none'], CLIPS = ['weld', 'bolt'], HOLDS = ['bolt', 'weld'];
 export const PORTAL_DEFAULTS = Object.freeze({
@@ -27,7 +28,7 @@ export const PORTAL_DEFAULTS = Object.freeze({
   base: true, bt: 25, bl: 500, bw: 350, rod: 20, sx: 400, sy: 230, embed: 400,
   purlin: '8ZS2.75x070', girt: '8ZS2.75x070', coldMat: 'A653 Gr 50', pstep: '1500', pe: 500, pr: 300, run: 'gap', pgap: 10, lap: 650, over: 0, clip: 'weld', clipSec: 'L6x4x3/8', hold: 'bolt', ct: 6, cb: 12,
   sag: 0, sagW: 0, sagRidge: false, sagDiag: false, sagD: 16, girts: '1500 2x1500', walls: 'both', strut: '', fly: '', flySec: 'L2x2x3/16',
-  rb: '', rbn: 2, wb: '', wbn: 1, brace: 'L3x3x1/4', brt: 10, brb: 2, brd: 16, doors: '', jamb: 'C8x11.5',
+  rb: '', rbn: 2, wb: '', wbn: 1, brace: 'L3x3x1/4', brt: 10, brb: 2, brd: 16, doors: '', jamb: 'C8x11.5', ...END_DEFAULTS,
 });
 const D = PORTAL_DEFAULTS, BLANK = new Set(['purlin', 'girt', 'girts', 'strut', 'fly', 'rb', 'wb', 'doors', 'mid']);
 
@@ -41,7 +42,7 @@ export function cleanPortal(raw) {
     base: b('base'), bt: f('bt', 6, 120), bl: f('bl', 100, 3000), bw: f('bw', 80, 2000), rod: f('rod', 8, 80), sx: f('sx', 0, 2900), sy: f('sy', 0, 1900), embed: f('embed', 50, 3000),
     purlin: s('purlin'), girt: s('girt'), coldMat: s('coldMat', 30), pstep: s('pstep', 200), pe: f('pe', 0, 5000), pr: f('pr', 0, 5000), run: pick(raw.run, PURLIN_RUNS, D.run), pgap: f('pgap', 0, 100), lap: f('lap', 200, 4000), over: f('over', 0, 2000), clip: pick(raw.clip, CLIPS, D.clip), clipSec: s('clipSec'), hold: pick(raw.hold, HOLDS, D.hold), ct: f('ct', 3, 30), cb: f('cb', 6, 24),
     sag: w('sag', 0, 3), sagW: w('sagW', 0, 3), sagRidge: b('sagRidge'), sagDiag: b('sagDiag'), sagD: f('sagD', 8, 40), girts: s('girts', 200), walls: pick(raw.walls, GIRT_WALLS, D.walls), strut: s('strut'), fly: s('fly', 80), flySec: s('flySec'),
-    rb: s('rb', 80), rbn: w('rbn', 1, 6), wb: s('wb', 80), wbn: w('wbn', 1, 6), brace: s('brace'), brt: f('brt', 4, 40), brb: w('brb', 1, 6), brd: f('brd', 8, 30), doors: s('doors', 400), jamb: s('jamb'), ...(raw.check && typeof raw.check === 'object' ? { check: cleanPortalCheck(raw.check) } : {}),   // only where strength is asked for
+    rb: s('rb', 80), rbn: w('rbn', 1, 6), wb: s('wb', 80), wbn: w('wbn', 1, 6), brace: s('brace'), brt: f('brt', 4, 40), brb: w('brb', 1, 6), brd: f('brd', 8, 30), doors: s('doors', 400), jamb: s('jamb'), ...cleanEnds(raw), ...(raw.check && typeof raw.check === 'object' ? { check: cleanPortalCheck(raw.check) } : {}),   // only where strength is asked for
   };
 }
 
@@ -88,8 +89,8 @@ export function buildPortal(rec, { profileOf: secs }) {
 
   const B = { rec, K, P, cols, pieces, Y, G, xL, xR, edges, Z, tapered, face, bf: tapered ? rec.bf : P.raf.bf, side: (way) => cols[way > 0 ? 0 : ns], hosts: [], profiles, rod };
   Y.forEach((y, i) => { const pre = 'f' + (i + 1) + '.'; B.hosts.push(frameAt(B, pre, y)); });
-  const roof = roofAndWalls(B);
-  const out = K.done({ frames: Y.length, spans: ns, ridge: r3(Math.max(...pieces.flatMap((q) => [Z(q.x0 + 1e-6), Z(q.x1 - 1e-6)]))), clear: r3(foot), purlins: roof.purlins, girts: roof.girts, layout: roof.layout, work: { frame: pieces.map((q) => [topAt(q.x0 + 1e-6), topAt(q.x1 - 1e-6)]), cols: edges } });
+  const ends = !!rec.ends, roof = roofAndWalls(ends ? { ...B, rec: { ...rec, doors: splitDoors(rec.doors).sides } } : B), wall = ends && !hard() ? endWalls(B, rec.girt && rec.girts ? K.sec(rec.girt) : null) : null;
+  const out = K.done({ frames: Y.length, spans: ns, ridge: r3(Math.max(...pieces.flatMap((q) => [Z(q.x0 + 1e-6), Z(q.x1 - 1e-6)]))), clear: r3(foot), purlins: roof.purlins, girts: roof.girts, layout: roof.layout, ...(wall ? { ends: wall } : {}), work: { frame: pieces.map((q) => [topAt(q.x0 + 1e-6), topAt(q.x1 - 1e-6)]), cols: edges } });
   return { ...out, profiles: profiles.filter((p) => !secs(p.name)), lines: { x: G, y: Y } };
 }
 export { bayList, readDoors };

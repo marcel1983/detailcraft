@@ -8,6 +8,7 @@
  *     when(rec)  shown only then
  */
 import { SHAPES, WEBS } from './gen-truss.js';
+import { ENDS } from './gen-portal-ends.js';
 import { ROOFS, PURLIN_RUNS, GIRT_WALLS, CLIPS, HOLDS } from './gen-portal.js';
 import { TREADS, LANDINGS, EXITS } from './gen-spiral.js';
 import { SPIRAL_RULES } from './gen-spiral-rules.js';
@@ -15,7 +16,7 @@ import { SHELL_SHAPES, SHELL_SIDES, SHELL_ONE, roundShape as round } from './gen
 import { TANK_FIELDS } from './tank-form.js';
 
 const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}];
-const rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
+const walled = (r) => !!r.ends && r.ends !== 'none', rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
 
 export const FORMS = Object.freeze({
   truss: [
@@ -33,6 +34,7 @@ export const FORMS = Object.freeze({
     { group: 'knees', open: true, fields: [c('eave', ['plate', 'mitre'], (r) => rolled(r) && !(r.haunchD > 0)), n('haunchD', 0, 2000), n('haunchL', 200, 10000, (r) => r.haunchD > 0), n('htw', 0, 60, (r) => r.haunchD > 0), n('htf', 0, 80, (r) => r.haunchD > 0), n('tp', 5, 80), n('boltD', 8, 40), n('rows', 1, 12), n('gauge', 0, 500), n('weld', 3, 30), b('stiff')] },
     { group: 'base', fields: [b('base'), ...[n('bt', 6, 120), n('bl', 100, 3000), n('bw', 80, 2000), n('rod', 8, 80), n('sx', 0, 2900), n('sy', 0, 1900), n('embed', 50, 3000)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.base }])] },
     { group: 'purlins', fields: [s('purlin', { blank: true }), l('pstep'), n('pe', 0, 5000), n('pr', 0, 5000), s('girt', { blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), n('over', 0, 2000), c('clip', CLIPS), s('clipSec', { when: (r) => r.clip === 'bolt' }), n('ct', 3, 30, (r) => r.clip !== 'bolt'), c('hold', HOLDS), n('cb', 6, 24, (r) => r.clip === 'bolt' || r.hold !== 'weld')] },
+    { group: 'endwalls', fields: [c('ends', ENDS), l('epos', walled), s('post', { when: walled }), n('pbt', 6, 120, (r) => walled(r) && r.base)] },
     { group: 'doors', fields: [x('doors'), s('jamb', { when: (r) => !!r.doors })] },
     { group: 'steady', fields: [n('sag', 0, 3), b('sagRidge', (r) => r.sag > 0 && r.roof !== 'mono'), n('sagW', 0, 3), b('sagDiag', (r) => r.sag > 0 || r.sagW > 0), n('sagD', 8, 40, (r) => r.sag > 0 || r.sagW > 0), x('fly'), s('flySec', { when: (r) => !!r.fly }), s('strut', { blank: true }), x('rb'), n('rbn', 1, 6, (r) => !!r.rb), x('wb'), n('wbn', 1, 6, (r) => !!r.wb), ...[s('brace'), n('brt', 4, 40), n('brb', 1, 6), n('brd', 8, 30)].map(([k, t, o]) => [k, t, { ...o, when: (r) => !!(r.rb || r.wb) }])] },
   ],

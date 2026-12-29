@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 3b789ef7
+from: 4d133bd8
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -69,7 +69,8 @@ Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni
 - Una o varias luces, vanos por lista, una cumbrera en cada luz, una sola para todas o una sola pendiente.
 - Barras laminadas o de sección variable, cartelas, chapas de testa atornilladas o esquina a inglete, cumbrera atornillada y placas de base con barras de anclaje.
 - **Correas de cubierta y fachada** en C, Z, UPN o tubo sobre ejiones: con separación en los pórticos, solapadas (perfiles U espalda con espalda, Z encajadas) o de una sola pieza. El apoyo es una chapa soldada en taller o un angular atornillado al ala, y la correa va atornillada o soldada a él. Los perfiles U solapados solo llevan la chapa soldada, y las Z solapadas van siempre atornilladas: una de cada dos piezas queda un espesor más arriba y más afuera, así que pida perfiles en Z que encajen.
-- **Puertas** en las fachadas laterales. Escriba `L2 3000x3000` para la fachada izquierda, segundo vano, ancho por alto. Las correas llegan hasta las jambas.
+- **Testeros** en el primer pórtico, el último o los dos: pilares hastiales sobre su placa base, sujetos bajo el dintel con una chapa de agujeros rasgados verticales, para que el dintel pueda bajar sin apoyarse en ellos. Indique la separación máxima entre pilares o una lista. Las correas llevan el perfil y las alturas de las laterales y siguen hasta la cubierta. Un pilar que caería en la cumbrera se coloca 200 mm a un lado. **La resistencia de los testeros no se comprueba.**
+- **Puertas** en las fachadas laterales y los testeros. Escriba `L2 3000x3000` para la fachada izquierda, segundo vano, ancho por alto; `F` es la fachada del primer pórtico y `B` la del último, con los vanos entre pilares contados desde el pilar izquierdo. Las correas llegan hasta las jambas.
 - **Tirantillas**: de una a tres líneas en cada vano, en la cubierta, en las fachadas o en ambas. En la cubierta se pueden unir sobre la cumbrera, donde las varillas llevan arandelas biseladas. En las fachadas cuelgan de la correa más alta: el ingeniero debe decir qué sostiene esa correa. Las **varillas diagonales** pueden llevar el tiro de una o dos líneas a los pórticos, en lo alto de cada faldón y fachada. Suben por las menos correas que las dejen a 45° o menos, y llevan arandelas para varilla inclinada.
 - **Tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga. El plano de una tirantilla da su rosca; sus tuercas y arandelas están en las listas de tornillos.
 - **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
@@ -100,7 +101,7 @@ Cada formulario tiene una **hoja de replanteo** al final del conjunto de planos.
 
 ## Conviene saber
 
-- Aquí no se hacen: ménsulas de grúa, chapas de cubierta, postes en los hastiales, cordones de perfil I con placas en una celosía que termina en punta, ni la unión de la meseta de una escalera con el forjado.
+- Aquí no se hacen: ménsulas de grúa, chapas de cubierta, cordones de perfil I con placas en una celosía que termina en punta, ni la unión de la meseta de una escalera con el forjado.
 - Las cartelas, las barras de sección variable, los nudos de celosía y las placas del arriostramiento no tienen comprobación de unión. Donde la unión es una de las uniones del programa, como una chapa de testa, sus comprobaciones funcionan como siempre.
 - Las chapas que unen una celosía con sus pilares y sus placas de apoyo tampoco tienen comprobación de resistencia.
 - Las tuercas de las tirantillas están en las listas, pero no se dibujan.

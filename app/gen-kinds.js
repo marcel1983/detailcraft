@@ -36,6 +36,8 @@ const KEY = /^[A-Za-z0-9_.-]{1,40}$/, ID = /^[a-z]\d{1,16}$/, PRINT = /^[0-9a-z]
 export const cleanRec = (raw) => (Object.hasOwn(GEN_KINDS, String(raw?.kind)) ? GEN_KINDS[raw.kind].clean(raw) : null);
 /** Has the model purlins or girts on steel of its own? A build before version 53 of the file does not know their form. */
 export const usesPurlins = (state) => (state.gens || []).some((g) => g.kind === 'purlins');
+/** Has a building of portal frames end walls? A build before version 57 of the file does not know them. */
+export const usesEndWalls = (state) => (state.gens || []).some((g) => g.kind === 'portal' && g.rec.ends);
 export const buildGen = (rec, o) => GEN_KINDS[rec.kind].build(rec, o);
 
 const rows = (raw, ok) => Object.fromEntries((raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw) : []).slice(0, MOST).filter(([k, v]) => KEY.test(k) && k !== '__proto__' && ok(v)));
