@@ -11,17 +11,17 @@
 import { mm, cutKg } from './gen-kit.js';
 import { arcPath } from './gen-tank-plan.js';
 import { turnFor, SEAM_CLEAR, chairYield } from './tank-anchor.js';
-import { planFrame, spacingOf, frameRows, shareOfShell } from './tank/roof-frame.js';
+import { planFrame, spacingOf, ownLoad, frameRows, shareOfShell } from './tank/roof-frame.js';
 
 const D2R = Math.PI / 180, STEEL = 7.85e-6, mod = (a) => ((a % 360) + 360) % 360;
 
 export function buildRoofFrame(K, rec, { D, ts, stats, legs }, P, roof) {
   const F = roof.frame, stop = (code, fills = {}) => { K.say('tank-roof-' + code, Object.fromEntries(Object.entries(fills).map(([k, v]) => [k, typeof v === 'number' ? mm(v) : v])), true); return false; }; if (!stats.bottom) return stop('nobottom');
-  const c = rec.courses.length - 1, v = stats.calc?.v ?? null, CA = roof.ca ?? rec.liquid.ca, Fy = v ? chairYield(roof.mat, v) : null, api = v?.code === 'api650-13', lim = api ? spacingOf({ t: P.t, CA, Fy, loads: roof.loads }) : {}, sec = (name) => K.profileOf(name), z0 = K.o[2];
+  const c = rec.courses.length - 1, v = stats.calc?.v ?? null, CA = roof.ca ?? rec.liquid.ca, Fy = v ? chairYield(roof.mat, v) : null, api = v?.code === 'api650-13', lim = api ? spacingOf({ t: P.t, CA, Fy, loads: roof.loads, own: ownLoad(P) }) : {}, sec = (name) => K.profileOf(name), z0 = K.o[2];
   // what the foot stands on: the plates of the bottom under it, the highest of them
   const dir = (rec.bottom.dir ?? 0) * D2R, spin = ([x, y]) => [x * Math.cos(dir) - y * Math.sin(dir), x * Math.sin(dir) + y * Math.cos(dir)], floorOf = (key) => { const m = K.by.get(key); return m.start[2] - z0 + K.profileOf(m.profile).t / 2; };
   const under = (w) => (stats.bottom.at ? stats.bottom.at.flatMap((r) => r.plates.map(([x0, x1], j) => ({ key: `B${r.i + 1}.${j + 1}`, x0, x1, y0: r.y0, y1: r.y1 }))).filter((q) => K.by.has(q.key) && q.x0 < w / 2 && q.x1 > -w / 2 && q.y0 < w / 2 && q.y1 > -w / 2) : [{ key: 'B1.1', x0: -1e6, x1: 1e6, y0: -1e6, y1: 1e6 }]).map((q) => ({ ...q, z: floorOf(q.key) }));
-  const ask = (floor) => planFrame({ P, D, ts: ts[c], high: stats.high, legs, turn: rec.top.turn, over: rec.top.weld, F, sys: rec.units, floor, sec, spacing: lim.b ?? null }); let X = ask(0); if (X.why) return stop(...X.why); const pads = under(X.wear.w), floor = Math.max(...pads.map((q) => q.z)); if (floor) { X = ask(floor); if (X.why) return stop(...X.why); }
+  const ask = (floor) => planFrame({ P, D, ts: ts[c], high: stats.high, legs, turn: rec.top.turn, over: rec.top.weld, F, sys: rec.units, floor, sec, spacing: lim.b > 0 ? lim.b : null }); let X = ask(0); if (X.why) return stop(...X.why); const pads = under(X.wear.w), floor = Math.max(...pads.map((q) => q.z)); if (floor) { X = ask(floor); if (X.why) return stop(...X.why); }
 
   // ---- where they stand: clear of the seams of the top course and of the openings in it ----
   const course = stats.high - rec.courses[c].h, zs = X.ro.pts.map((p) => p[1]), z1 = Math.min(...zs), z2 = Math.max(...zs), half = X.ro.t / 2 + X.weld, seams = Array.from({ length: stats.n }, (_, j) => mod(stats.turn(c) + j * stats.step)), holes = [];

@@ -14,7 +14,7 @@ import { leastLap } from './welds.js';
 
 /** 13th ed., read in its own text: slope and plates of a supported cone roof. */
 export const SLOPE = Object.freeze({ run: 16, ref: '5.10.4.1' }), THIN = Object.freeze({ mm: 5, inch: 4.7625, ref: '5.10.2.2' });
-const TOE = 3, EDGE = 200, STAGGER = 150, MOST_N = 120, MOST_ROWS = 6, STEEPEST = 4 / 3, NARROW = 20;
+const TOE = 3, EDGE = 200, STAGGER = 150, MOST_N = 120, MOST_ROWS = 6, STEEPEST = 1.33, NARROW = 20;
 
 export const thinRoof = (v, CA) => (v?.code === 'api650-13' ? (v.units === 'us' ? THIN.inch : THIN.mm) + CA : null);
 

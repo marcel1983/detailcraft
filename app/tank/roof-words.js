@@ -13,7 +13,7 @@ import { len, small, thick, plateName } from './words.js';
 const K = 'gen.tank.roof.', deg = (a) => String(Math.round(a * 180 / Math.PI * 10) / 10);
 export const slopeText = (P, t) => t(K + 'slope', { run: String(Math.round(P.run * 100) / 100), a: deg(Math.atan(P.tan)) });
 const run = (v) => '1:' + Math.round(v * 100) / 100;   // i18n-ignore: a slope
-const figure = (r, v, sys) => (r.id === 'slope' ? run(v) : r.id === 'n' ? String(v) : r.id === 'live' || r.id === 'ext' ? Math.round(v * 100) / 100 + ' kPa' :   // i18n-ignore: a unit
+const figure = (r, v, sys) => (r.id === 'slope' ? run(v) : r.id === 'n' ? String(v) : ['dead', 'live', 'ext'].includes(r.id) ? Math.round(v * 100) / 100 + ' kPa' :   // i18n-ignore: a unit
      r.id === 't' ? thick(v, sys) : ['lap', 'load-t', 'wear-t', 'col-t', 'raf-t', 'guide', 'wear-w', 'legs', 'apart'].includes(r.id) ? small(v, sys) : r.id === 'slim' ? String(Math.round(v)) : len(v, sys));
 export const roofPart = (r, t) => t(K + 'row.' + r.id);
 export const askText = (r, sys, t) => (r.least !== undefined ? t(K + 'least', { v: figure(r, r.least, sys) }) : r.most !== undefined ? t(K + (r.id === 'slope' ? 'most-flat' : 'most'), { v: figure(r, r.most, sys) }) : '-');
