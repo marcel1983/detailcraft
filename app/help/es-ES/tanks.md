@@ -1,13 +1,13 @@
 ---
 title: Hacer un tanque desde un formulario
 summary: Dé el diámetro, los anillos y la chapa que compra, y obtenga el cuerpo de un tanque de acero soldado en placas curvadas, con costuras alternadas, soldaduras, pesos y capacidad; también su fondo, placas anulares, ángulo superior, anillos rigidizadores y aberturas. Con una norma elegida, se calculan los espesores que deje vacíos.
-keywords: tanque, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, viento, velocidad del viento, sismo, sísmico, terremoto, anexo e, oleaje, volteo, deslizamiento, anclajes, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa curvada, registro, boca de hombre, manhole, boquilla, cople, manguito, abertura, brida, tapa, placa de refuerzo
-from: 39f9cd7c
+keywords: tanque, techo cónico, placa de techo, gajo, viga radial, columna central, placa de desgaste, tanque de almacenamiento, tanque de agua, cuerpo, envolvente, anillo, virola, placa del cuerpo, api 650, awwa d100, espesor, costura vertical, costura horizontal, capacidad, volumen, corrosión, sobreespesor, prueba con agua, prueba hidrostática, fondo del tanque, placa anular, ángulo superior, ángulo de coronamiento, anillo rigidizador, viento, velocidad del viento, sismo, sísmico, terremoto, anexo e, oleaje, volteo, deslizamiento, anclajes, edición, 13.ª edición, 2020, fondo traslapado, traslape, junta a tope, cjp, tira de respaldo, soldadura de filete, placa curvada, registro, boca de hombre, manhole, boquilla, cople, manguito, abertura, brida, tapa, placa de refuerzo
+from: 93229206
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace el **cuerpo** de un tanque soldado de eje vertical: anillos de placa curvada, uno sobre otro, cada uno con su altura, su espesor y su acero. Lo que hace es acero común, que se numera, se dibuja y se lista como cualquier otra [placa curvada](topic:rolled-and-twisted-plates).
 
-También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo superior**, los **anillos rigidizadores** y los [anclajes con sus silletas](topic:tank-anchors). Dibuja [los planos del tanque](topic:tanks#the-sheets-of-the-tank) y escribe su [memoria de cálculo](topic:tanks#the-calculation-report). Las [aberturas](topic:tanks#manholes-nozzles-and-couplings) (bocas de hombre, boquillas y manguitos) se agregan desde una lista. La cubierta y las escaleras todavía no están.
+También hace el **fondo**, las **placas anulares** bajo el cuerpo, el **ángulo superior**, los **anillos rigidizadores** y los [anclajes con sus silletas](topic:tank-anchors). Dibuja [los planos del tanque](topic:tanks#the-sheets-of-the-tank) y escribe su [memoria de cálculo](topic:tanks#the-calculation-report). Las [aberturas](topic:tanks#manholes-nozzles-and-couplings) (bocas de hombre, boquillas y manguitos) se agregan desde una lista. Un [techo cónico](topic:tanks#the-roof) con sus vigas radiales y su columna se pone con un botón. Las escaleras, las barandillas y los respiraderos todavía no están.
 
 ## Hacer uno
 
@@ -54,7 +54,7 @@ Cada norma tiene su propia clase de velocidad. La que se escribió para una nunc
 | API 650, 10.ª edición (3.9.7, 3.11) | {{ui:milla más rápida}} |
 | AWWA D100-21 (3.1.6) | {{ui:velocidad básica de ASCE 7-16}}, con exposición y factor topográfico |
 
-Elija también {{ui:Techo que llevará (no se hace)}}: un tanque abierto, un techo sobre vigas y uno autosoportado se revisan de maneras distintas. Dé el peso del techo si lo conoce; lo que deje vacío cuenta como nada. El formulario dice entonces:
+Elija también el {{ui:Techo}} que llevará: un tanque abierto, un techo sobre vigas y uno autosoportado se revisan de maneras distintas. Dé el peso del techo si lo conoce; lo que deje vacío cuenta como nada. El formulario dice entonces:
 
 - **El borde superior de un tanque abierto.** El módulo de sección que se pide, el que tiene su ángulo o anillo junto con la franja de cuerpo que la norma permite, y el ángulo más ligero de la lista que alcanza, con el ala que va vertical. Un anillo cuenta como el de arriba si está en el último anillo de placa y a no más de 1225 mm (48 in) bajo el borde; 1100 mm (42 in) en la 10.ª edición y en AWWA D100. Las normas solo lo piden cerca del borde: estas cifras son las mayores que nombran para un anillo que sirve de pasillo, y tomarlas es nuestra lectura.
 - **Anillos más abajo.** Si el cuerpo conserva su forma sin ellos y, si no, cuántos hacen falta y a qué altura, lejos de las costuras horizontales.
@@ -193,6 +193,26 @@ Si el refuerzo de dos aberturas se junta, nada se cuenta dos veces: a la que le 
 - **Todavía no se hacen:** asas, juntas, la bisagra o el pescante de una tapa pesada, caras realzadas, roscas de los manguitos, boquillas bajas que tocan el fondo, puertas de limpieza, aberturas sobre una costura, ni boquillas de más de NPS 24. La brida de 5 agujeros de 4 in. de los tanques atornillados (API 12B, AWWA D103) no está en la tabla.
 - Hasta 40 aberturas en un tanque y 12 en una placa.
 
+## El techo
+
+Elija {{ui:Ponerle techo}} en el formulario. Pone un **techo cónico sobre vigas radiales** con valores usuales: pendiente 1:16, placas que caben en su hoja, tapa central, vigas radiales con una columna en el centro si el tanque tiene fondo, y el ángulo superior si no lo hay. Cambie el que quiera en el grupo {{ui:Techo}}; una casilla vacía toma un tamaño usual.
+
+**Las placas.** El techo se hace de gajos, los menos que permita su hoja, y una tapa en el centro. Un gajo de cada dos va encima de sus dos vecinos, así que una sola forma sirve para todos. En un tanque grande cada gajo se hace de dos o más piezas, con sus juntas separadas de las del gajo de al lado. El borde descansa en el ángulo superior, con lugar para su soldadura. Cada pieza tiene su marca, su peso, su desarrollo y su archivo de corte; la tapa se rola con un agujero pequeño en la punta, que se cierra con soldadura.
+
+**Vigas radiales y columna.** Las vigas radiales son perfiles en U con extremos a escuadra, dos pernos en cada extremo, una placa de unión en el cuerpo y otra en la placa redonda sobre la columna. El programa mantiene las placas de unión lejos de las costuras verticales y de las aberturas, o dice qué tan cerca quedan cuando usted escribe el ángulo. La columna es un tubo que **se apoya** en una placa de desgaste entre cuatro guías. Solo la placa de desgaste se suelda al fondo y solo las guías a la placa de desgaste, para que el fondo pueda subir y bajar bajo la columna. Las placas del techo no se sueldan a las vigas radiales.
+
+**Lo que pide API 650.** Con la 13.ª edición el formulario compara la pendiente, el espesor, los traslapes, el número de vigas radiales, los espesores mínimos, la esbeltez de la columna y su pie con la sección 5.10, y dice qué no cumple. Si da las cargas del techo (muerta, viva, nieve y presión exterior), calcula también qué tan separadas pueden ir las vigas radiales con esas placas (5.10.4.4), y pone más cuando hacen falta. Con otra norma, o sin ella, no se presta ninguna cifra: queda sin revisar.
+
+:::warning
+La resistencia de las vigas radiales, de sus placas de unión y pernos, de la columna, y lo que cargan al cuerpo y al fondo **no se revisa** todavía. Un tamaño usual es un punto de partida, no una prueba. El ingeniero tiene que calcularlos. Las cargas que usted da se guardan para eso.
+:::
+
+**Su peso.** El formulario da el peso de las placas y de lo que las sostiene. Las revisiones por viento, sismo y anclajes usan solo el peso que **usted escribe** ahí: si no es el que se hace, el formulario y la memoria dicen los dos, y nada se cambia solo.
+
+- El plano `TK-1.5` muestra el techo desde arriba, una mitad con sus placas y la otra con sus vigas radiales, el borde, el centro y el pie de la columna, las piezas y las notas de montaje.
+- **Se rechaza**, con su motivo: una viga radial de más de 12,2 m (pide anillos de columnas), una placa de unión que topa con una abertura, vigas radiales que no sean perfiles en U, una columna que no sea un tubo redondo, y un techo autosoportado.
+- **Todavía no se hace:** aberturas, respiraderos, escaleras y barandillas del techo; techos autosoportados; una unión del techo que cede primero (frágil); y anillos de columnas.
+
 ## Los planos del tanque
 
 Salen con los demás planos. Para el tanque 1:
@@ -200,6 +220,7 @@ Salen con los demás planos. Para el tanque 1:
 - **`TK-1.1`, general.** El alzado visto desde 270°, y la planta con sus grados, la flecha del norte y las costuras verticales del primer anillo. Al lado, los datos y quién los dio, la tabla de los anillos, los pesos y la capacidad; debajo, las notas, lo que no cumple, lo que el comprador tiene que aprobar (como una placa en pulgadas en lugar de una métrica) y lo que no se revisó.
 - **`TK-1.2`, cuerpo desarrollado.** El cuerpo extendido, **visto desde fuera**: cada placa con su marca, las costuras, las alturas y los espesores, el ángulo superior, los anillos rigidizadores, las aberturas y una escala de grados. Los ángulos van en sentido antihorario vistos desde arriba, así que crecen hacia la derecha. La distancia de cada costura desde 0° se mide por la cara exterior de su propio anillo, al centro de la costura: márquela ahí con una cinta. Las juntas van en corte, con los símbolos de sus soldaduras. Las cifras debajo del cuerpo son las costuras del primer anillo, y las de encima, las del anillo superior; las demás están en la tabla. La marca que no cabe en su placa está a la derecha, junto a su anillo. En una hoja pequeña las juntas y las notas que no caben van en una segunda, `TK-1.2-2`, y la primera lo dice. Con aberturas, su tabla da la placa, el ángulo, la distancia desde 0°, la altura y el agujero de cada una, con las marcas de sus piezas; si no cabe, va en una hoja aparte.
 - **`TK-1.3`, fondo**, solo si el tanque lo tiene.
+- **`TK-1.5`, techo**, solo si se hace: vea [El techo](topic:tanks#the-roof).
 - **`TK-1.7`, aberturas**, solo si las tiene, con un plano más si no caben (`TK-1.7-2`). Cada una va en sección por su centro y vista desde fuera, con su cuello, placa de refuerzo, agujero testigo, brida, tapa, agujeros de tornillos, soldaduras y cotas, y un detalle mayor del cuello en el cuerpo. Las iguales se dibujan una vez, con cuántas son, y el cuadro las nombra todas. Las más grandes, como una boca de hombre de 900 mm, se dibujan más grandes en un plano después de los otros. El cuadro da las medidas, los tornillos, el área pedida y la que hay.
 - **`TK-1.6`, plano de anclajes**, solo si los tiene: véase [El plano de anclajes](topic:tank-anchors#the-anchor-plan).
 
@@ -215,4 +236,4 @@ El formulario da el peso de cada anillo y la capacidad dentro del cuerpo hasta s
 
 - Hasta 20 anillos, 24 placas en cada uno y 30 m de diámetro. Un modelo admite 500 placas curvadas como máximo.
 - Se cambia después como cualquier otro formulario: seleccione una placa y elija {{ui:Abrir su formulario}}. Véase [Cambiarla después](topic:forms#change-it-later). Con simetría, el acero deja el formulario.
-- Una versión anterior del programa no puede abrir un proyecto con un tanque. Uno con aberturas, o con un viento o un sismo dado, necesita esta versión.
+- Una versión anterior del programa no puede abrir un proyecto con un tanque. Uno con techo o aberturas, o con un viento o un sismo dado, necesita esta versión.

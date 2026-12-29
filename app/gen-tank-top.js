@@ -18,7 +18,7 @@ const D2R = Math.PI / 180, MOST_PIECES = 60, FROM_SEAM = 150, SHORT = 20, FREE =
 
 /**
  * One ring of angle. at: { r: the shell's face, s: 1 the heel is inside and the level leg goes out (-1: the other way), rHeel, z: its upper face, up: the first leg of the section is the upright one, course };
- * lines: [[name, z]] of the welds along the shell. → { n, kg, l, joint } or null
+ * lines: [[name, z]] of the welds along the shell. → { n, kg, l, joint, turn (where the first piece begins), step, gap (between pieces, as an angle) } or null
  */
 function ringOf(K, rec, stats, P, key, { r, s, rHeel, z, up, course, name, mat, size, lines }) {
   const b = up ? P.width : P.depth, a = up ? P.depth : P.width, rc = rHeel + s * b / 2, gap = rec.vj.gap, n = Math.max(2, Math.ceil(2 * Math.PI * rc / (rec.bar + gap) - 1e-9)); if (n > MOST_PIECES) { K.say('tank-bar', { l: mm(rec.bar), n, most: MOST_PIECES }, true); return null; }
@@ -36,7 +36,7 @@ function ringOf(K, rec, stats, P, key, { r, s, rHeel, z, up, course, name, mat, 
     for (let i = 0; i < m; i++) shared([first + i * big + g, first + (i + 1) * big - g], span).forEach(([x, y], k) => { const l = (y - x) * r; if (l > 1) for (const [word, h] of lines) K.weld(`${key[0]}${word}${key.slice(1)}${i + 1}.${j + 1}${k ? '-' + k : ''}`, `C${course + 1}.${i + 1}`, id(j), { type: 'fillet', size, path: arcPath(r, x, y, h), ...field, ...(l < SHORT ? { maybe: true } : {}) }); });
   }
   if (joint < FROM_SEAM - 0.05) K.say('tank-ring-seam', { d: mm(joint), min: String(FROM_SEAM) });
-  return { n, kg: P.mass * arc * n / 1000, l: arc, joint };
+  return { n, kg: P.mass * arc * n / 1000, l: arc, joint, turn, step, gap: gap / r };
 }
 /** The section, when it is an angle. */
 function angleOf(K, sec) { const P = K.sec(sec); if (P && P.kind !== 'L') { K.say('tank-angle', { name: sec }, true); return null; } return P ? { ...P, name: sec } : null; }
