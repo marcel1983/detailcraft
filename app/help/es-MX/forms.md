@@ -39,13 +39,15 @@ Si cambia la rejilla de unos marcos, los marcos se quedan donde están. El formu
 Arriba, en el formulario de marcos rígidos, usted elige qué hacer:
 
 - {{ui:Solo modelar}} dibuja el acero con los tamaños que usted da. La hoja de trazo dice que la resistencia está sin revisar.
-- {{ui:Revisar estructuralmente}} pide además las cargas y dice si las columnas y las vigas de techo resisten. Sirve para perfiles I laminados.
+- {{ui:Revisar estructuralmente}} pide además las cargas y dice si las columnas, las vigas de techo y los largueros resisten. Sirve para marcos de perfiles I laminados, y para largueros de canal o zeta de lámina doblada.
 
 Las cargas las da usted: el programa no propone ninguna. Escriba 0 si una no existe, y elija {{ui:No aplica}} para el viento o el sismo donde sea así. Mientras falte alguna, la respuesta es **incompleta**, nunca una aprobación. Con la velocidad del viento, el programa calcula las presiones en los muros y la succión en el techo, según ASCE 7.
 
 {{ui:Proponer perfiles mayores}} busca los más ligeros que alcanzan, y {{ui:Usar estos perfiles}} los pone en el formulario. {{ui:Informe (PDF)}} trae las cargas, las combinaciones, los resultados y lo que no se revisó.
 
-Aquí **no** se revisan largueros, uniones, placas base ni cimentación. La revisión es una ayuda de cálculo: debe revisarla un ingeniero con licencia.
+Diga también cómo se sujetan las láminas a los largueros. Si van **atornilladas**, los largueros se revisan con AISI S100-16 y con el viento local de ASCE 7, que es mayor en los bordes y las esquinas. Con **clips ocultos** no se revisan: esa resistencia sale de ensayos del techo.
+
+Aquí **no** se revisan uniones, contraflambeos, contraventeo, placas base ni cimentación. La revisión es una ayuda de cálculo: debe revisarla un ingeniero con licencia.
 
 ## Armaduras
 

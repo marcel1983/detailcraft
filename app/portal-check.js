@@ -1,18 +1,18 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * portal-check.js — the strength of the columns and rafters of a portal frame of rolled I sections, from the numbers of its form and the loads somebody gives. No DOM. N, mm, MPa.
+ * portal-check.js — the strength of the columns, rafters, purlins (purlin-check.js) and girts of a portal frame of rolled I sections, from the numbers of its form and the loads somebody gives. No DOM. N, mm, MPa.
  * A calculation aid: an engineer has to review it. One inside frame is checked in its own plane, with the width of building that it carries.
  *
  *   checkPortal(rec, set, { profileOf })     rec: the form's record (gen-portal.js), set: its loads (portal-check-rec.js)
  *     → { ok: true, status, rows, missing, open, util, worst, reactions, sag, sway, drift, wind, seis, combos, width } or { ok: false, why }
  *       status    'over' a member is over its strength · 'open' a load nobody gave, or a member without a check · 'ok' the members looked at have the strength
- *       rows      [{ role: 'col' | 'mid' | 'raf', name, util, status, why?, id, clause, set, at }]     the worst place of each section of the form
- *       missing   the loads nobody gave: 'dead' 'wall' 'live' 'snow' 'wind' 'seis'. Those that do not apply (0, or false) are in `none`
- *       doubt     what the code asks for with these loads and is not worked out: 'snow-uneven' (the drift over a ridge) · 'r3' (R = 3 is not allowed from seismic category D on)
- *       sag, sway, drift   { v, L, limit, over }: down under the roof's load, sideways under 0.6 of the wind, sideways in the design earthquake
+ *       rows      [{ role: 'col' | 'mid' | 'raf' | 'purlin' | 'girt', name, util, status, why?, id, clause, set, at }]     the worst place of each section of the form
+ *       missing   what nobody gave: 'dead' 'wall' 'live' 'snow' 'wind' 'seis', and 'sheet' (how it is held). Those that do not apply (0, or false) are in `none`
+ *       doubt     what the code asks for with these loads and is not worked out: 'snow-uneven' (the drift over a ridge) · 'r3' (R = 3 is not allowed from seismic category D on) · 'wind-parts' (the local wind on purlins and girts of this shape)
+ *       sag, psag, sway, drift   { v, L, limit, over }: the rafter and the purlin down under the roof's load, sideways under 0.6 of the wind, sideways in the design earthquake
  *       open      what this never checks: keys for the words
  *       reactions the greatest of each at one foot: { down, up, push }     N, of the strength combinations
- *   propose(rec, set, { profileOf, names, tick }) → { rec, changes: [{ role, from, to }], res, stuck: [role] }     names: the I sections to choose from
+ *   propose(rec, set, { profileOf, names, cold, tick }) → { rec, changes: [{ role, from, to }], res, stuck: [role] }     names: the I sections to choose from, cold: the channels and Zs
  *
  * Stability is by the direct analysis method (AISC 360-16 chapter C), which is what makes K = 1 right for a frame that sways: second-order forces, 0.8 of the stiffness (C2.3), and
  * notional loads. These are 0.003 of the gravity load in every combination and both ways: 0.002 (C2.2b) and the 0.001 that stands for τb (C2.3(c)); more than is asked where wind governs.
@@ -30,9 +30,11 @@ import { velocityPressure, CP, G_RIGID, ENCLOSURES, MIN_WALL_PSF, PSF, KD_BUILDI
 import { roofWind, MIN_ROOF } from './frame/wind-roof-asce7.js';
 import { seismicCs, approxPeriod, DRIFT_LIMITS } from './frame/loads-asce7.js';
 import { systemById } from './frame/seismic-asce7.js';
+import { buildPortal } from './gen-portal.js';
+import { checkRows, proposeRows } from './purlin-check.js';
 export { cleanPortalCheck } from './portal-check-rec.js';
 
-export const NOTIONAL = 0.003, SOFTER = 0.8, OPEN = Object.freeze(['purlins', 'girts', 'joints', 'base', 'bracing']);
+export const NOTIONAL = 0.003, SOFTER = 0.8, OPEN = Object.freeze(['joints', 'base', 'bracing']);
 /** The frame's lines in its own plane: the axes of the columns and of the rafters. */
 export function portalLines(rec, P) {
   const spans = spacings(rec.spans, 10), bays = spacings(rec.bays, 60); if (!spans || !bays) return null;
@@ -50,12 +52,12 @@ export function portalLines(rec, P) {
 /** The answer for a form as it is stored, kept while nothing of it changes: the drawings ask for it each time they are made. */
 const kept = new Map();
 export function portalState(rec, profileOf) {
-  if (!rec.check) return null; const P = ['col', 'raf', 'mid'].map((k) => { const p = profileOf(rec[k] || rec.col); return p && [p.name, p.d, p.bf, p.tf, p.tw]; }), key = JSON.stringify([rec, P]);
+  if (!rec.check) return null; const P = ['col', 'raf', 'mid'].map((k) => { const p = profileOf(rec[k] || rec.col); return p && [p.name, p.d, p.bf, p.tf, p.tw]; }).concat(['purlin', 'girt'].map((k) => { const p = profileOf(rec[k]); return p && [p.name, p.kind, p.d, p.bf, p.c, p.t]; })), key = JSON.stringify([rec, P]);
   if (!kept.has(key)) { if (kept.size > 20) kept.clear(); const r = checkPortal(rec, rec.check, { profileOf }); kept.set(key, r.ok ? { status: r.status, util: r.util } : { status: 'none', why: r.why }); }
   return kept.get(key);
 }
 
-export function checkPortal(rec, set, { profileOf }) {
+export function checkPortal(rec, set, { profileOf, rows: withRows = true }) {
   if (rec.build !== 'rolled') return { ok: false, why: 'tapered' };
   const P = { col: profileOf(rec.col), raf: profileOf(rec.raf), mid: profileOf(rec.mid || rec.col) };
   if ([P.col, P.raf, P.mid].some((p) => p?.kind !== 'I')) return { ok: false, why: 'section' };
@@ -157,18 +159,21 @@ export function checkPortal(rec, set, { profileOf }) {
   }
   const storey = 1 / DRIFT_LIMITS[quake?.ie >= 1.5 ? 'IV' : quake?.ie >= 1.25 ? 'III' : 'II'];
   for (const [q, n] of [[sag, set.sag], [sway, set.sway], [drift, storey]]) if (q) { q.limit = n; q.over = q.v > q.L / n; }
+  // the purlins and girts, each as a beam over the frames
+  const lay = withRows ? buildPortal(rec, { profileOf }).stats?.layout : null, R = withRows ? checkRows(rec, wind?.bad ? { ...set, wind: null } : set, { profileOf, lines: F, layout: lay }) : null, psag = R?.sag ? { ...R.sag, limit: set.sag, over: R.sag.v > R.sag.L / set.sag } : null, extra = [];
+  if (R) { rows.push(...R.rows); missing.push(...R.missing); extra.push(...(R.rows.length ? ['rods'] : ['norows']), ...R.open); }
   // what a rule asks for and nobody looked at, though all the loads were given
-  const doubt = [...(set.snow > 0 && F.m > 0 ? ['snow-uneven'] : []), ...(quake && quake.sys === 'steel-nd' && (quake.sds >= 0.5 || quake.sd1 >= 0.2) ? ['r3'] : [])];
-  const over = rows.some((r) => r.status === 'over') || sag?.over || sway?.over || drift?.over, half = rows.some((r) => r.status === 'open') || missing.length > 0 || doubt.length > 0, utils = rows.map((r) => r.util).filter((v) => v !== null);
-  return { ok: true, status: over ? 'over' : half ? 'open' : 'ok', rows, missing, none, doubt, open: [...OPEN, ...(rec.haunchD > 0 ? ['haunch'] : [])], util: utils.length ? Math.max(...utils) : null, reactions, sag, sway, drift, wind, seis, combos: combos.length, width: s, lines: F, model: mTrue, sol, move };
+  const doubt = [...(set.snow > 0 && F.m > 0 ? ['snow-uneven'] : []), ...(quake && quake.sys === 'steel-nd' && (quake.sds >= 0.5 || quake.sd1 >= 0.2) ? ['r3'] : []), ...(R?.doubt || [])];
+  const over = rows.some((r) => r.status === 'over') || sag?.over || psag?.over || sway?.over || drift?.over, half = rows.some((r) => r.status === 'open') || missing.length > 0 || doubt.length > 0, utils = rows.map((r) => r.util).filter((v) => v !== null);
+  return { ok: true, status: over ? 'over' : half ? 'open' : 'ok', rows, missing, none, doubt, open: [...extra, ...OPEN, ...(rec.haunchD > 0 ? ['haunch'] : [])], util: utils.length ? Math.max(...utils) : null, reactions, sag, psag, sway, drift, layout: lay, wind, seis, combos: combos.length, width: s, lines: F, model: mTrue, sol, move };
 }
 
 /**
  * Larger sections for what is over: the lightest one of the list that is heavier, stiffer and stronger by what is missing, and then all of it again; once nothing is over, lighter ones
- * than those found are tried. `fits(rec)` says whether the frame can still be made with them.
+ * than those found are tried. Then the purlins and girts, which change nothing of the frame. `fits(rec)` says whether the frame can still be made with them.
  */
-export async function propose(rec, set, { profileOf, names, fits = () => true, tick = async () => {} }) {
-  let now = { ...rec, mid: rec.mid || rec.col }, res = checkPortal(now, set, { profileOf }), n = 0; const stuck = new Set(), from = {}, size = new Map();
+export async function propose(rec, set, { profileOf, names, cold = [], fits = () => true, tick = async () => {} }) {
+  const o = { profileOf, rows: false }; let now = { ...rec, mid: rec.mid || rec.col }, res = checkPortal(now, set, o), n = 0; const stuck = new Set(), from = {}, size = new Map();
   const of = (k) => { if (!size.has(k)) { const p = profileOf(k); size.set(k, p?.kind === 'I' ? { n: k, mass: p.mass, ...frameSection(p) } : null); } return size.get(k); };
   const S = (q) => q.Iy / q.shape.d, list = names.map(of).filter(Boolean).sort((a, b) => a.mass - b.mass || b.Iy - a.Iy), need = (r) => Math.max(...[r.sag, r.sway, r.drift].map((q) => (q?.over ? q.v / q.L * q.limit : 0)));
   for (let i = 0; i < 16 && res.ok && res.status === 'over'; i++) {
@@ -180,14 +185,20 @@ export async function propose(rec, set, { profileOf, names, fits = () => true, t
       from[k] ??= now[k]; now = { ...now, [k]: next.n }; moved = true;
     }
     if (!moved) break;
-    await tick(++n); res = checkPortal(now, set, { profileOf });
+    await tick(++n); res = checkPortal(now, set, o);
   }
   if (res.ok && res.status !== 'over') for (const k of Object.keys(from)) {
     const top = of(now[k]), u = res.rows.find((r) => r.role === k)?.util ?? 1;
     for (const q of list.filter((c) => c.mass < top.mass * 0.999 && c.mass > of(from[k]).mass && S(c) * 1.05 >= S(top) * u).slice(0, 8)) {
       const less = { ...now, [k]: q.n }; if (!fits(less)) continue;
-      await tick(++n); const r = checkPortal(less, set, { profileOf }); if (r.ok && r.status !== 'over') { now = less; res = r; break; }
+      await tick(++n); const r = checkPortal(less, set, o); if (r.ok && r.status !== 'over') { now = less; res = r; break; }
     }
+  }
+  res = checkPortal(now, set, { profileOf });
+  const weak = res.ok ? ['purlin', 'girt'].filter((k) => res.rows.some((r) => r.role === k && r.status === 'over') || (k === 'purlin' && res.psag?.over)) : [];
+  if (weak.length) {
+    const q = await proposeRows(now, res.wind?.bad ? { ...set, wind: null } : set, { profileOf, lines: res.lines, layout: res.layout }, { roles: weak, limit: set.sag, names: cold, fits, tick: () => tick(++n) });
+    for (const [k, v] of Object.entries(q.to)) { from[k] = now[k]; now = { ...now, [k]: v }; } for (const k of q.stuck) stuck.add(k); res = checkPortal(now, set, { profileOf });
   }
   return { rec: now, res, stuck: [...stuck], changes: Object.entries(from).map(([role, f]) => ({ role, from: f, to: now[role] })) };
 }

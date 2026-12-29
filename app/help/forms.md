@@ -40,13 +40,15 @@ If a grid under portal frames changes, the frames stay. The form says that the g
 At the top of the form of portal frames you choose what to do:
 
 - {{ui:Only model}} draws the steel with the sizes you give. The setting-out sheet says that its strength was not checked.
-- {{ui:Check the strength}} also asks for the loads, and says whether the columns and the rafters have enough strength. It works for rolled I sections.
+- {{ui:Check the strength}} also asks for the loads, and says whether the columns, the rafters, the purlins and the girts have enough strength. It works for frames of rolled I sections, and for purlins and girts of cold-formed channels or Zs.
 
 You give the loads: the program proposes none. Type 0 for one that there is not, and choose {{ui:Does not apply}} for wind or earthquake where it is so. While one is missing the answer is **incomplete**, never a pass. From the wind speed the program works out the pressures on the walls and the suction on the roof, by ASCE 7.
 
 {{ui:Propose larger sections}} looks for the lightest ones that have enough, and {{ui:Use these sections}} puts them in the form. {{ui:Report (PDF)}} has the loads, the combinations, the results and what was not checked.
 
-Purlins, girts, connections, base plates and foundations are **not** checked here. The check is a calculation aid: a licensed engineer has to review it.
+Say too how the sheets are held to the purlins. Where they are **screwed**, purlins and girts are checked by AISI S100-16, with the local wind of ASCE 7, which is stronger at the edges and corners. On **sliding clips** they are not checked: that strength comes from tests of the roof.
+
+Connections, sag rods, bracing, base plates and foundations are **not** checked here. The check is a calculation aid: a licensed engineer has to review it.
 
 ## Trusses
 

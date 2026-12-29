@@ -39,13 +39,15 @@ Si cambia la rejilla de unos pórticos, los pórticos se quedan donde están. El
 Arriba, en el formulario de pórticos, usted elige qué hacer:
 
 - {{ui:Solo modelar}} dibuja el acero con los tamaños que usted da. La hoja de replanteo dice que la resistencia está sin comprobar.
-- {{ui:Comprobar estructuralmente}} pide además las cargas y dice si los pilares y los dinteles resisten. Sirve para perfiles I laminados.
+- {{ui:Comprobar estructuralmente}} pide además las cargas y dice si los pilares, los dinteles y las correas resisten. Sirve para pórticos de perfiles I laminados, y para correas C o Z conformadas en frío.
 
 Las cargas las da usted: el programa no propone ninguna. Escriba 0 si una no existe, y elija {{ui:No aplica}} para el viento o el sismo donde sea así. Mientras falte alguna, la respuesta es **incompleta**, nunca una aprobación. Con la velocidad del viento, el programa calcula las presiones en las fachadas y la succión en la cubierta, según ASCE 7.
 
 {{ui:Proponer perfiles mayores}} busca los más ligeros que alcanzan, y {{ui:Usar estos perfiles}} los pone en el formulario. {{ui:Informe (PDF)}} trae las cargas, las combinaciones, los resultados y lo que no se comprobó.
 
-Aquí **no** se comprueban correas, uniones, placas base ni cimentación. La comprobación es una ayuda de cálculo: debe revisarla un ingeniero con licencia.
+Diga también cómo se sujetan las chapas a las correas. Si van **atornilladas**, las correas se comprueban con AISI S100-16 y con el viento local de ASCE 7, que es mayor en los bordes y las esquinas. Con **clips ocultos** no se comprueban: esa resistencia sale de ensayos de la cubierta.
+
+Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni cimentación. La comprobación es una ayuda de cálculo: debe revisarla un ingeniero con licencia.
 
 ## Celosías
 
