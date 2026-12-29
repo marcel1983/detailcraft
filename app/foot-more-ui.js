@@ -7,8 +7,8 @@
  *   ui = { el, field, numIn, selectIn, check, print, barGroups() → select groups, label(bar), state(), fy(), stock(), sheet(id) }
  */
 import { BARS, FOOTING_DEFAULTS } from './rebar.js';
-import { PED_DEFAULTS, LAP_DEFAULTS, MAX_PEDS, MAX_MORE, inFoot, usesMore } from './foot-rec.js';
-import { pedestal, pedHeld, matsOf, lapPlan, lowInBends } from './foot-more.js';
+import { PED_DEFAULTS, LAP_DEFAULTS, MAX_PEDS, MAX_MORE, usesMore } from './foot-rec.js';
+import { pedestal, pedHeld, matsOf, lapPlan, lowInBends, columnsOn, pedBars } from './foot-more.js';
 import { innerField } from './inner-ties-ui.js';
 import { lapStop } from './foot-check.js';
 import { bandOf, rowsOf } from './foot-rows.js';
@@ -17,26 +17,12 @@ import { t } from './i18n.js';
 const NEW_PED = { ...PED_DEFAULTS, ties: { ...PED_DEFAULTS.ties, above: true } };   // one made now has its lowest tie over the bends of the bars; one that copies another stands as that one does
 const mm = (v) => String(Math.round(v));
 
-/** The places on a footing where columns stand, in its own axes, and the size of the base plate there. */
-export function columnsOn(state, f) {
-  const out = [];
-  for (const m of state.members) {
-    if (m.type !== 'column') continue;
-    const q = m.start[2] <= m.end[2] ? m.start : m.end, [x, y] = inFoot(f, q[0], q[1]);
-    if (Math.abs(x) > f.L / 2 || Math.abs(y) > f.B / 2 || q[2] < f.top - f.H || q[2] > f.top + 3000 || out.some((c) => Math.hypot(c.x - x, c.y - y) < 1)) continue;
-    const c = state.connections.find((k) => k.type === 'baseplate' && k.column === m.id);
-    out.push({ x: Math.round(x), y: Math.round(y), plate: c ? Math.max(c.params.length || 0, c.params.width || 0) : 0 });
-  }
-  return out.sort((a, b) => a.x - b.x || a.y - b.y);
-}
 /** A pedestal to begin with: under the first column that has none, 50 mm wider than its plate on each side. */
 export function newPed(state, f) {
   const c = columnsOn(state, f).find((q) => !(f.peds || []).some((p) => Math.abs(p.x - q.x) < p.w / 2 && Math.abs(p.y - q.y) < p.d / 2)), last = f.peds?.[f.peds.length - 1], { innerDropped, ...base } = structuredClone(last || NEW_PED), bs = BARS.get(f.mat.barX).set === 'bs';
   if (!last && bs) { base.long.bar = 'H20'; base.ties.bar = 'H12'; }
   const size = c?.plate ? Math.ceil((c.plate + 100) / 50) * 50 : 0; if (size) { base.w = base.d = size; }
-  const gap = (n, v) => Math.max(2, Math.ceil((v - 2 * base.cover) / 250) + 1);
-  if (!last || size) { base.long.nw = gap(0, base.w); base.long.nd = gap(0, base.d); const poor = () => (2 * (base.long.nw + base.long.nd) - 4) * BARS.get(base.long.bar).area < 0.01 * base.w * base.d; for (const b of BARS.get(base.long.bar).set === 'bs' ? ['H20', 'H25', 'H32'] : ['#6', '#7', '#8', '#9']) if (poor() && BARS.has(b) && BARS.get(b).db > BARS.get(base.long.bar).db) base.long.bar = b;   // thicker bars before more of them: room for the rods
-    while (poor() && base.long.nw < 10) { base.long.nw++; base.long.nd++; } }
+  if (!last || size) pedBars(base);
   if (base.ties.inner && (base.long.nw !== last.long.nw || base.long.nd !== last.long.nd)) delete base.ties.inner;   // the bars it names were those of the other one: this one has the usual crossties
   if (c) { base.x = c.x; base.y = c.y; } else if (last) base.x = Math.min(f.L / 2 - base.w / 2, last.x + 2 * last.w);
   return base;

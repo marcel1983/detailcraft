@@ -2,7 +2,7 @@
 title: Agregar placas base y varillas de anclaje
 summary: Coloque una placa base soldada con cuatro varillas de anclaje bajo una columna, defina sus medidas y cópiela a cada columna similar.
 keywords: placa base, baseplate, varillas de anclaje, pernos de anclaje, pernos de sujeción, base de columna, pernos de cimentación, similares
-from: 89e3e0a6
+from: b99385d1
 ---
 
 Una conexión de placa base coloca una placa bajo la columna, acorta la columna en el espesor de la placa, la suelda a ella y agrega cuatro varillas de anclaje que atraviesan los agujeros de la placa.
@@ -98,7 +98,7 @@ Los agujeros de la placa para las anclas pueden ser ranuras: escriba su longitud
 
 ## Placas base y zapatas
 
-Una placa base no necesita una zapata, y DetailCraft nunca hace una para ella. Coloque zapatas con {{ui:Zapata}}; vea [Colocar zapatas con varillas de refuerzo](topic:footings-and-rebar).
+Una placa base no necesita una zapata, y DetailCraft nunca hace una para ella. Coloque zapatas con {{ui:Zapata}}, o [bajo muchas columnas a la vez](topic:footings-and-rebar#footings-under-many-columns).
 
 Para revisar una contra la otra, únalas: elija la zapata en {{ui:Se apoya en}} en el panel de la placa base, o use {{ui:Unir placas base a zapatas}} en el menú {{ui:Más}} del grupo {{ui:Conectar}} para todas las que tienen exactamente una zapata bajo su columna. DetailCraft dice entonces cuándo:
 

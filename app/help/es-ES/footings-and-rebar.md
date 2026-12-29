@@ -2,7 +2,7 @@
 title: Colocar zapatas con armadura
 summary: Colocar zapatas rectangulares con sus parrillas, pedestales y barras de arranque, comprobarlas y sacar sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, enano, parrilla superior, solape, longitud comercial, horquilla, plano de armado, cuadro de zapatas, cimentación, armadura, barras, losa de cimentación, arranques, espigas, tabla de doblado, lista de barras, hormigón, ganchos, recubrimiento
-from: 9d07261d
+from: c86b1ea1
 ---
 
 Este tema trata de zapatas rectangulares bajo un pilar o varios. Las vigas, los pilares, los forjados y los muros se tratan en [Detallar hormigón armado](topic:reinforced-concrete). Cada zapata lleva una parrilla inferior en ambos sentidos y, si lo desea, barras de arranque que salen hacia arriba desde ella. Una zapata ya colocada también puede tener pedestales, parrilla superior, barras solapadas y arranques para más pilares. Las barras son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -17,6 +17,16 @@ Este tema trata de zapatas rectangulares bajo un pilar o varios. Las vigas, los 
 También puede usar el formulario {{ui:Añadir por rejilla}} de la parte inferior del panel.
 
 La zapata se dibuja transparente para que se vean sus barras, que se dibujan como tubos sólidos.
+
+## Zapatas bajo muchos pilares
+
+Elija {{ui:Desde un formulario}} en el grupo {{ui:Colocar}} y luego {{ui:Zapatas bajo pilares…}}. Sin nada seleccionado toma todos los pilares verticales con placa base; si quiere solo algunos, selecciónelos antes.
+
+- Los pilares de un mismo perfil con placas de la misma medida forman un grupo, con su propia zapata y su pedestal. Con su casilla puede dejar fuera un grupo. La planta los muestra con la letra de su grupo.
+- Cada zapata va a lo largo del alma del pilar, con su centro bajo él. La parte superior del pedestal queda en la cara inferior del mortero, y la placa base se une a la zapata.
+- Antes de crearlas, la ventana avisa si unas zapatas se solapan, si una placa se sale del pedestal, o si los pernos de anclaje quedan muy cerca de su lado o fuera de sus estribos.
+- Los pilares que ya tienen zapata la conservan. Marque la casilla para darles también las medidas nuevas, por ejemplo si cambiaron los pórticos. Una zapata que comparten varios pilares nunca se toca.
+- **Las medidas son suyas o del ingeniero.** La ventana no elige una zapata para una carga. Vea [Comprobar zapatas](topic:foundation-checks).
 
 ## Ajustes de la zapata
 

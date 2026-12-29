@@ -32,7 +32,7 @@ const plain = (v) => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'objec
 const print = (v) => hash(JSON.stringify(plain(v)));
 /** What the generator says of a member; its name, phase, finish and lifting are the person's. */
 const memberPrint = (m) => print([m.type, m.profile, m.material, m.start, m.end, r2((((m.rotation || 0) % 360) + 360) % 360), m.position, m.cuts || [], m.holes || [], m.outline || null, m.curve || null, m.bends || null, m.camber || 0, m.preps || [], m.attach || '', ...(m.shell ? [m.shell] : [])]);
-const connPrint = (c) => { const { id, design, ...rest } = c; if (rest.params?.boltStd) { const { boltStd, ...p } = rest.params; rest.params = p; } return print(rest); };   // the loads typed for its check, and how long its bolts are made (bolt-rule.js), are not how the form made it
+const connPrint = (c) => { const { id, design, ...rest } = c; if (rest.extra?.footing) { const { footing, footingAt, ...x } = rest.extra; if (Object.keys(x).length) rest.extra = x; else delete rest.extra; } if (rest.params?.boltStd) { const { boltStd, ...p } = rest.params; rest.params = p; } return print(rest); };   // the loads typed for its check, and how long its bolts are made (bolt-rule.js), and the footing its plate is tied to are not how the form made it
 const weldPrint = (w) => { const { id, no, at, ...rest } = w; return print({ ...rest, at }); };
 
 const mine = (state, id) => new Map(state.members.filter((m) => m.gen && tagOf(m.gen)[0] === id).map((m) => [tagOf(m.gen)[1], m]));
@@ -130,7 +130,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
     const body = newOne(st, plainBody);
     const old = was.c[k] && !drop.includes(was.c[k][0]) ? byId.get(was.c[k][0]) : null;
     try {
-      if (old) { const { boltStd, ...params } = body.params || {}; tx.updateConnection(old.id, { ...DEFAULTS_OF[body.type], ...params }); tx.setConnFields(old.id, { extra: body.extra }); made.c[k] = old.id; } else made.c[k] = tx.addConnection(body);
+      if (old) { const { boltStd, ...params } = body.params || {}; tx.updateConnection(old.id, { ...DEFAULTS_OF[body.type], ...params }); const { footing, footingAt } = old.extra || {}; tx.setConnFields(old.id, { extra: footing ? { ...body.extra, footing, footingAt } : body.extra }); made.c[k] = old.id; } else made.c[k] = tx.addConnection(body);
     } catch (e) { out.notes.push(e.message); }
   }
   // welds: on the steel as it is made

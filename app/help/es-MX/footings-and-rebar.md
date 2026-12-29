@@ -2,7 +2,7 @@
 title: Colocar zapatas con varillas
 summary: Coloque zapatas rectangulares con sus parrillas, pedestales y varillas de arranque, revíselas y saque sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, dado, parrilla superior, traslape, largo comercial, estribo suplementario, plano de armado, tabla de zapatas, cimentación, varilla, refuerzo, varillas, parrilla, arranques, pasadores, tabla de doblado, lista de varillas, concreto, ganchos, recubrimiento
-from: 9d07261d
+from: c86b1ea1
 ---
 
 Este tema trata de zapatas rectangulares bajo una columna o varias. Vigas, columnas, losas y muros están en [Detallar concreto reforzado](topic:reinforced-concrete). Cada zapata recibe una parrilla inferior en ambos sentidos y, si lo desea, varillas de arranque que salen hacia arriba. Una zapata ya colocada también puede tener pedestales, parrilla superior, varillas traslapadas y arranques para más columnas. Las varillas son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -17,6 +17,16 @@ Este tema trata de zapatas rectangulares bajo una columna o varias. Vigas, colum
 También puede usar el formulario {{ui:Agregar por ejes}} en la parte inferior del panel.
 
 La zapata se dibuja transparente para que vea sus varillas, que se dibujan como tubos sólidos.
+
+## Zapatas bajo muchas columnas
+
+Elija {{ui:Desde un formulario}} en el grupo {{ui:Colocar}} y luego {{ui:Zapatas bajo columnas…}}. Sin nada seleccionado toma todas las columnas verticales con placa base; si quiere solo algunas, selecciónelas antes.
+
+- Las columnas de un mismo perfil con placas de la misma medida forman un grupo, con su propia zapata y su dado (pedestal). Con su casilla puede dejar fuera un grupo. La planta las muestra con la letra de su grupo.
+- Cada zapata va a lo largo del alma de la columna, con su centro bajo ella. La parte superior del dado queda en la cara inferior del grout, y la placa base se une a la zapata.
+- Antes de hacerlas, la ventana avisa si unas zapatas se enciman, si una placa se sale del dado, o si las anclas quedan muy cerca de su lado o fuera de sus estribos.
+- Las columnas que ya tienen zapata la conservan. Marque la casilla para darles también las medidas nuevas, por ejemplo si cambiaron los marcos. Una zapata que comparten varias columnas nunca se toca.
+- **Las medidas son suyas o del ingeniero.** La ventana no elige una zapata para una carga. Vea [Revisar zapatas](topic:foundation-checks).
 
 ## Configuración de la zapata
 

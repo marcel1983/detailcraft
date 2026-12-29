@@ -36,6 +36,7 @@ import { openPlace } from './gen-tank-open.js';
 import { windPut } from './tank-wind.js';
 import { quakePut } from './tank-quake-put.js';
 import { portalChecker } from './portal-check-ui.js';
+import { footUnderView } from './foot-under-ui.js';
 import { checkPurlins, proposePurlins } from './purlins-check.js';
 import { END_DEFAULTS } from './gen-portal-ends.js';
 import { firstHosts, standFields } from './gen-stand-ui.js';
@@ -81,7 +82,7 @@ export function mountGen(ctx) {
         btn('gen.btn.letgo', { genLetgo: g.id }, () => { if (window.confirm(tr('gen.letgo.ask'))) act('gen.undo.letgo', (tx) => dropGen(tx, g.id, { steel: false }), tr('gen.letgo.done')); }),
         btn('gen.btn.delete', { genDelete: g.id }, () => { const l = genLosses(ST.model.state, g), n = l.changed.length; if (!n || window.confirm(tr('gen.delete.ask', { n }))) act('gen.undo.delete', (tx) => dropGen(tx, g.id), tr('gen.delete.done', { id: g.id })); }, 'btn-line btn-danger')));
       body.replaceChildren(el('p', { className: 'dc-note' }, tr('gen.dlg.lede')), el('ul', { className: 'dc-list', dataset: { genList: '' } }, ...(rows.length ? rows : [el('li', { className: 'dc-muted' }, tr('gen.none'))])),
-        el('div', { className: 'dc-actions' }, ...Object.keys(GEN_KINDS).map((k) => btn('gen.new.' + k, { genNew: k }, () => form(null, k)))), el('p', { className: 'dc-note' }, tr('gen.dlg.note')));
+        el('div', { className: 'dc-actions' }, ...Object.keys(GEN_KINDS).map((k) => btn('gen.new.' + k, { genNew: k }, () => form(null, k))), btn('fu.open', { genFootings: '' }, () => { clearTimeout(timer); footUnderView({ ST, print, edit, field, numIn, selectIn, textIn, selected, body, back: list, close: () => dlg.close() }); })), el('p', { className: 'dc-note' }, tr('gen.dlg.note')));
     }
 
     function form(gid, kind) {
