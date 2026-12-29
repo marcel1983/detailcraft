@@ -41,9 +41,9 @@ export function sheetFacts({ state, built, marks }) {
   return { on, ...n, lost: elsewhere({ state, built, marks }).none.length, unlike: marks.unlike || [] };
 }
 /** How many marks the lists of bars have now, and how many of them would be of other bars, or gone, or new, in `next`. */
-export function barChange(state, next) {
-  const of = (s) => new Map(mergeSchedule(bendingSchedule(s.footings || [], barWays(s)), rcBuild(s)).rows.map((r) => [r.mark, JSON.stringify([r.bar, r.shape, Object.entries(r.dims).map(([k, v]) => k + Math.round(v)), Math.round(r.length), r.count, r.elements])]));
-  const a = of(state), b = of(next); let changed = 0;
+export function barChange(state, next, built = null) {   // built: { was, now }, what rcBuild made of them already
+  const of = (s, rb) => new Map(mergeSchedule(bendingSchedule(s.footings || [], barWays(s)), rb || rcBuild(s)).rows.map((r) => [r.mark, JSON.stringify([r.bar, r.shape, Object.entries(r.dims).map(([k, v]) => k + Math.round(v)), Math.round(r.length), r.count, r.elements])]));
+  const a = of(state, built?.was), b = of(next, built?.now); let changed = 0;
   for (const m of new Set([...a.keys(), ...b.keys()])) if (a.get(m) !== b.get(m)) changed++;
   return { n: a.size, changed };
 }
