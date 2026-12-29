@@ -67,9 +67,10 @@ Purlins, girts, connections, base plates and foundations are **not** checked her
 
 - One or more spans, bays by a list, a ridge in each span, one ridge over all of them, or a single slope.
 - Rolled or tapered members, haunches, bolted end plates or a mitered knee, a bolted ridge and base plates with anchor rods.
-- **Purlins and girts** in Cs, Zs, channels or tubes on cleats: with a gap at the frames, lapped (channels back to back) or in one length.
+- **Purlins and girts** in Cs, Zs, channels or tubes on cleats: with a gap at the frames, lapped (channels back to back) or in one length. The support is a plate welded in the shop or an angle bolted to the flange, and the purlin or girt is bolted or welded to it. Lapped channels take the welded plate only.
 - **Doors** in the side walls. Write `L2 3000x3000` for the left wall, second bay, width by height. The girts stop at the jambs.
-- **Sag rods, fly braces, eave struts**, and crossed angles in the roof and wall bays you name. The sheet of a sag rod gives its thread; its nuts and washers are in the bolt lists.
+- **Sag rods**: one to three lines in each bay, in the roof, in the walls or in both. In the roof they can be tied over the ridge, where the rods need beveled washers. In the walls they hang from the top girt: the engineer must say what holds that girt.
+- **Fly braces, eave struts**, and crossed angles in the roof and wall bays you name. The sheet of a sag rod gives its thread; its nuts and washers are in the bolt lists.
 - **Bays are counted** from the first frame, and on a grid from the grid's first line. The picture shows the number of each bay, the walls L and R, and the grid lines. Under the fields it says between which lines each door is.
 - {{ui:Add a level at the roof, for its plan}} gives the drawings a plan of the roof when no level shows it.
 - Haunch plates are of a thickness that is sold, not less than the rafter's own. Give yours in the two haunch plate fields.
