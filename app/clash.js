@@ -11,7 +11,7 @@
  *   - the members a connection joins with each other (a beam's end at its column), unless its kind keeps them clear of each other, and a plate in a tube whose slot is only a note
  *     on the drawing (an older gusset). A connection's own parts are looked at with each other and with its members like any others: they
  *     are made to touch, so what is more than `tol` in is a size that does not fit. Such a clash has `own`, the connection's id;
- *   - bolts and anchor rods (they pass through holes) and rebar; a round member through a hole that is wide enough for it (a sag rod in a purlin's web);
+ *   - bolts and anchor rods (they pass through holes) and rebar; a round member through a hole that is wide enough for it (a sag rod in a purlin's web, askew too);
  *   - the parts of one stair (0.4 D23: treads welded between its stringers), and of one ladder, guard rail or platform
  *     (plantsteel/plantsteel.js: rungs through its stiles);
  *   - Zs of one section lapped one in the other (nestedZs);
@@ -428,9 +428,10 @@ function throughHole(built, R, P) {
   const o = toLocal(p.frame, add(r.frame.o, mul(r.frame.v, r.voff)), p.voff), d = [dot(r.frame.x, p.frame.x), dot(r.frame.x, p.frame.u), dot(r.frame.x, p.frame.v)];
   return p.holes.some((h) => {
     if (h.slot || !(h.d > r.profile.D)) return false;
-    const web = h.face === 'web', n = web ? d[1] : d[2]; if (Math.abs(n) < 0.98) return false;
-    const y = web ? 0 : h.face === 'top' ? p.profile.depth / 2 : h.face === 'bottom' ? -p.profile.depth / 2 : 0, s = (y - (web ? o.u : o.v)) / n;
-    return Math.hypot(o.x + d[0] * s - h.x, (web ? o.v + d[2] * s : o.u + d[1] * s) - h.y) <= (h.d - r.profile.D) / 2 + 0.3;
+    const web = h.face === 'web', n = web ? d[1] : d[2], c = Math.abs(n), D = r.profile.D; if (c < 0.7) return false;
+    const wide = c < 0.98 ? D / c + (p.profile.tw ?? p.profile.t ?? 0) * Math.sqrt(1 - c * c) / c : D; if (h.d < wide) return false;   // askew it takes more room
+    const y = web ? (p.profile.kind === 'C' || p.profile.kind === 'LC' ? (p.profile.tw - p.profile.width) / 2 : 0) : h.face === 'top' ? p.profile.depth / 2 : h.face === 'bottom' ? -p.profile.depth / 2 : 0, s = (y - (web ? o.u : o.v)) / n;
+    return Math.hypot(o.x + d[0] * s - h.x, (web ? o.v + d[2] * s : o.u + d[1] * s) - h.y) <= (h.d - wide) / 2 + 0.3;
   });
 }
 
