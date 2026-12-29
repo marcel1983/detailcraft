@@ -35,6 +35,7 @@ import { roofButton } from './tank-roof-ui.js';
 import { openPlace } from './gen-tank-open.js';
 import { windPut } from './tank-wind.js';
 import { quakePut } from './tank-quake-put.js';
+import { portalChecker } from './portal-check-ui.js';
 
 const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', spiral: 'iso', shell: 'iso', tank: 'iso' }, WAIT = 350;
 /** '20\' 4x25\'' or '4x6000' as millimeters; null when a word of it is no length. Lengths with blanks in them are typed without. */
@@ -91,6 +92,8 @@ export function mountGen(ctx) {
       const fields = el('div', { className: 'dc-plant-fields' }), msgs = el('ul', { className: 'dc-msgs', dataset: { genMsgs: '' }, 'aria-live': 'polite' }), out = el('div', { className: 'dc-plant-out' }), asking = el('div', { dataset: { genAsk: '' } });
       const fig = svg('svg', { class: 'dc-plant-svg dc-gen-svg', role: 'img', 'aria-label': tr('gen.preview') }), cap = el('figcaption', { className: 'dc-note', dataset: { genCap: '' } });
       const views = el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr('gen.view') }, ...[...VIEWS, ...(tank ? ['unroll'] : [])].map((v) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String(v === view), dataset: { genView: v }, onclick: () => { view = v; for (const q of views.children) q.setAttribute('aria-pressed', String(q.dataset.genView === v)); draw(); } }, tr('gen.view.' + v))));
+      const strength = kind === 'portal' ? portalChecker({ print, field, selectIn, download, safeName, profileOf, dims: ST.inForce?.dims }) : null;
+      const foot = el('span', { className: 'dc-note', dataset: { genFoot: '' } });
       const btnOk = btn(had ? 'gen.btn.apply' : 'gen.btn.make', { genApply: '' }, () => commit(), 'btn-plot');
 
       const set = (k, v) => { const same = draft[k] === v; draft[k] = v; if (!same && draft.on && ['ox', 'oy', 'angle', 'spans', 'bays'].includes(k)) draft.on = ''; };
@@ -105,8 +108,8 @@ export function mountGen(ctx) {
         return i;
       }
       function fill() {   // the fields again; the one being left keeps the focus going
-        const at = document.activeElement?.dataset?.genField, r = draft;
-        fields.replaceChildren(...placing(), ...FORMS[kind].map((g, gi) => {
+        const at = document.activeElement?.dataset?.genField, r = draft; foot.textContent = tr(tank ? 'gen.tank.dlg.check' : draft.check ? 'gen.chk.foot' : 'gen.dlg.check');
+        fields.replaceChildren(...(strength ? [strength.mode(draft, () => { for (const k of [...bad.keys()]) if (k.startsWith('chk.')) bad.delete(k); fill(); soon(); })] : []), ...placing(), ...(strength ? strength.groups(draft, { opened, bad, refuse: wrong, again: () => { fill(); soon(); } }) : []), ...FORMS[kind].map((g, gi) => {
           const p = el('div', { className: 'dc-props' });
           for (const [k, type, opt] of g.fields) {
             if (opt.when && !opt.when(r)) { bad.delete(k); continue; }
@@ -159,7 +162,7 @@ export function mountGen(ctx) {
         setTimeout(go, 0);
       }
       function soon() {   // what the form says at once, the steel a moment later
-        clearTimeout(timer); asking.replaceChildren(); choice = null;
+        clearTimeout(timer); strength?.stop(); asking.replaceChildren(); choice = null;
         const r = rec(), res = r && buildGen(r, buildOpts(s, r, profileOf)), hard = !r || res.problems.some((p) => p.hard); btnOk.disabled = true; last = null;
         const wrongs = tank ? tankWrongs(draft) : [], said = [...[...bad.values()].map((b) => b[1]), ...wrongs.map((w) => w[1])];
         if (tank) for (const k of TANK_LISTS) { const i = fields.querySelector(`[data-gen-field="${k}"]`); if (!i) continue; if (bad.has(k) || wrongs.some((w) => w[0] === k)) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
@@ -190,6 +193,7 @@ export function mountGen(ctx) {
         const dl = el('dl', { className: 'dc-props dc-block' }); for (const [k, v] of rows) dl.append(el('dt', { className: 'k' }, tr(k)), el('dd', { className: 'v', dataset: { genOut: k.slice(8) } }, v));
         const q = kind === 'spiral' && SPIRAL_RULES[r.rule], c = q?.cite; out.replaceChildren(dl, ...(c ? [el('p', { className: 'dc-note' }, tr('gen.cite.spiral', { ref: c.ref, w: lenText(q.width), r: lenText(q.riser), h: lenText(q.head), g: lenText(q.going), at: lenText(q.at) }) + ` (${tr('plant.checked.' + c.checked)})`)] : []), ...(tank ? [el('div', { className: 'dc-actions', dataset: { tankReps: '' } }, ...reportButtons({ root, download, print, safeName }, () => ({ rec: r, r: m, id: gid, made: !!had && JSON.stringify(cleanRec(had.rec)) === JSON.stringify(r), hand: had ? changed(ST.model.state, had) : 0 }))), ...windButton(st.calc, windPut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.wind.put.done')); }), ...chairButton(st.calc, offerChairs(st.calc, r), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.chair.put.done')); }), ...quakeButton(st.calc, quakePut(draft, st.calc, profileOf), (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.quake.put.done')); }), ...tankSaid(st, r)] : []));
         for (const d of doorsAt(T.model.state, r, m)) msgs.append(line('', tr(d.from && d.to ? 'gen.door.at' : 'gen.door.bay', { wall: tr('gen.wall.' + d.wall), bay: d.bay, from: d.from, to: d.to })));
+        if (strength) out.append(strength.show(r, { name: gid || '', fits: (q) => !buildGen(q, buildOpts(s, q, profileOf)).problems.some((p) => p.hard), take: (to) => { Object.assign(draft, to); fill(); soon(); } }));
         draw(); clashing(T);
       }
       function draw() {
@@ -243,7 +247,7 @@ export function mountGen(ctx) {
 
       body.replaceChildren(el('div', { className: 'dc-plant-cols' }, el('div', { className: 'dc-plant-left' }, el('h3', { className: 'dc-sub' }, kindWord(kind) + (gid ? ' ' + gid : '')), fields),
         el('div', { className: 'dc-plant-right' }, views, el('figure', { className: 'dc-plant-fig' }, fig, cap), msgs, out)),
-      el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, el('span', { className: 'dc-note' }, tr(tank ? 'gen.tank.dlg.check' : 'gen.dlg.check')), btn('gen.btn.back', { genBack: '' }, list), btnOk)));
+      el('div', { className: 'dc-gen-foot' }, asking, el('div', { className: 'dc-dlg-foot dlg-foot-cc' }, foot, btn('gen.btn.back', { genBack: '' }, list), btnOk)));
       fill(); soon();
     }
   }

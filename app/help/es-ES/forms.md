@@ -34,6 +34,19 @@ Las piezas que salieron del formulario ya no lo siguen. Antes de crear de nuevo 
 
 Si cambia la rejilla de unos pórticos, los pórticos se quedan donde están. El formulario dice que la rejilla ha cambiado, y {{ui:Tomar la rejilla como está ahora}} los lleva a ella.
 
+## Pórticos: solo modelar o comprobar la resistencia
+
+Arriba, en el formulario de pórticos, usted elige qué hacer:
+
+- {{ui:Solo modelar}} dibuja el acero con los tamaños que usted da. La hoja de replanteo dice que la resistencia está sin comprobar.
+- {{ui:Comprobar estructuralmente}} pide además las cargas y dice si los pilares y los dinteles resisten. Sirve para perfiles I laminados.
+
+Las cargas las da usted: el programa no propone ninguna. Escriba 0 si una no existe, y elija {{ui:No aplica}} para el viento o el sismo donde sea así. Mientras falte alguna, la respuesta es **incompleta**, nunca una aprobación. Con la velocidad del viento, el programa calcula las presiones en las fachadas y la succión en la cubierta, según ASCE 7.
+
+{{ui:Proponer perfiles mayores}} busca los más ligeros que alcanzan, y {{ui:Usar estos perfiles}} los pone en el formulario. {{ui:Informe (PDF)}} trae las cargas, las combinaciones, los resultados y lo que no se comprobó.
+
+Aquí **no** se comprueban correas, uniones, placas base ni cimentación. La comprobación es una ayuda de cálculo: debe revisarla un ingeniero con licencia.
+
 ## Celosías
 
 - **Formas**: cordones paralelos, una sola pendiente, a dos aguas o de arco hecho con tramos rectos. **Alma**: Pratt, Howe, Warren con y sin montantes, y abanico.

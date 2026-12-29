@@ -35,7 +35,8 @@ const one = (m, loads, { code = 'asce-aisc', secondOrder = false, ...more } = {}
 }
 { // a slender column: 16 kN is 3.2 MPa, under 1 % of Fy, and more than it buckles at
   const C = (h, p = 'W16x26', m) => mem('C', 'column', p, [0, 0, 0], [0, 0, h], m), top = (h, N) => [end([0, 0, h], [10, 0, -N, 0, 0, 0])];
-  for (const [h, N] of [[12000, 16000], [9000, 16000]]) { const m = one(C(h), top(h, N)); ok(m.status === 'not-checked' && m.util === null && m.why === 'slender-web-compression', `${h} mm with ${N} N: no figure: ${m.status} ${m.util}`); }
+  // free on top: K = 2 gives 10.8 kN at 12 m, 19.2 kN at 9 m
+  const tall = one(C(12000), top(12000, 16000)), less = one(C(9000), top(9000, 16000)); ok(tall.status === 'not-checked' && tall.util === null && tall.why === 'free-end-k', `12 m: no figure: ${tall.status} ${tall.util}`); ok(less.status === 'partial' && less.partial.includes('free-end-k'), `9 m: its free end is said: ${less.status} ${less.util}`);
   ok(one(C(12000), top(12000, 16000), { secondOrder: true }).status === 'second-order-unstable', 'with second order it does not stand');
   const en = one(C(12000, 'IPE400', 'S355'), top(12000, 16000), { code: 'en' }); ok(en.status === 'not-checked' && en.why === 'class-4', 'EN too: ' + en.status + ' ' + en.why);
   // the same where the compression is checked, with K = 1 at an end that is free: over with K = 2

@@ -35,6 +35,19 @@ Pieces that left the form do not follow it. Before it makes the steel again, the
 
 If a grid under portal frames changes, the frames stay. The form says that the grid was changed, and {{ui:Take the grid as it is now}} brings them to it.
 
+## Portal frames: only model, or check the strength
+
+At the top of the form of portal frames you choose what to do:
+
+- {{ui:Only model}} draws the steel with the sizes you give. The setting-out sheet says that its strength was not checked.
+- {{ui:Check the strength}} also asks for the loads, and says whether the columns and the rafters have enough strength. It works for rolled I sections.
+
+You give the loads: the program proposes none. Type 0 for one that there is not, and choose {{ui:Does not apply}} for wind or earthquake where it is so. While one is missing the answer is **incomplete**, never a pass. From the wind speed the program works out the pressures on the walls and the suction on the roof, by ASCE 7.
+
+{{ui:Propose larger sections}} looks for the lightest ones that have enough, and {{ui:Use these sections}} puts them in the form. {{ui:Report (PDF)}} has the loads, the combinations, the results and what was not checked.
+
+Purlins, girts, connections, base plates and foundations are **not** checked here. The check is a calculation aid: a licensed engineer has to review it.
+
 ## Trusses
 
 - **Shapes**: parallel chords, one slope, pitched to a middle ridge, or a bowstring made of straight pieces. **Webs**: Pratt, Howe, Warren with and without verticals, and fan.

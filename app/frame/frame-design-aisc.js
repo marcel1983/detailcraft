@@ -5,16 +5,16 @@
  * engine (frame-design.js) calls them and the report prints the clauses.
  *
  * Built: tension yielding (D2) and rupture when an effective net area is given; compression, flexural buckling about
- * both axes and torsional / flexural-torsional buckling (E3, E4); major-axis flexure with lateral-torsional buckling and
+ * both axes and torsional / flexural-torsional buckling (E3, E4), with the effective area of slender flanges and webs (E7); major-axis flexure with lateral-torsional buckling and
  * flange local buckling (F2, F3); minor-axis flexure (F6); shear of the web and, in the weak direction, of the flanges
  * (G2, G4); bending + axial force (H1.1). NOT built (the check says "not checked", never a number): slender elements
- * (E7, F3 slender, F4 web), welded shapes (kc), torsion (H3), shapes other than I, second-order effects (Chapter C: the
+ * in bending (F3 slender, F4 web), welded shapes (kc), torsion (H3), shapes other than I, second-order effects (Chapter C: the
  * analysis is first order — use the direct analysis method's B1/B2 or a second-order run before relying on a result).
  *
  *   props(shape, sec) → section properties used here (Zx, Sx, ry, rts, ho, Cw …)
- *   slender(p, fy, E) → { compression, bending }   each null or { why, clause }: what stops a check (E7 / F3 slender, F4 web)
+ *   slender(p, fy, E) → { compression, bending }   each null or { why, clause }: bending: what stops its check (F3 slender, F4 web); compression: what E7 lowers
  *   tension(p, fy, fu, Ae?) → { phiPn, clause }
- *   compression(p, fy, E, G, Lcy, Lcz, Lt) → { phiPn, mode, Fcr, Fe, KLr }
+ *   compression(p, fy, E, G, Lcy, Lcz, Lt) → { phiPn, Ae, mode, Fcr, Fe, KLr }
  *   flexureMajor(p, fy, E, Lb, Cb) → { phiMn, Mp, Lp, Lr, zone }
  *   flexureMinor(p, fy, E) → { phiMn }
  *   shearMajor(p, fy, E) · shearMinor(p, fy, E) → { phiVn, phi, Cv }
@@ -37,7 +37,7 @@ export function props(shape, sec) {
   return { d, bf, tw, tf, r, ho, hw, A: sec.A, Ix: sec.Iy, Iy: sec.Iz, J: sec.J, Zx, Zy, Sx, Sy, Cw, rx, ry, rts, htw: hw / tw, bt: bf / (2 * tf) };
 }
 
-/** What AISC's slender-element rules would need and we do not build: { compression, bending } = null | { why, clause }. */
+/** The slender elements: in bending what we do not build, in compression what lowers the area (effectiveArea): { compression, bending } = null | { why, clause }. */
 export function slender(p, fy, E) {
   const k = Math.sqrt(E / fy);
   const out = { compression: null, bending: null };
@@ -53,6 +53,21 @@ export function tension(p, fy, fu, Ae = null) {
   return { phiPn: Math.min(yielding, rupture), yielding, rupture, clause: rupture < yielding ? 'D2(b)' : 'D2(a)' };
 }
 
+/**
+ * The area that works at the stress Fcr when a flange or the web is slender (E7-2, E7-3, E7-5; Table E7.1). The constants are those printed by Geschwindner and
+ * Troemner, "Notes on the AISC 360-16 Provisions for Slender Compression Elements in Compression Members", Engineering Journal 2016 Q3, Table 1.
+ */
+export function effectiveArea(p, fy, E, Fcr) {
+  const k = Math.sqrt(E / fy);
+  let A = p.A;
+  for (const [b, t, lr, c1, c2, n] of [[p.bf / 2, p.tf, 0.56 * k, 0.22, 1.49, 4], [p.hw, p.tw, 1.49 * k, 0.18, 1.31, 1]]) {
+    if (b / t <= lr * Math.sqrt(fy / Fcr)) continue;                              // (E7-2)
+    const q = c2 * lr / (b / t) * Math.sqrt(fy / Fcr);                              // √(Fel / Fcr), Fel of (E7-5)
+    A -= n * t * (b - Math.min(b, b * (1 - c1 * q) * q));                           // (E7-3)
+  }
+  return A;
+}
+
 export function compression(p, fy, E, G, Lcy, Lcz, Lt) {
   const Feof = (KLr) => Math.PI * Math.PI * E / (KLr * KLr);
   const Fcr = (Fe) => (fy / Fe <= 2.25 ? Math.pow(0.658, fy / Fe) * fy : 0.877 * Fe);        // (E3-2), (E3-3); Fy/Fe ≤ 2.25 ⇔ KL/r ≤ 4.71√(E/Fy)
@@ -61,8 +76,8 @@ export function compression(p, fy, E, G, Lcy, Lcz, Lt) {
   const Fet = (Math.PI * Math.PI * E * p.Cw / (Lt * Lt) + G * p.J) / (p.Ix + p.Iy);          // (E4-4), doubly symmetric
   const cands = [['y', Fey, KLry], ['z', Fez, KLrz], ['t', Fet, null]];
   const [mode, Fe, KLr] = cands.reduce((a, b) => (b[1] < a[1] ? b : a));
-  const fcr = Fcr(Fe);
-  return { phiPn: 0.9 * fcr * p.A, mode, Fe, Fcr: fcr, KLr, KLry, KLrz, Fey, Fez, Fet };
+  const fcr = Fcr(Fe), Ae = effectiveArea(p, fy, E, fcr);
+  return { phiPn: 0.9 * fcr * Ae, Ae, mode, Fe, Fcr: fcr, KLr, KLry, KLrz, Fey, Fez, Fet };
 }
 
 export function cb(M) {

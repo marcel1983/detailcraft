@@ -48,6 +48,14 @@ const U = {
   idecadCombo: 'https://help.idecad.com/ideCAD/load-combination-and-strength-design',
   iccManual: 'https://shop.iccsafe.org/media/wysiwyg/material/8983P18-Sample.pdf',
   steelcalcCombo: 'https://steelcalculator.pages.dev/reference/load-combinations-asce7/',
+  // read 2026-12-29, for the roof
+  sheet710: 'https://static1.squarespace.com/static/5cf0081b6e2a210001dbde1d/t/5d056388d800ce00010e4eda/1560634248889/ASCE+7-10+MWFRS+-+Direct+Procedure+Part+1+(All+Heights).pdf',
+  scia710: 'https://help.scia.net/22.0/en/cads/attachments/3d_wind_loading_asce_7-10.pdf',
+  asceGuide: 'https://www.civilenghub.com/NewSamples/ASCE/164218835/Wind-Loads-Guide-to-the-Wind-Load-Provisions-of-ASCE-7-10-2.pdf',
+  structsuite: 'https://structsuite.com/guides/wind-load-calculation-example-asce7-22-chapter-27-gable-roof-house',
+  struware: 'https://www.struware.com/examples/ASCE7-10%20example%20wind%20Chapter%205.pdf',
+  ncsea: 'https://www.ncsea.com/app/uploads/2024/02/Wind-Problems.pdf',
+  seainRoof: 'https://seain.org/images/meeting/030724/clapp__todd_wind_loads_on_irregular_buildings_slides.pdf',
 };
 
 /** id → { what, edition, urls[] }: each item has two or more independent pages. */
@@ -63,6 +71,9 @@ export const SOURCES = Object.freeze({
   'wind.Cp': { what: 'Cp walls: windward 0.8, side −0.7, leeward −0.5 for L/B 0 to 1', edition: '7-10, 7-16', urls: [U.skycivWind716, U.skycivWindP, 'https://steelcalculator.pages.dev/guides/wind-load-worked-example/'] },
   'wind.p': { what: 'p = q G Cp − qi (GCpi); q = qz windward wall, qh leeward, side and roof; qi = qh for enclosed', edition: '7-10, 7-16, 7-22', urls: [U.bentleyWind, U.skycivWind716, U.calcs] },
   'wind.min16': { what: 'Minimum wind load 16 psf on the wall area', edition: '7-10, 7-16', urls: [U.enercalc, 'https://docs.bentley.com/LiveContent/web/RAM%20Structural%20System%20Help%20Complete-v5/en/GUID-3B8B8C83-6721-4FC1-AB84-AAD73E0CA6AE.html', 'https://calcs.com/docs/calculations/us/wind_loads__asce_7_16____mwfrs_overview'] },
+  'wind.roofCp': { what: 'Roof Cp, wind normal to the ridge, 10° to 30°, h/L 0.25 / 0.5 / 1.0: the whole table on one page; the others print values between its cells, and they agree with it to the two decimals they give', edition: '7-10, 7-16, 7-22', urls: [U.sheet710, U.skycivWindP, U.scia710, U.asceGuide, U.structsuite, U.struware, U.skycivWind716, U.seainRoof] },
+  'wind.roofFlat': { what: 'Roof Cp under 10° and along the ridge, h/L ≤ 0.5: −0.9 to h, −0.5 to 2h, −0.3 beyond, and −0.18; h/L ≥ 1.0: −1.3 to h/2, −0.7 beyond', edition: '7-10, 7-16, 7-22', urls: [U.sheet710, U.skycivWindP, U.asceGuide, U.structsuite, U.struware, U.ncsea, U.calcs] },
+  'wind.min8': { what: 'Minimum wind load 8 psf on the vertical projection of the roof, together with 16 psf on the walls', edition: '7-10, 7-16, 7-22', urls: [U.struware, U.structsuite, U.calcs] },
   'wind.example': { what: 'Worked example (STAAD verification): V 110 mph, Exposure B, h 20 ft, qh = 16.42847 psf, windward p at 20 ft = 14.13 psf', edition: '7-10', urls: [U.bentleyWind] },
   'wind.example-SI': { what: 'Worked example (SI, partially enclosed): Exposure C, V 52 m/s, Ke 0.987, Kz(5 m) 0.865, q 1202.87 Pa, qh 1271.01 Pa', edition: '7-16', urls: [U.skycivWind716] },
   'seis.Fa': { what: 'Fa, Table 11.4-1, site classes A to D, Ss ≤0.25 / 0.5 / 0.75 / 1.0 / 1.25 / ≥1.5, straight-line interpolation', edition: '7-16', urls: [U.ghosh716, U.idecadSite, U.seaocEx] },
@@ -91,8 +102,9 @@ export const UNCONFIRMED = Object.freeze([
   'The literal SI coefficient 0.613 (the SI form here is converted from the printed 0.00256 mph / psf constant, so it is about 0.05 % above 0.613)',
   'The complete Kz table (every height) and any Exposure D table value: Kz comes from the formula, which is confirmed; only the points in wind.Kz-points were read as table values',
   'ASCE 7-22 wind: Kz was revised (about 2 % lower for B and C), Kd moved out of qz; the 7-22 Kz table was not found on two pages, so only the 7-10 / 7-16 form is built',
-  'Leeward Cp for L/B = 2 (−0.3) and L/B ≥ 4 (−0.2), roof Cp table: one publisher each; the leeward −0.5 is used (and flagged) beyond L/B 1, or the person types Cp',
-  'Minimum roof wind load 8 psf; wind torsion cases (Figure 27.3-8 eccentricity): the person sets the eccentricity',
+  'Leeward wall Cp beyond L/B 1: the leeward −0.5 is used (and flagged), or the person types Cp',
+  'Roof Cp above 30°: the 35° to 60° columns are on one page only; steeper roofs are refused',
+  'Wind torsion cases (Figure 27.3-8 eccentricity): the person sets the eccentricity',
   'Ke Table 26.9-1 values (the confirmed exponential is used; it differs a little from the table, e.g. 0.826 against 0.82 at 5280 ft)',
   'Fa / Fv for site class E and F (7-16): the tables list numbers on one page only; give SDS and SD1 from a site-specific study',
   'ASCE 7-22 Fa / Fv: none exist (tables removed); BC, CD, DE classes need the USGS service or typed SMS and SM1',

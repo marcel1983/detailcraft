@@ -102,13 +102,29 @@ function gradeNamed(code, mat) {
   return en && GRADES.en[en] ? en : null;
 }
 
-/** The steel one member is checked with: its own override, else the grade its material names, else the project's grade. */
+/**
+ * The steel of a tube to AISC when what is named is one of GRADES that tubes are not made of (a column is drawn in A992 until somebody says otherwise): a Pipe
+ * is A53 Gr B and an HSS A500 Gr C, never with more strength than what is named. `own`: the member itself names it; the project's grade says nothing of a Pipe.
+ */
+const PIPE_STEEL = 'A53 Gr B', isPipe = (sec) => /^pipe/i.test(sec?.name || '');
+function tubeSteel(sec, name, own) {
+  const pipe = isPipe(sec), round = sec.shape.kind === 'CHS';
+  if (/^A500\b/.test(name) && (own || !pipe)) return name;
+  if (pipe) return PIPE_STEEL;      // the weakest of them all
+  const u = gradeProps('asce-aisc', 'A500 Gr C', 0, round), g = gradeProps('asce-aisc', name, 0, round);
+  return g && (g.fy < u.fy || (g.fy === u.fy && g.fu <= u.fu)) ? name : 'A500 Gr C';
+}
+
+/** The steel one member is checked with: its own override, else the grade its material names, else the project's grade; for a tube, see tubeSteel. */
 export function memberSteel(model, m, design) {
   const mat = model.materials.find((q) => q.id === m.material), sec = model.sections.find((s) => s.id === m.section), shape = sec?.shape;
   if (mat && !(mat.E > 150000)) return { error: 'not-steel' };
   const grade = design.overrides?.[m.id]?.grade || gradeNamed(design.code, mat);
   if (grade === null) return (design.code === 'asce-aisc' && more?.(String(mat.name || ''), shape || null, sec?.name || '')) || { error: 'grade-other' };
-  const use = grade || design.grade;
+  const tube = shape?.kind === 'CHS' || shape?.kind === 'RHS';
+  if (tube && !grade && design.code === 'en' && isPipe(sec)) return { error: 'grade-other' };      // a Pipe is no EN steel unless its material says so
+  const use = tube && design.code === 'asce-aisc' ? tubeSteel(sec, grade || design.grade, !!grade) : grade || design.grade;
+  if (use === PIPE_STEEL) return more?.(use, shape, sec.name) || { grade: use, fy: 240, fu: 415 };      // the same numbers as a Pipe that says so
   const t = !shape ? 0 : shape.kind === 'I' ? Math.max(shape.tf, shape.tw) : shape.t;
   const g = gradeProps(design.code, use, t, shape?.kind === 'CHS'), low = g && shape?.kind === 'CHS' && ROUND_NEW[use] && design.code === 'asce-aisc';
   return g ? { grade: use, ...g, ...(low ? (design.a500New ? ROUND_NEW[use] : { low: true }) : {}) } : { error: 'no-grade' };
@@ -345,7 +361,6 @@ const sway = (S, fn) => fn(Math.max(S.Lcy, S.runY.free ? 2 * S.runY.L : 0), Math
 function checkAISC(S, d, R, design) {
   const p = AISC.props(S.shape, S.sec);
   const sl = AISC.slender(p, S.fy, S.E);
-  const skipComp = sl.compression && Math.min(...d.N) < -1;       // E7 not built: the compression checks are left out and that is said
   const skipBend = sl.bending && Math.max(maxAbs(d.My), maxAbs(d.Mz)) > 1000 ? sl.bending : null;      // the other rows still show a member that is over
   const out = [];
   const add = (id, clause, demand, capacity, unit, x = null) => out.push({ id, clause, demand, capacity, ratio: capacity > 0 ? demand / capacity : Infinity, unit, x });
@@ -353,7 +368,7 @@ function checkAISC(S, d, R, design) {
   const t = AISC.tension(p, S.fy, S.fu);
   if (Nmax > 0) add('tension', 'AISC 360-16 §' + t.clause, Nmax, t.phiPn, 'N');
   const c = AISC.compression(p, S.fy, S.E, S.G, S.Lcy, S.Lcz, S.Lt);
-  if (Nmin < 0 && !skipComp) add('compression', 'AISC 360-16 §E3' + (c.mode === 't' ? ', E4' : ''), -Nmin, c.phiPn, 'N');
+  if (Nmin < 0) add('compression', 'AISC 360-16 §' + (c.Ae < p.A - 1e-6 ? 'E7, ' : '') + 'E3' + (c.mode === 't' ? ', E4' : ''), -Nmin, c.phiPn, 'N');
   const minor = AISC.flexureMinor(p, S.fy, S.E);
   const Vmaj = AISC.shearMajor(p, S.fy, S.E), Vmin = AISC.shearMinor(p, S.fy, S.E);
   add('shear-z', 'AISC 360-16 §G2.1', maxAbs(d.Vz), Vmaj.phiVn, 'N');
@@ -367,14 +382,14 @@ function checkAISC(S, d, R, design) {
     add('bending-y', 'AISC 360-16 §F2' + (fl.flb ? ', F3' : ''), My, fl.phiMn, 'N·mm', sg.x[0]);
     let worst = { ratio: -1 };
     sg.x.forEach((x, k) => {
-      const N = skipComp ? Math.max(0, sg.N[k]) : sg.N[k], Pc = N < 0 ? c.phiPn : t.phiPn;      // with no compression check the two moments still add up: over 1 already, it fails
+      const N = sg.N[k], Pc = N < 0 ? c.phiPn : t.phiPn;
       const h = AISC.interaction(Math.abs(N), Pc, Math.abs(sg.My[k]), fl.phiMn, Math.abs(sg.Mz[k]), minor.phiMn);
       if (h.ratio > worst.ratio) worst = { ...h, x };
     });
     if (worst.ratio >= 0) add('interaction', 'AISC 360-16 §' + worst.eq, worst.ratio, 1, '', worst.x);
     segs.push({ Cb, Lb, Lp: fl.Lp, Lr: fl.Lr, zone: fl.zone, phiMn: fl.phiMn });
   }
-  return { checks: out, ...leftOut(S, d, { comp: skipComp && { why: sl.compression.why, clause: 'AISC 360-16 §E7', Pn: Math.min(c.phiPn, sway(S, (y, z) => AISC.compression(p, S.fy, S.E, S.G, y, z, S.Lt).phiPn)) }, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } }), swayed: Nmin < 0 && !skipComp ? -Nmin / sway(S, (y, z) => AISC.compression(p, S.fy, S.E, S.G, y, z, S.Lt).phiPn) : 0, info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, mode: c.mode, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
+  return { checks: out, ...leftOut(S, d, { comp: null, bend: skipBend && { why: skipBend.why, clause: 'AISC 360-16 §' + skipBend.clause } }), swayed: Nmin < 0 ? -Nmin / sway(S, (y, z) => AISC.compression(p, S.fy, S.E, S.G, y, z, S.Lt).phiPn) : 0, info: { Zx: p.Zx, Zy: p.Zy, phiPnc: c.phiPn, mode: c.mode, KLry: c.KLry, KLrz: c.KLrz, segs, Fy: S.fy } };
 }
 
 function checkEN(S, d, R, design, hasPoint) {
