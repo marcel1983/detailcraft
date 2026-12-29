@@ -10,11 +10,10 @@ import { S, YIELD } from './strength.js';
 import { TINY, steel, weldRows, add, sub, mul, dot, len } from './joints.js';
 import { toWorld } from '../geom.js';
 import { defineCheck, endOfMember, uses, weldsOf, webForces, panel, beside, shearTab, lineMiddle, tabSupport } from './kinds.js';
-import { clevisOn } from '../conn-tierod.js';
 import * as EL from './elements.js';
 import * as W from './weldgroup.js';
 
-defineCheck('gusset', (C) => C.R.open('joint', 'joint', '', 'clevis'), clevisOn);   // a round bar in a bought clevis (conn-tierod.js)
+defineCheck('gusset', (C) => C.R.open('joint', 'joint', '', 'clevis'), (c) => c.params?.clevis === 1);   // a round bar in a bought clevis (conn-tierod.js; not imported: the kinds of connection are to load in the order of conn-all.js)
 
 defineCheck('moment', (C, D) => {
   const c = D.conn, p = D.params, m = endOfMember(D, c.beam, c.end), sup = D.parts.get(c.column); if (!m || !sup) return C.R.open('joint', 'joint', '', 'not-built'); uses(C, ['V', 'N', 'M']); C.say('fr-welded');
