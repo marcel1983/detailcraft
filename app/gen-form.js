@@ -26,7 +26,7 @@ function divide(r, count) {
   const l = spacings(r.spans, 10); if (!l || count === l.length - 1) return; const w = l.reduce((a, d) => a + d, 0), one = r3(w / (count + 1));
   Object.assign(r, { spans: count ? count + 1 + 'x' + one : String(r3(w)), on: '', ...(count && r.roof === 'duo' && l.length === 1 ? { roof: 'gable' } : {}) });
 }
-const haunched = (r) => noTruss(r) && r.haunchD > 0, split = (r) => r.rs > 1 && r.build !== 'joist', walled = (r) => !!r.ends && r.ends !== 'none', rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', trussed = (r) => r.build === 'truss', joisted = (r) => r.build === 'joist', noTruss = (r) => !trussed(r) && !joisted(r), noJoist = (r) => !joisted(r), framed = (r) => !trussed(r), made = (r) => r.jby === 'shop', plates = (r) => trussed(r) && r.tjoint !== 'weld', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
+const haunched = (r) => noTruss(r) && r.haunchD > 0, split = (r) => r.rs > 1 && r.build !== 'joist', walled = (r) => !!r.ends && r.ends !== 'none', rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', trussed = (r) => r.build === 'truss', joisted = (r) => r.build === 'joist', noTruss = (r) => !trussed(r) && !joisted(r), noJoist = (r) => !joisted(r), framed = (r) => !trussed(r) && !(joisted(r) && r.jrun === 'across'), made = (r) => r.jby === 'shop', plates = (r) => trussed(r) && r.tjoint !== 'weld', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
 
 export const FORMS = Object.freeze({
   truss: [

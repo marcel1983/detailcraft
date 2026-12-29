@@ -23,7 +23,7 @@ import { readJoist, joistLines, pairName } from './joist-shape.js';
 export const RUNS = ['along', 'across'], MAKERS = ['shop', 'bought'], SEATS = ['bolt', 'weld'];
 export const JOIST_FRAME = Object.freeze({ jrun: 'along', jby: 'bought', jname: '18K4', jkg: 0, jd: 450, jseat: 64, jtop: 'L2x2x3/16', jbot: 'L2x2x3/16', jmat: 'A572 Gr 50', jw: 19, jp: 600, jstep: 1500, jfix: 'bolt', jstab: true, jbr: 2, jbs: 'L2x2x1/8', jct: 20, jsp: 1500 });
 const D = JOIST_FRAME, BRIDGE = 6000, sp = SPLICE_DEFAULTS;
-export const FAR = 12190, LONGEST = 12200, PLUMB = 21, SPLICE_HALF = Math.max(2 * sp.flangeEdge + (sp.flangeRows - 1) * sp.flangePitch, 2 * sp.webEdge + (sp.webCols - 1) * sp.webPitchX) + sp.jointGap / 2;   // FAR: 40 ft, from there on every joist is bolted (OSHA 1926.757(a)(8)); PLUMB: 13/16 in
+export const FAR = 12190, LONGEST = 12200, PLUMB = 21, TORCH = 45, SPLICE_HALF = Math.max(2 * sp.flangeEdge + (sp.flangeRows - 1) * sp.flangePitch, 2 * sp.webEdge + (sp.webCols - 1) * sp.webPitchX) + sp.jointGap / 2;   // FAR: 40 ft, from there on every joist is bolted (OSHA 1926.757(a)(8)); PLUMB: 13/16 in; TORCH: the room under a cap plate for the weld of the column to it
 const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]], mul2 = (a, k) => [a[0] * k, a[1] * k];
 
 export function cleanJoistFrame(raw) {
@@ -59,9 +59,10 @@ export function joistPlan(B) {
   J.topOf = (C) => (over(C) ? r3(J.under(C) + Math.abs(m) * C.p.d / 2 + 2) : null);
   J.chord = (C) => Z(C.x) + (seat - deep) * Math.hypot(1, m);   // the underside of the joist over it
   J.tab = (C) => {   // the plate beside it that holds the joist's bottom chord: on the beam's web where the chord is up there, else on the column's
-    const z = Z(C.x), v = 1 / Math.hypot(1, m), high = z + v * (seat - deep + bot.depth) - 5, low = Math.min(z + v * (seat - deep) - 75, high - 150), under = J.under(C) - rec.jct * 1.1 - Math.abs(m) * v * C.p.d - 15, up = low > J.under(C) + raf.tf + 10, top = Math.min(high, up ? high : under);
+    const z = Z(C.x), v = 1 / Math.hypot(1, m), high = z + v * (seat - deep + bot.depth) - 5, low = Math.min(z + v * (seat - deep) - 75, high - 150), under = J.under(C) - rec.jct * 1.1 - Math.abs(m) * v * C.p.d - TORCH, up = low > J.under(C) + raf.tf + 10, top = Math.min(high, up ? high : under);
     return { up, high, top, foot: up ? low : Math.min(low, top - 150) };
   };
+  J.out = (C) => Math.max(raf.bf / 2, C.p.bf / 2 + TORCH - 10, over(C) ? cap.get(C).cpW / 2 : 0);   // where the plate beside it may rise past the plate on the column, and its weld
   J.low = (C) => Math.min(over(C) ? J.under(C) - rec.jct * 1.1 : J.under(C), ...(rec.jstab && over(C) ? [J.tab(C).foot] : [])) - 20;   // what else is on the column stays under this
   J.clear = Math.min(...cols.map((C) => Math.min(J.under(C) - (over(C) ? rec.jct : 0), J.chord(C))), Z(runs[0].x0) - dip, Z(runs[0].x0) + seat - deep);
   J.eave = (w) => { const x = w === 'L' ? runs[0].x0 : runs[runs.length - 1].x1; return Z(x) - dip - Math.abs(m) * raf.d; };   // the lowest of the beam outside the wall
@@ -93,7 +94,7 @@ export function joistSteel(B, J) {
     const inner = cols.filter((C) => C.inside && J.over(C) && C.x > r.x0 && C.x < r.x1), way = r.d[1] >= -1e-9 ? -1 : 1, cuts = [];
     if (rec.jsp > 0) for (const C of inner) {   // midway between two joists, clear of their seats and of the plate under the beam
       const want = C.x + way * rec.jsp, xs = r.rows.map((q) => q.x).sort((a, b) => a - b), mids = xs.slice(1).map((x, i) => ({ x: (x + xs[i]) / 2, room: (x - xs[i]) / 2 })).filter((q) => q.room > half + 90 && Math.abs(q.x - C.x) > J.cap.get(C).cpL / 2 + half + 30 && !cols.some((o) => o !== C && Math.abs(o.x - q.x) < o.p.d / 2 + half + 200));
-      const best = mids.filter((q) => Math.sign(q.x - C.x) === way).sort((a, b) => Math.abs(a.x - want) - Math.abs(b.x - want))[0]; if (!best) { K.say('joist-splice', { l: mm(rec.jstep) }, true); return null; }
+      const best = mids.filter((q) => Math.sign(q.x - C.x) === way).sort((a, b) => Math.abs(a.x - want) - Math.abs(b.x - want) || Math.abs(b.x - C.x) - Math.abs(a.x - C.x))[0]; if (!best) { K.say('joist-splice', { l: mm(rec.jstep) }, true); return null; }
       cuts.push(r3(best.x)); if (Math.abs(best.x - want) > 50) K.say('joist-splice-at', { l: mm(Math.abs(best.x - C.x)) });
     }
     const marks = [r.x0, ...cuts.sort((a, b) => a - b), r.x1]; marks.slice(1).forEach((x1, i) => beams.push({ r, x0: marks[i], x1, first: !i, last: i === marks.length - 2 }));
@@ -128,7 +129,7 @@ export function joistSteel(B, J) {
     r.rows.forEach((row, i) => {
       const at = (y, h) => { const p = add2(topAt(r, row.x), mul2(r.up, T - h)); return [p[0], y, p[1]]; }; layout.push({ q: ri, s: row.s, x: row.x, z: r3(topAt(r, row.x)[1]) });
       for (let b = 0; b < n; b++) {
-        const key = 'J' + (ri + 1) + '.' + (i + 1) + '.' + (b + 1), y0 = b ? Y[b] + g0 / 2 : Y[0] - ended, y1 = b < n - 1 ? Y[b + 1] - g0 / 2 : Y[n] + ended, len = y1 - y0, stab = row.C && rec.jstab, wide = Math.max(raf.bf, row.C ? J.cap.get(row.C).cpW : 0, row.C ? row.C.p.bf : 0) / 2;
+        const key = 'J' + (ri + 1) + '.' + (i + 1) + '.' + (b + 1), y0 = b ? Y[b] + g0 / 2 : Y[0] - ended, y1 = b < n - 1 ? Y[b + 1] - g0 / 2 : Y[n] + ended, len = y1 - y0, stab = row.C && rec.jstab, wide = row.C ? J.out(row.C) : 0;
         const from = Y[b] + edge + rec.jw / 2 + 20 - y0, to = Y[b + 1] - edge - rec.jw / 2 - 20 - y0, L = joistLines({ d: J.deep, w: rec.jw, p: rec.jp, s0: from, s1: to }, J.top, J.bot), b0 = stab ? Y[b] + wide + 15 - y0 : L.bots[0] - 80, b1 = stab ? Y[b + 1] - wide - 15 - y0 : L.bots[L.bots.length - 1] + 80;
         oneJoist(B, J, key, { at: (v0, h) => at(y0 + v0, h), len, v, up, from, to, b0, b1, L });
         for (const [f, e] of [[b, 0], [b + 1, 1]]) K.conn(key + (e ? '.e' : '.s'), { type: 'joistseat', joist: '#' + key, support: '#' + hosts[f].beamAt(row.x).key, params: bolted || row.C ? { jsJoin: 0 } : { jsJoin: 1 } });
@@ -179,7 +180,7 @@ const pitchOf = (rec, raf) => { const v = rec.rows > 1 ? Math.floor((raf.d - 2 *
 
 /** The plates beside a column that hold the bottom chords of its joists: welded to its web, or to the beam's where the chord is up there. */
 function stabs(B, J, r, row) {
-  const { rec, K, P, Y, hosts, Z } = B, C = row.C, raf = P.raf, t = Math.min(12, realPlate(Math.max(6, rec.jw * 0.5))), n = Y.length - 1, cap = J.cap.get(C), out = Math.max(raf.bf, cap.cpW, C.p.bf) / 2, reach = out + 15 + 90;
+  const { rec, K, P, Y, hosts, Z } = B, C = row.C, raf = P.raf, t = Math.min(12, realPlate(Math.max(6, rec.jw * 0.5))), n = Y.length - 1, out = J.out(C), reach = out + 15 + 90;
   if (t > rec.jw - 2) { K.say('joist-stab-gap', { w: mm(rec.jw) }, true); return; }
   const x = row.x, z0 = Z(x), { up, high, top, foot } = J.tab(C);
   for (let f = 0; f <= n; f++) for (const way of [f < n ? 1 : 0, f ? -1 : 0]) if (way) {

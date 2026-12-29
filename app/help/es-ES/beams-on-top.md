@@ -4,7 +4,7 @@ summary: Pase una viga sobre un pilar con una placa de tapa y rigidizadores en l
 section: tasks
 order: 32
 keywords: placa de tapa, viga sobre pilar, viga continua, cabeza de pilar, rigidizadores, joist, vigueta de celosía, asiento, apoyo, SJI, cubierta, conectar
-from: ea49fbe8
+from: 505dfe96
 ---
 
 Dos uniones para acero que descansa sobre otro acero: una viga que sigue de largo sobre un **pilar**, y una **vigueta de celosía** (joist) sobre una viga. Las dos empiezan con medidas que quedan con las dos piezas. Son un punto de partida, no un diseño.
@@ -38,6 +38,8 @@ Dos angulares cortos, espalda con espalda, con el cordón superior de la vigueta
 3. En el grupo {{ui:Conectar}}, abra {{ui:Más}} y elija {{ui:Asiento de vigueta de celosía}}.
 
 La viga es un perfil en I, un perfil en U o un tubo rectangular. Sobre un tubo el asiento solo puede ir soldado. La vigueta puede llevar pendiente, hasta 1 en 2,5: los angulares quedan a nivel sobre la viga y el cordón los cruza con su pendiente.
+
+Los tornillos del asiento quedan bajo el cordón de la vigueta, así que se aprietan por la tuerca, debajo del ala de la viga.
 
 Un angular doble se dibuja con las alas planas abajo. Para un cordón superior ponga su {{ui:Giro (°)}} en 180. El mensaje lo dice cuando están al revés.
 

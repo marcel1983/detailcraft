@@ -38,6 +38,8 @@ Two short angles, back to back with the joist's top chord between them. In the s
 
 The beam is an I-shape, a channel or a rectangular tube. A tube takes a welded seat only. The joist may slope, up to 1 in 2.5: the angles stay level on the beam and the chord crosses them at its slope.
 
+The bolts of a seat are under the joist's chord, so they are tightened from the nut, below the beam's flange.
+
 A double angle is drawn with its flat legs at the bottom. For a top chord, set its {{ui:Rotation (°)}} to 180. The message says so when they are the wrong way up.
 
 | Setting | Meaning |

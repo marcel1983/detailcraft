@@ -13,7 +13,7 @@ import { r3, mm, ceil5, realPlate } from './gen-kit.js';
 import { capSizes } from './conn-capplate.js';
 import { seatAngle } from './conn-joistseat.js';
 import { joistLines } from './joist-shape.js';
-import { joistOf, oneJoist, bridging, sayJoists, bearingOf, SPLICE_HALF, PLUMB, LONGEST, FAR } from './gen-portal-joist.js';
+import { joistOf, oneJoist, bridging, sayJoists, bearingOf, SPLICE_HALF, PLUMB, TORCH, LONGEST, FAR } from './gen-portal-joist.js';
 
 export function crossPlan(B) {
   const { rec, K, P, cols, pieces, Z, Y } = B, base = joistOf(B); if (!base) return null;
@@ -30,10 +30,10 @@ export function crossPlan(B) {
   const J = { ...base, seat, spans, cap, across: true };
   J.under = (C) => Z(C.x) - raf.d;
   J.topOf = (C) => r3(J.under(C) + 2);
-  J.out = (C) => Math.max(raf.bf, cap.get(C).cpW, C.p.d) / 2;
+  J.out = (C) => Math.max(raf.bf / 2, cap.get(C).cpW / 2, C.p.d / 2 + TORCH - 10);
   J.gone = (q, way) => (q.m * way < 0 ? Math.abs(q.m) * deep : 0);   // how much nearer the beam the bottom of a joist comes at its upper end than its top
   J.tab = (C, q, way) => {   // the plate that holds the bottom chord's end, on that side of the column
-    const x0 = J.out(C) + 15, reach = x0 + 90, low = (x) => Z(C.x) + (seat - deep) * Math.hypot(1, q.m) + q.m * way * x, high = (x) => low(x) + bot.depth * Math.hypot(1, q.m) - 5, foot = (x) => low(x) - 75, under = J.under(C) - rec.jct - 15;
+    const x0 = J.out(C) + 15, reach = x0 + 90, low = (x) => Z(C.x) + (seat - deep) * Math.hypot(1, q.m) + q.m * way * x, high = (x) => low(x) + bot.depth * Math.hypot(1, q.m) - 5, foot = (x) => low(x) - 75, under = J.under(C) - rec.jct - TORCH;
     const up = Math.min(foot(0), foot(reach)) > J.under(C) + raf.tf + 10, top = up ? Infinity : under; return { up, x0, reach, high, top, foot: (x) => (up ? foot(x) : Math.min(foot(x), top - 150)) };
   };
   const sides = (C) => spans.flatMap((q) => (q.A === C ? [[q, 1]] : q.C === C ? [[q, -1]] : []));
@@ -69,7 +69,7 @@ export function crossSteel(B, J) {
   // ---- the beams: one row of pieces over each line of columns, all cut at the same places ----
   const capL = Math.max(...cols.map((C) => J.cap.get(C).cpL)), out = ceil5(Math.max(rec.over || 0, capL / 2 + 10)), y0 = Y[0] - out, y1 = Y[n] + out, cuts = [], ys = rows.map((q) => q.y), mids = ys.slice(1).map((y, i) => ({ y: (y + ys[i]) / 2, room: (y - ys[i]) / 2 })).filter((q) => q.room > SPLICE_HALF + 90 && Y.every((o) => Math.abs(o - q.y) > capL / 2 + SPLICE_HALF + 30));
   for (let from = y0; rec.jsp > 0 && y1 - from > LONGEST; from = cuts[cuts.length - 1]) {
-    const best = Y.slice(1, -1).map((y) => { const want = y + rec.jsp, q = mids.filter((p) => p.y > y && p.y < y + (Y[Y.indexOf(y) + 1] - y) / 2 + 1).sort((a, b) => Math.abs(a.y - want) - Math.abs(b.y - want))[0]; return q && { y: q.y, by: q.y - y, want }; }).filter((q) => q && q.y > from + 1000 && q.y - from <= LONGEST).pop();
+    const best = Y.slice(1, -1).map((y) => { const want = y + rec.jsp, q = mids.filter((p) => p.y > y && p.y < y + (Y[Y.indexOf(y) + 1] - y) / 2 + 1).sort((a, b) => Math.abs(a.y - want) - Math.abs(b.y - want) || b.y - a.y)[0]; return q && { y: q.y, by: q.y - y, want }; }).filter((q) => q && q.y > from + 1000 && q.y - from <= LONGEST).pop();
     if (!best) { if (mids.length) break; K.say('joist-splice', { l: mm(rec.jstep) }, true); return null; }
     cuts.push(r3(best.y)); if (Math.abs(best.y - best.want) > 50) K.say('joist-splice-at', { l: mm(best.by) });
   }
