@@ -32,7 +32,7 @@ export function portalChecker({ print, field, selectIn, download, safeName, prof
     return el('fieldset', { className: 'dc-block', dataset: { genMode: '' } }, el('legend', { className: 'dc-sub' }, tr('gen.chk.mode')), ...['model', 'check'].map((k) => {
       const i = el('input', { type: 'radio', name: 'dc-gen-mode', value: k, checked: (k === 'check') === !!draft.check, dataset: { genField: 'mode-' + k } });
       i.addEventListener('change', () => { if (!i.checked) return; if (k === 'check') draft.check = cleanPortalCheck(draft.wasCheck || {}); else { draft.wasCheck = draft.check; delete draft.check; } again(); });
-      return el('label', { className: 'dc-tick dc-gen-tick' }, i, ' ' + tr('gen.chk.mode.' + k));
+      return el('div', {}, el('label', { className: 'dc-tick dc-gen-tick' }, i, ' ' + tr('gen.chk.mode.' + k)));
     }), el('p', { className: 'dc-note' }, tr(draft.check ? 'gen.chk.mode.check.note' : 'gen.chk.mode.model.note')));
   }
   function groups(draft, { opened, bad, refuse, again }) {
@@ -68,7 +68,7 @@ export function portalChecker({ print, field, selectIn, download, safeName, prof
       const table = el('table', { className: 'dc-table' }, el('thead', {}, el('tr', {}, ...['stair.chk.col.who', 'stair.chk.col.section', 'aisc.col.ratio', 'aisc.col.state'].map((k) => el('th', { scope: 'col' }, tr(k))))),
         el('tbody', {}, ...res.rows.map((r) => el('tr', { className: r.status === 'over' ? 'is-hard' : '', dataset: { genChkRow: r.role, state: r.status } }, el('td', {}, R.memberText(r.role, tr)), el('td', {}, r.name), el('td', { className: 'dc-num-cell' }, R.ratioOf(r)), el('td', {}, R.stateText(r, tr, res), el('small', { className: 'dc-joint-clause' }, [R.whatText(r, tr), r.clause, r.set].filter(Boolean).join(' · ')))))));
       const more = el('button', { type: 'button', className: 'btn-line btn-sm-dc', disabled: res.status !== 'over', dataset: { genChkPropose: '' }, onclick: () => suggest(more, ask) }, tr('gen.chk.propose'));
-      box.replaceChildren(head, ...list('gen.chk.missing', [...L.missing, ...L.doubt], 'is-warn'), el('div', { className: 'dc-joint-scroll' }, table), el('ul', { className: 'dc-msgs' }, ...R.limitRows(res, tr, us).map((r) => li(r.over ? 'is-hard' : '', `${r.name}: ${r.text}`)), li('', tr('gen.chk.feet') + ': ' + R.feetText(res, tr, us))),
+      box.replaceChildren(head, ...list('gen.chk.missing', [...L.missing, ...L.doubt], 'is-warn'), el('div', { className: 'dc-joint-scroll' }, table), el('ul', { className: 'dc-msgs' }, ...R.limitRows(res, tr, us).map((r) => li(r.over ? 'is-hard' : 'is-ok', `${r.name}: ${r.text}`))), el('p', { className: 'dc-note', dataset: { genChkFeet: '' } }, tr('gen.chk.feet') + ': ' + R.feetText(res, tr, us)),
         ask, el('div', { className: 'dc-actions' }, more, btn('aisc.pdf', { genChkPdf: '' }, async () => { const q = R.portalPdf(o()); if ((await download(file + '.pdf', q.bytes, 'application/pdf')) !== false) print(q.missing ? tr('aisc.missing', { n: q.missing }) : tr('aisc.done.pdf')); }), btn('aisc.csv', { genChkCsv: '' }, async () => { if ((await download(file + '.csv', '\ufeff' + R.portalCsv(o()), 'text/csv')) !== false) print(tr('aisc.done.csv')); })),
         el('details', { className: 'dc-fold' }, el('summary', {}, tr('gen.chk.open')), el('ul', { className: 'dc-msgs' }, ...L.open.map((q) => li('', q)))), el('p', { className: 'dc-note' }, tr('aisc.aid')));
     }, 30);

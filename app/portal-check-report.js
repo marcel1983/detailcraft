@@ -43,6 +43,7 @@ export function portalTables({ rec, res, t, set = 'si', date = '', name = '' }) 
   T.push({ title: t(K + 'limits'), head: kv, rows: limitRows(res, t, set).map((r) => [r.name, r.text + (r.over ? '. ' + t(K + 'row.over') : '')]) });
   T.push({ title: t('stair.chk.rep.loads'), head: kv, rows: loadRows(rec, res, t, set) });
   T.push({ title: t(K + 'feet'), head: kv, rows: [[t(K + 'feet.max'), feetText(res, t, set)]] });
+  T.push({ title: t(K + 'cases'), head: kv, rows: ['D', 'Lr', 'S', 'WL', 'WR', 'WA', 'E'].filter((k) => res.model.cases.some((c) => c.id === k || (k[0] === 'W' && c.name.startsWith(k)))).map((k) => [k, t(K + 'case.' + k)]) });
   T.push({ title: t('stair.chk.rep.combos'), head: [t('stair.chk.col.combo'), t('stair.chk.col.factors')], rows: res.model.combos.filter((c) => c.id.endsWith('a')).map((c) => [c.name, c.factors.filter((f) => !/^N(D|Lr|S)/.test(f.case)).map((f, i) => (f.f < 0 ? '- ' : i ? '+ ' : '') + Math.round(Math.abs(f.f) * 1e3) / 1e3 + ' ' + res.model.cases.find((q) => q.id === f.case).name).join(' ')]) });
   T.push({ title: t('aisc.assume.title'), head: note, rows: numbered(['dam', 'plane', 'snow', 'wind', 'held'].map((k) => t(K + 'as.' + k))) });
   T.push({ title: t(K + 'open'), head: note, rows: numbered(L.open) });

@@ -36,8 +36,8 @@ const foot = (r, id) => { const R = r.move.results['case:' + id]; return { appli
   near(foot(r, 'Lr').reacted[2], 1000 * s * L / 1000, 1e-6, 'live, in plan');
   for (const c of r.model.cases) { const q = foot(r, c.id); ok(q.applied.slice(0, 3).every((v, i) => Math.abs(v + q.reacted[i]) < 1), c.id + ' is in balance'); }
   // the wind across, over both walls: internal pressure leaves the sum alone; 0.85 (0.8 qz + 0.5 qh) and the slopes
-  const wx = foot(r, 'W→1+').applied[0], qh = r.wind.qh, wall = 0.85 * (0.8 * r.wind.qz + 0.5 * qh) * s * up / 2; ok(wx > wall * 0.8 && wx < wall * 1.2, `across: ${wx} about ${wall}`);
-  near(foot(r, 'W→1-').applied[0] - wx, 0, 1, 'the same with suction or pressure inside'); near(foot(r, 'W←1+').applied[0], -wx, 1e-6, 'and from the other side'); ok(Math.abs(foot(r, 'W∥1+').applied[0]) < 1e-3, 'along the ridge both walls pull alike'); ok(foot(r, 'W∥1+').applied[2] > 0, 'and the roof is lifted');
+  const wx = foot(r, 'WL1+').applied[0], qh = r.wind.qh, wall = 0.85 * (0.8 * r.wind.qz + 0.5 * qh) * s * up / 2; ok(wx > wall * 0.8 && wx < wall * 1.2, `across: ${wx} about ${wall}`);
+  near(foot(r, 'WL1-').applied[0] - wx, 0, 1, 'the same with suction or pressure inside'); near(foot(r, 'WR1+').applied[0], -wx, 1e-6, 'and from the other side'); ok(Math.abs(foot(r, 'WA1+').applied[0]) < 1e-3, 'along the ridge both walls pull alike'); ok(foot(r, 'WA1+').applied[2] > 0, 'and the roof is lifted');
   near(qh, W.velocityPressure({ V: 45, exposure: 'C', z: (F.eave + F.high) / 2, Kd: 0.85 }), 1e-9, 'the speed pressure at the mean height of the roof');
   const weight = own + 250 * s * slope + 150 * s * up / 2; near(r.seis.W, weight, 1e-4, 'what shakes: the steel, the roof and half of the walls'); near(r.seis.V, weight * 0.4 / 3, 1e-4, 'V = W SDS / R'); near(foot(r, 'E').applied[0], r.seis.V, 1e-6, 'and it is all put on the roof');
 }
@@ -73,7 +73,7 @@ const foot = (r, id) => { const R = r.move.results['case:' + id]; return { appli
       if (res.missing.length) ok(res.status !== 'ok' && T.some((x) => x.rows.some((row) => row.includes(R.lists(res, t).missing[0]))), 'the report says what is missing');
     }
     for (const w of ['tapered', 'section', 'steel', 'size', 'unstable', 'no-combos']) R.failText(w, t); for (const s of ['model', 'none', 'open', 'over', 'ok']) t('sheet.gen.portal.strength.' + s); ok(!lost.size, l + ' lacks ' + [...lost]);
-    const q = { ...base, check: C.cleanPortalCheck(full) }, pdf = R.portalPdf({ rec: q, res: C.checkPortal(q, q.check, { profileOf: getProfile }), t, set: 'si', date: '2026-01-01', name: 'z1' }); ok(pdf.bytes.length > 5000, l + ' PDF');
+    const q = { ...base, check: C.cleanPortalCheck(full) }, pdf = R.portalPdf({ rec: q, res: C.checkPortal(q, q.check, { profileOf: getProfile }), t, set: 'si', date: '2026-01-01', name: 'z1' }); ok(pdf.bytes.length > 5000 && !pdf.missing, l + ' PDF, with a letter for every sign: ' + pdf.missing);
   }
 }
 { // the setting-out sheet says it

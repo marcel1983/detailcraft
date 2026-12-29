@@ -97,7 +97,7 @@ export function checkPortal(rec, set, { profileOf }) {
       const qh = across.qh, qz = velocityPressure({ V: w.v, exposure: w.exp, z: Math.max(F.eave, h), Kzt: w.kzt, Kd: KD_BUILDING }), gc = ENCLOSURES[w.enc], first = cols[0], last = cols[cols.length - 1], wall = (cp, q, gi) => q * G_RIGID * cp - qh * gi;
       wind = { qh, qz, hL: across.hL, theta: F.theta };
       for (const way of [1, -1]) {
-        const a = way > 0 ? first : last, b = way > 0 ? last : first, edge = way > 0 ? F.xL : F.xR, tag = way > 0 ? '→' : '←';
+        const a = way > 0 ? first : last, b = way > 0 ? last : first, edge = way > 0 ? F.xL : F.xR, tag = way > 0 ? 'L' : 'R';
         across.cases.forEach((c) => {
           const loads = [line(a, 'X', way * wall(CP.windward, qz, c.gcpi) * wPa), line(b, 'X', -way * wall(CP.leeward, qh, c.gcpi) * wPa)];
           for (const r of rafs) {
@@ -106,14 +106,14 @@ export function checkPortal(rec, set, { profileOf }) {
               for (const z of c.zones) { const x = [edge + way * z.from, z.to === null ? edge + way * 1e9 : edge + way * z.to].sort((p, q) => p - q), lo = Math.max(r.a[0], x[0]), hi = Math.min(r.b[0], x[1]); if (hi - lo > 1) loads.push({ ...line(r.id, 'z', -z.p * wPa), a: at(lo), b: at(hi) }); }
             } else { const up = (r.b[1] - r.a[1]) * way > 0; loads.push(line(r.id, 'z', -(up ? c.windward : c.leeward) * wPa)); }
           }
-          put(`W${tag}${c.cp === 'neg' ? 1 : 2}${c.gcpi > 0 ? '+' : '-'}`, `W${tag} ${c.cp === 'neg' ? 'a' : 'b'} ${c.gcpi > 0 ? '+' : '−'}`, 'wind', loads);
+          put(`W${tag}${c.cp === 'neg' ? 1 : 2}${c.gcpi > 0 ? '+' : '-'}`, `W${tag} ${c.cp === 'neg' ? 'a' : 'b'}${c.gcpi > 0 ? '+' : '-'}`, 'wind', loads);
         });
         // the least wind: on the wall and on the roof's upright projection at once
         const rise = rafs.filter((r) => (r.b[1] - r.a[1]) * way > 0);
-        put(`Wmin${tag}`, `W min ${tag}`, 'wind', [line(a, 'X', way * MIN_WALL_PSF * PSF * wPa), ...rise.map((r) => line(r.id, 'X', way * MIN_ROOF * wPa * Math.abs(r.b[1] - r.a[1]) / slope(r)))]);
+        put(`Wmin${tag}`, `W${tag} min`, 'wind', [line(a, 'X', way * MIN_WALL_PSF * PSF * wPa), ...rise.map((r) => line(r.id, 'X', way * MIN_ROOF * wPa * Math.abs(r.b[1] - r.a[1]) / slope(r)))]);
       }
       // along the ridge: a frame near the windward end has the greatest suction over its whole width, and both walls are side walls
-      for (const c of along.cases) put(`W∥${c.cp === 'neg' ? 1 : 2}${c.gcpi > 0 ? '+' : '-'}`, `W∥ ${c.cp === 'neg' ? 'a' : 'b'} ${c.gcpi > 0 ? '+' : '−'}`, 'wind', [line(first, 'X', wall(CP.side, qh, c.gcpi) * wPa), line(last, 'X', -wall(CP.side, qh, c.gcpi) * wPa), ...rafs.map((r) => line(r.id, 'z', -c.zones[0].p * wPa))]);
+      for (const c of along.cases) put(`WA${c.cp === 'neg' ? 1 : 2}${c.gcpi > 0 ? '+' : '-'}`, `WA ${c.cp === 'neg' ? 'a' : 'b'}${c.gcpi > 0 ? '+' : '-'}`, 'wind', [line(first, 'X', wall(CP.side, qh, c.gcpi) * wPa), line(last, 'X', -wall(CP.side, qh, c.gcpi) * wPa), ...rafs.map((r) => line(r.id, 'z', -c.zones[0].p * wPa))]);
     }
   }
   let seis = null; const quake = set.seis && set.seis.sds !== null && set.seis.sd1 !== null ? set.seis : null;
