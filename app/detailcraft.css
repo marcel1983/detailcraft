@@ -431,6 +431,7 @@ textarea.dc-input { width: 100%; resize: vertical; }
 .dc-joint-clause { display: block; color: var(--ink-2); font-size: .75rem; }
 .dc-joint-table td, .dc-joint-table th { padding-right: .4rem; }
 @container (min-width: 34rem) { .dc-joint-wide { display: table-cell; } .dc-joint-clause { display: none; } }
+.dc-gen-chk-table .dc-joint-clause { display: block; }      /* it has no wide columns that say it */
 .dc-aisc-note { display: block; color: var(--ink-2); font-size: .75rem; }
 .dc-aisc-case { border: 1px solid var(--line, #ccc); border-radius: .25rem; margin: .5rem 0; padding: .35rem .5rem; min-width: 0; }
 .dc-aisc-case legend { float: none; width: auto; font-size: .8rem; font-weight: 600; margin: 0; padding: 0 .25rem; }
