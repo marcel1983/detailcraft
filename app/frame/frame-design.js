@@ -102,13 +102,29 @@ function gradeNamed(code, mat) {
   return en && GRADES.en[en] ? en : null;
 }
 
-/** The steel one member is checked with: its own override, else the grade its material names, else the project's grade. */
+/**
+ * The steel of a tube to AISC when what is named is one of GRADES that tubes are not made of (a column is drawn in A992 until somebody says otherwise): a Pipe
+ * is A53 Gr B and an HSS A500 Gr C, never with more strength than what is named. `own`: the member itself names it; the project's grade says nothing of a Pipe.
+ */
+const PIPE_STEEL = 'A53 Gr B', isPipe = (sec) => /^pipe/i.test(sec?.name || '');
+function tubeSteel(sec, name, own) {
+  const pipe = isPipe(sec), round = sec.shape.kind === 'CHS';
+  if (/^A500\b/.test(name) && (own || !pipe)) return name;
+  if (pipe) return PIPE_STEEL;      // the weakest of them all
+  const u = gradeProps('asce-aisc', 'A500 Gr C', 0, round), g = gradeProps('asce-aisc', name, 0, round);
+  return g && (g.fy < u.fy || (g.fy === u.fy && g.fu <= u.fu)) ? name : 'A500 Gr C';
+}
+
+/** The steel one member is checked with: its own override, else the grade its material names, else the project's grade; for a tube, see tubeSteel. */
 export function memberSteel(model, m, design) {
   const mat = model.materials.find((q) => q.id === m.material), sec = model.sections.find((s) => s.id === m.section), shape = sec?.shape;
   if (mat && !(mat.E > 150000)) return { error: 'not-steel' };
   const grade = design.overrides?.[m.id]?.grade || gradeNamed(design.code, mat);
   if (grade === null) return (design.code === 'asce-aisc' && more?.(String(mat.name || ''), shape || null, sec?.name || '')) || { error: 'grade-other' };
-  const use = grade || design.grade;
+  const tube = shape?.kind === 'CHS' || shape?.kind === 'RHS';
+  if (tube && !grade && design.code === 'en' && isPipe(sec)) return { error: 'grade-other' };      // a Pipe is no EN steel unless its material says so
+  const use = tube && design.code === 'asce-aisc' ? tubeSteel(sec, grade || design.grade, !!grade) : grade || design.grade;
+  if (use === PIPE_STEEL) return more?.(use, shape, sec.name) || { grade: use, fy: 240, fu: 415 };      // the same numbers as a Pipe that says so
   const t = !shape ? 0 : shape.kind === 'I' ? Math.max(shape.tf, shape.tw) : shape.t;
   const g = gradeProps(design.code, use, t, shape?.kind === 'CHS'), low = g && shape?.kind === 'CHS' && ROUND_NEW[use] && design.code === 'asce-aisc';
   return g ? { grade: use, ...g, ...(low ? (design.a500New ? ROUND_NEW[use] : { low: true }) : {}) } : { error: 'no-grade' };
