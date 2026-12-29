@@ -2116,9 +2116,9 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   const half = L / 2;
   const long = (b) => (face || alongMain(G, b)) && Math.max(...b.pts.map((q) => q[0])) - Math.min(...b.pts.map((q) => q[0])) > L / 2;   // a flange shows at both ends, and so does the other angle of two
   const at = (end) => boxes.filter((b) => long(b) || (end === 'start' ? b.center[0] < half : b.center[0] >= half));
-  const own = (end) => at(end).some((b) => face || !long(b) || (end === 'start' ? b.center[0] < half : b.center[0] >= half));   // two angles with nothing on them: one view, not the same one twice
-  if (own('start')) ends.push('start');
-  if (own('end')) ends.push('end');
+  const shown = (end) => at(end).some((b) => face || !long(b) || (end === 'start' ? b.center[0] < half : b.center[0] >= half));   // two angles with nothing on them: one view, not the same one twice
+  if (shown('start')) ends.push('start');
+  if (shown('end')) ends.push('end');
   if (!ends.length) ends.push('section');
   const endViews = () => {
   const top1 = Hs - 52 - 28 * k;                                          // big sheets: end views hang from the top too
