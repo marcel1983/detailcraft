@@ -14,6 +14,7 @@
  *   - bolts and anchor rods (they pass through holes) and rebar; a round member through a hole that is wide enough for it (a sag rod in a purlin's web);
  *   - the parts of one stair (0.4 D23: treads welded between its stringers), and of one ladder, guard rail or platform
  *     (plantsteel/plantsteel.js: rungs through its stiles);
+ *   - Zs of one section lapped one in the other (nestedZs);
  *   - a base plate's shear lug and a footing (0.4 D20: the lug sits in a grout pocket the concrete is formed with).
  * A rolled member is looked at where its steel is (curve-clash.js), but for the connections of a member rolled to one arc: those are made to the straight line between its ends.
  * A brace or beam that runs into a column with no connection between them is a clash: that joint still needs one.
@@ -362,7 +363,25 @@ export function intended(state, built) {
   const welded = new Map();
   for (const p of built.parts) if (p.member && p.attachTo) { const l = welded.get(p.attachTo); if (l) l.push(p.id); else welded.set(p.attachTo, [p.attachTo, p.id]); }
   for (const l of welded.values()) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) pair(l[i], l[j]);
+  for (const [a, b] of nestedZs(built)) pair(a, b);
   return ok;
+}
+
+/** Zs of one section lapped one in the other: the same way round, a thickness out and a thickness up. Their lips would meet; thin steel gives way that much when they are bolted together. */
+export function nestedZs(built) {
+  const at = new Map(), out = [], CELL = 50;
+  for (const p of built.parts) {
+    if (p.profile?.kind !== 'Z' || p.curve || !p.frame) continue;
+    const f = p.frame, s = [f.x, f.u].map((d) => (d.find((c) => Math.abs(c) > 1e-6) < 0 ? -1 : 1)), v = f.v, o = add(f.o, mul(f.v, p.voff || 0)), y = [dot(o, f.u) * s[1], dot(o, v)];   // half round about any of its axes but its own it is another shape
+    const same = [p.profile.name, ...mul(f.x, s[0]), ...mul(f.u, s[1]), ...v].map((c) => (typeof c === 'number' ? (Math.round(c * 1e3) + 0) : c)).join(), x = [dot(o, f.x) * s[0], dot(add(o, mul(f.x, p.length)), f.x) * s[0]].sort((a, b) => a - b), t = p.profile.tw;
+    const q = { id: p.id, y, x, t, way: s[1] }, c = y.map((k) => Math.floor(k / CELL));
+    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) for (const r of at.get([same, c[0] + i, c[1] + j].join('|')) || []) {
+      const du = (q.y[0] - r.y[0]) * q.way, dv = q.y[1] - r.y[1], near = (k) => Math.abs(Math.abs(k) - t) < 0.3 * t;
+      if (near(du) && near(dv) && du * dv > 0 && Math.min(q.x[1], r.x[1]) - Math.max(q.x[0], r.x[0]) > 0) out.push([q.id, r.id]);
+    }
+    const k = [same, ...c].join('|'), l = at.get(k); if (l) l.push(q); else at.set(k, [q]);
+  }
+  return out;
 }
 
 /** How far two solids are in each other: { depth, at } at the deepest point found, or null when it is no more than tol. stop(point): enough, when it is true. */

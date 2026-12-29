@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 89591472
+from: 80fcd9c5
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -45,7 +45,7 @@ Las cargas las da usted: el programa no propone ninguna. Escriba 0 si una no exi
 
 {{ui:Proponer perfiles mayores}} busca los más ligeros que alcanzan, y {{ui:Usar estos perfiles}} los pone en el formulario. {{ui:Informe (PDF)}} trae las cargas, las combinaciones, los resultados y lo que no se comprobó.
 
-Diga también cómo se sujetan las chapas a las correas. Si van **atornilladas**, las correas se comprueban con AISI S100-16 y con el viento local de ASCE 7, que es mayor en los bordes y las esquinas. Con **clips ocultos** no se comprueban: esa resistencia sale de ensayos de la cubierta.
+Diga también cómo se sujetan las chapas a las correas. Si van **atornilladas**, las correas se comprueban con AISI S100-16 y con el viento local de ASCE 7, que es mayor en los bordes y las esquinas. Con **clips ocultos** no se comprueban: esa resistencia sale de ensayos de la cubierta. Las correas solapadas cuentan como continuas si el solape pasa 1,5 cantos o más a cada lado del pórtico; con uno más corto, cada pieza es un vano simple. Los tornillos de los solapes no se comprueban. En correas continuas, la nieve y una sobrecarga de cubierta menor de 0,96 kPa se prueban también solo en algunos vanos (ASCE 7-16, 7.5.1 y 4.8.1); una mayor se toma en todos, como ASCE 7 permite para la carga de mantenimiento. Si va a haber gente usando la cubierta, eso no basta.
 
 Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni cimentación. La comprobación es una ayuda de cálculo: debe revisarla un ingeniero con licencia.
 
@@ -68,7 +68,7 @@ Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni
 
 - Una o varias luces, vanos por lista, una cumbrera en cada luz, una sola para todas o una sola pendiente.
 - Barras laminadas o de sección variable, cartelas, chapas de testa atornilladas o esquina a inglete, cumbrera atornillada y placas de base con barras de anclaje.
-- **Correas de cubierta y fachada** en C, Z, UPN o tubo sobre ejiones: con separación en los pórticos, solapadas (perfiles U espalda con espalda) o de una sola pieza. El apoyo es una chapa soldada en taller o un angular atornillado al ala, y la correa va atornillada o soldada a él. Los perfiles solapados solo llevan la chapa soldada.
+- **Correas de cubierta y fachada** en C, Z, UPN o tubo sobre ejiones: con separación en los pórticos, solapadas (perfiles U espalda con espalda, Z encajadas) o de una sola pieza. El apoyo es una chapa soldada en taller o un angular atornillado al ala, y la correa va atornillada o soldada a él. Los perfiles U solapados solo llevan la chapa soldada, y las Z solapadas van siempre atornilladas: una de cada dos piezas queda un espesor más arriba y más afuera, así que pida perfiles en Z que encajen.
 - **Puertas** en las fachadas laterales. Escriba `L2 3000x3000` para la fachada izquierda, segundo vano, ancho por alto. Las correas llegan hasta las jambas.
 - **Tirantillas**: de una a tres líneas en cada vano, en la cubierta, en las fachadas o en ambas. En la cubierta se pueden unir sobre la cumbrera, donde las varillas llevan arandelas biseladas. En las fachadas cuelgan de la correa más alta: el ingeniero debe decir qué sostiene esa correa.
 - **Tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga. El plano de una tirantilla da su rosca; sus tuercas y arandelas están en las listas de tornillos.
@@ -88,7 +88,7 @@ Cada formulario tiene una **hoja de replanteo** al final del conjunto de planos.
 
 ## Conviene saber
 
-- Aquí no se hacen: ménsulas de grúa, chapas de cubierta, postes en los hastiales, solapes de correas Z una dentro de otra, cordones de perfil I con placas en una celosía que termina en punta, ni la unión de la meseta de una escalera con el forjado.
+- Aquí no se hacen: ménsulas de grúa, chapas de cubierta, postes en los hastiales, cordones de perfil I con placas en una celosía que termina en punta, ni la unión de la meseta de una escalera con el forjado.
 - Las cartelas, las barras de sección variable, los nudos de celosía y las placas del arriostramiento no tienen comprobación de unión. Donde la unión es una de las uniones del programa, como una chapa de testa, sus comprobaciones funcionan como siempre.
 - Las chapas que unen una celosía con sus pilares y sus placas de apoyo tampoco tienen comprobación de resistencia.
 - Las tuercas de las tirantillas están en las listas, pero no se dibujan.

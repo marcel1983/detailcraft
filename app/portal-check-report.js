@@ -20,7 +20,7 @@ const cold = (r) => r.role === 'purlin' || r.role === 'girt';
 export const memberText = (role, t) => t('gen.f.portal.' + role);
 /** Enough, and only for what was given while a load is missing. */
 export const stateText = (r, t, res) => t(K + 'row.' + (r.status === 'ok' && (res?.missing.length || (cold(r) && res?.doubt.includes('wind-parts'))) ? 'given' : r.status));
-export const whatText = (r, t) => (cold(r) ? t(K + (r.why ? 'cold.why.' + r.why : 'cold.' + r.id)) : r.why ? whyText({ torsion: 0 }, r.why, t) : r.id ? t('frame.des.check.' + r.id) : '');
+export const whatText = (r, t) => (cold(r) ? (r.why ? t(K + 'cold.why.' + r.why) : t(K + 'cold.' + r.id) + (r.part ? ', ' + t(K + 'cold.part') : '')) : r.why ? whyText({ torsion: 0 }, r.why, t) : r.id ? t('frame.des.check.' + r.id) : '');
 /** Why a sheet pulled off a row is not counted as holding it: what of the section is out of the limits of that rule. */
 export const limitsText = (r, t) => t(K + 'cold.limits', { what: r.limits.map((k) => t(K + 'cold.lim.' + k)).join('; ') });
 export const ratioOf = (r) => (r.util === null ? '' : useText(r.util));

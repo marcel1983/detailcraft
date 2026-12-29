@@ -4,7 +4,7 @@
  * and the crossed bracing of roof and walls. No DOM. Millimeters.
  *
  * A row (a purlin or a girt) runs along y with its back (a channel's web, a Z's bare side) to the side its cleat is on. `out` is away from the frame.
- *   gap      one piece from frame to frame       through   one piece over all of them       lap   channels only: on either side of the cleat, back to back past the frame
+ *   gap      one piece from frame to frame       through   one piece over all of them       lap   past the frame: channels back to back, on either side of the cleat; Zs one in the other, all on one side of it, every other piece a thickness up and out
  *   clip     weld: a plate the shop welds to the frame    bolt: an angle bolted to its flange        hold   how the row is held to it: bolt | weld
  *   readDoors('L2 3000x3000 1500; R1 900x2100', bays) → [{ wall, bay, w, h, at }] or null      bayList('1 4', n) → [0, 3] or null
  */
@@ -33,14 +33,20 @@ export function roofAndWalls(B) {
   const { rec, K, P, Y, hosts, tapered, pieces, cols } = B, out = { purlins: 0, girts: 0, layout: { rows: [], sag: [], girts: { L: [], R: [] }, braced: [], doors: [] } }, nf = Y.length, bays = Y.slice(1).map((y, i) => y - Y[i]);
   const doors = readDoors(rec.doors, bays); if (!doors) { K.say('doors', { n: nf - 1 }, true); return out; }
   for (const [k, p] of [['purlin', P.purlin], ['girt', P.girt]]) if (p && !COLD.includes(p.kind)) { K.say('cold-kind', { name: p.name }, true); return out; }
-  if (rec.run === 'lap') for (const p of [P.purlin, P.girt]) if (p && p.kind !== 'C' && p.kind !== 'LC') { K.say('lap-kind', { name: p.name }, true); return out; }
+  if (rec.run === 'lap') for (const p of [P.purlin, P.girt]) if (p && !['C', 'LC', 'Z'].includes(p.kind)) { K.say('lap-kind', { name: p.name }, true); return out; }
   if (rec.run === 'lap' && bays.some((b) => b < 2 * rec.lap)) { K.say('lap-long', {}, true); return out; }
+  const both = [P.purlin, P.girt].filter(Boolean), nested = rec.run === 'lap' ? both.filter((p) => p.kind === 'Z') : [], backs = rec.run === 'lap' ? both.filter((p) => p.kind !== 'Z') : [];
+  if (nested.length && rec.hold === 'weld') { K.say('lap-hold', {}, true); return out; }
+  if (backs.includes(P.purlin) && rec.fly) { K.say('lap-fly', {}, true); return out; }
+  if (rec.run === 'lap') for (const [p, n] of [[P.purlin, rec.sag], [P.girt, rec.sagW]]) if (p && n && Math.min(...bays) / (n + 1) < rec.lap / 2 + 100) { K.say('lap-sag', {}, true); return out; }   // a rod there would have to go through two webs
   if (rec.clip === 'bolt') {
-    if (rec.run === 'lap') { K.say('clip-lap', {}, true); return out; }
+    if (backs.length) { K.say('clip-lap', {}, true); return out; }
     const A = K.sec(rec.clipSec); if (!A) return out; if (A.kind !== 'L') { K.say('clip-angle', { name: A.name }, true); return out; } B.clip = A;
   }
   if (rec.hold === 'weld' && (P.purlin || P.girt)) K.say('hold-weld', {});
-  if (rec.run === 'lap') K.say('lap-spacer', { t: mm(rec.ct) });
+  if (backs.length) K.say('lap-spacer', { t: mm(rec.ct) });
+  if (nested.length) K.say('lap-nest', { t: String(Math.round(Math.max(...nested.map(webOf)) * 10) / 10) });
+  if (both.length && rec.run === 'lap' && bays.length > 1) { const least = Math.max(...both.map((p) => 3 * p.depth)); if (rec.lap < least - 0.5) K.say('lap-short', { l: mm(Math.ceil(least / 10) * 10) }); }
   if (rec.run === 'through' && Y[nf - 1] + 2 * rec.over > 12200) K.say('long', { l: mm(Y[nf - 1] + 2 * rec.over) });
 
   // ---- purlins ----
@@ -111,7 +117,7 @@ const webOf = (p) => p.tw ?? p.t, backOf = (p) => (p.kind === 'Z' ? p.tw / 2 : p
 
 /** One purlin or girt with its cleats. stops: the stretches it runs over, each [{ y, frame } | { y, jamb, side }, …]. */
 function runRow(B, r, stretches, jamb) {
-  const { rec, K, Y } = B, { p, out, toes } = r, base = (y) => [r.at[0], y, r.at[1]], d = rec.cb, hole = d + 2, e = Math.max(25, ceil5(1.75 * d)), lapped = rec.run === 'lap', through = rec.run === 'through', w = webOf(p), tube = p.kind === 'RHS';
+  const { rec, K, Y } = B, { p, out, toes } = r, base = (y) => [r.at[0], y, r.at[1]], d = rec.cb, hole = d + 2, e = Math.max(25, ceil5(1.75 * d)), lapped = rec.run === 'lap', nest = lapped && p.kind === 'Z', through = rec.run === 'through', w = webOf(p), tube = p.kind === 'RHS';
   const A = B.clip, ct = A ? A.t : rec.ct, tall = Math.floor((p.depth - flatOf(p) - 8) / 5) * 5, hc = A ? A.depth : tall, lo = Math.max(e, ceil5((A ? Math.max(flatOf(p), A.t + (A.ri ?? A.r ?? A.t)) : flatOf(p)) + d)), hi = hc - e, apart = Math.min(hi - lo, Math.max(3 * d, Math.floor(24 * Math.min(w, ct) / 5) * 5)), mid = Math.round((lo + hi) / 2), highs = hi - lo >= 3 * d ? [Math.round(mid - apart / 2), Math.round(mid - apart / 2) + apart] : [mid];   // no further apart than 24 times the thinner part
   if (hc < lo + e - 1 && (rec.hold !== 'weld' || jamb)) { K.say('row-shallow', { name: (A || p).name }, true); return; }
   if (A && hc > tall) { K.say('clip-tall', { name: A.name, h: mm(tall) }, true); return; }
@@ -121,11 +127,11 @@ function runRow(B, r, stretches, jamb) {
   for (const line of stretches) {
     const parts = through ? [line] : line.slice(1).map((b, i) => [line[i], b]);
     for (const part of parts) {
-      const a = part[0], b = part[part.length - 1], key = r.key + '.' + (++n), odd = lapped && a.frame !== undefined ? a.frame % 2 : lapped && b.frame % 2 === 0 ? 1 : 0, side = lapped && odd ? -1 : 1;
+      const a = part[0], b = part[part.length - 1], key = r.key + '.' + (++n), odd = lapped && a.frame !== undefined ? a.frame % 2 : lapped && b.frame % 2 === 0 ? 1 : 0, side = lapped && odd && !nest ? -1 : 1, up = nest && odd ? w : 0;
       const past = (s, way) => (s.jamb ? -10 * 1 : ends.includes(s.y) ? rec.over : lapped ? rec.lap / 2 : -rec.pgap / 2);
       const y0 = a.y - past(a, -1), y1 = b.y + past(b, 1); if (y1 - y0 < 4 * e) { K.say('row-short', { l: mm(y1 - y0) }, true); return; }
       // its box: on the line, or in a lap its back against a cleat on the line
-      const u = mul(toes, side), off = lapped ? side * (rec.ct / 2 + backOf(p)) : 0, c = (y) => add(add(base(y), mul(out, p.depth / 2)), mul(toes, off)), flip = dot(cross(out, NORTH), u) < 0;   // u = v × x
+      const u = mul(toes, side), off = nest ? up : lapped ? side * (rec.ct / 2 + backOf(p)) : 0, c = (y) => add(add(base(y), mul(out, p.depth / 2 + up)), mul(toes, off)), flip = dot(cross(out, NORTH), u) < 0;   // u = v × x
       K.bar(key, { profile: r.profile, material: cold, a: c(flip ? y1 : y0), b: c(flip ? y0 : y1), v: out, name: r.girt ? 'gen.name.girt' : 'gen.name.purlin' });
       if (tube) K.oneWall.add(key);
       const g = rec.pgap / 2 + e;
@@ -138,15 +144,15 @@ function runRow(B, r, stretches, jamb) {
   }
   const program = through && !r.girt && !B.tapered && !A && rec.hold !== 'weld';
   for (const [f, list] of cols) {
-    const host = r.host(f), y = Y[f], k = 'f' + (f + 1) + '.' + r.key, off = lapped ? 0 : backOf(p) + ct / 2, at = (s, h) => add(add([r.at[0], y + s, r.at[1]], mul(out, h)), mul(toes, -off)), g1 = Math.max(...list.map((q) => q.at)), g0 = Math.min(...list.map((q) => q.at)), alone = !A && g0 * g1 > 0 && f > 0 && f < Y.length - 1, l = alone ? g1 - g0 + 2 * e : 2 * (Math.max(g1, -g0) + e), yc = alone ? (g0 + g1) / 2 : 0;   // where only one side of an inside frame has a row, its plate stays on that side
+    const host = r.host(f), y = Y[f], k = 'f' + (f + 1) + '.' + r.key, off = lapped && !nest ? 0 : backOf(p) + ct / 2, at = (s, h) => add(add([r.at[0], y + s, r.at[1]], mul(out, h)), mul(toes, -off)), g1 = Math.max(...list.map((q) => q.at)), g0 = Math.min(...list.map((q) => q.at)), alone = !A && g0 * g1 > 0 && f > 0 && f < Y.length - 1, l = alone ? g1 - g0 + 2 * e : 2 * (Math.max(g1, -g0) + e), yc = alone ? (g0 + g1) / 2 : 0;   // where only one side of an inside frame has a row, its plate stays on that side
     if (program && list.length > 1) { K.conn(k, { type: 'purlin', purlin: '#' + list[0].key, support: '#' + host.key, params: { tp: rec.ct, width: l, height: hc, boltD: d, hole, rows: highs.length, pitch: highs.length > 1 ? highs[1] - highs[0] : 50, cols: 2, gauge: 2 * Math.abs(list[0].at), edge: highs[0], weld: Math.min(rec.weld, 5), walls: 0 } }); continue; }
     if (A) { if (!boltedClip(B, r, k, host, { y, l, e, d, hole })) return; } else {
       K.rect(k, { c: at(yc, hc / 2), x: NORTH, y: out, l, w: hc, t: ct, material: 'A36', name: 'gen.name.cleat', attach: host.main });
       K.weld(k, k, host.key, { size: Math.min(rec.weld, 5), most: 2 });
     }
     if (rec.hold === 'weld') { [...new Set(list.map((q) => q.key))].forEach((q, i) => K.weld(k + 'h' + (i + 1), k, q, { size: Math.max(2, Math.min(rec.weld, Math.round(w))), most: 2, field: true })); continue; }
-    for (const s of [...new Set(list.map((q) => q.at))]) { const on = list.filter((q) => q.at === s), front = lapped && on.length === 1 ? on[0].side : 1; highs.forEach((h, i) => K.through(k + (s > 0 ? 'b' : 'a') + (i + 1), { at: add(at(s, h), mul(toes, -(ct / 2 + (on.length > 1 ? w : 0)) * front)), axis: mul(toes, front), grip: ct + w * on.length, d, hole, on: [k, ...on.map((q) => q.key)] })); }
-    if (lapped && list.length > 2) for (const s of [-1, 1]) highs.forEach((h, i) => { const on = [...new Set(list.map((q) => q.key))]; K.through(k + 'l' + (s > 0 ? 'b' : 'a') + (i + 1), { at: add(at(s * (rec.lap / 2 - e), h), mul(toes, -(rec.ct / 2 + w))), axis: toes, grip: rec.ct + 2 * w, d, hole, on }); });
+    for (const s of [...new Set(list.map((q) => q.at))]) { const on = list.filter((q) => q.at === s), front = lapped && on.length === 1 ? on[0].side : 1, deep = !nest && on.length > 1 ? w : 0; highs.forEach((h, i) => K.through(k + (s > 0 ? 'b' : 'a') + (i + 1), { at: add(at(s, h), mul(toes, -(ct / 2 + deep) * front)), axis: mul(toes, front), grip: ct + w * on.length, d, hole, on: [k, ...on.map((q) => q.key)] })); }
+    if (lapped && list.length > 2) for (const s of [-1, 1]) highs.forEach((h, i) => { const on = [...new Set(list.map((q) => q.key))]; K.through(k + 'l' + (s > 0 ? 'b' : 'a') + (i + 1), { at: add(at(s * (rec.lap / 2 - e), h), mul(toes, nest ? ct / 2 : -(ct / 2 + w))), axis: toes, grip: nest ? 2 * w : ct + 2 * w, d, hole, on }); });
   }
 }
 /** An angle on a frame's flange, its standing leg on the back of the row and its other leg away from it, two bolts through the flange, one on each side of the frame's web. */
@@ -218,15 +224,15 @@ function flyBraces(B, rows) {
     for (const s of [-1, 1]) {
       if ((s < 0 && f === 0) || (s > 0 && f === Y.length - 1)) continue;
       const lug = [s * (bf / 2 - 5), -(depth - tf) + 5], h0 = -(depth - tf) + 5 + A.depth, low = [s * (bf / 2 + e), h0 - A.depth / 2 + 10], high = [low[0] + s * (p.depth * 0.45 - low[1]), p.depth * 0.45], k = 'f' + (f + 1) + '.F' + r.key.slice(1) + (s > 0 ? 'b' : 'a'), dir = norm([0, high[0] - low[0], high[1] - low[1]]);
-      const purlin = K.members.find((m) => m.key.startsWith(r.key + '.') && /^\d+$/.test(m.key.slice(r.key.length + 1)) && (() => { const g = K.W(at(high[0], high[1])), x = norm(sub(m.end, m.start)), w = dot(sub(g, m.start), x); return w > 0 && w < len(sub(m.end, m.start)); })());
-      if (!purlin) { K.say('fly-end', {}); continue; }
+      const there = K.members.filter((m) => m.key.startsWith(r.key + '.') && /^\d+$/.test(m.key.slice(r.key.length + 1)) && (() => { const g = K.W(at(high[0], high[1])), x = norm(sub(m.end, m.start)), w = dot(sub(g, m.start), x); return w > 0 && w < len(sub(m.end, m.start)); })());
+      if (!there.length) { K.say('fly-end', {}); continue; }
       const tw = tapered ? rec.tw : P.raf.tw, top = low[1] + e + 5, un = (y, h) => add(at(y, h), mul(r.toes, t / 2));
       K.plate(k + 'p', { loop: [un(s * tw / 2, -(depth - tf)), un(low[0] - s * e, -(depth - tf)), un(low[0] + s * e, low[1] - e), un(low[0] + s * e, top), un(s * tw / 2, top)], n: r.toes, t, material: 'A36', name: 'gen.name.lug', attach: raf.main });
       K.weld(k + 'w', k + 'p', raf.web, { size: Math.min(rec.weld, 5), most: 2 }); K.weld(k + 'v', k + 'p', raf.bottom, { size: Math.min(rec.weld, 5), most: 2, maybe: true });
       const D3 = add([0, dir[1], 0], mul(r.out, dir[2])), a = sub(at(...low), mul(D3, e)), b = add(at(...high), mul(D3, e));
       flatAngle(K, k, A, { a, b, n: mul(r.toes, -1), name: 'gen.name.fly' });
       K.through(k + '1', { at: add(at(...low), mul(r.toes, -A.t)), axis: r.toes, grip: A.t + t, d, hole: d + 2, on: [k, k + 'p'] });
-      K.through(k + '2', { at: add(at(...high), mul(r.toes, -A.t)), axis: r.toes, grip: A.t + webOf(p), d, hole: d + 2, on: [k, purlin.key] });
+      K.through(k + '2', { at: add(at(...high), mul(r.toes, -A.t)), axis: r.toes, grip: A.t + webOf(p) * there.length, d, hole: d + 2, on: [k, ...there.map((m) => m.key)] });
     }
   });
 }
