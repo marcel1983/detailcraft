@@ -9,8 +9,9 @@ import { gridNames } from './gen-grid.js';
 import { readDoors } from './gen-portal.js';
 
 const world = (rec) => { const a = rec.angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), [ox, oy, oz] = rec.origin; return (x, y, z) => [ox + c * x - s * y, oy + s * x + c * y, oz + z]; };
+const NAMED = new Set(['portal', 'purlins']);   // purlins on steel of the model: `made.at` says where its frames are
 export function namesOf(state, rec, made) {
-  const l = made.lines; if (rec.kind !== 'portal' || !l) return [];
+  const l = made.lines; if (!NAMED.has(rec.kind) || !l) return []; rec = { ...rec, ...made.at };
   const W = world(rec), L = l.x[l.x.length - 1], N = l.y[l.y.length - 1], g = gridNames(state, rec, l), off = Math.max(1200, L * 0.08), out = [];
   l.y.slice(1).forEach((y, i) => out.push({ at: W(-off, (l.y[i] + y) / 2, 0), text: String(i + 1), kind: 'bay' }));
   out.push({ at: W(0, N + off * 0.6, 0), text: 'L' + (g?.sides[0] ? ' (' + g.sides[0] + ')' : ''), kind: 'wall' }, { at: W(L, N + off * 0.6, 0), text: 'R' + (g?.sides[1] ? ' (' + g.sides[1] + ')' : ''), kind: 'wall' });
@@ -18,7 +19,7 @@ export function namesOf(state, rec, made) {
   return out;
 }
 export function doorsAt(state, rec, made) {
-  const l = made.lines; if (rec.kind !== 'portal' || !l || !rec.doors) return [];
+  const l = made.lines; if (!NAMED.has(rec.kind) || !l || !rec.doors) return []; rec = { ...rec, ...made.at };
   const g = gridNames(state, rec, l), bays = l.y.slice(1).map((y, i) => y - l.y[i]);
   return (readDoors(rec.doors, bays) || []).map((d) => ({ wall: d.wall, bay: d.bay + 1, from: g?.frames[d.bay] || '', to: g?.frames[d.bay + 1] || '', line: g?.sides[d.wall === 'L' ? 0 : 1] || '' }));
 }

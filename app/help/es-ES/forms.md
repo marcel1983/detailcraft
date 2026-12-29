@@ -2,12 +2,12 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: b79907dc
+from: 3b789ef7
 ---
 
-{{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
+{{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
 
-**Aquí no se comprueba la resistencia.** Los perfiles, placas, tornillos y soldaduras del formulario son los suyos o los del ingeniero. Los valores con que abre son solo un punto de partida. Solo el formulario del tanque calcula algo: el espesor de su cuerpo por el líquido, los tamaños mínimos de su fondo, placas anulares y ángulo superior, lo que piden un viento o un sismo que usted dé, y sus [anclajes](topic:tank-anchors), con su [memoria](topic:tanks#the-calculation-report).
+**La resistencia no se comprueba si usted no lo pide.** Los perfiles, placas, tornillos y soldaduras del formulario son los suyos o los del ingeniero. Los valores con que abre son solo un punto de partida. Los formularios de [pórticos](topic:forms#portal-frames-only-model-or-check-the-strength) y de correas pueden comprobar la resistencia con las cargas que usted dé. El del tanque calcula el espesor de su cuerpo por el líquido, los tamaños mínimos de su fondo, placas anulares y ángulo superior, lo que piden un viento o un sismo que usted dé, y sus [anclajes](topic:tank-anchors), con su [memoria](topic:tanks#the-calculation-report).
 
 ## Crear una
 
@@ -75,6 +75,18 @@ Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni
 - **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
 - {{ui:Añadir un nivel en la cubierta, para su planta}} da a los planos una planta de la cubierta cuando ningún nivel la muestra.
 - Las chapas de las cartelas son de un espesor que se vende, no menor que el del dintel. Dé el suyo en los dos campos de chapas de la cartela.
+
+## Correas sobre pórticos que ya están en el modelo
+
+Use {{ui:Correas de cubierta y fachada}} cuando las vigas y pilares ya existen: dibujados a mano, importados o de un formulario que soltó.
+
+1. Seleccione las vigas y pilares que las van a sostener y abra el formulario. Si no selecciona nada, propone los pórticos que encuentra, y puede elegir otro grupo en **Se apoyan en**.
+2. Dé los perfiles, la separación, los apoyos, las tirantillas, los tornapuntas y las puertas, igual que en un pórtico.
+3. Pulse {{ui:Crearla}}.
+
+Los pórticos deben ser paralelos, con la cara superior de sus vigas en un mismo plano de pórtico a pórtico, con 3 mm de tolerancia. Las vigas pueden ser de distinto canto si quedan a nivel por arriba. Las correas de fachada van en los pilares exteriores, sobre el ala. Las vigas y pilares pueden ser perfiles I o tubos rectangulares; un tubo solo admite apoyos soldados y no lleva tornapuntas.
+
+El formulario no cambia sus pórticos, salvo los agujeros de los apoyos atornillados. Si un pórtico se mueve, abra el formulario y pulse {{ui:Crearla}} otra vez: las correas lo siguen. Si quita el formulario, también se van los agujeros. Con {{ui:Comprobar estructuralmente}} solo se comprueban las correas: **las vigas y pilares que las sostienen no**, y alguien debe comprobarlos con la carga nueva.
 
 ## Escaleras de caracol
 

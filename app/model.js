@@ -43,7 +43,7 @@
  *           they stay where they are (connections make their own bolts)
  *   stairs: [{ id, x, y, z, dir, rise, going, width, maxRiser, stringer, tread:{ t, nosing }, material, phase }]   (0.4 D23,
  *           stair.js; built into stringers and treads by build.js; an older file without it opens with none)
- *   gens: [{ id 'z<n>', kind: truss|portal|spiral|shell|tank, rec, phase, made, detached?: [keys] }]   (gen-kinds.js) the forms whole pieces of structure were made with. Their members carry
+ *   gens: [{ id 'z<n>', kind: truss|portal|purlins|spiral|shell|tank, rec, phase, made, detached?: [keys] }]   (gen-kinds.js) the forms whole pieces of structure were made with. Their members carry
  *         gen '<id>:<key>' as a rack's do. The key is there only while there is a form
  *   plant: [{ id 'w<n>', kind: rack|platform|guard|ladder, rec, phase, detached?: [keys] }]   (0.13 FX.745, plantsteel/plantsteel.js) plant steel records. A rack
  *           or platform makes REAL members, each tagged `gen: '<plant id>:<key>'` (a member's own id stays m<n>: a file reload renumbers any other
@@ -119,7 +119,7 @@ import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots i
 import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
 import { dropPicked, stairRods, stairPatch, numbered } from './stair-model.js';   // stairs with turns, landings and storeys
-import { cleanGen, tagOf, MAX_GENS } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
+import { cleanGen, tagOf, MAX_GENS, usesPurlins } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
 import { cleanAnalysis } from './analysis.js';
 import { readSupply } from './lib-supply/supply.js';   // 0.8 round 3 (EG.51): the supplier stock rows kept in the file
@@ -231,7 +231,8 @@ export const VERSION_BARS7 = 49;      // written only when somebody chose the mo
 export const VERSION_ROOF = 50;      // written only when a tank has a roof, or a rolled plate laps of constant width (tank-roof.js usesTankRoof): an older build would not take the form, and make the plate narrower. It says it cannot read the file.
 export const VERSION_BARS8 = 51;      // written only when somebody said of one beam which moment frame it is of, or gave its axial force (bars2.js usesBars8): an older build would drop it without a word. It says it cannot read the file.
 export const VERSION_HELD = 52;      // written only when the analysis has a support in the middle of a member or members left out of it (analysis-newer.js usesHeld): an older build would leave the support out and put the members back without a word. It says it cannot read the file
-export const VERSION_LAST = VERSION_HELD, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_PURLINS = 53;   // written only when purlins or girts stand on steel of the model by a form (gen-kinds.js usesPurlins): an older build would keep them and lose the form. It says it cannot read the file
+export const VERSION_LAST = VERSION_PURLINS, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -572,7 +573,8 @@ export class Model {
     if (usesBars7(this.state)) out.version = VERSION_BARS7;
     if (usesTankRoof(this.state)) out.version = VERSION_ROOF;
     if (usesBars8(this.state)) out.version = VERSION_BARS8;
-    if (usesHeld(this.state)) out.version = VERSION_HELD;   // the highest last
+    if (usesHeld(this.state)) out.version = VERSION_HELD;
+    if (usesPurlins(this.state)) out.version = VERSION_PURLINS;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

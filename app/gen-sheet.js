@@ -10,7 +10,7 @@ import { tessellate } from './plate.js';
 import { lenText, sizeText } from './dim-style.js';
 import { sheetScale } from './sheet-context.js';
 import { buildGen, tagOf } from './gen-kinds.js';
-import { buildOpts } from './gen-truss-ends.js';
+import { buildOpts, aroundOf } from './gen-opts.js';
 import { sheetNo } from './gen-shop.js';
 import { frameSheet } from './gen-frame-sheet.js';
 import { table, wrap, places, warnings } from './gen-sheet-more.js';
@@ -23,11 +23,11 @@ const DONE = new WeakMap();   // a form is worked out once for all its sheets: a
 
 export function genSheet(kit, ctx, g, i) {
   if (!hasGenSheet(g)) return null;
-  const opts = buildOpts(ctx.state, g.rec), sig = JSON.stringify(opts.cols || 0), had = DONE.get(g.rec), r = had?.sig === sig ? had.r : buildGen(g.rec, opts); if (r !== had?.r) DONE.set(g.rec, { sig, r });
-  if (r.problems.some((p) => p.hard)) return null;
+  const opts = buildOpts(ctx.state, g.rec), sig = aroundOf(opts), had = DONE.get(g.rec), r = had?.sig === sig ? had.r : buildGen(g.rec, opts); if (r !== had?.r) DONE.set(g.rec, { sig, r });
+  if (r.problems.some((p) => p.hard) || (g.kind === 'purlins' && !r.stats.work.frame.length)) return null;   // girts alone: there is no frame to draw them on
   const S = kit.sheetBuilder(); kit.frameOfSheet(S);
   const title = t('sheet.gen.' + g.kind, { id: g.id }), H = kit.SHEET.h; S.T(title, 22, H - 18, 4.2, { bold: true });
-  const scale = g.kind === 'spiral' ? spiral(kit, S, r, g, ctx) : g.kind === 'portal' ? frameSheet(kit, S, r, g, ctx) : truss(kit, S, r, g, ctx);
+  const scale = g.kind === 'spiral' ? spiral(kit, S, r, g, ctx) : g.kind === 'portal' ? frameSheet(kit, S, r, g, ctx) : g.kind === 'purlins' ? frameSheet(kit, S, r, { ...g, rec: { ...g.rec, ...r.at } }, ctx) : truss(kit, S, r, g, ctx);
   return { id: 'gen:' + g.id, kind: 'gen', title, subtitle: t('sheet.gen.sub'), number: sheetNo(g), scale, S, sortKey: i };
 }
 

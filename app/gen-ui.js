@@ -15,7 +15,7 @@ import { GEN_KINDS, cleanRec, buildGen } from './gen-kinds.js';
 import { genLosses, putGen, dropGen } from './gen-make.js';
 import { FORMS } from './gen-form.js';
 import { trial, picture } from './gen-view.js';
-import { buildOpts } from './gen-truss-ends.js';
+import { buildOpts } from './gen-opts.js';
 import { lookInto } from './gen-clash.js';
 import { namesOf, doorsAt } from './gen-names.js';
 import { gridChoices, gridRead, gridMoved } from './gen-grid.js';
@@ -36,8 +36,10 @@ import { openPlace } from './gen-tank-open.js';
 import { windPut } from './tank-wind.js';
 import { quakePut } from './tank-quake-put.js';
 import { portalChecker } from './portal-check-ui.js';
+import { checkPurlins, proposePurlins } from './purlins-check.js';
+import { firstHosts, standFields } from './gen-stand-ui.js';
 
-const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', spiral: 'iso', shell: 'iso', tank: 'iso' }, WAIT = 350;
+const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', purlins: 'iso', spiral: 'iso', shell: 'iso', tank: 'iso' }, WAIT = 350;
 /** '20\' 4x25\'' or '4x6000' as millimeters; null when a word of it is no length. Lengths with blanks in them are typed without. */
 export function lengthsText(text) {
   const out = [];
@@ -49,7 +51,7 @@ export function lengthsText(text) {
 }
 
 export function mountGen(ctx) {
-  const { ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus, download, safeName } = ctx;
+  const { ST, print, edit, field, numIn, textIn, selectIn, profileOptions, materialOptions, root, restoreFocus, download, safeName, selected } = ctx;
   const profileOf = (q) => getProfile(q, ST.model.state.profiles), gens = () => ST.model.state.gens || [], kindWord = (k) => tr('gen.kind.' + k);
   const svg = (tag, at = {}) => { const q = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(at)) q.setAttribute(k, String(v)); return q; };
   const btn = (key, data, onclick, cls = 'btn-line') => el('button', { type: 'button', className: cls + ' btn-sm-dc', dataset: data, onclick }, tr(key));
@@ -71,7 +73,7 @@ export function mountGen(ctx) {
 
     function list() {
       clearTimeout(timer);
-      const sum = (g) => (g.kind === 'truss' ? tr('gen.sum.truss', { l: lenText(g.rec.span) }) : g.kind === 'portal' ? tr('gen.sum.portal', { spans: g.rec.spans, bays: g.rec.bays }) : g.kind === 'shell' ? tr('gen.sum.shell', { shape: tr('gen.c.shell.shape.' + g.rec.shape), h: lenText(g.rec.h), t: lenText(g.rec.t) }) : g.kind === 'tank' ? tankSum(g.rec) : tr('gen.sum.spiral', { h: lenText(g.rec.rise), d: lenText(2 * g.rec.R) }));
+      const sum = (g) => (g.kind === 'truss' ? tr('gen.sum.truss', { l: lenText(g.rec.span) }) : g.kind === 'portal' ? tr('gen.sum.portal', { spans: g.rec.spans, bays: g.rec.bays }) : g.kind === 'purlins' ? tr('gen.sum.purlins', { n: g.rec.hosts.length }) : g.kind === 'shell' ? tr('gen.sum.shell', { shape: tr('gen.c.shell.shape.' + g.rec.shape), h: lenText(g.rec.h), t: lenText(g.rec.t) }) : g.kind === 'tank' ? tankSum(g.rec) : tr('gen.sum.spiral', { h: lenText(g.rec.rise), d: lenText(2 * g.rec.R) }));
       const act = (label, fn, done) => { if (edit(tr(label), fn) !== null) { print(done); list(); } };
       const rows = gens().map((g) => el('li', { dataset: { genRow: g.id } }, el('span', {}, `${g.id} ${kindWord(g.kind)}: ${sum(g)}`),
         btn('gen.btn.edit', { genOpen: g.id }, () => form(g.id, g.kind)),
@@ -86,13 +88,14 @@ export function mountGen(ctx) {
       const o = draft.origin; draft.ox = o[0]; draft.oy = o[1]; draft.oz = had ? o[2] : s.levels[0]?.z ?? 0;
       if (!had && kind !== 'truss') { const g = gridsOf(s)[0]; draft.ox = g.x?.[0]?.at ?? 0; draft.oy = g.y?.[0]?.at ?? 0; }
       if (kind === 'spiral') draft.hand = String(draft.hand);
+      const chosen = kind === 'purlins' ? (selected?.() || []).filter((r) => r.kind === 'member').map((r) => r.id) : []; if (kind === 'purlins' && !had) draft.hosts = firstHosts(s, chosen);
       const rec = () => cleanRec({ ...(tank ? closeTank(draft) : draft), origin: [draft.ox, draft.oy, draft.oz], ...(kind === 'spiral' ? { hand: Number(draft.hand) } : {}) });
       const bad = new Map();   // what was typed that is no section or no list, by its field: [text, what to say]. Nothing is made while there is one
       let view = FIRST[kind], last = null, choice = null; const opened = new Map();
       const fields = el('div', { className: 'dc-plant-fields' }), msgs = el('ul', { className: 'dc-msgs', dataset: { genMsgs: '' }, 'aria-live': 'polite' }), out = el('div', { className: 'dc-plant-out' }), asking = el('div', { dataset: { genAsk: '' } });
       const fig = svg('svg', { class: 'dc-plant-svg dc-gen-svg', role: 'img', 'aria-label': tr('gen.preview') }), cap = el('figcaption', { className: 'dc-note', dataset: { genCap: '' } });
       const views = el('div', { className: 'dc-actions', role: 'group', 'aria-label': tr('gen.view') }, ...[...VIEWS, ...(tank ? ['unroll'] : [])].map((v) => el('button', { type: 'button', className: 'btn-line btn-sm-dc', 'aria-pressed': String(v === view), dataset: { genView: v }, onclick: () => { view = v; for (const q of views.children) q.setAttribute('aria-pressed', String(q.dataset.genView === v)); draw(); } }, tr('gen.view.' + v))));
-      const strength = kind === 'portal' ? portalChecker({ print, field, selectIn, download, safeName, profileOf, dims: ST.inForce?.dims }) : null;
+      const checking = { print, field, selectIn, download, safeName, profileOf, dims: ST.inForce?.dims }, strength = kind === 'portal' ? portalChecker(checking) : kind === 'purlins' ? portalChecker({ ...checking, rows: { check: (r) => checkPurlins(r, r.check, buildOpts(s, r, profileOf)), propose: (r, q) => proposePurlins(r, r.check, { ...buildOpts(s, r, profileOf), ...q }) } }) : null;
       const foot = el('span', { className: 'dc-note', dataset: { genFoot: '' } });
       const btnOk = btn(had ? 'gen.btn.apply' : 'gen.btn.make', { genApply: '' }, () => commit(), 'btn-plot');
 
@@ -139,6 +142,7 @@ export function mountGen(ctx) {
           const moved = draft.on && gridMoved(s, rec() || draft);
           return [el('div', { className: 'dc-props' }, ...field(tr('gen.on.label'), sel)), ...(moved ? [el('p', { className: 'dc-note is-warn', dataset: { genMoved: '' } }, tr('gen.on.moved') + ' ', btn('gen.on.again', { genAgain: '' }, () => take(draft.on)))] : [])];
         }
+        if (kind === 'purlins') return standFields({ state: s, draft, chosen, selectIn, field, again: () => { fill(); soon(); } });
         if (kind !== 'truss') return [];
         const all = new Map(); for (const q of nodes(s)) { const name = [q.gy, q.gx].filter(Boolean).join('/') + (q.grid ? ' (' + (gridsOf(s).find((g) => g.id === q.grid)?.name || '') + ')' : ''); if (!all.has(name) && all.size < 2000) all.set(name, q.p); }
         if (all.size < 2) return [];
@@ -198,7 +202,7 @@ export function mountGen(ctx) {
       }
       function draw() {
         if (!last?.ok) return; if (view === 'unroll') { unrolled(); return; }
-        const P = picture(last.parts, view, rec().angle), [x0, y0, x1, y1] = P.box, big = Math.max(x1 - x0, (y1 - y0) * 4 / 3), pad = big * 0.09, f = big / 34; fig.replaceChildren();
+        const P = picture([...last.parts, ...last.under], view, last.made.at?.angle ?? rec().angle), [x0, y0, x1, y1] = P.box, big = Math.max(x1 - x0, (y1 - y0) * 4 / 3), pad = big * 0.09, f = big / 34; fig.replaceChildren();
         let box = [x0 - pad, y0 - pad * 0.5, x1 + pad, y1 + 1.1 * pad];
         for (const q of P.shapes) fig.append(svg('polygon', { points: q.pts.map((p) => p.map((v) => Math.round(v * 10) / 10).join(',')).join(' '), class: 'dc-gen-' + q.kind, 'vector-effect': 'non-scaling-stroke' }));
         if (view !== 'front') for (const q of namesOf(last.model.state, rec(), last.made)) {   // bays, walls and grid lines, for the doors and the bracing
@@ -253,4 +257,4 @@ export function mountGen(ctx) {
   }
   return { openGen };
 }
-const HINTS = new Set(['truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);
+const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);

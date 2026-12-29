@@ -21,7 +21,7 @@ import { frame, voffFor, dot, sub, add, mul } from './geom.js';
 import { cleanRec, buildGen, tagOf, MAX_GENS } from './gen-kinds.js';
 import { r3, mm } from './gen-kit.js';
 import { usedProfiles } from './model.js';
-import { buildOpts } from './gen-truss-ends.js';
+import { buildOpts } from './gen-opts.js';
 import { makeGrid, startingGrid, roofLevel } from './gen-grid.js';
 import { lenText } from './dim-style.js';
 
@@ -157,6 +157,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   }
   if (res.unders.length) supports(tx, res.unders.filter((u) => !stays('b', u.key + '.1')), idOf, made, out, tr, ruled);
   if (res.bolts.length) for (const b of res.bolts) if (!stays('b', b.key)) { const { key, at: head, grip, ...more } = b; if (ruled && grip) more.length = fitted({ ...more, grip }); try { made.b[key] = tx.addBolt({ head, ...more }); } catch (e) { out.notes.push(e.message); } }
+  if (res.hostHoles?.length) hostHoles(tx, res.hostHoles.filter((h) => !stays('b', h.key)), made, was.h);   // before the bolts take their old numbers
   if (!fresh) { const by = new Map((st.bolts || []).map((b) => [b.id, b])); for (const [k, x] of Object.entries(made.b)) { const old = was.b[k]?.[0], b = by.get(x); if (b && old && !by.has(old)) { b.id = old; by.set(old, b); made.b[k] = old; } } }   // and the same bolt the same bolt
   const drilled = order.filter((g) => g.type !== 'plate' && g.holes.length).map((g) => idOf.get(g.key));   // the form's own holes, now that its connections have cut the ends
   if (drilled.length) for (const [mid, d] of startsBack(st, drilled)) for (const h of st.members.find((m) => m.id === mid).holes || []) h.x = r3(h.x - d);
@@ -171,7 +172,7 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
   const left = [...det]; if (!Array.isArray(st.gens)) st.gens = [];   // taking the last of its members out may have dropped it on the way
   const i = st.gens.findIndex((g) => g.id === entry.id);
   st.gens[i < 0 ? st.gens.length : i] = { id: entry.id, kind: rec.kind, rec: kept, phase: entry.phase, made: next, ...(ruled ? { boltStd: true } : {}), ...(left.length ? { detached: left } : {}), ...(Object.keys(loose).length ? { loose } : {}), ...(unusedOut(tx, sections)) };
-  return { id: entry.id, ...out, problems: res.problems, stats: res.stats, lines: res.lines || null };
+  return { id: entry.id, ...out, problems: res.problems, stats: res.stats, lines: res.lines || null, ...(res.at ? { at: res.at } : {}) };
 }
 /** The sections a form brought that nothing uses any more go with it. → { sections } of those that stay, or {} */
 function unusedOut(tx, names) {
@@ -256,6 +257,16 @@ function supports(tx, unders, idOf, made, out, tr, ruled) {
   const near = none.find((q) => q && Math.abs(q.d) <= 3000), small = none.find((q) => q && Math.abs(q.d) <= 3);
   if (none.length) say(small ? tr('gen.note.under-small', { n: none.length, name: small.name }) : near ? tr('gen.note.under-near.' + (near.d < 0 ? 'low' : 'high'), { n: none.length, name: near.name, d: lenText(Math.round(Math.abs(near.d) * 10) / 10) }) : tr('gen.note.under', { n: none.length }));
 }
+/** Holes in steel of the model for bolts of the form (gen-purlins.js): each named as its bolt, so that they go with it. */
+function hostHoles(tx, list, made, was) {
+  const st = tx.s, back = startsBack(st, [...new Set(list.map((h) => h.id))]);
+  for (const h of list) {
+    const m = st.members.find((q) => q.id === h.id), p = m && getProfile(m.profile, st.profiles); if (!p) continue;
+    const f = frame(m.start, m.end, m.rotation), q = sub(h.at, f.o), web = Math.abs(dot(h.axis, f.u)) > 0.7, v = dot(q, f.v) - voffFor(m.position, p.depth);
+    const o = { face: web ? 'web' : v >= 0 ? 'top' : 'bottom', x: r3(dot(q, f.x) - (back.get(h.id) || 0)), y: r3(web ? v : dot(q, f.u)), d: h.d }, had = (m.holes || []).find((k) => k.face === o.face && k.d === o.d && !k.slot && Math.hypot(k.x - o.x, k.y - o.y) < 0.5);   // copied with the frames, it is there already
+    const id = had?.id || tx.addHole(h.id, o), old = was[h.key]; if (!had && old?.[0] === h.id && old[1] !== id && !m.holes.some((k) => k.id === old[1])) m.holes.find((k) => k.id === id).id = old[1]; made.h[h.key] = [h.id, !had && old?.[0] === h.id && m.holes.some((k) => k.id === old[1]) ? old[1] : id];   // the same hole keeps its number
+  }
+}
 /** Takes out the bolts of a form and the holes it made in what it stands on. `keep(key)`: those that stay. */
 function dropSupports(tx, made, keep = () => false) {
   const st = tx.s, bolts = new Set(Object.entries(made.b).filter(([k]) => !keep(k)).map(([, v]) => v[0]));
@@ -301,7 +312,7 @@ export function clipGens(state, ids) {
 export function pasteGens(tx, gens, off, to) {
   const st = tx.s;
   for (const g of gens) {
-    const id = tx.nextId('z'), hand = new Set(g.hand || []), made = { m: {}, c: {}, w: {}, b: {}, h: {} }, rec = cleanRec({ ...g.rec, origin: g.rec.origin.map((v, i) => v + off[i]), on: '' });
+    const id = tx.nextId('z'), hand = new Set(g.hand || []), made = { m: {}, c: {}, w: {}, b: {}, h: {} }, rec = cleanRec({ ...g.rec, origin: g.rec.origin.map((v, i) => v + off[i]), on: '', ...(g.rec.hosts ? { hosts: g.rec.hosts.map(to).filter(Boolean) } : {}) });
     for (const m of g.members) { const q = st.members.find((x) => x.id === to(m.id)); if (q) q.gen = id + ':' + tagOf(m.gen)[1]; }
     for (const [l, name] of [['c', 'c'], ['w', 'y'], ['b', 'k']]) for (const [k, v] of Object.entries(g.made[l])) if (!k.startsWith('end.') && !g.made.h[k]) made[l][k] = [to(v[0]) || tx.nextId(name), v[1]];
     const e = { id, kind: g.kind, rec, phase: g.phase, made, ...(g.boltStd ? { boltStd: true } : {}), ...(g.detached ? { detached: g.detached } : {}), ...(g.loose ? { loose: Object.fromEntries(Object.entries(g.loose).map(([k, v]) => [k, to(v)]).filter(([, v]) => v)) } : {}) }, now = printsOf(st, e);
@@ -327,10 +338,11 @@ export function moveGen(tx, g, before, xf, turn, moved = new Set()) {
   const off = stays.length ? Object.entries(e.made.w).filter(([k]) => k.startsWith('end.')) : [], n = Object.keys(e.made.h).length + off.length; if (off.length) tx.removeWelds(off.map(([, v]) => v[0])); if (stays.length) tx.setAttach(stays, null);
   const was = { ...e.made, w: Object.fromEntries(Object.entries(e.made.w).filter(([k]) => !off.some(([q]) => q === k))) }, ok = { m: (k) => before.m[k] === was.m[k] };
   e.rec = cleanRec({ ...e.rec, origin: o, angle: e.rec.angle + (turn || 0) }) || e.rec;
-  dropSupports(tx, { b: Object.fromEntries(Object.entries(was.b).filter(([k]) => was.h[k])), h: was.h });
-  const b = Object.fromEntries(Object.entries(was.b).filter(([k]) => !was.h[k]));   // they went along with the steel (transform.js)
+  const along = !!e.rec.hosts?.length && e.rec.hosts.every((id) => moved.has(id));   // purlins that go with the frames they stand on stay bolted to them
+  if (!along) dropSupports(tx, { b: Object.fromEntries(Object.entries(was.b).filter(([k]) => was.h[k])), h: was.h });
+  const b = along ? was.b : Object.fromEntries(Object.entries(was.b).filter(([k]) => !was.h[k]));   // they went along with the steel (transform.js)
   const now = printsOf(st, { ...e, made: { ...was, b } }), same2 = (list, k) => before[list][k] && before[list][k][1] === was[list][k][1];
-  e.made = { m: Object.fromEntries(Object.entries(was.m).map(([k, v]) => [k, ok.m(k) && now.m[k] ? now.m[k] : v])), h: {} };
+  e.made = { m: Object.fromEntries(Object.entries(was.m).map(([k, v]) => [k, ok.m(k) && now.m[k] ? now.m[k] : v])), h: along ? was.h : {} };
   for (const [list, src] of [['c', was.c], ['w', was.w], ['b', b]]) e.made[list] = Object.fromEntries(Object.entries(src).map(([k, v]) => [k, same2(list, k) && now[list][k] ? now[list][k] : v]));
-  return n;
+  return along ? 0 : n;
 }
