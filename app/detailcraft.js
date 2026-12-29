@@ -67,6 +67,7 @@ import { markOpts, cleanRules, badRules } from './mark-rules.js';
 import { planNumbering, applyPlan } from './mark-plan.js';
 import { mountMarkRules } from './mark-rules-ui.js';
 import { mountBoltLengths } from './bolt-change-ui.js';
+import { openTieRod } from './conn-tierod-ui.js';
 import { newSetup } from './sheet-says.js';
 import { barWays } from './bars2.js';
 import { mountBarSent } from './bar-sent-ui.js';
@@ -841,6 +842,7 @@ async function start(root) {
       case 'weldflanges': return weldFlanges();
       case 'purlins': return addPurlins();
       case 'gusset': return addGussets();
+      case 'tierod': return openTieRod({ ST, root, print, edit, refresh, selected, numIn });
       case 'slots': return cutSlots();
       case 'thruplates': return addThroughPlates();
       case 'tiefootings': return tieFootings();

@@ -84,7 +84,7 @@ function build(c, ctx) {
     if (p.jsG - 0.9 * p.boltD < a.t + (a.r || 0)) say('joistseat.warn.heel', { g: num(p.jsG), min: num(Math.ceil(a.t + (a.r || 0) + 0.9 * p.boltD)) });
     if (S.profile.kind === 'I' && Math.abs(X) - 0.85 * p.boltD < S.profile.tw / 2 + (S.profile.r || 0)) say('joistseat.warn.web', { x: num(p.jsX), min: num(ceil5(S.profile.tw / 2 + (S.profile.r || 0) + 0.85 * p.boltD)) });
   } else { less(p.jsWeld, sji.weld, 'joistseat.warn.weld'); less(Math.min(p.jsWeldL, on), sji.weldL, 'joistseat.warn.weld-l'); if (p.jsWeld > a.t + 1e-6) say('joistseat.warn.weld-t', { weld: num(p.jsWeld), t: num(a.t) }); }
-  return { setbacks: [], plates, holes, bolts, welds, problems: [...new Set(problems)], info: { deep, gap: q.gap, on } };
+  return { setbacks: [], plates, holes, bolts, welds, problems: [...new Set(problems)], info: { deep, gap: q.gap, bears: on, out: mul(x, ends[1]) } };
 }
 
 /** Joists' top chords over beams, with room for a seat between them: [{ joist, support, gap }]. */

@@ -186,12 +186,14 @@ function partSig(p, v, tol) {
   const slots = slotsOf(q).map((c) => { const [rev, fu, fv] = FLIPS[v]; return cutForm(turnPartCut(c, { L, rev, fu, fv }), (n, step = tol) => r(n, step)); }).sort(cmpArr);
   const cuts = q.cuts.filter((c) => !isPartCut(c)).map((c) => turnCut(c, v)).map((c) => [c.kind, c.end, c.side, r(c.length, tol), r(c.depth, tol), ...(c.r > 0 ? [r(c.r, tol)] : []), ...(c.depthIn > 0 ? ['i', r(c.depthIn, tol)] : [])]).sort(cmpArr);
   const ends = endTrims(p.curve?.kind ? p : q, v, tol), preps = turnPreps(p, v), bev = endBevelForm(p, v);
-  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(p.protect ? [{ pz: zoneForm(p, v, tol) }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p)]);
+  return JSON.stringify([p.type === 'plate' ? 'plate' : p.type, p.profileName.toUpperCase(), p.material.toUpperCase(), r(L, tol), holes, cuts, ...(slots.length ? [{ slots }] : []), ...(ends ? [ends] : []), ...(preps.length ? [{ preps }] : []), ...(bev ? [{ bev }] : []), ...(p.protect ? [{ pz: zoneForm(p, v, tol) }] : []), ...(p.threads ? [{ th: threadForm(p, v) }] : []), ...(mt(p) !== p.type ? [mt(p)] : []), ...(p.curve ? [{ roll: turnRoll(p, v, tol) }] : []), ...(p.bends ? [{ bends: turnBends(p, v, tol) }] : []), ...(p.camber ? [{ camber: turnCamber(p, v) }] : []), ...finishForm(p)]);
 }
 /** A piece that is painted or galvanized is not a bare one (a member's `finish`); nothing where none is said (older marks unchanged). */
 const finishForm = (p) => (p.finish ? [{ finish: p.finish.toUpperCase().replace(/\s+/g, ' ') }] : []);
 /** A beam with a protected zone (conn-seismic.js) is not one without: its sheet says where nothing may be welded. */
 const zoneForm = (p, v, tol) => { const e = ['start', 'end'].map((k) => r(p.protect[k] || 0, tol)); return FLIPS[v][0] ? e.reverse() : e; };
+/** The threaded ends of a bar (conn-tierod.js): how far, and which hand. */
+const threadForm = (p, v) => { const e = ['start', 'end'].map((k) => { const q = p.threads[k]; return q ? (q.left ? -1 : 1) * r(q.l, 0.1) : 0; }); return FLIPS[v][0] ? e.reverse() : e; };
 /** An end whose flanges are beveled for a groove weld (an end plate's, a base plate's): turned end for end the two ends swap; nothing when square. */
 function endBevelForm(p, v) {
   if (!p.endBevels) return null;
@@ -345,7 +347,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
     // 0.11 PERF.36: a part's own form depends on these fields only; found again by their text after an edit elsewhere
     const had = PART_SIG.get(p);
     if (had && had.tol === tol) return had.best;
-    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.protect ? [{ pz: p.protect }] : []), ...(p.outline ? [p.outline] : []), ...(p.shell ? [{ shell: p.shell.rec, h: p.shell.H }] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve?.kind ? [{ roll: p.curve }] : p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
+    const fp = JSON.stringify([p.type, p.profileName, p.profile.kind, p.profile.width, p.profile.depth, p.material, p.length, p.holes.map((h) => [h.face, h.x, h.y, h.d, ...slotForm(h), ...(h.cone ? [h.cone] : [])]), p.cuts, p.endCuts || 0, p.endBevels || 0, tol, mt(p), ...(p.protect ? [{ pz: p.protect }] : []), ...(p.threads ? [{ th: p.threads }] : []), ...(p.outline ? [p.outline] : []), ...(p.shell ? [{ shell: p.shell.rec, h: p.shell.H }] : []), ...(p.preps?.length ? [{ preps: p.preps }] : []), ...(p.curve?.kind ? [{ roll: p.curve }] : p.curve ? [{ roll: [p.curve.axis, p.curve.R, p.curve.dev, p.curve.x0, Math.sign(p.curve.rise)] }] : []), ...(p.bends ? [{ bends: p.bends.list }] : []), ...(p.camber ? [{ camber: p.camber }] : []), ...(p.finish ? [{ finish: p.finish }] : [])]);
     let best = SIG_CACHE.get(fp);
     if (best === undefined) {
       best = null;
@@ -427,7 +429,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   const partRow = (g) => ({ mark: g.mark, type: g.type, profile: g.profile, material: g.material, length: g.length, count: g.ids.length, unitWeight: g.weight, ids: g.ids, phase: g.phase, ...(g.camber ? { camber: g.camber } : {}) });
   const asmRow = (g, main) => {
     const subs = attached.get(g.main.id) || [], st = shopStuds(built, g.main.id), n = st ? st.at.length : 0;
-    return { mark: g.mark, main, count: g.ids.length, weight: g.main.weight + subs.reduce((s, x) => s + x.weight, 0) + (n && n * st.weight), ...(n ? { studs: n } : {}), ids: g.ids, members: [main, ...subs.map((s) => partMark.get(s.id))], phase: g.main.phase || 1 };
+    return { mark: g.mark, main, count: g.ids.length, weight: g.main.weight + subs.reduce((s, x) => s + x.weight, 0) + (n && n * st.weight), ...(n ? { studs: n } : {}), ids: g.ids, members: [main, ...subs.filter((s) => !s.within).map((s) => partMark.get(s.id))], phase: g.main.phase || 1 };
   };
   const forms = new Map(), partMark = new Map(), asmMark = new Map(), partRows = [], asmRows = [];
   let byRule = null;

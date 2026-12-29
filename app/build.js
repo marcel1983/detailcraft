@@ -242,6 +242,7 @@ export function build(state, opts = {}) {
     for (const q of r.cuts || []) if (isPartCut(q)) { const d = drafts.get(q.member); if (d && !(q.end && d.m.cuts.some((x) => x.kind === q.kind && x.end === q.end && x.flange === q.flange))) d.cuts.push({ ...q, ref: c.id }); }   // a slot typed at that end stays as typed
     for (const c of r.cuts || []) { const d = drafts.get(c.member); if (d && !isPartCut(c) && !d.m.cuts.some((x) => x.kind === c.kind && x.end === c.end && x.side === c.side)) d.cuts.push({ kind: c.kind, end: c.end, side: c.side, length: c.length, depth: c.depth, conn: true }); }   // a cope typed at that corner stays as typed
     for (const z of r.protect || []) { const d = drafts.get(z.member); if (d) (d.protect ||= {})[z.end] = z; }   // a protected zone (conn-seismic.js)
+    for (const z of r.threads || []) { const d = drafts.get(z.member); if (d) (d.threads ||= {})[z.end] = { l: z.len, ...(z.left ? { left: true } : {}) }; }   // the threaded end of a bar (conn-tierod.js)
     for (const pl of r.planes || []) { const d = drafts.get(pl.member); if (d) d.plane[pl.end] = pl; }
     r.plates.forEach((p, i) => plates.push({ ...p, conn: c.id, r, i }));   // r, i: where a kept plate part is found again (0.11 PERF.36)
     for (const h of r.holes) { worldHoles.push(h); holeConn.push(c.id); }   // 0.11 PERF.36: no copy of every hole per build; read below for the parts made fresh
@@ -280,7 +281,7 @@ export function build(state, opts = {}) {
     // a member's part is a function of the member, its section, the cuts connections made on it and the holes they drilled (0.11 PERF.36)
     let pk = null;
     if (cache) {
-      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (d.plated.start ? 's' : '') + (d.plated.end ? 'e' : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '') + (d.protect ? '|pz' + JSON.stringify(d.protect) : '');
+      pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (d.plated.start ? 's' : '') + (d.plated.end ? 'e' : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '') + (d.protect ? '|pz' + JSON.stringify(d.protect) : '') + (d.threads ? '|th' + JSON.stringify(d.threads) : '');
       if (d.profile.kind === '2L') pk += '|2|' + (holeSrc.has(id + TWIN) ? holeSrc.get(id + TWIN).join('|') : '');
       const had = cache.parts.get(id);
       if (had && had.pk === pk) { keep(had.part); if (had.twin) keep(had.twin); seenParts.set(id, had); problems.push(...had.told); continue; }
@@ -296,6 +297,7 @@ export function build(state, opts = {}) {
       if (K.error) { problems.push({ ref: id, text: t(K.error), hard: true }); continue; }
       for (const key of K.told) { const c = d.m.cuts.find((q) => q.kind === 'saddle'); problems.push({ ref: id, text: t(key, c && { d: String(Math.round(d.profile.depth)), on: String(Math.round(c.d)) }) }); }
       const made = memberPart(id, d, { ...partFrame(d, K.a, K.b, K.start), start: K.start, end: K.end, endCuts: K.endCuts, drafts });
+      if (d.threads) made.threads = d.threads;
       if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = toLocal(made.frame, z.at).x; return [end, Math.round((end === 'start' ? x + z.len : made.length - x + z.len) * 10) / 10]; }));
       for (const c of [...d.m.cuts, ...d.cuts]) if (isPartCut(c)) problems.push({ ref: c.ref || id, text: t(isCarve(c) ? 'block.warn.section' : 'build.warn.slot-rolled', { profile: d.profile.name }) });
       finish(made);
@@ -338,6 +340,7 @@ export function build(state, opts = {}) {
     const face = (F) => (F ? { x0: F.c - a, ku: F.ku, kv: F.kv, ...(F.wrap ? { wrap: true } : {}), ...(F.saddle ? { saddle: { ...F.saddle, P: [F.saddle.P[0] - a, F.saddle.P[1], F.saddle.P[2]] } } : {}) } : null);
     const endCuts = faces.start || faces.end ? { start: face(faces.start), end: face(faces.end) } : null;
     const made = memberPart(id, d, { frame: f, start: o, end: add(o, mul(f.x, f.len)), endCuts, drafts });
+    if (d.threads) made.threads = d.threads;
     if (d.protect) made.protect = Object.fromEntries(Object.entries(d.protect).map(([end, z]) => { const x = dot(sub(z.at, f.o), f.x); return [end, Math.round((end === 'start' ? x + z.len : f.len - x + z.len) * 10) / 10]; }));   // how far it reaches along the part, from that end of it
     const cv = d.m.curve && partCurve(d.m.curve, L0, a, f.len);   // curve.js: drawn on the arc, made from its developed length
     if (cv) made.curve = cv;

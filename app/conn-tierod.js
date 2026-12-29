@@ -12,9 +12,11 @@
  */
 import { add, sub, mul, dot, norm, cross, len, frame } from './geom.js';
 import { getProfile, cleanCustom, plateName } from './profiles.js';
-import { buildGusset, defineParams, ceil5, num, freeSplices } from './connections.js';
-import { defineKind, extendKind, allParams, setting, rowOf } from './conn-kinds.js';
+import { buildGusset, defineParams, ceil5, num, freeSplices, freeBraceEnds } from './connections.js';
+import { defineKind, extendKind, allParams, setting, rowOf, newOne } from './conn-kinds.js';
 import { t } from './i18n.js';
+import { rodName, rodSection } from './rod-section.js';
+import { splitMembers } from './edit-members.js';
 
 const IN = 25.4, LB = 0.45359237, GRIP = 6.35, mm = (v) => Math.round(v * IN * 5) / 5;   // to 0.2 mm: a forging is no truer
 // number, largest bar D and pin p, eye b, body n, a (body to pin), neck w, jaw t, weight
@@ -64,7 +66,7 @@ function buildClevis(c, ctx) {
   const parts = clevis(c.id, cl, pin, d, n, D, grip, c.brace), long = p.boltL || ceil5(all + p.allowance);
   return { ...made, setbacks: [{ member: c.brace, end: c.end, by: by + cl.a }], plates: [...made.plates, ...parts], welds: made.welds.filter((w) => !w.between.includes(c.brace)), cuts: [],
     holes: [hole, ...parts.slice(1).map((q) => ({ target: q.key, world: add(pin, mul(n, dot(sub(q.start, pin), n))), face: 'plate', d: p.hole }))],
-    bolts: [{ conn: c.id, d: p.boltD, length: long, grip: all, grade: p.grade, head: add(pin, mul(n, all / 2)), axis: mul(n, -1), kind: 'BOLT' }], problems: [...new Set(problems)], info: { ...made.info, clevis: cl.no, take: cl.n } };
+    bolts: [{ conn: c.id, d: p.boltD, length: long, grip: all, grade: p.grade, head: add(pin, mul(n, all / 2)), axis: mul(n, -1), kind: 'BOLT' }], problems: [...new Set(problems)], threads: [{ member: c.brace, end: c.end, len: ceil5(cl.n + D) }], info: { ...made.info, clevis: cl.no, take: cl.n } };
 }
 const KEEP = new Set(['clevis', 'clNo', 'tp', 'braceGap', 'boltD', 'hole', 'grade', 'braceEdge', 'allowance', 'boltL', 'weld', 'plateGrade']);
 extendKind('gusset', {
@@ -85,7 +87,8 @@ function buildTurnbuckle(c, ctx) {
   const parts = [{ key: id, section: ring(name, q.g, D), profileName: name, start: at(-q.a / 2 - q.n, 0), end: at(-q.a / 2, 0), rotation: 0, kg: q.kg }, { key: id + '.e', within: id, section: ring(name, q.g, D), profileName: name, start: at(q.a / 2, 0), end: at(q.a / 2 + q.n, 0), rotation: 0, kg: 0 },
     ...[1, -1].map((s, i) => { const a = at(-q.a / 2, s * h), b = at(q.a / 2, s * h); return { key: id + '.s' + (i + 1), within: id, profileName: plateName(th, r2(q.D)), start: a, end: b, rotation: turnTo(a, b, v), kg: 0 }; })]
     .map((w) => ({ type: 'plate', ...(w.section ? { ifc: 'IfcMember' } : {}), role, material: 'A668', position: 'middle', attachTo: c.a, loose: true, bought: true, ...w }));
-  return { setbacks: [{ member: c.a, end: c.aEnd, by: (gap - apart) / 2 }, { member: c.b, end: c.bEnd, by: (gap - apart) / 2 }], plates: parts, holes: [], bolts: [], welds: [], problems, info: { size: q.D, take: q.a - gap } };
+  return { setbacks: [{ member: c.a, end: c.aEnd, by: (gap - apart) / 2 }, { member: c.b, end: c.bEnd, by: (gap - apart) / 2 }], plates: parts, holes: [], bolts: [], welds: [], problems, info: { size: q.D, take: q.a - gap, gap },
+    threads: [{ member: c.a, end: c.aEnd, len: ceil5(q.n + q.a / 2) }, { member: c.b, end: c.bEnd, len: ceil5(q.n + q.a / 2), left: true }] };   // threaded so far that the turnbuckle can be closed
 }
 const place = (c) => ({ a: c.a, aEnd: c.aEnd === 'start' ? 'start' : 'end', b: c.b, bEnd: c.bEnd === 'start' ? 'start' : 'end' });
 const rodOf = (state, id) => { const m = state.members.find((q) => q.id === id), p = m && getProfile(m.profile, state.profiles); return isRod(p) ? p : null; };
@@ -104,3 +107,33 @@ defineParams({
   clevis: { label: 'tierod.param.clevis', help: 'tierod.help.clevis', choices: [0, 1] }, clNo: { label: 'tierod.param.no', help: 'tierod.help.no', choices: [0, ...CLEVISES.map((c) => Math.round(c.no * 10))] },
   tbGap: { label: 'tierod.param.gap', help: 'tierod.help.gap' },
 });
+
+// ---- a brace made a round bar with all of its ends, in one go (conn-tierod-ui.js) ----
+/** The bars of the list, mm: 1/2 in. to 2 in., and M12 to M48. */
+export const ROD_SIZES = Object.freeze({ in: [8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32].map((n) => n * IN / 16), mm: [12, 16, 20, 24, 27, 30, 36, 42, 48] });
+/** What a gusset gets for a bar and a pin; the hole is 1/16 in. larger, or 1/8 in. from 1 in. on (2 or 3 mm for metric pins). */
+export function rodParams(D, pin) {
+  const inch = Math.abs(pin / IN * 16 - Math.round(pin / IN * 16)) < 0.01, hole = Math.round((pin + (inch ? (pin < 25 ? IN / 16 : IN / 8) : pin < 24 ? 2 : 3)) * 10) / 10;
+  return { clevis: 1, boltD: Math.round(pin * 100) / 100, hole, braceEdge: Math.max(40, ceil5(1.75 * pin)), tp: pin > 30 ? 20 : pin > 23 ? 16 : 12 };
+}
+/** Can this member be a tie rod? A straight brace that no form made; never a beam, which one could have picked by mistake. */
+export const canBeRod = (m) => !!m && m.type === 'brace' && !m.curve && !m.outline && !m.gen && !m.builtup;
+/**
+ * Makes each member a bar D with clevises where its ends land on a column or a beam, and a turnbuckle `at` mm from its lower end when that is over 0 (in the middle of a bar too short for it).
+ * Throws when a member has a joint that is not a gusset. → { conns: [ids], bars, clevises, turnbuckles, open (ends that land on nothing) }
+ */
+export function makeTieRods(tx, ids, { D, pin, at }) {
+  const q = rodSection(rodName(D).name), out = { conns: [], bars: 0, clevises: 0, turnbuckles: 0, open: 0 }, params = rodParams(D, pin);
+  if (!tx.s.profiles.some((x) => x.name.toUpperCase() === q.name.toUpperCase())) tx.addProfile(q);
+  for (const id of ids) {
+    const was = tx.s.members.find((m) => m.id === id), had = tx.s.connections.filter((c) => Object.values(c).includes(id)), other = had.find((c) => !(c.type === 'gusset' && c.brace === id)); if (other) throw new Error(t('tierod.ui.err.joint', { id: was.name || id }));
+    tx.updateMember(id, { profile: q.name, rotation: 0, position: 'middle', ...(isRod(getProfile(was.profile, tx.s.profiles)) ? {} : { material: 'A36' }) }); out.bars++;
+    for (const c of had) { tx.updateConnection(c.id, params); out.conns.push(c.id); out.clevises++; }
+    const ends = freeBraceEnds(tx.s, [id]); for (const j of ends) { out.conns.push(tx.addConnection(newOne(tx.s, { type: 'gusset', brace: id, end: j.end, support: j.support, params }))); out.clevises++; }
+    out.open += Math.max(0, 2 - had.length - ends.length);
+    if (!(at > 0)) continue;
+    const m = tx.s.members.find((x) => x.id === id), L = len(sub(m.end, m.start)), low = m.start[2] <= m.end[2] ? 'start' : 'end', x = L < 2 * at ? L / 2 : at; splitMembers(tx, [id], { kind: 'distance', x, from: low });
+    const j = free(tx.s, [id])[0]; if (j) { out.conns.push(tx.addConnection(newOne(tx.s, j))); out.turnbuckles++; }
+  }
+  return out;
+}
