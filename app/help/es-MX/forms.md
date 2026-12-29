@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 4d133bd8
+from: 70130a59
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -33,6 +33,19 @@ Cuando mueve, gira o copia **todo** el acero de un formulario, el formulario va 
 Las piezas que salieron del formulario ya no lo siguen. Antes de hacer de nuevo el acero, el formulario dice cuántas se quedarían atrás, y usted puede pedir que se hagan de nuevo con lo demás.
 
 Si cambia la rejilla de unos marcos, los marcos se quedan donde están. El formulario dice que la rejilla cambió, y {{ui:Tomar la rejilla como está ahora}} los lleva a ella.
+
+## Una bodega completa, paso a paso
+
+{{ui:Bodega completa, paso a paso…}} pide una bodega de marcos rígidos en seis pasos, con una figura que sigue lo que usted escribe:
+
+1. **Medidas**: claros, entrejes, altura y pendiente del techo.
+2. **Marcos**: perfiles, esquinas y placas base.
+3. **Techo y laterales**: largueros, contraflambeos y contraventeo.
+4. **Cabeceras y puertas**.
+5. **Zapatas** bajo las columnas, como en [Zapatas bajo muchas columnas](topic:footings-and-rebar#footings-under-many-columns).
+6. **Revisar y hacer**: los avisos de todo, y si se revisa la resistencia de marcos y largueros.
+
+Puede pasar de un paso a otro como quiera. Todo se hace de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus marcos y elija {{ui:Paso a paso}}: las zapatas siguen a sus columnas y conservan sus medidas. La rejilla que se hizo con la bodega no cambia con ella. **La resistencia de cabeceras y zapatas no se revisa aquí.**
 
 ## Marcos rígidos: solo modelar o revisar la resistencia
 

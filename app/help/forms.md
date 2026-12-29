@@ -35,6 +35,19 @@ Pieces that left the form do not follow it. Before it makes the steel again, the
 
 If a grid under portal frames changes, the frames stay. The form says that the grid was changed, and {{ui:Take the grid as it is now}} brings them to it.
 
+## A whole building, step by step
+
+{{ui:Whole building, step by step…}} asks for a building of portal frames in six steps, with a picture that follows what you type:
+
+1. **Building**: spans, bays, height and slope of the roof.
+2. **Frames**: sections, corners and base plates.
+3. **Roof and sides**: purlins, girts, sag rods and bracing.
+4. **End walls and doors**.
+5. **Footings** under the columns, as in [Footings under many columns](topic:footings-and-rebar#footings-under-many-columns).
+6. **Look over and make**: the warnings of all of it, and whether the strength of frames and purlins is checked.
+
+Go from one step to another as you like. All of it is made at once, and one {{ui:Undo}} takes it back. To change it, open the form of its frames and choose {{ui:Step by step}}: the footings go with their columns and keep their sizes. A grid that was made with the building does not change with it. **End walls and footings are not checked for strength here.**
+
 ## Portal frames: only model, or check the strength
 
 At the top of the form of portal frames you choose what to do:

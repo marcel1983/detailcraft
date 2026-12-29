@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 4d133bd8
+from: 70130a59
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -33,6 +33,19 @@ Cuando mueve, gira o copia **toda** la estructura de un formulario, el formulari
 Las piezas que salieron del formulario ya no lo siguen. Antes de crear de nuevo la estructura, el formulario dice cuántas se quedarían atrás, y usted puede pedir que se creen de nuevo con lo demás.
 
 Si cambia la rejilla de unos pórticos, los pórticos se quedan donde están. El formulario dice que la rejilla ha cambiado, y {{ui:Tomar la rejilla como está ahora}} los lleva a ella.
+
+## Una nave completa, paso a paso
+
+{{ui:Nave completa, paso a paso…}} pide una nave de pórticos en seis pasos, con una figura que sigue lo que usted escribe:
+
+1. **Medidas**: luces, vanos, altura y pendiente de la cubierta.
+2. **Pórticos**: perfiles, esquinas y placas base.
+3. **Cubierta y laterales**: correas, tirantillas y arriostramiento.
+4. **Testeros y puertas**.
+5. **Zapatas** bajo los pilares, como en [Zapatas bajo muchos pilares](topic:footings-and-rebar#footings-under-many-columns).
+6. **Revisar y crear**: los avisos de todo, y si se comprueba la resistencia de pórticos y correas.
+
+Puede pasar de un paso a otro como quiera. Todo se crea de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus pórticos y elija {{ui:Paso a paso}}: las zapatas siguen a sus pilares y conservan sus medidas. La rejilla que se creó con la nave no cambia con ella. **La resistencia de testeros y zapatas no se comprueba aquí.**
 
 ## Pórticos: solo modelar o comprobar la resistencia
 
