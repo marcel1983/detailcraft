@@ -12918,7 +12918,7 @@
   "gen.view.side": "Side",
   "gen.view.plan": "From above",
   "gen.view.iso": "At an angle",
-  "gen.ok": "Nothing to say about these values.",
+  "gen.ok": "The sizes given raise no warnings.",
   "gen.chk.mode": "What to do",
   "gen.chk.mode.model": "Only model",
   "gen.chk.mode.check": "Check the strength",

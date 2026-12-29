@@ -12797,7 +12797,7 @@
   "gen.view.side": "Lado",
   "gen.view.plan": "Desde arriba",
   "gen.view.iso": "En ángulo",
-  "gen.ok": "Nada que decir de estos valores.",
+  "gen.ok": "Las medidas no dan ningún aviso.",
   "gen.chk.mode": "Qué hacer",
   "gen.chk.mode.model": "Solo modelar",
   "gen.chk.mode.check": "Comprobar estructuralmente",

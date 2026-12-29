@@ -388,6 +388,7 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen-foot { position: sticky; bottom: 0; max-height: 60vh; overflow: auto; background: var(--paper, var(--sheet)); border-top: var(--pen-1) solid var(--line); margin-top: .5rem; z-index: 1; }
 .dc-gen .dc-dlg-foot { padding: .5rem 0; margin: 0; }
 [data-gen-part] { margin-bottom: .75rem; }
+.dc-gen details { margin-top: .6rem; }
 .dc-gen .dc-props { margin: .25rem 0 .5rem; }
 .dc-gen .dc-list li { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 @media (max-width: 40rem) { .dc-gen .dc-list li { display: flex; flex-wrap: wrap; } .dc-gen .dc-list li > :first-child { flex: 1 0 100%; } }   /* its buttons under its name */
