@@ -2,7 +2,7 @@
 title: Conectar vigas a columnas con placas de extremo
 summary: Agregue placas de extremo atornilladas donde una viga llega a un ala o alma de columna, configure la placa, los pernos y la soldadura, y copie la conexión a cada unión similar.
 keywords: placa de extremo, endplate, conexión a momento, conexión atornillada, unión, pernos, soldadura, placa de extremo extendida, a paño, similar, copiar conexión, componente
-from: a06db761
+from: 50ee623c
 ---
 
 Una conexión con placa de extremo suelda una placa al extremo de la viga y la atornilla al ala o alma de la columna. DetailCraft coloca la placa, recorta la viga, taladra agujeros coincidentes en la placa y en el ala de la columna, agrega los pernos y la soldadura, y revisa las distancias a borde y la separación.
@@ -70,7 +70,8 @@ Debajo de la configuración ve lo que genera la conexión:
 
 - La viga se recorta la mitad de la profundidad de la columna (en un alma: la mitad del espesor del alma) más el espesor de la placa, para que la placa quede sobre la cara.
 - La altura de la placa es la altura de la viga más las dos extensiones.
-- Longitud del perno = agarre (espesor de la placa + espesor del ala o alma de la columna) + las rondanas + lo que piden la tuerca y la rosca, hasta el siguiente largo que se vende ([Largo de los pernos](topic:bolt-lengths)).
+- Longitud del perno = agarre (espesor de la placa + espesor del ala o alma de la columna) + las rondanas + lo que piden la tuerca y la rosca, hasta el siguiente largo que se vende ([Largo de los pernos](topic:bolt-lengths)), salvo que escriba {{ui:Largo de los pernos}}.
+- {{ui:Espacio entre las dos mitades de las filas}}: si lo escribe, un número par de filas se coloca en dos mitades, por ejemplo alrededor de las dos alas; con 0 todas quedan a distancias iguales. La verificación EN no cubre filas en dos grupos.
 - La longitud de soldadura mostrada es el perímetro de la sección de la viga.
 
 ### Advertencias

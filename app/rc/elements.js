@@ -26,7 +26,7 @@
  * Column { x, y, z0, z1, w (local x), d (local y), rot, cover, long { bar, nw, nd } (bars on a w face and a d face, corners counted
  *        on both), ties { bar, hook, s, ends { len, s }, first }; top: 'splice' (bars go on a lap length above z1 for the column
  *        above) | 'hook' (90° hooks into the floor) | 'straight'; lap (0 = auto) }
- *        ties.inner, innerDropped: the ties of the bars between the corners (inner-ties.js); absent = none
+ *        ties.inner, innerDropped: the ties of the bars between the corners (inner-ties.js); absent = none. A 0.17 column has crossTies for it: read, and written as ties.inner (crossties.js)
  *        frame, pu, vs, start, rise: what somebody said of it for the rules of moment frames, and where its bars begin and how far they go on over its top (seismic.js)
  *        crank: true | false: its bars are bent into the lap of a narrower column above, or not, whatever the project says (settings.crank, crank.js)
  * Slab { x, y (middle), L (local x), B, rot, z (top), t, cover { bot, top }; bot { u, v } and top { on, u, v } mats ({ bar, s });
@@ -38,8 +38,9 @@
  * layer, an anchorage length past each corner — DetailCraft's starting rule, not a code clause (said in the check list as a note).
  */
 import { develop, hookDevelop, lap as lapLen, roundUp, fctm, ACI, EC2 } from './anchorage.js';
-import { cleanLapPlan, lapShare, planRun, lapMarks } from './laps.js';   // 0.14 MW.501
+import { cleanLapPlan, lapShare, planRun, lapMarks, layerKey, lapShareAt, runPieces } from './laps.js';   // 0.14 MW.501, MW.1410
 import { bend, hookTail, outDims, cutLength, closedTie } from './bars.js';
+import { innerOfCrossTies, farFromHeld } from './crossties.js';
 import { crankOf, bendTies, columnsAbove } from './crank.js';
 import { columnCage } from './column-cage.js';
 import { crankNotes, belowNotes, tieNotes } from './column-notes.js';
@@ -52,10 +53,11 @@ import { hookFactors, coreAt } from './hook-factors.js';
 import { cleanInner, freeBars } from './inner-ties.js';
 import { beamPlaces, spansOf, arrange } from './joints.js';
 import { sideways, shares } from './aside.js';
+import { placedBody, placedBars, dapLimits } from './placed.js';   // MW.1506: dapped ends and corbels placed on members
 import { cleanMeshLayers, layMesh, assignMarks, MESH_LAYERS, FACE_OF } from './mesh.js';
 
 export const KINDS = ['beam', 'column', 'slab', 'wall'];
-export const SETTINGS_DEFAULTS = Object.freeze({ code: 'aci', fc: 28, fy: 420, lambda: 1, coating: 'none', exposure: 'interior', stock: 12000, lapClass: 'B', colLap: 'compression', gammaC: 1.5, gammaS: 1.15, alphaCt: 1.0 });
+export const SETTINGS_DEFAULTS = Object.freeze({ code: 'aci', fc: 28, fy: 420, lambda: 1, coating: 'none', exposure: 'interior', stock: 12000, lapClear: 5, lapArc: 20, lapClass: 'B', colLap: 'compression', gammaC: 1.5, gammaS: 1.15, alphaCt: 1.0 });
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -74,11 +76,12 @@ export function cleanSettings(s = {}) {
   const o = { ...SETTINGS_DEFAULTS };
   if (!s || typeof s !== 'object') return o;
   if (s.code === 'aci' || s.code === 'ec2') o.code = s.code;
-  for (const [k, lo, hi] of [['fc', 10, 120], ['fy', 200, 700], ['lambda', 0.75, 1], ['stock', 3000, 24000], ['gammaC', 1, 2], ['gammaS', 1, 1.5], ['alphaCt', 0.8, 1]]) { const v = num(s[k], lo, hi); if (v !== null) o[k] = v; }
+  for (const [k, lo, hi] of [['fc', 10, 120], ['fy', 200, 700], ['lambda', 0.75, 1], ['stock', 3000, 24000], ['lapClear', 0, 20], ['lapArc', 3, 1000], ['gammaC', 1, 2], ['gammaS', 1, 1.5], ['alphaCt', 0.8, 1]]) { const v = num(s[k], lo, hi); if (v !== null) o[k] = v; }
   if (['none', 'epoxy', 'galvanized'].includes(s.coating)) o.coating = s.coating;
   if (['interior', 'exposed', 'earth'].includes(s.exposure)) o.exposure = s.exposure;
   if (s.lapClass === 'A' || s.lapClass === 'B') o.lapClass = s.lapClass;
   if (s.colLap === 'compression' || s.colLap === 'tension') o.colLap = s.colLap;
+  for (const k of ['lapClear', 'lapArc']) if (o[k] === SETTINGS_DEFAULTS[k]) delete o[k];   // kept only when they are not the usual ones (barlaps.js has those), so older files read and write as before
   return Object.assign(o, cleanBarSettings(s).out);
 }
 
@@ -92,13 +95,20 @@ export const DEFAULTS = Object.freeze({
 const vec = (v, n) => (Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(Number(x)) && Math.abs(Number(x)) <= 1e7) ? v.map(Number) : null);
 const bad = (code, vars = {}) => ({ ok: false, code, vars });
 
+/** Center spacing of a beam rule that is missing its own (mm). */
+export const BEAM_SPACING = 150;
+
 /** A bar spec { bar, s } or { bar, n }. */
 function barSpec(x, bars, keys, def) {
   const o = { bar: String(x?.bar ?? def.bar) };
   if (!bars.has(o.bar)) return null;
   for (const [k, lo, hi] of keys) { const v = num(x?.[k] ?? def[k], lo, hi); if (v === null) return null; o[k] = k === 'n' || k === 'nw' || k === 'nd' ? Math.round(v) : v; }
   let rule = keys.some(([k]) => k === 's') ? cleanRule(x?.rule) : null;   // MW.586: written only when it is not today's way
-  if (!rule && keys.length === 1 && keys[0][0] === 'n' && keys[0][1] === 2) { const q = cleanRule(x?.rule); if (q && q.k === 'clear') rule = q; }   // MW.631: beam main bars: smallest clear gap
+  if (!rule && keys.length === 1 && keys[0][0] === 'n' && keys[0][1] === 2) {   // beam main bars: smallest clear gap (MW.631), largest spacing and number at a spacing
+    const q = x?.rule?.k === 'max' ? { k: 'max' } : cleanRule(x?.rule);   // 'max' is written here: a beam with no rule means the typed number
+    if (q && q.k !== 'fixed') rule = q;
+    if (rule && rule.k !== 'clear') { const s = num(x?.s ?? BEAM_SPACING, 10, 2000); if (s === null) return null; o.s = s; }   // saved only with these two rules
+  }
   if (rule) o.rule = rule;
   return o;
 }
@@ -142,7 +152,7 @@ export function cleanElement(e, bars) {
     const long = barSpec(e.long, bars, [['nw', 2, 20], ['nd', 2, 20]], D.long), ties = zones(e.ties, D.ties);
     if (!long) return bad('bars'); if (!ties || !bars.has(ties.bar)) return bad('stirrups');
     const top = ['splice', 'hook', 'straight'].includes(e.top) ? e.top : D.top;
-    const held = cleanInner(e.ties?.inner, long.nw, long.nd, e.innerDropped); if (held.inner) ties.inner = held.inner; if (held.dropped) out.innerDropped = held.dropped;
+    const held = cleanInner(e.crossTies === undefined ? e.ties?.inner : innerOfCrossTies(e.crossTies), long.nw, long.nd, e.innerDropped); if (held.inner) ties.inner = held.inner; if (held.dropped) out.innerDropped = held.dropped;
     Object.assign(out, { x, y, z0, z1, w, d, rot, cover: c, long, ties, top, lap: num(e.lap ?? 0, 0, 20000) ?? 0 });
     if (typeof e.crank === 'boolean') out.crank = e.crank;
     if (OWN.includes(e.frame)) out.frame = e.frame;
@@ -189,11 +199,42 @@ export function cleanElement(e, bars) {
     const mm = cleanMeshLayers('wall', e.mesh); if (mm.mesh) out.mesh = mm.mesh; if (mm.dropped.length) out.meshDropped = mm.dropped;
   }
   const lp = cleanLapPlan(e.lapPlan);   // MW.501: kept only when it differs from equal steps drawn side by side, so older files read and write as before
-  if (lp.mode !== 'equal' || lp.at.length || lp.free.length || lp.draw !== 'side') out.lapPlan = lp;
+  if (lp.by) pruneLapBars(out, lp, bars);
+  if (lp.mode !== 'equal' || lp.at.length || lp.free.length || lp.draw !== 'side' || lp.by) out.lapPlan = lp;
   return { ok: true, element: out };
 }
 
 // ---------------------------------------------------------------- placing bars
+
+/** Where the bars of a beam layer stand across the width: { ys, pitch } (pitch only when the bars do not fill the width); refused: the rule's answer. */
+function beamLayerBars(el, spec, stDb, db) {
+  const yMax = el.w / 2 - el.cover - stDb - db / 2;
+  let ys = spread(-yMax, yMax, spec.n), pitch = null, refused = null;
+  if (spec.rule) {   // MW.631: the count follows the width inside cover and stirrups (bar diameter counted); a refused rule keeps the typed count
+    const r = setOut(spec.rule, { length: 2 * yMax, s: spec.s, db, min: 2 });
+    if (!r.ok) refused = r;
+    else if (spec.rule.k === 'nAt') { pitch = r.spacing; ys = r.pos.map((p) => p - (r.n - 1) * r.spacing / 2); }   // the group is centered in the width
+    else ys = r.pos.map((p) => -yMax + p);
+  }
+  return { ys, pitch, refused, yMax };
+}
+
+/** MW.1410: a beam's own places for bars that the layer no longer has are dropped and remembered in `gone`; other kinds keep one list. */
+function pruneLapBars(el, lp, bars) {
+  if (el.kind !== 'beam') { delete lp.by; return; }
+  const stDb = bars.get(el.stir.bar).db;
+  for (const role of ['top', 'bot']) {
+    const b = lp.by[layerKey(role)];
+    if (!b) continue;
+    const spec = el[role], n = beamLayerBars(el, spec, stDb, bars.get(spec.bar).db).ys.length;
+    const gone = new Set((b.gone || []).filter((i) => i >= n));
+    for (const k of Object.keys(b.bars || {})) if (Number(k) >= n) { gone.add(Number(k)); delete b.bars[k]; }
+    if (b.bars && !Object.keys(b.bars).length) delete b.bars;
+    if (gone.size) b.gone = [...gone].sort((p, q) => p - q); else delete b.gone;
+    if (!b.at && !b.bars && !b.gone) delete lp.by[layerKey(role)];
+  }
+  if (!Object.keys(lp.by).length) delete lp.by;
+}
 
 /** Bar centres evenly over a width w, spacing no more than s (at least 2). */
 export function layout(w, s) { const n = Math.max(2, Math.ceil(w / s - 1e-9) + 1); return { n, spacing: w / (n - 1) }; }
@@ -370,7 +411,7 @@ function asideOf(ctx) {
   } }));
 }
 /** An element's bars, once for each ctx where others look at them; none where they cannot be made (rc-detail.js says that). */
-function drawn(el, ctx) { const m = (ctx.drawn ||= new Map()); if (!m.has(el)) { let r; try { r = made(el, ctx); } catch { r = { groups: [], laps: [], anchors: [], body: bodyOf(el), info: {} }; } m.set(el, r); } return m.get(el); }
+function drawn(el, ctx) { const m = (ctx.drawn ||= new Map()); if (!m.has(el)) { let r; try { r = made(el, ctx); } catch { r = { groups: [], laps: [], anchors: [], body: bodyOf(el, ctx.placed?.get(el.id)), info: {} }; } m.set(el, r); } return m.get(el); }
 /** Which bars share a place in the joints of a ctx, whatever its project asks for (rc-fit.js looks before and after a change). */
 export const sharesIn = (ctx) => (ctx.shares ||= shares(ctx, { placesOf: placesOf(ctx), barsOf: (el) => drawn(el, ctx).groups, infoOf: (el) => drawn(el, ctx).info }));
 const sharesOf = (ctx) => (ctx.settings.fit && ctx.settings.fitGap > 0 ? sharesIn(ctx) : null);
@@ -387,22 +428,19 @@ function beamBase(el, ctx) {
     return el.sup[i] > 0 ? { near: i ? L - el.sup[i] : el.sup[i], far: i ? L : 0, len: el.sup[i] } : { near: i ? L : 0, far: i ? L : 0, len: 0 };
   });
   const { joints, unsure } = ctx.settings.fit ? placesOf(ctx)(el) : { joints: [], unsure: [] };
-  return { F, ex, ey, P, st, c, supInfo, x0: supInfo[0].far + c + st.db, x1: supInfo[1].far - c - st.db, joints, unsure };   // x0, x1: bar ends (outside of a hook leg), inside the stirrups' cover line
+  const dl = dapLimits(el, ctx.placed?.get(el.id), L, c, st.db);   // MW.1506: bottom bars and stirrups stop at a dap's full-depth face
+  return { F, ex, ey, P, st, c, supInfo, dl, x0: supInfo[0].far + c + st.db, x1: supInfo[1].far - c - st.db, joints, unsure };   // x0, x1: bar ends (outside of a hook leg), inside the stirrups' cover line
 }
 /** The main bars of one face (role 'top' | 'bot'): across the beam, their level, hooks, laps and pieces. adj: how much the top bars are lowered and the bottom ones raised. */
-function beamLayer(el, ctx, { st, c, x0, x1, joints }, role, adj, across = null) {
+function beamLayer(el, ctx, { st, c, x0: b0, x1: b1, dl, joints }, role, adj, across = null) {
   const S = ctx.settings, spec = el[role], b = ctx.bars.get(spec.bar), LP = el.lapPlan || cleanLapPlan(null), out = {};
   const zc = role === 'bot' ? -el.h + c + st.db + b.db / 2 + adj.raise : -c - st.db - b.db / 2 - adj.drop;
-  const yMax = el.w / 2 - c - st.db - b.db / 2;
-  let ys = spread(-yMax, yMax, spec.n);
-  if (spec.rule) {   // MW.631: the count follows the width inside cover and stirrups (bar diameter counted); a refused rule keeps the typed count
-    const r = setOut(spec.rule, { length: 2 * yMax, s: 0, db: b.db, min: 2 });
-    if (r.ok) ys = r.pos.map((p) => -yMax + p); else out.refused = { code: r.code, vars: r.vars };
-  }
-  if (across) ys = across;   // beside the bars of the columns
-  const nUse = ys.length;
+  const [x0, x1] = role === 'bot' ? [dl[0] ? Math.max(b0, dl[0].x) : b0, dl[1] ? Math.min(b1, dl[1].x) : b1] : [b0, b1];
+  const set = beamLayerBars(el, spec, st.db, b.db), { yMax, refused } = set, ys = across || set.ys, nUse = ys.length;   // across: beside the bars of the columns
+  if (refused) out.refused = { code: refused.code, vars: refused.vars.length === undefined ? refused.vars : { ...refused.vars, length: r1(refused.vars.length) }, beam: true };
+  const spacing = nUse < 2 ? 0 : across ? Math.min(...ys.slice(1).map((y, i) => y - ys[i])) : set.pitch ?? (2 * yMax) / (nUse - 1);
   const topBar = role === 'top' && castAbove(S, el.h - (c + st.db + b.db / 2) - adj.drop, el.h);
-  const clear = nUse > 1 ? (across ? Math.min(...ys.slice(1).map((y, i) => y - ys[i])) : (2 * yMax) / (nUse - 1)) - b.db : Infinity;
+  const clear = nUse > 1 ? spacing - b.db : Infinity;
   const o = codeOpts(S, { top: topBar, cover: c + st.db, clear, confined: true });
   const share = lapShare(LP, nUse), hk = el.ends[role] === 'hook';
   const room = el.h - 2 * c - 2 * st.db - b.db - adj.drop - adj.raise;
@@ -410,18 +448,32 @@ function beamLayer(el, ctx, { st, c, x0, x1, joints }, role, adj, across = null)
   const hkLen = hk ? legV + b.db / 2 : 0;
   const laid = (confined) => {
     const lapReq = withShare(lapLen(b, { ...o, confined, lapPct: share }), share, S.code !== 'ec2'), lapUse = el.lap[role] > 0 ? el.lap[role] : roundUp(lapReq.value);
-    return { lapReq, lapUse, runs: ys.map((y, bi) => planRun({ x0, x1, stock: S.stock, lapL: lapUse, h0: hkLen, h1: hkLen, plan: LP, index: bi, n: ys.length, role, pieces })) };
+    const runs = ys.map((y, bi) => planRun({ x0, x1, stock: S.stock, lapL: lapUse, h0: hkLen, h1: hkLen, plan: LP, index: bi, n: ys.length, role, pieces }));
+    // MW.1410: where bars of this layer have places of their own (or all lap at typed places), each lap's length follows the share lapped there
+    const counted = LP.mode === 'at' || !!LP.by?.[layerKey(role)], centres = runs.map((r) => r.centres), reqs = new Map();   // share → { req, use, share }
+    const atShare = (pct) => {
+      if (!reqs.has(pct)) { const req = withShare(lapLen(b, { ...o, confined, lapPct: pct }), pct, S.code !== 'ec2'); reqs.set(pct, { req, use: el.lap[role] > 0 ? el.lap[role] : roundUp(req.value), share: pct }); }
+      return reqs.get(pct);
+    };
+    const perBar = centres.map((list) => list.map((cx) => (counted ? atShare(r1(lapShareAt(cx, centres, lapUse))) : { req: lapReq, use: lapUse, share })));
+    if (counted) runs.forEach((r, bi) => {
+      if (!r.centres.length) return;
+      r.pieces = runPieces(x0, x1, r.centres, perBar[bi].map((q) => q.use));
+      r.issues = r.issues.filter((q) => q.code !== 'lap-long');
+      for (const p of r.pieces) { const long = p.e - p.s + (p.first ? hkLen : 0) + (p.last ? hkLen : 0); if (long > S.stock + 1e-6) r.issues.push({ code: 'lap-long', at: r1(p.e), len: r1(long), stock: S.stock }); }
+    });
+    return { lapReq, lapUse, runs, perBar, most: Math.max(lapUse, ...[...reqs.values()].map((q) => q.use)) };
   };
-  let q = laid(true); if (inJoints(joints, q.runs, q.lapUse)) { q = laid(false); out.inJoint = true; }   // all the laps of the face as the one in the joint: one length to cut
-  return Object.assign(out, { b, ys, yMax, zc, nUse, clear, o, share, hk, room, legV }, q);
+  let q = laid(true); if (inJoints(joints, q.runs, q.most)) { q = laid(false); out.inJoint = true; }   // all the laps of the face as the one in the joint: one length to cut
+  return Object.assign(out, { b, ys, x0, x1, zc, nUse, spacing, clear, o, share, hk, room, legV }, q);
 }
-/** The side bars of both faces: their levels between the top and the bottom bars, laps and pieces; aside(k): how far a lapped piece lies inward of the one before it. null where there are none. */
-function skinLayer(el, ctx, { st, c, x0, x1, joints }, adj) {
+/** The side bars of both faces: their levels between the top and the bottom bars, laps and pieces (runs: one for each level, clear of the nib of a dapped end); aside(k): how far a lapped piece lies inward of the one before it. null where there are none. */
+function skinLayer(el, ctx, { st, c, x0, x1, dl, joints }, adj) {
   if (!(el.skin.n > 0)) return null;
   const S = ctx.settings, b = ctx.bars.get(el.skin.bar), db = (r) => ctx.bars.get(el[r].bar).db, LP = el.lapPlan || cleanLapPlan(null), y = el.w / 2 - c - st.db - b.db / 2;
   const zs = spread(-el.h + c + st.db + db('bot') + adj.raise, -c - st.db - db('top') - adj.drop, el.skin.n + 2).slice(1, -1);
-  const laid = (confined) => { const req = lapLen(b, { ...codeOpts(S, { cover: c + st.db, clear: zs.length > 1 ? zs[1] - zs[0] - b.db : Infinity, confined, top: castAbove(S, el.h + zs[zs.length - 1], el.h) }), lapPct: 100 }), lapUse = roundUp(req.value); return { req, lapUse, run: planRun({ x0, x1, stock: S.stock, lapL: lapUse, plan: LP, role: 'skin', pieces }) }; };   // longer than the stock bar: in pieces, lapped, as the main bars
-  let q = laid(true), inJoint = false; if (inJoints(joints, [q.run], q.lapUse)) { q = laid(false); inJoint = true; }
+  const laid = (confined) => { const req = lapLen(b, { ...codeOpts(S, { cover: c + st.db, clear: zs.length > 1 ? zs[1] - zs[0] - b.db : Infinity, confined, top: castAbove(S, el.h + zs[zs.length - 1], el.h) }), lapPct: 100 }), lapUse = roundUp(req.value); return { req, lapUse, runs: zs.map((z) => planRun({ x0: dl[0] && z < -dl[0].dn + c ? Math.max(x0, dl[0].x) : x0, x1: dl[1] && z < -dl[1].dn + c ? Math.min(x1, dl[1].x) : x1, stock: S.stock, lapL: lapUse, plan: LP, role: 'skin', pieces })) }; };   // longer than the stock bar: in pieces, lapped, as the main bars
+  let q = laid(true), inJoint = false; if (inJoints(joints, q.runs, q.lapUse)) { q = laid(false); inJoint = true; }
   return { b, y, zs, inJoint, aside: (k) => (LP.draw === 'side' && k % 2 ? b.db : 0), ...q };
 }
 /** Where the bars of a beam lie (in the world, at its start), and whether its bars and its stirrups are those of a beam that confines a joint: ACI 318-19 15.2.8 with 9.6.1.2, 9.6.3.4 and 9.7.6.2.2. */
@@ -435,7 +487,7 @@ function levelsIn(el, ctx) {
 }
 /** beamLayer and skinLayer as joints.js asks for them. */
 function layerPlan(el, ctx, role, adj) {
-  if (role === 'skin') { const w = skinLayer(el, ctx, beamBase(el, ctx), adj); return w && { z: el.a[2], db: w.b.db, ys: [-w.y, w.y], pieces: w.zs.flatMap((z) => [-1, 1].flatMap((s) => w.run.pieces.map((p, k) => ({ s: p.s, e: p.e, y: s * (w.y - w.aside(k)), off: z })))) }; }
+  if (role === 'skin') { const w = skinLayer(el, ctx, beamBase(el, ctx), adj); return w && { z: el.a[2], db: w.b.db, ys: [-w.y, w.y], pieces: w.zs.flatMap((z, i) => [-1, 1].flatMap((s) => w.runs[i].pieces.map((p, k) => ({ s: p.s, e: p.e, y: s * (w.y - w.aside(k)), off: z })))) }; }
   const w = beamLayer(el, ctx, beamBase(el, ctx), role, adj), side = (el.lapPlan?.draw || 'side') === 'side', off = (role === 'bot' ? 1 : -1) * w.b.db, other = ctx.bars.get(el[role === 'bot' ? 'top' : 'bot'].bar).db;
   return { z: el.a[2] + w.zc, db: w.b.db, ys: w.ys, room: w.room - other - (w.runs.some((r) => r.pieces.length > 1) && side ? w.b.db : 0), pieces: w.runs.flatMap((r, i) => r.pieces.map((p, k) => ({ s: p.s, e: p.e, y: w.ys[i], off: side && k % 2 ? off : 0 }))) };
 }
@@ -449,22 +501,23 @@ function made(el, ctx) {
   const bars = ctx.bars, S = ctx.settings;
   const C = collector(bars, S);
   const laps = [], anchors = [], info = {};
-  if (el.bars === 'imported') return { groups: [], laps, anchors, body: bodyOf(el), info: { imported: true }, marks: [], lapIssues: [] };
+  const placed = ctx.placed?.get(el.id) || null;
+  if (el.bars === 'imported') return { groups: [], laps, anchors, body: bodyOf(el, placed), info: { imported: true }, marks: [], lapIssues: [] };
   // MW.501: the lap plan (equal steps | staggered | at positions, zones free of laps, how a lap is drawn)
   const LP = el.lapPlan || cleanLapPlan(null), marks = [], lapIssues = [], setIssues = [];   // setIssues: set-out rules that were refused (MW.586)
   const sideBySide = LP.draw === 'side';
   /** One bar's issues once (a lap that cannot keep out of a zone, a piece over the stock length, a place outside the run). */
   const noteIssues = (issues, role) => { for (const q of issues) if (!lapIssues.some((x) => x.code === q.code && x.role === role && Math.abs(x.at - q.at) < 0.5)) lapIssues.push({ ...q, role }); };
   /** One lap of one bar into the list: laps at the same place add to the count of bars lapped there. */
-  const noteLap = (base, c) => {
+  const noteLap = (base, c, index) => {   // MW.1410: `bars` = which bars of the group lap here
     const f = laps.find((l) => l.role === base.role && l.bar === base.bar && !l.above && Math.abs(l.at - c) < 0.5);
-    if (f) f.n++; else laps.push({ ...base, at: r1(c), n: 1 });
+    if (f) { f.n++; f.bars.push(index); } else laps.push({ ...base, at: r1(c), n: 1, bars: [index] });
   };
   if (el.kind === 'beam') {
-    const base = beamBase(el, ctx), { ex, ey, P, st, c, supInfo, x0, x1, joints } = base, fit = fitOf(ctx)?.get(el.id) || null, adj = fit || FLAT, aside = asideOf(ctx)?.get(el.id) || null;
+    const base = beamBase(el, ctx), { ex, ey, P, st, c, supInfo, dl, joints } = base, fit = fitOf(ctx)?.get(el.id) || null, adj = fit || FLAT, aside = asideOf(ctx)?.get(el.id) || null;
     info.supports = supInfo; info.ex = ex;
     const layer = (role) => {
-      const spec = el[role], hookDir = role === 'bot' ? 1 : -1, w = beamLayer(el, ctx, base, role, adj, aside?.[role].moved.length ? aside[role].ys : null), { b, ys, yMax, zc, nUse, clear, o, share, lapReq, lapUse, hk, room, legV, runs } = w;
+      const spec = el[role], hookDir = role === 'bot' ? 1 : -1, w = beamLayer(el, ctx, base, role, adj, aside?.[role].moved.length ? aside[role].ys : null), { b, ys, zc, nUse, spacing, clear, o, lapUse, hk, room, legV, runs, perBar } = w;
       if (w.refused) setIssues.push({ where: role, ...w.refused });
       const rcB = bend(b, 'main').rc;
       runs.forEach((r) => noteIssues(r.issues, role));
@@ -484,42 +537,46 @@ function made(el, ctx) {
           C.add(role, spec.bar, shape, pts, rcB, { piece: k });
         });
       }
-      ys.forEach((y, bi) => runs[bi].centres.forEach((cx) => {
-        noteLap({ role, bar: spec.bar, req: lapReq.value, provided: lapUse, auto: !(el.lap[role] > 0), clause: lapReq.clause, terms: lapReq.terms, kind: 'tension', noLap: lapReq.noLap, share }, cx);
-        if (!sideBySide) marks.push(...lapMarks(LP.draw, P(cx - lapUse / 2, y, zc), P(cx + lapUse / 2, y, zc), ey, 1.5 * b.db));
+      ys.forEach((y, bi) => runs[bi].centres.forEach((cx, j) => {
+        const q = perBar[bi][j];
+        noteLap({ role, bar: spec.bar, req: q.req.value, provided: q.use, auto: !(el.lap[role] > 0), clause: q.req.clause, terms: q.req.terms, kind: 'tension', noLap: q.req.noLap, share: q.share }, cx, bi);
+        if (!sideBySide) marks.push(...lapMarks(LP.draw, P(cx - q.use / 2, y, zc), P(cx + q.use / 2, y, zc), ey, 1.5 * b.db));
       }));
       if (w.inJoint) (info.lapJoint ||= []).push(role);
       // anchorage into each support
       for (const i of [0, 1]) {
         const s = supInfo[i];
-        const ends = ys.map((y) => P(i ? x1 : x0, y, zc)), zs = [zc, zc + hookDir * legV].map((z) => P(0, 0, z)[2]);   // the hook stands between these two levels
+        const ends = ys.map((y) => P(i ? w.x1 : w.x0, y, zc)), zs = [zc, zc + hookDir * legV].map((z) => P(0, 0, z)[2]);   // the hook stands between these two levels
         const F2 = hk ? hookFactors(S, { db: b.db, n: nUse, spacing: clear + b.db, core: coreAt(ctx.elements || [], { ends, z: [Math.min(...zs), Math.max(...zs)], ey, into: mul(ex, i ? -1 : 1), db: b.db, tie: (n) => bars.get(n)?.db || 0 }) }) : null;
         const req = hk ? hookDevelop(b, F2 ? { ...o, ...F2 } : o) : develop(b, o);
         const avail = s.len > 0 ? s.len - c - st.db : null;
         anchors.push({ role, end: i, bar: spec.bar, req: req.value, provided: avail, hooked: hk, clause: req.clause, terms: req.terms, col: s.col || null, legShort: hk && hookLegOut(b) > room + 1e-6, ...(F2 ? { why: F2.why } : {}) });
       }
-      info[role] = { ys, z: zc, clear, bar: spec.bar, n: nUse, leg: hk ? legV + b.db / 2 : 0, spacing: nUse > 1 ? (aside?.[role].moved.length ? clear + b.db : (2 * yMax) / (nUse - 1)) : 0, x0, x1, lapL: lapUse, o: P(0, 0, zc) };   // leg: what a hook adds to its piece; x0, x1, lapL, o: where a lap may go and the bar's axis (MW.631 lap grip)
+      info[role] = { ys, z: zc, clear, bar: spec.bar, n: nUse, leg: hk ? legV + b.db / 2 : 0, spacing, x0: w.x0, x1: w.x1, lapL: lapUse, o: P(0, 0, zc), across: ey, centres: runs.map((r) => r.centres) };   // leg: what a hook adds to its piece; x0, x1, lapL, o: where a lap may go and the bar's axis (MW.631 lap grip)
     };
     const bb = bars.get(el.bot.bar), tb = bars.get(el.top.bar);
     layer('bot');
     layer('top');
     if (el.skin.n > 0) {
-      const { b: sb, y, zs, req, lapUse, run, aside, inJoint } = skinLayer(el, ctx, base, adj); if (inJoint) (info.lapJoint ||= []).push('skin');
-      noteIssues(run.issues, 'skin');
-      for (const z of zs) for (const yy of [-y, y]) {
+      const { b: sb, y, zs, req, lapUse, runs, aside, inJoint } = skinLayer(el, ctx, base, adj); if (inJoint) (info.lapJoint ||= []).push('skin');
+      let skinNo = 0;
+      for (const [i, z] of zs.entries()) for (const yy of [-y, y]) {
+        const run = runs[i]; noteIssues(run.issues, 'skin');
         run.pieces.forEach((pc, k) => { const q = yy - Math.sign(yy) * aside(k); C.add('skin', el.skin.bar, 'S', [P(pc.s, q, z), P(pc.e, q, z)], bend(sb, 'main').rc, { piece: k }); });
-        run.centres.forEach((cx) => noteLap({ role: 'skin', bar: el.skin.bar, req: req.value, provided: lapUse, auto: true, clause: req.clause, terms: req.terms, kind: 'tension', noLap: req.noLap, share: 100 }, cx));
+        run.centres.forEach((cx) => noteLap({ role: 'skin', bar: el.skin.bar, req: req.value, provided: lapUse, auto: true, clause: req.clause, terms: req.terms, kind: 'tension', noLap: req.noLap, share: 100 }, cx, skinNo));
+        skinNo++;
       }
       info.skin = { zs };
     }
     // stirrups
     const rcS = bend(st, 'tie').rc, tail = hookTail(st, el.stir.hook, S.code, 'tie');
     const wc = el.w - 2 * c - st.db, hc = el.h - 2 * c - st.db - adj.drop - adj.raise, rules = { ends: el.stir.ends.rule, mid: el.stir.rule }, first = el.stir.first, spans = spansOf(supInfo[0].near, supInfo[1].near, joints);
+    const full = (x) => !((dl[0] && x < dl[0].face + c + st.db / 2 - 0.5) || (dl[1] && x > dl[1].face - c - st.db / 2 + 0.5));   // MW.1506: none in a nib
     const sets = spans.map(([s0, s1]) => {   // between the faces of each clear span; one of them alone where there is no room for two
       const a = s0 + first, b = s1 - first, L = base.F.L;
       if (joints.length && b - a < st.db + 25) { const x = b < a && s1 >= L - 1e-6 ? Math.min((s0 + s1) / 2, L - c - st.db / 2) : b < a && s0 <= 1e-6 ? Math.max((s0 + s1) / 2, c + st.db / 2) : (s0 + s1) / 2; return { a: x, b: x, xs: x - st.db / 2 >= s0 - 1e-6 && x + st.db / 2 <= s1 + 1e-6 ? [x] : [] }; }   // at the end of the beam its cover stays free
       return { a, b, xs: stations(a, b, el.stir.ends.len, el.stir.ends.s, el.stir.s, rules, st.db, setIssues) };
-    }), xs = sets.flatMap((q) => q.xs);
+    }).map((q) => ({ ...q, xs: q.xs.filter(full) })), xs = sets.flatMap((q) => q.xs);
     for (const x of xs) {
       const pts = closedTie(P(x, 0, (adj.raise - el.h - adj.drop) / 2), ex, ey, base.F.ez, wc, hc, tail.value + rcS * Math.tan((el.stir.hook === 90 ? 45 : 67.5) * Math.PI / 180), st.db, el.stir.hook, rcS);
       C.add('stir', el.stir.bar, el.stir.hook === 90 ? 'T90' : 'T', pts, rcS);
@@ -571,7 +628,7 @@ function made(el, ctx) {
       });
     }
     pos.forEach(([x, y], bi) => runs[bi].centres.forEach((cz) => {
-      noteLap({ role: 'long', bar: el.long.bar, req: lapReq.value, provided: lapUse, auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind, noLap: lapReq.noLap, share }, cz);
+      noteLap({ role: 'long', bar: el.long.bar, req: lapReq.value, provided: lapUse, auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind, noLap: lapReq.noLap, share }, cz, bi);
       if (!sideBySide) { const side = Math.abs(x) >= Math.abs(y) ? ey : ex; marks.push(...lapMarks(LP.draw, P(x, y, cz - lapUse / 2), P(x, y, cz + lapUse / 2), side, 1.5 * lb.db)); }
     }));
     info.ownLaps = [...laps]; const next = el.rise || begin || frameOf(el, S) || (ctx.elements || []).some((x) => x.start) ? startersOver(el, ctx) : null, past = next?.start && next.start <= next.z1 - next.z0 - SHORT ? next.start : 0;
@@ -584,7 +641,8 @@ function made(el, ctx) {
     // the closed tie at each height; the bars between the corners: their crossties, and which of them are held
     if (frameOf(el, S) && S.code !== 'ec2') { const all = joints.length ? joints : jointsOfColumn(el, ctx, { placesOf: placesOf(ctx), levelsOf: (b) => levelsOf(b, ctx) }); info.frame = { ...clearParts(all, H), beams: all.length > 0 }; }
     const xs = spread(-xm, xm, el.long.nw), ys = spread(-ym, ym, el.long.nd), shifted = sideBySide && kMax > 1 ? pos.map(([x, y]) => { const v = inward(x, y); return { x: x + v[0] * lb.db, y: y + v[1] * lb.db, db: lb.db }; }) : [];
-    const cage = (at) => columnCage({ P, ex, ey, ez, el, lb, tb, rc: rcS, tail: tail.value, code: S.code, xs, ys, clear: [clearW, clearD], bars: [...pos.map(([x, y]) => ({ x, y, db: lb.db })), ...shifted], hi: el.top === 'hook' ? H - c - lb.db / 2 - rcB : H, zs: at, K });
+    const gaps = [clearW, clearD, S.code === 'ec2' ? lb.db : 0];
+    const cage = (at) => columnCage({ P, ex, ey, ez, el, lb, tb, rc: rcS, tail: tail.value, code: S.code, xs, ys, clear: gaps, bars: [...pos.map(([x, y]) => ({ x, y, db: lb.db })), ...shifted], hi: el.top === 'hook' ? H - c - lb.db / 2 - rcB : H, zs: at, K });
     if (joints.length) {   // the clear heights with their own end zones, and between them the joints with the beams
       const over = startersOver(el, ctx), on = columnsAbove(el, ctx.elements), limit = S.code === 'ec2' ? Infinity : Math.min(16 * lb.db, 48 * tb.db, el.w, el.d);
       info.runs = tieRuns(el, joints, { H, s: Math.min(JOINT_S, el.ties.s, limit), first: el.ties.first, deep: (cage([H / 2]).X?.deep || 0) + tb.db / 2, dt: tb.db, open: S.jointTies === 'open' && S.code !== 'ec2', next: over ? H + over.ties.first : null, on: on.length > 0, cap: topOfTies(el, { H, over: on, K, lb, rc: rcB, dt: tb.db }), clear: (from, to, a, b) => lay(a, b) });
@@ -593,19 +651,26 @@ function made(el, ctx) {
     if (K) info.crank = K;
     const { closed, X, size, cover } = cage(zs); if (K?.shift) info.crankCover = cover; for (const pts of closed) C.add('tie', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', pts, rcS);
     info.cross = (X?.ties || []).map((q) => ({ ...q, group: q.ring ? C.add('hoop', el.ties.bar, el.ties.hook === 90 ? 'T90' : 'T', q.pts, rcS) : C.add('cross', el.ties.bar, el.ties.inner?.ends === 135 ? 'X135' : 'X', q.pts, rcS) }));
-    info.held = X || { want: { w: [], d: [] }, held: { w: [], d: [] }, free: { w: freeBars(xs.length, clearW, []), d: freeBars(ys.length, clearD, []) }, fit: {}, rings: {}, bent: [], stack: 0, top: null };
-    info.crossGaps = [clearW, clearD]; info.stations = zs; info.setIssues = setIssues.filter((q, i) => !joints.length || setIssues.findIndex((x) => x.where === q.where && x.code === q.code) === i); info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.zoneLen = zoneReach(zs, el.ties.ends.len);
+    info.held = X || { want: { w: [], d: [] }, held: { w: [], d: [] }, free: { w: freeBars(xs.length, clearW, [], gaps[2]), d: freeBars(ys.length, clearD, [], gaps[2]) }, fit: {}, rings: {}, bent: [], stack: 0, top: null };
+    info.crossGaps = gaps; info.stations = zs; info.setIssues = setIssues.filter((q, i) => !joints.length || setIssues.findIndex((x) => x.where === q.where && x.code === q.code) === i); info.trueS = trueSpacing(zs, el.ties.first, H - el.ties.first, el.ties.ends.len); info.zoneLen = zoneReach(zs, el.ties.ends.len);
     if (joints.length) { const set = info.runs.parts.filter((p) => p.zs.length > 1), seen = set.map((p) => trueSpacing(p.zs, p.zs[0], p.zs.at(-1), el.ties.ends.len)), most = (k) => Math.max(0, ...seen.map((q) => q[k])); info.trueS = { ends: most('ends'), mid: most('mid') }; info.zoneLen = Math.min(...set.map((p) => zoneReach(p.zs, el.ties.ends.len))); if (!set.length) info.zoneLen = 0; }
     info.positions = pos; info.clear = Math.min(clearW, clearD); info.lap = { req: lapReq, use: lapUse }; info.tail = tail; info.tieRoom = tieRoom(tb, el.ties.hook, ...size, tail.value, rcS); info.tieSide = tieSide(tb, ...size, rcS);
   } else {
     panelBars(el, ctx, C, laps, info, { LP, marks, noteIssues, noteLap, withShare, sideBySide, setIssues });
     info.setIssues = setIssues;
   }
-  return { groups: C.list, laps, anchors, body: bodyOf(el), info, marks, lapIssues };
+  if (placed) placedBars(el, placed, C, ctx, el.kind === 'beam' ? beamFrame(el) : columnFrame(el));
+  return { groups: C.list, laps, anchors, body: bodyOf(el, placed), info, marks, lapIssues };
 }
 
-/** The concrete body: a box (o = a corner, ex, ey, ez, size) and, for slabs and walls, the openings in panel coordinates. */
-export function bodyOf(el) {
+/** The concrete body: a box (o = a corner, ex, ey, ez, size) and, for slabs and walls, the openings in panel coordinates. A member with a placed
+ *  detail (MW.1506) also has `solids` (prisms) and, for a dapped beam, `profile`; the box stays for callers that want the box. */
+export function bodyOf(el, placed = null) {
+  const box = boxOf(el);
+  const more = placed && (el.kind === 'beam' || el.kind === 'column') ? placedBody(el, placed, el.kind === 'beam' ? beamFrame(el) : columnFrame(el)) : null;
+  return more ? { ...box, ...more } : box;
+}
+function boxOf(el) {
   if (el.kind === 'beam') { const F = beamFrame(el); return { o: add(add(el.a, mul(F.ey, -el.w / 2)), mul(F.ez, -el.h)), ex: F.ex, ey: F.ey, ez: F.ez, size: [F.L, el.w, el.h] }; }
   if (el.kind === 'column') { const F = columnFrame(el); return { o: add(add(F.o, mul(F.ex, -el.w / 2)), mul(F.ey, -el.d / 2)), ex: F.ex, ey: F.ey, ez: F.ez, size: [el.w, el.d, F.H] }; }
   const F = panelFrame(el);
@@ -691,7 +756,7 @@ function panelBars(el, ctx, C, laps, info, W) {
             C.add(roleOf(ly, dir, wall), spec.bar, 'S', pts, rcB, { piece: k });
           });
           run.centres.forEach((cx) => {
-            noteLap({ role: roleOf(ly, dir, wall), bar: spec.bar, req: lapReq.value, provided: lapUse, auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind: 'tension', noLap: lapReq.noLap, share }, cx);
+            noteLap({ role: roleOf(ly, dir, wall), bar: spec.bar, req: lapReq.value, provided: lapUse, auto: !(el.lap > 0), clause: lapReq.clause, terms: lapReq.terms, kind: 'tension', noLap: lapReq.noLap, share }, cx, i);
             if (!sideBySide) {
               const a0 = dir === 'u' ? P(cx - lapUse / 2, q, n) : P(q, cx - lapUse / 2, n), a1 = dir === 'u' ? P(cx + lapUse / 2, q, n) : P(q, cx + lapUse / 2, n);
               marks.push(...lapMarks(LP.draw, a0, a1, dir === 'u' ? ev : eu, 1.5 * b.db));
@@ -836,6 +901,7 @@ export function checkElement(el, res, ctx) {
   const B = (n) => bars.get(n);
   if (el.bars === 'imported') return [note('imported', 'imported', ''), ...(frameOf(el, S) ? [{ ...note('frame', el.kind === 'beam' ? 'frame-b-file' : 'frame-file', ''), ask: true }] : [])];
   const cl = (a, e) => (aci ? ACI + ' ' + a : EC2 + ' ' + e);
+  (res.body.issues || []).forEach((q, i) => out.push({ id: 'placed:' + q.code + ':' + i, code: q.code, clause: '', status: 'fail', severity: 'warning', vars: q.vars }));   // MW.1506
   // laps and anchorage, every code
   res.laps.forEach((l, i) => {
     const id = 'lap:' + l.role + ':' + i;
@@ -843,7 +909,11 @@ export function checkElement(el, res, ctx) {
     out.push(mk(id, 'lap', l.clause, l.provided, l.req, '>=', 'mm', { role: l.role, bar: l.bar, at: l.at, kind: l.kind, auto: l.auto ? 1 : 0 }));
   });
   // MW.501: a lap that cannot keep out of its zone (reported with its place), a piece over the stock length, a typed place outside the bars
-  ((res.info && res.info.setIssues) || []).forEach((q, i) => out.push({ id: 'setout:' + q.where + ':' + i, code: 'setout-' + q.code, clause: '', status: 'fail', severity: 'warning', vars: { role: '', zone: '', ...(q.where === 'ends' || q.where === 'middle' ? { zone: q.where } : { role: q.where }), ...q.vars } }));   // MW.586: a refused rule
+  ((res.info && res.info.setIssues) || []).forEach((q, i) => out.push({ id: 'setout:' + q.where + ':' + i, code: (q.beam ? 'setout-beam-' : 'setout-') + q.code, clause: '', status: 'fail', severity: 'warning', vars: { role: '', zone: '', ...(q.where === 'ends' || q.where === 'middle' ? { zone: q.where } : { role: q.where }), ...q.vars } }));   // MW.586: a refused rule
+  if (el.kind === 'beam') for (const role of ['top', 'bot']) {   // MW.1410: own places of bars the layer no longer has
+    const gone = el.lapPlan?.by?.[layerKey(role)]?.gone;
+    if (gone) out.push({ id: 'lapgone:' + role, code: 'lap-bar-gone', clause: '', status: 'fail', severity: 'warning', vars: { role, bars: gone.map((i) => i + 1).join(', ') } });
+  }
   (res.lapIssues || []).forEach((q, i) => out.push({ id: 'lapplan:' + q.code + ':' + q.role + ':' + i, code: q.code, clause: '', status: 'fail', severity: 'warning', vars: { role: q.role, at: q.at, zfrom: q.from, zto: q.to, len: q.len, stock: q.stock } }));
   res.anchors.forEach((a) => {
     const id = 'anchor:' + a.role + ':' + a.end;
@@ -901,7 +971,9 @@ export function checkElement(el, res, ctx) {
       out.push(mk('rho-max', 'as-max', EC2 + ' 9.5.2 (3)', Ast, 0.04 * Ag, '<=', 'mm²', {}));
       out.push(mk('bar-min', 'bar-min', EC2 + ' 9.5.2 (1)', lb.db, 8, '>=', 'mm', {}));
       out.push(mk('nbars', 'nbars', EC2 + ' 9.5.2 (4)', n, 4, '>=', 'bars', {}));
-      if (el.long.nw > 2 || el.long.nd > 2) out.push(note('held', 'held-ec', ''));   // its own rule was not read
+      // 9.5.3 (6): no bar more than 150 mm from a held one, by what is really drawn. It speaks of bars in the compression zone: here every side of the column is one
+      const { free, held } = info.held, far = Math.max(farFromHeld(el.long.nw, info.crossGaps[0] + lb.db, held.w).far, farFromHeld(el.long.nd, info.crossGaps[1] + lb.db, held.d).far);
+      if (far) out.push({ id: 'crossties', code: 'not-held-ec', clause: EC2 + ' 9.5.3 (6)', status: 'fail', severity: 'warning', req: { op: '<=', value: 150, unit: 'mm' }, found: { value: r1(far), unit: 'mm' }, vars: { which: which(free) } });
       out.push(mk('clear', 'clear', EC2 + ' 8.2 (2)', info.clear, Math.max(20, lb.db), '>=', 'mm', { role: 'long', bar: el.long.bar }));
       const smax = Math.min(20 * lb.db, Math.min(el.w, el.d), 400);
       out.push(mk('tie-s', 'tie-s', EC2 + ' 9.5.3 (3)', el.ties.rule ? info.trueS.mid || el.ties.s : el.ties.s, smax, '<=', 'mm', { zone: 'middle' }));
@@ -909,6 +981,7 @@ export function checkElement(el, res, ctx) {
       out.push(mk('tie-zone', 'tie-zone', EC2 + ' 9.5.3 (4)', info.zoneLen, Math.max(el.w, el.d), '>=', 'mm', {}));
       out.push(mk('tie-size', 'tie-size', EC2 + ' 9.5.3 (1)', tb.db, Math.max(6, lb.db / 4), '>=', 'mm', { bar: el.ties.bar }));
     }
+    if (info.cross.length && !info.held.top && !info.held.free.w.length && !info.held.free.d.length) out.push({ id: 'crossties', code: 'crossties-ok', clause: cl('25.7.2.3', '9.5.3 (6)'), status: 'ok', severity: 'warning', vars: {} });
     // the bars from below: a footing's starters or the column under this one
     const below = startersBelow(el, ctx);
     const say = { H: el.z1 - el.z0, stations: info.stations, aci, clause: (a) => ACI + ' ' + a, name: (id) => ctx.names?.get(id) || id, mk, note }, under = below?.from === 'column' && (ctx.elements || []).find((c) => c.id === below.id);

@@ -14,13 +14,14 @@
  */
 import { DIM_DEFAULTS, cleanDims } from './dim-style.js';
 
-export const NEST_DEFAULTS = Object.freeze({ stock: [6000, 12000], kerf: 3, trim: 0, keep: 500 });
+export const NEST_DEFAULTS = Object.freeze({ stock: [6000, 12000], kerf: 3, trim: 0, keep: 500, sheet: Object.freeze([3000, 1500]) });
 export function cleanNest(o) {
   const st = (Array.isArray(o?.stock) ? o.stock : []).map(Number).filter((x) => x >= 100 && x <= 30000).slice(0, 8);
   const nb = (x, lo, hi, d) => (Number.isFinite(Number(x)) && Number(x) >= lo && Number(x) <= hi ? Number(x) : d);
+  const sh = (Array.isArray(o?.sheet) ? o.sheet : []).map(Number), ownSheet = sh.length === 2 && sh.every((x) => x >= 100 && x <= 30000) && sh.join() !== NEST_DEFAULTS.sheet.join();   // the plate sheets of the cut list; said only when it is another size
   return { stock: st.length ? st : [...NEST_DEFAULTS.stock], kerf: nb(o?.kerf, 0, 20, 3), trim: nb(o?.trim, 0, 500, 0), keep: nb(o?.keep, 0, 30000, 500),
     stockBy: typeof o?.stockBy === 'string' ? o.stockBy.slice(0, 300) : '',
-    splice: o?.splice === true, spliceMin: nb(o?.spliceMin, 100, 10000, 1000), spliceGap: nb(o?.spliceGap, 0, 20, 0), spliceNot: typeof o?.spliceNot === 'string' ? o.spliceNot.slice(0, 200) : '' };
+    splice: o?.splice === true, spliceMin: nb(o?.spliceMin, 100, 10000, 1000), spliceGap: nb(o?.spliceGap, 0, 20, 0), spliceNot: typeof o?.spliceNot === 'string' ? o.spliceNot.slice(0, 200) : '', ...(ownSheet ? { sheet: sh } : {}) };
 }
 
 export const SETUP_KEYS = Object.freeze(['paper', 'block', 'asmDims', 'layout', 'sections', 'below', 'approval', 'places', 'nest', 'dims']);

@@ -18,7 +18,7 @@
  * turned over (I, tube, plate: about v; channel: about u; equal angle: about its diagonal), so the image is the same
  * profile placed the other way round — holes and copes follow (flange hole offsets change side, a channel's top and
  * bottom swap). Connections are not stored geometry: they follow their members. Returns
- *   { members, footings, connections (moved only with some of their members), notes[] }.
+ *   { members, footings, stairs, hand (bars placed by hand), connections (moved only with some of their members), notes[] }.
  * A pipe rack or platform whose every member moves goes along whole: its record is moved too, and with it its deck, guard rails and ladders.
  * Members that move without the rest of theirs (or lean) are detached from it, and a note says how many; plantMoves tells which, to ask first.
  *
@@ -36,6 +36,7 @@ import { mirrorOutline } from './plate.js';
 import { isPartCut, turnPartCut } from './part-cuts.js';
 import { ownerOf, lineIn, reseat, bare } from './hand-welds.js';
 import { mirrorPreps } from './prep.js';   // FX.1153
+import { mirrorEdgeWeld } from './edge-weld.js';   // FX.1358
 import { boltsWith } from './bolt-holes.js';
 import { isGenTag } from './gen-kinds.js';
 import { genMoves, moveGen, printsOf } from './gen-make.js';   // the forms of the generators follow their steel
@@ -263,6 +264,16 @@ function movePlant(tx, p, xf, turn) {
   return lost;
 }
 
+/** MW.1513: the frame (and set path) of a placed bar through a transform. */
+export function movedHand(b, xf) {
+  const p = (q) => cleanPt(applyPt(xf, q)), d = (v) => applyDir(xf, v);
+  // MW.1645: a bar's third coordinate is along x × y, which a mirror turns round
+  const mirrored = xf.det < 0 && !b.set && b.shape === 'K' && b.pts.some((q) => q.length === 3);
+  // MW.1656: a crank square to the bar's plane is along that third direction too
+  const cranks = xf.det < 0 && !b.set && b.cranks?.some((c) => Math.abs(c.side) === 2) ? { cranks: b.cranks.map((c) => (Math.abs(c.side) === 2 ? { ...c, side: -c.side } : c)) } : {};
+  return { ...cranks, ...(mirrored ? { pts: b.pts.map((q) => [q[0], q[1], -q[2] + 0]) } : {}), frame: { o: p(b.frame.o), x: d(b.frame.x), y: d(b.frame.y) }, ...(b.set ? { set: { ...b.set, path: b.set.path.map(p), side: xf.det < 0 ? -b.set.side : b.set.side } } : {}) };
+}
+
 /**
  * Moves / rotates / mirrors every member and footing in refs, inside a model.change (tx). Connections in refs are
  * ignored (they follow their members); connections joining a moved and a staying member are counted.
@@ -282,7 +293,7 @@ export function transformRefs(tx, state, refs, xf) {
   // the steel as cut, before anything moves: only when a hole has to be measured from a piece's other end
   const isUnequal = (prof) => prof?.kind === 'L' && prof.h !== undefined && prof.h !== prof.b, endForEnd = (prof) => isUnequal(prof) || prof?.kind === 'Z';
   const { whole, loose, gens } = plantMoves(state, refs, xf), printed = new Map(gens.map((g) => [g.id, printsOf(state, g)]));
-  const bolts = boltsWith(state, memberIds).map((b) => b.id);   // the bolts put in one by one that go through this steel only
+  const bolts = boltsWith(state, memberIds).filter((b) => !memberIds.has(b.on)).map((b) => b.id);   // the bolts put in one by one that go through this steel only; one tied to a plate of it goes with that (moveTied)
   let made = null;   // the steel before the edit
   if (xf.det < 0 && state.members.some((m) => memberIds.has(m.id) && (m.holes.length || m.cuts.some(isPartCut)) && endForEnd(getProfile(m.profile, state.profiles)))) { try { made = build(state).byId; } catch { /* a model that does not build: the lines' own lengths */ } }
   // a mirror image turns a part's own axes over: a weld put in by hand is found again where its line's image is
@@ -301,7 +312,9 @@ export function transformRefs(tx, state, refs, xf) {
     const prof = getProfile(m.profile, state.profiles);
     const out = transformMember(m, xf, prof?.kind, isUnequal(prof), made?.get(m.id)?.length);
     if (out.note === 'angle-offset' && prof) angleShift(m, prof, out, xf);
-    tx.updateMember(m.id, { start: out.start, end: out.end, rotation: out.rotation, position: out.position, holes: out.holes, cuts: out.cuts, ...(out.curve ? { curve: out.curve } : {}),
+    // FX.1358: a mirrored plate's edge welds are renumbered from its shape before the mirror
+    if (xf.det < 0 && prof?.kind === 'PL') for (const w of (state.edgeWelds || []).filter((q) => q.on === m.id)) tx.updateEdgeWeld(w.id, mirrorEdgeWeld(w, { outline: m.outline, length: Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], m.end[2] - m.start[2]), profile: prof }));
+    tx.updateMember(m.id, { rigid: true, start: out.start, end: out.end, rotation: out.rotation, position: out.position, holes: out.holes, cuts: out.cuts, ...(out.curve ? { curve: out.curve } : {}),
       ...(xf.det < 0 && m.shell ? { shell: mirrorShell(m.shell) } : {}),   // shell.js: the other hand
       ...(xf.det < 0 && m.outline ? { outline: mirrorOutline(m.outline), rigid: true } : {}),
       ...(xf.det < 0 && m.preps?.length && !['C', 'L'].includes(prof?.kind) ? { preps: mirrorPreps(m.preps, m.outline?.pts?.length || 4, !!m.outline) } : {}) });   // FX.1153: the edges follow the mirrored outline   // FX.852: the outline turns over with its holes
@@ -309,6 +322,8 @@ export function transformRefs(tx, state, refs, xf) {
     if (out.turned) turned.add(m.id);
     n++;
   }
+  // FX.1358: what is tied to a plate goes through the same transform as the plate
+  tx.moveTied?.(memberIds, (p) => cleanPt(applyPt(xf, p)), (d) => applyDir(xf, d).map((v) => Math.round(v * 1e6) / 1e6 + 0));
   if (tx.s?.analysis?.supports?.some((x) => x.on && memberIds.has(x.on.member))) {   // the supports of the analysis turn with their members (analysis-held.js)
     const of = (list) => new Map(list.filter((m) => memberIds.has(m.id)).map((m) => [m.id, m])), q = turnHeld(tx.s.analysis.supports, [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((e) => applyDir(xf, e)), was, of(tx.s.members), turned);
     if (q.supports !== tx.s.analysis.supports) tx.s.analysis = { ...tx.s.analysis, supports: q.supports };
@@ -355,6 +370,14 @@ export function transformRefs(tx, state, refs, xf) {
       return { ...w, at: by ? reseat(w, part, path.map((p) => add(p, by)), m) : at };
     }));
   }
+  // MW.1513: a placed bar or set: its frame and its path go through the same transform
+  const handIds = new Set(refs.filter((r) => r.kind === 'rchand').map((r) => r.id));
+  let nb = 0;
+  for (const b of state.rc?.placed || []) {
+    if (!handIds.has(b.id)) continue;
+    tx.updatePlaced(b.id, movedHand(b, xf));
+    nb++;
+  }
   let split = 0;
   for (const c of state.connections) {
     const parts = membersOf(c);
@@ -362,7 +385,7 @@ export function transformRefs(tx, state, refs, xf) {
     if (moved && moved < parts.length) split++;
   }
   if (split) notes.push({ key: 'xf.note.split', n: split });
-  return { members: n, footings: nf, stairs: ns, connections: split, notes };
+  return { members: n, footings: nf, stairs: ns, hand: nb, connections: split, notes };
 }
 
 const middleOf = (p) => toWorld(p.frame, p.length / 2, 0, 0, p.voff || 0);
@@ -381,8 +404,12 @@ export function ghostLines(state, refs, base) {
     (f.peds || []).forEach((_, n) => { const q = pedSeat(f, n), r = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [q.x + c * i * q.L / 2 - s * j * q.B / 2, q.y + s * i * q.L / 2 + c * j * q.B / 2, q.top]); for (let i = 0; i < 4; i++) out.push([rel(r[i]), rel(r[(i + 1) % 4])]); });
   }
   for (const x of state.stairs || []) if (ids.has('stair:' + x.id)) out.push(...stairOutline(x).map(([a, b]) => [rel(a), rel(b)]));
+  for (const g of state.rc?.placed || []) if (ids.has('rchand:' + g.id)) { const q = handPoints(g); for (let i = 1; i < q.length; i++) out.push([rel(q[i - 1]), rel(q[i])]); }   // MW.1513
   return out;
 }
+/** MW.1513: the line a placed bar or set is drawn and moved by: a set's path, a single bar's first leg. */
+export const handPoints = (b) => (b.set ? b.set.path : [b.frame.o, b.frame.o.map((v, i) => v + b.frame.x[i] * (b.dims.A || 500))]);
+
 /** A stair as lines: its plan rectangle at the foot (width × run) and the climb up its middle. */
 export function stairOutline(x) {
   if (x.gen === 3) return outline3(x).lines;
@@ -402,6 +429,7 @@ export function selectionCenter(state, refs) {
   for (const m of state.members) if (ids.has('member:' + m.id)) { take(m.start); take(m.end); }
   for (const f of state.footings) if (ids.has('footing:' + f.id)) take([f.x, f.y, f.top]);
   for (const x of state.stairs || []) if (ids.has('stair:' + x.id)) for (const [a, b] of stairOutline(x)) { take(a); take(b); }
+  for (const g of state.rc?.placed || []) if (ids.has('rchand:' + g.id)) handPoints(g).forEach(take);   // MW.1513
   if (!Number.isFinite(x0)) return null;
   return [clean((x0 + x1) / 2), clean((y0 + y1) / 2), clean(z0)];
 }

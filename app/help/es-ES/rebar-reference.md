@@ -2,7 +2,7 @@
 title: Referencia de armadura
 summary: Diámetros de barra, dimensiones de ganchos, códigos de forma, longitudes de corte y columnas de la tabla de doblado que usa DetailCraft.
 keywords: armadura, diámetros de barra, ganchos, diámetro de doblado, códigos de forma, longitud de corte, tabla de doblado, lista de barras, astm a615, aci 318
-from: e213073f
+from: cdb0da53
 ---
 
 ## Diámetros de barra
@@ -46,13 +46,17 @@ Si el gancho de una barra de parrilla no cabe en el canto de la zapata dentro de
 
 ## Formas
 
-Las barras de las parrillas y los arranques de una zapata tienen tres formas. La tabla de doblado las imprime con los códigos de DetailCraft, como tipos de ACI 315 o como códigos de forma de BS 8666: elija **Códigos de forma de la tabla de doblado** en [Ajustes de DetailCraft](topic:settings) ({{ui:Armadura}}).
+Las barras de las parrillas y los arranques de una zapata usan tres de las formas de abajo: S, L y U. La tabla de doblado las imprime con los códigos de DetailCraft, como tipos de ACI 315 o como códigos de forma de BS 8666: elija **Códigos de forma de la tabla de doblado** en [Ajustes de DetailCraft](topic:settings) ({{ui:Armadura}}).
 
 | Código | Forma | Dimensiones |
 |---|---|---|
 | S | Recta | A = longitud |
 | L | Una curva de 90° | A = pierna principal, B = pierna del gancho, ambas de extremo a extremo |
 | U | Dos curvas de 90° hacia el mismo lado | A = central, B y C = las dos patillas, de extremo a extremo |
+| T | Cerco cerrado con dos ganchos de 135° | A = anchura y B = altura, por fuera; C = el extremo recto del gancho |
+| K | Cualquier otro doblez | A, B, C … = las ramas, de eje a eje, hasta donde se cortarían; una barra colocada a mano puede dar a cada esquina su propio radio y puede salirse de un plano |
+
+Estas cinco son las formas de una [barra colocada a mano](topic:reinforced-concrete#bars-placed-by-hand-and-sets-along-a-path). Sus dobleces son los de la misma barra en un elemento de hormigón, y su longitud de corte se calcula igual. Una barra colocada también puede tener [un gancho o una pieza en cada extremo, y quiebros](topic:reinforced-concrete#ends-cranks-flip-and-split); los ganchos y los quiebros suman a la longitud de corte.
 
 Las barras de parrilla con {{ui:Ganchos en los extremos}} activado son U; sin él, son S. Las barras de arranque con {{ui:Gancho en la parte inferior}} activado son L; sin él, son S.
 
@@ -97,6 +101,10 @@ Una barra más larga que la longitud comercial se corta en piezas que se solapan
 
 ## Columnas de la tabla de doblado
 
-La pestaña {{ui:Tabla de doblado}} y su CSV tienen estas columnas: Marca de barra, Tamaño, Forma, A (mm), B (mm), C (mm), Cantidad, Longitud de corte (mm), Longitud total (m), kg/m, Peso unitario (kg), Peso total (kg) y Utilizada para. La última fila totaliza la cantidad, la longitud y el peso.
+La pestaña {{ui:Tabla de doblado}} y su CSV tienen estas columnas: Marca de barra, Tamaño, Forma, A (mm), B (mm), C (mm), Cantidad, Longitud de corte (mm), Longitud total (m), Volumen (dm³), kg/m, Peso unitario (kg), Peso total (kg) y Utilizada para.
 
 En un proyecto que escribe sus listas de barras a la manera nueva siguen tres columnas: Elemento, Acero y Nota. La nota es para una barra cuya forma no se puede decir con las tres dimensiones.
+
+La columna de volumen y los totales por tamaño de barra están en la versión de laboratorio. El volumen es el del acero de todas las barras de una marca: el área de la barra (de la tabla de barras, o π d²/4 para un tamaño leído de un archivo que la tabla no tiene) por la longitud total. 1 dm³ es un litro, o 0.001 m³. Para las barras BS 4449, el volumen por 7850 kg/m³ da el peso; los pesos y áreas de ASTM son las cifras nominales publicadas, así que los dos difieren un poco.
+
+Después de las barras viene una línea de total por cada tamaño, del menor al mayor, con su cantidad, longitud total, volumen y peso, y luego el total general, que es la suma de esas líneas. Cada línea se redondea como se escribe, así que el total general puede diferir en 0.1 kg del peso de armado que muestra Propiedades. La hoja impresa de doblado muestra la misma columna de volumen y los mismos totales. Las piezas de extremo se listan en sus propias filas y no entran en los totales.

@@ -48,6 +48,7 @@ export function* clashRun({ state, built, marks = null, phases = null, rules, mo
   function together(a, b, kind) {
     if (a.group === 'ref' || b.group === 'ref') return false; const G = [a.group, b.group];
     if (G.includes('anchors') && G.some((g) => CAST.has(g))) { note('anchors'); return true; } if (G.includes('rebar') && G.some((g) => CAST.has(g))) { note('bars'); return true; } if (a.group === 'rebar' && b.group === 'rebar' && a.host === b.host) { note('bars'); return true; }
+    if (a.group === 'concrete' && b.group === 'concrete' && a.host === b.host) return true;   // a corbel on its column
     if (beside && a.role && b.role) { if ([a, b].some((p) => p.role === 'tie')) { note('bar-ties'); return true; } if ([a, b].every((p) => p.role === 'post' || p.role === 'foot')) { note('bar-laps'); return true; } }
     if ((a.lug && CAST.has(b.group)) || (b.lug && CAST.has(a.group))) { note('lug'); return true; } if (a.conn && a.conn === b.conn) return true;
     if (STEEL.has(a.group) && STEEL.has(b.group)) { meant ||= intended(state, built); return meant.has(a.part + '|' + b.part) || (a.stair && a.stair === b.stair); }

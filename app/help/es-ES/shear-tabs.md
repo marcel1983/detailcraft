@@ -2,7 +2,7 @@
 title: Cartelas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a un pilar o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, jácena, viga secundaria, viga de relleno, cartela prolongada, rigidizador, recorte, cartela de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviada, oblicua, inclinada, con pendiente, viga con ángulo, atornillada, conectar
-from: 5ca33ef6
+from: de4938ce
 ---
 
 Una cartela de cortante (placa simple, placa de aleta) es una placa soldada al pilar en taller; en obra, el alma de la viga se atornilla a ella con una fila vertical de tornillos. DetailCraft coloca la cartela, recorta la viga para dejarla libre del pilar, taladra los agujeros en la cartela y en el alma de la viga, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
@@ -33,7 +33,8 @@ Seleccione una cartela (púlsela, o un tornillo) para ver y cambiar sus ajustes.
 | Grupo de tornillos elevado en | 0 | 0 centra los tornillos en el canto de la viga |
 | Separación al pilar | 13 | Separación libre entre el pilar y la esquina más cercana de la viga |
 | Línea de tornillos desde la cara del pilar | 65 | A lo largo de la viga, desde la cara del pilar hasta los tornillos |
-| Agujeros ranurados en la placa, longitud | 0 | Longitud total de los agujeros de la cartela, ranurados a lo largo de la viga para poder desplazarla en obra; el diámetro del agujero es su ancho. 0 = redondos. Los agujeros de la viga siguen siendo redondos |
+| Agujeros ranurados en la placa, longitud | 0 | Longitud total de los agujeros de la cartela, para poder desplazar la viga en obra; el diámetro del agujero es su ancho. 0 = redondos. Los agujeros de la viga siguen siendo redondos |
+| Dirección de los rasgados | A lo largo de la viga | Hacia dónde van esos agujeros: a lo largo de la viga, o de arriba abajo. Elija un paso mayor que el agujero ranurado cuando van de arriba abajo |
 | Placa sobre el alma de la viga | Un lado | O el otro lado |
 | Placa elevada sobre sus tornillos | 0 | Cuando los tornillos no están en el centro de la placa; por debajo de 0 la baja |
 | Longitud del tornillo | 0 | Una longitud que se usa tal como se escribe, por ejemplo 38; 0 la calcula |

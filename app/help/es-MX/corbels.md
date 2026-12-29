@@ -2,20 +2,32 @@
 title: Revisiones de ménsulas
 summary: Revise una ménsula de concreto en una columna según ACI 318-19 16.5, con fricción por cortante, el acero principal de tensión, estribos cerrados y el apoyo bajo la placa, y vea su sección dibujada a escala. Una primera revisión para que un ingeniero la revise.
 keywords: ménsula, cartela, prefabricado, fricción por cortante, acero principal de tensión, estribos cerrados, placa de apoyo, columna, ACI 318-19, 16.5, 22.9, 22.8
-from: c4e8ad49
+from: 8eeac99c
 ---
 
 :::warning
 Son primeras revisiones para que un ingeniero las revise, no una aprobación de diseño. Las revisiones parten de las cargas mayoradas que usted escribe; no se revisan el anclaje de las barras principales, la columna en sí ni el detallado sísmico.
 :::
 
-La pestaña {{ui:Ménsulas}} revisa una ménsula de concreto en una columna. No coloca nada en el modelo 3D.
+La pestaña {{ui:Ménsulas}} revisa una ménsula de concreto en una columna. Una ménsula se puede escribir por sí sola, o colocar en una cara de una columna de concreto del modelo, donde se dibujan la ménsula y sus varillas (véase más abajo).
 
 ## Qué se escribe
 
 Presione {{ui:Agregar una ménsula}}. En {{ui:Geometría y cargas}} dé el ancho, el peralte en la cara de la columna h, el peralte en el borde exterior h1, el saliente, el recubrimiento, la distancia av de la cara de la columna al centro de la placa de apoyo, la carga vertical mayorada Vu y la fuerza hacia afuera Nuc en kN, y la placa. En {{ui:Materiales y barras}} dé las resistencias del concreto y de las barras, si el plano de cortante se cuela con la columna o va contra concreto endurecido y rugoso, y las barras principales y los estribos cerrados que eligió. El peralte d se toma de h, el recubrimiento y media barra principal, hasta las barras de arriba.
 
 Salvo que marque {{ui:La tensión está impedida por el detalle de apoyo}}, Nuc se toma como mínimo 0.2 Vu, y la línea lo dice cuando aumentó su dato.
+
+## Colocarla en una columna
+
+Agregue antes la columna en la pestaña {{ui:Concreto}}. En {{ui:En el modelo}} elija la columna, la cara y la altura de la superficie de apoyo (la parte superior de la placa de apoyo), y pulse {{ui:Colocar en una columna}}. Cuando un extremo rebajado ya colocado está sobre esa columna, su cara y su nivel se rellenan solos.
+
+- La cara de la columna da el ancho; escriba un ancho menor para usarlo. Las demás cifras quedan como usted las escribió.
+- La vista 3D muestra la ménsula (h junto a la columna, h1 en el frente), su placa de apoyo como una placa delgada, las varillas principales ancladas en la columna con un gancho hacia abajo, una varilla de montaje a lo ancho del frente y los estribos cerrados. Están en la lista de varillas. Haga clic en la ménsula para abrir esta pestaña en su registro.
+- Cuando el apoyo de un extremo rebajado ya colocado descansa sobre la placa (dentro de ella en planta, con niveles a menos de 5 mm), los dos quedan vinculados. {{ui:Tomar de la viga de apoyo}} copia el cortante Vu y la longitud de apoyo del extremo rebajado. Una viga más ancha que la placa, o una placa del extremo que sobresale de ella, aparece en {{ui:Problemas}}.
+- También aparecen una ménsula fuera de la altura de la columna, una verificación que no cumple y varillas que chocan con las de la columna. {{ui:Quitar del modelo}}, o eliminar la columna, deja el registro en esta pestaña.
+- La exportación IFC escribe la ménsula como un elemento propio (IfcBuildingElementProxy, tipo de objeto CORBEL) bajo la columna, con sus varillas.
+
+Esta pestaña está en unidades SI (mm, kN, MPa), sean cuales sean las unidades que muestra el modelo.
 
 ## Qué se revisa
 

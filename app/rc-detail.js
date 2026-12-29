@@ -17,10 +17,12 @@
  * State `rc` is optional (an older build drops the key; same file version 2), so every older model opens unchanged.
  */
 import { BARS } from './rebar.js';
-import { cleanElement, cleanSettings, elementBars, checkElement, sharesIn, bodyOf, SETTINGS_DEFAULTS, DEFAULTS, KINDS } from './rc/elements.js';
+import { cleanElement, cleanSettings, elementBars, checkElement, sharesIn, bodyOf, beamFrame, columnFrame, SETTINGS_DEFAULTS, DEFAULTS, KINDS } from './rc/elements.js';
+import { placedOf, placedChecks } from './placed-rc.js';   // MW.1506: dapped ends and corbels placed on members
 import { rcSchedule } from './rc/schedule.js';
 import { cleanSheetType, assignMarks, meshList } from './rc/mesh.js';
 import { cleanLoose, classify, bendKey, unturn } from './rc/loose.js';
+import { cleanPlaced, placedGroups, formOf, bendOf, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
 import { outDims, centerLength } from './rc/bars.js';
 import { cleanBarSettings } from './rc/bar-settings.js';
 import { heightsToSay } from './rc/column-sheet.js';
@@ -80,6 +82,17 @@ export function cleanRc(j, uid = (id, p) => id || p + '1') {
   if (unsaid.length) warnings.push(t('rc.warn.under', { n: unsaid.length, names: unsaid.slice(0, 3).join(', ') + (unsaid.length > 3 ? ', …' : '') }));
   if (unbent.length) warnings.push(t('rc.warn.crank', { n: unbent.length, names: unbent.slice(0, 3).join(', ') + (unbent.length > 3 ? ', …' : '') }));
   if (unframed.length) warnings.push(t('rc.warn.frame', { n: unframed.length, names: unframed.slice(0, 3).join(', ') + (unframed.length > 3 ? ', …' : '') }));
+  // MW.1513: bars placed by hand and sets along a path (only a file that has them gets the key)
+  const hand = [];
+  let badHand = 0;
+  for (const b of (Array.isArray(j.placed) ? j.placed : []).slice(0, MAX_PLACED)) {
+    const r = cleanPlaced(b, BARS);
+    if (!r.ok) { badHand++; continue; }
+    const ph = Number(b.phase);
+    hand.push({ id: uid(b.id, 'b'), phase: Number.isInteger(ph) && ph >= 1 && ph <= 999 ? ph : 1, ...r.rec });
+  }
+  if (hand.length) out.placed = hand;
+  if (badHand) warnings.push(t('rc.warn.hand-dropped', { n: badHand }));
   let dropped = 0;
   for (const b of (Array.isArray(j.loose) ? j.loose : []).slice(0, MAX_LOOSE)) {
     const c = cleanLoose(b, BARS);
@@ -89,7 +102,7 @@ export function cleanRc(j, uid = (id, p) => id || p + '1') {
   }
   if (dropped) warnings.push(t('rc.warn.loose-dropped', { n: dropped }));
   out.warnings = warnings;
-  return out.elements.length || out.loose.length || j.settings || mt.length ? out : null;
+  return out.elements.length || out.loose.length || out.placed || j.settings || mt.length ? out : null;
 }
 
 /** The saved sheet types of a file: named, each cleaned, no repeated name, at most 100. */
@@ -113,7 +126,10 @@ export function rcLabels(rc) {
 /** What a bar does, in words, for the schedule's "used for" column. */
 export function roleText(el, g) {
   const base = g.role.replace(/:.*$/, '');
-  if (el.kind === 'loose') return (g.hostName ? t('rc.role.loose-in', { host: g.hostName }) : t('rc.role.loose')) + (g.bends ? ': ' + g.bends : '');
+  // MW.1645: a corner radius of its own and a bar out of plane are said in words
+  const curve = (g.radii ? ', ' + t('rc.role.radius', { r: [...new Set(g.radii)].join(' / ') }) : '') + (g.space ? ', ' + t('rc.role.space') : '');
+  if (el.kind === 'placed') return t(g.set ? 'rc.role.hand-set' : 'rc.role.hand') + curve + (g.bends ? ': ' + g.bends : '');
+  if (el.kind === 'loose') return (g.hostName ? t('rc.role.loose-in', { host: g.hostName }) : t('rc.role.loose')) + curve + (g.bends ? ': ' + g.bends : '');
   return t('rc.role.' + base) + ' (' + t('rc.kind.' + el.kind).toLowerCase() + ')';
 }
 
@@ -128,25 +144,27 @@ export function looseGroups(list) {
   for (const b of list || []) {
     const bar = barOf(b.bar);
     if (!bar) continue;
-    const pts = unturn(b.pts, b.rc);   // a model saved after an earlier version read the file still has them; the model itself is left as it is
+    const pts = unturn(b.pts, b.radii || b.rc);   // a model saved after an earlier version read the file still has them; the model itself is left as it is
+    const rc = b.radii ? pts.slice(1, -1).map((p) => b.radii[b.pts.indexOf(p) - 1]) : b.rc;   // MW.1645: a corner radius of its own
     const shape = classify(pts);
     const dims = outDims(shape, pts, bar, b.rc);
-    const length = centerLength(pts, b.rc);
+    const length = centerLength(pts, rc);
+    const form = shape === 'K' ? formOf(pts, rc, b.radii ? bendOf({ shape: 'K' }, bar) : b.rc) : null;
     const bends = shape === 'K' ? bendText(pts) : '';
-    const key = [b.bar, shape, bends, b.mark || '', b.host?.guid || '', ...Object.values(dims).map((v) => Math.round(v)), Math.round(length)].join('|');
+    const key = [b.bar, shape, bends, b.mark || '', b.host?.guid || '', ...Object.values(dims).map((v) => Math.round(v)), Math.round(length), form?.key || ''].join('|');
     let g = byKey.get(key);
-    if (!g) { g = { role: 'loose', bar: b.bar, shape, bends, dims, length, rc: b.rc, polys: [], ids: [], count: 0, mark: b.mark || '', hostName: b.host?.name || '', host: b.host || null }; byKey.set(key, g); groups.push(g); }
+    if (!g) { g = { role: 'loose', bar: b.bar, shape, bends, dims, length, rc, ...(form ? { radii: form.radii, space: form.space, form: form.key } : {}), polys: [], ids: [], count: 0, mark: b.mark || '', hostName: b.host?.name || '', host: b.host || null }; byKey.set(key, g); groups.push(g); }
     g.polys.push(pts); g.ids.push(b.id); g.count++;
   }
   return groups;
 }
 
-export const ctxOf = (state, settings, names) => ({ bars: barsMap, settings, elements: state.rc?.elements || [], footings: state.footings || [], ...(names ? { names } : {}) });
+export const ctxOf = (state, settings, names) => ({ bars: barsMap, settings, elements: state.rc?.elements || [], footings: state.footings || [], placed: placedOf(state), ...(names ? { names } : {}) });
 let kept = null;
 /** The ctx of elementBars for other settings than the project's. How beams meet is found over the whole structure: kept from one element to the next while nothing of it changed. */
 function ctxWith(state, settings) {
   const c = ctxOf(state, settings); if (!settings.fit) return c;
-  const key = JSON.stringify([settings, c.footings]); if (kept && kept.key === key && kept.els.length === c.elements.length && kept.els.every((e, i) => e === c.elements[i])) return kept.c;
+  const key = JSON.stringify([settings, c.footings, [...c.placed]]); if (kept && kept.key === key && kept.els.length === c.elements.length && kept.els.every((e, i) => e === c.elements[i])) return kept.c;
   kept = { key, els: [...c.elements], c }; return c;
 }
 /** The bars of one element of the structure as they would be with other settings (bar-lap-length.js); what cannot be made has none, as in rcBuild. */
@@ -163,22 +181,25 @@ export function rcBuild(state) {
   const rc = state.rc || null;
   const settings = rc ? rc.settings : cleanSettings({});
   const elements = rc?.elements || [];
-  const labels = rcLabels(rc), ctx = ctxOf(state, settings, new Map(labels).set('ped', t('rc.fr.ped')));
+  const labels = rcLabels(rc), ctx = ctxOf(state, settings, new Map(labels).set('ped', t('rc.fr.ped'))), placed = ctx.placed;
   const items = [], byId = new Map();
   for (const el of elements) {
     let res, checks;
     try { res = elementBars(el, ctx); checks = checkElement(el, res, ctx); }
-    catch (e) { res = { groups: [], laps: [], anchors: [], body: bodyOf(el), info: {} }; checks = [{ id: 'build', code: 'build', clause: '', status: 'fail', severity: 'error', vars: { why: String(e.message || e).slice(0, 80) } }]; }
+    catch (e) { res = { groups: [], laps: [], anchors: [], body: bodyOf(el, placed.get(el.id)), info: {} }; checks = [{ id: 'build', code: 'build', clause: '', status: 'fail', severity: 'error', vars: { why: String(e.message || e).slice(0, 80) } }]; }
     const it = { el, res, checks };
     items.push(it); byId.set(el.id, it);
   }
+  const seats = placedChecks(items, placed, barsMap, { beamFrame, columnFrame });
   const loose = looseGroups(rc?.loose || []);
+  const hand = placedGroups(rc?.placed || [], BARS, settings);   // MW.1513; MW.1514: lapped bars as their pieces
+  for (const g of hand) if (g.shape === 'K') g.bends = bendText(g.centre?.pts || g.polys[0]);   // same legs and other bends: another bar
   // mesh sheets: marked over the whole structure, one list (MW.407)
   const meshLaids = items.flatMap((i) => i.res.info?.mesh || []);
   assignMarks(meshLaids);
   const mesh = { ...meshList(meshLaids), laids: meshLaids };
-  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups })), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
-  return { items, loose, schedule, byId, settings, mesh, labels };
+  const schedule = rcSchedule([...items.map((i) => ({ el: i.el, groups: i.res.groups })), ...(hand.length ? [{ el: { id: 'placed', kind: 'placed' }, groups: hand }] : []), ...(loose.length ? [{ el: { id: 'loose', kind: 'loose' }, groups: loose }] : [])], { bars: barsMap, barOf, roleLabel: roleText, settings, book: bookOf(state) });
+  return { items, loose, hand, schedule, byId, settings, mesh, placed, seats, labels };
 }
 
 /** The mesh list as a table (header, rows, total) for the tab and the CSV: sizes in mm, areas in m², weight in kg. */
@@ -193,7 +214,7 @@ export function meshTable(mesh) {
 export function mergeSchedule(foot, rcs) {
   let rows = [...foot.rows, ...rcs.schedule.rows]; const steels = new Set(rows.map((r) => r.fy)); steels.delete(undefined);
   if (steels.size > 1) rows = rows.map((r) => (r.fy === undefined ? r : { ...r, roles: [...r.roles, r.grade] }));   // two marks of the same form and another steel (bar-sent.js): every list says which
-  return { rows, byFooting: foot.byFooting, byElement: rcs.schedule.byElement, footRows: foot.rows, rcRows: rcs.schedule.rows };
+  return { rows, byFooting: foot.byFooting, byElement: rcs.schedule.byElement, fittings: rcs.schedule.fittings, footRows: foot.rows, rcRows: rcs.schedule.rows };
 }
 
 const r1 = (v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v);
@@ -247,6 +268,7 @@ export function rcProblems(rb, labelOf = (id) => rb.labels.get(id) || id) {
 export function rcAnchor(state, ref) {
   if (!ref || !state?.rc) return null;
   if (ref.kind === 'rcbar') { const b = state.rc.loose.find((x) => x.id === ref.id); return b ? b.pts[Math.floor(b.pts.length / 2)].slice() : null; }
+  if (ref.kind === 'rchand') { const b = state.rc.placed?.find((x) => x.id === ref.id); return b ? (b.set ? b.set.path[0] : b.frame.o).slice() : null; }
   if (ref.kind !== 'rc') return null;
   const el = state.rc.elements.find((x) => x.id === ref.id);
   if (!el) return null;

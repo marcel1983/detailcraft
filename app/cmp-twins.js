@@ -14,10 +14,10 @@ import { renumber, numbersOf, sure } from './cmp-renumber.js';
 import { membersOf, kindAsk } from './conn-kinds.js';
 import { listAt } from './state-lists.js';
 
-const PIECES = ['members', 'footings', 'stairs', 'rc/elements', 'rc/loose'], MADE = ['welds', 'spotWelds', 'bolts'], TOL = 2;
+const PIECES = ['members', 'footings', 'stairs', 'rc/elements', 'rc/loose', 'rc/placed'], MADE = ['welds', 'spotWelds', 'edgeWelds', 'bolts', 'dappedEnds', 'corbels'], TOL = 2;
 const NOT = new Set(['id', 'no']), flat = (x) => JSON.stringify(x, (k, v) => (NOT.has(k) ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((q) => [q, v[q]])) : v)), same = (a, b) => flat(a) === flat(b);
-/** The numbers that say where a footing, a stair or a concrete element is. */
-const PLACE = ['at', 'pos', 'a', 'b', 'x', 'y', 'z', 'z0', 'z1', 'top', 'turn', 'pts', 'outline'], placeOf = (x) => PLACE.flatMap((k) => (x[k] === undefined ? [] : [x[k]].flat(3).map(Number))).filter(Number.isFinite);
+/** The numbers that say where a footing, a stair, a concrete element or a bar placed by hand (its frame and path first) is. */
+const PLACE = ['at', 'pos', 'a', 'b', 'x', 'y', 'z', 'z0', 'z1', 'top', 'turn', 'pts', 'outline'], placeOf = (x) => [...(x.frame?.o ? [...x.frame.o, ...[x.frame.x, x.frame.y].flat().map((v) => v * 1000), ...(x.set?.path || []).flat()] : []), ...PLACE.flatMap((k) => (x[k] === undefined ? [] : [x[k]].flat(3).map(Number)))].filter(Number.isFinite);
 const near = (p, q) => p.length > 1 && p.length === q.length && p.every((v, i) => Math.abs(v - q[i]) <= TOL);
 /** Things by the place of a point of theirs, found again within a cell. */
 function byCell(l, point) { const S = 4 * TOL, m = new Map(), c = (p) => p.map((v) => Math.round(v / S)); for (const x of l) { const p = point(x); if (!p) continue; const k = c(p).join(); (m.get(k) || m.set(k, []).get(k)).push(x); } return (x) => { const p = point(x), out = []; if (!p) return out; const [a, b, d = 0] = c(p); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) out.push(...m.get([a + i, b + j, ...(p.length > 2 ? [d + k] : [])].join()) || []); return p.length > 2 ? out : [...new Set(out)]; }; }
@@ -50,7 +50,7 @@ export function asOne(base, mine, theirs, list, fresh, { build = null } = {}) {
     if (turned.size) state = { ...state, connections: state.connections.map((c) => { const ends = (kindAsk(c, 'ends', c) || []).filter(([id]) => turned.has(id)); if (!ends.length) return c; const n = structuredClone(c); for (const [id, e] of ends) kindAsk(n, 'setEnd', n, id, flip(e)); return n; }) };
     turnTo(map);
     const by = new Map(list.map((q) => [q.to, q.y])), put = (l) => l?.map((x) => (by.has(x.id) ? (of.set(x.id, x), by.get(x.id)) : x));
-    const rc = list.some((q) => q.list.startsWith('rc/')); state = { ...state, members: put(state.members), footings: put(state.footings), ...(state.stairs ? { stairs: put(state.stairs) } : {}), ...(rc ? { rc: { ...state.rc, elements: put(state.rc.elements), loose: put(state.rc.loose) } } : {}) };
+    const rc = list.some((q) => q.list.startsWith('rc/')); state = { ...state, members: put(state.members), footings: put(state.footings), ...(state.stairs ? { stairs: put(state.stairs) } : {}), ...(rc ? { rc: { ...state.rc, elements: put(state.rc.elements), loose: put(state.rc.loose), ...(state.rc.placed ? { placed: put(state.rc.placed) } : {}) } } : {}) };
   }
   // a joint both made at one place: one of them counts (central-join.js asks when they are not alike)
   const also = new Map(), pairUp = (k, fits) => { const had = new Set((base[k] || []).map((c) => c.id)), there = new Map((theirs[k] || []).map((c) => [c.id, c])), here = new Set((state[k] || []).map((c) => c.id)), N = (state[k] || []).filter((c) => !had.has(c.id) && !there.has(c.id)), used = new Set(), find = fits((theirs[k] || []).filter((c) => !had.has(c.id) && !here.has(c.id))); for (const c of N) { const d = find(c).find((q) => !used.has(q.id)); if (d) { used.add(d.id); also.set(c.id, d.id); } } };
@@ -58,7 +58,7 @@ export function asOne(base, mine, theirs, list, fresh, { build = null } = {}) {
   const joint = (c) => [c.type + '|' + membersOf(c).filter(Boolean).sort().join() + '|' + JSON.stringify(kindAsk(c, 'ends', c) || []), ...(kindAsk(c, 'takes', c) || [])];
   if (state.connections?.length && theirs.connections?.length) pairUp('connections', (l) => index(l, joint));
   if (also.size) { turnTo(new Map(also)); also.clear(); }
-  for (const k of MADE) if (state[k]?.length && theirs[k]?.length) pairUp(k, (l) => index(l, (x) => [flat(x)]));
+  for (const k of MADE) if (state[k]?.length && theirs[k]?.length) pairUp(k, (l) => index(l, (x) => (/^(dappedEnds|corbels)$/.test(k) && !x.host ? [] : [flat(x)])));
   if (also.size) { turnTo(new Map(also)); for (const k of MADE) if (state[k]) { const to = new Set(also.values()), by = new Map((theirs[k] || []).map((x) => [x.id, x])); state = { ...state, [k]: state[k].map((x) => (to.has(x.id) ? by.get(x.id) : x)) }; } }
   return { state, steps, of, moved };
 }

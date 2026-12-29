@@ -2,7 +2,7 @@
 title: Comprobaciones de cimentación
 summary: Comprobar zapatas, zapatas combinadas y losas sobre el terreno que describa, asientos, una losa flexible sobre muelles, grupos de pilotes y muros de contención. Una ayuda para que un ingeniero la revise.
 keywords: cimentación, zapata, zapata combinada, losa, asiento, coeficiente de balasto, muelles, pilar de borde, pilar de esquina, presión admisible, deslizamiento, vuelco, punzonamiento, cortante en una dirección, flexión, anclaje, armadura mínima, grupo de pilotes, muro de contención, ACI 318-19
-from: 63f49883
+from: 8c01fe63
 ---
 
 :::warning
@@ -45,7 +45,7 @@ A partir únicamente de las cargas mayoradas de pilar (ACI 318-19):
 - **Flexión** en la cara del pilar, con la armadura mínima (0.0018 para barras de 420 MPa) y las barras que dibujó.
 - **Cortante en una dirección** a d de la cara.
 - **Punzonamiento** a d/2 alrededor de cada pilar, con el momento del pilar. Para un pilar cerca de un borde, la sección crítica se corta por el borde de la zapata (tres lados en un borde, dos en una esquina; ACI 318-19 22.6.4.1 y el αs menor de la Tabla 22.6.5.2), y el momento respecto al centro de la propia sección incluye el desplazamiento de la carga.
-- **Anclaje** de las barras más allá de la cara del pilar, rectas o con sus ganchos.
+- **Anclaje** de las barras más allá de la cara del pilar, rectas o con sus ganchos (ACI 318-19 25.4.2.3 y 25.4.3.1). La longitud del gancho tiene en cuenta la separación a la que se colocan las barras de la parrilla (ψr 1.0 desde 6 diámetros de barra; si no, 1.6) y el recubrimiento (ψo 1.0 desde 6 diámetros de recubrimiento lateral; si no, 1.25), para barras hasta la #11. Una barra demasiado corta en cualquiera de los dos sentidos no cumple, y la línea da las dos longitudes.
 - **Canto** por encima de las barras inferiores (150 mm).
 
 Una zapata combinada o una losa se toma como rígida, y el cortante y el momento salen de la estática en cortes a lo ancho completo. Entre los pilares la cara superior puede quedar en tracción: ese momento se comprueba frente al hormigón en masa, porque la comprobación no cuenta una [parrilla superior](topic:footings-and-rebar#pedestals-a-top-mat-laps-and-further-columns). Se avisa si la carga vertical mayorada es menor que la de servicio, salvo que incline más la zapata. Cuando las cargas mayoradas por sí solas volcarían la zapata, se cuenta 0.9 de su propio peso y del relleno, y la tabla lo dice.

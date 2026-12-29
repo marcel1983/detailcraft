@@ -27,6 +27,7 @@
  * Cut length: ASTM bars = the bar's exact centerline (straight parts + arcs at radius D/2 + db/2); BS bars = the
  * BS 8666 formula above (what a bending schedule to that standard gives the bender).
  */
+import { fitWords, rowVolume, sizeTotals } from './rc/sheets.js';
 import { t } from './i18n.js';
 import { cleanMore, FY } from './foot-rec.js';   // what else a footing can have: pedestals, a top mat, laps, starters of further columns
 import { cutRun, lapPlan, upperMat, pedestalBars } from './foot-more.js';
@@ -341,19 +342,31 @@ export function bendingSchedule(footings, { settings = null, book = null } = {})
   return { rows, byFooting };
 }
 
+/** The bending schedule's columns; `numeric` ones are set right in a table. */
+export const SCHEDULE_COLUMNS = Object.freeze([['mark'], ['size'], ['shape'], ['a', 1], ['b', 1], ['c', 1], ['count', 1], ['cut', 1], ['total-length', 1], ['volume', 1],
+  ['kg-m', 1], ['weight-each', 1], ['total-weight', 1], ['used-for']].map(([key, numeric]) => Object.freeze({ key, numeric: !!numeric })));
+export const SCHEDULE_NUMERIC = Object.freeze(SCHEDULE_COLUMNS.flatMap((c, i) => c.numeric ? [i] : []));
 /** What the list cannot say of a bar in its three dimensions: it has a shape without a name, and maybe more sides than A, B and C. '' for any other. */
 export const beyondList = (r) => (/^(S|L|U|T|T90|X|X135|Z)$/.test(r.shape) ? '' : t(Object.keys(r.dims).filter((k) => r.dims[k] !== undefined).length > 3 ? 'bar2.list.more-sides' : 'bar2.list.no-form'));
 
 /**
- * Bending schedule as CSV rows (header first). names (a project that writes its lists of bars the newer way, sheet-gen.js barListOn): (row) → the elements a bar is in, in words; the list then has the
+ * Bending schedule as CSV rows (header first). Volumes are steel volumes in dm³ (MW.1795). After the bars come a total line for
+ * each bar size and the grand total; those lines carry `isTotal`. barOf(name) finds bars the table does not have (read from a file).
+ * names (a project that writes its lists of bars the newer way, sheet-gen.js barListOn): (row) → the elements a bar is in, in words; the list then has the
  * element, the steel and what it cannot say as further columns, after all it had before, so that who reads it by place still can.
  */
-export function scheduleTable(rows, { codes = 'dc', naming = 'imperial', names = null } = {}) {
+export function scheduleTable(rows, { codes = 'dc', naming = 'imperial', names = null, fittings = [], barOf = null } = {}) {
   const mm = (v) => v === undefined ? '' : String(Math.round(v)), four = rows.some((r) => r.shape === 'Z');   // the fourth dimension of a bar bent to one side and back, last of all and only in a list that has one
-  const head = ['mark', 'size', 'shape', 'a', 'b', 'c', 'count', 'cut', 'total-length', 'kg-m', 'weight-each', 'total-weight', 'used-for', ...(names ? ['element', 'steel', 'note'] : []), ...(four ? ['d'] : [])].map((k) => t('rebar.col.' + k));
+  const look = (n) => BARS.get(n) || barOf?.(n);
+  const more = [...(names ? ['element', 'steel', 'note'] : []), ...(four ? ['d'] : [])], none = more.map(() => '');
+  const head = [...SCHEDULE_COLUMNS.map((c) => c.key), ...more].map((k) => t('rebar.col.' + k));
   const body = rows.map((r) => { const d = scheduleDims(r.shape, r.dims, codes); return [r.mark, barLabel(r.bar, naming), shapeCode(r.shape, codes), mm(d.A), mm(d.B), mm(d.C), String(r.count), mm(r.length),
-    (r.totalLength / 1000).toFixed(2), r.mass.toFixed(3), r.unitWeight.toFixed(2), r.totalWeight.toFixed(1), r.roles.join('; '), ...(names ? [names(r), r.grade || t('bar2.list.no-steel'), beyondList(r)] : []), ...(four ? [r.shape === 'Z' ? mm(d.D) : ''] : [])]; });
-  const total = rows.reduce((s, r) => s + r.totalWeight, 0);
-  body.push([t('rebar.total'), '', '', '', '', '', String(rows.reduce((s, r) => s + r.count, 0)), '', (rows.reduce((s, r) => s + r.totalLength, 0) / 1000).toFixed(2), '', '', total.toFixed(1), '', ...(names ? ['', '', ''] : []), ...(four ? [''] : [])]);
+    (r.totalLength / 1000).toFixed(2), rowVolume(r, look).toFixed(3), r.mass.toFixed(3), r.unitWeight.toFixed(2), r.totalWeight.toFixed(1), r.roles.join('; '), ...(names ? [names(r), r.grade || t('bar2.list.no-steel'), beyondList(r)] : []), ...(four ? [r.shape === 'Z' ? mm(d.D) : ''] : [])]; });
+  // MW.1656: end fittings in rows of their own, one per kind and typed size
+  for (const f of fittings) body.push([f.marks.join(' '), barLabel(f.bar, naming), fitWords(f, { w: t }), '', '', '', String(f.count), '', '', '', '', '', '', t('rc.fit.used'), ...none]);
+  const { sizes, total } = sizeTotals(rows, look);
+  const line = (label, s) => Object.assign([label, '', '', '', '', '', String(s.count), '', s.m.toFixed(2), s.v.toFixed(3), '', '', s.kg.toFixed(1), '', ...none], { isTotal: true });
+  for (const s of sizes) body.push(line(t('rebar.total.size', { size: barLabel(s.bar, naming) }), s));
+  body.push(line(t('rebar.total'), total));
   return [head, ...body];
 }

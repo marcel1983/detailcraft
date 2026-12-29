@@ -2,7 +2,7 @@
 title: Colocar columnas, vigas y contravientos
 summary: Elija un perfil, un material y una posición, y luego haga clic en las intersecciones de los ejes o escriba sus coordenadas para colocar miembros de acero.
 keywords: columna, viga, contraviento, miembro, colocar, perfil, material, rotación, posición, desfase, insertar, agregar por ejes
-from: d6702ba5
+from: fd0bc162
 ---
 
 Los miembros se colocan con clics: una columna en un punto, una viga o un contraviento entre dos. Los puntos son intersecciones de ejes, o extremos, puntos medios y otros lugares del acero, o puntos escritos: vea [Dibujar fuera de los ejes y en un plano de trabajo](topic:work-planes). Configure primero los [ejes y niveles](topic:grids-and-levels).
@@ -82,6 +82,8 @@ Para mover un miembro seleccionado también puede arrastrarlo, o presionar {{key
 1. Seleccione la viga, la columna o el contraviento.
 2. En el panel {{ui:Propiedades}}, escriba {{ui:Curva: flecha (0 = recto)}}: cuánto se separa el centro del miembro de la línea recta entre sus extremos, en mm. Una flecha positiva lo curva hacia la parte superior de su sección; una negativa, hacia la inferior.
 3. Elija {{ui:Rolado sobre}}: {{ui:Eje fuerte (en el plano del alma)}} o {{ui:Eje débil (en el plano de los patines)}}.
+
+La curva se puede dar de otras dos maneras: {{ui:Curva: radio (0 = recta)}}, o {{ui:Curva por un tercer punto (x, y, z)}} y {{ui:Curva por este punto}}, que hace el arco por los dos extremos del miembro y ese punto (el miembro gira sobre su propia línea cuando el punto lo necesita). Un arco de más de medio círculo se rechaza.
 
 El miembro se dibuja en arco en 3D, en plantas y en elevaciones. Su plano de taller lo muestra recto, a su longitud desarrollada (medida sobre su eje), con los agujeros y despatines medidos igual, y luego [como queda rolado](topic:drawings#rolled-members-on-the-drawings), con el radio, la cuerda, la flecha y distancias desde un hilo para revisarlo. La lista de corte, el peso, el área de pintura y el archivo NC usan la longitud desarrollada; el archivo NC es la barra recta que corta la sierra, con el rolado en sus notas. El radio y la longitud desarrollada aparecen bajo el campo. La flecha debe ser menor que la mitad del largo del miembro.
 

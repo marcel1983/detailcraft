@@ -1,8 +1,8 @@
 ---
 title: Usar DetailCraft con un asistente de IA
 summary: Permita que su propio asistente de IA o script lea el modelo, sus piezas, problemas e interferencias, añada piezas y conexiones, guarde y exporte (también USD): permisos, conexión mediante CadCraft Studio y registro de actividad.
-keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer, sugerir, sugerencias, sugerencias conservadas, borradores, reabrir, cerré la aplicación, volver más tarde
-from: 959cfa8c
+keywords: ia, asistente, agente, mcp, model context protocol, script, automatización, piezas, interferencias, conexiones, permisos, desconectar, actividad, deshacer, sugerir, sugerencias, sugerencias conservadas, borradores, reabrir, cerré la aplicación, volver más tarde, casilla preguntar, cuánto piensa, automático, bajo, medio, alto
+from: 28371e8c
 ---
 
 ## Qué aprenderá
@@ -39,6 +39,17 @@ Lo que no haya decidido se conserva en este navegador, no en el archivo, y se le
 - **Espera a que usted termine.** Mientras coloca una pieza, mueve piezas o pega, DetailCraft rechaza los cambios del asistente y le pide que lo intente de nuevo.
 - **Sabe cuándo hay uno conectado.** Un botón de la barra de aplicaciones muestra el nombre del asistente mientras está conectado; haga clic en él para ver lo que puede hacer, o para **Desconectar** el asistente.
 - **Actividad.** {{ui:Ajustes}} › {{ui:DetailCraft}} › {{ui:Asistentes}} › {{ui:Actividad}} enumera cada llamada: cuándo, qué herramienta y si se realizó o se rechazó. {{ui:Guardar el registro}} guarda una copia.
+
+## La casilla Preguntar: cuánto piensa {#the-ask-box-how-deeply-it-thinks}
+
+Los cuatro niveles están en la versión de laboratorio (0.17). Abra la casilla Preguntar con el botón del bocadillo en la barra de aplicaciones; los botones aparecen bajo la pregunta cuando responde su propio modelo.
+
+Cuando responde su propio modelo (su clave, o un modelo en su ordenador), hay cuatro botones junto a {{ui:Preguntar}}: **Automático**, **Bajo**, **Medio** y **Alto**. Empieza en Automático, y la casilla recuerda su elección en este navegador, por separado para cada aplicación. Si antes había elegido Rápido, ahora es Bajo; Minucioso ahora es Alto.
+
+- **Automático** no pide nada al modelo sobre cuánto pensar: usa su propio valor. Se aplica su límite de pasos.
+- **Bajo** limita una pregunta a 6 pasos de herramienta, **Medio** a 10 (o a su propio límite si es menor), y cada uno pide al proveedor su nivel de pensamiento bajo o medio cuando el modelo tiene niveles.
+- **Alto** pide el nivel alto, usa su propio límite de pasos y puede tardar hasta cinco minutos. Esta aplicación no tiene herramienta de imagen, así que después de un cambio la casilla dice que el resultado no se comprobó a la vista.
+- **Lo que cuesta.** Pensar gasta tokens adicionales: hasta unos 2000 por llamada en Bajo, 8000 en Medio y 24 000 en Alto. Los límites lo cuentan en el peor coste posible antes de cada llamada, y la línea bajo los botones lo dice. A un modelo que rechaza el ajuste se le vuelve a preguntar sin él, y a un modelo en su ordenador nunca se le envía.
 
 ## Qué puede pedir un asistente
 
@@ -85,6 +96,18 @@ Studio puede ejecutarse en un ordenador Linux sin pantalla: `cadcraft-studio --h
 - **"needs the edit permission"** (o de guardar o exportar): márquelo en {{ui:Asistentes}} y pida de nuevo la acción.
 - **"The person is placing a member":** termine lo que esté haciendo (o pulse {{key:Esc}}) y después deje que el asistente lo intente de nuevo.
 - **Errores "401" o "token":** el token cambió (Studio se reinició, o {{ui:Nuevo token}}). Copie el nuevo token en los ajustes del asistente.
+
+## Preguntar desde una celda de un cuaderno de Python (en el laboratorio) {#ask-from-a-python-notebook-cell-in-the-lab}
+
+Con el complemento de scripting de Python, la pestaña **Cuaderno** del panel de Python tiene **celdas de pregunta**. Pulse **Preguntar**, escriba una pregunta y pulse el botón de ejecutar (o Ctrl+Enter). La pregunta va adonde van las de su casilla Preguntar y aparece allí con las demás. La respuesta queda bajo la celda y se guarda con el cuaderno.
+
+1. Prepare antes la casilla Preguntar: su aplicación de IA conectada, o su propia clave de IA o un modelo local (**Ajustes**, **Asistentes**, **casilla Preguntar**). Si no hay ninguno, la celda lo dice y no se envía nada.
+2. Marque **Enviar el resumen del proyecto con la pregunta** para enviar el resumen del archivo abierto junto con su texto. **Insertar resumen del proyecto** añade las mismas líneas como celda de texto.
+3. La celda muestra que está esperando. Pasados dos minutos el cuaderno sigue; una respuesta posterior aparece igualmente mientras la página esté abierta. **Detener** termina la espera, y Python vuelve a empezar sin nombres.
+
+El asistente trabaja con los mismos permisos que en la casilla Preguntar, así que puede cambiar el archivo abierto si usted lo permite. Lo que cambia se deshace aparte de lo que cambian sus celdas de código. El complemento pide un permiso para usar su asistente, que figura en Ajustes, en **Acerca de este complemento**. El tema del cuaderno en la ayuda del propio complemento explica el resto.
+
+**Gráficos, grafos y un modelo en su ordenador (en el laboratorio).** Una tabla de resultado del cuaderno también se puede ver como gráfico de líneas, barras, dispersión o circular (**Mostrar como: Tabla | Gráfico**, bajo la tabla), y **Mostrar como grafo**, junto al botón de ejecutar de una celda de código, dibuja los pasos de la celda y los nombres que pasan entre ellos. Con el complemento **Su propia clave de IA** en un navegador, un servidor de modelos en su propio equipo puede responder las celdas de pregunta: elija **Un servidor de modelos en este equipo** al configurarlo y después **Buscar modelos**. No se pide ninguna clave. El servidor debe permitir llamadas desde una página web. El tema del cuaderno tiene los pasos de los gráficos y los grafos.
 
 ## Empiece por lo que puede hacer, y trabajos largos
 
@@ -174,6 +197,10 @@ Las llamadas van igual que las de cualquier otra herramienta (`tools/call`, o `t
 La imagen se dibuja a partir de la propia página, así que algunas cosas pueden diferir de lo que ve en pantalla: pueden faltar imágenes de otros sitios web y algunos adornos.
 
 Cada una de estas llamadas figura en {{ui:Actividad}} con las demás. Una regla del proyecto que limite lo que pueden hacer los asistentes también quita este permiso. En el laboratorio: el interruptor llega a DetailCraft en CadCraft Studio con una versión posterior de Studio, y Studio sin pantalla no se puede iniciar con este permiso.
+
+## Varias llamadas a la vez (en el laboratorio) {#several-calls-at-once-in-the-lab}
+
+Un asistente puede enviar hasta 50 llamadas de herramienta independientes en una sola petición con la herramienta `batch`. Cada llamada se comprueba y se responde por separado, como si llegara sola: los mismos permisos, la misma pregunta antes de guardar o exportar, su propia línea en el registro de actividad y su propio paso de deshacer. Las llamadas se ejecutan en orden, y ninguna puede usar la respuesta de otra. Una llamada que falla no detiene las demás (salvo que el asistente pida que el lote se detenga en el primer error), y no se revierte nada. Una respuesta lleva como máximo 12 imágenes y unos 4 MB, o unos 60 KB por el conector para asistentes de fuera del navegador, que además no empieza ninguna llamada nueva pasados 45 segundos. Las llamadas cuyos resultados no caben se ejecutan igualmente, y se le dice al asistente que pida solo esas.
 
 ## Véase también
 

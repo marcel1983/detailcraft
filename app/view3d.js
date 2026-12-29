@@ -77,6 +77,18 @@ function slotPlugs(h) {
   return Array.from({ length: n + 1 }, (_, i) => { const k = (i / n - 0.5) * h.slot.run; return h.face === 'web' ? new THREE.Matrix4().makeTranslation(0, s * k, c * k) : new THREE.Matrix4().makeTranslation(s * k, 0, c * k); });
 }
 
+/** The dark plugs of a hole in its part's (u, v, x) axes: through the face, a little proud of both sides. A slot's row turns with the curve or the fold. */
+export function holePlugs(p, h) {
+  const spot = holeSpot(p.profile, h), c = [spot.u, spot.v, h.x], axis = spot.axis === 'u' ? [1, 0, 0] : [0, 1, 0], len = spot.t + 2;
+  const plug = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
+  return slotPlugs(h).map((off) => {
+    let local = off.multiply(plug);
+    if (p.curve) local = bentLocal(p.curve, c, local);
+    if (p.bends) local = foldedLocal(p.bends, c, local);
+    return local;
+  });
+}
+
 const MM = 0.001;
 const SNAP_PX = 18, SNAP_TOUCH = 34, TAP_PX = 5, TAP_TOUCH = 12, LONG_MS = 550;
 
@@ -370,17 +382,8 @@ export class View3D {
       const wbox = ent.bbox.clone().applyMatrix4(basis);
       partBox.union(wbox);   // the parts' box is kept apart from the rest (grids, footings, pictures) so an update can work it again; joined below
       if (rec) rec.wbox = wbox;
-      const pr = p.profile;
       for (const h of p.holes) {
-        // a dark plug through the face, a little proud of both sides
-        const spot = holeSpot(pr, h), c = [spot.u, spot.v, h.x], axis = spot.axis === 'u' ? [1, 0, 0] : [0, 1, 0], len = spot.t + 2;
-        let local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
-        if (p.curve) local = bentLocal(p.curve, c, local);
-        if (p.bends) local = foldedLocal(p.bends, c, local);
-        for (const off of slotPlugs(h)) {
-          const hm = basis.clone().multiply(off.multiply(local));
-          if (rec) rec.holes.push(hm); else holes.push(hm);
-        }
+        for (const q of holePlugs(p, h)) { const hm = basis.clone().multiply(q); if (rec) rec.holes.push(hm); else holes.push(hm); }
       }
     }
     if (holes.length) {
@@ -447,36 +450,66 @@ export class View3D {
     // (lines past 3000 bars, so a big slab stays quick); loose bars read from a file pick as themselves
     const rcb = built.rc;
     if (rcb) {
-      const nBars = rcb.items.reduce((s, it) => s + it.res.groups.reduce((t2, g) => t2 + g.polys.length, 0), 0) + rcb.loose.reduce((s, g) => s + g.polys.length, 0);
+      const nBars = rcb.items.reduce((s, it) => s + it.res.groups.reduce((t2, g) => t2 + g.polys.length, 0), 0) + rcb.loose.reduce((s, g) => s + g.polys.length, 0) + (rcb.hand || []).reduce((s, g) => s + g.polys.length, 0);
       const tubes = nBars <= 3000;
-      const drawBar = (pts, r, ref) => {
+      const drawBar = (pts, r, ref, fine = false) => {
         if (this.barsMode === 'hide') return;
         const v = pts.map((p) => v3(p));
         if (!tubes) { const geo = new THREE.BufferGeometry().setFromPoints(v); const l = new THREE.Line(geo, this.mats.barLine || (this.mats.barLine = new THREE.LineBasicMaterial({ color: this.colors.bar }))); this.root.add(l); return; }
         const path = new THREE.CurvePath();
         for (let i = 1; i < v.length; i++) path.add(new THREE.LineCurve3(v[i - 1], v[i]));
-        const make = () => new THREE.TubeGeometry(path, Math.max(2, v.length * 2), r, 6, false);
+        // MW.1656: a hooked or cranked bar is sampled finely enough for its short bends to show
+        const steps = fine ? Math.min(600, Math.max(v.length * 2, Math.ceil(path.getLength() / (2 * r)))) : Math.max(2, v.length * 2);
+        const make = () => new THREE.TubeGeometry(path, steps, r, 6, false);
         if (batch) { const tg = make(); tg.deleteAttribute('uv'); recs.push({ geo: tg, basis: new THREE.Matrix4(), ref, matKey: 'bar', make }); }
         else addPick(new THREE.Mesh(make(), this.mats.bar), ref, 'bar');
       };
+      /** MW.1656: a fitting's body at the end of a bar: a sleeve, a marked thread or a square plate, in the typed sizes. */
+      const drawFit = (poly, f, db, ref) => {
+        if (this.barsMode === 'hide') return;
+        const n = poly.length, p = v3(f.end ? poly[n - 1] : poly[0]), d = p.clone().sub(v3(f.end ? poly[n - 2] : poly[1])).normalize();
+        const long = f.kind === 'headed' ? f.thick || db : f.length || 2 * db;   // mm, as the bar's points are
+        const make = () => (f.kind === 'headed' ? new THREE.BoxGeometry(f.side || 3 * db, long, f.side || 3 * db)
+          : new THREE.CylinderGeometry(f.kind === 'coupler' ? (f.dia || 1.6 * db) / 2 : db * 0.62, f.kind === 'coupler' ? (f.dia || 1.6 * db) / 2 : db * 0.62, long, 16));
+        // a thread lies on the bar's end, a coupler is centred on it, a head sits beyond it
+        const at = p.clone().addScaledVector(d, f.kind === 'threaded' ? -long / 2 : f.kind === 'headed' ? long / 2 : 0);
+        const basis = new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d), new THREE.Vector3(1, 1, 1));
+        const geo = make();
+        this.fitBodies = (this.fitBodies || 0) + 1;
+        if (batch) { geo.deleteAttribute('uv'); recs.push({ geo, basis, ref, matKey: 'bar', make }); }
+        else { const m = new THREE.Mesh(geo, this.mats.bar); m.applyMatrix4(basis); addPick(m, ref, 'bar'); }
+      };
+      this.fitBodies = 0;
       for (const it of rcb.items) {
         const el = it.el;
         if (!shown(el.phase)) continue;
         const B = it.res.body, [a, b, c] = B.size;
-        const shp = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(a, 0), new THREE.Vector2(a, b), new THREE.Vector2(0, b)]);
-        for (const [u0, v0, u1, v1] of B.openings || []) shp.holes.push(new THREE.Path([new THREE.Vector2(u0, v0), new THREE.Vector2(u0, v1), new THREE.Vector2(u1, v1), new THREE.Vector2(u1, v0)]));
-        const geo = new THREE.ExtrudeGeometry(shp, { depth: c, bevelEnabled: false });
-        const basis = new THREE.Matrix4().makeBasis(v3(B.ex), v3(B.ey), v3(B.ez));
-        basis.setPosition(new THREE.Vector3(...B.o));
-        const m = new THREE.Mesh(geo, this.mats.concrete);
-        m.applyMatrix4(basis);
-        m.renderOrder = 2;
-        addPick(m, { kind: 'rc', id: el.id }, 'concrete');
-        const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), this.mats.edge);
-        e.applyMatrix4(basis);
-        this.root.add(e);
-        geo.computeBoundingBox();
-        this.box.union(geo.boundingBox.clone().applyMatrix4(basis));
+        const concrete = (shp, depth, basis, ref) => {
+          const geo = new THREE.ExtrudeGeometry(shp, { depth, bevelEnabled: false });
+          const m = new THREE.Mesh(geo, this.mats.concrete);
+          m.applyMatrix4(basis);
+          m.renderOrder = 2;
+          addPick(m, ref, 'concrete');
+          const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), this.mats.edge);
+          e.applyMatrix4(basis);
+          this.root.add(e);
+          geo.computeBoundingBox();
+          this.box.union(geo.boundingBox.clone().applyMatrix4(basis));
+        };
+        // MW.1506: a member with a dapped end is drawn as its prisms; a column keeps its box and takes the corbels as prisms too
+        for (const q of B.solids || []) {
+          const basis = new THREE.Matrix4().makeBasis(v3(q.u), v3(q.v), new THREE.Vector3().crossVectors(v3(q.u), v3(q.v)).normalize());
+          const n = new THREE.Vector3().setFromMatrixColumn(basis, 2);
+          basis.setPosition(new THREE.Vector3(...q.o).addScaledVector(n, -q.width / 2));
+          concrete(new THREE.Shape(q.pts.map(([x, y]) => new THREE.Vector2(x, y))), q.width, basis, q.ref ? { kind: 'rc', id: el.id, tab: q.ref.tab, rec: q.ref.id } : { kind: 'rc', id: el.id });
+        }
+        if (!B.profile) {
+          const shp = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(a, 0), new THREE.Vector2(a, b), new THREE.Vector2(0, b)]);
+          for (const [u0, v0, u1, v1] of B.openings || []) shp.holes.push(new THREE.Path([new THREE.Vector2(u0, v0), new THREE.Vector2(u0, v1), new THREE.Vector2(u1, v1), new THREE.Vector2(u1, v0)]));
+          const basis = new THREE.Matrix4().makeBasis(v3(B.ex), v3(B.ey), v3(B.ez));
+          basis.setPosition(new THREE.Vector3(...B.o));
+          concrete(shp, c, basis, { kind: 'rc', id: el.id });
+        }
         for (const g of it.res.groups) {
           const bar = rcBarOf(g.bar);
           for (const pts of g.polys) drawBar(tessellate(pts, g.rc, 4), bar.db / 2, { kind: 'rc', id: el.id });
@@ -500,6 +533,19 @@ export class View3D {
           if (!segs.length) continue;
           const geo = new THREE.BufferGeometry().setFromPoints(segs);
           const ls = new THREE.LineSegments(geo, this.mats.barLine || (this.mats.barLine = new THREE.LineBasicMaterial({ color: this.colors.bar })));
+          this.root.add(ls);
+        }
+      }
+      for (const g of rcb.hand || []) {   // MW.1513: bars placed by hand pick as their bar or set
+        if (!shown(g.phase)) continue;
+        const bar = rcBarOf(g.bar);
+        g.polys.forEach((pts) => drawBar(tessellate(pts, g.rc, 4), bar.db / 2, { kind: 'rchand', id: g.recId }, !!g.draw));
+        for (const f of g.fits || []) for (const pts of g.polys) drawFit(pts, f, bar.db, { kind: 'rchand', id: g.recId });   // MW.1656
+        for (const pts of g.polys) for (const q of pts) this.box.expandByPoint(v3(q));   // MW.1514: Fit takes in bars placed on their own
+        // MW.1514: lap marks of a placed bar drawn as one line
+        if (g.marks?.length && this.barsMode !== 'hide') {
+          const ls = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(g.marks.flatMap((m) => [v3(m.pts[0]), v3(m.pts[1])])), this.mats.lapMark || (this.mats.lapMark = new THREE.LineBasicMaterial({ color: this.colors.bar })));
+          ls.userData.lapMarks = g.marks.length;
           this.root.add(ls);
         }
       }
@@ -586,7 +632,7 @@ export class View3D {
 
   /** What a scene holds besides the steel parts and bolts: when this text is the same, an update may keep all of it (0.11 PERF.36). */
   staticKey(state, built) {
-    return JSON.stringify([state.grids, state.moreGrids || 0, state.gridLevels || 0, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
+    return JSON.stringify([state.grids, state.moreGrids || 0, state.gridLevels || 0, state.levels, state.footings, built.footings.map((f) => f.pockets || 0), state.rc || null, state.rc ? [state.dappedEnds || null, state.corbels || null] : null, (state.pictures || []).map((p) => [p.id, p.hash, p.x, p.y, p.z, p.px, p.mmPerPx, p.opacity, !!this.pictureSrc?.(p.hash)]),
       [...this.hiddenPhases].sort(), this.showBolts, this.barsMode, this.mode, ...(this.paintKey ? [this.paintKey] : [])]);
   }
 
@@ -665,16 +711,8 @@ export class View3D {
       const r = { p, ent, geo: null, basis, ref, matKey, shared: true, edges: ch, edgeOff: at, holes: [], wbox: ent.bbox.clone().applyMatrix4(basis), bm, iid };
       touchE(at, at + ch.length);
       at += ch.length;
-      const pr = p.profile;
       for (const h of p.holes) {   // as the rebuild draws them
-        const spot = holeSpot(pr, h), c = [spot.u, spot.v, h.x], axis = spot.axis === 'u' ? [1, 0, 0] : [0, 1, 0], len = spot.t + 2;
-        let local = new THREE.Matrix4().compose(new THREE.Vector3(...c), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...axis)), new THREE.Vector3(h.d, h.d, len));
-        if (p.curve) local = bentLocal(p.curve, c, local);
-        if (p.bends) local = foldedLocal(p.bends, c, local);
-        for (const off of slotPlugs(h)) {
-          const hm = basis.clone().multiply(off.multiply(local));
-          r.holes.push(hm);
-        }
+        for (const q of holePlugs(p, h)) r.holes.push(basis.clone().multiply(q));
       }
       inc.plugs.add(r);
       inc.parts.set(p, r);
@@ -998,6 +1036,7 @@ export class View3D {
   }
 
   nearestNode(px, py, touch = false) {
+    if (this.pointPick) return this.pointPick(px, py, touch);   // MW.1513: the bar tool picks faces, edges and ends
     if (this.snapper) return this.snapper(px, py, touch);   // snap-ui.js
     if (this.free) return this.freePoint(px, py, touch);   // FX.852: a point anywhere on a plane
     let best = null, bd = touch ? SNAP_TOUCH : SNAP_PX;
@@ -1045,14 +1084,24 @@ export class View3D {
   }
   drawOverlay() {
     this.clearGroup(this.overlay);
+    // MW.1513: the bars the bar tool would make, and the point under the pointer
+    for (const list of this.pointPick && this.preview || []) {
+      if (list.length < 2) continue;
+      const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(list.map(v3)), this.mats.handLine || (this.mats.handLine = new THREE.LineBasicMaterial({ color: 0xe67e22, depthTest: false, transparent: true })));
+      l.renderOrder = 23; this.overlay.add(l);
+    }
+    if (this.pointPick && this.hoverNode) {
+      const m = new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(this.hoverNode.p)]), new THREE.PointsMaterial({ color: 0xe67e22, size: 9, sizeAttenuation: false, depthTest: false, transparent: true }));
+      m.renderOrder = 24; this.overlay.add(m);
+    }
     if (this.workPlane) drawWorkPlane(this);
-    if (this.placing && this.hoverNode?.ref && !this.free) {   // a point of a background: a small mark, so that the lines around it are seen
+    if (this.placing && this.hoverNode?.ref && !this.free && !this.pointPick) {   // a point of a background: a small mark, so that the lines around it are seen
       const m = this.mats.refSnap || (this.mats.refSnap = new THREE.PointsMaterial({ color: new THREE.Color(this.colors.pick), size: 11, sizeAttenuation: false, depthTest: false, transparent: true, opacity: 0.85 })), s = new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(this.hoverNode.p)]), m);
       s.renderOrder = 20; this.overlay.add(s);
-    } else if (this.placing && this.hoverNode && !this.free && this.hoverNode.kind && this.hoverNode.kind !== 'grid') {   // on the steel: a dot that keeps its size on the screen
+    } else if (this.placing && this.hoverNode && !this.free && !this.pointPick && this.hoverNode.kind && this.hoverNode.kind !== 'grid') {   // on the steel: a dot that keeps its size on the screen
       const d = new THREE.Points(new THREE.BufferGeometry().setFromPoints([v3(this.hoverNode.p)]), new THREE.PointsMaterial({ color: this.mats.hover.color, size: 12, sizeAttenuation: false, depthTest: false }));
       d.renderOrder = 21; this.overlay.add(d);
-    } else if (this.placing && this.hoverNode && !this.free) {
+    } else if (this.placing && this.hoverNode && !this.free && !this.pointPick) {
       const s = new THREE.Mesh(new THREE.SphereGeometry(140, 16, 12), this.mats.hover);
       s.position.set(...this.hoverNode.p);
       s.renderOrder = 20;
@@ -1105,6 +1154,19 @@ export class View3D {
         sp.position.set(...(on ? this.lapDrag.p : g.p)); sp.renderOrder = 22; sp.userData.lapGrip = g.key; this.overlay.add(sp);
       }
     }
+    // FX.1358: a grip on each corner of the selected plate, and the shape it is being dragged to
+    if (this.cornerGrips) {
+      const list = this.cornerGrips.list();
+      if (list.length) {
+        if (!this.mats.cornerGrip) this.mats.cornerGrip = new THREE.PointsMaterial({ color: 0xe67e22, size: 9, sizeAttenuation: false, depthTest: false, transparent: true });
+        const pts = new THREE.Points(new THREE.BufferGeometry().setFromPoints(list.map((g) => v3(g.p))), this.mats.cornerGrip);
+        pts.renderOrder = 24; this.overlay.add(pts);
+      }
+      if (this.cornerDrag?.loop) {
+        const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(this.cornerDrag.loop.map(v3)), this.mats.rubber);
+        l.computeLineDistances(); l.renderOrder = 24; this.overlay.add(l);
+      }
+    }
     // a grip on each end of the one selected member (its dragged end follows the pointer)
     if (this.endGrips) {
       const gs = this.endGrips.list();
@@ -1120,6 +1182,7 @@ export class View3D {
     this.drawCranes();
     this.drawSpotWelds();
     this.drawHandWelds();
+    this.drawEdgeWelds();
     this.render();
   }
 
@@ -1148,6 +1211,17 @@ export class View3D {
   }
   /** How far a point (mm) is in front of the camera, along where it looks (mm). */
   depthOf(p) { const d = this.camera.getWorldDirection(new THREE.Vector3()); return new THREE.Vector3(p[0] * MM, p[1] * MM, p[2] * MM).sub(this.camera.position).dot(d) / MM; }
+
+  /** FX.1358: each fillet weld along a plate edge as a red line with a mark at both ends. */
+  drawEdgeWelds() {
+    if (!this.edgeWelds?.length) return;
+    const pairs = [], ends = [];
+    for (const l of this.edgeWelds) { for (let i = 1; i < l.length; i++) pairs.push(v3(l[i - 1]), v3(l[i])); ends.push(v3(l[0]), v3(l[l.length - 1])); }
+    if (!this.mats.edgeWeld) { this.mats.edgeWeld = new THREE.LineBasicMaterial({ color: 0xc0392b, depthTest: false, transparent: true }); this.mats.edgeEnd = new THREE.PointsMaterial({ color: 0xc0392b, size: 6, sizeAttenuation: false, depthTest: false, transparent: true }); }
+    const a = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pairs), this.mats.edgeWeld), b = new THREE.Points(new THREE.BufferGeometry().setFromPoints(ends), this.mats.edgeEnd);
+    a.renderOrder = b.renderOrder = 23;
+    this.overlay.add(a, b);
+  }
 
   /** MW.659: each spot weld as a round mark that keeps its size on screen, named while there are few enough to read. */
   drawSpotWelds() {
@@ -1203,7 +1277,7 @@ export class View3D {
   }
 
   /** The part under a canvas point (CSS px) and where the ray meets it (mm), clipping respected. */
-  pickRef(l) {
+  pickRef(l, only = null) {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(l.x / l.w * 2 - 1, -(l.y / l.h) * 2 + 1), this.camera);
     const planes = this.clipPlanes;
@@ -1212,14 +1286,25 @@ export class View3D {
     // solid steel before see-through concrete, and a reference picture (under everything) last
     const rank = (o) => (o.userData.mat === 'picture' ? 2 : o.userData.mat === 'concrete' ? 1 : 0);
     hits.sort((a, b) => rank(a.object) - rank(b.object) || a.distance - b.distance);
-    const h = hits[0], m = this.modelLayer?.pick(l);   // a piece of a reference model in front of it; one that is see-through only when there is nothing of ours
+    const refOf = (q) => (q.object.userData.bolts ? null : q.object.userData.refs ? q.object.userData.refs[q.batchId] || null : q.object.userData.ref);
+    const h = only ? hits.find((q) => only(refOf(q))) : hits[0];
+    const m = only ? null : this.modelLayer?.pick(l);   // a piece of a reference model in front of it; one that is see-through only when there is nothing of ours
     if (m && (!h || rank(h.object) === 2 || (!m.soft && m.t * MM < h.distance))) return { ref: null, point: m.p, model: m };
     if (!h) return { ref: null, point: null };
+    // MW.1513: the face's normal, toward the viewer (from the hit triangle)
+    let normal = null;
+    if (only && h.face) {
+      const nm = h.face.normal.clone();
+      if (h.object.isBatchedMesh) { const m = new THREE.Matrix4(); h.object.getMatrixAt(h.batchId, m); nm.transformDirection(m); }
+      nm.transformDirection(h.object.matrixWorld);
+      if (nm.dot(ray.ray.direction) > 0) nm.negate();
+      normal = [nm.x, nm.y, nm.z].map((v) => (Math.abs(v) < 1e-6 ? 0 : Math.abs(Math.abs(v) - 1) < 1e-6 ? Math.sign(v) : v));
+    }
     let ref;
     if (h.object.userData.bolts) { const b = h.object.userData.bolts[h.instanceId]; ref = b && b.conn ? { kind: 'conn', id: b.conn } : b && b.member ? { kind: 'member', id: b.member } : null; }
     else if (h.object.userData.refs) ref = h.object.userData.refs[h.batchId] || null;   // a batch of parts: the instance hit
     else ref = h.object.userData.ref;
-    return { ref, point: [h.point.x / MM, h.point.y / MM, h.point.z / MM] };
+    return { ref, point: [h.point.x / MM, h.point.y / MM, h.point.z / MM], normal };
   }
 
   multiKey(e) { return e.shiftKey || e.ctrlKey || e.metaKey; }
@@ -1291,13 +1376,31 @@ export class View3D {
       }
       if (this.placing || !e.isPrimary) return;
       // MW.631: a press on a lap grip drags that lap along its bar
-      if (this.lapGrips && !e.shiftKey && !e.altKey) {
+      if (this.lapGrips && !e.altKey) {   // MW.1410: Shift moves every bar of the layer
         const l = local(e), gs = this.lapGrips.list(), px = touch ? 18 : 10;
         let best = null, bd = px;
         for (const g of gs) { const q = this.toScreen(g.p); if (q.behind) continue; const d = Math.hypot(q.x - l.x, q.y - l.y); if (d <= bd) { bd = d; best = g; } }
         if (best) {
           this.lapDrag = { id: e.pointerId, g: best, start: { x: l.x, y: l.y }, moved: false, delta: 0, p: best.p };
           this.lapGrips.begin?.(best);
+          e.stopImmediatePropagation();
+          try { this.canvas.setPointerCapture(e.pointerId); } catch { /* fine */ }
+          return;
+        }
+      }
+      // FX.1358: a press on a corner of the selected plate drags that corner on the plate's plane
+      if (this.cornerGrips && this._boxSelect && !e.shiftKey && !e.altKey) {
+        const l = local(e), dir = new THREE.Vector3();
+        this.camera.getWorldDirection(dir);
+        let best = null, bd = touch ? 18 : 9;
+        for (const g of this.cornerGrips.list()) {
+          if (Math.abs(dir.x * g.n[0] + dir.y * g.n[1] + dir.z * g.n[2]) < 0.15) continue;   // seen edge on: the press is the part's
+          const q = this.toScreen(g.p), d = Math.hypot(q.x - l.x, q.y - l.y);
+          if (!q.behind && d <= bd) { bd = d; best = g; }
+        }
+        if (best) {
+          this.cornerDrag = { id: e.pointerId, g: best, start: { x: l.x, y: l.y }, moved: false, loop: null };
+          this.cornerGrips.begin?.(best);
           e.stopImmediatePropagation();
           try { this.canvas.setPointerCapture(e.pointerId); } catch { /* fine */ }
           return;
@@ -1345,8 +1448,19 @@ export class View3D {
         const ux = (s1.x - s0.x) / 1000, uy = (s1.y - s0.y) / 1000, uu = ux * ux + uy * uy;
         if (uu < 1e-9) return;   // the bar points at the eye: no way to read a distance
         D.delta = ((l.x - D.start.x) * ux + (l.y - D.start.y) * uy) / uu;
-        const r = this.lapGrips.move(D.g, D.delta);
+        D.all = e.shiftKey;
+        const r = this.lapGrips.move(D.g, D.delta, D.all);
         if (r && r.p) D.p = r.p;
+        this.drawOverlay();
+        return;
+      }
+      if (this.cornerDrag && e.pointerId === this.cornerDrag.id) {   // FX.1358
+        const D = this.cornerDrag;
+        if (!D.moved && Math.hypot(l.x - D.start.x, l.y - D.start.y) > 3) { D.moved = true; this.canvas.classList.add('is-dragging'); }
+        if (!D.moved) return;
+        const q = this.rayPlane(l, D.g.n, D.g.p);
+        if (!q) return;
+        D.loop = this.cornerGrips.move(D.g, q);
         this.drawOverlay();
         return;
       }
@@ -1397,9 +1511,11 @@ export class View3D {
       this.drawOverlay();
       return { d, off };
     };
-    this.canvas.addEventListener('pointercancel', (e) => { touches.delete(e.pointerId); stopLong(); if (this.lapDrag) { const D = this.lapDrag; this.lapDrag = null; this.canvas.classList.remove('is-dragging'); this.lapGrips?.cancel?.(D.g); this.drawOverlay(); } if (win) endWindow(e, true); if (drag) { const { d } = endDrag(e); d.api?.cancel(); } down = null; });
+    this.canvas.addEventListener('pointercancel', (e) => { touches.delete(e.pointerId); stopLong(); if (this.cornerDrag) { this.cornerDrag = null; this.canvas.classList.remove('is-dragging'); this.cornerGrips?.cancel?.(); this.drawOverlay(); } if (this.lapDrag) { const D = this.lapDrag; this.lapDrag = null; this.canvas.classList.remove('is-dragging'); this.lapGrips?.cancel?.(D.g); this.drawOverlay(); } if (win) endWindow(e, true); if (drag) { const { d } = endDrag(e); d.api?.cancel(); } down = null; });
     /** Esc while dragging a window: drop it. */
     this.cancelWindow = () => { if (!win) return false; win = null; box.hidden = true; hideLasso(); return true; };
+    /** FX.1358: Esc while dragging a plate corner: nothing was changed yet. */
+    this.cancelCorner = () => { if (!this.cornerDrag) return false; this.cornerDrag = null; this.canvas.classList.remove('is-dragging'); this.cornerGrips?.cancel?.(); this.drawOverlay(); return true; };
     /** Esc while dragging parts: put them back (nothing was changed yet). */
     this.cancelDrag = () => { if (!drag) return false; const api = drag.api; drag = null; this.partDrag = null; this.canvas.classList.remove('is-dragging'); this.drawOverlay(); api?.cancel(); return true; };
     this.canvas.addEventListener('pointerup', (e) => {
@@ -1409,7 +1525,15 @@ export class View3D {
         const D = this.lapDrag; this.lapDrag = null; down = null;
         this.canvas.classList.remove('is-dragging');
         try { this.canvas.releasePointerCapture(e.pointerId); } catch { /* fine */ }
-        if (D.moved) this.lapGrips.end(D.g); else this.lapGrips.cancel?.(D.g);
+        if (D.moved) this.lapGrips.end(D.g, D.all); else this.lapGrips.cancel?.(D.g);
+        this.drawOverlay();
+        return;
+      }
+      if (this.cornerDrag && e.pointerId === this.cornerDrag.id) {   // FX.1358
+        const D = this.cornerDrag; this.cornerDrag = null; down = null;
+        this.canvas.classList.remove('is-dragging');
+        try { this.canvas.releasePointerCapture(e.pointerId); } catch { /* fine */ }
+        if (D.moved) this.cornerGrips.end(D.g); else this.cornerGrips.cancel?.(D.g);
         this.drawOverlay();
         return;
       }

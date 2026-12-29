@@ -2,7 +2,7 @@
 title: Procedencia de otro software de detallado
 summary: Cómo los hábitos de un paquete completo de detallado se corresponden con DetailCraft, y las diferencias que sorprenden a los detallistas experimentados.
 keywords: cambio, migrar, familiar, flujo de trabajo, comparación, diferencias, numeración, componentes, catálogo, planos, hábitos
-from: 821655cb
+from: 9f87efa4
 ---
 
 Si detalla en Tekla Structures, la mayor parte de DetailCraft le resultará familiar: rejillas, niveles, perfiles de un catálogo, piezas y conjuntos, uniones, numeración, archivos NC, IFC. La escala es muy distinta: Tekla Structures es un sistema de producción completo, y DetailCraft es una aplicación de navegador pequeña y temprana que hace unas pocas tareas de principio a fin. Esta página le indica dónde se mantienen sus hábitos y dónde no.
@@ -88,7 +88,7 @@ Al principio, el peso del acero no descuenta agujeros ni entallas. Los pesos net
 
 ### El modelo está en milímetros
 
-Todo se muestra en milímetros, incluso para perfiles AISC. Puede escribir una longitud en pies y pulgadas, y se convierte a milímetros. Los planos, la lista de materiales y la lista de corte pueden ir en pies y pulgadas ([Ajustes de DetailCraft](topic:settings#drawings)). Los nombres de perfil conservan su forma publicada (W12x50, HSS6x6x1/4).
+La aplicación muestra milímetros, incluso para perfiles AISC; los planos, la lista de materiales y la lista de corte pueden ir en pies y pulgadas ([Pies y pulgadas](topic:drawings#feet-and-inches)). Puede escribir una longitud en pies y pulgadas, y se convierte a milímetros ([Longitudes en pies y pulgadas](topic:select-and-change#lengths-in-feet-and-inches)). Los nombres de perfil conservan su forma publicada (W12x50, HSS6x6x1/4).
 
 ### Los planos se vuelven a hacer, no se editan
 

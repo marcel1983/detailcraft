@@ -56,7 +56,7 @@ for (const profile of ['2L4x4x3/8x1/2', '2L6x4x1/2x3/4LLBB', '2L6x4x1/2x3/4SLBB'
 }
 {   // file, undo, cached builds, IFC, NC, analysis
   const { m, id } = one('2L4x4x3/8x1/2', [0, 0, 0], [3000, 0, 3000]), text = m.toJSON(), back = new M.Model(); back.load(text);
-  ok(JSON.parse(typeof text === 'string' ? text : JSON.stringify(text)).version === 8 && back.state.members[0].profile === '2L4x4x3/8x1/2', 'it is in the file, of a version older builds refuse');
+  ok(JSON.parse(typeof text === 'string' ? text : JSON.stringify(text)).version === 10 && back.state.members[0].profile === '2L4x4x3/8x1/2', 'it is in the file, of a version older builds refuse');
   const cache = {}; B.build(m.state, { cache }); m.change('move', (tx) => tx.updateMember(id, { end: [3000, 0, 2500] })); const plain = (x) => JSON.stringify(x.parts);
   ok(plain(B.build(m.state, { cache })) === plain(B.build(m.state)) && plain(B.build(m.state, { cache })) === plain(B.build(m.state)), 'kept parts are the same as new ones'); m.undo(); ok(plain(B.build(m.state, { cache })) === plain(B.build(m.state)), 'and after undo');
   const b = B.build(m.state), k = Object.assign(Mk.markParts(b), { footingMark: new Map() }), api = new W.IfcAPI(); await api.Init();

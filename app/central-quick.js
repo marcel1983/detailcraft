@@ -16,7 +16,7 @@ export function lightCopy(state, ops) {
   const out = { ...state }, own = new Map(), at = (x, f, id) => { let m = own.get(x)?.at; if (!m) { m = new Map(); x.forEach((v, i) => { const k = String(v?.[f]); if (!m.has(k)) m.set(k, i); }); own.set(x, { at: m }); } return m.get(id) ?? -1; };
   const mine = (box, k) => { const v = box[k]; if (!v || typeof v !== 'object' || own.has(v)) return v; const c = Array.isArray(v) ? [...v] : { ...v }; own.set(c, {}); return (box[k] = c); };
   mine(out, 'rc');   // it is tidied after every edit (state-lists.js)
-  if (out.rc && ops.some((op) => op.path?.[0] === 'rc')) for (const k of ['settings', 'elements', 'loose', 'meshTypes']) mine(out.rc, k);
+  if (out.rc && ops.some((op) => op.path?.[0] === 'rc')) for (const k of ['settings', 'elements', 'loose', 'meshTypes', 'placed']) mine(out.rc, k);
   for (const op of ops) {
     let v = out; if (!op.path) continue;
     for (let i = 0; i < op.path.length && v && typeof v === 'object'; i++) { const s = op.path[i]; let k = s; if (s[0] === '#') { if (!Array.isArray(v)) break; k = at(v, fieldOf(op.path.slice(0, i)), s.slice(1)); if (k < 0) break; } if (!Object.hasOwn(v, k)) break; v = mine(v, k); }

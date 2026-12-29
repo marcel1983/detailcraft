@@ -35,7 +35,7 @@ export const LIMIT = Object.freeze({ picked: 2000, span: 5000, list: 300, breath
 /** Lists that are sent whole, and the field that names their records. */
 const WHOLE = { plant: 'id', phases: 'n', connTemplates: 'id' }, FORMS = new Set(['plant', 'gens']);
 /** What can go together with what stands on it. */
-const THINGS = new Set(['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds']);
+const THINGS = new Set(['members', 'connections', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'edgeWelds']);
 /** Of a member or joint: changes nothing of what others put on it. */
 const HARMLESS = new Set(['phase', 'locked', 'name', 'note', 'finish', 'color']), STAYS = new Set([...STAY, 'format', 'version', 'formatVersion']);
 const PART = { m: 'members', j: 'connections', s: 'stairs', w: 'plant', f: 'footings' };
@@ -55,13 +55,14 @@ function withRecords(list, put, f, order) {
 /** What stands on what in a state: Map 'members/#m1' → Set of the things that name it. */
 function leaning(live, state) {
   const on = new Map(), put = (to, k) => { if (to !== k) (on.get(to) || on.set(to, new Set()).get(to)).add(k); }, own = new Set((state.profiles || []).map((p) => p.name));
-  for (const list of ['connections', 'bolts', 'welds', 'spotWelds', 'stairs', 'plant', 'footings', 'gens']) for (const x of state[list] || []) {
+  for (const list of ['connections', 'bolts', 'welds', 'spotWelds', 'edgeWelds', 'dappedEnds', 'corbels', 'stairs', 'plant', 'footings', 'gens']) for (const x of state[list] || []) {
     const me = list + '/#' + x.id; for (const t of live.touched([{ o: 'add', path: [list], id: x.id, v: x }])) if (t.m === 'r') put(t.k.slice(2), me);
-    for (const p of list === 'welds' ? x.on || [] : list === 'spotWelds' && x.on ? [x.on] : []) { const id = ownerOf(p), l = PART[id?.[0]]; if (l) put(l + '/#' + id, me); }
+    for (const p of list === 'welds' ? x.on || [] : ['spotWelds', 'edgeWelds', 'bolts'].includes(list) && x.on ? [x.on] : []) { const id = ownerOf(p), l = PART[id?.[0]]; if (l) put(l + '/#' + id, me); }
+    if ((list === 'dappedEnds' || list === 'corbels') && x.host) put('rc/elements/#' + x.host.el, me);
     if (own.size) { const said = JSON.stringify(x); for (const n of own) if (said.includes(JSON.stringify(n))) put('profiles/#' + n, me); }
   }
   for (const m of state.members || []) { const me = 'members/#' + m.id; if (m.attach) put('members/#' + m.attach, me); if (own.has(m.profile)) put('profiles/#' + m.profile, me); if (m.gen) { const g = String(m.gen).split(':')[0]; put((g[0] === 'w' ? 'plant' : 'gens') + '/#' + g, me); } }
-  for (const list of ['members', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc/elements', 'rc/loose']) for (const x of listAt(state, list) || []) put('phases/#' + (x.phase || 1), list + '/#' + x.id);
+  for (const list of ['members', 'footings', 'stairs', 'plant', 'gens', 'bolts', 'rc/elements', 'rc/loose', 'rc/placed']) for (const x of listAt(state, list) || []) put('phases/#' + (x.phase || 1), list + '/#' + x.id);
   return on;
 }
 /** Everything that stands on it, and on that. */

@@ -39,7 +39,7 @@ export class Names {
     const want = word.toLowerCase(), out = new Set(), nth = new Map(), is = (v) => v !== undefined && v !== null && v !== '' && String(v).toLowerCase() === want;
     for (const [id, mark] of this.marks) if (is(mark)) { const own = ownerOf(id), l = PART[own?.[0]]; if (l) out.add(l + '/#' + own); }
     for (const x of listAt(this.state, 'rc/elements') || []) { const k = (nth.get(x.kind) || 0) + 1; nth.set(x.kind, k); if (is(x.name || k)) out.add('rc/elements/#' + x.id); }
-    for (const x of listAt(this.state, 'rc/loose') || []) if (is(x.mark)) out.add('rc/loose/#' + x.id);
+    for (const l of ['rc/loose', 'rc/placed']) for (const x of listAt(this.state, l) || []) if (is(x.mark)) out.add(l + '/#' + x.id);
     for (const l of ['footings', 'stairs', 'plant']) for (const x of this.state[l] || []) if (is(x.name || x.label)) out.add(l + '/#' + x.id);
     return out;
   }
@@ -61,7 +61,9 @@ export class Names {
     if (list === 'issues') return put({ name: [x.number || x.sheet, x.rev].filter(Boolean).join(' · ') });
     if (list === 'rc/elements') { const mine = (listAt(this.state, list) || []).filter((q) => q.kind === x.kind), k = mine.findIndex((q) => q.id === x.id), p = rcAnchor({ rc: { elements: [x], loose: [] } }, { kind: 'rc', id: x.id }); return put({ word: String(x.kind || ''), name: x.name || (k >= 0 ? String(k + 1) : ''), place: p && this._place(p, p) }); }   // called as in the window (rc-detail.js rcLabels)
     if (list === 'rc/loose') return put({ name: String(x.bar || ''), mark: String(x.mark || ''), place: point(x.pts?.[0]) && this._place(x.pts[0], x.pts.at(-1)) });
-    const at = Number.isFinite(x.x) && Number.isFinite(x.y) ? [x.x, x.y, 0] : null, on = list === 'welds' && Array.isArray(x.on) ? this._marks(x.on.map((k) => String(k).split('.')[0])).join('–') : '';
+    if (list === 'rc/placed') { const p = x.set?.path || [x.frame?.o]; return put({ name: String(x.bar || ''), mark: String(x.mark || ''), place: this._place(p[0], p.at(-1)) }); }
+    if ((list === 'dappedEnds' || list === 'corbels') && x.host) { const e = (listAt(this.state, 'rc/elements') || []).find((q) => q.id === x.host.el), on = e && this.of('rc/elements', e.id, e); return put({ name: String(x.name || ''), place: on?.place }); }
+    const at = Number.isFinite(x.x) && Number.isFinite(x.y) ? [x.x, x.y, 0] : null, on = ['welds', 'spotWelds', 'edgeWelds', 'bolts'].includes(list) && x.on ? this._marks([x.on].flat().map((k) => String(k).split('.')[0])).join('–') : '';
     return put({ name: String(x.name || x.label || x.title || x.text || x.sheet || (list === 'phases' ? x.n : '') || ''), mark: on || (typeof x.mark === 'string' ? x.mark : ''), place: at && this._place(at, at) });
   }
 }

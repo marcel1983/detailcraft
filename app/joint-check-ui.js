@@ -37,7 +37,7 @@ function publish(connId, list) {
 
 const fmt = (v, unit) => (Number.isFinite(v) ? (unit === 'kNm' ? v.toFixed(2) : unit === 'MPa' ? v.toFixed(1) : v.toFixed(1)) : '—');
 const word = (key, fallback) => (has(key) ? t(key) : fallback);
-const TOLD = /^(notChecked|notBuilt|gusset|baseMomentInvalid|baseTensionMoment|baseUpliftOnly)/;      // the notes the table of all connections shows
+const TOLD = /^(notChecked|notBuilt|gusset|baseMomentInvalid|baseTensionMoment|baseUpliftOnly|baseUpliftOpen)/;      // the notes the table of all connections shows
 const noteText = (n) => word(('frame.joint.note.' + n).toLowerCase(), n);
 
 /** The table of components: Component | Clause | JRC page | Ed | Rd | Ed / Rd. */

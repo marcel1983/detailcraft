@@ -1,8 +1,8 @@
 ---
 title: Ajustes de DetailCraft
 summary: Empiece nuevas piezas como perfiles estadounidenses o europeos, defina cuánto se desplaza una copia con Duplicar, elija si las copias llevan sus uniones, y muestre u oculte los tornillos en la vista 3D.
-keywords: ajustes, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, calidad, s355, a992, desplazamiento de duplicado, desplazamiento al pegar, copiar uniones, tornillos, barras de anclaje, ocultar tornillos, restablecer, buscar ajustes, encontrar un ajuste
-from: 03a2b739
+keywords: ajustes, preferencias, tamaño de hoja, tamaño de papel, planos, opciones, acero, aisc, en, europeo, perfiles estadounidenses, perfil predeterminado, calidad, s355, a992, desplazamiento de duplicado, desplazamiento al pegar, copiar uniones, tornillos, barras de anclaje, ocultar tornillos, restablecer, buscar ajustes, encontrar un ajuste, tamaño propio, vertical, cajetín, nombre de la oficina, dirección, dibujado por
+from: 13019988
 ---
 
 Abra {{ui:Ajustes}} con el engranaje de la barra de la aplicación o con {{key:Mod+,}}. La primera pestaña, {{ui:DetailCraft}}, contiene los ajustes propios de esta aplicación; {{ui:General}} contiene los que comparten todas las aplicaciones de CadCraft (tema, barra de herramientas, paneles). Los ajustes de DetailCraft solo existen en la aplicación: los cambia aquí, surten efecto de inmediato y este navegador los recuerda. No se guardan en su archivo de modelo.
@@ -39,7 +39,7 @@ Lo que aparece en la esquina de la vista 3D: **Cubo de vista** (el inicial, arri
 
 ## Restablecer
 
-{{ui:Restablecer los ajustes de DetailCraft}} al pie del cuadro devuelve estos ajustes a su valor inicial (perfiles US, desplazamiento 6000, 0, 0, uniones copiadas, tornillos visibles), junto con los de {{ui:General}}.
+{{ui:Restablecer los ajustes de DetailCraft}} al pie del cuadro devuelve estos ajustes a su valor inicial (perfiles US, desplazamiento 6000, 0, 0, uniones copiadas, tornillos visibles, casillas de su oficina vacías), junto con los de {{ui:General}}.
 
 ## Planos
 
@@ -56,6 +56,10 @@ Lo que aparece en la esquina de la vista 3D: **Cubo de vista** (el inicial, arri
 ## Plantilla de proyecto
 
 {{ui:Plantilla de proyecto}} fija la hoja, las cotas, las capas CAD, las barras de compra y los empalmes en este navegador, y en el modelo abierto sus [reglas de cotas](topic:drawings#rules-by-kind-of-part-and-sheet), la configuración de planos que guarde y la numeración de marcas. Si alguna hoja emitida va a aparecer como cambiada, pregunta antes. {{ui:Guardar estos ajustes como plantilla}} escribe todo en un archivo para sus colegas. Una plantilla de antes de que hubiera reglas no toca las del modelo.
+
+## Su oficina {#your-office}
+
+**Nombre de la oficina**, **Dirección** (tres líneas) y **Dibujado por**: se imprimen en el cajetín de los planos de disposición general, de conjunto y de taller. Rellene los que quiera; los demás se dejan fuera. Consulte [Planos de disposición general y de conjunto](topic:drawings#put-your-office-on-the-title-block).
 
 ## Armadura
 

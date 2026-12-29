@@ -6,7 +6,7 @@
  * member checks (frame-design.js) then read the combinations marked `limit: 'strength'`.
  *
  * Two families, chosen per project:
- *   'asce-aisc'  ASCE 7-16 §2.3.1 basic combinations for strength design (LRFD), with W taken as the strength-level wind
+ *   'asce-aisc'  ASCE 7-16 §2.3.1 and, with earthquake, §2.3.6 combinations for strength design (LRFD), with W taken as the strength-level wind
  *                load; serviceability: D + L, D + (Lr or S), D + 0.6 W (a common reading of ASCE 7 Appendix C, the engineer
  *                sets the project's own)
  *   'en'         EN 1990 Eq. (6.10), or (6.10a) + (6.10b) with ξ, for the persistent and transient STR/GEO situation;

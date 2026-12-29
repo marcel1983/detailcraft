@@ -5,7 +5,7 @@
  *   fieldTypes(state, built, marks) → [{ type, conn, count, places: [{ a, b, n }], o, main, side, solids, bolts, plates, fieldWelds, shopWelds }]
  *     like connections are one type: the same parts, bolts and plates in the same places seen from the joint
  *     main, side  the two views { R, U, N, near, win } for solidview.js; side is null when one view says it all
- *     places      which marks they join and how many times
+ *     places      which marks they join and how many times; spots: where each one is (world), for its number on the plans
  *
  * Joints made with bolts put in one by one (loose-joints.js) count as connections of the type 'bolted', and those made only with welds put in by hand
  * (hand-welds.js) between two assemblies as 'welded'.
@@ -132,9 +132,9 @@ export function fieldTypes(state, built, marks) {
       plates.map((p) => [p.profileName, p.material, ...(isBar(p) ? [p.start, p.end] : worldCorners(p)).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]),
       bolts.map((b) => [b.d, b.length, b.grade, ...loc(b.head).map((v) => round(v, 2))].join()).sort(), [...fieldWelds, ...shopWelds].map((w) => (w.kind === 'cjp' || w.kind === 'pjp' ? [w.kind, w.groove || 0] : w.size)), ...slotKey(c), ...(fieldWelds.concat(shopWelds).some((w) => w.hand) ? [fieldWelds.concat(shopWelds).filter((w) => w.hand).map((w) => [JSON.stringify(weldForm(w)), ...loc(handTip(w)).map((v) => round(v, 5))].join()).sort()] : [])]);
     const ab = parts.map((p) => marks.asmMark.get(marks.asmOf.get(p.id)) || marks.partMark.get(p.id) || ''), place = ab.join('|');
-    if (!by.has(key)) by.set(key, { type: connKind(c), as, conn: c, count: 0, at: new Map(), o, main, parts, plates, bolts, fieldWelds, shopWelds, loc, ...(under.length ? { under } : {}) });
+    if (!by.has(key)) by.set(key, { type: connKind(c), as, conn: c, count: 0, at: new Map(), spots: [], o, main, parts, plates, bolts, fieldWelds, shopWelds, loc, ...(under.length ? { under } : {}) });
     const g = by.get(key);
-    g.count++; g.at.set(place, (g.at.get(place) || 0) + 1);
+    g.count++; g.at.set(place, (g.at.get(place) || 0) + 1); g.spots.push(o);
   }
   const first = ['moment', 'flangeweld', 'beamplate', 'endplate', 'sheartab', 'clipangle', 'seat', 'purlin', 'splice', 'mitre', 'gusset'], order = [...first, ...kindTypes().filter((k) => !first.includes(k) && k !== 'bracing'), 'bolted', 'welded', 'bracing'];   // last: they are drawn larger, on sheets of their own
   return [...by.values()].sort((p, q) => order.indexOf(p.type) - order.indexOf(q.type) || q.count - p.count).map((g) => finish(g, built));
@@ -161,7 +161,7 @@ function finish(g, built) {
     // from the member, just outside the plate: the plate with its bolts, the member in section
     const out = Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), R), dot(sub(add(b.head, mul(b.axis, b.length)), o), R)]));
     if (as === 'endplate') side = { R: mul(N, -1), U, N: R, near: out + 25, cut: true };
-  } else if (as === 'sheartab' || as === 'clipangle') side = { R, U: mul(N, -1), N: U, near: Math.max(...bolts.map((b) => b.d)) , cut: true };   // just over the middle of the bolts
+  } else if (as === 'sheartab' || as === 'clipangle') side = { R, U: mul(N, -1), N: U, near: bolts.length ? Math.max(...bolts.map((b) => b.d)) : conn.params.boltD, cut: true };   // just over the middle of the bolts (a joint all welded has none)
   else if (as === 'welded' && plates.length) side = { R, U: mul(N, -1), N: U, near: 10, cut: true };   // just over the weld
   else if (as === 'splice' && kindHas(conn, 'plated')) {   // two end plates: along the pieces, just outside the plates
     const d = Math.abs(dot(parts[0].frame.x, R)) > 0.7 ? R : U, y = Math.abs(d[2]) > 0.7 ? mul(N, d === R ? -1 : 1) : d === R ? U : N, at = Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), d), dot(sub(add(b.head, mul(b.axis, b.length)), o), d)]));

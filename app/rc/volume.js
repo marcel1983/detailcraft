@@ -4,6 +4,7 @@
  * volume.js — how much concrete there is where bodies run into each other: each place is counted once. No DOM, no words. Millimetres in, mm³ out.
  *
  *   box({ o, ex, ey, ez, size })      → a convex piece { faces: [[corner, …]], planes: [[n, d]], lo, hi }      o: a corner; ex, ey, ez: its three directions, each of length 1
+ *   prism({ o, u, v, w, width, pts }) → a convex piece: pts [[along u, along v]] round, `width` across along w, half to each side of o (the solids of rc/placed.js)
  *   cutAway(pieces, piece)            → the convex pieces that are left of `pieces` once the place of `piece` is taken out of them. Exact: a piece is split by the planes of the other
  *   volumeOf(pieces)                  → mm³
  *   solid({ body, holes })            → the convex pieces of a body (as box takes it) without its holes
@@ -29,6 +30,12 @@ export function box({ o, ex, ey, ez, size: [a, b, c] }) {
   const faces = [[P(0, 0, 0), P(0, 1, 0), P(1, 1, 0), P(1, 0, 0)], [P(0, 0, 1), P(1, 0, 1), P(1, 1, 1), P(0, 1, 1)], [P(0, 0, 0), P(1, 0, 0), P(1, 0, 1), P(0, 0, 1)], [P(0, 1, 0), P(0, 1, 1), P(1, 1, 1), P(1, 1, 0)], [P(0, 0, 0), P(0, 0, 1), P(0, 1, 1), P(0, 1, 0)], [P(1, 0, 0), P(1, 1, 0), P(1, 1, 1), P(1, 0, 1)]];
   const p0 = P(0, 0, 0), p1 = P(1, 1, 1);
   return piece(faces, [ex, ey, ez].flatMap((n) => [[neg(n), -dot(n, p0)], [n, dot(n, p1)]]));
+}
+
+export function prism({ o, u, v, w, width, pts }) {
+  const at = ([x, y], k) => [0, 1, 2].map((q) => o[q] + u[q] * x + v[q] * y + w[q] * width * k), ends = [-0.5, 0.5].map((k) => pts.map((p) => at(p, k))), n = pts.length;
+  const faces = [...ends, ...pts.map((_, i) => [ends[0][i], ends[0][(i + 1) % n], ends[1][(i + 1) % n], ends[1][i]])], all = ends.flat(), mid = [0, 1, 2].map((q) => all.reduce((s, p) => s + p[q], 0) / all.length);
+  return piece(faces, faces.map((f) => { const c = cross(sub(f[1], f[0]), sub(f[2], f[1])), l = Math.hypot(...c), m = c.map((x) => x / l), out = dot(m, sub(f[0], mid)) < 0 ? neg(m) : m; return [out, dot(out, f[0])]; }));
 }
 
 /** mm³ of one convex piece, from tetrahedra to one of its own corners. */

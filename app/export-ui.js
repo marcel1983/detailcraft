@@ -21,7 +21,7 @@ import { studList } from './studs.js';
 import { sectionsCsv, toCsv } from './csv.js';
 import { writeXlsx } from './xlsx.js';
 import { hasLists, listSheets } from './lists-xlsx.js';
-import { cutListTables, plateCutTable } from './nest.js';
+import { cutListTables, plateCutTable, plateSheetTable } from './nest.js';
 import { spliceNc, spliceTable } from './splice-nc.js';
 import { withUnits, weightCols } from './dim-style.js';
 import { phaseReport, reportCsv, reportSheets } from './report.js';
@@ -34,9 +34,10 @@ import { barNames } from './bar-rows.js';
 import { barListOn } from './sheet-gen.js';
 import { tieNotes, unbendable } from './rc-ties.js';
 import { frameRows } from './rc-frame.js';
+import { barOf as rcBarOf } from './rc-detail.js';   // MW.1795
 
-/** Is there anything an IFC file would hold: a part, a footing, concrete or a loose bar? */
-export const hasSolid = ({ built, model, rcb }) => !!(built.parts.length || model.state.footings.length || rcb?.items.length || rcb?.loose.length);
+/** Is there anything an IFC file would hold: a part, a footing, concrete, a loose bar or one placed by hand? */
+export const hasSolid = ({ built, model, rcb }) => !!(built.parts.length || model.state.footings.length || rcb?.items.length || rcb?.loose.length || rcb?.hand?.length);
 
 export function mountExports(ctx) {
   const { print, safeName, download, nestResult, ask } = ctx;
@@ -70,7 +71,7 @@ export function mountExports(ctx) {
     if (!(await download(safeName() + '.ifc', txt, 'application/x-step'))) return;
     const studs = [...(ctx.built.studs?.values() || [])].reduce((n, q) => n + q.at.length, 0);   // fasteners in the file as the bolts are (ifc.js)
     print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length + studs, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + note);
-    if (ctx.rcb.items.length || ctx.rcb.loose.length) print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length + studs, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: ctx.rcb.items.length, bars: ctx.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + ctx.rcb.loose.reduce((s, g) => s + g.count, 0) }) + note);
+    if (ctx.rcb.items.length || ctx.rcb.loose.length || ctx.rcb.hand?.length) print(tr('app.export.ifc', { parts: ctx.built.parts.length, bolts: ctx.built.bolts.length + studs, footings: ctx.model.state.footings.length, bars: ctx.built.footings.reduce((s, f) => s + f.bars.reduce((t, g) => t + g.count, 0), 0) }) + ' ' + tr('rc.export.ifc', { n: ctx.rcb.items.length, bars: ctx.rcb.items.reduce((s, i) => s + i.res.groups.reduce((t2, g) => t2 + g.count, 0), 0) + [...ctx.rcb.loose, ...(ctx.rcb.hand || [])].reduce((s, g) => s + g.count, 0) }) + note);
   }
   // 0.7 XF.8 (session usd): the steel model as USD — usd-detailcraft.js on cc-usd (./usd/, lib/usd synced)
   async function exportUsd() {
@@ -175,14 +176,15 @@ export function mountExports(ctx) {
   /** Every list in one workbook, a sheet each, the numbers as numbers (lists-xlsx.js). */
   async function exportXlsx() {
     if (!hasLists(ctx)) { print(tr('app.export.nothing')); return; }
-    const sheets = listSheets({ state: ctx.model.state, built: ctx.built, marks: ctx.marks, schedule: ctx.schedule, nest: nestResult(), dims: ctx.settings.dims });
+    const sheets = listSheets({ state: ctx.model.state, built: ctx.built, marks: ctx.marks, schedule: ctx.schedule, nest: nestResult(), dims: ctx.settings.dims, plates: ctx.settings.nest });
     if (!(await download(safeName() + ' ' + tr('xlsx.file') + '.xlsx', new Blob([writeXlsx(sheets)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })))) return;
     print(tr('xlsx.saved', { n: sheets.length - 1 }));   // the last one holds the notes
   }
 
   async function exportNest() {
     const T = cutListTables(nestResult(), ctx.settings.dims), plates = plateCutTable(ctx.built, ctx.marks, ctx.settings.dims);
-    if (!(await download(safeName() + ' ' + tr('nest.file') + '.csv', '\ufeff' + sectionsCsv([[tr('nest.summary'), T.summary], [tr('nest.bars'), T.bars], ...(T.splices.length ? [[tr('nest.splices', { n: T.splices.at(-1)[3] }), T.splices]] : []), ...(plates.length ? [[tr('nest.plates'), plates]] : [])]), 'text/csv'))) return;
+    const sheets = plateSheetTable(ctx.built, ctx.marks, ctx.settings.nest, ctx.settings.dims).table;   // FX.1358
+    if (!(await download(safeName() + ' ' + tr('nest.file') + '.csv', '\ufeff' + sectionsCsv([[tr('nest.summary'), T.summary], [tr('nest.bars'), T.bars], ...(T.splices.length ? [[tr('nest.splices', { n: T.splices.at(-1)[3] }), T.splices]] : []), ...(plates.length ? [[tr('nest.plates'), plates]] : []), ...(sheets.length ? [[tr('nest.sheet.title', { n: sheets.length - 1 }), sheets]] : [])]), 'text/csv'))) return;
     print(tr('nest.saved'));
   }
   async function exportReport() {
@@ -207,7 +209,7 @@ export function mountExports(ctx) {
   async function exportBending() {
     if (!ctx.schedule.rows.length) { print(tr('app.export.bending.none')); return; }
     const names = barListOn(ctx.model.state) ? barNames({ state: ctx.model.state, marks: ctx.marks, built: ctx.built }, ctx.schedule) : null;
-    const rows = scheduleTable(ctx.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames, names: names && ((r) => names(r).join(', ')) });
+    const rows = scheduleTable(ctx.schedule.rows, { codes: ctx.settings.shapeCodes, naming: ctx.settings.barNames, names: names && ((r) => names(r).join(', ')), fittings: ctx.schedule.fittings, barOf: rcBarOf });
     if (!(await download(safeName() + ' ' + tr('app.export.bending.file') + '.csv', '﻿' + toCsv([...rows, ...frameRows(ctx.model.state, rows[0].length)]), 'text/csv'))) return;   // under the total, and only where a frame was chosen
     print([tr('app.export.bending', { n: ctx.schedule.rows.length }), ...tieNotes(ctx.rcb, (n) => barLabel(n, ctx.settings.barNames))].join(' '));   // the file itself stays as it is: machines read it
   }

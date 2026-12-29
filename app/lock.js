@@ -4,7 +4,7 @@
  *
  * A member with `locked: true` is locked, and so is every part welded to it (its assembly: members whose `attach` is it). While locked,
  * an edit may not move, reshape, cut, drill, rename, re-phase or delete it, add a part to its assembly, or add, change or remove a
- * connection or a hand-made weld that touches it (a connection's plates, holes and bolts are on its members). Model.change runs the edit, then compares
+ * connection, a hand-made weld, a weld along its edge, or a weld point or bolt tied to it (a connection's plates, holes and bolts are on its members). Model.change runs the edit, then compares
  * what was locked before it with what is there after: any difference and the whole edit is undone, with model.err.locked.
  * Only the lock itself may change (Tx.setLocked). Undo and redo are left alone: the history runs in order, so undoing an edit made
  * before a lock first undoes the lock.
@@ -32,6 +32,8 @@ function snap(state, L) {
   }
   for (const c of state.connections || []) if (membersOf(c).some((id) => L.has(id))) out.set('c:' + c.id, JSON.stringify(c) + (c.extra?.own ? JSON.stringify((state.ownConns || []).find((d) => d.id === c.extra.own) || null) : ''));   // and what it is made with (own-state.js)
   for (const w of state.welds || []) if (w.on.some((id) => L.has(ownerOf(id)) || out.has('c:' + ownerOf(id)))) out.set('y:' + w.id, JSON.stringify(w));   // a weld put in by hand
+  // welds along its edges, and the weld points and loose bolts that are tied to it
+  for (const [k, l] of [['e:', state.edgeWelds], ['q:', state.spotWelds], ['b:', state.bolts]]) for (const w of l || []) if (w.on && (L.has(ownerOf(w.on)) || out.has('c:' + ownerOf(w.on)))) out.set(k + w.id, JSON.stringify(w));
   return out;
 }
 

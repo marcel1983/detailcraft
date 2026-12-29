@@ -109,7 +109,7 @@ const onPlate = (o = {}, params = {}) => {
     id.p = tx.addMember({ type: 'plate', profile: 'PL10x290', start: [-150, 0, 2155], end: [150, 0, 2155], rotation: 90, ...o.plate }); tx.setAttach([id.p], id.g, 6);
     id.b = tx.addMember({ type: 'brace', profile: 'HSS6x6x1/4', start: [0, o.y ?? 11, 0], end: [0, o.y ?? 11, top] });
   });
-  // the fork finds these joints among the imported ones (recognize.js, tested in test-detailcraft.mjs) and has no button that takes the tubes and a plate
+  // these joints are also found among the imported ones (recognize.js, tested in test-detailcraft.mjs)
   m.change('join', (tx) => { id.j = tx.addConnection({ type: 'gusset', brace: id.b, end: 'end', support: id.p, params: { ...T1, ...params } }); });
   return { m, id, b: build(m.state) };
 };
@@ -120,6 +120,7 @@ const onPlate = (o = {}, params = {}) => {
   ok(holesAt(pl).map((c) => [Math.round(Math.abs(c[0])), Math.round(c[2])].join()).sort().join(' ') === '40,2050 40,2050 40,2125 40,2125 40,2200 40,2200', 'rows 50, 125 and 200 past the tube, 80 apart');
   const [f] = Fd.fieldTypes(m.state, b, k);
   ok(f.places[0].a === k.asmMark.get(id.g) && f.places[0].b === k.asmMark.get(id.b) && f.plates.length === 2, 'the site detail joins the beam and the brace');
+  ok(!Cn.gussetsFor(m.state, [id.p, id.b]).length, 'an end is taken once');
   const told = (o, p) => { const q = onPlate(o, p); return text(q.b, q.id.j); };
   ok(/5 mm past the tube's end/.test(told({ top: 2015 })), 'the tube 5 mm into the plate: ' + told({ top: 2015 }));
   ok(/20 mm from an edge/.test(told({}, { tubeGauge: 260, tubeW: 340 })), 'bolts 130 off, 20 from its edge: ' + told({}, { tubeGauge: 260, tubeW: 340 }));
@@ -172,6 +173,21 @@ const onPlate = (o = {}, params = {}) => {
   const r = tool.connection_set.run({ ids: [id.j], params: { tube: 1, tubeCols: 3, bogus: 1 } });
   ok(r.problems.every((x) => /not set/.test(x.text)) && r.params[id.j].tube === 1 && r.params[id.j].tubeCols === 3 && r.ignored.join() === 'bogus' && build(m.state).bolts.filter((x) => x.conn === id.j).length === 9, 'connection_set: 3 rows of 3, only the unknown name ignored: ' + r.ignored.join());
   const q = tool.connection_set.run({ ids: [id.j], params: { boltClass: '8.8', forceN: 90 } }); ok(!q.ignored.length && q.params[id.j].boltClass === '8.8' && q.params[id.j].forceN === 90, 'the settings of the EN check are written, and not told as ignored: ' + q.ignored.join());
+}
+
+// a gusset away from the model's origin, across the gusset's plane: the bolts still go from the brace toward the gusset (the side was
+// read from the joint's place in the model, not from the joint: bolts hung outside the steel on one side of the origin)
+for (const y of [0, 5000, -5000]) {
+  const m = new Md.Model(Md.starterState('Example'));
+  let j;
+  m.change('make', (tx) => {
+    const c = tx.addMember({ type: 'column', profile: 'W14x68', start: [0, y, 0], end: [0, y, 5000] });
+    const br = tx.addMember({ type: 'brace', profile: 'L4x4x3/8', start: [0, y, 500], end: [4000, y, 3500] });
+    tx.addConnection({ type: 'baseplate', column: c });
+    j = tx.addConnection({ type: 'gusset', brace: br, end: 'start', support: c });
+  });
+  const b = build(m.state), bolts = b.bolts.filter((x) => x.conn === j);
+  ok(bolts.length > 1 && through(b, j), 'bolted angle brace at y = ' + y + ': every bolt goes through the angle and the gusset');
 }
 
 // a gusset that does not use it: the same rectangle and weld (the fork writes every setting to the file, upstream only those in use)

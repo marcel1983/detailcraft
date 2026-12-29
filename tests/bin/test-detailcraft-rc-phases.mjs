@@ -62,7 +62,7 @@ const oneByOne = (r, n) => r.state.footings.filter((f) => f.phase === n).flatMap
   near(kg.reduce((a, b) => a + b, 0), r.total, 1e-6, 'the phases add up to the bending schedule'); near(r.rep.totals.rebar, r.total, 1e-6, 'so does the total'); ok(!r.rep.loose, 'nothing left over');
   ok(JSON.stringify(m.state) === was, 'the report changes nothing in the model');
   // the total of the schedule's own table and of the report's, as they are read
-  const T = Rp.reportTables(r.rep), last = T.summary.at(-1).at(-1); ok(last === Rb.scheduleTable(r.schedule.rows).at(-1)[11], 'the same figure in both tables', last);
+  const T = Rp.reportTables(r.rep), last = T.summary.at(-1).at(-1); ok(last === Rb.scheduleTable(r.schedule.rows).at(-1)[12], 'the same figure in both tables', last);
   ok(T.summary.length === 5 && !T.notes.some((n) => /mesh/.test(n)), 'no line and no note that are not needed');
   const pdf = Rp.reportSheets(r.rep).flatMap((p) => p.items).filter((i) => i.k === 'text').map((i) => i.s); for (const v of kg) ok(pdf.includes(`Rebar in this phase's footings and concrete: ${v.toFixed(1)} kg (see the bending schedule).`), 'the PDF says it under the phase');
   const csv = Rp.reportCsv(r.rep); ok(csv.includes(`Phase 2: Frame: rebar (kg),${kg[1].toFixed(1)}`), 'the CSV too', csv.match(/.*rebar \(kg\).*/g)?.join(' | '));

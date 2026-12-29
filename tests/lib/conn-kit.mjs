@@ -49,7 +49,7 @@ export async function connKit(name) {
     return base;
   }
   /** Saved and read, undone and redone. */
-  function kept(m, what, version = 8) {
+  function kept(m, what, version = 10) {
     const text = m.toJSON(), back = new L.Model(), r = back.load(text);
     const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);   // a file has the settings in its own order
     same(sorted([back.state.members, back.state.connections, back.state.footings]), sorted(JSON.parse(JSON.stringify([m.state.members, m.state.connections, m.state.footings]))), what + ': the same from its file'); ok(!r?.warnings?.length, what + ': read without a warning', r?.warnings);

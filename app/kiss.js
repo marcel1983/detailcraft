@@ -32,6 +32,7 @@ import { outlineArea } from './plate.js';
 import { assemblyGeometry } from './drawings.js';
 import { studList } from './studs.js';
 import { boltList } from './marks.js';
+import { onSite } from './weld-list.js';
 import { cutLength } from './report.js';
 import { straight } from './curve.js';
 import { holeSpot } from './profiles.js';
@@ -84,7 +85,7 @@ const grade = (g) => clean(String(g).replace(/\s+Gr\s+/i, '-').replace(/\s+/g, '
 const ROLE = { beam: 'Beam', column: 'Column', brace: 'Brace', plate: 'Plate' };
 /** What a main part is called: a stair's, a rail's or a ladder's by its role (they share one part type). */
 const nameOf = (part) => ROLE[part.type] || part.role || 'Part';
-const ASM_TYPE = { beam: 'B', column: 'C', brace: 'BR', plate: 'P' };
+const ASM_TYPE = { beam: 'B', column: 'C', brace: 'BR', plate: 'P', stringer: 'ST' };
 
 export function kissFile(state, built, marks, { metric = kissMetric(built), date = new Date(), job = '', revs = null } = {}) {
   const lines = [];
@@ -111,7 +112,7 @@ export function kissFile(state, built, marks, { metric = kissMetric(built), date
     for (const c of straight(part).cuts.filter((x) => x.kind === 'cope')) put('L', 'Copes', 1, f2(Math.max(c.depth, c.depthIn || 0)), f2(c.length), clean('Cope ' + c.side + ' at ' + c.end, 40));
     for (const c of (part.cuts || []).filter((x) => x.kind === 'block' && x.end)) { const w = shapeOfCut(c, part); put('L', 'Copes', 1, f2(w.width), f2(c.length), clean('Notch at ' + c.end, 40)); }
   };
-  const weldsOf = (main) => built.welds.filter((w) => !w.field && w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id));
+  const weldsOf = (main) => built.welds.filter((w) => !onSite(w, marks) && (w.between.includes(main.id) || w.between.some((id) => marks.asmOf.get(id) === main.id)));   // a site weld is no shop work of either assembly
   const dline = (dwg, rev, asm, mark, qty, part) => {
     const [type, size] = part.bought ? ['MI', part.profileName.toUpperCase().replaceAll(' X ', 'X')] : kissShape(part.profile, metric);   // grating: bought, not plate; the field has 24 places, and a longer name lost the end of its width
     put('D', clean(dwg, 30), clean(rev, 5), clean(asm, 16), clean(mark, 16), Math.round(qty), type, clean(size, 24), grade(marks.byRule?.asRow(part).material ?? part.material), f2(cutLength(part)), '', clean((part.role || nameOf(part)) + (part.camber ? ', camber ' + (metric ? f2c(part.camber.c) + ' mm' : inchFraction(part.camber.c / IN) + ' in') + ' up' : '') + (part.curve ? ', rolled' : ''), 40),

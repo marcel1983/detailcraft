@@ -27,6 +27,7 @@ export function mountToolOptions(ctx) {
   const gridTurn = () => (ST.model.state.moreGrids?.length ? field(tr('grids.turn-with'), el('input', { type: 'checkbox', id: 'dc-gridturn', checked: ST.gridTurn !== false, onchange: (e) => { ST.gridTurn = e.target.checked; } })) : []);
   function toolOptions() {
     const out = [];
+    if (ST.tool === 'bar') return ctx.barUi.options();   // MW.1513
     if (ST.tool === 'shape') return ctx.plateUi.shapeOptions();   // FX.852
     if (ST.tool === 'bolt' || ST.tool === 'weld') return ctx.freeUi.options();   // FX.852
     if (ST.tool === 'handweld') return ctx.handUi.options();
@@ -155,6 +156,7 @@ export function mountToolOptions(ctx) {
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => act('copy'), disabled: !copyable }, tr('app.btn.copy')),
       el('button', { type: 'button', className: 'btn-line btn-sm-dc', onclick: () => act('duplicate'), disabled: !copyable }, tr('app.btn.duplicate')),
       el('button', { type: 'button', className: 'btn-line btn-sm-dc btn-danger', onclick: deleteSelection }, tr('app.btn.delete')));
+    if (of('rcbar').length) acts.prepend(el('button', { type: 'button', className: 'btn-line btn-sm-dc', dataset: { rcMakePlaced: '' }, onclick: () => ctx.barUi.fromLoose(of('rcbar')) }, tr('rc.hand.lap.loose.make')));   // MW.1514
     const phaseRow = phasedRefs(ST.multi).length ? [el('div', { className: 'dc-props dc-block' }, ...phaseField(ST.multi, samePhase(ST.model.state, ST.multi)))] : [];
     return [dl, ...ownBlock, ...phaseRow, ...ctx.plateUi.multiAssembly(mem.map((m) => m.id)), ...ctx.manyEditor(mem.map((m) => m.id)), ...(ST.welds?.manyBlock(ST.multi) || []), ...tplBlock, ...ctx.xfBlock(ST.multi), acts, el('p', { className: 'dc-note' }, tr('app.multi.note'))];
   }

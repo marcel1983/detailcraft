@@ -1,13 +1,13 @@
 ---
 title: Ángulos de alma
-summary: Conecte el alma de una viga a una columna o al alma de otra viga con uno o dos ángulos, atornillados o soldados a la viga en el taller y atornillados al soporte en obra.
+summary: Conecte el alma de una viga a una columna o al alma de otra viga con uno o dos ángulos, atornillados o soldados a la viga en el taller y atornillados o soldados al soporte en obra.
 section: tasks
 order: 31
-keywords: viga a viga, viga principal, despatín, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: baeac16a
+keywords: viga a viga, viga principal, despatín, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, soldadura de obra, soldadura en campo, conectar
+from: 894905bb
 ---
 
-Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en la columna. Se fijan a la viga en el taller, con pernos o una soldadura, y se atornillan a la columna en obra. DetailCraft coloca los ángulos, recorta la viga, taladra cada agujero, agrega los pernos y la soldadura, y advierte de las distancias al borde y del ajuste.
+Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en la columna. Se fijan a la viga en el taller, con pernos o una soldadura, y a la columna en obra, con pernos o una soldadura. DetailCraft coloca los ángulos, recorta la viga, taladra cada agujero, agrega los pernos y las soldaduras, y advierte de las distancias al borde y del ajuste.
 
 ## Dónde funciona
 
@@ -42,8 +42,10 @@ Los números con los que empieza son un punto de partida, no un diseño.
 | Línea de pernos en la viga, desde la columna | 60 | Desde el talón del ángulo |
 | Línea de pernos en la columna, desde el alma de la viga | 65 | Desde el talón del ángulo. Con dos ángulos los pernos quedan a 2 × esto + el alma de separación |
 | Hasta el alma de la viga | Atornillado en el taller | O soldado: entonces ese ala no lleva agujeros |
-| Tamaño de la soldadura de filete | 6 | Cuando se suelda |
+| Al soporte | Atornillado en obra | O soldado, en obra o en el taller: entonces esa ala y la columna no llevan agujeros ni pernos, y la línea de pernos en la columna no se usa. Véase [soldado al soporte](topic:clip-angles#at-a-rectangular-tube-column) |
+| Tamaño de la soldadura de filete | 6 | De la soldadura a la viga y de la soldadura al soporte |
 | Agujeros ranurados en las alas de la columna, largo | 0 | Largo total de los agujeros de los ángulos en esas alas, ranurados en horizontal para ajustar la viga de lado en obra; el ancho es el diámetro del agujero. 0 = redondos. Los agujeros de la columna quedan redondos |
+| Dirección de las ranuras | A lo largo de la viga | Hacia dónde van esos agujeros: en horizontal (la viga se puede ajustar de lado) o de arriba abajo (se puede ajustar su altura). Elija un paso mayor que el agujero ranurado cuando van de arriba abajo |
 
 ## Conexión asentada (asiento y ángulo superior)
 
@@ -85,8 +87,12 @@ Elija {{ui:Perfiles T}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}. Un pe
 
 ## Conviene saber
 
-- Los ángulos se envían con la viga: están en su ensamblaje, su plano y su peso. Sus marcas de parte empiezan por a, y los dos de una pareja son la misma pieza. La [lista de corte](topic:cut-list) los corta de varillas o barras.
+- Los ángulos se envían con la viga: están en su ensamblaje, su plano y su peso; si se sueldan al soporte en el taller, están en los del soporte. Sus marcas de parte empiezan por a, y los dos de una pareja son la misma pieza. La [lista de corte](topic:cut-list) los corta de varillas o barras.
 - Los pernos de la viga se marcan como colocados en el taller en el plano de ensamblaje y se dejan fuera de los pernos de obra en las [hojas de conexiones de campo](topic:drawings).
+- Soldado a la columna, cada ángulo lleva una soldadura de filete a lo largo del borde exterior de su ala. Su longitud es la del ángulo más un retorno corto en cada extremo, igual al tamaño de la soldadura; los retornos no se dibujan. La hoja de conexiones de obra muestra una soldadura de obra con su bandera.
+- A una conexión soldada en obra no se le agregan pernos de montaje: indique en obra cómo se sujeta la viga mientras se suelda.
+- Donde dos vigas llegan a las dos caras del alma de una columna, suelde las dos conexiones a la columna, o atornille las dos por los mismos agujeros. Con una soldada y otra atornillada, los pernos que atraviesan el alma pueden chocar con el ángulo soldado, que no tiene agujeros para ellos; la revisión de interferencias lo indica.
+- Un aviso indica cuándo no hay sitio para la soldadura junto al ángulo en el ala o el alma de la columna, o cuándo el ángulo pasa del extremo de la columna. También indica cuándo el ángulo mide menos de cuatro veces el tamaño de su soldadura. El tamaño de la soldadura lo revisa [Constructibilidad](topic:constructability).
 - En el [análisis de marcos](topic:frame-analysis) el extremo de la viga es articulado, como con una placa de cortante.
 - DetailCraft no revisa la resistencia, y la revisión EN de conexiones no cubre los ángulos de alma. Las advertencias usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de pernos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), y dicen cuándo una línea de pernos está demasiado cerca del talón del ángulo o cuándo los ángulos no caben en la viga o en la columna.
 - Los pernos de las dos alas están a las mismas alturas. Ejecute [Constructabilidad](topic:constructability) para ver si una llave llega a ellos, y mueva una línea de pernos si no llega.

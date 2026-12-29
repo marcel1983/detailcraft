@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* SPDX-License-Identifier: Apache-2.0
  * test-detailcraft-conn-fields.mjs — what a connection has beside its settings (conn-kinds.js: `extra`, the check data `design`, settings added later):
- * read as strictly as a file, in templates too, kept by undo, copy, split, join and live sharing, and file version 8 only when there is any.
+ * read as strictly as a file, in templates too, kept by undo, copy, split, join and live sharing, and file version 10 only when there is any.
  * Run: node bin/test-detailcraft-conn-fields.mjs. Exit 0 = pass.
  */
 import fs from 'node:fs';
@@ -55,16 +55,16 @@ const joined = ({ col, up, down }, more = {}) => ({ type: 'x-braces', column: co
   ok(version(m) === 2 && !('extra' in m.connection(j)) && !('design' in m.connection(j)), 'a model without them is written as before');
   m.change('c', (tx) => tx.setConnFields(j, { extra: { rods: [{ x: 1, y: 2, junk: 3 }, { x: 'a' }] } }));
   same(m.connection(j).extra, { rods: [{ x: 1, y: 2 }] }, 'extra goes through its kind\'s cleaner');
-  ok(version(m) === M.VERSION_CONN && M.VERSION_CONN === 8, 'and the file is version 8');
+  ok(version(m) === M.VERSION_CONN && M.VERSION_CONN === 10, 'and the file is version 10');
   same(reload(m).connection(j), m.connection(j), 'it comes back');
   m.undo(); ok(m.toJSON() === plain, 'undone, the file is what it was'); m.redo(); same(m.connection(j).extra, { rods: [{ x: 1, y: 2 }] }, 'and redone');
   m.change('d', (tx) => tx.setConnFields(j, { design: { method: 'LRFD' } })); same([m.connection(j).extra, m.connection(j).design], [{ rods: [{ x: 1, y: 2 }] }, { method: 'LRFD' }], 'one is set without the other');
   m.change('e', (tx) => tx.setConnFields(j, { extra: null, design: null })); ok(version(m) === 2 && !('extra' in m.connection(j)), 'taken away, an older build can read it again');
-  m.change('f', (tx) => tx.updateConnection(j, { xLevel: 5 })); ok(version(m) === 8 && reload(m).connection(j).params.xLevel === 5, 'a setting that is not the usual one makes it version 8');
+  m.change('f', (tx) => tx.updateConnection(j, { xLevel: 5 })); ok(version(m) === 10 && reload(m).connection(j).params.xLevel === 5, 'a setting that is not the usual one makes it version 10');
   m.change('g', (tx) => tx.updateConnection(j, { xLevel: 0 })); ok(version(m) === 2, 'and put back, no');
   m.change('h', (tx) => tx.updateConnection(j, { forceV: 5 })); ok(version(m) === 2, 'a setting of the EN check never did');
-  m.change('i', (tx) => tx.addTemplate({ name: 'T', type: 'baseplate', params: {}, design: { thread: 'X' } })); ok(version(m) === 8, 'nor does a template go unsaid');
-  const kind = start(), r = kind.change('a', frame()); kind.change('b', (tx) => tx.addConnection(joined(r))); ok(version(kind) === 8, 'nor a kind an older build does not know');
+  m.change('i', (tx) => tx.addTemplate({ name: 'T', type: 'baseplate', params: {}, design: { thread: 'X' } })); ok(version(m) === 10, 'nor does a template go unsaid');
+  const kind = start(), r = kind.change('a', frame()); kind.change('b', (tx) => tx.addConnection(joined(r))); ok(version(kind) === 10, 'nor a kind an older build does not know');
   const g = start(), q = g.change('a', (tx) => { const c = frame()(tx); return tx.addConnection({ type: 'gusset', brace: c.up, end: 'start', support: c.col, extra: { a: 1 } }); });
   ok(!('extra' in g.connection(q)), 'a kind that has no lists keeps none');
 }

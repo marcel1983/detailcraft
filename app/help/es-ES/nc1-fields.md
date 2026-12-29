@@ -2,10 +2,10 @@
 title: Campos del archivo NC
 summary: Lo que DetailCraft escribe en cada archivo NC DSTV, campo por campo, y cómo se miden las caras y las coordenadas.
 keywords: nc1, dstv, archivo nc, bloque st, ak, bo, cabecera, caras, coordenadas, cnc, formato
-from: ec55c1d4
+from: 42f16c18
 ---
 
-Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan en CR LF. Los campos de texto contienen ASCII simple; los demás caracteres se convierten en «?». La segunda línea es un comentario, `** DetailCraft <mark>.nc1`.
+Cada archivo `.nc1` describe una marca de pieza. Las líneas terminan en CR LF. Los campos de texto contienen ASCII simple; los demás caracteres se convierten en «?». Un campo de texto que empieza con dos asteriscos, como el nombre de un modelo, se escribe como "* *", porque una línea que empieza con dos asteriscos es un comentario. La segunda línea es un comentario, `** DetailCraft <mark>.nc1`.
 
 ## Cabecera (ST)
 

@@ -45,10 +45,10 @@ export const RIGHT_OF = Object.freeze({ issues: 'issue', keptMarks: 'issue', iss
 /** Has no phase, whoever writes it. */
 const FREE = new Set(['annots', 'sheetEdits', 'sheetOpts', 'userViews', 'partSheets', 'dimEdits', 'topics', 'clashBook']);
 const ADD_ONLY = new Set(['profiles', 'ownConns', 'versions', 'reportFormats']);
-const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'sendings', 'rc/elements']);
+const PIECES = new Set(['members', 'connections', 'footings', 'stairs', 'bolts', 'plant', 'gens', 'welds', 'spotWelds', 'edgeWelds', 'dappedEnds', 'corbels', 'issues', 'keptMarks', 'prodLog', 'lots', 'bundles', 'loads', 'plateNests', 'sendings', 'rc/elements', 'rc/placed']);
 
 export const KINDS = Object.freeze(['members', 'joints', 'concrete', 'stairs', 'sheets', 'base']);
-const KIND_OF = { members: 'members', gens: 'members', connections: 'joints', welds: 'joints', spotWelds: 'joints', bolts: 'joints', weldQc: 'joints', footings: 'concrete', rc: 'concrete', stairs: 'stairs', plant: 'stairs', annots: 'sheets', sheetEdits: 'sheets', sheetOpts: 'sheets', userViews: 'sheets', partSheets: 'sheets', dimEdits: 'sheets', sheetSetup: 'sheets', reportFormats: 'sheets' };
+const KIND_OF = { members: 'members', gens: 'members', connections: 'joints', welds: 'joints', spotWelds: 'joints', edgeWelds: 'joints', bolts: 'joints', weldQc: 'joints', footings: 'concrete', rc: 'concrete', dappedEnds: 'concrete', corbels: 'concrete', stairs: 'stairs', plant: 'stairs', annots: 'sheets', sheetEdits: 'sheets', sheetOpts: 'sheets', userViews: 'sheets', partSheets: 'sheets', dimEdits: 'sheets', sheetSetup: 'sheets', reportFormats: 'sheets' };
 export const kindOf = (list) => { const k = String(list).split('/')[0]; return Object.hasOwn(KIND_OF, k) ? KIND_OF[k] : 'base'; };
 const TALK = new Set(['topics', 'clashBook']);   // free for whoever has `detail`, whatever his kinds
 
@@ -107,6 +107,7 @@ function byId(state, list, id) {
   let m = index?.get(l); if (!m) { m = new Map(); for (const x of l) if (x && !m.has(x.id)) m.set(x.id, x); index?.set(l, m); }
   return m.get(id) || null;
 }
+const HOSTED = new Set(['dappedEnds', 'corbels']);   // each is a part of the concrete beam or column it is placed on
 const SHOWN = new Set(['issues', 'keptMarks', 'sendings']);   // what stands for the pieces on a sheet
 /** What a thing goes by; a part of a connection, a stair or plant steel by who makes it. */
 export function ownersOf(state, list, x, seen = 0) {
@@ -117,7 +118,8 @@ export function ownersOf(state, list, x, seen = 0) {
   if (list === 'members') return [{ list, id: x.id, x }, ...(x.attach && x.attach !== x.id ? member(x.attach) : [])];
   if (list === 'connections') return membersOf(x).filter(Boolean).flatMap(member);
   if (list === 'welds') return (Array.isArray(x.on) ? x.on : []).flatMap(owner);
-  if (list === 'spotWelds') return x.on ? owner(x.on) : [];
+  if (list === 'spotWelds' || list === 'edgeWelds') return x.on ? owner(x.on) : [];
+  if (HOSTED.has(list)) { const e = x.host && byId(state, 'rc/elements', x.host.el); return e ? [{ list: 'rc/elements', id: e.id, x: e }] : []; }
   if (sheetsBy && !seen && SHOWN.has(list)) { const by = sheetsBy, more = by(state, list, x); if (!more) return [null]; sheetsBy = null; try { return [...ownersOf(state, list, x), ...[...new Set(more)].flatMap((k) => { const e = String(k).startsWith('note:rc.') && byId(state, 'rc/elements', k.slice(8)); return e ? [{ list: 'rc/elements', id: e.id, x: e }] : owner(k); })]; } finally { sheetsBy = by; } }
   if (list === 'keptMarks') return (Array.isArray(x.ids) ? x.ids : []).flatMap(owner);
   if (list === 'issues') return Object.keys(x.parts || {}).filter((k) => /^(part|footing):/.test(k)).flatMap((k) => owner(k.slice(k.indexOf(':') + 1))).concat(Object.keys(x.parts || {}).filter((k) => k.startsWith('note:rc.')).flatMap((k) => { const e = byId(state, 'rc/elements', k.slice(8)); return e ? [{ list: 'rc/elements', id: e.id, x: e }] : []; }));   // and the concrete on a plan (rc-plan.js)
@@ -131,7 +133,7 @@ export function ownersOf(state, list, x, seen = 0) {
 }
 /** The phases a thing is in; 0 for what cannot be told. */
 const phasesOf = (state, list, x) => ownersOf(state, list, x).map((o) => (o ? o.x.phase || 1 : 0));
-const nothingIn = (list, x) => !x || list === 'loads' && !x.items?.length || (list === 'lots' && !x.rule || list === 'bundles') && !x.ids?.length;   // an empty truck is of no phase
+const nothingIn = (list, x) => !x || HOSTED.has(list) && !x.host || list === 'loads' && !x.items?.length || (list === 'lots' && !x.rule || list === 'bundles') && !x.ids?.length;   // an empty truck is of no phase, nor is a corbel that is on no column
 
 /** Each record of plant steel that is other, as a step of its own. */
 export const plantSteps = (now, after) => { const a = new Map((now.plant || []).map((x) => [x.id, JSON.stringify(x)])), b = new Map((after.plant || []).map((x) => [x.id, JSON.stringify(x)])); return [...new Set([...a.keys(), ...b.keys()])].filter((id) => a.get(id) !== b.get(id)).map((id) => ({ o: 'put', path: ['plant', '#' + id] })); };

@@ -61,7 +61,7 @@ export function buildTee(conn, ctx) {
     }
   }
   if (p.webWeld) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.beam, key], length: L + 2 * webLap(level, setback, plumbEnd, dir, cosA, zc - N[2] + ev, face, a.d, p.gap), ...whereAt('sj.weld.tee-web') });
-  if (weldOn) for (const k of [-1, 1]) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, key], length: L, ...whereAt('sj.weld.tee-flange'), tip: at(face, u0 + k * a.bf / 2, ev + L / 2) });   // down both edges of the flange
+  if (weldOn) for (const k of [-1, 1]) welds.push({ conn: conn.id, kind: 'fillet', size: p.weld, between: [conn.column, key], length: L, ...whereAt('sj.weld.tee-flange'), tip: at(face, u0 + k * a.bf / 2, ev + L / 2), edge: a.tf, face: S.wall, ...(shopCol ? {} : { field: true }) });   // down both edges of the flange
   // checks
   const d0 = p.hole, low = (e, code) => { if (e < enMin(1.2, d0)) problems.push(t(code, { e: num(e), min: num(1.2 * d0) })); };
   low(p.edge, 'conn.warn.e1');

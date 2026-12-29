@@ -20,12 +20,12 @@
  *               preps: [{ id, edge, type, angle, land, gap, side }], optional, on a plate: its edges prepared for welding (prep.js)
  *               locked: true, optional: may not be changed until it is unlocked (lock.js)
  *               curve { rise, axis: strong|weak }, optional: rolled to an arc over its line (curve.js; the file is then written as
- *               version 5, so an older build refuses it rather than drawing it straight) · or { kind: 'runs', runs } | { kind: 'helix', R, turn, H, axis, side }: several
+ *               version 8, so an older build refuses it rather than drawing it straight) · or { kind: 'runs', runs } | { kind: 'helix', R, turn, H, axis, side }: several
  *               straight and curved runs, or a helix, from start to end (curve-line.js; version 14)
  *               camber mm, optional, on a beam that is not rolled: bent up at mid-length before it is loaded; a shop note, the model stays straight ·
  *               studs { d, length, rows, gage, mode, … }, optional, on a beam: shear studs on its top flange (both: studs.js; the file is then version 6, so an older build refuses it rather than leave them out)
  *               finish text, optional: how the surface is finished (galvanized, primed …); two pieces with other finishes have other marks (version 10)
- *               bends [{ at, angle, r? }], optional, on a rectangular plate: bent on a press brake across its width (bend.js; version 5 too)
+ *               bends [{ at, angle, r? }], optional, on a rectangular plate: bent on a press brake across its width (bend.js; version 8 too)
  *               shell { kind, … }, optional, on a plate: rolled, conical or twisted (shell.js); its section follows from its pattern, it has no holes, cuts or outline of its own; written as version 13
  *               FX.852, all optional: outline { pts, inner? } (a plate of any shape, plate.js; the file is then written as version 3,
  *               so an older build refuses it rather than cutting a rectangle) · attach (the id of the member this one is welded to: one
@@ -90,6 +90,8 @@
  *   welds: [{ id 'y<n>', no, on: [part, part], at, type, … }]   welds put in one by one (hand-welds.js); absent when there are none; written as version 8
  *   spotWelds: [{ id 'q<n>', p, on, d?, name? }]   (MW.659) spot welds read from a CSV file. Both optional, an older build drops them (same file version)
  *   copyOf: { project, q, w }   w: its own clock (copy-clock.js); only in a copy taken from the shop's server (server/): which project and which moment, so it can be brought back. An older build drops it
+ *   edgeWelds: [{ id, on, edge, from, length, size, side }]   (FX.1358, edge-weld.js) fillet welds along plate edges; optional; written as version 55
+ *   A loose bolt may carry `on` (a plate member's id), as a spot weld does: it then moves with that plate.
  *   seq: next id number
  * }
  * Members and footings carry `phase` (a number in phases; 1 when a version 1 file is opened). A connection is in the
@@ -110,13 +112,13 @@ import { copeRMax } from './cope.js';
 import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
-import { SIGNED_KEYS, paramLabel, zeroSizes } from './connections.js';
+import { SIGNED_KEYS, paramLabel, zeroSizes, renamedParams, slotsUp } from './connections.js';
 import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion } from './conn-kinds.js';
 import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
 import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots in tubes
-import { FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
+import { BARS, FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
 import { dropPicked, stairRods, stairPatch, numbered } from './stair-model.js';   // stairs with turns, landings and storeys
 import { cleanGen, tagOf, MAX_GENS, usesPurlins } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
@@ -124,7 +126,8 @@ import { clean as plantClean, build as plantBuild } from './plantsteel/plantstee
 import { cleanAnalysis } from './analysis.js';
 import { readSupply } from './lib-supply/supply.js';   // 0.8 round 3 (EG.51): the supplier stock rows kept in the file
 import { cleanFraming } from './framing.js';   // 0.8 EG.6: timber and light-gauge framing panels
-import { cleanCorbels } from './corbel.js';   // MW.1055: corbels checked to ACI 318-19 16.5
+import { cleanCorbels, cleanCorbelHost } from './corbel.js';   // MW.1055: corbels checked to ACI 318-19 16.5
+import { cleanDappedList, cleanDapHost } from './dapped.js';   // MW.1413: dapped beam ends
 import { cleanFoundation } from './foundation.js';   // 0.8 EG.5: soil settings and column loads of the footing checks
 import { usesRollSet } from './roll-set.js';
 import { cleanSetup as cleanErection } from './erection.js';   // 0.8 EG.72: the crane setup of the erection movie
@@ -133,22 +136,25 @@ import { cleanIdsRecord, cleanIdsRef, idsHash, idsTextStore } from './ids/record
 import { cleanPicture, readPictures, MAX_PICTURES } from './picture.js';   // 0.8 D8.15: reference pictures (a copied area of a sheet)
 import { cleanRc, cleanOne, mergeInto, cleanSettingsRc, MAX_ELEMENTS } from './rc-detail.js';
 import { cleanSheetType } from './rc/mesh.js';   // 0.9 RC.1: reinforced concrete detailing
+import { cleanSlot } from './slot.js';
 import { t } from './i18n.js';
 import { cleanTemplate, withTemplate, MAX_TEMPLATES } from './conn-templates.js';   // 0.14 MW.502: connection templates kept in the project
 import { cleanOutline, fitOutline, isRectangle, rectOutline } from './plate.js';   // FX.852: plates with any outline
 import { usesFiller, cleanFiller, MAX_FILLERS } from './weld-filler.js';   // the filler metal of the welds
+import { cleanEdgeWeld, MAX_EDGE_WELDS } from './edge-weld.js';   // FX.1358
 import { cleanWeldQc, cleanSpot, cleanTreatments, CLASSES, MAX_SPOTS } from './weld-list.js';   // MW.659: execution class, treatment, spot welds
 import { cleanPrep, cleanCone, prepProblem, coneProblem, coneWall, MAX_PREPS } from './prep.js';   // FX.1153/FX.1154: weld edge preparation and cone holes
 import { followPreps } from './prep-follow.js';
 import { cleanHandWeld, ownerOf, followWeld, nextNo, cleanNo, MAX_HAND_WELDS } from './hand-welds.js';   // welds put in by hand
 import { cleanBuiltup } from './builtup.js';   // FX.852: the tapered welded I-beam
-import { frame, add, mul } from './geom.js';
+import { frame, add, mul, voffFor, toWorld, toLocal } from './geom.js';
 import { cleanElevDepth, ELEV_DEPTH_MIN, ELEV_DEPTH_MAX } from './elevdepth.js';   // DC.132: how deep an elevation looks
 import { putGrid, dropGrid, setGridLevels, followLevels, readGrids, usesGrids, moreNodes, moreNodeAt } from './grids.js';   // further grids beside the first
 import { putPlane, dropPlane, readPlanes } from './work-plane.js';   // planes kept with a name
 import { ChunkHistory, chunkJournal, recoverState, recoverExtras, join } from './history/index.js';
 import { openBlock, nextNumber, savedCounter, dropBlocks, idNumbers, narrowIds, maxOf, OLD_LIMIT, FILE_IDS } from './history/ids.js';   // 0.11 DC.27: each session's ids from its own random tag   // 0.10 PERF.21 / PERF.24: undo by change records, autosave that writes what changed
-import { cleanSlot } from './slot.js';
+import { cleanPlaced, MAX_PLACED } from './rc/handbars.js';   // MW.1513: bars placed by hand
+import { splitRec } from './rc/barops.js';   // MW.1656
 import { cleanCurve, riseFits } from './curve.js';   // a member rolled to an arc
 import { shapeFault } from './curve-shape.js';   // … to several runs, or a helix
 import { cleanBends, check as checkBends, MAX_BENDS } from './bend.js';   // a plate bent on a press brake
@@ -192,10 +198,15 @@ export const FORMAT = 'detailcraft';
 export const VERSION = 2;              // 2: phases (0.4 D13)
 export const VERSION_SHAPED = 3;       // FX.852: written only when the model holds a plate with an outline
 export const VERSION_RULES = 4;        // MW.586: written only when a concrete element sets its bars out by a rule; an older build says it cannot read the file
-export const VERSION_BEAMS = 6;        // written only when a beam has camber or shear studs (studs.js), or something is of a section an older build does not have (profiles.js newSection): it would leave the camber and the studs out and drop those members, so it says it cannot read the file
-export const VERSION_SHEETS = 7;       // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
-export const VERSION_CONN = 8;         // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
-export const VERSION_OWN = 9;          // written only when the model has a connection of the user's (own-state.js usesOwn), or a joint made with one: an older build would leave them out. It says it cannot read the file
+// 5 to 9 were given twice: builds of this line wrote 5 a rolled member or a bent plate, 6 camber and studs, 7 what is on the drawings, 8 further kinds of connection, 9 connections of the
+// user's; DetailCraft 0.17 wrote 5 bars placed by hand, 6 curved bars, 7 their ends, 8 a rolled member or a bent plate, 9 cuts at an angle. readModel takes every one of them by what it holds
+// and never by its number. What 0.17 does not know is written as 10 at least: it reads up to 9 and would drop it without a word.
+export const VERSION_FORMED = 8;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
+export const VERSION_CUT = 9;          // written only when a cope's long cut runs at an angle, a tube end is saddle cut or an end is cut plumb or at an angle: an older build would cut it level or square, or drop it
+export const VERSION_BEAMS = 10;       // written only when a beam has camber or shear studs (studs.js), or something is of a section an older build does not have (profiles.js newSection): it would leave the camber and the studs out and drop those members, so it says it cannot read the file
+export const VERSION_SHEETS = 10;      // written only when the drawings have notes, moved marks or views, settings of one sheet, views asked for or packed parts (sheet-state.js usesSheets): an older build would lose them when it saves; or when a stair's treads are bolted at the spacing AISC allows (steelstair.js boltRow): it would move their holes. It says it cannot read the file
+export const VERSION_CONN = 10;        // written only when a connection or a template is of a kind, or has a setting, an `extra` or a `design`, that an older build does not know (conn-kinds.js needsConnVersion), when a member is a double angle (double-angle.js), or when welds were put in by hand (hand-welds.js): it would leave them out. It says it cannot read the file
+export const VERSION_OWN = 10;         // written only when the model has a connection of the user's (own-state.js usesOwn), or a joint made with one: an older build would leave them out. It says it cannot read the file
 export const VERSION_LARGE = 10;       // written only when the model has something of these: a further grid, a grid that does not stand on every level, a named work plane, or a note held on one (grids.js usesGrids); mark rules, a kept mark as only they give it, or a member with a finish (mark-rules.js usesRules); a drawing under the model as a background (ref-rec.js). An older build would lose them. It says it cannot read the file
 export const VERSION_TRADES = 11;      // written only when the model has another trade's 3D model beside it (rmod-rec.js), clash rules of its own (clash-rules.js), clashes that were reviewed (clash-book.js), an issue exchanged with others (bcf-rec.js) or a generator's form (gen-kinds.js): an older build would lose them. It says it cannot read the file
 export const VERSION_JOB = 12;         // written only when the model has something of its production: stages, what was marked done, lots, bundles or truck loads (prod-rec.js), or versions kept with a name (ver-rec.js): an older build would lose them. It says it cannot read the file
@@ -232,8 +243,9 @@ export const VERSION_ROOF = 50;      // written only when a tank has a roof, or 
 export const VERSION_BARS8 = 51;      // written only when somebody said of one beam which moment frame it is of, or gave its axial force (bars2.js usesBars8): an older build would drop it without a word. It says it cannot read the file.
 export const VERSION_HELD = 52;      // written only when the analysis has a support in the middle of a member or members left out of it (analysis-newer.js usesHeld): an older build would leave the support out and put the members back without a word. It says it cannot read the file
 export const VERSION_PURLINS = 53;   // written only when purlins or girts stand on steel of the model by a form (gen-kinds.js usesPurlins): an older build would keep them and lose the form. It says it cannot read the file
-export const VERSION_LAST = VERSION_PURLINS, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
-export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
+export const VERSION_HAND = 55;      // written only when the model holds what came with 0.17 and an older build of this line drops: bars placed by hand, bars with radii of their own, dapped ends, a corbel on a column, edge welds of plates, a loose bolt that goes with a plate, slots that run up and down. It says it cannot read the file. (54 is of other work)
+export const VERSION_LAST = VERSION_HAND, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 54];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
   for (const c of connections) {
@@ -260,7 +272,7 @@ export { MATERIALS };
 const UNDO_DEPTH = 200;
 const UNDO_BYTES = 96e6;
 /** How the state is cut into chunks (lib/history): the lists of objects with an id are one chunk per object. */
-export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
+export const HISTORY_SPEC = Object.freeze({ arrays: { members: 'id', connections: 'id', footings: 'id', stairs: 'id', plant: 'id', gens: 'id', bolts: 'id', profiles: 'id', pictures: 'id', backgrounds: 'id', refModels: 'id', pointClouds: 'id', clashRules: 'id', clashBook: 'id', topics: 'id', versions: 'id', prodLog: 'id', lots: 'id', bundles: 'id', loads: 'id', plateNests: 'id', reportFormats: 'id', barLists: 'id', sendings: 'id', issues: 'id', spotWelds: 'id', edgeWelds: 'id', welds: 'id', keptMarks: 'id', dimEdits: 'id', ownConns: 'id', moreGrids: 'id', workPlanes: 'id', ...Object.fromEntries(SHEET_KEYS.map((k) => [k, 'id'])) } });
 
 /** A model's own number (16 hex digits), kept in its file: the IFC ids start from it (ifc.js guidSeed). */
 const modelUid = () => Array.from({ length: 4 }, () => Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')).join('');
@@ -280,7 +292,7 @@ export function cleanPhase(v) {
 /** The phase list with every phase a member or footing names (sorted). */
 function withUsedPhases(phases, state) {
   const out = phases.map((p) => ({ ...p }));
-  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.gens || []), ...(state.rc?.elements || []), ...(state.bolts || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
+  for (const x of [...state.members, ...state.footings, ...(state.stairs || []), ...(state.plant || []), ...(state.gens || []), ...(state.rc?.elements || []), ...(state.rc?.placed || []), ...(state.bolts || [])]) if (!out.some((p) => p.n === x.phase)) out.push({ n: x.phase, name: '' });
   return out.sort((a, b) => a.n - b.n);
 }
 /** Which phase a connection is in: its main member's. */
@@ -302,7 +314,7 @@ export function refPhase(state, r) {
 /** The same for many of them: (ref) => its phase, with each list gone through once. */
 export function refPhases(state) {
   const ofConn = connPhases(state), conns = new Map(state.connections.map((c) => [c.id, c])), of = (l) => new Map((l || []).map((x) => [x.id, x.phase || 1]));
-  const by = { member: of(state.members), footing: of(state.footings), stair: of(state.stairs), rc: of(state.rc?.elements) };
+  const by = { member: of(state.members), footing: of(state.footings), stair: of(state.stairs), rc: of(state.rc?.elements), rchand: of(state.rc?.placed) };
   return (r) => (r.kind === 'conn' ? ofConn(conns.get(r.id)) : by[r.kind] ? by[r.kind].get(r.id) || 1 : 0);
 }
 
@@ -530,6 +542,7 @@ export class Model {
     if (this.state.members.some((m) => m.outline)) out.version = VERSION_SHAPED;   // FX.852
     if (usesRules(this.state.rc)) out.version = VERSION_RULES;   // MW.586
     if (this.state.members.some((m) => m.curve || m.bends)) out.version = VERSION_FORMED;
+    if (this.state.members.some((m) => m.cuts?.some((c) => c.kind === 'saddle' || c.kind === 'plumb' || c.kind === 'skew' || c.depthIn > 0))) out.version = VERSION_CUT;
     if (this.state.members.some((m) => m.camber || m.studs) || [...usedProfiles(this.state)].some((p) => newSection(p, this.state.profiles))) out.version = VERSION_BEAMS;
     if (usesSheets(this.state) || this.state.stairs?.some((x) => x.boltRow && x.fix !== 'weld')) out.version = VERSION_SHEETS;
     if (this.state.welds?.length || this.state.connections.some(needsConnVersion) || this.state.connTemplates?.some(needsConnVersion) || this.state.members.some((m) => m.cuts?.some(isPartCut)) || [...usedProfiles(this.state)].some((p) => getProfile(p, this.state.profiles)?.kind === '2L')) out.version = VERSION_CONN;
@@ -574,7 +587,8 @@ export class Model {
     if (usesTankRoof(this.state)) out.version = VERSION_ROOF;
     if (usesBars8(this.state)) out.version = VERSION_BARS8;
     if (usesHeld(this.state)) out.version = VERSION_HELD;
-    if (usesPurlins(this.state)) out.version = VERSION_PURLINS;   // the highest last
+    if (usesPurlins(this.state)) out.version = VERSION_PURLINS;
+    if (usesHand(this.state)) out.version = VERSION_HAND;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not
@@ -652,7 +666,7 @@ function halfTurned(m, g, profiles) {
 }
 
 /** The Tx methods that say which chunks they touch (`keys`); a call to any other method, or to `tx.s`, makes the history look at everything. */
-const HINTED = new Set(['setLocked', 'nextId', 'ensurePhase', 'addMember', 'updateMember', 'removeMembers', 'addConnection', 'addHole', 'removeHole', 'addPrep', 'removePrep', 'setHoleCone', 'addCut', 'removeCut', 'setAttach', 'dropBuiltup']);
+const HINTED = new Set(['setLocked', 'nextId', 'ensurePhase', 'addMember', 'updateMember', 'removeMembers', 'addConnection', 'addHole', 'removeHole', 'addPrep', 'removePrep', 'setHoleCone', 'addCut', 'removeCut', 'setAttach', 'dropBuiltup', 'moveTied']);
 /** What an edit may use and change only the drawings; `steel` of its Tx says that it used something else. */
 const DRAWN = new Set(['steel', 'put', 'setSheetRecord', 'dropSheetRecords', 'setDimEdit', 'clearDimEdits', 'setSheetSetup', 'addIssues', 'keepMarks', 'setKeptMarks']);
 function hintedTx(tx) {
@@ -925,6 +939,7 @@ class Tx {
     for (const f of this._s.footings) if (ids.has('footing:' + f.id)) f.phase = ph;
     for (const x of this._s.rc?.elements || []) if (ids.has('rc:' + x.id)) x.phase = ph;
     for (const x of this._s.stairs || []) if (ids.has('stair:' + x.id)) x.phase = ph;
+    for (const x of this._s.rc?.placed || []) if (ids.has('rchand:' + x.id)) x.phase = ph;   // MW.1513
     // a rack or platform goes with the last of its members, so its deck and what it makes later do too; the guard rails and ladders that were in its phase follow
     for (const p of this._s.plant || []) {
       const mine = this._s.members.filter((m) => m.gen && m.gen.startsWith(p.id + ':'));
@@ -988,6 +1003,11 @@ class Tx {
     if (patch.phase !== undefined) { next.phase = cleanPhase(patch.phase); if (!next.phase) throw new Error(t('phase.err.number', { max: MAX_PHASE })); this.ensurePhase(next.phase); }
     checkMember(next, this._s.profiles);
     const lostPreps = patch.outline !== undefined && patch.preps === undefined && m.preps?.length ? this._followOutline(m, next, patch.outline) : 0;
+    if (patch.outline !== undefined && !patch.rigid && this._s.edgeWelds?.some((w) => w.on === id)) this._followEdgeWelds(m, next, patch.outline);
+    // FX.1358: bolts and spot welds tied to a plate keep their place on it when it is moved or turned (a reshape leaves them)
+    const moved = !patch.rigid && patch.outline === undefined && m.type === 'plate' && this.hasTied(id)
+      && ['start', 'end', 'rotation', 'position', 'profile'].some((k) => patch[k] !== undefined);
+    const was = moved ? tiedFrame(m, this._s.profiles) : null;
     // FX.852: a built-up beam stops following its sizes once one of its plates is reshaped or resized by hand (a move keeps them)
     const reshaped = !patch.rigid && (patch.outline !== undefined || (patch.profile !== undefined && patch.profile !== m.profile));
     if (this._s.welds?.length) this._followWelds({ ...m }, next);
@@ -995,17 +1015,78 @@ class Tx {
     for (const k of ['outline', 'attach', 'weld', 'builtup', 'role', 'asmAs', 'noLift', 'curve', 'bends', 'camber', 'studs', 'finish', 'shell']) if (next[k] === undefined || next[k] === null) delete m[k];
     if (m.preps && !m.preps.length) delete m.preps;
     this.keys.add('e:members:' + id);
+    if (was) this.carryTied(id, was, tiedFrame(m, this._s.profiles));
     if (reshaped && m.role) this.dropBuiltup(m.attach || m.id);
     return lostPreps ? { lostPreps } : undefined;
   }
-  /** The edge preparations of a plate go with their edges when its outline changes (prep-follow.js). Returns how many had to go. */
-  _followOutline(m, next, given) {
+  /** A plate's outer loop before and after a new outline, in the same axes. */
+  _outlines(m, next, given) {
     const loop = (p) => p.outline?.pts || rectOutline(Math.hypot(...[0, 1, 2].map((i) => p.end[i] - p.start[i])), getProfile(p.profile, this._s.profiles).b).pts;
     const fit = given ? fitOutline(cleanOutline(given).outline) : { dx: 0, dy: 0 };   // the new points are kept from the new box; the old ones are measured from the old
-    const r = followPreps(m.preps, loop(m), loop(next).map((p) => [p[0] + fit.dx, p[1] + fit.dy, ...p.slice(2)]));
+    return [loop(m), loop(next).map((p) => [p[0] + fit.dx, p[1] + fit.dy, ...p.slice(2)])];
+  }
+  /** The edge preparations of a plate go with their edges when its outline changes (prep-follow.js). Returns how many had to go. */
+  _followOutline(m, next, given) {
+    const r = followPreps(m.preps, ...this._outlines(m, next, given));
     next.preps = r.preps.slice(0, MAX_PREPS);
     for (const g of next.preps) if (!g.id) g.id = this.nextId('g');
     return r.lost;
+  }
+  /** The edge welds of a plate go with their edges in the same way. One whose edge is gone goes; one whose edge got a new corner goes on past it. */
+  _followEdgeWelds(m, next, given) {
+    const [from, to] = this._outlines(m, next, given), len = (i) => { const a = to[i], b = to[(i + 1) % to.length]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    this.full = true;
+    const out = this._s.edgeWelds.flatMap((w) => {
+      if (w.on !== m.id) return [w];
+      const edges = followPreps([w], from, to).preps.map((g) => g.edge);
+      if (edges.length < 2) return edges.map((edge) => ({ ...w, edge }));
+      if (edges[0] === 0 && edges.at(-1) === to.length - 1) edges.unshift(edges.pop());   // round the end of the numbering
+      const got = []; let at = 0;
+      for (const edge of edges) {
+        const L = len(edge), a = Math.max(0, w.from - at), b = w.length > 0 ? Math.min(L, w.from + w.length - at) : L;
+        if (b - a > 1) { const c = cleanEdgeWeld({ ...w, edge, from: a, length: b < L - 0.1 ? b - a : 0 }); if (c) got.push({ id: got.length ? this.nextId('e') : w.id, ...c }); }
+        at += L;
+      }
+      return got;
+    });
+    if (out.length) this._s.edgeWelds = out; else delete this._s.edgeWelds;
+  }
+  /** FX.1358: is any loose bolt or spot weld tied to this member? */
+  hasTied(id) { return !!(this._s.bolts?.some((b) => b.on === id) || this._s.spotWelds?.some((w) => w.on === id)); }
+  /** FX.1358: the tied bolts and welds of a plate go from its old frame to its new one; one on a face stays on that face. */
+  carryTied(id, a, b) {
+    const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
+    const across = (p) => {
+      const l = toLocal(a.f, p, a.voff);
+      const v = Math.abs(Math.abs(l.v) - a.t / 2) < 0.6 ? Math.sign(l.v) * b.t / 2 : l.v;
+      return toWorld(b.f, l.x, l.u, v, b.voff).map(r3);
+    };
+    const turn = (d) => {
+      const c = [a.f.x, a.f.u, a.f.v].map((e) => d[0] * e[0] + d[1] * e[1] + d[2] * e[2]);
+      return [0, 1, 2].map((i) => Math.round((c[0] * b.f.x[i] + c[1] * b.f.u[i] + c[2] * b.f.v[i]) * 1e6) / 1e6 + 0);
+    };
+    this.moveTied(new Set([id]), across, turn);
+  }
+  /** FX.1358: every bolt and spot weld tied to one of these members goes through point(p) and dir(axis). */
+  moveTied(ids, point, dir) {
+    for (const b of this._s.bolts || []) if (ids.has(b.on)) { b.head = point(b.head); b.axis = dir(b.axis); this.keys.add('e:bolts:' + b.id); }
+    for (const w of this._s.spotWelds || []) if (ids.has(w.on)) { w.p = point(w.p); this.keys.add('e:spotWelds:' + w.id); }
+  }
+  /** FX.1358: fillet welds along plate edges (edge-weld.js). */
+  addEdgeWeld(rec) {
+    const c = cleanEdgeWeld(rec);
+    if (!c || !this._mem(c.on) || (this._s.edgeWelds?.length || 0) >= MAX_EDGE_WELDS) return null;
+    const id = this.nextId('e');
+    this._s.edgeWelds = [...(this._s.edgeWelds || []), { id, ...c }];
+    return id;
+  }
+  /** Changes some of one weld's numbers (a mirrored plate). */
+  updateEdgeWeld(id, patch) {
+    this._s.edgeWelds = (this._s.edgeWelds || []).map((w) => { const c = w.id === id ? cleanEdgeWeld({ ...w, ...patch }) : null; return c ? { id, ...c } : w; });
+  }
+  removeEdgeWelds(ids) {
+    const out = (this._s.edgeWelds || []).filter((w) => !ids.includes(w.id));
+    if (out.length) this._s.edgeWelds = out; else delete this._s.edgeWelds;
   }
   /** lock.js: locks members (and the parts welded to them) against every change, or unlocks them (on false). Returns how many changed. */
   setLocked(ids, on) {
@@ -1048,6 +1129,8 @@ class Tx {
     }
     this._s.members = this._s.members.filter((m) => !set.has(m.id));
     if (dropPicked(this._s, (id) => set.has(id))) this.full = true;
+    if (this._s.edgeWelds?.some((w) => set.has(w.on))) this.full = true, this.removeEdgeWelds(this._s.edgeWelds.filter((w) => set.has(w.on)).map((w) => w.id));   // FX.1358
+    for (const b of this._s.bolts || []) if (set.has(b.on)) { delete b.on; this.keys.add('e:bolts:' + b.id); }
     // a connection without its parts goes too
     const gone = this._s.connections.filter((c) => membersOf(c).some((id) => set.has(id)));
     this._s.connections = this._s.connections.filter((c) => !membersOf(c).some((id) => set.has(id)));
@@ -1133,7 +1216,7 @@ class Tx {
   addConnection(c) {
     const id = this.nextId('j'), kind = kindOfType(c.type);
     if (!kind) throw new Error(t('model.err.conn-unknown'));
-    const row = { id, type: c.type, ...kind.place(c), params: { ...kind.defaults, ...(c.params || {}) } }, fresh = newParams(c.type);
+    const row = { id, type: c.type, ...kind.place(c), params: { ...kind.defaults, ...(renamedParams(c.type, c.params) || {}) } }, fresh = newParams(c.type);
     cleanSlots(c.type, row.params);
     for (const k of Object.keys(fresh)) if (row.params[k] === fresh[k]) delete row.params[k];   // says nothing more than leaving it out does
     if (!kind.fits(row, (m) => this._mem(m))) throw new Error(t('model.err.conn-gone'));
@@ -1148,7 +1231,7 @@ class Tx {
     const c = byNumber(this._s, 'connections', id);
     if (!c) throw new Error(t('model.err.conn-gone'));
     const next = { ...c.params }, later = laterParams(c.type), fresh = newParams(c.type);
-    for (const [k, v] of Object.entries(params)) {
+    for (const [k, v] of Object.entries(renamedParams(c.type, params) || {})) {
       if (!Object.hasOwn(next, k) && Object.hasOwn(later, k)) next[k] = later[k];   // 0.13 FX.745: an EN check parameter is written only once it is set
       if (!Object.hasOwn(next, k)) continue;   // own names only: 'constructor' or 'toString' from an assistant is not a parameter
       if (typeof next[k] === 'number') { const n = Number(v); if (!Number.isFinite(n) || n < (SIGNED_KEYS.has(k) ? -10000 : 0) || n > 10000) throw new Error(Number.isFinite(n) ? t('model.err.param-range', { name: paramLabel(c.type, k), from: SIGNED_KEYS.has(k) ? -10000 : 0, to: 10000 }) : t('model.err.param-mm', { name: paramLabel(c.type, k) })); next[k] = n; }
@@ -1221,7 +1304,48 @@ class Tx {
 
   // ---- reinforced concrete (0.9 RC.1, rc-detail.js) ----
   rcState() { if (!this._s.rc) this._s.rc = { settings: cleanSettingsRc(barListOn(this._s) ? { inner: 'rule', hookR: 'auto', hookO: 'auto', fit: 'x', fitGap: 5, crank: 50, jointTies: 'put', sheet: 3 } : {}), elements: [], loose: [] }; return this._s.rc; }
-  dropRcIfEmpty() { const r = this._s.rc; if (r && !r.elements.length && !r.loose.length && !r.touched) delete this._s.rc; }
+  dropRcIfEmpty() { const r = this._s.rc; if (r && !r.elements.length && !r.loose.length && !r.placed?.length && !r.touched) delete this._s.rc; }
+  // MW.1513: bars placed by hand, one bar or a set along a path (records: rc/handbars.js)
+  addPlaced(rec) {
+    const rc = this.rcState();
+    if ((rc.placed?.length || 0) >= MAX_PLACED) throw new Error(t('rc.hand.err.too-many', { n: MAX_PLACED }));
+    const r = cleanPlaced(rec, BARS);
+    if (!r.ok) throw new Error(t('rc.hand.err.' + r.code, r.vars));
+    const phase = cleanPhase(rec.phase) || 1;
+    this.ensurePhase(phase);
+    const id = this.nextId('b');
+    rc.placed = [...(rc.placed || []), { id, phase, ...r.rec }];
+    return id;
+  }
+  /** patch: any of the record's fields; dims and frame merge, set: null takes the set away. */
+  updatePlaced(id, patch) {
+    const cur = this._s.rc?.placed?.find((x) => x.id === id);
+    if (!cur) throw new Error(t('rc.err.gone'));
+    const next = { ...cur, ...patch, dims: { ...cur.dims, ...(patch.dims || {}) } };
+    const r = cleanPlaced(next, BARS);
+    if (!r.ok) throw new Error(t('rc.hand.err.' + r.code, r.vars));
+    const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
+    if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
+    this.ensurePhase(phase);
+    this._s.rc.placed = this._s.rc.placed.map((x) => (x.id === id ? { id, phase, ...r.rec } : x));
+  }
+  /** MW.1656: bars 0 … k-1 of a set stay as record `id`, the rest become a set of their own. → the new record's id */
+  splitPlaced(id, k) {
+    const cur = this._s.rc?.placed?.find((x) => x.id === id);
+    if (!cur) throw new Error(t('rc.err.gone'));
+    const res = splitRec(cur, BARS.get(cur.bar), k, this._s.rc.settings);
+    if (!res.ok) throw new Error(t('rc.hand.err.' + res.code, res.vars));
+    const [a, b] = res.recs;
+    this.updatePlaced(id, { ...a, lapPlan: a.lapPlan, set: a.set, frame: a.frame });
+    return this.addPlaced({ ...b, phase: cur.phase || 1 });
+  }
+  removePlaced(ids) {
+    if (!this._s.rc?.placed || !ids.length) return;
+    const set = new Set(ids);
+    this._s.rc.placed = this._s.rc.placed.filter((x) => !set.has(x.id));
+    if (!this._s.rc.placed.length) delete this._s.rc.placed;
+    this.dropRcIfEmpty();
+  }
   addRc(e) {
     const rc = this.rcState();
     if (rc.elements.length >= MAX_ELEMENTS) throw new Error(t('rc.err.too-many', { n: MAX_ELEMENTS }));
@@ -1236,14 +1360,34 @@ class Tx {
     const rc = this.rcState(), i = rc.elements.findIndex((x) => x.id === id);
     if (i < 0) throw new Error(t('rc.err.gone'));
     const { innerDropped, ...cur } = rc.elements[i];
-    if (innerDropped && patch.ties?.inner === undefined) cur.innerDropped = innerDropped;   // said until somebody chooses those ties again (rc/inner-ties.js)
+    if (innerDropped && patch.ties?.inner === undefined && patch.crossTies === undefined) cur.innerDropped = innerDropped;   // said until somebody chooses those ties again (rc/inner-ties.js)
     const el = cleanOne(mergeInto(cur, patch));
     const phase = patch.phase !== undefined ? cleanPhase(patch.phase) : cur.phase || 1;
     if (!phase) throw new Error(t('phase.err.number', { max: MAX_PHASE }));
     this.ensurePhase(phase);
     rc.elements[i] = { id, phase, ...el };
   }
-  removeRc(ids) { if (!this._s.rc || !ids.length) return; const set = new Set(ids); this._s.rc.elements = this._s.rc.elements.filter((x) => !set.has(x.id)); this.dropRcIfEmpty(); }
+  removeRc(ids) {
+    if (!this._s.rc || !ids.length) return;
+    const set = new Set(ids);
+    this._s.rc.elements = this._s.rc.elements.filter((x) => !set.has(x.id));
+    // MW.1506: a deleted member lets go of its dapped ends and corbels; the tabs keep their records
+    for (const k of ['dappedEnds', 'corbels']) if (this._s[k]?.some((r) => set.has(r.host?.el))) this._s[k] = this._s[k].map((r) => { if (!set.has(r.host?.el)) return r; const { host, ...rest } = r; return rest; });
+    this.dropRcIfEmpty();
+  }
+  /** MW.1506: a dapped end on a beam end, a corbel on a column face (or, with host null, taken off the model; the tab keeps its record). */
+  placeDetail(kind, id, host) {
+    const key = kind === 'dap' ? 'dappedEnds' : 'corbels', list = this._s[key] || [], rec = list.find((r) => r.id === id);
+    if (!rec) throw new Error(t('rc.place.err.gone'));
+    let next = null;
+    if (host) {
+      next = kind === 'dap' ? cleanDapHost(host) : cleanCorbelHost(host);
+      const el = next && this._s.rc?.elements.find((x) => x.id === next.el);
+      if (!el || el.kind !== (kind === 'dap' ? 'beam' : 'column')) throw new Error(t(kind === 'dap' ? 'rc.place.err.beam' : 'rc.place.err.column'));
+      if (kind === 'dap' && list.some((r) => r.id !== id && r.host?.el === next.el && r.host.end === next.end)) throw new Error(t('rc.place.err.taken', { end: t('rc.end.' + next.end) }));
+    }
+    this._s[key] = list.map((r) => { if (r.id !== id) return r; const { host: old, ...rest } = r; return next ? { ...rest, host: next } : (kind === 'dap' && rest.dn >= rest.h ? { ...rest, dn: rest.h - 25 } : rest); });
+  }
   /** MW.407: a mesh sheet type saved with the structure (same name replaces), or taken away. */
   saveMeshType(type) { const rc = this.rcState(); const r = cleanSheetType(type); if (!r.ok || !r.type.name) throw new Error(t('rc.err.' + (r.code || 'mesh-type'), r.vars || {})); rc.meshTypes = [...(rc.meshTypes || []).filter((x) => x.name !== r.type.name), r.type].slice(0, 100); rc.touched = true; }
   deleteMeshType(name) { const rc = this.rcState(); rc.meshTypes = (rc.meshTypes || []).filter((x) => x.name !== name); if (!rc.meshTypes.length) delete rc.meshTypes; rc.touched = true; }
@@ -1433,6 +1577,11 @@ function vec(p) {
   if (v.some((n) => !Number.isFinite(n) || Math.abs(n) > 1e7)) throw new Error(t('model.err.coords'));
   return v;
 }
+/** FX.1358: the frame a plate's tied bolts and welds are measured in. */
+function tiedFrame(m, custom) {
+  const prof = getProfile(m.profile, custom);
+  return { f: frame(m.start, m.end, m.rotation), voff: voffFor(m.position, prof.depth), t: prof.t };
+}
 function checkMember(m, custom) {
   if (!getProfile(m.profile, custom)) throw new Error(t('model.err.profile-unknown', { name: m.profile }));
   if (!MATERIALS.includes(m.material) && !cleanText(m.material, 30)) throw new Error(t('model.err.material'));
@@ -1523,7 +1672,8 @@ function cleanBolt(b) {
   const n = Math.hypot(...ax);
   if (n < 1e-9) return null;
   const r = (v) => Math.round(v * 1000) / 1000;
-  return { d: r(d), length: r(L), grade: cleanText(b.grade, 20), kind: b.kind === 'ANCHORBOLT' ? 'ANCHORBOLT' : 'BOLT', head: head.map(r), axis: ax.map((v) => Math.round(v / n * 1e6) / 1e6), phase: cleanPhase(b.phase) || 1, ...rodTop(b) };
+  return { d: r(d), length: r(L), grade: cleanText(b.grade, 20), kind: b.kind === 'ANCHORBOLT' ? 'ANCHORBOLT' : 'BOLT', head: head.map(r), axis: ax.map((v) => Math.round(v / n * 1e6) / 1e6), phase: cleanPhase(b.phase) || 1, ...rodTop(b),
+    ...(/^m\d+$/.test(String(b.on)) ? { on: String(b.on) } : {}) };
 }
 /** Gives issues their ids, one after the other: sheet|rev, the same in every window; one said twice gets a number. */
 function issueIds(had = []) {
@@ -1751,16 +1901,16 @@ export function readModel(text) {
   for (const c of first(j.connections, FILE_MAX.connections)) {
     const base = DEFAULTS_OF[c?.type] || null, kind = kindOfType(c?.type);
     if (!base || !membersOf(c).every((id) => memberIds.has(id)) || kind.wrong(c)) { droppedC++; continue; }
-    const params = { ...base };
+    const params = { ...base }, given = renamedParams(c.type, c.params, true);   // 0.17's names
     for (const k of Object.keys(base)) {
-      const v = c.params?.[k];
+      const v = given?.[k];
       if (v === undefined) continue;
       if (typeof base[k] === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= (SIGNED_KEYS.has(k) ? -10000 : 0) && n <= 10000) params[k] = n; }
       else params[k] = cleanText(v, 30) || base[k];
     }
     const fresh = newParams(c.type);
     for (const [k, d] of Object.entries(laterParams(c.type))) {   // 0.13 FX.745: kept only when the file has them
-      const v = c.params?.[k];
+      const v = given?.[k];
       if (v === undefined) continue;
       if (typeof d === 'number') { const n = Number(v); if (Number.isFinite(n) && n >= (SIGNED_KEYS.has(k) ? -10000 : 0) && n <= 10000) params[k] = n; } else params[k] = cleanText(v, 30);
       if (Object.hasOwn(fresh, k) && params[k] === fresh[k]) delete params[k];
@@ -1780,7 +1930,7 @@ export function readModel(text) {
   }
   dropIds(s.connections, memberIds, new Set(s.connections.map((c) => c.id)), new Set(s.footings.map((f) => f.id)));
   s.bolts = [];
-  for (const b of first(j.bolts, FILE_MAX.bolts)) { const c = cleanBolt(b); if (c) s.bolts.push({ id: uid(b.id, 'k'), ...c }); }
+  for (const b of first(j.bolts, FILE_MAX.bolts)) { const c = cleanBolt(b); if (c?.on && !memberIds.has(c.on)) delete c.on; if (c) s.bolts.push({ id: uid(b.id, 'k'), ...c }); }
   s.stairs = [];
   for (const x of first(j.stairs, FILE_MAX.stairs)) {
     const r = cleanStair(x);
@@ -1836,6 +1986,8 @@ export function readModel(text) {
   if (fd) s.foundation = fd;
   const cbl = cleanCorbels(j.corbels);   // MW.1055: nothing written when there is none, so an older file saves as before
   if (cbl.length) s.corbels = cbl;
+  const del = cleanDappedList(j.dappedEnds);   // MW.1413: nothing written when there is none
+  if (del.length) s.dappedEnds = del;
   const fr = cleanFraming(j.framing);   // 0.8 EG.6: framing panels (framing.js)
   if (fr) s.framing = fr;
   const sp = readSupply(j.supply);   // 0.8 round 3, EG.51: supplier stock and lead-time rows (lib/supply)
@@ -1856,6 +2008,9 @@ export function readModel(text) {
   if (hand.length) { let n = Math.max(0, ...nos); hand.forEach((w, i) => { if (!w.no) { const { id, ...rest } = w; hand[i] = { id, no: ++n, ...rest }; } }); }
   if (hand.length) s.welds = hand;
   if (badWelds) warnings.push(t('model.warn.welds', { n: badWelds }));
+  const edges = [];   // FX.1358
+  for (const w of first(j.edgeWelds, MAX_EDGE_WELDS)) { const c = cleanEdgeWeld(w); if (c && memberIds.has(c.on)) edges.push({ id: uid(w.id, 'e'), ...c }); }
+  if (edges.length) s.edgeWelds = edges;
   const pics = readPictures(j.pictures);   // 0.8 D8.15: reference pictures, each with its PNG (kept by the Model, outside the state)
   if (pics.pictures.length) s.pictures = pics.pictures.map((p) => ({ ...p, id: uid(p.id, 'g') }));
   if (pics.dropped) warnings.push(t('pic.warn.dropped', { n: pics.dropped }));

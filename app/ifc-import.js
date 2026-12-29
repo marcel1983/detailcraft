@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 import { readGrid } from './ifc-grid.js';
 import { cleanGrid, GRID_MOST } from './grids.js';
+import { cleanDapped } from './dapped.js';
+import { cleanCorbel } from './corbel.js';
 import { t } from './i18n.js';
 /**
  * ifc-import.js — opens an IFC2X3 or IFC4 file with cc-ifc (./ifc/api.js, passed in; it has web-ifc's call surface) and turns
@@ -58,15 +60,16 @@ import { faceCut, frame, cross, dot, norm, sub, add, mul, len, toLocal, voffFor 
 import { cleanSettingsRc } from './rc-detail.js';
 import { readRebar } from './rc/loose.js';   // 0.9 RC.1: IfcReinforcingBar back to its bars
 import { BARS } from './rebar.js';
+import { slotOfLoop } from './slot.js';
 import { barFor } from './rc/loose.js';
 import { centerLength } from './rc/bars.js';
 import { plateFromWorld, tessellate, outlineArea, outlinePerimeter, rectOutline } from './plate.js';
 import { curveReader } from './ifc-outline.js';
-import { slotOfLoop } from './slot.js';
 import { accessFromLoop } from './access-hole.js';
 import { carveFrom } from './carve-ifc.js';   // cuts of any shape
 import { rbsFromLoop } from './rbs-cut.js';
 import { localCut } from './part-cuts.js';   // slots in tubes
+import { faceReader, prismOf } from './ifc-prism.js';   // FX.1358
 import { cleanBuiltup } from './builtup.js';
 import { cleanStuds } from './studs.js';
 import { bare, seat } from './hand-welds.js';
@@ -131,6 +134,7 @@ function convert(W, api, mid, fallbackName) {
     }
   }
   const readCurve = curveReader({ line, ref, val, clsName, angle });
+  const readFaces = faceReader({ line, ref, val, clsName });   // FX.1358
 
   // ---- placements ----
   const placeCache = new Map();
@@ -208,7 +212,8 @@ function convert(W, api, mid, fallbackName) {
       } else found.push({ bad: c, cls: c, item: it, M });
     };
     for (const it of rep.Items || []) walk(ref(it), I4());
-    if (found.some((f) => f.bad)) return { all: found, clipped, missed, planes, why: found.find((f) => f.bad).bad === SCALED ? t('ifcimp.why.scaled') : t('ifcimp.why.not-extrusion', { cls: found.find((f) => f.bad).bad }) };
+    const faceted = found.length === 1 && !clipped && /^Ifc(FacetedBrep|PolygonalFaceSet)$/.test(found[0].cls) ? { faceted: found[0] } : {};   // FX.1358: one faceted body may still be a flat plate
+    if (found.some((f) => f.bad)) return { ...faceted, all: found, clipped, missed, planes, why: found.find((f) => f.bad).bad === SCALED ? t('ifcimp.why.scaled') : t('ifcimp.why.not-extrusion', { cls: found.find((f) => f.bad).bad }) };
     if (found.length !== 1) return { why: found.length ? t('ifcimp.why.solids', { n: found.length }) : t('ifcimp.why.no-extrusion'), all: found };
     if (found[0].tapered) return { why: t('ifcimp.why.tapered') };
     return { ...found[0], clipped, missed, planes };
@@ -415,14 +420,24 @@ function convert(W, api, mid, fallbackName) {
   // (its swept disk back to legs and bends, lib/rc/loose.js). A beam, column, slab or wall that hosts bars, or whose material is
   // concrete, is not steel: it is reported, not drawn as a flat bar or a plate.
   const rcDefs = new Map(), rcSettings = new Map();   // element → its definition, and the settings its bars were worked out with
+  const rcPlaced = new Map();   // MW.1506: the dapped ends and corbels of a member of ours
+  const handBars = new Set(), handRecs = [];   // MW.1513: our own bars placed by hand
+  const handFits = new Set();   // MW.1656: the fittings on them come back with the bar's record, not as loose bolts or parts
   for (const rid of ids(W.IFCRELDEFINESBYPROPERTIES)) {
     const r = line(rid), ps = line(ref(r?.RelatingPropertyDefinition));
     if (!ps || !/^DetailCraft( RC)?$/.test(String(val(ps.Name) || ''))) continue;
-    const prop = (ps.HasProperties || []).map((x) => line(ref(x))).find((x) => x && val(x.Name) === 'Definition');
+    const own = (ps.HasProperties || []).map((x) => line(ref(x)));
+    if (own.some((x) => x && val(x.Name) === 'Fitting')) { for (const o of r.RelatedObjects || []) if (clsName(line(ref(o))) === 'IfcDiscreteAccessory') handFits.add(ref(o)); continue; }
+    const prop = own.find((x) => x && val(x.Name) === 'Definition');
     let def = null;
     try { def = JSON.parse(String(val(prop?.NominalValue) || '')); } catch { def = null; }
+    if (def?.format === 'detailcraft-hand') {   // MW.1513
+      for (const o of r.RelatedObjects || []) handBars.add(ref(o));
+      if (def.record && handRecs.length < 20000) handRecs.push(def.record);
+      continue;
+    }
     if (!def || def.format !== 'detailcraft-rc' || !def.element) continue;
-    for (const o of r.RelatedObjects || []) { rcDefs.set(ref(o), def.element); if (def.settings && typeof def.settings === 'object') rcSettings.set(ref(o), cleanSettingsRc(def.settings)); }
+    for (const o of r.RelatedObjects || []) { rcDefs.set(ref(o), def.element); if (def.placed) rcPlaced.set(ref(o), def.placed); if (def.settings && typeof def.settings === 'object') rcSettings.set(ref(o), cleanSettingsRc(def.settings)); }
   }
   const hostIds = new Set();
   for (const rid of [...ids(W.IFCRELAGGREGATES), ...ids(W.IFCRELNESTS)]) {
@@ -441,6 +456,17 @@ function convert(W, api, mid, fallbackName) {
     for (const o of r.RelatedObjects || []) ownProps.set(ref(o), { ...ownProps.get(ref(o)), ...props });
   }
   const members = [], customs = new Map();
+  /** The member of a flat plate read by plateFromWorld, or { why }. */
+  function plateOf(p, type) {
+    if (p.error) return { why: t('plate.err.' + p.error) };
+    // a profile extruded further than the face is wide is a cross-section (a bent or rolled shape), not a flat plate
+    if (p.t > p.w + 0.01 || (type !== 'plate' && p.t > 0.25 * p.w)) return { why: t('ifcimp.why.not-plate') };
+    const strip = p.outline ? stripWidth(p.outline) : 0;           // a narrow bent plate, seen from its side: its thickness is the strip's
+    if (strip > 0 && strip < 0.99 * p.t) return { why: t('ifcimp.why.not-plate') };
+    const profileName = plateName(p.t, p.w);
+    if (!getProfile(profileName)) return { why: t('ifcimp.why.plate-range') };
+    return { member: { profile: profileName, start: p.start, end: p.end, rotation: p.rotation, position: 'middle', ...(p.outline ? { outline: p.outline } : {}), faceHoles: p.holes } };
+  }
   /** A shaped extrusion as a plate member (millimeters), or { why }. */
   function shapedPlate(Msolid, prof, solid, type) {
     const normal = norm(cross(Msolid.X, Msolid.Y));                 // the side the profile's points run counter-clockwise on
@@ -455,17 +481,22 @@ function convert(W, api, mid, fallbackName) {
     if (loops3.flat(2).some((v) => !Number.isFinite(v) || Math.abs(v) > 1e7)) return { why: t('ifcimp.why.far') };
     const thickness = depth * Math.abs(along);
     const p = plateFromWorld({ loops3, normal, thickness, holes: prof.circles.map((c) => ({ at: world(c.c), d: r2(2 * c.r * toMm) })) });
-    if (p.error) return { why: t('plate.err.' + p.error) };
-    // a profile extruded further than the face is wide is a cross-section (a bent or rolled shape), not a flat plate
-    if (p.t > p.w + 0.01 || (type !== 'plate' && p.t > 0.25 * p.w)) return { why: t('ifcimp.why.not-plate') };
-    const strip = p.outline ? stripWidth(p.outline) : 0;           // a narrow bent plate, seen from its side: its thickness is the strip's
-    if (strip > 0 && strip < 0.99 * p.t) return { why: t('ifcimp.why.not-plate') };
-    const profileName = plateName(p.t, p.w);
-    if (!getProfile(profileName)) return { why: t('ifcimp.why.plate-range') };
-    return { member: { profile: profileName, start: p.start, end: p.end, rotation: p.rotation, position: 'middle', ...(p.outline ? { outline: p.outline } : {}), faceHoles: p.holes } };
+    return plateOf(p, type);
   }
   /** What ifc-curve-in.js needs of this reader. */
   const RH = { line, ref, val, t, toMm, toRad: angle, coords, dirOf, axis3, placement, compose, apply, applyDir, I4, readProfile, catalogMatch, custom: (name, p, key) => custom(customs, name, p, key), profile: (name) => getProfile(name, [...customs.values()].map((c) => c.profile)), props: (id) => ownProps.get(id) };
+  /** FX.1358: a faceted body that is a prism as a plate member, or { why }. */
+  function facetedPlate(M, item, type) {
+    const no = { why: t('ifcimp.why.not-extrusion', { cls: clsName(item) }) };
+    const faces = readFaces(item);
+    if (!faces) return no;
+    const world = faces.map((f) => f.map((l) => l.map((q) => mul(apply(M, q), toMm))));
+    const pr = prismOf(world);
+    if (!pr) return no;
+    if (pr.loops.flat(2).some((v) => !Number.isFinite(v) || Math.abs(v) > 1e7)) return { why: t('ifcimp.why.far') };
+    const p = plateFromWorld({ loops3: pr.loops, normal: pr.normal, thickness: pr.thickness });
+    return plateOf(p, type);
+  }
   for (const [T, type] of STEEL) {
     for (const id of ids(W[T])) {
       steelIds.add(id);
@@ -477,7 +508,9 @@ function convert(W, api, mid, fallbackName) {
       const b = bodySolid(el);
       const bar = b.why && rolledIn(b, el, id, RH);   // rolled: solids turned about an axis, or our own helix
       if (bar?.member) { members.push({ type, material: cleanText(materialOf.get(id) || '', 30), name: cleanText(val(el.Name) || val(el.Tag) || '', 40), cls, ...bar.member, clipped: b.clipped || bar.planes.length + bar.saddles.length > 0, ...endsIn(bar.member, bar, RH.profile(bar.member.profile)), src: id }); continue; }
-      if (b.why) { skip(cls, bar?.why || b.why); continue; }
+      const flat = b.faceted && facetedPlate(compose(el.ObjectPlacement ? placement(ref(el.ObjectPlacement)) : I4(), b.faceted.M), b.faceted.item, type);
+      if (flat?.member) { members.push({ type: 'plate', material: cleanText(materialOf.get(id) || '', 30), name: cleanText(val(el.Name) || val(el.Tag) || '', 40), cls, clipped: false, src: id, ...flat.member }); continue; }
+      if (b.why) { skip(cls, bar?.why || flat?.why || b.why); continue; }
       const pd = line(ref(b.solid.SweptArea));
       const prof = pd ? readProfile(pd, id) : { why: t('ifcimp.why.no-profile') };
       if (prof.round && type !== 'plate') { skip(cls, t('ifcimp.why.profile-kind', { cls: 'IfcCircleProfileDef' })); continue; }   // a round bar is not a disc plate
@@ -570,7 +603,7 @@ function convert(W, api, mid, fallbackName) {
   const weldEnds = new Map();
   if (welding.size) for (const rid of ids(W.IFCRELCONNECTSWITHREALIZINGELEMENTS)) { const r = line(rid); for (const x of r.RealizingElements || []) if (welding.has(ref(x))) weldEnds.set(ref(x), [ref(r.RelatingElement), ref(r.RelatedElement)]); }
   for (const x of weldIds) handled.add(x);
-  for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...ids(W.IFCREINFORCINGBAR)]) handled.add(x);
+  for (const x of [...openingIds, ...fastenerIds, ...handledRc, ...ids(W.IFCREINFORCINGBAR), ...handFits]) handled.add(x);
   // openings voiding a concrete element of ours are part of its definition (made again from it)
   const rcOpenings = new Set([...voidsOf].filter(([, el]) => rcDefs.has(el)).map(([op]) => op));
   /** An opening's or fastener's extrusion in world mm: { O (base of the profile's center), ext, depth, prof } or { why }. */
@@ -648,7 +681,7 @@ function convert(W, api, mid, fallbackName) {
   };
   // loose bars: every IfcReinforcingBar not aggregated to one of our own concrete elements
   const rebar = readRebar({
-    ids: (k) => ids(k), line, ref, val, clsName, toMm, apply,
+    ids: (k) => (k === W.IFCREINFORCINGBAR ? ids(k).filter((x) => !handBars.has(x)) : ids(k)), line, ref, val, clsName, toMm, apply,
     placementOf: (el) => (el.ObjectPlacement ? placement(ref(el.ObjectPlacement)) : I4()),
     axisOf: (id, M) => compose(M, axis3(id)),
     mapped: (M, src, it) => compose(compose(M, cartOp(ref(it.MappingTarget))), src ? axis3(ref(src.MappingOrigin)) : I4()),
@@ -658,6 +691,12 @@ function convert(W, api, mid, fallbackName) {
   const looseIn = rebar.bars.filter((b) => !(b.host && ownGuids.has(b.host.guid)));
   const regenerated = rebar.bars.length - looseIn.length;
   for (const sk of rebar.skipped) for (let i = 0; i < sk.n; i++) skip('IfcReinforcingBar', t('ifcimp.why.bar-' + sk.code));
+  // MW.1506: the corbels of our own columns come back from the column's definition
+  for (const rid of ids(W.IFCRELAGGREGATES)) {
+    const r = line(rid);
+    if (!rcDefs.has(ref(r?.RelatingObject))) continue;
+    for (const o of r.RelatedObjects || []) { const p = line(ref(o)); if (clsName(p) === 'IfcBuildingElementProxy' && String(val(p.ObjectType) || '') === 'CORBEL') handled.add(ref(o)); }
+  }
   for (const ty of api.GetAllTypesOfModel(mid) || []) {
     if (!api.IsIfcElement(ty.typeID) || /^IFC(SITE|BUILDING|BUILDINGSTOREY|GRID|PROJECT)$/i.test(String(ty.typeName))) continue;
     const list = ids(ty.typeID).filter((x) => !steelIds.has(x) && !handled.has(x));
@@ -681,7 +720,24 @@ function convert(W, api, mid, fallbackName) {
     }
     for (const [id, def] of rcDefs) {
       const el = line(id), cls = clsName(el);
-      try { tx.addRc(def); converted[cls] = (converted[cls] || 0) + 1; rcReport.elements++; } catch (e) { skip(cls, e.message); }
+      try {
+        const nid = tx.addRc(def);
+        converted[cls] = (converted[cls] || 0) + 1; rcReport.elements++;
+        const placed = rcPlaced.get(id);   // MW.1506: untrusted, so cleaned record by record
+        if (placed) {
+          const take = (key, list, clean, prefix) => {
+            for (const raw of (Array.isArray(list) ? list : []).slice(0, 8)) {
+              const rec = clean({ ...raw, host: { ...raw?.host, el: nid } });
+              if (!rec?.host) continue;
+              const have = tx.s[key] || [];
+              let n = 1; while (have.some((x) => x.id === rec.id)) rec.id = prefix + ++n;
+              if (have.length < 50) tx.s[key] = [...have, rec];
+            }
+          };
+          take('dappedEnds', placed.dap, cleanDapped, 'de');
+          take('corbels', placed.corbel, cleanCorbel, 'cb');
+        }
+      } catch (e) { skip(cls, e.message); }
     }
     if (looseIn.length) {
       const list = [];
@@ -692,9 +748,9 @@ function convert(W, api, mid, fallbackName) {
         rcReport.sizes[bar] = (rcReport.sizes[bar] || 0) + 1;
         const hk = b.host ? (b.host.name || b.host.cls) : '';
         if (hk) rcReport.hosts.set(hk, (rcReport.hosts.get(hk) || 0) + 1);
-        const item = { bar, db: b.db, pts: b.pts, rc: b.rc, mark: cleanText(b.mark, 20) };
+        const item = { bar, db: b.db, pts: b.pts, rc: b.rc, ...(b.radii ? { radii: b.radii } : {}), mark: cleanText(b.mark, 20) };
         if (b.host) item.host = { guid: cleanText(b.host.guid, 22), cls: cleanText(b.host.cls, 40), name: cleanText(b.host.name, 60) };
-        if (b.fileLength) { item.fileLength = b.fileLength; if (Math.abs(centerLength(b.pts, b.rc) - b.fileLength) > 1) rcReport.lengthDiff++; }
+        if (b.fileLength) { item.fileLength = b.fileLength; if (Math.abs(centerLength(b.pts, b.radii || b.rc) - b.fileLength) > 1) rcReport.lengthDiff++; }
         list.push(item);
       }
       tx.addLoose(list);
@@ -702,6 +758,10 @@ function convert(W, api, mid, fallbackName) {
       converted.IfcReinforcingBar = (converted.IfcReinforcingBar || 0) + list.length;
     }
     if (regenerated) converted.IfcReinforcingBar = (converted.IfcReinforcingBar || 0) + regenerated;
+    let handBack = 0;
+    for (const rec of handRecs) { try { const { id: _i, host: _h, ...rest } = rec; tx.addPlaced(rest); handBack++; } catch (e) { skip('IfcReinforcingBar', e.message); } }   // MW.1513: untrusted, cleaned by addPlaced
+    if (handBack) converted.IfcReinforcingBar = (converted.IfcReinforcingBar || 0) + handBars.size;
+    if (handBack && handFits.size) converted.IfcDiscreteAccessory = handFits.size;   // MW.1656
     tx.setGrids({ x: tidy(gx), y: tidy(gy) });
     for (const g of further) try { tx.putGrid(g); } catch { gridsCut += g.x.length + g.y.length; }
     for (const c of customs.values()) tx.addProfile(c.profile);
