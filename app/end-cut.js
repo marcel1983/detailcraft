@@ -63,9 +63,9 @@ export function bevelNotes(part) {
 }
 const num1 = (v) => (dimStyle().units === 'ftin' ? fmtLen(v) : num(v));
 
-/** A cut end in words (mitres 0.7.1 71.20, plumb and angled ends): its angles from square, and how far each corner is from the part's end. */
+/** An end in words, a bar's thread (conn-tierod.js), then a cut (mitres 0.7.1 71.20, plumb and angled ends): its angles from square, and how far each corner is from the part's end. */
 export function endCutNotes(part) {
-  const out = [], deg = (k) => (Math.atan(Math.abs(k)) * 180 / Math.PI).toFixed(1), w = part.profile.width / 2, h = part.profile.depth / 2;
+  const out = ['start', 'end'].filter((e) => part.threads?.[e]).map((e) => t(part.threads[e].left ? 'tierod.sheet.left' : 'tierod.sheet.right', { end: t('shopdwg.end.' + e), d: num1(part.profile.D), l: fmtLen(part.threads[e].l) })), deg = (k) => (Math.atan(Math.abs(k)) * 180 / Math.PI).toFixed(1), w = part.profile.width / 2, h = part.profile.depth / 2;
   for (const end of ['start', 'end']) {
     const c = part.endCuts && part.endCuts[end];
     if (!c || c.saddle || c.plane) continue;   // plane: trimmed once it is rolled (trimNotes); a saddle cut has its own note (saddleNotes) and template (shop.js)

@@ -2,7 +2,7 @@
 title: Placas de nudo para contraventeos
 summary: Conecte el extremo de un contraviento a una columna o viga con una placa de nudo: ángulos y soleras atornillados, tubos ranurados y soldados, o con una placa en su extremo atornillada a la placa de nudo.
 keywords: placa de nudo, gusset, placa de nudo, contraviento, arriostramiento vertical, contraviento de ángulo, solera, fleje, contraviento HSS, placa de cuchilla, tubo ranurado, conectar
-from: ab56c9a7
+from: 774a09ab
 ---
 
 Una placa de nudo de contraviento es una placa soldada en taller a la columna (o viga) donde llega el contraviento, en el plano del contraviento. DetailCraft recorta el contraviento para que quede libre de todo en la junta, coloca y dimensiona la placa de nudo, y une el contraviento a ella: un **ángulo** o una **solera** con una línea de pernos, o un **tubo** (HSS cuadrado, rectangular o redondo) ranurado sobre la placa de nudo y soldado, o con una placa en su extremo que se atornilla a la placa de nudo.
@@ -11,6 +11,7 @@ Una placa de nudo de contraviento es una placa soldada en taller a la columna (o
 
 - El extremo del contraviento queda sobre la línea de una columna o una viga (dentro de 1 mm), y el contraviento no es casi paralelo a esa línea. Una columna es el apoyo cuando existe; si no, es la viga.
 - La placa de nudo queda en el plano del contraviento y en la línea del apoyo. Un **ángulo** debe tener un ala en ese plano, y una **solera** debe tener su cara en él: gire el contraviento (su {{ui:Rotación (°)}}) hasta lograrlo. Si las alas del ángulo están a 45° del plano, DetailCraft lo indica y no construye nada.
+- Una **varilla redonda** puede llevar una [horquilla en su cartela, y un templador](topic:tie-rods).
 - Los perfiles I, los canales, las tes y los ángulos dobles como contravientos llevan una [placa de unión de contravientos](topic:bracing-gussets).
 - En un apoyo de **te**, la placa de nudo va en el exterior del patín o en el costado del alma; en una C formada en frío, solo en su espalda; en una Z formada en frío no se construye. El mensaje lo indica.
 

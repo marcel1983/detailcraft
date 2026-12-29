@@ -13,6 +13,8 @@ import { defineCheck, endOfMember, uses, weldsOf, webForces, panel, beside, shea
 import * as EL from './elements.js';
 import * as W from './weldgroup.js';
 
+defineCheck('gusset', (C) => C.R.open('joint', 'joint', '', 'clevis'), (c) => c.params?.clevis === 1);   // a round bar in a bought clevis (conn-tierod.js; not imported: the kinds of connection are to load in the order of conn-all.js)
+
 defineCheck('moment', (C, D) => {
   const c = D.conn, p = D.params, m = endOfMember(D, c.beam, c.end), sup = D.parts.get(c.column); if (!m || !sup) return C.R.open('joint', 'joint', '', 'not-built'); uses(C, ['V', 'N', 'M']); C.say('fr-welded');
   const k = m.prof, st = steel(C, c.beam, 'beam-flange'), web = steel(C, c.beam, 'beam-web'), Af = k.bf * k.tf, seats = [C.own('cw1'), C.own('cw2')], seated = !!(seats[0] && seats[1]), V = Math.abs(C.F.V); let most = 0;

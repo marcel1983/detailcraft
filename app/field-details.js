@@ -43,6 +43,8 @@ function mainView(c, parts, plates, bolts, o, info) {
   if (isBeamEnd(c)) { const R = flat(away(parts[0].type === 'column' || parts[0].id === c.column ? parts[1] : parts[0]), Z); return { R, U: Z, N: cross(R, Z) }; }
   if (parts.length === 1) { const N = parts[0].frame.u; return { R: cross(Z, N), U: Z, N }; }   // a column's foot or top, made with a connection of the user's
   if (as === 'beamplate') { const R = flat(away(parts[2]), Z); return { R, U: Z, N: cross(R, Z) }; }   // along the two beams, over the girder
+  if (as === 'capplate') { const R = flat(parts[1].frame.x, Z); return { R, U: Z, N: cross(R, Z) }; }   // along the beam, over the column
+  if (as === 'joistseat') { const R = flat(info?.out || parts[0].frame.x, Z); return { R, U: Z, N: cross(R, Z) }; }   // along the joist, the beam in section
   if (as === 'purlin') { const R = flat(mul(bolts[0].axis, -1), Z); return { R, U: Z, N: cross(R, Z) }; }   // along the purlin, its plate to the right
   // bolts put in one by one: a brace or a splice with its bolts end on, else as a beam's end
   const bolted = as === 'bolted' ? mostly(bolts) : null, last = parts[parts.length - 1], R0 = sub(away(last), mul(Z, away(last)[2]));
@@ -125,7 +127,7 @@ export function fieldTypes(state, built, marks) {
     // a weld between two assemblies is made on site
     const fieldWelds = c.welds || built.welds.filter((w) => w.conn === c.id && (w.field || new Set(w.between.map((id) => marks.asmOf.get(id))).size > 1));
     const shopWelds = as === 'moment' || as === 'beamplate' || seismicOf(c) ? built.welds.filter((w) => w.conn === c.id && !fieldWelds.includes(w) && !w.whereKey?.startsWith('stiff.')) : [];   // a moment connection hangs on them: they are shown with it
-    if (!bolts.length && !fieldWelds.length) continue;
+    if (!bolts.length && !fieldWelds.length && as !== 'turnbuckle') continue;
     const o = middle(bolts, plates, bare.length ? bare : c.welds), main = mainView(c, parts, plates, bolts, o, built.infos?.get(c.id)), { R, U, N } = main;
     const loc = (p) => { const q = sub(p, o); return [dot(q, R), dot(q, U), dot(q, N)]; };
     const key = c.type === 'bolted' ? alike(seen, c, o) : JSON.stringify([c.type + (c.extra?.own ? ' ' + c.extra.own : ''), ...under.map((p) => [p.profileName, ...worldCorners(p).map((q) => loc(q).map((v) => round(v, 2)).join()).sort()]), parts.map((p) => [p.profileName, ...[p.frame.x, p.frame.u].map((v) => [R, U, N].map((e) => round(Math.abs(dot(v, e)), 0.02))), loc(p.frame.o).map((v, i) => (Math.abs(dot(p.frame.x, [R, U, N][i])) > 0.02 ? 0 : round(v)))]),
@@ -146,12 +148,12 @@ function cutEnd(conn, parts) { const b = seismicOf(conn) === 'rbs' && parts.find
 /** The windows of the two views and the solids to draw. */
 function finish(g, built) {
   const { o, main, parts, plates, bolts, conn, as } = g;
-  const info = as === 'bracing' ? built.infos.get(conn.id) : null, twins = info ? [...parts.map((p) => built.byId.get(p.id + TWIN)).filter(Boolean), ...(g.under || [])] : [];
+  const info = as === 'bracing' ? built.infos.get(conn.id) : null, twins = info || as === 'joistseat' ? [...parts.map((p) => built.byId.get(p.id + TWIN)).filter(Boolean), ...(g.under || [])] : [];
   const solids = [...parts.map(partSolid), ...twins.map(partSolid), ...plates.map(partSolid), ...bolts.flatMap(boltSolids)];
   const joint = [...plates.filter((p) => !isBar(p) && !/\.db[12]$/.test(p.id)).flatMap(worldCorners), ...cutEnd(conn, parts), ...bolts.flatMap((b) => [b.head, add(b.head, mul(b.axis, b.length))]), ...g.fieldWelds.filter((w) => w.hand).flatMap((w) => w.path)], pts = [...joint];
   const deep = Math.max(...parts.map((p) => Math.max(p.profile.depth, p.profile.width)));
   // each member's section where the joint is, so its whole depth shows
-  for (const p of [...parts, ...plates.filter(isBar)]) { const x = Math.max(0, Math.min(p.length, dot(sub(o, p.frame.o), p.frame.x))); for (const u of [-1, 1]) for (const v of [-1, 1]) pts.push(toWorld(p.frame, x, u * p.profile.width / 2, v * p.profile.depth / 2, p.voff || 0)); }
+  for (const p of [...parts, ...plates.filter(isBar)]) { const x = Math.max(0, Math.min(p.length, dot(sub(o, p.frame.o), p.frame.x))); const top = as === 'joistseat' && p.id === conn.support && p.profile.depth > 220 ? Math.sign(p.frame.v[2]) : 0; for (const u of [-1, 1]) for (const v of [-1, 1]) pts.push(toWorld(p.frame, x, u * p.profile.width / 2, v * p.profile.depth / 2 + (top && v !== top ? top * (p.profile.depth - 100) : 0), p.voff || 0)); }   // a deep beam under a joist: its top only
   if (info && len(sub(info.wp.world, o)) < 1500) pts.push(info.wp.world);
   const win = (v) => { const q = pts.map((p) => sub(p, o)), x = q.map((p) => dot(p, v.R)), y = q.map((p) => dot(p, v.U)), m = as === 'splice' ? 60 : as === 'bracing' ? Math.max(60, 0.15 * deep) : Math.max(60, 0.3 * deep); return [Math.min(...x) - m, Math.max(...x) + m, Math.min(...y) - m, Math.max(...y) + m]; };
   let side = null;
@@ -167,6 +169,9 @@ function finish(g, built) {
     const d = Math.abs(dot(parts[0].frame.x, R)) > 0.7 ? R : U, y = Math.abs(d[2]) > 0.7 ? mul(N, d === R ? -1 : 1) : d === R ? U : N, at = Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), d), dot(sub(add(b.head, mul(b.axis, b.length)), o), d)]));
     side = { R: cross(y, d), U: y, N: d, near: at + 25, cut: true };
   }
+  else if (as === 'capplate') { const V = mul(parts[1].frame.v, Math.sign(parts[1].frame.v[2])), d = flat(R, V), mine = new Set([conn.column, conn.id + '.plate']); side = { R: d, U: cross(V, d), N: V, near: Infinity, cut: false, solids: solids.filter((s) => s.bolt || mine.has(s.part?.id)), behind: conn.id + '.plate' }; }   // from over the plate, the beam taken away: its bolts, and the column under it
+  else if (as === 'joistseat') side = bolts.length ? { R, U: mul(N, -1), N: U, near: Math.max(...plates.map((p) => dot(sub(mul(add(p.start, p.end), 0.5), o), U) - p.profile.depth / 2 + p.profile.t + 1)), cut: true }   // from over the angles' flat legs: the bolts
+    : { R: N, U, N: mul(R, -1), near: Math.max(...plates.flatMap(worldCorners).map((q) => -dot(sub(q, o), R))) + 5, cut: true };   // from the joist's end: an angle on each side of the chord
   else if (as === 'splice' || as === 'welded') side = { R, U: mul(N, -1), N: U, near: Infinity, cut: false };
   else if (as === 'bolted' || as === 'ownend' || as === 'ownfoot' || as === 'purlin' || as === 'moment' || as === 'beamplate') {
     const a = bolts.length ? mostly(bolts) : Z, along = (v) => Math.max(...bolts.flatMap((b) => [dot(sub(b.head, o), v), dot(sub(add(b.head, mul(b.axis, b.length)), o), v)]));

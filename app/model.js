@@ -113,7 +113,7 @@ import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
 import { SIGNED_KEYS, paramLabel, zeroSizes, renamedParams, slotsUp } from './connections.js';
-import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion } from './conn-kinds.js';
+import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion, usesJoined } from './conn-kinds.js';
 import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
@@ -243,8 +243,9 @@ export const VERSION_ROOF = 50;      // written only when a tank has a roof, or 
 export const VERSION_BARS8 = 51;      // written only when somebody said of one beam which moment frame it is of, or gave its axial force (bars2.js usesBars8): an older build would drop it without a word. It says it cannot read the file.
 export const VERSION_HELD = 52;      // written only when the analysis has a support in the middle of a member or members left out of it (analysis-newer.js usesHeld): an older build would leave the support out and put the members back without a word. It says it cannot read the file
 export const VERSION_PURLINS = 53;   // written only when purlins or girts stand on steel of the model by a form (gen-kinds.js usesPurlins): an older build would keep them and lose the form. It says it cannot read the file
-export const VERSION_HAND = 55;      // written only when the model holds what came with 0.17 and an older build of this line drops: bars placed by hand, bars with radii of their own, dapped ends, a corbel on a column, edge welds of plates, a loose bolt that goes with a plate, slots that run up and down. It says it cannot read the file. (54 is of other work)
-export const VERSION_LAST = VERSION_HAND, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44, 54];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_HAND = 55;      // written only when the model holds what came with 0.17 and an older build of this line drops: bars placed by hand, bars with radii of their own, dapped ends, a corbel on a column, edge welds of plates, a loose bolt that goes with a plate, slots that run up and down. It says it cannot read the file.
+export const VERSION_JOINED = 56;   // written only when a beam goes over a column on a cap plate, a joist has a seat, or a round bar a clevis or a turnbuckle (conn-kinds.js usesJoined): an older build would leave the connection out with a warning, and weld the bar to its gusset. It says it cannot read the file (54 was never sent out)
+export const VERSION_LAST = VERSION_JOINED, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -588,7 +589,8 @@ export class Model {
     if (usesBars8(this.state)) out.version = VERSION_BARS8;
     if (usesHeld(this.state)) out.version = VERSION_HELD;
     if (usesPurlins(this.state)) out.version = VERSION_PURLINS;
-    if (usesHand(this.state)) out.version = VERSION_HAND;   // the highest last
+    if (usesHand(this.state)) out.version = VERSION_HAND;
+    if (usesJoined(this.state)) out.version = VERSION_JOINED;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

@@ -200,7 +200,7 @@ export function* constructSteps(state, built, optsIn = {}) {
     for (const m of state.members) {
       if (++k % 200 === 0) yield;
       const p = built.byId.get(m.id)?.profile;
-      if (!p || (p.kind !== 'RHS' && p.kind !== 'CHS')) continue;
+      if (!p || (p.kind !== 'RHS' && p.kind !== 'CHS') || (p.kind === 'CHS' && p.t >= p.D / 2 - 0.2)) continue;   // a solid round bar (rod-section.js) holds no water
       const dz = m.end[2] - m.start[2], len = Math.hypot(m.end[0] - m.start[0], m.end[1] - m.start[1], dz);
       if (len < 1) continue;
       const upper = dz >= 0 ? 'end' : 'start', lower = upper === 'end' ? 'start' : 'end';

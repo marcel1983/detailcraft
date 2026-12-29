@@ -58,7 +58,7 @@
  */
 import { cleanDesign, designTemplate } from './conn-design.js';
 
-export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate', 'embed', 'ownend', 'ownpair', 'ownfoot']);   // own…: joints made with a connection of the user's (conn-own.js)
+export const KIND_ORDER = Object.freeze(['endplate', 'baseplate', 'sheartab', 'clipangle', 'moment', 'purlin', 'splice', 'gusset', 'mitre', 'bracing', 'tee', 'beamplate', 'embed', 'capplate', 'joistseat', 'turnbuckle', 'ownend', 'ownpair', 'ownfoot']);   // own…: joints made with a connection of the user's (conn-own.js)
 const FILE_V2 = new Set(KIND_ORDER.slice(0, 9));   // the kinds a build before file version 8 knows
 const named = (type) => KIND_ORDER.includes(type) || /^x-/.test(type);   // x-…: the tests' own
 const KINDS = new Map(), MORE = new Map();
@@ -130,9 +130,9 @@ export const kindTypes = () => [...KIND_ORDER, ...[...KINDS.keys()].filter((t) =
 /** The kinds that offer a command of their own (the first nine have theirs in the page). */
 export const offeredKinds = () => kindTypes().map((t) => KINDS.get(t)).filter((k) => k.offer);
 /** The order of the Connect commands wherever they are listed: shear, moment, pieces in line, bracing, the column's foot, purlins. ui.inc lists the page's own ones the same way (tested). */
-const ORDER = ['endplates', 'sheartabs', 'clipangles', 'tee', 'thruplates', 'moments', 'weldflanges', 'beamplate', 'splice', 'mitre', 'bracing', 'gusset', 'slots', 'baseplate', 'embed', 'tiefootings', 'purlins'];
+const ORDER = ['endplates', 'sheartabs', 'clipangles', 'tee', 'thruplates', 'moments', 'weldflanges', 'beamplate', 'splice', 'mitre', 'bracing', 'gusset', 'tierod', 'turnbuckle', 'slots', 'capplate', 'baseplate', 'embed', 'tiefootings', 'purlins', 'joistseat'];
 /** The commands' short names in that order; a kind the list does not know comes after them. */
-export function connectOrder() { const own = offeredKinds().map((k) => k.type); return [...ORDER.filter((k) => !['tee', 'beamplate', 'bracing', 'embed'].includes(k) || own.includes(k)), ...own.filter((k) => !ORDER.includes(k))]; }
+export function connectOrder() { const own = offeredKinds().map((k) => k.type); return [...ORDER.filter((k) => !['tee', 'beamplate', 'bracing', 'embed', 'capplate', 'joistseat', 'turnbuckle'].includes(k) || own.includes(k)), ...own.filter((k) => !ORDER.includes(k))]; }
 
 /** What a connection is called in lists and titles: its type, or 'seat' for clip angles made as a seated connection. */
 export const connKind = (c) => (kindAsk(c, 'nick', c) || c?.type);
@@ -176,6 +176,10 @@ export function hidden(c, p, k, x) {
 }
 /** Does the connection (or the template) hold something a build before file version 8 cannot read? */
 export const needsConnVersion = (c) => !FILE_V2.has(c.type) || !!c.extra || !!c.design || Object.keys(newParams(c.type)).some((k) => c.params?.[k] !== undefined);
+
+/** Is a connection or a template of file version 54? */
+const joined = (c) => ['capplate', 'joistseat', 'turnbuckle'].includes(c.type) || (c.type === 'gusset' && !!c.params?.clevis);
+export const usesJoined = (state) => state.connections.some(joined) || !!state.connTemplates?.some(joined);
 
 // ---- c.extra and c.design: what a connection has beside its params, only when it has something ----
 const EXTRA_MOST = 50000;   // characters

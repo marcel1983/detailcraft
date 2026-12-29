@@ -37,6 +37,7 @@ $__groupMore = [
         ['splice', Lang::t('page.tool.splice'), Lang::t('page.tool.splice.title')],
         ['mitre', Lang::t('page.tool.mitre'), Lang::t('page.tool.mitre.title')],
         ['gusset', Lang::t('page.tool.gusset'), Lang::t('page.tool.gusset.title')],
+        ['tierod', Lang::t('page.tool.tierod'), Lang::t('page.tool.tierod.title')],   // a brace made a round bar with clevises (conn-tierod-ui.js)
         ['slots', Lang::t('page.tool.slots'), Lang::t('page.tool.slots.title')],
         ['tiefootings', Lang::t('page.tool.tiefootings'), Lang::t('page.tool.tiefootings.title')],
         ['purlins', Lang::t('page.tool.purlins'), Lang::t('page.tool.purlins.title')],
