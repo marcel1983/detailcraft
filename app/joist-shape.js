@@ -12,7 +12,7 @@
 import { add, mul, frame } from './geom.js';
 import { getProfile } from './profiles.js';
 import { doubleName } from './double-angle.js';
-import { rodName } from './rod-section.js';
+import { rodName, rodProfile } from './rod-section.js';
 
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 export function readJoist(text) {
@@ -36,9 +36,9 @@ export function cleanJoist(raw, len = Infinity) {
 /** The rest of a bought joist beside its top chord: [{ key, profile, start, end, rotation }]. f: the frame of the chord's line, which stands with its legs on top (its v points down). */
 export function joistParts(J, f, profile, custom) {
   let bot = null; try { bot = getProfile(J.bot, custom); } catch { bot = null; } if (!bot || bot.kind !== 'L') return [];
-  const L = joistLines(J, profile, bot), pt = ([s, h]) => add(add(f.o, mul(f.x, s)), mul(f.v, h - profile.depth / 2)), rod = rodName(J.w).p, out = [], low = getProfile(pairName(bot, profile.gap), custom);
+  const L = joistLines(J, profile, bot), pt = ([s, h]) => add(add(f.o, mul(f.x, s)), mul(f.v, h - profile.depth / 2)), rod = rodProfile(rodName(J.w).name), out = [], low = getProfile(pairName(bot, profile.gap), custom);
   if (low) { const a = pt([J.b0, J.d - low.depth / 2]), b = pt([J.b1, J.d - low.depth / 2]); out.push({ pair: true, key: 'b', profile: low, start: a, end: b, rotation: turned(a, b, mul(f.v, -1)) }); }
-  L.webs.forEach(([a, b], i) => out.push({ key: 'w' + (i + 1), profile: rod, start: pt(a), end: pt(b), rotation: 0 }));
+  if (rod) L.webs.forEach(([a, b], i) => out.push({ key: 'w' + (i + 1), profile: rod, start: pt(a), end: pt(b), rotation: 0 }));
   return out;
 }
 const turned = (a, b, v) => { const f = frame(a, b, 0), d = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2]; return Math.round(Math.atan2(-d(v, f.u), d(v, f.v)) * 180 / Math.PI * 1e6) / 1e6; };
