@@ -290,7 +290,7 @@ const box = () => {
   const { frame: T, sol } = AN.analyse(st([mem('t', 'column', 'HSS4x4x1/4', [0, 0, 0], [0, 0, 3000], { material: 'A500 Gr C' })]), only([{ type: 'node', at: [0, 0, 3000], F: [0, 0, -100e3, 0, 0, 0] }]));
   const tube = FD.checkFrame(T.model, sol, US).members[0];
   near(tube.util, 100 / 434, 0.005, 'a tube of the model is checked'); ok(tube.grade === 'A500 Gr C' && tube.partial.includes('free-end-k'), 'with its own steel; its free end is said');
-  ok(steel('RHS', 'A500 Gr C').fy === 345 && steel('CHS', 'A500 Gr C').fy === 315 && steel('CHS', 'A992').fy === 345, 'a round tube takes its own; other steels do not change');
+  ok(steel('RHS', 'A500 Gr C').fy === 345 && steel('CHS', 'A500 Gr C').fy === 315 && steel('CHS', 'A992').fy === 315 && steel('CHS', 'A36').fy === 250, 'a round tube takes its own; one in the steel of I-shapes is no stronger than A500 Gr C');
 }
 
 console.log(`${pass} passed, ${fail} failed`);
