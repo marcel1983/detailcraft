@@ -24,7 +24,7 @@ export function formShop(state) {
   for (const m of state.members) {
     const [id, key] = tagOf(m.gen), g = by.get(id); if (!g) continue;
     out.of.set(m.id, g);
-    if (g.kind === 'portal' && /^S\d+\.\d+\.\d+\.\d+$/.test(key)) { const d = /^ROD (\d+(?:\.\d+)?)$/.exec(m.profile); if (d) out.rods.set(m.id, Number(d[1])); }
+    if (g.kind === 'portal' && /^S(?:\d+\.|[LRT])\d+\.\d+\.\d+$/.test(key)) { const d = /^ROD (\d+(?:\.\d+)?)$/.exec(m.profile); if (d) out.rods.set(m.id, Number(d[1])); }
     if (g.kind === 'spiral') { const q = /^(?:(H)\d+|(G[1-9])\d+|(O)\d+)$/.exec(key); if (q) out.one.set(m.id, q[1] || q[2] || q[3]); }
   }
   return out;

@@ -5,6 +5,7 @@
  *
  * A row (a purlin or a girt) runs along y with its back (a channel's web, a Z's bare side) to the side its cleat is on. `out` is away from the frame.
  *   gap      one piece from frame to frame       through   one piece over all of them       lap   channels only: on either side of the cleat, back to back past the frame
+ *   clip     weld: a plate the shop welds to the frame    bolt: an angle bolted to its flange        hold   how the row is held to it: bolt | weld
  *   readDoors('L2 3000x3000 1500; R1 900x2100', bays) → [{ wall, bay, w, h, at }] or null      bayList('1 4', n) → [0, 3] or null
  */
 import { add, sub, mul, dot, cross, norm, len, r3, mm, spacings, places } from './gen-kit.js';
@@ -34,6 +35,11 @@ export function roofAndWalls(B) {
   for (const [k, p] of [['purlin', P.purlin], ['girt', P.girt]]) if (p && !COLD.includes(p.kind)) { K.say('cold-kind', { name: p.name }, true); return out; }
   if (rec.run === 'lap') for (const p of [P.purlin, P.girt]) if (p && p.kind !== 'C' && p.kind !== 'LC') { K.say('lap-kind', { name: p.name }, true); return out; }
   if (rec.run === 'lap' && bays.some((b) => b < 2 * rec.lap)) { K.say('lap-long', {}, true); return out; }
+  if (rec.clip === 'bolt') {
+    if (rec.run === 'lap') { K.say('clip-lap', {}, true); return out; }
+    const A = K.sec(rec.clipSec); if (!A) return out; if (A.kind !== 'L') { K.say('clip-angle', { name: A.name }, true); return out; } B.clip = A;
+  }
+  if (rec.hold === 'weld' && (P.purlin || P.girt)) K.say('hold-weld', {});
   if (rec.run === 'lap') K.say('lap-spacer', { t: mm(rec.ct) });
   if (rec.run === 'through' && Y[nf - 1] + 2 * rec.over > 12200) K.say('long', { l: mm(Y[nf - 1] + 2 * rec.over) });
 
@@ -53,7 +59,7 @@ export function roofAndWalls(B) {
   for (const r of rows) { runRow(B, r, [Y.map((y, i) => ({ y, frame: i }))]); out.purlins++; }
 
   // ---- girts and doors ----
-  const wallRows = [];
+  const wallRows = [], girtRows = [];
   for (const w of ['L', 'R']) {
     const C = w === 'L' ? cols[0] : cols[cols.length - 1], s = w === 'L' ? -1 : 1, here = doors.filter((d) => d.wall === w), on = P.girt && (rec.walls === 'both' || rec.walls === (w === 'L' ? 'left' : 'right'));
     if (here.length && !on) { K.say('door-wall', {}, true); return out; }
@@ -61,7 +67,7 @@ export function roofAndWalls(B) {
     const list = spacings(rec.girts, 40); if (!list) { K.say('girts', {}, true); return out; }
     const p = P.girt, eave = B.Z(w === 'L' ? B.xL : B.xR), zs = places(list).slice(1), x = w === 'L' ? B.xL : B.xR; if (zs[zs.length - 1] > eave - p.width) { K.say('girts-high', { h: mm(zs[zs.length - 1]), eave: mm(eave) }, true); return out; }
     const jamb = here.length ? K.sec(rec.jamb) : null; if (here.length && !jamb) return out; if (jamb && !['C', 'LC', 'RHS'].includes(jamb.kind)) { K.say('jamb', { name: jamb.name }, true); return out; }
-    const host = (f) => ({ key: hosts[f].col[C.c].out, main: hosts[f].col[C.c].main, t: C.tapered ? rec.tf : C.p.tf }), mk = (key, z) => ({ key, p, profile: rec.girt, girt: true, at: [x, z], out: [s, 0, 0], toes: UP, host });
+    const host = (f) => ({ key: hosts[f].col[C.c].out, main: hosts[f].col[C.c].main, t: C.tapered ? rec.tf : C.p.tf, bf: C.tapered ? rec.bf : C.p.bf }), mk = (key, z) => ({ key, p, profile: rec.girt, girt: true, at: [x, z], out: [s, 0, 0], toes: UP, host });
     const bf = C.tapered ? rec.bf : C.p.bf, half = bf / 2 + 20;
     for (const [n, d] of here.entries()) {
       d.a = Y[d.bay] + d.at; d.b = d.a + d.w; d.key = 'D' + w + (n + 1);
@@ -69,17 +75,18 @@ export function roofAndWalls(B) {
       if (here.some((o, k) => k < n && o.bay === d.bay)) { K.say('door-two', { wall: w, bay: d.bay + 1 }, true); return out; }
       if (d.h + p.width + 100 > eave) { K.say('door-high', { h: mm(d.h) }, true); return out; }
     }
-    out.layout.girts[w] = zs; out.layout.doors.push(...here.map((d) => ({ wall: w, bay: d.bay, a: r3(d.a), b: r3(d.b), h: d.h })));
+    out.layout.girts[w] = zs; const wall = []; out.layout.doors.push(...here.map((d) => ({ wall: w, bay: d.bay, a: r3(d.a), b: r3(d.b), h: d.h })));
     zs.forEach((z, k) => {
-      const r = mk('G' + w + (k + 1), z), stops = [[{ y: Y[0], frame: 0 }]];   // a door cuts the row at its jambs; one level with the header is left out in that bay
+      const r = { ...mk('G' + w + (k + 1), z), q: w, i: k }, stops = [[{ y: Y[0], frame: 0 }]];   // a door cuts the row at its jambs; one level with the header is left out in that bay
       bays.forEach((_, b) => {
         const d = here.find((o) => o.bay === b), end = { y: Y[b + 1], frame: b + 1 };
         if (!d || z - p.width / 2 > d.h + p.width + 120) stops[stops.length - 1].push(end);
         else if (z + p.width / 2 > d.h - 60) { K.say('girt-out', { z: mm(z), wall: w, bay: b + 1 }); stops.push([end]); }
         else { stops[stops.length - 1].push({ y: d.a - jamb.width, jamb: d.key + '.1', side: 1 }); stops.push([{ y: d.b + jamb.width, jamb: d.key + '.2', side: -1 }, end]); }
       });
-      wallRows.push({ r, stops, jamb });
+      wallRows.push({ r, stops, jamb }); wall.push(r);
     });
+    girtRows.push(...wall);
     for (const d of here) wallRows.push({ r: mk(d.key + '.h', d.h + p.width / 2), stops: [[{ y: Y[d.bay], frame: d.bay }, { y: Y[d.bay + 1], frame: d.bay + 1 }]], jamb, header: true });
     for (const d of here) [[d.a - jamb.width / 2, 1], [d.b + jamb.width / 2, -1]].forEach(([y, way], k) => {
       const key = d.key + '.' + (k + 1), xc = x + s * p.depth / 2, z0 = rec.base ? 10 : 0, cap = 8;
@@ -94,8 +101,8 @@ export function roofAndWalls(B) {
   }
   for (const w of wallRows) { runRow(B, w.r, w.stops.filter((l) => l.length > 1), w.jamb); if (!w.header) out.girts++; }
 
-  sagRods(B, rows); flyBraces(B, rows); struts(B); bracing(B);
-  if (rec.sag) for (const r of rows) { const nx = rows.find((o) => o.q === r.q && o.i === r.i + 1); if (nx) bays.forEach((d, b) => { for (let j = 1; j <= rec.sag; j++) out.layout.sag.push({ y: r3(Y[b] + d * j / (rec.sag + 1)), x0: r3(r.at[0]), x1: r3(nx.at[0]) }); }); }
+  sagRods(B, rows, rec.sag, P.purlin); sagRods(B, girtRows, rec.sagW, P.girt); if (rec.sag && rec.sagRidge) ridgeRods(B, rows); flyBraces(B, rows); struts(B); bracing(B);
+  out.layout.sag = B.sagged || [];
   if (rec.rb) out.layout.braced = (bayList(rec.rb, nf - 1) || []).map((bay) => ({ bay, n: rec.rbn }));
   return out;
 }
@@ -105,7 +112,9 @@ const webOf = (p) => p.tw ?? p.t, backOf = (p) => (p.kind === 'Z' ? p.tw / 2 : p
 /** One purlin or girt with its cleats. stops: the stretches it runs over, each [{ y, frame } | { y, jamb, side }, …]. */
 function runRow(B, r, stretches, jamb) {
   const { rec, K, Y } = B, { p, out, toes } = r, base = (y) => [r.at[0], y, r.at[1]], d = rec.cb, hole = d + 2, e = Math.max(25, ceil5(1.75 * d)), lapped = rec.run === 'lap', through = rec.run === 'through', w = webOf(p), tube = p.kind === 'RHS';
-  const hc = Math.floor((p.depth - flatOf(p) - 8) / 5) * 5, lo = Math.max(e, ceil5(flatOf(p) + d)), hi = hc - e, apart = Math.min(hi - lo, Math.max(3 * d, Math.floor(24 * Math.min(w, rec.ct) / 5) * 5)), mid = Math.round((lo + hi) / 2), highs = hi - lo >= 3 * d ? [Math.round(mid - apart / 2), Math.round(mid - apart / 2) + apart] : [mid];   // no further apart than 24 times the thinner part if (hc < lo + e - 1) { K.say('row-shallow', { name: p.name }, true); return; }
+  const A = B.clip, ct = A ? A.t : rec.ct, tall = Math.floor((p.depth - flatOf(p) - 8) / 5) * 5, hc = A ? A.depth : tall, lo = Math.max(e, ceil5((A ? Math.max(flatOf(p), A.t + (A.ri ?? A.r ?? A.t)) : flatOf(p)) + d)), hi = hc - e, apart = Math.min(hi - lo, Math.max(3 * d, Math.floor(24 * Math.min(w, ct) / 5) * 5)), mid = Math.round((lo + hi) / 2), highs = hi - lo >= 3 * d ? [Math.round(mid - apart / 2), Math.round(mid - apart / 2) + apart] : [mid];   // no further apart than 24 times the thinner part
+  if (hc < lo + e - 1 && (rec.hold !== 'weld' || jamb)) { K.say('row-shallow', { name: (A || p).name }, true); return; }
+  if (A && hc > tall) { K.say('clip-tall', { name: A.name, h: mm(tall) }, true); return; }
   const ends = [Y[0], Y[Y.length - 1]], cold = p.kind === 'C' || tube ? (p.kind === 'C' ? 'A36' : 'A500 Gr B') : rec.coldMat, cols = new Map(); let n = 0;
   const col = (y, frame, at, key, side, gripIn = null) => { const l = cols.get(frame) || []; l.push({ at, key, side, y, gripIn }); cols.set(frame, l); };
   if (tube) (K.oneWall ||= new Set());
@@ -121,21 +130,33 @@ function runRow(B, r, stretches, jamb) {
       if (tube) K.oneWall.add(key);
       const g = rec.pgap / 2 + e;
       part.forEach((s, i) => {
-        if (s.jamb) { jambCleat(B, r, key, s, c(s.y), { e, d, hole, hc, highs, w, jamb }); return; }
+        if (s.jamb) { jambCleat(B, r, key, s, c(s.y), { e, d, hole, hc: tall, highs, w, jamb }); return; }
         const inner = i > 0 && i < part.length - 1, end = ends.includes(s.y), way = i === 0 ? 1 : -1;
         if (inner || lapped) { col(s.y, s.frame, way * g, key, side); if (inner || !end || rec.over >= g + e) col(s.y, s.frame, -way * g, key, side); } else { col(s.y, s.frame, way * g, key, side); if (end && rec.over >= g + e) col(s.y, s.frame, -way * g, key, side); }
       });
     }
   }
-  const program = through && !r.girt && !B.tapered;
+  const program = through && !r.girt && !B.tapered && !A && rec.hold !== 'weld';
   for (const [f, list] of cols) {
-    const host = r.host(f), y = Y[f], k = 'f' + (f + 1) + '.' + r.key, off = lapped ? 0 : backOf(p) + rec.ct / 2, at = (s, h) => add(add([r.at[0], y + s, r.at[1]], mul(out, h)), mul(toes, -off)), g1 = Math.max(...list.map((q) => q.at)), g0 = Math.min(...list.map((q) => q.at)), alone = g0 * g1 > 0 && f > 0 && f < Y.length - 1, l = alone ? g1 - g0 + 2 * e : 2 * (Math.max(g1, -g0) + e), yc = alone ? (g0 + g1) / 2 : 0;   // where only one side of an inside frame has a row, its plate stays on that side
+    const host = r.host(f), y = Y[f], k = 'f' + (f + 1) + '.' + r.key, off = lapped ? 0 : backOf(p) + ct / 2, at = (s, h) => add(add([r.at[0], y + s, r.at[1]], mul(out, h)), mul(toes, -off)), g1 = Math.max(...list.map((q) => q.at)), g0 = Math.min(...list.map((q) => q.at)), alone = !A && g0 * g1 > 0 && f > 0 && f < Y.length - 1, l = alone ? g1 - g0 + 2 * e : 2 * (Math.max(g1, -g0) + e), yc = alone ? (g0 + g1) / 2 : 0;   // where only one side of an inside frame has a row, its plate stays on that side
     if (program && list.length > 1) { K.conn(k, { type: 'purlin', purlin: '#' + list[0].key, support: '#' + host.key, params: { tp: rec.ct, width: l, height: hc, boltD: d, hole, rows: highs.length, pitch: highs.length > 1 ? highs[1] - highs[0] : 50, cols: 2, gauge: 2 * Math.abs(list[0].at), edge: highs[0], weld: Math.min(rec.weld, 5), walls: 0 } }); continue; }
-    K.rect(k, { c: at(yc, hc / 2), x: NORTH, y: out, l, w: hc, t: rec.ct, material: 'A36', name: 'gen.name.cleat', attach: host.main });
-    K.weld(k, k, host.key, { size: Math.min(rec.weld, 5), most: 2 });
-    for (const s of [...new Set(list.map((q) => q.at))]) { const on = list.filter((q) => q.at === s), front = lapped && on.length === 1 ? on[0].side : 1; highs.forEach((h, i) => K.through(k + (s > 0 ? 'b' : 'a') + (i + 1), { at: add(at(s, h), mul(toes, -(rec.ct / 2 + (on.length > 1 ? w : 0)) * front)), axis: mul(toes, front), grip: rec.ct + w * on.length, d, hole, on: [k, ...on.map((q) => q.key)] })); }
+    if (A) { if (!boltedClip(B, r, k, host, { y, l, e, d, hole })) return; } else {
+      K.rect(k, { c: at(yc, hc / 2), x: NORTH, y: out, l, w: hc, t: ct, material: 'A36', name: 'gen.name.cleat', attach: host.main });
+      K.weld(k, k, host.key, { size: Math.min(rec.weld, 5), most: 2 });
+    }
+    if (rec.hold === 'weld') { [...new Set(list.map((q) => q.key))].forEach((q, i) => K.weld(k + 'h' + (i + 1), k, q, { size: Math.max(2, Math.min(rec.weld, Math.round(w))), most: 2, field: true })); continue; }
+    for (const s of [...new Set(list.map((q) => q.at))]) { const on = list.filter((q) => q.at === s), front = lapped && on.length === 1 ? on[0].side : 1; highs.forEach((h, i) => K.through(k + (s > 0 ? 'b' : 'a') + (i + 1), { at: add(at(s, h), mul(toes, -(ct / 2 + (on.length > 1 ? w : 0)) * front)), axis: mul(toes, front), grip: ct + w * on.length, d, hole, on: [k, ...on.map((q) => q.key)] })); }
     if (lapped && list.length > 2) for (const s of [-1, 1]) highs.forEach((h, i) => { const on = [...new Set(list.map((q) => q.key))]; K.through(k + 'l' + (s > 0 ? 'b' : 'a') + (i + 1), { at: add(at(s * (rec.lap / 2 - e), h), mul(toes, -(rec.ct / 2 + w))), axis: toes, grip: rec.ct + 2 * w, d, hole, on }); });
   }
+}
+/** An angle on a frame's flange, its standing leg on the back of the row and its other leg away from it, two bolts through the flange, one on each side of the frame's web. */
+function boltedClip(B, r, k, host, { y, l, e, d, hole }) {
+  const { rec, K } = B, A = B.clip, { p, out, toes } = r, back = mul(toes, -1), bf = r.girt ? host.bf : B.bf, g = Math.max(80, 3 * d, Math.round(0.55 * bf / 5) * 5), long = ceil5(Math.max(l, g + 2 * e)), s = backOf(p) + Math.max(Math.round(0.6 * A.width / 5) * 5, A.t + (A.ri ?? A.r ?? A.t) + d);
+  if (g / 2 + 1.25 * d > bf / 2 || s + 1.25 * d > backOf(p) + A.width) { K.say('clip-flange', { name: A.name }, true); return false; }
+  const c = add(add([r.at[0], y, r.at[1]], mul(back, backOf(p) + A.width / 2)), mul(out, A.depth / 2)), end = (h) => add(c, mul(NORTH, h * long / 2)), way = dot(cross(out, NORTH), back) < 0 ? 1 : -1;   // u = v × x goes away from the row
+  K.bar(k, { type: 'brace', profile: A.name, material: 'A36', a: end(way), b: end(-way), v: out, name: 'gen.name.cleat', attach: host.main });
+  for (const h of [-1, 1]) K.through(k + (h > 0 ? 'n' : 'm'), { at: add(add([r.at[0], y + h * g / 2, r.at[1]], mul(back, s)), mul(out, A.t)), axis: mul(out, -1), grip: A.t + host.t, d, hole, on: [k, host.key] });
+  return true;
 }
 /** A girt's end at a door jamb: a plate on the jamb's back, under the girt's. */
 function jambCleat(B, r, key, s, c, { e, d, hole, highs, w, hc }) {
@@ -146,21 +167,41 @@ function jambCleat(B, r, key, s, c, { e, d, hole, highs, w, hc }) {
 }
 
 // ---- sag rods, fly braces, eave struts ----
-function sagRods(B, rows) {
-  const { rec, K, P, Y, rod } = B; if (!rec.sag || !rows.length) return;
-  if (P.purlin.kind === 'RHS') { K.say('sag-tube', {}, true); return; }
-  if (!B.profiles.includes(rod.p)) B.profiles.push(rod.p);
-  const p = P.purlin, high = p.depth / 2, tail = sagTail(rec.sagD), web = -backOf(p) + webOf(p) / 2;
-  if (rec.sagD + 60 > p.depth) { K.say('sag-big', {}, true); return; }
+/** Lines of rods between the rows of a slope or a wall: `count` in each bay. A rod goes through a web on both sides of the point that divides the bay, so there is room for the nuts. */
+function sagRods(B, rows, count, p) {
+  const { rec, K, Y } = B; if (!count || !rows.length || !rodFits(B, p)) return;
   for (const r of rows) {
     const nx = rows.find((o) => o.q === r.q && o.i === r.i + 1); if (!nx) continue;
-    Y.slice(1).forEach((y1, b) => { for (let j = 1; j <= rec.sag; j++) {
-      const y = Y[b] + (y1 - Y[b]) * j / (rec.sag + 1) + (r.i % 2 ? 30 : -30), at = (o) => add(add([o.at[0], y, o.at[1]], mul(o.out, high)), mul(o.toes, web)), k = 'S' + r.key.slice(1) + '.' + (b + 1) + '.' + j;
-      K.bar(k, { profile: rod.name, material: 'A36', a: sub(at(r), mul(r.toes, tail)), b: add(at(nx), mul(r.toes, tail)), v: r.out, name: 'gen.name.sag' });
-      for (const o of [r, nx]) for (const m of K.members) if (m.key.startsWith(o.key + '.') && /^\d+$/.test(m.key.slice(o.key.length + 1))) { const s = K.W(at(o)), d0 = norm(sub(m.end, m.start)), t = dot(sub(s, m.start), d0); if (t > 0 && t < len(sub(m.end, m.start))) K.drill(m.key, at(o), r.toes, rec.sagD + 2); }
+    Y.slice(1).forEach((y1, b) => { for (let j = 1; j <= count; j++) {
+      const y = Y[b] + (y1 - Y[b]) * j / (count + 1) + (r.i % 2 ? 30 : -30), a = rodAt(r, y), c = rodAt(nx, y), on = [r, nx].map((o) => rowAt(K, o, rodAt(o, y))), tail = sagTail(rec.sagD); if (on.some((m) => !m)) continue;   // a door cuts the row there
+      K.bar('S' + (r.girt ? r.q : '') + (r.girt ? r.i + 1 : r.key.slice(1)) + '.' + (b + 1) + '.' + j, { profile: B.rod.name, material: 'A36', a: sub(a, mul(r.toes, tail)), b: add(c, mul(r.toes, tail)), v: r.out, name: 'gen.name.sag' });
+      K.drill(on[0].key, a, r.toes, rec.sagD + 2); K.drill(on[1].key, c, r.toes, rec.sagD + 2); (B.sagged ||= []).push(r.girt ? { wall: r.q, y: r3(y), z0: r3(r.at[1]), z1: r3(nx.at[1]) } : { y: r3(y), x0: r3(r.at[0]), x1: r3(nx.at[0]) });
     } });
   }
-  K.say('sag-nuts', { l: mm(sagTail(rec.sagD)), th: mm(sagThread(rec.sagD)) });
+}
+function rodFits(B, p) {
+  const { rec, K, rod } = B, no = p.kind === 'RHS' ? 'sag-tube' : rec.sagD + 60 > p.depth ? 'sag-big' : ''; if (no) { K.say(no, {}, true); return false; }
+  if (!B.profiles.includes(rod.p)) { B.profiles.push(rod.p); K.say('sag-nuts', { l: mm(sagTail(rec.sagD)), th: mm(sagThread(rec.sagD)) }); }
+  return true;
+}
+/** The middle of a row's web at y, and the piece of the row that is there, 60 or more from its end. */
+const rodAt = (o, y) => add(add([o.at[0], y, o.at[1]], mul(o.out, o.p.depth / 2)), mul(o.toes, -backOf(o.p) + webOf(o.p) / 2));
+const rowAt = (K, o, at) => K.members.find((m) => { if (!m.key.startsWith(o.key + '.') || !/^\d+$/.test(m.key.slice(o.key.length + 1))) return false; const d = sub(m.end, m.start), t = dot(sub(K.W(at), m.start), norm(d)); return t > 60 && t < len(d) - 60; });
+/** Over a ridge: a rod from the last purlin of one slope to that of the other, so that the pull of both slopes meets. It leaves the webs askew by the slope. */
+function ridgeRods(B, rows) {
+  const { rec, K, P, Y, pieces } = B; if (!rows.length || !rodFits(B, P.purlin)) return; let made = false;
+  pieces.forEach((q, i) => {
+    if (q.ends[1] !== 'ridge' || pieces[i + 1]?.ends[0] !== 'ridge') return;
+    const r = rows.find((o) => o.q === i && o.last), n = rows.find((o) => o.q === i + 1 && o.last); if (!r || !n) return;
+    const used = [r, n].map((o) => (o.i % 2 ? -30 : 30)), off = used[0] === used[1] ? -used[0] : 90;   // clear of the rod that comes up to each of them
+    Y.slice(1).forEach((y1, b) => { for (let j = 1; j <= rec.sag; j++) {
+      const y = Y[b] + (y1 - Y[b]) * j / (rec.sag + 1) + off, a = rodAt(r, y), c = rodAt(n, y), dir = norm(sub(c, a)), tail = sagTail(rec.sagD), on = [r, n].map((o) => rowAt(K, o, rodAt(o, y))); if (on.some((m) => !m)) continue;
+      K.bar('ST' + (i + 1) + '.' + (b + 1) + '.' + j, { profile: B.rod.name, material: 'A36', a: sub(a, mul(dir, tail)), b: add(c, mul(dir, tail)), v: UP, name: 'gen.name.sag' });
+      [[r, a], [n, c]].forEach(([o, at], k) => { const cos = Math.abs(dot(dir, o.toes)); K.drill(on[k].key, at, o.toes, Math.ceil(rec.sagD / cos + webOf(o.p) * Math.sqrt(1 - cos * cos) / cos + 2)); });
+      (B.sagged ||= []).push({ y: r3(y), x0: r3(r.at[0]), x1: r3(n.at[0]) }); made = true;
+    } });
+  });
+  if (made) K.say('sag-ridge', { a: mm(Math.atan(rec.slope / 100) * 180 / Math.PI) });
 }
 /** An angle with one leg flat on a plate and on a web: its line, `n` away from the plane they share. */
 const flatAngle = (K, key, sec, o) => K.bar(key, { type: 'brace', profile: sec.name, material: 'A36', a: add(o.a, mul(o.n, sec.width / 2)), b: add(o.b, mul(o.n, sec.width / 2)), u: o.n, name: o.name, ...(o.attach ? { attach: o.attach } : {}) });
