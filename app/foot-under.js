@@ -6,7 +6,9 @@
  *       plate. bare: how many columns without a base plate were left out. own: the footing it has for itself; shared: one it has with other columns
  *   footGroups(cols) → [{ key, profile, plate, ids, own, shared }]      columns of one section on plates of one size
  *   groupStart(g) → { L, B, H, ped, w, d, h }      to begin with: that of the footing one of them has, else the usual one and a pedestal wide enough for the plate      commonStart(groups) → as COMMON
- *   putFootings(tx, { groups: { key: sizes }, common, again }) → { made, changed, kept, shared, ids }      again: those that have one get the new sizes too, under the same number
+ *   putFootings(tx, { groups: { key: sizes }, common, again, from, skip }) → { made, changed, kept, shared, ids }      again: those that have one get the new sizes too, under the same number;
+ *       with from { groups, common }, what these sizes were before they were touched, only what was changed. skip: a Set of form keys (gen) of columns to leave without
+ *   lonely(state, ids) → those of the footings that no base plate is tied to and no column stands on
  *   tryFootings(state, q) → { ok, res, footings, over: Set(ids that run into each other), problems: [{ text, n }], error? }      on a copy of the model
  *
  * The footing lies along the column's web, its middle under the column, the pedestal's top at the underside of the grout; the base plate is tied to it (base-footing.js), so that rods,
@@ -27,12 +29,15 @@ const up50 = (v) => Math.ceil(v / 50 - 1e-9) * 50, r3 = (v) => Math.round(v * 10
 
 export function footCols(state, ids = null) {
   const plates = new Map(state.connections.filter((c) => c.type === 'baseplate').map((c) => [c.column, c])), want = ids?.length ? new Set(ids) : null, out = { cols: [], bare: 0 };
+  /** Is a footing that of another plate whose column stands on it no more? It goes after that column. */
+  const tied = new Map(); for (const c of plates.values()) if (c.extra?.footing) tied.set(c.extra.footing, [...(tied.get(c.extra.footing) || []), c]);
+  const gone = (f, conn) => { const l = (tied.get(f.id) || []).filter((c) => c !== conn); return l.length > 0 && !l.some((c) => columnsOn(state, f, (k) => k === c.column).length); };
   for (const m of state.members) {
     if (m.type !== 'column' || m.curve) continue;
     const d = m.end.map((v, i) => v - m.start[i]); if (Math.hypot(d[0], d[1]) > 0.02 * Math.abs(d[2])) continue;
     const conn = plates.get(m.id) || null; if (want ? !want.has(m.id) && !want.has(conn?.id) : !conn) { if (!want) out.bare++; continue; }
     const p = getProfile(m.profile, state.profiles); if (!p) continue;
-    const c = conn || { column: m.id, params: {} }, voff = voffFor(m.position, p.depth), F = footOf(state, c, voff), f = state.footings.find((q) => q.id === conn?.extra?.footing) || footingsUnder(state, c, voff).find((q) => F.p[2] > q.top - q.H && F.p[2] < q.top + 3000), shared = !!f && ((f.peds?.length || 0) > 1 || !!f.more || columnsOn(state, f, (k) => k === m.id || plates.has(k)).length > 1);   // a door's jamb beside it does not make it two columns' footing
+    const c = conn || { column: m.id, params: {} }, voff = voffFor(m.position, p.depth), F = footOf(state, c, voff), f = state.footings.find((q) => q.id === conn?.extra?.footing) || footingsUnder(state, c, voff).find((q) => !gone(q, conn) && F.p[2] > q.top - q.H && F.p[2] < q.top + 3000), shared = !!f && ((f.peds?.length || 0) > 1 || !!f.more || columnsOn(state, f, (k) => k === m.id || plates.has(k)).length > 1);   // a door's jamb beside it does not make it two columns' footing
     out.cols.push({ id: m.id, m, p, conn, F, voff, own: f && !shared ? f.id : null, shared: shared ? f.id : null, f: f || null });
   }
   return out;
@@ -47,24 +52,31 @@ export function footGroups(cols) {
 }
 export const groupStart = ({ had: f, ...g }) => (f ? { L: f.L, B: f.B, H: f.H, ped: !!f.peds, w: f.peds?.[0].w ?? plain(g).w, d: f.peds?.[0].d ?? plain(g).d, h: f.peds?.[0].h ?? plain(g).h } : plain(g));
 export function commonStart(groups) { const f = groups.find((g) => g.had)?.had, p = f?.peds?.[0]; return { ...COMMON, ...(f ? { concrete: f.concrete, bar: f.mat.barX, s: f.mat.sX } : {}), ...(p ? { long: p.long.bar, tie: p.ties.bar, tieS: p.ties.s } : {}) }; }
+/** What was changed of `now` since `from`, over what `mine` has. */
+const over = (mine, now, from) => (from ? { ...mine, ...Object.fromEntries(Object.entries(now).filter(([k, v]) => v !== from[k])) } : now);
 const plain = (g) => ({ L: FOOTING_DEFAULTS.L, B: FOOTING_DEFAULTS.B, H: FOOTING_DEFAULTS.H, ped: true, w: Math.max(300, up50((g.plate?.L ?? g.size[0]) + 150)), d: Math.max(300, up50((g.plate?.W ?? g.size[1]) + 150)), h: PED_DEFAULTS.h });
 
-function record(state, c, z, q, was) {
-  const F = c.F, a = Math.atan2(F.v[1], F.v[0]) * 180 / Math.PI, turn = r3(((a % 180) + 180) % 180), ped = z.ped ? { ...structuredClone(PED_DEFAULTS), ...structuredClone(was?.peds?.length === 1 ? was.peds[0] : {}), x: 0, y: 0, w: z.w, d: z.d, h: z.h } : null;
-  if (ped) { ped.long.bar = q.long; ped.ties = { ...ped.ties, bar: q.tie, s: q.tieS, above: true }; const had = [ped.long.nw, ped.long.nd].join(); pedBars(ped); if ([ped.long.nw, ped.long.nd].join() !== had) delete ped.ties.inner; }
-  return { x: r3(F.p[0]), y: r3(F.p[1]), top: r3(F.p[2] - (c.conn?.params.grout || 0) - (ped ? ped.h : 0)), rotation: turn > 179.999 ? 0 : turn, L: z.L, B: z.B, H: z.H, concrete: q.concrete, mat: { barX: q.bar, barY: q.bar, sX: q.s, sY: q.s, ...(was && was.mat.barX === q.bar && was.mat.sX === q.s ? { barY: was.mat.barY, sY: was.mat.sY } : {}) }, peds: ped ? [ped] : null, starters: { on: !ped }, ...(ped && was?.fy === undefined ? { fy: state.rc?.settings?.fy || FY } : {}) };
+function record(state, c, z, q, was, whole = false) {
+  const F = c.F, a = Math.atan2(F.v[1], F.v[0]) * 180 / Math.PI, turn = r3(((a % 180) + 180) % 180), ped = z.ped ? { ...structuredClone(PED_DEFAULTS), ...structuredClone(was?.peds?.length === 1 ? was.peds[0] : {}), ...(whole ? {} : { x: 0, y: 0 }), w: z.w, d: z.d, h: z.h } : null;
+  const old = whole && was?.peds?.[0], same = old && ped && ['w', 'd', 'h'].every((k) => old[k] === ped[k]) && old.long.bar === q.long && old.ties.bar === q.tie && old.ties.s === q.tieS;   // as it was: its bars too
+  if (ped && !same) { ped.long.bar = q.long; ped.ties = { ...ped.ties, bar: q.tie, s: q.tieS, above: true }; const had = [ped.long.nw, ped.long.nd].join(); pedBars(ped); if ([ped.long.nw, ped.long.nd].join() !== had) delete ped.ties.inner; }
+  const at = [F.p[0], F.p[1]], held = whole && c.conn?.extra?.footingAt; if (held && !c.settled) { at[0] += held.x * F.v[0] + held.y * F.u[0]; at[1] += held.x * F.v[1] + held.y * F.u[1]; }   // not under its middle: it stays so
+  return { x: r3(at[0]), y: r3(at[1]), top: r3(F.p[2] - (c.conn?.params.grout || 0) - (ped ? ped.h : 0)), rotation: turn > 179.999 ? 0 : turn, L: z.L, B: z.B, H: z.H, concrete: q.concrete, mat: { barX: q.bar, barY: q.bar, sX: q.s, sY: q.s, ...(was && was.mat.barX === q.bar && was.mat.sX === q.s ? { barY: was.mat.barY, sY: was.mat.sY } : {}) }, peds: ped ? [ped] : null, starters: whole && !!was.peds === !!ped && was.starters ? was.starters : { on: !ped }, ...(ped && was?.fy === undefined ? { fy: state.rc?.settings?.fy || FY } : {}) };
 }
-export function putFootings(tx, { ids = null, groups, common = COMMON, again = false }) {
-  const st = tx.s, { cols } = footCols(st, ids), out = { made: 0, changed: 0, kept: 0, shared: 0, ids: [] }, sizes = new Map(footGroups(cols).flatMap((g) => g.ids.map((id) => [id, groups[g.key]])));
+export function putFootings(tx, { ids = null, groups, common = COMMON, again = false, from = null, skip = null }) {
+  const st = tx.s, { cols } = footCols(st, ids), out = { made: 0, changed: 0, kept: 0, shared: 0, ids: [] }, sizes = new Map(footGroups(cols).flatMap((g) => g.ids.map((id) => [id, [groups[g.key], g]]))), mine = new Set();
   for (const c of cols) {
-    const z = sizes.get(c.id); if (!z) continue;
+    let [z, g] = sizes.get(c.id), q = common; if (!z || (!c.own && !c.shared && skip?.has(c.m.gen))) continue; if (c.own && mine.has(c.own)) continue; if (c.own) mine.add(c.own);
     if (c.shared) { out.shared++; continue; } if (c.own && !again) { out.kept++; continue; }
-    const was = c.own && st.footings.find((f) => f.id === c.own), rec = record(st, c, z, common, was); let id = c.own;
+    const was = c.own && st.footings.find((f) => f.id === c.own), whole = !!was && !!from?.groups[g.key]; if (whole) { z = over(groupStart({ ...g, had: was }), z, from.groups[g.key]); q = over(commonStart([{ had: was }]), q, from.common); }
+    const rec = record(st, c, z, q, was, whole); let id = c.own;
     if (was) { tx.updateFooting(id, rec); out.changed++; } else { id = tx.addFooting({ ...rec, phase: c.m.phase }); out.made++; }
     out.ids.push(id); if (c.conn) tx.setConnFields(c.conn.id, { extra: { ...(c.conn.extra || {}), footing: id, footingAt: standsAt(st, c.conn, id, c.voff) } });
   }
   return out;
 }
+
+export const lonely = (state, ids) => state.footings.filter((f) => ids.has(f.id) && !state.connections.some((c) => c.extra?.footing === f.id) && !columnsOn(state, f).length).map((f) => f.id);
 
 /** Which footings lie in one another: their outlines on the plan, and from top to bottom. */
 export function footOver(list) {

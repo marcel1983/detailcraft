@@ -38,7 +38,7 @@ export function portalChecker({ print, field, selectIn, download, safeName, prof
     }), el('p', { className: 'dc-note' }, tr(draft.check ? (rows ? 'gen.chk.mode.rows.note' : 'gen.chk.mode.check.note') : 'gen.chk.mode.model.note')));
   }
   function groups(draft, { opened, bad, refuse, again }) {
-    if (!draft.check) return []; if (draft.build === 'tapered') return [el('p', { className: 'dc-note is-warn', dataset: { genChkBad: 'tapered' } }, R.failText('tapered', tr))];
+    if (!draft.check) return []; const none = draft.build === 'tapered' || draft.build === 'truss' ? draft.build : draft.can > 0 ? 'canopy' : ''; if (none) return [el('p', { className: 'dc-note is-warn', dataset: { genChkBad: none } }, R.failText(none, tr))];
     const put = (p, v) => { const c = structuredClone(draft.check), [a, b] = p.split('.'); if (b) c[a] = { ...c[a], [b]: v }; else c[a] = v; draft.check = cleanPortalCheck(c); again(); };
     return (rows ? ROWS : GROUPS).map(([g, list]) => {
       const p = el('div', { className: 'dc-props' }), way = g === 'wind' || g === 'seis';

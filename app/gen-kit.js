@@ -28,7 +28,7 @@ import { lineOf } from './curve-line.js';
 
 export const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
 export const mm = (v) => String(Math.round(v * 10) / 10);
-export const MOST = Object.freeze({ members: 5000, conns: 5000 });   // what one form may make
+export const MOST = Object.freeze({ members: 5000, conns: 5000, welds: 50000, bolts: 50000 });   // what one form may make
 
 /** Twice the area between an arc of an outline and its chord: q [x, y, bulge], bulge the tangent of a quarter of its sweep. */
 const bow = (q, r) => { if (!q[2]) return 0; const a = 4 * Math.atan(q[2]), R = Math.hypot(r[0] - q[0], r[1] - q[1]) / 2 / Math.sin(a / 2); return R * R * (a - Math.sin(a)); };
@@ -61,6 +61,7 @@ export function spacings(text, most = 60) {
 export const places = (list) => list.reduce((a, d) => [...a, r3(a[a.length - 1] + d)], [0]);
 
 // ---- fields of a record as a file or a person gives them ----
+export const ceil5 = (v) => Math.ceil(v / 5 - 1e-9) * 5;
 export const txt = (v, d, n = 40) => { const s = String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n); return s || d; };
 export const num = (v, lo, hi, d) => { const n = v === '' || v === null || v === undefined ? NaN : Number(v); return Number.isFinite(n) && n >= lo && n <= hi ? r3(n) : d; };
 export const pick = (v, list, d) => (list.includes(v) ? v : d);
@@ -146,6 +147,7 @@ export class Kit {
   }
   done(stats = {}) {
     this.drilled();
+    for (const k of ['welds', 'bolts']) if (this[k].length > MOST[k]) this.say('many', { n: this[k].length, max: MOST[k] }, true);
     if (this.members.length > MOST.members || this.conns.length > MOST.conns) this.say('many', { n: Math.max(this.members.length, this.conns.length), max: MOST.members }, true);
     let kg = 0;
     for (const m of this.members) {

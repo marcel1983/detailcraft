@@ -7,7 +7,7 @@
  *       list(kinds) → the id of such a list, made once      row(…) → the field with its button, and the two lists under it once that is pressed
  *   KINDS: shapes by what the field is for. A field without one offers them all
  */
-export const KINDS = Object.freeze({ I: ['I'], angle: ['L'], round: ['CHS'], tube: ['CHS', 'RHS'], cold: ['C', 'LC', 'Z', 'RHS'], jamb: ['C', 'LC', 'RHS'], strut: ['I', 'C'], chordTop: ['I', 'RHS', 'T'], chord: ['I', 'RHS', 'C', 'T', '2L'], web: ['L', '2L', 'C', 'T', 'RHS', 'CHS', 'I'] });
+export const KINDS = Object.freeze({ I: ['I'], angle: ['L'], round: ['CHS'], tube: ['CHS', 'RHS'], cold: ['C', 'LC', 'Z', 'RHS'], jamb: ['C', 'LC', 'RHS'], strut: ['I', 'C'], roofStrut: ['RHS', 'CHS', 'C', 'LC', 'I'], chordTop: ['I', 'RHS', 'T'], chord: ['I', 'RHS', 'C', 'T', '2L'], web: ['L', '2L', 'C', 'T', 'RHS', 'CHS', 'I'] });
 
 export function sectionPicker({ el, tr, selectIn, groups, profileOf, host }) {
   const made = new Map(), open = new Set(), family = new Map();

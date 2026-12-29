@@ -17,7 +17,19 @@ const svg = (tag, at = {}) => { const q = document.createElementNS('http://www.w
 /** What is asked and what it gives, without a window. state(): the model as it will be; some: the columns chosen, or null; q: sizes kept from before; heard(T): after each try. */
 export function footPanel({ ST, field, numIn, selectIn, textIn }, { state, some = null, q: kept = null, always = false, heard = () => {} }) {
   const { cols, bare } = footCols(state(), some), groups = footGroups(cols), own = groups.reduce((n, g) => n + g.own, 0), shared = groups.reduce((n, g) => n + g.shared, 0);
-  const q = { ids: some, common: kept?.common || commonStart(groups), again: kept?.again ?? always, off: kept?.off || new Set(), groups: { ...kept?.groups } }; for (const g of groups) q.groups[g.key] ??= groupStart(g);
+  const q = { ids: some, common: kept?.common || commonStart(groups), again: kept?.again ?? always, off: kept?.off || new Set(), groups: { ...kept?.groups } }; 
+  // step by step: what the sizes were before they were touched, and who is in each group by its key in the form, so that a group whose section changed keeps what was asked of it
+  const tags = new Map(cols.map((c) => [c.id, c.m.gen || c.id])), where = kept?.where || new Map(), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  q.from = always ? { groups: { ...kept?.from?.groups }, common: kept?.from?.common || { ...q.common } } : null; q.where = where; q.skip = kept?.skip || null;
+  for (const g of groups) {
+    if (!q.groups[g.key]) {
+      const was = always && g.ids.map((id) => where.get(tags.get(id))).find((k) => k && q.groups[k]), start = groupStart(g), asked = was && q.from.groups[was] && !same(q.groups[was], q.from.groups[was]);
+      q.groups[g.key] = asked ? { ...start, ...Object.fromEntries(Object.entries(q.groups[was]).filter(([k, v]) => v !== q.from.groups[was][k])) } : start;
+      if (was && q.off.has(was)) q.off.add(g.key); if (q.from) q.from.groups[g.key] = start;
+      if (always && q.skip && g.ids.every((id) => q.skip.has(tags.get(id)))) q.off.add(g.key);
+    }
+    for (const id of g.ids) where.set(tags.get(id), g.key);
+  }
   const off = q.off, wanted = () => ({ ...q, groups: Object.fromEntries(Object.entries(q.groups).filter(([k]) => !off.has(k))) });
   const fig = svg('svg', { class: 'dc-gen-svg dc-fu-svg', role: 'img', 'aria-label': tr('fu.plan') }), msgs = el('ul', { className: 'dc-msgs', dataset: { fuMsgs: '' }, 'aria-live': 'polite' });
   const box = (o, k, lo, hi) => { const i = numIn(o[k], (v) => { o[k] = v; soon(); }, { min: lo, max: hi }); i.dataset.fuField = k; return i; };
@@ -27,7 +39,7 @@ export function footPanel({ ST, field, numIn, selectIn, textIn }, { state, some 
   const group = (g, i) => {
     const z = q.groups[g.key], out = el('details', { className: 'dc-fold', open: i < 3, dataset: { fuGroup: g.key } }, el('summary', {}, tr('fu.group', { l: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[i] || i + 1, n: g.ids.length, profile: g.profile })));
     const peds = ['w', 'd', 'h'].map((k) => [k, box(z, k, ...(k === 'h' ? [100, 20000] : [150, 10000]))]), dim = () => { for (const [, n] of peds) n.disabled = !z.ped; }; dim();
-    out.append(el('p', { className: 'dc-note' }, g.plate ? tr('fu.plate', { l: lenText(g.plate.L), w: lenText(g.plate.W) }) : tr('fu.plate.none')), tick(tr('fu.with'), !off.has(g.key), (v) => { if (v) off.delete(g.key); else off.add(g.key); soon(); }, { fuWith: g.key }),
+    out.append(el('p', { className: 'dc-note' }, g.plate ? tr('fu.plate', { l: lenText(g.plate.L), w: lenText(g.plate.W) }) : tr('fu.plate.none')), tick(tr('fu.with'), !off.has(g.key), (v) => { if (v) { off.delete(g.key); for (const id of g.ids) q.skip?.delete(tags.get(id)); } else off.add(g.key); soon(); }, { fuWith: g.key }),
       el('div', { className: 'dc-props' }, ...field(tr('fu.f.L'), box(z, 'L', 300, 50000)), ...field(tr('fu.f.B'), box(z, 'B', 300, 50000)), ...field(tr('fu.f.H'), box(z, 'H', 150, 10000))), tick(tr('fu.f.ped'), z.ped, (v) => { z.ped = v; dim(); soon(); }, { fuPed: g.key }),
       el('div', { className: 'dc-props' }, ...peds.flatMap(([k, n]) => field(tr('fu.f.' + k), n))));
     return out;

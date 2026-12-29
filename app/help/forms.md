@@ -41,18 +41,28 @@ If a grid under portal frames changes, the frames stay. The form says that the g
 
 1. **Building**: spans, bays, height and slope of the roof.
 2. **Frames**: sections, corners and base plates.
-3. **Roof and sides**: purlins, girts, sag rods and bracing.
+3. **Roof and sides**: roof struts and bracing, purlins, girts, canopies and sag rods.
 4. **End walls and doors**.
 5. **Footings** under the columns, as in [Footings under many columns](topic:footings-and-rebar#footings-under-many-columns).
 6. **Look over and make**: the warnings of all of it, and whether the strength of frames and purlins is checked.
 
 Go from one step to another as you like. All of it is made at once, and one {{ui:Undo}} takes it back. To change it, open the form of its frames and choose {{ui:Step by step}}: the footings go with their columns and keep their sizes. A grid that was made with the building does not change with it. **End walls and footings are not checked for strength here.**
 
+### Along the building, canopies and inside columns
+
+- **Inside columns** says how many columns stand across the width. The spans come out equal; for others, write them, such as 8000 12000.
+- **Roof struts** divide each slope in equal parts: 3 for thirds, 4 for quarters. They run from frame to frame, bolted to the webs of the rafters. On trusses they go at the nearest panel points of the top chord and, if you ask for it, of the bottom chord.
+- **Roof bracing** goes in the bays you name, between the lines of struts. You can choose which panels have it, counted from the eave, and whether it is made of angles or of round bars.
+- **Side walls** are braced along the building with crossed bracing or with **moment frames**: a beam welded to the columns at both ends of a bay. They bend the columns about their weak axis, so your engineer has to give the sections.
+- **Canopies**: a bracket on each outside column, in the line of the roof, with purlins on it. At the ends of the building the purlins run past the last frame.
+
+**The strength of struts, bracing, moment frames and canopies is not checked here.** The nuts and washers of the round bars are not drawn or listed.
+
 ### Trusses on columns
 
 With {{ui:Members}} set to trusses on columns, a truss takes the place of the rafters in each span: the trusses of [the truss form](topic:forms), with a level bottom chord and both chords bolted to the columns. You give its height at the low end; the slope of the roof gives the rest.
 
-- **Purlins over the panel points** puts a purlin at each panel point, so that they do not bend the top chord. Without it, they go by the spacing you give, and that is said.
+- **Purlins over the panel points** puts a purlin at each panel point, so that they do not bend the top chord. The one beside the ridge stands off its panel point by the distance you give, and does bend it there. Without it, they go by the spacing you give, and that is said.
 - The top chord is a square or rectangular tube, an I-shape or a tee. Roof bracing needs a tube or an I-shape.
 - Wind posts of an end wall pass outside the truss and are bolted to its top chord in upright slots. The girts there are farther out than in a rigid frame: the form says how far purlins and side girts have to run past the end frames.
 

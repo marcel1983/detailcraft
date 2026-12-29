@@ -121,7 +121,7 @@ import { cleanPartCut, isPartCut, isEndCut } from './part-cuts.js';   // slots i
 import { BARS, FOOTING_DEFAULTS, cleanFooting } from './rebar.js';
 import { STAIR_DEFAULTS, cleanStair } from './stair.js';
 import { dropPicked, stairRods, stairPatch, numbered } from './stair-model.js';   // stairs with turns, landings and storeys
-import { cleanGen, tagOf, MAX_GENS, usesPurlins, usesEndWalls, usesTrussFrames } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
+import { cleanGen, tagOf, MAX_GENS, usesPurlins, usesEndWalls, usesTrussFrames, usesLongFrames } from './gen-kinds.js';   // trusses, portal frames and spiral stairs made from a form
 import { clean as plantClean, build as plantBuild } from './plantsteel/plantsteel.js';   // 0.13 FX.745: the plant steel generator (lib/plantsteel)
 import { cleanAnalysis } from './analysis.js';
 import { readSupply } from './lib-supply/supply.js';   // 0.8 round 3 (EG.51): the supplier stock rows kept in the file
@@ -247,7 +247,8 @@ export const VERSION_HAND = 55;      // written only when the model holds what c
 export const VERSION_JOINED = 56;   // written only when a beam goes over a column on a cap plate, a joist has a seat, or a round bar a clevis or a turnbuckle (conn-kinds.js usesJoined): an older build would leave the connection out with a warning, and weld the bar to its gusset. It says it cannot read the file (54 was never sent out)
 export const VERSION_ENDWALLS = 57;   // written only when portal frames of a form have end walls (gen-kinds.js usesEndWalls): an older build would keep their steel and lose what the form says of them. It says it cannot read the file
 export const VERSION_TRUSSES = 58;   // written only when a building of a form has trusses on its columns (gen-kinds.js usesTrussFrames): an older build would make rafters of them. It says it cannot read the file
-export const VERSION_LAST = VERSION_TRUSSES, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_LONG = 59;   // written only when a building of a form has roof struts, bars through its webs, moment frames along its walls or canopies (gen-kinds.js usesLongFrames). An older build says it cannot read the file
+export const VERSION_LAST = VERSION_LONG, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 const usesHand = (s) => !!(s.rc?.placed?.length || s.rc?.loose?.some((b) => b.radii) || s.edgeWelds?.length || s.dappedEnds?.length || s.corbels?.some((c) => c.host) || s.bolts?.some((b) => b.on) || [...(s.connections || []), ...(s.connTemplates || [])].some(slotsUp));
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -594,7 +595,8 @@ export class Model {
     if (usesHand(this.state)) out.version = VERSION_HAND;
     if (usesJoined(this.state)) out.version = VERSION_JOINED;
     if (usesEndWalls(this.state)) out.version = VERSION_ENDWALLS;
-    if (usesTrussFrames(this.state)) out.version = VERSION_TRUSSES;   // the highest last
+    if (usesTrussFrames(this.state)) out.version = VERSION_TRUSSES;
+    if (usesLongFrames(this.state)) out.version = VERSION_LONG;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

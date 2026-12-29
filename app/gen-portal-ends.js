@@ -52,6 +52,7 @@ export function endWalls(B, girt) {
     if (pieceAt(x) < 0 || Math.abs(x - c) < Math.max(NEAR, room)) { K.say(rec.haunchD > 0 ? 'post-haunch' : 'post-near', { x: mm(x - mid[0]) }, true); return none; }
   }
   if (at.xs.some((x, i) => i && x - at.xs[i - 1] < NEAR)) { K.say('posts', {}, true); return none; }
+  if (truss && truss.webHalf > side + 0.5 && at.xs.some((x) => truss.webTops.some((t) => Math.abs(t - x) < S.bf / 2 + 150))) { K.say('post-truss', { name: B.top.name }, true); return none; }   // the plate on the chord's side would be in the way of a web
   if (at.moved) K.say('post-ridge', { by: mm(OFF_RIDGE) });
 
   // ---- the posts ----
@@ -67,7 +68,7 @@ export function endWalls(B, girt) {
     }
     if (truss) {   // the plate on the side of the top chord, behind the post's flange
       const g = Math.min(S.bf - 2 * e, Math.max(3 * d, Math.ceil(S.tw + 2 * (S.ri ?? S.r ?? 10) + 2 * d))), yp = Y[f] + s * (side + lug / 2), z1 = Math.min(under(x - S.bf / 2), under(x + S.bf / 2)) - ceil5(d + run / 2 + 5), low = z1 - run / 2 - e, zt = Math.min(B.Z(x - S.bf / 2), B.Z(x + S.bf / 2)) - 3, fin = key + '.t', c = B.hostAt(f, pieceAt(x), x);
-      if (g < S.tw + 2 * (S.ri ?? S.r ?? 10) + 1.5 * d) { K.say('post-top', { name: S.name }, true); return; }
+      if (g < S.tw + 2 * (S.ri ?? S.r ?? 10) + 1.5 * d) { K.say('post-flange', { name: S.name, d: mm(d) }, true); return; }
       K.plate(fin, { loop: [[x - S.bf / 2, yp, low], [x + S.bf / 2, yp, low], [x + S.bf / 2, yp, zt], [x - S.bf / 2, yp, zt]], n: [0, 1, 0], t: lug, material: 'A36', name: 'gen.name.lug', attach: c.main, holes: [-1, 1].map((j) => ({ at: [x + j * g / 2, yp, z1], d: d + 2, slot: { run, a: 0 } })) });
       const m = K.by.get(fin); if (!m) return; const v = frame(m.start, m.end, m.rotation); if (Math.abs(v.x[2]) < 0.7) for (const o of m.holes) o.slot = { run, a: 90 };
       K.weld(fin + 'w', fin, c.key, { size: Math.min(rec.weld, B.top.tf < 6 ? Math.max(3, Math.floor(B.top.tf * 2) / 2) : 6), most: 3 });   // no thicker than the wall it runs along (AISC 360-22 J2.2b)
@@ -92,11 +93,12 @@ export function endWalls(B, girt) {
   K.oneWall ||= new Set(); const to = (p) => [p[1], -p[0], p[2]], T = Object.create(K, { D: { value: (p) => K.D(to(p)) }, W: { value: (p) => K.W(to(p)) }, drill: { value: (k, p, axis, dia) => K.drill(k, to(p), to(axis), dia) } });
   const colAt = (f, w) => {
     const q = line[f], n = NAMES[w], F = n === 'F' ? 0 : Y.length - 1; if (!q.C) return { key: 'P' + n + (q.i + 1), main: 'P' + n + (q.i + 1), t: S.tf, bf: S.bf };
-    const H = hosts[F].col[q.i], thick = q.C.tapered ? rec.tf : q.C.p.tf; return { key: H.web, main: H.main, deep: half - H.tw / 2, room: deep(q.C) / 2 - thick - 5 };   // between its flanges, to the web
+    const H = hosts[F].col[q.i], thick = q.C.tapered ? rec.tf : q.C.p.tf; return { key: H.web, main: H.main, near: q.C.stiffAt, deep: half - H.tw / 2, room: deep(q.C) / 2 - thick - 5 };   // between its flanges, to the web
   };
+  if (!truss && rec.stiff) for (const C of cols) { const q = B.pieces.find((r) => r.ends.includes(C)), e = q.ends[0] === C ? 0 : 1; C.stiffAt = [B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x) - q.depth[e] / q.d[0] - (rec.haunchD || 0)]; }   // where the plates level with the rafter's lower flange are
   const list = spacings(rec.girts, 40), step = list ? list[list.length - 1] : 0, rowsUp = []; if (list) for (let z = places(list)[list.length] + step; step >= 300 && z < highest - girt.width && rowsUp.length < 60; z += step) rowsUp.push(r3(z));
   const p = { d: 0, bf: Math.max(S.bf, ...cols.map(deep)) }, wallsOn = want.F && want.B ? 'both' : want.F ? 'right' : 'left';
-  const made = roofAndWalls({ rec: { ...rec, walls: wallsOn, doors: doors.replace(/(^|;\s*)([FB])/gi, (_, a, w) => a + TO[w.toUpperCase()]), run: 'gap', over: Math.max(deep(cols[0]), deep(cols[cols.length - 1])) / 2, sag: 0, sagDiag: false, sagRidge: false, fly: '', strut: '', rb: '', wb: '' },
+  const made = roofAndWalls({ rec: { ...rec, walls: wallsOn, doors: doors.replace(/(^|;\s*)([FB])/gi, (_, a, w) => a + TO[w.toUpperCase()]), run: 'gap', over: Math.max(deep(cols[0]), deep(cols[cols.length - 1])) / 2, sag: 0, sagDiag: false, sagRidge: false, fly: '', strut: '', rb: '', wb: '', rs: 0, wm: '', can: 0 },
     K: T, P: { purlin: null, girt }, cols: [{ c: 0, p }, { c: 1, p }], pieces: [], Y: line.map((q) => q.x), xL: -Y[Y.length - 1] - half, xR: half - Y[0], Z: () => highest, tapered: false, hosts: line.map(() => ({ raf: [], col: [] })), profiles: B.profiles, rod: B.rod, colAt,
     names: NAMES, rowsUp, lid: (b) => Math.min(line[b].top, line[b + 1].top), reach: (b, z) => z + girt.width / 2 + 40 <= Math.min(line[b].top, line[b + 1].top) });
   return { ...out, girts: made.girts, heights: made.layout.girts[want.F ? 'R' : 'L'], line: line.map((q) => q.x), doors: made.layout.doors.map((q) => ({ ...q, wall: NAMES[q.wall] })) };

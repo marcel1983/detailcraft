@@ -47,4 +47,17 @@ for (const [name, rec] of Object.entries({ plain: {}, turned: { angle: 30 }, 'on
   m.change('q', (tx) => tx.updateFooting(m.state.footings[0].id, { L: 2600 })); eq(U.groupStart(U.footGroups(U.footCols(m.state).cols)[0]).L, 2600, 'opened again it begins with the sizes that are there');
 }
 eq(U.footOver([{ id: 'a', x: 0, y: 0, top: 0, L: 2000, B: 2000, H: 500 }, { id: 'b', x: 2000, y: 0, top: 0, L: 2000, B: 2000, H: 500 }, { id: 'c', x: 0, y: 0, top: -500, L: 1000, B: 1000, H: 500 }, { id: 'd', x: 2700, y: 0, top: 0, L: 1000, B: 1000, H: 500, rotation: 45 }]).size, 2, 'side by side or one below the other is not into each other');
+{ // step by step, opened again: what was set by hand stays, new columns get their own, and none is left alone
+  const { m, id } = frames(), from = (st) => { const g = U.footGroups(U.footCols(st).cols); return { groups: Object.fromEntries(g.map((q) => [q.key, U.groupStart(q)])), common: U.commonStart(g) }; }, step = (rec, change = {}, more = {}) => m.change('s', (tx) => { putGen(tx, { id, rec: { ...m.gen(id).rec, ...rec }, keep: true, tr }); const f = from(tx.s), q = structuredClone(f); for (const z of Object.values(q.groups)) Object.assign(z, change); return U.putFootings(tx, { ...q, from: f, again: true, ...more }); });
+  go(m, ask(m.state)); const hand = m.state.footings[3].id; m.change('h', (tx) => tx.updateFooting(hand, { L: 3000, B: 2600, H: 700, mat: { ...m.state.footings[3].mat, barX: '#7', barY: '#7' } })); const F = () => m.state.footings.find((f) => f.id === hand);
+  step({}); eq([F().L, F().B, F().H, F().mat.barX], [3000, 2600, 700, '#7'], 'nothing changed: the footing sized by hand is as it was'); step({ spans: '17000' }); eq([F().L, F().B, F().H, F().mat.barX], [3000, 2600, 700, '#7'], 'nor by another span'); ok(!build(m.state).problems.length, 'and it goes with its column');
+  step({}, { H: 650 }); eq([F().L, F().H, m.state.footings[0].H], [3000, 650, 650], 'what is changed goes to all, and only that');
+  step({ spans: '2x17000', bays: '6x6000' }); const cols = U.footCols(m.state).cols, own = cols.map((c) => c.own); ok(own.every(Boolean) && new Set(own).size === cols.length && !build(m.state).problems.length, 'more spans and bays: a footing for each column, none shared: ' + own.filter(Boolean).length + ' of ' + cols.length);
+  const had = new Set(m.state.footings.map((f) => f.id)); step({ spans: '17000', bays: '2x6000' }); const alone = U.lonely(m.state, had); eq(m.state.footings.length - alone.length, U.footCols(m.state).cols.length, 'fewer: those left without a column are known');
+  const c = U.footCols(m.state).cols[0]; m.change('r', (tx) => tx.removeFootings([c.own])); const r = step({}, {}, { skip: new Set([c.m.gen]) }); eq(r.made, 0, 'one taken away by hand does not come back unasked');
+}
+{ // a form of more than 5000 welds loses none of them in its file
+  const { cleanGen } = await load('gen-kinds.js'), { m, id } = frames(), g = structuredClone(m.gen(id)), one = Object.values(g.made.w)[0]; for (let i = 0; i < 6000; i++) g.made.w['x' + i] = one; ok(Object.keys(cleanGen(g).made.w).length > 6000, 'all are kept');
+}
+
 console.log(`foot-under: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

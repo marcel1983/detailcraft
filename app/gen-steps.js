@@ -8,7 +8,7 @@
 export const STEPS = Object.freeze([
   { key: 'building', groups: ['frame', 'place'], open: ['frame'], place: true },
   { key: 'frames', groups: ['sections', 'truss', 'knees', 'base'], open: ['sections', 'truss'] },
-  { key: 'roof', groups: ['purlins', 'steady'], open: ['purlins'] },
+  { key: 'roof', groups: ['along', 'purlins', 'canopy', 'steady'], open: ['along', 'purlins'] },
   { key: 'walls', groups: ['endwalls', 'doors'], open: ['endwalls', 'doors'] },
   { key: 'feet', groups: [], open: [], foot: true },
   { key: 'make', groups: [], open: [], last: true },

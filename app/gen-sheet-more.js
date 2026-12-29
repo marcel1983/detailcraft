@@ -20,7 +20,7 @@ export function table(S, x, y, heads, rows, step) {
 }
 export const steps = (list) => { const out = []; list.forEach((v, i) => { const d = Math.round((v - (i ? list[i - 1] : 0)) * 10) / 10, l = out[out.length - 1]; if (l && Math.abs(l.d - d) < 0.15) l.n++; else out.push({ d, n: 1 }); }); return out.map((q) => (q.n > 1 ? q.n + ' x ' : '') + lenText(q.d)).join(', ') + (list.length > 1 ? ' = ' + lenText(Math.round(list[list.length - 1] * 10) / 10) : ''); };
 
-const TELL = ['ecc', 'ecc-far', 'bend-weld', 'kink-gap', 'end-moment', 'splice-butt', 'lap-spacer', 'lap-nest', 'strut-low', 'taper-ref', 'sleeve-loose', 'sleeve-weld', 'landing-floor', 'girt-out', 'sag-nuts', 'sag-diag', 'post-slots', 'post-slots-truss', 'post-ridge', 'truss-over', 'truss-bottom', 'truss-between'];
+const TELL = ['ecc', 'ecc-far', 'bend-weld', 'kink-gap', 'end-moment', 'splice-butt', 'lap-spacer', 'lap-nest', 'strut-low', 'taper-ref', 'sleeve-loose', 'sleeve-weld', 'landing-floor', 'girt-out', 'sag-nuts', 'sag-diag', 'post-slots', 'post-slots-truss', 'post-ridge', 'truss-over', 'truss-bottom', 'truss-between', 'rs-node', 'rod-nuts', 'wm-weak', 'can-check'];
 export const warnings = (r) => [...new Set(r.problems.filter((p) => !p.hard && TELL.includes(p.code)).map((p) => t('gen.prob.' + p.code, { ...p.fills, ...(p.fills.wall ? { wall: t('gen.wall.' + p.fills.wall) } : {}) })))];
 
 export function places(S, { state, built, marks }, g, { x, y, w, floor }) {

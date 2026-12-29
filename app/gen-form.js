@@ -5,6 +5,7 @@
  *   FORMS[kind] = [{ group, open?, when?, fields: [[key, type, options?]] }]
  *     type  n a length or number { min, max, plain, empty: may be left blank }      l spacings ('4x6000 5000')      x other text      s a section { blank, kinds: the shapes that serve (gen-sec-ui.js) }      m a material
  *           b a tick      c one of a list (options.list; its words are gen.c.<key>.<value>; offer(draft): those shown now)
+ *           get(rec), put(rec, value): a field that is no part of the record, read from others and written to them
  *     when(rec)  shown only then
  */
 import { SHAPES, WEBS } from './gen-truss.js';
@@ -14,10 +15,17 @@ import { TREADS, LANDINGS, EXITS } from './gen-spiral.js';
 import { SPIRAL_RULES } from './gen-spiral-rules.js';
 import { SHELL_SHAPES, SHELL_SIDES, SHELL_ONE, roundShape as round } from './gen-shell.js';
 import { TANK_FIELDS } from './tank-form.js';
+import { spacings, r3 } from './gen-kit.js';
+import { CROSSES, CANOPIES } from './gen-portal-long.js';
 import { KINDS } from './gen-sec-ui.js';
 
 const n = (key, min, max, when) => [key, 'n', { min, max, when }], s = (key, o = {}) => [key, 's', o], l = (key, when) => [key, 'l', { when }], b = (key, when) => [key, 'b', { when }], c = (key, list, when) => [key, 'c', { list, when }], x = (key, when) => [key, 'x', { when }], m = (key) => [key, 'm', {}];
-const walled = (r) => !!r.ends && r.ends !== 'none', rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', trussed = (r) => r.build === 'truss', noTruss = (r) => !trussed(r), plates = (r) => trussed(r) && r.tjoint !== 'weld', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
+/** Inside columns: the width of the building in equal spans, under one ridge unless there is one slope. */
+function divide(r, count) {
+  const l = spacings(r.spans, 10); if (!l || count === l.length - 1) return; const w = l.reduce((a, d) => a + d, 0), one = r3(w / (count + 1));
+  Object.assign(r, { spans: count ? count + 1 + 'x' + one : String(r3(w)), on: '', ...(count && r.roof === 'duo' && l.length === 1 ? { roof: 'gable' } : {}) });
+}
+const haunched = (r) => r.build !== 'truss' && r.haunchD > 0, split = (r) => r.rs > 1, walled = (r) => !!r.ends && r.ends !== 'none', rolled = (r) => r.build === 'rolled', tapered = (r) => r.build === 'tapered', trussed = (r) => r.build === 'truss', noTruss = (r) => !trussed(r), plates = (r) => trussed(r) && r.tjoint !== 'weld', welded = (r) => r.joint === 'weld', joined = (r) => r.ends === 'auto';
 
 export const FORMS = Object.freeze({
   truss: [
@@ -30,15 +38,17 @@ export const FORMS = Object.freeze({
   ],
   portal: [
     { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360), b('grid'), b('level')] },
-    { group: 'frame', open: true, fields: [l('spans'), l('bays'), c('roof', ROOFS), n('h', 1500, 40000), n('slope', 0, 57), c('build', BUILDS), c('ref', ['center', 'outer'], (r) => !tapered(r))] },
+    { group: 'frame', open: true, fields: [l('spans'), ['inner', 'n', { min: 0, max: 9, get: (r) => Math.max(0, (spacings(r.spans, 10)?.length || 1) - 1), put: divide }], l('bays'), c('roof', ROOFS), n('h', 1500, 40000), n('slope', 0, 57), c('build', BUILDS), c('ref', ['center', 'outer'], (r) => !tapered(r))] },
     { group: 'sections', open: true, fields: [s('col', { kinds: KINDS.I, when: (r) => !tapered(r) }), s('raf', { kinds: KINDS.I, when: rolled }), s('mid', { kinds: KINDS.I, when: (r) => /[\sx*,]/i.test(String(r.spans).trim()) }), m('material'), ...[n('cd0', 100, 3000), n('cd1', 100, 3000), n('rd0', 100, 3000), n('rd1', 100, 3000), n('bf', 80, 800), n('tf', 4, 80), n('tw', 3, 60)].map(([k, t, o]) => [k, t, { ...o, when: tapered }])] },
     { group: 'truss', open: true, when: trussed, fields: [n('td', 100, 15000), l('tpan'), c('tweb', WEBS), b('tnode'), s('ttop', { kinds: KINDS.chordTop }), s('tbot', { kinds: KINDS.chord }), s('tdiag', { kinds: KINDS.web }), s('tvert', { kinds: KINDS.web, when: (r) => r.tweb !== 'warren' }), s('tpost', { kinds: KINDS.web }), ['tmat', 'm', {}], c('tjoint', ['weld', 'gusset']), n('tgt', 3, 60, plates), n('tlap', 20, 1000), b('tbolted', plates), n('tbd', 6, 40, (r) => plates(r) && r.tbolted), n('tbn', 1, 12, (r) => plates(r) && r.tbolted), n('ted', 12, 36), n('ten', 1, 8), n('tet', 6, 40), x('tst'), x('tsb'), n('tcam', 0, 500)] },
-    { group: 'knees', open: true, fields: [c('eave', ['plate', 'mitre'], (r) => rolled(r) && !(r.haunchD > 0)), n('haunchD', 0, 2000, noTruss), n('haunchL', 200, 10000, (r) => r.haunchD > 0), n('htw', 0, 60, (r) => r.haunchD > 0), n('htf', 0, 80, (r) => r.haunchD > 0), n('tp', 5, 80, noTruss), n('boltD', 8, 40), n('rows', 1, 12, noTruss), n('gauge', 0, 500, noTruss), n('weld', 3, 30), b('stiff', noTruss)] },
+    { group: 'knees', open: true, fields: [c('eave', ['plate', 'mitre'], (r) => rolled(r) && !(r.haunchD > 0)), n('haunchD', 0, 2000, noTruss), n('haunchL', 200, 10000, haunched), n('htw', 0, 60, haunched), n('htf', 0, 80, haunched), n('tp', 5, 80, noTruss), n('boltD', 8, 40), n('rows', 1, 12, noTruss), n('gauge', 0, 500, noTruss), n('weld', 3, 30), b('stiff', noTruss)] },
     { group: 'base', fields: [b('base'), ...[n('bt', 6, 120), n('bl', 100, 3000), n('bw', 80, 2000), n('rod', 8, 80), n('sx', 0, 2900), n('sy', 0, 1900), n('embed', 50, 3000)].map(([k, t, o]) => [k, t, { ...o, when: (r) => r.base }])] },
-    { group: 'purlins', fields: [s('purlin', { kinds: KINDS.cold, blank: true }), l('pstep', (r) => !(trussed(r) && r.tnode)), n('pe', 0, 5000), n('pr', 0, 5000), s('girt', { kinds: KINDS.cold, blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), n('over', 0, 2000), c('clip', CLIPS), s('clipSec', { kinds: KINDS.angle, when: (r) => r.clip === 'bolt' }), n('ct', 3, 30, (r) => r.clip !== 'bolt'), c('hold', HOLDS), n('cb', 6, 24, (r) => r.clip === 'bolt' || r.hold !== 'weld')] },
+    { group: 'purlins', fields: [s('purlin', { kinds: KINDS.cold, blank: true }), l('pstep', (r) => !(trussed(r) && r.tnode)), n('pe', 0, 5000), n('pr', 0, 5000), s('girt', { kinds: KINDS.cold, blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), c('clip', CLIPS), s('clipSec', { kinds: KINDS.angle, when: (r) => r.clip === 'bolt' }), n('ct', 3, 30, (r) => r.clip !== 'bolt'), c('hold', HOLDS), n('cb', 6, 24, (r) => r.clip === 'bolt' || r.hold !== 'weld')] },
     { group: 'endwalls', fields: [c('ends', ENDS), l('epos', walled), s('post', { kinds: KINDS.I, when: walled }), n('pbt', 6, 120, (r) => walled(r) && r.base)] },
     { group: 'doors', fields: [x('doors'), s('jamb', { kinds: KINDS.jamb, when: (r) => !!r.doors })] },
-    { group: 'steady', fields: [n('sag', 0, 3), b('sagRidge', (r) => r.sag > 0 && r.roof !== 'mono'), n('sagW', 0, 3), b('sagDiag', (r) => r.sag > 0 || r.sagW > 0), n('sagD', 8, 40, (r) => r.sag > 0 || r.sagW > 0), x('fly', noTruss), s('flySec', { kinds: KINDS.angle, when: (r) => !!r.fly && noTruss(r) }), s('strut', { kinds: KINDS.strut, blank: true }), x('rb'), n('rbn', 1, 6, (r) => !!r.rb), x('wb'), n('wbn', 1, 6, (r) => !!r.wb), ...[s('brace', { kinds: KINDS.angle }), n('brt', 4, 40), n('brb', 1, 6), n('brd', 8, 30)].map(([k, t, o]) => [k, t, { ...o, when: (r) => !!(r.rb || r.wb) }])] },
+    { group: 'steady', fields: [n('sag', 0, 3), b('sagRidge', (r) => r.sag > 0 && r.roof !== 'mono'), n('sagW', 0, 3), b('sagDiag', (r) => r.sag > 0 || r.sagW > 0), n('sagD', 8, 40, (r) => r.sag > 0 || r.sagW > 0), x('fly', noTruss), s('flySec', { kinds: KINDS.angle, when: (r) => !!r.fly && noTruss(r) })] },
+    { group: 'along', fields: [n('rs', 0, 12), s('rsec', { kinds: KINDS.roofStrut, when: split }), b('rsb', (r) => split(r) && trussed(r)), x('rb'), n('rbn', 1, 6, (r) => !!r.rb && !split(r)), x('rbp', (r) => !!r.rb && split(r)), c('rbk', CROSSES, (r) => !!r.rb), s('strut', { blank: true, kinds: KINDS.strut }), x('wb'), n('wbn', 1, 6, (r) => !!r.wb), c('wbk', CROSSES, (r) => !!r.wb), n('rbd', 8, 50, (r) => (!!r.rb && r.rbk === 'rod') || (!!r.wb && r.wbk === 'rod')), ...[s('brace', { kinds: KINDS.angle }), n('brt', 4, 40), n('brb', 1, 6), n('brd', 8, 30)].map(([k, t, o]) => [k, t, { ...o, when: (r) => (!!r.rb && r.rbk !== 'rod') || (!!r.wb && r.wbk !== 'rod') }]), x('wm'), s('wmsec', { kinds: KINDS.I, when: (r) => !!r.wm }), n('wmz', 0, 40000, (r) => !!r.wm)] },
+    { group: 'canopy', fields: [n('can', 0, 4000), c('cans', CANOPIES, (r) => r.can > 0), s('cansec', { kinds: KINDS.I, when: (r) => r.can > 0 }), n('over', 0, 2000)] },
   ],
   purlins: [   // what stands on is chosen above them (gen-stand-ui.js)
     { group: 'purlins', open: true, fields: [n('oz'), s('purlin', { kinds: KINDS.cold, blank: true }), l('pstep'), n('pe', 0, 5000), n('pr', 0, 5000), s('girt', { kinds: KINDS.cold, blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), n('over', 0, 2000), c('clip', CLIPS), s('clipSec', { kinds: KINDS.angle, when: (r) => r.clip === 'bolt' }), n('ct', 3, 30, (r) => r.clip !== 'bolt'), c('hold', HOLDS), n('cb', 6, 24, (r) => r.clip === 'bolt' || r.hold !== 'weld'), n('weld', 3, 30, (r) => r.clip !== 'bolt' || r.hold === 'weld' || !!r.fly)] },
