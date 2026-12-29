@@ -98,7 +98,7 @@
  * Every edit goes through `change(label, fn)` — one undo step (JSON snapshots, 200 deep).
  * `load(json)` checks an untrusted file field by field.
  */
-import { usesNewerAnalysis, usesSaid } from './analysis-newer.js';
+import { usesNewerAnalysis, usesSaid, usesHeld } from './analysis-newer.js';
 import { MATERIALS } from './materials.js';
 import { boltsWith } from './bolt-holes.js';
 import { phaseCount } from './phase-use.js';
@@ -172,7 +172,7 @@ import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots, slotMost } from './conn-slots.js';
 import { usesSheetGen, barListOn } from './sheet-gen.js';
 import { usesSays, usesFace, saysFiller } from './sheet-says.js';
-import { usesBars2, usesBars3, usesBars4, usesBars5, usesBars6, usesBars7 } from './bars2.js';
+import { usesBars2, usesBars3, usesBars4, usesBars5, usesBars6, usesBars7, usesBars8 } from './bars2.js';
 import { readBarLists } from './bar-list-rec.js';
 import { sendGuard } from './send-guard.js';
 import { readSendings, sendingCopies } from './send-rec.js';   // what was sent to production
@@ -229,7 +229,9 @@ export const VERSION_SITE = 47;       // written only when a report format has a
 export const VERSION_OPEN = 48;      // written only when the model has a round plate rolled to a cylinder (shell-disc.js usesDisc) or a tank with openings (tank-open.js usesTankOpen): an older build would make the plate four-sided and not take the form. It says it cannot read the file.
 export const VERSION_BARS7 = 49;      // written only when somebody chose the moment frame of the columns, gave a force for its checks, or a column begins its bars over its foot or lets them go on further (bars2.js usesBars7): an older build would drop it without a word, and make other bars. It says it cannot read the file.
 export const VERSION_ROOF = 50;      // written only when a tank has a roof, or a rolled plate laps of constant width (tank-roof.js usesTankRoof): an older build would not take the form, and make the plate narrower. It says it cannot read the file.
-export const VERSION_LAST = VERSION_ROOF, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_BARS8 = 51;      // written only when somebody said of one beam which moment frame it is of, or gave its axial force (bars2.js usesBars8): an older build would drop it without a word. It says it cannot read the file.
+export const VERSION_HELD = 52;      // written only when the analysis has a support in the middle of a member or members left out of it (analysis-newer.js usesHeld): an older build would leave the support out and put the members back without a word. It says it cannot read the file
+export const VERSION_LAST = VERSION_HELD, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -568,7 +570,9 @@ export class Model {
     if (usesSiteFields(this.state)) out.version = VERSION_SITE;
     if (usesDisc(this.state) || usesTankOpen(this.state)) out.version = VERSION_OPEN;
     if (usesBars7(this.state)) out.version = VERSION_BARS7;
-    if (usesTankRoof(this.state)) out.version = VERSION_ROOF;   // the highest last
+    if (usesTankRoof(this.state)) out.version = VERSION_ROOF;
+    if (usesBars8(this.state)) out.version = VERSION_BARS8;
+    if (usesHeld(this.state)) out.version = VERSION_HELD;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

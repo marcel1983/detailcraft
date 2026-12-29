@@ -10,6 +10,7 @@
  *     fit: true (the report to review, report-short.js): every column of words wraps as far as the page asks, heads too, so that no table is wider than the page; a narrow one goes in two
  *       columns side by side; a row stays whole, and so do `keep` rows of a table that go together; `single`: never two columns.
  *     foot: a line at the foot of every page. Without them a report is what it always was.
+ *     With fit, what is measured is what is printed (printedWidth).
  *   pageRoom(paper) → { w, h } mm of a page for a drawing with its title
  *
  * Widths are Helvetica's (the AFM table BimCraft's model-pdf.js uses: Adobe's Core 14 metrics, ASCII 32–126; other
@@ -26,6 +27,16 @@ const SUB = { '⁴': '4', '−': '-', '≤': '<=', '≥': '>=', 'Δ': 'D', 'φ':
 export function textWidth(s, size, bold = false) {
   let w = 0;
   for (const ch of String(s)) { const c = ch.charCodeAt(0); w += c >= 32 && c <= 126 ? HW[c - 32] : 556; }
+  return w / 1000 * size * (bold ? 1.05 : 1);
+}
+
+/** What is printed for a text: the letters this font does not have, spelled out. */
+const spelled = (s) => { let o = ''; for (const ch of String(s ?? '')) o += SUB[ch] ?? ch; return o; };
+/** Widths of the letters past ASCII that are not those of the bare letter under the accent. */
+const WIDE = { '‚': 222, 'ƒ': 556, '„': 333, '…': 1000, 'ˆ': 333, '‰': 1000, '‹': 333, 'Œ': 1000, '‘': 222, '’': 222, '“': 333, '”': 333, '•': 350, '—': 1000, '˜': 333, '™': 1000, '›': 333, 'œ': 944, '¡': 333, '¦': 260, '¨': 333, '©': 737, 'ª': 370, '¬': 584, '®': 737, '¯': 333, '°': 400, '±': 584, '²': 333, '³': 333, '´': 333, '¶': 537, '·': 278, '¸': 333, '¹': 333, 'º': 365, '¼': 834, '½': 834, '¾': 834, '¿': 611, 'Æ': 1000, 'Ð': 722, '×': 584, 'Ø': 778, 'Þ': 667, 'ß': 611, 'æ': 889, 'ì': 278, 'í': 278, 'î': 278, 'ï': 278, '÷': 584, 'ø': 611 };
+/** The width of a text as it is printed: textWidth counts every letter past ASCII as a figure, and a letter that is spelled out as one. */
+export function printedWidth(s, size, bold = false) {
+  let w = 0; for (const ch of spelled(s)) { const c = ch.charCodeAt(0), base = c > 191 && c < 384 ? ch.normalize('NFD').charCodeAt(0) : c; w += WIDE[ch] ?? (base >= 32 && base <= 126 ? HW[base - 32] : 556); }
   return w / 1000 * size * (bold ? 1.05 : 1);
 }
 
@@ -47,9 +58,9 @@ const n = (v) => { const s = (Math.abs(v) < 5e-5 ? 0 : v).toFixed(3); return s.r
 
 /** Widths of the columns of a table no wider than the room for it: numbers keep theirs, and the widest columns of words give way together. */
 function fitWidths(tb, num, avail, size) {
-  const word = (s, bold) => Math.max(0, ...String(s ?? '').split(/\s+/).map((w) => textWidth(w, size, bold))), all = (c, f) => tb.rows.reduce((m, r) => Math.max(m, f(r[c] ?? '')), 0);
-  const least = tb.head.map((h, c) => Math.max(word(h, true), num.has(c) ? all(c, (v) => textWidth(v, size)) : Math.min(24, all(c, (v) => word(v)))) + 3.5);
-  const full = tb.head.map((h, c) => Math.max(num.has(c) ? 0 : textWidth(h, size, true), least[c] - 3.5, all(c, (v) => textWidth(v, size))) + 3.5), sum = (a) => a.reduce((x, y) => x + y, 0);
+  const word = (s, bold) => Math.max(0, ...String(s ?? '').split(/\s+/).map((w) => printedWidth(w, size, bold))), all = (c, f) => tb.rows.reduce((m, r) => Math.max(m, f(r[c] ?? '')), 0);
+  const least = tb.head.map((h, c) => Math.max(word(h, true), num.has(c) ? all(c, (v) => printedWidth(v, size)) : Math.min(24, all(c, (v) => word(v)))) + 3.5);
+  const full = tb.head.map((h, c) => Math.max(num.has(c) ? 0 : printedWidth(h, size, true), least[c] - 3.5, all(c, (v) => printedWidth(v, size))) + 3.5), sum = (a) => a.reduce((x, y) => x + y, 0);
   if (sum(full) <= avail) return { widths: full, tight: false };
   let lo = 0, hi = Math.max(...full); const at = (cap) => full.map((w, c) => Math.max(least[c], Math.min(w, cap)));
   for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (sum(at(m)) > avail) hi = m; else lo = m; }
@@ -58,23 +69,25 @@ function fitWidths(tb, num, avail, size) {
 }
 
 export function reportPdf(tables, { title = '', sub = '', paper = 'a4', page = (i, of) => i + ' / ' + of, continued = '', fit = false, foot = '' } = {}) {
-  const [W, H] = PAPER[paper] || PAPER.a4;
+  const [W, H] = PAPER[paper] || PAPER.a4, wide = fit ? printedWidth : textWidth;
   const miss = { n: 0 };
   const pages = [];
   let ops = null, y = 0;
   const left = 15, right = W - 15, top = H - 24, bottom = 16, size = 2.6, line = fit ? 3.8 : 4.2;
   const text = (s, x, yy, { sz = size, bold = false, align = 'left' } = {}) => {
-    const w = textWidth(s, sz, bold);
+    const w = wide(s, sz, bold);
     const x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
     // i18n-ignore: PDF operators
     ops.push(`BT /${bold ? 'F2' : 'F1'} ${n(sz * K)} Tf ${n(x0 * K)} ${n(yy * K)} Td ${lit(s, miss)} Tj ET`);
   };
   const rule = (x0, x1, yy, w = 0.2) => ops.push(`${n(w * K)} w ${n(x0 * K)} ${n(yy * K)} m ${n(x1 * K)} ${n(yy * K)} l S`);
+  let head = String(sub);      // with fit it stops short of the title
+  if (fit) { const room = right - left - wide(title, 4.2, true) - 6; if (wide(head, 2.6) > room) { while (head && wide(head + '…', 2.6) > room) head = head.slice(0, -1); head += '…'; } }
   const newPage = () => {
     ops = [];
     pages.push(ops);
     text(title, left, H - 14, { sz: 4.2, bold: true });
-    if (sub) text(sub, right, H - 14, { sz: 2.6, align: 'right' });
+    if (sub) text(head, right, H - 14, { sz: 2.6, align: 'right' });
     rule(left, right, H - 17, 0.35);
     y = top;
   };
@@ -82,14 +95,14 @@ export function reportPdf(tables, { title = '', sub = '', paper = 'a4', page = (
   const wrap = (s, max, bold) => {
     const words = String(s).split(/\s+/), out = [];
     let cur = '';
-    for (const w of words) { const nx = cur ? cur + ' ' + w : w; if (cur && textWidth(nx, size, bold) > max) { out.push(cur); cur = w; } else cur = nx; }
+    for (const w of words) { const nx = cur ? cur + ' ' + w : w; if (cur && wide(nx, size, bold) > max) { out.push(cur); cur = w; } else cur = nx; }
     if (cur || !out.length) out.push(cur);
     return out;
   };
   /** The same, and a word too long for its column is cut. */
   const wrapFit = (s, max, bold) => wrap(s, max + 0.01, bold).flatMap((ln) => {
     const out = []; let cur = '';
-    for (const ch of ln) { if (cur && textWidth(cur + ch, size, bold) > max + 0.01) { out.push(cur); cur = ch; } else cur += ch; }
+    for (const ch of ln) { if (cur && wide(cur + ch, size, bold) > max + 0.01) { out.push(cur); cur = ch; } else cur += ch; }
     return [...out, cur];
   });
   /** A row taller than a page, in rows that are not. */
@@ -107,7 +120,7 @@ export function reportPdf(tables, { title = '', sub = '', paper = 'a4', page = (
     if (g) {
       if (y < top && y - g.height - 3 * line < bottom) newPage(); const y0 = y - line - g.height; text(tb.title, left, y, { sz: 3.2, bold: true });
       for (const [a, b, c, d, w] of g.lines) ops.push(`${n(w * K)} w ${n((left + a) * K)} ${n((y0 + b) * K)} m ${n((left + c) * K)} ${n((y0 + d) * K)} l S`);   // i18n-ignore: PDF operators
-      for (const [a, b, q] of g.texts) { ops.push(`1 1 1 rg ${n((left + a - 0.3) * K)} ${n((y0 + b - 0.6) * K)} ${n((textWidth(q, 2.2) + 0.6) * K)} ${n(2.6 * K)} re f 0 0 0 rg`); text(q, left + a, y0 + b, { sz: 2.2 }); }   // i18n-ignore: PDF operators
+      for (const [a, b, q] of g.texts) { ops.push(`1 1 1 rg ${n((left + a - 0.3) * K)} ${n((y0 + b - 0.6) * K)} ${n((wide(q, 2.2) + 0.6) * K)} ${n(2.6 * K)} re f 0 0 0 rg`); text(q, left + a, y0 + b, { sz: 2.2 }); }   // i18n-ignore: PDF operators
       y = y0 - line;
     }
     if (!tb.rows.length) return;

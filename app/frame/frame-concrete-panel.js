@@ -4,11 +4,12 @@
  * session concrete-08). Shown when the host says `concrete: true` (DetailCraft). Imports only lib/frame; the page's DOM helper,
  * words and undo come from frame-panel.js through `ui`. The pretensioned beam block (rc-prestress.js) works from typed figures alone. An aid until an engineer has reviewed it — the blocks say so first.
  *
- *   concretePanel(ui) → { blocks() → [nodes], check(), makeSeismic(), makeCombos(), clear(), tables() → [report tables], problems() }
+ *   concretePanel(ui) → { parts() → { concrete, seismic, slab, prestress }, blocks() → [nodes], check(), makeSeismic(), makeCombos(), clear(), tables() → [report tables], problems() }
  *   ui = { el, t, C, host, sel, btn, link, head, field, note, table, td, current(), change(label, fn), rerender(), result(), stale(), run(), version() }
  *   host (added to frame-panel.js's): concrete: true · sections() → [{ name, A, Iy, Iz }] (the sections the drawn members use)
  *     · problems(list) → the checks' problems for the app's shared ⚠ panel · showUtil(frame, Map|null)
  */
+import { leftText } from './frame-leave.js';
 import { floorless } from './frame-stop.js';
 import { isMade, putMade, staleOf, useOf } from './frame-made.js';
 import { cleanConcrete, rcOf, suggestFloors, floorWeights, seismicCases, rayleighPeriods, driftRows, problemsOf, concreteTables, replaceCases, RC_WORDS, SYSTEMS, RISKS, ROLES, GEN } from './frame-concrete.js';
@@ -69,7 +70,7 @@ export function concretePanel(ui) {
     const res = checkRcFrame(r.frame.model, r.sol, rcOf(c, r.frame.model));
     rc = { version: ui.version(), res };
     if (!res.ok) { host.print(ui.stopText?.() || t('frame.rc.err.' + res.error)); host.showUtil?.(r.frame, null); publish(); ui.rerender(); return; }
-    host.print(t('frame.rc.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }));
+    host.print(t('frame.rc.checked', { n: res.counts.checked, bad: res.counts.failed, skip: res.counts.notChecked }) + (r.frame.left?.members.length ? ' ' + leftText(r.frame.left, t, ui.nameOf) : ''));
     const m = utilMap(res);
     if (m) host.showUtil?.(r.frame, m, { states: stateByPart(r.frame.parts, res.members) });
     publish();
@@ -251,7 +252,7 @@ export function concretePanel(ui) {
     const par = (key, label) => ui.field(label, num(s[key], (v) => sv(key, v), { 'data-fa-eq': key }));
     const out = [ui.head(t('frame.eq.h'), ui.btn(t('frame.eq.find'), findFloors, { 'data-fa-eq-find': '' }), ui.btn(t('frame.eq.make'), makeSeismic, { 'data-fa-eq-make': '' })),
       el('p', { className: 'fa-aid', 'data-fa-eq-aid': '' }, t('frame.eq.aid'))];
-    const floorRows = c.floors.map((f, i) => el('tr', {},
+    const floorRows = c.floors.map((f, i) => el('tr', { 'data-fa-of': f.id },
       el('td', {}, el('input', { type: 'text', className: C.input, value: f.name, 'aria-label': t('frame.eq.floor'), onchange: (e) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].name = e.target.value; }) })),
       el('td', {}, lenIn(f.z, (v) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].z = v; }), { 'data-fa-eq-floor': f.id + ':z', 'aria-label': zHead() })),
       el('td', {}, num(f.w, (v) => edit(t('frame.eq.undo-floors'), (q) => { q.floors[i].w = v; }), { 'data-fa-eq-floor': f.id + ':w', 'aria-label': 'w (kN)' })),
@@ -369,8 +370,9 @@ export function concretePanel(ui) {
     return el('div', { className: C.block + ' fa-prestress', 'data-fa-ps-block': '' }, ...out);
   }
 
+  const parts = () => ({ concrete: concreteBlock(), seismic: seismicBlock(), slab: slabBlock(), prestress: prestressBlock() });      // each null where it does not apply
   return {
-    blocks: () => [concreteBlock(), seismicBlock(), slabBlock(), prestressBlock()].filter(Boolean),
+    parts, blocks: () => Object.values(parts()).filter(Boolean),
     modelChanged() { if (psRes && psRes.version !== ui.version()) publish(); },
     check, makeSeismic, makeCombos, findFloors, offerBlock,
     get rc() { return rcNow(); },

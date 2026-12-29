@@ -23,6 +23,7 @@ export function assumedBlock({ el, t, C, host, head, link, note, nameOf }, lines
   const show = (ids) => { const on = ids.filter((id) => host.member(id)); if (host.selectMany) host.selectMany(on); else if (on.length) host.select(on[0]); host.print?.(t('frame.assume.shown', { n: on.length, list: on.slice(0, 8).map(nameOf).join(', ') + (on.length > 8 ? ' …' : '') })); };
   const change = (q, from) => {
     if (q.change !== 'foot') { if (!goTo(from, WHERE[q.change])) host.print?.(t('frame.assume.no-field')); return; }
+    if (q.more && goTo(from, WHERE.support)) return;      // the list of all of them, where the app has it
     if (q.feet.length && !goTo(from, WHERE.foot, () => show(q.feet))) host.print?.(t('frame.assume.no-field')); else if (q.more) host.print?.(t('frame.assume.no-foot'));
   };
   return el('div', { className: C.block + ' fa-assumed', 'data-fa-assumed': '' }, head(t('frame.assume.h')), note(t('frame.assume.about')),

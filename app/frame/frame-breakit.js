@@ -50,9 +50,9 @@ export async function breakFrame(model, design, { B, connections = [], secondOrd
     byCombo.set(s.set, c);
   }
   const combos = [...byCombo.values()].sort((a, b) => b.util - a.util);
-  const gov = combos[0] || null;
+  const gov = combos[0] || null, part = gov && model.members.find((q) => q.id === gov.member)?.from?.part; if (part) gov.part = part;      // the drawn member, when it is a piece of one
   if (gov) findings.push({ id: 'combo:' + gov.id, kind: 'combo', subject: { kind: 'combo', id: gov.id, label: gov.name }, util: gov.util, factor: null, failing: gov.util > 1,
-    what: { member: gov.member, check: gov.check && gov.check.id, n: combos.length }, clause: gov.clause });
+    what: { member: gov.part || gov.member, check: gov.check && gov.check.id, n: combos.length }, clause: gov.clause });
 
   // 2. members: the weakest always, every one over 1
   const checked = chk.members.filter((m) => m.util !== null).sort((a, b) => b.util - a.util);
