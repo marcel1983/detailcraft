@@ -5,7 +5,7 @@
  *   verdict(res, t) · rowText(row, t) → { member, ratio, what } · limitRows(res, t, set) · lists(res, t) → { missing, doubt, open }
  *   portalTables({ rec, res, t, set, date, name }) · portalPdf(opts) → { bytes, missing } · portalCsv(opts)
  */
-import { show, unitName, ratioText } from './aisc/report.js';
+import { show, unitName } from './aisc/report.js';
 import { qShow, qUnit } from './stair-check/report.js';
 import { reportPdf } from './frame/frame-pdf.js';
 import { reportCsv } from './frame/frame-report.js';
@@ -13,12 +13,14 @@ import { whyText } from './frame/frame-status.js';
 
 const K = 'gen.chk.', u = (v, k, set) => show(v, k, set) + ' ' + unitName(k, set), q = (v, k, set) => [qShow(v, k, set), qUnit(k, set)].filter(Boolean).join(' ');
 export const failText = (why, t) => t(K + 'bad.' + why);
-export const verdict = (res, t) => (res.ok ? t(K + 'st.' + res.status) + (res.util === null ? '' : ' ' + t(K + 'worst', { r: ratioText(res.util) })) : failText(res.why, t));
+/** How much of a strength is used, as the Analysis tab writes it. Over it, never rounded down to 100. */
+export const useText = (u) => ((u > 1 ? Math.ceil(u * 1000 - 1e-6) : Math.round(u * 1000)) / 10).toFixed(1) + ' %';
+export const verdict = (res, t) => (res.ok ? t(K + 'st.' + res.status) + (res.util === null ? '' : ' ' + t(K + 'worst', { r: useText(res.util) })) : failText(res.why, t));
 export const memberText = (role, t) => t('gen.f.portal.' + role);
 /** Enough, and only for what was given while a load is missing. */
 export const stateText = (r, t, res) => t(K + 'row.' + (r.status === 'ok' && res?.missing.length ? 'given' : r.status));
 export const whatText = (r, t) => (r.why ? whyText({ torsion: 0 }, r.why, t) : r.id ? t('frame.des.check.' + r.id) : '');
-export const ratioOf = (r) => (r.util === null ? '' : ratioText(r.util));
+export const ratioOf = (r) => (r.util === null ? '' : useText(r.util));
 export function limitRows(res, t, set) {
   return ['sag', 'sway', 'drift'].filter((k) => res[k]).map((k) => { const d = res[k]; return { k, over: d.over, name: t(K + 'lim.' + k), text: t(K + 'lim.v', { v: u(d.v, 'mm', set), n: Math.round(d.L / Math.max(d.v, 1e-6)), max: Math.round(d.limit) }) }; });
 }
@@ -39,7 +41,7 @@ export function portalTables({ rec, res, t, set = 'si', date = '', name = '' }) 
   const T = [{ title: t('gen.kind.portal'), head: kv, rows: [...(name ? [[t('stair.chk.rep.stair'), name]] : []), [t('stair.chk.rep.sizes'), ['col', 'mid', 'raf'].filter((k) => res.rows.some((r) => r.role === k)).map((k) => memberText(k, t) + ' ' + res.rows.find((r) => r.role === k).name).join('; ') + '; ' + rec.material],
     [t(K + 'shape'), t(K + 'shape.v', { spans: rec.spans, bays: rec.bays, h: u(rec.h, 'mm', set), s: rec.slope, roof: t('gen.c.portal.roof.' + rec.roof) })], [t('aisc.rep.result'), verdict(res, t)], [t('stair.chk.rep.code'), t(K + 'codes')], ...(date ? [[t('aisc.rep.date'), date]] : []), [t('aisc.rep.reviewer'), '_'.repeat(60)]] }];
   if (L.missing.length || L.doubt.length) T.push({ title: t(K + 'missing'), head: note, rows: numbered([...L.missing, ...L.doubt]) });
-  T.push({ title: t('stair.chk.rep.families'), head: [t('stair.chk.col.who'), t('stair.chk.col.section'), t('aisc.col.ls'), t('aisc.col.ref'), t('aisc.col.ratio'), t('aisc.col.state'), t('stair.chk.col.combo')], numeric: [4], rows: res.rows.map((r) => [memberText(r.role, t), r.name, whatText(r, t), r.clause || '', ratioOf(r), stateText(r, t, res), r.set]) });
+  T.push({ title: t('stair.chk.rep.families'), head: [t('stair.chk.col.who'), t('stair.chk.col.section'), t('aisc.col.ls'), t('aisc.col.ref'), t(K + 'use'), t('aisc.col.state'), t('stair.chk.col.combo')], numeric: [4], rows: res.rows.map((r) => [memberText(r.role, t), r.name, whatText(r, t), r.clause || '', ratioOf(r), stateText(r, t, res), r.set]) });
   T.push({ title: t(K + 'limits'), head: kv, rows: limitRows(res, t, set).map((r) => [r.name, r.text + (r.over ? '. ' + t(K + 'row.over') : '')]) });
   T.push({ title: t('stair.chk.rep.loads'), head: kv, rows: loadRows(rec, res, t, set) });
   T.push({ title: t(K + 'feet'), head: kv, rows: [[t(K + 'feet.max'), feetText(res, t, set)]] });

@@ -11,7 +11,7 @@
  * What the model must carry: each section's `shape` { kind: 'I', d, bf, tw, tf, r, welded? } (mm; the section's A, Iy, Iz, J
  * stay the analysis's own); the unbraced lengths run along the drawn member from one node something holds to the next (heldRuns: a load
  * holds nothing), times the design settings' share and K; the steel of each member is the one its own material
- * names (memberSteel), and the project's grade only where the material names none. A member whose section is not an I shape or a tube, a welded shape,
+ * names (memberSteel), and the project's grade only where the material names none. A member whose section is not an I shape or a tube, a welded shape to EN,
  * one whose steel is not known or whose main force has no check (a slender or class-4 part, torsion) is reported "not checked" with the reason — never a number.
  * What a member may be called, and what counts as its main force: frame-status.js.
  * Members carry `from.part` = the drawn member they are a piece of: the deflection is the drawn member's (partDeflection).
@@ -80,7 +80,7 @@ export function cleanDesign(x) {
   };
 }
 
-/** I-shape record of a section, or null (kind I only; a welded shape is refused later with its own reason). */
+/** I-shape record of a section, or null (kind I only; a welded shape is checked to AISC only). */
 export function shapeOf(sec) {
   const s = sec?.shape;
   if (!s || s.kind !== 'I') return null;
@@ -311,7 +311,7 @@ function memberSetup(model, prep, k, design, joints) {
   const hollow = shapeOf(sec) ? null : HS.hollowShape(sec);
   const shape = shapeOf(sec) || hollow;
   if (!shape) return { ...base, skip: 'no-shape' };
-  if (shape.welded) return { ...base, skip: 'welded' };
+  if (shape.welded && design.code === 'en') return { ...base, skip: 'welded' };        // AISC has its rules for one of two equal flanges (frame-design-aisc.js)
   const g = memberSteel(model, m, design), mat = model.materials.find((q) => q.id === m.material) || { E: 200000, G: 77000 };
   if (g.error) return { ...base, skip: g.error };
   // the capacity formulas use the code's own moduli: EN 1993-1-1 §3.2.6 E = 210 000, G = 81 000 MPa; AISC 360 uses the member's steel
@@ -379,7 +379,7 @@ function checkAISC(S, d, R, design) {
     const Cb = S.cant[s] ? 1 : AISC.cb(quart(all.x, all.My));
     const fl = AISC.flexureMajor(p, S.fy, S.E, Lb, Cb);
     const My = maxAbs(sg.My);
-    add('bending-y', 'AISC 360-16 §F2' + (fl.flb ? ', F3' : ''), My, fl.phiMn, 'N·mm', sg.x[0]);
+    add('bending-y', 'AISC 360-16 §' + fl.clause, My, fl.phiMn, 'N·mm', sg.x[0]);
     let worst = { ratio: -1 };
     sg.x.forEach((x, k) => {
       const N = sg.N[k], Pc = N < 0 ? c.phiPn : t.phiPn;
@@ -601,6 +601,7 @@ export function checkFrame(model, sol, design, { n = 48, bolted = null } = {}) {
     // imperfections nor the lower stiffness that K = 1 asks for (AISC 360-16 C2, C3; EN 1993-1-1 5.2.2)
     if (partial.has('free-end-k') && swayed > 1) main ||= { why: 'free-end-k', clause: D.code === 'en' ? 'EN 1993-1-1 §6.3.1' : 'AISC 360-16 §E2' };
     if (pulled && bolted?.has(partOf(m))) partial.add('net-section');
+    if (S.shape.welded) partial.add('web-weld');
     // a force nobody looked at: no figure at all, unless what was looked at is over already
     if (main && !(row.util > 1)) { members.push({ ...row, status: 'not-checked', why: main.why, clause: main.clause, util: null, sets: [], check: null, partial: [...partial].filter((w) => w !== main.why), torsion: maxT, defl: service.length ? deflOf.get(partOf(m)) : null, grade: S.grade }); return; }
     row.defl = service.length ? deflOf.get(partOf(m)) : null;
