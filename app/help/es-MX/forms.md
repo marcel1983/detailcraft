@@ -2,12 +2,12 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: b79907dc
+from: 3b789ef7
 ---
 
-{{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
+{{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
 
-**Aquí no se revisa la resistencia.** Los perfiles, placas, pernos y soldaduras del formulario son los suyos o los del ingeniero. Los valores con que abre son solo un punto de partida. Solo el formulario del tanque calcula algo: el espesor de su cuerpo por el líquido, los tamaños mínimos de su fondo, placas anulares y ángulo superior, lo que piden un viento o un sismo que usted dé, y sus [anclajes](topic:tank-anchors), con su [memoria](topic:tanks#the-calculation-report).
+**La resistencia no se revisa si usted no lo pide.** Los perfiles, placas, pernos y soldaduras del formulario son los suyos o los del ingeniero. Los valores con que abre son solo un punto de partida. Los formularios de [marcos rígidos](topic:forms#portal-frames-only-model-or-check-the-strength) y de largueros pueden revisar la resistencia con las cargas que usted dé. El del tanque calcula el espesor de su cuerpo por el líquido, los tamaños mínimos de su fondo, placas anulares y ángulo superior, lo que piden un viento o un sismo que usted dé, y sus [anclajes](topic:tank-anchors), con su [memoria](topic:tanks#the-calculation-report).
 
 ## Hacer una
 
@@ -75,6 +75,18 @@ Aquí **no** se revisan uniones, contraflambeos, contraventeo, placas base ni ci
 - **Los entrejes se cuentan** desde el primer marco y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada entreje, los muros L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
 - {{ui:Agregar un nivel en el techo, para su planta}} da a los planos una planta del techo cuando ningún nivel la muestra.
 - Las placas de las cartelas son de un espesor que se vende, no menor que el de la viga. Dé el suyo en los dos campos de placas de la cartela.
+
+## Largueros sobre marcos que ya están en el modelo
+
+Use {{ui:Largueros de techo y muro}} cuando las vigas y columnas ya existen: dibujadas a mano, importadas o de un formulario que soltó.
+
+1. Seleccione las vigas y columnas que los van a sostener y abra el formulario. Si no selecciona nada, propone los marcos que encuentra, y puede elegir otro grupo en **Se apoyan en**.
+2. Dé los perfiles, la separación, los soportes, los contraflambeos, las patas de gallo y las puertas, igual que en un marco rígido.
+3. Presione {{ui:Hacerla}}.
+
+Los marcos deben ser paralelos, con la cara superior de sus vigas en un mismo plano de marco a marco, con 3 mm de tolerancia. Las vigas pueden ser de distinto peralte si quedan a nivel por arriba. Los largueros de muro van en las columnas exteriores, sobre el patín. Las vigas y columnas pueden ser perfiles I o tubos rectangulares; un tubo solo acepta soportes soldados y no lleva patas de gallo.
+
+El formulario no cambia sus marcos, salvo los agujeros de los soportes atornillados. Si un marco se mueve, abra el formulario y presione {{ui:Hacerla}} otra vez: los largueros lo siguen. Si quita el formulario, también se van los agujeros. Con {{ui:Revisar estructuralmente}} solo se revisan los largueros: **las vigas y columnas que los sostienen no**, y alguien debe revisarlas con la carga nueva.
 
 ## Escaleras de caracol
 

@@ -6,9 +6,9 @@ order: 39
 keywords: form, generator, truss, pratt, howe, warren, fan, bowstring, joist, portal frame, rigid frame, shed, warehouse, haunch, knee, ridge, purlin, girt, sag rod, fly brace, eave strut, bracing, door, spiral stair, helical stair, center post, sleeve, tread template, camber, work point, tapered
 ---
 
-{{ui:From a form}} in the {{ui:Place}} group makes a whole piece of structure from a few numbers: a truss, a row of portal frames with their roof, or a spiral stair. It also makes [rolled, conical and twisted plates](topic:rolled-and-twisted-plates) and [a tank](topic:tanks). A picture shows the steel before it is made. What it makes is **ordinary steel**: it is numbered, drawn, listed and sent to files like steel you placed by hand.
+{{ui:From a form}} in the {{ui:Place}} group makes a whole piece of structure from a few numbers: a truss, a row of portal frames with their roof, purlins on frames you already have, or a spiral stair. It also makes [rolled, conical and twisted plates](topic:rolled-and-twisted-plates) and [a tank](topic:tanks). A picture shows the steel before it is made. What it makes is **ordinary steel**: it is numbered, drawn, listed and sent to files like steel you placed by hand.
 
-**No strength is checked here.** The sections, plates, bolts and welds in the form are yours or the engineer's. The values it opens with are only a place to start. Only the tank form calculates something: the thickness of its shell for the liquid, the least sizes of its bottom, annular plates and top angle, what a wind or an earthquake you give asks for, and its [anchors](topic:tank-anchors), with a [report](topic:tanks#the-calculation-report).
+**No strength is checked unless you ask for it.** The sections, plates, bolts and welds in the form are yours or the engineer's. The values it opens with are only a place to start. The forms of [portal frames](topic:forms#portal-frames-only-model-or-check-the-strength) and of purlins and girts can check strength with the loads you give. The tank form calculates the thickness of its shell for the liquid, the least sizes of its bottom, annular plates and top angle, what a wind or an earthquake you give asks for, and its [anchors](topic:tank-anchors), with a [report](topic:tanks#the-calculation-report).
 
 ## Make one
 
@@ -76,6 +76,18 @@ Connections, sag rods, bracing, base plates and foundations are **not** checked 
 - **Bays are counted** from the first frame, and on a grid from the grid's first line. The picture shows the number of each bay, the walls L and R, and the grid lines. Under the fields it says between which lines each door is.
 - {{ui:Add a level at the roof, for its plan}} gives the drawings a plan of the roof when no level shows it.
 - Haunch plates are of a thickness that is sold, not less than the rafter's own. Give yours in the two haunch plate fields.
+
+## Purlins and girts on frames already in the model
+
+Use {{ui:Purlins and girts}} when the beams and columns are there already, drawn by hand, imported, or left by a form you let go of.
+
+1. Select the beams and columns that will hold them, and open the form. With nothing selected it proposes the frames it finds, and you can pick another set in **They stand on**.
+2. Give the sections, the spacing, the supports, the sag rods, the fly braces and the doors, as for a portal frame.
+3. Press {{ui:Make it}}.
+
+The frames must be parallel, with the tops of their beams in one plane from frame to frame, within 3 mm. Beams of different depth are fine when their tops are level. Girts go on the outside columns, on their flange. Beams and columns can be wide flanges or rectangular tubes; a tube takes welded supports only, and no fly braces.
+
+The form does not change your frames, except for the holes of bolted supports. If a frame moves, open the form and press {{ui:Make it}} again: the purlins follow. Take the form away and the holes go too. With {{ui:Check the strength}} only the purlins and girts are checked: **the beams and columns under them are not**, and somebody has to check them with the new load.
 
 ## Spiral stairs
 

@@ -13,6 +13,8 @@ import { placeName, gridFor } from './site-places.js';
 import { gridLocal } from './grids.js';
 import { getProfile } from './profiles.js';
 import { portalState } from './portal-check.js';
+import { purlinsState } from './purlins-check.js';
+import { buildOpts } from './gen-opts.js';
 import { table, wrap, steps, warnings } from './gen-sheet-more.js';
 
 const LINE = { w: 0.35 }, THIN = { w: 0.18 }, AXIS = { w: 0.13, dash: [4, 1, 0.6, 1] };
@@ -20,7 +22,7 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   const rec = g.rec, l = r.lines, lay = r.stats.layout, frames = r.stats.work.frame, X0 = l.x[0], X1 = l.x[l.x.length - 1], W = SHEET.w, H = SHEET.h, len = l.y[l.y.length - 1], names = gridNames(state, rec, l), up = (z) => (z > 0 ? '+' : '') + lenText(Math.round(z * 10) / 10);
   const named = !!names?.frames.every(Boolean), frameName = (i) => (named ? names.frames[i] : String(i + 1) + (names?.frames[i] ? ' (' + names.frames[i] + ')' : ''));
   const G = gridFor(state, rec.origin, rec.origin), at0 = G && gridsOf(state).length ? placeName([...gridLocal(G, rec.origin), 0], [...gridLocal(G, rec.origin), 0], { x: G.x, y: G.y }) : '';
-  S.T(t('sheet.gen.portal.sub', { n: l.y.length, len: lenText(len), at: at0, z: up(rec.origin[2]) }), 22, H - 24, 2.6);
+  S.T(t(rec.kind === 'purlins' ? 'sheet.gen.portal.sub.rows' : 'sheet.gen.portal.sub', { n: l.y.length, len: lenText(len), at: at0, z: up(rec.origin[2]) }), 22, H - 24, 2.6);
   // ---- across ----
   const top = Math.max(...frames.flat().map((p) => p[1])), outer = [Math.min(X0, ...r.stats.work.cols), Math.max(X1, ...r.stats.work.cols)], half = (H - 60) / 2, wide = W * 0.62, n = sheetScale('views', Math.max(pickScale(outer[1] - outer[0], wide - 62), pickScale(top, half - 30))), ox = 46, oy = H - 44 - top / n, X = (v) => ox + (v - outer[0]) / n, Z = (v) => oy + v / n;
   S.T(t('sheet.gen.portal.across', { s: ratio(n) }), 22, H - 34, 2.8, { bold: true });
@@ -50,7 +52,7 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   // ---- in words ----
   const nx = W * 0.68, most = Math.floor((W - 16 - nx) / 1.35), from = S.items.length; let y = H - 24;
   const part = (head, list) => { if (!list.length) return; S.T(head, nx, y, 2.6, { bold: true }); y -= 4.4; for (const q of list) { for (const v of wrap(q, most)) { S.T(v, nx, y, 2.1); y -= 3.5; } } y -= 2.4; };
-  const slopes = [...new Set(lay.rows.map((q) => q.q))], purl = slopes.map((q) => lay.rows.filter((v) => v.q === q)), say = [t('sheet.gen.portal.heights')], st = portalState(rec, (n) => getProfile(n, state.profiles)), strength = t('sheet.gen.portal.strength.' + (st?.status || 'model'));
+  const slopes = [...new Set(lay.rows.map((q) => q.q))], purl = slopes.map((q) => lay.rows.filter((v) => v.q === q)), say = [t(rec.kind === 'purlins' ? 'sheet.gen.portal.heights.rows' : 'sheet.gen.portal.heights')], own = rec.kind === 'purlins', st = own ? purlinsState(rec, buildOpts(state, rec)) : portalState(rec, (n) => getProfile(n, state.profiles)), kind = st?.status || 'model', strength = t('sheet.gen.portal.strength.' + (own && (kind === 'ok' || kind === 'model') ? kind + '.rows' : kind));
   part(t('sheet.gen.portal.purlins'), slopes.length ? [t('sheet.gen.portal.purlins.from'), ...(purl.every((a) => steps(a.map((v) => v.s)) === steps(purl[0].map((v) => v.s))) ? [t('sheet.gen.portal.slope.each', { list: steps(purl[0].map((v) => v.s)) })] : purl.map((a, i) => t('sheet.gen.portal.slope', { n: i + 1, list: steps(a.map((v) => v.s)) })))] : []);
   part(t('sheet.gen.portal.girts'), ['L', 'R'].filter((w) => lay.girts[w].length).map((w) => t('sheet.gen.portal.wall', { wall: w, list: steps(lay.girts[w]) })));
   if (lay.sag.length) part(t('sheet.gen.portal.sag'), [...(rec.sag ? [t('sheet.gen.portal.sag.roof', { n: rec.sag + 1 })] : []), ...(lay.sag.some((q) => q.wall) ? [t('sheet.gen.portal.sag.walls', { n: rec.sagW + 1 })] : []), ...(lay.sag.some((q) => q.diag) ? [t('sheet.gen.portal.sag.diag', { n: lay.sag.filter((q) => q.diag).length })] : []), t('sheet.gen.portal.sag.side')]);

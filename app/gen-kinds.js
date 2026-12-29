@@ -15,6 +15,7 @@
  */
 import { TRUSS_DEFAULTS, cleanTruss, buildTruss } from './gen-truss.js';
 import { PORTAL_DEFAULTS, cleanPortal, buildPortal } from './gen-portal.js';
+import { PURLIN_DEFAULTS, cleanPurlins, buildPurlins } from './gen-purlins.js';
 import { SPIRAL_DEFAULTS, cleanSpiral, buildSpiral } from './gen-spiral.js';
 import { SHELL_DEFAULTS, cleanShellForm, buildShell } from './gen-shell.js';
 import { TANK_DEFAULTS, cleanTank } from './tank-rec.js';
@@ -24,6 +25,7 @@ import { PIPE_NAME } from './tank-open.js';
 export const GEN_KINDS = Object.freeze({
   truss: { defaults: TRUSS_DEFAULTS, clean: cleanTruss, build: buildTruss },
   portal: { defaults: PORTAL_DEFAULTS, clean: cleanPortal, build: buildPortal },
+  purlins: { defaults: PURLIN_DEFAULTS, clean: cleanPurlins, build: buildPurlins },   // file version 53
   spiral: { defaults: SPIRAL_DEFAULTS, clean: cleanSpiral, build: buildSpiral },
   shell: { defaults: SHELL_DEFAULTS, clean: cleanShellForm, build: buildShell },   // file version 13
   tank: { defaults: TANK_DEFAULTS, clean: cleanTank, build: buildTank },   // file version 22
@@ -32,6 +34,8 @@ export const MAX_GENS = 500, GEN_ID = /^z\d+$/;
 const KEY = /^[A-Za-z0-9_.-]{1,40}$/, ID = /^[a-z]\d{1,16}$/, PRINT = /^[0-9a-z]{1,16}$/, MOST = 5000;
 
 export const cleanRec = (raw) => (Object.hasOwn(GEN_KINDS, String(raw?.kind)) ? GEN_KINDS[raw.kind].clean(raw) : null);
+/** Has the model purlins or girts on steel of its own? A build before version 53 of the file does not know their form. */
+export const usesPurlins = (state) => (state.gens || []).some((g) => g.kind === 'purlins');
 export const buildGen = (rec, o) => GEN_KINDS[rec.kind].build(rec, o);
 
 const rows = (raw, ok) => Object.fromEntries((raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw) : []).slice(0, MOST).filter(([k, v]) => KEY.test(k) && k !== '__proto__' && ok(v)));

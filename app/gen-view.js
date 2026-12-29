@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * gen-view.js — the picture in a generator's form: the steel as it would be made, before it is. No DOM. Millimeters.
- *   trial(state, { id, rec, phase, keep, tr, profileOf }) → { ok, model, made, parts, problems: [{ text, n, hard }], error? }     made on a copy, never on the model
+ *   trial(state, { id, rec, phase, keep, tr, profileOf }) → { ok, model, made, parts, under: the steel it stands on, problems: [{ text, n, hard }], error? }     made on a copy, never on the model
  *   picture(parts, view, angle) → { shapes: [{ pts: [[x, y]], kind }], box, at(point) → [x, y] }      view: front (along the piece) | side | plan | iso; the furthest first
  */
 import { Model } from './model.js';
@@ -16,13 +16,13 @@ import { seenLines } from './shell-prims.js';   // a plate rolled, conical or tw
 import { worldMesh } from './shell-mesh.js';
 
 export function trial(state, { id = null, rec, phase = 1, keep = true, tr, profileOf }) {
-  const alone = rec.bear === 'none' && rec.ends !== 'auto' || (rec.kind !== 'truss'), own = new Set(state.members.filter((m) => id && m.gen && tagOf(m.gen)[0] === id).map((m) => m.id)), some = (l) => (l || []).filter((q) => !alone || (q.on ? q.on.every((p) => own.has(p.split('.')[0])) : membersOf(q).every((p) => own.has(p))));
+  const alone = (rec.kind !== 'truss' && rec.kind !== 'purlins') || (rec.bear === 'none' && rec.ends !== 'auto'), own = new Set(state.members.filter((m) => id && m.gen && tagOf(m.gen)[0] === id).map((m) => m.id)), some = (l) => (l || []).filter((q) => !alone || (q.on ? q.on.every((p) => own.has(p.split('.')[0])) : membersOf(q).every((p) => own.has(p))));
   const { issues, issueCopies, sheetEdits, annots, userViews, backgrounds, rc, stairs, footings, plant, pictures, notes, ...rest } = state;
   const m = new Model(structuredClone({ ...rest, footings: [], members: alone ? state.members.filter((q) => own.has(q.id)) : state.members, connections: some(state.connections), welds: some(state.welds), gens: (state.gens || []).filter((g) => g.id === id) }));
   let made; try { made = m.change('trial', (tx) => putGen(tx, { id, rec, phase, keep, tr, profileOf, crowded: !startingGrid(state, (q) => own.has(q.id)), back: !keep })); } catch (e) { return { ok: false, error: e.message, parts: [], problems: [] }; }
   const mine = new Set(m.state.members.filter((q) => q.gen && tagOf(q.gen)[0] === made.id).map((q) => q.id)), b = build(m.state), conns = new Set(m.state.connections.filter((c) => membersOf(c).some((q) => mine.has(q))).map((c) => c.id)), welds = new Set((m.state.welds || []).filter((w) => w.on.some((p) => mine.has(p.split('.')[0]))).map((w) => w.id));
   const told = new Map(); for (const p of b.problems) if (mine.has(p.ref) || conns.has(p.ref) || welds.has(p.ref)) { const q = told.get(p.text) || { text: p.text, n: 0, hard: !!p.hard }; q.n++; told.set(p.text, q); }
-  return { ok: true, model: m, made, built: b, parts: b.parts.filter((p) => mine.has(p.member) || conns.has(p.conn)), problems: [...told.values()].sort((x, y) => y.hard - x.hard || y.n - x.n), conns: conns.size };
+  return { ok: true, model: m, made, built: b, parts: b.parts.filter((p) => mine.has(p.member) || conns.has(p.conn)), under: rec.hosts?.length ? b.parts.filter((p) => rec.hosts.includes(p.member)) : [], problems: [...told.values()].sort((x, y) => y.hard - x.hard || y.n - x.n), conns: conns.size };
 }
 
 const hull = (pts) => { const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]); if (p.length < 3) return p; const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), half = (l) => { const h = []; for (const q of l) { while (h.length >= 2 && cr(h[h.length - 2], h[h.length - 1], q) <= 1e-9) h.pop(); h.push(q); } return h.slice(0, -1); }; return [...half(p), ...half(p.reverse())]; };

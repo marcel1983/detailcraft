@@ -36,6 +36,11 @@ export const FORMS = Object.freeze({
     { group: 'doors', fields: [x('doors'), s('jamb', { when: (r) => !!r.doors })] },
     { group: 'steady', fields: [n('sag', 0, 3), b('sagRidge', (r) => r.sag > 0 && r.roof !== 'mono'), n('sagW', 0, 3), b('sagDiag', (r) => r.sag > 0 || r.sagW > 0), n('sagD', 8, 40, (r) => r.sag > 0 || r.sagW > 0), x('fly'), s('flySec', { when: (r) => !!r.fly }), s('strut', { blank: true }), x('rb'), n('rbn', 1, 6, (r) => !!r.rb), x('wb'), n('wbn', 1, 6, (r) => !!r.wb), ...[s('brace'), n('brt', 4, 40), n('brb', 1, 6), n('brd', 8, 30)].map(([k, t, o]) => [k, t, { ...o, when: (r) => !!(r.rb || r.wb) }])] },
   ],
+  purlins: [   // what stands on is chosen above them (gen-stand-ui.js)
+    { group: 'purlins', open: true, fields: [n('oz'), s('purlin', { blank: true }), l('pstep'), n('pe', 0, 5000), n('pr', 0, 5000), s('girt', { blank: true }), c('walls', GIRT_WALLS), l('girts'), m('coldMat'), c('run', PURLIN_RUNS), n('pgap', 0, 100, (r) => r.run === 'gap'), n('lap', 200, 4000, (r) => r.run === 'lap'), n('over', 0, 2000), c('clip', CLIPS), s('clipSec', { when: (r) => r.clip === 'bolt' }), n('ct', 3, 30, (r) => r.clip !== 'bolt'), c('hold', HOLDS), n('cb', 6, 24, (r) => r.clip === 'bolt' || r.hold !== 'weld'), n('weld', 3, 30, (r) => r.clip !== 'bolt' || r.hold === 'weld' || !!r.fly)] },
+    { group: 'rods', fields: [n('sag', 0, 3), b('sagRidge', (r) => r.sag > 0), n('sagW', 0, 3), b('sagDiag', (r) => r.sag > 0 || r.sagW > 0), n('sagD', 8, 40, (r) => r.sag > 0 || r.sagW > 0), x('fly'), s('flySec', { when: (r) => !!r.fly })] },
+    { group: 'doors', fields: [x('doors'), s('jamb', { when: (r) => !!r.doors }), b('base', (r) => !!r.doors)] },
+  ],
   spiral: [
     { group: 'place', open: true, fields: [n('ox'), n('oy'), n('oz'), n('angle', -360, 360)] },
     { group: 'steps', open: true, fields: [c('rule', [...Object.keys(SPIRAL_RULES), 'none']), n('rise', 300, 20000), n('n', 0, 120), n('step', 10, 60), c('hand', ['1', '-1']), n('R', 400, 3000)] },
