@@ -2,13 +2,15 @@
 /**
  * bcf-from.js — issues (bcf-rec.js) made from what the app found, and the IFC GlobalIds of its pieces. No DOM.
  *
- *   idsOf(model, built) → { idOf(kind, id) → GlobalId, refOf(GlobalId) → { kind: 'part' | 'asm' | 'footing' | 'bolt' | 'rc', id, ref? (what to select) } | null, project }        the ids ifc.js writes
+ *   idsOf(model, built) → { idOf(kind, id) → GlobalId, refOf(GlobalId) → { kind: 'part' | 'asm' | 'footing' | 'bolt' | 'rc' | 'rcbar' | 'rchand', id, ref? (what to select) } | null, project }        the ids ifc.js writes
  *   partsOf(built, refs of the selection) → Set of part ids
  *   topicsFromClashes(clashes, { model, built, marks, by }) → [topic]      clashes: of clash.js, { a, b, aPart, bPart, depth, at, kind }; one for each pair of pieces, the deepest place first
  *   topicsFromProblems(problems, { model, built, by }) → [topic]            problems: build.js { ref, text, hard }
  * Their GUIDs come from the model and the pieces: made again, the same clash is the same issue and is not put in twice.
  */
 import { guidFor, guidSeed } from './ifc.js';
+import { placedGroups } from './rc/handbars.js';
+import { BARS } from './rebar.js';
 import { crc32 } from './zip.js';
 import { nodeName } from './model.js';
 import { t } from './i18n.js';
@@ -24,7 +26,11 @@ export function idsOf(model, built) {
   for (const f of model.state.footings) back.set(idOf('footing', f.id), { kind: 'footing', id: f.id });
   let far = null; const rest = () => { if (far) return far; far = new Map(); const no = new Map();   // bolts and concrete: worked out when something is not a part
     for (const b of built.bolts) { const by = b.conn || b.loose || b.stair, i = no.get(by) || 0; no.set(by, i + 1); far.set(guidFor(base + 'bolt' + by + ':' + i), { kind: 'bolt', id: by, ref: b.conn ? { kind: 'conn', id: b.conn } : b.stair ? { kind: 'stair', id: b.stair } : { kind: 'bolt', id: b.loose } }); }
-    for (const e of model.state.rc?.elements || []) far.set(guidFor(base + 'rc' + e.id), { kind: 'rc', id: e.id, ref: { kind: 'rc', id: e.id } }); return far; };
+    for (const e of model.state.rc?.elements || []) far.set(guidFor(base + 'rc' + e.id), { kind: 'rc', id: e.id, ref: { kind: 'rc', id: e.id } });
+    const said = (key, kind, id) => far.set(guidFor(base + key), { kind, id, ref: { kind, id } }), rc = model.state.rc, at = new Map();   // bars read from a file and placed by hand, corbels: the keys of ifc.js
+    for (const b of rc?.loose || []) said('loose' + b.id, 'rcbar', b.id); for (const c of model.state.corbels || []) if (c.host) said('rccorbel' + c.host.el + ':' + c.id, 'rc', c.host.el);
+    for (const g of placedGroups(rc?.placed || [], BARS, rc?.settings)) for (let k = 0; k < g.polys.length; k++) { const i = at.get(g.recId) || 0; at.set(g.recId, i + 1); said('hand' + g.recId + ':' + i, 'rchand', g.recId); }
+    return far; };
   return { idOf, refOf: (g) => back.get(g) || rest().get(g) || null, project: guidFor(base + 'project') };
 }
 

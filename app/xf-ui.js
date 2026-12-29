@@ -170,7 +170,7 @@ export function mountXf(ctx) {
       const r = edit(tr('xf.undo.array'), (tx) => arrayInto(tx, clip, xfs));
       if (!r) return;
       setSelection(r.refs);
-      const what = whatText({ members: r.members / xfs.length, footings: r.footings / xfs.length, stairs: r.stairs / xfs.length });
+      const what = whatText({ members: r.members / xfs.length, footings: r.footings / xfs.length, stairs: r.stairs / xfs.length, hand: (r.hand || 0) / xfs.length });
       print(said(what) + staysText(own) + (c.counts.plant ? ' ' + tr('app.copy.plant') : '') + ' ' + tr('xf.undo.hint'));
     }
     return f;
@@ -197,12 +197,12 @@ export function mountXf(ctx) {
     const fills = { what, x: mm(how.d?.[0] ?? 0), y: mm(how.d?.[1] ?? 0), z: mm(how.d?.[2] ?? 0), deg: String(how.deg ?? ''), about: how.about || '', line: how.line || '' };
     print(tr('xf.done.' + how.kind + (keep ? '.copy' : ''), fills) + r.notes.map((n) => ' ' + tr(n.key, { n: n.n })).join('') + staysText(refs) + alone + ' ' + tr('xf.undo.hint'));
   }
-  /** "2 members, 1 footing and 1 stair", from { members, footings, stairs, rc }; '' for nothing. */
-  function whatText({ members = 0, footings = 0, stairs = 0, rc = 0 }) {
-    const out = [members && tr('what.members', { n: members }), footings && tr('what.footings', { n: footings }), stairs && tr('app.count.stairs', { n: stairs }), rc && tr('app.count.rc', { n: rc })].filter(Boolean);
+  /** "2 members, 1 footing and 1 stair", from { members, footings, stairs, rc, hand }; '' for nothing. */
+  function whatText({ members = 0, footings = 0, stairs = 0, rc = 0, hand = 0 }) {
+    const out = [members && tr('what.members', { n: members }), footings && tr('what.footings', { n: footings }), stairs && tr('app.count.stairs', { n: stairs }), rc && tr('app.count.rc', { n: rc }), hand && tr('what.hand', { n: hand })].filter(Boolean);
     return [out.slice(0, -1).join(tr('app.count.sep')), ...out.slice(-1)].filter(Boolean).join(tr('what.and'));
   }
-  const moves = (refs) => refs.some((r) => ['member', 'footing', 'stair'].includes(r.kind));
+  const moves = (refs) => refs.some((r) => ['member', 'footing', 'stair', 'rchand'].includes(r.kind));
   /** The selected concrete elements and bars read from a file stay where they are: told, never left out in silence. */
   const staysText = (refs) => { const n = refs.filter((r) => r.kind === 'rc' || r.kind === 'rcbar').length; return n ? ' ' + tr('xf.note.concrete', { n }) : ''; };
 

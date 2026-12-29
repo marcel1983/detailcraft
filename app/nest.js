@@ -24,6 +24,7 @@ import { t } from './i18n.js';
 import { withUnits, lenText, sizeText, weightText, metersText, areaText, headText } from './dim-style.js';
 import { outlineArea } from './plate.js';
 import { spliceBars, spliceZones } from './nest-splice.js';
+import { nestSheets } from './nest-sheet.js';   // FX.1358
 
 const sum = (a) => a.reduce((s, v) => s + v, 0);
 
@@ -149,6 +150,20 @@ export function plateCutTable(built, marks, dims = null) {
 }
 
 /**
+ * FX.1358: the plate blanks on sheets: one row per sheet with each blank's mark and its corner from the sheet's lower left
+ * (header first). { table: [] when there are no plates, tooBig: [marks larger than the sheet], count }. A quick count for buying;
+ * the nests that are cut, on the shop's own sheets and to the true shape, are pnest-job.js.
+ */
+export function plateSheetTable(built, marks, { sheet = [3000, 1500], kerf = 3, trim = 0 } = {}, dims = null) {
+  if (dims) return withUnits(dims, () => plateSheetTable(built, marks, { sheet, kerf, trim }));
+  const res = nestSheets(plateRows(built, marks).map(({ r, p }) => ({ mark: r.mark, thickness: p.profile.t, material: p.material, w: p.length, h: p.profile.b, count: r.count })), { sheet, kerf, trim });
+  if (!res.sheets.length) return { table: [], tooBig: res.tooBig, count: 0 };
+  const rows = res.sheets.map((s, i) => [String(i + 1), sizeText(s.thickness), s.material, sizeText(s.w) + ' x ' + sizeText(s.h), String(s.items.length), (s.used * 100).toFixed(1),
+    s.items.map((p) => p.mark + ' @ ' + lenText(p.x) + ',' + lenText(p.y) + (p.turned ? ' ' + t('nest.sheet.turned') : '')).join('; ')]);
+  return { table: [['no', 'thickness', 'material', 'size', 'pieces', 'used', 'layout'].map((k) => headText(t('nest.sheet.' + k))), ...rows], tooBig: res.tooBig, count: res.sheets.length };
+}
+
+/**
  * The cut list as tables (header row first): summary per profile (pieces, bars to buy by stock length, bought, used,
  * waste) with a total row, every bar with its cuts and drop, and the shop splices ([] when there are none). Lengths in mm,
  * bought / used in m. A cut of a spliced member says which piece it is: b12 (1/2) 4200.
@@ -164,7 +179,7 @@ export function cutListTables(res, dims = null) {
     g.bars.forEach((b, i) => bars.push([g.profile, String(i + 1), sizeText(b.stock), b.cuts.map((c) => c.mark + (c.of ? ' (' + c.seg + '/' + c.segs + ')' : '') + ' ' + lenText(c.length)).join(' + '), lenText(b.drop), b.scrap ? t('nest.scrap') : t('nest.kept')]));
   }
   summary.push([t('nest.total'), '', String(sum(res.groups.map((g) => g.pieces))), String(res.totals.bars), m(res.totals.bought), m(res.totals.used), pc(res.totals.waste), '']);
-  const list = spliceList(res), splices = !list.length ? [] : [['mark', 'length', 'at', 'count'].map((k) => t('nest.splice.' + k)),
+  const list = spliceList(res), splices = !list.length ? [] : [['mark', 'length', 'at', 'count'].map((k) => headText(t('nest.splice.' + k))),
     ...list.map((r) => [r.mark, lenText(r.length), r.at.map((v) => lenText(v)).join(', '), String(r.count)]),
     [t('nest.total'), '', '', String(sum(list.map((r) => r.count * r.at.length)))]];
   return { summary, bars, splices };

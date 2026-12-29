@@ -71,6 +71,6 @@ for (const [what, params, o] of [
   const { m, out } = model(joint(W)); m.change('stub', (tx) => tx.updateMember(out.b, { attach: out.c })); const b = L.build(m.state), k = L.markParts(b); same(k.asmOf.get(out.b), out.c, 'the stub is in the column\'s assembly');
 }
 {   // the copy for 0.10: without what it does not know, and said
-  const { m } = model(joint({ ...RBS, preq: 1 })), b = L.build(m.state), old = Older.olderModel(m, { built: b, marks: L.markParts(b) }); same([JSON.parse(old.model.toJSON({ refs: false })).version, old.seismic], [8, 1], 'the copy is a file 0.10 reads, and one connection lost something');
+  const { m } = model(joint({ ...RBS, preq: 1 })), b = L.build(m.state), old = Older.olderModel(m, { built: b, marks: L.markParts(b) }); same([JSON.parse(old.model.toJSON({ refs: false })).version, old.seismic], [10, 1], 'the copy has the version of its plain settings (VERSION_CONN) and no longer that of a prequalified joint, and one connection lost something');
 }
 K.done();

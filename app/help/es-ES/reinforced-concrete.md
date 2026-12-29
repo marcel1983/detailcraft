@@ -2,7 +2,7 @@
 title: Detallar vigas, pilares, losas y muros de hormigón armado
 summary: Añada vigas, pilares, losas y muros de hormigón por rejilla, asígneles barras, estribos y cercos, compruebe solapes y anclajes según ACI 318-19 o EN 1992-1-1, y genere planos de taller y tablas de doblado.
 keywords: malla electrosoldada, paneles de malla, malla de alambre, malla, hormigón armado, armadura, refuerzo, viga, pilar, losa, muro, estribos, cercos, ganchos, solapes, empalme por solape, anclaje, longitud de anclaje, ld, ldh, lbd, recubrimiento, separación, refuerzos de hueco, huecos, parrillas, marcas de barra, tabla de doblado, lista de doblado, bbs, plano de taller, ACI 318, EN 1992, Eurocódigo 2, IfcReinforcingBar, importación IFC, volumen de hormigón, hormigón por pedir, metros cúbicos, m3, yardas cúbicas
-from: cfb9ec5e
+from: 2b6eb9b9
 ---
 
 La pestaña {{ui:Hormigón}} bajo la vista detalla las barras de vigas, pilares, losas y muros de hormigón. Usted indica los tamaños y las barras; DetailCraft coloca cada barra, la numera, comprueba los solapes, el anclaje, el recubrimiento y la separación frente a la cláusula de la que proceden, y la dibuja.
@@ -36,7 +36,7 @@ Seleccione el elemento (en la vista o por su nombre en la pestaña {{ui:Hormigó
 | Elemento | Lo que se indica |
 |---|---|
 | Viga | Ancho, canto, recubrimiento libre; barras superiores e inferiores (tamaño, número, recta o gancho de 90° en los extremos); barras laterales; estribos (tamaño, ganchos de 135° o 90°, la distancia del primero a la cara de apoyo, la longitud y separación de la zona de extremo, la separación entre ellos); longitudes de apoyo; longitudes de solape |
-| Pilar | Ancho, canto en sentido transversal, giro, recubrimiento; barras longitudinales en cada cara; cercos como los estribos; qué hacen las barras en la parte superior (solape con el pilar de encima, gancho en la losa o terminar) |
+| Pilar | Ancho, canto en sentido transversal, giro, recubrimiento; barras longitudinales en cada cara; cercos como los estribos; cercos entre las esquinas (ninguno, suplementarios según la regla, en todas las barras o en las que usted elija, u otros cercos cerrados); qué hacen las barras en la parte superior (solape con el pilar de encima, gancho en la losa o terminar) |
 | Losa | Espesor, tamaño, armado superior, recubrimientos; parrilla inferior y parrilla superior en cada dirección (tamaño y separación) o paneles de malla electrosoldada en cualquiera de las dos capas; barras en U alrededor de los bordes; refuerzos de hueco; huecos |
 | Muro | Espesor, recubrimiento, una o dos capas, barras horizontales y verticales (o paneles de malla electrosoldada en la cara próxima o lejana), barras en U en los extremos, barras verticales solapadas hacia arriba o no, refuerzos de hueco, huecos |
 
@@ -53,9 +53,11 @@ Junto a cada campo de separación, **Distribuir por** dice cómo se colocan las 
 - **Número a una separación**: ese número de barras a la separación escrita desde el inicio. Si no caben, el formulario dice cuántas caben y mientras tanto se usa la separación escrita.
 - **Separación libre mínima**: el mayor número de barras que caben con al menos esa separación libre entre ellas (se tiene en cuenta el diámetro de la barra). Si no caben ni dos barras, se usa la separación escrita y un mensaje lo indica.
 
-La línea **Resultado** muestra el número y la separación real, por ejemplo "7 barras a 183 mm". Cuando la losa o la viga cambian de tamaño, el número sigue la regla. Las comprobaciones de separación libre y de separación máxima usan la separación real, y la tabla de doblado muestra el peso de cada marca. La regla se guarda en el archivo solo cuando no es la separación máxima habitual. Colocar barras a mano en 3D o a lo largo de una trayectoria 3D todavía no está implementado.
+La línea **Resultado** muestra el número y la separación real, por ejemplo "7 barras a 183 mm". Cuando la losa o la viga cambian de tamaño, el número sigue la regla. Las comprobaciones de separación libre y de separación máxima usan la separación real, y la tabla de doblado muestra el peso de cada marca. La regla se guarda en el archivo solo cuando no es la separación máxima habitual.
 
-**Barras principales de viga.** Las barras superior e inferior de una viga tienen {{ui:Distribuir por}} junto al número: **Número escrito** (como antes) o **Separación libre mínima**. Con la separación libre, el número es la mayor cantidad de barras que caben a lo ancho dentro del recubrimiento y los estribos, contando el diámetro de la barra, y **Resultado** muestra por ejemplo "5 barras a 61 mm". Haga la viga más ancha y el número sube; la comprobación de separación libre, la longitud de solape y el peso de la tabla de doblado usan ese número y la separación real. Si no caben ni dos barras, se usa el número escrito y un mensaje lo indica. La regla se guarda solo cuando usted la elige; los archivos antiguos se abren tal como estaban. El número fijo y el número a una separación no se ofrecen para las barras principales de viga (el campo de número ya es eso).
+**Barras principales de viga.** Las barras superior e inferior de una viga tienen {{ui:Distribuir por}} junto al número: **Número escrito** (como antes), **Separación máxima**, **Número a una separación** o **Separación libre mínima**. Con la separación libre, el número es la mayor cantidad de barras que caben a lo ancho dentro del recubrimiento y los estribos, contando el diámetro de la barra, y **Resultado** muestra por ejemplo "5 barras a 61 mm". Haga la viga más ancha y el número sube; la comprobación de separación libre, la longitud de solape y el peso de la tabla de doblado usan ese número y la separación real. Si no caben ni dos barras, se usa el número escrito y un mensaje lo indica. La regla se guarda solo cuando usted la elige; los archivos antiguos se abren tal como estaban. Un número fijo no aparece aquí: es **Número escrito**.
+
+Con **Separación máxima**, escriba la separación entre centros de barras; se ponen las menos posibles que mantengan esa separación o menos a lo ancho, dentro del recubrimiento y los estribos, repartidas de lado a lado, y **Resultado** muestra por ejemplo "4 barras a 103 mm". Con **Número a una separación**, escriba el número y la separación: las barras quedan a esa distancia, entre centros, con el grupo centrado en el ancho. Si no caben (o solo se pide una), se conserva el número escrito de barras, repartidas a lo ancho, y la lista de comprobaciones dice por qué. Las dos valen para las barras superiores y las inferiores; la comprobación de separación libre, la longitud de solape, el dibujo de la sección y el peso de la tabla de doblado usan las barras tal como quedan colocadas.
 
 ## Solapes y anclajes
 
@@ -76,13 +78,23 @@ Las barras más largas que la {{ui:Longitud comercial de barra (mm)}} (12000 par
 - {{ui:Escalonados}}: una de cada dos barras solapa más adelante, a 1.3 longitudes de solape de su vecina, de modo que no solapan a la vez más de la mitad de las barras. La longitud de solape se calcula para esa proporción. En EN 1992-1-1 son ρ1 y α6 de 8.7.3 (la mitad de las barras: α6 = 1.41 en lugar de 1.5). En ACI 318-19 la proporción no cambia la longitud: la clase fijada en Ajustes se mantiene, y la Clase A queda a su elección solo cuando solapa como máximo la mitad de las barras y el acero dispuesto es al menos el doble del necesario (DetailCraft no conoce el acero necesario). La tabla de doblado enumera entonces las dos longitudes de corte con una marca cada una, y el peso cuenta todos los solapes.
 - {{ui:En posiciones}}: escriba los lugares de los centros de solape, en milímetros a lo largo del elemento desde su inicio (una viga desde su inicio, un pilar desde su base, una losa o un muro a lo largo de la barra desde el borde). Todas las barras solapan allí. También puede arrastrar un solape: véase abajo. Un lugar fuera de las barras o a menos de un solape de otro no se usa y se lista en las comprobaciones; si las piezas siguen siendo más largas que la longitud comercial, también se lista.
 
-**Arrastrar un solape en la vista.** Seleccione una viga; cada solape muestra un agarre (una bola naranja sobre la barra). Púlselo y arrastre a lo largo de la barra: el solape conserva su longitud y se mueve con el puntero, en pasos de 5 mm. Se detiene, y la línea de estado dice por qué, en una zona sin solapes (para esa capa), en el extremo de la barra o a una longitud de solape del siguiente solape. Al soltar, el plan de solapes pasa a {{ui:En posiciones}} con el nuevo lugar escrito en la lista, en un solo paso de deshacer. La lista contiene los lugares de los solapes de esa capa y se aplica a todas las barras de la viga, así que arrastrar un solape de un grupo escalonado hace que todas las barras solapen en esos lugares. Solo vigas; los pilares, las losas y los muros se cambian escribiendo los lugares. El agarre necesita una vista que no mire de frente a lo largo de la barra.
+**Arrastrar un solape en la vista.** Seleccione una viga; cada solape muestra un agarre (una bola naranja sobre la barra). Púlselo y arrastre a lo largo de la barra: el solape conserva su longitud y se mueve con el puntero, en pasos de 5 mm. Se detiene, y la línea de estado dice por qué, en una zona sin solapes (para esa capa), en el extremo de la barra o a una longitud de solape del siguiente solape. Hay un agarre por cada barra solapada, sobre la línea de la propia barra; acerque la vista para distinguir las vecinas. Un arrastre mueve solo el solape de esa barra, en un paso de deshacer. Mantenga pulsada {{key:Shift}} para llevar todas las barras de esa capa al lugar al que arrastra; la otra capa no cambia. Solo vigas: los pilares, las losas y los muros conservan una sola lista de lugares para el elemento, que se cambia escribiéndolos. El agarre necesita una vista que no mire de frente a lo largo de la barra.
+
+### Un solape para una sola barra {#a-lap-for-one-bar}
+
+Una viga guarda los lugares de sus solapes por capa (superior, inferior) y por barra. Una barra con lugares propios usa los suyos; si no, usa los de su capa; si no, decide el patrón elegido arriba. Así, una barra que usted arrastró se queda donde la puso cuando cambia el patrón, y las demás de un grupo escalonado se quedan donde estaban.
+
+En {{ui:Posiciones por capa y por barra}} (aparece con {{ui:En posiciones}}, o en cuanto una barra o una capa tiene lugares propios) escriba una lista para las barras superiores o las inferiores, o déjela vacía para usar la lista de arriba. Debajo se lista cada barra con lugares propios, con {{ui:Quitar}}, que la devuelve con su capa; {{ui:Igual para cada barra}} las quita todas en esa capa. Las barras se cuentan a lo ancho de la viga, desde 1.
+
+En una capa donde hay barras con lugares propios, o con {{ui:En posiciones}}, la longitud de cada solape sigue la proporción de barras de la capa solapadas a menos de una longitud de solape de él, y {{ui:Solapes y anclajes}} muestra la proporción cuando es menor del 100 %. En EN 1992-1-1 (8.7.3) una proporción menor da un solape más corto: una barra de cuatro solapada sola cuenta como el 25 %. En ACI 318-19 la proporción no cambia la longitud: se mantiene la clase elegida en Ajustes. Una longitud de solape que usted escribe se usa tal cual.
+
+Si reduce el número de barras, se descartan los lugares de las que ya no existen, y {{ui:Problemas}} dice cuáles. La nota desaparece cuando vuelve a cambiar los lugares de esa capa.
 
 {{ui:Marcar una zona sin solapes}} añade una zona (desde, hasta y las barras que cubre: todas, superiores o inferiores), para el centro de las barras inferiores de una viga o los extremos de un pilar. Los solapes quedan fuera de ella: un solape que toca una zona se mueve al lugar más cercano, en pasos de 25 mm, donde cada pieza sigue dentro de la longitud comercial. Un solape que no puede se lista en las comprobaciones con su lugar y se queda donde estaba. Una zona puede acercar los solapes de dos vecinos a menos de la distancia de escalonamiento.
 
 {{ui:Las barras solapadas se dibujan}} elige {{ui:Lado a lado}} (la pieza solapada queda a un diámetro de barra junto a la otra), {{ui:Una línea, con una marca en cada extremo del solape}} o {{ui:Una línea, con una marca de solape}}. Esto también fija dónde se sitúan las barras en la vista 3D y en el archivo IFC, y las marcas se dibujan en la vista y en el plano de taller; las longitudes de corte y los pesos no cambian.
 
-No cubierto: barras de vigas, losas y muros dobladas hacia un solape (las de pilares sí: vea [Barras de pilar bajo un pilar más estrecho](topic:reinforced-concrete#column-bars-under-a-narrower-column)), empalmes mecánicos y soldados, solapes en barras que siguen una curva o una forma libre.
+No cubierto: barras de vigas, losas y muros dobladas hacia un solape (las de pilares sí: vea [Barras de pilar bajo un pilar más estrecho](topic:reinforced-concrete#column-bars-under-a-narrower-column)), acopladores en las barras de los elementos de hormigón, empalmes soldados, solapes en las barras curvadas de los elementos de hormigón. Una barra colocada a mano admite [ganchos, piezas de extremo y quiebros](topic:reinforced-concrete#ends-cranks-flip-and-split), y tiene sus propios solapes, sea recta, doblada o curvada: vea [Solapes en barras colocadas](topic:reinforced-concrete#laps-on-placed-bars).
 
 **ACI 318-19** (SI): barras rectas en tracción 25.4.2.3 (la tabla, con ψt, ψe, ψg, λ), ganchos estándar 25.4.3.1 ([sus dos factores](topic:reinforced-concrete#the-two-factors-of-a-hook) según la tabla 25.4.3.2), barras en compresión 25.4.9.2, solapes en tracción 25.5.2.1 (Clase B, o Clase A en los ajustes), solapes en compresión 25.5.5.1 (con fy mayor de 550 MPa, no menos que el solape en tracción).
 
@@ -205,6 +217,79 @@ Un pilar igual de ancho que el de arriba conserva sus barras rectas, dibujadas e
 
 Con el Eurocódigo 2 las cifras siguen siendo las del ACI 318, y las comprobaciones lo dicen: no se comprueba lo que pide aquí el Eurocódigo 2.
 
+## Barras colocadas a mano, y juegos a lo largo de un trazado {#bars-placed-by-hand-and-sets-along-a-path}
+
+Elija {{ui:Colocar barra}} en la pestaña {{ui:Hormigón}}. En el panel de la derecha elija el tamaño de barra y la forma, escriba sus ramas (el dibujo las nombra como las columnas de la lista de barras; véase [Referencia de armadura](topic:rebar-reference#shapes)) y el recubrimiento libre.
+
+1. **Colocar.** Haga clic en una cara de un elemento de hormigón: la barra queda en el plano de esa cara, metida hacia dentro el recubrimiento más media barra. Un clic fuera del hormigón usa el nivel o el plano de rejilla elegido en {{ui:Dibujar sobre}}. Se ajusta a nodos, esquinas y bordes de hormigón y extremos de barra.
+2. **Girar.** Mueva el puntero para girar la barra en pasos de 15°, o escriba el ángulo. Haga clic, pulse {{key:Enter}} o elija {{ui:Fijar barra}}.
+
+Una barra de {{ui:Cualquier otro doblez}} se dibuja punto por punto sobre una cara o un plano; {{key:Enter}} la crea y {{key:Backspace}} quita el último punto. Un nodo al que se ajusta por encima o por debajo de la primera cara conserva su lugar en el espacio, así que la barra puede salirse de un plano.
+
+### Barras curvadas y fuera de un plano {#curved-bars-and-bars-out-of-one-plane}
+
+Con {{ui:Cualquier otro doblez}} elegido también puede escribir la barra, un punto en cada línea como `x, y, z, radio` en los ejes del modelo, y elegir {{ui:Crear barra}}. Los puntos están donde se cortarían las ramas rectas. `z` y el radio se pueden omitir, y `@` cuenta desde el punto anterior. El radio se mide hasta el eje de la barra; sin él, la esquina toma el doblez mínimo del tamaño de barra. Un radio grande hace una curva larga: una barra con 3000 mm rectos, un radio de 4000 mm que gira 60° y otros 3000 mm rectos se escribe `0, 0, 0`, luego `5309.4, 0, 0, 4000` y luego `7964.1, 4598.1, 0`. Se rechaza una barra que gira medio círculo o más en un solo punto: dé dos esquinas a ese doblez.
+
+En {{ui:Propiedades}} los mismos puntos aparecen en los ejes propios de la barra, con la tercera coordenada y el radio donde los tiene. Arrastre el agarre naranja de un punto para mover ese punto; se mueve en el plano que más de frente le queda, así que gire la vista para moverlo en otra dirección. El agarre del primer punto mueve toda la barra. Un radio menor que el doblez mínimo del tamaño se acepta y se indica en Propiedades.
+
+### Un juego a lo largo de un trazado {#a-set-along-a-path}
+
+Seleccione una barra colocada y elija {{ui:A lo largo de un trazado}}. Haga clic en los puntos del trazado, o escríbalos como `x, y, z` (`@dx, dy, dz` cuenta desde el punto anterior), y elija la regla: separación máxima, número fijo, número a una separación o separación libre mínima. Todas las barras y su número se ven antes de elegir {{ui:Crear juego}} o pulsar {{key:Enter}}.
+
+Cada barra queda perpendicular al trazado y gira con él. En una esquina ninguna queda a menos de media separación, salvo que la regla ponga una en la propia esquina (entonces toma el plano bisector). Con una separación máxima se añade una barra cuando hace falta para que no haya dos vecinas más separadas de lo que usted escribió. {{ui:Libre al inicio}} y {{ui:Libre al final}} acortan el tramo; {{ui:Lado del trazado}} pasa las barras al otro lado.
+
+### Cambiarlas {#changing-them}
+
+Seleccione una barra o un juego. {{ui:Propiedades}} contiene la marca, el tamaño, la forma, las ramas, el giro, el lugar o los puntos del trazado y la regla, y muestra el número de barras, la longitud de corte, la longitud total y el peso. Arrastre los agarres naranjas para mover un punto del trazado, o el lugar y el giro de una barra suelta. {{ui:Mover}}, girar, reflejar, copiar y {{ui:Borrar}} funcionan como con las demás piezas, y cada cambio es un paso de deshacer.
+
+Las barras colocadas aparecen en la lista de barras, en su CSV, en las hojas de doblado y en la exportación IFC, donde un juego es un solo grupo; DetailCraft vuelve a leer su propia exportación como barras colocadas. Un modelo que las contiene no se puede abrir con un DetailCraft anterior, que lo dice; un modelo con una barra curvada o fuera de un plano necesita un DetailCraft aún más nuevo. No se comprueba su recubrimiento ni su separación, y solo llevan solapes cuando usted lo pide.
+
+### Extremos, quiebros, Invertir y Dividir {#ends-cranks-flip-and-split}
+
+Seleccione una barra colocada o un juego: están en {{ui:Propiedades}}, en {{ui:Extremos}}, {{ui:Quiebros}} y {{ui:Dividir un juego}}, con los botones {{ui:Invertir}} y {{ui:Cambiar de lado}} entre ellos. Un cerco cerrado ya tiene sus ganchos y no admite extremos ni quiebros.
+
+**Extremos.** {{ui:Inicio}} y {{ui:Final}} admiten cada uno {{ui:Sin nada}}, {{ui:Gancho}}, {{ui:Roscado}}, {{ui:Acoplador}} o {{ui:Con cabeza}}. Un gancho es de 90, 135 o 180 grados. Su doblez empieza donde terminaba la barra, con el radio de doblez de su tamaño, así que las ramas que escribió quedan igual y el doblez y la cola se suman a la longitud de corte; el panel dice cuánto. Gira hacia la rama siguiente en una barra doblada, y hacia un lado en una recta ({{ui:Cambiar de lado}} lo cambia). La cola sale de la tabla de tamaños donde la tiene: barras principales de ACI 318-19 a 90 y 180 grados. Para 135 grados, y para EN 1992-1-1, la tabla no la tiene: escriba la cola. Mientras no lo haga, el doblez se dibuja sin cola y la longitud de corte no incluye ninguna.
+
+**Piezas de extremo.** Un extremo roscado (una longitud marcada), un acoplador (un manguito) y un extremo con cabeza (una placa cuadrada) toman las medidas que usted escribe. No hay medidas de ningún fabricante incorporadas: una medida en blanco se dibuja a partir del diámetro de la barra y aparece como "?" en la lista. Una pieza no cambia la longitud de corte salvo que escriba un {{ui:Margen de la longitud de corte (mm)}} (con un menos, para restar). La lista, su CSV y las hojas de doblado cuentan las piezas en filas propias, una por cada tipo, tamaño de barra y juego de medidas.
+
+**Quiebros.** {{ui:Añadir un quiebro}} pone dos dobleces opuestos, con el radio de doblez de la barra, que la desplazan de lado el {{ui:Desplazamiento (mm)}} a lo largo de la {{ui:Longitud (mm)}}; el resto sigue paralelo. {{ui:A, desde el inicio (mm)}} lo sitúa, y también el agarre sobre la barra. Un quiebro debe quedar en un tramo recto, separado de los demás dobleces y de los extremos. Su inclinación no puede pasar de 1 en 6 (una regla de detallado habitual que DetailCraft aplica) salvo que marque {{ui:Permitir más inclinación que 1 en 6}}. Los quiebros pueden desplazar en el plano de la barra o perpendicularmente a él. Un quiebro nuevo empieza con un desplazamiento del doble del diámetro de la barra en diez veces esa longitud (una inclinación de 1 en 10), a 1000 mm del inicio donde hay sitio; cambie sus números a lo que necesite. Una barra admite 8 quiebros como máximo.
+
+Los dobleces de un quiebro cuentan como dobleces para los solapes: un solape se mantiene a la misma distancia de ellos que de cualquier doblez. Para quebrar una barra de un solape de modo que quede al lado de la otra, ponga un desplazamiento de más o menos un diámetro de barra, sitúe el quiebro justo antes del solape y marque {{ui:En un solape: solo se quiebra el tramo anterior}}. El otro tramo se queda entonces en la línea, y a los tramos de ese solape no se les suma el desplazamiento del dibujo lado a lado.
+
+**Invertir y Cambiar de lado.** {{ui:Invertir}} intercambia el inicio y el final: los ganchos y las piezas pasan al otro extremo, mientras la barra, sus quiebros y sus solapes se quedan donde están. {{ui:Cambiar de lado}} pasa una barra doblada al otro lado de su línea. Los dos funcionan en una barra o en todo un juego y son un paso de deshacer.
+
+**Dividir un juego.** Escriba el número de la barra en {{ui:El segundo juego empieza en la barra}}, o una distancia en {{ui:o en un punto del trazado (mm)}}, y elija {{ui:Dividir un juego}}. El juego se convierte en dos. No se mueve ninguna barra ni ningún solape, y después cada juego se edita por separado. Cuando una mitad no se puede describir con la regla que tenía, su regla dice {{ui:Lugares conservados de la división}} hasta que elija otra. Deshacer los vuelve a unir.
+
+**Planos e IFC.** Los ganchos y los quiebros forman parte de la línea de la barra en todas las vistas, en los planos y en el archivo IFC. Una barra con extremos o quiebros tiene filas propias en la lista, con su forma dibujada. En el archivo IFC cada pieza es un elemento propio, vinculado a su barra, con las medidas escritas como propiedades; DetailCraft las vuelve a leer con la barra. Un modelo que usa algo de esto necesita un DetailCraft más nuevo.
+
+### Solapes en barras colocadas {#laps-on-placed-bars}
+
+Una barra colocada o un juego más largos que la {{ui:Longitud comercial de barra (mm)}} se pueden cortar y solapar, sea cual sea su forma. Selecciónelos y ponga {{ui:Solapes}} en {{ui:Se calcula}} o {{ui:A mano}}; {{ui:Ninguno}} la deja de una pieza, como nace una barra nueva.
+
+**Dónde puede ir un solape.** Un solape va en un tramo recto, o en una curva cuyo radio sea al menos el número de diámetros de barra de {{ui:Solapes en curvas desde un radio de (diámetros de barra)}} (20 al empezar), en parte o por completo. Se mantiene lejos de todo doblez más cerrado el número de diámetros de {{ui:Sin solapes a menos de (diámetros de barra) de un doblez}} (5 al empezar). No se usa la regla de ninguna norma para solapes en barras curvadas: la longitud de solape es la de una barra recta. Estos dos ajustes y la longitud comercial están en la pestaña {{ui:Hormigón}} y valen para todo el modelo: cambiar cualquiera de ellos mueve los solapes y cambia los tramos de todas las barras solapadas.
+
+**Se calcula.** DetailCraft usa el menor número de solapes que mantiene cada tramo dentro de la longitud comercial, repartidos tan por igual como permiten los dobleces. Si un tramo recto es demasiado corto para un solape y la barra no se puede cortar sin él, los solapes se rechazan: el mensaje nombra el tramo por su número y da su longitud, y la barra queda de una pieza.
+
+**Longitud de solape.** Sale de la norma de diseño, redondeada hacia arriba a 25 mm, con el recubrimiento, la separación libre y {{ui:Barra superior}}. El recubrimiento es el que se escribió al colocar la barra en una cara; si no, el de una barra inferior de viga (50 mm). La separación libre es la del juego. Puede escribir cualquiera de los dos. La nota bajo las opciones dice qué se usó. En EN 1992-1-1 la longitud depende también de la proporción de barras solapadas en una sección; en ACI 318-19, no.
+
+**A mano.** Arrastre el agarre de un solape a lo largo de la barra en la vista. Se detiene a la distancia libre de un doblez, en el extremo de la barra y en el siguiente solape. Un arrastre mueve solo el solape de esa barra; mantenga {{key:Shift}} para moverlo en todas las de un juego. Cada arrastre es un paso de deshacer. También puede escribir los centros de los solapes, medidos a lo largo de la barra desde su primer extremo: entonces los toman todas las de un juego. Un lugar escrito demasiado cerca de un doblez pasa al lugar permitido más próximo. Un tramo más largo que la longitud comercial se indica bajo los solapes.
+
+**Juegos.** {{ui:Solapadas en una sección}} en {{ui:La mitad de las barras}} separa los solapes de las barras vecinas 1.3 longitudes de solape, de modo que alternan entre dos secciones.
+
+**Los tres dibujos.** {{ui:Dibujar como}} elige {{ui:Lado a lado}} (la segunda barra de cada solape queda a un diámetro al lado de la primera, en el plano de la barra o perpendicular a él), {{ui:Rayas}} o {{ui:Marca de solape}}. Vale en 3D, en las vistas, en el archivo IFC y en el plano: {{ui:Planos de armado}} tiene una hoja por cada barra o juego solapado.
+
+**Lista e IFC.** Cada tramo es una línea con su propia forma y longitud de corte, con una letra tras la marca de la barra (a, b, c). Juntos, los tramos miden lo que la barra más sus solapes. En el archivo IFC cada tramo es su propia barra de armado.
+
+**Barras curvadas y fuera de un plano.** Cada tramo tiene el radio de la curva en la que está; la segunda barra de un solape en curva se dibuja con un radio un diámetro mayor o menor, y en una barra fuera de un plano se desplaza en el plano de las ramas en el solape. Las rayas y las marcas de solape cruzan la barra por donde pasa. La lista da el radio y dice {{ui:no está en un plano}} en la columna {{ui:Se usa en}}, y mantiene separados los tramos que solo difieren en un radio o en el giro fuera del plano. Las hojas de doblado dibujan la forma real de ese tramo con sus radios, con dos vistas cuando no está en un plano; una barra solapada fuera de un plano también tiene su hoja en dos vistas: el plano de sus primeras ramas y una vista perpendicular a él.
+
+**Una barra leída de un archivo.** Seleccione una o varias barras que llegaron de un archivo IFC y elija {{ui:Convertir en barra colocada}}. Cada una pasa a ser una barra de dobleces libres, conserva sus puntos, sus radios de doblez y su marca, y después se puede editar y solapar. Una barra cuyo tamaño no está en la tabla queda como se leyó.
+
+**Límites.** Una barra colocada son ramas rectas unidas por dobleces circulares; no se pueden colocar splines ni espirales. Las longitudes de corte son las del eje. Donde un solape no cabe, {{ui:Propiedades}} dice por qué; no aparece en {{ui:Problemas}}. Un juego muestra agarres solo para sus primeros 200 solapes. La segunda barra de un solape lado a lado no se comprueba contra las caras del hormigón.
+
+## Extremos rebajados y ménsulas en los elementos {#dapped-ends-and-corbels-on-members}
+
+Un extremo de viga puede llevar un [extremo rebajado](topic:dapped-ends) y una cara de pilar, una [ménsula](topic:corbels), colocados desde sus propias pestañas. El elemento se dibuja entonces con el rebaje o la ménsula, sus barras entran en la lista de barras, en la hoja del elemento y en la exportación IFC, y una viga cuyo talón descansa sobre la placa de una ménsula queda vinculada a ella (el asiento). Copiar y pegar lleva un elemento de hormigón junto con lo que tiene colocado.
+
 ## Las comprobaciones
 
 Cada comprobación que falla aparece en el panel de Problemas de la aplicación (origen {{ui:Comprobaciones de armado}}) y en la lista {{ui:Comprobaciones}} del elemento:
@@ -217,7 +302,7 @@ Cada comprobación que falla aparece en el panel de Problemas de la aplicación 
 | Armadura mínima de vigas | 9.6.1.2 | 9.2.1.1 (1) |
 | Barras laterales de vigas de más de 900 mm de canto | 9.7.2.3 | no se comprueba |
 | Cuantía de pilares, número de barras | 10.6.1.1, 10.7.3.1 | 9.5.2 |
-| Cercos: separación, tamaño, cercos suplementarios | 25.7.2.1, 25.7.2.2, 25.7.2.3 | 9.5.3 (1), (3), (4) |
+| Cercos: separación, tamaño, cercos suplementarios | 25.7.2.1, 25.7.2.2, 25.7.2.3 | 9.5.3 (1), (3), (4), (6) |
 | Losas: separación, armadura mínima | 7.7.2.3, 24.4.3.2 | 9.3.1.1 |
 | Muros: separación, armadura mínima, dos capas | 11.7.2.1, 11.7.3.1, 11.6.1, 11.7.2.3 | 9.6.2, 9.6.3 |
 | Solapes, anclajes | como arriba | como arriba |

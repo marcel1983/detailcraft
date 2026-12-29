@@ -11,7 +11,7 @@
  * Fits are worked out for end plates (plate width against the column flange or the space between flanges, bolt gauge against the flange,
  * the column stiffeners); the other types take the numbers as they are.
  */
-import { SIGNED_KEYS, maxStiffClip, stiffFull, findJoints } from './connections.js';
+import { SIGNED_KEYS, renamedParams, maxStiffClip, stiffFull, findJoints } from './connections.js';
 import { usesSeismic } from './conn-seismic.js';
 import { cleanSlots } from './conn-slots.js';
 import { newerConn } from './sixteen.js';
@@ -31,14 +31,14 @@ export function cleanTemplate(x) {
   if (!x || typeof x !== 'object' || !Object.hasOwn(DEFAULTS_OF, x.type) || kindHas(x, 'byOwn')) return null;
   const name = text(x.name, NAME_MAX);
   if (!name) return null;
-  const base = DEFAULTS_OF[x.type], params = {};
+  const base = DEFAULTS_OF[x.type], params = {}, given = renamedParams(x.type, x.params, true);   // a file of 0.17
   for (const k of Object.keys(base)) {
-    const v = x.params?.[k];
+    const v = given?.[k];
     if (typeof base[k] === 'number') { const n = Number(v); params[k] = v !== undefined && v !== null && v !== '' && Number.isFinite(n) && n >= (SIGNED_KEYS.has(k) ? -10000 : 0) && n <= 10000 ? r3(n) : base[k]; }
     else params[k] = text(v === undefined ? base[k] : v, 30) || base[k];
   }
   for (const [k, d] of Object.entries(newParams(x.type))) {   // those a connection has only once they are set
-    const v = x.params?.[k];
+    const v = given?.[k];
     if (v === undefined || v === null || v === '') continue;
     const to = typeof d === 'number' ? Number(v) : text(v, 30);
     if (typeof d === 'number' ? Number.isFinite(to) && to >= (SIGNED_KEYS.has(k) ? -10000 : 0) && to <= 10000 && to !== d : to !== d) params[k] = typeof d === 'number' ? r3(to) : to;

@@ -1,13 +1,13 @@
 ---
 title: Ángulos de alma
-summary: Una el alma de una viga a un pilar o al alma de otra viga con uno o dos ángulos, atornillados o soldados a la viga en el taller y atornillados al apoyo en obra.
+summary: Una el alma de una viga a un pilar o al alma de otra viga con uno o dos ángulos, atornillados o soldados a la viga en el taller y atornillados o soldados al apoyo en obra.
 section: tasks
 order: 31
-keywords: viga a viga, viga principal, corte, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, conectar
-from: baeac16a
+keywords: viga a viga, viga principal, corte, ángulo de alma, ángulos de alma, doble ángulo, ángulo simple, ángulo de conexión, conexión simple, conexión de alma, conexión a cortante, atornillado, soldado, soldadura de obra, soldadura en campo, conectar
+from: 894905bb
 ---
 
-Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en el pilar. Se fijan a la viga en el taller, con tornillos o una soldadura, y se atornillan al pilar en obra. DetailCraft coloca los ángulos, corta la viga hacia atrás, taladra cada agujero, añade los tornillos y la soldadura, y avisa de las distancias al borde y del ajuste.
+Los ángulos de alma son ángulos cortos en el alma de una viga: un ala se apoya en el alma y la otra en el pilar. Se fijan a la viga en el taller, con tornillos o una soldadura, y al pilar en obra, con tornillos o una soldadura. DetailCraft coloca los ángulos, corta la viga hacia atrás, taladra cada agujero, añade los tornillos y las soldaduras, y avisa de las distancias al borde y del ajuste.
 
 ## Dónde funciona
 
@@ -42,8 +42,10 @@ Los números con los que empieza son un punto de partida, no un cálculo.
 | Línea de tornillos en la viga, desde el pilar | 60 | Desde el talón del ángulo |
 | Línea de tornillos en el pilar, desde el alma de la viga | 65 | Desde el talón del ángulo. Con dos ángulos los tornillos quedan a 2 × esto + el alma de separación |
 | Hasta el alma de la viga | Atornillado en el taller | O soldado: entonces esa ala no lleva agujeros |
-| Tamaño de la soldadura en ángulo | 6 | Cuando se suelda |
+| Al apoyo | Atornillado en obra | O soldado, en obra o en el taller: entonces esa ala y el pilar no llevan agujeros ni tornillos, y la línea de tornillos en el pilar no se usa. Véase [soldado al apoyo](topic:clip-angles#at-a-rectangular-tube-column) |
+| Tamaño de la soldadura en ángulo | 6 | De la soldadura a la viga y de la soldadura al apoyo |
 | Taladros rasgados en las alas del pilar, longitud | 0 | Longitud total de los taladros de los angulares en esas alas, rasgados en horizontal para ajustar la viga de lado en obra; el ancho es el diámetro del taladro. 0 = redondos. Los taladros del pilar quedan redondos |
+| Dirección de los rasgados | A lo largo de la viga | Hacia dónde van esos agujeros: en horizontal (la viga se puede ajustar de lado) o de arriba abajo (se puede ajustar su altura). Elija un paso mayor que el agujero rasgado cuando van de arriba abajo |
 
 ## Unión apoyada (asiento y angular superior)
 
@@ -85,8 +87,12 @@ Elija {{ui:Perfiles T}} en el menú {{ui:Más}} del grupo {{ui:Conectar}}. Un pe
 
 ## Conviene saber
 
-- Los ángulos se envían con la viga: están en su conjunto, su plano y su peso. Sus marcas de pieza empiezan por a, y los dos de una pareja son la misma pieza. La [lista de corte](topic:cut-list) los corta de barras.
+- Los ángulos se envían con la viga: están en su conjunto, su plano y su peso; si se sueldan al apoyo en el taller, están en los del apoyo. Sus marcas de pieza empiezan por a, y los dos de una pareja son la misma pieza. La [lista de corte](topic:cut-list) los corta de barras.
 - Los tornillos de la viga se marcan como montados en el taller en el plano de conjunto y se dejan fuera de los tornillos de obra en las [hojas de uniones en obra](topic:drawings).
+- Soldado al pilar, cada ángulo lleva un cordón en ángulo a lo largo del borde exterior de su ala. Su longitud es la del ángulo más un retorno corto en cada extremo, igual al tamaño de la soldadura; los retornos no se dibujan. La hoja de uniones de obra muestra una soldadura de obra con su bandera.
+- A una unión soldada en obra no se le añaden tornillos de montaje: indique en obra cómo se sujeta la viga mientras se suelda.
+- Donde dos vigas llegan a las dos caras del alma de un pilar, suelde las dos uniones al pilar, o atornille las dos por los mismos agujeros. Con una soldada y otra atornillada, los tornillos que atraviesan el alma pueden chocar con el ángulo soldado, que no tiene agujeros para ellos; la comprobación de interferencias lo indica.
+- Un aviso indica cuándo no hay sitio para la soldadura junto al ángulo en el ala o el alma del pilar, o cuándo el ángulo pasa del extremo del pilar. También indica cuándo el ángulo mide menos de cuatro veces el tamaño de su soldadura. El tamaño de la soldadura lo comprueba [Constructibilidad](topic:constructability).
 - En el [análisis de pórticos](topic:frame-analysis) el extremo de la viga está articulado, como con una cartela de cortante.
 - DetailCraft no comprueba la resistencia, y la comprobación EN de conexiones no cubre los ángulos de alma. Los avisos usan los mínimos de la norma del proyecto para distancias al borde y paso, AISC 360-22 o EN 1993-1-8 ([Separación de tornillos y distancias al borde](topic:constructability#bolt-spacing-and-edge-distances)), y dicen cuándo una línea de tornillos está demasiado cerca del talón del ángulo o cuándo los ángulos no encajan en la viga o en el pilar.
 - Los tornillos de las dos alas están a las mismas alturas. Ejecute [Constructibilidad](topic:constructability) para ver si una llave llega a ellos, y mueva una línea de tornillos si no llega.

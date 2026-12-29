@@ -25,7 +25,8 @@ export function boltHomes(state, built, pieces) {
   for (const b of built.bolts) { const p = inShop.get(b) || (b.conn ? ofConn(b.conn) : b.stair ? [...(by.get(b.stair) || [])].reduce((a, q) => (!a || q.kg > a.kg ? q : a), null) : null); if (p) of.set(b, p.id); else lost.push(b); }
   if (lost.length) {
     const want = new Set(lost), through = new Map(); for (const q of boltedHoles(built, (b) => want.has(b))) { const p = home.get(q.part.id); if (p) (through.get(q.bolt) || through.set(q.bolt, new Set()).get(q.bolt)).add(p); }
-    for (const b of lost) { const p = light([...(through.get(b) || [])]); if (p) of.set(b, p.id); else none++; }
+    const tied = new Map((state.bolts || []).filter((b) => b.on).map((b) => [b.id, b.on]));   // one that goes with a plate and is in no hole of it
+    for (const b of lost) { const p = light([...(through.get(b) || [])]) || home.get(tied.get(b.loose)); if (p) of.set(b, p.id); else none++; }
   }
   const out = { of, none }; KEPT.set(built, out); return out;
 }
@@ -34,7 +35,7 @@ export function partOf({ state, built, marks }, ids, homes) {
   const want = new Set(ids), inIt = (id) => want.has(marks.asmOf.get(id)), some = (rows) => rows.map((r) => { const own = r.ids.filter(inIt); return own.length === r.ids.length ? r : { ...r, ids: own, count: own.length }; }).filter((r) => r.count);
   const keep = (map) => (map ? new Map([...map].filter(([id]) => inIt(id))) : map);
   const part = { ...built, parts: built.parts.filter((p) => inIt(p.id)), bolts: built.bolts.filter((b) => want.has(homes.of.get(b))), welds: built.welds.filter((w) => w.between.some(inIt)), studs: keep(built.studs), footings: [], ...(built.forms ? { forms: { ...built.forms, rods: keep(built.forms.rods) } } : {}) };
-  return { state: { ...state, footings: [], ...(state.spotWelds ? { spotWelds: state.spotWelds.filter((s) => inIt(s.on)) } : {}) }, built: part, marks: { ...marks, parts: some(marks.parts), assemblies: some(marks.assemblies), all: marks } };
+  return { state: { ...state, footings: [], ...(state.spotWelds ? { spotWelds: state.spotWelds.filter((s) => inIt(s.on)) } : {}), ...(state.edgeWelds ? { edgeWelds: state.edgeWelds.filter((w) => inIt(w.on)) } : {}) }, built: part, marks: { ...marks, parts: some(marks.parts), assemblies: some(marks.assemblies), all: marks } };
 }
 
 export function sheetsOfPart(part, drawings, shopDrawings) {

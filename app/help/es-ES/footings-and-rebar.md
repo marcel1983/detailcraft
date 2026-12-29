@@ -2,7 +2,7 @@
 title: Colocar zapatas con armadura
 summary: Colocar zapatas rectangulares con sus parrillas, pedestales y barras de arranque, comprobarlas y sacar sus planos de armado y la tabla de doblado.
 keywords: zapata, zapata aislada, zapata combinada, zapata corrida, pedestal, enano, parrilla superior, solape, longitud comercial, horquilla, plano de armado, cuadro de zapatas, cimentación, armadura, barras, losa de cimentación, arranques, espigas, tabla de doblado, lista de barras, hormigón, ganchos, recubrimiento
-from: 375ce7ca
+from: 9d07261d
 ---
 
 Este tema trata de zapatas rectangulares bajo un pilar o varios. Las vigas, los pilares, los forjados y los muros se tratan en [Detallar hormigón armado](topic:reinforced-concrete). Cada zapata lleva una parrilla inferior en ambos sentidos y, si lo desea, barras de arranque que salen hacia arriba desde ella. Una zapata ya colocada también puede tener pedestales, parrilla superior, barras solapadas y arranques para más pilares. Las barras son de tamaños US #3 a #11 o métricas BS 4449 H8 a H40.
@@ -97,7 +97,7 @@ Un modelo con algo de esto se guarda para esta versión en adelante; {{ui:Guarda
 
 Las barras idénticas (mismo tamaño, forma y dimensiones al milímetro) comparten una marca de barra en todas las zapatas. Las marcas se escriben `<número de barra>F<n>`: 5F1, 5F2 para barras #5, 6F1 para la primera barra #6, y así sucesivamente. Las zapatas con el mismo tamaño, hormigón, parrilla y arranques comparten una marca de zapata: F1, F2 …
 
-1. Abra la pestaña {{ui:Tabla de doblado}} en la parte inferior. Cada fila es una marca de barra: tamaño, forma, dimensiones A, B y C, cantidad, longitud de corte, longitud total, masa por metro, peso de cada una, peso total y uso de la barra.
+1. Abra la pestaña {{ui:Tabla de doblado}} en la parte inferior. Cada fila es una marca de barra: tamaño, forma, dimensiones A, B y C, cantidad, longitud de corte, longitud total, volumen de acero, masa por metro, peso de cada una, peso total y uso de la barra. Debajo de las barras hay una línea de total por cada tamaño de barra y el total general. Consulte [Columnas de la tabla de doblado](topic:rebar-reference#bending-schedule-columns).
 2. Elija {{ui:Descargar CSV}} en la pestaña, o {{ui:Doblado}} en el menú {{ui:Más}} del grupo {{ui:Salida}}, para `<name> bending schedule.csv`.
 
 Las columnas que siguen, una tabla por elemento y el [plan de corte](topic:reinforced-concrete#cut-the-bars-from-the-lengths-that-are-sold) son iguales para todo el hormigón del proyecto.

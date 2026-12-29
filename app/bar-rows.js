@@ -3,8 +3,8 @@
  * bar-rows.js — the bars of the whole structure told by where they go: by element, by phase, by size and steel to buy. No DOM. mm, kg.
  *
  *   barPlaces(state, schedule, { footingMark, labels }) → [{ label, kind, phase, pieces, bars: [{ row, n }] }]
- *       in the model's order: the footings (pedestals, starters and top mats with them; those of one mark and one phase together, `pieces` of them), each beam, column, slab and wall, and the bars read
- *       from a file by the element their file names. phase: null for a bar from a file that is in no phase. Every bar of the schedule is in one place and only one: the sum of n is each row's count.
+ *       in the model's order: the footings (pedestals, starters and top mats with them; those of one mark and one phase together, `pieces` of them), each beam, column, slab and wall, the bars
+ *       placed by hand, and the bars read from a file by the element their file names. phase: null for a bar from a file that is in no phase. Every bar of the schedule is in one place and only one: the sum of n is each row's count.
  *   placeNames(places) → (row) → [label], ' × 3' after the mark of a footing that stands three times        barNames({ state, marks, built }, schedule) → the same from what the window holds
  *   fewNames(list, most) → 'C1, C2 and 14 more'
  *   placeRows(places) → rows of the schedule's shape with the count and the weight of those places alone (a phase)
@@ -31,6 +31,12 @@ export function barPlaces(state, schedule, { footingMark = null, labels = null }
     for (const { group, mark } of schedule.byElement?.get(e.id) || []) put(p, rest.get(mark), group.count);
     if (p.bars.length) out.push(p);
   }
+  const hand = new Map();   // the bars placed by hand of one phase together
+  for (const { group, mark } of schedule.byElement?.get('placed') || []) {
+    const phase = group.phase || 1; let p = hand.get(phase);
+    if (!p) { p = { label: t('rc.role.hand'), kind: 'placed', phase, pieces: 1, bars: [] }; hand.set(phase, p); out.push(p); }
+    put(p, rest.get(mark), group.count);
+  }
   const phases = new Map((state.rc?.loose || []).map((b) => [b.id, b.phase || null])), loose = new Map();   // one by one: bars of one group may be in different phases
   for (const { group, mark } of schedule.byElement?.get('loose') || []) for (const id of group.ids) {
     const label = group.hostName || t('bar2.list.from-file'), phase = phases.get(id) ?? null, key = label + '|' + phase; let p = loose.get(key);
@@ -42,7 +48,7 @@ export function barPlaces(state, schedule, { footingMark = null, labels = null }
 
 export function placeNames(places) {
   const out = new Map(), key = (row) => row.mark + '|' + (row.kind === 'footing');   // by its mark: a row may be a copy; a mark from a file may be one a footing has too
-  for (const p of places) for (const { row } of p.bars) { const k = key(row), l = out.get(k) || out.set(k, new Map()).get(k); l.set(p.label, p.kind === 'loose' ? 1 : (l.get(p.label) || 0) + p.pieces); }
+  for (const p of places) for (const { row } of p.bars) { const k = key(row), l = out.get(k) || out.set(k, new Map()).get(k); l.set(p.label, /^(loose|placed)$/.test(p.kind) ? 1 : (l.get(p.label) || 0) + p.pieces); }
   return (row) => [...(out.get(key(row)) || [])].map(([name, n]) => (n > 1 ? name + ' × ' + n : name));
 }
 /** The same from what the window holds: { state, marks, built }. */

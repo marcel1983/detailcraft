@@ -2,7 +2,7 @@
 title: Unir vigas a pilares con chapas de testa
 summary: Añada chapas de testa atornilladas donde una viga llega a un ala o alma de pilar, ajuste la placa, los tornillos y la soldadura, y copie la unión a todas las juntas similares.
 keywords: chapa de testa, unión a momento, unión atornillada, junta, tornillos, soldadura, chapa prolongada, enrasada, similar, copiar unión, componente
-from: a06db761
+from: 50ee623c
 ---
 
 Una unión con chapa de testa suelda una placa al extremo de la viga y la atornilla al ala o al alma del pilar. DetailCraft coloca la placa, corta la viga hacia atrás, taladra agujeros coincidentes en la placa y en el ala del pilar, añade los tornillos y la soldadura, y comprueba las distancias a borde y las separaciones.
@@ -70,7 +70,8 @@ Bajo los ajustes ve lo que hace la unión:
 
 - La viga se corta hacia atrás la mitad del canto del pilar (en un alma: la mitad del espesor del alma) más el espesor de la placa, de modo que la placa se apoye en la cara.
 - La altura de la placa es el canto de la viga más las dos prolongaciones.
-- Longitud del tornillo = agarre (espesor de placa + espesor del ala o alma del pilar) + las arandelas + lo que piden la tuerca y la rosca, hasta la siguiente longitud que se vende ([Longitud de los tornillos](topic:bolt-lengths)).
+- Longitud del tornillo = agarre (espesor de placa + espesor del ala o alma del pilar) + las arandelas + lo que piden la tuerca y la rosca, hasta la siguiente longitud que se vende ([Longitud de los tornillos](topic:bolt-lengths)), salvo que escriba {{ui:Longitud de los tornillos}}.
+- {{ui:Espacio entre las dos mitades de las filas}}: si lo escribe, un número par de filas se coloca en dos mitades, por ejemplo alrededor de las dos alas; con 0 todas quedan a distancias iguales. La comprobación EN no cubre filas en dos grupos.
 - La longitud de soldadura mostrada es el perímetro de la sección de la viga.
 
 ### Avisos

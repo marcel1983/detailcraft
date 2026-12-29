@@ -30,6 +30,7 @@ import { sheetSteps, undoKey } from './sheet-undo.js';
 import { drawOptions } from './sheet-state.js';
 import { mountRules } from './dim-rules-ui.js';
 import { mountSheetGen, heldMarks, askUnbuilt } from './sheet-gen-ui.js';
+import { sheetGenOn } from './sheet-gen.js';
 import { sheetPicture } from './title-ui.js';
 import { withUnits, dimStyle, lenText, plateText } from './dim-style.js';
 import { ROLLED } from './roll-sheet.js';
@@ -233,7 +234,9 @@ export function mountDrawings(ctx) {
   /** What the part drawings are made with. ctx.shopInfo: part-sheets-ui.js tries the small parts with the same. */
   function shopInfo(state = ctx.model.state, set = ctx.settings) {
     const date = localDay();
-    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => x.between.includes(part.id) && !skip?.(x)); return w ? shopWeldText(w) : ''; };
+    // clip angles welded to the column on site: no shop weld of the angle. A project whose sheets are written the older way keeps the line it was issued with
+    const onSite = (x) => x.field && x.whereKey === 'sj.weld.ca-toe' && sheetGenOn(state);
+    const weld = (part, skip = null) => { const w = ctx.built.welds.find((x) => !onSite(x) && x.between.includes(part.id) && !skip?.(x)); return w ? shopWeldText(w) : ''; };
     const o = opts(state, set);
     return { state, model: state.name, date, paper: o.paper, block: o.block, office: ctx.office(o.block), dims: o.dims, issues: state.issues, weld };
   }

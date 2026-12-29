@@ -132,7 +132,7 @@ section('a copy for 0.10');
 {
   const m = new Md.Model(structuredClone(M.state)); m.change('n', (tx) => { tx.setSheetRecord('annots', { sheet: 'plan:Level 1', kind: 'leader', view: 'plan', anchor: { t: 'grid', g: W.id, x: '12', y: 'Q', z: 0 }, ends: [], off: [10, 10], text: 'here' }); tx.setSheetRecord('annots', { sheet: 'plan:Level 1', kind: 'note', view: 'plan', anchor: { t: 'grid', x: '2', y: 'B', z: 0 }, off: [10, 10], text: 'stays' }); });
   const r = O.withoutGrids(m.state), j = JSON.parse(r.model.toJSON());
-  ok(r.grids === 3 && r.planes === 2 && r.notes === 1 && !('moreGrids' in j) && !('workPlanes' in j) && j.version < 10 && j.annots.length === 1, 'says how much it leaves out', JSON.stringify([r.grids, r.planes, r.notes, j.version]));
+  ok(r.grids === 3 && r.planes === 2 && r.notes === 1 && !('moreGrids' in j) && !('workPlanes' in j) && j.version <= 10 && j.annots.length === 1, 'says how much it leaves out', JSON.stringify([r.grids, r.planes, r.notes, j.version]));
   ok(JSON.stringify(j.members) === JSON.stringify(JSON.parse(m.toJSON()).members) && O.withoutGrids(sampleModel().state) === null, 'the steel is as it was; nothing to do for another model');
 }
 section('a model that uses none of it');

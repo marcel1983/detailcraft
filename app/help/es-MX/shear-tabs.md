@@ -2,7 +2,7 @@
 title: Placas de cortante
 summary: Atornille el alma de una viga a una placa soldada en taller a una columna o al alma de otra viga, también donde la viga llega con un ángulo en planta o con pendiente.
 keywords: viga a viga, viga principal, viga secundaria, relleno, placa prolongada, rigidizador, recorte, placa de cortante, placa simple, placa de aleta, conexión simple, conexión de alma, esviaje, oblicua, con pendiente, inclinada, viga en ángulo, atornillada, conectar
-from: 5ca33ef6
+from: de4938ce
 ---
 
 Una placa de cortante (placa simple, placa de aleta) es una placa soldada a la columna en taller; en obra, el alma de la viga se atornilla a ella con una hilera vertical de pernos. DetailCraft coloca la placa, recorta la viga para que quede libre de la columna, perfora los agujeros en la placa y en el alma de la viga, agrega los pernos y la soldadura, y advierte sobre las distancias a los bordes y el ajuste.
@@ -33,7 +33,8 @@ Seleccione una placa (haga clic en ella o en un perno) para ver y cambiar su con
 | Elevación del grupo de pernos | 0 | 0 centra los pernos en el peralte de la viga |
 | Separación a la columna | 13 | Separación libre entre la columna y la esquina más cercana de la viga |
 | Línea de pernos desde la cara de la columna | 65 | A lo largo de la viga, desde la cara de la columna hasta los pernos |
-| Agujeros ranurados en la placa, longitud | 0 | Longitud total de los agujeros de la placa, ranurados a lo largo de la viga para poder desplazarla en obra; el diámetro del agujero es su ancho. 0 = redondos. Los agujeros de la viga siguen siendo redondos |
+| Agujeros ranurados en la placa, longitud | 0 | Longitud total de los agujeros de la placa, para poder desplazar la viga en obra; el diámetro del agujero es su ancho. 0 = redondos. Los agujeros de la viga siguen siendo redondos |
+| Dirección de las ranuras | A lo largo de la viga | Hacia dónde van esos agujeros: a lo largo de la viga, o de arriba abajo. Elija un paso mayor que el agujero ranurado cuando van de arriba abajo |
 | Placa sobre el alma de la viga | Un lado | O el otro lado |
 | Placa elevada sobre sus pernos | 0 | Cuando los pernos no están en el centro de la placa; por debajo de 0 la baja |
 | Longitud del perno | 0 | Una longitud que se usa tal como se escribe, por ejemplo 38; 0 la calcula |

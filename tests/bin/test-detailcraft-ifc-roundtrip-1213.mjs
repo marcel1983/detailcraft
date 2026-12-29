@@ -123,5 +123,20 @@ console.log('PDF writer: Unicode text (FX.1151)');
   ok(got.length === 4 && want.every((c) => got.some((g) => g.kind === c.kind && g.end === c.end && Math.abs((g.web || 0) - (c.web || 0)) < 0.01 && Math.abs((g.flange || 0) - (c.flange || 0)) < 0.01)), 'cut ends come back from IFC', JSON.stringify(got));
   ok(!reportLines(r.report).some((l) => /clipped ends/.test(l)), 'and the report does not say they were left out');
 }
+
+// detailcraft#38: flange plates and a bolted tube brace brought in from IFC are recognized again (their web plate comes in with its long side level)
+{
+  const R = await load('recognize.js'), Md2 = await load('model.js'), Mk2 = await load('marks.js'), B2 = await load('build.js');
+  for (const [type, make] of [
+    ['moment', (tx) => { const c = tx.addMember({ type: 'column', profile: 'W14x90', start: [0, 0, 0], end: [0, 0, 6000], rotation: 90 }); tx.addMember({ type: 'column', profile: 'W14x90', start: [8000, 0, 0], end: [8000, 0, 6000], rotation: 90 }); tx.addConnection({ type: 'moment', beam: tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 5000], end: [8000, 0, 5000], position: 'top' }), end: 'start', column: c }); }],
+    ['gusset', (tx) => { tx.addMember({ type: 'column', profile: 'W10x49', start: [0, 0, 0], end: [0, 0, 4000] }); const br = tx.addMember({ type: 'brace', profile: 'HSS4x4x1/4', start: [0, 0, 0], end: [3000, 0, 3000] }); tx.addConnection({ type: 'gusset', brace: br, end: 'end', support: tx.addMember({ type: 'beam', profile: 'W16x36', start: [0, 0, 3000], end: [6000, 0, 3000] }), params: { tube: 1 } }); }],
+  ]) {
+    const m = new Md2.Model(Md2.starterState(type)); m.change('set', make);
+    const r = await back(exportIfc(m.state)), loose = new Md2.Model(); loose.load(JSON.stringify(r.state));
+    const b = B2.build(loose.state), got = R.recognizeJoints(loose.state, b, Mk2.markParts(b));
+    ok(got.found.length === 1 && got.found[0].conn.type === type && !got.left.length, 'IFC round trip: the ' + type + ' joint is made a connection again', JSON.stringify([got.found.map((x) => x.conn.type), got.left]));
+  }
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

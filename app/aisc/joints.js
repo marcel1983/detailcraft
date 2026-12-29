@@ -59,7 +59,7 @@ function carrying(g, from) {
   if (n === 3 && real[0].from === real[2].from && real[1].from !== real[0].from) return { real: real.map((q, i) => ({ ...q, share: i === 1 ? 1 : 0.5 })), planes: 2, fill };
   return null;
 }
-const slotTurn = (h, dir) => { if (!(h.slot?.run > 0)) return null; const a = (h.slot.a || 0) * Math.PI / 180, L = Math.hypot(...dir), c = Math.abs(Math.cos(a) * dir[0] + Math.sin(a) * dir[1]) / L; return Math.acos(Math.min(1, c)) * 180 / Math.PI; };   // 0: the slot runs with the force
+export const slotTurn = (h, dir) => { if (!(h.slot?.run > 0)) return null; const a = (h.slot.a || 0) * Math.PI / 180, L = Math.hypot(...dir), c = Math.abs(Math.cos(a) * dir[0] + Math.sin(a) * dir[1]) / L; return Math.acos(Math.min(1, c)) * 180 / Math.PI; };   // 0: the slot runs with the force
 
 /** The force as it reaches each bolt: null when the group cannot hold it. */
 export function share(C, g, L) {

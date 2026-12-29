@@ -11,7 +11,7 @@
 import { baseHost, webStrip } from '../anchor/base.js';
 import { toWorld } from '../geom.js';
 import { S, IN, KSI, RUPTURE, YIELD, available } from './strength.js';
-import { TINY, steel, boltSteel, boltsInPlane, boltsPulled, slipRow, plateShear, plateTension, blockRow, weldRows, weldSizes, thick, held, add, sub, mul, dot, cross, norm, len, loadAt, shapeOf, onFace, atFace, chord } from './joints.js';
+import { TINY, steel, boltSteel, boltsInPlane, boltsPulled, slipRow, slotTurn, plateShear, plateTension, blockRow, weldRows, weldSizes, thick, held, add, sub, mul, dot, cross, norm, len, loadAt, shapeOf, onFace, atFace, chord } from './joints.js';
 import { weldPlane } from './describe.js';
 import { kindAsk, kindHas } from '../conn-kinds.js';
 import { pastEnd } from '../conn-meet.js';
@@ -144,7 +144,7 @@ export function shearTab(C, D, { concentric = false } = {}) {
   const pl = plate.part, st = steel(C, plate.id, 'plate'), tp = plate.prof.t, holes = holesOf(g, plate.id), up2 = onFace(pl, 'plate', m.up), A = EL.across({ edges: [], holes: [] }, holes, up2), nl = A.lines.length, d = g.d;
   // a: from the weld to the first bolt line; e: to the group's middle; l: the plate's depth at its bolts
   const near = g.bolts.map((b) => Math.abs(dot(sub(b.at, P), m.away))), a = Math.min(...near), e = Math.abs(dot(sub(g.c, P), m.away)), first = g.bolts[near.indexOf(a)], ch = chord(pl, 'plate', atFace(pl, 'plate', first.plies.find((q) => q.id === plate.id).at), up2), l = ch?.width || 0;
-  const n = g.bolts.length, tw = m.prof.tw, kinds = g.bolts.flatMap((b) => b.plies.map((q) => ({ k: BO.holeKind(d, q.h), a: q.h.slot?.a || 0, id: q.id }))), std = kinds.every((q) => q.k === 'std'), sslt = kinds.every((q) => q.k === 'std' || q.k === 'short') && !std;
+  const n = g.bolts.length, tw = m.prof.tw, kinds = g.bolts.flatMap((b) => b.plies.map((q) => ({ k: BO.holeKind(d, q.h), turn: slotTurn(q.h, onFace(q.part, q.face, m.away)) }))), std = kinds.every((q) => q.k === 'std'), sslt = kinds.every((q) => q.k === 'std' || (q.k === 'short' && q.turn < 10)) && !std;   // the Manual's Part 10: short slots that run along the beam, not up and down
   const leh = Math.min(...g.bolts.flatMap((b) => b.plies.map((q) => sideEdge(D, q, m.away)))), pitches = nl === 1 ? A.lines[0].q.slice(1).map((q, i) => q.s - A.lines[0].q[i].s) : [];
   const tmax = (count) => (count <= 5 ? (sslt ? Infinity : d / 2 + IN / 16) : sslt ? d / 2 + IN / 16 : d / 2 - IN / 16), thinOk = (t) => t <= tmax(nl === 1 ? n : n / nl) + 0.05;
   const why = nl !== 1 ? 'st-lines' : n < 2 || n > 12 ? 'st-count' : pitches.some((p) => Math.abs(p - 3 * IN) > 2) ? 'st-pitch' : a > 3.5 * IN + 0.5 ? 'st-a' : !(std || sslt) ? 'st-holes' : leh < 2 * d - 0.5 ? 'st-leh' : !(thinOk(tp) || thinOk(tw)) ? 'st-thick' : Math.abs(N) > TINY ? 'st-axial' : null;

@@ -2,7 +2,7 @@
 title: Comprobar miembros de acero según una norma de cálculo
 summary: Genere combinaciones de carga a partir de ASCE 7 o EN 1990, compruebe cada perfil en I y tubo de acero según AISC 360 o EN 1993-1-1 y vea cuánta capacidad utiliza cada miembro. Es una ayuda hasta que un ingeniero la haya revisado.
 keywords: cálculo, comprobación de cálculo, cálculo de acero, aprovechamiento, utilización, capacidad, AISC 360, ASCE 7, EN 1990, EN 1993-1-1, Eurocódigo, combinaciones de carga, LRFD, Anexo Nacional, pandeo, pandeo lateral por torsión, cortante, flexión, interacción, estructural, estudiantes, ingeniero
-from: 99df7f91
+from: 1a066015
 ---
 
 Después de ejecutar el análisis, el bloque {{ui:Comprobaciones de cálculo}} de la pestaña {{ui:Análisis}} convierte sus esfuerzos en un veredicto para cada miembro de acero: qué parte de su capacidad utiliza la combinación más desfavorable.
@@ -26,7 +26,7 @@ Asigne a cada hipótesis de carga su **tipo** (permanente, sobrecarga de uso, so
 
 Cada combinación generada recuerda de qué hipótesis salió y de qué tipo eran. Cuando añade o quita una hipótesis, cambia su tipo, o cambia el SDS, el factor de redundancia o un valor del Anexo Nacional, las comprobaciones se detienen con {{ui:Las hipótesis de carga, o los coeficientes con que se combinan (SDS, redundancia, Anexo Nacional), han cambiado. Haz de nuevo las combinaciones.}} Un proyecto hecho antes de esto recibe un recordatorio y no se detiene. Las combinaciones de tensiones admisibles dicen {{ui:ASD: sin comprobar}}: las resistencias de las barras aquí son LRFD, y solo las uniones usan las ASD. Las hipótesis sísmicas entran con cada signo, porque el suelo se mueve en los dos sentidos. Con ASCE 7 toman el efecto vertical 0.2 SDS D y el factor de redundancia del bloque de emplazamiento sísmico; el mensaje que sale al hacerlas dice qué SDS se usó: el bloque Sísmico empieza en 1 g mientras no escriba el suyo. Si no hay SDS, un mensaje dice que falta el efecto vertical. Cuando hay demasiadas combinaciones para hacerlas todas, un mensaje dice cuántas quedaron fuera.
 
-Para el Eurocódigo, los coeficientes son los **valores recomendados** del EN 1990 Anexo A1 (γG 1.35, γQ 1.5, los valores ψ de las cargas de uso, nieve y viento) y del EN 1993-1-1 (γM0 = γM1 = 1.0). Su país cambia algunos de ellos con su Anexo Nacional: abra {{ui:Valores del Anexo Nacional}}, escriba los suyos y vuelva a generar las combinaciones. Se guardan en el modelo. Las hipótesis de viento nunca actúan juntas: cada una tiene sus propias combinaciones. Una sobrecarga, nieve o viento que ayuda se deja fuera, así que cada una aparece también en combinaciones sin las demás. Tres o más casos de sobrecarga de uso junto a una carga principal entran todos juntos o ninguno.
+Para el Eurocódigo, los coeficientes son los **valores recomendados** del EN 1990 Anexo A1 (γG 1.35, γQ 1.5, los valores ψ de las cargas de uso, nieve y viento) y del EN 1993-1-1 (γM0 = γM1 = 1.0). Su país cambia algunos de ellos con su Anexo Nacional: abra {{ui:Valores del Anexo Nacional}}, escriba los suyos y vuelva a generar las combinaciones. Se guardan en el modelo. Las hipótesis de viento nunca actúan juntas: cada una tiene sus propias combinaciones. Una sobrecarga, nieve o viento que ayuda se deja fuera, así que cada una aparece también en combinaciones sin las demás. De dos casos de sobrecarga de uso junto a una carga principal, cada uno entra también solo; tres o más entran todos juntos o ninguno.
 
 ## Compruebe los miembros
 

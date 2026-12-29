@@ -88,7 +88,7 @@ export function joinPlan(base, mine, theirs) {
   return { groups: [...groups.values()], clashes: [...clashes.values()], same: alike, names };
 }
 
-const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds'];
+const FIRST = ['phases', 'profiles', 'grids/x', 'grids/y', 'levels', 'ownConns', 'moreGrids', 'workPlanes', 'gens', 'plant', 'members', 'footings', 'stairs', 'connections', 'bolts', 'welds', 'edgeWelds', 'rc/elements', 'dappedEnds', 'corbels'];
 /** What others stand on goes in first, and out last. */
 const rank = (g) => { const i = FIRST.indexOf(g.key.replace(/\/(#.*)?$/, '')), at = i < 0 ? FIRST.length : i; return g.ops.some((o) => o.o === 'del' && o.path.length === 1) ? 1000 - at : at; };
 

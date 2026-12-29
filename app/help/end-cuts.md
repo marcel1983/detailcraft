@@ -3,7 +3,7 @@ title: Ends cut plumb or at an angle
 summary: Cut a member's end plumb, or at an angle in the plane of the web, across the flanges or both at once, and see it in the drawings, the NC file and the IFC file.
 section: tasks
 order: 46
-keywords: saddle cut, fish mouth, tube to tube, pipe template, end cut, plumb cut, bevel cut, skew cut, angle cut, compound cut, miter, mitre, saw cut, sloped beam, rafter, cope
+keywords: saddle cut, fish mouth, tube to tube, pipe template, pipe cope, tube notch, template, end cut, plumb cut, bevel cut, skew cut, angle cut, compound cut, miter, mitre, saw cut, sloped beam, rafter, cope
 ---
 
 An end is square unless you, or a connection, say otherwise.

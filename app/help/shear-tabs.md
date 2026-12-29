@@ -34,7 +34,8 @@ Select a tab (click it, or a bolt) to see and change its settings. {{ui:Apply to
 | Bolt group raised by | 0 | 0 centers the bolts on the beam depth |
 | Gap to the column | 13 | Clear gap between the column and the beam's nearest corner |
 | Bolt line from the column face | 65 | Along the beam, from the column face to the bolts |
-| Slotted holes in the plate, length | 0 | Overall length of the tab's holes, slotted along the beam so it can be moved on site; the hole diameter is their width. 0 = round. The beam's holes stay round |
+| Slotted holes in the plate, length | 0 | Overall length of the tab's holes, so the beam can be moved on site; the hole diameter is their width. 0 = round. The beam's holes stay round |
+| Slots run | Along the beam | The way those slots run: along the beam, or up and down. Choose a pitch longer than the slot when they run up and down |
 | Plate on the beam web | One side | Or the other side |
 | Plate raised over its bolts by | 0 | When the bolts are not in the middle of the plate; under 0 lowers it |
 | Bolt length | 0 | A length to use as typed, for example 38; 0 works it out |

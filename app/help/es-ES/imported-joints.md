@@ -3,8 +3,8 @@ title: Uniones de un modelo importado
 summary: Convierta las placas, agujeros y tornillos sueltos de un modelo IFC en conexiones que pueda editar, comprobadas para ser exactamente el mismo acero.
 section: tasks
 order: 33
-keywords: importar, ifc, importado, tornillos sueltos, placas sueltas, reconocer, convertir, conexión, unión, convertir en conexiones, editar, correa, cartela de cortante, chapa de testa
-from: cb26528e
+keywords: importar, ifc, importado, unión, tornillos sueltos, placas sueltas, reconocer, convertir, conexión, convertir en conexiones, editar, correa, cartela de cortante, chapa de testa, chapas de ala, cartela, ejión de correa
+from: 2cf77f1a
 ---
 
 Un archivo IFC lleva las placas, los agujeros y los tornillos de una unión, pero no la regla que los creó. Así que después de importar cada uno es una pieza suelta: para cambiar un paso de tornillos habría que mover a mano cada agujero y cada tornillo. **Convertir en conexiones** encuentra las uniones que son exactamente lo que crea una de las conexiones de DetailCraft y pone esa conexión en su lugar.
@@ -47,4 +47,6 @@ Un tornillo une las piezas que tienen un agujero para él. El acero contra el qu
 
 ## Qué queda suelto
 
-Uniones con varias placas distintas de estas, otros arriostramientos, uniones de más de dos elementos, una placa que tiene otra cosa soldada, y placas con una forma que las conexiones de aquí no hacen. Se dibujan y se listan como antes: véase [Tornillos y soldaduras sueltos](topic:single-bolts-and-welds).
+Uniones con varias placas distintas de estas, otros arriostramientos, uniones de más de dos elementos, una placa que tiene otra cosa soldada, y placas con una forma que las conexiones de aquí no hacen. Se dibujan y se listan como antes: véase [Tornillos y soldaduras sueltos](topic:single-bolts-and-welds). La nota bajo los tornillos sueltos dice cuántos se quedaron, y por qué.
+
+Los tamaños de una conexión hecha así son los que tenía el archivo, no un diseño. El proyectista los confirma.

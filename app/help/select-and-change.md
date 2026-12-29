@@ -70,6 +70,8 @@ A field shows **Varies** when the members do not agree. Pick or type a value and
 Number fields in the {{ui:Properties}} panel also take a calculation: `2*450`, `4500/3`, `(1200-2*25)/2`, `6-1/2`. A
 calculation that cannot be read is refused, and the status bar says where it went wrong.
 
+## Lengths in feet and inches
+
 A length can be typed with its unit, and it is turned into millimeters: feet and inches (`12'-6 1/2"`, `12'6`, `3/4"`,
 `6 in`, `3 ft 6 in`) or metric (`450mm`, `45 cm`, `1.2 m`). They mix with a calculation: `(24'-0")/3`, `12'-6" + 300` (a
 number with no unit added to a length is millimeters). A number with no unit is read as before. The model stays in

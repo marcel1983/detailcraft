@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * recognize.js — joints that came in as loose plates, holes and bolts (an IFC file has no connections), made into connections
- * that can be edited. No DOM. Millimeters.
+ * that can be edited: end plates, shear tabs, purlin cleats, moment connections with flange plates, and tubes bolted to a gusset
+ * by a plate in their end. No DOM. Millimeters. (detailcraft#38)
  *
  *   recognizeJoints(state, built, marks) → { found: [step], walls: [{ member, id, wall }], left: [{ why, count }] }
  *     step = { conn (for addConnection), bolts: [loose bolt ids], plates: [the plate members it replaces], ends: [{ member, end, point }],
@@ -46,7 +47,9 @@ function same(made, plates, bolts, profiles) {
     return Math.min(s, far) <= 5 && Math.max(s, far) >= b.grip - 5;
   }));
 }
-function samePlate(made, q, plate, profiles) {
+/** A rectangular plate can have come in with its other side as the length (upright): either way it is the same plate. */
+const samePlate = (made, q, plate, profiles) => { const p = upright(plate); return fits(made, q, plate, profiles) || (p !== plate && fits(made, q, p, profiles)); };
+function fits(made, q, plate, profiles) {
   const profile = getProfile(q.profileName, profiles), f = frame(q.start, q.end, q.rotation);
   if (Math.abs(profile.t - plate.profile.t) > 0.02 || Math.abs(f.len - plate.length) > FIT || Math.abs(profile.b - plate.profile.b) > 0.006) return false;
   const part = { frame: f, length: f.len, profile, voff: 0, outline: q.outline }, has = worldLoops(plate, 0), gets = worldLoops(part, 0);
@@ -54,6 +57,15 @@ function samePlate(made, q, plate, profiles) {
   if (!has[0].every((a) => gets[0].some((b) => dist(a, b) <= FIT))) return false;
   const at = made.holes.filter((h) => h.target === q.key).map((h) => ({ c: h.world, d: h.d }));
   return plate.holes.length === at.length && plate.holes.every((h) => { const c = toWorld(plate.frame, h.x, h.y, 0, plate.voff || 0); return !h.slot && !h.cone && at.some((g) => dist(g.c, c) <= FIT + 0.5 && Math.abs(g.d - h.d) <= 0.2); });
+}
+
+/** A rectangular plate that came in with its long side level (an importer takes the longer side as the length) read with its length up the joint. */
+function upright(p) {
+  const F = p.frame, b = p.profile.b;
+  if (p.outline || Math.abs(F.x[2]) > 0.1 || Math.abs(F.u[2]) < 0.99) return p;
+  const x = F.u[2] > 0 ? F.u : mul(F.u, -1), o = sub(add(F.o, mul(F.x, p.length / 2)), mul(x, b / 2)), G = { o, x, u: cross(F.v, x), v: F.v, len: b };
+  const holes = p.holes.map((h) => { const l = toLocal(G, toWorld(F, h.x, h.y, 0, p.voff || 0), p.voff || 0); return { ...h, x: l.x, y: l.u }; });
+  return { ...p, frame: G, length: b, start: o, end: add(o, mul(x, b)), profile: { ...p.profile, b: p.length }, holes };
 }
 
 /** A member as the generators read it. */
@@ -86,7 +98,7 @@ export function recognizeJoints(state, built, marks) {
     if (!j.parts.includes(own) || !by.get(other.member) || !by.get(own.member)) { say('plates'); continue; }
     let step, tried = false;   // a kind that is not for this joint gives undefined, one that was made and does not fit null
     for (const f of [tryPurlin, tryTab, tryEnd]) { step = f(j, plate, own, other); if (step) break; if (step === null) tried = true; }
-    if (step) { found.push(step); if (step.key) usedEnds.add(step.key); } else say(tried ? 'fit' : 'kind');
+    if (step) { found.push(step); if (step.key) usedEnds.add(step.key); used.add(plate.id); } else say(tried ? 'fit' : 'kind');
   }
   // the tubes that get a cleat bolted to one wall: their other holes too are in the wall the bolt is in, when it stays loose
   const gone = new Set(found.flatMap((s) => s.bolts)), walls = [];
@@ -122,6 +134,7 @@ export function recognizeJoints(state, built, marks) {
   }
 
   function tryPurlin(j, plate, own, other) {
+    plate = upright(plate);
     if (own.type !== 'beam' || other.type !== 'beam' || !['RHS', 'C', 'LC', 'Z'].includes(other.profile.kind) || plate.outline || taken.has(other.member + '|' + own.member)) return undefined;
     const base = common(j, plate), S = own.frame, up = S.v[2] >= 0 ? S.v : mul(S.v, -1);
     if (!base || Math.abs(dot(plate.frame.x, up)) < 0.999 || Math.abs(dot(j.bolts[0].axis, other.frame.u)) < 0.999) return undefined;
@@ -151,6 +164,7 @@ export function recognizeJoints(state, built, marks) {
 
   /** part: only fit it, as the web plate of a joint with flange plates. */
   function tryTab(j, plate, own, other, part = false) {
+    plate = upright(plate);
     if (other.type !== 'beam' || !['beam', 'column'].includes(own.type) || own.profile.kind !== 'I' || !['I', 'C'].includes(other.profile.kind) || Math.abs(dot(j.bolts[0].axis, other.frame.u)) < 0.999) return undefined;
     const base = common(j, plate), r = base && reach(other, own, j);
     if (!r) return undefined;
@@ -210,7 +224,7 @@ export function recognizeJoints(state, built, marks) {
   function padOf(own, plate, dir, onWeb) {
     const a = onWeb ? own.frame.u : own.frame.v, n = mul(a, Math.sign(dot(dir, a)) || 1), out = (q) => dot(sub(q, own.frame.o), n), face = onWeb ? own.profile.tw / 2 : own.profile.d / 2, t = Math.min(...worldLoops(plate, 0)[0].map(out)) - face;
     if (t < 2) return 0;
-    const mid = mul(add(plate.start, plate.end), 0.5), on = built.parts.find((q) => q.attachTo === own.id && q !== plate && q.profile.kind === 'PL' && Math.abs(q.profile.t - t) < 0.1 && Math.abs(dot(q.frame.v, n)) > 0.999 && Math.abs(out(q.start) - face - t / 2) < 0.5 && Math.abs(toLocal(q.frame, mid, 0).x - q.length / 2) < q.length / 2 + plate.length / 2);
+    const mid = mul(add(plate.start, plate.end), 0.5), on = built.parts.find((q) => q.attachTo === own.id && q.id !== plate.id && q.profile.kind === 'PL' && Math.abs(q.profile.t - t) < 0.1 && Math.abs(dot(q.frame.v, n)) > 0.999 && Math.abs(out(q.start) - face - t / 2) < 0.5 && Math.abs(toLocal(q.frame, mid, 0).x - q.length / 2) < q.length / 2 + plate.length / 2);
     return on ? r2(t) : 0;
   }
 

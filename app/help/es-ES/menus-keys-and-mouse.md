@@ -2,7 +2,7 @@
 title: Menús, teclas y ratón
 summary: Elija un estilo de menú que encaje con su forma de trabajar, asigne a cualquier comando su propia tecla, mueva comandos entre pestañas de la cinta y defina qué hacen la rueda y los botones del ratón.
 keywords: estilo de menú, menús, cinta, barra de herramientas, línea de comandos, atajos de teclado, teclas de acceso rápido, teclas, personalizar, reasignar, ratón, rueda, invertir, dirección del zoom, botón central, botón derecho, desplazar, orbitar, exportar, importar, cambiar, familiar, clásico de delineación, cinta de acero
-from: b388f564
+from: 356b40e7
 ---
 
 Los comandos de DetailCraft son los mismos sea cual sea la forma de llegar a ellos. Un **estilo de menú** solo decide dónde se sitúan en pantalla, cómo se llaman allí y qué teclas los ejecutan. Elíjalo en {{ui:Ajustes}} ({{key:Mod+,}}) › {{ui:DetailCraft}} › {{ui:Menús, teclas y ratón}}; el cambio es inmediato y este navegador lo recuerda.
@@ -48,6 +48,12 @@ Guardar un estilo integrado crea su propia copia («Mi cinta de acero»); el int
 ## Llévelo consigo
 
 {{ui:Exportar}} guarda el estilo en uso como un pequeño archivo `.ccinput.json`; {{ui:Importar…}} añade uno, desde otro equipo o de un compañero. Un archivo importado solo puede apuntar a los comandos propios de DetailCraft: cualquier otra cosa se omite y se cuenta en la línea de estado. {{ui:Borrar este estilo}} elimina uno de los suyos.
+
+### Como lista sencilla
+
+En la versión de laboratorio, {{ui:Guardar teclas como texto}} escribe las teclas del estilo en uso como un archivo de texto, una por línea: `tecla = comando`, por ejemplo `Ctrl+Shift+L = Line`. Las líneas que empiezan con `#` o `;` son comentarios. Cambie o añada líneas; después {{ui:Leer teclas desde texto}} dice qué sería nuevo, qué sustituiría a otra tecla, qué queda igual y qué líneas se rechazan, con sus números de línea; nada cambia hasta que pulsa {{ui:Leer las teclas}}.
+
+Un comando nombrado en el archivo recibe exactamente las teclas que el archivo le da (tres como máximo); los comandos que el archivo no nombra conservan las suyas. Un comando se reconoce por el nombre que muestra {{ui:Personalizar…}} o por su identificador. Las teclas que se reserva el navegador, como `Ctrl+W`, se rechazan. Al leer sobre un estilo integrado se crea su propia copia, y {{ui:Deshacer la lectura de teclas}} deja las cosas como estaban hasta que vuelva a cambiar el estilo. Un archivo admite hasta 2000 líneas de 200 caracteres.
 
 :::note
 Estos ajustes se quedan en este navegador. {{ui:Usar este estilo en todas las aplicaciones}} bajo las tarjetas de estilo hace que cada aplicación se abra en su estilo correspondiente (su propia barra de herramientas, una cinta o Clásico de delineación), con los cambios que haya hecho en cada una. DetailCraft no tiene estilo de barra de menús: cuando se elige para todas las aplicaciones la barra de menús de otra aplicación, DetailCraft mantiene su propia barra de herramientas.

@@ -14,6 +14,8 @@ import { frame, toWorld, voffFor, add, mul, dist } from './geom.js';
 import { lineOfMember } from './curve-shape.js';
 import { getProfile } from './profiles.js';
 import { bodyOf } from './rc/elements.js';
+import { placedGroups } from './rc/handbars.js';
+import { BARS } from './rebar.js';
 import { spotOf, topOf } from './foot-rec.js';
 import { stairGeometry } from './stair.js';
 import { build as plantBuild } from './plantsteel/plantsteel.js';
@@ -71,6 +73,7 @@ const FOUND = {
   gens: (s, x) => all((s.members || []).filter((m) => typeof m.gen === 'string' && m.gen.startsWith(x.id + ':')).map((m) => steel(m, m.profile, s.profiles))),
   bolts: (s, x) => [[x.head, add(x.head, mul(x.axis, x.length || 0))]],
   'rc/elements': (s, x) => { const b = bodyOf(x), at = (i, j, k) => add(add(add(b.o, mul(b.ex, i * b.size[0])), mul(b.ey, j * b.size[1])), mul(b.ez, k * b.size[2])); return web([0, 1].flatMap((i) => [0, 1].flatMap((j) => [0, 1].map((k) => at(i, j, k))))); },
+  'rc/placed': (s, x) => all(placedGroups([x], BARS).flatMap((g) => g.polys.map((l) => l.slice(1).map((p, i) => [l[i], p])))),
   'rc/loose': (s, x) => (x.pts.length > 1 ? x.pts.slice(1).map((p, i) => [x.pts[i], p]) : [[x.pts[0], x.pts[0]]]),
 };
 export function placeIn(state, list, x) {

@@ -4,8 +4,10 @@
  *
  *   plateDxf(part) → DXF R12 text, millimeters, origin at the lower left corner of the plate's box (the same coordinates as
  *       its NC file). Layer OUTLINE: the outer contour as one closed POLYLINE (arcs as vertex bulges); layer CUTOUTS: inner
- *       contours the same way; layer HOLES: one CIRCLE per round hole; layer PREP (only when the plate has an edge preparation, a cone
- *       hole (FX.1153/1154) or an end beveled through its thickness): TEXT notes with the values, nothing to cut. Nothing else is in the file (no border), so a
+ *       contours the same way; layer HOLES: one CIRCLE per round hole; layer BEND (only for a bent plate, bend.js; GH.11): one LINE
+ *       across the flat plate at the middle of each bend with its name, angle, side and inside radius as TEXT, nothing to cut; layer FORMING (a plate
+ *       rolled, conical or twisted): the lines to form it on; layer PREP (only when the plate has an edge preparation, a cone hole (FX.1153/1154) or an
+ *       end beveled through its thickness): TEXT notes with the values, nothing to cut. Nothing else is in the file (no border), so a
  *       cutting program takes every entity as a cut.
  *   cutFiles(built, marks) → [{ name: '<mark> t<thickness> <material> x<count>.dxf', data }] for every plate mark.
  */
@@ -27,7 +29,8 @@ export function plateDxf(part, mark = '') {
   if (part.endCuts && (part.outline || ['start', 'end'].some((e) => Math.abs(part.endCuts[e]?.kv || 0) > 1e-3))) endCutNotes(part).forEach((s, i) => notes.push({ x: 0, y: -10 - 5 * i - 5 * notes.length, text: s.replace(/°/g, ' deg') }));
   const forming = part.shell ? layoutOf(part.shell).rows.slice(1, -1) : null;   // shell.js: the lines to roll or bend it on, and what the shop has to know, in layers of their own
   if (forming) notes.push(...formedWords(part, 'cutfile.formed').map((text, i) => ({ x: 0, y: -10 - 5 * i, text })), ...forming.map((r) => ({ x: r.a[0] + 1, y: r.a[1] + 1, text: String(r.n) })));
-  const layers = [...(notes.length ? ['OUTLINE', 'CUTOUTS', 'HOLES', 'PREP'] : ['OUTLINE', 'CUTOUTS', 'HOLES']), ...(forming ? ['FORMING'] : [])];
+  const bends = part.bends?.bends || [];   // bend.js: the flat plate with its bend lines
+  const layers = ['OUTLINE', 'CUTOUTS', 'HOLES', ...(notes.length ? ['PREP'] : []), ...(forming ? ['FORMING'] : []), ...(bends.length ? ['BEND'] : [])];
   g(0, 'SECTION'); g(2, 'HEADER');
   g(9, '$ACADVER'); g(1, 'AC1009');
   g(9, '$INSUNITS'); g(70, 4);
@@ -37,7 +40,7 @@ export function plateDxf(part, mark = '') {
   g(0, 'LTYPE'); g(2, 'CONTINUOUS'); g(70, 0); g(3, 'Solid line'); g(72, 65); g(73, 0); g(40, '0.0');   // i18n-ignore (the DXF's own name)
   g(0, 'ENDTAB');
   g(0, 'TABLE'); g(2, 'LAYER'); g(70, layers.length);
-  layers.forEach((name, i) => { g(0, 'LAYER'); g(2, name); g(70, 0); g(62, [7, 3, 1, 5, 8][i]); g(6, 'CONTINUOUS'); });
+  layers.forEach((name) => { g(0, 'LAYER'); g(2, name); g(70, 0); g(62, { OUTLINE: 7, CUTOUTS: 3, HOLES: 1, PREP: 5, FORMING: 8, BEND: 6 }[name]); g(6, 'CONTINUOUS'); });
   g(0, 'ENDTAB');
   g(0, 'ENDSEC');
   g(0, 'SECTION'); g(2, 'ENTITIES');
@@ -52,6 +55,13 @@ export function plateDxf(part, mark = '') {
   for (const r of forming || []) { g(0, 'LINE'); g(8, 'FORMING'); g(10, num(r.a[0])); g(20, num(r.a[1])); g(30, '0.0'); g(11, num(r.b[0])); g(21, num(r.b[1])); g(31, '0.0'); }
   // FX.1153: layer PREP holds TEXT notes only (nothing to cut): a cutting program skips the layer
   for (const n of notes) { g(0, 'TEXT'); g(8, 'PREP'); g(10, num(n.x)); g(20, num(n.y)); g(30, '0.0'); g(40, '3.0'); g(1, n.text.replace(/[^\x20-\x7e]/g, '?')); }
+  const tenth = (v) => String(Math.round(v * 10) / 10);
+  bends.forEach((q, i) => {
+    g(0, 'LINE'); g(8, 'BEND'); g(10, num(q.at)); g(20, '0.0'); g(30, '0.0'); g(11, num(q.at)); g(21, num(part.profile.b)); g(31, '0.0');
+    g(0, 'TEXT'); g(8, 'BEND'); g(10, num(q.at + 3)); g(20, num(part.profile.b / 2)); g(30, '0.0'); g(40, '5.0');
+    g(1, 'B' + (i + 1) + ' ' + (q.angle > 0 ? 'UP' : 'DOWN') + ' ' + tenth(Math.abs(q.angle)) + ' DEG R' + tenth(q.r));   // i18n-ignore (the DXF's own text, ASCII)
+    g(50, '90.0');
+  });
   g(0, 'ENDSEC');
   g(0, 'EOF');
   return out.join('\r\n') + '\r\n';

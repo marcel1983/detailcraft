@@ -3,7 +3,7 @@ title: General-arrangement and assembly drawings
 summary: Make plans, elevations and one assembly drawing per assembly mark from the model, on A4 to A0, ANSI B to E or custom sheets, issue them with revision letters, and download them as PDF, DWG or DXF.
 section: tasks
 order: 62
-keywords: layouts, model space, paper space, viewports, xref, background for other offices, layers, layer names, ncs, ctb, stb, plot styles, hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark, note, notes, leader, arrow, annotation, weld symbol, cloud, rectangle, unattached, standard notes, concrete on plans, concrete outline, dc-concrete, no paint, faying surface, masking, set-back, center to center
+keywords: layouts, model space, paper space, viewports, xref, background for other offices, layers, layer names, ncs, ctb, stb, plot styles, hidden lines, hidden line removal, dashed, revision cloud, clouds, revision triangle, anchor bolt plan, anchor rods, rod schedule, base plate schedule, setting out, issue, revision, rev, revision table, re-issue, issue log, as issued, old revision, reprint, copy of a sheet, transmittal, dwg, dxf, cad file, export drawings, drawings, general arrangement, ga, plan, elevation, assembly drawing, sheet size, paper size, a4, a3, a2, a1, ansi b, ansi c, ansi d, tabloid, 11 x 17, 22 x 34, pdf, print, scale, title block, model ref, section, cut, detail, enlarged detail, custom view, section mark, note, notes, leader, arrow, annotation, weld symbol, cloud, rectangle, unattached, standard notes, concrete on plans, concrete outline, dc-concrete, no paint, faying surface, masking, set-back, center to center, a0, ansi e, upright, portrait, custom size, dimension object, side title block, office name, address, drawn by
 ---
 
 Choose {{ui:Drawings}} in the {{ui:Output}} group. DetailCraft makes the whole set from the model as it is now. Nothing is stored but the [copies of issued sheets](topic:drawings#see-and-print-a-sheet-as-it-was-issued): change the model, open {{ui:Drawings}} again, and the set is made again.
@@ -16,7 +16,7 @@ Choose {{ui:Drawings}} in the {{ui:Output}} group. DetailCraft makes the whole s
 - **Assembly drawings**, one per assembly mark: front, top and end views, chained dimensions to holes and plate edges, the part list, loose bolts and rods, and weld and hole notes. Each welded plate has a fillet weld symbol in the front view (AWS A2.4): the arrow points at the joint, the triangle below the reference line means the arrow side, the figure to its left is the weld size in mm, and a circle where the arrow meets the line means all around.
 - **The sheets of a tank** made with a form: general, shell unrolled, bottom, anchors and openings. See [The sheets of the tank](topic:tanks#the-sheets-of-the-tank).
 
-**Field connections.** When the model has beam, splice, mitre or gusset connections, the set has one or more sheets with a detail of each kind (D1, D2 …): the joint seen from the side, and a section or a view from above where one view does not say it all. Beside its number each detail has how many joints it stands for and the marks they join; under it, the site bolts with diameter, length and grade, the site weld if there is one, and the plates. A flag on a weld symbol means it is made on site; shop welds are on the assembly drawings. Like joints share a detail when their parts, bolts and plates are the same. Base plates are on the anchor bolt plan.
+**Field connections.** When the model has beam, splice, mitre or gusset connections, the set has one or more sheets with a detail of each kind (D1, D2 …): the joint seen from the side, and a section or a view from above where one view does not say it all. Beside its number each detail has how many joints it stands for and the marks they join; under it, the site bolts with diameter, length and grade, the site weld if there is one, and the plates. A flag on a weld symbol means it is made on site; shop welds are on the assembly drawings, and here too for flange plates. Like joints share a detail when their parts, bolts and plates are the same. Base plates are on the anchor bolt plan. Each plan writes the detail's number (D1, D2 …) beside the joints at its level.
 
 Bolts placed one by one, or read from an IFC file, get a detail too ({{ui:Bolted joint}}) when they hold two assemblies together; bolts that stay within one assembly are put in at the shop and get none. Such bolts are seldom in the same place to the millimeter, so joints that differ by up to 6 mm and 2°, and a joint and its opposite hand, share one detail: read each part's own drawing for its exact holes.
 
@@ -60,7 +60,7 @@ Turn on {{ui:List where each assembly goes}} to get a table on every assembly dr
 Under {{ui:How shop and assembly drawings are dimensioned}} in [DetailCraft settings](topic:settings#drawings) you choose, for every assembly and part drawing of the set:
 
 - {{ui:Dimensions}}: {{ui:As before}} (along the member a chain with the positions from its first station under it; across it, the positions only where a figure has no room), {{ui:Chained}} (the positions only where a figure has no room), {{ui:From one end (ordinates)}} (the positions from the first station, no chain) or {{ui:Chained and from one end}}.
-- {{ui:Units on the drawings and lists}}: {{ui:Millimeters}} (the start) or {{ui:Feet and inches (to 1/16 in.)}}. In feet and inches every length on the part, assembly, plan, elevation and site sheets is written to the nearest 1/16 in.: under a foot in inches (5 5/8"), from a foot in feet and inches (14'-9 3/16"). Weld sizes and plate sizes (PL3/8"x5 9/16") follow. Weights are then in pounds. The material list, the cut list and the plate list, on screen and as CSV, follow the same choice. The model stays in millimeters.
+- {{ui:Units on the drawings and lists}}: {{ui:Millimeters}} (the start) or {{ui:Feet and inches (to 1/16 in.)}}. See [Feet and inches](topic:drawings#feet-and-inches).
 - {{ui:Figure height}}: 2.2 (the start), 2.5, 3 or 3.5 mm. Larger figures put the dimension lines farther apart.
 - {{ui:Positions count from}}: {{ui:The start of the member}} (the start), {{ui:The far end}} or {{ui:The middle, to both sides}}, which gets a 0 of its own where no hole or edge stands there. From the far end only along the member. The three stacked views keep counting from the cut end, and a note on the assembly drawing says where the positions count from.
 - {{ui:Least space between figures}}: more room where the positions stand close together, or where a figure of the chain only just fits.
@@ -198,6 +198,10 @@ An assembly with welded parts also gets a 3D view of it lying as in the front vi
 ## Weight and paint area
 
 The part list of an assembly drawing gives the weight and the surface to paint of each part, and their totals for one assembly. Both are gross, as in the phase report, unless {{ui:Weights on the lists and drawings}} in the [settings](topic:settings#drawings) asks for net weights; the headings then say "net". Gross means that holes, copes and the faces that touch in a joint are not taken off, and a tube counts its outside only.
+
+## Put your office on the title block
+
+Type your office's name, up to three address lines and who draws under {{ui:Your office}} in [DetailCraft settings](topic:settings#your-office). General-arrangement, assembly and shop drawings then carry them. With the title block in the corner, the name and address take a box at its right end, and who drew goes beside the date (on a shop drawing with that box, at its foot). With the block down the side, the name and address head the strip and who drew goes in its {{ui:Drawn}} box. The block stays the same size, so long text is wrapped, written smaller or, at the very longest, cut short. With the boxes empty the sheets are as before. Filling them in does not make an issued sheet show as changed. A title block of your own or one with a logo, chosen in {{ui:Title blocks…}}, prints the company and data typed in that window instead. The reinforcement drawings of concrete elements and the framing panel sheets do not carry them yet.
 
 ## Put the title block down the side
 
@@ -339,6 +343,12 @@ Plans can show the concrete beams, columns, walls and slabs with the steel, each
 - When one element changes, the next issue has a cloud round that element. The first issue with the concrete has one cloud, on the note that says so.
 - In DWG and DXF all of it, names too, is on one layer: DC-CONCRETE, or S-CONC with the names of the National CAD Standard.
 - Bars are not drawn on the plans, and elevations and the views you cut yourself do not have the concrete.
+
+## Feet and inches
+
+{{ui:Units on the drawings and lists}} in [DetailCraft settings](topic:settings#drawings) is {{ui:Millimeters}} to start. Choose {{ui:Feet and inches (to 1/16 in.)}} and every length on the part, assembly, plan, elevation, stair, anchor and field sheets is written to the nearest 1/16 in.: under a foot in inches (5 5/8"), from a foot in feet and inches (14'-9 3/16"). Weld sizes, hole diameters and plate sizes (PL3/8"x5 9/16") follow, and weights are in pounds. The material list, the weight report by phase, the weld list, the cut list and the plate list, on screen and as CSV, follow the same choice.
+
+The model stays in millimeters, and a DWG or DXF dimension keeps the measured value and carries the figure as its text. The {{ui:Erection}} tab, beam slopes (mm per m) and the NC, IFC and KISS files stay metric.
 
 ## Issue drawings and revisions
 

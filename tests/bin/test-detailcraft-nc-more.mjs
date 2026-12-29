@@ -169,7 +169,7 @@ const one = (profile, make = () => {}, o = {}) => { const { b, out, m } = model(
   for (const nm of [NAMES.LC[0], NAMES.Z[0]]) { const { p } = one(nm), f = file(p), s = solid(f.text), pr = f.text.split('\r\n').filter((l) => /^  \+/.test(l)).map((l) => l.replace('+', '').trim().split(/\s+/).map(Number)); eq([s.code, s.blocks.includes('AK')], ['SO', false], nm + ': a special section'); ok(Math.abs(Math.abs(turn(pr.slice(0, -1))) - p.profile.area) < p.profile.area * 0.004, nm + ': its section has the area of the table', Math.abs(turn(pr)) + ' ' + p.profile.area); ok(/leave those out/.test(file(p, { ...L.NC_DEFAULTS, sections: false }).why), nm + ': or none, when the machine cannot take it'); }
 }
 {   // a bent plate: KA beside the words, + toward the face seen
-  const bent = one('PL10x200', (tx, id) => tx.updateMember(id, { bends: [{ at: 300, angle: 90, r: 15 }, { at: 700, angle: -45, r: 12 }] }), { type: 'plate' }).p, was = L.writeNc1(bent, info), f = file(bent, FULL);
+  const bent = one('PL10x200', (tx, id) => tx.updateMember(id, { bends: [{ at: 300, angle: 90, r: 15 }, { at: 700, angle: -45, r: 12 }] }), { type: 'plate' }).p, was = L.writeNc1(bent, { ...info, bends: false }), f = file(bent, FULL);
   ok(file(bent).text === was && file(bent).has.left.includes('bends'), 'left as it was unless it is asked for, and said'); eq(block(f.text, 'KA'), [['300.00 0.00 300.00 200.00 90.00 15.00', '700.00 0.00 700.00 200.00 -45.00 12.00']], 'the bend lines'); ok(/BENDS/.test(f.text), 'the words stay');
 }
 {   // a plate cut at 30 degrees in its plane and 20 through its thickness

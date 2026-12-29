@@ -57,7 +57,7 @@ export function tellFillers({ state, built }, list) {
 export function weldReport(ctx, { phase = null, mark = '', refs = null, place = '' } = {}) {
   const { state, built, marks } = ctx, P = refs && pickedOf(ctx, refs), list = []; let spots = 0;
   for (const row of weldRows(state, built, marks)) {
-    const { weld: w, on } = weldSource(row), m = moreOf(row), asm = marks.asmOf.get(on) || '';
+    const { weld, edge, on } = weldSource(row), w = weld || (edge ? { kind: 'fillet', size: edge.size, length: row.length, between: [on, on] } : null), m = moreOf(row), asm = marks.asmOf.get(on) || '';
     if ((phase !== null && m.phase !== phase) || (mark && row.mark !== mark)) continue;
     if (!w) { if (!P || P.asm.has(asm)) spots++; continue; }
     if ((place && m.field !== place) || (P && !P.takes(w))) continue;

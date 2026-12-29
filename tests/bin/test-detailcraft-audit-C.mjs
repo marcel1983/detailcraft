@@ -63,7 +63,7 @@ const ifc = (q) => Ifc.writeIfc(q.s, q.b, q.marks, q.sch, { now: new Date('2026-
   const one = Pr.holeSpot(Pr.getProfile('HSS6x4x1/4'), { face: 'web', x: 0, y: 0, d: 22, wall: -1 }), box = Pr.getProfile('HSS6x4x1/4');
   near(one.steel, box.t, 1e-9, 'a hole in one wall of a tube: that wall'); near(one.u, -(box.b - box.t) / 2, 1e-9, 'where that wall is');
   const src = fs.readFileSync(path.join(APP, 'view3d.js'), 'utf8');
-  ok((src.match(/holeSpot\(pr, h\)/g) || []).length === 2, 'the 3D view takes it from the same place, on a rebuild and on an edit');
+  ok((src.match(/holeSpot\(p.profile, h\)|holeSpot\(pr, h\)/g) || []).length === 1 && (src.match(/of holePlugs\(p, h\)/g) || []).length === 2, 'the 3D view takes it from the same place, on a rebuild and on an edit');
 }
 
 // stairs and ladders by name

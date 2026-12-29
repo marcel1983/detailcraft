@@ -15,7 +15,8 @@ import { bomTables, fastenerNotes } from './marks.js';
 import { studList } from './studs.js';
 import { byName } from './conn-names.js';
 import { reportTables, phaseReport } from './report.js';
-import { barLabel, scheduleTable } from './rebar.js';
+import { barLabel, scheduleTable, SCHEDULE_NUMERIC } from './rebar.js';
+import { barOf as rcBarOf } from './rc-detail.js';   // MW.1795
 import { tieNotes } from './rc-ties.js';
 import { listFrame } from './rc-frame.js';
 
@@ -80,6 +81,8 @@ export function mountReportPanel(ctx) {
       out.push(...ST.foundation.panel());
     } else if (ST.reportTab === 'corbel') {
       out.push(...ST.corbel.panel());   // MW.1055
+    } else if (ST.reportTab === 'dapped') {
+      out.push(...ST.dapped.panel());   // MW.1413
     } else if (ST.reportTab === 'rc') {
       out.push(...ST.rcUi.panel());
     } else if (ST.reportTab === 'congestion') {
@@ -106,12 +109,12 @@ export function mountReportPanel(ctx) {
       }
       out.push(...T.notes.map((n) => el('p', { className: 'dc-note' }, n)));
     } else {
-      const rows = scheduleTable(ST.schedule.rows, { codes: ST.settings.shapeCodes, naming: ST.settings.barNames, names: ST.barTables?.names() });
+      const rows = scheduleTable(ST.schedule.rows, { codes: ST.settings.shapeCodes, naming: ST.settings.barNames, names: ST.barTables?.names(), fittings: ST.schedule.fittings, barOf: rcBarOf });
       out.push(el('div', { className: 'dc-rep-head' }, el('h3', {}, tr('app.rep.bending2', { codes: tr('app.codes.' + ST.settings.shapeCodes) })), el('button', { type: 'button', className: 'dc-linkbtn', onclick: ctx.exportBending }, tr('app.rep.csv')), ...(ST.barTables?.links() || [])));
       out.push(...tieNotes(ST.rcb, (n) => barLabel(n, ST.settings.barNames)).map((s) => el('p', { className: 'dc-note', dataset: { tieNote: '' } }, el('strong', {}, s))));   // before the list: it is read first
       if (ST.schedule.rows.length) out.push(...listFrame(ST.model.state).map((s) => el('p', { className: 'dc-note', dataset: { listFrame: '' } }, s)));
       out.push(...(ST.barSent?.lines() || []));   // the lists of bars that were sent
-      if (ST.schedule.rows.length) out.push(table(rows, [3, 4, 5, 6, 7, 8, 9, 10, 11]), ...(ST.barTables?.more(table) || []));
+      if (ST.schedule.rows.length) out.push(table(rows, SCHEDULE_NUMERIC), ...(ST.barTables?.more(table) || []));
       else out.push(el('p', { className: 'dc-note' }, tr('app.rep.bending.none')));
     }
     ui.report.replaceChildren(...out);
@@ -123,8 +126,8 @@ export function mountReportPanel(ctx) {
     const n = new Set(numeric);
     return el('table', { className: 'dc-table' },
       el('thead', {}, el('tr', {}, ...head.map((h, i) => el('th', { className: n.has(i) ? 'n' : '', scope: 'col' }, h)))),
-      el('tbody', {}, ...body.map((r) => el('tr', { className: isTotal(r[0]) ? 'total' : '' }, ...r.map((c, i) => {
-        if (i === 0 && refOf && !isTotal(r[0])) { const ref = refOf(r); if (ref) return el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { setTool('select'); select(ref); } }, c)); }
+      el('tbody', {}, ...body.map((r) => el('tr', { className: r.isTotal || isTotal(r[0]) ? 'total' : '' }, ...r.map((c, i) => {
+        if (i === 0 && refOf && !r.isTotal && !isTotal(r[0])) { const ref = refOf(r); if (ref) return el('td', {}, el('button', { type: 'button', className: 'dc-linkbtn', onclick: () => { setTool('select'); select(ref); } }, c)); }
         return el('td', { className: n.has(i) ? 'n' : '' }, c);
       })))));
   }

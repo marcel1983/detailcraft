@@ -23,6 +23,7 @@
  *   lenText(mm) → a length as the sheets write it in the units in use; plateText(name) → a part's profile as written there;
  *   weightText(kg, dec) → a weight: kilograms, or pounds in feet and inches; headText(s) → a column heading with its unit put in step
  *     ("(mm)" → "(ft-in)", "(m)" → "(ft)", "kg" → "lb"); withUnits(dims, fn) → fn run under a style's units alone (the lists)
+ *   tenthText(mm) → a length to a tenth of a millimetre; lenValue(s) → a figure read back to millimetres; useUnits(u) → the units in use from here on (sheet-units.js)
  *   unitText(s) → a sheet's text with " mm" dropped after a length written in feet and inches
  *   (dim-rules.js gives a kind of part or sheet, or one sheet, settings of its own)
  *   cleanDims(o) → a whole, valid set (anything else in o is left out)
@@ -58,13 +59,14 @@ export function cleanDims(o) {
   return out;
 }
 
-let cur = DIM_DEFAULTS;
+let cur = DIM_DEFAULTS, base = 'mm';   // base: the units of a style that says none (useUnits)
 export const dimStyle = () => cur;
 export function withDims(o, fn) {
   const was = cur;
-  cur = cleanDims(o);
+  cur = cleanDims(o); if (base !== 'mm' && !DIM_UNITS.includes(o?.units)) cur.units = base;
   try { return fn(); } finally { cur = was; }
 }
+export function useUnits(u) { base = u === 'ftin' ? 'ftin' : 'mm'; const q = { ...cur, units: base }; cur = Object.keys(q).every((k) => q[k] === DIM_DEFAULTS[k]) ? DIM_DEFAULTS : q; }
 /** A row's `ord` (dimrows.js) under the style: 'auto' keeps the one the row asks for. */
 export const rowOrd = (natural) => (cur.style === 'auto' ? natural : cur.style === 'chain' ? 'need' : 'always');
 /** A distance on the sheet between dimension lines, for the figure height in use. */
@@ -99,6 +101,15 @@ export function lenText(mm) {
   const i = n % 192;
   return sg + Math.floor(n / 192) + "'-" + (i && i < 16 ? '0 ' : '') + inchText(i / 16) + '"';   // 1'-0 1/16", not 1'-1/16"
 }
+/** The same to a tenth of a millimetre where the sheets do so (a groove's depth and root, hole places). */
+export const tenthText = (mm) => (cur.units === 'ftin' ? lenText(mm) : String(Math.round(mm * 10) / 10 + 0));
+/** A dimension figure read back to millimetres: a plain number (millimetres), or feet and inches as written above. NaN for any other text. */
+export function lenValue(s) {
+  const m = /^\s*(?:(\d+)'-\s*)?(?:(\d+)(?:\s+(?=\d+\/))?)??(?:(\d+)\/(\d+))?"\s*$/.exec(String(s));
+  if (m && (m[2] || m[3])) return (Number(m[1] || 0) * 12 + Number(m[2] || 0) + (m[3] ? m[3] / m[4] : 0)) * 25.4;
+  const t = String(s).replace(/\s/g, '');
+  return t ? Number(t) : NaN;
+}
 /** A plate's name in feet and inches: PL10x150 → PL3/8"x5 7/8"; any other name, and every name in mm, as it is. */
 export function plateText(name) {
   const m = cur.units === 'ftin' && /^PL(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)$/.exec(String(name));
@@ -117,7 +128,7 @@ export const metersText = (m, dec = 2) => (cur.units === 'ftin' ? m / 0.3048 : m
 /** An area given in square meters: square meters, or square feet when the lists are in feet and inches. */
 export const areaText = (m2, dec = 2) => (cur.units === 'ftin' ? m2 / 0.09290304 : m2).toFixed(dec);
 /** A column heading with its unit in step with the units in use; some languages write the units in their own letters. */
-export const headText = (s) => (cur.units !== 'ftin' ? s : String(s).replace(/[(（](?:mm|мм|مم|մմ|მმ|ມມ)[)）]/g, '(ft-in)').replace(/\(m\)/g, '(ft)').replace(/(?:m|м|م)²/g, 'ft²').replace(/\bk[gq]\b|кг|كجم/g, 'lb'));
+export const headText = (s) => (cur.units !== 'ftin' ? s : String(s).replace(/[(（](?:mm|мм|مم|մմ|მმ|ມມ)[)）]/g, '(ft-in)').replace(/\((?:m|м|م)\)/g, '(ft)').replace(/(?:m|м|م)²/g, 'ft²').replace(/\bk[gq]\b|кг|كجم/g, 'lb'));
 /** Runs fn under the units and the weights of a stored style (the lists follow the drawings' there; the rest of the style is the drawings' own). */
 export const withUnits = (dims, fn) => withDims({ units: dims?.units, weights: dims?.weights }, fn);
 /** Which weights are shown: { gross, net }. */

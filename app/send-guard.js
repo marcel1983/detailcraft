@@ -33,6 +33,7 @@ export function steelOf(state, built, mains) {
     const m = p.member && members.get(p.member); l.push(p.id + ':' + partText(p) + (m ? JSON.stringify({ ...m, locked: undefined }) : ''));
   }
   for (const w of built.welds || []) { const l = out.get(asmOf.get(w.between[0])); if (l && w.between.every((id) => out.get(asmOf.get(id)) === l)) l.push('w' + text(w)); }
+  for (const { id, ...w } of state.edgeWelds || []) out.get(asmOf.get(w.on))?.push('e' + text(w));
   const bolts = shopBoltsOf(built, asmOf, true);
   for (const [id, l] of out) { const st = shopStuds(built, id); for (const b of bolts?.get(id) || []) l.push('b' + text(b)); if (st) l.push('s' + text([st.spec, st.side, st.at])); out.set(id, l.sort().join('\n')); }
   return out;
@@ -71,7 +72,7 @@ export function sayBroken(list) {
 }
 
 /** The lists an edit can change sent steel with, or the sendings. */
-const REACH = new Set(['members', 'connections', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'profiles', 'ownConns', 'sendings']);
+const REACH = new Set(['members', 'connections', 'stairs', 'plant', 'gens', 'bolts', 'welds', 'spotWelds', 'edgeWelds', 'profiles', 'ownConns', 'sendings']);
 export const mayReach = (ops) => ops.some((o) => REACH.has(o.path?.[0]));
 const said = (x) => JSON.stringify([x.no, x.eq, x.rev, x.at, x.asm, x.part, x.sheets, x.file, x.past || []]);
 export function sentWhy(now, after, cache = {}) {

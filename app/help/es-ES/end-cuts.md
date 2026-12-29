@@ -3,8 +3,8 @@ title: Extremos cortados a plomo o en ángulo
 summary: Corte el extremo de un elemento a plomo, o en ángulo en el plano del alma, a través de las alas o ambas cosas a la vez, y véalo en los planos, el archivo NC y el archivo IFC.
 section: tasks
 order: 46
-keywords: boca de pez, tubo contra tubo, plantilla de tubo, corte de extremo, corte a plomo, corte en bisel, corte sesgado, corte en ángulo, corte compuesto, inglete, corte de sierra, viga con pendiente, par, corte
-from: 7fb5a27d
+keywords: boca de pez, tubo contra tubo, plantilla de tubo, corte de boca, entalla de tubo, plantilla, corte de extremo, corte a plomo, corte en bisel, corte sesgado, corte en ángulo, corte compuesto, inglete, corte de sierra, viga con pendiente, par, corte
+from: 6925667c
 ---
 
 Un extremo está a escuadra salvo que usted o una conexión indiquen otra cosa.

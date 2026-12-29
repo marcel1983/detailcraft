@@ -74,7 +74,7 @@ const KEY = { m: 'members', f: 'footings' }, keyFor = (n) => (KEY[n[0]] ? keyOf(
 function piece(web, nodes) {
   const s = web.state, has = (n) => nodes.has(n), links = web.links.filter((l) => l.nodes.every((n) => has(n) || !web.known.has(n)) && l.nodes.some(has)), ids = new Set(links.filter((l) => l.kind === 'c').map((l) => l.x.id));
   const own = (w) => (Array.isArray(w.on) ? w.on : []).every((p) => { const id = String(p).split('.')[0]; return has('m' + id) || ids.has(id); });
-  return { ...s, members: s.members.filter((m) => has('m' + m.id)), connections: (s.connections || []).filter((c) => ids.has(c.id)), footings: (s.footings || []).filter((f) => has('f' + f.id)), stairs: (s.stairs || []).filter((q) => has('s' + q.id)), welds: (s.welds || []).filter(own), bolts: [], plant: [], gens: [], rc: undefined, spotWelds: [] };
+  return { ...s, members: s.members.filter((m) => has('m' + m.id)), connections: (s.connections || []).filter((c) => ids.has(c.id)), footings: (s.footings || []).filter((f) => has('f' + f.id)), stairs: (s.stairs || []).filter((q) => has('s' + q.id)), welds: (s.welds || []).filter(own), bolts: [], plant: [], gens: [], rc: undefined, spotWelds: [], edgeWelds: [], dappedEnds: [], corbels: [] };
 }
 const name = (v) => String(v ?? '').slice(0, 40), tally = (l, f) => { const m = new Map(); for (const x of l) { const v = f(x), k = JSON.stringify(v), e = m.get(k) || m.set(k, [0, ...v]).get(k); e[0]++; } return [...m.values()].sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1)).slice(0, 12); };
 /** What is made on each of these pieces, and the bolts of its joints: Map key → [item]. An item: { k, s: its text, … what is said of it }. */

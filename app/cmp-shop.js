@@ -17,7 +17,7 @@ import { tankAgain } from './tank-prints.js';
 import { chairSheetId } from './gen-tank-sheet-anchor.js';
 import { openingSheetId } from './gen-tank-sheet-openings.js';
 import { roofSheetId } from './gen-tank-sheet-roof.js';
-import { partPrints } from './drawings.js';
+import { partPrints, edgePrints } from './drawings.js';
 import { rcPrints, RC_ON } from './rc-plan.js';
 import { elevDepthOf } from './elevdepth.js';
 import { elevationsOf } from './elevations.js';
@@ -45,6 +45,9 @@ function reach(S, m, N) { const p = S.built.byId.get(m.id)?.profile, h = (p ? Ma
 function bentReach(m, N) { const W = lineOfMember(m), F = W.F, o = at0(F.o, N), [a, b] = reachOf(W.L, [at0(F.x, N), at0(F.u, N), at0(F.v, N)]); return [o + a, o + b]; }
 const at0 = (p, N) => (p ? p[0] * N[0] + p[1] * N[1] + p[2] * N[2] : 0);
 
+/** The fillets along plate edges of the pieces of an assembly's mark, as text: the mark does not tell them apart (drawings.js edgePrints). */
+const edgesIn = (S, id) => [...edgePrints(S.state, S.built, S.marks, id).values()].sort().join(), edgesOf = (S, row) => (S.state.edgeWelds?.length ? [...new Set(row.ids.map((id) => edgesIn(S, id)))].sort().join('|') : '');
+
 export function reissue(R, A, B) {
   [A, B] = [A, B].map((S) => ({ ...S, conns: new Map(S.state.connections.map((c) => [c.id, c])) }));
   const last = new Map((B.state.issues || []).map((x) => [x.sheet, x])), rev = (id) => { const x = last.get(id); return { rev: x?.rev || '', date: x?.date || '' }; };
@@ -53,7 +56,8 @@ export function reissue(R, A, B) {
   for (const x of parts) add('shop:' + (x.mark || x.was), 'part', x.mark || x.was, x.state === 'gone-name' ? 'gone' : x.state, x.nb || x.na);
   // an assembly that is the same steel, with other part marks written on it
   const inside = (S) => { const m = new Map(); for (const [id, g] of S.marks.asmOf) (m.get(g) || m.set(g, []).get(g)).push(S.marks.partMark.get(id) || ''); const out = new Map(); for (const r of S.marks.assemblies) out.set(r.mark, (m.get(r.ids[0]) || []).sort().join()); return out; }, inA = inside(A), inB = inside(B), told = new Map(asms.map((x) => [x.mark || x.was, x]));
-  for (const r of B.marks.assemblies) if (!told.has(r.mark) && inA.has(r.mark) && inA.get(r.mark) !== inB.get(r.mark)) add('assembly:' + r.mark, 'assembly', r.mark, 'remarked', r.ids.length);
+  const rowA = new Map(A.marks.assemblies.map((r) => [r.mark, r]));
+  for (const r of B.marks.assemblies) if (!told.has(r.mark) && rowA.has(r.mark) && edgesOf(A, rowA.get(r.mark)) !== edgesOf(B, r)) add('assembly:' + r.mark, 'assembly', r.mark, 'changed', r.ids.length); else if (!told.has(r.mark) && inA.has(r.mark) && inA.get(r.mark) !== inB.get(r.mark)) add('assembly:' + r.mark, 'assembly', r.mark, 'remarked', r.ids.length);
   // plans and elevations: what is drawn on them of a piece is its section, place, turn and assembly mark
   const seen = R.rows.filter((r) => r.list === 'members' && (r.state !== 'changed' || r.changes.some((c) => ['section', 'material', 'length', 'place', 'turn', 'cuts'].includes(c.cat) || ['asmMark', 'studs', 'made', 'unmade', 'home', 'attach', 'finish'].includes(c.k)))), feet = R.rows.filter((r) => ['footings', 'stairs', 'rc'].includes(r.list) && r.at), grids = R.rows.filter((r) => r.list === 'grids' || r.list === 'moreGrids'), levels = R.rows.filter((r) => r.list === 'levels');
   const hits = (N, lo, hi) => { let n = 0; for (const r of seen) if ([[A, r.a], [B, r.b]].some(([S, m]) => { const q = m && reach(S, m, N); return q && q[1] >= lo && q[0] <= hi; })) n++; for (const r of feet) { const z = at0(r.at, N); if (z >= lo - 1500 && z <= hi + 1500) n++; } return n; };
@@ -70,10 +74,11 @@ export function reissue(R, A, B) {
   }
   // a tank with the same form, whose sheets say other marks, another north, or that a piece was changed by hand (tank-prints.js)
   for (const g of B.state.gens || []) if (g.kind === 'tank') { const was = (A.state.gens || []).find((q) => q.id === g.id && q.kind === 'tank'); if (was && !sheets.some((s) => s.id.startsWith('gen:' + g.id + ':'))) for (const [k, state] of tankAgain(A, B, was, g)) if ((k !== 'bottom' || tankSheetId(g)) && (k !== 'anchor' || chairSheetId(g)) && (k !== 'openings' || openingSheetId(g)) && (k !== 'roof' || roofSheetId(g))) addTank(`gen:${g.id}:${k}`, g.rec.name || g.kind, state); }
+  const on = (S, k) => JSON.stringify((S.state[k] || []).filter((x) => x.host));   // those that stand on a beam or a column: they have bars
   const nc = parts.filter((x) => !['count', 'gone-name'].includes(x.state)), lists = [], real = R.rows.filter((r) => r.only !== 'mark'), steel = parts.length > 0, bolts = conns.some((r) => r.state !== 'changed' || r.changes.some((c) => c.k === 'bolts')) || R.rows.some((r) => r.list === 'bolts');
   // a stair's own bolts and welds (steelstair/stair-joint.js)
   const both = R.rows.filter((r) => r.list === 'stairs' && (r.a?.joints || r.b?.joints)), ofStair = (S, x, k) => (x ? S.built[k].filter((q) => (k === 'bolts' ? q.stair === x.id : q.between.some((id) => id.startsWith(x.id + '.')))).map((q) => JSON.stringify(k === 'bolts' ? [q.kind, q.d, q.length, q.grade] : [q.kind, q.size, Math.round(q.length)])).sort().join() : ''), differs = (k) => both.some((r) => ofStair(A, r.a, k) !== ofStair(B, r.b, k));
-  if (steel) lists.push('parts', 'cut'); if (asms.length) lists.push('assemblies'); if (bolts || differs('bolts')) lists.push('bolts'); if (differs('welds') || conns.some((r) => r.state !== 'changed' || r.changes.some((c) => c.cat === 'welds')) || R.rows.some((r) => r.list === 'welds')) lists.push('welds'); if (real.some((r) => r.erect) || asms.length) lists.push('erection'); if (R.rows.some((r) => r.list === 'footings' || r.list === 'rc')) lists.push('rebar');
+  if (steel) lists.push('parts', 'cut'); if (asms.length) lists.push('assemblies'); if (bolts || differs('bolts')) lists.push('bolts'); if (differs('welds') || conns.some((r) => r.state !== 'changed' || r.changes.some((c) => c.cat === 'welds')) || R.rows.some((r) => r.list === 'welds' || (r.list === 'settings' && /^(edge|spot)Welds$/.test(r.id)))) lists.push('welds'); if (real.some((r) => r.erect) || asms.length) lists.push('erection'); if (R.rows.some((r) => r.list === 'footings' || r.list === 'rc' || (r.list === 'settings' && r.id === 'rc' && r.changes.some((c) => c.of))) || ['dappedEnds', 'corbels'].some((k) => on(A, k) !== on(B, k))) lists.push('rebar');   // of: bars placed by hand or read from a file
   return { marks: marks.filter((x) => x.state !== 'gone-name'), sheets, nc, lists };
 }
 
@@ -87,6 +92,10 @@ export function sinceIssue(B) {
       const of = kind === 'shop' ? 'part' : 'asm', row = rows[of].get(name), k = kept.get(of + ':' + name); r.marks = [name];
       if (!row) r.state = 'gone'; else if (k) { const q = since(of, k, row); r.state = q.any ? 'changed' : 'same'; r.ids = q.ids; r.lost = q.lost; }
       else if (prints && kind === 'assembly') { const as = Object.keys(prints).some((q) => q.startsWith('part:as:')); r.state = as ? (row.ids.some((id) => ('part:as:' + B.marks.print('assembly', id).slice(0, 8)) in prints) ? 'same' : 'changed') : 'unknown'; if (r.state === 'changed') r.ids = [...row.ids]; }
+      if (kind === 'assembly' && r.state === 'same' && prints) {
+        const was = Object.keys(prints).filter((q) => /^weld:e\d/.test(q)).map((q) => prints[q]).sort().join();
+        if ((was || B.state.edgeWelds?.length) && !row.ids.some((id) => edgesIn(B, id) === was)) { r.state = 'changed'; r.ids = [...row.ids]; }
+      }
     } else if (x.covers?.length) { r.marks = [...x.covers]; const S = x.covers.map((m) => { const k = kept.get('part:' + m), row = rows.part.get(m); return k && since('part', k, row); }); r.state = S.some((q) => q?.any) ? 'changed' : S.every(Boolean) ? 'same' : 'unknown'; r.ids = S.flatMap((q) => q?.ids || []); r.lost = S.flatMap((q) => q?.lost || []); }
     else if (prints) {
       const set = kind === 'plan' || kind === 'elevation' ? P.ga : kind === 'approval' ? P.approval : P.detail; let n = 0;

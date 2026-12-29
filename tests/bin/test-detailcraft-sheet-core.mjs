@@ -189,7 +189,7 @@ const fill = (tx) => {
   same(Object.fromEntries(Object.entries(NOTE).map(([k]) => [k, m.state.annots[0][k]])), NOTE, 'a note is kept whole');
   same(m.state.annots[1].weld, WELD, 'and a weld symbol');
   same(m.state.sheetSetup.title.cells.length, 1, 'a cell over another one is left out of the title block');
-  same(JSON.parse(m.toJSON()).version, Md.VERSION_SHEETS, 'the file is version 7'); ok(Md.VERSION_SHEETS === 7 && Md.VERSION_LAST >= 7, 'and is read');
+  same(JSON.parse(m.toJSON()).version, Md.VERSION_SHEETS, 'the file is of the version with sheets'); ok(Md.VERSION_SHEETS === 10 && Md.VERSION_LAST >= Md.VERSION_SHEETS, 'and is read');
   const back = Md.readModel(m.toJSON()), pick = (s) => [...St.SHEET_KEYS, 'sheetSetup'].map((k) => s[k]);
   same(pick(back.state), pick(m.state), 'they come back from the file as they were'); same(back.warnings, [], 'with nothing to say');
   const full = JSON.stringify(pick(m.state)), id = m.state.annots[0].id;

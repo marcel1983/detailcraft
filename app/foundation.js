@@ -60,6 +60,8 @@ function withStrength(checks, f, { fc, from }) {
     : /^flexure/.test(c.id) && c.vars.min > c.vars.prov ? mk(c.id, 'ACI 318-19 7.6.1.1', c.vars.min, c.vars.prov, c.unit, { dir: c.vars.dir, bar: c.vars.bar, s: c.vars.s, min: c.vars.min, prov: c.vars.prov, why: 'least' })
       : note(c.id, c.clause, { ...(c.vars.dir ? { dir: c.vars.dir } : {}), ...(c.vars.n ? { n: c.vars.n } : {}), why: 'fc' })))];
 }
+/** f'c in MPa of a concrete's text, null when the text gives none: it is not made up. */
+export const fcOf = (text) => concreteOf(text)?.fc || null;
 const FC_CHECKS = /^(flexure|hogging|shear|punching|development)(-[xy])?$/;
 
 /** A support reaction of the Analysis (N, N·mm, global axes, the force the support puts on the structure) as the load on the footing under it. */
@@ -175,9 +177,9 @@ function hogging(id, dir, hog, pos, { H, fc, lam }, vars = {}) {
 }
 /** Straight development length of a bottom bar in tension (mm), the concrete elements' own (rc/anchorage.js, ACI 318-19 Table 25.4.2.3): clear spacing and cover in mm. */
 export function developmentLength(bar, fy, fc, lambda = 1, clear = Infinity, cover = Infinity) { return develop(bar, { fy, fc, lambda, clear, cover }).value; }
-/** Hook development (mm), ACI 318-19 25.4.3.1 as rc/anchorage.js has it, not in a column's core. s = the bars' spacing as they are set out (it can be under the typed one): hooks of bars up to #11 at 6 db or more
- *  apart count as confined ones do (Table 25.4.3.2, ψr = 1.0 and not 1.6). */
-export function hookDevelopment(bar, fy, fc, lambda = 1, s = 0) { return hookDevelop(bar, { fy, fc, lambda, confinedHook: bar.db <= 36 && s >= 6 * bar.db - 1e-6 }).value; }
+/** Hook development (mm): the concrete elements' own (rc/anchorage.js, ACI 318-19 25.4.3.1), not in a column's core. s = the bars' spacing as they are
+ *  set out (it can be under the typed one), side = the side cover of the outermost bar: ψr and ψo by Table 25.4.3.2. Neither given: ψr 1.6, ψo 1.25. */
+export function hookDevelopment(bar, fy, fc, lambda = 1, s = 0, side = 0) { return hookDevelop(bar, { fy, fc, lambda, spacing: s, sideCover: side }).value; }
 /** Factored loads (kN, kN·mm on an L × B base) under the service ones. Less load is no fault when it tilts the footing more (0.9 dead with the wind): the corner pressure tells. */
 function lowLoad(Nu, mxu, myu, P, mx, my, L, B) {
   const corner = (n, a, b) => n + 6 * Math.abs(a) / L + 6 * Math.abs(b) / B;
@@ -297,12 +299,12 @@ function checksWith(f, loads, soilIn, fc) {
     const avail = (axis === 'x' ? L : B) / 2 - face - c;
     const at = layout(b - 2 * c - lay.bar.db, lay.s).spacing;
     const ld = developmentLength(lay.bar, fy, fc, lam, at - lay.bar.db, c);
-    const ldh = f.mat.hooks ? hookDevelopment(lay.bar, fy, fc, lam, at) : Infinity;
+    const ldh = f.mat.hooks ? hookDevelopment(lay.bar, fy, fc, lam, at, c) : Infinity;
     const asRatio = AsReq && AsProv > 0 ? Math.min(1, Math.max(AsReq, AsMin) / AsProv) : 1;
     const need = ld;
     if (avail >= need) checks.push(mk('development-' + axis, 'ACI 318-19 25.4.2.3', need, avail, 'mm', { dir: axis, ld: Math.round(need), avail: Math.round(avail), by: 'straight' }));
     else if (f.mat.hooks && avail + 0 >= ldh) checks.push(mk('development-' + axis, 'ACI 318-19 25.4.3.1', ldh, avail, 'mm', { dir: axis, ld: Math.round(ldh), avail: Math.round(avail), by: 'hook' }));
-    else checks.push(mk('development-' + axis, 'ACI 318-19 25.4.2.3', need, avail, 'mm', { dir: axis, ld: Math.round(need), avail: Math.round(avail), by: f.mat.hooks ? 'hook-too' : 'straight', asRatio: r2(asRatio) }));
+    else checks.push(mk('development-' + axis, 'ACI 318-19 25.4.2.3', need, avail, 'mm', { dir: axis, ld: Math.round(need), avail: Math.round(avail), by: f.mat.hooks ? 'hook-too' : 'straight', asRatio: r2(asRatio), ...(f.mat.hooks ? { ldh: Math.round(ldh) } : {}) }));
   }
   // minimum depth above the bottom bars
   const above = H - c - bx.db - by.db;
@@ -381,6 +383,10 @@ function wallWith(f, load, soilIn, fc) {
   checks.push(...lowLoad(Nu, 0, Nu * eyu, sv.P || 0, 0, N * ey, 1000, B));
   const fu = pressureField(Nu, 0, eyu, 1000, B);
   if (!fu.ok) { checks.push({ id: 'strength-pressure', clause: 'ACI 318-19 13.2.6.1', status: 'fail', unit: '', demand: Infinity, capacity: 0, ratio: Infinity, vars: { reason: fu.reason } }); return { checks, pressure: field.ok ? field : null, info, soil }; }
+  const AsMin = RHO_MIN * 1000 * H, AsAlong = bx.area * 1000 / f.mat.sX, above = H - c - bx.db - by.db;
+  // the bars along the wall: least shrinkage and temperature steel
+  const along = mk('steel-along', 'ACI 318-19 24.4.3, 7.6.1', AsMin, AsAlong, 'mm²/m', { bar: f.mat.barX, s: f.mat.sX, min: Math.round(AsMin), prov: Math.round(AsAlong) });
+  const rest = [mk('depth', 'ACI 318-19 13.3.1.2', 150, above, 'mm', { above: Math.round(above) }), note('punching', 'ACI 318-19 22.6', { n: 1, why: 'wall' })];
   const s = (load.wall === 'masonry' ? t / 4 : t / 2);   // the moment section, mm from the wall's middle
   const n = 400;
   // load beyond a cut, per meter of wall: side +1 = the +y edge, −1 = the −y edge; v, m from the cut outward
@@ -396,8 +402,6 @@ function wallWith(f, load, soilIn, fc) {
   const Mu = gov.M, MuPerM = Mu * 1e6;
   const AsProv = by.area * 1000 / f.mat.sY;
   const AsReq = MuPerM > 0 ? requiredAs({ b: 1000, d: dY, fc, fy, Mu: MuPerM, phi: PHI_FLEX }) : 0;
-  const rhoMin = RHO_MIN;
-  const AsMin = rhoMin * 1000 * H;
   const FX = 'ACI 318-19 13.3.3, 22.3, Table 13.2.7.1';
   if (AsReq === null) checks.push({ id: 'flexure-y', clause: FX, status: 'fail', unit: 'mm²/m', demand: Infinity, capacity: AsProv, ratio: Infinity, vars: { dir: 'y', Mu: r1(Mu).toFixed(1), d: Math.round(dY), reason: 'depth', wall: load.wall } });
   else checks.push(mk('flexure-y', FX, Math.max(AsReq, AsMin), AsProv, 'mm²/m', { dir: 'y', bar: f.mat.barY, s: f.mat.sY, req: Math.round(AsReq), min: Math.round(AsMin), prov: Math.round(AsProv), Mu: r1(Mu).toFixed(1), at: r2(gov.side * s / 1000 + yw / 1000), wall: load.wall }));
@@ -405,21 +409,17 @@ function wallWith(f, load, soilIn, fc) {
   const Vu = Math.max(0, ...sides.map((x) => x.V2));
   const bs = beamShear({ bw: 1000, d: dY, h: H, fc, fyt: 420, Av: 0, s: 0, Vu: Vu * 1000, As: AsProv, lambda: lam });
   checks.push(mk('shear-y', 'ACI 318-19 13.2.6.2, 13.2.7.2, 22.5.5.1', Vu, PHI_SHEAR * bs.Vc / 1000, 'kN/m', { dir: 'y', Vu: r1(Vu), phiVc: r1(PHI_SHEAR * bs.Vc / 1000), d: Math.round(dY), wall: load.wall }));
-  // the bars along the wall: least shrinkage and temperature steel
-  const AsAlong = bx.area * 1000 / f.mat.sX;
-  checks.push(mk('steel-along', 'ACI 318-19 24.4.3, 7.6.1', AsMin, AsAlong, 'mm²/m', { bar: f.mat.barX, s: f.mat.sX, min: Math.round(AsMin), prov: Math.round(AsAlong) }));
+  checks.push(along);
   // development of the cross bars past the moment section, on the shorter overhang
   const avail = Math.min(...sides.map((x) => x.over)) - c;
   const at = layout(L - 2 * c - by.db, f.mat.sY).spacing;
   const ld = developmentLength(by, fy, fc, lam, at - by.db, c);
-  const ldh = f.mat.hooks ? hookDevelopment(by, fy, fc, lam, at) : Infinity;
+  const ldh = f.mat.hooks ? hookDevelopment(by, fy, fc, lam, at, c) : Infinity;
   const asRatio = AsReq && AsProv > 0 ? Math.min(1, Math.max(AsReq, AsMin) / AsProv) : 1;
   if (avail >= ld) checks.push(mk('development-y', 'ACI 318-19 25.4.2.3', ld, avail, 'mm', { dir: 'y', ld: Math.round(ld), avail: Math.round(avail), by: 'straight' }));
   else if (f.mat.hooks && avail >= ldh) checks.push(mk('development-y', 'ACI 318-19 25.4.3.1', ldh, avail, 'mm', { dir: 'y', ld: Math.round(ldh), avail: Math.round(avail), by: 'hook' }));
-  else checks.push(mk('development-y', 'ACI 318-19 25.4.2.3', ld, avail, 'mm', { dir: 'y', ld: Math.round(ld), avail: Math.round(avail), by: f.mat.hooks ? 'hook-too' : 'straight', asRatio: r2(asRatio) }));
-  const above = H - c - bx.db - by.db;
-  checks.push(mk('depth', 'ACI 318-19 13.3.1.2', 150, above, 'mm', { above: Math.round(above) }));
-  checks.push(note('punching', 'ACI 318-19 22.6', { n: 1, why: 'wall' }));
+  else checks.push(mk('development-y', 'ACI 318-19 25.4.2.3', ld, avail, 'mm', { dir: 'y', ld: Math.round(ld), avail: Math.round(avail), by: f.mat.hooks ? 'hook-too' : 'straight', asRatio: r2(asRatio), ...(f.mat.hooks ? { ldh: Math.round(ldh) } : {}) }));
+  checks.push(...rest);
   return { checks, pressure: field.ok ? field : null, strength: fu, info, soil };
 }
 // ---- punching at the critical section, interior, edge or corner ----

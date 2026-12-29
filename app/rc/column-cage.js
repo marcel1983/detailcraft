@@ -30,7 +30,7 @@ export function columnCage({ P, ex, ey, ez, el, lb, tb, rc, tail, code, xs, ys, 
   if (all.length === 1) return { closed, X: all[0][1], size, cover };
   const X = { ...all[0][1] }, both = (a, b) => (!a ? b : !b ? a : { ...(b.mm > a.mm ? b : a), bad: [...new Set([...a.bad, ...b.bad])].sort((p, q) => p - q), ...(a.all ? { all: b.mm > a.mm ? b.all : a.all } : {}) });
   X.ties = all.flatMap(([k, q]) => q.ties.map((t) => ({ ...t, level: t.level + k })));
-  X.held = Object.fromEntries(['w', 'd'].map((s) => [s, X.held[s].filter((i) => all.every(([, q]) => q.held[s].includes(i)))])); X.free = { w: freeBars(xs.length, clear[0], X.held.w), d: freeBars(ys.length, clear[1], X.held.d) };
+  X.held = Object.fromEntries(['w', 'd'].map((s) => [s, X.held[s].filter((i) => all.every(([, q]) => q.held[s].includes(i)))])); X.free = { w: freeBars(xs.length, clear[0], X.held.w, clear[2]), d: freeBars(ys.length, clear[1], X.held.d, clear[2]) };
   for (const key of ['fit', 'rings']) { X[key] = {}; for (const s of ['w', 'd']) { const v = all.reduce((a, [, q]) => both(a, q[key][s]), null); if (v) X[key][s] = v; } }
   X.bent = [...new Set(all.flatMap(([, q]) => q.bent))]; X.over = all.reduce((n, [, q]) => n + q.over, 0); X.spans = all.flatMap(([, q]) => q.spans);
   const stack = Math.max(0, ...X.spans.slice(1).map((s, k) => X.spans[k][1] - s[0])); X.stack = stack > EPS ? stack : 0;

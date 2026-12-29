@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
- * state-lists.js — the lists of a model that lie inside something else, or whose things are named by another field than `id`: concrete elements and loose bars, saved mesh sheets, grid lines, levels,
+ * state-lists.js — the lists of a model that lie inside something else, or whose things are named by another field than `id`: concrete elements, loose bars and bars placed by hand, saved mesh sheets, grid lines, levels,
  * profiles. The live sharing, the shop's server and the joining of copies all go by these, so each of those things is sent, checked and joined by itself. No DOM.
  *
  *   INNER                     { list: field }      a list is said by its path: 'rc/elements', 'grids/x', 'levels'
@@ -15,7 +15,7 @@ import { sentOrder } from './bar-list-rec.js';
 import { inSendingOrder } from './send-rec.js';
 import { cleanSettingsRc } from './rc-detail.js';
 
-export const INNER = Object.freeze({ 'rc/elements': 'id', 'rc/loose': 'id', 'rc/meshTypes': 'name', 'grids/x': 'label', 'grids/y': 'label', levels: 'name' });
+export const INNER = Object.freeze({ 'rc/elements': 'id', 'rc/loose': 'id', 'rc/placed': 'id', 'rc/meshTypes': 'name', 'grids/x': 'label', 'grids/y': 'label', levels: 'name' });
 export const fieldOf = (path) => { const k = path.join('/'); return Object.hasOwn(INNER, k) ? INNER[k] : k === 'profiles' ? 'name' : 'id'; };
 
 export function split(path, id) {
@@ -26,12 +26,12 @@ export function split(path, id) {
 export const listAt = (state, list) => { let v = state; for (const k of list.split('/')) v = v?.[k]; return Array.isArray(v) ? v : undefined; };
 
 const usual = () => cleanSettingsRc({});
-export const withRc = (s) => ({ ...s.rc, settings: s.rc?.settings || usual(), elements: s.rc?.elements || [], loose: s.rc?.loose || [], meshTypes: s.rc?.meshTypes || [] });
+export const withRc = (s) => ({ ...s.rc, settings: s.rc?.settings || usual(), elements: s.rc?.elements || [], loose: s.rc?.loose || [], meshTypes: s.rc?.meshTypes || [], placed: s.rc?.placed || [] });
 export function tidyRc(s) {
   const r = s.rc; if (!r) return;
   r.settings = { ...usual(), ...r.settings }; r.elements ||= []; r.loose ||= [];
-  if (!r.meshTypes?.length) delete r.meshTypes;
-  if (!r.elements.length && !r.loose.length && !r.touched) delete s.rc;
+  if (!r.meshTypes?.length) delete r.meshTypes; if (!r.placed?.length) delete r.placed;
+  if (!r.elements.length && !r.loose.length && !r.placed && !r.touched) delete s.rc;
 }
 const sort = (l, k) => { if (Array.isArray(l) && l.some((x, i) => i && l[i - 1][k] > x[k])) l.sort((a, b) => a[k] - b[k]); };
 export function inOrder(s) { sort(s.grids?.x, 'at'); sort(s.grids?.y, 'at'); sort(s.levels, 'z'); if (Array.isArray(s.barLists)) sentOrder(s.barLists); if (Array.isArray(s.sendings)) inSendingOrder(s.sendings); }

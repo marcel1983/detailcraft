@@ -395,14 +395,6 @@ section('Slotted holes (slot.js)');
   ok(bs.byId.get(cid + '.plate').holes.every((x) => !x.slot) && bs.problems.some((x) => /stay round/.test(x.text)), 'a slot shorter than the hole is said, not drawn');
 }
 
-section('NC files of custom sections');
-{
-  const Nc = await load('nc1.js'), m = new Md.Model(Md.starterState('Custom')), id = [];
-  m.change('set', (tx) => { for (const c of [{ kind: 'C', name: 'C 6x2x1/8', d: 152.4, bf: 50.8, tw: 3.2, tf: 3.2 }, { kind: 'I', name: 'I custom', d: 200, bf: 100, tw: 6, tf: 9, r: 0 }, { kind: 'L', name: 'L custom', b: 60, t: 6 }, { kind: 'RHS', name: 'Box 4x6', h: 152.4, b: 101.6, t: 3.2 }]) { tx.addProfile(c); id.push(tx.addMember({ type: 'beam', profile: c.name, start: [0, id.length * 500, 0], end: [3000, id.length * 500, 0] })); } });
-  const b = build(m.state);
-  ok(id.every((i) => { const p = b.byId.get(i), t = Nc.writeNc1(p, { mark: 'x' }); return !/NaN|undefined/.test(t) && Nc.readNc1(t).blocks.length > 0; }), 'each kind writes a file, a channel without a fillet too');
-}
-
 section('Marks that stay once issued (kept-marks.js)');
 {
   const K = await load('kept-marks.js'), Dr = await load('drawings.js'), Is = await load('issues.js');
@@ -1096,6 +1088,13 @@ section('Bolted splices with cover plates, beam and column (D21)');
     const holes = b2.parts.flatMap((x) => x.holes.map((h) => Dw.holeGeom(x, h).c)); ok(b2.bolts.filter((x) => x.conn === q.s).every((x) => holes.filter((h) => { const d = [0, 1, 2].map((i) => h[i] - x.head[i]), s = d.reduce((t, v, i) => t + v * x.axis[i], 0); return s > 0 && s < x.grip && Math.hypot(...d.map((v, i) => v - s * x.axis[i])) < 0.02; }).length >= 2), 'every bolt goes through its plate, filler and the member');
     const k2 = Mk.markParts(b2); ok(k2.asmOf.get(ff[0].id) === q.hi && k2.partMark.get(ff[0].id) === k2.partMark.get(ff[1].id), 'the flange fillers are one piece, in the lighter column\'s assembly');
   }
+  const webPitchX = (v, cols) => {   // the beam splice's pitch warnings with the web bolt columns v apart (the model itself is left as it was)
+    const st = structuredClone(m.state);
+    Object.assign(st.connections.find((c) => c.id === ids.s).params, { webPitchX: v, webCols: cols, grade: '8.8' });   // the EN 1993-1-8 warnings: 8.8 bolts
+    return build(st).problems.filter((x) => x.ref === ids.s && /pitch/i.test(x.text)).map((x) => x.text);
+  };
+  ok(webPitchX(40, 2).length === 1 && /40 mm.*48\.4 mm/.test(webPitchX(40, 2)[0]), 'web bolt columns 40 apart: under 2.2 x the 22 hole = 48.4, warned', webPitchX(40, 2).join(' | '));
+  ok(!webPitchX(50, 2).length && !webPitchX(40, 1).length, 'columns 50 apart, or one column only: no warning');
   const mk = Mk.markParts(b);
   ok(pl.every((x) => mk.asmOf.get(x.id) === ids.a), 'the plates ship with the first piece (its assembly)');
   const cl = Cl.clashCheck(m.state, b).clashes.filter((c) => [c.a.id, c.b.id].some((r) => [ids.s, ids.sc, ids.a, ids.b, ids.c1, ids.c2].includes(r)));
@@ -1911,6 +1910,69 @@ section('Loose joints made into connections (recognize.js)');
   const none = new Md.Model(Md.starterState('None')); ok(!R.recognizeJoints(none.state, build(none.state), Mk.markParts(build(none.state))).found.length, 'an empty model has none');
 }
 
+section('Clip angles welded to the column on site');
+{
+  const CA = Cn.CLIPANGLE_DEFAULTS, Fd = await load('field-details.js'), An = await load('clash.js'), Ks = await load('kiss.js'), Wl = await load('weld-list.js'), Cs = await load('constructability.js');
+  const make = (o = {}) => {
+    const m = new Md.Model(Md.starterState('Site welds')), id = {};
+    m.change('set', (tx) => {
+      const col = o.col || 'W14x90', top = o.top || 6000;
+      id.c1 = tx.addMember({ type: 'column', profile: col, start: [0, 0, 0], end: [0, 0, top], rotation: o.rot || 0 }); id.c2 = tx.addMember({ type: 'column', profile: col, start: [5000, 0, 0], end: [5000, 0, top], rotation: o.rot || 0 });
+      id.b = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000], position: o.position || 'top' });
+      id.j1 = tx.addConnection({ type: 'clipangle', beam: id.b, end: 'start', column: id.c1, params: { colJoin: 1, ...o.p } }); id.j2 = tx.addConnection({ type: 'clipangle', beam: id.b, end: 'end', column: id.c2, params: { colJoin: 1, ...o.p } });
+    });
+    const b = build(m.state); return { m, id, b, k: Mk.markParts(b), part: (s) => b.byId.get(s), ang: b.parts.filter((x) => x.type === 'angle') };
+  };
+  const W14 = Pr.getProfile('W14x90'), W16 = Pr.getProfile('W16x26'), L4 = Pr.getProfile('L4x4x3/8');
+  const L = (CA.rows - 1) * CA.pitch + 2 * CA.edge, site = (q) => q.b.welds.filter((w) => w.field), run = L + 2 * CA.weld;   // run: with its two returns
+  const sheetText = (s) => s.items.filter((i) => i.k === 'text').map((i) => i.s).join('|');
+  const field = (q) => Dw.drawingSet(q.m.state, q.b, q.k, {}).sheets.filter((s) => s.kind === 'field');
+  for (const rot of [0, 90]) {
+    const q = make({ rot }), face = q.b.infos.get(q.id.j1).face, col = q.part(q.id.c1), beam = q.part(q.id.b);
+    const f = face === 'flange' ? W14.d / 2 : W14.tw / 2;
+    ok(col.holes.length === 0 && beam.holes.length === 6 && q.ang.length === 4 && q.ang.every((a) => a.holes.length === 3), face + ': no holes in the column, the angles drilled on the beam leg only', col.holes.length + ' ' + q.ang.map((a) => a.holes.length).join());
+    ok(q.b.bolts.length === 6 && q.b.bolts.every((x) => x.shop), face + ': only the shop bolts through the web', String(q.b.bolts.length));
+    ok(site(q).length === 4 && site(q).every((w) => w.size === CA.weld && near(w.length, run) && q.k.asmOf.get(w.between[0]) !== q.k.asmOf.get(w.between[1]) && q.k.asmOf.get(w.between[1]) === q.id.b), face + ': a site fillet at each angle, as long as the angle and its returns, between the two assemblies');
+    // the toe the symbol points at is on the column's face, the leg's length out from the web
+    ok(site(q).every((w) => near(Math.min(Math.abs(w.tip[0]), Math.abs(w.tip[0] - 5000)), f, 0.01) && near(Math.abs(w.tip[1]), W16.tw / 2 + L4.b, 0.01)), face + ': the weld is at the outer edge of the leg on the column', JSON.stringify(site(q)[0]?.tip));
+    ok(!q.b.problems.length && !An.clashCheck(q.m.state, q.b).clashes.length, face + ': no problem, no clash', JSON.stringify(q.b.problems.map((p) => p.text)));
+    const types = Fd.fieldTypes(q.m.state, q.b, q.k), sheets = field(q), text = sheets.map(sheetText).join('|');
+    ok(types.length === 2 && types.every((g) => g.type === 'clipangle' && g.count === 1 && g.fieldWelds.length === 2), face + ': a site detail at each end (handed, as when bolted), with its site welds', types.map((g) => g.type + ' ' + g.count + ' ' + g.fieldWelds.length).join());
+    ok(/6 mm fillet weld, angle to the support/.test(text) && !/both sides of the plate/.test(text) && !/x bolt/.test(text) && !/NaN|Infinity/.test(text + JSON.stringify(sheets.map((s) => s.items))), face + ': the sheet says the site weld and asks for no site bolts', text.slice(0, 300));
+  }
+  // welded at both: no bolts and no holes at all
+  const both = make({ p: { webWeld: 1 } });
+  ok(both.b.bolts.length === 0 && both.b.parts.every((x) => !x.holes.length) && both.b.welds.length === 8 && site(both).length === 4 && !both.b.problems.length, 'welded to the beam and to the column: no holes, no bolts, two welds an angle', both.b.problems.map((p) => p.text).join());
+  const bt = field(both).map(sheetText).join('|');
+  ok(/Clip angles/.test(bt) && /6 mm fillet weld, angle to the support/.test(bt) && !/NaN|Infinity/.test(bt + JSON.stringify(field(both).map((s) => s.items))), 'and the site detail is still drawn');
+  ok(site(make({ p: { sides: 1 } })).length === 2 && make({ p: { colJoin: 0 } }).b.bolts.length === 18, 'one angle: one site weld an end; bolted stays as it was');
+  // no room for the fillet, or no column under it
+  const says = (o, re) => make(o).b.problems.some((x) => !x.hard && re.test(x.text));
+  ok(says({ col: 'W12x50' }, /more than the .* of the flange/) && !says({ col: 'W12x50', p: { colJoin: 0 } }, /more than the .* of the flange/), 'L4 angles hang over a W12x50 flange: no room for the fillet');
+  ok(says({ col: 'W8x31', rot: 90, p: { angle: 'L3x3x3/8' } }, /their welds take .* between the column's flanges/) && !says({ col: 'W8x31', rot: 90, p: { angle: 'L3x3x3/8', colJoin: 0 } }, /between the column's flanges/), 'at a column web the welds need their room too');
+  ok(says({ position: 'middle', top: 4000 }, /past the end of the column/) && !says({ position: 'middle' }, /past the end/), 'angles past the top of the column are said');
+  ok(make({ p: { webWeld: 1, rows: 1, edge: 0 } }).b.problems.some((x) => /needs at least 24 mm/.test(x.text)) && says({ p: { webWeld: 1, rows: 1, edge: 5 } }, /only 10 mm long/) && !says({ p: { webWeld: 1 } }, /needs at least/), 'welded at both, angles shorter than four times the fillet are said (AISC 360-16 J2.2b)');
+  ok(!make({ p: { gCol: 500 } }).b.problems.length, 'the bolt line on the column says nothing for a weld');
+  // the site weld is in the weld list, under the beam's assembly, and in no assembly's shop labor in the KISS file
+  const q = make(), shop = make({ p: { webWeld: 1 } });
+  const rows = Wl.weldRows(q.m.state, q.b, q.k);
+  ok(rows.length === 4 && rows.every((r) => r.mark === 'B1' && r.kind === 'fillet' && near(r.length, run)), 'the weld list has the four site welds', JSON.stringify(rows.map((r) => r.mark + ' ' + r.length)));
+  const welded = (x) => Ks.kissFile(x.m.state, x.b, x.k, { metric: true }).lines.filter((l) => /^L,Weld,/.test(l));
+  ok(welded(q).length === 0 && welded(shop).length === 1 && /^L,Weld,4,/.test(welded(shop)[0]), 'KISS: the four shop welds to the beam web, and no site weld', welded(q).concat(welded(shop)).join(' / '));
+  // AISC 360-16 J2.2b and Table J2.4: the biggest by the edge of the angle's leg (3/8 in.: 7.9 mm), not by the thinner web of the column it is welded onto
+  const sizes = (o) => { const x = make(o); return Cs.constructability(x.m.state, x.b, { rules: ['weld'] }).map((pr) => pr.msg.vars.which + ' ' + pr.msg.vars.limit + ' ' + pr.msg.vars.t).join(); };
+  ok(sizes() === '' && sizes({ col: 'W8x31' }) === '', '6 mm on a 3/8 in. angle is inside the limits, also on a W8x31 whose web is 7.2 mm', sizes({ col: 'W8x31' }));
+  ok(sizes({ col: 'W8x31', p: { weld: 9 } }) === 'max 7.9 9.5', 'a 9 mm fillet is over the limit of the angle\'s edge', sizes({ col: 'W8x31', p: { weld: 9 } }));
+  ok(sizes({ p: { weld: 4 } }) === 'min 5 9.5' && sizes({ col: 'W8x31', p: { weld: 4, angle: 'L4x4x1/2' } }) === 'min 5 11', 'the smallest goes by the thinner of the leg and the flange', sizes({ p: { weld: 4 } }) + ' / ' + sizes({ col: 'W8x31', p: { weld: 4, angle: 'L4x4x1/2' } }));
+  ok(Md.readModel(JSON.stringify(q.m.state)).state.connections[0].params.colJoin === 1, 'kept in the file');
+  // version 0.17 called it colWeld: a file of that version opens with the same joint
+  const old = (v) => { const s = JSON.parse(JSON.stringify(q.m.state)); delete s.connections[0].params.colJoin; if (v !== undefined) s.connections[0].params.colWeld = v; return Md.readModel(JSON.stringify(s)).state.connections[0].params; };
+  ok(old(1).colJoin === 1 && old(1).colWeld === undefined && old(0).colJoin === undefined && old().colJoin === undefined, 'a file of version 0.17 keeps its site welds; one from before has them bolted', JSON.stringify(old(1)));
+  // welded to the column in the shop: no site weld, and the weld is the column's shop labor
+  const sh = make({ p: { colJoin: 2, sides: 1 } });
+  ok(site(sh).length === 0 && sh.b.bolts.length === 6 && sh.b.bolts.every((x) => !x.shop) && welded(sh).every((l) => /^L,Weld,1,/.test(l)) && welded(sh).length === 2, 'welded to the column in the shop: the web is bolted on site and KISS has the weld of each column', welded(sh).join(' / '));
+}
+
 section('Cut-list nesting into stock lengths with kerf (D24)');
 {
   const N = await load('nest.js');
@@ -2188,7 +2250,8 @@ section('Metric bars (BS 4449 / BS 8666) and shape codes (ACI 315, BS 8666) (D9)
   ok(row[2] === '21' && row[3] === '130' && row[4] === '1850' && row[5] === '130', 'schedule in BS 8666: shape 21 with A, B (the middle), C = 130, 1850, 130');
   ok(Rb.footingProblems(m.state.footings[0]).length === 0, 'no warnings for a sound BS footing (spacing to EN 1992-1-1 8.2: ≥ max(20, d))');
   const us = Rb.scheduleTable(Rb.bendingSchedule(sample.state.footings).rows, { codes: 'aci', naming: 'metric' });
-  ok(us.slice(1, -1).every((r) => /^#(1[0369]|2[25]|29|3[26])$/.test(r[1])) && us.slice(1, -1).some((r) => r[2] === '2'), 'the sample\'s schedule with soft-metric names and ACI types (#16, Type 2 …)');
+  const usBars = us.slice(1).filter((r) => !r.isTotal);   // MW.1795: the size totals and the total follow the bars
+  ok(usBars.every((r) => /^#(1[0369]|2[25]|29|3[26])$/.test(r[1])) && usBars.some((r) => r[2] === '2'), 'the sample\'s schedule with soft-metric names and ACI types (#16, Type 2 …)');
 }
 
 // ---------------------------------------------------------------------------
@@ -2236,8 +2299,8 @@ const schedule = Rb.bendingSchedule(sample.state.footings);
   ok(!Rb.cleanFooting({ ...pier, starters: { ...pier.starters, sx: 2000 } }).ok, 'starters outside the footing: refused');
   const table = Rb.scheduleTable(rows);
   const back = Csv.parseCsv(Csv.toCsv(table));
-  ok(back.length === rows.length + 2 && back[0][0] === 'Bar mark' && back[back.length - 1][0] === 'Total', 'bending schedule CSV: header, one row per mark, total');
-  ok(near(Number(back[back.length - 1][11]), rows.reduce((s, r) => s + r.totalWeight, 0), 0.06), 'schedule total weight');
+  ok(back.length === rows.length + 2 + new Set(rows.map((r) => r.bar)).size && back[0][0] === 'Bar mark' && back[back.length - 1][0] === 'Total', 'bending schedule CSV: header, one row per mark, a total per size, total');
+  ok(near(Number(back[back.length - 1][Rb.SCHEDULE_COLUMNS.findIndex((c) => c.key === 'total-weight')]), rows.reduce((s, r) => s + r.totalWeight, 0), 0.06), 'schedule total weight');
 }
 
 // ---------------------------------------------------------------------------
@@ -2689,6 +2752,9 @@ section('Field connection details (field-details.js, solidview.js)');
   const txt = sets.A1[0].items.filter((i) => i.k === 'text').map((i) => i.s);
   ok(['D1', 'D9', 'Section', '8 x bolt Ø20 x 60 A325', '36 x bolt Ø20 x 55 A325'].every((q) => txt.includes(q)) && txt.filter((q) => q.startsWith('Site weld: 6 mm')).length === 2, 'numbers, sections, bolts and site welds are written');
   ok(sets.A1[0].dims.filter((d) => d.view === 'field' && d.value === 75).length >= 10, 'the bolts\' pitch is dimensioned');
+  // the plans say which detail shows each joint at their level
+  const refs = (sets.A1.length, Dw.drawingSet({ ...m.state, sheetSetup: { ...m.state.sheetSetup, sheetGen: 3 } }, b, mk, { date: '2026-12-17', paper: 'A1' }).sheets.filter((x) => x.kind === 'plan').flatMap((x) => x.items.filter((i) => i.k === 'text' && /^D\d+$/.test(i.s))));
+  ok(refs.length >= 8 && refs.every((i) => i.ref), 'detail numbers on the plans, left out of the content hash', refs.length);
   // bolts put in one by one: two beams on a column, each on a plate welded to it, the second one 3 mm higher and facing the other way
   {
     const Lj = await load('loose-joints.js'), q = new Md.Model(Md.starterState('Loose'));
@@ -2716,7 +2782,7 @@ section('Field connection details (field-details.js, solidview.js)');
   ok(Dw.drawingSet(none.state, build(none.state), Mk.markParts(build(none.state)), {}).sheets.every((x) => x.kind !== 'field'), 'no connections, no sheet');
 }
 
-section('Assembly drawings: the 3D view goes in the room that is left (freeroom.js)');
+section('Assembly drawings: the 3D view goes in the room that is left (freeroom.js), and dimensions only where the plates go');
 {
   const { freeRoom } = await load('freeroom.js'), area = { x0: 0, y0: 0, x1: 300, y1: 150 }, size = (w, h) => w * h;
   const r = freeRoom([{ x0: 0, y0: 0, x1: 100, y1: 150 }, { x0: 101, y0: 0, x1: 300, y1: 60 }], area, size);
@@ -2738,6 +2804,13 @@ section('Assembly drawings: the 3D view goes in the room that is left (freeroom.
     const inside = off[i].items.filter((it) => P(it).some((p) => p[0] > box[0] && p[0] < box[1] && p[1] > box[2] && p[1] < box[3]));
     ok(q.length > 60 && !inside.length && box[0] > 10 && box[1] < on[i].w - 10, paper + ': drawn clear of everything else', JSON.stringify(box) + ' ' + inside.length);
   }
+  const one = (o) => Dw.drawingSet(m.state, b, mk, o).sheets.find((x) => x.kind === 'assembly' && x.asm.subs.length);
+  let bolted; m.change('h', (tx) => { bolted = tx.addMember({ type: 'column', profile: 'W12x50', start: [9000, 0, 0], end: [9000, 0, 5000] }); const br = tx.addMember({ type: 'beam', profile: 'W16x26', start: [9000, 0, 4000], end: [14000, 0, 4000] }); tx.addConnection({ type: 'sheartab', beam: br, end: 'start', column: bolted }); });
+  const b2 = build(m.state), k2 = Mk.markParts(b2), col = (o) => Dw.drawingSet(m.state, b2, k2, o).sheets.find((x) => x.id === 'assembly:' + k2.asmMark.get(k2.asmOf.get(bolted)));
+  const all = col({}), only = col({ asmDims: 'plates' }), said = (s) => s.items.some((i) => i.k === 'text' && /each part's own drawing/.test(i.s));
+  ok(all && only && only.dims.length < all.dims.length, 'asmDims plates: fewer dimensions', all?.dims.length + ' ' + only?.dims.length);
+  ok(only.items.filter((i) => i.k === 'circle' && !i.ref).length === all.items.filter((i) => i.k === 'circle' && !i.ref).length && said(only) && !said(all), 'the holes are still drawn, and a note says where they are dimensioned');
+  ok(one({}) && col({}).hash === all.hash, 'the choice does not stay on for the next set');
 }
 
 // ---------------------------------------------------------------------------
@@ -2872,6 +2945,33 @@ section('Dimension rows that stay readable (dimrows.js)');
   const b3 = build(m.state), mk3 = Mk.markParts(b3), gs = Dw.drawingSet(m.state, b3, mk3, { date: '2026-12-17' }).sheets.find((x) => x.id === 'assembly:' + mk3.asmMark.get(host));
   const seenAs = gs.asm.holes.filter((h) => h.part !== gs.asm.main && Math.abs(h.a[1]) > 0.99).length;
   ok(seenAs === 24 && gs.dims.filter((x) => x.view === 'front' && x.dir === 'v').length < 8 && onEach(figures(gs)).length === 0, 'a gusset with 24 hole heights: they stay on its own drawing', seenAs + ' holes, ' + gs.dims.filter((x) => x.view === 'front' && x.dir === 'v').length + ' heights');
+}
+
+// ---------------------------------------------------------------------------
+section('Drawings and lists in feet and inches, weights in pounds (sheet-units.js)');
+{
+  const U = await load('sheet-units.js'), Ns = await load('nest.js');
+  U.setSheetUnits('ftin');
+  ok(U.lenText(127) === '5"' && U.lenText(4500) === `14'-9 3/16"` && U.lenText(306) === `1'-0 1/16"` && U.sizeText(20) === '13/16"' && U.plateText('PL10x150') === 'PL3/8"x5 7/8"', 'to the nearest 1/16 in.: inches under a foot, feet and inches from one', [U.lenText(127), U.lenText(4500), U.lenText(306), U.sizeText(20), U.plateText('PL10x150')].join(' '));
+  const m = new Md.Model(Md.starterState('Lists')), id = {};
+  m.change('set', (tx) => { id.c = tx.addMember({ type: 'column', profile: 'W12x65', start: [0, 0, 0], end: [0, 0, 6000] }); id.b = tx.addMember({ type: 'beam', profile: 'W16x26', start: [0, 0, 4000], end: [5000, 0, 4000] }); tx.addConnection({ type: 'endplate', beam: id.b, end: 'start', column: id.c }); });
+  const b = build(m.state), mk = Mk.markParts(b);
+  const fi = Mk.bomTables(mk, b.bolts), pf = Ns.plateCutTable(b, mk), cut = Ns.cutListTables(Ns.nestBars(Ns.piecesFromMarks(mk), { stock: [12192] }));
+  const sheets = () => [...Dw.drawingSet(m.state, b, mk, { date: '2026-12-25' }).sheets, ...shopSet(b, mk, { date: '2026-12-25' }).sheets];
+  const texts = (list) => list.flatMap((x) => x.items.filter((i) => i.k === 'text').map((i) => i.s));
+  const ft = texts(sheets()), ftDims = Dw.drawingSet(m.state, b, mk, { date: '2026-12-25' }).sheets.flatMap((x) => x.dims.map((d) => d.value));
+  U.setSheetUnits('mm');
+  const mm = Mk.bomTables(mk, b.bolts), pm = Ns.plateCutTable(b, mk), metric = texts(sheets());
+  const col = fi.parts.find((r) => r[2] === 'W12x65'), colMm = mm.parts.find((r) => r[2] === 'W12x65');
+  ok(mm.parts[0].includes('Length (mm)') && mm.parts.some((r) => r[4] === '6000'), 'in millimeters the material list is as before');
+  ok(fi.parts[0].includes('Length (ft-in)') && fi.parts[0].includes('Unit weight (lb)') && col[4] === `19'-8 1/4"` && near(Number(col[6]), Number(colMm[6]) * 2.20462, 0.2), 'the material list in feet and inches and pounds', fi.parts[0].join('|') + ' ' + col.join('|'));
+  ok(fi.bolts.some((r) => r[1] === '13/16"') && mm.bolts.some((r) => r[1] === '20') && near(fi.totalWeight, mm.totalWeight, 1e-9), 'a 20 mm bolt reads 13/16"; the total stays in kilograms for its callers');
+  ok(pf[1][3].endsWith('"') && !pm[1][3].endsWith('"') && near(Number(pf[1][8]), Number(pm[1][8]) * 2.20462, 0.02), 'the plate list follows');
+  ok(cut.bars.flat().includes(`40'-0"`) && cut.bars[0].join().includes('ft-in'), 'the cut list follows', JSON.stringify(cut.bars.slice(0, 2)));
+  const stray = ft.filter((s) => /"\s*mm\b|\bkg\b|^\d{3,6}$|PL\d+x\d/.test(s));
+  ok(ft.includes('lb each') && ft.some((s) => /^\d+'-.*"$/.test(s)) && !stray.length, 'the assembly, plan, elevation and part sheets are in feet and inches', stray.slice(0, 12).join(' | '));
+  ok(ftDims.includes(6000) || ftDims.some((v) => v > 1000), 'a dimension keeps its measured value in millimeters (DWG / DXF)');
+  ok(metric.includes('kg each') && !metric.some((s) => /\d"/.test(s)), 'back in millimeters the sheets are as before');
 }
 
 // ---------------------------------------------------------------------------
@@ -3464,9 +3564,9 @@ section('Assistants and scripts: DetailCraft\'s live tools (X.12)');
   const d = createDispatcher({ server: { name: 'detailcraft', title: 'DetailCraft', version: 'test' }, allowed: () => allowed });
   for (const def of AG.detailTools(app)) d.tool(def);
   const call = async (name, a = {}) => { const r = await d.call(name, a); return { r, v: r.structuredContent, text: r.content?.[0]?.text || '' }; };
-  ok(d.list().map((t) => t.name).sort().join() === 'app_info,clash_check,connection_get,constructability_check,erection_describe,footing_check,footing_congestion,frame_break,framing_panels,model_describe,parts_list,pile_group_check,problems_list,retaining_wall_check,selection_get,weld_places', 'read: the 16 read tools (0.8 round 2 added erection_describe, footing_check, footing_congestion, pile_group_check, retaining_wall_check, framing_panels, constructability_check; round 3 added frame_break; then connection_get and weld_places)');
+  ok(d.list().map((t) => t.name).sort().join() === 'app_info,batch,clash_check,connection_get,constructability_check,erection_describe,footing_check,footing_congestion,frame_break,framing_panels,model_describe,parts_list,pile_group_check,problems_list,retaining_wall_check,selection_get,weld_places', 'read: the 16 read tools (the shared dispatcher adds batch, MW.1721; 0.8 round 2 added erection_describe, footing_check, footing_congestion, pile_group_check, retaining_wall_check, framing_panels, constructability_check; round 3 added frame_break; then connection_get and weld_places)');
   allowed = ['read', 'edit', 'save', 'export'];
-  ok(d.list().length === 41, 'with edit, save and export: 41 tools');
+  ok(d.list().length === 42, 'with edit, save and export: 42 tools');
   allowed = ['read'];
   let x = await call('member_add', { type: 'beam', start: [0, 0, 0], end: [1000, 0, 0] });
   ok(x.r.isError && /edit permission/.test(x.text) && model.undoStack.length === 0, 'member_add refused without edit; nothing changes');

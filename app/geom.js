@@ -60,7 +60,7 @@ export function toLocal(f, p, voff = 0) {
 
 /**
  * Where a part's end face is, along the part (x from its cut start), at section point (u, v) (v from the section's center):
- * a square end is at 0 / length; a plane cut (a mitre, 0.7.1 71.20) is `part.endCuts[end]` = { x0, ku, kv }, x = x0 + ku·u + kv·v.
+ * a saddle cut (saddle.js) is { saddle, x0, … } and is no plane; a square end is at 0 / length; a plane cut (a mitre, 0.7.1 71.20) is `part.endCuts[end]` = { x0, ku, kv }, x = x0 + ku·u + kv·v.
  */
 export function endX(part, end, u = 0, v = 0) {
   const c = part.endCuts && part.endCuts[end];

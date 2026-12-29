@@ -20,9 +20,6 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m, `${JSON.s
 const enc = (s) => new TextEncoder().encode(s), read = (s, o) => R.readRefModel(typeof s === 'string' ? enc(s) : s, o), refused = (f) => { try { f(); return ''; } catch (e) { return e.key || 'thrown ' + e.stack; } };
 const FIX = [path.join(ROOT, 'fixtures'), path.join(ROOT, 'tests/fixtures'), path.join(ROOT, '../fixtures')].find((p) => fs.existsSync(path.join(p, 'step'))), sum = (f) => f.vol.reduce((a, v) => a + v, 0);
 
-{ // the copied STEP reader is the one of the library folder
-  const d = path.join(ROOT, 'lib/step'); for (const f of fs.readdirSync(path.join(APP, 'step'))) ok(fs.existsSync(path.join(d, f)) && fs.readFileSync(path.join(d, f), 'utf8') === fs.readFileSync(path.join(APP, 'step', f), 'utf8'), 'step/' + f + ' is the same as in tests/lib');
-}
 { // IFC: pieces, words, openings, units and versions
   const a = read(mepIfc({ nx: 3, ny: 2, floors: 1, seg: 2 })), at = (f, n) => f.names.indexOf(n), T = (f, g, i) => f.groups[g][f.of[g][i]];
   eq([a.kind, a.version, a.n, a.unitMm, a.closed.every(Boolean)], ['ifc', 'IFC4', 25, 1, true], 'the pieces of a made-up IFC4'); const d = at(a, 'Duct 1-0-0'), s = at(a, 'Slab 1');

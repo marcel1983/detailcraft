@@ -40,7 +40,7 @@ export const changeHead = (x) => ({ title: t('bar2.sent.sheet-title', { no: x.no
 export function changeSheets(changes, o) {
   const own = { 'rc.sheet.bbs.title': o.title, 'rc.sheet.bbs.count': t('bar2.sent.col.diff'), 'rc.sheet.bbs.used': t('bar2.sent.col.what'), 'rc.sheet.bbs.none': t('bar2.sent.same') };
   const rows = changes.rows.map((x) => { const r = seen(x.row), n = x.now - x.was, unit = (barOf(r.bar)?.mass || 0) * r.length / 1000; return { ...r, mark: x.m, count: n, totalLength: r.length * n, totalWeight: unit * n, label: t('bar2.sent.row', { what: what(x), was: x.was, now: x.now }) + (r.grade ? ' · ' + r.grade : '') }; });
-  return bendingSheets(rows, { ...o, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, letters: true, codesName: '', listNotes: [...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...(o.frame || [])] });
+  return bendingSheets(rows, { ...o, bySize: false, w: (k, v) => (k === 'rc.sheet.bbs.totals' ? t('bar2.sent.totals', v) : own[k] ?? t(k, v)), label: (r) => r.label, letters: true, codesName: '', listNotes: [...(rows.some((r) => r.shape === 'Z') ? [t('rc.sheet.bbs.z')] : []), ...(o.frame || [])] });
 }
 
 export function mountBarSent({ ST, root, print, edit, ask, download, safeName, author, restoreFocus, toPdf }) {

@@ -3,7 +3,7 @@ title: Joints from an imported model
 summary: Turn the loose plates, holes and bolts of an IFC model into connections you can edit, checked to be exactly the same steel.
 section: tasks
 order: 33
-keywords: import, ifc, imported, loose bolts, loose plates, recognize, convert, connection, joint, make connections, edit, purlin, shear tab, end plate
+keywords: import, ifc, imported, loose bolts, loose plates, recognize, convert, connection, joint, make connections, edit, purlin, shear tab, end plate, flange plates, gusset, purlin cleat
 ---
 
 An IFC file carries the plates, the holes and the bolts of a joint, but not the rule that made them. So after an import each one is a loose part: to change a bolt pitch you would have to move every hole and bolt by hand. **Make connections** finds the joints that are exactly what one of DetailCraft's connections makes, and puts that connection in their place.
@@ -46,4 +46,6 @@ A bolt joins the parts that have a hole for it. Steel it only runs into is left 
 
 ## What stays loose
 
-Joints with several plates other than these, other braces, joints of more than two members, a plate that has something else welded to it, and plates shaped in a way the connections here do not make. They are drawn and listed as before: see [Single bolts and welds](topic:single-bolts-and-welds).
+Joints with several plates other than these, other braces, joints of more than two members, a plate that has something else welded to it, and plates shaped in a way the connections here do not make. They are drawn and listed as before: see [Single bolts and welds](topic:single-bolts-and-welds). The note under the loose bolts says how many stayed, and why.
+
+The sizes of a connection made this way are what the file held, not a design. The designer confirms them.

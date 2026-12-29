@@ -89,7 +89,7 @@ The steel weight does not deduct holes or copes at the start. Net weights are a 
 
 ### The model is in millimeters
 
-Everything is shown in millimeters, even for AISC shapes. You can type a length in feet and inches, and it is turned into millimeters. The drawings, the bill of materials and the cut list can be in feet and inches ([DetailCraft settings](topic:settings#drawings)). Profile names keep their published form (W12x50, HSS6x6x1/4).
+The app shows millimeters, even for AISC shapes; the drawings, the bill of materials and the cut list can be in feet and inches ([Feet and inches](topic:drawings#feet-and-inches)). You can type a length in feet and inches, and it is turned into millimeters ([Lengths in feet and inches](topic:select-and-change#lengths-in-feet-and-inches)). Profile names keep their published form (W12x50, HSS6x6x1/4).
 
 ### Drawings are made again, not edited
 

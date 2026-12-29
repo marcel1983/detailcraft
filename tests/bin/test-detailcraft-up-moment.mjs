@@ -227,6 +227,7 @@ for (const rot of [0, 90]) {
   for (const l of ['en', 'es-MX', 'es-ES']) { tongue(l); const bare = Object.keys(Cn.DEFAULTS_OF).filter((k) => !T.has('frame.joint.type.' + k)); ok(!bare.length, l + ': a name for every kind of connection', bare.join()); }
   tongue('en');
   const q = make(0, DONE), r = Jc.checkOne(q.m.state, q.m.state.connections[0], q.b, { VEd: 50 }); ok(!r.checked && !r.needsEN && r.notes.includes('notChecked.type'), 'flange plates: not checked, and it says so', JSON.stringify(r));
+  for (const l of ['es-ES', 'es-MX', 'en']) { tongue(l); ok(Cn.PARAM_HELP.lift && !/^conn\./.test(Cn.PARAM_HELP.lift), l + ': the raise says that it can go down too', Cn.PARAM_HELP.lift); }
   // the plate on the web is where its bolts and its raise put it together: 80 up and 80 down is in the middle
   const tab = { ...DONE, rows: 4 }; ok(/runs into the flange plates/.test(make(0, { ...tab, ev: 80 }).said) && !/runs into the flange plates/.test(make(0, { ...tab, ev: 80, lift: -80 }).said), 'bolts raised and the plate lowered as much: clear of the flange plates');
 }

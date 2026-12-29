@@ -23,7 +23,7 @@ await part('cap', async () => {
     ['two rows, no stiffeners', { cpRows: 2, cpL: 500, cpStiff: 0 }], ['the beam ends over the column', {}, { to: 200 }]]) {
     const { m, out } = everywhere(what, cap(params, o), what === 'W8 under W16' ? {} : few), b = L.build(m.state), my = of(b, out.j); same(problems(b), [], what + ': nothing to say');
     const n = m.connection(out.j).params.cpStiff; same(my.length, 1 + 2 * n, what + ': the plate and its stiffeners'); same(b.bolts.filter((x) => x.conn === out.j).length, 4 * m.connection(out.j).params.cpRows, what + ': its bolts');
-    kept(m, what, 54); await ifc(m, what); sheets(m, what);
+    kept(m, what, 56); await ifc(m, what); sheets(m, what);
   }
   const { m, out } = model(cap()), b = L.build(m.state), plate = b.byId.get(out.j + '.plate'), W = L.getProfile('W16x40'), T = m.connection(out.j).params.cpT;
   near(plate.start[2] + T / 2, 5000 - W.d, 0.01, 'the plate is right under the beam'); near(b.byId.get(out.c).end[2], 5000 - W.d - T, 0.01, 'the column is cut under the plate'); same(plate.attachTo, out.c, 'the plate goes with the column'); same(b.byId.get(out.j + '.st1').attachTo, out.b, 'the stiffeners with the beam');
@@ -44,7 +44,7 @@ await part('seat', async () => {
   for (const [what, params, o] of [['a K joist, welded', {}, { from: 0 }], ['bolted', { jsJoin: 0 }, { from: 0 }], ['it goes over the beam', {}], ['over it, bolted', { jsJoin: 0 }], ['drawn the other way', { jsJoin: 0 }, { from: 2500, to: 0 }], ['an LH joist', { jsJoin: 0 }, { chord: '2L4x4x3/8x1/2', deep: 127, beam: 'W21x62', from: -90 }],
     ['long legs back to back', {}, { chord: '2L3x2x1/4x1/2LLBB', deep: 90, from: 0 }], ['short legs back to back', {}, { chord: '2L3x2x1/4x1/2SLBB', deep: 76, from: 0 }], ['a tube', {}, { chord: 'HSS3x3x1/4', deep: 89, from: 0 }], ['a tee', {}, { chord: 'WT4x9', deep: 140, from: -90, rot: 0, beam: 'W21x62' }], ['at an angle', {}, { ang: 70 }]]) {
     const { m, out } = everywhere(what, seat(params, o), what === 'bolted' ? {} : few), b = L.build(m.state), my = of(b, out.c); same(problems(b), [], what + ': nothing to say'); same(my.length, 2, what + ': two angles'); ok(my.every((p) => [out.j, out.j + '.2'].includes(p.attachTo)), what + ': they go with the joist');
-    kept(m, what, 54); await ifc(m, what); sheets(m, what);
+    kept(m, what, 56); await ifc(m, what); sheets(m, what);
   }
   { const q = model(seat({}, { from: 0 })), b = L.build(q.m.state), k = K.marks(b), D = await K.load('drawings.js'), row = k.assemblies.find((r) => r.ids.includes(q.out.j)), n = b.byId.get(q.out.j).profile.loops[0].length;
     const angles = D.assemblySheet(b, k, row, 0).S.items.filter((i) => i.closed && i.pts?.length === n && n > 4); same(angles.length, 6, 'the end views show the angles as angles: both of the chord at each end, and the two of the seat at its own', angles.length); }
@@ -61,7 +61,7 @@ await part('rod', async () => {
     return { c1, c2, r1, r2, g1: put(tx, { type: 'gusset', brace: r1, end: 'start', support: c1, params: P }), g2: put(tx, { type: 'gusset', brace: r2, end: 'end', support: c2, params: P }), t: two ? put(tx, { type: 'turnbuckle', a: r1, aEnd: 'end', b: r2, bEnd: 'start', params: tb }) : null };
   };
   for (const [what, params, o] of [['a 3/4 in. bar', {}], ['at the flange', {}, { turn: 90 }], ['one bar, no turnbuckle', {}, { two: 0 }], ['a 1-1/4 in. bar', { boltD: 31.75, hole: 33.3, tp: 20, braceEdge: 60 }, { d: 31.75 }], ['M16', { boltD: 16, hole: 18 }, { d: 16 }]]) {
-    const { m, out } = everywhere(what, rod(params, o), what === 'a 3/4 in. bar' ? { step: 2 } : { ...few, step: 3 }), b = L.build(m.state); same(problems(b), [], what + ': nothing to say'); kept(m, what, 54); await ifc(m, what); sheets(m, what);
+    const { m, out } = everywhere(what, rod(params, o), what === 'a 3/4 in. bar' ? { step: 2 } : { ...few, step: 3 }), b = L.build(m.state); same(problems(b), [], what + ': nothing to say'); kept(m, what, 56); await ifc(m, what); sheets(m, what);
     const k = K.marks(b), list = k.parts.filter((p) => /CLEVIS|TURNBUCKLE/.test(p.profile)); same(list.map((p) => p.ids.length).sort(), o?.two === 0 ? [2] : [1, 2], what + ': each bought piece is one in the lists', JSON.stringify(list));
     ok(!k.parts.some((p) => p.ids.some((id) => b.byId.get(id).within)), what + ': its jaws and sides are not pieces of their own'); same(b.bolts.filter((x) => x.conn === out.g1).length, 1, what + ': one pin');
   }
