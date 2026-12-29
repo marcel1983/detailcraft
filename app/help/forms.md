@@ -48,6 +48,16 @@ If a grid under portal frames changes, the frames stay. The form says that the g
 
 Go from one step to another as you like. All of it is made at once, and one {{ui:Undo}} takes it back. To change it, open the form of its frames and choose {{ui:Step by step}}: the footings go with their columns and keep their sizes. A grid that was made with the building does not change with it. **End walls and footings are not checked for strength here.**
 
+### Trusses on columns
+
+With {{ui:Members}} set to trusses on columns, a truss takes the place of the rafters in each span: the trusses of [the truss form](topic:forms), with a level bottom chord and both chords bolted to the columns. You give its height at the low end; the slope of the roof gives the rest.
+
+- **Purlins over the panel points** puts a purlin at each panel point, so that they do not bend the top chord. Without it, they go by the spacing you give, and that is said.
+- The top chord is a square or rectangular tube, an I-shape or a tee. Roof bracing needs a tube or an I-shape.
+- Wind posts of an end wall pass outside the truss and are bolted to its top chord in upright slots. The girts there are farther out than in a rigid frame: the form says how far purlins and side girts have to run past the end frames.
+
+**Trusses on columns are not checked for strength.** Nothing here holds the bottom chords sideways between columns; your engineer has to say what does.
+
 ## Portal frames: only model, or check the strength
 
 At the top of the form of portal frames you choose what to do:

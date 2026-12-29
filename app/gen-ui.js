@@ -41,6 +41,7 @@ import { putFootings, tryFootings } from './foot-under.js';
 import { STEPS, SHED_START, columnsOf } from './gen-steps.js';
 import { checkPurlins, proposePurlins } from './purlins-check.js';
 import { END_DEFAULTS } from './gen-portal-ends.js';
+import { TRUSS_FRAME } from './gen-portal-truss.js';
 import { firstHosts, standFields } from './gen-stand-ui.js';
 
 const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', purlins: 'iso', spiral: 'iso', shell: 'iso', tank: 'iso' }, WAIT = 350;
@@ -88,7 +89,7 @@ export function mountGen(ctx) {
     }
 
     function form(gid, kind, { steps = false, from = null } = {}) {
-      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? { ...(kind === 'portal' ? END_DEFAULTS : {}), ...structuredClone(had.rec) } : { ...GEN_KINDS[kind].defaults, ...(steps ? SHED_START : {}) };
+      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? { ...(kind === 'portal' ? { ...END_DEFAULTS, ...TRUSS_FRAME } : {}), ...structuredClone(had.rec) } : { ...GEN_KINDS[kind].defaults, ...(steps ? SHED_START : {}) };
       const o = draft.origin; draft.ox = o[0]; draft.oy = o[1]; draft.oz = had ? o[2] : s.levels[0]?.z ?? 0;
       if (!had && kind !== 'truss') { const g = gridsOf(s)[0]; draft.ox = g.x?.[0]?.at ?? 0; draft.oy = g.y?.[0]?.at ?? 0; }
       if (kind === 'spiral') draft.hand = String(draft.hand);
@@ -119,7 +120,7 @@ export function mountGen(ctx) {
       function fill() {   // the fields again; the one being left keeps the focus going
         const was = document.activeElement?.dataset?.genField, r = draft; foot.textContent = tr(tank ? 'gen.tank.dlg.check' : draft.check ? 'gen.chk.foot' : 'gen.dlg.check');
         if (step()?.foot) { fields.replaceChildren(...footStep()); return; }
-        fields.replaceChildren(...(steps ? [el('p', { className: 'dc-note' }, tr('shed.s.' + step().key + '.lede'))] : []), ...(strength && (!steps || step().last) ? [strength.mode(draft, () => { for (const k of [...bad.keys()]) if (k.startsWith('chk.')) bad.delete(k); fill(); soon(); })] : []), ...(!steps || step().place ? placing() : []), ...(strength && (!steps || step().last) ? strength.groups(draft, { opened, bad, refuse: wrong, again: () => { fill(); soon(); } }) : []), ...FORMS[kind].map((g, gi) => [g, gi]).filter(([g]) => !steps || step().groups.includes(g.group)).sort(([a], [b]) => (steps ? step().groups.indexOf(a.group) - step().groups.indexOf(b.group) : 0)).map(([g, gi]) => {
+        fields.replaceChildren(...(steps ? [el('p', { className: 'dc-note' }, tr('shed.s.' + step().key + '.lede'))] : []), ...(strength && (!steps || step().last) ? [strength.mode(draft, () => { for (const k of [...bad.keys()]) if (k.startsWith('chk.')) bad.delete(k); fill(); soon(); })] : []), ...(!steps || step().place ? placing() : []), ...(strength && (!steps || step().last) ? strength.groups(draft, { opened, bad, refuse: wrong, again: () => { fill(); soon(); } }) : []), ...FORMS[kind].map((g, gi) => [g, gi]).filter(([g]) => (!g.when || g.when(r)) && (!steps || step().groups.includes(g.group))).sort(([a], [b]) => (steps ? step().groups.indexOf(a.group) - step().groups.indexOf(b.group) : 0)).map(([g, gi]) => {
           const p = el('div', { className: 'dc-props' });
           for (const [k, type, opt] of g.fields) {
             if (opt.when && !opt.when(r)) { bad.delete(k); continue; }
@@ -292,4 +293,4 @@ export function mountGen(ctx) {
   }
   return { openGen };
 }
-const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.endwalls', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);
+const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.truss', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.endwalls', 'portal.steady', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);

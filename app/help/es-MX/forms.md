@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 70130a59
+from: feb262a2
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo, largueros sobre marcos que ya tiene o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -46,6 +46,16 @@ Si cambia la rejilla de unos marcos, los marcos se quedan donde están. El formu
 6. **Revisar y hacer**: los avisos de todo, y si se revisa la resistencia de marcos y largueros.
 
 Puede pasar de un paso a otro como quiera. Todo se hace de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus marcos y elija {{ui:Paso a paso}}: las zapatas siguen a sus columnas y conservan sus medidas. La rejilla que se hizo con la bodega no cambia con ella. **La resistencia de cabeceras y zapatas no se revisa aquí.**
+
+### Armaduras sobre columnas
+
+Si en {{ui:Miembros}} elige armaduras sobre columnas, en cada claro va una armadura en lugar de las vigas de techo: las mismas de [el formulario de armaduras](topic:forms), con la cuerda inferior a nivel y las dos cuerdas atornilladas a las columnas. Usted da su peralte en el extremo bajo; la pendiente del techo da el resto.
+
+- **Largueros sobre los nudos** pone un larguero en cada nudo, para que no flexionen la cuerda superior. Sin esa opción van a la separación que usted da, y se avisa.
+- La cuerda superior es un tubo cuadrado o rectangular, un perfil I o una T. El contraventeo de techo necesita un tubo o un perfil I.
+- Los postes de viento de las cabeceras pasan por fuera de la armadura y se atornillan a su cuerda superior en ranuras verticales. Ahí los largueros quedan más afuera que en un marco rígido: el formulario dice cuánto volado necesitan los largueros de techo y laterales.
+
+**La resistencia de las armaduras sobre columnas no se revisa.** Nada sujeta aquí de lado las cuerdas inferiores entre columnas; su ingeniero debe decir con qué se sujetan.
 
 ## Marcos rígidos: solo modelar o revisar la resistencia
 

@@ -38,6 +38,8 @@ export const cleanRec = (raw) => (Object.hasOwn(GEN_KINDS, String(raw?.kind)) ? 
 export const usesPurlins = (state) => (state.gens || []).some((g) => g.kind === 'purlins');
 /** Has a building of portal frames end walls? A build before version 57 of the file does not know them. */
 export const usesEndWalls = (state) => (state.gens || []).some((g) => g.kind === 'portal' && g.rec.ends);
+/** Has a building trusses on its columns? A build before version 58 of the file would make rafters of them. */
+export const usesTrussFrames = (state) => (state.gens || []).some((g) => g.kind === 'portal' && g.rec.build === 'truss');
 export const buildGen = (rec, o) => GEN_KINDS[rec.kind].build(rec, o);
 
 const rows = (raw, ok) => Object.fromEntries((raw && typeof raw === 'object' && !Array.isArray(raw) ? Object.entries(raw) : []).slice(0, MOST).filter(([k, v]) => KEY.test(k) && k !== '__proto__' && ok(v)));

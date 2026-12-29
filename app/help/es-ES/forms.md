@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 70130a59
+from: feb262a2
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta, correas sobre pórticos que ya tiene o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -46,6 +46,16 @@ Si cambia la rejilla de unos pórticos, los pórticos se quedan donde están. El
 6. **Revisar y crear**: los avisos de todo, y si se comprueba la resistencia de pórticos y correas.
 
 Puede pasar de un paso a otro como quiera. Todo se crea de una vez, y con un solo {{ui:Deshacer}} se quita. Para cambiarla, abra el formulario de sus pórticos y elija {{ui:Paso a paso}}: las zapatas siguen a sus pilares y conservan sus medidas. La rejilla que se creó con la nave no cambia con ella. **La resistencia de testeros y zapatas no se comprueba aquí.**
+
+### Cerchas sobre pilares
+
+Si en {{ui:Barras}} elige cerchas sobre pilares, en cada luz va una cercha en lugar de los dinteles: las mismas de [el formulario de cerchas](topic:forms), con el cordón inferior a nivel y los dos cordones atornillados a los pilares. Usted da su canto en el extremo bajo; la pendiente de la cubierta da el resto.
+
+- **Correas sobre los nudos** pone una correa en cada nudo, para que no flecten el cordón superior. Sin esa opción van a la separación que usted da, y se avisa.
+- El cordón superior es un tubo cuadrado o rectangular, un perfil en I o una T. El arriostramiento de cubierta necesita un tubo o un perfil en I.
+- Los pilares hastiales pasan por fuera de la cercha y se atornillan a su cordón superior en agujeros rasgados verticales. Ahí las correas quedan más afuera que en un pórtico rígido: el formulario dice cuánto vuelo necesitan las correas de cubierta y laterales.
+
+**La resistencia de las cerchas sobre pilares no se comprueba.** Nada sujeta aquí de lado los cordones inferiores entre pilares; su ingeniero debe decir con qué se sujetan.
 
 ## Pórticos: solo modelar o comprobar la resistencia
 

@@ -28,6 +28,7 @@ export function frameSheet({ SHEET, ratio, pickScale }, S, r, g, { state }) {
   S.T(t('sheet.gen.portal.across', { s: ratio(n) }), 22, H - 34, 2.8, { bold: true });
   S.toView('across', n);
   for (const s of frames) S.P(s.map((p) => [X(p[0]), Z(p[1])]), LINE);
+  for (const s of r.stats.work.truss || []) S.P(s.map((p) => [X(p[0]), Z(p[1])]), THIN);
   r.stats.work.cols.forEach((x, i, a) => { const z = Math.max(...frames.flat().filter((p) => Math.abs(p[0] - x) < 1).map((p) => p[1]), 0); S.P([[X(x), Z(0)], [X(x), Z(z)]], LINE); if (i === 0 || i === a.length - 1) return; });
   l.x.forEach((x) => S.P([[X(x), Z(0) - 4], [X(x), Z(0) + 6]], AXIS));
   for (const q of lay.rows) S.C([X(q.x), Z(q.z)], 0.8, { w: 0.25 });

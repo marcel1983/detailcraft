@@ -2214,7 +2214,7 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   const spanned = !!spans?.line && DS.overall && putSpan(S, KIT, spans.line, { x0: X(ex[0]), x1: X(ex[1]), y: overall });   // once the views and their titles are there; without room for it the notes say it
 
   // ---- part list, loose bolts, welds ----
-  const newStair = !!built.stairRooms?.has(main.stair), listRoom = W - 165 - 6 - 22, listTry = newStair && partList(sheetBuilder(), G, marks, row, 22, band, listRoom), listOff = listTry && listTry.y < 14;   // a stair's landing of many pieces: the list on a sheet of its own
+  const newStair = !!built.stairRooms?.has(main.stair), listRoom = W - 165 - 6 - 22, listTry = (newStair || /^z\d+:s\d+\.t\d+\./.test(MODEL?.state.members.find((m) => m.id === main.id)?.gen || '')) && partList(sheetBuilder(), G, marks, row, 22, band, listRoom), listOff = listTry && listTry.y < 14;   // a stair's landing or a building's truss (gen-portal-truss.js) of many pieces: the list on a sheet of its own
   const { y: listLow, right: listRight } = listOff ? { y: band - 5, right: listTry.right } : partList(S, G, marks, row, 22, band, listRoom);   // the notes and the title block start at W − 165 and W − 170
   let y = listLow;
   const bl = looseOf(built, marks, row, S.looseView = () => ({ face, x0: ex[0] })).flatMap((q) => wrapped(q, listRoom, 2.2));

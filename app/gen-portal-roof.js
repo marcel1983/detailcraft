@@ -52,12 +52,13 @@ export function roofAndWalls(B) {
   // ---- purlins ----
   const rows = [];
   if (P.purlin) for (const [qi, q] of pieces.entries()) {
-    const L = (q.x1 - q.x0) / q.d[0], low = q.d[1] >= -1e-9, C = q.ends[low ? 0 : 1], rise = low ? q.d : mul2(q.d, -1), foot = low ? q.top : add2(q.top, mul2(q.d, L)), half = C === 'ridge' ? 0 : C.free ? C.half : C.tapered ? rec.cd1 : C.inside ? C.p.d / 2 : C.p.d;
-    const p = P.purlin, least = ceil5(half + rec.tp + p.width / 2 + 5), first = Math.max(rec.pe, least), end = q.ends[low ? 1 : 0], last = end === 'ridge' ? rec.pr : end.free ? Math.max(rec.pr, end.half + p.width) : (end.tapered ? rec.cd1 : end.inside ? end.p.d / 2 : end.p.d) + rec.tp + p.width, room = L - first - last;
+    const L = (q.x1 - q.x0) / q.d[0], low = q.d[1] >= -1e-9, aside = rec.run === 'lap' ? P.purlin.width : 0, C = q.ends[low ? 0 : 1], rise = low ? q.d : mul2(q.d, -1), foot = low ? q.top : add2(q.top, mul2(q.d, L)), half = C === 'ridge' ? 0 : C.free ? C.half : C.tapered ? rec.cd1 : (C.inside ? C.p.d / 2 : C.p.d) + (C.past ? C.past + aside : 0);
+    const p = P.purlin, least = ceil5(half + rec.tp + p.width / 2 + 5), first = Math.max(rec.pe, least), end = q.ends[low ? 1 : 0], last = end === 'ridge' ? rec.pr : end.free ? Math.max(rec.pr, end.half + p.width) : (end.tapered ? rec.cd1  : (end.inside ? end.p.d / 2 : end.p.d) + (end.past ? end.past + aside : 0)) + rec.tp + p.width, room = L - first - last;
     if (first > rec.pe) K.say('eave-purlin', { min: mm(least), was: mm(rec.pe) });
-    const one = /^\s*\d+(\.\d+)?\s*$/.test(rec.pstep) ? Number(rec.pstep) : 0, list = one ? null : spacings(rec.pstep, 100);
+    const nodes = B.truss && rec.tnode ? B.truss.nodes[qi].map((x) => (x - foot[0]) / rise[0]).filter((s) => s > first + 300 && s < L - last - 300).sort((a, b) => a - b) : null;   // over the panel points of a truss
+    const one = nodes ? 1000 : /^\s*\d+(\.\d+)?\s*$/.test(rec.pstep) ? Number(rec.pstep) : 0, list = one ? null : spacings(rec.pstep, 100);
     if (!(room > 200) || (!one && !list) || (one && (one < 300 || room / one > 100))) { K.say('pstep', {}, true); return out; }
-    const at = one ? Array.from({ length: Math.ceil(room / one - 1e-6) + 1 }, (_, i, a) => first + room * i / Math.ceil(room / one - 1e-6)) : places(list).map((s) => first + s);
+    const at = nodes ? [first, ...nodes, L - last] : one ? Array.from({ length: Math.ceil(room / one - 1e-6) + 1 }, (_, i, a) => first + room * i / Math.ceil(room / one - 1e-6)) : places(list).map((s) => first + s);
     if (at[at.length - 1] > L - Math.min(last, 60)) { K.say('pstep-long', { l: mm(at[at.length - 1]), room: mm(L) }, true); return out; }
     at.forEach((s, i) => rows.push({ key: 'P' + (qi + 1) + '.' + (i + 1), q: qi, i, s, last: i === at.length - 1, p, profile: rec.purlin, at: [foot[0] + rise[0] * s, foot[1] + rise[1] * s], out: [q.up[0], 0, q.up[1]], toes: [rise[0], 0, rise[1]], host: (f) => (B.hostAt ? B.hostAt(f, qi, foot[0] + rise[0] * s) : { key: hosts[f].raf[qi].top, main: hosts[f].raf[qi].main, t: tapered ? rec.tf : P.raf.tf, bar: !tapered }) }));
   }
@@ -277,7 +278,7 @@ function struts(B) {
   const { rec, K, Y, hosts, cols, pieces } = B; if (!rec.strut) return; const S = K.sec(rec.strut); if (!S) return;
   if (!['I', 'C'].includes(S.kind)) { K.say('strut', { name: S.name }, true); return; }
   for (const C of cols) {
-    const q = pieces.find((r) => r.ends.includes(C)), dep = Math.max(...q.depth), H = hosts[0].col[C.c], x = H.x, turn = C.side < 0; let z = B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x - C.p.d / 2 * (C.side || 1)) - 60 - S.depth / 2;
+    const q = pieces.find((r) => r.ends.includes(C)), dep = B.truss ? Infinity : Math.max(...q.depth), H = hosts[0].col[C.c], x = H.x, turn = C.side < 0; let z = B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x - C.p.d / 2 * (C.side || 1)) - 60 - S.depth / 2;
     if (H.corner) {   // a mitred knee: its end plates come down across the column, over the strut's plate
       const h = strutRows(S), low = H.corner(x) - rec.weld - 10 - (h.pitch * (h.rows - 1) + 2 * 40) / 2; if (low < z) { K.say('strut-low', { by: mm(z - low) }); z = low; }
     }
@@ -307,13 +308,13 @@ function bracing(B) {
   const A = K.sec(rec.brace); if (!A) return; if (A.kind !== 'L') { K.say('brace-angle', { name: A.name }, true); return; }
   const roof = bayList(rec.rb, n), wall = bayList(rec.wb, n); if (!roof || !wall) { K.say('brace-bays', { n }, true); return; }
   if (roof.length) pieces.forEach((q, i) => {
-    const L = (q.x1 - q.x0) / q.d[0], near = (e) => (e === 'ridge' ? 0 : e.tapered ? rec.cd1 : e.inside ? e.p.d / 2 : e.p.d), s0 = near(q.ends[0]) + rec.tp + 250, s1 = L - near(q.ends[1]) - rec.tp - 250, dep = Math.min(...q.depth), z = Math.max(tapered ? rec.tf + A.width + 20 : P.raf.tf + A.width + 20, Math.round(dep / 2));
-    if (z > dep - A.width - 10) { K.say('brace-deep', { name: A.name }, true); return; }
+    const L = (q.x1 - q.x0) / q.d[0], near = (e) => (e === 'ridge' ? 0 : e.tapered ? rec.cd1 : (e.inside ? e.p.d / 2 : e.p.d) + (e.past || 0)), s0 = near(q.ends[0]) + rec.tp + 250, s1 = L - near(q.ends[1]) - rec.tp - 250, dep = Math.min(...q.depth), tube = B.truss && P.raf.kind === 'RHS', z = tube ? A.width + 15 + rec.brt / 2 : Math.max(tapered ? rec.tf + A.width + 20 : P.raf.tf + A.width + 20, Math.round(dep / 2));
+    if (tube ? z + rec.brt / 2 + rec.weld > dep - 2 * P.raf.tf : z > dep - A.width - 10) { K.say('brace-deep', { name: A.name }, true); return; }
     const at = (s, y) => { const p = add2(add2(q.top, mul2(q.d, s)), mul2(q.up, -z)); return [p[0], y, p[1]]; };
-    for (const b of roof) panel(B, 'X' + (i + 1) + '.' + (b + 1), A, { b, at, s0, s1, count: rec.rbn, ex: [q.d[0], 0, q.d[1]], n: [q.up[0], 0, q.up[1]], tw: tapered ? rec.tw : P.raf.tw, host: (f) => ({ main: hosts[f].raf[i].main, web: hosts[f].raf[i].web }) });
+    for (const b of roof) panel(B, 'X' + (i + 1) + '.' + (b + 1), A, { b, at, s0, s1, count: rec.rbn, ex: [q.d[0], 0, q.d[1]], n: [q.up[0], 0, q.up[1]], tw: tapered ? rec.tw : P.raf.tw, host: (f, p) => (B.truss ? B.hostAt(f, i, p[0]) : { main: hosts[f].raf[i].main, web: hosts[f].raf[i].web }) });
   });
   if (wall.length) for (const C of [cols[0], cols[cols.length - 1]]) {
-    const q = pieces.find((r) => r.ends.includes(C)), H = hosts[0].col[C.c], s0 = (rec.base ? rec.bt : 0) + 250, s1 = B.Z(C.side > 0 ? B.xL : B.xR) - Math.max(...q.depth) - rec.haunchD - 250;
+    const q = pieces.find((r) => r.ends.includes(C)), H = hosts[0].col[C.c], s0 = (rec.base ? rec.bt : 0) + 250, s1 = Math.min(B.Z(C.side > 0 ? B.xL : B.xR) - Math.max(...q.depth) - rec.haunchD - 250, ...(B.truss ? [B.truss.low[C.side > 0 ? 0 : B.truss.low.length - 1] - 250] : []));
     for (const b of wall) panel(B, 'W' + (C.c + 1) + '.' + (b + 1), A, { b, at: (s, y) => [H.x, y, s], s0, s1, count: rec.wbn, ex: UP, n: [1, 0, 0], tw: H.tw, host: (f) => ({ main: hosts[f].col[C.c].main, web: hosts[f].col[C.c].web }) });
   }
 }
@@ -334,7 +335,7 @@ function panel(B, key, A, o) {
   for (const [id, N] of nodes) {
     const base = o.tw / 2, xs = N.pts.map((p) => p[0]); let loop = convex([...N.pts, [Math.min(...xs), base], [Math.max(...xs), base]].map((p) => [p[0], Math.max(base, p[1])]));
     const round = roundOut(loop, 5, { from: [0, base], fixed: [{ p: [0, base], n: [0, 1] }], snap: 4 }); if (round?.length > 2) loop = round.map((p) => [p[0], Math.max(base, p[1])]);
-    const h = o.host(N.f); K.plate(id, { loop: loop.map((p) => add(N.P, add(mul(ex, p[0]), [0, N.way * p[1], 0]))), n, t, material: 'A36', name: 'gen.name.gusset', attach: h.main });
+    const h = o.host(N.f, N.P); K.plate(id, { loop: loop.map((p) => add(N.P, add(mul(ex, p[0]), [0, N.way * p[1], 0]))), n, t, material: 'A36', name: 'gen.name.gusset', attach: h.main });
     K.weld(id, id, h.web, { size: rec.weld, most: 2 });
   }
 }
