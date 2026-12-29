@@ -12971,6 +12971,7 @@
   "gen.chk.st.open": "Check incomplete: this is not a pass.",
   "gen.chk.st.over": "It does not have enough: something is over its limit.",
   "gen.chk.worst": "Highest use of strength: {r}.",
+  "gen.chk.use": "Use",
   "gen.chk.row.ok": "Enough",
   "gen.chk.row.over": "Over its limit",
   "gen.chk.row.open": "Not fully checked",

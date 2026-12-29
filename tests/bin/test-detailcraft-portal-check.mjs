@@ -81,4 +81,5 @@ const foot = (r, id) => { const R = r.move.results['case:' + id]; return { appli
   const say = (o) => { const m = new Model(starterState()); m.change('g', (tx) => putGen(tx, { rec: { kind: 'portal', ...o }, tr: I.t })); const b = build(m.state), s = drawingSet(m.state, b, markParts(b, {}), { date: '2026-01-01' }).sheets.find((q) => q.kind === 'gen'); return s.items.filter((i) => i.k === 'text').map((i) => i.s).join(' '); };
   ok(/STRENGTH NOT CHECKED/.test(say({})), 'only modeled'); ok(/STRENGTH NOT ENOUGH/.test(say({ check: full })), 'not enough'); ok(/CHECK INCOMPLETE/.test(say({ raf: 'W21x93', col: 'W18x97', check: { ...full, wind: null } })), 'incomplete'); const good = say({ raf: 'W21x93', col: 'W18x97', check: full }); ok(/calculation aid/.test(good) && /not checked/.test(good), 'enough, and what was not looked at');
 }
+{ const R = await load('portal-check-report.js'); ok(R.useText(0.8461) === '84.6 %' && R.useText(1.0001) === '100.1 %' && R.useText(1) === '100.0 %', 'the use of a strength, never 100 when it is over'); }
 console.log(`${n - bad} of ${n} checks pass`); if (bad) process.exit(1);

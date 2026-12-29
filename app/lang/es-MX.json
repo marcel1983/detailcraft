@@ -12843,6 +12843,7 @@
   "gen.chk.st.open": "Revisión incompleta: esto no es una aprobación.",
   "gen.chk.st.over": "No es suficiente: algo pasa de su límite.",
   "gen.chk.worst": "Mayor uso de la resistencia: {r}.",
+  "gen.chk.use": "Uso",
   "gen.chk.row.ok": "Suficiente",
   "gen.chk.row.over": "Pasa de su límite",
   "gen.chk.row.open": "Sin revisar del todo",
