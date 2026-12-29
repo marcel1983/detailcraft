@@ -426,7 +426,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
   // number groups in a stable, readable order
   const newRow = (p, sig) => ({ sig, type: p.type, mtype: mt(p), profile: p.profileName, material: p.material, length: p.curve ? p.curve.dev : p.length, ids: [], weight: p.weight, first: p, camber: p.camber?.c || 0, phase: p.phase || 1 });
   const bySize = (a, b) => TYPE_ORDER[a.mtype] - TYPE_ORDER[b.mtype] || natural(a.profile, b.profile) || b.length - a.length || (a.sig < b.sig ? -1 : 1);
-  const partRow = (g) => ({ mark: g.mark, type: g.type, profile: g.profile, material: g.material, length: g.length, count: g.ids.length, unitWeight: g.weight, ids: g.ids, phase: g.phase, ...(g.camber ? { camber: g.camber } : {}) });
+  const partRow = (g) => ({ mark: g.mark, type: g.type, profile: g.profile, material: g.material, length: g.length, count: g.ids.length, unitWeight: g.weight, ids: g.ids, phase: g.phase, ...(g.camber ? { camber: g.camber } : {}), ...(built.byId.get(g.ids[0])?.bought && g.type !== 'plate' ? { bought: true } : {}) });
   const asmRow = (g, main) => {
     const subs = attached.get(g.main.id) || [], st = shopStuds(built, g.main.id), n = st ? st.at.length : 0;
     return { mark: g.mark, main, count: g.ids.length, weight: g.main.weight + subs.reduce((s, x) => s + x.weight, 0) + (n && n * st.weight), ...(n ? { studs: n } : {}), ids: g.ids, members: [main, ...subs.filter((s) => !s.within).map((s) => partMark.get(s.id))], phase: g.main.phase || 1 };

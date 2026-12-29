@@ -43,6 +43,7 @@ import { checkPurlins, proposePurlins } from './purlins-check.js';
 import { END_DEFAULTS } from './gen-portal-ends.js';
 import { LONG_DEFAULTS } from './gen-portal-long.js';
 import { TRUSS_FRAME } from './gen-portal-truss.js';
+import { JOIST_FRAME } from './gen-portal-joist.js';
 import { firstHosts, standFields } from './gen-stand-ui.js';
 import { sectionPicker } from './gen-sec-ui.js';
 
@@ -91,7 +92,7 @@ export function mountGen(ctx) {
     }
 
     function form(gid, kind, { steps = false, from = null } = {}) {
-      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? { ...(kind === 'portal' ? { ...END_DEFAULTS, ...TRUSS_FRAME, ...LONG_DEFAULTS } : {}), ...structuredClone(had.rec) } : { ...GEN_KINDS[kind].defaults, ...(steps ? SHED_START : {}) };
+      const had = gid ? ST.model.gen(gid) : null, s = ST.model.state, tank = kind === 'tank', draft = tank ? openTank(had?.rec || newTank()) : had ? { ...(kind === 'portal' ? { ...END_DEFAULTS, ...TRUSS_FRAME, ...JOIST_FRAME, ...LONG_DEFAULTS } : {}), ...structuredClone(had.rec) } : { ...GEN_KINDS[kind].defaults, ...(steps ? SHED_START : {}) };
       const o = draft.origin; draft.ox = o[0]; draft.oy = o[1]; draft.oz = had ? o[2] : s.levels[0]?.z ?? 0;
       if (!had && kind !== 'truss') { const g = gridsOf(s)[0]; draft.ox = g.x?.[0]?.at ?? 0; draft.oy = g.y?.[0]?.at ?? 0; }
       if (kind === 'spiral') draft.hand = String(draft.hand);
@@ -298,4 +299,4 @@ export function mountGen(ctx) {
   }
   return { openGen };
 }
-const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.truss', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.endwalls', 'portal.steady', 'portal.along', 'portal.canopy', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);
+const HINTS = new Set(['purlins.purlins', 'purlins.rods', 'purlins.doors', 'truss.shape', 'truss.joints', 'truss.splices', 'truss.ends', 'portal.frame', 'portal.truss', 'portal.joist', 'portal.knees', 'portal.purlins', 'portal.doors', 'portal.endwalls', 'portal.steady', 'portal.along', 'portal.canopy', 'spiral.steps', 'spiral.treads', 'spiral.rail', 'spiral.stringer', 'shell.form', 'shell.divide', 'shell.nozzles', 'tank.tank-calc', 'tank.tank-roof', 'tank.tank-shell', 'tank.tank-stock', 'tank.tank-bottom', 'tank.tank-top', 'tank.tank-wind', 'tank.tank-chairs', 'tank.tank-quake', 'tank.tank-open']);

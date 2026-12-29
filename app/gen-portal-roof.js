@@ -78,6 +78,7 @@ export function roofAndWalls(B) {
     if (!on) continue;
     const list = spacings(rec.girts, 40); if (!list) { K.say('girts', {}, true); return out; }
     const p = P.girt, eave = B.Z(w === 'L' ? B.xL : B.xR), zs = [...places(list).slice(1), ...(B.rowsUp || [])], x = w === 'L' ? B.xL : B.xR; if (zs[zs.length - 1] > eave - p.width) { K.say('girts-high', { h: mm(zs[zs.length - 1]), eave: mm(eave) }, true); return out; }
+    if (B.joist && zs[zs.length - 1] + p.width / 2 + 10 > B.joist.eave(w)) { K.say('joist-girt', { h: mm(zs[zs.length - 1]), most: mm(Math.floor(B.joist.eave(w) - p.width / 2 - 10)) }, true); return out; }
     if (eaves.low[w] && zs[zs.length - 1] + p.width / 2 + 10 > eaves.low[w]) { K.say('can-girt', { h: mm(zs[zs.length - 1]), most: mm(Math.floor(eaves.low[w] - p.width / 2 - 10)) }, true); return out; }
     const jamb = here.length ? K.sec(rec.jamb) : null; if (here.length && !jamb) return out; if (jamb && !['C', 'LC', 'RHS'].includes(jamb.kind)) { K.say('jamb', { name: jamb.name }, true); return out; }
     const host = (f, z) => (B.colAt ? B.colAt(f, w, z) : { key: hosts[f].col[C.c].out, main: hosts[f].col[C.c].main, t: C.tapered ? rec.tf : C.p.tf, bf: C.tapered ? rec.bf : C.p.bf }), mk = (key, z) => ({ key, p, profile: rec.girt, girt: true, at: [x, z], out: [s, 0, 0], toes: UP, host: (f) => host(f, z) });
@@ -288,15 +289,16 @@ function flyBraces(B, rows) {
 const strutRows = (S) => { const rows = S.depth > 230 ? 3 : 2; return { rows, pitch: Math.max(50, Math.min(75, Math.floor((S.depth - 2 * S.tf - 60) / Math.max(1, rows - 1) / 5) * 5)) }; };
 function struts(B) {
   const { rec, K, Y, hosts, cols, pieces } = B, n = Y.length - 1, stiff = rec.wm ? bayList(rec.wm, n) : []; if (!stiff) { K.say('wm-bays', { n }, true); return; }
-  const under = (C) => { const q = pieces.find((r) => r.ends.includes(C)), e = q.ends[0] === C ? 0 : 1; return B.Z(C.side > 0 ? B.xL : B.xR) - 60 - (B.truss ? 0 : q.depth[e] / q.d[0] + rec.haunchD); };   // under what the roof's beam needs of the column
+  const under = B.joist ? B.joist.low : (C) => { const q = pieces.find((r) => r.ends.includes(C)), e = q.ends[0] === C ? 0 : 1; return B.Z(C.side > 0 ? B.xL : B.xR) - 60 - (B.truss ? 0 : q.depth[e] / q.d[0] + rec.haunchD); };   // under what the roof's beam needs of the column
   B.under = under; momentFrames(B, stiff, under); if (!rec.strut) return; const S = K.sec(rec.strut); if (!S) return;
   if (!['I', 'C'].includes(S.kind)) { K.say('strut', { name: S.name }, true); return; }
   for (const C of cols) {
     const q = pieces.find((r) => r.ends.includes(C)), dep = B.truss ? Infinity : Math.max(...q.depth), H = hosts[0].col[C.c], x = H.x, turn = C.side < 0; let z = B.Z(C.tapered ? (C.side > 0 ? B.xL : B.xR) : C.x - C.p.d / 2 * (C.side || 1)) - 60 - S.depth / 2;
+    if (B.joist) z = B.joist.low(C) - S.depth / 2;
     if (H.corner) {   // a mitred knee: its end plates come down across the column, over the strut's plate
       const h = strutRows(S), low = H.corner(x) - rec.weld - 10 - (h.pitch * (h.rows - 1) + 2 * 40) / 2; if (low < z) { K.say('strut-low', { by: mm(z - low) }); z = low; }
     }
-    if (S.depth > dep - 80) { K.say('strut-deep', { name: S.name }, true); return; }
+    if (!B.joist && S.depth > dep - 80) { K.say('strut-deep', { name: S.name }, true); return; }
     for (let b = 0; b < Y.length - 1; b++) {
       if (C.side && stiff.includes(b) && z - S.depth / 2 - 20 < (rec.wmz || under(C))) continue;   // the beam of the moment frame is there
       const k = 'E' + (C.c + 1) + '.' + (b + 1), { rows, pitch } = strutRows(S);
@@ -328,8 +330,9 @@ function bracing(B, lines) {
   if (roof.length) pieces.forEach((q, i) => {
     const L = (q.x1 - q.x0) / q.d[0], near = (e) => (e === 'ridge' ? 0 : e.tapered ? rec.cd1 : (e.inside ? e.p.d / 2 : e.p.d) + (e.past || 0)), s0 = near(q.ends[0]) + rec.tp + 250, s1 = L - near(q.ends[1]) - rec.tp - 250, dep = Math.min(...q.depth), tube = B.truss && P.raf.kind === 'RHS', z = byRod[0] ? Math.max((tapered ? rec.tf : P.raf.tf) + 2 * rec.rbd + 15, Math.round(dep / 2)) : tube ? A.width + 15 + rec.brt / 2 : Math.max(tapered ? rec.tf + A.width + 20 : P.raf.tf + A.width + 20, Math.round(dep / 2));
     if (byRod[0] ? false : tube ? z + rec.brt / 2 + rec.weld > dep - 2 * P.raf.tf : z > dep - A.width - 10) { K.say('brace-deep', { name: A.name }, true); return; }
+    if (B.joist && z - (byRod[0] ? rec.rbd : A.width + rec.brt) < B.joist.deep - B.joist.seat + 15) { K.say('joist-brace', { d: mm(B.joist.deep - B.joist.seat), beam: mm(dep) }, true); return; }
     const at = (s, y) => { const p = add2(add2(q.top, mul2(q.d, s)), mul2(q.up, -z)); return [p[0], y, p[1]]; };
-    const marks = lines ? [s0, ...lines[i], s1] : [s0, s1], last = marks.length - 2, o = { at, ex: [q.d[0], 0, q.d[1]], n: [q.up[0], 0, q.up[1]], tw: tapered ? rec.tw : P.raf.tw, host: (f, p) => (B.truss ? B.hostAt(f, i, p[0]) : { main: hosts[f].raf[i].main, web: hosts[f].raf[i].web }) };
+    const marks = lines ? [s0, ...lines[i], s1] : [s0, s1], last = marks.length - 2, o = { at, ex: [q.d[0], 0, q.d[1]], n: [q.up[0], 0, q.up[1]], tw: tapered ? rec.tw : P.raf.tw, host: (f, p) => (B.hostAt ? B.hostAt(f, i, p[0]) : { main: hosts[f].raf[i].main, web: hosts[f].raf[i].web }) };
     for (const b of roof) for (let m = 0; m <= last; m++) {   // between the lines of struts, counted from the eave up
       if (only && !only.includes(q.d[1] >= -1e-9 ? m : last - m)) continue; const key = 'X' + (i + 1) + '.' + (b + 1) + (lines ? '.' + (m + 1) : '');
       if (B.truss && !byRod[0]) { const a = marks[m] + (m ? aside : 0), c = marks[m + 1] - (m < last ? aside : 0), k = lines ? 1 : rec.rbn; if (Array.from({ length: k + 1 }, (_, v) => a + (c - a) * v / k).some((v) => B.truss.spliceNear(i, q.x0 + v * q.d[0], 150))) K.say('splice-brace', {}); }
@@ -338,7 +341,7 @@ function bracing(B, lines) {
   });
   if (wall.length && rec.wm && wall.some((b) => bayList(rec.wm, n)?.includes(b))) K.say('wm-both', {});
   if (wall.length) for (const C of [cols[0], cols[cols.length - 1]]) {
-    const q = pieces.find((r) => r.ends.includes(C)), H = hosts[0].col[C.c], s0 = (rec.base ? rec.bt : 0) + 250, s1 = Math.min(B.Z(C.side > 0 ? B.xL : B.xR) - Math.max(...q.depth) - rec.haunchD - 250, ...(B.truss ? [B.truss.low[C.side > 0 ? 0 : B.truss.low.length - 1] - 250] : []));
+    const q = pieces.find((r) => r.ends.includes(C)), H = hosts[0].col[C.c], s0 = (rec.base ? rec.bt : 0) + 250, s1 = Math.min(B.Z(C.side > 0 ? B.xL : B.xR) - Math.max(...q.depth) - rec.haunchD - 250, ...(B.truss ? [B.truss.low[C.side > 0 ? 0 : B.truss.low.length - 1] - 250] : []), ...(B.joist ? [B.joist.low(C) - (rec.strut ? K.sec(rec.strut)?.depth || 0 : 0) - 250] : []));
     for (const b of wall) { const stiff = rec.wm && bayList(rec.wm, n)?.includes(b) ? K.sec(rec.wmsec) : null, o = { b, at: (s, y) => [H.x, y, s], s0, s1: stiff ? Math.min(s1, (rec.wmz || B.under(C)) - stiff.depth - 250) : s1, count: rec.wbn, ex: UP, n: [1, 0, 0], tw: H.tw, host: (f) => ({ main: hosts[f].col[C.c].main, web: hosts[f].col[C.c].web }) }, key = 'W' + (C.c + 1) + '.' + (b + 1); if (byRod[1]) rods(B, key, o); else panel(B, key, A, o); }
   }
 }

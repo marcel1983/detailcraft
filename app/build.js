@@ -24,6 +24,7 @@
  * point of its section box between its end faces (length = overall length, its smallest x is 0), and `part.endCuts`
  * { start, end } holds each cut face as { x0, ku, kv } (geom.js endX); a square end is null.
  */
+import { joistParts } from './joist-shape.js';
 import { zoneFaults } from './conn-seismic.js';
 import { getProfile, missesSteel } from './profiles.js';
 import { cellKey } from './cells.js';
@@ -104,6 +105,15 @@ function anglesMade(id, d, faces, a, b, problems, drafts) {
   });
 }
 
+/** A bought joist (joist-shape.js): one piece by its name, and what is drawn of it beside its top chord is counted with it. */
+function boughtJoist(id, d, two, len, custom) {
+  const J = d.m.joist, { pair, ...one } = two[0], base = { ...one, attachTo: id, within: id, bought: true, loose: true, kg: 0 }; delete two[1].pair; delete two[0].pair;
+  const put = (key, p, f, start, end, rotation) => ({ ...base, id: id + '.' + key, profile: p, profileName: p.name, frame: f, length: f.len, start, end, rotation, holes: [], cuts: [], endCuts: null, setback: { start: 0, end: 0 } });
+  const more = joistParts(J, d.frame, d.profile, custom).flatMap((q) => { const f = frame(q.start, q.end, q.rotation); return q.pair ? twoAngles(q.profile, f, 0, 0, f.len).map((z, i) => put(q.key + (i + 1), q.profile.leg, z.frame, z.start, z.end, z.rotation)) : [put(q.key, q.profile, f, q.start, q.end, q.rotation)]; });
+  const drawn = [...two, ...more].reduce((s, p) => s + p.profile.mass * p.length / 1000, 0);
+  Object.assign(two[0], { bought: true, profileName: J.name, kg: J.kg ? J.kg * len / 1000 : drawn }); Object.assign(two[1], { bought: true, within: id, kg: 0 });
+  return more;
+}
 /** The part a member is cut to, from its draft: what is the same for a straight one and for one of several runs or a helix (`curve`). */
 function memberPart(id, d, { frame: f, start, end, endCuts, drafts, curve = null }) {
   return {
@@ -284,7 +294,7 @@ export function build(state, opts = {}) {
       pk = cache.mver.get(id) + '|' + (d.m.attach && drafts.has(d.m.attach) ? 'a' : '') + '|' + d.setback.start + '|' + d.setback.end + '|' + (d.plane.start ? JSON.stringify(d.plane.start) : '') + '|' + (d.plane.end ? JSON.stringify(d.plane.end) : '') + '|' + (d.cuts.length ? JSON.stringify(d.cuts) : '') + '|' + (d.plated.start ? 's' : '') + (d.plated.end ? 'e' : '') + '|' + (holeSrc.has(id) ? holeSrc.get(id).join('|') : '') + (d.bevels.start || d.bevels.end ? '|' + JSON.stringify(d.bevels) : '') + (d.protect ? '|pz' + JSON.stringify(d.protect) : '') + (d.threads ? '|th' + JSON.stringify(d.threads) : '');
       if (d.profile.kind === '2L') pk += '|2|' + (holeSrc.has(id + TWIN) ? holeSrc.get(id + TWIN).join('|') : '');
       const had = cache.parts.get(id);
-      if (had && had.pk === pk) { keep(had.part); if (had.twin) keep(had.twin); seenParts.set(id, had); problems.push(...had.told); continue; }
+      if (had && had.pk === pk) { keep(had.part); if (had.twin) keep(had.twin); had.more?.forEach(keep); seenParts.set(id, had); problems.push(...had.told); continue; }
     }
     const L0 = d.frame.len, told0 = problems.length;
     // each end: square at its setback, or on a cut plane (the face's x along the full line at section point u, v = c + ku·u + kv·v)
@@ -330,9 +340,9 @@ export function build(state, opts = {}) {
     }
     if (b - a < 1) { problems.push({ ref: id, text: t('build.err.cut-to-nothing'), hard: true }); continue; }
     if (d.profile.kind === '2L') {
-      const two = anglesMade(id, d, faces, a, b, problems, drafts);
-      two.forEach(finish);
-      if (cache) seenParts.set(id, { pk, part: two[0], twin: two[1], told: problems.slice(told0) });
+      const two = anglesMade(id, d, faces, a, b, problems, drafts), more = d.m.joist ? boughtJoist(id, d, two, b - a, state.profiles) : null;
+      two.forEach(finish); more?.forEach(finish);
+      if (cache) seenParts.set(id, { pk, part: two[0], twin: two[1], ...(more ? { more } : {}), told: problems.slice(told0) });
       continue;
     }
     const o = add(d.frame.o, mul(d.frame.x, a));

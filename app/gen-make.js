@@ -31,7 +31,7 @@ const r2 = (v) => (typeof v === 'number' ? Math.round(v * 100) / 100 + 0 : v);
 const plain = (v) => (Array.isArray(v) ? v.map(plain) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).filter((k) => k !== 'id' && v[k] !== undefined).sort().map((k) => [k, plain(v[k])])) : r2(v));
 const print = (v) => hash(JSON.stringify(plain(v)));
 /** What the generator says of a member; its name, phase, finish and lifting are the person's. */
-const memberPrint = (m) => print([m.type, m.profile, m.material, m.start, m.end, r2((((m.rotation || 0) % 360) + 360) % 360), m.position, m.cuts || [], m.holes || [], m.outline || null, m.curve || null, m.bends || null, m.camber || 0, m.preps || [], m.attach || '', ...(m.shell ? [m.shell] : [])]);
+const memberPrint = (m) => print([m.type, m.profile, m.material, m.start, m.end, r2((((m.rotation || 0) % 360) + 360) % 360), m.position, m.cuts || [], m.holes || [], m.outline || null, m.curve || null, m.bends || null, m.camber || 0, m.preps || [], m.attach || '', ...(m.shell ? [m.shell] : []), ...(m.joist ? [m.joist] : [])]);
 const connPrint = (c) => { const { id, design, ...rest } = c; if (rest.extra?.footing) { const { footing, footingAt, ...x } = rest.extra; if (Object.keys(x).length) rest.extra = x; else delete rest.extra; } if (rest.params?.boltStd) { const { boltStd, ...p } = rest.params; rest.params = p; } return print(rest); };   // the loads typed for its check, and how long its bolts are made (bolt-rule.js), and the footing its plate is tied to are not how the form made it
 const weldPrint = (w) => { const { id, no, at, ...rest } = w; return print({ ...rest, at }); };
 
@@ -111,9 +111,9 @@ export function putGen(tx, { id = null, rec: raw, phase = 1, keep = false, profi
     if (mid && have.get(g.key).type !== g.type) { tx.removeMembers([mid]); mid = null; }
     if (mid) {
       const m = have.get(g.key);
-      tx.updateMember(mid, { ...body, rigid: true, ...(g.shell || have.get(g.key).shell ? { shell: g.shell || null } : {}), outline: g.outline || null, curve: g.curve || null, bends: g.bends || [], camber: g.camber || null, cuts: [], holes: [], preps: [], attach: main || null }); out.updated++;
+      tx.updateMember(mid, { ...body, rigid: true, ...(g.shell || have.get(g.key).shell ? { shell: g.shell || null } : {}), ...(g.joist || have.get(g.key).joist ? { joist: g.joist || null } : {}), outline: g.outline || null, curve: g.curve || null, bends: g.bends || [], camber: g.camber || null, cuts: [], holes: [], preps: [], attach: main || null }); out.updated++;
       if (!m.name) tx.updateMember(mid, { name: nameOf(g, tr) });
-    } else { mid = tx.addMember({ ...body, type: g.type, name: nameOf(g, tr), phase: entry.phase, gen: entry.id + ':' + g.key, ...(g.shell ? { shell: g.shell } : {}), ...(g.outline ? { outline: g.outline } : {}), ...(g.curve ? { curve: g.curve } : {}), ...(g.bends ? { bends: g.bends } : {}), ...(g.camber ? { camber: g.camber } : {}), ...(main ? { attach: main } : {}) }); out.added++; }
+    } else { mid = tx.addMember({ ...body, type: g.type, name: nameOf(g, tr), phase: entry.phase, gen: entry.id + ':' + g.key, ...(g.shell ? { shell: g.shell } : {}), ...(g.joist ? { joist: g.joist } : {}), ...(g.outline ? { outline: g.outline } : {}), ...(g.curve ? { curve: g.curve } : {}), ...(g.bends ? { bends: g.bends } : {}), ...(g.camber ? { camber: g.camber } : {}), ...(main ? { attach: main } : {}) }); out.added++; }
     idOf.set(g.key, mid);
     for (const c of g.cuts) tx.addCut(mid, c);
     for (const h of g.holes) tx.addHole(mid, h);

@@ -6,6 +6,7 @@
  * beam or ends on it, higher than the beam's top: what is left between them is the seat's. Two angles, a leg of each welded in the shop to the side of the chord and the other on the beam:
  *   jsJoin    0 bolted to the beam's flange, a bolt in each angle, jsX from the middle of the beam     1 welded to it on site, a fillet jsWeldL long along each angle
  *   jsL       how long the seat is; its middle is over the beam's, or, where the joist ends on the beam, its end is the joist's, jsBack in from it
+ * A joist that goes up or down across the beam is held by the same two angles, level on it: the chord crosses their upright legs at its slope (up to 1 in 2.5).
  * The seat's depth is measured from the beam to the top of the chord: 64 mm for K joists, 127 mm for LH and DLH (SJI 100-2015, Table 5.4-3). The least length on the steel, welds and
  * bolts are those of Tables 5.4-1 and 5.7-1, told when the seat has less. No strength is worked out.
  */
@@ -27,12 +28,12 @@ const ANGLES = ['L2x2x3/16', 'L2-1/2x2-1/2x3/16', 'L3x3x1/4', 'L3-1/2x3-1/2x1/4'
 
 /** Where the chord is over the beam: { s, k (along each), gap (between them), up, w (across the chord), ok (its legs on top) }, or null. */
 function crossing(J, S) {
-  const up = S.frame.v[2] >= 0 ? S.frame.v : mul(S.frame.v, -1), x = J.frame.x, den = dot(x, S.frame.u); if (up[2] < 0.7 || Math.abs(den) < 0.5 || Math.abs(dot(x, up)) > 0.02) return null;
+  const up = S.frame.v[2] >= 0 ? S.frame.v : mul(S.frame.v, -1), x = J.frame.x, den = dot(x, S.frame.u); if (up[2] < 0.7 || Math.abs(den) < 0.5 || Math.abs(dot(x, up)) > 0.37) return null; const xh = norm(sub(x, mul(up, dot(x, up)))), tilt = dot(x, up) / dot(x, xh);   // xh: level, along the joist
   const o = add(J.frame.o, mul(J.frame.v, J.voff)), so = S.frame.o, s = dot(sub(so, o), S.frame.u) / den; if (s < -S.profile.width / 2 || s > J.frame.len + S.profile.width / 2) return null;
   const Q = add(o, mul(x, s)), rel = sub(Q, so), k = dot(rel, S.frame.x); if (k < -TOL || k > S.frame.len + TOL) return null;
-  const v = dot(J.frame.v, up), upright = Math.abs(v) > 0.9994, side = Math.abs(v) < 0.035, h = side ? J.profile.width : J.profile.depth; if (!upright && !side) return { s, k, up, turned: true };
-  const gap = dot(rel, up) - Math.sign(dot(S.frame.v, up)) * S.voff - S.profile.depth / 2 - h / 2;
-  return { s, k, Q, up, gap, h, v: Math.sign(v), side, w: norm(sub(S.frame.x, mul(x, dot(S.frame.x, x)))) };
+  const v = dot(J.frame.v, up) * Math.hypot(1, tilt), upright = Math.abs(v) > 0.9994, side = Math.abs(v) < 0.035, h = side ? J.profile.width : J.profile.depth; if (!upright && !side) return { s, k, up, turned: true };
+  const gap = dot(rel, up) - Math.sign(dot(S.frame.v, up)) * S.voff - S.profile.depth / 2 - h * Math.hypot(1, tilt) / 2;
+  return { s, k, Q, up, gap, h: h * Math.hypot(1, tilt), v: Math.sign(v), side, xh, tilt, w: norm(sub(S.frame.x, mul(xh, dot(S.frame.x, xh)))) };
 }
 /** The chord as the seat finds it: half its width where the seat stands, how high up its side goes from its underside, the steel's thickness there, and which part is on each side. */
 function sideOf(J, c, id) {
@@ -55,19 +56,20 @@ function build(c, ctx) {
   const F = sideOf(J, q, c.joist); if (!F) return no('joistseat.err.legs');
   const deep = q.gap + q.h; if (q.gap < 3) return no('joistseat.err.low', { d: num(q.gap) });
   let a = null; try { a = getProfile(p.jsAngle, ctx.profiles); } catch { a = null; } if (!a || a.kind !== 'L') return no('conn.err.ca-angle', { name: String(p.jsAngle) });
-  const g = legs(a), lap = g.up - q.gap - F.low, problems = [], say = (k, v) => problems.push(t(k, v));
-  if (lap < p.jsChord + 1) return no('joistseat.err.short', { h: num(g.up), need: num(ceil5(q.gap + F.low + 10)) });
-  if (g.up > q.gap + F.free + 0.05) return no('joistseat.err.tall', { h: num(g.up), most: num(q.gap + F.free) });
-  const x = J.frame.x, L = p.jsL, len = J.frame.len, wide = S.profile.width / 2 / Math.abs(dot(x, S.frame.u)), ends = [[q.s, 1], [len - q.s, -1]].sort((m, n) => m[0] - n[0])[0];   // the nearer end, and the way from it into the joist
+  const g = legs(a), dip = Math.abs(q.tilt), K1 = Math.hypot(1, dip), problems = [], say = (k, v) => problems.push(t(k, v));
+  const x = q.xh, L = p.jsL, len = J.frame.len / K1, q0 = q.s / K1, wide = S.profile.width / 2 / Math.abs(dot(x, S.frame.u)), ends = [[q0, 1], [len - q0, -1]].sort((m, n) => m[0] - n[0])[0];   // the nearer end, and the way from it into the joist
   const mid = ends[0] - p.jsBack < L / 2 ? ends[1] * (L / 2 + p.jsBack - ends[0]) : 0, on = Math.min(wide, mid + L / 2) - Math.max(-wide, mid - L / 2), at = (s, w, h) => add(add(q.Q, mul(x, s)), add(mul(q.w, w), mul(q.up, h - q.gap - q.h / 2)));
+  const rises = [mid - L / 2, mid + L / 2].map((s) => q.gap + q.tilt * s), most = Math.max(...rises), least = Math.min(...rises), edge = q.gap - dip * Math.min(wide, Math.max(q0, len - q0)); if (dip > 1e-6 && Math.min(edge, least) < 1) return no('joistseat.err.low', { d: num(Math.min(edge, least)) });
+  if (g.up - most - F.low * K1 < p.jsChord + 1) return no('joistseat.err.short', { h: num(g.up), need: num(ceil5(most + F.low + 10)) });
+  if (g.up > least + F.free * K1 + 0.05) return no('joistseat.err.tall', { h: num(g.up), most: num(least + F.free * K1) });
   const bolted = p.jsJoin === 0; if (!(on > 10)) return no('joistseat.err.bearing');
   if (bolted && S.profile.kind === 'RHS') return no('joistseat.err.tube');
   const plates = [], holes = [], bolts = [], welds = [], tf = S.profile.tf, way = mid ? Math.sign(mid) : -ends[1], X = way * p.jsX;
   [1, -1].forEach((sg, i) => {
     const key = c.id + '.seat' + (i + 1), out = mul(q.w, sg), axis = [out[1] * q.up[2] - out[2] * q.up[1], out[2] * q.up[0] - out[0] * q.up[2], out[0] * q.up[1] - out[1] * q.up[0]], m = at(mid, sg * (F.half + g.out / 2), g.up / 2), st = sub(m, mul(axis, L / 2)), en = add(m, mul(axis, L / 2)), f = frame(st, en, 0), chord = F.on(out);
-    plates.push({ key, type: 'angle', ifc: 'IfcMember', role: t('joistseat.role'), profileName: a.name, material: p.plateGrade || 'A36', start: st, end: en, rotation: Math.atan2(dot(out, f.v), dot(out, f.u)) * 180 / Math.PI, position: 'middle', attachTo: chord });
-    const lapped = Math.min(mid + L / 2, len - q.s) - Math.max(mid - L / 2, -q.s);
-    welds.push({ conn: c.id, kind: 'fillet', size: p.jsChord, between: [chord, key], length: Math.max(0, lapped), ...whereAt('joistseat.weld.chord') });
+    plates.push({ key, type: 'angle', ifc: 'IfcMember', role: t('joistseat.role'), profileName: a.name, material: p.plateGrade || 'A36', start: st, end: en, rotation: Math.atan2(dot(out, f.v), dot(out, f.u)) * 180 / Math.PI, position: 'middle', attachTo: J.m.joist ? c.joist : chord, ...(J.m.joist ? { bought: true, within: c.joist, loose: true, kg: 0 } : {}) });   // of a bought joist they come with it
+    const lapped = Math.min(mid + L / 2, len - q0) - Math.max(mid - L / 2, -q0);
+    if (!J.m.joist) welds.push({ conn: c.id, kind: 'fillet', size: p.jsChord, between: [chord, key], length: Math.max(0, lapped), ...whereAt('joistseat.weld.chord') });
     if (bolted) {
       const w = sg * (F.half + p.jsG), grip = a.t + tf;
       holes.push({ target: key, world: at(X, w, a.t / 2), face: 'bottom', d: p.hole }, { target: c.support, world: at(X, w, -tf / 2), face: dot(S.frame.v, q.up) > 0 ? 'top' : 'bottom', d: p.hole });
@@ -103,8 +105,8 @@ export function freeSeats(state, ids = null) {
 }
 /** The angles that reach from the beam to the side of the chord. */
 export function seatAngle(J, S) {
-  const q = crossing(J, S), F = q && !q.turned && sideOf(J, q, ''); if (!F) return null; const deep = q.gap + q.h, K = deep <= 90, least = q.gap + F.low + Math.min(20, 0.6 * (F.free - F.low));
-  const find = (lo, t) => ANGLES.find((n) => { const a = getProfile(n); return a && a.t >= t && legs(a).up >= lo && legs(a).up <= q.gap + F.free; }), weld = K ? 3 : 6, name = find(least, weld) || find(q.gap + F.low + 8, weld) || find(q.gap + F.low + 8, 0); if (!name) return null;
+  const q = crossing(J, S), F = q && !q.turned && sideOf(J, q, ''); if (!F) return null; const deep = q.gap + q.h, K = deep <= 90, dip = Math.abs(q.tilt) * (K ? 100 : 150), least = q.gap + dip + F.low + Math.min(20, 0.6 * (F.free - F.low - 2 * dip));
+  const find = (lo, t) => ANGLES.find((n) => { const a = getProfile(n); return a && a.t >= t && legs(a).up >= lo && legs(a).up <= q.gap + F.free - dip; }), weld = K ? 3 : 6, name = find(least, weld) || find(q.gap + dip + F.low + 8, weld) || find(q.gap + dip + F.low + 8, 0); if (!name) return null;
   const a = getProfile(name), g = legs(a), b = K ? 12.7 : 19.05, side = K ? 20 : 26, web = S.profile.kind === 'I' ? S.profile.tw / 2 + (S.profile.r || 0) + 0.9 * b : 0, L = K ? 100 : 150;   // side: from a bolt to an edge
   const near = Math.min(q.s, J.frame.len - q.s), ends = near < L / 2, X = ceil5(Math.max(web, ends ? L / 2 - near : 30));
   return { jsAngle: name, jsG: Math.ceil(Math.max(a.t + (a.r || 0) + 0.9 * b, Math.min(g.out * 0.55, g.out - side))), jsX: X, jsL: Math.max(L, ends ? 0 : 2 * (X + side)), ...(K ? {} : { jsWeld: weld, jsChord: 5, boltD: b, hole: 20.6, grade: 'A325' }) };

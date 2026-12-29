@@ -195,7 +195,7 @@ export function boltLimits(state, built) {
   const codeOf = (b) => { if (!b.conn) return boltCode(state, b.grade); if (!codes.has(b.conn)) codes.set(b.conn, connCode(state, conns.get(b.conn))); return codes.get(b.conn); };
   const all = boltedHoles(built, (b) => !b.conn || codeOf(b) === 'aisc' || !!conns.get(b.conn)?.extra?.own), holes = all.filter((q) => codeOf(q.bolt) === 'aisc');
   const worst = new Map();   // one line for each kind, connection and part: the worst of its places
-  const named = new Set(state.connections.filter((c) => c.type === 'endplate' && seismicOf(c)).map((c) => c.id));   // their rows are held to AISC 358-22 Table 6.1, which spaces them round the beam's flanges
+  const named = new Set(state.connections.filter((c) => (c.type === 'endplate' && seismicOf(c)) || c.type === 'capplate').map((c) => c.id));   // their rows are held to AISC 358-22 Table 6.1, which spaces them round the beam's flanges; a cap plate's two groups have the column between them
   const say = (by, kind, x, key, fills) => {
     const ref = by.bolt.conn || by.part.member || by.bolt.stair || by.part.conn || null, k = [kind, ref, by.part.role || by.part.id].join('|'), had = worst.get(k);
     if (!had || x > had.x + 1e-9) worst.set(k, { x, ref, key, fills: { part: by.part.role || by.part.name || by.part.id, ...fills } });
