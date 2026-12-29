@@ -46,7 +46,7 @@ You give the loads: the program proposes none. Type 0 for one that there is not,
 
 {{ui:Propose larger sections}} looks for the lightest ones that have enough, and {{ui:Use these sections}} puts them in the form. {{ui:Report (PDF)}} has the loads, the combinations, the results and what was not checked.
 
-Say too how the sheets are held to the purlins. Where they are **screwed**, purlins and girts are checked by AISI S100-16, with the local wind of ASCE 7, which is stronger at the edges and corners. On **sliding clips** they are not checked: that strength comes from tests of the roof.
+Say too how the sheets are held to the purlins. Where they are **screwed**, purlins and girts are checked by AISI S100-16, with the local wind of ASCE 7, which is stronger at the edges and corners. On **sliding clips** they are not checked: that strength comes from tests of the roof. Lapped rows count as continuous where the lap goes 1.5 depths or more past each side of the frame; with a shorter lap each piece is a simple span. The bolts of the laps are not checked. In continuous rows, snow and a roof live load under 0.96 kPa are also tried on some bays only (ASCE 7-16, 7.5.1 and 4.8.1); a larger one is taken on all bays, as ASCE 7 allows for a load from maintenance. If people will use the roof, that is not enough.
 
 Connections, sag rods, bracing, base plates and foundations are **not** checked here. The check is a calculation aid: a licensed engineer has to review it.
 
@@ -69,7 +69,7 @@ Connections, sag rods, bracing, base plates and foundations are **not** checked 
 
 - One or more spans, bays by a list, a ridge in each span, one ridge over all of them, or a single slope.
 - Rolled or tapered members, haunches, bolted end plates or a mitered knee, a bolted ridge and base plates with anchor rods.
-- **Purlins and girts** in Cs, Zs, channels or tubes on cleats: with a gap at the frames, lapped (channels back to back) or in one length. The support is a plate welded in the shop or an angle bolted to the flange, and the purlin or girt is bolted or welded to it. Lapped channels take the welded plate only.
+- **Purlins and girts** in Cs, Zs, channels or tubes on cleats: with a gap at the frames, lapped (channels back to back, Zs one in the other) or in one length. The support is a plate welded in the shop or an angle bolted to the flange, and the purlin or girt is bolted or welded to it. Lapped channels take the welded plate only, and lapped Zs are always bolted: every other piece lies one thickness higher and farther out, so order Zs that nest.
 - **Doors** in the side walls. Write `L2 3000x3000` for the left wall, second bay, width by height. The girts stop at the jambs.
 - **Sag rods**: one to three lines in each bay, in the roof, in the walls or in both. In the roof they can be tied over the ridge, where the rods need beveled washers. In the walls they hang from the top girt: the engineer must say what holds that girt.
 - **Fly braces, eave struts**, and crossed angles in the roof and wall bays you name. The sheet of a sag rod gives its thread; its nuts and washers are in the bolt lists.
@@ -89,7 +89,7 @@ Each form has a **setting-out sheet** at the end of the drawing set. It says whi
 
 ## Good to know
 
-- Not made here: crane brackets, cladding, posts in end walls, nested laps of Z purlins, wide flange chords in a truss that ends in a point with plates, and the joint of a stair's landing to the floor.
+- Not made here: crane brackets, cladding, posts in end walls, wide flange chords in a truss that ends in a point with plates, and the joint of a stair's landing to the floor.
 - Haunches, tapered members, truss joints and the bracing plates have no connection check. Where a joint is one of the program's own connections, such as an end plate, its checks work as usual.
 - The plates that join a truss to its columns and its bearing plates have no strength check either.
 - The nuts of sag rods are in the lists but are not drawn.

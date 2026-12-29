@@ -25,7 +25,7 @@ export const PORTAL_DEFAULTS = Object.freeze({
   col: 'W14x48', raf: 'W14x38', mid: 'W14x48', material: 'A992', cd0: 300, cd1: 600, rd0: 600, rd1: 350, bf: 200, tf: 12, tw: 8,
   eave: 'plate', haunchD: 0, haunchL: 1500, htw: 0, htf: 0, tp: 20, boltD: 20, rows: 4, gauge: 0, weld: 6, stiff: true,
   base: true, bt: 25, bl: 500, bw: 350, rod: 20, sx: 400, sy: 230, embed: 400,
-  purlin: '8ZS2.75x070', girt: '8ZS2.75x070', coldMat: 'A653 Gr 50', pstep: '1500', pe: 500, pr: 300, run: 'gap', pgap: 10, lap: 600, over: 0, clip: 'weld', clipSec: 'L6x4x3/8', hold: 'bolt', ct: 6, cb: 12,
+  purlin: '8ZS2.75x070', girt: '8ZS2.75x070', coldMat: 'A653 Gr 50', pstep: '1500', pe: 500, pr: 300, run: 'gap', pgap: 10, lap: 650, over: 0, clip: 'weld', clipSec: 'L6x4x3/8', hold: 'bolt', ct: 6, cb: 12,
   sag: 0, sagW: 0, sagRidge: false, sagD: 16, girts: '1500 2x1500', walls: 'both', strut: '', fly: '', flySec: 'L2x2x3/16',
   rb: '', rbn: 2, wb: '', wbn: 1, brace: 'L3x3x1/4', brt: 10, brb: 2, brd: 16, doors: '', jamb: 'C8x11.5',
 });

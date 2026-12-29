@@ -49,6 +49,15 @@ const KIP = 4448.222, IN3 = 16387.064, IN4 = 416231.4, IN6 = 25.4 ** 6;
   }
   const b = P.beam([0, 1000, 2000, 3000]), s = b.solve([1, 0, 1]); near(Math.max(...s.M) / 1e6, 0.1013, 0.005, 'the outer two of three loaded');
 }
+{ // four spans of 25 ft lapped over the supports, as the AISI manual (2002) has them in examples II-1 (Cs, 90 lb/ft) and II-2 (Zs, 100 lb/ft): kip-ft and kips
+  const FT = 304.8, KFT = KIP * FT, at = [0, 25, 50, 75, 100].map((v) => v * FT);
+  for (const [name, I, laps, q, M, V] of [['II-1', [12.2, 10.3], [2, 2.75, 1], 90, [4.08, -4.09, -6.7, -3.64, 1.79, -2.96, -3.93], [0.86, 1.21, 1.39, 1.24, 0.99, 0.92, 1.01]], ['II-2', [9.18, 7.76], [2, 3.5, 1], 100, [4.49, -4.65, -7.55, -3.34, 1.95, -3.26, -4.33], [0.95, 1.35, 1.55, 1.38, 1.03, 1.02, 1.12]]]) {
+    const [a, b, c] = laps, ends = [25 - a, 25 + b, 50 - c, 50 + c, 75 - b, 75 + a], B = P.beam(at, ends.map((v) => v * FT), (y) => { const f = Math.min(y / FT, 100 - y / FT); return (f < 25 - a ? I[0] : f < 25 + b ? I[0] + I[1] : f < 50 - c ? I[1] : 2 * I[1]) / I[1]; });
+    const w = q * KIP / 1000 / FT, s = B.solve(B.runs.map(() => w)), k = (ft, after) => { const l = B.xs.map((x, i) => [x, i]).filter(([x]) => Math.abs(x - ft * FT) < 0.01).map(([, i]) => i); return after ? l[l.length - 1] : l[0]; }, most = (lo, hi) => Math.max(...[...s.M].filter((_, i) => B.xs[i] >= lo * FT && B.xs[i] <= hi * FT)) / KFT;
+    [most(0, 25), s.M[k(25 - a)] / KFT, s.M[k(25)] / KFT, s.M[k(25 + b)] / KFT, most(25, 50), s.M[k(50 - c)] / KFT, s.M[k(50)] / KFT].forEach((m, i) => near(m, M[i], 0.012, `example ${name}, moment ${i + 1}`));
+    [s.V[k(0)], s.V[k(25 - a)], s.V[k(25)], s.V[k(25, true)], s.V[k(25 + b)], s.V[k(50 - c)], s.V[k(50)]].forEach((v, i) => near(Math.abs(v) / KIP, V[i], 0.012, `example ${name}, shear ${i + 1}`));
+  }
+}
 const full = { dead: 0.25, wall: 0.15, live: 1, snow: false, wind: { v: 45, exp: 'C' }, seis: false, sheet: 'screwed' }, base = G.cleanPortal({ kind: 'portal' });
 const go = (rec = {}, set = {}) => K.checkPortal(G.cleanPortal({ ...base, ...rec }), K.cleanPortalCheck({ ...full, ...set }), { profileOf: getProfile }), row = (r, role) => r.rows.find((q) => q.role === role);
 { // a simple purlin by hand: only dead and people, the whole bay
@@ -57,8 +66,15 @@ const go = (rec = {}, set = {}) => K.checkPortal(G.cleanPortal({ ...base, ...rec
   const v = 5 / 384 * 1e-3 * wide * cos * cos * 6000 ** 4 / (C.E * C.coldGross(p).Ix); ok(r.psag.v >= v * 0.98 && r.psag.v < v * 1.15, `how far down: ${r.psag.v}, at least ${v}`); ok(row(r, 'girt') === undefined, 'nothing loads a girt without wind');
 }
 { // what carries more, and what carries less
-  const u = (rec, set) => row(go(rec, set), 'purlin').util; ok(u({}, { wind: { v: 60, exp: 'C' } }) > u() * 1.3, 'more wind'); ok(u({ pstep: '1000' }) < u(), 'purlins closer'); ok(u({ coldMat: 'A653 Gr 33' }) > u(), 'a weaker steel'); { const c = { purlin: '9CS2.5x070', girt: '9CS2.5x070' }; ok(u({ ...c, run: 'lap' }) === u(c), 'a lap with bolts only at the support is no continuity'); } ok(u({ purlin: '8ZS2.75x105' }) < u(), 'a thicker one');
+  const u = (rec, set) => row(go(rec, set), 'purlin').util; ok(u({}, { wind: { v: 60, exp: 'C' } }) > u() * 1.3, 'more wind'); ok(u({ pstep: '1000' }) < u(), 'purlins closer'); ok(u({ coldMat: 'A653 Gr 33' }) > u(), 'a weaker steel'); for (const c of [{ purlin: '9CS2.5x070', girt: '9CS2.5x070' }, {}]) {
+    const short = go({ ...c, run: 'lap', lap: 500 }), long = go({ ...c, run: 'lap', lap: 700 }), still = go(c); ok(row(short, 'purlin').util === row(still, 'purlin').util && short.open.includes('lap-short') && !short.open.includes('laps'), 'a lap under 1.5 depths on each side is no continuity'); ok(long.open.includes('laps') && !long.open.includes('lap-short') && long.psag.v < 0.7 * still.psag.v && row(long, 'purlin').util !== row(still, 'purlin').util, 'a longer one is');
+    const whole = go({ ...c, run: 'through' }); ok(long.psag.v < whole.psag.v, 'stiffer over the supports than one piece'); ok(!go({ ...c, run: 'lap', bays: '6000' }).open.some((k) => k.startsWith('lap')), 'one bay has no lap');
+  } ok(u({ purlin: '8ZS2.75x105' }) < u(), 'a thicker one');
   const t = go({ run: 'through' }); ok(t.psag.v < 0.7 * go().psag.v, 'in one piece it goes down less'); ok(row(go({ purlin: '6ZS2.25x070' }), 'purlin').limits?.join() === 'shape', 'outside the limits of the suction rule it is said, and the sheet is not counted');
+}
+{ // full load on some bays only: a roof live load under 20 psf (ASCE 7-16 4.8.1), and snow (7.5.1), in continuous rows alone
+  const at = (rec, set) => row(go(rec, { wind: false, ...set }), 'purlin'), low = at({ run: 'lap' }, { live: 0.95 }), high = at({ run: 'lap' }, { live: 0.96 }); ok(low.part && low.util > high.util && !high.part, 'under 0.96 kPa on some bays, from there on all of them: ' + [low.util, high.util]); ok(!at({}, { live: 0.95 }).part, 'a simple span has nothing beside it');
+  const s = at({ run: 'lap' }, { live: false, snow: 1 }); ok(s.part && s.util > high.util * 1 / 0.96 && s.util < low.util * 1 / 0.95, 'snow, with half of it on the rest: ' + s.util);
 }
 { // no pass for what was not said or is not worked out
   const strong = { col: 'W18x97', raf: 'W21x93', purlin: '8ZS2.75x105', girt: '8ZS2.75x105' }, all = go(strong); ok(all.status === 'ok' && all.open.includes('uplift') && all.open.includes('rods'), 'everything given: ' + [all.status, all.missing, all.doubt, JSON.stringify(all.rows.map((r) => [r.role, r.util, r.id]))]);

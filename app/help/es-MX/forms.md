@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 89591472
+from: 80fcd9c5
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -45,7 +45,7 @@ Las cargas las da usted: el programa no propone ninguna. Escriba 0 si una no exi
 
 {{ui:Proponer perfiles mayores}} busca los más ligeros que alcanzan, y {{ui:Usar estos perfiles}} los pone en el formulario. {{ui:Informe (PDF)}} trae las cargas, las combinaciones, los resultados y lo que no se revisó.
 
-Diga también cómo se sujetan las láminas a los largueros. Si van **atornilladas**, los largueros se revisan con AISI S100-16 y con el viento local de ASCE 7, que es mayor en los bordes y las esquinas. Con **clips ocultos** no se revisan: esa resistencia sale de ensayos del techo.
+Diga también cómo se sujetan las láminas a los largueros. Si van **atornilladas**, los largueros se revisan con AISI S100-16 y con el viento local de ASCE 7, que es mayor en los bordes y las esquinas. Con **clips ocultos** no se revisan: esa resistencia sale de ensayos del techo. Los largueros traslapados cuentan como continuos si el traslape pasa 1.5 peraltes o más a cada lado del marco; con uno más corto, cada pieza es un claro simple. Los tornillos de los traslapes no se revisan. En largueros continuos, la nieve y una carga viva de techo menor de 0.96 kPa se prueban también solo en algunos entrejes (ASCE 7-16, 7.5.1 y 4.8.1); una mayor se toma en todos, como ASCE 7 permite para la carga de mantenimiento. Si habrá gente usando el techo, eso no basta.
 
 Aquí **no** se revisan uniones, contraflambeos, contraventeo, placas base ni cimentación. La revisión es una ayuda de cálculo: debe revisarla un ingeniero con licencia.
 
@@ -68,7 +68,7 @@ Aquí **no** se revisan uniones, contraflambeos, contraventeo, placas base ni ci
 
 - Uno o varios claros, entrejes por lista, una cumbrera en cada claro, una sola para todos o una sola pendiente.
 - Miembros laminados o de sección variable, cartelas, placas de extremo atornilladas o esquina a inglete, cumbrera atornillada y placas base con anclas.
-- **Largueros de techo y muro** en C, Z, canal o tubo sobre clips: con separación en los marcos, traslapados (canales espalda con espalda) o de una sola pieza. El soporte es una placa soldada en taller o un ángulo atornillado al patín, y el larguero va atornillado o soldado a él. Los canales traslapados solo llevan la placa soldada.
+- **Largueros de techo y muro** en C, Z, canal o tubo sobre clips: con separación en los marcos, traslapados (canales espalda con espalda, zetas encajadas) o de una sola pieza. El soporte es una placa soldada en taller o un ángulo atornillado al patín, y el larguero va atornillado o soldado a él. Los canales traslapados solo llevan la placa soldada, y las zetas traslapadas siempre van atornilladas: una de cada dos piezas queda un espesor más arriba y más afuera, así que pida zetas que encajen.
 - **Puertas** en los muros laterales. Escriba `L2 3000x3000` para el muro izquierdo, segundo entreje, ancho por alto. Los largueros llegan hasta las jambas.
 - **Contraflambeos (sag rods)**: de una a tres líneas en cada entreje, en el techo, en los muros o en ambos. En el techo se pueden amarrar sobre la cumbrera, donde las varillas llevan rondanas biseladas. En los muros cuelgan del larguero más alto: el ingeniero debe decir qué sostiene ese larguero.
 - **Patas de gallo, puntales de alero** y ángulos en cruz en los entrejes de techo y muro que usted diga. El plano de un contraflambeo da su rosca; sus tuercas y rondanas están en las listas de pernos.
@@ -88,7 +88,7 @@ Cada formulario tiene una **hoja de trazo** al final del juego de planos. Dice p
 
 ## Conviene saber
 
-- Aquí no se hacen: ménsulas de grúa, láminas de cubierta, postes en los muros cabeceros, traslapes de largueros Z uno dentro de otro, cuerdas de perfil I con placas en una armadura que termina en punta, ni la unión del descanso de una escalera con el piso.
+- Aquí no se hacen: ménsulas de grúa, láminas de cubierta, postes en los muros cabeceros, cuerdas de perfil I con placas en una armadura que termina en punta, ni la unión del descanso de una escalera con el piso.
 - Las cartelas, los miembros de sección variable, los nudos de armadura y las placas del contraventeo no tienen revisión de conexión. Donde la unión es una de las conexiones del programa, como una placa de extremo, sus revisiones funcionan como siempre.
 - Las placas que unen una armadura con sus columnas y sus placas de apoyo tampoco tienen revisión de resistencia.
 - Las tuercas de los contraflambeos están en las listas, pero no se dibujan.
