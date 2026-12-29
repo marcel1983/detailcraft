@@ -2,7 +2,7 @@
 title: Hacer una armadura, un marco rígido o una escalera de caracol desde un formulario
 summary: Llene un formulario, vea el acero que hace y póngalo en el modelo en un solo paso como miembros, conexiones y soldaduras comunes. Abra de nuevo el formulario después para cambiarlo.
 keywords: formulario, generador, armadura, cercha, pratt, howe, warren, abanico, arco, joist, marco rígido, nave, bodega, galpón, cartela, esquina, cumbrera, larguero, polín, contraflambeo, pata de gallo, puntal de alero, contraventeo, puerta, escalera de caracol, helicoidal, poste central, camisa, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 80fcd9c5
+from: b79907dc
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, hace una parte completa de la estructura con pocos números: una armadura, una fila de marcos rígidos con su techo o una escalera de caracol. También hace [placas roladas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra el acero antes de hacerlo. Lo que hace es **acero común**: se numera, se dibuja, se lista y va a los archivos como el acero que usted coloca a mano.
@@ -70,7 +70,7 @@ Aquí **no** se revisan uniones, contraflambeos, contraventeo, placas base ni ci
 - Miembros laminados o de sección variable, cartelas, placas de extremo atornilladas o esquina a inglete, cumbrera atornillada y placas base con anclas.
 - **Largueros de techo y muro** en C, Z, canal o tubo sobre clips: con separación en los marcos, traslapados (canales espalda con espalda, zetas encajadas) o de una sola pieza. El soporte es una placa soldada en taller o un ángulo atornillado al patín, y el larguero va atornillado o soldado a él. Los canales traslapados solo llevan la placa soldada, y las zetas traslapadas siempre van atornilladas: una de cada dos piezas queda un espesor más arriba y más afuera, así que pida zetas que encajen.
 - **Puertas** en los muros laterales. Escriba `L2 3000x3000` para el muro izquierdo, segundo entreje, ancho por alto. Los largueros llegan hasta las jambas.
-- **Contraflambeos (sag rods)**: de una a tres líneas en cada entreje, en el techo, en los muros o en ambos. En el techo se pueden amarrar sobre la cumbrera, donde las varillas llevan rondanas biseladas. En los muros cuelgan del larguero más alto: el ingeniero debe decir qué sostiene ese larguero.
+- **Contraflambeos (sag rods)**: de una a tres líneas en cada entreje, en el techo, en los muros o en ambos. En el techo se pueden amarrar sobre la cumbrera, donde las varillas llevan rondanas biseladas. En los muros cuelgan del larguero más alto: el ingeniero debe decir qué sostiene ese larguero. Las **varillas diagonales** pueden llevar el jalón de una o dos líneas a los marcos, arriba de cada agua y de cada muro. Suben por los menos largueros que las dejen a 45° o menos, y llevan rondanas para varilla inclinada.
 - **Patas de gallo, puntales de alero** y ángulos en cruz en los entrejes de techo y muro que usted diga. El plano de un contraflambeo da su rosca; sus tuercas y rondanas están en las listas de pernos.
 - **Los entrejes se cuentan** desde el primer marco y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada entreje, los muros L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
 - {{ui:Agregar un nivel en el techo, para su planta}} da a los planos una planta del techo cuando ningún nivel la muestra.

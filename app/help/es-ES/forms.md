@@ -2,7 +2,7 @@
 title: Crear una celosía, un pórtico o una escalera de caracol desde un formulario
 summary: Rellene un formulario, vea la estructura que crea y póngala en el modelo en un solo paso como barras, uniones y soldaduras normales. Vuelva a abrir el formulario más tarde para cambiarla.
 keywords: formulario, generador, celosía, cercha, pratt, howe, warren, abanico, arco, joist, pórtico, nave, almacén, cartela, esquina, cumbrera, correa, tirantilla, tornapuntas, puntal de alero, arriostramiento, puerta, escalera de caracol, helicoidal, poste central, casquillo, plantilla de peldaño, contraflecha, punto de trabajo, sección variable
-from: 80fcd9c5
+from: b79907dc
 ---
 
 {{ui:Desde un formulario}}, en el grupo {{ui:Colocar}}, crea una parte completa de la estructura con pocos números: una celosía, una fila de pórticos con su cubierta o una escalera de caracol. También crea [placas curvadas, cónicas y torcidas](topic:rolled-and-twisted-plates) y [un tanque](topic:tanks). Una imagen muestra la estructura antes de crearla. Lo que crea es **estructura normal**: se numera, se dibuja, se lista y va a los archivos como la que usted coloca a mano.
@@ -70,7 +70,7 @@ Aquí **no** se comprueban uniones, tirantillas, arriostramiento, placas base ni
 - Barras laminadas o de sección variable, cartelas, chapas de testa atornilladas o esquina a inglete, cumbrera atornillada y placas de base con barras de anclaje.
 - **Correas de cubierta y fachada** en C, Z, UPN o tubo sobre ejiones: con separación en los pórticos, solapadas (perfiles U espalda con espalda, Z encajadas) o de una sola pieza. El apoyo es una chapa soldada en taller o un angular atornillado al ala, y la correa va atornillada o soldada a él. Los perfiles U solapados solo llevan la chapa soldada, y las Z solapadas van siempre atornilladas: una de cada dos piezas queda un espesor más arriba y más afuera, así que pida perfiles en Z que encajen.
 - **Puertas** en las fachadas laterales. Escriba `L2 3000x3000` para la fachada izquierda, segundo vano, ancho por alto. Las correas llegan hasta las jambas.
-- **Tirantillas**: de una a tres líneas en cada vano, en la cubierta, en las fachadas o en ambas. En la cubierta se pueden unir sobre la cumbrera, donde las varillas llevan arandelas biseladas. En las fachadas cuelgan de la correa más alta: el ingeniero debe decir qué sostiene esa correa.
+- **Tirantillas**: de una a tres líneas en cada vano, en la cubierta, en las fachadas o en ambas. En la cubierta se pueden unir sobre la cumbrera, donde las varillas llevan arandelas biseladas. En las fachadas cuelgan de la correa más alta: el ingeniero debe decir qué sostiene esa correa. Las **varillas diagonales** pueden llevar el tiro de una o dos líneas a los pórticos, en lo alto de cada faldón y fachada. Suben por las menos correas que las dejen a 45° o menos, y llevan arandelas para varilla inclinada.
 - **Tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga. El plano de una tirantilla da su rosca; sus tuercas y arandelas están en las listas de tornillos.
 - **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
 - {{ui:Añadir un nivel en la cubierta, para su planta}} da a los planos una planta de la cubierta cuando ningún nivel la muestra.

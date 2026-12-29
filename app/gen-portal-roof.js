@@ -107,7 +107,7 @@ export function roofAndWalls(B) {
   }
   for (const w of wallRows) { runRow(B, w.r, w.stops.filter((l) => l.length > 1), w.jamb); if (!w.header) out.girts++; }
 
-  sagRods(B, rows, rec.sag, P.purlin); sagRods(B, girtRows, rec.sagW, P.girt); if (B.sagged?.some((q) => q.wall)) K.say('sag-wall', {}); if (rec.sag && rec.sagRidge) ridgeRods(B, rows); flyBraces(B, rows); struts(B); bracing(B);
+  sagRods(B, rows, rec.sag, P.purlin); sagRods(B, girtRows, rec.sagW, P.girt); if (rec.sagDiag) diagonals(B, rows, girtRows); else if (B.sagged?.some((q) => q.wall)) K.say('sag-wall', {}); if (rec.sag && rec.sagRidge) ridgeRods(B, rows); flyBraces(B, rows); struts(B); bracing(B);
   out.layout.sag = B.sagged || [];
   if (rec.rb) out.layout.braced = (bayList(rec.rb, nf - 1) || []).map((bay) => ({ bay, n: rec.rbn }));
   return out;
@@ -193,6 +193,34 @@ function rodFits(B, p) {
 /** The middle of a row's web at y, and the piece of the row that is there, 60 or more from its end. */
 const rodAt = (o, y) => add(add([o.at[0], y, o.at[1]], mul(o.out, o.p.depth / 2)), mul(o.toes, -backOf(o.p) + webOf(o.p) / 2));
 const rowAt = (K, o, at) => K.members.find((m) => { if (!m.key.startsWith(o.key + '.') || !/^\d+$/.test(m.key.slice(o.key.length + 1))) return false; const d = sub(m.end, m.start), t = dot(sub(K.W(at), m.start), norm(d)); return t > 60 && t < len(d) - 60; });
+/**
+ * What the lines of rods pull, brought to the frames: from each line, a rod up askew to the highest row beside the next frame. One line: to both frames; two: each to its own.
+ * It goes up over as few rows as leave it at 45 degrees or less from square to the webs, which is what hillside washers are made for, and through the webs between.
+ */
+const ASKEW = 45;
+function diagonals(B, rows, girts) {
+  const { rec, K, Y, P } = B, lap = rec.run === 'lap' ? rec.lap / 2 : 0, clear = Math.max(150, lap + 80); let most = 0;
+  for (const [list, count, p] of [[rows, rec.sag, P.purlin], [girts, rec.sagW, P.girt]]) {
+    if (!count || !list.length || K.problems.some((q) => q.hard)) continue; if (count > 2) { K.say('diag-three', {}, true); return; }
+    for (const side of new Set(list.map((r) => r.q))) {
+      const up = list.filter((r) => r.q === side).sort((a, b) => a.i - b.i), top = up[up.length - 1]; if (up.length < 2) continue;
+      for (let b = 0; b < Y.length - 1; b++) for (const [j, s] of count === 1 ? [[1, -1], [1, 1]] : [[1, -1], [2, 1]]) {
+        const f = s < 0 ? b : b + 1, y0 = Y[b] + (Y[b + 1] - Y[b]) * j / (count + 1) + s * 90, y1 = Y[f] - s * clear, run = (y1 - y0) * s; if (run < 100) { K.say('diag-short', {}, true); return; }
+        const angle = (o) => Math.atan(run / len(sub(rodAt(top, 0), rodAt(o, 0)))) * 180 / Math.PI, from = [...up].reverse().find((o) => o !== top && angle(o) <= ASKEW + 0.01);
+        if (!from) { K.say('diag-flat', { a: mm(angle(up[0])) }, true); return; }
+        const over = up.filter((o) => o.i >= from.i), a = rodAt(from, y0), c = rodAt(top, y1), d = sub(c, a), dir = norm(d), whole = dot(d, top.toes), on = over.map((o) => { const at = add(a, mul(d, dot(sub(rodAt(o, 0), rodAt(from, 0)), top.toes) / whole)); return { at, m: rowAt(K, o, at), o }; });
+        if (on.some((q) => !q.m)) continue;   // a door cuts the row there
+        if (!top.girt && rec.fly && (bayList(rec.fly, 1e3) || []).some((i) => i > from.i)) { K.say('diag-fly', {}, true); return; }
+        const cos = Math.abs(dot(dir, top.toes)), tail = sagTail(rec.sagD) + ceil5(rec.sagD), hole = Math.ceil(rec.sagD / cos + webOf(p) * Math.sqrt(1 - cos * cos) / cos + 2); most = Math.max(most, angle(from));
+        if (hole + 40 > p.depth) { K.say('sag-big', {}, true); return; }
+        K.bar('SD' + side + '.' + (b + 1) + '.' + (s < 0 ? 1 : 2), { profile: B.rod.name, material: 'A36', a: sub(a, mul(dir, tail)), b: add(c, mul(dir, tail)), v: top.out, name: 'gen.name.sag' });
+        for (const q of on) K.drill(q.m.key, q.at, top.toes, hole);
+        (B.sagged ||= []).push(top.girt ? { wall: side, y: r3(y0), y1: r3(y1), z0: r3(from.at[1]), z1: r3(top.at[1]), diag: true } : { y: r3(y0), y1: r3(y1), x0: r3(from.at[0]), x1: r3(top.at[0]), diag: true });
+      }
+    }
+  }
+  if (most) K.say('sag-diag', { a: mm(Math.ceil(most)) });
+}
 /** Over a ridge: a rod from the last purlin of one slope to that of the other, so that the pull of both slopes meets. It leaves the webs askew by the slope. */
 function ridgeRods(B, rows) {
   const { rec, K, P, Y, pieces } = B; if (!rows.length || !rodFits(B, P.purlin)) return; let made = false;
