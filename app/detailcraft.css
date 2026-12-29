@@ -398,6 +398,9 @@ body.app-shell .sp-tab { bottom: 15rem; }
 .dc-gen .dc-list li { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 @media (max-width: 40rem) { .dc-gen .dc-list li { display: flex; flex-wrap: wrap; } .dc-gen .dc-list li > :first-child { flex: 1 0 100%; } }   /* its buttons under its name */
 .dc-gen-tick { grid-column: 1 / -1; }
+.dc-secbox { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem; align-items: center; }
+.dc-secpick { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .35rem; }
+.dc-secpick[hidden] { display: none; }
 .dc-tank-table { overflow-x: auto; }
 .dc-tank-table td:last-child { white-space: normal; }
 .dc-table [data-opening] td { white-space: normal; min-width: 6.5em; vertical-align: top; } .dc-table [data-opening] th { vertical-align: top; } [data-tank-open] thead th { white-space: normal; }

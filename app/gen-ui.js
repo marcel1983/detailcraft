@@ -43,6 +43,7 @@ import { checkPurlins, proposePurlins } from './purlins-check.js';
 import { END_DEFAULTS } from './gen-portal-ends.js';
 import { TRUSS_FRAME } from './gen-portal-truss.js';
 import { firstHosts, standFields } from './gen-stand-ui.js';
+import { sectionPicker } from './gen-sec-ui.js';
 
 const VIEWS = ['front', 'side', 'plan', 'iso'], FIRST = { truss: 'front', portal: 'iso', purlins: 'iso', spiral: 'iso', shell: 'iso', tank: 'iso' }, WAIT = 350;
 /** '20\' 4x25\'' or '4x6000' as millimeters; null when a word of it is no length. Lengths with blanks in them are typed without. */
@@ -71,7 +72,7 @@ export function mountGen(ctx) {
     let timer = 0;
     dlg.addEventListener('close', () => { clearTimeout(timer); dlg.remove(); restoreFocus(); });
     root.append(dlg);
-    const secs = el('datalist', { id: 'dc-gen-secs' }, ...profileOptions().flatMap((o) => (o.group ? o.items : [o])).map(([v]) => el('option', { value: v }))); dlg.append(secs);
+    const secs = sectionPicker({ el, tr, selectIn, groups: profileOptions, profileOf, host: dlg });
     if (id && ST.model.gen(id)) form(id, ST.model.gen(id).kind); else if (kind) form(null, kind); else list();
     dlg.showModal();
     return dlg;
@@ -111,7 +112,7 @@ export function mountGen(ctx) {
       function input(k, type, opt) {
         const redraw = () => { fill(); soon(); };
         if (type === 'n') return numSaid((_, i, text, why) => wrong(k, i, text, why), k, tr(`gen.f.${kind}.${k}`), draft[k], (v) => { bad.delete(k); set(k, v); redraw(); }, { min: opt.min, max: opt.max, ...(opt.empty ? { empty: true } : {}) });
-        if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); i.setAttribute('list', 'dc-gen-secs'); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }   // typed or picked from the list: a list of thousands in every field would be slow
+        if (type === 's') { const i = textIn(draft[k], (v) => { const was = String(v).trim(), p = was && profileOf(was); if (was ? !p : !opt.blank) { wrong(k, i, was, was ? tr('gen.prob.section', { name: was }) : tr('gen.bad.blank')); return; } bad.delete(k); set(k, p ? p.name : ''); i.value = draft[k]; redraw(); }, { max: 40 }); if (opt.blank) i.placeholder = tr('gen.nothing'); return i; }
         if (type === 'm') return selectIn(materialOptions(), draft[k], (v) => { set(k, v); soon(); });
         if (type === 'c') return selectIn((opt.offer?.(draft) || opt.list).map((v) => [v, SPIRAL_RULES[v]?.name || tr(`gen.c.${kind}.${k}.${v}`)]), String(draft[k]), (v) => { set(k, v); opt.then?.(draft); redraw(); });
         const i = textIn(draft[k], (v) => { const was = String(v).trim(), q = type === 'l' && was ? lengthsText(was) : was; if (q === null) { wrong(k, i, was, tr('gen.bad.list', { text: was })); return; } bad.delete(k); set(k, q); if (q !== was) i.value = q; redraw(); }, { max: opt.max || (type === 'l' ? 200 : 400) });
@@ -126,7 +127,8 @@ export function mountGen(ctx) {
             if (opt.when && !opt.when(r)) { bad.delete(k); continue; }
             const label = tr(`gen.f.${kind}.${k}`);
             if (type === 'b') { const q = el('input', { type: 'checkbox', checked: !!draft[k], dataset: { genField: k } }); q.addEventListener('change', () => { set(k, q.checked); fill(); soon(); }); p.append(el('label', { className: 'dc-tick dc-gen-tick' }, q, ' ' + label)); continue; }
-            const i = input(k, type, opt); i.dataset.genField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } p.append(...field(label, i));
+            const i = input(k, type, opt); i.dataset.genField = k; if (bad.has(k)) { i.value = bad.get(k)[0]; i.setAttribute('aria-invalid', 'true'); } const [name, ...rest] = field(label, i);
+            p.append(name, ...(type === 's' ? [secs.row(k, i, { kinds: opt.kinds, blank: opt.blank, value: draft[k], label, pick: (v) => { bad.delete(k); set(k, v); fill(); soon(); fields.querySelector(`[data-sec-size="${k}"]`)?.focus(); } })] : rest));
           }
           const d = el('details', { className: 'dc-fold', open: opened.get(gi) ?? (steps ? step().open.includes(g.group) : !!g.open), dataset: { genGroup: g.group } }, el('summary', {}, tr('gen.g.' + g.group)), p, ...(tank && g.group === 'tank-bottom' ? tankWhy(draft) : []), ...(tank && ['tank-vj', 'tank-hj'].includes(g.group) ? tankJoint(draft, g.group.slice(5)) : []), ...(tank && g.group === 'tank-quake' ? quakeWhy(draft) : []), ...(tank && g.group === 'tank-open' ? openings() : []), ...(tank && g.group === 'tank-roof' ? roofButton(draft, (v) => { Object.assign(draft, v); fill(); soon(); print(tr('gen.tank.roof.put.done')); fields.querySelector('[data-gen-field="roof.run"]')?.focus(); }) : []), ...(tank && g.group === 'tank-calc' ? editionBox(draft, { profileOf, records: (code) => cleanRec({ ...closeTank({ ...draft, code }), origin: [0, 0, 0] }), change: (code) => { draft.code = code; fill(); soon(); fields.querySelector('[data-tank-edition]')?.focus(); } }) : []), ...(HINTS.has(kind + '.' + g.group) ? [el('p', { className: 'dc-note' }, tr(`gen.hint.${kind}.${g.group}`))] : []));
           d.addEventListener('toggle', () => opened.set(gi, d.open)); return d;
