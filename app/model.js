@@ -111,7 +111,7 @@ import { cleanDimEdit } from './dim-adjust.js';
 import { readCopies, copyPictures } from './issue-copies.js';   // the sheets as they were issued
 import { SHEET_LISTS, SHEET_KEYS, usesSheets, cleanSetup as cleanSheetSetup, recId, recordId } from './sheet-state.js';
 import { SIGNED_KEYS, paramLabel, zeroSizes } from './connections.js';
-import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion } from './conn-kinds.js';
+import { DEFAULTS_OF, membersOf, mainOf, kindOfType, kindAsk, laterParams, newParams, cleanFields, mapExtra, needsConnVersion, usesJoined } from './conn-kinds.js';
 import './conn-all.js';   // every kind of connection there is
 import { lockGuard } from './lock.js';
 import { cleanSaddle } from './saddle.js';
@@ -232,7 +232,8 @@ export const VERSION_ROOF = 50;      // written only when a tank has a roof, or 
 export const VERSION_BARS8 = 51;      // written only when somebody said of one beam which moment frame it is of, or gave its axial force (bars2.js usesBars8): an older build would drop it without a word. It says it cannot read the file.
 export const VERSION_HELD = 52;      // written only when the analysis has a support in the middle of a member or members left out of it (analysis-newer.js usesHeld): an older build would leave the support out and put the members back without a word. It says it cannot read the file
 export const VERSION_PURLINS = 53;   // written only when purlins or girts stand on steel of the model by a form (gen-kinds.js usesPurlins): an older build would keep them and lose the form. It says it cannot read the file
-export const VERSION_LAST = VERSION_PURLINS, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
+export const VERSION_JOINED = 54;   // written only when a beam goes over a column on a cap plate, a joist has a seat, or a round bar a clevis or a turnbuckle (conn-kinds.js usesJoined): an older build would leave the connection out with a warning, and weld the bar to its gusset. It says it cannot read the file
+export const VERSION_LAST = VERSION_JOINED, NOT_HERE = [25, 27, 32, 33, 36, 37, 39, 44];   // the newest this build reads; and versions of files with things that this build does not have: they are refused, for they would be saved without them. Each leaves the list when what writes it joins
 export const VERSION_FORMED = 5;       // written only when a member is rolled to an arc (curve.js) or a plate is bent (bend.js): an older build would draw it straight or flat, so it says it cannot read the file
 /** Ids that are not in the model leave the connections' `extra`. */
 function dropIds(connections, members, conns, footings, seen = () => {}) {
@@ -574,7 +575,8 @@ export class Model {
     if (usesTankRoof(this.state)) out.version = VERSION_ROOF;
     if (usesBars8(this.state)) out.version = VERSION_BARS8;
     if (usesHeld(this.state)) out.version = VERSION_HELD;
-    if (usesPurlins(this.state)) out.version = VERSION_PURLINS;   // the highest last
+    if (usesPurlins(this.state)) out.version = VERSION_PURLINS;
+    if (usesJoined(this.state)) out.version = VERSION_JOINED;   // the highest last
     // the pictures carry their PNG in the file (0.8 D8.15); one whose PNG went missing is left out rather than saved blank
     if (this.state.pictures) out.pictures = this.state.pictures.filter((p) => this.pictureSrcs.has(p.hash)).map((p) => ({ ...p, src: this.pictureSrcs.get(p.hash) }));
     if (out.issues?.length) out.issues = out.issues.map(({ id, ...x }) => x);   // an id says nothing the rest does not

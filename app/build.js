@@ -83,7 +83,7 @@ function generate(c, parts, conns, profiles, code, owns) {
   const ctx = { parts, conns, owns, profiles }, r = underCode(code, () => ruled(c, (q) => withSlots(q, kindAsk(q, 'build', q, ctx), ctx)));
   if (!r.plates) return r;
   const zero = (key) => zeroSizes(c.type, c.params).map((k) => t(key, { name: paramLabel(c.type, k) }));
-  const sections = r.plates.map((q) => getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
+  const sections = r.plates.map((q) => q.section || getProfile(q.profileName, profiles)), bad = r.plates.find((q, i) => !sections[i] || !(dist(q.start, q.end) > 0.01));
   if (bad) { const none = zero('conn.err.no-size'); return { problems: none.length ? none : [t('build.err.profile', { name: bad.profileName })] }; }
   return { ...r, sections, problems: [...r.problems, ...zero('conn.warn.no-size'), ...boltFit(c, r.bolts)] };
 }
@@ -371,7 +371,7 @@ export function build(state, opts = {}) {
     const madeP = {
       id: p.key, member: null, conn: p.conn, type: p.type || 'plate', role: p.role, ifc: p.ifc || 'IfcPlate', name: p.role,
       profile, profileName: profile.name, material: p.material, frame: f, voff: 0, length: f.len, start: p.start, end: p.end,
-      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.washer ? { washer: true } : {}), ...(p.tells ? { tells: p.tells } : {}), ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}), ...(p.embed ? { embed: p.embed } : {}),   // embed: the studs of a plate cast in; 0.14 MW.502: a clipped stiffener
+      position: 'middle', rotation: p.rotation, holes: [], cuts: [], setback: { start: 0, end: 0 }, attachTo: p.attachTo, loose: !!p.loose, ...(p.bought ? { bought: true, ...(p.within ? { within: p.within } : {}), ...(p.kg !== undefined ? { kg: p.kg } : {}) } : {}), ...(p.washer ? { washer: true } : {}), ...(p.tells ? { tells: p.tells } : {}), ...(p.outline ? { outline: p.outline } : {}), ...(p.bends ? { bends: { list: p.bends, ...bendLayout(p.bends, profile.t, 0) } } : {}), ...(p.preps ? { preps: p.preps } : {}), ...(p.embed ? { embed: p.embed } : {}),   // embed: the studs of a plate cast in; 0.14 MW.502: a clipped stiffener
       phase: drafts.get(p.phaseOf || p.attachTo)?.m.phase || 1,
     };
     finish(madeP);
@@ -479,7 +479,7 @@ export function build(state, opts = {}) {
   for (const p of parts) {
     if (fresh.has(p)) {
       p.holes.sort((a, b) => a.x - b.x || a.y - b.y);
-      p.weight = p.outline ? outlineArea(p.outline) * p.profile.t * (p.profile.density || STEEL_DENSITY) * 1e-9   // FX.852: the true face
+      p.weight = p.kg !== undefined ? p.kg : p.outline ? outlineArea(p.outline) * p.profile.t * (p.profile.density || STEEL_DENSITY) * 1e-9   // FX.852: the true face
         : p.profile.mass * (p.curve ? p.curve.dev : p.length) / 1000;        // gross: holes and copes are not deducted; a rolled part by its developed length
     }
     problems.push(...(HOLES_TOLD.get(p) || []));

@@ -154,7 +154,7 @@ export function boltedHoles(built, wanted) {
   const out = [];
   if (!cells.size) return out;
   for (const part of built.parts) {
-    if (!part.holes.length || part.washer) continue;   // a plate washer (conn-slots.js) is not one of the plies
+    if (!part.holes.length || part.washer || part.bought) continue;   // a plate washer (conn-slots.js) is not one of the plies; a forged clevis (conn-tierod.js) is its maker's to size
     for (const { h, at, axis, steel, cell } of spotsOf(part)) {
       let best = null, off = Infinity, deep = 0;
       for (const i of cells.get(cell) || NONE) {

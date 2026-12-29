@@ -335,7 +335,7 @@ export function asmOfBuilt(built) {
 }
 export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme = null, rules = null, where = null, shopBolts = null, sent = null } = {}) {
   const R = ruleSet(rules, where), SCH = R ? null : cleanScheme(scheme), PP = { ...PART_PREFIX, ...SCH?.part }, AP = { ...ASM_PREFIX, ...SCH?.asm }, pad = SCH?.pad || 0, num = R ? R.num : (n) => String(n).padStart(pad, '0');
-  const { parts } = built, alike = R ? R.alike(R.rules.holes ? settleHoles(parts, R.rules.holes, tol) : new Map()) : (p) => p;
+  const parts = built.parts.some((p) => p.within) ? built.parts.filter((p) => !p.within) : built.parts, alike = R ? R.alike(R.rules.holes ? settleHoles(parts, R.rules.holes, tol) : new Map()) : (p) => p;
   kept = kept || []; const allKept = kept; if (sent) kept = freeOf(sent, kept);
   const phased = perPhase && new Set(parts.map((p) => p.phase || 1)).size > 1;
   const ph = (p) => (phased ? p.phase || 1 : 0);
@@ -503,6 +503,7 @@ export function markParts(built, { tol = 1, perPhase = false, kept = [], scheme 
       partRows.sort(byMark((q) => TYPE_ORDER[mt(built.byId.get(q.ids[0]))])); asmRows.sort(byMark((q) => TYPE_ORDER[fam(built.byId.get(q.ids[0]))]));
     }
   }
+  for (const p of built.parts) if (p.within) partMark.set(p.id, partMark.get(p.within));   // the jaws of a clevis are the clevis (conn-tierod.js)
   /** What a piece is, for a note on it to be put on the one that stands in its place: profile and length. */
   const piece = (id) => { const p = built.byId.get(id); return p ? p.profileName + ' x ' + Math.round(p.length) : ''; };
   const prints = new Map(), homes = {};

@@ -233,7 +233,7 @@ export const haunchHides = (p, k) => k.startsWith('haunch') && k !== 'haunchD' &
 export const seatHides = (p, k) => (p.seat === 1 ? (WEB_ANGLE_KEYS.has(k) && !(k === 'pitch' && p.seatRows === 2)) || ((k === 'seatStT' || k === 'seatStWeld') && p.seatStiff !== 1) : SEAT_KEYS.has(k));
 /** A brace gusset's settings that say nothing for this brace: kind its section's, plate true when it goes on a plate that is already there. */
 export const gussetHides = (p, k, kind, plate) => {
-  const tube = kind === 'RHS' || kind === 'CHS', bolted = tube && p.tube === 1;
+  const tube = kind === 'RHS' || kind === 'CHS', bolted = tube && p.tube === 1; if (p.clevis === 1 && !k.startsWith('tube')) return k === 'lap';   // a round bar's clevis has a pin (conn-tierod.js hides the rest)
   if (k === 'tube') return !tube || plate;
   if (k.startsWith('tube')) return !bolted || (k === 'tubeSide' && plate);
   if (plate && (k === 'tp' || k === 'weld' || k === 'braceGap')) return true;
