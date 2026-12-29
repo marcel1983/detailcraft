@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /**
  * gen-portal-joist.js — a building whose roof is carried by joists on beams that run over the columns (gen-portal.js, build 'joist'). No DOM. Millimeters.
+ *   jrun     along: the joists go along the building, on a beam across it at each frame, as told here      across: the beams go along it, and the joists across (gen-portal-cross.js)
  *
  * Across: a beam of each frame goes over its columns with the slope of the roof, bolted to the plate that closes each (conn-capplate.js), and out past the outside ones as far as `can` says. It is
  * spliced beside the inside columns, `jsp` down the slope from them, and joined with end plates at the ridge; where the ridge is over a column, the two beams are bolted to its sides.
@@ -19,27 +20,34 @@ import { SPLICE_DEFAULTS } from './connections.js';
 import { rodName } from './rod-section.js';
 import { readJoist, joistLines, pairName } from './joist-shape.js';
 
-export const MAKERS = ['shop', 'bought'], SEATS = ['bolt', 'weld'];
-export const JOIST_FRAME = Object.freeze({ jby: 'bought', jname: '18K4', jkg: 0, jd: 450, jseat: 64, jtop: 'L2x2x3/16', jbot: 'L2x2x3/16', jmat: 'A572 Gr 50', jw: 19, jp: 600, jstep: 1500, jfix: 'bolt', jstab: true, jbr: 2, jbs: 'L2x2x1/8', jct: 20, jsp: 1500 });
-const D = JOIST_FRAME, FAR = 12190, LONGEST = 12200, BRIDGE = 6000, PLUMB = 21;   // FAR: 40 ft, from there on every joist is bolted (OSHA 1926.757(a)(8)); PLUMB: 13/16 in
+export const RUNS = ['along', 'across'], MAKERS = ['shop', 'bought'], SEATS = ['bolt', 'weld'];
+export const JOIST_FRAME = Object.freeze({ jrun: 'along', jby: 'bought', jname: '18K4', jkg: 0, jd: 450, jseat: 64, jtop: 'L2x2x3/16', jbot: 'L2x2x3/16', jmat: 'A572 Gr 50', jw: 19, jp: 600, jstep: 1500, jfix: 'bolt', jstab: true, jbr: 2, jbs: 'L2x2x1/8', jct: 20, jsp: 1500 });
+const D = JOIST_FRAME, BRIDGE = 6000, sp = SPLICE_DEFAULTS;
+export const FAR = 12190, LONGEST = 12200, PLUMB = 21, SPLICE_HALF = Math.max(2 * sp.flangeEdge + (sp.flangeRows - 1) * sp.flangePitch, 2 * sp.webEdge + (sp.webCols - 1) * sp.webPitchX) + sp.jointGap / 2;   // FAR: 40 ft, from there on every joist is bolted (OSHA 1926.757(a)(8)); PLUMB: 13/16 in
 const add2 = (a, b) => [a[0] + b[0], a[1] + b[1]], mul2 = (a, k) => [a[0] * k, a[1] * k];
 
 export function cleanJoistFrame(raw) {
   if (raw.build !== 'joist') return {};
   const f = (k, lo, hi) => num(raw[k], lo, hi, D[k]), s = (k, n = 40) => txt(raw[k], D[k], n);
-  return { jby: pick(raw.jby, MAKERS, D.jby), jname: s('jname', 24), jkg: f('jkg', 0, 500), jd: f('jd', 200, 3000), jseat: f('jseat', 40, 250), jtop: s('jtop'), jbot: s('jbot'), jmat: s('jmat', 30), jw: f('jw', 8, 50), jp: f('jp', 200, 3000), jstep: f('jstep', 400, 4000), jfix: pick(raw.jfix, SEATS, D.jfix), jstab: raw.jstab === undefined ? true : raw.jstab === true, jbr: Math.round(f('jbr', 0, 8)), jbs: s('jbs'), jct: f('jct', 8, 60), jsp: f('jsp', 0, 6000) };
+  return { jrun: pick(raw.jrun, RUNS, D.jrun), jby: pick(raw.jby, MAKERS, D.jby), jname: s('jname', 24), jkg: f('jkg', 0, 500), jd: f('jd', 200, 3000), jseat: f('jseat', 40, 250), jtop: s('jtop'), jbot: s('jbot'), jmat: s('jmat', 30), jw: f('jw', 8, 50), jp: f('jp', 200, 3000), jstep: f('jstep', 400, 4000), jfix: pick(raw.jfix, SEATS, D.jfix), jstab: raw.jstab === undefined ? true : raw.jstab === true, jbr: Math.round(f('jbr', 0, 8)), jbs: s('jbs'), jct: f('jct', 8, 60), jsp: f('jsp', 0, 6000) };
 }
 
-export function joistPlan(B) {
-  const { rec, K, P, cols, pieces, Z, xL, xR, Y } = B, own = rec.jby === 'shop', named = own ? null : readJoist(rec.jname), m = rec.slope / 100;
+/** The joist that is asked for: its depth, seats and chords; null after saying what is wrong with it. */
+export function joistOf({ rec, K }) {
+  const own = rec.jby === 'shop', named = own ? null : readJoist(rec.jname);
   if (!own && !named) { K.say('joist-name', { name: rec.jname }, true); return null; }
   const deep = own ? rec.jd : named.d, seat = own ? rec.jseat : named.seat, L = ['jtop', 'jbot'].map((k) => K.sec(rec[k])); if (!L[0] || !L[1]) return null;
   if (L.some((a) => a.kind !== 'L')) { K.say('joist-angle', {}, true); return null; }
   const top = K.sec(pairName(L[0], rec.jw)), bot = K.sec(pairName(L[1], rec.jw)); if (!top || !bot) return null;
   if (seat - top.depth < 3) { K.say('joist-seat', { seat: mm(seat), leg: mm(top.depth) }, true); return null; }
   if (deep < top.depth + bot.depth + 80) { K.say('joist-shallow', { d: mm(deep) }, true); return null; }
+  return { own, named, deep, seat, top, bot };
+}
+
+export function joistPlan(B) {
+  const { rec, K, P, cols, pieces, Z, xL, xR, Y } = B, m = rec.slope / 100, base = joistOf(B); if (!base) return null; const { own, named, deep, seat, top, bot } = base;
   if (rec.roof === 'duo' && cols.length > 2) { K.say('joist-duo', {}, true); return null; }
-  const raf = P.raf, dip = raf.d * Math.hypot(1, m) / 1, runs = [];
+  const raf = P.raf, dip = raf.d * Math.hypot(1, m), runs = [];
   for (const q of pieces) { const r = runs[runs.length - 1]; if (r && Math.abs(r.d[1] - q.d[1]) < 1e-6) { r.x1 = q.x1; r.ends[1] = q.ends[1]; } else runs.push({ x0: q.x0, x1: q.x1, d: q.d, up: q.up, ends: [...q.ends] }); }
   const over = (C) => !C.inside || !pieces.some((q) => q.ends.includes(C) && pieces.some((p) => p !== q && p.ends.includes(C) && Math.abs(p.d[1] - q.d[1]) > 1e-6));   // over: the beam goes over it; else the ridge is there, and the beams come to its sides
   const cap = new Map(), F = frame([0, 0, 0], [0, 0, 1], 0), beam = (r) => ({ profile: raf, frame: { x: [r.d[0], 0, r.d[1]], u: [0, 1, 0] } });
@@ -80,7 +88,7 @@ export function joistSteel(B, J) {
   const topAt = (r, x) => [x, Z(Math.min(Math.max(x, r.x0 + 1e-6), r.x1 - 1e-6))], beams = [], rows = [], layout = [];
   for (const r of J.runs) { r.rows = rowsOf(B, J, r); if (!r.rows) { K.say('joist-near', {}, true); return null; } }
   // ---- the beams ----
-  const sp = SPLICE_DEFAULTS, half = Math.max(2 * sp.flangeEdge + (sp.flangeRows - 1) * sp.flangePitch, 2 * sp.webEdge + (sp.webCols - 1) * sp.webPitchX) + sp.jointGap / 2;
+  const half = SPLICE_HALF;
   for (const r of J.runs) {
     const inner = cols.filter((C) => C.inside && J.over(C) && C.x > r.x0 && C.x < r.x1), way = r.d[1] >= -1e-9 ? -1 : 1, cuts = [];
     if (rec.jsp > 0) for (const C of inner) {   // midway between two joists, clear of their seats and of the plate under the beam
@@ -114,7 +122,7 @@ export function joistSteel(B, J) {
   // ---- the joists ----
   const T = J.seat, tie = J.runs.map(() => []), g0 = Math.max(10, rec.pgap), edge = raf.bf / 2, ended = Math.max(edge, rec.over || 0), n = Y.length - 1, bridge = rec.jbr ? K.sec(rec.jbs) : null; if (rec.jbr && !bridge) return null;
   if (bridge && bridge.kind !== 'L') { K.say('joist-bridge', { name: bridge.name }, true); return null; }
-  if (edge - g0 / 2 < (T > 90 ? 101.6 : 63.5) - 0.5) K.say('joist-bearing', { has: mm(edge - g0 / 2), need: T > 90 ? '102' : '64' });
+  bearingOf(B, J, g0);
   J.runs.forEach((r, ri) => {
     const v = [-r.up[0], 0, -r.up[1]], up = up3(r);
     r.rows.forEach((row, i) => {
@@ -156,6 +164,8 @@ export function bridging(B, J, sec, name, list, { len, along, up }) {
     if (!low || J.own) for (const q of c) K.weld(key + '.' + q.no, key, low ? q.key + 'b' : q.key, { size: 3, field: true, most: 4 });
   } }));
 }
+/** Is the beam wide enough for the seats of two joists that meet on it? */
+export function bearingOf({ K, P }, J, gap) { const has = (P.raf.bf - gap) / 2, need = J.seat > 90 ? 101.6 : 63.5; if (has < need - 0.5) K.say('joist-bearing', { has: mm(has), need: mm(Math.round(need)) }); }
 /** What is said of the joists, whichever way they run. */
 export function sayJoists(B, J, { bays, bolted }) {
   const { rec, K } = B;

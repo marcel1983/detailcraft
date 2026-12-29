@@ -8,7 +8,7 @@
  *                    outside eaves when asked), 'baseplate' at the feet. With a haunch the end plates are plates of the piece itself (gen-portal-joints.js)
  *   build 'tapered'  every member is a web and two flange plates; inside columns stay rolled
  *   build 'truss'    a truss from column to column in place of each rafter (gen-portal-truss.js)
- *   build 'joist'    a beam of rolled section over the columns, and joists on it in place of the purlins (gen-portal-joist.js)
+ *   build 'joist'    a beam of rolled section over the columns, and joists on it in place of the purlins (gen-portal-joist.js, gen-portal-cross.js)
  * What stands on the frames is in gen-portal-roof.js: purlins, girts, doors, sag rods, fly braces, eave struts, bracing. The end walls are in gen-portal-ends.js; struts on the slopes, moment frames along the walls and canopies in gen-portal-long.js.
  * No size is worked out here: they are the user's or the engineer's.
  *
@@ -22,6 +22,7 @@ import { roofAndWalls, readDoors, bayList } from './gen-portal-roof.js';
 import { rodName } from './rod-section.js';
 import { TRUSS_FRAME, cleanTrussFrame, trussTop, trusses } from './gen-portal-truss.js';
 import { JOIST_FRAME, cleanJoistFrame, joistPlan, joistSteel } from './gen-portal-joist.js';
+import { crossPlan, crossSteel } from './gen-portal-cross.js';
 import { LONG_DEFAULTS, cleanLong } from './gen-portal-long.js';
 import { END_DEFAULTS, cleanEnds, splitDoors, endWalls } from './gen-portal-ends.js';
 
@@ -54,7 +55,7 @@ export function cleanPortal(raw) {
 
 export function buildPortal(rec, { profileOf: secs }) {
   const truss = rec.build === 'truss'; if (truss) rec = { ...rec, haunchD: 0, eave: 'plate' };
-  const joist = rec.build === 'joist'; if (joist) rec = { ...rec, haunchD: 0, eave: 'plate', purlin: '', sag: 0, sagRidge: false, fly: '', rs: 0 };   // the joists are in the place of all that; their bridging too
+  const joist = rec.build === 'joist'; if (joist) rec = { ...rec, haunchD: 0, eave: 'plate', purlin: '', sag: 0, sagRidge: false, fly: '', rs: 0 }; const cross = joist && rec.jrun === 'across';   // the joists are in the place of all that; their bridging too
   const profiles = [], rod = rodName(rec.sagD), profileOf = (n) => secs(n) || (n === rod.name ? rod.p : null);
   const K = new Kit({ origin: rec.origin, angle: rec.angle, profileOf }), tapered = rec.build === 'tapered', hard = () => K.problems.some((p) => p.hard);
   const spans = spacings(rec.spans, 10), bays = spacings(rec.bays, 60);
@@ -99,13 +100,13 @@ export function buildPortal(rec, { profileOf: secs }) {
   if (hard()) return { ...K.done(), lines: null };
 
   const B = { rec, K, P, cols, pieces, Y, G, xL, xR, edges, Z, tapered, face, bf: tapered ? rec.bf : P.raf.bf, side: (way) => cols[way > 0 ? 0 : ns], hosts: [], profiles, rod };
-  if (joist) { B.joist = joistPlan(B); if (!B.joist) return { ...K.done(), lines: null }; }
+  if (joist) { B.joist = cross ? crossPlan(B) : joistPlan(B); if (!B.joist) return { ...K.done(), lines: null }; }
   Y.forEach((y, i) => { const pre = 'f' + (i + 1) + '.'; B.hosts.push(frameAt(B, pre, y)); });
   if (truss) { B.top = K.sec(rec.ttop); B.truss = trusses(B); if (!B.truss) return { ...K.done(), lines: null }; B.hostAt = B.truss.hostAt; }
-  const J = joist ? joistSteel(B, B.joist) : null; if (joist && !J) return { ...K.done(), lines: null }; if (joist) B.rec = { ...rec, can: 0, over: 0 };   // how far the roof goes past the walls is in the beams and the joists already
+  const J = joist ? (cross ? crossSteel : joistSteel)(B, B.joist) : null; if (joist && !J) return { ...K.done(), lines: null }; if (cross) rec = { ...rec, ends: '', rb: '', strut: '' }; if (joist) B.rec = { ...rec, can: 0, over: 0 };   // how far the roof goes past the walls is in the beams and the joists already
   const ends = !!rec.ends, roof = roofAndWalls(ends ? { ...B, rec: { ...rec, doors: splitDoors(rec.doors).sides, ...(joist ? { can: 0, over: 0 } : {}) } } : B), wall = ends && !hard() ? endWalls(joist ? { ...B, rec: { ...rec, over: 0 } } : B, rec.girt && rec.girts ? K.sec(rec.girt) : null) : null;
-  if (J) roof.layout.rows = J.rows;
-  const out = K.done({ frames: Y.length, spans: ns, ridge: r3(Math.max(...pieces.flatMap((q) => [Z(q.x0 + 1e-6), Z(q.x1 - 1e-6)]))), clear: r3(B.truss ? B.truss.clear : joist ? B.joist.clear : foot), ...(J ? { joists: J.count, joistAt: B.joist.deep - B.joist.seat } : {}), purlins: roof.purlins, girts: roof.girts, layout: roof.layout, ...(wall ? { ends: wall } : {}), work: { frame: pieces.map((q) => [topAt(q.x0 + 1e-6), topAt(q.x1 - 1e-6)]), cols: edges, ...(B.truss ? { truss: B.truss.work } : {}) } });
+  if (J) Object.assign(roof.layout, { rows: J.rows, ...(J.lines ? { joists: J.lines } : {}) });
+  const out = K.done({ frames: Y.length, spans: ns, ridge: r3(Math.max(...pieces.flatMap((q) => [Z(q.x0 + 1e-6), Z(q.x1 - 1e-6)]))), clear: r3(B.truss ? B.truss.clear : joist ? B.joist.clear : foot), ...(J ? { joists: J.count } : {}), purlins: roof.purlins, girts: roof.girts, layout: roof.layout, ...(wall ? { ends: wall } : {}), work: { frame: pieces.map((q) => [topAt(q.x0 + 1e-6), topAt(q.x1 - 1e-6)]), cols: edges, ...(B.truss ? { truss: B.truss.work } : {}) } });
   return { ...out, profiles: profiles.filter((p) => !secs(p.name)), lines: { x: G, y: Y } };
 }
 export { bayList, readDoors };

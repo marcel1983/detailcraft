@@ -68,6 +68,19 @@ With {{ui:Members}} set to trusses on columns, a truss takes the place of the ra
 
 **Trusses on columns are not checked for strength.** Nothing here holds the bottom chords sideways between columns; your engineer has to say what does.
 
+### Beams over the columns, with joists
+
+With {{ui:Members}} set to beams over the columns, with joists, a beam goes over each column on a plate, and open web joists carry the roof in place of the purlins. {{ui:The beams and the joists go}} says which way:
+
+- **Beams across, joists along the building.** The beam of each frame has the slope of the roof. The canopy along the side walls is the beam going on past the wall.
+- **Beams along the building, joists across.** The beams are level and the joists give the slope, so the ridge needs a line of columns under it. End walls and roof bracing are left out, and nothing here resists wind across the building.
+
+{{ui:The joists are}} bought or made in the shop. A **bought** joist is one piece in the lists, by its designation; its angles and bars are drawn to see the room it takes, and it has no shop drawing. Give its weight if the supplier told you. A joist **made in the shop** has every angle, bar and weld.
+
+There is a joist at every column, bolted, with a stabilizer plate for its bottom chord, as OSHA 1926.757 asks. The form says what else it asks: bolts in bays of 40 ft or more, bridging, and joists over 60 ft.
+
+**The strength of these beams, columns and joists is not checked.** The supplier or your engineer designs the joists.
+
 ## Portal frames: only model, or check the strength
 
 At the top of the form of portal frames you choose what to do:
