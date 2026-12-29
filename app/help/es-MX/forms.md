@@ -66,9 +66,10 @@ Aquí **no** se revisan largueros, uniones, placas base ni cimentación. La revi
 
 - Uno o varios claros, entrejes por lista, una cumbrera en cada claro, una sola para todos o una sola pendiente.
 - Miembros laminados o de sección variable, cartelas, placas de extremo atornilladas o esquina a inglete, cumbrera atornillada y placas base con anclas.
-- **Largueros de techo y muro** en C, Z, canal o tubo sobre clips: con separación en los marcos, traslapados (canales espalda con espalda) o de una sola pieza.
+- **Largueros de techo y muro** en C, Z, canal o tubo sobre clips: con separación en los marcos, traslapados (canales espalda con espalda) o de una sola pieza. El soporte es una placa soldada en taller o un ángulo atornillado al patín, y el larguero va atornillado o soldado a él. Los canales traslapados solo llevan la placa soldada.
 - **Puertas** en los muros laterales. Escriba `L2 3000x3000` para el muro izquierdo, segundo entreje, ancho por alto. Los largueros llegan hasta las jambas.
-- **Contraflambeos, patas de gallo, puntales de alero** y ángulos en cruz en los entrejes de techo y muro que usted diga. El plano de un contraflambeo da su rosca; sus tuercas y rondanas están en las listas de pernos.
+- **Contraflambeos (sag rods)**: de una a tres líneas en cada entreje, en el techo, en los muros o en ambos. En el techo se pueden amarrar sobre la cumbrera, donde las varillas llevan rondanas biseladas. En los muros cuelgan del larguero más alto: el ingeniero debe decir qué sostiene ese larguero.
+- **Patas de gallo, puntales de alero** y ángulos en cruz en los entrejes de techo y muro que usted diga. El plano de un contraflambeo da su rosca; sus tuercas y rondanas están en las listas de pernos.
 - **Los entrejes se cuentan** desde el primer marco y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada entreje, los muros L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
 - {{ui:Agregar un nivel en el techo, para su planta}} da a los planos una planta del techo cuando ningún nivel la muestra.
 - Las placas de las cartelas son de un espesor que se vende, no menor que el de la viga. Dé el suyo en los dos campos de placas de la cartela.

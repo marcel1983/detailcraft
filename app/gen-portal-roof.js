@@ -101,7 +101,7 @@ export function roofAndWalls(B) {
   }
   for (const w of wallRows) { runRow(B, w.r, w.stops.filter((l) => l.length > 1), w.jamb); if (!w.header) out.girts++; }
 
-  sagRods(B, rows, rec.sag, P.purlin); sagRods(B, girtRows, rec.sagW, P.girt); if (rec.sag && rec.sagRidge) ridgeRods(B, rows); flyBraces(B, rows); struts(B); bracing(B);
+  sagRods(B, rows, rec.sag, P.purlin); sagRods(B, girtRows, rec.sagW, P.girt); if (B.sagged?.some((q) => q.wall)) K.say('sag-wall', {}); if (rec.sag && rec.sagRidge) ridgeRods(B, rows); flyBraces(B, rows); struts(B); bracing(B);
   out.layout.sag = B.sagged || [];
   if (rec.rb) out.layout.braced = (bayList(rec.rb, nf - 1) || []).map((bay) => ({ bay, n: rec.rbn }));
   return out;

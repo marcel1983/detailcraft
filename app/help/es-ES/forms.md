@@ -66,9 +66,10 @@ Aquí **no** se comprueban correas, uniones, placas base ni cimentación. La com
 
 - Una o varias luces, vanos por lista, una cumbrera en cada luz, una sola para todas o una sola pendiente.
 - Barras laminadas o de sección variable, cartelas, chapas de testa atornilladas o esquina a inglete, cumbrera atornillada y placas de base con barras de anclaje.
-- **Correas de cubierta y fachada** en C, Z, UPN o tubo sobre ejiones: con separación en los pórticos, solapadas (perfiles U espalda con espalda) o de una sola pieza.
+- **Correas de cubierta y fachada** en C, Z, UPN o tubo sobre ejiones: con separación en los pórticos, solapadas (perfiles U espalda con espalda) o de una sola pieza. El apoyo es una chapa soldada en taller o un angular atornillado al ala, y la correa va atornillada o soldada a él. Los perfiles solapados solo llevan la chapa soldada.
 - **Puertas** en las fachadas laterales. Escriba `L2 3000x3000` para la fachada izquierda, segundo vano, ancho por alto. Las correas llegan hasta las jambas.
-- **Tirantillas, tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga. El plano de una tirantilla da su rosca; sus tuercas y arandelas están en las listas de tornillos.
+- **Tirantillas**: de una a tres líneas en cada vano, en la cubierta, en las fachadas o en ambas. En la cubierta se pueden unir sobre la cumbrera, donde las varillas llevan arandelas biseladas. En las fachadas cuelgan de la correa más alta: el ingeniero debe decir qué sostiene esa correa.
+- **Tornapuntas, puntales de alero** y angulares en cruz en los vanos de cubierta y fachada que usted diga. El plano de una tirantilla da su rosca; sus tuercas y arandelas están en las listas de tornillos.
 - **Los vanos se cuentan** desde el primer pórtico y, sobre una rejilla, desde su primer eje. La figura muestra el número de cada vano, las fachadas L y R y los ejes. Bajo los campos dice entre qué ejes queda cada puerta.
 - {{ui:Añadir un nivel en la cubierta, para su planta}} da a los planos una planta de la cubierta cuando ningún nivel la muestra.
 - Las chapas de las cartelas son de un espesor que se vende, no menor que el del dintel. Dé el suyo en los dos campos de chapas de la cartela.
