@@ -48,7 +48,7 @@
  * Results per drawn member: frame-panel.js partResults(frame.parts, sol, key); the panel itself: analysis-ui.js.
  */
 import { getProfile, outline } from './profiles.js';
-import { isBeamEnd, holdsEnd, footed, kindHas, endsOf } from './conn-kinds.js';
+import { isBeamEnd, holdsEnd, footed, kindHas, kindAsk, endsOf, membersOf } from './conn-kinds.js';
 import { cleanFrame, sectionOf, STEEL, RELEASES, FORMAT, VERSION, totalLines, totalsOf, totalNotes } from './frame/frame-model.js';
 import { solveFrame } from './frame/frame-solve.js';
 import { stopOf } from './frame/frame-stop.js';
@@ -180,6 +180,12 @@ export function frameOf(state, analysis) {
     const k = m.id + ':' + end;
     if (m.type === 'brace') { endKind.set(k, A.braces); if (!out.has(m.id)) counts.brace++; }
     else if (m.type === 'beam' && !endKind.has(k)) { endKind.set(k, A.beamEnds); if (!out.has(m.id)) counts.free++; }
+  }
+  // A cap plate: the beam goes on whole over the column, and the column's end is free to turn under it, for nothing here says how stiff that joint is.
+  // A turnbuckle: its two bars are one piece in line, or the place where they meet would be a hinge that nothing holds.
+  for (const c of state.connections || []) if (c.type === 'capplate' || c.type === 'turnbuckle') {
+    for (const [id, end] of c.type === 'capplate' ? [[c.column, kindAsk(c, 'endAt', state, c, c.column)]] : [[c.a, c.aEnd], [c.b, c.bEnd]]) endKind.set(id + ':' + end, c.type === 'capplate' ? 'pinned' : 'rigid');
+    if (membersOf(c).every((id) => !out.has(id))) counts.joints.set(c.type, (counts.joints.get(c.type) || 0) + 1);
   }
   const drawnIds = new Set(drawn.map((d) => d.m.id));
   for (const e of A.ends) if (drawnIds.has(e.member)) { endKind.set(e.member + ':' + e.end, e.kind); if (!out.has(e.member)) counts.own++; }

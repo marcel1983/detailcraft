@@ -9940,6 +9940,16 @@
   "tierod.sheet.left": "{end}: rosca de {d} en {l}, IZQUIERDA.",
   "tierod.sheet.gap": "Deje {gap} entre las puntas de las varillas y luego apriete.",
   "tierod.sheet.left-bar": "{mark} lleva la rosca izquierda.",
+  "aisc.why.clevis": "La horquilla no está programada: su resistencia la da el fabricante, y el ingeniero revisa la varilla, el pasador y la cartela.",
+  "frame.note.capplate": {
+    "one": "1 columna bajo una viga que sigue de largo va articulada a la viga arriba.",
+    "other": "{n} columnas bajo vigas que siguen de largo van articuladas a la viga arriba."
+  },
+  "frame.note.turnbuckle": {
+    "one": "1 varilla con templador se toma como una sola barra recta. Su esbeltez se calcula con cada mitad: no cuente con ella en compresión.",
+    "other": "{n} varillas con templador se toman como barras rectas de una pieza. Su esbeltez se calcula con cada mitad: no cuente con ellas en compresión."
+  },
+  "conn.offer.pick": "Seleccione primero las piezas que va a conectar. Ctrl+A selecciona todo el modelo.",
   "frame.joint.type.beamplate": "Placas de momento sobre viga principal",
   "page.tool.weldflanges.title": "Conexión de momento donde la viga seleccionada llega a escuadra en planta a una columna: los propios patines de la viga se sueldan en obra con ranura al patín de la columna, o en su alma a placas entre sus patines, con agujeros de acceso y barras de respaldo, y una placa en el alma lleva los pernos",
   "input.cmd.connect.weldflanges": "Soldar patines de viga",

@@ -10068,6 +10068,16 @@
   "tierod.sheet.left": "{end}: thread {d} for {l}, LEFT HAND.",
   "tierod.sheet.gap": "Leave {gap} between the ends of the bars, then tighten.",
   "tierod.sheet.left-bar": "{mark} has the left hand thread.",
+  "aisc.why.clevis": "A clevis is not coded: its maker states its strength, and the engineer checks the rod, the pin and the gusset.",
+  "frame.note.capplate": {
+    "one": "1 column under a beam that runs over it is pinned to the beam at its top.",
+    "other": "{n} columns under beams that run over them are pinned to the beam at their tops."
+  },
+  "frame.note.turnbuckle": {
+    "one": "1 rod with a turnbuckle is one straight bar. Its slenderness is worked out from each half, so take no compression from it.",
+    "other": "{n} rods with turnbuckles are straight bars in one piece. Their slenderness is worked out from each half, so take no compression from them."
+  },
+  "conn.offer.pick": "Select the pieces to connect first. Ctrl+A selects the whole model.",
   "frame.joint.type.beamplate": "Moment plates over a girder",
   "page.tool.weldflanges.title": "A moment connection where the selected beam meets a column square in plan: the beam's own flanges are groove welded on site to the column's flange, or at its web to plates between its flanges, with access holes and backing bars, and a tab on the web takes the bolts",
   "input.cmd.connect.weldflanges": "Weld beam flanges",

@@ -137,7 +137,8 @@ export function mountConnAdd(ctx) {
   /** A kind with a command of its own (conn-kinds.js offer): where the selected members give it a place. */
   function addOffered(kind) {
     const ids = selected().filter((r) => r.kind === 'member').map((r) => r.id), { undo, none, added } = kind.texts;
-    const rows = ids.length ? kind.free(ST.model.state, ids) : [];
+    if (!ids.length) { print(tr('conn.offer.pick')); return; }
+    const rows = kind.free(ST.model.state, ids);
     if (!rows.length) { print(tr(none)); return; }
     const cids = edit(tr(undo), (tx) => rows.map((j) => tx.addConnection(newOne(tx.s, j))));
     if (cids) { ST.sel = { kind: 'conn', id: cids[0] }; refresh(); print(tr(added, { n: rows.length })); }

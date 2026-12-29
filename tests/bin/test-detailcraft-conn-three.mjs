@@ -7,6 +7,9 @@
 import { connKit } from '../lib/conn-kit.mjs';
 const K = await connKit('conn-three'), { L, ok, same, near, model, problems, everywhere, kept, ifc, sheets } = K, only = process.argv[2];
 const Cap = await K.load('conn-capplate.js'), Seat = await K.load('conn-joistseat.js'), Rod = await K.load('conn-tierod.js'), Bar = await K.load('rod-section.js');
+const An = await K.load('analysis.js'), Aisc = await K.load('aisc/check.js'), Field = await K.load('field-details.js');
+const pinnedAt = (m, id) => { const l = An.frameOf(m.state).model.members.filter((q) => q.from.part === id); return [l[0].rel.i, l.at(-1).rel.j].map((r) => r[4] && r[5]); };
+const why = (m, id, force) => Aisc.checkJoint(m.state, m.connection(id), L.build(m.state), force).rows.map((r) => r.why).filter(Boolean), detail = (m, type) => { const b = L.build(m.state); return Field.fieldTypes(m.state, b, K.marks(b)).filter((g) => g.as === type); };
 const part = (what, fn) => (!only || only === what ? fn() : null), few = { only: ['turned 217°', 'mirrored aslant'], step: 8 };
 const put = (tx, c) => tx.addConnection(L.newOne(tx.s, c)), of = (b, id) => b.parts.filter((p) => p.conn === id), says = (m, re, what) => { const p = problems(L.build(m.state)); ok(p.some((x) => re.test(x)), what, p.join(' / ')); };
 
@@ -24,6 +27,8 @@ await part('cap', async () => {
   }
   const { m, out } = model(cap()), b = L.build(m.state), plate = b.byId.get(out.j + '.plate'), W = L.getProfile('W16x40'), T = m.connection(out.j).params.cpT;
   near(plate.start[2] + T / 2, 5000 - W.d, 0.01, 'the plate is right under the beam'); near(b.byId.get(out.c).end[2], 5000 - W.d - T, 0.01, 'the column is cut under the plate'); same(plate.attachTo, out.c, 'the plate goes with the column'); same(b.byId.get(out.j + '.st1').attachTo, out.b, 'the stiffeners with the beam');
+  same(pinnedAt(m, out.c), [false, true], 'in the analysis the column turns freely under the beam'); same(pinnedAt(m, out.b), [false, false], 'and the beam goes on whole'); same(why(m, out.j, { N: -50000 }), ['kind'], 'its strength reads not checked');
+  { const g = detail(m, 'capplate'); same(g.length, 1, 'one detail'); ok(Math.abs(g[0].main.U[2]) > 0.99 && Math.abs(g[0].side.N[2]) > 0.99, 'seen from the side and from over the plate'); }
   same(Cap.freeCaps(m.state), [], 'no second one there'); m.change('off', (tx) => tx.removeConnections([out.j])); same(Cap.freeCaps(m.state), [{ column: out.c, beam: out.b }], 'and offered again without it');
   const end = model(cap({}, { to: 110 })); end.m.change('off', (tx) => tx.removeConnections([end.out.j])); same(Cap.freeCaps(end.m.state).length, 0, 'a beam that ends at the column is not offered one'); same(Cap.freeCaps(end.m.state, [end.out.b, end.out.c]).length, 1, 'unless both are picked');
   says(model(cap({}, { up: -500 })).m, /mm longer/, 'a column too short is told by how much'); says(model(cap({}, { up: 900 })).m, /goes on past/, 'one that goes on is refused'); says(model(cap({ cpS: 200 })).m, /between the first rows/, 'a bolt at the column'); says(model(cap({ gauge: 40 })).m, /Gauge 40/, 'a bolt at the web');
@@ -41,6 +46,8 @@ await part('seat', async () => {
     const { m, out } = everywhere(what, seat(params, o), what === 'bolted' ? {} : few), b = L.build(m.state), my = of(b, out.c); same(problems(b), [], what + ': nothing to say'); same(my.length, 2, what + ': two angles'); ok(my.every((p) => [out.j, out.j + '.2'].includes(p.attachTo)), what + ': they go with the joist');
     kept(m, what, 54); await ifc(m, what); sheets(m, what);
   }
+  { const q = model(seat({}, { from: 0 })), b = L.build(q.m.state), k = K.marks(b), D = await K.load('drawings.js'), row = k.assemblies.find((r) => r.ids.includes(q.out.j)), n = b.byId.get(q.out.j).profile.loops[0].length;
+    const angles = D.assemblySheet(b, k, row, 0).S.items.filter((i) => i.closed && i.pts?.length === n && n > 4); same(angles.length, 6, 'the end views show the angles as angles: both of the chord at each end, and the two of the seat at its own', angles.length); }
   const { m, out } = model(seat({}, { from: 0 })); same(Seat.freeSeats(m.state), [], 'no second one'); m.change('off', (tx) => tx.removeConnections([out.c])); same(Seat.freeSeats(m.state).map((q) => [q.joist, q.support]), [[out.j, out.g]], 'offered again without it');
   says(model(seat({}, { rot: 0 })).m, /flat legs/, 'its legs under it'); says(model(seat({}, { deep: 45 })).m, /no room for a seat|does not reach|mm above/, 'a chord on the beam'); says(model(seat({ jsWeldL: 30 }, { from: 0 })).m, /5\.7-1/, 'a short weld'); says(model(seat({}, { from: 40 })).m, /5\.4-1/, 'little on the beam'); says(model(seat({ jsAngle: 'L4x4x1/4' }, { from: 0 })).m, /runs into/, 'an angle too tall');
   says(model(seat({ jsJoin: 0 }, { beam: 'HSS8x6x3/8', from: 0 })).m, /closed tube/, 'no bolts in a tube');
@@ -61,6 +68,10 @@ await part('rod', async () => {
   const { m, out } = model(rod()), b = L.build(m.state), r1 = b.byId.get(out.r1), r2 = b.byId.get(out.r2), cl = Rod.clevisFor(19.05, 20), full = L.len(L.sub([0, 6000, 4300], [0, 0, 300]));
   same(cl.no, 2.5, 'the clevis for a 3/4 in. bar and a 20 mm pin'); near(L.len(L.sub(r2.start, r1.end)), 75, 0.05, 'the bars stop 75 mm apart in the turnbuckle'); near(b.byId.get(out.g1 + '.clevis').weight, 2.5 * 0.45359237, 1e-6, 'the clevis weighs what the table says'); ok(r1.length + r2.length + 75 < full, 'the bars are cut to the clevises'); same([r1.threads.end.left, r2.threads.start.left, r1.threads.start.left], [undefined, true, undefined], 'one left hand thread, at the turnbuckle');
   { const k = K.marks(b), E = await K.load('end-cut.js'); same(new Set([out.r1, out.r2].map((id) => k.partMark.get(id))).size, 2, 'two marks'); ok(/LEFT HAND/.test(E.endCutNotes(r2).join()) && E.endCutNotes(r2).length === 2, 'its drawing says so', E.endCutNotes(r2).join(' / ')); }
+  same([pinnedAt(m, out.r1), pinnedAt(m, out.r2)], [[true, false], [false, true]], 'in the analysis the two bars are one, pinned at the gussets'); ok(!An.analyse(m.state, m.state.analysis).sol.error, 'and nothing there can move by itself');
+  ok(why(m, out.g1, { N: 20000 }).includes('clevis'), 'the strength of a clevis reads not checked', why(m, out.g1, { N: 20000 }).join()); same(detail(m, 'turnbuckle').length, 1, 'the turnbuckle has its detail');
+  { const k = K.marks(b), rows = k.assemblies.filter((x) => x.members.some((q) => [out.r1, out.r2].some((id) => k.partMark.get(id) === q))), one = (p) => (p.within ? 0 : p.weight);
+    same(rows.length, 2, 'two assemblies'); near(rows.reduce((n, x) => n + x.weight, 0), b.parts.filter((p) => [out.r1, out.r2].includes(k.asmOf.get(p.id))).reduce((n, p) => n + one(p), 0), 0.05, 'each weighs with what is bought for it, once'); same(rows.reduce((n, x) => n + x.members.length, 0), 5, 'two bars, two clevises and a turnbuckle'); }
   says(model(rod({ clNo: 20 })).m, /Number 2-1\/2 fits/, 'a clevis too small'); says(model(rod({}, { d: 120, two: 0 })).m, /No clevis takes/, 'a bar too thick'); says(model(rod({}, { tb: { tbGap: 150 } })).m, /hardly reach/, 'the bars out of the turnbuckle');
   const q = model((tx) => { const c1 = tx.addMember({ type: 'column', profile: 'W10x49', start: [0, 0, 0], end: [0, 0, 5000] }), c2 = tx.addMember({ type: 'column', profile: 'W10x49', start: [0, 6000, 0], end: [0, 6000, 5000] }), r = tx.addMember({ type: 'brace', profile: 'L3x3x1/4', start: [0, 6000, 4300], end: [0, 0, 300] }); return { c1, c2, r }; });
   const made = q.m.change('rod', (tx) => Rod.makeTieRods(tx, [q.out.r], { D: 19.05, pin: 19.05, at: 1500 })), qb = L.build(q.m.state); same([made.bars, made.clevises, made.turnbuckles, made.open], [1, 2, 1, 0], 'an angle brace made a tie rod in one go'); same(problems(qb), [], 'with nothing to say');

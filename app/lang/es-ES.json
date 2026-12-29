@@ -9947,6 +9947,16 @@
   "tierod.sheet.left": "{end}: rosca de {d} en {l}, A IZQUIERDAS.",
   "tierod.sheet.gap": "Deje {gap} entre las puntas de los redondos y después apriete.",
   "tierod.sheet.left-bar": "{mark} lleva la rosca a izquierdas.",
+  "aisc.why.clevis": "La horquilla no está programada: su resistencia la da el fabricante, y el ingeniero comprueba el redondo, el pasador y la cartela.",
+  "frame.note.capplate": {
+    "one": "1 pilar bajo una viga que pasa por encima va articulado a la viga arriba.",
+    "other": "{n} pilares bajo vigas que pasan por encima van articulados a la viga arriba."
+  },
+  "frame.note.turnbuckle": {
+    "one": "1 redondo con tensor se toma como una sola barra recta. Su esbeltez se calcula con cada mitad: no cuente con él en compresión.",
+    "other": "{n} redondos con tensor se toman como barras rectas de una pieza. Su esbeltez se calcula con cada mitad: no cuente con ellos en compresión."
+  },
+  "conn.offer.pick": "Seleccione primero las piezas que va a unir. Ctrl+A selecciona todo el modelo.",
   "frame.joint.type.beamplate": "Placas de momento sobre jácena",
   "page.tool.weldflanges.title": "Unión de momento donde la viga seleccionada llega a escuadra en planta a un pilar: las propias alas de la viga se sueldan en obra con ranura al ala del pilar, o en su alma a chapas entre sus alas, con agujeros de acceso y pletinas de respaldo, y una placa en el alma lleva los tornillos",
   "input.cmd.connect.weldflanges": "Soldar alas de viga",

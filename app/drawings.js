@@ -1185,6 +1185,11 @@ function outlinesOf(b, i, j, Fi, Fj) {
   if (b.curved) return b.curved(i, j).map((l) => l.map(([p, q]) => [Fi(p), Fj(q)]));
   return !b.legs ? [hull(to(b.pts))] : Math.abs(b.wide[3 - i - j]) > 0.98 ? [to(b.side)] : b.legs.map((l) => hull(to(l).map((q) => q.map((v) => Math.round(v * 1e6) / 1e6))));   // rounded: corners one behind the other are one corner to hull()
 }
+/** The section of an open rolled piece that lies along the assembly's main part, as loops in its frame; null for any other. */
+function alongMain(G, b) {
+  const p = b.part; if (!['L', 'C', 'T', 'I'].includes(p.profile.kind) || p.curve || b.legs || p.cuts?.length || !p.profile.loops?.length || Math.abs(dot(p.frame.x, G.main.frame.x)) < 0.9999) return null;
+  return p.profile.loops.map((l) => l.map(([u, v]) => G.at(toWorld(p.frame, 0, u, v, p.voff || 0))));
+}
 /**
  * Across the member, axis k (1 = u, 2 = v), what places a plate there: of a tube its own faces where a plate stands out of both, and the face nearer to the middle of each plate
  * that lies along it; both edges of a plate bent along the member, where they are within it. Of the user's own connections (b.own) every plate that is off the middle of its width; the front view says the heights.
@@ -2109,10 +2114,11 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
   // ---- end views: one per end that carries plates (or one section view) ----
   const ends = [];
   const half = L / 2;
-  const long = (b) => face && Math.max(...b.pts.map((q) => q[0])) - Math.min(...b.pts.map((q) => q[0])) > L / 2;   // a flange shows at both ends
+  const long = (b) => (face || alongMain(G, b)) && Math.max(...b.pts.map((q) => q[0])) - Math.min(...b.pts.map((q) => q[0])) > L / 2;   // a flange shows at both ends, and so does the other angle of two
   const at = (end) => boxes.filter((b) => long(b) || (end === 'start' ? b.center[0] < half : b.center[0] >= half));
-  if (at('start').length) ends.push('start');
-  if (at('end').length) ends.push('end');
+  const own = (end) => at(end).some((b) => face || !long(b) || (end === 'start' ? b.center[0] < half : b.center[0] >= half));   // two angles with nothing on them: one view, not the same one twice
+  if (own('start')) ends.push('start');
+  if (own('end')) ends.push('end');
   if (!ends.length) ends.push('section');
   const endViews = () => {
   const top1 = Hs - 52 - 28 * k;                                          // big sheets: end views hang from the top too
@@ -2139,6 +2145,8 @@ export function assemblySheet(built, marks, row, i, atLeast = 0, apart = false, 
     S.view('end:' + end, U, V, [U(ux0), V(vy0), U(ux1), V(vy1)], asmLook(G, [0, mir, 0], [0, 0, 1], [main.id, ...bx.map((b) => b.part.id)]));
     for (const loop of sec.loops) S.P(loop.map(([u, v]) => [U(mir * u), V(v)]), { ...STYLE.outline, closed: true });
     for (const b of bx) {
+      const own = alongMain(G, b);   // a rolled piece that runs along the member (the seat under a joist's chord, the other angle of two): its section, not the box round it
+      if (own) { for (const q of own) S.P(q.map((r) => [U(mir * r[1]), V(r[2])]), { ...STYLE.thick, closed: true }); continue; }
       for (const q of b.legs || b.curved ? outlinesOf(b, 1, 2, (u) => U(mir * u), V) : built.forms?.of.has(b.part.id) && roundEnd(b, atEnd(b)) ? [roundEnd(b, atEnd(b)).map(([u, v]) => [U(mir * u), V(v)])] : [hull(atEnd(b).map((r) => [U(mir * r[1]), V(r[2])]))]) S.P(q, { ...STYLE.thick, closed: true });
     }
     if (ST) for (const u of studRows(ST.spec)) studSide(S, ST.spec, (d) => U(mir * u + d), (h) => V(ST.side * (h2 + h)), ne);

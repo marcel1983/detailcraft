@@ -12,6 +12,7 @@ A brace gusset is a plate shop-welded to the column (or beam) the brace lands on
 
 - The brace's end lies on the line of a column or a beam (within 1 mm), and the brace is not nearly parallel to that line. A column is the support where there is one; otherwise the beam.
 - The gusset lies in the plane of the brace and the support's line. An **angle** must have one leg in that plane, and a **flat bar** its face: turn the brace (its {{ui:Rotation (°)}}) until it does. With the angle's legs at 45° to the plane, DetailCraft says so and builds nothing.
+- A **round bar** can have a [clevis on its gusset, and a turnbuckle](topic:tie-rods).
 - I-shapes, channels, tees and double angles as braces take a [bracing gusset](topic:bracing-gussets).
 - On a **tee** support the gusset stands on the outside of the flange or on the side of the stem; on a cold-formed C, on its back only; on a cold-formed Z it is not built. The message says so.
 
